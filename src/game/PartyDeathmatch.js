@@ -45,6 +45,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 import { DM_MAPS, DEFAULT_DM_MAP, dmMapId, buildEdge } from './DeathmatchMaps.js'
 import { thumbFor } from './PlayDamageNumbers.js'
 import { faceIconURL } from './FaceIcons.js'
+import { DeathmatchBlocks } from './DeathmatchBlocks.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -72,6 +73,8 @@ export const BOT_GUNS = {
 }
 const BOT_GUN_IDS = Object.keys(BOT_GUNS)
 const NAV_EVERY = 0.4 // seconds between a bot's path checks
+const NAV_REBUILD_MS = 1000 // the bots' map of the ground is redone at most this often after blocks break
+export const CAREFUL_SHARE = 0.5 // bots that never walk off an edge (the rest can fall)
 
 const rand = ([a, b]) => a + Math.random() * (b - a)
 
@@ -83,6 +86,8 @@ export class PartyDeathmatch {
     // this screen runs the game; a guest gets the host's from the sync.
     this.mapId = pm.runs ? dmMapId(pm.s?.bm?.game?.settings?.dmMap) : DEFAULT_DM_MAP
     this._arenaKeys = new Set()
+    // Every block breaks and grows back (DeathmatchBlocks.js).
+    this.blocks = new DeathmatchBlocks(this, DM_Y)
     this.botGuns = true
     this.endlessAmmo = true
     this.waitS = 0
@@ -220,6 +225,18 @@ export class PartyDeathmatch {
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null
+    // Half the bots never walk off an edge (2026-11-28, Gaymi: "make 50%
+    // bots fall too and 50% bots stay careful"); stays the same all game.
+    if (b.careful === undefined) b.careful = Math.random() < CAREFUL_SHARE
+  }
+
+  // May bot `b` (on the ground at height fy) step into column (cx, cz)?
+  // A careful one only where there's floor under it, at most 3 down.
+  stepOK(b, cx, fy, cz) {
+    if (!b.careful) return true
+    const s = this.s
+    for (let y = fy; y >= fy - 3; y--) if (s._solid(cx, y, cz)) return true
+    return false
   }
 
   // A hit on `id` by `by` (where it runs).
@@ -306,6 +323,7 @@ export class PartyDeathmatch {
       }
     }
     people = this._fill(people)
+    this.blocks.update(dt)
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.hp.keys()]) {
       if (ids.has(id)) continue
@@ -438,9 +456,12 @@ export class PartyDeathmatch {
   // Which ground cells can be walked: floor under, room for a body above.
   // Built once the arena's blocks are there.
   _navGrid() {
-    if (this._grid && this._gridFor === this._builtFor) return this._grid
+    const now = performance.now()
+    if (this._grid && this._gridFor === this._builtFor && (this._gridVer === this.blocks.ver || now - this._gridAt < NAV_REBUILD_MS)) return this._grid
     const h = this.pm.home
     if (!h || !this._builtFor) return null
+    this._gridVer = this.blocks.ver
+    this._gridAt = now
     const half = this.map.half
     const n = half * 2 + 1
     const s = this.s
@@ -549,7 +570,10 @@ export class PartyDeathmatch {
   // My shot: the nearest fighter on the ray.
   shoot(ray, reach, wall, damage) {
     const pm = this.pm
-    if (pm.phase !== 'play' || !this.hp.has(pm.myId) || this._cam) return false
+    // A shot at one of the arena's blocks is the arena's (never the
+    // try's window breaking - those wouldn't grow back).
+    const onArena = !!wall?.existingBlock && wall.t <= reach && this.blocks.isArena(...wall.existingBlock)
+    if (pm.phase !== 'play' || !this.hp.has(pm.myId) || this._cam) return onArena ? { block: true } : false
     const B = this.B
     const box = new THREE.Box3()
     const hit = new THREE.Vector3()
@@ -568,9 +592,14 @@ export class PartyDeathmatch {
         head = hit.y / B - p.y > MOB_HEIGHT * 0.78
       }
     }
-    if (!best) return false
     // A shotgun's pellets all count (the shot only sends the middle ray).
     const pellets = Math.min(4, this.s.weapon?.pellets || 1)
+    // No one hit: the block it hit takes the damage (DeathmatchBlocks).
+    if (!best) {
+      if (!onArena) return false
+      this.blocks.shot(wall, damage * pellets)
+      return { block: true }
+    }
     const amount = Math.round(Math.max(DMG_MIN, Math.min(DMG_MAX, damage * pellets * DMG_SHARE * (head ? HEAD_MULT : 1))))
     const before = this.deaths[best.id] || 0
     if (pm.runs) this._hit(best.id, amount, pm.myId)
@@ -592,6 +621,8 @@ export class PartyDeathmatch {
 
   remoteHit(h) {
     const id = String(h.id)
+    // A guest broke a block.
+    if (id.startsWith('db:')) return this.blocks.remote(id)
     // A guest fell into the void (only ever about themselves).
     if (id === 'dfell') return this._fell(String(h.by || ''))
     if (id[0] === 'd') this._hit(id.slice(1), Math.max(0, Math.min(DMG_MAX, Number(h.dmg) || 0)), String(h.by || ''))
@@ -619,6 +650,7 @@ export class PartyDeathmatch {
     bm._suppressUndoRecording = true
     // A different map than before (a guest learning the host's pick):
     // the old one's blocks go first.
+    this.blocks.forget()
     for (const key of this._arenaKeys) {
       const type = s._placed.get(key)
       if (!type) continue
@@ -682,6 +714,8 @@ export class PartyDeathmatch {
     if (pm.phase === 'play' && (was.phase !== 'play' || was.round !== pm.round)) {
       if (this._cam) this._endCam(false)
       this._streak = 0
+      // A new round: the whole map is back.
+      this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
       this._seenFeed = this.feedN
@@ -977,11 +1011,19 @@ export class PartyDeathmatch {
     return out
   }
 
-  protects(x, y, z) {
+  // breaking: the arena's blocks break (DeathmatchBlocks), but nothing
+  // is ever built on it.
+  protects(x, y, z, breaking = false) {
     const pm = this.pm
+    if (breaking && this.blocks.canBreak(x, y, z)) return false
     const half = this.map.half
     if (!pm.home || y < DM_Y - 2 || y > DM_Y + this.map.wallH + 6) return false
     return Math.abs(x - Math.floor(pm.home.x)) <= half + 2 && Math.abs(z - Math.floor(pm.home.z)) <= half + 2
+  }
+
+  // Broken by hand (BuildTryMode digging): true when it's the arena's.
+  mineBlock(x, y, z) {
+    return this.blocks.mine(x, y, z)
   }
 
   snap() {
@@ -990,7 +1032,7 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';') }
+    return { mp: this.mapId, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap() }
   }
 
   apply(d) {
@@ -999,6 +1041,7 @@ export class PartyDeathmatch {
     if (d.hp && typeof d.hp === 'object') this.hp = new Map(Object.entries(d.hp).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (Number.isFinite(d.kn)) this.feedN = d.kn
+    if (!this.pm.runs) this.blocks.apply(d.bk)
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
       // copies of the game still read the feed).
@@ -1009,6 +1052,7 @@ export class PartyDeathmatch {
 
   dispose() {
     if (this._cam) this._endCam(false)
+    this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()
     this._camEl.remove()

@@ -924,12 +924,18 @@ export class PartyMode {
 
   // BuildSurvival: may this block be placed / broken? Only inside your
   // own plot while building.
-  protects(x, y, z) {
-    if (this.ext) return !!this.ext.protects?.(x, y, z)
+  protects(x, y, z, breaking = false) {
+    if (this.ext) return !!this.ext.protects?.(x, y, z, breaking)
     if (this.kind !== 'buildBattle' || !this.home) return false
     if (!this._inPlatform(x, y, z)) return false
     if (y <= BB_Y) return true
     return !(this.phase === 'play' && this.sub === 'build' && this._plotOf(x, z) === this.plots.get(this.myId))
+  }
+
+  // A block broken by hand (BuildTryMode digging): true when the mode
+  // broke it itself (Deathmatch: it grows back).
+  mineBlock(x, y, z) {
+    return !!this.ext?.mineBlock?.(x, y, z)
   }
 
   // The platform: real blocks, put in on every screen (gone at the end).
@@ -1357,6 +1363,11 @@ export class PartyMode {
       const cx = Math.floor(nx + Math.sign(ax) * 0.3)
       const cz = Math.floor(nz + Math.sign(az) * 0.3)
       const fy = Math.floor(b.y + 0.05)
+      // A careful bot doesn't walk off an edge (Deathmatch, stepOK).
+      if (onGround && this.ext?.stepOK && !this.ext.stepOK(b, cx, fy, cz)) {
+        b.turnIn = 0
+        continue
+      }
       if (s._solid(cx, fy, cz) || s._solid(cx, fy + 1, cz)) {
         if (onGround && !s._solid(cx, fy + 1, cz) && !s._solid(cx, fy + 2, cz)) b.vy = JUMP
         else b.turnIn = 0

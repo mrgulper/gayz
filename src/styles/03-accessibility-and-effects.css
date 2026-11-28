@@ -371,6 +371,26 @@ html.ui-theme-old select {
   cursor: pointer;
 }
 
+/* Deathmatch's 7 maps: an even grid, 4 a row, every button the same size
+   (a plain wrap left the last one stretched across a row of its own). */
+#dm-map-row {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+#dm-map-row .dm-map-btn {
+  padding-left: 6px;
+  padding-right: 6px;
+}
+
+/* Phones: 2 a row, so the longer names fit. */
+@media (max-width: 600px) {
+  #dm-map-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .difficulty-btn:hover,
 .tdm-size-btn:hover {
   border-color: rgba(var(--ui-gold-accent-rgb), 0.5);
