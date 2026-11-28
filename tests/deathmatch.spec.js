@@ -1017,3 +1017,155 @@ test('Deathmatch modes: Juggernaut, Sharpshooter Roulette, Hardpoint', async ({ 
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+test('Deathmatch modes: Zombie Bounty, Sticks & Stones, Last Block Standing', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    btn('killConfirmed').click()
+    btn('bounty').click()
+    out.bountyPicksFfa = g.settings.dmVariant === 'bounty' && g.settings.selectedGameMode === 'deathmatch'
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // --- Zombie Bounty ---
+    let { s, pm, D, me } = await play()
+    const bb = [...pm.bots.keys()]
+    out.zbMode = D.mode === 'bounty' && !D.rules.bounty && pm.hudText().includes('Zombie Bounty')
+    D.prot.clear()
+    D._hit(bb[0], 999, me)
+    pm.update(0.05)
+    out.zbFirst = D.rules.bounty === me && D.rules.pts[me] === 1 && D.markColor(me) === 0x5fd35a
+    // Killing the bounty: 3 points, and they're the bounty now.
+    D.prot.clear()
+    D._hit(me, 9999, bb[1])
+    pm.update(0.05)
+    out.zbWorth3 = D.rules.pts[bb[1]] === 3 && D.rules.bounty === bb[1]
+    // Their body turns green on my screen; the minimap shows them.
+    // (No bot shoots while we wait - the points must stay put.)
+    const hold = () => { for (const b of pm.bots.values()) b.shotIn = 999 }
+    for (let i = 0; i < 60 && !pm.bots.get(bb[1]).body; i++) {
+      hold()
+      pm.update(0.05)
+      await new Promise((res) => setTimeout(res, 100))
+    }
+    for (let i = 0; i < 12; i++) { hold(); pm.update(0.05) }
+    const grp = pm.bots.get(bb[1]).group
+    let tinted = 0
+    grp?.traverse((o) => { if (o.isMesh && o.userData.zbOrig) tinted++ })
+    out.zbGreen = !!grp && tinted > 0
+    out.zbDot = D.mapDots().some((d) => d.color === 0x5fd35a)
+    // A normal kill: 1 point; no new bounty until someone passes them.
+    D.prot.clear()
+    D._hit(bb[2], 999, bb[3])
+    out.zbNormal = D.rules.pts[bb[3]] === 1 && D.rules.bounty === bb[1]
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const copy = new D.constructor(pm)
+    copy.apply(snap.x)
+    out.zbSnap = copy.mode === 'bounty' && copy.rules.bounty === bb[1] && copy.rules.pts[bb[1]] === 3
+    copy.dispose()
+    await leave(s)
+    // --- Sticks & Stones ---
+    btn('sticks').click();
+    ({ s, pm, D, me } = await play())
+    const sb = [...pm.bots.keys()]
+    out.ssMode = D.mode === 'sticks' && s.weaponId === 'melee' && [...pm.bots.values()].every((b) => ['melee', 'tomahawk'].includes(b.w))
+    s._switching = true
+    s._pickWeapon('rifle')
+    out.ssNoGun = s.weaponId === 'melee'
+    s._pickWeapon('tomahawk')
+    s._switching = false
+    out.ssTomahawk = s.weaponId === 'tomahawk'
+    // A thrown kill: just a kill. A swung kill: their score back to 0.
+    pm.score[sb[0]] = 4
+    D.prot.clear()
+    D.lastThrown = true
+    D._hit(sb[0], 999, me)
+    D.lastThrown = false
+    out.ssThrownKeeps = pm.score[sb[0]] === 4 && pm.score[me] === 1
+    D.prot.clear()
+    D._hit(sb[0], 999, me)
+    out.ssSwungWipes = pm.score[sb[0]] === 0 && pm.score[me] === 2
+    // A guest's thrown hit comes 1000 higher.
+    pm.score[sb[1]] = 3
+    D.prot.clear()
+    D.remoteHit({ id: `d${sb[1]}`, dmg: 1100, by: sb[2] })
+    out.ssGuestThrown = pm.score[sb[1]] === 3 && pm.score[sb[2]] === 1
+    // My thrown knife hits a bot in its way.
+    const tb = pm.bots.get(sb[3])
+    const B = s.B
+    D.prot.clear()
+    const hpBefore = D.hp.get(sb[3])
+    const ray = s.bm._raycaster.ray.clone()
+    ray.origin.set((tb.x - 3) * B, (tb.y + 1) * B, tb.z * B)
+    ray.direction.set(1, 0, 0)
+    const hit = D.throwHit(ray, 6 * B, 100)
+    out.ssThrowHits = !!hit && !hit.block && hpBefore > 0
+    await leave(s)
+    // --- Last Block Standing ---
+    btn('lastBlock').click();
+    ({ s, pm, D, me } = await play())
+    out.lbMode = D.mode === 'lastBlock' && pm.hudText().includes('Last Block Standing')
+    s.__testNoDraw = true
+    // Shot: a respawn, still in.
+    const lb = [...pm.bots.keys()]
+    D.prot.clear()
+    D._hit(lb[0], 999, me)
+    out.lbShotStaysIn = !D.isOut(lb[0])
+    // Fell: out.
+    D.prot.clear()
+    D._fell(lb[1])
+    out.lbFellOut = D.isOut(lb[1]) && !D.hp.has(lb[1])
+    // No regrowing.
+    const h = pm.home
+    const bx = Math.floor(h.x) + 2
+    const bz = Math.floor(h.z) + 2
+    const by = 186
+    const had = s.bm.getBlockAt(bx, by, bz)
+    if (had) D.blocks._break(bx, by, bz, false)
+    D.blocks.broken.forEach((v) => { v.at -= 60000 })
+    D.blocks.update(1)
+    out.lbNoRegrow = !had || !s.bm.getBlockAt(bx, by, bz)
+    // The floor crumbles from the edges in.
+    const ringOf = (k) => { const [x, , z] = k.split(',').map(Number); return Math.max(Math.abs(x - Math.floor(h.x)), Math.abs(z - Math.floor(h.z))) }
+    const outer = [...D._arenaKeys].filter((k) => ringOf(k) >= 55 && s.bm.getBlockAt(...k.split(',').map(Number))).length
+    D.rules.t = 20 + 2 * 8 // the edge is 8 blocks in
+    D.draw(0.016)
+    const edge = D.rules.edge()
+    const left = [...D._arenaKeys].filter((k) => ringOf(k) > edge && s.bm.getBlockAt(...k.split(',').map(Number))).length
+    out.lbCrumbles = outer > 0 && edge === 60 + 2 - 8 && left === 0 && D.rules.gone.size > 0
+    // Respawns land inside the floor that's left.
+    const sp = D._spawnFor(me)
+    out.lbSpawnInside = Math.max(Math.abs(sp.x - h.x), Math.abs(sp.z - h.z)) <= edge
+    // A new round: the floor is back.
+    const goneN = D.rules.gone.size
+    D.rules.newRound()
+    out.lbRoundBack = goneN > 0 && D.rules.gone.size === 0 && [...D._arenaKeys].filter((k) => ringOf(k) >= 55 && s.bm.getBlockAt(...k.split(',').map(Number))).length === outer
+    // The last one in wins.
+    for (const id of pm.bots.keys()) { D.prot.clear(); D._fell(id) }
+    pm.update(0.05)
+    out.lbLastWins = pm.phase === 'end' && pm.winner === me
+    await leave(s)
+    // The pick survives a reload of the settings.
+    out.lbSaved = JSON.parse(localStorage.getItem('gayz-settings') || '{}').dmVariant === 'lastBlock'
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

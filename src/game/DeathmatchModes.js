@@ -31,15 +31,29 @@
 //   blocks round) on walkable floor; a point a second for whoever is
 //   alone in it (Team: one team alone). Two sides inside = contested,
 //   nobody scores. It moves every HP_MOVE seconds; first to HP_WIN.
+// Batch 3 (2026-11-28, Gaymi's picks; all free for all):
+// - bounty (Zombie Bounty): the one with the most points is the bounty -
+//   they turn zombie green, wear a green diamond and show on everyone's
+//   minimap. A kill is a point; killing the bounty is ZB_PTS (the comeback
+//   mode). Time up: the most points.
+// - sticks (Sticks & Stones): knife and tomahawk only (no Coming Soon
+//   guns - Gaymi: not until they say so). Thrown ones hit players too. A
+//   swung (close-up) kill wipes the victim's score back to 0; a thrown
+//   kill is just a kill. Kills = score, most wins.
+// - lastBlock (Last Block Standing): blocks never grow back, and after
+//   LB_GRACE seconds the floor crumbles from the edges in, a block every
+//   LB_STEP seconds, down to LB_MIN from the middle. Shot = respawn as
+//   usual; fall into the void = out for the round. The last one in wins;
+//   time up: still in first, then kills.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock']
 export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -63,6 +77,15 @@ const HP_SPREAD = 38 // blocks from the middle the zone can go
 const HP_GAP = 20 // a new zone at least this far from the last one
 const HP_BOTS = 0.7 // share of bots that play the zone (the rest hunt)
 const HP_COLORS = { none: 0xffffff, mine: 0x3ad46a, foe: 0xe8443a, both: 0xff9a1a }
+// Guessed numbers (not play-tested): bounty points, crumble speed.
+export const ZB_PTS = 3 // points for killing the bounty
+export const ZB_COLOR = 0x5fd35a
+const ZB_HUNT = 45 // blocks: bots go after the bounty from this far
+export const SS_GUNS = ['melee', 'tomahawk']
+export const LB_GRACE = 20 // seconds before the floor starts crumbling
+export const LB_STEP = 2 // seconds for each block the edge moves in
+export const LB_MIN = 6 // the last bit of floor, blocks from the middle
+const LB_FX = 8 // crumbling blocks a step that show dust
 const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
@@ -79,6 +102,9 @@ export function makeDmRules(mode, d) {
   if (mode === 'juggernaut') return new Juggernaut(d)
   if (mode === 'roulette') return new Roulette(d)
   if (mode === 'hardpoint') return new Hardpoint(d)
+  if (mode === 'bounty') return new ZombieBounty(d)
+  if (mode === 'sticks') return new SticksStones(d)
+  if (mode === 'lastBlock') return new LastBlock(d)
   return null
 }
 
@@ -987,4 +1013,483 @@ class Hardpoint {
     this._wallMat?.dispose()
     this._ringMat?.dispose()
   }
+}
+
+// --- Zombie Bounty ---
+
+// Turns a body zombie green (each mesh gets its own tinted copy of its
+// material; off puts the real one back). `skip`: meshes left alone (the
+// diamond over the head).
+function tintZombie(group, on, skip) {
+  const green = new THREE.Color(ZB_COLOR)
+  group.traverse((o) => {
+    if (!o.isMesh || skip.has(o)) return
+    if (on) {
+      if (o.userData.zbOrig) return
+      o.userData.zbOrig = o.material
+      const one = (m) => {
+        const c = m.clone()
+        c.color?.lerp(green, 0.6)
+        if (c.emissive) {
+          c.emissive.setHex(0x1f7a1c)
+          c.emissiveIntensity = 0.4
+        }
+        return c
+      }
+      o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material)
+    } else if (o.userData.zbOrig) {
+      const mine = o.material
+      o.material = o.userData.zbOrig
+      delete o.userData.zbOrig
+      for (const m of [].concat(mine)) m.dispose()
+    }
+  })
+}
+
+class ZombieBounty {
+  constructor(d) {
+    this.d = d
+    this.pts = {}
+    this.bounty = ''
+    this._shown = ''
+    this._tinted = null // { id, group }
+    this._retint = 0
+  }
+
+  begin(people) {
+    this.pts = {}
+    this.bounty = ''
+    for (const p of people) this.pts[p.id] = 0
+  }
+
+  rename(a, b) {
+    if (this.bounty === a) this.bounty = b
+    if (this.pts[a] === undefined) return
+    this.pts[b] = (this.pts[b] || 0) + this.pts[a]
+    delete this.pts[a]
+  }
+
+  // The bounty stays theirs until someone has more points.
+  _pickBounty(ids) {
+    const have = (id) => this.pts[id] || 0
+    if (this.bounty && !ids.includes(this.bounty)) this.bounty = ''
+    let top = ''
+    for (const id of ids) if (have(id) > 0 && (!top || have(id) > have(top))) top = id
+    if (!top) return
+    if (!this.bounty || have(top) > have(this.bounty)) this.bounty = top
+  }
+
+  onKill(id, by) {
+    this.pts[by] = (this.pts[by] || 0) + (id === this.bounty ? ZB_PTS : 1)
+    this._pickBounty(Object.keys(this.d._kills()))
+  }
+
+  run(people) {
+    if (this.bounty && !people.some((p) => p.id === this.bounty)) this._pickBounty(people.map((p) => p.id))
+  }
+
+  // Bots go after the bounty.
+  botGoal(b, people) {
+    const d = this.d
+    if (!this.bounty || b.id === this.bounty || !d.hp.has(this.bounty)) return null
+    const z = people.find((p) => p.id === this.bounty)
+    if (!z) return null
+    const dist = Math.hypot(z.x - b.x, z.z - b.z)
+    if (dist < 9 || dist > ZB_HUNT) return null
+    return d._navStep(b, z, d.pm._dt || 1 / 60) || z
+  }
+
+  markColor(id) {
+    return id && id === this.bounty ? ZB_COLOR : null
+  }
+
+  // Everyone sees the bounty on the minimap (not my own dot).
+  mapDots() {
+    const pm = this.d.pm
+    if (pm.phase !== 'play' || !this.bounty || this.bounty === pm.myId) return []
+    const z = pm._people().find((p) => p.id === this.bounty)
+    return z ? [{ x: z.x, z: z.z, color: ZB_COLOR, r: 1.4 }] : []
+  }
+
+  timeUp() {
+    const k = this.d._kills()
+    this.d.pm._end(bestOf(Object.keys(k), (id) => [this.pts[id] || 0, k[id] || 0]))
+  }
+
+  events() {
+    const d = this.d
+    const pm = d.pm
+    if (pm.phase !== 'play' || this.bounty === this._shown) return
+    this._shown = this.bounty
+    if (!this.bounty) return
+    d.s._message(this.bounty === pm.myId ? t('zbYou', { n: ZB_PTS }) : t('zbNew', { name: pm._name(this.bounty), n: ZB_PTS }), 2)
+    ding()
+    d.s._renderHud()
+  }
+
+  _groupOf(id) {
+    const pm = this.d.pm
+    if (!id || id === pm.myId) return null
+    return pm.bots.get(id)?.group || this.d.s.net?.players?.get(id)?.group || null
+  }
+
+  // The bounty's body turns zombie green (on everyone else's screen).
+  draw(dt) {
+    const pm = this.d.pm
+    const id = pm.phase === 'play' || pm.phase === 'end' ? this.bounty : ''
+    const group = this._groupOf(id)
+    const skip = new Set(pm._marks?.values?.() || [])
+    const was = this._tinted
+    if (was && (was.group !== group)) {
+      tintZombie(was.group, false, skip)
+      this._tinted = null
+    }
+    if (!group) return
+    this._retint -= dt || 0.016
+    if (this._tinted && this._retint > 0) return
+    // (Again now and then: a new gun in their hand turns green too.)
+    this._retint = 0.5
+    tintZombie(group, true, skip)
+    this._tinted = { id, group }
+  }
+
+  hud() {
+    const d = this.d
+    const pm = d.pm
+    const name = this.bounty ? (this.bounty === pm.myId ? t('zbYouShort') : pm._name(this.bounty)) : t('jugNone')
+    return `${t('dmModeBounty')} · ${t('zbHud', { p: this.pts[pm.myId] || 0, name })}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('zbStart', { n: ZB_PTS }))
+  }
+
+  boardRows() {
+    const d = this.d
+    const k = d._kills()
+    return Object.entries(k).map(([id, n]) => ({ id, k: `${n} (${t('dmPts', { n: this.pts[id] || 0 })})`, d: d.deaths[id] || 0, p: this.pts[id] || 0, kn: n })).sort((a, b) => b.p - a.p || b.kn - a.kn || a.d - b.d)
+  }
+
+  snap(out) {
+    const zp = {}
+    for (const [id, n] of Object.entries(this.pts)) zp[out(id)] = n
+    return { zb: this.bounty ? out(this.bounty) : '', zp }
+  }
+
+  apply(x) {
+    if (typeof x?.zb === 'string' && (x.zb === '' || okId(x.zb))) this.bounty = x.zb
+    if (x?.zp && typeof x.zp === 'object') this.pts = Object.fromEntries(Object.entries(x.zp).filter(([id, n]) => okId(id) && Number.isFinite(n)))
+  }
+
+  dispose() {
+    if (this._tinted) tintZombie(this._tinted.group, false, new Set(this.d.pm._marks?.values?.() || []))
+    this._tinted = null
+  }
+}
+
+// --- Sticks & Stones ---
+
+class SticksStones {
+  constructor(d) {
+    this.d = d
+    this.wipes = [] // { n, v (wiped), k (by) }
+    this.wipeN = 0
+    this._seen = 0
+    // A guest's hits say if they were thrown (PartyDeathmatch.shoot).
+    this.tellsThrown = true
+  }
+
+  begin() {
+    this.wipes = []
+    this._seen = this.wipeN
+  }
+
+  // Switch Weapon: only the knife and the tomahawk.
+  gunAllowed(id) {
+    return SS_GUNS.includes(id)
+  }
+
+  // Half the bots carry a tomahawk, half a knife.
+  weaponFor(id) {
+    if (!this.d.pm.bots.has(id)) return null
+    const n = Number(String(id).replace(/\D/g, '')) || 0
+    return SS_GUNS[n % 2]
+  }
+
+  // A swung kill (not thrown): their score back to 0.
+  onKill(id, by) {
+    if (this.d.lastThrown) return
+    const k = this.d._kills()
+    if (!(k[id] > 0)) return
+    k[id] = 0
+    this.wipes.push({ n: ++this.wipeN, v: id, k: by })
+    this.wipes = this.wipes.slice(-6)
+  }
+
+  events() {
+    const d = this.d
+    const pm = d.pm
+    const s = d.s
+    if (pm.phase !== 'play') return
+    if (!SS_GUNS.includes(s.weaponId)) s.forceWeapon?.('melee')
+    for (const w of this.wipes) {
+      if (w.n <= this._seen) continue
+      if (w.v === pm.myId) s._message(t('ssWipedMe', { name: pm._name(w.k) }), 2)
+      else if (w.k === pm.myId) {
+        s._message(t('ssWipedThem', { name: pm._name(w.v) }), 2)
+        ding()
+      }
+    }
+    this._seen = Math.max(this._seen, this.wipeN)
+  }
+
+  hud(base) {
+    return `${t('dmModeSticks')} · ${base}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('ssStart'))
+  }
+
+  snap(out) {
+    return { sw: this.wipes.map((w) => `${w.n},${out(w.v)},${out(w.k)}`).join(';'), sn: this.wipeN }
+  }
+
+  apply(x) {
+    if (typeof x?.sw === 'string') {
+      this.wipes = x.sw.split(';').map((s) => s.split(',')).filter((a) => a.length === 3 && okId(a[1]) && okId(a[2])).map(([n, v, k]) => ({ n: Number(n) || 0, v, k })).slice(-6)
+    }
+    if (Number.isFinite(x?.sn)) this.wipeN = x.sn
+  }
+}
+
+// --- Last Block Standing ---
+
+class LastBlock {
+  constructor(d) {
+    this.d = d
+    this.out = new Set()
+    this.noRegrow = true
+    this.t = 0 // seconds into the round
+    this.gone = new Map() // block key -> { type, state } (crumbled on this screen)
+    this._rings = null // [ring] -> block keys, ring = blocks from the middle
+    this._ringsFor = ''
+    this._at = Infinity // rings from here out are down on this screen
+    this._told = false
+  }
+
+  get _start() {
+    return this.d.map.half + 2
+  }
+
+  // Blocks from the middle the floor still reaches.
+  edge() {
+    const steps = Math.max(0, Math.floor((this.t - LB_GRACE) / LB_STEP))
+    return Math.max(LB_MIN, this._start - steps)
+  }
+
+  crumbling() {
+    return this.t >= LB_GRACE
+  }
+
+  begin() {
+    this.out.clear()
+    this.t = 0
+    this._told = false
+  }
+
+  rename(a, b) {
+    if (this.out.delete(a)) this.out.add(b)
+  }
+
+  isOut(id) {
+    return this.out.has(id)
+  }
+
+  // Fell into the void: out.
+  onFell(id) {
+    this.out.add(id)
+    this.d.hp.delete(id)
+    this.d.prot.delete(id)
+  }
+
+  _alive(people) {
+    return people.filter((p) => !this.out.has(p.id))
+  }
+
+  _cheb(x, z) {
+    const h = this.d.pm.home
+    return Math.max(Math.abs(Math.floor(x) - Math.floor(h.x)), Math.abs(Math.floor(z) - Math.floor(h.z)))
+  }
+
+  run(people, dt) {
+    const pm = this.d.pm
+    if (pm.phase !== 'play') return
+    this.t += dt
+    if (people.length < 2) return
+    const alive = this._alive(people)
+    if (alive.length <= 1) pm._end(alive[0]?.id || 'tie')
+  }
+
+  // Once it crumbles: a spawn on floor that's still there (away from
+  // everyone), not out at the old spawn points.
+  spawnFor(id, others) {
+    const d = this.d
+    const r = this.edge()
+    if (r >= d.map.half - 2) return null
+    const g = d._navGrid()
+    const h = d.pm.home
+    if (!g || !h) return null
+    const half = d.map.half
+    const n = half * 2 + 1
+    const reach = Math.max(1, r - 3)
+    let best = null
+    let bestD = -1
+    for (let tries = 0; tries < 80; tries++) {
+      const i = half + Math.round((Math.random() * 2 - 1) * reach)
+      const j = half + Math.round((Math.random() * 2 - 1) * reach)
+      if (!g[i * n + j]) continue
+      const at = { x: Math.floor(h.x) + i - half + 0.5, y: floorY(d), z: Math.floor(h.z) + j - half + 0.5 }
+      const far = others.length ? Math.min(...others.map((p) => Math.hypot(p.x - at.x, p.z - at.z))) : Math.random() * 10
+      if (far > bestD) {
+        bestD = far
+        best = at
+      }
+    }
+    return best
+  }
+
+  // Bots near the crumbling edge head back to the middle.
+  botGoal(b) {
+    const d = this.d
+    const h = d.pm.home
+    if (!h || !this.crumbling()) return null
+    if (this._cheb(b.x, b.z) <= this.edge() - 5) return null
+    const mid = { id: 'lbmid', x: Math.floor(h.x) + 0.5, z: Math.floor(h.z) + 0.5 }
+    return d._navStep(b, mid, d.pm._dt || 1 / 60) || mid
+  }
+
+  // Out bots wait under the floor, out of sight.
+  parkOut(b) {
+    if (!this.out.has(b.id)) return false
+    const h = this.d.pm.home
+    b.x = b.tx = h.x
+    b.z = b.tz = h.z
+    b.y = b.ty = h.y - 31
+    b.vy = 0
+    return true
+  }
+
+  timeUp() {
+    const d = this.d
+    const k = d._kills()
+    d.pm._end(bestOf(Object.keys(k), (id) => [this.out.has(id) ? 0 : 1, k[id] || 0]))
+  }
+
+  // The arena's blocks by ring, worked out once the map is up.
+  _ringsNow() {
+    const d = this.d
+    if (!d._builtFor || !d.pm.home) return null
+    if (this._rings && this._ringsFor === d._builtFor) return this._rings
+    this._rings = []
+    this._ringsFor = d._builtFor
+    this.gone.clear()
+    this._at = Infinity
+    for (const key of d._arenaKeys) {
+      const [x, , z] = key.split(',').map(Number)
+      const r = this._cheb(x, z)
+      ;(this._rings[r] ||= []).push(key)
+    }
+    return this._rings
+  }
+
+  // Everything further out than `r` comes down (every screen does it
+  // itself from the round's clock).
+  _crumbleTo(r) {
+    const rings = this._ringsNow()
+    if (!rings || r + 1 >= Math.min(this._at, rings.length)) return
+    const d = this.d
+    const bm = d.s.bm
+    const tm = bm.tryMode
+    const was = bm._suppressUndoRecording
+    bm._suppressUndoRecording = true
+    const fx = []
+    for (let i = Math.min(this._at, rings.length) - 1; i > r; i--) {
+      for (const key of rings[i] || []) {
+        const [x, y, z] = key.split(',').map(Number)
+        const type = bm.getBlockAt(x, y, z)
+        if (!type) continue
+        this.gone.set(key, { type, state: bm._blockStateOf(x, y, z) })
+        if (d.blocks.dmg.has(key)) {
+          d.blocks.dmg.delete(key)
+          tm?.markCracked?.(x, y, z, false)
+        }
+        bm.removeBlock(x, y, z)
+        if (y === floorY(d) - 1 && Math.random() < 0.08 && fx.length < LB_FX) fx.push([x, y, z, type])
+      }
+    }
+    bm._suppressUndoRecording = was
+    for (const [x, y, z, type] of fx) tm?.breakEffects?.(x, y, z, type)
+    this._at = r + 1
+    d.blocks.ver++
+  }
+
+  // A new round: the whole floor back.
+  newRound() {
+    const bm = this.d.s.bm
+    const was = bm._suppressUndoRecording
+    bm._suppressUndoRecording = true
+    for (const [key, b] of this.gone) {
+      const [x, y, z] = key.split(',').map(Number)
+      if (!bm.getBlockAt(x, y, z)) bm.placeBlock(x, y, z, b.type, true, b.state)
+    }
+    bm._suppressUndoRecording = was
+    this.gone.clear()
+    this._at = Infinity
+    this.t = 0
+    this._told = false
+    this.d.blocks.ver++
+  }
+
+  events() {
+    const d = this.d
+    if (d.pm.phase !== 'play' || this._told || !this.crumbling()) return
+    this._told = true
+    d.s._message(t('lbCrumbling'), 2)
+    ding()
+  }
+
+  draw(dt) {
+    const pm = this.d.pm
+    for (const b of pm.bots.values()) if (b.group) b.group.visible = !this.out.has(b.id)
+    if (pm.phase !== 'play') return
+    // A guest's clock runs on between syncs.
+    if (!pm.runs) this.t += dt || 0
+    if (this.crumbling()) this._crumbleTo(this.edge())
+  }
+
+  hud() {
+    const pm = this.d.pm
+    const left = this._alive(pm._people()).length
+    const edge = this.crumbling() ? t('lbEdge', { n: this.edge() }) : t('lbSoon', { s: Math.max(0, Math.ceil(LB_GRACE - this.t)) })
+    return `${t('dmModeLastBlock')} · ${t('lbHud', { a: left })} · ${edge}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('lbStart', { n: LB_GRACE }))
+  }
+
+  snap(out) {
+    return { ou: [...this.out].map(out), lt: Math.round(this.t * 10) / 10 }
+  }
+
+  apply(x) {
+    if (Array.isArray(x?.ou)) this.out = new Set(x.ou.filter((id) => typeof id === 'string' && okId(id)))
+    if (Number.isFinite(x?.lt)) this.t = x.lt
+  }
+}
+
+// Where feet stand on the arena floor.
+function floorY(d) {
+  return Math.round(d.pm.home?.y ?? 0)
 }

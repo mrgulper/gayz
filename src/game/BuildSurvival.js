@@ -1204,6 +1204,12 @@ export class BuildSurvival {
       this._message(t('dmGunLocked'))
       return
     }
+    // Sticks & Stones: only the knife and the tomahawk.
+    if (this._switching && this.party?.ext?.gunAllowed && !this.party.ext.gunAllowed(id)) {
+      this._closeWeaponPicker()
+      this._message(t('ssOnlyMelee'))
+      return
+    }
     if (this._spawnPicking) closeSpawnMap()
     const switching = this._switching
     const oldId = this.weaponId

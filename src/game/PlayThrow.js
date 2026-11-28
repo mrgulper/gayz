@@ -100,6 +100,13 @@ export class PlayThrow {
       step.copy(t.vel).multiplyScalar(dt)
       const len = step.length()
       ray.set(t.pos, step.clone().normalize())
+      // Deathmatch: a fighter on the way (PartyDeathmatch.throwHit).
+      const fight = s.party?.ext?.throwHit?.(ray, len, t.damage)
+      if (fight) {
+        if (!fight.block) s._hitFeedback?.({ amount: 0, head: !!fight.head, kill: !!fight.kill })
+        this._drop(t)
+        continue
+      }
       // The first zombie on the way this frame.
       let best = null
       let bestD = len

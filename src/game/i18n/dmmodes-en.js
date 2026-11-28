@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Gun Game, One in the Chamber and Juggernaut are free for all):",
+  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette and Hardpoint are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -40,4 +40,21 @@ export default {
   hpContested: "Contested!",
   hpEnemy: "Enemy holds it",
   hpMoved: "The Hardpoint moved!",
+  dmModeBounty: "Zombie Bounty",
+  dmModeSticks: "Sticks & Stones",
+  dmModeLastBlock: "Last Block Standing",
+  zbStart: "Zombie Bounty! The leader turns zombie green and shows on everyone's map. A kill is 1 point - killing the bounty is {n}. Most points wins.",
+  zbHud: "Points {p} · Bounty: {name}",
+  zbYou: "You're the bounty! Everyone can see you - killing you is worth {n}.",
+  zbYouShort: "you!",
+  zbNew: "{name} is the bounty! Worth {n} points.",
+  ssStart: "Sticks & Stones! Knife and tomahawk only - aim to throw them. A close-up (swung) kill wipes your victim's score back to 0. Most kills wins.",
+  ssWipedMe: "{name} got you up close - your score is back to 0!",
+  ssWipedThem: "Up close! {name}'s score is back to 0.",
+  ssOnlyMelee: "Only the knife or the tomahawk in this mode.",
+  lbStart: "Last Block Standing! Blocks don't grow back, and after {n} seconds the floor crumbles from the edges in. Shot = respawn, fall into the void = out. Last one in wins.",
+  lbHud: "{a} left",
+  lbSoon: "floor crumbles in {s}s",
+  lbEdge: "floor: {n} blocks out",
+  lbCrumbling: "The floor is crumbling! Get to the middle!",
 }

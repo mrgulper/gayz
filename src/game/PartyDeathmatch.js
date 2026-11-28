@@ -62,6 +62,7 @@ const CAM_BACK = 3.2 // blocks the kill cam stays from the killer
 const PARK_DROP = 30 // blocks under the floor your body waits during it
 const FEED_N = 5
 const VOID_DROP = 10 // blocks under the floor that count as fallen into the void
+const THROWN_TAG = 1000 // added to a guest's hit when it was thrown (Sticks & Stones)
 // A bot's gun: seconds between shots, damage a hit, how far it reaches,
 // and its chance to hit (null: less the further away). Guesses, tuned to
 // about what the one bot gun did before.
@@ -171,6 +172,12 @@ export class PartyDeathmatch {
     return !!this.rules?.lockGun
   }
 
+  // Sticks & Stones: Switch Weapon only to the mode's own (knife,
+  // tomahawk).
+  gunAllowed(id) {
+    return this.rules?.gunAllowed ? this.rules.gunAllowed(id) : true
+  }
+
   // Out of the round (One in the Chamber, no lives left).
   isOut(id) {
     return !!this.rules?.isOut?.(id)
@@ -233,6 +240,9 @@ export class PartyDeathmatch {
   // deaths at once don't land on the same spot).
   _spawnFor(id) {
     const others = this.pm._people().filter((p) => this._foe(id, p.id) && this.hp.has(p.id))
+    // (Last Block Standing: somewhere the floor is still there.)
+    const own = this.rules?.spawnFor?.(id, others)
+    if (own) return own
     let best = null
     let bestD = -1
     for (const [sx, sz, sy] of this._spawnList(id)) {
@@ -677,12 +687,26 @@ export class PartyDeathmatch {
     }
     const amount = Math.round(Math.max(DMG_MIN, Math.min(DMG_MAX, damage * pellets * DMG_SHARE * (head ? HEAD_MULT : 1))))
     const before = this.deaths[best.id] || 0
-    if (pm.runs) this._hit(best.id, amount, pm.myId)
-    else this.s.net?.queueHit(`d${best.id}`, amount)
+    if (pm.runs) {
+      this.lastThrown = !!this._throwing
+      this._hit(best.id, amount, pm.myId)
+      this.lastThrown = false
+    } else this.s.net?.queueHit(`d${best.id}`, this._throwing && this.rules?.tellsThrown ? amount + THROWN_TAG : amount)
     this.s.damageNumbers?.show(best.x, best.y + MOB_HEIGHT, best.z, amount)
     // For the hit marker: gold on a headshot, red on a kill (a guest's
     // kill only shows once the host has it - "You killed").
     return { head, kill: (this.deaths[best.id] || 0) > before }
+  }
+
+  // My thrown knife / tomahawk (PlayThrow.js) on its way: hits the first
+  // fighter on it like a shot.
+  throwHit(ray, len, damage) {
+    this._throwing = true
+    try {
+      return this.shoot(ray, len, null, damage)
+    } finally {
+      this._throwing = false
+    }
   }
 
   // No shooting or walking while the kill cam is on.
@@ -700,7 +724,13 @@ export class PartyDeathmatch {
     if (id.startsWith('db:')) return this.blocks.remote(id)
     // A guest fell into the void (only ever about themselves).
     if (id === 'dfell') return this._fell(String(h.by || ''))
-    if (id[0] === 'd') this._hit(id.slice(1), Math.max(0, Math.min(DMG_MAX, Number(h.dmg) || 0)), String(h.by || ''))
+    if (id[0] !== 'd') return
+    // A thrown hit comes THROWN_TAG higher (Sticks & Stones).
+    let dmg = Number(h.dmg) || 0
+    this.lastThrown = dmg >= THROWN_TAG
+    if (this.lastThrown) dmg -= THROWN_TAG
+    this._hit(id.slice(1), Math.max(0, Math.min(DMG_MAX, dmg)), String(h.by || ''))
+    this.lastThrown = false
   }
 
   // My health (the health bar shows it), or null outside a round.
@@ -791,6 +821,7 @@ export class PartyDeathmatch {
       if (this._cam) this._endCam(false)
       this._streak = 0
       // A new round: the whole map is back.
+      this.rules?.newRound?.()
       this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
