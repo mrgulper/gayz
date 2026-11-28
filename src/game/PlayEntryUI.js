@@ -10,6 +10,7 @@ import { seedFromText } from './OpenWorld.js'
 import { PlayNet } from './PlayNet.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
 import { playConfig } from './PlayRules.js'
+import { DM_MODES_FFA, DM_MODES_TEAM } from './DeathmatchModes.js'
 import { t } from './i18n.js'
 import { fadeTip } from './GameplayAssist.js'
 import { isFirstGame } from './PlayOnboarding.js'
@@ -80,8 +81,8 @@ export function _bindGameModeSelect(game) {
 // Hardpoint (both). Picking one picks a Deathmatch it fits; picking the
 // other Deathmatch puts a mode that doesn't fit back to Classic. Saved as
 // settings.dmVariant.
-const DM_TEAM_MODES = ['killConfirmed']
-const DM_FFA_MODES = ['gunGame', 'oitc', 'juggernaut']
+const DM_TEAM_MODES = DM_MODES_TEAM.filter((m) => !DM_MODES_FFA.includes(m))
+const DM_FFA_MODES = DM_MODES_FFA.filter((m) => !DM_MODES_TEAM.includes(m))
 function _bindDmMode(game) {
   const row = document.getElementById('dm-mode-row')
   if (!row || row.dataset.bound) return

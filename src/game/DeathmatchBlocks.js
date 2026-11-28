@@ -152,7 +152,8 @@ export class DeathmatchBlocks {
 
   // Where the game runs: broken blocks grow back after REGROW_S.
   update(dt) {
-    if (!this.d.pm.runs || !this.broken.size || !this._home()) return
+    // (Last Block Standing: nothing grows back.)
+    if (!this.d.pm.runs || !this.broken.size || !this._home() || this.d.rules?.noRegrow) return
     this._regrowIn -= dt
     if (this._regrowIn > 0) return
     this._regrowIn = 0.5
@@ -216,6 +217,9 @@ export class DeathmatchBlocks {
       const [ax, ay, az] = this._abs(cell)
       if (this.isArena(ax, ay, az) && this.s.bm.getBlockAt(ax, ay, az)) this._break(ax, ay, az, false)
     }
+    // (Last Block Standing: nothing grows back - and the host's list may
+    // be cut short at SNAP_MAX.)
+    if (this.d.rules?.noRegrow) return
     for (const cell of [...this.broken.keys()]) {
       if (want.has(cell)) continue
       if (now - (this._mine.get(cell) || 0) < MINE_GRACE_MS) continue

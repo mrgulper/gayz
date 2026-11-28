@@ -163,6 +163,7 @@ export { INVENTORY_SKINS, SKIN_RARITIES, skinFrontIconURL }
 import { shrinkTextures, restoreTextures } from './LiteTextures.js'
 import { applyConsoleChanges } from './ConsoleChanges.js'
 import { PROFANITY_WORDS, PROFANITY_LEET_MAP } from './RudeWords.js'
+import { DM_MODE_IDS } from './DeathmatchModes.js'
 
 
 // Starting stat tradeoffs, picked once on the main menu and applied a
@@ -392,7 +393,7 @@ function loadSettings() {
       // Deathmatch's map (Game Mode > Deathmatch; DeathmatchMaps.js checks it).
       dmMap: typeof parsed.dmMap === 'string' ? parsed.dmMap : 'smallTown',
       // Deathmatch's mode (Game Mode > Deathmatch; DeathmatchModes.js checks it).
-      dmVariant: ['classic', 'gunGame', 'oitc', 'killConfirmed'].includes(parsed.dmVariant) ? parsed.dmVariant : 'classic',
+      dmVariant: DM_MODE_IDS.includes(parsed.dmVariant) ? parsed.dmVariant : 'classic',
       // 3-slot hotbar - slot 0 is whatever gun
       // was picked in the Play/Pause weapon picker, slots 1-2 are the fixed
       // M1911/Knife backup weapons every run starts with.
@@ -1508,6 +1509,9 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'dm-mode-juggernaut': 'dmModeJuggernaut',
   'dm-mode-roulette': 'dmModeRoulette',
   'dm-mode-hardpoint': 'dmModeHardpoint',
+  'dm-mode-bounty': 'dmModeBounty',
+  'dm-mode-sticks': 'dmModeSticks',
+  'dm-mode-lastBlock': 'dmModeLastBlock',
   'hub-dm-map-hint': 'dmMapPick',
   'dm-map-smallTown': 'dmMapSmallTown',
   'dm-map-militaryBase': 'dmMapMilitaryBase',
