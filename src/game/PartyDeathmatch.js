@@ -43,6 +43,8 @@ import { audioEngine } from './Audio.js'
 import { addWarPoints, botPts, PLAYER_PTS } from './ClanWar.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { DM_MAPS, DEFAULT_DM_MAP, dmMapId, buildEdge } from './DeathmatchMaps.js'
+import { thumbFor } from './PlayDamageNumbers.js'
+import { faceIconURL } from './FaceIcons.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -90,7 +92,7 @@ export class PartyDeathmatch {
     this.hp = new Map()
     this.deaths = {}
     this.prot = new Map()
-    this.feed = [] // { n, k (killer), v (victim) }
+    this.feed = [] // { n, k (killer), v (victim), w (the killer's weapon) }
     this.feedN = 0
     this._builtFor = ''
     this._myDeaths = 0
@@ -240,9 +242,26 @@ export class PartyDeathmatch {
     const b = pm.bots.get(id)
     // A bot is straight back in; a player watches the kill cam first.
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
-    this.feed.push({ n: ++this.feedN, k: by, v: id })
+    this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by) })
     this.feed = this.feed.slice(-FEED_N)
     if (b) this.placeBot(b)
+  }
+
+  // What `id` is holding (for the kill feed's middle picture): a bot's
+  // gun, my gun, another player's gun.
+  _weaponOf(id) {
+    const pm = this.pm
+    if (id === pm.myId || id === 'me') return this.s.weaponId || ''
+    const b = pm.bots.get(id)
+    if (b) return b.w || ''
+    return this.s.net?.players?.get(id)?.weapon || ''
+  }
+
+  // Their skin, for their face in the kill feed (bots wear the default).
+  _skinOf(id) {
+    const pm = this.pm
+    if (id === pm.myId || id === 'me') return this.s.bm?.game?.settings?.customSkinDataUrl || ''
+    return this.s.net?.players?.get(id)?.skinUrl || ''
   }
 
   // `id` fell into the void past the edge (2026-11-16, Gaymi: "falling
@@ -869,7 +888,40 @@ export class PartyDeathmatch {
       const row = document.createElement('div')
       const tm = this._teamOf(f.k)
       row.className = `dm-feed-row${f.k === pm.myId || f.v === pm.myId ? ' mine' : ''}${tm ? ` team-${tm}` : ''}`
-      row.textContent = f.k === f.v ? t('dmFeedFell', { b: pm._name(f.v) }) : t('dmFeedLine', { a: pm._name(f.k), b: pm._name(f.v) })
+      // Killer's face and name, what they killed with, the one who died
+      // (2026-11-28, Gaymi). Falling off: just their face and "fell".
+      const redo = () => { this._feedKey = '' }
+      const face = (id) => {
+        const img = document.createElement('img')
+        img.className = 'dm-feed-face'
+        img.alt = ''
+        const src = faceIconURL(this._skinOf(id), redo)
+        if (src) img.src = src
+        else img.style.visibility = 'hidden'
+        return img
+      }
+      const name = (id) => {
+        const el = document.createElement('span')
+        el.className = 'dm-feed-name'
+        el.textContent = pm._name(id)
+        return el
+      }
+      if (f.k === f.v) {
+        const txt = document.createElement('span')
+        txt.textContent = t('dmFeedFell', { b: pm._name(f.v) })
+        row.append(face(f.v), txt)
+        return row
+      }
+      const mid = document.createElement('span')
+      mid.className = 'dm-feed-weapon'
+      const pic = thumbFor(f.w)
+      if (pic) {
+        const img = document.createElement('img')
+        img.src = pic
+        img.alt = ''
+        mid.append(img)
+      } else mid.textContent = '›'
+      row.append(face(f.k), name(f.k), mid, name(f.v), face(f.v))
       return row
     }))
   }
@@ -938,7 +990,7 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';') }
+    return { mp: this.mapId, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';') }
   }
 
   apply(d) {
@@ -948,7 +1000,10 @@ export class PartyDeathmatch {
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (Number.isFinite(d.kn)) this.feedN = d.kn
     if (typeof d.kf === 'string') {
-      this.feed = d.kf.split(';').map((s) => s.split(',')).filter((p) => p.length === 3 && ok(p[1]) && ok(p[2])).map(([n, k, v]) => ({ n: Number(n) || 0, k, v })).slice(-FEED_N)
+      // The weapons line up with the kills (a separate list, so older
+      // copies of the game still read the feed).
+      const w = typeof d.kw === 'string' ? d.kw.split(';') : []
+      this.feed = d.kf.split(';').map((s, i) => [...s.split(','), /^[A-Za-z0-9_-]{1,30}$/.test(w[i] || '') ? w[i] : '']).filter((p) => p.length === 4 && ok(p[1]) && ok(p[2])).map(([n, k, v, wp]) => ({ n: Number(n) || 0, k, v, w: wp })).slice(-FEED_N)
     }
   }
 

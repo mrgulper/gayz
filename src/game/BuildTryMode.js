@@ -824,9 +824,18 @@ export class BuildTryMode {
     const sky = world && this.active ? this._skyMap.layer(x, this.pos.y, z, now) : null
     const moved = this._mapZoom !== 1 || this._mapPan.x || this._mapPan.z
     const windowed = world || moved
-    const span = windowed ? this._mapSpan() : cells
-    const ox = windowed ? (world ? x : 0) + this._mapPan.x - span / 2 : -cells / 2
-    const oz = windowed ? (world ? z : 0) + this._mapPan.z - span / 2 : -cells / 2
+    let span = windowed ? this._mapSpan() : cells
+    let ox = windowed ? (world ? x : 0) + this._mapPan.x - span / 2 : -cells / 2
+    let oz = windowed ? (world ? z : 0) + this._mapPan.z - span / 2 : -cells / 2
+    // Up in an arena (a Deathmatch map is 121 wide - more than the corner
+    // map's 96): fit the whole arena, its middle in the middle, so every
+    // edge shows (2026-11-28). The big middle map can still zoom and drag.
+    if (sky) {
+      const free = this._mapInteractive()
+      span = (Math.max(sky.w, sky.h) + 4) * (free ? this._mapZoom : 1)
+      ox = sky.x0 + sky.w / 2 + (free ? this._mapPan.x : 0) - span / 2
+      oz = sky.z0 + sky.h / 2 + (free ? this._mapPan.z : 0) - span / 2
+    }
     const k = s / span
     // The World Map mode's big map zoomed far out: the globe.
     const earth = !!world && !sky && isEarthWorld()

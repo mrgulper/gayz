@@ -600,6 +600,8 @@ export class PlayNet {
   _setSkin(pid, url) {
     const player = this.players.get(pid)
     if (!player || player.body) return
+    // Kept for their face in the Deathmatch kill feed (FaceIcons.js).
+    player.skinUrl = url
     loadSkinTexture(url).catch(() => loadSkinTexture(DEFAULT_SKIN_DATA_URL)).then((skin) => {
       if (this.players.get(pid) !== player || player.body) return
       const B = this.survival.B
