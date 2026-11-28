@@ -66,10 +66,52 @@ export function _bindGameModeSelect(game) {
       if (game.mutatorIronMode) game.mutatorIronMode.checked = game.settings.mutators.ironMode
       saveSettings(game.settings)
       for (const b of game.gameModeSelectBtns) b.classList.toggle('active', b === btn)
+      game._dmModeShow?.()
     })
   }
   _bindTdmSize(game)
   _bindDmMap(game)
+  _bindDmMode(game)
+}
+
+// Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
+// Classic, Gun Game, One in the Chamber (free for all) or Kill Confirmed
+// (Team Deathmatch). Picking one picks its Deathmatch too; picking the
+// other Deathmatch puts a mode that doesn't fit back to Classic. Saved as
+// settings.dmVariant.
+const DM_TEAM_MODES = ['killConfirmed']
+function _bindDmMode(game) {
+  const row = document.getElementById('dm-mode-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = [...row.querySelectorAll('[data-dm-mode]')]
+  const show = () => {
+    const mode = game.settings.selectedGameMode
+    let id = btns.some((b) => b.dataset.dmMode === game.settings.dmVariant) ? game.settings.dmVariant : 'classic'
+    const team = DM_TEAM_MODES.includes(id)
+    if ((mode === 'teamDeathmatch' && id !== 'classic' && !team) || (mode === 'deathmatch' && team)) {
+      id = 'classic'
+      game.settings.dmVariant = id
+      saveSettings(game.settings)
+    }
+    for (const b of btns) b.classList.toggle('active', b.dataset.dmMode === id)
+  }
+  game._dmModeShow = show
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      const id = b.dataset.dmMode
+      game.settings.dmVariant = id
+      saveSettings(game.settings)
+      const mode = game.settings.selectedGameMode
+      if (DM_TEAM_MODES.includes(id)) {
+        if (mode !== 'teamDeathmatch') document.getElementById('game-mode-team-deathmatch')?.click()
+      } else if (id !== 'classic' || !['deathmatch', 'teamDeathmatch'].includes(mode)) {
+        if (mode !== 'deathmatch') document.getElementById('game-mode-deathmatch')?.click()
+      }
+      show()
+    })
+  }
+  show()
 }
 
 // Deathmatch's map row (Game Mode > Deathmatch): Small Town, Military

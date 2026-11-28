@@ -1,0 +1,22 @@
+// Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
+export default {
+  dmModePick: "Modo (Baja Confirmada es para Combate por Equipos):",
+  dmModeClassic: "Clásico",
+  dmModeGunGame: "Carrera de Armas",
+  dmModeOitc: "Una en la Recámara",
+  dmModeKillConfirmed: "Baja Confirmada",
+  dmGunLocked: "Este modo elige tu arma por ti.",
+  ggStart: "¡Carrera de Armas! Cada baja te da la siguiente arma - {max} armas. Gana la primera baja con la última. Una baja con cuchillo hace retroceder un arma a tu víctima.",
+  ggHud: "Arma {n}/{max}: {gun}",
+  ggNextGun: "Siguiente arma: {gun}",
+  ggLastGun: "¡Última arma! Una baja más y ganas.",
+  ggDemoted: "¡Acuchillado! Vuelves al arma {n}.",
+  ggBoardGun: "arma {n}",
+  oitcStart: "¡Una en la Recámara! Una bala, y cada impacto mata. ¿Fallaste? Usa tu cuchillo. Una baja te devuelve una bala. {n} vidas - gana el último en pie.",
+  oitcHud: "Balas {b} · Vidas {l} · Quedan {a}",
+  oitcOut: "¡Estás fuera! Mirando al resto.",
+  oitcBulletBack: "+1 bala",
+  kcStart: "¡Baja Confirmada, {size}v{size}! Estás en {team}. Las bajas sueltan placas: recoge las enemigas para puntuar y las de tu equipo para negarlas. Gana el equipo con más placas en {n} minutos.",
+  kcConfirmed: "¡Baja confirmada! +1 para tu equipo",
+  kcDenied: "¡Baja negada!",
+}

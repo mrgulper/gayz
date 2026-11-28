@@ -1198,6 +1198,12 @@ export class BuildSurvival {
 
   _pickWeapon(id) {
     if (!canPlayWeapon(id) || !this.active || this.ring) return
+    // Gun Game / One in the Chamber pick your gun (DeathmatchModes.js).
+    if (this._switching && this.party?.ext?.lockedWeapon?.()) {
+      this._closeWeaponPicker()
+      this._message(t('dmGunLocked'))
+      return
+    }
     if (this._spawnPicking) closeSpawnMap()
     const switching = this._switching
     const oldId = this.weaponId
@@ -1228,6 +1234,26 @@ export class BuildSurvival {
     if (!this.bm.pickerOpen) {
       try { this.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
     }
+  }
+
+  // A mode that picks your gun (Deathmatch's Gun Game, One in the
+  // Chamber - DeathmatchModes.js): straight into your hand, without
+  // changing the gun you picked for other games. mag / reserve: how many
+  // bullets (null: a full magazine, the mode's usual spare ammo).
+  forceWeapon(id, mag = null, reserve = null) {
+    if (!PLAY_WEAPONS[id] || !this.active) return
+    const oldId = this.weaponId
+    if (oldId !== id) {
+      this.weaponId = id
+      this._nextShotAt = 0
+      this._reloadLeft = 0
+      this.inv?.bringGun(id, oldId)
+      this.holding = null
+      this.bm.tryMode._showGun()
+    }
+    this.mag = mag ?? this.magSize()
+    this.reserve = reserve ?? this._startReserve()
+    this._renderHud()
   }
 
   // A gun picked from the inventory's hotbar: switch to it (each gun
@@ -1673,6 +1699,13 @@ export class BuildSurvival {
     // Infection: a shot only stuns an infected one (Infection.js).
     // The party modes: a stun, a kicked ball, or nothing (PartyModes.js).
     if (this.party) {
+      // The Flamethrower's flames show here too (Deathmatch's Gun Game).
+      if (w.burn) {
+        const side = new THREE.Vector3().crossVectors(center.direction, bm.camera.up).normalize()
+        const from = center.origin.clone().addScaledVector(center.direction, 1.5 * B).addScaledVector(side, 0.3 * B)
+        from.y -= 0.4 * B
+        this._fx?.flameStream(from, center.direction, Math.min(w.range, reach / B))
+      }
       const hit = this.party.shoot(center, reach, wall, w.damage * this._damageMult())
       // Deathmatch says if it was a headshot or a kill (gold / red marker);
       // a shot block ({ block }) gets no marker.

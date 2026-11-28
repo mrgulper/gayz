@@ -776,3 +776,112 @@ test('Deathmatch: only a small patch of land under the arena', async ({ page }) 
   // 'far' is 128 blocks; the fog isn't pulled in to the small patch.
   expect(r.fogBlocks).toBe(128)
 })
+
+// Deathmatch modes (2026-11-28, DeathmatchModes.js): the Mode row, Gun
+// Game's ladder, One in the Chamber's bullet and lives, Kill Confirmed's
+// tags.
+test('Deathmatch modes: Gun Game, One in the Chamber, Kill Confirmed', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    btn('killConfirmed').click()
+    out.kcPicksTeam = g.settings.dmVariant === 'killConfirmed' && g.settings.selectedGameMode === 'teamDeathmatch'
+    btn('gunGame').click()
+    out.ggPicksFfa = g.settings.dmVariant === 'gunGame' && g.settings.selectedGameMode === 'deathmatch' && btn('gunGame').classList.contains('active')
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // --- Gun Game ---
+    let { s, pm, D, me } = await play()
+    out.ggMode = D.mode === 'gunGame' && s.weaponId === 'gpmg' && pm.hudText().includes('Gun 1/10')
+    s._switching = true
+    s._pickWeapon('rifle')
+    s._switching = false
+    out.ggLocked = s.weaponId === 'gpmg'
+    D.prot.clear()
+    const bots = [...pm.bots.keys()]
+    D._hit(bots[0], 999, me)
+    pm.update(0.05)
+    out.ggNext = D.rules.lvl[me] === 1 && s.weaponId === 'rifle'
+    // A knife kill sends them back a gun.
+    D.rules.lvl[me] = 9
+    D.rules.lvl[bots[1]] = 4
+    pm.update(0.05)
+    out.ggKnife = s.weaponId === 'melee'
+    D.prot.clear()
+    D._hit(bots[1], 999, me)
+    out.ggWin = pm.phase === 'end' && pm.winner === me && D.rules.lvl[bots[1]] === 3
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const copy = new D.constructor(pm)
+    copy.apply(snap.x)
+    out.ggSnap = copy.mode === 'gunGame' && copy.rules.lvl[me] === 9
+    copy.dispose()
+    await leave(s)
+    // --- One in the Chamber ---
+    btn('oitc').click();
+    ({ s, pm, D, me } = await play())
+    out.oitcStart = D.mode === 'oitc' && s.weaponId === 'pistol' && s.mag === 1 && s.reserve === 0
+    s.mag = 0
+    pm.update(0.05)
+    out.oitcKnife = s.weaponId === 'melee'
+    D.prot.clear()
+    const ob = [...pm.bots.keys()]
+    D._hit(ob[0], 5, me)
+    pm.update(0.05)
+    out.oitcOneHit = D.deaths[ob[0]] === 1 && s.weaponId === 'pistol' && s.mag === 1
+    // Three deaths: out.
+    for (let i = 0; i < 2; i++) { D.prot.clear(); D._hit(ob[0], 5, me) }
+    pm.update(0.05)
+    out.oitcOut = D.isOut(ob[0]) && !D.hp.has(ob[0]) && pm.bots.get(ob[0]).y < 180
+    // Everyone else out: I win.
+    for (const id of ob.slice(1)) { D.deaths[id] = 3; D.rules.out.add(id); D.hp.delete(id) }
+    pm.update(0.05)
+    out.oitcWin = pm.phase === 'end' && pm.winner === me
+    await leave(s)
+    // --- Kill Confirmed ---
+    btn('killConfirmed').click();
+    ({ s, pm, D, me } = await play())
+    out.kcMode = D.mode === 'killConfirmed' && D.teams
+    const foe = [...pm.bots.keys()].find((id) => pm.teams.get(id) !== pm.myTeam)
+    D.prot.clear()
+    D._hit(foe, 999, me)
+    out.kcNoKillScore = (pm.score[pm.myTeam] || 0) === 0 && D.rules.tags.length === 1
+    // (Only me in the arena for this bit, so no bot grabs the tag first.)
+    const realPeople = pm._people
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    const tag = D.rules.tags[0] || {}
+    tag.x = s.bm.tryMode.pos.x + 6
+    tag.z = s.bm.tryMode.pos.z
+    tag.y = s.bm.tryMode.pos.y
+    pm.update(0.05)
+    out.kcTagMesh = D.rules._meshes.size === 1
+    // I walk onto the tag: a point.
+    s.bm.tryMode.pos.set(tag.x, tag.y, tag.z)
+    D.prot.clear()
+    pm.update(0.05)
+    pm.update(0.05)
+    pm._people = realPeople
+    out.kcConfirmed = pm.score[pm.myTeam] === 1 && D.rules.tags.length === 0
+    out.kcMeshGone = D.rules._meshes.size === 0
+    await leave(s)
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
