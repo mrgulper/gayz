@@ -1733,6 +1733,12 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   max-width: 100%;
 }
 .dm-feed-row.mine { border-color: #ffd23f; }
+/* Killer's face + name, the weapon, the one who died (2026-11-28). */
+.dm-feed-row { display: flex; align-items: center; gap: 6px; }
+.dm-feed-face { width: 20px; height: 20px; flex: none; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.dm-feed-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dm-feed-weapon { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 0 2px; opacity: 0.95; }
+.dm-feed-weapon img { height: 18px; width: auto; max-width: 48px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
 #dm-board {
   position: fixed;
   left: 50%;
@@ -1763,7 +1769,9 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 .dm-board-row.team-r, .dm-board-row.team-b { padding-left: 10px; }
 @media (max-width: 600px) {
   #dm-feed { top: 56px; right: 8px; }
-  .dm-feed-row { font-size: 11px; padding: 2px 7px; }
+  .dm-feed-row { font-size: 11px; padding: 2px 7px; gap: 4px; }
+  .dm-feed-face { width: 16px; height: 16px; }
+  .dm-feed-weapon img { height: 14px; max-width: 36px; }
 }
 /* Deathmatch, Kirka style (PartyDeathmatch.js, 2026-11-16): the kill cam's
    card low in the middle, the kill streak banner, and the time + place bar

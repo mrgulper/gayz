@@ -435,6 +435,13 @@ export function bindChatWidget(game) {
     game.chatInputRow.addEventListener('submit', (e) => {
       e.preventDefault()
       sendChatMessage(game)
+      // Enter sends AND closes the chat (2026-11-28): back to playing,
+      // Enter again to type the next message.
+      game.chatInput.blur()
+      const bm = game.buildMode
+      if (bm?.active && !bm.menuOpen && !bm.pickerOpen) {
+        try { bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available here */ }
+      }
     })
   }
 
