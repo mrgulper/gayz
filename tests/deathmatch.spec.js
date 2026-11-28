@@ -885,3 +885,135 @@ test('Deathmatch modes: Gun Game, One in the Chamber, Kill Confirmed', async ({ 
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+test('Deathmatch modes: Juggernaut, Sharpshooter Roulette, Hardpoint', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    btn('killConfirmed').click()
+    btn('hardpoint').click()
+    out.hpKeepsTeam = g.settings.dmVariant === 'hardpoint' && g.settings.selectedGameMode === 'teamDeathmatch'
+    btn('juggernaut').click()
+    out.jugPicksFfa = g.settings.dmVariant === 'juggernaut' && g.settings.selectedGameMode === 'deathmatch'
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // --- Juggernaut ---
+    let { s, pm, D, me } = await play()
+    out.jugMode = D.mode === 'juggernaut' && !D.rules.jug && pm.hudText().includes('Juggernaut')
+    const jb = [...pm.bots.keys()]
+    D.prot.clear()
+    D._hit(jb[0], 999, me)
+    pm.update(0.05)
+    out.jugFirstKill = D.rules.jug === me && D.rules.pts[me] === 1 && s.weaponId === 'gpmg' && D.markColor(me) === 0xff5a1a
+    s._switching = true
+    s._pickWeapon('rifle')
+    s._switching = false
+    out.jugLocked = s.weaponId === 'gpmg'
+    // A quarter of the damage.
+    D.prot.clear()
+    D._hit(me, 40, jb[1])
+    out.jugArmor = D.hp.get(me) === 90
+    // Killing the Juggernaut: they become it, I get my gun back.
+    D.prot.clear()
+    D._hit(me, 9999, jb[1])
+    pm.update(0.05)
+    out.jugPassed = D.rules.jug === jb[1] && D.rules.pts[jb[1]] === 1 && s.weaponId === 'rifle' && pm.bots.get(jb[1]).w === 'gpmg'
+    // A normal kill (not the Juggernaut's): no point.
+    D.prot.clear()
+    D._hit(jb[2], 999, jb[3])
+    out.jugNoPoint = !D.rules.pts[jb[3]]
+    D.rules.pts[jb[1]] = 9
+    D.prot.clear()
+    D._hit(jb[2], 9999, jb[1])
+    out.jugWin = pm.phase === 'end' && pm.winner === jb[1]
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const copy = new D.constructor(pm)
+    copy.apply(snap.x)
+    out.jugSnap = copy.mode === 'juggernaut' && copy.rules.jug === jb[1] && copy.rules.pts[jb[1]] === 10
+    copy.dispose()
+    await leave(s)
+    // --- Sharpshooter Roulette ---
+    btn('roulette').click();
+    ({ s, pm, D, me } = await play())
+    const gun1 = D.rules.gun
+    out.rrStart = D.mode === 'roulette' && s.weaponId === gun1 && [...pm.bots.values()].every((b) => b.w === gun1)
+    for (let i = 0; i < 31 / 0.25; i++) { D.prot.clear(); pm.update(0.25) }
+    out.rrSwap = D.rules.gun !== gun1 && s.weaponId === D.rules.gun && D.rules.n === 2
+    await leave(s)
+    // --- Hardpoint (free for all) ---
+    btn('hardpoint').click();
+    ({ s, pm, D, me } = await play())
+    const w = D.rules.where()
+    out.hpZone = D.mode === 'hardpoint' && !!w && Math.hypot(D.rules.zone.x, D.rules.zone.z) <= 38
+    // Only me in it: points.
+    const realPeople = pm._people
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    s.bm.tryMode.pos.set(w.x, w.y, w.z)
+    D.prot.clear()
+    for (let i = 0; i < 12; i++) pm.update(0.25)
+    out.hpScore = D.rules.pts[me] === 3 && D.rules.holder === me && D.rules._mesh?.visible === true
+    out.hpKillsNoPoints = (() => { const p = D.rules.pts[me]; D.prot.clear(); D._hit([...pm.bots.keys()][0], 999, me); return D.rules.pts[me] === p })()
+    pm._people = realPeople
+    // A bot in it too: contested, nobody scores.
+    const bot = [...pm.bots.values()][1]
+    D.prot.clear()
+    const before = D.rules.pts[me]
+    for (let i = 0; i < 8; i++) {
+      bot.x = bot.tx = w.x + 1
+      bot.z = bot.tz = w.z
+      bot.y = bot.ty = w.y
+      s.bm.tryMode.pos.set(w.x, w.y, w.z)
+      D.prot.clear()
+      pm.update(0.25)
+    }
+    out.hpContested = D.rules.holder === 'c' && D.rules.pts[me] === before
+    out.hpDot = D.mapDots().some((d) => d.color === 0xff9a1a)
+    // It moves.
+    const zn = D.rules.zn
+    D.rules.left = 0.1
+    pm.update(0.25)
+    out.hpMoves = D.rules.zn === zn + 1
+    D.rules.pts[me] = 99
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    const w2 = D.rules.where()
+    s.bm.tryMode.pos.set(w2.x, w2.y, w2.z)
+    D.prot.clear()
+    for (let i = 0; i < 6 && pm.phase === 'play'; i++) pm.update(0.25)
+    pm._people = realPeople
+    out.hpWin = pm.phase === 'end' && pm.winner === me
+    await leave(s)
+    // --- Hardpoint, Team Deathmatch: the team scores ---
+    btn('killConfirmed').click()
+    btn('hardpoint').click();
+    ({ s, pm, D, me } = await play())
+    out.hpTeam = D.mode === 'hardpoint' && D.teams
+    const tw = D.rules.where()
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    s.bm.tryMode.pos.set(tw.x, tw.y, tw.z)
+    D.prot.clear()
+    for (let i = 0; i < 9; i++) pm.update(0.25)
+    pm._people = realPeople
+    out.hpTeamScore = pm.score[pm.myTeam] === 2 && D.rules.holder === pm.myTeam
+    await leave(s)
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

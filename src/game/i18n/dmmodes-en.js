@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is for Team Deathmatch):",
+  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Gun Game, One in the Chamber and Juggernaut are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -20,4 +20,24 @@ export default {
   kcStart: "Kill Confirmed, {size}v{size}! You are on {team}. Kills drop tags: grab enemy tags to score, grab your team's to deny them. Most tags in {n} minutes wins.",
   kcConfirmed: "Kill confirmed! +1 for your team",
   kcDenied: "Kill denied!",
+  dmModeJuggernaut: "Juggernaut",
+  dmModeRoulette: "Sharpshooter Roulette",
+  dmModeHardpoint: "Hardpoint",
+  dmPts: "{n} pts",
+  jugStart: "Juggernaut! The first kill makes you the Juggernaut: a machine gun and 4x the armor. Kill the Juggernaut to become it. A point for every kill as the Juggernaut and for killing the Juggernaut - first to {n} wins.",
+  jugHud: "Points {p}/{n} · Juggernaut: {name}",
+  jugNone: "nobody yet",
+  jugYou: "You're the Juggernaut!",
+  jugNew: "{name} is the Juggernaut!",
+  rrStart: "Sharpshooter Roulette! Everyone holds the same random gun, and it changes for everyone every {n} seconds.",
+  rrHud: "{gun} · new gun in {n}s",
+  rrSoon: "New gun in {n}...",
+  rrNew: "New gun: {gun}!",
+  hpStart: "Hardpoint! Stand in the glowing zone for a point a second. Enemies inside too: nobody scores. The zone moves every {m} seconds - first to {n} wins.",
+  hpHud: "Points {p}/{n}",
+  hpMoves: "zone moves in {s}s",
+  hpYours: "Holding!",
+  hpContested: "Contested!",
+  hpEnemy: "Enemy holds it",
+  hpMoved: "The Hardpoint moved!",
 }

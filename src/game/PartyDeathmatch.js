@@ -142,6 +142,10 @@ export class PartyDeathmatch {
     return this.s.B
   }
 
+  get maxHp() {
+    return DM_HP
+  }
+
   // Endless ammo (you still reload) - not in One in the Chamber.
   get endlessAmmo() {
     return !this.rules?.noEndlessAmmo
@@ -291,7 +295,7 @@ export class PartyDeathmatch {
     if (pm.phase !== 'play' || !this.hp.has(id) || !this.hp.has(by) || !this._foe(by, id) || this.prot.has(id)) return
     // Spectating: nothing can hurt you (PlaySpectate.js).
     if (id === pm.myId && this.s.spectating) return
-    amount = this.rules?.hitAmount?.(amount, by) ?? amount
+    amount = this.rules?.hitAmount?.(amount, by, id) ?? amount
     this.hp.set(id, Math.max(0, this.hp.get(id) - amount))
     if (this.hp.get(id) <= 0) this._kill(id, by)
   }
@@ -620,11 +624,14 @@ export class PartyDeathmatch {
   // The minimap's dots besides me: my teammates (Team Deathmatch) - never
   // the enemies (Gaymi's pick).
   mapDots() {
-    return []
+    // (Hardpoint: the zone.)
+    return this.rules?.mapDots?.() || []
   }
 
   // The leader wears a gold diamond.
   markColor(id) {
+    // (Juggernaut: an orange diamond over the Juggernaut.)
+    if (this.rules?.markColor) return this.rules.markColor(id)
     const lead = this._leader()
     return lead && lead.n > 0 && lead.id === id ? 0xffd23f : null
   }
@@ -1067,7 +1074,8 @@ export class PartyDeathmatch {
 
   // The board's rows, best first.
   _boardRows() {
-    if (this.rules?.boardRows) return this.rules.boardRows()
+    const own = this.rules?.boardRows?.()
+    if (own) return own
     return Object.entries(this._kills()).map(([id, k]) => ({ id, k, d: this.deaths[id] || 0 })).sort((a, b) => b.k - a.k || a.d - b.d)
   }
 
@@ -1087,11 +1095,10 @@ export class PartyDeathmatch {
 
   hud() {
     const pm = this.pm
-    if (this.rules?.hud) return this.rules.hud()
     let out = t('dmHudKills', { n: this._kills()[pm.myId] || 0 })
     const lead = this._leader()
     if (lead && lead.n > 0) out += ` · ${t('dmHudLeader', { name: pm._name(lead.id), n: lead.n })}`
-    return out
+    return this.rules?.hud ? this.rules.hud(out) : out
   }
 
   // breaking: the arena's blocks break (DeathmatchBlocks), but nothing

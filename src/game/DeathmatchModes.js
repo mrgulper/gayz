@@ -19,15 +19,27 @@
 //   tag: a point for your team ("Kill confirmed"). Grab your own team's:
 //   no point for them ("Kill denied"). Tags go after KC_TAG_LIFE seconds.
 //   Bots go for tags close by.
+// Batch 2 (2026-11-28, Gaymi's picks):
+// - juggernaut (Juggernaut, free for all): the round's first kill makes
+//   the killer the Juggernaut - a machine gun (JUG_GUN) and JUG_TAKES of
+//   the damage. Kill the Juggernaut to become it. A point for every kill
+//   as the Juggernaut and for killing the Juggernaut; first to JUG_WIN.
+// - roulette (Sharpshooter Roulette, both Deathmatches): everyone holds
+//   the same random gun (RR_GUNS); a new one for everyone every RR_SWAP
+//   seconds, with a 3-second warning. Kills score as in Classic.
+// - hardpoint (Hardpoint, both Deathmatches): a glowing zone (HP_R
+//   blocks round) on walkable floor; a point a second for whoever is
+//   alone in it (Team: one team alone). Two sides inside = contested,
+//   nobody scores. It moves every HP_MOVE seconds; first to HP_WIN.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -35,6 +47,22 @@ export const KC_TAG_LIFE = 30
 const KC_REACH = 1.3 // blocks from a tag that grab it
 const KC_BOT_SEEK = 16 // blocks a bot walks to get a tag
 const KC_COLORS = { r: 0xe8443a, b: 0x3a7be8 }
+// Guessed numbers (not play-tested): armor, points to win, zone size.
+export const JUG_GUN = 'gpmg'
+export const JUG_TAKES = 0.25 // share of the damage the Juggernaut takes (4x the health)
+export const JUG_WIN = 10
+const JUG_COLOR = 0xff5a1a
+const JUG_HUNT = 45 // blocks: bots go after the Juggernaut from this far
+export const RR_GUNS = ['rifle', 'pistol', 'shotgun', 'awp', 'gpmg', 'voidripper', 'flamethrower', 'rocket', 'tomahawk']
+export const RR_SWAP = 30
+const RR_WARN = 3
+export const HP_R = 4
+export const HP_MOVE = 60
+export const HP_WIN = 100
+const HP_SPREAD = 38 // blocks from the middle the zone can go
+const HP_GAP = 20 // a new zone at least this far from the last one
+const HP_BOTS = 0.7 // share of bots that play the zone (the rest hunt)
+const HP_COLORS = { none: 0xffffff, mine: 0x3ad46a, foe: 0xe8443a, both: 0xff9a1a }
 const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
@@ -48,6 +76,9 @@ export function makeDmRules(mode, d) {
   if (mode === 'gunGame') return new GunGame(d)
   if (mode === 'oitc') return new OneInTheChamber(d)
   if (mode === 'killConfirmed') return new KillConfirmed(d)
+  if (mode === 'juggernaut') return new Juggernaut(d)
+  if (mode === 'roulette') return new Roulette(d)
+  if (mode === 'hardpoint') return new Hardpoint(d)
   return null
 }
 
@@ -55,6 +86,28 @@ export function makeDmRules(mode, d) {
 function gunName(d, id) {
   const key = d.s.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey
   return key ? t(key) : id
+}
+
+// The id with the biggest [main, then tiebreak] (or 'tie').
+function bestOf(ids, val) {
+  let best = ''
+  let top = null
+  let tie = false
+  for (const id of ids) {
+    const v = val(id)
+    if (!top || v[0] > top[0] || (v[0] === top[0] && v[1] > top[1])) {
+      top = v
+      best = id
+      tie = false
+    } else if (v[0] === top[0] && v[1] === top[1]) tie = true
+  }
+  return tie || !best ? 'tie' : best
+}
+
+function mapLine(d, rest) {
+  const line = `${t('dmMapLine', { name: d.mapName() })} · ${rest}`
+  const tm = d.teams && d.pm.myTeam
+  return tm ? `${line} · ${t('partyYourTeam', { team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })}` : line
 }
 
 function ding() {
@@ -461,5 +514,477 @@ class KillConfirmed {
     this._meshes.clear()
     this._geo?.dispose()
     if (this._mats) for (const m of Object.values(this._mats)) m.dispose()
+  }
+}
+
+// --- Juggernaut ---
+
+class Juggernaut {
+  constructor(d) {
+    this.d = d
+    this.jug = ''
+    this.pts = {}
+    this._shown = ''
+    this._prev = '' // my own gun while I'm the Juggernaut
+  }
+
+  // Only the Juggernaut can't switch guns.
+  get lockGun() {
+    return !!this.jug && this.jug === this.d.pm.myId
+  }
+
+  begin(people) {
+    this.jug = ''
+    this.pts = {}
+    for (const p of people) this.pts[p.id] = 0
+  }
+
+  rename(a, b) {
+    if (this.jug === a) this.jug = b
+    if (this.pts[a] === undefined) return
+    this.pts[b] = (this.pts[b] || 0) + this.pts[a]
+    delete this.pts[a]
+  }
+
+  // The Juggernaut takes a quarter of the damage.
+  hitAmount(amount, by, id) {
+    return id && id === this.jug ? amount * JUG_TAKES : amount
+  }
+
+  weaponFor(id) {
+    return id === this.jug ? JUG_GUN : null
+  }
+
+  _point(id) {
+    this.pts[id] = (this.pts[id] || 0) + 1
+    if (this.pts[id] >= JUG_WIN) this.d.pm._end(id)
+  }
+
+  _become(id) {
+    this.jug = id
+    this.d.hp.set(id, this.d.maxHp)
+  }
+
+  onKill(id, by) {
+    if (!this.jug || id === this.jug) {
+      this._become(by)
+      this._point(by)
+    } else if (by === this.jug) this._point(by)
+  }
+
+  onFell(id) {
+    if (id === this.jug) this.jug = ''
+  }
+
+  run(people) {
+    if (this.jug && !people.some((p) => p.id === this.jug)) this.jug = ''
+  }
+
+  // Bots go after the Juggernaut (it walks its own way).
+  botGoal(b, people) {
+    const d = this.d
+    if (!this.jug || b.id === this.jug || !d.hp.has(this.jug)) return null
+    const j = people.find((p) => p.id === this.jug)
+    if (!j) return null
+    const dist = Math.hypot(j.x - b.x, j.z - b.z)
+    if (dist < 12 || dist > JUG_HUNT) return null
+    return d._navStep(b, j, d.pm._dt || 1 / 60) || j
+  }
+
+  markColor(id) {
+    return id === this.jug ? JUG_COLOR : null
+  }
+
+  timeUp() {
+    const k = this.d._kills()
+    this.d.pm._end(bestOf(Object.keys(k), (id) => [this.pts[id] || 0, k[id] || 0]))
+  }
+
+  // My gun: the machine gun while I'm the Juggernaut, then my own back.
+  events() {
+    const d = this.d
+    const pm = d.pm
+    const s = d.s
+    const me = pm.myId
+    const am = pm.phase === 'play' && this.jug === me
+    if (am && s.weaponId !== JUG_GUN) {
+      this._prev = s.weaponId
+      s.forceWeapon?.(JUG_GUN)
+    } else if (!am && this._prev) {
+      const prev = this._prev
+      this._prev = ''
+      if (s.weaponId === JUG_GUN) s.forceWeapon?.(prev)
+    }
+    if (pm.phase !== 'play' || this.jug === this._shown) return
+    this._shown = this.jug
+    if (!this.jug) return
+    s._message(am ? t('jugYou') : t('jugNew', { name: pm._name(this.jug) }), 2)
+    ding()
+    s._renderHud()
+  }
+
+  hud() {
+    const d = this.d
+    const me = d.pm.myId
+    return `${t('dmModeJuggernaut')} · ${t('jugHud', { p: this.pts[me] || 0, n: JUG_WIN, name: this.jug ? d.pm._name(this.jug) : t('jugNone') })}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('jugStart', { n: JUG_WIN }))
+  }
+
+  boardRows() {
+    const d = this.d
+    const k = d._kills()
+    return Object.entries(k).map(([id, n]) => ({ id, k: `${n} (${t('dmPts', { n: this.pts[id] || 0 })})`, d: d.deaths[id] || 0, p: this.pts[id] || 0, kn: n })).sort((a, b) => b.p - a.p || b.kn - a.kn || a.d - b.d)
+  }
+
+  snap(out) {
+    const jp = {}
+    for (const [id, n] of Object.entries(this.pts)) jp[out(id)] = n
+    return { jg: this.jug ? out(this.jug) : '', jp }
+  }
+
+  apply(x) {
+    if (typeof x?.jg === 'string' && (x.jg === '' || okId(x.jg))) this.jug = x.jg
+    if (x?.jp && typeof x.jp === 'object') this.pts = Object.fromEntries(Object.entries(x.jp).filter(([id, n]) => okId(id) && Number.isFinite(n)))
+  }
+
+  dispose() {
+    if (this._prev && this.d.s.weaponId === JUG_GUN) this.d.s.forceWeapon?.(this._prev)
+    this._prev = ''
+  }
+}
+
+// --- Sharpshooter Roulette ---
+
+class Roulette {
+  constructor(d) {
+    this.d = d
+    this.lockGun = true
+    this.gun = RR_GUNS[0]
+    this.left = RR_SWAP
+    this.n = 0
+    this._shownN = -1
+    this._warned = 0
+  }
+
+  _pick() {
+    const others = RR_GUNS.filter((g) => g !== this.gun)
+    this.gun = others[Math.floor(Math.random() * others.length)]
+    this.left = RR_SWAP
+    this.n++
+  }
+
+  begin() {
+    this._pick()
+  }
+
+  weaponFor() {
+    return this.gun
+  }
+
+  run(people, dt) {
+    if (this.d.pm.phase !== 'play') return
+    this.left -= dt
+    if (this.left <= 0) this._pick()
+  }
+
+  // Everyone holds the round's gun; a warning before it changes.
+  events() {
+    const d = this.d
+    const pm = d.pm
+    const s = d.s
+    if (pm.phase !== 'play') return
+    if (s.weaponId !== this.gun) s.forceWeapon?.(this.gun)
+    if (this.n !== this._shownN) {
+      if (this._shownN >= 0) {
+        s._message(t('rrNew', { gun: gunName(d, this.gun) }), 1.8)
+        ding()
+      }
+      this._shownN = this.n
+      this._warned = 0
+      s._renderHud()
+      return
+    }
+    const sec = Math.ceil(this.left)
+    if (sec <= RR_WARN && sec >= 1 && sec !== this._warned) {
+      this._warned = sec
+      s._message(t('rrSoon', { n: sec }), 0.9)
+      s._renderHud()
+    }
+  }
+
+  // A guest counts down between syncs.
+  draw(dt) {
+    if (!this.d.pm.runs && this.d.pm.phase === 'play') this.left = Math.max(0, this.left - (dt || 0))
+  }
+
+  hud(base) {
+    const gun = t('rrHud', { gun: gunName(this.d, this.gun), n: Math.max(0, Math.ceil(this.left)) })
+    return `${t('dmModeRoulette')} · ${gun}${base ? ` · ${base}` : ''}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('rrStart', { n: RR_SWAP }))
+  }
+
+  snap() {
+    return { rg: this.gun, rl: Math.round(this.left * 10) / 10, rn: this.n }
+  }
+
+  apply(x) {
+    if (RR_GUNS.includes(x?.rg)) this.gun = x.rg
+    if (Number.isFinite(x?.rl)) this.left = x.rl
+    if (Number.isFinite(x?.rn)) this.n = x.rn
+  }
+}
+
+// --- Hardpoint ---
+
+class Hardpoint {
+  constructor(d) {
+    this.d = d
+    this.noKillScore = true
+    this.zone = null // { x, z } from home
+    this.zn = 0
+    this.left = HP_MOVE
+    this.holder = '' // '' nobody, 'c' contested, else an id (Team: 'r' / 'b')
+    this.pts = {} // free for all (Team: pm.score)
+    this._acc = {}
+    this._shownZn = -1
+    this._mesh = null
+  }
+
+  get team() {
+    return !!this.d.teams
+  }
+
+  begin(people) {
+    this.pts = {}
+    this._acc = {}
+    if (!this.team) for (const p of people) this.pts[p.id] = 0
+    this.holder = ''
+    this._move()
+  }
+
+  rename(a, b) {
+    if (this.holder === a) this.holder = b
+    if (this.pts[a] === undefined) return
+    this.pts[b] = (this.pts[b] || 0) + this.pts[a]
+    delete this.pts[a]
+  }
+
+  // A new spot on walkable floor (the bots' ground map), away from the
+  // last one; no map yet: one of the map's waypoints.
+  _move() {
+    const d = this.d
+    const half = d.map.half
+    const n = half * 2 + 1
+    const g = d.pm.home ? d._navGrid() : null
+    const last = this.zone
+    const ok = (x, z) => {
+      if (Math.hypot(x, z) > HP_SPREAD) return false
+      if (last && Math.hypot(x - last.x, z - last.z) < HP_GAP) return false
+      let walk = 0
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) walk += g[(x + i + half) * n + (z + j + half)] || 0
+      return walk >= 7
+    }
+    let at = null
+    if (g) {
+      for (let tries = 0; tries < 400 && !at; tries++) {
+        const x = Math.round((Math.random() * 2 - 1) * HP_SPREAD)
+        const z = Math.round((Math.random() * 2 - 1) * HP_SPREAD)
+        if (ok(x, z)) at = { x, z }
+      }
+    }
+    if (!at) {
+      const ways = d.map.waypoints.filter(([x, z]) => !last || Math.hypot(x - last.x, z - last.z) >= HP_GAP)
+      const [x, z] = (ways.length ? ways : d.map.waypoints)[Math.floor(Math.random() * (ways.length || d.map.waypoints.length))]
+      at = { x, z }
+    }
+    this.zone = at
+    this.zn++
+    this.left = HP_MOVE
+  }
+
+  // The zone's middle in the world.
+  where() {
+    const h = this.d.pm.home
+    if (!h || !this.zone) return null
+    // (home.y is where feet stand on the arena floor.)
+    return { x: Math.floor(h.x) + this.zone.x + 0.5, z: Math.floor(h.z) + this.zone.z + 0.5, y: h.y }
+  }
+
+  _inZone(p, w) {
+    return Math.hypot(p.x - w.x, p.z - w.z) <= HP_R && p.y > w.y - 1.5 && p.y < w.y + 4
+  }
+
+  _key(id) {
+    return this.team ? this.d._teamOf(id) : id
+  }
+
+  run(people, dt) {
+    const d = this.d
+    const pm = d.pm
+    if (pm.phase !== 'play') return
+    if (!this.zone) this._move()
+    this.left -= dt
+    if (this.left <= 0) this._move()
+    const w = this.where()
+    if (!w) return
+    const keys = new Set()
+    for (const p of people) {
+      if (!d.hp.has(p.id) || d.prot.has(p.id) || d.isOut(p.id) || !this._inZone(p, w)) continue
+      const k = this._key(p.id)
+      if (k) keys.add(k)
+    }
+    this.holder = keys.size === 0 ? '' : keys.size > 1 ? 'c' : [...keys][0]
+    if (!this.holder || this.holder === 'c') return
+    const k = this.holder
+    this._acc[k] = (this._acc[k] || 0) + dt
+    while (this._acc[k] >= 1) {
+      this._acc[k] -= 1
+      const box = this.team ? pm.score : this.pts
+      box[k] = (box[k] || 0) + 1
+      if (box[k] >= HP_WIN) return pm._end(k)
+    }
+  }
+
+  // Most bots walk to the zone and stay in it; the rest hunt.
+  botGoal(b) {
+    const d = this.d
+    if (b.hpGo === undefined) b.hpGo = Math.random() < HP_BOTS
+    const w = this.where()
+    if (!b.hpGo || !w) return null
+    if (b.hpZn !== this.zn) {
+      b.hpZn = this.zn
+      b.hpA = Math.random() * Math.PI * 2
+    }
+    if (Math.hypot(w.x - b.x, w.z - b.z) > HP_R - 1) return d._navStep(b, { id: `hp${this.zn}`, x: w.x, z: w.z }, d.pm._dt || 1 / 60) || w
+    return { x: w.x + Math.cos(b.hpA) * 1.8, z: w.z + Math.sin(b.hpA) * 1.8 }
+  }
+
+  _mine(k) {
+    const pm = this.d.pm
+    return this.team ? k === pm.myTeam : k === pm.myId
+  }
+
+  _state() {
+    if (!this.holder) return 'none'
+    if (this.holder === 'c') return 'both'
+    return this._mine(this.holder) ? 'mine' : 'foe'
+  }
+
+  timeUp() {
+    const pm = this.d.pm
+    if (this.team) {
+      const r = pm.score.r || 0
+      const b = pm.score.b || 0
+      return pm._end(r === b ? 'tie' : r > b ? 'r' : 'b')
+    }
+    const k = this.d._kills()
+    pm._end(bestOf(Object.keys(k), (id) => [this.pts[id] || 0, k[id] || 0]))
+  }
+
+  events() {
+    const d = this.d
+    if (d.pm.phase !== 'play' || this.zn === this._shownZn) return
+    if (this._shownZn >= 0) {
+      d.s._message(t('hpMoved'), 1.8)
+      ding()
+    }
+    this._shownZn = this.zn
+  }
+
+  // The zone: a glowing ring on the floor and a see-through wall round it,
+  // coloured by who holds it.
+  draw(dt) {
+    const d = this.d
+    const s = d.s
+    const B = s.B
+    if (!d.pm.runs && d.pm.phase === 'play') this.left = Math.max(0, this.left - (dt || 0))
+    const w = d.pm.phase === 'play' || d.pm.phase === 'end' ? this.where() : null
+    if (!w) {
+      if (this._mesh) this._mesh.visible = false
+      return
+    }
+    if (!this._mesh) {
+      const g = new THREE.Group()
+      this._wallMat = new THREE.MeshBasicMaterial({ color: HP_COLORS.none, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false })
+      this._ringMat = new THREE.MeshBasicMaterial({ color: HP_COLORS.none, transparent: true, opacity: 0.55, side: THREE.DoubleSide, depthWrite: false })
+      this._wallGeo = new THREE.CylinderGeometry(HP_R * B, HP_R * B, 3 * B, 40, 1, true)
+      this._ringGeo = new THREE.RingGeometry((HP_R - 0.35) * B, HP_R * B, 48)
+      const wall = new THREE.Mesh(this._wallGeo, this._wallMat)
+      wall.position.y = 1.5 * B
+      const ring = new THREE.Mesh(this._ringGeo, this._ringMat)
+      ring.rotation.x = -Math.PI / 2
+      ring.position.y = 0.06 * B
+      g.add(wall, ring)
+      g.userData.dmZone = true
+      s.bm.scene.add(g)
+      this._mesh = g
+    }
+    const c = HP_COLORS[this._state()]
+    this._wallMat.color.setHex(c)
+    this._ringMat.color.setHex(c)
+    this._wallMat.opacity = 0.14 + Math.sin(performance.now() / 300) * 0.05
+    this._mesh.visible = true
+    this._mesh.position.set(w.x * B, w.y * B, w.z * B)
+  }
+
+  mapDots() {
+    const w = this.d.pm.phase === 'play' ? this.where() : null
+    return w ? [{ x: w.x, z: w.z, color: HP_COLORS[this._state()], r: 2 }] : []
+  }
+
+  hud(base) {
+    const d = this.d
+    const pm = d.pm
+    const st = this._state()
+    const bits = [t('dmModeHardpoint')]
+    if (this.team) bits.push(base)
+    else bits.push(t('hpHud', { p: this.pts[pm.myId] || 0, n: HP_WIN }))
+    bits.push(t('hpMoves', { s: Math.max(0, Math.ceil(this.left)) }))
+    if (st !== 'none') bits.push(t(st === 'mine' ? 'hpYours' : st === 'both' ? 'hpContested' : 'hpEnemy'))
+    return bits.filter(Boolean).join(' · ')
+  }
+
+  startText() {
+    return mapLine(this.d, t('hpStart', { n: HP_WIN, m: HP_MOVE }))
+  }
+
+  boardRows() {
+    if (this.team) return null
+    const d = this.d
+    const k = d._kills()
+    return Object.entries(k).map(([id, n]) => ({ id, k: `${n} (${t('dmPts', { n: this.pts[id] || 0 })})`, d: d.deaths[id] || 0, p: this.pts[id] || 0, kn: n })).sort((a, b) => b.p - a.p || b.kn - a.kn || a.d - b.d)
+  }
+
+  snap(out) {
+    const hs = {}
+    for (const [id, n] of Object.entries(this.pts)) hs[out(id)] = n
+    const h = this.holder
+    return { hz: this.zone ? `${this.zone.x},${this.zone.z}` : '', hn: this.zn, hl: Math.round(this.left * 10) / 10, hh: !h || h === 'c' || this.team ? h : out(h), hs }
+  }
+
+  apply(x) {
+    if (typeof x?.hz === 'string') {
+      const [zx, zz] = x.hz.split(',').map(Number)
+      this.zone = x.hz && Number.isFinite(zx) && Number.isFinite(zz) ? { x: zx, z: zz } : null
+    }
+    if (Number.isFinite(x?.hn)) this.zn = x.hn
+    if (Number.isFinite(x?.hl)) this.left = x.hl
+    if (typeof x?.hh === 'string' && (['', 'c', 'r', 'b'].includes(x.hh) || okId(x.hh))) this.holder = x.hh
+    if (x?.hs && typeof x.hs === 'object') this.pts = Object.fromEntries(Object.entries(x.hs).filter(([id, n]) => okId(id) && Number.isFinite(n)))
+  }
+
+  dispose() {
+    if (this._mesh) this.d.s.bm.scene.remove(this._mesh)
+    this._mesh = null
+    this._wallGeo?.dispose()
+    this._ringGeo?.dispose()
+    this._wallMat?.dispose()
+    this._ringMat?.dispose()
   }
 }

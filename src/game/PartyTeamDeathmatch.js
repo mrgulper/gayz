@@ -40,7 +40,8 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     return this.size * 2
   }
 
-  // Team Deathmatch's modes: Classic or Kill Confirmed (DeathmatchModes.js).
+  // Team Deathmatch's modes: Classic, Kill Confirmed, Sharpshooter
+  // Roulette or Hardpoint (DeathmatchModes.js).
   _modeList() {
     return true
   }
@@ -116,8 +117,9 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
   mapDots() {
     const pm = this.pm
     const mine = pm.myTeam
-    if (!mine || pm.phase !== 'play') return []
-    return pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))
+    const zone = this.rules?.mapDots?.() || []
+    if (!mine || pm.phase !== 'play') return zone
+    return [...zone, ...pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))]
   }
 
   markColor(id) {

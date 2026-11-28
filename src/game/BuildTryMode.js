@@ -1001,10 +1001,11 @@ export class BuildTryMode {
     }
     // Map pins, yours and the ones shared with you (MapPins.js).
     if (this.bm.survival?.active) this.bm.survival.pins?.draw(ctx, ox, oz, k, s, this._mapEl)
-    // A game mode's own dots (Team Deathmatch: your teammates).
+    // A game mode's own dots (Team Deathmatch: your teammates; Hardpoint:
+    // the zone, bigger - d.r).
     for (const d of this.bm.survival?.party?.ext?.mapDots?.() || []) {
       ctx.beginPath()
-      ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45), 0, Math.PI * 2)
+      ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45) * (d.r || 1), 0, Math.PI * 2)
       ctx.fillStyle = `#${d.color.toString(16).padStart(6, '0')}`
       ctx.strokeStyle = '#fff'
       ctx.lineWidth = Math.max(1, s / 160)

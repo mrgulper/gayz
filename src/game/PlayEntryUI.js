@@ -75,11 +75,13 @@ export function _bindGameModeSelect(game) {
 }
 
 // Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
-// Classic, Gun Game, One in the Chamber (free for all) or Kill Confirmed
-// (Team Deathmatch). Picking one picks its Deathmatch too; picking the
+// Gun Game, One in the Chamber, Juggernaut (free for all only), Kill
+// Confirmed (Team Deathmatch only), Classic, Sharpshooter Roulette,
+// Hardpoint (both). Picking one picks a Deathmatch it fits; picking the
 // other Deathmatch puts a mode that doesn't fit back to Classic. Saved as
 // settings.dmVariant.
 const DM_TEAM_MODES = ['killConfirmed']
+const DM_FFA_MODES = ['gunGame', 'oitc', 'juggernaut']
 function _bindDmMode(game) {
   const row = document.getElementById('dm-mode-row')
   if (!row || row.dataset.bound) return
@@ -89,7 +91,7 @@ function _bindDmMode(game) {
     const mode = game.settings.selectedGameMode
     let id = btns.some((b) => b.dataset.dmMode === game.settings.dmVariant) ? game.settings.dmVariant : 'classic'
     const team = DM_TEAM_MODES.includes(id)
-    if ((mode === 'teamDeathmatch' && id !== 'classic' && !team) || (mode === 'deathmatch' && team)) {
+    if ((mode === 'teamDeathmatch' && DM_FFA_MODES.includes(id)) || (mode === 'deathmatch' && team)) {
       id = 'classic'
       game.settings.dmVariant = id
       saveSettings(game.settings)
@@ -105,7 +107,7 @@ function _bindDmMode(game) {
       const mode = game.settings.selectedGameMode
       if (DM_TEAM_MODES.includes(id)) {
         if (mode !== 'teamDeathmatch') document.getElementById('game-mode-team-deathmatch')?.click()
-      } else if (id !== 'classic' || !['deathmatch', 'teamDeathmatch'].includes(mode)) {
+      } else if (DM_FFA_MODES.includes(id) || !['deathmatch', 'teamDeathmatch'].includes(mode)) {
         if (mode !== 'deathmatch') document.getElementById('game-mode-deathmatch')?.click()
       }
       show()
