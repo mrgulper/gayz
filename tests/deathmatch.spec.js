@@ -445,6 +445,154 @@ test('Deathmatch: Docks map, sea, ship, cranes, warehouse', async ({ page }) => 
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
 
+// The four new maps (2026-11-28): Rooftops, Supermarket, Castle and
+// Floating Islands - picked from Game Mode > Deathmatch, every block in
+// place, every spawn has room, their own places where they should be.
+test('Deathmatch: Rooftops, Supermarket, Castle, Floating Islands maps', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const names = { rooftops: 'Rooftops', supermarket: 'Supermarket', castle: 'Castle', islands: 'Floating Islands' }
+    for (const [id, name] of Object.entries(names)) {
+      const btn = document.getElementById(`dm-map-${id}`)
+      btn.click()
+      out[`picked_${id}`] = g.settings.dmMap === id && btn.classList.contains('active') && btn.textContent === name
+    }
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    out.started = D.mapId === 'islands' && D.mapName() === 'Floating Islands'
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const bm = s.bm
+    const at = (x, y, z) => bm.getBlockAt(hx + x, 186 + y, hz + z)
+    const ms = {}
+    const check = (id) => {
+      let missing = 0
+      for (const key of D._arenaKeys) {
+        const [x, y, z] = key.split(',').map(Number)
+        if (bm.getBlockAt(x, y, z) !== s._placed.get(key)) missing++
+      }
+      out[`allPlaced_${id}`] = missing === 0 && D._arenaKeys.size > 5000
+      const bad = D.map.spawns.filter(([x, z, y]) => !at(x, y, z) || at(x, y + 1, z) || at(x, y + 2, z))
+      out[`spawns_${id}`] = bad.length === 0 || JSON.stringify(bad)
+      out[`teams_${id}`] = D.map.teamSpawns.r.length >= 8 && D.map.teamSpawns.b.length >= 8
+    }
+    for (const id of ['rooftops', 'supermarket', 'castle', 'islands']) {
+      D.mapId = id
+      const t0 = performance.now()
+      D.draw()
+      ms[id] = Math.round(performance.now() - t0)
+      check(id)
+      if (id === 'rooftops') {
+        // The Tower in the middle, the void between roofs, a bridge across.
+        let bridge = 0
+        for (let z = -3; z <= 5; z++) if (at(-11, 0, z)) bridge++
+        out.rooftops = at(-5, 1, -5) === 'chiseledstonebricks' && !at(-11, 0, -6) && bridge >= 1 && at(5, 7, -2) === 'stonestairs'
+      } else if (id === 'supermarket') {
+        // Shelves, the office floor up the stairs, the fridges, the roof.
+        out.supermarket = at(-22, 3, -5) === 'spruceplanks' && at(-20, 4, -18) === 'spruceplanks' && at(0, 1, -20) === 'lightbluestainedglass' && at(0, 9, 0) === 'smoothstone' && at(24, 5, -23) === 'ladder'
+      } else if (id === 'castle') {
+        // The walk on the wall, the open gate under its bars, the moat
+        // and its bridge, the ladder out of the keep's roof.
+        out.castle = !!at(10, 6, 24) && !at(0, 1, 24) && !at(0, 2, 24) && at(0, 4, 24) === 'oakfence' && at(0, 0, 27) === 'spruceplanks' && at(10, 0, 27) === 'water' && at(-6, 11, -6) === 'ladder'
+      } else {
+        // A bridge out of the middle, void beside it, the Jump Pad.
+        out.islands = !!at(15, 0, 0) && !at(15, 0, 6) && bm.specials.entryAt(hx - 4, 187, hz)?.def.id === 'jumppad' && at(2, 4, 0) === 'ladder'
+      }
+    }
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return { out, ms }
+  })
+  console.log('new maps build ms', JSON.stringify(r.ms))
+  for (const [k, v] of Object.entries(r.out)) expect(v, k).toBe(true)
+})
+
+// Breakable maps (2026-11-28): shooting a block wears it down (harder ones
+// take more), then it breaks; holding fire on it breaks it too; Jump Pads
+// never break; broken blocks grow back after a while and all of them on a
+// new round; a guest's break reaches the host; half the bots are careful
+// at edges.
+test('Deathmatch: blocks break by shooting and by hand, then grow back', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    g.settings.dmMap = 'castle'
+    g.settings.selectedGameMode = 'deathmatch'
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const bm = s.bm
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const A = (x, y, z) => [hx + x, 186 + y, hz + z]
+    const at = (x, y, z) => bm.getBlockAt(...A(x, y, z))
+    out.castle = D.mapId === 'castle'
+    // A shot wears a block down (a crack shows), more shots break it.
+    const wall = A(10, 3, 24)
+    const type = bm.getBlockAt(...wall)
+    const hp = bm.breakSeconds(type) * 60
+    D.blocks.shot({ existingBlock: wall }, hp / 2)
+    out.cracked = bm.getBlockAt(...wall) === type && bm.tryMode._cracked.has(bm._key(...wall))
+    D.blocks.shot({ existingBlock: wall }, hp / 2 + 1)
+    out.shotBroken = !bm.getBlockAt(...wall) && D.blocks.broken.has('10_3_24') && !bm.tryMode._cracked.has(bm._key(...wall))
+    out.inSync = pm.snapshot().x.bk.split(';').includes('10_3_24')
+    // Glass is weaker than stone: one rifle shot (34).
+    out.harder = bm.breakSeconds('glass') * 60 < 34 && bm.breakSeconds('stonebricks') * 60 > 34 * 3
+    // Breaking it by hand (holding fire up close): the arena's own way.
+    out.handAllowed = s._protects(...A(11, 3, 24), true) === false && s._protects(...A(11, 3, 24)) === true
+    out.hand = pm.mineBlock(...A(11, 3, 24)) === true && !at(11, 3, 24)
+    // Mode blocks (Jump Pads) never break; outside the arena isn't the arena's.
+    out.pads = !Number.isFinite(bm.breakSeconds('jumppad')) && D.blocks.canBreak(...A(0, 1, 200)) === false
+    // A guest's break, on the host.
+    D.remoteHit({ id: 'db:12_3_24', dmg: 0, by: 'x' })
+    out.remote = !at(12, 3, 24)
+    // Grows back REGROW_S later (and not before).
+    D.blocks.update(1)
+    out.notYet = !at(10, 3, 24)
+    for (const b of D.blocks.broken.values()) b.at -= 21000
+    D.blocks._regrowIn = 0
+    D.blocks.update(1)
+    out.grewBack = at(10, 3, 24) === type && !!at(11, 3, 24) && !!at(12, 3, 24) && D.blocks.broken.size === 0
+    // A new round: everything back.
+    D.blocks.shot({ existingBlock: A(13, 3, 24) }, 9999)
+    out.brokeAgain = !at(13, 3, 24)
+    D.blocks.reset()
+    out.roundReset = !!at(13, 3, 24) && D.blocks.broken.size === 0
+    // Bots: each one careful or not (half and half); a careful one won't
+    // step off into the void, the others will.
+    const bots = [...pm.bots.values()]
+    out.botsPicked = bots.length === 7 && bots.every((b) => typeof b.careful === 'boolean')
+    const b0 = bots[0]
+    const [vx, vy, vz] = A(0, 1, 80)
+    b0.careful = true
+    const careful = D.stepOK(b0, vx, vy, vz)
+    b0.careful = false
+    out.carefulBots = careful === false && D.stepOK(b0, vx, vy, vz) === true && D.stepOK({ careful: true }, hx, 187, hz + 40) === true
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
 // Team Deathmatch (2026-11-16): Red against Blue, 2v2 / 4v4 / Custom,
 // bots fill both teams, no team damage, team kills win.
 test('Team Deathmatch: size picker, even teams, no team damage, team wins', async ({ page }) => {

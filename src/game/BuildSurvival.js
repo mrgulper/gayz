@@ -1674,8 +1674,9 @@ export class BuildSurvival {
     // The party modes: a stun, a kicked ball, or nothing (PartyModes.js).
     if (this.party) {
       const hit = this.party.shoot(center, reach, wall, w.damage * this._damageMult())
-      // Deathmatch says if it was a headshot or a kill (gold / red marker).
-      if (hit) this._hitFeedback({ amount: 0, head: !!hit.head, kill: !!hit.kill })
+      // Deathmatch says if it was a headshot or a kill (gold / red marker);
+      // a shot block ({ block }) gets no marker.
+      if (hit && !hit.block) this._hitFeedback({ amount: 0, head: !!hit.head, kill: !!hit.kill })
       return hit
     }
     if (this.infection) {
@@ -2494,8 +2495,10 @@ export class BuildSurvival {
   }
 
   // Blocks a mode's own map keeps: never broken, never built on.
-  _protects(x, y, z) {
-    return !!(this.td?.protects(x, y, z) || this.party?.protects(x, y, z) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
+  // breaking: asked about breaking it (Deathmatch's maps break, but
+  // nothing is built on them).
+  _protects(x, y, z, breaking = false) {
+    return !!(this.td?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
   }
 
   // Cells zombies stand in, for pressure plates.

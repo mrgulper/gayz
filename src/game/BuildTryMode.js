@@ -2060,8 +2060,9 @@ export class BuildTryMode {
     const play = bm.survival
     const busy = !this.active || !bm._fireHeld || bm.menuOpen || bm.gameMenuOpen || (play?.active && (play.dead || play._picking))
     let hit = busy ? null : this._digTarget()
-    // Tower Defense's map can't be broken (TowerDefense.js).
-    if (hit && play?.active && play._protects(hit.x, hit.y, hit.z)) hit = null
+    // Tower Defense's map can't be broken (TowerDefense.js); Deathmatch's
+    // can (true: asking about breaking, not building).
+    if (hit && play?.active && play._protects(hit.x, hit.y, hit.z, true)) hit = null
     if (!hit) {
       this._stopDig()
       return
@@ -2069,6 +2070,11 @@ export class BuildTryMode {
     if (this._dig?.key !== hit.key || this._dig.type !== hit.type) this._dig = { ...hit, t: 0 }
     this._dig.t += dt
     if (this._dig.t >= this._dig.need) {
+      // Deathmatch breaks its own blocks (they grow back, DeathmatchBlocks.js).
+      if (play?.active && play.party?.mineBlock(hit.x, hit.y, hit.z)) {
+        this._stopDig()
+        return
+      }
       // A 2-wide block (Train Track) breaks as one piece: one comes back.
       const mate = bm.twoWideMate(hit.x, hit.y, hit.z)
       this.breakBlock(hit.x, hit.y, hit.z)
@@ -2111,10 +2117,27 @@ export class BuildTryMode {
     bm._suppressUndoRecording = true
     bm.removeBlock(x, y, z)
     bm._suppressUndoRecording = false
+    this.breakEffects(x, y, z, type)
+  }
+
+  // The bits flying and the sound of block `type` breaking at (x, y, z)
+  // (breakBlock; Deathmatch's breakable maps, DeathmatchBlocks.js).
+  breakEffects(x, y, z, type) {
+    const bm = this.bm
     const glass = bm._isWindowType(type)
     this._spawnShards(x, y, z, type, glass ? null : Math.floor(Math.random() * BREAK_LOOKS.length))
     if (glass) audioEngine.playGlassBreak()
     else if (!audioEngine.playBlockBreak?.(bm.breakSeconds(type) < 1)) audioEngine.playFootstep(false, bm.breakSeconds(type) < 1 ? 'grass' : 'default')
+  }
+
+  // A crack picture on block (x, y, z) (Deathmatch: a block shot but not
+  // broken yet), or none (on false). Same pictures as a cracked window.
+  markCracked(x, y, z, on = true) {
+    const key = this.bm._key(x, y, z)
+    if (on && !this._cracked.has(key)) this._cracked.set(key, { x, y, z, look: Math.floor(Math.random() * CRACK_LOOKS) })
+    else if (!on && this._cracked.has(key)) this._cracked.delete(key)
+    else return
+    this._rebuildCracks()
   }
 
   // Another player broke it (a server's shared blocks): gone here too, and
