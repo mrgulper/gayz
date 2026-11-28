@@ -40,6 +40,11 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     return this.size * 2
   }
 
+  // Team Deathmatch's modes: Classic or Kill Confirmed (DeathmatchModes.js).
+  _modeList() {
+    return true
+  }
+
   _kills() {
     return this.kills
   }
@@ -139,6 +144,7 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
   }
 
   startText() {
+    if (this.rules?.startText) return this.rules.startText()
     const tm = this.pm.myTeam
     return t('tdmStart', { n: Math.round(this.pm.left / 60) || 5, size: this.size, team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })
   }
@@ -147,7 +153,8 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     const pm = this.pm
     let out = `${t('partyRed')} ${pm.score.r || 0} - ${pm.score.b || 0} ${t('partyBlue')}`
     if (pm.myTeam) out += ` · ${t('partyYourTeam', { team: t(pm.myTeam === 'r' ? 'partyRed' : 'partyBlue') })}`
-    return `${out} · ${t('dmHudKills', { n: this.kills[pm.myId] || 0 })}`
+    out = `${out} · ${t('dmHudKills', { n: this.kills[pm.myId] || 0 })}`
+    return this.rules?.hud ? this.rules.hud(out) : out
   }
 
   snap() {

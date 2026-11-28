@@ -79,6 +79,10 @@ import quizEn from './i18n/quiz-en.js'
 import quizZh from './i18n/quiz-zh.js'
 import quizHi from './i18n/quiz-hi.js'
 import quizEs from './i18n/quiz-es.js'
+import dmModesEn from './i18n/dmmodes-en.js'
+import dmModesZh from './i18n/dmmodes-zh.js'
+import dmModesHi from './i18n/dmmodes-hi.js'
+import dmModesEs from './i18n/dmmodes-es.js'
 
 // nameKey points at a languageName* string (see each language's own
 // STRINGS block below) - the Settings > Language grid's bold label reads
@@ -176,6 +180,10 @@ Object.assign(en, quizEn)
 Object.assign(zh, quizZh)
 Object.assign(hi, quizHi)
 Object.assign(es, quizEs)
+Object.assign(en, dmModesEn)
+Object.assign(zh, dmModesZh)
+Object.assign(hi, dmModesHi)
+Object.assign(es, dmModesEs)
 Object.assign(en, stepsEn)
 Object.assign(zh, stepsZh)
 Object.assign(hi, stepsHi)

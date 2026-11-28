@@ -46,6 +46,7 @@ import { DM_MAPS, DEFAULT_DM_MAP, dmMapId, buildEdge } from './DeathmatchMaps.js
 import { thumbFor } from './PlayDamageNumbers.js'
 import { faceIconURL } from './FaceIcons.js'
 import { DeathmatchBlocks } from './DeathmatchBlocks.js'
+import { makeDmRules, dmModeFor } from './DeathmatchModes.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -70,8 +71,15 @@ export const BOT_GUNS = {
   shotgun: { every: [0.8, 1.2], dmg: [18, 28], range: 12, hit: 0.55 },
   awp: { every: [1.4, 2], dmg: [35, 50], range: 60, hit: 0.4 },
   gpmg: { every: [0.25, 0.5], dmg: [7, 11], range: 34, hit: null },
+  // Only for the Deathmatch modes that pick the gun (DeathmatchModes.js).
+  voidripper: { every: [0.3, 0.55], dmg: [10, 15], range: 32, hit: null },
+  flamethrower: { every: [0.2, 0.35], dmg: [10, 16], range: 7, hit: 0.7 },
+  rocket: { every: [1.6, 2.2], dmg: [60, 90], range: 40, hit: 0.35 },
+  tomahawk: { every: [0.7, 1], dmg: [45, 60], range: 2.6, hit: 0.7, melee: true },
+  melee: { every: [0.5, 0.8], dmg: [30, 45], range: 2.4, hit: 0.75, melee: true },
 }
-const BOT_GUN_IDS = Object.keys(BOT_GUNS)
+// The guns bots pick from in Classic.
+const BOT_GUN_IDS = ['rifle', 'pistol', 'shotgun', 'awp', 'gpmg']
 const NAV_EVERY = 0.4 // seconds between a bot's path checks
 const NAV_REBUILD_MS = 1000 // the bots' map of the ground is redone at most this often after blocks break
 export const CAREFUL_SHARE = 0.5 // bots that never walk off an edge (the rest can fall)
@@ -89,7 +97,11 @@ export class PartyDeathmatch {
     // Every block breaks and grows back (DeathmatchBlocks.js).
     this.blocks = new DeathmatchBlocks(this, DM_Y)
     this.botGuns = true
-    this.endlessAmmo = true
+    // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
+    // pick where the game runs, the host's (from the sync) on a guest.
+    this.mode = 'classic'
+    this.rules = null
+    this._useMode(pm.runs ? pm.s?.bm?.game?.settings?.dmVariant : 'classic')
     this.waitS = 0
     this._cam = null
     this._streak = 0
@@ -128,6 +140,36 @@ export class PartyDeathmatch {
 
   get B() {
     return this.s.B
+  }
+
+  // Endless ammo (you still reload) - not in One in the Chamber.
+  get endlessAmmo() {
+    return !this.rules?.noEndlessAmmo
+  }
+
+  // Team Deathmatch's list of modes differs (Kill Confirmed).
+  _modeList() {
+    return false
+  }
+
+  _useMode(v) {
+    const mode = dmModeFor(v, this._modeList())
+    if (mode === this.mode && (mode === 'classic' || this.rules)) return
+    this.rules?.dispose?.()
+    this.mode = mode
+    this.rules = makeDmRules(mode, this)
+    // pm asks ext.timeUp if there is one.
+    this.timeUp = this.rules?.timeUp ? () => this.rules.timeUp() : undefined
+  }
+
+  // Gun Game / One in the Chamber pick your gun (no Switch Weapon).
+  lockedWeapon() {
+    return !!this.rules?.lockGun
+  }
+
+  // Out of the round (One in the Chamber, no lives left).
+  isOut(id) {
+    return !!this.rules?.isOut?.(id)
   }
 
   get map() {
@@ -213,6 +255,7 @@ export class PartyDeathmatch {
     this.feed = []
     const k = this._kills()
     for (const p of people) k[p.id] = 0
+    this.rules?.begin?.(people)
   }
 
   placeBot(b) {
@@ -221,7 +264,10 @@ export class PartyDeathmatch {
     b.y = b.ty = at.y
     b.z = b.tz = at.z
     b.vy = 0
-    if (!BOT_GUNS[b.w]) b.w = BOT_GUN_IDS[Math.floor(Math.random() * BOT_GUN_IDS.length)]
+    this.rules?.onPlaced?.(b)
+    const want = this.rules?.weaponFor?.(b.id)
+    if (want && BOT_GUNS[want]) b.w = want
+    else if (!BOT_GUNS[b.w] || (!this.rules && !BOT_GUN_IDS.includes(b.w))) b.w = BOT_GUN_IDS[Math.floor(Math.random() * BOT_GUN_IDS.length)]
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null
@@ -245,6 +291,7 @@ export class PartyDeathmatch {
     if (pm.phase !== 'play' || !this.hp.has(id) || !this.hp.has(by) || !this._foe(by, id) || this.prot.has(id)) return
     // Spectating: nothing can hurt you (PlaySpectate.js).
     if (id === pm.myId && this.s.spectating) return
+    amount = this.rules?.hitAmount?.(amount, by) ?? amount
     this.hp.set(id, Math.max(0, this.hp.get(id) - amount))
     if (this.hp.get(id) <= 0) this._kill(id, by)
   }
@@ -253,14 +300,19 @@ export class PartyDeathmatch {
     const pm = this.pm
     const k = this._kills()
     k[by] = (k[by] || 0) + 1
-    this._scored(by)
+    // (Kill Confirmed: the tag scores, not the kill.)
+    if (!this.rules?.noKillScore) this._scored(by)
     this.deaths[id] = (this.deaths[id] || 0) + 1
     this.hp.set(id, DM_HP)
     const b = pm.bots.get(id)
+    // Where they died (before a bot respawns).
+    const p = pm._people().find((q) => q.id === id)
+    const at = p ? { x: p.x, y: p.y, z: p.z } : null
     // A bot is straight back in; a player watches the kill cam first.
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by) })
     this.feed = this.feed.slice(-FEED_N)
+    this.rules?.onKill?.(id, by, at)
     if (b) this.placeBot(b)
   }
 
@@ -294,6 +346,7 @@ export class PartyDeathmatch {
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: id, v: id })
     this.feed = this.feed.slice(-FEED_N)
+    this.rules?.onFell?.(id)
     if (b) this.placeBot(b)
   }
 
@@ -321,6 +374,7 @@ export class PartyDeathmatch {
         if (f.k === 'me') f.k = myId
         if (f.v === 'me') f.v = myId
       }
+      this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
     this.blocks.update(dt)
@@ -332,7 +386,7 @@ export class PartyDeathmatch {
       delete this.deaths[id]
     }
     for (const p of people) {
-      if (this.hp.has(p.id)) continue
+      if (this.hp.has(p.id) || this.isOut(p.id)) continue
       this.hp.set(p.id, DM_HP)
       k[p.id] = k[p.id] || 0
       this.prot.set(p.id, SPAWN_SAFE)
@@ -346,6 +400,8 @@ export class PartyDeathmatch {
     for (const p of people) {
       const b = p.bot
       if (!b) continue
+      // Out of the round (One in the Chamber): waits out of sight.
+      if (this.rules?.parkOut?.(b)) continue
       // Fell into the void: a death, like anyone's.
       if (b.y < DM_Y - VOID_DROP) {
         this._fell(b.id)
@@ -357,6 +413,10 @@ export class PartyDeathmatch {
         continue
       }
       b.faceT = Math.max(0, (b.faceT || 0) - dt)
+      // The mode's gun for them (Gun Game's ladder, One in the Chamber's
+      // pistol or knife).
+      const want = this.rules?.weaponFor?.(b.id)
+      if (want && BOT_GUNS[want]) b.w = want
       const gun = BOT_GUNS[b.w] || BOT_GUNS.rifle
       b.shotIn -= dt
       if (b.shotIn > 0) continue
@@ -369,9 +429,11 @@ export class PartyDeathmatch {
       b.faceT = 0.7
       const d = Math.hypot(foe.x - b.x, foe.z - b.z)
       pm._botFired(b, me)
+      this.rules?.onBotFired?.(b)
       const chance = gun.hit ?? Math.max(0.15, Math.min(0.5, 0.55 - d / 60))
       if (Math.random() < chance) this._hit(foe.id, Math.round(rand(gun.dmg)), b.id)
     }
+    this.rules?.run?.(people, dt)
   }
 
   _inside(x, z) {
@@ -412,7 +474,7 @@ export class PartyDeathmatch {
   // somewhere else for a bit when it's stuck.
   botGoal(b, people) {
     const pm = this.pm
-    if (pm.phase !== 'play' || !pm.home) return null
+    if (pm.phase !== 'play' || !pm.home || !this.hp.has(b.id)) return null
     const dt = pm._dt || 1 / 60
     const moved = b._lx === undefined ? 1 : Math.hypot(b.x - b._lx, b.z - b._lz)
     b._lx = b.x
@@ -430,6 +492,9 @@ export class PartyDeathmatch {
       if (b.way.left > 0 && Math.hypot(b.way.x - b.x, b.way.z - b.z) > 1) return b.way
       b.way = null
     }
+    // The mode's own goal first (Kill Confirmed: a tag close by).
+    const own = this.rules?.botGoal?.(b, people)
+    if (own) return own
     // The nearest enemy - one on the ground first (bots don't climb up
     // to the roofs).
     let foe = null
@@ -443,7 +508,10 @@ export class PartyDeathmatch {
       }
     }
     if (!foe) return null
-    if (fd < 9 && this._sees(b, foe)) {
+    // A knife: straight at them.
+    const melee = !!BOT_GUNS[b.w]?.melee
+    if (melee && fd < 4) return foe
+    if (!melee && fd < 9 && this._sees(b, foe)) {
       if (Math.random() < dt * 0.4) b.side = -(b.side || 1)
       const a = Math.atan2(b.z - foe.z, b.x - foe.x) + 0.6 * (b.side || 1)
       return { x: foe.x + Math.cos(a) * 7, z: foe.z + Math.sin(a) * 7 }
@@ -612,11 +680,11 @@ export class PartyDeathmatch {
 
   // No shooting or walking while the kill cam is on.
   noFire() {
-    return !!this._cam
+    return !!this._cam || this.isOut(this.pm.myId)
   }
 
   speed() {
-    return this._cam ? 0 : 1
+    return this._cam || this.isOut(this.pm.myId) ? 0 : 1
   }
 
   remoteHit(h) {
@@ -637,8 +705,9 @@ export class PartyDeathmatch {
 
   // --- every screen ---
 
-  draw() {
+  draw(dt) {
     const pm = this.pm
+    this.rules?.draw?.(dt)
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId}`
     if (this._builtFor === key) return
@@ -778,6 +847,7 @@ export class PartyDeathmatch {
       }
     }
     this._seenFeed = Math.max(this._seenFeed, this.feedN)
+    this.rules?.events?.(was)
     this._renderFeed()
     this._renderBoard()
     this._renderTop()
@@ -813,7 +883,17 @@ export class PartyDeathmatch {
     const pm = this.pm
     const B = this.B
     const gone = (performance.now() - c.start) / 1000
-    if (gone >= RESPAWN_S) return this._endCam(true)
+    // Out of lives (One in the Chamber): no respawn - the camera watches
+    // someone still in.
+    const out = this.isOut(pm.myId)
+    if (gone >= RESPAWN_S && !out) return this._endCam(true)
+    if (out && (!c.by || !this.hp.has(c.by))) {
+      const next = pm._people().find((p) => p.id !== pm.myId && this.hp.has(p.id))
+      if (next) {
+        c.by = next.id
+        c.k = null
+      }
+    }
     this._park()
     const k = pm._people().find((p) => p.id === c.by)
     if (k) c.k = { x: k.x, y: k.y, z: k.z }
@@ -851,14 +931,14 @@ export class PartyDeathmatch {
     // The card: their name (in their team colour), health, the countdown.
     const hp = this.hp.get(c.by) ?? DM_HP
     const left = Math.ceil(RESPAWN_S - gone)
-    const key = `${c.by}|${hp}|${left}`
+    const key = `${c.by}|${hp}|${out ? 'out' : left}`
     if (key === c.shown) return
     c.shown = key
     const name = this._camEl.querySelector('.dm-kc-name')
     name.textContent = c.by ? pm._name(c.by) : t('dmFellVoid')
     name.className = `dm-kc-name${this._teamOf(c.by) ? ` team-${this._teamOf(c.by)}` : ''}`
     this._camEl.querySelector('.dm-kc-hp i').style.width = `${Math.max(0, Math.min(100, (hp / DM_HP) * 100))}%`
-    this._camEl.querySelector('.dm-kc-time').textContent = t('dmRespawnIn', { n: left })
+    this._camEl.querySelector('.dm-kc-time').textContent = out ? t('oitcOut') : t('dmRespawnIn', { n: left })
   }
 
   _endCam(respawn) {
@@ -987,6 +1067,7 @@ export class PartyDeathmatch {
 
   // The board's rows, best first.
   _boardRows() {
+    if (this.rules?.boardRows) return this.rules.boardRows()
     return Object.entries(this._kills()).map(([id, k]) => ({ id, k, d: this.deaths[id] || 0 })).sort((a, b) => b.k - a.k || a.d - b.d)
   }
 
@@ -1000,11 +1081,13 @@ export class PartyDeathmatch {
   }
 
   startText() {
+    if (this.rules?.startText) return this.rules.startText()
     return `${t('dmMapLine', { name: this.mapName() })} · ${t('dmStart', { n: Math.round(this.pm.left / 60) || 5 })}`
   }
 
   hud() {
     const pm = this.pm
+    if (this.rules?.hud) return this.rules.hud()
     let out = t('dmHudKills', { n: this._kills()[pm.myId] || 0 })
     const lead = this._leader()
     if (lead && lead.n > 0) out += ` · ${t('dmHudLeader', { name: pm._name(lead.id), n: lead.n })}`
@@ -1032,12 +1115,14 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap() }
+    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap() }
   }
 
   apply(d) {
     const ok = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
     if (typeof d.mp === 'string' && DM_MAPS[d.mp]) this.mapId = d.mp
+    if (typeof d.vr === 'string') this._useMode(d.vr)
+    if (d.vx && typeof d.vx === 'object') this.rules?.apply?.(d.vx)
     if (d.hp && typeof d.hp === 'object') this.hp = new Map(Object.entries(d.hp).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (Number.isFinite(d.kn)) this.feedN = d.kn
@@ -1052,6 +1137,7 @@ export class PartyDeathmatch {
 
   dispose() {
     if (this._cam) this._endCam(false)
+    this.rules?.dispose?.()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()

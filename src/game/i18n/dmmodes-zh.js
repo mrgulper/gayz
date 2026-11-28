@@ -1,0 +1,22 @@
+// 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
+export default {
+  dmModePick: "模式（确认击杀仅限团队死斗）：",
+  dmModeClassic: "经典",
+  dmModeGunGame: "军备竞赛",
+  dmModeOitc: "一发入魂",
+  dmModeKillConfirmed: "确认击杀",
+  dmGunLocked: "此模式会为你选择枪械。",
+  ggStart: "军备竞赛！每次击杀换下一把枪，共 {max} 把。最先用最后一把击杀的人获胜。用刀击杀会让对方退回一把枪。",
+  ggHud: "第 {n}/{max} 把：{gun}",
+  ggNextGun: "下一把枪：{gun}",
+  ggLastGun: "最后一把枪！再杀一人就赢。",
+  ggDemoted: "被刀了！退回第 {n} 把枪。",
+  ggBoardGun: "第 {n} 把",
+  oitcStart: "一发入魂！只有一颗子弹，每次命中都是击杀。打空了？用刀。击杀会还你一颗子弹。{n} 条命，最后存活的人获胜。",
+  oitcHud: "子弹 {b} · 生命 {l} · 剩余 {a} 人",
+  oitcOut: "你出局了！观看其他人。",
+  oitcBulletBack: "+1 子弹",
+  kcStart: "确认击杀，{size}v{size}！你在{team}。击杀会掉落狗牌：捡敌人的得分，捡队友的阻止对方得分。{n} 分钟内狗牌最多的队伍获胜。",
+  kcConfirmed: "击杀确认！你的队伍 +1",
+  kcDenied: "击杀被阻止！",
+}

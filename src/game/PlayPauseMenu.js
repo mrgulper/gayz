@@ -445,6 +445,8 @@ export class PlayPauseMenu {
     const s = this.bm.survival
     if (!s?.active || s.dead || s.ring) return
     this.bm.closeMenuQuietly()
+    // Gun Game / One in the Chamber pick your gun.
+    if (s.party?.ext?.lockedWeapon?.()) return s._message(t('dmGunLocked'))
     s._openWeaponPicker(true)
   }
 

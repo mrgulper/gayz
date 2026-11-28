@@ -2352,6 +2352,15 @@
                 <button class="tdm-size-btn" data-tdm-size="custom" id="tdm-size-custom" type="button">Custom</button>
                 <input type="number" class="nickname-input" id="tdm-size-input" min="1" max="4" step="1" inputmode="numeric" hidden />
               </div>
+              <!-- Deathmatch mode (2026-11-28, DeathmatchModes.js, settings.dmVariant):
+                   Kill Confirmed is a Team Deathmatch mode, the others free for all. -->
+              <p class="menu-hint-line" id="hub-dm-mode-hint">Mode (Kill Confirmed is for Team Deathmatch):</p>
+              <div class="difficulty-row" id="dm-mode-row">
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="classic" id="dm-mode-classic" type="button">Classic</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="gunGame" id="dm-mode-gunGame" type="button">Gun Game</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="oitc" id="dm-mode-oitc" type="button">One in the Chamber</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="killConfirmed" id="dm-mode-killConfirmed" type="button">Kill Confirmed</button>
+              </div>
               <!-- Deathmatch map (2026-11-16, DeathmatchMaps.js): which arena both
                    Deathmatches use (settings.dmMap); Small Town if none picked. -->
               <p class="menu-hint-line" id="hub-dm-map-hint">Map for Deathmatch and Team Deathmatch:</p>
