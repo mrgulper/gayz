@@ -2468,6 +2468,9 @@ export class BuildMode {
     this.camera.rotateX(this._pitch)
     // Photo Mode's tilt (PlaySpectate.setTilt) leans the picture.
     if (this.spectate?.roll) this.camera.rotateZ(this.spectate.roll)
+    // ...and wall-running in Deathmatch leans it away from the wall
+    // (DeathmatchWallRun.js).
+    if (this.tryMode?.active && this.tryMode.wallRoll) this.camera.rotateZ(this.tryMode.wallRoll)
     this.liquids.update(dt)
     this._updateWorld()
     this.sky.update(dt)

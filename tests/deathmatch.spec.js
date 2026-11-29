@@ -1589,3 +1589,101 @@ test('Deathmatch: grappling hook', async ({ page }) => {
   })
   expect(r).toEqual({ ready: true, castTop: true, miss: true, fired: true, pulledUp: true, cooling: true, ring: true, sync: true, offInSticks: true })
 })
+
+test('Deathmatch: wall-running', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const W = D.wall
+    const bm = s.bm
+    const tm = bm.tryMode
+    // A test run high up: a floor and a wall on the +z side, along x.
+    const p = tm.pos
+    const cx = Math.floor(p.x) - 2
+    const cz = Math.floor(p.z)
+    const H = Math.floor(p.y) + 20
+    for (let x = cx - 1; x <= cx + 24; x++) {
+      s._putBlock(x, H - 1, cz, 'planks')
+      for (let y = H - 1; y <= H + 4; y++) s._putBlock(x, y, cz + 1, 'planks')
+    }
+    // In the air beside it, sprinting along +x (yaw -90 degrees).
+    bm._yaw = -Math.PI / 2
+    tm.pos.set(cx + 0.5, H + 1.5, cz + 0.5)
+    tm.vel.set(7, 3, 0)
+    tm.onGround = false
+    bm._keys.add('KeyW')
+    bm._keys.add('ShiftLeft')
+    // (No weapon picked here, so the Deathmatch's own frame - which runs
+    // the lean - is run by hand.)
+    const keep = () => {
+      D.hp.set(pm.myId, 100)
+      D.prot.set(pm.myId, 5)
+      W.update(1 / 30)
+    }
+    let startedAt = -1
+    for (let i = 0; i < 6 && startedAt < 0; i++) {
+      keep()
+      bm.update(1 / 30)
+      if (W.run) startedAt = i
+    }
+    out.started = startedAt >= 0
+    const y0 = tm.pos.y
+    const x0 = tm.pos.x
+    for (let i = 0; i < 15; i++) {
+      keep()
+      bm.update(1 / 30)
+    }
+    // Half a second on: still on, moved along, barely sunk; the view leans.
+    out.running = !!W.run
+    out.along = tm.pos.x - x0 > 2.5
+    out.slowSink = y0 - tm.pos.y < 0.6
+    out.leans = W.roll > 0.03 && tm.wallRoll === W.roll
+    // Jump: kicks off away from the wall (-z) and up.
+    bm._keys.add('Space')
+    keep()
+    bm.update(1 / 30)
+    bm._keys.delete('Space')
+    out.wallJump = !W.run && tm.vel.z < -3 && tm.vel.y > 4
+    bm._keys.delete('KeyW')
+    bm._keys.delete('ShiftLeft')
+    for (let i = 0; i < 20; i++) {
+      keep()
+      bm.update(1 / 30)
+    }
+    out.leanBack = Math.abs(W.roll) < 0.02
+    // A bot on the floor by the wall, facing along it, runs it.
+    const bot = [...pm.bots.values()][0]
+    W.reset()
+    Object.assign(bot, { x: cx + 0.5, y: H, z: cz + 0.5, vy: 0, tyaw: Math.atan2(1, 0), wrIn: 0, careful: false })
+    const realRand = Math.random
+    Math.random = () => 0
+    W.botThink(bot, 0.05)
+    Math.random = realRand
+    out.botStarts = W.botRuns.has(bot.id)
+    const bx = bot.x
+    let maxY = bot.y
+    for (let i = 0; i < 10; i++) {
+      W.moveBot(bot, 0.05)
+      maxY = Math.max(maxY, bot.y)
+    }
+    out.botRuns = bot.x - bx > 2.5 && maxY > H + 0.5
+    // ...and kicks off at the end.
+    W.botRuns.get(bot.id).t = 9
+    W.moveBot(bot, 0.05)
+    out.botKicks = !W.botRuns.has(bot.id) && W.botKicks.has(bot.id) && bot.vy > 5
+    return out
+  })
+  expect(r).toEqual({ started: true, running: true, along: true, slowSink: true, leans: true, wallJump: true, leanBack: true, botStarts: true, botRuns: true, botKicks: true })
+})
