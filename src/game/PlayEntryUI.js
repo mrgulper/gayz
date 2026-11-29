@@ -73,6 +73,7 @@ export function _bindGameModeSelect(game) {
   _bindTdmSize(game)
   _bindDmMap(game)
   _bindDmMode(game)
+  _bindDmBots(game)
 }
 
 // Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
@@ -140,6 +141,48 @@ function _bindDmMap(game) {
       if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
     })
   }
+  show()
+}
+
+// Deathmatch's bot difficulty row (Game Mode > Deathmatch): Easy, Normal,
+// Hard, or Custom - a box for 25 to 200 (percent of Normal). For both
+// Deathmatches; picking one also picks Deathmatch unless a Deathmatch is
+// already picked. Saved as settings.dmBotSkill (PartyDeathmatch.js uses it).
+const DM_BOT_PRESETS = [50, 100, 150]
+function _bindDmBots(game) {
+  const row = document.getElementById('dm-bot-row')
+  const box = document.getElementById('dm-bot-input')
+  if (!row || !box || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-bot-btn')
+  let custom = !DM_BOT_PRESETS.includes(game.settings.dmBotSkill)
+  const show = () => {
+    const n = game.settings.dmBotSkill
+    for (const b of btns) b.classList.toggle('active', b.dataset.dmBot === 'custom' ? custom : !custom && Number(b.dataset.dmBot) === n)
+    box.hidden = !custom
+    box.value = String(n)
+    box.setAttribute('aria-label', t('dmBotAria'))
+  }
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      custom = b.dataset.dmBot === 'custom'
+      if (!custom) game.settings.dmBotSkill = Number(b.dataset.dmBot)
+      saveSettings(game.settings)
+      show()
+      pickMode()
+      if (custom) box.focus()
+    })
+  }
+  box.addEventListener('change', () => {
+    const n = Math.round(Number(box.value))
+    game.settings.dmBotSkill = Number.isFinite(n) && box.value !== '' ? Math.max(25, Math.min(200, n)) : 100
+    saveSettings(game.settings)
+    show()
+    pickMode()
+  })
   show()
 }
 

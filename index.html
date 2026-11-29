@@ -2370,6 +2370,16 @@
                 <button class="tdm-size-btn dm-mode-btn" data-dm-mode="lowGrav" id="dm-mode-lowGrav" type="button">Low Gravity</button>
                 <button class="tdm-size-btn dm-mode-btn" data-dm-mode="headshots" id="dm-mode-headshots" type="button">Headshots Only</button>
               </div>
+              <!-- Bot difficulty (2026-11-28, settings.dmBotSkill, a percent): Easy 50,
+                   Normal 100, Hard 150, Custom 25-200. Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-bot-hint">Bot difficulty for Deathmatch and Team Deathmatch:</p>
+              <div class="difficulty-row" id="dm-bot-row">
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="50" id="dm-bot-easy" type="button">Easy</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="100" id="dm-bot-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="150" id="dm-bot-hard" type="button">Hard</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="custom" id="dm-bot-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-bot-input" min="25" max="200" step="5" inputmode="numeric" hidden />
+              </div>
               <!-- Deathmatch map (2026-11-16, DeathmatchMaps.js): which arena both
                    Deathmatches use (settings.dmMap); Small Town if none picked. -->
               <p class="menu-hint-line" id="hub-dm-map-hint">Map for Deathmatch and Team Deathmatch:</p>

@@ -1303,3 +1303,38 @@ test('Deathmatch modes: Builder Wars, Low Gravity, Headshots Only', async ({ pag
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Bot difficulty (2026-11-28): Easy / Normal / Hard / Custom (25-200) on
+// Game Mode > Deathmatch, saved as settings.dmBotSkill; the bots use it.
+test('Deathmatch: bot difficulty picker', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-bot-row [data-dm-bot="${v}"]`)
+    out.defaultNormal = g.settings.dmBotSkill === 100 && btn('100').classList.contains('active')
+    out.labels = ['Easy', 'Normal', 'Hard', 'Custom'].join() === [...document.querySelectorAll('#dm-bot-row button')].map((b) => b.textContent).join()
+    btn('50').click()
+    out.easy = g.settings.dmBotSkill === 50 && g.settings.selectedGameMode === 'deathmatch' && btn('50').classList.contains('active') && !btn('100').classList.contains('active')
+    btn('custom').click()
+    const box = document.getElementById('dm-bot-input')
+    box.value = '999'
+    box.dispatchEvent(new Event('change'))
+    out.clampHigh = !box.hidden && g.settings.dmBotSkill === 200 && btn('custom').classList.contains('active')
+    box.value = '5'
+    box.dispatchEvent(new Event('change'))
+    out.clampLow = g.settings.dmBotSkill === 25
+    btn('150').click()
+    out.hard = g.settings.dmBotSkill === 150 && box.hidden
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const D = s.party.ext
+    out.botsUseIt = D.botSkill === 1.5
+    g.settings.dmBotSkill = 100
+    return out
+  })
+  expect(r).toEqual({ defaultNormal: true, labels: true, easy: true, clampHigh: true, clampLow: true, hard: true, botsUseIt: true })
+})
