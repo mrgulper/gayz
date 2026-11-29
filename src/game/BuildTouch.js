@@ -54,6 +54,8 @@ const ICONS = {
   shop: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
   // Deathmatch's grappling hook (DeathmatchHook.js).
   hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
+  // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
+  ping: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>',
   spray: '<svg viewBox="0 0 24 24"><rect x="7" y="9" width="8" height="12" rx="1.5"/><path d="M9 9V6h4v3"/><path d="M16 5h.01M19 4h.01M18 7h.01M21 6h.01"/></svg>',
 }
 
@@ -110,7 +112,8 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-bag" data-tp="bag" aria-label="Inventory">${ICONS.bag}</button>
       <button type="button" class="tp-btn tp-drop" data-tp="drop" aria-label="Drop">${ICONS.drop}</button>
       <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>
-      <button type="button" class="tp-btn tp-hook" data-tp="hook" aria-label="Grappling Hook">${ICONS.hook}</button>`
+      <button type="button" class="tp-btn tp-hook" data-tp="hook" aria-label="Grappling Hook">${ICONS.hook}</button>
+      <button type="button" class="tp-btn tp-ping" data-tp="ping" aria-label="Ping">${ICONS.ping}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
@@ -118,6 +121,7 @@ export class BuildTouch {
     this._crouchEl = el.querySelector('.tp-crouch')
     this._scopeEl = el.querySelector('.tp-scope')
     this._hookEl = el.querySelector('.tp-hook')
+    this._pingEl = el.querySelector('.tp-ping')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -279,6 +283,9 @@ export class BuildTouch {
     } else if (action === 'hook') {
       // The grappling hook key (G) for phones: only shown in a Deathmatch.
       bm.survival?.party?.ext?.hook?.fire()
+    } else if (action === 'ping') {
+      // The ping key (H) for phones: only shown in Team Deathmatch.
+      bm.survival?.party?.ext?.ping?.fire()
     } else if (action === 'pause') {
       this._release()
       bm.toggleMenu()
@@ -378,6 +385,12 @@ export class BuildTouch {
     if (hook !== this._hookShown) {
       this._hookShown = hook
       this._hookEl.style.display = hook ? 'flex' : 'none'
+    }
+    // The ping button: only in Team Deathmatch.
+    const ping = !!bm.survival?.party?.ext?.ping?.on
+    if (ping !== this._pingShown) {
+      this._pingShown = ping
+      this._pingEl.style.display = ping ? 'flex' : 'none'
     }
     // The stick: strafe/forward amounts (-1..1), read by BuildTryMode.
     const st = this._stick

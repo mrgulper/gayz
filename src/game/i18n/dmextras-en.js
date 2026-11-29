@@ -13,4 +13,13 @@ export default {
   profileDmKills: "Deathmatch Kills",
   profileDmWins: "Deathmatch Wins",
   profileDmWinsV: "{w} of {m} matches",
+  // Batch 11 (2026-11-29): Double Jump, Invisibility, assists, ping, slide.
+  dmPuJump: "Double Jump",
+  dmPuInvis: "Invisibility",
+  dmAssist: "Assist on {name}",
+  dmBoardAssists: "Assists",
+  dmPingYou: "Your ping",
+  dmPingEnemy: "Enemy ({name})",
+  dmSlideHint: "Crouch slide: while running, press Crouch to slide fast along the floor. Jump during it to leap out with the speed.",
+  dmPingHint: "Team Deathmatch ping: press {key:ping} (phones: the pin button) to mark where you look for your team. Look at an enemy to mark them. Lasts 5 s.",
 }

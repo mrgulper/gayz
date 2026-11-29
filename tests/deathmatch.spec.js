@@ -1452,8 +1452,15 @@ test('Deathmatch: kill-streak rewards', async ({ page }) => {
     kill(bots[5], me)
     const tg = pm.bots.get(bots[6])
     const at = s.bodyPos()
+    // Close by, so a bot far off nearly in line can't score higher.
+    tg.x = tg.tx = at.x + 4
+    tg.z = tg.tz = at.z + 1
     s.bm._yaw = Math.atan2(-(tg.x - at.x), -(tg.z - at.z))
-    kill(bots[0], me)
+    // (Only this bot's spawn shield goes: the ones just respawned keep
+    // theirs, so one can't stand in the aim line and be picked instead.)
+    D.prot.delete(bots[0])
+    D.prot.delete(bots[6])
+    D._hit(bots[0], 100, me)
     out.strikeAimed = K.strikes.length === 1 && K.news.at(-1)?.tg === bots[6]
     D.prot.clear()
     const pos = { x: K.strikes[0].x, y: K.strikes[0].y, z: K.strikes[0].z }
@@ -2252,4 +2259,214 @@ test('Deathmatch modes: Infected, VIP, Snowball Fight, Sudden Death', async ({ p
     return out
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// Batch 11 (2026-11-29): crouch slide, the Double Jump and Invisibility
+// power-ups, assists, and the Team Deathmatch ping.
+test('Deathmatch: crouch slide, Double Jump, Invisibility, assists', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmVariant = 'classic'
+    g.settings.crouchMode = 'hold'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const me = pm.myId
+    const bm = s.bm
+    const tm = bm.tryMode
+    const bb = [...pm.bots.keys()]
+    const hold = () => { for (const b of pm.bots.values()) { b.shotIn = 999; b.x = b.tx = pm.home.x + 50; b.z = b.tz = pm.home.z + 50 } }
+    // --- Crouch slide: a long floor high up, sprinting along +x. ---
+    const cx = Math.floor(tm.pos.x) - 2
+    const cz = Math.floor(tm.pos.z)
+    const H = Math.floor(tm.pos.y) + 20
+    for (let x = cx - 1; x <= cx + 40; x++) for (let z = cz - 1; z <= cz + 1; z++) s._putBlock(x, H - 1, z, 'planks')
+    bm._yaw = -Math.PI / 2
+    tm.pos.set(cx + 0.5, H, cz + 0.5)
+    tm.vel.set(0, 0, 0)
+    bm._keys.add('KeyW')
+    bm._keys.add('ShiftLeft')
+    const keep = () => {
+      D.hp.set(me, 100)
+      D.prot.set(me, 5)
+      D.moves.update(1 / 30)
+    }
+    for (let i = 0; i < 20; i++) { keep(); bm.update(1 / 30) }
+    out.sprinting = tm.onGround && Math.hypot(tm.vel.x, tm.vel.z) > 6
+    bm._keys.add('KeyC')
+    keep()
+    bm.update(1 / 30)
+    out.slides = !!D.moves.sl && Math.hypot(tm.vel.x, tm.vel.z) > 10
+    const x0 = tm.pos.x
+    for (let i = 0; i < 10; i++) { keep(); bm.update(1 / 30) }
+    // A third of a second: further than sprinting would go (7 x 0.33 = 2.3).
+    out.fast = tm.pos.x - x0 > 3
+    for (let i = 0; i < 20; i++) { keep(); bm.update(1 / 30) }
+    out.slideEnds = !D.moves.sl && Math.hypot(tm.vel.x, tm.vel.z) < 4
+    // Holding Crouch longer doesn't slide again.
+    for (let i = 0; i < 20; i++) { keep(); bm.update(1 / 30) }
+    out.oneSlide = !D.moves.sl
+    bm._keys.delete('KeyC')
+    bm._keys.delete('KeyW')
+    bm._keys.delete('ShiftLeft')
+    // --- Double Jump ---
+    const jumpInAir = () => {
+      tm.pos.set(cx + 20.5, H + 6, cz + 0.5)
+      tm.vel.set(0, -1, 0)
+      tm.onGround = false
+      tm._coyote = 0
+      bm._keys.delete('Space')
+      keep()
+      bm.update(1 / 30)
+      bm._keys.add('Space')
+      keep()
+      bm.update(1 / 30)
+      bm._keys.delete('Space')
+      return tm.vel.y
+    }
+    D.moves.djUsed = false
+    out.noAirJump = jumpInAir() < 0
+    D.power.buff.set(me, { sp: 0, dd: 0, sh: 0, dj: 10, iv: 0 })
+    D.moves.djUsed = false
+    out.airJump = jumpInAir() > 5 && D.moves.djUsed
+    out.onlyOnce = jumpInAir() < 0
+    out.topJump = /Double Jump \d+s/.test(D.power.topText(me))
+    D.power.buff.delete(me)
+    // --- Invisibility ---
+    hold()
+    const bot = pm.bots.get(bb[0])
+    D.power.buff.set(bb[0], { sp: 0, dd: 0, sh: 0, dj: 0, iv: 10 })
+    bot.fireT = 0
+    D.draw(0.016)
+    out.botHidden = bot.group.visible === false && D.power._ghosts.has(bb[0])
+    bot.fireT = 0.3
+    D.power._shotAt.clear()
+    D.draw(0.016)
+    out.firingShows = bot.group.visible === true && !D.power._ghosts.has(bb[0])
+    bot.fireT = 0
+    D.power._shotAt.clear()
+    D.power.buff.delete(bb[0])
+    D.draw(0.016)
+    out.backAfter = bot.group.visible === true && D.power._ghosts.size === 0
+    D.power.buff.set(me, { sp: 0, dd: 0, sh: 0, dj: 0, iv: 10 })
+    bm._fireHeld = false
+    D.power._shotAt.clear()
+    out.botsMissMe = D.power.hiddenFrom(bot, { id: me, x: bot.x + 20, z: bot.z }) && !D.power.hiddenFrom(bot, { id: me, x: bot.x + 3, z: bot.z })
+    bm._fireHeld = true
+    out.firingSeen = !D.power.hiddenFrom(bot, { id: me, x: bot.x + 20, z: bot.z })
+    bm._fireHeld = false
+    out.topInvis = /Invisibility \d+s/.test(D.power.topText(me))
+    D.power.buff.delete(me)
+    // Pickups of the new kinds.
+    out.newKinds = ['jump', 'invis'].every((k) => D.power._make(k).children.length >= 3)
+    // --- Assists ---
+    D.prot.clear()
+    D._hit(bb[1], 30, bb[2])
+    D._hit(bb[1], 100, me)
+    out.assistGiven = D.feed.at(-1).a.join() === bb[2] && D.assists[bb[2]] === 1
+    D.prot.clear()
+    D._hit(bb[3], 10, me)
+    D._hit(bb[3], 100, bb[4])
+    out.smallHitNoAssist = D.feed.at(-1).a.length === 0 && !D.assists[me]
+    D.prot.clear()
+    D._hit(bb[5], 40, me)
+    D._hit(bb[5], 100, bb[4])
+    hold()
+    pm.update(0.05)
+    out.myAssist = D.assists[me] === 1 && [...document.querySelectorAll('#dm-feed .dm-feed-assist')].some((e) => e.textContent.includes('You') || e.textContent.includes(pm._name(me)))
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    guest.apply(snap.x)
+    out.guestAssists = guest.assists[me] === 1 && guest.feed.some((f) => f.a.includes(me))
+    guest.dispose()
+    // The end board has an Assists column.
+    pm.left = 0.01
+    hold()
+    pm.update(0.05)
+    pm.update(0.05)
+    if (D.finalCam.cam) D.finalCam.cam.start -= 5000
+    pm.update(0.05)
+    out.boardColumn = document.querySelector('#dm-board .dm-board-head')?.textContent.includes('Assists')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+test('Team Deathmatch: ping marker', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'teamDeathmatch'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const me = pm.myId
+    const bm = s.bm
+    const hold = () => { for (const b of pm.bots.values()) { b.shotIn = 999; b.x = b.tx = pm.home.x + 50; b.z = b.tz = pm.home.z + 50 } }
+    hold()
+    bm.update(1 / 30)
+    // Look down at the floor and press H.
+    bm._pitch = -1.2
+    bm.update(1 / 30)
+    bm._keys.add('KeyH')
+    D.ping.update(0.016)
+    bm._keys.delete('KeyH')
+    const p = D.ping.pings[0]
+    out.pinged = D.ping.pings.length === 1 && p.id === me && p.k === 'look' && Math.abs(p.y - 187) < 2
+    out.marker = document.querySelectorAll('#dm-pings .dm-ping').length === 1
+    out.onMap = D.mapDots().some((d) => d.x === p.x && d.z === p.z)
+    // Too soon for another.
+    D.ping.fire()
+    out.cooldown = D.ping.pings.length === 1 && D.ping.pings[0].n === p.n
+    // A teammate's ping shows; an enemy's doesn't.
+    pm.teams.set('Mate1234', pm.myTeam)
+    pm.teams.set('Foe12345', pm.myTeam === 'r' ? 'b' : 'r')
+    D.ping.remote({ id: `dp:${pm.home.x},${187},${pm.home.z + 5},0`, by: 'Mate1234' })
+    D.ping.remote({ id: `dp:${pm.home.x},${187},${pm.home.z - 5},0`, by: 'Foe12345' })
+    D.ping.remote({ id: 'dp:1,2,nope,0', by: 'Mate1234' })
+    out.teamOnly = D.ping.pings.length === 3 && D.ping.visible().length === 2
+    // Looking right at an enemy: an "Enemy" ping on them.
+    D.ping._cd = 0
+    bm._pitch = 0
+    bm.update(1 / 30)
+    const cam = bm.camera
+    const B = s.B
+    const o = cam.getWorldPosition(cam.position.clone()).divideScalar(B)
+    const dir = cam.getWorldDirection(cam.position.clone())
+    const foe = [...pm.bots.values()].find((b) => D._foe(me, b.id))
+    foe.x = foe.tx = o.x + dir.x * 4
+    foe.y = foe.ty = o.y + dir.y * 4 - 1
+    foe.z = foe.tz = o.z + dir.z * 4
+    D.ping.fire()
+    const mine = D.ping.pings.find((q) => q.id === me)
+    out.enemyPing = mine?.k === 'foe'
+    // The sync carries them; a guest only sees its own team's.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    guest.apply(snap.x)
+    out.guestPings = guest.ping.pings.length === 3
+    guest.dispose()
+    // Gone after 5 s.
+    for (let i = 0; i < 6; i++) D.ping.update(1)
+    out.expire = D.ping.pings.length === 0 && document.querySelectorAll('#dm-pings .dm-ping').length === 0
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })

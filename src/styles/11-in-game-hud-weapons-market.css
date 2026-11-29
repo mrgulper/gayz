@@ -1750,6 +1750,11 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 @media (orientation: portrait) {
   #touch-play .tp-hook { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
 }
+/* Ping (Team Deathmatch only, DeathmatchPing.js): just above the hook. */
+#touch-play .tp-ping { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+@media (orientation: portrait) {
+  #touch-play .tp-ping { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
 /* Keep the rest of the screen clear for thumbs while playing on a phone. */
 body.touch-play-on #build-hotbar,
 body.touch-play-on #chat-panel,
@@ -1821,8 +1826,10 @@ body.tp-lefty #touch-play .tp-reload { right: auto; left: calc(max(24px, env(saf
 body.tp-lefty #touch-play .tp-use { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 90px); }
 body.tp-lefty #touch-play .tp-scope { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 96px); }
 body.tp-lefty #touch-play .tp-hook { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+body.tp-lefty #touch-play .tp-ping { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
 @media (orientation: portrait) {
   body.tp-lefty #touch-play .tp-hook { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+  body.tp-lefty #touch-play .tp-ping { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 }
 body.tp-lefty #touch-play .tp-emote { left: auto; right: max(16px, env(safe-area-inset-right)); }
 @media (orientation: portrait) {
