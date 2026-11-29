@@ -244,6 +244,12 @@ export class PartyDeathmatch {
     return this.rules?.gunAllowed ? this.rules.gunAllowed(id) : true
   }
 
+  // A weapon's own name in this mode (Bonk Arena: the knife is the
+  // Hammer), or null = the usual name.
+  gunName(id) {
+    return this.rules?.gunName ? this.rules.gunName(id) : null
+  }
+
   // Gravity's share (Low Gravity: MoonTrip.update and the bots ask).
   gravity() {
     return this.rules?.gravityMult || 1

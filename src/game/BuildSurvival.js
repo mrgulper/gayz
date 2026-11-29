@@ -1230,7 +1230,7 @@ export class BuildSurvival {
     this.holding = null
     this.bm.tryMode._showGun()
     if (this.bm.tryMode._gun) this.bm.tryMode._gun.visible = true
-    const name = t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey || 'weaponRifle')
+    const name = this.gunName(id, 'weaponRifle')
     if (switching) this._message(t('playWeaponSwitched', { name }))
     else if (!this._spawnedFar && !this.cfg.noZombies) this._message(t('buildPlayGetReady'))
     this._spawnedFar = false
@@ -1640,8 +1640,15 @@ export class BuildSurvival {
       ammoEl.innerHTML = `<span class="fuel-tank"><span class="fuel-label">${label}</span><span class="fuel-bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="fuel-spare">${t('buildPlayFuelSpare', { n: tanks })}</span></span>`
       return
     }
-    const ammo = Number.isFinite(this.mag) ? `${this.mag} / ${Number.isFinite(this.reserve) ? this.reserve : '∞'}` : t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === this.weaponId)?.nameKey || 'weaponMelee')
+    const ammo = Number.isFinite(this.mag) ? `${this.mag} / ${Number.isFinite(this.reserve) ? this.reserve : '∞'}` : this.gunName(this.weaponId, 'weaponMelee')
     set('build-play-ammo', this._reloadLeft > 0 ? t('buildPlayReloading') : ammo)
+  }
+
+  // A weapon's shown name: the mode's own (Bonk Arena: Hammer) or the usual.
+  gunName(id, fallbackKey) {
+    const own = this.party?.ext?.gunName?.(id)
+    if (own) return own
+    return t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey || fallbackKey)
   }
 
   // --- shooting (BuildTryMode.fire calls this first) ---

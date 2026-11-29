@@ -87,4 +87,5 @@ export default {
   dmAwardPaybackV: "{n} 次复仇击杀",
   dmAwardFalls: "手滑王",
   dmAwardFallsV: "掉下去 {n} 次",
+  dmBonkHammer: "锤子",
 }
