@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed and VIP are Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination, Bonk Arena and Snowball Fight are both; the rest are free for all):",
+  dmModePick: "Mode (Kill Confirmed and VIP are Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination, Bonk Arena, Snowball Fight and Paint Wars are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -108,4 +108,22 @@ export default {
   dmSnowball: "Snowball",
   dmSuddenDeath: "Sudden Death! It's a tie - {n} more seconds, the next kill wins!",
   dmSdTop: "Sudden Death",
+  // Nine-ideas batch 4 (2026-11-29): Paint Wars.
+  dmModePaint: "Paint Wars",
+  pwStart: "Paint Wars! Shoot blocks to paint them your colour (in Team Deathmatch, your team's). Shots still hurt, but kills don't score - the most painted blocks when time runs out wins.",
+  pwHud: "Your blocks: {n}",
+  pwTop: "Top: {n}",
+  pwColor: "Colour: {color}",
+  pwYou: "You paint {color}!",
+  pwBlocks: "{n} blocks",
+  pwC0: "Pink",
+  pwC1: "Sky Blue",
+  pwC2: "Yellow",
+  pwC3: "Green",
+  pwC4: "Orange",
+  pwC5: "Purple",
+  pwC6: "Red",
+  pwC7: "Teal",
+  pwC8: "White",
+  pwC9: "Blue",
 }

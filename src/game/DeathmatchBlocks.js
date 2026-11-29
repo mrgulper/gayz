@@ -112,6 +112,8 @@ export class DeathmatchBlocks {
   canBreak(x, y, z) {
     const d = this.d
     if (d._cam || this.s.spectating || !d.hp.has(d.pm.myId)) return false
+    // (Paint Wars: shots paint, nothing breaks.)
+    if (d.rules?.noBreak) return false
     return this._breakable(x, y, z)
   }
 
