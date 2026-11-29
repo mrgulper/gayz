@@ -103,6 +103,10 @@ function loadBindings() {
     if (parsed.sprint === 'KeyE' && out.use === 'KeyE') out.sprint = 'ShiftLeft'
     // Emote's old default was B, which is the Shop now (2026-11-01).
     if (parsed.emote === 'KeyB' && typeof parsed.shop !== 'string') out.emote = 'KeyZ'
+    // A newer action (Ping's H, 2026-11-29) whose default key a save already
+    // gave to something else starts unset ("-") instead of sharing it.
+    const saved = new Set(Object.keys(out).filter((id) => typeof parsed[id] === 'string').map((id) => out[id]))
+    for (const id of Object.keys(out)) if (typeof parsed[id] !== 'string' && saved.has(out[id])) out[id] = ''
     return out
   } catch {
     return defaultBindings()

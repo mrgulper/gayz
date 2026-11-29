@@ -559,7 +559,7 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       g.controlsGrid.querySelector(`[data-action="${action}"]`).click()
       window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }))
     }
-    rebind('moveForward', 'KeyH')
+    rebind('moveForward', 'KeyU')
     await g._enterBuildMode()
     const bm = g.buildMode
     bm.toggleTryMode()
@@ -572,14 +572,14 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       return Math.hypot(bm.tryMode.vel.x, bm.tryMode.vel.z)
     }
     const withW = speedWith('KeyW')
-    const withI = speedWith('KeyH')
+    const withI = speedWith('KeyU')
     const withArrow = speedWith('ArrowUp')
     bm.toggleTryMode()
     g._exitBuildMode()
     rebind('moveForward', 'KeyW')
     return { ids, withW, withI, withArrow }
   })
-  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple'])
+  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping'])
   // W no longer walks (a tiny slide on uneven ground is fine; walking is ~4).
   expect(result.withW).toBeLessThan(0.5)
   expect(result.withI).toBeGreaterThan(2)
