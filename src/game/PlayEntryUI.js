@@ -119,8 +119,8 @@ function _bindDmMode(game) {
 }
 
 // Deathmatch's map row (Game Mode > Deathmatch): Small Town, Military
-// Base, Docks, Rooftops, Supermarket, Castle or Floating Islands, for both
-// Deathmatches. Picking one also picks Deathmatch unless a
+// Base, Docks, Rooftops, Supermarket, Castle, Floating Islands, Pirate Cove,
+// Space Station, Jungle Temple or Snowy Village, for both Deathmatches. Picking one also picks Deathmatch unless a
 // Deathmatch is already picked. Saved as settings.dmMap.
 function _bindDmMap(game) {
   const row = document.getElementById('dm-map-row')
