@@ -76,4 +76,18 @@ export default {
   dmWeatherStorm: "Tormenta",
   dmWeatherSnow: "Nieve",
   dmWeatherAria: "Elige cualquier clima",
+  // Nine-ideas batch 2 (2026-11-29): Loadouts.
+  dmPerkPick: "Ventaja (una a la vez; se guarda para la próxima):",
+  dmPerkNone: "Sin ventaja",
+  dmPerk_reload: "Recarga rápida",
+  dmPerk_jump: "Salto alto",
+  dmPerk_health: "Resistente",
+  dmPerk_run: "Carrera rápida",
+  dmPerkDesc_none: "Solo tu arma.",
+  dmPerkDesc_reload: "Recargas un 30% más rápido.",
+  dmPerkDesc_jump: "Saltas más alto.",
+  dmPerkDesc_health: "125 de vida en vez de 100.",
+  dmPerkDesc_run: "Corres un poco más rápido.",
+  dmPerkNextLife: "Tu nueva ventaja empieza al reaparecer.",
+  dmPerkTheirs: "Ventaja: {name}",
 }

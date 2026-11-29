@@ -1037,7 +1037,7 @@ export class BuildSurvival {
   }
 
   _reloadTime() {
-    return this.weapon.reload * (1 - 0.2 * (this.upgrades?.reload || 0)) * (this.cfg?.reloadMult ?? 1) * (this.perks?.reloadMult() ?? 1)
+    return this.weapon.reload * (1 - 0.2 * (this.upgrades?.reload || 0)) * (this.cfg?.reloadMult ?? 1) * (this.perks?.reloadMult() ?? 1) * (this.party?.ext?.reloadMult?.() ?? 1)
   }
 
   // --- the spawn map (homepage solo games) ---
@@ -1149,6 +1149,9 @@ export class BuildSurvival {
       el.id = 'play-weapon-pick'
       document.body.appendChild(el)
       el.addEventListener('click', (e) => {
+        // Deathmatch's perk row (DeathmatchLoadout.js): picks stay open.
+        const perk = e.target.closest('[data-dm-perk]')
+        if (perk) return this.party?.ext?.loadout?.pick(perk.dataset.dmPerk, this._switching)
         const card = e.target.closest('[data-play-weapon]')
         if (card) this._pickWeapon(card.dataset.playWeapon)
       })
@@ -1166,6 +1169,7 @@ export class BuildSurvival {
     el.innerHTML = `<div class="pwp-card-box">
       <h2>${t(this._switching ? 'playSwitchWeaponTitle' : 'playPickWeaponTitle')}</h2>
       <p class="pwp-hint">${t(this._switching ? 'playSwitchWeaponHint' : 'playPickWeaponHint')}</p>
+      ${this.party?.ext?.loadout?.pickerHtml?.() || ''}
       <div class="pwp-grid">${ids.map((w) => {
         const b = weaponBars(w.id)
         if (COMING_SOON_WEAPONS.has(w.id)) {
@@ -1626,7 +1630,8 @@ export class BuildSurvival {
     // A mode's own health (Deathmatch, PartyDeathmatch.myHp) shows instead.
     const modeHp = this.party?.ext?.myHp?.() ?? null
     const hpNow = modeHp ?? this.health
-    const hpMax = modeHp !== null ? 100 : this.maxHealth || 100
+    // (Deathmatch's Tough perk: more than 100.)
+    const hpMax = modeHp !== null ? this.party?.ext?.myMaxHp?.() || 100 : this.maxHealth || 100
     const fill = document.getElementById('build-play-health-fill')
     if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hpNow / hpMax) * 100))}%`
     set('build-play-health-text', `${Math.max(0, Math.ceil(hpNow))}${modeHp === null && this.armor > 0 ? ` + ${Math.ceil(this.armor)}` : ''}`)

@@ -2004,3 +2004,15 @@ html.ui-theme-clean .postcard {
 @media (max-width: 600px) {
   #market-panel:has(#market-signed-out:not([hidden])) .panel-fixed-content { height: calc(var(--panel-h) - var(--commerce-tabs-h, 45.5px) - 88px); }
 }
+
+/* Deathmatch Loadouts (2026-11-29, DeathmatchLoadout.js): a row of perk
+   cards over the guns in the gun picker. They are .pwp-weapon cards, so
+   every theme (Old, Simple, biome) styles them like the gun cards. */
+#play-weapon-pick .dm-perk-title { margin: 0 0 8px; }
+#play-weapon-pick .dm-perk-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+#play-weapon-pick .pwp-weapon.dm-perk { align-items: center; justify-content: flex-start; gap: 2px; padding: 8px 6px; text-align: center; }
+#play-weapon-pick .dm-perk-desc { font-size: 11px; line-height: 1.25; opacity: 0.8; }
+@media (max-width: 560px) {
+  #play-weapon-pick .dm-perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  #play-weapon-pick .pwp-weapon.dm-perk:first-child { grid-column: 1 / -1; }
+}

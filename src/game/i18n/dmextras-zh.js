@@ -76,4 +76,18 @@ export default {
   dmWeatherStorm: "雷雨",
   dmWeatherSnow: "下雪",
   dmWeatherAria: "选择任意天气",
+  // Nine-ideas batch 2 (2026-11-29): Loadouts.
+  dmPerkPick: "技能（一次一个；下次会记住）：",
+  dmPerkNone: "无技能",
+  dmPerk_reload: "快速换弹",
+  dmPerk_jump: "高跳",
+  dmPerk_health: "强壮",
+  dmPerk_run: "快跑",
+  dmPerkDesc_none: "只用你的枪。",
+  dmPerkDesc_reload: "换弹快 30%。",
+  dmPerkDesc_jump: "跳得更高。",
+  dmPerkDesc_health: "125 生命，而不是 100。",
+  dmPerkDesc_run: "跑得快一点。",
+  dmPerkNextLife: "新技能在你重生时生效。",
+  dmPerkTheirs: "技能：{name}",
 }

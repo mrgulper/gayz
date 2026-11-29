@@ -17,7 +17,7 @@ Gaymi's answers (2026-11-29):
      beams (see-through cones) on everyone else, and your screen brightens a moment when you fire.
    - Bots see less far at night / Lights Out / fog (guessed: night 0.75, Lights Out 0.55, fog 0.65).
    - The host's pick travels in the sync (`tw`), guests hold the same sky. `BuildSky.arenaSky()` holds it (like Photo Mode's sky).
-2. **Loadouts** - before you spawn, pick a gun + 1 perk (faster reload, higher jump, more health, faster run...). Saved. Classic only.
+2. **Loadouts** - DONE. `DeathmatchLoadout.js`. Perk row in the gun picker: No perk / Quick Reload (x0.7) / High Jump (x1.2) / Tough (125 hp) / Fast Run (x1.12) - guesses. Saved (`dmPerk`, gun = `playWeapon`). Classic only. Mid-round pick = next respawn. Details: `map-and-world/game-modes-and-servers.md`.
 3. **Moving map parts + traps** - one new map (a factory): elevators, sliding platforms, a spinning bridge, trap buttons (trapdoor to the void, spike floor). A trap kill counts for whoever pressed it. Run the offline reach check.
 4. **Paint Wars mode** - both DMs. Shots paint blocks your colour (team colour in TDM); most painted blocks wins. Damage stays on.
 5. **Kart Arena map** - new 121 x 121 map: ramps, loop track, open middle; karts (reuse GoKart/PartyKart) ram for damage.
