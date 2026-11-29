@@ -111,6 +111,8 @@ const RANDOM_REROLL_S = 240
 const OWNER_WEATHER_S = 600
 // Bumped to switch every saved Weather choice to Random once (2026-10-17).
 const PREF_VERSION = 2
+// Deathmatch Lights Out takes this share of the light away.
+const LIGHTS_OUT_DIM = 0.7
 const SKY_EASE = 0.6 // how fast the sky, light and fog follow the weather
 // ...and in Random, where each step gets about a minute to settle in.
 const SKY_EASE_SLOW = 0.045
@@ -256,6 +258,7 @@ export class BuildSky {
     this.clearness = 1
     this._eclipse = 0
     this._rainbowIn = 0 // seconds of rainbow left
+    this.arenaDark = 0 // Deathmatch Lights Out, 0-1 (DeathmatchNight.js)
     this.rainbow = 0 // how much is showing (0..1)
     // A Blood Moon tonight (set by BloodMoon.js, or the host's sky), and how
     // red the sky is right now (eases in and out).
@@ -485,6 +488,8 @@ export class BuildSky {
   // A game from the homepage starts / ends: the day-night cycle and
   // random weather, then back to the editor's own choice.
   forGame(on) {
+    this._arena = null
+    this.arenaDark = 0
     this._photoRestore()
     this._following = false
     this._inGame = !!on
@@ -562,7 +567,42 @@ export class BuildSky {
   photoSkyEnd() {
     if (!this._photo) return
     this._photoRestore()
+    // A Deathmatch's own sky goes back on, not the real one.
+    if (this._arena) {
+      this._holdArena()
+      return
+    }
     this.apply()
+  }
+
+  // Deathmatch's Time and Weather rows (2026-11-29, DeathmatchNight.js):
+  // hold a sky for the round, like Photo Mode's picker. time: 'now' (keep
+  // what's showing), 'day', 'sunset', 'night', or an hour 0-23; weather:
+  // any of SKY_WEATHERS but Random. arenaSkyEnd() puts the real sky back.
+  // Returns the held pick (the caller checks it's still held - a new game
+  // or Photo Mode can drop it).
+  arenaSky(time, weather) {
+    this._arena = { time, weather }
+    this._holdArena()
+    return this._arena
+  }
+
+  _holdArena() {
+    const a = this._arena
+    const hour = Number.isInteger(a.time) && a.time >= 0 && a.time <= 23
+    this.photoSky(hour ? 'now' : a.time, a.weather)
+    if (hour) {
+      // hours = 12 + phase * 24 (topBarLook), held still like Photo Mode.
+      this.time = 'cycle'
+      this._clock = (((a.time - 12) / 24 + 1) % 1) * CYCLE_SECONDS
+      this.apply()
+    }
+  }
+
+  arenaSkyEnd() {
+    if (!this._arena) return
+    this._arena = null
+    this.photoSkyEnd()
   }
 
   // The real sky's fields back (no redraw).
@@ -723,7 +763,10 @@ export class BuildSky {
     if (this.bodies?.moon) this.bodies.moon.material.color.setRGB(1, 1 - blood * 0.72, 1 - blood * 0.78)
     const flash = this.lightning.flash
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
-    const lightMult = d.light * (1 + flash * 1.6)
+    // Deathmatch Lights Out (arenaDark 0-1, DeathmatchNight.js): much less
+    // light (BuildMode brings a dark fog in too).
+    const lo = 1 - LIGHTS_OUT_DIM * this.arenaDark
+    const lightMult = d.light * (1 + flash * 1.6) * lo
     const bm = this.bm
     // Puddles, water and far haze mirror this colour (BlockChunks).
     bm._chunks?.fx.sky.value.copy(this._sky)
@@ -740,7 +783,7 @@ export class BuildSky {
     const real = bm.look?.realLight
     if (bm._hemiLight) bm._hemiLight.intensity = this._hemiBase * this._light * lightMult * (real ? 0.78 : 1)
     if (bm._sunLight) {
-      bm._sunLight.intensity = this._sunBase * this._light * d.light * (real ? 1.35 : 1)
+      bm._sunLight.intensity = this._sunBase * this._light * d.light * lo * (real ? 1.35 : 1)
       if (this._sunColor) bm._sunLight.color.copy(this._sunColor)
       if (real) bm._sunLight.color.multiply(this._a.setRGB(1, 0.95, 0.86))
       if (blood > 0.001) bm._sunLight.color.lerp(BLOOD_LIGHT, blood * 0.7)

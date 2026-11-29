@@ -92,6 +92,7 @@ import { DeathmatchMoves } from './DeathmatchMoves.js'
 import { DeathmatchPing } from './DeathmatchPing.js'
 import { DeathmatchAnnouncer, dmRoundMin, dmKillTarget, NO_TARGET } from './DeathmatchRound.js'
 import { DeathmatchBotChat } from './DeathmatchBotChat.js'
+import { DeathmatchNight } from './DeathmatchNight.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -207,6 +208,8 @@ export class PartyDeathmatch {
     this.roundMin = dmRoundMin(st.dmRoundMin)
     this.killTarget = dmKillTarget(st.dmKillTarget)
     this.powerOn = st.dmPowerUps !== false
+    // Nine-ideas batch 1: the Time and Weather rows, Lights Out.
+    this.night = new DeathmatchNight(this)
     this.announce = new DeathmatchAnnouncer(this)
     this.botChat = new DeathmatchBotChat(this)
     this.waitS = 0
@@ -830,7 +833,7 @@ export class PartyDeathmatch {
       b.shotIn -= dt
       if (b.shotIn > 0) continue
       b.shotIn = rand(gun.every) / Math.sqrt(this.botSkill || 1)
-      const foe = this._target(b, people, gun.range * this.streaks.rangeFor(b.id))
+      const foe = this._target(b, people, gun.range * this.streaks.rangeFor(b.id) * this.night.rangeMult())
       if (!foe) continue
       b.aim = foe.id
       // Turns to face them (and keeps facing them a moment, walking or not).
@@ -1183,6 +1186,7 @@ export class PartyDeathmatch {
     this.wall.update(dt)
     this.moves.update(dt)
     this.ping.update(dt)
+    this.night.update(dt)
     this._drawSafe()
     this.power.draw()
     if (!pm.home) return
@@ -1810,7 +1814,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0 }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap() }
   }
 
   apply(d) {
@@ -1839,6 +1843,7 @@ export class PartyDeathmatch {
       if (d.rm !== undefined) this.roundMin = dmRoundMin(d.rm)
       if (d.kt !== undefined) this.killTarget = dmKillTarget(d.kt)
       if (d.po !== undefined) this.powerOn = d.po !== 0
+      this.night.apply(d.tw)
     }
     if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
@@ -1868,6 +1873,7 @@ export class PartyDeathmatch {
     this.mapVote.dispose()
     this.finalCam.dispose()
     this.announce.dispose()
+    this.night.dispose()
     this._saveCareer()
     this.blocks.forget()
     this._feedEl.remove()
