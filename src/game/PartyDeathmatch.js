@@ -50,6 +50,8 @@ import { makeDmRules, dmModeFor } from './DeathmatchModes.js'
 import { DeathmatchStreaks } from './DeathmatchStreaks.js'
 import { DeathmatchHook } from './DeathmatchHook.js'
 import { DeathmatchWallRun } from './DeathmatchWallRun.js'
+import { CUSTOM_MAP, customSlot, readCustomSlot, customFromSlot, customFromData, MAX_ARENA_CHARS } from './DeathmatchCustom.js'
+import * as CloudSync from './CloudSync.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -110,6 +112,17 @@ export class PartyDeathmatch {
     // The map picked under Game Mode > Deathmatch (settings.dmMap) when
     // this screen runs the game; a guest gets the host's from the sync.
     this.mapId = pm.runs ? dmMapId(pm.s?.bm?.game?.settings?.dmMap) : DEFAULT_DM_MAP
+    // Custom: a Map Editor save slot as the arena (DeathmatchCustom.js).
+    // A slot that's empty or has nowhere to stand plays Small Town.
+    this._custom = null // { map, data, hash }
+    this._arenaRef = null // { u, h } once it's online for guests
+    this._arenaTry = '' // the hash a guest is downloading (or failed)
+    if (pm.runs && pm.s?.bm?.game?.settings?.dmMap === CUSTOM_MAP) {
+      const slot = customSlot(pm.s.bm.game.settings.dmCustomSlot)
+      this._custom = customFromSlot(readCustomSlot(slot), slot)
+      if (this._custom) this.mapId = CUSTOM_MAP
+      else this._toast(t('dmCustomEmpty'))
+    }
     this._arenaKeys = new Set()
     // Every block breaks and grows back (DeathmatchBlocks.js).
     this.blocks = new DeathmatchBlocks(this, DM_Y)
@@ -213,12 +226,70 @@ export class PartyDeathmatch {
   }
 
   get map() {
+    if (this.mapId === CUSTOM_MAP && this._custom) return this._custom.map
     return DM_MAPS[this.mapId] || DM_MAPS[DEFAULT_DM_MAP]
   }
 
   // The map's name ("Small Town"), for the minimap and the round's start.
   mapName() {
-    return t(this.map.key)
+    const m = this.map
+    if (m.custom) return this.pm.runs ? t('dmMapCustomNamed', { n: m.slot + 1 }) : t('dmMapCustom')
+    return t(m.key)
+  }
+
+  _toast(text) {
+    this.s?.bm?.game?._showHomepageToast?.(text)
+  }
+
+  _arenaApi() {
+    return this.s?.bm?.game?.__dmArenaBackendForTests || CloudSync
+  }
+
+  // Host, online: puts the Custom arena where guests can download it
+  // (once per build; until it's there guests keep the map they have).
+  _shareArena() {
+    const c = this._custom
+    if (!c || this._sharing || this._arenaRef?.h === c.hash) return
+    const game = this.s?.bm?.game
+    const uid = game?._cloudUid
+    if (!uid) {
+      if (!this._toldSignIn) this._toast(t('dmCustomSignIn'))
+      this._toldSignIn = true
+      return
+    }
+    if (c.data.length > MAX_ARENA_CHARS) {
+      if (!this._toldBig) this._toast(t('dmCustomTooBig'))
+      this._toldBig = true
+      return
+    }
+    this._sharing = true
+    Promise.resolve(this._arenaApi().saveDmArena(uid, { data: c.data, hash: c.hash }))
+      .then(() => {
+        if (this._custom === c) this._arenaRef = { u: uid, h: c.hash }
+      })
+      .catch(() => this._toast(t('dmCustomShareFail')))
+      .finally(() => {
+        this._sharing = false
+      })
+  }
+
+  // Guest: downloads the host's Custom arena (`ref` from the sync).
+  _loadArena(ref) {
+    if (!ref || typeof ref.u !== 'string' || typeof ref.h !== 'string' || !/^[A-Za-z0-9]{6,64}$/.test(ref.u) || !/^[a-z0-9:.-]{1,40}$/i.test(ref.h)) return
+    if (this._custom?.hash === ref.h || this._arenaTry === ref.h) return
+    this._arenaTry = ref.h
+    Promise.resolve(this._arenaApi().fetchDmArena(ref.u))
+      .then((doc) => {
+        if (this._arenaTry !== ref.h) return
+        const got = doc && doc.hash === ref.h ? customFromData(doc.data) : null
+        if (!got) throw new Error('no arena')
+        got.hash = ref.h
+        this._custom = got
+        this.mapId = CUSTOM_MAP
+      })
+      .catch(() => {
+        if (this._arenaTry === ref.h) this._toast(t('dmCustomLoadFail'))
+      })
   }
 
   // Spawn points for `id` (Team Deathmatch: their side's).
@@ -808,7 +879,7 @@ export class PartyDeathmatch {
     this.hook.update(dt)
     this.wall.update(dt)
     if (!pm.home) return
-    const key = `${pm.home.x},${pm.home.z},${this.mapId}`
+    const key = `${pm.home.x},${pm.home.z},${this.mapId},${this.mapId === CUSTOM_MAP ? this._custom?.hash : ''}`
     if (this._builtFor === key) return
     this._builtFor = key
     const s = this.s
@@ -1236,12 +1307,14 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
+    if (this.mapId === CUSTOM_MAP) this._shareArena()
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
   }
 
   apply(d) {
     const ok = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
     if (typeof d.mp === 'string' && DM_MAPS[d.mp]) this.mapId = d.mp
+    else if (d.mp === CUSTOM_MAP && d.ca && typeof d.ca === 'object') this._loadArena(d.ca)
     if (typeof d.vr === 'string') this._useMode(d.vr)
     if (d.vx && typeof d.vx === 'object') this.rules?.apply?.(d.vx)
     if (d.hp && typeof d.hp === 'object') this.hp = new Map(Object.entries(d.hp).filter(([id, n]) => ok(id) && Number.isFinite(n)))

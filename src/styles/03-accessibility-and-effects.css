@@ -391,6 +391,44 @@ html.ui-theme-old select {
   }
 }
 
+/* Custom map: your saved Map Editor slots, 5 a row (3 on phones), every
+   button the same size, the slot's picture behind its name. */
+#dm-custom-pick {
+  display: flex;
+  flex-direction: column;
+  gap: inherit;
+}
+
+#dm-custom-pick[hidden],
+#dm-custom-row[hidden] {
+  display: none;
+}
+
+#dm-custom-row {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 44px;
+}
+
+#dm-custom-row .dm-custom-btn {
+  padding-left: 4px;
+  padding-right: 4px;
+  height: 44px;
+}
+
+#dm-custom-row .dm-custom-btn.has-thumb {
+  background-size: cover;
+  background-position: center;
+  color: #fff;
+  text-shadow: 0 1px 3px #000, 0 0 2px #000;
+}
+
+@media (max-width: 600px) {
+  #dm-custom-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
 .difficulty-btn:hover,
 .tdm-size-btn:hover {
   border-color: rgba(var(--ui-gold-accent-rgb), 0.5);

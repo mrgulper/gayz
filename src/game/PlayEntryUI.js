@@ -129,10 +129,60 @@ function _bindDmMap(game) {
   // (The buttons are the map list - DeathmatchMaps.js stays out of the
   // homepage's download; an unknown saved id shows Small Town.)
   const btns = [...row.querySelectorAll('[data-dm-map]')]
+  // Custom: your filled Map Editor slots, with their pictures (read from
+  // storage only when the row shows, never per frame).
+  const pick = document.getElementById('dm-custom-pick')
+  const slotRow = document.getElementById('dm-custom-row')
+  const none = document.getElementById('dm-custom-none')
+  const filled = () => {
+    const out = []
+    for (let i = 0; i < 10; i++) {
+      try {
+        if (localStorage.getItem(`buildmode-slot-${i}`)) out.push({ i, thumb: localStorage.getItem(`buildmode-thumb-${i}`) })
+      } catch {
+        // No storage - no slots.
+      }
+    }
+    return out
+  }
+  const showSlots = () => {
+    if (!pick || !slotRow) return
+    pick.hidden = game.settings.dmMap !== 'custom'
+    if (pick.hidden) return
+    const slots = filled()
+    if (slots.length && !slots.some((s) => s.i === game.settings.dmCustomSlot)) {
+      game.settings.dmCustomSlot = slots[0].i
+      saveSettings(game.settings)
+    }
+    slotRow.replaceChildren(...slots.map(({ i, thumb }) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'tdm-size-btn dm-custom-btn'
+      b.dataset.dmSlot = String(i)
+      b.textContent = t('buildSlotName', { n: i + 1 })
+      b.setAttribute('aria-label', t('dmCustomSlotAria', { n: i + 1 }))
+      // Only a data: picture from this device's own save (never put in HTML).
+      if (typeof thumb === 'string' && thumb.startsWith('data:image/')) {
+        b.classList.add('has-thumb')
+        b.style.backgroundImage = `url("${thumb.replace(/["\\]/g, '')}")`
+      }
+      b.classList.toggle('active', i === game.settings.dmCustomSlot)
+      b.addEventListener('click', () => {
+        game.settings.dmCustomSlot = i
+        saveSettings(game.settings)
+        showSlots()
+      })
+      return b
+    }))
+    slotRow.hidden = !slots.length
+    if (none) none.hidden = !!slots.length
+  }
   const show = () => {
     const id = btns.some((b) => b.dataset.dmMap === game.settings.dmMap) ? game.settings.dmMap : 'smallTown'
     for (const b of btns) b.classList.toggle('active', b.dataset.dmMap === id)
+    showSlots()
   }
+  game._dmMapShow = show
   for (const b of btns) {
     b.addEventListener('click', () => {
       game.settings.dmMap = b.dataset.dmMap

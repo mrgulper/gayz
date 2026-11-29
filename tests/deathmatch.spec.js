@@ -1687,3 +1687,105 @@ test('Deathmatch: wall-running', async ({ page }) => {
   })
   expect(r).toEqual({ started: true, running: true, along: true, slowSink: true, leans: true, wallJump: true, leanBack: true, botStarts: true, botRuns: true, botKicks: true })
 })
+
+// Custom map (2026-11-28, DeathmatchCustom.js): a Map Editor save slot as
+// the arena - cut to 121 x 121, lifted onto the Deathmatch floor, zombie
+// blocks left out, spawns picked from its floor, and sent to guests online
+// (here through a stand-in for Firestore).
+test('Deathmatch: Custom map from a Map Editor build', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    let saved = null
+    g.__dmArenaBackendForTests = { saveDmArena: async (uid, d) => { saved = { uid, ...d } }, fetchDmArena: async (uid) => (saved?.uid === uid ? saved : null) }
+    const out = {}
+    // Slot 3 (index 2): grass ground, a 5-high stone tower, a Loot Chest,
+    // a little water and a block past the arena's edge.
+    const runs = []
+    for (let z = -64; z < 64; z++) runs.push(`-1,${z},-64,128,0`)
+    for (let y = 0; y < 5; y++) runs.push(`${y},10,10,1,1`)
+    runs.push('0,0,5,1,2', '0,-20,20,3,3', '0,0,63,1,1')
+    const keep = {}
+    for (const k of ['buildmode-slot-2', 'buildmode-thumb-2', 'buildmode-slot-5']) keep[k] = localStorage.getItem(k)
+    localStorage.setItem('buildmode-slot-2', JSON.stringify({ v: 2, p: ['grass', 'stone', 'lootchest', 'water'], r: runs.join(';'), d: [] }))
+    localStorage.setItem('buildmode-thumb-2', 'data:image/png;base64,iVBORw0KGgo=')
+    localStorage.removeItem('buildmode-slot-5')
+    // The picker: Custom shows only the filled slots, with their picture.
+    g.settings.selectedGameMode = 'classic'
+    document.getElementById('dm-map-custom').click()
+    const pick = document.getElementById('dm-custom-pick')
+    const slotBtns = [...document.querySelectorAll('#dm-custom-row .dm-custom-btn')]
+    const mine = slotBtns.find((b) => b.dataset.dmSlot === '2')
+    out.picker = g.settings.dmMap === 'custom' && g.settings.selectedGameMode === 'deathmatch' && !pick.hidden && document.getElementById('dm-map-custom').textContent === 'Custom'
+    out.slotListed = !!mine && mine.textContent === 'Slot 3' && mine.classList.contains('has-thumb') && !slotBtns.some((b) => b.dataset.dmSlot === '5')
+    mine.click()
+    out.slotPicked = g.settings.dmCustomSlot === 2 && mine.isConnected === false ? document.querySelector('#dm-custom-row [data-dm-slot="2"]').classList.contains('active') : mine.classList.contains('active')
+    // Every slot button is the same size.
+    const sizes = [...document.querySelectorAll('#dm-custom-row .dm-custom-btn')].map((b) => `${b.offsetWidth}x${b.offsetHeight}`)
+    out.sameSize = new Set(sizes).size === 1
+    document.getElementById('dm-map-smallTown').click()
+    out.hides = pick.hidden
+    document.getElementById('dm-map-custom').click()
+    // The round.
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    out.named = D.mapId === 'custom' && D.mapName() === 'Custom (Slot 3)' && D.startText().startsWith('Map: Custom (Slot 3)')
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const bm = s.bm
+    const at = (x, y, z) => bm.getBlockAt(hx + x, 186 + y, hz + z)
+    out.build = at(0, 0, 0) === 'grass' && at(10, 1, 10) === 'stone' && at(10, 5, 10) === 'stone' && !at(10, 6, 10) && at(20, 1, -20) === 'water'
+    out.noChest = !at(5, 1, 0)
+    // Past the edge: void (the stray block at x=63 is gone too).
+    let ring = 0
+    for (let x = -61; x <= 61; x++) for (let z = -61; z <= 61; z++) if ((Math.abs(x) === 61 || Math.abs(z) === 61) && at(x, 0, z)) ring++
+    out.edge = ring === 0 && !at(63, 1, 0)
+    out.spawns = D.map.spawns.length >= 8 && D.map.spawns.every(([x, z, h]) => s._solid(hx + x, 186 + h, hz + z) && !s._solid(hx + x, 187 + h, hz + z) && at(x, h, z) !== 'water')
+    // Online: signed out = a note, no upload; signed in = uploaded, and
+    // the sync names it.
+    g._cloudUid = null
+    pm.snapshot()
+    out.noUpload = !saved && !pm.snapshot().x.ca
+    g._cloudUid = 'testUid12345'
+    pm.snapshot()
+    for (let i = 0; i < 20 && !D._arenaRef; i++) await new Promise((res) => setTimeout(res, 50))
+    const x = pm.snapshot().x
+    out.uploaded = saved?.uid === 'testUid12345' && x.mp === 'custom' && x.ca?.u === 'testUid12345' && x.ca.h === saved.hash && saved.data.length < 100000
+    // A guest learning it from the sync (starting from another map).
+    D._custom = null
+    D._arenaTry = ''
+    D.mapId = 'smallTown'
+    D.draw()
+    out.guestBefore = at(20, 0, 1) === 'asphalt'
+    D.apply({ mp: 'custom', ca: x.ca })
+    for (let i = 0; i < 20 && D.mapId !== 'custom'; i++) await new Promise((res) => setTimeout(res, 50))
+    D.draw()
+    out.guest = D.mapId === 'custom' && D.mapName().startsWith('Custom') && at(10, 5, 10) === 'stone' && at(20, 0, 1) === 'grass'
+    // Bad sync data is ignored.
+    D.apply({ mp: 'custom', ca: { u: '<b>', h: 'x' } })
+    out.badRef = D.mapId === 'custom'
+    s.stop?.()
+    g._exitBuildMode?.()
+    // An empty slot plays Small Town.
+    g.settings.dmCustomSlot = 5
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s2 = g.buildMode.survival
+    for (let i = 0; i < 100 && !s2.active; i++) await new Promise((res) => setTimeout(res, 100))
+    out.emptyTown = s2.party.ext.mapId === 'smallTown'
+    s2.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    g.settings.dmCustomSlot = 0
+    g._cloudUid = null
+    for (const [k, v] of Object.entries(keep)) if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v)
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

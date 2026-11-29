@@ -84,6 +84,83 @@ const GROUND_BLOCK_TYPE = 'grass'
 // Removed/renamed block ids -> what old saves load them as.
 const LEGACY_TYPE_IDS = { tnt: 'c4', tntslab: 'c4slab' }
 
+// A slot as one compact string: a palette of block ids, then every
+// horizontal run of the same block along x as "y,z,x,length,paletteIndex"
+// (the whole flat ground is a handful of runs per row), with doors - the
+// only blocks carrying state - listed on their own. Plain functions (no
+// BuildMode needed) so Deathmatch's Custom map can read and send builds
+// too (DeathmatchCustom.js).
+export function encodeSlot(snapshot) {
+  const palette = []
+  const pIndex = new Map()
+  const pi = (type) => {
+    if (!pIndex.has(type)) {
+      pIndex.set(type, palette.length)
+      palette.push(type)
+    }
+    return pIndex.get(type)
+  }
+  const doors = []
+  const signs = []
+  const rows = new Map()
+  for (const b of snapshot.blocks) {
+    // Signs carry their words too (a list of their own).
+    if (typeof b.text === 'string' && b.text) {
+      signs.push([b.x, b.y, b.z, pi(b.type), b.facing || 0, b.text])
+      continue
+    }
+    if (b.facing !== undefined) {
+      doors.push([b.x, b.y, b.z, pi(b.type), b.facing, b.open ? 1 : 0])
+      continue
+    }
+    const rk = `${b.y},${b.z}`
+    if (!rows.has(rk)) rows.set(rk, [])
+    rows.get(rk).push([b.x, pi(b.type)])
+  }
+  const runs = []
+  for (const [rk, cells] of rows) {
+    cells.sort((a, b) => a[0] - b[0])
+    let start = cells[0]
+    let len = 1
+    for (let i = 1; i <= cells.length; i++) {
+      const c = cells[i]
+      if (c && c[0] === start[0] + len && c[1] === start[1]) {
+        len++
+        continue
+      }
+      runs.push(`${rk},${start[0]},${len},${start[1]}`)
+      start = c
+      len = 1
+    }
+  }
+  const animals = (snapshot.animals || []).map((a) => [a.kind, a.x, a.y, a.z])
+  return JSON.stringify({ v: 2, p: palette, r: runs.join(';'), d: doors, ...(signs.length ? { s: signs } : {}), ...(animals.length ? { a: animals } : {}), h: snapshot.hotbar })
+}
+
+export function decodeSlot(raw) {
+  const data = JSON.parse(raw)
+  if (!data || data.v !== 2 || !Array.isArray(data.p)) return data
+  const blocks = []
+  if (typeof data.r === 'string' && data.r) {
+    for (const run of data.r.split(';')) {
+      const [y, z, x, len, p] = run.split(',').map(Number)
+      const type = data.p[p]
+      if (!type || !(len > 0)) continue
+      for (let i = 0; i < len; i++) blocks.push({ x: x + i, y, z, type })
+    }
+  }
+  for (const d of Array.isArray(data.d) ? data.d : []) {
+    const [x, y, z, p, facing, open] = d
+    if (data.p[p]) blocks.push({ x, y, z, type: data.p[p], facing, open: open === 1 })
+  }
+  for (const sg of Array.isArray(data.s) ? data.s : []) {
+    const [x, y, z, p, facing, text] = sg
+    if (data.p[p]) blocks.push({ x, y, z, type: data.p[p], facing, text: String(text ?? '') })
+  }
+  const animals = (Array.isArray(data.a) ? data.a : []).filter(Array.isArray).map(([kind, x, y, z]) => ({ kind, x, y, z }))
+  return { blocks, hotbar: data.h, animals }
+}
+
 class BuildSaves {
   // A small picture of the open map for its slot button (2026-10-04),
   // taken when the pause screen opens, before switching slots and on exit.
@@ -198,79 +275,13 @@ class BuildSaves {
     }
   }
 
-  // A slot as one compact string: a palette of block ids, then every
-  // horizontal run of the same block along x as "y,z,x,length,paletteIndex"
-  // (the whole flat ground is a handful of runs per row), with doors - the
-  // only blocks carrying state - listed on their own.
+  // (See encodeSlot / decodeSlot above.)
   _encodeSlot(snapshot) {
-    const palette = []
-    const pIndex = new Map()
-    const pi = (type) => {
-      if (!pIndex.has(type)) {
-        pIndex.set(type, palette.length)
-        palette.push(type)
-      }
-      return pIndex.get(type)
-    }
-    const doors = []
-    const signs = []
-    const rows = new Map()
-    for (const b of snapshot.blocks) {
-      // Signs carry their words too (a list of their own).
-      if (typeof b.text === 'string' && b.text) {
-        signs.push([b.x, b.y, b.z, pi(b.type), b.facing || 0, b.text])
-        continue
-      }
-      if (b.facing !== undefined) {
-        doors.push([b.x, b.y, b.z, pi(b.type), b.facing, b.open ? 1 : 0])
-        continue
-      }
-      const rk = `${b.y},${b.z}`
-      if (!rows.has(rk)) rows.set(rk, [])
-      rows.get(rk).push([b.x, pi(b.type)])
-    }
-    const runs = []
-    for (const [rk, cells] of rows) {
-      cells.sort((a, b) => a[0] - b[0])
-      let start = cells[0]
-      let len = 1
-      for (let i = 1; i <= cells.length; i++) {
-        const c = cells[i]
-        if (c && c[0] === start[0] + len && c[1] === start[1]) {
-          len++
-          continue
-        }
-        runs.push(`${rk},${start[0]},${len},${start[1]}`)
-        start = c
-        len = 1
-      }
-    }
-    const animals = (snapshot.animals || []).map((a) => [a.kind, a.x, a.y, a.z])
-    return JSON.stringify({ v: 2, p: palette, r: runs.join(';'), d: doors, ...(signs.length ? { s: signs } : {}), ...(animals.length ? { a: animals } : {}), h: snapshot.hotbar })
+    return encodeSlot(snapshot)
   }
 
   _decodeSlot(raw) {
-    const data = JSON.parse(raw)
-    if (!data || data.v !== 2 || !Array.isArray(data.p)) return data
-    const blocks = []
-    if (typeof data.r === 'string' && data.r) {
-      for (const run of data.r.split(';')) {
-        const [y, z, x, len, p] = run.split(',').map(Number)
-        const type = data.p[p]
-        if (!type || !(len > 0)) continue
-        for (let i = 0; i < len; i++) blocks.push({ x: x + i, y, z, type })
-      }
-    }
-    for (const d of Array.isArray(data.d) ? data.d : []) {
-      const [x, y, z, p, facing, open] = d
-      if (data.p[p]) blocks.push({ x, y, z, type: data.p[p], facing, open: open === 1 })
-    }
-    for (const sg of Array.isArray(data.s) ? data.s : []) {
-      const [x, y, z, p, facing, text] = sg
-      if (data.p[p]) blocks.push({ x, y, z, type: data.p[p], facing, text: String(text ?? '') })
-    }
-    const animals = (Array.isArray(data.a) ? data.a : []).filter(Array.isArray).map(([kind, x, y, z]) => ({ kind, x, y, z }))
-    return { blocks, hotbar: data.h, animals }
+    return decodeSlot(raw)
   }
 
   // Moves builds from the old storage (one array under SAVE_SLOTS_KEY, or
