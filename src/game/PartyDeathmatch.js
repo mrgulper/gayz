@@ -48,6 +48,12 @@
 // Master, most bonks), Survivor (longest life), Payback (most kills on
 // whoever killed you last), Butterfingers (most falls). The host keeps
 // the counts (stats) and sends the cards as `aw` once the round is over.
+//
+// Batch 8 (2026-11-28, Gaymi's picks): power-up pickups
+// (DeathmatchPowerUps.js), a map vote on the end screen
+// (DeathmatchMapVote.js), the Final Kill Cam when a round ends
+// (DeathmatchFinalCam.js), and lifetime Deathmatch numbers for Profile
+// (careerStats dmKills / dmDeaths / dmWins / dmMatches, _career).
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -64,6 +70,10 @@ import { DeathmatchHook } from './DeathmatchHook.js'
 import { DeathmatchWallRun } from './DeathmatchWallRun.js'
 import { CUSTOM_MAP, customSlot, readCustomSlot, customFromSlot, customFromData, MAX_ARENA_CHARS } from './DeathmatchCustom.js'
 import * as CloudSync from './CloudSync.js'
+import { DeathmatchPowerUps } from './DeathmatchPowerUps.js'
+import { DeathmatchMapVote } from './DeathmatchMapVote.js'
+import { DeathmatchFinalCam, FINAL_S } from './DeathmatchFinalCam.js'
+import { saveCareerStats } from './Game.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -150,6 +160,11 @@ export class PartyDeathmatch {
     this.hook = new DeathmatchHook(this)
     // Wall-running (DeathmatchWallRun.js).
     this.wall = new DeathmatchWallRun(this)
+    // Batch 8: pickups, the map vote, the Final Kill Cam.
+    this.power = new DeathmatchPowerUps(this, DM_Y)
+    this.mapVote = new DeathmatchMapVote(this, FINAL_S)
+    this.finalCam = new DeathmatchFinalCam(this)
+    this._careerDirty = false
     this.botGuns = true
     // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
     // pick where the game runs, the host's (from the sync) on a guest.
@@ -201,7 +216,7 @@ export class PartyDeathmatch {
     document.body.appendChild(this._streakEl)
     this._topEl = document.createElement('div')
     this._topEl.id = 'dm-top'
-    this._topEl.innerHTML = '<b></b><span></span><em class="dm-top-shield"></em>'
+    this._topEl.innerHTML = '<b></b><span></span><em class="dm-top-shield"></em><em class="dm-top-pu"></em>'
     document.body.appendChild(this._topEl)
   }
 
@@ -409,6 +424,7 @@ export class PartyDeathmatch {
     this.streaks.reset()
     this.hook.reset()
     this.wall.reset()
+    this.power.reset()
     const k = this._kills()
     for (const p of people) k[p.id] = 0
     this.rules?.begin?.(people)
@@ -459,6 +475,8 @@ export class PartyDeathmatch {
     // Spectating: nothing can hurt you (PlaySpectate.js).
     if (id === pm.myId && this.s.spectating) return
     amount = this.rules?.hitAmount?.(amount, by, id) ?? amount
+    // Double Damage and a Shield pickup (DeathmatchPowerUps).
+    amount = this.power.hitAmount(amount, by, id)
     const before = this.hp.get(id)
     this.hp.set(id, Math.max(0, before - amount))
     this._stat(by).dmg += before - this.hp.get(id)
@@ -600,12 +618,14 @@ export class PartyDeathmatch {
       this.prot.delete('me')
       this.streaks.rename('me', myId)
       this.hook.rename('me', myId)
+      this.power.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
     this._clock += dt
     this.blocks.update(dt)
     this.streaks.run(dt)
+    this.power.run(people, dt)
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.hp.keys()]) {
       if (ids.has(id)) continue
@@ -734,6 +754,9 @@ export class PartyDeathmatch {
     // The mode's own goal first (Kill Confirmed: a tag close by).
     const own = this.rules?.botGoal?.(b, people)
     if (own) return own
+    // A power-up close by.
+    const pu = this.power.botGoal(b)
+    if (pu) return pu
     // The nearest enemy - one on the ground first (bots don't climb up
     // to the roofs).
     let foe = null
@@ -950,17 +973,20 @@ export class PartyDeathmatch {
 
   // No shooting or walking while the kill cam is on.
   noFire() {
-    return !!this._cam || this.isOut(this.pm.myId)
+    return !!this._cam || this.finalCam.on || this.isOut(this.pm.myId)
   }
 
+  // (Speed pickup: faster.)
   speed() {
-    return this._cam || this.isOut(this.pm.myId) ? 0 : 1
+    return this._cam || this.finalCam.on || this.isOut(this.pm.myId) ? 0 : this.power.speedFor(this.pm.myId)
   }
 
   remoteHit(h) {
     const id = String(h.id)
     // A guest broke a block.
     if (id.startsWith('db:')) return this.blocks.remote(id)
+    // A guest's map vote.
+    if (id.startsWith('dv:')) return this.mapVote.remote(h)
     // A guest fell into the void (only ever about themselves).
     if (id === 'dfell') return this._fell(String(h.by || ''))
     // A guest fired: their spawn shield ends.
@@ -990,6 +1016,7 @@ export class PartyDeathmatch {
     this.hook.update(dt)
     this.wall.update(dt)
     this._drawSafe()
+    this.power.draw()
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId},${this.mapId === CUSTOM_MAP ? this._custom?.hash : ''}`
     if (this._builtFor === key) return
@@ -1138,6 +1165,16 @@ export class PartyDeathmatch {
     const me = pm.myId
     const deaths = this.deaths[me] || 0
     if (this._cam && pm.phase !== 'play') this._endCam(false)
+    if (this.finalCam.on && pm.phase !== 'end') this.finalCam.end(false)
+    // The round just ended: the Final Kill Cam, and the match counts for
+    // Profile.
+    if (pm.phase === 'end' && was.phase === 'play') {
+      this.finalCam.start()
+      this._career('dmMatches')
+      if (pm._won()) this._career('dmWins')
+      this._saveCareer()
+    }
+    if (this.finalCam.on) this.finalCam.run()
     if (pm.phase === 'play' && (was.phase !== 'play' || was.round !== pm.round)) {
       if (this._cam) this._endCam(false)
       this._streak = 0
@@ -1159,6 +1196,7 @@ export class PartyDeathmatch {
         this._fellSent = 0
         this._startCam(by === me ? '' : by)
         this._myHp = DM_HP
+        this._career('dmDeaths', deaths - this._myDeaths)
       }
       if (this._cam) this._runCam()
       // Fell into the void: a death (the host counts it; a guest tells
@@ -1202,6 +1240,7 @@ export class PartyDeathmatch {
       if (f.k === me) {
         // Clan War (ClanWar.js): a real player = 1 point, a bot by its gun.
         if (f.v !== me) addWarPoints(s.bm.game, this._isBot(f.v) ? botPts(BOT_GUNS[pm.bots.get(f.v)?.w]) : PLAYER_PTS)
+        if (f.v !== me) this._career('dmKills')
         s._message(t('dmYouKilled', { name: pm._name(f.v) }), 1.5)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._streak++
@@ -1210,6 +1249,7 @@ export class PartyDeathmatch {
     }
     this._seenFeed = Math.max(this._seenFeed, this.feedN)
     this.streaks.events()
+    this.power.events()
     this.rules?.events?.(was)
     this._renderFeed()
     this._renderBoard()
@@ -1312,6 +1352,39 @@ export class PartyDeathmatch {
     if (respawn) this._goTo(this._spawnFor(this.pm.myId))
   }
 
+  // --- lifetime numbers for Profile (Game.careerStats) ---
+
+  // Counted in memory; saved when a round ends and when the game closes
+  // (never every frame).
+  _career(key, n = 1) {
+    const c = this.s.bm?.game?.careerStats
+    if (!c || !(n > 0)) return
+    c[key] = (Number(c[key]) || 0) + n
+    this._careerDirty = true
+  }
+
+  _saveCareer() {
+    const c = this.s.bm?.game?.careerStats
+    if (!c || !this._careerDirty) return
+    this._careerDirty = false
+    saveCareerStats(c)
+  }
+
+  // --- the end screen's map vote (PartyModes asks, where it runs) ---
+
+  endRun(dt) {
+    this.mapVote.run(dt)
+  }
+
+  get voteOn() {
+    return this.mapVote.on
+  }
+
+  endDone() {
+    const w = this.mapVote.done()
+    if (w === CUSTOM_MAP ? !!this._custom : !!DM_MAPS[w]) this.mapId = w
+  }
+
   // "Double Kill!" and up, big in the middle for a moment.
   _showStreak(n) {
     const el = this._streakEl
@@ -1337,7 +1410,8 @@ export class PartyDeathmatch {
       key = `${time}|${place}`
     }
     const shield = show && this._safeIds().has(pm.myId) && !this._cam ? t('dmShieldOn') : ''
-    key += `|${shield}`
+    const pu = show && !this._cam ? this.power.topText(pm.myId) : ''
+    key += `|${shield}|${pu}`
     if (key === this._topKey) return
     this._topKey = key
     // Just under the mode's line at the top (the stats strip covers the
@@ -1352,6 +1426,9 @@ export class PartyDeathmatch {
     const em = this._topEl.querySelector('.dm-top-shield')
     em.textContent = shield
     em.classList.toggle('on', !!shield)
+    const pe = this._topEl.querySelector('.dm-top-pu')
+    pe.textContent = pu
+    pe.classList.toggle('on', !!pu)
   }
 
   _renderFeed() {
@@ -1421,12 +1498,18 @@ export class PartyDeathmatch {
   // Everyone's kills and deaths, best first, while a round's result shows.
   _renderBoard() {
     const pm = this.pm
-    const show = pm.phase === 'end'
+    // (Not while the Final Kill Cam plays.)
+    const show = pm.phase === 'end' && !this.finalCam.on
     this._boardEl.classList.toggle('on', show)
+    // The map vote sits under the board (DeathmatchMapVote).
+    const vote = this.mapVote.render(show)
     const rows = show ? this._boardRows() : []
     const aw = show ? this._awardList() : []
     const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
-    if (key === this._boardKey) return
+    if (key === this._boardKey) {
+      if (vote && vote.parentNode !== this._boardEl) this._boardEl.appendChild(vote)
+      return
+    }
     this._boardKey = key
     if (!show) return this._boardEl.replaceChildren()
     const line = (cells, cls) => {
@@ -1442,6 +1525,7 @@ export class PartyDeathmatch {
     const title = document.createElement('h3')
     title.textContent = this._boardTitle()
     this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
+    if (vote) this._boardEl.appendChild(vote)
     if (!aw.length) return
     // The award cards under the board.
     const cards = document.createElement('div')
@@ -1462,7 +1546,7 @@ export class PartyDeathmatch {
       }
       cards.appendChild(card)
     }
-    this._boardEl.appendChild(cards)
+    this._boardEl.insertBefore(cards, vote && vote.parentNode === this._boardEl ? vote : null)
   }
 
   // The board's rows, best first.
@@ -1524,7 +1608,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
   }
 
   apply(d) {
@@ -1543,6 +1627,8 @@ export class PartyDeathmatch {
     if (!this.pm.runs) this.blocks.apply(d.bk)
     if (!this.pm.runs) this.streaks.apply(d.ks, ok)
     if (!this.pm.runs) this.hook.apply(d.gk, ok)
+    if (!this.pm.runs) this.mapVote.apply(d.mv)
+    if (!this.pm.runs) this.power.apply(d, ok)
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
       // copies of the game still read the feed).
@@ -1562,6 +1648,10 @@ export class PartyDeathmatch {
     this.streaks.dispose()
     this.hook.dispose()
     this.wall.dispose()
+    this.power.dispose()
+    this.mapVote.dispose()
+    this.finalCam.dispose()
+    this._saveCareer()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()

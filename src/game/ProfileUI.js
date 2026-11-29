@@ -348,6 +348,17 @@ export function _renderPublicProfileSection(game) {
   game.profilePublicBestkillsValue.textContent = _safeStatNumber(game.bestStats.bestKills)
   game.profilePublicBeststreakValue.textContent = _safeStatNumber(game.bestStats.bestKillStreak)
   game.profilePublicAchievementsValue.textContent = game.achievements.unlocked.size
+  // Deathmatch, lifetime (careerStats, PartyDeathmatch._career).
+  {
+    const c = game.careerStats || {}
+    const k = _safeStatNumber(c.dmKills)
+    const kd = (k / Math.max(1, _safeStatNumber(c.dmDeaths))).toFixed(1)
+    const set = (id, text) => { const el = document.getElementById(id); if (el) el.textContent = text }
+    set('profile-public-dmkills-label', t('profileDmKills'))
+    set('profile-public-dmkills-value', `${k} (K/D ${kd})`)
+    set('profile-public-dmwins-label', t('profileDmWins'))
+    set('profile-public-dmwins-value', t('profileDmWinsV', { w: _safeStatNumber(c.dmWins), m: _safeStatNumber(c.dmMatches) }))
+  }
   // Same enum keys the region <select> already uses (see its own
   // auto-mapping table entry) - no new i18n keys needed.
   const REGION_LABEL_KEYS = { na: 'optRegionNa', eu: 'optRegionEu', asia: 'optRegionAsia', sa: 'optRegionSa', oceania: 'optRegionOceania', africa: 'optRegionAfrica' }

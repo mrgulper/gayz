@@ -964,6 +964,12 @@ function loadCareerStats() {
       skeletonKillsMage: parsed.skeletonKillsMage || 0,
       // Assists on servers (BuildSurvival._countAssist), a flat number too.
       totalAssists: parsed.totalAssists || 0,
+      // Deathmatch / Team Deathmatch, lifetime (PartyDeathmatch._career;
+      // flat numbers so Cloud Save adds them up across devices).
+      dmKills: parsed.dmKills || 0,
+      dmDeaths: parsed.dmDeaths || 0,
+      dmWins: parsed.dmWins || 0,
+      dmMatches: parsed.dmMatches || 0,
       // Lifetime XP (Xp.js) - sets your level. A save from before XP gets
       // starter XP from its lifetime kills and games.
       xp: typeof parsed.xp === 'number' ? parsed.xp : starterXp(parsed.totalKills, parsed.totalRuns),
@@ -979,6 +985,7 @@ function loadCareerStats() {
       playButtonClicks: 0,
       skeletonKills: 0, skeletonKillsMinion: 0, skeletonKillsRogue: 0, skeletonKillsWarrior: 0, skeletonKillsMage: 0,
       totalAssists: 0,
+      dmKills: 0, dmDeaths: 0, dmWins: 0, dmMatches: 0,
       xp: 0,
     }
   }
