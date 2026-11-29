@@ -95,6 +95,7 @@ import { DeathmatchBotChat } from './DeathmatchBotChat.js'
 import { DeathmatchNight } from './DeathmatchNight.js'
 import { DeathmatchLoadout } from './DeathmatchLoadout.js'
 import { DeathmatchMachines } from './DeathmatchMachines.js'
+import { DeathmatchKarts } from './DeathmatchKarts.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -216,6 +217,8 @@ export class PartyDeathmatch {
     this.loadout = new DeathmatchLoadout(this)
     // Batch 3: the Factory's moving parts and traps (DeathmatchMachines.js).
     this.machines = new DeathmatchMachines(this, DM_Y)
+    // Batch 5: the Kart Arena's karts (DeathmatchKarts.js).
+    this.karts = new DeathmatchKarts(this, DM_Y)
     this._killW = '' // a kill's weapon when it isn't the killer's gun ('trap')
     this._machineHint = false
     this.announce = new DeathmatchAnnouncer(this)
@@ -325,7 +328,8 @@ export class PartyDeathmatch {
 
   // A bot's run speed share: Speed power-up, the mode (Infected zombies).
   botSpeed(b) {
-    return this.power.speedFor(b.id) * (this.rules?.speedFor?.(b.id) ?? 1)
+    // (Kart Arena: a bot in a kart drives faster.)
+    return this.power.speedFor(b.id) * (this.rules?.speedFor?.(b.id) ?? 1) * this.karts.botSpeed(b)
   }
 
   // Is bot `b` in water? (PartyModes._moveBot: it swims up and can climb
@@ -603,6 +607,7 @@ export class PartyDeathmatch {
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null
+    this.karts.onPlaced(b)
     // Half the bots never walk off an edge (2026-11-28, Gaymi: "make 50%
     // bots fall too and 50% bots stay careful"); stays the same all game.
     if (b.careful === undefined) b.careful = Math.random() < CAREFUL_SHARE
@@ -816,6 +821,7 @@ export class PartyDeathmatch {
     this.streaks.run(dt)
     this.power.run(people, dt)
     this.machines.run(people, dt)
+    this.karts.run(people, dt)
     this._checkTarget()
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.hp.keys()]) {
@@ -951,6 +957,9 @@ export class PartyDeathmatch {
     const own = this.rules?.botGoal?.(b, people)
     if (own) return own
     // A power-up close by.
+    // (Kart Arena: a free kart close by; in one, straight at an enemy.)
+    const kg = this.karts.botGoal(b, people)
+    if (kg) return kg
     const pu = this.power.botGoal(b)
     if (pu) return pu
     // The nearest enemy - one on the ground first (bots don't climb up
@@ -1206,6 +1215,8 @@ export class PartyDeathmatch {
     if (id.startsWith('dp:')) return this.ping.remote(h)
     // A guest pressed a trap's button (the Factory).
     if (id.startsWith('dmx:')) return this.machines.remote(id, String(h.by || ''))
+    // A guest took a parked kart (Kart Arena).
+    if (id.startsWith('dka:')) return this.karts.remote(id)
     // A guest's loadout perk.
     if (id.startsWith('dlo:')) return this.loadout.remote(id.slice(4), String(h.by || ''))
     // A guest fired: their spawn shield ends.
@@ -1241,6 +1252,7 @@ export class PartyDeathmatch {
     this._drawSafe()
     this.power.draw()
     this.machines.update(dt)
+    this.karts.update(dt)
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId},${this.mapId === CUSTOM_MAP ? this._custom?.hash : ''}`
     if (this._builtFor === key) return
@@ -1253,6 +1265,7 @@ export class PartyDeathmatch {
     // A different map than before (a guest learning the host's pick):
     // the old one's blocks go first.
     this.machines.clear()
+    this.karts.clear()
     this.blocks.forget()
     for (const key of this._arenaKeys) {
       const type = s._placed.get(key)
@@ -1294,6 +1307,8 @@ export class PartyDeathmatch {
     bm._suppressUndoRecording = false
     // Its moving parts and traps (the Factory).
     this.machines.build(map)
+    // Its parked karts (Kart Arena).
+    this.karts.build(map)
   }
 
   // A see-through glowing bubble round everyone with a spawn shield (your
@@ -1413,6 +1428,7 @@ export class PartyDeathmatch {
       this.moves.reset()
       this.blocks.reset()
       this.machines.reset()
+      this.karts.reset()
       // The first round on a map with traps: how to spring them.
       if (this.machines.traps.length && !this._machineHint) {
         this._machineHint = true
@@ -1430,6 +1446,7 @@ export class PartyDeathmatch {
       if (deaths > this._myDeaths) {
         const by = [...this.feed].reverse().find((f) => f.v === me)?.k
         this._fellSent = 0
+        this.karts.wreck()
         this._startCam(by === me ? '' : by)
         this._myHp = this.maxHpFor(me)
         this._career('dmDeaths', deaths - this._myDeaths)
@@ -1440,6 +1457,7 @@ export class PartyDeathmatch {
       const at = s.bodyPos()
       if (!this._cam && pm.home && at.y < DM_Y - VOID_DROP && !s.spectating) {
         if (!this._fellSent) this._fellAt = { x: at.x, z: at.z }
+        this.karts.wreck()
         if (pm.runs) {
           const before = this.deaths[me] || 0
           this._fell(me)
@@ -1739,7 +1757,7 @@ export class PartyDeathmatch {
         img.src = pic
         img.alt = ''
         mid.append(img)
-      } else mid.textContent = f.w === 'trap' ? '⚠' : '›'
+      } else mid.textContent = f.w === 'trap' ? '⚠' : f.w === 'kart' ? '»' : '›'
       row.append(face(f.k), name(f.k))
       // Assists: "+ Ann" after the killer.
       if (f.a?.length) {
@@ -1885,7 +1903,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}), ...(this.karts.on ? { ka: this.karts.snap(out) } : {}) }
   }
 
   apply(d) {
@@ -1917,6 +1935,7 @@ export class PartyDeathmatch {
       this.night.apply(d.tw)
       this.loadout.apply(d.lo, ok)
       this.machines.apply(d.mx)
+      this.karts.apply(d.ka, ok)
     }
     if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
@@ -1950,6 +1969,7 @@ export class PartyDeathmatch {
     this.loadout.dispose()
     this._saveCareer()
     this.machines.dispose()
+    this.karts.dispose()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()

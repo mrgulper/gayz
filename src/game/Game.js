@@ -1593,6 +1593,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'dm-map-jungleTemple': 'dmMapJungleTemple',
   'dm-map-snowyVillage': 'dmMapSnowyVillage',
   'dm-map-factory': 'dmMapFactory',
+  'dm-map-kartArena': 'dmMapKartArena',
   'dm-map-custom': 'dmMapCustom',
   'hub-dm-custom-hint': 'dmCustomPick',
   'dm-custom-none': 'dmCustomNone',

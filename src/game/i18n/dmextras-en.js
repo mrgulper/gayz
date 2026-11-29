@@ -93,5 +93,7 @@ export default {
   dmPerkTheirs: "Perk: {name}",
   // Nine-ideas batch 3: the Factory map, its traps.
   dmMapFactory: "Factory",
+  dmMapKartArena: "Kart Arena",
+  dmKartHint: "Karts are parked round the map: right-click one or press Use to hop in, Crouch to hop out. Drive into people to ram them!",
   dmTrapHint: "Factory: shoot or hit a red button to spring its trap!",
 }

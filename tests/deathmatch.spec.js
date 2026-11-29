@@ -3017,3 +3017,128 @@ test('Deathmatch: Paint Wars', async ({ page }) => {
   })
   expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
 })
+
+// Nine-ideas batch 5 (2026-11-29): the Kart Arena map - in the picker,
+// every spawn has room, karts parked on 8 pads; Use near one hops me in
+// (the pad empties, refills later); ramming a bot hurts it, a ram kill
+// shows in the feed; I can hop out and back in; dying wrecks my kart;
+// bots hop in, drive faster and ram; a guest's take reaches the host; the
+// sync carries the pads; another map takes the karts away.
+test('Deathmatch: Kart Arena map, parked karts and ramming', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    document.getElementById('game-mode-deathmatch')?.click()
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    const btn = document.getElementById('dm-map-kartArena')
+    btn.click()
+    out.picked = g.settings.dmMap === 'kartArena' && btn.classList.contains('active') && btn.textContent === 'Kart Arena'
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    D.draw(0.016)
+    out.started = D.mapId === 'kartArena' && D.mapName() === 'Kart Arena' && pm.phase === 'play'
+    const K = D.karts
+    const bm = s.bm
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const Y = 186
+    const at = (x, y, z) => bm.getBlockAt(hx + x, Y + y, hz + z)
+    const me = pm.myId
+    const tm = bm.tryMode
+    const bad = D.map.spawns.filter(([x, z, y]) => !at(x, y, z) || at(x, y + 1, z) || at(x, y + 2, z))
+    out.spawns = bad.length === 0 || JSON.stringify(bad)
+    out.teams = D.map.teamSpawns.r.length >= 8 && D.map.teamSpawns.b.length >= 8
+    out.ring = at(36, 3, 0) === 'grayconcrete' && !at(36, 1, 10) && at(31, 3, 0) === 'yellowconcrete'
+    out.pads = K.on && K.pads.length === 8 && K.pads.every((p) => p.mesh.visible && !at(p.x, 1, p.z) && !!at(p.x, 0, p.z))
+    // Hop in at pad 0.
+    K.reset()
+    for (const b of pm.bots.values()) { b.x = hx + 0.5; b.z = hz - 50.5; b.y = Y + 1 }
+    D.prot.clear()
+    tm.pos.set(hx + 13.5, Y + 1, hz + 13.5)
+    const k = s.kart
+    out.inKart = k.use() === true && k.driving && k.fromPad && !k.lockedIn && K.back[0] > 0
+    K.update(0.016)
+    out.padEmpty = !K.pads[0].mesh.visible && K.pads[1].mesh.visible
+    // Ram a bot at top speed: hurt (once per RAM_CD), then a ram kill.
+    const [b1, b2] = [...pm.bots.values()]
+    b1.x = k.x + 0.6; b1.y = k.y; b1.z = k.z
+    k.speed = 16
+    K.update(0.016)
+    out.rammed = D.hp.get(b1.id) === 40 && k.speed < 16
+    K.update(0.016)
+    out.cooldown = D.hp.get(b1.id) === 40
+    for (let i = 0; i < 15; i++) K.run(pm._people(), 0.05)
+    b1.x = k.x + 0.6; b1.y = k.y; b1.z = k.z
+    k.speed = 16
+    const kills = () => D._kills()[me] || 0
+    const k0 = kills()
+    K.update(0.016)
+    const last = D.feed[D.feed.length - 1]
+    out.ramKill = kills() === k0 + 1 && last.k === me && last.v === b1.id && last.w === 'kart'
+    // Slow: no ram.
+    D.prot.clear()
+    b2.x = k.x + 0.6; b2.y = k.y; b2.z = k.z
+    k.speed = 2
+    K.update(0.016)
+    out.slowNoRam = D.hp.get(b2.id) === 100
+    b2.x = hx + 0.5; b2.z = hz - 50.5
+    // Hop out (parked where I stopped) and back in.
+    k.speed = 0
+    out.hopOut = k.use() === true && !k.driving && !!k.group
+    out.backIn = k.use() === true && k.driving
+    // The pad's kart is back later.
+    for (let i = 0; i < 320; i++) K.run(pm._people(), 0.05)
+    K.update(0.016)
+    out.refilled = K.back[0] === 0 && K.pads[0].mesh.visible
+    // Dying wrecks my kart.
+    D.prot.clear()
+    D._hit(me, 200, b2.id)
+    pm.update(0.05)
+    out.wrecked = !k.group && !k.driving && !k.fromPad
+    D._cam = null
+    // A bot on a free pad hops in, drives faster, rams me.
+    K.reset()
+    D.prot.clear()
+    const p3 = K._at(K.pads[3])
+    b2.x = p3.x; b2.y = Y + 1; b2.z = p3.z
+    K.run(pm._people(), 0.05)
+    out.botIn = b2.inKart === true && K.bots.has(b2.id) && K.back[3] > 0 && D.botSpeed(b2) === 2
+    K.update(0.016)
+    out.botMesh = !!b2.kartMesh && b2.group.children.includes(b2.kartMesh)
+    D.hp.set(me, 100)
+    tm.pos.set(b2.x + 0.5, Y + 1, b2.z)
+    K.run(pm._people(), 0.05)
+    out.botRam = D.hp.get(me) === 65
+    // Its kart's gone when it respawns.
+    D.placeBot(b2)
+    K.update(0.016)
+    out.botOut = !b2.inKart && !K.bots.has(b2.id) && !b2.kartMesh
+    // A bot nearby heads for a free kart.
+    const p5 = K._at(K.pads[5])
+    out.botSeek = (() => { const goal = K.botGoal({ id: 'bx', x: p5.x + 5, y: Y + 1, z: p5.z }, pm._people()); return !!goal && Math.abs(goal.x - p5.x) < 0.01 })()
+    // A guest's take reaches the host.
+    D.remoteHit({ id: 'dka:6', by: 'guestAAAA' })
+    out.guest = K.back[6] > 0
+    // The sync.
+    const ka = pm.snapshot().x.ka
+    out.snap = typeof ka === 'string' && /^\d+\|/.test(ka) && (Number(ka.split('|')[0]) & (1 << 6)) !== 0
+    // Another map: the karts go.
+    D.mapId = 'smallTown'
+    D.draw(0.016)
+    out.cleared = !K.on && K.pads.length === 0
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return { out }
+  })
+  expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
+})
