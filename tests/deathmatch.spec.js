@@ -2637,3 +2637,74 @@ test('Deathmatch: bots swim out of the Docks water', async ({ page }) => {
   delete r.postrue
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Nine-ideas batch 1 (2026-11-29): Time + Weather rows, Lights Out
+// (DeathmatchNight.js).
+test('Deathmatch: time and weather rows, Lights Out', async ({ page }) => {
+  // The copied weather list still matches BuildSky's.
+  const fs = await import('node:fs')
+  const list = (file, name) => JSON.parse(fs.readFileSync(file, 'utf8').match(new RegExp(`${name} = (\\[[^\\]]*\\])`))[1].replace(/'/g, '"'))
+  const sky = list('src/game/BuildSky.js', 'SKY_WEATHERS').filter((w) => w !== 'random')
+  expect(list('src/game/DeathmatchNight.js', 'DM_WEATHER_ALL')).toEqual(sky)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    const tb = (v) => document.querySelector(`#dm-time-row [data-dm-time="${v}"]`)
+    const wb = (v) => document.querySelector(`#dm-weather-row [data-dm-weather="${v}"]`)
+    out.defaults = g.settings.dmTime === 'normal' && tb('normal').classList.contains('active') && g.settings.dmWeather === 'normal' && wb('normal').classList.contains('active')
+    out.labels = ['Normal', 'Day', 'Sunset', 'Night', 'Lights Out', 'Custom'].join() === [...document.querySelectorAll('#dm-time-row button')].map((b) => b.textContent).join()
+    tb('custom').click()
+    const box = document.getElementById('dm-time-input')
+    box.value = '40'
+    box.dispatchEvent(new Event('change'))
+    out.hourClamp = !box.hidden && g.settings.dmTime === 23 && g.settings.selectedGameMode === 'deathmatch'
+    wb('custom').click()
+    const sel = document.getElementById('dm-weather-select')
+    out.selectList = !sel.hidden && sel.options.length === 24 && g.settings.dmWeather === 'blizzard'
+    sel.value = 'hail'
+    sel.dispatchEvent(new Event('change'))
+    out.selectPick = g.settings.dmWeather === 'hail'
+    tb('lightsOut').click()
+    wb('fog').click()
+    out.picked = g.settings.dmTime === 'lightsOut' && g.settings.dmWeather === 'fog' && box.hidden && sel.hidden
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const N = D.night
+    N.update(0.05)
+    const sk = g.buildMode.sky
+    out.skyHeld = !!sk._arena && sk.time === 'night' && sk._now === 'fog'
+    out.dark = document.getElementById('dm-dark').classList.contains('on')
+    for (let i = 0; i < 40; i++) N.update(0.05)
+    g.buildMode._applyViewDistance()
+    out.darkWorld = sk.arenaDark > 0.9 && g.buildMode.scene.fog.far <= 31 * 0.35 && N._beams.values().next().value?.material.fog === false
+    out.beams = N._beams.size > 0 && N._beams.size <= pm.bots.size
+    out.range = Math.abs(N.rangeMult() - 0.55 * 0.65) < 1e-6
+    out.synced = pm.snapshot().x.tw === 'lightsOut|fog'
+    // Photo Mode's sky closing puts the Deathmatch sky back.
+    sk.photoSky('day', 'clear')
+    sk.photoSkyEnd()
+    out.backAfterPhoto = sk.time === 'night' && sk._now === 'fog'
+    // A guest takes the host's picks (an hour + any weather).
+    N.apply('7|blizzard')
+    N.update(0.05)
+    out.guest = N.time === 7 && sk._now === 'blizzard' && !document.getElementById('dm-dark').classList.contains('on')
+    N.apply('bad|nope')
+    out.guestBad = N.time === 'normal' && N.weather === 'normal'
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.released = !sk._arena && !document.getElementById('dm-dark') && sk.arenaDark === 0
+    Object.assign(g.settings, { dmTime: 'normal', dmWeather: 'normal' })
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

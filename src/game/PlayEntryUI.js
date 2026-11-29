@@ -5,6 +5,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { DM_WEATHER_PRESETS, DM_WEATHER_ALL, dmTimePick, dmWeatherPick } from './DeathmatchNight.js'
 import { DIFFICULTY_PRESETS, EDITOR_FADE_OUT_MS, FADE_IN_FAST_MS, FADE_IN_SLOW_MS, FADE_LAG_FRAME_MS, FADE_LAG_LOAD_MS, PLAY_FADE_MS, saveSettings } from './Game.js'
 import { seedFromText } from './OpenWorld.js'
 import { PlayNet } from './PlayNet.js'
@@ -75,6 +76,7 @@ export function _bindGameModeSelect(game) {
   _bindDmMode(game)
   _bindDmBots(game)
   _bindDmRound(game)
+  _bindDmNight(game)
 }
 
 // Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
@@ -263,6 +265,90 @@ function _bindDmRound(game) {
     })
   }
   show()
+}
+
+// Deathmatch's Time and Weather rows (2026-11-29, DeathmatchNight.js).
+// Time: Normal / Day / Sunset / Night / Lights Out, or Custom - a box for
+// the hour (0-23). Weather: Normal / Clear / Rain / Fog / Storm / Snow, or
+// Custom - a list of every weather. Like the other rows: picking one also
+// picks Deathmatch unless a Deathmatch is already picked.
+function _bindDmNight(game) {
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  const tRow = document.getElementById('dm-time-row')
+  const tBox = document.getElementById('dm-time-input')
+  if (tRow && tBox && !tRow.dataset.bound) {
+    tRow.dataset.bound = '1'
+    const btns = tRow.querySelectorAll('.dm-time-btn')
+    let custom = Number.isInteger(game.settings.dmTime)
+    const show = () => {
+      const v = dmTimePick(game.settings.dmTime)
+      for (const b of btns) b.classList.toggle('active', b.dataset.dmTime === 'custom' ? custom : !custom && b.dataset.dmTime === v)
+      tBox.hidden = !custom
+      tBox.value = String(Number.isInteger(v) ? v : 22)
+      tBox.setAttribute('aria-label', t('dmTimeAria'))
+    }
+    for (const b of btns) {
+      b.addEventListener('click', () => {
+        custom = b.dataset.dmTime === 'custom'
+        game.settings.dmTime = custom ? (Number.isInteger(game.settings.dmTime) ? game.settings.dmTime : 22) : b.dataset.dmTime
+        saveSettings(game.settings)
+        show()
+        pickMode()
+        if (custom) tBox.focus()
+      })
+    }
+    tBox.addEventListener('change', () => {
+      const n = Math.round(Number(tBox.value))
+      game.settings.dmTime = Number.isFinite(n) && tBox.value !== '' ? Math.max(0, Math.min(23, n)) : 22
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+    show()
+  }
+  const wRow = document.getElementById('dm-weather-row')
+  const sel = document.getElementById('dm-weather-select')
+  if (wRow && sel && !wRow.dataset.bound) {
+    wRow.dataset.bound = '1'
+    const btns = wRow.querySelectorAll('.dm-weather-btn')
+    let custom = !DM_WEATHER_PRESETS.includes(dmWeatherPick(game.settings.dmWeather))
+    const fill = () => {
+      sel.replaceChildren(...DM_WEATHER_ALL.map((w) => {
+        const o = document.createElement('option')
+        o.value = w
+        o.textContent = t(`buildWeather_${w}`)
+        return o
+      }))
+    }
+    const show = () => {
+      const v = dmWeatherPick(game.settings.dmWeather)
+      for (const b of btns) b.classList.toggle('active', b.dataset.dmWeather === 'custom' ? custom : !custom && b.dataset.dmWeather === v)
+      sel.hidden = !custom
+      fill()
+      sel.value = DM_WEATHER_ALL.includes(v) ? v : 'blizzard'
+      sel.setAttribute('aria-label', t('dmWeatherAria'))
+    }
+    for (const b of btns) {
+      b.addEventListener('click', () => {
+        custom = b.dataset.dmWeather === 'custom'
+        const was = dmWeatherPick(game.settings.dmWeather)
+        game.settings.dmWeather = custom ? (DM_WEATHER_PRESETS.includes(was) ? 'blizzard' : was) : b.dataset.dmWeather
+        saveSettings(game.settings)
+        show()
+        pickMode()
+        if (custom) sel.focus()
+      })
+    }
+    sel.addEventListener('change', () => {
+      game.settings.dmWeather = dmWeatherPick(sel.value)
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+    show()
+  }
 }
 
 // A row of number presets plus Custom (a number box, min..max).

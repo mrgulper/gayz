@@ -73,6 +73,11 @@ const FLY_ACCEL_LERP_SPEED = 8
 // Underground the fog turns this colour, from the ground's bottom down to
 // CAVE_FOG_DEPTH cells below it, and comes this close (blocks).
 const CAVE_FOG_COLOR = new THREE.Color(0x1b1d22)
+// Deathmatch Lights Out (DeathmatchNight.js, BuildSky.arenaDark): the
+// world fades to near-black this close round you (blocks).
+const LIGHTS_OUT_FOG = new THREE.Color(0x05060a)
+const LIGHTS_OUT_NEAR = 4
+const LIGHTS_OUT_FAR = 30
 const CAVE_FOG_DEPTH = 6
 const CAVE_FOG_NEAR = 6
 const CAVE_FOG_FAR = 48
@@ -355,6 +360,17 @@ export class BuildMode {
         this._skyHiddenDeep = hideSky
         this.sky?.bodies?.show(!hideSky)
       }
+    }
+    // Deathmatch Lights Out: dark and close all round (people's flashlight
+    // beams don't take fog, so they still show from far off).
+    const lo = this.sky?.arenaDark || 0
+    if (lo > 0) {
+      fog.color.lerp(LIGHTS_OUT_FOG, lo)
+      fog.near += (LIGHTS_OUT_NEAR * BLOCK_SIZE - fog.near) * lo
+      fog.far += (Math.min(fog.far, LIGHTS_OUT_FAR * BLOCK_SIZE) - fog.far) * lo
+      if (this.scene.background?.isColor) this.scene.background.lerp(LIGHTS_OUT_FOG, lo)
+      // (The blocks' own far haze takes the sky's colour - dark too.)
+      this._chunks?.fx?.sky?.value.lerp(LIGHTS_OUT_FOG, lo)
     }
     // The renderer's exposure is shared with the homepage, so it goes back
     // the moment you're out of the dark (or the setting is off).

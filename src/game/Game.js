@@ -164,6 +164,7 @@ import { shrinkTextures, restoreTextures } from './LiteTextures.js'
 import { applyConsoleChanges } from './ConsoleChanges.js'
 import { PROFANITY_WORDS, PROFANITY_LEET_MAP } from './RudeWords.js'
 import { DM_MODE_IDS } from './DeathmatchModes.js'
+import { dmTimePick, dmWeatherPick } from './DeathmatchNight.js'
 
 
 // Starting stat tradeoffs, picked once on the main menu and applied a
@@ -403,6 +404,9 @@ function loadSettings() {
       dmRoundMin: Number.isInteger(parsed.dmRoundMin) && parsed.dmRoundMin >= 1 && parsed.dmRoundMin <= 30 ? parsed.dmRoundMin : 5,
       dmKillTarget: parsed.dmKillTarget === 0 || (Number.isInteger(parsed.dmKillTarget) && parsed.dmKillTarget >= 5 && parsed.dmKillTarget <= 200) ? parsed.dmKillTarget : 0,
       dmPowerUps: parsed.dmPowerUps !== false,
+      // Deathmatch Time + Weather rows (DeathmatchNight.js checks them again).
+      dmTime: dmTimePick(parsed.dmTime),
+      dmWeather: dmWeatherPick(parsed.dmWeather),
       // 3-slot hotbar - slot 0 is whatever gun
       // was picked in the Play/Pause weapon picker, slots 1-2 are the fixed
       // M1911/Knife backup weapons every run starts with.
@@ -638,7 +642,7 @@ function _loadNavOrder(saved) {
 }
 
 export function defaultSettings() {
-  return { ...moreDefaults(), language: 'en', playerId: _generatePlayerId(), masterVolume: 100, sfxVolume: 100, ambientVolume: 100, muteOnTabBlur: false, positionalAudio: true, difficulty: 'normal', sensitivity: 100, invertY: false, fov: 75, colorblindMode: 'off', autoQuality: true, fpsCap: 0, invertScrollWeaponSwitch: false, friendPresenceNotify: true, timeFormat: '12h', autoSaveFrequencySec: 30, hudFpsCounter: true, achievementToasts: true, rankUpToasts: true, leaderboardRankAlerts: true, weeklyChallengeReminder: true, lowCurrencyReminder: true, backupReminder: true, lastExportAt: 0, confirmSignOut: false, stayEmbedSignedIn: true, anonymousLeaderboard: false, shareTelemetry: true, autoDeclineFriendRequests: false, exactLastSeen: false, rememberSettingsTab: false, lastSettingsTab: 'general', confirmRemoveFriend: false, reduceBgEffects: false, disasterBreakAll: false, crosshairStyle: 'cross', damageNumbers: true, zombieNameTags: true, showOtherSprays: true, snowballsAllYear: false, autoPickup: true, confirmRareDrop: true, darkAreaBoost: false, colorblindRarity: false, sprintMode: 'hold', autoJump: false, viewBobbing: true, battleView: '3d', zombieVolume: 100, skinDesignerHighContrast: false, oneHandedLayout: false, homepageGreeting: '', whatsNewEveryLaunch: false, reduceFlashing: false, clanId: null, clanTag: null, clanName: null, clanXp: null, toastDuration: 100, crosshairColor: '#ffffff', crosshairSize: 100, nickname: '', nicknameColor: '#ffffff', customSkinDataUrl: null, lockedSkins: [], bio: '', privateNotes: '', streamSafeMode: false, defaultTag: null, guestMode: false, loadout: 'balanced', selectedGameMode: 'classic', tdmSize: 4, dmMap: 'smallTown', dmCustomSlot: 0, dmVariant: 'classic', dmBotSkill: 100, dmRoundMin: 5, dmKillTarget: 0, dmPowerUps: true, performanceMode: false, hotbar: ['rifle', 'pistol', 'melee'], mutedBeforeVolumes: null, quickLanguageAlt: 'es', savedFriends: [], mutedChatPlayers: [], playerNotes: {}, statusMode: 'online', region: 'global', largeTextMode: false, highContrastMode: false, dyslexiaFont: false, bgMood: 'auto', homePet: 'auto', cosmeticHat: '', cosmeticCape: '', cosmeticBack: '', killEffect: '', walkTrail: '', jumpEffect: '', deathEffect: '', nameStyle: '', chatBubble: '', profileFrame: '', killSound: '', hitSound: '', jumpSound: '', stepSound: '', gunSkin: '', petHat: '', petPaint: '', ridePaint: '', renderResolution: 100, brightness: 100, contrast: 100, shadowsEnabled: false, shadowQuality: 'medium', viewDistance: 'auto', liteTextures: false, graphicsLevel: null, graphicsLevelAuto: null, grainIntensity: 100, panelFlickerEnabled: true, focusRingMode: false, homepageFpsCounter: false, selectedGoals: [], underlineLinks: false, friendBeatNotified: [], accentColor: null, playBtnColor: null, nicknameFont: 'default', layoutDensity: 'cozy', homeExtrasLayout: 'cards', pinnedStat: null, navOrder: [], uiFont: 'default', textSpacing: 100, buttonSize: 100, reduceTransparency: false, cursorTrail: false, crtScanlines: false, weatherParticles: true, hoverAudioCue: false, highVisCursor: false, captionBackground: false, themePreset: 'none', uiTheme: 'old', cleanColor: CLEAN_DEFAULT_COLOR, cleanBtnColor: BRAND_PINK, playBiomeLook: true, playWeapon: null, lastSeenBuildId: null, mutators: { hordeRush: false, lootRush: false, bossRush: false, healthRegen: false, ironMode: false, glassHouse: false, zombieDefense: false, bossHunt: false, zombieRush: false, escalation: false, hardcore: false } }
+  return { ...moreDefaults(), language: 'en', playerId: _generatePlayerId(), masterVolume: 100, sfxVolume: 100, ambientVolume: 100, muteOnTabBlur: false, positionalAudio: true, difficulty: 'normal', sensitivity: 100, invertY: false, fov: 75, colorblindMode: 'off', autoQuality: true, fpsCap: 0, invertScrollWeaponSwitch: false, friendPresenceNotify: true, timeFormat: '12h', autoSaveFrequencySec: 30, hudFpsCounter: true, achievementToasts: true, rankUpToasts: true, leaderboardRankAlerts: true, weeklyChallengeReminder: true, lowCurrencyReminder: true, backupReminder: true, lastExportAt: 0, confirmSignOut: false, stayEmbedSignedIn: true, anonymousLeaderboard: false, shareTelemetry: true, autoDeclineFriendRequests: false, exactLastSeen: false, rememberSettingsTab: false, lastSettingsTab: 'general', confirmRemoveFriend: false, reduceBgEffects: false, disasterBreakAll: false, crosshairStyle: 'cross', damageNumbers: true, zombieNameTags: true, showOtherSprays: true, snowballsAllYear: false, autoPickup: true, confirmRareDrop: true, darkAreaBoost: false, colorblindRarity: false, sprintMode: 'hold', autoJump: false, viewBobbing: true, battleView: '3d', zombieVolume: 100, skinDesignerHighContrast: false, oneHandedLayout: false, homepageGreeting: '', whatsNewEveryLaunch: false, reduceFlashing: false, clanId: null, clanTag: null, clanName: null, clanXp: null, toastDuration: 100, crosshairColor: '#ffffff', crosshairSize: 100, nickname: '', nicknameColor: '#ffffff', customSkinDataUrl: null, lockedSkins: [], bio: '', privateNotes: '', streamSafeMode: false, defaultTag: null, guestMode: false, loadout: 'balanced', selectedGameMode: 'classic', tdmSize: 4, dmMap: 'smallTown', dmCustomSlot: 0, dmVariant: 'classic', dmBotSkill: 100, dmRoundMin: 5, dmKillTarget: 0, dmPowerUps: true, dmTime: 'normal', dmWeather: 'normal', performanceMode: false, hotbar: ['rifle', 'pistol', 'melee'], mutedBeforeVolumes: null, quickLanguageAlt: 'es', savedFriends: [], mutedChatPlayers: [], playerNotes: {}, statusMode: 'online', region: 'global', largeTextMode: false, highContrastMode: false, dyslexiaFont: false, bgMood: 'auto', homePet: 'auto', cosmeticHat: '', cosmeticCape: '', cosmeticBack: '', killEffect: '', walkTrail: '', jumpEffect: '', deathEffect: '', nameStyle: '', chatBubble: '', profileFrame: '', killSound: '', hitSound: '', jumpSound: '', stepSound: '', gunSkin: '', petHat: '', petPaint: '', ridePaint: '', renderResolution: 100, brightness: 100, contrast: 100, shadowsEnabled: false, shadowQuality: 'medium', viewDistance: 'auto', liteTextures: false, graphicsLevel: null, graphicsLevelAuto: null, grainIntensity: 100, panelFlickerEnabled: true, focusRingMode: false, homepageFpsCounter: false, selectedGoals: [], underlineLinks: false, friendBeatNotified: [], accentColor: null, playBtnColor: null, nicknameFont: 'default', layoutDensity: 'cozy', homeExtrasLayout: 'cards', pinnedStat: null, navOrder: [], uiFont: 'default', textSpacing: 100, buttonSize: 100, reduceTransparency: false, cursorTrail: false, crtScanlines: false, weatherParticles: true, hoverAudioCue: false, highVisCursor: false, captionBackground: false, themePreset: 'none', uiTheme: 'old', cleanColor: CLEAN_DEFAULT_COLOR, cleanBtnColor: BRAND_PINK, playBiomeLook: true, playWeapon: null, lastSeenBuildId: null, mutators: { hordeRush: false, lootRush: false, bossRush: false, healthRegen: false, ironMode: false, glassHouse: false, zombieDefense: false, bossHunt: false, zombieRush: false, escalation: false, hardcore: false } }
 }
 
 
@@ -1557,6 +1561,21 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'hub-dm-power-hint': 'dmPowerPick',
   'dm-power-on': 'dmPowerOn',
   'dm-power-off': 'dmPowerOff',
+  'hub-dm-time-hint': 'dmTimePick',
+  'dm-time-normal': 'dmTimeNormal',
+  'dm-time-day': 'dmTimeDay',
+  'dm-time-sunset': 'dmTimeSunset',
+  'dm-time-night': 'dmTimeNight',
+  'dm-time-lightsOut': 'dmTimeLightsOut',
+  'dm-time-custom': 'tdmSizeCustom',
+  'hub-dm-weather-hint': 'dmWeatherPick',
+  'dm-weather-normal': 'dmTimeNormal',
+  'dm-weather-clear': 'dmWeatherClear',
+  'dm-weather-mediumRain': 'dmWeatherRain',
+  'dm-weather-fog': 'dmWeatherFog',
+  'dm-weather-thunderstorm': 'dmWeatherStorm',
+  'dm-weather-mediumSnow': 'dmWeatherSnow',
+  'dm-weather-custom': 'tdmSizeCustom',
   'hub-dm-map-hint': 'dmMapPick',
   'dm-map-smallTown': 'dmMapSmallTown',
   'dm-map-militaryBase': 'dmMapMilitaryBase',

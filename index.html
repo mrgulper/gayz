@@ -2418,6 +2418,31 @@
                 <button class="tdm-size-btn dm-power-btn" data-dm-power="on" id="dm-power-on" type="button">On</button>
                 <button class="tdm-size-btn dm-power-btn" data-dm-power="off" id="dm-power-off" type="button">Off</button>
               </div>
+              <!-- Time + Weather (2026-11-29, DeathmatchNight.js): settings.dmTime
+                   ('normal' / 'day' / 'sunset' / 'night' / 'lightsOut' or an hour
+                   0-23 = Custom) and settings.dmWeather ('normal' or any sky
+                   weather; Custom = the list). Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-time-hint">Time of day (Lights Out: night with flashlights):</p>
+              <div class="difficulty-row" id="dm-time-row">
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="normal" id="dm-time-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="day" id="dm-time-day" type="button">Day</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="sunset" id="dm-time-sunset" type="button">Sunset</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="night" id="dm-time-night" type="button">Night</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="lightsOut" id="dm-time-lightsOut" type="button">Lights Out</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="custom" id="dm-time-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-time-input" min="0" max="23" step="1" inputmode="numeric" hidden />
+              </div>
+              <p class="menu-hint-line" id="hub-dm-weather-hint">Weather:</p>
+              <div class="difficulty-row" id="dm-weather-row">
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="normal" id="dm-weather-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="clear" id="dm-weather-clear" type="button">Clear</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="mediumRain" id="dm-weather-mediumRain" type="button">Rain</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="fog" id="dm-weather-fog" type="button">Fog</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="thunderstorm" id="dm-weather-thunderstorm" type="button">Storm</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="mediumSnow" id="dm-weather-mediumSnow" type="button">Snow</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="custom" id="dm-weather-custom" type="button">Custom</button>
+                <select class="nickname-input" id="dm-weather-select" hidden></select>
+              </div>
               <!-- Deathmatch map (2026-11-16, DeathmatchMaps.js): which arena both
                    Deathmatches use (settings.dmMap); Small Town if none picked. -->
               <p class="menu-hint-line" id="hub-dm-map-hint">Map for Deathmatch and Team Deathmatch:</p>

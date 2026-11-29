@@ -1881,6 +1881,20 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
   pointer-events: none;
 }
 #dm-announce.on { animation: dm-streak-pop 1.6s ease-out forwards; }
+/* Deathmatch Lights Out (DeathmatchNight.js, 2026-11-29): your
+   flashlight - dark all round, a clear circle in the middle. Under the
+   HUD (chat is z 2); firing (.lit) lights it up for a moment. Not a real light. */
+#dm-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 15vmin, rgba(0, 0, 0, 0.35) 26vmin, rgba(0, 0, 0, 0.6) 50vmin, rgba(0, 0, 0, 0.68) 100vmax);
+}
+#dm-dark.on { opacity: 1; }
+#dm-dark.lit { opacity: 0.45; transition: opacity 0.05s; }
 @media (max-height: 500px) {
   #dm-announce { top: 71%; font-size: clamp(16px, 2.6vw, 22px); max-width: 40vw; }
 }

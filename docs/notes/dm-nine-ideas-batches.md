@@ -1,0 +1,27 @@
+# Nine new ideas (2026-11-29) - batch plan
+
+Gaymi picked all 9 ("Do all 9"). One batch per session, one PR each.
+
+Gaymi's answers (2026-11-29):
+- Loadouts: plain Deathmatch / Team Deathmatch only (Classic). Special modes keep their own guns.
+- Paint Wars: paint shots hurt too (normal kills), the win is the most painted blocks.
+- Boomerang: bought in the gun shop (coins), also a Deathmatch pickup.
+- Karts: one new Kart Arena map (121 x 121), not a switch on every map.
+
+## Batches
+
+1. **Time + Weather rows (Lights Out)** - DONE. `DeathmatchNight.js`. Details: `map-and-world/game-modes-and-servers.md`.
+   - Time row: Normal (the old day cycle) / Day / Sunset / Night / Lights Out / Custom (hour 0-23).
+   - Weather row: Normal (whatever the sky rolls) / Clear / Rain / Fog / Storm / Snow / Custom (any weather in the list).
+   - Lights Out = night + a dark close fog and much less light, a flashlight circle on your own screen (CSS, no real light),
+     beams (see-through cones) on everyone else, and your screen brightens a moment when you fire.
+   - Bots see less far at night / Lights Out / fog (guessed: night 0.75, Lights Out 0.55, fog 0.65).
+   - The host's pick travels in the sync (`tw`), guests hold the same sky. `BuildSky.arenaSky()` holds it (like Photo Mode's sky).
+2. **Loadouts** - before you spawn, pick a gun + 1 perk (faster reload, higher jump, more health, faster run...). Saved. Classic only.
+3. **Moving map parts + traps** - one new map (a factory): elevators, sliding platforms, a spinning bridge, trap buttons (trapdoor to the void, spike floor). A trap kill counts for whoever pressed it. Run the offline reach check.
+4. **Paint Wars mode** - both DMs. Shots paint blocks your colour (team colour in TDM); most painted blocks wins. Damage stays on.
+5. **Kart Arena map** - new 121 x 121 map: ramps, loop track, open middle; karts (reuse GoKart/PartyKart) ram for damage.
+6. **Boomerang** - new thrown weapon that flies back. Gun shop item (price to guess) + Deathmatch pickup. Not Coming Soon.
+7. **Fireworks show at camp** - build/launch fireworks, friends nearby see them.
+
+Old unbuilt ideas still waiting: camp checkers, scout drone.
