@@ -197,4 +197,9 @@ export default {
   lookRideGold: "黄金",
   lookRideNeon: "霓虹",
   lookRideRainbow: "彩虹",
+  shopWeaponsHeading: "武器",
+  shopWeaponOwned: "已拥有",
+  shopWeaponHave: "你已经拥有{name}",
+  shopWeaponBought: "{name}是你的了 - 在武器选择里选它",
+  weaponInShopTag: "商店有售",
 }

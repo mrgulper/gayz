@@ -55,6 +55,43 @@ const WEAPON_MODELS = {
   tomahawk: { rot: [-H, 0, H], order: 'ZXY', len: 0.45, tilt: 0.9 },
 }
 
+// Weapons with no model file: built from blocks here instead.
+const BUILT_MODELS = { boomerang: makeBoomerang }
+
+// The Boomerang (2026-11-29): a carved wooden V standing up (held like a
+// blade, and its shape shows in the side-on pictures), a blue band painted
+// near each tip. Its long arm points along -z like a gun's muzzle and its
+// back end sits behind the origin like every other weapon, so the hands
+// and the Inventory pictures fit it. A throw lays it flat (PlayThrow).
+function makeBoomerang() {
+  const group = new THREE.Group()
+  const wood = new THREE.MeshStandardMaterial({ color: 0xb8743a, roughness: 0.75, metalness: 0 })
+  const band = new THREE.MeshStandardMaterial({ color: 0x2f7fd6, roughness: 0.6, metalness: 0 })
+  const elbow = new THREE.Vector3(0, 0.09, -0.02)
+  const arm = (tip) => {
+    const d = tip.clone().sub(elbow)
+    const len = d.length()
+    const tip2 = Math.atan2(-d.y, d.z)
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.055, len + 0.05), wood)
+    piece.position.copy(elbow).addScaledVector(d, 0.5)
+    piece.rotation.x = tip2
+    group.add(piece)
+    const paint = new THREE.Mesh(new THREE.BoxGeometry(0.026, 0.06, 0.035), band)
+    paint.position.copy(elbow).addScaledVector(d, 0.8)
+    paint.rotation.x = tip2
+    group.add(paint)
+  }
+  arm(new THREE.Vector3(0, -0.03, -0.3))
+  arm(new THREE.Vector3(0, -0.06, 0.09))
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false
+      o.frustumCulled = false
+    }
+  })
+  return group
+}
+
 const MODEL_CACHE = {}
 
 // Guns wear their models' own original colours and materials (2026-10-19,
@@ -157,6 +194,7 @@ function dropPieces(geometry, points) {
 }
 
 export function buildViewmodel(weaponId) {
+  if (BUILT_MODELS[weaponId]) return BUILT_MODELS[weaponId]()
   const cfg = WEAPON_MODELS[weaponId]
   const source = MODEL_CACHE[weaponId]
   if (!cfg || !source) return placeholder()

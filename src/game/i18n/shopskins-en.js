@@ -197,4 +197,9 @@ export default {
   lookRideGold: "Gold",
   lookRideNeon: "Neon",
   lookRideRainbow: "Rainbow",
+  shopWeaponsHeading: "Weapons",
+  shopWeaponOwned: "Owned",
+  shopWeaponHave: "You already own the {name}",
+  shopWeaponBought: "{name} is yours - pick it in the weapon picker",
+  weaponInShopTag: "In the Shop",
 }

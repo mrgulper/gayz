@@ -386,6 +386,7 @@ export default {
   weaponRevolver: 'Outlaw',
   weaponGpmg: 'Bulldog',
   weaponTomahawk: 'Cleaver',
+  weaponBoomerang: 'Boomerang',
   weaponFlamethrower: 'Dragonbreath',
   weaponRocket: 'Skybreaker',
   weaponCrossbow: 'Quill',

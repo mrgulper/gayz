@@ -15,6 +15,11 @@
 //     glassy shimmer where you are (your teammates still see you); firing
 //     flickers you back into view. Bots ignore you unless you're closer
 //     than PU_INVIS_SEE or just fired.
+// Batch 6 of the nine ideas (2026-11-29, Gaymi: the Boomerang is "also a
+//   Deathmatch pickup"): Boomerang: it's in your hand at once (even if you
+//   never bought it) until you die or the round ends, then your own gun
+//   is back. Only in plain Deathmatch / Team Deathmatch (Classic: no mode
+//   picks the guns). A bot that takes one throws boomerangs until it dies.
 // Off in Bonk Arena (no damage) and One in the Chamber (one-shot kills).
 //
 // Whoever runs the round keeps the pickups and everyone's buffs and sends
@@ -27,7 +32,8 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 
-export const PU_TYPES = ['speed', 'damage', 'shield', 'health', 'jump', 'invis']
+// (New kinds go on the end: the sync sends a kind as its place here.)
+export const PU_TYPES = ['speed', 'damage', 'shield', 'health', 'jump', 'invis', 'boomerang']
 export const PU_SLOTS = 4
 export const PU_REGROW_S = 20
 export const PU_BUFF_S = 10
@@ -41,16 +47,15 @@ const SHOT_SHOW_S = 0.5 // firing shows you this long
 // Guessed numbers above; these are how close counts.
 const PU_REACH = 1.3
 const PU_BOT_SEEK = 10 // a bot this close walks over to take it
-const PU_COLORS = { speed: 0x3ad4ff, damage: 0xff4a3a, shield: 0x8a7bff, health: 0x3ad46a, jump: 0xffd23f, invis: 0xd8e4ff }
+const PU_COLORS = { speed: 0x3ad4ff, damage: 0xff4a3a, shield: 0x8a7bff, health: 0x3ad46a, jump: 0xffd23f, invis: 0xd8e4ff, boomerang: 0xd68a3a }
 const GHOST_COLOR = 0xcfe6ff
 const OFF_MODES = new Set(['bonk', 'oitc'])
 const NEWS_N = 4
-const TYPE_KEYS = { speed: 'dmPuSpeed', damage: 'dmPuDamage', shield: 'dmPuShield', health: 'dmPuHealth', jump: 'dmPuJump', invis: 'dmPuInvis' }
+const TYPE_KEYS = { speed: 'dmPuSpeed', damage: 'dmPuDamage', shield: 'dmPuShield', health: 'dmPuHealth', jump: 'dmPuJump', invis: 'dmPuInvis', boomerang: 'dmPuBoomerang' }
 const BUFF_KEYS = ['sp', 'dd', 'sh', 'dj', 'iv']
 const emptyBuff = () => ({ sp: 0, dd: 0, sh: 0, dj: 0, iv: 0 })
 
 const shuffle = (a) => a.map((v) => [Math.random(), v]).sort((x, y) => x[0] - y[0]).map((p) => p[1])
-const randType = () => PU_TYPES[Math.floor(Math.random() * PU_TYPES.length)]
 
 export function puName(type) {
   return t(TYPE_KEYS[type] || 'dmPuHealth')
@@ -79,13 +84,19 @@ export class DeathmatchPowerUps {
     return !OFF_MODES.has(this.dm.mode) && this.dm.powerOn !== false
   }
 
+  // A random kind (the Boomerang only where no mode picks the guns).
+  _randType() {
+    const kinds = this.dm.rules ? PU_TYPES.filter((k) => k !== 'boomerang') : PU_TYPES
+    return kinds[Math.floor(Math.random() * kinds.length)]
+  }
+
   // A new round (where it runs): fresh pickups, no buffs.
   reset() {
     this.buff.clear()
     this.items = []
     if (!this.on) return
     const ways = shuffle([...(this.dm.map.waypoints || [])]).slice(0, PU_SLOTS)
-    ways.forEach(([wx, wz], i) => this.items.push({ i, wx, wz, type: randType(), x: 0, y: 0, z: 0, in: 0, placed: false }))
+    ways.forEach(([wx, wz], i) => this.items.push({ i, wx, wz, type: this._randType(), x: 0, y: 0, z: 0, in: 0, placed: false }))
   }
 
   rename(from, to) {
@@ -135,7 +146,7 @@ export class DeathmatchPowerUps {
         it.in -= dt
         if (it.in <= 0) {
           it.in = 0
-          it.type = randType()
+          it.type = this._randType()
           it.placed = false
         }
         continue
@@ -159,7 +170,12 @@ export class DeathmatchPowerUps {
     else if (it.type === 'shield') b.sh = PU_SHIELD
     else if (it.type === 'jump') b.dj = PU_JUMP_S
     else if (it.type === 'invis') b.iv = PU_INVIS_S
-    else this.dm.hp.set(id, this.dm.maxHpFor(id))
+    else if (it.type === 'boomerang') {
+      // A bot throws them from now on (a player's own screen hands it over
+      // - events()).
+      const bot = this.dm.pm.bots.get(id)
+      if (bot) bot.w = 'boomerang'
+    } else this.dm.hp.set(id, this.dm.maxHpFor(id))
     if (BUFF_KEYS.some((k) => b[k] > 0)) this.buff.set(id, b)
     this.news.push({ n: ++this.newsN, id, type: it.type })
     this.news = this.news.slice(-NEWS_N)
@@ -246,12 +262,36 @@ export class DeathmatchPowerUps {
     const me = dm.pm.myId
     for (const n of this.news) {
       if (n.n <= this._seen) continue
-      if (n.id === me) {
+      if (n.id === me && n.type === 'boomerang') {
+        this._giveBoomerang()
+        dm.s._message(t('dmPuBoomerangGot'), 3)
+        try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+      } else if (n.id === me) {
         dm.s._message(t('dmPuGot', { name: puName(n.type) }), 2)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
       }
     }
     this._seen = Math.max(this._seen, this.newsN)
+    // Between rounds: my own gun back.
+    if (dm.pm.phase !== 'play') this.respawned()
+  }
+
+  // My Boomerang pickup: into my hand, my gun kept for later.
+  _giveBoomerang() {
+    const s = this.dm.s
+    if (s.weaponId === 'boomerang') return
+    this._boomPrev = s.weaponId
+    s.forceWeapon?.('boomerang')
+  }
+
+  // I respawned (or the round ended): a picked-up Boomerang goes, my own
+  // gun is back (unless I switched to another one meanwhile).
+  respawned() {
+    const prev = this._boomPrev
+    if (!prev) return
+    this._boomPrev = ''
+    const s = this.dm.s
+    if (s.weaponId === 'boomerang') s.forceWeapon?.(prev)
   }
 
   // Every screen: the pickups that are there.
@@ -352,6 +392,7 @@ export class DeathmatchPowerUps {
     else if (type === 'damage') { part(-0.1, 0, 0, 0.14, 0.3, 0.14); part(0.1, 0, 0, 0.14, 0.3, 0.14) }
     else if (type === 'shield') part(0, 0, 0, 0.4, 0.4, 0.08)
     else if (type === 'jump') { part(0, -0.14, 0, 0.3, 0.06, 0.3); part(0, 0.02, 0, 0.3, 0.06, 0.3); part(0, -0.06, 0, 0.08, 0.2, 0.08) }
+    else if (type === 'boomerang') { part(-0.08, 0.06, 0, 0.08, 0.3, 0.06); part(0.06, -0.08, 0, 0.3, 0.08, 0.06) }
     else if (type === 'invis') { part(0, 0.17, 0, 0.4, 0.05, 0.05); part(0, -0.17, 0, 0.4, 0.05, 0.05); part(0.17, 0, 0, 0.05, 0.4, 0.05); part(-0.17, 0, 0, 0.05, 0.4, 0.05) }
     else { part(0, 0, 0, 0.38, 0.12, 0.12); part(0, 0, 0, 0.12, 0.38, 0.12) }
     return g
@@ -391,6 +432,7 @@ export class DeathmatchPowerUps {
   }
 
   dispose() {
+    this._boomPrev = ''
     for (const g of this._meshes.values()) this._drop(g)
     this._meshes.clear()
     for (const g of this._hidden) g.visible = true

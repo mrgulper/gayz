@@ -3142,3 +3142,110 @@ test('Deathmatch: Kart Arena map, parked karts and ramming', async ({ page }) =>
   })
   expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
 })
+
+// Boomerang (2026-11-29, nine ideas batch 6): bought once in Shop >
+// Weapons, every click throws it, it flies out, turns and comes back to
+// your hand, hitting on the way; also a Deathmatch pickup (yours until you
+// die, then your own gun is back) that bots can take too.
+test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    // --- Shop ---
+    if (g.shopCosmetics) delete g.shopCosmetics.boomerang
+    g.coins = 20000
+    g.settings.confirmBuyOver = 'never'
+    g._renderShopSkinState()
+    const card = document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')
+    out.card = !!card && /15,000|15000|15k/i.test(card.textContent)
+    card?.click()
+    out.bought = g.shopCosmetics?.boomerang === 1 && g.coins === 5000
+    out.ownedLabel = /Owned/.test(document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')?.textContent || '')
+    // Not owned: locked in the weapon picker.
+    delete g.shopCosmetics.boomerang
+    // --- Deathmatch ---
+    g.settings.selectedGameMode = 'deathmatch'
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    out.pickerLocked = !!document.querySelector('#play-weapon-pick .pwp-soon') && !document.querySelector('#play-weapon-pick [data-play-weapon="boomerang"]')
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const me = pm.myId
+    const bm = s.bm
+    const tm = bm.tryMode
+    const B = s.B
+    const hold = () => { for (const b of pm.bots.values()) { b.shotIn = 999; b.x = b.tx = pm.home.x + 50; b.z = b.tz = pm.home.z + 50 } }
+    const bb = [...pm.bots.keys()]
+    hold()
+    // Pickup: a Boomerang lands in my hand.
+    const it = D.power.items.find((x) => x.placed && !x.in) || D.power.items[0]
+    if (!it.placed) D.power._place(it)
+    it.type = 'boomerang'
+    tm.pos.set(it.x, it.y, it.z)
+    hold()
+    pm.update(0.05)
+    out.tookPickup = it.in > 0 && s.weaponId === 'boomerang' && s.weapon.boomerang === true
+    // Throw it at a bot 5 blocks ahead, high up so nothing's in the way.
+    const H = Math.floor(tm.pos.y) + 30
+    tm.pos.set(pm.home.x + 0.5, H, pm.home.z + 0.5)
+    tm.vel.set(0, 0, 0)
+    bm._yaw = 0
+    bm._pitch = 0
+    bm.camera.position.set(tm.pos.x * B, (H + 1.6) * B, tm.pos.z * B)
+    bm.camera.rotation.set(0, 0, 0)
+    bm.camera.updateMatrixWorld()
+    const target = pm.bots.get(bb[0])
+    D.prot.clear()
+    const put = () => { hold(); target.x = target.tx = tm.pos.x; target.z = target.tz = tm.pos.z - 5; target.y = target.ty = H }
+    put()
+    const hp0 = D.hp.get(target.id)
+    s._nextShotAt = 0
+    out.threw = s.tryFire() && s.shoot() === true && s.throws.list.length === 1 && !!s.throws.list[0].boom
+    out.handEmpty = performance.now() < s._nextShotAt
+    let turned = false
+    let caught = false
+    let hitOut = false
+    for (let i = 0; i < 120; i++) {
+      bm.camera.position.set(tm.pos.x * B, (H + 1.6) * B, tm.pos.z * B)
+      put()
+      s.throws.update(1 / 60)
+      const t = s.throws.list[0]
+      if (t?.boom.leg === 'back') turned = true
+      if (!turned && D.hp.get(target.id) < hp0) hitOut = true
+      if (!t) { caught = true; break }
+    }
+    out.hitOnTheWayOut = hitOut
+    out.turned = turned
+    out.caught = caught && performance.now() >= s._nextShotAt - 5
+    // Dying: my own gun is back.
+    D.power.respawned()
+    out.gunBack = s.weaponId === 'rifle'
+    // A bot takes one: it throws boomerangs until it dies.
+    const b2 = pm.bots.get(bb[1])
+    D.power._take({ type: 'boomerang', in: 0, placed: true }, b2.id)
+    out.botHasIt = b2.w === 'boomerang'
+    D.placeBot(b2)
+    out.botLostIt = b2.w !== 'boomerang'
+    // Not in a mode that picks the guns.
+    const was = D.rules
+    D.rules = { lockGun: true }
+    out.noPickupInModes = Array.from({ length: 200 }, () => D.power._randType()).every((k) => k !== 'boomerang')
+    D.rules = was
+    out.pickupInClassic = Array.from({ length: 400 }, () => D.power._randType()).some((k) => k === 'boomerang')
+    s.stop?.()
+    return out
+  })
+  expect(r).toEqual({
+    card: true, bought: true, ownedLabel: true, pickerLocked: true,
+    tookPickup: true, threw: true, handEmpty: true, hitOnTheWayOut: true, turned: true, caught: true, gunBack: true,
+    botHasIt: true, botLostIt: true, noPickupInModes: true, pickupInClassic: true,
+  })
+})

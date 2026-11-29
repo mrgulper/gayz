@@ -136,6 +136,8 @@ export const BOT_GUNS = {
   rocket: { every: [1.6, 2.2], dmg: [60, 90], range: 40, hit: 0.35 },
   tomahawk: { every: [0.7, 1], dmg: [45, 60], range: 2.6, hit: 0.7, melee: true },
   melee: { every: [0.5, 0.8], dmg: [30, 45], range: 2.4, hit: 0.75, melee: true },
+  // Only from a Boomerang pickup (DeathmatchPowerUps), until it dies.
+  boomerang: { every: [1, 1.4], dmg: [16, 24], range: 16, hit: 0.5 },
 }
 // The guns bots pick from in Classic.
 const BOT_GUN_IDS = ['rifle', 'pistol', 'shotgun', 'awp', 'gpmg']
@@ -603,7 +605,8 @@ export class PartyDeathmatch {
     this.rules?.onPlaced?.(b)
     const want = this.rules?.weaponFor?.(b.id)
     if (want && BOT_GUNS[want]) b.w = want
-    else if (!BOT_GUNS[b.w] || (!this.rules && !BOT_GUN_IDS.includes(b.w))) b.w = BOT_GUN_IDS[Math.floor(Math.random() * BOT_GUN_IDS.length)]
+    // (A picked-up Boomerang goes when it dies.)
+    else if (!BOT_GUNS[b.w] || b.w === 'boomerang' || (!this.rules && !BOT_GUN_IDS.includes(b.w))) b.w = BOT_GUN_IDS[Math.floor(Math.random() * BOT_GUN_IDS.length)]
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null
@@ -1429,6 +1432,8 @@ export class PartyDeathmatch {
       this.blocks.reset()
       this.machines.reset()
       this.karts.reset()
+      // (A picked-up Boomerang goes with the old round.)
+      this.power.respawned()
       // The first round on a map with traps: how to spring them.
       if (this.machines.traps.length && !this._machineHint) {
         this._machineHint = true
@@ -1620,6 +1625,8 @@ export class PartyDeathmatch {
     if (respawn) {
       // A perk picked during the round starts now.
       this.loadout.spawned()
+      // A picked-up Boomerang goes: my own gun back.
+      this.power.respawned()
       this._goTo(this._spawnFor(this.pm.myId))
     }
   }

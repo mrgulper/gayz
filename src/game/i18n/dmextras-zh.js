@@ -95,4 +95,6 @@ export default {
   dmMapKartArena: "卡丁车竞技场",
   dmKartHint: "地图上停着卡丁车：右键点击或按使用键上车，蹲下下车。开车撞人就能伤害他们！",
   dmTrapHint: "工厂：射击或敲击红色按钮来触发陷阱！",
+  dmPuBoomerang: "回旋镖",
+  dmPuBoomerangGot: "你拿到了回旋镖！点击扔出 - 它会飞回来。直到你死前都归你。",
 }

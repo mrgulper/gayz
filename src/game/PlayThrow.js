@@ -8,6 +8,7 @@
 import { myGunSkin, paintGun } from './GunSkins.js'
 import * as THREE from 'three'
 import { cloneViewmodel } from './Viewmodels.js'
+import { audioEngine } from './Audio.js'
 
 const SPEED = 30 // blocks per second
 const GRAVITY = 14
@@ -18,6 +19,20 @@ const STUCK_S = 1.2 // seconds it stays in a wall
 const THROW_MULT = 1.4
 // Seconds until it's back in your hand.
 export const THROW_BACK_S = { melee: 0.9, tomahawk: 1.3 }
+// The Boomerang (2026-11-29, Deathmatch nine ideas batch 6): every click
+// throws it. It flies straight out for BOOM_OUT_S (or until it meets a
+// wall), turns and homes back to you through anything, and is back in
+// your hand when it reaches you. On each leg (out, back) it passes
+// through zombies and animals, hitting each once, and hits one fighter.
+// If it can't reach you in BOOM_MAX_S it's back in your hand anyway.
+// Guessed numbers.
+export const BOOM_SPEED = 22 // blocks a second, out
+export const BOOM_BACK_SPEED = 26 // blocks a second, back
+export const BOOM_OUT_S = 0.55
+export const BOOM_MAX_S = 3
+const BOOM_CATCH = 1.2 // blocks from you that counts as caught
+const BOOM_SPIN = 22 // radians a second, flat round its up axis
+const BOOM_CURVE = 5 // blocks a second squared it drifts left on the way out
 
 export class PlayThrow {
   constructor(survival) {
@@ -48,7 +63,13 @@ export class PlayThrow {
       model.scale.multiplyScalar((0.6 * B) / long)
       const c = box.getCenter(new THREE.Vector3()).multiplyScalar((0.6 * B) / long)
       model.position.sub(c)
-      group.add(model)
+      // (The Boomerang stands up in the hand; it flies lying flat.)
+      if (s.weapon.boomerang) {
+        const flat = new THREE.Group()
+        flat.rotation.z = Math.PI / 2
+        flat.add(model)
+        group.add(flat)
+      } else group.add(model)
     } else {
       group.add(new THREE.Mesh(new THREE.BoxGeometry(0.08 * B, 0.08 * B, 0.5 * B), new THREE.MeshLambertMaterial({ color: 0x9a9a9a })))
     }
@@ -57,17 +78,23 @@ export class PlayThrow {
     group.rotation.order = 'YXZ'
     group.rotation.y = bm._yaw
     bm.scene.add(group)
+    const boom = !!s.weapon.boomerang
+    const left = new THREE.Vector3(-1, 0, 0).applyQuaternion(bm.camera.quaternion)
+    left.y = 0
+    if (left.lengthSq() > 0) left.normalize()
     this.list.push({
       group,
       id,
       pos: from.clone(),
-      vel: dir.multiplyScalar(SPEED * B),
+      vel: dir.clone().multiplyScalar((boom ? BOOM_SPEED : SPEED) * B),
       life: 0,
       stuck: 0,
       damage: s.weapon.damage * s._damageMult() * THROW_MULT,
+      // Boomerang: 'out' then 'back'; what each leg already hit.
+      boom: boom ? { leg: 'out', left, zs: new Set(), fighter: false } : null,
     })
     // The hand is empty until it comes back.
-    s._nextShotAt = performance.now() + (THROW_BACK_S[id] ?? 1) * 1000
+    s._nextShotAt = performance.now() + (boom ? BOOM_MAX_S : THROW_BACK_S[id] ?? 1) * 1000
     this._handBackAt = s._nextShotAt
     if (bm.tryMode._gun) bm.tryMode._gun.visible = false
     return true
@@ -87,6 +114,10 @@ export class PlayThrow {
     const hit = new THREE.Vector3()
     for (const t of [...this.list]) {
       t.life += dt
+      if (t.boom) {
+        this._boomStep(t, dt, ray, box, hit)
+        continue
+      }
       if (t.stuck) {
         t.stuck -= dt
         if (t.stuck <= 0) this._drop(t)
@@ -153,6 +184,88 @@ export class PlayThrow {
       t.group.position.copy(t.pos)
       t.group.rotation.x -= SPIN * dt
     }
+  }
+
+  // One frame of a boomerang's flight.
+  _boomStep(t, dt, ray, box, hit) {
+    const s = this.s
+    const bm = s.bm
+    const B = s.B
+    const b = t.boom
+    const me = bm.camera.position
+    if (t.life > BOOM_MAX_S) return this._caught(t)
+    if (b.leg === 'out') {
+      t.vel.addScaledVector(b.left, BOOM_CURVE * B * dt)
+      if (t.life >= BOOM_OUT_S) this._turn(t)
+    } else {
+      // Homes in on you (you may have moved).
+      const to = me.clone().sub(t.pos)
+      if (to.length() <= BOOM_CATCH * B) return this._caught(t)
+      t.vel.copy(to.normalize().multiplyScalar(BOOM_BACK_SPEED * B))
+    }
+    const step = t.vel.clone().multiplyScalar(dt)
+    const len = step.length()
+    if (!(len > 0)) return
+    ray.set(t.pos, step.clone().normalize())
+    // Deathmatch: one fighter a leg (PartyDeathmatch.throwHit).
+    if (!b.fighter) {
+      const fight = s.party?.ext?.throwHit?.(ray, len, t.damage)
+      if (fight && !fight.block) {
+        b.fighter = true
+        s._hitFeedback?.({ amount: 0, head: !!fight.head, kill: !!fight.kill })
+      }
+    }
+    // Every zombie on the way it hasn't hit yet this leg.
+    for (const z of [...s.zombies]) {
+      if (b.zs.has(z)) continue
+      const half = s.zombieHalf * (z.size || 1)
+      const height = s.zombieHeight * (z.size || 1)
+      box.min.set((z.x - half) * B, z.y * B, (z.z - half) * B)
+      box.max.set((z.x + half) * B, (z.y + height) * B, (z.z + half) * B)
+      if (!ray.intersectBox(box, hit) || hit.distanceTo(t.pos) > len) continue
+      b.zs.add(z)
+      const head = hit.y / B > z.y + height * 0.76
+      s.hitZombieWith(z, t.damage * (head ? 2 : 1), ray.direction, head)
+    }
+    // An animal on the way (PlayAnimals.js).
+    if (!b.animal && s.animals?.hitRay(ray, len, t.damage, s.weaponId)) b.animal = true
+    // On the way out a wall turns it round early (no sticking).
+    if (b.leg === 'out') {
+      const n = Math.max(1, Math.ceil(len / (0.25 * B)))
+      for (let i = 1; i <= n; i++) {
+        const q = t.pos.clone().addScaledVector(step, i / n)
+        const type = bm.getBlockAt(Math.floor(q.x / B), Math.floor(q.y / B), Math.floor(q.z / B))
+        if (type && !bm._chunks.isLiquid(type)) {
+          this._turn(t)
+          t.group.rotation.y += BOOM_SPIN * dt
+          return
+        }
+      }
+    }
+    t.pos.add(step)
+    t.group.position.copy(t.pos)
+    t.group.rotation.y += BOOM_SPIN * dt
+  }
+
+  // The boomerang turns for home: a fresh leg, so it can hit again.
+  _turn(t) {
+    const b = t.boom
+    if (b.leg !== 'out') return
+    b.leg = 'back'
+    b.zs = new Set()
+    b.fighter = false
+    b.animal = false
+    try { audioEngine.playSpecial?.('whoosh') } catch { /* no audio */ }
+  }
+
+  // Back in my hand: throw it again at once.
+  _caught(t) {
+    this._drop(t)
+    if (this.list.some((o) => o.boom)) return
+    const s = this.s
+    s._nextShotAt = performance.now()
+    this._handBackAt = 0
+    if (s.weaponId === t.id && s.bm.tryMode._gun) s.bm.tryMode._gun.visible = true
   }
 
   _drop(t) {

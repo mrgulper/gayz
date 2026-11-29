@@ -44,7 +44,7 @@ const HOLD_LEFT_YAW = 0.75
 const HOLD_LOWER = 0.12
 
 export function isMeleeWeapon(id) {
-  return /melee|knife|tomahawk/i.test(id || '')
+  return /melee|knife|tomahawk|boomerang/i.test(id || '')
 }
 
 // Puts a copy of the game's own model of weaponId in the body's right hand

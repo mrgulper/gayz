@@ -12,7 +12,7 @@ import { Game, CRATES_COMING_SOON, CRATE_ICON_SVG, CRATE_TIERS, CRATE_TIER_COLOR
 import { InspectViewer } from './InspectViewer.js'
 import { MenuAvatar3D, SHOP_SKIN_PREVIEW_DATA_URL, buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
-import { COMING_SOON_WEAPONS } from './PlayWeapons.js'
+import { COMING_SOON_WEAPONS, ownsWeapon } from './PlayWeapons.js'
 import { t } from './i18n.js'
 import { salePrice, shopSkinPrice } from './LiveConfig.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -21,6 +21,7 @@ import { renderShopIdentity } from './ShopIdentity.js'
 import { renderMoreSkins } from './ShopMoreSkins.js'
 import { renderBundles } from './ShopBundles.js'
 import { renderShopEffects } from './ShopEffects.js'
+import { renderShopWeapons } from './ShopWeapons.js'
 import { renderShopCosmetics } from './ShopCosmetics.js'
 import { renderDailyDeals } from './ShopDeals.js'
 import { renderGemPacks } from './ShopGems.js'
@@ -854,12 +855,14 @@ export function _confirmCratePurchase(game) {
 // the same Kirka-style grid as Character - the old list of names with
 // mastery kill counts ("0/75") is gone from here. Pictures are rendered
 // once from each weapon's own viewmodel (_weaponThumbnails).
+// Coming Soon last, Shop weapons not bought yet just before them.
+const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 2 : ownsWeapon(id) ? 0 : 1)
 export function _renderInventoryWeapons(game, { draw = false } = {}) {
   if (!game.inventoryWeaponsList) return
   if (game._invSkinMenuKind === 'weapon') game._closeInventorySkinMenu()
   const weapons = game.weapons
     .getSummary()
-    .sort((a, b) => COMING_SOON_WEAPONS.has(a.id) - COMING_SOON_WEAPONS.has(b.id) || t(a.nameKey).localeCompare(t(b.nameKey)))
+    .sort((a, b) => rank(a.id) - rank(b.id) || t(a.nameKey).localeCompare(t(b.nameKey)))
   const rarity = SKIN_RARITIES.common
   const thumbs = game._weaponThumbCache || {}
   game.inventoryWeaponsList.innerHTML = weapons.map((w) => {
@@ -869,12 +872,15 @@ export function _renderInventoryWeapons(game, { draw = false } = {}) {
       ? `<img class="inv-weapon-card-img" alt="" draggable="false" src="${thumbs[w.id]}" />`
       : icon ? `<svg class="inv-weapon-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>` : ''
     // Coming Soon guns: greyed out, tagged, and no menu on click.
-    const soon = COMING_SOON_WEAPONS.has(w.id)
+    // (A Shop weapon not bought yet looks the same, tagged "In the Shop".)
+    const comingSoon = COMING_SOON_WEAPONS.has(w.id)
+    const soon = comingSoon || !ownsWeapon(w.id)
+    const tag = t(comingSoon ? 'crateComingSoonTag' : 'weaponInShopTag')
     const locked = !soon && _isSkinLocked(game, 'weapon', w.id)
-    return `<div class="inv-skin-card inv-weapon-card${soon ? ' inv-weapon-soon' : ''}${locked ? ' locked' : ''}" ${soon ? 'aria-disabled="true"' : `data-weapon-card="${w.id}"`} style="--rarity: ${rarity.color}" title="${_escapeHtml(`${name} - ${soon ? t('crateComingSoonTag') : t('skinDefault')}`)}">`
+    return `<div class="inv-skin-card inv-weapon-card${soon ? ' inv-weapon-soon' : ''}${locked ? ' locked' : ''}" ${soon ? 'aria-disabled="true"' : `data-weapon-card="${w.id}"`} style="--rarity: ${rarity.color}" title="${_escapeHtml(`${name} - ${soon ? tag : t('skinDefault')}`)}">`
       + (locked ? LOCK_ICON : '')
       + `<span class="inv-skin-card-name">${_escapeHtml(name)}</span>`
-      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(t('crateComingSoonTag'))}</span>` : '')
+      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(tag)}</span>` : '')
       + picture
       + `<span class="inv-weapon-card-skin">${_escapeHtml(t('skinDefault'))}</span>`
       + '<span class="inv-skin-card-count">1</span>'
@@ -1166,6 +1172,7 @@ export function _renderShopSkinState(game) {
   renderMoreSkins(game)
   renderBundles(game)
   renderShopEffects(game)
+  renderShopWeapons(game)
   renderShopCosmetics(game)
   if (game.shopSkinBadge) game.shopSkinBadge.style.display = game.ownsShopSkin ? '' : 'none'
   const priceAmount = document.getElementById('shop-skin-price-amount')

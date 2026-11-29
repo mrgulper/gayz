@@ -26,6 +26,7 @@ export default {
   weaponRevolver: 'Forajido',
   weaponGpmg: 'Bulldog',
   weaponTomahawk: 'Cuchilla',
+  weaponBoomerang: 'Bumerán',
   difficultyEasy: 'Fácil',
   difficultyNormal: 'Normal',
   difficultyHard: 'Difícil',

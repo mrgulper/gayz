@@ -29,6 +29,7 @@ export default {
   weaponRevolver: '亡命徒',
   weaponGpmg: '斗牛犬',
   weaponTomahawk: '劈刀',
+  weaponBoomerang: '回旋镖',
   difficultyEasy: '简单',
   difficultyNormal: '普通',
   difficultyHard: '困难',

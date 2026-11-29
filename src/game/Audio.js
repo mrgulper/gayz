@@ -48,7 +48,7 @@ const GUN_SOUNDS = {
   minigun: ['shot_rifle', 1.15, 0.6, 0.16], gpmg: ['shot_rifle', 0.9, 0.75, 0.22],
   suppressedsmg: ['shot_rifle', 1.2, 0.5, 0.2], shotgun: ['shot_shotgun', 1, 0.9], awp: ['shot_shotgun', 0.8, 1],
   launcher: ['explosion_crunch', 1.3, 0.6, 0.4], rocket: ['sp_jetpack', 0.8, 0.9], voidripper: ['sp_zap', 0.8, 0.8],
-  crossbow: ['swing', 1.4, 0.8], tomahawk: ['swing', 0.9, 0.9], flamethrower: ['sp_jetpack', 1.1, 0.5, 0.25],
+  crossbow: ['swing', 1.4, 0.8], tomahawk: ['swing', 0.9, 0.9], boomerang: ['swing', 1.15, 0.8], flamethrower: ['sp_jetpack', 1.1, 0.5, 0.25],
 }
 // playSpecial kinds that have a recording now: [sound, rate, gain].
 const SPECIAL_SAMPLES = {
