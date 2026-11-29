@@ -1240,3 +1240,86 @@ test('Shop Stand: prices, a sale, a haggle and walking off', async ({ page }) =>
   })
   expect(r).toEqual({ stand: true, prices: true, decide: true, gearNot: true, sellable: true, listed: true, came: true, sold: true, gone: true, haggle: true, accepted: true, walked: true })
 })
+
+// Nine ideas batch 7 (2026-11-29): the camp Fireworks Stand - build a list of
+// rockets (shape + colour), launch it, and players nearby see the same show.
+test('Fireworks Stand: build a show, launch it, others nearby see it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.fireworks; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const F = s.camp.fireworks
+    const L = F.lib
+    const out = { stand: !!F?.group }
+    // Packing: what's kept and what goes online.
+    out.pack = L.packShow([{ s: 3, c: 0 }, { s: 8, c: '#12ab34' }]) === '30.812ab34'
+    out.unpack = JSON.stringify(L.unpackShow('30.812ab34')) === JSON.stringify([{ s: 3, c: 0 }, { s: 8, c: '#12ab34' }])
+    out.badNull = L.unpackShow('9x') === null && L.unpackShow('<b>') === null && L.unpackShow(Array(14).fill('00').join('.')) === null && L.cleanFw({ n: 1, l: 'zz', x: 0, y: 0, z: 0 }) === null
+    out.shapes = ['heart', 'star', 'smiley', 'zombie'].every((sh) => L.flatPoints(sh).length >= 20)
+    // The screen: Heart + Yellow, add; Custom colour + Fountain, add.
+    F.list = []
+    F.open()
+    document.querySelector('#camp-screen .fw-shape[data-shape="heart"]').click()
+    document.querySelector('#camp-screen .fw-swatch[data-c="2"]').click()
+    document.querySelector('#camp-screen .fw-add').click()
+    document.querySelector('#camp-screen .fw-shape[data-shape="fountain"]').click()
+    const pick = document.querySelector('#camp-screen .fw-custom-input')
+    pick.value = '#12ab34'
+    pick.dispatchEvent(new Event('input'))
+    document.querySelector('#camp-screen .fw-add').click()
+    out.listed = F.list.length === 2 && F.list[0].s === 3 && F.list[0].c === 2 && F.list[1].s === 8 && F.list[1].c === '#12ab34' && document.querySelectorAll('#camp-screen .fw-row').length === 2
+    out.saved = localStorage.getItem('gayz-fireworks-show') === '32.812ab34'
+    // Launch: the screen shuts, the show plays, and it's sent online.
+    document.querySelector('#camp-screen .fw-launch').click()
+    out.closed = !document.querySelector('#camp-screen')
+    out.playing = F.playing && F.shows.length === 1
+    const net = F.netState()
+    out.net = net?.n === 1 && net.l === '32.812ab34'
+    let lit = 0
+    for (let i = 0; i < 80; i++) {
+      F.update(0.05)
+      lit = Math.max(lit, F.fx._sprites.filter((sp) => sp.visible).length)
+    }
+    out.lit = lit
+    // A second show has to wait.
+    out.wait = F.launch() === false && F.waitLeft() > 0
+    for (let i = 0; i < 400; i++) F.update(0.1)
+    out.netGone = F.netState() === null
+    out.ready = F.waitLeft() === 0 && F.launch() === true
+    // Someone else's show, near the camp: plays once; far away or on the
+    // first sync it doesn't.
+    F.shows = []
+    const m = F._mid()
+    const fw = L.cleanFw({ n: 5, l: '00.11', x: m.x, y: 1.6, z: m.z })
+    F.remote('p2', fw)
+    out.remote = F.shows.length === 1 && !F.shows[0].local
+    F.remote('p2', fw)
+    out.once = F.shows.length === 1
+    F.remote('p3', L.cleanFw({ n: 1, l: '00', x: m.x + 500, y: 1.6, z: m.z }))
+    F.remote('p4', fw, { skip: true })
+    F.remote('p5', fw, { muted: true })
+    out.notFar = F.shows.length === 1
+    return out
+  })
+  expect(r.stand).toBe(true)
+  expect(r.pack).toBe(true)
+  expect(r.unpack).toBe(true)
+  expect(r.badNull).toBe(true)
+  expect(r.shapes).toBe(true)
+  expect(r.listed).toBe(true)
+  expect(r.saved).toBe(true)
+  expect(r.closed).toBe(true)
+  expect(r.playing).toBe(true)
+  expect(r.net).toBe(true)
+  expect(r.lit).toBeGreaterThan(20)
+  expect(r.wait).toBe(true)
+  expect(r.netGone).toBe(true)
+  expect(r.ready).toBe(true)
+  expect(r.remote).toBe(true)
+  expect(r.once).toBe(true)
+  expect(r.notFar).toBe(true)
+})

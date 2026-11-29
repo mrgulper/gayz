@@ -366,6 +366,14 @@ function cleanRing(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.k)) return null
   return { k: v.k.slice(0, 10).map((k) => (typeof k === 'string' && RING_KEY_RE.test(k) ? k : '')), r: Math.round(num(v.r, 0, 5) * 10) / 10 }
 }
+// A fireworks show at camp (src/game/CampFireworks.js netState): the show
+// number, the packed rockets ("<shape><colour>" tokens, dots between) and
+// the stand's spot. The game checks it again (cleanFw) before playing it.
+const FW_RE = /^[0-8]([0-9]|[0-9a-f]{6})(\.[0-8]([0-9]|[0-9a-f]{6})){0,11}$/
+function cleanFw(v) {
+  if (!v || typeof v !== 'object' || typeof v.l !== 'string' || !FW_RE.test(v.l)) return null
+  return { n: Math.round(num(v.n, 0, 1e9)), l: v.l, x: num(v.x, -1e5, 1e5), y: num(v.y, -520, 520), z: num(v.z, -1e5, 1e5) }
+}
 // A Catch Trap's answer (PlayCatch.hostCatch): caught or not, and what it
 // was ({ t: 'z' | 'a', k: kind, r: tier, n: name, b: boss }). Checked again
 // by the game (Creatures.cleanCreature) before it's kept.
@@ -734,6 +742,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/kills`]: Math.round(num(s.kills, 0, 1e6)),
     // The spin ring, for the others to see.
     [`${base}/players/${playerId}/ring`]: cleanRing(s.ring),
+    // A fireworks show at camp, for the others nearby to see.
+    [`${base}/players/${playerId}/fw`]: cleanFw(s.fw),
     [`${base}/players/${playerId}/t`]: now,
   }
   // Drop players who went quiet; take over as host if the host did.
@@ -933,7 +943,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }
