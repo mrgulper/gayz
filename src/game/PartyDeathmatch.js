@@ -47,6 +47,7 @@ import { thumbFor } from './PlayDamageNumbers.js'
 import { faceIconURL } from './FaceIcons.js'
 import { DeathmatchBlocks } from './DeathmatchBlocks.js'
 import { makeDmRules, dmModeFor } from './DeathmatchModes.js'
+import { DeathmatchStreaks } from './DeathmatchStreaks.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -110,6 +111,8 @@ export class PartyDeathmatch {
     this._arenaKeys = new Set()
     // Every block breaks and grows back (DeathmatchBlocks.js).
     this.blocks = new DeathmatchBlocks(this, DM_Y)
+    // Kill-streak rewards (DeathmatchStreaks.js).
+    this.streaks = new DeathmatchStreaks(this)
     this.botGuns = true
     // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
     // pick where the game runs, the host's (from the sync) on a guest.
@@ -287,6 +290,7 @@ export class PartyDeathmatch {
     this.deaths = {}
     this.prot.clear()
     this.feed = []
+    this.streaks.reset()
     const k = this._kills()
     for (const p of people) k[p.id] = 0
     this.rules?.begin?.(people)
@@ -346,6 +350,7 @@ export class PartyDeathmatch {
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by) })
     this.feed = this.feed.slice(-FEED_N)
+    this.streaks.onKill(id, by)
     this.rules?.onKill?.(id, by, at)
     if (b) this.placeBot(b)
   }
@@ -380,6 +385,7 @@ export class PartyDeathmatch {
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: id, v: id })
     this.feed = this.feed.slice(-FEED_N)
+    this.streaks.onFell(id)
     this.rules?.onFell?.(id)
     if (b) this.placeBot(b)
   }
@@ -408,10 +414,12 @@ export class PartyDeathmatch {
         if (f.k === 'me') f.k = myId
         if (f.v === 'me') f.v = myId
       }
+      this.streaks.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
     this.blocks.update(dt)
+    this.streaks.run(dt)
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.hp.keys()]) {
       if (ids.has(id)) continue
@@ -455,7 +463,7 @@ export class PartyDeathmatch {
       b.shotIn -= dt
       if (b.shotIn > 0) continue
       b.shotIn = rand(gun.every) / Math.sqrt(this.botSkill || 1)
-      const foe = this._target(b, people, gun.range)
+      const foe = this._target(b, people, gun.range * this.streaks.rangeFor(b.id))
       if (!foe) continue
       b.aim = foe.id
       // Turns to face them (and keeps facing them a moment, walking or not).
@@ -659,8 +667,8 @@ export class PartyDeathmatch {
   // The minimap's dots besides me: my teammates (Team Deathmatch) - never
   // the enemies (Gaymi's pick).
   mapDots() {
-    // (Hardpoint: the zone.)
-    return this.rules?.mapDots?.() || []
+    // (Hardpoint: the zone. Radar, a streak reward: every enemy, red.)
+    return [...(this.rules?.mapDots?.() || []), ...this.streaks.radarDots()]
   }
 
   // The leader wears a gold diamond.
@@ -777,6 +785,7 @@ export class PartyDeathmatch {
   draw(dt) {
     const pm = this.pm
     this.rules?.draw?.(dt)
+    this.streaks.draw(dt)
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId}`
     if (this._builtFor === key) return
@@ -854,6 +863,7 @@ export class PartyDeathmatch {
       this._streak = 0
       // A new round: the whole map is back.
       this.rules?.newRound?.()
+      this.streaks.reset()
       this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
@@ -917,6 +927,7 @@ export class PartyDeathmatch {
       }
     }
     this._seenFeed = Math.max(this._seenFeed, this.feedN)
+    this.streaks.events()
     this.rules?.events?.(was)
     this._renderFeed()
     this._renderBoard()
@@ -1065,7 +1076,9 @@ export class PartyDeathmatch {
     const top = box && box.bottom > 0 ? `${Math.round(box.bottom + 34)}px` : ''
     if (this._feedEl.style.top !== top) this._feedEl.style.top = top
     const show = pm.phase === 'play'
-    const key = show ? this.feed.map((f) => f.n).join(',') : ''
+    // Streak rewards show here too, for a few seconds (DeathmatchStreaks).
+    const news = show ? this.streaks.feedNews() : []
+    const key = show ? `${this.feed.map((f) => f.n).join(',')}|${news.map((w) => w.n).join(',')}` : ''
     if (key === this._feedKey) return
     this._feedKey = key
     this._feedEl.replaceChildren(...(show ? this.feed : []).map((f) => {
@@ -1106,6 +1119,14 @@ export class PartyDeathmatch {
         mid.append(img)
       } else mid.textContent = '›'
       row.append(face(f.k), name(f.k), mid, name(f.v), face(f.v))
+      return row
+    }), ...news.map((w) => {
+      const row = document.createElement('div')
+      const tm = this._teamOf(w.id)
+      row.className = `dm-feed-row dm-feed-streak${w.id === pm.myId ? ' mine' : ''}${tm ? ` team-${tm}` : ''}`
+      const txt = document.createElement('span')
+      txt.textContent = this.streaks.newsText(w)
+      row.append(txt)
       return row
     }))
   }
@@ -1192,7 +1213,7 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap() }
+    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out) }
   }
 
   apply(d) {
@@ -1204,6 +1225,7 @@ export class PartyDeathmatch {
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (Number.isFinite(d.kn)) this.feedN = d.kn
     if (!this.pm.runs) this.blocks.apply(d.bk)
+    if (!this.pm.runs) this.streaks.apply(d.ks, ok)
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
       // copies of the game still read the feed).
@@ -1215,6 +1237,7 @@ export class PartyDeathmatch {
   dispose() {
     if (this._cam) this._endCam(false)
     this.rules?.dispose?.()
+    this.streaks.dispose()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()
