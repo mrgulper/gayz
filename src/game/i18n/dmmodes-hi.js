@@ -1,6 +1,6 @@
 // डेथमैच मोड (DeathmatchModes.js, 2026-11-28)। dmmodes-en.js जैसा ही।
 export default {
-  dmModePick: "मोड (किल कन्फ़र्म्ड सिर्फ़ टीम डेथमैच में; शार्पशूटर रूलेट, हार्डपॉइंट, बिल्डर वॉर्स, कम गुरुत्व, सिर्फ़ हेडशॉट और डॉमिनेशन दोनों में; बाक़ी सब सबके ख़िलाफ़ हैं):",
+  dmModePick: "मोड (किल कन्फ़र्म्ड सिर्फ़ टीम डेथमैच में; शार्पशूटर रूलेट, हार्डपॉइंट, बिल्डर वॉर्स, कम गुरुत्व, सिर्फ़ हेडशॉट, डॉमिनेशन और बॉन्क अखाड़ा दोनों में; बाक़ी सब सबके ख़िलाफ़ हैं):",
   dmModeClassic: "क्लासिक",
   dmModeGunGame: "गन गेम",
   dmModeOitc: "एक गोली",
@@ -71,4 +71,20 @@ export default {
   domContested: "{z} पर लड़ाई!",
   domTaken: "ज़ोन {z} तुम्हारा है!",
   domLost: "दुश्मन ने ज़ोन {z} ले लिया!",
+  // Batch 6 (2026-11-28): Bonk Arena, spawn shield, round awards.
+  dmModeBonk: "बॉन्क अखाड़ा",
+  bkStart: "बॉन्क अखाड़ा! सबको एक बड़ा हथौड़ा मिलता है। इससे चोट नहीं लगती - यह लोगों को उड़ा देता है। उन्हें खाई में गिराओ तो किल मिलेगा। सबसे ज़्यादा किल वाला जीतता है।",
+  dmShieldOn: "स्पॉन ढाल",
+  dmAwardStreak: "लगातार जीत",
+  dmAwardStreakV: "लगातार {n} किल",
+  dmAwardDamage: "भारी वार",
+  dmAwardDamageV: "{n} नुकसान",
+  dmAwardBonk: "बॉन्क उस्ताद",
+  dmAwardBonkV: "{n} बॉन्क",
+  dmAwardSurvivor: "बचे रहने वाला",
+  dmAwardSurvivorV: "{n} सेकंड बिना मरे",
+  dmAwardPayback: "बदला",
+  dmAwardPaybackV: "{n} बदले वाले किल",
+  dmAwardFalls: "फिसलू",
+  dmAwardFallsV: "{n} बार गिरे",
 }

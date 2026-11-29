@@ -1456,8 +1456,15 @@ export class BuildTryMode {
     const push = this.bm.sky && !inLiquid && !onLadder && !this.bm.spectate?.active ? this.bm.sky.windPush(this._push || (this._push = new THREE.Vector2()), this.onGround) : null
     // A kite that's up pulls you along with the wind (Kites.js).
     const kite = this.bm.survival?.active && !inLiquid && !onLadder ? this.bm.survival.kite?.pull() : null
-    this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0), grip, dt)
-    this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0), grip, dt)
+    // A Bonk Arena hammer hit (DeathmatchModes.js) carries you off for a
+    // moment, slowing down.
+    const knock = this.knock
+    this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0) + (knock?.x || 0), grip, dt)
+    this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0) + (knock?.y || 0), grip, dt)
+    if (knock) {
+      knock.multiplyScalar(Math.exp(-3 * dt))
+      if (knock.lengthSq() < 0.1) this.knock = null
+    }
 
     // Jump timing: coyote time after leaving the ground, a buffered press
     // just before landing, and holding Space hops again on every landing.

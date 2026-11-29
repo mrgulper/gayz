@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only and Domination are both; the rest are free for all):",
+  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination and Bonk Arena are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -72,4 +72,20 @@ export default {
   domContested: "{z} contested!",
   domTaken: "Zone {z} is yours!",
   domLost: "The enemy took zone {z}!",
+  // Batch 6 (2026-11-28): Bonk Arena, spawn shield, round awards.
+  dmModeBonk: "Bonk Arena",
+  bkStart: "Bonk Arena! Everyone gets a big hammer. It doesn't hurt - it knocks people flying. Bonk them into the void for a kill. Most kills wins.",
+  dmShieldOn: "Spawn shield",
+  dmAwardStreak: "Hot Streak",
+  dmAwardStreakV: "{n} kills in a row",
+  dmAwardDamage: "Heavy Hitter",
+  dmAwardDamageV: "{n} damage",
+  dmAwardBonk: "Bonk Master",
+  dmAwardBonkV: "{n} bonks",
+  dmAwardSurvivor: "Survivor",
+  dmAwardSurvivorV: "{n}s without dying",
+  dmAwardPayback: "Payback",
+  dmAwardPaybackV: "{n} revenge kills",
+  dmAwardFalls: "Butterfingers",
+  dmAwardFallsV: "fell off {n} times",
 }

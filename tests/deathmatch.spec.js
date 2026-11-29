@@ -1789,3 +1789,153 @@ test('Deathmatch: Custom map from a Map Editor build', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Spawn shield, round awards, Bonk Arena (2026-11-28, Gaymi's picks):
+// a 2 s shield after a respawn that firing ends, up to 3 just-for-fun
+// award cards on the board at the end, and a hammer mode where hits
+// knock people flying and a knock into the void is a kill.
+test('Deathmatch: spawn shield, round awards, Bonk Arena', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    const hold = (pm) => { for (const b of pm.bots.values()) b.shotIn = 999 }
+    const miss = { intersectBox: () => null, origin: { x: 0, y: 0, z: 0 } }
+    // --- Spawn shield ---
+    btn('classic').click()
+    let { s, pm, D, me } = await play()
+    const bb = [...pm.bots.keys()]
+    hold(pm)
+    D.prot.clear()
+    D._hit(bb[0], 999, me)
+    out.shieldOn = D.prot.get(bb[0]) === 2 && D._safeIds().has(bb[0]) && pm.snapshot().x.sp.split(',').includes(bb[0])
+    D._hit(bb[0], 30, bb[1])
+    out.shieldBlocks = D.hp.get(bb[0]) === 100
+    D.draw(0.016)
+    out.bubble = D._bubbles.has(bb[0]) && D._bubbles.get(bb[0]).visible && D._bubbles.get(bb[0]).parent === s.bm.scene
+    // Hitting someone ends your own shield.
+    D._hit(bb[1], 30, bb[0])
+    out.shieldEndsOnHit = !D.prot.has(bb[0]) && D.hp.get(bb[1]) === 70
+    D.draw(0.016)
+    out.bubbleGone = !D._bubbles.has(bb[0])
+    // Mine: a tag in the top bar; any shot (even a miss) ends it.
+    D.prot.set(me, 2)
+    pm.update(0.05)
+    const tag = document.querySelector('#dm-top .dm-top-shield')
+    out.myTag = tag?.classList.contains('on') && tag.textContent === 'Spawn shield'
+    D.shoot(miss, 10, null, 10)
+    pm.update(0.05)
+    out.myShotEnds = !D.prot.has(me) && !tag.classList.contains('on')
+    // A guest's copy reads the list from the host.
+    D.prot.set(bb[2], 1)
+    const snapS = JSON.parse(JSON.stringify(pm.snapshot()))
+    const gpm = Object.create(pm, { runs: { value: false } })
+    const guest = new D.constructor(gpm)
+    guest.apply(snapS.x)
+    out.guestShield = guest._safeIds().has(bb[2]) && !guest._safeIds().has(bb[0])
+    guest.dispose()
+    // --- Round awards ---
+    D.prot.clear()
+    D._hit(bb[3], 999, me)
+    D.prot.clear()
+    D._hit(bb[4], 999, me)
+    D.prot.clear()
+    D._hit(me, 999, bb[4])
+    D.prot.clear()
+    D._hit(bb[4], 999, me)
+    hold(pm)
+    pm.left = 0.01
+    pm.update(0.05)
+    const aw = D._awardList()
+    out.awardStreak = pm.phase === 'end' && aw[0]?.key === 'streak' && aw[0].id === me && aw[0].v === 3
+    out.awardDamage = aw[1]?.key === 'damage'
+    out.awardPayback = aw.some((a) => a.key === 'payback' && a.id === me && a.v === 1)
+    out.awardMax3 = aw.length === 3
+    const cards = [...document.querySelectorAll('#dm-board .dm-award')]
+    out.awardCards = cards.length === 3 && cards[0].classList.contains('mine') && cards[0].textContent.includes('Hot Streak') && cards[0].textContent.includes('3 kills in a row')
+    const snapA = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest2 = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    guest2.apply(snapA.x)
+    out.guestAwards = guest2._awardList().length === 3 && guest2._awardList()[0].key === 'streak'
+    guest2.dispose()
+    await leave(s)
+    // --- Bonk Arena ---
+    const knife = g.weapons.viewmodels.melee
+    btn('bonk').click()
+    out.bonkPicked = g.settings.dmVariant === 'bonk';
+    ({ s, pm, D, me } = await play())
+    const kb = [...pm.bots.keys()]
+    hold(pm)
+    out.bonkMode = D.mode === 'bonk' && s.weaponId === 'melee' && [...pm.bots.values()].every((b) => b.w === 'melee') && pm.hudText().includes('Bonk Arena')
+    out.hammer = !!g.weapons.viewmodels.melee?.userData.hammer
+    out.noStreaks = D.streaks.on === false
+    s._switching = true
+    s._pickWeapon('rifle')
+    s._switching = false
+    out.onlyHammer = s.weaponId === 'melee'
+    // A bonk: no damage, a knock away from me.
+    const b0 = pm.bots.get(kb[0])
+    const at = s.bodyPos()
+    b0.x = at.x + 1.5
+    b0.z = at.z
+    D.prot.clear()
+    D._hit(kb[0], 60, me)
+    out.noDamage = D.hp.get(kb[0]) === 100 && b0.knock && b0.knock.x > 5 && b0.vy > 0
+    const x0 = b0.x
+    for (let i = 0; i < 6; i++) { hold(pm); pm.update(0.05) }
+    out.flewAway = b0.x > x0 + 1
+    // Knocked into the void: my kill.
+    const before = pm.score[me] || 0
+    b0.y = 150
+    hold(pm)
+    pm.update(0.05)
+    out.voidKill = (pm.score[me] || 0) === before + 1 && D.feed.at(-1)?.k === me && D.feed.at(-1)?.v === kb[0]
+    // Falling with no bonk: nobody's kill.
+    const b1 = pm.bots.get(kb[1])
+    D.prot.clear()
+    const scores = JSON.stringify(pm.score)
+    b1.y = 150
+    pm.update(0.05)
+    out.ownFall = JSON.stringify(pm.score) === scores && D.feed.at(-1)?.k === kb[1]
+    // A bot bonks me: I'm knocked too.
+    const b2 = pm.bots.get(kb[2])
+    b2.x = at.x - 1.5
+    b2.z = at.z
+    D.prot.clear()
+    D._hit(me, 60, kb[2])
+    out.iFly = D.hp.get(me) === 100 && s.bm.tryMode.knock?.x > 5 && s.bm.tryMode.vel.y > 0
+    // A guest is flung by the host's sync (new knocks only).
+    D.rules._seenKnock = 0
+    s.bm.tryMode.knock = null
+    D.rules.apply({ bo: `1,${me},-8,0` })
+    out.guestKnock = s.bm.tryMode.knock?.x === -8
+    s.bm.tryMode.knock = null
+    D.rules.apply({ bo: `1,${me},-8,0` })
+    out.noReplay = !s.bm.tryMode.knock
+    // Bonk Master on the board instead of Heavy Hitter.
+    out.bonkAward = D._awards().some((a) => a.key === 'bonk' && a.id === me) && !D._awards().some((a) => a.key === 'damage')
+    await leave(s)
+    out.knifeBack = g.weapons.viewmodels.melee === knife && !knife.userData.hammer
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

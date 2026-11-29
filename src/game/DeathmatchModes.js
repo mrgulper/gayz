@@ -62,15 +62,23 @@
 //   enemy inside too pauses it) to take it - it stays yours after you
 //   leave, until someone else takes it. Each zone you own is a point a
 //   second; first to DOM_WIN (Team: per team). Kills score nothing.
+// Batch 6 (2026-11-28, Gaymi's picks; both Deathmatches):
+// - bonk (Bonk Arena): everyone holds a big toy hammer (the knife's swing,
+//   a blocky hammer look - makeHammer). A hit does no damage: it knocks
+//   them flying away from you (BK_PUSH out, BK_UP up), a little harder for
+//   every bonk on them in a row (BK_COMBO). Knock someone into the void
+//   and it's your kill (the last one to bonk them in BK_CREDIT seconds).
+//   Falling on your own is a death, nobody's kill. Most kills wins. No
+//   kill-streak rewards (DeathmatchStreaks KS_OFF).
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -124,6 +132,14 @@ const DOM_SPREAD = 44 // blocks from the middle a zone can go
 const DOM_GAPS = [30, 24, 18, 12] // zones this far apart (tried in order)
 const DOM_BOTS = 0.7 // share of bots that play the zones (the rest hunt)
 const DOM_REPICK = 8 // seconds before a bot thinks again about which zone
+export const BK_PUSH = 13 // blocks a second a bonk throws you (guess)
+export const BK_UP = 6.5 // ...and up (guess)
+export const BK_COMBO = 0.2 // each bonk in a row on someone: this much harder (guess)
+const BK_COMBO_MAX = 4 // ...up to this many in a row
+const BK_COMBO_S = 3 // seconds between bonks that still count as in a row
+export const BK_CREDIT = 8 // seconds a bonk still counts when they fall (guess)
+const BK_DECAY = 3 // how fast a knock slows down
+const BK_BOT_REST = 0.5 // extra seconds between a bot's swings
 const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
@@ -147,6 +163,7 @@ export function makeDmRules(mode, d) {
   if (mode === 'lowGrav') return new LowGravity(d)
   if (mode === 'headshots') return new HeadshotsOnly(d)
   if (mode === 'domination') return new Domination(d)
+  if (mode === 'bonk') return new BonkArena(d)
   return null
 }
 
@@ -2149,6 +2166,224 @@ class HeadshotsOnly {
 
   startText() {
     return mapLine(this.d, t('hsStart'))
+  }
+}
+
+// --- Bonk Arena ---
+
+// A blocky toy hammer, laid out like the knife's model (points along -z,
+// tipped up), so the knife's swing and hands fit it. Meshes only.
+export function makeHammer() {
+  const group = new THREE.Group()
+  const tilted = new THREE.Group()
+  tilted.rotation.x = 0.75
+  group.add(tilted)
+  const box = (w, h, l, color, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshStandardMaterial({ color, roughness: 0.55, metalness: 0.05 }))
+    m.position.set(x, y, z)
+    m.castShadow = false
+    m.frustumCulled = false
+    tilted.add(m)
+    return m
+  }
+  box(0.045, 0.045, 0.4, 0x9a6a3a, 0, 0, -0.1) // handle (wood)
+  box(0.06, 0.06, 0.05, 0x3a3a44, 0, 0, 0.08) // grip end
+  box(0.24, 0.13, 0.13, 0xe8443a, 0, 0, -0.33) // head
+  box(0.03, 0.14, 0.14, 0xffffff, 0.12, 0, -0.33) // its two faces
+  box(0.03, 0.14, 0.14, 0xffffff, -0.12, 0, -0.33)
+  tilted.scale.setScalar(0.72)
+  group.userData.hammer = true
+  return group
+}
+
+class BonkArena {
+  constructor(d) {
+    this.d = d
+    this.noDamage = true
+    this.lastBy = {} // id -> { by, t } (who bonked them last, when)
+    this.combo = {} // id -> { n, t }
+    this.knocks = [] // { n, id, x, z } - for guests: knocks on them
+    this.knockN = 0
+    this._seenKnock = null
+    // The knife looks like the hammer while the mode is on (every screen).
+    const w = d.s?.bm?.game?.weapons
+    if (w?.viewmodels?.melee) {
+      this._knife = w.viewmodels.melee
+      this._hammer = makeHammer()
+      this._hammer.visible = false
+      w.viewmodels.melee = this._hammer
+      this._redrawHands()
+    }
+  }
+
+  _redrawHands() {
+    const tm = this.d.s?.bm?.tryMode
+    if (tm && tm._gunId === 'melee') tm._gunId = null
+  }
+
+  begin() {
+    this.lastBy = {}
+    this.combo = {}
+    this.knocks = []
+  }
+
+  rename(a, b) {
+    for (const o of [this.lastBy, this.combo]) {
+      if (o[a]) {
+        o[b] = o[a]
+        delete o[a]
+      }
+    }
+    for (const l of Object.values(this.lastBy)) if (l.by === a) l.by = b
+  }
+
+  gunAllowed(id) {
+    return id === 'melee'
+  }
+
+  weaponFor(id) {
+    return this.d.pm.bots.has(id) ? 'melee' : null
+  }
+
+  // A bonk: no damage, a knock away from whoever swung.
+  hitAmount(amount, by, id) {
+    this._bonk(id, by)
+    return 0
+  }
+
+  _bonk(id, by) {
+    const d = this.d
+    const pm = d.pm
+    const now = d._clock || 0
+    const people = pm._people()
+    const a = people.find((p) => p.id === by)
+    const v = people.find((p) => p.id === id)
+    if (!a || !v) return
+    let dx = v.x - a.x
+    let dz = v.z - a.z
+    let len = Math.hypot(dx, dz)
+    if (len < 0.01) {
+      const r = Math.random() * Math.PI * 2
+      dx = Math.cos(r)
+      dz = Math.sin(r)
+      len = 1
+    }
+    const c = this.combo[id]
+    const n = c && now - c.t < BK_COMBO_S ? Math.min(BK_COMBO_MAX, c.n + 1) : 0
+    this.combo[id] = { n, t: now }
+    const push = BK_PUSH * (1 + BK_COMBO * n)
+    const kx = (dx / len) * push
+    const kz = (dz / len) * push
+    this.lastBy[id] = { by, t: now }
+    d._stat(by).bonk++
+    const b = pm.bots.get(id)
+    if (b) {
+      b.knock = { x: kx, z: kz }
+      b.vy = Math.max(b.vy || 0, BK_UP)
+    } else if (id === pm.myId) this._knockMe(kx, kz)
+    else {
+      this.knocks.push({ n: ++this.knockN, id, x: kx, z: kz })
+      this.knocks = this.knocks.slice(-8)
+    }
+  }
+
+  _knockMe(kx, kz) {
+    const tm = this.d.s?.bm?.tryMode
+    if (!tm?.vel) return
+    tm.knock = new THREE.Vector2(kx, kz)
+    tm.vel.x = kx
+    tm.vel.z = kz
+    tm.vel.y = Math.max(tm.vel.y, BK_UP)
+    try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
+  }
+
+  // A knocked bot flies on (PartyDeathmatch.moveBot); its walk and
+  // gravity still run after.
+  knockBot(b, dt) {
+    const k = b.knock
+    if (!k) return
+    const s = this.d.s
+    const fy = Math.floor(b.y + 0.05)
+    const free = (x, z) => !s._solid(Math.floor(x), fy, Math.floor(z)) && !s._solid(Math.floor(x), fy + 1, Math.floor(z))
+    const nx = b.x + k.x * dt
+    if (free(nx, b.z)) b.x = nx
+    else k.x = 0
+    const nz = b.z + k.z * dt
+    if (free(b.x, nz)) b.z = nz
+    else k.z = 0
+    const f = Math.exp(-BK_DECAY * dt)
+    k.x *= f
+    k.z *= f
+    if (Math.hypot(k.x, k.z) < 0.3) b.knock = null
+  }
+
+  onBotFired(b) {
+    b.shotIn += BK_BOT_REST
+  }
+
+  onPlaced(b) {
+    b.knock = null
+  }
+
+  // Fell into the void: the last one to bonk them (not long ago) gets it.
+  fellBy(id) {
+    const l = this.lastBy[id]
+    delete this.lastBy[id]
+    delete this.combo[id]
+    if (!l || (this.d._clock || 0) - l.t > BK_CREDIT || l.by === id) return ''
+    return l.by
+  }
+
+  events() {
+    const d = this.d
+    const s = d.s
+    if (d.pm.phase !== 'play') return
+    if (s.weaponId !== 'melee') s.forceWeapon?.('melee')
+  }
+
+  hud(base) {
+    return `${t('dmModeBonk')} · ${base}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('bkStart'))
+  }
+
+  snap(out) {
+    return { bo: this.knocks.map((k) => `${k.n},${out(k.id)},${k.x.toFixed(2)},${k.z.toFixed(2)}`).join(';') }
+  }
+
+  // A guest: a knock on me from the host flings me.
+  apply(x) {
+    if (typeof x?.bo !== 'string') return
+    const me = this.d.pm.myId
+    const list = x.bo ? x.bo.split(';').map((r) => r.split(',')).filter((a) => a.length === 4 && okId(a[1])).map(([n, id, kx, kz]) => ({ n: Number(n) || 0, id, x: Number(kx) || 0, z: Number(kz) || 0 })) : []
+    const top = list.reduce((m, k) => Math.max(m, k.n), 0)
+    if (this._seenKnock === null) {
+      this._seenKnock = top
+      return
+    }
+    for (const k of list) {
+      if (k.n <= this._seenKnock || k.id !== me) continue
+      const cap = BK_PUSH * (1 + BK_COMBO * BK_COMBO_MAX)
+      const len = Math.hypot(k.x, k.z)
+      const sc = len > cap ? cap / len : 1
+      this._knockMe(k.x * sc, k.z * sc)
+    }
+    this._seenKnock = Math.max(this._seenKnock, top)
+  }
+
+  dispose() {
+    const w = this.d.s?.bm?.game?.weapons
+    if (this._hammer && w?.viewmodels?.melee === this._hammer) {
+      w.viewmodels.melee = this._knife
+      this._redrawHands()
+    }
+    this._hammer?.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.dispose()
+      o.material.dispose()
+    })
   }
 }
 

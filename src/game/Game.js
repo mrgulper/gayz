@@ -1520,6 +1520,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'dm-mode-lowGrav': 'dmModeLowGrav',
   'dm-mode-headshots': 'dmModeHeadshots',
   'dm-mode-domination': 'dmModeDomination',
+  'dm-mode-bonk': 'dmModeBonk',
   'hub-dm-streak-hint': 'dmStreakHint',
   'hub-dm-hook-hint': 'dmHookHint',
   'hub-dm-wall-hint': 'dmWallHint',
