@@ -3699,6 +3699,8 @@ export default {
   dmMapIslands: "浮空岛",
   dmMapPick: "死亡竞赛和团队死亡竞赛的地图：",
   dmStreakHint: "连杀奖励：3 连杀 = 生命回满，5 = 雷达，7 = 空袭（一发入魂、棍棒与石头、只能爆头中没有）。",
+  dmHookHint: "抓钩：瞄准一个方块，按 {key:grapple}（手机：抓钩按钮）就会飞过去。6 秒后可再次使用。棍棒与石头、最后的方块中没有。",
+  dmHookMiss: "那里没有可以勾住的东西",
   dmBotPick: "死亡竞赛和团队死亡竞赛的机器人难度：",
   dmBotEasy: "简单",
   dmBotNormal: "普通",

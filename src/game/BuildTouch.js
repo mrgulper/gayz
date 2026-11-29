@@ -52,6 +52,8 @@ const ICONS = {
   drop: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
   shop: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
+  // Deathmatch's grappling hook (DeathmatchHook.js).
+  hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
   spray: '<svg viewBox="0 0 24 24"><rect x="7" y="9" width="8" height="12" rx="1.5"/><path d="M9 9V6h4v3"/><path d="M16 5h.01M19 4h.01M18 7h.01M21 6h.01"/></svg>',
 }
 
@@ -107,13 +109,15 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-crouch" data-tp="crouch" aria-label="Crouch">${ICONS.crouch}</button>
       <button type="button" class="tp-btn tp-bag" data-tp="bag" aria-label="Inventory">${ICONS.bag}</button>
       <button type="button" class="tp-btn tp-drop" data-tp="drop" aria-label="Drop">${ICONS.drop}</button>
-      <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>`
+      <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>
+      <button type="button" class="tp-btn tp-hook" data-tp="hook" aria-label="Grappling Hook">${ICONS.hook}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
     this._knobEl = el.querySelector('.tp-stick-knob')
     this._crouchEl = el.querySelector('.tp-crouch')
     this._scopeEl = el.querySelector('.tp-scope')
+    this._hookEl = el.querySelector('.tp-hook')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -272,6 +276,9 @@ export class BuildTouch {
       // tap lowers it (only shown with a scoped gun in hand).
       bm.tryMode.setAim(!bm.tryMode.aiming)
       this._scopeEl.classList.toggle('on', bm.tryMode.aiming)
+    } else if (action === 'hook') {
+      // The grappling hook key (G) for phones: only shown in a Deathmatch.
+      bm.survival?.party?.ext?.hook?.fire()
     } else if (action === 'pause') {
       this._release()
       bm.toggleMenu()
@@ -366,6 +373,12 @@ export class BuildTouch {
       if (!scoped && bm.tryMode.aiming) bm.tryMode.setAim(false)
     }
     if (!bm.tryMode.aiming) this._scopeEl.classList.remove('on')
+    // The hook button: only where the grappling hook works (Deathmatch).
+    const hook = !!bm.survival?.party?.ext?.hook?.on && bm.survival.party.phase === 'play'
+    if (hook !== this._hookShown) {
+      this._hookShown = hook
+      this._hookEl.style.display = hook ? 'flex' : 'none'
+    }
     // The stick: strafe/forward amounts (-1..1), read by BuildTryMode.
     const st = this._stick
     if (st && (st.dx || st.dy)) {

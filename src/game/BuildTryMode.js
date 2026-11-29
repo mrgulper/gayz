@@ -1518,6 +1518,13 @@ export class BuildTryMode {
       if (this.bm.survival?.active && this.bm.survival.wing) this.bm.survival.wing.fly(this.vel, dt, this.onGround, crouch)
     }
     if (onLadder || inLiquid) this.bm.survival?.wing?.land()
+    // A grappling hook pulling you (DeathmatchHook.js sets pullVel): its
+    // speed, straight at the spot, instead of walking and falling.
+    const pull = this.pullVel?.(p, dt)
+    if (pull) {
+      this.vel.set(pull.x, pull.y, pull.z)
+      this.onGround = false
+    }
 
     // Horizontal moves, stepping up onto a slab (or a stair) on the way.
     const stairs = (x, y, z) => this.bm._cellIsStairs(x, y, z)

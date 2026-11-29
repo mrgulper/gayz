@@ -1533,3 +1533,59 @@ test('Deathmatch modes: Domination', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+test('Deathmatch: grappling hook', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const H = D.hook
+    const p = s.bm.tryMode.pos
+    out.ready = H.on && H.ready()
+    // A ray straight down onto the floor lands ON it.
+    const down = H._cast({ x: p.x, y: p.y + 10, z: p.z }, { x: 0, y: -1, z: 0 }, 40)
+    out.castTop = !!down && down.top === true && Math.abs(down.y - p.y) < 3
+    // Nothing in range: a miss, no cooldown.
+    out.miss = H._cast({ x: p.x, y: p.y + 30, z: p.z }, { x: 0, y: 1, z: 0 }, 40) === null
+    // Hooked to a spot 8 up: it pulls me there, then cools down.
+    const startY = p.y
+    const real = H._cast
+    H._cast = () => ({ ax: p.x, ay: p.y + 9, az: p.z, x: p.x, y: p.y + 8, z: p.z, top: false })
+    out.fired = H.fire() === true && !!H.mine && H.cd > 0
+    H._cast = real
+    let top = p.y
+    for (let i = 0; i < 60 && H.mine; i++) {
+      D.hp.set(pm.myId, 100)
+      s.bm.update(0.05)
+      top = Math.max(top, p.y)
+    }
+    out.pulledUp = top - startY > 5 && !H.mine
+    out.cooling = H.cd > 0 && H.fire() === false
+    // The ring by the crosshair is there (the phone button needs a touch screen).
+    H.update(0.01)
+    out.ring = !!document.getElementById('dm-hook-ring')
+    // Bots' ropes go out in the sync.
+    const bot = [...pm.bots.keys()][0]
+    H.botHooks.set(bot, { x: 1, y: 2, z: 3, ax: 1, ay: 2, az: 3, t: 0 })
+    const snap = D.snap()
+    H.botHooks.clear()
+    H.apply(snap.gk, () => true)
+    out.sync = H.botHooks.has(bot) && H.botHooks.get(bot).ay === 2
+    // Off in Sticks & Stones.
+    D._useMode('sticks')
+    out.offInSticks = !H.on && H.fire() === false
+    return out
+  })
+  expect(r).toEqual({ ready: true, castTop: true, miss: true, fired: true, pulledUp: true, cooling: true, ring: true, sync: true, offInSticks: true })
+})
