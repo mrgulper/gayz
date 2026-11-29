@@ -74,6 +74,7 @@ export function _bindGameModeSelect(game) {
   _bindDmMap(game)
   _bindDmMode(game)
   _bindDmBots(game)
+  _bindDmRound(game)
 }
 
 // Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
@@ -232,6 +233,70 @@ function _bindDmBots(game) {
     saveSettings(game.settings)
     show()
     pickMode()
+  })
+  show()
+}
+
+// Deathmatch round settings (2026-11-29, Game Mode > Deathmatch,
+// DeathmatchRound.js): round length 3 / 5 / 10 min or Custom (1-30), kill
+// target Off / 25 / 50 or Custom (5-200), power-ups On / Off. Like the bot
+// row: picking one also picks Deathmatch unless a Deathmatch is picked.
+function _bindDmRound(game) {
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  _presetRow(game, { row: 'dm-round-row', box: 'dm-round-input', attr: 'dmRound', key: 'dmRoundMin', presets: [3, 5, 10], min: 1, max: 30, def: 5, aria: 'dmRoundAria', pickMode })
+  _presetRow(game, { row: 'dm-target-row', box: 'dm-target-input', attr: 'dmTarget', key: 'dmKillTarget', presets: [0, 25, 50], min: 5, max: 200, def: 25, aria: 'dmTargetAria', pickMode })
+  const row = document.getElementById('dm-power-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-power-btn')
+  const show = () => {
+    for (const b of btns) b.classList.toggle('active', (b.dataset.dmPower === 'on') === (game.settings.dmPowerUps !== false))
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      game.settings.dmPowerUps = b.dataset.dmPower === 'on'
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+  }
+  show()
+}
+
+// A row of number presets plus Custom (a number box, min..max).
+function _presetRow(game, o) {
+  const row = document.getElementById(o.row)
+  const box = document.getElementById(o.box)
+  if (!row || !box || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('button')
+  let custom = !o.presets.includes(game.settings[o.key])
+  const show = () => {
+    const n = game.settings[o.key]
+    for (const b of btns) b.classList.toggle('active', b.dataset[o.attr] === 'custom' ? custom : !custom && Number(b.dataset[o.attr]) === n)
+    box.hidden = !custom
+    box.value = String(n || o.def)
+    box.setAttribute('aria-label', t(o.aria))
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      custom = b.dataset[o.attr] === 'custom'
+      if (!custom) game.settings[o.key] = Number(b.dataset[o.attr])
+      else if (!(game.settings[o.key] >= o.min)) game.settings[o.key] = o.def
+      saveSettings(game.settings)
+      show()
+      o.pickMode()
+      if (custom) box.focus()
+    })
+  }
+  box.addEventListener('change', () => {
+    const n = Math.round(Number(box.value))
+    game.settings[o.key] = Number.isFinite(n) && box.value !== '' ? Math.max(o.min, Math.min(o.max, n)) : o.def
+    saveSettings(game.settings)
+    show()
+    o.pickMode()
   })
   show()
 }

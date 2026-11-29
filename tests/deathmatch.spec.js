@@ -2429,7 +2429,8 @@ test('Team Deathmatch: ping marker', async ({ page }) => {
     D.ping.update(0.016)
     bm._keys.delete('KeyH')
     const p = D.ping.pings[0]
-    out.pinged = D.ping.pings.length === 1 && p.id === me && p.k === 'look' && Math.abs(p.y - 187) < 2
+    // (The floor under my feet - some spawns stand higher than 187.)
+    out.pinged = D.ping.pings.length === 1 && p.id === me && p.k === 'look' && Math.abs(p.y - s.bodyPos().y) < 2
     out.marker = document.querySelectorAll('#dm-pings .dm-ping').length === 1
     out.onMap = D.mapDots().some((d) => d.x === p.x && d.z === p.z)
     // Too soon for another.
@@ -2454,7 +2455,12 @@ test('Team Deathmatch: ping marker', async ({ page }) => {
     foe.x = foe.tx = o.x + dir.x * 4
     foe.y = foe.ty = o.y + dir.y * 4 - 1
     foe.z = foe.tz = o.z + dir.z * 4
+    // (No blocks for this one: at a random spawn a wall was sometimes
+    // nearer than the enemy, so the ping landed on the wall - flaky.)
+    const solid = s._solid
+    s._solid = () => false
     D.ping.fire()
+    s._solid = solid
     const mine = D.ping.pings.find((q) => q.id === me)
     out.enemyPing = mine?.k === 'foe'
     // The sync carries them; a guest only sees its own team's.
@@ -2469,4 +2475,165 @@ test('Team Deathmatch: ping marker', async ({ page }) => {
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Batch 12 (2026-11-29, DeathmatchRound.js / DeathmatchBotChat.js): round
+// length + kill target + power-ups on/off pickers, the announcer, bot chat
+// lines in the feed, bots faster with Speed.
+test('Deathmatch: round settings, announcer, bot chat, bots use Speed', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    const rb = (v) => document.querySelector(`#dm-round-row [data-dm-round="${v}"]`)
+    const tb = (v) => document.querySelector(`#dm-target-row [data-dm-target="${v}"]`)
+    const pb = (v) => document.querySelector(`#dm-power-row [data-dm-power="${v}"]`)
+    out.defaults = g.settings.dmRoundMin === 5 && rb('5').classList.contains('active') && g.settings.dmKillTarget === 0 && tb('0').classList.contains('active') && pb('on').classList.contains('active')
+    out.labels = ['3 min', '5 min', '10 min', 'Custom'].join() === [...document.querySelectorAll('#dm-round-row button')].map((b) => b.textContent).join() && tb('0').textContent === 'Off'
+    rb('custom').click()
+    const rbox = document.getElementById('dm-round-input')
+    rbox.value = '99'
+    rbox.dispatchEvent(new Event('change'))
+    out.roundClamp = !rbox.hidden && g.settings.dmRoundMin === 30 && g.settings.selectedGameMode === 'deathmatch'
+    rb('3').click()
+    out.round3 = g.settings.dmRoundMin === 3 && rbox.hidden
+    tb('custom').click()
+    const tbox = document.getElementById('dm-target-input')
+    tbox.value = '1'
+    tbox.dispatchEvent(new Event('change'))
+    out.targetClamp = g.settings.dmKillTarget === 5
+    tb('25').click()
+    pb('off').click()
+    out.picked = g.settings.dmKillTarget === 25 && g.settings.dmPowerUps === false && pb('off').classList.contains('active')
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const me = pm.myId
+    const bb = [...pm.bots.keys()]
+    for (const b of pm.bots.values()) b.shotIn = 999
+    // Round length + no power-ups.
+    out.threeMin = pm.left > 170 && pm.left <= 180
+    out.noPower = !D.power.on && D.power.items.length === 0
+    const snap = pm.snapshot().x
+    out.synced = snap.rm === 3 && snap.kt === 25 && snap.po === 0
+    D._renderTop()
+    out.topTarget = D._topEl.textContent.includes('First to 25')
+    // Announcer: record every callout.
+    const said = []
+    const show = D.announce._show.bind(D.announce)
+    D.announce._show = (txt) => { said.push(txt); show(txt) }
+    const tick = () => { D.announce._next = 0; D.events({ phase: 'play', round: pm.round }) }
+    D.prot.clear()
+    D._kill(bb[0], me)
+    tick()
+    out.firstBlood = said.includes('First Blood!') && D.announce._el.textContent === 'First Blood!' && D.announce._el.classList.contains('on')
+    D._kill(me, bb[1])
+    tick()
+    D._endCam?.(true)
+    D._kill(bb[1], me)
+    tick()
+    tick()
+    out.revenge = said.includes('Revenge!')
+    pm.score[bb[2]] = 5
+    D.announce._leadAt = -99
+    tick()
+    tick()
+    out.leader = said.some((x) => x.startsWith('You lost the lead to'))
+    pm.left = 9
+    tick()
+    tick()
+    out.last10 = said.includes('10 seconds left!')
+    // Bot chat: a bot's kill (always a line with random = 0), then its
+    // revenge.
+    D.botChat.lines = []
+    D.botChat._lastKiller = {}
+    const rnd = Math.random
+    Math.random = () => 0
+    D._clock += 10
+    D._kill(bb[3], bb[4])
+    Math.random = rnd
+    out.botLine = D.botChat.lines.length === 1 && D.botChat.lines[0].id === bb[4]
+    D._clock += 10
+    D._kill(bb[4], bb[3])
+    out.botRevenge = D.botChat.lines.length === 2 && /^dmBotRevenge/.test(['dmBotWin1', 'dmBotWin2', 'dmBotWin3', 'dmBotWin4', 'dmBotWin5', 'dmBotWin6', 'dmBotWin7', 'dmBotWin8', 'dmBotLose1', 'dmBotLose2', 'dmBotLose3', 'dmBotLose4', 'dmBotLose5', 'dmBotLose6', 'dmBotLose7', 'dmBotLose8', 'dmBotRevenge1', 'dmBotRevenge2', 'dmBotRevenge3'][D.botChat.lines[1].k])
+    D._feedKey = ''
+    D._renderFeed()
+    const rows = [...document.querySelectorAll('#dm-feed .dm-feed-chat')]
+    out.chatInFeed = rows.length === 2 && rows[0].textContent.startsWith(`${pm._name(bb[4])}: `)
+    const back = pm.snapshot().x
+    out.chatSynced = back.bn === D.botChat.n && back.bn >= 2 && back.bc.split(';').length === 2
+    // Bots use Speed.
+    const b0 = pm.bots.get(bb[0])
+    out.botNormal = D.botSpeed(b0) === 1
+    D.power.buff.set(bb[0], { sp: 5, dd: 0, sh: 0, dj: 0, iv: 0 })
+    out.botSpeedOffWhenOff = D.botSpeed(b0) === 1
+    D.powerOn = true
+    out.botFaster = D.botSpeed(b0) > 1.3
+    // Kill target: 25 kills ends the round, the one who got there wins.
+    pm.score[me] = 25
+    pm.update(0.05)
+    out.targetEnds = pm.phase === 'end' && pm.winner === me
+    s.stop?.()
+    g._exitBuildMode?.()
+    Object.assign(g.settings, { dmRoundMin: 5, dmKillTarget: 0, dmPowerUps: true })
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// Batch 12 fix: a bot in the Docks' sea used to stay stuck against the
+// quay wall; now it swims up and climbs out.
+test('Deathmatch: bots swim out of the Docks water', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    document.getElementById('dm-map-docks').click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const b = [...pm.bots.values()][0]
+    const goal = pm._botGoal.bind(pm)
+    pm._botGoal = (bot, people) => (bot === b ? { x: hx + 16.5, z: hz + 20.5 } : goal(bot, people))
+    const tryOut = (swim) => {
+      const own = D.botSwim
+      if (!swim) D.botSwim = () => false
+      b.x = hx + 24.5
+      b.z = hz + 20.5
+      b.y = 184
+      b.vy = 0
+      out[swim ? 'inWater' : 'inWaterBefore'] = D.botSwim(b) || !swim
+      for (let i = 0; i < 160; i++) pm._moveBot(b, 0.05)
+      D.botSwim = own
+      out['pos' + swim] = [b.x - hx, b.y, b.z - hz].map((v) => Math.round(v * 100) / 100).join()
+      return b.x < hx + 22 && b.y >= 186.9
+    }
+    out.stuckWithout = !tryOut(false)
+    out.outWith = tryOut(true)
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return out
+  })
+  console.log('swim', r.posfalse, r.postrue)
+  delete r.posfalse
+  delete r.postrue
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })

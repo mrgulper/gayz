@@ -75,7 +75,8 @@ export class DeathmatchPowerUps {
   }
 
   get on() {
-    return !OFF_MODES.has(this.dm.mode)
+    // (Batch 12: Game Mode > Deathmatch can switch them off - dm.powerOn.)
+    return !OFF_MODES.has(this.dm.mode) && this.dm.powerOn !== false
   }
 
   // A new round (where it runs): fresh pickups, no buffs.

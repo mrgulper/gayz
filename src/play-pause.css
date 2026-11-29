@@ -1859,6 +1859,36 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
   #dm-streak.on { animation-name: dm-streak-fade; }
   @keyframes dm-streak-fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 }
+/* Deathmatch announcer (DeathmatchRound.js, 2026-11-29): First Blood,
+   Revenge, Last 10 s, Leader Change - under the streak line (38%), above
+   the crosshair, clear of the middle message (#build-play-msg, 22%). */
+#dm-announce {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  opacity: 0;
+  max-width: calc(100vw - 32px);
+  font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif;
+  font-size: clamp(22px, 5vw, 40px);
+  color: var(--biome-ink, #fff);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 60, 60, 0.55);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+#dm-announce.on { animation: dm-streak-pop 1.6s ease-out forwards; }
+@media (max-height: 500px) {
+  #dm-announce { top: 71%; font-size: clamp(16px, 2.6vw, 22px); max-width: 40vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dm-announce.on { animation-name: dm-streak-fade; }
+}
+/* Bot chat lines in the kill feed (DeathmatchBotChat.js). */
+.dm-feed-chat { font-weight: 500; font-style: italic; opacity: 0.9; }
 #dm-top {
   position: fixed;
   left: 50%;
