@@ -151,13 +151,15 @@ function getTextures() {
 }
 
 export class PlayFx {
-  constructor(scene, blockSize) {
+  // pool: how many sprites (the camp's fireworks keep a bigger one of their own).
+  constructor(scene, blockSize, pool = POOL) {
     this.scene = scene
     this.B = blockSize
     this._sprites = []
     this._next = 0
+    this._pool = pool
     const tex = getTextures()
-    for (let i = 0; i < POOL; i++) {
+    for (let i = 0; i < pool; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex.fire, depthWrite: false, transparent: true, opacity: 0 }))
       s.visible = false
       s.renderOrder = 5
@@ -177,7 +179,7 @@ export class PlayFx {
     // bits. A blast's flash and ring always show.
     if (kind !== 'flash' && kind !== 'ring' && Math.random() > particleKeep()) return
     const s = this._sprites[this._next]
-    this._next = (this._next + 1) % POOL
+    this._next = (this._next + 1) % this._pool
     const d = s.userData
     const tex = getTextures()
     const add = kind !== 'smoke' && kind !== 'debris' && kind !== 'confetti' && kind !== 'drop' && kind !== 'pixel' && kind !== 'flake' && kind !== 'heart' && kind !== 'puff'

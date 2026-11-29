@@ -1648,6 +1648,13 @@ html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); back
 #camp-screen .stand-custom.pick { border-color: #ffd23f; box-shadow: 0 0 0 1px #ffd23f; }
 #camp-screen .stand-put:disabled { opacity: 0.5; cursor: default; }
 #camp-screen .stand-offer { font-size: 15px; text-align: center; }
+/* The Fireworks Stand (CampFireworks.js). */
+#camp-screen .fw-swatch { min-width: 44px; padding: 4px 8px; }
+#camp-screen .fw-dot { display: inline-block; width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); }
+#camp-screen .fw-custom { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#camp-screen .fw-custom-input { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#camp-screen :is(.fw-add, .fw-launch, .fw-clear):disabled { opacity: 0.5; cursor: default; }
+#camp-screen .fw-list { max-height: 26vh; }
 #pet-race-cheer {
   position: fixed; left: 50%; top: calc(50% + 84px); transform: translateX(-50%); z-index: 18;
   min-width: 140px; min-height: 48px; padding: 8px 26px; font: 800 18px/1 system-ui, sans-serif;

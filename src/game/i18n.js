@@ -59,6 +59,10 @@ import standEn from './i18n/stand-en.js'
 import standZh from './i18n/stand-zh.js'
 import standHi from './i18n/stand-hi.js'
 import standEs from './i18n/stand-es.js'
+import fireworksEn from './i18n/fireworks-en.js'
+import fireworksZh from './i18n/fireworks-zh.js'
+import fireworksHi from './i18n/fireworks-hi.js'
+import fireworksEs from './i18n/fireworks-es.js'
 import fossilEn from './i18n/fossil-en.js'
 import fossilZh from './i18n/fossil-zh.js'
 import fossilHi from './i18n/fossil-hi.js'
@@ -164,6 +168,10 @@ Object.assign(en, standEn)
 Object.assign(zh, standZh)
 Object.assign(hi, standHi)
 Object.assign(es, standEs)
+Object.assign(en, fireworksEn)
+Object.assign(zh, fireworksZh)
+Object.assign(hi, fireworksHi)
+Object.assign(es, fireworksEs)
 Object.assign(en, fossilEn)
 Object.assign(zh, fossilZh)
 Object.assign(hi, fossilHi)

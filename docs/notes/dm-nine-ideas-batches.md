@@ -22,6 +22,8 @@ Gaymi's answers (2026-11-29):
 4. **Paint Wars mode** - DONE. `DeathmatchPaint.js`. Both DMs. Shots paint a plus-shaped splat (team colour in TDM, 10 colours FFA); most painted blocks wins; damage stays on, kills score nothing, blocks don't break in this mode. Bots paint too. Details: `map-and-world/game-modes-and-servers.md`.
 5. **Kart Arena map** - DONE. `DeathmatchKartArena.js` + `DeathmatchKarts.js`. Gaymi's picks: parked karts you hop in/out of, shoot + ram, a raised ring track (a real loop can't be driven). 8 pads, ram 15-60 by speed, bots hop in and ram (35) - guesses. Details: `map-and-world/game-modes-and-servers.md`.
 6. **Boomerang** - DONE. Shop > Weapons (homepage Shop, Gaymi's pick; 15,000 coins, guess) + Deathmatch pickup (Classic only, until you die). `ShopWeapons.js`, `PlayThrow._boomStep`. Details: `map-and-world/game-modes-and-servers.md`.
-7. **Fireworks show at camp** - build/launch fireworks, friends nearby see them.
+7. **Fireworks show at camp** - DONE. `CampFireworks.js` (`camp.fireworks`). Stand + list (up to 12 rockets, shape + colour incl. Rainbow + Custom), free with a 20 s wait, everyone within 80 blocks on a server sees it (`fw` sync), 9 shapes. Details: `map-and-world/game-modes-and-servers.md`.
+
+All 7 batches done.
 
 Old unbuilt ideas still waiting: camp checkers, scout drone.
