@@ -43,6 +43,11 @@
 //
 // Coordinates are blocks round the arena's middle: x east, z south, y up
 // from the floor (y 0 is the floor, people stand at y 1).
+//
+// Pirate Cove, Space Station, Jungle Temple and Snowy Village (batch 10)
+// live in DeathmatchMapsMore.js (moreMaps(), spread into DM_MAPS).
+
+import { moreMaps } from './DeathmatchMapsMore.js'
 
 // [x, z, height of the floor under them]
 const TOWN_SPAWNS = [
@@ -833,6 +838,7 @@ export const DM_MAPS = {
     },
     build: buildIslands,
   },
+  ...moreMaps(),
 }
 
 export const DM_MAP_IDS = Object.keys(DM_MAPS)
@@ -846,7 +852,7 @@ export function dmMapId(v) {
 // --- the uneven edge ---
 
 // A steady 0..1 number for a cell (the same every time and on every screen).
-function hash(x, z) {
+export function hash(x, z) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
@@ -937,7 +943,7 @@ export function buildEdge(map, b) {
 // doors: [side, offset along that side, width, height?]; sides n (low z),
 // s (high z), w (low x), e (high x). windows: 'glass', 'open', null, or a
 // block for the panes (stained glass).
-function building(b, o) {
+export function building(b, o) {
   const { x0, z0, w, d, h, wall, trim = wall, roof, floor, doors = [], windows = 'glass', parapet = null } = o
   const x1 = x0 + w - 1
   const z1 = z0 + d - 1
@@ -986,7 +992,7 @@ function building(b, o) {
 // overhang, the two ends closed with `end`. ridge 'x': the ridge runs
 // east-west. (Stairs, not plain blocks, since 2026-11-16: Gaymi wanted
 // "slabs, stairs, ladders" in the buildings - and you can climb them.)
-function gable(b, { x0, z0, w, d, h, type, end, ridge = 'x' }) {
+export function gable(b, { x0, z0, w, d, h, type, end, ridge = 'x' }) {
   const span = ridge === 'x' ? d : w
   const len = ridge === 'x' ? w : d
   const at = (l, s) => (ridge === 'x' ? [x0 + l, z0 + s] : [x0 + s, z0 + l])
@@ -1020,8 +1026,8 @@ const HAND_SLAB = {
   smoothstone: 'stoneslab', cobblestone: 'cobblestoneslab', brick: 'brickslab', stonebricks: 'stonebrickslab',
   sandstone: 'sandstoneslab', quartz: 'quartzslab', blackstone: 'blackstoneslab', prismarine: 'prismarineslab',
 }
-const stairsOf = (id) => HAND_STAIRS[id] || `${id}stairs`
-const slabOf = (id) => HAND_SLAB[id] || `${id}slab`
+export const stairsOf = (id) => HAND_STAIRS[id] || `${id}stairs`
+export const slabOf = (id) => HAND_SLAB[id] || `${id}slab`
 
 // Which way a stair faces when you walk up it going (dx, dz): the side its
 // high step is on (BuildMode._stairFacing: 0 +z, 1 +x, 2 -z, 3 -x).
@@ -1029,7 +1035,7 @@ const faceUp = (dx, dz) => (dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3)
 
 // A real staircase: n steps from (x, z) going (dx, dz), the first at
 // height y0 + 1, each a stair block on top of full blocks, `width` wide.
-function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
+export function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
   const st = stairsOf(type)
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < width; k++) {
@@ -1043,19 +1049,19 @@ function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
 
 // A ladder from y0 to y1 (it hangs on the wall next to it, so put the wall
 // first).
-function ladder(b, x, z, y0, y1) {
+export function ladder(b, x, z, y0, y1) {
   for (let y = y0; y <= y1; y++) b.put(x, y, z, 'ladder')
 }
 
 // A bench: stairs with their backs to `back` ('n', 's', 'w', 'e').
-function bench(b, x, z, len, along, back, type = 'oakplanks') {
+export function bench(b, x, z, len, along, back, type = 'oakplanks') {
   const f = { s: 0, e: 1, n: 2, w: 3 }[back]
   for (let i = 0; i < len; i++) b.put(along === 'x' ? x + i : x, 1, along === 'x' ? z : z + i, stairsOf(type), f)
 }
 
 // Steps of full blocks: n steps from (x, z) going (dx, dz), each one block
 // higher, `width` wide.
-function steps(b, x, z, dx, dz, n, width, type) {
+export function steps(b, x, z, dx, dz, n, width, type) {
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < width; k++) {
       const sx = x + dx * i + (dz ? k : 0)
@@ -1077,14 +1083,14 @@ function car(b, x, z, along, color) {
   }
 }
 
-function tree(b, x, z, log = 'oaklog', leaf = 'leaves') {
+export function tree(b, x, z, log = 'oaklog', leaf = 'leaves') {
   for (let y = 1; y <= 3; y++) b.put(x, y, z, log)
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = 3; y <= 4; y++) if (dx || dz || y > 3) b.put(x + dx, y, z + dz, leaf)
   for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) b.put(x + dx, 5, z + dz, leaf)
 }
 
 // A pine: a tall trunk and a cone of needles.
-function pine(b, x, z) {
+export function pine(b, x, z) {
   for (let y = 1; y <= 5; y++) b.put(x, y, z, 'sprucelog')
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if ((dx || dz) && Math.abs(dx) + Math.abs(dz) <= 2) b.put(x + dx, 3, z + dz, 'spruceleaves')
   for (const y of [4, 5]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.put(x + dx, y, z + dz, 'spruceleaves')
@@ -1092,7 +1098,7 @@ function pine(b, x, z) {
   b.put(x, 7, z, 'spruceleaves')
 }
 
-function lamp(b, x, z) {
+export function lamp(b, x, z) {
   for (let y = 1; y <= 3; y++) b.put(x, y, z, 'polishedblackstone')
   b.put(x, 4, z, 'sealantern')
 }
@@ -1390,7 +1396,7 @@ function watchtower(b, x, z) {
 }
 
 // A shipping container along x: 2 wide, 6 long, 3 high, doors at one end.
-function container(b, x, z, y, color) {
+export function container(b, x, z, y, color) {
   b.box(x, z, 6, 2, y, y + 2, (sx) => (sx === x ? 'grayconcrete' : color))
 }
 
@@ -1815,7 +1821,7 @@ function jeep(b, x, z) {
 
 // An army tent along z: green canvas sloping to a ridge, open at both ends
 // (5 wide, `d` deep).
-function tent(b, x0, z0, d = 6) {
+export function tent(b, x0, z0, d = 6) {
   for (let z = z0; z < z0 + d; z++) {
     for (let k = 0; k < 2; k++) {
       b.put(x0 + k, 1 + k, z, 'greenwool')

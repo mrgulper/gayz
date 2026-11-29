@@ -520,6 +520,74 @@ test('Deathmatch: Rooftops, Supermarket, Castle, Floating Islands maps', async (
   for (const [k, v] of Object.entries(r.out)) expect(v, k).toBe(true)
 })
 
+// Batch 10 maps (2026-11-28): Pirate Cove, Space Station, Jungle Temple
+// and Snowy Village - in the picker, every block in place, every spawn
+// has room, their own places where they should be, the pond is slippery.
+test('Deathmatch: Pirate Cove, Space Station, Jungle Temple, Snowy Village maps', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const names = { pirateCove: 'Pirate Cove', spaceStation: 'Space Station', jungleTemple: 'Jungle Temple', snowyVillage: 'Snowy Village' }
+    for (const [id, name] of Object.entries(names)) {
+      const btn = document.getElementById(`dm-map-${id}`)
+      btn.click()
+      out[`picked_${id}`] = g.settings.dmMap === id && btn.classList.contains('active') && btn.textContent === name
+    }
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    out.started = D.mapId === 'snowyVillage' && D.mapName() === 'Snowy Village'
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const bm = s.bm
+    const at = (x, y, z) => bm.getBlockAt(hx + x, 186 + y, hz + z)
+    const ms = {}
+    for (const id of Object.keys(names)) {
+      D.mapId = id
+      const t0 = performance.now()
+      D.draw()
+      ms[id] = Math.round(performance.now() - t0)
+      let missing = 0
+      for (const key of D._arenaKeys) {
+        const [x, y, z] = key.split(',').map(Number)
+        if (bm.getBlockAt(x, y, z) !== s._placed.get(key)) missing++
+      }
+      out[`allPlaced_${id}`] = missing === 0 && D._arenaKeys.size > 5000
+      const bad = D.map.spawns.filter(([x, z, y]) => !at(x, y, z) || at(x, y, z) === 'water' || at(x, y + 1, z) || at(x, y + 2, z))
+      out[`spawns_${id}`] = bad.length === 0 || JSON.stringify(bad)
+      out[`teams_${id}`] = D.map.teamSpawns.r.length >= 8 && D.map.teamSpawns.b.length >= 8
+      if (id === 'pirateCove') {
+        // The ship's deck, the crow's nest ladder, shallow water, the fort.
+        out.pirateCove = at(0, 3, 10) === 'spruceplanks' && at(5, 8, 10) === 'ladder' && at(0, 0, 40) === 'water' && at(0, -1, 40) === 'sand' && !!at(26, 2, -36) && !at(26, 2, -41)
+      } else if (id === 'spaceStation') {
+        // The reactor, a corridor's glass roof, void between modules, a
+        // module roof ladder.
+        out.spaceStation = at(0, 1, 0) === 'sealantern' && at(20, 4, 0) === 'lightbluestainedglass' && !at(20, 0, 20 + 8) && at(40, 6, -7) === 'ladder' && !!at(20, 0, 20)
+      } else if (id === 'jungleTemple') {
+        // The pyramid's stairs to the top, the idol, the river, the tunnel.
+        out.jungleTemple = at(0, 8, 7) === 'mossystonebricksstairs' && at(0, 9, 0) === 'gold' && at(10, 0, 27) === 'water' && !at(10, 1, 5) && at(30, 0, 27) === 'jungleplanks'
+      } else {
+        // The ice pond (slippery), the tree's star, the bell tower ladder.
+        const slip = s.skate?.mods(true, { x: hx + 6.5, y: 187, z: hz + 0.5 })
+        out.snowyVillage = at(6, 0, 0) === 'ice' && at(0, 13, 0) === 'gold' && at(34, 12, 0) === 'ladder' && !!slip && slip.grip < 1
+      }
+    }
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return { out, ms }
+  })
+  console.log('batch 10 maps build ms', JSON.stringify(r.ms))
+  for (const [k, v] of Object.entries(r.out)) expect(v, k).toBe(true)
+})
+
 // Breakable maps (2026-11-28): shooting a block wears it down (harder ones
 // take more), then it breaks; holding fire on it breaks it too; Jump Pads
 // never break; broken blocks grow back after a while and all of them on a
