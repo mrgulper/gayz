@@ -14,6 +14,7 @@ const GROUP_BY_HEADING = {
   'shop-hats-heading': 'looks',
   'shop-capes-heading': 'looks',
   'shop-backs-heading': 'looks',
+  'shop-weapons-heading': 'looks',
   'shop-gunskins-heading': 'looks',
   'shop-effects-heading': 'fx',
   'shop-trails-heading': 'fx',

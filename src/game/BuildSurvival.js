@@ -40,7 +40,7 @@ import { padRumble } from './ControlSettings.js'
 import { t } from './i18n.js'
 import { BuildCamp, COIN_PER_KILL, COIN_PER_WAVE } from './BuildCamp.js'
 import { PlayShop } from './PlayShop.js'
-import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, COMING_SOON_WEAPONS, ammoFor, canPlayWeapon, weaponBars } from './PlayWeapons.js'
+import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, COMING_SOON_WEAPONS, ammoFor, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { PlayFx } from './PlayFx.js'
 import { myKillEffect, cleanKillEffect, playKillEffect } from './KillEffects.js'
 import { TrailMaker, myTrail, clearTrails } from './WalkTrails.js'
@@ -1163,8 +1163,10 @@ export class BuildSurvival {
       game._weaponThumbnailsReady().then(() => { if (this._picking) this._openWeaponPicker() })
     }
     const thumbs = game?._weaponThumbCache || {}
-    // Coming Soon guns go last, together (2026-10-18, Gaymi).
-    const ids = (game?.weapons?.getSummary?.() || []).filter((w) => PLAY_WEAPONS[w.id]).sort((a, b) => COMING_SOON_WEAPONS.has(a.id) - COMING_SOON_WEAPONS.has(b.id))
+    // Coming Soon guns go last, together (2026-10-18, Gaymi); Shop weapons
+    // not bought yet just before them.
+    const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 2 : ownsWeapon(id) ? 0 : 1)
+    const ids = (game?.weapons?.getSummary?.() || []).filter((w) => PLAY_WEAPONS[w.id]).sort((a, b) => rank(a.id) - rank(b.id))
     const bar = (label, v) => `<span class="pwp-bar"><span class="pwp-bar-label">${label}</span><span class="pwp-bar-track"><span style="width:${Math.round(v * 100)}%"></span></span></span>`
     el.innerHTML = `<div class="pwp-card-box">
       <h2>${t(this._switching ? 'playSwitchWeaponTitle' : 'playPickWeaponTitle')}</h2>
@@ -1172,11 +1174,13 @@ export class BuildSurvival {
       ${this.party?.ext?.loadout?.pickerHtml?.() || ''}
       <div class="pwp-grid">${ids.map((w) => {
         const b = weaponBars(w.id)
-        if (COMING_SOON_WEAPONS.has(w.id)) {
+        // Coming Soon, or a Shop weapon not bought yet (Shop > Weapons).
+        const soon = COMING_SOON_WEAPONS.has(w.id)
+        if (soon || !ownsWeapon(w.id)) {
           return `<button type="button" class="pwp-weapon pwp-soon" disabled aria-disabled="true">
           <span class="pwp-name">${t(w.nameKey)}</span>
           ${thumbs[w.id] ? `<img alt="" draggable="false" src="${thumbs[w.id]}" />` : '<span class="pwp-noimg"></span>'}
-          <span class="weapon-soon-tag">${t('crateComingSoonTag')}</span>
+          <span class="weapon-soon-tag">${t(soon ? 'crateComingSoonTag' : 'weaponInShopTag')}</span>
         </button>`
         }
         // One easy gun gets a "Good for beginners" tag (2026-11-27 playtest).
@@ -1705,7 +1709,8 @@ export class BuildSurvival {
     // Knife and Tomahawk while aiming (right-click held): thrown, not
     // swung (PlayThrow.js).
     // (Deathmatch's Snowball Fight: every click throws.)
-    if (w.melee && (bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
+    // (The Boomerang: every click throws it - PlayThrow.)
+    if (w.melee && (w.boomerang || bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
     // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
     // bank guards (Heist.js).
     if (!w.melee) bm.specials.onShot(bm.tryMode.pos)
@@ -2281,7 +2286,8 @@ export class BuildSurvival {
     // A rescued survivor's quest counts it (Survivors.js).
     this.survivors?.onKill()
     if (skeleton) this.stats.skeletonKills = (this.stats.skeletonKills || 0) + 1
-    if (this.weapon.melee) this.stats.meleeKills++
+    // (A Boomerang kill is a throw, not a melee kill.)
+    if (this.weapon.melee && !this.weapon.boomerang) this.stats.meleeKills++
     this.streak++
     this.bestStreak = Math.max(this.bestStreak, this.streak)
     // Zombie Bingo (ZombieBingo.js).
@@ -2289,7 +2295,7 @@ export class BuildSurvival {
     const bingo = this.bingo
     if (bingo) {
       bingo.note('kill')
-      if (this.weapon.melee) bingo.note('melee')
+      if (this.weapon.melee && !this.weapon.boomerang) bingo.note('melee')
       if (shine === 'gold' || shine === 'diamond') bingo.note('golden')
       if (boss) bingo.note('boss')
       if (skeleton) bingo.note('skeleton')
@@ -2313,7 +2319,7 @@ export class BuildSurvival {
     }
     // Skill tree: Golden Touch, Boss Bounty, Streak Cash, Tip Jar.
     this.skills?.onKill({ shine: ZOMBIE_SHINES[shine] ? shine : null, paid, boss: !!boss, bossCoins: BOSS_COINS })
-    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal' })
+    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal' })
     this._renderHud()
   }
 

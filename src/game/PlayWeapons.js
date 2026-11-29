@@ -29,6 +29,8 @@
 // Ammo is what the real gun holds and what someone would carry for it
 // (2026-10-30, Gaymi: "make the ammo based on how much ammo they would
 // actually have irl") - the comment above each gun says which real gun.
+import { ownsShopCosmetic } from './Cosmetics.js'
+
 export const HEAVY = 0.85
 export const PLAY_WEAPONS = {
   // Havoc - an AK-47: 30-round magazine, a soldier carries 7 (210 spare)
@@ -62,6 +64,13 @@ export const PLAY_WEAPONS = {
   // Cleaver - a tomahawk. Slower than the knife but hits harder and
   // reaches a little further.
   tomahawk: { damage: 120, rate: 0.7, auto: true, mag: Infinity, reserve: Infinity, reload: 0, range: 3, melee: true, cleave: 3 },
+  // Boomerang - made up, a carved wooden one (2026-11-29, Deathmatch nine
+  // ideas batch 6). Every click throws it (never swung): it flies out,
+  // turns and comes back to your hand, hitting what it passes on the way
+  // out and on the way back (PlayThrow.js, `boomerang`). Bought once in
+  // Shop > Weapons (SHOP_WEAPONS) or grabbed from a Deathmatch pickup.
+  // Damage is a guess.
+  boomerang: { damage: 50, rate: 0.3, auto: true, mag: Infinity, reserve: Infinity, reload: 0, range: 3, melee: true, boomerang: true },
 }
 
 // Picked when nothing has been chosen yet (and for the Map Editor's own
@@ -73,7 +82,13 @@ export const DEFAULT_PLAY_WEAPON = 'rifle'
 // Coming Soon tag in the weapon picker and Inventory > Weapons, and can't
 // be picked, switched to or brought back by a saved game.
 export const COMING_SOON_WEAPONS = new Set(['crossbow', 'launcher', 'minigun', 'suppressedsmg', 'revolver'])
-export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id)
+// Weapons bought in Shop > Weapons (ShopWeapons.js) with coins: id ->
+// price (a guess). Owned ones live in game.shopCosmetics like every other
+// Shop buy (so Cloud Save carries them). Until bought they show locked
+// with an "In the Shop" tag in the weapon picker and Inventory > Weapons.
+export const SHOP_WEAPONS = { boomerang: 15000 }
+export const ownsWeapon = (id) => !(id in SHOP_WEAPONS) || ownsShopCosmetic(id)
+export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id) && ownsWeapon(id)
 
 // Ammo pickups (chests, the Trader's ammo box) are written for the rifle's
 // spare rounds; other guns get the same share of their own reserve.

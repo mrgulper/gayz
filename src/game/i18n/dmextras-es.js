@@ -95,4 +95,6 @@ export default {
   dmMapKartArena: "Arena de Karts",
   dmKartHint: "Hay karts aparcados por el mapa: clic derecho o Usar para subir, Agacharse para bajar. ¡Choca contra la gente para embestirla!",
   dmTrapHint: "Fábrica: ¡dispara o golpea un botón rojo para activar su trampa!",
+  dmPuBoomerang: "Bumerán",
+  dmPuBoomerangGot: "¡Tienes un bumerán! Haz clic para lanzarlo: vuelve solo. Es tuyo hasta que mueras.",
 }

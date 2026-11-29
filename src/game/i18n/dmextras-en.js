@@ -96,4 +96,6 @@ export default {
   dmMapKartArena: "Kart Arena",
   dmKartHint: "Karts are parked round the map: right-click one or press Use to hop in, Crouch to hop out. Drive into people to ram them!",
   dmTrapHint: "Factory: shoot or hit a red button to spring its trap!",
+  dmPuBoomerang: "Boomerang",
+  dmPuBoomerangGot: "You grabbed a Boomerang! Click to throw it - it comes back. Yours until you die.",
 }

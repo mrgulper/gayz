@@ -1772,7 +1772,7 @@ export class BuildTryMode {
   // True when aiming should zoom: a gun (not the knife or tomahawk, not a
   // block or item) is in your hand.
   aimZooms() {
-    return !!this._gun?.visible && !/melee|knife|tomahawk/i.test(this._gunId || '')
+    return !!this._gun?.visible && !/melee|knife|tomahawk|boomerang/i.test(this._gunId || '')
   }
 
   // A gun with a scope is in your hand.
@@ -2532,7 +2532,7 @@ export class BuildTryMode {
       return
     }
     const hotbar = this.bm.game?.settings?.hotbar || []
-    const gunIds = hotbar.filter((wid) => wid && weapons.viewmodels[wid] && !/melee|knife|tomahawk/i.test(wid))
+    const gunIds = hotbar.filter((wid) => wid && weapons.viewmodels[wid] && !/melee|knife|tomahawk|boomerang/i.test(wid))
     const picked = play?.active && weapons.viewmodels[play.weaponId] ? play.weaponId : null
     const id = picked || gunIds[0] || (weapons.viewmodels.rifle ? 'rifle' : weapons.current?.id)
     const source = id && weapons.viewmodels[id]

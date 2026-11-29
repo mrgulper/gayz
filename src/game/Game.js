@@ -1859,6 +1859,7 @@ export const WEAPON_ICON_PATHS = {
   voidripper: '<polygon points="13,2 5,13 10,13 8,22 19,10 13,10 15,2" fill="currentColor" stroke="none"/>',
   gpmg: '<line x1="2" y1="12" x2="22" y2="12"/><rect x="6" y="10" width="7" height="4"/><line x1="18" y1="12" x2="17" y2="17"/><line x1="19" y1="12" x2="21" y2="17"/><line x1="2" y1="12" x2="2" y2="16"/>',
   tomahawk: '<line x1="4" y1="20" x2="16" y2="6"/><path d="M14 4l6 2-2 6-3-4z" fill="currentColor" stroke="none"/>',
+  boomerang: '<path d="M4 18L13 5l3 2-7 9 10 1v3z" fill="currentColor" stroke="none"/>',
 }
 
 

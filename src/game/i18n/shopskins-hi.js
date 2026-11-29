@@ -197,4 +197,9 @@ export default {
   lookRideGold: "सोना",
   lookRideNeon: "नियॉन",
   lookRideRainbow: "इंद्रधनुष",
+  shopWeaponsHeading: "हथियार",
+  shopWeaponOwned: "आपका है",
+  shopWeaponHave: "{name} पहले से आपका है",
+  shopWeaponBought: "{name} अब आपका है - इसे हथियार चुनने में चुनें",
+  weaponInShopTag: "दुकान में",
 }

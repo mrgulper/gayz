@@ -281,7 +281,8 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     const pick = document.getElementById('play-weapon-pick')
     const out = {
       pickerShown: getComputedStyle(pick).display !== 'none',
-      // Coming Soon guns (COMING_SOON_WEAPONS) are shown but can't be picked.
+      // Coming Soon guns (COMING_SOON_WEAPONS) and the Boomerang (Shop >
+      // Weapons, not bought) are shown but can't be picked.
       cards: pick.querySelectorAll('[data-play-weapon]').length,
       soon: pick.querySelectorAll('.pwp-soon[disabled]').length,
       waitsForPick: s._picking === true,
@@ -315,7 +316,7 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 10, soon: 5, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 10, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
 })
 
 test('View Distance hides far chunks and zombies are drawn in one batch', async ({ page }) => {

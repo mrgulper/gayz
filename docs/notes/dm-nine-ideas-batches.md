@@ -21,7 +21,7 @@ Gaymi's answers (2026-11-29):
 3. **Moving map parts + traps** - DONE. New map Factory (`DeathmatchFactory.js`, `FACTORY_MACHINES`) + `DeathmatchMachines.js` (`dm.machines`): 4 elevators, 4 sliders over two trenches, a spinning bridge over the Pit, 2 trapdoors + 2 spike floors with red buttons (shoot or hit; grey while reloading). Trap kill = presser's (enemies only), feed icon. Bots press buttons, don't plan over moving parts. Offline reach check passed (all 28 spawns, no moving parts needed). Details: `map-and-world/game-modes-and-servers.md`.
 4. **Paint Wars mode** - DONE. `DeathmatchPaint.js`. Both DMs. Shots paint a plus-shaped splat (team colour in TDM, 10 colours FFA); most painted blocks wins; damage stays on, kills score nothing, blocks don't break in this mode. Bots paint too. Details: `map-and-world/game-modes-and-servers.md`.
 5. **Kart Arena map** - DONE. `DeathmatchKartArena.js` + `DeathmatchKarts.js`. Gaymi's picks: parked karts you hop in/out of, shoot + ram, a raised ring track (a real loop can't be driven). 8 pads, ram 15-60 by speed, bots hop in and ram (35) - guesses. Details: `map-and-world/game-modes-and-servers.md`.
-6. **Boomerang** - new thrown weapon that flies back. Gun shop item (price to guess) + Deathmatch pickup. Not Coming Soon.
+6. **Boomerang** - DONE. Shop > Weapons (homepage Shop, Gaymi's pick; 15,000 coins, guess) + Deathmatch pickup (Classic only, until you die). `ShopWeapons.js`, `PlayThrow._boomStep`. Details: `map-and-world/game-modes-and-servers.md`.
 7. **Fireworks show at camp** - build/launch fireworks, friends nearby see them.
 
 Old unbuilt ideas still waiting: camp checkers, scout drone.

@@ -26,6 +26,7 @@ export default {
   weaponRevolver: 'आउटलॉ',
   weaponGpmg: 'बुलडॉग',
   weaponTomahawk: 'क्लीवर',
+  weaponBoomerang: 'बूमरैंग',
   difficultyEasy: 'आसान',
   difficultyNormal: 'सामान्य',
   difficultyHard: 'कठिन',
