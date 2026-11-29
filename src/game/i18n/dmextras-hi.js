@@ -92,5 +92,7 @@ export default {
   dmPerkTheirs: "पर्क: {name}",
   // Nine-ideas batch 3: the Factory map, its traps.
   dmMapFactory: "फ़ैक्टरी",
+  dmMapKartArena: "कार्ट एरीना",
+  dmKartHint: "नक्शे पर कार्ट खड़े हैं: बैठने के लिए राइट-क्लिक करें या Use दबाएँ, उतरने के लिए झुकें। लोगों से टकराकर उन्हें ठोकें!",
   dmTrapHint: "फ़ैक्टरी: जाल चलाने के लिए लाल बटन पर गोली चलाएँ या मारें!",
 }
