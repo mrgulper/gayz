@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity and Headshots Only are both; the rest are free for all):",
+  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only and Domination are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -66,4 +66,10 @@ export default {
   lgStart: "Low Gravity! Moon jumps and slow falls for everyone. Watch the edges - the void still kills.",
   hsStart: "Headshots Only! Guns only hurt with a head hit - body shots do nothing. Knives and tomahawks still hit anywhere.",
   hsBody: "Body shot - aim for the head!",
+  dmModeDomination: "Domination",
+  domStart: "Domination! Three zones: A, B and C. Stand in one for {s} seconds to take it - it stays yours until an enemy takes it back. Every zone you own is a point a second. First to {n} wins.",
+  domTaking: "Taking {z}: {p}%",
+  domContested: "{z} contested!",
+  domTaken: "Zone {z} is yours!",
+  domLost: "The enemy took zone {z}!",
 }

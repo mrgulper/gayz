@@ -1002,7 +1002,7 @@ export class BuildTryMode {
     // Map pins, yours and the ones shared with you (MapPins.js).
     if (this.bm.survival?.active) this.bm.survival.pins?.draw(ctx, ox, oz, k, s, this._mapEl)
     // A game mode's own dots (Team Deathmatch: your teammates; Hardpoint:
-    // the zone, bigger - d.r).
+    // the zone, bigger - d.r; Domination: A B C - d.label).
     for (const d of this.bm.survival?.party?.ext?.mapDots?.() || []) {
       ctx.beginPath()
       ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45) * (d.r || 1), 0, Math.PI * 2)
@@ -1011,6 +1011,14 @@ export class BuildTryMode {
       ctx.lineWidth = Math.max(1, s / 160)
       ctx.fill()
       ctx.stroke()
+      // (Domination: the zone's letter on its dot.)
+      if (d.label) {
+        ctx.font = `bold ${Math.max(8, Math.round(s / 30))}px sans-serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = '#111'
+        ctx.fillText(d.label, (d.x - ox) * k, (d.z - oz) * k + 0.5)
+      }
     }
     // Where you are, and which way you're looking.
     const px = (x - ox) * k
