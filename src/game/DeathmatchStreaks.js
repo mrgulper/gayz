@@ -9,7 +9,7 @@
 //   hurts every enemy of theirs inside STRIKE_R blocks (STRIKE_DMG each).
 //
 // Each one comes once per life (a death starts the count again). Off in
-// One in the Chamber, Sticks & Stones and Headshots Only (KS_OFF) - it
+// One in the Chamber, Sticks & Stones, Headshots Only and Bonk Arena (KS_OFF) - it
 // would break those modes' idea. Everyone's rewards show in the kill feed
 // for NEWS_S seconds; your own also as a line in the middle.
 //
@@ -29,7 +29,7 @@ export const RADAR_RANGE = 1.5
 export const STRIKE_WAIT = 2
 export const STRIKE_R = 4.5
 export const STRIKE_DMG = 90
-export const KS_OFF = ['oitc', 'sticks', 'headshots']
+export const KS_OFF = ['oitc', 'sticks', 'headshots', 'bonk']
 const NEWS_S = 6
 const NEWS_MAX = 4
 const BOOM_S = 0.6

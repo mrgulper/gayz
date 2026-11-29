@@ -1,6 +1,6 @@
 // 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
 export default {
-  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头和占领区域两种都可以；其余仅限个人混战）：",
+  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头、占领区域和锤击竞技场两种都可以；其余仅限个人混战）：",
   dmModeClassic: "经典",
   dmModeGunGame: "军备竞赛",
   dmModeOitc: "一发入魂",
@@ -71,4 +71,20 @@ export default {
   domContested: "{z} 有争夺！",
   domTaken: "区域 {z} 是你的了！",
   domLost: "敌人占领了区域 {z}！",
+  // Batch 6 (2026-11-28): Bonk Arena, spawn shield, round awards.
+  dmModeBonk: "锤击竞技场",
+  bkStart: "锤击竞技场！每个人都有一把大锤子。它不会伤人——只会把人敲飞。把对手敲进虚空就算击杀。击杀最多者获胜。",
+  dmShieldOn: "出生护盾",
+  dmAwardStreak: "连杀高手",
+  dmAwardStreakV: "连续击杀 {n} 次",
+  dmAwardDamage: "重拳出击",
+  dmAwardDamageV: "{n} 点伤害",
+  dmAwardBonk: "锤击大师",
+  dmAwardBonkV: "敲了 {n} 下",
+  dmAwardSurvivor: "生存专家",
+  dmAwardSurvivorV: "{n} 秒没有死",
+  dmAwardPayback: "以牙还牙",
+  dmAwardPaybackV: "{n} 次复仇击杀",
+  dmAwardFalls: "手滑王",
+  dmAwardFallsV: "掉下去 {n} 次",
 }

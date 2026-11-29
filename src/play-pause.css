@@ -1764,6 +1764,14 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 .dm-board-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-board-head { opacity: 0.7; font-size: 12px; }
 .dm-board-row.mine { background: rgba(255, 210, 63, 0.22); }
+/* Round awards (PartyDeathmatch._awards): up to 3 cards under the board. */
+.dm-awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
+.dm-award { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border-radius: 8px; text-align: center; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); }
+.dm-award.mine { background: rgba(255, 210, 63, 0.22); }
+.dm-award-icon { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 8px currentColor; }
+.dm-award-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+.dm-award-name, .dm-award-val { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-award-val { font-size: 11px; opacity: 0.8; font-weight: 600; }
 /* Team Deathmatch (PartyTeamDeathmatch.js): a red or blue edge on the
    left of each kill-feed line and board row - the killer's / player's team. */
 .dm-feed-row.team-r, .dm-board-row.team-r { box-shadow: inset 4px 0 0 #e8443a; }
@@ -1858,6 +1866,10 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 #dm-top.on { display: flex; }
 #dm-top b { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.1; }
 #dm-top span { font: 700 14px/1 system-ui, sans-serif; opacity: 0.85; }
+/* Spawn shield (PartyDeathmatch): a little glowing tag in the top bar
+   while yours is on. */
+#dm-top .dm-top-shield { display: none; font: 800 13px/1 system-ui, sans-serif; font-style: normal; color: #7fe8ff; text-shadow: 0 0 6px rgba(127, 232, 255, 0.7); }
+#dm-top .dm-top-shield.on { display: inline; }
 /* Zoom + tilt: two sliders and Reset, bottom-left (phones: middle-left,
    above where the move stick usually goes). */
 #play-photo-lens {

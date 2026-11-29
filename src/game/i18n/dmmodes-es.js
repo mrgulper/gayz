@@ -1,6 +1,6 @@
 // Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
 export default {
-  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza y Dominación son para los dos; el resto son todos contra todos):",
+  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza, Dominación y Arena de Martillazos son para los dos; el resto son todos contra todos):",
   dmModeClassic: "Clásico",
   dmModeGunGame: "Carrera de Armas",
   dmModeOitc: "Una en la Recámara",
@@ -71,4 +71,20 @@ export default {
   domContested: "¡{z} en disputa!",
   domTaken: "¡La zona {z} es tuya!",
   domLost: "¡El enemigo tomó la zona {z}!",
+  // Batch 6 (2026-11-28): Bonk Arena, spawn shield, round awards.
+  dmModeBonk: "Arena de Martillazos",
+  bkStart: "¡Arena de Martillazos! Todos tienen un martillo gigante. No hace daño: manda a la gente volando. Échalos al vacío para conseguir una baja. Gana quien tenga más bajas.",
+  dmShieldOn: "Escudo de aparición",
+  dmAwardStreak: "Racha Ardiente",
+  dmAwardStreakV: "{n} bajas seguidas",
+  dmAwardDamage: "Golpe Duro",
+  dmAwardDamageV: "{n} de daño",
+  dmAwardBonk: "Maestro del Martillo",
+  dmAwardBonkV: "{n} martillazos",
+  dmAwardSurvivor: "Superviviente",
+  dmAwardSurvivorV: "{n}s sin morir",
+  dmAwardPayback: "Venganza",
+  dmAwardPaybackV: "{n} bajas de venganza",
+  dmAwardFalls: "Manos de Mantequilla",
+  dmAwardFallsV: "se cayó {n} veces",
 }

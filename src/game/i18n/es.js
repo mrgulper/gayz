@@ -3705,7 +3705,7 @@ export default {
   dmCustomShareFail: "No se pudo enviar tu mapa Personalizado a tus amigos. Inténtalo más tarde.",
   dmCustomLoadFail: "No se pudo cargar el mapa Personalizado del anfitrión.",
   dmMapPick: "Mapa para Todos contra Todos y Combate por Equipos:",
-  dmStreakHint: "Rachas: 3 seguidas = vida completa, 5 = radar, 7 = ataque aéreo (no en Una en la Recámara, Palos y Piedras, Solo Tiros a la Cabeza).",
+  dmStreakHint: "Rachas: 3 seguidas = vida completa, 5 = radar, 7 = ataque aéreo (no en Una en la Recámara, Palos y Piedras, Solo Tiros a la Cabeza, Arena de Martillazos).",
   dmHookHint: "Gancho: apunta a un bloque y pulsa {key:grapple} (móvil: el botón del gancho) para salir disparado allí. Listo otra vez en 6 s. No en Palos y Piedras ni en Último Bloque en Pie.",
   dmWallHint: "Correr por paredes: esprinta y salta junto a una pared mientras avanzas a lo largo de ella para correr por ella 1,5 s. Salta otra vez para impulsarte - encadena de pared en pared.",
   dmHookMiss: "No hay nada donde engancharse",

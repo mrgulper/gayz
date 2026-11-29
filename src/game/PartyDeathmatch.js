@@ -36,6 +36,18 @@
 // under the floor, safe), then you respawn. Kill streaks get a big banner,
 // a bar at the top shows the time left and your place, and a headshot or
 // kill turns the hit marker gold / red (BuildSurvival._hitFeedback).
+//
+// Spawn shield (2026-11-28, Gaymi's pick: 2 seconds): after a respawn you
+// glow in a see-through bubble (everyone sees it) and can't be hurt for
+// SPAWN_SAFE seconds; shooting or swinging ends it early. The top bar says
+// so on your own screen. Synced as `sp` (who's shielded).
+//
+// Round awards (2026-11-28, Gaymi's pick: just for fun, no prizes): the
+// scoreboard at the end shows up to 3 award cards (_awards) - Hot Streak
+// (most kills in a row), Heavy Hitter (most damage; Bonk Arena: Bonk
+// Master, most bonks), Survivor (longest life), Payback (most kills on
+// whoever killed you last), Butterfingers (most falls). The host keeps
+// the counts (stats) and sends the cards as `aw` once the round is over.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -60,7 +72,7 @@ export const DMG_SHARE = 0.65
 export const DMG_MIN = 6
 export const DMG_MAX = 100
 export const HEAD_MULT = 1.5
-export const SPAWN_SAFE = 1.5
+export const SPAWN_SAFE = 2
 export const RESPAWN_S = 5
 const CAM_FLY = 0.6 // seconds the kill cam takes to reach the killer
 const CAM_BACK = 3.2 // blocks the kill cam stays from the killer
@@ -68,6 +80,12 @@ const PARK_DROP = 30 // blocks under the floor your body waits during it
 const FEED_N = 5
 const VOID_DROP = 10 // blocks under the floor that count as fallen into the void
 const THROWN_TAG = 1000 // added to a guest's hit when it was thrown (Sticks & Stones)
+const SAFE_COLOR = 0x7fe8ff
+let SAFE_GEO = null
+// The award cards, in the order they're picked (the first 3 someone won):
+// [key, its swatch colour, smallest value that counts].
+const AWARDS = [['streak', '#ff7a1a', 2], ['damage', '#e8443a', 1], ['bonk', '#ffd23f', 1], ['survivor', '#3ad46a', 5], ['payback', '#b35bff', 1], ['falls', '#7fe8ff', 1]]
+const AWARD_KEYS = { streak: ['dmAwardStreak', 'dmAwardStreakV'], damage: ['dmAwardDamage', 'dmAwardDamageV'], bonk: ['dmAwardBonk', 'dmAwardBonkV'], survivor: ['dmAwardSurvivor', 'dmAwardSurvivorV'], payback: ['dmAwardPayback', 'dmAwardPaybackV'], falls: ['dmAwardFalls', 'dmAwardFallsV'] }
 // A bot's gun: seconds between shots, damage a hit, how far it reaches,
 // and its chance to hit (null: less the further away). Guesses, tuned to
 // about what the one bot gun did before.
@@ -147,6 +165,17 @@ export class PartyDeathmatch {
     this.hp = new Map()
     this.deaths = {}
     this.prot = new Map()
+    // Round awards' counts (host): id -> { dmg, cur, best, life, start,
+    // pay, falls, bonk }; lastKiller: id -> who killed them last.
+    this.stats = {}
+    this.lastKiller = {}
+    this._clock = 0
+    this._aw = null // the award cards once the round is over
+    // Spawn shields: who's shielded (a guest's copy from the host), and
+    // their bubbles.
+    this._safe = new Set()
+    this._safeSent = 0
+    this._bubbles = new Map()
     this.feed = [] // { n, k (killer), v (victim), w (the killer's weapon) }
     this.feedN = 0
     this._builtFor = ''
@@ -172,7 +201,7 @@ export class PartyDeathmatch {
     document.body.appendChild(this._streakEl)
     this._topEl = document.createElement('div')
     this._topEl.id = 'dm-top'
-    this._topEl.innerHTML = '<b></b><span></span>'
+    this._topEl.innerHTML = '<b></b><span></span><em class="dm-top-shield"></em>'
     document.body.appendChild(this._topEl)
   }
 
@@ -366,6 +395,10 @@ export class PartyDeathmatch {
     this.hp = new Map(people.map((p) => [p.id, DM_HP]))
     this.deaths = {}
     this.prot.clear()
+    this.stats = {}
+    this.lastKiller = {}
+    this._aw = null
+    for (const p of people) this._stat(p.id).start = this._clock
     this.feed = []
     this.streaks.reset()
     this.hook.reset()
@@ -395,7 +428,9 @@ export class PartyDeathmatch {
 
   // A bot on a grappling hook zips instead of walking (PartyModes asks).
   // ...and one on a wall runs along it (DeathmatchWallRun.js).
+  // (Bonk Arena: a knocked bot flies on first.)
   moveBot(b, dt) {
+    this.rules?.knockBot?.(b, dt)
     return this.hook.moveBot(b, dt) || this.wall.moveBot(b, dt)
   }
 
@@ -408,15 +443,51 @@ export class PartyDeathmatch {
     return false
   }
 
-  // A hit on `id` by `by` (where it runs).
+  // A hit on `id` by `by` (where it runs). Hitting someone ends your own
+  // spawn shield.
   _hit(id, amount, by) {
     const pm = this.pm
-    if (pm.phase !== 'play' || !this.hp.has(id) || !this.hp.has(by) || !this._foe(by, id) || this.prot.has(id)) return
+    if (pm.phase !== 'play' || !this.hp.has(id) || !this.hp.has(by) || !this._foe(by, id)) return
+    this._endSafe(by)
+    if (this.prot.has(id)) return
     // Spectating: nothing can hurt you (PlaySpectate.js).
     if (id === pm.myId && this.s.spectating) return
     amount = this.rules?.hitAmount?.(amount, by, id) ?? amount
-    this.hp.set(id, Math.max(0, this.hp.get(id) - amount))
+    const before = this.hp.get(id)
+    this.hp.set(id, Math.max(0, before - amount))
+    this._stat(by).dmg += before - this.hp.get(id)
     if (this.hp.get(id) <= 0) this._kill(id, by)
+  }
+
+  // The award counts for `id` (made the first time it's asked).
+  _stat(id) {
+    if (!this.stats[id]) this.stats[id] = { dmg: 0, cur: 0, best: 0, life: 0, start: this._clock, pay: 0, falls: 0, bonk: 0 }
+    return this.stats[id]
+  }
+
+  // `id` died: their life so far counts for Survivor; the next starts
+  // when they're back in (a player watches the kill cam first).
+  _endLife(id, bot) {
+    const st = this._stat(id)
+    st.life = Math.max(st.life, this._clock - st.start)
+    st.start = this._clock + (bot ? 0 : RESPAWN_S)
+    st.cur = 0
+  }
+
+  // `id` shot or swung: their spawn shield is gone (not the kill cam's
+  // safe time - that's longer than SPAWN_SAFE).
+  _endSafe(id) {
+    const left = this.prot.get(id)
+    if (left !== undefined && left <= SPAWN_SAFE + 0.01) this.prot.delete(id)
+  }
+
+  // Who has a spawn shield on: from the safe times here, from the host's
+  // list on a guest.
+  _safeIds() {
+    if (!this.pm.runs) return this._safe
+    const out = new Set()
+    for (const [id, left] of this.prot) if (left <= SPAWN_SAFE + 0.01) out.add(id)
+    return out
   }
 
   _kill(id, by) {
@@ -428,6 +499,16 @@ export class PartyDeathmatch {
     this.deaths[id] = (this.deaths[id] || 0) + 1
     this.hp.set(id, DM_HP)
     const b = pm.bots.get(id)
+    // The award counts: a streak, a life, a payback.
+    const st = this._stat(by)
+    st.cur++
+    st.best = Math.max(st.best, st.cur)
+    if (this.lastKiller[by] === id) {
+      st.pay++
+      delete this.lastKiller[by]
+    }
+    this.lastKiller[id] = by
+    this._endLife(id, !!b)
     // Where they died (before a bot respawns).
     const p = pm._people().find((q) => q.id === id)
     const at = p ? { x: p.x, y: p.y, z: p.z } : null
@@ -460,13 +541,18 @@ export class PartyDeathmatch {
   // `id` fell into the void past the edge (2026-11-16, Gaymi: "falling
   // off = you die and respawn"): a death, nobody's kill. In the feed the
   // faller is both sides of the line (k === v), shown as "fell".
+  // (Bonk Arena: knocked off by someone = their kill.)
   _fell(id) {
     const pm = this.pm
     if (pm.phase !== 'play' || !this.hp.has(id) || this.prot.has(id)) return
     if (id === pm.myId && this.s.spectating) return
+    const by = this.rules?.fellBy?.(id)
+    if (by && by !== id && this.hp.has(by)) return this._kill(id, by)
     this.deaths[id] = (this.deaths[id] || 0) + 1
     this.hp.set(id, DM_HP)
     const b = pm.bots.get(id)
+    this._stat(id).falls++
+    this._endLife(id, !!b)
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: id, v: id })
     this.feed = this.feed.slice(-FEED_N)
@@ -499,11 +585,19 @@ export class PartyDeathmatch {
         if (f.k === 'me') f.k = myId
         if (f.v === 'me') f.v = myId
       }
+      for (const o of [this.stats, this.lastKiller]) {
+        if (o.me) o[myId] = o.me
+        delete o.me
+      }
+      for (const [v, by] of Object.entries(this.lastKiller)) if (by === 'me') this.lastKiller[v] = myId
+      if (this.prot.has('me')) this.prot.set(myId, this.prot.get('me'))
+      this.prot.delete('me')
       this.streaks.rename('me', myId)
       this.hook.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
+    this._clock += dt
     this.blocks.update(dt)
     this.streaks.run(dt)
     const ids = new Set(people.map((p) => p.id))
@@ -518,6 +612,7 @@ export class PartyDeathmatch {
       this.hp.set(p.id, DM_HP)
       k[p.id] = k[p.id] || 0
       this.prot.set(p.id, SPAWN_SAFE)
+      this._stat(p.id).start = this._clock
       if (p.bot) this.placeBot(p.bot)
     }
     for (const [id, left] of this.prot) {
@@ -561,6 +656,7 @@ export class PartyDeathmatch {
       b.faceT = 0.7
       const d = Math.hypot(foe.x - b.x, foe.z - b.z)
       pm._botFired(b, me)
+      this._endSafe(b.id)
       this.rules?.onBotFired?.(b)
       let chance = gun.hit ?? Math.max(0.15, Math.min(0.5, 0.55 - d / 60))
       let dmg = Math.round(rand(gun.dmg))
@@ -783,6 +879,12 @@ export class PartyDeathmatch {
     // (Builder Wars: blocks people built too.)
     const onArena = !!wall?.existingBlock && wall.t <= reach && this.blocks.isHittable(...wall.existingBlock)
     if (pm.phase !== 'play' || !this.hp.has(pm.myId) || this._cam) return onArena ? { block: true } : false
+    // Firing ends my spawn shield (a guest tells the host).
+    if (pm.runs) this._endSafe(pm.myId)
+    else if (this._safe.has(pm.myId) && performance.now() - this._safeSent > 1000) {
+      this._safeSent = performance.now()
+      this.s.net?.queueHit('dsafe', 0)
+    }
     const B = this.B
     const box = new THREE.Box3()
     const hit = new THREE.Vector3()
@@ -822,7 +924,8 @@ export class PartyDeathmatch {
       this._hit(best.id, amount, pm.myId)
       this.lastThrown = false
     } else this.s.net?.queueHit(`d${best.id}`, this._throwing && this.rules?.tellsThrown ? amount + THROWN_TAG : amount)
-    this.s.damageNumbers?.show(best.x, best.y + MOB_HEIGHT, best.z, amount)
+    // (Bonk Arena: no damage, so no number.)
+    if (!this.rules?.noDamage) this.s.damageNumbers?.show(best.x, best.y + MOB_HEIGHT, best.z, amount)
     // For the hit marker: gold on a headshot, red on a kill (a guest's
     // kill only shows once the host has it - "You killed").
     return { head, kill: (this.deaths[best.id] || 0) > before }
@@ -854,6 +957,8 @@ export class PartyDeathmatch {
     if (id.startsWith('db:')) return this.blocks.remote(id)
     // A guest fell into the void (only ever about themselves).
     if (id === 'dfell') return this._fell(String(h.by || ''))
+    // A guest fired: their spawn shield ends.
+    if (id === 'dsafe') return this._endSafe(String(h.by || ''))
     if (id[0] !== 'd') return
     // A thrown hit comes THROWN_TAG higher (Sticks & Stones).
     let dmg = Number(h.dmg) || 0
@@ -878,6 +983,7 @@ export class PartyDeathmatch {
     this.streaks.draw(dt)
     this.hook.update(dt)
     this.wall.update(dt)
+    this._drawSafe()
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId},${this.mapId === CUSTOM_MAP ? this._custom?.hash : ''}`
     if (this._builtFor === key) return
@@ -928,6 +1034,82 @@ export class PartyDeathmatch {
     // The void round the uneven edge.
     buildEdge(map, { put, box })
     bm._suppressUndoRecording = false
+  }
+
+  // A see-through glowing bubble round everyone with a spawn shield (your
+  // own is round you too - from inside it can't be seen).
+  _drawSafe() {
+    const pm = this.pm
+    const B = this.B
+    const ids = pm.phase === 'play' ? this._safeIds() : null
+    const pulse = 0.16 + 0.08 * Math.sin(performance.now() / 160)
+    if (ids?.size) {
+      for (const p of pm._people()) {
+        if (!ids.has(p.id)) continue
+        let m = this._bubbles.get(p.id)
+        if (!m) {
+          SAFE_GEO = SAFE_GEO || new THREE.SphereGeometry(1, 20, 14)
+          m = new THREE.Mesh(SAFE_GEO, new THREE.MeshBasicMaterial({ color: SAFE_COLOR, transparent: true, opacity: 0.2, depthWrite: false }))
+          m.renderOrder = 2
+          this.s.bm.scene.add(m)
+          this._bubbles.set(p.id, m)
+        }
+        m.position.set(p.x * B, (p.y + MOB_HEIGHT / 2) * B, p.z * B)
+        m.scale.setScalar(1.25 * B)
+        m.material.opacity = pulse
+        m.userData.on = true
+      }
+    }
+    for (const [id, m] of this._bubbles) {
+      if (m.userData.on) {
+        m.userData.on = false
+        continue
+      }
+      this.s.bm.scene.remove(m)
+      m.material.dispose()
+      this._bubbles.delete(id)
+    }
+  }
+
+  // The round's award cards (host): the first 3 of AWARDS someone won.
+  _awards() {
+    const ids = Object.keys(this._kills()).filter((id) => this.hp.has(id) || this.stats[id])
+    const st = (id) => this.stats[id] || {}
+    const val = {
+      streak: (id) => st(id).best || 0,
+      damage: (id) => (this.mode === 'bonk' ? 0 : st(id).dmg || 0),
+      bonk: (id) => (this.mode === 'bonk' ? st(id).bonk || 0 : 0),
+      survivor: (id) => Math.max(st(id).life || 0, this.hp.has(id) && st(id).start !== undefined ? this._clock - st(id).start : 0),
+      payback: (id) => st(id).pay || 0,
+      falls: (id) => st(id).falls || 0,
+    }
+    const out = []
+    for (const [key, , min] of AWARDS) {
+      if (out.length >= 3) break
+      let best = ''
+      let top = 0
+      for (const id of ids) {
+        const v = val[key](id)
+        if (v > top) {
+          top = v
+          best = id
+        }
+      }
+      if (best && top >= min) out.push({ key, id: best, v: Math.round(top) })
+    }
+    return out
+  }
+
+  // The cards to show: made once the round is over (host), the host's on
+  // a guest.
+  _awardList() {
+    const pm = this.pm
+    if (pm.phase !== 'end') {
+      if (pm.runs) this._aw = null
+      return []
+    }
+    if (pm.runs && !this._aw) this._aw = this._awards()
+    return this._aw || []
   }
 
   _goTo(at) {
@@ -1148,6 +1330,8 @@ export class PartyDeathmatch {
       place = t('dmPlace', { n: i < 0 ? rows.length : i + 1, total: rows.length })
       key = `${time}|${place}`
     }
+    const shield = show && this._safeIds().has(pm.myId) && !this._cam ? t('dmShieldOn') : ''
+    key += `|${shield}`
     if (key === this._topKey) return
     this._topKey = key
     // Just under the mode's line at the top (the stats strip covers the
@@ -1158,7 +1342,10 @@ export class PartyDeathmatch {
     if (this._topEl.style.top !== y) this._topEl.style.top = y
     this._topEl.classList.toggle('on', show)
     this._topEl.firstChild.textContent = time
-    this._topEl.lastChild.textContent = place
+    this._topEl.querySelector('span').textContent = place
+    const em = this._topEl.querySelector('.dm-top-shield')
+    em.textContent = shield
+    em.classList.toggle('on', !!shield)
   }
 
   _renderFeed() {
@@ -1231,7 +1418,8 @@ export class PartyDeathmatch {
     const show = pm.phase === 'end'
     this._boardEl.classList.toggle('on', show)
     const rows = show ? this._boardRows() : []
-    const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${r.d}`).join(',')}`
+    const aw = show ? this._awardList() : []
+    const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
     if (key === this._boardKey) return
     this._boardKey = key
     if (!show) return this._boardEl.replaceChildren()
@@ -1248,6 +1436,27 @@ export class PartyDeathmatch {
     const title = document.createElement('h3')
     title.textContent = this._boardTitle()
     this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
+    if (!aw.length) return
+    // The award cards under the board.
+    const cards = document.createElement('div')
+    cards.className = 'dm-awards'
+    for (const a of aw) {
+      const card = document.createElement('div')
+      card.className = `dm-award${a.id === pm.myId ? ' mine' : ''}`
+      const swatch = document.createElement('b')
+      swatch.className = 'dm-award-icon'
+      swatch.style.background = AWARDS.find((x) => x[0] === a.key)?.[1] || '#fff'
+      card.appendChild(swatch)
+      const bits = [['span', 'dm-award-title', t(AWARD_KEYS[a.key][0])], ['span', 'dm-award-name', pm._name(a.id)], ['span', 'dm-award-val', t(AWARD_KEYS[a.key][1], { n: a.v })]]
+      for (const [tag, cls, text] of bits) {
+        const el = document.createElement(tag)
+        el.className = cls
+        el.textContent = text
+        card.appendChild(el)
+      }
+      cards.appendChild(card)
+    }
+    this._boardEl.appendChild(cards)
   }
 
   // The board's rows, best first.
@@ -1308,7 +1517,8 @@ export class PartyDeathmatch {
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
+    const aw = this._awardList()
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
   }
 
   apply(d) {
@@ -1320,6 +1530,10 @@ export class PartyDeathmatch {
     if (d.hp && typeof d.hp === 'object') this.hp = new Map(Object.entries(d.hp).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (Number.isFinite(d.kn)) this.feedN = d.kn
+    if (!this.pm.runs) {
+      this._safe = new Set(typeof d.sp === 'string' && d.sp ? d.sp.split(',').filter(ok) : [])
+      this._aw = typeof d.aw === 'string' ? d.aw.split(';').map((r) => r.split(',')).filter((a) => a.length === 3 && AWARD_KEYS[a[0]] && ok(a[1])).slice(0, 3).map(([key, id, v]) => ({ key, id, v: Math.max(0, Math.round(Number(v) || 0)) })) : null
+    }
     if (!this.pm.runs) this.blocks.apply(d.bk)
     if (!this.pm.runs) this.streaks.apply(d.ks, ok)
     if (!this.pm.runs) this.hook.apply(d.gk, ok)
@@ -1334,6 +1548,11 @@ export class PartyDeathmatch {
   dispose() {
     if (this._cam) this._endCam(false)
     this.rules?.dispose?.()
+    for (const m of this._bubbles.values()) {
+      this.s.bm.scene.remove(m)
+      m.material.dispose()
+    }
+    this._bubbles.clear()
     this.streaks.dispose()
     this.hook.dispose()
     this.wall.dispose()
