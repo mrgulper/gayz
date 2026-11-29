@@ -1733,6 +1733,8 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   max-width: 100%;
 }
 .dm-feed-row.mine { border-color: #ffd23f; }
+/* A kill-streak reward's line (DeathmatchStreaks.js). */
+.dm-feed-streak { font-style: italic; color: #ffd23f; }
 /* Killer's face + name, the weapon, the one who died (2026-11-28). */
 .dm-feed-row { display: flex; align-items: center; gap: 6px; }
 .dm-feed-face { width: 20px; height: 20px; flex: none; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }

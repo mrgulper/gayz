@@ -1338,3 +1338,78 @@ test('Deathmatch: bot difficulty picker', async ({ page }) => {
   })
   expect(r).toEqual({ defaultNormal: true, labels: true, easy: true, clampHigh: true, clampLow: true, hard: true, botsUseIt: true })
 })
+
+// Kill-streak rewards (2026-11-28, DeathmatchStreaks.js): 3 in a row =
+// Full Health, 5 = Radar (red dots on the minimap), 7 = Air Strike (a
+// ring, then a blast); bots get them too; off in a few modes.
+test('Deathmatch: kill-streak rewards', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const me = pm.myId
+    const K = D.streaks
+    const bots = [...pm.bots.keys()]
+    const kill = (id, by) => { D.prot.clear(); D._hit(id, 100, by) }
+    out.hint = /Full Health/.test(document.getElementById('hub-dm-streak-hint')?.textContent || '')
+    // 3 in a row: back to full health.
+    for (let i = 0; i < 2; i++) kill(bots[i], me)
+    D.hp.set(me, 30)
+    kill(bots[2], me)
+    pm.update(0.05)
+    out.heal = K.n[me] === 3 && D.hp.get(me) === 100 && [...document.querySelectorAll('#dm-feed .dm-feed-streak')].some((e) => /Full Health/.test(e.textContent))
+    // 5: Radar - every enemy on my minimap, in red.
+    kill(bots[3], me)
+    kill(bots[4], me)
+    out.radar = K.radar.get(me) === 15 && D.mapDots().filter((d) => d.color === 0xff3b3b).length === 7
+    // 7: an Air Strike on the enemy I'm looking at; it goes off and hurts them.
+    kill(bots[5], me)
+    const tg = pm.bots.get(bots[6])
+    const at = s.bodyPos()
+    s.bm._yaw = Math.atan2(-(tg.x - at.x), -(tg.z - at.z))
+    kill(bots[0], me)
+    out.strikeAimed = K.strikes.length === 1 && K.news.at(-1)?.tg === bots[6]
+    D.prot.clear()
+    const pos = { x: K.strikes[0].x, y: K.strikes[0].y, z: K.strikes[0].z }
+    const before = D.deaths[bots[6]] || 0
+    const tb = pm.bots.get(bots[6])
+    Object.assign(tb, pos)
+    tb.shotIn = 99
+    D.streaks.draw(0.05)
+    out.ring = K._fx.size === 1
+    K.run(2.1)
+    out.blast = K.strikes.length === 0 && ((D.deaths[bots[6]] || 0) > before || D.hp.get(bots[6]) <= 10)
+    D.streaks.draw(0.05)
+    out.boom = K._fx.size === 0 && K._booms.length === 1
+    // Dying starts again; Radar goes.
+    kill(me, bots[1])
+    out.reset = !K.n[me] && !K.radar.has(me) && K.n[bots[1]] === 1
+    // Bots get them too.
+    for (let i = 0; i < 2; i++) kill(bots[2 + i], bots[1])
+    out.botHeal = K.n[bots[1]] === 3 && K.news.some((w) => w.id === bots[1] && w.lvl === 3)
+    // The sync carries it.
+    const snap = D.snap()
+    K.n = {}
+    K.apply(snap.ks, () => true)
+    out.sync = K.n[bots[1]] === 3
+    // Off in One in the Chamber.
+    D._useMode('oitc')
+    K.n = {}
+    for (let i = 0; i < 3; i++) kill(bots[2 + i], me)
+    out.offInOitc = !K.news.some((w) => w.id === me && w.n > snap.ks.wn) && D.hp.get(me) !== undefined
+    return out
+  })
+  expect(r).toEqual({ hint: true, heal: true, radar: true, strikeAimed: true, ring: true, blast: true, boom: true, reset: true, botHeal: true, sync: true, offInOitc: true })
+})

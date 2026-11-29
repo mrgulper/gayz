@@ -119,7 +119,7 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     const mine = pm.myTeam
     const zone = this.rules?.mapDots?.() || []
     if (!mine || pm.phase !== 'play') return zone
-    return [...zone, ...pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))]
+    return [...zone, ...this.streaks.radarDots(), ...pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))]
   }
 
   markColor(id) {
