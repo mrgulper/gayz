@@ -85,6 +85,19 @@ const NAV_EVERY = 0.4 // seconds between a bot's path checks
 const NAV_REBUILD_MS = 1000 // the bots' map of the ground is redone at most this often after blocks break
 export const CAREFUL_SHARE = 0.5 // bots that never walk off an edge (the rest can fall)
 
+// Bot difficulty (2026-11-28, Game Mode > Deathmatch, settings.dmBotSkill):
+// a percent, Easy 50 / Normal 100 / Hard 150 or Custom 25-200. It scales a
+// bot's chance to hit (capped at BOT_HIT_CAP) and how fast it fires (by its
+// square root, so Hard isn't a machine gun). Damage stays the same. Guessed
+// numbers. The host's pick runs everyone's bots.
+export const BOT_SKILL_MIN = 25
+export const BOT_SKILL_MAX = 200
+const BOT_HIT_CAP = 0.9
+export function dmBotSkill(v) {
+  const n = Math.round(Number(v))
+  return Number.isFinite(n) ? Math.max(BOT_SKILL_MIN, Math.min(BOT_SKILL_MAX, n)) : 100
+}
+
 const rand = ([a, b]) => a + Math.random() * (b - a)
 
 export class PartyDeathmatch {
@@ -103,6 +116,8 @@ export class PartyDeathmatch {
     this.mode = 'classic'
     this.rules = null
     this._useMode(pm.runs ? pm.s?.bm?.game?.settings?.dmVariant : 'classic')
+    // How good the bots are (1 = Normal); only matters where bots run.
+    this.botSkill = (pm.runs ? dmBotSkill(pm.s?.bm?.game?.settings?.dmBotSkill) : 100) / 100
     this.waitS = 0
     this._cam = null
     this._streak = 0
@@ -439,7 +454,7 @@ export class PartyDeathmatch {
       const gun = BOT_GUNS[b.w] || BOT_GUNS.rifle
       b.shotIn -= dt
       if (b.shotIn > 0) continue
-      b.shotIn = rand(gun.every)
+      b.shotIn = rand(gun.every) / Math.sqrt(this.botSkill || 1)
       const foe = this._target(b, people, gun.range)
       if (!foe) continue
       b.aim = foe.id
@@ -454,6 +469,7 @@ export class PartyDeathmatch {
       // (Headshots Only: fewer hits, each one to the head.)
       const own = this.rules?.botShot?.(b, chance, dmg)
       if (own) ({ chance, dmg } = own)
+      chance = Math.min(BOT_HIT_CAP, chance * (this.botSkill || 1))
       if (Math.random() < chance) this._hit(foe.id, dmg, b.id)
     }
     this.rules?.run?.(people, dt)
