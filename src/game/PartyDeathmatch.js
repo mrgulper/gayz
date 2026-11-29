@@ -93,6 +93,7 @@ import { DeathmatchPing } from './DeathmatchPing.js'
 import { DeathmatchAnnouncer, dmRoundMin, dmKillTarget, NO_TARGET } from './DeathmatchRound.js'
 import { DeathmatchBotChat } from './DeathmatchBotChat.js'
 import { DeathmatchNight } from './DeathmatchNight.js'
+import { DeathmatchLoadout } from './DeathmatchLoadout.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -210,6 +211,8 @@ export class PartyDeathmatch {
     this.powerOn = st.dmPowerUps !== false
     // Nine-ideas batch 1: the Time and Weather rows, Lights Out.
     this.night = new DeathmatchNight(this)
+    // Batch 2: your gun + one perk (DeathmatchLoadout.js), Classic only.
+    this.loadout = new DeathmatchLoadout(this)
     this.announce = new DeathmatchAnnouncer(this)
     this.botChat = new DeathmatchBotChat(this)
     this.waitS = 0
@@ -248,7 +251,7 @@ export class PartyDeathmatch {
     // countdown.
     this._camEl = document.createElement('div')
     this._camEl.id = 'dm-killcam'
-    this._camEl.innerHTML = '<div class="dm-kc-by"></div><div class="dm-kc-name"></div><div class="dm-kc-hp"><i></i></div><div class="dm-kc-time"></div>'
+    this._camEl.innerHTML = '<div class="dm-kc-by"></div><div class="dm-kc-name"></div><div class="dm-kc-hp"><i></i></div><div class="dm-kc-perk"></div><div class="dm-kc-time"></div>'
     document.body.appendChild(this._camEl)
     this._streakEl = document.createElement('div')
     this._streakEl.id = 'dm-streak'
@@ -265,6 +268,21 @@ export class PartyDeathmatch {
 
   get maxHp() {
     return DM_HP
+  }
+
+  // Full health for `id` (a Tough perk has more - DeathmatchLoadout).
+  maxHpFor(id) {
+    return this.loadout ? this.loadout.maxHpFor(id, DM_HP) : DM_HP
+  }
+
+  // My health bar's full (BuildSurvival._renderHud).
+  myMaxHp() {
+    return this.maxHpFor(this.pm.myId)
+  }
+
+  // My reload time's share (Quick Reload perk; BuildSurvival._reloadTime).
+  reloadMult() {
+    return this.loadout.reloadMult()
   }
 
   // Endless ammo (you still reload) - not in One in the Chamber.
@@ -545,7 +563,7 @@ export class PartyDeathmatch {
 
   begin(people) {
     this.overtime = false
-    this.hp = new Map(people.map((p) => [p.id, DM_HP]))
+    this.hp = new Map(people.map((p) => [p.id, this.maxHpFor(p.id)]))
     this.deaths = {}
     this.prot.clear()
     this.stats = {}
@@ -661,7 +679,7 @@ export class PartyDeathmatch {
     // (Kill Confirmed: the tag scores, not the kill.)
     if (!this.rules?.noKillScore) this._scored(by)
     this.deaths[id] = (this.deaths[id] || 0) + 1
-    this.hp.set(id, DM_HP)
+    this.hp.set(id, this.maxHpFor(id))
     const b = pm.bots.get(id)
     // The award counts: a streak, a life, a payback.
     const st = this._stat(by)
@@ -720,7 +738,7 @@ export class PartyDeathmatch {
     const by = this.rules?.fellBy?.(id)
     if (by && by !== id && this.hp.has(by)) return this._kill(id, by)
     this.deaths[id] = (this.deaths[id] || 0) + 1
-    this.hp.set(id, DM_HP)
+    this.hp.set(id, this.maxHpFor(id))
     const b = pm.bots.get(id)
     this._stat(id).falls++
     delete this._dmgOn[id]
@@ -775,6 +793,7 @@ export class PartyDeathmatch {
       this.hook.rename('me', myId)
       this.power.rename('me', myId)
       this.botChat.rename('me', myId)
+      this.loadout.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
@@ -790,10 +809,11 @@ export class PartyDeathmatch {
       delete k[id]
       delete this.deaths[id]
       delete this._dmgOn[id]
+      this.loadout.of.delete(id)
     }
     for (const p of people) {
       if (this.hp.has(p.id) || this.isOut(p.id)) continue
-      this.hp.set(p.id, DM_HP)
+      this.hp.set(p.id, this.maxHpFor(p.id))
       k[p.id] = k[p.id] || 0
       this.prot.set(p.id, SPAWN_SAFE)
       this._stat(p.id).start = this._clock
@@ -1140,7 +1160,8 @@ export class PartyDeathmatch {
   // (Speed pickup: faster.)
   speed() {
     // (Infected: zombies run faster.)
-    return this._cam || this.finalCam.on || this.isOut(this.pm.myId) ? 0 : this.power.speedFor(this.pm.myId) * (this.rules?.speedFor?.(this.pm.myId) ?? 1)
+    // (Fast Run perk: a bit faster - DeathmatchLoadout.)
+    return this._cam || this.finalCam.on || this.isOut(this.pm.myId) ? 0 : this.power.speedFor(this.pm.myId) * (this.rules?.speedFor?.(this.pm.myId) ?? 1) * this.loadout.speedMult()
   }
 
   // Snowball Fight: a click always throws (BuildSurvival.shoot).
@@ -1158,6 +1179,8 @@ export class PartyDeathmatch {
     if (id === 'dfell') return this._fell(String(h.by || ''))
     // A guest's Team Deathmatch ping.
     if (id.startsWith('dp:')) return this.ping.remote(h)
+    // A guest's loadout perk.
+    if (id.startsWith('dlo:')) return this.loadout.remote(id.slice(4), String(h.by || ''))
     // A guest fired: their spawn shield ends.
     if (id === 'dsafe') return this._endSafe(String(h.by || ''))
     if (id[0] !== 'd') return
@@ -1173,7 +1196,7 @@ export class PartyDeathmatch {
   myHp() {
     const pm = this.pm
     if (pm.phase !== 'play') return null
-    return this.hp.get(pm.myId) ?? DM_HP
+    return this.hp.get(pm.myId) ?? this.maxHpFor(pm.myId)
   }
 
   // --- every screen ---
@@ -1181,6 +1204,7 @@ export class PartyDeathmatch {
   draw(dt) {
     const pm = this.pm
     this.rules?.draw?.(dt)
+    this.loadout.draw()
     this.streaks.draw(dt)
     this.hook.update(dt)
     this.wall.update(dt)
@@ -1361,7 +1385,8 @@ export class PartyDeathmatch {
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
       this._seenFeed = this.feedN
-      this._myHp = DM_HP
+      this.loadout.spawned()
+      this._myHp = this.maxHpFor(me)
     }
     if (pm.phase === 'play') {
       // I died: the kill cam, then back in at a spawn point.
@@ -1369,7 +1394,7 @@ export class PartyDeathmatch {
         const by = [...this.feed].reverse().find((f) => f.v === me)?.k
         this._fellSent = 0
         this._startCam(by === me ? '' : by)
-        this._myHp = DM_HP
+        this._myHp = this.maxHpFor(me)
         this._career('dmDeaths', deaths - this._myDeaths)
       }
       if (this._cam) this._runCam()
@@ -1402,7 +1427,7 @@ export class PartyDeathmatch {
     // Hit: a thump, and the health bar moves.
     const mine = this.hp.get(me)
     if (pm.phase === 'play' && mine !== undefined && mine !== this._myHp) {
-      if (mine < (this._myHp ?? DM_HP)) {
+      if (mine < (this._myHp ?? this.maxHpFor(me))) {
         try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
       }
       this._myHp = mine
@@ -1518,15 +1543,17 @@ export class PartyDeathmatch {
       cam.position.copy(c.from)
     }
     // The card: their name (in their team colour), health, the countdown.
-    const hp = this.hp.get(c.by) ?? DM_HP
+    const hp = this.hp.get(c.by) ?? this.maxHpFor(c.by)
     const left = Math.ceil(RESPAWN_S - gone)
-    const key = `${c.by}|${hp}|${out ? 'out' : left}`
+    const perk = this.loadout.name(this.loadout.perkOf(c.by))
+    const key = `${c.by}|${hp}|${perk}|${out ? 'out' : left}`
     if (key === c.shown) return
     c.shown = key
     const name = this._camEl.querySelector('.dm-kc-name')
     name.textContent = c.by ? pm._name(c.by) : t('dmFellVoid')
     name.className = `dm-kc-name${this._teamOf(c.by) ? ` team-${this._teamOf(c.by)}` : ''}`
-    this._camEl.querySelector('.dm-kc-hp i').style.width = `${Math.max(0, Math.min(100, (hp / DM_HP) * 100))}%`
+    this._camEl.querySelector('.dm-kc-hp i').style.width = `${Math.max(0, Math.min(100, (hp / this.maxHpFor(c.by)) * 100))}%`
+    this._camEl.querySelector('.dm-kc-perk').textContent = perk ? t('dmPerkTheirs', { name: perk }) : ''
     this._camEl.querySelector('.dm-kc-time').textContent = out ? t('oitcOut') : t('dmRespawnIn', { n: left })
   }
 
@@ -1535,7 +1562,11 @@ export class PartyDeathmatch {
     this.s.bm.tryMode.hideGun = false
     this.s.bm.tryMode.camHeld = false
     this._camEl.classList.remove('on')
-    if (respawn) this._goTo(this._spawnFor(this.pm.myId))
+    if (respawn) {
+      // A perk picked during the round starts now.
+      this.loadout.spawned()
+      this._goTo(this._spawnFor(this.pm.myId))
+    }
   }
 
   // --- lifetime numbers for Profile (Game.careerStats) ---
@@ -1814,7 +1845,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap() }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out) }
   }
 
   apply(d) {
@@ -1844,6 +1875,7 @@ export class PartyDeathmatch {
       if (d.kt !== undefined) this.killTarget = dmKillTarget(d.kt)
       if (d.po !== undefined) this.powerOn = d.po !== 0
       this.night.apply(d.tw)
+      this.loadout.apply(d.lo, ok)
     }
     if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
@@ -1874,6 +1906,7 @@ export class PartyDeathmatch {
     this.finalCam.dispose()
     this.announce.dispose()
     this.night.dispose()
+    this.loadout.dispose()
     this._saveCareer()
     this.blocks.forget()
     this._feedEl.remove()

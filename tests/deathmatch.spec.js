@@ -2708,3 +2708,72 @@ test('Deathmatch: time and weather rows, Lights Out', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Nine-ideas batch 2 (2026-11-29): Loadouts - a gun + one perk, saved,
+// Classic only (DeathmatchLoadout.js).
+test('Deathmatch: loadout perks', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    g.settings.dmPerk = 'none'
+    const out = {}
+    document.getElementById('game-mode-deathmatch')?.click()
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const L = D.loadout
+    const me = pm.myId
+    const card = (p) => document.querySelector(`#play-weapon-pick [data-dm-perk="${p}"]`)
+    // The start picker: perk cards over the guns; a pick is on at once.
+    s._openWeaponPicker(false)
+    out.row = document.querySelectorAll('#play-weapon-pick [data-dm-perk]').length === 5 && card('none').classList.contains('active') && !!document.querySelector('#play-weapon-pick [data-play-weapon]')
+    card('health').click()
+    out.tough = g.settings.dmPerk === 'health' && L.active === 'health' && D.hp.get(me) === 125 && D.myHp() === 125 && D.myMaxHp() === 125 && card('health').classList.contains('active')
+    out.pickerOpen = document.getElementById('play-weapon-pick').style.display === 'flex'
+    s._renderHud()
+    out.hud = document.getElementById('build-play-health-text').textContent === '125' && document.getElementById('build-play-health-fill').style.width === '100%'
+    s._closeWeaponPicker()
+    // Mid-round (Switch Weapon): the new pick waits for the next respawn.
+    const plainReload = s._reloadTime() / L.reloadMult()
+    s._openWeaponPicker(true)
+    card('reload').click()
+    s._closeWeaponPicker()
+    out.later = L.mine === 'reload' && L.active === 'health' && g.settings.dmPerk === 'reload'
+    L.spawned()
+    out.reload = L.active === 'reload' && D.hp.get(me) === 100 && Math.abs(s._reloadTime() - plainReload * 0.7) < 1e-9
+    const plainSpeed = D.speed()
+    L.pick('run', false)
+    out.run = Math.abs(D.speed() - plainSpeed * 1.12) < 1e-9
+    L.pick('jump', false)
+    D.draw(0.016)
+    out.jump = g.buildMode.tryMode.jumpMult === 1.2
+    // A guest tells the host its perk; the host sends everyone's.
+    D.hp.set('guestAAAA', 100)
+    D.remoteHit({ id: 'dlo:health', by: 'guestAAAA' })
+    out.remote = D.hp.get('guestAAAA') === 125 && L.of.get('guestAAAA') === 'health'
+    D.remoteHit({ id: 'dlo:cheat', by: 'guestAAAA' })
+    out.remoteBad = L.of.get('guestAAAA') === 'health'
+    const lo = pm.snapshot().x.lo
+    out.snap = lo.includes('guestAAAA:health') && lo.includes(':jump')
+    L.apply('abcd1:run,bad id:jump,efgh2:nope', (id) => /^[A-Za-z0-9]{4,40}$/.test(id))
+    out.guestApply = L.of.size === 1 && L.of.get('abcd1') === 'run'
+    // Other modes keep their own rules: no perks.
+    D._useMode('gunGame')
+    out.notClassic = !L.on && L.pickerHtml() === '' && D.myMaxHp() === 100 && L.jumpMult() === 1
+    D._useMode('classic')
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.released = (g.buildMode.tryMode?.jumpMult ?? 1) === 1
+    g.settings.dmPerk = 'none'
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

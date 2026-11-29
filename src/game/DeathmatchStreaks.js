@@ -77,7 +77,7 @@ export class DeathmatchStreaks {
     const k = (this.n[by] || 0) + 1
     this.n[by] = k
     if (k === KS_HEAL) {
-      this.d.hp.set(by, this.d.maxHp)
+      this.d.hp.set(by, this.d.maxHpFor(by))
       this._tell(by, KS_HEAL)
     } else if (k === KS_RADAR) {
       this.radar.set(by, RADAR_S)

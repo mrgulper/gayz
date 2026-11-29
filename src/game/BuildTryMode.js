@@ -1517,7 +1517,8 @@ export class BuildTryMode {
         this._hopChain = timed ? Math.min(BHOP_MULT.length - 1, this._hopChain + 1) : 0
         this._landedFromJump = false
         this._jumpedAt = true
-        this.vel.y = JUMP
+        // (jumpMult: Deathmatch's High Jump perk - DeathmatchLoadout.js.)
+        this.vel.y = JUMP * (this.jumpMult ?? 1)
         this._jumpBuffer = 0
         this._coyote = 0
         this.onGround = false
@@ -1527,7 +1528,7 @@ export class BuildTryMode {
         // Deathmatch's Double Jump power-up (DeathmatchMoves.js): one more
         // jump in the air.
         this._jumpedAt = true
-        this.vel.y = JUMP
+        this.vel.y = JUMP * (this.jumpMult ?? 1)
         this._jumpBuffer = 0
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
       }

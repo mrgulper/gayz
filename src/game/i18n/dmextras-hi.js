@@ -76,4 +76,18 @@ export default {
   dmWeatherStorm: "तूफ़ान",
   dmWeatherSnow: "बर्फ़",
   dmWeatherAria: "कोई भी मौसम चुनें",
+  // Nine-ideas batch 2 (2026-11-29): Loadouts.
+  dmPerkPick: "पर्क (एक बार में एक; अगली बार के लिए सेव):",
+  dmPerkNone: "कोई पर्क नहीं",
+  dmPerk_reload: "तेज़ रीलोड",
+  dmPerk_jump: "ऊँची छलांग",
+  dmPerk_health: "मज़बूत",
+  dmPerk_run: "तेज़ दौड़",
+  dmPerkDesc_none: "बस आपकी बंदूक।",
+  dmPerkDesc_reload: "30% तेज़ रीलोड।",
+  dmPerkDesc_jump: "ऊँचा कूदें।",
+  dmPerkDesc_health: "100 की जगह 125 हेल्थ।",
+  dmPerkDesc_run: "थोड़ा तेज़ दौड़ें।",
+  dmPerkNextLife: "आपका नया पर्क फिर से जन्म लेने पर शुरू होगा।",
+  dmPerkTheirs: "पर्क: {name}",
 }

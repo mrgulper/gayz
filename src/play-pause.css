@@ -1834,6 +1834,8 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 .dm-kc-hp { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
 .dm-kc-hp i { display: block; height: 100%; width: 100%; background: #4cd964; transition: width 0.2s; }
 .dm-kc-time { margin-top: 8px; font-size: 13px; opacity: 0.85; }
+.dm-kc-perk { margin-top: 6px; font-size: 12px; font-weight: 700; color: #ffd23f; }
+.dm-kc-perk:empty { display: none; }
 #dm-streak {
   position: fixed;
   left: 50%;

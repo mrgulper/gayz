@@ -77,4 +77,18 @@ export default {
   dmWeatherStorm: "Storm",
   dmWeatherSnow: "Snow",
   dmWeatherAria: "Pick any weather",
+  // Nine-ideas batch 2 (2026-11-29): Loadouts.
+  dmPerkPick: "Perk (one at a time; saved for next time):",
+  dmPerkNone: "No perk",
+  dmPerk_reload: "Quick Reload",
+  dmPerk_jump: "High Jump",
+  dmPerk_health: "Tough",
+  dmPerk_run: "Fast Run",
+  dmPerkDesc_none: "Just your gun.",
+  dmPerkDesc_reload: "Reload 30% faster.",
+  dmPerkDesc_jump: "Jump higher.",
+  dmPerkDesc_health: "125 health instead of 100.",
+  dmPerkDesc_run: "Run a bit faster.",
+  dmPerkNextLife: "Your new perk starts when you respawn.",
+  dmPerkTheirs: "Perk: {name}",
 }

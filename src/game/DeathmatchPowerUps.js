@@ -159,7 +159,7 @@ export class DeathmatchPowerUps {
     else if (it.type === 'shield') b.sh = PU_SHIELD
     else if (it.type === 'jump') b.dj = PU_JUMP_S
     else if (it.type === 'invis') b.iv = PU_INVIS_S
-    else this.dm.hp.set(id, this.dm.maxHp)
+    else this.dm.hp.set(id, this.dm.maxHpFor(id))
     if (BUFF_KEYS.some((k) => b[k] > 0)) this.buff.set(id, b)
     this.news.push({ n: ++this.newsN, id, type: it.type })
     this.news = this.news.slice(-NEWS_N)
