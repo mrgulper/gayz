@@ -87,4 +87,5 @@ export default {
   dmAwardPaybackV: "{n} bajas de venganza",
   dmAwardFalls: "Manos de Mantequilla",
   dmAwardFallsV: "se cayó {n} veces",
+  dmBonkHammer: "Martillo",
 }

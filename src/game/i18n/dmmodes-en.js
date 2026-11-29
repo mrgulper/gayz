@@ -88,4 +88,5 @@ export default {
   dmAwardPaybackV: "{n} revenge kills",
   dmAwardFalls: "Butterfingers",
   dmAwardFallsV: "fell off {n} times",
+  dmBonkHammer: "Hammer",
 }

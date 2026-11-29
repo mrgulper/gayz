@@ -169,6 +169,8 @@ export function makeDmRules(mode, d) {
 
 // A gun's name ("Rifle"), for the messages.
 function gunName(d, id) {
+  const own = d.rules?.gunName?.(id)
+  if (own) return own
   const key = d.s.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey
   return key ? t(key) : id
 }
@@ -2239,6 +2241,11 @@ class BonkArena {
 
   gunAllowed(id) {
     return id === 'melee'
+  }
+
+  // The knife is called the Hammer here (ammo box, inventory, messages).
+  gunName(id) {
+    return id === 'melee' ? t('dmBonkHammer') : null
   }
 
   weaponFor(id) {

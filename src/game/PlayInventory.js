@@ -699,7 +699,7 @@ export class PlayInventory {
 
   _label(it) {
     if (!it) return ''
-    if (it.kind === 'gun') return t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
+    if (it.kind === 'gun') return this.s.gunName ? this.s.gunName(it.id, 'weaponRifle') : t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
     if (it.kind === 'block') return this.bm.blockName(it.id)
     return itemName(it.id)
   }

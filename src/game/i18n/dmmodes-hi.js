@@ -87,4 +87,5 @@ export default {
   dmAwardPaybackV: "{n} बदले वाले किल",
   dmAwardFalls: "फिसलू",
   dmAwardFallsV: "{n} बार गिरे",
+  dmBonkHammer: "हथौड़ा",
 }
