@@ -509,6 +509,19 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;
     }
 
+    // Deathmatch Custom arenas (2026-11-28): a host's Map Editor build cut
+    // to the Deathmatch arena, for the guests in their party. One doc per
+    // account (its own uid), only its owner writes it; anyone reads it.
+    match /dmArenas/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'hash', 'updatedAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 40
+        && request.resource.data.updatedAt is int;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
     match /sharedMaps/{code}/likes/{uid} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
@@ -1557,6 +1570,23 @@ export async function shareMap(uid, nickname, name, base, data, blockCount) {
     if (created) return { ok: true, code }
   }
   return { ok: false, reason: 'error' }
+}
+
+// Deathmatch Custom arenas (2026-11-28, DeathmatchCustom.js): the host's
+// Map Editor build, cut to the arena, so guests in their party can play
+// it. One doc per player (their uid), overwritten each time - nothing
+// piles up, and it's never listed anywhere.
+export async function saveDmArena(uid, { data, hash }) {
+  if (switchedOff('sharing')) throw switchedOffError('sharing')
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'dmArenas', uid), { data, hash, updatedAt: Date.now() })
+}
+
+export async function fetchDmArena(uid) {
+  if (switchedOff('sharing')) throw switchedOffError('sharing')
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'dmArenas', uid))
+  return snap.exists() ? snap.data() : null
 }
 
 export async function fetchSharedMap(code) {

@@ -3,7 +3,8 @@
 // town streets"). Each map has a name (shown when the round starts and on
 // the minimap), a size, spawn points, an uneven void edge and a build() that
 // puts its blocks. Picked under Game Mode > Deathmatch (settings.dmMap);
-// Small Town when nothing was picked.
+// Small Town when nothing was picked. Custom (a Map Editor save slot as
+// the arena) is DeathmatchCustom.js.
 //
 // Small Town: 81 x 81 blocks (Gaymi picked "about 4x" the old 41 x 41).
 // Two streets cross in the middle (asphalt, yellow lines, crosswalks,
