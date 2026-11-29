@@ -80,11 +80,14 @@ test('Deathmatch: bots, kills, respawns and the winner', async ({ page }) => {
     pm.score[me] = 5
     pm.left = 0.01
     pm.update(0.05)
+    // (The Final Kill Cam plays first, then the board: skip it.)
+    pm.ext.finalCam.end(false)
+    pm.update(0.05)
     out.winner = pm.phase === 'end' && pm.winner === me && document.getElementById('dm-board')?.classList.contains('on')
     s.stop?.()
     g._exitBuildMode?.()
     await new Promise((res) => setTimeout(res, 200))
-    out.cleanedUp = !document.getElementById('dm-feed') && !document.getElementById('dm-board') && !document.getElementById('dm-killcam') && !document.getElementById('dm-top')
+    out.cleanedUp = !document.getElementById('dm-feed') && !document.getElementById('dm-board') && !document.getElementById('dm-killcam') && !document.getElementById('dm-top') && !document.getElementById('dm-finalcam')
     return out
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
@@ -663,6 +666,9 @@ test('Team Deathmatch: size picker, even teams, no team damage, team wins', asyn
     // Time's up: the team with more kills wins.
     pm.score = { r: 3, b: 7 }
     pm.left = 0.01
+    pm.update(0.05)
+    // (The Final Kill Cam plays first, then the board: skip it.)
+    pm.ext.finalCam.end(false)
     pm.update(0.05)
     out.teamWins = pm.phase === 'end' && pm.winner === 'b' && pm._won() === (pm.myTeam === 'b') && document.getElementById('dm-board')?.classList.contains('on')
     out.boardTitle = document.querySelector('#dm-board h3')?.textContent === 'Red 3 - 7 Blue'
@@ -1864,6 +1870,9 @@ test('Deathmatch: spawn shield, round awards, Bonk Arena', async ({ page }) => {
     hold(pm)
     pm.left = 0.01
     pm.update(0.05)
+    // (The Final Kill Cam plays first, then the board: skip it.)
+    pm.ext.finalCam.end(false)
+    pm.update(0.05)
     const aw = D._awardList()
     out.awardStreak = pm.phase === 'end' && aw[0]?.key === 'streak' && aw[0].id === me && aw[0].v === 3
     out.awardDamage = aw[1]?.key === 'damage'
@@ -1894,14 +1903,19 @@ test('Deathmatch: spawn shield, round awards, Bonk Arena', async ({ page }) => {
     // A bonk: no damage, a knock away from me.
     const b0 = pm.bots.get(kb[0])
     const at = s.bodyPos()
-    b0.x = at.x + 1.5
-    b0.z = at.z
+    // Knocked away from me, along a side with no wall close by (a spawn
+    // point can be right next to one).
+    const fy = Math.floor(at.y)
+    const clear = ([dx, dz]) => [1, 2, 3, 4, 5, 6].every((d) => !s._solid(Math.floor(at.x + dx * d), fy, Math.floor(at.z + dz * d)) && !s._solid(Math.floor(at.x + dx * d), fy + 1, Math.floor(at.z + dz * d)))
+    const [dx, dz] = [[1, 0], [-1, 0], [0, 1], [0, -1]].find(clear) || [1, 0]
+    b0.x = at.x + dx * 1.5
+    b0.z = at.z + dz * 1.5
     D.prot.clear()
     D._hit(kb[0], 60, me)
-    out.noDamage = D.hp.get(kb[0]) === 100 && b0.knock && b0.knock.x > 5 && b0.vy > 0
-    const x0 = b0.x
+    out.noDamage = D.hp.get(kb[0]) === 100 && b0.knock && b0.knock.x * dx + b0.knock.z * dz > 5 && b0.vy > 0
+    const p0 = b0.x * dx + b0.z * dz
     for (let i = 0; i < 6; i++) { hold(pm); pm.update(0.05) }
-    out.flewAway = b0.x > x0 + 1
+    out.flewAway = b0.x * dx + b0.z * dz > p0 + 1
     // Knocked into the void: my kill.
     const before = pm.score[me] || 0
     b0.y = 150
@@ -1938,4 +1952,116 @@ test('Deathmatch: spawn shield, round awards, Bonk Arena', async ({ page }) => {
     return out
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// Batch 8 (2026-11-28): power-up pickups, the map vote, the Final Kill
+// Cam and the lifetime Deathmatch numbers on Profile.
+test('Deathmatch: power-ups, map vote, Final Kill Cam, Profile stats', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    g.settings.selectedGameMode = 'deathmatch'
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const me = pm.myId
+    const hold = () => { for (const b of pm.bots.values()) { b.shotIn = 999; b.x = b.tx = pm.home.x + 50; b.z = b.tz = pm.home.z + 50 } }
+    const bb = [...pm.bots.keys()]
+    hold()
+    // --- Power-ups ---
+    out.fourPickups = D.power.items.length === 4
+    for (let i = 0; i < 3; i++) { hold(); pm.update(0.05) }
+    out.placed = D.power.items.filter((it) => it.placed).length >= 3
+    D.draw(0.016)
+    out.meshes = D.power._meshes.size >= 3
+    const take = (type) => {
+      const it = D.power.items.find((x) => x.placed && !x.in)
+      it.type = type
+      const tm = s.bm.tryMode
+      tm.pos.set(it.x, it.y, it.z)
+      hold()
+      pm.update(0.05)
+      return it.in > 0
+    }
+    out.tookDamage = take('damage') && D.power.buff.get(me)?.dd > 0
+    D.prot.clear()
+    D._hit(bb[0], 20, me)
+    out.doubleDamage = D.hp.get(bb[0]) === 60
+    out.tookShield = take('shield') && D.power.buff.get(me)?.sh === 50
+    D.prot.clear()
+    D._hit(me, 30, bb[1])
+    out.shieldSoaks = D.hp.get(me) === 100 && D.power.buff.get(me).sh === 20
+    D._hit(me, 30, bb[1])
+    out.shieldRunsOut = D.hp.get(me) === 90
+    out.tookHealth = take('health') && D.hp.get(me) === 100
+    out.tookSpeed = take('speed') && D.speed() > 1.3
+    pm.update(0.05)
+    out.topBar = /Speed \d+s/.test(document.querySelector('#dm-top .dm-top-pu')?.textContent || '')
+    // A guest reads them from the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    guest.apply(snap.x)
+    out.guestBuffs = guest.power.buff.get(me)?.sp > 0 && guest.power.items.length === D.power.items.filter((it) => it.placed && !it.in).length
+    guest.dispose()
+    // --- Profile numbers ---
+    const c0 = { ...g.careerStats }
+    D.prot.clear()
+    D._hit(bb[2], 999, me)
+    hold()
+    pm.update(0.05)
+    out.careerKill = g.careerStats.dmKills === (c0.dmKills || 0) + 1
+    // --- Round end: Final Kill Cam, then the board + map vote ---
+    const mapBefore = D.mapId
+    pm.left = 0.01
+    hold()
+    pm.update(0.05)
+    out.ended = pm.phase === 'end'
+    out.careerMatch = g.careerStats.dmMatches === (c0.dmMatches || 0) + 1
+    out.saved = JSON.parse(localStorage.getItem('gayz-career-stats')).dmMatches === g.careerStats.dmMatches
+    out.finalCam = D.finalCam.on && document.getElementById('dm-finalcam').classList.contains('on') && document.querySelector('#dm-finalcam .dm-fc-k').textContent === 'You'
+    out.boardWaits = !document.getElementById('dm-board').classList.contains('on')
+    pm.update(0.05)
+    out.voteOptions = D.mapVote.opts.length === 3 && D.mapVote.opts[0] === mapBefore && new Set(D.mapVote.opts).size === 3
+    out.endLonger = pm.left > 10
+    D.finalCam.cam.start -= 5000
+    pm.update(0.05)
+    out.camDone = !D.finalCam.on
+    const btns = document.querySelectorAll('#dm-board #party-vote.dm-map-vote button')
+    out.voteShows = btns.length === 3 && btns[0].textContent.includes('again')
+    btns[2].dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    out.myVote = D.mapVote.mine === 2 && D.mapVote.counts[2] >= 1
+    // Everyone else votes for the third map too.
+    for (const id of bb) D.mapVote.picks.set(id, 2)
+    D.mapVote._count()
+    const want = D.mapVote.opts[2]
+    const vs = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest2 = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    guest2.apply(vs.x)
+    out.guestVote = guest2.mapVote.opts.join() === D.mapVote.opts.join() && guest2.mapVote.counts[2] === D.mapVote.counts[2]
+    guest2.dispose()
+    D.mapVote.remote({ id: `dv:${999}`, by: 'abcd1234' })
+    out.badVoteIgnored = D.mapVote.counts[2] === bb.length + 1
+    for (let i = 0; i < 300 && pm.phase === 'end'; i++) pm.update(0.05)
+    for (let i = 0; i < 5; i++) pm.update(0.05)
+    out.newMap = pm.phase === 'play' && D.mapId === want && D._builtFor.includes(want)
+    out.voteGone = !document.getElementById('party-vote')
+    s.stop?.()
+    g._exitBuildMode?.()
+    await new Promise((res) => setTimeout(res, 200))
+    // Profile shows the numbers.
+    g._renderPublicProfileSection()
+    const pv = document.getElementById('profile-public-dmwins-value')?.textContent || ''
+    out.profileRow = /of \d+ matches/.test(pv) && /K\/D/.test(document.getElementById('profile-public-dmkills-value')?.textContent || '')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })

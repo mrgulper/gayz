@@ -1899,3 +1899,33 @@ html.ui-theme-biome #play-photo-lens,
 html.ui-theme-biome #play-photo-lens-reset { background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #play-photo-lens-reset:hover { background: var(--biome-button-hover); }
 html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--biome-accent); }
+
+/* Deathmatch batch 8 (2026-11-28). */
+/* Power-up buffs in the top bar (DeathmatchPowerUps.topText). */
+#dm-top .dm-top-pu { display: none; font: 800 13px/1 system-ui, sans-serif; font-style: normal; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 210, 63, 0.6); }
+#dm-top .dm-top-pu.on { display: inline; }
+/* The map vote sits inside the scoreboard (DeathmatchMapVote): no fixed
+   spot of its own there, so it never covers the board on a phone. */
+#dm-board #party-vote.dm-map-vote { position: static; transform: none; width: 100%; margin-top: 10px; padding: 8px 0 0; background: none; border: 0; border-top: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); border-radius: 0; }
+#dm-board { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; }
+/* Final Kill Cam (DeathmatchFinalCam.js): black bars and a banner. */
+#dm-finalcam { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; }
+#dm-finalcam.on { display: block; }
+#dm-finalcam::before, #dm-finalcam::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #000; }
+#dm-finalcam::before { top: 0; }
+#dm-finalcam::after { bottom: 0; }
+#dm-finalcam .dm-fc-card {
+  position: absolute; left: 50%; bottom: calc(9vh + 16px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 16px;
+  max-width: calc(100vw - 32px); box-sizing: border-box; border-radius: 10px;
+  color: var(--biome-ink, #fff); background: var(--biome-surface, rgba(10, 10, 14, 0.8)); border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+}
+#dm-finalcam .dm-fc-tag { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.1; color: #ffd23f; letter-spacing: 0.04em; text-transform: uppercase; }
+#dm-finalcam .dm-fc-line { display: flex; align-items: center; gap: 8px; font: 700 15px/1.2 system-ui, sans-serif; min-width: 0; }
+#dm-finalcam .dm-fc-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+#dm-finalcam .dm-fc-w { height: 22px; width: auto; }
+#dm-finalcam .mine { color: #ffd23f; }
+#dm-finalcam .team-r { color: #e8443a; }
+#dm-finalcam .team-b { color: #3a7be8; }
+body:has(#dm-finalcam.on) #build-try-crosshair { visibility: hidden; }
+body.play-photo #dm-finalcam { display: none; }

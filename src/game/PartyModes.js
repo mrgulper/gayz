@@ -379,7 +379,9 @@ export class PartyMode {
       // A new end screen with a vote: long enough to vote.
       const fresh = this.nextVote._for !== this.round
       this.nextVote.run(dt)
-      if (fresh && this.nextVote.on) this.left = Math.max(this.left, NEXT_VOTE_S)
+      // (Deathmatch's map vote: DeathmatchMapVote.js.)
+      this.ext?.endRun?.(dt)
+      if (fresh && (this.nextVote.on || this.ext?.voteOn)) this.left = Math.max(this.left, NEXT_VOTE_S)
       this.left -= dt
       if (this.left <= 0) {
         const next = this.nextVote.winner()
@@ -388,6 +390,7 @@ export class PartyMode {
           this.left = 0
           return
         }
+        this.ext?.endDone?.()
         this.phase = 'wait'
         this.left = this.ext?.waitS ?? WAIT_S
         this.round++

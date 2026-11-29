@@ -83,6 +83,10 @@ import dmModesEn from './i18n/dmmodes-en.js'
 import dmModesZh from './i18n/dmmodes-zh.js'
 import dmModesHi from './i18n/dmmodes-hi.js'
 import dmModesEs from './i18n/dmmodes-es.js'
+import dmExtrasEn from './i18n/dmextras-en.js'
+import dmExtrasZh from './i18n/dmextras-zh.js'
+import dmExtrasHi from './i18n/dmextras-hi.js'
+import dmExtrasEs from './i18n/dmextras-es.js'
 
 // nameKey points at a languageName* string (see each language's own
 // STRINGS block below) - the Settings > Language grid's bold label reads
@@ -184,6 +188,10 @@ Object.assign(en, dmModesEn)
 Object.assign(zh, dmModesZh)
 Object.assign(hi, dmModesHi)
 Object.assign(es, dmModesEs)
+Object.assign(en, dmExtrasEn)
+Object.assign(zh, dmExtrasZh)
+Object.assign(hi, dmExtrasHi)
+Object.assign(es, dmExtrasEs)
 Object.assign(en, stepsEn)
 Object.assign(zh, stepsZh)
 Object.assign(hi, stepsHi)
