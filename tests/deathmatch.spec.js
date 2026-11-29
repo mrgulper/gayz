@@ -1413,3 +1413,123 @@ test('Deathmatch: kill-streak rewards', async ({ page }) => {
   })
   expect(r).toEqual({ hint: true, heal: true, radar: true, strikeAimed: true, ring: true, blast: true, boom: true, reset: true, botHeal: true, sync: true, offInOitc: true })
 })
+
+test('Deathmatch modes: Domination', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    btn('killConfirmed').click()
+    btn('domination').click()
+    out.domKeepsTeam = g.settings.dmVariant === 'domination' && g.settings.selectedGameMode === 'teamDeathmatch'
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // --- Free for all ---
+    document.getElementById('game-mode-deathmatch').click()
+    out.domStaysFfa = g.settings.dmVariant === 'domination'
+    let { s, pm, D, me } = await play()
+    const R = D.rules
+    const zs = R.zones
+    out.domThree = D.mode === 'domination' && zs.length === 3 && zs.every((z) => Math.hypot(z.x, z.z) <= 44)
+    out.domApart = Math.min(...[[0, 1], [0, 2], [1, 2]].map(([a, b]) => Math.hypot(zs[a].x - zs[b].x, zs[a].z - zs[b].z))) >= 12
+    out.domHud = pm.hudText().includes('Domination') && pm.hudText().includes('A')
+    const realPeople = pm._people
+    const onlyMe = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    pm._people = onlyMe
+    const wA = R.where(zs[0])
+    s.bm.tryMode.pos.set(wA.x, wA.y, wA.z)
+    D.prot.clear()
+    for (let i = 0; i < 4 * 4; i++) { D.prot.clear(); pm.update(0.25) }
+    out.domTakingNotYet = !zs[0].owner && zs[0].by === me && pm.hudText().includes('Taking A')
+    for (let i = 0; i < 6; i++) { D.prot.clear(); pm.update(0.25) }
+    out.domTaken = zs[0].owner === me
+    out.domMeshes = R._meshes.length === 3 && R._meshes[0].visible
+    out.domDots = D.mapDots().filter((d) => d.label).length === 3 && D.mapDots().some((d) => d.label === 'A' && d.color === 0x3ad46a)
+    // Walk away: it stays mine and keeps scoring.
+    s.bm.tryMode.pos.set(wA.x + 30, wA.y + 50, wA.z)
+    const p0 = R.pts[me]
+    for (let i = 0; i < 12; i++) { D.prot.clear(); pm.update(0.25) }
+    out.domKeeps = zs[0].owner === me && R.pts[me] >= p0 + 2
+    // Kills score nothing.
+    const p1 = R.pts[me]
+    D.prot.clear()
+    D._hit([...pm.bots.keys()][0], 999, me)
+    out.domKillsNoPoints = R.pts[me] === p1
+    // A bot takes it back (I'm away; only that bot counts).
+    const bot = [...pm.bots.values()][1]
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === bot.id) }
+    for (let i = 0; i < 24; i++) {
+      bot.x = bot.tx = wA.x
+      bot.z = bot.tz = wA.z
+      bot.y = bot.ty = wA.y
+      D.prot.clear()
+      pm.update(0.25)
+    }
+    out.domBotTook = zs[0].owner === bot.id
+    // Me and the bot inside: contested, frozen.
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me || p.id === bot.id) }
+    const prog = []
+    for (let i = 0; i < 8; i++) {
+      bot.x = bot.tx = wA.x + 1
+      bot.z = bot.tz = wA.z
+      bot.y = bot.ty = wA.y
+      s.bm.tryMode.pos.set(wA.x, wA.y, wA.z)
+      D.prot.clear()
+      pm.update(0.25)
+      prog.push(zs[0].prog)
+    }
+    out.domContested = zs[0].in === 'c' && zs[0].owner === bot.id && prog[7] === prog[0] && pm.hudText().includes('contested')
+    pm._people = realPeople
+    // Snapshot copies the zones.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const copy = new D.constructor(pm)
+    copy.apply(snap.x)
+    out.domSnap = copy.mode === 'domination' && copy.rules.zones.length === 3 && copy.rules.zones[0].owner === bot.id
+    copy.dispose()
+    // The win.
+    zs[1].owner = me
+    R.pts[me] = 199
+    pm._people = onlyMe
+    s.bm.tryMode.pos.set(wA.x + 30, wA.y + 50, wA.z)
+    for (let i = 0; i < 6 && pm.phase === 'play'; i++) { D.prot.clear(); pm.update(0.25) }
+    pm._people = realPeople
+    out.domWin = pm.phase === 'end' && pm.winner === me
+    await leave(s)
+    // --- Team Deathmatch: the team scores ---
+    btn('killConfirmed').click()
+    btn('domination').click();
+    ({ s, pm, D, me } = await play())
+    out.domTeam = D.mode === 'domination' && D.teams
+    const tz = D.rules.zones[1]
+    const tw = D.rules.where(tz)
+    pm._people = function () { return realPeople.call(this).filter((p) => p.id === me) }
+    s.bm.tryMode.pos.set(tw.x, tw.y, tw.z)
+    const s0 = pm.score[pm.myTeam] || 0
+    for (let i = 0; i < 4 * 8; i++) { D.prot.clear(); pm.update(0.25) }
+    pm._people = realPeople
+    out.domTeamScore = tz.owner === pm.myTeam && (pm.score[pm.myTeam] || 0) >= s0 + 2
+    // Bots head for zones.
+    const goals = [...pm.bots.values()].map((b) => { b.domGo = true; return D.rules.botGoal(b) })
+    out.domBotsGo = goals.every((q) => q && Number.isFinite(q.x))
+    await leave(s)
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

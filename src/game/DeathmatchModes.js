@@ -56,15 +56,21 @@
 // - headshots (Headshots Only): a gun hurts only with a head hit; body
 //   shots do nothing. Knives and tomahawks hit anywhere. Bots hit less
 //   often (HS_BOT_HIT), always to the head.
+// Batch 5 (2026-11-28, Gaymi's picks; both Deathmatches):
+// - domination (Domination): three zones, A B C, on walkable floor, far
+//   apart, new spots every round. Stand in one DOM_CAP seconds (alone; an
+//   enemy inside too pauses it) to take it - it stays yours after you
+//   leave, until someone else takes it. Each zone you own is a point a
+//   second; first to DOM_WIN (Team: per team). Kills score nothing.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -110,6 +116,14 @@ export const LG_G = 0.33 // share of the usual gravity (about 3x the jump)
 export const HS_BOT_HIT = 0.35 // share of a bot's hits that still land
 const HS_BOT_DMG = 1.5 // a bot's hit is a headshot (PartyDeathmatch HEAD_MULT)
 const HS_TELL_MS = 4000 // the "body shot" note at most this often
+export const DOM_R = 3.5 // zone radius, blocks
+export const DOM_CAP = 5 // seconds alone in a zone to take it
+export const DOM_WIN = 200
+const DOM_LETTERS = ['A', 'B', 'C']
+const DOM_SPREAD = 44 // blocks from the middle a zone can go
+const DOM_GAPS = [30, 24, 18, 12] // zones this far apart (tried in order)
+const DOM_BOTS = 0.7 // share of bots that play the zones (the rest hunt)
+const DOM_REPICK = 8 // seconds before a bot thinks again about which zone
 const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
@@ -132,6 +146,7 @@ export function makeDmRules(mode, d) {
   if (mode === 'builder') return new BuilderWars(d)
   if (mode === 'lowGrav') return new LowGravity(d)
   if (mode === 'headshots') return new HeadshotsOnly(d)
+  if (mode === 'domination') return new Domination(d)
   return null
 }
 
@@ -1039,6 +1054,384 @@ class Hardpoint {
     this._ringGeo?.dispose()
     this._wallMat?.dispose()
     this._ringMat?.dispose()
+  }
+}
+
+// --- Domination ---
+
+// A letter on a see-through sprite, for over a zone.
+function letterSprite(ch, B) {
+  const c = document.createElement('canvas')
+  c.width = 64
+  c.height = 64
+  const ctx = c.getContext('2d')
+  ctx.font = 'bold 46px sans-serif'
+  ctx.textAlign = 'center'
+  ctx.textBaseline = 'middle'
+  ctx.lineWidth = 6
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.75)'
+  ctx.strokeText(ch, 32, 34)
+  ctx.fillStyle = '#fff'
+  ctx.fillText(ch, 32, 34)
+  const tex = new THREE.CanvasTexture(c)
+  tex.colorSpace = THREE.SRGBColorSpace
+  const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false }))
+  sprite.scale.set(1.4 * B, 1.4 * B, 1)
+  return sprite
+}
+
+class Domination {
+  constructor(d) {
+    this.d = d
+    this.noKillScore = true
+    // { x, z } from home, owner ('' nobody; else an id, Team: 'r' / 'b'),
+    // by (who is taking it), prog (seconds of DOM_CAP), in ('' / 'c' / a key).
+    this.zones = []
+    this.pts = {} // free for all (Team: pm.score)
+    this._acc = 0
+    this._shown = null // owners last shown (for the "taken" messages)
+    this._meshes = []
+  }
+
+  get team() {
+    return !!this.d.teams
+  }
+
+  begin(people) {
+    this.pts = {}
+    this._acc = 0
+    if (!this.team) for (const p of people) this.pts[p.id] = 0
+    this.zones = []
+    this._shown = null
+    if (this.d.pm.home) this._place()
+  }
+
+  rename(a, b) {
+    for (const z of this.zones) {
+      if (z.owner === a) z.owner = b
+      if (z.by === a) z.by = b
+    }
+    if (this.pts[a] === undefined) return
+    this.pts[b] = (this.pts[b] || 0) + this.pts[a]
+    delete this.pts[a]
+  }
+
+  // Three spots on walkable floor (the bots' ground map), as far apart as
+  // the map allows; no map: the map's waypoints.
+  _place() {
+    const d = this.d
+    const half = d.map.half
+    const n = half * 2 + 1
+    const g = d.pm.home ? d._navGrid() : null
+    const walk = (x, z) => {
+      if (!g || Math.hypot(x, z) > DOM_SPREAD) return false
+      let w = 0
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) w += g[(x + i + half) * n + (z + j + half)] || 0
+      return w >= 7
+    }
+    const spots = []
+    if (g) {
+      for (let tries = 0; tries < 1500; tries++) {
+        const x = Math.round((Math.random() * 2 - 1) * DOM_SPREAD)
+        const z = Math.round((Math.random() * 2 - 1) * DOM_SPREAD)
+        if (walk(x, z)) spots.push({ x, z })
+        if (spots.length >= 300) break
+      }
+    }
+    let picked = null
+    for (const gap of DOM_GAPS) {
+      for (let tries = 0; tries < 60 && !picked; tries++) {
+        const out = []
+        for (const sp of [...spots].sort(() => Math.random() - 0.5)) {
+          if (out.every((o) => Math.hypot(o.x - sp.x, o.z - sp.z) >= gap)) out.push(sp)
+          if (out.length === 3) break
+        }
+        if (out.length === 3) picked = out
+      }
+      if (picked) break
+    }
+    if (!picked) {
+      const ways = [...d.map.waypoints].sort(() => Math.random() - 0.5)
+      picked = []
+      for (let i = 0; i < 3; i++) {
+        const [x, z] = ways[i % ways.length] || [0, 0]
+        picked.push({ x, z })
+      }
+    }
+    // A, B, C from one side to the other (B is the middle one).
+    const span = (k) => Math.max(...picked.map((q) => q[k])) - Math.min(...picked.map((q) => q[k]))
+    const ax = span('x') >= span('z') ? 'x' : 'z'
+    picked.sort((a, b) => a[ax] - b[ax])
+    this.zones = picked.map(({ x, z }) => ({ x, z, owner: '', by: '', prog: 0, in: '' }))
+  }
+
+  // A zone's middle in the world.
+  where(z) {
+    const h = this.d.pm.home
+    if (!h || !z) return null
+    return { x: Math.floor(h.x) + z.x + 0.5, z: Math.floor(h.z) + z.z + 0.5, y: h.y }
+  }
+
+  _inZone(p, w) {
+    return Math.hypot(p.x - w.x, p.z - w.z) <= DOM_R && p.y > w.y - 1.5 && p.y < w.y + 4
+  }
+
+  _key(id) {
+    return this.team ? this.d._teamOf(id) : id
+  }
+
+  run(people, dt) {
+    const d = this.d
+    const pm = d.pm
+    if (pm.phase !== 'play') return
+    if (!this.zones.length) this._place()
+    for (const z of this.zones) {
+      const w = this.where(z)
+      if (!w) continue
+      const keys = new Set()
+      for (const p of people) {
+        if (!d.hp.has(p.id) || d.prot.has(p.id) || d.isOut(p.id) || !this._inZone(p, w)) continue
+        const k = this._key(p.id)
+        if (k) keys.add(k)
+      }
+      z.in = keys.size === 0 ? '' : keys.size > 1 ? 'c' : [...keys][0]
+      if (z.in === 'c') continue // contested: frozen
+      if (!z.in) {
+        // Nobody: a half-taken zone slips back.
+        z.prog = Math.max(0, z.prog - dt * 0.5)
+        if (!z.prog) z.by = ''
+        continue
+      }
+      if (z.in === z.owner) {
+        z.prog = 0
+        z.by = ''
+        continue
+      }
+      if (z.by !== z.in) {
+        z.by = z.in
+        z.prog = 0
+      }
+      z.prog += dt
+      if (z.prog >= DOM_CAP) {
+        z.owner = z.in
+        z.by = ''
+        z.prog = 0
+      }
+    }
+    this._acc += dt
+    while (this._acc >= 1) {
+      this._acc -= 1
+      const box = this.team ? pm.score : this.pts
+      for (const z of this.zones) if (z.owner) box[z.owner] = (box[z.owner] || 0) + 1
+      for (const z of this.zones) if (z.owner && box[z.owner] >= DOM_WIN) return pm._end(z.owner)
+    }
+  }
+
+  // Most bots go for the nearest zone they don't own (none left: guard
+  // one they do); the rest hunt.
+  botGoal(b) {
+    const d = this.d
+    if (b.domGo === undefined) b.domGo = Math.random() < DOM_BOTS
+    if (!b.domGo || !this.zones.length) return null
+    const k = this._key(b.id)
+    const dt = d.pm._dt || 1 / 60
+    b.domT = (b.domT || 0) - dt
+    let z = this.zones[b.domZ]
+    if (!z || b.domT <= 0 || (z.owner === k && this.zones.some((q) => q.owner !== k))) {
+      let best = -1
+      let bd = Infinity
+      const free = this.zones.some((q) => q.owner !== k)
+      this.zones.forEach((q, i) => {
+        if (free && q.owner === k) return
+        const w = this.where(q)
+        const dist = w ? Math.hypot(w.x - b.x, w.z - b.z) + Math.random() * 12 : Infinity
+        if (dist < bd) {
+          bd = dist
+          best = i
+        }
+      })
+      b.domZ = best
+      b.domT = DOM_REPICK
+      b.domA = Math.random() * Math.PI * 2
+      z = this.zones[best]
+    }
+    const w = this.where(z)
+    if (!w) return null
+    if (Math.hypot(w.x - b.x, w.z - b.z) > DOM_R - 1) return d._navStep(b, { id: `dom${b.domZ}`, x: w.x, z: w.z }, dt) || w
+    return { x: w.x + Math.cos(b.domA) * 1.5, z: w.z + Math.sin(b.domA) * 1.5 }
+  }
+
+  _mine(k) {
+    const pm = this.d.pm
+    return this.team ? k === pm.myTeam : k === pm.myId
+  }
+
+  // 'none' / 'mine' / 'foe' (who owns it), 'both' while contested.
+  _state(z) {
+    if (z.in === 'c') return 'both'
+    if (!z.owner) return 'none'
+    return this._mine(z.owner) ? 'mine' : 'foe'
+  }
+
+  timeUp() {
+    const pm = this.d.pm
+    if (this.team) {
+      const r = pm.score.r || 0
+      const b = pm.score.b || 0
+      return pm._end(r === b ? 'tie' : r > b ? 'r' : 'b')
+    }
+    const k = this.d._kills()
+    pm._end(bestOf(Object.keys(k), (id) => [this.pts[id] || 0, k[id] || 0]))
+  }
+
+  // "Zone B taken!" / "The enemy took zone A" when an owner changes.
+  events() {
+    const d = this.d
+    if (d.pm.phase !== 'play' || !this.zones.length) return
+    const now = this.zones.map((z) => z.owner)
+    const was = this._shown
+    this._shown = now
+    if (!was || was.length !== now.length) return
+    now.forEach((o, i) => {
+      if (!o || o === was[i]) return
+      const L = DOM_LETTERS[i]
+      if (this._mine(o)) {
+        d.s._message(t('domTaken', { z: L }), 1.8)
+        ding()
+      } else if (this.team || was[i] === d.pm.myId) {
+        d.s._message(t('domLost', { z: L }), 1.8)
+      }
+    })
+  }
+
+  // Each zone: a glowing ring, a see-through wall, a floor disc that grows
+  // while someone takes it, and its letter over the top.
+  draw() {
+    const d = this.d
+    const s = d.s
+    const B = s.B
+    const on = d.pm.phase === 'play' || d.pm.phase === 'end'
+    if (!this._meshes.length && on && this.zones.length && d.pm.home) {
+      this._wallGeo = new THREE.CylinderGeometry(DOM_R * B, DOM_R * B, 3 * B, 40, 1, true)
+      this._ringGeo = new THREE.RingGeometry((DOM_R - 0.35) * B, DOM_R * B, 48)
+      this._discGeo = new THREE.CircleGeometry(DOM_R * B, 40)
+      for (let i = 0; i < 3; i++) {
+        const g = new THREE.Group()
+        const wallMat = new THREE.MeshBasicMaterial({ color: HP_COLORS.none, transparent: true, opacity: 0.16, side: THREE.DoubleSide, depthWrite: false })
+        const ringMat = new THREE.MeshBasicMaterial({ color: HP_COLORS.none, transparent: true, opacity: 0.6, side: THREE.DoubleSide, depthWrite: false })
+        const discMat = new THREE.MeshBasicMaterial({ color: HP_COLORS.none, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false })
+        const wall = new THREE.Mesh(this._wallGeo, wallMat)
+        wall.position.y = 1.5 * B
+        const ring = new THREE.Mesh(this._ringGeo, ringMat)
+        ring.rotation.x = -Math.PI / 2
+        ring.position.y = 0.06 * B
+        const disc = new THREE.Mesh(this._discGeo, discMat)
+        disc.rotation.x = -Math.PI / 2
+        disc.position.y = 0.05 * B
+        const letter = letterSprite(DOM_LETTERS[i], B)
+        letter.position.y = 3.8 * B
+        g.add(wall, ring, disc, letter)
+        g.userData.dmZone = true
+        g.userData.parts = { wallMat, ringMat, discMat, disc, letter }
+        s.bm.scene.add(g)
+        this._meshes.push(g)
+      }
+    }
+    const pulse = Math.sin(performance.now() / 300) * 0.05
+    this._meshes.forEach((g, i) => {
+      const z = this.zones[i]
+      const w = on ? this.where(z) : null
+      g.visible = !!w
+      if (!w) return
+      const { wallMat, ringMat, discMat, disc } = g.userData.parts
+      const c = HP_COLORS[this._state(z)]
+      wallMat.color.setHex(c)
+      ringMat.color.setHex(c)
+      wallMat.opacity = 0.13 + pulse
+      const f = z.by ? Math.min(1, z.prog / DOM_CAP) : 0
+      disc.visible = f > 0.02
+      disc.scale.setScalar(Math.max(0.02, f))
+      discMat.color.setHex(HP_COLORS[this._mine(z.by) ? 'mine' : 'foe'])
+      g.position.set(w.x * B, w.y * B, w.z * B)
+    })
+  }
+
+  mapDots() {
+    if (this.d.pm.phase !== 'play') return []
+    return this.zones.map((z, i) => {
+      const w = this.where(z)
+      return w ? { x: w.x, z: w.z, color: HP_COLORS[this._state(z)], r: 2, label: DOM_LETTERS[i] } : null
+    }).filter(Boolean)
+  }
+
+  hud(base) {
+    const d = this.d
+    const pm = d.pm
+    const bits = [t('dmModeDomination')]
+    if (this.team) bits.push(base)
+    else bits.push(t('hpHud', { p: this.pts[pm.myId] || 0, n: DOM_WIN }))
+    const mark = { mine: '✓', foe: '✗', none: '–', both: '!' }
+    bits.push(this.zones.map((z, i) => `${DOM_LETTERS[i]}${mark[this._state(z)]}`).join(' '))
+    // The zone you stand in.
+    const me = this.team ? pm.myTeam : pm.myId
+    const p = d.s.bm?.tryMode?.pos
+    this.zones.forEach((z, i) => {
+      const w = this.where(z)
+      if (!p || !w || !this._inZone(p, w)) return
+      const L = DOM_LETTERS[i]
+      if (z.in === 'c') bits.push(t('domContested', { z: L }))
+      else if (z.by === me) bits.push(t('domTaking', { z: L, p: Math.floor((z.prog / DOM_CAP) * 100) }))
+    })
+    return bits.filter(Boolean).join(' · ')
+  }
+
+  startText() {
+    return mapLine(this.d, t('domStart', { n: DOM_WIN, s: DOM_CAP }))
+  }
+
+  boardRows() {
+    if (this.team) return null
+    const d = this.d
+    const k = d._kills()
+    return Object.entries(k).map(([id, n]) => ({ id, k: `${n} (${t('dmPts', { n: this.pts[id] || 0 })})`, d: d.deaths[id] || 0, p: this.pts[id] || 0, kn: n })).sort((a, b) => b.p - a.p || b.kn - a.kn || a.d - b.d)
+  }
+
+  snap(out) {
+    const hs = {}
+    for (const [id, n] of Object.entries(this.pts)) hs[out(id)] = n
+    const o = (k) => (!k || k === 'c' || this.team ? k : out(k))
+    return { dz: this.zones.map((z) => [z.x, z.z, o(z.owner), o(z.by), Math.round(z.prog * 10) / 10, o(z.in)]), hs }
+  }
+
+  apply(x) {
+    const okKey = (k) => typeof k === 'string' && (['', 'c', 'r', 'b'].includes(k) || okId(k))
+    if (Array.isArray(x?.dz) && x.dz.length <= 3) {
+      const zs = []
+      for (const z of x.dz) {
+        if (!Array.isArray(z)) return
+        const [zx, zz, owner, by, prog, inn] = z
+        if (!Number.isFinite(zx) || !Number.isFinite(zz) || !okKey(owner) || !okKey(by) || !okKey(inn) || !Number.isFinite(prog)) return
+        zs.push({ x: zx, z: zz, owner, by, prog: Math.max(0, Math.min(DOM_CAP, prog)), in: inn })
+      }
+      this.zones = zs
+    }
+    if (x?.hs && typeof x.hs === 'object') this.pts = Object.fromEntries(Object.entries(x.hs).filter(([id, n]) => okId(id) && Number.isFinite(n)))
+  }
+
+  dispose() {
+    for (const g of this._meshes) {
+      this.d.s.bm.scene.remove(g)
+      const { wallMat, ringMat, discMat, letter } = g.userData.parts
+      wallMat.dispose()
+      ringMat.dispose()
+      discMat.dispose()
+      letter.material.map?.dispose()
+      letter.material.dispose()
+    }
+    this._meshes = []
+    this._wallGeo?.dispose()
+    this._ringGeo?.dispose()
+    this._discGeo?.dispose()
   }
 }
 

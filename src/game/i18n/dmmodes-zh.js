@@ -1,6 +1,6 @@
 // 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
 export default {
-  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力和只能爆头两种都可以；其余仅限个人混战）：",
+  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头和占领区域两种都可以；其余仅限个人混战）：",
   dmModeClassic: "经典",
   dmModeGunGame: "军备竞赛",
   dmModeOitc: "一发入魂",
@@ -65,4 +65,10 @@ export default {
   lgStart: "低重力！每个人都能像在月球上一样高跳、慢慢落下。小心边缘——掉进虚空还是会死。",
   hsStart: "只能爆头！枪只有打中头才有伤害——打身体没用。刀和战斧打哪里都算。",
   hsBody: "打中身体——瞄准头！",
+  dmModeDomination: "占领区域",
+  domStart: "占领区域！三个区域：A、B 和 C。在一个区域里站 {s} 秒就能占领它——敌人夺回之前它都是你的。你占领的每个区域每秒得 1 分。先到 {n} 分获胜。",
+  domTaking: "正在占领 {z}：{p}%",
+  domContested: "{z} 有争夺！",
+  domTaken: "区域 {z} 是你的了！",
+  domLost: "敌人占领了区域 {z}！",
 }

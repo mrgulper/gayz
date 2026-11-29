@@ -1,6 +1,6 @@
 // Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
 export default {
-  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad y Solo Tiros a la Cabeza son para los dos; el resto son todos contra todos):",
+  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza y Dominación son para los dos; el resto son todos contra todos):",
   dmModeClassic: "Clásico",
   dmModeGunGame: "Carrera de Armas",
   dmModeOitc: "Una en la Recámara",
@@ -65,4 +65,10 @@ export default {
   lgStart: "¡Baja Gravedad! Saltos lunares y caídas lentas para todos. Cuidado con los bordes: el vacío sigue matando.",
   hsStart: "¡Solo Tiros a la Cabeza! Las armas solo hacen daño en la cabeza: los tiros al cuerpo no hacen nada. Cuchillos y tomahawks golpean en cualquier parte.",
   hsBody: "Tiro al cuerpo: ¡apunta a la cabeza!",
+  dmModeDomination: "Dominación",
+  domStart: "¡Dominación! Tres zonas: A, B y C. Quédate {s} segundos en una para tomarla: es tuya hasta que un enemigo la recupere. Cada zona tuya da un punto por segundo. El primero en llegar a {n} gana.",
+  domTaking: "Tomando {z}: {p}%",
+  domContested: "¡{z} en disputa!",
+  domTaken: "¡La zona {z} es tuya!",
+  domLost: "¡El enemigo tomó la zona {z}!",
 }

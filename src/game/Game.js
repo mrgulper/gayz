@@ -1517,6 +1517,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'dm-mode-builder': 'dmModeBuilder',
   'dm-mode-lowGrav': 'dmModeLowGrav',
   'dm-mode-headshots': 'dmModeHeadshots',
+  'dm-mode-domination': 'dmModeDomination',
   'hub-dm-streak-hint': 'dmStreakHint',
   'hub-dm-bot-hint': 'dmBotPick',
   'dm-bot-easy': 'dmBotEasy',
