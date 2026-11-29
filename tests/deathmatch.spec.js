@@ -2065,3 +2065,123 @@ test('Deathmatch: power-ups, map vote, Final Kill Cam, Profile stats', async ({ 
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Batch 9 (2026-11-28): Infected, VIP, Snowball Fight and Sudden Death.
+test('Deathmatch modes: Infected, VIP, Snowball Fight, Sudden Death', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    const hold = (pm) => { for (const b of pm.bots.values()) b.shotIn = 999 }
+    // --- Sudden Death (Classic) ---
+    g.settings.selectedGameMode = 'deathmatch'
+    btn('classic').click()
+    let { s, pm, D } = await play()
+    let me
+    let bb = [...pm.bots.keys()]
+    hold(pm)
+    pm.left = 0.01
+    pm.update(0.05)
+    out.sdStarts = pm.phase === 'play' && D.overtime === true && pm.left > 25
+    out.sdSynced = JSON.parse(JSON.stringify(pm.snapshot())).x.ot === 1
+    pm.update(0.05)
+    out.sdTopBar = document.querySelector('#dm-top span')?.textContent === 'Sudden Death'
+    D.prot.clear()
+    D._hit(bb[0], 999, bb[1])
+    out.sdKillWins = pm.phase === 'end' && pm.winner === bb[1]
+    await leave(s)
+    // --- Infected ---
+    btn('infected').click()
+    out.infPicked = g.settings.dmVariant === 'infected';
+    ({ s, pm, D, me } = await play())
+    bb = [...pm.bots.keys()]
+    hold(pm)
+    const R = D.rules
+    out.oneZombie = D.mode === 'infected' && R.z.size === 1 && pm.hudText().includes('Infected')
+    // Make me a human and bb[0] the only zombie.
+    R.z = new Set([bb[0]])
+    pm.bots.get(bb[0]).w = 'melee'
+    out.humansNoFight = !D._foe(me, bb[1]) && D._foe(me, bb[0]) && D._foe(bb[0], bb[1])
+    D.prot.clear()
+    D._hit(bb[1], 50, me)
+    out.noHumanDamage = D.hp.get(bb[1]) === 100
+    D._hit(bb[0], 50, me)
+    out.zombieTough = D.hp.get(bb[0]) === 70
+    D._hit(bb[1], 999, bb[0])
+    out.turned = R.z.has(bb[1]) && pm.bots.get(bb[1]).w === 'melee' && R.inf[bb[0]] === 1
+    pm.update(0.05)
+    D.draw(0.016)
+    out.green = R._tinted.has(bb[0]) && R.markColor(bb[0]) === 0x5fd35a
+    // Me turned: knife only, faster.
+    D.prot.clear()
+    R._turn(me)
+    pm.update(0.05)
+    out.meZombie = s.weaponId === 'melee' && D.lockedWeapon() && D.speed() > 1.1
+    // Everyone a zombie: the zombies win.
+    for (const p of pm._people()) R.z.add(p.id)
+    pm.update(0.05)
+    out.zombiesWin = pm.phase === 'end' && pm.winner === bb[0]
+    const snapI = JSON.parse(JSON.stringify(pm.snapshot()))
+    const gI = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    gI.apply(snapI.x)
+    out.guestInfected = gI.mode === 'infected' && gI.rules.z.size === pm._people().length
+    gI.dispose()
+    await leave(s)
+    // --- VIP (Team Deathmatch) ---
+    btn('vip').click()
+    out.vipPicksTeam = g.settings.dmVariant === 'vip' && g.settings.selectedGameMode === 'teamDeathmatch';
+    ({ s, pm, D } = await play())
+    hold(pm)
+    const V = D.rules
+    out.twoVips = D.mode === 'vip' && !!V.vip.r && !!V.vip.b && D._teamOf(V.vip.r) === 'r' && D._teamOf(V.vip.b) === 'b' && D.markColor(V.vip.r) === 0xffd23f
+    const redVip = V.vip.r
+    const blueOne = pm._people().find((p) => D._teamOf(p.id) === 'b' && p.id !== V.vip.b).id
+    D.prot.clear()
+    D._hit(redVip, 50, blueOne)
+    out.vipTough = D.hp.get(redVip) === 75
+    const before = pm.score.b || 0
+    D._hit(redVip, 999, blueOne)
+    out.vipPoints = pm.score.b === before + 5 && !!V.vip.r && D._teamOf(V.vip.r) === 'r'
+    out.vipOnMap = V.mapDots().length >= 1
+    await leave(s)
+    // --- Snowball Fight ---
+    const knife = g.weapons.viewmodels.melee
+    g.settings.selectedGameMode = 'deathmatch'
+    btn('snowball').click();
+    ({ s, pm, D, me } = await play())
+    bb = [...pm.bots.keys()]
+    hold(pm)
+    out.sbMode = D.mode === 'snowball' && s.weaponId === 'melee' && !!g.weapons.viewmodels.melee?.userData.snowball && D.alwaysThrow() && [...pm.bots.values()].every((b) => b.w === 'melee')
+    D.prot.clear()
+    D._hit(bb[0], 5, me)
+    out.sbDamage = D.hp.get(bb[0]) === 66 && !!pm.bots.get(bb[0]).knock
+    out.botReach = D.rules.botGun().range > 10
+    pm.bots.get(bb[1]).aim = bb[2]
+    D.rules.onBotFired(pm.bots.get(bb[1]))
+    D.draw(0.016)
+    out.ballFlies = D.rules.flying.length === 1
+    await leave(s)
+    out.knifeBack = g.weapons.viewmodels.melee === knife
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

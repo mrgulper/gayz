@@ -70,15 +70,19 @@
 //   and it's your kill (the last one to bonk them in BK_CREDIT seconds).
 //   Falling on your own is a death, nobody's kill. Most kills wins. No
 //   kill-streak rewards (DeathmatchStreaks KS_OFF).
+// Batch 9 (2026-11-28): Infected (free for all), VIP (Team only) and
+// Snowball Fight (both) - in DeathmatchModesMore.js.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
+// Batch 9 lives in its own file (this one is long already).
+import { Infected, Vip, SnowballFight } from './DeathmatchModesMore.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'snowball']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'vip', 'snowball']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'vip', 'snowball']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -140,7 +144,7 @@ const BK_COMBO_S = 3 // seconds between bonks that still count as in a row
 export const BK_CREDIT = 8 // seconds a bonk still counts when they fall (guess)
 const BK_DECAY = 3 // how fast a knock slows down
 const BK_BOT_REST = 0.5 // extra seconds between a bot's swings
-const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
+export const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
 // else Classic.
@@ -164,6 +168,9 @@ export function makeDmRules(mode, d) {
   if (mode === 'headshots') return new HeadshotsOnly(d)
   if (mode === 'domination') return new Domination(d)
   if (mode === 'bonk') return new BonkArena(d)
+  if (mode === 'infected') return new Infected(d)
+  if (mode === 'vip') return new Vip(d)
+  if (mode === 'snowball') return new SnowballFight(d)
   return null
 }
 
@@ -176,7 +183,7 @@ function gunName(d, id) {
 }
 
 // The id with the biggest [main, then tiebreak] (or 'tie').
-function bestOf(ids, val) {
+export function bestOf(ids, val) {
   let best = ''
   let top = null
   let tie = false
@@ -191,13 +198,13 @@ function bestOf(ids, val) {
   return tie || !best ? 'tie' : best
 }
 
-function mapLine(d, rest) {
+export function mapLine(d, rest) {
   const line = `${t('dmMapLine', { name: d.mapName() })} · ${rest}`
   const tm = d.teams && d.pm.myTeam
   return tm ? `${line} · ${t('partyYourTeam', { team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })}` : line
 }
 
-function ding() {
+export function ding() {
   try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
 }
 
@@ -1459,7 +1466,7 @@ class Domination {
 // Turns a body zombie green (each mesh gets its own tinted copy of its
 // material; off puts the real one back). `skip`: meshes left alone (the
 // diamond over the head).
-function tintZombie(group, on, skip) {
+export function tintZombie(group, on, skip) {
   const green = new THREE.Color(ZB_COLOR)
   group.traverse((o) => {
     if (!o.isMesh || skip.has(o)) return

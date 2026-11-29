@@ -1,6 +1,6 @@
 // Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
 export default {
-  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza, Dominación y Arena de Martillazos son para los dos; el resto son todos contra todos):",
+  dmModePick: "Modo (Baja Confirmada y VIP son solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza, Dominación, Arena de Martillazos y Guerra de Bolas de Nieve son para los dos; el resto son todos contra todos):",
   dmModeClassic: "Clásico",
   dmModeGunGame: "Carrera de Armas",
   dmModeOitc: "Una en la Recámara",
@@ -88,4 +88,23 @@ export default {
   dmAwardFalls: "Manos de Mantequilla",
   dmAwardFallsV: "se cayó {n} veces",
   dmBonkHammer: "Martillo",
+  // Batch 9 (2026-11-28): Infected, VIP, Snowball Fight, Sudden Death.
+  dmModeInfected: "Infectados",
+  infStart: "¡Infectados! Un jugador empieza como zombi: solo cuchillo, más rápido y más duro. Quien muera a manos de los zombis se vuelve zombi. Gana el último humano; si se acaba el tiempo, ganan los humanos que queden.",
+  infHud: "Humanos {h} · Zombis {z}",
+  infYou: "¡Eres un zombi! Acuchilla a los humanos para convertirlos.",
+  infYouZombie: "Tú: zombi",
+  infYouHuman: "Tú: humano",
+  infLast: "¡{name} es el último humano!",
+  infLastYou: "¡Eres el último humano! ¡Aguanta!",
+  dmModeVip: "VIP",
+  vipStart: "¡VIP! Cada equipo tiene un VIP (diamante dorado, doble de vida). Mata al VIP enemigo y ganas {n} puntos; una baja vale 1. ¡Protege al tuyo!",
+  vipHud: "Tu VIP: {name}",
+  vipYou: "¡Eres el VIP! Sigue vivo: vales {n} puntos para ellos.",
+  vipNew: "Nuevo VIP de {team}: {name}",
+  dmModeSnowball: "Guerra de Bolas de Nieve",
+  sbStart: "¡Guerra de Bolas de Nieve! Solo bolas de nieve: cada clic lanza una. 3 golpes y fuera. Gana quien tenga más bajas.",
+  dmSnowball: "Bola de nieve",
+  dmSuddenDeath: "¡Muerte Súbita! Hay empate: {n} segundos más y la próxima baja gana.",
+  dmSdTop: "Muerte Súbita",
 }

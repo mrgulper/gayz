@@ -1,6 +1,6 @@
 // 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
 export default {
-  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头、占领区域和锤击竞技场两种都可以；其余仅限个人混战）：",
+  dmModePick: "模式（确认击杀和VIP仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头、占领区域、锤击竞技场和雪球大战两种都可以；其余仅限个人混战）：",
   dmModeClassic: "经典",
   dmModeGunGame: "军备竞赛",
   dmModeOitc: "一发入魂",
@@ -88,4 +88,23 @@ export default {
   dmAwardFalls: "手滑王",
   dmAwardFallsV: "掉下去 {n} 次",
   dmBonkHammer: "锤子",
+  // Batch 9 (2026-11-28): Infected, VIP, Snowball Fight, Sudden Death.
+  dmModeInfected: "感染",
+  infStart: "感染！一名玩家开局就是僵尸——只能用刀，更快也更耐打。被僵尸杀死的人也会变成僵尸。最后一个人类获胜；时间到时还活着的人类获胜。",
+  infHud: "人类 {h} · 僵尸 {z}",
+  infYou: "你变成僵尸了！用刀把人类变成僵尸。",
+  infYouZombie: "你：僵尸",
+  infYouHuman: "你：人类",
+  infLast: "{name} 是最后一个人类！",
+  infLastYou: "你是最后一个人类！坚持住！",
+  dmModeVip: "VIP",
+  vipStart: "VIP！每队有一名VIP（金色菱形，双倍生命）。击杀敌方VIP得 {n} 分，普通击杀得 1 分。保护好你们的VIP！",
+  vipHud: "你方VIP：{name}",
+  vipYou: "你是VIP！活下去——你对他们值 {n} 分。",
+  vipNew: "{team}新VIP：{name}",
+  dmModeSnowball: "雪球大战",
+  sbStart: "雪球大战！只有雪球——每次点击扔一个。被打中 3 次就出局。击杀最多的获胜。",
+  dmSnowball: "雪球",
+  dmSuddenDeath: "突然死亡！平局——再加 {n} 秒，下一个击杀获胜！",
+  dmSdTop: "突然死亡",
 }

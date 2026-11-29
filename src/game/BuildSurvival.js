@@ -1699,7 +1699,8 @@ export class BuildSurvival {
     const w = this.weapon
     // Knife and Tomahawk while aiming (right-click held): thrown, not
     // swung (PlayThrow.js).
-    if (w.melee && bm.tryMode.aiming && this.throws) return this.throws.throw()
+    // (Deathmatch's Snowball Fight: every click throws.)
+    if (w.melee && (bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
     // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
     // bank guards (Heist.js).
     if (!w.melee) bm.specials.onShot(bm.tryMode.pos)
