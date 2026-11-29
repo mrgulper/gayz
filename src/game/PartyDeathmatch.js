@@ -90,6 +90,8 @@ import { DeathmatchFinalCam, FINAL_S } from './DeathmatchFinalCam.js'
 import { saveCareerStats } from './Game.js'
 import { DeathmatchMoves } from './DeathmatchMoves.js'
 import { DeathmatchPing } from './DeathmatchPing.js'
+import { DeathmatchAnnouncer, dmRoundMin, dmKillTarget, NO_TARGET } from './DeathmatchRound.js'
+import { DeathmatchBotChat } from './DeathmatchBotChat.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -198,6 +200,15 @@ export class PartyDeathmatch {
     this._useMode(pm.runs ? pm.s?.bm?.game?.settings?.dmVariant : 'classic')
     // How good the bots are (1 = Normal); only matters where bots run.
     this.botSkill = (pm.runs ? dmBotSkill(pm.s?.bm?.game?.settings?.dmBotSkill) : 100) / 100
+    // Batch 12: round length (minutes), kill target (0 = off), power-ups
+    // on/off - this screen's picks where the game runs, the host's on a
+    // guest (DeathmatchRound.js).
+    const st = pm.runs ? pm.s?.bm?.game?.settings || {} : {}
+    this.roundMin = dmRoundMin(st.dmRoundMin)
+    this.killTarget = dmKillTarget(st.dmKillTarget)
+    this.powerOn = st.dmPowerUps !== false
+    this.announce = new DeathmatchAnnouncer(this)
+    this.botChat = new DeathmatchBotChat(this)
     this.waitS = 0
     this._cam = null
     this._streak = 0
@@ -256,6 +267,50 @@ export class PartyDeathmatch {
   // Endless ammo (you still reload) - not in One in the Chamber.
   get endlessAmmo() {
     return !this.rules?.noEndlessAmmo
+  }
+
+  // The round's length in seconds (PartyModes._begin asks).
+  roundS() {
+    return this.roundMin * 60
+  }
+
+  // The kill target this round needs (Team Deathmatch: team kills, x2);
+  // 0 = none (Off, or a mode that wins its own way).
+  targetNow() {
+    if (!this.killTarget || NO_TARGET.has(this.mode)) return 0
+    return this.teams ? this.killTarget * 2 : this.killTarget
+  }
+
+  // Host: someone reached the kill target - they win now.
+  _checkTarget() {
+    const pm = this.pm
+    const n = this.targetNow()
+    if (!n || pm.phase !== 'play') return
+    let best = ''
+    let top = 0
+    for (const [id, v] of Object.entries(pm.score || {})) {
+      if (v > top) {
+        top = v
+        best = id
+      }
+    }
+    if (best && top >= n) pm._end(best)
+  }
+
+  // A bot's run speed share: Speed power-up, the mode (Infected zombies).
+  botSpeed(b) {
+    return this.power.speedFor(b.id) * (this.rules?.speedFor?.(b.id) ?? 1)
+  }
+
+  // Is bot `b` in water? (PartyModes._moveBot: it swims up and can climb
+  // out - bots used to get stuck in the Docks' sea.)
+  botSwim(b) {
+    const bm = this.s.bm
+    if (!bm?.getBlockAt) return false
+    const x = Math.floor(b.x)
+    const z = Math.floor(b.z)
+    // (Just above the surface counts, so it can jump out from there.)
+    return bm.getBlockAt(x, Math.floor(b.y - 0.15), z) === 'water' || bm.getBlockAt(x, Math.floor(b.y + 1), z) === 'water'
   }
 
   // Team Deathmatch's list of modes differs (Kill Confirmed).
@@ -501,6 +556,7 @@ export class PartyDeathmatch {
     this.power.reset()
     this.moves.reset()
     this.ping.reset()
+    this.botChat.reset()
     this._dmgOn = {}
     this.assists = {}
     const k = this._kills()
@@ -626,6 +682,7 @@ export class PartyDeathmatch {
     this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by), a })
     this.feed = this.feed.slice(-FEED_N)
     this.streaks.onKill(id, by)
+    this.botChat.onKill(id, by)
     this.rules?.onKill?.(id, by, at)
     if (b) this.placeBot(b)
     // Sudden Death: this kill wins the round (Team: their team).
@@ -714,6 +771,7 @@ export class PartyDeathmatch {
       this.streaks.rename('me', myId)
       this.hook.rename('me', myId)
       this.power.rename('me', myId)
+      this.botChat.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
@@ -721,6 +779,7 @@ export class PartyDeathmatch {
     this.blocks.update(dt)
     this.streaks.run(dt)
     this.power.run(people, dt)
+    this._checkTarget()
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.hp.keys()]) {
       if (ids.has(id)) continue
@@ -1294,6 +1353,7 @@ export class PartyDeathmatch {
       this.wall.reset()
       this.moves.reset()
       this.blocks.reset()
+      this.announce.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
       this._seenFeed = this.feedN
@@ -1372,6 +1432,7 @@ export class PartyDeathmatch {
       try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
     }
     this._otShown = ot
+    this.announce.events()
     this._renderFeed()
     this._renderBoard()
     this._renderTop()
@@ -1528,6 +1589,8 @@ export class PartyDeathmatch {
       const left = Math.max(0, Math.floor(pm.left))
       time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
       place = this.overtime ? t('dmSdTop') : t('dmPlace', { n: i < 0 ? rows.length : i + 1, total: rows.length })
+      const goal = this.targetNow()
+      if (goal && !this.overtime) place += ` · ${t('dmTargetTop', { n: goal })}`
       key = `${time}|${place}`
     }
     const shield = show && this._safeIds().has(pm.myId) && !this._cam ? t('dmShieldOn') : ''
@@ -1563,7 +1626,9 @@ export class PartyDeathmatch {
     const show = pm.phase === 'play'
     // Streak rewards show here too, for a few seconds (DeathmatchStreaks).
     const news = show ? this.streaks.feedNews() : []
-    const key = show ? `${this.feed.map((f) => `${f.n}${f.a?.length ? `+${f.a.join('+')}` : ''}`).join(',')}|${news.map((w) => w.n).join(',')}` : ''
+    // ...and the bots' chat lines (DeathmatchBotChat).
+    const chat = show ? this.botChat.feedNews() : []
+    const key = show ? `${this.feed.map((f) => `${f.n}${f.a?.length ? `+${f.a.join('+')}` : ''}`).join(',')}|${news.map((w) => w.n).join(',')}|${chat.map((l) => l.n).join(',')}` : ''
     if (key === this._feedKey) return
     this._feedKey = key
     this._feedEl.replaceChildren(...(show ? this.feed : []).map((f) => {
@@ -1620,6 +1685,12 @@ export class PartyDeathmatch {
       const txt = document.createElement('span')
       txt.textContent = this.streaks.newsText(w)
       row.append(txt)
+      return row
+    }), ...chat.map((l) => {
+      const row = document.createElement('div')
+      const tm = this._teamOf(l.id)
+      row.className = `dm-feed-row dm-feed-chat${tm ? ` team-${tm}` : ''}`
+      row.textContent = this.botChat.text(l)
       return row
     }))
   }
@@ -1739,7 +1810,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0 }
   }
 
   apply(d) {
@@ -1762,6 +1833,13 @@ export class PartyDeathmatch {
     if (!this.pm.runs) this.mapVote.apply(d.mv)
     if (!this.pm.runs) this.power.apply(d, ok)
     if (!this.pm.runs) this.ping.apply(d.pg, ok)
+    if (!this.pm.runs) {
+      this.botChat.apply(d, ok)
+      // The host's round settings (kept if this screen becomes the host).
+      if (d.rm !== undefined) this.roundMin = dmRoundMin(d.rm)
+      if (d.kt !== undefined) this.killTarget = dmKillTarget(d.kt)
+      if (d.po !== undefined) this.powerOn = d.po !== 0
+    }
     if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
@@ -1789,6 +1867,7 @@ export class PartyDeathmatch {
     this.ping.dispose()
     this.mapVote.dispose()
     this.finalCam.dispose()
+    this.announce.dispose()
     this._saveCareer()
     this.blocks.forget()
     this._feedEl.remove()

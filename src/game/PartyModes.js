@@ -155,6 +155,7 @@ const BALL_DRAG = 1.2
 const BOWL_DRAG = 0.35
 const GRAVITY = 28
 const JUMP = 8.6
+const SWIM_UP = 3.5 // a bot in water floats up this fast (Deathmatch's sea)
 const FOLLOW = 12
 const BOT_SHOT_EVERY = [2, 4]
 const BOT_SHOT_RANGE = 8
@@ -434,7 +435,8 @@ export class PartyMode {
       if (this.ext?.home) this.home = this.ext.home(me)
     }
     this.phase = 'play'
-    this.left = ROUND_S[this.kind]
+    // (Deathmatch: the round length picked under Game Mode, ext.roundS.)
+    this.left = this.ext?.roundS?.() ?? ROUND_S[this.kind]
     this.stunned.clear()
     this.teams.clear()
     this.seekers.clear()
@@ -1356,9 +1358,12 @@ export class PartyMode {
       dx = Math.cos(b.heading) * 0.5
       dz = Math.sin(b.heading) * 0.5
     }
-    const speed = BOT_SPEED * (this.stunned.has(b.id) ? STUN_SPEED : 1)
+    // (Deathmatch: Speed power-up and mode speeds count for bots too.)
+    const speed = BOT_SPEED * (this.stunned.has(b.id) ? STUN_SPEED : 1) * (this.ext?.botSpeed?.(b) ?? 1)
     const ground = s._groundUnder(b.x, b.y + 0.05, b.z)
     const onGround = b.y <= ground + 0.01
+    // In water (Deathmatch's sea): it swims up and can jump out on a wall.
+    const swim = !!this.ext?.botSwim?.(b)
     for (const [ax, az] of [[dx, 0], [0, dz]]) {
       if (!ax && !az) continue
       const nx = b.x + ax * speed * dt
@@ -1372,7 +1377,7 @@ export class PartyMode {
         continue
       }
       if (s._solid(cx, fy, cz) || s._solid(cx, fy + 1, cz)) {
-        if (onGround && !s._solid(cx, fy + 1, cz) && !s._solid(cx, fy + 2, cz)) b.vy = JUMP
+        if ((onGround || swim) && !s._solid(cx, fy + 1, cz) && !s._solid(cx, fy + 2, cz)) b.vy = Math.max(b.vy, JUMP)
         else b.turnIn = 0
         continue
       }
@@ -1381,6 +1386,7 @@ export class PartyMode {
     }
     // (Deathmatch's Low Gravity: bots float too.)
     b.vy -= GRAVITY * (this.ext?.gravity?.() ?? 1) * dt
+    if (swim) b.vy = Math.max(b.vy, SWIM_UP)
     b.y += b.vy * dt
     const under = s._groundUnder(b.x, Math.max(b.y, ground) + 0.05, b.z)
     if (b.y <= under) {
