@@ -1534,6 +1534,8 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'hub-dm-streak-hint': 'dmStreakHint',
   'hub-dm-hook-hint': 'dmHookHint',
   'hub-dm-wall-hint': 'dmWallHint',
+  'hub-dm-slide-hint': 'dmSlideHint',
+  'hub-dm-ping-hint': 'dmPingHint',
   'hub-dm-bot-hint': 'dmBotPick',
   'dm-bot-easy': 'dmBotEasy',
   'dm-bot-normal': 'dmBotNormal',

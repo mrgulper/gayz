@@ -1459,8 +1459,16 @@ export class BuildTryMode {
     // A Bonk Arena hammer hit (DeathmatchModes.js) carries you off for a
     // moment, slowing down.
     const knock = this.knock
+    // (Before slowing to a crouch: a slide starts from the run's speed.)
+    const runVel = this.dmMoves ? { x: this.vel.x, z: this.vel.z } : null
     this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0) + (knock?.x || 0), grip, dt)
     this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0) + (knock?.y || 0), grip, dt)
+    // A Deathmatch crouch slide (DeathmatchMoves.js) sets the speed itself.
+    const slide = this.dmMoves?.slide(this, dt, { crouch, run: runVel })
+    if (slide) {
+      this.vel.x = slide.x
+      this.vel.z = slide.z
+    }
     if (knock) {
       knock.multiplyScalar(Math.exp(-3 * dt))
       if (knock.lengthSq() < 0.1) this.knock = null
@@ -1514,6 +1522,13 @@ export class BuildTryMode {
         this._coyote = 0
         this.onGround = false
         // Jump effects (JumpDeathEffects.js) in a game.
+        if (this.bm.survival?.active) this.bm.survival.onJump?.()
+      } else if (this._jumpBuffer > 0 && !this.onGround && this.dmMoves?.airJump()) {
+        // Deathmatch's Double Jump power-up (DeathmatchMoves.js): one more
+        // jump in the air.
+        this._jumpedAt = true
+        this.vel.y = JUMP
+        this._jumpBuffer = 0
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.

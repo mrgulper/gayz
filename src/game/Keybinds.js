@@ -54,6 +54,9 @@ export const ACTIONS = [
   { id: 'saveClip', defaultKey: 'KeyK', labelKey: 'actionSaveClip' },
   // Deathmatch's grappling hook (DeathmatchHook.js, 2026-11-28).
   { id: 'grapple', defaultKey: 'KeyG', labelKey: 'actionGrapple' },
+  // Team Deathmatch's ping marker (DeathmatchPing.js, 2026-11-29; Z was
+  // already Emote).
+  { id: 'ping', defaultKey: 'KeyH', labelKey: 'actionPing' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

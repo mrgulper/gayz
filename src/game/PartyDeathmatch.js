@@ -59,6 +59,15 @@
 // (DeathmatchModesMore.js), and Sudden Death in every mode: a round that
 // ends in a tie gets SD_S more seconds, and the next kill wins it
 // (_timeUp, _kill). Still tied after that: a tie. Synced as `ot`.
+//
+// Batch 11 (2026-11-29, Gaymi's picks): crouch slide and Double Jump
+// (DeathmatchMoves.js), the Double Jump and Invisibility power-ups
+// (DeathmatchPowerUps.js), the Team Deathmatch ping (DeathmatchPing.js),
+// and assists: whoever did at least ASSIST_MIN damage to someone this life
+// without killing them gets an assist when they die (up to 2 a kill). Just
+// for show - no points (Gaymi's pick): "Assist" on their screen, "+ name"
+// in the kill feed, and an Assists column on the end board. The host
+// keeps them (`_dmgOn`, `assists`), sent as `as` and `ka` (per feed line).
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -79,6 +88,8 @@ import { DeathmatchPowerUps } from './DeathmatchPowerUps.js'
 import { DeathmatchMapVote } from './DeathmatchMapVote.js'
 import { DeathmatchFinalCam, FINAL_S } from './DeathmatchFinalCam.js'
 import { saveCareerStats } from './Game.js'
+import { DeathmatchMoves } from './DeathmatchMoves.js'
+import { DeathmatchPing } from './DeathmatchPing.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -90,6 +101,8 @@ export const HEAD_MULT = 1.5
 export const SPAWN_SAFE = 2
 export const RESPAWN_S = 5
 export const SD_S = 30 // Sudden Death: seconds of overtime (guess)
+export const ASSIST_MIN = 20 // damage that counts for an assist (guess)
+const ASSIST_N = 2 // at most this many assists a kill
 const CAM_FLY = 0.6 // seconds the kill cam takes to reach the killer
 const CAM_BACK = 3.2 // blocks the kill cam stays from the killer
 const PARK_DROP = 30 // blocks under the floor your body waits during it
@@ -170,6 +183,12 @@ export class PartyDeathmatch {
     this.power = new DeathmatchPowerUps(this, DM_Y)
     this.mapVote = new DeathmatchMapVote(this, FINAL_S)
     this.finalCam = new DeathmatchFinalCam(this)
+    // Batch 11: crouch slide + Double Jump, the Team Deathmatch ping.
+    this.moves = new DeathmatchMoves(this)
+    this.ping = new DeathmatchPing(this)
+    // Assists (host): victim -> { attacker: damage this life }; counts.
+    this._dmgOn = {}
+    this.assists = {}
     this._careerDirty = false
     this.botGuns = true
     // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
@@ -480,6 +499,10 @@ export class PartyDeathmatch {
     this.hook.reset()
     this.wall.reset()
     this.power.reset()
+    this.moves.reset()
+    this.ping.reset()
+    this._dmgOn = {}
+    this.assists = {}
     const k = this._kills()
     for (const p of people) k[p.id] = 0
     this.rules?.begin?.(people)
@@ -535,6 +558,9 @@ export class PartyDeathmatch {
     const before = this.hp.get(id)
     this.hp.set(id, Math.max(0, before - amount))
     this._stat(by).dmg += before - this.hp.get(id)
+    // For assists: who hurt them this life.
+    const on = this._dmgOn[id] || (this._dmgOn[id] = {})
+    on[by] = (on[by] || 0) + before - this.hp.get(id)
     if (this.hp.get(id) <= 0) this._kill(id, by)
   }
 
@@ -593,7 +619,11 @@ export class PartyDeathmatch {
     const at = p ? { x: p.x, y: p.y, z: p.z } : null
     // A bot is straight back in; a player watches the kill cam first.
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
-    this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by) })
+    // Assists: the others who hurt them enough this life.
+    const a = Object.entries(this._dmgOn[id] || {}).filter(([who, n]) => who !== by && who !== id && n >= ASSIST_MIN && this.hp.has(who)).sort((x, y) => y[1] - x[1]).slice(0, ASSIST_N).map(([who]) => who)
+    for (const who of a) this.assists[who] = (this.assists[who] || 0) + 1
+    delete this._dmgOn[id]
+    this.feed.push({ n: ++this.feedN, k: by, v: id, w: this._weaponOf(by), a })
     this.feed = this.feed.slice(-FEED_N)
     this.streaks.onKill(id, by)
     this.rules?.onKill?.(id, by, at)
@@ -633,6 +663,7 @@ export class PartyDeathmatch {
     this.hp.set(id, DM_HP)
     const b = pm.bots.get(id)
     this._stat(id).falls++
+    delete this._dmgOn[id]
     this._endLife(id, !!b)
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
     this.feed.push({ n: ++this.feedN, k: id, v: id })
@@ -666,11 +697,18 @@ export class PartyDeathmatch {
         if (f.k === 'me') f.k = myId
         if (f.v === 'me') f.v = myId
       }
-      for (const o of [this.stats, this.lastKiller]) {
+      for (const f of this.feed) if (f.a) f.a = f.a.map((x) => (x === 'me' ? myId : x))
+      for (const o of [this.stats, this.lastKiller, this.assists, this._dmgOn]) {
         if (o.me) o[myId] = o.me
         delete o.me
       }
       for (const [v, by] of Object.entries(this.lastKiller)) if (by === 'me') this.lastKiller[v] = myId
+      for (const on of Object.values(this._dmgOn)) {
+        if (on.me === undefined) continue
+        on[myId] = (on[myId] || 0) + on.me
+        delete on.me
+      }
+      this.ping.rename('me', myId)
       if (this.prot.has('me')) this.prot.set(myId, this.prot.get('me'))
       this.prot.delete('me')
       this.streaks.rename('me', myId)
@@ -689,6 +727,7 @@ export class PartyDeathmatch {
       this.hp.delete(id)
       delete k[id]
       delete this.deaths[id]
+      delete this._dmgOn[id]
     }
     for (const p of people) {
       if (this.hp.has(p.id) || this.isOut(p.id)) continue
@@ -778,6 +817,8 @@ export class PartyDeathmatch {
     let bestD = range
     for (const p of people) {
       if (!this._foe(b.id, p.id) || !this.hp.has(p.id) || this.prot.has(p.id)) continue
+      // (Invisibility: not unless close, or they just fired.)
+      if (this.power.hiddenFrom(b, p)) continue
       const d = Math.hypot(p.x - b.x, p.z - b.z)
       if (d < bestD && this._sees(b, p)) {
         bestD = d
@@ -1053,6 +1094,8 @@ export class PartyDeathmatch {
     if (id.startsWith('dv:')) return this.mapVote.remote(h)
     // A guest fell into the void (only ever about themselves).
     if (id === 'dfell') return this._fell(String(h.by || ''))
+    // A guest's Team Deathmatch ping.
+    if (id.startsWith('dp:')) return this.ping.remote(h)
     // A guest fired: their spawn shield ends.
     if (id === 'dsafe') return this._endSafe(String(h.by || ''))
     if (id[0] !== 'd') return
@@ -1079,6 +1122,8 @@ export class PartyDeathmatch {
     this.streaks.draw(dt)
     this.hook.update(dt)
     this.wall.update(dt)
+    this.moves.update(dt)
+    this.ping.update(dt)
     this._drawSafe()
     this.power.draw()
     if (!pm.home) return
@@ -1247,6 +1292,7 @@ export class PartyDeathmatch {
       this.streaks.reset()
       this.hook.reset()
       this.wall.reset()
+      this.moves.reset()
       this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
@@ -1309,6 +1355,10 @@ export class PartyDeathmatch {
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._streak++
         if (this._streak >= 2) this._showStreak(this._streak)
+      } else if (f.a?.includes(me) && f.v !== me) {
+        // An assist (just for show).
+        s._message(t('dmAssist', { name: pm._name(f.v) }), 1.2)
+        try { audioEngine.playSpecial?.('pop') } catch { /* no audio */ }
       }
     }
     this._seenFeed = Math.max(this._seenFeed, this.feedN)
@@ -1513,7 +1563,7 @@ export class PartyDeathmatch {
     const show = pm.phase === 'play'
     // Streak rewards show here too, for a few seconds (DeathmatchStreaks).
     const news = show ? this.streaks.feedNews() : []
-    const key = show ? `${this.feed.map((f) => f.n).join(',')}|${news.map((w) => w.n).join(',')}` : ''
+    const key = show ? `${this.feed.map((f) => `${f.n}${f.a?.length ? `+${f.a.join('+')}` : ''}`).join(',')}|${news.map((w) => w.n).join(',')}` : ''
     if (key === this._feedKey) return
     this._feedKey = key
     this._feedEl.replaceChildren(...(show ? this.feed : []).map((f) => {
@@ -1553,7 +1603,15 @@ export class PartyDeathmatch {
         img.alt = ''
         mid.append(img)
       } else mid.textContent = '›'
-      row.append(face(f.k), name(f.k), mid, name(f.v), face(f.v))
+      row.append(face(f.k), name(f.k))
+      // Assists: "+ Ann" after the killer.
+      if (f.a?.length) {
+        const as = document.createElement('span')
+        as.className = 'dm-feed-assist'
+        as.textContent = `+ ${f.a.map((x) => pm._name(x)).join(', ')}`
+        row.append(as)
+      }
+      row.append(mid, name(f.v), face(f.v))
       return row
     }), ...news.map((w) => {
       const row = document.createElement('div')
@@ -1576,7 +1634,7 @@ export class PartyDeathmatch {
     const vote = this.mapVote.render(show)
     const rows = show ? this._boardRows() : []
     const aw = show ? this._awardList() : []
-    const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
+    const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
     if (key === this._boardKey) {
       if (vote && vote.parentNode !== this._boardEl) this._boardEl.appendChild(vote)
       return
@@ -1595,7 +1653,7 @@ export class PartyDeathmatch {
     }
     const title = document.createElement('h3')
     title.textContent = this._boardTitle()
-    this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
+    this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardAssists'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(this.assists[r.id] || 0), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
     if (vote) this._boardEl.appendChild(vote)
     if (!aw.length) return
     // The award cards under the board.
@@ -1677,9 +1735,11 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
+    const as = {}
+    for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
   }
 
   apply(d) {
@@ -1701,11 +1761,15 @@ export class PartyDeathmatch {
     if (!this.pm.runs) this.hook.apply(d.gk, ok)
     if (!this.pm.runs) this.mapVote.apply(d.mv)
     if (!this.pm.runs) this.power.apply(d, ok)
+    if (!this.pm.runs) this.ping.apply(d.pg, ok)
+    if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
       // copies of the game still read the feed).
       const w = typeof d.kw === 'string' ? d.kw.split(';') : []
-      this.feed = d.kf.split(';').map((s, i) => [...s.split(','), /^[A-Za-z0-9_-]{1,30}$/.test(w[i] || '') ? w[i] : '']).filter((p) => p.length === 4 && ok(p[1]) && ok(p[2])).map(([n, k, v, wp]) => ({ n: Number(n) || 0, k, v, w: wp })).slice(-FEED_N)
+      // ...and so do the assists ("id|id" each).
+      const ka = typeof d.ka === 'string' ? d.ka.split(';') : []
+      this.feed = d.kf.split(';').map((s, i) => [...s.split(','), /^[A-Za-z0-9_-]{1,30}$/.test(w[i] || '') ? w[i] : '', i]).filter((p) => p.length === 5 && ok(p[1]) && ok(p[2])).map(([n, k, v, wp, i]) => ({ n: Number(n) || 0, k, v, w: wp, a: (ka[i] || '').split('|').filter(ok).slice(0, ASSIST_N) })).slice(-FEED_N)
     }
   }
 
@@ -1721,6 +1785,8 @@ export class PartyDeathmatch {
     this.hook.dispose()
     this.wall.dispose()
     this.power.dispose()
+    this.moves.dispose()
+    this.ping.dispose()
     this.mapVote.dispose()
     this.finalCam.dispose()
     this._saveCareer()
