@@ -1,6 +1,6 @@
 // Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
 export default {
-  dmModePick: "Modo (Baja Confirmada y VIP son solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza, Dominación, Arena de Martillazos y Guerra de Bolas de Nieve son para los dos; el resto son todos contra todos):",
+  dmModePick: "Modo (Baja Confirmada y VIP son solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad, Solo Tiros a la Cabeza, Dominación, Arena de Martillazos, Guerra de Bolas de Nieve y Guerra de Pintura son para los dos; el resto son todos contra todos):",
   dmModeClassic: "Clásico",
   dmModeGunGame: "Carrera de Armas",
   dmModeOitc: "Una en la Recámara",
@@ -107,4 +107,22 @@ export default {
   dmSnowball: "Bola de nieve",
   dmSuddenDeath: "¡Muerte Súbita! Hay empate: {n} segundos más y la próxima baja gana.",
   dmSdTop: "Muerte Súbita",
+  // Nine-ideas batch 4 (2026-11-29): Paint Wars.
+  dmModePaint: "Guerra de Pintura",
+  pwStart: "¡Guerra de Pintura! Dispara a los bloques para pintarlos de tu color (en Combate por Equipos, el de tu equipo). Los disparos siguen haciendo daño, pero las bajas no suman: gana quien tenga más bloques pintados cuando se acabe el tiempo.",
+  pwHud: "Tus bloques: {n}",
+  pwTop: "Máximo: {n}",
+  pwColor: "Color: {color}",
+  pwYou: "¡Pintas de {color}!",
+  pwBlocks: "{n} bloques",
+  pwC0: "Rosa",
+  pwC1: "Celeste",
+  pwC2: "Amarillo",
+  pwC3: "Verde",
+  pwC4: "Naranja",
+  pwC5: "Morado",
+  pwC6: "Rojo",
+  pwC7: "Turquesa",
+  pwC8: "Blanco",
+  pwC9: "Azul",
 }

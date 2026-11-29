@@ -2907,3 +2907,113 @@ test('Deathmatch: Factory map, moving parts and traps', async ({ page }) => {
   })
   expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
 })
+
+// Nine-ideas batch 4 (2026-11-29): Paint Wars.
+test('Deathmatch: Paint Wars', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    const hold = (pm) => { for (const b of pm.bots.values()) { b.shotIn = 999; b.pwIn = 999 } }
+    // An open floor block near the middle.
+    const floor = (D, pm) => {
+      const R = D.rules
+      for (let r = 0; r < 30; r++) for (let a = 0; a < 16; a++) {
+        const x = Math.floor(pm.home.x + Math.cos(a) * r)
+        const z = Math.floor(pm.home.z + Math.sin(a) * r)
+        const y = R._floorAt(x, z, pm.home.y)
+        if (y !== null && R._floorAt(x + 1, z, pm.home.y) === y) return [x, y, z]
+      }
+      return null
+    }
+    // --- Free for all ---
+    g.settings.selectedGameMode = 'deathmatch'
+    btn('paint').click()
+    out.picked = g.settings.dmVariant === 'paint' && btn('paint').textContent === 'Paint Wars';
+    let { s, pm, D, me } = await play()
+    let bb = [...pm.bots.keys()]
+    hold(pm)
+    let R = D.rules
+    out.mode = D.mode === 'paint' && R.noKillScore && D.targetNow() === 0 && pm.hudText().includes('Paint Wars')
+    const f = floor(D, pm)
+    out.floor = !!f
+    const [x, y, z] = f
+    const type = s.bm.getBlockAt(x, y, z)
+    // My shot paints (through the real shot), and never breaks the block.
+    const wall = { existingBlock: [x, y, z], placeAt: [x, y + 1, z], t: 2 }
+    const ray = { intersectBox: () => null, origin: {} }
+    for (let i = 0; i < 5; i++) D.shoot(ray, 50, wall, 999)
+    const cell = D.blocks._cellOf(x, y, z)
+    out.painted = R.cells.get(cell) === me && R.counts[me] >= 2 && s.bm.getBlockAt(x, y, z) === type && !D.blocks.canBreak(x, y, z)
+    D.draw(0.016)
+    const m = s.bm.scene.children.find((c) => c.userData?.dmPaint)
+    const col = m && m.count >= 2 && m.instanceColor ? [m.instanceColor.array[0], m.instanceColor.array[1], m.instanceColor.array[2]] : null
+    out.looks = !!col && m.visible && Math.abs(col[0] - ((R.colorOf(me) >> 16) & 255) / 255) < 0.01
+    // A bot paints over it: it's theirs now.
+    const mine = R.counts[me]
+    R.splat(x, y, z, 2, bb[0])
+    out.takeover = R.cells.get(cell) === bb[0] && R.counts[me] < mine && R.counts[bb[0]] >= 1
+    // A guest's splat (on the host).
+    R.remote(`dpw:${cell}_2`, bb[1])
+    out.remote = R.cells.get(cell) === bb[1]
+    // Bots paint by themselves.
+    const had = Object.entries(R.counts).filter(([id]) => id !== me).reduce((n, [, c]) => n + c, 0)
+    for (let i = 0; i < 40; i++) {
+      for (const b of pm.bots.values()) b.pwIn = 0
+      pm.update(0.05)
+    }
+    hold(pm)
+    out.botsPaint = Object.entries(R.counts).filter(([id]) => id !== me).reduce((n, [, c]) => n + c, 0) > had
+    // A kill hurts as usual but scores nothing.
+    const before = { ...R.counts }
+    D.prot.clear()
+    D._hit(bb[2], 999, me)
+    out.killNoScore = (D._kills()[me] || 0) === 1 && R.counts[me] === before[me] && pm.phase === 'play'
+    // A guest sees the same paint (a slice each sync - all of it in a few).
+    const gp = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    for (let i = 0; i < Math.ceil(R.cells.size / 160) + 1; i++) gp.apply(JSON.parse(JSON.stringify(pm.snapshot())).x)
+    out.guest = gp.mode === 'paint' && gp.rules.cells.size === R.cells.size && [...R.cells].every(([c, o]) => gp.rules.cells.get(c) === o) && gp.rules.counts[bb[1]] === R.counts[bb[1]]
+    gp.dispose()
+    // Time up: the most painted blocks wins.
+    R.counts[bb[3]] = 99999
+    pm.left = 0.01
+    pm.update(0.05)
+    out.win = pm.phase === 'end' && pm.winner === bb[3]
+    await leave(s)
+    // --- Team Deathmatch ---
+    g.settings.selectedGameMode = 'teamDeathmatch'
+    btn('paint').click();
+    ({ s, pm, D, me } = await play())
+    hold(pm)
+    R = D.rules
+    out.team = D.mode === 'paint' && D.teams && !!pm.myTeam
+    const tf = floor(D, pm)
+    R.paintShot({ existingBlock: tf, placeAt: [tf[0], tf[1] + 1, tf[2]] })
+    pm.update(0.05)
+    out.teamScore = R.cells.get(D.blocks._cellOf(...tf)) === pm.myTeam && pm.score[pm.myTeam] === R.counts[pm.myTeam] && R.counts[pm.myTeam] >= 2
+    await leave(s)
+    g.settings.selectedGameMode = 'deathmatch'
+    btn('classic').click()
+    return { out }
+  })
+  expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
+})

@@ -1,6 +1,6 @@
 // 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
 export default {
-  dmModePick: "模式（确认击杀和VIP仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头、占领区域、锤击竞技场和雪球大战两种都可以；其余仅限个人混战）：",
+  dmModePick: "模式（确认击杀和VIP仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力、只能爆头、占领区域、锤击竞技场、雪球大战和涂色大战两种都可以；其余仅限个人混战）：",
   dmModeClassic: "经典",
   dmModeGunGame: "军备竞赛",
   dmModeOitc: "一发入魂",
@@ -107,4 +107,22 @@ export default {
   dmSnowball: "雪球",
   dmSuddenDeath: "突然死亡！平局——再加 {n} 秒，下一个击杀获胜！",
   dmSdTop: "突然死亡",
+  // Nine-ideas batch 4 (2026-11-29): Paint Wars.
+  dmModePaint: "涂色大战",
+  pwStart: "涂色大战！射击方块，把它们涂成你的颜色（团队死斗里是你队伍的颜色）。子弹照样会伤人，但击杀不算分——时间到时涂色方块最多的获胜。",
+  pwHud: "你的方块：{n}",
+  pwTop: "最多：{n}",
+  pwColor: "颜色：{color}",
+  pwYou: "你的颜色是{color}！",
+  pwBlocks: "{n} 个方块",
+  pwC0: "粉色",
+  pwC1: "天蓝色",
+  pwC2: "黄色",
+  pwC3: "绿色",
+  pwC4: "橙色",
+  pwC5: "紫色",
+  pwC6: "红色",
+  pwC7: "青色",
+  pwC8: "白色",
+  pwC9: "蓝色",
 }

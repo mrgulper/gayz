@@ -72,6 +72,7 @@
 //   kill-streak rewards (DeathmatchStreaks KS_OFF).
 // Batch 9 (2026-11-28): Infected (free for all), VIP (Team only) and
 // Snowball Fight (both) - in DeathmatchModesMore.js.
+// Nine-ideas batch 4 (2026-11-29): Paint Wars (both) - DeathmatchPaint.js.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -79,10 +80,12 @@ import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 // Batch 9 lives in its own file (this one is long already).
 import { Infected, Vip, SnowballFight } from './DeathmatchModesMore.js'
+// Paint Wars (2026-11-29) has its own file too.
+import { PaintWars } from './DeathmatchPaint.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'snowball']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'vip', 'snowball']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'vip', 'snowball']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'snowball', 'paint']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'vip', 'snowball', 'paint']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots', 'domination', 'bonk', 'infected', 'vip', 'snowball', 'paint']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -171,6 +174,7 @@ export function makeDmRules(mode, d) {
   if (mode === 'infected') return new Infected(d)
   if (mode === 'vip') return new Vip(d)
   if (mode === 'snowball') return new SnowballFight(d)
+  if (mode === 'paint') return new PaintWars(d)
   return null
 }
 

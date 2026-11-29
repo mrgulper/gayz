@@ -1543,6 +1543,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'dm-mode-infected': 'dmModeInfected',
   'dm-mode-vip': 'dmModeVip',
   'dm-mode-snowball': 'dmModeSnowball',
+  'dm-mode-paint': 'dmModePaint',
   'hub-dm-streak-hint': 'dmStreakHint',
   'hub-dm-hook-hint': 'dmHookHint',
   'hub-dm-wall-hint': 'dmWallHint',

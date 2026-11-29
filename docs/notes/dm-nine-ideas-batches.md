@@ -19,7 +19,7 @@ Gaymi's answers (2026-11-29):
    - The host's pick travels in the sync (`tw`), guests hold the same sky. `BuildSky.arenaSky()` holds it (like Photo Mode's sky).
 2. **Loadouts** - DONE. `DeathmatchLoadout.js`. Perk row in the gun picker: No perk / Quick Reload (x0.7) / High Jump (x1.2) / Tough (125 hp) / Fast Run (x1.12) - guesses. Saved (`dmPerk`, gun = `playWeapon`). Classic only. Mid-round pick = next respawn. Details: `map-and-world/game-modes-and-servers.md`.
 3. **Moving map parts + traps** - DONE. New map Factory (`DeathmatchFactory.js`, `FACTORY_MACHINES`) + `DeathmatchMachines.js` (`dm.machines`): 4 elevators, 4 sliders over two trenches, a spinning bridge over the Pit, 2 trapdoors + 2 spike floors with red buttons (shoot or hit; grey while reloading). Trap kill = presser's (enemies only), feed icon. Bots press buttons, don't plan over moving parts. Offline reach check passed (all 28 spawns, no moving parts needed). Details: `map-and-world/game-modes-and-servers.md`.
-4. **Paint Wars mode** - both DMs. Shots paint blocks your colour (team colour in TDM); most painted blocks wins. Damage stays on.
+4. **Paint Wars mode** - DONE. `DeathmatchPaint.js`. Both DMs. Shots paint a plus-shaped splat (team colour in TDM, 10 colours FFA); most painted blocks wins; damage stays on, kills score nothing, blocks don't break in this mode. Bots paint too. Details: `map-and-world/game-modes-and-servers.md`.
 5. **Kart Arena map** - new 121 x 121 map: ramps, loop track, open middle; karts (reuse GoKart/PartyKart) ram for damage.
 6. **Boomerang** - new thrown weapon that flies back. Gun shop item (price to guess) + Deathmatch pickup. Not Coming Soon.
 7. **Fireworks show at camp** - build/launch fireworks, friends nearby see them.

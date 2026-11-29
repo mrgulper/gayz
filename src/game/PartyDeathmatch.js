@@ -1139,7 +1139,9 @@ export class PartyDeathmatch {
         this.machines.hitAt(...wall.existingBlock)
         return { block: true }
       }
-      this.blocks.shot(wall, damage * pellets)
+      // (Paint Wars: the shot paints the block instead.)
+      if (this.rules?.paintShot) this.rules.paintShot(wall)
+      else this.blocks.shot(wall, damage * pellets)
       return { block: true }
     }
     // Headshots Only: a body shot from a gun does nothing (knives and
@@ -1194,6 +1196,8 @@ export class PartyDeathmatch {
     const id = String(h.id)
     // A guest broke a block.
     if (id.startsWith('db:')) return this.blocks.remote(id)
+    // A guest's paint splat (Paint Wars).
+    if (id.startsWith('dpw:')) return this.rules?.remote?.(id, String(h.by || ''))
     // A guest's map vote.
     if (id.startsWith('dv:')) return this.mapVote.remote(h)
     // A guest fell into the void (only ever about themselves).
