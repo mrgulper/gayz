@@ -2777,3 +2777,133 @@ test('Deathmatch: loadout perks', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Nine-ideas batch 3 (2026-11-29): the Factory map - in the picker, every
+// spawn has room; elevators, sliders and the spinning bridge move and take
+// whoever stands on them along; the parts never break; a trapdoor and a
+// spike floor kill for whoever pressed the button (by hand, shot, guest or
+// bot); the button reloads; the sync carries the traps; bots don't plan
+// over moving parts; a different map takes the machines away.
+test('Deathmatch: Factory map, moving parts and traps', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    document.getElementById('game-mode-deathmatch')?.click()
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    const btn = document.getElementById('dm-map-factory')
+    btn.click()
+    out.picked = g.settings.dmMap === 'factory' && btn.classList.contains('active') && btn.textContent === 'Factory'
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    D.draw(0.016)
+    out.started = D.mapId === 'factory' && D.mapName() === 'Factory' && pm.phase === 'play'
+    const M = D.machines
+    const bm = s.bm
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const Y = 186
+    const at = (x, y, z) => bm.getBlockAt(hx + x, Y + y, hz + z)
+    const me = pm.myId
+    const tm = bm.tryMode
+    out.parts = M.parts.length === 15 && M.traps.length === 4
+    const bad = D.map.spawns.filter(([x, z, y]) => !at(x, y, z) || at(x, y + 1, z) || at(x, y + 2, z))
+    out.spawns = bad.length === 0 || JSON.stringify(bad)
+    out.teams = D.map.teamSpawns.r.length >= 8 && D.map.teamSpawns.b.length >= 8
+    // The parts never break.
+    M.reset()
+    out.unbreakable = M.isPart(hx + 5, Y, hz) && !D.blocks.isHittable(hx + 5, Y, hz) && !D.blocks.canBreak(hx + 5, Y, hz)
+    const step = (secs) => { for (let i = 0; i < secs / 0.05; i++) M.update(0.05) }
+    // An elevator: I ride it up to the balcony.
+    tm.pos.set(hx + 14.5, Y + 1, hz - 41.5)
+    out.elevBottom = at(14, 0, -42) === 'yellowconcrete'
+    step(3 + 6 * 0.45 + 0.1)
+    out.elevTop = at(14, 6, -42) === 'yellowconcrete' && !at(14, 0, -42) && Math.abs(tm.pos.y - (Y + 7)) < 1e-6
+    // A slider takes a bot across the trench; the bridge turns a bot round.
+    M.reset()
+    const bots = [...pm.bots.values()]
+    const [b1, b2, b3] = bots
+    tm.pos.set(hx, Y + 1, hz - 24)
+    b1.x = hx + 25.5; b1.y = Y + 1; b1.z = hz - 4.5
+    b2.x = hx + 5.5; b2.y = Y + 1; b2.z = hz + 0.5
+    out.sliderStart = at(24, 0, -5) === 'orangeconcrete' && !at(30, 0, -5)
+    out.bridgeStart = at(5, 0, 0) === 'iron' && !at(0, 0, 5)
+    step(4.05)
+    out.bridgeTurn = !at(5, 0, 0) && at(4, 0, 4) === 'iron' && Math.floor(b2.x) - hx === Math.floor(b2.z) - hz
+    out.sliderRide = b1.x > hx + 26 && Math.abs(b1.y - (Y + 1)) < 1e-6
+    step(4.05)
+    // (the slider is on its way back by now)
+    out.bridgeAlongZ = at(0, 0, 5) === 'iron' && !at(5, 0, 0) && !at(24, 0, -5)
+    // A trapdoor: I press it, a bot on it falls - my kill.
+    M.reset()
+    for (const b of bots) D.prot.delete(b.id)
+    b1.x = hx + 0.5; b1.y = Y + 1; b1.z = hz - 33.5
+    const kills = () => D._kills()[me] || 0
+    const k0 = kills()
+    out.doorShut = at(0, 0, -34) === 'iron' && at(0, 7, -44) === 'redconcrete'
+    out.pressed = M.press(0, me) && !at(0, 0, -34) && at(0, 7, -44) === 'grayconcrete' && !M.press(0, me)
+    M.run(pm._people(), 0.05)
+    b1.y = Y - 20
+    D._fell(b1.id)
+    const last = D.feed[D.feed.length - 1]
+    out.doorKill = kills() === k0 + 1 && last.k === me && last.v === b1.id && last.w === 'trap'
+    step(3.1)
+    out.doorBack = at(0, 0, -34) === 'iron' && at(0, 7, -44) === 'grayconcrete'
+    step(12)
+    out.reloaded = at(0, 7, -44) === 'redconcrete'
+    // Spikes: a bot standing on them dies - my kill.
+    D.prot.delete(b2.id)
+    b2.x = hx + 43.5; b2.y = Y + 1; b2.z = hz + 0.5
+    const d0 = D.deaths[b2.id] || 0
+    M.press(2, me)
+    let shown = false
+    for (let i = 0; i < 80 && (D.deaths[b2.id] || 0) === d0; i++) {
+      if (D.deaths[b2.id] === d0) { b2.x = hx + 43.5; b2.y = Y + 1; b2.z = hz + 0.5 }
+      M.update(0.05)
+      M.run(pm._people(), 0.05)
+      shown ||= !!M.traps[2].mesh?.visible
+    }
+    const last2 = D.feed[D.feed.length - 1]
+    out.spikeKill = (D.deaths[b2.id] || 0) === d0 + 1 && last2.k === me && last2.v === b2.id && last2.w === 'trap' && shown
+    // My hand (or shot) on a button presses it; it never breaks.
+    const [bx, by, bz] = M.traps[1].button
+    out.byHand = !D.protects(hx + bx, Y + by, hz + bz, true) && D.mineBlock(hx + bx, Y + by, hz + bz) && M.traps[1].cool > 0 && M.traps[1].by === me && !!at(bx, by, bz)
+    // A guest's press reaches the host.
+    D.hp.set('guestAAAA', 100)
+    D.remoteHit({ id: 'dmx:3', by: 'guestAAAA' })
+    out.guest = M.traps[3].by === 'guestAAAA' && M.traps[3].cool > 0
+    // A bot presses when I'm on its trap.
+    M.reset()
+    D.prot.delete(me)
+    tm.pos.set(hx + 0.5, Y + 1, hz - 33.5)
+    b3.x = hx + 0.5; b3.y = Y + 7; b3.z = hz - 47.5
+    D.prot.delete(b3.id)
+    for (let i = 0; i < 30 && !M.traps[0].by; i++) M._botsPress(pm._people(), 1)
+    out.botPress = pm.bots.has(M.traps[0].by)
+    // The sync.
+    const mx = pm.snapshot().x.mx
+    out.snap = typeof mx === 'string' && mx.split(';').length === 5
+    M.apply('0;30,150;0,0;0,0;0,0')
+    out.apply = M.traps[0].on === 3 && M.traps[0].cool === 15
+    // Bots don't plan over moving parts.
+    const grid = D._navGrid()
+    out.nav = grid[D._cell(hx + 14.5, hz - 42.5)] === 0 && grid[D._cell(hx + 0.5, hz - 24.5)] === 1
+    // Another map: the machines go.
+    D.mapId = 'smallTown'
+    D.draw(0.016)
+    out.cleared = M.held.size === 0 && M.parts.length === 0 && !bm.scene.children.some((c) => c.isInstancedMesh && c.geometry?.type === 'ConeGeometry')
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return { out }
+  })
+  expect(Object.entries(r.out).filter(([, v]) => v !== true)).toEqual([])
+})

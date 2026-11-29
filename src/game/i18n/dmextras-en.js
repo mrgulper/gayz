@@ -91,4 +91,7 @@ export default {
   dmPerkDesc_run: "Run a bit faster.",
   dmPerkNextLife: "Your new perk starts when you respawn.",
   dmPerkTheirs: "Perk: {name}",
+  // Nine-ideas batch 3: the Factory map, its traps.
+  dmMapFactory: "Factory",
+  dmTrapHint: "Factory: shoot or hit a red button to spring its trap!",
 }
