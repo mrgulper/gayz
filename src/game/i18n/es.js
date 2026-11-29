@@ -3696,6 +3696,8 @@ export default {
   dmMapIslands: "Islas Flotantes",
   dmMapPick: "Mapa para Todos contra Todos y Combate por Equipos:",
   dmStreakHint: "Rachas: 3 seguidas = vida completa, 5 = radar, 7 = ataque aéreo (no en Una en la Recámara, Palos y Piedras, Solo Tiros a la Cabeza).",
+  dmHookHint: "Gancho: apunta a un bloque y pulsa {key:grapple} (móvil: el botón del gancho) para salir disparado allí. Listo otra vez en 6 s. No en Palos y Piedras ni en Último Bloque en Pie.",
+  dmHookMiss: "No hay nada donde engancharse",
   dmBotPick: "Dificultad de los bots para Todos contra Todos y Combate por Equipos:",
   dmBotEasy: "Fácil",
   dmBotNormal: "Normal",

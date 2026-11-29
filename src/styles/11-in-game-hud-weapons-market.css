@@ -1742,6 +1742,14 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 #touch-play .tp-emote { left: max(16px, env(safe-area-inset-left)); bottom: 176px; width: 48px; height: 48px; }
 #touch-play .tp-scope { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 186px; width: 56px; height: 56px; }
 #touch-play .tp-scope.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }
+/* Grappling hook (Deathmatch only, DeathmatchHook.js): left of Use when
+   sideways; upright, above Reload (the health bar sits left of Use there).
+   While it cools down a ring fills round it (--p, 0-1). */
+#touch-play .tp-hook { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-hook.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-hook { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
 /* Keep the rest of the screen clear for thumbs while playing on a phone. */
 body.touch-play-on #build-hotbar,
 body.touch-play-on #chat-panel,
@@ -1788,6 +1796,21 @@ body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8
 @keyframes play-hitmark-kill { 0% { opacity: 1; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1.5); } }
 body.scope-on #play-hitmark { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 
+/* Deathmatch grappling hook (DeathmatchHook.js): a small icon down-right of
+   the crosshair; a ring fills round it while it cools down (--p), and it
+   lights up gold while you're on the rope. Part of the 3D view like the hit
+   marker, so the same in every theme and biome. Phones have the button. */
+#dm-hook-ring {
+  position: fixed; left: 50%; top: 50%; z-index: 19; display: none;
+  width: 22px; height: 22px; margin: 16px 0 0 16px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(255, 255, 255, 0.85) calc(var(--p, 1) * 360deg), rgba(255, 255, 255, 0.15) 0);
+  -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.5px); mask: radial-gradient(circle, transparent 8px, #000 8.5px);
+  opacity: 0.55; filter: drop-shadow(0 0 1px #000);
+}
+#dm-hook-ring.ready { opacity: 0.9; }
+#dm-hook-ring.on { opacity: 1; background: #ffcf5c; }
+body.touch-play-on #dm-hook-ring { display: none !important; }
+
 /* Settings > Controls > Left-Handed Layout (2026-11-11, BuildTouch adds
    body.tp-lefty): the thumb buttons mirror to the left, Emote and (upright)
    the health bar to the right; the stick side swaps in BuildTouch. */
@@ -1797,6 +1820,10 @@ body.tp-lefty #touch-play .tp-crouch { right: auto; left: calc(max(24px, env(saf
 body.tp-lefty #touch-play .tp-reload { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 body.tp-lefty #touch-play .tp-use { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 90px); }
 body.tp-lefty #touch-play .tp-scope { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 96px); }
+body.tp-lefty #touch-play .tp-hook { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-hook { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
 body.tp-lefty #touch-play .tp-emote { left: auto; right: max(16px, env(safe-area-inset-right)); }
 @media (orientation: portrait) {
   body.tp-lefty.touch-play-on #build-play-health { left: auto; right: max(16px, env(safe-area-inset-right)); }

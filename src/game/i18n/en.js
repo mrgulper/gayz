@@ -3751,6 +3751,8 @@ export default {
   dmMapIslands: "Floating Islands",
   dmMapPick: "Map for Deathmatch and Team Deathmatch:",
   dmStreakHint: "Kill streaks: 3 in a row = Full Health, 5 = Radar, 7 = Air Strike (not in One in the Chamber, Sticks & Stones, Headshots Only).",
+  dmHookHint: "Grappling hook: aim at a block and press {key:grapple} (phones: the hook button) to zip there. Ready again after 6 s. Not in Sticks & Stones or Last Block Standing.",
+  dmHookMiss: "Nothing to hook on there",
   dmBotPick: "Bot difficulty for Deathmatch and Team Deathmatch:",
   dmBotEasy: "Easy",
   dmBotNormal: "Normal",

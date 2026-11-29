@@ -52,6 +52,8 @@ export const ACTIONS = [
   // Saves the last ~30 seconds of the game as a video (ClipMaker.js,
   // 2026-11-19). Also on the pause screen.
   { id: 'saveClip', defaultKey: 'KeyK', labelKey: 'actionSaveClip' },
+  // Deathmatch's grappling hook (DeathmatchHook.js, 2026-11-28).
+  { id: 'grapple', defaultKey: 'KeyG', labelKey: 'actionGrapple' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

@@ -48,6 +48,7 @@ import { faceIconURL } from './FaceIcons.js'
 import { DeathmatchBlocks } from './DeathmatchBlocks.js'
 import { makeDmRules, dmModeFor } from './DeathmatchModes.js'
 import { DeathmatchStreaks } from './DeathmatchStreaks.js'
+import { DeathmatchHook } from './DeathmatchHook.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -113,6 +114,8 @@ export class PartyDeathmatch {
     this.blocks = new DeathmatchBlocks(this, DM_Y)
     // Kill-streak rewards (DeathmatchStreaks.js).
     this.streaks = new DeathmatchStreaks(this)
+    // The grappling hook gadget (DeathmatchHook.js).
+    this.hook = new DeathmatchHook(this)
     this.botGuns = true
     // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
     // pick where the game runs, the host's (from the sync) on a guest.
@@ -291,6 +294,7 @@ export class PartyDeathmatch {
     this.prot.clear()
     this.feed = []
     this.streaks.reset()
+    this.hook.reset()
     const k = this._kills()
     for (const p of people) k[p.id] = 0
     this.rules?.begin?.(people)
@@ -312,6 +316,11 @@ export class PartyDeathmatch {
     // Half the bots never walk off an edge (2026-11-28, Gaymi: "make 50%
     // bots fall too and 50% bots stay careful"); stays the same all game.
     if (b.careful === undefined) b.careful = Math.random() < CAREFUL_SHARE
+  }
+
+  // A bot on a grappling hook zips instead of walking (PartyModes asks).
+  moveBot(b, dt) {
+    return this.hook.moveBot(b, dt)
   }
 
   // May bot `b` (on the ground at height fy) step into column (cx, cz)?
@@ -415,6 +424,7 @@ export class PartyDeathmatch {
         if (f.v === 'me') f.v = myId
       }
       this.streaks.rename('me', myId)
+      this.hook.rename('me', myId)
       this.rules?.rename?.('me', myId)
     }
     people = this._fill(people)
@@ -455,6 +465,8 @@ export class PartyDeathmatch {
         continue
       }
       b.faceT = Math.max(0, (b.faceT || 0) - dt)
+      // Now and then a grappling hook up to someone high or far away.
+      this.hook.botThink(b, people, dt)
       // The mode's gun for them (Gun Game's ladder, One in the Chamber's
       // pistol or knife).
       const want = this.rules?.weaponFor?.(b.id)
@@ -786,6 +798,7 @@ export class PartyDeathmatch {
     const pm = this.pm
     this.rules?.draw?.(dt)
     this.streaks.draw(dt)
+    this.hook.update(dt)
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId}`
     if (this._builtFor === key) return
@@ -864,6 +877,7 @@ export class PartyDeathmatch {
       // A new round: the whole map is back.
       this.rules?.newRound?.()
       this.streaks.reset()
+      this.hook.reset()
       this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
@@ -1213,7 +1227,7 @@ export class PartyDeathmatch {
     for (const [id, n] of this.hp) hp[out(id)] = Math.round(n)
     const de = {}
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
-    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out) }
+    return { mp: this.mapId, vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out) }
   }
 
   apply(d) {
@@ -1226,6 +1240,7 @@ export class PartyDeathmatch {
     if (Number.isFinite(d.kn)) this.feedN = d.kn
     if (!this.pm.runs) this.blocks.apply(d.bk)
     if (!this.pm.runs) this.streaks.apply(d.ks, ok)
+    if (!this.pm.runs) this.hook.apply(d.gk, ok)
     if (typeof d.kf === 'string') {
       // The weapons line up with the kills (a separate list, so older
       // copies of the game still read the feed).
@@ -1238,6 +1253,7 @@ export class PartyDeathmatch {
     if (this._cam) this._endCam(false)
     this.rules?.dispose?.()
     this.streaks.dispose()
+    this.hook.dispose()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()
