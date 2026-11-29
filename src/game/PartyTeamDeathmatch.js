@@ -122,7 +122,10 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     return [...zone, ...this.streaks.radarDots(), ...pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))]
   }
 
+  // (VIP: the VIPs wear gold - rules.markColor.)
   markColor(id) {
+    const own = this.rules?.markColor?.(id)
+    if (own) return own
     const tm = this._teamOf(id)
     return tm ? COLORS[tm] : null
   }

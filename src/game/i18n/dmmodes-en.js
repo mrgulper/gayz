@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination and Bonk Arena are both; the rest are free for all):",
+  dmModePick: "Mode (Kill Confirmed and VIP are Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination, Bonk Arena and Snowball Fight are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -89,4 +89,23 @@ export default {
   dmAwardFalls: "Butterfingers",
   dmAwardFallsV: "fell off {n} times",
   dmBonkHammer: "Hammer",
+  // Batch 9 (2026-11-28): Infected, VIP, Snowball Fight, Sudden Death.
+  dmModeInfected: "Infected",
+  infStart: "Infected! One player starts as a zombie - knife only, faster and tougher. Anyone the zombies kill turns zombie too. Last human standing wins; humans still up when time runs out win.",
+  infHud: "Humans {h} · Zombies {z}",
+  infYou: "You're a zombie! Knife the humans to turn them.",
+  infYouZombie: "You: zombie",
+  infYouHuman: "You: human",
+  infLast: "{name} is the last human!",
+  infLastYou: "You're the last human! Hold on!",
+  dmModeVip: "VIP",
+  vipStart: "VIP! Each team has a VIP (gold diamond, double health). Kill the enemy VIP for {n} points - a kill is 1. Keep yours alive!",
+  vipHud: "Your VIP: {name}",
+  vipYou: "You're the VIP! Stay alive - you're worth {n} points to them.",
+  vipNew: "New {team} VIP: {name}",
+  dmModeSnowball: "Snowball Fight",
+  sbStart: "Snowball Fight! Snowballs only - every click throws one. 3 hits and they're out. Most kills wins.",
+  dmSnowball: "Snowball",
+  dmSuddenDeath: "Sudden Death! It's a tie - {n} more seconds, the next kill wins!",
+  dmSdTop: "Sudden Death",
 }

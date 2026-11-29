@@ -54,6 +54,11 @@
 // (DeathmatchMapVote.js), the Final Kill Cam when a round ends
 // (DeathmatchFinalCam.js), and lifetime Deathmatch numbers for Profile
 // (careerStats dmKills / dmDeaths / dmWins / dmMatches, _career).
+//
+// Batch 9 (2026-11-28, Gaymi's picks): Infected, VIP and Snowball Fight
+// (DeathmatchModesMore.js), and Sudden Death in every mode: a round that
+// ends in a tie gets SD_S more seconds, and the next kill wins it
+// (_timeUp, _kill). Still tied after that: a tie. Synced as `ot`.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -84,6 +89,7 @@ export const DMG_MAX = 100
 export const HEAD_MULT = 1.5
 export const SPAWN_SAFE = 2
 export const RESPAWN_S = 5
+export const SD_S = 30 // Sudden Death: seconds of overtime (guess)
 const CAM_FLY = 0.6 // seconds the kill cam takes to reach the killer
 const CAM_BACK = 3.2 // blocks the kill cam stays from the killer
 const PARK_DROP = 30 // blocks under the floor your body waits during it
@@ -244,8 +250,54 @@ export class PartyDeathmatch {
     this.rules?.dispose?.()
     this.mode = mode
     this.rules = makeDmRules(mode, this)
-    // pm asks ext.timeUp if there is one.
-    this.timeUp = this.rules?.timeUp ? () => this.rules.timeUp() : undefined
+  }
+
+  // pm asks ext.timeUp: the mode's own count (or the most points), with
+  // Sudden Death on a tie.
+  timeUp() {
+    return this._timeUp()
+  }
+
+  // Who the mode says won when the clock ran out - without ending the
+  // round yet ('tie' if nobody).
+  _whoWon() {
+    const pm = this.pm
+    let res = 'tie'
+    const own = Object.prototype.hasOwnProperty.call(pm, '_end') ? pm._end : null
+    pm._end = (w) => { res = w }
+    try {
+      if (this.rules?.timeUp) this.rules.timeUp()
+      else {
+        let top = -1
+        let tie = false
+        res = ''
+        for (const [id, n] of Object.entries(pm.score)) {
+          if (n > top) {
+            top = n
+            res = id
+            tie = false
+          } else if (n === top) tie = true
+        }
+        if (tie || !res) res = 'tie'
+      }
+    } finally {
+      if (own) pm._end = own
+      else delete pm._end
+    }
+    return res
+  }
+
+  // The clock ran out. A tie the first time: Sudden Death (SD_S more
+  // seconds, the next kill wins).
+  _timeUp() {
+    const pm = this.pm
+    const res = this._whoWon()
+    if (res === 'tie' && !this.overtime && pm.phase === 'play' && pm._people().length > 1) {
+      this.overtime = true
+      pm.left = SD_S
+      return
+    }
+    pm._end(res)
   }
 
   // Gun Game / One in the Chamber pick your gun (no Switch Weapon).
@@ -363,8 +415,10 @@ export class PartyDeathmatch {
   }
 
   // Can `a` hurt `b`? (Team Deathmatch: not a teammate.)
+  // (Infected: zombies against humans - rules.foe.)
   _foe(a, b) {
-    return a !== b
+    if (a === b) return false
+    return this.rules?.foe ? this.rules.foe(a, b) : true
   }
 
   // Bots fill the empty spots; a player who joins takes a bot's place.
@@ -413,6 +467,7 @@ export class PartyDeathmatch {
   }
 
   begin(people) {
+    this.overtime = false
     this.hp = new Map(people.map((p) => [p.id, DM_HP]))
     this.deaths = {}
     this.prot.clear()
@@ -543,6 +598,8 @@ export class PartyDeathmatch {
     this.streaks.onKill(id, by)
     this.rules?.onKill?.(id, by, at)
     if (b) this.placeBot(b)
+    // Sudden Death: this kill wins the round (Team: their team).
+    if (this.overtime && pm.phase === 'play') pm._end(this.teams ? this._teamOf(by) || by : by)
   }
 
   // What `id` is holding (for the kill feed's middle picture): a bot's
@@ -670,7 +727,8 @@ export class PartyDeathmatch {
       // pistol or knife).
       const want = this.rules?.weaponFor?.(b.id)
       if (want && BOT_GUNS[want]) b.w = want
-      const gun = BOT_GUNS[b.w] || BOT_GUNS.rifle
+      // (Snowball Fight: a throw's reach - rules.botGun.)
+      const gun = this.rules?.botGun?.(b) || BOT_GUNS[b.w] || BOT_GUNS.rifle
       b.shotIn -= dt
       if (b.shotIn > 0) continue
       b.shotIn = rand(gun.every) / Math.sqrt(this.botSkill || 1)
@@ -978,7 +1036,13 @@ export class PartyDeathmatch {
 
   // (Speed pickup: faster.)
   speed() {
-    return this._cam || this.finalCam.on || this.isOut(this.pm.myId) ? 0 : this.power.speedFor(this.pm.myId)
+    // (Infected: zombies run faster.)
+    return this._cam || this.finalCam.on || this.isOut(this.pm.myId) ? 0 : this.power.speedFor(this.pm.myId) * (this.rules?.speedFor?.(this.pm.myId) ?? 1)
+  }
+
+  // Snowball Fight: a click always throws (BuildSurvival.shoot).
+  alwaysThrow() {
+    return !!this.rules?.alwaysThrow
   }
 
   remoteHit(h) {
@@ -1251,6 +1315,13 @@ export class PartyDeathmatch {
     this.streaks.events()
     this.power.events()
     this.rules?.events?.(was)
+    // Sudden Death just started: say so (every screen).
+    const ot = pm.phase === 'play' && !!this.overtime
+    if (ot && !this._otShown) {
+      s._message(t('dmSuddenDeath', { n: SD_S }), 3)
+      try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+    }
+    this._otShown = ot
     this._renderFeed()
     this._renderBoard()
     this._renderTop()
@@ -1406,7 +1477,7 @@ export class PartyDeathmatch {
       const i = rows.findIndex((r) => r.id === pm.myId)
       const left = Math.max(0, Math.floor(pm.left))
       time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`
-      place = t('dmPlace', { n: i < 0 ? rows.length : i + 1, total: rows.length })
+      place = this.overtime ? t('dmSdTop') : t('dmPlace', { n: i < 0 ? rows.length : i + 1, total: rows.length })
       key = `${time}|${place}`
     }
     const shield = show && this._safeIds().has(pm.myId) && !this._cam ? t('dmShieldOn') : ''
@@ -1608,7 +1679,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.deaths)) de[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out) }
   }
 
   apply(d) {
@@ -1616,6 +1687,7 @@ export class PartyDeathmatch {
     if (typeof d.mp === 'string' && DM_MAPS[d.mp]) this.mapId = d.mp
     else if (d.mp === CUSTOM_MAP && d.ca && typeof d.ca === 'object') this._loadArena(d.ca)
     if (typeof d.vr === 'string') this._useMode(d.vr)
+    if (!this.pm.runs) this.overtime = d.ot === 1
     if (d.vx && typeof d.vx === 'object') this.rules?.apply?.(d.vx)
     if (d.hp && typeof d.hp === 'object') this.hp = new Map(Object.entries(d.hp).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (d.de && typeof d.de === 'object') this.deaths = Object.fromEntries(Object.entries(d.de).filter(([id, n]) => ok(id) && Number.isFinite(n)))
