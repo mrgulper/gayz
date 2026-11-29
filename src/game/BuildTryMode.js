@@ -1490,6 +1490,9 @@ export class BuildTryMode {
       // The owner dropping in flies (OwnerDropIn.js): Jump up, Crouch
       // down, and stays put in the air otherwise.
       this.vel.y = spaceDown ? OWNER_FLY : crouch ? -OWNER_FLY : 0
+    } else if (this.wallRun?.step(this, p, dt, { fwd: fwd || (stick?.y ?? 0) > 0.3, crouch })) {
+      // Running along a wall in Deathmatch (DeathmatchWallRun.js): it set
+      // the speed - no normal jump or gravity this step.
     } else {
       // Holding Space keeps hopping: jumps again the moment you land.
       if ((this._jumpBuffer > 0 || (spaceDown && this.onGround)) && this._coyote > 0) {

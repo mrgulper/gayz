@@ -49,6 +49,7 @@ import { DeathmatchBlocks } from './DeathmatchBlocks.js'
 import { makeDmRules, dmModeFor } from './DeathmatchModes.js'
 import { DeathmatchStreaks } from './DeathmatchStreaks.js'
 import { DeathmatchHook } from './DeathmatchHook.js'
+import { DeathmatchWallRun } from './DeathmatchWallRun.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -116,6 +117,8 @@ export class PartyDeathmatch {
     this.streaks = new DeathmatchStreaks(this)
     // The grappling hook gadget (DeathmatchHook.js).
     this.hook = new DeathmatchHook(this)
+    // Wall-running (DeathmatchWallRun.js).
+    this.wall = new DeathmatchWallRun(this)
     this.botGuns = true
     // The mode (Classic, Gun Game...; DeathmatchModes.js): this screen's
     // pick where the game runs, the host's (from the sync) on a guest.
@@ -295,6 +298,7 @@ export class PartyDeathmatch {
     this.feed = []
     this.streaks.reset()
     this.hook.reset()
+    this.wall.reset()
     const k = this._kills()
     for (const p of people) k[p.id] = 0
     this.rules?.begin?.(people)
@@ -319,8 +323,9 @@ export class PartyDeathmatch {
   }
 
   // A bot on a grappling hook zips instead of walking (PartyModes asks).
+  // ...and one on a wall runs along it (DeathmatchWallRun.js).
   moveBot(b, dt) {
-    return this.hook.moveBot(b, dt)
+    return this.hook.moveBot(b, dt) || this.wall.moveBot(b, dt)
   }
 
   // May bot `b` (on the ground at height fy) step into column (cx, cz)?
@@ -467,6 +472,8 @@ export class PartyDeathmatch {
       b.faceT = Math.max(0, (b.faceT || 0) - dt)
       // Now and then a grappling hook up to someone high or far away.
       this.hook.botThink(b, people, dt)
+      // ...or a run along a wall beside its path.
+      this.wall.botThink(b, dt)
       // The mode's gun for them (Gun Game's ladder, One in the Chamber's
       // pistol or knife).
       const want = this.rules?.weaponFor?.(b.id)
@@ -799,6 +806,7 @@ export class PartyDeathmatch {
     this.rules?.draw?.(dt)
     this.streaks.draw(dt)
     this.hook.update(dt)
+    this.wall.update(dt)
     if (!pm.home) return
     const key = `${pm.home.x},${pm.home.z},${this.mapId}`
     if (this._builtFor === key) return
@@ -878,6 +886,7 @@ export class PartyDeathmatch {
       this.rules?.newRound?.()
       this.streaks.reset()
       this.hook.reset()
+      this.wall.reset()
       this.blocks.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
@@ -1254,6 +1263,7 @@ export class PartyDeathmatch {
     this.rules?.dispose?.()
     this.streaks.dispose()
     this.hook.dispose()
+    this.wall.dispose()
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()

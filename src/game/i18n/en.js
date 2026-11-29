@@ -3752,6 +3752,7 @@ export default {
   dmMapPick: "Map for Deathmatch and Team Deathmatch:",
   dmStreakHint: "Kill streaks: 3 in a row = Full Health, 5 = Radar, 7 = Air Strike (not in One in the Chamber, Sticks & Stones, Headshots Only).",
   dmHookHint: "Grappling hook: aim at a block and press {key:grapple} (phones: the hook button) to zip there. Ready again after 6 s. Not in Sticks & Stones or Last Block Standing.",
+  dmWallHint: "Wall-running: sprint and jump next to a wall while moving along it to run along it for 1.5 s. Jump again to kick off it - chain wall to wall.",
   dmHookMiss: "Nothing to hook on there",
   dmBotPick: "Bot difficulty for Deathmatch and Team Deathmatch:",
   dmBotEasy: "Easy",
