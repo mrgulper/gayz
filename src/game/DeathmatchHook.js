@@ -245,11 +245,10 @@ export class DeathmatchHook {
     const ny = b.y + (dy / (len || 1)) * Math.min(v, len)
     const nz = b.z + (dz / (len || 1)) * Math.min(v, len)
     const solidAt = (x, y, z) => s._solid(Math.floor(x), Math.floor(y + 0.5), Math.floor(z)) || s._solid(Math.floor(x), Math.floor(y + 1.5), Math.floor(z))
-    let blocked = solidAt(nx, ny, nz)
+    const blocked = solidAt(nx, ny, nz)
     // Going onto a roof and its wall's in the way: up over the lip.
     if (blocked && h.top && b.y < h.y && !solidAt(b.x, b.y + v, b.z)) {
       b.y += v
-      blocked = false
       b.vy = 0
       b.tx = b.x
       b.ty = b.y
