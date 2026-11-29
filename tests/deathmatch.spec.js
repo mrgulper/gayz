@@ -1169,3 +1169,137 @@ test('Deathmatch modes: Zombie Bounty, Sticks & Stones, Last Block Standing', as
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Deathmatch modes batch 4 (2026-11-28): Builder Wars, Low Gravity,
+// Headshots Only - all three in both Deathmatches.
+test('Deathmatch modes: Builder Wars, Low Gravity, Headshots Only', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = (v) => document.querySelector(`#dm-mode-row [data-dm-mode="${v}"]`)
+    // A "both" mode keeps Team Deathmatch.
+    btn('killConfirmed').click()
+    btn('builder').click()
+    out.bothKeepsTeam = g.settings.dmVariant === 'builder' && g.settings.selectedGameMode === 'teamDeathmatch'
+    btn('gunGame').click()
+    btn('builder').click()
+    out.bothKeepsFfa = g.settings.dmVariant === 'builder' && g.settings.selectedGameMode === 'deathmatch'
+    const play = async () => {
+      localStorage.removeItem('gayz-play-saved-run')
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const pm = s.party
+      for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+      pm.update(0.05)
+      return { s, pm, D: pm.ext, me: pm.myId }
+    }
+    const leave = async (s) => {
+      s.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    const hold = (pm) => { for (const b of pm.bots.values()) b.shotIn = 999 }
+    // --- Builder Wars ---
+    let { s, pm, D, me } = await play()
+    s.__testNoDraw = true
+    hold(pm)
+    pm.update(0.05)
+    out.bwMode = D.mode === 'builder' && pm.hudText().includes('Builder Wars')
+    out.bwStack = D.rules.have() === 20 && s.inv.hotbar[1]?.id === 'planks'
+    // An empty cell of air near me: I may build there.
+    const h = pm.home
+    const fy = Math.round(h.y)
+    let cell = null
+    for (let dx = 2; dx < 12 && !cell; dx++) {
+      for (let dz = -6; dz <= 6 && !cell; dz++) {
+        const x = Math.floor(s.bm.tryMode.pos.x) + dx
+        const z = Math.floor(s.bm.tryMode.pos.z) + dz
+        if (!s.bm.getBlockAt(x, fy, z) && !s.bm.getBlockAt(x, fy + 1, z) && s.bm.getBlockAt(x, fy - 1, z)) cell = [x, fy, z]
+      }
+    }
+    out.bwCell = !!cell
+    out.bwPlaced = !!cell && s.placeBlockAt(...cell, 'planks') && D.blocks.isBuilt(...cell)
+    // Shot: gone, and it never grows back.
+    D.blocks.shot({ existingBlock: cell }, 99999)
+    out.bwShotGone = !s.bm.getBlockAt(...cell) && D.blocks.broken.size === 0 && !s._placed.has(s.bm._key(...cell))
+    // A kill: 5 more blocks.
+    const bb = [...pm.bots.keys()]
+    D.prot.clear()
+    D._hit(bb[0], 999, me)
+    hold(pm)
+    pm.update(0.05)
+    out.bwKillRefill = D.rules.have() === 25
+    // A bot puts up a wall.
+    const bot = pm.bots.get(bb[1])
+    const rnd = Math.random
+    Math.random = () => 0
+    const before = D.rules._n
+    D.rules.onBotFired(bot)
+    Math.random = rnd
+    out.bwBotWall = D.rules._n > before
+    // A new round: built blocks are cleared.
+    s.placeBlockAt(...cell, 'planks')
+    D.blocks.reset()
+    out.bwRoundClears = !s.bm.getBlockAt(...cell)
+    // Classic doesn't let anyone build in the arena.
+    D._useMode('classic')
+    out.classicNoBuild = D.protects(...cell) === true && D.rules === null
+    out.bwStackGone = !s.inv.hotbar.some((it) => it?.id === 'planks')
+    await leave(s)
+    // --- Low Gravity ---
+    btn('lowGrav').click();
+    ({ s, pm, D } = await play())
+    hold(pm)
+    pm.update(0.05)
+    s.update?.(0.016)
+    out.lgMode = D.mode === 'lowGrav' && pm.hudText().includes('Low Gravity')
+    out.lgGravity = D.gravity() === 0.33 && s.bm.tryMode.gravityMult === 0.33
+    // A bot falls slower too.
+    const lb = [...pm.bots.values()][0]
+    lb.vy = 0
+    const yy = lb.y
+    lb.y += 5
+    pm._moveBot(lb, 0.1)
+    out.lgBotFloats = lb.vy > -28 * 0.1 * 0.5
+    lb.y = yy
+    await leave(s)
+    out.lgBackToNormal = (g.buildMode?.tryMode?.gravityMult ?? 1) === 1
+    // --- Headshots Only ---
+    btn('headshots').click();
+    ({ s, pm, D } = await play())
+    hold(pm)
+    out.hsMode = D.mode === 'headshots' && pm.hudText().includes('Headshots Only')
+    const hb = [...pm.bots.values()][2]
+    const B = s.B
+    D.prot.clear()
+    const hp0 = D.hp.get(hb.id)
+    const ray = s.bm._raycaster.ray.clone()
+    ray.origin.set((hb.x - 3) * B, (hb.y + 1) * B, hb.z * B)
+    ray.direction.set(1, 0, 0)
+    const body = D.shoot(ray, 6 * B, null, 50)
+    out.hsBodyNothing = !!body?.block && D.hp.get(hb.id) === hp0
+    ray.origin.set((hb.x - 3) * B, (hb.y + 1.8) * B, hb.z * B)
+    const head = D.shoot(ray, 6 * B, null, 50)
+    out.hsHeadHurts = !!head?.head && D.hp.get(hb.id) < hp0
+    // A knife still hits the body.
+    D.hp.set(hb.id, hp0)
+    s._pickWeapon('melee')
+    ray.origin.set((hb.x - 3) * B, (hb.y + 1) * B, hb.z * B)
+    const knife = D.shoot(ray, 6 * B, null, 50)
+    out.hsKnifeBody = !!knife && !knife.block && D.hp.get(hb.id) < hp0
+    // Bots: fewer hits, each a headshot; a bot's knife as usual.
+    hb.w = 'rifle'
+    const bs = D.rules.botShot(hb, 0.5, 20)
+    hb.w = 'melee'
+    out.hsBotShot = bs.chance < 0.5 && bs.dmg === 30 && D.rules.botShot(hb, 0.5, 20) === null
+    await leave(s)
+    out.hsSaved = JSON.parse(localStorage.getItem('gayz-settings') || '{}').dmVariant === 'headshots'
+    btn('classic').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

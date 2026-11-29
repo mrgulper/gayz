@@ -178,6 +178,11 @@ export class PartyDeathmatch {
     return this.rules?.gunAllowed ? this.rules.gunAllowed(id) : true
   }
 
+  // Gravity's share (Low Gravity: MoonTrip.update and the bots ask).
+  gravity() {
+    return this.rules?.gravityMult || 1
+  }
+
   // Out of the round (One in the Chamber, no lives left).
   isOut(id) {
     return !!this.rules?.isOut?.(id)
@@ -444,8 +449,12 @@ export class PartyDeathmatch {
       const d = Math.hypot(foe.x - b.x, foe.z - b.z)
       pm._botFired(b, me)
       this.rules?.onBotFired?.(b)
-      const chance = gun.hit ?? Math.max(0.15, Math.min(0.5, 0.55 - d / 60))
-      if (Math.random() < chance) this._hit(foe.id, Math.round(rand(gun.dmg)), b.id)
+      let chance = gun.hit ?? Math.max(0.15, Math.min(0.5, 0.55 - d / 60))
+      let dmg = Math.round(rand(gun.dmg))
+      // (Headshots Only: fewer hits, each one to the head.)
+      const own = this.rules?.botShot?.(b, chance, dmg)
+      if (own) ({ chance, dmg } = own)
+      if (Math.random() < chance) this._hit(foe.id, dmg, b.id)
     }
     this.rules?.run?.(people, dt)
   }
@@ -657,7 +666,8 @@ export class PartyDeathmatch {
     const pm = this.pm
     // A shot at one of the arena's blocks is the arena's (never the
     // try's window breaking - those wouldn't grow back).
-    const onArena = !!wall?.existingBlock && wall.t <= reach && this.blocks.isArena(...wall.existingBlock)
+    // (Builder Wars: blocks people built too.)
+    const onArena = !!wall?.existingBlock && wall.t <= reach && this.blocks.isHittable(...wall.existingBlock)
     if (pm.phase !== 'play' || !this.hp.has(pm.myId) || this._cam) return onArena ? { block: true } : false
     const B = this.B
     const box = new THREE.Box3()
@@ -683,6 +693,12 @@ export class PartyDeathmatch {
     if (!best) {
       if (!onArena) return false
       this.blocks.shot(wall, damage * pellets)
+      return { block: true }
+    }
+    // Headshots Only: a body shot from a gun does nothing (knives and
+    // tomahawks, swung or thrown, still hit anywhere).
+    if (!head && this.rules?.headOnly && !this._throwing && !this.s.weapon?.melee) {
+      this.rules.bodyShot?.()
       return { block: true }
     }
     const amount = Math.round(Math.max(DMG_MIN, Math.min(DMG_MAX, damage * pellets * DMG_SHARE * (head ? HEAD_MULT : 1))))
@@ -1135,8 +1151,15 @@ export class PartyDeathmatch {
   // breaking: the arena's blocks break (DeathmatchBlocks), but nothing
   // is ever built on it.
   protects(x, y, z, breaking = false) {
-    const pm = this.pm
     if (breaking && this.blocks.canBreak(x, y, z)) return false
+    // Builder Wars: you may build in the air of the arena.
+    if (!breaking && this.rules?.canBuild?.(x, y, z)) return false
+    return this.inBox(x, y, z)
+  }
+
+  // Inside the arena's box (its blocks and the air over them)?
+  inBox(x, y, z) {
+    const pm = this.pm
     const half = this.map.half
     if (!pm.home || y < DM_Y - 2 || y > DM_Y + this.map.wallH + 6) return false
     return Math.abs(x - Math.floor(pm.home.x)) <= half + 2 && Math.abs(z - Math.floor(pm.home.z)) <= half + 2
