@@ -45,15 +45,26 @@
 //   LB_STEP seconds, down to LB_MIN from the middle. Shot = respawn as
 //   usual; fall into the void = out for the round. The last one in wins;
 //   time up: still in first, then kills.
+// Batch 4 (2026-11-28, Gaymi's picks; both Deathmatches):
+// - builder (Builder Wars): everyone carries BW_START blocks (planks, in
+//   the hotbar) and builds cover any time - hold them and right-click
+//   (phone: the fire button). A kill gives BW_KILL more (up to BW_MAX).
+//   Built blocks break like the map's (shot or by hand) but never grow
+//   back; a new round clears them. Bots put up a small wall now and then.
+// - lowGrav (Low Gravity): LG_G of the usual gravity - moon jumps, slow
+//   falls (bots too). The void still kills.
+// - headshots (Headshots Only): a gun hurts only with a head hit; body
+//   shots do nothing. Knives and tomahawks hit anywhere. Bots hit less
+//   often (HS_BOT_HIT), always to the head.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 
-export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock']
-export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint']
-export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock']
+export const DM_MODES_FFA = ['classic', 'gunGame', 'oitc', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots']
+export const DM_MODES_TEAM = ['classic', 'killConfirmed', 'roulette', 'hardpoint', 'builder', 'lowGrav', 'headshots']
+export const DM_MODE_IDS = ['classic', 'gunGame', 'oitc', 'killConfirmed', 'juggernaut', 'roulette', 'hardpoint', 'bounty', 'sticks', 'lastBlock', 'builder', 'lowGrav', 'headshots']
 export const GG_LADDER = ['gpmg', 'rifle', 'voidripper', 'shotgun', 'flamethrower', 'awp', 'rocket', 'pistol', 'tomahawk', 'melee']
 export const OITC_LIVES = 3
 export const OITC_MAX = 3 // bullets you can save up
@@ -86,6 +97,19 @@ export const LB_GRACE = 20 // seconds before the floor starts crumbling
 export const LB_STEP = 2 // seconds for each block the edge moves in
 export const LB_MIN = 6 // the last bit of floor, blocks from the middle
 const LB_FX = 8 // crumbling blocks a step that show dust
+// Guessed numbers (not play-tested): blocks, gravity, bots' head hits.
+export const BW_BLOCK = 'planks'
+export const BW_START = 20
+export const BW_KILL = 5
+export const BW_MAX = 40
+const BW_TOP = 12 // blocks over the floor you can build up to
+const BW_CAP = 600 // built blocks in the whole arena at most
+const BW_BOT_CHANCE = 0.12 // a bot's shot that also puts up a wall
+const BW_BOT_WALL = 6 // blocks a bot's wall takes (3 wide, 2 high)
+export const LG_G = 0.33 // share of the usual gravity (about 3x the jump)
+export const HS_BOT_HIT = 0.35 // share of a bot's hits that still land
+const HS_BOT_DMG = 1.5 // a bot's hit is a headshot (PartyDeathmatch HEAD_MULT)
+const HS_TELL_MS = 4000 // the "body shot" note at most this often
 const okId = (id) => /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
 
 // The mode a Deathmatch (team or not) plays: its own pick if it fits,
@@ -105,6 +129,9 @@ export function makeDmRules(mode, d) {
   if (mode === 'bounty') return new ZombieBounty(d)
   if (mode === 'sticks') return new SticksStones(d)
   if (mode === 'lastBlock') return new LastBlock(d)
+  if (mode === 'builder') return new BuilderWars(d)
+  if (mode === 'lowGrav') return new LowGravity(d)
+  if (mode === 'headshots') return new HeadshotsOnly(d)
   return null
 }
 
@@ -1486,6 +1513,249 @@ class LastBlock {
   apply(x) {
     if (Array.isArray(x?.ou)) this.out = new Set(x.ou.filter((id) => typeof id === 'string' && okId(id)))
     if (Number.isFinite(x?.lt)) this.t = x.lt
+  }
+}
+
+// --- Builder Wars ---
+
+class BuilderWars {
+  constructor(d) {
+    this.d = d
+    this.building = true
+    this.botLeft = new Map() // bot id -> blocks left
+    this._round = null
+    this._k = 0
+    this._n = 0 // built blocks in the arena (counted each second)
+    this._countIn = 0
+  }
+
+  begin() {
+    this.botLeft.clear()
+  }
+
+  rename(a, b) {
+    if (this.botLeft.has(a)) {
+      this.botLeft.set(b, this.botLeft.get(a))
+      this.botLeft.delete(a)
+    }
+  }
+
+  // May I put a block at (x, y, z)? (Only asked about an empty cell.)
+  canBuild(x, y, z) {
+    const d = this.d
+    const pm = d.pm
+    if (pm.phase !== 'play' || !pm.home || d._cam || d.s.spectating || !d.hp.has(pm.myId)) return false
+    const fy = floorY(d)
+    if (y < fy - 1 || y > fy + BW_TOP || !d._inside(x + 0.5, z + 0.5)) return false
+    return this._n < BW_CAP && !d.blocks._occupied(x, y, z)
+  }
+
+  // My blocks (hotbar and bag).
+  _lists() {
+    const inv = this.d.s.inv
+    return inv ? [inv.hotbar, inv.grid] : []
+  }
+
+  have() {
+    let n = 0
+    for (const list of this._lists()) for (const it of list) if (it?.kind === 'block' && it.id === BW_BLOCK) n += it.n
+    return n
+  }
+
+  _drop() {
+    const inv = this.d.s.inv
+    if (!inv) return
+    let held = false
+    for (const list of this._lists()) {
+      list.forEach((it, i) => {
+        if (it?.kind !== 'block' || it.id !== BW_BLOCK) return
+        if (list === inv.hotbar && i === inv.active) held = true
+        list[i] = null
+      })
+    }
+    if (held) inv.apply()
+    inv.renderHotbar()
+  }
+
+  // n more blocks (never past BW_MAX); a new round starts from BW_START.
+  _give(n) {
+    const inv = this.d.s.inv
+    const k = Math.min(n, BW_MAX - this.have())
+    if (!inv || k <= 0) return 0
+    // Slot 2 when it's free (slot 1 is the gun).
+    if (!inv.hotbar[1]) inv.hotbar[1] = { kind: 'block', id: BW_BLOCK, n: 0 }
+    const slot = inv.hotbar[1]
+    if (slot.kind === 'block' && slot.id === BW_BLOCK) {
+      slot.n += k
+      if (inv.active === 1) inv.apply()
+      inv.renderHotbar()
+    } else inv.add({ kind: 'block', id: BW_BLOCK, n: k })
+    return k
+  }
+
+  _count() {
+    const s = this.d.s
+    const b = this.d.blocks
+    let n = 0
+    for (const key of s._placed?.keys() || []) {
+      if (this.d._arenaKeys.has(key)) continue
+      const [x, y, z] = key.split(',').map(Number)
+      if (b.isBuilt(x, y, z)) n++
+    }
+    this._n = n
+  }
+
+  // A bot's kill: more blocks for it.
+  onKill(id, by) {
+    if (this.d.pm.bots.has(by)) this.botLeft.set(by, Math.min(BW_MAX, (this.botLeft.get(by) ?? BW_START) + BW_KILL))
+  }
+
+  // Now and then a bot puts up a wall (3 wide, 2 high) between it and the
+  // one it shot at.
+  onBotFired(b) {
+    const d = this.d
+    const s = d.s
+    const bm = s.bm
+    const left = this.botLeft.get(b.id) ?? BW_START
+    if (left < BW_BOT_WALL || this._n >= BW_CAP || Math.random() > BW_BOT_CHANCE) return
+    const fx = Math.sin(b.tyaw || 0)
+    const fz = Math.cos(b.tyaw || 0)
+    const cx = Math.floor(b.x + fx * 2)
+    const cz = Math.floor(b.z + fz * 2)
+    const alongX = Math.abs(fz) >= Math.abs(fx)
+    const fy = Math.floor(b.y + 0.05)
+    let put = 0
+    for (let o = -1; o <= 1; o++) {
+      for (let h = 0; h < 2; h++) {
+        const x = alongX ? cx + o : cx
+        const z = alongX ? cz : cz + o
+        const y = fy + h
+        if (bm.getBlockAt(x, y, z) || !d._inside(x + 0.5, z + 0.5) || d.blocks._occupied(x, y, z)) continue
+        const was = bm._suppressUndoRecording
+        bm._suppressUndoRecording = true
+        bm.placeBlock(x, y, z, BW_BLOCK, false)
+        bm._suppressUndoRecording = was
+        s._placed?.set(bm._key(x, y, z), BW_BLOCK)
+        s._recordEdit?.(x, y, z, BW_BLOCK)
+        put++
+      }
+    }
+    if (!put) return
+    this.botLeft.set(b.id, left - put)
+    this._n += put
+    d.blocks.ver++
+  }
+
+  // My blocks: BW_START each round, BW_KILL more for every kill of mine
+  // (on every screen - the kill counts come in the sync).
+  events() {
+    const d = this.d
+    const pm = d.pm
+    const s = d.s
+    if (pm.phase !== 'play') return
+    const k = d._kills()[pm.myId] || 0
+    if (pm.round !== this._round) {
+      this._round = pm.round
+      this._drop()
+      this._give(BW_START)
+      this._k = k
+      return
+    }
+    if (k < this._k) this._k = k
+    if (k > this._k) {
+      const got = this._give((k - this._k) * BW_KILL)
+      this._k = k
+      if (got > 0) s._message(t('bwMore', { n: got }), 1.2)
+    }
+  }
+
+  run(people, dt) {
+    this._countIn -= dt
+    if (this._countIn > 0) return
+    this._countIn = 1
+    this._count()
+  }
+
+  draw(dt) {
+    if (this.d.pm.runs) return
+    this._countIn -= dt || 0
+    if (this._countIn > 0) return
+    this._countIn = 1
+    this._count()
+  }
+
+  hud(base) {
+    return `${t('dmModeBuilder')} · ${t('bwHud', { n: this.have() })}${base ? ` · ${base}` : ''}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('bwStart', { n: BW_START, k: BW_KILL }))
+  }
+
+  dispose() {
+    this._drop()
+  }
+}
+
+// --- Low Gravity ---
+
+class LowGravity {
+  constructor(d) {
+    this.d = d
+    // PartyDeathmatch.gravity(): MoonTrip.update and the bots read it.
+    this.gravityMult = LG_G
+  }
+
+  events() {
+    const tm = this.d.s.bm?.tryMode
+    if (tm) tm.gravityMult = LG_G
+  }
+
+  hud(base) {
+    return `${t('dmModeLowGrav')}${base ? ` · ${base}` : ''}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('lgStart'))
+  }
+
+  dispose() {
+    const tm = this.d.s.bm?.tryMode
+    if (tm) tm.gravityMult = 1
+  }
+}
+
+// --- Headshots Only ---
+
+class HeadshotsOnly {
+  constructor(d) {
+    this.d = d
+    // PartyDeathmatch.shoot: a gun's body shot does nothing.
+    this.headOnly = true
+    this._toldAt = 0
+  }
+
+  // A bot's shot: fewer land, each a headshot. (Knives and tomahawks as
+  // usual.)
+  botShot(b, chance, dmg) {
+    if (SS_GUNS.includes(b.w)) return null
+    return { chance: chance * HS_BOT_HIT, dmg: Math.round(dmg * HS_BOT_DMG) }
+  }
+
+  // My body shot: a note now and then.
+  bodyShot() {
+    const now = performance.now()
+    if (now - this._toldAt < HS_TELL_MS) return
+    this._toldAt = now
+    this.d.s._message(t('hsBody'), 1)
+  }
+
+  hud(base) {
+    return `${t('dmModeHeadshots')}${base ? ` · ${base}` : ''}`
+  }
+
+  startText() {
+    return mapLine(this.d, t('hsStart'))
   }
 }
 

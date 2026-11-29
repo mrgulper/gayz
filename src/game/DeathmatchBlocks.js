@@ -17,6 +17,11 @@
 // and sends it in the sync (snap/apply: `bk`, cells counted from the
 // arena's middle). A guest breaks a block straight away on their own
 // screen and tells the host (PlayNet hit `db:x_y_z`).
+//
+// Builder Wars (DeathmatchModes.js): blocks people build in the arena
+// break the same way (shot or by hand) but never grow back; they travel
+// as normal placed / broken blocks (BuildSurvival._recordEdit), and every
+// new round clears them.
 
 export const HP_PER_S = 60
 export const REGROW_S = 20
@@ -62,7 +67,45 @@ export class DeathmatchBlocks {
     const bm = this.s.bm
     if (d.pm.phase !== 'play' || !d.pm.home) return false
     const type = bm.getBlockAt(x, y, z)
-    return !!type && d._arenaKeys.has(bm._key(x, y, z)) && Number.isFinite(bm.breakSeconds(type))
+    return !!type && (d._arenaKeys.has(bm._key(x, y, z)) || this.isBuilt(x, y, z)) && Number.isFinite(bm.breakSeconds(type))
+  }
+
+  // A block someone built in the arena (Builder Wars)?
+  isBuilt(x, y, z) {
+    const key = this.s.bm._key(x, y, z)
+    return !!this.s._placed?.has(key) && !this.d._arenaKeys.has(key) && this.d.inBox(x, y, z)
+  }
+
+  // Does a shot at (x, y, z) hit a block of the arena (its own or built)?
+  isHittable(x, y, z) {
+    return this.isArena(x, y, z) || this.isBuilt(x, y, z)
+  }
+
+  // Takes every built block out (a new round, a new map). record: tell
+  // the others too (where the game runs).
+  clearBuilt(record) {
+    const s = this.s
+    if (!s._placed || !this._home()) return
+    let n = 0
+    for (const key of [...s._placed.keys()]) {
+      const [x, y, z] = key.split(',').map(Number)
+      if (!this.isBuilt(x, y, z)) continue
+      this._unbuild(x, y, z, key, record)
+      n++
+    }
+    if (n) this.ver++
+  }
+
+  _unbuild(x, y, z, key, record) {
+    const s = this.s
+    const bm = s.bm
+    const was = bm._suppressUndoRecording
+    bm._suppressUndoRecording = true
+    bm.removeBlock(x, y, z)
+    bm._suppressUndoRecording = was
+    s._placed.delete(key)
+    bm.tryMode?._broken?.delete(key)
+    if (record) s._recordEdit?.(x, y, z, '')
   }
 
   // May I break (x, y, z)? (Not while watching the kill cam or spectating.)
@@ -97,7 +140,7 @@ export class DeathmatchBlocks {
 
   // Broken by hand (BuildTryMode digging). true: handled here.
   mine(x, y, z) {
-    if (!this.isArena(x, y, z)) return false
+    if (!this.isHittable(x, y, z)) return false
     if (this.canBreak(x, y, z)) this._break(x, y, z, true)
     return true
   }
@@ -107,6 +150,16 @@ export class DeathmatchBlocks {
     const bm = this.s.bm
     const type = bm.getBlockAt(x, y, z)
     if (!type) return
+    // A built one: just gone, for everyone (never grows back).
+    if (this.isBuilt(x, y, z)) {
+      const key = bm._key(x, y, z)
+      this.dmg.delete(key)
+      bm.tryMode.markCracked?.(x, y, z, false)
+      this._unbuild(x, y, z, key, true)
+      bm.tryMode.breakEffects?.(x, y, z, type)
+      this.ver++
+      return
+    }
     const cell = this._cellOf(x, y, z)
     this.broken.set(cell, { type, state: bm._blockStateOf(x, y, z), at: performance.now() })
     const key = bm._key(x, y, z)
@@ -167,6 +220,7 @@ export class DeathmatchBlocks {
 
   // A new round (or a new map): the whole map back, no cracks.
   reset() {
+    this.clearBuilt(this.d.pm.runs)
     if (this._home()) for (const cell of [...this.broken.keys()]) this._grow(cell)
     this.broken.clear()
     this._mine.clear()
@@ -176,6 +230,7 @@ export class DeathmatchBlocks {
   // A different map is going up (or the game ended): the old list means
   // nothing now.
   forget() {
+    this.clearBuilt(false)
     this.broken.clear()
     this._mine.clear()
     this._uncrackAll()

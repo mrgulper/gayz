@@ -1,6 +1,6 @@
 // Modos de Todos contra Todos (DeathmatchModes.js, 2026-11-28). Igual que dmmodes-en.js.
 export default {
-  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador y Punto Clave son para los dos; el resto son todos contra todos):",
+  dmModePick: "Modo (Baja Confirmada es solo para Combate por Equipos; Ruleta de Tirador, Punto Clave, Guerra de Bloques, Baja Gravedad y Solo Tiros a la Cabeza son para los dos; el resto son todos contra todos):",
   dmModeClassic: "Clásico",
   dmModeGunGame: "Carrera de Armas",
   dmModeOitc: "Una en la Recámara",
@@ -56,4 +56,13 @@ export default {
   lbSoon: "el suelo se desmorona en {s}s",
   lbEdge: "suelo: {n} bloques",
   lbCrumbling: "¡El suelo se desmorona! ¡Ve al centro!",
+  dmModeBuilder: "Guerra de Bloques",
+  dmModeLowGrav: "Baja Gravedad",
+  dmModeHeadshots: "Solo Tiros a la Cabeza",
+  bwStart: "¡Guerra de Bloques! Llevas {n} bloques (casilla 2): sostenlos y haz clic derecho (móvil: el botón de disparo) para construir cobertura cuando quieras. Cada baja te da {k} más. Los bloques construidos se rompen con disparos y no vuelven a crecer.",
+  bwHud: "Bloques {n}",
+  bwMore: "+{n} bloques",
+  lgStart: "¡Baja Gravedad! Saltos lunares y caídas lentas para todos. Cuidado con los bordes: el vacío sigue matando.",
+  hsStart: "¡Solo Tiros a la Cabeza! Las armas solo hacen daño en la cabeza: los tiros al cuerpo no hacen nada. Cuchillos y tomahawks golpean en cualquier parte.",
+  hsBody: "Tiro al cuerpo: ¡apunta a la cabeza!",
 }

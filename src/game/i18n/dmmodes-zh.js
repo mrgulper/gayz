@@ -1,6 +1,6 @@
 // 死斗模式（DeathmatchModes.js，2026-11-28）。与 dmmodes-en.js 相同。
 export default {
-  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘和据点争夺两种都可以；其余仅限个人混战）：",
+  dmModePick: "模式（确认击杀仅限团队死斗；神枪手轮盘、据点争夺、建造大战、低重力和只能爆头两种都可以；其余仅限个人混战）：",
   dmModeClassic: "经典",
   dmModeGunGame: "军备竞赛",
   dmModeOitc: "一发入魂",
@@ -56,4 +56,13 @@ export default {
   lbSoon: "{s}秒后地面崩塌",
   lbEdge: "地面：距中心{n}格",
   lbCrumbling: "地面正在崩塌！快去中间！",
+  dmModeBuilder: "建造大战",
+  dmModeLowGrav: "低重力",
+  dmModeHeadshots: "只能爆头",
+  bwStart: "建造大战！你带着{n}个方块（第2格）——拿着它按右键（手机：开火键）随时建掩体。每次击杀再给{k}个。建的方块被打会碎，不会再长回来。",
+  bwHud: "方块 {n}",
+  bwMore: "+{n}个方块",
+  lgStart: "低重力！每个人都能像在月球上一样高跳、慢慢落下。小心边缘——掉进虚空还是会死。",
+  hsStart: "只能爆头！枪只有打中头才有伤害——打身体没用。刀和战斧打哪里都算。",
+  hsBody: "打中身体——瞄准头！",
 }

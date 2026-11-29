@@ -1,7 +1,7 @@
 // Deathmatch modes (DeathmatchModes.js, 2026-11-28): Gun Game, One in the
 // Chamber, Kill Confirmed.
 export default {
-  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette and Hardpoint are both; the rest are free for all):",
+  dmModePick: "Mode (Kill Confirmed is Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity and Headshots Only are both; the rest are free for all):",
   dmModeClassic: "Classic",
   dmModeGunGame: "Gun Game",
   dmModeOitc: "One in the Chamber",
@@ -57,4 +57,13 @@ export default {
   lbSoon: "floor crumbles in {s}s",
   lbEdge: "floor: {n} blocks out",
   lbCrumbling: "The floor is crumbling! Get to the middle!",
+  dmModeBuilder: "Builder Wars",
+  dmModeLowGrav: "Low Gravity",
+  dmModeHeadshots: "Headshots Only",
+  bwStart: "Builder Wars! You carry {n} blocks (slot 2) - hold them and right-click (phone: the fire button) to build cover any time. Every kill gives {k} more. Built blocks break when shot and never grow back.",
+  bwHud: "Blocks {n}",
+  bwMore: "+{n} blocks",
+  lgStart: "Low Gravity! Moon jumps and slow falls for everyone. Watch the edges - the void still kills.",
+  hsStart: "Headshots Only! Guns only hurt with a head hit - body shots do nothing. Knives and tomahawks still hit anywhere.",
+  hsBody: "Body shot - aim for the head!",
 }

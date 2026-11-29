@@ -1376,7 +1376,8 @@ export class PartyMode {
       b.x = nx
       b.z = nz
     }
-    b.vy -= GRAVITY * dt
+    // (Deathmatch's Low Gravity: bots float too.)
+    b.vy -= GRAVITY * (this.ext?.gravity?.() ?? 1) * dt
     b.y += b.vy * dt
     const under = s._groundUnder(b.x, Math.max(b.y, ground) + 0.05, b.z)
     if (b.y <= under) {
