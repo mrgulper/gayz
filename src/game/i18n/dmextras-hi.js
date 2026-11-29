@@ -90,4 +90,7 @@ export default {
   dmPerkDesc_run: "थोड़ा तेज़ दौड़ें।",
   dmPerkNextLife: "आपका नया पर्क फिर से जन्म लेने पर शुरू होगा।",
   dmPerkTheirs: "पर्क: {name}",
+  // Nine-ideas batch 3: the Factory map, its traps.
+  dmMapFactory: "फ़ैक्टरी",
+  dmTrapHint: "फ़ैक्टरी: जाल चलाने के लिए लाल बटन पर गोली चलाएँ या मारें!",
 }

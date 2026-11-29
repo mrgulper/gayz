@@ -90,4 +90,7 @@ export default {
   dmPerkDesc_run: "跑得快一点。",
   dmPerkNextLife: "新技能在你重生时生效。",
   dmPerkTheirs: "技能：{name}",
+  // Nine-ideas batch 3: the Factory map, its traps.
+  dmMapFactory: "工厂",
+  dmTrapHint: "工厂：射击或敲击红色按钮来触发陷阱！",
 }

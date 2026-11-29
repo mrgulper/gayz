@@ -45,9 +45,11 @@
 // from the floor (y 0 is the floor, people stand at y 1).
 //
 // Pirate Cove, Space Station, Jungle Temple and Snowy Village (batch 10)
-// live in DeathmatchMapsMore.js (moreMaps(), spread into DM_MAPS).
+// live in DeathmatchMapsMore.js (moreMaps(), spread into DM_MAPS); the
+// Factory (moving parts, traps) in DeathmatchFactory.js.
 
 import { moreMaps } from './DeathmatchMapsMore.js'
+import { factoryMap } from './DeathmatchFactory.js'
 
 // [x, z, height of the floor under them]
 const TOWN_SPAWNS = [
@@ -839,6 +841,8 @@ export const DM_MAPS = {
     build: buildIslands,
   },
   ...moreMaps(),
+  // Moving parts and traps (2026-11-29, DeathmatchFactory.js).
+  ...factoryMap(),
 }
 
 export const DM_MAP_IDS = Object.keys(DM_MAPS)

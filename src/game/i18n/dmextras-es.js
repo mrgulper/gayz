@@ -90,4 +90,7 @@ export default {
   dmPerkDesc_run: "Corres un poco más rápido.",
   dmPerkNextLife: "Tu nueva ventaja empieza al reaparecer.",
   dmPerkTheirs: "Ventaja: {name}",
+  // Nine-ideas batch 3: the Factory map, its traps.
+  dmMapFactory: "Fábrica",
+  dmTrapHint: "Fábrica: ¡dispara o golpea un botón rojo para activar su trampa!",
 }
