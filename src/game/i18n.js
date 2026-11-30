@@ -63,6 +63,10 @@ import fireworksEn from './i18n/fireworks-en.js'
 import fireworksZh from './i18n/fireworks-zh.js'
 import fireworksHi from './i18n/fireworks-hi.js'
 import fireworksEs from './i18n/fireworks-es.js'
+import calendarEn from './i18n/calendar-en.js'
+import calendarZh from './i18n/calendar-zh.js'
+import calendarHi from './i18n/calendar-hi.js'
+import calendarEs from './i18n/calendar-es.js'
 import fossilEn from './i18n/fossil-en.js'
 import fossilZh from './i18n/fossil-zh.js'
 import fossilHi from './i18n/fossil-hi.js'
@@ -172,6 +176,11 @@ Object.assign(en, fireworksEn)
 Object.assign(zh, fireworksZh)
 Object.assign(hi, fireworksHi)
 Object.assign(es, fireworksEs)
+// December Door Calendar (CampCalendar.js, 2026-11-29).
+Object.assign(en, calendarEn)
+Object.assign(zh, calendarZh)
+Object.assign(hi, calendarHi)
+Object.assign(es, calendarEs)
 Object.assign(en, fossilEn)
 Object.assign(zh, fossilZh)
 Object.assign(hi, fossilHi)

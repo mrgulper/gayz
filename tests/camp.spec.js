@@ -1323,3 +1323,66 @@ test('Fireworks Stand: build a show, launch it, others nearby see it', async ({ 
   expect(r.once).toBe(true)
   expect(r.notFar).toBe(true)
 })
+
+// Ten ideas batch 1 (2026-11-29): the camp's December Door Calendar - 24
+// doors, door N opens from Dec N until Dec 31, one gift each, door 24 is
+// the Reindeer Antlers hat (coins if you already have it).
+test('December Door Calendar: doors open by date, gifts, saved, hat on door 24', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.calendar; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const C = s.camp.calendar
+    const L = C.lib
+    const out = {}
+    // Dates: off most of the year, a teaser from Nov 24, open in December.
+    out.phases = [new Date(2026, 9, 31), new Date(2026, 10, 23), new Date(2026, 10, 25), new Date(2026, 11, 1), new Date(2027, 0, 1)].map((d) => L.calendarDay(d).phase).join(',') === 'off,off,tease,open,off'
+    out.rule = L.canOpen(5, 5) && !L.canOpen(6, 5) && L.canOpen(1, 31) && !L.canOpen(25, 31) && !L.canOpen(0, 31)
+    // On Dec 5, 2026 (built by hand if the real date isn't Nov 24 - Dec 31).
+    localStorage.removeItem(L.CAL_KEY)
+    if (g.shopCosmetics) delete g.shopCosmetics[L.HAT]
+    C.now = () => new Date(2026, 11, 5, 12)
+    if (!C.group) C.build(s.camp.taken || [])
+    out.board = !!C.group
+    C._painted = ''
+    C._paint()
+    out.ready = C.ready() === 5
+    const count = (id) => [...s.inv.hotbar, ...s.inv.grid].reduce((n, it) => n + (it && it.kind === 'item' && it.id === id ? it.n : 0), 0)
+    C.open()
+    const doors = [...document.querySelectorAll('#camp-screen .cal-door')]
+    out.doors = doors.length === 24 && doors.filter((d) => d.classList.contains('ready')).length === 5 && doors[5].disabled && doors[4].classList.contains('today')
+    // Door 1 = 100 coins, door 3 = 5 candy.
+    const coins = g.coins
+    const candy = count('candy')
+    document.querySelector('#camp-screen .cal-door[data-door="1"]').click()
+    out.coins = g.coins === coins + 100
+    document.querySelector('#camp-screen .cal-door[data-door="3"]').click()
+    out.candy = count('candy') === candy + 5
+    out.shown = document.querySelector('#camp-screen .cal-door[data-door="1"]').classList.contains('opened') && document.querySelector('#camp-screen .cal-door[data-door="1"]').disabled
+    out.saved = localStorage.getItem(L.CAL_KEY) === '{"2026":{"1":true,"3":true}}'
+    out.once = C.openDoor(1) === false && C.openDoor(6) === false && g.coins === coins + 100
+    out.ready3 = C.ready() === 3
+    // Missed doors still open on Dec 31; door 24 is the hat.
+    C.now = () => new Date(2026, 11, 31, 20)
+    out.late = C.openDoor(24) === true && g.shopCosmetics?.[L.HAT] === 1
+    // A second December: the doors are shut again, and door 24 gives coins
+    // instead of a second hat.
+    C.now = () => new Date(2027, 11, 24, 9)
+    const c2 = g.coins
+    out.nextYear = L.loadOpened(2027).size === 0 && C.openDoor(24) === true && g.coins === c2 + L.HAT_AGAIN_COINS
+    out.oneYearKept = JSON.parse(localStorage.getItem(L.CAL_KEY))['2026'] === undefined
+    // Untrusted save: only whole 1-24 keys set to true count.
+    localStorage.setItem(L.CAL_KEY, '{"2026":{"1":"yes","25":true,"02":true,"4":true}}')
+    out.clean = [...L.loadOpened(2026)].join(',') === '4'
+    localStorage.setItem(L.CAL_KEY, '<b>')
+    out.broken = L.loadOpened(2026).size === 0
+    localStorage.removeItem(L.CAL_KEY)
+    return out
+  })
+  expect(r).toEqual({ phases: true, rule: true, board: true, ready: true, doors: true, coins: true, candy: true, shown: true, saved: true, once: true, ready3: true, late: true, nextYear: true, oneYearKept: true, clean: true, broken: true })
+})

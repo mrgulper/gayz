@@ -1,0 +1,23 @@
+// December Door Calendar text (CampCalendar.js, 2026-11-29), merged over zh.js.
+export default {
+  calSign: '十二月日历',
+  calPrompt: '按 {key:use} 查看十二月日历',
+  calPromptReady: '按 {key:use} 打开十二月日历(可开 {n} 扇)',
+  calTitle: '十二月开门日历',
+  calNote: '12 月 1 日到 24 日,每天一扇门。错过了?到 12 月 31 日前都还能开。',
+  calNoteTease: '门会在 12 月 1 日打开。到时候再来吧!',
+  calOpenMe: '打开!',
+  calLocked: '未开放',
+  calLockedDay: '12 月 {n} 日开放',
+  calFoot: '已打开 {n} / {max} 扇门',
+  calGiftCoins: '{n} 金币',
+  calGiftCandy: '{n} 颗糖果',
+  calGiftPotion: '一瓶药水',
+  calGiftHat: '驯鹿角',
+  calWonCoins: '日历:{n} 金币!',
+  calWonPotion: '日历:一瓶药水!已放进你的背包。',
+  calWonCandy: '日历:{n} 颗糖果!',
+  calWonHat: '日历:驯鹿角帽子!在背包里戴上它。',
+  cosmeticReindeerAntlers: '驯鹿角',
+  cosmeticNeedCalendar: '未解锁:在十二月日历第 24 扇门后面',
+}

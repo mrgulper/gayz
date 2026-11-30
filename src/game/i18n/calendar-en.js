@@ -1,0 +1,23 @@
+// December Door Calendar text (CampCalendar.js, 2026-11-29), merged over en.js.
+export default {
+  calSign: 'December Calendar',
+  calPrompt: 'Press {key:use} to look at the December Calendar',
+  calPromptReady: 'Press {key:use} to open the December Calendar ({n} ready)',
+  calTitle: 'December Door Calendar',
+  calNote: 'One door a day from December 1 to 24. Missed one? It stays open until December 31.',
+  calNoteTease: 'The doors open on December 1. Come back then!',
+  calOpenMe: 'Open!',
+  calLocked: 'Locked',
+  calLockedDay: 'Opens on December {n}',
+  calFoot: '{n} of {max} doors opened',
+  calGiftCoins: '{n} coins',
+  calGiftCandy: '{n} candy',
+  calGiftPotion: 'A potion',
+  calGiftHat: 'Reindeer Antlers',
+  calWonCoins: 'Calendar: {n} coins!',
+  calWonPotion: "Calendar: a potion! It's in your bag.",
+  calWonCandy: 'Calendar: {n} candy!',
+  calWonHat: 'Calendar: the Reindeer Antlers hat! Wear it from Inventory.',
+  cosmeticReindeerAntlers: 'Reindeer Antlers',
+  cosmeticNeedCalendar: 'Locked: behind door 24 of the December Calendar',
+}

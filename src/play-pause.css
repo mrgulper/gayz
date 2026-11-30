@@ -1994,3 +1994,25 @@ html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--b
 #dm-finalcam .team-b { color: #3a7be8; }
 body:has(#dm-finalcam.on) #build-try-crosshair { visibility: hidden; }
 body.play-photo #dm-finalcam { display: none; }
+
+/* The December Door Calendar (CampCalendar.js): 24 doors, 6 across (4 on
+   phones). Colours follow the screen's own text colour, so every theme
+   and biome fits. */
+#camp-screen .cal-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; }
+#camp-screen .cal-door {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 62px; padding: 4px 2px; box-sizing: border-box; font: inherit; font-size: 11px; line-height: 1.2; text-align: center;
+  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 8px; overflow-wrap: anywhere; touch-action: manipulation;
+}
+#camp-screen .cal-num { font-size: 18px; font-weight: 900; }
+#camp-screen .cal-door.ready { cursor: pointer; color: #16110a; background: #ffd23f; border-color: #ffd23f; font-weight: 700; }
+#camp-screen .cal-door.ready:active { transform: scale(0.96); }
+#camp-screen .cal-door.opened { background: color-mix(in srgb, currentColor 22%, transparent); }
+#camp-screen .cal-door.locked { opacity: 0.55; }
+#camp-screen .cal-door.today { box-shadow: 0 0 0 2px #9fd0ff; }
+#camp-screen .cal-door:disabled { cursor: default; }
+@media (max-width: 480px) {
+  #camp-screen .cal-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #camp-screen .cal-door { min-height: 54px; font-size: 10px; }
+}
