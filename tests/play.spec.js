@@ -316,7 +316,61 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 10, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 11, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+})
+
+// Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each
+// shot is a real pebble (PlayThrow.pebble) that flies, knocks a zombie well
+// back, and bounces off blocks.
+test('the Slingshot is free, shoots pebbles that knock zombies back and bounce', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const pick = document.getElementById('play-weapon-pick')
+    const card = pick.querySelector('[data-play-weapon="slingshot"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    out.infinite = !Number.isFinite(s.mag)
+    // A zombie four blocks straight ahead.
+    const B = s.B
+    const cam = bm.camera
+    bm._pitch = 0
+    bm.tryMode.update(0.05, new Set())
+    cam.updateMatrixWorld()
+    const dir = cam.getWorldDirection(cam.position.clone())
+    dir.y = 0
+    dir.normalize()
+    const fake = { x: cam.position.x / B + dir.x * 4, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 4, size: 1, health: 100000, maxHealth: 100000, vx: 0, vz: 0 }
+    s.zombies.push(fake)
+    s._nextShotAt = 0
+    out.fired = s.tryFire() && s.shoot()
+    out.inAir = s.throws.list.filter((t) => t.peb).length
+    // The hand keeps the slingshot.
+    out.handKept = bm.tryMode._gun ? bm.tryMode._gun.visible : true
+    for (let i = 0; i < 20 && s.throws.list.some((t) => t.peb); i++) s.throws.update(0.03)
+    out.hit = fake.health < 100000
+    out.knock = Math.hypot(fake.vx, fake.vz) > 9
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // A pebble thrown at a stone block high in the sky bounces back.
+    const p = bm.tryMode.pos
+    const bx = Math.floor(p.x) + 3
+    const by = 200
+    const bz = Math.floor(p.z)
+    bm.placeBlock(bx, by, bz, 'stone')
+    const t = { group: new bm.scene.constructor(), pos: cam.position.clone().set((bx - 2) * B, (by + 0.5) * B, (bz + 0.5) * B), vel: cam.position.clone().set(30 * B, 0, 0), life: 0, stuck: 0, damage: 1, peb: { bounces: 0 } }
+    s.throws.list.push(t)
+    for (let i = 0; i < 10 && !t.peb.bounces; i++) s.throws.update(0.03)
+    out.bounced = t.peb.bounces === 1 && t.vel.x < 0
+    s.throws.clear()
+    bm.removeBlock?.(bx, by, bz)
+    return out
+  })
+  expect(r).toEqual({ pickable: true, weapon: 'slingshot', infinite: true, fired: true, inAir: 1, handKept: true, hit: true, knock: true, bounced: true })
 })
 
 test('View Distance hides far chunks and zombies are drawn in one batch', async ({ page }) => {
@@ -560,7 +614,7 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       g.controlsGrid.querySelector(`[data-action="${action}"]`).click()
       window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }))
     }
-    rebind('moveForward', 'KeyU')
+    rebind('moveForward', 'Semicolon')
     await g._enterBuildMode()
     const bm = g.buildMode
     bm.toggleTryMode()
@@ -573,14 +627,14 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       return Math.hypot(bm.tryMode.vel.x, bm.tryMode.vel.z)
     }
     const withW = speedWith('KeyW')
-    const withI = speedWith('KeyU')
+    const withI = speedWith('Semicolon')
     const withArrow = speedWith('ArrowUp')
     bm.toggleTryMode()
     g._exitBuildMode()
     rebind('moveForward', 'KeyW')
     return { ids, withW, withI, withArrow }
   })
-  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping'])
+  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator'])
   // W no longer walks (a tiny slide on uneven ground is fine; walking is ~4).
   expect(result.withW).toBeLessThan(0.5)
   expect(result.withI).toBeGreaterThan(2)

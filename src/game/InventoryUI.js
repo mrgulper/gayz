@@ -938,6 +938,9 @@ export async function _weaponThumbnails(game) {
     const meshBox = new THREE.Box3()
     for (const [id, vm] of Object.entries(game.weapons.viewmodels || {})) {
       const model = game._weaponDisplayClone(vm)
+      // A weapon whose shape doesn't show side-on (the Slingshot's Y)
+      // turns a little towards the camera (Viewmodels.js, thumbYaw).
+      model.rotation.y += vm.userData?.thumbYaw || 0
       scene.add(model)
       model.updateMatrixWorld(true)
       // Bounds of what's actually visible (hidden parts like scopes or

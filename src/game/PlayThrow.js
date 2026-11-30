@@ -33,6 +33,21 @@ export const BOOM_MAX_S = 3
 const BOOM_CATCH = 1.2 // blocks from you that counts as caught
 const BOOM_SPIN = 22 // radians a second, flat round its up axis
 const BOOM_CURVE = 5 // blocks a second squared it drifts left on the way out
+// The Slingshot's pebbles (2026-11-29, ten ideas batch 2): every shot is a
+// small stone flying in a soft arc. It bounces off blocks up to
+// PEB_BOUNCES times (slower after each), hits the first zombie, fighter or
+// animal it meets, and knocks a zombie PEB_KNOCK blocks a second back on
+// top of the usual hit push (half for a boss). The hand keeps the
+// slingshot - several pebbles can be in the air. Guessed numbers.
+export const PEB_SPEED = 34 // blocks a second
+const PEB_GRAVITY = 9
+export const PEB_BOUNCES = 3
+const PEB_KEEP = 0.6 // share of its speed kept after a bounce
+export const PEB_KNOCK = 9
+const PEB_LIFE = 2.5
+const PEB_SIZE = 0.13 // blocks
+let pebbleGeo = null
+let pebbleMat = null
 
 export class PlayThrow {
   constructor(survival) {
@@ -100,6 +115,33 @@ export class PlayThrow {
     return true
   }
 
+  // The Slingshot: one pebble from the camera along where it looks.
+  pebble() {
+    const s = this.s
+    const bm = s.bm
+    const B = s.B
+    bm.camera.updateMatrixWorld()
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(bm.camera.quaternion)
+    const from = bm.camera.position.clone().addScaledVector(dir, 0.5 * B)
+    pebbleGeo ||= new THREE.BoxGeometry(1, 1, 1)
+    pebbleMat ||= new THREE.MeshLambertMaterial({ color: 0x8c8c88 })
+    const group = new THREE.Mesh(pebbleGeo, pebbleMat)
+    group.scale.setScalar(PEB_SIZE * B)
+    group.position.copy(from)
+    bm.scene.add(group)
+    this.list.push({
+      group,
+      id: s.weaponId,
+      pos: from.clone(),
+      vel: dir.multiplyScalar(PEB_SPEED * B),
+      life: 0,
+      stuck: 0,
+      damage: s.weapon.damage * s._damageMult(),
+      peb: { bounces: 0 },
+    })
+    return true
+  }
+
   update(dt) {
     const s = this.s
     const bm = s.bm
@@ -116,6 +158,10 @@ export class PlayThrow {
       t.life += dt
       if (t.boom) {
         this._boomStep(t, dt, ray, box, hit)
+        continue
+      }
+      if (t.peb) {
+        this._pebbleStep(t, dt, ray, box, hit)
         continue
       }
       if (t.stuck) {
@@ -245,6 +291,85 @@ export class PlayThrow {
     t.pos.add(step)
     t.group.position.copy(t.pos)
     t.group.rotation.y += BOOM_SPIN * dt
+  }
+
+  // One frame of a pebble's flight: hit something, bounce, or fly on.
+  _pebbleStep(t, dt, ray, box, hit) {
+    const s = this.s
+    const bm = s.bm
+    const B = s.B
+    if (t.life > PEB_LIFE) return this._drop(t)
+    t.vel.y -= PEB_GRAVITY * B * dt
+    const step = t.vel.clone().multiplyScalar(dt)
+    const len = step.length()
+    if (!(len > 0)) return
+    ray.set(t.pos, step.clone().normalize())
+    // Deathmatch: a fighter on the way (PartyDeathmatch.throwHit).
+    const fight = s.party?.ext?.throwHit?.(ray, len, t.damage)
+    if (fight) {
+      if (!fight.block) s._hitFeedback?.({ amount: 0, head: !!fight.head, kill: !!fight.kill })
+      return this._drop(t)
+    }
+    // The first zombie on the way this frame.
+    let best = null
+    let bestD = len
+    for (const z of s.zombies) {
+      const half = s.zombieHalf * (z.size || 1)
+      const height = s.zombieHeight * (z.size || 1)
+      box.min.set((z.x - half) * B, z.y * B, (z.z - half) * B)
+      box.max.set((z.x + half) * B, (z.y + height) * B, (z.z + half) * B)
+      if (!ray.intersectBox(box, hit)) continue
+      const d = hit.distanceTo(t.pos)
+      if (d <= bestD) {
+        bestD = d
+        best = { z, head: hit.y / B > z.y + height * 0.76 }
+      }
+    }
+    if (best) {
+      const z = best.z
+      s.hitZombieWith(z, t.damage * (best.head ? 2 : 1), ray.direction, best.head)
+      // The big knock-back (the host moves zombies, so only there).
+      if (s.zombies.includes(z) && (!s.net || s.net.isHost)) {
+        const flat = Math.hypot(ray.direction.x, ray.direction.z) || 1
+        const push = PEB_KNOCK / (z.boss ? 2 : 1)
+        z.vx += (ray.direction.x / flat) * push
+        z.vz += (ray.direction.z / flat) * push
+      }
+      return this._drop(t)
+    }
+    // Or an animal (PlayAnimals.js).
+    if (s.animals?.hitRay(ray, len, t.damage, s.weaponId)) return this._drop(t)
+    // A block on the way: bounce off the side it came through.
+    const n = Math.max(1, Math.ceil(len / (0.2 * B)))
+    const cell = (v) => [Math.floor(v.x / B), Math.floor(v.y / B), Math.floor(v.z / B)]
+    let prev = t.pos.clone()
+    for (let i = 1; i <= n; i++) {
+      const q = t.pos.clone().addScaledVector(step, i / n)
+      const c = cell(q)
+      const type = bm.getBlockAt(c[0], c[1], c[2])
+      if (type && !bm._chunks.isLiquid(type)) {
+        if (t.peb.bounces >= PEB_BOUNCES) return this._drop(t)
+        t.peb.bounces++
+        const p = cell(prev)
+        let flipped = false
+        ;['x', 'y', 'z'].forEach((a, k) => {
+          if (p[k] !== c[k]) {
+            t.vel[a] = -t.vel[a]
+            flipped = true
+          }
+        })
+        if (!flipped) t.vel.negate()
+        t.vel.multiplyScalar(PEB_KEEP)
+        t.pos.copy(prev)
+        t.group.position.copy(t.pos)
+        try { audioEngine.playSpecial?.('pebbleTick') } catch { /* no audio */ }
+        return
+      }
+      prev = q
+    }
+    t.pos.add(step)
+    t.group.position.copy(t.pos)
+    t.group.rotation.x -= 12 * dt
   }
 
   // The boomerang turns for home: a fresh leg, so it can hit again.

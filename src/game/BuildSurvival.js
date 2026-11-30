@@ -134,6 +134,7 @@ import { WATER_BIOMES } from './EarthGrid.js'
 import { PlayDamageNumbers } from './PlayDamageNumbers.js'
 import { zombieHat, zombieCape, makeHat, disposeHat, poseZombieLimbs, GOOF_CHANCE } from './FunnyZombies.js'
 import { speechBubble, disposeBubble, fadeBubble, bubbleSeconds } from './SpeechBubble.js'
+import { ZombieTranslator, toggleTranslator } from './ZombieTranslator.js'
 import { SHOOT_THROUGH } from './SpecialBlocks.js'
 import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
@@ -585,6 +586,9 @@ export class BuildSurvival {
     this.replay.clear()
     if (!this.throws) this.throws = new PlayThrow(this)
     this.throws.clear()
+    // Zombie Translator's speech bubbles (ZombieTranslator.js).
+    if (!this.translator) this.translator = new ZombieTranslator(this)
+    this.translator.clear()
     // Winter snowballs (Snowballs.js, 2026-11-01).
     if (!this.snowballs) this.snowballs = new Snowballs(this)
     this.snowballs.clear()
@@ -909,6 +913,7 @@ export class BuildSurvival {
     this._fx?.clear()
     clearTrails(this.bm.scene)
     this.throws?.clear()
+    this.translator?.clear()
     this.catcher?.clear()
     this.hpBars?.clear()
     this.animals?.clear()
@@ -1710,6 +1715,8 @@ export class BuildSurvival {
     // swung (PlayThrow.js).
     // (Deathmatch's Snowball Fight: every click throws.)
     // (The Boomerang: every click throws it - PlayThrow.)
+    // (The Slingshot: every click shoots a real pebble - PlayThrow.pebble.)
+    if (w.sling && this.throws) return this.throws.pebble()
     if (w.melee && (w.boomerang || bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
     // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
     // bank guards (Heist.js).
@@ -2573,6 +2580,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('bingo')) this.bingo?.toggle()
     else if (code === getKeyFor('saveClip')) this.clips?.save()
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
+    else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
   }
 
   // --- the world: who can stand where ---
@@ -3983,6 +3991,7 @@ export class BuildSurvival {
     this._updateOwnBubble(Math.min(dt, 0.1))
     this.perks?.update(Math.min(dt, 0.1))
     this.throws?.update(Math.min(dt, 0.1))
+    this.translator?.update(Math.min(dt, 0.1))
     this.snowballs?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))

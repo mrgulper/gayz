@@ -1,5 +1,5 @@
 // Made by scripts/make-weapon-thumbs.mjs - don't edit by hand.
 // Weapons with a ready-made picture in public/images/weapon-thumbs/.
-export const WEAPON_THUMB_IDS = ["awp","boomerang","crossbow","flamethrower","gpmg","launcher","melee","minigun","pistol","revolver","rifle","rocket","shotgun","suppressedsmg","tomahawk","voidripper"]
+export const WEAPON_THUMB_IDS = ["awp","boomerang","crossbow","flamethrower","gpmg","launcher","melee","minigun","pistol","revolver","rifle","rocket","shotgun","slingshot","suppressedsmg","tomahawk","voidripper"]
 // Changes every time the pictures are made again, so browsers fetch the new ones.
-export const WEAPON_THUMBS_VERSION = 'mx2fdl9y'
+export const WEAPON_THUMBS_VERSION = 'mx2kkr6r'

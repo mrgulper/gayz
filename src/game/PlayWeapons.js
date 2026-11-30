@@ -71,6 +71,12 @@ export const PLAY_WEAPONS = {
   // Shop > Weapons (SHOP_WEAPONS) or grabbed from a Deathmatch pickup.
   // Damage is a guess.
   boomerang: { damage: 50, rate: 0.3, auto: true, mag: Infinity, reserve: Infinity, reload: 0, range: 3, melee: true, boomerang: true },
+  // Slingshot - made up, a wooden Y with a rubber band (2026-11-29, ten
+  // ideas batch 2). A free starter: weak, about one shot a second, never
+  // runs out. Each shot is a real pebble (PlayThrow.pebble): it flies in
+  // an arc, bounces off blocks up to 3 times and knocks a zombie it hits
+  // well back. Not a melee weapon. Damage and rate are guesses.
+  slingshot: { damage: 18, rate: 0.9, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 40, sling: true },
 }
 
 // Picked when nothing has been chosen yet (and for the Map Editor's own

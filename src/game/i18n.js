@@ -67,6 +67,10 @@ import calendarEn from './i18n/calendar-en.js'
 import calendarZh from './i18n/calendar-zh.js'
 import calendarHi from './i18n/calendar-hi.js'
 import calendarEs from './i18n/calendar-es.js'
+import translatorEn from './i18n/translator-en.js'
+import translatorZh from './i18n/translator-zh.js'
+import translatorHi from './i18n/translator-hi.js'
+import translatorEs from './i18n/translator-es.js'
 import fossilEn from './i18n/fossil-en.js'
 import fossilZh from './i18n/fossil-zh.js'
 import fossilHi from './i18n/fossil-hi.js'
@@ -181,6 +185,11 @@ Object.assign(en, calendarEn)
 Object.assign(zh, calendarZh)
 Object.assign(hi, calendarHi)
 Object.assign(es, calendarEs)
+// Slingshot + Zombie Translator (ZombieTranslator.js, 2026-11-29).
+Object.assign(en, translatorEn)
+Object.assign(zh, translatorZh)
+Object.assign(hi, translatorHi)
+Object.assign(es, translatorEs)
 Object.assign(en, fossilEn)
 Object.assign(zh, fossilZh)
 Object.assign(hi, fossilHi)

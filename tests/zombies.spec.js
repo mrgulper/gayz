@@ -4,6 +4,10 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
 import { zombieHat, zombieCape } from '../src/game/FunnyZombies.js'
+import trEn from '../src/game/i18n/translator-en.js'
+import trZh from '../src/game/i18n/translator-zh.js'
+import trHi from '../src/game/i18n/translator-hi.js'
+import trEs from '../src/game/i18n/translator-es.js'
 
 // 2026-10-16: real animated 3D skeletons (SkeletonModels.js) join the
 // waves - they rise, walk, take hits, are synced with their kind, and die
@@ -962,4 +966,66 @@ test('Shrink Ray: zaps zombies tiny, walls block it, bosses shrink less, synced'
   expect(out.look).toBe(true)
   expect(out.empty).toBe(true)
   expect(out.recharged).toBe(true)
+})
+
+// Zombie Translator (2026-11-29, ten ideas batch 2): a free switch (Settings
+// > Gameplay, or its key U) - zombies near you say funny lines in speech
+// bubbles that fit what they're doing. Never more than MAX_BUBBLES at once.
+test('Zombie Translator: bubbles over zombies, reacting lines, key switch', async ({ page }) => {
+  // Every line in all 4 languages.
+  // (ZombieTranslator.js isn't imported here - it pulls in the whole game.)
+  const MAX_BUBBLES = 3
+  const keys = Object.keys(trEn).filter((k) => /^zt[A-Z][a-z]+\d+$/.test(k))
+  expect(keys.length).toBe(56)
+  for (const tr of [trEn, trZh, trHi, trEs]) for (const k of [...keys, 'ztOn', 'ztOff', 'zombieTranslatorLabel', 'actionTranslator']) expect(tr[k], k).toBeTruthy()
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 10, 'zombiespawner')
+    g.settings.zombieTranslator = false
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    s.health = 1e9
+    const step = (secs) => { for (let i = 0; i < secs * 20; i++) { bm.tryMode.update(0.05, new Set()); s.update(0.05) } }
+    step(6)
+    const tr = s.translator
+    const out = { zombies: s.zombies.length > 0, offNone: tr.bubbles.length }
+    // The setting row exists in Settings > Gameplay.
+    out.row = !!document.getElementById('ms-zombie-translator')
+    // On: they start talking (never more than MAX_BUBBLES).
+    g.settings.zombieTranslator = true
+    let most = 0
+    let any = 0
+    for (let i = 0; i < 300; i++) {
+      bm.tryMode.update(0.05, new Set())
+      s.update(0.05)
+      most = Math.max(most, tr.bubbles.length)
+      if (tr.bubbles.length) any++
+    }
+    out.talked = any > 0
+    out.most = most
+    // Bubbles sit on their zombie.
+    out.onZombie = tr.bubbles.every((b) => b.sprite.parent === b.z.group)
+    // A boss line forced on one zombie: the right kind of text.
+    const z = s.zombies.find((zz) => zz.group && !zz.rise)
+    tr.gap = 0
+    out.said = tr.say(z, 'boss', true)
+    out.bossLine = /^ztBoss[1-5]$/.test(tr.bubbles.find((b) => b.z === z)?.key || '')
+    // The key switches it off and the bubbles go.
+    s.onKeyDown('KeyU')
+    out.offAfterKey = g.settings.zombieTranslator === false
+    s.update(0.05)
+    out.cleared = tr.bubbles.length
+    s.onKeyDown('KeyU')
+    out.onAgain = g.settings.zombieTranslator === true
+    g.settings.zombieTranslator = false
+    return out
+  })
+  expect(r.most).toBeLessThanOrEqual(MAX_BUBBLES)
+  delete r.most
+  expect(r).toEqual({ zombies: true, offNone: 0, row: true, talked: true, onZombie: true, said: true, bossLine: true, offAfterKey: true, cleared: 0, onAgain: true })
 })

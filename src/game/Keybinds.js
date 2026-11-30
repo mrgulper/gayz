@@ -57,6 +57,9 @@ export const ACTIONS = [
   // Team Deathmatch's ping marker (DeathmatchPing.js, 2026-11-29; Z was
   // already Emote).
   { id: 'ping', defaultKey: 'KeyH', labelKey: 'actionPing' },
+  // Zombie Translator on/off (ZombieTranslator.js, 2026-11-29) - same as
+  // Settings > Gameplay > Zombie Translator.
+  { id: 'translator', defaultKey: 'KeyU', labelKey: 'actionTranslator' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

@@ -83,6 +83,9 @@ export const MORE_SETTINGS = [
   { key: 'pauseWhenHidden', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-accessibility' },
   { key: 'afkPause', type: 'select', def: 'off', opts: ['off', '1', '2', '5', '10'], page: 'gameplay', before: 'settings-section-accessibility' },
   { key: 'spoilerFreeStory', type: 'toggle', def: false, page: 'gameplay', before: 'settings-section-accessibility' },
+  // Zombie Translator: funny speech bubbles over zombies (ZombieTranslator.js,
+  // 2026-11-29); also its key (U) in a game.
+  { key: 'zombieTranslator', type: 'toggle', def: false, page: 'gameplay', before: 'settings-section-accessibility' },
   // type 'button': a row with one button (text key <key>Btn) - no value,
   // so not saved, reset or in the Settings Code.
   { key: 'replayTutorial', type: 'button', page: 'gameplay', before: 'settings-section-accessibility' },
