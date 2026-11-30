@@ -340,3 +340,7 @@ html.ui-theme-biome #pet-race-cheer { color: var(--biome-ink); background: var(-
 html.ui-theme-biome #quiz-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome #quiz-card .quiz-result.good,
 html.ui-theme-biome #quiz-card .quiz-result.bad { color: var(--biome-ink); }
+
+/* Horde Boss's bar and side card (PartyHorde.js) in the biome's colours. */
+html.ui-theme-biome :is(#horde-bar, #horde-role) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome :is(#horde-bar .horde-kind, #horde-role button) { border-color: var(--biome-edge); }

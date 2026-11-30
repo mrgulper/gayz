@@ -2422,3 +2422,137 @@ test('Bungee Jump, the Jet Ski, the Zombie Diner and zombies that learn', async 
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-11-30: Horde Boss - one Boss drops zombies from above, the rest
+// survive. Alone you pick a side; zombies down survivors, friends pick
+// them back up; the Boss's top view, drops and keys; who wins; the sync.
+test('Horde Boss', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    const start = async (mode) => {
+      localStorage.removeItem('gayz-play-saved-run')
+      g.settings.selectedGameMode = mode
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      return s
+    }
+    const stop = async () => {
+      g.buildMode.survival.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // --- Surviving against a bot Boss ---
+    localStorage.setItem('gayz.hordeBossRole', 'surv')
+    let s = await start('hordeBoss')
+    let pm = s.party
+    let H = pm.ext
+    s.update(0.05)
+    const role = document.getElementById('horde-role')
+    out.roleCard = !!role && role.style.display !== 'none' && role.querySelectorAll('button').length === 2
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    const h = pm.home
+    out.play = pm.phase === 'play' && !!pm.bots.get(H.boss) && !H.iAmBoss && !H.topView()
+    out.roleGone = role.style.display === 'none'
+    out.arena = s.bm.getBlockAt(h.x + 21, 196, h.z) === 'glass' && s.bm.getBlockAt(h.x - 8, 196, h.z - 3) === 'haybale'
+    const th = H.throne()
+    const bossBot = pm.bots.get(H.boss)
+    out.throne = s.bm.getBlockAt(th.x, th.y, th.z) === 'purpleconcrete' && Math.abs(bossBot.y - (th.y + 1)) < 0.1
+    out.bossMark = H.markColor(H.boss) === 0xa040ff
+    // Drops: not next to a survivor, costs goo, falls in.
+    H.goo = 100
+    const me = s.bodyPos()
+    out.tooClose = H.dropWhy(0, me.x + 1, me.z) === 'hordeTooClose'
+    out.outside = H.dropWhy(0, h.x + 40, h.z) === 'hordeOutside'
+    for (const b of pm.bots.values()) if (b.id !== H.boss) { b.x = b.tx = h.x + 15; b.z = b.tz = h.z + 15 }
+    const tmh = s.bm.tryMode
+    tmh.pos.set(h.x - 10.5, 196, h.z + 0.5)
+    tmh.vel.set(0, 0, 0)
+    out.dropped = H._drop(1, h.x - 4.5, h.z + 0.5) === '' && H.zombies.length === 1 && H.goo === 80
+    // The bot Boss stays put for this part, and the bots don't shoot.
+    H._bossIn = 999
+    for (const b of pm.bots.values()) b.shotIn = 999
+    for (let i = 0; i < 200 && !pm.out.has(pm.myId); i++) {
+      tmh.pos.set(h.x - 10.5, 196, h.z + 0.5)
+      pm.update(0.05)
+      H._bossIn = 999
+      for (const b of pm.bots.values()) { b.shotIn = 999; if (b.id !== H.boss) { b.x = b.tx = h.x + 15; b.z = b.tz = h.z + 15 } }
+    }
+    out.downed = pm.out.has(pm.myId) && H.speed() === 0 && H.noFire() && /DOWN/.test(H.hud())
+    // A friend next to me for 3 s picks me up (no zombies about).
+    H.zombies.forEach((z) => H._dropMesh(z))
+    H.zombies = []
+    const friend = [...pm.bots.values()].find((b) => b.id !== H.boss)
+    for (let i = 0; i < 100 && pm.out.has(pm.myId); i++) {
+      const p = s.bodyPos()
+      friend.x = friend.tx = p.x + 0.8
+      friend.z = friend.tz = p.z
+      friend.y = friend.ty = p.y
+      pm.update(0.05)
+    }
+    out.revived = !pm.out.has(pm.myId) && H.speed() === 1
+    // Shots on a zombie: the host's own, and a guest's (h + zombie).
+    H._drop(2, h.x + 10.5, h.z - 10.5)
+    const tank = H.zombies[0]
+    H._hurt(tank, 100, pm.myId)
+    out.tankHurt = tank.hp === 200 && H.zombies.length === 1
+    pm.remoteHit({ id: `h${tank.id}`, dmg: 500, by: 'b2' })
+    out.tankGone = H.zombies.length === 0
+    // A guest Boss's drop only counts from the Boss.
+    pm.remoteHit({ id: `hd0_${h.x + 10}_${h.z - 10}`, by: 'b99' })
+    out.notBoss = H.zombies.length === 0
+    pm.remoteHit({ id: `hd0_${h.x + 10}_${h.z - 10}`, by: H.boss })
+    out.guestDrop = H.zombies.length === 1
+    // The sync: a guest sees the same zombies and Boss.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot())).x
+    const zs = H.zombies
+    H.zombies = []
+    H.apply(snap)
+    out.apply = H.zombies.length === 1 && H.zombies[0].id === zs[0].id && H.boss === snap.hb
+    H.zombies.forEach((z) => H._dropMesh(z))
+    H.zombies = zs
+    // Time's up with someone still up: the survivors win.
+    pm.left = 0.01
+    pm.update(0.05)
+    out.survivorsWin = pm.phase === 'end' && pm.winner === 's' && H.won()
+    await stop()
+    // --- Being the Boss ---
+    localStorage.setItem('gayz.hordeBossRole', 'boss')
+    s = await start('hordeBoss')
+    pm = s.party
+    H = pm.ext
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    out.boss = H.iAmBoss && H.topView() && H.speed() === 0
+    const cam = s.bm.camera
+    out.topCam = Math.abs(cam.position.y / s.B - (196 + 24)) < 0.5
+    const bar = document.getElementById('horde-bar')
+    out.bar = !!bar && bar.style.display !== 'none' && bar.querySelectorAll('.horde-kind').length === 3 && document.body.classList.contains('horde-boss')
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))
+    out.key3 = H.kind === 2
+    bar.querySelectorAll('.horde-kind')[0].click()
+    out.tapKind = H.kind === 0
+    // Fire drops a zombie where the view points (away from the survivors).
+    H.goo = 100
+    for (const b of pm.bots.values()) if (b.id !== H.boss) { b.x = b.tx = pm.home.x + 15; b.z = b.tz = pm.home.z + 15 }
+    H._cam.x = pm.home.x - 10
+    H._cam.z = pm.home.z - 10
+    H._dropAt = 0
+    out.click = H.click() === true && H.zombies.length === 1 && Math.abs(H.zombies[0].x - (pm.home.x - 10)) < 0.01
+    out.noBullet = s.tryFire() === false
+    // Everyone down: the Boss (me) wins.
+    for (const p of pm._people()) if (p.id !== H.boss) pm.out.add(p.id)
+    pm.update(0.05)
+    out.bossWins = pm.phase === 'end' && pm.winner === pm.myId && H.won()
+    s.update(0.05)
+    out.viewBack = !H._cam && !document.body.classList.contains('horde-boss')
+    await stop()
+    out.cleanedUp = !document.getElementById('horde-bar') && !document.getElementById('horde-role')
+    localStorage.removeItem('gayz.hordeBossRole')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

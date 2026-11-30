@@ -119,6 +119,10 @@ import quizEn from './i18n/quiz-en.js'
 import quizZh from './i18n/quiz-zh.js'
 import quizHi from './i18n/quiz-hi.js'
 import quizEs from './i18n/quiz-es.js'
+import hordeEn from './i18n/horde-en.js'
+import hordeZh from './i18n/horde-zh.js'
+import hordeHi from './i18n/horde-hi.js'
+import hordeEs from './i18n/horde-es.js'
 import dmModesEn from './i18n/dmmodes-en.js'
 import dmModesZh from './i18n/dmmodes-zh.js'
 import dmModesHi from './i18n/dmmodes-hi.js'
@@ -271,6 +275,10 @@ Object.assign(en, quizEn)
 Object.assign(zh, quizZh)
 Object.assign(hi, quizHi)
 Object.assign(es, quizEs)
+Object.assign(en, hordeEn)
+Object.assign(zh, hordeZh)
+Object.assign(hi, hordeHi)
+Object.assign(es, hordeEs)
 Object.assign(en, dmModesEn)
 Object.assign(zh, dmModesZh)
 Object.assign(hi, dmModesHi)
