@@ -1110,3 +1110,99 @@ test('Zombie Maker', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Titan Weekend (TitanBoss.js, 2026-11-30): only on weekends, from wave 3;
+// it walks at you, stomps (jumping dodges it), throws rocks, a shot hurts,
+// the first win this weekend pays the big prize + a badge, the next the small one.
+test('Titan Weekend: comes on weekends, stomps, falls, pays and gives a badge', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    localStorage.removeItem('gayz-titan-v1')
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) if (x || z) bm.placeBlock(x, 0, z, 'grass', true)
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    const T = s.titan
+    const out = {}
+    // A weekday: never. A weekend before wave 3: not yet. Wave 3: after the wait.
+    s.wave = 3
+    T.force = false
+    T.update(30)
+    out.weekdayNone = !T.d
+    T.force = true
+    s.wave = 2
+    T.update(30)
+    out.earlyNone = !T.d
+    s.wave = 3
+    T.update(5)
+    out.waits = !T.d
+    T.update(20)
+    out.came = !!T.d && document.getElementById('titan-bar')?.style.display === 'flex'
+    T._remove()
+    // Next to me (the test world is small): walks at me.
+    const me = s.bodyPos()
+    T.start({ x: me.x + 12, z: me.z })
+    const d = T.d
+    d.stompIn = 99
+    d.rockIn = 99
+    const x0 = d.x
+    T.update(0.5)
+    out.walks = d.x < x0
+    // Stomp: on the ground it hurts; in the air it doesn't.
+    d.x = me.x + 5
+    d.stompIn = 0
+    s.health = s.maxHealth
+    bm.tryMode.onGround = true
+    for (let i = 0; i < 30 && (d.wind || !i); i++) T.update(0.05)
+    out.stompHurts = s.health < s.maxHealth
+    d.stompIn = 0
+    s.health = s.maxHealth
+    T.update(0.01)
+    bm.tryMode.onGround = false
+    for (let i = 0; i < 30 && d.wind; i++) {
+      bm.tryMode.onGround = false
+      T.update(0.05)
+    }
+    out.jumpDodges = s.health === s.maxHealth
+    bm.tryMode.onGround = true
+    // A rock thrown from far off flies at me.
+    T._throw(s.bodyPos())
+    out.rock = T.rocks.length === 1
+    // Shots: a hit, then the fall pays the big prize and a badge.
+    const B = s.B
+    const ray = bm._raycaster.ray.clone()
+    ray.origin.set(d.x * B, (d.y + 4) * B, (d.z - 30) * B)
+    ray.direction.set(0, 0, 1)
+    out.hit = T.shoot(ray, 1e9, 100) && d.hp === 2900
+    out.snap = T.snapshot()?.hp === 2900
+    const c1 = s.coins
+    const gems = g.gems || 0
+    T.shoot(ray, 1e9, 1e6)
+    out.slainBig = d.dying > 0 && s.coins === c1 + 1000 && g.gems === gems + 10
+    out.badge = JSON.parse(localStorage.getItem('gayz-titan-v1')).badges.length === 1
+    for (let i = 0; i < 100 && T.d; i++) T.update(0.05)
+    out.gone = !T.d && document.getElementById('titan-bar')?.style.display === 'none'
+    // Beaten this run: no more. A new run, same weekend: the small prize.
+    T.update(1e3)
+    out.doneThisRun = !T.d
+    T.clear()
+    T.start({ x: me.x + 12, z: me.z })
+    const c2 = s.coins
+    ray.origin.set(T.d.x * B, (T.d.y + 4) * B, (T.d.z - 30) * B)
+    T.shoot(ray, 1e9, 1e6)
+    out.slainSmall = s.coins === c2 + 200 && JSON.parse(localStorage.getItem('gayz-titan-v1')).badges.length === 1
+    T.clear()
+    return out
+  })
+  expect(r).toEqual({ weekdayNone: true, earlyNone: true, waits: true, came: true, walks: true, stompHurts: true, jumpDodges: true, rock: true, hit: true, snap: true, slainBig: true, badge: true, gone: true, doneThisRun: true, slainSmall: true })
+})

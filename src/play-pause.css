@@ -2130,3 +2130,12 @@ html.ui-theme-clean #mayor-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
 @media (max-width: 480px) {
   #camp-screen .my-custom-row b { flex-basis: 84px; font-size: 12px; }
 }
+
+/* Titan Weekend's boss bar (TitanBoss.js): a stony green, under the top bar. */
+#titan-bar {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  font: bold 14px sans-serif; color: #e2f5c8; text-shadow: 0 1px 2px #000;
+}
+#titan-bar .titan-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(200, 240, 160, 0.5); }
+#titan-bar .titan-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3f6232, #9ad060); }
