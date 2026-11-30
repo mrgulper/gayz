@@ -64,6 +64,7 @@ import { deathJoke } from './DeathJokes.js'
 import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
+import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps, PIECE_CHANCE } from './TreasureMaps.js'
 import { Kites } from './Kites.js'
@@ -243,6 +244,7 @@ const ATTACK_RANGE = 0.95
 const ATTACK_COOLDOWN = 1
 const DOOR_BASH_TIME = 3
 const WAVE_BREAK = 6
+const MAYOR_BREAK = VOTE_BREAK // a Camp Mayor vote's break (CampMayor.js)
 // Waves (2026-10-18, Gaymi: "more zombies spawning everywhere ... make
 // them spawn anywhere, just you need to kill a certain amount of zombies
 // for the next wave"): each wave needs waveSize() kills (_toSpawn counts
@@ -1453,7 +1455,8 @@ export class BuildSurvival {
   // What every coin earned is multiplied by. perks = false leaves out my
   // run perks (Couch Co-op's equal Player 2, CouchGear.earn).
   _coinMult(perks = true) {
-    return (this.cfg?.coinMult ?? 1) * (this.bloodMoon?.mult ?? 1) * (perks ? (this.perks?.coinMult() ?? 1) : 1) * liveCoinMult()
+    // (x the Camp Mayor's rule of the day, CampMayor.js.)
+    return (this.cfg?.coinMult ?? 1) * (this.bloodMoon?.mult ?? 1) * (perks ? (this.perks?.coinMult() ?? 1) : 1) * liveCoinMult() * (this.camp?.mayor?.coinMult() ?? 1)
   }
 
   // Tells Game.js about a homepage run (stats, quests, achievements).
@@ -1728,6 +1731,11 @@ export class BuildSurvival {
     // (Deathmatch's Snowball Fight: every click throws.)
     // (The Boomerang: every click throws it - PlayThrow.)
     // (The Slingshot: every click shoots a real pebble - PlayThrow.pebble.)
+    // (The Camp Mayor's Snowballs Only / Knives Only - CampMayor.js.)
+    if (this.camp?.mayor && !this.party && !this.camp.mayor.allows(w)) {
+      this.camp.mayor.blocked()
+      return false
+    }
     if (w.sling && this.throws) return this.throws.pebble()
     // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
     if (w.lasso) return !!this.lasso?.click()
@@ -2830,6 +2838,7 @@ export class BuildSurvival {
     const shine = rollZombieShine()
     const zb = this._makeZombie(++this._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine })
     if (shine) this._announceShine(zb)
+    this.camp?.mayor?.toughen(zb)
     this.learn?.dress(zb)
     this.pace?.apply(zb)
     if (cave) {
@@ -3008,6 +3017,8 @@ export class BuildSurvival {
       group.add(glow)
       zombie.glow = glow
     }
+    // The Camp Mayor's Giant / Tiny Zombies, on every screen (CampMayor.js).
+    this.camp?.mayor?.dress(zombie)
     this.bm.scene.add(group)
     this.zombies.push(zombie)
     return zombie
@@ -3433,6 +3444,8 @@ export class BuildSurvival {
     if (zb.monster) speed *= zb.speedMult || 1
     // Hidden pace tuning (PaceTuning.js).
     speed *= zb.paceMult || 1
+    // The Camp Mayor's Slow / Tiny Zombies (CampMayor.js).
+    speed *= this.camp?.mayor?.zombieSpeed() ?? 1
     // The team's live Zombie Speed tuning (LiveConfig.js tune).
     speed *= tune('zombieSpeed')
     // Out in Shrinking Zone's toxic fog they run faster (ShrinkZone.js).
@@ -4243,7 +4256,10 @@ export class BuildSurvival {
         else if (Math.ceil(this._breakTimer) !== shown) this._renderHud()
       } else {
         const rush = this.cfg.mode === 'zombieRush' || !!this.speedrun
-        this._breakTimer = this.td ? TD_BREAK : rush ? RUSH_WAVE_BREAK : WAVE_BREAK
+        // Every VOTE_EVERY waves the camp votes for a mayor: a longer break (CampMayor.js).
+        const vote = !rush && !this.td && !!this.camp?.mayor?.due(this.wave)
+        this._breakTimer = this.td ? TD_BREAK : rush ? RUSH_WAVE_BREAK : vote ? MAYOR_BREAK : WAVE_BREAK
+        if (vote) this.camp.mayor.startVote()
         if (this.wave > 0) {
           this._earn(COIN_PER_WAVE, 'waves')
           this.skills?.onWaveCleared(COIN_PER_WAVE)

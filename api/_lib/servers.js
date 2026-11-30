@@ -394,6 +394,20 @@ function cleanBg(v) {
   const vs = typeof v.vs === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v.vs) ? v.vs : ''
   return { id: Math.round(num(v.id, 1, 1e9)), g: v.g, vs, m: v.m, x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5) }
 }
+// The Camp Mayor vote (src/game/CampMayor.js netState): the vote number,
+// phase, seconds left, candidates (player ids), counts, mayor, rule and
+// custom mix (the host's), or a guest's vote (b = 1 + the candidate) and
+// pick. The game cleans it again (cleanMy).
+const MY_RULES = ['coins', 'lowGrav', 'snow', 'knives', 'fast', 'slowZ', 'giant', 'tiny', 'custom']
+const MY_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+function cleanMy(v) {
+  if (!v || typeof v !== 'object') return null
+  const id = (x) => (typeof x === 'string' && MY_ID_RE.test(x) ? x : '')
+  const out = { n: Math.round(num(v.n, 0, 1e6)), ph: ['v', 'p', 'r'].includes(v.ph) ? v.ph : '', t: Math.round(num(v.t, 0, 60)), m: id(v.m), r: MY_RULES.includes(v.r) ? v.r : '', cu: typeof v.cu === 'string' && /^[0-2]{5}$/.test(v.cu) ? v.cu : '', b: Math.round(num(v.b, 0, 8)) }
+  if (Array.isArray(v.c)) out.c = v.c.slice(0, 8).map(id).filter(Boolean)
+  if (Array.isArray(v.v)) out.v = v.v.slice(0, 8).map((x) => Math.round(num(x, 0, 64)))
+  return out
+}
 // A Catch Trap's answer (PlayCatch.hostCatch): caught or not, and what it
 // was ({ t: 'z' | 'a', k: kind, r: tier, n: name, b: boss }). Checked again
 // by the game (Creatures.cleanCreature) before it's kept.
@@ -768,6 +782,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/sl`]: cleanSl(s.sl),
     // A Board Games seat or game at camp, for the player at the same table.
     [`${base}/players/${playerId}/bg`]: cleanBg(s.bg),
+    // The Camp Mayor vote, for the others (src/game/CampMayor.js).
+    [`${base}/players/${playerId}/my`]: cleanMy(s.my),
     [`${base}/players/${playerId}/t`]: now,
   }
   // Drop players who went quiet; take over as host if the host did.
@@ -967,7 +983,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, bg: p.bg || null }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, bg: p.bg || null, my: p.my || null }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

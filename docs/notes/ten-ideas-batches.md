@@ -8,7 +8,7 @@ Gaymi's answers (2026-11-29):
 - Scout Drone: you fly it; your body stands still (zombies can still hit it); press the key again to come back.
 - Sky Lanterns: typed message, up to 40 letters, bad-word filter (RudeWords); muted players' lanterns don't show.
 - Slingshot: free starter weapon in the weapon picker (not the Shop).
-- Camp Mayor: on a server, everyone votes between waves; the winner is mayor until the next vote and picks the rule of the day.
+- Camp Mayor: on a server, everyone votes between waves; the winner is mayor until the next vote and picks the rule of the day. Batch 8 answers: vote every 5 waves (that break 16 s), alone = always mayor, all 8 rules + Custom, camp map only.
 - Board Games: play a bot, or another player at the same table on a server.
 - Photo Jigsaw: the game keeps your last 6 Photo Mode pictures on the device (PhotoAlbum.js, IndexedDB); Easy 3x3 / Medium 4x4 / Hard 6x6 + Custom; coins once a day per size + best time per size.
 - Lasso: catches zombies (pull toward you / drag away) and animals (counts like a Catch Trap catch). Not players.
@@ -22,5 +22,5 @@ Gaymi's answers (2026-11-29):
 5. DONE **Camp Board Games** - a table at the Plaza: Checkers, Connect Four, Tic-Tac-Toe. Vs a bot, or vs another player at the table on a server.
 6. DONE **Scout Drone** - fly a small drone (you steer, body stays), marks zombies and loot, battery runs out, zombies can knock it down.
 7. DONE **Photo Jigsaw** - a camp puzzle table that cuts one of your Photo Mode pictures into pieces.
-8. **Camp Mayor** - server vote between waves; the mayor picks a rule of the day (double coins, low gravity, snowballs only... + Custom where it fits).
+8. DONE **Camp Mayor** - server vote between waves; the mayor picks a rule of the day (double coins, low gravity, snowballs only... + Custom where it fits).
 9. **Bumper Boats** - a small water ring at camp with bumper boats; ram friends, no damage.
