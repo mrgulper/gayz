@@ -59,7 +59,8 @@
 // (2026-11-09): Prop Hunt (PartyProps.js); idea list 10 (2026-11-09):
 // Tug of War (PartyTug.js); Deathmatch (PartyDeathmatch.js, 2026-11-16)
 // and Team Deathmatch (PartyTeamDeathmatch.js, same day); Quiz Show
-// (PartyQuiz.js, 2026-11-28); Horde Boss (PartyHorde.js, 2026-11-30).
+// (PartyQuiz.js, 2026-11-28); Horde Boss (PartyHorde.js, 2026-11-30); Fashion Show
+// (PartyFashion.js, 2026-11-30).
 // An ext can give: home(me), begin(people, shuffled), run(people, dt),
 // timeUp(), botGoal(b, people), moveBot(b, dt), botsStun, markColor(id),
 // build(), draw(dt), events(was), startText(), hud(), shoot(ray, reach,
@@ -100,17 +101,18 @@ import { PartyProps, HIDE_S as PROP_HIDE_S, SEEK_S as PROP_SEEK_S } from './Part
 import { PartyTug, ROUND as TUG_ROUND } from './PartyTug.js'
 import { PartyQuiz, ROUND as QUIZ_ROUND } from './PartyQuiz.js'
 import { PartyHorde, ROUND as HORDE_ROUND } from './PartyHorde.js'
+import { PartyFashion, ROUND as FASHION_ROUND } from './PartyFashion.js'
 import { PartyVote, VOTE_S as NEXT_VOTE_S, modeName } from './PartyVote.js'
 
 // The modes that live in their own files (see `this.ext` above).
-const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde }
-export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss']
+const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde, fashionShow: PartyFashion }
+export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow']
 // Each mode's server mode (api/_lib/servers.js MODES).
-export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde' }
+export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde', fashionShow: 'fashion' }
 export const TOTAL = 6
 export const WAIT_S = 8
 export const END_S = 7
-export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND }
+export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND, fashionShow: FASHION_ROUND }
 export const HIDE_S = 20
 export const STUN_S = 2.5
 export const FLAG_GAP = 32
@@ -1779,7 +1781,9 @@ export class PartyMode {
   _roundOver() {
     const game = this.s.bm.game
     const won = this._won()
-    if (won && game) {
+    // (Fashion Show is just for fun: no coins.)
+    const paid = won && !this.ext?.noCoins
+    if (paid && game) {
       game.coins = (game.coins || 0) + WIN_COINS
       game._playStats?.countCoins?.('bankIn', 'wins', WIN_COINS)
       saveShopProgress(game)
@@ -1793,7 +1797,7 @@ export class PartyMode {
     else if (this.kind === 'kingHill') who = t('partyKingWins', { name: this._name(w) })
     else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = t('partyPlayerWins', { name: this._name(w) })
     else who = t('partyTeamWins', { team: t(w === 'r' ? 'partyRed' : 'partyBlue') })
-    this.s._message(`${who}${won ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`, END_S - 1)
+    this.s._message(`${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`, END_S - 1)
   }
 
   _name(id) {

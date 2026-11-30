@@ -384,7 +384,8 @@ export class PartyQuiz {
     for (const b of document.querySelectorAll('#touch-play .tp-btn')) if (b.getBoundingClientRect().top < innerHeight / 3) near.push(b)
     for (const e of near) {
       const r = e?.getBoundingClientRect()
-      if (!r || !r.width || !r.height) continue
+      // (Only things up top - on a phone the ammo sits at the bottom.)
+      if (!r || !r.width || !r.height || r.top > innerHeight / 2) continue
       if (r.right > card.left && r.left < card.right) top = Math.max(top, r.bottom + 8)
     }
     el.style.top = `${Math.round(top)}px`
