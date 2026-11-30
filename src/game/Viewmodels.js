@@ -56,7 +56,7 @@ const WEAPON_MODELS = {
 }
 
 // Weapons with no model file: built from blocks here instead.
-const BUILT_MODELS = { boomerang: makeBoomerang }
+const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot }
 
 // The Boomerang (2026-11-29): a carved wooden V standing up (held like a
 // blade, and its shape shows in the side-on pictures), a blue band painted
@@ -83,6 +83,52 @@ function makeBoomerang() {
   }
   arm(new THREE.Vector3(0, -0.03, -0.3))
   arm(new THREE.Vector3(0, -0.06, 0.09))
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false
+      o.frustumCulled = false
+    }
+  })
+  return group
+}
+
+// The Slingshot (2026-11-29, ten ideas batch 2): a wooden Y held upright
+// like a pistol grip, its fork pointing up and a little forward, a dark
+// rubber band between the tips pulled back to a leather pouch with a
+// pebble in it. Its front (the fork) is along -z like a gun's muzzle and
+// the pouch sits behind the origin, so the hands and pictures fit it.
+function makeSlingshot() {
+  const group = new THREE.Group()
+  const wood = new THREE.MeshStandardMaterial({ color: 0x9a6232, roughness: 0.8, metalness: 0 })
+  const band = new THREE.MeshStandardMaterial({ color: 0x3a2a24, roughness: 0.9, metalness: 0 })
+  const pouch = new THREE.MeshStandardMaterial({ color: 0x6e4a2c, roughness: 0.9, metalness: 0 })
+  const stone = new THREE.MeshStandardMaterial({ color: 0x8c8c88, roughness: 0.95, metalness: 0 })
+  const box = (w, h, d, mat, x, y, z, rx = 0, rz = 0) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+    m.position.set(x, y, z)
+    m.rotation.set(rx, 0, rz)
+    group.add(m)
+    return m
+  }
+  // The grip, then the two arms of the fork leaning out.
+  box(0.034, 0.13, 0.034, wood, 0, -0.06, -0.12)
+  box(0.028, 0.09, 0.028, wood, -0.026, 0.035, -0.12, 0, 0.5)
+  box(0.028, 0.09, 0.028, wood, 0.026, 0.035, -0.12, 0, -0.5)
+  // The band from each tip back to the pouch.
+  const tipL = new THREE.Vector3(-0.046, 0.075, -0.12)
+  const tipR = new THREE.Vector3(0.046, 0.075, -0.12)
+  const back = new THREE.Vector3(0, 0.06, 0.03)
+  for (const tip of [tipL, tipR]) {
+    const d = back.clone().sub(tip)
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.008, d.length()), band)
+    strip.position.copy(tip).addScaledVector(d, 0.5)
+    strip.lookAt(back)
+    group.add(strip)
+  }
+  box(0.04, 0.026, 0.03, pouch, 0, 0.06, 0.03)
+  box(0.022, 0.022, 0.022, stone, 0, 0.075, 0.028)
+  // Its Y doesn't show side-on: the Inventory picture turns it (InventoryUI).
+  group.userData.thumbYaw = 0.85
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = false

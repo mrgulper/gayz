@@ -23,6 +23,7 @@ export const WEAPON_LIST = [
   { id: 'gpmg', name: 'Bulldog' },
   { id: 'tomahawk', name: 'Cleaver' },
   { id: 'boomerang', name: 'Boomerang' },
+  { id: 'slingshot', name: 'Slingshot' },
 ]
 
 // One copy of every gun model. The game is built before the GLBs finish
