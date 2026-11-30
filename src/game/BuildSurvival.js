@@ -116,6 +116,7 @@ import { PINATA_CANDY, PINATA_COINS, ZOMBIE_TIERS, NAME_COUNT, TAG_W, TAG_H, rol
 import { LEAF_DROP_CHANCE, PLAY_DEFAULTS, FUEL_CANS, HELI_FLY_IN, HELI_TAKE_OFF, EXTRACTION_HOLD, EXTRACTION_RADIUS, EXTRACTION_MIN, EXTRACTION_MAX, DEFENSE_WAVES, BOSS_HEALTH_MULT, BOSS_DAMAGE_MULT, BOSS_SIZE, BOSS_COINS, ASSIST_SHARE, ASSIST_MIN_HURT, RUSH_WAVE_BREAK, RUSH_SPAWN_GAP_MULT, REGEN_DELAY, REGEN_PER_SECOND, SKELETON_FROM_WAVE, SKELETON_CHANCE, MONSTER_FROM_WAVE, MONSTER_CHANCE, MOB_HEIGHT, SPAWN_MIN_DIST } from './PlayRules.js'
 import { MONSTER_KINDS, REALM_KINDS, makeMonster } from './ZombieKinds.js'
 import * as ZombieBook from './ZombieBook.js'
+import { CUSTOM_CHANCE, pickWaveDesign, customLook, makeCustomMonster, customTagMaterial, fromCode, traitsOf } from './ZombieMaker.js'
 import { Infection } from './Infection.js'
 import { ZombieTricks } from './ZombieTricks.js'
 import { WorldEvents, MUTANT_COINS } from './WorldEvents.js'
@@ -2235,7 +2236,7 @@ export class BuildSurvival {
     if (z.nemesis) this.nemesis?.onKilled(z, !by && !sunOnly && !p2Gear)
     if (!sunOnly) this._killEffect(z)
     // A bloater bursts instead of falling over.
-    if (MONSTER_KINDS[z.kind]?.burst) this._burst(z)
+    if (traitsOf(z)?.burst) this._burst(z)
     else this._spawnCorpse(z, dir)
     this._removeZombie(z)
     this.zombies = this.zombies.filter((o) => o !== z)
@@ -2252,7 +2253,7 @@ export class BuildSurvival {
   // A bloater (ZombieKinds.js) bursts where it died: players and other
   // zombies close by are hurt, less the further away.
   _burst(z) {
-    const r = MONSTER_KINDS[z.kind].burst
+    const r = traitsOf(z).burst
     const B = this.B
     const mid = z.y + ZOMBIE_HEIGHT * 0.5
     try { audioEngine.playExplosion?.() } catch { /* no audio */ }
@@ -2832,13 +2833,18 @@ export class BuildSurvival {
     const gentle = !boss && this.onboard?.active && this.wave <= 1
     if (!kind && !boss && !gentle && this.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)]
     if (realm && !boss) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
+    // Now and then one of my homemade zombies (ZombieMaker.js) - not in a
+    // realm, a first wave or as the boss. Plain rarity, no shine.
+    const design = !boss && !realm && !gentle && this.wave >= MONSTER_FROM_WAVE && Math.random() < CUSTOM_CHANCE ? pickWaveDesign() : null
+    const custom = design ? customLook(design) : null
+    if (custom) kind = design.body
     // Its rarity and silly name (ZombieNames.js): rarer = tougher.
-    const tier = gentle ? 'common' : rollZombieTier(boss)
-    const health = zombieHealth(this.wave, this.cfg.escalation) * this.cfg.zombieHealthMult * (boss ? BOSS_HEALTH_MULT : 1) * (kindOf(kind)?.hp ?? 1) * ZOMBIE_TIERS[tier].hp * (cave ? CAVE_HP_MULT : 1)
+    const tier = gentle || custom ? 'common' : rollZombieTier(boss)
+    const health = zombieHealth(this.wave, this.cfg.escalation) * this.cfg.zombieHealthMult * (boss ? BOSS_HEALTH_MULT : 1) * ((custom ? custom.traits : kindOf(kind))?.hp ?? 1) * ZOMBIE_TIERS[tier].hp * (cave ? CAVE_HP_MULT : 1)
     if (boss) this._message(t('buildPlayBossComing'))
     // Now and then a Golden or Diamond one: worth far more coins.
-    const shine = rollZombieShine()
-    const zb = this._makeZombie(++this._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine })
+    const shine = custom ? null : rollZombieShine()
+    const zb = this._makeZombie(++this._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine, custom })
     if (shine) this._announceShine(zb)
     this.camp?.mayor?.toughen(zb)
     this.learn?.dress(zb)
@@ -2927,15 +2933,19 @@ export class BuildSurvival {
   _makeZombie(id, x, y, z, health, boss, kind = null, look = null) {
     const group = new THREE.Group()
     const zombie = { id, x, y, z, vx: 0, vy: 0, vz: 0, onGround: false, health, maxHealth: health, attackCd: 0.6, bash: 0, flash: 0, walk: Math.random() * 6, moan: 2 + Math.random() * 8, group, body: null, boss, size: boss ? BOSS_SIZE : 1 }
-    const monster = MONSTER_KINDS[kind]
+    // A homemade one (ZombieMaker.js): its body, its own numbers.
+    const custom = look?.custom && MONSTER_KINDS[look.custom.design?.body] ? look.custom : null
+    if (custom) kind = custom.design.body
+    const monster = custom ? custom.traits : MONSTER_KINDS[kind]
     const batch = monster || (kind && skeletonsReady()) ? null : this._zombieBatch()
     // The first of its kind in my game goes in the Zombie Book (ZombieBook.js).
-    if (this.active) ZombieBook.meet(this.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => this._message(text, 4))
+    if (this.active && !custom) ZombieBook.meet(this.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => this._message(text, 4))
     if (monster) {
-      const m = makeMonster(kind, ZOMBIE_HEIGHT * this.B)
+      const m = custom ? makeCustomMonster(custom.design, ZOMBIE_HEIGHT * this.B) : makeMonster(kind, ZOMBIE_HEIGHT * this.B)
       group.add(m.root)
       zombie.monster = m
       zombie.kind = kind
+      if (custom) zombie.custom = custom
       zombie.speedMult = monster.speed
       zombie.damageMult = monster.damage
       zombie.tall = monster.tall
@@ -3003,7 +3013,7 @@ export class BuildSurvival {
     zombie.damageMult = (zombie.damageMult || 1) * ZOMBIE_TIERS[tier].damage
     zombie.shine = ZOMBIE_SHINES[look?.shine] ? look.shine : null
     // Name tag just over its head, and a glow round rare and rarer ones.
-    const tag = new THREE.Sprite(zombie.shine ? shineTagMaterial(zombie.nameIdx, zombie.shine) : zombieTagMaterial(zombie.nameIdx, tier, this.zombies.length))
+    const tag = new THREE.Sprite(custom ? customTagMaterial(custom.design.name) : zombie.shine ? shineTagMaterial(zombie.nameIdx, zombie.shine) : zombieTagMaterial(zombie.nameIdx, tier, this.zombies.length))
     tag.center.set(0.5, 0)
     tag.position.y = (ZOMBIE_HEIGHT * zombie.size * (zombie.tall || 1) + 0.3) * this.B
     tag.renderOrder = 5
@@ -4550,7 +4560,7 @@ export class BuildSurvival {
   zombieSnapshot() {
     const out = {}
     for (const z of this.zombies) {
-      out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}) }
+      out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}) }
     }
     return out
   }
@@ -4564,7 +4574,9 @@ export class BuildSurvival {
       seen.add(id)
       let z = this.zombies.find((o) => o.id === id)
       if (!z) {
-        z = this._makeZombie(id, d.x, d.y, d.z, d.hp, d.boss, kindOf(d.k) ? d.k : null, { tier: d.rt, name: d.nm, shine: d.sh })
+        // A homemade one from the host's Zombie Maker: its code and name.
+        const made = d.cz ? fromCode(d.cz, d.cn) : null
+        z = this._makeZombie(id, d.x, d.y, d.z, d.hp, d.boss, kindOf(d.k) ? d.k : null, { tier: d.rt, name: d.nm, shine: d.sh, custom: made ? customLook(made) : null })
         if (z.shine) this._announceShine(z)
         z.group.position.set(d.x * this.B, d.y * this.B, d.z * this.B)
       }

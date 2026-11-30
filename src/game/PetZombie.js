@@ -106,6 +106,8 @@ export class PetZombie {
     let best = null
     let bestD = TAME_R * B
     for (const z of s.zombies) {
+      // Homemade ones (ZombieMaker.js) can't be tamed.
+      if (z.custom) continue
       const half = s.zombieHalf * (z.size || 1) * 1.3
       box.min.set((z.x - half) * B, z.y * B, (z.z - half) * B)
       box.max.set((z.x + half) * B, (z.y + s.zombieHeight * (z.size || 1)) * B, (z.z + half) * B)

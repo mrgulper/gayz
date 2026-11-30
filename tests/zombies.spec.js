@@ -1029,3 +1029,84 @@ test('Zombie Translator: bubbles over zombies, reacting lines, key switch', asyn
   delete r.most
   expect(r).toEqual({ zombies: true, offNone: 0, row: true, talked: true, onZombie: true, said: true, bossLine: true, offAfterKey: true, cleared: 0, onAgain: true })
 })
+
+// 2026-11-30: Zombie Maker (ZombieMaker.js) - make your own zombie in the
+// Zombie Book, it joins your waves with its own look and numbers, others
+// on a server build it from its code, and it can't be caught.
+test('Zombie Maker', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    localStorage.removeItem('gayz-my-zombies')
+    // Making one in Inventory > Zombie Book.
+    g._openPanel?.('inventory')
+    ;[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Inventory')?.click()
+    await wait(300)
+    document.getElementById('inventory-tab-zombiebook').click()
+    await wait(300)
+    document.querySelector('.zombie-maker-new').click()
+    const ed = document.getElementById('zombie-maker-editor')
+    const click = (sel) => ed.querySelector(sel).click()
+    click('.zm-chip[data-f="body"][data-v="hunched"]')
+    click('.zm-chip[data-f="color"][data-v="#3a6ab3"]')
+    click('.zm-chip[data-f="hat"][data-v="party"]')
+    // 6 points used: a special doesn't fit until a level goes down.
+    click('.zm-chip[data-f="special"][data-v="scream"]')
+    out.budget = !ed.querySelector('.zm-chip[data-v="scream"]').classList.contains('active')
+    click('.zm-step[data-stat="hit"][data-step="-1"]')
+    click('.zm-step[data-stat="hit"][data-step="-1"]')
+    click('.zm-chip[data-f="special"][data-v="scream"]')
+    out.special = ed.querySelector('.zm-chip[data-v="scream"]').classList.contains('active')
+    ed.querySelector('.zm-name').value = 'Blue Barry<b>'
+    ed.querySelector('.zm-name').dispatchEvent(new Event('input', { bubbles: true }))
+    click('.zm-save')
+    const saved = JSON.parse(localStorage.getItem('gayz-my-zombies'))
+    out.saved = saved.length === 1 && saved[0].name === 'Blue Barryb' && saved[0].special === 'scream' && saved[0].hit === 0
+    out.card = document.querySelectorAll('.zombie-maker-card').length === 2
+    // In a game: it joins the waves (forced here) with its own numbers.
+    g.settings.selectedGameMode = 'survival'
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await wait(100)
+    if (document.getElementById('play-weapon-pick')?.style.display !== 'none') s._pickWeapon('rifle')
+    s._toSpawn = 0
+    s._breakTimer = 999
+    s.wave = 5
+    const rnd = Math.random
+    let z = null
+    for (let i = 0; i < 40 && !z; i++) {
+      Math.random = () => 0.01
+      const before = s.zombies.length
+      const b = s.bodyPos()
+      s._spawnZombie([[Math.floor(b.x) + 12 + i, Math.floor(b.y), Math.floor(b.z)]])
+      Math.random = rnd
+      if (s.zombies.length > before) z = s.zombies[s.zombies.length - 1]
+    }
+    out.spawned = !!z?.custom && z.kind === 'hunched' && z.custom.design.name === 'Blue Barryb' && z.tier === 'common'
+    out.numbers = !!z && z.custom.traits.damage === 0.6 && z.custom.traits.scream === true && z.speedMult > 0
+    // 2 blocks tall, with its hat.
+    let hat = false
+    z?.group.traverse((o) => { if (o.name === 'zombieHat') hat = true })
+    out.hat = hat
+    // What a guest gets: the same zombie from the code and name.
+    const snap = s.zombieSnapshot()[`z${z.id}`]
+    out.code = snap.cz === 'hunched.3a6ab3.party.n.220.2' && snap.cn === 'Blue Barryb'
+    const zs = { z88888: { ...snap } }
+    s._applyZombieSnapshot(zs, s.wave)
+    const g2 = s.zombies.find((o) => o.id === 88888)
+    out.guest = !!g2?.custom && g2.custom.code === snap.cz && !!g2.monster
+    // A broken code is a plain monster of that body.
+    s._applyZombieSnapshot({ ...zs, z88889: { ...snap, cz: 'nope' } }, s.wave)
+    out.badCode = !s.zombies.find((o) => o.id === 88889)?.custom
+    // It can't be caught.
+    out.noCatch = s.catcher ? s.catcher._rollZombie(z) === false : true
+    s.stop?.()
+    g._exitBuildMode?.()
+    localStorage.removeItem('gayz-my-zombies')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

@@ -24,10 +24,18 @@
 // the round runs and sent to the others in the ext snapshot. A guest's
 // shot (h + zombie) and a guest Boss's drop (hd + kind_x_z) travel as
 // hits. Real blocks for the arena (BuildSurvival `_placed`). Never a light.
+// The Boss's homemade zombies (ZombieMaker.js) are extra drops (keys
+// 4-9, CUSTOM_COST each): their speed and health from their levels, their
+// look from their code (a guest Boss's drop carries it: hd + kind_x_z_code;
+// the snapshot's hc gives each one's code). Specials don't count here.
+// The snapshot's zombie list (hz) is one string - the server turns lists
+// of lists into zeros.
 // All the numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { MONSTER_KINDS } from './ZombieKinds.js'
+import { loadDesigns, codeOf, fromCode, LEVEL_MULT, BUILDS, MAX_DESIGNS, makeCustomMonster } from './ZombieMaker.js'
 
 export const HB_Y = 195
 export const ROUND = 180
@@ -41,6 +49,9 @@ export const KINDS = [
   { id: 'tank', cost: 40, hp: 300, speed: 2.2, wide: 1.35 },
 ]
 export const MAX_ZOMBIES = 20
+export const CUSTOM_COST = 25
+const CODE_PART = '([a-z]{2,12}\\.[0-9a-f]{6}\\.[a-z]{1,12}\\.[ntw]\\.[0-4]{3}\\.[0-4])'
+const DROP_RE = new RegExp(`^hd([0-8])_(-?\\d{1,6})_(-?\\d{1,6})(?:_${CODE_PART})?$`)
 const DROP_CD = 0.35
 export const SAFE_R = 4
 const TOUCH_R = 0.8
@@ -133,11 +144,37 @@ export class PartyHorde {
     return people.filter((p) => p.id !== this.boss)
   }
 
+  // A drop's numbers: one of KINDS, or a homemade one from its code
+  // (null = not a real one).
+  kd(k, code) {
+    if (k < 3) return KINDS[k] || null
+    const d = fromCode(code)
+    if (!d) return null
+    this._kds ||= new Map()
+    if (!this._kds.has(code)) {
+      this._kds.set(code, { id: 'custom', cost: CUSTOM_COST, hp: Math.round(KINDS[0].hp * LEVEL_MULT[d.hp]), speed: KINDS[0].speed * LEVEL_MULT[d.sp], wide: Math.min(1.6, (MONSTER_KINDS[d.body]?.wide || 1) * BUILDS[d.build]), design: d })
+    }
+    return this._kds.get(code)
+  }
+
+  // My homemade zombies' codes (Boss buttons 4-9).
+  mine() {
+    if (!this._mine) this._mine = loadDesigns().slice(0, MAX_DESIGNS).map((d) => ({ code: codeOf(d), name: d.name }))
+    return this._mine
+  }
+
+  // The code of my drop k (k >= 3), or ''.
+  _myCode(k) {
+    return k >= 3 ? this.mine()[k - 3]?.code || '' : ''
+  }
+
   begin(people) {
     const pm = this.pm
     this.zombies.forEach((z) => this._dropMesh(z))
     this.zombies = []
     this.revive = {}
+    this._mine = null
+    if (this.kind >= 3 + this.mine().length) this.kind = 0
     this.goo = GOO_START
     this.elapsed = 0
     this._bossIn = rand(BOT_BOSS_EVERY)
@@ -172,10 +209,12 @@ export class PartyHorde {
   }
 
   // Why a zombie can't go here ('' = it can).
-  dropWhy(k, x, z, people = this.pm._people()) {
+  dropWhy(k, x, z, people = this.pm._people(), code = this._myCode(k)) {
+    const kd = this.kd(k, code)
+    if (!kd) return 'hordeNoGoo'
     if (!this.inArena(x, z)) return 'hordeOutside'
     if (this.zombies.length >= MAX_ZOMBIES) return 'hordeFull'
-    if (this.goo < KINDS[k].cost) return 'hordeNoGoo'
+    if (this.goo < kd.cost) return 'hordeNoGoo'
     for (const p of this.survivors(people)) {
       if (!this.pm.out.has(p.id) && Math.hypot(p.x - x, p.z - z) < SAFE_R) return 'hordeTooClose'
     }
@@ -183,12 +222,12 @@ export class PartyHorde {
   }
 
   // A zombie falls in (where the round runs). Returns why not, or ''.
-  _drop(k, x, z) {
-    const why = this.dropWhy(k, x, z)
+  _drop(k, x, z, code = this._myCode(k)) {
+    const why = this.dropWhy(k, x, z, this.pm._people(), code)
     if (why) return why
-    const kd = KINDS[k]
+    const kd = this.kd(k, code)
     this.goo -= kd.cost
-    this.zombies.push({ id: ++this._zn, k, x, y: HB_Y + 1 + DROP_H, z, vy: 0, yaw: Math.random() * Math.PI * 2, hp: kd.hp, max: kd.hp, walk: 0 })
+    this.zombies.push({ id: ++this._zn, k, ...(k >= 3 ? { cz: code } : {}), x, y: HB_Y + 1 + DROP_H, z, vy: 0, yaw: Math.random() * Math.PI * 2, hp: kd.hp, max: kd.hp, walk: 0 })
     return ''
   }
 
@@ -250,7 +289,7 @@ export class PartyHorde {
   _moveZombies(up, dt) {
     const s = this.s
     for (const z of this.zombies) {
-      const kd = KINDS[z.k]
+      const kd = this.kd(z.k, z.cz) || KINDS[0]
       let dx = 0
       let dz = 0
       let best = null
@@ -430,8 +469,9 @@ export class PartyHorde {
       this._no(why)
       return true
     }
-    this.s.net?.queueHit(`hd${this.kind}_${Math.floor(x)}_${Math.floor(z)}`, 0)
-    this.goo -= KINDS[this.kind].cost
+    const code = this._myCode(this.kind)
+    this.s.net?.queueHit(`hd${this.kind}_${Math.floor(x)}_${Math.floor(z)}${code ? `_${code}` : ''}`, 0)
+    this.goo -= this.kd(this.kind, code).cost
     try { audioEngine.playSpecial?.('whoosh') } catch { /* no audio */ }
     return true
   }
@@ -451,7 +491,7 @@ export class PartyHorde {
     let best = null
     let bestD = reach
     for (const z of this.zombies) {
-      const w = 0.35 * KINDS[z.k].wide
+      const w = 0.35 * (this.kd(z.k, z.cz) || KINDS[0]).wide
       box.min.set((z.x - w) * B, z.y * B, (z.z - w) * B)
       box.max.set((z.x + w) * B, (z.y + 2) * B, (z.z + w) * B)
       if (!ray.intersectBox(box, hit)) continue
@@ -475,9 +515,9 @@ export class PartyHorde {
   // A guest's shot (h + zombie) or a guest Boss's drop (hd + kind_x_z).
   remoteHit(h) {
     const id = String(h.id)
-    const drop = /^hd([0-2])_(-?\d{1,6})_(-?\d{1,6})$/.exec(id)
+    const drop = DROP_RE.exec(id)
     if (drop) {
-      if (this.pm.phase === 'play' && String(h.by || '') === this.boss) this._drop(Number(drop[1]), Number(drop[2]) + 0.5, Number(drop[3]) + 0.5)
+      if (this.pm.phase === 'play' && String(h.by || '') === this.boss) this._drop(Number(drop[1]), Number(drop[2]) + 0.5, Number(drop[3]) + 0.5, drop[4] || '')
       return
     }
     const m = /^h(\d{1,6})$/.exec(id)
@@ -566,7 +606,16 @@ export class PartyHorde {
   _mesh(z) {
     this._parts()
     const B = this.B
-    const kd = KINDS[z.k]
+    const kd = this.kd(z.k, z.cz) || KINDS[0]
+    if (kd.design) {
+      // A homemade one: its own body (ZombieMaker.js), 2 blocks tall.
+      const group = new THREE.Group()
+      z.mon = makeCustomMonster(kd.design, 2 * B)
+      group.add(z.mon.root)
+      this.pm.arena.add(group)
+      z.group = group
+      return
+    }
     const m = this._mats[kd.id]
     const group = new THREE.Group()
     const box = (mat, w, h, d, x, y, zz, parent = group) => {
@@ -606,6 +655,9 @@ export class PartyHorde {
     // Shared geometry and materials: only the group goes.
     z.group?.removeFromParent()
     z.group = null
+    // A homemade one's materials are its own.
+    z.mon?.dispose()
+    z.mon = null
   }
 
   _drawZombies(dt) {
@@ -627,6 +679,10 @@ export class PartyHorde {
       z.group.rotation.y += dy * k
       const speed = dt > 0 ? Math.hypot(z.x - ox, z.z - oz) / dt : 0
       z.walk += dt * Math.min(speed, 8) * 3.2
+      if (z.mon) {
+        z.mon.update(dt, speed)
+        continue
+      }
       const swing = Math.sin(z.walk) * Math.min(1, speed / 2) * 0.7
       z.legs[0].rotation.x = swing
       z.legs[1].rotation.x = -swing
@@ -727,8 +783,9 @@ export class PartyHorde {
   _onKey(e) {
     const pm = this.pm
     if (!this.s.active || e.repeat) return
-    if (this.topView() && ['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
-      this.kind = Number(e.code.slice(5)) - 1
+    const n = /^Digit([1-9])$/.exec(e.code)
+    if (this.topView() && n && Number(n[1]) <= 3 + this.mine().length) {
+      this.kind = Number(n[1]) - 1
       e.preventDefault()
       e.stopPropagation()
       return
@@ -749,6 +806,11 @@ export class PartyHorde {
   // The Boss's bar: goo and the three zombies.
   _drawBar() {
     const show = this.topView()
+    // My homemade zombies changed: new buttons.
+    if (this._bar && this._bar.querySelectorAll('.horde-kind').length !== KINDS.length + this.mine().length) {
+      this._bar.remove()
+      this._bar = null
+    }
     if (!this._bar) {
       const hud = document.getElementById('build-play-hud')
       if (!hud) return
@@ -756,7 +818,7 @@ export class PartyHorde {
       el.id = 'horde-bar'
       el.innerHTML = '<div class="horde-goo"><span class="horde-goo-name"></span><span class="horde-goo-meter"><i></i></span><span class="horde-goo-n"></span></div><div class="horde-kinds"></div><div class="horde-tip"></div>'
       const kinds = el.querySelector('.horde-kinds')
-      KINDS.forEach((kd, i) => {
+      ;[...KINDS, ...this.mine()].forEach((kd, i) => {
         const b = document.createElement('button')
         b.type = 'button'
         b.className = 'horde-kind'
@@ -778,9 +840,12 @@ export class PartyHorde {
     el.querySelector('.horde-goo-meter i').style.width = `${Math.round((this.goo / GOO_MAX) * 100)}%`
     el.querySelector('.horde-goo-n').textContent = String(Math.floor(this.goo))
     el.querySelectorAll('.horde-kind').forEach((b, i) => {
-      const kd = KINDS[i]
+      const mine = this.mine()[i - 3]
+      const kd = i < 3 ? KINDS[i] : this.kd(i, mine?.code)
+      if (!kd) return
       b.querySelector('b').textContent = String(i + 1)
-      b.querySelector('.horde-kind-name').textContent = t(`horde_${kd.id}`)
+      b.querySelector('.horde-kind-name').textContent = i < 3 ? t(`horde_${kd.id}`) : mine.name
+      b.classList.toggle('horde-kind-mine', i >= 3)
       b.querySelector('.horde-kind-cost').textContent = String(kd.cost)
       b.classList.toggle('on', this.kind === i)
       b.classList.toggle('poor', this.goo < kd.cost)
@@ -929,7 +994,8 @@ export class PartyHorde {
     return {
       hb: out(this.boss),
       hg: Math.round(this.goo),
-      hz: this.zombies.slice(0, MAX_ZOMBIES).map((z) => [z.id, z.k, +z.x.toFixed(2), +z.y.toFixed(2), +z.z.toFixed(2), +z.yaw.toFixed(2), Math.max(0, Math.round(z.hp)), z.max]),
+      hz: this.zombies.slice(0, MAX_ZOMBIES).map((z) => [z.id, z.k, +z.x.toFixed(1), +z.y.toFixed(1), +z.z.toFixed(1), +z.yaw.toFixed(1), Math.max(0, Math.round(z.hp)), Math.round(z.max)].join(',')).join(';'),
+      hc: this.zombies.slice(0, MAX_ZOMBIES).filter((z) => z.cz).map((z) => `${z.id}:${z.cz}`).join('|'),
       hr: Object.fromEntries(Object.entries(this.revive).map(([id, n]) => [out(id), +n.toFixed(1)])),
     }
   }
@@ -939,14 +1005,21 @@ export class PartyHorde {
     this.boss = ok(d.hb) ? d.hb : ''
     this.goo = Math.max(0, Math.min(GOO_MAX, Number(d.hg) || 0))
     const seen = new Set()
-    for (const v of Array.isArray(d.hz) ? d.hz.slice(0, MAX_ZOMBIES) : []) {
-      if (!Array.isArray(v) || !v.slice(0, 8).every(Number.isFinite)) continue
+    const codes = new Map()
+    for (const part of typeof d.hc === 'string' ? d.hc.split('|').slice(0, MAX_ZOMBIES) : []) {
+      const [id, code] = part.split(':')
+      if (fromCode(code)) codes.set(Number(id), code)
+    }
+    const list = typeof d.hz === 'string' ? d.hz.split(';').map((v) => v.split(',').map(Number)) : Array.isArray(d.hz) ? d.hz : []
+    for (const v of list.slice(0, MAX_ZOMBIES)) {
+      if (!Array.isArray(v) || v.length < 8 || !v.slice(0, 8).every(Number.isFinite)) continue
       const [id, k, x, y, z, yaw, hp, max] = v
-      if (!KINDS[k]) continue
+      const cz = codes.get(id) || ''
+      if (!this.kd(k, cz)) continue
       seen.add(id)
       let q = this.zombies.find((w) => w.id === id)
       if (!q) {
-        q = { id, k, x, y, z, vy: 0, yaw, hp, max, walk: 0 }
+        q = { id, k, ...(cz ? { cz } : {}), x, y, z, vy: 0, yaw, hp, max, walk: 0 }
         this.zombies.push(q)
       }
       Object.assign(q, { tx: x, ty: y, tz: z, yaw, hp, max })
