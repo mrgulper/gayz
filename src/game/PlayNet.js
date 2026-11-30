@@ -66,6 +66,7 @@ import { cleanFw } from './CampFireworks.js'
 import { cleanSl } from './CampLanterns.js'
 import { cleanMy } from './CampMayor.js'
 import { cleanBg } from './CampBoardGames.js'
+import { cleanBb } from './CampBoats.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
 
 // Seconds between syncs.
@@ -306,7 +307,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, bg: s.camp?.boardGames?.netState() || null, my: s.camp?.mayor?.netState() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, bg: s.camp?.boardGames?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null },
       editsAfter: this._editSeq,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
@@ -441,6 +442,8 @@ export class PlayNet {
       s.camp?.boardGames?.remote(pid, cleanBg(p.bg), { me: this.playerId, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
       // Their Camp Mayor vote, or (the host's) the vote and rule (CampMayor.js).
       s.camp?.mayor?.remote(pid, cleanMy(p.my), { host: pid === res.host })
+      // Their Bumper Boat on the Sky Lagoon (CampBoats.js).
+      s.camp?.boats?.remote(pid, p.dead ? null : cleanBb(p.bb))
       // A name style picked (or dropped) since: a new name tag.
       const nst = cleanNameStyle(p.nst)
       if (mine.tag && nst !== mine.nst) {
@@ -654,6 +657,7 @@ export class PlayNet {
     this.survival?.camp?.lanterns?.forget(pid)
     this.survival?.camp?.mayor?.forget(pid)
     this.survival?.camp?.boardGames?.forget(pid)
+    this.survival?.camp?.boats?.forget(pid)
     this.survival?.sprays?.dropRemote(pid)
     // The held weapon and block share the game's own geometry - never disposed.
     if (player.gun) player.gun.parent?.remove(player.gun)

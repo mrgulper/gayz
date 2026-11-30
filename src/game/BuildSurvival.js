@@ -1330,8 +1330,8 @@ export class BuildSurvival {
       claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
       perks: this.perks?.serialize() || {},
       // (Mid pet race or Fossil Hall visit: where you'll be back at, not the sky.)
-      pos: this.camp?.race?.home() || this.camp?.fossils?.home() || { x: tm.pos.x, y: tm.pos.y, z: tm.pos.z },
-      yaw: this.camp?.race?.home()?.yaw ?? this.camp?.fossils?.home()?.yaw ?? this.bm._yaw,
+      pos: this.camp?.race?.home() || this.camp?.fossils?.home() || this.camp?.boats?.homeSpot() || { x: tm.pos.x, y: tm.pos.y, z: tm.pos.z },
+      yaw: this.camp?.race?.home()?.yaw ?? this.camp?.fossils?.home()?.yaw ?? this.camp?.boats?.homeSpot()?.yaw ?? this.bm._yaw,
       seed: this.bm.world?.active ? worldSeed() : null,
     }
     try {

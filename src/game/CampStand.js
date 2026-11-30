@@ -591,7 +591,7 @@ export class CampStand {
     const s = this.s
     const p = this.camp.bm.tryMode.pos
     const m = this._mid()
-    const here = Math.hypot(p.x - m.x, p.z - m.z) <= CUSTOMER_R && !s.dead && !this.camp.race?.active && !this.camp.fossils?.inside
+    const here = Math.hypot(p.x - m.x, p.z - m.z) <= CUSTOMER_R && !s.dead && !this.camp.race?.active && !this.camp.fossils?.inside && !this.camp.boats?.riding
     if (this.list.length && here) {
       this.next -= dt
       if (this.next <= 0 && this.customers.length < MAX_AT_ONCE) {
