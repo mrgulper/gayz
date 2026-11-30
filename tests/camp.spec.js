@@ -1402,6 +1402,9 @@ test('Sky Lanterns: type a message, release it, others nearby can read it', asyn
     const S = s.camp.lanterns
     const L = S.lib
     const out = { table: !!S?.group }
+    // Its own clear block: nothing solid there, no other booth's spot on it.
+    const mid0 = S._mid()
+    out.clearSpot = [0, 1, 2].every((y) => !s._solid(Math.floor(mid0.x), y, Math.floor(mid0.z))) && !s.camp.taken.some((o) => o.x !== S.spot.x || o.z !== S.spot.z ? Math.hypot(o.x - S.spot.x, o.z - S.spot.z) < 1 : false)
     // Cleaning: 40 letters, control characters gone, rude words swapped.
     out.cut = Array.from(L.cleanMessage('x'.repeat(60))).length === 40
     out.ctrl = L.cleanMessage('hi\u0000\nthere  ') === 'hi there'
@@ -1443,7 +1446,7 @@ test('Sky Lanterns: type a message, release it, others nearby can read it', asyn
     out.notOthers = S.sky.length === 1
     return out
   })
-  expect(r).toEqual({ table: true, cut: true, ctrl: true, rude: true, bad: true, emptyOff: true, typedOn: true, closed: true, flying: true, net: true, rose: true, wait: true, gone: true, again: true, cleanedIn: true, remote: true, once: true, notOthers: true })
+  expect(r).toEqual({ table: true, clearSpot: true, cut: true, ctrl: true, rude: true, bad: true, emptyOff: true, typedOn: true, closed: true, flying: true, net: true, rose: true, wait: true, gone: true, again: true, cleanedIn: true, remote: true, once: true, notOthers: true })
 })
 
 // Ten ideas batch 5 (2026-11-29): the camp Board Games table - Tic-Tac-Toe,
