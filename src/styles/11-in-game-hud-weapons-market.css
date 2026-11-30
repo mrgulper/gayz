@@ -2648,3 +2648,39 @@ html:is(.ui-theme-old, .ui-theme-clean) #crate-purchase-box #crate-purchase-conf
   #quiz-card .quiz-a { font-size: 14px; min-height: 32px; padding: 3px 8px; }
   #quiz-card .quiz-result { font-size: 14px; margin-top: 6px; }
 }
+
+/* Horde Boss (PartyHorde.js, 2026-11-30): the Boss's bar (goo + the three
+   zombies) and, alone, the "pick your side" card. Same width as Quiz
+   Show's card, centred near the bottom (PartyHorde._fit puts it above the
+   health bar, hotbar and touch buttons). The buttons can be tapped on a phone. */
+#horde-bar, #horde-role {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; z-index: 5;
+}
+#horde-bar .horde-goo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+#horde-bar .horde-goo-meter { flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#horde-bar .horde-goo-meter i { display: block; height: 100%; background: #6fd84a; border-radius: 7px; transition: width 0.2s; }
+#horde-bar .horde-goo-n { min-width: 3ch; text-align: right; }
+#horde-bar .horde-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+#horde-bar .horde-kind, #horde-role button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 4px 8px;
+  border-radius: 9px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1);
+  color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto;
+}
+#horde-bar .horde-kind b { width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); flex: none; }
+#horde-bar .horde-kind-cost { opacity: 0.8; font-size: 13px; }
+#horde-bar .horde-kind-cost::before { content: '● '; color: #6fd84a; }
+#horde-bar .horde-kind.on, #horde-role button.on { border-color: #b070ff; background: rgba(160, 64, 255, 0.35); }
+#horde-bar .horde-kind.poor { opacity: 0.45; }
+#horde-bar .horde-tip, #horde-role .horde-role-keys { margin-top: 7px; font-size: 13px; opacity: 0.8; }
+#horde-role .horde-role-title { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; }
+#horde-role .horde-role-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* Looking down as the Boss: no ammo or "press E" prompts. */
+body.horde-boss #play-npc-prompt, body.horde-boss #build-play-ammo { display: none !important; }
+@media (max-width: 600px) {
+  #horde-bar, #horde-role { padding: 8px 10px 10px; }
+  #horde-bar .horde-kind, #horde-role button { font-size: 13px; min-height: 34px; padding: 3px 6px; }
+  #horde-bar .horde-tip, #horde-role .horde-role-keys { font-size: 12px; }
+}

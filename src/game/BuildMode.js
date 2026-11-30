@@ -2744,12 +2744,16 @@ export class BuildMode {
     this.renderer.info.reset()
     // Third person: the camera steps out for this drawing only (and a
     // death replay circles your body - DeathReplay.js).
-    // (Not from the Scout Drone - the camera's in the drone.)
-    const droneUp = !!this.survival?.drone?.active
+    // (Not from the Scout Drone - the camera's in the drone - or as the
+    // Horde Boss looking straight down, PartyHorde.js.)
+    const droneUp = !!this.survival?.drone?.active || !!this.survival?.party?.ext?.topView?.()
     const restoreView = this.survival?.replay?.applyView(this.camera) || (droneUp ? null : this.tryMode.applyView())
     // An earthquake (or an impact) shakes the view (Disasters.js).
     const restoreShake = this.sky.disasters?.beforeRender(this.camera)
+    // Horde Boss looking down: no fog in the way (PartyHorde.js).
+    const restoreFog = droneUp ? this.survival?.party?.ext?.beforeDraw?.(this.scene, this.camera) : null
     this.renderer.render(this.scene, this.camera)
+    restoreFog?.()
     // Settings > Graphics > Zombie Outline: zombies behind walls (solo).
     drawZombieOutlines(this)
     restoreShake?.()

@@ -1686,6 +1686,8 @@ export class BuildSurvival {
     if (this._picking || this.couch?.p1Down) return false
     // Flying the Scout Drone: no shooting (ScoutDrone.js).
     if (this.drone?.active) return false
+    // Horde Boss: the Boss's click drops a zombie instead (PartyHorde.js).
+    if (this.party?.ext?.click?.()) return false
     // Deathmatch's kill cam: no shooting until you respawn.
     if (this.party?.ext?.noFire?.()) return false
     // Spin ring games have no gun: the click spreads the ring (SpinRing.js)
@@ -4674,8 +4676,9 @@ export class BuildSurvival {
         continue
       }
       // Paint Wars' splats, Build Battle's stars, Prop Hunt's disguises,
-      // Tug of War's pulls and Duel Arena / Deathmatch hits (PartyModes.js).
-      if (/^[pvqudn]/.test(String(h.id))) {
+      // Tug of War's pulls, Horde Boss shots / drops and Duel Arena /
+      // Deathmatch hits (PartyModes.js).
+      if (/^[pvqudnh]/.test(String(h.id))) {
         this.party?.remoteHit(h)
         continue
       }
