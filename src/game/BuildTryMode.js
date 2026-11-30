@@ -1430,7 +1430,8 @@ export class BuildTryMode {
     }
     // speedMult: Map 1's Choose Class (Runner/Tank, set by BuildSurvival).
     // Special blocks underfoot (sticky floor, speed pads...) change it too.
-    let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult
+    // (x the Camp Mayor's Fast Feet, CampMayor.js.)
+    let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult * (this.bm.survival?.active ? this.bm.survival.camp?.mayor?.speed() ?? 1 : 1)
     speed *= BHOP_MULT[this._hopChain]
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival

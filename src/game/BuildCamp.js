@@ -40,6 +40,7 @@ import { CampFossils } from './CampFossils.js'
 import { CampStand } from './CampStand.js'
 import { CampFireworks } from './CampFireworks.js'
 import { CampLanterns } from './CampLanterns.js'
+import { CampMayor } from './CampMayor.js'
 import { CampBoardGames } from './CampBoardGames.js'
 import { CampJigsaw } from './CampJigsaw.js'
 import { CampCalendar } from './CampCalendar.js'
@@ -177,6 +178,8 @@ export class BuildCamp {
     this.boardGames = null
     this.jigsaw?.dispose()
     this.jigsaw = null
+    this.mayor?.dispose()
+    this.mayor = null
     this.calendar?.dispose()
     this.calendar = null
     this.lab = null
@@ -330,6 +333,10 @@ export class BuildCamp {
       this.jigsaw = new CampJigsaw(this)
       this.jigsaw.build(taken, this.boardGames?.spot || null)
       if (this.jigsaw.spot) taken.push({ ...this.jigsaw.spot, wide: 1 })
+      // The Camp Mayor's podium and vote (CampMayor.js, 2026-11-29).
+      this.mayor = new CampMayor(this)
+      this.mayor.build(taken)
+      if (this.mayor.spot) taken.push({ ...this.mayor.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -348,6 +355,7 @@ export class BuildCamp {
     this.lanterns?.update(dt)
     this.boardGames?.update(dt)
     this.jigsaw?.update(dt)
+    this.mayor?.update(dt)
     if (this.fossils?.inside) {
       if (this._prompt && this._promptFor !== 'fossils') {
         this._promptFor = 'fossils'

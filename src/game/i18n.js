@@ -67,6 +67,10 @@ import lanternsEn from './i18n/lanterns-en.js'
 import lanternsZh from './i18n/lanterns-zh.js'
 import lanternsHi from './i18n/lanterns-hi.js'
 import lanternsEs from './i18n/lanterns-es.js'
+import mayorEn from './i18n/mayor-en.js'
+import mayorZh from './i18n/mayor-zh.js'
+import mayorHi from './i18n/mayor-hi.js'
+import mayorEs from './i18n/mayor-es.js'
 import boardgamesEn from './i18n/boardgames-en.js'
 import boardgamesZh from './i18n/boardgames-zh.js'
 import boardgamesHi from './i18n/boardgames-hi.js'
@@ -204,6 +208,10 @@ Object.assign(en, lanternsEn)
 Object.assign(zh, lanternsZh)
 Object.assign(hi, lanternsHi)
 Object.assign(es, lanternsEs)
+Object.assign(en, mayorEn)
+Object.assign(zh, mayorZh)
+Object.assign(hi, mayorHi)
+Object.assign(es, mayorEs)
 // Board Games table (CampBoardGames.js, 2026-11-29).
 Object.assign(en, boardgamesEn)
 Object.assign(zh, boardgamesZh)

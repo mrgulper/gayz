@@ -144,6 +144,50 @@ export function practicePicture() {
   return _practice
 }
 
+// The free block furthest from every booth (see CampJigsaw._openBlock;
+// the Mayor's podium uses it too, CampMayor.js).
+export function openCampBlock(camp, avoid) {
+  const zn = camp.zone
+  const s = camp.s
+  if (!zn) return null
+  const npcs = Object.values(zn.npcSpots || {}).filter(Boolean)
+  const free = (x, z) => {
+    for (let y = 0; y < 3; y++) if (s._solid(x, y, z)) return false
+    return !npcs.some(([nx, nz]) => Math.abs(nx - x) <= 1 && Math.abs(nz - z) <= 1)
+  }
+  const midX = (zn.x0 + zn.x1) / 2
+  const midZ = (zn.z0 + zn.z1) / 2
+  let best = null
+  for (let x = zn.x0 + 2; x <= zn.x1 - 2; x++) {
+    for (let z = zn.z0 + 2; z <= zn.z1 - 2; z++) {
+      if (!free(x, z)) continue
+      const cx = x + 0.5
+      const cz = z + 0.5
+      let score = Infinity
+      for (const o of avoid) {
+        const edge = Math.max(Math.abs(o.x - cx), Math.abs(o.z - cz)) - o.wide / 2
+        if (edge < 0.5) score = -1
+        if (o.wide <= 3 && Math.hypot(o.x - cx, o.z - cz) < STATION_GAP) score = -1
+        if (score < 0) break
+        score = Math.min(score, edge)
+      }
+      if (score < 0) continue
+      // The side to stand on: free, the one nearest the camp's middle.
+      let face = null
+      for (const rot of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const fx = Math.round(Math.sin(rot))
+        const fz = Math.round(Math.cos(rot))
+        if (!free(x + fx, z + fz)) continue
+        const d = Math.hypot(x + fx - midX, z + fz - midZ)
+        if (!face || d < face.d) face = { rot, d }
+      }
+      if (!face) continue
+      if (!best || score > best.score) best = { score, x: cx - Math.sin(face.rot) * 0.5, z: cz - Math.cos(face.rot) * 0.5, rot: face.rot }
+    }
+  }
+  return best && { x: best.x, z: best.z, rot: best.rot }
+}
+
 export class CampJigsaw {
   constructor(camp) {
     this.camp = camp
@@ -222,45 +266,7 @@ export class CampJigsaw {
   // less) must be STATION_GAP away so the Use prompts don't overlap. The
   // table faces its free side nearest the camp's middle. -> spot or null.
   _openBlock(avoid) {
-    const zn = this.camp.zone
-    const s = this.s
-    if (!zn) return null
-    const npcs = Object.values(zn.npcSpots || {}).filter(Boolean)
-    const free = (x, z) => {
-      for (let y = 0; y < 3; y++) if (s._solid(x, y, z)) return false
-      return !npcs.some(([nx, nz]) => Math.abs(nx - x) <= 1 && Math.abs(nz - z) <= 1)
-    }
-    const midX = (zn.x0 + zn.x1) / 2
-    const midZ = (zn.z0 + zn.z1) / 2
-    let best = null
-    for (let x = zn.x0 + 2; x <= zn.x1 - 2; x++) {
-      for (let z = zn.z0 + 2; z <= zn.z1 - 2; z++) {
-        if (!free(x, z)) continue
-        const cx = x + 0.5
-        const cz = z + 0.5
-        let score = Infinity
-        for (const o of avoid) {
-          const edge = Math.max(Math.abs(o.x - cx), Math.abs(o.z - cz)) - o.wide / 2
-          if (edge < 0.5) score = -1
-          if (o.wide <= 3 && Math.hypot(o.x - cx, o.z - cz) < STATION_GAP) score = -1
-          if (score < 0) break
-          score = Math.min(score, edge)
-        }
-        if (score < 0) continue
-        // The side to stand on: free, the one nearest the camp's middle.
-        let face = null
-        for (const rot of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
-          const fx = Math.round(Math.sin(rot))
-          const fz = Math.round(Math.cos(rot))
-          if (!free(x + fx, z + fz)) continue
-          const d = Math.hypot(x + fx - midX, z + fz - midZ)
-          if (!face || d < face.d) face = { rot, d }
-        }
-        if (!face) continue
-        if (!best || score > best.score) best = { score, x: cx - Math.sin(face.rot) * 0.5, z: cz - Math.cos(face.rot) * 0.5, rot: face.rot }
-      }
-    }
-    return best && { x: best.x, z: best.z, rot: best.rot }
+    return openCampBlock(this.camp, avoid)
   }
 
   near() {

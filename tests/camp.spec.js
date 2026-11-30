@@ -1676,3 +1676,103 @@ test('Photo Jigsaw: last 6 photos kept, pick a size, swap pieces, coins once a d
   })
   expect(r).toEqual({ table: true, ownSpot: true, six: true, shrunk: true, junk: true, coins: true, sizes: true, shuffled: true, clock: true, cleanLoad: true, broken: true, pick: true, custom: true, customSize: true, picked: true, board: true, sel: true, locked: true, solved: true, paid: true, saved: true, onceADay: true, closed: true })
 })
+
+// Ten ideas batch 8 (2026-11-29): Camp Mayor - every 5 waves the camp
+// votes for a mayor (alone you're always mayor), who picks the rule of the
+// day: 8 rules + Custom. Online the vote rides in `my` (two copies wired
+// by hand here, as for the Board Games).
+test('Camp Mayor: vote every 5 waves, the mayor picks a rule, rules work, online vote', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.mayor; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const M = s.camp.mayor
+    const L = M.lib
+    const out = { podium: !!M.group && !M.off }
+    out.due = M.due(5) && M.due(10) && !M.due(4) && !M.due(0)
+    // Alone: straight to the pick, nine rule buttons; key 1 = Double Coins.
+    const coins0 = s._coinMult()
+    M.startVote()
+    out.alonePick = M.phase === 'pick' && M.iAmMayor && document.querySelectorAll('#mayor-vote button').length === 9
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', bubbles: true }))
+    out.picked = M.rule === 'coins' && M.phase === 'rule' && !document.querySelector('#mayor-vote')
+    out.coins = Math.abs(s._coinMult() - coins0 * 2) < 1e-9
+    M.update(0.016)
+    out.pill = (document.querySelector('#pill-mayor')?.textContent || '').includes('Double Coins')
+    // No pick in time: a random rule (not Custom).
+    M.startVote()
+    for (let i = 0; i < 20; i++) M.update(1)
+    out.timeout = M.phase === 'rule' && L.RULE_IDS.includes(M.rule) && M.rule !== 'custom'
+    const use = (rule, cu) => { M.startVote(); M.pick(rule, cu) }
+    // Knives Only: guns don't fire, knives do.
+    use('knives')
+    out.knives = !M.allows({ damage: 1 }) && M.allows({ melee: true }) && s.shoot() === false
+    // Snowballs Only: snowballs handed out, they hit much harder.
+    const snow = () => [...s.inv.hotbar, ...s.inv.grid].reduce((n, it) => n + (it?.id === 'snowball' ? it.n : 0), 0)
+    const sb0 = snow()
+    use('snow')
+    out.snow = snow() === sb0 + L.SNOW_GIVE && M.snowMult() === L.SNOW_MULT && !M.allows({ melee: true })
+    // Low Gravity and Fast Feet.
+    use('lowGrav')
+    s.moon.update(0.016)
+    out.grav = s.bm.tryMode.gravityMult === 0.4
+    use('fast')
+    s.moon.update(0.016)
+    out.fast = M.speed() === 1.4 && s.bm.tryMode.gravityMult === 1
+    use('slowZ')
+    out.slow = M.zombieSpeed() === 0.6
+    // Giant / Tiny: size on every screen, health where the waves run.
+    use('giant')
+    const fake = () => ({ size: 1, health: 100, maxHealth: 100, group: { scale: { k: 1, multiplyScalar(k) { this.k *= k } } } })
+    const g = fake()
+    M.dress(g)
+    M.toughen(g)
+    out.giant = g.size === 1.5 && g.group.scale.k === 1.5 && g.health === 200 && M.coinMult() === 1.5
+    use('tiny')
+    const tz = fake()
+    M.dress(tz)
+    out.tiny = tz.size === 0.6 && M.zombieSpeed() === 1.3
+    // Custom: the mayor's five dials.
+    M.startVote()
+    M.openCustom()
+    const opts = document.querySelectorAll('#camp-screen .my-custom-opts')
+    out.customScreen = opts.length === 5
+    opts[0].querySelectorAll('button')[2].click() // coins x3
+    opts[4].querySelectorAll('button')[2].click() // giant
+    document.querySelector('#camp-screen .my-custom-go').click()
+    out.custom = M.rule === 'custom' && M.custom === '20002' && M.coinMult() === 3 && M.fx().zSize === 1.5 && M.fx().zHp === 2 && !document.querySelector('#camp-screen')
+    // Cleaning what comes in.
+    out.clean = L.cleanMy(null) === null && L.cleanMy({ n: -1 }) === null && L.cleanMy({ n: 1, r: 'evil', cu: '99999', c: ['<b>', 'ok'] }).r === '' && L.cleanMy({ n: 1, cu: '99999' }).cu === '' && L.cleanMy({ n: 1, c: ['<b>', 'ok'] }).c.join() === 'ok'
+    // Online: a host (pa) and a guest (pb), wired by hand.
+    const realNet = s.net
+    s.net = { closed: false, lobby: false, isHost: true, playerId: 'pa', players: new Map([['pb', { nick: 'Bob' }]]) }
+    const gs = { active: true, bm: s.bm, wave: s.wave, inv: s.inv, _message: () => {}, net: { closed: false, lobby: false, isHost: false, playerId: 'pb', players: new Map([['pa', { nick: 'Al' }]]) } }
+    const G = new M.constructor({ s: gs, B: s.B, bm: s.bm })
+    const toGuest = () => G.remote('pa', L.cleanMy(M.netState()), { host: true })
+    const toHost = () => M.remote('pb', L.cleanMy(G.netState()))
+    M.startVote()
+    out.voteOpen = M.phase === 'vote' && M.cands.join() === 'pa,pb'
+    toGuest()
+    out.guestSees = G.phase === 'vote' && G.cands.join() === 'pa,pb'
+    G.vote(1) // Bob votes for Bob
+    toHost()
+    out.counted = M.counts[1] === 1
+    for (let i = 0; i < 10; i++) M.update(1)
+    out.bobWon = M.phase === 'pick' && M.mayorId === 'pb'
+    toGuest()
+    out.guestMayor = G.iAmMayor && G.phase === 'pick'
+    G.pick('tiny')
+    toHost()
+    out.hostRule = M.rule === 'tiny' && M.phase === 'rule'
+    toGuest()
+    out.guestRule = G.rule === 'tiny' && G.phase === 'rule' && G.zombieSpeed() === 1.3
+    G.dispose()
+    s.net = realNet
+    return out
+  })
+  expect(r).toEqual({ podium: true, due: true, alonePick: true, picked: true, coins: true, pill: true, timeout: true, knives: true, snow: true, grav: true, fast: true, slow: true, giant: true, tiny: true, customScreen: true, custom: true, clean: true, voteOpen: true, guestSees: true, counted: true, bobWon: true, guestMayor: true, hostRule: true, guestRule: true })
+})
