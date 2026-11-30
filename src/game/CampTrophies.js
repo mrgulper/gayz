@@ -206,8 +206,11 @@ export function makeLabel(text, w, px, color) {
 // Like findWallStrip, but when every wall is taken (the camp has a lot of
 // booths now, 2026-11-06) it looks for open ground inside the camp instead:
 // a clear `wide` x `deep` patch (plus a block all round), facing +z.
-export function findCampSpot(camp, wide, deep, avoid = []) {
-  const wall = findWallStrip(camp, wide, deep, avoid)
+// near ({ x, z }, 2026-11-29): open ground only, the closest spot to that
+// point within NEAR_R blocks (null if none - try again without it).
+const NEAR_R = 10
+export function findCampSpot(camp, wide, deep, avoid = [], near = null) {
+  const wall = near ? null : findWallStrip(camp, wide, deep, avoid)
   if (wall) return wall
   const zn = camp.zone
   const s = camp.s
@@ -221,9 +224,11 @@ export function findCampSpot(camp, wide, deep, avoid = []) {
   const cz = (zn.z0 + zn.z1) / 2
   const tries = []
   for (let x0 = zn.x0 + 3; x0 + wide <= zn.x1 - 2; x0++) for (let z0 = zn.z0 + 3; z0 + deep <= zn.z1 - 2; z0++) tries.push([x0, z0])
-  // Nearest the middle first.
-  tries.sort((a, b) => Math.hypot(a[0] + wide / 2 - cx, a[1] - cz) - Math.hypot(b[0] + wide / 2 - cx, b[1] - cz))
+  // Nearest the middle (or `near`) first.
+  const to = near || { x: cx, z: cz }
+  tries.sort((a, b) => Math.hypot(a[0] + wide / 2 - to.x, a[1] - to.z) - Math.hypot(b[0] + wide / 2 - to.x, b[1] - to.z))
   for (const [x0, z0] of tries) {
+    if (near && Math.hypot(x0 + wide / 2 - near.x, z0 - near.z) > NEAR_R) break
     let ok = true
     for (let x = x0 - 1; ok && x <= x0 + wide; x++) for (let z = z0 - 1; ok && z <= z0 + deep + 1; z++) if (!clear(x, z)) ok = false
     if (ok) return { x: x0 + wide / 2, z: z0, rot: 0 }

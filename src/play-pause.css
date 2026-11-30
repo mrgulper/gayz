@@ -1657,6 +1657,38 @@ html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); back
 #camp-screen .fw-list { max-height: 26vh; }
 #camp-screen .sl-input { border-radius: 999px; }
 #camp-screen .sl-release:disabled { opacity: 0.5; cursor: default; }
+/* The Board Games table (CampBoardGames.js). The board box keeps one size
+   for every game, so the screen never grows or shrinks between them. */
+#camp-screen .bg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+#camp-screen .bg-btn { min-height: 34px; padding: 4px 14px; }
+/* A tab that isn't picked: an outline in the screen's own text colour (every theme). */
+html #camp-screen .camp-screen-btn.bg-tab-off { color: inherit; background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+#camp-screen .bg-btn:disabled { opacity: 0.45; cursor: default; }
+#camp-screen .bg-note { min-height: 2.8em; display: flex; align-items: center; justify-content: center; }
+#camp-screen .bg-wrap { width: min(320px, calc(100vw - 60px), 46vh); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+#camp-screen .bg-seats { display: flex; flex-direction: column; gap: 6px; width: 100%; max-height: 100%; overflow-y: auto; }
+#camp-screen .bg-board { display: grid; width: 100%; gap: 0; }
+#camp-screen .bg-cell { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; }
+#camp-screen .bg-cell:disabled { cursor: default; }
+#camp-screen .bg-ttt { grid-template-columns: repeat(3, 1fr); aspect-ratio: 1; gap: 6px; }
+#camp-screen .bg-ttt .bg-cell { aspect-ratio: 1; font-size: min(56px, 12vw); font-weight: 900; background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 8px; }
+#camp-screen .bg-ttt .bg-cell.s0 { color: #ff6a5a; }
+#camp-screen .bg-ttt .bg-cell.s1 { color: #5ab4ff; }
+#camp-screen .bg-c4 { grid-template-columns: repeat(7, 1fr); aspect-ratio: 7 / 6; padding: 4px; background: #2f5fc8; border-radius: 10px; }
+#camp-screen .bg-c4 .bg-cell { aspect-ratio: 1; background: none; }
+#camp-screen .bg-disc { width: 82%; height: 82%; border-radius: 50%; background: #10182a; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6); }
+#camp-screen .bg-disc.s0 { background: #e0402e; }
+#camp-screen .bg-disc.s1 { background: #f4c430; }
+#camp-screen .bg-ck { grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border: 2px solid #3a2a18; }
+#camp-screen .bg-ck .bg-cell { aspect-ratio: 1; }
+#camp-screen .bg-ck .bg-cell.light { background: #eed9b0; }
+#camp-screen .bg-ck .bg-cell.dark { background: #a8784a; }
+#camp-screen .bg-ck .bg-cell.can { box-shadow: inset 0 0 0 2px rgba(255, 210, 63, 0.6); }
+#camp-screen .bg-ck .bg-cell.pick { box-shadow: inset 0 0 0 3px #ffd23f; }
+#camp-screen .bg-ck .bg-cell.to { box-shadow: inset 0 0 0 3px #5fd35f; }
+#camp-screen .bg-piece { display: flex; align-items: center; justify-content: center; width: 76%; height: 76%; border-radius: 50%; font-size: min(18px, 4vw); line-height: 1; color: #ffd23f; }
+#camp-screen .bg-piece.s0 { background: #d0352a; box-shadow: inset 0 -3px 0 #8a1e16; }
+#camp-screen .bg-piece.s1 { background: #262626; box-shadow: inset 0 -3px 0 #000; }
 #pet-race-cheer {
   position: fixed; left: 50%; top: calc(50% + 84px); transform: translateX(-50%); z-index: 18;
   min-width: 140px; min-height: 48px; padding: 8px 26px; font: 800 18px/1 system-ui, sans-serif;
