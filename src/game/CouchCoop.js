@@ -88,7 +88,8 @@ const B_RT = 7
 const B_START = 9
 const B_L3 = 10
 
-const playable = () => Object.keys(PLAY_WEAPONS).filter(canPlayWeapon)
+// (Not the Lasso: it only works on Player 1's own aim - PlayLasso.js.)
+const playable = () => Object.keys(PLAY_WEAPONS).filter((id) => canPlayWeapon(id) && !PLAY_WEAPONS[id].lasso)
 
 export class CouchCoop {
   // padIndex: Play Again keeps Player 2's controller (no need to rejoin).

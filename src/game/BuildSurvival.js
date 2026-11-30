@@ -135,6 +135,7 @@ import { PlayDamageNumbers } from './PlayDamageNumbers.js'
 import { zombieHat, zombieCape, makeHat, disposeHat, poseZombieLimbs, GOOF_CHANCE } from './FunnyZombies.js'
 import { speechBubble, disposeBubble, fadeBubble, bubbleSeconds } from './SpeechBubble.js'
 import { ZombieTranslator, toggleTranslator } from './ZombieTranslator.js'
+import { PlayLasso } from './PlayLasso.js'
 import { SHOOT_THROUGH } from './SpecialBlocks.js'
 import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
@@ -589,6 +590,9 @@ export class BuildSurvival {
     // Zombie Translator's speech bubbles (ZombieTranslator.js).
     if (!this.translator) this.translator = new ZombieTranslator(this)
     this.translator.clear()
+    // The Lasso's rope (PlayLasso.js).
+    if (!this.lasso) this.lasso = new PlayLasso(this)
+    this.lasso.clear()
     // Winter snowballs (Snowballs.js, 2026-11-01).
     if (!this.snowballs) this.snowballs = new Snowballs(this)
     this.snowballs.clear()
@@ -914,6 +918,7 @@ export class BuildSurvival {
     clearTrails(this.bm.scene)
     this.throws?.clear()
     this.translator?.clear()
+    this.lasso?.clear()
     this.catcher?.clear()
     this.hpBars?.clear()
     this.animals?.clear()
@@ -1171,7 +1176,7 @@ export class BuildSurvival {
     // Coming Soon guns go last, together (2026-10-18, Gaymi); Shop weapons
     // not bought yet just before them.
     const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 2 : ownsWeapon(id) ? 0 : 1)
-    const ids = (game?.weapons?.getSummary?.() || []).filter((w) => PLAY_WEAPONS[w.id]).sort((a, b) => rank(a.id) - rank(b.id))
+    const ids = (game?.weapons?.getSummary?.() || []).filter((w) => PLAY_WEAPONS[w.id] && !(PLAY_WEAPONS[w.id].lasso && this.party?.ext?.throwHit)).sort((a, b) => rank(a.id) - rank(b.id))
     const bar = (label, v) => `<span class="pwp-bar"><span class="pwp-bar-label">${label}</span><span class="pwp-bar-track"><span style="width:${Math.round(v * 100)}%"></span></span></span>`
     el.innerHTML = `<div class="pwp-card-box">
       <h2>${t(this._switching ? 'playSwitchWeaponTitle' : 'playPickWeaponTitle')}</h2>
@@ -1717,6 +1722,8 @@ export class BuildSurvival {
     // (The Boomerang: every click throws it - PlayThrow.)
     // (The Slingshot: every click shoots a real pebble - PlayThrow.pebble.)
     if (w.sling && this.throws) return this.throws.pebble()
+    // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
+    if (w.lasso) return !!this.lasso?.click()
     if (w.melee && (w.boomerang || bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
     // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
     // bank guards (Heist.js).
@@ -3500,6 +3507,8 @@ export class BuildSurvival {
     const want = speed * pace
     zb.vx = THREE.MathUtils.damp(zb.vx, (dx / dist) * want, 10, dt)
     zb.vz = THREE.MathUtils.damp(zb.vz, (dz / dist) * want, 10, dt)
+    // On someone's Lasso: slowed, dragged or yanked (PlayLasso.steer).
+    if (zb.roped) this.lasso?.steer(zb, dt)
     // Keep a little apart from each other.
     for (const o of this.zombies) {
       if (o === zb) continue
@@ -3570,7 +3579,7 @@ export class BuildSurvival {
     zb.attackCd -= dt
     const px = player.x - zb.x
     const pz = player.z - zb.z
-    if (!player.idle && !(zb.frozen > 0) && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
+    if (!player.idle && !(zb.frozen > 0) && !zb.roped && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
       zb.attackCd = ATTACK_COOLDOWN
       const bite = zombieDamage(this.wave) * this.cfg.zombieDamageMult * (zb.boss ? BOSS_DAMAGE_MULT : 1) * (zb.damageMult || 1) * shrunkBite(zb)
       if (zb.skel) zb.attackAnim = zb.skel.play('attack', { once: true, fade: 0.08, timeScale: 1.4 })
@@ -3992,6 +4001,7 @@ export class BuildSurvival {
     this.perks?.update(Math.min(dt, 0.1))
     this.throws?.update(Math.min(dt, 0.1))
     this.translator?.update(Math.min(dt, 0.1))
+    this.lasso?.update(Math.min(dt, 0.1))
     this.snowballs?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))
@@ -4651,6 +4661,11 @@ export class BuildSurvival {
       }
       const id = Number(String(h.id).slice(1))
       const z = this.zombies.find((o) => o.id === id)
+      // A guest's Lasso (PlayLasso.remote): roped, yanked or let go.
+      if (z && h.lasso) {
+        this.lasso?.remote(z, h)
+        continue
+      }
       // A ghost's boo (Ghosts.js): slowed, no damage.
       if (z && h.boo) {
         this.ghosts?.scare(z)

@@ -316,7 +316,7 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 11, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 12, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
 })
 
 // Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each
@@ -371,6 +371,88 @@ test('the Slingshot is free, shoots pebbles that knock zombies back and bounce',
     return out
   })
   expect(r).toEqual({ pickable: true, weapon: 'slingshot', infinite: true, fired: true, inAir: 1, handKept: true, hit: true, knock: true, bounced: true })
+})
+
+// Lasso (2026-11-29, ten ideas batch 4): a free starter. Its loop ropes a
+// zombie (tangled, dragged after you, yanked in + dazed on the next
+// click), slips off a boss, and catches an animal like a Catch Trap.
+test('the Lasso ropes, drags and yanks zombies and catches animals', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const card = document.querySelector('#play-weapon-pick [data-play-weapon="lasso"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    const B = s.B
+    const cam = bm.camera
+    // A zombie four blocks straight ahead.
+    const ahead = (extra = {}) => {
+      bm._pitch = 0
+      bm.tryMode.update(0.05, new Set())
+      cam.updateMatrixWorld()
+      const dir = cam.getWorldDirection(cam.position.clone())
+      dir.y = 0
+      dir.normalize()
+      const z = { id: 990001 + s.zombies.length, x: cam.position.x / B + dir.x * 4, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 4, size: 1, health: 100, maxHealth: 100, vx: 0, vz: 0, ...extra }
+      s.zombies.push(z)
+      return z
+    }
+    const throwAt = () => {
+      s._nextShotAt = 0
+      const ok = s.tryFire() && s.shoot()
+      for (let i = 0; i < 20 && s.lasso.loop; i++) s.lasso.update(0.03)
+      return ok
+    }
+    const fake = ahead()
+    out.thrown = throwAt()
+    out.roped = !!fake.roped && s.lasso.held?.z === fake
+    out.rope = !!s.lasso._rope?.parent
+    // Walk well away: the rope drags it after you.
+    const me = s.bodyPos()
+    const saved = me.clone()
+    me.x = fake.x + 10
+    me.z = fake.z
+    s.lasso.steer(fake, 0.05)
+    out.dragged = fake.vx > 5
+    me.copy(saved)
+    // Fire again: yanked in, then dazed.
+    s._nextShotAt = 0
+    s.tryFire() && s.shoot()
+    out.yanking = fake.roped?.yank > 0 && !s.lasso.held
+    for (let i = 0; i < 30 && fake.roped; i++) {
+      s.lasso.steer(fake, 0.05)
+      fake.x += fake.vx * 0.05
+      fake.z += fake.vz * 0.05
+    }
+    out.dazed = !fake.roped && fake.frozen > 0 && Math.hypot(me.x - fake.x, me.z - fake.z) < 2
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // A boss: the rope slips straight off.
+    const boss = ahead({ boss: true })
+    throwAt()
+    out.bossSlips = !boss.roped && !s.lasso.held
+    s.zombies = s.zombies.filter((z) => z !== boss)
+    // An animal: caught like with a Catch Trap.
+    const a = s.animals.placeAt({ kind: 'pig', x: me.x + 3, y: me.y, z: me.z })
+    const caught0 = s.stats.caught || 0
+    const onRay = s.animals._onRay
+    const rnd = Math.random
+    s.animals._onRay = () => a
+    Math.random = () => 0
+    s.lasso.loop = null
+    throwAt()
+    Math.random = rnd
+    s.animals._onRay = onRay
+    out.animal = !!a && (s.stats.caught || 0) === caught0 + 1 && !s.animals.list.includes(a)
+    s.lasso.clear()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(k === 'weapon' ? v : true)
+  expect(r.weapon).toBe('lasso')
 })
 
 test('View Distance hides far chunks and zombies are drawn in one batch', async ({ page }) => {

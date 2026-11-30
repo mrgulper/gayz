@@ -56,7 +56,7 @@ const WEAPON_MODELS = {
 }
 
 // Weapons with no model file: built from blocks here instead.
-const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot }
+const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso }
 
 // The Boomerang (2026-11-29): a carved wooden V standing up (held like a
 // blade, and its shape shows in the side-on pictures), a blue band painted
@@ -129,6 +129,39 @@ function makeSlingshot() {
   box(0.022, 0.022, 0.022, stone, 0, 0.075, 0.028)
   // Its Y doesn't show side-on: the Inventory picture turns it (InventoryUI).
   group.userData.thumbYaw = 0.85
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false
+      o.frustumCulled = false
+    }
+  })
+  return group
+}
+
+// The Lasso (2026-11-29, ten ideas batch 4): a coil of tan rope held up
+// in the hand, facing you, with the open loop hanging below it on a short
+// tail. Front along -z like a gun's muzzle so the hands fit it.
+function makeLasso() {
+  const group = new THREE.Group()
+  const rope = new THREE.MeshStandardMaterial({ color: 0xb08850, roughness: 0.95, metalness: 0 })
+  const dark = new THREE.MeshStandardMaterial({ color: 0x8a6438, roughness: 0.95, metalness: 0 })
+  // The coil: three rings side by side.
+  for (let i = 0; i < 3; i++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.06, 0.009, 4, 12), i === 1 ? dark : rope)
+    ring.position.set(0, 0.02, -0.1 - i * 0.014)
+    group.add(ring)
+  }
+  // The tail down from the coil, and the open loop on it.
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.09, 0.012), rope)
+  tail.position.set(0.05, -0.06, -0.12)
+  tail.rotation.z = 0.35
+  group.add(tail)
+  const loop = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.008, 4, 12), rope)
+  loop.position.set(0.075, -0.14, -0.12)
+  loop.scale.set(1, 0.7, 1)
+  group.add(loop)
+  // Its rings face you: the Inventory picture turns it side-on.
+  group.userData.thumbYaw = 1.2
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = false
