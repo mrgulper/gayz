@@ -77,6 +77,11 @@ export const PLAY_WEAPONS = {
   // an arc, bounces off blocks up to 3 times and knocks a zombie it hits
   // well back. Not a melee weapon. Damage and rate are guesses.
   slingshot: { damage: 18, rate: 0.9, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 40, sling: true },
+  // Lasso - a rope loop (2026-11-29, ten ideas batch 4). A free starter:
+  // no damage. A click throws the loop (PlayLasso.js): a zombie it catches
+  // is tangled, dragged as you walk, and yanked in on the next click; an
+  // animal it catches is caught like with a Catch Trap. Never players.
+  lasso: { damage: 0, rate: 0.5, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 16, lasso: true },
 }
 
 // Picked when nothing has been chosen yet (and for the Map Editor's own

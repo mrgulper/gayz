@@ -1861,6 +1861,7 @@ export const WEAPON_ICON_PATHS = {
   tomahawk: '<line x1="4" y1="20" x2="16" y2="6"/><path d="M14 4l6 2-2 6-3-4z" fill="currentColor" stroke="none"/>',
   boomerang: '<path d="M4 18L13 5l3 2-7 9 10 1v3z" fill="currentColor" stroke="none"/>',
   slingshot: '<line x1="12" y1="22" x2="12" y2="13"/><path d="M12 13L7 4M12 13l5-9"/><path d="M7 4q5 8 10 0"/>',
+  lasso: '<ellipse cx="14" cy="8" rx="7" ry="4"/><path d="M8 10q-3 5 0 7t-4 5"/>',
 }
 
 

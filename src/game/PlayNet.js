@@ -254,6 +254,12 @@ export class PlayNet {
     this._hits.push({ id, dmg: 0, catch: true })
   }
 
+  // A guest's Lasso on one of the host's zombies (z<id>): kind 1 = roped,
+  // 2 = yank it in, 3 = let go (PlayLasso.remote).
+  queueLasso(id, kind) {
+    this._hits.push({ id, dmg: 0, lasso: kind })
+  }
+
   // Host: the answer for that player ({ ok, ...what it was }).
   queueCatchResult(to, result) {
     this._catches.push({ to, ...result })
