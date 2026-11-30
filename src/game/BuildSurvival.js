@@ -91,6 +91,7 @@ import { Graveyard } from './Graveyard.js'
 import { Lighthouse } from './Lighthouse.js'
 import { PackLeaderWorld } from './PackLeaderWorld.js'
 import { Heist, SHOT_NOISE as HEIST_SHOT } from './Heist.js'
+import { CampRaid } from './CampRaid.js'
 import { ThemePark } from './ThemePark.js'
 import { TimeMachine } from './TimeMachine.js'
 import { DanceOff } from './DanceOff.js'
@@ -677,6 +678,10 @@ export class BuildSurvival {
     // Time Machine (Heist.js, ThemePark.js, TimeMachine.js).
     if (!this.heist) this.heist = new Heist(this)
     this.heist.clear()
+    // Raid a Friend's Camp (CampRaid.js): set by raidFriendCamp / Raid Again.
+    this.raid?.dispose()
+    this.raid = bm._raidNext && !net ? new CampRaid(this, bm._raidNext) : null
+    bm._raidNext = null
     if (!this.park) this.park = new ThemePark(this)
     this.park.clear()
     if (!this.time) this.time = new TimeMachine(this)
@@ -892,6 +897,8 @@ export class BuildSurvival {
     this.escape = null
     this.training?.dispose()
     this.training = null
+    this.raid?.dispose()
+    this.raid = null
     this.net?.leave()
     this.net = null
     this.lobby?.leave()
@@ -1567,7 +1574,10 @@ export class BuildSurvival {
       const fromMenu = this.fromMenu
       // Couch Co-op carries on: same kind, same controller (stop() drops it).
       const couch = this.couch ? { padIndex: this.couch.padIndex, equal: this.couch.equal, skinId: this.couch.gear?.skinId } : null
+      // Raid Again: the same friend's camp (CampRaid.js).
+      const raid = this.raid?.info || null
       this.stop()
+      if (raid) this.bm._raidNext = raid
       this._couchAgain = couch
       this.start({ fromMenu })
       try { this.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
@@ -2405,6 +2415,8 @@ export class BuildSurvival {
     this.graveyard?.onChest(key)
     // ...and the bank vault's (Heist.js).
     this.heist?.onChest(key)
+    // A friend's camp: this is the prize (CampRaid.js).
+    this.raid?.onChest(key)
     this.stats.chests++
     this.bingo?.note('chest')
     this.firstSteps?.done('chest')
@@ -2588,7 +2600,7 @@ export class BuildSurvival {
   // breaking: asked about breaking it (Deathmatch's maps break, but
   // nothing is built on them).
   _protects(x, y, z, breaking = false) {
-    return !!(this.td?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
+    return !!(this.raid?.protects(x, y, z, breaking) || this.td?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
   }
 
   // Cells zombies stand in, for pressure plates.
@@ -3876,6 +3888,8 @@ export class BuildSurvival {
     const career = this.bm.game?.careerStats
     const careerBefore = career ? { ...career } : null
     const reward = this._endRun(won)
+    // A camp raid is over either way: the friend hears how it went.
+    this.raid?.ended(won)
     const waves = won ? this.wave : Math.max(0, this.wave - 1)
     let best
     try {
@@ -3900,6 +3914,11 @@ export class BuildSurvival {
     // Training: the coins its steps paid, plus what skipped ones still hold.
     const trainLeft = this.training && won && this.training.coinsLeft > 0 ? ` ${t('trainingCoinsLeft', { n: this.training.coinsLeft })}` : ''
     set('build-play-over-text', t(extracted ? 'extractionWinText' : zoned ? 'zoneWinText' : td ? `${td}Text` : won ? 'buildPlayOverWinText' : 'buildPlayOverText', { waves: td === 'tdLost' ? Math.max(1, this.wave) : waves, kills: this.kills, n: this.training?.coinsEarned || 0 }) + trainLeft)
+    const raidEnd = this.raid?.endText(won)
+    if (raidEnd) {
+      set('build-play-over-title', raidEnd.title)
+      set('build-play-over-text', raidEnd.text)
+    }
     // Couch Co-op's equal Player 2 (a guest): their game, shown not saved.
     const p2Line = document.getElementById('build-play-over-p2')
     if (p2Line) {
@@ -3918,7 +3937,7 @@ export class BuildSurvival {
     const joke = won ? '' : [deathJoke(biter), grudge].filter(Boolean).join(' ')
     set('build-play-over-joke', joke)
     this._lastBiter = null
-    set('build-play-again-btn', t(this.training && won ? 'trainingPlayReal' : won || this.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
+    set('build-play-again-btn', t(this.raid ? 'campRaidAgainBtn' : this.training && won ? 'trainingPlayReal' : won || this.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
     set('build-play-back-btn', t(!this.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
     this._showUnlock(this.fromMenu && careerBefore ? careerBefore : null, career)
     const show = () => {
@@ -4073,6 +4092,7 @@ export class BuildSurvival {
     this.eggs?.update()
     this.hpBars?.update(Math.min(dt, 0.1))
     this.ring?.update(Math.min(dt, 0.1))
+    this.raid?.update(Math.min(dt, 0.1))
     this.ringEditor?.update()
     this.ringTutorial?.update(Math.min(dt, 0.1))
     // On a server the world goes on while you're dead or in the menu.

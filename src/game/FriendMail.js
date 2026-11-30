@@ -25,6 +25,7 @@ import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
+import { HOLD_COINS, raidFriendCamp } from './CampRaid.js'
 import { parseKey, loadBag, saveBag, ownedList, loadLoadout, fitLoadout, saveLoadout, RING_ITEMS, rarityNameKey } from './RingItems.js'
 
 export const GIFT_MAX_COINS = 500
@@ -140,6 +141,8 @@ export function bindFriendMail(game) {
   $('friend-petduel-btn')?.addEventListener('click', () => game._challengePetFriend?.(game._friendMailTo))
   // A live pet trade (PetTrade.js, bound by TeamUI).
   $('friend-pettrade-btn')?.addEventListener('click', () => game._tradePetFriend?.(game._friendMailTo))
+  // Raid their camp (CampRaid.js).
+  $('friend-campraid-btn')?.addEventListener('click', () => game._friendMailTo && raidFriendCamp(game, game._friendMailTo))
   for (const id of ['friend-gift-cancel', 'friend-challenge-cancel']) $(id)?.addEventListener('click', () => openForm(game, null))
   $('friend-gift-send')?.addEventListener('click', () => sendGift(game))
   $('friend-challenge-send')?.addEventListener('click', () => sendChallenge(game))
@@ -168,6 +171,7 @@ export function renderFriendMailTexts() {
   text('friend-challenge-btn', 'friendChallengeBtn')
   text('friend-petduel-btn', 'petDuelBtn')
   text('friend-pettrade-btn', 'petTradeBtn')
+  text('friend-campraid-btn', 'campRaidBtn')
   text('friend-gift-coins-label', 'friendGiftCoins', { n: GIFT_MAX_COINS })
   text('friend-gift-item-label', 'friendGiftItem')
   text('friend-gift-count-label', 'friendGiftCount')
@@ -328,7 +332,7 @@ export async function loadFriendMail(game) {
     list.innerHTML = `<p class="friend-mail-empty">${_escapeHtml(t('friendMailLoadFailed'))}</p>`
     return
   }
-  game._friendMail = mail.filter((m) => m && typeof m.id === 'string' && (m.kind === 'gift' || m.kind === 'challenge'))
+  game._friendMail = mail.filter((m) => m && typeof m.id === 'string' && (m.kind === 'gift' || m.kind === 'challenge' || m.kind === 'raid'))
   renderMail(game)
 }
 
@@ -343,14 +347,19 @@ function renderMail(game) {
     const name = String(m.fromNickname || '?').slice(0, 24)
     const note = shownChatText(game.settings, String(m.note || '').slice(0, NOTE_MAX))
     const id = _escapeHtml(m.id)
-    const line = m.kind === 'gift'
+    const held = m.kind === 'raid' && m.stat === 'held'
+    const line = m.kind === 'raid'
+      ? t(held ? 'campRaidMailHeld' : 'campRaidMailWon', { name, n: HOLD_COINS })
+      : m.kind === 'gift'
       ? t('friendGiftFrom', { name, what: giftText(m) })
       : `${t('friendChallengeFrom', { name, goal: goalText(m.stat, m.target) })} ${t('friendChallengeReward', { n: CHALLENGE_COINS, days: CHALLENGE_DAYS })}`
-    const buttons = m.kind === 'gift'
+    const buttons = m.kind === 'raid'
+      ? `<button type="button" class="mini-action-btn" data-mail-act="raid" data-mail-id="${id}">${_escapeHtml(t(held ? 'campRaidMailCollect' : 'campRaidMailOk'))}</button>`
+      : m.kind === 'gift'
       ? `<button type="button" class="mini-action-btn" data-mail-act="open" data-mail-id="${id}">${_escapeHtml(t('friendGiftOpen'))}</button>`
       : `<button type="button" class="mini-action-btn" data-mail-act="accept" data-mail-id="${id}">${_escapeHtml(t('friendChallengeAccept'))}</button>
          <button type="button" class="mini-action-btn" data-mail-act="decline" data-mail-id="${id}">${_escapeHtml(t('friendChallengeDecline'))}</button>`
-    return `<div class="friend-mail-row" data-kind="${m.kind === 'gift' ? 'gift' : 'challenge'}">
+    return `<div class="friend-mail-row" data-kind="${m.kind === 'gift' || m.kind === 'raid' ? m.kind : 'challenge'}">
       <p class="friend-mail-line">${_escapeHtml(line)}</p>
       ${note ? `<p class="friend-mail-note">“${_escapeHtml(note)}”</p>` : ''}
       <div class="friend-mail-buttons">${buttons}</div>
@@ -404,6 +413,15 @@ async function actOnMail(game, id, act) {
     game._afterTradeChange?.()
     game._renderCurrencyBar?.()
     game._showHomepageToast?.(t('friendGiftOpened', { what: giftText({ coins, item: m.item, itemCount: count }) }))
+  } else if (act === 'raid' && m.kind === 'raid' && m.stat === 'held') {
+    // Your camp held: the game pays you (never more than HOLD_COINS).
+    const coins = Math.max(0, Math.min(HOLD_COINS, Math.floor(Number(m.coins) || 0)))
+    if (coins) {
+      game.coins += coins
+      game._playStats?.countCoins?.('bankIn', 'raid', coins)
+      game._renderCurrencyBar?.()
+      game._showHomepageToast?.(t('campRaidMailGot', { n: coins }))
+    }
   } else if (act === 'accept' && m.kind === 'challenge') {
     const list = loadActiveChallenges()
     list.push({

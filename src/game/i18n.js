@@ -143,6 +143,10 @@ import dmExtrasEn from './i18n/dmextras-en.js'
 import dmExtrasZh from './i18n/dmextras-zh.js'
 import dmExtrasHi from './i18n/dmextras-hi.js'
 import dmExtrasEs from './i18n/dmextras-es.js'
+import campRaidEn from './i18n/campraid-en.js'
+import campRaidZh from './i18n/campraid-zh.js'
+import campRaidHi from './i18n/campraid-hi.js'
+import campRaidEs from './i18n/campraid-es.js'
 
 // nameKey points at a languageName* string (see each language's own
 // STRINGS block below) - the Settings > Language grid's bold label reads
@@ -315,6 +319,10 @@ Object.assign(en, stepsEn)
 Object.assign(zh, stepsZh)
 Object.assign(hi, stepsHi)
 Object.assign(es, stepsEs)
+Object.assign(en, campRaidEn)
+Object.assign(zh, campRaidZh)
+Object.assign(hi, campRaidHi)
+Object.assign(es, campRaidEs)
 const STRINGS = { en, zh, hi, es, fr, ru, id, de, ja, vi }
 
 // Read by scripts/check-docs.mjs (typed key letters) - not used at runtime.

@@ -1857,3 +1857,90 @@ test('Bumper Boats: dock post, sky lagoon, rim bounce, bumps, bots, friends onli
   })
   expect(r).toEqual({ post: true, ownSpot: true, clean: true, bumpRule: true, rimRule: true, visit: true, bots: true, inRing: true, bumped: true, prompt: true, net: true, friend: true, friendBump: true, farIgnored: true, friendGone: true, save: true, leave: true })
 })
+
+// Raid a Friend's Camp (CampRaid.js, 2026-11-30), against an in-memory
+// backend (game.__campRaidBackendForTests, like CloudSync's My Camp and
+// Friend Mail functions). Set as My Camp uploads the map; Raid Camp on a
+// friend's profile opens it and plays the raid: turrets shoot the raider,
+// the camp can't be dug through, grab the chest, get back = won, die = held.
+test('Raid a Friend\'s Camp: set my camp, raid it, turrets shoot me, win and lose', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    Object.defineProperty(g, '_cloudUid', { get: () => 'me1234', set: () => {}, configurable: true })
+    g.settings.nickname = 'Tester'
+    g.settings.savedFriends = [{ name: 'Pal', uid: 'friend123' }]
+    g.coins = 1000
+    localStorage.removeItem('gayz-camp-raids')
+    const camps = {}
+    const sent = []
+    g.__campRaidBackendForTests = {
+      async saveCamp(uid, camp) { camps[uid] = { uid, ...camp } },
+      async fetchCamp(uid) { return camps[uid] || null },
+      async sendFriendMail(to, mail) { sent.push({ to, ...mail }) },
+    }
+    window.confirm = () => true
+    const out = {}
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.switchSlot(0)
+    bm.clearAllBlocks()
+    // No chest yet: refused.
+    document.getElementById('build-mode-camp-btn').click()
+    await new Promise((res) => setTimeout(res, 50))
+    out.needsChest = !camps.me1234
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 10, 'lootchest')
+    bm.placeBlock(6, 0, 4, 'autoturret')
+    bm.placeBlock(2, 0, 2, 'stone')
+    document.getElementById('build-mode-camp-btn').click()
+    for (let i = 0; i < 20 && !camps.me1234; i++) await new Promise((res) => setTimeout(res, 50))
+    out.saved = typeof camps.me1234?.data === 'string' && camps.me1234.blockCount > 0
+    // Pretend it's my friend's camp, and raid it from their profile.
+    camps.friend123 = { ...camps.me1234, uid: 'friend123' }
+    g._showOtherProfileLoading('Pal')
+    g._renderOtherProfileEntry({ uid: 'friend123', name: 'Pal', playerId: 'ABCDE' }, 'Pal')
+    out.button = !document.getElementById('friend-mail-actions').hidden && !!document.getElementById('friend-campraid-btn')
+    document.getElementById('friend-campraid-btn').click()
+    for (let i = 0; i < 100 && !s.raid; i++) await new Promise((res) => setTimeout(res, 100))
+    const R = s.raid
+    out.raiding = !!R && s.active && R.info.uid === 'friend123' && bm.activeSlot === 'shared'
+    s._toSpawn = 0
+    s._breakTimer = 999
+    for (const z of s.zombies) z.health = 0
+    const tm = bm.tryMode
+    R.update(0.05)
+    out.home = !!R.home && Math.abs(R.home.x - 0.5) < 0.6 && Math.abs(R.home.z - 0.5) < 0.6
+    out.noDig = s._protects(2, 0, 2, true) && !s._protects(2, 1, 2, false)
+    // The turret shoots me, not zombies.
+    s.health = s.maxHealth
+    const me = { x: 6.5, y: 0, z: 1.5 }
+    out.foes = R.foes(me).length === 1 && R.foes(me)[0].raider
+    for (let i = 0; i < 6; i++) bm.specials._tickBlocks(me, 0.6) || (bm.specials._time += 0.6)
+    out.shot = s.health < s.maxHealth
+    s.health = s.maxHealth
+    // Grab the chest, run back: won, prize paid once.
+    s.useChest(0, 0, 10)
+    out.carrying = R.carrying && !!R._beam
+    tm.pos.set(R.home.x, R.home.y, R.home.z)
+    R.update(0.05)
+    out.won = R.won && s.dead && s._won && g.coins === 1300
+    out.mailWon = sent.length === 1 && sent[0].to === 'friend123' && sent[0].kind === 'raid' && sent[0].stat === 'won' && sent[0].coins === 0
+    out.card = document.getElementById('build-play-over-title').textContent === 'Raid Won!' && document.getElementById('build-play-again-btn').textContent === 'Raid Again'
+    // Raid Again: same friend, prize already paid today; then lose.
+    document.getElementById('build-play-again-btn').click()
+    const R2 = s.raid
+    out.again = !!R2 && R2 !== R && R2.info.uid === 'friend123'
+    s._toSpawn = 0
+    R2.update(0.05)
+    R2.left = 0.01
+    R2.update(0.05)
+    out.lost = s.dead && !s._won && document.getElementById('build-play-over-title').textContent === 'The Camp Held!'
+    out.mailHeld = sent.length === 2 && sent[1].stat === 'held' && sent[1].coins === 100
+    s.stop()
+    out.cleared = !s.raid && !document.querySelector('#camp-raid-hud[style*="flex"]')
+    return out
+  })
+  expect(r).toEqual({ needsChest: true, saved: true, button: true, raiding: true, home: true, noDig: true, foes: true, shot: true, carrying: true, won: true, mailWon: true, card: true, again: true, lost: true, mailHeld: true, cleared: true })
+})

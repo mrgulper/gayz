@@ -18,7 +18,7 @@ export const ONLINE_ONLY = [
   '#profile-login-btn', '#profile-gate-login-btn', '#auth-login-google-btn', '#auth-signup-google-btn',
   '#friends-signin-btn', '#server-chat-signin-btn', '#clan-signin-btn', '#cloudsave-signin-btn', '#cloudsave-sync-now-btn', '#quick-cloud-btn',
   '#chat-send-btn', '#server-chat-send-btn',
-  '#build-mode-publish-btn', '#build-mode-browse-btn', '#build-mode-gallery-btn', '#build-mode-together-btn',
+  '#build-mode-publish-btn', '#build-mode-browse-btn', '#build-mode-gallery-btn', '#build-mode-camp-btn', '#build-mode-together-btn',
   '#play-pause-invite-btn', '#redeem-code-btn', '#nav-feedback-link', '#nav-halloffame-link', '#pet-rank-btn', '#pet-trade-btn', '#raid-friend-btn',
 ].join(', ')
 
