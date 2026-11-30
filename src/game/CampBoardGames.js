@@ -22,7 +22,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import { GAMES, GAME_IDS, SQ, MAX_MOVES, CK, C4, replay } from './BoardGamesRules.js'
 
@@ -107,7 +107,8 @@ export class CampBoardGames {
     sign.scale.set(1.8 * B, 0.34 * B, 1)
     sign.position.set(0, 1.55 * B, 0)
     g.add(sign)
-    g.position.set((this.spot.x + 0.5) * B, 0, (this.spot.z + 0.5) * B)
+    const mid = this._mid()
+    g.position.set(mid.x * B, 0, mid.z * B)
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
@@ -137,14 +138,15 @@ export class CampBoardGames {
         if (!ok) continue
         if (npcs.some(([nx, nz]) => Math.abs(nx + 0.5 - x) <= 1.5 && Math.abs(nz + 0.5 - z) <= 1.5)) continue
         if (others.some((o) => Math.abs(o.x - x) <= o.wide / 2 + 1 && Math.abs(o.z - z) <= o.wide / 2 + 1)) continue
-        return { x: x - 0.5, z: z - 0.5, rot: pz.rot }
+        return { x, z, rot: pz.rot, mid: true }
       }
     }
     return null
   }
 
+  // The table's middle (a spot in front of the Plaza already is one).
   _mid() {
-    return { x: this.spot.x + 0.5, z: this.spot.z + 0.5 }
+    return this.spot.mid ? { x: this.spot.x, z: this.spot.z } : spotCenter(this.spot)
   }
 
   _dist() {

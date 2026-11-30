@@ -169,7 +169,9 @@ export function findWallStrip(camp, wide, deep, avoid = []) {
       const a0 = mid + (i % 2 ? -1 : 1) * Math.ceil(i / 2) - Math.floor(WIDE / 2)
       if (a0 < w.lo || a0 + WIDE - 1 > w.hi) continue
       const cells = []
-      for (let a = a0; a < a0 + WIDE; a++) for (let d = 0; d < DEEP; d++) {
+      // At least the row by the wall is checked (deep 0 used to check
+      // nothing, so it said yes to any spot - 2026-11-29).
+      for (let a = a0; a < a0 + WIDE; a++) for (let d = 0; d < Math.max(1, DEEP); d++) {
         const b = w.at + w.into * d
         cells.push(w.along === 'x' ? [a, b] : [b, a])
       }
@@ -181,6 +183,12 @@ export function findWallStrip(camp, wide, deep, avoid = []) {
     }
   }
   return null
+}
+
+// The middle of a 1-block spot from findWallStrip / findCampSpot: one
+// half block from the spot towards the camp (rot says which way that is).
+export function spotCenter(spot) {
+  return { x: spot.x + Math.sin(spot.rot) * 0.5, z: spot.z + Math.cos(spot.rot) * 0.5 }
 }
 
 // Words on a see-through sprite, outlined so they read on anything.

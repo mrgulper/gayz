@@ -18,7 +18,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import { _censorText } from './Game.js'
 
@@ -161,14 +161,17 @@ export class CampLanterns {
     sign.scale.set(1.8 * B, 0.34 * B, 1)
     sign.position.set(0, 2.45 * B, 0.15 * B)
     g.add(sign)
-    g.position.set((this.spot.x + 0.5) * B, 0, (this.spot.z + 0.5) * B)
+    // On the spot's block itself (it used to sit half a block off - and
+    // half inside the wall on one side of the camp - 2026-11-29).
+    const mid = this._mid()
+    g.position.set(mid.x * B, 0, mid.z * B)
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
   }
 
   _mid() {
-    return { x: this.spot.x + 0.5, z: this.spot.z + 0.5 }
+    return spotCenter(this.spot)
   }
 
   near() {
