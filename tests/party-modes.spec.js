@@ -2679,3 +2679,101 @@ test('Fashion Show', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-11-30: Road Trip - one shared bus, the driver steers where they
+// look, everyone else shoots, gas stations with fuel cans and wrenches,
+// a new driver each stop, reach the safe town.
+test('Road Trip', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'roadTrip'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const R = pm.ext
+    const quiet = () => {
+      R._spawnIn = 999
+      for (const b of pm.bots.values()) b.shotIn = 999
+    }
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    const h = pm.home
+    const Y = 190
+    out.play = pm.phase === 'play' && R.iDrive && R.speed() === 0 && R.noFire() && R.sub === 'drive'
+    out.bus = s.bm.getBlockAt(h.x, Y + 1, h.z) === 'yellowconcrete' && s.bm.getBlockAt(h.x + 2, Y + 2, h.z) === 'yellowconcrete' && s.bm.getBlockAt(h.x, Y + 3, h.z + 6) === 'glass' && s.bm.getBlockAt(h.x + 21, Y + 1, h.z) === 'glass'
+    const tm = s.bm.tryMode
+    out.inSeat = Math.abs(tm.pos.x - (h.x + 0.5)) < 0.1 && Math.abs(tm.pos.z - (h.z + 5.5)) < 0.1
+    out.card = !!document.getElementById('rt-card') && document.getElementById('rt-card').style.display !== 'none'
+    // Driving: the road rolls, fuel goes down; looking right-ish steers.
+    R.wrecks = []
+    s.bm._yaw = -Math.PI / 2
+    for (let i = 0; i < 40; i++) {
+      quiet()
+      pm.update(0.05)
+    }
+    out.rolling = R.dist > 5 && R.fuel < 100 && R.lane > 0.5
+    s.bm._yaw = Math.PI
+    // A wreck right ahead in my lane: crash.
+    R.wrecks = [{ d: R.dist + 5, x: R.lane, miss: false, hit: false }]
+    quiet()
+    pm.update(0.05)
+    out.crash = R.hp === 85 && R.wrecks[0].hit
+    // A zombie at the side grabs on and claws; one in front is run over.
+    R.vel = 16
+    R.zombies.push({ id: 900, k: 0, x: h.x + 0.5 + 3, y: Y + 1, z: h.z + 0.5, vy: 0, yaw: 0, hp: 70, max: 70, walk: 0, grab: false, climb: 0 })
+    R.zombies.push({ id: 901, k: 0, x: h.x + 0.5, y: Y + 1, z: h.z + 0.5 + 7, vy: 0, yaw: 0, hp: 70, max: 70, walk: 0, grab: false, climb: 0 })
+    quiet()
+    pm.update(0.05)
+    const side = R.zombies.find((z) => z.id === 900)
+    out.grab = !!side && side.grab && R.hp < 85 && !R.zombies.some((z) => z.id === 901)
+    // A guest's shot (h + zombie).
+    pm.remoteHit({ id: 'h900', dmg: 500, by: 'b2' })
+    out.guestShot = !R.zombies.some((z) => z.id === 900)
+    // The gas station: the bus stops, cans and wrenches appear.
+    // (It brakes gently into the station.)
+    R.dist = 1290
+    R.vel = 8
+    for (let i = 0; i < 200 && R.sub === 'drive'; i++) {
+      quiet()
+      pm.update(0.05)
+    }
+    out.stop = R.sub === 'stop' && R.cans.length === 8 && R.vel === 0 && R.noFire() === false
+    const can = R.cans.find((c) => c.k === 'f')
+    const fuelWas = R.fuel
+    tm.pos.set(can.x, Y + 1, can.z)
+    tm.vel.set(0, 0, 0)
+    quiet()
+    pm.update(0.05)
+    out.pickup = R.fuel > fuelWas && !R.cans.includes(can)
+    // The sync: a guest sees the same bus and cans.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot())).x
+    const cansWas = R.cans.length
+    R.cans.forEach((c) => c.g?.removeFromParent())
+    R.cans = []
+    R.dist = 0
+    R.apply(snap)
+    out.apply = R.cans.length === cansWas && R.sub === 'stop' && Math.abs(R.dist - 1300) < 0.5 && R.driver === snap.rd
+    // Time's up at the stop: off again, a bot drives now.
+    R.stopLeft = 0.01
+    quiet()
+    pm.update(0.05)
+    out.depart = R.sub === 'drive' && R.leg === 1 && !R.iDrive && !!pm.bots.get(R.driver) && R.cans.length === 0 && R.speed() === 1 && !R.noFire()
+    // The town: everyone wins.
+    R.leg = 2
+    R.wrecks = []
+    R.dist = 3599.5
+    R.vel = 16
+    quiet()
+    pm.update(0.05)
+    out.win = pm.phase === 'end' && pm.winner === 's' && R.won()
+    R.why = 'bus'
+    out.loseText = /broke down/.test(R.winText('h'))
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

@@ -2727,3 +2727,37 @@ body.play-photo #fs-card { display: none !important; }
   #fs-card .fs-row > b { width: 48px; font-size: 12px; }
   #fs-card .fs-row { margin-top: 6px; }
 }
+
+/* Road Trip (PartyRoadTrip.js, 2026-11-30): how far down the road (a bus
+   sliding to the flag), the biome, the fuel and the bus's health, and a
+   tip line. Same width as Horde Boss's bar; PartyRoadTrip._fit puts it
+   above the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#rt-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: none; z-index: 5;
+}
+#rt-card .rt-trip { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+#rt-card .rt-biome { width: 7ch; flex: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rt-card .rt-road { position: relative; flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); margin-right: 14px; }
+#rt-card .rt-road i { display: block; height: 100%; border-radius: 7px; background: #f2c230; transition: width 0.3s; }
+#rt-card .rt-road b { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: 3px; }
+/* The bus: a little yellow block with a dark window; the flag: a checker. */
+#rt-card .rt-bus { width: 22px; height: 14px; background: #f2c230; border: 2px solid #1a1a1a; box-shadow: inset -8px 0 0 -4px #2c3e50; }
+#rt-card .rt-flag { left: 100%; width: 16px; height: 16px; border: 2px solid #1a1a1a; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8px 8px; }
+#rt-card .rt-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+#rt-card .rt-bar { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+#rt-card .rt-name { width: 7ch; flex: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rt-card .rt-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#rt-card .rt-meter i { display: block; height: 100%; border-radius: 6px; transition: width 0.2s; }
+#rt-card .rt-fuel .rt-meter i { background: #e8742c; }
+#rt-card .rt-hp .rt-meter i { background: #6fd84a; }
+#rt-card .rt-bar.low .rt-meter i { background: #ff4a3a; }
+#rt-card .rt-tip { margin-top: 7px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #rt-card { padding: 8px 10px 10px; }
+  #rt-card .rt-trip { font-size: 13px; }
+  #rt-card .rt-bar { font-size: 12px; }
+  #rt-card .rt-tip { font-size: 12px; }
+}
