@@ -344,3 +344,9 @@ html.ui-theme-biome #quiz-card .quiz-result.bad { color: var(--biome-ink); }
 /* Horde Boss's bar and side card (PartyHorde.js) in the biome's colours. */
 html.ui-theme-biome :is(#horde-bar, #horde-role) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome :is(#horde-bar .horde-kind, #horde-role button) { border-color: var(--biome-edge); }
+
+/* Fashion Show's card (PartyFashion.js) in the biome's colours. */
+html.ui-theme-biome #fs-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #fs-card :is(.fs-piece, .fs-stars button) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #fs-card .fs-piece.on { border-color: var(--biome-accent); }
+html.ui-theme-biome #fs-card .fs-stars button.on { color: var(--biome-accent); }

@@ -123,6 +123,10 @@ import hordeEn from './i18n/horde-en.js'
 import hordeZh from './i18n/horde-zh.js'
 import hordeHi from './i18n/horde-hi.js'
 import hordeEs from './i18n/horde-es.js'
+import fashionEn from './i18n/fashion-en.js'
+import fashionZh from './i18n/fashion-zh.js'
+import fashionHi from './i18n/fashion-hi.js'
+import fashionEs from './i18n/fashion-es.js'
 import dmModesEn from './i18n/dmmodes-en.js'
 import dmModesZh from './i18n/dmmodes-zh.js'
 import dmModesHi from './i18n/dmmodes-hi.js'
@@ -279,6 +283,10 @@ Object.assign(en, hordeEn)
 Object.assign(zh, hordeZh)
 Object.assign(hi, hordeHi)
 Object.assign(es, hordeEs)
+Object.assign(en, fashionEn)
+Object.assign(zh, fashionZh)
+Object.assign(hi, fashionHi)
+Object.assign(es, fashionEs)
 Object.assign(en, dmModesEn)
 Object.assign(zh, dmModesZh)
 Object.assign(hi, dmModesHi)

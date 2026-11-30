@@ -158,7 +158,16 @@ export const WORN_SETTING = { hat: 'cosmeticHat', cape: 'cosmeticCape', back: 'c
 // What I wear in a slot ('hat' / 'cape' / 'back'): the one picked in
 // Inventory, as long as it's really unlocked (a hand-edited save can't
 // skip ahead).
+// During a Fashion Show round it's what I picked there instead, owned or
+// not (PartyFashion.outfitFor - nothing is saved, it ends with the round).
 export function myWorn(game, slot) {
+  const show = game?.buildMode?.survival?.party?.ext?.outfitFor?.(slot)
+  if (typeof show === 'string') return cleanWorn(show, slot)
+  return ownWorn(game, slot)
+}
+
+// What I wear in a slot from my own Inventory pick (never the show's).
+export function ownWorn(game, slot) {
   const id = cleanWorn(game?.settings?.[WORN_SETTING[slot]], slot)
   return id && isUnlocked(id, game.careerStats) ? id : ''
 }

@@ -2556,3 +2556,101 @@ test('Horde Boss', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-11-30: Fashion Show - a theme, every hat / cape / back item free to
+// try for the round, a runway walk each, 1-5 stars, no coins.
+test('Fashion Show', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'fashionShow'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const F = pm.ext
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    const h = pm.home
+    out.play = pm.phase === 'play' && F.sub === 'ready' && pm.bots.size > 0
+    out.runway = s.bm.getBlockAt(h.x, 215, h.z) === 'pinkwool' && s.bm.getBlockAt(h.x, 216, h.z - 11) === 'magentawool'
+    // Dressing: the closet card, anything goes (even what I don't own).
+    F.subLeft = 0
+    pm.update(0.05)
+    s.update(0.05)
+    out.dress = F.sub === 'dress'
+    const card = document.getElementById('fs-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelectorAll('.fs-row').length === 3 && card.querySelectorAll('.fs-piece').length > 20
+    const coinsBefore = g.coins
+    const hatBefore = g.settings.cosmeticHat
+    card.querySelector('.fs-piece[data-slot="back"][data-id="dragonWings"]').click()
+    F.wear('hat', 'crown')
+    s.update(0.05)
+    out.wearing = F.mine.back === 'dragonWings' && F.mine.hat === 'crown' && card.querySelector('.fs-piece[data-id="dragonWings"]').classList.contains('on')
+    // My own body (third person) wears them, and so does what others see.
+    const worn = () => s.bm.tryMode._body?.char?.userData?.worn || {}
+    for (let i = 0; i < 3; i++) s.bm.update?.(0.016)
+    out.worn = F.outfitFor('back') === 'dragonWings' && F.outfitFor('hat') === 'crown' && (!s.bm.tryMode._body || (worn().back === 'dragonWings' && worn().hat === 'crown'))
+    out.notSaved = g.settings.cosmeticHat === hatBefore
+    out.thirdPerson = s.bm.tryMode.view === 1
+    out.surprise = F.surprise() === true
+    // Bots dress up by the end.
+    F.subLeft = 0
+    pm.update(0.05)
+    out.botsDressed = [...pm.bots.keys()].every((id) => F.outfits.has(id))
+    out.show = F.sub === 'show' && F.order.length === pm.bots.size + 1
+    // Make it my turn: I'm put at the runway's start.
+    let guard = 0
+    while (F.model !== pm.myId && F.sub === 'show' && guard++ < 20) {
+      F.subLeft = 0
+      pm.update(0.05)
+      s.update(0.05)
+    }
+    s.update(0.05)
+    const tm = s.bm.tryMode
+    out.myTurn = F.model === pm.myId && F.onRunway(tm.pos.x, tm.pos.z) && Math.abs(tm.pos.z - F.runStart().z) < 0.6
+    out.noStarsForMe = F.vote(5) === false && !card.querySelector('.fs-stars')
+    // Bots give stars; mine add up when the walk ends.
+    const before = pm.score[pm.myId] || 0
+    for (let i = 0; i < 200 && F.model === pm.myId; i++) pm.update(0.05)
+    out.gotStars = (pm.score[pm.myId] || 0) > before && F.got[pm.myId]?.n === pm.bots.size
+    // Someone else's walk: I'm kept off the runway and can give stars.
+    if (F.sub === 'show') {
+      s.update(0.05)
+      tm.pos.set(h.x + 0.5, 216, h.z)
+      s.update(0.05)
+      out.keptOff = !F.onRunway(tm.pos.x, tm.pos.z)
+      window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }))
+      out.key4 = F.votes[pm.myId] === 4 && card.querySelectorAll('.fs-stars button.on').length === 4
+      // A guest's stars arrive as a hit.
+      const m = F.model
+      pm.remoteHit({ id: `v${m}`, by: 'guest1', dmg: 2 })
+      out.remote = F.votes.guest1 === 2
+      pm.remoteHit({ id: `v${m}`, by: m, dmg: 5 })
+      out.noSelfVote = !(m in F.votes)
+    } else out.keptOff = out.key4 = out.remote = out.noSelfVote = true
+    // The sync carries the bots' looks and the order.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot())).x
+    const someBot = [...pm.bots.keys()][0]
+    const look = F.outfits.get(someBot)
+    F.outfits.clear()
+    F.apply(snap)
+    out.apply = F.outfits.get(someBot)?.hat === look.hat && F.order.length === snap.fo.length
+    // To the end: a winner, no coins, my own outfit back.
+    for (let i = 0; i < 400 && pm.phase === 'play'; i++) {
+      F.subLeft = Math.min(F.subLeft, 0.01)
+      pm.update(0.05)
+    }
+    out.ended = pm.phase === 'end' && !!pm.winner
+    out.noCoins = g.coins === coinsBefore
+    s.stop?.()
+    g._exitBuildMode?.()
+    await new Promise((res) => setTimeout(res, 200))
+    out.cleanedUp = !document.getElementById('fs-card')
+    out.ownBack = F.outfitFor('back') === null && g.settings.cosmeticHat === hatBefore
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
