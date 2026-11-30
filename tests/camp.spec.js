@@ -1467,7 +1467,7 @@ test('Board Games: three games vs the bot, and two players at one table', async 
     const out = { table: !!T?.group }
     if (!out.table) return out
     // Its own spot: not on top of anything else built at camp.
-    out.ownSpot = !s.camp.taken.some((o) => o !== s.camp.taken.at(-1) && Math.abs(o.x - T.spot.x) < 1 && Math.abs(o.z - T.spot.z) < 1)
+    out.ownSpot = !s.camp.taken.some((o) => (o.x !== T.spot.x || o.z !== T.spot.z) && Math.abs(o.x - T.spot.x) < 1 && Math.abs(o.z - T.spot.z) < 1)
     const pz = s.camp.plaza?.spot
     out.nearPlaza = !pz || Math.hypot(T.spot.x - pz.x, T.spot.z - pz.z) < 8
     // Rules: a broken or illegal move list is refused.
@@ -1566,4 +1566,113 @@ test('Board Games: three games vs the bot, and two players at one table', async 
     return out
   })
   expect(r).toEqual({ table: true, ownSpot: true, nearPlaza: true, replay: true, cleanBad: true, games: true, tttMine: true, tttBot: true, win: true, paidOnce: true, c4: true, ckBoard: true, ckPick: true, ckMoved: true, ckBot: true, sameSize: true, noNetOffline: true, seat: true, joined: true, bWaits: true, bStarted: true, aMoves: true, bGot: true, bMoves: true, aGot: true, cheat: true, finish: true, seatAgain: true, left: true, muted: true })
+})
+
+// Ten ideas batch 7 (2026-11-29): the camp Photo Jigsaw table - your last 6
+// Photo Mode pictures are kept on the device; pick one and a size (3x3, 4x4,
+// 6x6 or Custom), swap pieces until it's whole. Coins once a day per size,
+// best time per size.
+test('Photo Jigsaw: last 6 photos kept, pick a size, swap pieces, coins once a day', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.jigsaw; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const J = s.camp.jigsaw
+    const L = J.lib
+    const out = { table: !!J?.group }
+    if (!out.table) return out
+    out.ownSpot = !s.camp.taken.some((o) => (o.x !== J.spot.x || o.z !== J.spot.z) && Math.abs(o.x - J.spot.x) < 1.5 && Math.abs(o.z - J.spot.z) < 1.5)
+    localStorage.removeItem(L.JIG_KEY)
+    // The album keeps the newest 6 (a bigger picture comes back no wider than 960).
+    await L.album.clearPhotos()
+    const pic = (w, color) => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = Math.round(w * 0.6)
+      const x = c.getContext('2d')
+      x.fillStyle = color
+      x.fillRect(0, 0, c.width, c.height)
+      return c
+    }
+    for (let i = 0; i < 8; i++) await L.album.rememberPhoto(pic(i === 7 ? 2000 : 200, `hsl(${i * 40}, 70%, 50%)`))
+    const kept = await L.album.listPhotos()
+    out.six = kept.length === 6 && kept[0].id > kept[5].id
+    const big = await new Promise((res) => { const im = new Image(); im.onload = () => res(im.naturalWidth); im.src = kept[0].url })
+    out.shrunk = big === 960
+    out.junk = (await L.album.rememberPhoto('javascript:alert(1)')) === false
+    // Rules.
+    out.coins = L.coinsFor(3, 3) === 20 && L.coinsFor(4, 4) === 40 && L.coinsFor(6, 6) === 100 && L.coinsFor(2, 2) === 10 && L.coinsFor(8, 8) === 160
+    out.sizes = L.validSize(2, 8) && !L.validSize(1, 4) && !L.validSize(9, 2) && !L.validSize(2.5, 3)
+    let fixed = 0
+    for (let k = 0; k < 50; k++) fixed += L.shuffleOrder(4).filter((p, i) => p === i).length + L.shuffleOrder(36).filter((p, i) => p === i).length
+    out.shuffled = fixed === 0 && L.shuffleOrder(9).slice().sort((a, b) => a - b).join() === '0,1,2,3,4,5,6,7,8'
+    out.clock = L.clock(65) === '1:05' && L.clock(5.9) === '0:05'
+    localStorage.setItem(L.JIG_KEY, '{"best":{"3x3":12,"9x9":3,"4x4":"x"},"paid":{"3x3":"<b>"}}')
+    const ld = L.loadJig()
+    out.cleanLoad = JSON.stringify(ld) === '{"best":{"3x3":12},"paid":{}}'
+    localStorage.setItem(L.JIG_KEY, '<b>')
+    out.broken = JSON.stringify(L.loadJig()) === '{"best":{},"paid":{}}'
+    localStorage.removeItem(L.JIG_KEY)
+    // The pick screen: 6 photos + practice, 4 sizes, Custom shows rows/columns.
+    await J.open()
+    const q = (sel) => document.querySelectorAll(`#camp-screen ${sel}`)
+    out.pick = q('.jig-photo').length === 7 && q('.jig-size').length === 4 && q('.jig-custom')[0].hidden
+    q('.jig-size[data-size="custom"]')[0].click()
+    out.custom = !q('.jig-custom')[0].hidden
+    const rows = q('.jig-rows')[0]
+    rows.value = '2'
+    rows.dispatchEvent(new Event('change'))
+    const cols = q('.jig-cols')[0]
+    cols.value = '3'
+    cols.dispatchEvent(new Event('change'))
+    out.customSize = J.pickedSize().rows === 2 && J.pickedSize().cols === 3 && q('.jig-info')[0].textContent.includes('6')
+    q('.jig-size[data-size="medium"]')[0].click()
+    q('.jig-photo')[2].click()
+    out.picked = J.pick.photo === kept[2].id
+    // Start: 16 pieces, none in place.
+    let now = 1000
+    J.now = () => now
+    q('.jig-start')[0].click()
+    for (let i = 0; i < 40 && !q('.jig-piece').length; i++) await new Promise((res) => setTimeout(res, 25))
+    const P = J.puzzle
+    out.board = q('.jig-piece').length === 16 && P.url === kept[2].url && P.order.every((p, i) => p !== i)
+    // Pick then swap by tapping the pieces; solve it by hand.
+    q('.jig-piece')[0].click()
+    out.sel = q('.jig-piece')[0].classList.contains('sel')
+    const coins0 = s.coins
+    for (let i = 0; i < 16; i++) {
+      if (P.order[i] === i) continue
+      const j = P.order.indexOf(i)
+      if (P.sel !== -1 && P.sel !== i) J.tap(P.sel) // unpick
+      if (P.sel === -1) J.tap(i)
+      now += 1500
+      J.tap(j)
+      if (P.order[i] !== i) break
+      if (i < 15 && P.order[i] === i && !P.end) {
+        out.locked = out.locked !== false && q('.jig-piece')[i].disabled && J.tap(i) === false
+      }
+    }
+    out.solved = !!P.end && L.solved(P.order) && q('.jig-board')[0].classList.contains('done')
+    out.paid = s.coins - coins0 >= 40 && P.result.coins === 40 && P.result.record
+    const saved = L.loadJig()
+    out.saved = saved.best['4x4'] === P.result.sec && saved.paid['4x4'] === L.dayKey()
+    // Again the same day: best time kept if slower, no coins.
+    await J.start({ url: L.practicePicture().url, rows: 4, cols: 4 })
+    const P2 = J.puzzle
+    const coins1 = s.coins
+    now += 999999
+    P2.order = P2.order.map((p, i) => i)
+    J._finish()
+    out.onceADay = s.coins === coins1 && P2.result.coins === 0 && !P2.result.record && L.loadJig().best['4x4'] === P.result.sec
+    J.screen && document.querySelector('#camp-screen .camp-screen-x').click()
+    out.closed = !document.querySelector('#camp-screen')
+    localStorage.removeItem(L.JIG_KEY)
+    await L.album.clearPhotos()
+    return out
+  })
+  expect(r).toEqual({ table: true, ownSpot: true, six: true, shrunk: true, junk: true, coins: true, sizes: true, shuffled: true, clock: true, cleanLoad: true, broken: true, pick: true, custom: true, customSize: true, picked: true, board: true, sel: true, locked: true, solved: true, paid: true, saved: true, onceADay: true, closed: true })
 })

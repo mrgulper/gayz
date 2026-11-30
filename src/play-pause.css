@@ -1613,6 +1613,28 @@ html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); back
 #camp-screen .bingo-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px; box-sizing: border-box; font-size: 12px; line-height: 1.2; text-align: center; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 8px; overflow-wrap: anywhere; }
 #camp-screen .bingo-cell.done { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 700; }
 #camp-screen .bingo-cell.done::after { content: '✓'; position: absolute; top: 1px; right: 5px; font-size: 13px; font-weight: 900; }
+/* Photo Jigsaw table (CampJigsaw.js, 2026-11-29). Borders use currentColor so every theme fits. */
+#camp-screen .jig-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; width: 100%; }
+#camp-screen .jig-photo { position: relative; padding: 0; aspect-ratio: 16 / 10; overflow: hidden; background: rgba(0, 0, 0, 0.25); border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; cursor: pointer; }
+#camp-screen .jig-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#camp-screen .jig-photo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; font: inherit; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.55); }
+#camp-screen .jig-photo[aria-checked="true"], #camp-screen .jig-size[aria-checked="true"] { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
+#camp-screen .jig-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+#camp-screen .jig-size { min-height: 36px; padding: 4px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; }
+#camp-screen .jig-custom { display: flex; gap: 12px; justify-content: center; }
+#camp-screen .jig-custom[hidden] { display: none; }
+#camp-screen .jig-custom label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+#camp-screen .jig-custom select { min-height: 32px; padding: 2px 10px; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.2); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; }
+#camp-screen .jig-board { position: relative; display: grid; gap: 1px; max-width: 100%; background: rgba(0, 0, 0, 0.45); border: 2px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 6px; overflow: hidden; touch-action: manipulation; }
+#camp-screen .jig-piece { min-width: 0; min-height: 0; padding: 0; border: 0; background-repeat: no-repeat; cursor: pointer; }
+#camp-screen .jig-piece.sel { box-shadow: inset 0 0 0 3px #ffd23f; filter: brightness(1.15); }
+#camp-screen .jig-piece.ok { box-shadow: inset 0 0 0 2px rgba(95, 211, 95, 0.75); cursor: default; }
+#camp-screen .jig-board.done { gap: 0; }
+#camp-screen .jig-board.done .jig-piece { box-shadow: none; }
+#camp-screen .jig-whole { position: absolute; inset: 0; background-size: 100% 100%; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+#camp-screen .jig-board.peek .jig-whole { opacity: 1; }
+#camp-screen .jig-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#camp-screen .jig-peek { touch-action: none; user-select: none; -webkit-user-select: none; }
 #camp-screen .bingo-cell.free { font-weight: 900; border-style: dashed; }
 #camp-screen .bingo-prog { font-size: 11px; opacity: 0.8; }
 #camp-screen .bingo-foot { margin: 0; font-size: 12px; opacity: 0.85; text-align: center; }
