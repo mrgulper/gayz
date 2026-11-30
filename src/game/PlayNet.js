@@ -63,6 +63,7 @@ import { rulesMessage } from './CustomLobbyUI.js'
 import { drawRemoteRing, disposeRemoteRing, cleanRemoteRing } from './RemoteRings.js'
 import { cleanHook } from './DeathmatchHook.js'
 import { cleanFw } from './CampFireworks.js'
+import { cleanSl } from './CampLanterns.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
 
 // Seconds between syncs.
@@ -297,7 +298,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, fw: s.camp?.fireworks?.netState() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null },
       editsAfter: this._editSeq,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
@@ -426,6 +427,8 @@ export class PlayNet {
       mine.jn = jn
       // Their fireworks show at camp (CampFireworks.js): a new show number plays it here.
       s.camp?.fireworks?.remote(pid, cleanFw(p.fw), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick) })
+      // Their sky lantern at camp (CampLanterns.js): a new lantern number releases it here.
+      s.camp?.lanterns?.remote(pid, cleanSl(p.sl), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
       // A name style picked (or dropped) since: a new name tag.
       const nst = cleanNameStyle(p.nst)
       if (mine.tag && nst !== mine.nst) {
@@ -636,6 +639,7 @@ export class PlayNet {
     disposeRemote(player)
     disposeRemoteRing(this.survival, player)
     this.survival?.camp?.fireworks?.forget(pid)
+    this.survival?.camp?.lanterns?.forget(pid)
     this.survival?.sprays?.dropRemote(pid)
     // The held weapon and block share the game's own geometry - never disposed.
     if (player.gun) player.gun.parent?.remove(player.gun)
