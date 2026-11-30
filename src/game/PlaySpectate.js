@@ -49,6 +49,7 @@ import { PHOTO_FILTERS, filterDefs, applyFilter } from './PhotoFilters.js'
 import { isOffline } from './Offline.js'
 import { SKY_WEATHERS } from './BuildSky.js'
 import { _censorText } from './Game.js'
+import { rememberPhoto } from './PhotoAlbum.js'
 
 const FLY_SPEED = 14 // blocks per second
 const FAST_MULT = 2.5 // holding Ctrl
@@ -594,6 +595,8 @@ export class PlaySpectate {
       shot.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0)
       applyFilter(shot, PHOTO_FILTERS.find(([f]) => f === this.filter)?.[1])
       this._lastPhoto = shot
+      // Also kept on this device for the camp's Photo Jigsaw (PhotoAlbum.js).
+      rememberPhoto(shot).catch(() => {})
       const post = document.getElementById('play-photo-post')
       if (post) post.hidden = false
       shot.toBlob((blob) => {

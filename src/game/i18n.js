@@ -71,6 +71,10 @@ import boardgamesEn from './i18n/boardgames-en.js'
 import boardgamesZh from './i18n/boardgames-zh.js'
 import boardgamesHi from './i18n/boardgames-hi.js'
 import boardgamesEs from './i18n/boardgames-es.js'
+import jigsawEn from './i18n/jigsaw-en.js'
+import jigsawZh from './i18n/jigsaw-zh.js'
+import jigsawHi from './i18n/jigsaw-hi.js'
+import jigsawEs from './i18n/jigsaw-es.js'
 import calendarEn from './i18n/calendar-en.js'
 import calendarZh from './i18n/calendar-zh.js'
 import calendarHi from './i18n/calendar-hi.js'
@@ -205,6 +209,11 @@ Object.assign(en, boardgamesEn)
 Object.assign(zh, boardgamesZh)
 Object.assign(hi, boardgamesHi)
 Object.assign(es, boardgamesEs)
+// Photo Jigsaw table (CampJigsaw.js, 2026-11-29).
+Object.assign(en, jigsawEn)
+Object.assign(zh, jigsawZh)
+Object.assign(hi, jigsawHi)
+Object.assign(es, jigsawEs)
 // December Door Calendar (CampCalendar.js, 2026-11-29).
 Object.assign(en, calendarEn)
 Object.assign(zh, calendarZh)
