@@ -350,3 +350,6 @@ html.ui-theme-biome #fs-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #fs-card :is(.fs-piece, .fs-stars button) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #fs-card .fs-piece.on { border-color: var(--biome-accent); }
 html.ui-theme-biome #fs-card .fs-stars button.on { color: var(--biome-accent); }
+
+/* Road Trip's card (PartyRoadTrip.js) in the biome's colours. */
+html.ui-theme-biome #rt-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }

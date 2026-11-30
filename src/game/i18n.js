@@ -127,6 +127,10 @@ import fashionEn from './i18n/fashion-en.js'
 import fashionZh from './i18n/fashion-zh.js'
 import fashionHi from './i18n/fashion-hi.js'
 import fashionEs from './i18n/fashion-es.js'
+import roadEn from './i18n/road-en.js'
+import roadZh from './i18n/road-zh.js'
+import roadHi from './i18n/road-hi.js'
+import roadEs from './i18n/road-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -291,6 +295,10 @@ Object.assign(en, fashionEn)
 Object.assign(zh, fashionZh)
 Object.assign(hi, fashionHi)
 Object.assign(es, fashionEs)
+Object.assign(en, roadEn)
+Object.assign(zh, roadZh)
+Object.assign(hi, roadHi)
+Object.assign(es, roadEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
