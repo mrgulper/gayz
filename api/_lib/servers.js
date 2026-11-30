@@ -394,6 +394,14 @@ function cleanBg(v) {
   const vs = typeof v.vs === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v.vs) ? v.vs : ''
   return { id: Math.round(num(v.id, 1, 1e9)), g: v.g, vs, m: v.m, x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5) }
 }
+// A Bumper Boat on the camp's Sky Lagoon: [x, z, heading, vx, vz]. The
+// game cleans it again (src/game/CampBoats.js cleanBb).
+function cleanBb(v) {
+  if (!Array.isArray(v) || v.length < 5) return null
+  const n = v.slice(0, 5).map(Number)
+  if (!n.every(Number.isFinite)) return null
+  return [num(n[0], -1e5, 1e5), num(n[1], -1e5, 1e5), num(n[2], -100, 100), num(n[3], -20, 20), num(n[4], -20, 20)].map((x) => Math.round(x * 100) / 100)
+}
 // The Camp Mayor vote (src/game/CampMayor.js netState): the vote number,
 // phase, seconds left, candidates (player ids), counts, mayor, rule and
 // custom mix (the host's), or a guest's vote (b = 1 + the candidate) and
@@ -784,6 +792,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/bg`]: cleanBg(s.bg),
     // The Camp Mayor vote, for the others (src/game/CampMayor.js).
     [`${base}/players/${playerId}/my`]: cleanMy(s.my),
+    // A Bumper Boat on the camp's Sky Lagoon (src/game/CampBoats.js).
+    [`${base}/players/${playerId}/bb`]: cleanBb(s.bb),
     [`${base}/players/${playerId}/t`]: now,
   }
   // Drop players who went quiet; take over as host if the host did.
@@ -983,7 +993,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, bg: p.bg || null, my: p.my || null }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, bg: p.bg || null, my: p.my || null, bb: p.bb || null }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

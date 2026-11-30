@@ -1249,6 +1249,7 @@ export class BuildTryMode {
       const sv = this.bm.survival
       if (sv.passenger?.on) sv.passenger.leave()
       else if (sv.kart?.driving) sv.kart.leave()
+      else if (sv.camp?.boats?.riding) sv.camp.boats.leave()
       else if (sv.vehicles?.riding?.kind === 'boat') sv.vehicles.leave()
     }
     this._rideCrouch = crouchNow
@@ -1322,6 +1323,22 @@ export class BuildTryMode {
         this._drawMap(performance.now())
         return
       }
+    }
+    // In a Bumper Boat on the camp's Sky Lagoon (CampBoats.js): the keys
+    // drive it, you sit in it.
+    const boats = this.bm.survival?.active ? this.bm.survival.camp?.boats : null
+    if (boats?.riding) {
+      boats.drive(dt, { fwd, back, left, right, stick })
+      const seat = boats.seat()
+      this.vel.set(0, 0, 0)
+      this.onGround = true
+      this.pos.set(seat.x, seat.y, seat.z)
+      cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+      this._seatEye = seat.eye
+      this.updateHands(dt, keys, false, false)
+      this.bm.specials.update(dt, this.pos)
+      this._drawMap(performance.now())
+      return
     }
     const kart = this.bm.survival?.active ? this.bm.survival.kart : null
     if (kart?.driving) {

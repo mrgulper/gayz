@@ -1776,3 +1776,84 @@ test('Camp Mayor: vote every 5 waves, the mayor picks a rule, rules work, online
   })
   expect(r).toEqual({ podium: true, due: true, alonePick: true, picked: true, coins: true, pill: true, timeout: true, knives: true, snow: true, grav: true, fast: true, slow: true, giant: true, tiny: true, customScreen: true, custom: true, clean: true, voteOpen: true, guestSees: true, counted: true, bobWon: true, guestMayor: true, hostRule: true, guestRule: true })
 })
+
+// Ten ideas batch 9 (2026-11-29): Bumper Boats - a dock post at camp takes
+// you up to a Sky Lagoon over the camp (the camp ground is full). Boats
+// bounce off the rim and each other, no damage; bots play when you're
+// alone; friends online send `bb` and the bots leave.
+test('Bumper Boats: dock post, sky lagoon, rim bounce, bumps, bots, friends online', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.boats; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const K = s.camp.boats
+    const L = K.lib
+    const tm = s.bm.tryMode
+    const out = { post: !!K?.group && !!K.lagoon }
+    if (!out.post) return out
+    out.ownSpot = !s.camp.taken.some((o) => (o.x !== K.spot.x || o.z !== K.spot.z) && Math.abs(o.x - K.spot.x) < 1.5 && Math.abs(o.z - K.spot.z) < 1.5)
+    // Rules.
+    out.clean = L.cleanBb(null) === null && L.cleanBb([1, 2]) === null && L.cleanBb([1, 2, 3, 'x', 5]) === null && L.cleanBb([1e9, 0, 0, 0, 0]) === null && Math.hypot(...L.cleanBb([0, 0, 0, 500, 0]).slice(3)) <= 13.01
+    const a = { x: 0, z: 0, vx: 4, vz: 0 }
+    const b = { x: 1.2, z: 0, vx: 0, vz: 0 }
+    const hard = L.bumpBoats(a, b)
+    out.bumpRule = hard === 4 && b.vx > 3 && a.vx < 1 && Math.abs(b.x - a.x) >= L.BOAT_R * 2 - 1e-9
+    const w = { x: 20, z: 0, vx: 5, vz: 0 }
+    L.hitRim(w, 0, 0)
+    out.rimRule = Math.abs(w.x - (L.RING_R - L.BOAT_R)) < 1e-9 && w.vx < 0
+    // Up: you sit on the water, three bots come out.
+    const home = { x: tm.pos.x, y: tm.pos.y, z: tm.pos.z }
+    out.visit = K.visit() && K.riding && Math.abs(tm.pos.y - (L.LAGOON_Y + 0.25)) < 0.01
+    K.update(0.05)
+    out.bots = K.bots.length === L.BOTS
+    // Full speed ahead for a long time: still in the ring.
+    for (let i = 0; i < 200; i++) {
+      K.drive(0.05, { fwd: true, left: i % 40 < 10 })
+      K.update(0.05)
+    }
+    const c = K.center
+    out.inRing = Math.hypot(K.me.x - c.x, K.me.z - c.z) <= L.RING_R - L.BOAT_R + 1e-6
+    // A bot right in front of a fast boat: a bump, nobody hurt.
+    const hp = s.health
+    const n0 = K.bumps
+    K._cd = 0
+    K.me.x = c.x; K.me.z = c.z; K.me.h = 0; K.me.vx = 0; K.me.vz = 6
+    const bot = K.bots[0]
+    bot.x = c.x; bot.z = c.z + 1.5; bot.vx = 0; bot.vz = 0
+    K.drive(0.05, { fwd: true })
+    out.bumped = K.bumps === n0 + 1 && bot.vz > 2 && s.health === hp
+    // The Use prompt shows the count.
+    s.camp.update(0.05)
+    out.prompt = /\d/.test(s.camp._prompt?.textContent || '')
+    // Online: what I send, and a friend arriving sends the bots home.
+    const st = K.netState()
+    out.net = Array.isArray(st) && st.length === 5 && st.every(Number.isFinite)
+    K.remote('pf', L.cleanBb([c.x + 2, c.z, 0, 0, 0]))
+    K.update(0.05)
+    out.friend = K.friends.size === 1 && K.bots.length === 0
+    // A friend's boat bumps mine too.
+    K._cd = 0
+    K.me.x = c.x; K.me.z = c.z; K.me.vx = 0; K.me.vz = 0
+    K.remote('pf', L.cleanBb([c.x + 1.4, c.z, 0, -5, 0]))
+    K.update(0.1) // long enough for the friend's boat to glide into place
+    const n1 = K.bumps
+    K.drive(0.02, {})
+    out.friendBump = K.bumps === n1 + 1 && K.me.vx < -1
+    K.remote('pf', [c.x + 999, c.z, 0, 0, 0])
+    K.remote('pg', L.cleanBb([c.x + 999, c.z, 0, 0, 0]))
+    out.farIgnored = !K.friends.has('pg')
+    K.forget('pf')
+    K.update(0.05)
+    out.friendGone = K.friends.size === 0 && K.bots.length === L.BOTS
+    // A save keeps you at the dock, not in the sky.
+    out.save = Math.abs(K.homeSpot().y - home.y) < 0.01
+    // Use: back down where you were.
+    out.leave = s.camp.use() && !K.riding && Math.hypot(tm.pos.x - home.x, tm.pos.z - home.z) < 0.01 && K.bots.length === 0 && K.netState() === null
+    return out
+  })
+  expect(r).toEqual({ post: true, ownSpot: true, clean: true, bumpRule: true, rimRule: true, visit: true, bots: true, inRing: true, bumped: true, prompt: true, net: true, friend: true, friendBump: true, farIgnored: true, friendGone: true, save: true, leave: true })
+})
