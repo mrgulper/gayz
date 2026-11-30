@@ -632,9 +632,10 @@ function design(kind) {
 }
 
 // A new monster of `kind`, `height` world units for a regular zombie's
-// height. -> { root, materials, kind, body, screaming, update(dt, moveLen),
-// dispose() }.
-export function makeMonster(kind, height) {
+// height. -> { root, materials, kind, body, nodes, screaming,
+// update(dt, moveLen), dispose() }. opts.see: see-through from the start
+// (a Zombie Maker zombie that sneaks, ZombieMaker.js).
+export function makeMonster(kind, height, opts = {}) {
   const pics = kindPictures()
   const root = new THREE.Group()
   const scale = new THREE.Group()
@@ -647,7 +648,7 @@ export function makeMonster(kind, height) {
     const m = glow ? new THREE.MeshBasicMaterial({ map: pics[pic] }) : new THREE.MeshLambertMaterial({ map: pics[pic], emissive: 0x000000 })
     // A kind that fades (the lurker) is see-through from the start, so
     // fading it is only an opacity change (no shader rebuild).
-    if (MONSTER_KINDS[kind]?.see) m.transparent = true
+    if (MONSTER_KINDS[kind]?.see || opts.see) m.transparent = true
     materials.push(m)
     return m
   }
@@ -673,6 +674,7 @@ export function makeMonster(kind, height) {
     // The scaled body (the lurker's crouch squashes it) and the
     // screamer's yell - both set by ZombieTricks.js.
     body: scale,
+    nodes,
     screaming: false,
     // moveLen: how fast it's going (blocks/s).
     update(dt, moveLen) {

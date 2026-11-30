@@ -2674,6 +2674,9 @@ html:is(.ui-theme-old, .ui-theme-clean) #crate-purchase-box #crate-purchase-conf
 #horde-bar .horde-kind-cost::before { content: '● '; color: #6fd84a; }
 #horde-bar .horde-kind.on, #horde-role button.on { border-color: #b070ff; background: rgba(160, 64, 255, 0.35); }
 #horde-bar .horde-kind.poor { opacity: 0.45; }
+/* Homemade zombies (ZombieMaker.js): long names cut short, a pink edge. */
+#horde-bar .horde-kind-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#horde-bar .horde-kind-mine { border-color: rgba(255, 154, 213, 0.6); }
 #horde-bar .horde-tip, #horde-role .horde-role-keys { margin-top: 7px; font-size: 13px; opacity: 0.8; }
 #horde-role .horde-role-title { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; }
 #horde-role .horde-role-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }

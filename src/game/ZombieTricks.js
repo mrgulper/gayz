@@ -22,7 +22,7 @@
 // zombie's hidden / screaming state (zombieSnapshot `hd` / `ys`) and only
 // draw it (look()). The puddles, like the burst itself, are the host's.
 import * as THREE from 'three'
-import { MONSTER_KINDS } from './ZombieKinds.js'
+import { traitsOf } from './ZombieMaker.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 
@@ -85,7 +85,7 @@ export class ZombieTricks {
   // One zombie's trick for this frame (the host / alone). player: who
   // it's after. -> its speed multiplier.
   tick(zb, dt, player) {
-    const kind = MONSTER_KINDS[zb.kind]
+    const kind = traitsOf(zb)
     let pace = 1
     if (zb.called > 0) {
       zb.called -= dt
@@ -178,8 +178,8 @@ export class ZombieTricks {
   look(zb, dt) {
     const m = zb.monster
     if (!m) return
-    if (MONSTER_KINDS[zb.kind]?.scream) m.screaming = zb.yell > 0
-    if (!MONSTER_KINDS[zb.kind]?.hides) return
+    if (traitsOf(zb)?.scream) m.screaming = zb.yell > 0
+    if (!traitsOf(zb)?.hides) return
     const hidden = zb.hidden !== false
     const want = hidden ? (zb.cover ? HIDE_COVER : HIDE_OPEN) : 1
     const k = 1 - Math.exp(-(hidden ? 3 : 12) * dt)
@@ -194,7 +194,7 @@ export class ZombieTricks {
 
   // A bloater burst (BuildSurvival._burst): a slime puddle under it.
   burst(z) {
-    if (!MONSTER_KINDS[z.kind]?.slime) return
+    if (!traitsOf(z)?.slime) return
     const B = this.s.B
     const ground = this.s._groundUnder?.(z.x, z.y + 0.5, z.z) ?? z.y
     const mesh = new THREE.Mesh(

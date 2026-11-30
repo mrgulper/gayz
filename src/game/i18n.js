@@ -127,6 +127,10 @@ import fashionEn from './i18n/fashion-en.js'
 import fashionZh from './i18n/fashion-zh.js'
 import fashionHi from './i18n/fashion-hi.js'
 import fashionEs from './i18n/fashion-es.js'
+import makerEn from './i18n/maker-en.js'
+import makerZh from './i18n/maker-zh.js'
+import makerHi from './i18n/maker-hi.js'
+import makerEs from './i18n/maker-es.js'
 import dmModesEn from './i18n/dmmodes-en.js'
 import dmModesZh from './i18n/dmmodes-zh.js'
 import dmModesHi from './i18n/dmmodes-hi.js'
@@ -287,6 +291,10 @@ Object.assign(en, fashionEn)
 Object.assign(zh, fashionZh)
 Object.assign(hi, fashionHi)
 Object.assign(es, fashionEs)
+Object.assign(en, makerEn)
+Object.assign(zh, makerZh)
+Object.assign(hi, makerHi)
+Object.assign(es, makerEs)
 Object.assign(en, dmModesEn)
 Object.assign(zh, dmModesZh)
 Object.assign(hi, dmModesHi)

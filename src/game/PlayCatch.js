@@ -196,6 +196,8 @@ export class PlayCatch {
   // and then it's gone from the game (no kill, but the wave counts it).
   _rollZombie(z) {
     const s = this.s
+    // Homemade ones (ZombieMaker.js) always break free.
+    if (z.custom) return false
     const c = this._zombieCreature(z)
     if (Math.random() >= catchChance(c.r, c.b)) return false
     if (s._toSpawn > 0 && !z.extra) s._toSpawn--

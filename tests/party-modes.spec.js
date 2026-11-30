@@ -2519,7 +2519,8 @@ test('Horde Boss', async ({ page }) => {
     pm.update(0.05)
     out.survivorsWin = pm.phase === 'end' && pm.winner === 's' && H.won()
     await stop()
-    // --- Being the Boss ---
+    // --- Being the Boss (with one homemade zombie, ZombieMaker.js) ---
+    localStorage.setItem('gayz-my-zombies', JSON.stringify([{ id: 'mtest1', name: 'Bob', body: 'blob', color: '#3a6ab3', hat: 'cone', build: 'w', sp: 4, hp: 1, hit: 1, special: '', waves: false }]))
     localStorage.setItem('gayz.hordeBossRole', 'boss')
     s = await start('hordeBoss')
     pm = s.party
@@ -2530,7 +2531,8 @@ test('Horde Boss', async ({ page }) => {
     const cam = s.bm.camera
     out.topCam = Math.abs(cam.position.y / s.B - (196 + 24)) < 0.5
     const bar = document.getElementById('horde-bar')
-    out.bar = !!bar && bar.style.display !== 'none' && bar.querySelectorAll('.horde-kind').length === 3 && document.body.classList.contains('horde-boss')
+    out.bar = !!bar && bar.style.display !== 'none' && bar.querySelectorAll('.horde-kind').length === 4 && document.body.classList.contains('horde-boss')
+    out.mineButton = bar.querySelectorAll('.horde-kind')[3].textContent.includes('Bob')
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))
     out.key3 = H.kind === 2
     bar.querySelectorAll('.horde-kind')[0].click()
@@ -2543,6 +2545,29 @@ test('Horde Boss', async ({ page }) => {
     H._dropAt = 0
     out.click = H.click() === true && H.zombies.length === 1 && Math.abs(H.zombies[0].x - (pm.home.x - 10)) < 0.01
     out.noBullet = s.tryFire() === false
+    // My homemade zombie: key 4, its own body and speed, sent with its code.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }))
+    out.key4 = H.kind === 3
+    H.goo = 100
+    H._dropAt = 0
+    H._cam.x = pm.home.x - 5
+    H.click()
+    const mine = H.zombies[1]
+    H.update?.(0.05)
+    H._drawZombies(0.05)
+    out.mineDrop = !!mine && mine.cz === 'blob.3a6ab3.cone.w.411.0' && H.goo === 75 && !!mine.mon && H.kd(3, mine.cz).speed > 4
+    // A guest Boss's homemade drop (hd + kind_x_z_code), and the sync.
+    pm.remoteHit({ id: `hd3_${pm.home.x - 12}_${pm.home.z + 12}_skinny.b3352a.x.t.211.2`, by: H.boss })
+    out.guestMine = H.zombies.length === 3 && H.zombies[2].cz === 'skinny.b3352a.x.t.211.2'
+    const snap2 = JSON.parse(JSON.stringify(pm.snapshot())).x
+    out.snapString = typeof snap2.hz === 'string' && snap2.hc.split('|').length === 2
+    const zs2 = H.zombies
+    H.zombies = []
+    H.apply(snap2)
+    out.applyMine = H.zombies.length === 3 && H.zombies.filter((z) => z.cz).length === 2
+    H.zombies.forEach((z) => H._dropMesh(z))
+    H.zombies = zs2
+    localStorage.removeItem('gayz-my-zombies')
     // Everyone down: the Boss (me) wins.
     for (const p of pm._people()) if (p.id !== H.boss) pm.out.add(p.id)
     pm.update(0.05)
