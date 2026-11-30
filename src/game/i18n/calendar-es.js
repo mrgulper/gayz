@@ -1,0 +1,23 @@
+// December Door Calendar text (CampCalendar.js, 2026-11-29), merged over es.js.
+export default {
+  calSign: 'Calendario de diciembre',
+  calPrompt: 'Pulsa {key:use} para ver el calendario de diciembre',
+  calPromptReady: 'Pulsa {key:use} para abrir el calendario de diciembre ({n} listas)',
+  calTitle: 'Calendario de puertas de diciembre',
+  calNote: 'Una puerta al día del 1 al 24 de diciembre. ¿Te perdiste una? Sigue abierta hasta el 31 de diciembre.',
+  calNoteTease: 'Las puertas se abren el 1 de diciembre. ¡Vuelve entonces!',
+  calOpenMe: '¡Abrir!',
+  calLocked: 'Cerrada',
+  calLockedDay: 'Se abre el {n} de diciembre',
+  calFoot: '{n} de {max} puertas abiertas',
+  calGiftCoins: '{n} monedas',
+  calGiftCandy: '{n} caramelos',
+  calGiftPotion: 'Una poción',
+  calGiftHat: 'Cuernos de reno',
+  calWonCoins: 'Calendario: ¡{n} monedas!',
+  calWonPotion: 'Calendario: ¡una poción! Está en tu bolsa.',
+  calWonCandy: 'Calendario: ¡{n} caramelos!',
+  calWonHat: 'Calendario: ¡el gorro de cuernos de reno! Póntelo desde el inventario.',
+  cosmeticReindeerAntlers: 'Cuernos de reno',
+  cosmeticNeedCalendar: 'Bloqueado: detrás de la puerta 24 del calendario de diciembre',
+}

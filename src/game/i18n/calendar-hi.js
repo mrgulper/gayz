@@ -1,0 +1,23 @@
+// December Door Calendar text (CampCalendar.js, 2026-11-29), merged over hi.js.
+export default {
+  calSign: 'दिसंबर कैलेंडर',
+  calPrompt: 'दिसंबर कैलेंडर देखने के लिए {key:use} दबाएँ',
+  calPromptReady: 'दिसंबर कैलेंडर खोलने के लिए {key:use} दबाएँ ({n} तैयार)',
+  calTitle: 'दिसंबर दरवाज़ा कैलेंडर',
+  calNote: '1 से 24 दिसंबर तक हर दिन एक दरवाज़ा। कोई छूट गया? वह 31 दिसंबर तक खुला रहता है।',
+  calNoteTease: 'दरवाज़े 1 दिसंबर को खुलेंगे। तब वापस आना!',
+  calOpenMe: 'खोलो!',
+  calLocked: 'बंद',
+  calLockedDay: '{n} दिसंबर को खुलेगा',
+  calFoot: '{max} में से {n} दरवाज़े खुले',
+  calGiftCoins: '{n} सिक्के',
+  calGiftCandy: '{n} कैंडी',
+  calGiftPotion: 'एक पोशन',
+  calGiftHat: 'हिरन के सींग',
+  calWonCoins: 'कैलेंडर: {n} सिक्के!',
+  calWonPotion: 'कैलेंडर: एक पोशन! यह तुम्हारे बैग में है।',
+  calWonCandy: 'कैलेंडर: {n} कैंडी!',
+  calWonHat: 'कैलेंडर: हिरन के सींग वाली टोपी! इसे इन्वेंटरी से पहनो।',
+  cosmeticReindeerAntlers: 'हिरन के सींग',
+  cosmeticNeedCalendar: 'लॉक: दिसंबर कैलेंडर के दरवाज़े 24 के पीछे',
+}
