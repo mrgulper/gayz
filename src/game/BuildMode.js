@@ -2518,6 +2518,16 @@ export class BuildMode {
       return
     }
     if (this.tryMode.active) {
+      // Flying the Scout Drone (ScoutDrone.js): the keys fly it, your body
+      // stands still; the game's frame goes on round your body, then the
+      // camera goes back into the drone.
+      const drone = this.survival.drone
+      if (drone?.active) {
+        drone.update(dt, this._keys)
+        this.survival.update(dt)
+        drone.after()
+        return
+      }
       // Knocked down in Couch Co-op (CouchCoop.js): no walking until revived.
       this.tryMode.update(dt, this.survival.couch?.p1Down ? NO_KEYS : this._keys)
       this.survival.update(dt)
@@ -2734,7 +2744,9 @@ export class BuildMode {
     this.renderer.info.reset()
     // Third person: the camera steps out for this drawing only (and a
     // death replay circles your body - DeathReplay.js).
-    const restoreView = this.survival?.replay?.applyView(this.camera) || this.tryMode.applyView()
+    // (Not from the Scout Drone - the camera's in the drone.)
+    const droneUp = !!this.survival?.drone?.active
+    const restoreView = this.survival?.replay?.applyView(this.camera) || (droneUp ? null : this.tryMode.applyView())
     // An earthquake (or an impact) shakes the view (Disasters.js).
     const restoreShake = this.sky.disasters?.beforeRender(this.camera)
     this.renderer.render(this.scene, this.camera)
@@ -2753,6 +2765,8 @@ export class BuildMode {
       }
       return
     }
+    // The Scout Drone's view: no hand.
+    if (droneUp) return
     // A block held from the game's inventory is drawn in the hand instead.
     const held = this.tryMode.active && this.survival?.active ? this.survival.holding : null
     if (this.survival?.replay?.active) {

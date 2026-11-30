@@ -455,6 +455,90 @@ test('the Lasso ropes, drags and yanks zombies and catches animals', async ({ pa
   expect(r.weapon).toBe('lasso')
 })
 
+// Scout Drone (2026-11-29, ten ideas batch 6): L sends your view up into a
+// drone. It flies (not through blocks, on a leash), your body stays and
+// zombies still go for it, no shooting; it marks zombies + loot, zombies
+// knock it down, the battery runs out and charges back.
+test('the Scout Drone flies, marks zombies, gets knocked down and runs flat', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    document.querySelector('#play-weapon-pick [data-play-weapon]')?.click()
+    // Waves off: only our own zombies.
+    s.zombies.length = 0
+    const d = s.drone
+    const out = {}
+    const body = bm.tryMode.pos.clone()
+    s.onKeyDown('KeyL')
+    out.up = d.active && !!document.querySelector('#drone-hud') && document.querySelector('#drone-hud').style.display !== 'none'
+    // Fly forward (up first, clear of the ground) for a game second.
+    bm._yaw = 0
+    bm._pitch = 0
+    const start = d.pos.clone()
+    bm._keys.add('Space')
+    for (let i = 0; i < 10; i++) bm.update(0.05)
+    bm._keys.delete('Space')
+    bm._keys.add('KeyW')
+    for (let i = 0; i < 20; i++) bm.update(0.05)
+    bm._keys.delete('KeyW')
+    out.moved = d.pos.distanceTo(start) > 2
+    out.camInDrone = Math.abs(bm.camera.position.x / s.B - d.pos.x) < 0.01 && Math.abs(bm.camera.position.z / s.B - d.pos.z) < 0.01
+    out.bodyStays = Math.hypot(bm.tryMode.pos.x - body.x, bm.tryMode.pos.z - body.z) < 0.3
+    out.zombiesSeeBody = s.bodyPos() === bm.tryMode.pos
+    s._nextShotAt = 0
+    out.noShooting = s.tryFire() === false
+    // On a leash: flying on and on stops at 40 blocks.
+    d._vel.set(0, 0, 0)
+    const sky = d.pos.clone()
+    bm._keys.add('KeyW')
+    for (let i = 0; i < 140; i++) d.update(0.05, bm._keys)
+    bm._keys.delete('KeyW')
+    out.leash = d.active && d.pos.distanceTo(bm.tryMode.pos) <= 40.01 && d.pos.distanceTo(sky) > 3
+    // A zombie near it gets marked.
+    const zm = { id: 990201, x: d.pos.x + 6, y: d.pos.y - 1, z: d.pos.z, size: 1, health: 100, maxHealth: 100, vx: 0, vz: 0, group: { visible: true } }
+    s.zombies.push(zm)
+    d._scanIn = 0
+    d.update(0.05, new Set())
+    d.tick(0.05)
+    out.marked = d.shown >= 1 && d._marks.has(zm)
+    // Zombies right under it swat it: three hits and it's down.
+    zm.x = d.pos.x
+    zm.z = d.pos.z
+    zm.y = d.pos.y - 1.5
+    for (let i = 0; i < 3 && d.active; i++) {
+      d._hitCool = 0
+      d.pos.set(zm.x, zm.y + 1.5, zm.z)
+      d._swats(0.05)
+    }
+    out.down = !d.active && d.battery === 0
+    out.camBack = Math.abs(bm.camera.position.x / s.B - bm.tryMode.pos.x) < 0.01
+    // The marker stays after landing.
+    d.tick(0.05)
+    out.markStays = d.shown >= 1
+    // Empty: can't go up until it charges.
+    d.toggle()
+    out.lowBlocked = !d.active
+    d.tick(0.1)
+    for (let i = 0; i < 400; i++) d.tick(0.1)
+    out.charged = d.battery === 1
+    // A full battery runs flat in the air.
+    d.toggle()
+    out.upAgain = d.active
+    d.battery = 0.001
+    d.update(0.1, new Set())
+    out.flat = !d.active
+    s.zombies.length = 0
+    d.clear()
+    out.cleared = d.shown === 0 && d.battery === 1
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
 test('View Distance hides far chunks and zombies are drawn in one batch', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await page.evaluate(() => {

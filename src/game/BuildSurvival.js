@@ -136,6 +136,7 @@ import { zombieHat, zombieCape, makeHat, disposeHat, poseZombieLimbs, GOOF_CHANC
 import { speechBubble, disposeBubble, fadeBubble, bubbleSeconds } from './SpeechBubble.js'
 import { ZombieTranslator, toggleTranslator } from './ZombieTranslator.js'
 import { PlayLasso } from './PlayLasso.js'
+import { ScoutDrone } from './ScoutDrone.js'
 import { SHOOT_THROUGH } from './SpecialBlocks.js'
 import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
@@ -593,6 +594,9 @@ export class BuildSurvival {
     // The Lasso's rope (PlayLasso.js).
     if (!this.lasso) this.lasso = new PlayLasso(this)
     this.lasso.clear()
+    // The Scout Drone (ScoutDrone.js): full battery, no markers.
+    if (!this.drone) this.drone = new ScoutDrone(this)
+    this.drone.clear()
     // Winter snowballs (Snowballs.js, 2026-11-01).
     if (!this.snowballs) this.snowballs = new Snowballs(this)
     this.snowballs.clear()
@@ -919,6 +923,7 @@ export class BuildSurvival {
     this.throws?.clear()
     this.translator?.clear()
     this.lasso?.clear()
+    this.drone?.clear()
     this.catcher?.clear()
     this.hpBars?.clear()
     this.animals?.clear()
@@ -1676,6 +1681,8 @@ export class BuildSurvival {
   tryFire() {
     if (!this.active || this.dead) return true
     if (this._picking || this.couch?.p1Down) return false
+    // Flying the Scout Drone: no shooting (ScoutDrone.js).
+    if (this.drone?.active) return false
     // Deathmatch's kill cam: no shooting until you respawn.
     if (this.party?.ext?.noFire?.()) return false
     // Spin ring games have no gun: the click spreads the ring (SpinRing.js)
@@ -2587,6 +2594,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('bingo')) this.bingo?.toggle()
     else if (code === getKeyFor('saveClip')) this.clips?.save()
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
+    else if (code === getKeyFor('drone')) this.drone?.toggle()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
   }
 
@@ -3819,6 +3827,7 @@ export class BuildSurvival {
   }
 
   _die(won = false) {
+    this.drone?.land('quiet')
     this.kart?.leave()
     this.vehicles?.leave(true)
     // A Bed you slept in brings you back once (BuildSpecials.js).
@@ -4002,6 +4011,7 @@ export class BuildSurvival {
     this.throws?.update(Math.min(dt, 0.1))
     this.translator?.update(Math.min(dt, 0.1))
     this.lasso?.update(Math.min(dt, 0.1))
+    this.drone?.tick(dt)
     this.snowballs?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))

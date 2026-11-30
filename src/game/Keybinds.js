@@ -60,6 +60,9 @@ export const ACTIONS = [
   // Zombie Translator on/off (ZombieTranslator.js, 2026-11-29) - same as
   // Settings > Gameplay > Zombie Translator.
   { id: 'translator', defaultKey: 'KeyU', labelKey: 'actionTranslator' },
+  // Scout Drone up / back (ScoutDrone.js, 2026-11-29; L is only the Map
+  // Editor's line tool).
+  { id: 'drone', defaultKey: 'KeyL', labelKey: 'actionDrone' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound
