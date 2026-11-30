@@ -21,13 +21,14 @@ import { loadBook, BOOK_IDS, bookName } from './ZombieBook.js'
 import { itemIconCanvas, itemName } from './PlayInventory.js'
 import { openScreen } from './CampScreen.js'
 import { loadFossils, fossilCounts, DINO_IDS, PARTS, dinoName } from './Fossils.js'
+import { loadTitanBadges } from './TitanBoss.js'
 
 export const KEY = 'gayz-museum'
 export const WIDE = 6
 const DEEP = 2
 const USE_R = 2.2
 export const EXHIBITS = ['goldenFish', 'oldBoot', 'treasureMap', 'jetpack', 'metalDetector', 'potionGiant', 'potionInvis', 'candy']
-export const BOSSES = ['waveBoss', 'dungeonBoss', 'dragon']
+export const BOSSES = ['waveBoss', 'dungeonBoss', 'dragon', 'titan']
 const STATUES_SHOWN = 10
 
 export function loadMuseum() {
@@ -144,11 +145,11 @@ export class CampMuseum {
     })
     // Hall of Bosses (right): plaques on the back wall.
     BOSSES.forEach((id, i) => {
-      const x = 1.45 + i * 0.55
+      const x = 1.3 + i * 0.45
       const won = mus.bosses.includes(id)
-      box(0.5, 0.8, 0.08, won ? 0xffcf3a : 0x3a3a3a, x, 1.8, 0.25, { emissive: won ? 0x3a2a00 : 0 })
+      box(0.42, 0.8, 0.08, won ? 0xffcf3a : 0x3a3a3a, x, 1.8, 0.25, { emissive: won ? 0x3a2a00 : 0 })
       const lab = makeLabel(won ? t(`museumBoss_${id}`) : '???', 256, 36, won ? '#3a2400' : '#bbbbbb')
-      lab.scale.set(0.5 * B, 0.2 * B, 1)
+      lab.scale.set(0.42 * B, 0.2 * B, 1)
       lab.position.set(x * B, 1.8 * B, 0.31 * B)
       g.add(lab)
     })
@@ -209,6 +210,9 @@ export class CampMuseum {
         section(t('museumStatues', { n: n.statues, max: n.statuesMax }), BOOK_IDS.map((id) => [bookName(id), !!book[id]]))
         section(t('museumCases', { n: n.items, max: n.itemsMax }), EXHIBITS.map((id) => [itemName(id), mus.items.includes(id)]))
         section(t('museumBosses', { n: n.bosses, max: n.bossesMax }), BOSSES.map((id) => [t(`museumBoss_${id}`), mus.bosses.includes(id)]))
+        // Titan Weekend badges (TitanBoss.js): one per weekend a Titan fell.
+        const titanBadges = loadTitanBadges()
+        if (titanBadges.length) section(t('titanBadges', { n: titanBadges.length }), titanBadges.slice().reverse().map((w) => [t('titanBadge', { date: w }), true]))
         // The Fossil Hall (Fossils.js / CampFossils.js): bones found, and a visit.
         const fos = loadFossils()
         const fc = fossilCounts(fos)

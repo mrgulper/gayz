@@ -344,6 +344,7 @@ export class PlayNet {
       // The Zombie Train, the dragon and the UFO (null = none now).
       body.train = s.train?.snapshot() || null
       body.dragon = s.dragon?.snapshot() || null
+      body.titan = s.titan?.snapshot() || null
       body.ufo = s.ufo?.snapshot() || null
       const esc = s.escape?.snapshot?.()
       if (esc) body.esc = esc
@@ -521,6 +522,7 @@ export class PlayNet {
       if (res.td) s.td?.applySnapshot(res.td)
       s.train?.applySnapshot(res.train || null)
       s.dragon?.applySnapshot(res.dragon || null)
+      s.titan?.applySnapshot(res.titan || null)
       s.ufo?.applySnapshot(res.ufo || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }

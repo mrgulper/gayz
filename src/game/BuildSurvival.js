@@ -87,6 +87,7 @@ import { ZombieLearning } from './ZombieLearning.js'
 import { NemesisZombie } from './NemesisZombie.js'
 import { PaceTuning } from './PaceTuning.js'
 import { DragonBoss } from './DragonBoss.js'
+import { TitanBoss } from './TitanBoss.js'
 import { Graveyard } from './Graveyard.js'
 import { Lighthouse } from './Lighthouse.js'
 import { PackLeaderWorld } from './PackLeaderWorld.js'
@@ -638,6 +639,9 @@ export class BuildSurvival {
     this.ufo.clear()
     if (!this.dragon) this.dragon = new DragonBoss(this)
     this.dragon.clear()
+    // Titan Weekend (TitanBoss.js): a giant boss on Saturdays and Sundays.
+    if (!this.titan) this.titan = new TitanBoss(this)
+    this.titan.clear()
     // Idea list 10 (2026-11-09): the Zombie Blimp (a world event), Zombie
     // Bingo and Pizza Delivery (ZombieBlimp.js, ZombieBingo.js,
     // PizzaDelivery.js).
@@ -957,6 +961,7 @@ export class BuildSurvival {
     this.carts?.clear()
     this.ufo?.clear()
     this.dragon?.clear()
+    this.titan?.clear()
     this.blimp?.clear()
     this.bingo?.clear()
     this.clips?.end()
@@ -1791,6 +1796,11 @@ export class BuildSurvival {
     }
     // The dragon (DragonBoss.js) is shot like a big zombie.
     if (this.dragon?.shoot(center, reach, damage)) {
+      this._hitFeedback({ amount: damage, boss: true })
+      return true
+    }
+    // ...and so is the Titan (TitanBoss.js).
+    if (this.titan?.shoot(center, reach, damage)) {
       this._hitFeedback({ amount: damage, boss: true })
       return true
     }
@@ -4123,6 +4133,7 @@ export class BuildSurvival {
     if (net && !net.isHost) {
       if (this.train?.mirror) this.train.update(dt)
       this.dragon?.mirrorUpdate(dt)
+      this.titan?.mirrorUpdate(dt)
       this.ufo?.mirrorUpdate(dt)
     }
     else if ((playing || net) && !this._noAnimals) this.animals?.update(dt)
@@ -4334,6 +4345,7 @@ export class BuildSurvival {
     }
     if (this._extract && this._updateExtraction(dt)) return
     if (!this.td) this.events?.update(dt)
+    this.titan?.update(dt)
     this.siege?.update(dt)
     this.bloodMoon?.update()
     this.survivors?.update(dt)
@@ -4701,6 +4713,11 @@ export class BuildSurvival {
       // A guest's shot at the dragon, and Escape Rooms' messages.
       if (h.id === 'x1') {
         this.dragon?.remoteHit(h)
+        continue
+      }
+      // ...and at the Titan (TitanBoss.js).
+      if (h.id === 'x2') {
+        this.titan?.remoteHit(h)
         continue
       }
       if (String(h.id)[0] === 'e') {
