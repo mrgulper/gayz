@@ -16,7 +16,7 @@ Gaymi's answers (2026-11-29):
 
 1. DONE **December Door Calendar** - FIRST (must be live by Dec 1). 24 doors at camp, Dec 1-24, one gift each (mix above), missed doors open until Dec 31. Saved on the device + Cloud Save.
 2. DONE **Slingshot + Zombie Translator** - slingshot: free weak weapon, pebbles bounce off walls and knock zombies back. Translator: a gadget/toggle that shows funny speech bubbles over zombies.
-3. **Sky Lanterns** - release a glowing lantern with a typed message (40 letters, filtered); friends nearby see it float up and can read it (server sync like fireworks `fw`).
+3. DONE **Sky Lanterns** - release a glowing lantern with a typed message (40 letters, filtered); friends nearby see it float up and can read it (server sync like fireworks `fw`).
 4. **Lasso** - throw a rope: pull a zombie toward you or drag it away; catch an animal without a trap.
 5. **Camp Board Games** - a table at the Plaza: Checkers, Connect Four, Tic-Tac-Toe. Vs a bot, or vs another player at the table on a server.
 6. **Scout Drone** - fly a small drone (you steer, body stays), marks zombies and loot, battery runs out, zombies can knock it down.

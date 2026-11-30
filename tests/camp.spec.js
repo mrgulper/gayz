@@ -1386,3 +1386,62 @@ test('December Door Calendar: doors open by date, gifts, saved, hat on door 24',
   })
   expect(r).toEqual({ phases: true, rule: true, board: true, ready: true, doors: true, coins: true, candy: true, shown: true, saved: true, once: true, ready3: true, late: true, nextYear: true, oneYearKept: true, clean: true, broken: true })
 })
+
+// Ten ideas batch 3 (2026-11-29): the camp Sky Lantern table - type a
+// message (40 letters, rude words swapped), release it, it floats up and
+// fades; players nearby get the same lantern with the sender's name.
+test('Sky Lanterns: type a message, release it, others nearby can read it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.lanterns; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const S = s.camp.lanterns
+    const L = S.lib
+    const out = { table: !!S?.group }
+    // Cleaning: 40 letters, control characters gone, rude words swapped.
+    out.cut = Array.from(L.cleanMessage('x'.repeat(60))).length === 40
+    out.ctrl = L.cleanMessage('hi\u0000\nthere  ') === 'hi there'
+    out.rude = L.cleanMessage('this is shit') === 'this is crap'
+    out.bad = L.cleanSl({ n: 1, m: '   ', x: 0, z: 0 }) === null && L.cleanSl({ n: 'a', m: 'hi', x: 0, z: 0 }) === null && L.cleanSl(null) === null
+    // The screen: empty = no Release; type, Release.
+    S.open()
+    const input = document.querySelector('#camp-screen .sl-input')
+    const go = document.querySelector('#camp-screen .sl-release')
+    out.emptyOff = !!input && input.maxLength === 40 && go.disabled
+    input.value = 'Happy holidays!'
+    input.dispatchEvent(new Event('input'))
+    out.typedOn = !go.disabled
+    go.click()
+    out.closed = !document.querySelector('#camp-screen')
+    out.flying = S.sky.length === 1 && S.sky[0].msg === 'Happy holidays!' && S.sky[0].local
+    const net = S.netState()
+    out.net = net?.n === 1 && net.m === 'Happy holidays!'
+    const y0 = S.sky[0].y
+    for (let i = 0; i < 100; i++) S.update(0.05)
+    out.rose = S.sky[0].y > y0 + 2
+    // Too soon for a second one.
+    out.wait = S.release('again') === false && S.waitLeft() > 0
+    for (let i = 0; i < 500; i++) S.update(0.1)
+    out.gone = S.sky.length === 0 && S.netState() === null
+    out.again = S.release('again') === true
+    // Someone else's: shows once with their name; far, first sync or muted don't.
+    for (const l of [...S.sky]) S._drop(l)
+    const m = S._mid()
+    const sl = L.cleanSl({ n: 3, m: 'hello shit', x: m.x, z: m.z })
+    out.cleanedIn = sl?.m === 'hello crap'
+    S.remote('p2', sl, { nick: 'Pal' })
+    out.remote = S.sky.length === 1 && S.sky[0].nick === 'Pal' && !S.sky[0].local
+    S.remote('p2', sl, { nick: 'Pal' })
+    out.once = S.sky.length === 1
+    S.remote('p3', L.cleanSl({ n: 1, m: 'far', x: m.x + 500, z: m.z }))
+    S.remote('p4', sl, { skip: true })
+    S.remote('p5', sl, { muted: true })
+    out.notOthers = S.sky.length === 1
+    return out
+  })
+  expect(r).toEqual({ table: true, cut: true, ctrl: true, rude: true, bad: true, emptyOff: true, typedOn: true, closed: true, flying: true, net: true, rose: true, wait: true, gone: true, again: true, cleanedIn: true, remote: true, once: true, notOthers: true })
+})
