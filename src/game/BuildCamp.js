@@ -40,6 +40,7 @@ import { CampFossils } from './CampFossils.js'
 import { CampStand } from './CampStand.js'
 import { CampFireworks } from './CampFireworks.js'
 import { CampLanterns } from './CampLanterns.js'
+import { CampBoardGames } from './CampBoardGames.js'
 import { CampCalendar } from './CampCalendar.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -171,6 +172,8 @@ export class BuildCamp {
     this.fireworks = null
     this.lanterns?.dispose()
     this.lanterns = null
+    this.boardGames?.dispose()
+    this.boardGames = null
     this.calendar?.dispose()
     this.calendar = null
     this.lab = null
@@ -218,6 +221,8 @@ export class BuildCamp {
     if (this.fireworks?.use()) return true
     // The Sky Lantern table (CampLanterns.js).
     if (this.lanterns?.use()) return true
+    // The Board Games table (CampBoardGames.js).
+    if (this.boardGames?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -312,6 +317,10 @@ export class BuildCamp {
       this.lanterns = new CampLanterns(this)
       this.lanterns.build(taken)
       if (this.lanterns.spot) taken.push({ ...this.lanterns.spot, wide: 1 })
+      // The Board Games table, as close to the Plaza booth as fits (CampBoardGames.js, 2026-11-29).
+      this.boardGames = new CampBoardGames(this)
+      this.boardGames.build(taken, this.plaza?.spot || null)
+      if (this.boardGames.spot) taken.push({ ...this.boardGames.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -328,6 +337,7 @@ export class BuildCamp {
     this.fireworks?.update(dt)
     this.calendar?.update(dt)
     this.lanterns?.update(dt)
+    this.boardGames?.update(dt)
     if (this.fossils?.inside) {
       if (this._prompt && this._promptFor !== 'fossils') {
         this._promptFor = 'fossils'
@@ -355,8 +365,9 @@ export class BuildCamp {
     const fw = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !this.s.shop?.panelOpen && !!this.fireworks?.near()
     const cal = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !this.s.shop?.panelOpen && !!this.calendar?.near()
     const sl = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !this.s.shop?.panelOpen && !!this.lanterns?.near()
+    const bg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.boardGames?.near()
     if (this._prompt) {
-      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl ? 'block' : 'none'
+      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl || bg ? 'block' : 'none'
       if (npc && this._promptFor !== npc.id) {
         this._promptFor = npc.id
         this._prompt.textContent = t('campTalk', { name: t(`campNpc_${npc.id}`) })
@@ -393,6 +404,9 @@ export class BuildCamp {
       } else if (sl && this._promptFor !== 'lanterns') {
         this._promptFor = 'lanterns'
         this._prompt.textContent = t('slPrompt')
+      } else if (bg && this._promptFor !== 'boardGames') {
+        this._promptFor = 'boardGames'
+        this._prompt.textContent = t('bgPrompt')
       }
     }
   }
