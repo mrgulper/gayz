@@ -103,7 +103,7 @@ export class WorldEvents {
   // Every frame (alone or the host).
   update(dt) {
     const s = this.s
-    if (!s.cfg.noZombies && s.wave >= EVENT_FROM_WAVE && !this._run) {
+    if (!s.cfg.noZombies && !s.raid && s.wave >= EVENT_FROM_WAVE && !this._run) {
       this._next -= dt
       if (this._next <= 0) {
         // The pirate ship only comes when the open sea is close.

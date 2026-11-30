@@ -1348,6 +1348,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'build-mode-publish-btn-label': 'buildModePublishBtn',
   'build-mode-browse-btn-label': 'buildModeBrowseBtn',
   'build-mode-gallery-btn-label': 'buildModeGalleryBtn',
+  'build-mode-camp-btn-label': 'campSetBtn',
   'build-mode-exit-btn-label': 'buildModeExitBtn',
   'community-maps-empty': 'shareEmpty',
   'community-maps-close-btn': 'communityBuildsCloseBtn',

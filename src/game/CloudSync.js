@@ -1052,7 +1052,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['kind', 'fromUid', 'fromNickname', 'day', 'coins', 'item', 'itemCount', 'stat', 'target', 'note', 'sentAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.kind in ['gift', 'challenge']
+        && request.resource.data.kind in ['gift', 'challenge', 'raid']
         && mailId == request.resource.data.kind + '_' + request.auth.uid + '_' + request.resource.data.day
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
@@ -1067,8 +1067,31 @@ service cloud.firestore {
           || (request.resource.data.kind == 'challenge'
               && request.resource.data.coins == 0 && request.resource.data.item == '' && request.resource.data.itemCount == 0
               && request.resource.data.stat in ['waves', 'kills']
-              && request.resource.data.target >= 1 && request.resource.data.target <= 100000));
+              && request.resource.data.target >= 1 && request.resource.data.target <= 100000)
+          || (request.resource.data.kind == 'raid'
+              && exists(/databases/$(database)/documents/camps/$(toUid))
+              && request.resource.data.item == '' && request.resource.data.itemCount == 0 && request.resource.data.target == 0
+              && ((request.resource.data.stat == 'held' && request.resource.data.coins == 100)
+                || (request.resource.data.stat == 'won' && request.resource.data.coins == 0))));
       allow update: if false;
+    }
+
+    // My Camp (CampRaid.js, 2026-11-30): your camp build, which friends
+    // raid while you're away. Anyone signed in can read one (like shared
+    // maps); only you write or delete yours. A raid's result goes to your
+    // Friend Mail as kind 'raid' (rules above).
+    match /camps/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'name', 'data', 'blockCount', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'name', 'data', 'blockCount', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.data is string && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 900000
+        && request.resource.data.blockCount is int && request.resource.data.blockCount >= 0 && request.resource.data.blockCount <= 200000
+        && request.resource.data.updatedAt is int;
     }
 
     // Profile Guestbook (SocialNotes.js, 2026-11-20): anyone signed in can
@@ -2290,6 +2313,26 @@ export async function fetchFriendMail(uid, n = 20) {
   const q = fsMod.query(fsMod.collection(db, 'friendMail', uid, 'inbox'), fsMod.orderBy('sentAt', 'desc'), fsMod.limit(n))
   const snap = await fsMod.getDocs(q)
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+}
+
+// My Camp (CampRaid.js): camp = { nickname, name, data, blockCount }.
+export async function saveCamp(uid, camp) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'camps', uid), {
+    uid,
+    nickname: camp.nickname,
+    name: camp.name,
+    data: camp.data,
+    blockCount: camp.blockCount,
+    updatedAt: Date.now(),
+  })
+}
+
+// A friend's camp, or null if they haven't set one.
+export async function fetchCamp(uid) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'camps', uid))
+  return snap.exists() ? snap.data() : null
 }
 
 export async function deleteFriendMail(uid, id) {
