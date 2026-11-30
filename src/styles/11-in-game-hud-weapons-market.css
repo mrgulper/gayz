@@ -1755,6 +1755,49 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 @media (orientation: portrait) {
   #touch-play .tp-ping { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
 }
+/* Scout Drone (ScoutDrone.js): the hook's spot (the hook is Deathmatch
+   only, the drone never is). Lit while flying; a ring fills as it charges. */
+#touch-play .tp-drone { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-drone.on { background: rgba(120, 220, 255, 0.32); border-color: #78dcff; }
+#touch-play .tp-drone.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-drone { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
+body.tp-lefty #touch-play .tp-drone { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-drone { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* The Scout Drone's view: camera corners, a top bar (battery, hits left,
+   distance from your body) and the way back. Clicks go through. */
+#drone-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; --dr-ink: #e8fbff; --dr-bg: rgba(8, 20, 28, 0.62); --dr-line: rgba(120, 220, 255, 0.8); --dr-accent: #78dcff; }
+html.ui-theme-biome #drone-hud { --dr-ink: var(--biome-ink); --dr-bg: var(--biome-surface); --dr-line: var(--biome-edge); --dr-accent: var(--biome-accent); }
+#drone-hud .drone-corner { position: absolute; width: 44px; height: 44px; border: 3px solid var(--dr-line); }
+#drone-hud .tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+#drone-hud .tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+#drone-hud .bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+#drone-hud .br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+#drone-hud .drone-bar { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 999px; background: var(--dr-bg); border: 2px solid var(--dr-line); color: var(--dr-ink); font: 700 14px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud .drone-title { color: var(--dr-accent); letter-spacing: 0.04em; }
+#drone-hud .drone-batt { position: relative; width: 70px; height: 12px; border-radius: 3px; border: 2px solid var(--dr-ink); overflow: hidden; }
+#drone-hud .drone-batt i { position: absolute; inset: 0 auto 0 0; background: #5be37a; }
+#drone-hud .drone-batt.low i { background: #ff5a4f; }
+#drone-hud .drone-hp { color: #ff6b6b; letter-spacing: 2px; }
+#drone-hud .drone-hint { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--dr-bg); color: var(--dr-ink); font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud.hit { animation: drone-hit 0.45s ease-out; }
+@keyframes drone-hit { 0% { background: rgba(255, 60, 60, 0.35); } 100% { background: transparent; } }
+/* Phones: the bar sits under the top HUD row and the hint above the thumbs. */
+#drone-hud.paused { display: none; }
+/* (sideways: just above the health bar, which matters while you fly) */
+body.touch-play-on #drone-hud .drone-bar { top: auto; bottom: 62px; font-size: 12px; gap: 8px; }
+body.touch-play-on #drone-hud .drone-title { display: none; }
+@media (orientation: portrait) {
+  body.touch-play-on #drone-hud .drone-bar { top: 112px; bottom: auto; }
+}
+body.touch-play-on #drone-hud .drone-hint { display: none; }
+/* Flying, E does nothing: no "Press E to..." prompt. */
+body.play-drone #play-npc-prompt, body.play-drone #build-play-ammo { display: none !important; }
+body.hud-hidden #drone-hud .drone-bar, body.hud-hidden #drone-hud .drone-hint { display: none; }
+
 /* Keep the rest of the screen clear for thumbs while playing on a phone. */
 body.touch-play-on #build-hotbar,
 body.touch-play-on #chat-panel,

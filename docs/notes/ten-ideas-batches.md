@@ -19,7 +19,7 @@ Gaymi's answers (2026-11-29):
 3. DONE **Sky Lanterns** - release a glowing lantern with a typed message (40 letters, filtered); friends nearby see it float up and can read it (server sync like fireworks `fw`).
 4. DONE **Lasso** - throw a rope: pull a zombie toward you or drag it away; catch an animal without a trap.
 5. DONE **Camp Board Games** - a table at the Plaza: Checkers, Connect Four, Tic-Tac-Toe. Vs a bot, or vs another player at the table on a server.
-6. **Scout Drone** - fly a small drone (you steer, body stays), marks zombies and loot, battery runs out, zombies can knock it down.
+6. DONE **Scout Drone** - fly a small drone (you steer, body stays), marks zombies and loot, battery runs out, zombies can knock it down.
 7. **Photo Jigsaw** - a camp puzzle table that cuts one of your Photo Mode pictures into pieces.
 8. **Camp Mayor** - server vote between waves; the mayor picks a rule of the day (double coins, low gravity, snowballs only... + Custom where it fits).
 9. **Bumper Boats** - a small water ring at camp with bumper boats; ram friends, no damage.

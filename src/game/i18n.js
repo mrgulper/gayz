@@ -83,6 +83,10 @@ import lassoEn from './i18n/lasso-en.js'
 import lassoZh from './i18n/lasso-zh.js'
 import lassoHi from './i18n/lasso-hi.js'
 import lassoEs from './i18n/lasso-es.js'
+import droneEn from './i18n/drone-en.js'
+import droneZh from './i18n/drone-zh.js'
+import droneHi from './i18n/drone-hi.js'
+import droneEs from './i18n/drone-es.js'
 import fossilEn from './i18n/fossil-en.js'
 import fossilZh from './i18n/fossil-zh.js'
 import fossilHi from './i18n/fossil-hi.js'
@@ -216,6 +220,11 @@ Object.assign(en, lassoEn)
 Object.assign(zh, lassoZh)
 Object.assign(hi, lassoHi)
 Object.assign(es, lassoEs)
+// Scout Drone (ScoutDrone.js, 2026-11-29).
+Object.assign(en, droneEn)
+Object.assign(zh, droneZh)
+Object.assign(hi, droneHi)
+Object.assign(es, droneEs)
 Object.assign(en, fossilEn)
 Object.assign(zh, fossilZh)
 Object.assign(hi, fossilHi)
