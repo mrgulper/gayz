@@ -1497,6 +1497,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-horde-boss-label': 'topBarModeHordeBoss',
   'game-mode-fashion-show-label': 'topBarModeFashionShow',
   'game-mode-road-trip-label': 'topBarModeRoadTrip',
+  'game-mode-draw-guess-label': 'topBarModeDrawGuess',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',

@@ -330,6 +330,11 @@ export async function sendServerChatMessage(game) {
   if (!game.serverChatInput) return
   const text = _censorText(game.serverChatInput.value.trim())
   if (!text) return
+  // Draw & Guess (PartyDraw.js): a guess is checked there, never sent.
+  if (game.buildMode?.survival?.party?.ext?.chatGuess?.(text)) {
+    game.serverChatInput.value = ''
+    return
+  }
   const now = Date.now()
   if (game._serverChatMutedUntil > now) return
   // Banned from the Console (LiveConfig.js).
@@ -882,6 +887,11 @@ export function renderMutedChatPlayers(game) {
 export async function sendChatMessage(game) {
   const text = _censorText(game.chatInput.value.trim())
   if (!text) return
+  // Draw & Guess (PartyDraw.js): a guess is checked there, never sent.
+  if (game.buildMode?.survival?.party?.ext?.chatGuess?.(text)) {
+    game.chatInput.value = ''
+    return
+  }
   const now = Date.now()
   if (game._chatMutedUntil > now) return
   // Banned from the Console (LiveConfig.js).

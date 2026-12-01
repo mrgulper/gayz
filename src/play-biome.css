@@ -353,3 +353,8 @@ html.ui-theme-biome #fs-card .fs-stars button.on { color: var(--biome-accent); }
 
 /* Road Trip's card (PartyRoadTrip.js) in the biome's colours. */
 html.ui-theme-biome #rt-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+
+/* Draw & Guess's card and pad (PartyDraw.js) in the biome's colours. */
+html.ui-theme-biome :is(#dg-card, #dg-pad) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #dg-pad .dg-tool { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #dg-pad :is(.dg-color.on, .dg-tool.on) { border-color: var(--biome-accent); }

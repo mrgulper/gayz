@@ -2777,3 +2777,116 @@ test('Road Trip', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-11-30: Draw & Guess - take turns drawing a secret word on a big
+// board (a pad on screen, or paint the board itself), the others guess in
+// a box or in chat, bots draw ready-made doodles and guess too. Points
+// only, no coins.
+test('Draw & Guess', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'drawGuess'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const D = pm.ext
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    const h = pm.home
+    out.play = pm.phase === 'play' && D.sub === 'ready' && pm.bots.size > 0
+    s.update(0.05)
+    out.arena = s.bm.getBlockAt(h.x, 225, h.z + 3) !== null && s.bm.getBlockAt(h.x, 230, h.z - 10) === 'blackconcrete' && !!D._plane?.parent
+    const coinsBefore = g.coins
+    // Make me the first drawer.
+    D.subLeft = 0
+    pm.update(0.05)
+    D.order = [pm.myId, ...D.order.filter((id) => id !== pm.myId)]
+    D.i = 0
+    D.choices = [0, 1, 2]
+    D.word = -1
+    s.update(0.05)
+    out.pick = D.sub === 'pick' && D.iDraw && document.querySelectorAll('#dg-card .dg-pick').length === 3
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit2', bubbles: true }))
+    out.picked = D.sub === 'draw' && D.word === 1
+    s.update(0.05)
+    const pad = document.getElementById('dg-pad')
+    out.pad = !!pad && pad.style.display !== 'none' && pad.querySelectorAll('.dg-color').length === 9
+    // Drawing on the pad: a line across the canvas inks the board.
+    const cv = pad.querySelector('.dg-canvas')
+    const rc = cv.getBoundingClientRect()
+    const ev = (type, fx, fy) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: rc.left + rc.width * fx, clientY: rc.top + rc.height * fy }))
+    ev('pointerdown', 0.1, 0.5)
+    ev('pointermove', 0.9, 0.5)
+    ev('pointerup', 0.9, 0.5)
+    out.inked = D.ink >= 25 && D.board[12 * 40 + 20] === 1
+    pad.querySelector('.dg-thick').click()
+    s.update(0.05)
+    out.thick = D.thick === true && pad.querySelector('.dg-thick').classList.contains('on')
+    out.cleared = D.clear() === true && D.ink === 0
+    // Paint on board: aim at the board and hold fire.
+    D.setMode('board')
+    s.update(0.05)
+    out.boardMode = pad.classList.contains('dg-on-board') && getComputedStyle(cv).display === 'none'
+    s.bm.camera.updateMatrixWorld()
+    const aim = D.boardCellFromView()
+    out.aim = Array.isArray(aim)
+    D.setMode('pad')
+    s.update(0.05)
+    // Saying the word in chat is blocked while I draw.
+    out.noTelling = D.chatGuess(`it is a ${D.wordText()}!`) === true
+    // Bots guess once enough is drawn; I get points for each.
+    const rc2 = cv.getBoundingClientRect()
+    out.padBack = rc2.width > 0
+    ev('pointerdown', 0.1, 0.2)
+    ev('pointermove', 0.9, 0.8)
+    ev('pointermove', 0.1, 0.8)
+    ev('pointerup', 0.1, 0.8)
+    for (let i = 0; i < 200 && D.sub === 'draw'; i++) pm.update(0.25)
+    out.botsGuessed = Object.keys(D.got).length > 0 && (pm.score[pm.myId] || 0) > 0
+    out.reveal = D.sub === 'reveal'
+    // A bot's turn: it draws its doodle; I guess in the box.
+    for (let i = 0; i < 100 && !(D.sub === 'draw' && !D.iDraw); i++) pm.update(0.25)
+    out.botDraws = D.sub === 'draw' && !D.iDraw
+    for (let i = 0; i < 40; i++) pm.update(0.25)
+    out.botInk = D.ink > 30
+    s.update(0.05)
+    const card = document.getElementById('dg-card')
+    out.blanks = /_/.test(card.querySelector('.dg-word').textContent) && card.querySelector('.dg-guess').style.display !== 'none'
+    out.wrong = D.guess('zzzz') === 'wrong'
+    const before = pm.score[pm.myId] || 0
+    // The right answer in chat: points, and it's never sent.
+    const ok = D.chatGuess(D.wordText().toUpperCase())
+    out.right = ok === true && (pm.score[pm.myId] || 0) > before && D._iGot
+    // A guest's hits: ink, a clear and a right guess.
+    const drawerId = D.drawer
+    pm.remoteHit({ id: 'd0_5', by: drawerId, dmg: 3 })
+    out.remoteInk = [0, 1, 2, 3, 4].every((i) => D.board[i] === 3)
+    pm.remoteHit({ id: 'd40_5', by: 'notTheDrawer', dmg: 3 })
+    out.onlyDrawerInks = D.board[40] !== 3
+    // The sync carries the board and the turn.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot())).x
+    out.snapSize = typeof snap.db === 'string' && snap.db.length === 1000 && snap.db.length <= 1200
+    const word = D.word
+    D._clearBoard()
+    D.word = -1
+    D.apply(snap)
+    out.apply = D.word === word && D.board[0] === 3
+    // To the end: a winner, no coins.
+    for (let i = 0; i < 4000 && pm.phase === 'play'; i++) {
+      D.subLeft = Math.min(D.subLeft, 0.01)
+      pm.update(0.05)
+    }
+    out.ended = pm.phase === 'end' && !!pm.winner
+    out.noCoins = g.coins === coinsBefore
+    s.stop?.()
+    g._exitBuildMode?.()
+    await new Promise((res) => setTimeout(res, 200))
+    out.cleanedUp = !document.getElementById('dg-card') && !document.getElementById('dg-pad')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
