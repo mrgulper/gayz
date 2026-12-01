@@ -50,3 +50,30 @@ Status:
   new player's wave 1 waits while a perk card is open; homemade zombie
   names drop < > & ; characters. Worth a look (guessed numbers): two Auto
   Turrets near a friend's spawn kill a raider in ~6 s (TURRET_MULT 0.5).
+- Batch 3 - DONE (2026-12-01). How: temp Playwright scripts (not kept)
+  measured every newest card/panel: the 10 newest party modes' cards
+  (wait, play, after clicking every button, Spectate, Photo) at 1366x768
+  and 375x812; Gallery (every tab, Movie Maker) and Inventory > Zombie
+  Book (groups, Zombie Maker) in Old and Simple; all 25 homepage panels
+  at 1920x1080, 1366x768, phone and sideways phone; the homepage middle
+  stack at the 4 sizes + phone (all 0px off, no scroll); Song Maker over
+  40 clicks; the Titan bar and raid clock. Fixed: (1) panels were a
+  different height per theme (Old 958 vs Simple 872 at 1920x1080; 664 vs
+  660 at 1366x768) and on phones Simple's Inventory/Hub/Shop/Quests/
+  Gallery grew to 700-747 vs 690 - now `--panel-outer` is one size for
+  both themes, content height = outer minus the theme's chrome (phone
+  Simple chrome 204px); (2) the middle message was hidden under Fashion
+  Show / Draw & Guess / Campfire cards and, on phones, Bridge/Domino -
+  `PartyModes._clearMsg` moves it under (top cards) or over (bottom
+  cards), and on phones it's no longer squeezed to 225px wide; (3)
+  Campfire's card used the page font, not Bebas like the other cards;
+  (4) Draw & Guess's card shrank 8px after picking a word (word line
+  min-height 38px = the pick buttons); (5) on phones the Titan/Dragon bar
+  and raid clock sat on the wave line and corner map - now at 82px,
+  `100vw - 216px` wide. Not changed: camp pop-up screens (Song Maker,
+  Newspaper, Pinball...) keep their dark glass instead of the biome look -
+  all of them would need checking on light biomes (follow-up idea);
+  sideways phone (812x375): Settings/Achievements/Feedback panels are
+  taller than the rest in both themes (content doesn't fit 271px) -
+  pre-existing; the Draw & Guess drawing pad covers the hotbar while
+  you draw (on purpose).

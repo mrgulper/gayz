@@ -2850,7 +2850,8 @@ test('Draw & Guess', async ({ page }) => {
     ev('pointermove', 0.9, 0.8)
     ev('pointermove', 0.1, 0.8)
     ev('pointerup', 0.1, 0.8)
-    for (let i = 0; i < 200 && D.sub === 'draw'; i++) pm.update(0.25)
+    // Up to 75 s: the turn is DRAW_S (60 s) when a bot doesn't guess (was 50 s - flaky).
+    for (let i = 0; i < 300 && D.sub === 'draw'; i++) pm.update(0.25)
     out.botsGuessed = Object.keys(D.got).length > 0 && (pm.score[pm.myId] || 0) > 0
     out.reveal = D.sub === 'reveal'
     // A bot's turn: it draws its doodle; I guess in the box.
@@ -3444,4 +3445,40 @@ test('Campfire Stories', async ({ page }) => {
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Looks check (2026-12-01): the big middle message ("Dress up for ...!")
+// was hidden under Fashion Show's card; now it moves just under the card.
+test('Party cards: the middle message moves clear of the card', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'fashionShow'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.ext.subLeft = 0
+    pm.update(0.05)
+    s.update(0.05)
+    const card = document.getElementById('fs-card')
+    const msg = document.getElementById('build-play-msg')
+    msg.textContent = 'Dress up for Royal Ball! You have 60 seconds to pick a hat, a cape and a back item.'
+    msg.style.opacity = '1'
+    pm._msgAt = 0
+    pm._clearMsg()
+    const c = card.getBoundingClientRect()
+    const m = msg.getBoundingClientRect()
+    const out = { shown: c.height > 0 && m.height > 0, clear: m.top >= c.bottom || m.bottom <= c.top }
+    // No card, no move.
+    card.style.display = 'none'
+    pm._msgAt = 0
+    pm._clearMsg()
+    out.back = msg.style.top === ''
+    return out
+  })
+  expect(r).toEqual({ shown: true, clear: true, back: true })
 })

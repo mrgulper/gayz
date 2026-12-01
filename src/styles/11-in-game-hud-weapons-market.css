@@ -1735,6 +1735,13 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
      (Bingo, Next up...) wrap between the Emote and Reload buttons
      (2026-11-27 phone check-up: both overlapped). */
   body.touch-play-on #build-play-msg { top: max(22%, 212px); }
+  /* The boss bars and the raid clock (2026-12-01 looks check): at the
+     desktop's 64px they sat on the wave line and the corner map. Here
+     they go in the gap under the wave line, narrow enough to miss the
+     map and the ammo count, and short enough to end above the buttons. */
+  body.touch-play-on :is(#titan-bar, #dragon-bar, #camp-raid-hud) { top: 82px; max-width: calc(100vw - 216px); }
+  body.touch-play-on :is(#titan-bar .titan-track, #dragon-bar .dragon-track) { width: calc(100vw - 216px); }
+  body.touch-play-on #camp-raid-hud { font-size: 12px; }
   body.touch-play-on #play-pills { max-width: min(176px, calc(100vw - 190px)); }
   body.touch-play-on .play-pill { white-space: normal; text-align: center; }
 }
@@ -1816,7 +1823,11 @@ body.touch-play-on #build-try-map[data-size='big'] { top: 64px; width: min(200px
 body.touch-play-on #build-try-map[data-size='center'] { top: 0; right: 0; width: 92vmin; height: 92vmin; }
 /* The fps readout moves to a small line at the bottom-left corner. */
 body.touch-play-on #fps-counter { top: auto !important; bottom: 4px !important; left: 8px !important; right: auto !important; transform: none !important; max-width: 42vw; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 80vw; }
+/* max-width too (2026-12-01): the desktop rule's room for the corner map
+   (100vw - 424px) squeezed it to 225px on a 375px phone, so a party
+   mode's how-to-play line became a 468px-tall column over its card. The
+   phone's map is a small square in the corner, above this line. */
+body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 88vw; max-width: 92vw; }
 body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8px; }
 
 
@@ -2747,7 +2758,7 @@ body.play-photo #fs-card { display: none !important; }
 #dg-card .dg-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
 #dg-card .dg-who { font-weight: 700; text-align: left; }
 #dg-card .dg-clock { font-weight: 700; min-width: 3ch; text-align: right; }
-#dg-card .dg-word { margin: 6px 0 4px; min-height: 30px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 26px); letter-spacing: 0.5px; overflow-wrap: anywhere; }
+#dg-card .dg-word { margin: 6px 0 4px; min-height: 38px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 26px); letter-spacing: 0.5px; overflow-wrap: anywhere; }
 #dg-card .dg-word.dg-blanks { letter-spacing: 2px; }
 #dg-card .dg-word small { font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0; opacity: 0.75; }
 #dg-card .dg-word.dg-picks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
@@ -2969,7 +2980,7 @@ body.play-photo #dc-card { display: none !important; }
   position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
   width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
   background: rgba(20, 12, 6, 0.86); border: 2px solid rgba(255, 154, 60, 0.55); border-radius: 14px;
-  color: #ffe9c8; text-align: center; pointer-events: auto; z-index: 18;
+  color: #ffe9c8; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
   max-height: calc(100vh - 120px); overflow-y: auto;
 }
 #cf-card .cf-top { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }

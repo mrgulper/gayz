@@ -1778,3 +1778,32 @@ test('Time Capsule seals, stays locked, then opens with then vs now', async ({ p
   expect(r.afterTwoTaps).toBe(0)
   expect(DEVICE_ONLY_KEYS.has('gayz-time-capsules')).toBe(true)
 })
+
+// Looks check (2026-12-01): Old's paper was 86px taller than Simple's box
+// at 1920x1080, and on phones Simple's Inventory/Hub/Shop/Quests/Gallery
+// grew past the rest. Every panel is now one size in both themes.
+test('Panels: one size in Old and Simple, desktop and phone', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const out = {}
+  for (const [w, h] of [[1920, 1080], [1366, 768], [375, 812]]) {
+    await page.setViewportSize({ width: w, height: h })
+    out[w] = await page.evaluate(async () => {
+      const root = document.documentElement
+      const sizes = new Set()
+      for (const theme of ['ui-theme-old', 'ui-theme-clean']) {
+        root.classList.remove('ui-theme-old', 'ui-theme-clean')
+        root.classList.add(theme)
+        for (const id of ['settings-panel', 'gallery-panel', 'menu-inventory-panel', 'hub-panel', 'shop-panel', 'quests-panel']) {
+          const ov = document.getElementById(id)
+          const was = ov.style.display
+          ov.style.display = 'flex'
+          const b = ov.querySelector('.panel-box').getBoundingClientRect()
+          sizes.add(`${Math.round(b.width)}x${Math.round(b.height)}`)
+          ov.style.display = was
+        }
+      }
+      return [...sizes]
+    })
+  }
+  for (const w of Object.keys(out)) expect(out[w], String(w)).toHaveLength(1)
+})

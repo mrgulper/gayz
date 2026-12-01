@@ -816,10 +816,25 @@ html.ui-theme-old select {
      (1366x768 laptops) never so tall that the centred panel reaches the
      footer links (~52px at the bottom, drawn above open panels) - so at
      most the window minus the footer on both sides minus the chrome. */
-  --panel-h: min(68vh, calc(100vh - 104px - var(--panel-chrome)));
+  /* The panel's OUTER size is the same in every theme (2026-12-01): the
+     content height is what's left after this theme's chrome. Before, each
+     theme added its own chrome to 68vh, so Old's paper came out 86px
+     taller than Simple's box on a 1920x1080 screen (958 vs 872). Old's
+     size is kept: 68vh + Old's chrome, never past the footer. */
+  --panel-outer: min(calc(68vh + 224px), calc(100vh - 104px));
+  --panel-h: calc(var(--panel-outer) - var(--panel-chrome));
 }
 html.ui-theme-old {
   --panel-chrome: 224px;
+}
+/* Phones: Simple's tab rows wrap to two or three lines, so 138px of
+   chrome wasn't enough and Inventory/Hub/Shop/Quests/Gallery grew past
+   the rest (690-747px tall at 375x812). Room for the tallest; the outer
+   size above stays the same as Old's. */
+@media (max-width: 700px) {
+  html.ui-theme-clean {
+    --panel-chrome: 204px;
+  }
 }
 
 .panel-box {
