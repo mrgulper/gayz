@@ -245,7 +245,7 @@ export function _placeOf(surv, p) {
 }
 
 // spots: where it may appear (a Grave, BuildSpecials.js), else the usual.
-export function _spawnZombie(surv, spots = this._spawnSpots()) {
+export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   if (!spots.length) return false
   const open = surv.camp ? spots.filter(([sx, , sz]) => !surv.camp.inside(sx + 0.5, sz + 0.5, 1)) : spots
   if (!open.length) return false

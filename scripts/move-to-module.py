@@ -106,7 +106,11 @@ for c, s, e, is_async, args, _n in found:
     body2 = [l[2:] if l.startswith('  ') else l for l in text.split('\n')]
     name = re.match(r'^  (?:static )?(?:async )?(\w+)\(', lines[s]).group(1)
     uses_game = re.search(r'(?<![\w$-])' + NAME + r'\b(?!-)', strip('\n'.join(body2)))
-    params = (NAME if uses_game else '_' + NAME) + (', ' + args if args.strip() else '')
+    # Default values can use `this` too (switching = this._switching).
+    args_m = re.sub(r'\bthis\b', NAME, args)
+    if args_m != args:
+        uses_game = True
+    params = (NAME if uses_game else '_' + NAME) + (', ' + args_m if args_m.strip() else '')
     fn = comments + [f"export {'async ' if is_async else ''}function {name}({params}) {{"] + body2 + ['}']
     out_funcs.append('\n'.join(fn))
     for ident in set(re.findall(r'(?<![\w$])(?<![^.]\.)([A-Za-z_$][\w$]*)\b', strip('\n'.join(body2)))):

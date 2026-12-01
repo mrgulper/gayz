@@ -30,14 +30,23 @@ test('Deathmatch: bots, kills, respawns and the winner', async ({ page }) => {
     out.eightFighters = pm.phase === 'play' && pm.bots.size === 7 && D.hp.size === 8 && D.hp.get(me) === 100
     out.inArena = s.bm.tryMode.pos.y > 186 && D._inside(s.bm.tryMode.pos.x, s.bm.tryMode.pos.z)
     out.healthBar = document.getElementById('build-play-health-text')?.textContent === '100'
+    // The bots hold fire from here on: a bot's own shot (or a bot falling
+    // off) between our steps added feed lines and kills, so the exact
+    // counts below failed now and then on CI.
+    const holdFire = () => { for (const b of pm.bots.values()) b.shotIn = 1e9 }
+    holdFire()
     // Shoot a bot down: a kill, a line in the feed, the bot back at full health.
     D.prot.clear()
     const bot = [...pm.bots.keys()][0]
     D._hit(bot, 40, me)
     out.botHit = D.hp.get(bot) === 60
+    const deaths0 = D.deaths[bot] || 0
+    const rows0 = document.querySelectorAll('#dm-feed .dm-feed-row').length
     D._hit(bot, 100, me)
     pm.update(0.05)
-    out.kill = pm.score[me] === 1 && D.deaths[bot] === 1 && D.hp.get(bot) === 100 && D.feed.at(-1)?.k === me && document.querySelectorAll('#dm-feed .dm-feed-row').length === 1
+    out.killScore = pm.score[me] === 1
+    out.killDeath = D.deaths[bot] === deaths0 + 1 && D.hp.get(bot) === 100
+    out.killFeed = D.feed.some((f) => f.k === me && f.v === bot) && document.querySelectorAll('#dm-feed .dm-feed-row').length > rows0
     out.spawnSafe = D.prot.has(bot)
     // A second kill straight after: "Double Kill!".
     D.prot.clear()
@@ -67,6 +76,7 @@ test('Deathmatch: bots, kills, respawns and the winner', async ({ page }) => {
       return [...list, { id: 'Guest1', x: list[0].x, y: list[0].y, z: list[0].z }]
     }
     pm.update(0.05)
+    holdFire()
     out.botLeavesForPlayer = pm.bots.size === 6 && D.hp.has('Guest1')
     pm._people = realPeople
     pm.update(0.05)
@@ -74,7 +84,7 @@ test('Deathmatch: bots, kills, respawns and the winner', async ({ page }) => {
     const snap = JSON.parse(JSON.stringify(pm.snapshot()))
     const copy = new D.constructor(pm)
     copy.apply(snap.x)
-    out.snap = copy.hp.get(me) === 100 && copy.deaths[me] === 1 && copy.feed.length === 3 && copy.feedN === D.feedN
+    out.snap = copy.hp.get(me) === 100 && copy.deaths[me] === 1 && copy.feed.length === D.feed.length && copy.feedN === D.feedN
     copy.dispose()
     // Time's up: the most kills wins.
     pm.score[me] = 5
@@ -720,6 +730,7 @@ test('Team Deathmatch: size picker, even teams, no team damage, team wins', asyn
       return [...list, { id: 'Guest1', x: list[0].x, y: list[0].y, z: list[0].z }]
     }
     pm.update(0.05)
+    holdFire()
     n = count()
     out.joinEven = pm.bots.size === 2 && n.r === 2 && n.b === 2 && pm.teams.has('Guest1')
     pm._people = realPeople

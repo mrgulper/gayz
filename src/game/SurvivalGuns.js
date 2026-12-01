@@ -23,7 +23,7 @@ export function _reloadTime(surv) {
 }
 
 // switching: opened from the pause menu's Switch Weapon mid-run.
-export function _openWeaponPicker(surv, switching = this._switching) {
+export function _openWeaponPicker(surv, switching = surv._switching) {
   surv._picking = true
   surv._switching = !!switching
   let el = document.getElementById('play-weapon-pick')

@@ -130,7 +130,7 @@ export function _stepFlow(surv, budgetMs) {
   return true
 }
 
-export function _playerCell(surv, p = this.bm.tryMode.pos) {
+export function _playerCell(surv, p = surv.bm.tryMode.pos) {
   let x = Math.floor(p.x)
   let y = Math.floor(p.y + 0.01)
   let z = Math.floor(p.z)
