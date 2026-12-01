@@ -154,6 +154,9 @@ export function bindMovie(game) {
     const v = e.target.value
     if (v === 'file') {
       $('movie-music-file')?.click()
+      // Until a file is picked the list shows what plays now (closing the
+      // file chooser used to leave "Your music file" picked with none).
+      renderMusic(game)
       return
     }
     m.music = v
