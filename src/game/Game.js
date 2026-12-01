@@ -1502,6 +1502,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-rodeo-label': 'topBarModeRodeo',
   'game-mode-paper-planes-label': 'topBarModePaperPlanes',
   'game-mode-bridge-builder-label': 'topBarModeBridgeBuilder',
+  'game-mode-domino-chain-label': 'topBarModeDominoChain',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',

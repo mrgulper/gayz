@@ -3253,3 +3253,115 @@ test('Bridge Builder', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Domino Chain (2026-12-01, PartyDomino.js): stand dominoes on your table
+// in time (Fire), then a push knocks the gold square's one over; every
+// domino that falls is a point.
+test('Domino Chain', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'dominoChain'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 250
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    const W = 9
+    const cell = (u, v) => v * W + u + 4
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    const pil = P.pillars()
+    const pu = (pil.values().next().value % W) - 4
+    const pv = Math.floor(pil.values().next().value / W)
+    out.table = s.bm.getBlockAt(x0, Y, z0) === 'gold' && s.bm.getBlockAt(x0 + 1, Y, z0 + 1) === 'oakplanks' && s.bm.getBlockAt(x0 + 5, Y + 1, z0 + 2) === 'oakfence' && s.bm.getBlockAt(x0 + pu, Y + 1, z0 + pv) === 'stonebricks' && pil.size >= 4
+    // No real building near the tables.
+    out.noBlocks = P.protects(x0, Y + 1, z0 + 3) && !s.placeBlockAt(x0, Y + 1, z0 + 3, 'oakplanks')
+    // Fire stands a domino where I look, Fire again takes it back.
+    const B = s.B
+    const look = (u, v) => {
+      const o = { x: (x0 + u + 0.5) * B, y: (Y + 4) * B, z: (z0 + v + 0.5 - 1.5) * B }
+      const t = { x: (x0 + u + 0.5) * B, y: (Y + 1) * B, z: (z0 + v + 0.5) * B }
+      const d = { x: t.x - o.x, y: t.y - o.y, z: t.z - o.z }
+      const n = Math.hypot(d.x, d.y, d.z)
+      return { origin: o, direction: { x: d.x / n, y: d.y / n, z: d.z / n } }
+    }
+    P.shoot(look(0, 0))
+    out.place = P.table(me).has(cell(0, 0)) && P.dominoesLeft() === 39
+    P._fireAt = 0
+    P.shoot(look(0, 0))
+    out.takeBack = !P.table(me).has(cell(0, 0))
+    // A pillar square takes none.
+    P._fireAt = 0
+    out.pillar = !P._set(me, cell(pu, pv), 0) && !P.table(me).has(cell(pu, pv))
+    // My chain: up the middle, a corner turn, along the side; a gap, then
+    // two more that never fall.
+    const m = P.table(me)
+    const free = (u, v) => !pil.has(cell(u, v))
+    const line = []
+    for (let v = 0; v < 13 && free(0, v); v++) line.push(cell(0, v))
+    for (const c of line) P._set(me, c, 0)
+    const lone = [cell(-4, 12), cell(4, 12)].filter((c) => !pil.has(c) && !line.includes(c))
+    for (const c of lone) P._set(me, c, 0)
+    const ch = P.chains().get(me)
+    out.chain = ch.size === line.length && lone.every((c) => !ch.has(c))
+    // The bots stand theirs over the build time.
+    const R = 66
+    pm.left = R - 40
+    P.run(pm._people(), 0.05)
+    out.botsBuild = [...pm.bots.values()].every((b) => P.table(P.laneOf(b.id)).size >= 6 && P.table(P.laneOf(b.id)).has(cell(0, 0)))
+    // The card, while building.
+    P.draw(0.05)
+    const card = document.getElementById('dc-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.dc-num').textContent === String(40 - m.size)
+    out.meshes = P._meshes.size === [...P.tables.values()].reduce((n, t) => n + t.size, 0)
+    // Its part of the sync: every table's dominoes, packed.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.tables)
+    P.tables = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ds === P.seed && snap.x?.dl?.[pm.myId] === me && typeof snap.x.dd === 'string' && snap.x.dd.length <= 1200 && [...back].every(([i, t]) => P.table(i).size === t.size && [...t.keys()].every((c) => P.table(i).has(c)))
+    P.apply({ dd: '<bad>' })
+    out.badPack = P.tables.size === 0
+    P.tables = back
+    P._chainsKey = ''
+    // A guest's Fire: a hit in their own table, only while building.
+    const bot = [...pm.bots.values()][0]
+    const bt = P.table(P.laneOf(bot.id))
+    const spare = [...Array(117).keys()].find((c) => !bt.has(c) && !pil.has(c))
+    P.remoteHit({ id: `m${spare}1`, by: bot.id })
+    out.remote = bt.get(spare) === 1
+    // No more dominoes after the build time; the push knocks them over bit by bit.
+    pm.left = R - 50.2
+    P.run(pm._people(), 0.05)
+    out.frozen = !P._set(me, cell(-4, 5), 0)
+    pm.left = R - 51.5 - 0.05
+    P.run(pm._people(), 0.05)
+    const some = pm.score[pm.myId]
+    pm.left = R - 51.5 - 10
+    P.run(pm._people(), 0.05)
+    out.falls = some > 0 && some < line.length && pm.score[pm.myId] === line.length
+    P.draw(0.05)
+    out.tipped = [...P._meshes.values()].some((d) => d.pivot.rotation.x > 1)
+    // Every chain done: the round ends a moment later.
+    out.early = pm.left <= 2
+    // Most dominoes down wins.
+    for (const b of pm.bots.values()) P.table(P.laneOf(b.id)).clear()
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
