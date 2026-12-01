@@ -2728,6 +2728,63 @@ body.play-photo #fs-card { display: none !important; }
   #fs-card .fs-row { margin-top: 6px; }
 }
 
+/* Draw & Guess (PartyDraw.js, 2026-11-30): the card at the top (who's
+   drawing, the clock, the word / its blanks / 3 words to pick, my guess
+   box and the last few guesses) and the drawer's pad at the bottom (a
+   40x25 drawing canvas and its tools). Same width and look as the other
+   party cards; nothing changes size when a colour or tool is picked.
+   Both sit on the page over the phone's touch layer (#touch-play, 17) and
+   under the pause menu (20). */
+#dg-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+#dg-card .dg-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#dg-card .dg-who { font-weight: 700; text-align: left; }
+#dg-card .dg-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#dg-card .dg-word { margin: 6px 0 4px; min-height: 30px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 26px); letter-spacing: 0.5px; overflow-wrap: anywhere; }
+#dg-card .dg-word.dg-blanks { letter-spacing: 2px; }
+#dg-card .dg-word small { font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0; opacity: 0.75; }
+#dg-card .dg-word.dg-picks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#dg-card .dg-pick {
+  min-height: 38px; padding: 6px 14px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
+  background: #3a74e0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
+}
+#dg-card .dg-guess { display: flex; gap: 6px; margin-top: 6px; }
+#dg-card .dg-input { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 14px; font: 15px system-ui, sans-serif; border-radius: 18px; }
+#dg-card .dg-go {
+  flex: none; min-height: 36px; padding: 0 16px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
+  background: #3fae49; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
+}
+#dg-card .dg-feed { margin-top: 6px; min-height: 0; font: 13px/1.35 system-ui, sans-serif; text-align: left; opacity: 0.9; }
+#dg-card .dg-feed:empty { display: none; }
+#dg-card .dg-hint { margin-top: 6px; font-size: 13px; opacity: 0.8; min-height: 1.2em; }
+#dg-pad {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  width: min(480px, 96vw); box-sizing: border-box; padding: 8px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  pointer-events: auto; z-index: 18;
+}
+#dg-pad .dg-canvas { display: block; width: 100%; aspect-ratio: 40 / 25; image-rendering: pixelated; border-radius: 8px; cursor: crosshair; touch-action: none; background: #f4f1e8; }
+#dg-pad.dg-on-board { bottom: auto; }
+#dg-pad.dg-on-board .dg-canvas { display: none; }
+#dg-pad .dg-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; }
+#dg-pad .dg-color { flex: none; width: 30px; height: 30px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
+#dg-pad .dg-tool {
+  flex: none; min-height: 30px; padding: 0 10px; font: 700 13px/1 system-ui, sans-serif; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 15px; cursor: pointer;
+}
+#dg-pad .dg-color.on, #dg-pad .dg-tool.on { border-color: #ffd23f; }
+#dg-pad .dg-mode { background: #8a4fd6; }
+body.play-photo :is(#dg-card, #dg-pad) { display: none !important; }
+@media (max-width: 600px) {
+  #dg-card { padding: 8px 10px 10px; }
+  #dg-pad { bottom: 8px; padding: 6px; }
+  #dg-pad .dg-color { width: 26px; height: 26px; }
+}
+
 /* Road Trip (PartyRoadTrip.js, 2026-11-30): how far down the road (a bus
    sliding to the flag), the biome, the fuel and the bus's health, and a
    tip line. Same width as Horde Boss's bar; PartyRoadTrip._fit puts it

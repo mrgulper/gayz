@@ -139,6 +139,10 @@ import roadEn from './i18n/road-en.js'
 import roadZh from './i18n/road-zh.js'
 import roadHi from './i18n/road-hi.js'
 import roadEs from './i18n/road-es.js'
+import drawEn from './i18n/draw-en.js'
+import drawZh from './i18n/draw-zh.js'
+import drawHi from './i18n/draw-hi.js'
+import drawEs from './i18n/draw-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -319,6 +323,10 @@ Object.assign(en, roadEn)
 Object.assign(zh, roadZh)
 Object.assign(hi, roadHi)
 Object.assign(es, roadEs)
+Object.assign(en, drawEn)
+Object.assign(zh, drawZh)
+Object.assign(hi, drawHi)
+Object.assign(es, drawEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
