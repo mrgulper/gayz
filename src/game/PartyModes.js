@@ -349,6 +349,7 @@ export class PartyMode {
     this._markPlayers()
     this._events()
     this.nextVote.render()
+    this._clearMsg()
     const me = this.myId
     if (this.kind === 'buildBattle') {
       if (this.home) this._platform()
@@ -2075,8 +2076,36 @@ export class PartyMode {
       this._voteEl.remove()
       window.removeEventListener('keydown', this._voteKey, true)
     }
+    const msg = document.getElementById('build-play-msg')
+    if (msg) msg.style.top = ''
+  }
+
+  // The big middle message ("Dress up for Royal Ball! ...") was hidden
+  // under the mode's card (2026-12-01 looks check: Fashion Show, Draw &
+  // Guess, Campfire Stories, and on phones Bridge Builder and Domino
+  // Chain). When they meet, the message moves just under a card at the
+  // top, or just over one at the bottom. Checked 4 times a second.
+  _clearMsg() {
+    const now = performance.now()
+    if (now - (this._msgAt || 0) < 250) return
+    this._msgAt = now
+    const msg = document.getElementById('build-play-msg')
+    if (!msg) return
+    msg.style.top = ''
+    if (!msg.textContent.trim()) return
+    const m = msg.getBoundingClientRect()
+    for (const id of PARTY_CARDS) {
+      const r = document.getElementById(id)?.getBoundingClientRect()
+      if (!r || !r.width || !r.height || r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom) continue
+      const top = r.top < innerHeight / 2 ? r.bottom + 8 : Math.max(56, r.top - 8 - m.height)
+      msg.style.top = `${Math.round(top - (msg.offsetParent?.getBoundingClientRect().top || 0))}px`
+      return
+    }
   }
 }
+
+// Every party mode's own card (they're never shown two at a time).
+const PARTY_CARDS = ['quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card']
 
 function disposeTree(root) {
   root.traverse((o) => {
