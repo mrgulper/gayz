@@ -363,3 +363,8 @@ html.ui-theme-biome #dg-pad :is(.dg-color.on, .dg-tool.on) { border-color: var(-
 html.ui-theme-biome #rodeo-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome #rodeo-card .ro-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #rodeo-card .ro-dot { background: var(--biome-accent); }
+
+/* Paper Planes' card (PartyPlanes.js) in the biome's colours. */
+html.ui-theme-biome #pp-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #pp-card .pp-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #pp-card .pp-arrow { border-bottom-color: var(--biome-accent); }
