@@ -856,20 +856,39 @@ export class BuildSurvival {
   // only added for the moment the shaders are prepared, then removed.
   _warmShaders(skeleton = false) {
     const renderer = this.bm.renderer
-    if (!this.active || !renderer?.compileAsync) return
+    if (!this.active || !renderer?.compile || !renderer.properties) return
     let skel = null
     if (skeleton) {
       skel = makeSkeleton(Object.keys(SKELETON_KINDS)[0], ZOMBIE_HEIGHT * this.B)
       this.bm.scene.add(skel.root)
     } else if (!this._zombieBatch()) return
-    renderer.compileAsync(this.bm.scene, this.bm.camera).catch(() => {}).finally(() => {
+    const finish = () => {
       if (!skel) return
       this.bm.scene.remove(skel.root)
       // Kept (not disposed) until the run ends: disposing its materials now
       // would throw the prepared shader away again.
       this._warmSkel?.dispose()
       this._warmSkel = skel
-    })
+    }
+    // Not three's compileAsync (2026-12-01 polish hunt): its wait loop
+    // crashed ("reading 'isReady'") when a material was disposed while it
+    // waited - party modes build and clear their arenas right then - and
+    // the crash left the warm-up skeleton standing in the world. Same idea,
+    // but a disposed material just counts as done, and it gives up after ~3 s.
+    let mats
+    try { mats = renderer.compile(this.bm.scene, this.bm.camera) } catch { finish(); return }
+    let tries = 0
+    const tick = () => {
+      try {
+        for (const m of mats) {
+          const prog = renderer.properties.get(m)?.currentProgram
+          if (!prog?.isReady || prog.isReady()) mats.delete(m)
+        }
+      } catch { mats.clear() }
+      if (mats.size === 0 || ++tries > 300) finish()
+      else setTimeout(tick, 10)
+    }
+    tick()
   }
 
   // leaveTry: false when Try Map itself is being left (T / Escape menu).
