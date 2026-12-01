@@ -812,10 +812,12 @@ export class PartyHorde {
       this._bar = null
     }
     if (!this._bar) {
-      const hud = document.getElementById('build-play-hud')
-      if (!hud) return
+      // On the page itself, not in #build-play-hud: the phone's touch
+      // layer (#touch-play) sits over the HUD and would eat every tap.
+      const hud = document.body
       const el = document.createElement('div')
       el.id = 'horde-bar'
+      for (const ev of ['pointerdown', 'mousedown', 'click', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation())
       el.innerHTML = '<div class="horde-goo"><span class="horde-goo-name"></span><span class="horde-goo-meter"><i></i></span><span class="horde-goo-n"></span></div><div class="horde-kinds"></div><div class="horde-tip"></div>'
       const kinds = el.querySelector('.horde-kinds')
       ;[...KINDS, ...this.mine()].forEach((kd, i) => {
@@ -859,10 +861,12 @@ export class PartyHorde {
     const pm = this.pm
     const show = pm.phase === 'wait' && this.solo
     if (!this._role) {
-      const hud = document.getElementById('build-play-hud')
-      if (!hud) return
+      // On the page itself, not in #build-play-hud: the phone's touch
+      // layer (#touch-play) sits over the HUD and would eat every tap.
+      const hud = document.body
       const el = document.createElement('div')
       el.id = 'horde-role'
+      for (const ev of ['pointerdown', 'mousedown', 'click', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation())
       el.innerHTML = '<div class="horde-role-title"></div><div class="horde-role-btns"><button type="button" data-r="boss"></button><button type="button" data-r="surv"></button></div><div class="horde-role-keys"></div>'
       for (const b of el.querySelectorAll('button')) {
         b.addEventListener('click', (e) => {

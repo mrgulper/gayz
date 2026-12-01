@@ -2652,13 +2652,15 @@ html:is(.ui-theme-old, .ui-theme-clean) #crate-purchase-box #crate-purchase-conf
 /* Horde Boss (PartyHorde.js, 2026-11-30): the Boss's bar (goo + the three
    zombies) and, alone, the "pick your side" card. Same width as Quiz
    Show's card, centred near the bottom (PartyHorde._fit puts it above the
-   health bar, hotbar and touch buttons). The buttons can be tapped on a phone. */
+   health bar, hotbar and touch buttons). On the page over the phone's touch
+   layer (#touch-play, 17) so the buttons can be tapped; under the pause menu (20). */
 #horde-bar, #horde-role {
-  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
   width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
   background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
-  color: #fff; text-align: center; z-index: 5;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
 }
+body.play-photo #horde-bar, body.play-photo #horde-role { display: none !important; }
 #horde-bar .horde-goo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
 #horde-bar .horde-goo-meter { flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
 #horde-bar .horde-goo-meter i { display: block; height: 100%; background: #6fd84a; border-radius: 7px; transition: width 0.2s; }
@@ -2691,12 +2693,13 @@ body.horde-boss #play-npc-prompt, body.horde-boss #build-play-ammo { display: no
 /* Fashion Show (PartyFashion.js, 2026-11-30): the theme and clock, then
    the closet (a scrolling strip of every hat, cape and back item, with
    Nothing first) or the 1-5 stars for whoever's on the runway. One fixed
-   width, dead-centre at the top; the pieces never change size when picked. */
+   width, dead-centre at the top; the pieces never change size when picked.
+   On the page over the phone's touch layer (#touch-play, 17), under pause (20). */
 #fs-card {
-  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
   width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
   background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
-  color: #fff; text-align: center; pointer-events: auto; z-index: 5;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
 }
 #fs-card .fs-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
 #fs-card .fs-theme { font-weight: 700; text-align: left; }

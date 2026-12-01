@@ -2453,6 +2453,8 @@ test('Horde Boss', async ({ page }) => {
     s.update(0.05)
     const role = document.getElementById('horde-role')
     out.roleCard = !!role && role.style.display !== 'none' && role.querySelectorAll('button').length === 2
+    // Over the phone's touch layer (#touch-play, z 17), so it can be tapped.
+    out.roleTappable = role.parentElement === document.body && Number(getComputedStyle(role).zIndex) > 17
     for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
     const h = pm.home
     out.play = pm.phase === 'play' && !!pm.bots.get(H.boss) && !H.iAmBoss && !H.topView()
@@ -2533,6 +2535,7 @@ test('Horde Boss', async ({ page }) => {
     const bar = document.getElementById('horde-bar')
     out.bar = !!bar && bar.style.display !== 'none' && bar.querySelectorAll('.horde-kind').length === 4 && document.body.classList.contains('horde-boss')
     out.mineButton = bar.querySelectorAll('.horde-kind')[3].textContent.includes('Bob')
+    out.barTappable = bar.parentElement === document.body && Number(getComputedStyle(bar).zIndex) > 17
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))
     out.key3 = H.kind === 2
     bar.querySelectorAll('.horde-kind')[0].click()
@@ -2608,6 +2611,8 @@ test('Fashion Show', async ({ page }) => {
     out.dress = F.sub === 'dress'
     const card = document.getElementById('fs-card')
     out.card = !!card && card.style.display !== 'none' && card.querySelectorAll('.fs-row').length === 3 && card.querySelectorAll('.fs-piece').length > 20
+    // Over the phone's touch layer (#touch-play, z 17), so it can be tapped.
+    out.cardTappable = card.parentElement === document.body && Number(getComputedStyle(card).zIndex) > 17
     const coinsBefore = g.coins
     const hatBefore = g.settings.cosmeticHat
     card.querySelector('.fs-piece[data-slot="back"][data-id="dragonWings"]').click()
