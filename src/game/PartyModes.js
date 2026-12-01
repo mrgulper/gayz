@@ -63,7 +63,7 @@
 // (PartyFashion.js, 2026-11-30); Road Trip (PartyRoadTrip.js, 2026-11-30);
 // Draw & Guess (PartyDraw.js, 2026-11-30); Sumo Push (PartySumo.js, 2026-11-30);
 // Rodeo (PartyRodeo.js, 2026-12-01); Paper Planes (PartyPlanes.js, 2026-12-01);
-// Bridge Builder (PartyBridge.js, 2026-12-01).
+// Bridge Builder (PartyBridge.js, 2026-12-01); Domino Chain (PartyDomino.js, 2026-12-01).
 // An ext can give: home(me), begin(people, shuffled), run(people, dt),
 // timeUp(), botGoal(b, people), moveBot(b, dt), botsStun, markColor(id),
 // build(), draw(dt), events(was), startText(), hud(), shoot(ray, reach,
@@ -111,17 +111,18 @@ import { PartySumo, ROUND as SUMO_ROUND } from './PartySumo.js'
 import { PartyRodeo, ROUND as RODEO_ROUND } from './PartyRodeo.js'
 import { PartyPlanes, ROUND as PLANES_ROUND } from './PartyPlanes.js'
 import { PartyBridge, ROUND as BRIDGE_ROUND } from './PartyBridge.js'
+import { PartyDomino, ROUND as DOMINO_ROUND } from './PartyDomino.js'
 import { PartyVote, VOTE_S as NEXT_VOTE_S, modeName } from './PartyVote.js'
 
 // The modes that live in their own files (see `this.ext` above).
-const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde, fashionShow: PartyFashion, roadTrip: PartyRoadTrip, drawGuess: PartyDraw, sumoPush: PartySumo, rodeo: PartyRodeo, paperPlanes: PartyPlanes, bridgeBuilder: PartyBridge }
-export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder']
+const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde, fashionShow: PartyFashion, roadTrip: PartyRoadTrip, drawGuess: PartyDraw, sumoPush: PartySumo, rodeo: PartyRodeo, paperPlanes: PartyPlanes, bridgeBuilder: PartyBridge, dominoChain: PartyDomino }
+export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain']
 // Each mode's server mode (api/_lib/servers.js MODES).
-export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde', fashionShow: 'fashion', roadTrip: 'road', drawGuess: 'draw', sumoPush: 'sumo', rodeo: 'rodeo', paperPlanes: 'planes', bridgeBuilder: 'bridge' }
+export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde', fashionShow: 'fashion', roadTrip: 'road', drawGuess: 'draw', sumoPush: 'sumo', rodeo: 'rodeo', paperPlanes: 'planes', bridgeBuilder: 'bridge', dominoChain: 'domino' }
 export const TOTAL = 6
 export const WAIT_S = 8
 export const END_S = 7
-export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND, fashionShow: FASHION_ROUND, roadTrip: ROAD_ROUND, drawGuess: DRAW_ROUND, sumoPush: SUMO_ROUND, rodeo: RODEO_ROUND, paperPlanes: PLANES_ROUND, bridgeBuilder: BRIDGE_ROUND }
+export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND, fashionShow: FASHION_ROUND, roadTrip: ROAD_ROUND, drawGuess: DRAW_ROUND, sumoPush: SUMO_ROUND, rodeo: RODEO_ROUND, paperPlanes: PLANES_ROUND, bridgeBuilder: BRIDGE_ROUND, dominoChain: DOMINO_ROUND }
 export const HIDE_S = 20
 export const STUN_S = 2.5
 export const FLAG_GAP = 32
@@ -154,7 +155,7 @@ export const BB_Y = 220
 export const BB_PALETTE = ['oak', 'stonebricks', 'glass', 'concrete', 'redsandstone', 'quartz', 'oaklog', 'birchleaves', 'sealantern', 'prismarinebricks', 'terracotta', 'pumpkin']
 export const BB_THEMES = ['house', 'castle', 'tree', 'monster', 'rocket', 'boat', 'tower', 'animal', 'car', 'statue']
 const BB_STACK = 64
-const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'buildBattle', 'floorLava', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder'])
+const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'buildBattle', 'floorLava', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain'])
 const TEAM_MODES = new Set(['captureFlag', 'zombieSoccer', 'paintWars'])
 const TAG_DIST = 1.2
 const STUN_SPEED = 0.4

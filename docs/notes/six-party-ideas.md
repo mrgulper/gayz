@@ -93,4 +93,30 @@ Status:
   `#br-card` (planks or zombies over, time, green/red herd bar).
   Guessed: every number above (sim: 1-wide saves ~4.4 of 8, 2-wide ~7.5,
   3-wide 8). Never tried online with a real guest.
-- Next: batch 5 Domino Chain.
+- Batch 5 Domino Chain - DONE (2026-12-01). `PartyDomino.js` (ext
+  `dominoChain`, server mode `domino`). LANES 12 tables (STEP 12 apart) at
+  DOMINO_Y 250: oakplanks 9 x 13 (HALF 4, DEPTH 13), darkoakplanks rim,
+  fence all round, a BACK 3 strip behind to stand on, gold start square
+  (0, 0). `pillars(seed)`: 4-7 stonebricks pillars (2 tall, v >= 2), the
+  same on every table. Round ROUND 66 = BUILD_S 50 + KNOCK_S 16; the push
+  KNOCK_WAIT 1.5 s after the build time. Dominoes are meshes, not blocks
+  (black, white pips; DW 0.78 x DH 1.5 x DT 0.24): Fire (melee, `shoot`)
+  stands one on the square you look at within REACH 8 on your own table,
+  Fire on one takes it back; DOMINOES 40 each; `protects` blocks all real
+  building / digging there. `topple(doms, pillars)` (pure): the gold
+  square's domino falls +v; each falling one knocks the 3 squares in front
+  (straight + 2 corners; a corner fall: corner + its 2 sides), each
+  falling away from its knocker, TIP 0.16 s apart (x1.2 on a corner).
+  Score = dominoes down so far (ID_SCORE_MODES); round ends 1.5 s after
+  every chain stops. Host keeps every table: snapshot `ds` seed, `dl`
+  {id: lane}, `dd` (lane letter, count, 2 base-62 letters a domino:
+  square*2 + facing; <= 984 chars). Guest Fire = hit `m<square><0|1|2>`
+  (servers.js allows it for domino; 2 = take back), shown at once for
+  1.5 s (`_mine`) until the sync has it. Every screen works the fall out
+  from the synced dominoes (no fall sync). While building, dominoes in the
+  chain face their fall way and the card shows "chain so far". Bots:
+  `botPlan` = best of 3-33 winding walks by skill (0.35-1), cut short and
+  maybe a gap when weak (sim: ~20 / 27 / 31 / 36 of 40 at skill 0.35 / 0.6
+  / 0.8 / 1). Card `#dc-card`. Guessed: every number above. Never tried
+  online with a real guest.
+- Next: batch 6 Campfire Stories.

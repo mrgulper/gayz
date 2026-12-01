@@ -2926,3 +2926,36 @@ body.play-photo #pp-card { display: none !important; }
   #br-card .br-tip { font-size: 12px; }
 }
 body.play-photo #br-card { display: none !important; }
+
+/* Domino Chain (PartyDomino.js, 2026-12-01): dominoes left (building) or
+   fallen (after the push), the time, my chain's bar and what to do. Same
+   size and place as Bridge Builder's card; PartyDomino._fit puts it above
+   the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#dc-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#dc-card .dc-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#dc-card .dc-num { font-size: 22px; font-weight: 800; }
+#dc-card .dc-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-side { flex: 1; min-width: 0; }
+#dc-card .dc-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#dc-card .dc-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#dc-card .dc-fill { display: block; height: 100%; background: #f2c84b; }
+#dc-card .dc-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #dc-card { padding: 8px 10px; gap: 10px; }
+  #dc-card .dc-name { font-size: 13px; }
+  #dc-card .dc-bar { font-size: 12px; }
+  #dc-card .dc-tip { font-size: 12px; }
+}
+body.play-photo #dc-card { display: none !important; }
