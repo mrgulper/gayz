@@ -83,6 +83,10 @@ import songsEn from './i18n/songs-en.js'
 import songsZh from './i18n/songs-zh.js'
 import songsHi from './i18n/songs-hi.js'
 import songsEs from './i18n/songs-es.js'
+import movieEn from './i18n/movie-en.js'
+import movieZh from './i18n/movie-zh.js'
+import movieHi from './i18n/movie-hi.js'
+import movieEs from './i18n/movie-es.js'
 import boatsEn from './i18n/boats-en.js'
 import boatsZh from './i18n/boats-zh.js'
 import boatsHi from './i18n/boats-hi.js'
@@ -254,6 +258,10 @@ Object.assign(en, songsEn)
 Object.assign(zh, songsZh)
 Object.assign(hi, songsHi)
 Object.assign(es, songsEs)
+Object.assign(en, movieEn)
+Object.assign(zh, movieZh)
+Object.assign(hi, movieHi)
+Object.assign(es, movieEs)
 // Bumper Boats (CampBoats.js, 2026-11-29).
 Object.assign(en, boatsEn)
 Object.assign(zh, boatsZh)

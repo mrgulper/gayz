@@ -2016,3 +2016,49 @@ html.ui-theme-clean .postcard {
   #play-weapon-pick .dm-perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
   #play-weapon-pick .pwp-weapon.dm-perk:first-child { grid-column: 1 / -1; }
 }
+
+/* Movie Maker (2026-11-30, MovieMaker.js): the Gallery's Movie tab. Buttons
+   and inputs are the theme's own (mini-action-btn, nickname-input); the
+   screen is a 16:9 canvas like the TV player. */
+#gallery-movie-view { display: flex; flex-direction: column; gap: 10px; }
+#gallery-movie-view [hidden] { display: none !important; }
+#gallery-movie-view h3 { margin: 0; }
+#movie-how, #movie-status { margin: 0; opacity: 0.85; font-size: 13px; min-height: 1em; }
+.movie-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.movie-row h3 { flex: 1 1 auto; }
+#movie-length { font-size: 13px; opacity: 0.8; }
+#movie-shelf { display: flex; flex-wrap: wrap; gap: 8px; }
+.movie-clip-card { display: flex; gap: 4px; }
+.movie-clip-add span { margin-left: 6px; opacity: 0.75; font-size: 12px; }
+.movie-empty { margin: 0; opacity: 0.7; font-size: 13px; }
+#movie-parts { display: flex; flex-direction: column; gap: 6px; }
+.movie-part { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.movie-part-name { flex: 1 1 160px; overflow-wrap: anywhere; }
+.movie-part-name em { opacity: 0.7; font-style: normal; font-size: 12px; }
+.movie-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.movie-fields .nickname-input { margin: 0; flex: 1 1 200px; }
+.movie-field { display: inline-flex; align-items: center; gap: 6px; }
+#movie-sticker-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.movie-sticker-btn {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.9;
+}
+.movie-sticker-btn:hover { opacity: 1; }
+.movie-sticker-btn img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#movie-screen {
+  width: min(640px, 100%);
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #000;
+  touch-action: none;
+  align-self: center;
+}
+#gallery-movie-view .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
+#gallery-movie-view .mini-action-btn:disabled { opacity: 0.5; cursor: default; }

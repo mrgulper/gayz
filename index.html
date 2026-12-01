@@ -2878,6 +2878,7 @@
             <button type="button" class="gallery-tab" id="gallery-tab-map" data-gallery-kind="map"><span class="gallery-tab-label">Map</span></button>
             <button type="button" class="gallery-tab" id="gallery-tab-photo" data-gallery-kind="photo"><span class="gallery-tab-label">Photo</span></button>
             <button type="button" class="gallery-tab" id="gallery-tab-tv" data-gallery-kind="tv"><span class="gallery-tab-label">TV</span></button>
+            <button type="button" class="gallery-tab" id="gallery-tab-movie" data-gallery-kind="movie"><span class="gallery-tab-label">Movie</span></button>
           </div>
           <div id="gallery-content">
             <div id="gallery-list-view">
@@ -2931,6 +2932,45 @@
                 </div>
                 <p id="tv-detail-status"></p>
               </div>
+            </div>
+            <!-- Movie Maker (MovieMaker.js, 2026-11-30): join kept clips and
+                 video files, add titles, music and stickers, save one video. -->
+            <div id="gallery-movie-view" hidden>
+              <p id="movie-how"></p>
+              <div class="movie-row">
+                <h3 id="movie-shelf-heading">Your clips</h3>
+                <button type="button" id="movie-add-file" class="mini-action-btn">Add from device</button>
+                <input type="file" id="movie-file" accept="video/*" multiple hidden />
+              </div>
+              <div id="movie-shelf"></div>
+              <div class="movie-row">
+                <h3 id="movie-parts-heading">Your movie</h3>
+                <span id="movie-length"></span>
+              </div>
+              <div id="movie-parts"></div>
+              <div class="movie-fields">
+                <input type="text" id="movie-title" class="nickname-input search-bar" maxlength="40" autocomplete="off" />
+                <input type="text" id="movie-end" class="nickname-input search-bar" maxlength="40" autocomplete="off" />
+                <label class="movie-field"><span id="movie-music-label">Music</span>
+                  <select id="movie-music"></select></label>
+                <input type="file" id="movie-music-file" accept="audio/*" hidden />
+                <label class="movie-field"><input type="checkbox" id="movie-clip-sound" class="audio-checkbox" checked />
+                  <span id="movie-clip-sound-label">Clip sound</span></label>
+              </div>
+              <h3 id="movie-stickers-heading">Stickers</h3>
+              <div id="movie-sticker-pick"></div>
+              <canvas id="movie-screen" width="1280" height="720"></canvas>
+              <div class="movie-row movie-sticker-tools">
+                <label class="movie-field"><span id="movie-sticker-size-label">Size</span>
+                  <input type="range" id="movie-sticker-size" min="8" max="60" value="20" /></label>
+                <button type="button" id="movie-sticker-remove" class="mini-action-btn">Remove sticker</button>
+              </div>
+              <div class="gallery-post-btns">
+                <button type="button" id="movie-play" class="mini-action-btn">Preview</button>
+                <button type="button" id="movie-make" class="mini-action-btn">Save Movie</button>
+                <button type="button" id="movie-stop" class="mini-action-btn" hidden>Stop</button>
+              </div>
+              <p id="movie-status"></p>
             </div>
             <!-- Weapon tab: every gun skin (GunSkins.js), look only. -->
             <div id="gallery-weapon-page" hidden>
@@ -3154,7 +3194,7 @@
             </ul>
 
             <h3>Stored only on your device</h3>
-            <p>Your settings, keybinds, theme colour, any homepage picture you upload and the list of settings you've changed (Settings &gt; General &gt; Your Settings Changes) and your Time Capsule notes (Profile &gt; Time Capsule, with the level, kills and coins saved alongside them) stay in your own browser and aren't sent anywhere unless you sign in to Cloud Save (which copies your settings - including which inventory items you've locked - not the picture, the changes list or your Time Capsules). Your last 6 Photo Mode pictures are kept in your browser for the camp's Photo Jigsaw table and are never uploaded or copied by Cloud Save (your best puzzle times are, as part of your progress). The parts of the World Map you've walked (which squares of the map are cleared of fog), your passport stamps and your travel journal (trail, where you died, where you found loot) are also kept only in your browser. The one exception: when you play the World Map mode on a server with other players, the squares you've cleared are sent through our server to the players in that game so you share one explored map - they're passed along while you play together and not kept on the server after the game. Battery Saver's Auto setting (Settings &gt; Graphics) reads your device's battery level and whether it's charging, only inside the game on your device, to switch itself on; that's never saved or sent anywhere.</p>
+            <p>Your settings, keybinds, theme colour, any homepage picture you upload and the list of settings you've changed (Settings &gt; General &gt; Your Settings Changes) and your Time Capsule notes (Profile &gt; Time Capsule, with the level, kills and coins saved alongside them) stay in your own browser and aren't sent anywhere unless you sign in to Cloud Save (which copies your settings - including which inventory items you've locked - not the picture, the changes list or your Time Capsules). Your last 6 Photo Mode pictures are kept in your browser for the camp's Photo Jigsaw table and are never uploaded or copied by Cloud Save (your best puzzle times are, as part of your progress). Your last 6 saved video clips (Save Clip / Replay Clip) are also kept in your browser for the Gallery's Movie Maker; Movie Maker joins them (and any videos or music files you pick from your device) into one movie file right on your device - nothing is uploaded, and Cloud Save doesn't copy them. The parts of the World Map you've walked (which squares of the map are cleared of fog), your passport stamps and your travel journal (trail, where you died, where you found loot) are also kept only in your browser. The one exception: when you play the World Map mode on a server with other players, the squares you've cleared are sent through our server to the players in that game so you share one explored map - they're passed along while you play together and not kept on the server after the game. Battery Saver's Auto setting (Settings &gt; Graphics) reads your device's battery level and whether it's charging, only inside the game on your device, to switch itself on; that's never saved or sent anywhere.</p>
 
             <h3>Anonymous usage counters</h3>
             <p>A few features track simple aggregate counts (like how often a setting gets opened) to understand what's actually used. These are just totals - they aren't tied to your account or identity in any readable way.</p>
