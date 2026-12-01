@@ -21,7 +21,10 @@ only fixing, matching, speeding up. One batch per session, in this order.
 5. **Big test** - full local test run in background batches (Gaymi asked
    for it now, ahead of the usual end-of-month slot). Fix every fail,
    flaky ones too: party-modes Bridge Builder, party-modes:575,
-   servers:696.
+   servers:696. Also failing on main CI 2026-12-01 (before batch 4):
+   camp:392 boats (reading 'y'), world:809 spawn map, deathmatch:9,
+   servers:1723 live config (holiday 'winter' - test breaks in December),
+   play:1973 Clip Maker 3, party-modes Draw & Guess, servers:719.
 
 Status:
 - Batch 1 - DONE (2026-12-01). How: a temp Playwright script (not kept)
