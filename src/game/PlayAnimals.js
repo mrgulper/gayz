@@ -28,7 +28,7 @@
 // updateMirror) and sends their shots and taming to the host (PlayNet).
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { t, STRINGS } from './i18n.js'
+import { t, STRINGS, loadAllLanguages } from './i18n.js'
 import { bleed } from './GraphicsSettings.js'
 import { sampleLand, inCity } from './OpenWorld.js'
 import { MORE_KINDS, MORE_BIOME_ANIMALS } from './AnimalKinds.js'
@@ -563,6 +563,7 @@ export class PlayAnimals {
   static HUNTERS = HUNTERS
   static rarityOf = animalRarity
   static STRINGS = STRINGS
+  static loadAllLanguages = loadAllLanguages
 
   constructor(survival) {
     this.s = survival

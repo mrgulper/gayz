@@ -1613,7 +1613,8 @@ test('real place names, real-place pyramids and towns sized to their country', a
     featureAt(-3.1, -60, { river: true }), featureAt(30, 31.2, { river: true, water: true }), featureAt(27.98, 86.9),
     featureAt(23, 13), featureAt(40, -30, { water: true }), featureAt(35, 18, { water: true }), featureAt(48.85, 2.35),
   ]).toEqual(['amazonRiver', 'nile', 'everest', 'sahara', 'atlantic', 'mediterranean', ''])
-  const { STRINGS } = await import('../src/game/i18n.js')
+  const { STRINGS, loadAllLanguages } = await import('../src/game/i18n.js')
+  await loadAllLanguages()
   for (const lang of ['en', 'zh', 'hi', 'es']) for (const id of FEATURE_IDS) expect(STRINGS[lang][`feat_${id}`], `${lang} ${id}`).toBeTruthy()
   const { planStructure, planTown } = await import('../src/game/WorldStructures.js')
   const hash = (a, b, s) => { const x = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return x - Math.floor(x) }

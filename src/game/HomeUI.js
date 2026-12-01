@@ -12,7 +12,7 @@ import * as MenuEasterEggs from './MenuEasterEggs.js'
 import { setColorblindMode } from './Accessibility.js'
 import { ACHIEVEMENTS } from './Achievements.js'
 import { CAREER_RANK_TITLES, EVENT_BANNERS, GOAL_CANDIDATES, MAX_GOALS, MENU_PAINT_CACHE_KEY, MENU_PAINT_CACHE_ROOTS, MUTATOR_LABEL_KEYS, NEARLY_THERE_CANDIDATES, NEWS_TICKER_LATE_NIGHT, NEWS_TICKER_MID_NIGHT, WEEKLY_FEATURED_MUTATOR_BONUS_COINS, _escapeHtml, _safeStatNumber, _weeklyFeaturedMutatorKey, saveSettings, todayDateString } from './Game.js'
-import { setLanguage, t } from './i18n.js'
+import { loadLanguage, setLanguage, t } from './i18n.js'
 import { holidayDate } from './LiveConfig.js'
 import { buyNameChange } from './ShopIdentity.js'
 import { applyMyNameLook } from './NameChatStyles.js'
@@ -375,15 +375,19 @@ export function _bindHomepageBatch(game) {
   if (game.quickLanguageBtn) {
     game.quickLanguageBtn.addEventListener('click', () => {
       const next = game.settings.language === 'en' ? game.settings.quickLanguageAlt : 'en'
-      game.settings.language = next
-      saveSettings(game.settings)
-      setLanguage(next)
-      game._applyLanguage()
-      if (game.languageGrid) {
-        for (const el of game.languageGrid.querySelectorAll('.language-btn')) {
-          el.classList.toggle('active', el.dataset.lang === next)
+      // Its text file may still need downloading (i18n.js) - switch once
+      // it's here so the screen never shows a half-English mix.
+      loadLanguage(next).then(() => {
+        game.settings.language = next
+        saveSettings(game.settings)
+        setLanguage(next)
+        game._applyLanguage()
+        if (game.languageGrid) {
+          for (const el of game.languageGrid.querySelectorAll('.language-btn')) {
+            el.classList.toggle('active', el.dataset.lang === next)
+          }
         }
-      }
+      })
     })
   }
 

@@ -77,3 +77,13 @@ Status:
   taller than the rest in both themes (content doesn't fit 271px) -
   pre-existing; the Draw & Guess drawing pad covers the hotbar while
   you draw (on purpose).
+- Batch 4 - DONE (2026-12-01). Fast-4G phone-ish first visit: menu
+  usable 3.3s -> 2.7s, 2.7 MB -> 2.15 MB before it. Mandarin/Hindi/Spanish
+  text now loads only for players who use it; two startup pictures
+  shrunk/deferred. Details: bugs-and-testing.md "Startup size". Over 3,000
+  lines (not split, needs a yes): Game.js 5,056 - move the language-apply
+  part (SIMPLE_TEXT/PLACEHOLDER/SELECT_OPTION key maps + `_applyLanguage`,
+  ~650 lines) into LanguageApply.js, and the settings/saves loaders above
+  `class Game` (~400 lines) into SettingsStore.js. BuildSurvival.js 4,917
+  - zombie making/moving/damage/corpses (~560 lines) into
+  SurvivalZombies.js, `shoot` + gun helpers into SurvivalGuns.js.

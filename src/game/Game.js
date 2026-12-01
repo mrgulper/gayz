@@ -122,7 +122,7 @@ import { UPGRADE_PLAY, PLAY_GAME_MODES } from './PlayRules.js'
 import * as GalleryUI from './GalleryUI.js'
 import { TopBar } from './TopBar.js'
 import { LagWarning } from './LagWarning.js'
-import { setLanguage, t } from './i18n.js'
+import { setLanguage, setLanguageLoadedHandler, t } from './i18n.js'
 import { CLEAN_DEFAULT_COLOR, BRAND_PINK, normalizeHex, uiThemeOf, skinDesignerTheme } from './CleanTheme.js'
 import { MenuAvatar3D, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 // BuildMode.js is deliberately NOT statically imported here - it's a big,
@@ -2547,6 +2547,9 @@ export class Game {
     this._bindSkinUpload()
     if (this.settings.customSkinDataUrl) this._applyStoredSkin()
     else this._applyDefaultBundledSkin()
+    // A language that is still downloading (i18n.js) re-applies itself
+    // when it arrives; main.js normally has it ready before this point.
+    setLanguageLoadedHandler(() => { this._applyLanguage(); this._renderNavOrderList?.() })
     setLanguage(this.settings.language)
     this.difficulty = DIFFICULTY_PRESETS[this.settings.difficulty] || DIFFICULTY_PRESETS.normal
     this.bestStats = loadBestStats()

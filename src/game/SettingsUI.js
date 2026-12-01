@@ -18,7 +18,7 @@ import { audioEngine } from './Audio.js'
 import { CHANGELOG_LAST_VIEWED_KEY, LAST_LOCAL_CHANGE_KEY, NAV_ID_RENAMES, CRATES_COMING_SOON, CRATE_TIERS, INVENTORY_SKINS, NICKNAME_FONT_STACKS, RANDOM_NICKNAME_ADJECTIVES, RANDOM_NICKNAME_NOUNS, SETTINGS_CODE_KEYS, SKIN_DESIGNER_ORIGIN, SUPPORTED_LANGUAGE_CODES, _escapeHtml, _safeStatNumber, defaultSettings, saveSettings } from './Game.js'
 import { DEVICE_ONLY_KEYS } from './CloudMerge.js'
 import { ACTIONS, getAllBindings, getKeyFor, keyLabel, resetBindings, setAllBindings, setBinding } from './Keybinds.js'
-import { LANGUAGES, setLanguage, t } from './i18n.js'
+import { LANGUAGES, loadLanguage, setLanguage, t } from './i18n.js'
 import { salePrice } from './LiveConfig.js'
 import { bindHoverMenus } from './HoverMenus.js'
 import { bindCommerceTabs } from './CommerceTabs.js'
@@ -174,22 +174,26 @@ export function _bindSettings(game) {
       game._showHomepageToast(t('comingSoonBody'))
       return
     }
-    const oldLang = LANGUAGES.find((l) => l.code === game.settings.language)
-    game.settings.language = btn.dataset.lang
-    // Remembered for #quick-language-btn's English<->alt toggle.
-    if (btn.dataset.lang !== 'en') game.settings.quickLanguageAlt = btn.dataset.lang
-    // setLanguage/_applyLanguage BEFORE saveSettings, not after - saveSettings
-    // triggers the "Saved" pulse + a live _renderRecentlyChangedList() re-render
-    // (see that function's own comment), which used to fire on the OLD
-    // language (currentLang hadn't been updated yet) and never got a second
-    // chance to re-render in the new one - "Changed game session: ..." stayed
-    // in whatever language you switched FROM, every other language string on
-    // screen already correctly in the new one.
-    setLanguage(game.settings.language)
-    game._applyLanguage()
-    game._renderNavOrderList() // its labels are read from the nav buttons
-    saveSettings(game.settings)
-    if (oldLang?.code !== btn.dataset.lang) logSettingChange(t('tabLanguage'), oldLang ? t(oldLang.nameKey) : '', btn.querySelector('.lang-name')?.textContent || btn.dataset.lang)
+    // Mandarin/Hindi/Spanish text is its own file (i18n.js) - switch once
+    // it has arrived (instant after the first time).
+    loadLanguage(btn.dataset.lang).then(() => {
+      const oldLang = LANGUAGES.find((l) => l.code === game.settings.language)
+      game.settings.language = btn.dataset.lang
+      // Remembered for #quick-language-btn's English<->alt toggle.
+      if (btn.dataset.lang !== 'en') game.settings.quickLanguageAlt = btn.dataset.lang
+      // setLanguage/_applyLanguage BEFORE saveSettings, not after - saveSettings
+      // triggers the "Saved" pulse + a live _renderRecentlyChangedList() re-render
+      // (see that function's own comment), which used to fire on the OLD
+      // language (currentLang hadn't been updated yet) and never got a second
+      // chance to re-render in the new one - "Changed game session: ..." stayed
+      // in whatever language you switched FROM, every other language string on
+      // screen already correctly in the new one.
+      setLanguage(game.settings.language)
+      game._applyLanguage()
+      game._renderNavOrderList() // its labels are read from the nav buttons
+      saveSettings(game.settings)
+      if (oldLang?.code !== btn.dataset.lang) logSettingChange(t('tabLanguage'), oldLang ? t(oldLang.nameKey) : '', btn.querySelector('.lang-name')?.textContent || btn.dataset.lang)
+    })
   })
   buildMoreRows()
   bindSettingsLog(document.getElementById('settings-panel'))
