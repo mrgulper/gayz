@@ -475,13 +475,14 @@ export class PartyFashion {
     const pm = this.pm
     const show = pm.phase === 'play' && (this.sub === 'dress' || this.sub === 'show')
     if (!this._card) {
-      const hud = document.getElementById('build-play-hud')
-      if (!hud) return
+      // On the page itself, not in #build-play-hud: the phone's touch
+      // layer (#touch-play) sits over the HUD and would eat every tap.
+      const hud = document.body
       const el = document.createElement('div')
       el.id = 'fs-card'
       el.innerHTML = '<div class="fs-top"><span class="fs-theme"></span><span class="fs-clock"></span></div><div class="fs-body"></div><div class="fs-hint"></div>'
       // A click on the card never reaches the game.
-      for (const ev of ['pointerdown', 'mousedown', 'click']) el.addEventListener(ev, (e) => e.stopPropagation())
+      for (const ev of ['pointerdown', 'mousedown', 'click', 'touchstart']) el.addEventListener(ev, (e) => e.stopPropagation())
       hud.appendChild(el)
       this._card = el
       this._key = (e) => {
