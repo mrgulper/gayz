@@ -151,6 +151,10 @@ import rodeoEn from './i18n/rodeo-en.js'
 import rodeoZh from './i18n/rodeo-zh.js'
 import rodeoHi from './i18n/rodeo-hi.js'
 import rodeoEs from './i18n/rodeo-es.js'
+import planesEn from './i18n/planes-en.js'
+import planesZh from './i18n/planes-zh.js'
+import planesHi from './i18n/planes-hi.js'
+import planesEs from './i18n/planes-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -343,6 +347,10 @@ Object.assign(en, rodeoEn)
 Object.assign(zh, rodeoZh)
 Object.assign(hi, rodeoHi)
 Object.assign(es, rodeoEs)
+Object.assign(en, planesEn)
+Object.assign(zh, planesZh)
+Object.assign(hi, planesHi)
+Object.assign(es, planesEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)

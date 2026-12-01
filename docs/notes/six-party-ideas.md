@@ -52,4 +52,24 @@ Status:
   Guessed: every number in STYLES, BUCK 2.2, CORRECT 2.4, DRIFT 0.45,
   RAMP_S 45, GRIP_* and bot skill 0.65-1 (tuned by a quick sim so each
   animal's bots last ~30-48 s). Never tried online with a real guest.
-- Next: batch 3 Paper Planes.
+- Batch 3 Paper Planes - DONE (2026-12-01). `PartyPlanes.js` (ext
+  `paperPlanes`, server mode `planes`). Launch deck at PLANE_Y 230: quartz
+  7x7 (DECK 3), oakfence on 3 sides, open toward +z. Course = `course(seed,
+  cx, cz)`: HOOPS 16 rings 10-92 blocks out along +z, each facing the deck,
+  points by distance (`tierOf`: <28 = 1, <50 = 2, <70 = 3, else 5; green /
+  blue / purple / gold + a "+N" tag), and the round's wind (0.8-WIND_MAX
+  3.5 b/s). Only `ps` (seed) is synced. Fire on the deck = throw (starts
+  THROW_UP 1.2 above the feet; the deck floor never counts as a crash) and
+  ride it (`s._ride`, eye 0.75 so the nose shows). `glide()`: flies where
+  you look (pitch PITCH_MIN -0.8..PITCH_MAX 0.4), move keys / stick: fwd
+  dives, back climbs, sides turn (TURN 1.6). Dive speeds up (DIVE_ACC 9),
+  DRAG 0.35 back to V0 11, V_MIN 5 (nose drops) .. V_MAX 22, SINK 1.3.
+  Ring = `through()` (crosses its flat side inside HOOP_R 2), once a
+  flight. Flight ends below LOW (PLANE_Y-50), on a block or after FLY_MAX
+  40 s -> back on the deck. Score = pm.score (ID_SCORE_MODES, most points
+  at time-up wins). Guest ring = hit `o<ring>` (servers.js allows it for
+  planes; host ignores the same guest+ring within HOOP_COOL 3 s). Bots
+  aim at reachable rings, lean into the wind by skill (0.5-1). Card
+  `#pp-card` (wind arrow turned to your view + strength, points, speed).
+  Guessed: every number above. Never tried online with a real guest.
+- Next: batch 4 Bridge Builder.

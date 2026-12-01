@@ -3048,3 +3048,110 @@ test('Rodeo', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Paper Planes (2026-12-01, PartyPlanes.js): throw a paper plane off a sky
+// deck, ride it through rings (farther = more points), the wind changes
+// each round, most points wins.
+test('Paper Planes', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'paperPlanes'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const cx = Math.floor(P._cx())
+    const cz = Math.floor(P._cz())
+    out.deck = pm.phase === 'play' && pm.bots.size > 0 && s.bm.getBlockAt(cx, 230, cz) === 'quartz' && s.bm.getBlockAt(cx - 3, 231, cz) === 'oakfence' && !s.bm.getBlockAt(cx, 231, cz + 3)
+    // The rings: the same on every screen, farther ones worth more.
+    const c = P.course()
+    const again = JSON.stringify(c)
+    P._courseKey = ''
+    out.sameCourse = again === JSON.stringify(P.course()) && c.hoops.length === 16
+    out.farMore = c.hoops[0].pts < c.hoops[15].pts && c.hoops[15].pts === 5
+    out.ringMeshes = P._hoopMats.length === 16 && !!P._hoopGroup?.parent
+    out.wind = Math.hypot(c.wind.x, c.wind.z) > 0.5
+    // A new seed (new round) blows a new wind.
+    const seed = P.seed
+    P.apply({ ps: seed + 1 })
+    out.newWind = JSON.stringify(P.course().wind) !== JSON.stringify(c.wind)
+    P.apply({ ps: seed })
+    // Fire on the deck throws my plane; the game carries me on it.
+    const tm = s.bm.tryMode
+    P._tp(P._cx(), P._cz())
+    P.shoot()
+    out.launch = !!P.fly
+    s.bm._yaw = Math.PI
+    s.bm._pitch = 0
+    P._mine(0.05)
+    out.riding = !!s._ride && Math.abs(tm.pos.z - P.fly.z) < 0.01
+    // Through a ring: points.
+    const h = P.course().hoops[0]
+    const before = pm.score[pm.myId] || 0
+    P.fly.x = h.x
+    P.fly.y = h.y
+    P.fly.z = h.z - 0.3
+    s.bm._yaw = Math.atan2(-h.nx, -h.nz)
+    s.bm._pitch = 0.1
+    P._mine(0.05)
+    out.ring = (pm.score[pm.myId] || 0) === before + h.pts && P.fly.got.has(0)
+    // Once a flight only.
+    P.fly.z = h.z - 0.3
+    P._mine(0.05)
+    out.once = (pm.score[pm.myId] || 0) === before + h.pts
+    // Diving speeds it up.
+    P.fly.y = 225
+    P.fly.v = 11
+    s.bm._pitch = -0.7
+    for (let i = 0; i < 20 && P.fly; i++) P._mine(0.05)
+    out.dive = !!P.fly && P.fly.v > 13
+    // Too low: back on the deck.
+    P.fly.y = 100
+    P._mine(0.05)
+    out.landed = !P.fly && !s._ride && P.onDeck(tm.pos.x, tm.pos.y, tm.pos.z)
+    // A guest through a ring (hit o<ring>), not twice in a row.
+    pm.score.abcd1234 = 0
+    P.remoteHit({ id: 'o15', by: 'abcd1234' })
+    P.remoteHit({ id: 'o15', by: 'abcd1234' })
+    P.remoteHit({ id: 'o99', by: 'abcd1234' })
+    out.guest = pm.score.abcd1234 === 5
+    delete pm.score.abcd1234
+    // Bots throw and fly through rings on their own.
+    for (const b of pm.bots.values()) b.wait = 0
+    let flew = false
+    for (let i = 0; i < 1200; i++) {
+      for (const b of pm.bots.values()) {
+        P.moveBot(b, 0.05)
+        if (b.fly && b.fly.t > 0.5) flew = true
+      }
+    }
+    out.botsFly = flew
+    out.botsScore = [...pm.bots.values()].some((b) => (pm.score[b.id] || 0) > 0)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    out.snap = snap.x?.ps === P.seed
+    P.apply({ ps: 'bad' })
+    out.apply = P.seed === seed
+    // The card is on screen while you play.
+    const card = document.getElementById('pp-card')
+    out.card = !!card && card.style.display !== 'none'
+    // Most points when the clock runs out wins.
+    const top = [...pm.bots.values()][0]
+    pm.score[top.id] = 999
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === top.id
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
