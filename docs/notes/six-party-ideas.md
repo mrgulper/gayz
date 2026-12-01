@@ -72,4 +72,25 @@ Status:
   aim at reachable rings, lean into the wind by skill (0.5-1). Card
   `#pp-card` (wind arrow turned to your view + strength, points, speed).
   Guessed: every number above. Never tried online with a real guest.
-- Next: batch 4 Bridge Builder.
+- Batch 4 Bridge Builder - DONE (2026-12-01). `PartyBridge.js` (ext
+  `bridgeBuilder`, server mode `bridge`). LANES 12 lanes (STEP 8 apart,
+  5 wide) at BRIDGE_Y 240 along +z: start cliff START 6 (grass on
+  cobblestone, oakfence sides/back), gap, far cliff FAR 5 with a limewool
+  line 2 rows in (`save`). `layout(seed)`: gap 7-12, far cliff dy -1..2,
+  bag = gap*2 + 3 + max(0, dy) oakplanks (no refill; your own bag comes
+  back after). Round ROUND 100 = BUILD_S 60 build + STOMP_S 40 herd
+  (clock = ROUND - pm.left); `protects` lets you place / break only in
+  your own lane's gap while building. Herd: HERD 8 a lane, RELEASE 0.9 s
+  apart, `stepZombie` (pure): walk SPD 1.4, step up / down 1, at an edge
+  line up on the middle of the nearest bridge ahead, jostle (JOSTLE 2.5,
+  DU_MAX 0.6) on the way, fall below BRIDGE_Y-12 = lost; past the line =
+  a point for the lane's owner. All done: round ends 2 s later. Host runs
+  the herd; snapshot `bs` seed, `bl` {id: lane}, `bz` zombies (7 base-62
+  letters each: lane, slot, u, v x2, y x2), `bv` / `bf` saved / fell per
+  lane. Players' planks are normal block edits; the host records only
+  plank removals when a round clears the gaps. Bots: `botPlan` 1-2 wide by
+  skill (0.4-1), weak ones may skip a plank, built bit by bit. Card
+  `#br-card` (planks or zombies over, time, green/red herd bar).
+  Guessed: every number above (sim: 1-wide saves ~4.4 of 8, 2-wide ~7.5,
+  3-wide 8). Never tried online with a real guest.
+- Next: batch 5 Domino Chain.
