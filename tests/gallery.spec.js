@@ -299,3 +299,73 @@ test('GayZ TV: post YouTube links and GIFs, watch, report, daily cap, delete', a
   await expect(page.locator('.tv-card')).toHaveCount(2)
   expect(await page.evaluate(() => window.__game.__tvBackendForTests._gifs.size)).toBe(0)
 })
+
+// Movie Maker (2026-11-30, MovieMaker.js): a clip on the Clip Shelf joins
+// the movie with a title, a Song Maker song and stickers, then Save Movie
+// records one video (real time: 3 s title + ~2 s clip).
+test('Movie Maker: join kept clips, title, song, stickers, save one video', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => !!window.__game, null, { timeout: 60000 })
+  const made = await page.evaluate(async () => {
+    const g = window.__game
+    g.__movieNoDownload = true
+    // A 2-second test clip: record a canvas the way Save Clip does.
+    const c = document.createElement('canvas')
+    c.width = 320
+    c.height = 180
+    const x = c.getContext('2d')
+    const rec = new MediaRecorder(c.captureStream(15))
+    const chunks = []
+    rec.ondataavailable = (e) => chunks.push(e.data)
+    rec.start(200)
+    const t0 = performance.now()
+    await new Promise((resolve) => {
+      const draw = () => {
+        x.fillStyle = `hsl(${(performance.now() - t0) / 5}, 80%, 50%)`
+        x.fillRect(0, 0, 320, 180)
+        if (performance.now() - t0 > 2000) return resolve()
+        setTimeout(draw, 60)
+      }
+      draw()
+    })
+    await new Promise((resolve) => { rec.onstop = resolve; rec.stop() })
+    const blob = new Blob(chunks, { type: 'video/webm' })
+    await g.__clipShelf.clearClips()
+    await g.__clipShelf.keepClip(blob, 2, 'test.webm')
+    localStorage.setItem('gayz-songs', JSON.stringify({ list: [{ id: 's1', name: 'Test Tune', bpm: 120, inst: 'piano', g: '0001'.repeat(13) }], jukebox: '', boombox: '' }))
+    return (await g.__clipShelf.listClips()).length
+  })
+  expect(made).toBe(1)
+
+  await page.click('#nav-gallery-link')
+  await page.click('#gallery-tab-movie')
+  await expect(page.locator('#gallery-movie-view')).toBeVisible()
+  await expect(page.locator('#gallery-list-view')).toBeHidden()
+  await expect(page.locator('#movie-make')).toBeDisabled()
+  await page.click('.movie-clip-add')
+  await expect(page.locator('.movie-part')).toHaveCount(1)
+  await page.fill('#movie-title', 'My Movie')
+  await page.selectOption('#movie-music', 'song:s1')
+  // Stickers: an emoji and the spray; drag the first one to the corner.
+  await page.click('.movie-sticker-btn >> nth=0')
+  await page.click('.movie-sticker-btn >> nth=-1')
+  expect(await page.evaluate(() => window.__game._movie.stickers.length)).toBe(2)
+  await page.locator('#movie-screen').scrollIntoViewIfNeeded()
+  const box = await page.locator('#movie-screen').boundingBox()
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(box.x + box.width * 0.15, box.y + box.height * 0.2, { steps: 4 })
+  await page.mouse.up()
+  const st = await page.evaluate(() => window.__game._movie.stickers[1])
+  expect(st.x).toBeLessThan(0.3)
+  await page.click('#movie-sticker-remove')
+  expect(await page.evaluate(() => window.__game._movie.stickers.length)).toBe(1)
+
+  await page.click('#movie-make')
+  await expect(page.locator('#movie-stop')).toBeVisible()
+  await expect(page.locator('#movie-status')).toContainText('Movie saved', { timeout: 60000 })
+  const last = await page.evaluate(() => window.__game._movie.last)
+  expect(last.size).toBeGreaterThan(1000)
+  expect(last.seconds).toBeGreaterThanOrEqual(4)
+  await expect(page.locator('#movie-stop')).toBeHidden()
+})

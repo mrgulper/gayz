@@ -32,6 +32,7 @@ import { showPill, hidePill } from './PlayPills.js'
 import { audioEngine } from './Audio.js'
 import { GIF_FPS, encodeGifFrame, gifBlob, slowGifFrame } from './ClipGif.js'
 import { REPLAY_ANGLES } from './DeathReplay.js'
+import { keepClip } from './ClipShelf.js'
 
 export const KEEP = 30 // the default length (seconds)
 export const CLIP_LENGTHS = [10, 20, 30]
@@ -445,6 +446,7 @@ export class ClipMaker {
     }
     const name = this._fileName(/mp4/.test(blob.type) ? 'mp4' : 'webm')
     this._download(blob, name)
+    keepClip(blob, seconds, name) // for Movie Maker (ClipShelf.js)
     this._say(t('clipSaved', { n: seconds }))
     this.lastClip = { size: blob.size, seconds, name, type: blob.type }
     return { blob, seconds, name }
@@ -609,6 +611,7 @@ export class ClipMaker {
     const seconds = Math.round(span / o.speed)
     const name = this._fileName(blob.type === 'image/gif' ? 'gif' : /mp4/.test(blob.type) ? 'mp4' : 'webm').replace('gayz-clip-', 'gayz-replay-')
     this._download(blob, name)
+    if (blob.type !== 'image/gif') keepClip(blob, seconds, name) // for Movie Maker
     this._say(t('clipReplaySaved', { n: seconds }))
     this.lastClip = { size: blob.size, seconds, name, type: blob.type, replay: true }
     return { blob, seconds, name }

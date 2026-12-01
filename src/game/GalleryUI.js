@@ -12,6 +12,7 @@
 // comments) is escaped before it's shown, and pictures are only ever used as
 // <img> sources after checking they're PNG/JPEG data URLs.
 import { blockedOffline } from './Offline.js'
+import { bindMovie, showMovie, hideMovie, renderMovieTexts } from './MovieMaker.js'
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { _escapeHtml, _censorText, _formatRelativeTime, skinFrontIconURL } from './Game.js'
@@ -20,7 +21,7 @@ import { bindTv, renderTvTexts, showTv } from './GayzTV.js'
 import { GUN_SKINS, GUN_SKIN_IDS, gunSkinName, gunSkinIcon, myGunSkin } from './GunSkins.js'
 import { ownsShopCosmetic } from './Cosmetics.js'
 
-export const GALLERY_KINDS = ['character', 'weapon', 'map', 'photo', 'tv']
+export const GALLERY_KINDS = ['character', 'weapon', 'map', 'photo', 'tv', 'movie']
 // Posts that are a picture shown as it is (not a skin).
 const PICTURE_KINDS = ['map', 'photo']
 // The biggest picture a post may carry (the rules allow 400k characters).
@@ -97,6 +98,8 @@ export function bindGallery(game) {
   bindPostcards(game, setView, needSignIn)
   // GayZ TV (GayzTV.js).
   bindTv(game)
+  // Movie Maker (MovieMaker.js).
+  bindMovie(game)
 }
 
 // Opens the Gallery on a section (the last one, by default).
@@ -137,6 +140,7 @@ export function renderTexts() {
   if (title) title.placeholder = t('galleryTitlePlaceholder')
   renderPostcardTexts()
   renderTvTexts()
+  renderMovieTexts()
 }
 
 function showKind(game, kind) {
@@ -146,6 +150,12 @@ function showKind(game, kind) {
   const how = $('gallery-how')
   if (how) how.textContent = t(kind === 'map' ? 'galleryHowMap' : kind === 'photo' ? 'galleryHowPhoto' : 'galleryHowCharacter')
   showInboxButton(kind)
+  if (kind !== 'movie') hideMovie(game)
+  if (kind === 'movie') {
+    setView('movie')
+    showMovie(game)
+    return
+  }
   if (kind === 'weapon') {
     setView('weapon')
     showGunSkins(game)
@@ -192,7 +202,7 @@ function showGunSkins(game) {
 }
 
 function setView(view) {
-  const views = { list: 'gallery-list-view', weapon: 'gallery-weapon-page', post: 'gallery-post-form', detail: 'gallery-detail', postcard: 'gallery-postcard-form', postcards: 'gallery-postcards-view', tv: 'gallery-tv-view' }
+  const views = { list: 'gallery-list-view', weapon: 'gallery-weapon-page', post: 'gallery-post-form', detail: 'gallery-detail', postcard: 'gallery-postcard-form', postcards: 'gallery-postcards-view', tv: 'gallery-tv-view', movie: 'gallery-movie-view' }
   for (const [name, id] of Object.entries(views)) {
     const el = $(id)
     if (el) el.hidden = name !== view
