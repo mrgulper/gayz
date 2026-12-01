@@ -2959,3 +2959,44 @@ body.play-photo #br-card { display: none !important; }
   #dc-card .dc-tip { font-size: 12px; }
 }
 body.play-photo #dc-card { display: none !important; }
+
+/* Campfire Stories' card (PartyCampfire.js, 2026-12-01): turn and clock,
+   the story so far, then my 3 line cards (pick), every picked line (vote)
+   or who wrote what (show). One fixed width, dead-centre at the top; the
+   line buttons never change size when picked. On the page over the
+   phone's touch layer (#touch-play, 17), under pause (20). */
+#cf-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(20, 12, 6, 0.86); border: 2px solid rgba(255, 154, 60, 0.55); border-radius: 14px;
+  color: #ffe9c8; text-align: center; pointer-events: auto; z-index: 18;
+  max-height: calc(100vh - 120px); overflow-y: auto;
+}
+#cf-card .cf-top { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#cf-card .cf-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#cf-card .cf-story { margin: 6px 0 8px; font-style: italic; font-size: 15px; line-height: 1.3; }
+#cf-card .cf-story p { margin: 2px 0; opacity: 0.7; }
+#cf-card .cf-story p:last-child { opacity: 1; font-weight: 700; }
+#cf-card .cf-story.cf-full p { opacity: 1; font-weight: 400; }
+#cf-card .cf-cards { display: flex; flex-direction: column; gap: 6px; }
+#cf-card .cf-line {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; box-sizing: border-box;
+  padding: 5px 10px; border-radius: 9px; border: 2px solid rgba(255, 154, 60, 0.35);
+  background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+#cf-card .cf-line:disabled { cursor: default; }
+#cf-card .cf-line b { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); text-align: center; }
+#cf-card .cf-line span { flex: 1; overflow-wrap: anywhere; }
+#cf-card .cf-line small { flex: none; font-size: 12px; opacity: 0.8; }
+#cf-card .cf-line.on { border-color: #ff9a3c; background: rgba(255, 154, 60, 0.22); }
+#cf-card .cf-line.mine { opacity: 0.55; }
+#cf-card .cf-line.best { border-color: #ffd36a; background: rgba(255, 211, 106, 0.22); }
+#cf-card .cf-hint { margin-top: 8px; font-size: 14px; font-weight: 700; min-height: 1.3em; }
+#cf-card .cf-hint.good { color: #7dff8a; }
+@media (max-width: 600px) {
+  #cf-card { padding: 8px 10px 10px; }
+  #cf-card .cf-story { font-size: 13px; }
+  #cf-card .cf-line { font-size: 13px; min-height: 34px; padding: 3px 8px; }
+  #cf-card .cf-hint { font-size: 13px; margin-top: 6px; }
+}
+body.play-photo #cf-card { display: none !important; }

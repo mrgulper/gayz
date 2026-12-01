@@ -3365,3 +3365,83 @@ test('Domino Chain', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Campfire Stories (2026-12-01, PartyCampfire.js): pick 1 of 3 spooky line
+// cards, vote for the best line (not your own); the winner joins the story.
+test('Campfire Stories', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'campfireStories'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    const Y = 215
+    out.camp = s.bm.getBlockAt(h.x, Y + 1, h.z) === 'campfire' && s.bm.getBlockAt(h.x, Y, h.z + 5) !== null && P.protects(h.x + 2, Y + 1, h.z)
+    // Ready, then the first turn: everyone gets 3 different cards.
+    P.run(pm._people(), 5.1)
+    const ids = [pm.myId, ...pm.bots.keys()]
+    const all = ids.flatMap((id) => P.deals.get(id) || [])
+    out.deal = P.sub === 'pick' && P.n === 1 && ids.every((id) => (P.deals.get(id) || []).length === 3) && new Set(all).size === all.length
+    // My pick (card 2), then the card shows it.
+    P.pickMine(1)
+    out.pick = P.picks.get(pm.myId) === P.myHand[1]
+    P.draw(0.05)
+    const card = document.getElementById('cf-card')
+    out.card = !!card && card.parentElement === document.body && card.style.display !== 'none' && card.querySelectorAll('.cf-line').length === 3 && card.querySelector('.cf-line.on b').textContent === '2'
+    // A guest's pick travels as a hit.
+    const bot = [...pm.bots.keys()][0]
+    P.remoteHit({ id: 'c2', by: bot })
+    out.remotePick = P.picks.get(bot) === P.deals.get(bot)[2]
+    // Bots pick over the pick time; once everyone has, the vote starts.
+    for (let i = 0; i < 40 && P.sub === 'pick'; i++) P.run(pm._people(), 0.5)
+    out.vote = P.sub === 'vote' && P.entries.length === ids.length
+    // I can't vote for my own line; another one works.
+    const mine = P.entries.indexOf(pm.myId)
+    P.voteMine(mine)
+    out.notOwn = !P.votes.has(pm.myId)
+    const other = P.entries.findIndex((id) => id === bot)
+    P.voteMine(other)
+    out.voted = P.votes.get(pm.myId) === other
+    P.draw(0.05)
+    out.voteCard = card.querySelectorAll('.cf-line').length === P.entries.length && !!card.querySelector('.cf-line.mine') && card.querySelector('.cf-line.mine').disabled
+    // A guest's vote; never for their own line.
+    P.remoteHit({ id: `y${other}`, by: bot })
+    out.remoteOwn = P.votes.get(bot) !== other
+    // Votes in: points for votes, and the best line joins the story.
+    for (let i = 0; i < 40 && P.sub === 'vote'; i++) P.run(pm._people(), 0.5)
+    const n = P.tally()
+    const best = P.entries[P.best]
+    out.show = P.sub === 'show' && P.story.length === 1 && P.story[0] === P.picks.get(best) && pm.score[best] === n[P.best] * 100 + (Math.max(...n) > 0 ? 50 : 0)
+    out.myVotePts = (pm.score[bot] || 0) >= 100
+    // Its part of the sync, and back.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const keep = { story: [...P.story], entries: [...P.entries], best: P.best }
+    P.story = []
+    P.entries = []
+    P.apply(snap.x)
+    out.snap = typeof snap.x.cd === 'string' && P.story.join() === keep.story.join() && P.entries.join() === keep.entries.join() && P.best === keep.best && P.deals.get(bot)?.length === 3
+    P.apply({ cs: 'bad', cd: '<x>', cy: [999], ce: 5 })
+    out.badSnap = P.sub === 'ready' && P.deals.size === 0 && P.story.length === 0
+    P.apply(snap.x)
+    // All the turns: the round ends with a full story and a winner.
+    for (let i = 0; i < 2000 && pm.phase === 'play'; i++) pm._run(0.25)
+    out.done = pm.phase === 'end' && P.story.length === 6 && !!pm.winner
+    P.draw(0.05)
+    out.endCard = card.style.display !== 'none' && card.querySelectorAll('.cf-story p').length === 7
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.gone = !document.getElementById('cf-card')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

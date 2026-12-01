@@ -119,4 +119,21 @@ Status:
   maybe a gap when weak (sim: ~20 / 27 / 31 / 36 of 40 at skill 0.35 / 0.6
   / 0.8 / 1). Card `#dc-card`. Guessed: every number above. Never tried
   online with a real guest.
-- Next: batch 6 Campfire Stories.
+- Batch 6 Campfire Stories - DONE (2026-12-01). `PartyCampfire.js` (ext
+  `campfireStories`, server mode `campfire`). Campsite at CF_Y 215: coarse
+  dirt circle (HALF 8), mossy cobblestone middle with a real `campfire`
+  block (its own flames), sprucelog benches at BENCH_R 4, oakfence +
+  jack o'lanterns at the edge. A story opener (cfOpen_1..8), then TURNS 6
+  turns: pick PICK_S 15 (3 cards each from LINES 48 cfLine_*, no repeats
+  between players or story; no pick = a random one of yours), vote VOTE_S
+  12 (anonymous, shuffled, never your own; both phases end early once
+  everyone's done), show SHOW_S 6 (names + votes). VOTE_PTS 100 a vote,
+  BEST_PTS 50 more for the turn's top line (ties = random), which joins
+  the story (shown over the fire and on the card; the whole story at the
+  end). ID_SCORE_MODES. Keys 1-3 / 1-9 or tap; cursor freed on desktop.
+  Guest pick = hit `c<0-2>`, vote = hit `y<entry>` (servers.js allows
+  both for campfire). Snapshot `cs cl cn co cy cd cp ce cv cb cg`. Bots
+  pick / vote by a fixed per-line `taste` + luck, after 2-10 s / 2-9 s.
+  Card `#cf-card` on document.body z 18. Guessed: every time and point
+  number above, bot taste. Never tried online with a real guest.
+- All 6 batches done. Next: ask Gaymi for new ideas.

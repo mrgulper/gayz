@@ -163,6 +163,10 @@ import dominoEn from './i18n/domino-en.js'
 import dominoZh from './i18n/domino-zh.js'
 import dominoHi from './i18n/domino-hi.js'
 import dominoEs from './i18n/domino-es.js'
+import campfireEn from './i18n/campfire-en.js'
+import campfireZh from './i18n/campfire-zh.js'
+import campfireHi from './i18n/campfire-hi.js'
+import campfireEs from './i18n/campfire-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -367,6 +371,10 @@ Object.assign(en, dominoEn)
 Object.assign(zh, dominoZh)
 Object.assign(hi, dominoHi)
 Object.assign(es, dominoEs)
+Object.assign(en, campfireEn)
+Object.assign(zh, campfireZh)
+Object.assign(hi, campfireHi)
+Object.assign(es, campfireEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
