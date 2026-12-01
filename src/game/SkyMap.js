@@ -10,6 +10,7 @@
 // Only blocks the game placed (BuildSurvival `_placed`) are drawn, so it's
 // cheap: the picture is made again only when they change.
 import { BLOCK_TYPES } from './BuildMode.js'
+import { inCity, sampleLand } from './OpenWorld.js'
 
 const LOOK_DOWN = 20 // blocks under your feet a floor is looked for
 const AIR_UNDER = 15 // ...with this much air under it
@@ -42,6 +43,11 @@ export class SkyMap {
     let low = null
     for (let yy = fy - 1; yy >= fy - LOOK_DOWN; yy--) if (bm.getBlockAt(fx, yy, fz)) low = yy
     if (low === null) return null
+    // Open world: a town's blocks can be in before the ground under them
+    // has loaded - for a moment "air" under them. That looked like an arena
+    // and stuck (the map lost its place name in World Map towns, 2026-12-01).
+    // A real arena floats well above the land.
+    if (bm.world?.active && low - (inCity(fx, fz) ? -1 : sampleLand(fx, fz).h) < AIR_UNDER) return null
     for (let yy = low - 1; yy >= low - AIR_UNDER; yy--) if (bm.getBlockAt(fx, yy, fz)) return null
     return low
   }

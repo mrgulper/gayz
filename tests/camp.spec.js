@@ -408,6 +408,9 @@ test('boats and helicopters: craft, put down, ride, fly on fuel', async ({ page 
       }
     }
     s.start()
+    // December to February, water near you freezes (Skateboards' frozen
+    // lakes) - the pond would be ice and no boat goes down. Not this test.
+    s.skate._freeze = () => {}
     for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
     if (s._picking) s._pickWeapon('rifle')
     for (const z of [...s.zombies]) s._removeZombie(z)
