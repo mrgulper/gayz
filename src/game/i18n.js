@@ -143,6 +143,10 @@ import drawEn from './i18n/draw-en.js'
 import drawZh from './i18n/draw-zh.js'
 import drawHi from './i18n/draw-hi.js'
 import drawEs from './i18n/draw-es.js'
+import sumoEn from './i18n/sumo-en.js'
+import sumoZh from './i18n/sumo-zh.js'
+import sumoHi from './i18n/sumo-hi.js'
+import sumoEs from './i18n/sumo-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -327,6 +331,10 @@ Object.assign(en, drawEn)
 Object.assign(zh, drawZh)
 Object.assign(hi, drawHi)
 Object.assign(es, drawEs)
+Object.assign(en, sumoEn)
+Object.assign(zh, sumoZh)
+Object.assign(hi, sumoHi)
+Object.assign(es, sumoEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
