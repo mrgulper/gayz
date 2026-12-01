@@ -358,3 +358,8 @@ html.ui-theme-biome #rt-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome :is(#dg-card, #dg-pad) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome #dg-pad .dg-tool { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #dg-pad :is(.dg-color.on, .dg-tool.on) { border-color: var(--biome-accent); }
+
+/* Rodeo's balance card (PartyRodeo.js) in the biome's colours. */
+html.ui-theme-biome #rodeo-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #rodeo-card .ro-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #rodeo-card .ro-dot { background: var(--biome-accent); }

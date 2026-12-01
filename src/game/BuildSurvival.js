@@ -827,6 +827,8 @@ export class BuildSurvival {
       }
       if (this.ring) this._startRing()
       else if (this.onboard.active || this.training) this._pickWeapon(this.weaponId)
+      // Bare-hands party modes (Sumo Push, Rodeo): nothing to pick.
+      else if (this.party?.ext?.handsOnly) this._pickWeapon('melee')
       else this._openWeaponPicker()
     }
     // (Not in modes without zombies, like Deathmatch.)

@@ -147,6 +147,10 @@ import sumoEn from './i18n/sumo-en.js'
 import sumoZh from './i18n/sumo-zh.js'
 import sumoHi from './i18n/sumo-hi.js'
 import sumoEs from './i18n/sumo-es.js'
+import rodeoEn from './i18n/rodeo-en.js'
+import rodeoZh from './i18n/rodeo-zh.js'
+import rodeoHi from './i18n/rodeo-hi.js'
+import rodeoEs from './i18n/rodeo-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -335,6 +339,10 @@ Object.assign(en, sumoEn)
 Object.assign(zh, sumoZh)
 Object.assign(hi, sumoHi)
 Object.assign(es, sumoEs)
+Object.assign(en, rodeoEn)
+Object.assign(zh, rodeoZh)
+Object.assign(hi, rodeoHi)
+Object.assign(es, rodeoEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
