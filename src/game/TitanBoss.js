@@ -383,7 +383,7 @@ export class TitanBoss {
     for (const m of this._mats) m.emissive?.setHex(d.flash > 0 ? 0x5a1a00 : 0)
     this._group.position.set(d.x * B, d.y * B, d.z * B)
     this._group.rotation.set(0, d.h, 0)
-    this._bar(true)
+    this._bar(!s.dead)
     return d.left > 0
   }
 
@@ -536,6 +536,12 @@ export class TitanBoss {
     this._bar(false)
     this.d = null
     this.mirror = false
+  }
+
+  // I died (BuildSurvival._die): the boss bar isn't drawn over the end
+  // card; on a server it's back when I respawn (_step shows it).
+  onDeath() {
+    this._bar(false)
   }
 
   // A new run (BuildSurvival.start) or leaving it.

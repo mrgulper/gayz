@@ -3921,6 +3921,7 @@ export class BuildSurvival {
     const reward = this._endRun(won)
     // A camp raid is over either way: the friend hears how it went.
     this.raid?.ended(won)
+    this.titan?.onDeath()
     const waves = won ? this.wave : Math.max(0, this.wave - 1)
     let best
     try {
@@ -3957,15 +3958,18 @@ export class BuildSurvival {
       p2Line.textContent = this.couch?.gear?.resultsLine() || ''
     }
     // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
-    set('build-play-over-best', [this.training ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+    // ...nor in a camp raid (CampRaid.js).
+    set('build-play-over-best', [this.training || this.raid ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
     // Dying: the run goes on from a fresh spawn or you leave, so say that
     // A silly line about who got you (DeathJokes.js) - a zombie that bit
     // you in the last few seconds, or a "nobody did it" one.
     const bitBy = this._lastBiter && performance.now() - this._lastBiter.at < DEATH_JOKE_BITE_MS ? this._lastBiter : null
     const biter = bitBy ? zombieName(bitBy.nameIdx) : null
     // ...and whether it's now your Nemesis (NemesisZombie.js).
-    const grudge = won ? '' : this.nemesis?.onDeath(bitBy) || ''
-    const joke = won ? '' : [deathJoke(biter), grudge].filter(Boolean).join(' ')
+    // A camp raid that ran out of time isn't a death: no joke, no grudge.
+    const timeUp = !won && this.raid && this.raid.left <= 0
+    const grudge = won || timeUp ? '' : this.nemesis?.onDeath(bitBy) || ''
+    const joke = won || timeUp ? '' : [deathJoke(biter), grudge].filter(Boolean).join(' ')
     set('build-play-over-joke', joke)
     this._lastBiter = null
     set('build-play-again-btn', t(this.raid ? 'campRaidAgainBtn' : this.training && won ? 'trainingPlayReal' : won || this.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))

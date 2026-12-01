@@ -35,3 +35,18 @@ Status:
   up after ~3 s). Not bugs: `/api/*` 404s (only on Vercel); gun-picker
   modes wait while the picker is open (solo pauses on `_picking`).
   Pre-existing lint warning: deathmatch.spec.js:3181 unused `me`.
+- Batch 2 - DONE (2026-12-01). How: a temp Playwright script (not kept)
+  played a fresh player's first ~5 game minutes, a forced-weekend Titan
+  (arrive, stomp, rocks, shot down, quit mid-fight, die mid-fight), Zombie
+  Maker (6 made by clicks, delete, back, homemade ones in real waves),
+  Song Maker (buttons, drag-paint, HTML name, quit while playing), Movie
+  Maker (8 clips, forget, reorder, 11 stickers, preview, close mid-play,
+  stop, save) and a solo raid (turrets, quit mid-raid, time up). Plus a
+  static check that every text key these use is in en/zh/hi/es with the
+  same {placeholders}: all there. Fixed: the Titan's boss bar stayed on
+  top of the You Died card; Movie Maker's music list stayed on "Your
+  music file" after closing the file chooser with no file; a raid lost on
+  time showed a death joke and "Most waves on this map: 0". Not bugs: a
+  new player's wave 1 waits while a perk card is open; homemade zombie
+  names drop < > & ; characters. Worth a look (guessed numbers): two Auto
+  Turrets near a friend's spawn kill a raider in ~6 s (TURRET_MULT 0.5).
