@@ -26,6 +26,7 @@ import { t } from './i18n.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
 import { HOLD_COINS, raidFriendCamp } from './CampRaid.js'
+import { toggleFriendSong } from './CampJukebox.js'
 import { parseKey, loadBag, saveBag, ownedList, loadLoadout, fitLoadout, saveLoadout, RING_ITEMS, rarityNameKey } from './RingItems.js'
 
 export const GIFT_MAX_COINS = 500
@@ -143,6 +144,13 @@ export function bindFriendMail(game) {
   $('friend-pettrade-btn')?.addEventListener('click', () => game._tradePetFriend?.(game._friendMailTo))
   // Raid their camp (CampRaid.js).
   $('friend-campraid-btn')?.addEventListener('click', () => game._friendMailTo && raidFriendCamp(game, game._friendMailTo))
+  // Hear their shared Song Maker song (CampJukebox.js); again stops it.
+  $('friend-song-btn')?.addEventListener('click', () => {
+    const uid = game._friendMailTo
+    if (!uid) return
+    const f = (game.settings?.savedFriends || []).find((x) => x && x.uid === uid)
+    toggleFriendSong(game, uid, String(f?.name || '?').slice(0, 24))
+  })
   for (const id of ['friend-gift-cancel', 'friend-challenge-cancel']) $(id)?.addEventListener('click', () => openForm(game, null))
   $('friend-gift-send')?.addEventListener('click', () => sendGift(game))
   $('friend-challenge-send')?.addEventListener('click', () => sendChallenge(game))
@@ -172,6 +180,7 @@ export function renderFriendMailTexts() {
   text('friend-petduel-btn', 'petDuelBtn')
   text('friend-pettrade-btn', 'petTradeBtn')
   text('friend-campraid-btn', 'campRaidBtn')
+  text('friend-song-btn', 'smHearBtn')
   text('friend-gift-coins-label', 'friendGiftCoins', { n: GIFT_MAX_COINS })
   text('friend-gift-item-label', 'friendGiftItem')
   text('friend-gift-count-label', 'friendGiftCount')

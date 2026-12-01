@@ -1094,6 +1094,25 @@ service cloud.firestore {
         && request.resource.data.updatedAt is int;
     }
 
+    // Shared songs (CampJukebox.js, 2026-11-30): one Song Maker song per
+    // player that friends can hear (profile Hear Song, camp raids). Anyone
+    // signed in can read one; only you write or delete yours. g is the
+    // beat grid packed as 52 hex letters.
+    match /songs/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'name', 'bpm', 'inst', 'g', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'name', 'bpm', 'inst', 'g', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
+        && request.resource.data.bpm is int && request.resource.data.bpm >= 60 && request.resource.data.bpm <= 180
+        && request.resource.data.inst in ['piano', 'synth', 'bells']
+        && request.resource.data.g is string && request.resource.data.g.matches('^[0-9a-f]{52}$')
+        && request.resource.data.updatedAt is int;
+    }
+
     // Profile Guestbook (SocialNotes.js, 2026-11-20): anyone signed in can
     // read a guestbook and sign someone else's (never their own). The id is
     // writer_day (UTC days since 1970, checked against the server clock),
@@ -2333,6 +2352,32 @@ export async function fetchCamp(uid) {
   const { db, fsMod } = await ensureApp()
   const snap = await fsMod.getDoc(fsMod.doc(db, 'camps', uid))
   return snap.exists() ? snap.data() : null
+}
+
+// Shared songs (CampJukebox.js): song = { nickname, name, bpm, inst, g }.
+export async function saveSong(uid, song) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'songs', uid), {
+    uid,
+    nickname: song.nickname,
+    name: song.name,
+    bpm: song.bpm,
+    inst: song.inst,
+    g: song.g,
+    updatedAt: Date.now(),
+  })
+}
+
+// A friend's shared song, or null.
+export async function fetchSong(uid) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'songs', uid))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function deleteSong(uid) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.deleteDoc(fsMod.doc(db, 'songs', uid))
 }
 
 export async function deleteFriendMail(uid, id) {
