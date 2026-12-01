@@ -21,7 +21,10 @@ only fixing, matching, speeding up. One batch per session, in this order.
 5. **Big test** - full local test run in background batches (Gaymi asked
    for it now, ahead of the usual end-of-month slot). Fix every fail,
    flaky ones too: party-modes Bridge Builder, party-modes:575,
-   servers:696.
+   servers:696. Also failing on main CI 2026-12-01 (before batch 4):
+   camp:392 boats (reading 'y'), world:809 spawn map, deathmatch:9,
+   servers:1723 live config (holiday 'winter' - test breaks in December),
+   play:1973 Clip Maker 3, party-modes Draw & Guess, servers:719.
 
 Status:
 - Batch 1 - DONE (2026-12-01). How: a temp Playwright script (not kept)
@@ -77,3 +80,13 @@ Status:
   taller than the rest in both themes (content doesn't fit 271px) -
   pre-existing; the Draw & Guess drawing pad covers the hotbar while
   you draw (on purpose).
+- Batch 4 - DONE (2026-12-01). Fast-4G phone-ish first visit: menu
+  usable 3.3s -> 2.7s, 2.7 MB -> 2.15 MB before it. Mandarin/Hindi/Spanish
+  text now loads only for players who use it; two startup pictures
+  shrunk/deferred. Details: bugs-and-testing.md "Startup size". Over 3,000
+  lines (not split, needs a yes): Game.js 5,056 - move the language-apply
+  part (SIMPLE_TEXT/PLACEHOLDER/SELECT_OPTION key maps + `_applyLanguage`,
+  ~650 lines) into LanguageApply.js, and the settings/saves loaders above
+  `class Game` (~400 lines) into SettingsStore.js. BuildSurvival.js 4,917
+  - zombie making/moving/damage/corpses (~560 lines) into
+  SurvivalZombies.js, `shoot` + gun helpers into SurvivalGuns.js.

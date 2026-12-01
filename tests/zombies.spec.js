@@ -442,6 +442,7 @@ test('50 new animals, rarities and name tags', async ({ page }) => {
     const K = P.KINDS
     const NEW_KINDS = P.NEW_KINDS
     const rarityOf = (id) => P.rarityOf(id)
+    await P.loadAllLanguages()
     const STRINGS = P.STRINGS
     const animalNameKey = (id) => `animal${id[0].toUpperCase()}${id.slice(1)}`
     out.newCount = Object.keys(NEW_KINDS).length
@@ -512,6 +513,7 @@ test('thin coral, sharp map tiles, free mouse on any panel, zombie names and 170
     out.wild = Object.keys(P.WILD_KINDS).length
     out.wildIn = Object.keys(P.WILD_KINDS).every((id) => P.KINDS[id])
     out.unnamed = []
+    await P.loadAllLanguages()
     for (const lang of ['en', 'zh', 'hi', 'es']) for (const id of Object.keys(P.WILD_KINDS)) if (!P.STRINGS[lang][`animal${id[0].toUpperCase()}${id.slice(1)}`]) out.unnamed.push(`${lang}:${id}`)
     out.wolfHunts = !!P.KINDS.wolf.hunts
     // Any panel (Settings here) needs the mouse.

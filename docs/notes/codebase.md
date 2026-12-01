@@ -25,7 +25,7 @@ Browser Three.js zombie-survival FPS. Vite build, no framework. Verification is 
 - `11-in-game-hud-weapons-market` - in-game HUD, chat, emoji picker, weapon cards, trade dialog, Market, Try Map crosshair/minimap, World Map, top bar, You Died
 - `12-gallery-and-later` - Gallery, weapon picker, menu water, nameplate, pin-a-stat, clan invite, Player ID chip, quest mode row
 
-Translations: `src/game/i18n.js` keeps `LANGUAGES`, `t()`, `tHtml()`; each language's strings are in `src/game/i18n/<code>.js` (`en`, `zh`, `hi`, `es` full; the rest small). `scripts/check-docs.mjs` reads both.
+Translations: `src/game/i18n.js` keeps `LANGUAGES`, `t()`, `tHtml()`; each language's strings are in `src/game/i18n/<code>.js` (`en`, `zh`, `hi`, `es` full; the rest small) plus per-feature files (`<feature>-<lang>.js`). Since 2026-12-01 each full language is merged in `i18n/lang-<code>.js` - **a new feature file must be added to all four `lang-*.js`** (not i18n.js). `lang-en` is built in; `lang-zh/hi/es` are fetched only when used (`loadLanguage`; main.js loads the saved one before `new Game()`, Settings/quick toggle load before switching, Game.js re-applies text if one arrives late). Code or tests that need every language call `await loadAllLanguages()` first (`check-docs.mjs`, world/zombies specs, `PlayAnimals.loadAllLanguages`).
 
 **Zombie facts feed (2026-11-15).** `npm run build` also runs `scripts/build-zombie-facts.mjs`, which writes `dist/zombie-facts.json` (served at `/zombie-facts.json`) from `MONSTER_KINDS` and `FunnyZombies.js`. The Discord bot reads it for `/zombiefact`, so new zombie kinds get a fact automatically; add a line to `GAME_LINES` for a funnier one. The script never fails the build.
 

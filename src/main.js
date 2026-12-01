@@ -19,6 +19,14 @@ import { startLiveConfig } from './game/LiveConfig.js'
 import { startPlayStats } from './game/PlayStats.js'
 import { startPlayerVoice } from './game/PlayerVoice.js'
 import { bindHallOfFame } from './game/HallOfFame.js'
+import { loadLanguage } from './game/i18n.js'
+
+// The saved language (Mandarin/Hindi/Spanish are their own files now - see
+// i18n.js) starts downloading straight away, and again after the cloud pull
+// in case that brought a different one from another device.
+function savedLanguage() {
+  try { return JSON.parse(localStorage.getItem('gayz-settings') || 'null')?.language || 'en' } catch { return 'en' }
+}
 
 // The homepage rain and the moving water on the road start straight away -
 // they need nothing from the game.
@@ -34,7 +42,8 @@ Promise.all([
   // Pulls this account's cloud save into localStorage before anything
   // reads it, so another device's progress never needs a reload to show
   // up (see CloudPreBoot.js). Never rejects; capped at a few seconds.
-  preBootCloudSync(),
+  preBootCloudSync().then(() => loadLanguage(savedLanguage())),
+  loadLanguage(savedLanguage()),
 ]).finally(() => {
   // No blocking full-page loading screen anymore (there used to be one
   // here, masking both the asset preload above and a ~10-frame GPU-
