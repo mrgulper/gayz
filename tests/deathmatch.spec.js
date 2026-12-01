@@ -730,7 +730,6 @@ test('Team Deathmatch: size picker, even teams, no team damage, team wins', asyn
       return [...list, { id: 'Guest1', x: list[0].x, y: list[0].y, z: list[0].z }]
     }
     pm.update(0.05)
-    holdFire()
     n = count()
     out.joinEven = pm.bots.size === 2 && n.r === 2 && n.b === 2 && pm.teams.has('Guest1')
     pm._people = realPeople
@@ -3189,7 +3188,6 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
     pm.update(0.05)
     const D = pm.ext
-    const me = pm.myId
     const bm = s.bm
     const tm = bm.tryMode
     const B = s.B

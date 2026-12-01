@@ -1736,11 +1736,13 @@ test('live config: banner, events, holiday and a ban', async ({ page }) => {
     window.__liveCfg = { ...window.__liveCfg, events: {}, ban: { until: 0, reason: 'x' } }
     await g.__liveAsk()
     const off = { hidden: b.hidden, holiday: document.documentElement.dataset.holiday }
-    return { shown, closed, off, stored: JSON.parse(localStorage.getItem('gayz-live-config')).ban }
+    return { shown, closed, off, month: new Date().getMonth(), stored: JSON.parse(localStorage.getItem('gayz-live-config')).ban }
   })
   expect(r.shown).toEqual({ hidden: false, text: 'Big update tonight!', chips: ['Double Coins', 'Horde Night', 'Christmas'], holiday: 'winter' })
   expect(r.closed).toEqual({ text: true, chips: false })
-  expect(r.off).toEqual({ hidden: true, holiday: '' })
+  // With the switch off the date decides: every December the homepage
+  // snows by itself (HomeExtras.holidayFor), so '' only outside December.
+  expect(r.off).toEqual({ hidden: true, holiday: r.month === 11 ? 'winter' : '' })
   expect(r.stored).toEqual({ until: 0, reason: 'x' })
 })
 
