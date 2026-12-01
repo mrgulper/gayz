@@ -79,6 +79,10 @@ import jigsawEn from './i18n/jigsaw-en.js'
 import jigsawZh from './i18n/jigsaw-zh.js'
 import jigsawHi from './i18n/jigsaw-hi.js'
 import jigsawEs from './i18n/jigsaw-es.js'
+import songsEn from './i18n/songs-en.js'
+import songsZh from './i18n/songs-zh.js'
+import songsHi from './i18n/songs-hi.js'
+import songsEs from './i18n/songs-es.js'
 import boatsEn from './i18n/boats-en.js'
 import boatsZh from './i18n/boats-zh.js'
 import boatsHi from './i18n/boats-hi.js'
@@ -246,6 +250,10 @@ Object.assign(en, jigsawEn)
 Object.assign(zh, jigsawZh)
 Object.assign(hi, jigsawHi)
 Object.assign(es, jigsawEs)
+Object.assign(en, songsEn)
+Object.assign(zh, songsZh)
+Object.assign(hi, songsHi)
+Object.assign(es, songsEs)
 // Bumper Boats (CampBoats.js, 2026-11-29).
 Object.assign(en, boatsEn)
 Object.assign(zh, boatsZh)

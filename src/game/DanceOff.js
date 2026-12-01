@@ -23,6 +23,7 @@
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { boomboxSong, prepare, danceChart, playStep, makeOut, stepSeconds, STEPS } from './SongMaker.js'
 
 export const DANCE_S = 30
 export const BPM = 120
@@ -75,6 +76,8 @@ export class DanceOff {
     const x = p.x - Math.sin(yaw) * 1.5
     const z = p.z - Math.cos(yaw) * 1.5
     this._placeBox(x, s._groundUnder(x, p.y + 2, z), z)
+    // The song picked for the Boombox in the Song Maker (CampJukebox.js).
+    this._songNext = boomboxSong()
     this.start()
     return true
   }
@@ -169,7 +172,17 @@ export class DanceOff {
     this.lastMove = -1
     this._beatAt = 0
     this._note = 0
-    this.notes = this._chart()
+    // A Song Maker song: its own music, arrows on its drums.
+    this.song = this._songNext ? prepare(this._songNext) : null
+    this._songNext = null
+    this.notes = (this.song && danceChart(this.song, DANCE_S - 0.5)) || this._chart()
+    this._stepAt = 0
+    this._step = 0
+    this._songOut = null
+    if (this.song) {
+      this._songOut = makeOut()
+      try { this._songOut?.vol.gain.setValueAtTime(1, this._songOut.vol.context.currentTime) } catch { /* no audio */ }
+    }
     this._speedWas = s.bm.tryMode.speedMult ?? 1
     this._buildUi()
     this._onKey = (e) => {
@@ -180,7 +193,7 @@ export class DanceOff {
       this.press(lane)
     }
     if (this.keys) window.addEventListener('keydown', this._onKey, true)
-    s._message(t(this.keys ? 'danceStart' : 'couchDanceStart', { n: DANCE_S }), 3)
+    s._message(this.song ? t('smDanceStart', { name: this.song.name, n: DANCE_S }) : t(this.keys ? 'danceStart' : 'couchDanceStart', { n: DANCE_S }), 3)
   }
 
   // Arrows on the beat (and now and then on the half beat), random lanes,
@@ -244,8 +257,15 @@ export class DanceOff {
     this.time += dt
     s.bm.tryMode.speedMult = 0
     // The music: a drum every beat, the tune on the half beats.
+    if (this.song) {
+      while (this.time >= this._stepAt) {
+        if (this._songOut) playStep(this.song, this._step % STEPS, this._songOut.vol)
+        this._step++
+        this._stepAt += stepSeconds(this.song.bpm)
+      }
+    }
     const half = 30 / BPM
-    while (this.time >= this._beatAt) {
+    while (!this.song && this.time >= this._beatAt) {
       if (this._note % 2 === 0) try { audioEngine.playSpecial?.('drum', audioEngine.musicGain || undefined) } catch { /* no audio */ }
       const hz = TUNE[this._note % TUNE.length]
       if (hz) try { audioEngine.playNote?.(hz) } catch { /* no audio */ }
@@ -311,6 +331,15 @@ export class DanceOff {
     this._el?.remove()
     this._el = null
     this._removeBox()
+    const out = this._songOut
+    this._songOut = null
+    this.song = null
+    if (out) {
+      try {
+        out.vol.gain.setTargetAtTime(0, out.vol.context.currentTime, 0.05)
+        setTimeout(() => { try { out.vol.disconnect(); out.comp?.disconnect() } catch { /* gone */ } }, 500)
+      } catch { /* gone */ }
+    }
     if (won) {
       const coins = DANCE_COINS + this.perfects * PERFECT_COINS
       s.coins = (s.coins || 0) + coins

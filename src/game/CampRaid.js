@@ -27,6 +27,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { dayKey } from './FriendMail.js'
+import { playRaidSong } from './CampJukebox.js'
 
 export const RAID_SECONDS = 180 // a guess
 export const WIN_COINS = 300 // a guess
@@ -137,6 +138,18 @@ export class CampRaid {
     this._el = null
     this._beam = null
     survival._message(t('campRaidStart', { name: this.info.name, n: Math.round(RAID_SECONDS / 60) }), 5)
+    // Their shared Song Maker song plays while you raid (CampJukebox.js).
+    this._song = null
+    playRaidSong(survival.bm?.game, this.info.uid).then((p) => {
+      if (!p) return
+      if (this.over) p.stop()
+      else this._song = p
+    })
+  }
+
+  _stopSong() {
+    this._song?.stop()
+    this._song = null
   }
 
   get live() {
@@ -207,6 +220,7 @@ export class CampRaid {
   // BuildSurvival._die: the raid's over either way - tell the friend once.
   ended(won) {
     this.over = true
+    this._stopSong()
     this._hud(false)
     this._removeBeam()
     this._report(won ? 'won' : 'held')
@@ -271,6 +285,7 @@ export class CampRaid {
 
   dispose() {
     this.over = true
+    this._stopSong()
     this._removeBeam()
     this._el?.remove()
     this._el = null

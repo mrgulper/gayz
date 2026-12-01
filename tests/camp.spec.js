@@ -1944,3 +1944,102 @@ test('Raid a Friend\'s Camp: set my camp, raid it, turrets shoot me, win and los
   })
   expect(r).toEqual({ needsChest: true, saved: true, button: true, raiding: true, home: true, noDig: true, foes: true, shot: true, carrying: true, won: true, mailWon: true, card: true, again: true, lost: true, mailHeld: true, cleared: true })
 })
+
+// Big idea (2026-11-30): the camp Jukebox and Song Maker - a 16-step beat
+// grid (8 notes, bass, 4 drums), saved songs, Play in Camp, the Boombox
+// Dance-Off with your song, Share with Friends and Play for Everyone.
+test('Song Maker: jukebox grid, save, play in camp, boombox, share and server song', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    for (let i = 0; i < 50 && !s.camp.jukebox; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const J = s.camp.jukebox
+    const L = J?.lib
+    const out = { booth: !!J?.group }
+    if (!out.booth) return out
+    out.ownSpot = !s.camp.taken.some((o) => (o.x !== J.spot.x || o.z !== J.spot.z) && Math.abs(o.x - J.spot.x) < 1.5 && Math.abs(o.z - J.spot.z) < 1.5)
+    const S = L.song
+    localStorage.removeItem(S.SONGS_KEY)
+    localStorage.removeItem('gayz-song-shared')
+    J.data = S.loadSongs()
+    J.draft = null
+    // Packing and cleaning.
+    const grid = new Array(S.ROWS).fill(0)
+    grid[0] = 0x8001
+    grid[12] = 0x1111
+    out.roundTrip = JSON.stringify(S.unpackGrid(S.packGrid(grid))) === JSON.stringify(grid)
+    out.cleanBad = S.cleanSong({ g: 'zz' }) === null && S.cleanSm({ n: 1, g: 'x', x: 0, z: 0 }) === null && S.cleanSong({ g: S.packGrid(grid), bpm: 999, inst: 'kazoo', name: '' }).bpm === 180
+    // The screen: 13 rows x 16 squares; a tap turns one on.
+    J.open()
+    const el = document.getElementById('camp-screen')
+    const cells = el ? [...el.querySelectorAll('.sm-cell')] : []
+    out.cells = cells.length === S.ROWS * S.STEPS
+    const width0 = el?.getBoundingClientRect().width
+    const c = cells[5]
+    c.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, buttons: 1 }))
+    c.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1 }))
+    out.tapOn = c.getAttribute('aria-pressed') === 'true' && !!(J.draft.grid[0] & (1 << 5))
+    // Example + Save.
+    ;[...el.querySelectorAll('.sm-chip')].find((b) => b.textContent === 'Example').click()
+    const el2 = document.getElementById('camp-screen')
+    el2.querySelector('.sm-save').click()
+    out.saved = J.data.list.length === 1 && S.loadSongs().list.length === 1
+    out.sameWidth = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().width - width0) < 1
+    const id = J.data.list[0].id
+    // Play in Camp: the jukebox wants my song.
+    const pill = (txt) => [...document.querySelectorAll('#camp-screen .sm-pill')].find((b) => b.textContent.includes(txt))
+    pill('Play in Camp').click()
+    out.jukebox = S.loadSongs().jukebox === id && (J._want()?.key || '').startsWith('j')
+    out.volume = L.volumeAt(0) === 1 && L.volumeAt(L.HEAR_R) === 0 && L.volumeAt(8) > 0 && L.volumeAt(8) < 1
+    // Boombox: the dance plays it with arrows on its drums.
+    pill('Use for Boombox').click()
+    out.boombox = S.boomboxSong()?.id === id
+    const chart = S.danceChart(S.boomboxSong(), 29.5)
+    out.chart = chart.length > 20 && chart.every((n, i) => n.at >= 0.9 && (i === 0 || n.at - chart[i - 1].at >= 0.24))
+    J.preview.stop()
+    document.querySelector('#camp-screen .camp-screen-x').click()
+    s.dance._cool = 0
+    s.dance.useBoombox()
+    out.dance = s.dance.on && s.dance.song?.id === id
+    s.dance.stop(false)
+    // Share with Friends: a fake online backend.
+    const store = {}
+    g.__songBackendForTests = { saveSong: async (uid, song) => { store[uid] = song }, fetchSong: async (uid) => store[uid] || null, deleteSong: async (uid) => { delete store[uid] } }
+    const desc = Object.getOwnPropertyDescriptor(g, '_cloudUid')
+    Object.defineProperty(g, '_cloudUid', { configurable: true, get: () => 'testUid123', set: () => {} })
+    J.draft = J._draftFrom(J.data.list[0])
+    out.shared = (await J.share()) && store.testUid123?.g === J.data.list[0].g && store.testUid123.nickname.length > 0
+    out.hear = (await L.toggleFriendSong(g, 'testUid123', 'Ann')) === 'playing' && (await L.toggleFriendSong(g, 'testUid123', 'Ann')) === 'stopped'
+    out.none = (await L.toggleFriendSong(g, 'nobody1234', 'Bob')) === 'none'
+    out.unshared = (await J.unshare()) && !store.testUid123
+    if (desc) Object.defineProperty(g, '_cloudUid', desc)
+    else delete g._cloudUid
+    delete g.__songBackendForTests
+    // Play for Everyone needs a server; a server song from someone else wins.
+    const net = s.net
+    out.noPartyOffline = net ? true : J.startParty() === false
+    const sm = { n: 3, g: J.data.list[0].g, b: 100, i: 'bells', x: J._mid().x, z: J._mid().z }
+    J.remote('p2', sm)
+    out.remoteWins = (J._want()?.key || '') === 'rp2:3'
+    J.remote('p2', sm, { muted: true })
+    out.muted = (J._want()?.key || '').startsWith('j')
+    J.remote('p3', sm)
+    J.forget('p3')
+    out.forgot = (J._want()?.key || '').startsWith('j')
+    // Delete takes two taps.
+    J.open()
+    const del = document.querySelector('#camp-screen .sm-delete')
+    del.click()
+    const still = J.data.list.length === 1
+    document.querySelector('#camp-screen .sm-delete').click()
+    out.deleted = still && J.data.list.length === 0 && S.loadSongs().jukebox === ''
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    return out
+  })
+  expect(r).toEqual({ booth: true, ownSpot: true, roundTrip: true, cleanBad: true, cells: true, tapOn: true, saved: true, sameWidth: true, jukebox: true, volume: true, boombox: true, chart: true, dance: true, shared: true, hear: true, none: true, unshared: true, noPartyOffline: true, remoteWins: true, muted: true, forgot: true, deleted: true })
+})
