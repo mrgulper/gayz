@@ -2895,3 +2895,68 @@ test('Draw & Guess', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Sumo Push (2026-11-30, PartySumo.js): a ring in the sky, fire = a shove,
+// falling off = out, the ring shrinks, last one standing wins.
+test('Sumo Push', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'sumoPush'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const S = pm.ext
+    out.made = !!S && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    const cx = Math.floor(S._cx())
+    const cz = Math.floor(S._cz())
+    out.ring = pm.phase === 'play' && pm.bots.size > 0 && s.bm.getBlockAt(cx, 200, cz) !== null && s.bm.getBlockAt(cx + 9, 200, cz) === 'whiteconcrete' && s.bm.tryMode.pos.y > 199
+    // A shove: the bot in front of me flies away from me.
+    const me = s.bodyPos()
+    const bot = [...pm.bots.values()][0]
+    bot.x = bot.tx = me.x + 1.5
+    bot.z = bot.tz = me.z
+    bot.y = bot.ty = 201
+    bot.shotIn = 99
+    out.inFront = S.inFront(pm.myId, 1, 0)?.id === bot.id && !S.inFront(pm.myId, -1, 0)
+    out.shoved = S.shove(bot.id, pm.myId) && !!bot.knock && bot.knock.x > 0
+    const x0 = bot.x
+    for (let i = 0; i < 5; i++) S.moveBot(bot, 0.05)
+    out.flies = bot.x > x0 + 1
+    // Off the ring = out, onto the viewing ledge (after the first moments).
+    S._grace = 0
+    bot.y = 150
+    pm._run(0.05)
+    pm._run(0.05)
+    out.botOut = pm.out.has(bot.id) && bot.y > 199 && bot.x > S._cx() + 9
+    // The ring shrinks (red edge first).
+    S._shrinkIn = 2
+    pm._run(0.05)
+    out.warn = S.warn
+    pm.update(0.05)
+    out.redEdge = s.bm.getBlockAt(cx + 9, 200, cz) === 'magmablock'
+    S._shrinkIn = 0
+    pm._run(0.05)
+    pm.update(0.05)
+    out.shrunk = S.r === 8 && s.bm.getBlockAt(cx + 9, 200, cz) === null && s.bm.getBlockAt(cx + 8, 200, cz) === 'whiteconcrete'
+    // Its part of the sync, and a guest's copy.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    out.snap = snap.x?.sr === 8 && Array.isArray(snap.x.kn)
+    S.apply({ sr: 6, sw: 1, kn: [[3, 'abcd1234', 99, 0], 'junk'] })
+    out.apply = S.r === 6 && S.warn && S.knocks.length === 1 && S.knocks[0].x === 12
+    S.apply({ sr: 8, sw: 0, kn: [] })
+    // Last one standing wins.
+    for (const b of pm.bots.values()) pm.out.add(b.id)
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})

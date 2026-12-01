@@ -1757,7 +1757,7 @@ export class BuildSurvival {
     if (w.sling && this.throws) return this.throws.pebble()
     // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
     if (w.lasso) return !!this.lasso?.click()
-    if (w.melee && (w.boomerang || bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
+    if (w.melee && !this.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || this.party?.ext?.alwaysThrow?.()) && this.throws) return this.throws.throw()
     // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
     // bank guards (Heist.js).
     if (!w.melee) bm.specials.onShot(bm.tryMode.pos)
