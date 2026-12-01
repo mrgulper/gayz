@@ -90,3 +90,21 @@ Status:
   `class Game` (~400 lines) into SettingsStore.js. BuildSurvival.js 4,917
   - zombie making/moving/damage/corpses (~560 lines) into
   SurvivalZombies.js, `shoot` + gun helpers into SurvivalGuns.js.
+- Batch 5 - DONE (2026-12-01). Also split Game.js and BuildSurvival.js
+  (Gaymi asked) - see codebase.md "Game.js split" / "BuildSurvival.js
+  split". Full local run in 6 background batches (scratch script, not
+  kept): 459 tests, all pass after fixes. Causes: (1) December - the live
+  config test expected no snow with the switch off, but the homepage
+  snows all December (HomeExtras.holidayFor); the boats test's pond froze
+  (Skateboards' winter lakes, Dec-Feb) - tests now allow for the month /
+  turn freezing off. (2) A real bug: World Map towns - the town's blocks
+  load before the ground under them, SkyMap took that for a floating sky
+  arena and kept it, so the corner map lost its place name (2 in 5 local
+  spawns, always on CI). SkyMap now needs a floor well above the land
+  (sampleLand.h). (3) CI speed: Clip Maker 3 skipped to the replay's last
+  0.05 s = no video frames on 2-3 fps (now 1.5 s); custom lobby joins get
+  150 s. (4) Deathmatch bots hold fire during the kill checks, which now
+  count changes, not totals. (5) Draw & Guess steps until the bot's doodle
+  is out. Bridge Builder, Paint Wars (party-modes:575), owner drop-in
+  (servers:696) and the rest passed 4 of 4 repeats each.
+
