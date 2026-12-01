@@ -2946,10 +2946,10 @@ test('Sumo Push', async ({ page }) => {
     out.shrunk = S.r === 8 && s.bm.getBlockAt(cx + 9, 200, cz) === null && s.bm.getBlockAt(cx + 8, 200, cz) === 'whiteconcrete'
     // Its part of the sync, and a guest's copy.
     const snap = JSON.parse(JSON.stringify(pm.snapshot()))
-    out.snap = snap.x?.sr === 8 && Array.isArray(snap.x.kn)
-    S.apply({ sr: 6, sw: 1, kn: [[3, 'abcd1234', 99, 0], 'junk'] })
+    out.snap = snap.x?.sr === 8 && typeof snap.x.kn === 'string'
+    S.apply({ sr: 6, sw: 1, kn: '3:abcd1234:99:0|junk' })
     out.apply = S.r === 6 && S.warn && S.knocks.length === 1 && S.knocks[0].x === 12
-    S.apply({ sr: 8, sw: 0, kn: [] })
+    S.apply({ sr: 8, sw: 0, kn: '' })
     // Last one standing wins.
     for (const b of pm.bots.values()) pm.out.add(b.id)
     pm._run(0.05)
@@ -2959,4 +2959,92 @@ test('Sumo Push', async ({ page }) => {
     return out
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// Rodeo (2026-12-01, PartyRodeo.js): everyone rides a bucking wild animal
+// in a sky corral, keeps their balance, thrown = out, last one riding wins.
+test('Rodeo', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'rodeo'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const R = pm.ext
+    out.made = !!R && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const cx = Math.floor(R._cx())
+    const cz = Math.floor(R._cz())
+    out.corral = pm.phase === 'play' && pm.bots.size > 0 && ['coarsedirt', 'dirt'].includes(s.bm.getBlockAt(cx, 210, cz)) && s.bm.getBlockAt(cx + 12, 211, cz) === 'oakfence'
+    out.animals = R._mounts.length === R.n && R._mounts.every((m) => m && m.built.group.parent)
+    out.spots = R.spots.has(pm.myId) && [...pm.bots.keys()].every((id) => R.spots.has(id))
+    // Each kind bucks its own way, the same on every screen.
+    const a = JSON.stringify(R._plan(0))
+    R._plans.clear()
+    out.sameBucks = a === JSON.stringify(R._plan(0)) && new Set(Array.from({ length: 6 }, (_, i) => R.kindAt(i))).size === 6
+    // I sit on my animal (the game carries me).
+    out.riding = R.riding && !!s._ride && Math.abs(s.bm.tryMode.pos.y - (R.pose(R.spots.get(pm.myId)).seat.y - 0.75)) < 0.2
+    // Leaning back against a buck keeps you on; nothing at all throws you.
+    const P = R.constructor
+    const lean = { x: 0, z: 0 }
+    let thrown = false
+    for (let i = 0; i < 20 && !thrown; i++) thrown = P.step(lean, { x: 2, z: 0 }, { x: -1, z: 0 }, false, 0.05)
+    const idle = { x: 0, z: 0 }
+    let idleThrown = false
+    for (let i = 0; i < 20 && !idleThrown; i++) idleThrown = P.step(idle, { x: 2, z: 0 }, { x: 0, z: 0 }, false, 0.05)
+    out.balance = !thrown && idleThrown
+    // The rope (Fire): a buck pushes far less for a moment.
+    const g1 = { x: 0, z: 0 }
+    P.step(g1, { x: 2, z: 0 }, { x: 0, z: 0 }, true, 0.1)
+    out.rope = R.shoot()?.block === true && performance.now() < R._gripUntil && g1.x < 0.1
+    // A bot leaning too far is thrown off and flies.
+    const bot = [...pm.bots.values()][0]
+    bot.lean = { x: 0.999, z: 0 }
+    bot.react = 99
+    bot.gripUntil = 0
+    R.moveBot(bot, 0.05)
+    out.botThrown = pm.out.has(bot.id) && !!bot.knock && bot.knock.x > 0
+    // Me: too far over and off I come.
+    R.lean = { x: 0.999, z: 0 }
+    R._gripUntil = 0
+    R._mine(0.05)
+    out.meThrown = pm.out.has(pm.myId) && !R.riding && !s._ride
+    // Someone without an animal (came in late) just watches.
+    const late = [...pm.bots.values()][1]
+    R.spots.delete(late.id)
+    pm._run(0.05)
+    out.late = pm.out.has(late.id)
+    // A guest's throw (hit t1).
+    R.spots.set('abcd1234', 9)
+    pm.phase = 'play'
+    R.remoteHit({ id: 't1', by: 'abcd1234' })
+    out.guestThrow = pm.out.has('abcd1234')
+    R.spots.delete('abcd1234')
+    // Its part of the sync, and a guest's copy.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    out.snap = snap.x?.rs === R.seed && snap.x.rn === R.n && snap.x.rk[pm.myId] === R.spots.get(pm.myId)
+    const seed = R.seed
+    R.apply({ rs: 777, rn: 8, rk: { abcd1234: 3, bad: 99 } })
+    out.apply = R.seed === 777 && R.n === 8 && R.spots.get('abcd1234') === 3 && !R.spots.has('bad')
+    R.apply({ rs: seed, rn: 6, rk: snap.x.rk })
+    // The card is on screen while you play.
+    const card = document.getElementById('rodeo-card')
+    out.card = !!card && card.style.display !== 'none'
+    // Last one riding wins.
+    const last = [...pm.bots.values()].find((b) => !pm.out.has(b.id))
+    for (const b of pm.bots.values()) if (b !== last) pm.out.add(b.id)
+    R._grace = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === last?.id
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })

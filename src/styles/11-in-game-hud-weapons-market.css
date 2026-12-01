@@ -2821,3 +2821,39 @@ body.play-photo :is(#dg-card, #dg-pad) { display: none !important; }
   #rt-card .rt-bar { font-size: 12px; }
   #rt-card .rt-tip { font-size: 12px; }
 }
+
+/* Rodeo (PartyRodeo.js, 2026-12-01): your balance - a dot in a circle
+   (keep it in the middle), an arrow showing which way to lean against
+   the next buck, and the rope (Fire) filling back up. Same width as Road
+   Trip's card; PartyRodeo._fit puts it above the health bar, hotbar and
+   touch buttons. Nothing in it is tapped. */
+#rodeo-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#rodeo-card .ro-ring {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: radial-gradient(circle, rgba(111, 216, 74, 0.35) 0 30%, rgba(0, 0, 0, 0.35) 31%);
+  box-sizing: border-box; transition: border-color 0.15s;
+}
+#rodeo-card.danger .ro-ring { border-color: #ff4a3a; }
+#rodeo-card .ro-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #f2c230; border: 2px solid #1a1a1a; box-sizing: border-box; }
+/* The arrow: a triangle pointing up, turned to the way to lean. */
+#rodeo-card .ro-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 22px solid #6fd84a; transform-origin: 50% 100%; margin-top: -22px; opacity: 0; transition: opacity 0.1s; }
+#rodeo-card .ro-side { flex: 1; min-width: 0; }
+#rodeo-card .ro-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rodeo-card .ro-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#rodeo-card .ro-label { width: 7ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rodeo-card .ro-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#rodeo-card .ro-meter i { display: block; height: 100%; border-radius: 6px; background: #c89a5a; }
+#rodeo-card .ro-bar.ready .ro-meter i { background: #6fd84a; }
+#rodeo-card .ro-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #rodeo-card { padding: 8px 10px; gap: 10px; }
+  #rodeo-card .ro-name { font-size: 13px; }
+  #rodeo-card .ro-bar { font-size: 12px; }
+  #rodeo-card .ro-tip { font-size: 12px; }
+}

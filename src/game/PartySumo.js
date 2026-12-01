@@ -17,8 +17,8 @@
 //
 // Who runs the round (alone, or a server's host) works out every shove:
 // a guest's shove travels as a hit `s<who>` (like Laser Tag), and a shove
-// on a guest goes back in the ext snapshot (`kn`, numbered so each is
-// used once). Meshes only (the sky glow under the ring), never a light.
+// on a guest goes back in the ext snapshot (`kn`, a string, numbered so
+// each is used once). Meshes only (the sky glow under the ring), never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -89,6 +89,11 @@ export class PartySumo {
   }
 
   get noThrow() {
+    return true
+  }
+
+  // No gun picker at the start (BuildSurvival.start).
+  get handsOnly() {
     return true
   }
 
@@ -490,17 +495,21 @@ export class PartySumo {
   }
 
   snap() {
-    return { sr: this.r, sw: this.warn ? 1 : 0, kn: this.knocks.map((k) => [k.n, this.pm._out(k.id), k.x, k.z]) }
+    // The shoves as one string (n:id:x:z|...): the server's cleanPartyExt
+    // turns lists of lists into zeros.
+    return { sr: this.r, sw: this.warn ? 1 : 0, kn: this.knocks.map((k) => `${k.n}:${this.pm._out(k.id)}:${k.x}:${k.z}`).join('|') }
   }
 
   apply(d) {
     if (Number.isInteger(d.sr) && d.sr >= R_MIN && d.sr <= R0) this.r = d.sr
     this.warn = d.sw === 1
-    if (!Array.isArray(d.kn)) return
+    if (typeof d.kn !== 'string') return
     this.knocks = d.kn
-      .filter((k) => Array.isArray(k) && k.length === 4 && Number.isInteger(k[0]) && typeof k[1] === 'string' && Number.isFinite(k[2]) && Number.isFinite(k[3]))
+      .split('|')
+      .map((k) => k.split(':'))
+      .filter((k) => k.length === 4 && /^\d{1,9}$/.test(k[0]) && /^[A-Za-z0-9]{1,40}$/.test(k[1]) && Number.isFinite(Number(k[2])) && Number.isFinite(Number(k[3])))
       .slice(-8)
-      .map(([n, id, x, z]) => ({ n, id, x: Math.max(-SHOVE_PUSH, Math.min(SHOVE_PUSH, x)), z: Math.max(-SHOVE_PUSH, Math.min(SHOVE_PUSH, z)) }))
+      .map(([n, id, x, z]) => ({ n: Number(n), id, x: Math.max(-SHOVE_PUSH, Math.min(SHOVE_PUSH, Number(x))), z: Math.max(-SHOVE_PUSH, Math.min(SHOVE_PUSH, Number(z))) }))
   }
 
   dispose() {

@@ -32,4 +32,24 @@ Status:
   for sumo); shoves on guests = snapshot `kn` [n, id, x, z]. Pays the usual
   party WIN_COINS. Guessed: all of the numbers above, bots shove every
   0.9-2.2 s, land 60%. Never tried online with a real guest.
-- Next: batch 2 Rodeo.
+  Fixed in batch 2: `kn` is now a string (`n:id:x:z|...`) - the server's
+  cleanPartyExt turned the old list of lists into zeros, so guests never
+  felt a shove. Both bare-hands modes skip the gun picker (ext `handsOnly`).
+- Batch 2 Rodeo - DONE (2026-12-01). `PartyRodeo.js` (ext `rodeo`, server
+  mode `rodeo`). Sky corral at RODEO_Y 210: coarsedirt/dirt circle R 12,
+  oakfence ring. Spots on SPOT_R 7 facing the middle (6-12 spots, `rn`);
+  kind = ANIMALS[(spot + seed) % 6] (bull, horse, boar, goat, zebra, camel),
+  meshes from `PlayAnimals._build` (own scene group; shared boxes not
+  disposed). Bucks: `buckPlan(kind, seed, spot)` = seeded moves (kick, rear,
+  sideA/B, hop, spin) per STYLES, each TEL 0.55 s head-down warning then a
+  push; timed by the round clock (ROUND - pm.left), so no buck sync - only
+  `rs` seed, `rn`, `rk` {id: spot}. Balance: `PartyRodeo.step` lean +=
+  (push + lean*DRIFT + input*CORRECT)*dt, thrown at |lean| >= 1; input =
+  move keys / stick in world space. Fire = rope: push x GRIP_CUT for GRIP_S,
+  then GRIP_WAIT. Ramp: x(1 + clock/RAMP_S). Me: `s._ride` seat (turned
+  with spins); guest thrown = hit `t1` (servers.js allows it for rodeo).
+  Card `#rodeo-card` (dot in a ring, arrow = way to lean, rope meter).
+  Guessed: every number in STYLES, BUCK 2.2, CORRECT 2.4, DRIFT 0.45,
+  RAMP_S 45, GRIP_* and bot skill 0.65-1 (tuned by a quick sim so each
+  animal's bots last ~30-48 s). Never tried online with a real guest.
+- Next: batch 3 Paper Planes.

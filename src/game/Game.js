@@ -1499,6 +1499,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-road-trip-label': 'topBarModeRoadTrip',
   'game-mode-draw-guess-label': 'topBarModeDrawGuess',
   'game-mode-sumo-push-label': 'topBarModeSumoPush',
+  'game-mode-rodeo-label': 'topBarModeRodeo',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',
