@@ -3155,3 +3155,101 @@ test('Paper Planes', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Bridge Builder (2026-12-01, PartyBridge.js): bridge your lane's gap with
+// a few planks in time, then a zombie herd stomps across; a point for each
+// zombie past the green line.
+test('Bridge Builder', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'bridgeBuilder'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 240
+    const L = P.L()
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.cliffs = s.bm.getBlockAt(x0, Y, z0 + 2) === 'grass' && s.bm.getBlockAt(x0 + 3, Y + 1, z0 + 2) === 'oakfence' && s.bm.getBlockAt(x0, Y + L.dy, z0 + 6 + L.gap + 2) === 'limewool' && !s.bm.getBlockAt(x0, Y, z0 + 6)
+    // The same gap on every screen for a seed.
+    out.layout = JSON.stringify(L) === JSON.stringify({ seed: P.seed, ...P.L() }) && L.gap >= 7 && L.gap <= 12 && L.bag === L.gap * 2 + 3 + Math.max(0, L.dy)
+    // Building: a stack of planks; only in my own lane's gap.
+    out.building = P.building()
+    out.bag = P.planksLeft() === L.bag
+    out.mine = !P.protects(x0, Y, z0 + 6) && P.protects(x0, Y, z0 + 2) && P.protects(P.laneX((me + 1) % 12), Y, z0 + 6)
+    out.place = s.placeBlockAt(x0, Y, z0 + 6, 'oakplanks') && !s.placeBlockAt(P.laneX((me + 1) % 12), Y, z0 + 6, 'oakplanks')
+    // The bots build their own bridges over the build time.
+    pm.left = 100 - 50
+    P.run(pm._people(), 0.05)
+    out.botsBuild = [...pm.bots.values()].every((b) => {
+      const bx = P.laneX(P.laneOf(b.id))
+      let n = 0
+      for (let u = -2; u <= 2; u++) for (let v = 6; v < 6 + L.gap; v++) for (let y = Y; y <= Y + 2; y++) if (s.bm.getBlockAt(bx + u, y, z0 + v) === 'oakplanks') n++
+      return n >= L.gap - 1
+    })
+    // My bridge: 2 wide, up to the far cliff's height near its end.
+    for (let k = 0; k < L.gap; k++) {
+      const y = Y + Math.max(0, L.dy - (L.gap - 1 - k))
+      for (const u of [0, 1]) P._put(x0 + u, y, z0 + 6 + k, 'oakplanks')
+    }
+    // A lane with no bridge at all (a made-up player).
+    const empty = [...Array(12).keys()].find((i) => ![...P.lanes.values()].includes(i))
+    P.lanes.set('nobridge1', empty)
+    pm.score.nobridge1 = 0
+    // The herd: only after the build time; the planks go back.
+    pm.left = 100 - 60.5
+    P.draw(0.05)
+    out.stomp = !P.building() && P.planksLeft() === 0
+    const people = pm._people()
+    for (let i = 0; i < 450 && P.zombies.length + (P._herdFor === pm.round ? 0 : 1); i++) {
+      P.run(people, 0.1)
+      if (i === 100) {
+        // Its part of the sync: the walking zombies, packed.
+        const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+        const back = P.zombies.filter((z) => !(z.wait > 0))
+        const got = snap.x?.bz
+        out.snap = snap.x?.bs === P.seed && snap.x?.bl?.[pm.myId] === me && typeof got === 'string' && got.length === back.length * 7
+        P.draw(0.05)
+        out.meshes = P._meshes.size === back.length
+      }
+    }
+    out.mySaved = P.saved[me] >= 5 && pm.score[pm.myId] === P.saved[me]
+    out.noBridge = P.fell[empty] === 8 && pm.score.nobridge1 === 0
+    // Every zombie done: the round ends a moment later.
+    out.early = pm.left <= 2
+    // The card is on screen while you play.
+    P.draw(0.05)
+    const card = document.getElementById('br-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.br-ok').style.width !== ''
+    // A guest takes the host's zombies, lanes and counts.
+    const z = { lane: 3, slot: 5, u: -1.2, v: 14.3, y: 238.6, wait: 0 }
+    P.zombies = [z]
+    const x = P.snap()
+    P.zombies = []
+    P.apply({ bz: x.bz, bv: [1, 2, 3], bf: [9, 'bad'] })
+    const u = P.zombies[0]
+    out.pack = P.zombies.length === 1 && u.lane === 3 && u.slot === 5 && Math.abs(u.u - z.u) < 0.06 && Math.abs(u.v - z.v) < 0.06 && Math.abs(u.y - z.y) < 0.06 && P.saved[2] === 3 && P.fell[0] === 8 && P.fell[1] === 0
+    P.apply({ bz: '<bad>' })
+    out.badPack = P.zombies.length === 0
+    // Most zombies over wins.
+    pm.score[pm.myId] = 999
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

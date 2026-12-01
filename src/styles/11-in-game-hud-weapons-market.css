@@ -2890,3 +2890,39 @@ body.play-photo :is(#dg-card, #dg-pad) { display: none !important; }
   #pp-card .pp-tip { font-size: 12px; }
 }
 body.play-photo #pp-card { display: none !important; }
+
+/* Bridge Builder (PartyBridge.js, 2026-12-01): planks left (building) or
+   zombies over (the herd), the time, my herd's bar (green over, red fell)
+   and what to do. Same size and place as Paper Planes' card;
+   PartyBridge._fit puts it above the health bar, hotbar and touch buttons.
+   Nothing in it is tapped. */
+#br-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#br-card .br-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#br-card .br-num { font-size: 22px; font-weight: 800; }
+#br-card .br-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-side { flex: 1; min-width: 0; }
+#br-card .br-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#br-card .br-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#br-card .br-meter i { display: block; height: 100%; }
+#br-card .br-ok { background: #6fd84a; }
+#br-card .br-lost { background: #e0503a; }
+#br-card .br-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #br-card { padding: 8px 10px; gap: 10px; }
+  #br-card .br-name { font-size: 13px; }
+  #br-card .br-bar { font-size: 12px; }
+  #br-card .br-tip { font-size: 12px; }
+}
+body.play-photo #br-card { display: none !important; }

@@ -155,6 +155,10 @@ import planesEn from './i18n/planes-en.js'
 import planesZh from './i18n/planes-zh.js'
 import planesHi from './i18n/planes-hi.js'
 import planesEs from './i18n/planes-es.js'
+import bridgeEn from './i18n/bridge-en.js'
+import bridgeZh from './i18n/bridge-zh.js'
+import bridgeHi from './i18n/bridge-hi.js'
+import bridgeEs from './i18n/bridge-es.js'
 import makerEn from './i18n/maker-en.js'
 import makerZh from './i18n/maker-zh.js'
 import makerHi from './i18n/maker-hi.js'
@@ -351,6 +355,10 @@ Object.assign(en, planesEn)
 Object.assign(zh, planesZh)
 Object.assign(hi, planesHi)
 Object.assign(es, planesEs)
+Object.assign(en, bridgeEn)
+Object.assign(zh, bridgeZh)
+Object.assign(hi, bridgeHi)
+Object.assign(es, bridgeEs)
 Object.assign(en, makerEn)
 Object.assign(zh, makerZh)
 Object.assign(hi, makerHi)
