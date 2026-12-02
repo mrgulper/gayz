@@ -138,6 +138,7 @@ import { PlayDamageNumbers } from './PlayDamageNumbers.js'
 import { speechBubble, disposeBubble, fadeBubble, bubbleSeconds } from './SpeechBubble.js'
 import { ZombieTranslator, toggleTranslator } from './ZombieTranslator.js'
 import { PlayLasso } from './PlayLasso.js'
+import { PlayBow } from './PlayBow.js'
 import { ScoutDrone } from './ScoutDrone.js'
 import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
@@ -601,6 +602,8 @@ export class BuildSurvival {
     // The Lasso's rope (PlayLasso.js).
     if (!this.lasso) this.lasso = new PlayLasso(this)
     this.lasso.clear()
+    if (!this.bow) this.bow = new PlayBow(this)
+    this.bow.clear()
     // The Scout Drone (ScoutDrone.js): full battery, no markers.
     if (!this.drone) this.drone = new ScoutDrone(this)
     this.drone.clear()
@@ -969,6 +972,7 @@ export class BuildSurvival {
     this.throws?.clear()
     this.translator?.clear()
     this.lasso?.clear()
+    this.bow?.clear()
     this.drone?.clear()
     this.catcher?.clear()
     this.hpBars?.clear()
@@ -2519,6 +2523,7 @@ export class BuildSurvival {
     this.throws?.update(Math.min(dt, 0.1))
     this.translator?.update(Math.min(dt, 0.1))
     this.lasso?.update(Math.min(dt, 0.1))
+    this.bow?.update(Math.min(dt, 0.1))
     this.drone?.tick(dt)
     this.snowballs?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)

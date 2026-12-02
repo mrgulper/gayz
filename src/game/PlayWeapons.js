@@ -77,6 +77,12 @@ export const PLAY_WEAPONS = {
   // an arc, bounces off blocks up to 3 times and knocks a zombie it hits
   // well back. Not a melee weapon. Damage and rate are guesses.
   slingshot: { damage: 18, rate: 0.9, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 40, sling: true },
+  // Bow - a wooden recurve bow (2026-12-02, idea list "Archery / Bow"). A
+  // free starter. Hold fire to pull the string back, let go to shoot
+  // (PlayBow.js): a longer pull flies faster and hits harder. Each arrow is
+  // real (PlayThrow.arrow) and sticks where it lands - walk over it to get
+  // it back. One arrow on the string, a quiver of 24. Numbers are guesses.
+  bow: { damage: 80, rate: 0.3, auto: false, mag: 1, reserve: 24, reload: 0.35, range: 60, bow: true },
   // Lasso - a rope loop (2026-11-29, ten ideas batch 4). A free starter:
   // no damage. A click throws the loop (PlayLasso.js): a zombie it catches
   // is tangled, dragged as you walk, and yanked in on the next click; an

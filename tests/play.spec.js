@@ -316,7 +316,7 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 12, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 13, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
 })
 
 // Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each
@@ -371,6 +371,82 @@ test('the Slingshot is free, shoots pebbles that knock zombies back and bounce',
     return out
   })
   expect(r).toEqual({ pickable: true, weapon: 'slingshot', infinite: true, fired: true, inAir: 1, handKept: true, hit: true, knock: true, bounced: true })
+})
+
+// Bow (2026-12-02, idea list "Archery / Bow"): a free starter weapon. Hold
+// fire to pull (PlayBow.js), let go to shoot a real arrow (PlayThrow.arrow)
+// that hits harder after a full pull, sticks in blocks and can be picked
+// back up.
+test('the Bow is free, pulls back, shoots arrows that stick and can be picked up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const pick = document.getElementById('play-weapon-pick')
+    const card = pick.querySelector('[data-play-weapon="bow"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    const B = s.B
+    const cam = bm.camera
+    bm._pitch = 0
+    bm.tryMode.update(0.05, new Set())
+    cam.updateMatrixWorld()
+    const dir = cam.getWorldDirection(cam.position.clone())
+    dir.y = 0
+    dir.normalize()
+    const fake = { x: cam.position.x / B + dir.x * 5, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 5, size: 1, health: 100000, maxHealth: 100000, vx: 0, vz: 0 }
+    s.zombies.push(fake)
+    s._nextShotAt = 0
+    s._reloadLeft = 0
+    const mag0 = s.mag
+    const reserve0 = s.reserve
+    // Hold fire: nothing flies yet, the pull grows to full.
+    bm._fireHeld = true
+    bm.tryMode.fire()
+    out.drawing = s.bow.drawing
+    for (let i = 0; i < 12; i++) s.bow.update(0.1)
+    out.full = s.bow.pull === 1
+    out.noneYet = s.throws.list.filter((t) => t.arr).length === 0
+    out.bar = document.getElementById('bow-pull')?.style.display === 'block'
+    // Let go: one arrow flies and the arrow on the string is used.
+    bm._fireHeld = false
+    s.bow.update(0.02)
+    out.inAir = s.throws.list.filter((t) => t.arr).length
+    out.used = s.mag === mag0 - 1
+    for (let i = 0; i < 20 && s.throws.list.some((t) => t.arr); i++) s.throws.update(0.03)
+    out.hit = 100000 - fake.health >= 70
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // An arrow at a stone block high in the sky sticks in it...
+    const p = bm.tryMode.pos
+    const bx = Math.floor(p.x) + 3
+    const by = 200
+    const bz = Math.floor(p.z)
+    bm.placeBlock(bx, by, bz, 'stone')
+    const t = { group: new bm.scene.constructor(), pos: cam.position.clone().set((bx - 2) * B, (by + 0.5) * B, (bz + 0.5) * B), vel: cam.position.clone().set(30 * B, 0, 0), life: 0, stuck: 0, damage: 1, arr: { stuck: false } }
+    s.throws.list.push(t)
+    for (let i = 0; i < 10 && !t.arr.stuck; i++) s.throws.update(0.03)
+    out.stuck = t.arr.stuck
+    // ...and walking up to it gives it back.
+    const before = s.reserve
+    const old = { x: p.x, y: p.y, z: p.z }
+    p.x = t.pos.x / B
+    p.y = t.pos.y / B - 0.9
+    p.z = t.pos.z / B
+    s.throws.update(0.03)
+    out.pickedUp = s.reserve === before + 1 && !s.throws.list.includes(t)
+    p.x = old.x
+    p.y = old.y
+    p.z = old.z
+    out.reserveOk = reserve0 > 0
+    s.throws.clear()
+    bm.removeBlock?.(bx, by, bz)
+    return out
+  })
+  expect(r).toEqual({ pickable: true, weapon: 'bow', drawing: true, full: true, noneYet: true, bar: true, inAir: 1, used: true, hit: true, stuck: true, pickedUp: true, reserveOk: true })
 })
 
 // Lasso (2026-11-29, ten ideas batch 4): a free starter. Its loop ropes a

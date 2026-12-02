@@ -3371,3 +3371,15 @@ body.play-photo #cw-card { display: none !important; }
   #lm-card .pw-tip { font-size: 12px; }
 }
 body.play-photo #lm-card { display: none !important; }
+
+/* The Bow's pull bar (PlayBow.js, 2026-12-02): just under the crosshair,
+   fills while the string is pulled back, gold when it's a full pull. On
+   document.body above the phone's touch layer, like every in-game card. */
+#bow-pull {
+  display: none; position: fixed; left: 50%; top: calc(50% + 26px); z-index: 18;
+  width: 64px; height: 6px; transform: translateX(-50%); pointer-events: none;
+  background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; overflow: hidden;
+}
+#bow-pull > span { display: block; height: 100%; width: 0; background: #f2f2f2; }
+#bow-pull.full > span { background: #ffc531; }
+body.hud-hidden #bow-pull { display: none !important; }

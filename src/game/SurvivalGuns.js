@@ -229,6 +229,8 @@ export function shoot(surv) {
     return false
   }
   if (w.sling && surv.throws) return surv.throws.pebble()
+  // (The Bow: the arrow flies when the string is let go - PlayBow.)
+  if (w.bow && surv.throws) return surv.throws.arrow(surv.bow?.lastPull ?? 1)
   // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
   if (w.lasso) return !!surv.lasso?.click()
   if (w.melee && !surv.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || surv.party?.ext?.alwaysThrow?.()) && surv.throws) return surv.throws.throw()

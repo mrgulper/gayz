@@ -283,10 +283,10 @@ const SCOPE_AT = 0.8
 const RECOIL_SPRING = 260
 const RECOIL_DAMP = 27
 const RECOIL_MAX = 1.4
-const RECOIL_KICK = { pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
+const RECOIL_KICK = { bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
 const RECOIL_KICK_DEFAULT = 22
 // No flash or smoke from these (no gunpowder).
-const NO_MUZZLE_FX = new Set(['crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
+const NO_MUZZLE_FX = new Set(['bow', 'crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
 // The Void Ripper's muzzle flash is purple.
 const VOID_FLASH = 0xc58bff
 // Inspect Weapon (X by default): the gun turns to show its side at an
@@ -1702,6 +1702,9 @@ export class BuildTryMode {
         base.z + this._recoil * 0.045 * (1 - a * 0.5) + inspect * 0.03,
       )
       this._gun.position.y += this._recoil * 0.012 * (1 - a * 0.6)
+      // The Bow pulled back (PlayBow.js): the bow comes a little closer.
+      const pull = this.bm.survival?.bow?.pull || 0
+      if (pull) this._gun.position.z += pull * 0.05
       // Looking through the scope: the gun and hands drop out of sight.
       if (this._scoped) this._gun.position.y -= 1
       // Inspecting turns the gun's side toward you and tips it a little.
@@ -1750,6 +1753,11 @@ export class BuildTryMode {
     // A ghost's shot is a Boo (Ghosts.js).
     if (play?.active && play.dead) {
       play.ghosts?.boo()
+      return
+    }
+    // The Bow: the button pulls the string; letting go shoots (PlayBow.js).
+    if (play?.active && play.weapon?.bow && play.bow) {
+      play.bow.press()
       return
     }
     if (play?.active && !play.tryFire()) return
