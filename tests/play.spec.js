@@ -2099,8 +2099,10 @@ test('Clip Maker 3: Speed, slow-mo GIF and video, Replay Clip camera angles and 
     const fz = -Math.cos(rp._camYaw)
     out.side = Math.round(((cam.position.x - cx.x) * -fz + (cam.position.z - cx.z) * fx) / B)
     restore()
-    // Skip ahead to the end so the slow test machine doesn't wait.
-    rp._t = rp._len - 0.05
+    // Skip ahead near the end so the slow test machine doesn't wait - but
+    // leave 1.5 s: at CI's 2-3 fps the last 0.05 s was a frame or none, the
+    // video came out empty and no file was saved (failed on CI 2026-12-01).
+    rp._t = rp._len - 1.5
     return out
   })
   expect(r1).toMatchObject({ menu: true, active: true, recorded: 6, cls: true, pauseHidden: 'hidden', cancel: 'Cancel', side: 5 })

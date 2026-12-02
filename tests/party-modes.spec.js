@@ -2857,8 +2857,12 @@ test('Draw & Guess', async ({ page }) => {
     // A bot's turn: it draws its doodle; I guess in the box.
     for (let i = 0; i < 100 && !(D.sub === 'draw' && !D.iDraw); i++) pm.update(0.25)
     out.botDraws = D.sub === 'draw' && !D.iDraw
-    for (let i = 0; i < 40; i++) pm.update(0.25)
-    out.botInk = D.ink > 30
+    // The bot's pen puts the whole doodle out over the first half of the
+    // turn (30 s); 10 s was only a third of it, too little for a small
+    // doodle. Step until 30 cells are inked or the doodle is all out.
+    const doodle = D._botInk?.length || 0
+    for (let i = 0; i < 140 && D.sub === 'draw' && D.ink <= 30 && D._botInkAt < doodle; i++) pm.update(0.25)
+    out.botInk = doodle > 0 && D.ink > 0 && (D.ink > 30 || D._botInkAt === doodle)
     s.update(0.05)
     const card = document.getElementById('dg-card')
     out.blanks = /_/.test(card.querySelector('.dg-word').textContent) && card.querySelector('.dg-guess').style.display !== 'none'
