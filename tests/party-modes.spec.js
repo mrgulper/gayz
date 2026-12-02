@@ -3972,3 +3972,115 @@ test('Sandcastle Contest', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Hair Salon (2026-12-02, PartySalon.js): a customer asks for a colour,
+// length and style; pick tools on the board, use them on the hair, ring
+// the bell for stars; most stars wins.
+test('Hair Salon', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'hairSalon'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 235
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.floor = s.bm.getBlockAt(x0, Y, z0 - 6) === 'quartz' && s.bm.getBlockAt(x0, Y, z0 - 1) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0 - 5, 'oakplanks')
+    pm.left = 89
+    for (const b of pm.bots.values()) b.next = 999
+    // A customer: 6 tufts, long, not yet the colour they want.
+    const want = P.myWant()
+    const hair = P.myHair()
+    out.deal = hair.length === 6 && hair.every((h) => h.len >= 3 && h.c !== want.c) && want.len >= 1 && want.len <= 3
+    // Bell right away: few stars.
+    const low = P.finish()
+    out.lowStars = low <= 3 && P.myState().done === 1 && P.myState().stars === low
+    // The next customer gets a fresh head.
+    const want2 = P.myWant()
+    const hair2 = P.myHair()
+    out.fresh = hair2 !== hair && hair2.every((h) => h.len >= 3)
+    // Fire at the board's scissors picks them; Fire at a tuft cuts it.
+    for (let k = 0; k < 3; k++) P.draw(0.05)
+    const d = P._lanesMesh.get(me)
+    const aim = (m) => {
+      d.group.updateMatrixWorld(true)
+      const V = m.position.constructor
+      const w = new V()
+      m.getWorldPosition(w)
+      P._fireAt = 0
+      P.shoot({ origin: new V(w.x, w.y, w.z - 4 * P.B), direction: new V(0, 0, 1) })
+    }
+    P.tool = 'comb'
+    aim(d.tools[6])
+    out.pickTool = P.tool === 'cut'
+    const len0 = hair2[1].len
+    aim(d.tufts[1][0])
+    out.cut = hair2[1].len === len0 - 1
+    // Do it right everywhere: dye, style, cut to the length.
+    P.pickTool(`dye${want2.c}`)
+    for (let k = 0; k < 6; k++) P.useOn(k)
+    P.pickTool(['comb', 'curl', 'gel'][want2.sty])
+    for (let k = 0; k < 6; k++) P.useOn(k)
+    P.pickTool('cut')
+    for (let k = 0; k < 6; k++) while (hair2[k].len > want2.len) P.useOn(k)
+    out.tooShort = want2.len > 1 || P.useOn(0) === false
+    P.draw(0.05)
+    out.meshes = d.tufts[0].filter((m) => m.visible).length === want2.len
+    const card = document.getElementById('hs-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.hs-fill').style.width === '100%'
+    // Bell: 5 stars.
+    P.pickTool('bell')
+    out.fullStars = P.myState().stars === low + 5 && P.myState().done === 2
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === low + 5
+    // The bots finish customers over time.
+    pm.left = 80
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 160; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsCut = [...pm.bots.values()].every((b) => P.state(P.laneOf(b.id)).done >= 1 && P.state(P.laneOf(b.id)).stars >= 1)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.chairs)
+    const was = [...back].map(([i, x]) => [i, x.done, x.stars])
+    P.chairs = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.hs === P.seed && snap.x?.hl?.[pm.myId] === me && typeof snap.x.hp === 'string' && was.every(([i, n, st]) => P.state(i).done === n && P.state(i).stars === st)
+    P.apply({ hp: '<bad>' })
+    out.badPack = P.chairs.size === 0
+    P.chairs = back
+    // A guest's bell: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bs = P.state(P.laneOf(bot.id))
+    const n0 = bs.done
+    const st0 = bs.stars
+    P.remoteHit({ id: `r${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `r${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `r${n0 + 2}_9`, by: bot.id })
+    out.remote = bs.done === n0 + 1 && bs.stars === st0 + 4
+    // Most stars wins.
+    for (const b of pm.bots.values()) P.state(P.laneOf(b.id)).stars = 0
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

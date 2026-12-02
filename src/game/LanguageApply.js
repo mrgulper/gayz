@@ -213,6 +213,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-spot-change-label': 'topBarModeSpotChange',
   'game-mode-hamster-ball-label': 'topBarModeHamsterBall',
   'game-mode-sandcastle-label': 'topBarModeSandcastle',
+  'game-mode-hair-salon-label': 'topBarModeHairSalon',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',
