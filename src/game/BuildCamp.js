@@ -46,6 +46,7 @@ import { CampJigsaw } from './CampJigsaw.js'
 import { CampJukebox } from './CampJukebox.js'
 import { CampBoats } from './CampBoats.js'
 import { CampCalendar } from './CampCalendar.js'
+import { CampTelescope } from './CampTelescope.js'
 import { paintStyledName } from './NameChatStyles.js'
 
 export const COIN_PER_KILL = 10
@@ -188,6 +189,8 @@ export class BuildCamp {
     this.boats = null
     this.calendar?.dispose()
     this.calendar = null
+    this.telescope?.dispose()
+    this.telescope = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -223,6 +226,8 @@ export class BuildCamp {
     // Up in a party mode's sky arena the camp is far below: nothing here
     // to use (2026-11-28, the Quest Board's prompt showed in Quiz Show).
     if (this.s?.party?.sky) return false
+    // Looking through the Telescope: stop (CampTelescope.js).
+    if (this.telescope?.looking) return this.telescope.use()
     // In the Museum's Fossil Hall (CampFossils.js): back down.
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
@@ -243,6 +248,8 @@ export class BuildCamp {
     if (this.jukebox?.use()) return true
     // The Bumper Boats dock post (CampBoats.js).
     if (this.boats?.use()) return true
+    // The Telescope (CampTelescope.js) - first while looking through it.
+    if (this.telescope?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -357,6 +364,10 @@ export class BuildCamp {
       this.boats = new CampBoats(this)
       this.boats.build(taken)
       if (this.boats.spot) taken.push({ ...this.boats.spot, wide: 1 })
+      // The Telescope and its Star Book, on open ground (CampTelescope.js, 2026-12-02).
+      this.telescope = new CampTelescope(this)
+      this.telescope.build(taken)
+      if (this.telescope.spot) taken.push({ ...this.telescope.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -378,6 +389,7 @@ export class BuildCamp {
     this.jukebox?.update(dt)
     this.mayor?.update(dt)
     this.boats?.update(dt)
+    this.telescope?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -400,6 +412,16 @@ export class BuildCamp {
     // Quest Board" showed over the arena (2026-11-28).
     if (this.s?.party?.sky) {
       if (this._prompt) this._prompt.style.display = 'none'
+      return
+    }
+    // The Telescope: while looking through it (or standing at it) its own prompt.
+    if (!this.s.shop?.panelOpen && this.telescope?.near()) {
+      const key = `tele${this.telescope.looking}${this.telescope.sky()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.telescope.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
       return
     }
     const npc = this.s.shop?.panelOpen ? null : this._facingNpc()

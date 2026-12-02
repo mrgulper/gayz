@@ -1390,6 +1390,69 @@ test('December Door Calendar: doors open by date, gifts, saved, hat on door 24',
   expect(r).toEqual({ phases: true, rule: true, board: true, ready: true, doors: true, coins: true, candy: true, shown: true, saved: true, once: true, ready3: true, late: true, nextYear: true, oneYearKept: true, clean: true, broken: true })
 })
 
+// 2026-12-02 idea list: Stargazing - a camp Telescope; at night look
+// through it (zoom), hold a star picture in the middle to spot it = a Star
+// Book page + coins, once each; by day it opens the Star Book.
+test('Stargazing: telescope zooms at night, spotting fills the Star Book once each', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.telescope; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.telescope
+    const L = T.lib
+    const out = { built: !!T?.group, eight: L.constellations().length === 8 }
+    localStorage.removeItem(L.STAR_KEY)
+    T._found = L.loadBook()
+    const mid = T._mid()
+    const stand = () => { bm.tryMode.pos.x = mid.x; bm.tryMode.pos.z = mid.z + 1.2; bm._yaw = 0 }
+    stand()
+    out.near = T.near()
+    // By day: Use opens the Star Book (8 pages, none found).
+    T.sky = () => 'day'
+    out.dayBook = T.use() === true && !T.looking && document.querySelectorAll('#camp-screen .sg-page').length === 8 && !document.querySelector('#camp-screen .sg-page.found')
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    // At night: Use looks through, the view zooms in.
+    T.sky = () => 'night'
+    out.look = T.use() === true && T.looking && T.zoomFov() === L.TELE_FOV && !!document.getElementById('sg-card')
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    await wait(600)
+    out.zoomed = bm.camera.fov < 30
+    // Aim at the Sword: hold it in the middle -> a page + coins.
+    const aim = (id) => {
+      const d = L.constellations().find((c) => c.id === id).dir
+      bm._yaw = Math.atan2(-d.x, -d.z)
+      bm._pitch = Math.asin(d.y)
+    }
+    const coins = g.coins
+    aim('sword')
+    await wait(150)
+    stand(); aim('sword')
+    for (let i = 0; i < 4; i++) { bm.camera.updateMatrixWorld(); T.update(0.4) }
+    out.spotted = T._found.has('sword') && g.coins === coins + L.STAR_COINS
+    out.saved = localStorage.getItem(L.STAR_KEY) === '{"sword":true}'
+    for (let i = 0; i < 4; i++) T.update(0.4)
+    out.once = g.coins === coins + L.STAR_COINS
+    // Use again stops looking; a new page opens the book.
+    out.stop = T.use() === true && !T.looking && T.zoomFov() === 0 && !!document.querySelector('#camp-screen .sg-page.found[data-star="sword"]')
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    // Untrusted save: only known ids set to true count.
+    localStorage.setItem(L.STAR_KEY, '{"bat":true,"nope":true,"fish":"yes"}')
+    out.clean = [...L.loadBook()].join(',') === 'bat'
+    localStorage.setItem(L.STAR_KEY, '<b>')
+    out.broken = L.loadBook().size === 0
+    out.words = L.heightWord({ y: 0.95 }) === 'high' && L.heightWord({ y: 0.2 }) === 'low'
+    localStorage.removeItem(L.STAR_KEY)
+    return out
+  })
+  expect(r).toEqual({ built: true, eight: true, near: true, dayBook: true, look: true, zoomed: true, spotted: true, saved: true, once: true, stop: true, clean: true, broken: true, words: true })
+})
+
 // Ten ideas batch 3 (2026-11-29): the camp Sky Lantern table - type a
 // message (40 letters, rude words swapped), release it, it floats up and
 // fades; players nearby get the same lantern with the sender's name.
