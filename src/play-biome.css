@@ -414,3 +414,9 @@ html.ui-theme-biome #hs-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #hs-card .hs-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #hs-card .hs-fill { background: var(--biome-accent); }
 html.ui-theme-biome #hs-card .hs-swatch { border-color: var(--biome-edge); }
+
+/* Pottery Wheel's card (PartyPottery.js) in the biome's colours. */
+html.ui-theme-biome #pw-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #pw-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #pw-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #pw-card .pw-swatch { border-color: var(--biome-edge); }

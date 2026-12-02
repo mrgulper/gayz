@@ -3184,3 +3184,40 @@ body.play-photo #hb-card { display: none !important; }
   #hs-card .hs-tip { font-size: 12px; }
 }
 body.play-photo #hs-card { display: none !important; }
+
+/* Pottery Wheel (PartyPottery.js, 2026-12-02): my stars, the time + pot
+   number, the ask (glaze + stripe swatches), how close the pot is, and my
+   tool / tips. Same size and place as Hair Salon's card;
+   PartyPottery._fit moves it. Nothing in it is tapped (tools are picked on
+   the 3D board). */
+#pw-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#pw-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#pw-card .pw-num { font-size: 22px; font-weight: 800; }
+#pw-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-side { flex: 1; min-width: 0; }
+#pw-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#pw-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#pw-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#pw-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#pw-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#pw-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #pw-card { padding: 8px 10px; gap: 10px; }
+  #pw-card .pw-name { font-size: 13px; }
+  #pw-card .pw-want, #pw-card .pw-bar { font-size: 12px; }
+  #pw-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #pw-card { display: none !important; }
