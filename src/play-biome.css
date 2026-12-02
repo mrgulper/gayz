@@ -424,3 +424,7 @@ html.ui-theme-biome #zc-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #zc-card .pw-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #zc-card .pw-fill { background: var(--biome-accent); }
 html.ui-theme-biome #zc-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #cw-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #cw-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #cw-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #cw-card .pw-swatch { border-color: var(--biome-edge); }
