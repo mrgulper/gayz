@@ -821,11 +821,19 @@ html.ui-theme-old select {
      theme added its own chrome to 68vh, so Old's paper came out 86px
      taller than Simple's box on a 1920x1080 screen (958 vs 872). Old's
      size is kept: 68vh + Old's chrome, never past the footer. */
-  --panel-outer: min(calc(68vh + 224px), calc(100vh - 104px));
+  /* --menu-links-h (2026-12-02): the footer links' real height
+     (HomeExtras.bindLinksHeight) - on narrower laptops they wrap to 2-3
+     rows and sat on the open panel; 52px (one row) until it's measured. */
+  --panel-outer: min(calc(68vh + 224px), calc(100vh - 52px - var(--menu-links-h, 52px)));
   --panel-h: calc(var(--panel-outer) - var(--panel-chrome));
 }
 html.ui-theme-old {
   --panel-chrome: 224px;
+}
+/* The panel keeps its top where it always was; only its bottom stops
+   short of taller (wrapped) footer links. 0 when they're one row. */
+[id$="-panel"]:has(> .panel-box) {
+  padding-bottom: calc(var(--menu-links-h, 52px) - 52px);
 }
 /* Phones: Simple's tab rows wrap to two or three lines, so 138px of
    chrome wasn't enough and Inventory/Hub/Shop/Quests/Gallery grew past

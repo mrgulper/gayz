@@ -108,3 +108,22 @@ Status:
   is out. Bridge Builder, Paint Wars (party-modes:575), owner drop-in
   (servers:696) and the rest passed 4 of 4 repeats each.
 
+
+## Polish round 2 (2026-12-02)
+
+A second look found 5 things; all done in one batch:
+1. Flaky CI tests (10 checks) - causes and fixes in `bugs-and-testing.md`
+   ("CI flakes, round 2"). Custom lobby join still unexplained (better
+   failure message now).
+2. Game Mode > Zombie Survival: 53 modes grouped under Survival, Party
+   games, Races, Make & create (`.mode-group-title` in the grid, i18n
+   `modeGroup*`). New icons: Draw & Guess ✏️, Tower Stack 🗼, Sandcastle 🏖️.
+3. First-visit colour flash: NOT a real bug. Only on the dev server (Vite
+   adds CSS by script); the built site is pink from the first frame
+   (checked 1366x768 and 375x812 phone).
+4. Phone homepage bubble covered World Goal while scrolling: scrolling the
+   homepage or tapping the bubble now puts it away
+   (`HomeExtras.bindToastAway`); it stops catching taps when faded.
+5. Narrow laptops (<~1180px wide): bottom links wrap to 2-3 rows and sat on
+   open panels. `--menu-links-h` (real links height, `bindLinksHeight`)
+   trims only the panel's bottom; top and big-screen sizes unchanged.

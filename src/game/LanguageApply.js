@@ -451,6 +451,10 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'chat-tab-clan': 'chatTabClan',
   'hub-section-difficulty': 'hubSectionDifficulty',
   'hub-section-game-modes': 'hubSectionGameModes',
+  'game-mode-group-survival': 'modeGroupSurvival',
+  'game-mode-group-party': 'modeGroupParty',
+  'game-mode-group-races': 'modeGroupRaces',
+  'game-mode-group-make': 'modeGroupMake',
   'hub-section-challenges-mutators': 'hubSectionChallengesMutators',
 }
 

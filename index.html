@@ -2105,6 +2105,7 @@
             <h3 class="hub-section-title" id="hub-section-game-modes">Game Modes</h3>
             <div class="hub-section-list">
               <div class="class-grid" id="game-mode-select-grid">
+                <h4 class="mode-group-title" id="game-mode-group-survival">Survival</h4>
                 <button class="mode-select-btn class-btn active" data-game-mode="classic" id="game-mode-classic" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🧟</span></div>
                   <span>Classic</span>
@@ -2125,10 +2126,6 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🚁</span></div>
                   <span>Helicopter Escape</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="infection" id="game-mode-infection" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🦠</span></div>
-                  <span id="game-mode-infection-label">Infection</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="shrinkingZone" id="game-mode-shrinking-zone" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌀</span></div>
                   <span id="game-mode-shrinking-zone-label">Shrinking Zone</span>
@@ -2140,6 +2137,11 @@
                 <button class="mode-select-btn class-btn" data-game-mode="towerDefense" id="game-mode-tower-defense" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🏰</span></div>
                   <span id="game-mode-tower-defense-label">Tower Defense</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-party">Party games</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="infection" id="game-mode-infection" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🦠</span></div>
+                  <span id="game-mode-infection-label">Infection</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="hideSeek" id="game-mode-hide-seek" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🙈</span></div>
@@ -2169,17 +2171,9 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🎨</span></div>
                   <span id="game-mode-paint-wars-label">Paint Wars</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="buildBattle" id="game-mode-build-battle" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏗️</span></div>
-                  <span id="game-mode-build-battle-label">Build Battle</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="escapeRoom" id="game-mode-escape-room" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🔐</span></div>
                   <span id="game-mode-escape-room-label">Escape Rooms</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="escapeRace" id="game-mode-escape-race" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏁</span></div>
-                  <span id="game-mode-escape-race-label">Escape Race</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="floorLava" id="game-mode-floor-lava" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌋</span></div>
@@ -2188,10 +2182,6 @@
                 <button class="mode-select-btn class-btn" data-game-mode="laserTag" id="game-mode-laser-tag" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🔫</span></div>
                   <span id="game-mode-laser-tag-label">Laser Tag</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="kartRace" id="game-mode-kart-race" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏎️</span></div>
-                  <span id="game-mode-kart-race-label">Kart Racing</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="miniGolf" id="game-mode-mini-golf" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">⛳</span></div>
@@ -2237,17 +2227,9 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">😈</span></div>
                   <span id="game-mode-horde-boss-label">Horde Boss</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="fashionShow" id="game-mode-fashion-show" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">👗</span></div>
-                  <span id="game-mode-fashion-show-label">Fashion Show</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="roadTrip" id="game-mode-road-trip" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🚌</span></div>
                   <span id="game-mode-road-trip-label">Road Trip</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="drawGuess" id="game-mode-draw-guess" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🎨</span></div>
-                  <span id="game-mode-draw-guess-label">Draw &amp; Guess</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="sumoPush" id="game-mode-sumo-push" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🤼</span></div>
@@ -2257,26 +2239,6 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🤠</span></div>
                   <span id="game-mode-rodeo-label">Rodeo</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="paperPlanes" id="game-mode-paper-planes" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">✈️</span></div>
-                  <span id="game-mode-paper-planes-label">Paper Planes</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="bridgeBuilder" id="game-mode-bridge-builder" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🌉</span></div>
-                  <span id="game-mode-bridge-builder-label">Bridge Builder</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="dominoChain" id="game-mode-domino-chain" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🧱</span></div>
-                  <span id="game-mode-domino-chain-label">Domino Chain</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="campfireStories" id="game-mode-campfire-stories" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🔥</span></div>
-                  <span id="game-mode-campfire-stories-label">Campfire Stories</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="towerStack" id="game-mode-tower-stack" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏗️</span></div>
-                  <span id="game-mode-tower-stack-label">Tower Stack</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="memoryMatch" id="game-mode-memory-match" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🃏</span></div>
                   <span id="game-mode-memory-match-label">Memory Match</span>
@@ -2285,12 +2247,54 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🔍</span></div>
                   <span id="game-mode-spot-change-label">Spot the Change</span>
                 </button>
+                <button class="mode-select-btn class-btn" data-game-mode="limbo" id="game-mode-limbo" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🕺</span></div>
+                  <span id="game-mode-limbo-label">Limbo</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="zombieCurling" id="game-mode-zombie-curling" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🥌</span></div>
+                  <span id="game-mode-zombie-curling-label">Zombie Curling</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="lawnMowing" id="game-mode-lawn-mowing" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🌱</span></div>
+                  <span id="game-mode-lawn-mowing-label">Lawn Mowing</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-races">Races</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="escapeRace" id="game-mode-escape-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏁</span></div>
+                  <span id="game-mode-escape-race-label">Escape Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="kartRace" id="game-mode-kart-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏎️</span></div>
+                  <span id="game-mode-kart-race-label">Kart Racing</span>
+                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="hamsterBall" id="game-mode-hamster-ball" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🐹</span></div>
                   <span id="game-mode-hamster-ball-label">Hamster Ball Race</span>
                 </button>
+                <button class="mode-select-btn class-btn" data-game-mode="paperPlanes" id="game-mode-paper-planes" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">✈️</span></div>
+                  <span id="game-mode-paper-planes-label">Paper Planes</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="climbingWall" id="game-mode-climbing-wall" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🧗</span></div>
+                  <span id="game-mode-climbing-wall-label">Climbing Wall</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-make">Make &amp; create</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="buildBattle" id="game-mode-build-battle" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏗️</span></div>
+                  <span id="game-mode-build-battle-label">Build Battle</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="drawGuess" id="game-mode-draw-guess" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">✏️</span></div>
+                  <span id="game-mode-draw-guess-label">Draw &amp; Guess</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="fashionShow" id="game-mode-fashion-show" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">👗</span></div>
+                  <span id="game-mode-fashion-show-label">Fashion Show</span>
+                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="sandcastleContest" id="game-mode-sandcastle" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏰</span></div>
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏖️</span></div>
                   <span id="game-mode-sandcastle-label">Sandcastle Contest</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="hairSalon" id="game-mode-hair-salon" type="button">
@@ -2301,21 +2305,21 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🏺</span></div>
                   <span id="game-mode-pottery-wheel-label">Pottery Wheel</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="limbo" id="game-mode-limbo" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🕺</span></div>
-                  <span id="game-mode-limbo-label">Limbo</span>
+                <button class="mode-select-btn class-btn" data-game-mode="bridgeBuilder" id="game-mode-bridge-builder" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🌉</span></div>
+                  <span id="game-mode-bridge-builder-label">Bridge Builder</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="zombieCurling" id="game-mode-zombie-curling" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🥌</span></div>
-                  <span id="game-mode-zombie-curling-label">Zombie Curling</span>
+                <button class="mode-select-btn class-btn" data-game-mode="dominoChain" id="game-mode-domino-chain" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🧱</span></div>
+                  <span id="game-mode-domino-chain-label">Domino Chain</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="climbingWall" id="game-mode-climbing-wall" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🧗</span></div>
-                  <span id="game-mode-climbing-wall-label">Climbing Wall</span>
+                <button class="mode-select-btn class-btn" data-game-mode="towerStack" id="game-mode-tower-stack" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🗼</span></div>
+                  <span id="game-mode-tower-stack-label">Tower Stack</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="lawnMowing" id="game-mode-lawn-mowing" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🌱</span></div>
-                  <span id="game-mode-lawn-mowing-label">Lawn Mowing</span>
+                <button class="mode-select-btn class-btn" data-game-mode="campfireStories" id="game-mode-campfire-stories" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🔥</span></div>
+                  <span id="game-mode-campfire-stories-label">Campfire Stories</span>
                 </button>
               </div>
             </div>

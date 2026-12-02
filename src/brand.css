@@ -457,6 +457,11 @@ html.ui-theme-old #menu-nav-buttons .nav-badge-dot:is(#quests-new-dot, #friends-
     max-width: calc(100vw - 32px);
     z-index: 1000;
   }
+  /* Tap it to put it away (HomeExtras.bindToastAway); scrolling does too. */
+  #app:not(:has(> #menu[style*="none"])) > #lore-toast.show {
+    pointer-events: auto;
+    cursor: pointer;
+  }
 }
 
 /* ---- Old: the last gold bits in panels go pink (2026-11-22, Gaymi:

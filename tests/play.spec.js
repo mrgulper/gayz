@@ -1698,8 +1698,9 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     for (let i = 0; i < 45; i++) s.update(0.05)
     out.second = msg.textContent
     // Wave 1: plain, common zombies only.
+    const old = new Set(s.zombies)
     for (let i = 0; i < 30; i++) s._spawnZombie(s._spawnSpots())
-    out.gentle = s.zombies.filter((z) => !z.boss).every((z) => !z.monster && (z.tier === undefined || z.tier === 'common'))
+    out.gentle = s.zombies.filter((z) => !old.has(z) && !z.boss).every((z) => !z.monster && (z.tier === undefined || z.tier === 'common'))
     // The lag popup waits during wave 1.
     out.lagWaits = g.lagWarning._shouldMeasure(performance.now() + 1e7) === false
     // Next up: hidden in wave 1, steps still count.

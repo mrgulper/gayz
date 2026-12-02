@@ -2530,3 +2530,22 @@ html:not(.custom-name-color) #menu #player-showcase-header .nameplate-name {
     width: clamp(125px, min(29vh, (100vh - 380px) * 0.48), 331px);
   }
 }
+
+/* Game Mode groups (2026-12-02): a small label over each group of modes
+   (Survival, Party games, Races, Make & create), the full width of the
+   grid. Themed through the menu colours. */
+.class-grid > .mode-group-title {
+  grid-column: 1 / -1;
+  margin: 10px 0 -2px;
+  font-family: var(--menu-display-font);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1.1px;
+  color: var(--menu-text-dim);
+  text-transform: uppercase;
+  text-align: left;
+}
+
+.class-grid > .mode-group-title:first-child {
+  margin-top: 0;
+}
