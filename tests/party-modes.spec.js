@@ -4421,3 +4421,113 @@ test('Zombie Curling', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Climbing Wall (2026-12-02, PartyClimb.js): climb your own wall on holds of
+// your colour only; another colour drops you to the last ledge; first to the
+// top wins.
+test('Climbing Wall', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'climbingWall'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 240
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    const bots = [...pm.bots.values()]
+    out.lanes = me >= 0 && bots.length > 0 && bots.every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.pad = s.bm.getBlockAt(x0, Y, z0) === 'quartz' && s.bm.getBlockAt(x0 + 3, Y, z0 + 3) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 10, z0 - 1) && !s.placeBlockAt(x0, Y + 2, z0 + 1, 'oakplanks')
+    out.still = P.speed() === 0
+    pm.left = 85
+    for (const b of bots) b.next = 999
+    const L = P.layout()
+    // The same holds on every wall; a real path each row, in reach.
+    out.path = L.path.length === 17 && L.path.every((h, k) => k === 0 || Math.hypot(h.x - L.path[k - 1].x, h.y - L.path[k - 1].y) <= 2.4)
+    out.decoys = L.holds.filter((h) => !h.mine).every((h) => P.colorOf(me, h) !== P.colorOf(me, L.path[1]))
+    const done = () => {
+      for (let k = 0; k < 40 && P._move; k++) P.step(0.05)
+    }
+    // Too far: nothing.
+    out.far = P.grab(L.path[3]) === 'far' && P.myState().cur === 0
+    // Aim at row 1's hold with a real ray and Fire.
+    P.draw(0)
+    const eye = { x: s.bm.tryMode.pos.x, y: s.bm.tryMode.pos.y + 1.62, z: s.bm.tryMode.pos.z }
+    const B = P.B
+    const hw = { x: x0 + 0.5 + L.path[1].x, y: Y + L.path[1].y, z: z0 + 0.5 - 0.5 + 0.12 }
+    const len = Math.hypot(hw.x - eye.x, hw.y - eye.y, hw.z - eye.z)
+    const ray = { origin: { x: eye.x * B, y: eye.y * B, z: eye.z * B }, direction: { x: (hw.x - eye.x) / len, y: (hw.y - eye.y) / len, z: (hw.z - eye.z) / len } }
+    out.aimed = P.holdAt(ray) === L.path[1]
+    P._fireAt = 0
+    P.shoot(ray)
+    done()
+    out.up = P.myState().cur === 1 && P.myState().best === 1
+    P.draw(0)
+    out.hang = Math.abs(s.bm.tryMode.pos.y - (Y + L.path[1].y - 1.7)) < 0.01
+    // Climb to row 8, then grab a wrong colour on row 9: back to the ledge (6).
+    for (let k = 2; k <= 8; k++) {
+      P.grab(L.path[k])
+      done()
+    }
+    out.eight = P.myState().cur === 8
+    const wrong = { x: L.path[8].x + 0.5, y: L.path[8].y + 1.2, row: 9, mine: false, k: 1 }
+    out.slip = P.grab(wrong) === 'slip' && P.myState().cur === 6 && P.myState().best === 8 && !P.canGrab()
+    done()
+    out.after = P.canGrab()
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === 8
+    // Bots climb.
+    for (const b of bots) b.next = 0
+    const rnd = Math.random
+    Math.random = () => 0.5
+    P.run(pm._people(), 0.05)
+    Math.random = rnd
+    out.botClimbed = bots.every((b) => P.state(P.laneOf(b.id)).cur === 1)
+    // A guest's grab: hit x<row>_<best>; older ones ignored.
+    const bot = bots[0]
+    const bs = P.state(P.laneOf(bot.id))
+    P.remoteHit({ id: 'x5_5', by: bot.id })
+    P.remoteHit({ id: 'x3_3', by: bot.id })
+    P.remoteHit({ id: 'x0_5', by: bot.id })
+    P.remoteHit({ id: 'x9_5', by: bot.id })
+    out.remote = bs.cur === 0 && bs.best === 5
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = P.climb
+    const seed = P.seed
+    P.climb = new Map()
+    P.seed = 7
+    P.apply(snap.x)
+    const again = P.climb.get(P.laneOf(bot.id))
+    out.snap = again && again.cur === 0 && again.best === 5 && P.climb.get(me).best === 8 && P.seed === seed
+    P.apply({ kp: 'zz!' })
+    out.badSnap = P.climb.size === 0
+    P.climb = back
+    // To the top: it ends soon and I win.
+    for (let k = 7; k <= 16; k++) {
+      P.grab(L.path[k])
+      done()
+    }
+    out.top = P.myState().best === 16 && P.topBy === pm.myId && !P.canGrab()
+    P.run(pm._people(), 0.05)
+    out.endsSoon = pm.left <= 3 && pm.score[pm.myId] === 17
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
