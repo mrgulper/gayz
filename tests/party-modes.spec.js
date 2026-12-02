@@ -4310,3 +4310,114 @@ test('Limbo', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Zombie Curling (2026-12-02, PartyCurling.js): slide a frozen zombie down
+// your own ice lane, hold Fire to sweep it further, 3 throws, the closest to
+// the target's middle wins.
+test('Zombie Curling', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'zombieCurling'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 265
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    const bots = [...pm.bots.values()]
+    out.lanes = me >= 0 && bots.length > 0 && bots.every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.pad = s.bm.getBlockAt(x0, Y, z0) === 'quartz' && s.bm.getBlockAt(x0, Y, z0 + 3) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0 - 10) && !s.placeBlockAt(x0, Y + 2, z0 + 1, 'oakplanks')
+    out.still = P.speed() === 0
+    pm.left = 85
+    for (const b of bots) b.next = 999
+    const run = (fire) => {
+      s.bm._fireHeld = false
+      P.step(0.05)
+      for (let k = 0; k < 400 && P._slide; k++) {
+        s.bm._fireHeld = fire
+        P.step(0.05)
+      }
+      s.bm._fireHeld = false
+    }
+    const wait = () => {
+      for (let k = 0; k < 60 && !P.canThrow(); k++) P.step(0.05)
+    }
+    // A straight throw at the right power stops near the middle.
+    const p = (Math.sqrt(2 * 1.4 * 21) - 4) / 5.5
+    out.canThrow = P.canThrow()
+    P.throwStone(p, 0)
+    out.noTwo = P.throwStone(p, 0) === null
+    run(false)
+    const t1 = P.myThrows()[0]
+    out.center = P.myThrows().length === 1 && !t1.out && Math.abs(t1.z + 22) < 0.3 && Math.abs(t1.x) < 0.01
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] >= 90
+    out.rest = !P.canThrow()
+    wait()
+    out.again = P.canThrow()
+    // The same throw, swept: it goes further.
+    P.throwStone(p * 0.8, 0)
+    run(true)
+    const t2 = P.myThrows()[1]
+    // (unswept it would stop near z -18)
+    out.sweep = t2.out || t2.z < -20
+    // Turned: it goes off to the side; full power with no sweep: off the end.
+    wait()
+    P.throwStone(1, 0.12)
+    run(false)
+    const t3 = P.myThrows()[2]
+    out.offEnd = t3.out
+    wait()
+    out.three = P.myThrows().length === 3 && !P.canThrow()
+    P.shoot()
+    out.noFourth = P.myThrows().length === 3 && !P._slide
+    // Bots throw.
+    for (const b of bots) b.next = 0
+    P.run(pm._people(), 0.05)
+    out.botThrew = bots.every((b) => P.state(P.laneOf(b.id)).length === 1)
+    // A guest's throw: hit j<n>_<z>_<x>; old / skipped ones ignored.
+    const bot = bots[0]
+    const bs = P.state(P.laneOf(bot.id))
+    P.remoteHit({ id: 'j2_220_30', by: bot.id })
+    P.remoteHit({ id: 'j2_220_30', by: bot.id })
+    P.remoteHit({ id: 'j3_999_30', by: bot.id })
+    out.remote = bs.length === 3 && Math.abs(bs[1].z + 22) < 0.01 && Math.abs(bs[1].x) < 0.01 && bs[2].out
+    P.remoteHit({ id: 'j1_220_30', by: bots[1]?.id || bot.id })
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = P.throws
+    P.throws = new Map()
+    P.apply(snap.x)
+    const again = P.throws.get(P.laneOf(bot.id))
+    out.snap = again && again.length === 3 && Math.abs(again[1].z + 22) < 0.01 && again[2].out && P.throws.get(me).length === 3
+    P.apply({ cp: 'zz!' })
+    out.badSnap = P.throws.size === 0
+    P.throws = back
+    // Everyone done: it ends soon; the closest wins.
+    for (const b of bots) {
+      const st = P.state(P.laneOf(b.id))
+      st.length = 0
+      for (let k = 0; k < 3; k++) st.push({ x: 0, z: -40, out: true })
+    }
+    P.run(pm._people(), 0.05)
+    out.endsSoon = pm.left <= 3
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

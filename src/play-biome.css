@@ -420,3 +420,7 @@ html.ui-theme-biome #pw-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #pw-card .pw-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #pw-card .pw-fill { background: var(--biome-accent); }
 html.ui-theme-biome #pw-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #zc-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #zc-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #zc-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #zc-card .pw-swatch { border-color: var(--biome-edge); }

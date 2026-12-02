@@ -216,6 +216,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-hair-salon-label': 'topBarModeHairSalon',
   'game-mode-pottery-wheel-label': 'topBarModePotteryWheel',
   'game-mode-limbo-label': 'topBarModeLimbo',
+  'game-mode-zombie-curling-label': 'topBarModeZombieCurling',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',
