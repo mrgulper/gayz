@@ -208,6 +208,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-bridge-builder-label': 'topBarModeBridgeBuilder',
   'game-mode-domino-chain-label': 'topBarModeDominoChain',
   'game-mode-campfire-stories-label': 'topBarModeCampfireStories',
+  'game-mode-tower-stack-label': 'topBarModeTowerStack',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',

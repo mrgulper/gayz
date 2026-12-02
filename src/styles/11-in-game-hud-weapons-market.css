@@ -3011,3 +3011,37 @@ body.play-photo #dc-card { display: none !important; }
   #cf-card .cf-hint { font-size: 13px; margin-top: 6px; }
 }
 body.play-photo #cf-card { display: none !important; }
+
+/* Tower Stack (PartyTower.js, 2026-12-01): my tower's levels, the time,
+   how big my block still is and tips (Perfect / miss / wind). Same size
+   and place as Domino Chain's card; PartyTower._fit puts it above the
+   health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#ts-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#ts-card .ts-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#ts-card .ts-num { font-size: 22px; font-weight: 800; }
+#ts-card .ts-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-side { flex: 1; min-width: 0; }
+#ts-card .ts-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#ts-card .ts-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#ts-card .ts-fill { display: block; height: 100%; background: #f2c84b; }
+#ts-card .ts-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-tip.ts-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #ts-card { padding: 8px 10px; gap: 10px; }
+  #ts-card .ts-name { font-size: 13px; }
+  #ts-card .ts-bar { font-size: 12px; }
+  #ts-card .ts-tip { font-size: 12px; }
+}
+body.play-photo #ts-card { display: none !important; }
