@@ -4084,3 +4084,128 @@ test('Hair Salon', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Pottery Wheel (2026-12-02, PartyPottery.js): make the pot on the stand -
+// push in / pull out each ring of the spinning clay, glaze it, kiln for
+// stars; most stars wins.
+test('Pottery Wheel', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'potteryWheel'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 230
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.floor = s.bm.getBlockAt(x0, Y, z0 - 6) === 'quartz' && s.bm.getBlockAt(x0, Y, z0 - 1) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0 - 5, 'oakplanks')
+    pm.left = 89
+    for (const b of pm.bots.values()) b.next = 999
+    // A fresh lump: 8 rings, all the same width, bare clay.
+    const want = P.myWant()
+    const pot = P.myPot()
+    out.deal = pot.length === 8 && pot.every((x) => x.w === 3 && x.p === -1) && want.w.length === 8 && want.paint.every((p) => p >= 0) && want.rings.length >= 1
+    // Kiln right away: few stars.
+    const low = P.finish()
+    out.lowStars = low <= 2 && P.myState().done === 1 && P.myState().stars === low
+    const want2 = P.myWant()
+    const pot2 = P.myPot()
+    out.fresh = pot2 !== pot && pot2.every((x) => x.w === 3)
+    // Fire at the board's Pull out picks it; Fire at a ring widens it.
+    for (let k = 0; k < 3; k++) P.draw(0.05)
+    const d = P._lanesMesh.get(me)
+    const aim = (m) => {
+      d.group.updateMatrixWorld(true)
+      const V = m.position.constructor
+      const w = new V()
+      m.getWorldPosition(w)
+      P._fireAt = 0
+      P.shoot({ origin: new V(w.x, w.y, w.z - 4 * P.B), direction: new V(0, 0, 1) })
+    }
+    aim(d.tools[1])
+    out.pickTool = P.tool === 'out'
+    aim(d.rings[5])
+    out.widen = pot2[5].w === 4 && pot2[4].w === 3
+    // Held Fire keeps going (aim the camera at ring 2 with Push in).
+    P.pickTool('in')
+    const cam = s.bm.camera
+    const rw = new cam.position.constructor()
+    d.rings[2].getWorldPosition(rw)
+    cam.position.set(rw.x, rw.y, rw.z - 4 * P.B)
+    cam.lookAt(rw)
+    cam.updateMatrixWorld(true)
+    s.bm._fireHeld = true
+    P._fireAt = 0
+    P._hold()
+    P._fireAt = 0
+    P._hold()
+    s.bm._fireHeld = false
+    out.hold = pot2[2].w === 1
+    out.tooThin = P.useOn(2) === false
+    // Make it right: every ring's width and paint.
+    for (let k = 0; k < 8; k++) {
+      while (pot2[k].w < want2.w[k]) { P.pickTool('out'); P.useOn(k) }
+      while (pot2[k].w > want2.w[k]) { P.pickTool('in'); P.useOn(k) }
+      P.pickTool(`glaze${want2.paint[k]}`)
+      P.useOn(k)
+    }
+    P.draw(0.05)
+    const r0 = d.rings[0].scale.x
+    out.meshes = Math.abs(r0 - (0.12 + want2.w[0] * 0.07)) < 1e-6 && d.rings[0].material === P._mats.glaze[want2.paint[0]]
+    const card = document.getElementById('pw-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.pw-fill').style.width === '100%' && card.querySelector('.pw-ask').textContent.length > 5
+    // Kiln: 5 stars.
+    P.pickTool('kiln')
+    out.fullStars = P.myState().stars === low + 5 && P.myState().done === 2
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === low + 5
+    // The bots finish pots over time.
+    pm.left = 80
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 160; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsThrow = [...pm.bots.values()].every((b) => P.state(P.laneOf(b.id)).done >= 1 && P.state(P.laneOf(b.id)).stars >= 1)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.wheels)
+    const was = [...back].map(([i, x]) => [i, x.done, x.stars])
+    P.wheels = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ps === P.seed && snap.x?.pl?.[pm.myId] === me && typeof snap.x.pp === 'string' && was.every(([i, n, st]) => P.state(i).done === n && P.state(i).stars === st)
+    P.apply({ pp: '<bad>' })
+    out.badPack = P.wheels.size === 0
+    P.wheels = back
+    // A guest's kiln: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bs = P.state(P.laneOf(bot.id))
+    const n0 = bs.done
+    const st0 = bs.stars
+    P.remoteHit({ id: `w${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `w${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `w${n0 + 2}_9`, by: bot.id })
+    out.remote = bs.done === n0 + 1 && bs.stars === st0 + 4
+    // Most stars wins.
+    for (const b of pm.bots.values()) P.state(P.laneOf(b.id)).stars = 0
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
