@@ -1421,7 +1421,9 @@ test('Stargazing: telescope zooms at night, spotting fills the Star Book once ea
     T.sky = () => 'night'
     out.look = T.use() === true && T.looking && T.zoomFov() === L.TELE_FOV && !!document.getElementById('sg-card')
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
-    await wait(600)
+    // The zoom eases in per drawn frame; CI draws 2-3 a second, so wait
+    // for it (up to 10 s) instead of a fixed 0.6 s.
+    for (let i = 0; i < 100 && bm.camera.fov >= 30; i++) await wait(100)
     out.zoomed = bm.camera.fov < 30
     // Aim at the Sword: hold it in the middle -> a page + coins.
     const aim = (id) => {

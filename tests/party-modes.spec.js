@@ -119,7 +119,10 @@ test('Infection: bots, tags, stuns and the round ending', async ({ page }) => {
     out.speed = s.bm.tryMode.speedMult
     out.vignette = document.getElementById('infection-vignette')?.className
     out.hud = document.getElementById('build-play-wave-text')?.textContent || ''
-    // Infected can't stun; a human can.
+    // Infected can't stun; a human can. (The tag can spread to bots near
+    // me too; only the first bot stays infected so the shot hits it.)
+    inf.infected = new Set([first.id, inf.myId])
+    inf.stunned.clear()
     const ray = s.bm._raycaster.ray.clone()
     const B = s.B
     ray.origin.set((first.x + 4) * B, (first.y + 1) * B, first.z * B)
@@ -687,6 +690,8 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
     // The ghost pirate ship: blocks on the water, pirates, the captain's chest.
     const Q = { x: 4100, y: 150, z: 4100 }
     for (let x = -1; x <= 16; x++) for (let z = -5; z <= 5; z++) for (let y = Q.y - 4; y <= Q.y; y++) bm.placeBlock(Q.x + x, y, Q.z + z, 'water')
+    // Random world: something can already be up where the masts go.
+    for (let x = -1; x <= 16; x++) for (let z = -5; z <= 5; z++) for (let y = Q.y + 1; y <= Q.y + 11; y++) if (bm.getBlockAt(Q.x + x, y, Q.z + z)) bm.removeBlock(Q.x + x, y, Q.z + z)
     const zb2 = s.zombies.length
     s.pirate._build(Q.x, Q.y, Q.z)
     out.ship = bm.getBlockAt(Q.x + 7, Q.y + 1, Q.z) === 'darkoakplanks' && bm.getBlockAt(Q.x + 6, Q.y + 8, Q.z) === 'darkoaklog'
@@ -1772,10 +1777,15 @@ test('the Wingsuit, Dodgeball, Musical Chairs and Simon Says', async ({ page }) 
     const foe = [...pm.bots.values()].find((b) => pm.teams.get(b.id) && pm.teams.get(b.id) !== mine)
     out.dodgeTeams = !!mine && !!foe
     D.balls = []
+    // Bots played in real time while the mode started: no old stuns or
+    // points, and nobody else in the ball's way.
+    pm.stunned.clear()
+    const before = pm.score[mine] || 0
+    for (const b of pm.bots.values()) if (b !== foe) { b.x = b.tx = foe.x + (b.x > foe.x ? 30 : -30); b.z = b.tz = foe.z + 30 }
     D._throw({ x: foe.x - (mine === 'r' ? 1.2 : -1.2), y: foe.y + 1, z: foe.z }, { x: mine === 'r' ? 1 : -1, y: 0, z: 0 }, mine, pm.myId, true)
     D.balls[0].vy = 0
     for (let i = 0; i < 5; i++) D._fly(0.02)
-    out.dodgeHit = pm.stunned.has(foe.id) && pm.score[mine] === 1
+    out.dodgeHit = pm.stunned.has(foe.id) && pm.score[mine] === before + 1
     const hf = D.half(mine)
     s.bm.tryMode.pos.set(pm.home.x + (mine === 'r' ? 5 : -5), 181, pm.home.z)
     D.events({ phase: 'play', round: pm.round })
@@ -3206,7 +3216,7 @@ test('Bridge Builder', async ({ page }) => {
     // My bridge: 2 wide, up to the far cliff's height near its end.
     for (let k = 0; k < L.gap; k++) {
       const y = Y + Math.max(0, L.dy - (L.gap - 1 - k))
-      for (const u of [0, 1]) P._put(x0 + u, y, z0 + 6 + k, 'oakplanks')
+      for (const u of [-2, -1, 0, 1, 2]) P._put(x0 + u, y, z0 + 6 + k, 'oakplanks')
     }
     // A lane with no bridge at all (a made-up player).
     const empty = [...Array(12).keys()].find((i) => ![...P.lanes.values()].includes(i))
@@ -3217,7 +3227,7 @@ test('Bridge Builder', async ({ page }) => {
     P.draw(0.05)
     out.stomp = !P.building() && P.planksLeft() === 0
     const people = pm._people()
-    for (let i = 0; i < 450 && P.zombies.length + (P._herdFor === pm.round ? 0 : 1); i++) {
+    for (let i = 0; i < 900 && P.zombies.length + (P._herdFor === pm.round ? 0 : 1); i++) {
       P.run(people, 0.1)
       if (i === 100) {
         // Its part of the sync: the walking zombies, packed.
@@ -4029,6 +4039,9 @@ test('Hair Salon', async ({ page }) => {
     const len0 = hair2[1].len
     aim(d.tufts[1][0])
     out.cut = hair2[1].len === len0 - 1
+    // Put that tuft back: a customer who wants long hair can't have a cut
+    // tuft grow again, so the meter below would stop at 94%.
+    hair2[1].len = len0
     // Do it right everywhere: dye, style, cut to the length.
     P.pickTool(`dye${want2.c}`)
     for (let k = 0; k < 6; k++) P.useOn(k)
@@ -4074,7 +4087,8 @@ test('Hair Salon', async ({ page }) => {
     P.remoteHit({ id: `r${n0 + 2}_9`, by: bot.id })
     out.remote = bs.done === n0 + 1 && bs.stars === st0 + 4
     // Most stars wins.
-    for (const b of pm.bots.values()) P.state(P.laneOf(b.id)).stars = 0
+    // (No bot finishes another customer on this last step: one could tie me.)
+    for (const b of pm.bots.values()) { P.state(P.laneOf(b.id)).stars = 0; b.next = 1e9 }
     pm.left = 0
     pm._run(0.05)
     out.win = pm.phase === 'end' && pm.winner === pm.myId

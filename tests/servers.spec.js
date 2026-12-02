@@ -719,7 +719,7 @@ test('the owner drops into a game, visible and invisible', async ({ browser }) =
 test('custom lobby: the host sets the rules, a friend joins with the password', async ({ browser }) => {
   // Two full games on one machine; on CI (2-3 fps) loading the world to
   // join took over 60 s (failed 2026-12-01), so the joins get 150 s.
-  test.setTimeout(360000)
+  test.setTimeout(480000)
   const db = fakeServerDb()
   const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
   const open = async () => {
@@ -783,8 +783,20 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
   await b.click('#server-list .server-join-btn')
   expect(await b.evaluate(() => window.__game.loreToast.textContent)).toContain('password')
   await b.fill('#server-list .server-pass', 'tacos')
+  await a.evaluate(() => window.__game.buildMode.survival.net._sync())
   await b.click('#server-list .server-join-btn')
-  await b.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 150000 })
+  // On CI this join sometimes never finished (2026-12-02); if it sticks
+  // again, say where it stuck instead of a bare timeout.
+  try {
+    await b.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 210000 })
+  } catch (err) {
+    const where = await b.evaluate(() => {
+      const g = window.__game
+      const s = g.buildMode?.survival
+      return { toast: g.loreToast?.textContent || '', panel: document.getElementById('server-list')?.offsetParent !== null, editor: !!g.buildMode?.active, play: !!s?.active, net: !!s?.net, lobby: !!s?.lobby }
+    }).catch(() => 'page gone')
+    throw new Error(`the join stuck: ${JSON.stringify(where)}`, { cause: err })
+  }
 
   const sync = (page) => page.evaluate(() => window.__game.buildMode.survival.net._sync())
   for (let i = 0; i < 3; i++) {

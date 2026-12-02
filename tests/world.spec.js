@@ -843,6 +843,8 @@ test('the spawn map goes from a country to its provinces and cities', async ({ p
 // and turns into the globe when zoomed far out (2026-10-24).
 // No zombies in World Map since 2026-10-26 (just exploring).
 test('the World Map mode has real land, no zombies and a block map at every zoom', async ({ page }) => {
+  // The background map tiles run on timers; CI's slow machine needs longer.
+  test.setTimeout(240000)
   await gotoAndWaitForGame(page)
   await page.evaluate(() => { window.__game.settings.selectedGameMode = 'worldMap'; window.__game.playBtn.click() })
   await page.waitForFunction(() => document.getElementById('spawn-map')?.style.display === 'block', null, { timeout: 60000 })
@@ -887,7 +889,7 @@ test('the World Map mode has real land, no zombies and a block map at every zoom
     const world = g.buildMode.world
     const ahead = await new Promise((done) => {
       const t0 = performance.now()
-      const check = () => (world._prewarm?.i > 200 || performance.now() - t0 > 20000 ? done(world._prewarm?.i > 200) : setTimeout(check, 100))
+      const check = () => (world._prewarm?.i > 200 || performance.now() - t0 > 60000 ? done(world._prewarm?.i > 200) : setTimeout(check, 100))
       check()
     })
     return {
