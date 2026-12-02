@@ -2705,6 +2705,82 @@ test('Photo Mode zoom and tilt: wheel, sliders, Q / E, Reset, back to normal on 
   })
 })
 
+// Photo Safari (2026-12-02): animals in a Photo Mode picture get 1-3 stars
+// and fill the Safari Book (first page of a kind = coins by rarity).
+test('Photo Safari: an animal in a photo fills the Safari Book with stars and coins', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__testNoDraw = true
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    const saf = bm.spectate.safari
+    const L = saf.lib
+    localStorage.removeItem(L.SAFARI_KEY)
+    bm.spectate.enter({ photo: true })
+    s.animals.clear()
+    // High in the open sky, looking straight ahead (-z), nothing in the way.
+    const B = s.B
+    const cam = bm.camera
+    const me = bm.tryMode.pos
+    cam.position.set(me.x * B, (me.y + 60) * B, me.z * B)
+    cam.rotation.set(0, 0, 0)
+    cam.updateMatrixWorld()
+    const put = (a, dist, side = 0) => {
+      a.group.position.set(cam.position.x + side * B, cam.position.y, cam.position.z - dist * B)
+      a.group.rotation.y = Math.PI / 2
+      a.group.updateMatrixWorld(true)
+      // Its middle level with the camera.
+      const box = new L.Box3().setFromObject(a.group)
+      a.group.position.y -= (box.min.y + box.max.y) / 2 - cam.position.y
+      a.group.updateMatrixWorld(true)
+    }
+    const cow = s.animals.spawn('cow', me.x, me.y + 60, me.z)
+    put(cow, 2.5)
+    const coins0 = g.coins || 0
+    bm.spectate._safariNote()
+    const out = {
+      first: saf.last.map((x) => `${x.kind}:${x.stars}:${x.why}`).join(','),
+      paid: (g.coins || 0) - coins0 === L.PAGE_COINS[L.rarityOfKind('cow')],
+      note: document.querySelector('#play-photo-safari p.new') !== null,
+      saved: JSON.parse(localStorage.getItem(L.SAFARI_KEY)).cow,
+    }
+    // The same picture again: already in the book, no coins.
+    const coins1 = g.coins
+    bm.spectate._safariNote()
+    out.again = g.coins === coins1 && document.querySelector('#play-photo-safari p.new') === null
+    // Far away: too small to count.
+    put(cow, 50)
+    bm.spectate._safariNote()
+    out.far = saf.last.map((x) => `${x.stars}:${x.why}`).join(',')
+    // Behind the camera: not in the picture at all.
+    put(cow, -4)
+    bm.spectate._safariNote()
+    out.behind = saf.last.length
+    // The star rules.
+    out.rules = [L.starsFor(0.02, 0), L.starsFor(0.1, 0), L.starsFor(0.5, 0.8), L.starsFor(0.5, 0.1)].join('')
+    // The book: the cow's page found with 3 stars, the rest dark.
+    document.getElementById('play-photo-book').click()
+    const page = document.querySelector('#camp-screen .saf-page[data-kind="cow"]')
+    out.book = !!page && page.classList.contains('found') && page.querySelector('b').textContent === '★★★'
+    out.pages = document.querySelectorAll('#camp-screen .saf-page').length > 100 && document.querySelectorAll('#camp-screen .saf-page.found').length === 1
+    out.visible = getComputedStyle(document.getElementById('camp-screen')).visibility === 'visible' && document.getElementById('camp-screen').offsetWidth > 100
+    document.querySelector('#camp-screen .camp-screen-x').click()
+    // A broken or made-up save counts for nothing.
+    localStorage.setItem(L.SAFARI_KEY, JSON.stringify({ cow: 9, dragonQueen: 3, pig: 2 }))
+    out.clean = JSON.stringify(Object.fromEntries(L.loadSafari()))
+    localStorage.removeItem(L.SAFARI_KEY)
+    bm.spectate.exit()
+    return out
+  })
+  expect(r).toEqual({
+    first: 'cow:3:ok', paid: true, note: true, saved: 3, again: true,
+    far: '0:far', behind: 0, rules: '0123', book: true, pages: true, visible: true, clean: '{"pig":2}',
+  })
+})
+
 // The Sky picker (2026-11-27): a row of skies for the shot, only on this
 // screen; the real sky comes back when Photo Mode closes.
 test('Photo Mode Sky picker: presets, Blood Moon, Custom, real sky back on exit', async ({ page }) => {
