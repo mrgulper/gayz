@@ -3487,6 +3487,120 @@ test('Tower Stack', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// Memory Match (2026-12-01, PartyMemory.js): flip big tiles on your own
+// board, two the same = a pair; shuffle storms swap tiles; most pairs wins.
+test('Memory Match', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'memoryMatch'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 240
+    const R = 90
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.deck = s.bm.getBlockAt(x0, Y, z0 - 6) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0 - 5, 'oakplanks')
+    // Quiet bots and before the first storm.
+    pm.left = R - 1
+    for (const b of pm.bots.values()) b.next = 999
+    const L = P.layout(me, 0)
+    out.deal = L.pics.length === 16 && [...new Set(L.pics)].every((p) => L.pics.filter((q) => q === p).length === 2)
+    // Two different tiles: not a match, they show, then the next Fire flips them back.
+    const a = 0
+    const b = L.pics.findIndex((p) => p !== L.pics[0])
+    const twin = L.pics.findIndex((p, k) => k !== 0 && p === L.pics[0])
+    out.miss = P.flip(a) === 'open' && P.flip(b) === 'miss' && P._open.length === 2 && P._hideAt > 0
+    // Fire through the look line at a real tile mesh flips it.
+    P.draw(0.05)
+    const d = P._lanesMesh.get(me)
+    const m = d.tiles[twin]
+    for (let k = 0; k < 40; k++) P.draw(0.05)
+    const V = m.position.constructor
+    const origin = new V(m.position.x, m.position.y, m.position.z - 5 * P.B)
+    P._fireAt = 0
+    P.shoot({ origin, direction: new V(0, 0, 1) })
+    out.ray = P._open.length === 1 && P._open[0] === twin && P._hideAt === 0
+    // Its twin: a pair.
+    out.pair = P.flip(a) === 'pair' && P.myState().total === 1 && P.myState().found.includes(L.pics[0]) && P._open.length === 0
+    out.again = P.flip(a) === null
+    // Clear the board: a new one is dealt.
+    const st = P.myState()
+    for (const p of [...new Set(L.pics)]) {
+      if (st.found.includes(p) || st.total >= 8) continue
+      const i1 = L.pics.indexOf(p)
+      const i2 = L.pics.indexOf(p, i1 + 1)
+      P.flip(i1)
+      P.flip(i2)
+    }
+    out.cleared = st.total === 8 && st.found.length === 0 && P.layout(me, 1).board === 1
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === 8
+    // Storms: a warning first, then tiles swap and my open tiles flip back.
+    const list = P.stormList()
+    const sm = list[0]
+    pm.left = R - sm.at - 0.5
+    const w = P.storm()
+    P.flip(0)
+    const before = P.layout(me, 1, 0).slots.join()
+    pm.left = R - sm.at - 2.5 - 0.5
+    P.draw(0.05)
+    out.storm = list.length >= 2 && w.warn && w.passed === 0 && P.storm().passed === 1 && P._open.length === 0 && P.layout(me, 1).slots.join() !== before
+    // The bots find pairs over time.
+    pm.left = R - 30
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 120; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsFind = [...pm.bots.values()].every((b) => P.state(P.laneOf(b.id)).total >= 3)
+    // The card.
+    P.draw(0.05)
+    const card = document.getElementById('mm-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.mm-num').textContent === '8'
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.boards)
+    const was = [...back].map(([i, x]) => [i, x.total, x.found.join()])
+    P.boards = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ms === P.seed && snap.x?.ml?.[pm.myId] === me && typeof snap.x.mp === 'string' && was.every(([i, n, f]) => P.state(i).total === n && P.state(i).found.join() === f)
+    P.apply({ mp: '<bad>' })
+    out.badPack = P.boards.size === 0
+    P.boards = back
+    // A guest's pair: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bi = P.laneOf(bot.id)
+    const bs = P.state(bi)
+    const n0 = bs.total
+    const pic = P.layout(bi, Math.floor(n0 / 8)).pics.find((p) => !bs.found.includes(p))
+    P.remoteHit({ id: `m${n0 + 1}_${pic}`, by: bot.id })
+    P.remoteHit({ id: `m${n0}_${pic}`, by: bot.id })
+    out.remote = bs.total === n0 + 1 && (bs.found.includes(pic) || bs.found.length === 0)
+    // Most pairs wins.
+    for (const b of pm.bots.values()) P.state(P.laneOf(b.id)).total = 0
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
 // Campfire Stories (2026-12-01, PartyCampfire.js): pick 1 of 3 spooky line
 // cards, vote for the best line (not your own); the winner joins the story.
 test('Campfire Stories', async ({ page }) => {
