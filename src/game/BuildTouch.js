@@ -329,6 +329,15 @@ export class BuildTouch {
   }
 
   // Every frame (BuildMode.update): show or hide, move, keep firing.
+  // Let go of the crouch button (Limbo's wobble, the buttons hiding).
+  stand() {
+    const bm = this.bm
+    this._crouch = false
+    bm._keys.delete(getKeyFor('crouch'))
+    bm.tryMode._crouchToggled = false
+    this._crouchEl?.classList.remove('on')
+  }
+
   update(dt) {
     if (!this.enabled) return
     const bm = this.bm
@@ -346,12 +355,7 @@ export class BuildTouch {
       if (want) this._ensureDom()
       else this._release()
       if (this._el) this._el.style.display = want ? 'block' : 'none'
-      if (!want && this._crouch) {
-        this._crouch = false
-        bm._keys.delete(getKeyFor('crouch'))
-        bm.tryMode._crouchToggled = false
-        this._crouchEl?.classList.remove('on')
-      }
+      if (!want && this._crouch) this.stand()
     }
     if (!want) return
     const set = this._set()

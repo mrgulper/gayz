@@ -4209,3 +4209,104 @@ test('Pottery Wheel', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Limbo (2026-12-02, PartyLimbo.js): a bar sweeps the floor, lower and
+// faster each pass; crouch under it in time (a bend only holds so long),
+// touch it and you're out; last one in wins.
+test('Limbo', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'limbo'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 255
+    const h = pm.home
+    const tm = s.bm.tryMode
+    const bots = [...pm.bots.values()]
+    out.row = bots.length >= 3 && P.order.includes(pm.myId) && bots.every((b) => P.slotOf(b.id) >= 0)
+    out.floor = s.bm.getBlockAt(h.x, Y, h.z) === 'yellowconcrete' && P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x, Y + 2, h.z - 4, 'oakplanks')
+    P.enter()
+    const me = s.bodyPos()
+    out.spot = Math.abs(me.z - (h.z + 0.5)) < 0.01 && Math.abs(me.x - P.slotX(P.slotOf(pm.myId))) < 0.01 && P.speed() === 0
+    const was = () => ({ phase: 'play', round: pm.round, out: new Set(pm.out) })
+    // A bend only holds so long, then you wobble up and must let go first.
+    pm.left = 170
+    tm._crouch = true
+    P._wobble = 0
+    P._bendT = 99
+    P.events(was())
+    out.wobble = P._wobble > 0 && P.crouchOK(true) === false
+    P._wobble = 0
+    out.letGo = P.crouchOK(true) === false && P.crouchOK(false) === false && P.crouchOK(true) === true
+    // Pass 1: everyone ducks in time - nobody out.
+    const n1 = P.pass
+    const tc = (n) => 2 + 12 / Math.min(14, 4 + n * 0.9)
+    for (const b of bots) P.ducks.set(b.id, tc(n1) - 0.3)
+    tm._crouch = true
+    P._bendT = 0
+    P._wobble = 0
+    P._judged = 0
+    while (P.passT < tc(n1)) P.run(pm._people(), 0.05)
+    P.events(was())
+    out.under = P._judged === n1 && P.fails.size === 0
+    while (P.pass === n1) P.run(pm._people(), 0.1)
+    out.next = P.pass === n1 + 1 && pm.out.size === 0
+    // Pass 2: I stand, one bot ducks far too early - both out.
+    const n2 = P.pass
+    tm._crouch = false
+    for (const b of bots) P.ducks.set(b.id, tc(n2) - 0.2)
+    P.ducks.set(bots[0].id, 0)
+    while (P.passT < tc(n2)) P.run(pm._people(), 0.05)
+    P.events(was())
+    out.touched = P.fails.has(pm.myId) && P.fails.has(bots[0].id) && P.fails.size === 2
+    while (P.pass === n2) P.run(pm._people(), 0.1)
+    out.outs = pm.out.has(pm.myId) && pm.out.has(bots[0].id) && pm.out.size === 2
+    P.events(was())
+    out.bench = s.bodyPos().z > h.z + 10
+    // Harder each pass: faster, lower, a shorter bend.
+    out.harder = P.pass === 3
+    // Everyone still in touches it: nobody goes out.
+    const n3 = P.pass
+    for (const b of bots) P.ducks.set(b.id, 0)
+    while (P.pass === n3) P.run(pm._people(), 0.1)
+    out.again = pm.out.size === 2 && pm.phase === 'play'
+    // A guest's touch: hit l<pass>; an old pass is ignored.
+    P.remoteHit({ id: `l${P.pass - 1}`, by: bots[1].id })
+    out.oldHit = !P.fails.has(bots[1].id)
+    P.remoteHit({ id: `l${P.pass}`, by: bots[1].id })
+    out.remote = P.fails.has(bots[1].id)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const pass = P.pass
+    P.pass = 1
+    P.order = []
+    P.ducks = new Map()
+    P.apply(snap.x)
+    out.snap = P.pass === pass && P.order.length === bots.length + 1 && P.ducks.size >= 1
+    P.apply({ lp: 'x', lo: 5, ld: null })
+    out.badSnap = P.pass === 1 && P.ducks.size === 0
+    P.apply(snap.x)
+    // The last one in wins.
+    P.fails.clear()
+    const alive = bots.filter((b) => !pm.out.has(b.id))
+    const winner = alive[0]
+    for (const b of alive) P.ducks.set(b.id, b === winner ? tc(P.pass) - 0.2 : 0)
+    const n4 = P.pass
+    for (let k = 0; k < 400 && pm.phase === 'play' && P.pass === n4; k++) pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === winner.id
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

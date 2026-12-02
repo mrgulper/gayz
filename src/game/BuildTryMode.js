@@ -1415,6 +1415,9 @@ export class BuildTryMode {
       this._crouchKeyWas = crouchHeld
       crouchHeld = !!this._crouchToggled
     }
+    // Limbo (PartyLimbo.js): a bend only holds so long, then you wobble up.
+    const limbo = this.bm.survival?.active && this.bm.survival.party?.ext?.crouchOK
+    if (limbo) crouchHeld = this.bm.survival.party.ext.crouchOK(crouchHeld)
     if (crouchHeld !== this._crouch && (crouchHeld || !this._hits(p.x, p.y, p.z, HEIGHT))) {
       this._crouch = crouchHeld
       this._height = crouchHeld ? CROUCH_HEIGHT : HEIGHT
