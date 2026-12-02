@@ -1262,3 +1262,54 @@ test('Lost Pet Posters: read the clues, find the pet, bring it home', async ({ p
   })
   expect(r).toEqual({ waitsFirst: true, posterUp: true, posterPill: true, petFar: true, dirRight: true, read: true, found: true, follows: true, home: true, unreadGone: true })
 })
+
+// Garden Gnome Hunt (GardenGnomes.js, 2026-12-02): gnomes get hidden around
+// you, walking into one finds it (coins), all of them pays a bonus, and a
+// new set comes later.
+test('Garden Gnome Hunt: hide the gnomes, find them, bonus for all', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const G = s.gnomes
+    const tm = s.bm.tryMode
+    const out = {}
+    out.waitsFirst = !G.list && G.wait > 30
+    for (let i = 0; i < 20 && !G.list; i++) { G.wait = 0; G.update(0.05) }
+    const list = G.list
+    out.hidden = !!list && list.length >= 4 && list.every((n) => n.group?.parent && !n.found)
+    if (!list) return out
+    const start = { x: tm.pos.x, z: tm.pos.z }
+    out.spread = list.every((n) => { const d = Math.hypot(n.x - start.x, n.z - start.z); return d >= 13 && d <= 62 })
+    G.update(0.05)
+    out.pill = /Garden gnomes 0\//.test(document.getElementById('pill-gnomes')?.textContent || '')
+    // Walk near one: it giggles (pill says so); walk into it: found.
+    const first = list[0]
+    tm.pos.set(first.x + 6, first.y, first.z)
+    G.update(0.05)
+    out.near = /giggling/.test(document.getElementById('pill-gnomes')?.textContent || '')
+    const coins = s.coins
+    tm.pos.set(first.x, first.y, first.z)
+    G.update(0.05)
+    out.foundOne = first.found && G.found === 1 && s.coins >= coins + 15
+    for (let i = 0; i < 10; i++) G.update(0.05)
+    out.poofed = !first.group.parent
+    // The rest: bonus, set over, a new one waits.
+    for (const n of list.slice(1)) { tm.pos.set(n.x, n.y, n.z); G.update(0.05) }
+    for (let i = 0; i < 10; i++) G.update(0.05)
+    out.all = !G.list && G.sets === 1 && s.coins >= coins + 15 * list.length + 100 && G.wait >= 500 && list.every((n) => !n.group.parent)
+    // Wander far off: the set is taken back.
+    for (let i = 0; i < 20 && !G.list; i++) { G.wait = 0; G.update(0.05) }
+    const l2 = G.list
+    tm.pos.set(l2[0].x + 400, l2[0].y, l2[0].z + 400)
+    G.update(0.05)
+    out.leftBehind = !G.list && l2.every((n) => !n.group.parent)
+    return out
+  })
+  expect(r).toEqual({ waitsFirst: true, hidden: true, spread: true, pill: true, near: true, foundOne: true, poofed: true, all: true, leftBehind: true })
+})
