@@ -3911,3 +3911,64 @@ test('Party cards: the middle message moves clear of the card', async ({ page })
   })
   expect(r).toEqual({ shown: true, clear: true, back: true })
 })
+
+test('Sandcastle Contest', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'sandcastleContest'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const p = s.party
+    out.made = !!p && p.bb && s.cfg.noZombies
+    for (let i = 0; i < 200 && p.phase === 'wait'; i++) p.update(0.05)
+    p.update(0.05)
+    out.playing = p.phase === 'play' && p.sub === 'build' && p.plots.size === 6 && p.left <= 120 && p.left > 100
+    const mine = p.plotAt(p.plots.get(p.myId))
+    out.sandFloor = s.bm.getBlockAt(mine.x, 220, mine.z) === 'sand'
+    out.palette = s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'sandstone') && !s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'oak')
+    out.startText = /Sandcastle/.test(p._startText())
+    // My blocks: one on the lowest row, one on top of it.
+    out.canBuild = !s._protects(mine.x + 2, 221, mine.z + 2)
+    s.bm.placeBlock(mine.x + 2, 221, mine.z + 2, 'sand', true)
+    s.bm.placeBlock(mine.x + 2, 222, mine.z + 2, 'sandstone', true)
+    p.left = 40
+    p._run(0.05)
+    p.update(0.01)
+    const bot = [...p.bots.values()][0]
+    out.botBuilt = p._plotBlocks(p.plots.get(bot.id)) > 10
+    out.noTideYet = p.tideLevel() === 0 && /tide in 20s/.test(p.hudText())
+    p.left = 25
+    p.update(0.01)
+    out.tideRising = p.tideLevel() > 0 && p.tideLevel() < 1 && p._sea?.visible && s.bm.getBlockAt(mine.x + 2, 221, mine.z + 2) === 'sand'
+    p.left = 19.9
+    p.update(0.01)
+    out.washed = !s.bm.getBlockAt(mine.x + 2, 221, mine.z + 2) && s.bm.getBlockAt(mine.x + 2, 222, mine.z + 2) === 'sandstone'
+    const bp = p.plotAt(p.plots.get(bot.id))
+    let low = 0
+    for (let x = bp.x; x < bp.x + 9; x++) for (let z = bp.z; z < bp.z + 9; z++) if (s.bm.getBlockAt(x, 221, z)) low++
+    out.botWashed = low === 0
+    out.rowWet = s._protects(mine.x + 3, 221, mine.z + 3) && !s._protects(mine.x + 3, 223, mine.z + 3)
+    p.left = 0.001
+    p._run(0.05)
+    p.update(0.05)
+    out.voting = p.sub === 'vote' && !!document.getElementById('bb-vote') && !p._sea.visible
+    out.bagBack = !s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'braincoralblock')
+    for (let i = 0; i < 400 && p.phase === 'play'; i++) {
+      if (p._voteOwner() !== p.myId) p.vote(5)
+      p._run(0.25)
+      p.update(0.01)
+    }
+    out.ended = p.phase === 'end' && !!p.winner && Object.values(p.score).some((v) => v > 0)
+    // The server knows it.
+    out.snap = JSON.parse(JSON.stringify(p.snapshot())).k === 'sandcastleContest'
+    g.buildMode.survival.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
