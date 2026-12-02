@@ -396,3 +396,9 @@ html.ui-theme-biome #mm-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #mm-card .mm-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #mm-card .mm-fill { background: var(--biome-accent); }
 html.ui-theme-biome #mm-card .mm-tip.mm-warn { color: var(--biome-accent); }
+
+/* Spot the Change's card (PartySpot.js) in the biome's colours. */
+html.ui-theme-biome #sc-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #sc-card .sc-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #sc-card .sc-fill { background: var(--biome-accent); }
+html.ui-theme-biome #sc-card .sc-tip.sc-warn { color: var(--biome-accent); }

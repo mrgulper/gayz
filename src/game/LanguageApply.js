@@ -210,6 +210,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-campfire-stories-label': 'topBarModeCampfireStories',
   'game-mode-tower-stack-label': 'topBarModeTowerStack',
   'game-mode-memory-match-label': 'topBarModeMemoryMatch',
+  'game-mode-spot-change-label': 'topBarModeSpotChange',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',
