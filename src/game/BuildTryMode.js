@@ -1675,7 +1675,9 @@ export class BuildTryMode {
       // gun and right clicking don't make the screen zoom in") - a block,
       // an item or the knife (aimed to throw) keeps the normal view.
       const aimZoom = !this.aimZooms() ? 0 : scopeOf(this._gunId) ? this._baseFov * (1 - 1 / scopeOf(this._gunId)) : AIM_ZOOM
-      const target = zoom ? PLAY_ZOOM_FOV : this._baseFov + (sprint && !this.aiming ? SPRINT_FOV : 0) - aimZoom * this.aimAmount
+      // Looking through the camp Telescope (CampTelescope.js) zooms right in.
+      const tele = this.bm.survival?.active ? this.bm.survival.camp?.telescope?.zoomFov?.() || 0 : 0
+      const target = tele || (zoom ? PLAY_ZOOM_FOV : this._baseFov + (sprint && !this.aiming ? SPRINT_FOV : 0) - aimZoom * this.aimAmount)
       const fov = THREE.MathUtils.damp(cam.fov, target, 10, dt)
       if (Math.abs(fov - cam.fov) > 0.01) {
         cam.fov = fov
@@ -2829,7 +2831,8 @@ export class BuildTryMode {
   _renderOnTop(renderer) {
     // Deathmatch's kill cam (PartyDeathmatch.js) watches someone else.
     // The emote camera is out in front of you: no gun in your eyes.
-    if (this.hideGun || (this._emoteCam || 0) > 0.05) return
+    // Looking through the camp Telescope (CampTelescope.js): no gun in the eyepiece.
+    if (this.hideGun || (this._emoteCam || 0) > 0.05 || this.bm.survival?.camp?.telescope?.looking) return
     const cam = this.bm.camera
     this._gunCamera.aspect = cam.aspect
     // Portrait phones (2026-10-27): at 70 degrees tall the view is only a
