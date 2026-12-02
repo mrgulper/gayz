@@ -3706,6 +3706,96 @@ test('Spot the Change', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// Hamster Ball Race (2026-12-01, PartyHamster.js): roll a see-through ball
+// down your own sky track; fall off = back to the checkpoint; first to the
+// end wins.
+test('Hamster Ball Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'hamsterBall'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 250
+    const LEN = 240
+    const me = P.laneOf(pm.myId)
+    const x0 = Math.floor(P.laneX(me))
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    P.draw(0.05)
+    out.pad = s.bm.getBlockAt(x0, Y, z0 - 2) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0 + 20) && !s.placeBlockAt(x0, Y + 2, z0 - 3, 'oakplanks')
+    for (const b of pm.bots.values()) b.hb = { p: -3, v: 0, cp: -1, doom: -1, fall: 0, fy: 0, cell: -4, wob: 0 }
+    // The track: LEN cells, with gaps (jumps) and checkpoints.
+    const cells = P.cells()
+    out.track = cells.length === LEN && cells.some((c) => c.gap) && cells.some((c) => c.cp) && !cells[0].gap
+    // I ride my ball; the stick pushes it forward.
+    out.ride = !!s._ride && Math.abs(s.bm.tryMode.pos.x - P.laneX(me)) < 0.6
+    const z1 = P.ball.z
+    s.bm._yaw = Math.PI
+    s.bm._touchMove = { x: 0, y: 1 }
+    for (let k = 0; k < 20; k++) P.draw(0.05)
+    s.bm._touchMove = null
+    out.rolls = P.ball.z > z1 + 1 && P.ball.vz > 1
+    // Reaching a checkpoint keeps it; falling off a gap puts me back there.
+    const cp = cells.findIndex((c) => c.cp)
+    Object.assign(P.ball, { x: cells[cp].c0, y: cells[cp].y0, z: cp + 0.5, vx: 0, vy: 0, vz: 0, g: true })
+    P.draw(0.05)
+    out.checkpoint = P.ball.cp === cp && P.ball.best >= cp
+    const gap = cells.findIndex((c, i) => c.gap && i > cp)
+    Object.assign(P.ball, { x: cells[gap].c0, y: cells[gap].y0 - 4, z: gap + 0.5, vx: 0, vy: -5, vz: 0, g: false })
+    for (let k = 0; k < 6; k++) P.draw(0.1)
+    out.fell = P.ball.cp === cp && Math.abs(P.ball.z - (cp + 1)) < 1 && P.ball.best >= cp
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] >= cp
+    // The bots roll along their tracks.
+    for (let k = 0; k < 40; k++) for (const b of pm.bots.values()) P.moveBot(b, 0.25)
+    out.botsRoll = [...pm.bots.values()].every((b) => (pm.score[b.id] || 0) > 10 && b.z > z0 + 5)
+    // The card.
+    P.draw(0.05)
+    const card = document.getElementById('hb-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.hb-num').textContent.endsWith('%')
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const seed = P.seed
+    P.seed = 5
+    P.lanes = new Map()
+    P.apply(snap.x)
+    out.snap = P.seed === seed && P.laneOf(pm.myId) === me && snap.x.hl[pm.myId] === me
+    // A guest's distance: a hit, never past the end, never backwards.
+    const bot = [...pm.bots.values()][0]
+    pm.score[bot.id] = 30
+    P.remoteHit({ id: 'b50', by: bot.id })
+    P.remoteHit({ id: 'b20', by: bot.id })
+    P.remoteHit({ id: 'b999', by: 'nobody' })
+    out.remote = pm.score[bot.id] === 50
+    // First to the end wins at once.
+    for (const b of pm.bots.values()) {
+      pm.score[b.id] = 10
+      b.hb.p = 5
+    }
+    const last = cells[LEN - 1]
+    Object.assign(P.ball, { x: last.c1, y: last.y1, z: LEN - 1.5, vx: 0, vy: 0, vz: 8, g: true })
+    for (let k = 0; k < 6; k++) P.draw(0.05)
+    out.finish = P.ball.done && P.ball.best === LEN
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
 // Campfire Stories (2026-12-01, PartyCampfire.js): pick 1 of 3 spooky line
 // cards, vote for the best line (not your own); the winner joins the story.
 test('Campfire Stories', async ({ page }) => {
