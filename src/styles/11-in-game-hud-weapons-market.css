@@ -3113,3 +3113,37 @@ body.play-photo #mm-card { display: none !important; }
   #sc-card .sc-tip { font-size: 12px; }
 }
 body.play-photo #sc-card { display: none !important; }
+
+/* Hamster Ball Race (PartyHamster.js, 2026-12-01): how far along my track,
+   the time, my speed and tips (checkpoint / fell / finish). Same size and
+   place as Spot the Change's card; PartyHamster._fit moves it. Nothing in
+   it is tapped. */
+#hb-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#hb-card .hb-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#hb-card .hb-num { font-size: 18px; font-weight: 800; }
+#hb-card .hb-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-side { flex: 1; min-width: 0; }
+#hb-card .hb-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#hb-card .hb-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hb-card .hb-fill { display: block; height: 100%; background: #f2c84b; }
+#hb-card .hb-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-tip.hb-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #hb-card { padding: 8px 10px; gap: 10px; }
+  #hb-card .hb-name { font-size: 13px; }
+  #hb-card .hb-bar { font-size: 12px; }
+  #hb-card .hb-tip { font-size: 12px; }
+}
+body.play-photo #hb-card { display: none !important; }

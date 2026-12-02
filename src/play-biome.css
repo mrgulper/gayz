@@ -402,3 +402,9 @@ html.ui-theme-biome #sc-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #sc-card .sc-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #sc-card .sc-fill { background: var(--biome-accent); }
 html.ui-theme-biome #sc-card .sc-tip.sc-warn { color: var(--biome-accent); }
+
+/* Hamster Ball Race's card (PartyHamster.js) in the biome's colours. */
+html.ui-theme-biome #hb-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #hb-card .hb-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #hb-card .hb-fill { background: var(--biome-accent); }
+html.ui-theme-biome #hb-card .hb-tip.hb-warn { color: var(--biome-accent); }
