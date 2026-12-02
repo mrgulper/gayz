@@ -49,6 +49,13 @@
 //   everyone visits each plot in turn (VOTE_S each) and gives it 1-5 stars
 //   (keys 1-5 or the buttons; not your own). Bots build one of a few
 //   shapes and vote too. The most stars wins.
+// - sandcastleContest (Sandcastle Contest, 2026-12-02): Build Battle on a
+//   beach. Sand plots, a sand palette (SC_PALETTE), SC_BUILD_S to build a
+//   theme from SC_THEMES. At TIDE_WARN seconds left the sea starts rising;
+//   at TIDE_WASH it washes away every plot's lowest row (y BB_Y + 1), and
+//   nothing can go there again this round. Then the same star voting.
+//   Worked out from the time left on every screen; the host records the
+//   wash as edits. Shares every Build Battle path (`this.bb`).
 //
 // More modes live in their own files and plug in through `this.ext`
 // (PARTY_EXT, 2026-11-02, idea list 6): Floor is Lava (PartyLava.js), Laser
@@ -66,7 +73,8 @@
 // Bridge Builder (PartyBridge.js, 2026-12-01); Domino Chain (PartyDomino.js, 2026-12-01);
 // Campfire Stories (PartyCampfire.js, 2026-12-01); Tower Stack (PartyTower.js, 2026-12-01);
 // Memory Match (PartyMemory.js, 2026-12-01); Spot the Change (PartySpot.js, 2026-12-01);
-// Hamster Ball Race (PartyHamster.js, 2026-12-01).
+// Hamster Ball Race (PartyHamster.js, 2026-12-01). Sandcastle Contest
+// (2026-12-02) lives in this file next to Build Battle.
 // An ext can give: home(me), begin(people, shuffled), run(people, dt),
 // timeUp(), botGoal(b, people), moveBot(b, dt), botsStun, markColor(id),
 // build(), draw(dt), events(was), startText(), hud(), shoot(ray, reach,
@@ -124,13 +132,13 @@ import { PartyVote, VOTE_S as NEXT_VOTE_S, modeName } from './PartyVote.js'
 
 // The modes that live in their own files (see `this.ext` above).
 const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde, fashionShow: PartyFashion, roadTrip: PartyRoadTrip, drawGuess: PartyDraw, sumoPush: PartySumo, rodeo: PartyRodeo, paperPlanes: PartyPlanes, bridgeBuilder: PartyBridge, dominoChain: PartyDomino, campfireStories: PartyCampfire, towerStack: PartyTower, memoryMatch: PartyMemory, spotChange: PartySpot, hamsterBall: PartyHamster }
-export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall']
+export const PARTY_MODES = ['hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall', 'sandcastleContest']
 // Each mode's server mode (api/_lib/servers.js MODES).
-export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde', fashionShow: 'fashion', roadTrip: 'road', drawGuess: 'draw', sumoPush: 'sumo', rodeo: 'rodeo', paperPlanes: 'planes', bridgeBuilder: 'bridge', dominoChain: 'domino', campfireStories: 'campfire', towerStack: 'stack', memoryMatch: 'memory', spotChange: 'spot', hamsterBall: 'hamster' }
+export const PARTY_SERVER_MODES = { hideSeek: 'hide', captureFlag: 'ctf', kingHill: 'koth', zombieSoccer: 'soccer', hotPotato: 'potato', zombieBowling: 'bowling', paintWars: 'paint', buildBattle: 'build', floorLava: 'lava', laserTag: 'laser', kartRace: 'kart', obstacleCourse: 'parkour', duelArena: 'duel', deathmatch: 'dm', teamDeathmatch: 'tdm', miniGolf: 'golf', freezeTag: 'freeze', bombDefuse: 'bomb', werewolfNight: 'werewolf', dodgeball: 'dodge', musicalChairs: 'chairs', simonSays: 'simon', propHunt: 'prop', tugOfWar: 'tug', quizShow: 'quiz', hordeBoss: 'horde', fashionShow: 'fashion', roadTrip: 'road', drawGuess: 'draw', sumoPush: 'sumo', rodeo: 'rodeo', paperPlanes: 'planes', bridgeBuilder: 'bridge', dominoChain: 'domino', campfireStories: 'campfire', towerStack: 'stack', memoryMatch: 'memory', spotChange: 'spot', hamsterBall: 'hamster', sandcastleContest: 'sand' }
 export const TOTAL = 6
 export const WAIT_S = 8
 export const END_S = 7
-export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND, fashionShow: FASHION_ROUND, roadTrip: ROAD_ROUND, drawGuess: DRAW_ROUND, sumoPush: SUMO_ROUND, rodeo: RODEO_ROUND, paperPlanes: PLANES_ROUND, bridgeBuilder: BRIDGE_ROUND, dominoChain: DOMINO_ROUND, campfireStories: CAMPFIRE_ROUND, towerStack: TOWER_ROUND, memoryMatch: MEMORY_ROUND, spotChange: SPOT_ROUND, hamsterBall: HAMSTER_ROUND }
+export const ROUND_S = { hideSeek: 150, captureFlag: 300, kingHill: 240, zombieSoccer: 240, hotPotato: 300, zombieBowling: 300, paintWars: 150, buildBattle: 300, floorLava: 240, laserTag: 180, kartRace: 300, obstacleCourse: 420, duelArena: 120, deathmatch: 300, teamDeathmatch: 300, miniGolf: 240, freezeTag: 150, bombDefuse: 150, werewolfNight: 330, dodgeball: 180, musicalChairs: 300, simonSays: 300, propHunt: PROP_HIDE_S + PROP_SEEK_S, tugOfWar: TUG_ROUND, quizShow: QUIZ_ROUND, hordeBoss: HORDE_ROUND, fashionShow: FASHION_ROUND, roadTrip: ROAD_ROUND, drawGuess: DRAW_ROUND, sumoPush: SUMO_ROUND, rodeo: RODEO_ROUND, paperPlanes: PLANES_ROUND, bridgeBuilder: BRIDGE_ROUND, dominoChain: DOMINO_ROUND, campfireStories: CAMPFIRE_ROUND, towerStack: TOWER_ROUND, memoryMatch: MEMORY_ROUND, spotChange: SPOT_ROUND, hamsterBall: HAMSTER_ROUND, sandcastleContest: SC_BUILD_S }
 export const HIDE_S = 20
 export const STUN_S = 2.5
 export const FLAG_GAP = 32
@@ -162,8 +170,13 @@ const PLOT_H = 14 // how high you can build
 export const BB_Y = 220
 export const BB_PALETTE = ['oak', 'stonebricks', 'glass', 'concrete', 'redsandstone', 'quartz', 'oaklog', 'birchleaves', 'sealantern', 'prismarinebricks', 'terracotta', 'pumpkin']
 export const BB_THEMES = ['house', 'castle', 'tree', 'monster', 'rocket', 'boat', 'tower', 'animal', 'car', 'statue']
+export const SC_BUILD_S = 120
+export const SC_PALETTE = ['sand', 'sandstone', 'smoothsandstone', 'cutsandstone', 'chiseledsandstone', 'sandstonebricks', 'redsand', 'redsandstone', 'prismarine', 'sealantern', 'braincoralblock', 'horncoralblock']
+export const SC_THEMES = ['castle', 'pyramid', 'lighthouse', 'palace', 'fort', 'crab', 'turtle', 'mermaid']
+export const TIDE_WARN = 30 // seconds left: the sea starts rising
+export const TIDE_WASH = 20 // seconds left: it washes the lowest row away
 const BB_STACK = 64
-const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'buildBattle', 'floorLava', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall'])
+const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'buildBattle', 'sandcastleContest', 'floorLava', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall'])
 const TEAM_MODES = new Set(['captureFlag', 'zombieSoccer', 'paintWars'])
 const TAG_DIST = 1.2
 const STUN_SPEED = 0.4
@@ -266,7 +279,29 @@ export class PartyMode {
   // began, so everyone stood in the camp through the wait (and behind the
   // gun picker, which holds the wait).
   get sky() {
-    return !!this.ext?.home || this.kind === 'buildBattle'
+    return !!this.ext?.home || this.bb
+  }
+
+  // Build Battle or Sandcastle Contest (the same plots, bag and voting).
+  get bb() {
+    return this.kind === 'buildBattle' || this.kind === 'sandcastleContest'
+  }
+
+  get _sand() {
+    return this.kind === 'sandcastleContest'
+  }
+
+  get _buildS() {
+    return this._sand ? SC_BUILD_S : BUILD_S
+  }
+
+  get _themes() {
+    return this._sand ? SC_THEMES : BB_THEMES
+  }
+
+  _themeName() {
+    const list = this._themes
+    return t(`${this._sand ? 'scTheme' : 'bbTheme'}_${list[this.theme] || list[0]}`)
   }
 
   // Called by BuildSurvival.start() before the first frame: the arena goes
@@ -275,7 +310,7 @@ export class PartyMode {
   stage() {
     if (!this.sky || !this.runs) return
     const me = this.s.bodyPos()
-    if (this.kind === 'buildBattle') this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
+    if (this.bb) this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
     else this.home = this.ext.home(me)
     this._enter()
   }
@@ -285,7 +320,7 @@ export class PartyMode {
   _enter() {
     if (!this.home) return
     this._enteredFor = `${this.home.x},${this.home.z}`
-    if (this.kind === 'buildBattle') {
+    if (this.bb) {
       this._platform()
       this._bbAt = ''
       this._bbPlace()
@@ -357,7 +392,7 @@ export class PartyMode {
     this.nextVote.render()
     this._clearMsg()
     const me = this.myId
-    if (this.kind === 'buildBattle') {
+    if (this.bb) {
       if (this.home) this._platform()
       // A new round on a guest's screen: the plots empty out.
       if (!this.runs && this.sub === 'build' && this._clearedFor !== this.round) this._clearPlots(false)
@@ -365,8 +400,9 @@ export class PartyMode {
       this._bbPlace()
       this._bbBag()
       this._renderVote()
+      if (this._sand) this._tide()
     }
-    const voting = this.kind === 'buildBattle' && this.phase === 'play' && this.sub === 'vote'
+    const voting = this.bb && this.phase === 'play' && this.sub === 'vote'
     // An ext's own blindfold (Prop Hunt): seconds left, 0 = none.
     const extBlind = this.ext?.blind?.() || 0
     const frozen = (this.kind === 'hideSeek' && this.phase === 'play' && this.seekers.has(me) && this._hiding()) || voting || extBlind > 0
@@ -434,7 +470,7 @@ export class PartyMode {
     else if (this.kind === 'hotPotato') this._runPotato(people, dt)
     else if (this.kind === 'zombieBowling') this._runBowl(people, dt)
     else if (this.kind === 'paintWars') this._runPaint(people, dt)
-    else if (this.kind === 'buildBattle') this._runBuild(people)
+    else if (this.bb) this._runBuild(people)
     else if (this.ext) this.ext.run(people, dt)
     else this._runBall(people, dt)
     if (this.phase === 'play' && this.left <= 0) this._timeUp()
@@ -453,7 +489,7 @@ export class PartyMode {
     if (!(this.sky && this.home)) {
       this.home = { x: Math.round(me.x * 10) / 10, y: Math.round(me.y * 10) / 10, z: Math.round(me.z * 10) / 10 }
       // Build Battle: the same platform in the sky, round after round.
-      if (this.kind === 'buildBattle') this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
+      if (this.bb) this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
       if (this.ext?.home) this.home = this.ext.home(me)
     }
     this.phase = 'play'
@@ -478,9 +514,9 @@ export class PartyMode {
       this.paint.clear()
       this._paintDirty = true
     }
-    if (this.kind === 'buildBattle') {
+    if (this.bb) {
       this.sub = 'build'
-      this.theme = Math.floor(Math.random() * BB_THEMES.length)
+      this.theme = Math.floor(Math.random() * this._themes.length)
       this.plots.clear()
       shuffled.forEach((id, i) => this.plots.set(id, i % PLOTS))
       this.votes = {}
@@ -953,9 +989,11 @@ export class PartyMode {
   // own plot while building.
   protects(x, y, z, breaking = false) {
     if (this.ext) return !!this.ext.protects?.(x, y, z, breaking)
-    if (this.kind !== 'buildBattle' || !this.home) return false
+    if (!this.bb || !this.home) return false
     if (!this._inPlatform(x, y, z)) return false
     if (y <= BB_Y) return true
+    // Sandcastle Contest: the tide's row stays wet once it washed.
+    if (this._sand && y === BB_Y + 1 && this._washedFor === this.round && this.sub === 'build') return true
     return !(this.phase === 'play' && this.sub === 'build' && this._plotOf(x, z) === this.plots.get(this.myId))
   }
 
@@ -976,7 +1014,7 @@ export class PartyMode {
     bm._suppressUndoRecording = true
     for (let x = Math.floor(this.home.x - step * 2 - 1); x <= this.home.x + step * 2 + 1; x++) {
       for (let z = Math.floor(this.home.z - step - 1); z <= this.home.z + step + 1; z++) {
-        const type = this._plotOf(x, z) >= 0 ? 'smoothquartz' : 'polishedtuff'
+        const type = this._plotOf(x, z) >= 0 ? (this._sand ? 'sand' : 'smoothquartz') : this._sand ? 'smoothsandstone' : 'polishedtuff'
         if (bm.getBlockAt(x, BB_Y, z) === type) continue
         bm.placeBlock(x, BB_Y, z, type, true)
         s._placed.set(bm._key(x, BB_Y, z), type)
@@ -1080,8 +1118,8 @@ export class PartyMode {
     const n = this.plots.get(b.id)
     if (n === undefined) return
     const p = this.plotAt(n)
-    const shape = (b.shape ||= botShape(BB_THEMES[this.theme]))
-    const due = Math.floor(shape.length * Math.min(1, (BUILD_S - this.left) / (BUILD_S * 0.75)))
+    const shape = (b.shape ||= this._sand ? sandShape(SC_THEMES[this.theme], b.n) : botShape(BB_THEMES[this.theme]))
+    const due = Math.floor(shape.length * Math.min(1, (this._buildS - this.left) / (this._buildS * 0.75)))
     const s = this.s
     const bm = s.bm
     while ((b.built || 0) < due) {
@@ -1101,7 +1139,7 @@ export class PartyMode {
 
   // My stars for the plot on show (keys 1-5 / the buttons).
   vote(stars) {
-    if (this.kind !== 'buildBattle' || this.phase !== 'play' || this.sub !== 'vote') return
+    if (!this.bb || this.phase !== 'play' || this.sub !== 'vote') return
     const owner = this._voteOwner()
     if (!owner || owner === this.myId) return
     stars = Math.max(1, Math.min(5, Math.round(stars)))
@@ -1139,18 +1177,75 @@ export class PartyMode {
     }
   }
 
+  _bbStartText() {
+    if (this._sand) return t('scStart', { theme: this._themeName(), n: Math.round(SC_BUILD_S / 60) })
+    return t('bbStart', { theme: this._themeName(), n: Math.round(BUILD_S / 60) })
+  }
+
+  // Sandcastle Contest: how high the sea is, from the build time left
+  // (0 = under the sand, 1 = over the lowest row).
+  tideLevel() {
+    if (!this._sand || this.phase !== 'play' || this.sub !== 'build' || this.left > TIDE_WARN) return 0
+    return Math.min(1, (TIDE_WARN - this.left) / (TIDE_WARN - TIDE_WASH))
+  }
+
+  // The sea mesh, the warning, and the wash (every screen does it from
+  // the time left; the host also records it so late joiners see it).
+  _tide() {
+    if (!this.home) return
+    const lvl = this.tideLevel()
+    const B = this.s.B
+    if (!this._sea || this._sea.parent !== this.arena) {
+      const step = PLOT + PLOT_GAP
+      const geo = new THREE.PlaneGeometry((step * 4 + 10) * B, (step * 2 + 10) * B)
+      geo.rotateX(-Math.PI / 2)
+      this._sea = new THREE.Mesh(geo, lambert(0x3f8ef0, { transparent: true, opacity: 0.55, depthWrite: false }))
+      this._sea.renderOrder = 2
+      this.arena.add(this._sea)
+    }
+    this._sea.visible = lvl > 0
+    this._sea.position.set(this.home.x * B, (BB_Y + 0.85 + lvl * 1.0) * B, this.home.z * B)
+    if (lvl > 0 && this._tideWarned !== this.round) {
+      this._tideWarned = this.round
+      this.s._message(t('scTideWarn'), 4)
+    }
+    if (lvl >= 1 && this._washedFor !== this.round) {
+      this._washedFor = this.round
+      this._wash()
+      this.s._message(t('scTideWash'), 4)
+    }
+  }
+
+  // Every plot's lowest row goes.
+  _wash() {
+    const s = this.s
+    const bm = s.bm
+    const y = BB_Y + 1
+    bm._suppressUndoRecording = true
+    for (let n = 0; n < PLOTS; n++) {
+      const p = this.plotAt(n)
+      for (let x = p.x; x < p.x + PLOT; x++) for (let z = p.z; z < p.z + PLOT; z++) {
+        if (!bm.getBlockAt(x, y, z)) continue
+        bm.removeBlock(x, y, z)
+        s._placed.delete(bm._key(x, y, z))
+        if (this.runs) s._recordEdit(x, y, z, '')
+      }
+    }
+    bm._suppressUndoRecording = false
+  }
+
   // The palette of blocks while building (my own bag comes back after).
   _bbBag() {
     const inv = this.s.inv
     if (!inv) return
-    const building = this.kind === 'buildBattle' && this.phase === 'play' && this.sub === 'build'
+    const building = this.bb && this.phase === 'play' && this.sub === 'build'
     if (building && !this._savedBag) {
       this._savedBag = { hotbar: inv.hotbar.map((it) => (it ? { ...it } : null)), grid: inv.grid.map((it) => (it ? { ...it } : null)) }
       inv.hotbar.fill(null)
       inv.grid.fill(null)
-      for (const id of BB_PALETTE) inv.add({ kind: 'block', id, n: BB_STACK })
+      for (const id of this._sand ? SC_PALETTE : BB_PALETTE) inv.add({ kind: 'block', id, n: BB_STACK })
       inv.select(0)
-      this.s._message(t('bbStart', { theme: t(`bbTheme_${BB_THEMES[this.theme]}`), n: Math.round(BUILD_S / 60) }), 6)
+      this.s._message(this._bbStartText(), 6)
     } else if (!building && this._savedBag) {
       this._restoreBag()
     }
@@ -1170,7 +1265,7 @@ export class PartyMode {
 
   // The star buttons while voting.
   _renderVote() {
-    const on = this.kind === 'buildBattle' && this.phase === 'play' && this.sub === 'vote'
+    const on = this.bb && this.phase === 'play' && this.sub === 'vote'
     if (!on) {
       if (this._voteEl) {
         this._voteEl.remove()
@@ -1339,7 +1434,7 @@ export class PartyMode {
     const s = this.s
     const people = this._people()
     this._dt = dt
-    if (this.kind === 'buildBattle' && this.home) {
+    if (this.bb && this.home) {
       const n = this.plots.get(b.id)
       if (n === undefined) return
       const p = this.plotAt(n)
@@ -1784,7 +1879,7 @@ export class PartyMode {
     if (this.kind === 'hotPotato') return t('partyPotatoStart')
     if (this.kind === 'zombieBowling') return t('partyBowlStart', { n: ROLLS })
     if (this.kind === 'paintWars') return t('partyPaintStart', { team })
-    if (this.kind === 'buildBattle') return t('bbStart', { theme: t(`bbTheme_${BB_THEMES[this.theme]}`), n: Math.round(BUILD_S / 60) })
+    if (this.bb) return this._bbStartText()
     return t('partySoccerStart', { team, n: GOALS_TO_WIN })
   }
 
@@ -1838,9 +1933,10 @@ export class PartyMode {
       const all = Math.max(1, r + b)
       mid = `${t('partyRed')} ${Math.round((r / all) * 100)}% - ${Math.round((b / all) * 100)}% ${t('partyBlue')}`
       if (this.myTeam) mid += ` · ${t('partyYourTeam', { team: t(this.myTeam === 'r' ? 'partyRed' : 'partyBlue') })}`
-    } else if (this.kind === 'buildBattle') {
-      const theme = t(`bbTheme_${BB_THEMES[this.theme] || 'house'}`)
+    } else if (this.bb) {
+      const theme = this._themeName()
       if (this.sub === 'vote') mid = t('bbHudVote', { theme, name: this._name(this._voteOwner() || ''), i: this.voteI + 1, n: this._plotOrder().length })
+      else if (this._sand && this.phase === 'play') mid = this._washedFor === this.round ? t('scHudWashed', { theme }) : t('scHudBuild', { theme, n: Math.max(0, Math.ceil(this.left - TIDE_WASH)) })
       else mid = t('bbHudBuild', { theme })
     } else if (this.kind === 'hideSeek') {
       const people = this._people()
@@ -1871,7 +1967,7 @@ export class PartyMode {
     const box = new THREE.Box3()
     const hit = new THREE.Vector3()
     if (this.ext?.shoot) return this.ext.shoot(ray, reach, wall, damage)
-    if (this.kind === 'hotPotato' || this.kind === 'buildBattle') return false
+    if (this.kind === 'hotPotato' || this.bb) return false
     if (this.kind === 'paintWars') {
       // A splat where the shot lands on the ground.
       if (!wall || wall.t > reach) return false
@@ -1935,7 +2031,7 @@ export class PartyMode {
       return
     }
     if (id[0] === 'n') return this.nextVote.remote(h)
-    if (this.kind === 'buildBattle' && id[0] === 'v') {
+    if (this.bb && id[0] === 'v') {
       const owner = id.slice(1)
       if (this.sub === 'vote' && owner === this._voteOwner() && h.by && h.by !== owner) (this.votes[owner] ||= {})[h.by] = Math.max(1, Math.min(5, Number(h.dmg) || 1))
       return
@@ -2024,10 +2120,10 @@ export class PartyMode {
     this.turn = ok(d.tu) ? d.tu : ''
     this.rolls = Object.fromEntries(Object.entries(d.ro || {}).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (this.kind === 'paintWars') this._paintFrom(d.pa || '')
-    if (this.kind === 'buildBattle') {
+    if (this.bb) {
       if (Array.isArray(d.h)) this._bbHome = this.home
       this.sub = ['build', 'vote'].includes(d.sb) ? d.sb : ''
-      this.theme = Math.max(0, Math.min(BB_THEMES.length - 1, Number(d.th) || 0))
+      this.theme = Math.max(0, Math.min(this._themes.length - 1, Number(d.th) || 0))
       this.voteI = Math.max(0, Number(d.vi) || 0)
       this.plots = new Map(Object.entries(d.pl || {}).filter(([id, n]) => ok(id) && Number.isInteger(n) && n >= 0 && n < PLOTS))
     }
@@ -2111,6 +2207,31 @@ export class PartyMode {
 }
 
 // Every party mode's own card (they're never shown two at a time).
+// A bot's sandcastle for a theme: [dx, dy, dz, block], like botShape. The
+// bottom row gets washed by the tide like everyone's (they don't know).
+function sandShape(theme, n = 0) {
+  const out = []
+  const put = (x, y, z, type) => out.push([x, y, z, type])
+  if (theme === 'pyramid' || theme === 'turtle') {
+    for (let k = 0; k < 5; k++) for (let x = k; x <= 8 - k; x++) for (let z = k; z <= 8 - k; z++) put(x, k, z, k % 2 ? 'sandstone' : 'sand')
+    put(4, 5, 4, theme === 'turtle' ? 'prismarine' : 'chiseledsandstone')
+  } else if (theme === 'lighthouse' || theme === 'mermaid') {
+    for (let y = 0; y < 9; y++) for (let x = 3; x <= 5; x++) for (let z = 3; z <= 5; z++) if (x !== 4 || z !== 4 || y === 8) put(x, y, z, y === 8 ? 'sealantern' : Math.floor(y / 2) % 2 ? 'redsandstone' : 'smoothsandstone')
+  } else {
+    // A castle: a low wall with gaps on top, four towers, a keep.
+    const tall = 4 + (n % 2)
+    for (let y = 0; y < 2; y++) for (let x = 1; x <= 7; x++) for (let z = 1; z <= 7; z++) {
+      if (x !== 1 && x !== 7 && z !== 1 && z !== 7) continue
+      put(x, y, z, x === 4 && z === 1 && y === 0 ? null : 'sandstone')
+    }
+    for (let x = 1; x <= 7; x += 2) for (const z of [1, 7]) put(x, 2, z, 'sandstonebricks')
+    for (const [x, z] of [[1, 1], [1, 7], [7, 1], [7, 7]]) for (let y = 2; y < tall; y++) put(x, y, z, y === tall - 1 ? 'chiseledsandstone' : 'cutsandstone')
+    for (let y = 0; y < tall + 1; y++) for (let x = 3; x <= 5; x++) for (let z = 3; z <= 5; z++) put(x, y, z, y === tall ? ((x + z) % 2 || (x === 4 && z === 4) ? 'sandstone' : null) : 'sand')
+    put(4, tall + 1, 4, theme === 'crab' ? 'braincoralblock' : 'horncoralblock')
+  }
+  return out.filter((b) => b[3])
+}
+
 const PARTY_CARDS = ['quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card']
 
 function disposeTree(root) {
