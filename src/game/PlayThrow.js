@@ -48,6 +48,23 @@ const PEB_LIFE = 2.5
 const PEB_SIZE = 0.13 // blocks
 let pebbleGeo = null
 let pebbleMat = null
+// The Bow's arrows (2026-12-02, PlayBow.js): pull 0-1 sets the speed
+// (ARR_SPEED_MIN to ARR_SPEED_MAX) and the damage (ARR_DMG_MIN share of
+// the bow's up to all of it; a head hit is double). An arrow points the
+// way it flies, hits the first zombie, fighter or animal on the way, or
+// sticks in the block it hits for ARR_STUCK_S; walking within
+// ARR_PICKUP blocks of a stuck one while holding the bow gives it back.
+// At most ARR_MAX_STUCK stay stuck (the oldest goes). Guessed numbers.
+export const ARR_SPEED_MIN = 16 // blocks a second
+export const ARR_SPEED_MAX = 50
+const ARR_DMG_MIN = 0.35
+const ARR_GRAVITY = 11
+const ARR_LIFE = 4
+export const ARR_STUCK_S = 20
+export const ARR_PICKUP = 1.4
+const ARR_MAX_STUCK = 12
+let arrowGeo = null
+let arrowMats = null
 
 export class PlayThrow {
   constructor(survival) {
@@ -142,6 +159,48 @@ export class PlayThrow {
     return true
   }
 
+  // The Bow: one arrow from the camera along where it looks. pull 0-1.
+  arrow(pull = 1) {
+    const s = this.s
+    const bm = s.bm
+    const B = s.B
+    const p = Math.max(0, Math.min(1, pull))
+    bm.camera.updateMatrixWorld()
+    const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(bm.camera.quaternion)
+    const from = bm.camera.position.clone().addScaledVector(dir, 0.5 * B)
+    if (!arrowGeo) {
+      arrowGeo = { shaft: new THREE.BoxGeometry(0.035, 0.035, 0.75), tip: new THREE.BoxGeometry(0.07, 0.07, 0.1), fin: new THREE.BoxGeometry(0.12, 0.012, 0.14) }
+      arrowMats = { wood: new THREE.MeshLambertMaterial({ color: 0xa8743e }), tip: new THREE.MeshLambertMaterial({ color: 0x9aa0a6 }), fin: new THREE.MeshLambertMaterial({ color: 0xd9433a }) }
+    }
+    // Built pointing along -z, like the camera looks.
+    const group = new THREE.Group()
+    group.add(new THREE.Mesh(arrowGeo.shaft, arrowMats.wood))
+    const tip = new THREE.Mesh(arrowGeo.tip, arrowMats.tip)
+    tip.position.z = -0.4
+    group.add(tip)
+    for (const r of [0, Math.PI / 2]) {
+      const fin = new THREE.Mesh(arrowGeo.fin, arrowMats.fin)
+      fin.position.z = 0.3
+      fin.rotation.z = r
+      group.add(fin)
+    }
+    group.scale.setScalar(B)
+    group.position.copy(from)
+    group.lookAt(from.clone().sub(dir))
+    bm.scene.add(group)
+    this.list.push({
+      group,
+      id: s.weaponId,
+      pos: from.clone(),
+      vel: dir.multiplyScalar((ARR_SPEED_MIN + (ARR_SPEED_MAX - ARR_SPEED_MIN) * p) * B),
+      life: 0,
+      stuck: 0,
+      damage: s.weapon.damage * s._damageMult() * (ARR_DMG_MIN + (1 - ARR_DMG_MIN) * p),
+      arr: { stuck: false },
+    })
+    return true
+  }
+
   update(dt) {
     const s = this.s
     const bm = s.bm
@@ -162,6 +221,10 @@ export class PlayThrow {
       }
       if (t.peb) {
         this._pebbleStep(t, dt, ray, box, hit)
+        continue
+      }
+      if (t.arr) {
+        this._arrowStep(t, dt, ray, box, hit)
         continue
       }
       if (t.stuck) {
@@ -370,6 +433,86 @@ export class PlayThrow {
     t.pos.add(step)
     t.group.position.copy(t.pos)
     t.group.rotation.x -= 12 * dt
+  }
+
+  // One frame of an arrow: stuck (and maybe picked up), or flying - hit
+  // something, stick in a block, or fly on.
+  _arrowStep(t, dt, ray, box, hit) {
+    const s = this.s
+    const bm = s.bm
+    const B = s.B
+    if (t.arr.stuck) {
+      t.stuck -= dt
+      if (t.stuck <= 0) return this._drop(t)
+      const me = bm.tryMode.pos
+      if (me && s.weapon?.bow && !s.dead && Number.isFinite(s.reserve)) {
+        const dx = t.pos.x / B - me.x
+        const dy = t.pos.y / B - (me.y + 0.9)
+        const dz = t.pos.z / B - me.z
+        if (dx * dx + dy * dy + dz * dz < ARR_PICKUP * ARR_PICKUP) {
+          s.reserve++
+          s._renderHud?.()
+          try { audioEngine.playSpecial?.('pop') } catch { /* no audio */ }
+          this._drop(t)
+        }
+      }
+      return
+    }
+    if (t.life > ARR_LIFE) return this._drop(t)
+    t.vel.y -= ARR_GRAVITY * B * dt
+    const step = t.vel.clone().multiplyScalar(dt)
+    const len = step.length()
+    if (!(len > 0)) return
+    ray.set(t.pos, step.clone().normalize())
+    // Deathmatch: a fighter on the way (PartyDeathmatch.throwHit).
+    const fight = s.party?.ext?.throwHit?.(ray, len, t.damage)
+    if (fight) {
+      if (!fight.block) s._hitFeedback?.({ amount: 0, head: !!fight.head, kill: !!fight.kill })
+      return this._drop(t)
+    }
+    // The first zombie on the way this frame.
+    let best = null
+    let bestD = len
+    for (const z of s.zombies) {
+      const half = s.zombieHalf * (z.size || 1)
+      const height = s.zombieHeight * (z.size || 1)
+      box.min.set((z.x - half) * B, z.y * B, (z.z - half) * B)
+      box.max.set((z.x + half) * B, (z.y + height) * B, (z.z + half) * B)
+      if (!ray.intersectBox(box, hit)) continue
+      const d = hit.distanceTo(t.pos)
+      if (d <= bestD) {
+        bestD = d
+        best = { z, head: hit.y / B > z.y + height * 0.76 }
+      }
+    }
+    if (best) {
+      s.hitZombieWith(best.z, t.damage * (best.head ? 2 : 1), ray.direction, best.head)
+      return this._drop(t)
+    }
+    // Or an animal (PlayAnimals.js).
+    if (s.animals?.hitRay(ray, len, t.damage, s.weaponId)) return this._drop(t)
+    // A block on the way: the arrow sticks in it, tip first.
+    const n = Math.max(1, Math.ceil(len / (0.2 * B)))
+    for (let i = 1; i <= n; i++) {
+      const q = t.pos.clone().addScaledVector(step, i / n)
+      const type = bm.getBlockAt(Math.floor(q.x / B), Math.floor(q.y / B), Math.floor(q.z / B))
+      if (type && !bm._chunks.isLiquid(type)) {
+        t.arr.stuck = true
+        t.stuck = ARR_STUCK_S
+        // Half the arrow in the block.
+        t.pos.copy(q).addScaledVector(ray.direction, -0.05 * B)
+        t.group.position.copy(t.pos)
+        t.group.lookAt(t.pos.clone().sub(ray.direction))
+        try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
+        const stuck = this.list.filter((o) => o.arr?.stuck)
+        if (stuck.length > ARR_MAX_STUCK) this._drop(stuck[0])
+        return
+      }
+    }
+    t.pos.add(step)
+    t.group.position.copy(t.pos)
+    // Nose follows the arc.
+    t.group.lookAt(t.pos.clone().sub(t.vel))
   }
 
   // The boomerang turns for home: a fresh leg, so it can hit again.

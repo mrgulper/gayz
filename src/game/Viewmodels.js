@@ -56,7 +56,7 @@ const WEAPON_MODELS = {
 }
 
 // Weapons with no model file: built from blocks here instead.
-const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso }
+const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso, bow: makeBow }
 
 // The Boomerang (2026-11-29): a carved wooden V standing up (held like a
 // blade, and its shape shows in the side-on pictures), a blue band painted
@@ -129,6 +129,67 @@ function makeSlingshot() {
   box(0.022, 0.022, 0.022, stone, 0, 0.075, 0.028)
   // Its Y doesn't show side-on: the Inventory picture turns it (InventoryUI).
   group.userData.thumbYaw = 0.85
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false
+      o.frustumCulled = false
+    }
+  })
+  return group
+}
+
+// The Bow (2026-12-02): a wooden recurve bow held upright, its limbs
+// curving away from you, a dark string behind and an arrow on the string
+// pointing along -z like a gun's muzzle (its feathered end sits behind the
+// origin so the hands and the side-on pictures fit it).
+function makeBow() {
+  const group = new THREE.Group()
+  const wood = new THREE.MeshStandardMaterial({ color: 0x8a5426, roughness: 0.75, metalness: 0 })
+  const grip = new THREE.MeshStandardMaterial({ color: 0x3b2a20, roughness: 0.9, metalness: 0 })
+  const cord = new THREE.MeshStandardMaterial({ color: 0x2e2a26, roughness: 0.9, metalness: 0 })
+  const shaft = new THREE.MeshStandardMaterial({ color: 0xc89a5a, roughness: 0.8, metalness: 0 })
+  const steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.4, metalness: 0.6 })
+  const fins = new THREE.MeshStandardMaterial({ color: 0xd9433a, roughness: 0.8, metalness: 0 })
+  const BOW_Z = -0.14
+  // The limbs: short pieces along a curve, up and down from the grip.
+  const pts = []
+  for (let i = -6; i <= 6; i++) {
+    const u = i / 6
+    pts.push(new THREE.Vector3(0, u * 0.24, BOW_Z - (1 - u * u) * 0.07 + u * u * u * u * 0.02))
+  }
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i]
+    const b = pts[i + 1]
+    const d = b.clone().sub(a)
+    const thick = 0.026 - Math.abs(i - 5.5) * 0.0022
+    const piece = new THREE.Mesh(new THREE.BoxGeometry(0.03, d.length() + 0.006, thick), wood)
+    piece.position.copy(a).addScaledVector(d, 0.5)
+    piece.rotation.x = Math.atan2(d.z, d.y)
+    group.add(piece)
+  }
+  const handle = new THREE.Mesh(new THREE.BoxGeometry(0.036, 0.07, 0.034), grip)
+  handle.position.copy(pts[6])
+  group.add(handle)
+  // The string from tip to tip, straight behind the limbs.
+  const top = pts[pts.length - 1]
+  const bottom = pts[0]
+  const string = new THREE.Mesh(new THREE.BoxGeometry(0.008, top.y - bottom.y, 0.008), cord)
+  string.position.set(0, 0, top.z)
+  group.add(string)
+  // The arrow on the string.
+  const len = top.z - pts[6].z + 0.22
+  const arrow = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.012, len), shaft)
+  arrow.position.set(0, 0.004, top.z - len / 2)
+  group.add(arrow)
+  const tip = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.022, 0.035), steel)
+  tip.position.set(0, 0.004, top.z - len - 0.012)
+  group.add(tip)
+  for (const r of [0, Math.PI / 2]) {
+    const fin = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.004, 0.05), fins)
+    fin.position.set(0, 0.004, top.z - 0.04)
+    fin.rotation.z = r
+    group.add(fin)
+  }
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = false
