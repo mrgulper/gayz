@@ -3371,6 +3371,122 @@ test('Domino Chain', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// Tower Stack (2026-12-01, PartyTower.js): a block slides over your tower,
+// Fire drops it, the overhang is cut off; a miss loses levels; tallest wins.
+test('Tower Stack', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'towerStack'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 260
+    const R = 90
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.pads = s.bm.getBlockAt(x0, Y, z0) === 'stonebricks' && s.bm.getBlockAt(x0 + 1, Y, z0 - 6) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0, 'oakplanks')
+    // Quiet bots while I check my own tower.
+    pm.left = R - 1
+    for (const b of pm.bots.values()) b.next = 999
+    // A dead-on drop is a Perfect: same size (it can't grow past the base).
+    P._slide = 2.6 // slidePos(2.6) = 0, the middle
+    P._fireAt = 0
+    P.shoot()
+    const tw = P.myTower()
+    out.perfect = tw.length === 1 && tw[0].w === 3 && tw[0].d === 3
+    // Level 2 slides along z; off by 1: 1 block is cut off and falls.
+    P._slide = 3.6
+    P._fireAt = 0
+    P.shoot()
+    out.cut = tw.length === 2 && Math.abs(tw[1].d - 2) < 0.02 && Math.abs(tw[1].z - 0.5) < 0.02 && tw[1].w === 3 && P._bits.length >= 1
+    // Level 3 slides along x again (z stays on the top's middle).
+    const blk = P.myBlock()
+    out.axis = Math.abs(blk.z - tw[1].z) < 0.001
+    // A complete miss loses 2 levels.
+    for (let k = 0; k < 3; k++) {
+      P._fireAt = 0
+      P._slide = 2.6
+      P.shoot()
+    }
+    const before = tw.length
+    const top = tw[tw.length - 1]
+    // A drop well past the edge.
+    const res = P._drop(me, top.x + 5, top.z)
+    out.miss = res.miss && tw.length === before - 2
+    // The score is the tower's height.
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === tw.length
+    // Gusts: the same list from the same seed, with a warning first.
+    const list = P.gustList()
+    const gst = list[0]
+    out.gusts = list.length >= 2 && (() => {
+      pm.left = R - gst.at - 0.5
+      const a = P.wind()
+      pm.left = R - gst.at - 2 - 1.5
+      const b = P.wind()
+      return a.warn && !a.on && b.on && Math.abs(b.drift) > 0.3
+    })()
+    // The bots drop over time.
+    pm.left = R - 30
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 120; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsStack = [...pm.bots.values()].every((b) => P.tower(P.laneOf(b.id)).length >= 3)
+    // My deck rises with my tower.
+    while (tw.length < 12) tw.push({ x: 0, z: 0, w: 3, d: 3 })
+    P.draw(0.05)
+    out.lift = s.bm.getBlockAt(x0, Y + 3, z0 - 6) === 'quartz' && P._lifts.get(me) === Y + 3
+    // The card.
+    const card = document.getElementById('ts-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.ts-num').textContent === String(tw.length)
+    out.meshes = P._inst.get(me)?.mesh.count === tw.length
+    // Its part of the sync: every tower's height and top slabs, packed.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.towers)
+    const heights = [...back].map(([i, t]) => [i, t.length, t[t.length - 1]])
+    P.towers = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ts === P.seed && snap.x?.tl?.[pm.myId] === me && typeof snap.x.tt === 'string' && snap.x.tt.length <= 1200 && heights.every(([i, n, t]) => P.tower(i).length === n && (!t || Math.abs(P.tower(i)[n - 1].w - t.w) < 0.011))
+    P.apply({ tt: '<bad>' })
+    out.badPack = P.towers.size === 0
+    P.towers = back
+    // A guest's drop: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bi = P.laneOf(bot.id)
+    const bt = P.tower(bi)
+    const n0 = bt.length
+    const d0 = P.drops.get(bi)
+    const bTop = bt[bt.length - 1] || { x: 0, z: 0 }
+    const along = `${Math.round(bTop.x * 100)}_${Math.round(bTop.z * 100)}`
+    P.remoteHit({ id: `q${d0}_${along}`, by: bot.id })
+    P.remoteHit({ id: `q${d0 - 1}_0_0`, by: bot.id })
+    out.remote = P.tower(bi).length === n0 + 1 && P.drops.get(bi) === d0 + 1
+    // Tallest wins.
+    for (const b of pm.bots.values()) P.tower(P.laneOf(b.id)).length = 0
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
 // Campfire Stories (2026-12-01, PartyCampfire.js): pick 1 of 3 spooky line
 // cards, vote for the best line (not your own); the winner joins the story.
 test('Campfire Stories', async ({ page }) => {

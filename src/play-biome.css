@@ -384,3 +384,9 @@ html.ui-theme-biome #cf-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #cf-card .cf-line { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome #cf-card :is(.cf-line.on, .cf-line.best) { border-color: var(--biome-accent); }
 html.ui-theme-biome #cf-card .cf-hint.good { color: var(--biome-ink); }
+
+/* Tower Stack's card (PartyTower.js) in the biome's colours. */
+html.ui-theme-biome #ts-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #ts-card .ts-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #ts-card .ts-fill { background: var(--biome-accent); }
+html.ui-theme-biome #ts-card .ts-tip.ts-warn { color: var(--biome-accent); }
