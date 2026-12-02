@@ -4531,3 +4531,130 @@ test('Climbing Wall', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Lawn Mowing (2026-12-02, PartyMow.js): push a mower over your own yard of
+// tall grass; rocks stall you, zombies hide in the grass; most cut wins.
+test('Lawn Mowing', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'lawnMowing'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 260
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    const bots = [...pm.bots.values()]
+    out.lanes = me >= 0 && bots.length > 0 && bots.every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.pad = s.bm.getBlockAt(x0, Y, z0) === 'quartz' && s.bm.getBlockAt(x0 + 2, Y, z0 + 2) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 3, z0 - 4) && !s.placeBlockAt(x0, Y + 2, z0 + 1, 'oakplanks')
+    out.still = P.speed() === 0
+    pm.left = 85
+    for (const b of bots) b.stall = 999
+    const L = P.layout()
+    out.layout = L.rocks.size === 6 && L.hiders.size === 4 && [...L.rocks, ...L.hiders].every((c) => c >= 11 && c < 121) && [...L.rocks].every((c) => !L.hiders.has(c))
+    // Walking: the game carries me; the mower cuts in front.
+    P.draw(0.05)
+    out.ride = !!P._rideSet && Math.abs(s.bm.tryMode.pos.y - (Y + 1)) < 0.01
+    const cut = () => P.myCut().reduce((a, v) => a + v, 0)
+    const before = cut()
+    out.firstCut = before >= 1
+    P.me.x = 0
+    P.me.z = 0
+    const free = (c) => !L.rocks.has(c) && !L.hiders.has(c)
+    // Find a clear column and walk up it.
+    let col = -1
+    for (let cx = 0; cx < 11 && col < 0; cx++) {
+      let ok = true
+      for (let cz = 0; cz < 11; cz++) if (!free(cz * 11 + cx)) ok = false
+      if (ok) col = cx
+    }
+    if (col < 0) col = 0
+    P.me.x = col - 5
+    P.me.z = 0.5
+    let moved = 0
+    for (let k = 0; k < 200; k++) {
+      if (P.push(1, 0, 0, 0.05) === 'moved') moved++
+      P.mowAt(P.me.x, P.me.z - 1.35)
+      P.me.stall = 0
+    }
+    out.walked = moved > 20 && P.me.z < -9
+    out.cutMore = cut() > before + 8
+    out.columnCut = [...Array(11).keys()].every((cz) => !free(cz * 11 + col) || P.myCut()[cz * 11 + col] === 1)
+    // A rock: bumping it stalls me and pushes me back.
+    const rock = [...L.rocks][0]
+    P.me.stall = 0
+    P.me.x = (rock % 11) - 5
+    P.me.z = -1 - Math.floor(rock / 11) + 1.35 + 0.7
+    const zWas = P.me.z
+    out.rock = P.push(1, 0, 0, 0.1) === 'rock' && P.me.stall > 0 && P.me.z > zWas && P.push(1, 0, 0, 0.1) === null
+    out.rockNotCut = P.mowAt((rock % 11) - 5, -1 - Math.floor(rock / 11)) >= 0 && !P.myCut()[rock]
+    // A zombie in the grass: cutting it stalls me and it jumps out.
+    const hider = [...L.hiders].find((c) => !P.myCut()[c])
+    P.me.stall = 0
+    const pops = P._pops.length
+    P.mowAt((hider % 11) - 5, -1 - Math.floor(hider / 11))
+    out.zombie = P.myCut()[hider] === 1 && P.me.stall > 1
+    P.draw(0.05)
+    out.popped = P._pops.length > pops && P._pops.at(-1).g.children.length >= 7
+    for (let k = 0; k < 100; k++) P._drawPops(0.05)
+    out.popGone = P._pops.length === pops
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === cut()
+    // Bots mow their own yard, row by row.
+    for (const b of bots) {
+      b.stall = 0
+      b.k = 0
+      b.started = false
+    }
+    for (let k = 0; k < 40; k++) P.run(pm._people(), 0.1)
+    out.botsMowed = bots.every((b) => pm.score[b.id] >= 3)
+    const bot = bots[0]
+    P.moveBot(bot)
+    out.botInYard = Math.abs(bot.x - (P.laneX(P.laneOf(bot.id)) + 0.5)) < 7 && bot.y === Y + 1
+    // A guest's cuts: hit y<cell>_<cell>...; rocks never count.
+    const bc = P.state(P.laneOf(bot.id))
+    const was = bc.reduce((a, v) => a + v, 0)
+    const spot = [...Array(121).keys()].filter((c) => !bc[c] && !L.rocks.has(c)).slice(0, 2)
+    P.remoteHit({ id: `y${spot[0]}_${spot[1]}_${rock}`, by: bot.id })
+    P.remoteHit({ id: 'y999', by: bot.id })
+    P.remoteHit({ id: 'yabc', by: bot.id })
+    out.remote = bc.reduce((a, v) => a + v, 0) === was + 2 && !bc[rock]
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = P.cut
+    const seed = P.seed
+    P.cut = new Map()
+    P.apply(snap.x)
+    const again = P.cut.get(P.laneOf(bot.id))
+    out.snap = again && again.reduce((a, v) => a + v, 0) === was + 2 && P.cut.get(me).reduce((a, v) => a + v, 0) === cut() && P.seed === seed
+    P.apply({ mc: 'zz!' })
+    out.badSnap = P.cut.size === 0
+    P.cut = back
+    // All cut: it ends soon, and I win.
+    for (let c = 0; c < 121; c++) if (!L.rocks.has(c)) P.myCut()[c] = 1
+    P.run(pm._people(), 0.05)
+    out.endsSoon = pm.left <= 3 && pm.score[pm.myId] === 115
+    P.draw(0.05)
+    out.card = document.querySelector('#lm-card .pw-num')?.textContent === '100%'
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    P.events({ phase: 'play', round: pm.round })
+    out.unride = !P._rideSet && !s._ride
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
