@@ -1313,3 +1313,70 @@ test('Garden Gnome Hunt: hide the gnomes, find them, bonus for all', async ({ pa
   })
   expect(r).toEqual({ waitsFirst: true, hidden: true, spread: true, pill: true, near: true, foundOne: true, poofed: true, all: true, leftBehind: true })
 })
+
+// Pet Sniffer (PetSniffer.js, 2026-12-02): a pet following you stops and
+// sniffs, runs off to a spot, digs and turns up a prize; then it waits.
+test('Pet Sniffer: a tamed pet sniffs, runs to a spot, digs up a prize', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const P = s.sniffer
+    const out = {}
+    out.waitsFirst = !P.hunt && P.wait > 60
+    // No pet yet: nothing happens, it tries again later.
+    P.wait = 0
+    P.update(0.05)
+    out.noPet = !P.hunt && P.wait > 0
+    const me = s.bodyPos()
+    const a = s.animals.spawn('cow', me.x + 2, me.y, me.z + 1)
+    a.tamed = true
+    a.placed = false
+    P.wait = 0
+    P.update(0.05)
+    out.sniffs = P.hunt?.pet === a && P.hunt.phase === 'sniff' && a.sniffing && !!a.goTo
+    out.pill = /sniffing/.test(document.getElementById('pill-sniffer')?.textContent || '')
+    for (let i = 0; i < 25 && P.hunt?.phase === 'sniff'; i++) { P.update(0.1); s.animals.update(0.1) }
+    out.runs = P.hunt?.phase === 'run' && !a.sniffing && a.goTo === P.hunt.spot
+    const spot = P.hunt?.spot
+    out.spotFar = !!spot && Math.hypot(spot.x - a.x, spot.z - a.z) >= 7
+    let dug = null
+    for (let i = 0; i < 400 && P.hunt; i++) {
+      // Stay put next to where it started, so it never wanders off too far.
+      P.update(0.05)
+      s.animals.update(0.05)
+      if (!dug && P.hunt?.phase === 'dig') dug = { d: Math.hypot(a.x - P.hunt.spot.x, a.z - P.hunt.spot.z), digging: a.digging }
+    }
+    out.digs = !!dug && dug.digging
+    out.done = !P.hunt && P.finds === 1 && ['coins', 'ammo', 'food'].includes(P.lastPrize) && !a.goTo && !a.digging && P.wait >= 150
+    out.pillGone = !document.getElementById('pill-sniffer')?.classList.contains('on')
+    // An item prize pops out of the hole for you to pick up.
+    const back = () => { a.x = me.x + 2; a.z = me.z + 1 }
+    back()
+    P.wait = 0
+    P.update(0.05)
+    const drops = s._drops.list.length
+    P._prize(P.hunt, 'ammo')
+    out.ammoDrop = s._drops.list.length === drops + 1 && s._drops.list.at(-1).type === 'ammobox'
+    const coins = s.coins
+    back()
+    P.wait = 0
+    P.update(0.05)
+    P._prize(P.hunt, 'coins')
+    out.coins = s.coins >= coins + 25
+    // Walk far off: called off.
+    back()
+    P.wait = 0
+    P.update(0.05)
+    a.x += 200
+    P.update(0.05)
+    out.calledOff = !P.hunt && !a.goTo
+    return out
+  })
+  expect(r).toEqual({ waitsFirst: true, noPet: true, sniffs: true, pill: true, runs: true, spotFar: true, digs: true, done: true, pillGone: true, ammoDrop: true, coins: true, calledOff: true })
+})

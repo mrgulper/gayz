@@ -792,7 +792,8 @@ export class PlayAnimals {
       if (a.ridden) continue
       // Another player's pet follows them.
       const owner = a.owner && this._net?.players.get(a.owner)
-      this._step(a, dt, owner?.seen ? owner : me)
+      // Pet Sniffer (PetSniffer.js): off to a spot it smelled.
+      this._step(a, dt, a.goTo || (owner?.seen ? owner : me))
     }
     this._sizeTags()
   }
@@ -811,7 +812,7 @@ export class PlayAnimals {
         a.x = me.x - (dx / dist) * 2
         a.z = me.z - (dz / dist) * 2
         a.y = s._groundUnder(a.x, me.y + 3, a.z)
-      } else if (dist > PET_NEAR) {
+      } else if (dist > (a.goTo ? 0.6 : PET_NEAR)) {
         a.heading = Math.atan2(dx, dz)
         speed = dist > 8 ? RUN : WALK * 2
       }
@@ -878,7 +879,9 @@ export class PlayAnimals {
     a.hurt = Math.max(0, a.hurt - dt)
     a.group.rotation.x = -a.hurt * 1.2
     a.head.rotation.x = speed === 0 && !a.tamed ? Math.max(0, Math.sin(a.walk * 0.1 + a.seed)) * 0.5 : 0
-    // A bite snaps the head down.
+    // Pet Sniffer: nose up in the air, twitching.
+    if (a.sniffing) a.head.rotation.x = -0.4 + Math.sin(a.seed + performance.now() / 80) * 0.12
+    // A bite snaps the head down (and a sniffer pet digging).
     if (a.biteT > 0) {
       a.biteT -= dt
       a.head.rotation.x = Math.sin(Math.max(0, a.biteT) / 0.25 * Math.PI) * 0.5

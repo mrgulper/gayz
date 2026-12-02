@@ -314,8 +314,9 @@ export class PetZombie {
         foeD = d
       }
     }
-    const goal = foe || me
-    const stop = foe ? 1.1 : FOLLOW
+    // Pet Sniffer (PetSniffer.js): off to a spot it smelled.
+    const goal = foe || this.goTo || me
+    const stop = foe ? 1.1 : this.goTo ? 0.5 : FOLLOW
     const dx = goal.x - p.x
     const dz = goal.z - p.z
     const d = Math.hypot(dx, dz)
@@ -353,7 +354,14 @@ export class PetZombie {
       // Arms out in front, like a zombie - a bite swings one down.
       lp.armL.rotation.x = -1.4
       lp.armR.rotation.x = THREE.MathUtils.lerp(lp.armR.rotation.x, -1.4, Math.min(1, dt * 6))
+      // Pet Sniffer: both arms scrabble at the ground.
+      if (this.digging) {
+        lp.armL.rotation.x = -0.6 + Math.sin(now * 14) * 0.5
+        lp.armR.rotation.x = -0.6 - Math.sin(now * 14) * 0.5
+      }
     }
+    // Pet Sniffer: head tipped up, sniffing.
+    if (p.body) p.body.rotation.x = this.sniffing ? -0.15 + Math.sin(now * 12) * 0.04 : 0
     if (p.look.shineMats) glowShineBody(p.look.shineMats, this.data.shine, now)
     p.group.position.set(p.x * B, p.y * B, p.z * B)
   }
