@@ -1208,3 +1208,57 @@ test('Titan Weekend: comes on weekends, stomps, falls, pays and gives a badge', 
   })
   expect(r).toEqual({ weekdayNone: true, earlyNone: true, waits: true, came: true, walks: true, stompHurts: true, jumpDodges: true, rock: true, hit: true, snap: true, slainBig: true, badge: true, gone: true, doneThisRun: true, slainSmall: true })
 })
+
+// Lost Pet Posters (LostPetPosters.js, 2026-12-02): a poster goes up near
+// you, walking up reads the 3 clues, reaching the pet makes it follow, and
+// walking back to the poster pays.
+test('Lost Pet Posters: read the clues, find the pet, bring it home', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const L = s.lostPet
+    const tm = s.bm.tryMode
+    const out = {}
+    out.waitsFirst = !L.hunt && L.wait > 60
+    for (let i = 0; i < 20 && !L.hunt; i++) { L.wait = 0; L.update(0.05) }
+    const h = L.hunt
+    out.posterUp = !!h && h.stage === 'poster' && !!h.group?.parent && !!h.petMesh?.group.parent && h.petMesh.collar.visible
+    if (!h) return out
+    L.update(0.05)
+    out.posterPill = /Lost pet poster/.test(document.getElementById('pill-lostpet')?.textContent || '')
+    const pd = Math.hypot(h.pet.x - h.poster.x, h.pet.z - h.poster.z)
+    out.petFar = pd >= 29 && pd <= 56
+    out.dirRight = h.dir === ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'][((Math.round(Math.atan2(h.pet.x - h.poster.x, -(h.pet.z - h.poster.z)) / (Math.PI / 4)) % 8) + 8) % 8]
+    // Walk up to the poster: the clues.
+    tm.pos.set(h.poster.x, h.poster.y, h.poster.z)
+    L.update(0.05)
+    L.update(0.05)
+    out.read = h.stage === 'search' && /Lost .*~\d+ blocks/.test(document.getElementById('pill-lostpet')?.textContent || '')
+    // Reach the pet: it follows.
+    tm.pos.set(h.pet.x, h.pet.y, h.pet.z)
+    L.update(0.05)
+    out.found = h.stage === 'follow' && h.beam.visible
+    tm.pos.set(h.pet.x + 6, h.pet.y, h.pet.z)
+    for (let i = 0; i < 40; i++) L.update(0.05)
+    out.follows = Math.hypot(h.pet.x - tm.pos.x, h.pet.z - tm.pos.z) < 3
+    // Back to the poster: paid, all gone.
+    const coins = s.coins
+    tm.pos.set(h.poster.x, h.poster.y, h.poster.z)
+    L.update(0.05)
+    out.home = !L.hunt && L.found === 1 && s.coins >= coins + 90 && !h.group.parent && !h.petMesh.group.parent && L.wait >= 240
+    // A poster nobody reads comes down.
+    for (let i = 0; i < 20 && !L.hunt; i++) { L.wait = 0; L.update(0.05) }
+    const h2 = L.hunt
+    tm.pos.set(h2.poster.x + 40, h2.poster.y, h2.poster.z + 40)
+    L.update(200)
+    out.unreadGone = !L.hunt && !h2.group.parent
+    return out
+  })
+  expect(r).toEqual({ waitsFirst: true, posterUp: true, posterPill: true, petFar: true, dirRight: true, read: true, found: true, follows: true, home: true, unreadGone: true })
+})
