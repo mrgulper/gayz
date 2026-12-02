@@ -3079,3 +3079,37 @@ body.play-photo #ts-card { display: none !important; }
   #mm-card .mm-tip { font-size: 12px; }
 }
 body.play-photo #mm-card { display: none !important; }
+
+/* Spot the Change (PartySpot.js, 2026-12-01): my finds, the time, this
+   scene's progress and tips (look / changing / found / wrong / hint).
+   Same size and place as Memory Match's card; PartySpot._fit moves it.
+   Nothing in it is tapped. */
+#sc-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#sc-card .sc-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#sc-card .sc-num { font-size: 22px; font-weight: 800; }
+#sc-card .sc-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-side { flex: 1; min-width: 0; }
+#sc-card .sc-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#sc-card .sc-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#sc-card .sc-fill { display: block; height: 100%; background: #f2c84b; }
+#sc-card .sc-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-tip.sc-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #sc-card { padding: 8px 10px; gap: 10px; }
+  #sc-card .sc-name { font-size: 13px; }
+  #sc-card .sc-bar { font-size: 12px; }
+  #sc-card .sc-tip { font-size: 12px; }
+}
+body.play-photo #sc-card { display: none !important; }

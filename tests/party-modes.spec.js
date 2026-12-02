@@ -3601,6 +3601,111 @@ test('Memory Match', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// Spot the Change (2026-12-01, PartySpot.js): remember a wall of pictures,
+// the tiles flip and 3 change, Fire at the changed ones; most finds wins.
+test('Spot the Change', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'spotChange'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 245
+    const R = 90
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.deck = s.bm.getBlockAt(x0, Y, z0 - 6) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0 - 5, 'oakplanks')
+    pm.left = R - 1
+    for (const b of pm.bots.values()) b.next = 999
+    // A scene: 20 tiles, 3 changed, and only those differ.
+    const D = P.scene(me, 0)
+    const diff = D.before.map((p, k) => (p !== D.after[k] ? k : -1)).filter((k) => k >= 0)
+    out.deal = D.before.length === 20 && D.changed.length === 3 && diff.sort().join() === [...D.changed].sort().join()
+    // Looking: Fire does nothing yet.
+    const t0 = performance.now()
+    P._scene = 0
+    P._sceneAt = t0
+    out.look = P.myPhase(t0).phase === 'look' && P.pick(D.changed[0], t0) === 'wait' && P.myState().total === 0
+    out.flip = P.myPhase(t0 + 5500).phase === 'flip'
+    // Finding: a wrong tile makes you wait, a changed one counts.
+    P._sceneAt = t0 - 7000
+    const wrong = [...Array(20).keys()].find((k) => !D.changed.includes(k))
+    out.wrong = P.pick(wrong) === 'wrong' && P.pick(D.changed[0]) === 'wait' && P.myState().total === 0
+    P._lockUntil = 0
+    // Fire through the look line at a real tile mesh picks it.
+    for (let k = 0; k < 5; k++) P.draw(0.05)
+    const m = P._lanesMesh.get(me).tiles[D.changed[0]]
+    const V = m.position.constructor
+    P._fireAt = 0
+    P.shoot({ origin: new V(m.position.x, m.position.y, m.position.z - 5 * P.B), direction: new V(0, 0, 1) })
+    out.ray = P.myState().total === 1 && P.myState().found.includes(D.changed[0])
+    out.again = P.pick(D.changed[0]) === null
+    P.draw(0.05)
+    out.ring = P._lanesMesh.get(me).rings[D.changed[0]].visible
+    out.found = P.pick(D.changed[1]) === 'found'
+    out.cleared = P.pick(D.changed[2]) === 'cleared' && P.myState().total === 3 && P.myState().found.length === 0 && P.myPhase().phase === 'look'
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === 3
+    // Stuck long enough: a changed tile glows.
+    P._sceneAt = performance.now() - (5 + 1 + 12.5) * 1000
+    P.draw(0.05)
+    const D1 = P.scene(me, 1)
+    out.hint = P._lanesMesh.get(me).rings[D1.changed[0]].visible
+    // The bots spot changes over time.
+    pm.left = R - 30
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 160; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsFind = [...pm.bots.values()].every((b) => P.state(P.laneOf(b.id)).total >= 3)
+    // The card.
+    P.draw(0.05)
+    const card = document.getElementById('sc-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.sc-num').textContent === '3'
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.walls)
+    const was = [...back].map(([i, x]) => [i, x.total, x.found.join()])
+    P.walls = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ss === P.seed && snap.x?.sl?.[pm.myId] === me && typeof snap.x.sp === 'string' && was.every(([i, n, f]) => P.state(i).total === n && P.state(i).found.join() === f)
+    P.apply({ sp: '<bad>' })
+    out.badPack = P.walls.size === 0
+    P.walls = back
+    // A guest's find: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bi = P.laneOf(bot.id)
+    const bs = P.state(bi)
+    const n0 = bs.total
+    const tile = P.scene(bi, Math.floor(n0 / 3)).changed.find((k) => !bs.found.includes(k))
+    P.remoteHit({ id: `c${n0 + 1}_${tile}`, by: bot.id })
+    P.remoteHit({ id: `c${n0}_${tile}`, by: bot.id })
+    out.remote = bs.total === n0 + 1 && (bs.found.includes(tile) || bs.found.length === 0)
+    // Most finds wins.
+    for (const b of pm.bots.values()) P.state(P.laneOf(b.id)).total = 0
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
 // Campfire Stories (2026-12-01, PartyCampfire.js): pick 1 of 3 spooky line
 // cards, vote for the best line (not your own); the winner joins the story.
 test('Campfire Stories', async ({ page }) => {
