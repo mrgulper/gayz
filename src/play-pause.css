@@ -711,7 +711,7 @@ body.scope-on #build-try-crosshair { visibility: hidden; }
    saved" note. Phones keep the move stick, look area and up/down buttons
    so the camera can still fly. Golden by default; Old and biome below. */
 body.play-photo #app > :not(#scene),
-body.play-photo > :not(#app):not(#play-photo-ui):not(#touch-play):not(#emote-wheel):not(script):not(style) { visibility: hidden !important; }
+body.play-photo > :not(#app):not(#play-photo-ui):not(#touch-play):not(#emote-wheel):not(#camp-screen):not(script):not(style) { visibility: hidden !important; }
 body.play-photo #touch-play .tp-btn:not(.tp-jump):not(.tp-crouch) { visibility: hidden !important; }
 #play-photo-ui {
   --pp-gold: #e8c25a;
@@ -784,6 +784,22 @@ html.ui-theme-biome #play-photo-saved { color: #fff; }
 }
 #play-photo-filters button.active { background: var(--pp-gold); color: #1b140a; border-color: var(--pp-gold); }
 #play-photo-filters button:hover:not(.active) { background: rgba(var(--pp-gold-rgb), 0.25); }
+/* Photo Safari (PhotoSafari.js): what the picture caught, under "Photo saved!". */
+#play-photo-safari {
+  position: absolute; top: calc(40% + 48px); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; max-width: calc(100vw - 32px);
+}
+#play-photo-safari p {
+  margin: 0; padding: 4px 14px; border-radius: 999px; font-size: 15px; text-align: center;
+  background: rgba(18, 15, 10, 0.8); border: 1px solid rgba(var(--pp-gold-rgb), 0.45);
+}
+#play-photo-safari p.new { color: var(--pp-gold); font-weight: 700; border-color: var(--pp-gold); }
+#play-photo-safari p.miss { opacity: 0.75; }
+html.ui-theme-old #play-photo-safari p { background: rgba(232, 214, 176, 0.92); border-color: #6b4a22; font-family: 'Rye', serif; }
+html.ui-theme-old #play-photo-safari p.new { color: #7a3d0a; }
+html.ui-theme-biome #play-photo-safari p { background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #play-photo-safari p.new { color: var(--biome-ink); }
+#play-photo-book { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
 #play-photo-post { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
 #play-photo-post[hidden] { display: none; }
 /* Selfie Cam: the Selfie button (lit while it's on) and the Emote button. */
@@ -1583,6 +1599,19 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .camp-screen-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
 #camp-screen .camp-screen-x { width: 32px; height: 32px; flex: none; font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
 #camp-screen .camp-screen-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* The Safari Book (PhotoSafari.js): rarity tabs and a grid of every animal. */
+#camp-screen .saf-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#camp-screen .saf-tabs button { height: 30px; padding: 0 12px; font: inherit; font-size: 12px; color: inherit; cursor: pointer; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--saf-rarity, rgba(255, 255, 255, 0.3)); }
+#camp-screen .saf-tabs button.active { background: rgba(var(--ui-gold-accent-rgb), 0.3); font-weight: 700; }
+#camp-screen .saf-book { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-height: 52vh; overflow-y: auto; }
+#camp-screen .saf-page { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; min-width: 0; border-radius: 10px; font-size: 11px; text-align: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+#camp-screen .saf-page img { width: 48px; height: 48px; image-rendering: pixelated; }
+#camp-screen .saf-page span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp-screen .saf-page b { min-height: 14px; font-size: 12px; color: #ffd23f; letter-spacing: 1px; }
+#camp-screen .saf-page.found { border-color: var(--saf-rarity); }
+#camp-screen .saf-page:not(.found) img { filter: brightness(0); opacity: 0.35; }
+#camp-screen .saf-page:not(.found) span { opacity: 0.5; }
+@media (max-width: 480px) { #camp-screen .saf-book { grid-template-columns: repeat(3, 1fr); } }
 #camp-screen .camp-screen-note { margin: 0; font-size: 13px; opacity: 0.85; text-align: center; }
 #camp-screen .camp-screen-btn { min-height: 36px; padding: 6px 18px; font: inherit; font-weight: 700; color: #16110a; background: #ffd23f; border: 0; border-radius: 999px; cursor: pointer; }
 #camp-screen .news-page { align-items: stretch; padding: 12px; color: #1d1a14; background: #f3ecd8; border-radius: 6px; font-family: Georgia, 'Times New Roman', serif; }
@@ -1608,7 +1637,8 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .museum-fossil-go { margin-top: 6px; }
 #camp-screen .story-line { width: 100%; margin: 0; padding: 8px 10px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; }
 #camp-screen .story-line b { display: block; font-size: 12px; opacity: 0.8; }
-body.play-photo #camp-screen { display: none; }
+/* Only the Safari Book (PhotoSafari.js) opens over Photo Mode. */
+body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-btn { color: var(--biome-surface); background: var(--biome-accent); }
