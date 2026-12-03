@@ -70,6 +70,7 @@ const MODE_KEYS = {
   lawnMowing: 'topBarModeLawnMowing',
   zombieVolleyball: 'topBarModeZombieVolleyball',
   tightropeWalk: 'topBarModeTightropeWalk',
+  cookingContest: 'topBarModeCookingContest',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).
 const WEATHER_ICON = { drizzle: '☂', veryLightRain: '☂', lightRain: '☂', mediumRain: '☂', hardRain: '☂', thunderstorm: '⚡', freezingRain: '☂', iceStorm: '❄', veryLightSnow: '❄', lightSnow: '❄', mediumSnow: '❄', hardSnow: '❄', snowstorm: '❄', blizzard: '❄', sleet: '❄', hail: '☂', frost: '❄', coldSnap: '❄', fog: '≡', heatwave: '☀', duststorm: '≋', sandstorm: '≋', eclipse: '◐' }

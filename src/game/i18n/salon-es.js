@@ -1,7 +1,7 @@
 // Hair Salon (PartySalon.js, 2026-12-02).
 export default {
   topBarModeHairSalon: "Peluquería",
-  hsStart: "¡Peluquería! Tu cliente quiere un color de pelo, un largo y un estilo (mira tu tarjeta). Dispara al tablero para elegir una herramienta y luego dispara al pelo para usarla. Toca la campana cuando termines. Gana quien tenga más estrellas.",
+  hsSalonStart: "¡Peluquería! Tu cliente quiere un color de pelo, un largo y un estilo (mira tu tarjeta). Dispara al tablero para elegir una herramienta y luego dispara al pelo para usarla. Toca la campana cuando termines. Gana quien tenga más estrellas.",
   hsStarsWord: "estrellas",
   hsTimeLeft: "Quedan {n}s",
   hsCustomer: "Cliente {n}",

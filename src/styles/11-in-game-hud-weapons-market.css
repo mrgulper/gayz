@@ -3185,6 +3185,42 @@ body.play-photo #hb-card { display: none !important; }
 }
 body.play-photo #hs-card { display: none !important; }
 
+/* Cooking Contest (PartyCooking.js, 2026-12-03): Hair Salon's card - my
+   stars, the time + dish number, the order, how cooked the pan is (the
+   green part = what the judge asked for) and what's in the pan / tips.
+   Nothing in it is tapped (food is picked on the 3D board). */
+#ck-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#ck-card .ck-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#ck-card .ck-num { font-size: 22px; font-weight: 800; }
+#ck-card .ck-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-side { flex: 1; min-width: 0; }
+#ck-card .ck-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#ck-card .ck-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#ck-card .ck-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-want { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; position: relative; }
+#ck-card .ck-goal { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(61, 220, 132, 0.45); box-shadow: inset 0 0 0 2px #3ddc84; border-radius: 6px; }
+#ck-card .ck-fill { display: block; height: 100%; background: #f2a03b; position: relative; }
+#ck-card .ck-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #ck-card { padding: 8px 10px; gap: 10px; }
+  #ck-card .ck-name { font-size: 13px; }
+  #ck-card .ck-want, #ck-card .ck-bar { font-size: 12px; }
+  #ck-card .ck-tip { font-size: 12px; }
+}
+body.play-photo #ck-card { display: none !important; }
+
 /* Pottery Wheel (PartyPottery.js, 2026-12-02): my stars, the time + pot
    number, the ask (glaze + stripe swatches), how close the pot is, and my
    tool / tips. Same size and place as Hair Salon's card;
