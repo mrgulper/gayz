@@ -2111,3 +2111,68 @@ test('Song Maker: jukebox grid, save, play in camp, boombox, share and server so
   })
   expect(r).toEqual({ booth: true, ownSpot: true, roundTrip: true, cleanBad: true, cells: true, tapOn: true, saved: true, sameWidth: true, jukebox: true, volume: true, boombox: true, chart: true, dance: true, shared: true, hear: true, none: true, unshared: true, noPartyOffline: true, remoteWins: true, muted: true, forgot: true, deleted: true })
 })
+
+// 2026-12-02 second idea list: Weather Forecast board - a camp board that
+// shows the weather now and the next changes, worked out from the picks
+// the sky rolls ahead (so it's right), a full forecast on Use, and a storm
+// warning before bad weather.
+test('Weather Forecast board: shows the coming weather, and it comes true', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.weatherBoard; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const W = s.camp.weatherBoard
+    const L = W.lib
+    const sky = bm.sky
+    const out = { built: !!W?.group, random: sky.weather === 'random' }
+    // Everything below runs in one go, so the game loop can't move the sky.
+    const mid = W._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = W.near()
+    // A known sky: clear for 5 more seconds, then light rain, fog, clear.
+    sky.disasters.end()
+    sky._now = sky._goal = 'clear'
+    sky._rerollIn = 5
+    sky._climate = sky._climateAt()
+    sky._ahead = [{ k: 'lightRain', dry: 0 }, { k: 'fog', dry: 0 }, { k: 'clear', dry: 0 }]
+    sky._aheadFor = sky._climate
+    const fc = sky.forecast()
+    out.plan = fc.slice(0, 4).map((e) => `${e.kind}@${Math.round(e.at)}`).join(',')
+    // It comes true: 70 game minutes later the rain has started its climb.
+    for (let i = 0; i < 70; i++) sky.update(1)
+    out.cameTrue = sky._goal === 'lightRain' && sky._now === 'drizzle' && sky._ahead.length === 3 && sky._ahead[0].k === 'fog'
+    // The board redraws; Use opens the full forecast with a row each.
+    W._checkIn = 0
+    W.update(0.1)
+    out.drawn = W._sig.startsWith('drizzle@')
+    out.open = W.use() === true && document.querySelectorAll('#camp-screen .fc-row').length === Math.min(8, W.forecast().length) && document.querySelector('#camp-screen .fc-row.now')?.dataset.kind === 'drizzle'
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    // A storm warning, once, when a sandstorm is due soon.
+    sky._now = sky._goal = 'clear'
+    sky._rerollIn = 5
+    sky._ahead = [{ k: 'sandstorm', dry: 0 }, { k: 'clear', dry: 0 }, { k: 'clear', dry: 0 }]
+    const said = []
+    const old = s._message
+    s._message = (text) => said.push(text)
+    W._checkIn = 0
+    W.update(0.1)
+    W._checkIn = 0
+    W.update(0.1)
+    s._message = old
+    out.warned = said.length === 1 && /Sandstorm/.test(said[0])
+    // Online: the picks go out with the sky and a guest's board matches.
+    const st = sky.skyState()
+    out.synced = st.f.join(',') === 'sandstorm,clear,clear' && st.ri === 5
+    out.words = L.windWord('blizzard') === 'gale' && L.windWord('clear') === 'calm' && /00/.test(L.clockAt(sky, 90)) && L.familyOf('thunderstorm') === 'storm'
+    return out
+  })
+  expect(r).toEqual({ built: true, random: true, near: true, plan: 'clear@0,drizzle@65,veryLightRain@125,lightRain@185', cameTrue: true, drawn: true, open: true, warned: true, synced: true, words: true })
+})

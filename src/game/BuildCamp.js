@@ -47,6 +47,7 @@ import { CampJukebox } from './CampJukebox.js'
 import { CampBoats } from './CampBoats.js'
 import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
+import { CampForecast } from './CampForecast.js'
 import { paintStyledName } from './NameChatStyles.js'
 
 export const COIN_PER_KILL = 10
@@ -191,6 +192,8 @@ export class BuildCamp {
     this.calendar = null
     this.telescope?.dispose()
     this.telescope = null
+    this.weatherBoard?.dispose()
+    this.weatherBoard = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -250,6 +253,8 @@ export class BuildCamp {
     if (this.boats?.use()) return true
     // The Telescope (CampTelescope.js) - first while looking through it.
     if (this.telescope?.use()) return true
+    // The Weather Forecast board (CampForecast.js).
+    if (this.weatherBoard?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -368,6 +373,10 @@ export class BuildCamp {
       this.telescope = new CampTelescope(this)
       this.telescope.build(taken)
       if (this.telescope.spot) taken.push({ ...this.telescope.spot, wide: 1 })
+      // The Weather Forecast board, on open ground (CampForecast.js, 2026-12-02).
+      this.weatherBoard = new CampForecast(this)
+      this.weatherBoard.build(taken)
+      if (this.weatherBoard.spot) taken.push({ ...this.weatherBoard.spot, wide: 2 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -390,6 +399,7 @@ export class BuildCamp {
     this.mayor?.update(dt)
     this.boats?.update(dt)
     this.telescope?.update(dt)
+    this.weatherBoard?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -420,6 +430,15 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.telescope.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Weather Forecast board: its own prompt.
+    if (!this.s.shop?.panelOpen && this.weatherBoard?.near()) {
+      if (this._prompt && this._promptFor !== 'forecast') {
+        this._promptFor = 'forecast'
+        this._prompt.textContent = this.weatherBoard.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
