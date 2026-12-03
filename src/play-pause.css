@@ -1634,6 +1634,11 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .dart-canvas { aspect-ratio: 1; max-height: 48vh; cursor: crosshair; }
 #camp-screen .dart-score { font-weight: 700; }
 #camp-screen .dart-canvas + .camp-screen-btn { min-width: 150px; }
+/* Arm Wrestling (CampArmWrestle.js): bot picks, the match, a big Tap button. */
+#camp-screen .aw-canvas { aspect-ratio: 300 / 260; max-height: 44vh; cursor: pointer; touch-action: none; }
+#camp-screen .aw-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .aw-picks button:disabled { opacity: 0.5; cursor: default; }
+#camp-screen .aw-note { min-height: 3.2em; text-align: center; }
 /* Zombie Cards (CampCards.js): one fixed size for every view (home, deck, duel), cards with a rarity edge. */
 #camp-screen.zc-screen { height: min(660px, calc(100vh - 24px)); }
 #camp-screen .zc-body { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }

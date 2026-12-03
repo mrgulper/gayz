@@ -1455,6 +1455,87 @@ test('Stargazing: telescope zooms at night, spotting fills the Star Book once ea
   expect(r).toEqual({ built: true, eight: true, near: true, dayBook: true, look: true, zoomed: true, spotted: true, saved: true, once: true, stop: true, clean: true, broken: true, words: true })
 })
 
+// 2026-12-03 fourth idea list #2: Arm Wrestling at a camp table - tap
+// while the marker is in the green zone, the bot pushes back, beat one bot
+// to unlock the next, first win per bot per day pays coins.
+test('Arm Wrestling: timing taps push, misses and the bot push back, wins unlock and pay once a day', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.arm; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const A = s.camp.arm
+    const L = A.lib
+    localStorage.removeItem(L.ARM_KEY)
+    const out = { built: !!A?.group }
+    const mid = A._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = A.near()
+    out.marker = L.markerAt(0, 1) === 0 && Math.abs(L.markerAt(0.5, 1) - 0.5) < 1e-9 && Math.abs(L.markerAt(1.5, 1) - 0.5) < 1e-9
+    const z = { c: 0.5, w: 0.2 }
+    out.judge = L.judge(0.5, z) === 'perfect' && L.judge(0.58, z) === 'good' && L.judge(0.7, z) === 'miss'
+    out.open = A.use() === true && !!document.querySelector('#camp-screen .aw-canvas')
+    const G = A.last
+    // Only the first bot is open at the start.
+    out.locked = G.unlocked(0) && !G.unlocked(1) && G.start(2) === false && G.bot.id === 'rotter'
+    // Countdown: taps don't count yet.
+    out.ready = G.tap() === null
+    G.step(L.READY_S + 0.01)
+    out.pull = G.phase === 'pull'
+    // The bot pushes on its own.
+    G.step(1)
+    out.botPush = G.pos < 0
+    // A perfect tap pushes, a miss slams back.
+    const tapAt = (m) => { G.t += 0.2; G.mark = m; return G.tap() }
+    let p0 = G.pos
+    out.perfect = tapAt(G.zone.c) === 'perfect' && Math.abs(G.pos - (p0 + L.PERFECT_PUSH)) < 1e-9
+    p0 = G.pos
+    const far = G.zone.c > 0.5 ? 0 : 1
+    out.miss = tapAt(far) === 'miss' && Math.abs(G.pos - (p0 - L.MISS_SLAM)) < 1e-9
+    // Win: keep hitting perfect.
+    const coins = s.coins
+    for (let i = 0; i < 20 && G.phase === 'pull'; i++) tapAt(G.zone.c)
+    const v = L.loadArm()
+    out.win = G.phase === 'won' && v.beat === 1 && v.wins === 1 && G.paid === L.BOTS[0].coins && s.coins > coins
+    out.unlocked = G.unlocked(1) && !G.unlocked(2)
+    // Again the same day: a win, but no coins.
+    G.start(0)
+    G.step(L.READY_S + 0.01)
+    for (let i = 0; i < 20 && G.phase === 'pull'; i++) tapAt(G.zone.c)
+    out.noPay = G.phase === 'won' && G.paid === L.BOTS[0].coins && L.loadArm().wins === 2
+    // Losing: the bot pins you if you just wait.
+    G.start(1)
+    G.step(L.READY_S + 0.01)
+    for (let i = 0; i < 200 && G.phase === 'pull'; i++) G.step(0.1)
+    out.lose = G.phase === 'lost' && G.pos === -1 && L.loadArm().beat === 1
+    // The Crusher surges (double push).
+    localStorage.setItem(L.ARM_KEY, JSON.stringify({ beat: 2, wins: 2, day: L.today(), paid: ['rotter'] }))
+    out.crusher = G.start(2) === true
+    G.step(L.READY_S + 0.01)
+    G.step(L.BOTS[2].surge + 0.1)
+    out.surge = G.surging === true
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = fresh.
+    localStorage.setItem(L.ARM_KEY, '{"beat":99,"wins":-5,"paid":["x","bob"]}')
+    const c = L.loadArm()
+    out.clamp = c.beat === 3 && c.wins === 0 && c.paid.length === 1
+    localStorage.setItem(L.ARM_KEY, '<b>')
+    out.broken = L.loadArm().beat === 0
+    localStorage.removeItem(L.ARM_KEY)
+    out.words = /\d/.test(A.prompt())
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, marker: true, judge: true, open: true, locked: true, ready: true, pull: true, botPush: true, perfect: true, miss: true, win: true, unlocked: true, noPay: true, lose: true, crusher: true, surge: true, closed: true, clamp: true, broken: true, words: true })
+})
+
 // 2026-12-02 third idea list #4: the camp Dart Board - 3 darts, the aim
 // sways, rings 50/25/15/10/5, beating your best pays coins once.
 test('Dart Board: 3 darts score by ring, a new best pays coins, best is kept', async ({ page }) => {

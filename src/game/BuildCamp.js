@@ -49,6 +49,7 @@ import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
 import { CampDarts } from './CampDarts.js'
+import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -200,6 +201,8 @@ export class BuildCamp {
     this.darts = null
     this.cards?.dispose()
     this.cards = null
+    this.arm?.dispose()
+    this.arm = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -265,6 +268,8 @@ export class BuildCamp {
     if (this.darts?.use()) return true
     // The Zombie Cards table (CampCards.js).
     if (this.cards?.use()) return true
+    // The Arm Wrestling table (CampArmWrestle.js).
+    if (this.arm?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -395,6 +400,10 @@ export class BuildCamp {
       this.cards = new CampCards(this)
       this.cards.build(taken)
       if (this.cards.spot) taken.push({ ...this.cards.spot, wide: 1 })
+      // The Arm Wrestling table, on one free block (CampArmWrestle.js, 2026-12-03).
+      this.arm = new CampArmWrestle(this)
+      this.arm.build(taken)
+      if (this.arm.spot) taken.push({ ...this.arm.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -418,6 +427,7 @@ export class BuildCamp {
     this.boats?.update(dt)
     this.telescope?.update(dt)
     this.weatherBoard?.update(dt)
+    this.arm?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -468,6 +478,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.cards.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Arm Wrestling table: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.arm?.near()) {
+      const key = `arm${this.arm.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.arm.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
