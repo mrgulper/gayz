@@ -373,6 +373,45 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Clan HQ (ClanHq.js, 2026-12-03): one shared Map Editor build per
+    // clan, its banner and the trophies it has earned. Members read and
+    // save it; only the owner or an elder changes the banner; whoever
+    // saves the build must sign it as themselves; the leader deletes it
+    // when the clan closes.
+    match /clanHq/{clanId} {
+      function hqMember() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid));
+      }
+      function hqManager() {
+        return get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role in ['owner', 'elder'];
+      }
+      function hqShape(d) {
+        return d.keys().hasOnly(['name', 'data', 'blockCount', 'editedBy', 'editedByUid', 'updatedAt', 'banner', 'tr'])
+          && (!('name' in d) || (d.name is string && d.name.size() > 0 && d.name.size() <= 30))
+          && (!('data' in d) || (d.data is string && d.data.size() > 0 && d.data.size() <= 900000))
+          && (!('blockCount' in d) || (d.blockCount is int && d.blockCount >= 0 && d.blockCount <= 200000))
+          && (!('editedBy' in d) || (d.editedBy is string && d.editedBy.size() > 0 && d.editedBy.size() <= 24))
+          && (!('editedByUid' in d) || d.editedByUid is string)
+          && (!('updatedAt' in d) || d.updatedAt is int)
+          && (!('tr' in d) || (d.tr is list && d.tr.size() <= 20))
+          && (!('banner' in d) || (d.banner is map && d.banner.keys().hasOnly(['bg', 'p', 'e', 'ec'])
+            && d.banner.bg is int && d.banner.bg >= 0 && d.banner.bg <= 9
+            && d.banner.p is int && d.banner.p >= 0 && d.banner.p <= 5
+            && d.banner.e is int && d.banner.e >= 0 && d.banner.e <= 5
+            && d.banner.ec is int && d.banner.ec >= 0 && d.banner.ec <= 9));
+      }
+      allow read: if hqMember();
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/clans/$(clanId)).data.leaderId == request.auth.uid;
+      allow create: if hqMember() && hqShape(request.resource.data)
+        && (!('banner' in request.resource.data) || hqManager())
+        && (!('data' in request.resource.data) || request.resource.data.get('editedByUid', '') == request.auth.uid);
+      allow update: if hqMember() && hqShape(request.resource.data)
+        && (request.resource.data.get('banner', null) == resource.data.get('banner', null) || hqManager())
+        && (request.resource.data.get('data', '') == resource.data.get('data', '') || request.resource.data.get('editedByUid', '') == request.auth.uid);
+    }
+
     match /clanInvites/{toUid}/incoming/{clanId} {
       allow read: if request.auth != null && request.auth.uid == toUid;
       allow create: if request.auth != null
@@ -2431,4 +2470,23 @@ export async function fetchBottles(r, n = 5) {
 export async function reportBottle(id) {
   const { db, fsMod } = await ensureApp()
   await fsMod.updateDoc(fsMod.doc(db, 'bottles', id), { reported: true })
+}
+
+// Clan HQ (ClanHq.js): clanHq/{clanId} = { name, data, blockCount,
+// editedBy, editedByUid, updatedAt, banner, tr }. Saves merge, so a
+// banner or trophy change keeps the build. null if nobody made one yet.
+export async function fetchClanHq(clanId) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'clanHq', clanId))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function saveClanHq(clanId, fields) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'clanHq', clanId), fields, { merge: true })
+}
+
+export async function deleteClanHq(clanId) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.deleteDoc(fsMod.doc(db, 'clanHq', clanId))
 }

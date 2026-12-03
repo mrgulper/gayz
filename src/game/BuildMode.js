@@ -17,6 +17,7 @@ import { setTextureDetail } from './BlockTextures.js'
 import { graphicsLook } from './GraphicsLevels.js'
 import { GrassTufts } from './GrassTufts.js'
 import { CastleFlags } from './CastleFlags.js'
+import { ClanHqDecor } from './ClanHq.js'
 import { AirMotes } from './AirMotes.js'
 import { FallingLeaves } from './FallingLeaves.js'
 import { blockFaceCanvases, textureHasAlpha } from './BlockTextures.js'
@@ -562,6 +563,8 @@ export class BuildMode {
     this.grassTufts = new GrassTufts(this, BLOCK_SIZE)
     // Cloth flags over the open world's castles (CastleFlags.js).
     this.castleFlags = new CastleFlags(this, BLOCK_SIZE)
+    // Clan HQ's banner pole + trophy shelf (ClanHq.js).
+    this.clanHqDecor = new ClanHqDecor(this)
     // Dust floating in sunlight on In Real Life (AirMotes.js).
     this.airMotes = new AirMotes(this, BLOCK_SIZE)
     // Leaves drifting down from trees (FallingLeaves.js).
@@ -668,6 +671,7 @@ export class BuildMode {
     this._campDisplay?.dispose()
     this._campDisplay = null
     this.castleFlags.clear()
+    this.clanHqDecor.clear()
     this.share.close()
     this.together.closePanel()
     this.save()
@@ -2492,6 +2496,7 @@ export class BuildMode {
     this.sky.update(dt)
     this.grassTufts.update(dt)
     this.castleFlags.update(dt)
+    this.clanHqDecor.update(dt)
     this.airMotes.update(dt)
     this.fallingLeaves.update(dt)
     this.together.update(dt)
