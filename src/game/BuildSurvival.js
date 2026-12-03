@@ -147,6 +147,7 @@ import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
 import { FirstSteps } from './FirstSteps.js'
 import { GooDisguise } from './GooDisguise.js'
+import { LoudGuns } from './LoudGuns.js'
 import { CampFarm } from './CampFarm.js'
 import { CampSiege } from './CampSiege.js'
 import { TowerDefense, TD_WAVES, START_COINS as TD_START_COINS, FIRST_BREAK as TD_FIRST_BREAK, BREAK as TD_BREAK } from './TowerDefense.js'
@@ -576,6 +577,9 @@ export class BuildSurvival {
     // The zombie-goo disguise (GooDisguise.js).
     if (!this.disguise) this.disguise = new GooDisguise(this)
     this.disguise.clear()
+    // Loud Guns: zombies hear shots + the noise ring (LoudGuns.js).
+    if (!this.loud) this.loud = new LoudGuns(this)
+    this.loud.clear()
     // A go-kart parked near where you start (GoKart.js).
     if (!this.kart) this.kart = new GoKart(this)
     // Riding along in another player's vehicle (RemoteRides.js).
@@ -971,6 +975,7 @@ export class BuildSurvival {
     this.replay?.clear()
     this.survivors?.clear()
     this.disguise?.clear()
+    this.loud?.clear()
     this.fuel?.clear()
     this.kart?.dispose()
     this.passenger?.clear()
@@ -2800,6 +2805,7 @@ export class BuildSurvival {
     this.bloodMoon?.update()
     this.survivors?.update(dt)
     this.disguise?.update(dt)
+    this.loud?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)
     this.firstSteps?.update()

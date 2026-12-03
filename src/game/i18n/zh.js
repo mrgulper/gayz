@@ -25,6 +25,8 @@ export default {
   playStatDamage: '伤害',
   playStatFireRate: '射速',
   playStatAmmo: '弹药',
+  playStatNoise: '噪音',
+  loudGunsTip: '枪声很响！圈内的僵尸听到了，正冲过来。安静的枪传得没那么远。',
   weaponAwp: '千里眼',
   weaponRevolver: '亡命徒',
   weaponGpmg: '斗牛犬',

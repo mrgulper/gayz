@@ -6,6 +6,7 @@ import { audioEngine } from './Audio.js'
 import { BEGINNER_WEAPON, BIG_HIT, CLEAVE_COS, CORPSE_BURN_S, HEAD_MULT, ZOMBIE_HALF, ZOMBIE_HEIGHT } from './BuildSurvival.js'
 import { shakeScale } from './GraphicsSettings.js'
 import { SHOT_NOISE as HEIST_SHOT } from './Heist.js'
+import { noiseBar } from './LoudGuns.js'
 import { COMING_SOON_WEAPONS, PLAY_WEAPONS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { playMyHitSound } from './SoundPacks.js'
 import { closeSpawnMap } from './SpawnMap.js'
@@ -71,7 +72,7 @@ export function _openWeaponPicker(surv, switching = surv._switching) {
       return `<button type="button" class="pwp-weapon${w.id === surv.weaponId ? ' active' : ''}${easy ? ' pwp-beginner' : ''}" data-play-weapon="${w.id}">
         <span class="pwp-name">${t(w.nameKey)}</span>${easy}
         ${thumbs[w.id] ? `<img alt="" draggable="false" src="${thumbs[w.id]}" />` : '<span class="pwp-noimg"></span>'}
-        ${bar(t('playStatDamage'), b.damage)}${bar(t('playStatFireRate'), b.rate)}${bar(t('playStatAmmo'), b.ammo)}
+        ${bar(t('playStatDamage'), b.damage)}${bar(t('playStatFireRate'), b.rate)}${bar(t('playStatAmmo'), b.ammo)}${bar(t('playStatNoise'), noiseBar(w.id))}
       </button>`
     }).join('')}</div>
   </div>`
@@ -238,6 +239,8 @@ export function shoot(surv) {
   // bank guards (Heist.js).
   if (!w.melee) bm.specials.onShot(bm.tryMode.pos)
   if (!w.melee) surv.heist?.noise(HEIST_SHOT)
+  // Loud Guns: zombies in earshot rush in, and a noise ring shows (LoudGuns.js).
+  if (!w.melee) surv.loud?.onShot(surv.weaponId)
   bm.camera.updateMatrixWorld()
   bm._raycaster.setFromCamera({ x: 0, y: 0 }, bm.camera)
   const center = bm._raycaster.ray.clone()

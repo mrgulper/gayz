@@ -68,3 +68,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Custom lobbies: `defaultLobbyRules().ring` = false, `cleanLobbyRules` keeps ring only if `=== true`; the select lists Guns first and "Spin Ring (Testing)"; the chip now shows when the ring is ON (`lobbyRingChip`). Bag, loadout and tutorial saves are untouched.
 - How to Play `htpWavesShoot` rewritten (guns first, ring in Testing). Couch P2 ring waits until the ring leaves testing (Gaymi's picks for then: Buddy = P1's bag, Equal = own guest bag, shared drops, swap screen on P2's half).
 - Test: spin-ring "Spin ring lives in Game Mode > Testing; Classic is back to guns".
+
+## Loud Guns (2026-12-03, sixth idea list #1)
+- `src/game/LoudGuns.js` (`survival.loud`). `noiseLevel(id)`: silent (melee, bow, slingshot, lasso - they return before the shot code anyway), quiet (`suppressedsmg`, `crossbow`), loud (`shotgun`, `awp`, `rocket`, `launcher`, `minigun`, `gpmg`, `revolver`), normal (everything else, new guns too - add them to a set if they should differ).
+- `SurvivalGuns.shoot` calls `loud.onShot(weaponId)` next to the Echo Stone / Heist hooks. Zombies within `NOISE_RANGE` (6/16/28 blocks, from `bodyPos()` so Spectate works) get `zb.heard = 5` s; `SurvivalZombies._updateZombie` runs them `HEARD_RUSH` (1.35x) while it lasts.
+- Ring on the ground (teal/gold/red), grows + fades in 0.7 s, max 4, at most one shot every 0.35 s counts (fast guns don't spam). One tip message per run on the first loud shot that someone heard (`loudGunsTip`).
+- Picker: 4th bar `playStatNoise` (`noiseBar`). Party modes skipped (`s.party`). On a server only the host's shots are heard (guest shots don't reach the host's zombie brain).
+- Guessed numbers: ranges 6/16/28, 5 s, 1.35x, which guns are quiet/loud.
+- Test: zombies "Loud Guns: zombies hear shots, quiet vs loud guns, noise ring".
