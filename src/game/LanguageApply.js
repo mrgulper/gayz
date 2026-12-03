@@ -55,6 +55,8 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'build-mode-camp-btn-label': 'campSetBtn',
   'build-mode-clanhq-btn-label': 'hqSaveBtn',
   'clan-hq-heading': 'hqHeading',
+  'market-view-buy': 'ahBuyNowTab',
+  'market-view-auctions': 'ahAuctionsTab',
   'clan-hq-open-btn': 'hqOpenBtn',
   'clan-hq-banner-btn': 'hqBannerBtn',
   'build-mode-exit-btn-label': 'buildModeExitBtn',

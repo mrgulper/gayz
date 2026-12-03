@@ -471,6 +471,92 @@ service cloud.firestore {
       allow delete: if request.auth != null && request.auth.uid == resource.data.sellerUid && resource.data.status != 'active';
     }
 
+    // Auction House (AuctionHouse.js, 2026-12-03). auctions/{id}: a
+    // seller puts one skin up with a start price and an end time (server
+    // clock). Moves: someone who isn't the seller and isn't already on top
+    // bids higher before the end (a bid in the last minute pushes the end
+    // up to ~1 minute later); the seller takes it back while nobody has
+    // bid; after the end the seller collects once (sellerPaid). Each
+    // bidder's coins are held in auctionHolds/{id}_{uid}, written in the
+    // same batch as the bid (amount == the new top bid). A hold is
+    // collected once (settled false -> true), and only when its owner is
+    // no longer on top or the auction is over - so nobody gets their coins
+    // back while still winning. Coins/skins live in each player's own save.
+    match /auctions/{auctionId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
+        && request.resource.data.keys().hasAll(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
+        && request.resource.data.sellerUid == request.auth.uid
+        && request.resource.data.sellerName is string && request.resource.data.sellerName.size() > 0 && request.resource.data.sellerName.size() <= 24
+        && request.resource.data.skinId is string && request.resource.data.skinId.size() > 0 && request.resource.data.skinId.size() <= 40
+        && request.resource.data.startPrice is int && request.resource.data.startPrice >= 1 && request.resource.data.startPrice <= 10000000
+        && request.resource.data.bid == 0 && request.resource.data.bids == 0
+        && request.resource.data.bidderUid == '' && request.resource.data.bidderName == ''
+        && request.resource.data.createdAt is int
+        && request.resource.data.endsAt is int
+        && request.resource.data.endsAt >= request.time.toMillis() + 1800000
+        && request.resource.data.endsAt <= request.time.toMillis() + 87000000
+        && request.resource.data.status == 'open'
+        && request.resource.data.sellerPaid == false;
+      allow update: if request.auth != null && (
+        (resource.data.status == 'open'
+          && request.time.toMillis() < resource.data.endsAt
+          && request.auth.uid != resource.data.sellerUid
+          && request.auth.uid != resource.data.bidderUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bid', 'bidderUid', 'bidderName', 'bids', 'endsAt'])
+          && request.resource.data.bidderUid == request.auth.uid
+          && request.resource.data.bidderName is string && request.resource.data.bidderName.size() > 0 && request.resource.data.bidderName.size() <= 24
+          && request.resource.data.bid is int && request.resource.data.bid <= 10000000
+          && request.resource.data.bid > resource.data.bid
+          && request.resource.data.bid >= resource.data.startPrice
+          && request.resource.data.bids == resource.data.bids + 1
+          && request.resource.data.endsAt is int
+          && request.resource.data.endsAt >= resource.data.endsAt
+          && (request.resource.data.endsAt == resource.data.endsAt || request.resource.data.endsAt <= request.time.toMillis() + 120000)
+          && getAfter(/databases/$(database)/documents/auctionHolds/$(auctionId + '_' + request.auth.uid)).data.amount == request.resource.data.bid
+          && getAfter(/databases/$(database)/documents/auctionHolds/$(auctionId + '_' + request.auth.uid)).data.settled == false)
+        || (resource.data.status == 'open' && request.auth.uid == resource.data.sellerUid
+          && resource.data.bids == 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sellerPaid'])
+          && request.resource.data.status == 'cancelled' && request.resource.data.sellerPaid == true)
+        || (resource.data.status == 'open' && request.auth.uid == resource.data.sellerUid
+          && resource.data.sellerPaid == false
+          && request.time.toMillis() >= resource.data.endsAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerPaid'])
+          && request.resource.data.sellerPaid == true));
+      allow delete: if false;
+    }
+
+    match /auctionHolds/{holdId} {
+      function holdAuction() {
+        return /databases/$(database)/documents/auctions/$(resource.data.auctionId);
+      }
+      function holdShape(d) {
+        return d.keys().hasOnly(['uid', 'auctionId', 'amount', 'settled', 'at'])
+          && d.keys().hasAll(['uid', 'auctionId', 'amount', 'settled', 'at'])
+          && d.uid == request.auth.uid
+          && d.auctionId is string && holdId == d.auctionId + '_' + request.auth.uid
+          && d.amount is int && d.amount >= 1 && d.amount <= 10000000
+          && d.at is int
+          && d.settled == false
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bidderUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bid == d.amount
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bids == get(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bids + 1;
+      }
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && holdShape(request.resource.data);
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && (
+        holdShape(request.resource.data)
+        || (resource.data.settled == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settled'])
+          && request.resource.data.settled == true
+          && (get(holdAuction()).data.bidderUid != request.auth.uid
+            || request.time.toMillis() >= get(holdAuction()).data.endsAt
+            || get(holdAuction()).data.status != 'open')));
+      allow delete: if false;
+    }
+
     // Skin Trades (SkinTrade.js, 2026-11-23): Kirka-style /trade in Global
     // chat. The doc id is the 5-digit trade code. Anyone reads; the poster
     // creates it open. Then only these moves: someone else accepts (open ->
@@ -1883,6 +1969,121 @@ export async function claimMarketSale(listingId, uid) {
     if (!d || d.status !== 'sold' || d.claimed !== false || d.sellerUid !== uid) return null
     tx.update(ref, { claimed: true })
     return { ...d, id: listingId }
+  })
+}
+
+// Auction House (AuctionHouse.js, see the auctions / auctionHolds rules
+// above). Each move is a transaction that returns what happened, or null
+// if it couldn't (ended, outbid, not yours).
+export async function createAuction(uid, sellerName, skinId, startPrice, endsAt) {
+  if (switchedOff('market')) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(fsMod.collection(db, 'auctions'))
+  await fsMod.setDoc(ref, {
+    sellerUid: uid, sellerName, skinId, startPrice, bid: 0, bidderUid: '', bidderName: '', bids: 0,
+    createdAt: Date.now(), endsAt, status: 'open', sellerPaid: false,
+  })
+  return ref.id
+}
+
+// Open auctions still running: one range filter + orderBy on the same
+// field (no composite index needed); cancelled ones are dropped here.
+export async function fetchOpenAuctions() {
+  if (switchedOff('market', { quiet: true })) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('endsAt', '>', Date.now()), fsMod.orderBy('endsAt'), fsMod.limit(200))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((a) => a.status === 'open')
+}
+
+export async function getAuction(id) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'auctions', id))
+  return snap.exists() ? { ...snap.data(), id } : null
+}
+
+// Bid: the auction and my hold change together. Returns { auction (after),
+// was (my coins already held here, not collected yet) } or null.
+export async function placeAuctionBid(id, uid, name, amount, nextEndsAt) {
+  if (switchedOff('market')) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  const holdRef = fsMod.doc(db, 'auctionHolds', `${id}_${uid}`)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const holdSnap = await tx.get(holdRef)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid === uid || a.bidderUid === uid) return null
+    if (Date.now() >= a.endsAt || amount <= a.bid || amount < a.startPrice) return null
+    const h = holdSnap.exists() ? holdSnap.data() : null
+    const was = h && h.settled === false ? Number(h.amount) || 0 : 0
+    const endsAt = Math.max(a.endsAt, nextEndsAt(a.endsAt))
+    const after = { bid: amount, bidderUid: uid, bidderName: name, bids: (a.bids || 0) + 1, endsAt }
+    tx.update(ref, after)
+    tx.set(holdRef, { uid, auctionId: id, amount, settled: false, at: Date.now() })
+    return { auction: { ...a, ...after, id }, was }
+  })
+}
+
+export async function cancelAuction(id, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid !== uid || a.bids !== 0) return null
+    tx.update(ref, { status: 'cancelled', sellerPaid: true })
+    return { ...a, id }
+  })
+}
+
+// My auctions that ended and haven't paid me yet (two equality filters).
+export async function fetchMyUnpaidAuctions(uid) {
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('sellerUid', '==', uid), fsMod.where('sellerPaid', '==', false))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+}
+
+// Returns the auction if this call flipped sellerPaid (only once).
+export async function collectAuctionAsSeller(id, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid !== uid || a.sellerPaid !== false || Date.now() < a.endsAt) return null
+    tx.update(ref, { sellerPaid: true })
+    return { ...a, id }
+  })
+}
+
+// My holds not collected yet (two equality filters).
+export async function fetchMyAuctionHolds(uid) {
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctionHolds'), fsMod.where('uid', '==', uid), fsMod.where('settled', '==', false))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+}
+
+// Collects one hold: { kind: 'won' | 'refund', amount, auction } if this
+// call flipped it, null if it isn't ready (still on top and running) or
+// was already collected.
+export async function collectAuctionHold(auctionId, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', auctionId)
+  const holdRef = fsMod.doc(db, 'auctionHolds', `${auctionId}_${uid}`)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const holdSnap = await tx.get(holdRef)
+    const a = snap.exists() ? snap.data() : null
+    const h = holdSnap.exists() ? holdSnap.data() : null
+    if (!a || !h || h.settled !== false) return null
+    const over = Date.now() >= a.endsAt || a.status !== 'open'
+    const top = a.bidderUid === uid
+    if (top && !over) return null
+    tx.update(holdRef, { settled: true })
+    return { kind: top && a.status === 'open' ? 'won' : 'refund', amount: Number(h.amount) || 0, auction: { ...a, id: auctionId } }
   })
 }
 

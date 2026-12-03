@@ -2125,3 +2125,65 @@ html #quests-panel .perk-option.quest-card.sp-tier:disabled:not(.sp-got) { opaci
   background: radial-gradient(circle at 35% 35%, #fff3b0, #f2a516 60%, #8a5a00);
   vertical-align: -1px;
 }
+
+/* Auction House (AuctionHouse.js, 2026-12-03): Commerce > Market >
+   Auctions - same cards as Buy Now plus time left and a lead/outbid tag. */
+#auction-view { width: min(760px, 100%); margin: 0 auto; }
+#auction-help { margin: 4px 0 0; font-size: 13px; line-height: 1.35; text-align: center; opacity: 0.8; }
+#auction-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: 150px;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#auction-grid .inv-skin-empty { grid-column: 1 / -1; text-align: center; }
+.auction-time {
+  position: absolute;
+  top: 28px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.auction-time.soon { background: #c0392b; }
+.auction-tag {
+  position: absolute;
+  top: 28px;
+  left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #5b6372;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.auction-card.lead .auction-tag { background: #2e9e57; }
+.auction-card.outbid .auction-tag { background: #c0392b; }
+.auction-card.owned { cursor: pointer; }
+#inv-skin-menu-auction { background: #8e44ad; }
+#trade-dialog-time-row { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.trade-dialog-time {
+  min-width: 58px;
+  padding: 6px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.trade-dialog-time.active { background: #f2b93b; border-color: #f2b93b; color: #1a1408; }
+html.ui-theme-old .trade-dialog-time { border-color: rgba(74, 44, 16, 0.5); }
+html.ui-theme-old .trade-dialog-time.active { background: #6b3f17; border-color: #6b3f17; color: #f3e3c2; }
+html.ui-theme-old .auction-time { background: rgba(74, 44, 16, 0.8); color: #f3e3c2; }
+html.ui-theme-old #auction-help { color: var(--old-ink, #2e1d0e); }
+html.ui-theme-clean .trade-dialog-time { border-color: var(--clean-line); color: var(--clean-fg); }
+html.ui-theme-clean .trade-dialog-time.active { background: var(--clean-fg); border-color: var(--clean-fg); color: var(--clean-bg); }
+html.ui-theme-clean .auction-time { background: var(--clean-fg); color: var(--clean-bg); }
+html.ui-theme-clean .auction-time.soon { background: #c0392b; color: #fff; }
+html.ui-theme-clean #auction-help { color: var(--clean-fg); }

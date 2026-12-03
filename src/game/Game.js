@@ -1008,6 +1008,7 @@ export class Game {
     this.invSkinMenuSell = document.getElementById('inv-skin-menu-sell')
     this.invSkinMenuLock = document.getElementById('inv-skin-menu-lock')
     this.invSkinMenuMarket = document.getElementById('inv-skin-menu-market')
+    this.invSkinMenuAuction = document.getElementById('inv-skin-menu-auction')
     this.tradeDialog = document.getElementById('trade-dialog')
     this.tradeDialogTitle = document.getElementById('trade-dialog-title')
     this.tradeDialogPriceRow = document.getElementById('trade-dialog-price-row')
@@ -2092,7 +2093,8 @@ export class Game {
 
   _tradeDialogPriceValue() {
     const n = Math.floor(Number(this.tradeDialogPrice.value))
-    return Number.isFinite(n) ? Math.max(1, Math.min(10000000, n)) : 1
+    const min = this._tradeDialogState?.min || 1
+    return Number.isFinite(n) ? Math.max(min, Math.min(10000000, n)) : min
   }
 
   _updateTradeDialogFee() { return InventoryUI._updateTradeDialogFee(this) }

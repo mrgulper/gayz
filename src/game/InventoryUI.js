@@ -28,6 +28,7 @@ import { renderGemPacks } from './ShopGems.js'
 import { buyAndSpin } from './CrateSpin.js'
 import { myGunSkin, paintGun } from './GunSkins.js'
 import { fitCommerceTabs } from './CommerceTabs.js'
+import * as Auctions from './AuctionHouse.js'
 
 // Inventory - homepage placeholder only for now, no functionality yet
 // (distinct from the in-game Tab inventory - #inventory-panel - which
@@ -95,6 +96,8 @@ export function _openMarketPanel(game) {
   game._renderShopMarket()
   game._loadMarketListings()
   game._claimMarketSales()
+  // Always opens on Buy Now; Auctions is the second view (AuctionHouse.js).
+  Auctions.showMarketView(game, 'buy')
   fitCommerceTabs()
 }
 
@@ -224,7 +227,10 @@ export function _afterTradeChange(game) {
     game._renderInventorySkins()
     game._renderInventorySkinPreview()
   }
-  if (game.marketPanel?.style.display !== 'none') game._renderShopMarket()
+  if (game.marketPanel?.style.display !== 'none') {
+    game._renderShopMarket()
+    Auctions.renderAuctions(game)
+  }
 }
 
 // One Kirka-style dialog for every trade action. mode: 'list' (price
@@ -235,6 +241,8 @@ export function _openTradeDialog(game, mode, opts) {
   const priceMode = mode === 'list'
   game.tradeDialogPriceRow.style.display = priceMode ? '' : 'none'
   game.tradeDialogFee.style.display = priceMode ? '' : 'none'
+  const timeRow = document.getElementById('trade-dialog-time-row')
+  if (timeRow) timeRow.style.display = 'none'
   game.tradeDialogAction.className = `trade-action-${mode}`
   if (priceMode) {
     game.tradeDialogPrice.value = String(opts.startPrice)
@@ -261,6 +269,7 @@ export function _closeTradeDialog(game) {
 }
 
 export function _updateTradeDialogFee(game) {
+  if (Auctions.isAuctionMode(game._tradeDialogState?.mode)) return Auctions.updateDialogFee(game)
   const fee = game._marketFee(game._tradeDialogPriceValue())
   game.tradeDialogFee.textContent = t('marketFee', { fee: fee.toLocaleString() })
 }
@@ -268,7 +277,7 @@ export function _updateTradeDialogFee(game) {
 export function _stepTradeDialogPrice(game, dir) {
   const p = game._tradeDialogPriceValue()
   const step = p >= 100000 ? 10000 : p >= 10000 ? 1000 : p >= 1000 ? 100 : 10
-  game.tradeDialogPrice.value = String(Math.max(1, Math.min(10000000, p + dir * step)))
+  game.tradeDialogPrice.value = String(Math.max(game._tradeDialogState?.min || 1, Math.min(10000000, p + dir * step)))
   game._updateTradeDialogFee()
 }
 
@@ -281,6 +290,7 @@ export async function _confirmTradeDialog(game) {
     else if (st.mode === 'list') await game._listSkinOnMarket(st.id, game._tradeDialogPriceValue())
     else if (st.mode === 'buy') await game._buyMarketListing(st.listing)
     else if (st.mode === 'cancel') await game._cancelMarketListing(st.listing)
+    else if (Auctions.isAuctionMode(st.mode)) await Auctions.confirmDialog(game, st)
   } finally {
     game._closeTradeDialog()
   }
@@ -370,6 +380,7 @@ export async function _cancelMarketListing(game, listing) {
 export async function _claimMarketSales(game) {
   if (game._claimingMarketSales || (!game.__marketBackendForTests && !CloudSync.isConfigured())) return
   game._claimingMarketSales = true
+  Auctions.collectAuctions(game)
   try {
     await game._authReadyPromise
     const uid = game._cloudUid
@@ -513,7 +524,7 @@ export function _openInventorySkinMenu(game, card) {
   // A locked card can't be traded either (Unlock first).
   const locked = _isSkinLocked(game, kind, id)
   const tradable = !!entry?.sell && owned > 0 && !locked
-  for (const [btn, key] of [[game.invSkinMenuMarket, 'marketListBtn'], [game.invSkinMenuSell, 'marketSellBtn']]) {
+  for (const [btn, key] of [[game.invSkinMenuMarket, 'marketListBtn'], [game.invSkinMenuAuction, 'ahAuctionBtn'], [game.invSkinMenuSell, 'marketSellBtn']]) {
     if (!btn) continue
     btn.textContent = t(key)
     btn.classList.toggle('locked', !tradable)
