@@ -1542,7 +1542,30 @@ test('the Vault Heist, the Theme Park, the Time Machine and Werewolf Night', asy
     out.carouselRideBobs = Math.max(...ys) - Math.min(...ys) > 0.3 && Math.min(...ys) > P.y + 1
     for (let i = 0; i < 300 && K.ride; i++) K._rideStep(0.1)
     out.carouselOff = !K.ride && !s._ride && Math.hypot(tm.pos.x - (K.park.x + 5), tm.pos.z - (K.park.z + 5.5)) > 3.5
+    // Water Slide (2026-12-03): climb the ladder, slide down faster and faster, splash in the pool.
+    const WS = K.slide
+    out.slideBuilt = !!WS._water && WS.length() > 20 && WS.point(0).y > WS.point(1).y + 6
+    const f = WS.foot()
+    tm.pos.set(K.park.x + f.x, P.y, K.park.z + f.z)
+    out.slideOn = K.use() && K.ride?.kind === 'slide'
+    let slideTop = 0
+    let lastV = 0
+    let faster = true
+    for (let i = 0; i < 400 && K.ride; i++) {
+      K._rideStep(0.05)
+      if (s._ride) slideTop = Math.max(slideTop, s._ride.y)
+      if (K.ride?.phase === 'slide') {
+        if (K.ride.v < lastV) faster = false
+        lastV = K.ride.v
+      }
+    }
+    out.slideClimbed = slideTop > P.y + 7 && faster && lastV > 5
+    const pool = WS.pool()
+    out.slideSplash = !K.ride && !s._ride && WS._drops.length > 0 && Math.hypot(tm.pos.x - (K.park.x + pool.x), tm.pos.z - (K.park.z + pool.z)) > 1.7
+    WS.update(2)
+    out.slideDropsGone = WS._drops.length === 0
     K.clear()
+    out.slideCleared = !WS._water && !WS._dropMat
     out.carouselCleared = !C._rotor && !C._out
     out.parkGone = !bm.getBlockAt(P.x - 15, P.y, P.z)
     // Time Machine: craft, put down, need a pass, go to the Ice Age, home.

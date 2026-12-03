@@ -56,7 +56,7 @@ const SPECIAL_SAMPLES = {
   warn: ['ui_error', 0.9, 0.6], thud: ['sp_thud', 1, 0.8], clank: ['sp_clank', 1, 0.7], crumble: ['sp_crumble', 0.9, 0.8],
   zap: ['sp_zap', 1, 0.6], jetpack: ['sp_jetpack', 1, 0.5], hum: ['sp_hum', 1, 0.5], turret: ['shot_rifle', 1.25, 0.35, 0.15],
   snowSplat: ['foot_snow', 1, 0.8], snowThrow: ['swing', 1.5, 0.4], chatPing: ['ui_ping', 1.2, 0.5],
-  detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35],
+  detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35], bigSplash: ['splash', 0.8, 0.9],
   pebbleTick: ['sp_clank', 1.9, 0.25],
 }
 // Emote sounds (Emotes.js, 2026-11-20): [sound, rate, gain], or a
