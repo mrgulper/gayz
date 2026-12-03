@@ -5130,3 +5130,115 @@ test('Cooking Contest', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Relay Race (2026-12-03, PartyRelay.js): Red vs Blue run legs of a sky
+// track and pass a baton at the yellow lines; first to win 3 heats wins.
+test('Relay Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'relayRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies && P.teams === true
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 270
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.order = P.order.r.length === 3 && P.order.b.length === 3 && P.carrier.r === P.order.r[0] && P.carrier.b === P.order.b[0]
+    // The track: lanes, start line, a yellow line per leg, hurdles, finish.
+    const bk = (x, y, z) => s.bm.getBlockAt(x, y, z)
+    const sx = Math.floor(P.startX)
+    const line1 = Math.floor(P.lineX('r', 1))
+    out.track = bk(sx + 5, Y, h.z - 2) === 'orangeterracotta' && bk(sx, Y, h.z - 2) === 'whiteconcrete' && bk(line1, Y, h.z - 2) === 'yellowconcrete' && bk(sx - 2, Y, h.z - 2) === 'redconcrete' && bk(sx - 2, Y, h.z + 2) === 'blueconcrete' && bk(sx + 5, Y + 1, h.z) === 'glass' && /concrete/.test(bk(Math.floor(P.finishX), Y, h.z - 2))
+    const hx = Math.floor(P.lineX('r', 0) + (80 / 3) * 0.4)
+    out.hurdles = bk(hx, Y + 1, h.z - 3) === 'whiteconcrete' && bk(hx, Y + 1, h.z - 1) === 'whiteconcrete' && !bk(hx, Y + 2, h.z - 2)
+    out.noBlocks = P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x + 3, Y + 1, h.z - 2, 'oakplanks')
+    // The countdown: everyone frozen, then the first runners go.
+    out.countdown = P.gap > 0 && P.frozen(P.order.r[0]) && /Heat 1/.test(P.hud())
+    P.run(pm._people(), P.gap + 0.01)
+    out.go = P.gap === 0 && !P.frozen(P.order.r[0]) && P.frozen(P.order.r[1]) && P.frozen(P.order.r[2])
+    // The team I'm not on is all bots: they're used below.
+    const O = pm.myTeam === 'r' ? 'b' : 'r'
+    // The bots: the holder runs for the next line, the others wait.
+    const firstBot = P.order[O].map((id) => pm.bots.get(id))
+    const goal0 = P.botGoal(firstBot[0])
+    out.botRun = goal0.x > P.lineX(O, 1) && !goal0.stay && P.botGoal(firstBot[1]).stay === true && P.botSpeed(firstBot[1]) === 0
+    // Crossing the yellow line passes the baton.
+    const ppl = () => pm._people()
+    const at = (id, x) => {
+      const b = pm.bots.get(id)
+      if (b) { b.x = x; b.z = P.laneZ(pm.teams.get(id)); b.y = Y + 1 }
+      else { s.bm.tryMode.pos.set(x, Y + 1, P.laneZ(pm.teams.get(id))) }
+    }
+    at(P.order[O][0], P.lineX(O, 1) - 3)
+    P.run(ppl(), 0.05)
+    out.notYet = P.leg[O] === 0 && P.carrier[O] === P.order[O][0]
+    at(P.order[O][0], P.lineX(O, 1) - 0.3)
+    P.run(ppl(), 0.05)
+    out.passed = P.leg[O] === 1 && P.carrier[O] === P.order[O][1] && !P.frozen(P.order[O][1]) && !P.frozen(P.order[O][0])
+    // The wrong lane doesn't count.
+    const c = pm.bots.get(P.order[O][1])
+    c.x = P.lineX(O, 2) + 0.5
+    c.z = P.laneZ(O === 'r' ? 'b' : 'r')
+    P.run(ppl(), 0.05)
+    out.ownLane = P.leg[O] === 1
+    // The last runner over the finish: that team wins the heat, heat 2 starts.
+    pm.score = { r: 0, b: 0 }
+    at(P.order[O][1], P.lineX(O, 2))
+    P.run(ppl(), 0.05)
+    at(P.order[O][2], P.finishX + 0.2)
+    P.run(ppl(), 0.05)
+    out.heat = pm.score[O] === 1 && P.heat === 2 && P.leg[O] === 0 && P.gap > 0 && P.lastWin === O && pm.phase === 'play'
+    out.reset = Math.abs(firstBot[2].x - P.spotOf(O, 2).x) < 0.01 && Math.abs(firstBot[0].x - P.spotOf(O, 0).x) < 0.01
+    // The bots really run a heat: over the hurdles to the finish.
+    const other = O
+    P.run(ppl(), P.gap + 0.01)
+    const before = pm.score[other] || 0
+    let tSec = 0
+    for (; tSec < 60 && (pm.score[other] || 0) === before && pm.phase === 'play'; tSec += 0.05) pm.update(0.05)
+    out.botsFinish = (pm.score[other] || 0) === before + 1
+    out.botTime = tSec > 8 && tSec < 40
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = { order: [...P.order.r], leg: P.leg.b, heat: P.heat, gap: P.gap, carrier: P.carrier.r }
+    P.order = { r: [], b: [] }
+    P.leg = { r: 0, b: 0 }
+    P.carrier = { r: '', b: '' }
+    P.heat = 1
+    P.apply(snap.x)
+    out.snap = P.order.r.join() === was.order.join() && P.leg.b === was.leg && P.heat === was.heat && Math.abs(P.gap - was.gap) < 0.11 && P.carrier.r === was.carrier
+    P.apply({ ro: [['<bad>'], 5], rl: ['x', 99], rc: [5, '!'], rg: 'no', rh: -3, rw: 'q' })
+    out.badSnap = P.order.r.length === 0 && P.leg.r === 0 && P.leg.b === 8 && P.carrier.r === '' && P.gap === 0 && P.heat === 1 && P.lastWin === ''
+    P.apply(snap.x)
+    out.hud = /3/.test(P.hud()) && P.startText().length > 20
+    // Time up with the heats tied: whoever is further along wins.
+    pm.score = { r: 1, b: 1 }
+    P.gap = 0
+    P.leg = { r: 2, b: 0 }
+    P.carrier = { r: P.order.r[2], b: P.order.b[0] }
+    P.timeUp()
+    out.timeUp = pm.phase === 'end' && pm.winner === 'r'
+    // First to 3 heats wins.
+    pm.phase = 'play'
+    pm.winner = ''
+    pm.score = { r: 0, b: 2 }
+    P.gap = 0
+    P.leg = { r: 0, b: 2 }
+    P.carrier.b = P.order.b[2]
+    at(P.order.b[2], P.finishX + 0.3)
+    P.run(ppl(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === 'b'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
