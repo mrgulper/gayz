@@ -1724,3 +1724,76 @@ test('Blackout Nights: power cut, flashlight battery, zombies follow the beam', 
     back: true, overlayOff: true, partyNo: true,
   })
 })
+
+// Leg Shots (2026-12-03, sixth idea list #3): a gun hit on a zombie's legs
+// does a bit less damage, but enough leg damage makes it fall and crawl -
+// slow, low, synced to server guests; guests' leg hits reach the host.
+test('Leg Shots: shot legs make a zombie fall and crawl slowly', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    const B = s.B
+    const out = {}
+    // Up in the sky so no block is in the way; aim at a height on a zombie.
+    const Y = 150
+    const make = (x) => {
+      const z = s._extraZombie(x, Y, 8.5, null)
+      z.x = x; z.y = Y; z.z = 8.5
+      z.health = z.maxHealth = 100000
+      return z
+    }
+    const fire = (x, h) => {
+      bm.camera.position.set(x * B, (Y + h) * B, 0.5 * B)
+      bm.camera.lookAt(x * B, (Y + h) * B, 8.5 * B)
+      bm.camera.updateMatrixWorld()
+      s._nextShotAt = 0
+      s.shoot()
+    }
+    const legZ = make(0.5)
+    const bodyZ = make(20.5)
+    fire(0.5, 0.3)
+    fire(20.5, 1.1)
+    const legDmg = 100000 - legZ.health
+    const bodyDmg = 100000 - bodyZ.health
+    out.legHurt = legDmg > 0
+    out.lessThanBody = legDmg < bodyDmg && Math.abs(legDmg / bodyDmg - 0.75) < 0.01
+    out.legCounted = Math.abs(legZ.legDmg - legDmg) < 0.01 && !bodyZ.legDmg
+    out.notYet = !legZ.crawl
+    // Enough leg damage (a quarter of its health): down it goes.
+    legZ.maxHealth = legDmg * 2
+    fire(0.5, 0.3)
+    out.crawls = legZ.crawl === true && legZ.tall < 0.5 && legZ.body.rotation.x > 1
+    out.tagLow = legZ.tag.position.y < 1.5 * B
+    // Crawling: slower than a walking one (same frame, same everything).
+    for (const z of [legZ, bodyZ]) { z.vx = 0; z.vz = 0; z.heard = 0 }
+    const p = { x: 10.5, y: Y, z: 30, remote: null }
+    s._updateZombie(legZ, 0.05, p, 3)
+    s._updateZombie(bodyZ, 0.05, p, 3)
+    out.slower = Math.hypot(legZ.vx, legZ.vz) < Math.hypot(bodyZ.vx, bodyZ.vz) * 0.5
+    // Its legs can't be shot again; the snapshot tells guests.
+    out.noMoreLegs = !s.legs.hit(legZ, 1e9) && legZ.crawl
+    out.snap = s.zombieSnapshot()[`z${legZ.id}`].cr === 1 && !s.zombieSnapshot()[`z${bodyZ.id}`].cr
+    // A guest's leg hit reaches the host.
+    const guestZ = make(40.5)
+    guestZ.maxHealth = 100
+    s._applyRemoteHits([{ id: `z${guestZ.id}`, dmg: 30, leg: 1 }])
+    out.guestLeg = guestZ.crawl === true
+    // Bosses have no legs to shoot.
+    out.bossNo = !s.legs.hit({ ...bodyZ, boss: true, crawl: false }, 1e9)
+    return out
+  })
+  expect(r).toEqual({
+    legHurt: true, lessThanBody: true, legCounted: true, notYet: true, crawls: true, tagLow: true,
+    slower: true, noMoreLegs: true, snap: true, guestLeg: true, bossNo: true,
+  })
+})

@@ -27,6 +27,7 @@ export default {
   playStatAmmo: '弹药',
   playStatNoise: '噪音',
   loudGunsTip: '枪声很响！圈内的僵尸听到了，正冲过来。安静的枪传得没那么远。',
+  legShotTip: '打中腿了！它摔倒了，现在只能爬行——又慢又贴着地面。',
   actionFlashlight: '手电筒（停电之夜）',
   blackoutStart: '停电了！小镇断电。按 {key:flashlight} 打开手电筒——但僵尸会追着光束来。',
   blackoutEnd: '天亮了，电来了。',

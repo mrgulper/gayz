@@ -6,6 +6,7 @@ import { audioEngine } from './Audio.js'
 import { BEGINNER_WEAPON, BIG_HIT, CLEAVE_COS, CORPSE_BURN_S, HEAD_MULT, ZOMBIE_HALF, ZOMBIE_HEIGHT } from './BuildSurvival.js'
 import { shakeScale } from './GraphicsSettings.js'
 import { SHOT_NOISE as HEIST_SHOT } from './Heist.js'
+import { LEG_DAMAGE, isLegHit } from './LegShots.js'
 import { noiseBar } from './LoudGuns.js'
 import { COMING_SOON_WEAPONS, PLAY_WEAPONS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { playMyHitSound } from './SoundPacks.js'
@@ -291,6 +292,7 @@ export function shoot(surv) {
   const hits = new Map()
   const add = (z, amount) => hits.set(z, (hits.get(z) || 0) + amount)
   let anyHead = false
+  const legHits = new Set()
   const box = new THREE.Box3()
   const hitPoint = surv._v
   let impact = null
@@ -341,7 +343,10 @@ export function shoot(surv) {
       box.max.set((z.x + half) * B, (z.y + height) * B, (z.z + half) * B)
       if (!ray.intersectBox(box, hitPoint)) continue
       const d = hitPoint.distanceTo(ray.origin)
-      if (d < reach) onRay.push({ z, d, head: hitPoint.y / B > z.y + height * 0.76 })
+      if (d < reach) {
+        const head = hitPoint.y / B > z.y + height * 0.76
+        onRay.push({ z, d, head, leg: !head && isLegHit(z, hitPoint.y / B, height) })
+      }
     }
     onRay.sort((a, b) => a.d - b.d)
     const struck = onRay.slice(0, w.pierce || 1)
@@ -351,7 +356,9 @@ export function shoot(surv) {
         surv.bingo?.note('headshot')
         anyHead = true
       }
-      add(hit.z, damage * (hit.head ? HEAD_MULT * (surv.cfg?.headshotMult ?? 1) : 1))
+      // Leg Shots (LegShots.js): a bit less damage, but it may fall and crawl.
+      if (hit.leg) legHits.add(hit.z)
+      add(hit.z, damage * (hit.head ? HEAD_MULT * (surv.cfg?.headshotMult ?? 1) : hit.leg ? LEG_DAMAGE : 1))
     }
     if (struck.length) {
       if (!impact) impact = ray.at(struck[0].d, new THREE.Vector3())
@@ -423,10 +430,13 @@ export function shoot(surv) {
     // On a server and not the host: the host's zombie takes the hit
     // (and tells me if I killed it); here it just flashes.
     if (surv.net && !surv.net.isHost) {
-      surv.net.queueHit(`z${z.id}`, amount)
+      surv.net.queueHit(`z${z.id}`, amount, legHits.has(z) ? { leg: 1 } : null)
       z.flash = 0.12
       surv._bleedZombie(z)
-    } else surv.damageZombie(z, amount, center.direction)
+    } else {
+      surv.damageZombie(z, amount, center.direction)
+      if (legHits.has(z)) surv.legs?.hit(z, amount)
+    }
     biggest = Math.max(biggest, amount)
     if (!surv.zombies.includes(z)) {
       killed = true

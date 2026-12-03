@@ -62,3 +62,10 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Battery (guessed): 75 s on from full, 150 s to charge while off, full at sunrise; flickers under 15%.
 - Zombies (host's own torch only; remote players always chased): torch off -> past 8 blocks they lose you, walk to `zb.seenAt`, then stand (`target()` hook in `_updateWorld`). A heard shot (LoudGuns `heard`) finds you again. Torch on -> every 0.4 s zombies within 12 blocks or in the beam (30 blocks, 0.45 rad) get `heard` 1.2 s = rush in.
 - Test: zombies "Blackout Nights: power cut, flashlight battery, zombies follow the beam".
+
+## Leg Shots (2026-12-03, sixth idea list #3)
+- `src/game/LegShots.js`, owned by BuildSurvival (`survival.legs`). Only zombies with a batched/shiny `body` and not bosses (`hasLegs`); early placeholder box zombies, skeletons and monster kinds are skipped.
+- `SurvivalGuns.shoot`: a ray hit below `LEG_PART` (0.38) of its height (and not a head) = leg hit, x`LEG_DAMAGE` (0.75). After the damage, `legs.hit` adds to `z.legDmg`; at `CRIPPLE_AT` (0.25) of `maxHealth` -> `cripple`: `z.crawl`, `z.tall` 0.45 (hitbox + tag), body tipped forward (rotation.x 1.35), `poseCrawl` arms reach past the head each frame (both `_updateZombie` and guests' mirrored zombies).
+- Speed x`CRAWL_SPEED` (0.35) in `_updateZombie`. Guessed numbers: 0.75 / 0.25 / 0.35.
+- Servers: guests `queueHit(id, dmg, { leg: 1 })` -> host `_applyRemoteHits` calls `legs.hit`; snapshot `cr: 1` -> guests `cripple`.
+- Test: zombies "Leg Shots: shot legs make a zombie fall and crawl slowly".

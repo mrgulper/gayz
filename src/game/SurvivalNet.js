@@ -5,6 +5,7 @@ import { COIN_PER_WAVE } from './BuildCamp.js'
 import { WAVE_BREAK, ZOMBIE_HEIGHT, kindOf } from './BuildSurvival.js'
 import { poseZombieLimbs } from './FunnyZombies.js'
 import { cleanKillEffect } from './KillEffects.js'
+import { poseCrawl } from './LegShots.js'
 import { ahead, setTarget } from './NetSmooth.js'
 import { customLook, fromCode } from './ZombieMaker.js'
 import { t } from './i18n.js'
@@ -13,7 +14,7 @@ import { t } from './i18n.js'
 export function zombieSnapshot(surv) {
   const out = {}
   for (const z of surv.zombies) {
-    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}) }
+    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}) }
   }
   return out
 }
@@ -50,6 +51,8 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     // Tiny from someone's Shrink Ray (ShrinkRay.js).
     surv.shrinkRay?.fromSnapshot(z, !!d.sk)
     z.kfx = cleanKillEffect(d.fx)
+    // Shot in the legs, now crawling (LegShots.js).
+    if (d.cr && !z.crawl) surv.legs?.cripple(z)
   }
   for (const z of [...surv.zombies]) {
     if (seen.has(z.id)) continue
@@ -105,7 +108,8 @@ export function _updateMirroredZombies(surv, dt) {
     const swing = Math.sin(z.walk) * Math.min(1, moveLen / 2) * 0.7
     if (z.body) {
       const bob = poseZombieLimbs(z.body.limbPivots, swing, z.shine === 'disco', performance.now() / 1000, z.id)
-      z.body.position.y = z.bodyY + bob * z.body.scale.y
+      z.body.position.y = z.bodyY + (z.crawl ? 0 : bob) * z.body.scale.y
+      if (z.crawl) poseCrawl(z, swing)
     }
     if (z.flash > 0) z.flash -= dt
     const red = z.flash > 0 ? 0.6 : 0
@@ -177,7 +181,11 @@ export function _applyRemoteHits(surv, hits) {
     }
     // A guest's snowball (Snowballs.js) freezes it as well.
     if (z && h.freeze) surv.snowballs?.freeze(z)
-    if (z) surv.damageZombie(z, Number(h.dmg) || 0, null, h.by)
+    if (z) {
+      surv.damageZombie(z, Number(h.dmg) || 0, null, h.by)
+      // A guest's leg shot (LegShots.js).
+      if (h.leg) surv.legs?.hit(z, Number(h.dmg) || 0)
+    }
   }
 }
 

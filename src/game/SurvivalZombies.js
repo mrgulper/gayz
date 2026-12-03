@@ -25,6 +25,7 @@ import { MONSTER_KINDS, REALM_KINDS, makeMonster } from './ZombieKinds.js'
 import { CUSTOM_CHANCE, customLook, customTagMaterial, makeCustomMonster, pickWaveDesign, traitsOf } from './ZombieMaker.js'
 import { NAME_COUNT, TAG_H, TAG_W, ZOMBIE_SHINES, ZOMBIE_TIERS, animateShineFx, glowShineBody, pulseShines, pulseZombieGlows, rollZombieName, rollZombieShine, rollZombieTier, shineBody, shineCoins, shineTagMaterial, zombieGlow, zombieShineFx, zombieTagMaterial } from './ZombieNames.js'
 import { t } from './i18n.js'
+import { CRAWL_SPEED, poseCrawl } from './LegShots.js'
 import { HEARD_RUSH } from './LoudGuns.js'
 
 // Settings > Graphics > Blood: goo out of a hit zombie's middle.
@@ -583,6 +584,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     zb.heard -= dt
     speed *= HEARD_RUSH
   }
+  // Shot in the legs: crawling (LegShots.js).
+  if (zb.crawl) speed *= CRAWL_SPEED
   // Out in Shrinking Zone's toxic fog they run faster (ShrinkZone.js).
   if (surv.zone) speed *= surv.zone.zombieMult(zb)
   if (zb.burn > 0) {
@@ -769,7 +772,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   if (zb.body) {
     // The Disco Zombie dances (FunnyZombies.js).
     const bob = poseZombieLimbs(zb.body.limbPivots, swing, zb.shine === 'disco', performance.now() / 1000, zb.id)
-    zb.body.position.y = zb.bodyY + bob * zb.body.scale.y
+    zb.body.position.y = zb.bodyY + (zb.crawl ? 0 : bob) * zb.body.scale.y
+    if (zb.crawl) poseCrawl(zb, swing)
   }
   if (zb.flash > 0) zb.flash -= dt
   const red = zb.flash > 0 ? 0.6 : 0
