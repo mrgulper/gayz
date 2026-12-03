@@ -22,6 +22,8 @@ export default {
   playStatDamage: 'नुकसान',
   playStatFireRate: 'फ़ायर रेट',
   playStatAmmo: 'गोलियाँ',
+  playStatNoise: 'शोर',
+  loudGunsTip: 'तेज़ गोली! घेरे के अंदर के ज़ॉम्बी ने सुन लिया और दौड़कर आ रहे हैं। शांत बंदूकें कम सुनाई देती हैं।',
   weaponAwp: 'फ़ारसाइट',
   weaponRevolver: 'आउटलॉ',
   weaponGpmg: 'बुलडॉग',

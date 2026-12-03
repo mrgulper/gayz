@@ -22,6 +22,8 @@ export default {
   playStatDamage: 'Daño',
   playStatFireRate: 'Cadencia',
   playStatAmmo: 'Munición',
+  playStatNoise: 'Ruido',
+  loudGunsTip: '¡Disparo fuerte! Los zombis dentro del anillo lo oyeron y vienen corriendo. Las armas silenciosas se oyen menos.',
   weaponAwp: 'Largavista',
   weaponRevolver: 'Forajido',
   weaponGpmg: 'Bulldog',

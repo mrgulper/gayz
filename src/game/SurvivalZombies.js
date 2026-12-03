@@ -25,6 +25,7 @@ import { MONSTER_KINDS, REALM_KINDS, makeMonster } from './ZombieKinds.js'
 import { CUSTOM_CHANCE, customLook, customTagMaterial, makeCustomMonster, pickWaveDesign, traitsOf } from './ZombieMaker.js'
 import { NAME_COUNT, TAG_H, TAG_W, ZOMBIE_SHINES, ZOMBIE_TIERS, animateShineFx, glowShineBody, pulseShines, pulseZombieGlows, rollZombieName, rollZombieShine, rollZombieTier, shineBody, shineCoins, shineTagMaterial, zombieGlow, zombieShineFx, zombieTagMaterial } from './ZombieNames.js'
 import { t } from './i18n.js'
+import { HEARD_RUSH } from './LoudGuns.js'
 
 // Settings > Graphics > Blood: goo out of a hit zombie's middle.
 export function _bleedZombie(surv, z) {
@@ -577,6 +578,11 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   speed *= surv.camp?.mayor?.zombieSpeed() ?? 1
   // The team's live Zombie Speed tuning (LiveConfig.js tune).
   speed *= tune('zombieSpeed')
+  // Heard a shot (LoudGuns.js): rushing in for a few seconds.
+  if (zb.heard > 0) {
+    zb.heard -= dt
+    speed *= HEARD_RUSH
+  }
   // Out in Shrinking Zone's toxic fog they run faster (ShrinkZone.js).
   if (surv.zone) speed *= surv.zone.zombieMult(zb)
   if (zb.burn > 0) {

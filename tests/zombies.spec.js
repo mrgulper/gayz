@@ -1543,3 +1543,103 @@ test('Hedge Maze: daily layout, way in, clock, prize in the middle, goes away', 
   })
   expect(r).toEqual({ sameDay: true, newDay: true, allReachable: true, walled: true, built: true, event: true, clock: true, prize: true, saved: true, pillGone: true, again: true, ends: true, gone: true, townSafe: true, worldEvent: true, eventGone: true })
 })
+
+// Loud Guns (2026-12-03, sixth idea list #1): zombies in earshot of a shot
+// rush in, quiet guns carry less, a noise ring shows on the ground, the
+// picker has a Noise bar, and party modes are left out.
+test('Loud Guns: zombies hear shots, quiet vs loud guns, noise ring', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    for (let x = -40; x <= 40; x++) for (let z = -40; z <= 40; z++) if (x || z) bm.placeBlock(x, 0, z, 'grass', true)
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    const out = {}
+    // The picker shows a Noise bar on every gun card.
+    s._openWeaponPicker(true)
+    const cards = [...document.querySelectorAll('#play-weapon-pick [data-play-weapon]')]
+    out.noiseBars = cards.length > 0 && cards.every((c) => c.querySelectorAll('.pwp-bar').length === 4)
+    s._closeWeaponPicker()
+    const clear = () => {
+      for (const z of [...s.zombies]) s._removeZombie(z)
+      s.zombies = []
+    }
+    clear()
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    const L = s.loud
+    const p = s.bodyPos()
+    const near = s._extraZombie(p.x + 10, 1, p.z, null)
+    const far = s._extraZombie(p.x - 22, 1, p.z, null)
+    const veryFar = s._extraZombie(p.x, 1, p.z + 35, null)
+    near.x = p.x + 10; near.z = p.z
+    far.x = p.x - 22; far.z = p.z
+    veryFar.x = p.x; veryFar.z = p.z + 35
+    // Quiet gun (6 blocks): nobody 10+ blocks away hears it.
+    L.clear()
+    s.weaponId = 'suppressedsmg'
+    out.quietHeard = L.onShot('suppressedsmg')
+    out.quietRing = L._rings.length === 1 && L._rings[0].r === 6
+    // Normal gun (16): only the near one.
+    L.clear()
+    out.normalHeard = L.onShot('rifle')
+    out.nearHeard = near.heard > 0 && !(far.heard > 0)
+    // Loud gun (28): near and far, not the very far one; tip once.
+    L.clear()
+    near.heard = 0
+    out.loudHeard = L.onShot('shotgun')
+    out.veryFarDeaf = !(veryFar.heard > 0)
+    out.told = L._told
+    // Fast guns don't spam: a second shot right after makes no new ring.
+    L.onShot('shotgun')
+    out.throttled = L._rings.length === 1
+    // Melee, bow, slingshot, lasso: silent.
+    out.silent = ['melee', 'bow', 'slingshot', 'lasso'].every((id) => L.onShot(id) === 0)
+    // The ring grows, fades and goes away.
+    for (let i = 0; i < 20; i++) L.update(0.05)
+    out.ringGone = L._rings.length === 0
+    // A zombie that heard rushes: walks further in the same time.
+    clear()
+    const a = s._extraZombie(p.x + 12, 1, p.z, null)
+    const b = s._extraZombie(p.x - 12, 1, p.z, null)
+    a.x = p.x + 12; a.z = p.z; b.x = p.x - 12; b.z = p.z
+    a.rise = 0; b.rise = 0
+    a.heard = 10
+    const target = { x: p.x, y: p.y, z: p.z, remote: null }
+    for (let i = 0; i < 20; i++) {
+      s._updateZombie(a, 0.05, target, 2)
+      s._updateZombie(b, 0.05, target, 2)
+    }
+    out.rushMoved = 12 - Math.abs(a.x - p.x)
+    out.calmMoved = 12 - Math.abs(b.x - p.x)
+    // Party modes are left out.
+    L.clear()
+    s.party = {}
+    out.partyHeard = L.onShot('shotgun')
+    out.partyRing = L._rings.length
+    s.party = null
+    s.stop?.()
+    return out
+  })
+  expect(r.noiseBars).toBe(true)
+  expect(r.quietHeard).toBe(0)
+  expect(r.quietRing).toBe(true)
+  expect(r.normalHeard).toBe(1)
+  expect(r.nearHeard).toBe(true)
+  expect(r.loudHeard).toBe(2)
+  expect(r.veryFarDeaf).toBe(true)
+  expect(r.told).toBe(true)
+  expect(r.throttled).toBe(true)
+  expect(r.silent).toBe(true)
+  expect(r.ringGone).toBe(true)
+  expect(r.rushMoved).toBeGreaterThan(r.calmMoved * 1.15)
+  expect(r.partyHeard).toBe(0)
+  expect(r.partyRing).toBe(0)
+})

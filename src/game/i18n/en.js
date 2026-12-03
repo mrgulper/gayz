@@ -382,6 +382,8 @@ export default {
   playStatDamage: 'Damage',
   playStatFireRate: 'Fire rate',
   playStatAmmo: 'Ammo',
+  playStatNoise: 'Noise',
+  loudGunsTip: 'Loud shot! Zombies inside the ring heard it and are rushing in. Quiet guns carry less.',
   weaponAwp: 'Farsight',
   weaponRevolver: 'Outlaw',
   weaponGpmg: 'Bulldog',
