@@ -4795,3 +4795,132 @@ test('Zombie Volleyball', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Tightrope Walk (2026-12-02, PartyTightrope.js): walk your own rope over the
+// void, wind gusts push you sideways, fall = back to the last post, first
+// across wins.
+test('Tightrope Walk', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'tightropeWalk'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 236
+    const SEG = 14
+    const LEN = 56
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    const bots = [...pm.bots.values()]
+    const tm = s.bm.tryMode
+    out.lanes = me >= 0 && bots.length > 0 && bots.every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    P.draw(0)
+    out.pads = s.bm.getBlockAt(x0, Y, z0) === 'quartz' && s.bm.getBlockAt(x0, Y, z0 - SEG) === 'oakplanks' && s.bm.getBlockAt(x0, Y, z0 - LEN) === 'quartz' && !s.bm.getBlockAt(x0, Y, z0 - 7)
+    out.noBlocks = P.protects(x0, Y + 3, z0 - 7) && !s.placeBlockAt(x0, Y + 1, z0 - 7, 'oakplanks')
+    out.slow = P.speed() > 0 && P.speed() < 1
+    for (const b of bots) b.skill = 1
+    // Find a calm moment and a gust (the same wind on every screen).
+    let calm = -1
+    let gust = -1
+    for (let c = 0.5; c < 140 && (calm < 0 || gust < 0); c += 0.05) {
+      pm.left = 150 - c
+      const w = P.wind()
+      if (calm < 0 && c > 1 && w.n < 0) calm = c
+      if (gust < 0 && Math.abs(w.push) > 0.5) gust = c
+    }
+    out.wind = calm >= 0 && gust > 0
+    pm.left = 150 - gust + 1.3
+    out.warns = P.wind().warn > 0 && P.wind().push === 0
+    const put = (d, off = 0) => {
+      const at = P.spot(me, d)
+      tm.pos.set(at.x + off, at.y, at.z)
+      tm.vel.set(0, 0, 0)
+    }
+    // Calm: my feet stay on the rope, best metre goes up.
+    pm.left = 150 - calm
+    put(5)
+    for (let k = 0; k < 5; k++) P.draw(0.02)
+    out.onRope = Math.abs(tm.pos.y - (Y + 1)) < 0.01 && !P._fall && P.myState().best === 5
+    // A gust pushes me off: I fall, then I'm back on the start.
+    pm.left = 150 - gust
+    put(6)
+    const x1 = tm.pos.x
+    P.draw(0.05)
+    out.pushed = Math.abs(tm.pos.x - x1) > 0.01
+    for (let k = 0; k < 40 && !P._fall; k++) P.draw(0.05)
+    out.fell = !!P._fall
+    for (let k = 0; k < 30 && P._fall; k++) P.draw(0.05)
+    const st0 = P.spot(me, 0)
+    out.backStart = !P._fall && Math.abs(tm.pos.z - st0.z) < 0.01 && Math.abs(tm.pos.x - st0.x) < 0.01
+    // Crouching braces: half the push.
+    pm.left = 150 - gust
+    put(6)
+    P.draw(0.05)
+    const free = Math.abs(tm.pos.x - P.spot(me, 6).x)
+    tm._crouch = true
+    put(6)
+    P.draw(0.05)
+    const braced = Math.abs(tm.pos.x - P.spot(me, 6).x)
+    tm._crouch = false
+    out.brace = braced < free * 0.8
+    // Post 1 is safe; a fall after it brings me back there.
+    pm.left = 150 - calm
+    put(SEG)
+    P.draw(0.02)
+    out.post = P.myState().post === 1 && P.myState().best === SEG
+    put(SEG + 4, 0.9)
+    P.draw(0.02)
+    for (let k = 0; k < 30 && P._fall; k++) P.draw(0.05)
+    out.backPost = P.myState().post === 1 && Math.abs(tm.pos.z - P.spot(me, SEG).z) < 0.01
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === SEG
+    // Bots walk in calm air.
+    pm.left = 150 - calm
+    P.run(pm._people(), 0.5)
+    out.botsWalk = bots.every((b) => P.state(P.laneOf(b.id)).d > 0.4)
+    // A guest's metre / post: hit t<best>_<post>; old and bad ones ignored.
+    const bot = bots[0]
+    const bs = P.state(P.laneOf(bot.id))
+    P.remoteHit({ id: 't20_1', by: bot.id })
+    P.remoteHit({ id: 't10_0', by: bot.id })
+    P.remoteHit({ id: 't21_3', by: bot.id })
+    P.remoteHit({ id: 't99_1', by: bot.id })
+    out.remote = bs.best === 20 && bs.post === 1
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = P.walk
+    const seed = P.seed
+    P.walk = new Map()
+    P.seed = 7
+    P.apply(snap.x)
+    const again = P.walk.get(P.laneOf(bot.id))
+    out.snap = !!again && again.best === 20 && again.post === 1 && P.walk.get(me).best === SEG && P.seed === seed
+    P.apply({ tp: [[0, 'x', 1, 2]] })
+    out.badSnap = P.walk.size === 0
+    P.walk = back
+    // Across: it ends soon and I win.
+    for (const b of bots) P.state(P.laneOf(b.id)).d = 0
+    put(LEN)
+    P.draw(0.02)
+    out.across = P.across() && P.firstBy === pm.myId
+    P.run(pm._people(), 0.05)
+    out.endsSoon = pm.left <= 3 && pm.score[pm.myId] === LEN + 1
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
