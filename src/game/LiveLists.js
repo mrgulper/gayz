@@ -3,7 +3,7 @@
 // (WorldEvents.js, Disasters.js - the server checks a "drop an event
 // into every game" request against them), and what each live tuning
 // multiplier may be (LiveConfig.js tune).
-export const WORLD_EVENT_KINDS = ['supply', 'horde', 'meteor', 'survivor', 'golden', 'escort', 'disco', 'pirate', 'haunted', 'ufo', 'dragon', 'graveyard', 'heist', 'blimp']
+export const WORLD_EVENT_KINDS = ['supply', 'horde', 'meteor', 'survivor', 'golden', 'escort', 'disco', 'pirate', 'haunted', 'ufo', 'dragon', 'graveyard', 'heist', 'blimp', 'maze']
 export const DISASTER_KINDS = ['flood', 'flashFlood', 'drought', 'wildfire', 'forestFire', 'avalanche', 'limnicEruption', 'earthquake', 'tsunami', 'volcanicEruption', 'landslide', 'mudslide', 'rockfall', 'sinkhole', 'subsidence', 'solarFlare', 'geomagneticStorm', 'tornado', 'meteoroid', 'asteroid', 'comet']
 
 // [lowest, highest] for each tuning multiplier (1 = normal).
