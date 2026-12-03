@@ -87,6 +87,10 @@ const SPECIAL_SOUNDS = {
   whoosh: { noise: [0.45, 300, 3200, 0.3], notes: [[220, 0, 0.4, 'sine', 0.1, 880]] },
   // A garden gnome giggling (GardenGnomes.js): three quick high 'hee's.
   gnomeGiggle: { notes: [[1180, 0, 0.09, 'triangle', 0.08, 1480], [1240, 0.12, 0.09, 'triangle', 0.07, 1560], [1320, 0.24, 0.12, 'triangle', 0.06, 1700]] },
+  // The Conga Line's drum (CongaLine.js): a low conga tap on 1-3, a higher
+  // slap with a horn toot on the KICK beat.
+  congaDrum: { noise: [0.08, 300, 900, 0.1], notes: [[180, 0, 0.14, 'sine', 0.16, 120]] },
+  congaKick: { noise: [0.1, 800, 2400, 0.12], notes: [[300, 0, 0.12, 'sine', 0.18, 220], [523, 0, 0.18, 'square', 0.04], [659, 0.02, 0.18, 'square', 0.035]] },
   // A pet sniffing the air (PetSniffer.js): a short breathy snuffle.
   petSniff: { noise: [0.28, 1800, 3600, 0.12], notes: [[180, 0, 0.12, 'sine', 0.04, 140], [190, 0.15, 0.1, 'sine', 0.04, 150]] },
   pop: { notes: [[660, 0, 0.09, 'triangle', 0.25, 990], [990, 0.07, 0.1, 'triangle', 0.18, 1320]] },
