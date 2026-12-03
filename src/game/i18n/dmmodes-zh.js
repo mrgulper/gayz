@@ -125,4 +125,16 @@ export default {
   pwC7: "青色",
   pwC8: "白色",
   pwC9: "蓝色",
+  // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
+  dmModeRoyale: "僵尸大逃杀",
+  brStart: "僵尸大逃杀！开局只有刀——捡战利品箱拿枪。僵尸毒雾会不断收缩，待在圈内。死一次你就会变成僵尸去追杀剩下的人。最后一个人类获胜。",
+  brHud: "{h} 人类 · {z} 僵尸",
+  brFogSoon: "毒雾 {s} 秒后收缩",
+  brFogR: "圈 {n} 格",
+  brFogMoving: "僵尸毒雾正在收缩！待在圈内。",
+  brInFog: "你在僵尸毒雾里——快回到圈内！",
+  brGot: "战利品！你拿到了{name}。",
+  brYouZombie: "你变成了僵尸！只能用刀，更快也更耐打——去猎杀人类。",
+  brLastTwo: "只剩两个人类了！",
+  brFeedFog: "{b} 迷失在毒雾中",
 }

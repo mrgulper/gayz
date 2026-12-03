@@ -125,4 +125,16 @@ export default {
   pwC7: "Turquesa",
   pwC8: "Blanco",
   pwC9: "Azul",
+  // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
+  dmModeRoyale: "Battle Royale Zombi",
+  brStart: "¡Battle Royale Zombi! Solo cuchillo: recoge cajas de botín para conseguir armas. La niebla zombi se cierra; quédate dentro del círculo. Muere una vez y te levantas como zombi para cazar al resto. Gana el último humano en pie.",
+  brHud: "{h} humanos · {z} zombis",
+  brFogSoon: "la niebla avanza en {s} s",
+  brFogR: "círculo de {n} bloques",
+  brFogMoving: "¡La niebla zombi se está cerrando! Quédate dentro del círculo.",
+  brInFog: "Estás en la niebla zombi: ¡entra en el círculo!",
+  brGot: "¡Botín! Conseguiste: {name}.",
+  brYouZombie: "¡Te levantaste como zombi! Solo cuchillo, más rápido y más duro: caza a los humanos.",
+  brLastTwo: "¡Solo quedan dos humanos!",
+  brFeedFog: "{b} se perdió en la niebla",
 }

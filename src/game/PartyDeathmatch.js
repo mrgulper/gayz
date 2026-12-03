@@ -775,7 +775,8 @@ export class PartyDeathmatch {
     delete this._dmgOn[id]
     this._endLife(id, !!b)
     this.prot.set(id, b ? SPAWN_SAFE : RESPAWN_S + SPAWN_SAFE)
-    this.feed.push({ n: ++this.feedN, k: id, v: id })
+    // (Zombie Battle Royale: the fog got them - _fellW 'fog'.)
+    this.feed.push({ n: ++this.feedN, k: id, v: id, ...(this._fellW ? { w: this._fellW } : {}) })
     this.feed = this.feed.slice(-FEED_N)
     this.streaks.onFell(id)
     this.rules?.onFell?.(id)
@@ -1764,7 +1765,7 @@ export class PartyDeathmatch {
       }
       if (f.k === f.v) {
         const txt = document.createElement('span')
-        txt.textContent = t('dmFeedFell', { b: pm._name(f.v) })
+        txt.textContent = t(f.w === 'fog' ? 'brFeedFog' : 'dmFeedFell', { b: pm._name(f.v) })
         row.append(face(f.v), txt)
         return row
       }
