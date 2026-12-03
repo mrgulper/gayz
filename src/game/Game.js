@@ -1183,6 +1183,8 @@ export class Game {
     this._onResize()
     window.addEventListener('resize', () => this._onResize())
     this._checkLoginStreak()
+    // Season Pass (SeasonPass.js): a finished month's unclaimed tiers pay out.
+    ProgressUI.settleOldSeason(this)
     // While You Were Away (WhileAway.js): a homepage card after a long
     // time away - loaded once the homepage is idle.
     ;(window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => {

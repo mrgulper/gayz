@@ -23,6 +23,8 @@ import { rewardMult } from './LiveConfig.js'
 import { setNavBadge } from './NavBadges.js'
 import { refreshHomeUnlocks } from './HomeUnlocks.js'
 import { addClanXp, levelFromXp, levelUpCoins, xpForGame } from './Xp.js'
+import { addSeasonXp, seasonReadyCount, renderSeasonPass, settleOldSeason } from './SeasonPass.js'
+export { settleOldSeason }
 
 // Personal stats dashboard (batch feature) - a simple bar chart of kills
 // per run from runHistory (already tracked, newest-first), most recent run on the right so reading
@@ -237,6 +239,9 @@ export function _onPlayEvent(game, type, data) {
   const after = levelFromXp(game.careerStats.xp)
   let levelCoins = 0
   for (let lv = before.level + 1; lv <= after.level; lv++) levelCoins += levelUpCoins(lv)
+  // Season Pass (SeasonPass.js): the same XP fills this month's pass.
+  const season = addSeasonXp(game, xp)
+  if (season.after > season.before) game.buildMode?.survival?._message?.(t('spTierUpInGame', { n: season.after }), 4)
   if (game._cloudUid && game.settings.clanId) {
     game.settings.clanXp = addClanXp(game.settings.clanXp, game.settings.clanId, xp)
     saveSettings(game.settings)
@@ -274,7 +279,7 @@ export function _onPlayEvent(game, type, data) {
   game._renderPlayerTag()
   game._updateUpgradesDot()
   game._updateQuestsDot()
-  return { legacy, coins, xp, levelBefore: before, levelAfter: after, levelCoins }
+  return { legacy, coins, xp, levelBefore: before, levelAfter: after, levelCoins, seasonBefore: season.before, seasonAfter: season.after }
 }
 
 // 2026-10-17 achievement thresholds (the older ones live in Game.js).
@@ -450,6 +455,7 @@ export function _openQuestsPanel(game) {
   }
   game._renderQuestsPanel()
   game._renderRollingQuestsPanel()
+  renderSeasonPass(game)
   game._markQuestsSeen()
 }
 
@@ -913,7 +919,7 @@ export function _updateQuestsDot(game) {
   // The number is how many quests are finished and waiting to be claimed.
   const lifetimeReady = QUESTS.filter((q) => game.quests.isComplete(q, game) && !game.quests.isClaimed(q.id)).length
   const rollingReady = game.rollingQuests.activeQuests().filter((q) => q.progress >= q.template.target).length
-  setNavBadge(game.questsClaimDot, lifetimeReady + rollingReady + (game.dailyChallenge?.ready() || 0))
+  setNavBadge(game.questsClaimDot, lifetimeReady + rollingReady + (game.dailyChallenge?.ready() || 0) + seasonReadyCount())
   game._updateQuestsNewDot()
   game._renderHomeExtras?.()
 }

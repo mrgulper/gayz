@@ -2062,3 +2062,66 @@ html.ui-theme-clean .postcard {
 }
 #gallery-movie-view .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
 #gallery-movie-view .mini-action-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Season Pass (SeasonPass.js, 2026-12-02): Quests > Season Pass. The same
+   card grid and rarity cards as the rolling quests (5 tiers per colour),
+   a wide gold head card with Claim all, then the badge row. */
+#season-pass-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: min(780px, 100%);
+  padding-bottom: 40px;
+}
+html #quests-panel .perk-option.quest-card.sp-head { cursor: default; }
+html #quests-panel .perk-option.quest-card.sp-tier { min-height: 110px; }
+html #quests-panel .perk-option.quest-card.sp-tier.sp-got { filter: saturate(0.45); opacity: 0.75; }
+html #quests-panel .perk-option.quest-card.sp-tier.sp-final { grid-column: 1 / -1; }
+html #quests-panel .perk-option.quest-card.sp-tier:disabled:not(.sp-got) { opacity: 0.9; }
+#quests-panel .sp-how {
+  font-size: 12px;
+  color: #4a2a08 !important;
+  -webkit-text-fill-color: #4a2a08;
+}
+#quests-panel .sp-claim-all {
+  align-self: flex-start;
+  position: relative;
+  z-index: 1;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #5a2e05;
+  background: #fff6dc;
+  color: #5a2e05;
+  font-weight: 800;
+  cursor: pointer;
+}
+#quests-panel .sp-claim-all:hover { background: #fff; }
+#quests-panel .sp-badges {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+#quests-panel .sp-badges-title { width: 100%; text-align: center; font-weight: 800; }
+#quests-panel .sp-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 13px;
+}
+#quests-panel .sp-badge-none { opacity: 0.7; border-style: dashed; }
+@media (max-width: 480px) {
+  #season-pass-options { grid-template-columns: minmax(0, 1fr); }
+}
+#quests-panel .sp-medal {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #f2a516 60%, #8a5a00);
+  vertical-align: -1px;
+}
