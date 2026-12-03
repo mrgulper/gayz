@@ -50,6 +50,7 @@ import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
 import { CampDarts } from './CampDarts.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
+import { CampFlowers } from './CampFlowers.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -203,6 +204,8 @@ export class BuildCamp {
     this.cards = null
     this.arm?.dispose()
     this.arm = null
+    this.flowers?.dispose()
+    this.flowers = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -270,6 +273,8 @@ export class BuildCamp {
     if (this.cards?.use()) return true
     // The Arm Wrestling table (CampArmWrestle.js).
     if (this.arm?.use()) return true
+    // The Flower Show planter (CampFlowers.js).
+    if (this.flowers?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -404,6 +409,10 @@ export class BuildCamp {
       this.arm = new CampArmWrestle(this)
       this.arm.build(taken)
       if (this.arm.spot) taken.push({ ...this.arm.spot, wide: 1 })
+      // The Flower Show planter, on one free block (CampFlowers.js, 2026-12-03).
+      this.flowers = new CampFlowers(this)
+      this.flowers.build(taken)
+      if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -428,6 +437,7 @@ export class BuildCamp {
     this.telescope?.update(dt)
     this.weatherBoard?.update(dt)
     this.arm?.update(dt)
+    this.flowers?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -488,6 +498,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.arm.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Flower Show planter: its own prompt (with your ribbons).
+    if (!this.s.shop?.panelOpen && this.flowers?.near()) {
+      const key = `flowers${this.flowers.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.flowers.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

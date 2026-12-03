@@ -2268,3 +2268,13 @@ html.ui-theme-clean #mayor-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
 }
 #titan-bar .titan-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(200, 240, 160, 0.5); }
 #titan-bar .titan-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3f6232, #9ad060); }
+/* Flower Show (CampFlowers.js): three pots, seed picks, three buttons, the week's board (always six rows, so it never changes size). */
+#camp-screen .fl-canvas { aspect-ratio: 300 / 180; max-height: 30vh; cursor: pointer; touch-action: none; }
+#camp-screen .fl-seeds button:disabled { opacity: 0.45; cursor: default; }
+#camp-screen .fl-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#camp-screen .fl-row .camp-screen-btn { min-width: 92px; min-height: 40px; }
+#camp-screen .fl-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .fl-note { min-height: 3.2em; }
+#camp-screen .fl-board { width: 100%; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+#camp-screen .fl-board li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 10px; border-radius: 6px; }
+#camp-screen .fl-board li.me { background: rgba(var(--ui-gold-accent-rgb), 0.25); font-weight: 700; }
