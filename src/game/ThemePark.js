@@ -17,6 +17,8 @@
 // - Whack-a-Zombie: a booth where zombie heads pop up out of 6 holes. Press
 //   Use to play for GAME_S seconds and shoot as many as you can - every
 //   head is TICKET_COINS coins.
+// - Carousel (2026-12-03, ParkCarousel.js): blocky animals on poles bob up
+//   and down as it turns, with carousel music. Press Use next to it to ride.
 // - It's overrun: while you're in it, clown zombies in party hats keep
 //   climbing over the fence (up to PARK_ZOMBIES at a time).
 // Meshes only, never a light.
@@ -26,6 +28,7 @@ import { audioEngine } from './Audio.js'
 import { sampleLand, inCity, worldSeed } from './OpenWorld.js'
 import { TempBlocks } from './TempBlocks.js'
 import { makeLabel } from './CampTrophies.js'
+import { Carousel, CAROUSEL, R as CAROUSEL_R } from './ParkCarousel.js'
 
 export const SIZE = 30
 export const PARK_DIST = 220
@@ -65,6 +68,7 @@ export class ThemePark {
     this._heard = false
     this._spawnT = SPAWN_EVERY
     this.zombies = []
+    this.carousel = new Carousel(this)
   }
 
   get B() {
@@ -136,6 +140,7 @@ export class ThemePark {
     else this.cartU = 0
     if (this.game) this._gameStep(dt)
     this._draw()
+    this.carousel.update(dt, me)
     this._overrun(dt, me)
     this._prompt(me)
   }
@@ -174,7 +179,8 @@ export class ThemePark {
       const edge = dx === -HALF || dx === HALF - 1 || dz === -HALF || dz === HALF - 1
       const ring = Math.abs(Math.hypot(dx + 0.5, dz + 0.5) - TRACK_R) < 1
       const path = Math.abs(dx + 0.5) < 1.6 || ring
-      this.cells.put(wx, y - 1, wz, edge ? 'stonebricks' : path ? 'yellowconcrete' : (Math.floor(dx / 3) + Math.floor(dz / 3)) % 2 ? 'whiteconcrete' : 'lightblueconcrete')
+      const round = Math.hypot(dx + 0.5 - CAROUSEL.x, dz + 0.5 - CAROUSEL.z) < CAROUSEL_R + 1.2
+      this.cells.put(wx, y - 1, wz, edge ? 'stonebricks' : round ? 'redconcrete' : path ? 'yellowconcrete' : (Math.floor(dx / 3) + Math.floor(dz / 3)) % 2 ? 'whiteconcrete' : 'lightblueconcrete')
       for (let k = 0; k <= 12; k++) this.cells.clear(wx, y + k, wz)
       // The fence, with the gate in the middle of the -z side.
       if (edge && !(dz === -HALF && Math.abs(dx + 0.5) < 2.6)) this.cells.put(wx, y, wz, 'oakfence')
@@ -272,6 +278,7 @@ export class ThemePark {
       head.visible = false
       this._heads.push({ mesh: head, x: hx, y: hy, z: BOOTH.z + 1.2 })
     }
+    this.carousel.meshes(g)
     this._group = g
     this.s.bm.scene.add(g)
   }
@@ -327,6 +334,11 @@ export class ThemePark {
       try { audioEngine.playSpecial?.('whoosh') } catch { /* no audio */ }
       return true
     }
+    if (this.carousel.near(me)) {
+      this.ride = { kind: 'carousel', t: 0, seat: this.carousel.nearestSeat(me) }
+      s._message(t('parkCarouselOn'), 3)
+      return true
+    }
     if (!this.game && Math.hypot(me.x - BOOTH.x, me.z - (BOOTH.z - 1.6)) < USE_R) {
       this.game = { left: GAME_S, hits: 0, next: 0.4 }
       for (const h of this._heads) h.up = 0
@@ -352,6 +364,12 @@ export class ThemePark {
       at = this._cabin(0)
       at.y -= 0.85
       if (r.t >= FERRIS_S) return this._getOff()
+    } else if (r.kind === 'carousel') {
+      // On your animal's saddle, bobbing along with it.
+      r.t += dt
+      at = this.carousel.seatSpot(r.seat)
+      at.y -= 0.05
+      if (r.t >= this.carousel.rideSeconds()) return this._getOff()
     } else {
       // Slow up the hills, fast down them.
       const here = this.trackPoint(r.u)
@@ -374,7 +392,7 @@ export class ThemePark {
     s._ride = null
     if (!r || !this.park) return
     const p = this.park
-    const off = r.kind === 'ferris' ? { x: FERRIS.x + 2.5, z: FERRIS.z - WHEEL_R + 0.5 } : { x: this.trackPoint(0).x + 1.6, z: this.trackPoint(0).z - 2 }
+    const off = r.kind === 'carousel' ? this.carousel.offSpot(r.seat) : r.kind === 'ferris' ? { x: FERRIS.x + 2.5, z: FERRIS.z - WHEEL_R + 0.5 } : { x: this.trackPoint(0).x + 1.6, z: this.trackPoint(0).z - 2 }
     s.bm.tryMode.pos.set(p.x + off.x, p.y, p.z + off.z)
     s.bm.tryMode.vel?.set(0, 0, 0)
     s._message(t('parkRideOver'), 2)
@@ -472,6 +490,7 @@ export class ThemePark {
     let key = ''
     if (Math.hypot(l.x - bottom.x, l.z - bottom.z) < USE_R + 1 && l.y < 3) key = 'parkFerrisPrompt'
     else if (Math.hypot(l.x - (st.x + 1.6), l.z - st.z) < USE_R && l.y < 3) key = 'parkCoasterPrompt'
+    else if (this.carousel.near(l)) key = 'parkCarouselPrompt'
     else if (!this.game && Math.hypot(l.x - BOOTH.x, l.z - (BOOTH.z - 1.6)) < USE_R) key = 'parkWhackPrompt'
     if (key && key !== this._lastPrompt) s._message(t(key), 3)
     this._lastPrompt = key
@@ -479,6 +498,7 @@ export class ThemePark {
 
   clear() {
     if (this.ride) this._getOff()
+    this.carousel.clear()
     this.cells.restore()
     this._group?.removeFromParent()
     this._group?.traverse((o) => {
