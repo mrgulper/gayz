@@ -7,6 +7,7 @@
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
 import { setMyCamp } from './CampRaid.js'
+import { saveToClanHq } from './ClanHq.js'
 import * as CloudSaveUI from './CloudSaveUI.js'
 import * as MenuEasterEggs from './MenuEasterEggs.js'
 import { setColorblindMode } from './Accessibility.js'
@@ -295,6 +296,7 @@ export function _bindHomepageBatch(game) {
   document.getElementById('build-mode-gallery-btn')?.addEventListener('click', () => game.buildMode.share.postToGallery())
   // Set as My Camp: friends can raid it (CampRaid.js).
   document.getElementById('build-mode-camp-btn')?.addEventListener('click', () => setMyCamp(game.buildMode))
+  document.getElementById('build-mode-clanhq-btn')?.addEventListener('click', () => saveToClanHq(game.buildMode))
   MenuEasterEggs.bindAll(game)
   window.addEventListener('online', () => CloudSaveUI.updateOnlineStatus(game))
   window.addEventListener('offline', () => CloudSaveUI.updateOnlineStatus(game))

@@ -144,3 +144,84 @@ test('Clan War points from zombie kills; ring loadout share code', async ({ page
   await page.press('#play-ring-editor .share-code-input', 'Enter')
   expect(await page.evaluate(() => window.__game.buildMode.survival.ring.keys.join(','))).toBe('icecube:rare,sawblade:common,bandage:common')
 })
+
+// Clan HQ (ClanHq.js, 2026-12-03) against an in-memory backend
+// (game.__clanHqBackendForTests, like CloudSync's clanHq functions): the
+// My Clan card (banner, trophies kept once earned), Open Clan HQ, Save to
+// Clan HQ (and the "someone saved after you" question), the 3D banner +
+// trophy shelf, and the banner picker for owners/elders.
+test('Clan HQ: card, trophies, open + save the shared build, banner, 3D shelf', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    Object.defineProperty(g, '_cloudUid', { get: () => 'me1234', set: () => {}, configurable: true })
+    g.settings.nickname = 'Tester'
+    g.settings.clanId = 'c1'
+    g.settings.clanName = 'Mine'
+    const docs = {}
+    g.__clanHqBackendForTests = {
+      async fetchClanHq(id) { return docs[id] ? JSON.parse(JSON.stringify(docs[id])) : null },
+      async saveClanHq(id, fields) { docs[id] = { ...(docs[id] || {}), ...JSON.parse(JSON.stringify(fields)) } },
+    }
+    const asks = []
+    window.confirm = (m) => { asks.push(m); return true }
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const renderClanHqCard = (game, info) => game._renderClanHqCard(info)
+    // Card: empty HQ, 6 members, 12k XP -> crew5 + xp10k earned and kept.
+    const stats = { monthXp: 12000, weekPts: 0, monthPts: 0 }
+    document.getElementById('clan-in-clan-state').style.display = 'block'
+    await renderClanHqCard(g, { clanId: 'c1', clanName: 'Mine', canManage: true, members: 6, stats })
+    out.empty = document.getElementById('clan-hq-status').textContent.includes('No HQ yet')
+    out.earned = document.querySelectorAll('.clan-hq-trophy.earned').length === 2 && docs.c1?.tr?.length === 2
+    // A new month (0 XP): still kept.
+    await renderClanHqCard(g, { clanId: 'c1', clanName: 'Mine', canManage: true, members: 6, stats: { monthXp: 0 } })
+    out.kept = document.querySelectorAll('.clan-hq-trophy.earned').length === 2
+    // Banner picker: owner/elder only; pick red-free colours and save.
+    out.memberNoBanner = await (async () => {
+      await renderClanHqCard(g, { clanId: 'c1', clanName: 'Mine', canManage: false, members: 6, stats })
+      return document.getElementById('clan-hq-banner-btn').style.display === 'none'
+    })()
+    await renderClanHqCard(g, { clanId: 'c1', clanName: 'Mine', canManage: true, members: 6, stats })
+    document.getElementById('clan-hq-banner-btn').click()
+    document.querySelector('#clan-hq-banner-editor [data-k="bg"][data-v="5"]').click()
+    document.querySelector('#clan-hq-banner-editor [data-k="e"][data-v="1"]').click()
+    document.getElementById('clan-hq-banner-save').click()
+    for (let i = 0; i < 20 && !docs.c1.banner; i++) await wait(50)
+    await wait(50)
+    out.banner = docs.c1.banner?.bg === 5 && docs.c1.banner?.e === 1 && docs.c1.tr.includes('banner')
+    // Open Clan HQ: an empty plot in the Shared Map slot.
+    document.getElementById('clan-hq-open-btn').click()
+    for (let i = 0; i < 100 && !(g.buildMode?.active && g.buildMode.sharedInfo?.hq === 'c1'); i++) await wait(100)
+    const bm = g.buildMode
+    out.opened = bm.activeSlot === 'shared' && bm.sharedInfo.hq === 'c1' && bm.sharedInfo.hqBanner?.bg === 5
+    // The banner pole + trophy shelf show up.
+    bm.clanHqDecor.update(0.05)
+    out.decor = !!bm.scene.getObjectByName('clan-hq-decor')
+    // Build something and save it.
+    bm.placeBlock(2, 1, 2, 'stone')
+    document.getElementById('build-mode-clanhq-btn').click()
+    for (let i = 0; i < 20 && !docs.c1.data; i++) await wait(50)
+    out.saved = typeof docs.c1.data === 'string' && docs.c1.editedBy === 'Tester' && docs.c1.editedByUid === 'me1234' && docs.c1.blockCount > 0 && asks.length === 0
+    // Someone else saves after; my save asks first.
+    docs.c1.updatedAt = Date.now() + 60000
+    docs.c1.editedBy = 'Pal'
+    docs.c1.editedByUid = 'pal999'
+    document.getElementById('build-mode-clanhq-btn').click()
+    for (let i = 0; i < 20 && docs.c1.editedBy !== 'Tester'; i++) await wait(50)
+    out.askedNewer = asks.length === 1 && asks[0].includes('Pal') && docs.c1.editedBy === 'Tester'
+    // Another shared map: refused; Map 3: refused.
+    bm.sharedInfo.hq = undefined
+    const before = docs.c1.updatedAt
+    document.getElementById('build-mode-clanhq-btn').click()
+    await wait(200)
+    out.refusedOther = docs.c1.updatedAt === before
+    bm.clanHqDecor.update(0.05)
+    out.decorGone = !bm.scene.getObjectByName('clan-hq-decor')
+    // Back in My Clan: built status + First Brick trophy.
+    await renderClanHqCard(g, { clanId: 'c1', clanName: 'Mine', canManage: true, members: 6, stats })
+    out.built = document.getElementById('clan-hq-status').textContent.includes('Tester') && docs.c1.tr.includes('hq')
+    return out
+  })
+  expect(r).toEqual({ empty: true, earned: true, kept: true, memberNoBanner: true, banner: true, opened: true, decor: true, saved: true, askedNewer: true, refusedOther: true, decorGone: true, built: true })
+})
