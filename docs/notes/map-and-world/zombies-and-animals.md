@@ -87,3 +87,14 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Trick in `ZombieTricks.js` `_spitter`: 4-16 blocks, 0.6 s wind-up (stands still), glob aimed 0.5 s ahead of the target's run, arc. Lands -> acid puddle r 1.5, 12 s. In it: `_hurtPlayer(zombieDamage x 0.5)` once a second + slow 0.8 (`tricks.slow`). Camp safe zone / Spectate: no burn. Zombies unhurt. Cooldown 7 s. Guessed numbers, all.
 - Servers: own field `acid` (`netAcid` / `fromNet`, `cleanAcid` in `api/_lib/servers.js`, NOT inside `zombies` - the server's `cleanZombie` strips unknown keys); zombie `sp` = wind-up seconds. Each player's own game burns them.
 - Tests: zombies `spitter zombie: ...`, servers `spitter acid ...`.
+
+## Blood Trail (2026-12-03, sixth idea list #6)
+- `src/game/BloodTrail.js`, owned by BuildSurvival (`survival.trail`). Not party modes, Tower Defense, Training Ground or no-zombie games; no bleeding while dead/spectating.
+- Start: `_hurtPlayer` -> `trail.onHurt(dmg after armor)`: 15+ always, 5+ a 35% chance. Lasts until stopped or 90 s. No health loss - the trail is the danger.
+- Drips every 1.5 blocks moved (or 2.5 s still): flat red circle (Blood setting colour; dark mark when Blood is off), fades at 45 s, max 40.
+- Zombies (alone / host, `update`): every 0.4 s a zombie within 3 blocks of a drop gets `heard = 2` (LoudGuns rush) + `seenAt` = you (so it also finds you in a Blackout). `zb.smelt` marks it. Guests' trails don't pull the host's zombies.
+- Stop: Bandage item (`bandage`, +10 hp; T key `bandage` action / Bleeding button / hotbar), Health Pack, Shop Med Kit, stepping into the camp safe zone.
+- Bandages: chests 40%, Shop 15 coins (P1 only), craft 2 Plant Fiber -> 2, camp stand value 8.
+- `#blood-trail-pill` on `document.body` z 18 (phones tap it; `+` box instead of the key).
+- Guessed numbers: all of the above.
+- Test: zombies "Blood Trail: hits start bleeding, zombies follow the drops, bandage stops it". Camp `Crafting` row count +1.

@@ -330,6 +330,85 @@ test('spitter zombie: spits acid that burns, slows, syncs and dries', async ({ p
   expect(r.dried, JSON.stringify(r)).toEqual({ puddles: 0, slow: 1 })
 })
 
+// 2026-12-03: Blood Trail (BloodTrail.js) - a hard hit starts you
+// bleeding; you drip as you move, zombies that find a drop rush to you, and
+// a Bandage (or a Med Kit) stops it. Drops fade away.
+test('Blood Trail: hits start bleeding, zombies follow the drops, bandage stops it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 30, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    // (The start camp is a safe zone - it stops bleeding and hits.)
+    s._campSafe = () => false
+    s.skills = null
+    s.ring = null
+    s.armor = 0
+    const tr = s.trail
+    const out = {}
+    const p = bm.tryMode.pos
+    // A big hit always starts it; it drips right away.
+    s.health = s.maxHealth
+    s._hurtPlayer(20)
+    out.hit = { bleeding: tr.bleeding, drops: tr.drops.length, pill: document.getElementById('blood-trail-pill')?.classList.contains('on') }
+    // Walking 6 blocks leaves a trail.
+    const x0 = p.x
+    for (let i = 0; i < 12; i++) {
+      p.x += 0.5
+      tr.frame(0.05)
+    }
+    out.walked = tr.drops.length
+    // A zombie on the first drop smells it and rushes at me; one far away doesn't.
+    const d0 = tr.drops[0]
+    const near = s._makeZombie(100, d0.x + 1, d0.y, d0.z, 1000, false)
+    const far = s._makeZombie(100, x0 - 30, p.y, p.z + 30, 1000, false)
+    near.heard = 0
+    far.heard = 0
+    out.sniffed = tr.sniff()
+    out.near = { rush: near.heard > 0, toMe: Math.round(near.seenAt?.x) === Math.round(p.x) }
+    out.far = !(far.heard > 0)
+    // T with no bandage: nothing. With one: stops, +10 health.
+    out.noBandage = tr.bandage()
+    s.inv.add({ kind: 'item', id: 'bandage', n: 1 })
+    s.health = 50
+    out.bandaged = { used: tr.bandage(), bleeding: tr.bleeding, health: s.health, left: s.inv.has('bandage') }
+    // A small hit only sometimes; the Med Kit stops it too.
+    out.small = [tr.onHurt(8, 0.9), tr.onHurt(8, 0.1)]
+    s.coins = 100
+    s.shop._act('buy', 'medkit')
+    out.medkit = tr.bleeding
+    // Drops fade away.
+    tr.frame(50)
+    out.faded = tr.drops.length
+    // A new run starts clean.
+    tr.start()
+    s.stop()
+    out.cleared = { bleeding: tr.bleeding, drops: tr.drops.length }
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.hit, JSON.stringify(r)).toEqual({ bleeding: true, drops: 1, pill: true })
+  expect(r.walked, JSON.stringify(r)).toBeGreaterThanOrEqual(4)
+  expect(r.sniffed, JSON.stringify(r)).toBe(1)
+  expect(r.near, JSON.stringify(r)).toEqual({ rush: true, toMe: true })
+  expect(r.far, JSON.stringify(r)).toBe(true)
+  expect(r.noBandage, JSON.stringify(r)).toBe(false)
+  expect(r.bandaged, JSON.stringify(r)).toEqual({ used: true, bleeding: false, health: 60, left: false })
+  expect(r.small, JSON.stringify(r)).toEqual([false, true])
+  expect(r.medkit, JSON.stringify(r)).toBe(false)
+  expect(r.faded, JSON.stringify(r)).toBe(0)
+  expect(r.cleared, JSON.stringify(r)).toEqual({ bleeding: false, drops: 0 })
+})
+
 // 2026-10-31: traps - a shot Explosive Barrel blows up (and sets off the
 // one next to it), and cleared waves hand out traps.
 test('traps: explosive barrels chain, waves hand out traps', async ({ page }) => {
