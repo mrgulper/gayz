@@ -436,3 +436,5 @@ html.ui-theme-biome #lm-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #lm-card .pw-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #lm-card .pw-fill { background: var(--biome-accent); }
 html.ui-theme-biome #lm-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #bandit-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #bandit-card button { color: var(--biome-ink); border-color: var(--biome-edge); }

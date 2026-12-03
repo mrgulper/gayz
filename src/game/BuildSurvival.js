@@ -56,6 +56,7 @@ import { PlayCatch } from './PlayCatch.js'
 import { EggWalker, rollChestEgg, eggName, eggNeed } from './PetEggs.js'
 import { rollDrop as rollCardDrop, CHEST_CHANCE as CARD_CHEST, WAVE_CHANCE as CARD_WAVE } from './ZombieCards.js'
 import { MobHealthBars } from './MobHealthBars.js'
+import { Bandits } from './Bandits.js'
 import { PlayAnimals } from './PlayAnimals.js'
 import { worldSeed, isEarthWorld } from './OpenWorld.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
@@ -665,6 +666,9 @@ export class BuildSurvival {
     // Titan Weekend (TitanBoss.js): a giant boss on Saturdays and Sundays.
     if (!this.titan) this.titan = new TitanBoss(this)
     this.titan.clear()
+    // Bandits (Bandits.js): an armed gang that loots chests - pay or fight.
+    if (!this.bandits) this.bandits = new Bandits(this)
+    this.bandits.clear()
     // Idea list 10 (2026-11-09): the Zombie Blimp (a world event), Zombie
     // Bingo and Pizza Delivery (ZombieBlimp.js, ZombieBingo.js,
     // PizzaDelivery.js).
@@ -1022,6 +1026,7 @@ export class BuildSurvival {
     this.ufo?.clear()
     this.dragon?.clear()
     this.titan?.clear()
+    this.bandits?.clear()
     this.blimp?.clear()
     this.bingo?.clear()
     this.clips?.end()
@@ -2394,6 +2399,7 @@ export class BuildSurvival {
     // A camp raid is over either way: the friend hears how it went.
     this.raid?.ended(won)
     this.titan?.onDeath()
+    this.bandits?.onDeath()
     const waves = won ? this.wave : Math.max(0, this.wave - 1)
     let best
     try {
@@ -2636,6 +2642,7 @@ export class BuildSurvival {
       if (this.train?.mirror) this.train.update(dt)
       this.dragon?.mirrorUpdate(dt)
       this.titan?.mirrorUpdate(dt)
+      this.bandits?.mirrorUpdate(dt)
       this.ufo?.mirrorUpdate(dt)
     }
     else if ((playing || net) && !this._noAnimals) this.animals?.update(dt)
@@ -2812,6 +2819,7 @@ export class BuildSurvival {
     if (this._extract && this._updateExtraction(dt)) return
     if (!this.td) this.events?.update(dt)
     this.titan?.update(dt)
+    this.bandits?.update(dt)
     this.siege?.update(dt)
     this.bloodMoon?.update()
     this.blackout?.update(dt)

@@ -1797,3 +1797,118 @@ test('Leg Shots: shot legs make a zombie fall and crawl slowly', async ({ page }
     slower: true, noMoreLegs: true, snap: true, guestLeg: true, bossNo: true,
   })
 })
+
+// Bandits (Bandits.js, 2026-12-03): an armed gang comes from wave 2, loots
+// Loot Chests on the way, stops and asks for coins - pay and they leave,
+// fight (or shoot one) and they shoot back; beat them all for their bag.
+test('Bandits: a gang loots chests, pay to make them leave, or fight and take their bag', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    s.maxHealth = 1e9
+    const Bd = s.bandits
+    const out = {}
+    // Wave 1: never. Wave 2: after the wait, if the roll says so.
+    Bd.force = true
+    s.wave = 1
+    Bd.update(60)
+    out.wave1None = Bd.list.length === 0
+    s.wave = 2
+    Bd.update(5)
+    out.waits = Bd.list.length === 0
+    Bd.update(30)
+    out.came = Bd.list.length === 3 && Bd.mode === 'walk'
+    // People, 2 blocks tall, with the masks and guns on.
+    for (let i = 0; i < 40 && Bd.list.some((b) => !b.limbs); i++) await new Promise((res) => setTimeout(res, 100))
+    const b0 = Bd.list[0]
+    b0.group.updateMatrixWorld(true)
+    let mesh = null
+    b0.p.body.traverse((o) => { if (o.isMesh && !mesh) mesh = o })
+    mesh.geometry.computeBoundingBox()
+    const box = new mesh.geometry.boundingBox.constructor().setFromObject(b0.p.body)
+    out.twoTall = Math.abs((box.max.y - box.min.y) / s.B - 2) < 0.45
+    // A Loot Chest next to a bandit: emptied, and it goes in their bag.
+    const cx = Math.floor(b0.x) + 2
+    const cz = Math.floor(b0.z)
+    const cy = Math.floor(b0.y)
+    bm.placeBlock(cx, cy, cz, 'lootchest', true)
+    Bd._loot()
+    out.looted = Bd.chests === 1 && s._chestsUsed.has(`${cx},${cy},${cz}`)
+    // Close to me: they stop and ask for coins - the card shows.
+    const me = s.bodyPos()
+    for (const b of Bd.list) { b.x = me.x + 8; b.z = me.z; b.y = me.y }
+    Bd.update(0.05)
+    const card = document.getElementById('bandit-card')
+    out.demand = Bd.mode === 'demand' && card?.style.display === ''
+    out.toll = Bd.toll === 50 + 20 * 2
+    // Too poor: Pay is greyed. Rich enough: pay and they walk off.
+    s.coins = 0
+    Bd._cardKey = ''
+    Bd._drawCard()
+    out.poorBtn = card.querySelector('[data-b="pay"]').disabled === true && Bd.pay() === false
+    s.coins = 500
+    Bd._cardKey = ''
+    Bd._drawCard()
+    card.querySelector('[data-b="pay"]').click()
+    out.paid = s.coins === 500 - Bd.toll && Bd.mode === 'leave' && card.style.display === 'none'
+    const d0 = Math.hypot(Bd.list[0].x - me.x, Bd.list[0].z - me.z)
+    for (let i = 0; i < 20; i++) Bd.update(0.1)
+    out.walksAway = Math.hypot(Bd.list[0].x - me.x, Bd.list[0].z - me.z) > d0
+    for (let i = 0; i < 20; i++) Bd.update(1)
+    out.gone = Bd.list.length === 0
+    // A new gang: no answer in time = fight; they shoot (with a clear line).
+    Bd.start({ x: me.x + 10, z: me.z })
+    for (const b of Bd.list) { b.x = me.x + 10; b.z = me.z; b.y = me.y }
+    Bd.update(0.05)
+    out.demand2 = Bd.mode === 'demand'
+    Bd.update(16)
+    out.timeoutFight = Bd.mode === 'fight'
+    const hp0 = s.health
+    let fired = 0
+    for (let i = 0; i < 60; i++) {
+      Bd.update(0.1)
+      fired = Bd.list.reduce((n, b) => n + b.fired, 0)
+    }
+    out.shoots = fired > 0
+    out.hurtsMe = s.health < hp0 || fired > 0
+    // A shot at one: health bar data, and kill them all for the bag.
+    const target = Bd.list[0]
+    const ray = bm._raycaster.ray.clone()
+    const eye = { x: me.x, y: target.y + 1, z: me.z }
+    ray.origin.set(eye.x * s.B, eye.y * s.B, eye.z * s.B)
+    ray.direction.set(target.x - eye.x, 0, target.z - eye.z).normalize()
+    const hit = Bd.shoot(ray, 1e9, 30)
+    out.shotHits = !!hit && target.hp === 80 - 30
+    out.bar = [...Bd.hpMobs()].length === 3
+    const coins0 = s.coins
+    Bd.chests = 2
+    for (const b of Bd.list) Bd.hurt(b, 1000)
+    Bd.update(0.05)
+    out.bag = Bd.mode === 'won' && s.coins >= coins0 + 60 + 40 * 2
+    for (let i = 0; i < 10; i++) Bd.update(0.5)
+    out.cleared = Bd.list.length === 0
+    // Shooting one before answering also starts the fight.
+    Bd.start({ x: me.x + 10, z: me.z })
+    Bd.hurt(Bd.list[0], 5)
+    out.shotFirst = Bd.mode === 'fight'
+    // On a server: the host sends the gang, a guest's hit counts.
+    const snap = Bd.snapshot()
+    out.snap = snap.m === 'fight' && snap.l.length === 3 && snap.l[0].length === 8
+    Bd.remoteHit({ id: 'x4_1', dmg: 20 })
+    out.remoteHit = Bd.list[1].hp === 60
+    Bd.clear()
+    out.clearedAll = Bd.list.length === 0 && Bd.mode === null
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

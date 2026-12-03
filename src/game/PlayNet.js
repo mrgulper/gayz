@@ -346,6 +346,7 @@ export class PlayNet {
       body.train = s.train?.snapshot() || null
       body.dragon = s.dragon?.snapshot() || null
       body.titan = s.titan?.snapshot() || null
+      body.bandits = s.bandits?.snapshot() || null
       body.ufo = s.ufo?.snapshot() || null
       const esc = s.escape?.snapshot?.()
       if (esc) body.esc = esc
@@ -526,6 +527,7 @@ export class PlayNet {
       s.train?.applySnapshot(res.train || null)
       s.dragon?.applySnapshot(res.dragon || null)
       s.titan?.applySnapshot(res.titan || null)
+      s.bandits?.applySnapshot(res.bandits || null)
       s.ufo?.applySnapshot(res.ufo || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }

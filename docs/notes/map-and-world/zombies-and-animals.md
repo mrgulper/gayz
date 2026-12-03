@@ -69,3 +69,15 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Speed x`CRAWL_SPEED` (0.35) in `_updateZombie`. Guessed numbers: 0.75 / 0.25 / 0.35.
 - Servers: guests `queueHit(id, dmg, { leg: 1 })` -> host `_applyRemoteHits` calls `legs.hit`; snapshot `cr: 1` -> guests `cripple`.
 - Test: zombies "Leg Shots: shot legs make a zombie fall and crawl slowly".
+
+## Bandits (2026-12-03, sixth idea list #4)
+- `src/game/Bandits.js`, owned by BuildSurvival (`survival.bandits`). Homepage games only; not party, TD, Escape, training, Speedrun, Moon, no-zombie games. Host/alone runs it (`update` in `_updateWorld`); guests mirror (`mirrorUpdate`).
+- Each wave from 2: 1 roll `ARRIVE_AFTER` (20 s) in, `CHANCE` 0.35 (tests: `force`). Gang of 3 (4 from wave 6), 38 blocks away, people from `NpcPeople.makePerson` (2 tall) + red mask on the head + gun box on `limbPivots.armR`.
+- Walk in (3.2/s, step up 1 block, wall = turn aside); every 1 s they empty Loot Chests within 6 blocks (`_chestsUsed`, `chests` count).
+- 14 blocks from the host: `#bandit-card` (body, z 18; Y = pay, N = fight; cursor freed). Toll 50 + 20 x wave. 15 s no answer, or a shot at one = fight. Reaching a guest first = straight to fight.
+- Fight: keep 9-16 blocks, sidestep; shot every ~1.8 s within 30 blocks only with a clear line (`_clear`), 50% hit, 7 dmg; yellow tracer line. Remote targets -> `net.queueHurt`.
+- `shoot()` in SurvivalGuns after the Titan: box hit like a zombie (head x HEAD_MULT), a zombie in front takes it. 80 hp, +15 coins each. All down = bag: 60 + 40 per chest coins, chest ammo + health.
+- Health bars: `hpMobs()` in MobHealthBars. Zombies ignore bandits (and bandits zombies).
+- Servers: snapshot `bandits` `{ m, l: [[i,x,y,z,h,hp,dead,fired%100]] }` (servers.js `cleanBandits`); guest hits `x4_<i>`. Guests draw a tracer toward themselves when `fired` changes.
+- Guessed numbers: all of the above.
+- Test: zombies "Bandits: a gang loots chests, pay to make them leave, or fight and take their bag".

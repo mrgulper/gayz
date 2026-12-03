@@ -284,6 +284,12 @@ export function shoot(surv) {
     surv._hitFeedback({ amount: damage, boss: true })
     return true
   }
+  // Bandits (Bandits.js): people, shot like zombies (a zombie in front takes it).
+  const bandit = surv.bandits?.shoot(center, reach, damage)
+  if (bandit) {
+    surv._hitFeedback({ amount: damage, head: bandit.head, kill: bandit.kill })
+    return true
+  }
   // ...and so is the Zombie Blimp's balloon (ZombieBlimp.js).
   if (surv.blimp?.shoot(center, reach, damage)) {
     surv._hitFeedback({ amount: damage, boss: true })

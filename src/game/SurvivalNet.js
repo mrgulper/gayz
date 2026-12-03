@@ -145,6 +145,11 @@ export function _applyRemoteHits(surv, hits) {
       surv.titan?.remoteHit(h)
       continue
     }
+    // ...and at a bandit (Bandits.js, x4_<which>).
+    if (String(h.id).startsWith('x4_')) {
+      surv.bandits?.remoteHit(h)
+      continue
+    }
     if (String(h.id)[0] === 'e') {
       surv.escape?.remoteHit(h)
       continue
