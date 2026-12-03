@@ -3475,3 +3475,30 @@ body.hud-hidden #bow-pull { display: none !important; }
 .fc-words b { font-size: 15px; }
 .fc-wind { opacity: 0.75; }
 @media (max-width: 480px) { .fc-row { grid-template-columns: 48px 44px 1fr; gap: 6px; padding: 5px 6px; } .fc-row canvas { width: 44px; height: 44px; } }
+
+/* Bandits (Bandits.js, 2026-12-03): the "pay or fight" card. Same size and
+   spot as Horde Boss's card; on the page over the phone's touch layer
+   (#touch-play, 17) so the buttons can be tapped; under the pause menu (20). */
+#bandit-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 120, 100, 0.55); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+body.play-photo #bandit-card { display: none !important; }
+#bandit-card .bandit-title { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; color: #ff8a70; }
+#bandit-card .bandit-say { margin-top: 4px; font-size: 15px; }
+#bandit-card .bandit-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+#bandit-card button {
+  display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 4px 8px;
+  border-radius: 9px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1);
+  color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto;
+}
+#bandit-card button[data-b="fight"] { border-color: rgba(255, 110, 90, 0.7); background: rgba(200, 50, 40, 0.35); }
+#bandit-card button:disabled { opacity: 0.45; cursor: default; }
+#bandit-card .bandit-keys { margin-top: 7px; font-size: 13px; opacity: 0.8; }
+@media (max-width: 600px) {
+  #bandit-card { padding: 8px 10px 10px; }
+  #bandit-card button { font-size: 13px; min-height: 34px; padding: 3px 6px; }
+  #bandit-card .bandit-say, #bandit-card .bandit-keys { font-size: 12px; }
+}

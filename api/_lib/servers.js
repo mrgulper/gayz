@@ -698,6 +698,15 @@ function cleanTitan(v) {
   return { x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5), h: num(v.h, -1e3, 1e3), hp: Math.round(num(v.hp, 0, 1e5)), dy: v.dy ? 1 : 0 }
 }
 
+// The host's bandits (Bandits.js): the gang's mode and each one's
+// [which, x, y, z, facing, health, down, shots fired].
+const BANDIT_MODES = ['walk', 'demand', 'fight', 'leave', 'won']
+function cleanBandits(v) {
+  if (!v || typeof v !== 'object' || !BANDIT_MODES.includes(v.m)) return null
+  const l = (Array.isArray(v.l) ? v.l : []).slice(0, 6).filter(Array.isArray).map((b) => [Math.round(num(b[0], 0, 9)), num(b[1], -1e5, 1e5), num(b[2], -520, 1000), num(b[3], -1e5, 1e5), num(b[4], -1e3, 1e3), Math.round(num(b[5], 0, 1000)), b[6] ? 1 : 0, Math.round(num(b[7], 0, 99))])
+  return { m: v.m, l }
+}
+
 // The host's UFO (Ufo.js): where it drifts round, its height and clock.
 function cleanUfo(v) {
   if (!v || typeof v !== 'object') return null
@@ -928,6 +937,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (body.train !== undefined) updates[`${base}/train`] = cleanTrain(body.train)
     if (body.dragon !== undefined) updates[`${base}/dragon`] = cleanDragon(body.dragon)
     if (body.titan !== undefined) updates[`${base}/titan`] = cleanTitan(body.titan)
+    if (body.bandits !== undefined) updates[`${base}/bandits`] = cleanBandits(body.bandits)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
     const esc = ESCAPE_MODES.includes(server.mode) ? cleanEsc(body.esc) : null
     if (esc) updates[`${base}/esc`] = esc
@@ -978,6 +988,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.train = server.train || null
     out.dragon = server.dragon || null
     out.titan = server.titan || null
+    out.bandits = server.bandits || null
     out.ufo = server.ufo || null
     if (server.esc) out.esc = server.esc
     // Shots on the host's zombies (z...) and animals (a..., or taming one).
@@ -1010,8 +1021,9 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       // v (Zombie Volleyball): a spike (v + look direction in degrees).
       // t (Tightrope Walk): a new metre or post (t + best metre _ post).
       // b (Hamster Ball Race): how far along the track (b + cells).
+      // x4_<which>: a shot at one of the host's bandits (Bandits.js).
       // n: a vote for the next party mode (n + PARTY_MODES index, PartyVote.js).
-      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'ctf', 'koth', 'laser', 'dodge', 'sumo'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
+      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'ctf', 'koth', 'laser', 'dodge', 'sumo'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
       updates[`${base}/hits/${newId(8)}`] = { id: h.id, dmg: num(h.dmg, 0, 5000), by: playerId, ...(h.tame === true && h.id[0] === 'a' ? { tame: true } : {}), ...(h.catch === true ? { catch: true } : {}), ...(h.freeze === true && h.id[0] === 'z' ? { freeze: true } : {}), ...(h.boo === true && h.id[0] === 'z' ? { boo: true } : {}), ...(h.shrink === true && h.id[0] === 'z' ? { shrink: true } : {}), ...([1, 2, 3].includes(h.lasso) && h.id[0] === 'z' ? { lasso: h.lasso } : {}) }
     }
   }

@@ -59,6 +59,8 @@ export class MobHealthBars {
       const max = a.maxHealth || PlayAnimals.KINDS[a.kind]?.health || a.health
       yield { m: a, hp: a.health, max, group: a.group, tag: a.tag, off: a.tamed || a.dying || a.health <= 0 }
     }
+    // Bandits (Bandits.js).
+    yield* s.bandits?.hpMobs?.() || []
     // Horde Boss's zombies (PartyHorde.js).
     yield* s.party?.ext?.hpMobs?.() || []
   }
