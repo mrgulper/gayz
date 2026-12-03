@@ -75,6 +75,7 @@ import { Ghosts } from './Ghosts.js'
 import { Sleds } from './Sleds.js'
 import { HotSprings } from './HotSprings.js'
 import { HauntedHouse } from './HauntedHouse.js'
+import { HedgeMaze } from './HedgeMaze.js'
 import { Minecarts } from './Minecarts.js'
 import { Ufo } from './Ufo.js'
 import { ZombieBlimp } from './ZombieBlimp.js'
@@ -639,6 +640,9 @@ export class BuildSurvival {
     // The haunted house and minecarts (HauntedHouse.js, Minecarts.js).
     if (!this.haunted) this.haunted = new HauntedHouse(this)
     this.haunted.clear()
+    // The Hedge Maze, a new layout each day (HedgeMaze.js).
+    if (!this.maze) this.maze = new HedgeMaze(this)
+    this.maze.clear()
     if (!this.carts) this.carts = new Minecarts(this)
     this.carts.clear()
     // The UFO and the dragon (Ufo.js, DragonBoss.js), world events.
@@ -999,6 +1003,7 @@ export class BuildSurvival {
     this.sled?.clear()
     this.springs?.clear()
     this.haunted?.clear()
+    this.maze?.clear()
     this.carts?.clear()
     this.ufo?.clear()
     this.dragon?.clear()
@@ -1764,6 +1769,8 @@ export class BuildSurvival {
     this.pirate?.onChest(key)
     // So does the haunted house's attic chest (HauntedHouse.js).
     this.haunted?.onChest(key)
+    // ...and the hedge maze's middle (HedgeMaze.js).
+    this.maze?.onChest(key)
     // ...and the graveyard's coffin (Graveyard.js).
     this.graveyard?.onChest(key)
     // ...and the bank vault's (Heist.js).

@@ -1451,3 +1451,95 @@ test('Pet Sniffer: a tamed pet sniffs, runs to a spot, digs up a prize', async (
   })
   expect(r).toEqual({ waitsFirst: true, noPet: true, sniffs: true, pill: true, runs: true, spotFar: true, digs: true, done: true, pillGone: true, ammoDrop: true, coins: true, calledOff: true })
 })
+
+// Hedge Maze (HedgeMaze.js, 2026-12-03): a world event - a hedge maze that
+// is the same all day and new the next, one way in, every path reachable,
+// a clock inside, the middle chest pays big once a day, then it goes.
+test('Hedge Maze: daily layout, way in, clock, prize in the middle, goes away', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    localStorage.removeItem('gayz-hedgemaze-v1')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const M = s.maze
+    const { layout, hedgeGrid, SIZE, MID, today } = M.lib
+    const out = {}
+    // Same day = same maze, another day = another maze.
+    const a = JSON.stringify(layout('2026-12-3'))
+    out.sameDay = a === JSON.stringify(layout('2026-12-3'))
+    out.newDay = a !== JSON.stringify(layout('2026-12-4'))
+    // Every open block can be walked to from the way in (flood fill).
+    const grid = hedgeGrid(layout(today()))
+    const seen = new Set()
+    const q = [[MID * 3 + 1, 0]]
+    while (q.length) {
+      const [x, z] = q.pop()
+      if (x < 0 || z < 0 || x >= SIZE || z >= SIZE || grid[x][z] || seen.has(x + ',' + z)) continue
+      seen.add(x + ',' + z)
+      q.push([x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1])
+    }
+    let open = 0
+    for (let x = 0; x < SIZE; x++) for (let z = 0; z < SIZE; z++) if (!grid[x][z]) open++
+    out.allReachable = seen.size === open && seen.has(`${MID * 3 + 1},${MID * 3 + 1}`)
+    out.walled = grid[0].every(Boolean) && grid[SIZE - 1].every(Boolean)
+    // Grow it next to me: hedges, the middle chest.
+    const tm = s.bm.tryMode
+    const me = s.bodyPos()
+    const x0 = Math.floor(me.x + 30)
+    const z0 = Math.floor(me.z)
+    const y0 = s._groundUnder(x0 + 0.5, me.y + 15, z0 + 0.5)
+    M.build(x0, y0, z0)
+    const m = MID * 3 + 1
+    out.built = s.bm.getBlockAt(x0, y0 + 1, z0) === 'leaves' && s.bm.getBlockAt(x0 + m, y0, z0 + m) === 'lootchest' && s.bm.getBlockAt(x0 + m, y0, z0) === null
+    out.event = M.possible() === false
+    // Walk in: the clock runs and shows.
+    tm.pos.set(x0 + m + 0.5, y0, z0 + 1.5)
+    for (let i = 0; i < 20; i++) M._update(0.1)
+    out.clock = M.maze.inside && M.maze.time > 1.5 && /0:0\d/.test(document.getElementById('pill-maze')?.textContent || '')
+    // Open the middle chest: the day's prize, then the small one.
+    const c0 = s.coins
+    s.useChest(x0 + m, y0, z0 + m)
+    out.prize = s.coins >= c0 + 150 && M.maze.looted && M.maze.left <= 25
+    const saved = JSON.parse(localStorage.getItem('gayz-hedgemaze-v1'))
+    out.saved = saved.day === today() && saved.best > 0 && saved.solved === 1
+    out.pillGone = !document.getElementById('pill-maze')?.classList.contains('on')
+    M.clear()
+    M.build(x0, y0, z0)
+    const c1 = s.coins
+    M.onChest(M.chest)
+    out.again = s.coins - c1 >= 25 && s.coins - c1 < 150
+    // Time's up: it goes and the land comes back.
+    M.maze.left = 0
+    out.ends = M._update(0.1) === false
+    M.clear()
+    out.gone = s.bm.getBlockAt(x0 + m, y0, z0 + m) !== 'lootchest' && s.bm.getBlockAt(x0, y0 + 1, z0) !== 'leaves'
+    // Only on wild land: flat grass says yes, one brick on it says no.
+    // (Fake land far off, so it doesn't wait for the world to load.)
+    const realGround = s._groundUnder
+    const realBlock = s.bm.getBlockAt
+    let brick = false
+    s._groundUnder = () => 50
+    s.bm.getBlockAt = (x, y, z) => (brick && x === 9005 && y === 51 && z === 9005 ? 'stonebricks' : y < 50 ? 'grass' : null)
+    const wildOk = M._flat(9000, 9000, 50) === 50
+    brick = true
+    out.townSafe = wildOk && M._flat(9000, 9000, 50) === null
+    s._groundUnder = realGround
+    s.bm.getBlockAt = realBlock
+    // The world event grows one NEAR..FAR from me.
+    const realFlat = M._flat
+    M._flat = () => Math.floor(me.y)
+    out.worldEvent = s.events.start('maze') && !!M.maze
+    const d = M.maze ? Math.hypot(M.maze.x0 + 11 - me.x, M.maze.z0 + 11 - me.z) : 0
+    out.worldEvent = out.worldEvent && d > 15 && d < 40
+    M._flat = realFlat
+    s.events._endRun()
+    out.eventGone = !M.maze
+    return out
+  })
+  expect(r).toEqual({ sameDay: true, newDay: true, allReachable: true, walled: true, built: true, event: true, clock: true, prize: true, saved: true, pillGone: true, again: true, ends: true, gone: true, townSafe: true, worldEvent: true, eventGone: true })
+})

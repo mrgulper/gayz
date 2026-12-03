@@ -30,6 +30,7 @@
 //   (Graveyard.js).
 // - heist: a bank with sleeping zombie guards and a vault (Heist.js).
 // - blimp: a zombie airship that drops parachute zombies (ZombieBlimp.js).
+// - maze: a hedge maze with a prize in the middle, new each day (HedgeMaze.js).
 //
 // On a server the others see the zombies (mutants too, zombieSnapshot
 // `mu`) but not the plane, crate or meteor - those are the host's, like
@@ -107,7 +108,7 @@ export class WorldEvents {
       this._next -= dt
       if (this._next <= 0) {
         // The pirate ship only comes when the open sea is close.
-        const pick = KINDS.filter((k) => k !== this._last && (k !== 'pirate' || this.s.pirate?.possible()) && (k !== 'haunted' || this.s.haunted?.possible()) && (k !== 'ufo' || this.s.ufo?.possible()) && (k !== 'dragon' || this.s.dragon?.possible()) && (k !== 'graveyard' || this.s.graveyard?.possible()) && (k !== 'heist' || this.s.heist?.possible()) && (k !== 'blimp' || this.s.blimp?.possible()))
+        const pick = KINDS.filter((k) => k !== this._last && (k !== 'pirate' || this.s.pirate?.possible()) && (k !== 'haunted' || this.s.haunted?.possible()) && (k !== 'maze' || this.s.maze?.possible()) && (k !== 'ufo' || this.s.ufo?.possible()) && (k !== 'dragon' || this.s.dragon?.possible()) && (k !== 'graveyard' || this.s.graveyard?.possible()) && (k !== 'heist' || this.s.heist?.possible()) && (k !== 'blimp' || this.s.blimp?.possible()))
         this.start(pick[Math.floor(Math.random() * pick.length)])
       }
     }
@@ -130,6 +131,7 @@ export class WorldEvents {
     else if (kind === 'disco') this._run = this.s.dance?.disco(this._spotNear(me, 14, 24)) || null
     else if (kind === 'pirate') this._run = this.s.pirate?.event(me) || null
     else if (kind === 'haunted') this._run = this.s.haunted?.event(me) || null
+    else if (kind === 'maze') this._run = this.s.maze?.event(me) || null
     else if (kind === 'ufo') this._run = this.s.ufo?.event(me) || null
     else if (kind === 'dragon') this._run = this.s.dragon?.event(me) || null
     else if (kind === 'graveyard') this._run = this.s.graveyard?.event(me) || null
