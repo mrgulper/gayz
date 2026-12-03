@@ -3338,6 +3338,39 @@ body.play-photo #sg-card, body.play-photo #sg-view { display: none !important; }
 }
 body.play-photo #cw-card { display: none !important; }
 
+/* Tightrope Walk (PartyTightrope.js, 2026-12-02): Climbing Wall's card. */
+#tr-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#tr-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#tr-card .pw-num { font-size: 22px; font-weight: 800; }
+#tr-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-side { flex: 1; min-width: 0; }
+#tr-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#tr-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#tr-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#tr-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#tr-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#tr-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #tr-card { padding: 8px 10px; gap: 10px; }
+  #tr-card .pw-name { font-size: 13px; }
+  #tr-card .pw-want, #tr-card .pw-bar { font-size: 12px; }
+  #tr-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #tr-card { display: none !important; }
+
 /* Lawn Mowing (PartyMow.js, 2026-12-02): the same card as Pottery
    Wheel's (same pw-* parts inside), so it is the same size and place. */
 #lm-card {
