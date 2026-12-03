@@ -1329,6 +1329,7 @@ test('Conga Line: join the dancing line, kick on the beat, laps and the end bonu
     s._pickWeapon('rifle')
     const C = s.conga
     const tm = s.bm.tryMode
+    const home = tm.pos.clone()
     const out = {}
     out.waitsFirst = !C.line && C.wait > 100
     for (let i = 0; i < 20 && !C.line; i++) { C.wait = 0; C.update(0.05) }
@@ -1368,15 +1369,20 @@ test('Conga Line: join the dancing line, kick on the beat, laps and the end bonu
     out.end = !C.line && s.coins >= c2 + 40 && C.wait >= 300
     for (let i = 0; i < 10; i++) C.update(0.1)
     out.gone = L.dancers.every((d) => !d.group.parent)
-    // Walk far away: it packs up.
-    for (let i = 0; i < 20 && !C.line; i++) { C.wait = 0; C.update(0.05) }
+    // Walk far away: it packs up. (A new line needs dance-floor ground near
+    // you; back where the first one started, which is known to have it -
+    // after the laps the ground there may not be loaded yet on slow CI.)
+    tm.pos.copy(home)
+    for (let i = 0; i < 40 && !C.line; i++) { C.wait = 0; C.update(0.05); if (i % 10 === 9) await new Promise((res) => setTimeout(res, 100)) }
     const l2 = C.line
+    out.again = !!l2
+    if (!l2) return out
     tm.pos.set(l2.cx + 300, tm.pos.y, l2.cz + 300)
     C.update(0.05)
     out.leftBehind = !C.line && l2.dancers.every((d) => !d.group.parent)
     return out
   })
-  expect(r).toEqual({ waitsFirst: true, dancing: true, moves: true, pill: true, joined: true, offBeat: true, kick: true, onceABar: true, lap: true, out: true, end: true, gone: true, leftBehind: true })
+  expect(r).toEqual({ waitsFirst: true, dancing: true, moves: true, pill: true, joined: true, offBeat: true, kick: true, onceABar: true, lap: true, out: true, end: true, gone: true, again: true, leftBehind: true })
 })
 
 // Pet Sniffer (PetSniffer.js, 2026-12-02): a pet following you stops and
