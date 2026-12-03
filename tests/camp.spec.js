@@ -1536,6 +1536,89 @@ test('Arm Wrestling: timing taps push, misses and the bot push back, wins unlock
   expect(r).toEqual({ built: true, near: true, marker: true, judge: true, open: true, locked: true, ready: true, pull: true, botPush: true, perfect: true, miss: true, win: true, unlocked: true, noPay: true, lose: true, crusher: true, surge: true, closed: true, clamp: true, broken: true, words: true })
 })
 
+// 2026-12-03 fourth idea list #6: Flower Show - a camp planter with three
+// pots, flowers grow in real time only while watered, enter the weekly
+// show once against five bot gardeners for a ribbon and coins.
+test('Flower Show: plant, water, grow only while wet, enter once a week for a ribbon and coins', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.flowers; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const F = s.camp.flowers
+    const L = F.lib
+    localStorage.removeItem(L.FLOWER_KEY)
+    const out = { built: !!F?.group }
+    const mid = F._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = F.near()
+    // Weeks start on Monday; same week = same star flower and bots.
+    const mon = new Date(2026, 11, 7, 9).getTime()
+    const sun = new Date(2026, 11, 13, 22).getTime()
+    out.week = L.weekOf(mon) === '2026-12-7' && L.weekOf(sun) === '2026-12-7' && L.weekOf(sun + 4 * 3600e3) === '2026-12-14'
+    out.bots = JSON.stringify(L.botScores('2026-12-7')) === JSON.stringify(L.botScores('2026-12-7')) && L.botScores('2026-12-7').every((v, i) => v >= L.BOTS[i].lo && v <= L.BOTS[i].hi)
+    // Growth only counts while watered.
+    const p = { f: 0, g: 0, w: 0, at: 0 }
+    L.settle(p, L.WATER_S * 1000 * 3)
+    out.wetOnly = p.g === L.WATER_S && L.thirsty(p, L.WATER_S * 1000 * 3) && L.stageOf(p) === 1
+    out.open = F.use() === true && !!document.querySelector('#camp-screen .fl-canvas')
+    const G = F.last
+    let now = mon
+    G.clock = () => now
+    G.sync()
+    // Plant three different flowers (one the star), a full pot can't be planted again.
+    const star = L.starOf(G.week)
+    G.select(0)
+    out.plant = G.plant(star) === true && G.plant(1) === false
+    G.select(1)
+    G.plant((star + 1) % 6)
+    G.select(2)
+    G.plant((star + 2) % 6)
+    out.saved = L.loadFlowers(now).pots.every(Boolean)
+    // Two hours later with no water: only the first 30 min grew.
+    now += 2 * 3600e3
+    G.sync()
+    out.thirsty = G.v.pots[0].g === L.WATER_S && document.querySelector('#camp-screen .fl-board').children.length === 6
+    // Keep watering till full bloom.
+    for (let i = 0; i < 4; i++) { G.water(); now += L.WATER_S * 1000 }
+    G.water()
+    G.sync()
+    out.bloom = G.v.pots.every((q) => L.stageOf(q) === 3)
+    const sc = L.scoreGarden(G.v.pots, G.week, now)
+    out.score = sc.total === 3 * (L.BLOOM_PTS + L.WET_PTS) + L.STAR_PTS + 2 * L.KIND_PTS
+    // Enter: a full, watered, mixed garden beats every bot.
+    const coins = s.coins
+    out.enter = G.enter() === 1 && G.paid === L.PRIZES[0] && s.coins > coins && L.loadFlowers(now).ribbons[0] === 1
+    out.once = G.enter() === 0 && G.paid === L.PRIZES[0] && G.entered()
+    // Next Monday: a new show.
+    now = mon + 7 * 24 * 3600e3
+    G.sync()
+    out.nextWeek = !G.entered()
+    // Dig Up needs two taps.
+    G.select(1)
+    out.dig = G.digUp() === false && !!G.v.pots[1] && G.digUp() === true && !G.v.pots[1]
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = fresh.
+    localStorage.setItem(L.FLOWER_KEY, '{"pots":[{"f":99,"g":5},{"f":2,"g":1e9,"w":-4,"at":"x"},"<b>"],"ribbons":[-3,"x",1e12],"shows":-1}')
+    const c = L.loadFlowers()
+    out.clamp = c.pots[0] === null && c.pots[1].g === L.FULL && c.pots[2] === null && c.ribbons.join() === '0,0,1000000' && c.shows === 0
+    localStorage.setItem(L.FLOWER_KEY, '<b>')
+    out.broken = L.loadFlowers().pots.every((q) => q === null)
+    localStorage.removeItem(L.FLOWER_KEY)
+    out.words = /\d/.test(F.prompt())
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, week: true, bots: true, wetOnly: true, open: true, plant: true, saved: true, thirsty: true, bloom: true, score: true, enter: true, once: true, nextWeek: true, dig: true, closed: true, clamp: true, broken: true, words: true })
+})
+
 // 2026-12-02 third idea list #4: the camp Dart Board - 3 darts, the aim
 // sways, rings 50/25/15/10/5, beating your best pays coins once.
 test('Dart Board: 3 darts score by ring, a new best pays coins, best is kept', async ({ page }) => {
