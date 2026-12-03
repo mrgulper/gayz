@@ -989,6 +989,18 @@ class AudioEngine {
 
   // A screamer's scream (ZombieTricks.js): close and loud, unlike the
   // muffled distant one above - a rising shriek over a raspy noise burst.
+  // A spitter's glob of acid leaving its mouth (ZombieTricks.js).
+  playSpit(pan = 0) {
+    if (!this.ctx) return
+    this._playSfx('sp_pop', { out: this.zombieGain, gain: 0.7, rate: 0.55, pan, jitter: 0.08 })
+  }
+
+  // Acid splatting down; burn: a quieter sizzle while you stand in it.
+  playAcidSplat(pan = 0, burn = false) {
+    if (!this.ctx) return
+    this._playSfx('sp_thud', { gain: burn ? 0.25 : 0.5, rate: burn ? 1.8 : 1.4, pan, jitter: 0.1 })
+  }
+
   playZombieScream(pan = 0) {
     this._caption('scream', pan)
     if (!this.ctx) return

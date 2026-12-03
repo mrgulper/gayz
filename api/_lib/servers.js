@@ -480,6 +480,8 @@ function cleanZombie(z) {
     // tiny from a Shrink Ray (src/game/ShrinkRay.js).
     ...(z.hd ? { hd: 1 } : {}),
     ...(z.ys ? { ys: 1 } : {}),
+    // A spitter rearing back to spit: seconds left (src/game/ZombieTricks.js).
+    ...(Number(z.sp) > 0 ? { sp: num(z.sp, 0, 2) } : {}),
     ...(z.mu ? { mu: 1 } : {}),
     ...(z.sk ? { sk: 1 } : {}),
   }
@@ -705,6 +707,19 @@ function cleanBandits(v) {
   if (!v || typeof v !== 'object' || !BANDIT_MODES.includes(v.m)) return null
   const l = (Array.isArray(v.l) ? v.l : []).slice(0, 6).filter(Array.isArray).map((b) => [Math.round(num(b[0], 0, 9)), num(b[1], -1e5, 1e5), num(b[2], -520, 1000), num(b[3], -1e5, 1e5), num(b[4], -1e3, 1e3), Math.round(num(b[5], 0, 1000)), b[6] ? 1 : 0, Math.round(num(b[7], 0, 99))])
   return { m: v.m, l }
+}
+
+// Spitters' acid (src/game/ZombieTricks.js netAcid): globs in the air
+// [id, x, y, z, tx, ty, tz, t, T] and puddles [id, x, y, z, seconds left].
+function cleanAcid(v) {
+  if (!v || typeof v !== 'object') return null
+  const xz = (n) => num(n, -1e5, 1e5)
+  const yy = (n) => num(n, -520, 1000)
+  const id = (n) => Math.round(num(n, 0, 1e9))
+  const rows = (a) => (Array.isArray(a) ? a : []).slice(0, 30).filter(Array.isArray)
+  const g = rows(v.g).map((r) => [id(r[0]), xz(r[1]), yy(r[2]), xz(r[3]), xz(r[4]), yy(r[5]), xz(r[6]), num(r[7], 0, 5), num(r[8], 0.1, 5)])
+  const p = rows(v.p).map((r) => [id(r[0]), xz(r[1]), yy(r[2]), xz(r[3]), num(r[4], 0, 12)])
+  return g.length || p.length ? { g, p } : null
 }
 
 // The host's UFO (Ufo.js): where it drifts round, its height and clock.
@@ -938,6 +953,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (body.dragon !== undefined) updates[`${base}/dragon`] = cleanDragon(body.dragon)
     if (body.titan !== undefined) updates[`${base}/titan`] = cleanTitan(body.titan)
     if (body.bandits !== undefined) updates[`${base}/bandits`] = cleanBandits(body.bandits)
+    if (body.acid !== undefined) updates[`${base}/acid`] = cleanAcid(body.acid)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
     const esc = ESCAPE_MODES.includes(server.mode) ? cleanEsc(body.esc) : null
     if (esc) updates[`${base}/esc`] = esc
@@ -989,6 +1005,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.dragon = server.dragon || null
     out.titan = server.titan || null
     out.bandits = server.bandits || null
+    out.acid = server.acid || null
     out.ufo = server.ufo || null
     if (server.esc) out.esc = server.esc
     // Shots on the host's zombies (z...) and animals (a..., or taming one).

@@ -37,6 +37,11 @@
 // - ocean (in or by the sea): drowned (soggy, seaweed-wrapped), sharkman
 //   (a shark's head and fin), jelly (a glowing jellyfish), angler (a
 //   deep-sea fish-man with a glowing lure).
+// One more (2026-12-03, Gaymi's gameplay list: "Spitter Zombie - spits
+// acid puddles that block paths"):
+// - spitter: 2 blocks tall, sickly yellow-green, a swollen glowing acid
+//   sack under its chin. It stops, rears back and spits a glob of acid
+//   that lands as a burning puddle (ZombieTricks.js).
 // Parts marked `glow` are drawn unlit (always bright): halos, eyes, lures.
 //
 // Built from boxes (model units: blocks), every face painted procedurally
@@ -51,6 +56,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 // wide: its hit box's width, times a zombie's. climbs: goes straight up
 // walls. burst: blows up when killed, hurting things this many blocks round.
 // waves: false - never joins the waves.
+// spits: spits acid puddles (ZombieTricks.js).
 // slime: leaves a slime puddle where it bursts. scream / hides: its trick
 // (ZombieTricks.js). see: its materials can fade (drawn see-through).
 export const MONSTER_KINDS = {
@@ -64,6 +70,7 @@ export const MONSTER_KINDS = {
   skinny: { hp: 0.6, speed: 1.45, damage: 0.85, tall: 1 },
   screamer: { hp: 0.7, speed: 1, damage: 0.8, tall: 1, scream: true },
   lurker: { hp: 0.9, speed: 1.15, damage: 1.2, tall: 1, hides: true, see: true },
+  spitter: { hp: 0.9, speed: 0.85, damage: 0.8, tall: 1, spits: true },
   angel: { hp: 1.3, speed: 1.1, damage: 1.1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   seraph: { hp: 1, speed: 1.3, damage: 1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   archangel: { hp: 2.6, speed: 0.85, damage: 1.8, tall: 1, wide: 1.3, realm: 'heaven', noSun: true, waves: false },
@@ -143,6 +150,8 @@ const SHARK = ['#7d8c99', '#6f7e8b', '#8a99a6', '#64727e']
 const JELLY = ['#f29ad8', '#e888cc', '#f7b0e2', '#d978c0']
 const SCREAM = ['#8a96a2', '#7c8894', '#98a4b0', '#6e7a86']
 const LEAFY = ['#3f6a2a', '#365e24', '#4a7a32', '#2e5020', '#557f38']
+const ACID_SKIN = ['#a8b83a', '#98a832', '#b4c448', '#8a9a2c', '#9aa040']
+const ACID = ['#c8f03a', '#b4e02c', '#d8ff5a', '#a8d828']
 const DEEP = ['#2a3040', '#232838', '#323a4c', '#1c2130']
 
 // Patches of darker rot and a few wounds.
@@ -252,6 +261,25 @@ function kindPictures() {
       set(4, 6, '#d8ff4a', 2, 1)
       set(10, 6, '#d8ff4a', 2, 1)
       set(5, 11, '#0e1a0a', 6, 2)
+    }),
+    // Sickly yellow-green skin, burnt pocks where its own acid dripped.
+    acidSkin: paint(54, ACID_SKIN, (set, r) => {
+      for (let i = 0; i < 6; i++) set(Math.floor(r() * 14), Math.floor(r() * 14), '#5a6a1c', 2, 1)
+      for (let i = 0; i < 4; i++) set(Math.floor(r() * 15), Math.floor(r() * 15), '#d8ff5a')
+    }),
+    // Narrow yellow eyes, a drooling mouth.
+    spitFace: paint(55, ACID_SKIN, (set) => {
+      set(3, 4, '#1a1a08', 4, 2)
+      set(9, 4, '#1a1a08', 4, 2)
+      set(4, 4, '#ffe83a', 2, 1)
+      set(10, 4, '#ffe83a', 2, 1)
+      set(5, 9, '#1a0e04', 6, 3)
+      set(6, 12, '#c8f03a', 1, 4)
+      set(9, 12, '#c8f03a', 1, 3)
+    }),
+    // The acid sack: bright, bubbly green.
+    acid: paint(56, ACID, (set, r) => {
+      for (let i = 0; i < 6; i++) set(Math.floor(r() * 14), Math.floor(r() * 14), '#f0ffa0', 2, 2)
     }),
     // A dark shell with a red mark.
     shell: paint(21, SHELL, (set, r) => {
@@ -495,6 +523,18 @@ function design(kind) {
       { name: 'armL', geo: box(0.16, 1.0, 0.16), pic: 'leafy', parent: 'torso', at: [-0.36, 0.64, 0], rot: [-0.6, 0, 0.1] },
       { name: 'armR', geo: box(0.16, 1.0, 0.16), pic: 'leafy', parent: 'torso', at: [0.36, 0.64, 0], rot: [-0.6, 0, -0.1] },
     ]
+  } else if (kind === 'spitter') {
+    // 2 blocks tall (the screamer's frame); a glowing acid sack under the
+    // chin. It rears back to spit (ZombieTricks sets m.spitting).
+    parts = [
+      { name: 'legL', geo: box(0.2, 0.9, 0.2), pic: 'acidSkin', at: [-0.13, 0.9, 0] },
+      { name: 'legR', geo: box(0.2, 0.9, 0.2), pic: 'acidSkin', at: [0.13, 0.9, 0] },
+      { name: 'torso', geo: box(0.5, 0.62, 0.3, [0.5, 0, 0.5]), pic: 'acidSkin', at: [0, 0.88, 0], rot: [0.12, 0, 0] },
+      { name: 'head', geo: box(0.46, 0.48, 0.44, [0.5, 0, 0.5]), pic: 'acidSkin', front: 'spitFace', parent: 'torso', at: [0, 0.62, 0.04] },
+      { name: 'sack', geo: box(0.36, 0.26, 0.24, [0.5, 0, 0.5]), pic: 'acid', glow: true, parent: 'head', at: [0, -0.06, 0.24] },
+      { name: 'armL', geo: box(0.13, 0.86, 0.13), pic: 'acidSkin', parent: 'torso', at: [-0.32, 0.58, 0], rot: [-0.3, 0, 0.1] },
+      { name: 'armR', geo: box(0.13, 0.86, 0.13), pic: 'acidSkin', parent: 'torso', at: [0.32, 0.58, 0], rot: [-0.3, 0, -0.1] },
+    ]
   } else if (kind === 'angel' || kind === 'archangel') {
     // 2 blocks tall, robed (or armoured in gold), a halo and big wings.
     const big = kind === 'archangel'
@@ -676,6 +716,8 @@ export function makeMonster(kind, height, opts = {}) {
     body: scale,
     nodes,
     screaming: false,
+    // Rearing back to spit (0-1, ZombieTricks.js).
+    spitting: 0,
     // moveLen: how fast it's going (blocks/s).
     update(dt, moveLen) {
       t += dt * (1 + moveLen * 1.6)
@@ -753,6 +795,17 @@ export function makeMonster(kind, height, opts = {}) {
         nodes.armR.rotation.x = rest('armR').x + s * 0.6
         nodes.tuft1.rotation.z = rest('tuft1').z + Math.sin(t * 6) * 0.08
         nodes.tuft2.rotation.x = rest('tuft2').x + Math.sin(t * 5 + 1) * 0.08
+      } else if (kind === 'spitter') {
+        // A shuffling walk; the sack throbs. Spitting: the head tips back,
+        // then snaps forward as the glob flies (spitting runs 1 -> 0).
+        const s = Math.sin(t * 2) * 0.55 * go
+        const sp = this.spitting
+        nodes.legL.rotation.x = s
+        nodes.legR.rotation.x = -s
+        nodes.armL.rotation.x = rest('armL').x - s * 0.5
+        nodes.armR.rotation.x = rest('armR').x + s * 0.5
+        nodes.head.rotation.x = sp > 0 ? (sp > 0.25 ? -0.6 * Math.min(1, (1 - sp) * 2.2) : 0.35) : Math.sin(t * 0.9) * 0.06
+        nodes.sack.scale.setScalar(1 + Math.sin(t * 3) * 0.08 + (sp > 0.25 ? 0.35 : 0))
       } else if (REALM_ANIM.has(kind)) {
         // The realm kinds: legs and arms swing, wings beat, tails and
         // tentacles sway, floating ones bob; a hellhound gallops.

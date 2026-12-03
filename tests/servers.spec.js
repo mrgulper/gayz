@@ -1262,6 +1262,24 @@ test('servers: Team Deathmatch hits and the team size go through the server', as
   expect([rb.party.x.sz, rb.party.x.ki[a.playerId], rb.party.tm[b.playerId]]).toEqual([2, 3, 'b'])
 })
 
+// 2026-12-03: a Spitter Zombie's acid globs and puddles (ZombieTricks.js)
+// and its rear-back go from the host to everyone, cleaned; null clears.
+test('servers: spitter acid and spitting go through the server', async () => {
+  const db = fakeServerDb()
+  const t0 = 1_000_000
+  const a = await createServer(db, { nickname: 'Ann' }, t0)
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, t0 + 10)
+  const acid = { g: [[3, 1, 2, 3, 4, 2, 6, 0.2, 0.9, 'junk']], p: [[2, 5, 1, 5, 99], 'bad'], x: '<x>' }
+  await syncServer(db, { ...a, zombies: { z1: { x: 1, y: 1, z: 1, r: 0, hp: 50, max: 50, k: 'spitter', sp: 0.4 } }, acid }, t0 + 20)
+  const rb = await syncServer(db, { ...b }, t0 + 30)
+  expect(rb.acid).toEqual({ g: [[3, 1, 2, 3, 4, 2, 6, 0.2, 0.9]], p: [[2, 5, 1, 5, 12]] })
+  expect([rb.zombies.z1.k, rb.zombies.z1.sp]).toEqual(['spitter', 0.4])
+  // A guest can't set it; the host's null clears it.
+  await syncServer(db, { ...b, acid }, t0 + 35)
+  await syncServer(db, { ...a, acid: null }, t0 + 40)
+  expect((await syncServer(db, { ...b }, t0 + 50)).acid).toBe(null)
+})
+
 // 2026-11-09 (Gaymi: others see the Zombie Train, karts, dragon and UFO and
 // can hop on as passengers; Escape Rooms on servers, as a team and a race).
 test('servers: karts, the train, the dragon, the UFO and Escape Rooms go through the server', async () => {

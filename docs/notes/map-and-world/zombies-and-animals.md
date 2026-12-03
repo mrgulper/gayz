@@ -81,3 +81,9 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Servers: snapshot `bandits` `{ m, l: [[i,x,y,z,h,hp,dead,fired%100]] }` (servers.js `cleanBandits`); guest hits `x4_<i>`. Guests draw a tracer toward themselves when `fired` changes.
 - Guessed numbers: all of the above.
 - Test: zombies "Bandits: a gang loots chests, pay to make them leave, or fight and take their bag".
+
+## Spitter Zombie (2026-12-03, sixth idea list #5)
+- Kind `spitter` in `ZombieKinds.js` (`spits: true`, hp 0.9 / speed 0.85 / dmg 0.8; joins the monster mix + Zombie Book, now 28 pages; also a Zombie Maker body, looks only - no `spit` special yet). Glowing `sack` part; `m.spitting` (1 -> 0) poses the head.
+- Trick in `ZombieTricks.js` `_spitter`: 4-16 blocks, 0.6 s wind-up (stands still), glob aimed 0.5 s ahead of the target's run, arc. Lands -> acid puddle r 1.5, 12 s. In it: `_hurtPlayer(zombieDamage x 0.5)` once a second + slow 0.8 (`tricks.slow`). Camp safe zone / Spectate: no burn. Zombies unhurt. Cooldown 7 s. Guessed numbers, all.
+- Servers: own field `acid` (`netAcid` / `fromNet`, `cleanAcid` in `api/_lib/servers.js`, NOT inside `zombies` - the server's `cleanZombie` strips unknown keys); zombie `sp` = wind-up seconds. Each player's own game burns them.
+- Tests: zombies `spitter zombie: ...`, servers `spitter acid ...`.
