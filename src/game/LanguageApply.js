@@ -228,6 +228,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-zombie-volleyball-label': 'topBarModeZombieVolleyball',
   'game-mode-tightrope-walk-label': 'topBarModeTightropeWalk',
   'game-mode-cooking-contest-label': 'topBarModeCookingContest',
+  'game-mode-relay-race-label': 'topBarModeRelayRace',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',
   'inventory-pets-soon-title': 'inventoryPetsTitle',
