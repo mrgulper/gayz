@@ -414,6 +414,10 @@ html.ui-theme-biome #hs-card { background: var(--biome-surface); border-color: v
 html.ui-theme-biome #hs-card .hs-ring { border-color: var(--biome-edge); }
 html.ui-theme-biome #hs-card .hs-fill { background: var(--biome-accent); }
 html.ui-theme-biome #hs-card .hs-swatch { border-color: var(--biome-edge); }
+/* Cooking Contest's card (PartyCooking.js) in the biome's colours. */
+html.ui-theme-biome #ck-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #ck-card .ck-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #ck-card .ck-fill { background: var(--biome-accent); }
 
 /* Pottery Wheel's card (PartyPottery.js) in the biome's colours. */
 html.ui-theme-biome #pw-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }

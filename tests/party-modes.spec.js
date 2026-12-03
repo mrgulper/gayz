@@ -5004,3 +5004,129 @@ test('Tightrope Walk', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Cooking Contest (2026-12-03, PartyCooking.js): the zombie judge orders a
+// dish; put food from the board in the pan, cook it for the right time,
+// ring the bell for stars; most stars wins.
+test('Cooking Contest', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'cookingContest'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 235
+    const me = P.laneOf(pm.myId)
+    const x0 = P.laneX(me)
+    const z0 = P._cz()
+    out.lanes = me >= 0 && pm.bots.size > 0 && [...pm.bots.values()].every((b) => P.laneOf(b.id) >= 0 && P.laneOf(b.id) !== me)
+    out.floor = s.bm.getBlockAt(x0, Y, z0 - 6) === 'quartz' && s.bm.getBlockAt(x0, Y, z0 - 1) === 'quartz'
+    out.noBlocks = P.protects(x0, Y + 2, z0) && !s.placeBlockAt(x0, Y + 2, z0 - 5, 'oakplanks')
+    pm.left = 119
+    for (const b of pm.bots.values()) b.next = 999
+    // An order: a dish with 2-5 foods and a cooked level.
+    const want = P.myOrder()
+    out.deal = want.items.length >= 2 && want.items.length <= 5 && want.cook >= 0 && want.cook <= 3 && P.myPan().items.length === 0
+    // Bell with an empty pan: 0 stars.
+    const low = P.serve()
+    out.empty = low === 0 && P.myState().done === 1 && P.myState().stars === 0 && P.lastJudge.why === 'Empty'
+    // Fire at the board's food puts it in the pan; Fire at the pan = heat.
+    for (let k = 0; k < 3; k++) P.draw(0.05)
+    const d = P._lanesMesh.get(me)
+    const aim = (m) => {
+      d.group.updateMatrixWorld(true)
+      const V = m.position.constructor
+      const w = new V()
+      m.getWorldPosition(w)
+      P._fireAt = 0
+      P.shoot({ origin: new V(w.x, w.y + 3 * P.B, w.z - 3 * P.B), direction: new V(0, -3, 3).normalize() })
+    }
+    const want2 = P.myOrder()
+    aim(d.tools[want2.items[0]])
+    out.add = P.myPan().items.length === 1 && P.myPan().items[0] === want2.items[0]
+    aim(d.pan)
+    out.heatOn = P.myPan().on === true
+    // Cooking makes the food browner; past 4 steps it burns.
+    P.draw(0.05)
+    const raw = d.foodMats[0].color.getHex()
+    for (let k = 0; k < 220; k++) P.draw(0.05)
+    out.burnt = P.myPan().heat >= 10 && d.foodMats[0].color.getHex() !== raw && d.smoke[0].visible
+    // The bin empties the pan (and the heat).
+    P.pickTool('bin')
+    out.bin = P.myPan().items.length === 0 && P.myPan().heat === 0 && !P.myPan().on
+    // Burnt food: 1 star at most.
+    for (const k of want2.items) P.pickTool(`f${k}`)
+    P.myPan().heat = 11
+    const jb = P.serve()
+    out.burntStars = jb <= 1 && P.lastJudge.why === 'Burnt'
+    // Right food, cooked right: 5 stars.
+    const want3 = P.myOrder()
+    for (const k of want3.items) P.pickTool(`f${k}`)
+    out.full = (() => { for (let k = 0; k < 9; k++) P.pickTool('f0'); return P.myPan().items.length === 6 })()
+    P.myPan().items = want3.items.slice()
+    if (want3.cook > 0) {
+      P.toggleHeat()
+      for (let k = 0; k < Math.round((want3.cook * 2.5 + 1) / 0.05); k++) P.draw(0.05)
+      P.toggleHeat()
+    }
+    P.draw(0.05)
+    const card = document.getElementById('ck-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelector('.ck-want').textContent.length > 3 && card.querySelector('.ck-goal').style.width === '20%'
+    const before = P.myState().stars
+    P.pickTool('bell')
+    out.fullStars = P.myState().stars === before + 5 && P.myState().done === 3 && P.lastJudge.why === 'Perfect'
+    // Missing food: the judge says so.
+    const want4 = P.myOrder()
+    for (const k of want4.items.slice(1)) P.pickTool(`f${k}`)
+    P.myPan().heat = want4.cook * 2.5 + 1
+    const j4 = P.serve()
+    out.missing = j4 < 5 && P.lastJudge.why === 'Missing' && P.lastJudge.food === want4.items[0]
+    P.run(pm._people(), 0.05)
+    out.score = pm.score[pm.myId] === P.myState().stars
+    // The bots serve dishes over time.
+    pm.left = 100
+    for (const b of pm.bots.values()) b.next = null
+    for (let k = 0; k < 200; k++) {
+      pm.left -= 0.25
+      P.run(pm._people(), 0.25)
+    }
+    out.botsCook = [...pm.bots.values()].every((b) => P.state(P.laneOf(b.id)).done >= 1 && P.state(P.laneOf(b.id)).stars >= 1)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const back = new Map(P.kitchens)
+    const was = [...back].map(([i, x]) => [i, x.done, x.stars])
+    P.kitchens = new Map()
+    P.apply(snap.x)
+    out.snap = snap.x?.ck === P.seed && snap.x?.cl?.[pm.myId] === me && typeof snap.x.cp === 'string' && was.every(([i, n, st]) => P.state(i).done === n && P.state(i).stars === st)
+    P.apply({ cp: '<bad>' })
+    out.badPack = P.kitchens.size === 0
+    P.kitchens = back
+    // A guest's bell: a hit on their own lane, old ones ignored.
+    const bot = [...pm.bots.values()][0]
+    const bs = P.state(P.laneOf(bot.id))
+    const n0 = bs.done
+    const st0 = bs.stars
+    P.remoteHit({ id: `k${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `k${n0 + 1}_4`, by: bot.id })
+    P.remoteHit({ id: `k${n0 + 2}_9`, by: bot.id })
+    out.remote = bs.done === n0 + 1 && bs.stars === st0 + 4
+    // Most stars wins.
+    for (const b of pm.bots.values()) { P.state(P.laneOf(b.id)).stars = 0; b.next = 1e9 }
+    pm.left = 0
+    pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === pm.myId
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

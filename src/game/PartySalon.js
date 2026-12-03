@@ -808,13 +808,13 @@ export class PartySalon {
       this._tp(at.x, at.y, at.z)
       s.bm._yaw = Math.PI
       s.bm._pitch = -0.1
-      s._message(t('hsStart'), 6)
+      s._message(t('hsSalonStart'), 6)
     }
     if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('hsDone', { n: this.myState().stars }), 3)
   }
 
   startText() {
-    return t('hsStart')
+    return t('hsSalonStart')
   }
 
   hud() {
