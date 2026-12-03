@@ -33,6 +33,7 @@ import { needsBuyConfirm } from './GameplayAssist.js'
 import { MONTH_THEMES, monthIndex } from './MonthThemes.js'
 import { bindInventoryCrates } from './CrateSpin.js'
 import { applyUiTheme, cleanVars, normalizeHex, BRAND_PINK, rememberCleanVars, getCleanBgImage, applyCleanBgImage, cropToScreen, CLEAN_BG_IMAGE_KEY, uiThemeOf, skinDesignerTheme } from './CleanTheme.js'
+import { bindSeasonPass, renderSeasonPass } from './SeasonPass.js'
 
 // Swaps a slider's value label for a temporary <input type="number"> on
 // click, so a precise number can be typed in instead of fighting the
@@ -226,6 +227,10 @@ export function _bindSettings(game) {
       for (const tabEl of document.querySelectorAll('.quest-tab[data-quest-page]')) tabEl.classList.toggle('active', tabEl === tab)
       for (const page of document.querySelectorAll('.quest-tab-page')) {
         page.style.display = page.id === `quests-page-${tab.dataset.questPage}` ? 'flex' : 'none'
+      }
+      if (tab.dataset.questPage === 'season') {
+        bindSeasonPass(game)
+        renderSeasonPass(game)
       }
     })
   }

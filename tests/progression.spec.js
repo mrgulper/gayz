@@ -5,6 +5,7 @@ import { DAILY_TEMPLATES, challengeFor } from '../src/game/DailyChallenge.js'
 import en from '../src/game/i18n/en.js'
 import * as WG from '../src/game/WorldGoal.js'
 import * as Away from '../src/game/WhileAway.js'
+import * as SP from '../src/game/SeasonPassCore.js'
 
 test('careerStats.totalKills persists after a completed run', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -751,4 +752,50 @@ test('While You Were Away: a card after a long time away, with ready crops and a
   await waitForGame(page)
   await page.waitForTimeout(4000)
   expect(await page.locator('#away-modal.open').count()).toBe(0)
+})
+
+// Season Pass (SeasonPass.js, 2026-12-02): a game's XP fills this month's
+// free pass; a reached tier is claimed on Quests > Season Pass.
+test('Season Pass: game XP fills the free pass, tiers claim for coins and gems', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    localStorage.removeItem('gayz-season-pass')
+    g._onPlayEvent('end', { waves: 10, kills: 30, bestStreak: 5, won: true, died: false, mode: 'zombieDefense', seconds: 120, coins: 0 })
+    const saved = JSON.parse(localStorage.getItem('gayz-season-pass'))
+    g._openQuestsPanel()
+    document.getElementById('quest-tab-season').click()
+    const page = document.getElementById('quests-page-season')
+    const cards = [...document.querySelectorAll('#season-pass-options button[data-sp-tier]')]
+    const out = { xp: saved.xp, shown: page.style.display, tab: document.getElementById('quest-tab-season').textContent, cards: cards.length, head: document.querySelector('.sp-head').textContent, t1: !cards[0].disabled, t2: !cards[1].disabled, allBtn: !!document.querySelector('[data-sp-all]') }
+    const before = g.coins
+    cards[0].click()
+    out.coins = g.coins - before
+    out.claimed = JSON.parse(localStorage.getItem('gayz-season-pass')).claimed
+    out.t1After = document.querySelector('#season-pass-options button[data-sp-tier="1"]').textContent
+    return out
+  })
+  expect(r.xp).toBe(660)
+  expect(r.tab).toBe('Season Pass')
+  expect(r.shown).toBe('flex')
+  expect(r.cards).toBe(30)
+  expect(r.head).toContain('Season')
+  expect(r.head).toContain('Tier 1 / 30')
+  expect(r.t1).toBe(true)
+  expect(r.t2).toBe(false)
+  expect(r.allBtn).toBe(true)
+  expect(r.coins).toBe(60)
+  expect(r.claimed).toEqual([1])
+  expect(r.t1After).toContain('Claimed')
+  // Pure parts: rewards, and an old month's unclaimed tiers paid out.
+  expect(SP.tierReward(5)).toEqual({ coins: 100, gems: 5, badge: false })
+  expect(SP.tierReward(30)).toEqual({ coins: 850, gems: 25, badge: true })
+  expect(SP.tierOf(SP.TIER_XP * 99)).toBe(30)
+  const d = { season: '2020-01', xp: SP.TIER_XP * 30, claimed: [1, 2], badges: [] }
+  const paid = SP.rollSeason(d)
+  expect(paid.gems).toBe(5 * 5 + 25)
+  expect(paid.old).toBe('2020-01')
+  expect(d.badges).toEqual(['2020-01'])
+  expect(d.xp).toBe(0)
+  expect(d.claimed).toEqual([])
 })

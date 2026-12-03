@@ -336,6 +336,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'hub-custom-soon-label': 'hubCustomSoon',
   'achievements-tab-parkour': 'achievementsTabParkour',
   'quest-tab-rolling': 'questTabRolling',
+  'quest-tab-season': 'spTab',
   'quest-tab-monthly': 'questTabMonthly',
   'quest-tab-yearly': 'questTabYearly',
   'quest-tab-lifetime': 'questTabLifetime',
