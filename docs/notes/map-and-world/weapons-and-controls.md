@@ -76,3 +76,12 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Picker: 4th bar `playStatNoise` (`noiseBar`). Party modes skipped (`s.party`). On a server only the host's shots are heard (guest shots don't reach the host's zombie brain).
 - Guessed numbers: ranges 6/16/28, 5 s, 1.35x, which guns are quiet/loud.
 - Test: zombies "Loud Guns: zombies hear shots, quiet vs loud guns, noise ring".
+
+## Dual Pistols (2026-12-03, sixth idea list #7)
+- `DualPistols.js` (`survival.dual`, cleared each new game next to the Blood Trail). A Second Scrapper: Shop Items `dualPistol` (`DUAL_COST` 150, `dual: true`, `p1Only`, hidden when `!dual.allowed`, "Owned" + disabled once owned) or a Loot Chest (`DUAL_CHEST_CHANCE` 8%, Player 1's bag only, until owned). `give()` puts 7 extra rounds in when holding the pistol.
+- `dual.on` = owned && not party/ring && `weaponId === 'pistol'` && not holding a block/item. `BuildSurvival.weapon` returns `DUAL` then (pistol with rate 0.13, mag 14, reload 1.9, spread 0.018), so `magSize`/`_reloadTime`/fire rate follow by themselves. `SurvivalGuns.shoot` now spreads any weapon with `w.spread` (was: only pellets > 1 - same result for every older gun).
+- Screen: `BuildTryMode._syncDual()` (every frame in `updateHands`) adds `_gun2`, a copy of the pistol, as a child of `_gun` at `DUAL_GAP` (mirrored across the screen middle); the left arm moves to its grip (`_oneGunSpots` keeps the normal spots). `_kick` alternates hands via `dual.shot()`: left shots set `_kick2` (own kick + flash on `_gun2`), right shots use the usual spring; `_gun2` takes most of the right gun's kick back off. No aiming: `setAim` / `aimZooms` are false with `_gun2`.
+- Third person: `HeldWeapon.holdOffhand` (holdWeapon with `limb = 'armL'`, turned the other way) + `poseArms({ dual })`. Servers: state `dw` (1 while `dual.on`); `PlayNet` puts their pistol in the left hand too.
+- Saved runs keep it (`dual` in saveRun/savedRun, restored in `_resumeRun`). Couch Co-op P2: never (`P2_USE` now also skips `p1Only`).
+- Guessed: every number above. Never tried online with a real guest. The left gun is the same model, not mirrored (pistols look fine).
+- Test: play "Dual Pistols: Second Scrapper gives a pistol per hand".

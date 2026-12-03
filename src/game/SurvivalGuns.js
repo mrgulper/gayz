@@ -330,7 +330,8 @@ export function shoot(surv) {
   const ray = center.clone()
   for (let p = 0; p < pellets; p++) {
     ray.copy(center)
-    if (p > 0 || pellets > 1) {
+    // (Dual Pistols' single shots spread a little too - DualPistols.js.)
+    if (w.spread) {
       // Aiming down the sights tightens the spread.
       const spread = (w.spread || 0) * (1 - 0.45 * (bm.tryMode.aimAmount || 0))
       ray.direction.x += (Math.random() - 0.5) * 2 * spread

@@ -53,7 +53,7 @@ import { placeNameAt } from './EarthPlaces.js'
 import { featureAt } from './EarthFeatures.js'
 import { earthRiverNear } from './EarthTerrain.js'
 import { t } from './i18n.js'
-import { holdWeapon, poseArms } from './HeldWeapon.js'
+import { holdOffhand, holdWeapon, poseArms } from './HeldWeapon.js'
 import { GunFx } from './GunFx.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
@@ -234,6 +234,11 @@ const BREAK_LOOKS = [
 ]
 // Same spot on screen the game holds its gun (WeaponSystem's VIEWMODEL_BASE).
 const GUN_OFFSET = new THREE.Vector3(0.26, -0.22, -0.5)
+// Dual Pistols (DualPistols.js): the second gun sits this far left of the
+// first (in the first gun's space), mirrored across the middle of the
+// screen; KICK2 is how far its own kick pushes it back.
+const DUAL_GAP = -GUN_OFFSET.x * 2
+const KICK2 = 0.06
 // Aiming down the sights (held right-click, 2026-10-10): the gun comes in
 // to the middle of the screen and the view zooms in by AIM_ZOOM degrees.
 // Like bloxd.io, the gun is lined up per model (_findHandSpots) so you look
@@ -1710,6 +1715,14 @@ export class BuildTryMode {
       // Inspecting turns the gun's side toward you and tips it a little.
       this._gun.rotation.set(this._recoil * 0.13 * (1 - a * 0.6) + inspect * 0.12, inspect * 0.75, inspect * 0.32 + this._kickRoll * (1 - a * 0.7))
     }
+    this._syncDual()
+    if (this._gun2) {
+      // Its own kick on the left hand's shots; the right gun's kick is
+      // mostly taken back off it.
+      this._kick2 = THREE.MathUtils.damp(this._kick2 || 0, 0, 14, dt)
+      this._gun2.position.set(DUAL_GAP, -this._recoil * 0.012, this._kick2 * KICK2 - this._recoil * 0.045)
+      this._gun2.rotation.set(this._kick2 * 0.25 - this._recoil * 0.13, 0, 0)
+    }
     this._updateShards(dt)
     this._updateBody(dt)
   }
@@ -1772,12 +1785,18 @@ export class BuildTryMode {
   // One shot's push on the kick spring, plus the flash and smoke.
   _kick() {
     const id = this._gunId
-    this._kickVel += (RECOIL_KICK[id] ?? RECOIL_KICK_DEFAULT) * (0.9 + Math.random() * 0.2)
-    this._kickRoll += (Math.random() - 0.5) * 0.06
+    // Dual Pistols: every other shot is the left hand's - only that gun
+    // kicks and flashes (DualPistols.js).
+    const left = this._gun2 ? !!this.bm.survival?.dual?.shot() : false
+    if (left) this._kick2 = 1
+    else {
+      this._kickVel += (RECOIL_KICK[id] ?? RECOIL_KICK_DEFAULT) * (0.9 + Math.random() * 0.2)
+      this._kickRoll += (Math.random() - 0.5) * 0.06
+    }
     if (this._gun?.visible && this._gunScene && (id === 'flamethrower' || !NO_MUZZLE_FX.has(id))) {
       if (!this._fx) this._fx = new GunFx(this._gunScene)
       if (id === 'flamethrower') this._fx.flame(this._gun, this._muzzle)
-      else this._fx.fire(this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : null)
+      else this._fx.fire(left ? this._gun2 : this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : null)
     }
   }
 
@@ -1803,7 +1822,7 @@ export class BuildTryMode {
   // True when aiming should zoom: a gun (not the knife or tomahawk, not a
   // block or item) is in your hand.
   aimZooms() {
-    return !!this._gun?.visible && !/melee|knife|tomahawk|boomerang/i.test(this._gunId || '')
+    return !!this._gun?.visible && !this._gun2 && !/melee|knife|tomahawk|boomerang/i.test(this._gunId || '')
   }
 
   // A gun with a scope is in your hand.
@@ -1840,7 +1859,8 @@ export class BuildTryMode {
   // Held right-click: aim down the sights (stops any inspect) - only in
   // first person.
   setAim(on) {
-    this.aiming = !!on && this.active && !this.view
+    // Two pistols have no sights to look down (DualPistols.js).
+    this.aiming = !!on && this.active && !this.view && !this._gun2
     if (this.aiming) this._inspectT = -1
   }
 
@@ -1925,7 +1945,13 @@ export class BuildTryMode {
       body.gunId = id
       body.gunSkin = skin
     }
-    poseArms(lp, { holding: !!body.gun, melee: body.melee, firing: this._recoil > 0.05, swing })
+    // The Second Scrapper in the left hand (DualPistols.js).
+    const dual = !!this._gun2 && !!body.gun
+    if (dual !== !!body.gun2 || (dual && body.gun2Skin !== skin)) {
+      body.gun2 = dual ? holdOffhand(this.bm.game, body.char, id, body.gun2, skin) : holdOffhand(this.bm.game, body.char, '', body.gun2)
+      body.gun2Skin = skin
+    }
+    poseArms(lp, { holding: !!body.gun, melee: body.melee, firing: this._recoil > 0.05 || (this._kick2 || 0) > 0.3, swing, dual })
   }
 
   _buildBody() {
@@ -2581,6 +2607,9 @@ export class BuildTryMode {
       this._gunId = id
       this._gunModel = gun
       this._gunSkin = ''
+      // (A second pistol went with the old gun group - _syncDual.)
+      this._gun2 = null
+      this._gun2Model = null
       this._armSpots = this._findHandSpots(gun)
       this._rebuildArms()
     }
@@ -2588,10 +2617,47 @@ export class BuildTryMode {
     const skin = myGunSkin(this.bm.game)
     if (this._gunSkin !== skin) {
       paintGun(this._gunModel, skin)
+      if (this._gun2Model) paintGun(this._gun2Model, skin)
       this._gunSkin = skin
     }
     this._gun.visible = true
     this._loadArms()
+  }
+
+  // Dual Pistols (DualPistols.js): a second copy of the pistol in the left
+  // hand while you own the Second Scrapper and hold the Scrapper; gone
+  // again when you don't. The left arm moves from the first gun's barrel
+  // to the second gun's grip. Checked every frame (cheap).
+  _syncDual() {
+    const play = this.bm.survival
+    const want = !!(this._gun && this._gunId === 'pistol' && play?.active && play.dual?.on)
+    if (want === !!this._gun2) return
+    if (this._gun2) {
+      this._gun2.parent?.remove(this._gun2)
+      this._gun2 = null
+      this._gun2Model = null
+      if (this._oneGunSpots) this._armSpots = this._oneGunSpots
+      this._rebuildArms()
+      return
+    }
+    const source = this.bm.game?.weapons?.viewmodels?.[this._gunId]
+    if (!source || !this._armSpots) return
+    const gun = cloneViewmodel(source)
+    gun.visible = true
+    paintGun(gun, this._gunSkin)
+    this._gun2 = new THREE.Group()
+    this._gun2.add(gun)
+    this._gun2.position.set(DUAL_GAP, 0, 0)
+    this._gun.add(this._gun2)
+    this._gun2Model = gun
+    this._kick2 = 0
+    this.aiming = false
+    this._oneGunSpots = this._armSpots
+    const right = this._armSpots[0]
+    const grip = right.hand
+    // The right arm mirrored across the middle of the two guns.
+    this._armSpots = [right, { limb: 'armL', shoulder: [DUAL_GAP + 2 * grip[0] - right.shoulder[0], right.shoulder[1], right.shoulder[2]], hand: [DUAL_GAP + grip[0], grip[1], grip[2]] }]
+    this._rebuildArms()
   }
 
   // The middle of the barrel's tip, in the gun group's space: the centre of
