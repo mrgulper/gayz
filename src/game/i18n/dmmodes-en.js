@@ -126,4 +126,16 @@ export default {
   pwC7: "Teal",
   pwC8: "White",
   pwC9: "Blue",
+  // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
+  dmModeRoyale: "Zombie Battle Royale",
+  brStart: "Zombie Battle Royale! Knife only - grab loot crates for guns. The zombie fog closes in; stay inside the circle. Die once and you rise as a zombie to hunt the rest. Last human standing wins.",
+  brHud: "Humans {h} · Zombies {z}",
+  brFogSoon: "fog moves in {s}s",
+  brFogR: "circle {n} blocks",
+  brFogMoving: "The zombie fog is closing in! Stay inside the circle.",
+  brInFog: "You're in the zombie fog - get inside the circle!",
+  brGot: "Loot! You got a {name}.",
+  brYouZombie: "You rose as a zombie! Knife only, faster and tougher - hunt the humans.",
+  brLastTwo: "Only two humans left!",
+  brFeedFog: "{b} was lost in the fog",
 }

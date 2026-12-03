@@ -2271,6 +2271,92 @@ test('Deathmatch modes: Infected, VIP, Snowball Fight, Sudden Death', async ({ p
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
 
+// Zombie Battle Royale (2026-12-02, DeathmatchRoyale.js): knife start, loot
+// crates, a closing zombie fog, die once = a zombie, last human wins.
+test('Deathmatch mode: Zombie Battle Royale', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    g.settings.selectedGameMode = 'deathmatch'
+    document.querySelector('#dm-mode-row [data-dm-mode="royale"]').click()
+    out.picked = g.settings.dmVariant === 'royale'
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const R = D.rules
+    const me = pm.myId
+    for (const b of pm.bots.values()) b.shotIn = 999
+    for (let i = 0; i < 100 && !R.crates.length; i++) {
+      pm.update(0.05)
+      await new Promise((res) => setTimeout(res, 20))
+    }
+    const bb = [...pm.bots.keys()]
+    out.start = D.mode === 'royale' && R.z.size === 0 && s.weaponId === 'melee' && D.lockedWeapon() && [...pm.bots.values()].every((b) => b.w === 'melee') && pm.hudText().includes('Zombie Battle Royale')
+    out.crates = R.crates.length >= 8
+    // A bot walks into a crate: its gun.
+    const c = R.crates[0]
+    const b0 = pm.bots.get(bb[0])
+    b0.x = c.x
+    b0.z = c.z
+    b0.y = c.y
+    R.run(pm._people(), 0.01)
+    out.botLoot = c.took && b0.w !== 'melee' && R.gun[bb[0]] === b0.w
+    // My crate: the gun is in my hand.
+    R._take(R.crates[1], me)
+    pm.update(0.05)
+    out.myLoot = s.weaponId === R.myGun && R.myGun !== '' && R.myGun !== 'melee'
+    // Shot dead: a zombie (knife), zombies don't fight zombies.
+    D.prot.clear()
+    D._hit(bb[1], 999, bb[0])
+    out.turned = R.z.has(bb[1]) && pm.bots.get(bb[1]).w === 'melee' && D._foe(bb[1], me) && D._foe(me, bb[0])
+    D._hit(bb[2], 999, bb[1])
+    out.bitten = R.z.has(bb[2]) && !D._foe(bb[1], bb[2]) && R.inf[bb[1]] === 1
+    // The fog: late in the round, a human out at the edge loses health,
+    // then turns.
+    R.t = 1000
+    const f = R.fog()
+    out.fogSmall = f.r <= 7.01
+    const b3 = pm.bots.get(bb[3])
+    b3.x = f.x + 30
+    b3.z = f.z
+    D.prot.clear()
+    // (Everyone else stands in the middle.)
+    const place = () => pm._people().map((p) => ({ ...p, x: p.id === bb[3] ? f.x + 30 : f.x, z: f.z }))
+    const hp0 = D.hp.get(bb[3])
+    R.run(place(), 0.6)
+    out.fogHurts = D.hp.get(bb[3]) < hp0
+    for (let i = 0; i < 30 && !R.z.has(bb[3]); i++) R.run(place(), 0.6)
+    out.fogTurns = R.z.has(bb[3]) && D.feed.some((x) => x.v === bb[3] && x.w === 'fog')
+    D.draw(0.016)
+    out.fogMesh = !!R._fogMesh?.visible && R.mapDots().length === 24
+    // Guest copy.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const gR = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    gR.apply(snap.x)
+    out.guest = gR.mode === 'royale' && gR.rules.crates.length === R.crates.filter((x) => !x.took).length && gR.rules.z.size === R.z.size && Math.abs(gR.rules.t - R.t) < 0.1
+    gR.dispose()
+    // Everyone else a zombie: I'm the last human and win.
+    for (const p of pm._people()) if (p.id !== me) R._turn(p.id)
+    pm.update(0.05)
+    out.lastWins = pm.phase === 'end' && pm.winner === me
+    s.stop?.()
+    g._exitBuildMode?.()
+    await new Promise((res) => setTimeout(res, 200))
+    out.fogGone = !R._fogMesh
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]').click()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
 // Batch 11 (2026-11-29): crouch slide, the Double Jump and Invisibility
 // power-ups, assists, and the Team Deathmatch ping.
 test('Deathmatch: crouch slide, Double Jump, Invisibility, assists', async ({ page }) => {

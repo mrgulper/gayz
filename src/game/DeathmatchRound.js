@@ -28,7 +28,7 @@ export const KILL_TARGET_MIN = 5
 export const KILL_TARGET_MAX = 200
 // Modes that end on their own count (Gun Game's last gun, Juggernaut's
 // points, last one standing...): no kill target there.
-export const NO_TARGET = new Set(['gunGame', 'oitc', 'juggernaut', 'hardpoint', 'domination', 'lastBlock', 'infected', 'paint'])
+export const NO_TARGET = new Set(['gunGame', 'oitc', 'juggernaut', 'hardpoint', 'domination', 'lastBlock', 'infected', 'paint', 'royale'])
 const ANN_GAP = 1.7 // seconds between two callouts
 const LEAD_GAP = 4 // at most one Leader Change this often
 const LAST_S = 10
