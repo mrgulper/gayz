@@ -347,6 +347,8 @@ export class PlayNet {
       body.dragon = s.dragon?.snapshot() || null
       body.titan = s.titan?.snapshot() || null
       body.bandits = s.bandits?.snapshot() || null
+      // Spitters' acid globs and puddles (ZombieTricks.js).
+      body.acid = s.tricks?.netAcid() || null
       body.ufo = s.ufo?.snapshot() || null
       const esc = s.escape?.snapshot?.()
       if (esc) body.esc = esc
@@ -528,6 +530,7 @@ export class PlayNet {
       s.dragon?.applySnapshot(res.dragon || null)
       s.titan?.applySnapshot(res.titan || null)
       s.bandits?.applySnapshot(res.bandits || null)
+      s.tricks?.fromNet(res.acid || null)
       s.ufo?.applySnapshot(res.ufo || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }

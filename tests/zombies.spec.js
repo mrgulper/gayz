@@ -237,6 +237,99 @@ test('zombie tricks: screamer calls, lurker hides and pounces, slime slows', asy
   expect(r.dried).toEqual({ puddles: 0, slow: 1 })
 })
 
+// 2026-12-03: the Spitter Zombie (ZombieTricks.js) - 2 blocks tall, it
+// stops and spits a glob of acid; where it lands a puddle burns and slows
+// you, is sent to the guests, and dries up.
+test('spitter zombie: spits acid that burns, slows, syncs and dries', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const B = bm._chunks.blockSize
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 30, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    const clear = () => {
+      for (const z of [...s.zombies]) s._removeZombie(z)
+      s.zombies = []
+    }
+    if (s._picking) s._pickWeapon('rifle')
+    clear()
+    s._toSpawn = 0
+    const out = {}
+    const p = bm.tryMode.pos
+    const z = s._makeZombie(960, p.x, p.y, p.z + 10, 1000, false, 'spitter')
+    z.monster.update(0, 0)
+    z.group.updateMatrixWorld(true)
+    let lo = Infinity
+    let hi = -Infinity
+    z.monster.root.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.computeBoundingBox()
+      const bb = o.geometry.boundingBox
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const zz of [bb.min.z, bb.max.z]) {
+        const v = o.localToWorld(bb.min.clone().set(x, y, zz))
+        lo = Math.min(lo, v.y)
+        hi = Math.max(hi, v.y)
+      }
+    })
+    out.tall = Math.round(((hi - lo) / B) * 100) / 100
+    // It waits a moment, then rears back (standing still) and spits.
+    z.spitCd = 0
+    s.update(0.05)
+    out.wind = { winding: z.spitWind > 0, posed: z.monster.spitting > 0, snap: s.zombieSnapshot()[`z${z.id}`].sp > 0 }
+    for (let i = 0; i < 14 && !s.tricks._globs.length; i++) s.update(0.05)
+    out.glob = s.tricks._globs.length
+    out.snapGlob = (s.tricks.netAcid()?.g || []).length
+    // Keep it from spitting again, then let the glob land.
+    clear()
+    for (let i = 0; i < 40 && s.tricks._globs.length; i++) s.update(0.05)
+    out.landed = { globs: s.tricks._globs.length, puddles: s.tricks._acid.length }
+    // Stand in it: burns once a second and slows.
+    const pud = s.tricks._acid[0]
+    p.x = pud.x
+    p.z = pud.z
+    p.y = pud.y
+    // (Counted at the hurt call: the start camp itself is a safe zone.)
+    let burnt = 0
+    const realHurt = s._hurtPlayer
+    s._hurtPlayer = (n) => { burnt += n }
+    // (The glob was aimed at me, so it may have burnt me already.)
+    s.tricks._burnIn = 0
+    s.update(0.05)
+    s._hurtPlayer = realHurt
+    out.burn = { hurt: burnt > 0, slow: s.tricks.slow, inAcid: s.tricks.inAcid(pud.x, pud.y, pud.z) }
+    out.snapPool = (s.tricks.netAcid()?.p || []).length
+    // A guest's game copies the host's puddle, and drops it when it's gone.
+    const net = s.tricks.netAcid()
+    const keep = s.tricks._acid
+    s.tricks._acid = []
+    s.tricks.fromNet(net)
+    out.guest = s.tricks._acid.length
+    for (const q of s.tricks._acid) s.tricks._drop(q)
+    s.tricks._acid = keep
+    // Moved away, then it dries up.
+    p.x += 6
+    for (let i = 0; i < 140; i++) s.update(0.1)
+    out.dried = { puddles: s.tricks._acid.length, slow: s.tricks.slow }
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  expect(Math.abs(r.tall - 2), JSON.stringify(r)).toBeLessThan(0.12)
+  expect(r.wind, JSON.stringify(r)).toEqual({ winding: true, posed: true, snap: true })
+  expect(r.glob, JSON.stringify(r)).toBe(1)
+  expect(r.snapGlob, JSON.stringify(r)).toBe(1)
+  expect(r.landed, JSON.stringify(r)).toEqual({ globs: 0, puddles: 1 })
+  expect(r.burn, JSON.stringify(r)).toEqual({ hurt: true, slow: 0.8, inAcid: true })
+  expect(r.snapPool, JSON.stringify(r)).toBe(1)
+  expect(r.guest, JSON.stringify(r)).toBe(1)
+  expect(r.dried, JSON.stringify(r)).toEqual({ puddles: 0, slow: 1 })
+})
+
 // 2026-10-31: traps - a shot Explosive Barrel blows up (and sets off the
 // one next to it), and cleared waves hand out traps.
 test('traps: explosive barrels chain, waves hand out traps', async ({ page }) => {
@@ -764,11 +857,11 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
   expect(r.paidAgain).toBe(0)
   expect(r.brute).toBe(true)
   expect(r.msg).toContain('Brute')
-  expect(r.count).toBe(`Met ${r.met} of 27`)
-  expect(r.cards).toBe(27)
-  expect(r.unmet).toBe(27 - r.met)
+  expect(r.count).toBe(`Met ${r.met} of 28`)
+  expect(r.cards).toBe(28)
+  expect(r.unmet).toBe(28 - r.met)
   expect(r.bruteName).toBe('Brute')
-  expect(r.pics).toBe(27)
+  expect(r.pics).toBe(28)
 })
 
 // Nemesis Zombie (NemesisZombie.js): the zombie that kills you comes back
