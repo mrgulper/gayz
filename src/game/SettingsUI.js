@@ -34,6 +34,7 @@ import { MONTH_THEMES, monthIndex } from './MonthThemes.js'
 import { bindInventoryCrates } from './CrateSpin.js'
 import { applyUiTheme, cleanVars, normalizeHex, BRAND_PINK, rememberCleanVars, getCleanBgImage, applyCleanBgImage, cropToScreen, CLEAN_BG_IMAGE_KEY, uiThemeOf, skinDesignerTheme } from './CleanTheme.js'
 import { bindSeasonPass, renderSeasonPass } from './SeasonPass.js'
+import * as Auctions from './AuctionHouse.js'
 
 // Swaps a slider's value label for a temporary <input type="number"> on
 // click, so a precise number can be typed in instead of fighting the
@@ -445,6 +446,7 @@ export function _bindSettings(game) {
     })
     tradeClick(game.invSkinMenuSell, (id) => game._openSellDialog(id))
     tradeClick(game.invSkinMenuMarket, (id) => game._openListDialog(id))
+    tradeClick(game.invSkinMenuAuction, (id) => Auctions.openStartDialog(game, id))
     document.addEventListener('click', () => game._closeInventorySkinMenu())
   }
   if (game.invSkinSearch) game.invSkinSearch.addEventListener('input', () => game._renderInventorySkins())
@@ -497,9 +499,11 @@ export function _bindSettings(game) {
     game.tradeDialogPrice.addEventListener('input', () => game._updateTradeDialogFee())
     game.tradeDialogAction.addEventListener('click', () => game._confirmTradeDialog())
   }
+  Auctions.bindAuctionHouse(game)
   game.marketSearch?.addEventListener('input', () => {
     game._marketQuery = game.marketSearch.value
     game._renderShopMarket()
+    Auctions.renderAuctions(game)
   })
   if (game.marketItemFilterBtn && game.marketItemFilterMenu) {
     game.marketItemFilterBtn.addEventListener('click', (e) => {
@@ -519,6 +523,7 @@ export function _bindSettings(game) {
       game._marketItems = ticked.size === all.length ? null : ticked
       game._renderMarketFilters()
       game._renderShopMarket()
+      Auctions.renderAuctions(game)
     })
   }
   if (game.marketRarityFilterBtn && game.marketRarityFilterMenu) {
@@ -534,6 +539,7 @@ export function _bindSettings(game) {
       game._closeMarketFilterMenus()
       game._renderMarketFilters()
       game._renderShopMarket()
+      Auctions.renderAuctions(game)
     })
   }
   document.addEventListener('click', () => game._closeMarketFilterMenus())
