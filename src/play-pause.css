@@ -1622,6 +1622,14 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .news-stories p { margin: 0; font-size: 14px; }
 #camp-screen .lost-list { width: 100%; max-height: 40vh; overflow-y: auto; margin: 0; padding: 0 0 0 18px; }
 #camp-screen .arcade-canvas { width: min(300px, 72vw); height: auto; aspect-ratio: 300 / 480; max-height: 58vh; border-radius: 8px; touch-action: none; }
+/* Claw Machine (CampClaw.js): a shorter cabinet, hold-to-move arrows round the Drop button, the sticker book. */
+#camp-screen .claw-canvas { aspect-ratio: 300 / 400; max-height: 46vh; }
+#camp-screen .claw-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#camp-screen .claw-move { width: 52px; height: 44px; flex: none; font: inherit; font-size: 20px; color: inherit; cursor: pointer; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .claw-row .camp-screen-btn { min-width: 150px; }
+#camp-screen .claw-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .claw-book { grid-template-columns: repeat(4, 1fr); max-height: 30vh; }
+#camp-screen .claw-book .saf-page { font: inherit; font-size: 11px; color: inherit; cursor: pointer; }
 #camp-screen .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(360px, calc(100vw - 52px)); aspect-ratio: 1; border: 2px solid #3a2a18; }
 #camp-screen .chess-sq { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font-size: min(32px, 8vw); line-height: 1; cursor: pointer; }
 #camp-screen .chess-sq.light { background: #eed9b0; }
@@ -1642,8 +1650,10 @@ body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-btn { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .claw-move { border-color: var(--biome-edge); }
 html.ui-theme-clean #camp-screen { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); background: var(--clean-bg); }
+html.ui-theme-clean #camp-screen .claw-move { border-color: var(--clean-bg); }
 
 /* Zombie Bingo's card (ZombieBingo.js) and the Zombie Diner's stove
    (ZombieDiner.js): drawn in the screen's own text colour, so they follow

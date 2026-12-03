@@ -1591,7 +1591,7 @@ test('the Vault Heist, the Theme Park, the Time Machine and Werewolf Night', asy
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
-test('the camp Plaza (newspaper, lost and found, pinball, chess), the Pet Zombie and the Water Gun', async ({ page }) => {
+test('the camp Plaza (newspaper, lost and found, pinball, chess, claw machine), the Pet Zombie and the Water Gun', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1600,6 +1600,7 @@ test('the camp Plaza (newspaper, lost and found, pinball, chess), the Pet Zombie
     localStorage.removeItem('gayz-play-saved-run')
     localStorage.removeItem('gayz-lost-found')
     localStorage.removeItem('gayz-pet-zombie')
+    localStorage.removeItem('gayz-claw-v1')
     g.settings.selectedGameMode = 'classic'
     await g._enterBuildMode({ map: 'map3', play: true })
     const s = g.buildMode.survival
@@ -1610,7 +1611,7 @@ test('the camp Plaza (newspaper, lost and found, pinball, chess), the Pet Zombie
     const tm = bm.tryMode
     s.camp.update(0.016)
     const plaza = s.camp.plaza
-    out.plazaBuilt = !!plaza?.spot && plaza.stations.length === 4
+    out.plazaBuilt = !!plaza?.spot && plaza.stations.length === 5
     const at = (id) => {
       const st = plaza.stations.find((x) => x.id === id)
       tm.pos.set(st.x, 0, st.z)
@@ -1671,6 +1672,43 @@ test('the camp Plaza (newspaper, lost and found, pinball, chess), the Pet Zombie
     C2.tap(36)
     await new Promise((res) => setTimeout(res, 600))
     out.chessReply = C2.S.turn === 'w' && C2.S.b[36] === 'P' && C2.legal().length > 0
+    document.querySelector('#camp-screen .camp-screen-x').click()
+    // Claw Machine: 3 free tries, a centred steady grab wins, then coins pay.
+    out.clawNear = at('claw') && /3/.test(plaza.prompt(plaza.near()))
+    plaza.use()
+    const K = plaza.last
+    K.wobble = 0
+    K.rand = () => 0.5
+    out.clawStart = K.tries() === 3 && K.start() && K.tries() === 2 && K.C.phase === 'aim'
+    const target = K.C.prizes[2]
+    target.kind = 'sticker'
+    K.C.x = target.x
+    const coins0 = s.coins
+    out.clawDrop = K.drop()
+    let won = null
+    for (let i = 0; i < 600 && !won; i++) won = K.step(0.02)
+    const saved = JSON.parse(localStorage.getItem('gayz-claw-v1') || '{}')
+    out.clawWon = won === target && K.C.phase === 'done' && saved.st?.length === 1 && saved.used === 1
+    out.clawSpray = K.useSticker(saved.st[0]) && localStorage.getItem('gayz-spray-v1')?.length === 256
+    // An off-centre grab with a bad grip slips on the way up.
+    K.rand = () => 0.99
+    K.start()
+    const p2 = K.C.prizes[0]
+    p2.kind = 'coins'
+    K.C.x = p2.x + 15
+    K.drop()
+    let won2 = null
+    for (let i = 0; i < 600 && K.C.phase !== 'done'; i++) won2 = K.step(0.02) || won2
+    out.clawSlip = !won2 && K.C.prizes.includes(p2) && K.tries() === 1
+    // Out of free tries: a try costs coins (and not when you're broke).
+    s.coins = 100
+    K.start()
+    K.C.phase = 'done'
+    out.clawLastFree = K.tries() === 0 && s.coins === 100
+    out.clawPaid = K.start() && s.coins === 75
+    K.C.phase = 'done'
+    s.coins = 3
+    out.clawBroke = !K.start() && s.coins === 3 && coins0 >= 0
     document.querySelector('#camp-screen .camp-screen-x').click()
     // Pet Zombie: a Brain Snack on a zombie in front of you.
     const P0 = { x: 4300, y: 150, z: 4300 }

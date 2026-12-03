@@ -43,6 +43,9 @@ export const COSMETICS = {
   // need: { shop: 'calendar' } - door 24 of the camp's December Door
   // Calendar (CampCalendar.js, 2026-11-29), kept in shopCosmetics too.
   reindeerAntlers: { slot: 'hat', need: { shop: 'calendar' } },
+  // need: { shop: 'claw' } - the camp Claw Machine's rare prize
+  // (CampClaw.js, 2026-12-02), kept in shopCosmetics too.
+  plushZombie: { slot: 'hat', need: { shop: 'claw' } },
   safetyCape: { slot: 'cape', need: { shop: 'survivor' }, colors: [0xff7a1a, 0xffe14d, 0xff7a1a, 0xffe14d, 0xff7a1a] },
   dragonHorns: { slot: 'hat', need: { shop: 'creatures' } },
   dragonCape: { slot: 'cape', need: { shop: 'creatures' }, colors: [0x1f6a2a, 0x2e8a3a, 0x7a1a1a, 0xb82a1a] },
@@ -107,7 +110,7 @@ export function isUnlocked(id, career) {
 export function needText(id) {
   const [k, n] = Object.entries(COSMETICS[id].need)[0]
   if (k === 'worldGoal') return t('cosmeticNeedWorldGoal')
-  if (k === 'shop') return t(n === 'buy' ? 'killFxBuyInShop' : n === 'calendar' ? 'cosmeticNeedCalendar' : 'cosmeticNeedBundle')
+  if (k === 'shop') return t(n === 'buy' ? 'killFxBuyInShop' : n === 'calendar' ? 'cosmeticNeedCalendar' : n === 'claw' ? 'cosmeticNeedClaw' : 'cosmeticNeedBundle')
   return t(`cosmeticNeed${k.charAt(0).toUpperCase()}${k.slice(1)}`, { n })
 }
 
