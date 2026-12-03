@@ -1515,6 +1515,114 @@ test('Dart Board: 3 darts score by ring, a new best pays coins, best is kept', a
   expect(r).toEqual({ built: true, near: true, rings: true, sways: true, open: true, bull: true, done: true, best: true, noPay: true, perfect: true, closed: true, clamp: true, broken: true })
 })
 
+// 2026-12-02 third idea list #6: Zombie Cards - collect cards (chests,
+// waves, wins), build an 8-card deck, duel bots at the camp card table.
+test('Zombie Cards: starter deck, deck rules, fights resolve, duels vs every bot finish, a win pays', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.cards; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const C = s.camp.cards
+    const Z = C.lib
+    localStorage.removeItem(Z.CARD_KEY)
+    const out = { built: !!C?.group }
+    const mid = C._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = C.near()
+    // A new player: the 8-card starter deck.
+    const d0 = Z.loadCards()
+    out.starter = d0.d.length === Z.DECK_SIZE && Z.totalOwned(d0) === 8
+    // Fight rules on a set board.
+    const D = Z.newDuel(d0.d, 'rookie', () => 0.5)
+    D.me.lanes = [Z.unit('hound'), Z.unit('brute'), Z.unit('jumper')]
+    D.them.lanes = [Z.unit('crawler'), Z.unit('crawler'), Z.unit('bucket')]
+    D.them.hand = []
+    const hp = D.them.hp
+    Z.fight(D)
+    // Fast hound kills the crawler first (no hit back); brute (tank) takes 1, kills its crawler; jumper leaps for 2, bucket hits it for 1.
+    out.fast = D.me.lanes[0]?.hp === 2 && !D.them.lanes[0]
+    out.tank = D.me.lanes[1]?.hp === 5 && !D.them.lanes[1]
+    out.leap = D.them.hp === hp - 2 && D.me.lanes[2]?.hp === 1 && D.them.lanes[2]?.hp === 4
+    // Boom: a dying boomer hits back for 2.
+    const D2 = Z.newDuel(d0.d, 'rookie', () => 0.5)
+    D2.me.lanes = [Z.unit('boomer'), null, null]
+    D2.them.lanes = [Z.unit('brute'), null, null]
+    D2.them.hand = []
+    Z.fight(D2)
+    out.boom = !D2.me.lanes[0] && D2.them.lanes[0]?.hp === 6 - 0 - 2
+    // Energy: can't play a card dearer than you have; can take back a fresh card.
+    const D3 = Z.newDuel(['titan', 'shambler'], 'rookie', () => 0.5)
+    D3.me.hand = ['titan', 'shambler']
+    out.dear = Z.play(D3, 'me', 0, 0) === false && Z.play(D3, 'me', 1, 0) === true && D3.me.energy === 0 && Z.unplay(D3, 'me', 0) && D3.me.energy === 1
+    // Open the table; deck rules on the screen.
+    out.open = C.use() === true && !!document.querySelector('#camp-screen.zc-screen .zc-bot')
+    const G = C.last
+    G.view = 'deck'
+    G.render()
+    out.deckFull = G.addToDeck('runner') === false
+    G.removeFromDeck(0)
+    out.noUnowned = G.addToDeck('titan') === false && G.data.d.length === 7
+    // A home-screen duel with 7 cards is refused.
+    G.view = 'home'
+    out.needDeck = G.start('rookie') === false
+    G.auto()
+    out.auto = Z.loadCards().d.length === 8
+    // Size stays the same on every view.
+    const h1 = document.getElementById('camp-screen').getBoundingClientRect().height
+    // Play a duel to the end against each bot, always the cheapest card in the first free lane.
+    out.duels = []
+    for (const bot of Z.BOT_IDS) {
+      G.start(bot)
+      for (let i = 0; i < 20 && !G.duel.over; i++) {
+        for (let k = 0; k < 3; k++) {
+          const hand = G.duel.me.hand
+          const h = hand.findIndex((id) => Z.CARDS[id].cost <= G.duel.me.energy)
+          const l = G.duel.me.lanes.findIndex((u) => !u)
+          if (h < 0 || l < 0) break
+          G.tapHand(h)
+          G.tapLane(l)
+        }
+        G.fight()
+      }
+      out.duels.push(!!G.duel.over && G.duel.round <= Z.MAX_ROUNDS)
+    }
+    const h2 = document.getElementById('camp-screen').getBoundingClientRect().height
+    out.sameSize = Math.abs(h1 - h2) < 1
+    // A win pays coins, a card and counts.
+    const coins = s.coins
+    G.start('champion')
+    G.duel.them.hp = 1
+    G.duel.them.lanes = [null, null, null]
+    G.duel.them.hand = []
+    G.duel.me.lanes = [Z.unit('shambler'), null, null]
+    const before = Z.totalOwned(Z.loadCards())
+    G.fight()
+    const after = Z.loadCards()
+    out.win = G.duel.over === 'win' && s.coins > coins && Z.totalOwned(after) === before + 1 && after.w.champion === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Drops: always / never.
+    out.drop = !!Z.rollDrop(1) && Z.rollDrop(0) === null
+    // Untrusted save: junk ids dropped, copies capped, deck only owned cards.
+    localStorage.setItem(Z.CARD_KEY, JSON.stringify({ c: { titan: 99, nope: 3, crawler: -2 }, d: ['titan', 'titan', 'crawler', '<b>'], w: { rookie: 'x' } }))
+    const bad = Z.loadCards()
+    out.clean = bad.c.titan === Z.MAX_COPIES && !bad.c.nope && !bad.c.crawler && bad.d.join() === 'titan,titan' && !bad.w.rookie
+    localStorage.setItem(Z.CARD_KEY, '<b>')
+    out.broken = Z.loadCards().d.length === 8
+    localStorage.removeItem(Z.CARD_KEY)
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, starter: true, fast: true, tank: true, leap: true, boom: true, dear: true, open: true, deckFull: true, noUnowned: true, needDeck: true, auto: true, duels: [true, true, true], sameSize: true, win: true, closed: true, drop: true, clean: true, broken: true })
+})
+
 // Ten ideas batch 3 (2026-11-29): the camp Sky Lantern table - type a
 // message (40 letters, rude words swapped), release it, it floats up and
 // fades; players nearby get the same lantern with the sender's name.

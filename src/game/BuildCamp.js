@@ -49,6 +49,7 @@ import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
 import { CampDarts } from './CampDarts.js'
+import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
 export const COIN_PER_KILL = 10
@@ -197,6 +198,8 @@ export class BuildCamp {
     this.weatherBoard = null
     this.darts?.dispose()
     this.darts = null
+    this.cards?.dispose()
+    this.cards = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -260,6 +263,8 @@ export class BuildCamp {
     if (this.weatherBoard?.use()) return true
     // The Dart Board (CampDarts.js).
     if (this.darts?.use()) return true
+    // The Zombie Cards table (CampCards.js).
+    if (this.cards?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -386,6 +391,10 @@ export class BuildCamp {
       this.darts = new CampDarts(this)
       this.darts.build(taken)
       if (this.darts.spot) taken.push({ ...this.darts.spot, wide: 1 })
+      // The Zombie Cards table, on one free block (CampCards.js, 2026-12-03).
+      this.cards = new CampCards(this)
+      this.cards.build(taken)
+      if (this.cards.spot) taken.push({ ...this.cards.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -449,6 +458,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.darts.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Zombie Cards table: its own prompt (with how many cards you have).
+    if (!this.s.shop?.panelOpen && this.cards?.near()) {
+      const key = `cards${this.cards.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.cards.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

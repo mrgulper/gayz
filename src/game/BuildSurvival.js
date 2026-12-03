@@ -54,6 +54,7 @@ import { PlayDrops } from './PlayDrops.js'
 import { PlayThrow } from './PlayThrow.js'
 import { PlayCatch } from './PlayCatch.js'
 import { EggWalker, rollChestEgg, eggName, eggNeed } from './PetEggs.js'
+import { rollDrop as rollCardDrop, CHEST_CHANCE as CARD_CHEST, WAVE_CHANCE as CARD_WAVE } from './ZombieCards.js'
 import { MobHealthBars } from './MobHealthBars.js'
 import { PlayAnimals } from './PlayAnimals.js'
 import { worldSeed, isEarthWorld } from './OpenWorld.js'
@@ -1513,6 +1514,13 @@ export class BuildSurvival {
   // the Zombie Train news and four Zombie Book lines all landed at once -
   // on phones on top of each other). Otherwise a new message replaces the
   // old one, as before.
+  // A Zombie Card came in (ZombieCards.giveCard's result or null): say so after `ms`.
+  _cardFound(got, ms = 0) {
+    if (!got) return
+    const key = got.isNew ? 'zcFoundNew' : 'zcFound'
+    setTimeout(() => this.active && this._message(t(key, { card: t(`zcName_${got.id}`) }), 4), ms)
+  }
+
   _message(text, seconds = 2.5) {
     if (this.onboard?.hintBusy() || this._msgQueue?.length) {
       const q = (this._msgQueue ||= [])
@@ -1782,6 +1790,8 @@ export class BuildSurvival {
       this.eggs?.onEgg()
       setTimeout(() => this.active && this._message(t('eggFound', { egg: eggName(egg.r), n: eggNeed(egg.r) }), 5), 3600)
     }
+    // Now and then a Zombie Card (ZombieCards.js) for the camp's card table.
+    this._cardFound(rollCardDrop(CARD_CHEST), 5200)
     this._renderHud()
     return true
   }
@@ -2756,6 +2766,8 @@ export class BuildSurvival {
           // Traps are bought in the Shop now (PlayShop.js), not handed out.
           if (!rush) this._message(t('buildPlayWaveClear', { n: this.wave, s: Math.round(this._breakTimer) }), 4)
           this.perks?.offerCards()
+          // A cleared wave: maybe a Zombie Card (ZombieCards.js).
+          if (!rush && !this.td) this._cardFound(rollCardDrop(CARD_WAVE), 4500)
         }
       }
     }
