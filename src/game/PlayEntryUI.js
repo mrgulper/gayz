@@ -12,6 +12,7 @@ import { PlayNet } from './PlayNet.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
 import { playConfig } from './PlayRules.js'
 import { DM_MODES_FFA, DM_MODES_TEAM } from './DeathmatchModes.js'
+import { rankLine } from './DeathmatchRanked.js'
 import { t } from './i18n.js'
 import { fadeTip } from './GameplayAssist.js'
 import { isFirstGame } from './PlayOnboarding.js'
@@ -77,6 +78,43 @@ export function _bindGameModeSelect(game) {
   _bindDmBots(game)
   _bindDmRound(game)
   _bindDmNight(game)
+  _bindDmRanked(game)
+}
+
+// Deathmatch's Match row (2026-12-02, DeathmatchRanked.js): Casual or
+// Ranked (settings.dmRanked). Ranked plays fixed rules, so the rows it
+// sets itself (mode, bots, round length, kill target, power-ups) are
+// greyed out and can't be clicked while it's on. The line under the row
+// shows your rank. Picking one also picks Deathmatch unless a Deathmatch
+// is already picked.
+const RANKED_LOCKS = ['dm-mode-row', 'dm-bot-row', 'dm-round-row', 'dm-target-row', 'dm-power-row']
+function _bindDmRanked(game) {
+  const row = document.getElementById('dm-ranked-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-ranked-btn')
+  const show = () => {
+    const on = game.settings.dmRanked === true
+    for (const b of btns) b.classList.toggle('active', (b.dataset.dmRanked === 'ranked') === on)
+    for (const id of RANKED_LOCKS) {
+      const r = document.getElementById(id)
+      if (!r) continue
+      r.classList.toggle('dm-ranked-lock', on)
+      for (const el of r.querySelectorAll('button, input, select')) el.disabled = on
+    }
+    const line = document.getElementById('dm-rank-line')
+    if (line) line.textContent = rankLine(game.careerStats)
+  }
+  game._dmRankedShow = show
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      game.settings.dmRanked = b.dataset.dmRanked === 'ranked'
+      saveSettings(game.settings)
+      show()
+      if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+    })
+  }
+  show()
 }
 
 // Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):

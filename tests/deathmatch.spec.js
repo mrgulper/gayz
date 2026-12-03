@@ -3258,3 +3258,87 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     botHasIt: true, botLostIt: true, noPickupInModes: true, pickupInClassic: true,
   })
 })
+
+// Ranked Deathmatch (2026-12-02, DeathmatchRanked.js): the Match row locks
+// the rows Ranked sets itself, fixed rules in the round, rank points by
+// place, tiers, the end board line, the sync and Profile.
+test('Ranked Deathmatch: Match row, fixed rules, rank points, tiers, Profile', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    // The Match row.
+    const rk = (v) => document.querySelector(`#dm-ranked-row [data-dm-ranked="${v}"]`)
+    out.casualDefault = g.settings.dmRanked === false && rk('casual').classList.contains('active')
+    g.settings.dmVariant = 'gunGame'
+    g.settings.dmRoundMin = 3
+    g.settings.dmKillTarget = 25
+    g.settings.dmPowerUps = false
+    g.careerStats.dmRp = 520
+    rk('ranked').click()
+    out.picked = g.settings.dmRanked === true && rk('ranked').classList.contains('active') && ['deathmatch', 'teamDeathmatch'].includes(g.settings.selectedGameMode)
+    out.locked = document.getElementById('dm-mode-row').classList.contains('dm-ranked-lock') && document.querySelector('#dm-bot-row button').disabled && !document.querySelector('#dm-map-row button').disabled
+    out.line = /Gold · 520 RP · Platinum at 900/.test(document.getElementById('dm-rank-line').textContent)
+    // A Ranked round: fixed rules whatever was picked.
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    const me = pm.myId
+    out.rules = D.ranked.on && D.mode === 'classic' && D.roundMin === 5 && D.killTarget === 0 && D.powerOn === true && D.botSkill === 1
+    out.startTag = /^Ranked · /.test(D.startText())
+    // Pure parts.
+    const R = D.ranked.constructor.api
+    out.delta = R.rpDelta({ place: 1, total: 8 }) === 35 && R.rpDelta({ place: 8, total: 8 }) === -20 && R.rpDelta({ place: 4, total: 8 }) === 11 && R.rpDelta({ teams: true, won: true }) === 25 && R.rpDelta({ teams: true }) === -15 && R.rpDelta({ teams: true, tie: true }) === 0
+    out.tiers = R.tierOf(0).id === 'bronze' && R.tierOf(199).id === 'bronze' && R.tierOf(500).id === 'gold' && R.tierOf(5000).id === 'champion' && R.nextTier(5000) === null
+    out.safeRead = R.rpOf({ dmRp: -40 }) === 0 && R.rpOf({ dmRp: 'x' }) === 0 && R.rpOf({ dmRp: 1e9 }) === R.RP_MAX
+    const bb = [...pm.bots.keys()]
+    const hold = () => { for (const b of pm.bots.values()) { b.shotIn = 999; b.x = b.tx = pm.home.x + 50; b.z = b.tz = pm.home.z + 50 } }
+    // I get the most kills, so I come 1st.
+    for (let i = 0; i < 3; i++) {
+      D.prot.clear()
+      D._hit(bb[i], 999, me)
+      hold()
+      pm.update(0.05)
+    }
+    const m0 = g.careerStats.dmRankedMatches || 0
+    pm.left = 0.01
+    hold()
+    pm.update(0.05)
+    out.ended = pm.phase === 'end'
+    out.rp = g.careerStats.dmRp === 555 && g.careerStats.dmBestRp >= 555 && g.careerStats.dmRankedMatches === m0 + 1
+    out.saved = JSON.parse(localStorage.getItem('gayz-career-stats')).dmRp === 555
+    D.finalCam.cam.start -= 5000
+    pm.update(0.05)
+    pm.update(0.05)
+    const line = document.querySelector('#dm-board .dm-rank-line')
+    out.board = !!line && /Gold/.test(line.textContent) && /555 RP \(\+35\)/.test(line.textContent)
+    // A guest gets Ranked from the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const guest = new D.constructor(Object.create(pm, { runs: { value: false } }))
+    out.guestOffFirst = guest.ranked.on === false
+    guest.apply(snap.x)
+    out.guestRanked = guest.ranked.on === true
+    guest.dispose()
+    // Rank up: from just under Platinum.
+    g.careerStats.dmRp = 890
+    D.ranked.result = null
+    D.ranked.roundOver()
+    out.rankUp = g.careerStats.dmRp === 925 && D.ranked.result.delta === 35
+    s.stop?.()
+    g._exitBuildMode?.()
+    await new Promise((res) => setTimeout(res, 200))
+    g._renderPublicProfileSection()
+    out.profile = /Platinum · 925 RP/.test(document.getElementById('profile-public-dmrank-value')?.textContent || '')
+    rk('casual').click()
+    out.unlocked = g.settings.dmRanked === false && !document.querySelector('#dm-bot-row button').disabled
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

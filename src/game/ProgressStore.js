@@ -298,6 +298,11 @@ export function loadCareerStats() {
       dmDeaths: parsed.dmDeaths || 0,
       dmWins: parsed.dmWins || 0,
       dmMatches: parsed.dmMatches || 0,
+      // Ranked Deathmatch (DeathmatchRanked.js): rank points (a running
+      // balance, clamped by rpOf when read), the best ever, ranked matches.
+      dmRp: parsed.dmRp || 0,
+      dmBestRp: parsed.dmBestRp || 0,
+      dmRankedMatches: parsed.dmRankedMatches || 0,
       // Lifetime XP (Xp.js) - sets your level. A save from before XP gets
       // starter XP from its lifetime kills and games.
       xp: typeof parsed.xp === 'number' ? parsed.xp : starterXp(parsed.totalKills, parsed.totalRuns),
@@ -313,7 +318,7 @@ export function loadCareerStats() {
       playButtonClicks: 0,
       skeletonKills: 0, skeletonKillsMinion: 0, skeletonKillsRogue: 0, skeletonKillsWarrior: 0, skeletonKillsMage: 0,
       totalAssists: 0,
-      dmKills: 0, dmDeaths: 0, dmWins: 0, dmMatches: 0,
+      dmKills: 0, dmDeaths: 0, dmWins: 0, dmMatches: 0, dmRp: 0, dmBestRp: 0, dmRankedMatches: 0,
       xp: 0,
     }
   }
