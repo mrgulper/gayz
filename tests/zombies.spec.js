@@ -1643,3 +1643,84 @@ test('Loud Guns: zombies hear shots, quiet vs loud guns, noise ring', async ({ p
   expect(r.partyHeard).toBe(0)
   expect(r.partyRing).toBe(0)
 })
+
+// Blackout Nights + Flashlight (2026-12-03, sixth idea list #2): the town's
+// power dies some nights - dark screen, dimmed lamps, synced to guests;
+// a battery flashlight (F); zombies lose you in the dark but follow the beam.
+test('Blackout Nights: power cut, flashlight battery, zombies follow the beam', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    const B = s.blackout
+    const out = {}
+    // Off by day: F just says save the battery.
+    out.offFirst = B.on === false && B.toggle() === false
+    const glowBase = bm._chunks.materials.glow.emissiveIntensity
+    out.started = B.start()
+    out.skyState = bm.sky.skyState().k
+    for (let i = 0; i < 40; i++) B.frame(0.05)
+    out.dark = bm.sky.powerOut > 0.7
+    out.lampsDim = bm._chunks.materials.glow.emissiveIntensity < glowBase * 0.4
+    out.overlay = document.getElementById('blackout-dark')?.classList.contains('on')
+    out.bar = document.getElementById('blackout-bar')?.classList.contains('on')
+    // Torch off: a far zombie can't see you - it stands (or goes where it
+    // last saw you); a near one still chases.
+    const p = s.bodyPos()
+    const tgt = { x: p.x, y: p.y, z: p.z, remote: null }
+    const far = s._extraZombie(p.x + 20, p.y, p.z, null)
+    far.x = p.x + 20; far.z = p.z; far.seenAt = null; far.heard = 0
+    const near = s._extraZombie(p.x + 4, p.y, p.z, null)
+    near.x = p.x + 4; near.z = p.z; near.heard = 0
+    out.farLost = !!B.target(far, tgt)?.idle
+    out.nearChases = B.target(near, tgt) === null
+    // Remote players on a server are always chased.
+    out.remoteChased = B.target(far, { ...tgt, remote: 'x' }) === null
+    // Torch on: battery drains; zombies in the beam / near the light rush.
+    out.torchOn = B.toggle() === true
+    out.keyText = document.querySelector('#blackout-bar .bo-key')?.textContent.includes('F')
+    const before = B.battery
+    B.frame(1)
+    out.drains = B.battery < before
+    out.pulled = B.pull() >= 1 && near.heard > 0
+    out.farSeesTorch = B.target(far, tgt) === null
+    out.torchLook = document.getElementById('blackout-dark').classList.contains('torch')
+    // Flat battery: the torch clicks off; off, it charges back.
+    B.battery = 0.001
+    B.frame(0.5)
+    out.flat = B.torch === false
+    B.frame(5)
+    out.charges = B.battery > 0.01
+    // Guests get it from the host's sky.
+    const st = bm.sky.skyState()
+    bm.sky.blackout = false
+    bm.sky.follow(st)
+    out.follow = bm.sky.blackout === true
+    bm.sky.follow(null)
+    // Sunrise: power back, battery full, lamps back.
+    bm.sky.blackout = false
+    for (let i = 0; i < 80; i++) B.frame(0.05)
+    out.back = bm.sky.powerOut === 0 && B.battery === 1 && Math.abs(bm._chunks.materials.glow.emissiveIntensity - glowBase) < 1e-6
+    out.overlayOff = !document.getElementById('blackout-dark').classList.contains('on')
+    // Party modes are left out.
+    s.party = {}
+    out.partyNo = B.start() === false
+    s.party = null
+    return out
+  })
+  expect(r).toEqual({
+    offFirst: true, started: true, skyState: 1, dark: true, lampsDim: true, overlay: true, bar: true,
+    farLost: true, nearChases: true, remoteChased: true, torchOn: true, keyText: true, drains: true,
+    pulled: true, farSeesTorch: true, torchLook: true, flat: true, charges: true, follow: true,
+    back: true, overlayOff: true, partyNo: true,
+  })
+})

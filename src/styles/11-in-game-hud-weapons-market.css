@@ -1762,6 +1762,18 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 @media (orientation: portrait) {
   #touch-play .tp-ping { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
 }
+/* Blackout flashlight (Blackout.js): the ping's spot (the ping is Team
+   Deathmatch only, blackouts never are). Lit while on; a ring fills as it charges. */
+#touch-play .tp-torch { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+#touch-play .tp-torch.on { background: rgba(255, 233, 160, 0.35); border-color: #ffe9a0; }
+#touch-play .tp-torch.cooling { background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-torch { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+body.tp-lefty #touch-play .tp-torch { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-torch { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
 /* Scout Drone (ScoutDrone.js): the hook's spot (the hook is Deathmatch
    only, the drone never is). Lit while flying; a ring fills as it charges. */
 #touch-play .tp-drone { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
