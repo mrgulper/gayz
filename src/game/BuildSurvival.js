@@ -147,6 +147,7 @@ import { openLobby } from './ServerBrowser.js'
 import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
 import { FirstSteps } from './FirstSteps.js'
 import { GooDisguise } from './GooDisguise.js'
+import { LegShots } from './LegShots.js'
 import { LoudGuns } from './LoudGuns.js'
 import { Blackout } from './Blackout.js'
 import { CampFarm } from './CampFarm.js'
@@ -581,6 +582,9 @@ export class BuildSurvival {
     // Loud Guns: zombies hear shots + the noise ring (LoudGuns.js).
     if (!this.loud) this.loud = new LoudGuns(this)
     this.loud.clear()
+    // Leg Shots: shot legs make zombies crawl (LegShots.js).
+    if (!this.legs) this.legs = new LegShots(this)
+    this.legs.clear()
     // A go-kart parked near where you start (GoKart.js).
     if (!this.kart) this.kart = new GoKart(this)
     // Riding along in another player's vehicle (RemoteRides.js).

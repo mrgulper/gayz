@@ -384,6 +384,7 @@ export default {
   playStatAmmo: 'Ammo',
   playStatNoise: 'Noise',
   loudGunsTip: 'Loud shot! Zombies inside the ring heard it and are rushing in. Quiet guns carry less.',
+  legShotTip: 'Leg shot! It fell and is crawling now - slow and low to the ground.',
   actionFlashlight: 'Flashlight (Blackout Nights)',
   blackoutStart: "BLACKOUT! The town's power is out. {key:flashlight} for your flashlight - but zombies follow the beam.",
   blackoutEnd: 'Sunrise - the power is back on.',

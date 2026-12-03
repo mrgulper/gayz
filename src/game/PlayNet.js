@@ -204,8 +204,9 @@ export class PlayNet {
   }
 
   // A guest's shot that hit one of the host's zombies.
-  queueHit(id, dmg) {
-    this._hits.push({ id, dmg })
+  // extra: e.g. { leg: 1 } for a leg shot (LegShots.js).
+  queueHit(id, dmg, extra = null) {
+    this._hits.push(extra ? { id, dmg, ...extra } : { id, dmg })
   }
 
   // A guest's Shrink Ray zap on one of the host's zombies (ShrinkRay.js).
