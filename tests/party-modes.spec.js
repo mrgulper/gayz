@@ -1524,7 +1524,26 @@ test('the Vault Heist, the Theme Park, the Time Machine and Werewolf Night', asy
     K.game.left = 0.01
     K._gameStep(0.05)
     out.parkWhackCoins = !K.game && s.coins === coins + 4
+    // Carousel (2026-12-03): it turns, animals bob opposite ways, you ride a seat.
+    const C = K.carousel
+    out.carouselBuilt = !!C._rotor && C._seats.length === 8 && bm.getBlockAt(Math.floor(K.park.x + 5), P.y - 1, Math.floor(K.park.z + 5.5)) === 'redconcrete'
+    const a0 = C.angle
+    C.update(0.5, tm.pos)
+    out.carouselTurns = C.angle !== a0 && Math.abs(C._rotor.rotation.y - C.angle) < 1e-6
+    out.carouselBob = Math.abs(C.bob(0, 0.8) + C.bob(1, 0.8)) < 1e-6 && Math.abs(C.bob(0, 0.8)) > 0.1
+    tm.pos.set(K.park.x + 5 + 4, P.y, K.park.z + 5.5)
+    out.carouselOn = K.use() && K.ride?.kind === 'carousel'
+    const ys = []
+    for (let i = 0; i < 40; i++) {
+      K._rideStep(0.1)
+      C.update(0.1, tm.pos)
+      if (s._ride) ys.push(s._ride.y)
+    }
+    out.carouselRideBobs = Math.max(...ys) - Math.min(...ys) > 0.3 && Math.min(...ys) > P.y + 1
+    for (let i = 0; i < 300 && K.ride; i++) K._rideStep(0.1)
+    out.carouselOff = !K.ride && !s._ride && Math.hypot(tm.pos.x - (K.park.x + 5), tm.pos.z - (K.park.z + 5.5)) > 3.5
     K.clear()
+    out.carouselCleared = !C._rotor && !C._out
     out.parkGone = !bm.getBlockAt(P.x - 15, P.y, P.z)
     // Time Machine: craft, put down, need a pass, go to the Ice Age, home.
     localStorage.removeItem('gayz-time-eras')
