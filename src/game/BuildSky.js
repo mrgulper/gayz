@@ -304,6 +304,10 @@ export class BuildSky {
     // red the sky is right now (eases in and out).
     this.bloodMoon = false
     this._blood = 0
+    // A Blackout Night (Blackout.js, or the host's sky), and how dark the
+    // power cut makes it right now (0-1, eased by Blackout.frame).
+    this.blackout = false
+    this.powerOut = 0
     // On a server and not the host: the host's sky is shown (follow) and
     // nothing is rolled here.
     this._following = false
@@ -505,8 +509,8 @@ export class BuildSky {
   skyState() {
     const p = this._photo
     // In Photo Mode the others still get the real sky, not the picked one.
-    if (p) return { c: +p.clock.toFixed(1), n: p.now, g: p.goal, r: +Math.max(0, p.rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, ...this._forecastState(p.rerollIn, p.stepIn) }
-    return { c: +this._clock.toFixed(1), n: this._now, g: this._goal, r: +Math.max(0, this._rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, ...this._forecastState(this._rerollIn, this._stepIn) }
+    if (p) return { c: +p.clock.toFixed(1), n: p.now, g: p.goal, r: +Math.max(0, p.rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, k: this.blackout ? 1 : 0, ...this._forecastState(p.rerollIn, p.stepIn) }
+    return { c: +this._clock.toFixed(1), n: this._now, g: this._goal, r: +Math.max(0, this._rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, k: this.blackout ? 1 : 0, ...this._forecastState(this._rerollIn, this._stepIn) }
   }
 
   // The forecast's part of the sky sync: the picks rolled ahead (f, with
@@ -545,6 +549,7 @@ export class BuildSky {
     if (this._photo) {
       this._photo.host = state || null
       if (state) this.bloodMoon = state.b === 1
+      if (state) this.blackout = state.k === 1
       return
     }
     if (!state) {
@@ -566,6 +571,7 @@ export class BuildSky {
     }
     this._rainbowIn = Number(state.r) || 0
     this.bloodMoon = state.b === 1
+    this.blackout = state.k === 1
     this.disasters.follow(state.d || null)
     if (ok(state.n) && state.n !== this._now) {
       this._now = state.n
@@ -578,6 +584,8 @@ export class BuildSky {
   forGame(on) {
     this._arena = null
     this.arenaDark = 0
+    this.blackout = false
+    this.powerOut = 0
     this._photoRestore()
     this._following = false
     this._inGame = !!on
@@ -853,7 +861,7 @@ export class BuildSky {
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
     // Deathmatch Lights Out (arenaDark 0-1, DeathmatchNight.js): much less
     // light (BuildMode brings a dark fog in too).
-    const lo = 1 - LIGHTS_OUT_DIM * this.arenaDark
+    const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0)
     const lightMult = d.light * (1 + flash * 1.6) * lo
     const bm = this.bm
     // Puddles, water and far haze mirror this colour (BlockChunks).

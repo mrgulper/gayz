@@ -2099,6 +2099,61 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 }
 #dm-dark.on { opacity: 1; }
 #dm-dark.lit { opacity: 0.45; transition: opacity 0.05s; }
+/* Blackout Nights (Blackout.js, 2026-12-03): the power's out. Torch off =
+   dark all round with only a little sight close in; torch on = a wide
+   clear circle (your flashlight). Flickers when the battery is low. Under
+   the HUD like #dm-dark. Not a real light. */
+#blackout-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.35) 0, rgba(0, 0, 0, 0.6) 14vmin, rgba(0, 0, 0, 0.82) 40vmin, rgba(0, 0, 0, 0.88) 100vmax);
+}
+#blackout-dark.on { opacity: 1; }
+#blackout-dark.torch {
+  transition: opacity 0.8s, background 0.15s;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 244, 200, 0.06) 0, rgba(0, 0, 0, 0) 18vmin, rgba(0, 0, 0, 0.4) 30vmin, rgba(0, 0, 0, 0.72) 55vmin, rgba(0, 0, 0, 0.84) 100vmax);
+}
+#blackout-dark.low { animation: blackout-flicker 1.3s steps(1) infinite; }
+@keyframes blackout-flicker {
+  0%, 40%, 48%, 100% { opacity: 1; }
+  42%, 46% { opacity: 0.55; }
+  80% { opacity: 0.8; }
+}
+/* The battery pill: top middle, under the top bar. */
+#blackout-bar {
+  position: fixed;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+  pointer-events: none;
+  white-space: nowrap;
+}
+#blackout-bar.on { display: flex; }
+#blackout-bar .bo-icon { width: 10px; height: 14px; border-radius: 2px 2px 3px 3px; background: currentColor; opacity: 0.5; clip-path: polygon(0 0, 100% 0, 80% 40%, 80% 100%, 20% 100%, 20% 40%); }
+#blackout-bar.lit .bo-icon { opacity: 1; color: #ffe9a0; filter: drop-shadow(0 0 4px #ffe9a0); }
+#blackout-bar .bo-cell { position: relative; width: 46px; height: 10px; border-radius: 3px; border: 1px solid currentColor; overflow: hidden; }
+#blackout-bar .bo-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: #8fe07a; }
+#blackout-bar.low .bo-fill { background: #ff5a4a; }
+#blackout-bar .bo-key { opacity: 0.85; }
+/* Phones: the torch button, no key to show. */
+body.touch-play-on #blackout-bar .bo-key { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #blackout-dark.low { animation: none; }
+}
 @media (max-height: 500px) {
   #dm-announce { top: 71%; font-size: clamp(16px, 2.6vw, 22px); max-width: 40vw; }
 }

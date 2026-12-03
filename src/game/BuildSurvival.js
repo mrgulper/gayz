@@ -148,6 +148,7 @@ import { PlayOnboarding, isFirstGame } from './PlayOnboarding.js'
 import { FirstSteps } from './FirstSteps.js'
 import { GooDisguise } from './GooDisguise.js'
 import { LoudGuns } from './LoudGuns.js'
+import { Blackout } from './Blackout.js'
 import { CampFarm } from './CampFarm.js'
 import { CampSiege } from './CampSiege.js'
 import { TowerDefense, TD_WAVES, START_COINS as TD_START_COINS, FIRST_BREAK as TD_FIRST_BREAK, BREAK as TD_BREAK } from './TowerDefense.js'
@@ -597,6 +598,9 @@ export class BuildSurvival {
     // A rare red night: double zombies, double coins (BloodMoon.js).
     if (!this.bloodMoon) this.bloodMoon = new BloodMoon(this)
     this.bloodMoon.reset()
+    // Blackout Nights + the flashlight (Blackout.js).
+    if (!this.blackout) this.blackout = new Blackout(this)
+    this.blackout.reset()
     this._wornSeen = null
     // Your last seconds, played back slowly when you die (DeathReplay.js).
     if (!this.replay) this.replay = new DeathReplay(this)
@@ -972,6 +976,7 @@ export class BuildSurvival {
     this.tricks?.clear()
     this.events?.clear()
     this.bloodMoon?.reset()
+    this.blackout?.reset()
     this.replay?.clear()
     this.survivors?.clear()
     this.disguise?.clear()
@@ -1985,6 +1990,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('saveClip')) this.clips?.save()
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
     else if (code === getKeyFor('drone')) this.drone?.toggle()
+    else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
   }
 
@@ -2646,6 +2652,7 @@ export class BuildSurvival {
     this.sprays?.update(dt)
     this.emotes?.update(dt)
     this.bloodMoon?.syncLook()
+    this.blackout?.frame(dt)
     if (!this.bm.menuOpen) this._updateFires(dt)
     if (net && !net.isHost) {
       this._updateMirroredZombies(dt)
@@ -2803,6 +2810,7 @@ export class BuildSurvival {
     this.titan?.update(dt)
     this.siege?.update(dt)
     this.bloodMoon?.update()
+    this.blackout?.update(dt)
     this.survivors?.update(dt)
     this.disguise?.update(dt)
     this.loud?.update(dt)
@@ -2826,7 +2834,7 @@ export class BuildSurvival {
       if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }

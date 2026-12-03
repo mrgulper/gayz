@@ -53,3 +53,12 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 ## Save Clip (2026-11-19, big-ideas plan Clip Maker Batch 1)
 - `ClipMaker.js`, made in `BuildSurvival.start` (`begin`), `end` in `stop`, `update` each frame, `setPaused` from `PlayPauseMenu.show`. Details and next batches: `docs/notes/big-ideas-plan.md`. Tests skip recording (webdriver) unless `window.__clipTest = true` before Play.
 - Batch 2 (Clip Options): options in `clips.options` (localStorage `gayz-clip-options`, `setOptions` restarts recording). GIF mode = `ClipGif.js` + `ClipGifWorker.js` (gifenc): a hidden `<video>` of the canvas stream, a picture every 0.1 s encoded in a worker as a stand-alone GIF frame (own palette), last `len` s kept, glued with a header on save. Sound = `audioEngine.outGain` -> MediaStreamDestination. Video length = `len` to `len + stagger` (stagger = len/2, 5-15 s).
+
+## Blackout Nights + Flashlight (2026-12-03, sixth idea list #2)
+- `src/game/Blackout.js`, owned by BuildSurvival (`survival.blackout`). Homepage games only; not party modes, Tower Defense or no-zombie games.
+- Each night from wave 2: 1 in 4 chance (never on a Blood Moon night), rolled like BloodMoon (night >= 0.85, ends < 0.5). Host/alone rolls; guests get `sky.blackout` via `skyState().k`.
+- Dark: `BuildSky.powerOut` (eased to 0.85) reuses Deathmatch Lights Out's sky dim + close black fog (`max(arenaDark, powerOut)` in BuildSky + BuildMode). Light blocks dim: `_chunks.materials.glow.emissiveIntensity` x0.15.
+- Flashlight: key `flashlight` (F; F is also editor fill + Spectate Photo selfie), phone button `.tp-torch` (ping's spot). CSS circle `#blackout-dark`, battery pill `#blackout-bar` (top 86px). No THREE.Light.
+- Battery (guessed): 75 s on from full, 150 s to charge while off, full at sunrise; flickers under 15%.
+- Zombies (host's own torch only; remote players always chased): torch off -> past 8 blocks they lose you, walk to `zb.seenAt`, then stand (`target()` hook in `_updateWorld`). A heard shot (LoudGuns `heard`) finds you again. Torch on -> every 0.4 s zombies within 12 blocks or in the beam (30 blocks, 0.45 rad) get `heard` 1.2 s = rush in.
+- Test: zombies "Blackout Nights: power cut, flashlight battery, zombies follow the beam".

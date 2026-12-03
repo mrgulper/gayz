@@ -364,7 +364,8 @@ export class BuildMode {
     }
     // Deathmatch Lights Out: dark and close all round (people's flashlight
     // beams don't take fog, so they still show from far off).
-    const lo = this.sky?.arenaDark || 0
+    // A Blackout Night's power cut (Blackout.js) darkens it the same way.
+    const lo = Math.max(this.sky?.arenaDark || 0, this.sky?.powerOut || 0)
     if (lo > 0) {
       fog.color.lerp(LIGHTS_OUT_FOG, lo)
       fog.near += (LIGHTS_OUT_NEAR * BLOCK_SIZE - fog.near) * lo

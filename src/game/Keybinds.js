@@ -63,6 +63,10 @@ export const ACTIONS = [
   // Scout Drone up / back (ScoutDrone.js, 2026-11-29; L is only the Map
   // Editor's line tool).
   { id: 'drone', defaultKey: 'KeyL', labelKey: 'actionDrone' },
+  // The flashlight in a Blackout Night (Blackout.js, 2026-12-03). F is
+  // also the Map Editor's fill and Spectate Photo's selfie - neither is
+  // in play at the same time.
+  { id: 'flashlight', defaultKey: 'KeyF', labelKey: 'actionFlashlight' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound
