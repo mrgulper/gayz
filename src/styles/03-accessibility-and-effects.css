@@ -435,6 +435,9 @@ html.ui-theme-old select {
 }
 
 .difficulty-btn.active,
+/* Ranked Deathmatch: the rows Ranked sets itself are greyed out. */
+.difficulty-row.dm-ranked-lock { opacity: 0.45; }
+.difficulty-row.dm-ranked-lock button { cursor: not-allowed; }
 .tdm-size-btn.active {
   color: #0c130c;
   background: var(--ui-gold-bright);

@@ -273,7 +273,10 @@ export function _bindSettings(game) {
         page.style.display = page.id === `hub-page-${tab.dataset.hubPage}` ? 'flex' : 'none'
       }
       // Deathmatch's Custom map lists your saved builds: fresh each look.
-      if (tab.dataset.hubPage === 'deathmatch') game._dmMapShow?.()
+      if (tab.dataset.hubPage === 'deathmatch') {
+        game._dmMapShow?.()
+        game._dmRankedShow?.()
+      }
     })
   }
 

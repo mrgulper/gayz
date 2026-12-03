@@ -15,6 +15,7 @@ import { renderTrophies } from './Trophies.js'
 import { bindSocialNotes, loadMyGuestbook } from './SocialNotes.js'
 import { renderCapsules } from './TimeCapsule.js'
 import { applyMyNameLook } from './NameChatStyles.js'
+import { rpOf, tierOf, tierName } from './DeathmatchRanked.js'
 
 // Levels panel - opened by the level coin on the profile card: your XP
 // level, the bar to the next one and how XP is earned (Xp.js, 2026-10-23;
@@ -358,6 +359,10 @@ export function _renderPublicProfileSection(game) {
     set('profile-public-dmkills-value', `${k} (K/D ${kd})`)
     set('profile-public-dmwins-label', t('profileDmWins'))
     set('profile-public-dmwins-value', t('profileDmWinsV', { w: _safeStatNumber(c.dmWins), m: _safeStatNumber(c.dmMatches) }))
+    // Ranked Deathmatch (DeathmatchRanked.js): tier, RP, best.
+    const rp = rpOf(c)
+    set('profile-public-dmrank-label', t('rkProfile'))
+    set('profile-public-dmrank-value', t('rkProfileV', { tier: tierName(tierOf(rp)), n: rp, best: Math.max(rp, rpOf({ dmRp: c.dmBestRp })) }))
   }
   // Same enum keys the region <select> already uses (see its own
   // auto-mapping table entry) - no new i18n keys needed.

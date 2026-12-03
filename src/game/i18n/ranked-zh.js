@@ -1,0 +1,23 @@
+// Ranked Deathmatch (DeathmatchRanked.js, 2026-12-02).
+export default {
+  rkPick: "比赛（排位：经典模式、5 分钟、无击杀目标、开启道具、机器人强度与你的段位相当。排名越高，越能从青铜升到冠军）：",
+  rkCasual: "休闲",
+  rkRanked: "排位",
+  rkBronze: "青铜",
+  rkSilver: "白银",
+  rkGold: "黄金",
+  rkPlatinum: "铂金",
+  rkDiamond: "钻石",
+  rkChampion: "冠军",
+  rkYourRank: "你的段位：{tier} · {n} 分",
+  rkNext: "{n} 分升{tier}",
+  rkTop: "最高段位！",
+  rkStartTag: "排位",
+  rkBoard: "{n} 分（{d}）",
+  rkUp: "段位提升！你现在是{tier}！",
+  rkDown: "段位下降：你现在是{tier}。",
+  rkUpShort: "段位提升！",
+  rkDownShort: "段位下降",
+  rkProfile: "死斗段位",
+  rkProfileV: "{tier} · {n} 分（最高 {best}）",
+}

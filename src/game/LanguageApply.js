@@ -250,6 +250,9 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-team-deathmatch-label': 'topBarModeTeamDeathmatch',
   'hub-tdm-hint': 'tdmHint',
   'tdm-size-custom': 'tdmSizeCustom',
+  'hub-dm-ranked-hint': 'rkPick',
+  'dm-ranked-casual': 'rkCasual',
+  'dm-ranked-ranked': 'rkRanked',
   'hub-dm-mode-hint': 'dmModePick',
   'dm-mode-classic': 'dmModeClassic',
   'dm-mode-gunGame': 'dmModeGunGame',
@@ -503,6 +506,8 @@ const SELECT_OPTION_I18N_KEYS = {
 // at startup and again whenever the player picks a different language.
 export function _applyLanguage(game) {
   applyMoreText()
+  // Deathmatch's rank line (DeathmatchRanked.js) is made from parts.
+  game._dmRankedShow?.()
   // The two guide NPCs' name tags (the ammo one names the interact key).
   for (const [elId, key] of Object.entries(SIMPLE_TEXT_I18N_KEYS)) {
     const el = document.getElementById(elId)

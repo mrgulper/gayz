@@ -91,6 +91,7 @@ import { saveCareerStats } from './Game.js'
 import { DeathmatchMoves } from './DeathmatchMoves.js'
 import { DeathmatchPing } from './DeathmatchPing.js'
 import { DeathmatchAnnouncer, dmRoundMin, dmKillTarget, NO_TARGET } from './DeathmatchRound.js'
+import { DeathmatchRanked, RANKED_ROUND_MIN } from './DeathmatchRanked.js'
 import { DeathmatchBotChat } from './DeathmatchBotChat.js'
 import { DeathmatchNight } from './DeathmatchNight.js'
 import { DeathmatchLoadout } from './DeathmatchLoadout.js'
@@ -172,7 +173,9 @@ export class PartyDeathmatch {
     this._custom = null // { map, data, hash }
     this._arenaRef = null // { u, h } once it's online for guests
     this._arenaTry = '' // the hash a guest is downloading (or failed)
-    if (pm.runs && pm.s?.bm?.game?.settings?.dmMap === CUSTOM_MAP) {
+    // Ranked (DeathmatchRanked.js): fixed rules, rank points at the end.
+    this.ranked = new DeathmatchRanked(this)
+    if (pm.runs && pm.s?.bm?.game?.settings?.dmMap === CUSTOM_MAP && !this.ranked.on) {
       const slot = customSlot(pm.s.bm.game.settings.dmCustomSlot)
       this._custom = customFromSlot(readCustomSlot(slot), slot)
       if (this._custom) this.mapId = CUSTOM_MAP
@@ -203,7 +206,7 @@ export class PartyDeathmatch {
     // pick where the game runs, the host's (from the sync) on a guest.
     this.mode = 'classic'
     this.rules = null
-    this._useMode(pm.runs ? pm.s?.bm?.game?.settings?.dmVariant : 'classic')
+    this._useMode(pm.runs && !this.ranked.on ? pm.s?.bm?.game?.settings?.dmVariant : 'classic')
     // How good the bots are (1 = Normal); only matters where bots run.
     this.botSkill = (pm.runs ? dmBotSkill(pm.s?.bm?.game?.settings?.dmBotSkill) : 100) / 100
     // Batch 12: round length (minutes), kill target (0 = off), power-ups
@@ -213,6 +216,13 @@ export class PartyDeathmatch {
     this.roundMin = dmRoundMin(st.dmRoundMin)
     this.killTarget = dmKillTarget(st.dmKillTarget)
     this.powerOn = st.dmPowerUps !== false
+    // Ranked: 5 minutes, no kill target, power-ups on, bots by my tier.
+    if (this.ranked.on) {
+      this.roundMin = RANKED_ROUND_MIN
+      this.killTarget = 0
+      this.powerOn = true
+      this.botSkill = this.ranked.botSkill() / 100
+    }
     // Nine-ideas batch 1: the Time and Weather rows, Lights Out.
     this.night = new DeathmatchNight(this)
     // Batch 2: your gun + one perk (DeathmatchLoadout.js), Classic only.
@@ -1417,6 +1427,7 @@ export class PartyDeathmatch {
       this.finalCam.start()
       this._career('dmMatches')
       if (pm._won()) this._career('dmWins')
+      this.ranked.roundOver()
       this._saveCareer()
     }
     if (this.finalCam.on) this.finalCam.run()
@@ -1425,6 +1436,7 @@ export class PartyDeathmatch {
       this._streak = 0
       // A new round: the whole map is back.
       this.rules?.newRound?.()
+      this.ranked.reset()
       this.streaks.reset()
       this.hook.reset()
       this.wall.reset()
@@ -1802,7 +1814,7 @@ export class PartyDeathmatch {
     const vote = this.mapVote.render(show)
     const rows = show ? this._boardRows() : []
     const aw = show ? this._awardList() : []
-    const key = `${show ? this._boardTitle() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
+    const key = `${show ? this._boardTitle() : ''}|${show ? this.ranked.boardKey() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
     if (key === this._boardKey) {
       if (vote && vote.parentNode !== this._boardEl) this._boardEl.appendChild(vote)
       return
@@ -1822,6 +1834,9 @@ export class PartyDeathmatch {
     const title = document.createElement('h3')
     title.textContent = this._boardTitle()
     this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardAssists'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(this.assists[r.id] || 0), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
+    // Ranked: tier, RP and this round's change, under the title.
+    const rk = this.ranked.boardEl()
+    if (rk) title.after(rk)
     if (vote) this._boardEl.appendChild(vote)
     if (!aw.length) return
     // The award cards under the board.
@@ -1864,7 +1879,8 @@ export class PartyDeathmatch {
 
   startText() {
     if (this.rules?.startText) return this.rules.startText()
-    return `${t('dmMapLine', { name: this.mapName() })} · ${t('dmStart', { n: Math.round(this.pm.left / 60) || 5 })}`
+    const line = `${t('dmMapLine', { name: this.mapName() })} · ${t('dmStart', { n: Math.round(this.pm.left / 60) || 5 })}`
+    return this.ranked.on ? `${t('rkStartTag')} · ${line}` : line
   }
 
   hud() {
@@ -1910,7 +1926,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}), ...(this.karts.on ? { ka: this.karts.snap(out) } : {}) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rk: this.ranked.snap(), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}), ...(this.karts.on ? { ka: this.karts.snap(out) } : {}) }
   }
 
   apply(d) {
@@ -1936,6 +1952,7 @@ export class PartyDeathmatch {
     if (!this.pm.runs) {
       this.botChat.apply(d, ok)
       // The host's round settings (kept if this screen becomes the host).
+      this.ranked.apply(d.rk)
       if (d.rm !== undefined) this.roundMin = dmRoundMin(d.rm)
       if (d.kt !== undefined) this.killTarget = dmKillTarget(d.kt)
       if (d.po !== undefined) this.powerOn = d.po !== 0

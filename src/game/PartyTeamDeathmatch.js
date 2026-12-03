@@ -151,7 +151,8 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
   startText() {
     if (this.rules?.startText) return this.rules.startText()
     const tm = this.pm.myTeam
-    return t('tdmStart', { n: Math.round(this.pm.left / 60) || 5, size: this.size, team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })
+    const line = t('tdmStart', { n: Math.round(this.pm.left / 60) || 5, size: this.size, team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })
+    return this.ranked.on ? `${t('rkStartTag')} · ${line}` : line
   }
 
   hud() {
