@@ -495,7 +495,10 @@ function cleanSky(v) {
   const d = v.d && typeof v.d === 'object' && typeof v.d.k === 'string' && WEATHER_RE.test(v.d.k)
     ? { k: v.d.k, s: Math.floor(num(v.d.s, 0, 2 ** 31)), x: num(v.d.x, -1e5, 1e5), z: num(v.d.z, -1e5, 1e5), t: num(v.d.t, 0, 3000) }
     : null
-  return { c: num(v.c, 0, 1e7), n: kind(v.n), g: kind(v.g), r: num(v.r, 0, 600), ...(d ? { d } : {}) }
+  // The Weather Forecast board's picks rolled ahead (up to 3) and timers.
+  const f = Array.isArray(v.f) ? v.f.slice(0, 3).map(kind) : null
+  const fc = f ? { f, fd: Math.floor(num(v.fd, 0, 7)), ri: num(v.ri, 0, 3600), si: num(v.si, 0, 3600) } : {}
+  return { c: num(v.c, 0, 1e7), n: kind(v.n), g: kind(v.g), r: num(v.r, 0, 600), ...(d ? { d } : {}), ...fc }
 }
 
 // One of the host's animals (PlayAnimals.snapshot): kind, spot, heading,

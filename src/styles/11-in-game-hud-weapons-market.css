@@ -3383,3 +3383,14 @@ body.play-photo #lm-card { display: none !important; }
 #bow-pull > span { display: block; height: 100%; width: 0; background: #f2f2f2; }
 #bow-pull.full > span { background: #ffc531; }
 body.hud-hidden #bow-pull { display: none !important; }
+/* Weather Forecast board's full forecast (CampForecast.js, 2026-12-02). */
+.fc-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.fc-row { display: grid; grid-template-columns: 64px 56px 1fr; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); }
+.fc-row.now { border-color: rgba(255, 214, 120, 0.7); }
+.fc-row.severe { border-color: rgba(255, 110, 90, 0.75); }
+.fc-row canvas { width: 56px; height: 56px; border-radius: 8px; background: rgba(255, 255, 255, 0.85); }
+.fc-time { font-size: 15px; text-align: center; }
+.fc-words { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.3; }
+.fc-words b { font-size: 15px; }
+.fc-wind { opacity: 0.75; }
+@media (max-width: 480px) { .fc-row { grid-template-columns: 48px 44px 1fr; gap: 6px; padding: 5px 6px; } .fc-row canvas { width: 44px; height: 44px; } }
