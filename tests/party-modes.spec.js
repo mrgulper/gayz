@@ -4672,3 +4672,126 @@ test('Lawn Mowing', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Zombie Volleyball (2026-12-02, PartyVolley.js): Red vs Blue bump a
+// zombie-head ball over a net; it lands on your side = a point for them.
+test('Zombie Volleyball', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'zombieVolleyball'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies && P.teams === true
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 190
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.teams = pm.myTeam && bots.length === 5 && bots.filter((b) => pm.teams.get(b.id) === 'r').length + (pm.myTeam === 'r' ? 1 : 0) === 3
+    out.court = s.bm.getBlockAt(h.x + 2, Y, h.z) === 'sand' && s.bm.getBlockAt(h.x - 11, Y, h.z) === 'redconcrete' && s.bm.getBlockAt(h.x + 10, Y, h.z) === 'blueconcrete'
+    out.noBlocks = P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x + 3, Y + 1, h.z + 1, 'oakplanks')
+    P.draw(0.05)
+    out.meshes = !!P._mesh && !!P._net && !!P._ring && P._mesh.children.length >= 5
+    // The serve hangs, then goes over by itself.
+    P._serveFrom('r')
+    out.hang = P.serve > 0 && P.landing() === null && P.ball.x < h.x
+    for (const b of bots) b.x = b.z = 99999 // out of reach
+    P.run([], P.serve + 0.01)
+    out.served = P.serve === 0 && P.ball.vx > 0 && P.landing().x > h.x
+    // Every bump clears the net, even from right next to it.
+    let cleared = true
+    for (let k = 0; k < 30; k++) {
+      Object.assign(P.ball, { x: h.x - 0.8, y: Y + 1.6, z: h.z + (Math.random() - 0.5) * 8, vx: 0, vy: 0, vz: 0 })
+      P.serve = 0
+      P.bump('b')
+      let side = ''
+      for (let i = 0; i < 400 && !side; i++) side = P._step(0.02)
+      if (side !== 'b') cleared = false
+    }
+    out.clears = cleared
+    // A low ball into the net bounces back.
+    Object.assign(P.ball, { x: h.x - 2, y: Y + 1.6, z: h.z, vx: 8, vy: 0, vz: 0 })
+    let side = ''
+    for (let i = 0; i < 400 && !side; i++) side = P._step(0.02)
+    out.net = side === 'r'
+    // It lands on Red's sand: a point for Blue, and Blue serves.
+    pm.score = { r: 0, b: 0 }
+    Object.assign(P.ball, { x: h.x - 5, y: Y + 1.5, z: h.z, vx: 0, vy: -3, vz: 0 })
+    P.serve = 0
+    for (let i = 0; i < 20; i++) P.run([], 0.05)
+    out.point = pm.score.b === 1 && pm.score.r === 0 && P.server === 'b' && P.serve > 0 && P.ball.x > h.x
+    // A body walking into it bumps it over to the other side.
+    const me = { id: 'tester', x: h.x + 4, y: Y + 1, z: h.z, bot: true }
+    pm.teams.set('tester', 'b')
+    Object.assign(P.ball, { x: h.x + 4.3, y: Y + 2.5, z: h.z, vx: 0, vy: -1, vz: 0 })
+    P.serve = 0
+    P.run([me], 0.02)
+    out.bump = P.ball.vx < 0 && P.ball.vy > 0 && P.landing().x < h.x
+    // Not twice in a row by the same one.
+    P.ball.vy = -1
+    const vx = P.ball.vx
+    P.run([me], 0.02)
+    out.cooldown = P.ball.vx === vx
+    // The wrong side can't bump it.
+    pm.teams.set('tester', 'r')
+    P._cd.clear()
+    Object.assign(P.ball, { x: h.x + 4.3, y: Y + 2.5, z: h.z, vx: 0, vy: -1, vz: 0 })
+    P.run([me], 0.02)
+    out.ownSide = P.ball.vx === 0
+    pm.teams.delete('tester')
+    // A spike: fast toward the other side, even looking backwards.
+    Object.assign(P.ball, { x: h.x - 2, y: Y + 4, z: h.z, vx: 0, vy: 0, vz: 0 })
+    P.spike('r', Math.PI)
+    out.spike = P.ball.vx > 5 && P.ball.vy < 0
+    // A guest's spike (v<degrees>), only when the ball is near them.
+    const bot = bots.find((b) => pm.teams.get(b.id) === 'b')
+    bot.x = h.x + 3
+    bot.y = Y + 1
+    bot.z = h.z
+    Object.assign(P.ball, { x: h.x + 3.5, y: Y + 3, z: h.z, vx: 0, vy: 0, vz: 0 })
+    P.remoteHit({ id: 'v180', by: bot.id })
+    out.remote = P.ball.vx < -5
+    Object.assign(P.ball, { x: h.x + 9, y: Y + 3, z: h.z, vx: 0, vy: 0, vz: 0 })
+    P.remoteHit({ id: 'v180', by: bot.id })
+    P.remoteHit({ id: 'vabc', by: bot.id })
+    out.remoteFar = P.ball.vx === 0
+    // Bots chase where it will land on their side.
+    Object.assign(P.ball, { x: h.x - 3, y: Y + 6, z: h.z, vx: 6, vy: 2, vz: 0 })
+    const land = P.landing()
+    const goals = bots.filter((b) => pm.teams.get(b.id) === 'b').map((b) => P.botGoal(b))
+    out.botChase = land.x > h.x && goals.some((gl) => Math.hypot(gl.x - land.x, gl.z - land.z) < 2.5)
+    out.botHalf = bots.every((b) => {
+      const gl = P.botGoal(b)
+      return P.sideOf(gl.x) === pm.teams.get(b.id)
+    })
+    // Its part of the sync.
+    P._serveFrom('b')
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = { ...P.ball }
+    Object.assign(P.ball, { x: 0, y: 0, z: 0 })
+    P.serve = 0
+    P.server = 'r'
+    P.apply(snap.x)
+    out.snap = Math.abs(P.ball.x - was.x) < 0.01 && P.serve > 0 && P.server === 'b'
+    P.apply({ vb: ['x'], vs: 'no' })
+    out.badSnap = Math.abs(P.ball.x - was.x) < 0.01 && P.serve === 0
+    out.hud = /7/.test(P.hud()) && P.startText().length > 20
+    // First to 7 wins.
+    pm.score = { r: 6, b: 0 }
+    Object.assign(P.ball, { x: h.x + 5, y: Y + 1.5, z: h.z, vx: 0, vy: -3, vz: 0 })
+    P.serve = 0
+    for (let i = 0; i < 20 && pm.phase === 'play'; i++) P.run([], 0.05)
+    out.win = pm.phase === 'end' && pm.winner === 'r'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
