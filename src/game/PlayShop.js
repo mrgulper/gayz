@@ -50,6 +50,8 @@ export const SHOP_ITEMS = [
   { id: 'medkit', cost: 40, health: 50 },
   { id: 'armor', cost: 75, armor: 50 },
   { id: 'ammobox', cost: 25, ammo: 60 },
+  // Stops a Blood Trail (BloodTrail.js) - Player 1's only (Player 2 doesn't bleed).
+  { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
   // Goes in the inventory (PlayInventory ITEMS).
   { id: 'fishingRod', cost: ROD_COST, item: 'fishingRod' },
   // The Bug Net (BugNet.js) - Player 1's only (not Couch Co-op's shop).
@@ -473,6 +475,8 @@ export class PlayShop {
       s.coins -= this._price(item)
       try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
       if (item.health) s.health = Math.min(s.maxHealth, s.health + item.health)
+      // The Med Kit stops a Blood Trail too (BloodTrail.js).
+      if (item.health) s.trail?.stop()
       if (item.armor) s.armor = Math.min(100, s.armor + item.armor)
       // Ammo in the picked gun's own amounts (PlayWeapons.ammoFor).
       if (item.ammo) s.reserve += ammoFor(s.weaponId, item.ammo)

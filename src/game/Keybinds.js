@@ -67,6 +67,9 @@ export const ACTIONS = [
   // also the Map Editor's fill and Spectate Photo's selfie - neither is
   // in play at the same time.
   { id: 'flashlight', defaultKey: 'KeyF', labelKey: 'actionFlashlight' },
+  // Use a Bandage to stop a Blood Trail (BloodTrail.js, 2026-12-03). T
+  // is only the Map Editor's Try Map key otherwise.
+  { id: 'bandage', defaultKey: 'KeyT', labelKey: 'actionBandage' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

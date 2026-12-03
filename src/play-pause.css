@@ -2333,3 +2333,36 @@ html.ui-theme-clean #mayor-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
 #camp-screen .fl-board { width: 100%; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 #camp-screen .fl-board li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 10px; border-radius: 6px; }
 #camp-screen .fl-board li.me { background: rgba(var(--ui-gold-accent-rgb), 0.25); font-weight: 700; }
+/* Blood Trail (BloodTrail.js): the Bleeding button - tap / click to use a
+   Bandage. On document.body above #touch-play (z 17) so phones can tap it. */
+#blood-trail-pill {
+  position: fixed;
+  left: 50%;
+  top: 116px;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid #d8352a;
+  box-shadow: 0 0 8px rgba(216, 53, 42, 0.45);
+  cursor: pointer;
+  white-space: nowrap;
+}
+#blood-trail-pill.on { display: flex; }
+#blood-trail-pill .bt-drop { width: 10px; height: 13px; background: #d8352a; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; clip-path: polygon(50% 0, 100% 60%, 85% 100%, 15% 100%, 0 60%); animation: bt-drip 1.2s ease-in-out infinite; }
+#blood-trail-pill .bt-key { opacity: 0.85; }
+#blood-trail-pill:not(.has) .bt-key, #blood-trail-pill:not(.has) .bt-tap { opacity: 0.4; }
+#blood-trail-pill .bt-tap { display: none; width: 18px; height: 18px; border-radius: 4px; background: #f2f0ea; color: #d8352a; font-weight: 700; line-height: 18px; text-align: center; }
+body.touch-play-on #blood-trail-pill .bt-key { display: none; }
+body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
+@keyframes bt-drip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  #blood-trail-pill .bt-drop { animation: none; }
+}

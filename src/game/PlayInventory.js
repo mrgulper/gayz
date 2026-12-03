@@ -58,6 +58,8 @@ const MAX_ARMOR_CUT = 0.6
 // Items that aren't guns or blocks.
 export const ITEMS = {
   healthpack: { key: 'invHealthPack', heal: 40 },
+  // Stops a Blood Trail and heals a little (BloodTrail.js).
+  bandage: { key: 'invBandage', heal: 10, bandage: true },
   // From animals (PlayAnimals.js): click with it held to eat it.
   meat: { key: 'invMeat', heal: 25 },
   // From a Crop Plot (SpecialBlocks.js).
@@ -163,6 +165,7 @@ export function itemName(id) {
 
 // Little pixel pictures for the items (16 x 16, drawn once).
 export const ICON_PIXELS = {
+  bandage: ['................', '................', '....########....', '...#wwwwwwww#...', '..#wwwwrrwwww#..', '..#wwwrrrrwww#..', '..#wwwwrrwwww#..', '...#wwwwwwww#...', '....###ww###....', '.......ww.......', '........ww......'],
   healthpack: ['................', '..############..', '.#wwwwwwwwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwrrrrrrwww#.', '.#wwwrrrrrrwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwwwwwwww#.', '..############..'],
   veggies: ['................', '.......gg.g.....', '......gggg......', '.......gg.......', '......oooo......', '.....oooooo.....', '.....oooooo.....', '......oooo......', '......oooo......', '.......oo.......', '.......oo.......'],
   meat: ['................', '..........ww....', '.........wwww...', '........wwww....', '.....mmmmww.....', '....mmmmmm......', '...mmmmmmmm.....', '...mmmmmmmm.....', '...mmmmmmmm.....', '....mmmmmm......', '.....mmmm.......'],
@@ -458,13 +461,27 @@ export class PlayInventory {
     const s = this.s
     if (!it || it.kind !== 'item') return false
     const def = ITEMS[it.id]
+    // A Bandage: stops a Blood Trail (BloodTrail.js).
+    if (def?.bandage) {
+      if (!s.trail?.bleeding && s.health >= s.maxHealth) {
+        s._message(t('bloodTrailNotBleeding'), 2)
+        return false
+      }
+      if (s.trail) s.trail.useBandage()
+      else s.health = Math.min(s.maxHealth, s.health + def.heal)
+      this._take(this.hotbar, this.active, 1)
+      s._renderHud()
+      return true
+    }
     // Raw meat or a fish by a Campfire (or in camp): cooked instead of eaten (Hunger.js).
     if (def?.heal && s.hunger?.cook(it)) {
       s._renderHud()
       return true
     }
     if (def?.heal) {
-      if (s.health >= s.maxHealth && !s.hunger?.hungry()) {
+      // A Health Pack has a bandage in it too.
+      const stopped = it.id === 'healthpack' && !!s.trail?.stop()
+      if (s.health >= s.maxHealth && !s.hunger?.hungry() && !stopped) {
         s._message(t('invFullHealth'))
         return false
       }

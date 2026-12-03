@@ -151,6 +151,7 @@ import { GooDisguise } from './GooDisguise.js'
 import { LegShots } from './LegShots.js'
 import { LoudGuns } from './LoudGuns.js'
 import { Blackout } from './Blackout.js'
+import { BloodTrail } from './BloodTrail.js'
 import { CampFarm } from './CampFarm.js'
 import { CampSiege } from './CampSiege.js'
 import { TowerDefense, TD_WAVES, START_COINS as TD_START_COINS, FIRST_BREAK as TD_FIRST_BREAK, BREAK as TD_BREAK } from './TowerDefense.js'
@@ -583,6 +584,9 @@ export class BuildSurvival {
     // Loud Guns: zombies hear shots + the noise ring (LoudGuns.js).
     if (!this.loud) this.loud = new LoudGuns(this)
     this.loud.clear()
+    // Blood Trail: hurt = drips zombies follow; a bandage stops it (BloodTrail.js).
+    if (!this.trail) this.trail = new BloodTrail(this)
+    this.trail.clear()
     // Leg Shots: shot legs make zombies crawl (LegShots.js).
     if (!this.legs) this.legs = new LegShots(this)
     this.legs.clear()
@@ -989,6 +993,7 @@ export class BuildSurvival {
     this.survivors?.clear()
     this.disguise?.clear()
     this.loud?.clear()
+    this.trail?.clear()
     this.fuel?.clear()
     this.kart?.dispose()
     this.passenger?.clear()
@@ -1857,6 +1862,8 @@ export class BuildSurvival {
       if (bag.add(item) < item.n) got.push(item.kind === 'block' ? this.bm.blockName(item.id) : itemName(item.id))
     }
     if (Math.random() < 0.6) give({ kind: 'item', id: 'healthpack', n: 1 })
+    // A Bandage stops a Blood Trail (BloodTrail.js).
+    if (Math.random() < 0.4) give({ kind: 'item', id: 'bandage', n: 1 })
     if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
     if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })
     // Now and then a Fishing Rod, for worlds without the camp's Trader (Fishing.js).
@@ -2000,6 +2007,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
     else if (code === getKeyFor('drone')) this.drone?.toggle()
     else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
+    else if (code === getKeyFor('bandage')) this.trail?.bandage()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
   }
 
@@ -2240,6 +2248,8 @@ export class BuildSurvival {
     this.armor = (this.armor || 0) - soaked
     this.health = Math.max(0, this.health - (amount - soaked))
     this.pace?.onHurt(amount - soaked)
+    // A hard hit can start you bleeding (BloodTrail.js).
+    if (this.health > 0) this.trail?.onHurt(amount - soaked)
     audioEngine.playPlayerHurt?.()
     // Settings > Graphics > Blood: red drops just in front of you.
     if (amount - soaked > 0) {
@@ -2664,6 +2674,7 @@ export class BuildSurvival {
     this.emotes?.update(dt)
     this.bloodMoon?.syncLook()
     this.blackout?.frame(dt)
+    this.trail?.frame(playing ? dt : 0)
     if (!this.bm.menuOpen) this._updateFires(dt)
     if (net && !net.isHost) {
       this._updateMirroredZombies(dt)
@@ -2826,6 +2837,7 @@ export class BuildSurvival {
     this.survivors?.update(dt)
     this.disguise?.update(dt)
     this.loud?.update(dt)
+    this.trail?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)
     this.firstSteps?.update()

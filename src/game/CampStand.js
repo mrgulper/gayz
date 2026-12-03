@@ -36,6 +36,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 // What each use-up item is worth to a customer, in camp coins.
 export const FAIR = {
   healthpack: 20,
+  bandage: 8,
   ammobox: 12,
   meat: 6,
   veggies: 5,
