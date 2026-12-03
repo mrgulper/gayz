@@ -81,6 +81,7 @@ import { ZombieBingo } from './ZombieBingo.js'
 import { PizzaDelivery } from './PizzaDelivery.js'
 import { LostPetPosters } from './LostPetPosters.js'
 import { GardenGnomes } from './GardenGnomes.js'
+import { CongaLine } from './CongaLine.js'
 import { PetSniffer } from './PetSniffer.js'
 import { Bungee } from './Bungee.js'
 import { ZombieDiner } from './ZombieDiner.js'
@@ -665,6 +666,9 @@ export class BuildSurvival {
     // Garden Gnome Hunt (GardenGnomes.js): find the hidden gnomes.
     if (!this.gnomes) this.gnomes = new GardenGnomes(this)
     this.gnomes.clear()
+    // Conga Line (CongaLine.js): join a dancing line of party zombies.
+    if (!this.conga) this.conga = new CongaLine(this)
+    this.conga.clear()
     // Pet Sniffer (PetSniffer.js): your pet digs up a prize now and then.
     if (!this.sniffer) this.sniffer = new PetSniffer(this)
     this.sniffer.clear()
@@ -1004,6 +1008,7 @@ export class BuildSurvival {
     this.pizza?.clear()
     this.lostPet?.clear()
     this.gnomes?.clear()
+    this.conga?.clear()
     this.sniffer?.clear()
     this.bungee?.clear()
     this.diner?.clear()
@@ -2310,6 +2315,8 @@ export class BuildSurvival {
   onJump() {
     if (this.dead || this.spectating) return
     this.jumps = (this.jumps || 0) + 1
+    // A kick in the Conga Line (CongaLine.js) on the beat.
+    this.conga?.onJump()
     const feet = this.bm.tryMode.pos
     if (feet) playJumpEffect(this, myJumpEffect(this.bm.game), feet.x, feet.y, feet.z)
     playMyJumpSound(this.bm.game)
@@ -2533,6 +2540,7 @@ export class BuildSurvival {
     this.pizza?.update(Math.min(dt, 0.1))
     this.lostPet?.update(Math.min(dt, 0.1))
     this.gnomes?.update(Math.min(dt, 0.1))
+    this.conga?.update(Math.min(dt, 0.1))
     this.sniffer?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
     this.diner?.update(Math.min(dt, 0.1))

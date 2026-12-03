@@ -1314,6 +1314,71 @@ test('Garden Gnome Hunt: hide the gnomes, find them, bonus for all', async ({ pa
   expect(r).toEqual({ waitsFirst: true, hidden: true, spread: true, pill: true, near: true, foundOne: true, poofed: true, all: true, leftBehind: true })
 })
 
+// Conga Line (CongaLine.js, 2026-12-02): a line of party zombies dances
+// round a loop; walk up behind it to join, jump on the KICK beat and keep
+// up for laps (coins), fall behind and you're out, the end pays a bonus.
+test('Conga Line: join the dancing line, kick on the beat, laps and the end bonus', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const C = s.conga
+    const tm = s.bm.tryMode
+    const out = {}
+    out.waitsFirst = !C.line && C.wait > 100
+    for (let i = 0; i < 20 && !C.line; i++) { C.wait = 0; C.update(0.05) }
+    const L = C.line
+    out.dancing = !!L && L.dancers.length === 6 && L.dancers.every((d) => d.group?.parent)
+    if (!L) return out
+    // Dancers really move round the loop.
+    const x0 = L.dancers[0].group.position.x
+    const z0 = L.dancers[0].group.position.z
+    C.update(0.1)
+    out.moves = Math.hypot(L.dancers[0].group.position.x - x0, L.dancers[0].group.position.z - z0) > 0
+    // Walk up behind the last one: joined.
+    const stick = () => { const p = C.tail(); tm.pos.set(p.x, p.y, p.z) }
+    stick(); C.update(0.05)
+    out.pill = /Conga|KICK/.test(document.getElementById('pill-conga')?.textContent || '')
+    out.joined = L.joined
+    // Jump on beat 2: nothing. On the KICK beat: coins, once a bar.
+    L.time = Math.floor(L.time / 2) * 2 + 2 + 0.6
+    const c0 = s.coins
+    out.offBeat = C.onJump() === false
+    L.time = Math.floor(L.time / 2) * 2 + 1.6
+    out.kick = C.onJump() === true && s.coins >= c0 + 3 && L.kicks === 1
+    out.onceABar = C.onJump() === false
+    // Keep up for a full lap.
+    const c1 = s.coins
+    for (let i = 0; i < 400 && L.laps < 1; i++) { stick(); C.update(0.1) }
+    out.lap = L.laps === 1 && s.coins >= c1 + 25
+    // Fall behind: out after a few seconds.
+    const p = C.tail(); tm.pos.set(p.x + 12, p.y, p.z + 12)
+    for (let i = 0; i < 40; i++) C.update(0.1)
+    out.out = !L.joined
+    // Back in, till the music stops: bonus, dancers poof, a new one waits.
+    stick(); C.update(0.05)
+    const c2 = s.coins
+    L.left = 0.05
+    stick(); C.update(0.1)
+    out.end = !C.line && s.coins >= c2 + 40 && C.wait >= 300
+    for (let i = 0; i < 10; i++) C.update(0.1)
+    out.gone = L.dancers.every((d) => !d.group.parent)
+    // Walk far away: it packs up.
+    for (let i = 0; i < 20 && !C.line; i++) { C.wait = 0; C.update(0.05) }
+    const l2 = C.line
+    tm.pos.set(l2.cx + 300, tm.pos.y, l2.cz + 300)
+    C.update(0.05)
+    out.leftBehind = !C.line && l2.dancers.every((d) => !d.group.parent)
+    return out
+  })
+  expect(r).toEqual({ waitsFirst: true, dancing: true, moves: true, pill: true, joined: true, offBeat: true, kick: true, onceABar: true, lap: true, out: true, end: true, gone: true, leftBehind: true })
+})
+
 // Pet Sniffer (PetSniffer.js, 2026-12-02): a pet following you stops and
 // sniffs, runs off to a spot, digs and turns up a prize; then it waits.
 test('Pet Sniffer: a tamed pet sniffs, runs to a spot, digs up a prize', async ({ page }) => {
