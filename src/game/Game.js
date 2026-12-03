@@ -1183,6 +1183,11 @@ export class Game {
     this._onResize()
     window.addEventListener('resize', () => this._onResize())
     this._checkLoginStreak()
+    // While You Were Away (WhileAway.js): a homepage card after a long
+    // time away - loaded once the homepage is idle.
+    ;(window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => {
+      import('./WhileAway.js').then((m) => m.startWhileAway(this)).catch(() => { /* tried on the next visit */ })
+    }, { timeout: 3000 })
 
     this.timer = new THREE.Timer()
     this.timer.connect(document)
