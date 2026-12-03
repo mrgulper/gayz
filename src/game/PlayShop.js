@@ -27,6 +27,7 @@
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
 import { ammoFor } from './PlayWeapons.js'
+import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
 import { ROD_COST } from './Fishing.js'
 import { NET_COST, jarsIn, sellJars } from './BugNet.js'
@@ -52,6 +53,8 @@ export const SHOP_ITEMS = [
   { id: 'ammobox', cost: 25, ammo: 60 },
   // Stops a Blood Trail (BloodTrail.js) - Player 1's only (Player 2 doesn't bleed).
   { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
+  // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.
+  { id: 'dualPistol', cost: DUAL_COST, dual: true, p1Only: true },
   // Goes in the inventory (PlayInventory ITEMS).
   { id: 'fishingRod', cost: ROD_COST, item: 'fishingRod' },
   // The Bug Net (BugNet.js) - Player 1's only (not Couch Co-op's shop).
@@ -259,8 +262,11 @@ export class PlayShop {
     }
     if (id === 'items') {
       for (const item of SHOP_ITEMS) {
+        // The Second Scrapper: not in party modes or ring games; once bought, Owned.
+        if (item.dual && !s.dual?.allowed) continue
+        const owned = item.dual && s.dual.owned
         const cost = this._price(item)
-        rows.push(row(t(`campItem_${item.id}`), t(`campItem_${item.id}_about`, { n: item.health || item.armor || ammoFor(s.weaponId, item.ammo) }), t('campBuy', { n: cost }), 'buy', item.id, iron || s.coins < cost))
+        rows.push(row(t(`campItem_${item.id}`), t(`campItem_${item.id}_about`, { n: item.health || item.armor || ammoFor(s.weaponId, item.ammo) }), owned ? t('dualOwned') : t('campBuy', { n: cost }), 'buy', item.id, iron || owned || s.coins < cost))
       }
       // Bug Jars from the Bug Net (BugNet.js) are sold here (Iron Mode too).
       const jars = jarsIn(s.inv)
@@ -472,6 +478,7 @@ export class PlayShop {
     if (act === 'buy') {
       const item = SHOP_ITEMS.find((i) => i.id === id)
       if (!item || s.coins < this._price(item)) return
+      if (item.dual && (s.dual?.owned || !s.dual?.allowed)) return
       s.coins -= this._price(item)
       try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
       if (item.health) s.health = Math.min(s.maxHealth, s.health + item.health)
@@ -480,6 +487,11 @@ export class PlayShop {
       if (item.armor) s.armor = Math.min(100, s.armor + item.armor)
       // Ammo in the picked gun's own amounts (PlayWeapons.ammoFor).
       if (item.ammo) s.reserve += ammoFor(s.weaponId, item.ammo)
+      if (item.dual) {
+        s.dual.give()
+        s._coinStat?.('campOut', 'items', this._price(item))
+        s.firstSteps?.done('shop')
+      }
       if (item.item && s.inv?.add({ kind: 'item', id: item.item, n: 1 })) {
         // No room: the coins back.
         s.coins += this._price(item)

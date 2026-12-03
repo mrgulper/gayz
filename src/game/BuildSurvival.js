@@ -152,6 +152,7 @@ import { LegShots } from './LegShots.js'
 import { LoudGuns } from './LoudGuns.js'
 import { Blackout } from './Blackout.js'
 import { BloodTrail } from './BloodTrail.js'
+import { DUAL, DUAL_CHEST_CHANCE, DualPistols } from './DualPistols.js'
 import { CampFarm } from './CampFarm.js'
 import { CampSiege } from './CampSiege.js'
 import { TowerDefense, TD_WAVES, START_COINS as TD_START_COINS, FIRST_BREAK as TD_FIRST_BREAK, BREAK as TD_BREAK } from './TowerDefense.js'
@@ -587,6 +588,9 @@ export class BuildSurvival {
     // Blood Trail: hurt = drips zombies follow; a bandage stops it (BloodTrail.js).
     if (!this.trail) this.trail = new BloodTrail(this)
     this.trail.clear()
+    // Dual Pistols: a Second Scrapper, one gun per hand (DualPistols.js).
+    if (!this.dual) this.dual = new DualPistols(this)
+    this.dual.clear()
     // Leg Shots: shot legs make zombies crawl (LegShots.js).
     if (!this.legs) this.legs = new LegShots(this)
     this.legs.clear()
@@ -1121,6 +1125,8 @@ export class BuildSurvival {
   }
 
   get weapon() {
+    // Two Scrappers, one per hand (DualPistols.js).
+    if (this.dual?.on) return DUAL
     return PLAY_WEAPONS[this.weaponId] || PLAY_WEAPONS[DEFAULT_PLAY_WEAPON]
   }
 
@@ -1272,6 +1278,7 @@ export class BuildSurvival {
       bestStreak: this.bestStreak,
       bosses: this.bosses,
       weaponId: this.weaponId,
+      dual: !!this.dual?.owned,
       mag: this.mag,
       reserve: this.reserve,
       ammoByWeapon: this._ammoByWeapon,
@@ -1319,6 +1326,7 @@ export class BuildSurvival {
       bosses: Math.round(num(d.bosses, 0, 1e6)),
       weaponId: canPlayWeapon(d.weaponId) ? d.weaponId : DEFAULT_PLAY_WEAPON,
       inv: d.inv && typeof d.inv === 'object' ? d.inv : null,
+      dual: d.dual === true,
       mag: Math.round(num(d.mag, 0, 1e5)),
       reserve: Math.round(num(d.reserve, 0, 1e7)),
       ammoByWeapon: Object.fromEntries(Object.keys(PLAY_WEAPONS).filter((id) => d.ammoByWeapon?.[id]).map((id) => [id, {
@@ -1346,6 +1354,8 @@ export class BuildSurvival {
     // (Its inventory comes back as it was - no Packed Lunch again.)
     this._skillStart = false
     this.weaponId = r.weaponId
+    // The Second Scrapper (DualPistols.js) comes back too.
+    if (this.dual) this.dual.owned = !!r.dual && this.dual.allowed
     this._ammoByWeapon = r.ammoByWeapon || {}
     if (r.inv && this.inv.restore(r.inv)) {
       this._invRestored = true
@@ -1865,6 +1875,8 @@ export class BuildSurvival {
     // A Bandage stops a Blood Trail (BloodTrail.js).
     if (Math.random() < 0.4) give({ kind: 'item', id: 'bandage', n: 1 })
     if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
+    // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
+    if (bag === this.inv && this.dual && !this.dual.owned && this.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && this.dual.give()) got.push(t('campItem_dualPistol'))
     if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })
     // Now and then a Fishing Rod, for worlds without the camp's Trader (Fishing.js).
     if (Math.random() < CHEST_ROD_CHANCE && !bag.has('fishingRod')) give({ kind: 'item', id: 'fishingRod', n: 1 })

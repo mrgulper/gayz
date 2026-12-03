@@ -51,8 +51,8 @@ export function isMeleeWeapon(id) {
 // (replacing `old`, the group a previous call returned), painted with gun
 // skin `skin` (GunSkins.js, '' for none). Returns { gun, melee }; gun is
 // null when there's no such model.
-export function holdWeapon(game, body, weaponId, old = null, skin = '') {
-  const armR = body?.limbPivots?.armR
+export function holdWeapon(game, body, weaponId, old = null, skin = '', limb = 'armR') {
+  const armR = body?.limbPivots?.[limb]
   if (old) old.parent?.remove(old)
   const melee = isMeleeWeapon(weaponId)
   const source = armR && game?.weapons?.viewmodels?.[weaponId || '']
@@ -70,7 +70,8 @@ export function holdWeapon(game, body, weaponId, old = null, skin = '') {
   // A gun turns back by the arm's own inward turn, so it points straight
   // ahead (the arm's local z is the body's up once the arm is raised).
   held.quaternion.copy(HELD_TURN)
-  if (!melee) held.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -HOLD_RIGHT_YAW))
+  // (The left hand's gun turns the other way - Dual Pistols.)
+  if (!melee) held.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), limb === 'armL' ? HOLD_RIGHT_YAW : -HOLD_RIGHT_YAW))
   // Small guns get a minimum size, or a pistol hides inside the hand.
   const len = new THREE.Box3().setFromObject(gun).getSize(new THREE.Vector3()).z || 0.5
   held.scale.setScalar(GUN_SCALE * Math.max(1, HELD_MIN_LEN / len))
@@ -82,11 +83,28 @@ export function holdWeapon(game, body, weaponId, old = null, skin = '') {
   return { gun: held, melee }
 }
 
+// Dual Pistols (DualPistols.js): a second gun in the LEFT hand, or none
+// when weaponId is ''. Replaces `old`; returns the group or null.
+export function holdOffhand(game, body, weaponId, old = null, skin = '') {
+  if (!weaponId) {
+    if (old) old.parent?.remove(old)
+    return null
+  }
+  return holdWeapon(game, body, weaponId, old, skin, 'armL').gun
+}
+
 // The arms for this frame: a gun up in front with both hands (Minecraft-
 // crossbow style), a blade at the side raised to strike, or empty hands
 // swinging with the walk.
-export function poseArms(lp, { holding, melee, firing, swing }) {
-  if (holding && !melee) {
+// dual: a pistol in each hand - both arms straight out, side by side.
+export function poseArms(lp, { holding, melee, firing, swing, dual = false }) {
+  if (holding && dual) {
+    lp.armR.rotation.order = 'YXZ'
+    lp.armL.rotation.order = 'YXZ'
+    const raise = firing ? 0 : HOLD_LOWER
+    lp.armR.rotation.set(-Math.PI / 2 + raise, HOLD_RIGHT_YAW, 0)
+    lp.armL.rotation.set(-Math.PI / 2 + raise, -HOLD_RIGHT_YAW, 0)
+  } else if (holding && !melee) {
     lp.armR.rotation.order = 'YXZ'
     lp.armL.rotation.order = 'YXZ'
     const raise = firing ? 0 : HOLD_LOWER

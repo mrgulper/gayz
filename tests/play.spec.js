@@ -876,7 +876,7 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
     rebind('moveForward', 'KeyW')
     return { ids, withW, withI, withArrow }
   })
-  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator', 'drone', 'flashlight'])
+  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator', 'drone', 'flashlight', 'bandage'])
   // W no longer walks (a tiny slide on uneven ground is fine; walking is ~4).
   expect(result.withW).toBeLessThan(0.5)
   expect(result.withI).toBeGreaterThan(2)
@@ -2887,4 +2887,81 @@ test('Training Ground: coins per step, skip carries you on, no events or chat', 
   expect(r.end.text).toContain('25')
   expect(r.end.text).toContain('75')
   expect(r.end.best).not.toContain('waves')
+})
+
+// 2026-12-03: Dual Pistols (DualPistols.js) - a Second Scrapper from the
+// Shop (or a Loot Chest) puts a pistol in each hand while you hold the
+// Scrapper: double magazine, faster fire, shots alternate hands, no aiming.
+test('Dual Pistols: Second Scrapper gives a pistol per hand', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 30, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('pistol')
+    else s._equipWeapon('pistol')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.ring = null
+    s.cfg.ironMode = false
+    const out = {}
+    tm.updateHands(1 / 30)
+    out.before = { mag: s.magSize(), rate: s.weapon.rate, gun2: !!tm._gun2 }
+    // The Shop sells it once.
+    s.coins = 1000
+    s.shop._act('buy', 'dualPistol')
+    const coinsAfter = s.coins
+    s.shop._act('buy', 'dualPistol')
+    out.bought = { owned: s.dual.owned, once: s.coins === coinsAfter, mag: s.mag }
+    tm.updateHands(1 / 30)
+    out.after = { on: s.dual.on, mag: s.magSize(), rate: s.weapon.rate, gun2: !!tm._gun2, arms: tm._armSpots.length }
+    // No aiming down sights with two guns.
+    tm.setAim(true)
+    out.aim = { aiming: tm.aiming, zooms: tm.aimZooms() }
+    // Shots alternate hands.
+    const hands = []
+    for (let i = 0; i < 4; i++) {
+      hands.push(s.dual.left ? 'L' : 'R')
+      s._nextShotAt = 0
+      tm.fire()
+    }
+    out.hands = hands.join('')
+    out.magLeft = s.mag
+    // Another gun: one in the hand again; back to the Scrapper: two.
+    s._equipWeapon('rifle')
+    tm.updateHands(1 / 30)
+    out.rifle = { on: s.dual.on, gun2: !!tm._gun2, aims: (tm.setAim(true), tm.aiming) }
+    tm.setAim(false)
+    s._equipWeapon('pistol')
+    tm.updateHands(1 / 30)
+    out.back = !!tm._gun2
+    // Saved games keep it.
+    s.fromMenu = true
+    out.saved = s.saveRun() !== false && s.constructor.savedRun()?.dual === true
+    s.fromMenu = false
+    s.constructor.clearSavedRun()
+    // A new game starts with one.
+    s.stop()
+    s.dual.clear()
+    out.cleared = s.dual.owned
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.before, JSON.stringify(r)).toEqual({ mag: 7, rate: 0.22, gun2: false })
+  expect(r.bought, JSON.stringify(r)).toEqual({ owned: true, once: true, mag: 14 })
+  expect(r.after, JSON.stringify(r)).toEqual({ on: true, mag: 14, rate: 0.13, gun2: true, arms: 2 })
+  expect(r.aim, JSON.stringify(r)).toEqual({ aiming: false, zooms: false })
+  expect(r.hands, JSON.stringify(r)).toBe('RLRL')
+  expect(r.magLeft, JSON.stringify(r)).toBe(10)
+  expect(r.rifle, JSON.stringify(r)).toEqual({ on: false, gun2: false, aims: true })
+  expect(r.back, JSON.stringify(r)).toBe(true)
+  expect(r.saved, JSON.stringify(r)).toBe(true)
+  expect(r.cleared, JSON.stringify(r)).toBe(false)
 })
