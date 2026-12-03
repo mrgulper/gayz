@@ -1455,6 +1455,66 @@ test('Stargazing: telescope zooms at night, spotting fills the Star Book once ea
   expect(r).toEqual({ built: true, eight: true, near: true, dayBook: true, look: true, zoomed: true, spotted: true, saved: true, once: true, stop: true, clean: true, broken: true, words: true })
 })
 
+// 2026-12-02 third idea list #4: the camp Dart Board - 3 darts, the aim
+// sways, rings 50/25/15/10/5, beating your best pays coins once.
+test('Dart Board: 3 darts score by ring, a new best pays coins, best is kept', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.darts; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const D = s.camp.darts
+    const L = D.lib
+    localStorage.removeItem(L.DART_KEY)
+    const out = { built: !!D?.group }
+    const mid = D._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = D.near()
+    out.rings = L.scoreAt(150, 150) === 50 && L.scoreAt(150, 170) === 25 && L.scoreAt(150, 190) === 15 && L.scoreAt(150, 220) === 10 && L.scoreAt(150, 260) === 5 && L.scoreAt(5, 5) === 0
+    out.sways = L.swayAt(0.3).x !== L.swayAt(1.1).x
+    out.open = D.use() === true && !!document.querySelector('#camp-screen .dart-canvas')
+    const G = D.last
+    G.wobble = 0
+    const coins = s.coins
+    // Round 1: bull, bull, 10 = 110, a new best.
+    G.aim = { x: 150, y: 150 }
+    out.bull = G.throwDart() === 50
+    G.throwDart()
+    G.aim = { x: 150, y: 220 }
+    G.throwDart()
+    out.done = G.phase === 'done' && G.total === 110 && G.throwDart() === null
+    out.best = L.loadBest() === 110 && s.coins > coins && G.paid === L.NEW_BEST_COINS
+    // Round 2: lower, no coins.
+    G.again()
+    const c2 = s.coins
+    G.aim = { x: 5, y: 5 }
+    for (let i = 0; i < 3; i++) G.throwDart()
+    out.noPay = G.total === 0 && s.coins === c2 && L.loadBest() === 110
+    // Round 3: perfect 150 = new best + the perfect bonus.
+    G.again()
+    G.aim = { x: 150, y: 150 }
+    for (let i = 0; i < 3; i++) G.throwDart()
+    out.perfect = G.total === L.MAX_SCORE && G.paid === L.NEW_BEST_COINS * 2 + L.PERFECT_COINS && L.loadBest() === 150
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.DART_KEY, '{"best":9999}')
+    out.clamp = L.loadBest() === 150
+    localStorage.setItem(L.DART_KEY, '<b>')
+    out.broken = L.loadBest() === 0
+    localStorage.removeItem(L.DART_KEY)
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, rings: true, sways: true, open: true, bull: true, done: true, best: true, noPay: true, perfect: true, closed: true, clamp: true, broken: true })
+})
+
 // Ten ideas batch 3 (2026-11-29): the camp Sky Lantern table - type a
 // message (40 letters, rude words swapped), release it, it floats up and
 // fades; players nearby get the same lantern with the sender's name.
