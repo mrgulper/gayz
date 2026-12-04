@@ -1391,7 +1391,9 @@ export class BuildTryMode {
     const sway = Math.sin(this._bob * 0.5) * BOB_SIDE * this._bobAmt
     this._landDip = THREE.MathUtils.damp(this._landDip || 0, 0, LAND_DIP_EASE, frameDt)
     const dip = bobbing ? this._landDip : 0
-    this._eye = THREE.MathUtils.damp(this._eye, (crouch ? CROUCH_EYE : EYE) * size, 18, frameDt)
+    // Knocked down (DownNotOut.js): the camera drops to the floor.
+    const downEye = this.bm.survival?.active ? this.bm.survival.downed?.eye() : null
+    this._eye = THREE.MathUtils.damp(this._eye, (downEye ?? (crouch ? CROUCH_EYE : EYE)) * size, 18, frameDt)
     cam.position.set((p.x - fz * sway) * B, (p.y + this._eye + bob - dip + this._stepLag) * B, (p.z + fx * sway) * B)
     this.updateHands(dt, keys, moving, sprint)
     // Pressure plates under you (and under zombies while playing).
@@ -1458,6 +1460,8 @@ export class BuildTryMode {
     // (x the Camp Mayor's Fast Feet, CampMayor.js.)
     let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult * (this.bm.survival?.active ? this.bm.survival.camp?.mayor?.speed() ?? 1 : 1)
     speed *= BHOP_MULT[this._hopChain]
+    // Knocked down (DownNotOut.js): crawling.
+    speed *= this.bm.survival?.active ? this.bm.survival.downed?.speed() ?? 1 : 1
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1

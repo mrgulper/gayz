@@ -117,3 +117,13 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Off in party, Tower Defense, training, no-zombie games; servers: host only (guests' shots don't set cars off).
 - Guessed: every number above. Never tried online.
 - Test: zombies "Car Alarms: shooting a parked car sets its alarm off and pulls zombies".
+
+## Down, Not Out (2026-12-03, seventh idea list #5 "Last Stand")
+- Named "Down, Not Out" in-game: the skill tree already has a "Last Stand" upgrade (+40 health, `MetaProgress.js`).
+- `DownNotOut.js` (`survival.downed`, cleared next to Car Alarms). `_hurtPlayer`: after Not Today and Couch Co-op's knock-down, `downed.fall()` turns a deadly hit into DOWN_TIME 10 s on the floor: health 1, `eye()` 0.55, `speed()` x0.35, a fresh pistol (own gun + ammo + held item saved, back on get-up or death). Off drone/kart/vehicle.
+- While down: `hit()` = no damage, -1 s each. `locked()` blocks `PlayInventory.select` and `_pickWeapon` switching; `update` forces the pistol back if anything else got in the hand. Countdown via `_showMessage` each second; `#build-play-downed` dark red edge (purple in colorblind modes).
+- Any of my kills (`skills?.onKill` spot) -> up with 30% max health. Time out -> `_die()` (a slept-in Bed still brings you back).
+- Once a wave (`_usedWave`). Off in party modes, Tower Defense, training, spin ring, Couch Co-op, no-zombie games. On servers it works for everyone (own health only).
+- Tests that kill the player on purpose set `s.downed._usedWave = s.wave` first (play, specials).
+- Guessed: 10 s, 30%, x0.35, 1 s per hit, eye 0.55, once a wave. Never tried online or on a phone by hand.
+- Test: zombies "Down, Not Out: a deadly hit knocks you down, a kill gets you back up".

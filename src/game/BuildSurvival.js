@@ -69,6 +69,7 @@ import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
 import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
+import { DownNotOut } from './DownNotOut.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -650,6 +651,9 @@ export class BuildSurvival {
     // Car Alarms: parked cars honk and pull zombies (CarAlarms.js).
     if (!this.carAlarms) this.carAlarms = new CarAlarms(this)
     this.carAlarms.clear()
+    // Down, Not Out: a deadly hit knocks you down first (DownNotOut.js).
+    if (!this.downed) this.downed = new DownNotOut(this)
+    this.downed.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1040,6 +1044,7 @@ export class BuildSurvival {
     this.fireRounds?.clear()
     this.ricochet?.clear()
     this.carAlarms?.clear()
+    this.downed?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -1503,7 +1508,8 @@ export class BuildSurvival {
       <div id="build-play-msg"></div>
       <div id="build-play-health"><div id="build-play-health-fill"></div><span id="build-play-health-text"></span></div>
       <div id="build-play-ammo"></div>
-      <div id="build-play-hurt"></div>`
+      <div id="build-play-hurt"></div>
+      <div id="build-play-downed"></div>`
     document.body.appendChild(hud)
     this._hud = hud
     const over = document.createElement('div')
@@ -1781,6 +1787,8 @@ export class BuildSurvival {
     }
     // Skill tree: Golden Touch, Boss Bounty, Streak Cash, Tip Jar.
     this.skills?.onKill({ shine: ZOMBIE_SHINES[shine] ? shine : null, paid, boss: !!boss, bossCoins: BOSS_COINS })
+    // Down, Not Out: a kill gets you back up.
+    this.downed?.onKill()
     this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal' })
     this._renderHud()
   }
@@ -2257,6 +2265,8 @@ export class BuildSurvival {
     // Spectating: flying about, nothing can hurt you. Nor on board the
     // escape helicopter (_updateExtraction).
     if (this.dead || this.spectating || this._ride) return
+    // Down, Not Out: knocked down, hits only run the clock (DownNotOut.js).
+    if (this.downed?.hit()) return
     // The Training Ground is totally safe (TrainingGround.js).
     if (this.training) return
     // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
@@ -2311,6 +2321,8 @@ export class BuildSurvival {
       this._renderHud()
       return
     }
+    // Down, Not Out: once a wave, a deadly hit knocks you down instead.
+    if (this.health <= 0 && this.downed?.fall()) return
     this._renderHud()
     if (this.health <= 0) this._die()
   }
@@ -2878,6 +2890,7 @@ export class BuildSurvival {
     this.disguise?.update(dt)
     this.loud?.update(dt)
     this.carAlarms?.update(dt)
+    this.downed?.update(dt)
     this.trail?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)

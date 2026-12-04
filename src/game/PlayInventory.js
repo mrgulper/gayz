@@ -420,6 +420,8 @@ export class PlayInventory {
 
   // Keys 1-0 / the wheel / a hotbar click.
   select(i) {
+    // Knocked down (DownNotOut.js): the pistol stays in your hand.
+    if (this.s.downed?.locked()) return
     this.active = Math.max(0, Math.min(HOTBAR_SIZE - 1, i))
     this.apply()
     this.renderHotbar()

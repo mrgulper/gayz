@@ -1471,6 +1471,10 @@ body:not(.touch-play-on) #build-play-msg { white-space: normal; }
 #build-play-hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(200, 0, 0, 0.55)); opacity: 0; }
 #build-play-hurt.show { animation: build-play-hurt 0.45s ease-out; }
 @keyframes build-play-hurt { from { opacity: 1; } to { opacity: 0; } }
+/* Down, Not Out (DownNotOut.js): a dark red edge while knocked down. */
+#build-play-downed { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, rgba(90, 0, 0, 0.7)); opacity: 0; transition: opacity 0.3s; }
+#build-play-downed.show { opacity: 1; }
+html[data-colorblind] #build-play-downed { background: radial-gradient(ellipse at center, transparent 35%, rgba(40, 20, 60, 0.7)); }
 /* Settings that reach Map 1 (2026-10-17 settings check): Colorblind Mode
    recolours the health bar and the hurt flash (Okabe-Ito colours), Reduce
    Flashing softens the hurt flash and the hit mark, and Caption Background

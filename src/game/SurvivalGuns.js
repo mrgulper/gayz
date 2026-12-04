@@ -91,6 +91,11 @@ export function _closeWeaponPicker(surv) {
 
 export function _pickWeapon(surv, id) {
   if (!canPlayWeapon(id) || !surv.active || surv.ring) return
+  // Knocked down (DownNotOut.js): pistol only until you get up.
+  if (surv._switching && surv.downed?.locked()) {
+    surv._closeWeaponPicker()
+    return
+  }
   // Gun Game / One in the Chamber pick your gun (DeathmatchModes.js).
   if (surv._switching && surv.party?.ext?.lockedWeapon?.()) {
     surv._closeWeaponPicker()
