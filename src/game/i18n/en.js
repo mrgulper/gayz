@@ -385,6 +385,7 @@ export default {
   playStatNoise: 'Noise',
   loudGunsTip: 'Loud shot! Zombies inside the ring heard it and are rushing in. Quiet guns carry less.',
   legShotTip: 'Leg shot! It fell and is crawling now - slow and low to the ground.',
+  carAlarmTip: "Car alarm! It's pulling every zombie nearby to the car - and more are coming. Set one off on purpose to lure them away.",
   banditName: "Bandit",
   banditsComing: "BANDITS! An armed gang is heading your way, emptying Loot Chests as they go.",
   banditsLooted: "The bandits emptied a Loot Chest!",

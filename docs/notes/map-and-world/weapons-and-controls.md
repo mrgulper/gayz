@@ -109,3 +109,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Guns only (`bounceGun` = `fireGun` + no blast). Bosses/bandits/animals not hit by a bounce. Spark + streak + `audioEngine.playRicochet` (synth whine, max one per 0.2 s). No new player text.
 - Guessed: 12 blocks, 0.6x, which blocks count. Never tried online with a real guest.
 - Test: zombies "Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood".
+
+## Car Alarms (2026-12-03, seventh idea list #4)
+- `CarAlarms.js` (`survival.carAlarms`, cleared next to Ricochet). A car is found by shape (`findCar`): `blackstainedglass` cabin cells on a `*concrete` body with air above, 2-12 joined cells (Map3Generator `car`). A building window (wall above) is not a car.
+- Set off by: `shoot()` hitting a car block when no zombie was hit (`shotBlock`), a rocket/grenade blast within its radius (max 4, `blast`), or standing on the roof (checked every 0.25 s in `update`).
+- Alarm `ALARM_TIME` 12 s: two blinking orange box meshes (no THREE.Light), `audioEngine.playCarHorn(vol)` every 0.5 s (fades out by 60 blocks). `target()` sits in BuildSurvival's chain before Blackout: zombies within `PULL_RANGE` 30 walk to the car (not bosses; not ones within 4 of their player), crowd round it. `HORDE_EXTRA` 3 `_extraZombie`s 16-22 blocks off (not inside camp). Once per car per run (`done`), max 3 at once. Tip `carAlarmTip` once a run.
+- Off in party, Tower Defense, training, no-zombie games; servers: host only (guests' shots don't set cars off).
+- Guessed: every number above. Never tried online.
+- Test: zombies "Car Alarms: shooting a parked car sets its alarm off and pulls zombies".
