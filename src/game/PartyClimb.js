@@ -251,7 +251,8 @@ export class PartyClimb {
     for (const id of this.lanes.keys()) this.pm.score[id] = 0
     this.climb.clear()
     this.topBy = ''
-    this.seed = 1 + Math.floor(Math.random() * 3000000)
+    // (Under a million: the server caps numbers there, 2026-12-03.)
+    this.seed = 1 + Math.floor(Math.random() * 900000)
     this._reset()
     for (const b of this.pm.bots.values()) b.next = null
   }

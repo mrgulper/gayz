@@ -156,16 +156,22 @@ export function _applyRemoteHits(surv, hits) {
       surv.escape?.remoteHit(h)
       continue
     }
-    // Paint Wars' splats, Build Battle's stars, Prop Hunt's disguises,
-    // Tug of War's pulls, Horde Boss shots / drops and Duel Arena /
-    // Deathmatch hits (PartyModes.js).
-    if (/^[pvqudnh]/.test(String(h.id))) {
+    // A stun shot in Infection mode (and the party modes' s + who).
+    if (String(h.id)[0] === 's') {
+      surv.infection?.remoteHit(h)
       surv.party?.remoteHit(h)
       continue
     }
-    // A stun shot in Infection mode.
-    if (String(h.id)[0] === 's') {
-      surv.infection?.remoteHit(h)
+    // In a party mode everything else but a zombie shot (z + id) is the
+    // mode's own: Paint Wars' splats, stars, Draw & Guess picks and
+    // guesses, putts, bananas, dishes, throws... (PartyModes.js). Only
+    // [pvqudnh] used to get through, so most modes' guest moves were lost
+    // (2026-12-03, found by the two-page tests).
+    if (surv.party && String(h.id)[0] !== 'z') {
+      surv.party.remoteHit(h)
+      continue
+    }
+    if (/^[pvqudnh]/.test(String(h.id))) {
       surv.party?.remoteHit(h)
       continue
     }

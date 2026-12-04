@@ -230,7 +230,9 @@ async function togglePet(game, id) {
   if (game._petTrade !== st) return
   if (v === null) return toast(game, t('petTradeFailed'))
   st.offer = list.map((p) => p.id)
-  if (st.doc) st.doc = { ...st.doc, [st.side]: list, v }
+  // (The friend's newer offer may have come in first: never go back to
+  // an older version, or my Ready would count on the wrong one.)
+  if (st.doc && !(st.doc.v > v)) st.doc = { ...st.doc, [st.side]: list, v }
   renderWindow(game)
 }
 

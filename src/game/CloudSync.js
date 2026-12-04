@@ -1298,6 +1298,9 @@ let appPromise = null
 // actually needed, not on every page load - most visitors never open the
 // Cloud Save panel, so there's no reason to pay for this bundle up front.
 export async function ensureApp() {
+  // Tests only: an in-memory Firestore shared by two pages
+  // (tests/fakeFirestore.js) - never set in the real game.
+  if (typeof window !== 'undefined' && window.__fsForTests) return window.__fsForTests
   if (appPromise) return appPromise
   appPromise = (async () => {
     const [{ initializeApp }, authMod, fsMod] = await Promise.all([

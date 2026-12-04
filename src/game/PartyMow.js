@@ -271,7 +271,8 @@ export class PartyMow {
     })
     for (const id of this.lanes.keys()) this.pm.score[id] = 0
     this.cut.clear()
-    this.seed = 1 + Math.floor(Math.random() * 3000000)
+    // (Under a million: the server caps numbers there, 2026-12-03.)
+    this.seed = 1 + Math.floor(Math.random() * 900000)
     this._reset()
     for (const b of this.pm.bots.values()) this._botStart(b)
   }

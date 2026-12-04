@@ -613,24 +613,42 @@ function cleanParty(v, kind) {
 }
 
 // The part of a party round from a mode in its own file (PartyModes
-// `ext`, e.g. Floor is Lava's tiles): up to 16 fields of short plain
-// strings, numbers, or small lists / maps of numbers.
-function cleanPartyExt(v) {
+// `ext`, e.g. Floor is Lava's tiles): up to 40 fields of short plain
+// strings, numbers, small lists, or small maps (see cleanExtValue).
+export function cleanPartyExt(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out = {}
-  for (const [k, x] of Object.entries(v).slice(0, 16)) {
+  // 40 fields (Deathmatch sends ~31; it was 16 until 2026-12-03, which
+  // cut off half of Deathmatch's for guests).
+  for (const [k, x] of Object.entries(v).slice(0, 40)) {
     if (!/^[a-z]{1,4}$/.test(k)) continue
-    if (typeof x === 'string') {
-      if (/^[A-Za-z0-9_.,:;|-]{0,1200}$/.test(x)) out[k] = x
-    } else if (typeof x === 'number') out[k] = num(x, -1e6, 1e6)
-    else if (Array.isArray(x)) out[k] = x.slice(0, 64).map((n) => num(n, -1e6, 1e6))
-    else if (x && typeof x === 'object') {
-      const m = {}
-      for (const [mk, n] of Object.entries(x).slice(0, 40)) if (/^(?:b\d{1,4}|[A-Za-z0-9]{1,40})$/.test(mk)) m[mk] = num(n, -1e6, 1e6)
-      out[k] = m
-    }
+    const c = cleanExtValue(x, 0)
+    if (c !== undefined) out[k] = c
   }
-  return out
+  // Never more than ~30 KB a sync.
+  return JSON.stringify(out).length > 30000 ? null : out
+}
+
+const EXT_TEXT = /^[A-Za-z0-9_.,:;|-]{0,1200}$/
+const EXT_ID = /^[A-Za-z0-9_.:-]{1,40}$/
+const EXT_KEY = /^(?:b\d{1,4}|[A-Za-z0-9]{1,40})$/
+
+// One value: text, a number, a list (numbers or short names), or a map
+// (names -> numbers / short text / one more map of numbers).
+function cleanExtValue(x, depth) {
+  if (typeof x === 'string') return depth === 0 ? (EXT_TEXT.test(x) ? x : undefined) : x.length <= 200 && EXT_TEXT.test(x) ? x : ''
+  if (typeof x === 'number') return num(x, -1e6, 1e6)
+  if (Array.isArray(x)) return x.slice(0, 64).map((n) => (typeof n === 'string' && depth === 0 ? (EXT_ID.test(n) ? n : '') : num(n, -1e6, 1e6)))
+  if (x && typeof x === 'object') {
+    const m = {}
+    for (const [mk, n] of Object.entries(x).slice(0, 40)) {
+      if (!EXT_KEY.test(mk)) continue
+      m[mk] = depth === 0 ? cleanExtValue(n, 1) ?? 0 : typeof n === 'string' ? (n.length <= 200 && EXT_TEXT.test(n) ? n : '') : num(n, -1e6, 1e6)
+    }
+    return m
+  }
+  if (x === null && depth === 0) return null
+  return undefined
 }
 
 // Shrinking Zone (src/game/ShrinkZone.js): where it began, its seed and

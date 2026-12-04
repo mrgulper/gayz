@@ -1870,7 +1870,7 @@ test('the Wingsuit, Dodgeball, Musical Chairs and Simon Says', async ({ page }) 
     s.bm.tryMode.pos.set(pm.home.x + (mine === 'r' ? 5 : -5), 181, pm.home.z)
     D.events({ phase: 'play', round: pm.round })
     out.dodgeLine = s.bm.tryMode.pos.x >= hf.lo && s.bm.tryMode.pos.x <= hf.hi
-    out.dodgeSnap = Array.isArray(JSON.parse(JSON.stringify(pm.snapshot())).x?.db)
+    out.dodgeSnap = typeof JSON.parse(JSON.stringify(pm.snapshot())).x?.db === 'string' // (text since 2026-12-03)
     await stop()
     // Musical Chairs: one fewer chair, whoever's left standing is out.
     s = await start('musicalChairs')
@@ -2757,7 +2757,7 @@ test('Fashion Show', async ({ page }) => {
     const look = F.outfits.get(someBot)
     F.outfits.clear()
     F.apply(snap)
-    out.apply = F.outfits.get(someBot)?.hat === look.hat && F.order.length === snap.fo.length
+    out.apply = F.outfits.get(someBot)?.hat === look.hat && F.order.length === snap.fo.split(';').filter(Boolean).length
     // To the end: a winner, no coins, my own outfit back.
     for (let i = 0; i < 400 && pm.phase === 'play'; i++) {
       F.subLeft = Math.min(F.subLeft, 0.01)

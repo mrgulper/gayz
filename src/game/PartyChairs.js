@@ -293,9 +293,11 @@ export class PartyChairs {
   }
 
   snap() {
-    const seat = {}
-    for (const [i, id] of this.seat) seat[i] = this.pm._out(id)
-    return { cs: this.sub, cn: this.n, cl: +this.subLeft.toFixed(1), se: seat }
+    const seat = []
+    // Who sits where, as text ('chair:id|...'): the server keeps only
+    // numbers in maps (2026-12-03).
+    for (const [i, id] of this.seat) seat.push(`${i}:${this.pm._out(id)}`)
+    return { cs: this.sub, cn: this.n, cl: +this.subLeft.toFixed(1), se: seat.join('|') }
   }
 
   apply(d) {
@@ -303,7 +305,8 @@ export class PartyChairs {
     this.n = Math.max(1, Math.min(32, Math.floor(Number(d.cn) || 1)))
     this.subLeft = Number(d.cl) || 0
     this.seat = new Map()
-    for (const [i, id] of Object.entries(d.se || {})) if (typeof id === 'string') this.seat.set(Number(i), id)
+    const se = typeof d.se === 'string' ? (d.se ? d.se.split('|').map((x) => x.split(':')) : []) : Object.entries(d.se || {})
+    for (const [i, id] of se) if (typeof id === 'string' && id) this.seat.set(Number(i), id)
   }
 
   dispose() {

@@ -632,10 +632,13 @@ export class PartyFashion {
       fs: this.sub,
       fl: +this.subLeft.toFixed(1),
       ft: this.theme,
-      fo: this.order.map(out),
+      // Plain strings: the server keeps only numbers in an ext's lists and
+      // maps (servers.js cleanPartyExt), so lists of ids, outfits and
+      // star totals went to guests as zeros (2026-12-03, two-page test).
+      fo: this.order.map(out).join(';'),
       fi: this.i,
-      fw: Object.fromEntries([...this.outfits].map(([id, o]) => [out(id), packFit(o)])),
-      fg: Object.fromEntries(Object.entries(this.got).map(([id, g]) => [out(id), [g.sum, g.n]])),
+      fw: [...this.outfits].map(([id, o]) => `${out(id)}:${packFit(o)}`).join('|'),
+      fg: Object.entries(this.got).map(([id, g]) => `${out(id)}:${Math.round(g.sum)}:${Math.round(g.n)}`).join('|'),
     }
   }
 
@@ -644,14 +647,19 @@ export class PartyFashion {
     this.sub = ['ready', 'dress', 'show', 'done'].includes(d.fs) ? d.fs : 'ready'
     this.subLeft = Number(d.fl) || 0
     this.theme = Math.max(0, Math.min(THEME_IDS.length - 1, Math.floor(Number(d.ft) || 0)))
-    if (Array.isArray(d.fo)) this.order = d.fo.filter(ok).slice(0, MAX_MODELS)
+    const fo = typeof d.fo === 'string' ? d.fo.split(';') : Array.isArray(d.fo) ? d.fo : null
+    if (fo) this.order = fo.filter(ok).slice(0, MAX_MODELS)
     const i = Math.floor(Number(d.fi))
     const was = this.i
     this.i = Number.isFinite(i) ? Math.max(-1, Math.min(MAX_MODELS, i)) : -1
     if (this.i !== was) this.myVote = 0
-    this.outfits = new Map(Object.entries(d.fw || {}).filter(([id]) => ok(id) && id !== this.pm.myId).map(([id, s]) => [id, unpackFit(s)]))
+    const pairs = (v) => (typeof v === 'string' && v ? v.split('|').slice(0, 16).map((x) => { const at = x.indexOf(':'); return [x.slice(0, at), x.slice(at + 1)] }) : [])
+    this.outfits = new Map(pairs(d.fw).filter(([id]) => ok(id) && id !== this.pm.myId).map(([id, s]) => [id, unpackFit(s)]))
     this.got = {}
-    for (const [id, g] of Object.entries(d.fg || {})) if (ok(id) && Array.isArray(g) && g.every(Number.isFinite)) this.got[id] = { sum: g[0], n: g[1] }
+    for (const [id, g] of pairs(d.fg)) {
+      const [sum, n] = g.split(':').map(Number)
+      if (ok(id) && Number.isFinite(sum) && Number.isFinite(n)) this.got[id] = { sum, n }
+    }
   }
 
   dispose() {

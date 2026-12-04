@@ -413,7 +413,7 @@ export class PartyLimbo {
   snap() {
     const ducks = {}
     for (const [id, d] of this.ducks) ducks[this.pm._out(id)] = d
-    return { lp: this.pass, lt: +this.passT.toFixed(2), lo: this.order.map((id) => this.pm._out(id)), ld: ducks }
+    return { lp: this.pass, lt: +this.passT.toFixed(2), lo: this.order.map((id) => this.pm._out(id)).join(','), ld: ducks }
   }
 
   apply(d) {
@@ -422,7 +422,9 @@ export class PartyLimbo {
     // Small clock drift: keep my own (smoother) clock.
     if (n !== this.pass || Math.abs(tt - this.passT) > 0.25) this.passT = tt
     this.pass = n
-    if (Array.isArray(d.lo)) this.order = d.lo.filter((id) => typeof id === 'string').slice(0, 32)
+    // (Text since 2026-12-03: the server keeps only numbers in lists.)
+    const lo = typeof d.lo === 'string' ? (d.lo ? d.lo.split(',') : []) : d.lo
+    if (Array.isArray(lo)) this.order = lo.filter((id) => typeof id === 'string').slice(0, 32)
     this.ducks = new Map()
     for (const [id, v] of Object.entries(d.ld && typeof d.ld === 'object' ? d.ld : {})) {
       if (Number.isFinite(Number(v))) this.ducks.set(id, Number(v))
