@@ -395,6 +395,14 @@ export class PartyRoadTrip {
     const pm = this.pm
     this.leg++
     this._clearCans()
+    // Players who joined after the start take turns too (before the bots;
+    // they used to never get the wheel - 2026-12-03, two-page test).
+    for (const p of people) {
+      if (p.bot || this.order.includes(p.id)) continue
+      const firstBot = this.order.findIndex((id) => pm.bots.has(id))
+      this.order.splice(firstBot < 0 ? this.order.length : firstBot, 0, p.id)
+      pm.score[p.id] ??= 0
+    }
     const n = this.order.length || 1
     let pick = this.order[this.leg % n] || pm.myId
     for (let i = 0; i < n && pm.out.has(pick); i++) pick = this.order[(this.leg + i + 1) % n]
@@ -1315,7 +1323,9 @@ export class PartyRoadTrip {
     return {
       rt: [this.dist.toFixed(1), this.vel.toFixed(1), this.lane.toFixed(2), this.fuel.toFixed(1), this.hp.toFixed(1), this.sub === 'stop' ? 1 : 0, this.stopLeft.toFixed(1), this.leg].join(','),
       rd: out(this.driver),
-      rk: this.seed,
+      // As text: the server caps numbers in an ext at a million, so a
+      // guest's wrecks came from another seed (2026-12-03, two-page test).
+      rk: String(this.seed),
       ry: this.why,
       rw: this.wrecks.map((w) => (w.hit ? 1 : 0)).join(''),
       rz: this.zombies.slice(0, MAX_ZOMBIES).map((z) => [z.id, z.k, +z.x.toFixed(1), +z.y.toFixed(1), +z.z.toFixed(1), +z.yaw.toFixed(1), Math.max(0, Math.round(z.hp)), Math.round(z.max), z.grab ? 1 : 0].join(',')).join(';'),

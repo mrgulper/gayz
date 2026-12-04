@@ -468,9 +468,10 @@ export class PartyRelay {
   snap() {
     const out = (id) => this.pm._out(id)
     return {
-      ro: [this.order.r.map(out), this.order.b.map(out)],
+      // Lists of names go as text: the server keeps only numbers in lists.
+      ro: `${this.order.r.map(out).join(',')};${this.order.b.map(out).join(',')}`,
       rl: [this.leg.r, this.leg.b],
-      rc: [out(this.carrier.r), out(this.carrier.b)],
+      rc: `${out(this.carrier.r)},${out(this.carrier.b)}`,
       rg: +this.gap.toFixed(1),
       rh: this.heat,
       rw: this.lastWin,
@@ -479,9 +480,11 @@ export class PartyRelay {
 
   apply(d) {
     const ok = (id) => typeof id === 'string' && ID_OK.test(id)
-    if (Array.isArray(d.ro) && d.ro.length === 2) {
+    const ro = typeof d.ro === 'string' ? d.ro.split(';').map((x) => (x ? x.split(',') : [])) : d.ro
+    const rc = typeof d.rc === 'string' ? d.rc.split(',') : d.rc
+    if (Array.isArray(ro) && ro.length === 2) {
       ;['r', 'b'].forEach((tm, k) => {
-        this.order[tm] = Array.isArray(d.ro[k]) ? d.ro[k].filter(ok).slice(0, MAX_LEGS) : []
+        this.order[tm] = Array.isArray(ro[k]) ? ro[k].filter(ok).slice(0, MAX_LEGS) : []
       })
     }
     if (Array.isArray(d.rl) && d.rl.length === 2) {
@@ -489,9 +492,9 @@ export class PartyRelay {
         this.leg[tm] = Number.isInteger(d.rl[k]) ? Math.max(0, Math.min(MAX_LEGS, d.rl[k])) : 0
       })
     }
-    if (Array.isArray(d.rc) && d.rc.length === 2) {
+    if (Array.isArray(rc) && rc.length === 2) {
       ;['r', 'b'].forEach((tm, k) => {
-        this.carrier[tm] = ok(d.rc[k]) ? d.rc[k] : ''
+        this.carrier[tm] = ok(rc[k]) ? rc[k] : ''
       })
     }
     this.gap = Number.isFinite(d.rg) ? Math.max(0, Math.min(GAP_S, d.rg)) : 0

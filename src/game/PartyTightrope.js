@@ -254,7 +254,8 @@ export class PartyTightrope {
     for (const id of this.lanes.keys()) this.pm.score[id] = 0
     this.walk.clear()
     this.firstBy = ''
-    this.seed = 1 + Math.floor(Math.random() * 3000000)
+    // (Under a million: the server caps numbers there, 2026-12-03.)
+    this.seed = 1 + Math.floor(Math.random() * 900000)
     this._reset()
     for (const b of this.pm.bots.values()) b.skill = undefined
   }
@@ -880,7 +881,9 @@ export class PartyTightrope {
   snap() {
     const tl = {}
     for (const [id, i] of this.lanes) tl[id] = i
-    return { tl, tp: packLanes(this.walk), ts: this.seed, tf: this.firstBy }
+    // tp goes flat (4 numbers a lane): the server drops lists in lists
+    // (2026-12-03).
+    return { tl, tp: packLanes(this.walk).flat(), ts: this.seed, tf: this.firstBy }
   }
 
   apply(d) {
@@ -891,7 +894,8 @@ export class PartyTightrope {
     if (Number.isInteger(d.ts) && d.ts > 0 && d.ts < 4294967296) this.seed = d.ts
     if (typeof d.tf === 'string' && d.tf.length <= 80) this.firstBy = d.tf
     if (!Array.isArray(d.tp)) return
-    const got = unpackLanes(d.tp)
+    const tp = d.tp.length && !Array.isArray(d.tp[0]) ? (d.tp.length % 4 ? [] : Array.from({ length: d.tp.length / 4 }, (_, i) => d.tp.slice(i * 4, i * 4 + 4))) : d.tp
+    const got = unpackLanes(tp)
     const mine = this.laneOf(this.pm.myId)
     this.walk = got
     // Back in a round I'd lost track of (a rejoin): take the host's.
