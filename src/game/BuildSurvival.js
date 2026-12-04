@@ -68,6 +68,7 @@ import { Snowballs } from './Snowballs.js'
 import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
 import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
+import { CarAlarms } from './CarAlarms.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -646,6 +647,9 @@ export class BuildSurvival {
     // Ricochet: bullets bounce once off stone/metal (Ricochet.js).
     if (!this.ricochet) this.ricochet = new Ricochet(this)
     this.ricochet.clear()
+    // Car Alarms: parked cars honk and pull zombies (CarAlarms.js).
+    if (!this.carAlarms) this.carAlarms = new CarAlarms(this)
+    this.carAlarms.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1035,6 +1039,7 @@ export class BuildSurvival {
     this.molotov?.clear()
     this.fireRounds?.clear()
     this.ricochet?.clear()
+    this.carAlarms?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -2872,6 +2877,7 @@ export class BuildSurvival {
     this.survivors?.update(dt)
     this.disguise?.update(dt)
     this.loud?.update(dt)
+    this.carAlarms?.update(dt)
     this.trail?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)
@@ -2893,7 +2899,7 @@ export class BuildSurvival {
       if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.carAlarms?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }

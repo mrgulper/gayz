@@ -1661,6 +1661,28 @@ class AudioEngine {
     osc.stop(now + 0.32)
   }
 
+  // A car alarm's honk (CarAlarms.js): a two-tone buzzy beep. vol 0-1
+  // (quieter the further off the car is).
+  playCarHorn(vol = 1) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(0.07 * vol + 0.0001, now + 0.02)
+    g.gain.setValueAtTime(0.07 * vol + 0.0001, now + 0.26)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32)
+    g.connect(this.sfxGain)
+    for (const hz of [415, 523]) {
+      const osc = ctx.createOscillator()
+      osc.type = 'square'
+      osc.frequency.setValueAtTime(hz, now)
+      osc.connect(g)
+      osc.start(now)
+      osc.stop(now + 0.34)
+    }
+  }
+
   // One soft piano-ish note (the Piano Block).
   playNote(hz) {
     if (!this.ctx) return

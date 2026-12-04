@@ -25,6 +25,7 @@ export default {
   playStatNoise: 'Ruido',
   loudGunsTip: '¡Disparo fuerte! Los zombis dentro del anillo lo oyeron y vienen corriendo. Las armas silenciosas se oyen menos.',
   legShotTip: '¡Disparo en la pierna! Se cayó y ahora se arrastra: lento y pegado al suelo.',
+  carAlarmTip: '¡Alarma de coche! Atrae a todos los zombis cercanos hacia el coche, y vienen más. Actívala a propósito para alejarlos de ti.',
   banditName: "Bandido",
   banditsComing: "¡BANDIDOS! Una banda armada viene hacia ti, vaciando Cofres de Botín por el camino.",
   banditsLooted: "¡Los bandidos vaciaron un Cofre de Botín!",

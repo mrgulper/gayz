@@ -412,9 +412,12 @@ export function shoot(surv) {
       const d = Math.hypot(cx - impact.x, cy - impact.y, cz - impact.z)
       if (d < radius) add(z, damage * 0.8 * (1 - d / radius))
     }
+    surv.carAlarms?.blast(impact.x / B, impact.y / B, impact.z / B, w.blast)
   }
   // Ricochet (Ricochet.js): a bullet that missed bounces once off stone
   // or metal, and may hit a zombie on the way back.
+  // Car Alarms (CarAlarms.js): a bullet that hit a parked car sets it off.
+  if (!hits.size && wall?.existingBlock && wall.t <= reach) surv.carAlarms?.shotBlock(...wall.existingBlock)
   let bounced = null
   if (!hits.size && !w.cleave) bounced = surv.ricochet?.bounce(center, wall, reach, damage) || null
   if (bounced) add(bounced.z, bounced.amount)

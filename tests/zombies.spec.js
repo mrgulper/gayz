@@ -549,6 +549,78 @@ test('Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire',
   expect(r.cleared, JSON.stringify(r)).toBe(0)
 })
 
+// 2026-12-03: Car Alarms (CarAlarms.js) - shooting a parked car sets its
+// alarm off once; nearby zombies walk to it, more come running.
+test('Car Alarms: shooting a parked car sets its alarm off and pulls zombies', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.forceWeapon('rifle')
+    s.holding = null
+    s.inv.active = -1
+    const B = s.B
+    // A car like Map3Generator's: a 5x2 concrete body, 3x2 glass cabin.
+    for (let x = 6; x <= 10; x++) for (let z = 0; z <= 1; z++) bm.placeBlock(x, 1, z, (x === 6 || x === 10) ? 'blackconcrete' : 'redconcrete')
+    for (let x = 7; x <= 9; x++) for (let z = 0; z <= 1; z++) bm.placeBlock(x, 2, z, 'blackstainedglass')
+    // A building window: glass on concrete with a wall on top - not a car.
+    bm.placeBlock(-6, 1, 0, 'grayconcrete')
+    bm.placeBlock(-6, 2, 0, 'blackstainedglass')
+    bm.placeBlock(-6, 3, 0, 'brick')
+    const out = {}
+    out.car = s.carAlarms.findCar(8, 1, 0)
+    out.window = s.carAlarms.findCar(-6, 2, 0)
+    // Shoot the car's body.
+    s._nextShotAt = 0
+    s._reloadLeft = 0
+    s.mag = 30
+    bm.camera.position.set(0.5 * B, 1.5 * B, 0.5 * B)
+    bm.camera.lookAt(8.5 * B, 1.5 * B, 0.5 * B)
+    bm.camera.updateMatrixWorld()
+    const before = s.zombies.length
+    s.shoot()
+    out.alarms = s.carAlarms.alarms.length
+    out.extra = s.zombies.length - before
+    out.lights = s.carAlarms.alarms[0]?.lights.length
+    // A far zombie is pulled to the car; one right by you isn't.
+    const far = s._makeZombie(1000, 20.5, 1, 0.5, 1000, false)
+    const near = s._makeZombie(1001, 2.5, 1, 0.5, 1000, false)
+    const me = { x: 0.5, y: 1, z: 0.5 }
+    const tf = s.carAlarms.target(far, me)
+    out.farPulled = !!tf && tf.lure && Math.abs(tf.x - 8.5) < 1
+    out.nearPulled = !!s.carAlarms.target(near, me)
+    // The same car doesn't go off twice.
+    out.again = s.carAlarms.shotBlock(8, 1, 0)
+    // It stops after a while and takes its lights away.
+    for (let i = 0; i < 300; i++) s.carAlarms.update(0.05)
+    out.after = s.carAlarms.alarms.length
+    out.total = s.carAlarms.total
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.car, JSON.stringify(r)).toBeTruthy()
+  expect(r.window, JSON.stringify(r)).toBeNull()
+  expect(r.alarms, JSON.stringify(r)).toBe(1)
+  expect(r.lights, JSON.stringify(r)).toBe(2)
+  expect(r.extra, JSON.stringify(r)).toBeGreaterThan(0)
+  expect(r.farPulled, JSON.stringify(r)).toBe(true)
+  expect(r.nearPulled, JSON.stringify(r)).toBe(false)
+  expect(r.again, JSON.stringify(r)).toBe(false)
+  expect(r.after, JSON.stringify(r)).toBe(0)
+  expect(r.total, JSON.stringify(r)).toBe(1)
+})
+
 // 2026-12-03: Ricochet (Ricochet.js) - a bullet that misses bounces once
 // off stone or metal and can hit a zombie on the way back; wood doesn't.
 test('Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood', async ({ page }) => {

@@ -28,6 +28,7 @@ export default {
   playStatNoise: '噪音',
   loudGunsTip: '枪声很响！圈内的僵尸听到了，正冲过来。安静的枪传得没那么远。',
   legShotTip: '打中腿了！它摔倒了，现在只能爬行——又慢又贴着地面。',
+  carAlarmTip: '汽车警报！附近的僵尸都被引到车那里了——还有更多正赶来。可以故意触发警报，把它们引开。',
   banditName: "强盗",
   banditsComing: "强盗来了！一伙持枪的人正朝你走来，一路搜空战利品箱。",
   banditsLooted: "强盗搜空了一个战利品箱！",
