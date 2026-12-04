@@ -89,6 +89,8 @@ export const ITEMS = {
   candy: { key: 'invCandy', heal: 10 },
   // Winter (Snowballs.js): thrown, freezes a zombie.
   snowball: { key: 'invSnowball', snowball: true },
+  // Thrown: a fire pool where it breaks (Molotov.js).
+  molotov: { key: 'invMolotov', molotov: true },
   // Finds buried loot (MetalDetector.js), never used up.
   metalDetector: { key: 'invMetalDetector', detector: true },
   // Treasure Maps (TreasureMaps.js): zombies drop pieces, three craft a map.
@@ -153,7 +155,7 @@ export function addAnimalMeat(id, { key, animalKey, icon, tint }) {
 const RARE_DROP_CONFIRM_MS = 3000
 export function isRareItem(it) {
   const def = it?.kind === 'item' ? ITEMS[it.id] : null
-  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.refill || def.bugJar))
+  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.molotov || def.refill || def.bugJar))
 }
 
 // An item's name in the current language.
@@ -214,6 +216,7 @@ export const ICON_PIXELS = {
   boombox: ['................', '....dddddddd....', '....d......d....', '.dddddddddddddd.', '.d############d.', '.d#iii#cc#iii#d.', '.d#i#i#cc#i#i#d.', '.d#iii####iii#d.', '.d############d.', '.dddddddddddddd.'],
   kite: ['.......r........', '......rry.......', '.....rrryy......', '....rrrryyy.....', '...rrrrryyyy....', '..yyyyyyrrrrr...', '...yyyyyrrrr....', '....yyyyrrr.....', '.....yyyrr......', '......yyr.......', '.......w........', '......b.w.......', '.........w......', '........b.w.....'],
   metalDetector: ['..........ddd...', '..........dyd...', '..........ddd...', '.........d......', '........d.......', '.......d........', '......d.........', '.....d..........', '....d...........', '..iiiii.........', '.iiiiiii........', '.iiibiii........', '..iiiii.........'],
+  molotov: ['.......ff.......', '.......oo.......', '.......ee.......', '......#gg#......', '......#gg#......', '.....#gggg#.....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gggggg#....', '.....######.....'],
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
@@ -564,6 +567,8 @@ export class PlayInventory {
       if (!s.pet?.tame()) return false
     } else if (def?.snowball) {
       if (!s.snowballs?.throw()) return false
+    } else if (def?.molotov) {
+      if (!s.molotov?.throw()) return false
     } else if (def?.rod) {
       // Cast or reel in - the rod itself is never used up.
       return !!s.fishing?.use()

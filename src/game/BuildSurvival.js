@@ -65,6 +65,7 @@ import { deathJoke } from './DeathJokes.js'
 import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
+import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -634,6 +635,9 @@ export class BuildSurvival {
     // Winter snowballs (Snowballs.js, 2026-11-01).
     if (!this.snowballs) this.snowballs = new Snowballs(this)
     this.snowballs.clear()
+    // Molotov Cocktails: thrown bottles, fire pools (Molotov.js).
+    if (!this.molotov) this.molotov = new Molotov(this)
+    this.molotov.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1020,6 +1024,7 @@ export class BuildSurvival {
     this.fishing?.clear()
     this.radios?.clear()
     this.snowballs?.clear()
+    this.molotov?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -1875,6 +1880,8 @@ export class BuildSurvival {
     // A Bandage stops a Blood Trail (BloodTrail.js).
     if (Math.random() < 0.4) give({ kind: 'item', id: 'bandage', n: 1 })
     if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
+    // A Molotov Cocktail or two (Molotov.js).
+    if (Math.random() < MOLOTOV_CHEST_CHANCE) give({ kind: 'item', id: 'molotov', n: 1 + Math.floor(Math.random() * 2) })
     // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
     if (bag === this.inv && this.dual && !this.dual.owned && this.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && this.dual.give()) got.push(t('campItem_dualPistol'))
     if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })
@@ -2593,6 +2600,7 @@ export class BuildSurvival {
     this.bow?.update(Math.min(dt, 0.1))
     this.drone?.tick(dt)
     this.snowballs?.update(Math.min(dt, 0.1))
+    this.molotov?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))
     this.skate?.update(Math.min(dt, 0.1))

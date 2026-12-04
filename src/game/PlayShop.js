@@ -26,6 +26,7 @@
 // Coins come from kills (COIN_PER_KILL) and cleared waves (COIN_PER_WAVE),
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
+import { MOLOTOV_COST } from './Molotov.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -53,6 +54,8 @@ export const SHOP_ITEMS = [
   { id: 'ammobox', cost: 25, ammo: 60 },
   // Stops a Blood Trail (BloodTrail.js) - Player 1's only (Player 2 doesn't bleed).
   { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
+  // Thrown, leaves a fire pool (Molotov.js) - Player 1's only.
+  { id: 'molotov', cost: MOLOTOV_COST, item: 'molotov', p1Only: true },
   // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.
   { id: 'dualPistol', cost: DUAL_COST, dual: true, p1Only: true },
   // Goes in the inventory (PlayInventory ITEMS).

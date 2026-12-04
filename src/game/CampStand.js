@@ -37,6 +37,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 export const FAIR = {
   healthpack: 20,
   bandage: 8,
+  molotov: 14,
   ammobox: 12,
   meat: 6,
   veggies: 5,

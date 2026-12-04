@@ -35,6 +35,8 @@ export const RECIPES = [
   { id: 'gooDisguise', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 3 }] },
   { id: 'healthpack', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 2 }, { item: 'plantFiber', n: 2 }] },
   { id: 'bandage', kind: 'item', n: 2, needs: [{ item: 'plantFiber', n: 2 }] },
+  // Molotov Cocktail (Molotov.js): a bottle, a rag and something that burns.
+  { id: 'molotov', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }, { item: 'zombieGoo', n: 1 }] },
   { id: 'ammobox', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }, { group: 'log', n: 1 }] },
   { id: 'catchTrap', kind: 'item', n: 2, needs: [{ group: 'log', n: 2 }, { group: 'stone', n: 2 }] },
   // Boats and helicopters (Vehicles.js, 2026-11-01 big batch).
