@@ -391,6 +391,8 @@ export default {
   downedUp: 'Back on your feet!',
   slideTip: "Tip: while running, press Crouch to slide - slide into a zombie to kick it over.",
   slideKickTip: "Slide kick! The zombie got knocked back and is dazed for a moment.",
+  stompTip: "Crawler at your feet! Press {key} to stomp it - free kill + a bonus coin.",
+  stompTipTouch: "Crawler at your feet! Tap Use to stomp it - free kill + a bonus coin.",
   banditName: "Bandit",
   banditsComing: "BANDITS! An armed gang is heading your way, emptying Loot Chests as they go.",
   banditsLooted: "The bandits emptied a Loot Chest!",

@@ -839,6 +839,8 @@ export class BuildMode {
     if (this.survival?.active && this.survival.passenger?.on && this.survival.passenger.use()) return true
     // Hop in or out of the go-kart (GoKart.js).
     if (this.survival?.active && this.survival.vehicles?.riding && this.survival.vehicles.use()) return true
+    // Stomp a leg-shot zombie crawling at your feet (StompCrawlers.js).
+    if (this.survival?.active && this.survival.stomp?.use()) return true
     // On or off a tamed animal (AnimalRiding.js).
     if (this.survival?.active && this.survival.riding?.use()) return true
     if (this.survival?.active && this.survival.kart?.use()) return true
