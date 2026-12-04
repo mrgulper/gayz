@@ -67,6 +67,7 @@ import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
 import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
 import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
+import { Ricochet } from './Ricochet.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -642,6 +643,9 @@ export class BuildSurvival {
     // Incendiary Rounds: a magazine of fire bullets (FireRounds.js).
     if (!this.fireRounds) this.fireRounds = new FireRounds(this)
     this.fireRounds.clear()
+    // Ricochet: bullets bounce once off stone/metal (Ricochet.js).
+    if (!this.ricochet) this.ricochet = new Ricochet(this)
+    this.ricochet.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1030,6 +1034,7 @@ export class BuildSurvival {
     this.snowballs?.clear()
     this.molotov?.clear()
     this.fireRounds?.clear()
+    this.ricochet?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()

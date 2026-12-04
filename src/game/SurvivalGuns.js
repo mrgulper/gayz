@@ -413,6 +413,11 @@ export function shoot(surv) {
       if (d < radius) add(z, damage * 0.8 * (1 - d / radius))
     }
   }
+  // Ricochet (Ricochet.js): a bullet that missed bounces once off stone
+  // or metal, and may hit a zombie on the way back.
+  let bounced = null
+  if (!hits.size && !w.cleave) bounced = surv.ricochet?.bounce(center, wall, reach, damage) || null
+  if (bounced) add(bounced.z, bounced.amount)
   // No zombie hit: an Explosive Barrel in the way goes off
   // (BuildSpecials.shootBlock)...
   if (!hits.size && wall?.existingBlock && wall.t <= reach && bm.specials.shootBlock(...wall.existingBlock)) return true

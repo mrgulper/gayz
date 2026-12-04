@@ -549,6 +549,68 @@ test('Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire',
   expect(r.cleared, JSON.stringify(r)).toBe(0)
 })
 
+// 2026-12-03: Ricochet (Ricochet.js) - a bullet that misses bounces once
+// off stone or metal and can hit a zombie on the way back; wood doesn't.
+test('Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.forceWeapon('rifle')
+    s.holding = null
+    s.inv.active = -1
+    const B = s.B
+    const wall = (id) => {
+      for (let y = 1; y <= 4; y++) for (let z = 0; z <= 8; z++) {
+        bm.removeBlock(3, y, z)
+        bm.placeBlock(3, y, z, id)
+      }
+    }
+    const shotAt = () => {
+      s._nextShotAt = 0
+      s._reloadLeft = 0
+      s.mag = 30
+      bm.camera.position.set(0.5 * B, 2.6 * B, 0.5 * B)
+      bm.camera.lookAt(3 * B, 2.6 * B, 2.5 * B)
+      bm.camera.updateMatrixWorld()
+      const z = s._makeZombie(1000, 0.5, 1, 4.5, 1000, false)
+      z.speed = 0
+      const before = z.health
+      const bounces = s.ricochet.bounces
+      s.shoot()
+      const out = { hurt: before - z.health, bounced: s.ricochet.bounces - bounces }
+      s._removeZombie(z)
+      s.zombies = s.zombies.filter((q) => q !== z)
+      return out
+    }
+    const out = {}
+    wall('stone')
+    out.stone = shotAt()
+    wall('planks')
+    out.wood = shotAt()
+    wall('metal')
+    out.metal = shotAt()
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.stone.bounced, JSON.stringify(r)).toBe(1)
+  expect(r.stone.hurt, JSON.stringify(r)).toBeGreaterThan(0)
+  expect(r.metal.hurt, JSON.stringify(r)).toBeGreaterThan(0)
+  expect(r.wood.bounced, JSON.stringify(r)).toBe(0)
+  expect(r.wood.hurt, JSON.stringify(r)).toBe(0)
+})
+
 // 2026-10-31: traps - a shot Explosive Barrel blows up (and sets off the
 // one next to it), and cleared waves hand out traps.
 test('traps: explosive barrels chain, waves hand out traps', async ({ page }) => {

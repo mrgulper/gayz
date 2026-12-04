@@ -102,3 +102,10 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Servers: guest hit carries `fire: 1` -> host `ignite`s (SurvivalNet); guest shows flames only. Others don't see the streak.
 - Saved runs: `fr`. Guessed: every number above. Never tried online with a real guest.
 - Test: zombies "Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire".
+
+## Ricochet (2026-12-03, seventh idea list #3)
+- `Ricochet.js` (`survival.ricochet`, cleared next to Incendiary Rounds). `shoot()` calls `bounce()` when no zombie was hit (not for Tomahawk cleave): the middle ray's wall block, if `hardBlock()` (stone/metal words or metalness >= 0.5, not see-through), bounces once off the face it entered (`faceNormal`, sturdy for corner hits).
+- Bounce flies `BOUNCE_RANGE` 12 blocks (or the gun's range left), stops at the next block (`_raycastGridAligned` with the ray swapped, then put back). First zombie on it takes `BOUNCE_DAMAGE` 0.6x, body hit; goes through the normal hits loop (fire bullets ignite, servers `queueHit`).
+- Guns only (`bounceGun` = `fireGun` + no blast). Bosses/bandits/animals not hit by a bounce. Spark + streak + `audioEngine.playRicochet` (synth whine, max one per 0.2 s). No new player text.
+- Guessed: 12 blocks, 0.6x, which blocks count. Never tried online with a real guest.
+- Test: zombies "Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood".
