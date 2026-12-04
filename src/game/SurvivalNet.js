@@ -192,6 +192,8 @@ export function _applyRemoteHits(surv, hits) {
       surv.damageZombie(z, Number(h.dmg) || 0, null, h.by)
       // A guest's leg shot (LegShots.js).
       if (h.leg) surv.legs?.hit(z, Number(h.dmg) || 0)
+      // A guest's fire bullet (FireRounds.js).
+      if (h.fire && surv.zombies.includes(z)) surv.fireRounds?.ignite(z)
     }
   }
 }

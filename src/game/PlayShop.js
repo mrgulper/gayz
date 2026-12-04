@@ -27,6 +27,7 @@
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
+import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -56,6 +57,8 @@ export const SHOP_ITEMS = [
   { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
   // Thrown, leaves a fire pool (Molotov.js) - Player 1's only.
   { id: 'molotov', cost: MOLOTOV_COST, item: 'molotov', p1Only: true },
+  // One magazine of fire bullets (FireRounds.js) - Player 1's only.
+  { id: 'fireRounds', cost: FIRE_ROUNDS_COST, item: 'fireRounds', p1Only: true },
   // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.
   { id: 'dualPistol', cost: DUAL_COST, dual: true, p1Only: true },
   // Goes in the inventory (PlayInventory ITEMS).

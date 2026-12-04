@@ -66,6 +66,7 @@ import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
 import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
+import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -638,6 +639,9 @@ export class BuildSurvival {
     // Molotov Cocktails: thrown bottles, fire pools (Molotov.js).
     if (!this.molotov) this.molotov = new Molotov(this)
     this.molotov.clear()
+    // Incendiary Rounds: a magazine of fire bullets (FireRounds.js).
+    if (!this.fireRounds) this.fireRounds = new FireRounds(this)
+    this.fireRounds.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1025,6 +1029,7 @@ export class BuildSurvival {
     this.radios?.clear()
     this.snowballs?.clear()
     this.molotov?.clear()
+    this.fireRounds?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -1284,6 +1289,7 @@ export class BuildSurvival {
       bosses: this.bosses,
       weaponId: this.weaponId,
       dual: !!this.dual?.owned,
+      fr: this.fireRounds?.left || 0,
       mag: this.mag,
       reserve: this.reserve,
       ammoByWeapon: this._ammoByWeapon,
@@ -1332,6 +1338,7 @@ export class BuildSurvival {
       weaponId: canPlayWeapon(d.weaponId) ? d.weaponId : DEFAULT_PLAY_WEAPON,
       inv: d.inv && typeof d.inv === 'object' ? d.inv : null,
       dual: d.dual === true,
+      fr: Math.round(num(d.fr, 0, 1000)),
       mag: Math.round(num(d.mag, 0, 1e5)),
       reserve: Math.round(num(d.reserve, 0, 1e7)),
       ammoByWeapon: Object.fromEntries(Object.keys(PLAY_WEAPONS).filter((id) => d.ammoByWeapon?.[id]).map((id) => [id, {
@@ -1361,6 +1368,7 @@ export class BuildSurvival {
     this.weaponId = r.weaponId
     // The Second Scrapper (DualPistols.js) comes back too.
     if (this.dual) this.dual.owned = !!r.dual && this.dual.allowed
+    if (this.fireRounds) this.fireRounds.left = this.fireRounds.allowed ? r.fr || 0 : 0
     this._ammoByWeapon = r.ammoByWeapon || {}
     if (r.inv && this.inv.restore(r.inv)) {
       this._invRestored = true
@@ -1643,7 +1651,7 @@ export class BuildSurvival {
       return
     }
     const ammo = Number.isFinite(this.mag) ? `${this.mag} / ${Number.isFinite(this.reserve) ? this.reserve : '∞'}` : this.gunName(this.weaponId, 'weaponMelee')
-    set('build-play-ammo', this._reloadLeft > 0 ? t('buildPlayReloading') : ammo)
+    set('build-play-ammo', this._reloadLeft > 0 ? t('buildPlayReloading') : `${ammo}${this.fireRounds?.hudText() || ''}`)
   }
 
   gunName(id, fallbackKey) { return SurvivalGuns.gunName(this, id, fallbackKey) }
@@ -1882,6 +1890,8 @@ export class BuildSurvival {
     if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
     // A Molotov Cocktail or two (Molotov.js).
     if (Math.random() < MOLOTOV_CHEST_CHANCE) give({ kind: 'item', id: 'molotov', n: 1 + Math.floor(Math.random() * 2) })
+    // A box of Incendiary Rounds (FireRounds.js).
+    if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
     // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
     if (bag === this.inv && this.dual && !this.dual.owned && this.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && this.dual.give()) got.push(t('campItem_dualPistol'))
     if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })

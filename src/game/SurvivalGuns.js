@@ -269,6 +269,9 @@ export function shoot(surv) {
     return stunned
   }
   const damage = w.damage * surv._damageMult()
+  // Incendiary Rounds (FireRounds.js): this shot may be a fire bullet.
+  const fiery = !!surv.fireRounds?.take()
+  if (fiery) surv.fireRounds.streak(center, reach)
   // Whack-a-Zombie's heads at the Theme Park (ThemePark.js).
   if (surv.park?.shoot(center)) {
     surv._hitFeedback({ amount: 0 })
@@ -437,12 +440,15 @@ export function shoot(surv) {
     // On a server and not the host: the host's zombie takes the hit
     // (and tells me if I killed it); here it just flashes.
     if (surv.net && !surv.net.isHost) {
-      surv.net.queueHit(`z${z.id}`, amount, legHits.has(z) ? { leg: 1 } : null)
+      const extra = legHits.has(z) || fiery ? { ...(legHits.has(z) ? { leg: 1 } : {}), ...(fiery ? { fire: 1 } : {}) } : null
+      surv.net.queueHit(`z${z.id}`, amount, extra)
+      if (fiery) surv.fireRounds.ignite(z, true)
       z.flash = 0.12
       surv._bleedZombie(z)
     } else {
       surv.damageZombie(z, amount, center.direction)
       if (legHits.has(z)) surv.legs?.hit(z, amount)
+      if (fiery && surv.zombies.includes(z)) surv.fireRounds.ignite(z)
     }
     biggest = Math.max(biggest, amount)
     if (!surv.zombies.includes(z)) {

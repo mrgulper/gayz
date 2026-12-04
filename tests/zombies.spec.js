@@ -479,6 +479,76 @@ test('Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that bur
   expect(r.cleared, JSON.stringify(r)).toEqual({ list: 0, pools: 0 })
 })
 
+// 2026-12-03: Incendiary Rounds (FireRounds.js) - a box from the hotbar
+// turns the gun's next magazine of shots into fire bullets that set the
+// zombies they hit alight.
+test('Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const f = s.fireRounds
+    const out = {}
+    out.inShop = !!s.shop && typeof f.load === 'function'
+    // With a knife picked: the box isn't used.
+    s.forceWeapon('melee')
+    s.inv.add({ kind: 'item', id: 'fireRounds', n: 2 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'fireRounds')
+    out.knife = s.inv.useHeld()
+    out.knifeLeft = f.left
+    // With the rifle: one magazine of fire bullets, one box used.
+    s.forceWeapon('rifle')
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'fireRounds')
+    out.used = s.inv.useHeld()
+    out.loaded = f.left
+    out.mag = s.magSize()
+    out.boxes = s.inv.selected()?.n
+    out.hud = document.getElementById('build-play-ammo')?.textContent || ''
+    // A shot at a zombie straight ahead: it catches fire, one round used.
+    s.holding = null
+    s.inv.active = -1
+    bm.camera.position.set(0.5 * s.B, 2.6 * s.B, 0.5 * s.B)
+    bm.camera.lookAt(0.5 * s.B, 2.6 * s.B, 6.5 * s.B)
+    bm.camera.updateMatrixWorld()
+    const z = s._makeZombie(1000, 0.5, 1, 6.5, 1000, false)
+    z.burn = 0
+    s.shoot()
+    out.burning = z.burn > 0
+    out.after = f.left
+    // Rounds run out: plain bullets again.
+    f.left = 0
+    z.burn = 0
+    s.shoot()
+    out.plain = z.burn > 0
+    f.left = 7
+    s.stop()
+    out.cleared = f.left
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.inShop, JSON.stringify(r)).toBe(true)
+  expect(r.knife, JSON.stringify(r)).toBe(false)
+  expect(r.knifeLeft, JSON.stringify(r)).toBe(0)
+  expect(r.used, JSON.stringify(r)).toBe(true)
+  expect(r.loaded, JSON.stringify(r)).toBe(r.mag)
+  expect(r.boxes, JSON.stringify(r)).toBe(1)
+  expect(r.hud, JSON.stringify(r)).toContain(`Fire ${r.mag}`)
+  expect(r.burning, JSON.stringify(r)).toBe(true)
+  expect(r.after, JSON.stringify(r)).toBe(r.mag - 1)
+  expect(r.plain, JSON.stringify(r)).toBe(false)
+  expect(r.cleared, JSON.stringify(r)).toBe(0)
+})
+
 // 2026-10-31: traps - a shot Explosive Barrel blows up (and sets off the
 // one next to it), and cleared waves hand out traps.
 test('traps: explosive barrels chain, waves hand out traps', async ({ page }) => {

@@ -38,6 +38,7 @@ export const FAIR = {
   healthpack: 20,
   bandage: 8,
   molotov: 14,
+  fireRounds: 16,
   ammobox: 12,
   meat: 6,
   veggies: 5,
