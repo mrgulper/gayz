@@ -348,6 +348,8 @@ export class PlayNet {
       body.dragon = s.dragon?.snapshot() || null
       body.titan = s.titan?.snapshot() || null
       body.bandits = s.bandits?.snapshot() || null
+      // Rebuild the Town: the host's town (TownRebuild.js).
+      body.town = s.town?.snapshot() || null
       // Spitters' acid globs and puddles (ZombieTricks.js).
       body.acid = s.tricks?.netAcid() || null
       body.ufo = s.ufo?.snapshot() || null
@@ -533,6 +535,7 @@ export class PlayNet {
       s.dragon?.applySnapshot(res.dragon || null)
       s.titan?.applySnapshot(res.titan || null)
       s.bandits?.applySnapshot(res.bandits || null)
+      s.town?.applySnapshot(res.town || null)
       s.tricks?.fromNet(res.acid || null)
       s.ufo?.applySnapshot(res.ufo || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)

@@ -709,6 +709,14 @@ function cleanBandits(v) {
   return { m: v.m, l }
 }
 
+// The host's Rebuild the Town (src/game/TownRebuild.js): the city and each
+// site's [state 0-2, blocks placed, design].
+function cleanTown(v) {
+  if (!v || typeof v !== 'object' || typeof v.c !== 'string' || !v.c || v.c.length > 60) return null
+  const l = (Array.isArray(v.l) ? v.l : []).slice(0, 8).filter(Array.isArray).map((r) => [[0, 1, 2].includes(r[0]) ? r[0] : 0, Math.round(num(r[1], 0, 5000)), Math.round(num(r[2], 0, 9999))])
+  return { c: v.c, l }
+}
+
 // Spitters' acid (src/game/ZombieTricks.js netAcid): globs in the air
 // [id, x, y, z, tx, ty, tz, t, T] and puddles [id, x, y, z, seconds left].
 function cleanAcid(v) {
@@ -953,6 +961,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (body.dragon !== undefined) updates[`${base}/dragon`] = cleanDragon(body.dragon)
     if (body.titan !== undefined) updates[`${base}/titan`] = cleanTitan(body.titan)
     if (body.bandits !== undefined) updates[`${base}/bandits`] = cleanBandits(body.bandits)
+    if (body.town !== undefined) updates[`${base}/town`] = cleanTown(body.town)
     if (body.acid !== undefined) updates[`${base}/acid`] = cleanAcid(body.acid)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
     const esc = ESCAPE_MODES.includes(server.mode) ? cleanEsc(body.esc) : null
@@ -1005,6 +1014,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.dragon = server.dragon || null
     out.titan = server.titan || null
     out.bandits = server.bandits || null
+    out.town = server.town || null
     out.acid = server.acid || null
     out.ufo = server.ufo || null
     if (server.esc) out.esc = server.esc

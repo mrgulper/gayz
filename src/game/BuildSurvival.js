@@ -57,6 +57,7 @@ import { EggWalker, rollChestEgg, eggName, eggNeed } from './PetEggs.js'
 import { rollDrop as rollCardDrop, CHEST_CHANCE as CARD_CHEST, WAVE_CHANCE as CARD_WAVE } from './ZombieCards.js'
 import { MobHealthBars } from './MobHealthBars.js'
 import { Bandits } from './Bandits.js'
+import { TownRebuild } from './TownRebuild.js'
 import { PlayAnimals } from './PlayAnimals.js'
 import { worldSeed, isEarthWorld } from './OpenWorld.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
@@ -705,6 +706,9 @@ export class BuildSurvival {
     // Bandits (Bandits.js): an armed gang that loots chests - pay or fight.
     if (!this.bandits) this.bandits = new Bandits(this)
     this.bandits.clear()
+    // Rebuild the Town (TownRebuild.js): starts when you spawn in a town.
+    if (!this.town) this.town = new TownRebuild(this)
+    this.town.clear()
     // Idea list 10 (2026-11-09): the Zombie Blimp (a world event), Zombie
     // Bingo and Pizza Delivery (ZombieBlimp.js, ZombieBingo.js,
     // PizzaDelivery.js).
@@ -1070,6 +1074,7 @@ export class BuildSurvival {
     this.dragon?.clear()
     this.titan?.clear()
     this.bandits?.clear()
+    this.town?.clear()
     this.blimp?.clear()
     this.bingo?.clear()
     this.clips?.end()
@@ -1241,7 +1246,12 @@ export class BuildSurvival {
       const reach = lm ? LANDMARK_REACH[lm.kind] : 0
       const inside = lm && reach <= 20
       if (lm && bm.world.addLandmark(lm.kind, cx, inside ? cz : cz - TOWN_R - reach - 8, lm.key)) landmark = t(lm.key)
-      if (bm.world.addTown(city.style, cx, cz, inside ? reach + 4 : 10, city.name)) town = city.name
+      const plan = bm.world.addTown(city.style, cx, cz, inside ? reach + 4 : 10, city.name)
+      if (plan) {
+        town = city.name
+        // Its empty lots can be rebuilt (TownRebuild.js).
+        this.town?.start(plan, city)
+      }
     } else if (lm) {
       const d = LANDMARK_REACH[lm.kind] + 24
       if (bm.world.addLandmark(lm.kind, spot.x, spot.z - d, lm.key)) landmark = t(lm.key)
@@ -2718,6 +2728,8 @@ export class BuildSurvival {
     }
     else if ((playing || net) && !this._noAnimals) this.animals?.update(dt)
     if (playing) this.signs?.update(dt)
+    // Rebuild the Town (alone, the host, and the others' copy).
+    this.town?.update(Math.min(dt, 0.1))
     if (playing) this.fishing?.update(dt)
     if (playing) this.pet?.update(dt)
     if (playing && this._hungerStart) {
