@@ -230,7 +230,10 @@ export function planTown(style, cx, cz, plazaR, seed, { land, chunk }) {
   }
   const b = new Builder('town', cx, cz)
   buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt })
-  return b.finish(chunk)
+  const plan = b.finish(chunk)
+  // Its empty lots (Towns.js), for Rebuild the Town (TownRebuild.js).
+  if (plan) plan.lots = b.lots || []
+  return plan
 }
 
 // Highest and lowest ground over a box, and whether it's all dry land.

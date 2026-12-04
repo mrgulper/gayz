@@ -864,6 +864,8 @@ export class BuildMode {
     if (this.survival?.active && this.survival.survivors?.use()) return true
     // Tame the animal you're looking at (PlayAnimals.js).
     if (this.survival?.active && this.survival.animals?.use()) return true
+    // Hire workers at, or help build, a town lot (TownRebuild.js).
+    if (this.survival?.active && this.survival.town?.use()) return true
     // Pick up drops lying near you (when Auto Pick-Up is off, PlayDrops.js).
     if (this.survival?.active && this.survival._drops?.pickUpNear()) return true
     this.camera.updateMatrixWorld()

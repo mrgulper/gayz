@@ -110,6 +110,7 @@ export const TOWN_SPAWN = 58
 const SPAWN_CLEAR = 18
 const ROAD_HALF = 2.3 // roads are about 5 wide
 const GAP = 4 // ground between neighbouring buildings
+export const LOT = 9 // a Rebuild the Town site (TownRebuild.js)
 
 function prng(seed) {
   let s = seed >>> 0
@@ -315,6 +316,7 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt }) {
   const lines = roadLines(seed, plazaR, edge)
   const roads = paveRoads(b, H, cx, cz, lines, plazaR, road, walk)
   const boxes = []
+  const spots = []
   const free = (x0, z0, x1, z1) => {
     for (const q of boxes) if (x0 - GAP <= q[2] && x1 + GAP >= q[0] && z0 - GAP <= q[3] && z1 + GAP >= q[1]) return false
     for (let x = x0 - 1; x <= x1 + 1; x++) for (let z = z0 - 1; z <= z1 + 1; z++) if (roads.has(`${x},${z}`)) return false
@@ -334,6 +336,15 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt }) {
       const len = Math.hypot(qx - px, qz - pz) || 1
       const nx = -(qz - pz) / len
       const nz = (qx - px) / len
+      // Rebuild the Town (TownRebuild.js): every lot spot is also a
+      // possible building site. Uses no rand(), so the town is unchanged.
+      for (const side of [-1, 1]) {
+        const back = ROAD_HALF + 3 + LOT / 2
+        const lx = Math.round(cx + px + nx * side * back) - Math.floor(LOT / 2)
+        const lz = Math.round(cz + pz + nz * side * back) - Math.floor(LOT / 2)
+        const door = Math.abs(nx) > Math.abs(nz) ? (nx * side > 0 ? 'x0' : 'x1') : (nz * side > 0 ? 'z0' : 'z1')
+        spots.push({ x0: lx, z0: lz, x1: lx + LOT - 1, z1: lz + LOT - 1, door })
+      }
       for (const side of [-1, 1]) {
         // Rural towns: smaller houses with more open plots between them.
         if (rand() < (rural ? 0.4 : 0.15)) continue
@@ -374,5 +385,21 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt }) {
     if (!edge(tx - cx, tz - cz) || !free(tx - 2, tz - 2, tx + 2, tz + 2)) continue
     boxes.push([tx - 2, tz - 2, tx + 2, tz + 2])
     tree(b, H, tx, tz)
+  }
+  // The empty lots left over (dry land only): Rebuild the Town's sites.
+  b.lots = []
+  for (const q of spots) {
+    if (!free(q.x0, q.z0, q.x1, q.z1)) continue
+    let lo = Infinity
+    let hi = -Infinity
+    for (let x = q.x0; x <= q.x1; x++) for (let z = q.z0; z <= q.z1; z++) {
+      const h = H(x, z).h
+      lo = Math.min(lo, h)
+      hi = Math.max(hi, h)
+    }
+    // Dry, and not a cliff (the foundation fills up to the top).
+    if (lo < -3 || hi - lo > 4) continue
+    boxes.push([q.x0, q.z0, q.x1, q.z1])
+    b.lots.push({ ...q, y: hi, lo })
   }
 }

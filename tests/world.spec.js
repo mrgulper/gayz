@@ -1684,3 +1684,94 @@ test('moved things stay drawn and close surfaces get sharp depth', async ({ page
   })
   expect(r).toEqual({ logDepth: true, boundsFollow: true, shaderDepth: true })
 })
+
+// Rebuild the Town (TownRebuild.js, 2026-12-03): a city town's empty lots
+// become building sites; hire workers, help build, and the finished
+// buildings help you. Saved per city, and back the same next time.
+test('rebuild the town: hire, help, finish, helpers and the save', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => localStorage.removeItem('gayz-townrebuild-v1'))
+  await page.evaluate(() => window.__game.playBtn.click())
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const first = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const ok = s._spawnAt({ lat: 40.7, lon: -74, biome: 'plains', country: 'United States of America', city: 'New York' })
+    s._pickWeapon('rifle')
+    const q = s.town.sites[0]
+    // Stand on the first site so it's drawn.
+    s.bm.tryMode.pos.set(q.cx, q.lot.y + 2, q.lot.z0 - 1)
+    return { ok, on: s.town.on, n: s.town.sites.length, kinds: s.town.sites.map((x) => x.kind), city: s.town.city }
+  })
+  expect(first.ok).toBe(true)
+  expect(first.on).toBe(true)
+  expect(first.n).toBeGreaterThanOrEqual(3)
+  expect(first.city).toBe('New York')
+  expect(first.kinds[0]).toBe('clinic')
+  await page.waitForFunction(() => window.__game.buildMode.survival.town.sites[0].drawn, null, { timeout: 30000 })
+  const r = await page.evaluate(() => {
+    const COST = { clinic: 300 }
+    const HELP_BLOCKS = 6
+    const MARKET_COINS = 40
+    const s = window.__game.buildMode.survival
+    const town = s.town
+    const designBlocks = town.constructor.designBlocks
+    const q = town.sites[0]
+    const out = {}
+    // Designs: the same number gives the same blocks; another number can differ.
+    out.same = JSON.stringify(designBlocks('clinic', 5, 'modern')) === JSON.stringify(designBlocks('clinic', 5, 'modern'))
+    out.differ = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((d) => JSON.stringify(designBlocks('house', d, 'european')))).size > 1
+    out.rubble = q.rubble.length > 0
+    // Too poor: nothing happens.
+    s.coins = 10
+    out.poor = town.hire(q)
+    s.coins = 1000
+    out.hired = town.hire(q, 42)
+    out.paid = s.coins === 1000 - COST.clinic
+    out.rubbleGone = q.rubble.length === 0
+    out.workers = q.workers.length
+    // Help: Use on the site puts blocks up at once.
+    const before = q.n
+    town._helpAt = 0
+    s.bm.tryMode.pos.set(q.lot.x0 - 1.5, q.lot.y + 2, q.lot.z0 - 1.5)
+    out.used = town.use()
+    out.helped = q.n - before === HELP_BLOCKS
+    // Saved during the build.
+    town._advance(q, Math.ceil(q.blocks.length / 2))
+    out.savedHalf = JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0][0] === 1
+    town._advance(q, q.blocks.length)
+    out.done = q.st === 2 && q.shown === q.blocks.length && q.workers.length === 0
+    const [dx, dy, dz, type] = q.blocks[q.blocks.length - 1]
+    out.placedTop = !!s.bm.getBlockAt(q.lot.x0 + 1 + (q.lot.door === 'z0' ? dx : 0), q.lot.y + dy, q.lot.z0 + 1 + (q.lot.door === 'z0' ? dz : 0)) || q.lot.door !== 'z0'
+    out.type = !!type
+    out.saved = JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0].slice(0, 1).concat([JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0][2]])
+    // The clinic heals you nearby.
+    s.health = 20
+    s.bm.tryMode.pos.set(q.cx, q.lot.y + 2, q.lot.z0 - 2)
+    town._helpers(1, s.bodyPos())
+    out.healed = s.health > 20
+    // A market + a house pay each new wave.
+    const m = town.sites.find((x) => x.kind === 'market')
+    const h = town.sites.find((x) => x.kind === 'house')
+    if (m) m.st = 2
+    if (h) h.st = 2
+    const c0 = s.coins
+    const pay = town.payWave()
+    out.wavePay = s.coins - c0 === pay.coins && pay.coins === (m ? MARKET_COINS : 0) + (h ? 20 : 0)
+    if (m) m.st = 0
+    if (h) h.st = 0
+    // A server guest draws the host's town and can't hire.
+    out.snap = JSON.stringify(town.snapshot().l[0]) === JSON.stringify([2, q.blocks.length, 42])
+    // Leaving puts the land back; coming back keeps the town.
+    window.__game.buildMode.survival.town.clear()
+    out.restored = town.tb.size === 0
+    return out
+  })
+  expect(r).toEqual({ same: true, differ: true, rubble: true, poor: false, hired: true, paid: true, rubbleGone: true, workers: 2, used: true, helped: true, savedHalf: true, done: true, placedTop: true, type: true, saved: [2, 42], healed: true, wavePay: true, snap: true, restored: true })
+  const again = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const plan = s.bm.world._landmarks.find((p) => p.kind === 'town')
+    s.town.start(plan, { name: 'New York', style: 'modern' })
+    return [s.town.sites[0].st, s.town.sites[0].d, s.town.sites[0].blocks.length > 0]
+  })
+  expect(again).toEqual([2, 42, true])
+})
