@@ -215,6 +215,11 @@ test('Party modes: hide and seek, capture the flag, king of the hill, zombie soc
         const mine = p.myTeam
         const enemy = mine === 'r' ? 'b' : 'r'
         for (const b of p.bots.values()) b.x += 500
+        // During the warm-up a bot may have stunned me or grabbed a flag
+        // (slow CI, 2026-12-04): both flags home, me not stunned.
+        p.stunned.clear()
+        p._flagHome('r')
+        p._flagHome('b')
         const ef = p.flags[enemy]
         s.bm.tryMode.pos.set(ef.x, ef.y, ef.z)
         p._run(0.01)

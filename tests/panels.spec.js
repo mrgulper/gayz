@@ -1883,10 +1883,12 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     const dialog = () => document.getElementById('trade-dialog')
     // Waits for the answer (every action ends in a toast) - a fixed 150 ms
     // was too short on CI (2026-12-03).
-    const action = async () => {
+    // `done` (optional): also wait for that - another toast (an auction
+    // being collected) can land first on a slow CI machine (2026-12-04).
+    const action = async (done) => {
       const n = toasts.length
       document.getElementById('trade-dialog-action').click()
-      for (let i = 0; i < 200 && toasts.length === n; i++) await wait(50)
+      for (let i = 0; i < 200 && (toasts.length === n || (done && !done())); i++) await wait(50)
       await wait(50)
     }
     const openAuctions = async () => {
@@ -1921,7 +1923,8 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     document.getElementById('trade-dialog-price').value = '50'
     out.clamped = g._tradeDialogPriceValue()
     document.getElementById('trade-dialog-price').value = '150'
-    await action()
+    const beforebenAfterBid = g.coins
+    await action(() => g.coins !== beforebenAfterBid)
     out.benAfterBid = g.coins
     out.benTag = card(id)?.querySelector('.auction-tag')?.textContent
     card(id).click()
@@ -1935,7 +1938,8 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     card(id).click()
     out.carlMin = g._tradeDialogState?.min
     document.getElementById('trade-dialog-price').value = '200'
-    await action()
+    const beforecarlAfterBid = g.coins
+    await action(() => g.coins !== beforecarlAfterBid)
     out.carlAfterBid = g.coins
     out.snipeLeft = Math.round((docs[id].endsAt - Date.now()) / 1000)
 
@@ -1946,7 +1950,8 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     out.benRefunded = g.coins
     card(id).click()
     document.getElementById('trade-dialog-price').value = '300'
-    await action()
+    const beforebenAfterBid2 = g.coins
+    await action(() => g.coins !== beforebenAfterBid2)
     out.benAfterBid2 = g.coins
 
     // Ann can't take it back once someone has bid.
