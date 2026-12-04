@@ -1456,6 +1456,100 @@ test('Stargazing: telescope zooms at night, spotting fills the Star Book once ea
   expect(r).toEqual({ built: true, eight: true, near: true, dayBook: true, look: true, zoomed: true, spotted: true, saved: true, once: true, stop: true, clean: true, broken: true, words: true })
 })
 
+// 2026-12-03 fifth idea list #1: Air Hockey at a camp table - drag your
+// paddle, knock the puck into the bot's goal, first to 5, beat one bot to
+// unlock the next, first win per bot per day pays coins.
+test('Air Hockey: paddles hit the puck, goals count, bots play back, wins unlock and pay once a day', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.hockey; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const A = s.camp.hockey
+    const L = A.lib
+    localStorage.removeItem(L.HOCKEY_KEY)
+    const out = { built: !!A?.group }
+    const mid = A._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = A.near()
+    // Rules: a paddle bounces the puck back, walls bounce, goal mouths score.
+    const p = { x: 120, y: 200, vx: 0, vy: 300 }
+    out.hit = L.hitPaddle(p, { x: 120, y: 220, vx: 0, vy: 0 }) && p.vy < 0 && Math.hypot(p.x - 120, p.y - 220) >= L.PUCK_R + L.PADDLE_R - 1e-6
+    out.wall = L.hitWalls({ x: 2, y: 200, vx: -100, vy: 0 }) === 'wall' && L.hitWalls({ x: 10, y: -2, vx: 0, vy: -100 }) === 'wall'
+    out.goals = L.hitWalls({ x: L.W / 2, y: -1, vx: 0, vy: -100 }) === 'you' && L.hitWalls({ x: L.W / 2, y: L.H + 1, vx: 0, vy: 100 }) === 'bot'
+    const q = { x: 120, y: 300, vx: 0, vy: 0 }
+    L.movePaddle(q, 120, 10, 1000, 1, false)
+    out.half = q.y === L.H / 2 + L.PADDLE_R
+    out.open = A.use() === true && !!document.querySelector('#camp-screen .ah-canvas')
+    const G = A.last
+    out.locked = G.unlocked(0) && !G.unlocked(1) && G.start(2) === false && G.bot.id === 'stan'
+    // Countdown, then play: dragging moves your paddle.
+    G.step(L.READY_S + 0.01)
+    out.play = G.phase === 'play'
+    G.drag(60, 330)
+    G.step(0.1)
+    out.drag = Math.abs(G.you.x - 60) < 1 && Math.abs(G.you.y - 330) < 1
+    // Shoot the puck straight up the middle: a goal for you.
+    const shoot = () => {
+      G.bot.q.x = 20; G.bot.q.y = 20
+      G.puck = { x: L.W / 2, y: L.H / 2 - 40, vx: 0, vy: -L.MAX_SPEED }
+      for (let i = 0; i < 40 && G.phase === 'play'; i++) G.step(0.02)
+    }
+    shoot()
+    out.goal = G.score.you === 1 && G.phase === 'goal'
+    G.step(L.GOAL_S + 0.01)
+    out.served = G.phase === 'play' && G.puck.y < L.H / 2 // the bot lets one in, the bot serves
+    // The bot plays: left alone, it hits a puck in its half and scores on an empty goal.
+    G.you.x = 20; G.you.y = L.H - 20; G.drag(20, L.H - 20)
+    for (let i = 0; i < 600 && G.score.bot === 0 && G.phase !== 'lost'; i++) G.step(0.05)
+    out.botScores = G.score.bot >= 1
+    // Win: shoot four more.
+    const coins = s.coins
+    for (let k = 0; k < 10 && G.phase !== 'won'; k++) {
+      if (G.phase === 'goal') G.step(L.GOAL_S + 0.01)
+      shoot()
+    }
+    const v = L.loadHockey()
+    out.win = G.phase === 'won' && G.score.you === L.GOALS && v.beat === 1 && v.wins === 1 && G.paid === L.BOTS[0].coins && s.coins > coins
+    out.unlocked = G.unlocked(1) && !G.unlocked(2)
+    // Again the same day: a win, but no coins.
+    G.start(0)
+    G.step(L.READY_S + 0.01)
+    for (let k = 0; k < 10 && G.phase !== 'won'; k++) {
+      if (G.phase === 'goal') G.step(L.GOAL_S + 0.01)
+      shoot()
+    }
+    out.noPay = G.phase === 'won' && G.paid === L.BOTS[0].coins && L.loadHockey().wins === 2
+    // A puck left sitting still on your side goes to the bot's side.
+    G.start(1)
+    G.step(L.READY_S + 0.01)
+    G.puck = { x: 30, y: L.H - 30, vx: 0, vy: 0 }
+    G.drag(200, L.H - 30)
+    let moved = 0
+    for (let i = 0; i < 120 && G.puck.y > L.H / 2; i++) { G.step(0.05); moved += 0.05 }
+    out.stuck = G.puck.x === L.W / 2 && G.puck.y < L.H / 2 && moved >= L.STUCK_S - 0.1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = fresh.
+    localStorage.setItem(L.HOCKEY_KEY, '{"beat":99,"wins":-5,"paid":["x","sue"]}')
+    const c = L.loadHockey()
+    out.clamp = c.beat === 3 && c.wins === 0 && c.paid.length === 1
+    localStorage.setItem(L.HOCKEY_KEY, '<b>')
+    out.broken = L.loadHockey().beat === 0
+    localStorage.removeItem(L.HOCKEY_KEY)
+    out.words = /\d/.test(A.prompt())
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, hit: true, wall: true, goals: true, half: true, open: true, locked: true, play: true, drag: true, goal: true, served: true, botScores: true, win: true, unlocked: true, noPay: true, stuck: true, closed: true, clamp: true, broken: true, words: true })
+})
+
 // 2026-12-03 fourth idea list #2: Arm Wrestling at a camp table - tap
 // while the marker is in the green zone, the bot pushes back, beat one bot
 // to unlock the next, first win per bot per day pays coins.

@@ -51,6 +51,7 @@ import { CampForecast } from './CampForecast.js'
 import { CampDarts } from './CampDarts.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
+import { CampAirHockey } from './CampAirHockey.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -206,6 +207,8 @@ export class BuildCamp {
     this.arm = null
     this.flowers?.dispose()
     this.flowers = null
+    this.hockey?.dispose()
+    this.hockey = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -275,6 +278,8 @@ export class BuildCamp {
     if (this.arm?.use()) return true
     // The Flower Show planter (CampFlowers.js).
     if (this.flowers?.use()) return true
+    // The Air Hockey table (CampAirHockey.js).
+    if (this.hockey?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -413,6 +418,10 @@ export class BuildCamp {
       this.flowers = new CampFlowers(this)
       this.flowers.build(taken)
       if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
+      // The Air Hockey table, on one free block (CampAirHockey.js, 2026-12-03).
+      this.hockey = new CampAirHockey(this)
+      this.hockey.build(taken)
+      if (this.hockey.spot) taken.push({ ...this.hockey.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -438,6 +447,7 @@ export class BuildCamp {
     this.weatherBoard?.update(dt)
     this.arm?.update(dt)
     this.flowers?.update(dt)
+    this.hockey?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -508,6 +518,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.flowers.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Air Hockey table: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.hockey?.near()) {
+      const key = `hockey${this.hockey.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.hockey.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
