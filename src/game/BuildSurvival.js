@@ -1246,16 +1246,21 @@ export class BuildSurvival {
       const reach = lm ? LANDMARK_REACH[lm.kind] : 0
       const inside = lm && reach <= 20
       if (lm && bm.world.addLandmark(lm.kind, cx, inside ? cz : cz - TOWN_R - reach - 8, lm.key)) landmark = t(lm.key)
-      const plan = bm.world.addTown(city.style, cx, cz, inside ? reach + 4 : 10, city.name)
+      // Back in a city whose land is already grown: addTown can't place it
+      // again, so reuse the plan it made last time.
+      const plan = bm.world.addTown(city.style, cx, cz, inside ? reach + 4 : 10, city.name) ||
+        bm.world._landmarks.find((p) => p.placeName === city.name && p.lots && Math.hypot(p.cx - cx, p.cz - cz) < 2)
       if (plan) {
         town = city.name
         // Its empty lots can be rebuilt (TownRebuild.js).
         this.town?.start(plan, city)
-      }
+      } else this.town?.clear()
     } else if (lm) {
       const d = LANDMARK_REACH[lm.kind] + 24
       if (bm.world.addLandmark(lm.kind, spot.x, spot.z - d, lm.key)) landmark = t(lm.key)
     }
+    // Never keep the last city's building sites somewhere else.
+    if (!city && this.town?.on) this.town.clear()
     // Grows the land there right now (your column and its neighbours).
     bm.world.update([{ x: spot.x + 0.5, z: spot.z + 0.5 }])
     let top = null
