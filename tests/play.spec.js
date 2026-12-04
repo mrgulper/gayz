@@ -72,6 +72,8 @@ test('Play mode spawns zombie waves that reach you and can be shot', async ({ pa
     const reserve = s.reserve
     out.chest = s.useChest(2, 0, 1) && s.reserve === reserve + 60
     out.chestOnce = s.useChest(2, 0, 1) && s.reserve === reserve + 60
+    // Down, Not Out already used this wave, so this hit kills.
+    if (s.downed) s.downed._usedWave = s.wave
     s.health = 5
     s._hurtPlayer(10)
     // (The death replay plays first - skipped here, DeathReplay.js.)
@@ -1713,6 +1715,8 @@ test('first game, hit feedback, sun kills, next unlock, auto graphics', async ({
     for (let i = 0; i < 45; i++) g._updateEditorResScale(40, (now += 500))
     out.pickedStays = g.settings.graphicsLevel
     // You Died: the next hat or cape.
+    // Down, Not Out already used this wave, so this hit kills.
+    if (s.downed) s.downed._usedWave = s.wave
     s.health = 1
     s._hurtPlayer(50)
     out.unlock = document.getElementById('build-play-over-unlock').textContent

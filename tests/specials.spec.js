@@ -773,6 +773,8 @@ test('special blocks batch 8: med station, bed, bandages, speed and jump pads, s
     out.clover = earned.includes(2)
     s._earn = earn
     // Bed: you die and wake on it, once.
+    // Down, Not Out already used this wave, so this hit kills.
+    if (s.downed) s.downed._usedWave = s.wave
     sp.use(-30, 0, -30)
     s.health = 5
     s._hurtPlayer(50)

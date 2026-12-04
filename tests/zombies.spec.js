@@ -621,6 +621,96 @@ test('Car Alarms: shooting a parked car sets its alarm off and pulls zombies', a
   expect(r.total, JSON.stringify(r)).toBe(1)
 })
 
+// 2026-12-03: Down, Not Out (DownNotOut.js) - a deadly hit knocks you
+// down with a pistol; a kill gets you up, once a wave; time out = dead.
+test('Down, Not Out: a deadly hit knocks you down, a kill gets you back up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.forceWeapon('rifle')
+    s.holding = null
+    s.mag = 13
+    const out = {}
+    // A deadly hit: down, not dead.
+    s.health = 5
+    s._hurtPlayer(50)
+    out.down = s.downed.active && !s.dead && s.health > 0
+    out.pistol = s.weaponId
+    out.slow = s.downed.speed() < 1
+    out.low = s.downed.eye() < 1
+    out.overlay = document.getElementById('build-play-downed').classList.contains('show')
+    // Hits while down: no damage, but the clock runs faster.
+    const left = s.downed.left
+    const hp = s.health
+    s._hurtPlayer(30)
+    out.hitCost = left - s.downed.left
+    out.noDamage = s.health === hp && !s.dead
+    // Can't switch guns while down.
+    s.inv.select(1)
+    s._switching = true
+    s._pickWeapon('rifle')
+    s._switching = false
+    out.stillPistol = s.weaponId
+    // Kill a zombie: back up with my rifle and its bullets.
+    const z = s._makeZombie(2000, 3.5, 1, 0.5, 10, false)
+    s.damageZombie(z, 1000)
+    out.up = !s.downed.active && !s.dead
+    out.upHealth = s.health
+    out.max = s.maxHealth
+    out.rifle = s.weaponId
+    out.mag = s.mag
+    // Once a wave: the next deadly hit this wave kills.
+    s.health = 5
+    s._hurtPlayer(50)
+    s.replay?.stop()
+    out.secondKills = s.dead
+    s.stop()
+    // A new run: down, and the clock runs out.
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const zz of [...s.zombies]) s._removeZombie(zz)
+    s.zombies = []
+    s._toSpawn = 0
+    s.health = 5
+    s._hurtPlayer(50)
+    out.down2 = s.downed.active
+    for (let i = 0; i < 240 && !s.dead; i++) s.downed.update(0.05)
+    s.replay?.stop()
+    out.timedOut = s.dead && !s.downed.active
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  const j = JSON.stringify(r)
+  expect(r.down, j).toBe(true)
+  expect(r.pistol, j).toBe('pistol')
+  expect(r.slow, j).toBe(true)
+  expect(r.low, j).toBe(true)
+  expect(r.overlay, j).toBe(true)
+  expect(r.hitCost, j).toBeCloseTo(1, 5)
+  expect(r.noDamage, j).toBe(true)
+  expect(r.stillPistol, j).toBe('pistol')
+  expect(r.up, j).toBe(true)
+  expect(r.upHealth, j).toBe(Math.round(r.max * 0.3))
+  expect(r.rifle, j).toBe('rifle')
+  expect(r.mag, j).toBe(13)
+  expect(r.secondKills, j).toBe(true)
+  expect(r.down2, j).toBe(true)
+  expect(r.timedOut, j).toBe(true)
+})
+
 // 2026-12-03: Ricochet (Ricochet.js) - a bullet that misses bounces once
 // off stone or metal and can hit a zombie on the way back; wood doesn't.
 test('Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood', async ({ page }) => {
