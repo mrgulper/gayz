@@ -1635,6 +1635,32 @@ class AudioEngine {
     }
   }
 
+  // A bullet bouncing off stone or metal (Ricochet.js): a short falling
+  // "pee-yow" whine.
+  playRicochet(pan = 0) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const start = 2600 + Math.random() * 900
+    const osc = ctx.createOscillator()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(start, now)
+    osc.frequency.exponentialRampToValueAtTime(start * 0.45, now + 0.28)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(0.09, now + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
+    let out = osc.connect(g)
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner()
+      p.pan.value = pan
+      out = out.connect(p)
+    }
+    out.connect(this.sfxGain)
+    osc.start(now)
+    osc.stop(now + 0.32)
+  }
+
   // One soft piano-ish note (the Piano Block).
   playNote(hz) {
     if (!this.ctx) return
