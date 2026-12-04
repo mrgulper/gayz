@@ -34,6 +34,8 @@ export default {
   downedUp: '你重新站起来了！',
   slideTip: "提示：奔跑时按下蹲键可以滑铲——滑进僵尸就能把它踢开。",
   slideKickTip: "滑铲踢！僵尸被踢飞了，还晕了一下。",
+  stompTip: "脚边有爬行的僵尸！按 {key} 踩死它——白拿一次击杀，外加一枚奖励金币。",
+  stompTipTouch: "脚边有爬行的僵尸！点“互动”踩死它——白拿一次击杀，外加一枚奖励金币。",
   banditName: "强盗",
   banditsComing: "强盗来了！一伙持枪的人正朝你走来，一路搜空战利品箱。",
   banditsLooted: "强盗搜空了一个战利品箱！",

@@ -706,6 +706,73 @@ test('Slide: run + Crouch slides, and sliding into a zombie kicks it', async ({ 
   expect(r.downSlides, j).toBe(false)
 })
 
+// 2026-12-03: Stomp Crawlers (StompCrawlers.js) - Use on a leg-shot
+// crawler at your feet kills it, +1 coin; a standing zombie isn't stomped.
+test('Stomp Crawlers: Use on a crawling zombie kills it for a bonus coin', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    const clearZ = () => {
+      for (const z of [...s.zombies]) s._removeZombie(z)
+      s.zombies = []
+      s._toSpawn = 0
+    }
+    clearZ()
+    const out = {}
+    const said = []
+    const msg = s._message.bind(s)
+    s._message = (text, ...rest) => { said.push(String(text)); return msg(text, ...rest) }
+    const p = tm.pos
+    // Standing zombie next to me: Use doesn't stomp it.
+    const stand = s._makeZombie(7101, p.x + 1, p.y, p.z, 1000, false, null)
+    out.standStomp = s.stomp.use()
+    out.standAlive = s.zombies.includes(stand)
+    clearZ()
+    // Crawler at my feet: tip, then Use kills it and pays a bonus coin.
+    const z = s._makeZombie(7102, p.x + 1, p.y, p.z, 1000, false, null)
+    s.legs.cripple(z)
+    s.stomp.update(0.03)
+    out.tip = said.join(' | ')
+    const c0 = s.coins
+    out.used = bm._tryUseFromCamera()
+    out.dead = !s.zombies.includes(z)
+    out.coins = s.coins - c0
+    out.stomps = s.stomp.stomps
+    // Too far away: nothing.
+    const far = s._makeZombie(7103, p.x + 6, p.y, p.z, 1000, false, null)
+    s.legs.cripple(far)
+    out.farStomp = s.stomp.use()
+    // Knocked down: no stomp.
+    far.x = p.x + 1
+    s.downed.active = true
+    out.downStomp = s.stomp.use()
+    s.downed.active = false
+    delete s._message
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  const j = JSON.stringify(r)
+  expect(r.standStomp, j).toBe(false)
+  expect(r.standAlive, j).toBe(true)
+  expect(r.tip, j).toContain('stomp')
+  expect(r.used, j).toBe(true)
+  expect(r.dead, j).toBe(true)
+  expect(r.coins, j).toBeGreaterThan(1)
+  expect(r.stomps, j).toBe(1)
+  expect(r.farStomp, j).toBe(false)
+  expect(r.downStomp, j).toBe(false)
+})
+
 // 2026-12-03: Down, Not Out (DownNotOut.js) - a deadly hit knocks you
 // down with a pistol; a kill gets you up, once a wave; time out = dead.
 test('Down, Not Out: a deadly hit knocks you down, a kill gets you back up', async ({ page }) => {

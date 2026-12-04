@@ -31,6 +31,8 @@ export default {
   downedUp: '¡De pie otra vez!',
   slideTip: "Consejo: mientras corres, pulsa Agacharse para deslizarte; deslízate contra un zombi para darle una patada.",
   slideKickTip: "¡Patada deslizante! El zombi salió despedido y quedó aturdido un momento.",
+  stompTip: "¡Un zombi arrastrándose a tus pies! Pulsa {key} para pisotearlo: muerte gratis + una moneda extra.",
+  stompTipTouch: "¡Un zombi arrastrándose a tus pies! Toca Interactuar para pisotearlo: muerte gratis + una moneda extra.",
   banditName: "Bandido",
   banditsComing: "¡BANDIDOS! Una banda armada viene hacia ti, vaciando Cofres de Botín por el camino.",
   banditsLooted: "¡Los bandidos vaciaron un Cofre de Botín!",

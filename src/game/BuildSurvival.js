@@ -71,6 +71,7 @@ import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
+import { StompCrawlers } from './StompCrawlers.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -658,6 +659,9 @@ export class BuildSurvival {
     // Slide: run + Crouch, and kick zombies on the way (SurvivalSlide.js).
     if (!this.slide) this.slide = new SurvivalSlide(this)
     this.slide.clear()
+    // Stomp Crawlers: Use on a leg-shot crawler = free kill (StompCrawlers.js).
+    if (!this.stomp) this.stomp = new StompCrawlers(this)
+    this.stomp.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -2897,6 +2901,7 @@ export class BuildSurvival {
     this.carAlarms?.update(dt)
     this.downed?.update(dt)
     this.slide?.update(dt)
+    this.stomp?.update(dt)
     this.trail?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)
