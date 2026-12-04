@@ -1,0 +1,22 @@
+// Air Hockey text (CampAirHockey.js, 2026-12-03), merged over es.js.
+export default {
+  ahSign: 'Hockey de aire',
+  ahPrompt: 'Pulsa {key:use} para jugar al hockey de aire ({n} victorias)',
+  ahTitle: 'Hockey de aire',
+  ahHelp: 'Arrastra tu mazo azul (ratón, dedo o flechas) y mete el disco en la portería de arriba. ¡Gana quien llegue a 5!',
+  ahAgain: 'Revancha',
+  ahYou: 'Tú',
+  ahBot_stan: 'Stan Dormilón',
+  ahBot_sue: 'Sue Cañonazo',
+  ahBot_wall: 'El Muro',
+  ahLocked: 'Bloqueado',
+  ahGo: '¡YA!',
+  ahGoalYou: '¡GOL!',
+  ahGoalBot: '¡Te marcaron!',
+  ahWinBig: '¡GANASTE!',
+  ahLoseBig: '¡Perdiste!',
+  ahWinCoins: '¡Venciste a {b}! +{c} monedas',
+  ahWinFree: '¡Venciste a {b} otra vez! (Monedas solo por la primera victoria del día.)',
+  ahUnlock: '¡Siguiente: {b}!',
+  ahLose: '{b} ganó {bot}-{you}. ¡Inténtalo de nuevo!',
+}
