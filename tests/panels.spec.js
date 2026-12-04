@@ -1881,12 +1881,20 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     }
     const out = {}
     const dialog = () => document.getElementById('trade-dialog')
-    const action = async () => { document.getElementById('trade-dialog-action').click(); await wait(150) }
+    // Waits for the answer (every action ends in a toast) - a fixed 150 ms
+    // was too short on CI (2026-12-03).
+    const action = async () => {
+      const n = toasts.length
+      document.getElementById('trade-dialog-action').click()
+      for (let i = 0; i < 200 && toasts.length === n; i++) await wait(50)
+      await wait(50)
+    }
     const openAuctions = async () => {
       g._openMarketPanel()
       await wait(50)
       document.getElementById('market-view-auctions').click()
       await wait(250)
+      for (let i = 0; i < 200 && g._collectingAuctions; i++) await wait(50)
     }
     const card = (id) => document.querySelector(`#auction-grid [data-auction="${id}"]`)
 

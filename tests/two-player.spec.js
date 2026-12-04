@@ -26,7 +26,7 @@ async function startRound(a, b) {
 }
 
 test('Horde Boss: a real guest plays with the host - the Boss drops, the survivor shoots', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const w = serverWorld(browser)
   const { a, b } = await hostAndGuest(w, 'hordeBoss')
   const ids = async (p) => p.evaluate(() => { const pm = window.__game.buildMode.survival.party; return { me: pm.myId, phase: pm.phase, boss: pm.ext.boss } })
@@ -91,7 +91,7 @@ test('Horde Boss: a real guest plays with the host - the Boss drops, the survivo
 })
 
 test('Fashion Show: a real guest dresses up, walks and gives stars', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const w = serverWorld(browser)
   const { a, b } = await hostAndGuest(w, 'fashionShow')
   await settle(a, b)
@@ -140,7 +140,7 @@ test('Fashion Show: a real guest dresses up, walks and gives stars', async ({ br
 })
 
 test('Draw & Guess: a real guest draws for the host, then guesses the host\'s word', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const w = serverWorld(browser)
   const { a, b } = await hostAndGuest(w, 'drawGuess')
   await settle(a, b)
@@ -184,7 +184,7 @@ test('Draw & Guess: a real guest draws for the host, then guesses the host\'s wo
 })
 
 test('Road Trip: a real guest rides, shoots, then drives the bus after the gas stop', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const w = serverWorld(browser)
   const { a, b } = await hostAndGuest(w, 'roadTrip')
   await settle(a, b)
@@ -251,7 +251,7 @@ const PETS = (n) => ({
 })
 
 test('pet battle with a friend: challenge, yes, the same fight on both screens, cheers cross over', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   const fs = fakeFirestore()
   const { a, b } = await friendPair(browser, fs, { creatures: { uA: PETS('A'), uB: PETS('B') } })
   // Ann: Pets tab > Battle a Friend > Bo.
@@ -259,12 +259,12 @@ test('pet battle with a friend: challenge, yes, the same fight on both screens, 
   await a.click('#friend-battle-btn')
   await a.click('[data-duel-uid="uB"]')
   // Bo gets the invite box and says yes.
-  await b.waitForFunction(() => { const el = document.getElementById('pet-duel-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 20000 })
+  await b.waitForFunction(() => { const el = document.getElementById('pet-duel-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 60000 })
   expect(await b.textContent('#pet-duel-box .pet-duel-text')).toContain('Ann')
   await b.click('#pet-duel-box .pet-duel-yes')
   // Both battles open with the same dice.
-  await a.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 20000 })
-  await b.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 20000 })
+  await a.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 60000 })
+  await b.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 60000 })
   const freeze = (p) => p.evaluate(() => { const B = window.__game._teamBattle; cancelAnimationFrame(B._raf); B._raf = null; return { seed: B.live?.seed, me: B.me, n: B.fighters.length } })
   const fa = await freeze(a)
   const fb = await freeze(b)
@@ -285,9 +285,9 @@ test('pet battle with a friend: challenge, yes, the same fight on both screens, 
   const at = await a.evaluate(() => window.__game._teamBattle.cheer('atk'))
   expect(at).toBe(true)
   // (Both screens share one layout: Ann's team is 'mine' on both.)
-  await a.waitForFunction(() => window.__game._teamBattle.cheerQueue.some((q) => q.side === 'mine' && q.kind === 'atk'), null, { timeout: 20000 })
+  await a.waitForFunction(() => window.__game._teamBattle.cheerQueue.some((q) => q.side === 'mine' && q.kind === 'atk'), null, { timeout: 60000 })
   const sent = await a.evaluate(() => window.__game._teamBattle.cheerQueue.find((q) => q.kind === 'atk').at)
-  await b.waitForFunction((t) => window.__game._teamBattle.cheerQueue.some((q) => q.side === 'mine' && q.kind === 'atk' && q.at === t), sent, { timeout: 20000 })
+  await b.waitForFunction((t) => window.__game._teamBattle.cheerQueue.some((q) => q.side === 'mine' && q.kind === 'atk' && q.at === t), sent, { timeout: 60000 })
   // Play both to the end: the same fight, opposite results.
   const run = (p) => p.evaluate(() => {
     const B = window.__game._teamBattle
@@ -298,25 +298,25 @@ test('pet battle with a friend: challenge, yes, the same fight on both screens, 
   const rb = await run(b)
   expect(rb.snap).toEqual(ra.snap)
   // Each screen keeps its own record: one win, one loss.
-  const rec = (p) => p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('gayz-creatures')); return d.fw + d.fl === 1 && [d.fw, d.fl] }, null, { timeout: 20000 }).then((h) => h.jsonValue())
+  const rec = (p) => p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('gayz-creatures')); return d.fw + d.fl === 1 && [d.fw, d.fl] }, null, { timeout: 60000 }).then((h) => h.jsonValue())
   const [aw, al] = await rec(a)
   const [bw, bl] = await rec(b)
   expect([aw, al]).toEqual([bl, bw])
 })
 
 test('trading with a friend: invite, offers on both screens, ready, confirm, the pets swap', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   const fs = fakeFirestore()
   const { a, b } = await friendPair(browser, fs, { creatures: { uA: PETS('A'), uB: PETS('B') } })
   // Ann: Pets tab > Trade with a Friend > Bo.
   await a.evaluate(() => { window.__game._openMenuInventoryPanel(); document.getElementById('pets-btn').click() })
   await a.click('#pet-trade-btn')
   await a.click('[data-trade-uid="uB"]')
-  await b.waitForFunction(() => { const el = document.getElementById('pet-trade-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 20000 })
+  await b.waitForFunction(() => { const el = document.getElementById('pet-trade-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 60000 })
   expect(await b.textContent('#pet-trade-box .pet-duel-text')).toContain('Ann')
   await b.evaluate(() => { const g = window.__game; window.__toastLog = []; const t0 = g._showHomepageToast.bind(g); g._showHomepageToast = (m) => { window.__toastLog.push(m); t0(m) } })
   await b.click('#pet-trade-box .pet-duel-yes')
-  const open = (p) => p.waitForFunction(() => { const el = document.getElementById('pet-trade'); return el && !el.hidden }, null, { timeout: 20000 })
+  const open = (p) => p.waitForFunction(() => { const el = document.getElementById('pet-trade'); return el && !el.hidden }, null, { timeout: 60000 })
   await open(a)
   await open(b)
   // Each offers pet 4 (Ann's pig, Bo's eagle); each sees the other's.
@@ -328,25 +328,25 @@ test('trading with a friend: invite, offers on both screens, ready, confirm, the
     const o = window.__game._petTrade.side === 'a' ? 'b' : 'a'
     return d && !window.__game._petTrade.busy && Array.isArray(d[o]) && d[o].length === 1 && d[o][0].k === k
       && document.querySelectorAll('#pet-trade .pet-trade-theirs .team-card').length === 1
-  }, kind, { timeout: 20000 })
+  }, kind, { timeout: 60000 })
   await sees(a, 'eagle')
   await sees(b, 'pig')
   // Both Ready, then both Confirm.
   const press = (p, cls) => p.evaluate((c) => document.querySelector(`#pet-trade .${c}`).click(), cls)
   await press(a, 'pet-trade-ready')
-  await b.waitForFunction(() => { const d = window.__game._petTrade.doc; return d.ra === d.v }, null, { timeout: 20000 })
+  await b.waitForFunction(() => { const d = window.__game._petTrade.doc; return d.ra === d.v }, null, { timeout: 60000 })
   await press(b, 'pet-trade-ready')
-  const bothReady = (p) => p.waitForFunction(() => { const el = document.querySelector('#pet-trade .pet-trade-confirm'); return !el.hidden && !el.disabled }, null, { timeout: 20000 })
+  const bothReady = (p) => p.waitForFunction(() => { const el = document.querySelector('#pet-trade .pet-trade-confirm'); return !el.hidden && !el.disabled }, null, { timeout: 60000 })
   await bothReady(a)
   await bothReady(b)
   await press(a, 'pet-trade-confirm')
-  await b.waitForFunction(() => { const d = window.__game._petTrade?.doc; return d && d.ca === d.v }, null, { timeout: 20000 })
+  await b.waitForFunction(() => { const d = window.__game._petTrade?.doc; return d && d.ca === d.v }, null, { timeout: 60000 })
   await press(b, 'pet-trade-confirm')
   // The pets swap in both saves; the windows close.
   const kinds = (p) => p.waitForFunction(() => {
     const d = JSON.parse(localStorage.getItem('gayz-creatures'))
     return !window.__game._petTrade && d.list.map((c) => c.k).filter(Boolean).sort().join(',')
-  }, null, { timeout: 20000 }).then((h) => h.jsonValue())
+  }, null, { timeout: 60000 }).then((h) => h.jsonValue())
   const ka = await kinds(a)
   const kb = await kinds(b)
   if (kb !== 'cow,pig,wolf') console.log('DEBUG', JSON.stringify([...fs.docs.entries()].filter(([k]) => k.startsWith('petTrades'))), await b.evaluate(() => window.__toastLog))
@@ -355,18 +355,18 @@ test('trading with a friend: invite, offers on both screens, ready, confirm, the
 })
 
 test('boss raid with a friend: invite, yes, both teams against the same boss on both screens', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   const fs = fakeFirestore()
   const { a, b } = await friendPair(browser, fs, { creatures: { uA: PETS('A'), uB: PETS('B') } })
   // Ann: Pets tab > Boss Raid > Raid with a Friend > Bo.
   await a.evaluate(() => { window.__game._openMenuInventoryPanel(); document.getElementById('pets-btn').click() })
   await a.click('#raid-friend-btn')
   await a.click('[data-raid-uid="uB"]')
-  await b.waitForFunction(() => { const el = document.getElementById('pet-duel-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 20000 })
+  await b.waitForFunction(() => { const el = document.getElementById('pet-duel-box'); return el && !el.hidden && !el.querySelector('.pet-duel-yes').hidden }, null, { timeout: 60000 })
   expect(await b.textContent('#pet-duel-box .pet-duel-text')).toContain('Ann')
   await b.click('#pet-duel-box .pet-duel-yes')
-  await a.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 20000 })
-  await b.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 20000 })
+  await a.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 60000 })
+  await b.waitForFunction(() => window.__game._teamBattle?.root, null, { timeout: 60000 })
   const freeze = (p) => p.evaluate(() => {
     const B = window.__game._teamBattle
     cancelAnimationFrame(B._raf)
@@ -397,7 +397,7 @@ test('boss raid with a friend: invite, yes, both teams against the same boss on 
 // Raid a Friend's Camp + Song Maker sharing: Ann (offline-style - only her
 // saved camp and song are online) and Bo, who raids it.
 test('Raid a Friend\'s Camp and Song Maker sharing: Ann shares, Bo raids and hears her song, Ann collects', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const fs = fakeFirestore()
   const ANN = 'annUid1234'
   const BO = 'boUid56789'
@@ -410,8 +410,8 @@ test('Raid a Friend\'s Camp and Song Maker sharing: Ann shares, Bo raids and hea
     g.settings.selectedGameMode = 'classic'
     await g._enterBuildMode({ map: 'map3', play: true })
     const s = g.buildMode.survival
-    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
-    for (let i = 0; i < 80 && !s.camp?.jukebox; i++) {
+    for (let i = 0; i < 600 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    for (let i = 0; i < 600 && !s.camp?.jukebox; i++) {
       s.camp.update(0.05)
       await new Promise((res) => setTimeout(res, 50))
     }
@@ -437,7 +437,7 @@ test('Raid a Friend\'s Camp and Song Maker sharing: Ann shares, Bo raids and hea
     return true
   })
   expect(camp).toBe(true)
-  await expect.poll(() => typeof fs.docs.get(`camps/${ANN}`)?.data, { timeout: 20000 }).toBe('string')
+  await expect.poll(() => typeof fs.docs.get(`camps/${ANN}`)?.data, { timeout: 60000 }).toBe('string')
   // Bo: Ann's profile > Raid Camp. Her song plays; the camp holds (time up).
   const raid = await b.evaluate(async (ann) => {
     const g = window.__game
@@ -446,7 +446,7 @@ test('Raid a Friend\'s Camp and Song Maker sharing: Ann shares, Bo raids and hea
     g._renderOtherProfileEntry({ uid: ann, name: 'Ann', playerId: 'ABCDE' }, 'Ann')
     document.getElementById('friend-campraid-btn').click()
     const s = () => g.buildMode?.survival
-    for (let i = 0; i < 150 && !s()?.raid; i++) await new Promise((res) => setTimeout(res, 100))
+    for (let i = 0; i < 900 && !s()?.raid; i++) await new Promise((res) => setTimeout(res, 100))
     const R = s()?.raid
     if (!R) return { raiding: false }
     for (let i = 0; i < 50 && !R._song; i++) await new Promise((res) => setTimeout(res, 100))
@@ -461,22 +461,22 @@ test('Raid a Friend\'s Camp and Song Maker sharing: Ann shares, Bo raids and hea
     return out
   }, ANN)
   expect(raid).toEqual({ raiding: true, chest: true, song: true, held: true })
-  await expect.poll(() => fs.docs.get(`friendMail/${ANN}/inbox/${[...fs.docs.keys()].find((k) => k.startsWith(`friendMail/${ANN}/inbox/`))?.split('/').pop()}`)?.stat, { timeout: 20000 }).toBe('held')
+  await expect.poll(() => fs.docs.get(`friendMail/${ANN}/inbox/${[...fs.docs.keys()].find((k) => k.startsWith(`friendMail/${ANN}/inbox/`))?.split('/').pop()}`)?.stat, { timeout: 60000 }).toBe('held')
   // Ann: Friends panel > the raid mail > Collect: +100 coins.
   await a.evaluate(async () => {
     const g = window.__game
     g.buildMode?.active && (await g._exitBuildMode?.())
     await g._openFriendsPanel()
   })
-  await a.waitForFunction(() => document.querySelector('#friend-mail-list [data-mail-act="raid"]'), null, { timeout: 20000 })
+  await a.waitForFunction(() => document.querySelector('#friend-mail-list [data-mail-act="raid"]'), null, { timeout: 60000 })
   const before = await a.evaluate(() => window.__game.coins)
   await a.evaluate(() => document.querySelector('#friend-mail-list [data-mail-act="raid"]').click())
-  await a.waitForFunction((c) => window.__game.coins === c + 100, before, { timeout: 20000 })
+  await a.waitForFunction((c) => window.__game.coins === c + 100, before, { timeout: 60000 })
   expect([...fs.docs.keys()].some((k) => k.startsWith(`friendMail/${ANN}/inbox/`))).toBe(false)
 })
 
 test('Auction House: Ann lists a skin, Bo sees it and bids, the end pays both', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(360000)
   const fs = fakeFirestore()
   const { a, b } = await friendPair(browser, fs, { ids: ['annUid1234', 'boUid56789'], coins: { annUid1234: 0, boUid56789: 1000 } })
   const wait = (p, ms) => p.evaluate((n) => new Promise((res) => setTimeout(res, n)), ms)
@@ -492,7 +492,7 @@ test('Auction House: Ann lists a skin, Bo sees it and bids, the end pays both', 
     document.getElementById('trade-dialog-price').value = '100'
     document.getElementById('trade-dialog-action').click()
   })
-  await expect.poll(() => [...fs.docs.entries()].filter(([k]) => k.startsWith('auctions/')).length, { timeout: 20000 }).toBe(1)
+  await expect.poll(() => [...fs.docs.entries()].filter(([k]) => k.startsWith('auctions/')).length, { timeout: 60000 }).toBe(1)
   const [key, doc] = [...fs.docs.entries()].find(([k]) => k.startsWith('auctions/'))
   const id = key.split('/')[1]
   expect([doc.skinId, doc.startPrice, doc.sellerName]).toEqual(['lilac', 100, 'Ann'])
@@ -500,28 +500,28 @@ test('Auction House: Ann lists a skin, Bo sees it and bids, the end pays both', 
   // Bo: Commerce > Market > Auctions: Ann's skin is there; he bids 150.
   const openAuctions = (p) => p.evaluate(() => { window.__game._openMarketPanel(); document.getElementById('market-view-auctions').click() })
   await openAuctions(b)
-  await b.waitForFunction((i) => document.querySelector(`#auction-grid [data-auction="${i}"]`), id, { timeout: 20000 })
+  await b.waitForFunction((i) => document.querySelector(`#auction-grid [data-auction="${i}"]`), id, { timeout: 60000 })
   await b.evaluate((i) => {
     document.querySelector(`#auction-grid [data-auction="${i}"]`).click()
     document.getElementById('trade-dialog-price').value = '150'
     document.getElementById('trade-dialog-action').click()
   }, id)
-  await b.waitForFunction(() => window.__game.coins === 850, null, { timeout: 20000 })
-  await expect.poll(() => [fs.docs.get(key).bid, fs.docs.get(key).bidderName], { timeout: 20000 }).toEqual([150, 'Bo'])
+  await b.waitForFunction(() => window.__game.coins === 850, null, { timeout: 60000 })
+  await expect.poll(() => [fs.docs.get(key).bid, fs.docs.get(key).bidderName], { timeout: 60000 }).toEqual([150, 'Bo'])
   // Ann sees the bid on her screen and can't take it back now.
   await openAuctions(a)
-  await a.waitForFunction((i) => document.querySelector(`#auction-grid [data-auction="${i}"]`), id, { timeout: 20000 })
+  await a.waitForFunction((i) => document.querySelector(`#auction-grid [data-auction="${i}"]`), id, { timeout: 60000 })
   await a.evaluate((i) => document.querySelector(`#auction-grid [data-auction="${i}"]`).click(), id)
   await wait(a, 500)
   expect(fs.docs.get(key).status).toBe('open')
   // Time runs out: Bo gets the skin, Ann gets 150 minus the fee.
   fs.docs.get(key).endsAt = Date.now() - 1
   await openAuctions(b)
-  await b.waitForFunction(() => (window.__game.charSkins.lilac || 0) === 1, null, { timeout: 20000 })
+  await b.waitForFunction(() => (window.__game.charSkins.lilac || 0) === 1, null, { timeout: 60000 })
   const fee = await a.evaluate(() => window.__game._marketFee(150))
   await a.evaluate(() => window.__game._closeMarketPanel?.())
   await openAuctions(a)
-  await a.waitForFunction((c) => window.__game.coins === c, 150 - fee, { timeout: 20000 })
+  await a.waitForFunction((c) => window.__game.coins === c, 150 - fee, { timeout: 60000 })
   // Opening again pays nothing twice.
   await openAuctions(a)
   await openAuctions(b)
@@ -536,7 +536,7 @@ test('Auction House: Ann lists a skin, Bo sees it and bids, the end pays both', 
 // (Fashion, Relay, Limbo, Prop Hunt, Chairs, Dodgeball, Tightrope,
 // Deathmatch; 2026-12-03).
 test('every party mode: what the host sends gets through the server unchanged', async ({ browser }) => {
-  test.setTimeout(600000)
+  test.setTimeout(1200000)
   const lost = []
   const check = (kind, x) => {
     const clean = cleanPartyExt(x)

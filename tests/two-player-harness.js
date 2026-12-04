@@ -67,13 +67,17 @@ export async function settle(a, b, rounds = 3) {
 // Syncs both until `check` (run on page p, with arg) is true. Background
 // syncs can land after a hand-made one with an older state, so tests wait
 // for what they need instead of syncing a fixed number of times.
-export async function until(a, b, p, check, arg = null, tries = 25) {
-  for (let i = 0; i < tries; i++) {
+// Gives up after `ms` (CI machines run games at 2-3 frames a second, so
+// it's generous) and throws, naming what it waited for.
+export async function until(a, b, p, check, arg = null, ms = 90000) {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
     if (await p.evaluate(check, arg)) return true
     await settle(a, b, 1)
     await p.waitForTimeout(100)
   }
-  return p.evaluate(check, arg)
+  if (await p.evaluate(check, arg)) return true
+  throw new Error(`until: still false after ${ms / 1000} s: ${String(check).slice(0, 160)}`)
 }
 
 // Two signed-in friends (Ann = uA, Bo = uB) sharing one pretend Firestore
