@@ -409,6 +409,76 @@ test('Blood Trail: hits start bleeding, zombies follow the drops, bandage stops 
   expect(r.cleared, JSON.stringify(r)).toEqual({ bleeding: false, drops: 0 })
 })
 
+// 2026-12-03: Molotov Cocktail (Molotov.js) - a thrown bottle breaks into a
+// pool of fire (the Flamethrower's ground fire) that sets zombies alight;
+// other players' pools light here from their player state.
+test('Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that burns zombies', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    for (let x = -4; x <= 4; x++) for (let z = 6; z <= 14; z++) bm.placeBlock(x, 0, z, 'cobblestone')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._raining = () => false
+    const m = s.molotov
+    const out = {}
+    // In the Shop and the crafting list.
+    out.shop = s.shop.constructor.name.length > 0 && typeof m.throw === 'function'
+    // Used from the hotbar: one bottle flies, one is used up.
+    s.inv.add({ kind: 'item', id: 'molotov', n: 2 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'molotov')
+    out.used = s.inv.useHeld()
+    out.flying = m.list.length
+    out.left = s.inv.selected()?.n
+    for (let i = 0; i < 40; i++) m.update(0.1)
+    out.landed = m.list.length
+    // A smash on the floor: fire all round, a zombie in the splash burns.
+    m.pools = []
+    s._groundFires = []
+    const z = s._makeZombie(100, 0.5, 1, 10.5, 1000, false)
+    z.burn = 0
+    m._smash(0.5, 1.2, 10.5)
+    out.fires = s._groundFires.length
+    out.burning = z.burn > 0
+    out.net = m.netState()
+    z.burn = 0
+    s._updateGroundFires(0.1)
+    out.poolBurns = z.burn > 0
+    // Another player's pool lights here, once.
+    s._groundFires = []
+    m.remote('p2', [[7, 0, 1, 8]])
+    out.remote = s._groundFires.length
+    s._groundFires = []
+    m.remote('p2', [[7, 0, 1, 8]])
+    out.again = s._groundFires.length
+    s.stop()
+    out.cleared = { list: m.list.length, pools: m.pools.length }
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.shop, JSON.stringify(r)).toBe(true)
+  expect(r.used, JSON.stringify(r)).toBe(true)
+  expect(r.flying, JSON.stringify(r)).toBe(1)
+  expect(r.left, JSON.stringify(r)).toBe(1)
+  expect(r.landed, JSON.stringify(r)).toBe(0)
+  expect(r.fires, JSON.stringify(r)).toBeGreaterThanOrEqual(10)
+  expect(r.burning, JSON.stringify(r)).toBe(true)
+  expect(r.net?.length, JSON.stringify(r)).toBe(1)
+  expect(r.poolBurns, JSON.stringify(r)).toBe(true)
+  expect(r.remote, JSON.stringify(r)).toBeGreaterThanOrEqual(10)
+  expect(r.again, JSON.stringify(r)).toBe(0)
+  expect(r.cleared, JSON.stringify(r)).toEqual({ list: 0, pools: 0 })
+})
+
 // 2026-10-31: traps - a shot Explosive Barrel blows up (and sets off the
 // one next to it), and cleared waves hand out traps.
 test('traps: explosive barrels chain, waves hand out traps', async ({ page }) => {

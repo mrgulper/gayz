@@ -85,3 +85,12 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Saved runs keep it (`dual` in saveRun/savedRun, restored in `_resumeRun`). Couch Co-op P2: never (`P2_USE` now also skips `p1Only`).
 - Guessed: every number above. Never tried online with a real guest. The left gun is the same model, not mirrored (pistols look fine).
 - Test: play "Dual Pistols: Second Scrapper gives a pistol per hand".
+
+## Molotov Cocktail (2026-12-03, seventh idea list #1)
+- `Molotov.js` (`survival.molotov`, cleared next to Snowballs). Item `molotov` (`ITEMS.molotov`, `molotov: true`, not "rare" for drop-confirm). From: Shop Items (`MOLOTOV_COST` 35, `p1Only`), Loot Chests (`MOLOTOV_CHEST_CHANCE` 30%, 1-2), crafting (2 from 1 glass + 1 Plant Fiber + 1 Zombie Goo), Camp Stand fair price 14.
+- Use from the hotbar (click / phone use button) -> `throw()`: bottle with a burning rag, arc like Snowballs (speed 20, gravity 15, cooldown 0.6 s). Breaks on a zombie (`hitZombieWith` 15) or a block; water = fizzle, no fire.
+- `_pool()` = `groundFire` on every cell within `POOL_R` 2.2 (so it's the Flamethrower's ground fire: burns zombies/bodies, catches wood, rain/water put it out). Alone/host: zombies in the splash get `burn` 4 s at once. `GROUND_FIRE_MAX` 24 means a pool plus flamethrower fire can push old patches out.
+- Servers: player state `mo` = my pools from the last `POOL_S` 9 s `[id, x, y, z]`; others `remote()` them (deduped per pid, ids start random each game) - the host's zombies burn in a guest's fire; Spectate sees pools. The bottle in flight isn't shown to others.
+- Fire doesn't hurt players (same as Flamethrower fire). Party modes + ring: refused with `molotovNotHere`.
+- Guessed: every number above. Never tried online with a real guest.
+- Test: zombies "Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that burns zombies".
