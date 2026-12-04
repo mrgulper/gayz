@@ -70,6 +70,7 @@ import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
 import { DownNotOut } from './DownNotOut.js'
+import { SurvivalSlide } from './SurvivalSlide.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -654,6 +655,9 @@ export class BuildSurvival {
     // Down, Not Out: a deadly hit knocks you down first (DownNotOut.js).
     if (!this.downed) this.downed = new DownNotOut(this)
     this.downed.clear()
+    // Slide: run + Crouch, and kick zombies on the way (SurvivalSlide.js).
+    if (!this.slide) this.slide = new SurvivalSlide(this)
+    this.slide.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1045,6 +1049,7 @@ export class BuildSurvival {
     this.ricochet?.clear()
     this.carAlarms?.clear()
     this.downed?.clear()
+    this.slide?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -2891,6 +2896,7 @@ export class BuildSurvival {
     this.loud?.update(dt)
     this.carAlarms?.update(dt)
     this.downed?.update(dt)
+    this.slide?.update(dt)
     this.trail?.update(dt)
     this.farm?.update()
     this.onboard?.update(dt)

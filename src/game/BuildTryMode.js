@@ -1490,11 +1490,13 @@ export class BuildTryMode {
     // moment, slowing down.
     const knock = this.knock
     // (Before slowing to a crouch: a slide starts from the run's speed.)
-    const runVel = this.dmMoves ? { x: this.vel.x, z: this.vel.z } : null
+    // Survival's slide (SurvivalSlide.js) is the same move, plus a kick.
+    const slider = this.dmMoves || (this.bm.survival?.active ? this.bm.survival.slide : null)
+    const runVel = slider ? { x: this.vel.x, z: this.vel.z } : null
     this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0) + (knock?.x || 0), grip, dt)
     this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0) + (knock?.y || 0), grip, dt)
     // A Deathmatch crouch slide (DeathmatchMoves.js) sets the speed itself.
-    const slide = this.dmMoves?.slide(this, dt, { crouch, run: runVel })
+    const slide = slider?.slide(this, dt, { crouch, run: runVel, sprint, busy: inLiquid || !!glide })
     if (slide) {
       this.vel.x = slide.x
       this.vel.z = slide.z
