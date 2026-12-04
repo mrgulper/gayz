@@ -1644,7 +1644,17 @@ test('Deathmatch: grappling hook', async ({ page }) => {
     const H = D.hook
     const p = s.bm.tryMode.pos
     out.ready = H.on && H.ready()
-    // A ray straight down onto the floor lands ON it.
+    // Up in the open sky above the arena (a random map can put a roof or
+    // a tree over the start - it caught the ray / my head; flaky until
+    // 2026-12-03), on one stone block I can stand on.
+    const bx = Math.floor(p.x)
+    const bz = Math.floor(p.z)
+    const by = Math.floor(p.y) + 25
+    for (let y = by; y <= by + 40; y++) for (let x = bx - 2; x <= bx + 2; x++) for (let z = bz - 2; z <= bz + 2; z++) if (s.bm.getBlockAt(x, y, z)) s.bm.removeBlock(x, y, z)
+    s.bm.placeBlock(bx, by, bz, 'stone')
+    p.set(bx + 0.5, by + 1, bz + 0.5)
+    s.bm.tryMode.vel?.set?.(0, 0, 0)
+    // A ray straight down onto the block lands ON it.
     const down = H._cast({ x: p.x, y: p.y + 10, z: p.z }, { x: 0, y: -1, z: 0 }, 40)
     out.castTop = !!down && down.top === true && Math.abs(down.y - p.y) < 3
     // Nothing in range: a miss, no cooldown.
