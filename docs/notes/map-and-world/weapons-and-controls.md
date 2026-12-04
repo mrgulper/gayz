@@ -94,3 +94,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Fire doesn't hurt players (same as Flamethrower fire). Party modes + ring: refused with `molotovNotHere`.
 - Guessed: every number above. Never tried online with a real guest.
 - Test: zombies "Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that burns zombies".
+
+## Incendiary Rounds (2026-12-03, seventh idea list #2)
+- `FireRounds.js` (`survival.fireRounds`, cleared next to Molotov). Item `fireRounds` (`ITEMS.fireRounds`, not "rare"). From: Shop Items (`FIRE_ROUNDS_COST` 40, `p1Only`), Loot Chests (`FIRE_ROUNDS_CHEST_CHANCE` 20%, x1), crafting (1 from 1 Ammo Box + 2 Zombie Goo), Camp Stand fair price 16.
+- Use from the hotbar -> `load()`: adds `magSize()` of the picked gun to `left` (doesn't add bullets - the next shots become fire). Refused for melee/bow/sling/lasso/Flamethrower (`fireGun()`), party modes and ring. Left-over rounds carry to other guns.
+- `shoot()` calls `take()` after the party/infection branches: orange streak along the shot (`streak`), hit zombies get `burn` 3 s (`ignite`). Bosses/bandits/animals: no fire. HUD ammo line adds " · Fire N" (`fireRoundsHud`).
+- Servers: guest hit carries `fire: 1` -> host `ignite`s (SurvivalNet); guest shows flames only. Others don't see the streak.
+- Saved runs: `fr`. Guessed: every number above. Never tried online with a real guest.
+- Test: zombies "Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire".

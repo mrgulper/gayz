@@ -36,6 +36,8 @@ export const RECIPES = [
   { id: 'healthpack', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 2 }, { item: 'plantFiber', n: 2 }] },
   { id: 'bandage', kind: 'item', n: 2, needs: [{ item: 'plantFiber', n: 2 }] },
   // Molotov Cocktail (Molotov.js): a bottle, a rag and something that burns.
+  // Incendiary Rounds (FireRounds.js): bullets dipped in goo.
+  { id: 'fireRounds', kind: 'item', n: 1, needs: [{ item: 'ammobox', n: 1 }, { item: 'zombieGoo', n: 2 }] },
   { id: 'molotov', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }, { item: 'zombieGoo', n: 1 }] },
   { id: 'ammobox', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }, { group: 'log', n: 1 }] },
   { id: 'catchTrap', kind: 'item', n: 2, needs: [{ group: 'log', n: 2 }, { group: 'stone', n: 2 }] },
