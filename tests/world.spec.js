@@ -4,6 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
 import { sampleLand, BIOMES } from '../src/game/OpenWorld.js'
+import { REALM_ANIMALS, realmWeights } from '../src/game/RealmAnimalKinds.js'
 
 // The editor's weather (BuildSky.js): rain and snow fall in the 3D world
 // (BuildWeather.js) instead of the old screen overlays - only the
@@ -1774,4 +1775,34 @@ test('rebuild the town: hire, help, finish, helpers and the save', async ({ page
     return [s.town.sites[0].st, s.town.sites[0].d, s.town.sites[0].blocks.length > 0]
   })
   expect(again).toEqual([2, 42, true])
+})
+
+// 2026-12-04: Heaven and the Demon Realm have their own 10 animals each,
+// and the farther in (higher up / deeper down) the rarer they get.
+test('Heaven and Demon Realm animals, rarer the farther in', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game.playBtn.click())
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate((REALM_ANIMALS) => {
+    const s = window.__game.buildMode.survival
+    const A = s.animals
+    const tp = window.__game.buildMode.tryMode.pos
+    const out = { built: [] }
+    for (const k of [...REALM_ANIMALS.heaven, ...REALM_ANIMALS.demon]) {
+      const a = A.spawn(k, tp.x + 3, tp.y, tp.z)
+      if (a?.group) out.built.push(k)
+      A.clear()
+    }
+    const pick = (y) => { const c = {}; for (let i = 0; i < 400; i++) { const k = A.kindAt(0, 0, false, y); c[k] = (c[k] || 0) + 1 } return c }
+    const rare = (c) => Object.entries(c).filter(([k]) => ['epic', 'legendary', 'mythic'].includes(A.constructor.rarityOf(k))).reduce((n, [, v]) => n + v, 0)
+    const h1 = pick(300); const h2 = pick(495); const d1 = pick(-310); const d2 = pick(-495)
+    out.heavenOnly = Object.keys({ ...h1, ...h2 }).every((k) => REALM_ANIMALS.heaven.includes(k))
+    out.demonOnly = Object.keys({ ...d1, ...d2 }).every((k) => REALM_ANIMALS.demon.includes(k))
+    out.higherRarer = rare(h2) > rare(h1) * 2 && rare(d2) > rare(d1) * 2
+    out.groundStillNormal = !REALM_ANIMALS.heaven.includes(A.kindAt(0, 0, false, 40))
+    return out
+  }, REALM_ANIMALS)
+  r.noCommonAtTop = realmWeights('heaven', 1).cloudSheep === 0
+  expect(r.built.length).toBe(20)
+  expect(r).toMatchObject({ heavenOnly: true, demonOnly: true, higherRarer: true, noCommonAtTop: true, groundStillNormal: true })
 })
