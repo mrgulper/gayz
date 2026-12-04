@@ -21,7 +21,9 @@ async function startRound(a, b) {
   // The host must see the guest first (alone, a bot can get the guest's
   // part - flaky until 2026-12-03).
   await until(a, b, a, () => window.__game.buildMode.survival.party._people().filter((p) => !p.bot).length >= 2)
-  await a.evaluate(() => { const pm = window.__game.buildMode.survival.party; pm.left = 0; pm.update(0.05) })
+  // Only skips the wait: on slow CI the round may have begun already, and
+  // left = 0 then ended it (and the end vote could switch modes; 2026-12-04).
+  await a.evaluate(() => { const pm = window.__game.buildMode.survival.party; if (pm.phase === 'wait') { pm.left = 0; pm.update(0.05) } })
   await until(a, b, b, () => window.__game.buildMode.survival.party.phase === 'play')
 }
 
