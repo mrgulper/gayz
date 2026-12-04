@@ -29,6 +29,8 @@ export default {
   downedTip: "¡Has caído! Mata a un zombi con tu pistola para levantarte: tienes 10 segundos.",
   downedCount: '¡CAÍDO! Mata a un zombi para levantarte: {n}',
   downedUp: '¡De pie otra vez!',
+  slideTip: "Consejo: mientras corres, pulsa Agacharse para deslizarte; deslízate contra un zombi para darle una patada.",
+  slideKickTip: "¡Patada deslizante! El zombi salió despedido y quedó aturdido un momento.",
   banditName: "Bandido",
   banditsComing: "¡BANDIDOS! Una banda armada viene hacia ti, vaciando Cofres de Botín por el camino.",
   banditsLooted: "¡Los bandidos vaciaron un Cofre de Botín!",

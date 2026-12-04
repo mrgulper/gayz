@@ -32,6 +32,8 @@ export default {
   downedTip: "你倒下了！用手枪杀死一只僵尸就能站起来 - 你只有10秒。",
   downedCount: '倒地！杀死一只僵尸才能站起来：{n}',
   downedUp: '你重新站起来了！',
+  slideTip: "提示：奔跑时按下蹲键可以滑铲——滑进僵尸就能把它踢开。",
+  slideKickTip: "滑铲踢！僵尸被踢飞了，还晕了一下。",
   banditName: "强盗",
   banditsComing: "强盗来了！一伙持枪的人正朝你走来，一路搜空战利品箱。",
   banditsLooted: "强盗搜空了一个战利品箱！",

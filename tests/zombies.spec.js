@@ -621,6 +621,91 @@ test('Car Alarms: shooting a parked car sets its alarm off and pulls zombies', a
   expect(r.total, JSON.stringify(r)).toBe(1)
 })
 
+// 2026-12-03: Slide (SurvivalSlide.js) - run + Crouch slides, and a
+// slide into a zombie kicks it: damage, knocked back, dazed. Not while down.
+test('Slide: run + Crouch slides, and sliding into a zombie kicks it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.settings.crouchMode = 'hold'
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    const clearZ = () => {
+      for (const z of [...s.zombies]) s._removeZombie(z)
+      s.zombies = []
+      s._toSpawn = 0
+    }
+    clearZ()
+    const out = {}
+    // Every message shown (others, like the Zombie Book's, can cover a tip).
+    const said = []
+    const msg = s._message.bind(s)
+    s._message = (text, ...rest) => { said.push(String(text)); return msg(text, ...rest) }
+    // A long floor high up; sprint along +x.
+    const cx = Math.floor(tm.pos.x) - 2
+    const cz = Math.floor(tm.pos.z)
+    const H = Math.floor(tm.pos.y) + 30
+    for (let x = cx - 1; x <= cx + 40; x++) for (let z = cz - 1; z <= cz + 1; z++) s._putBlock(x, H - 1, z, 'planks')
+    const run = () => {
+      bm._yaw = -Math.PI / 2
+      tm.pos.set(cx + 0.5, H, cz + 0.5)
+      tm.vel.set(0, 0, 0)
+      bm._keys.add('KeyW')
+      bm._keys.add('ShiftLeft')
+      for (let i = 0; i < 60; i++) { s.health = s.maxHealth; bm.update(1 / 30) }
+    }
+    run()
+    out.sprinting = tm.onGround && Math.hypot(tm.vel.x, tm.vel.z) > 6
+    out.tip = said.join(' | ')
+    // A zombie just ahead, then Crouch.
+    clearZ()
+    const z = s._makeZombie(7001, tm.pos.x + 1.6, H, tm.pos.z, 1000, false, null)
+    out.hp0 = z.health
+    bm._keys.add('KeyC')
+    s.health = s.maxHealth
+    bm.update(1 / 30)
+    out.slides = s.slide.sliding && Math.hypot(tm.vel.x, tm.vel.z) > 10
+    for (let i = 0; i < 8; i++) { s.health = s.maxHealth; bm.update(1 / 30) }
+    out.kicks = s.slide.kicks
+    out.hurt = out.hp0 - z.health
+    out.dazed = z.frozen > 0
+    out.kickTip = said.join(' | ')
+    for (let i = 0; i < 40; i++) { s.health = s.maxHealth; bm.update(1 / 30) }
+    out.ended = !s.slide.sliding
+    bm._keys.delete('KeyC')
+    // Knocked down: no slide.
+    clearZ()
+    run()
+    s.downed.active = true
+    bm._keys.add('KeyC')
+    bm.update(1 / 30)
+    out.downSlides = s.slide.sliding
+    s.downed.active = false
+    for (const k of ['KeyC', 'KeyW', 'ShiftLeft']) bm._keys.delete(k)
+    delete s._message
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  const j = JSON.stringify(r)
+  expect(r.sprinting, j).toBe(true)
+  expect(r.tip, j).toContain('slide')
+  expect(r.slides, j).toBe(true)
+  expect(r.kicks, j).toBe(1)
+  expect(r.hurt, j).toBeGreaterThan(0)
+  expect(r.dazed, j).toBe(true)
+  expect(r.kickTip, j).toContain('Slide kick')
+  expect(r.ended, j).toBe(true)
+  expect(r.downSlides, j).toBe(false)
+})
+
 // 2026-12-03: Down, Not Out (DownNotOut.js) - a deadly hit knocks you
 // down with a pistol; a kill gets you up, once a wave; time out = dead.
 test('Down, Not Out: a deadly hit knocks you down, a kill gets you back up', async ({ page }) => {

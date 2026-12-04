@@ -127,3 +127,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Tests that kill the player on purpose set `s.downed._usedWave = s.wave` first (play, specials).
 - Guessed: 10 s, 30%, x0.35, 1 s per hit, eye 0.55, once a wave. Never tried online or on a phone by hand.
 - Test: zombies "Down, Not Out: a deadly hit knocks you down, a kill gets you back up".
+
+## Slide (2026-12-03, seventh idea list #6)
+- `SurvivalSlide.js` (`survival.slide`, cleared next to Down, Not Out). Same move as Deathmatch's crouch slide (imports `SL_S`/`SL_SPEED`/`SL_MIN`/`SL_CD` from `DeathmatchMoves.js`). `BuildTryMode._walk` uses `dmMoves` if set, else `survival.slide` (passes `sprint` and `busy` = in water / skateboard-bike-sled glide).
+- Kick: zombies within KICK_R 1.3 (x size) in front, |dy| < 1.2, once a slide each: `hitZombieWith` KICK_DMG 30 + extra push KICK_PUSH 6 + `frozen` KICK_STUN 1.2 s (bosses: half push, 0.35x daze). Thud sound.
+- Tips: `slideTip` after 1.5 s of running, once per page load (module flag, no storage); `slideKickTip` first kick each run.
+- Off: party modes, dead, spectating (flying), `_ride`, knocked down.
+- Guessed: every number. Never tried online or on a phone by hand.
+- Test: zombies "Slide: run + Crouch slides, and sliding into a zombie kicks it".
