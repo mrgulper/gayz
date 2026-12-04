@@ -650,7 +650,24 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
       return s.inv.active >= 0
     }
     // A pool of water far off in the sky to dive in: 9 x 9, 6 deep.
-    const P = { x: 4000, y: 150, z: 4000 }
+    // Somewhere the random world is low (no mountain or building up at
+    // this height - they kept the test's own blocks out; flaky until
+    // 2026-12-03). The pool, the rocket pad and the pirate sea all fit.
+    const low = (c) => {
+      if (bm.world._plansOver(c.x - 50, c.z - 20, c.x + 130, c.z + 130).length) return false
+      for (let x = c.x - 50; x <= c.x + 130; x += 3) for (let z = c.z - 20; z <= c.z + 130; z += 3) {
+        const l = bm.world.landAt(x, z)
+        if (l && l.h > 110) return false
+      }
+      return true
+    }
+    let P = null
+    for (let k = 0; k < 64 && !P; k++) {
+      const c = { x: 4000 + (k % 8) * 400, y: 150, z: 4000 + Math.floor(k / 8) * 400 }
+      if (low(c)) P = c
+    }
+    out.lowSpot = !!P
+    if (!P) return out
     for (let x = -4; x <= 4; x++) for (let z = -4; z <= 4; z++) {
       bm.placeBlock(P.x + x, P.y - 7, P.z + z, 'stone')
       for (let y = P.y - 6; y < P.y; y++) bm.placeBlock(P.x + x, y, P.z + z, 'water')
@@ -688,7 +705,7 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
     s.reefs.clear()
     out.ruinGone = bm.getBlockAt(P.x + 1, P.y - 6, P.z + 1) === 'water' && bm.getBlockAt(P.x + 3, P.y - 7, P.z) === 'stone'
     // The ghost pirate ship: blocks on the water, pirates, the captain's chest.
-    const Q = { x: 4100, y: 150, z: 4100 }
+    const Q = { x: P.x + 100, y: 150, z: P.z + 100 }
     for (let x = -1; x <= 16; x++) for (let z = -5; z <= 5; z++) for (let y = Q.y - 4; y <= Q.y; y++) bm.placeBlock(Q.x + x, y, Q.z + z, 'water')
     // Random world: something can already be up where the masts go.
     for (let x = -1; x <= 16; x++) for (let z = -5; z <= 5; z++) for (let y = Q.y + 1; y <= Q.y + 11; y++) if (bm.getBlockAt(Q.x + x, y, Q.z + z)) bm.removeBlock(Q.x + x, y, Q.z + z)
@@ -772,14 +789,22 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
     tr.leave()
     out.jumpedOff = !tr.aboard
     // The Moon: a rocket, the trip, low gravity, space-suit zombies, home.
+    // (A free hotbar slot: the captain's random loot can fill it - then
+    // the rocket went to the backpack. Flaky until 2026-12-03.)
+    s.inv.hotbar[s.inv.hotbar.length - 1] = null
     s.inv.add({ kind: 'item', id: 'rocket', n: 1 })
     out.rocketPicked = pick('rocket')
     tm.pos.set(P.x - 30.5, P.y + 20, P.z + 0.5)
-    for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) bm.placeBlock(P.x - 30 + x, P.y + 19, P.z + z, 'stone')
+    // A pad with nothing over it (random land can reach up here).
+    for (let x = -8; x <= 8; x++) for (let z = -8; z <= 8; z++) {
+      bm.placeBlock(P.x - 30 + x, P.y + 19, P.z + z, 'stone')
+      for (let y = P.y + 20; y <= P.y + 32; y++) if (s._solid(P.x - 30 + x, y, P.z + z) || bm.getBlockAt(P.x - 30 + x, y, P.z + z)) bm.removeBlock(P.x - 30 + x, y, P.z + z)
+    }
     bm._yaw = Math.PI / 2
     s.inv.useHeld()
     out.rocketStands = !!s.moon.rocket && !s.inv.has('rocket')
     const rk = s.moon.rocket
+    if (!rk) return out
     tm.pos.set(rk.x + 1, rk.y, rk.z)
     out.launch = s.moon.use() && !!s.moon.trip
     for (let i = 0; i < 160 && s.moon.trip; i++) s.moon.update(0.05)
@@ -802,7 +827,7 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
     out.moonGone = !g.buildMode.getBlockAt(0, 300, 0)
     return out
   })
-  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+  expect(Object.keys(r).filter((k) => r[k] !== true).map((k) => `${k}=${r[k]}`)).toEqual([])
 })
 
 test('Sleds, hot springs, the Zombie Zoo and Floor is Lava', async ({ page }) => {

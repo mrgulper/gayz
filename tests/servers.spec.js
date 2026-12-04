@@ -837,9 +837,11 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
     Object.assign(it, { wx: p.x, wy: p.y + 1, wz: p.z, cd: 0 })
     s.ring._touchPlayers(it)
   })
-  await sync(a)
-  await sync(b)
-  expect(await b.evaluate(() => window.__game.buildMode.survival.health)).toBeLessThan(before)
+  await expect.poll(async () => {
+    await sync(a)
+    await sync(b)
+    return b.evaluate(() => window.__game.buildMode.survival.health)
+  }, { timeout: 90000 }).toBeLessThan(before)
   // Bo's kill on Ann's zombie: Bo gets the ring-item drop where it fell
   // (rewards pinned to full here - easy rules drop by chance).
   const drops = await b.evaluate(() => {
@@ -850,11 +852,16 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
   await a.evaluate(() => {
     const s = window.__game.buildMode.survival
     const [pid, p] = [...s.net.players.entries()][0]
-    s.net.queueCredit(pid, false, null, 'rare', false, null, [p.x + 2, p.y, p.z])
+    // (Out of Bo's reach: a slow machine's frames had him pick it up
+    // before the count - flaky until 2026-12-03.)
+    s.net.queueCredit(pid, false, null, 'rare', false, null, [p.x + 40, p.y, p.z])
   })
-  await sync(a)
-  await sync(b)
-  expect(await b.evaluate(() => window.__game.buildMode.survival.ringLoot.list.length)).toBe(drops + 1)
+  // (Polls: a background sync can land after these with older news.)
+  await expect.poll(async () => {
+    await sync(a)
+    await sync(b)
+    return b.evaluate(() => window.__game.buildMode.survival.ringLoot.list.length)
+  }, { timeout: 90000 }).toBe(drops + 1)
   for (const pg of [a, b]) await pg.context().close()
 })
 

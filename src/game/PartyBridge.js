@@ -80,6 +80,8 @@ export function layout(seed) {
 // side to side from the lane's middle, v = along it from the start
 // cliff's back, y = its feet); solid(cu, y, cv) asks the lane's cells.
 // Returns 'wait', 'walk', 'saved' or 'fell'. Changes z.
+export const STUCK_S = 8
+
 export function stepZombie(z, dt, solid, L, rnd = Math.random) {
   if (z.wait > 0) {
     z.wait -= dt
@@ -149,7 +151,15 @@ export function stepZombie(z, dt, solid, L, rnd = Math.random) {
       } else z.du += (rnd() - 0.5) * 2
     } else z.v = nv
   }
-  return z.v >= L.save ? 'saved' : 'walk'
+  if (z.v >= L.save) return 'saved'
+  // Stuck (a wall two high on a bot's bridge, lined up on it forever):
+  // after STUCK_S with no headway it gives up and drops off, so the
+  // round can still end early (2026-12-03).
+  if (!(z.v < (z.bestV ?? -1) + 0.05)) {
+    z.bestV = z.v
+    z.stuckT = 0
+  } else if ((z.stuckT = (z.stuckT || 0) + dt) > STUCK_S) return 'fell'
+  return 'walk'
 }
 
 // The zombies in the sync: 7 letters each (lane, slot, side, along x2,
