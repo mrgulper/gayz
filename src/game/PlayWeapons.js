@@ -18,7 +18,8 @@
 // burn     seconds a zombie keeps burning after the Flamethrower hits it
 // pierce   zombies one shot goes through (Crossbow bolt, AWP round)
 // slow     seconds a Void Ripper hit slows a zombie down
-// cleave   zombies one Tomahawk swing can hit at once
+// cleave   zombies one Tomahawk swing (or Chainsaw tick) can hit at once
+// saw      the Chainsaw: loud, never thrown
 // fuel     shows a fuel tank instead of bullets (mag = one tank)
 // scope    aiming looks through a scope zoomed this many times
 //          (BuildTryMode._updateScope)
@@ -87,6 +88,12 @@ export const PLAY_WEAPONS = {
   // no damage. A click throws the loop (PlayLasso.js): a zombie it catches
   // is tangled, dragged as you walk, and yanked in on the next click; an
   // animal it catches is caught like with a Catch Trap. Never players.
+  // Chainsaw - made up, an orange petrol saw (2026-12-05, ninth idea list
+  // #2). Hold fire to keep cutting: every tick hits up to `cleave` zombies
+  // in front of you. Runs on fuel like the Flamethrower (one tank is ~10 s
+  // of cutting) and is LOUD (LoudGuns.js) - zombies hear it. Bought once
+  // in Shop > Weapons. Numbers are guesses.
+  chainsaw: { damage: 16, rate: 0.1, auto: true, mag: 100, reserve: 300, reload: 2.5, range: 2.4, melee: true, saw: true, cleave: 4, fuel: true },
   lasso: { damage: 0, rate: 0.5, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 16, lasso: true },
 }
 
@@ -103,7 +110,7 @@ export const COMING_SOON_WEAPONS = new Set(['crossbow', 'launcher', 'minigun', '
 // price (a guess). Owned ones live in game.shopCosmetics like every other
 // Shop buy (so Cloud Save carries them). Until bought they show locked
 // with an "In the Shop" tag in the weapon picker and Inventory > Weapons.
-export const SHOP_WEAPONS = { boomerang: 15000 }
+export const SHOP_WEAPONS = { boomerang: 15000, chainsaw: 8000 }
 export const ownsWeapon = (id) => !(id in SHOP_WEAPONS) || ownsShopCosmetic(id)
 export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id) && ownsWeapon(id)
 

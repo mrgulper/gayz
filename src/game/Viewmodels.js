@@ -56,7 +56,7 @@ const WEAPON_MODELS = {
 }
 
 // Weapons with no model file: built from blocks here instead.
-const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso, bow: makeBow }
+const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso, bow: makeBow, chainsaw: makeChainsaw }
 
 // The Boomerang (2026-11-29): a carved wooden V standing up (held like a
 // blade, and its shape shows in the side-on pictures), a blue band painted
@@ -190,6 +190,52 @@ function makeBow() {
     fin.rotation.z = r
     group.add(fin)
   }
+  group.traverse((o) => {
+    if (o.isMesh) {
+      o.castShadow = false
+      o.frustumCulled = false
+    }
+  })
+  return group
+}
+
+// The Chainsaw (2026-12-05, ninth idea list #2): an orange engine body
+// with a top handle and a back grip, and a long steel guide bar out front
+// with a dark chain round it (little teeth on top). Bar along -z like a
+// gun's muzzle; the back sits about a fifth of its length behind the
+// origin like every other weapon.
+function makeChainsaw() {
+  const group = new THREE.Group()
+  const orange = new THREE.MeshStandardMaterial({ color: 0xe8742a, roughness: 0.6, metalness: 0.05 })
+  const dark = new THREE.MeshStandardMaterial({ color: 0x2b2b2e, roughness: 0.8, metalness: 0.1 })
+  const steel = new THREE.MeshStandardMaterial({ color: 0xa8adb3, roughness: 0.35, metalness: 0.7 })
+  const chain = new THREE.MeshStandardMaterial({ color: 0x4a4a4e, roughness: 0.5, metalness: 0.6 })
+  const box = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat)
+    m.position.set(x, y, z)
+    group.add(m)
+    return m
+  }
+  // The engine body and its dark side cover.
+  box(0.12, 0.13, 0.22, orange, 0, 0, 0.03)
+  box(0.126, 0.05, 0.12, dark, 0, -0.035, 0.05)
+  // Top handle: a bar on two posts.
+  box(0.03, 0.03, 0.17, dark, 0, 0.12, 0.02)
+  box(0.03, 0.06, 0.03, dark, 0, 0.08, -0.05)
+  box(0.03, 0.06, 0.03, dark, 0, 0.08, 0.09)
+  // Back grip and the pull-start knob.
+  box(0.04, 0.05, 0.08, dark, 0, -0.01, 0.17)
+  box(0.02, 0.02, 0.03, dark, 0.07, 0.03, 0.06)
+  // The guide bar, the chain round it and its teeth.
+  const BAR_FROM = -0.08
+  const BAR_TO = -0.56
+  const len = BAR_FROM - BAR_TO
+  const mid = (BAR_FROM + BAR_TO) / 2
+  box(0.018, 0.07, len, steel, 0, -0.01, mid)
+  box(0.026, 0.012, len, chain, 0, 0.031, mid)
+  box(0.026, 0.012, len, chain, 0, -0.051, mid)
+  box(0.026, 0.094, 0.014, chain, 0, -0.01, BAR_TO - 0.007)
+  for (let z = BAR_FROM - 0.03; z > BAR_TO; z -= 0.045) box(0.03, 0.012, 0.014, steel, 0, 0.042, z)
   group.traverse((o) => {
     if (o.isMesh) {
       o.castShadow = false

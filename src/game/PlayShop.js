@@ -28,6 +28,7 @@
 import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
+import { GOGGLES_COST } from './NightVision.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -65,6 +66,8 @@ export const SHOP_ITEMS = [
   { id: 'fishingRod', cost: ROD_COST, item: 'fishingRod' },
   // The Bug Net (BugNet.js) - Player 1's only (not Couch Co-op's shop).
   { id: 'bugNet', cost: NET_COST, item: 'bugNet', p1Only: true },
+  // Night Vision Goggles (NightVision.js) - Player 1's only.
+  { id: 'nightGoggles', cost: GOGGLES_COST, item: 'nightGoggles', p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [

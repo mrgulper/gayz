@@ -161,6 +161,7 @@ import { GooDisguise } from './GooDisguise.js'
 import { LegShots } from './LegShots.js'
 import { LoudGuns } from './LoudGuns.js'
 import { Blackout } from './Blackout.js'
+import { NightVision, GOGGLES_CHEST_CHANCE } from './NightVision.js'
 import { BloodTrail } from './BloodTrail.js'
 import { DUAL, DUAL_CHEST_CHANCE, DualPistols } from './DualPistols.js'
 import { CampFarm } from './CampFarm.js'
@@ -624,6 +625,9 @@ export class BuildSurvival {
     // Blackout Nights + the flashlight (Blackout.js).
     if (!this.blackout) this.blackout = new Blackout(this)
     this.blackout.reset()
+    // Night Vision Goggles (NightVision.js): off, battery full.
+    if (!this.goggles) this.goggles = new NightVision(this)
+    this.goggles.reset()
     this._wornSeen = null
     // Your last seconds, played back slowly when you die (DeathReplay.js).
     if (!this.replay) this.replay = new DeathReplay(this)
@@ -1033,6 +1037,7 @@ export class BuildSurvival {
     this.events?.clear()
     this.bloodMoon?.reset()
     this.blackout?.reset()
+    this.goggles?.reset()
     this.replay?.clear()
     this.survivors?.clear()
     this.disguise?.clear()
@@ -1954,6 +1959,8 @@ export class BuildSurvival {
     if (Math.random() < CHEST_POTION_CHANCE) give({ kind: 'item', id: POTION_IDS[Math.floor(Math.random() * POTION_IDS.length)], n: 1 })
     if (Math.random() < CHEST_JETPACK_CHANCE && !bag.has('jetpack')) give({ kind: 'item', id: 'jetpack', n: 1 })
     if (Math.random() < CHEST_JET_FUEL_CHANCE && bag.has('jetpack')) give({ kind: 'item', id: 'jetFuel', n: 1 })
+    // Now and then Night Vision Goggles (NightVision.js) - Player 1's only.
+    if (bag === this.inv && Math.random() < GOGGLES_CHEST_CHANCE && !bag.has('nightGoggles')) give({ kind: 'item', id: 'nightGoggles', n: 1 })
     // Rarely the Shrink Ray (ShrinkRay.js) - Player 1's only.
     if (bag === this.inv && this.shrinkRay?.roll(bag, SHRINK_CHEST_CHANCE)) give({ kind: 'item', id: 'shrinkRay', n: 1 })
     if (Math.random() < CHEST_FIND_CHANCE) {
@@ -2088,6 +2095,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
     else if (code === getKeyFor('drone')) this.drone?.toggle()
     else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
+    else if (code === getKeyFor('nightVision')) this.goggles?.toggle()
     else if (code === getKeyFor('bandage')) this.trail?.bandage()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
   }
@@ -2764,6 +2772,7 @@ export class BuildSurvival {
     this.emotes?.update(dt)
     this.bloodMoon?.syncLook()
     this.blackout?.frame(dt)
+    this.goggles?.frame(dt)
     this.trail?.frame(playing ? dt : 0)
     if (!this.bm.menuOpen) this._updateFires(dt)
     if (net && !net.isHost) {

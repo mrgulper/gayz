@@ -288,10 +288,10 @@ const SCOPE_AT = 0.8
 const RECOIL_SPRING = 260
 const RECOIL_DAMP = 27
 const RECOIL_MAX = 1.4
-const RECOIL_KICK = { bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
+const RECOIL_KICK = { chainsaw: 5, bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
 const RECOIL_KICK_DEFAULT = 22
 // No flash or smoke from these (no gunpowder).
-const NO_MUZZLE_FX = new Set(['bow', 'crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
+const NO_MUZZLE_FX = new Set(['chainsaw', 'bow', 'crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
 // The Void Ripper's muzzle flash is purple.
 const VOID_FLASH = 0xc58bff
 // Inspect Weapon (X by default): the gun turns to show its side at an
@@ -1854,7 +1854,7 @@ export class BuildTryMode {
   // True when aiming should zoom: a gun (not the knife or tomahawk, not a
   // block or item) is in your hand.
   aimZooms() {
-    return !!this._gun?.visible && !this._gun2 && !/melee|knife|tomahawk|boomerang/i.test(this._gunId || '')
+    return !!this._gun?.visible && !this._gun2 && !/melee|knife|tomahawk|boomerang|chainsaw/i.test(this._gunId || '')
   }
 
   // A gun with a scope is in your hand.

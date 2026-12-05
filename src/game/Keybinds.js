@@ -70,6 +70,9 @@ export const ACTIONS = [
   // Use a Bandage to stop a Blood Trail (BloodTrail.js, 2026-12-03). T
   // is only the Map Editor's Try Map key otherwise.
   { id: 'bandage', defaultKey: 'KeyT', labelKey: 'actionBandage' },
+  // Night Vision Goggles on / off (NightVision.js, 2026-12-05). N is
+  // only the Map Editor's mirror key otherwise.
+  { id: 'nightVision', defaultKey: 'KeyN', labelKey: 'actionNightVision' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

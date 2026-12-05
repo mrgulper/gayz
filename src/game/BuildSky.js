@@ -57,6 +57,7 @@ import { SkyLightning } from './SkyLightning.js'
 import { WeatherScreen } from './WeatherScreen.js'
 import { Disasters, DISASTERS, IMPACTS } from './Disasters.js'
 import { luck } from './Luck.js'
+import { nightVisionK, NV_LIGHT, NV_GLARE, NV_CUT_OUT } from './NightVision.js'
 
 // Birds don't sing to you underground (block height; the ground is ~0).
 const BIRD_MIN_Y = -8
@@ -861,9 +862,14 @@ export class BuildSky {
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
     // Deathmatch Lights Out (arenaDark 0-1, DeathmatchNight.js): much less
     // light (BuildMode brings a dark fog in too).
-    const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0)
-    const lightMult = d.light * (1 + flash * 1.6) * lo
+    // Night Vision Goggles (NightVision.js) see through most of a power
+    // cut's dark and light up nights and caves (a little glare by day).
     const bm = this.bm
+    const nv = nightVisionK(bm)
+    const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0) * (1 - NV_CUT_OUT * nv)
+    const gloom = nv > 0 ? Math.max(this.nightAmount(), bm._caveDark || 0, this.powerOut || 0) : 0
+    const nvBoost = 1 + nv * (NV_GLARE + (NV_LIGHT - NV_GLARE) * gloom)
+    const lightMult = d.light * (1 + flash * 1.6) * lo * nvBoost
     // Puddles, water and far haze mirror this colour (BlockChunks).
     bm._chunks?.fx.sky.value.copy(this._sky)
     // Clear days are clear to the edge (2026-10-25, Gaymi: far buildings
@@ -879,7 +885,7 @@ export class BuildSky {
     const real = bm.look?.realLight
     if (bm._hemiLight) bm._hemiLight.intensity = this._hemiBase * this._light * lightMult * (real ? 0.78 : 1)
     if (bm._sunLight) {
-      bm._sunLight.intensity = this._sunBase * this._light * d.light * lo * (real ? 1.35 : 1)
+      bm._sunLight.intensity = this._sunBase * this._light * d.light * lo * nvBoost * (real ? 1.35 : 1)
       if (this._sunColor) bm._sunLight.color.copy(this._sunColor)
       if (real) bm._sunLight.color.multiply(this._a.setRGB(1, 0.95, 0.86))
       if (blood > 0.001) bm._sunLight.color.lerp(BLOOD_LIGHT, blood * 0.7)

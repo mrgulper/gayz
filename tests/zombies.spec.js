@@ -2779,6 +2779,145 @@ test('Blackout Nights: power cut, flashlight battery, zombies follow the beam', 
   })
 })
 
+// Night Vision Goggles (2026-12-05, ninth idea list #1): an item you put
+// on to see in the dark - more world light, the dark fog pushed back, a
+// green screen; a battery; zombies in a blackout still can't see you.
+test('Night Vision Goggles: on from the hotbar, light up the dark, battery', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    const G = s.goggles
+    const out = {}
+    // None in the bag: the key says where to get them.
+    out.noneFirst = G.toggle() === false && G.on === false
+    // On from the hotbar (never used up).
+    s.inv.add({ kind: 'item', id: 'nightGoggles', n: 1 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'nightGoggles')
+    out.used = s.inv.useHeld() === true && G.on === true && s.inv.has('nightGoggles')
+    for (let i = 0; i < 20; i++) G.frame(0.05)
+    out.k = G.k > 0.9
+    out.screen = document.getElementById('nv-screen')?.classList.contains('on') && document.body.classList.contains('nv-on')
+    out.bar = document.getElementById('nv-bar')?.classList.contains('on')
+    out.keyText = document.querySelector('#nv-bar .nv-key')?.textContent.includes('N')
+    // A blackout: the goggles light the world up and push the fog back.
+    s.blackout.start()
+    for (let i = 0; i < 40; i++) s.blackout.frame(0.05)
+    const k = G.k
+    G.k = 0
+    bm.sky._easeLook(0)
+    bm._applyViewDistance()
+    const dark = { hemi: bm._hemiLight.intensity, fog: bm.scene.fog.far }
+    G.k = 1
+    bm.sky._easeLook(0)
+    bm._applyViewDistance()
+    out.brighter = bm._hemiLight.intensity > dark.hemi * 1.5
+    out.fogBack = bm.scene.fog.far > dark.fog * 1.5
+    G.k = k
+    // No light: a far zombie still can't see you.
+    const p = s.bodyPos()
+    const far = s._extraZombie(p.x + 20, p.y, p.z, null)
+    far.x = p.x + 20; far.z = p.z; far.seenAt = null; far.heard = 0
+    out.stillHidden = !!s.blackout.target(far, { x: p.x, y: p.y, z: p.z, remote: null })?.idle
+    // The battery drains, and a flat one turns them off; off, it charges.
+    const before = G.battery
+    G.frame(1)
+    out.drains = G.battery < before
+    G.battery = 0.001
+    G.frame(0.5)
+    out.flat = G.on === false
+    G.frame(5)
+    out.charges = G.battery > 0.01
+    // The key toggles too; off again with a second press.
+    G.battery = 1
+    out.keyOn = G.toggle() === true && G.on === true
+    out.keyOff = G.toggle() === true && G.on === false
+    // Party modes: off.
+    G.toggle()
+    s.party = {}
+    G.frame(0.05)
+    out.partyOff = G.on === false
+    s.party = null
+    // Stopping clears it.
+    G.on = true
+    s.stop()
+    out.cleared = G.on === false && G.k === 0 && !document.body.classList.contains('nv-on')
+    g._exitBuildMode()
+    return out
+  })
+  expect(r).toEqual({
+    noneFirst: true, used: true, k: true, screen: true, bar: true, keyText: true, brighter: true, fogBack: true,
+    stillHidden: true, drains: true, flat: true, charges: true, keyOn: true, keyOff: true, partyOff: true, cleared: true,
+  })
+})
+
+// The Chainsaw (2026-12-05, ninth idea list #2): a Shop weapon; each tick
+// of the held trigger cuts every zombie in front (up to 4), burns fuel and
+// is loud - far zombies hear it.
+test('Chainsaw: bought in the Shop, cuts several zombies at once, burns fuel, loud', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) if (x || z) bm.placeBlock(x, 0, z, 'grass', true)
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    const out = {}
+    const had = g.shopCosmetics?.chainsaw
+    if (g.shopCosmetics) delete g.shopCosmetics.chainsaw
+    // Locked until bought.
+    s._pickWeapon('chainsaw')
+    out.locked = s.weaponId !== 'chainsaw'
+    if (!g.shopCosmetics) g.shopCosmetics = {}
+    g.shopCosmetics.chainsaw = 1
+    s._pickWeapon('chainsaw')
+    out.picked = s.weaponId === 'chainsaw' && s.weapon.saw === true
+    out.fuelTank = s.mag === 100
+    // Three zombies right in front, one far off to the side.
+    const zs = [[0.5, 2.2], [1.1, 2.3], [-0.1, 2.4]].map(([x, z], i) => s._makeZombie(900 + i, x, 1, z, 1000, false))
+    const far = s._makeZombie(990, 20.5, 1, 0.5, 1000, false)
+    far.heard = 0
+    s._nextShotAt = 0
+    bm.camera.updateMatrixWorld()
+    out.fired = s.tryFire() === true
+    out.cut = s.shoot() === true
+    out.allHit = zs.filter((z) => z.health < 1000).length
+    out.fuelUsed = s.mag === 99
+    out.heard = far.heard > 0
+    // Never thrown, even while aiming.
+    bm.tryMode.aiming = true
+    s.throws.clear()
+    s.shoot()
+    out.notThrown = (s.throws.list?.length || 0) === 0
+    bm.tryMode.aiming = false
+    s.stop()
+    if (had) g.shopCosmetics.chainsaw = had
+    else delete g.shopCosmetics.chainsaw
+    g._exitBuildMode()
+    return out
+  })
+  expect(r).toEqual({ locked: true, picked: true, fuelTank: true, fired: true, cut: true, allHit: 3, fuelUsed: true, heard: true, notThrown: true })
+})
+
 // Leg Shots (2026-12-03, sixth idea list #3): a gun hit on a zombie's legs
 // does a bit less damage, but enough leg damage makes it fall and crawl -
 // slow, low, synced to server guests; guests' leg hits reach the host.

@@ -26,6 +26,7 @@ export const WEAPON_LIST = [
   { id: 'slingshot', name: 'Slingshot' },
   { id: 'lasso', name: 'Lasso' },
   { id: 'bow', name: 'Bow' },
+  { id: 'chainsaw', name: 'Chainsaw' },
 ]
 
 // One copy of every gun model. The game is built before the GLBs finish
