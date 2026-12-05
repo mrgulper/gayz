@@ -3637,3 +3637,45 @@ body.play-photo #bandit-card { display: none !important; }
   font-weight: 800; font-size: clamp(18px, 4vw, 30px); color: #8a6a3a; text-align: center; white-space: nowrap;
 }
 body.play-photo #pf-splat { display: none !important; }
+
+/* Word Scramble (PartyScramble.js, 2026-12-04): the same width and look as
+   Draw & Guess's card, on the page over the phone's touch layer (17) and
+   under the pause menu (20). Fixed heights everywhere so nothing jumps as
+   tiles are used or people solve it. */
+#ws-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+#ws-card.ws-shake { animation: ws-shake 0.35s; }
+@keyframes ws-shake { 25% { margin-left: -8px; } 50% { margin-left: 8px; } 75% { margin-left: -4px; } }
+#ws-card .ws-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#ws-card .ws-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#ws-card .ws-answer { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; min-height: 40px; }
+#ws-card .ws-slot {
+  width: 34px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
+  border-bottom: 3px solid rgba(255, 255, 255, 0.6); font: 800 24px/1 system-ui, sans-serif;
+}
+#ws-card .ws-slot.ws-right { color: #7be08a; border-color: #4fb85a; }
+#ws-card .ws-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 46px; }
+#ws-card .ws-tile {
+  width: 42px; height: 46px; padding: 0; font: 800 22px/1 system-ui, sans-serif; color: #3b2a14;
+  background: #f3e2b8; border: 2px solid #9a6b35; border-radius: 8px; cursor: pointer; box-shadow: 0 3px 0 #9a6b35;
+}
+#ws-card .ws-tile.ws-used { opacity: 0.25; box-shadow: none; }
+#ws-card .ws-tile.ws-hint { border-color: #f2c84b; box-shadow: 0 0 0 3px #f2c84b, 0 3px 0 #9a6b35; }
+#ws-card .ws-tile:disabled { cursor: default; }
+#ws-card .ws-tools { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+#ws-card .ws-tools button {
+  min-height: 34px; min-width: 96px; padding: 0 14px; font: 700 14px/1 system-ui, sans-serif; color: #fff;
+  background: #3a74e0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 17px; cursor: pointer;
+}
+#ws-card .ws-feed { margin-top: 6px; min-height: 1.3em; font: 600 13px/1.3 system-ui, sans-serif; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ws-card .ws-tip { margin-top: 4px; font-size: 13px; opacity: 0.8; min-height: 1.2em; }
+@media (max-width: 600px) {
+  #ws-card { padding: 8px 10px 10px; }
+  #ws-card .ws-slot { width: 28px; height: 34px; font-size: 20px; }
+  #ws-card .ws-tile { width: 36px; height: 42px; font-size: 19px; }
+}
+body.play-photo #ws-card { display: none !important; }

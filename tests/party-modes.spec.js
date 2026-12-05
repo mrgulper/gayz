@@ -5606,3 +5606,99 @@ test('Pie Fight', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Word Scramble (2026-12-04, PartyScramble.js): mixed-up letters, tap
+// (or type) them in order; first to solve gets 3, second 2, then 1; 8
+// words, most points wins.
+test('Word Scramble', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'wordScramble'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const W = pm.ext
+    out.made = !!W && s.cfg.noZombies && W.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 320
+    const h = pm.home
+    const me = pm.myId
+    out.floor = /wool|planks/.test(s.bm.getBlockAt(h.x, Y, h.z)) && s.bm.getBlockAt(h.x + 9, Y + 1, h.z) === 'oakfence'
+    out.ring = W.order.length >= 2 && W.spotOf(me) >= 0 && W.speed() === 0 && W.picks.length === 8
+    out.noBlocks = W.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 2, h.z + 2, 'oakplanks')
+    // Ready -> the first word; my tiles are its letters, mixed.
+    W.subLeft = 0
+    pm.update(0.05)
+    out.word = W.sub === 'word' && W.n === 1 && W.word.length >= 4
+    out.mixed = W.tiles.length === W.word.length && W.tiles.join('') !== W.word && [...W.tiles].sort().join('') === [...W.word].sort().join('')
+    s.update(0.05)
+    const card = document.getElementById('ws-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelectorAll('.ws-tile').length === W.tiles.length
+    // Keep the bots out of the way while I spell.
+    for (const b of pm.bots.values()) b.wsAt = 999
+    // A wrong spelling: cleared, no points.
+    const rev = [...W.tiles.keys()]
+    let last = ''
+    for (const i of rev) last = W.pick(i)
+    out.wrong = last === 'wrong' && W.picked.length === 0 && !(me in W.solved)
+    // Back takes one away.
+    W.pick(0)
+    W.back()
+    out.back = W.picked.length === 0
+    // Typing picks the matching tile (and the game doesn't get the key).
+    const ch = W.word[0]
+    const ev = new KeyboardEvent('keydown', { key: ch, code: `Key${ch.toUpperCase()}`, bubbles: true, cancelable: true })
+    window.dispatchEvent(ev)
+    out.typed = W.picked.length === 1 && W.tiles[W.picked[0]] === ch && ev.defaultPrevented
+    W.picked = []
+    // Spell it right: first = 3 points.
+    const used = new Set()
+    for (const c of W.word) {
+      const i = W.tiles.findIndex((x, k) => x === c && !used.has(k))
+      used.add(i)
+      last = W.pick(i)
+    }
+    out.right = last === 'right' && W.solved[me] === 3 && pm.score[me] === 3 && W.rest > 0
+    out.noMore = W.pick(0) === ''
+    // A guest solving the same word: second = 2; repeats / old words ignored.
+    W.order.push('gst1')
+    W.remoteHit({ id: 'w1', by: 'gst1' })
+    W.remoteHit({ id: 'w1', by: 'gst1' })
+    W.remoteHit({ id: 'w5', by: 'gst2' })
+    W.remoteHit({ id: 'zzz', by: 'gst1' })
+    out.guest = W.solved.gst1 === 2 && pm.score.gst1 === 2 && !('gst2' in W.solved)
+    // Chat: a solver can't post the word.
+    out.chat = W.chatGuess(`it's ${W.word}`) === true && W.chatGuess('hello') === false
+    // After REST_S the word is shown, then the next one comes.
+    for (let i = 0; i < 200 && W.sub === 'word'; i++) pm.update(0.05)
+    out.reveal = W.sub === 'reveal'
+    for (let i = 0; i < 200 && W.sub === 'reveal'; i++) pm.update(0.05)
+    out.next = W.sub === 'word' && W.n === 2 && W.tiles.join('') !== '' && W.picked.length === 0
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot())).x
+    const word2 = W.word
+    W.apply({ ...snap, wn: 1 })
+    out.applyWord = W.n === 1
+    W.apply(snap)
+    out.apply = W.word === word2 && W.sub === 'word' && W.picks.length === 8
+    W.apply({ wo: '<bad>,ok1', ws: 'nope', wn: 99, wv: { '!!': 3, ok1: 50 } })
+    out.badSnap = W.order.join() === 'ok1' && W.sub === 'ready' && W.n === 8 && W.solved.ok1 === 3 && !('!!' in W.solved)
+    W.apply(snap)
+    // Bots solve on their own; the round ends after 8 words.
+    for (let i = 0; i < 6000 && pm.phase === 'play'; i++) pm.update(0.05)
+    out.done = pm.phase === 'end' && W.n === 8
+    out.bots = [...pm.bots.keys()].some((id) => (pm.score[id] || 0) > 0)
+    out.hud = W.startText().length > 20 && /pts/.test(W.hud())
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cardGone = !document.getElementById('ws-card')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

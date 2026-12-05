@@ -74,6 +74,7 @@ const MODE_KEYS = {
   relayRace: 'topBarModeRelayRace',
   fishingDerby: 'topBarModeFishingDerby',
   hotDogContest: 'topBarModeHotDogContest',
+  wordScramble: 'topBarModeWordScramble',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).
