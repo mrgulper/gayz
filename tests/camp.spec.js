@@ -2691,3 +2691,70 @@ test('Weather Forecast board: shows the coming weather, and it comes true', asyn
   })
   expect(r).toEqual({ built: true, random: true, near: true, plan: 'clear@0,drizzle@65,veryLightRain@125,lightRain@185', cameTrue: true, drawn: true, open: true, warned: true, synced: true, words: true })
 })
+
+// 2026-12-05 eighth idea list #5: the camp Horseshoes pit - toss at the
+// stake vs two bots, ringer 3, close 1, a win pays coins (3 a day).
+test('Horseshoes: ringer 3, close 1, bots take turns, a win pays, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.shoes; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const S = s.camp.shoes
+    const L = S.lib
+    localStorage.removeItem(L.SHOE_KEY)
+    const out = { built: !!S?.group }
+    const mid = S._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = S.near()
+    const st = L.STAKE
+    out.rings = L.scoreAt(st.x, st.y) === 3 && L.scoreAt(st.x + L.RINGER + 2, st.y) === 1 && L.scoreAt(st.x, st.y + L.CLOSE + 2) === 0
+    const on = L.landAt(0, L.PERFECT)
+    out.perfect = Math.abs(on.x - st.x) < 0.01 && Math.abs(on.y - st.y) < 0.01
+    out.sways = L.aimAt(0.3) !== L.aimAt(1.1) && L.powerAt(0) === 0 && Math.abs(L.powerAt(1.2) - 1) < 0.01
+    out.open = S.use() === true && !!document.querySelector('#camp-screen .shoe-canvas')
+    const G = S.last
+    // Two taps: aim, then power (throws).
+    G.tap()
+    out.twoTaps = G.phase === 'power'
+    // Play it out: I ring every shoe, the bots always miss.
+    const coins = s.coins
+    let guard = 0
+    while (G.phase !== 'done' && guard++ < 200) {
+      if (G.phase === 'aim' || G.phase === 'power') G.tossMe(0, L.PERFECT)
+      else if (G.phase === 'bot') {
+        G.skill.rusty = G.skill.moss = 0
+        G.phase = 'bot'
+        const who = G.order[G.turn]
+        const was = G.score[who]
+        G.botToss(true)
+        G.score[who] = was // the bots score nothing in this test
+      } else G.step(1)
+    }
+    out.turns = G.order.length === 3 && G.inning === L.INNINGS + 1
+    out.win = G.phase === 'done' && G.result === 'win' && G.score.me === L.INNINGS * L.SHOES * 3 && s.coins > coins && G.paid === L.WIN_COINS
+    const v = L.loadShoes()
+    out.saved = v.wins === 1 && v.ringers === L.INNINGS * L.SHOES && v.paid === 1
+    // A close one = 1.
+    G.again()
+    out.close = G.tossMe(0, L.PERFECT + (L.RINGER + 4) / 320) === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.SHOE_KEY, '{"wins":-4,"paid":99,"day":5}')
+    const c = L.loadShoes()
+    out.clamp = c.wins === 0 && c.paid === L.PAID_WINS && c.day === ''
+    localStorage.setItem(L.SHOE_KEY, '<b>')
+    out.broken = L.loadShoes().wins === 0
+    localStorage.removeItem(L.SHOE_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

@@ -51,6 +51,7 @@ import { CampForecast } from './CampForecast.js'
 import { CampDarts } from './CampDarts.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
+import { CampHorseshoes } from './CampHorseshoes.js'
 import { CampAirHockey } from './CampAirHockey.js'
 import { CampMarbles } from './CampMarbles.js'
 import { CampCards } from './CampCards.js'
@@ -212,6 +213,8 @@ export class BuildCamp {
     this.hockey = null
     this.marbles?.dispose()
     this.marbles = null
+    this.shoes?.dispose()
+    this.shoes = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -285,6 +288,8 @@ export class BuildCamp {
     if (this.hockey?.use()) return true
     // The Marbles ring (CampMarbles.js).
     if (this.marbles?.use()) return true
+    // The Horseshoes pit (CampHorseshoes.js).
+    if (this.shoes?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -431,6 +436,10 @@ export class BuildCamp {
       this.marbles = new CampMarbles(this)
       this.marbles.build(taken)
       if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
+      // The Horseshoes pit, on one free block (CampHorseshoes.js, 2026-12-05).
+      this.shoes = new CampHorseshoes(this)
+      this.shoes.build(taken)
+      if (this.shoes.spot) taken.push({ ...this.shoes.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -548,6 +557,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.marbles.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Horseshoes pit: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.shoes?.near()) {
+      const key = `shoes${this.shoes.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.shoes.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
