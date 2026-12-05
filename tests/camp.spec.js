@@ -3024,3 +3024,87 @@ test('Hammock + Marshmallow Roast: sleep till morning when safe, tumble out when
   })
   expect(r).toEqual({ pure: true, built: true, near: true, lie: true, rest: true, prompt: true, dozes: true, morning: true, onceANight: true, jumpUp: true, hitOut: true, zombieOut: true, noSleepNear: true, mPure: true, noFire: true, opens: true, golden: true, coolStays: true, burnt: true, saved: true, left: true, closed: true })
 })
+
+// Seesaw (CampSeesaw.js, 2026-12-05): jump on your end, the doll flies up;
+// land as it lands to launch it higher each time; past the star line pays.
+test('Seesaw: good timing launches the doll higher, early is a dud, stars pay, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.seesaw; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const SS = s.camp.seesaw
+    const L = SS.lib
+    localStorage.removeItem(L.SEESAW_KEY)
+    const out = { built: !!SS?.group }
+    const mid = SS._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = SS.near()
+    // Pure rules. Run a go: jump so I land right as the doll lands.
+    const play = (perfect) => {
+      const S = L.newSeesaw()
+      const evs = []
+      L.jump(S)
+      for (let i = 0; i < 4000 && S.jumps <= 6; i++) {
+        const ev = L.stepSeesaw(S, 0.005)
+        if (ev && ev.kind !== 'doll') evs.push(ev)
+        if (S.me < 0 && S.doll.air) {
+          const tl = L.timeToLand(S.doll)
+          if (perfect ? tl <= L.JUMP_S : tl <= L.JUMP_S + 0.5) L.jump(S)
+        }
+      }
+      return { S, evs }
+    }
+    const good = play(true)
+    out.first = good.evs[0].kind === 'late' && Math.abs(good.evs[0].peak - L.peakOf(L.BASE_V)) < 1e-6
+    out.pumps = good.evs.slice(1).every((e) => e.kind === 'good') && good.S.streak >= 4 && good.S.best > L.peakOf(L.BASE_V) * 3
+    const bad = play(false)
+    out.dud = bad.evs.some((e) => e.kind === 'dud') && bad.S.best < good.S.best
+    out.cap = L.launchV(99) === L.launchV(L.STREAK_MAX) && L.peakOf(L.launchV(L.STREAK_MAX)) > L.STAR_H
+    // The pop-up.
+    out.open = SS.use() === true && !!document.querySelector('#camp-screen .seesaw-canvas')
+    const G = SS.last
+    const coins = s.coins
+    out.tap = G.tap() === true && G.tap() === false
+    // Play the go out perfectly by hand: stars pay.
+    for (let i = 0; i < 6000 && G.phase === 'play'; i++) {
+      G.step(0.005)
+      const d = G.S.doll
+      if (G.S.me < 0 && d.air && L.timeToLand(d) <= L.JUMP_S) G.tap()
+    }
+    out.done = G.phase === 'done' && G.S.jumps === L.JUMPS
+    out.stars = G.stars >= 1 && s.coins === coins + G.paid && G.paid === Math.min(G.stars, L.PAID_STARS) * L.STAR_COINS
+    const v = L.loadSeesaw()
+    out.saved = v.best === Math.round(G.S.best * 10) && v.stars === G.stars
+    // Only PAID_STARS stars a day pay.
+    localStorage.setItem(L.SEESAW_KEY, JSON.stringify({ ...v, paid: L.PAID_STARS }))
+    G.tap()
+    out.again = G.phase === 'play' && G.S.jumps === 0
+    const before = s.coins
+    for (let i = 0; i < 6000 && G.phase === 'play'; i++) {
+      G.step(0.005)
+      const d = G.S.doll
+      if (G.S.me < 0 && d.air && L.timeToLand(d) <= L.JUMP_S) G.tap()
+      if (G.S.me < 0 && G.S.jumps === 0) G.tap()
+    }
+    out.capped = s.coins === before && G.paid === 0 && G.stars >= 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.SEESAW_KEY, '{"best":4000,"stars":-3,"paid":99,"day":5}')
+    const c = L.loadSeesaw()
+    out.clamp = c.best === 300 && c.stars === 0 && c.paid === L.PAID_STARS && c.day === ''
+    localStorage.setItem(L.SEESAW_KEY, '<b>')
+    out.broken = L.loadSeesaw().best === 0
+    localStorage.removeItem(L.SEESAW_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

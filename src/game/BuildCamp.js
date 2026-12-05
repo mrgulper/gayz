@@ -57,6 +57,7 @@ import { CampAirHockey } from './CampAirHockey.js'
 import { CampMarbles } from './CampMarbles.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
+import { CampSeesaw } from './CampSeesaw.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -224,6 +225,8 @@ export class BuildCamp {
     this.tub = null
     this.hammock?.dispose()
     this.hammock = null
+    this.seesaw?.dispose()
+    this.seesaw = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -307,6 +310,8 @@ export class BuildCamp {
     if (this.tub?.use()) return true
     // The Hammock (CampHammock.js).
     if (this.hammock?.use()) return true
+    // The Seesaw (CampSeesaw.js).
+    if (this.seesaw?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -469,6 +474,10 @@ export class BuildCamp {
       this.hammock = new CampHammock(this)
       this.hammock.build(taken)
       if (this.hammock.spot) taken.push({ ...this.hammock.spot, wide: this.hammock.wide })
+      // The Seesaw, on a free 2-block strip (CampSeesaw.js, 2026-12-05).
+      this.seesaw = new CampSeesaw(this)
+      this.seesaw.build(taken)
+      if (this.seesaw.spot) taken.push({ ...this.seesaw.spot, wide: this.seesaw.wide })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -498,6 +507,7 @@ export class BuildCamp {
     this.marbles?.update(dt)
     this.tub?.update(dt)
     this.hammock?.update(dt)
+    this.seesaw?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -628,6 +638,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.hammock.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Seesaw: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.seesaw?.near()) {
+      const key = `ss${this.seesaw.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.seesaw.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

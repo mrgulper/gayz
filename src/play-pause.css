@@ -2451,3 +2451,15 @@ body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
 /* Hammock: the screen goes dark while you sleep (CampHammock.js). Under the HUD. */
 #hammock-dark { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: #05060c; opacity: 0; transition: opacity 1.2s ease; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); font: 700 32px system-ui, sans-serif; letter-spacing: 0.3em; }
 #hammock-dark.on { opacity: 0.88; }
+/* Egg and Spoon Race: my egg on its spoon, low on the screen, tipping as it wobbles (PartyEggSpoon.js). Never tapped. */
+#egg-spoon { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: 84px; height: 92px; z-index: 16; pointer-events: none; display: none; }
+#egg-spoon .es-egg { position: absolute; left: 27px; top: 0; width: 30px; height: 40px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: #fff6e0; border: 2px solid rgba(0, 0, 0, 0.35); transform-origin: 50% 100%; }
+#egg-spoon .es-spoon { position: absolute; left: 14px; top: 34px; width: 56px; height: 14px; border-radius: 50%; background: #c8ccd2; border: 2px solid rgba(0, 0, 0, 0.35); }
+#egg-spoon .es-spoon::after { content: ''; position: absolute; left: 23px; top: 12px; width: 8px; height: 34px; background: #c8ccd2; border: 2px solid rgba(0, 0, 0, 0.35); border-top: 0; }
+#egg-spoon .es-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#egg-spoon .es-bar i { display: block; height: 100%; width: 0; background: #8fd16a; }
+#egg-spoon.es-shaky .es-bar i { background: #e0302a; }
+#egg-spoon.es-gone .es-egg { opacity: 0; }
+body.touch-play-on #egg-spoon { bottom: 280px; }
+body.play-photo #egg-spoon { display: none !important; }
+#camp-screen .seesaw-canvas { cursor: pointer; }

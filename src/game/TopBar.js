@@ -79,6 +79,7 @@ const MODE_KEYS = {
   rpsShowdown: 'topBarModeRpsShowdown',
   sackRace: 'topBarModeSackRace',
   logRolling: 'topBarModeLogRolling',
+  eggSpoonRace: 'topBarModeEggSpoonRace',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).
