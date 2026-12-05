@@ -137,6 +137,9 @@ export const ITEMS = {
   potionInvis: { key: 'invPotionInvis', potion: true },
   potionGiant: { key: 'invPotionGiant', potion: true },
   potionTiny: { key: 'invPotionTiny', potion: true },
+  // Night Vision Goggles (NightVision.js, 2026-12-05): put on / taken
+  // off, never used up.
+  nightGoggles: { key: 'invGoggles', goggles: true },
   // Jetpack (Jetpack.js): works from the bag; its fuel refills it.
   jetpack: { key: 'invJetpack', jet: true },
   jetFuel: { key: 'invJetFuel', refill: true },
@@ -225,6 +228,7 @@ export const ICON_PIXELS = {
   molotov: ['.......ff.......', '.......oo.......', '.......ee.......', '......#gg#......', '......#gg#......', '.....#gggg#.....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gggggg#....', '.....######.....'],
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
+  nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
   // z = the animal's own colour, x = a darker shade of it.
@@ -582,6 +586,10 @@ export class PlayInventory {
     } else if (def?.rod) {
       // Cast or reel in - the rod itself is never used up.
       return !!s.fishing?.use()
+    } else if (def?.goggles) {
+      // On / off - the goggles are never used up (NightVision.js).
+      s.goggles?.toggle()
+      return true
     } else if (def?.bugNet) {
       // Swish - the net is never used up (BugNet.js).
       return !!s.bugNet?.use()
@@ -767,6 +775,7 @@ export class PlayInventory {
     if (item.fuel) return t('invTipHeliFuel', { s: HELI_FUEL_S })
     if (item.rod) return t('invTipFishingRod')
     if (item.bugNet) return t('invTipBugNet')
+    if (item.goggles) return t('invTipGoggles')
     if (item.bugJar) return t('invTipBugJar')
     if (item.treasure) return t('invTipTreasureMap')
     if (item.kite) return t('invTipKite')

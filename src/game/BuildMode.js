@@ -44,6 +44,7 @@ import { BuildCamp } from './BuildCamp.js'
 import { BuildShare } from './BuildShare.js'
 import { BuildTogether } from './BuildTogether.js'
 import { biomeBarLook } from './BiomeBar.js'
+import { nightVisionK, NV_FOG, NV_CUT_OUT } from './NightVision.js'
 import { setBiomeTheme } from './CleanTheme.js'
 import { PlayAnimals, ANIMAL_IDS, MAX_PLACED, animalIconURL, animalNameKey } from './PlayAnimals.js'
 
@@ -327,6 +328,7 @@ export class BuildMode {
     // deep in the dark you are (0-1), to lift the light and push the fog
     // back by.
     let dark = 0
+    this._caveDark = 0
     // Down in the rock (Underground.js) the fog is dark and close, not the
     // sky's colour - a far tunnel would read as a hole otherwise.
     if (this.world.active) {
@@ -350,6 +352,9 @@ export class BuildMode {
         if (this.scene.background?.isColor) this.scene.background.lerp(DEMON_FOG_COLOR, demon)
       }
       dark = Math.max(dark, demon)
+      // How deep in the dark you are, whatever the setting (Night Vision
+      // Goggles light it up - BuildSky reads this).
+      this._caveDark = dark
       if (dark > 0 && this.game?.settings?.darkAreaBoost) {
         fog.far *= 1 + DARK_BOOST_FOG * dark
         fog.color.lerp(DARK_BOOST_FOG_COLOR, 0.35 * dark)
@@ -365,7 +370,15 @@ export class BuildMode {
     // Deathmatch Lights Out: dark and close all round (people's flashlight
     // beams don't take fog, so they still show from far off).
     // A Blackout Night's power cut (Blackout.js) darkens it the same way.
-    const lo = Math.max(this.sky?.arenaDark || 0, this.sky?.powerOut || 0)
+    // Night Vision Goggles (NightVision.js): most of a power cut's dark
+    // fog lifts, and cave / night fog is pushed well back.
+    const nv = nightVisionK(this)
+    const lo = Math.max(this.sky?.arenaDark || 0, this.sky?.powerOut || 0) * (1 - NV_CUT_OUT * nv)
+    if (nv > 0) {
+      const gloom = Math.max(this._caveDark || 0, this.sky?.nightAmount?.() || 0)
+      fog.far *= 1 + NV_FOG * nv * gloom
+      fog.near *= 1 + NV_FOG * nv * gloom
+    }
     if (lo > 0) {
       fog.color.lerp(LIGHTS_OUT_FOG, lo)
       fog.near += (LIGHTS_OUT_NEAR * BLOCK_SIZE - fog.near) * lo

@@ -2169,6 +2169,56 @@ body.touch-play-on #blackout-bar .bo-key { display: none; }
 @media (prefers-reduced-motion: reduce) {
   #blackout-dark.low { animation: none; }
 }
+/* Night Vision Goggles (NightVision.js, 2026-12-05): a green, grainy
+   screen with dark round edges (opacity follows the goggles in JS). Under
+   the HUD like #blackout-dark; the power cut's own dark mostly lifts. */
+#nv-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 12, 0, 0.55) 85%, rgba(0, 8, 0, 0.85) 100%),
+    rgba(40, 255, 90, 0.38);
+  mix-blend-mode: hard-light;
+}
+#nv-screen.on { display: block; }
+#nv-screen.low { animation: blackout-flicker 1.3s steps(1) infinite; }
+body.nv-on #blackout-dark.on { opacity: 0.25; }
+/* The goggles' battery pill: like the flashlight's, under it when both show. */
+#nv-bar {
+  position: fixed;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+  pointer-events: none;
+  white-space: nowrap;
+}
+#nv-bar.on { display: flex; }
+#nv-bar.below { top: 118px; }
+#nv-bar .nv-icon { width: 16px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.5; }
+#nv-bar.lit .nv-icon { opacity: 1; color: #6dff8a; filter: drop-shadow(0 0 4px #6dff8a); }
+#nv-bar .nv-cell { position: relative; width: 46px; height: 10px; border-radius: 3px; border: 1px solid currentColor; overflow: hidden; }
+#nv-bar .nv-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: #6dff8a; }
+#nv-bar.low .nv-fill { background: #ff5a4a; }
+#nv-bar .nv-key { opacity: 0.85; }
+body.touch-play-on #nv-bar .nv-key { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #nv-screen.low { animation: none; }
+}
 @media (max-height: 500px) {
   #dm-announce { top: 71%; font-size: clamp(16px, 2.6vw, 22px); max-width: 40vw; }
 }

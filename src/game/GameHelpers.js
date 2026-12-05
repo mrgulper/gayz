@@ -188,6 +188,7 @@ export const WEAPON_ICON_PATHS = {
   boomerang: '<path d="M4 18L13 5l3 2-7 9 10 1v3z" fill="currentColor" stroke="none"/>',
   slingshot: '<line x1="12" y1="22" x2="12" y2="13"/><path d="M12 13L7 4M12 13l5-9"/><path d="M7 4q5 8 10 0"/>',
   bow: '<path d="M7 3q12 9 0 18"/><line x1="7" y1="3" x2="7" y2="21"/><line x1="3" y1="12" x2="21" y2="12"/><path d="M18 9l3 3-3 3"/>',
+  chainsaw: '<rect x="2" y="10" width="8" height="7" rx="1.5"/><path d="M4 10V7h4v3"/><rect x="10" y="11.5" width="12" height="4" rx="2"/><path d="M12 11.5v-1M15 11.5v-1M18 11.5v-1M12 15.5v1M15 15.5v1M18 15.5v1"/>',
   lasso: '<ellipse cx="14" cy="8" rx="7" ry="4"/><path d="M8 10q-3 5 0 7t-4 5"/>',
 }
 

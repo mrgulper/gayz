@@ -241,13 +241,16 @@ export function shoot(surv) {
   if (w.bow && surv.throws) return surv.throws.arrow(surv.bow?.lastPull ?? 1)
   // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
   if (w.lasso) return !!surv.lasso?.click()
-  if (w.melee && !surv.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || surv.party?.ext?.alwaysThrow?.()) && surv.throws) return surv.throws.throw()
+  // (The Chainsaw is never thrown.)
+  if (w.melee && !w.saw && !surv.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || surv.party?.ext?.alwaysThrow?.()) && surv.throws) return surv.throws.throw()
   // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
   // bank guards (Heist.js).
-  if (!w.melee) bm.specials.onShot(bm.tryMode.pos)
-  if (!w.melee) surv.heist?.noise(HEIST_SHOT)
+  // (The Chainsaw is as loud as a gun.)
+  const noisy = !w.melee || !!w.saw
+  if (noisy) bm.specials.onShot(bm.tryMode.pos)
+  if (noisy) surv.heist?.noise(HEIST_SHOT)
   // Loud Guns: zombies in earshot rush in, and a noise ring shows (LoudGuns.js).
-  if (!w.melee) surv.loud?.onShot(surv.weaponId)
+  if (noisy) surv.loud?.onShot(surv.weaponId)
   bm.camera.updateMatrixWorld()
   bm._raycaster.setFromCamera({ x: 0, y: 0 }, bm.camera)
   const center = bm._raycaster.ray.clone()
@@ -399,7 +402,7 @@ export function shoot(surv) {
       impact = ray.at(reach, new THREE.Vector3())
     }
   }
-  // Tomahawk: the swing hits up to w.cleave zombies in front of you
+  // Tomahawk (and each Chainsaw tick): the swing hits up to w.cleave zombies in front of you
   // within reach, not just the one in the middle of the screen.
   if (w.cleave) {
     const eye = center.origin

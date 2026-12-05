@@ -21,7 +21,7 @@ export const NOISE_RANGE = { quiet: 6, normal: 16, loud: 28 }
 export const HEARD_SECONDS = 5
 export const HEARD_RUSH = 1.35
 const QUIET_GUNS = new Set(['suppressedsmg', 'crossbow'])
-const LOUD_GUNS = new Set(['shotgun', 'awp', 'rocket', 'launcher', 'minigun', 'gpmg', 'revolver'])
+const LOUD_GUNS = new Set(['chainsaw', 'shotgun', 'awp', 'rocket', 'launcher', 'minigun', 'gpmg', 'revolver'])
 const RING_COLOR = { quiet: 0x4fd1c5, normal: 0xe8c25a, loud: 0xff5a4a }
 const RING_EVERY = 0.35 // seconds between rings (and between alerts)
 const RING_TIME = 0.7
@@ -30,6 +30,8 @@ const MAX_RINGS = 4
 // 'silent' | 'quiet' | 'normal' | 'loud'
 export function noiseLevel(weaponId) {
   const w = PLAY_WEAPONS[weaponId]
+  // The Chainsaw roars (2026-12-05).
+  if (w?.saw) return 'loud'
   if (!w || w.melee || w.bow || w.sling || w.lasso) return 'silent'
   if (QUIET_GUNS.has(weaponId)) return 'quiet'
   if (LOUD_GUNS.has(weaponId)) return 'loud'
