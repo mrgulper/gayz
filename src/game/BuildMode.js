@@ -871,6 +871,8 @@ export class BuildMode {
     if (this.survival?.active && this.survival.town?.use()) return true
     // Pick up drops lying near you (when Auto Pick-Up is off, PlayDrops.js).
     if (this.survival?.active && this.survival._drops?.pickUpNear()) return true
+    // Skip a flat stone on the water in front of you (StoneSkipping.js).
+    if (this.survival?.active && this.survival.skipping?.use()) return true
     this.camera.updateMatrixWorld()
     this._raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const hit = this._raycastGridAligned()

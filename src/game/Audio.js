@@ -57,7 +57,7 @@ const SPECIAL_SAMPLES = {
   zap: ['sp_zap', 1, 0.6], jetpack: ['sp_jetpack', 1, 0.5], hum: ['sp_hum', 1, 0.5], turret: ['shot_rifle', 1.25, 0.35, 0.15],
   snowSplat: ['foot_snow', 1, 0.8], snowThrow: ['swing', 1.5, 0.4], chatPing: ['ui_ping', 1.2, 0.5],
   detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35], bigSplash: ['splash', 0.8, 0.9],
-  pebbleTick: ['sp_clank', 1.9, 0.25],
+  pebbleTick: ['sp_clank', 1.9, 0.25], skipPlink: ['splash', 2.3, 0.3], skipPlunk: ['splash', 1.3, 0.55],
 }
 // Emote sounds (Emotes.js, 2026-11-20): [sound, rate, gain], or a
 // playSpecial recipe's name. Recordings: clapping, "hurray" and a cry from

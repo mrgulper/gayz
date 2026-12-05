@@ -73,6 +73,7 @@ import { CarAlarms } from './CarAlarms.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
 import { StompCrawlers } from './StompCrawlers.js'
+import { StoneSkipping } from './StoneSkipping.js'
 import { VOTE_BREAK } from './CampMayor.js'
 import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
@@ -663,6 +664,9 @@ export class BuildSurvival {
     // Stomp Crawlers: Use on a leg-shot crawler = free kill (StompCrawlers.js).
     if (!this.stomp) this.stomp = new StompCrawlers(this)
     this.stomp.clear()
+    // Stone Skipping: face any water and press Use (StoneSkipping.js).
+    if (!this.skipping) this.skipping = new StoneSkipping(this)
+    this.skipping.clear()
     // The metal detector's buried loot (MetalDetector.js).
     if (!this.detector) this.detector = new MetalDetector(this)
     this.detector.clear()
@@ -1058,6 +1062,7 @@ export class BuildSurvival {
     this.carAlarms?.clear()
     this.downed?.clear()
     this.slide?.clear()
+    this.skipping?.clear()
     this.detector?.clear()
     this.treasure?.clear()
     this.kite?.clear()
@@ -2736,6 +2741,7 @@ export class BuildSurvival {
     // Rebuild the Town (alone, the host, and the others' copy).
     this.town?.update(Math.min(dt, 0.1))
     if (playing) this.fishing?.update(dt)
+    this.skipping?.update(dt, playing)
     if (playing) this.pet?.update(dt)
     if (playing && this._hungerStart) {
       this._hungerStart = false

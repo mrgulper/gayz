@@ -773,6 +773,108 @@ test('Stomp Crawlers: Use on a crawling zombie kills it for a bonus coin', async
   expect(r.downStomp, j).toBe(false)
 })
 
+// 2026-12-04: Stone Skipping (StoneSkipping.js) - face water, the prompt
+// shows with a power bar; Use throws a stone that skips, the count and a
+// best are kept, a new best pays. Not in the water's way = no prompt.
+test('Stone Skipping: face water, Use skips a stone, best kept', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    try { localStorage.removeItem('gayz-stoneskip-v1') } catch { /* blocked */ }
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const frames = (n) => new Promise((res) => { let k = 0; const f = () => (++k >= n ? res() : requestAnimationFrame(f)); requestAnimationFrame(f) })
+    const out = {}
+    const sk = s.skipping
+    bm._pitch = 0
+    await frames(3)
+    // Dry land all round: no prompt, Use does nothing here.
+    sk._look = 0
+    sk.update(0.03, true)
+    out.dryPrompt = document.getElementById('play-skip-prompt')?.style.display === 'flex'
+    out.dryUse = sk.use()
+    // A moat of water round me, 3-14 blocks out, whichever way I face.
+    const p = s.bm.tryMode.pos
+    const px = Math.floor(p.x)
+    const pz = Math.floor(p.z)
+    const py = Math.round(p.y)
+    for (let x = -14; x <= 14; x++) {
+      for (let z = -14; z <= 14; z++) {
+        if (Math.max(Math.abs(x), Math.abs(z)) < 3) continue
+        bm.placeBlock(px + x, py, pz + z, 'water', false)
+      }
+    }
+    await frames(2)
+    sk._look = 0
+    sk.update(0.03, true)
+    const el = document.getElementById('play-skip-prompt')
+    out.prompt = el?.style.display === 'flex' ? el.textContent : ''
+    // Full power (the bar's top), level throw, steady luck.
+    sk.clock = 0.7
+    out.power = sk.power
+    const rnd = Math.random
+    Math.random = () => 0.3
+    const c0 = s._coinsEarned
+    out.used = bm._tryUseFromCamera()
+    out.flying = !!sk.stone
+    for (let i = 0; i < 600 && sk.stone; i++) sk.update(1 / 60, true)
+    Math.random = rnd
+    out.landed = !sk.stone
+    out.last = sk.last
+    out.best = sk.best
+    out.coins = s._coinsEarned - c0
+    let saved = null
+    try { saved = JSON.parse(localStorage.getItem('gayz-stoneskip-v1')) } catch { /* blocked */ }
+    out.saved = saved
+    out.ripplesLeft = sk.ripples.length
+    // A weaker throw that doesn't beat it: best stays, no coins.
+    const c1 = s._coinsEarned
+    sk.clock = 0
+    Math.random = () => 0.3
+    sk.use()
+    for (let i = 0; i < 600 && sk.stone; i++) sk.update(1 / 60, true)
+    Math.random = rnd
+    out.weak = sk.last
+    out.bestAfter = sk.best
+    out.coins2 = s._coinsEarned - c1
+    // Party modes have their own rules: no stones there.
+    s.party = {}
+    out.partyUse = sk.use()
+    s.party = null
+    s.stop()
+    out.cleared = !sk.stone && document.getElementById('play-skip-prompt')?.style.display === 'none'
+    g._exitBuildMode()
+    try { localStorage.removeItem('gayz-stoneskip-v1') } catch { /* blocked */ }
+    return out
+  })
+  const j = JSON.stringify(r)
+  expect(r.dryPrompt, j).toBe(false)
+  expect(r.dryUse, j).toBe(false)
+  expect(r.prompt, j).toContain('skip a stone')
+  expect(r.power, j).toBeGreaterThan(0.95)
+  expect(r.used, j).toBe(true)
+  expect(r.flying, j).toBe(true)
+  expect(r.landed, j).toBe(true)
+  expect(r.last.skips, j).toBeGreaterThan(0)
+  expect(r.best, j).toBe(r.last.skips)
+  expect(r.coins, j).toBeGreaterThan(0)
+  expect(r.saved, j).toEqual({ best: r.best, throws: 1 })
+  expect(r.weak.skips, j).toBeLessThan(r.best)
+  expect(r.bestAfter, j).toBe(r.best)
+  expect(r.coins2, j).toBe(0)
+  expect(r.partyUse, j).toBe(false)
+  expect(r.cleared, j).toBe(true)
+})
+
 // 2026-12-03: Down, Not Out (DownNotOut.js) - a deadly hit knocks you
 // down with a pistol; a kill gets you up, once a wave; time out = dead.
 test('Down, Not Out: a deadly hit knocks you down, a kill gets you back up', async ({ page }) => {
