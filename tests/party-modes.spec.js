@@ -5800,6 +5800,106 @@ test('Jump Rope', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// Sack Race (2026-12-05, PartySackRace.js): hop in a sack down your lane,
+// press again right as you land to keep the rhythm (longer hops), press in
+// the air and you wobble, twice = you fall over; first over the line wins.
+test('Sack Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'sackRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 268
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    out.track = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && ['whiteconcrete', 'blackconcrete'].includes(s.bm.getBlockAt(h.x, Y, h.z + 1 - L.LEN)) && P.protects(h.x, Y + 2, h.z - 5) && !s.placeBlockAt(h.x, Y + 2, h.z - 5, 'oakplanks')
+    out.noWalk = P.speed() === 0
+    // The rules: a hop, land, press right away = in rhythm (further).
+    const k = L.newSack()
+    out.hop = L.press(k) === 'hop' && k.dist === L.HOP_BASE
+    out.up = L.hopY(k) === 0 && (L.stepSack(k, L.HOP_S / 2), L.hopY(k) > 0.5)
+    out.land = L.stepSack(k, L.HOP_S) === 'land' && Math.abs(k.p - L.HOP_BASE) < 1e-6
+    out.rhythm = L.press(k) === 'good' && k.combo === 1 && k.dist > L.HOP_BASE
+    L.stepSack(k, L.HOP_S)
+    L.stepSack(k, L.LOSE_S + 0.1)
+    out.lost = L.press(k) === 'hop' && k.combo === 0
+    // Press in the air: a wobble, then over you go; back up after a while.
+    out.wobble = L.press(k) === 'wobble'
+    out.fall = L.press(k) === 'fall' && k.down > 0 && L.press(k) === 'down'
+    out.getUp = L.stepSack(k, L.FALL_S + 0.1) === 'up' && L.press(k) === 'hop'
+    // Full rhythm beats sloppy hopping over the same time.
+    const run = (gap) => {
+      const q = L.newSack()
+      for (let tm = 0; tm < 10; tm += 0.02) {
+        if (q.air < 0 && q.landT >= gap) L.press(q)
+        L.stepSack(q, 0.02)
+      }
+      return q.p
+    }
+    out.faster = run(0.02) > run(0.5) * 1.4
+    // My own hop: Jump/tap moves me down my lane (carried by the ride).
+    const was = () => ({ phase: 'play', round: pm.round })
+    P.events({ phase: 'wait', round: pm.round })
+    const z0 = s.bodyPos().z
+    P._lastTap = 0
+    out.myHop = P.tap() === 'hop'
+    for (let i = 0; i < 12; i++) P._mine(0.05)
+    out.moved = !!s._ride && s.bodyPos().z < z0 - 0.5 && Math.abs(s.bodyPos().x - P.laneX(P.laneOf(pm.myId))) < 0.01
+    P._lastTap = 0
+    P.tap()
+    P._lastTap = 0
+    P.tap()
+    P._lastTap = 0
+    out.myFall = P.tap() === 'fall'
+    pm._run(0.05)
+    out.downSynced = P.down.has(pm.myId)
+    // Bots hop along by themselves.
+    pm.left = 80
+    for (let i = 0; i < 100; i++) pm.update(0.05)
+    out.bots = bots.some((b) => (pm.score[b.id] || 0) > 2)
+    P.draw(0.016)
+    out.sacks = bots.every((b) => !b.group || P._sacks.get(b.id)?.visible)
+    // A guest's distance: k<blocks>, capped at the line; junk ignored.
+    pm.score[bots[0].id] = 0
+    P.remoteHit({ id: 'k7', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 7
+    P.remoteHit({ id: 'k3', by: bots[0].id })
+    out.noBack = pm.score[bots[0].id] === 7
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    P.lanes.clear()
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes
+    P.apply({ sl: { '<b>': 1, ok: 99 }, sd: 5 })
+    out.badSnap = P.lanes.size === 0
+    P.apply(snap.x)
+    // First over the line wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events(was())
+    out.rideOff = !s._ride
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
 // Unicycle (2026-12-05, Rides.js): the fastest ride but wobbly - lean the
 // other way (sideways keys / stick) to stay up, tip too far and you fall
 // off (a little hurt, a short wait before hopping back on).
