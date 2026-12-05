@@ -3580,3 +3580,19 @@ body.play-photo #bandit-card { display: none !important; }
   #bandit-card button { font-size: 13px; min-height: 34px; padding: 3px 6px; }
   #bandit-card .bandit-say, #bandit-card .bandit-keys { font-size: 12px; }
 }
+
+/* Pie Fight (PartyPie.js, 2026-12-04): cream over the screen of whoever got
+   pied. On document.body over the game; taps go through it; it fades out
+   (opacity set in JS) as the splat runs out. */
+#pf-splat { position: fixed; inset: 0; z-index: 16; pointer-events: none; overflow: hidden; }
+#pf-splat .pf-blob {
+  position: absolute; transform: translate(-50%, -50%); border-radius: 46% 54% 50% 50% / 52% 44% 56% 48%;
+  background: radial-gradient(circle at 40% 35%, #fffdf5 0%, #fff4dc 45%, #f3e2bd 100%);
+  box-shadow: inset -6px -10px 24px rgba(180, 140, 80, 0.25);
+}
+#pf-splat .pf-drip { position: absolute; top: 0; width: 3.5vmax; border-radius: 0 0 2vmax 2vmax; background: #fff4dc; }
+#pf-splat .pf-word {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  font-weight: 800; font-size: clamp(18px, 4vw, 30px); color: #8a6a3a; text-align: center; white-space: nowrap;
+}
+body.play-photo #pf-splat { display: none !important; }
