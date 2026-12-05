@@ -1001,6 +1001,13 @@ class AudioEngine {
     this._playSfx('sp_thud', { gain: burn ? 0.25 : 0.5, rate: burn ? 1.8 : 1.4, pan, jitter: 0.1 })
   }
 
+  // A burrower bursting up out of the ground (ZombieTricks.js): a deep
+  // thump; dig: the soft scrape of it tunnelling along.
+  playBurrow(pan = 0, dig = false) {
+    if (!this.ctx) return
+    this._playSfx('sp_thud', { out: this.zombieGain, gain: dig ? 0.22 : 0.85, rate: dig ? 0.45 : 0.6, pan, jitter: 0.12 })
+  }
+
   playZombieScream(pan = 0) {
     this._caption('scream', pan)
     if (!this.ctx) return

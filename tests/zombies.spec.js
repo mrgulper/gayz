@@ -237,6 +237,83 @@ test('zombie tricks: screamer calls, lurker hides and pounces, slime slows', asy
   expect(r.dried).toEqual({ puddles: 0, slow: 1 })
 })
 
+// 2026-12-04: the Burrower Zombie (ZombieTricks.js) - 2 blocks tall; it
+// travels under the ground (only a dirt bump, can't bite), pops up next to
+// you, a shot at the bump forces it out dazed, and guests see the bump.
+test('burrower zombie: digs under, pops up beside you, shot out of the ground', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const B = bm._chunks.blockSize
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 30, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    const clear = () => {
+      for (const z of [...s.zombies]) s._removeZombie(z)
+      s.zombies = []
+    }
+    if (s._picking) s._pickWeapon('rifle')
+    clear()
+    s._toSpawn = 0
+    const out = {}
+    const p = bm.tryMode.pos
+    const z = s._makeZombie(970, p.x, p.y, p.z + 9, 1000, false, 'burrower')
+    z.monster.update(0, 0)
+    z.group.updateMatrixWorld(true)
+    let lo = Infinity
+    let hi = -Infinity
+    z.monster.root.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.computeBoundingBox()
+      const bb = o.geometry.boundingBox
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const zz of [bb.min.z, bb.max.z]) {
+        const v = o.localToWorld(bb.min.clone().set(x, y, zz))
+        lo = Math.min(lo, v.y)
+        hi = Math.max(hi, v.y)
+      }
+    })
+    out.tall = Math.round(((hi - lo) / B) * 100) / 100
+    // Under the ground: a bump, no body, a low hit box, sent to guests.
+    s.update(0.05)
+    out.under = { under: z.under, bump: !!z.mound?.visible, body: z.monster.root.visible, low: z.tall < 0.5, snap: s.zombieSnapshot()[`z${z.id}`].bu === 1 }
+    // It can't bite while under: hold it next to me (no pop) and wait.
+    let bitten = 0
+    const realHurt = s._hurtPlayer
+    s._hurtPlayer = (n) => { bitten += n }
+    // Shoot the bump: forced out, dazed (stands still).
+    s.damageZombie(z, 5)
+    s.update(0.05)
+    out.shot = { under: z.under, dazed: z.dazed > 0, body: z.monster.root.visible, tall: z.tall }
+    // Back under, then walk at me: pops up beside me and lunges.
+    z.under = true
+    z.dazed = 0
+    z.x = p.x
+    z.z = p.z + 1.5
+    z.y = p.y
+    s.update(0.05)
+    out.pop = { under: z.under, rush: z.rush > 0, bump: z.mound.visible }
+    s._hurtPlayer = realHurt
+    out.bitWhileUnder = bitten
+    // A guest's copy follows the host's word.
+    const net = s.zombieSnapshot()
+    z.under = false
+    s._applyZombieSnapshot?.({ [`z${z.id}`]: { ...net[`z${z.id}`], bu: 1 } }, s.wave)
+    out.guest = z.under
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  expect(Math.abs(r.tall - 2), JSON.stringify(r)).toBeLessThan(0.12)
+  expect(r.under, JSON.stringify(r)).toEqual({ under: true, bump: true, body: false, low: true, snap: true })
+  expect(r.shot, JSON.stringify(r)).toEqual({ under: false, dazed: true, body: true, tall: 1 })
+  expect(r.pop, JSON.stringify(r)).toEqual({ under: false, rush: true, bump: false })
+  expect(r.guest, JSON.stringify(r)).toBe(true)
+})
+
 // 2026-12-03: the Spitter Zombie (ZombieTricks.js) - 2 blocks tall, it
 // stops and spits a glob of acid; where it lands a puddle burns and slows
 // you, is sent to the guests, and dries up.
@@ -1538,10 +1615,10 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
     g._exitBuildMode()
     g._openMenuInventoryPanel()
     document.getElementById('inventory-tab-zombiebook').click()
-    // Its 27 pictures are drawn on this device (ZombieBook.drawPictures) -
+    // Its 29 pictures are drawn on this device (ZombieBook.drawPictures) -
     // a test machine without a graphics card takes many seconds - and the
     // page fills them in when they're all done.
-    for (let i = 0; i < 900 && document.querySelectorAll('#zombie-book-grid img').length < 27; i++) await new Promise((res) => setTimeout(res, 100))
+    for (let i = 0; i < 900 && document.querySelectorAll('#zombie-book-grid img').length < 29; i++) await new Promise((res) => setTimeout(res, 100))
     const card = document.querySelector('[data-book="brute"]')
     out.count = document.getElementById('zombie-book-count').textContent
     out.cards = document.querySelectorAll('#zombie-book-grid .zombie-book-card').length
@@ -1554,11 +1631,11 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
   expect(r.paidAgain).toBe(0)
   expect(r.brute).toBe(true)
   expect(r.msg).toContain('Brute')
-  expect(r.count).toBe(`Met ${r.met} of 28`)
-  expect(r.cards).toBe(28)
-  expect(r.unmet).toBe(28 - r.met)
+  expect(r.count).toBe(`Met ${r.met} of 29`)
+  expect(r.cards).toBe(29)
+  expect(r.unmet).toBe(29 - r.met)
   expect(r.bruteName).toBe('Brute')
-  expect(r.pics).toBe(28)
+  expect(r.pics).toBe(29)
 })
 
 // Nemesis Zombie (NemesisZombie.js): the zombie that kills you comes back

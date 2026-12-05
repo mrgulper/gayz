@@ -482,6 +482,8 @@ function cleanZombie(z) {
     ...(z.ys ? { ys: 1 } : {}),
     // A spitter rearing back to spit: seconds left (src/game/ZombieTricks.js).
     ...(Number(z.sp) > 0 ? { sp: num(z.sp, 0, 2) } : {}),
+    // A burrower under the ground (src/game/ZombieTricks.js).
+    ...(z.bu ? { bu: 1 } : {}),
     ...(z.mu ? { mu: 1 } : {}),
     ...(z.sk ? { sk: 1 } : {}),
   }

@@ -98,3 +98,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - `#blood-trail-pill` on `document.body` z 18 (phones tap it; `+` box instead of the key).
 - Guessed numbers: all of the above.
 - Test: zombies "Blood Trail: hits start bleeding, zombies follow the drops, bandage stops it". Camp `Crafting` row count +1.
+
+## Burrower Zombie (2026-12-04, eighth idea list #1)
+- Kind `burrower` in `ZombieKinds.js` (`burrows: true`, hp 1 / speed 0.95 / dmg 1; joins the monster mix + Zombie Book, now 29 pages; also a Zombie Maker body, looks only). Muddy skin, mole face, two flat `claw` parts.
+- Trick in `ZombieTricks.js` `_burrower`: starts under (`zb.under`). Under: only a shared dirt-mound mesh shows (`zb.mound`, on the zombie's group), dirt trail + soft dig sound, pace x1.3, no bite (`!zb.under` in the bite check), no sunburn, no tag/health bar/glow, hit box `tall` x0.3. Within 2.2 blocks -> pops up (jump 6, x1.5 for 0.5 s). Any hit while under (`damageZombie` sets `z.dug`) -> forced out, dazed 1.5 s. Up top 10 s, then digs back down if you're over 10 blocks away. First bump within 14 blocks: tip `buildPlayBurrowerNear`. Guessed numbers, all.
+- `look()` -> `_lookBurrow` draws it for everyone (bump, climbing out of the hole over 0.35 s, dirt burst + `playBurrow` on each change).
+- Servers: zombie `bu: 1` (SurvivalNet + `cleanZombie` in `api/_lib/servers.js`).
+- Test: zombies `burrower zombie: ...`.
+
