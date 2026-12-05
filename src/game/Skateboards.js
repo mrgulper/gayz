@@ -192,7 +192,8 @@ export class Skateboards {
 
   _freeze(dt) {
     const s = this.s
-    if (!this.winter || s.td || this._frozen.size >= FREEZE_MAX) return
+    // (A party mode's own water - Fishing Derby's pond - never freezes.)
+    if (!this.winter || s.td || s.party?.ext?.noFreeze || this._frozen.size >= FREEZE_MAX) return
     this._freezeIn -= dt
     if (this._freezeIn > 0) return
     this._freezeIn = FREEZE_EVERY

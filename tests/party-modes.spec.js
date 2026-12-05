@@ -5272,3 +5272,117 @@ test('Relay Race', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Fishing Derby (2026-12-04, PartyDerby.js): everyone fishes one sky pond;
+// cast, wait for the bite, click in time; the Big One circles now and
+// then; heaviest total catch at time up wins.
+test('Fishing Derby', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'fishingDerby'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies && !P.teams && P.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 252
+    const h = pm.home
+    const me = pm.myId
+    const bk = (x, y, z) => s.bm.getBlockAt(x, y, z)
+    // The pond: water in the middle, a shore, a fence, a dock under each spot.
+    out.pond = bk(h.x, Y, h.z) === 'water' && bk(h.x, Y - 1, h.z) === 'water' && bk(h.x + 10, Y, h.z + 2) === 'grass' && bk(h.x + 11, Y + 1, h.z) === 'oakfence'
+    out.spots = P.order.length >= 2 && P.spotOf(me) >= 0 && P.speed() === 0
+    const sp = P.spot(P.spotOf(me))
+    out.onDock = bk(Math.floor(sp.x), Y, Math.floor(sp.z)) === 'oakplanks' && Math.hypot(s.bm.tryMode.pos.x - sp.x, s.bm.tryMode.pos.z - sp.z) < 0.5
+    out.noBlocks = P.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 1, h.z + 2, 'oakplanks')
+    // Cast toward the middle: it lands on the water, no further than the pond.
+    const c = P._c()
+    const ray = (tx, tz) => {
+      const o = { x: sp.x * s.B, y: (Y + 2.6) * s.B, z: sp.z * s.B }
+      const d = { x: tx * s.B - o.x, y: (Y + 0.9) * s.B - o.y, z: tz * s.B - o.z }
+      const l = Math.hypot(d.x, d.y, d.z)
+      return { origin: o, direction: { x: d.x / l, y: d.y / l, z: d.z / l } }
+    }
+    P.shoot(ray(c.x + 40, c.z + 40))
+    out.cast = !!P.me && Math.hypot(P.me.x, P.me.z) <= 7.5 && P.bobs.has(me)
+    // Click before a bite: reeled in empty.
+    P.shoot(ray(c.x, c.z))
+    out.empty = !P.me && !P.bobs.has(me) && (pm.score[me] || 0) === 0
+    // Cast, wait out the bite: it gets away, the bobber stays.
+    P.cast(ray(c.x, c.z))
+    P.me.fly = 0
+    P.me.wait = 0.01
+    P._mine(0.02)
+    out.bite = P.me.bite > 0
+    P._mine(1.2)
+    out.away = !!P.me && P.me.bite === 0 && P.me.wait > 0
+    // A bite in time: something comes up (a fish has weight, a boot none).
+    P.me.wait = 0.01
+    P._mine(0.02)
+    P.shoot(ray(c.x, c.z))
+    out.caught = !P.me && ((pm.score[me] || 0) > 0 || P.countOf(me) === 0)
+    // Catches add up, capped per kind.
+    const before = pm.score[me] || 0
+    P.addCatch(me, 2, 25)
+    P.addCatch(me, 0, 999)
+    out.adds = pm.score[me] === before + 25 + 6
+    // A guest: cast, catch, a repeat ignored, reel.
+    P.order.push('gst1')
+    P.remoteHit({ id: 'c10_-20', by: 'gst1' })
+    out.guestCast = P.bobs.get('gst1')?.x === 1 && P.bobs.get('gst1')?.z === -2
+    P.remoteHit({ id: 'f1_30_2', by: 'gst1' })
+    P.remoteHit({ id: 'f1_30_2', by: 'gst1' })
+    P.remoteHit({ id: 'f2_12_1', by: 'gst1' })
+    out.guestCatch = pm.score.gst1 === 42 && P.countOf('gst1') === 2 && !P.bobs.has('gst1')
+    P.remoteHit({ id: 'g1', by: 'nobody' })
+    P.remoteHit({ id: 'zzz', by: 'gst1' })
+    out.guestBad = pm.score.gst1 === 42
+    // The Big One: swims past my bobber, hooks me, I land it.
+    P.bossIn = 0
+    P.run(pm._people(), 0.01)
+    out.bossOn = P.bossOn
+    const at = P.bossSpot()
+    P.cast(ray(c.x, c.z))
+    P.me.x = at.x
+    P.me.z = at.z
+    P.me.fly = 0
+    P.me.wait = 99
+    P.bobs.set(me, { x: at.x, z: at.z, at: -9 })
+    P._bossRun(0)
+    out.hooked = P.hook === me
+    P._mine(0.01)
+    out.bossBite = P.me.boss && P.me.bite > 0
+    const pre = pm.score[me]
+    P.shoot(ray(c.x, c.z))
+    out.bossLanded = pm.score[me] >= pre + 90 && !P.bossOn && P.bossIn > 20 && P.feed.split('|')[1] === '9'
+    // Bots fish on their own.
+    for (let i = 0; i < 600; i++) pm.update(0.05)
+    out.bots = [...pm.bots.keys()].some((id) => (pm.score[id] || 0) > 0)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = { order: P.order.join(), seed: P.seed, count: P.countOf(me) }
+    P.order = []
+    P.count = new Map()
+    P.apply(snap.x)
+    out.snap = P.order.join() === was.order && P.seed === was.seed && P.countOf(me) === was.count
+    P.apply({ fo: '<bad>,ok1', fb: { b1: 'nope', b2: '5_5' }, fz: { x: 'y' }, fu: 7, fh: '!!' })
+    out.badSnap = P.order.join() === 'ok1' && !P.bobs.has('b1') && P.bobs.get('b2')?.x === 0.5 && P.count.size === 0 && !P.bossOn && P.hook === ''
+    P.apply(snap.x)
+    out.hud = /kg/.test(P.hud()) && P.startText().length > 20
+    // Time up: the most weight wins.
+    pm.score = { [me]: 500, gst1: 42 }
+    P.timeUp()
+    out.timeUp = pm.phase === 'end' && pm.winner === me
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
