@@ -6259,3 +6259,104 @@ test('Pogo Stick', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Egg and Spoon Race (2026-12-05, PartyEggSpoon.js): walk an egg on a spoon
+// down the track; sprinting, sharp turns or jumps wobble it, too much and it
+// drops (back to the last yellow line); first over the line wins.
+test('Egg and Spoon Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'eggSpoonRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 266
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    out.track = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && s.bm.getBlockAt(h.x, Y, h.z + 1 - L.CHECK) === 'yellowwool' && P.protects(h.x, Y + 2, h.z - 5) && !s.placeBlockAt(h.x, Y + 2, h.z - 5, 'oakplanks')
+    out.walks = P.speed() === 1
+    // The rules: walking is safe, sprinting wobbles until it drops.
+    const e = L.newEgg()
+    for (let i = 0; i < 100; i++) L.stepEgg(e, 0.05, 4, 0.5)
+    out.walkSafe = e.wob === 0
+    let drop = null
+    let tm = 0
+    for (; tm < 10 && !drop; tm += 0.05) drop = L.stepEgg(e, 0.05, 7, 0)
+    out.sprintDrops = drop === 'drop' && tm > 0.8 && tm < 6 && e.down > 0 && e.drops === 1
+    out.up = L.stepEgg(e, L.DROP_S + 0.1) === 'up' && e.wob === 0
+    // A sharp flick wobbles; calm walking settles it again.
+    L.stepEgg(e, 0.2, 4, 20)
+    const wob = e.wob
+    out.turn = wob > 0.1
+    for (let i = 0; i < 20; i++) L.stepEgg(e, 0.1, 3, 0)
+    out.settles = e.wob < wob
+    out.jump = (L.stepEgg(e, 0.01, 0, 0, true), e.wob >= L.JUMP_WOB)
+    out.checkpoint = L.checkpoint(14) === 0 && L.checkpoint(L.CHECK + 3) === L.CHECK && L.checkpoint(99) === L.LEN - (L.LEN % L.CHECK)
+    // My egg: walking forward counts; sprinting drops it and sends me back.
+    P.events({ phase: 'wait', round: pm.round })
+    const pos = s.bm.tryMode.pos
+    const z0 = pos.z
+    P._mine(0.05)
+    for (let i = 0; i < 20; i++) {
+      pos.z -= 4 * 0.05
+      P._mine(0.05)
+    }
+    out.mine = P.me.wob === 0 && P._best > 3 && document.getElementById('egg-spoon')?.style.display === 'block'
+    P._best = L.CHECK + 2
+    pos.z = P.zAt(L.CHECK + 2)
+    P._last = null
+    P._mine(0.05)
+    for (let i = 0; i < 120 && !(P.me.down > 0); i++) {
+      pos.z -= 9 * 0.05
+      P._mine(0.05)
+    }
+    out.myDrop = P.me.down > 0 && Math.abs(pos.z - P.zAt(L.CHECK)) < 0.01 && P.speed() === 0
+    pm._run(0.05)
+    out.downSynced = P.down.has(pm.myId)
+    out.noProgressWhileDown = (pos.z -= 5, P._mine(0.05), P._best < L.CHECK + 12)
+    out.z0 = z0 > pos.z
+    // Bots walk along by themselves.
+    pm.left = 100
+    for (let i = 0; i < 100; i++) pm.update(0.05)
+    out.bots = bots.some((b) => (pm.score[b.id] || 0) > 5)
+    P.draw(0.016)
+    out.eggs = bots.every((b) => !b.group || P._eggs.get(b.id)?.visible)
+    // A guest's distance: k<blocks>, capped at the line; junk ignored.
+    pm.score[bots[0].id] = 0
+    P.remoteHit({ id: 'k7', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 7
+    P.remoteHit({ id: 'k3', by: bots[0].id })
+    out.noBack = pm.score[bots[0].id] === 7
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    P.lanes.clear()
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes
+    P.apply({ el: { '<b>': 1, ok: 99 }, ed: 5 })
+    out.badSnap = P.lanes.size === 0
+    P.apply(snap.x)
+    // First over the line wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events({ phase: 'play', round: pm.round })
+    out.eggHidden = document.getElementById('egg-spoon')?.style.display === 'none'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
