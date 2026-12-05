@@ -21,6 +21,15 @@
 //   under the crosshair (#uni-balance; Player 2 gets it in their status
 //   line). Not quiet - one wheel squeaks.
 //
+// - Pogo Stick (2026-12-05, Gaymi's ninth idea list: "bounce along, hold
+//   jump for big bounces over zombies and fences"): you never stop
+//   bouncing - every landing springs you up again (POGO_SMALL_V, a little
+//   under a block). Hold Jump in the air to squash the spring: the longer
+//   you hold (up to CHARGE_S), the higher the next bounce (POGO_BIG_V, ~3.7
+//   blocks - over a zombie or a fence). Let go and the charge is lost. You
+//   steer in the air too (it's all air). A charge bar shows under the
+//   crosshair (#pogo-charge; Player 2's status line). Not quiet - boing.
+//
 // Each player's own (others see you walking, like the skateboard). Meshes
 // only, never a light. Owned by BuildSurvival (`s.rides`); BuildTryMode
 // asks mods() for speed and grip. Never used up.
@@ -36,7 +45,19 @@ const HOVER_GRIP = 0.3
 export const HOVER_FALL = 3 // blocks/s, as fast as a hoverboard drops
 export const QUIET_HEAR = 10
 // Which held item is which ride.
-export const RIDE_ITEMS = { bike: 'bike', hoverboard: 'hover', unicycle: 'uni' }
+export const RIDE_ITEMS = { bike: 'bike', hoverboard: 'hover', unicycle: 'uni', pogoStick: 'pogo' }
+// Pogo Stick (pogoBounce). Speeds are blocks/s up (gravity is 30).
+export const POGO_SPEED = 1.3
+const POGO_GRIP = 0.55
+export const POGO_SMALL_V = 7 // ~0.8 blocks up
+export const POGO_BIG_V = 15 // ~3.7 blocks up
+export const CHARGE_S = 0.6 // hold Jump this long for the biggest bounce
+
+// How fast a bounce with this much charge (0..1) springs you up.
+export function pogoVel(charge) {
+  const c = Math.max(0, Math.min(1, charge || 0))
+  return POGO_SMALL_V + (POGO_BIG_V - POGO_SMALL_V) * c
+}
 // Unicycle balance (balanceStep). Tilt is in radians, + = leaning right.
 export const UNI_SPEED = 2.3
 const UNI_GRIP = 0.75
@@ -76,7 +97,8 @@ export function newBalance(rand = Math.random) {
 export class Rides {
   constructor(survival) {
     this.s = survival
-    this.on = '' // 'bike' | 'hover' | 'uni' | ''
+    this.on = '' // 'bike' | 'hover' | 'uni' | 'pogo' | ''
+    this.charge = 0 // the pogo stick's squashed spring (0..1)
     this.mesh = null
     this._spin = 0
     this.bal = null // the unicycle's balance (balanceStep)
@@ -108,9 +130,10 @@ export class Rides {
     if (kind === 'uni' && this._remount > 0) return
     this.on = kind
     this.bal = kind === 'uni' ? newBalance() : null
+    this.charge = 0
     this._yawWas = null
     this._build()
-    const key = { bike: 'rideBikeOn', hover: 'rideHoverOn', uni: 'rideUniOn' }[kind]
+    const key = { bike: 'rideBikeOn', hover: 'rideHoverOn', uni: 'rideUniOn', pogo: 'ridePogoOn' }[kind]
     s._message(t(key, { n: QUIET_HEAR }), 3)
     s.bingo?.note('ride')
     try { audioEngine.playSpecial?.(kind === 'hover' ? 'whoosh' : 'dingdong') } catch { /* no audio */ }
@@ -120,7 +143,9 @@ export class Rides {
     if (!this.on) return
     this.on = ''
     this.bal = null
+    this.charge = 0
     this._showBar(null)
+    this._showCharge(null)
     this.mesh?.removeFromParent()
     disposeGroup(this.mesh)
     this.mesh = null
@@ -132,7 +157,23 @@ export class Rides {
     // A hoverboard works in the air too (it's floating anyway).
     if (this.on === 'hover') return { speed: HOVER_SPEED, grip: HOVER_GRIP }
     if (this.on === 'uni' && onGround) return { speed: UNI_SPEED, grip: UNI_GRIP }
+    // A pogo stick is in the air nearly all the time: it steers there too.
+    if (this.on === 'pogo') return { speed: POGO_SPEED, grip: POGO_GRIP }
     return null
+  }
+
+  // BuildTryMode / CouchCoop, every step: on a pogo stick, how fast you
+  // spring up now (a landing), or null (no bounce - walk/jump as usual,
+  // or still in the air). Holding Jump squashes the spring.
+  pogoBounce(onGround, jumpHeld, dt) {
+    if (this.on !== 'pogo') return null
+    this.charge = jumpHeld ? Math.min(1, this.charge + dt / CHARGE_S) : 0
+    if (!onGround) return null
+    const v = pogoVel(this.charge)
+    const big = this.charge > 0.5
+    this.charge = 0
+    try { audioEngine.playSpecial?.(big ? 'boingBig' : 'boing') } catch { /* no audio */ }
+    return v
   }
 
   update(dt) {
@@ -146,6 +187,7 @@ export class Rides {
     if (this.on === 'hover' && !tm.onGround && tm.vel.y < -HOVER_FALL) tm.vel.y = -HOVER_FALL
     this._spin += Math.hypot(tm.vel.x, tm.vel.z) * dt * 2.4
     if (this.on === 'uni' && this._balance(dt)) return
+    if (this.on === 'pogo') this._showCharge(this.charge)
     this._draw()
   }
 
@@ -214,9 +256,34 @@ export class Rides {
     el.classList.toggle('danger', Math.abs(c) > 0.65)
   }
 
+  // The pogo stick's charge bar (0..1, null = hidden).
+  _showCharge(v) {
+    if (this.pill) {
+      if (v == null) this.pill.hide('pogo')
+      else this.pill.show('pogo', t('ridePogoPill') + ' ' + '#'.repeat(Math.round(v * 6)) + '·'.repeat(6 - Math.round(v * 6)))
+      return
+    }
+    if (typeof document === 'undefined') return
+    let el = this._chargeBar
+    if (v == null) {
+      if (el) el.style.display = 'none'
+      return
+    }
+    if (!el) {
+      el = this._chargeBar = document.createElement('div')
+      el.id = 'pogo-charge'
+      el.innerHTML = '<b></b>'
+      document.body.appendChild(el)
+    }
+    el.style.display = 'block'
+    el.firstChild.style.width = `${Math.round(Math.max(0, Math.min(1, v)) * 100)}%`
+    el.classList.toggle('full', v >= 1)
+  }
+
   _build() {
     const B = this.s.B
     const g = new THREE.Group()
+    this._spring = null
     const box = (w, h, d, color, x, y, z, parent = g, extra = {}) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshLambertMaterial({ color, ...extra }))
       m.position.set(x * B, y * B, z * B)
@@ -268,6 +335,17 @@ export class Rides {
       box(0.04, 0.34, 0.04, 0x4a4a4a, 0.1, 0, 0, this._crank)
       box(0.04, 0.34, 0.04, 0x4a4a4a, -0.1, 0, 0, this._crank).rotation.x = Math.PI
       g.add(this._crank)
+    } else if (this.on === 'pogo') {
+      // A pole with handles up top, foot pegs, and a spring at the bottom
+      // that squashes as you charge.
+      box(0.07, 1.25, 0.07, 0xd8352a, 0, 0.85, 0.25).userData.paint = true
+      box(0.5, 0.06, 0.06, 0x2b2016, 0, 1.45, 0.25)
+      box(0.42, 0.05, 0.14, 0x4a4a4a, 0, 0.32, 0.25)
+      this._spring = new THREE.Group()
+      this._spring.position.set(0, 0.02 * B, 0.25 * B)
+      for (let i = 0; i < 4; i++) box(0.16, 0.035, 0.16, 0xc9ccd2, 0, 0.04 + i * 0.065, 0, this._spring)
+      box(0.05, 0.28, 0.05, 0x333333, 0, 0.14, 0, this._spring)
+      g.add(this._spring)
     } else {
       // A smooth board with glowing strips and a soft glow below.
       box(0.5, 0.08, 1.15, 0x2a2f3a, 0, 0.18, 0).userData.paint = true
@@ -294,6 +372,7 @@ export class Rides {
     m.position.set(p.x * B, (p.y + bob) * B, p.z * B)
     // (A unicycle leans with its wobble: + tilt = to your right.)
     m.rotation.set(0, this.s.bm._yaw, this.on === 'uni' ? -(this.bal?.tilt || 0) : 0, 'YXZ')
+    if (this._spring) this._spring.scale.y = this.on === 'pogo' ? 1 - 0.45 * this.charge : 1
     if (this.on === 'bike' || this.on === 'uni') {
       for (const w of this._wheels || []) w.rotation.x = -this._spin
       if (this._crank) this._crank.rotation.x = -this._spin * (this.on === 'uni' ? 1 : 0.6)
@@ -308,6 +387,8 @@ export class Rides {
     this._remount = 0
     this._bar?.remove()
     this._bar = null
+    this._chargeBar?.remove()
+    this._chargeBar = null
   }
 }
 

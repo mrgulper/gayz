@@ -6085,3 +6085,177 @@ test('Rock Paper Scissors Showdown', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Log Rolling (2026-12-05, PartyLogRoll.js): everyone on one spinning log
+// over water; push against the spin (Forward/Back), it speeds up and flips;
+// slip off = out; last one dry wins.
+test('Log Rolling', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'logRolling'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = L.LR_Y
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.row = bots.length >= 3 && P.slotOf(pm.myId) >= 0 && bots.every((b) => P.slotOf(b.id) >= 0)
+    out.pool = s.bm.getBlockAt(h.x, Y, h.z) === 'water' && s.bm.getBlockAt(h.x, Y, h.z + 6) === 'oakplanks' && P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x, Y + 2, h.z + 6, 'oakplanks')
+    out.noWalk = P.speed() === 0
+    // The rules: the spin carries your feet; pushing back holds you; too
+    // far off the top = in.
+    const k = L.newRoller()
+    k.bumpIn = 99
+    L.stepRoller(k, 0.2, 0, 1)
+    out.carried = Math.abs(k.f - 0.2) < 1e-6
+    k.f = 0
+    L.stepRoller(k, 0.2, -1, 1)
+    out.pushBack = k.f < 0 && k.f > -0.2
+    k.f = L.EDGE - 0.01
+    out.slip = L.stepRoller(k, 0.1, 0, 1) === 'fall'
+    // A hop: the log turns under you without carrying you; a wait after.
+    const j = L.newRoller()
+    j.bumpIn = 99
+    out.hop = L.hop(j) === true && L.hop(j) === false
+    L.stepRoller(j, 0.2, 0, 2)
+    out.air = j.f === 0 && L.hopY(j) > 0
+    L.stepRoller(j, L.HOP_S, 0, 2)
+    out.cool = j.air < 0 && L.hop(j) === false && (L.stepRoller(j, L.HOP_COOL, 0, 0), L.hop(j))
+    // The spin speeds up, flips round, and eases through zero.
+    const sp = L.newSpin()
+    out.still = (L.stepSpin(sp, 1), sp.v === 0)
+    sp.t = L.LEAD_S + 5
+    const d0 = sp.dir
+    sp.flipIn = 0.01
+    out.flip = L.stepSpin(sp, 0.02) === 'flip' && sp.dir === -d0 && Math.abs(sp.v) < L.SURF0
+    for (let i = 0; i < 60; i++) L.stepSpin(sp, 0.02, false)
+    out.eased = Math.sign(sp.v) === sp.dir
+    for (let i = 0; i < 5000; i++) L.stepSpin(sp, 0.05, false)
+    out.faster = sp.surf === L.SURF_MAX && L.gapAt(200, () => 1) < L.gapAt(0, () => 1)
+    // Bots push the right way.
+    out.botPush = L.botRun(0, 2, 1, () => 0.5) === -1 && L.botRun(0, -2, 1, () => 0.5) === 1
+    // My feet: the move keys push me; I ride on the log's top.
+    P.events({ phase: 'wait', round: pm.round })
+    const tm = s.bm.tryMode
+    P.spin.v = 0
+    P.spin.dir = 1
+    P.spin.flipIn = 50
+    P._mine(0.016)
+    P.me.bumpIn = 99
+    P.me.f = 0
+    tm._moveIn = { x: 0, z: -1 }
+    tm._jumpIn = false
+    P.spin.v = 1
+    for (let i = 0; i < 10; i++) P._mine(0.02)
+    out.mine = !!s._ride && P.me.f < 0 && Math.abs(s.bodyPos().z - (P.topZ() + P.me.f)) < 0.01 && Math.abs(s.bodyPos().x - P.slotX(P.slotOf(pm.myId))) < 0.01
+    // I slip off: out, in the water, then on the dock.
+    tm._moveIn = { x: 0, z: 0 }
+    P.me.f = L.EDGE - 0.001
+    P.spin.v = 2
+    P._mine(0.05)
+    out.iFell = pm.out.has(pm.myId) && P.me === null && s.bodyPos().y < Y + 1
+    P._splashAt = performance.now() - 1
+    P._mine(0.05)
+    out.dock = !s._ride && s.bodyPos().z > h.z + 5
+    // Bots fall in by themselves, sooner or later.
+    pm.left = 110
+    for (let i = 0; i < 3000 && bots.every((b) => !pm.out.has(b.id)); i++) pm.update(0.05)
+    out.botsFall = bots.some((b) => pm.out.has(b.id))
+    // A guest's fall: lf<round>; another round's is ignored.
+    pm.phase = 'play'
+    const alive = bots.filter((b) => !pm.out.has(b.id))
+    if (alive.length >= 3) {
+      P.remoteHit({ id: `lf${pm.round + 1}`, by: alive[0].id })
+      out.oldHit = !pm.out.has(alive[0].id)
+      P.remoteHit({ id: `lf${pm.round}`, by: alive[0].id })
+      out.remote = pm.out.has(alive[0].id)
+    } else out.oldHit = out.remote = true
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const n = P.order.length
+    P.order = []
+    P.spin.dir = -snap.x.ld
+    P.apply(snap.x)
+    out.snap = P.order.length === n && P.spin.dir === snap.x.ld
+    P.apply({ lo: 5, ld: 3, lv: 'x' })
+    out.badSnap = P.order.length === n && (P.spin.dir === 1 || P.spin.dir === -1)
+    // The log is drawn and turns.
+    const roll = P._roll
+    P.draw(0.05)
+    out.drawn = !!P._log && P._roll !== roll
+    // Last one dry wins.
+    const left = bots.filter((b) => !pm.out.has(b.id))
+    for (const b of left.slice(1)) pm.out.add(b.id)
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === left[0].id
+    P.events({ phase: 'play', round: pm.round })
+    out.rideOff = !s._ride
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Pogo Stick (2026-12-05, Rides.js): a ride you find; you bounce on every
+// landing, hold Jump in the air for a big bounce over zombies and fences.
+test('Pogo Stick', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const R = s.rides
+    const tm = s.bm.tryMode
+    const picks = new Set()
+    for (let k = 0; k < 120; k++) picks.add(s.finds.pick())
+    out.found = picks.has('pogoStick')
+    s.inv.hotbar[1] = { kind: 'item', id: 'pogoStick', n: 1 }
+    s.inv.select(1)
+    s.inv.useHeld()
+    out.on = R.on === 'pogo' && !!R.mesh && !!R.mods(false) && !!R.mods(true) && !R.quiet
+    // A landing with nothing held: a small bounce; in the air: none.
+    out.air = R.pogoBounce(false, false, 0.02) === null
+    const small = R.pogoBounce(true, false, 0.02)
+    // Hold Jump in the air: the spring squashes; landing = a big bounce.
+    for (let i = 0; i < 40; i++) R.pogoBounce(false, true, 0.02)
+    out.charged = R.charge === 1
+    R.update(0.02)
+    const bar = document.getElementById('pogo-charge')
+    out.bar = !!bar && getComputedStyle(bar).display !== 'none' && bar.classList.contains('full')
+    const big = R.pogoBounce(true, true, 0.02)
+    out.bounces = small > 5 && big > small * 1.8 && R.charge === 0
+    // Let go in the air: the charge is lost.
+    for (let i = 0; i < 20; i++) R.pogoBounce(false, true, 0.02)
+    R.pogoBounce(false, false, 0.02)
+    out.letGo = R.charge === 0
+    // The real movement: standing on the ground on it springs you up.
+    tm.onGround = true
+    tm.vel.set(0, 0, 0)
+    tm.update(0.016, new Set())
+    out.bouncing = tm.vel.y > 3
+    s.inv.useHeld()
+    out.off = R.on === '' && getComputedStyle(bar).display === 'none'
+    // Its name and tip are real text.
+    const about = s.inv._about({ kind: 'item', id: 'pogoStick', n: 1 })
+    out.text = typeof about === 'string' && about.length > 20 && !/invTip|invPogo/.test(about) && s.inv._label({ kind: 'item', id: 'pogoStick', n: 1 }) !== 'invPogoStick'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

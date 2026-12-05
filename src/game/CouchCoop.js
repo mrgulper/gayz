@@ -517,7 +517,12 @@ export class CouchCoop {
       p.vy = jumpHeld ? SWIM_UP : Math.max(p.vy - GRAVITY * 0.2 * dt, -2)
       toys?.wing.land()
     } else {
-      if (this._jumpPressed && p.onGround) p.vy = JUMP
+      // A pogo stick bounces Player 2 on every landing (Rides.js).
+      const pogoV = toys?.rides.pogoBounce(p.onGround, jumpHeld, dt)
+      if (pogoV) {
+        p.vy = pogoV
+        p.onGround = false
+      } else if (this._jumpPressed && p.onGround) p.vy = JUMP
       // On the Moon its low gravity (MoonTrip.js, Batch 5c).
       p.vy = Math.max(p.vy - GRAVITY * (this.s.moon?.gravityAt(p) ?? 1) * dt, -MAX_FALL)
       // Jetpack, kite and wingsuit in the air.
