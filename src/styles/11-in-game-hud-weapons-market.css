@@ -1638,6 +1638,47 @@ html.menu-panel-open #build-play-health { display: none; }
   white-space: nowrap;
   pointer-events: none;
 }
+/* Stone Skipping (StoneSkipping.js): the prompt + a swinging power bar.
+   Same spot and look as the survivor prompt; the bar keeps its size while
+   a stone flies (only hidden), so the pill never changes size. */
+#play-skip-prompt {
+  position: fixed;
+  top: calc(50% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 6px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffe9a8;
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid rgba(255, 207, 92, 0.5);
+  border-radius: 18px;
+  pointer-events: none;
+}
+#play-skip-prompt .sk-bar {
+  display: block;
+  width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+#play-skip-prompt .sk-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffcf5c, #7fe3a0);
+}
+#play-skip-prompt.flying .sk-bar { visibility: hidden; }
 #play-npc-panel {
   position: fixed;
   inset: 0;
