@@ -62,6 +62,7 @@ import { CampHopscotch } from './CampHopscotch.js'
 import { CampTops } from './CampTops.js'
 import { CampWobble } from './CampWobble.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
+import { CampTireSwing } from './CampTireSwing.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -239,6 +240,8 @@ export class BuildCamp {
     this.wobble = null
     this.feeder?.dispose()
     this.feeder = null
+    this.swing?.dispose()
+    this.swing = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -332,6 +335,8 @@ export class BuildCamp {
     if (this.wobble?.use()) return true
     // Bird Feeder (CampBirdFeeder.js).
     if (this.feeder?.use()) return true
+    // Tire Swing (CampTireSwing.js).
+    if (this.swing?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -514,6 +519,10 @@ export class BuildCamp {
       this.feeder = new CampBirdFeeder(this)
       this.feeder.build(taken)
       if (this.feeder.spot) taken.push({ ...this.feeder.spot, wide: 1 })
+      // Tire Swing, a frame with a tire and a hay bale on one free block (CampTireSwing.js, 2026-12-05).
+      this.swing = new CampTireSwing(this)
+      this.swing.build(taken)
+      if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -548,6 +557,7 @@ export class BuildCamp {
     this.tops?.update(dt)
     this.wobble?.update(dt)
     this.feeder?.update(dt)
+    this.swing?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -688,6 +698,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Tire Swing: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.swing?.near()) {
+      const key = `tsw${this.swing.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.swing.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

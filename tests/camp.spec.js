@@ -75,8 +75,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   })
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
-  // +1 Night Vision Goggles, +1 Frisbee, 2026-12-05).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 49 : 48)
+  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, 2026-12-05).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 50 : 49)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -3507,5 +3507,143 @@ test('Bird Feeder: fill it, birds visit over time and live, the book fills and p
     localStorage.removeItem(L.FEEDER_KEY)
     return out
   })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-05 eleventh idea list #7: the camp Tire Swing - pump at the ends
+// of the swing to go higher, let go and land on a hay-bale target.
+test('Tire Swing: pumping at the end grows the swing, letting go flies to the bale, 3 jumps score and pay, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.swing; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.swing
+    const L = T.lib
+    localStorage.removeItem(L.SWING_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    // Pumping: at the end of a swing it grows, mid-swing it shrinks, once a half swing.
+    const a = L.newSwing()
+    a.phase = Math.PI / 2
+    out.endQ = L.pumpQuality(a) === 1
+    out.pumpEnd = L.pump(a) === 1 && Math.abs(a.amp - (L.START_AMP + L.PUMP_ADD)) < 1e-9
+    out.once = L.pump(a) === -1
+    a.phase = Math.PI * 1.5
+    out.nextHalf = L.pump(a) === 1
+    const b = L.newSwing()
+    b.phase = 0.01
+    out.midQ = L.pumpQuality(b) === 0 && L.pump(b) === 0 && b.amp < L.START_AMP
+    const c = L.newSwing()
+    c.amp = L.MAX_AMP
+    c.phase = Math.PI / 2
+    L.pump(c)
+    out.capped = c.amp === L.MAX_AMP
+    // Letting go: forward from the bottom lands ahead; backward lands behind the frame.
+    const fwd = L.landX(L.launchFrom({ amp: 0.7, phase: 0, half: 0 })).x
+    const back = L.landX(L.launchFrom({ amp: 0.7, phase: Math.PI, half: 0 })).x
+    out.fly = fwd > L.PIVOT.x + 50 && back < L.PIVOT.x
+    // Any bale spot can be reached by some swing; a full swing flies over.
+    let maxFull = 0
+    for (let p = 0; p < Math.PI * 2; p += 0.01) maxFull = Math.max(maxFull, L.landX(L.launchFrom({ amp: L.MAX_AMP, phase: p })).x)
+    out.over = maxFull > L.BALE_MAX + L.BALE_HALF
+    out.score = L.scoreFor(200, 200) === L.BULL_PTS && L.scoreFor(215, 200) === L.NEAR_PTS && L.scoreFor(225, 200) === L.BALE_PTS && L.scoreFor(240, 200) === 0
+    // Fairness: a careful player (pumps at the ends until the bale is in
+    // reach, lets go with a little timing error) vs the target.
+    let total = 0
+    let good = 0
+    const N = 200
+    for (let i = 0; i < N; i++) {
+      let pts = 0
+      for (let j = 0; j < L.JUMPS; j++) {
+        const bx = L.newBale()
+        const sw = L.newSwing()
+        const dt = 1 / 60
+        let done = false
+        for (let k = 0; k < 60 * 30 && !done; k++) {
+          L.stepSwing(sw, dt)
+          if (L.pumpQuality(sw) > 0.9) {
+            // Far enough yet? Look ahead through this swing for the best spot.
+            let best = -1e9
+            let bestK = 0
+            for (let m = 0; m < 140; m++) {
+              const x = L.landX(L.launchFrom({ ...sw, phase: sw.phase + (m * dt * Math.PI * 2) / L.PERIOD })).x
+              if (Math.abs(x - bx) < Math.abs(best - bx)) { best = x; bestK = m }
+            }
+            if (Math.abs(best - bx) < 20) { // judged by eye, so roughly
+              const err = Math.round((Math.random() - 0.5) * 12) // +-6 frames (~0.1 s), like a person
+              const x = L.landX(L.launchFrom({ ...sw, phase: sw.phase + ((bestK + err) * dt * Math.PI * 2) / L.PERIOD })).x
+              pts += L.scoreFor(x, bx)
+              done = true
+            } else L.pump(sw)
+          }
+        }
+      }
+      total += pts
+      if (pts >= L.GOOD_SCORE) good++
+    }
+    out.avg = total / N
+    out.goodRate = good / N
+    // Open it and play: pump, let go, land, 3 jumps, coins.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .tireswing-canvas')
+    const G = T.last
+    G.sw.phase = Math.PI / 2
+    out.pumpMe = G.pumpMe() === 1
+    out.letGo = G.letGo() === true && G.phase === 'fly' && G.pumpMe() === -1
+    for (let i = 0; i < 200 && G.phase === 'fly'; i++) G.step(0.02)
+    out.landed = G.phase === 'landed' && G.jump === 1
+    for (let i = 0; i < 200 && G.phase === 'landed'; i++) G.step(0.02)
+    out.next = G.phase === 'swing' && G.jump === 1
+    const coins = s.coins
+    // Fake two bullseyes onto the last two jumps.
+    G.points = 0
+    for (let j = G.jump; j < L.JUMPS; j++) {
+      G.letGo()
+      G.fly.land = G.bale
+      G.land()
+      G.next()
+    }
+    out.win = G.phase === 'done' && G.result === 'win' && G.points === L.BULL_PTS * 2 && G.paid === L.WIN_COINS && s.coins > coins
+    let v = L.loadSwing()
+    out.saved = v.best === L.BULL_PTS * 2 && v.games === 1 && v.paid === 1
+    // A bad game: no coins, best kept.
+    G.again()
+    for (let j = 0; j < L.JUMPS; j++) {
+      G.letGo()
+      G.fly.land = 0
+      G.land()
+      G.next()
+    }
+    v = L.loadSwing()
+    out.lose = G.result === 'lose' && G.points === 0 && v.best === L.BULL_PTS * 2 && v.games === 2 && v.paid === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.SWING_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadSwing()
+    out.clamp = cl.best === L.BULL_PTS * L.JUMPS && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.SWING_KEY, '<b>')
+    out.broken = L.loadSwing().best === 0
+    localStorage.removeItem(L.SWING_KEY)
+    return out
+  })
+  const avg = r.avg
+  const goodRate = r.goodRate
+  delete r.avg
+  delete r.goodRate
+  console.log('tire swing avg points (careful player):', avg, 'coin games:', goodRate)
+  expect(avg).toBeGreaterThan(8)
+  expect(goodRate).toBeGreaterThan(0.15)
+  expect(goodRate).toBeLessThan(0.98)
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
