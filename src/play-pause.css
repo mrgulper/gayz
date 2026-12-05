@@ -1634,6 +1634,11 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .dart-canvas { aspect-ratio: 1; max-height: 48vh; cursor: crosshair; }
 #camp-screen .dart-score { font-weight: 700; }
 #camp-screen .dart-canvas + .camp-screen-btn { min-width: 150px; }
+/* Horseshoes (CampHorseshoes.js): the pit from above, the score line above it. */
+#camp-screen .shoe-canvas { aspect-ratio: 300 / 340; max-height: 46vh; cursor: pointer; touch-action: none; }
+#camp-screen .shoe-score { font-weight: 700; }
+#camp-screen .shoe-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .shoe-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
 /* Arm Wrestling (CampArmWrestle.js): bot picks, the match, a big Tap button. */
 #camp-screen .aw-canvas { aspect-ratio: 300 / 260; max-height: 44vh; cursor: pointer; touch-action: none; }
 #camp-screen .aw-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }

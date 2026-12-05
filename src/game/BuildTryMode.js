@@ -1542,7 +1542,10 @@ export class BuildTryMode {
       // the speed - no normal jump or gravity this step.
     } else {
       // Holding Space keeps hopping: jumps again the moment you land.
-      if ((this._jumpBuffer > 0 || (spaceDown && this.onGround)) && this._coyote > 0) {
+      // (Jump Rope, PartyJumpRope.js: holding Space doesn't keep hopping -
+      // each jump is its own press.)
+      const holdHop = spaceDown && this.onGround && !(this.bm.survival?.active && this.bm.survival.party?.ext?.noHoldJump?.())
+      if ((this._jumpBuffer > 0 || holdHop) && this._coyote > 0) {
         // Jumping again right as you land (a press just before, or Space
         // held down) adds a link to the bunny-hop chain; a late one doesn't.
         const timed = this.onGround && this._groundTime <= BHOP_WINDOW && this._landedFromJump

@@ -5702,3 +5702,100 @@ test('Word Scramble', async ({ page }) => {
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Jump Rope (2026-12-05, PartyJumpRope.js): two zombies turn a rope, jump
+// when it passes under you (holding Space doesn't keep hopping), quicker
+// every turn, caught = out, last one in wins.
+test('Jump Rope', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'jumpRope'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 252
+    const h = pm.home
+    const tm = s.bm.tryMode
+    const bots = [...pm.bots.values()]
+    out.row = bots.length >= 3 && P.order.includes(pm.myId) && bots.every((b) => P.slotOf(b.id) >= 0)
+    out.floor = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x, Y + 2, h.z - 3, 'oakplanks')
+    P.enter()
+    const me = s.bodyPos()
+    out.spot = Math.abs(me.z - (h.z + 0.5)) < 0.01 && Math.abs(me.x - P.slotX(P.slotOf(pm.myId))) < 0.01 && P.speed() === 0
+    out.noHold = P.noHoldJump() === true
+    // Quicker every turn, never under 0.8 s; the rope is down at crossAt.
+    const period = (n) => Math.max(0.8, 2 - (n - 1) * 0.06)
+    out.faster = period(2) < period(1) && period(99) === 0.8
+    const was = () => ({ phase: 'play', round: pm.round, out: new Set(pm.out) })
+    const tc = (n) => (n === 1 ? 3 : 0) + period(n) / 2
+    // Turn 1: everyone in the air in time - nobody out.
+    pm.left = 170
+    const n1 = P.turn
+    for (const b of bots) P.hops.set(b.id, tc(n1) - 0.25)
+    P._judged = 0
+    while (P.turnT < tc(n1)) P.run(pm._people(), 0.05)
+    tm.pos.y = Y + 1.6
+    P.events(was())
+    out.over = P._judged === n1 && P.fails.size === 0
+    tm.pos.y = Y + 1
+    while (P.turn === n1) P.run(pm._people(), 0.1)
+    out.next = P.turn === n1 + 1 && pm.out.size === 0
+    // Turn 2: I stand on the floor, one bot hops far too early - both out.
+    const n2 = P.turn
+    for (const b of bots) P.hops.set(b.id, tc(n2) - 0.25)
+    P.hops.set(bots[0].id, 0)
+    while (P.turnT < tc(n2)) P.run(pm._people(), 0.05)
+    tm.pos.y = Y + 1
+    P.events(was())
+    out.caught = P.fails.has(pm.myId) && P.fails.has(bots[0].id) && P.fails.size === 2
+    while (P.turn === n2) P.run(pm._people(), 0.1)
+    out.outs = pm.out.has(pm.myId) && pm.out.has(bots[0].id) && pm.out.size === 2
+    P.events(was())
+    out.bench = s.bodyPos().z > h.z + 5
+    // Everyone still in gets caught: nobody goes out.
+    const n3 = P.turn
+    for (const b of bots) P.hops.set(b.id, -5)
+    while (P.turn === n3) P.run(pm._people(), 0.1)
+    out.again = pm.out.size === 2 && pm.phase === 'play'
+    // A guest's trip: hit j<turn>; an old turn is ignored.
+    P.remoteHit({ id: `j${P.turn - 1}`, by: bots[1].id })
+    out.oldHit = !P.fails.has(bots[1].id)
+    P.remoteHit({ id: `j${P.turn}`, by: bots[1].id })
+    out.remote = P.fails.has(bots[1].id)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const turn = P.turn
+    P.turn = 1
+    P.order = []
+    P.hops = new Map()
+    P.apply(snap.x)
+    out.snap = P.turn === turn && P.order.length === bots.length + 1 && P.hops.size >= 1
+    P.apply({ jn: 'x', jo: 5, jh: null })
+    out.badSnap = P.turn === 1 && P.hops.size === 0
+    P.apply(snap.x)
+    // The rope and turners are drawn; bots hop up.
+    P.draw(0.016)
+    out.drawn = !!P._rope && P._rope.userData.segs.length > 0 && P._rope.userData.arms.length === 2
+    // The last one in wins.
+    P.fails.clear()
+    const alive = bots.filter((b) => !pm.out.has(b.id))
+    const winner = alive[0]
+    for (const b of alive) P.hops.set(b.id, b === winner ? tc(P.turn) - 0.25 : -5)
+    const n4 = P.turn
+    for (let k = 0; k < 400 && pm.phase === 'play' && P.turn === n4; k++) pm._run(0.05)
+    out.win = pm.phase === 'end' && pm.winner === winner.id
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
