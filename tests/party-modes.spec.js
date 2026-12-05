@@ -6569,3 +6569,93 @@ test('Red Light, Green Light', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Hula Hoop (2026-12-05, PartyHula.js): tap on the beat to keep your hoop
+// spinning; missed beats slow it; it speeds up; last hoop up wins.
+test('Hula Hoop', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'hulaHoop'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies && P.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    const me = pm.myId
+    out.stage = /wool/.test(s.bm.getBlockAt(h.x, L.HH_Y, h.z) || '') && P.protects(h.x, L.HH_Y + 2, h.z) && !s.placeBlockAt(h.x + 1, L.HH_Y + 2, h.z + 1, 'oakplanks')
+    out.spots = P.order.length >= 2 && P.spotOf(me) >= 0 && P.speed() === 0
+    // The beat speeds up.
+    out.beat = L.beatPeriod(0) === L.BEAT[0] && L.beatPeriod(L.RAMP_S) === L.BEAT[1] && L.beatPeriod(L.RAMP_S / 2) < L.BEAT[0]
+    // Pure rules: on the beat spins up; off slows; a skipped beat slows more.
+    const a = L.newHooper()
+    a.n = 5
+    a.judged = 4
+    a.ph = 0.99
+    out.perfect = L.tapBeat(a, 0) === 'perfect' && Math.abs(a.spin - (L.START_SPIN + L.PERFECT_ADD)) < 1e-9
+    out.twice = L.tapBeat(a, 0) === 'off'
+    const b = L.newHooper()
+    out.lead = L.step(b, L.BEAT[0] * (L.LEAD + 0.6), 0) === 0 && b.spin === L.START_SPIN
+    out.miss = L.step(b, L.BEAT[0], 0) === 1 && Math.abs(b.spin - (L.START_SPIN - L.MISS_DROP)) < 1e-9
+    // Tapping every beat keeps it up a long time; doing nothing drops it.
+    const c = L.newHooper()
+    let clock = 0
+    for (let i = 0; i < 3000 && !c.down; i++) {
+      L.step(c, 0.05, clock)
+      clock += 0.05
+      const next = c.ph < 0.5 ? c.n : c.n + 1
+      if (next !== c.used && next > c.judged && L.offBy(c, clock) <= L.HIT_WIN * 0.8) L.tapBeat(c, clock)
+    }
+    out.keepsUp = !c.down && c.spin > 0.5
+    const d = L.newHooper()
+    let k = 0
+    for (; k < 400 && !d.down; k++) L.step(d, 0.05, 0)
+    out.drops = d.down && k * 0.05 < 15
+    out.botChance = L.botHitChance(0.9, 0) > L.botHitChance(0.9, L.RAMP_S) && L.botHitChance(0.4, 50) < L.botHitChance(0.9, 50)
+    // In the game: my tap on the beat.
+    P.me.ph = 0.99
+    P.me.n = 10
+    P.me.judged = 9
+    P._lastTap = 0
+    out.tap = ['perfect', 'hit'].includes(P.tap())
+    out.gap = P.tap() === null
+    // My hoop drops -> I'm out (I run it).
+    P.me.spin = 0.01
+    P.me.ph = 0.5
+    P._lastTap = 0
+    P.tap()
+    out.out = pm.out.has(me) && P.canHoop() === false
+    P.events({ phase: 'play', round: pm.round })
+    out.hud = /Out/.test(P.hud()) && !!document.getElementById('hh-card') && P.startText().length > 20
+    // A guest's hoop drop: o<beat>; junk ignored.
+    P.order.push('gst1')
+    P.remoteHit({ id: 'zz', by: 'gst1' })
+    out.guestJunk = !pm.out.has('gst1')
+    P.remoteHit({ id: 'o42', by: 'gst1' })
+    out.guest = pm.out.has('gst1')
+    // Bots drop one by one as it speeds up; the last one wins.
+    for (let i = 0; i < 4000 && pm.phase === 'play'; i++) pm.update(0.05)
+    out.ends = pm.phase === 'end' && [...pm.bots.keys()].includes(pm.winner)
+    P.draw(0.016)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = P.order.join()
+    P.order = []
+    P.apply(snap.x)
+    out.snap = P.order.join() === was
+    P.apply({ ho: '<bad>,ok1', hs: { ok1: 9, '!!': 0.5 } })
+    out.badSnap = P.order.join() === 'ok1' && P.spins.get('ok1') === 1 && P.spins.size === 1
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

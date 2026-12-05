@@ -61,6 +61,7 @@ import { CampSeesaw } from './CampSeesaw.js'
 import { CampHopscotch } from './CampHopscotch.js'
 import { CampTops } from './CampTops.js'
 import { CampWobble } from './CampWobble.js'
+import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -236,6 +237,8 @@ export class BuildCamp {
     this.tops = null
     this.wobble?.dispose()
     this.wobble = null
+    this.feeder?.dispose()
+    this.feeder = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -327,6 +330,8 @@ export class BuildCamp {
     if (this.tops?.use()) return true
     // Wobble Tower (CampWobble.js).
     if (this.wobble?.use()) return true
+    // Bird Feeder (CampBirdFeeder.js).
+    if (this.feeder?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -505,6 +510,10 @@ export class BuildCamp {
       this.wobble = new CampWobble(this)
       this.wobble.build(taken)
       if (this.wobble.spot) taken.push({ ...this.wobble.spot, wide: 1 })
+      // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
+      this.feeder = new CampBirdFeeder(this)
+      this.feeder.build(taken)
+      if (this.feeder.spot) taken.push({ ...this.feeder.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -538,6 +547,7 @@ export class BuildCamp {
     this.hopscotch?.update(dt)
     this.tops?.update(dt)
     this.wobble?.update(dt)
+    this.feeder?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -678,6 +688,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Bird Feeder: its own prompt (book + seeds).
+    if (!this.s.shop?.panelOpen && this.feeder?.near()) {
+      const key = `bf${this.feeder.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.feeder.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

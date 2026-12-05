@@ -2478,3 +2478,6 @@ body.play-photo #rgl-glow { display: none !important; }
 #camp-screen .wobble-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
 #camp-screen .wobble-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .wobble-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .feeder-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .feeder-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .feeder-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
