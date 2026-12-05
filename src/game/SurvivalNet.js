@@ -14,7 +14,7 @@ import { t } from './i18n.js'
 export function zombieSnapshot(surv) {
   const out = {}
   for (const z of surv.zombies) {
-    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}) }
+    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}) }
   }
   return out
 }
@@ -50,6 +50,8 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     z.spitWind = Number.isFinite(d.sp) ? d.sp : 0
     // A burrower under the ground (just its dirt bump shows).
     z.under = !!d.bu
+    // An armored zombie's pieces left (ArmoredZombies.js; none sent = all on).
+    z.armorBits = Number.isInteger(d.ar) ? d.ar : undefined
     // A meteor's mutant (WorldEvents.js): just its size here.
     if (d.mu) surv.events?.mutate(z, true)
     // Tiny from someone's Shrink Ray (ShrinkRay.js).
@@ -198,6 +200,8 @@ export function _applyRemoteHits(surv, hits) {
     if (z && h.freeze) surv.snowballs?.freeze(z)
     if (z) {
       surv.damageZombie(z, Number(h.dmg) || 0, null, h.by)
+      // A guest's shot wore an armored zombie's armor down (ArmoredZombies.js).
+      if (h.ab || h.hd) surv.tricks?.armor.chip(z, Number(h.ab) || 0, !!h.hd)
       // A guest's leg shot (LegShots.js).
       if (h.leg) surv.legs?.hit(z, Number(h.dmg) || 0)
       // A guest's fire bullet (FireRounds.js).

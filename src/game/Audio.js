@@ -58,6 +58,7 @@ const SPECIAL_SAMPLES = {
   snowSplat: ['foot_snow', 1, 0.8], snowThrow: ['swing', 1.5, 0.4], chatPing: ['ui_ping', 1.2, 0.5],
   detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35], bigSplash: ['splash', 0.8, 0.9],
   pebbleTick: ['sp_clank', 1.9, 0.25], skipPlink: ['splash', 2.3, 0.3], skipPlunk: ['splash', 1.3, 0.55],
+  ropeGrab: ['swing', 0.6, 0.5],
 }
 // Emote sounds (Emotes.js, 2026-11-20): [sound, rate, gain], or a
 // playSpecial recipe's name. Recordings: clapping, "hurray" and a cry from
@@ -1666,6 +1667,36 @@ class AudioEngine {
     out.connect(this.sfxGain)
     osc.start(now)
     osc.stop(now + 0.32)
+  }
+
+  // A bullet clanging off an Armored Zombie's riot gear
+  // (ArmoredZombies.js): a short metal "tink" of two clashing tones.
+  // drop: lower and duller - a piece of armor hitting the ground.
+  playArmorClang(pan = 0, drop = false) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const base = (drop ? 420 : 1300) * (0.92 + Math.random() * 0.16)
+    const g = ctx.createGain()
+    const len = drop ? 0.35 : 0.18
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(drop ? 0.1 : 0.07, now + 0.005)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + len)
+    let out = g
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner()
+      p.pan.value = pan
+      out = out.connect(p)
+    }
+    out.connect(this.sfxGain)
+    for (const k of [1, 2.76]) {
+      const osc = ctx.createOscillator()
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(base * k, now)
+      osc.connect(g)
+      osc.start(now)
+      osc.stop(now + len + 0.02)
+    }
   }
 
   // A car alarm's honk (CarAlarms.js): a two-tone buzzy beep. vol 0-1

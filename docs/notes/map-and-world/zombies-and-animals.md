@@ -106,3 +106,10 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Servers: zombie `bu: 1` (SurvivalNet + `cleanZombie` in `api/_lib/servers.js`).
 - Test: zombies `burrower zombie: ...`.
 
+## Armored Zombie (2026-12-04, eighth idea list #2)
+- Kind `armored` in `ZombieKinds.js` (`armored: true`, hp 1.1 / speed 0.85 / dmg 1.1; joins the monster mix + Zombie Book, now 30 pages). Rotting zombie in dark blue riot gear: parts `helmet` (front = smoky visor), `vest`, `padL`, `padR` (own parts so they can drop). Pictures `riot`, `riotVisor`, `riotLegs` (paint seeds 60-62).
+- `ArmoredZombies.js` (owned by `ZombieTricks` as `tricks.armor`): pieces are bits PAD_L 1, PAD_R 2, VEST 4, HELMET 8 (`z.armorBits`, undefined = all 15). `shotSplit(z, amount, how)`: body + vest on = BODY_MULT 0.15 to the zombie, the rest chips the armor; head = full + helmet off; leg = full (legs bare); blast = full AND chips as much; fire (Flamethrower / fire bullets) = full. Armor = ARMOR_HP 1.2 x max health; pads drop at 2/3 and 1/3 left, vest at 0. Only gun hits (SurvivalGuns `addHit`) count; pets, towers, cars, burning ticks just hurt. Custom (Zombie Maker) zombies never get the armor (`isArmored` skips `z.custom`).
+- Body shot on the vest: `clang()` = spark + `playArmorClang` + once per round the hint `buildPlayArmoredHint`. A piece coming off (`look()`, everyone) clones the part, drops it (bounce, spin), fades over the last 1 s of FALL_S 4.
+- Servers: zombie `ar` = bits left (sent only when < 15; `cleanZombie` keeps 0-14). A guest works out its own split and sends `ab` (chip) + `hd` (helmet hit) with the hit; the host chips (`SurvivalNet` hits). Same PR: `api/_lib/servers.js` now also passes a guest hit's `leg` / `fire` (they were dropped before, so guests' leg shots and fire bullets never reached the host).
+- Guessed numbers: all of the above.
+- Test: zombies `armored zombie: ...`.

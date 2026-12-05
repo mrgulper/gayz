@@ -314,6 +314,94 @@ test('burrower zombie: digs under, pops up beside you, shot out of the ground', 
   expect(r.guest, JSON.stringify(r)).toBe(true)
 })
 
+// 2026-12-04: the Armored Zombie (ArmoredZombies.js) - 2 blocks tall; a
+// body shot barely hurts it, a headshot hurts fully and knocks the helmet
+// off, worn-down armor falls off in pieces, and guests are told what's left.
+test('armored zombie: body shots barely hurt, headshots work, armor falls off', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const B = bm._chunks.blockSize
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.forceWeapon('rifle')
+    const out = {}
+    const z = s._makeZombie(990, 0.5, 1, 6.5, 1000, false, 'armored')
+    z.monster.update(0, 0)
+    z.group.updateMatrixWorld(true)
+    let lo = Infinity
+    let hi = -Infinity
+    z.monster.root.traverse((o) => {
+      if (!o.isMesh) return
+      o.geometry.computeBoundingBox()
+      const bb = o.geometry.boundingBox
+      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const zz of [bb.min.z, bb.max.z]) {
+        const v = o.localToWorld(bb.min.clone().set(x, y, zz))
+        lo = Math.min(lo, v.y)
+        hi = Math.max(hi, v.y)
+      }
+    })
+    out.tall = Math.round(((hi - lo) / B) * 100) / 100
+    const aim = (y) => {
+      bm.camera.position.set(0.5 * B, y * B, 0.5 * B)
+      bm.camera.lookAt(0.5 * B, y * B, 6.5 * B)
+      bm.camera.updateMatrixWorld()
+    }
+    const shotAt = (zb, y) => {
+      aim(y)
+      const before = zb.health
+      s._nextShotAt = 0
+      s.shoot()
+      return before - zb.health
+    }
+    // A plain zombie's body shot, to compare with.
+    const plain = s._makeZombie(991, 0.5, 1, 6.5, 1000, false)
+    z.x = 30
+    const full = shotAt(plain, 2.2)
+    s._removeZombie(plain)
+    s.zombies = s.zombies.filter((o) => o !== plain)
+    z.x = 0.5
+    const body = shotAt(z, 2.2)
+    out.body = { soaked: body > 0 && body < full * 0.25, bits: z.armorBits ?? 15, hint: !!s.tricks.armor._told }
+    // A headshot: full damage, the helmet comes off and drops.
+    const head = shotAt(z, 2.85)
+    s.tricks.look(z, 0.016)
+    out.head = { full: head >= full * 0.95, helmet: z.monster.nodes.helmet.visible, bits: z.armorBits, falling: s.tricks.armor._falling.length }
+    // Worn right down: every piece falls, body shots hurt fully again.
+    s.tricks.armor.chip(z, 1e6, false)
+    s.tricks.look(z, 0.016)
+    out.stripped = { bits: z.armorBits, vest: z.monster.nodes.vest.visible, falling: s.tricks.armor._falling.length, snap: s.zombieSnapshot()[`z${z.id}`].ar }
+    out.bare = shotAt(z, 2.2) >= full * 0.95
+    // The pieces fade away.
+    for (let i = 0; i < 12; i++) s.tricks.armor.update(0.5)
+    out.gone = s.tricks.armor._falling.length
+    // A guest's copy: told which pieces are left.
+    const net = s.zombieSnapshot()
+    s._applyZombieSnapshot?.({ [`z${z.id}`]: { ...net[`z${z.id}`], ar: 7 } }, s.wave)
+    s.tricks.look(z, 0.016)
+    out.guest = { bits: z.armorBits, helmet: z.monster.nodes.helmet.visible, vest: z.monster.nodes.vest.visible }
+    s.stop()
+    g._exitBuildMode()
+    return out
+  })
+  expect(Math.abs(r.tall - 2), JSON.stringify(r)).toBeLessThan(0.12)
+  expect(r.body, JSON.stringify(r)).toEqual({ soaked: true, bits: 15, hint: true })
+  expect(r.head, JSON.stringify(r)).toEqual({ full: true, helmet: false, bits: 7, falling: 1 })
+  expect(r.stripped, JSON.stringify(r)).toEqual({ bits: 0, vest: false, falling: 4, snap: 0 })
+  expect(r.bare, JSON.stringify(r)).toBe(true)
+  expect(r.gone, JSON.stringify(r)).toBe(0)
+  expect(r.guest, JSON.stringify(r)).toEqual({ bits: 7, helmet: false, vest: true })
+})
+
 // 2026-12-03: the Spitter Zombie (ZombieTricks.js) - 2 blocks tall, it
 // stops and spits a glob of acid; where it lands a puddle burns and slows
 // you, is sent to the guests, and dries up.
@@ -848,6 +936,105 @@ test('Stomp Crawlers: Use on a crawling zombie kills it for a bonus coin', async
   expect(r.stomps, j).toBe(1)
   expect(r.farStomp, j).toBe(false)
   expect(r.downStomp, j).toBe(false)
+})
+
+// 2026-12-04: Rope Swing (RopeSwing.js) - a rope tree only fits at the
+// edge of a drop; Use grabs the rope, it swings you out over the gap on
+// its length, Jump lets go and you fly; the flight is measured, best kept.
+test('Rope Swing: grab, swing out over the gap, let go and fly', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    try { localStorage.removeItem('gayz-ropeswing-v1') } catch { /* blocked */ }
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    // A cliff: a grass ledge at y 20 (you stand at 21) ending at z = 1, a
+    // deep pool far below past it.
+    for (let x = -3; x <= 3; x++) {
+      for (let z = -4; z <= 1; z++) bm.placeBlock(x, 20, z, 'grass', false)
+      for (let z = 2; z <= 24; z++) for (let y = 10; y <= 14; y++) bm.placeBlock(x, y, z, 'water', false)
+    }
+    const ropes = s.ropes
+    ropes._scan = 999
+    const out = {}
+    out.fits = ropes._fits(0.5, 0.5, 21, 0, 1)
+    out.noFitBack = ropes._fits(0.5, 0.5, 21, 0, -1)
+    const rope = ropes._build({ x: 0.5, z: 0.5, g: 21, dx: 0, dz: 1, vine: true })
+    ropes.ropes.push(rope)
+    out.tree = rope.group.children.length >= 5 && !!rope.group.parent
+    // Stand on the edge, next to it.
+    const tm = bm.tryMode
+    tm.pos.set(0.5, 21, 1.6)
+    tm.vel.set(0, 0, 0)
+    tm.onGround = true
+    ropes.update(1 / 60, true)
+    const el = document.getElementById('play-rope-prompt')
+    out.prompt = el?.style.display === 'flex' ? el.textContent : ''
+    out.skipQuiet = s.skipping.ready() === false
+    out.used = bm._tryUseFromCamera()
+    out.held = !!ropes.held
+    // Swing (holding Forward, toward the gap) - in one go, no awaits.
+    const a = { x: rope.ax, y: rope.ay, z: rope.az }
+    let far = 0
+    let stretch = 0
+    const fwd = new Set(['KeyW'])
+    bm._yaw = Math.PI // facing +z
+    for (let i = 0; i < 70; i++) {
+      tm.update(1 / 60, fwd)
+      ropes.update(1 / 60, true)
+      if (!ropes.held) {
+        out.dropped = { i, ready: ropes.ready(), z: tm.pos.z, y: tm.pos.y, jb: tm._jumpBuffer }
+        break
+      }
+      far = Math.max(far, tm.pos.z)
+      stretch = Math.max(stretch, Math.hypot(tm.pos.x - a.x, tm.pos.y + 1.4 - a.y, tm.pos.z - a.z) - ropes.held.len)
+    }
+    out.swungOut = far > a.z
+    out.onRope = stretch < 0.2
+    out.holdText = el?.textContent || ''
+    // Let go with Jump: flying, then measured where you land.
+    let last = null
+    tm.update(1 / 60, new Set(['Space']))
+    ropes.update(1 / 60, true)
+    out.letGo = !ropes.held && !!ropes.flight
+    for (let i = 0; i < 600 && !ropes.last; i++) {
+      tm.update(1 / 60, new Set())
+      ropes.update(1 / 60, true)
+      last = ropes.last
+    }
+    out.last = last
+    out.best = ropes.best
+    let saved = null
+    try { saved = JSON.parse(localStorage.getItem('gayz-ropeswing-v1')) } catch { /* blocked */ }
+    out.saved = saved
+    s.stop()
+    out.cleared = ropes.ropes.length === 0 && !rope.group.parent
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.fits, JSON.stringify(r)).toBe(true)
+  expect(r.noFitBack, JSON.stringify(r)).toBe(false)
+  expect(r.tree, JSON.stringify(r)).toBe(true)
+  expect(r.prompt, JSON.stringify(r)).toContain('grab the rope')
+  expect(r.skipQuiet, JSON.stringify(r)).toBe(true)
+  expect(r.used && r.held, JSON.stringify(r)).toBe(true)
+  expect(r.swungOut, JSON.stringify(r)).toBe(true)
+  expect(r.onRope, JSON.stringify(r)).toBe(true)
+  expect(r.holdText, JSON.stringify(r)).toContain('Swinging')
+  expect(r.letGo, JSON.stringify(r)).toBe(true)
+  expect(r.last?.n >= 3, JSON.stringify(r)).toBe(true)
+  expect(r.best, JSON.stringify(r)).toBe(r.last.n)
+  expect(r.saved?.best, JSON.stringify(r)).toBe(r.last.n)
+  expect(r.cleared, JSON.stringify(r)).toBe(true)
 })
 
 // 2026-12-04: Stone Skipping (StoneSkipping.js) - face water, the prompt
@@ -1615,10 +1802,10 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
     g._exitBuildMode()
     g._openMenuInventoryPanel()
     document.getElementById('inventory-tab-zombiebook').click()
-    // Its 29 pictures are drawn on this device (ZombieBook.drawPictures) -
+    // Its 30 pictures are drawn on this device (ZombieBook.drawPictures) -
     // a test machine without a graphics card takes many seconds - and the
     // page fills them in when they're all done.
-    for (let i = 0; i < 900 && document.querySelectorAll('#zombie-book-grid img').length < 29; i++) await new Promise((res) => setTimeout(res, 100))
+    for (let i = 0; i < 900 && document.querySelectorAll('#zombie-book-grid img').length < 30; i++) await new Promise((res) => setTimeout(res, 100))
     const card = document.querySelector('[data-book="brute"]')
     out.count = document.getElementById('zombie-book-count').textContent
     out.cards = document.querySelectorAll('#zombie-book-grid .zombie-book-card').length
@@ -1631,11 +1818,11 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
   expect(r.paidAgain).toBe(0)
   expect(r.brute).toBe(true)
   expect(r.msg).toContain('Brute')
-  expect(r.count).toBe(`Met ${r.met} of 29`)
-  expect(r.cards).toBe(29)
-  expect(r.unmet).toBe(29 - r.met)
+  expect(r.count).toBe(`Met ${r.met} of 30`)
+  expect(r.cards).toBe(30)
+  expect(r.unmet).toBe(30 - r.met)
   expect(r.bruteName).toBe('Brute')
-  expect(r.pics).toBe(29)
+  expect(r.pics).toBe(30)
 })
 
 // Nemesis Zombie (NemesisZombie.js): the zombie that kills you comes back

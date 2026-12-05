@@ -1583,6 +1583,25 @@ export class BuildTryMode {
       this.vel.set(pull.x, pull.y, pull.z)
       this.onGround = false
     }
+    // A rope swing I'm holding (RopeSwing.js): the rope swings me; a move
+    // key pumps; Jump lets go.
+    const ropes = this.bm.survival?.active ? this.bm.survival.ropes : null
+    const ropePush = ropes?.held || ropes?.flight ? (Math.hypot(mx, mz) > 0 ? { x: mx / Math.max(1, Math.hypot(mx, mz)), z: mz / Math.max(1, Math.hypot(mx, mz)) } : null) : null
+    if (ropes?.held) {
+      const rv = ropes.swingVel(p, this.vel, dt, ropePush, this._jumpBuffer > 0)
+      if (rv) {
+        this.vel.set(rv.x, rv.y, rv.z)
+        if (rv.letGo) this._jumpBuffer = 0
+        this.onGround = false
+      }
+    } else if (ropes?.flight && !this.onGround && !inLiquid) {
+      // ...and flying off one, its speed carries me.
+      const fv = ropes.carry(dt, ropePush)
+      if (fv) {
+        this.vel.x = fv.x
+        this.vel.z = fv.z
+      }
+    }
 
     // Horizontal moves, stepping up onto a slab (or a stair) on the way.
     const stairs = (x, y, z) => this.bm._cellIsStairs(x, y, z)
@@ -1632,6 +1651,7 @@ export class BuildTryMode {
       }
       if (blocked) {
         this.vel[axis] = 0
+        ropes?.blocked(axis)
         this._pushingWall = true
       }
     }

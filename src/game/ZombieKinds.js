@@ -47,6 +47,11 @@
 // - burrower: 2 blocks tall, muddy grey-brown and caked in dirt, little
 //   mole eyes and two big flat digging claws. It travels under the ground
 //   (only a dirt bump shows) and bursts up beside you (ZombieTricks.js).
+// One more (2026-12-04, eighth idea list #2: "Armored Zombie - riot
+// helmet + vest"):
+// - armored: 2 blocks tall, a rotting zombie in dark blue riot gear - a
+//   helmet with a smoky visor, a padded vest and shoulder pads. Body shots
+//   barely hurt it; the pieces fall off (ArmoredZombies.js).
 // Parts marked `glow` are drawn unlit (always bright): halos, eyes, lures.
 //
 // Built from boxes (model units: blocks), every face painted procedurally
@@ -63,6 +68,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 // waves: false - never joins the waves.
 // spits: spits acid puddles (ZombieTricks.js).
 // burrows: travels under the ground and pops up next to you (ZombieTricks.js).
+// armored: riot armor that soaks up body shots (ArmoredZombies.js).
 // slime: leaves a slime puddle where it bursts. scream / hides: its trick
 // (ZombieTricks.js). see: its materials can fade (drawn see-through).
 export const MONSTER_KINDS = {
@@ -78,6 +84,7 @@ export const MONSTER_KINDS = {
   lurker: { hp: 0.9, speed: 1.15, damage: 1.2, tall: 1, hides: true, see: true },
   spitter: { hp: 0.9, speed: 0.85, damage: 0.8, tall: 1, spits: true },
   burrower: { hp: 1, speed: 0.95, damage: 1, tall: 1, burrows: true },
+  armored: { hp: 1.1, speed: 0.85, damage: 1.1, tall: 1, armored: true },
   angel: { hp: 1.3, speed: 1.1, damage: 1.1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   seraph: { hp: 1, speed: 1.3, damage: 1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   archangel: { hp: 2.6, speed: 0.85, damage: 1.8, tall: 1, wide: 1.3, realm: 'heaven', noSun: true, waves: false },
@@ -161,6 +168,7 @@ const ACID_SKIN = ['#a8b83a', '#98a832', '#b4c448', '#8a9a2c', '#9aa040']
 const ACID = ['#c8f03a', '#b4e02c', '#d8ff5a', '#a8d828']
 const MUD_SKIN = ['#6e6450', '#625945', '#7a6f58', '#564d3b', '#6a5a42']
 const CLAW = ['#3a3530', '#2e2a26', '#46403a', '#24211e']
+const RIOT = ['#1e2633', '#242d3c', '#1a212c', '#2a3446']
 const DEEP = ['#2a3040', '#232838', '#323a4c', '#1c2130']
 
 // Patches of darker rot and a few wounds.
@@ -292,6 +300,23 @@ function kindPictures() {
       set(5, 10, '#d8d0b0', 1, 1)
       set(10, 10, '#d8d0b0', 1, 1)
       set(2, 13, '#4a3a26', 3, 2)
+    }),
+    // Dark blue riot gear with straps and a pale stripe.
+    riot: paint(60, RIOT, (set) => {
+      set(0, 6, '#3a465c', 16, 1)
+      set(0, 11, '#8a96a8', 16, 1)
+      set(3, 0, '#12161e', 1, 16)
+      set(12, 0, '#12161e', 1, 16)
+    }),
+    // The helmet's front: a smoky visor with a shine.
+    riotVisor: paint(61, RIOT, (set) => {
+      set(1, 3, '#4a6480', 14, 9)
+      set(2, 4, '#6a88a8', 3, 2)
+      set(1, 12, '#3a465c', 14, 1)
+    }),
+    // Pants under the armor.
+    riotLegs: paint(62, ['#2c3038', '#262a31', '#33373f'], (set, r) => {
+      for (let i = 0; i < 4; i++) set(Math.floor(r() * 15), Math.floor(r() * 15), '#3d2a22', 2, 1)
     }),
     // Big dark digging claws.
     claw: paint(59, CLAW, (set) => {
@@ -576,6 +601,21 @@ function design(kind) {
       { name: 'clawL', geo: box(0.32, 0.3, 0.07), pic: 'claw', parent: 'armL', at: [0, -0.8, 0.04] },
       { name: 'clawR', geo: box(0.32, 0.3, 0.07), pic: 'claw', parent: 'armR', at: [0, -0.8, 0.04] },
     ]
+  } else if (kind === 'armored') {
+    // 2 blocks tall: a zombie in riot gear. The helmet, vest and pads are
+    // their own parts so they can fall off (ArmoredZombies.js).
+    parts = [
+      { name: 'legL', geo: box(0.2, 0.88, 0.2), pic: 'riotLegs', at: [-0.13, 0.88, 0] },
+      { name: 'legR', geo: box(0.2, 0.88, 0.2), pic: 'riotLegs', at: [0.13, 0.88, 0] },
+      { name: 'torso', geo: box(0.48, 0.62, 0.26, [0.5, 0, 0.5]), pic: 'skin', at: [0, 0.86, 0] },
+      { name: 'head', geo: box(0.44, 0.44, 0.42, [0.5, 0, 0.5]), pic: 'skin', front: 'face', parent: 'torso', at: [0, 0.62, 0.02] },
+      { name: 'armL', geo: box(0.13, 0.84, 0.13), pic: 'skin', parent: 'torso', at: [-0.31, 0.58, 0], rot: [-1.2, 0, 0.05] },
+      { name: 'armR', geo: box(0.13, 0.84, 0.13), pic: 'skin', parent: 'torso', at: [0.31, 0.58, 0], rot: [-1.2, 0, -0.05] },
+      { name: 'vest', geo: box(0.56, 0.54, 0.34, [0.5, 0, 0.5]), pic: 'riot', parent: 'torso', at: [0, 0.06, 0] },
+      { name: 'helmet', geo: box(0.52, 0.3, 0.5, [0.5, 0, 0.5]), pic: 'riot', front: 'riotVisor', parent: 'head', at: [0, 0.22, 0.01] },
+      { name: 'padL', geo: box(0.22, 0.14, 0.24), pic: 'riot', parent: 'armL', at: [-0.02, 0.07, 0] },
+      { name: 'padR', geo: box(0.22, 0.14, 0.24), pic: 'riot', parent: 'armR', at: [0.02, 0.07, 0] },
+    ]
   } else if (kind === 'angel' || kind === 'archangel') {
     // 2 blocks tall, robed (or armoured in gold), a halo and big wings.
     const big = kind === 'archangel'
@@ -847,6 +887,14 @@ export function makeMonster(kind, height, opts = {}) {
         nodes.armR.rotation.x = rest('armR').x + s * 0.5
         nodes.head.rotation.x = sp > 0 ? (sp > 0.25 ? -0.6 * Math.min(1, (1 - sp) * 2.2) : 0.35) : Math.sin(t * 0.9) * 0.06
         nodes.sack.scale.setScalar(1 + Math.sin(t * 3) * 0.08 + (sp > 0.25 ? 0.35 : 0))
+      } else if (kind === 'armored') {
+        // A heavy march, arms reaching out in front, bobbing.
+        const s = Math.sin(t * 1.8) * 0.5 * go
+        nodes.legL.rotation.x = s
+        nodes.legR.rotation.x = -s
+        nodes.armL.rotation.x = rest('armL').x + Math.sin(t * 1.8) * 0.1
+        nodes.armR.rotation.x = rest('armR').x - Math.sin(t * 1.8) * 0.1
+        nodes.torso.rotation.z = s * 0.06
       } else if (kind === 'burrower') {
         // A stomping walk, claws scooping the air in turn like it's digging.
         const s = Math.sin(t * 2) * 0.55 * go
