@@ -3572,164 +3572,38 @@ body.play-photo #hd-card { display: none !important; }
 #hd-card .pw-ring.hd-on { border-color: #f2c84b; }
 #hd-card .pw-ring.hd-choke { border-color: #e0503a; }
 #hd-card .pw-fill { background: #e0503a; }
-
-/* The Bow's pull bar (PlayBow.js, 2026-12-02): just under the crosshair,
-   fills while the string is pulled back, gold when it's a full pull. On
-   document.body above the phone's touch layer, like every in-game card. */
-#bow-pull {
-  display: none; position: fixed; left: 50%; top: calc(50% + 26px); z-index: 18;
-  width: 64px; height: 6px; transform: translateX(-50%); pointer-events: none;
-  background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 999px; overflow: hidden;
-}
-#bow-pull > span { display: block; height: 100%; width: 0; background: #f2f2f2; }
-#bow-pull.full > span { background: #ffc531; }
-body.hud-hidden #bow-pull { display: none !important; }
-/* The Unicycle's balance bar (Rides.js, 2026-12-05): under the crosshair,
-   a marker slides the way you're tipping; the middle is safe, red past it. */
-#uni-balance {
-  display: none; position: fixed; left: 50%; top: calc(50% + 40px); z-index: 18;
-  width: 120px; height: 10px; transform: translateX(-50%); pointer-events: none;
-  background: linear-gradient(90deg, rgba(224, 80, 58, 0.75) 0 17%, rgba(10, 10, 10, 0.6) 17% 83%, rgba(224, 80, 58, 0.75) 83%);
-  border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px;
-}
-#uni-balance > i { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: rgba(255, 255, 255, 0.5); }
-#uni-balance > b { position: absolute; left: 50%; top: -3px; width: 6px; height: 14px; margin-left: -3px; border-radius: 3px; background: #f2f2f2; }
-#uni-balance.danger > b { background: #ffc531; }
-body.hud-hidden #uni-balance { display: none !important; }
-/* The Pogo Stick's charge bar (Rides.js, 2026-12-05): under the crosshair,
-   fills while you hold Jump; gold when full (the biggest bounce). */
-#pogo-charge {
-  display: none; position: fixed; left: 50%; top: calc(50% + 40px); z-index: 18;
-  width: 120px; height: 10px; transform: translateX(-50%); pointer-events: none; overflow: hidden;
-  background: rgba(10, 10, 10, 0.6); border: 1px solid rgba(255, 255, 255, 0.45); border-radius: 999px;
-}
-#pogo-charge > b { display: block; height: 100%; width: 0; background: #f2f2f2; }
-#pogo-charge.full > b { background: #ffc531; }
-body.hud-hidden #pogo-charge { display: none !important; }
-/* Weather Forecast board's full forecast (CampForecast.js, 2026-12-02). */
-.fc-list { display: flex; flex-direction: column; gap: 6px; width: 100%; }
-.fc-row { display: grid; grid-template-columns: 64px 56px 1fr; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); }
-.fc-row.now { border-color: rgba(255, 214, 120, 0.7); }
-.fc-row.severe { border-color: rgba(255, 110, 90, 0.75); }
-.fc-row canvas { width: 56px; height: 56px; border-radius: 8px; background: rgba(255, 255, 255, 0.85); }
-.fc-time { font-size: 15px; text-align: center; }
-.fc-words { display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.3; }
-.fc-words b { font-size: 15px; }
-.fc-wind { opacity: 0.75; }
-@media (max-width: 480px) { .fc-row { grid-template-columns: 48px 44px 1fr; gap: 6px; padding: 5px 6px; } .fc-row canvas { width: 44px; height: 44px; } }
-
-/* Bandits (Bandits.js, 2026-12-03): the "pay or fight" card. Same size and
-   spot as Horde Boss's card; on the page over the phone's touch layer
-   (#touch-play, 17) so the buttons can be tapped; under the pause menu (20). */
-#bandit-card {
-  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
-  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
-  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 120, 100, 0.55); border-radius: 14px;
-  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
-}
-body.play-photo #bandit-card { display: none !important; }
-#bandit-card .bandit-title { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; color: #ff8a70; }
-#bandit-card .bandit-say { margin-top: 4px; font-size: 15px; }
-#bandit-card .bandit-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
-#bandit-card button {
-  display: flex; align-items: center; justify-content: center; min-height: 38px; padding: 4px 8px;
-  border-radius: 9px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1);
-  color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto;
-}
-#bandit-card button[data-b="fight"] { border-color: rgba(255, 110, 90, 0.7); background: rgba(200, 50, 40, 0.35); }
-#bandit-card button:disabled { opacity: 0.45; cursor: default; }
-#bandit-card .bandit-keys { margin-top: 7px; font-size: 13px; opacity: 0.8; }
-@media (max-width: 600px) {
-  #bandit-card { padding: 8px 10px 10px; }
-  #bandit-card button { font-size: 13px; min-height: 34px; padding: 3px 6px; }
-  #bandit-card .bandit-say, #bandit-card .bandit-keys { font-size: 12px; }
-}
-
-/* Pie Fight (PartyPie.js, 2026-12-04): cream over the screen of whoever got
-   pied. On document.body over the game; taps go through it; it fades out
-   (opacity set in JS) as the splat runs out. */
-#pf-splat { position: fixed; inset: 0; z-index: 16; pointer-events: none; overflow: hidden; }
-#pf-splat .pf-blob {
-  position: absolute; transform: translate(-50%, -50%); border-radius: 46% 54% 50% 50% / 52% 44% 56% 48%;
-  background: radial-gradient(circle at 40% 35%, #fffdf5 0%, #fff4dc 45%, #f3e2bd 100%);
-  box-shadow: inset -6px -10px 24px rgba(180, 140, 80, 0.25);
-}
-#pf-splat .pf-drip { position: absolute; top: 0; width: 3.5vmax; border-radius: 0 0 2vmax 2vmax; background: #fff4dc; }
-#pf-splat .pf-word {
-  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
-  font-weight: 800; font-size: clamp(18px, 4vw, 30px); color: #8a6a3a; text-align: center; white-space: nowrap;
-}
-body.play-photo #pf-splat { display: none !important; }
-
-/* Word Scramble (PartyScramble.js, 2026-12-04): the same width and look as
-   Draw & Guess's card, on the page over the phone's touch layer (17) and
-   under the pause menu (20). Fixed heights everywhere so nothing jumps as
-   tiles are used or people solve it. */
-#ws-card {
-  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
-  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+/* Hula Hoop (PartyHula.js, 2026-12-05): the same card; the meter is your hoop's spin (colour set in JS). */
+#hh-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
   background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
-  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
 }
-#ws-card.ws-shake { animation: ws-shake 0.35s; }
-@keyframes ws-shake { 25% { margin-left: -8px; } 50% { margin-left: 8px; } 75% { margin-left: -4px; } }
-#ws-card .ws-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
-#ws-card .ws-clock { font-weight: 700; min-width: 3ch; text-align: right; }
-#ws-card .ws-answer { display: flex; justify-content: center; flex-wrap: wrap; gap: 5px; margin: 8px 0 6px; min-height: 40px; }
-#ws-card .ws-slot {
-  width: 34px; height: 40px; box-sizing: border-box; display: flex; align-items: center; justify-content: center;
-  border-bottom: 3px solid rgba(255, 255, 255, 0.6); font: 800 24px/1 system-ui, sans-serif;
+#hh-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
 }
-#ws-card .ws-slot.ws-right { color: #7be08a; border-color: #4fb85a; }
-#ws-card .ws-tiles { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; min-height: 46px; }
-#ws-card .ws-tile {
-  width: 42px; height: 46px; padding: 0; font: 800 22px/1 system-ui, sans-serif; color: #3b2a14;
-  background: #f3e2b8; border: 2px solid #9a6b35; border-radius: 8px; cursor: pointer; box-shadow: 0 3px 0 #9a6b35;
-}
-#ws-card .ws-tile.ws-used { opacity: 0.25; box-shadow: none; }
-#ws-card .ws-tile.ws-hint { border-color: #f2c84b; box-shadow: 0 0 0 3px #f2c84b, 0 3px 0 #9a6b35; }
-#ws-card .ws-tile:disabled { cursor: default; }
-#ws-card .ws-tools { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
-#ws-card .ws-tools button {
-  min-height: 34px; min-width: 96px; padding: 0 14px; font: 700 14px/1 system-ui, sans-serif; color: #fff;
-  background: #3a74e0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 17px; cursor: pointer;
-}
-#ws-card .ws-feed { margin-top: 6px; min-height: 1.3em; font: 600 13px/1.3 system-ui, sans-serif; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#ws-card .ws-tip { margin-top: 4px; font-size: 13px; opacity: 0.8; min-height: 1.2em; }
+#hh-card .pw-num { font-size: 22px; font-weight: 800; }
+#hh-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-side { flex: 1; min-width: 0; }
+#hh-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#hh-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#hh-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#hh-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hh-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#hh-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 600px) {
-  #ws-card { padding: 8px 10px 10px; }
-  #ws-card .ws-slot { width: 28px; height: 34px; font-size: 20px; }
-  #ws-card .ws-tile { width: 36px; height: 42px; font-size: 19px; }
+  #hh-card { padding: 8px 10px; gap: 10px; }
+  #hh-card .pw-name { font-size: 13px; }
+  #hh-card .pw-want, #hh-card .pw-bar { font-size: 12px; }
+  #hh-card .pw-tip { font-size: 12px; }
 }
-body.play-photo #ws-card { display: none !important; }
-/* Rock Paper Scissors Showdown's card (PartyRps.js, 2026-12-05): same box
-   as Word Scramble's. Fixed heights so nothing jumps between the count,
-   the shown hands and watching. */
-#rps-card {
-  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
-  width: min(460px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
-  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
-  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
-}
-#rps-card .rps-top { display: flex; justify-content: space-between; gap: 8px; font-size: 15px; letter-spacing: 1px; opacity: 0.9; min-height: 1.2em; }
-#rps-card .rps-score { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#rps-card .rps-word { margin: 6px 0; font-size: 30px; letter-spacing: 1px; min-height: 40px; line-height: 40px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#rps-card .rps-hands { display: flex; justify-content: center; gap: 10px; }
-#rps-card .rps-hand {
-  position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center;
-  width: 92px; height: 78px; padding: 0; color: #fff; cursor: pointer;
-  background: #3a74e0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 14px;
-}
-#rps-card .rps-hand:disabled { cursor: default; opacity: 0.55; }
-#rps-card .rps-hand.rps-picked { opacity: 1; border-color: #f2c84b; box-shadow: 0 0 0 3px #f2c84b; }
-#rps-card .rps-emoji { font-size: 30px; line-height: 1; }
-#rps-card .rps-name { margin-top: 4px; font: 700 13px/1 system-ui, sans-serif; }
-#rps-card .rps-key { position: absolute; top: 4px; left: 7px; font: 700 11px/1 system-ui, sans-serif; opacity: 0.7; }
-#rps-card .rps-feed { margin-top: 8px; min-height: 1.3em; font: 600 13px/1.3 system-ui, sans-serif; opacity: 0.9; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 600px) {
-  #rps-card { padding: 8px 10px 10px; }
-  #rps-card .rps-word { font-size: 24px; }
-  #rps-card .rps-hand { width: 78px; height: 66px; }
-  #rps-card .rps-emoji { font-size: 26px; }
-}
-body.play-photo #rps-card { display: none !important; }
+body.play-photo #hh-card { display: none !important; }
+#hh-card .pw-ring { transition: border-color 0.08s; }
+#hh-card .pw-ring.hh-on { border-color: #f2c84b; }
+#hh-card .pw-ring.hh-low { border-color: #e0503a; }

@@ -3416,3 +3416,96 @@ test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls,
   expect(avg).toBeGreaterThan(5)
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 eleventh idea list #5: the camp Bird Feeder - fill it with
+// seeds; birds come (even while away) and tick off kinds in a bird book.
+test('Bird Feeder: fill it, birds visit over time and live, the book fills and pays, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.feeder; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const F = s.camp.feeder
+    const L = F.lib
+    localStorage.removeItem(L.FEEDER_KEY)
+    const out = { built: !!F?.group }
+    const mid = F._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = F.near()
+    out.prompt = /0\/12/.test(F.prompt())
+    // The rules: 12 kinds, the owl only at night.
+    out.kinds = L.BIRD_IDS.length === 12 && new Set(L.BIRD_IDS).size === 12
+    let owlDay = 0
+    let owlNight = 0
+    const seen = new Set()
+    for (let i = 0; i < 4000; i++) {
+      if (L.pickBird(false) === 'owl') owlDay++
+      const b = L.pickBird(true)
+      seen.add(b)
+      if (b === 'owl') owlNight++
+    }
+    out.owl = owlDay === 0 && owlNight > 20 && seen.size === 12
+    out.night = L.isNight(new Date(2026, 0, 1, 23)) && !L.isNight(new Date(2026, 0, 1, 12))
+    // Visits over time: one each VISIT_S while there are seeds.
+    const v = L.freshFeeder()
+    const t0 = 1e12
+    out.noSeedsNoBirds = L.rollVisits(v, t0 + 600000).length === 0
+    out.fill = L.fillFeeder(v, t0) === L.CAP && v.seeds === L.CAP && v.at === t0 && L.fillFeeder(v, t0) === 0
+    out.notYet = L.rollVisits(v, t0 + (L.VISIT_S - 1) * 1000).length === 0
+    const three = L.rollVisits(v, t0 + L.VISIT_S * 3500)
+    out.three = three.length === 3 && v.seeds === L.CAP - 3 && v.at === t0 + L.VISIT_S * 3000
+    const rest = L.rollVisits(v, t0 + 1e9)
+    out.capped = rest.length === L.CAP - 3 && v.seeds === 0
+    out.clockBack = L.rollVisits(v, 5).length === 0
+    // The book: a new kind once; all 12 = full once.
+    const b = L.freshFeeder()
+    b.seeds = 99
+    out.newOnce = L.addVisit(b, 'robin').isNew && !L.addVisit(b, 'robin').isNew && b.seen.robin === 2
+    let full = 0
+    for (const id of L.BIRD_IDS) if (L.addVisit(b, id).full) full++
+    out.full = full === 1 && b.book && L.bookCount(b) === 12 && !L.addVisit(b, 'owl').full
+    // In the game: open it, fill, a live bird lands and pays for a new kind.
+    out.open = F.use() === true && !!document.querySelector('#camp-screen .feeder-canvas')
+    const G = F.last
+    out.emptyNote = /empty/i.test(document.querySelector('#camp-screen .camp-screen-note')?.textContent || '')
+    out.filled = G.fill() === L.CAP && L.loadFeeder().seeds === L.CAP && G.fill() === 0
+    const coins = s.coins
+    const land = G.landNow('cardinal')
+    out.land = land?.isNew === true && s.coins === coins + L.NEW_COINS && L.loadFeeder().seen.cardinal === 1 && L.loadFeeder().seeds === L.CAP - 1
+    out.landAgain = G.landNow('cardinal')?.isNew === false && s.coins === coins + L.NEW_COINS
+    // Live birds come by themselves while open.
+    G.live = null
+    G.liveT = 0
+    G.step(0.05)
+    out.live = !!G.live && L.loadFeeder().seeds === L.CAP - 3
+    // Tap a book card: its line shows.
+    const c = L.cardRect(4)
+    out.card = G.tapAt(c.x + 5, c.y + 5) === true && G.sel === 4 && /Cardinal/.test(document.querySelector('#camp-screen .camp-screen-note').textContent)
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Away for a while: birds came, one sits on the 3D feeder.
+    const sv = L.loadFeeder()
+    sv.at = Date.now() - L.VISIT_S * 2000 - 500
+    L.saveFeeder(sv)
+    const came = F.check()
+    out.away = came.length === 2 && !!F.bird && L.loadFeeder().seeds === L.CAP - 5
+    F.update(100)
+    out.flewOff = !F.bird
+    // Untrusted save: clamped, junk ignored.
+    localStorage.setItem(L.FEEDER_KEY, '{"seeds":99,"at":"x","seen":{"robin":-3,"owl":5,"<b>":9},"book":"yes","recent":["owl","<i>",3]}')
+    const j = L.loadFeeder()
+    out.clamp = j.seeds === L.CAP && j.at === 0 && !j.seen.robin && j.seen.owl === 5 && !j.seen['<b>'] && j.book === false && j.recent.join() === 'owl'
+    localStorage.setItem(L.FEEDER_KEY, '<b>')
+    out.broken = L.loadFeeder().seeds === 0
+    localStorage.removeItem(L.FEEDER_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
