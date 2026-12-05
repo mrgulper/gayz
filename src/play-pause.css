@@ -2442,3 +2442,12 @@ body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
 #camp-screen .pt-grid .camp-screen-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border-radius: 14px; padding: 8px 10px; }
 #camp-screen .pt-grid .camp-screen-btn span { font-weight: 400; font-size: 0.85em; opacity: 0.8; }
 @media (max-width: 360px) { #camp-screen .pt-grid { grid-template-columns: 1fr; } }
+/* Marshmallow Roast pop-up (MarshmallowRoast.js). */
+#camp-screen .mallow-canvas { aspect-ratio: 1 / 1; max-height: 42vh; cursor: pointer; touch-action: none; }
+#camp-screen .mallow-score { font-weight: 700; }
+#camp-screen .mallow-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .mallow-row .camp-screen-btn { min-width: 140px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .mallow-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* Hammock: the screen goes dark while you sleep (CampHammock.js). Under the HUD. */
+#hammock-dark { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: #05060c; opacity: 0; transition: opacity 1.2s ease; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); font: 700 32px system-ui, sans-serif; letter-spacing: 0.3em; }
+#hammock-dark.on { opacity: 0.88; }

@@ -147,6 +147,9 @@ export const ITEMS = {
   // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
   // card; a lesson eats one.
   petBiscuit: { key: 'invPetBiscuit', biscuit: true },
+  // Marshmallow (MarshmallowRoast.js, 2026-12-05): held + click by a fire
+  // = the Roast pop-up; eaten when you pull it.
+  marshmallow: { key: 'invMarshmallow', mallow: true },
   // Jetpack (Jetpack.js): works from the bag; its fuel refills it.
   jetpack: { key: 'invJetpack', jet: true },
   jetFuel: { key: 'invJetFuel', refill: true },
@@ -237,6 +240,7 @@ export const ICON_PIXELS = {
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
   petBiscuit: ['................', '................', '................', '..kk........kk..', '.kaak......kaak.', '.kaaakkkkkkaaak.', '..kaaaaaaaaaak..', '...kaaeaaeaak...', '...kaaaaaaaak...', '..kaaaaaaaaaak..', '.kaaakkkkkkaaak.', '.kaak......kaak.', '..kk........kk..', '................', '................', '................'],
+  marshmallow: ['................', '................', '.....######.....', '....#wwwwwa#....', '....#wwwwwa#....', '....#wwwwwa#....', '....#aaaaaa#.k..', '.....######.k...', '...........k....', '..........k.....', '.........k......', '........k.......', '.......k........', '......k.........', '.....k..........', '................'],
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
@@ -600,6 +604,9 @@ export class PlayInventory {
       // On / off - the goggles are never used up (NightVision.js).
       s.goggles?.toggle()
       return true
+    } else if (def?.mallow) {
+      // The Roast pop-up by a fire; eaten when pulled (MarshmallowRoast.js).
+      return !!s.mallow?.open()
     } else if (def?.biscuit) {
       // The Tricks card; a lesson takes the biscuit (PetTricks.js).
       return !!s.petTricks?.open()
@@ -794,6 +801,7 @@ export class PlayInventory {
     if (item.goggles) return t('invTipGoggles')
     if (item.frisbee) return t('invTipFrisbee')
     if (item.biscuit) return t('invTipPetBiscuit')
+    if (item.mallow) return t('invTipMarshmallow')
     if (item.bugJar) return t('invTipBugJar')
     if (item.treasure) return t('invTipTreasureMap')
     if (item.kite) return t('invTipKite')
