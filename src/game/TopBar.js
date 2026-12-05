@@ -80,6 +80,7 @@ const MODE_KEYS = {
   sackRace: 'topBarModeSackRace',
   logRolling: 'topBarModeLogRolling',
   eggSpoonRace: 'topBarModeEggSpoonRace',
+  paperBoatRace: 'topBarModePaperBoatRace',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).

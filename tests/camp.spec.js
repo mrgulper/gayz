@@ -3108,3 +3108,100 @@ test('Seesaw: good timing launches the doll higher, early is a dud, stars pay, s
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Hopscotch (CampHopscotch.js, 2026-12-05): toss the stone onto the lit
+// square, hop up and back skipping it; misses cost a life; all 8 pays.
+test('Hopscotch: toss onto the square, hop in order skipping it, misses and wins, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.hopscotch; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const HS = s.camp.hopscotch
+    const L = HS.lib
+    localStorage.removeItem(L.HOP_KEY)
+    const out = { built: !!HS?.group }
+    const mid = HS._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = HS.near()
+    // Pure rules.
+    const at = (n) => (n - 0.5) / L.SQUARES // the marker spot for square n
+    out.land = L.landOf(at(1)) === 1 && L.landOf(at(8)) === 8 && L.landOf(0.01) === 0 && L.landOf(0.995) === 0
+    out.path = JSON.stringify(L.pathFor(3)) === JSON.stringify([1, 2, 4, 5, 6, 7, 8, 7, 6, 5, 4, 2, 1])
+    const S = L.newHop()
+    out.missToss = L.toss(S, at(2)).ok === false && S.lives === L.LIVES - 1 && S.phase === 'toss'
+    out.goodToss = L.toss(S, at(1)).ok === true && S.phase === 'hop' && S.stone === 1 && L.nextSquare(S) === 2
+    out.stoneMiss = L.hop(S, 1) === 'stone' && S.lives === L.LIVES - 2 && S.phase === 'toss'
+    L.toss(S, at(1))
+    out.wrong = (L.hop(S, 2), L.hop(S, 4)) === 'wrong' && S.lives === 0 && S.phase === 'over'
+    const T = L.newHop()
+    L.toss(T, at(1))
+    L.hop(T, 2)
+    out.slow = L.stepHop(T, L.HOP_S + 0.1) === 'slow' && T.phase === 'toss' && T.lives === L.LIVES - 1
+    // A clean square, then win all 8.
+    const W = L.newHop()
+    for (let n = 1; n <= L.SQUARES; n++) {
+      L.toss(W, at(n))
+      let last = null
+      for (const sq of L.pathFor(n)) last = L.hop(W, sq)
+      if (n === 1) out.square = last === 'square' && W.target === 2 && W.phase === 'toss'
+      if (n === L.SQUARES) out.win = last === 'win' && W.phase === 'won' && L.doneOf(W) === 8
+    }
+    // The meter runs back and forth.
+    const M = L.newHop()
+    L.stepHop(M, 1.2)
+    const up = M.meter
+    L.stepHop(M, 0.6)
+    out.meter = up > 0.5 && M.dir === -1 && M.meter < up
+    // Taps on the board find the squares.
+    const rc = L.squareRect(5)
+    out.tapAt = L.squareAt(rc.x + 5, rc.y + 5) === 5 && L.squareAt(2, 2) === 0
+    // The pop-up: win a go by hand, coins pay once.
+    out.open = HS.use() === true && !!document.querySelector('#camp-screen .hop-canvas')
+    const G = HS.last
+    const coins = s.coins
+    for (let n = 1; n <= L.SQUARES; n++) {
+      G.S.meter = at(n)
+      G.tap()
+      for (const sq of L.pathFor(n)) G.hop(sq)
+    }
+    out.won = G.S.phase === 'won' && s.coins === coins + L.WIN_COINS && G.paid === L.WIN_COINS
+    const v = L.loadHop()
+    out.saved = v.best === 8 && v.wins === 1 && v.paid === 1
+    // A day's paid wins used up: no coins.
+    localStorage.setItem(L.HOP_KEY, JSON.stringify({ ...v, paid: L.PAID_WINS }))
+    out.again = G.tap() === true && G.S.phase === 'toss' && G.S.target === 1
+    const before = s.coins
+    for (let n = 1; n <= L.SQUARES; n++) {
+      G.S.meter = at(n)
+      G.tap()
+      for (const sq of L.pathFor(n)) G.hop(sq)
+    }
+    out.capped = G.S.phase === 'won' && s.coins === before && G.paid === 0
+    // A go lost: best stays.
+    G.tap()
+    for (let i = 0; i < L.LIVES; i++) {
+      G.S.meter = at(3)
+      G.tap()
+    }
+    out.over = G.S.phase === 'over' && L.loadHop().best === 8
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.HOP_KEY, '{"best":40,"wins":-3,"paid":99,"day":5}')
+    const c = L.loadHop()
+    out.clamp = c.best === 8 && c.wins === 0 && c.paid === L.PAID_WINS && c.day === ''
+    localStorage.setItem(L.HOP_KEY, '<b>')
+    out.broken = L.loadHop().best === 0
+    localStorage.removeItem(L.HOP_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

@@ -2463,3 +2463,4 @@ body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
 body.touch-play-on #egg-spoon { bottom: 280px; }
 body.play-photo #egg-spoon { display: none !important; }
 #camp-screen .seesaw-canvas { cursor: pointer; }
+#camp-screen .hop-canvas { aspect-ratio: 300 / 380; cursor: pointer; }
