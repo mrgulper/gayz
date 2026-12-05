@@ -5386,3 +5386,111 @@ test('Fishing Derby', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Hot Dog Eating Contest (2026-12-04, PartyHotDog.js): tap on the beat to
+// bite, 4 bites a hot dog, off-beat taps fill the choke meter, a full one
+// = choking (no eating, the half-eaten one lost); most bites wins.
+test('Hot Dog Eating Contest', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'hotDogContest'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies && !P.teams && P.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 285
+    const h = pm.home
+    const me = pm.myId
+    const bk = (x, y, z) => s.bm.getBlockAt(x, y, z)
+    // The stage, the table in front of the row, the banner wall.
+    out.stage = bk(h.x, Y + 1, h.z) === 'oakplanks' && /wool/.test(bk(h.x, Y, h.z - 1)) && /wool/.test(bk(h.x, Y + 3, h.z + 5))
+    out.spots = P.order.length >= 2 && P.spotOf(me) >= 0 && P.speed() === 0
+    const sp = P.spot(P.spotOf(me))
+    out.atSpot = Math.hypot(s.bm.tryMode.pos.x - sp.x, s.bm.tryMode.pos.z - sp.z) < 0.5
+    out.noBlocks = P.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 2, h.z - 2, 'oakplanks')
+    const e = P.me
+    // On the beat = a bite; the same beat again = a miss.
+    e.ph = 0.99
+    out.bite = P.tap() === 'perfect' && e.bites === 1
+    P._lastTap = 0
+    out.twice = P.tap() === 'miss' && e.choke > 0.3 && e.bites === 1
+    // Four bites = a hot dog.
+    for (let k = 0; k < 3; k++) {
+      e.n += 2
+      e.ph = 0
+      P._lastTap = 0
+      P.tap()
+    }
+    out.dog = e.bites === 4 && P.mine() === 4
+    // Halfway between beats = off the beat; three close together = choke,
+    // the half-eaten one is lost and taps do nothing while choking.
+    e.n++
+    e.ph = 0
+    P._lastTap = 0
+    P.tap()
+    e.choke = 0
+    let last = ''
+    for (let k = 0; k < 3; k++) {
+      e.ph = 0.5
+      P._lastTap = 0
+      last = P.tap()
+    }
+    out.choke = last === 'choke' && e.chokeT > 0 && e.bites === 4
+    e.ph = 0
+    e.n++
+    P._lastTap = 0
+    out.busy = P.tap() === 'busy' && e.bites === 4
+    // A press can't count twice (a click and its touch).
+    e.chokeT = 0
+    e.n++
+    e.ph = 0
+    P.tap()
+    out.gap = P.tap() === null
+    // Score = my bites (I run it).
+    P.run(pm._people(), 0.01)
+    out.score = pm.score[me] === e.bites
+    // A guest: totals go up, no faster than the beat; a choke drop is fine.
+    P.order.push('gst1')
+    P.remoteHit({ id: 'e2', by: 'gst1' })
+    out.guest = pm.score.gst1 === 2
+    P.remoteHit({ id: 'e500', by: 'gst1' })
+    out.guestFast = pm.score.gst1 === 2
+    P.clock += 3
+    P.remoteHit({ id: 'e8', by: 'gst1' })
+    P.remoteHit({ id: 'e5', by: 'gst1' })
+    out.guestDrop = pm.score.gst1 === 5 && P.chokers.has('gst1')
+    P.remoteHit({ id: 'e1', by: 'gst1' })
+    P.remoteHit({ id: 'e9', by: 'nobody' })
+    P.remoteHit({ id: 'zzz', by: 'gst1' })
+    out.guestBad = pm.score.gst1 === 5
+    // Bots eat on their own.
+    for (let i = 0; i < 400; i++) pm.update(0.05)
+    out.bots = [...pm.bots.keys()].some((id) => (pm.score[id] || 0) >= 4)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = P.order.join()
+    P.order = []
+    P.apply(snap.x)
+    out.snap = P.order.join() === was
+    P.apply({ ho: '<bad>,ok1', hc: 'ok1,!!' })
+    out.badSnap = P.order.join() === 'ok1' && P.chokers.has('ok1') && P.chokers.size === 1
+    P.apply(snap.x)
+    out.hud = /hot dogs/.test(P.hud()) && P.startText().length > 20 && !!document.getElementById('hd-card')
+    // Time up: the most bites wins.
+    pm.score = { [me]: 40, gst1: 5 }
+    P.timeUp()
+    out.timeUp = pm.phase === 'end' && pm.winner === me
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
