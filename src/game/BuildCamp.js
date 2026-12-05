@@ -52,6 +52,7 @@ import { CampDarts } from './CampDarts.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
 import { CampAirHockey } from './CampAirHockey.js'
+import { CampMarbles } from './CampMarbles.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -209,6 +210,8 @@ export class BuildCamp {
     this.flowers = null
     this.hockey?.dispose()
     this.hockey = null
+    this.marbles?.dispose()
+    this.marbles = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -280,6 +283,8 @@ export class BuildCamp {
     if (this.flowers?.use()) return true
     // The Air Hockey table (CampAirHockey.js).
     if (this.hockey?.use()) return true
+    // The Marbles ring (CampMarbles.js).
+    if (this.marbles?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -422,6 +427,10 @@ export class BuildCamp {
       this.hockey = new CampAirHockey(this)
       this.hockey.build(taken)
       if (this.hockey.spot) taken.push({ ...this.hockey.spot, wide: 1 })
+      // The Marbles ring, on one free block (CampMarbles.js, 2026-12-04).
+      this.marbles = new CampMarbles(this)
+      this.marbles.build(taken)
+      if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -448,6 +457,7 @@ export class BuildCamp {
     this.arm?.update(dt)
     this.flowers?.update(dt)
     this.hockey?.update(dt)
+    this.marbles?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -528,6 +538,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.hockey.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Marbles ring: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.marbles?.near()) {
+      const key = `marbles${this.marbles.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.marbles.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

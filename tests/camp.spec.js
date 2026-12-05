@@ -1550,6 +1550,94 @@ test('Air Hockey: paddles hit the puck, goals count, bots play back, wins unlock
   expect(r).toEqual({ built: true, near: true, hit: true, wall: true, goals: true, half: true, open: true, locked: true, play: true, drag: true, goal: true, served: true, botScores: true, win: true, unlocked: true, noPay: true, stuck: true, closed: true, clamp: true, broken: true, words: true })
 })
 
+// 2026-12-04 fifth idea list #5: Marbles at a camp ring - flick your
+// shooter, marbles knocked out are yours, knock one out and go again, first
+// to 7, beat one bot to unlock the next, first win per bot per day pays.
+test('Marbles: flicks knock marbles out, turns pass, bots play, wins unlock and pay once a day', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.marbles; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const A = s.camp.marbles
+    const L = A.lib
+    localStorage.removeItem(L.MARBLES_KEY)
+    const out = { built: !!A?.group }
+    const mid = A._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = A.near()
+    // Rules: 13 in the ring, a hit passes speed on, a marble past the line is out.
+    const ms = L.setupMarbles()
+    out.setup = ms.length === L.MARBLES && ms.every((m) => L.inRing(m))
+    const a = { x: 100, y: 100, vx: 200, vy: 0, r: 7, m: 1 }
+    const b = { x: 113, y: 100, vx: 0, vy: 0, r: 7, m: 1 }
+    out.hit = L.collide(a, b) && b.vx > 150 && a.vx < 50
+    const lone = [{ x: L.CX + L.RING_R - 2, y: L.CY, vx: 200, vy: 0, r: 7, m: 1, out: false }]
+    let gone = 0
+    for (let i = 0; i < 60; i++) gone += L.stepBalls(lone, 1 / 60).gone
+    out.outLine = gone === 1 && lone[0].out && !L.moving([{ x: 0, y: 0, vx: 0, vy: 0 }])
+    // The bot's plan finds a shot that knocks one out of a fresh cross.
+    let found = 0
+    for (let i = 0; i < 5; i++) if (L.botPlan(L.setupMarbles(), L.BOTS[2]).out > 0) found++
+    out.botPlan = found >= 3
+    out.open = A.use() === true && !!document.querySelector('#camp-screen .mb-canvas')
+    const G = A.last
+    out.locked = G.unlocked(0) && !G.unlocked(1) && G.start(2) === false && G.bot.id === 'lou'
+    G.step(L.READY_S + 0.01)
+    out.aim = G.phase === 'aim' && G.turn === 'you' && !!G.shooter
+    // Move the shooter on the line, flick a dud: the bot's turn next.
+    out.place = G.place(0) && Math.abs(G.shooter.x - L.edgeSpot(0).x) < 1e-6
+    const roll = () => { for (let i = 0; i < 400 && G.phase === 'roll'; i++) G.step(0.02) }
+    out.weak = G.flick(Math.PI, 0.01) === false // too soft to count
+    G.flick(0, 0.3) // straight out of the ring, away from everything
+    roll()
+    out.passed = G.turn === 'bot' && G.score.you === 0
+    // The bot thinks, flicks and the turn plays out.
+    for (let i = 0; i < 300 && G.turn === 'bot' && G.phase !== 'lost'; i++) G.step(0.05)
+    out.botPlays = G.phase === 'lost' || G.turn === 'you'
+    // Win: every flick of yours is a sure one (a marble set right by the line).
+    const coins = s.coins
+    const sure = () => {
+      const m = G.marbles.find((x) => !x.out)
+      m.x = L.CX; m.y = L.CY - L.RING_R + 9; m.vx = 0; m.vy = 0
+      G.place(Math.PI / 2)
+      G.shooter.x = L.CX; G.shooter.y = m.y + 30
+      G.flick(-Math.PI / 2, 0.9)
+      roll()
+    }
+    G.start(0)
+    G.step(L.READY_S + 0.01)
+    sure()
+    out.again = G.score.you === 1 && G.turn === 'you' && G.phase === 'aim'
+    for (let k = 0; k < 20 && G.phase === 'aim' && G.turn === 'you'; k++) sure()
+    const v = L.loadMarbles()
+    out.win = G.phase === 'won' && G.score.you === L.WIN_AT && v.beat === 1 && v.wins === 1 && G.paid === L.BOTS[0].coins && s.coins > coins
+    out.unlocked = G.unlocked(1) && !G.unlocked(2)
+    G.start(0)
+    G.step(L.READY_S + 0.01)
+    for (let k = 0; k < 20 && G.phase === 'aim' && G.turn === 'you'; k++) sure()
+    out.noPay = G.phase === 'won' && G.paid === L.BOTS[0].coins && L.loadMarbles().wins === 2
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    localStorage.setItem(L.MARBLES_KEY, '{"beat":99,"wins":-5,"paid":["x","pip"]}')
+    const c = L.loadMarbles()
+    out.clamp = c.beat === 3 && c.wins === 0 && c.paid.length === 1
+    localStorage.setItem(L.MARBLES_KEY, '<b>')
+    out.broken = L.loadMarbles().beat === 0
+    localStorage.removeItem(L.MARBLES_KEY)
+    out.words = /\d/.test(A.prompt())
+    return out
+  })
+  expect(r).toEqual({ built: true, near: true, setup: true, hit: true, outLine: true, botPlan: true, open: true, locked: true, aim: true, place: true, weak: true, passed: true, botPlays: true, again: true, win: true, unlocked: true, noPay: true, closed: true, clamp: true, broken: true, words: true })
+})
+
 // 2026-12-03 fourth idea list #2: Arm Wrestling at a camp table - tap
 // while the marker is in the green zone, the bot pushes back, beat one bot
 // to unlock the next, first win per bot per day pays coins.

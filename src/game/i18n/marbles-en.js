@@ -1,0 +1,21 @@
+// Marbles text (CampMarbles.js, 2026-12-04), merged over en.js.
+export default {
+  mbSign: 'Marbles',
+  mbPrompt: 'Press {key:use} to play marbles ({n} wins)',
+  mbTitle: 'Marbles',
+  mbHelp: 'Tap the ring line to move your white shooter, then drag back from it and let go to flick (or A/D, W/S and hold Space). Knock a marble out and you go again. First to 7 wins!',
+  mbAgain: 'Rematch',
+  mbYou: 'You',
+  mbBot_lou: 'Lucky Lou',
+  mbBot_pip: 'Pip the Pro',
+  mbBot_king: 'The Marble King',
+  mbLocked: 'Locked',
+  mbYourTurn: 'Your turn!',
+  mbBotTurn: "{b}'s turn",
+  mbWinBig: 'YOU WIN!',
+  mbLoseBig: 'You lost!',
+  mbWinCoins: 'You beat {b}! +{c} coins',
+  mbWinFree: 'You beat {b} again! (Coins only for the first win each day.)',
+  mbUnlock: 'Next up: {b}!',
+  mbLose: '{b} won {bot}-{you}. Try again!',
+}
