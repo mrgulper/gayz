@@ -2758,3 +2758,63 @@ test('Horseshoes: ringer 3, close 1, bots take turns, a win pays, save is checke
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 ninth idea list #3: the camp High Striker - tap when the
+// sweeping marker is in the green middle, the puck flies up, ring the bell
+// for coins (5 rings a day pay).
+test('High Striker: the middle rings the bell, edges are weak, a ring pays, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.striker; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const S = s.camp.striker
+    const L = S.lib
+    localStorage.removeItem(L.STRIKER_KEY)
+    const out = { built: !!S?.group }
+    const mid = S._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = S.near()
+    out.rules = L.powerOf(0.5) === 1 && L.powerOf(0) === 0 && L.powerOf(1) === 0 && L.heightOf(1) === 1 && L.heightOf(L.BELL_AT - 0.01) < 1 && L.heightOf(0.2) < 0.3
+    out.grades = L.gradeOf(1) === 'hsgBell' && L.gradeOf(0.1) === 'hsgWimp' && L.gradeOf(0.9) === 'hsgMighty'
+    out.sweeps = L.sweepAt(0) === 0 && Math.abs(L.sweepAt(L.SWEEP_S / 2) - 1) < 1e-6 && L.sweepAt(L.SWEEP_S / 4, 2) > L.sweepAt(L.SWEEP_S / 4, 0)
+    out.open = S.use() === true && !!document.querySelector('#camp-screen .striker-canvas')
+    const G = S.last
+    const coins = s.coins
+    const a = G.swingAt(0.5)
+    out.bell = a.bell === true && G.ringsGo === 1 && s.coins > coins && G.paid === L.RING_COINS
+    const b = G.swingAt(0.05)
+    out.weak = b.bell === false && b.height < 0.3
+    // A real swing: the puck flies, then the third swing ends the go.
+    G.tap()
+    out.flies = G.phase === 'fly'
+    for (let i = 0; i < 60 && G.phase === 'fly'; i++) G.step(0.05)
+    out.done = G.phase === 'done' && G.swing === L.SWINGS
+    const v = L.loadStriker()
+    out.saved = v.rings >= 1 && v.best === 100 && v.paid >= 1
+    // Only PAID_RINGS rings a day pay.
+    localStorage.setItem(L.STRIKER_KEY, JSON.stringify({ ...v, paid: L.PAID_RINGS }))
+    G.again()
+    const before = s.coins
+    G.swingAt(0.5)
+    out.capped = s.coins === before && G.paid === 0
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.STRIKER_KEY, '{"best":400,"rings":-3,"paid":99,"day":5}')
+    const c = L.loadStriker()
+    out.clamp = c.best === 100 && c.rings === 0 && c.paid === L.PAID_RINGS && c.day === ''
+    localStorage.setItem(L.STRIKER_KEY, '<b>')
+    out.broken = L.loadStriker().best === 0
+    localStorage.removeItem(L.STRIKER_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

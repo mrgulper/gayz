@@ -77,6 +77,7 @@ const MODE_KEYS = {
   wordScramble: 'topBarModeWordScramble',
   jumpRope: 'topBarModeJumpRope',
   rpsShowdown: 'topBarModeRpsShowdown',
+  sackRace: 'topBarModeSackRace',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).
