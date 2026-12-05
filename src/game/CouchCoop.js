@@ -494,6 +494,8 @@ export class CouchCoop {
       mx = fx * move.y - fz * move.x
       mz = fz * move.y + fx * move.x
     }
+    // Sideways push: Player 2's unicycle lean (Rides.js).
+    p._sideIn = move ? Math.max(-1, Math.min(1, move.x)) : 0
     const len = Math.hypot(mx, mz)
     const inLiquid = this.bm._cellIsLiquid(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))
     let speed = (p.run && move && move.y > 0.3 ? SPRINT : WALK) * (inLiquid ? 0.7 : 1)

@@ -12,6 +12,15 @@
 // - Both are quiet: zombies more than QUIET_HEAR blocks away lose you while
 //   you ride (BuildSpecials.zombieTarget).
 //
+// - Unicycle (2026-12-05, Gaymi's eighth idea list: "fast but wobbly; lean
+//   to keep balance or fall off"): the fastest (UNI_SPEED x), but you tip
+//   over all the time. Lean the other way with the sideways move keys (or
+//   the phone stick) to stay up; tip past FALL_TILT and you fall off (a
+//   little hurt, flung sideways, REMOUNT_S before you can hop back on).
+//   Going fast and turning sharply make it wobblier. A balance bar shows
+//   under the crosshair (#uni-balance; Player 2 gets it in their status
+//   line). Not quiet - one wheel squeaks.
+//
 // Each player's own (others see you walking, like the skateboard). Meshes
 // only, never a light. Owned by BuildSurvival (`s.rides`); BuildTryMode
 // asks mods() for speed and grip. Never used up.
@@ -27,14 +36,54 @@ const HOVER_GRIP = 0.3
 export const HOVER_FALL = 3 // blocks/s, as fast as a hoverboard drops
 export const QUIET_HEAR = 10
 // Which held item is which ride.
-export const RIDE_ITEMS = { bike: 'bike', hoverboard: 'hover' }
+export const RIDE_ITEMS = { bike: 'bike', hoverboard: 'hover', unicycle: 'uni' }
+// Unicycle balance (balanceStep). Tilt is in radians, + = leaning right.
+export const UNI_SPEED = 2.3
+const UNI_GRIP = 0.75
+export const FALL_TILT = 0.6 // past this you're off
+export const TIP = 0.9 // how fast a lean grows on its own (1/s^2)
+export const LEAN = 2 // how hard leaning pushes back (rad/s^2)
+const DAMP = 0.8 // the wobble settles a little by itself (1/s)
+const KICK_BASE = 0.12 // a random wobble now and then (rad/s)...
+const KICK_FAST = 0.4 // ...bigger at full speed
+const KICK_GAP = [0.35, 0.9] // seconds between wobbles
+const TURN_KICK = 0.5 // sharp turns at speed throw you outward
+export const REMOUNT_S = 1.5
+export const FALL_HURT = 6
+
+// One step of the unicycle's balance (pure, for tests and sims).
+// b = { tilt, spin, kickIn }; lean -1..1 (right = +1); fast 0..1 (how near
+// full speed); turn = yaw change this step (rad); rand() 0..1.
+// Returns true when you fall off.
+export function balanceStep(b, dt, lean, fast, turn = 0, rand = Math.random) {
+  b.kickIn -= dt
+  if (b.kickIn <= 0) {
+    b.kickIn = KICK_GAP[0] + rand() * (KICK_GAP[1] - KICK_GAP[0])
+    b.spin += (rand() * 2 - 1) * (KICK_BASE + KICK_FAST * fast)
+  }
+  // Turning left (yaw up) throws you out to the right, and the other way.
+  b.spin += turn * TURN_KICK * fast
+  b.spin += (TIP * b.tilt + LEAN * Math.max(-1, Math.min(1, lean))) * dt
+  b.spin *= Math.max(0, 1 - DAMP * dt)
+  b.tilt += b.spin * dt
+  return Math.abs(b.tilt) > FALL_TILT
+}
+
+export function newBalance(rand = Math.random) {
+  return { tilt: (rand() * 2 - 1) * 0.03, spin: 0, kickIn: 0.6 }
+}
 
 export class Rides {
   constructor(survival) {
     this.s = survival
-    this.on = '' // 'bike' | 'hover' | ''
+    this.on = '' // 'bike' | 'hover' | 'uni' | ''
     this.mesh = null
     this._spin = 0
+    this.bal = null // the unicycle's balance (balanceStep)
+    this._remount = 0
+    this._yawWas = null
+    // Player 2 (CouchToys.js) shows the balance in their status line.
+    this.pill = null
   }
 
   // The ride you're holding ('bike' / 'hover'), or ''.
@@ -43,9 +92,10 @@ export class Rides {
     return (it?.kind === 'item' && RIDE_ITEMS[it.id]) || ''
   }
 
-  // Quiet while riding (zombies far off lose you).
+  // Quiet while riding a bike or hoverboard (zombies far off lose you).
+  // A unicycle squeaks.
   get quiet() {
-    return !!this.on
+    return this.on === 'bike' || this.on === 'hover'
   }
 
   // Used (PlayInventory.useHeld): on or off.
@@ -55,16 +105,22 @@ export class Rides {
     if (this.on) return this.off()
     const kind = this.held
     if (!kind) return
+    if (kind === 'uni' && this._remount > 0) return
     this.on = kind
+    this.bal = kind === 'uni' ? newBalance() : null
+    this._yawWas = null
     this._build()
-    s._message(t(kind === 'bike' ? 'rideBikeOn' : 'rideHoverOn', { n: QUIET_HEAR }), 3)
+    const key = { bike: 'rideBikeOn', hover: 'rideHoverOn', uni: 'rideUniOn' }[kind]
+    s._message(t(key, { n: QUIET_HEAR }), 3)
     s.bingo?.note('ride')
-    try { audioEngine.playSpecial?.(kind === 'bike' ? 'dingdong' : 'whoosh') } catch { /* no audio */ }
+    try { audioEngine.playSpecial?.(kind === 'hover' ? 'whoosh' : 'dingdong') } catch { /* no audio */ }
   }
 
   off() {
     if (!this.on) return
     this.on = ''
+    this.bal = null
+    this._showBar(null)
     this.mesh?.removeFromParent()
     disposeGroup(this.mesh)
     this.mesh = null
@@ -75,19 +131,87 @@ export class Rides {
     if (this.on === 'bike' && onGround) return { speed: BIKE_SPEED, grip: BIKE_GRIP }
     // A hoverboard works in the air too (it's floating anyway).
     if (this.on === 'hover') return { speed: HOVER_SPEED, grip: HOVER_GRIP }
+    if (this.on === 'uni' && onGround) return { speed: UNI_SPEED, grip: UNI_GRIP }
     return null
   }
 
   update(dt) {
     const s = this.s
     if (!s.active) return
+    if (this._remount > 0) this._remount -= dt
     if (this.on && (s.dead || s.spectating || this.held !== this.on || s.vehicles?.riding || s.kart?.driving)) this.off()
     if (!this.on) return
     const tm = s.bm.tryMode
     // A hoverboard floats down gently.
     if (this.on === 'hover' && !tm.onGround && tm.vel.y < -HOVER_FALL) tm.vel.y = -HOVER_FALL
     this._spin += Math.hypot(tm.vel.x, tm.vel.z) * dt * 2.4
+    if (this.on === 'uni' && this._balance(dt)) return
     this._draw()
+  }
+
+  // The unicycle wobbles; lean (sideways keys / stick) to stay up.
+  // True when you fell off.
+  _balance(dt) {
+    const s = this.s
+    const tm = s.bm.tryMode
+    const yaw = s.bm._yaw
+    let turn = this._yawWas == null ? 0 : yaw - this._yawWas
+    turn = Math.atan2(Math.sin(turn), Math.cos(turn))
+    this._yawWas = yaw
+    const fast = Math.min(1, Math.hypot(tm.vel.x, tm.vel.z) / 9)
+    // Wobbles only matter on the ground (in the air you just hold on).
+    const lean = tm._sideIn || 0
+    let fell = false
+    if (tm.onGround) {
+      const steps = Math.max(1, Math.ceil(dt / 0.02))
+      for (let i = 0; i < steps && !fell; i++) fell = balanceStep(this.bal, dt / steps, lean, fast, turn / steps)
+    }
+    if (!fell) {
+      this._showBar(this.bal.tilt / FALL_TILT)
+      return false
+    }
+    // Off you go: flung the way you tipped, a little hurt.
+    const side = Math.sign(this.bal.tilt) || 1
+    const rx = Math.cos(yaw)
+    const rz = -Math.sin(yaw)
+    this.off()
+    this._remount = REMOUNT_S
+    tm.vel.x += rx * side * 4
+    tm.vel.z += rz * side * 4
+    tm.vel.y = Math.max(tm.vel.y, 3)
+    s._message(t('rideUniFell'), 2.5)
+    s._hurtPlayer?.(FALL_HURT)
+    try { audioEngine.playSpecial?.('clank') } catch { /* no audio */ }
+    return true
+  }
+
+  // The balance bar (-1..1, null = hidden).
+  _showBar(v) {
+    if (this.pill) {
+      if (v == null) this.pill.hide('uni')
+      else {
+        const n = 9
+        const at = Math.round(((Math.max(-1, Math.min(1, v)) + 1) / 2) * (n - 1))
+        this.pill.show('uni', t('rideUniPill') + ' ' + Array.from({ length: n }, (_, i) => (i === at ? '|' : '·')).join(''))
+      }
+      return
+    }
+    if (typeof document === 'undefined') return
+    let el = this._bar
+    if (v == null) {
+      if (el) el.style.display = 'none'
+      return
+    }
+    if (!el) {
+      el = this._bar = document.createElement('div')
+      el.id = 'uni-balance'
+      el.innerHTML = '<i></i><b></b>'
+      document.body.appendChild(el)
+    }
+    el.style.display = 'block'
+    const c = Math.max(-1, Math.min(1, v))
+    el.lastChild.style.left = `${50 + c * 50}%`
+    el.classList.toggle('danger', Math.abs(c) > 0.65)
   }
 
   _build() {
@@ -127,6 +251,23 @@ export class Rides {
       box(0.04, 0.3, 0.04, 0x4a4a4a, 0.08, 0, 0, this._crank)
       box(0.04, 0.3, 0.04, 0x4a4a4a, -0.08, 0, 0, this._crank).rotation.x = Math.PI
       g.add(this._crank)
+    } else if (this.on === 'uni') {
+      // One big wheel, a post and a seat; the whole thing leans with you.
+      const w = new THREE.Group()
+      w.position.set(0, 0.36 * B, 0)
+      const tyre = new THREE.Mesh(new THREE.TorusGeometry(0.32 * B, 0.06 * B, 6, 16), new THREE.MeshLambertMaterial({ color: 0x222222 }))
+      tyre.rotation.y = Math.PI / 2
+      w.add(tyre)
+      for (const a of [0, Math.PI / 3, (2 * Math.PI) / 3]) box(0.02, 0.6, 0.02, 0xc9ccd2, 0, 0, 0, w).rotation.x = a
+      g.add(w)
+      this._wheels = [w]
+      box(0.07, 0.62, 0.07, 0xe8c14a, 0, 0.72, 0)
+      box(0.16, 0.06, 0.34, 0x2b2016, 0, 1.04, 0)
+      this._crank = new THREE.Group()
+      this._crank.position.set(0, 0.36 * B, 0)
+      box(0.04, 0.34, 0.04, 0x4a4a4a, 0.1, 0, 0, this._crank)
+      box(0.04, 0.34, 0.04, 0x4a4a4a, -0.1, 0, 0, this._crank).rotation.x = Math.PI
+      g.add(this._crank)
     } else {
       // A smooth board with glowing strips and a soft glow below.
       box(0.5, 0.08, 1.15, 0x2a2f3a, 0, 0.18, 0).userData.paint = true
@@ -151,10 +292,11 @@ export class Rides {
     const p = this.s.bm.tryMode.pos
     const bob = this.on === 'hover' ? 0.05 + Math.sin(performance.now() / 250) * 0.04 : 0
     m.position.set(p.x * B, (p.y + bob) * B, p.z * B)
-    m.rotation.set(0, this.s.bm._yaw, 0)
-    if (this.on === 'bike') {
+    // (A unicycle leans with its wobble: + tilt = to your right.)
+    m.rotation.set(0, this.s.bm._yaw, this.on === 'uni' ? -(this.bal?.tilt || 0) : 0, 'YXZ')
+    if (this.on === 'bike' || this.on === 'uni') {
       for (const w of this._wheels || []) w.rotation.x = -this._spin
-      if (this._crank) this._crank.rotation.x = -this._spin * 0.6
+      if (this._crank) this._crank.rotation.x = -this._spin * (this.on === 'uni' ? 1 : 0.6)
     } else if (this._glow) {
       this._glow.position.y = -bob * B + 0.02 * B
       this._glow.material.opacity = 0.25 + Math.sin(performance.now() / 180) * 0.08
@@ -163,6 +305,9 @@ export class Rides {
 
   clear() {
     this.off()
+    this._remount = 0
+    this._bar?.remove()
+    this._bar = null
   }
 }
 

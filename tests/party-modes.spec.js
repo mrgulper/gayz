@@ -5799,3 +5799,189 @@ test('Jump Rope', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Unicycle (2026-12-05, Rides.js): the fastest ride but wobbly - lean the
+// other way (sideways keys / stick) to stay up, tip too far and you fall
+// off (a little hurt, a short wait before hopping back on).
+test('Unicycle', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const R = s.rides
+    const tm = s.bm.tryMode
+    // It turns up as a world find (one you don't have yet).
+    const picks = new Set()
+    for (let k = 0; k < 80; k++) picks.add(s.finds.pick())
+    out.found = picks.has('unicycle')
+    s.inv.hotbar[1] = { kind: 'item', id: 'unicycle', n: 1 }
+    s.inv.select(1)
+    s.inv.useHeld()
+    out.on = R.on === 'uni' && !!R.mesh && R.mods(false) === null && R.mods(true).speed > 2 && !R.quiet
+    // The balance bar shows.
+    tm.onGround = true
+    tm._sideIn = 0
+    R.bal = { tilt: 0, spin: 0, kickIn: 99 }
+    R.update(0.02)
+    const bar = document.getElementById('uni-balance')
+    out.bar = !!bar && getComputedStyle(bar).display !== 'none'
+    // Leaning the other way pulls you back up; not leaning, you tip over.
+    const step = (lean, secs) => {
+      tm._sideIn = lean
+      for (let k = 0; k < secs / 0.02 && R.on; k++) R.update(0.02)
+    }
+    R.bal = { tilt: 0.3, spin: 0, kickIn: 99 }
+    step(-1, 0.6)
+    out.lean = R.on === 'uni' && R.bal.tilt < 0.3
+    // Fall off: no lean while tipping right.
+    const hurt = []
+    const was = s._hurtPlayer
+    s._hurtPlayer = (n) => hurt.push(n)
+    R.bal = { tilt: 0.4, spin: 1, kickIn: 99 }
+    tm.vel.set(0, 0, 0)
+    step(0, 3)
+    s._hurtPlayer = was
+    out.fell = R.on === '' && !R.mesh && hurt.length === 1 && hurt[0] > 0 && Math.hypot(tm.vel.x, tm.vel.z) > 1
+    out.barGone = getComputedStyle(bar).display === 'none'
+    // Can't hop straight back on; can after the wait.
+    s.inv.useHeld()
+    out.wait = R.on === ''
+    for (let k = 0; k < 40; k++) R.update(0.05)
+    s.inv.useHeld()
+    out.again = R.on === 'uni'
+    // In the air you don't wobble over.
+    tm.onGround = false
+    R.bal = { tilt: 0.5, spin: 3, kickIn: 99 }
+    R.update(0.1)
+    out.air = R.on === 'uni' && R.bal.tilt === 0.5
+    s.inv.useHeld()
+    out.off = R.on === ''
+    // Its name and tip are real text.
+    const about = s.inv._about({ kind: 'item', id: 'unicycle', n: 1 })
+    out.text = typeof about === 'string' && about.length > 20 && !/invTip|invUnicycle/.test(about) && s.inv._label({ kind: 'item', id: 'unicycle', n: 1 }) !== 'invUnicycle'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Rock Paper Scissors Showdown (2026-12-05, PartyRps.js): a knockout
+// bracket, pick 1/2/3 before Shoot, first to 2, ties = sudden death (a
+// quicker count), last one left wins.
+test('Rock Paper Scissors Showdown', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'rpsShowdown'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 264
+    const h = pm.home
+    const me = pm.myId
+    const people = pm._people()
+    // Everyone is in the bracket (an odd one out gets a bye).
+    const inIt = new Set(P.matches.flatMap((m) => [m.a, m.b]).filter(Boolean))
+    out.bracket = people.length >= 4 && people.every((p) => inIt.has(p.id)) && P.stage === 1 && P.sub === 'gap'
+    out.floor = s.bm.getBlockAt(h.x, Y, h.z) === 'yellowwool' && P.protects(h.x, Y + 2, h.z) && !s.placeBlockAt(h.x, Y + 2, h.z - 2, 'oakplanks')
+    out.still = P.speed() === 0
+    // Into the first throw; I'm at my table facing my opponent.
+    while (P.sub === 'gap') P.run(pm._people(), 0.1)
+    P.events({ phase: 'play', round: pm.round, out: new Set() })
+    const mine = P.matchOf(me)
+    out.throw1 = P.sub === 'count' && P.n === 1 && !!mine && !!mine.b
+    const foe = mine.a === me ? mine.b : mine.a
+    const sp = P.spotOf(me)
+    const pos = s.bodyPos()
+    out.atTable = sp.table && Math.abs(pos.x - sp.x) < 0.01 && Math.abs(pos.z - sp.z) < 0.01
+    // The card shows with three hands; key 2 picks Paper (kept from the game).
+    const card = document.getElementById('rps-card')
+    out.card = !!card && card.style.display !== 'none' && card.querySelectorAll('.rps-hand').length === 3
+    const ev = new KeyboardEvent('keydown', { code: 'Digit2', key: '2', bubbles: true, cancelable: true })
+    window.dispatchEvent(ev)
+    out.key = P.myPick === 1 && P.picks.get(me) === 1 && ev.defaultPrevented
+    // Picks stay secret in the sync until shown.
+    out.secret = Object.keys(JSON.parse(JSON.stringify(pm.snapshot())).x.rw).length === 0
+    // My opponent throws Rock: Paper wins the throw.
+    P.picks.set(foe, 0)
+    const bot = pm.bots.get(foe)
+    if (bot) bot._pickAt = 99
+    while (P.sub === 'count') P.run(pm._people(), 0.05)
+    const myScore = () => (mine.a === me ? mine.sa : mine.sb)
+    const foeScore = () => (mine.a === me ? mine.sb : mine.sa)
+    out.won1 = P.sub === 'show' && P.shown[me] === 1 && P.shown[foe] === 0 && myScore() === 1 && foeScore() === 0
+    out.shownSync = JSON.parse(JSON.stringify(pm.snapshot())).x.rw[me] === 1
+    P.events({ phase: 'play', round: pm.round, out: new Set() })
+    P.draw(0.016)
+    out.emotes = P._emotes.size >= 1
+    // A tie: sudden death - the next count is quicker.
+    while (P.sub === 'show') P.run(pm._people(), 0.1)
+    out.next = P.sub === 'count' && P.n === 2 && !P.quick
+    // Make every live match tie.
+    for (const m of P.matches) if (!m.done) for (const id of [m.a, m.b]) { P.picks.set(id, 2); const b = pm.bots.get(id); if (b) b._pickAt = 99 }
+    while (P.sub === 'count') P.run(pm._people(), 0.05)
+    out.tie = myScore() === 1 && mine.sudden
+    while (P.sub === 'show') P.run(pm._people(), 0.1)
+    out.sudden = P.quick && P.countLen() < 2
+    // A guest's pick: hit r<throw>_<pick>; a wrong throw number is ignored.
+    const other = P.matches.find((m) => !m.done && m !== mine)
+    if (other) {
+      P.remoteHit({ id: `r${P.n - 1}_1`, by: other.a })
+      out.oldHit = !P.picks.has(other.a) || P.picks.get(other.a) !== 1 || pm.bots.has(other.a)
+      P.picks.delete(other.a)
+      P.remoteHit({ id: `r${P.n}_1`, by: other.a })
+      out.remote = P.picks.get(other.a) === 1
+    } else {
+      out.oldHit = true
+      out.remote = true
+    }
+    P.remoteHit({ id: `r${P.n}_1`, by: 'nobody' })
+    out.strangerHit = !P.picks.has('nobody')
+    // I lose twice: knocked out, sent to the bench.
+    for (let k = 0; k < 2; k++) {
+      if (P.sub !== 'count') while (P.sub !== 'count') P.run(pm._people(), 0.1)
+      P.myPick = 0
+      P.picks.set(me, 0)
+      P.picks.set(foe, 1)
+      if (bot) bot._pickAt = 99
+      while (P.sub === 'count') P.run(pm._people(), 0.05)
+    }
+    while (P.sub === 'show') P.run(pm._people(), 0.1)
+    out.knocked = pm.out.has(me) && mine.done && mine.win === foe
+    P.events({ phase: 'play', round: pm.round, out: new Set() })
+    out.bench = !P.spotOf(me).table && s.bodyPos().z > h.z + 4 && !P.canPick()
+    // Sync round trip.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const stage = P.stage
+    const nm = P.matches.length
+    P.stage = 0
+    P.matches = []
+    P.apply(snap.x)
+    out.snap = P.stage === stage && P.matches.length === nm
+    P.apply({ rg: 'x', rm: 5, rw: { a: 7 } })
+    out.badSnap = P.stage === 0 && Object.keys(P.shown).length === 0
+    P.apply(snap.x)
+    // Play it out with bots: someone wins the bracket.
+    for (let k = 0; k < 4000 && pm.phase === 'play'; k++) pm._run(0.05)
+    out.win = pm.phase === 'end' && !!pm.winner && pm.winner !== 'tie' && pm.winner !== me
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cardGone = !document.getElementById('rps-card') || document.getElementById('rps-card').style.display === 'none'
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
