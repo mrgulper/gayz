@@ -26,6 +26,7 @@ import { showPill, hidePill } from './PlayPills.js'
 import { itemName } from './PlayInventory.js'
 import { animalNameKey } from './PlayAnimals.js'
 import { zombieName } from './ZombieNames.js'
+import { DIG_MUD } from './PetBath.js'
 
 export const FIRST_S = 90
 export const EVERY_MIN = 150
@@ -53,7 +54,7 @@ export class PetSniffer {
 
   possible() {
     const s = this.s
-    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.moon?.on && !s._noAnimals && !s.frisbee?.fetch
+    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.moon?.on && !s._noAnimals && !s.frisbee?.fetch && !s.petTricks?.going && !s.bath?.session
   }
 
   // My pets following me close by: { pet, kind, name, x, z }.
@@ -192,6 +193,8 @@ export class PetSniffer {
     const { x, z } = h.spot || h.pet
     const y = h.pet.y
     this._dirt(h.pet, 14)
+    // Digging makes it muddy (Pet Bath, PetBath.js).
+    s.bath?.addMud(h.pet, DIG_MUD)
     this.finds++
     s.stats.petFinds = (s.stats.petFinds || 0) + 1
     if (kind === 'coins') {

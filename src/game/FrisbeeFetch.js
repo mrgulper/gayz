@@ -141,6 +141,8 @@ export class FrisbeeFetch {
     let bestD = PET_NEAR
     for (const h of this._pets()) {
       if (sn?.hunt?.pet === h.pet) continue
+      // In the Pet Bath or doing a trick (PetBath.js, PetTricks.js).
+      if (s.bath?.pet === h.pet || s.petTricks?.going?.h.pet === h.pet) continue
       const d = Math.hypot(h.pet.x - me.x, h.pet.z - me.z)
       if (d < bestD) {
         best = h

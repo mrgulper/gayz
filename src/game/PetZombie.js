@@ -33,6 +33,7 @@ import { SKELETON_KINDS, makeSkeleton, skeletonsReady } from './SkeletonModels.j
 import { makeHat, disposeHat, poseZombieLimbs } from './FunnyZombies.js'
 import { makeCape } from './Cosmetics.js'
 import { myPetLook, addPetHat, paintModel, unpaint } from './PetRideLooks.js'
+import { poseTrick } from './PetPose.js'
 
 export const KEY = 'gayz-pet-zombie'
 export const TAME_R = 5
@@ -315,7 +316,8 @@ export class PetZombie {
       }
     }
     // Pet Sniffer (PetSniffer.js): off to a spot it smelled.
-    const goal = foe || this.goTo || me
+    // Pet Tricks (PetTricks.js): stands still for a trick.
+    const goal = this.trick ? p : foe || this.goTo || me
     const stop = foe ? 1.1 : this.goTo ? 0.5 : FOLLOW
     const dx = goal.x - p.x
     const dz = goal.z - p.z
@@ -332,7 +334,7 @@ export class PetZombie {
     const ground = s._groundUnder(p.x, p.y + 2, p.z)
     p.y = Number.isFinite(ground) ? ground : me.y
     this._bite -= dt
-    if (foe && foeD < 1.6 && this._bite <= 0 && !(s.net && !s.net.isHost)) {
+    if (foe && !this.trick && foeD < 1.6 && this._bite <= 0 && !(s.net && !s.net.isHost)) {
       this._bite = BITE_S
       s.damageZombie(foe, PET_DAMAGE, { x: dx / (d || 1), z: dz / (d || 1) })
       const lp = p.body?.limbPivots
@@ -371,6 +373,8 @@ export class PetZombie {
       leap = Math.sin(Math.max(0, this.leapT) / 0.45 * Math.PI) * 0.9
     }
     p.group.position.set(p.x * B, (p.y + leap) * B, p.z * B)
+    // Pet Tricks: Sit, Roll Over, Play Dead, Beg.
+    if (this.trick) p.group.position.y += poseTrick(p.group, this.trick) * B
   }
 
   // A game ends: it goes, and comes back next game.
