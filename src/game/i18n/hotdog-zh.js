@@ -1,0 +1,21 @@
+// Hot Dog Eating Contest (PartyHotDog.js, 2026-12-04).
+export default {
+  topBarModeHotDogContest: "吃热狗大赛",
+  hdStart: "吃热狗大赛！踩着节拍点击来咬一口（点击、空格键或点屏幕）——看圆环跳动。咬 4 口 = 1 个热狗。不在节拍上的点击会让噎住条变满——满了你就会噎住！节拍会越来越快。吃得最多的人获胜。",
+  hdDogs: "个热狗",
+  hdTimeLeft: "还剩 {n} 秒",
+  hdBites: "这个：{n}/{of} 口",
+  hdChokeMeter: "噎住",
+  hdTip: "圆环变大时点击",
+  hdBite: "啊呜！",
+  hdPerfect: "完美！",
+  hdDog: "吃完第 {n} 个热狗！",
+  hdOff: "没踩准节拍！",
+  hdChoke: "你噎住了！*咳咳*",
+  hdChoking: "噎住了……等一下！",
+  hdBack: "继续吃！",
+  hdWatch: "正在观看比赛",
+  hdDone: "你吃了 {n} 个热狗",
+  hdHud: "你：{n} 个热狗",
+  hdLeader: "领先：{name} {n}",
+}
