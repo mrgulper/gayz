@@ -3294,3 +3294,125 @@ test('Spinning Tops: a good pull spins longest, bumps cost the slower top more, 
   expect(rate).toBeLessThan(0.95)
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 eleventh idea list #4: the camp Wobble Tower - take turns with
+// two bots pulling blocks; a clean pull keeps it steady; whoever topples
+// it loses (3 wins a day pay).
+test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls, bots take turns, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.wobble; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.wobble
+    const L = T.lib
+    localStorage.removeItem(L.WOBBLE_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    // The rules.
+    out.sweep = L.sweepAt(0) === 0 && Math.abs(L.sweepAt(L.SWEEP_S / 2) - 1) < 1e-9 && L.pullQuality(0.5) === 1 && L.pullQuality(0) === 0
+    out.rows = L.rowRisk([true, true, true]) === 0 && L.rowRisk([true, false, true]) < L.rowRisk([false, true, false]) && L.rowRisk([true, true, false]) > L.rowRisk([false, true, false]) && L.rowRisk([true, false, false]) === 1
+    const tw = L.newTower()
+    const w0 = L.towerWob(tw)
+    tw[1][1] = false
+    const w1 = L.towerWob(tw)
+    tw[1][1] = true
+    tw[9][1] = false
+    out.lowerShakier = w0 === 0 && w1 > L.towerWob(tw)
+    out.canPull = L.canPull(tw, 0, 0) && !L.canPull(tw, L.ROWS - 1, 0) && !L.canPull(tw, 9, 1)
+    out.chance = L.fallChance(1, 0) === 0 && L.fallChance(0, 0) > 0.3 && L.fallChance(1, 0.6) > L.fallChance(1, 0.2)
+    // A pull: the block goes on top; a lone side block falls at once.
+    const T0 = { rows: L.newTower(), lean: 0 }
+    out.pullOk = L.pullBlock(T0, 0, 1, 1, () => 0.99) === 'ok' && T0.rows.length === L.ROWS + 1 && T0.rows[L.ROWS][0] === true && !T0.rows[0][1]
+    out.lone = L.pullBlock(T0, 0, 0, 1, () => 0.99) === 'fall'
+    out.botPick = (() => {
+      const T1 = { rows: L.newTower(), lean: 0 }
+      T1.rows[2] = [true, true, false]
+      const p = L.botPick(T1, 1, () => 0)
+      return !!p && !(p[0] === 2 && p[1] === 1)
+    })()
+    // Fairness: games of perfect me vs bots (how often a bot topples it).
+    let wins = 0
+    let pulls = 0
+    const N = 300
+    for (let i = 0; i < N; i++) {
+      const Tg = { rows: L.newTower(), lean: 0 }
+      const sk = [0.3 + Math.random() * 0.6, 0.3 + Math.random() * 0.6]
+      for (let turn = 0; turn < 200; turn++) {
+        const who = turn % 3
+        const skill = who === 0 ? 0.8 : sk[who - 1]
+        const p = L.botPick(Tg, skill)
+        const q = who === 0 ? 0.85 + Math.random() * 0.15 : L.botQuality(skill)
+        pulls++
+        if (L.pullBlock(Tg, p[0], p[1], q) === 'fall') {
+          if (who !== 0) wins++
+          break
+        }
+      }
+    }
+    out.winRate = wins / N
+    out.avgPulls = pulls / N
+    // Open it and play: pick a locked block (no), pick a good one, pull clean.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .wobble-canvas')
+    const G = T.last
+    out.noLocked = G.pickMe(L.ROWS - 1, 0) === false && G.phase === 'pick'
+    const br = L.blockRect(G.tower.rows, 0, 1)
+    out.tap = G.tapAt(br.x + 5, br.y + 5) === true && G.phase === 'pull' && G.pick[0] === 0
+    const res = G.pullMe(1)
+    out.pulled = (res === 'ok' || res === 'fall') && (res === 'fall' || (G.phase === 'bot' && G.order[G.turn] === 'tippy'))
+    // Bots take their turns by themselves.
+    if (G.phase === 'bot') {
+      for (let i = 0; i < 100 && G.phase === 'bot'; i++) G.step(0.05)
+      out.botsPlayed = G.phase === 'pick' || G.phase === 'done'
+    } else out.botsPlayed = true
+    // A bot topples it -> I win coins.
+    G.again()
+    const coins = s.coins
+    G.turn = 1
+    G.phase = 'bot'
+    // A row of two side blocks: pulling one leaves a lone side block.
+    G.tower.rows[0] = [true, false, true]
+    G.pick = [0, 0]
+    G.botT = 0
+    G.step(0.05)
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins
+    let v = L.loadWobble()
+    out.saved = v.wins === 1 && v.games === 1 && v.paid === 1
+    // I topple it -> I lose.
+    G.again()
+    G.tower.rows[0] = [true, false, true]
+    G.pickMe(0, 0)
+    out.lose = G.pullMe(1) === 'fall' && G.result === 'lose' && G.phase === 'done'
+    v = L.loadWobble()
+    out.saved2 = v.wins === 1 && v.games === 2 && v.best >= 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.WOBBLE_KEY, '{"wins":-4,"paid":99,"day":5,"games":"x","best":1e9}')
+    const c = L.loadWobble()
+    out.clamp = c.wins === 0 && c.paid === L.PAID_WINS && c.day === '' && c.games === 0 && c.best === 999
+    localStorage.setItem(L.WOBBLE_KEY, '<b>')
+    out.broken = L.loadWobble().wins === 0
+    localStorage.removeItem(L.WOBBLE_KEY)
+    return out
+  })
+  const rate = r.winRate
+  const avg = r.avgPulls
+  delete r.winRate
+  delete r.avgPulls
+  console.log('wobble win rate (good player):', rate, 'avg pulls a game:', avg)
+  expect(rate).toBeGreaterThan(0.3)
+  expect(rate).toBeLessThan(0.97)
+  expect(avg).toBeGreaterThan(5)
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

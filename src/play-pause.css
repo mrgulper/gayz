@@ -2469,3 +2469,12 @@ body.play-photo #egg-spoon { display: none !important; }
 #camp-screen .tops-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
 #flash-white { position: fixed; inset: 0; z-index: 16; pointer-events: none; opacity: 0; display: none; background: radial-gradient(circle at 50% 50%, #ffffff 0 55%, #f4f6ff 100%); }
 #flash-white.on { display: block; }
+/* Red Light, Green Light: a soft glow round the screen edge, green / amber / red (PartyRedLight.js). Never tapped. */
+#rgl-glow { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; transition: box-shadow 0.25s ease; }
+#rgl-glow.rgl-green { box-shadow: inset 0 0 60px 6px rgba(70, 210, 90, 0.45); }
+#rgl-glow.rgl-turn { box-shadow: inset 0 0 70px 10px rgba(255, 200, 40, 0.55); }
+#rgl-glow.rgl-red { box-shadow: inset 0 0 90px 16px rgba(230, 30, 30, 0.6); }
+body.play-photo #rgl-glow { display: none !important; }
+#camp-screen .wobble-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .wobble-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .wobble-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }

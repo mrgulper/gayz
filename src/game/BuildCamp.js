@@ -60,6 +60,7 @@ import { CampHammock } from './CampHammock.js'
 import { CampSeesaw } from './CampSeesaw.js'
 import { CampHopscotch } from './CampHopscotch.js'
 import { CampTops } from './CampTops.js'
+import { CampWobble } from './CampWobble.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -233,6 +234,8 @@ export class BuildCamp {
     this.hopscotch = null
     this.tops?.dispose()
     this.tops = null
+    this.wobble?.dispose()
+    this.wobble = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -322,6 +325,8 @@ export class BuildCamp {
     if (this.hopscotch?.use()) return true
     // Spinning Tops (CampTops.js).
     if (this.tops?.use()) return true
+    // Wobble Tower (CampWobble.js).
+    if (this.wobble?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -496,6 +501,10 @@ export class BuildCamp {
       this.tops = new CampTops(this)
       this.tops.build(taken)
       if (this.tops.spot) taken.push({ ...this.tops.spot, wide: 1 })
+      // Wobble Tower, a little table on one free block (CampWobble.js, 2026-12-05).
+      this.wobble = new CampWobble(this)
+      this.wobble.build(taken)
+      if (this.wobble.spot) taken.push({ ...this.wobble.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -528,6 +537,7 @@ export class BuildCamp {
     this.seesaw?.update(dt)
     this.hopscotch?.update(dt)
     this.tops?.update(dt)
+    this.wobble?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -668,6 +678,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Wobble Tower: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.wobble?.near()) {
+      const key = `wbt${this.wobble.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.wobble.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
