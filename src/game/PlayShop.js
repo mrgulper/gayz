@@ -29,6 +29,7 @@ import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
+import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -68,6 +69,8 @@ export const SHOP_ITEMS = [
   { id: 'bugNet', cost: NET_COST, item: 'bugNet', p1Only: true },
   // Night Vision Goggles (NightVision.js) - Player 1's only.
   { id: 'nightGoggles', cost: GOGGLES_COST, item: 'nightGoggles', p1Only: true },
+  // Frisbee for your pet to fetch (FrisbeeFetch.js) - Player 1's only.
+  { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [

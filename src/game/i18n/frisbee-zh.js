@@ -1,0 +1,22 @@
+// Frisbee Fetch (FrisbeeFetch.js, 2026-12-05), merged over zh.js.
+export default {
+  invFrisbee: "飞盘",
+  invTipFrisbee: "点击扔出。跟着你的宠物会冲过去追——在空中接住能得更多金币——然后叼回来。没有宠物？走过去就能捡起来。永不消耗。",
+  campItem_frisbee: "飞盘",
+  campItem_frisbee_about: "扔出去，宠物叼回来换金币",
+  ffOut: "你的飞盘还在外面",
+  ffGo: "{name} 追过去了！",
+  ffAir: "{name} 在空中接住了！",
+  ffAirStreak: "{name} 在空中接住了——连续 {n} 次！",
+  ffGot: "{name} 捡起来了",
+  ffBack: "{name} 把飞盘叼回来了！+{c} 金币",
+  ffBackFree: "{name} 把飞盘叼回来了！",
+  ffGaveUp: "{name} 放弃了——去把飞盘捡回来",
+  ffDropped: "{name} 把飞盘弄掉了",
+  ffPicked: "捡起了飞盘",
+  ffBackInBag: "你的飞盘回到了背包里",
+  ffPillChase: "{name} 正在追飞盘",
+  ffPillBack: "{name} 正在叼回来",
+  ffPillGround: "飞盘在地上——走过去捡",
+  ffPillFly: "飞盘在飞",
+}

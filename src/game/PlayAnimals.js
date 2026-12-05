@@ -68,6 +68,11 @@ const RUN = 4
 const FLEE_S = 4
 const TAME_REACH = 4.5
 const PET_NEAR = 3 // a pet stops this close to you
+// Frisbee Fetch (FrisbeeFetch.js): how much faster a pet runs after a
+// frisbee, and its catching leap (seconds, blocks).
+export const DASH = 1.8
+export const LEAP_S = 0.45
+export const LEAP_H = 0.9
 const PET_TELEPORT = 30
 const DIE_S = 0.9
 // Meat-eating dinosaurs (DinoKinds.js): chase a player this close (further
@@ -815,7 +820,8 @@ export class PlayAnimals {
         a.y = s._groundUnder(a.x, me.y + 3, a.z)
       } else if (dist > (a.goTo ? 0.6 : PET_NEAR)) {
         a.heading = Math.atan2(dx, dz)
-        speed = dist > 8 ? RUN : WALK * 2
+        // Frisbee Fetch (FrisbeeFetch.js): dashing after the frisbee.
+        speed = a.dash ? RUN * DASH : dist > 8 ? RUN : WALK * 2
       }
     } else if (KINDS[a.kind].hunts && (hunting = this._hunt(a, dt))) {
       speed = hunting === 'chase' ? RUN : 0
@@ -888,7 +894,12 @@ export class PlayAnimals {
       a.head.rotation.x = Math.sin(Math.max(0, a.biteT) / 0.25 * Math.PI) * 0.5
     }
     // Panicking ones hop as they run (a staring cow just stands there).
-    const hop = a.panic > 0 && speed > 0 ? Math.abs(Math.sin(a.walk * 0.9)) * 0.3 : 0
+    let hop = a.panic > 0 && speed > 0 ? Math.abs(Math.sin(a.walk * 0.9)) * 0.3 : 0
+    // Frisbee Fetch: a leap to catch it in the air.
+    if (a.leapT > 0) {
+      a.leapT -= dt
+      hop = Math.sin(Math.max(0, a.leapT) / LEAP_S * Math.PI) * LEAP_H
+    }
     a.group.position.set(a.x * B, (a.y + hop) * B, a.z * B)
   }
 

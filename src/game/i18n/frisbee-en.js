@@ -1,0 +1,22 @@
+// Frisbee Fetch (FrisbeeFetch.js, 2026-12-05), merged over en.js.
+export default {
+  invFrisbee: "Frisbee",
+  invTipFrisbee: "Click to throw it. A pet following you dashes after it - catch it in the air for more coins - and brings it back. No pet? Walk over it to pick it up. Never used up.",
+  campItem_frisbee: "Frisbee",
+  campItem_frisbee_about: "Throw it - your pet fetches it for coins",
+  ffOut: "Your frisbee is still out",
+  ffGo: "{name} runs after it!",
+  ffAir: "{name} caught it in the air!",
+  ffAirStreak: "{name} caught it in the air - {n} in a row!",
+  ffGot: "{name} picked it up",
+  ffBack: "{name} brought the frisbee back! +{c} coins",
+  ffBackFree: "{name} brought the frisbee back!",
+  ffGaveUp: "{name} gave up - go get the frisbee",
+  ffDropped: "{name} dropped the frisbee",
+  ffPicked: "Frisbee picked up",
+  ffBackInBag: "Your frisbee found its way back to your bag",
+  ffPillChase: "{name} is chasing the frisbee",
+  ffPillBack: "{name} is bringing it back",
+  ffPillGround: "Frisbee on the ground - walk over it",
+  ffPillFly: "Frisbee flying",
+}
