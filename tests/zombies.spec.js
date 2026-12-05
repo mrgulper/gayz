@@ -644,6 +644,78 @@ test('Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that bur
   expect(r.cleared, JSON.stringify(r)).toEqual({ list: 0, pools: 0 })
 })
 
+// 2026-12-05 eleventh idea list #2: Flashbang (Flashbang.js) - a thrown can
+// pops after a fuse: zombies in sight of it are stunned, a wall blocks it,
+// and my screen goes white if I'm looking. A guest's stun goes to the host.
+test('Flashbang: thrown from the hotbar, pops and stuns zombies in sight, walls block it, the screen flashes white', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    for (let x = -4; x <= 12; x++) for (let z = 2; z <= 24; z++) bm.placeBlock(x, 0, z, 'cobblestone')
+    // A wall between the pop and one zombie.
+    for (let y = 1; y <= 4; y++) for (let z = 1; z <= 6; z++) bm.placeBlock(4, y, z, 'cobblestone')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const f = s.flash
+    const L = f.lib
+    const out = {}
+    // Used from the hotbar: one can flies, one is used up, it pops after the fuse.
+    s.inv.add({ kind: 'item', id: 'flashbang', n: 2 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'flashbang')
+    out.used = s.inv.useHeld()
+    out.flying = f.list.length
+    out.left = s.inv.selected()?.n
+    for (let i = 0; i < 20; i++) f.update(0.1)
+    out.popped = f.list.length
+    f.clear()
+    // The pop: near + in sight = stunned; behind the wall or too far = not.
+    const near = s._makeZombie(100, 0.5, 1, 6.5, 1000, false)
+    const hid = s._makeZombie(101, 7.5, 1, 3.5, 1000, false)
+    const far = s._makeZombie(102, 0.5, 1, 20.5, 1000, false)
+    for (const z of [near, hid, far]) z.frozen = 0
+    const hp = near.hp
+    out.count = f.pop(0.5, 1.5, 3.5)
+    out.near = near.frozen
+    out.hid = hid.frozen
+    out.far = far.frozen
+    out.noDamage = near.hp === hp
+    // A boss shakes it off faster.
+    near.frozen = 0
+    near.boss = true
+    f.stun(near)
+    out.boss = near.frozen
+    near.boss = false
+    // A guest: the host gets the stun, nothing here.
+    const realNet = s.net
+    const sent = []
+    near.frozen = 0
+    s.net = { isHost: false, queueStun: (id) => sent.push(id) }
+    f.pop(0.5, 1.5, 3.5)
+    s.net = realNet
+    out.guest = sent.includes(`z${near.id}`) && near.frozen === 0
+    // My eyes: looking at it close is white, looking away is less, far is nothing.
+    out.amounts = [L.blindAmount(3, 1) > 0.9, L.blindAmount(3, -1) < 0.3, L.blindAmount(20, 1) === 0, L.blindAmount(11, 1) < L.blindAmount(3, 1)]
+    f.blind(1)
+    out.white = !!document.querySelector('#flash-white.on') && f.white === 1
+    for (let i = 0; i < 40; i++) f.update(0.1)
+    out.faded = f.white === 0 && !document.querySelector('#flash-white.on')
+    s.stop()
+    out.cleared = f.list.length
+    g._exitBuildMode()
+    return out
+  })
+  expect(r, JSON.stringify(r)).toEqual({ used: true, flying: 1, left: 1, popped: 0, count: 1, near: 4, hid: 0, far: 0, noDamage: true, boss: 1.4, guest: true, amounts: [true, true, true, true], white: true, faded: true, cleared: 0 })
+})
+
 // 2026-12-03: Incendiary Rounds (FireRounds.js) - a box from the hotbar
 // turns the gun's next magazine of shots into fire bullets that set the
 // zombies they hit alight.

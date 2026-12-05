@@ -27,6 +27,7 @@
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
+import { FLASH_COST } from './Flashbang.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
@@ -61,6 +62,8 @@ export const SHOP_ITEMS = [
   { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
   // Thrown, leaves a fire pool (Molotov.js) - Player 1's only.
   { id: 'molotov', cost: MOLOTOV_COST, item: 'molotov', p1Only: true },
+  // Thrown, a flash that stuns zombies (Flashbang.js) - Player 1's only.
+  { id: 'flashbang', cost: FLASH_COST, item: 'flashbang', p1Only: true },
   // One magazine of fire bullets (FireRounds.js) - Player 1's only.
   { id: 'fireRounds', cost: FIRE_ROUNDS_COST, item: 'fireRounds', p1Only: true },
   // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.
