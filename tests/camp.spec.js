@@ -2907,3 +2907,120 @@ test('Pet Tricks + Pet Bath: lessons eat biscuits, learned tricks are free and t
   })
   expect(r).toEqual({ chance: true, cleanLoad: true, mudPure: true, noPet: true, card: true, lesson: true, poseOff: true, learned: true, free: true, tips: true, needBiscuit: true, tub: true, near: true, cleanSay: true, spots: true, starts: true, soak: true, clean: true, prompt: true })
 })
+
+// Hammock + Marshmallow Roast (CampHammock.js, MarshmallowRoast.js,
+// 2026-12-05): lie in the camp hammock to rest, at night with no zombies
+// close you sleep till morning at full health (once a night); hits and
+// zombies tumble you out. Marshmallows roast by a fire: golden heals most.
+test('Hammock + Marshmallow Roast: sleep till morning when safe, tumble out when hit; golden roasts heal most, burnt least', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.hammock; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const out = {}
+    const Hm = s.camp.hammock
+    const L = Hm.lib
+    const C = 1440
+    out.pure = L.dozeCheck(0.2, 99) === 'day' && L.dozeCheck(0.9, 5) === 'zombies' && L.dozeCheck(0.9, 99) === 'ok' && L.morningAfter(0) === 0.8 * C && L.morningAfter(0.9 * C) === 1.8 * C && L.nightOf(0.5 * C) === 0 && L.nightOf(1.5 * C) === 1
+    out.built = !!Hm.group && !!Hm.bed
+    // No zombies about.
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    const sky = bm.sky
+    sky.time = 'cycle'
+    const tm = bm.tryMode
+    const m = Hm._mid()
+    tm.pos.x = m.x + Math.sin(Hm.spot.rot) * 1.2
+    tm.pos.z = m.z + Math.cos(Hm.spot.rot) * 1.2
+    bm._yaw = Hm.spot.rot
+    out.near = Hm.near()
+    // Daytime: lie down and rest (heals a little), no sleep.
+    sky._clock = 0
+    s.health = 50
+    out.lie = s.camp.use() === true && Hm.lying && !!s._ride?.hammock
+    for (let i = 0; i < 4; i++) Hm.update(0.5)
+    out.rest = s.health > 50 && s.health < s.maxHealth && !Hm.doze
+    out.prompt = /jump|up|levant|起来|उठ/i.test(Hm.prompt()) || Hm.prompt().length > 0
+    // Night, safe: dozes off, sleeps till morning, full health.
+    sky._clock = 0.5 * C
+    Hm.update(0.6)
+    out.dozes = !!Hm.doze && !!document.getElementById('hammock-dark')
+    for (let i = 0; i < 12 && Hm.doze; i++) Hm.update(0.5)
+    out.morning = !Hm.doze && Math.abs(sky._clock - 0.8 * C) < 0.01 && s.health === s.maxHealth && Hm.nights === 1 && !document.getElementById('hammock-dark')
+    // Once a night: back to the same night, no second sleep.
+    sky._clock = 0.55 * C
+    Hm.update(0.6)
+    out.onceANight = !Hm.doze
+    // Jump gets you up (a fresh press).
+    tm._jumpIn = false
+    Hm.update(0.1)
+    tm._jumpIn = true
+    Hm.update(0.1)
+    tm._jumpIn = false
+    out.jumpUp = !Hm.lying && !s._ride
+    // A hit (a camp siege) tumbles you out.
+    Hm.lieDown()
+    s.health -= 5
+    Hm.update(0.1)
+    out.hitOut = !Hm.lying
+    // A zombie right by you: out too, and no sleep with one near.
+    Hm.lieDown()
+    const p = s.bodyPos()
+    const fake = { x: p.x + 3, y: p.y, z: p.z, health: 10 }
+    s.zombies.push(fake)
+    Hm.update(0.1)
+    out.zombieOut = !Hm.lying
+    s.zombies.splice(s.zombies.indexOf(fake), 1)
+    // Next night, a zombie 10 away: rests but won't doze.
+    sky._clock = 1.5 * C
+    Hm.lieDown()
+    const fake2 = { x: p.x + 10, y: p.y, z: p.z, health: 10 }
+    s.zombies.push(fake2)
+    Hm.update(0.6)
+    out.noSleepNear = Hm.lying && !Hm.doze
+    s.zombies.splice(s.zombies.indexOf(fake2), 1)
+    Hm.getUp()
+
+    // --- Marshmallow Roast ---
+    const R = s.mallow
+    const ML = R.lib
+    localStorage.removeItem(ML.MALLOW_KEY)
+    out.mPure = ML.gradeOf(0.1) === 'raw' && ML.gradeOf(0.6) === 'golden' && ML.gradeOf(0.8) === 'dark' && ML.gradeOf(0.95) === 'burnt' && ML.HEAL.golden > ML.HEAL.toasty && ML.HEAL.burnt < ML.HEAL.raw
+    s.inv.add({ kind: 'item', id: 'marshmallow', n: 3 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'marshmallow')
+    // Far from any fire: no roast.
+    const x0 = tm.pos.x
+    tm.pos.x += 600
+    out.noFire = s.inv.useHeld() === false && !R.game
+    tm.pos.x = x0
+    // In camp: the pop-up.
+    out.opens = s.inv.useHeld() === true && !!document.querySelector('#camp-screen .mallow-canvas') && !!R.game
+    const G = R.game
+    // Held over the fire to golden, then eaten.
+    G.setOver(true)
+    for (let i = 0; i < 200 && ML.gradeOf(G.toast) !== 'golden'; i++) G.step(0.05)
+    s.health = 50
+    const a = G.eat()
+    out.golden = a?.grade === 'golden' && a.healed === ML.HEAL.golden && R.streak === 1 && R.eaten === 1
+    // Not held over: it doesn't toast.
+    G.step(1)
+    out.coolStays = G.toast === 0
+    // Left too long: catches fire, burnt crisp, streak gone.
+    G.setOver(true)
+    for (let i = 0; i < 400; i++) G.step(0.05)
+    s.health = 50
+    const b = G.eat()
+    out.burnt = b?.grade === 'burnt' && b.healed === ML.HEAL.burnt && R.streak === 0
+    out.saved = JSON.stringify(ML.loadMallow()) === JSON.stringify({ golden: 1, best: 1 })
+    out.left = R.lib && s.inv.has('marshmallow')
+    R.close()
+    out.closed = !document.getElementById('camp-screen')
+    return out
+  })
+  expect(r).toEqual({ pure: true, built: true, near: true, lie: true, rest: true, prompt: true, dozes: true, morning: true, onceANight: true, jumpUp: true, hitOut: true, zombieOut: true, noSleepNear: true, mPure: true, noFire: true, opens: true, golden: true, coolStays: true, burnt: true, saved: true, left: true, closed: true })
+})

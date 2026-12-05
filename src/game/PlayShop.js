@@ -31,6 +31,7 @@ import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
+import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -74,6 +75,8 @@ export const SHOP_ITEMS = [
   { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
   { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
+  // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.
+  { id: 'marshmallow', cost: MALLOW_COST, item: 'marshmallow', n: MALLOW_PACK, p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [

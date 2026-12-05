@@ -99,6 +99,7 @@ import { PetSniffer } from './PetSniffer.js'
 import { FrisbeeFetch } from './FrisbeeFetch.js'
 import { PetTricks } from './PetTricks.js'
 import { PetBath } from './PetBath.js'
+import { MarshmallowRoast } from './MarshmallowRoast.js'
 import { Bungee } from './Bungee.js'
 import { ZombieDiner } from './ZombieDiner.js'
 import { ZombieLearning } from './ZombieLearning.js'
@@ -756,6 +757,9 @@ export class BuildSurvival {
     this.petTricks.clear()
     if (!this.bath) this.bath = new PetBath(this)
     this.bath.clear()
+    // Marshmallow Roast by a fire (MarshmallowRoast.js).
+    if (!this.mallow) this.mallow = new MarshmallowRoast(this)
+    this.mallow.clear()
     // ...Bungee Jump, the Zombie Diner and zombies that learn (Bungee.js,
     // ZombieDiner.js, ZombieLearning.js).
     if (!this.bungee) this.bungee = new Bungee(this)
@@ -1112,6 +1116,7 @@ export class BuildSurvival {
     this.frisbee?.clear()
     this.petTricks?.clear()
     this.bath?.clear()
+    this.mallow?.clear()
     this.bungee?.clear()
     this.diner?.clear()
     this.learn?.clear()
@@ -2319,8 +2324,9 @@ export class BuildSurvival {
 
   _hurtPlayer(amount) {
     // Spectating: flying about, nothing can hurt you. Nor on board the
-    // escape helicopter (_updateExtraction).
-    if (this.dead || this.spectating || this._ride) return
+    // escape helicopter (_updateExtraction). In the camp Hammock you can
+    // be hit (it tumbles you out, CampHammock.js).
+    if (this.dead || this.spectating || (this._ride && !this._ride.hammock)) return
     // Down, Not Out: knocked down, hits only run the clock (DownNotOut.js).
     if (this.downed?.hit()) return
     // The Training Ground is totally safe (TrainingGround.js).
