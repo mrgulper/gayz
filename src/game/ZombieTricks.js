@@ -45,6 +45,7 @@ import { traitsOf } from './ZombieMaker.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { zombieDamage } from './BuildSurvival.js'
+import { ArmoredZombies } from './ArmoredZombies.js'
 
 const SCREAM_SEE = 18
 const SCREAM_CALL = 30
@@ -182,6 +183,8 @@ export class ZombieTricks {
     this._burnIn = 0
     this._toldAcid = false
     this._toldBurrow = false
+    // Armored zombies' armor and its falling pieces (ArmoredZombies.js).
+    this.armor = new ArmoredZombies(survival)
     // My walking speed, times this (a slime puddle underfoot) - read by
     // BuildTryMode.
     this.slow = 1
@@ -518,6 +521,7 @@ export class ZombieTricks {
     if (traitsOf(zb)?.scream) m.screaming = zb.yell > 0
     if (traitsOf(zb)?.spits) m.spitting = zb.spitWind > 0 ? Math.max(0.01, Math.min(1, zb.spitWind / SPIT_WIND)) : 0
     if (traitsOf(zb)?.burrows) this._lookBurrow(zb, m, dt)
+    if (traitsOf(zb)?.armored) this.armor.look(zb)
     if (!traitsOf(zb)?.hides) return
     const hidden = zb.hidden !== false
     const want = hidden ? (zb.cover ? HIDE_COVER : HIDE_OPEN) : 1
@@ -556,6 +560,7 @@ export class ZombieTricks {
   // Globs fly and land.
   update(dt) {
     this.slow = 1
+    this.armor.update(dt)
     this._updateAcid(dt)
     if (!this._puddles.length) return
     const me = this.s.dead ? null : this.s.bodyPos()
@@ -631,6 +636,7 @@ export class ZombieTricks {
   }
 
   clear() {
+    this.armor.clear()
     for (const p of this._puddles) this._drop(p)
     this._puddles = []
     for (const p of this._acid) this._drop(p)

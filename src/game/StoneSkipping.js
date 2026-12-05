@@ -190,6 +190,8 @@ export class StoneSkipping {
     // Something else Use would pick first.
     if (s.vehicles?._nearest?.(3)) return false
     if (s.survivors?.facingClose?.()) return false
+    // A rope swing in reach wins the Use key (RopeSwing.js).
+    if (s.ropes?.near) return false
     const npc = document.getElementById('play-npc-prompt')
     if (npc && npc.style.display !== 'none' && npc.offsetParent !== null) return false
     return true

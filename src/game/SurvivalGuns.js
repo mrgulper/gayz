@@ -7,6 +7,7 @@ import { BEGINNER_WEAPON, BIG_HIT, CLEAVE_COS, CORPSE_BURN_S, HEAD_MULT, ZOMBIE_
 import { shakeScale } from './GraphicsSettings.js'
 import { SHOT_NOISE as HEIST_SHOT } from './Heist.js'
 import { LEG_DAMAGE, isLegHit } from './LegShots.js'
+import { shotSplit } from './ArmoredZombies.js'
 import { noiseBar } from './LoudGuns.js'
 import { COMING_SOON_WEAPONS, PLAY_WEAPONS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { playMyHitSound } from './SoundPacks.js'
@@ -305,6 +306,23 @@ export function shoot(surv) {
   }
   const hits = new Map()
   const add = (z, amount) => hits.set(z, (hits.get(z) || 0) + amount)
+  // Armored zombies (ArmoredZombies.js): how much of each hit their armor
+  // soaks up. how: 'body' | 'head' | 'leg' | 'blast' | 'fire'.
+  const armorHits = new Map()
+  const fireGun = !!w.burn || fiery
+  const addHit = (z, amount, how, at = null) => {
+    const sp = shotSplit(z, amount, fireGun && how === 'body' ? 'fire' : how)
+    add(z, sp.dmg)
+    if (!sp.chip && !sp.head) return
+    const a = armorHits.get(z) || { chip: 0, head: false, clang: false, at: null }
+    a.chip += sp.chip
+    a.head ||= sp.head
+    if (how === 'body' && sp.chip) {
+      a.clang = true
+      a.at ||= at
+    }
+    armorHits.set(z, a)
+  }
   let anyHead = false
   const legHits = new Set()
   const box = new THREE.Box3()
@@ -373,7 +391,7 @@ export function shoot(surv) {
       }
       // Leg Shots (LegShots.js): a bit less damage, but it may fall and crawl.
       if (hit.leg) legHits.add(hit.z)
-      add(hit.z, damage * (hit.head ? HEAD_MULT * (surv.cfg?.headshotMult ?? 1) : hit.leg ? LEG_DAMAGE : 1))
+      addHit(hit.z, damage * (hit.head ? HEAD_MULT * (surv.cfg?.headshotMult ?? 1) : hit.leg ? LEG_DAMAGE : 1), hit.head ? 'head' : hit.leg ? 'leg' : 'body', ray.at(hit.d, new THREE.Vector3()))
     }
     if (struck.length) {
       if (!impact) impact = ray.at(struck[0].d, new THREE.Vector3())
@@ -397,7 +415,7 @@ export function shoot(surv) {
       near.push({ z, d })
     }
     near.sort((a, b) => a.d - b.d)
-    for (const n of near.slice(0, Math.max(0, w.cleave - hits.size))) add(n.z, damage)
+    for (const n of near.slice(0, Math.max(0, w.cleave - hits.size))) addHit(n.z, damage, 'body')
   }
   // Rockets and grenades: everything near where it lands is hurt too,
   // less the further away.
@@ -415,7 +433,7 @@ export function shoot(surv) {
       const cy = (z.y + ZOMBIE_HEIGHT * 0.5 * (z.size || 1) * (z.tall || 1)) * B
       const cz = z.z * B
       const d = Math.hypot(cx - impact.x, cy - impact.y, cz - impact.z)
-      if (d < radius) add(z, damage * 0.8 * (1 - d / radius))
+      if (d < radius) addHit(z, damage * 0.8 * (1 - d / radius), 'blast')
     }
     surv.carAlarms?.blast(impact.x / B, impact.y / B, impact.z / B, w.blast)
   }
@@ -425,7 +443,7 @@ export function shoot(surv) {
   if (!hits.size && wall?.existingBlock && wall.t <= reach) surv.carAlarms?.shotBlock(...wall.existingBlock)
   let bounced = null
   if (!hits.size && !w.cleave) bounced = surv.ricochet?.bounce(center, wall, reach, damage) || null
-  if (bounced) add(bounced.z, bounced.amount)
+  if (bounced) addHit(bounced.z, bounced.amount, 'body')
   // No zombie hit: an Explosive Barrel in the way goes off
   // (BuildSpecials.shootBlock)...
   if (!hits.size && wall?.existingBlock && wall.t <= reach && bm.specials.shootBlock(...wall.existingBlock)) return true
@@ -453,13 +471,20 @@ export function shoot(surv) {
     // On a server and not the host: the host's zombie takes the hit
     // (and tells me if I killed it); here it just flashes.
     if (surv.net && !surv.net.isHost) {
-      const extra = legHits.has(z) || fiery ? { ...(legHits.has(z) ? { leg: 1 } : {}), ...(fiery ? { fire: 1 } : {}) } : null
+      const arm = armorHits.get(z)
+      const extra = legHits.has(z) || fiery || arm ? { ...(legHits.has(z) ? { leg: 1 } : {}), ...(fiery ? { fire: 1 } : {}), ...(arm?.chip ? { ab: Math.round(arm.chip) } : {}), ...(arm?.head ? { hd: 1 } : {}) } : null
       surv.net.queueHit(`z${z.id}`, amount, extra)
+      if (arm?.clang) surv.tricks?.armor.clang(z, arm.at)
       if (fiery) surv.fireRounds.ignite(z, true)
       z.flash = 0.12
       surv._bleedZombie(z)
     } else {
       surv.damageZombie(z, amount, center.direction)
+      const arm = armorHits.get(z)
+      if (arm) {
+        surv.tricks?.armor.chip(z, arm.chip, arm.head)
+        if (arm.clang) surv.tricks?.armor.clang(z, arm.at)
+      }
       if (legHits.has(z)) surv.legs?.hit(z, amount)
       if (fiery && surv.zombies.includes(z)) surv.fireRounds.ignite(z)
     }

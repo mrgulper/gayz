@@ -871,6 +871,8 @@ export class BuildMode {
     if (this.survival?.active && this.survival.town?.use()) return true
     // Pick up drops lying near you (when Auto Pick-Up is off, PlayDrops.js).
     if (this.survival?.active && this.survival._drops?.pickUpNear()) return true
+    // Grab (or let go of) a rope swing in reach (RopeSwing.js).
+    if (this.survival?.active && this.survival.ropes?.use()) return true
     // Skip a flat stone on the water in front of you (StoneSkipping.js).
     if (this.survival?.active && this.survival.skipping?.use()) return true
     this.camera.updateMatrixWorld()

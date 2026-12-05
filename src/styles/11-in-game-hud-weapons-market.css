@@ -1641,7 +1641,8 @@ html.menu-panel-open #build-play-health { display: none; }
 /* Stone Skipping (StoneSkipping.js): the prompt + a swinging power bar.
    Same spot and look as the survivor prompt; the bar keeps its size while
    a stone flies (only hidden), so the pill never changes size. */
-#play-skip-prompt {
+#play-skip-prompt,
+#play-rope-prompt {
   position: fixed;
   top: calc(50% + 34px);
   left: 50%;
