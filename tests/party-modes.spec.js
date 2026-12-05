@@ -6360,3 +6360,115 @@ test('Egg and Spoon Race', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Paper Boat Race (2026-12-05, PartyPaperBoat.js): blow your paper boat
+// down the stream from behind; rocks bonk it back, gusts push it sideways;
+// first boat over the line wins.
+test('Paper Boat Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'paperBoatRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = L.PB_Y
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    P.draw(0.016)
+    const rock = P.rocks[0]
+    const i0 = P.laneOf(pm.myId)
+    out.stream = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && s.bm.getBlockAt(P.laneStart(i0) + 3, Y, h.z - 5) === 'sand' && s.bm.getBlockAt(P.laneStart(i0) + 1 + rock.x, Y + 1, h.z + 1 - rock.p) === 'stone' && P.protects(h.x, Y + 2, h.z - 5) && !s.placeBlockAt(h.x, Y + 2, h.z - 5, 'oakplanks')
+    // Same course from the same round; rocks never fill a whole row.
+    out.sameCourse = JSON.stringify(L.makeRocks(3)) === JSON.stringify(L.makeRocks(3)) && JSON.stringify(L.makeRocks(3)) !== JSON.stringify(L.makeRocks(4))
+    const rows = {}
+    for (const k of L.makeRocks(5)) rows[k.p] = (rows[k.p] || 0) + 1
+    out.gapAlways = Object.values(rows).every((n) => n <= 2)
+    // The rules: the current alone is slow; blowing from behind is faster.
+    const a = L.newBoat()
+    for (let i = 0; i < 100; i++) L.stepBoat(a, 0.05)
+    out.drift = Math.abs(a.p - (1 + L.CURRENT * 5)) < 0.3
+    const b = L.newBoat()
+    for (let i = 0; i < 100; i++) {
+      L.blowAt(b, b.x, b.p - 1)
+      L.stepBoat(b, 0.05)
+    }
+    out.blowFaster = b.p > a.p + 8 && Math.hypot(b.vx, b.vp) <= L.MAX_V + 1e-9
+    // Too far = no puff; cooldown between puffs.
+    const c = L.newBoat()
+    out.tooFar = L.blowAt(c, 0, c.p - L.BLOW_R - 0.5) === false
+    out.cooldown = L.blowAt(c, 0, c.p - 1) === true && L.blowAt(c, 0, c.p - 1) === false
+    // Blowing from the left pushes it right.
+    const d = L.newBoat()
+    L.blowAt(d, -0.8, d.p - 0.8)
+    out.steer = d.vx > 0.3
+    // A rock ahead bonks it back.
+    const e = L.newBoat()
+    e.vp = 3
+    let ev = null
+    for (let i = 0; i < 200 && ev !== 'bonk'; i++) ev = L.stepBoat(e, 0.02, [{ x: 0, p: 4 }])
+    out.bonk = ev === 'bonk' && e.p < 4 && e.stuck > 0 && e.bonks === 1
+    // A gust pushes it sideways (and never off the channel).
+    const f = L.newBoat()
+    for (let i = 0; i < 60; i++) L.stepBoat(f, 0.05, [], -1)
+    out.gust = f.x < -0.5 && f.x >= -L.EDGE
+    const gs = [{ at: 10, dir: 1 }]
+    out.gustAt = L.gustAt(gs, 9.5)?.warn === true && L.gustAt(gs, 10.5)?.warn === false && L.gustAt(gs, 10 + L.GUST_S + 0.1) === null
+    // My boat: Fire from behind blows it; far away does nothing.
+    P.events({ phase: 'wait', round: pm.round })
+    const pos = s.bm.tryMode.pos
+    P._mine(0.05)
+    const p0 = P.me.p
+    out.shoot = P.shoot()?.block === true && P.me.vp > L.CURRENT
+    for (let i = 0; i < 20; i++) P._mine(0.05)
+    out.mine = P.me.p > p0
+    pos.z = P.zAt(P.me.p + 6)
+    P.me.cd = 0
+    out.far = P.blow() === false
+    pm._run(0.05)
+    out.score = pm.score[pm.myId] === Math.floor(P.me.p)
+    // Bots sail along by themselves.
+    pm.left = 100
+    for (let i = 0; i < 200; i++) pm.update(0.05)
+    out.bots = bots.some((bb) => (pm.score[bb.id] || 0) > 5)
+    P.draw(0.016)
+    out.boats = bots.every((bb) => P._boats.get(bb.id)?.visible) && P._boats.get(pm.myId)?.visible
+    // A guest's distance: k<blocks>, capped at the line; junk ignored.
+    pm.score[bots[0].id] = 0
+    P.remoteHit({ id: 'k7', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 7
+    P.remoteHit({ id: 'k3', by: bots[0].id })
+    out.noBack = pm.score[bots[0].id] === 7
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    P.lanes.clear()
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes
+    P.apply({ pl: { '<b>': 1, ok: 99 } })
+    out.badSnap = P.lanes.size === 0
+    P.apply(snap.x)
+    // First over the line wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events({ phase: 'play', round: pm.round })
+    P.draw(0.016)
+    out.boatsHidden = [...P._boats.values()].every((m) => !m.visible)
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
