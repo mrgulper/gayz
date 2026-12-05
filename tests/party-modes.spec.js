@@ -5494,3 +5494,115 @@ test('Hot Dog Eating Contest', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Pie Fight (2026-12-04, PartyPie.js): throw cream pies, a hit scores a
+// point and covers that player's screen for a while (they're slowed and
+// can't throw), most pies landed wins.
+test('Pie Fight', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'pieFight'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    out.made = !!P && s.cfg.noZombies && !P.teams && P.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = 300
+    const h = pm.home
+    const me = pm.myId
+    const bk = (x, y, z) => s.bm.getBlockAt(x, y, z)
+    // The lawn, the fence, the hay.
+    out.lawn = /wool/.test(bk(h.x + 1, Y, h.z + 1)) && bk(h.x + 13, Y + 1, h.z) === 'oakfence' && bk(h.x + 6, Y + 2, h.z + 6) === 'haybale'
+    out.onLawn = Math.abs(s.bm.tryMode.pos.y - (Y + 1)) < 2 && Math.abs(s.bm.tryMode.pos.x - h.x) < 13
+    out.noBlocks = P.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 3, h.z + 1, 'oakplanks')
+    // Fire throws a pie; again too soon does nothing.
+    const bot = [...pm.bots.values()][0]
+    for (const b of pm.bots.values()) b.throwIn = 99
+    const ray = new (s.bm.camera.position.constructor)()
+    const fake = { origin: s.bm.camera.position.clone(), direction: ray.set(1, 0, 0) }
+    P.pies = []
+    P._nextAt = 0
+    P.shoot(fake)
+    out.thrown = P.pies.length === 1 && P.pies[0].mine
+    P.shoot(fake)
+    out.cooldown = P.pies.length === 1
+    // A pie flying into a bot: pied, a point for me, it flies past them now.
+    P.pies = []
+    pm.stunned.clear()
+    pm.score[me] = 0
+    bot.x = h.x + 3.5
+    bot.z = h.z - 10.5
+    bot.y = Y + 1
+    P._throw({ x: h.x + 2, y: Y + 2, z: h.z - 10.5 }, { x: 1, y: 0, z: 0 }, me, true)
+    for (let i = 0; i < 20 && P.pies.length; i++) P._fly(0.02)
+    out.hit = pm.stunned.has(bot.id) && pm.score[me] === 1 && pm.stunned.get(bot.id) > 3
+    P._throw({ x: h.x + 2, y: Y + 2, z: h.z - 10.5 }, { x: 1, y: 0, z: 0 }, me, true)
+    for (let i = 0; i < 20 && P.pies.length; i++) P._fly(0.02)
+    out.noPileOn = pm.score[me] === 1
+    // My own pie never hits me.
+    P.pies = []
+    const pos = s.bodyPos()
+    P._throw({ x: pos.x, y: pos.y + 1, z: pos.z }, { x: 0, y: 0, z: 0 }, me, true)
+    P._fly(0.01)
+    out.notMe = !pm.stunned.has(me)
+    // Pied: the cream covers my screen, I can't throw.
+    pm.stun(me, bot.id)
+    pm.update(0.05)
+    const el = document.getElementById('pf-splat')
+    out.splat = !!el && el.style.display !== 'none' && el.querySelectorAll('.pf-blob').length >= 5
+    P.pies = []
+    P._nextAt = 0
+    P.shoot(fake)
+    out.piedNoThrow = P.pies.length === 0
+    // It fades and goes away.
+    for (let i = 0; i < 80; i++) pm.update(0.05)
+    out.wiped = !pm.stunned.has(me) && el.style.display === 'none'
+    // A guest: hits count, but not on themselves, not on someone pied,
+    // not twice too fast, not from nobody.
+    pm.stunned.clear()
+    const ids = [...pm.bots.keys()]
+    pm.score.gst1 = 0
+    const realPeople = pm._people
+    pm._people = function () { return [...realPeople.call(this), { id: 'gst1', x: h.x, y: Y + 1, z: h.z }] }
+    P.remoteHit({ id: `s${ids[1]}`, by: 'gst1' })
+    out.guest = pm.score.gst1 === 1 && pm.stunned.has(ids[1])
+    P.remoteHit({ id: `s${ids[2] || ids[0]}`, by: 'gst1' })
+    out.guestFast = pm.score.gst1 === 1
+    P.clock += 2
+    P.remoteHit({ id: 'sgst1', by: 'gst1' })
+    P.remoteHit({ id: `s${ids[1]}`, by: 'gst1' })
+    P.remoteHit({ id: `s${ids[0]}`, by: 'nobody' })
+    P.remoteHit({ id: 'zzz', by: 'gst1' })
+    out.guestBad = pm.score.gst1 === 1
+    pm._people = realPeople
+    // Bots throw on their own and land some.
+    pm.stunned.clear()
+    for (const b of pm.bots.values()) b.throwIn = 0
+    for (let i = 0; i < 600; i++) pm.update(0.05)
+    out.bots = ids.some((id) => (pm.score[id] || 0) >= 1)
+    // Its part of the sync.
+    P.pies = [{ x: h.x, y: Y + 3, z: h.z, vx: 0, vy: 0, vz: 0, by: me, life: 0 }]
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    P.apply(snap.x)
+    out.snap = P.shown.length === 1 && Math.abs(P.shown[0].x - h.x) < 0.2
+    P.apply({ pp: '1,2,x;<b>;3,4,5' })
+    out.badSnap = P.shown.length === 1 && P.shown[0].z === 5
+    out.hud = /pies landed/.test(P.hud()) && P.startText().length > 20
+    // Time up: the most pies landed wins.
+    pm.score = { [me]: 9 }
+    P.timeUp()
+    out.timeUp = pm.phase === 'end' && pm.winner === me
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cleaned = !document.getElementById('pf-splat')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
