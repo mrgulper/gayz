@@ -76,7 +76,7 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, 2026-12-05).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 48 : 47)
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 49 : 48)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -2818,4 +2818,92 @@ test('High Striker: the middle rings the bell, edges are weak, a ring pays, save
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// Pet Tricks + Pet Bath (PetTricks.js, PetBath.js, 2026-12-05): biscuits
+// teach a pet tricks (3 good tries = learned, free after), learned tricks
+// shown to watchers pay tips; muddy pets get scrubbed clean in the camp tub.
+test('Pet Tricks + Pet Bath: lessons eat biscuits, learned tricks are free and tipped, the tub scrubs a muddy pet clean', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.tub; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.petTricks
+    const P = s.bath
+    const L = T.lib
+    localStorage.removeItem('gayz-pet-tricks-v1')
+    const out = {}
+    // Pure bits: lessons get easier, saved tricks are cleaned when read.
+    out.chance = L.chance(0) < L.chance(2) && L.chance(9) <= 0.9
+    localStorage.setItem('gayz-pet-tricks-v1', JSON.stringify({ cow: { sit: 99, roll: -2, junk: 1 }, 'bad key!': { sit: 1 } }))
+    out.cleanLoad = JSON.stringify(L.loadTricks()) === JSON.stringify({ cow: { sit: 3 } })
+    localStorage.removeItem('gayz-pet-tricks-v1')
+    out.mudPure = P.lib.muddier(0, 10, { onMud: true }) > 0.5 && P.lib.muddier(0.9, 100, { rained: true }) === 1 && P.lib.spotsFor(0) === 0 && P.lib.spotsFor(1) === 8
+    // No pet: the biscuit says so.
+    s.inv.add({ kind: 'item', id: 'petBiscuit', n: 5 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'petBiscuit')
+    out.noPet = s.inv.useHeld() === false
+    // A pet: the Tricks card with 4 buttons.
+    const me = s.bodyPos()
+    const a = s.animals.spawn('cow', me.x + 2, me.y, me.z + 1)
+    a.tamed = true
+    a.placed = false
+    out.card = s.inv.useHeld() === true && document.querySelectorAll('#camp-screen .pt-grid button').length === 4
+    document.querySelector('#camp-screen .pt-grid button[data-trick="sit"]').click()
+    out.lesson = T.biscuits() === 4 && !!T.going && a.trick === T.going
+    // It stands still and poses while doing it.
+    for (let i = 0; i < 80 && T.going; i++) { T.update(0.05); s.animals.update(0.05) }
+    out.poseOff = !a.trick && a.group.rotation.x === 0 && a.group.rotation.z === 0
+    // Lessons until it's learned (force good tries).
+    const rnd = Math.random
+    Math.random = () => 0
+    while ((T.learned('cow').sit || 0) < 3) {
+      T.ask('sit')
+      for (let i = 0; i < 80 && T.going; i++) T.update(0.05)
+    }
+    Math.random = rnd
+    out.learned = T.learned('cow').sit === 3
+    // Learned: free, and watchers tip.
+    const b0 = T.biscuits()
+    s.camp.npcs = s.camp.npcs || []
+    const fake = { x: a.x + 1, z: a.z }
+    s.camp.npcs.push(fake)
+    const c0 = s.coins
+    T.ask('sit')
+    out.free = T.biscuits() === b0
+    for (let i = 0; i < 80 && T.going; i++) T.update(0.05)
+    out.tips = s.coins > c0 && T.paid === 1
+    s.camp.npcs.splice(s.camp.npcs.indexOf(fake), 1)
+    // Out of biscuits: no lesson for a new trick.
+    for (const list of [s.inv.grid, s.inv.hotbar]) list.forEach((it, i) => { if (it?.id === 'petBiscuit') list[i] = null })
+    out.needBiscuit = T.ask('roll') === false
+    // The tub at camp: a muddy pet hops in, scrubs clean it, it shines.
+    const U = s.camp.tub
+    out.tub = !!U?.group
+    const w = U.where()
+    bm.tryMode.pos.x = w.x
+    bm.tryMode.pos.z = w.z + 1.2
+    bm._yaw = 0
+    out.near = U.near()
+    a.x = w.x + 2
+    a.z = w.z + 1
+    out.cleanSay = U.use() === true && !P.session
+    P.addMud(a, 0.5)
+    out.spots = a._mud.filter((m) => m.visible).length === 4
+    out.starts = U.use() === true && P.session?.h.pet === a
+    for (let i = 0; i < 200 && P.session?.phase === 'walk'; i++) { P.update(0.05); s.animals.update(0.05) }
+    out.soak = P.session?.phase === 'soak'
+    const c1 = s.coins
+    for (let i = 0; i < 20 && P.session; i++) U.use()
+    out.clean = !P.session && a.mud === 0 && a.shineT > 0 && a._mud.every((m) => !m.visible) && s.coins > c1 && P.baths === 1
+    out.prompt = /bath/i.test(U.prompt())
+    return out
+  })
+  expect(r).toEqual({ chance: true, cleanLoad: true, mudPure: true, noPet: true, card: true, lesson: true, poseOff: true, learned: true, free: true, tips: true, needBiscuit: true, tub: true, near: true, cleanSay: true, spots: true, starts: true, soak: true, clean: true, prompt: true })
 })

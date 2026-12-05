@@ -144,6 +144,9 @@ export const ITEMS = {
   nightGoggles: { key: 'invGoggles', goggles: true },
   // Frisbee (FrisbeeFetch.js, 2026-12-05): thrown for your pet, never used up.
   frisbee: { key: 'invFrisbee', frisbee: true },
+  // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
+  // card; a lesson eats one.
+  petBiscuit: { key: 'invPetBiscuit', biscuit: true },
   // Jetpack (Jetpack.js): works from the bag; its fuel refills it.
   jetpack: { key: 'invJetpack', jet: true },
   jetFuel: { key: 'invJetFuel', refill: true },
@@ -233,6 +236,7 @@ export const ICON_PIXELS = {
   molotov: ['.......ff.......', '.......oo.......', '.......ee.......', '......#gg#......', '......#gg#......', '.....#gggg#.....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gggggg#....', '.....######.....'],
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
+  petBiscuit: ['................', '................', '................', '..kk........kk..', '.kaak......kaak.', '.kaaakkkkkkaaak.', '..kaaaaaaaaaak..', '...kaaeaaeaak...', '...kaaaaaaaak...', '..kaaaaaaaaaak..', '.kaaakkkkkkaaak.', '.kaak......kaak.', '..kk........kk..', '................', '................', '................'],
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
@@ -596,6 +600,9 @@ export class PlayInventory {
       // On / off - the goggles are never used up (NightVision.js).
       s.goggles?.toggle()
       return true
+    } else if (def?.biscuit) {
+      // The Tricks card; a lesson takes the biscuit (PetTricks.js).
+      return !!s.petTricks?.open()
     } else if (def?.frisbee) {
       // Thrown - the frisbee itself is never used up (FrisbeeFetch.js).
       return !!s.frisbee?.throw()
@@ -786,6 +793,7 @@ export class PlayInventory {
     if (item.bugNet) return t('invTipBugNet')
     if (item.goggles) return t('invTipGoggles')
     if (item.frisbee) return t('invTipFrisbee')
+    if (item.biscuit) return t('invTipPetBiscuit')
     if (item.bugJar) return t('invTipBugJar')
     if (item.treasure) return t('invTipTreasureMap')
     if (item.kite) return t('invTipKite')

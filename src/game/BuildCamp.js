@@ -55,6 +55,7 @@ import { CampHorseshoes } from './CampHorseshoes.js'
 import { CampHighStriker } from './CampHighStriker.js'
 import { CampAirHockey } from './CampAirHockey.js'
 import { CampMarbles } from './CampMarbles.js'
+import { CampTub } from './PetBath.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -218,6 +219,8 @@ export class BuildCamp {
     this.shoes = null
     this.striker?.dispose()
     this.striker = null
+    this.tub?.dispose()
+    this.tub = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -295,6 +298,8 @@ export class BuildCamp {
     if (this.shoes?.use()) return true
     // The High Striker (CampHighStriker.js).
     if (this.striker?.use()) return true
+    // The Pet Bath tub (PetBath.js).
+    if (this.tub?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -449,6 +454,10 @@ export class BuildCamp {
       this.striker = new CampHighStriker(this)
       this.striker.build(taken)
       if (this.striker.spot) taken.push({ ...this.striker.spot, wide: 1 })
+      // The Pet Bath tub, on one free block (PetBath.js, 2026-12-05).
+      this.tub = new CampTub(this)
+      this.tub.build(taken)
+      if (this.tub.spot) taken.push({ ...this.tub.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -476,6 +485,7 @@ export class BuildCamp {
     this.flowers?.update(dt)
     this.hockey?.update(dt)
     this.marbles?.update(dt)
+    this.tub?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -586,6 +596,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.striker.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Pet Bath tub: its own prompt (scrubbing shows how clean).
+    if (!this.s.shop?.panelOpen && this.tub?.near()) {
+      const key = `tub${this.tub.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.tub.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

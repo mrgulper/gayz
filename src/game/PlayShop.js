@@ -30,6 +30,7 @@ import { MOLOTOV_COST } from './Molotov.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
+import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { ammoFor } from './PlayWeapons.js'
 import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
@@ -71,6 +72,8 @@ export const SHOP_ITEMS = [
   { id: 'nightGoggles', cost: GOGGLES_COST, item: 'nightGoggles', p1Only: true },
   // Frisbee for your pet to fetch (FrisbeeFetch.js) - Player 1's only.
   { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
+  // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
+  { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [
@@ -504,7 +507,7 @@ export class PlayShop {
         s._coinStat?.('campOut', 'items', this._price(item))
         s.firstSteps?.done('shop')
       }
-      if (item.item && s.inv?.add({ kind: 'item', id: item.item, n: 1 })) {
+      if (item.item && s.inv?.add({ kind: 'item', id: item.item, n: item.n || 1 })) {
         // No room: the coins back.
         s.coins += this._price(item)
         s._message(t('invFull'))

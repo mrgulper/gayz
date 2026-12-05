@@ -42,6 +42,7 @@ import { addAnimalMeat } from './PlayInventory.js'
 import { audioEngine } from './Audio.js'
 import { animalVoice } from './AnimalSounds.js'
 import { myPetLook, cleanPetHat, cleanPetPaint, addPetHat, removePetHat, paintModel, unpaint } from './PetRideLooks.js'
+import { poseTrick } from './PetPose.js'
 
 export const MAX_WILD = 12
 // Animals a server's sync carries at most (api/_lib/servers.js MAX_ANIMALS).
@@ -813,7 +814,10 @@ export class PlayAnimals {
     const dz = me.z - a.z
     const dist = Math.hypot(dx, dz)
     if (a.tamed) {
-      if (dist > PET_TELEPORT) {
+      // Pet Tricks (PetTricks.js): stands still for a trick.
+      if (a.trick) {
+        // (no moving)
+      } else if (dist > PET_TELEPORT) {
         // Left far behind: catches up at once, just behind you.
         a.x = me.x - (dx / dist) * 2
         a.z = me.z - (dz / dist) * 2
@@ -901,6 +905,8 @@ export class PlayAnimals {
       hop = Math.sin(Math.max(0, a.leapT) / LEAP_S * Math.PI) * LEAP_H
     }
     a.group.position.set(a.x * B, (a.y + hop) * B, a.z * B)
+    // Pet Tricks: Sit, Roll Over, Play Dead, Beg.
+    if (a.trick) a.group.position.y += poseTrick(a.group, a.trick) * B
   }
 
   // Is a zombie close enough to panic this animal? Looks every
