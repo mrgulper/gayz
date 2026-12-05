@@ -233,6 +233,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-hot-dog-contest-label': 'topBarModeHotDogContest',
   'game-mode-word-scramble-label': 'topBarModeWordScramble',
   'game-mode-jump-rope-label': 'topBarModeJumpRope',
+  'game-mode-rps-label': 'topBarModeRpsShowdown',
   'game-mode-pie-fight-label': 'topBarModePieFight',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',

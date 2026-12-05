@@ -1220,6 +1220,9 @@ export class BuildTryMode {
       mx += fx * stick.y - fz * stick.x
       mz += fz * stick.y + fx * stick.x
     }
+    // How hard you push sideways, -1 (left) .. 1 (right): the unicycle's
+    // lean (Rides.js).
+    this._sideIn = Math.max(-1, Math.min(1, (right ? 1 : 0) - (left ? 1 : 0) + (stick?.x || 0)))
     // Driving the go-kart (GoKart.js): the keys drive it, you sit in it -
     // no walking or jumping; looking round, shooting and the rest go on.
     // On board Helicopter Escape's helicopter (BuildSurvival._updateExtraction):
