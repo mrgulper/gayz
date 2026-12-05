@@ -858,6 +858,9 @@ export class BuildMode {
     if (this.survival?.active && this.survival.diner?.use()) return true
     // Battle a Pack Leader standing next to you (PackLeaderWorld.js).
     if (this.survival?.active && this.survival.leaders?.use()) return true
+    // A rescued survivor right in front of you beats a camp booth behind
+    // them (a survivor can stand next to one; 2026-12-04).
+    if (this.survival?.active && this.survival.survivors?.facingClose() && this.survival.survivors.use()) return true
     // Playing on Map 3: talk to the camp NPC you're looking at.
     if (this.survival?.camp?.use()) return true
     // Give a rescued survivor an order: follow me / hold here (Survivors.js).
