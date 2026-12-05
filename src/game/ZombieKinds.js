@@ -42,6 +42,11 @@
 // - spitter: 2 blocks tall, sickly yellow-green, a swollen glowing acid
 //   sack under its chin. It stops, rears back and spits a glob of acid
 //   that lands as a burning puddle (ZombieTricks.js).
+// One more (2026-12-04, eighth idea list #1: "Burrower Zombie - digs
+// under the ground; a moving dirt bump shows where; pops up next to you"):
+// - burrower: 2 blocks tall, muddy grey-brown and caked in dirt, little
+//   mole eyes and two big flat digging claws. It travels under the ground
+//   (only a dirt bump shows) and bursts up beside you (ZombieTricks.js).
 // Parts marked `glow` are drawn unlit (always bright): halos, eyes, lures.
 //
 // Built from boxes (model units: blocks), every face painted procedurally
@@ -57,6 +62,7 @@ import { MOB_HEIGHT } from './PlayRules.js'
 // walls. burst: blows up when killed, hurting things this many blocks round.
 // waves: false - never joins the waves.
 // spits: spits acid puddles (ZombieTricks.js).
+// burrows: travels under the ground and pops up next to you (ZombieTricks.js).
 // slime: leaves a slime puddle where it bursts. scream / hides: its trick
 // (ZombieTricks.js). see: its materials can fade (drawn see-through).
 export const MONSTER_KINDS = {
@@ -71,6 +77,7 @@ export const MONSTER_KINDS = {
   screamer: { hp: 0.7, speed: 1, damage: 0.8, tall: 1, scream: true },
   lurker: { hp: 0.9, speed: 1.15, damage: 1.2, tall: 1, hides: true, see: true },
   spitter: { hp: 0.9, speed: 0.85, damage: 0.8, tall: 1, spits: true },
+  burrower: { hp: 1, speed: 0.95, damage: 1, tall: 1, burrows: true },
   angel: { hp: 1.3, speed: 1.1, damage: 1.1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   seraph: { hp: 1, speed: 1.3, damage: 1, tall: 1, realm: 'heaven', noSun: true, waves: false },
   archangel: { hp: 2.6, speed: 0.85, damage: 1.8, tall: 1, wide: 1.3, realm: 'heaven', noSun: true, waves: false },
@@ -152,6 +159,8 @@ const SCREAM = ['#8a96a2', '#7c8894', '#98a4b0', '#6e7a86']
 const LEAFY = ['#3f6a2a', '#365e24', '#4a7a32', '#2e5020', '#557f38']
 const ACID_SKIN = ['#a8b83a', '#98a832', '#b4c448', '#8a9a2c', '#9aa040']
 const ACID = ['#c8f03a', '#b4e02c', '#d8ff5a', '#a8d828']
+const MUD_SKIN = ['#6e6450', '#625945', '#7a6f58', '#564d3b', '#6a5a42']
+const CLAW = ['#3a3530', '#2e2a26', '#46403a', '#24211e']
 const DEEP = ['#2a3040', '#232838', '#323a4c', '#1c2130']
 
 // Patches of darker rot and a few wounds.
@@ -268,6 +277,26 @@ function kindPictures() {
       for (let i = 0; i < 4; i++) set(Math.floor(r() * 15), Math.floor(r() * 15), '#d8ff5a')
     }),
     // Narrow yellow eyes, a drooling mouth.
+    // Muddy grey-brown skin, caked with clods of dirt.
+    mudSkin: paint(57, MUD_SKIN, (set, r) => {
+      for (let i = 0; i < 7; i++) set(Math.floor(r() * 14), Math.floor(r() * 14), '#4a3a26', 2, 2)
+      for (let i = 0; i < 5; i++) set(Math.floor(r() * 15), Math.floor(r() * 15), '#8a7a5a')
+    }),
+    // Tiny squinting mole eyes, a wide dirty grin.
+    moleFace: paint(58, MUD_SKIN, (set) => {
+      set(4, 5, '#120e08', 2, 1)
+      set(10, 5, '#120e08', 2, 1)
+      set(4, 5, '#d8c060')
+      set(11, 5, '#d8c060')
+      set(4, 10, '#2a1c10', 8, 2)
+      set(5, 10, '#d8d0b0', 1, 1)
+      set(10, 10, '#d8d0b0', 1, 1)
+      set(2, 13, '#4a3a26', 3, 2)
+    }),
+    // Big dark digging claws.
+    claw: paint(59, CLAW, (set) => {
+      for (let x = 1; x < 16; x += 4) set(x, 12, '#8a8070', 2, 4)
+    }),
     spitFace: paint(55, ACID_SKIN, (set) => {
       set(3, 4, '#1a1a08', 4, 2)
       set(9, 4, '#1a1a08', 4, 2)
@@ -534,6 +563,18 @@ function design(kind) {
       { name: 'sack', geo: box(0.36, 0.26, 0.24, [0.5, 0, 0.5]), pic: 'acid', glow: true, parent: 'head', at: [0, -0.06, 0.24] },
       { name: 'armL', geo: box(0.13, 0.86, 0.13), pic: 'acidSkin', parent: 'torso', at: [-0.32, 0.58, 0], rot: [-0.3, 0, 0.1] },
       { name: 'armR', geo: box(0.13, 0.86, 0.13), pic: 'acidSkin', parent: 'torso', at: [0.32, 0.58, 0], rot: [-0.3, 0, -0.1] },
+    ]
+  } else if (kind === 'burrower') {
+    // 2 blocks tall, hunched a little, two big flat claws for digging.
+    parts = [
+      { name: 'legL', geo: box(0.22, 0.86, 0.22), pic: 'mudSkin', at: [-0.14, 0.86, 0] },
+      { name: 'legR', geo: box(0.22, 0.86, 0.22), pic: 'mudSkin', at: [0.14, 0.86, 0] },
+      { name: 'torso', geo: box(0.56, 0.66, 0.34, [0.5, 0, 0.5]), pic: 'mudSkin', at: [0, 0.84, 0], rot: [0.22, 0, 0] },
+      { name: 'head', geo: box(0.48, 0.46, 0.46, [0.5, 0, 0.5]), pic: 'mudSkin', front: 'moleFace', parent: 'torso', at: [0, 0.66, 0.06], rot: [-0.2, 0, 0] },
+      { name: 'armL', geo: box(0.15, 0.82, 0.15), pic: 'mudSkin', parent: 'torso', at: [-0.36, 0.62, 0], rot: [-0.7, 0, 0.12] },
+      { name: 'armR', geo: box(0.15, 0.82, 0.15), pic: 'mudSkin', parent: 'torso', at: [0.36, 0.62, 0], rot: [-0.7, 0, -0.12] },
+      { name: 'clawL', geo: box(0.32, 0.3, 0.07), pic: 'claw', parent: 'armL', at: [0, -0.8, 0.04] },
+      { name: 'clawR', geo: box(0.32, 0.3, 0.07), pic: 'claw', parent: 'armR', at: [0, -0.8, 0.04] },
     ]
   } else if (kind === 'angel' || kind === 'archangel') {
     // 2 blocks tall, robed (or armoured in gold), a halo and big wings.
@@ -806,6 +847,13 @@ export function makeMonster(kind, height, opts = {}) {
         nodes.armR.rotation.x = rest('armR').x + s * 0.5
         nodes.head.rotation.x = sp > 0 ? (sp > 0.25 ? -0.6 * Math.min(1, (1 - sp) * 2.2) : 0.35) : Math.sin(t * 0.9) * 0.06
         nodes.sack.scale.setScalar(1 + Math.sin(t * 3) * 0.08 + (sp > 0.25 ? 0.35 : 0))
+      } else if (kind === 'burrower') {
+        // A stomping walk, claws scooping the air in turn like it's digging.
+        const s = Math.sin(t * 2) * 0.55 * go
+        nodes.legL.rotation.x = s
+        nodes.legR.rotation.x = -s
+        nodes.armL.rotation.x = rest('armL').x + Math.sin(t * 3) * 0.35
+        nodes.armR.rotation.x = rest('armR').x + Math.sin(t * 3 + Math.PI) * 0.35
       } else if (REALM_ANIM.has(kind)) {
         // The realm kinds: legs and arms swing, wings beat, tails and
         // tentacles sway, floating ones bob; a hellhound gallops.

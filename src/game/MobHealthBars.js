@@ -53,7 +53,7 @@ export class MobHealthBars {
   *mobs() {
     const s = this.s
     for (const z of s.zombies || []) {
-      yield { m: z, hp: z.health, max: z.maxHealth || z.health, group: z.group, tag: z.tag, off: z.hidden || z.health <= 0 }
+      yield { m: z, hp: z.health, max: z.maxHealth || z.health, group: z.group, tag: z.tag, off: z.hidden || z.under || z.health <= 0 }
     }
     for (const a of s.animals?.list || []) {
       const max = a.maxHealth || PlayAnimals.KINDS[a.kind]?.health || a.health

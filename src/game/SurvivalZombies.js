@@ -79,6 +79,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   z.flash = 0.12
   // Hit by something (not just sunburn) - a hiding lurker leaps out.
   if (amount > 0) z.hit = true
+  // ...and a burrower under the ground is forced out (ZombieTricks.js).
+  if (amount > 0 && z.under) z.dug = true
   if (amount > 0) surv._bleedZombie(z)
   if (z.skel && z.health > 0 && !z.rise && amount > 0) z.hitAnim = z.skel.play('hit', { once: true, fade: 0.05, timeScale: 1.6 })
   // Knocked back a little - a bit more by a big hit (and less for a
@@ -426,7 +428,7 @@ export function _sizeZombieTags(surv) {
   const tags = surv.bm.game?.settings?.zombieNameTags !== false
   for (const z of surv.zombies) {
     if (!z.tag) continue
-    z.tag.visible = tags && !z.rise && !z.hidden
+    z.tag.visible = tags && !z.rise && !z.hidden && !z.under
     const d = Math.hypot(z.x * B - cam.x, z.y * B - cam.y, z.z * B - cam.z) / B
     const w = ZOMBIE_TAG_SIZE * Math.max(1, d / ZOMBIE_TAG_NEAR) * B
     z.tag.scale.set(w, w * (TAG_H / TAG_W), 1)
@@ -605,7 +607,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     const x = Math.floor(zb.x)
     const y = Math.floor(zb.y + 0.01)
     const z = Math.floor(zb.z)
-    zb.sunlit = !kindOf(zb.kind)?.noSun && !zb.noSun && surv._sunny() && !surv._inCave(zb.x, zb.y, zb.z) && surv._skyAbove(x, y + 1, z) && !surv._wetAt(x, y, z)
+    zb.sunlit = !kindOf(zb.kind)?.noSun && !zb.noSun && !zb.under && surv._sunny() && !surv._inCave(zb.x, zb.y, zb.z) && surv._skyAbove(x, y + 1, z) && !surv._wetAt(x, y, z)
   }
   if (zb.sunlit && !(zb.burn > 0)) {
     zb.health -= SUN_BURN_DPS * dt
@@ -738,7 +740,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   zb.attackCd -= dt
   const px = player.x - zb.x
   const pz = player.z - zb.z
-  if (!player.idle && !(zb.frozen > 0) && !zb.roped && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
+  if (!player.idle && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
     zb.attackCd = ATTACK_COOLDOWN
     const bite = zombieDamage(surv.wave) * surv.cfg.zombieDamageMult * (zb.boss ? BOSS_DAMAGE_MULT : 1) * (zb.damageMult || 1) * shrunkBite(zb)
     if (zb.skel) zb.attackAnim = zb.skel.play('attack', { once: true, fade: 0.08, timeScale: 1.4 })

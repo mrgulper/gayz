@@ -24,9 +24,18 @@
 //   (ACID_HURT x a zombie's bite every second) and slows you a little -
 //   so a puddle in a doorway or a narrow path blocks it until it dries.
 //   Zombies walk through acid unhurt. It spits again every SPIT_EVERY s.
+// - burrower (`burrows`, 2026-12-04): it comes up the ground already dug
+//   in. Under the ground only a dirt bump shows, sliding along with a
+//   trail of dirt, BURROW_PACE times faster; it can't bite and the sun
+//   can't burn it. Within POP_RANGE blocks it bursts up beside you and
+//   lunges (POP_MULT for POP_RUSH s). Shoot the bump (any hit - a shot, a
+//   blast) and it's forced out, dazed for DAZE_TIME s. Up top it's an
+//   ordinary zombie; after BURROW_CD s, if you're far (REBURROW_FAR) it
+//   digs back down. Its hit box under ground is the bump (UNDER_TALL).
 //
 // On a server the host runs all of this; the others are sent each
-// zombie's hidden / screaming state (zombieSnapshot `hd` / `ys`) and only
+// zombie's hidden / screaming / underground state (zombieSnapshot `hd` /
+// `ys` / `bu`) and only
 // draw it (look()). Slime puddles, like the burst itself, are the host's.
 // Acid globs and puddles are sent too (zombieSnapshot `acid`, netAcid /
 // fromNet), so everyone sees them, and each player's own game burns them
@@ -68,6 +77,21 @@ const ACID_HURT = 0.5
 const ACID_SLOW = 0.8
 // A glob's arc: how high above the straight line it flies (blocks).
 const ARC_HIGH = 1.5
+const BURROW_PACE = 1.3
+const POP_RANGE = 2.2
+const POP_MULT = 1.5
+const POP_RUSH = 0.5
+const POP_JUMP = 6
+const DAZE_TIME = 1.5
+const BURROW_CD = 10
+const REBURROW_FAR = 10
+// Its height under the ground (times standing): just the bump.
+const UNDER_TALL = 0.3
+// How long climbing up out of the ground takes to draw (seconds).
+const EMERGE_TIME = 0.35
+const DIRT = ['#6b4a2b', '#5a3d22', '#7a5634', '#4d3420', '#866040']
+// Its tip: first time a bump comes this close.
+const TELL_NEAR = 14
 
 // A slime puddle's or acid puddle's picture: a round blob of `cols`,
 // see-through round the edge (acid gets bright bubbles).
@@ -101,6 +125,48 @@ let acidTex = null
 const acidPicture = () => acidTex || (acidTex = puddlePicture(['#b4e02c', '#c8f03a', '#9ccc24', '#d8ff5a', '#a8d828'], true))
 let globGeo = null
 
+// The dirt bump: a low mound and a smaller one on top, shared by every
+// burrower (never disposed, like the glob's box).
+let moundParts = null
+function makeMound(B) {
+  if (!moundParts) {
+    const c = document.createElement('canvas')
+    c.width = c.height = 16
+    const g = c.getContext('2d')
+    for (let y = 0; y < 16; y++) {
+      for (let x = 0; x < 16; x++) {
+        g.fillStyle = DIRT[(x * 5 + y * 11 + ((x * y) % 3)) % DIRT.length]
+        g.fillRect(x, y, 1, 1)
+      }
+    }
+    const tex = new THREE.CanvasTexture(c)
+    tex.magFilter = THREE.NearestFilter
+    tex.minFilter = THREE.NearestFilter
+    tex.generateMipmaps = false
+    tex.colorSpace = THREE.SRGBColorSpace
+    moundParts = {
+      mat: new THREE.MeshLambertMaterial({ map: tex }),
+      low: new THREE.BoxGeometry(1.1, 0.3, 1.1),
+      top: new THREE.BoxGeometry(0.6, 0.22, 0.6),
+      clod: new THREE.BoxGeometry(0.22, 0.18, 0.22),
+    }
+  }
+  const P = moundParts
+  const group = new THREE.Group()
+  const add = (geo, x, y, z) => {
+    const m = new THREE.Mesh(geo, P.mat)
+    m.position.set(x * B, y * B, z * B)
+    m.scale.setScalar(B)
+    group.add(m)
+  }
+  add(P.low, 0, 0.1, 0)
+  add(P.top, 0.05, 0.33, -0.04)
+  add(P.clod, 0.45, 0.2, 0.3)
+  add(P.clod, -0.42, 0.16, -0.35)
+  group.visible = false
+  return group
+}
+
 let slimeTex = null
 const slimePicture = () => slimeTex || (slimeTex = puddlePicture(['#7aa84a', '#6b9a3e', '#8bbf55', '#5a8a35', '#9ccf66'], false))
 
@@ -115,6 +181,7 @@ export class ZombieTricks {
     this._acidId = 0
     this._burnIn = 0
     this._toldAcid = false
+    this._toldBurrow = false
     // My walking speed, times this (a slime puddle underfoot) - read by
     // BuildTryMode.
     this.slow = 1
@@ -133,6 +200,7 @@ export class ZombieTricks {
     if (kind?.scream) pace *= this._screamer(zb, dt, player)
     if (kind?.hides) pace *= this._lurker(zb, dt, player)
     if (kind?.spits) pace *= this._spitter(zb, dt, player)
+    if (kind?.burrows) pace *= this._burrower(zb, dt, player)
     this.look(zb, dt)
     return pace
   }
@@ -213,6 +281,118 @@ export class ZombieTricks {
     zb.spitWind = SPIT_WIND
     zb.spitCd = SPIT_EVERY
     return 0
+  }
+
+  _burrower(zb, dt, player) {
+    if (zb.under === undefined) {
+      zb.under = true
+      zb.burrowCd = BURROW_CD
+    }
+    const d = Math.hypot(player.x - zb.x, player.z - zb.z)
+    if (zb.under) {
+      // Shot (or blasted): forced out, dazed.
+      if (zb.dug) {
+        this._surface(zb, true)
+        return 0
+      }
+      if (!player.idle && d < POP_RANGE && Math.abs(player.y - zb.y) < 2) {
+        this._surface(zb, false)
+        return POP_MULT
+      }
+      if (!this._toldBurrow && !player.remote && !player.idle && d < TELL_NEAR) {
+        this._toldBurrow = true
+        this.s._message(t('buildPlayBurrowerNear'), 4)
+      }
+      return BURROW_PACE
+    }
+    if (zb.dazed > 0) {
+      zb.dazed -= dt
+      return 0
+    }
+    if (zb.rush > 0) {
+      zb.rush -= dt
+      return POP_MULT
+    }
+    zb.burrowCd -= dt
+    if (zb.burrowCd <= 0 && zb.onGround && !zb.roped && !(zb.frozen > 0) && (player.idle || d > REBURROW_FAR)) {
+      zb.under = true
+      zb.dug = false
+    }
+    return 1
+  }
+
+  // Up out of the ground. forced: shot out of it - it stands there dazed;
+  // else it springs up beside you and lunges.
+  _surface(zb, forced) {
+    zb.under = false
+    zb.dug = false
+    zb.burrowCd = BURROW_CD
+    if (forced) zb.dazed = DAZE_TIME
+    else {
+      zb.rush = POP_RUSH
+      if (zb.onGround) {
+        zb.vy = POP_JUMP
+        zb.onGround = false
+      }
+    }
+  }
+
+  // Dirt flying up round a burrower (going down, or bursting up).
+  _dirt(zb, n) {
+    const fx = this.s._fx
+    if (!fx) return
+    const B = this.s.B
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2
+      const out = 0.8 + Math.random() * 2.2
+      fx.emit('pixel', zb.x * B, (zb.y + 0.3) * B, zb.z * B, { life: 0.6 + Math.random() * 0.4, from: 0.22, to: 0.06, gravity: 12, drag: 0.4, stretch: 1, color: DIRT[i % DIRT.length], vel: new THREE.Vector3(Math.cos(a) * out * B, (2 + Math.random() * 4) * B, Math.sin(a) * out * B) })
+    }
+  }
+
+  // Draw a burrower (everyone, from zb.under): the bump and its trail
+  // under ground; up top, climbing out of the hole.
+  _lookBurrow(zb, m, dt) {
+    const B = this.s.B
+    const under = !!zb.under
+    if (!zb.mound) {
+      zb.mound = makeMound(B)
+      zb.group.add(zb.mound)
+      zb._wasUnder = under
+      zb._emerge = under ? 0 : 1
+      zb._rootY = m.root.position.y
+    }
+    if (zb._wasUnder !== under) {
+      zb._wasUnder = under
+      this._dirt(zb, under ? 14 : 36)
+      audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z))
+      if (!under) zb._emerge = 0
+    }
+    // Hit box: just the bump under ground.
+    zb.tall = (traitsOf(zb)?.tall || 1) * (under ? UNDER_TALL : 1)
+    zb.mound.visible = under
+    m.root.visible = !under
+    if (zb.glow) zb.glow.visible = !under
+    if (zb.shineFx) zb.shineFx.visible = !under
+    if (!under) {
+      zb._emerge = Math.min(1, (zb._emerge ?? 1) + dt / EMERGE_TIME)
+      m.root.position.y = zb._rootY - (1 - zb._emerge) * 1.6 * B
+      return
+    }
+    // Sliding along: the bump heaves, dirt kicks up behind it.
+    const moved = Math.hypot(zb.x - (zb._mx ?? zb.x), zb.z - (zb._mz ?? zb.z))
+    zb._mx = zb.x
+    zb._mz = zb.z
+    zb._heave = (zb._heave || 0) + dt * 9
+    zb.mound.scale.set(1, 1 + Math.sin(zb._heave) * 0.15, 1)
+    if (moved > 0.0005 && (zb._trail = (zb._trail || 0) - dt) <= 0) {
+      zb._trail = 0.12
+      this._dirt(zb, 2)
+    }
+    if (moved > 0.0005 && (zb._digSnd = (zb._digSnd ?? Math.random()) - dt) <= 0) {
+      zb._digSnd = 0.7 + Math.random() * 0.4
+      const me = this.s.bodyPos?.()
+      if (me && Math.hypot(me.x - zb.x, me.z - zb.z) < 20) audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z), true)
+    }
   }
 
   // The glob leaves its mouth for where `player` is heading.
@@ -337,6 +517,7 @@ export class ZombieTricks {
     if (!m) return
     if (traitsOf(zb)?.scream) m.screaming = zb.yell > 0
     if (traitsOf(zb)?.spits) m.spitting = zb.spitWind > 0 ? Math.max(0.01, Math.min(1, zb.spitWind / SPIT_WIND)) : 0
+    if (traitsOf(zb)?.burrows) this._lookBurrow(zb, m, dt)
     if (!traitsOf(zb)?.hides) return
     const hidden = zb.hidden !== false
     const want = hidden ? (zb.cover ? HIDE_COVER : HIDE_OPEN) : 1
@@ -458,6 +639,7 @@ export class ZombieTricks {
     this._globs = []
     this._burnIn = 0
     this._toldAcid = false
+    this._toldBurrow = false
     this.slow = 1
   }
 }
