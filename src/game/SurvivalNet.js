@@ -196,6 +196,11 @@ export function _applyRemoteHits(surv, hits) {
       surv.shrinkRay?.shrink(z)
       continue
     }
+    // A guest's Flashbang (Flashbang.js): stunned, no damage.
+    if (z && h.stun) {
+      surv.flash?.stun(z)
+      continue
+    }
     // A guest's snowball (Snowballs.js) freezes it as well.
     if (z && h.freeze) surv.snowballs?.freeze(z)
     if (z) {

@@ -39,6 +39,8 @@ export const RECIPES = [
   // Incendiary Rounds (FireRounds.js): bullets dipped in goo.
   { id: 'fireRounds', kind: 'item', n: 1, needs: [{ item: 'ammobox', n: 1 }, { item: 'zombieGoo', n: 2 }] },
   { id: 'molotov', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }, { item: 'zombieGoo', n: 1 }] },
+  // Flashbang (Flashbang.js): a glass bulb, a stone can, glowing goo.
+  { id: 'flashbang', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },
   { id: 'ammobox', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }, { group: 'log', n: 1 }] },
   { id: 'catchTrap', kind: 'item', n: 2, needs: [{ group: 'log', n: 2 }, { group: 'stone', n: 2 }] },
   // Boats and helicopters (Vehicles.js, 2026-11-01 big batch).

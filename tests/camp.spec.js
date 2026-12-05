@@ -3205,3 +3205,92 @@ test('Hopscotch: toss onto the square, hop in order skipping it, misses and wins
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 eleventh idea list #1: the camp Spinning Tops dish - pull the
+// string on the green middle for the most spin, bump the bot tops, the
+// last one spinning wins coins (3 wins a day pay).
+test('Spinning Tops: a good pull spins longest, bumps cost the slower top more, last one spinning wins, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.tops; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.tops
+    const L = T.lib
+    localStorage.removeItem(L.TOPS_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    // The pull: the middle is perfect, the ends are weak.
+    out.sweep = L.sweepAt(0) === 0 && Math.abs(L.sweepAt(L.SWEEP_S / 2) - 1) < 1e-9
+    out.power = L.powerOf(0.5) === 1 && L.powerOf(0) === 0 && L.powerOf(1) === 0 && L.spinFor(1) === L.SPIN_MAX && L.spinFor(0) === L.SPIN_MIN
+    // A bump: the faster top loses less.
+    out.bump = L.bumpLoss(90, 30) < L.bumpLoss(30, 90)
+    // Fairness check: many quick battles, a perfect pull vs the bots, no dashing.
+    let wins = 0
+    const N = 300
+    for (let i = 0; i < N; i++) {
+      const G0 = { tops: [] }
+      const mk = (id, a, spin) => ({ id, x: L.DISH.x + Math.cos(a) * 84, y: L.DISH.y + Math.sin(a) * 84, vx: -Math.sin(a) * 60, vy: Math.cos(a) * 60, spin, ang: 0, out: false, dashAt: -9 })
+      G0.tops = [mk('me', 1.57, L.spinFor(1)), mk('a', 3.66, L.spinFor(L.botPower(0.3 + Math.random() * 0.6))), mk('b', 5.76, L.spinFor(L.botPower(0.3 + Math.random() * 0.6)))]
+      let left = 3
+      const order = []
+      for (let k = 0; k < 2400 && left > 1; k++) {
+        for (const id of L.stepBattle(G0.tops, 0.025)) {
+          order.push(id)
+          left--
+        }
+      }
+      const live = G0.tops.filter((p) => !p.out)
+      const win = live.length ? live.reduce((a, b) => (b.spin > a.spin ? b : a)).id : order[order.length - 1]
+      if (win === 'me') wins++
+    }
+    out.winRate = wins / N
+    // Open it and play: a perfect pull, then the bots run out of spin.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .tops-canvas')
+    const G = T.last
+    out.ripped = G.ripMe(1) === true && G.phase === 'spin' && G.tops.me.spin === L.SPIN_MAX
+    // A dash, then not again until the cooldown is over.
+    out.dash = G.dashMe() === true && G.dashMe() === false && G.tops.me.spin === L.SPIN_MAX - L.DASH_COST
+    const coins = s.coins
+    for (const b of L.BOT_IDS) G.tops[b].spin = L.FALL_AT + 0.05
+    for (let i = 0; i < 20 && G.phase !== 'done'; i++) G.step(0.05)
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins
+    let v = L.loadTops()
+    out.saved = v.wins === 1 && v.games === 1 && v.paid === 1
+    // Again: a weak pull, and my top falls first -> a bot wins.
+    G.again()
+    out.again = G.phase === 'rip'
+    G.ripMe(0)
+    G.tops.me.spin = L.FALL_AT + 0.05
+    for (let i = 0; i < 3000 && G.phase !== 'done'; i++) G.step(0.05)
+    out.lose = G.phase === 'done' && G.result === 'lose' && L.BOT_IDS.includes(G.winner) && G.paid === L.WIN_COINS
+    v = L.loadTops()
+    out.saved2 = v.wins === 1 && v.games === 2
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.TOPS_KEY, '{"wins":-4,"paid":99,"day":5,"games":"x"}')
+    const c = L.loadTops()
+    out.clamp = c.wins === 0 && c.paid === L.PAID_WINS && c.day === '' && c.games === 0
+    localStorage.setItem(L.TOPS_KEY, '<b>')
+    out.broken = L.loadTops().wins === 0
+    localStorage.removeItem(L.TOPS_KEY)
+    return out
+  })
+  const rate = r.winRate
+  delete r.winRate
+  console.log('tops win rate (perfect pull, no dash):', rate)
+  expect(rate).toBeGreaterThan(0.2)
+  expect(rate).toBeLessThan(0.95)
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

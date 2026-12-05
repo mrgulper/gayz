@@ -67,6 +67,7 @@ import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
 import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
+import { Flashbang, FLASH_CHEST_CHANCE } from './Flashbang.js'
 import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
@@ -655,6 +656,9 @@ export class BuildSurvival {
     // Molotov Cocktails: thrown bottles, fire pools (Molotov.js).
     if (!this.molotov) this.molotov = new Molotov(this)
     this.molotov.clear()
+    // Flashbangs: a flash that stuns zombies (Flashbang.js).
+    if (!this.flash) this.flash = new Flashbang(this)
+    this.flash.clear()
     // Incendiary Rounds: a magazine of fire bullets (FireRounds.js).
     if (!this.fireRounds) this.fireRounds = new FireRounds(this)
     this.fireRounds.clear()
@@ -1081,6 +1085,7 @@ export class BuildSurvival {
     this.radios?.clear()
     this.snowballs?.clear()
     this.molotov?.clear()
+    this.flash?.clear()
     this.fireRounds?.clear()
     this.ricochet?.clear()
     this.carAlarms?.clear()
@@ -1966,6 +1971,8 @@ export class BuildSurvival {
     if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
     // A Molotov Cocktail or two (Molotov.js).
     if (Math.random() < MOLOTOV_CHEST_CHANCE) give({ kind: 'item', id: 'molotov', n: 1 + Math.floor(Math.random() * 2) })
+    // A Flashbang or two (Flashbang.js).
+    if (Math.random() < FLASH_CHEST_CHANCE) give({ kind: 'item', id: 'flashbang', n: 1 + Math.floor(Math.random() * 2) })
     // A box of Incendiary Rounds (FireRounds.js).
     if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
     // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
@@ -2695,6 +2702,7 @@ export class BuildSurvival {
     this.drone?.tick(dt)
     this.snowballs?.update(Math.min(dt, 0.1))
     this.molotov?.update(Math.min(dt, 0.1))
+    this.flash?.update(Math.min(dt, 0.1))
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))
     this.skate?.update(Math.min(dt, 0.1))

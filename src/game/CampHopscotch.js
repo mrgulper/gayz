@@ -281,7 +281,7 @@ export class CampHopscotch {
     g.add(stone)
     this.stone = stone
     this.len = len
-    const sign = makeLabel(t('hsSign'), 384, 44, '#ffe6a8')
+    const sign = makeLabel(t('hopSign'), 384, 44, '#ffe6a8')
     sign.scale.set(1.2 * B, 0.26 * B, 1)
     sign.position.set(0, 0.9 * B, 0)
     g.add(sign)
@@ -310,7 +310,7 @@ export class CampHopscotch {
   }
 
   prompt() {
-    return t('hsPrompt', { n: loadHop().best })
+    return t('hopPrompt', { n: loadHop().best })
   }
 
   // The Use key (BuildCamp.use). -> true if it was Hopscotch.
@@ -459,9 +459,9 @@ export function openHopscotch(s) {
   const show = () => {
     if (!note) return
     const S = G.S
-    board.textContent = t('hsBoard', { n: doneOf(S), max: SQUARES, l: Math.max(0, S.lives) })
+    board.textContent = t('hopBoard', { n: doneOf(S), max: SQUARES, l: Math.max(0, S.lives) })
     const over = S.phase === 'over' || S.phase === 'won'
-    btn.textContent = over ? t('hsAgain') : S.phase === 'toss' ? t('hsToss') : t('hsHopping')
+    btn.textContent = over ? t('hopAgain') : S.phase === 'toss' ? t('hopToss') : t('hopHopping')
     btn.disabled = S.phase === 'hop'
   }
   const finish = () => {
@@ -482,10 +482,10 @@ export function openHopscotch(s) {
       }
     }
     saveHop(v)
-    note.textContent = S.phase === 'won' ? (G.paid ? t('hsWinCoins', { c: G.paid }) : t('hsWin')) : t('hsOver', { n: doneOf(S) })
+    note.textContent = S.phase === 'won' ? (G.paid ? t('hopWinCoins', { c: G.paid }) : t('hopWin')) : t('hopOver', { n: doneOf(S) })
     show()
   }
-  const missText = { toss: 'hsMissToss', stone: 'hsMissStone', wrong: 'hsMissWrong', slow: 'hsMissSlow' }
+  const missText = { toss: 'hopMissToss', stone: 'hopMissStone', wrong: 'hopMissWrong', slow: 'hopMissSlow' }
   const onMiss = (why, n = 0) => {
     G.pop = { at: G.t, text: t(missText[why]) }
     if (n) G.flash = { at: G.t, n, bad: true }
@@ -506,7 +506,7 @@ export function openHopscotch(s) {
     const r = toss(S)
     if (!r) return false
     if (r.ok) {
-      G.pop = { at: G.t, text: t('hsLanded', { n: r.sq }) }
+      G.pop = { at: G.t, text: t('hopLanded', { n: r.sq }) }
       G.flash = { at: G.t, n: r.sq }
       G.hopAt = G.t
       sfx('click')
@@ -524,10 +524,10 @@ export function openHopscotch(s) {
     }
     G.flash = { at: G.t, n }
     if (r === 'square') {
-      G.pop = { at: G.t, text: t('hsSquare', { n: G.S.target - 1 }), good: true }
+      G.pop = { at: G.t, text: t('hopSquare', { n: G.S.target - 1 }), good: true }
       sfx('chime')
     } else if (r === 'win') {
-      G.pop = { at: G.t, text: t('hsWinPop'), good: true }
+      G.pop = { at: G.t, text: t('hopWinPop'), good: true }
       sfx('chime')
       finish()
     } else sfx('click')
@@ -536,7 +536,7 @@ export function openHopscotch(s) {
   }
   G.again = () => {
     Object.assign(G, { S: newHop(), pop: null, flash: null, paid: 0, hopAt: 0 })
-    note.textContent = t('hsHelp')
+    note.textContent = t('hopHelp')
     show()
     return true
   }
@@ -547,7 +547,7 @@ export function openHopscotch(s) {
     if (m) G.hop(Number(m[1]))
   }
   G.state = openScreen(s, {
-    title: t('hsTitle'),
+    title: t('hopTitle'),
     onKey,
     onClose: () => cancelAnimationFrame(raf),
     build(body) {
@@ -571,7 +571,7 @@ export function openHopscotch(s) {
       btn.addEventListener('click', () => G.tap())
       note = document.createElement('p')
       note.className = 'camp-screen-note'
-      note.textContent = t('hsHelp')
+      note.textContent = t('hopHelp')
       body.append(board, cv, btn, note)
       show()
       const frame = (now) => {

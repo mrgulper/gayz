@@ -226,6 +226,11 @@ export class PlayNet {
     this._hits.push({ id, dmg: 0, boo: true })
   }
 
+  // A guest's Flashbang stunning one of the host's zombies (Flashbang.js).
+  queueStun(id) {
+    this._hits.push({ id, dmg: 0, stun: true })
+  }
+
   // A guest's snowball on one of the host's zombies (Snowballs.js).
   queueFreeze(id, dmg) {
     this._hits.push({ id, dmg, freeze: true })
