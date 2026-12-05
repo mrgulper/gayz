@@ -2506,6 +2506,68 @@ test('Pet Sniffer: a tamed pet sniffs, runs to a spot, digs up a prize', async (
   expect(r).toEqual({ waitsFirst: true, noPet: true, sniffs: true, pill: true, runs: true, spotFar: true, digs: true, done: true, pillGone: true, ammoDrop: true, coins: true, calledOff: true })
 })
 
+// Frisbee Fetch (FrisbeeFetch.js, 2026-12-05): throw the frisbee, a pet
+// dashes after it, catches it (in the air = more coins), brings it back.
+test('Frisbee Fetch: throw, pet fetches it back, air catch, no pet = pick it up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const F = s.frisbee
+    const out = {}
+    // Pure flight: it glides forward and comes down.
+    const { glide } = F.lib
+    const d0 = { x: 0, y: 5, z: 0, vx: 13, vz: 0, vy: 2 }
+    let fl = 0
+    while (d0.y > 0 && fl < 200) { glide(d0, 0.05); fl++ }
+    out.glides = d0.x > 8 && d0.x < 30 && Math.abs(d0.z) < 8
+    // No pet: throw, it lands, walk over it to pick it up.
+    s.inv.add({ kind: 'item', id: 'frisbee', n: 1 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'frisbee')
+    out.thrown = s.inv.useHeld() === true && F.busy && !F.fetch && s.inv.has('frisbee')
+    out.noSecond = s.inv.useHeld() === false
+    for (let i = 0; i < 120 && F.disc?.phase === 'fly'; i++) F.update(0.05)
+    out.landed = F.disc?.phase === 'ground'
+    const me = s.bodyPos()
+    F.disc.x = me.x
+    F.disc.z = me.z
+    F.disc.y = me.y
+    F.update(0.05)
+    out.picked = !F.busy
+    // A pet: it dashes after it and brings it back for coins.
+    const a = s.animals.spawn('cow', me.x + 2, me.y, me.z + 1)
+    a.tamed = true
+    a.placed = false
+    F._nextAt = 0
+    s.inv.useHeld()
+    out.chases = F.fetch?.pet === a && a.dash === true && !!a.goTo
+    out.pill = /chasing/.test(document.getElementById('pill-frisbee')?.textContent || '')
+    const coins = s.coins
+    for (let i = 0; i < 600 && F.busy; i++) { F.update(0.05); s.animals.update(0.05) }
+    out.back = !F.busy && F.fetches === 1 && s.coins >= coins + 2 && !a.goTo && !a.dash
+    // An air catch: the frisbee comes right over the pet's head.
+    F._nextAt = 0
+    s.inv.useHeld()
+    F.disc.x = a.x
+    F.disc.z = a.z
+    F.disc.y = a.y + 1
+    F.disc.vx = F.disc.vz = 0
+    F.update(0.01)
+    out.air = F.fetch?.air === true && F.disc.phase === 'carried' && F.streak === 1
+    const c2 = s.coins
+    for (let i = 0; i < 600 && F.busy; i++) { F.update(0.05); s.animals.update(0.05) }
+    out.airPays = !F.busy && F.fetches === 2 && s.coins >= c2 + 6
+    out.sniffWaits = (() => { F._nextAt = 0; s.inv.useHeld(); const ok = !s.sniffer.possible(); F.clear(); return ok && s.sniffer.possible() })()
+    return out
+  })
+  expect(r).toEqual({ glides: true, thrown: true, noSecond: true, landed: true, picked: true, chases: true, pill: true, back: true, air: true, airPays: true, sniffWaits: true })
+})
+
 // Hedge Maze (HedgeMaze.js, 2026-12-03): a world event - a hedge maze that
 // is the same all day and new the next, one way in, every path reachable,
 // a clock inside, the middle chest pays big once a day, then it goes.

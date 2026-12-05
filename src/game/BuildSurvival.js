@@ -96,6 +96,7 @@ import { LostPetPosters } from './LostPetPosters.js'
 import { GardenGnomes } from './GardenGnomes.js'
 import { CongaLine } from './CongaLine.js'
 import { PetSniffer } from './PetSniffer.js'
+import { FrisbeeFetch } from './FrisbeeFetch.js'
 import { Bungee } from './Bungee.js'
 import { ZombieDiner } from './ZombieDiner.js'
 import { ZombieLearning } from './ZombieLearning.js'
@@ -745,6 +746,9 @@ export class BuildSurvival {
     // Pet Sniffer (PetSniffer.js): your pet digs up a prize now and then.
     if (!this.sniffer) this.sniffer = new PetSniffer(this)
     this.sniffer.clear()
+    // Frisbee Fetch (FrisbeeFetch.js): throw it, your pet brings it back.
+    if (!this.frisbee) this.frisbee = new FrisbeeFetch(this)
+    this.frisbee.clear()
     // ...Bungee Jump, the Zombie Diner and zombies that learn (Bungee.js,
     // ZombieDiner.js, ZombieLearning.js).
     if (!this.bungee) this.bungee = new Bungee(this)
@@ -1098,6 +1102,7 @@ export class BuildSurvival {
     this.gnomes?.clear()
     this.conga?.clear()
     this.sniffer?.clear()
+    this.frisbee?.clear()
     this.bungee?.clear()
     this.diner?.clear()
     this.learn?.clear()
@@ -2684,6 +2689,7 @@ export class BuildSurvival {
     this.gnomes?.update(Math.min(dt, 0.1))
     this.conga?.update(Math.min(dt, 0.1))
     this.sniffer?.update(Math.min(dt, 0.1))
+    this.frisbee?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
     this.diner?.update(Math.min(dt, 0.1))
     this.learn?.update(Math.min(dt, 0.1))

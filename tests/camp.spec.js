@@ -74,8 +74,9 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
     return out
   })
   // 45 out of winter (the Snowball recipe only shows December to February;
-  // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 46 : 45)
+  // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
+  // +1 Night Vision Goggles, +1 Frisbee, 2026-12-05).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 48 : 47)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)

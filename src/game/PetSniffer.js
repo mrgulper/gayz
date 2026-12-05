@@ -53,7 +53,7 @@ export class PetSniffer {
 
   possible() {
     const s = this.s
-    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.moon?.on && !s._noAnimals
+    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.moon?.on && !s._noAnimals && !s.frisbee?.fetch
   }
 
   // My pets following me close by: { pet, kind, name, x, z }.

@@ -322,7 +322,8 @@ export class PetZombie {
     const d = Math.hypot(dx, dz)
     let moved = 0
     if (d > stop) {
-      const step = Math.min(d - stop, SPEED * dt)
+      // Frisbee Fetch (FrisbeeFetch.js): dashing after the frisbee.
+      const step = Math.min(d - stop, SPEED * (this.dash ? 1.3 : 1) * dt)
       p.x += (dx / d) * step
       p.z += (dz / d) * step
       moved = step
@@ -363,7 +364,13 @@ export class PetZombie {
     // Pet Sniffer: head tipped up, sniffing.
     if (p.body) p.body.rotation.x = this.sniffing ? -0.15 + Math.sin(now * 12) * 0.04 : 0
     if (p.look.shineMats) glowShineBody(p.look.shineMats, this.data.shine, now)
-    p.group.position.set(p.x * B, p.y * B, p.z * B)
+    // Frisbee Fetch (FrisbeeFetch.js): a leap to catch it in the air.
+    let leap = 0
+    if (this.leapT > 0) {
+      this.leapT -= dt
+      leap = Math.sin(Math.max(0, this.leapT) / 0.45 * Math.PI) * 0.9
+    }
+    p.group.position.set(p.x * B, (p.y + leap) * B, p.z * B)
   }
 
   // A game ends: it goes, and comes back next game.
