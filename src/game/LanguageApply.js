@@ -238,6 +238,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-log-rolling-label': 'topBarModeLogRolling',
   'game-mode-egg-spoon-race-label': 'topBarModeEggSpoonRace',
   'game-mode-paper-boat-race-label': 'topBarModePaperBoatRace',
+  'game-mode-red-light-label': 'topBarModeRedLightGreenLight',
   'game-mode-pie-fight-label': 'topBarModePieFight',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',

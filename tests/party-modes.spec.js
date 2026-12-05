@@ -6472,3 +6472,100 @@ test('Paper Boat Race', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Red Light, Green Light (2026-12-05, PartyRedLight.js): walk while the giant
+// doll sings, freeze when it looks; caught moving = back to the start;
+// first over the line wins.
+test('Red Light, Green Light', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'redLightGreenLight'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = L.RG_Y
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    out.track = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && s.bm.getBlockAt(h.x, Y, h.z + 1 - L.LEN) !== null && P.protects(h.x, Y + 2, h.z - 5) && !s.placeBlockAt(h.x, Y + 2, h.z - 5, 'oakplanks')
+    // The lights: same seed = same pattern; starts green; green -> turn -> red.
+    const a = L.makeLights(3)
+    const b2 = L.makeLights(3)
+    out.sameLights = JSON.stringify(a) === JSON.stringify(b2) && JSON.stringify(a) !== JSON.stringify(L.makeLights(4))
+    out.order = a[0].kind === 'green' && a[1].kind === 'turn' && a[2].kind === 'red' && a[3].kind === 'green' && Math.abs(a[2].at - a[1].at - L.TURN_S) < 1e-9
+    out.lightAt = L.lightAt(a, 0.5).kind === 'green' && L.lightAt(a, a[2].at + 0.1).kind === 'red' && Math.abs(L.lightAt(a, a[2].at + 0.1).since - 0.1) < 1e-9
+    out.rule = !L.caught('green', 5, 9) && !L.caught('turn', 0.5, 9) && !L.caught('red', L.GRACE - 0.05, 9) && !L.caught('red', 2, L.MOVE_TOL / 2) && L.caught('red', 2, 1)
+    // Bots: good ones mostly stop in time, sloppy ones get caught more.
+    let late = 0
+    let lateBad = 0
+    for (let i = 0; i < 400; i++) {
+      if (L.botReact(0.95) > L.GRACE) late++
+      if (L.botReact(0.3) > L.GRACE) lateBad++
+    }
+    out.botReact = late < 40 && lateBad > late
+    // Me: walking on green counts.
+    P.events({ phase: 'wait', round: pm.round })
+    const lights = P.lights
+    const red = lights.find((x) => x.kind === 'red')
+    const pos = s.bm.tryMode.pos
+    pm.left = L.ROUND - 0.5
+    P._mine()
+    for (let i = 0; i < 20; i++) {
+      pos.z -= 0.2
+      P._mine()
+    }
+    out.walk = P._p > 3.5 && document.getElementById('rgl-glow')?.className === 'rgl-green'
+    // Red: standing still is safe...
+    pm.left = L.ROUND - (red.at + L.GRACE + 0.2)
+    P._mine()
+    P._mine()
+    out.still = P._p > 3.5 && document.getElementById('rgl-glow')?.className === 'rgl-red' && P.hud().length > 0
+    // ...moving is caught: back to the start line.
+    pos.z -= 1
+    P._mine()
+    out.caught = P._p === 0 && Math.abs(pos.z - P.zAt(0)) < 0.01 && P._caughtN === 1
+    pm._run(0.05)
+    out.scoreBack = pm.score[pm.myId] === 0
+    // Bots walk along by themselves.
+    pm.left = L.ROUND - 1
+    for (let i = 0; i < 60; i++) pm.update(0.05)
+    out.bots = bots.some((b) => (pm.score[b.id] || 0) > 2)
+    P.draw(0.016)
+    out.doll = !!P._doll?.parent
+    // A guest's distance: k<blocks>, as it is (caught = lower); junk ignored.
+    P.remoteHit({ id: 'k7', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 7
+    P.remoteHit({ id: 'k0', by: bots[0].id })
+    out.remoteBack = pm.score[bots[0].id] === 0
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    P.lanes.clear()
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes
+    P.apply({ gl: { '<b>': 1, ok: 99 } })
+    out.badSnap = P.lanes.size === 0
+    P.apply(snap.x)
+    // First over the line wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events({ phase: 'play', round: pm.round })
+    out.glowHidden = document.getElementById('rgl-glow')?.style.display === 'none'
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
