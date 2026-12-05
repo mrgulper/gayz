@@ -1223,6 +1223,10 @@ export class BuildTryMode {
     // How hard you push sideways, -1 (left) .. 1 (right): the unicycle's
     // lean (Rides.js).
     this._sideIn = Math.max(-1, Math.min(1, (right ? 1 : 0) - (left ? 1 : 0) + (stick?.x || 0)))
+    // The move keys/stick as a world direction, and Jump held - read even
+    // while riding something (Log Rolling's feet, PartyLogRoll.js).
+    this._moveIn = { x: Math.max(-1, Math.min(1, mx)), z: Math.max(-1, Math.min(1, mz)) }
+    this._jumpIn = heldAction(keys, 'jump')
     // Driving the go-kart (GoKart.js): the keys drive it, you sit in it -
     // no walking or jumping; looking round, shooting and the rest go on.
     // On board Helicopter Escape's helicopter (BuildSurvival._updateExtraction):
@@ -1548,7 +1552,16 @@ export class BuildTryMode {
       // (Jump Rope, PartyJumpRope.js: holding Space doesn't keep hopping -
       // each jump is its own press.)
       const holdHop = spaceDown && this.onGround && !(this.bm.survival?.active && this.bm.survival.party?.ext?.noHoldJump?.())
-      if ((this._jumpBuffer > 0 || holdHop) && this._coyote > 0) {
+      // On a pogo stick (Rides.js) every landing bounces you up again;
+      // holding Jump in the air makes the next bounce bigger.
+      const pogoV = this.bm.survival?.active ? this.bm.survival.rides?.pogoBounce?.(this.onGround, spaceDown, dt) : null
+      if (pogoV) {
+        this.vel.y = pogoV
+        this._jumpBuffer = 0
+        this._coyote = 0
+        this._hopChain = 0
+        this.onGround = false
+      } else if ((this._jumpBuffer > 0 || holdHop) && this._coyote > 0) {
         // Jumping again right as you land (a press just before, or Space
         // held down) adds a link to the bunny-hop chain; a late one doesn't.
         const timed = this.onGround && this._groundTime <= BHOP_WINDOW && this._landedFromJump

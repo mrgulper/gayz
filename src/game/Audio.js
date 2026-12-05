@@ -59,6 +59,8 @@ const SPECIAL_SAMPLES = {
   detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35], bigSplash: ['splash', 0.8, 0.9],
   pebbleTick: ['sp_clank', 1.9, 0.25], skipPlink: ['splash', 2.3, 0.3], skipPlunk: ['splash', 1.3, 0.55],
   ropeGrab: ['swing', 0.6, 0.5],
+  // Pogo Stick bounces (Rides.js): a spring boing, deeper for a big one.
+  boing: ['pk_spring', 1.15, 0.35], boingBig: ['pk_spring', 0.8, 0.6],
 }
 // Emote sounds (Emotes.js, 2026-11-20): [sound, rate, gain], or a
 // playSpecial recipe's name. Recordings: clapping, "hurray" and a cry from
@@ -94,6 +96,9 @@ const SPECIAL_SOUNDS = {
   congaKick: { noise: [0.1, 800, 2400, 0.12], notes: [[300, 0, 0.12, 'sine', 0.18, 220], [523, 0, 0.18, 'square', 0.04], [659, 0.02, 0.18, 'square', 0.035]] },
   // A pet sniffing the air (PetSniffer.js): a short breathy snuffle.
   petSniff: { noise: [0.28, 1800, 3600, 0.12], notes: [[180, 0, 0.12, 'sine', 0.04, 140], [190, 0.15, 0.1, 'sine', 0.04, 150]] },
+  // Pogo Stick (Rides.js) if the spring recording isn't loaded yet.
+  boing: { notes: [[200, 0, 0.22, 'sine', 0.14, 600]] },
+  boingBig: { notes: [[140, 0, 0.35, 'sine', 0.18, 520]] },
   pop: { notes: [[660, 0, 0.09, 'triangle', 0.25, 990], [990, 0.07, 0.1, 'triangle', 0.18, 1320]] },
   siren: { notes: [[500, 0, 0.9, 'sawtooth', 0.12, 900], [900, 0.9, 0.9, 'sawtooth', 0.12, 500], [500, 1.8, 0.9, 'sawtooth', 0.12, 900], [900, 2.7, 0.9, 'sawtooth', 0.1, 500]] },
   chime: { notes: [[1568, 0, 0.9, 'sine', 0.08], [2093, 0.12, 0.8, 'sine', 0.06], [1760, 0.27, 0.9, 'sine', 0.05]] },

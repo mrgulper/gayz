@@ -111,6 +111,8 @@ export const ITEMS = {
   hoverboard: { key: 'invHoverboard', ride: true },
   // Unicycle (Rides.js, 2026-12-05): fastest, but wobbly.
   unicycle: { key: 'invUnicycle', ride: true },
+  // Pogo Stick (Rides.js, 2026-12-05): bounce along, hold Jump for big bounces.
+  pogoStick: { key: 'invPogoStick', ride: true },
   // Submarine (Vehicles.js) and Rocket (MoonTrip.js).
   submarine: { key: 'invSubmarine', vehicle: 'sub' },
   // Jet Ski (Vehicles.js) and Bungee Cord (Bungee.js), 2026-11-09.
@@ -206,6 +208,7 @@ export const ICON_PIXELS = {
   skateboard: ['................', '................', '................', '................', '................', '.kkkkkkkkkkkkkk.', 'kooooooooooooook', '.kkkkkkkkkkkkkk.', '..ii........ii..', '..yy........yy..', '..yy........yy..'],
   bike: ['................', '................', '................', '..........dd....', '...rr.....r.....', '....rrrrrrr.....', '....r.r..r......', '..ddd..r.ddd....', '.d...d.rd...d...', '.d.i.d..d.i.d...', '.d...d..d...d...', '..ddd....ddd....'],
   hoverboard: ['................', '................', '................', '................', '................', '.dddddddddddddd.', 'dwwddddddddddwwd', '.cccccccccccccc.', '................', '..c..c..c..c..c.', '................'],
+  pogoStick: ['....kkkkkkkk....', '.......rr.......', '.......rr.......', '.......rr.......', '.......rr.......', '.......rr.......', '.....kkrrkk.....', '.......rr.......', '......iiii......', '.......ii.......', '......iiii......', '.......dd.......'],
   unicycle: ['......####......', '.......yy.......', '.......yy.......', '.......yy.......', '.......yy.......', '.....dddddd.....', '....d..yy..d....', '...d...ii...d...', '...d..iiii..d...', '...d...ii...d...', '....d......d....', '.....dddddd.....'],
   jetSki: ['................', '................', '................', '................', '.......d........', '......ddd.......', '.......d........', '....kkkkk.......', '.wwwwwwwwwwwwr..', 'wwrrrrrrrrrrrrr.', '.wwwwwwwwwwwww..', '..cccccccccc....'],
   bungeeCord: ['......dddd......', '.....d....d.....', '.....d....d.....', '......dddd......', '.......gg.......', '......g..g......', '.......gg.......', '......g..g......', '.......gg.......', '......g..g......', '.......gg.......', '......ffff......'],
@@ -781,7 +784,7 @@ export class PlayInventory {
     if (item.kite) return t('invTipKite')
     if (item.skate) return t('invTipSkateboard')
     if (item.sled) return t('invTipSled')
-    if (item.ride) return t({ bike: 'invTipBike', unicycle: 'invTipUnicycle' }[it.id] || 'invTipHoverboard', { n: QUIET_HEAR })
+    if (item.ride) return t({ bike: 'invTipBike', unicycle: 'invTipUnicycle', pogoStick: 'invTipPogoStick' }[it.id] || 'invTipHoverboard', { n: QUIET_HEAR })
     if (item.boombox) return t('invTipBoombox')
     if (item.junk) return t('invTipJunk')
     return t(it.id === 'meat' || it.id === 'veggies' || it.id === 'fish' || it.id === 'goldenFish' || ITEMS[it.id]?.animalKey ? 'invTipMeat' : 'invTipHealthPack', { n: item.heal })
