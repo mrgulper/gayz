@@ -2481,3 +2481,7 @@ body.play-photo #rgl-glow { display: none !important; }
 #camp-screen .feeder-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
 #camp-screen .feeder-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .feeder-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .tireswing-canvas { aspect-ratio: 300 / 340; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .tireswing-btns { display: flex; gap: 10px; justify-content: center; }
+#camp-screen .tireswing-btns .camp-screen-btn { min-width: 130px; min-height: 44px; }
+#camp-screen .tireswing-btns .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
