@@ -70,6 +70,7 @@ import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
 import { CampRingToss } from './CampRingToss.js'
+import { CampHookDuck } from './CampHookDuck.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -263,6 +264,8 @@ export class BuildCamp {
     this.spiro = null
     this.ringToss?.dispose()
     this.ringToss = null
+    this.duck?.dispose()
+    this.duck = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -314,6 +317,8 @@ export class BuildCamp {
     if (this.spiro?.use()) return true
     // Ring Toss (CampRingToss.js) - early too, squeezed in the same way.
     if (this.ringToss?.use()) return true
+    // Hook a Duck (CampHookDuck.js) - early too, squeezed in the same way.
+    if (this.duck?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -586,6 +591,10 @@ export class BuildCamp {
       this.ringToss = new CampRingToss(this)
       this.ringToss.build(taken)
       if (this.ringToss.spot) taken.push({ ...this.ringToss.spot, wide: 1 })
+      // The Hook a Duck tub, squeezed in on one free block too (CampHookDuck.js, 2026-12-06).
+      this.duck = new CampHookDuck(this)
+      this.duck.build(taken)
+      if (this.duck.spot) taken.push({ ...this.duck.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -598,6 +607,7 @@ export class BuildCamp {
     this.wheel?.update(dt)
     this.race?.update(dt)
     this.fossils?.update(dt)
+    this.duck?.update(dt)
     this.stand?.update(dt)
     this.fireworks?.update(dt)
     this.calendar?.update(dt)
@@ -698,6 +708,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.ringToss.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Hook a Duck: its own prompt (with your best), early like the Ring Toss's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.duck?.near()) {
+      const key = `duck${this.duck.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.duck.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

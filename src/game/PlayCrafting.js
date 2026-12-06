@@ -80,6 +80,8 @@ export const RECIPES = [
   { id: 'snowGlobe', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }, { block: 'snow', n: 1 }] },
   // Harmonica (Harmonica.js, 2026-12-06): also sold in the Shop.
   { id: 'harmonica', kind: 'item', n: 1, needs: [{ group: 'stone', n: 2 }, { group: 'planks', n: 1 }] },
+  // Bottle Flip (BottleFlip.js, 2026-12-06): also sold in the Shop.
+  { id: 'bottleFlip', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }] },
   // Pet Biscuits (PetTricks.js, 2026-12-05): also sold in the Shop.
   { id: 'petBiscuit', kind: 'item', n: 3, needs: [{ item: 'meat', n: 1 }, { item: 'plantFiber', n: 1 }] },
   { id: 'metalDetector', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },
