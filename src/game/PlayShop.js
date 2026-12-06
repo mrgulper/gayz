@@ -32,6 +32,7 @@ import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { EIGHT_COST } from './MagicEightBall.js'
+import { YOYO_COST } from './YoYo.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
 import { ammoFor } from './PlayWeapons.js'
@@ -79,6 +80,8 @@ export const SHOP_ITEMS = [
   { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
   // A Magic 8-Ball to ask things (MagicEightBall.js) - Player 1's only.
   { id: 'magic8Ball', cost: EIGHT_COST, item: 'magic8Ball', p1Only: true },
+  // A Yo-Yo to do tricks with (YoYo.js) - Player 1's only.
+  { id: 'yoyo', cost: YOYO_COST, item: 'yoyo', p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
   { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
   // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.

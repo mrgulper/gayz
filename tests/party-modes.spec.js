@@ -6991,3 +6991,103 @@ test('Leapfrog Relay', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Hot Air Balloon Race (2026-12-05, PartyHotAir.js): hold Jump to rise, let
+// go to sink; each height has its own wind; first through the gate wins.
+test('Hot Air Balloon Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'hotAirRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = L.HA_Y
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    out.pad = s.bm.getBlockAt(h.x, Y, h.z - 1) === 'whiteconcrete' && ['blackconcrete', 'whiteconcrete'].includes(s.bm.getBlockAt(h.x, Y + L.ALT + 3, h.z - L.LEN)) && P.protects(h.x, Y + 1, h.z + 1) && !s.placeBlockAt(h.x, Y + 1, h.z + 1, 'oakplanks')
+    out.noWalk = P.speed() === 0
+    // The winds: the same for the same seed + period; one fast forward layer, one back.
+    const w = L.windsAt(42, 3)
+    out.sameWinds = JSON.stringify(w) === JSON.stringify(L.windsAt(42, 3)) && JSON.stringify(w) !== JSON.stringify(L.windsAt(42, 4))
+    let shape = true
+    for (let k = 0; k < 50; k++) {
+      const ws = L.windsAt(7, k)
+      if (ws.length !== L.LAYERS || !ws.some((x) => x.f >= L.FAST[0]) || !ws.some((x) => x.f <= L.BACK[1])) shape = false
+    }
+    out.windShape = shape
+    // Burner up, off = down; the floor and ceiling hold.
+    const b = L.newBalloon()
+    for (let i = 0; i < 40; i++) L.stepBalloon(b, 0.05, true, w)
+    const up = b.h
+    for (let i = 0; i < 400; i++) L.stepBalloon(b, 0.05, true, w)
+    out.ceiling = up > 1 && b.h === L.ALT
+    for (let i = 0; i < 600; i++) L.stepBalloon(b, 0.05, false, w)
+    out.floor = b.h === 0 && b.vy === 0
+    // The wind at your height moves you: the best layer goes furthest.
+    const fly = (layer) => {
+      const k = L.newBalloon()
+      for (let i = 0; i < 600; i++) L.stepBalloon(k, 0.05, L.burnFor(k, L.layerMid(layer)), w)
+      return k.p
+    }
+    const best = L.bestLayer(w)
+    out.bestFurthest = [...Array(L.LAYERS).keys()].every((i) => i === best || fly(best) >= fly(i))
+    out.layers = L.layerOf(0) === 0 && L.layerOf(L.ALT) === L.LAYERS - 1 && L.layerOf(L.layerMid(2)) === 2
+    // Me: holding Jump lifts me; I'm carried by the wind.
+    P.events({ phase: 'wait', round: pm.round })
+    s.bm._keys.add('Space')
+    for (let i = 0; i < 30; i++) P._mine(0.05)
+    s.bm._keys.delete('Space')
+    out.burn = P.me.h > 0.5 && s._ride && Math.abs(s._ride.y - (Y + 1 + P.me.h)) < 1e-6
+    P.draw(0.016)
+    const hud = document.getElementById('hotair-hud')
+    out.gauge = hud?.style.display === 'block' && hud.querySelectorAll('.ha-layer').length === L.LAYERS
+    out.mine3d = !!P._mine3d?.visible
+    // Bots fly by themselves.
+    pm.left = 140
+    for (let i = 0; i < 200; i++) pm.update(0.05)
+    out.bots = bots.some((x) => (pm.score[x.id] || 0) > 3) && bots.some((x) => x.ha.h > 0)
+    P.draw(0.016)
+    out.balloons = bots.every((x) => !x.group || P._balloons.has(x.id))
+    // A guest's distance: k<blocks>, capped; junk ignored; never backwards.
+    pm.score[bots[0].id] = 0
+    P.remoteHit({ id: 'k9', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 9
+    P.remoteHit({ id: 'k3', by: bots[0].id })
+    out.noBack = pm.score[bots[0].id] === 9
+    // Its part of the sync: lanes and the wind seed.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    const seed = P.seed
+    P.lanes.clear()
+    P.seed = 1
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes && P.seed === seed
+    P.apply({ hl: { '<b>': 1, ok: 99 }, hs: 'x' })
+    out.badSnap = P.lanes.size === 0 && P.seed === seed
+    P.apply(snap.x)
+    // First through the gate wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events({ phase: 'play', round: pm.round })
+    P.draw(0.016)
+    out.hudHidden = document.getElementById('hotair-hud')?.style.display === 'none'
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cleaned = !document.getElementById('hotair-hud')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

@@ -75,8 +75,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   })
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
-  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, 2026-12-05).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 51 : 50)
+  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 52 : 51)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4118,6 +4118,85 @@ test('Magic 8-Ball: shop + crafting, held + click opens it, shake gives an answe
     out.enter = G.shakes === before + 1
     document.querySelector('#camp-screen .camp-screen-x')?.click()
     out.closed = !document.getElementById('camp-screen') && inv.has('magic8Ball')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-05 thirteenth idea list #1: the Yo-Yo item - throw it, tap in the
+// green for tricks before the spin runs out; a new best pays coins.
+test('Yo-Yo: shop + crafting, held + click opens it, tricks in the green, spin runs out, a new best pays once', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    localStorage.removeItem('gayz-yoyo-v1')
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'yoyo')
+    s.coins = 500
+    const had = inv.has('yoyo')
+    s.shop._act('buy', 'yoyo')
+    out.bought = !had && inv.has('yoyo') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'yoyo')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'yoyo', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .yoyo-canvas') && inv.has('yoyo')
+    const L = s.yoyo.lib
+    // The rules.
+    const y = L.newYoyo(() => 0.5)
+    out.throw = L.pressYoyo(y) === 'throw' && y.phase === 'down' && L.pressYoyo(y) === null
+    out.bottom = L.stepYoyo(y, L.DROP_S + 0.01) === 'bottom' && y.phase === 'spin'
+    y.needle = y.zone
+    out.trick = L.pressYoyo(y) === 'trick' && y.combo === 1 && y.phase === 'trick' && L.pressYoyo(y) === null
+    L.stepYoyo(y, L.TRICK_S + 0.01)
+    y.needle = y.zone > 0.5 ? 0 : 1
+    const sp = y.spin
+    out.miss = L.pressYoyo(y) === 'miss' && Math.abs(sp - L.SPIN_MISS - y.spin) < 1e-6 && y.combo === 1
+    out.harder = L.zoneWidth(10) < L.zoneWidth(0) && L.needleSpeed(10) > L.needleSpeed(0)
+    let r2 = null
+    for (let i = 0; i < 400 && r2 !== 'tired'; i++) r2 = L.stepYoyo(y, 0.05)
+    out.tired = r2 === 'tired' && y.phase === 'up'
+    out.back = L.stepYoyo(y, L.UP_S + 0.01) === 'back' && y.phase === 'hand'
+    out.pay = L.payFor(5, 3) === 2 * L.NEW_BEST_COINS && L.payFor(2, 3) === 0
+    out.tricksDraw = L.TRICKS.every((n) => { const p = L.trickPos(n, 0.3); return Number.isFinite(p.x) && Number.isFinite(p.y) })
+    // The real pop-up: throw, two tricks, let it run out -> a new best pays.
+    const G = s.yoyo.last
+    const c0 = s.coins
+    out.popThrow = G.press() === 'throw'
+    G.step(L.DROP_S + 0.01)
+    for (let k = 0; k < 2; k++) {
+      G.Y.needle = G.Y.zone
+      G.lastTap = 0
+      G.press()
+      G.step(L.TRICK_S + 0.01)
+    }
+    for (let i = 0; i < 600 && G.Y.phase !== 'hand'; i++) G.step(0.05)
+    out.popDone = G.Y.phase === 'hand' && G.Y.combo === 2 && s.coins === c0 + 2 * L.NEW_BEST_COINS && L.loadYoyo().best === 2
+    // The same combo again pays nothing.
+    const c1 = s.coins
+    G.lastTap = 0
+    G.press()
+    G.step(L.DROP_S + 0.01)
+    for (let k = 0; k < 2; k++) {
+      G.Y.needle = G.Y.zone
+      G.lastTap = 0
+      G.press()
+      G.step(L.TRICK_S + 0.01)
+    }
+    for (let i = 0; i < 600 && G.Y.phase !== 'hand'; i++) G.step(0.05)
+    out.noFarm = s.coins === c1 && L.loadYoyo().throws === 2
+    localStorage.setItem('gayz-yoyo-v1', '{"best":"<b>","throws":-5}')
+    out.junk = L.loadYoyo().best === 0 && L.loadYoyo().throws === 0
+    // Space does it too.
+    G.lastTap = 0
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = G.Y.phase === 'down'
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && inv.has('yoyo')
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
