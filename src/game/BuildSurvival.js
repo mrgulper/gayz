@@ -179,6 +179,7 @@ import { Wingsuit } from './Wingsuit.js'
 import { Hunger } from './Hunger.js'
 import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
+import { RiotShield } from './RiotShield.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
 import { RunPerks, perksFor } from './RunPerks.js'
 import { TreeSkills } from './TreeSkills.js'
@@ -814,6 +815,9 @@ export class BuildSurvival {
     // The Shrink Ray (ShrinkRay.js, 2026-11-27).
     if (!this.shrinkRay) this.shrinkRay = new ShrinkRay(this)
     this.shrinkRay.clear()
+    // The Riot Shield (RiotShield.js, 2026-12-06).
+    if (!this.riot) this.riot = new RiotShield(this)
+    this.riot.clear()
     // The Wingsuit (Wingsuit.js).
     if (!this.wing) this.wing = new Wingsuit(this)
     this.wing.clear()
@@ -1142,6 +1146,7 @@ export class BuildSurvival {
     this.pet?.clear()
     this.water?.clear()
     this.shrinkRay?.clear()
+    this.riot?.clear()
     this.wing?.clear()
     this.hunger?.clear()
     closeCampScreen(false)
@@ -2741,6 +2746,7 @@ export class BuildSurvival {
     this.leaders?.update(Math.min(dt, 0.1))
     this.water?.update(Math.min(dt, 0.1))
     this.shrinkRay?.update(Math.min(dt, 0.1))
+    this.riot?.update(Math.min(dt, 0.1))
     this.wing?.update(Math.min(dt, 0.1))
     this.park?.update(Math.min(dt, 0.1))
     this.time?.update(Math.min(dt, 0.1))

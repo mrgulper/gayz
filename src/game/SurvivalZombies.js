@@ -750,6 +750,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     if (player.hurt) player.hurt(bite)
     else if (player.remote) {
       if (!surv._campSafe(player.x, player.z)) surv.net?.queueHurt(player.remote, bite)
+    } else if (surv.riot?.block(zb)) {
+      // A Riot Shield held up took it from the front (RiotShield.js).
     } else {
       surv._lastBiter = { nameIdx: zb.nameIdx, tier: zb.tier, nemesis: zb.nemesis || 0, at: performance.now() }
       audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z))

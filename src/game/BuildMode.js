@@ -2808,6 +2808,8 @@ export class BuildMode {
     if (this.survival?.replay?.active) {
       // A death replay: no hand.
     } else if (held?.kind === 'block') this.tryMode.drawHand(this.renderer, held.id, true)
+    // A Riot Shield held up in front of you (RiotShield.js).
+    else if (held?.kind === 'item' && held.id === 'riotShield' && this.survival.riot) this.survival.riot.draw(this.renderer)
     // An animal's drop (or one being eaten): its little 3D model (HeldFood.js).
     else if (this.tryMode.active && this.survival?.active && this.tryMode.drawFood(this.renderer, held?.kind === 'item' ? held.id : null)) {
       // drawn

@@ -54,6 +54,8 @@ export const RECIPES = [
   { id: 'leggings', kind: 'item', n: 1, needs: [{ group: 'stone', n: 7 }] },
   { id: 'boots', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }] },
   { id: 'shield', kind: 'item', n: 1, needs: [{ group: 'planks', n: 6 }] },
+  // Riot Shield (RiotShield.js, 2026-12-06): a stone-heavy board with a glass window. Also sold in the Shop.
+  { id: 'riotShield', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 2 }, { group: 'planks', n: 1 }] },
   { id: 'potionSpeed', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 1 }, { item: 'plantFiber', n: 1 }, { block: 'glass', n: 1 }] },
   { id: 'potionInvis', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 2 }, { block: 'glass', n: 1 }] },
   { id: 'potionGiant', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 2 }, { item: 'zombieGoo', n: 1 }, { block: 'glass', n: 1 }] },
