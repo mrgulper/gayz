@@ -318,7 +318,7 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 13, soon: 6, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 13, soon: 7, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
 })
 
 // Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each

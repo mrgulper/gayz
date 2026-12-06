@@ -2132,10 +2132,13 @@ test('Prop Hunt, bikes and hoverboards, finds and ghost teammates', async ({ pag
     out.hoverFloats = s.rides.on === 'hover' && tm.vel.y >= -3.01
     s.inv.useHeld()
     // Finds: one turns up near you; walking into it picks it up.
-    s.finds.next = 0
-    s.finds.update(0.05)
+    // (It tries 10 random spots, which can all be water or a cliff: roll again.)
+    for (let i = 0; i < 20 && !s.finds.find; i++) {
+      s.finds.next = 0
+      s.finds.update(0.05)
+    }
     const f = s.finds.find
-    out.findPlaced = !!f && ['bike', 'hoverboard', 'bungeeCord'].includes(f.id) && !s.inv.has(f.id) && Math.hypot(f.x - s.bodyPos().x, f.z - s.bodyPos().z) >= 13
+    out.findPlaced = !!f && ['bike', 'hoverboard', 'unicycle', 'pogoStick', 'bungeeCord'].includes(f.id) && !s.inv.has(f.id) && Math.hypot(f.x - s.bodyPos().x, f.z - s.bodyPos().z) >= 13
     if (f) {
       tm.pos.set(f.x, f.y, f.z)
       s.finds.update(0.05)
