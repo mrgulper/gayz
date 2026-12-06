@@ -2559,3 +2559,9 @@ body.play-photo #hotair-hud { display: none !important; }
 #camp-screen .ori-colors { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .ori-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0; }
 #camp-screen .ori-color.on { border-color: #ffd23f; box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45); }
+/* Ring Toss (CampRingToss.js, 2026-12-06): the bottle table, tap to aim or drag back to flick. */
+#camp-screen .ringtoss-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: crosshair; touch-action: none; }
+/* Harmonica (Harmonica.js, 2026-12-06): 10 holes, top half blow, bottom half draw. */
+#camp-screen .harp-canvas { width: 320px; max-width: 86vw; aspect-ratio: 320 / 200; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .harp-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .harp-row .camp-screen-btn { min-width: 120px; min-height: 44px; }

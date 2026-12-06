@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, 2026-12-06).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 56 : 55)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 57 : 56)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4791,6 +4791,184 @@ test('Origami: shop pack, fold rules, swipe + keys, set down, saved, unfold', as
     localStorage.setItem(L.ORI_KEY, '<b>')
     out.broken = L.loadOri().folded === 0
     localStorage.removeItem(L.ORI_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 fourteenth idea list #5: the Ring Toss table at camp - aim,
+// throw rings onto bottles; back rows and the gold bottle are worth more.
+test('Ring Toss: squeezed in at camp, wobble grows with distance, one ring a bottle, pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.ringToss; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.ringToss
+    const L = T.lib
+    localStorage.removeItem(L.RT_KEY)
+    const out = { built: !!T?.group }
+    // Not on top of another booth (the other squeezed ones included).
+    const mid = T._mid()
+    const others = s.camp.taken.filter((o) => o.x !== T.spot.x || o.z !== T.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) >= 1.5)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: T.spot, near: others.filter((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) < 2.5) })
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    const B = L.bottles()
+    out.bottles = B.length === 9 && B[L.GOLD].pts === L.GOLD_PTS && B[0].pts === 3 && B[8].pts === 1
+    // Further = wider wobble.
+    out.spread = L.spreadAt(B[0]) > L.spreadAt(B[8])
+    // Dead-on (no wobble) = a ringer; a second ring there bounces off.
+    const zero = () => 0
+    const S = L.newToss()
+    const a = L.throwRing(S, B[L.GOLD], zero)
+    const b = L.throwRing(S, B[L.GOLD], zero)
+    out.ringer = a.what === 'ringer' && a.pts === L.GOLD_PTS && S.score === L.GOLD_PTS && S.on[L.GOLD]
+    out.taken = b.what === 'taken' && b.pts === 0 && S.score === L.GOLD_PTS
+    out.close = L.judge({ x: B[8].x + L.RINGER + 3, y: B[8].y }).close === true && L.judge({ x: 10, y: 300 }).hit === -1
+    for (let i = 0; i < 10; i++) L.throwRing(S, { x: 10, y: 300 }, zero)
+    out.rings = S.over && S.left === 0
+    // Fairness: careful aim wins some games, not all; wild throws hardly ever.
+    let careful = 0
+    let wild = 0
+    for (let i = 0; i < 300; i++) {
+      if (L.simToss().score >= L.GOAL) careful++
+      const W = L.newToss()
+      while (!W.over) L.throwRing(W, { x: 20 + Math.random() * 260, y: 60 + Math.random() * 240 })
+      if (W.score >= L.GOAL) wild++
+    }
+    out.fair = careful > 45 && careful < 285 && wild < 15
+    if (!out.fair) out.fair = JSON.stringify({ careful, wild })
+    // Open it and play.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .ringtoss-canvas')
+    const G = T.last
+    const coins = s.coins
+    G.setAim(B[L.GOLD])
+    const res = G.throw()
+    out.flies = !!res && !!G.fly && G.throw() === null
+    G.step(L.FLY_S + 0.05)
+    out.landed = !G.fly
+    // Fix the game's score and finish it.
+    G.T.score = L.GOAL + 2
+    G.T.left = 1
+    G.T.over = false
+    G.setAim({ x: 10, y: 300 })
+    G.throw()
+    G.step(L.FLY_S + 0.05)
+    let v = L.loadRingToss()
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.RT_COINS && s.coins > coins && v.best === L.GOAL + 2 && v.games === 1 && v.paid === 1
+    G.throw()
+    out.again = G.phase === 'play' && G.T.left === L.RINGS && G.T.score === 0
+    G.T.left = 1
+    G.setAim({ x: 10, y: 300 })
+    G.throw()
+    G.step(L.FLY_S + 0.05)
+    v = L.loadRingToss()
+    out.lose = G.result === 'lose' && v.games === 2 && v.paid === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.RT_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x","ringers":-4}')
+    const cl = L.loadRingToss()
+    out.clamp = cl.best === 99 && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0 && cl.ringers === 0
+    localStorage.setItem(L.RT_KEY, '<b>')
+    out.broken = L.loadRingToss().best === 0
+    localStorage.removeItem(L.RT_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 fourteenth idea list #6: the Harmonica item - blow and draw
+// notes on 10 holes, learn little tunes for coins.
+test('Harmonica: shop + crafting, blow/draw notes, keys, tunes pay with a daily cap, saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'harmonica')
+    s.coins = 500
+    const had = inv.has('harmonica')
+    s.shop._act('buy', 'harmonica')
+    out.bought = !had && inv.has('harmonica') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'harmonica')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'harmonica', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .harp-canvas') && inv.has('harmonica')
+    const L = s.harmonica.lib
+    localStorage.removeItem(L.HARP_KEY)
+    // Notes: blow is +, draw is -; holes 2 draw and 3 blow are both G (like a real one).
+    out.hz = L.hzOf(1) === L.BLOW_HZ[0] && L.hzOf(-1) === L.DRAW_HZ[0] && L.hzOf(3) === L.hzOf(-2) && L.hzOf(11) === 0 && L.hzOf(0) === 0
+    out.spots = L.noteAt(L.HX + 1, L.HY + 5) === 1 && L.noteAt(L.HX + L.HW * 9 + 5, L.HY + L.HH - 5) === -10 && L.noteAt(1, 1) === 0
+    out.keys = L.noteOfKey('Digit1') === 1 && L.noteOfKey('Digit0') === 10 && L.noteOfKey('KeyQ') === -1 && L.noteOfKey('KeyP') === -10 && L.noteOfKey('KeyZ') === 0
+    out.tunesFit = L.TUNE_IDS.every((id) => L.TUNES[id].every((n) => L.hzOf(n) > 0))
+    const S = L.newSong('twinkle')
+    out.wrong = L.playIn(S, -9) === 'wrong' && S.slips === 1 && S.at === 0
+    out.right = L.playIn(S, 4) === 'right' && S.at === 1
+    const G = s.harmonica.last
+    // Hold and let go a note.
+    G.down(5)
+    out.held = G.held.has(5)
+    G.up(5)
+    out.letGo = !G.held.has(5)
+    // Held too long lets go by itself.
+    G.down(-3)
+    G.step(L.MAX_HOLD + 0.1)
+    out.maxHold = !G.held.has(-3)
+    // A key plays too (the pop-up's own key handler).
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }))
+    out.keyDown = G.held.has(4)
+    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit4', bubbles: true }))
+    out.keyUp = !G.held.has(4)
+    // Pick Twinkle and play it through, one slip.
+    G.nextTune()
+    out.tune = G.song?.id === 'twinkle'
+    const coins = s.coins
+    G.down(-9)
+    G.up(-9)
+    for (const n of L.TUNES.twinkle) {
+      G.down(n)
+      G.up(n)
+    }
+    let v = L.loadHarp()
+    out.paid = G.song.done && G.paid === L.TUNE_COINS && s.coins === coins + L.TUNE_COINS && v.tunes === 1 && v.paid === 1 && !v.clean.includes('twinkle')
+    // Clean run: kept as clean. Daily cap.
+    for (let k = 0; k < L.PAID_TUNES + 1; k++) {
+      G.restart()
+      for (const n of L.TUNES.twinkle) {
+        G.down(n)
+        G.up(n)
+      }
+    }
+    v = L.loadHarp()
+    out.cap = v.paid === L.PAID_TUNES && G.paid === L.TUNE_COINS * L.PAID_TUNES && v.clean.includes('twinkle') && v.tunes === L.PAID_TUNES + 2
+    // Cycle back round to Free play.
+    for (let k = 0; k < L.TUNE_IDS.length; k++) G.nextTune()
+    out.free = G.song === null && G.mode === -1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && G.held.size === 0
+    // Untrusted save.
+    localStorage.setItem(L.HARP_KEY, '{"tunes":1e9,"paid":99,"day":5,"clean":["ode","<b>","ode"]}')
+    const cl = L.loadHarp()
+    out.clamp = cl.tunes === 99999 && cl.paid === L.PAID_TUNES && cl.day === '' && cl.clean.length === 1 && cl.clean[0] === 'ode'
+    localStorage.setItem(L.HARP_KEY, '<b>')
+    out.broken = L.loadHarp().tunes === 0
+    localStorage.removeItem(L.HARP_KEY)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
