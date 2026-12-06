@@ -28,6 +28,7 @@
 import { MagicEightBall } from './MagicEightBall.js'
 import { YoYo } from './YoYo.js'
 import { Kaleidoscope } from './Kaleidoscope.js'
+import { SnowGlobe } from './SnowGlobe.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
@@ -158,6 +159,9 @@ export const ITEMS = {
   // Kaleidoscope (Kaleidoscope.js, 2026-12-06): held + click = the world
   // as a turning mirror pattern; never used up.
   kaleidoscope: { key: 'invKaleido', kaleido: true },
+  // Snow Globe (SnowGlobe.js, 2026-12-06): held + click = shake it, or
+  // set it down as decoration (Use picks it back up).
+  snowGlobe: { key: 'invSnowGlobe', globe: true },
   // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
   // card; a lesson eats one.
   petBiscuit: { key: 'invPetBiscuit', biscuit: true },
@@ -260,6 +264,7 @@ export const ICON_PIXELS = {
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
   yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
   kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
+  snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
@@ -630,6 +635,10 @@ export class PlayInventory {
     } else if (def?.biscuit) {
       // The Tricks card; a lesson takes the biscuit (PetTricks.js).
       return !!s.petTricks?.open()
+    } else if (def?.globe) {
+      // Shake it, or set it down (SnowGlobe.js; made at the run's start).
+      if (!s.snowGlobe) s.snowGlobe = new SnowGlobe(s)
+      return !!s.snowGlobe.open()
     } else if (def?.kaleido) {
       // The world as a mirror pattern - never used up (Kaleidoscope.js).
       if (!s.kaleido) s.kaleido = new Kaleidoscope(s)
@@ -835,6 +844,7 @@ export class PlayInventory {
     if (item.eightBall) return t('invTip8Ball')
     if (item.yoyo) return t('invTipYoyo')
     if (item.kaleido) return t('invTipKaleido')
+    if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')
     if (item.bugJar) return t('invTipBugJar')

@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, 2026-12-06).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 53 : 52)
+  // +1 Kaleidoscope, +1 Snow Globe, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 54 : 53)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4259,6 +4259,179 @@ test('Kaleidoscope: shop + crafting, held + click opens it, mirrors, twist, look
     out.again = G.src !== old && G.src.width === L.SRC
     document.querySelector('#camp-screen .camp-screen-x')?.click()
     out.closed = !document.getElementById('camp-screen') && inv.has('kaleidoscope')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 thirteenth idea list #5: the Snow Globe item - shake it and
+// snow swirls round a tiny copy of your camp; set it down as decoration.
+test('Snow Globe: shop + crafting, shake swirls then settles, tiny camp, set down, saved, pick up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const inv = s.inv
+    const out = {}
+    for (let i = 0; i < 50 && !s.camp?.taken; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'snowGlobe')
+    s.coins = 500
+    const had = inv.has('snowGlobe')
+    s.shop._act('buy', 'snowGlobe')
+    out.bought = !had && inv.has('snowGlobe') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'snowGlobe')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'snowGlobe', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .globe-canvas') && inv.has('snowGlobe')
+    const L = s.snowGlobe.lib
+    // Shake: flakes go up and swirl, then all settle on the snow.
+    const G0 = L.newGlobe()
+    out.restStart = L.airborne(G0) === 0
+    out.shake = L.shake(G0, 1) === L.FLAKES && G0.swirl > 0
+    let up = 0
+    for (let i = 0; i < 30; i++) up = L.stepGlobe(G0, 1 / 30)
+    out.swirls = up > L.FLAKES / 2
+    for (let i = 0; i < 60 * 40 && L.airborne(G0) > 0; i++) L.stepGlobe(G0, 1 / 60)
+    out.settles = L.airborne(G0) === 0 && G0.swirl < 0.6
+    out.inside = G0.flakes.every((f) => Math.hypot(f.x - L.CX, f.y - L.CY) <= L.R)
+    out.noShake = L.shake(L.newGlobe(), 0) === 0
+    // The tiny camp: one hut per booth, inside the glass.
+    const huts = L.layoutOf(s.camp)
+    out.huts = huts.length === Math.min(40, s.camp.taken.length) && huts.every((h) => Math.abs(h.x - L.CX) < L.R)
+    out.plainCamp = L.layoutOf(null).length === 3
+    // The real pop-up: Shake button, Space, drawing.
+    const G = s.snowGlobe.last
+    for (let i = 0; i < 200 && L.airborne(G) > 0; i++) G.step(0.1)
+    document.querySelector('#camp-screen .globe-row .camp-screen-btn').click()
+    out.shakeBtn = L.airborne(G) > 0 && G.shakes >= 2
+    const n0 = G.shakes
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = G.shakes === n0 + 1
+    G.draw()
+    const cv = document.querySelector('#camp-screen .globe-canvas')
+    out.drawn = cv.getContext('2d').getImageData(L.CX, L.CY, 1, 1).data[3] > 0
+    // Set down: on a free block in front, out of the bag, a 3D globe.
+    const at = L.setDownSpot(s)
+    out.spot = !!at && !s._solid(at.x, at.y, at.z) && s._solid(at.x, at.y - 1, at.z)
+    const bag = inv.has('snowGlobe')
+    out.setDown = bag && !!G.setDown() && !document.getElementById('camp-screen') && !inv.has('snowGlobe') && s.snowGlobe.placed.length === 1 && !!s.snowGlobe.placed[0].group?.parent
+    // Saved with the run, untrusted when read.
+    out.saved = JSON.stringify(s.snowGlobe.serialize()) === JSON.stringify([[at.x, at.y, at.z]])
+    const junk = L.cleanPlaced([[1, 2, 3], [1, 2, 3], 'x', [NaN, 1, 1], [1e9, 0, 0], ...Array(30).fill(0).map((_, i) => [i, 0, 0])])
+    out.clean = junk.length === L.MAX_PLACED && junk[0].x === 1 && L.cleanPlaced('<b>').length === 0
+    s.snowGlobe.restore([[at.x, at.y, at.z]])
+    out.restored = s.snowGlobe.placed.length === 1 && !!s.snowGlobe.placed[0].group?.parent
+    // Walk up, face it, Use = back in the bag.
+    for (let i = 0; i < 3; i++) s.snowGlobe.update(0.1)
+    out.near = !!s.snowGlobe.nearest()
+    out.pill = document.getElementById('pill-snowglobe')?.classList.contains('on') === true
+    const grp = s.snowGlobe.placed[0].group
+    out.pickUp = bm._tryUseFromCamera() === true && inv.has('snowGlobe') && s.snowGlobe.placed.length === 0 && !grp.parent
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 thirteenth idea list #6: the Cotton Candy cart at camp - circle
+// the stick round the machine to wind up fluff; too fast and it flies off.
+test('Cotton Candy: squeezed in at camp, speed winds fluff, too fast flies off, cone pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.candy; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.candy
+    const L = T.lib
+    localStorage.removeItem(L.CANDY_KEY)
+    const out = { built: !!T?.group }
+    // Not on top of another booth.
+    const mid = T._mid()
+    const others = s.camp.taken.filter((o) => o.x !== T.spot.x || o.z !== T.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) >= 1.5)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: T.spot, near: others.filter((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) < 2.5) })
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    T.update(0.1)
+    // Speeds: none when slow, most in the green, less near red, none past it.
+    out.gain = L.gainAt(0.5) === 0 && L.gainAt((L.SWEET_LO + L.SWEET_HI) / 2) === L.GAIN && L.gainAt(L.SWEET_HI + 1) < L.GAIN && L.gainAt(L.FLY_W + 1) === 0
+    out.zones = L.zoneOf(0) === 'slow' && L.zoneOf(4) === 'good' && L.zoneOf(L.FLY_W + 1) === 'fast'
+    // Hold Spin = faster; let go = slows down.
+    const C = L.newCandy()
+    C.held = true
+    for (let i = 0; i < 30; i++) L.stepCandy(C, 1 / 30)
+    out.push = C.w > 5
+    C.held = false
+    const w = C.w
+    for (let i = 0; i < 30; i++) L.stepCandy(C, 1 / 30)
+    out.slows = C.w < w
+    // Dragging round the bowl sets the speed too.
+    const D = L.newCandy()
+    for (let i = 0; i < 10; i++) L.dragBy(D, 0.15, 1 / 30)
+    out.drag = L.zoneOf(D.w) === 'good'
+    // Too fast: fluff flies off.
+    const F = L.newCandy()
+    F.fluff = 20
+    F.w = L.FLY_W + 2
+    F.held = true
+    out.fly = L.stepCandy(F, 0.2) === 'fly' && F.fluff < 20 && F.flown > 0
+    // The clock runs out.
+    const E = L.newCandy()
+    let end = null
+    for (let i = 0; i < 30 * (L.ROUND + 1) && !end; i++) end = L.stepCandy(E, 1 / 30)
+    out.end = end === 'end' && E.over
+    // Fairness: a steady player makes the goal; holding Spin all the time doesn't.
+    let steady = 0
+    let mash = 0
+    for (let i = 0; i < 20; i++) {
+      if (L.gramsOf(L.simCandy(4.5, 0.5)) >= L.GOAL) steady++
+      if (L.gramsOf(L.simCandy(99, 0)) >= L.GOAL) mash++
+    }
+    out.fair = steady >= 15 && mash === 0
+    // Open it and play.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .candy-canvas')
+    const G = T.last
+    const coins = s.coins
+    G.hold(true)
+    G.step(0.1)
+    out.hold = G.C.held === true && G.C.w > 0
+    G.hold(false)
+    G.C.fluff = L.GOAL + 5
+    G.C.w = 0
+    G.C.left = 0.05
+    G.step(0.1)
+    let v = L.loadCandy()
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.CANDY_COINS && s.coins > coins && v.best === L.GOAL + 5 && v.games === 1 && v.paid === 1
+    G.hold(true)
+    out.again = G.phase === 'play' && G.C.fluff === 0 && G.C.left === L.ROUND
+    G.hold(false)
+    G.C.left = 0.05
+    G.step(0.1)
+    v = L.loadCandy()
+    out.lose = G.result === 'lose' && v.games === 2 && v.paid === 1 && v.best === L.GOAL + 5
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.CANDY_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadCandy()
+    out.clamp = cl.best === 999 && cl.paid === L.PAID_CONES && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.CANDY_KEY, '<b>')
+    out.broken = L.loadCandy().best === 0
+    localStorage.removeItem(L.CANDY_KEY)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

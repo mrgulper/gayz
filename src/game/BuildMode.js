@@ -874,6 +874,8 @@ export class BuildMode {
     // A rescued survivor right in front of you beats a camp booth behind
     // them (a survivor can stand next to one; 2026-12-04).
     if (this.survival?.active && this.survival.survivors?.facingClose() && this.survival.survivors.use()) return true
+    // Pick up a Snow Globe you set down (SnowGlobe.js).
+    if (this.survival?.active && this.survival.snowGlobe?.use()) return true
     // Playing on Map 3: talk to the camp NPC you're looking at.
     if (this.survival?.camp?.use()) return true
     // Give a rescued survivor an order: follow me / hold here (Survivors.js).
