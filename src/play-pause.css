@@ -2553,3 +2553,9 @@ body.play-photo #hotair-hud { display: none !important; }
 /* Bubble Wrap (BubbleWrap.js, 2026-12-06): the sheet and a New sheet button. */
 #camp-screen .wrap-canvas { width: 300px; max-width: 80vw; max-height: 52vh; aspect-ratio: 300 / 440; cursor: pointer; touch-action: none; }
 #camp-screen .wrap-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Origami (Origami.js, 2026-12-06): colour swatches, the paper, the buttons. */
+#camp-screen .ori-canvas { display: block; margin: 0 auto 10px; width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; cursor: grab; touch-action: none; border-radius: 10px; }
+#camp-screen .ori-pick { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+#camp-screen .ori-colors { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .ori-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0; }
+#camp-screen .ori-color.on { border-color: #ffd23f; box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45); }

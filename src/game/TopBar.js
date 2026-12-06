@@ -88,6 +88,7 @@ const MODE_KEYS = {
   leapfrogRelay: 'topBarModeLeapfrogRelay',
   hotAirRace: 'topBarModeHotAirRace',
   congaLine: 'topBarModeCongaLine',
+  dunkTank: 'topBarModeDunkTank',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).

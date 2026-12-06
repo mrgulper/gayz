@@ -4695,3 +4695,103 @@ test('Bubble Wrap: shop pack, pop rules, drag pops, combo, lucky bubble, sheet u
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-06 fourteenth idea list #4: Origami - fold paper step by step
+// into a crane / frog / boat, set it down, unfold it back.
+test('Origami: shop pack, fold rules, swipe + keys, set down, saved, unfold', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    s.coins = 500
+    const count = () => [...inv.hotbar, ...inv.grid].filter((it) => it?.id === 'origami').reduce((n, it) => n + it.n, 0)
+    s.shop._act('buy', 'origami')
+    const L = s.origami.lib
+    out.bought = count() === L.ORI_PACK && s.coins === 500 - L.ORI_COST
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'origami')
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .ori-pick') && count() === 3
+    localStorage.removeItem(L.ORI_KEY)
+    // Pure rules.
+    const F = L.newFold('frog', 2)
+    out.newFold = F.k === 0 && F.color === 2 && L.want(F) === L.MODELS.frog.steps[0].dir
+    const wrong = L.want(F) === 'up' ? 'down' : 'up'
+    out.wrong = L.fold(F, wrong) === -1 && F.mistakes === 1 && F.k === 0
+    out.right = L.fold(F, L.want(F)) === 1 && F.k === 1
+    out.midFold = L.fold(F, L.MODELS.frog.steps[1].dir) === 0
+    F.anim = 0
+    while (!F.done) {
+      F.anim = 0
+      L.fold(F, L.want(F))
+    }
+    out.done = F.done && F.k === L.MODELS.frog.steps.length && L.want(F) === ''
+    out.swipe = L.swipeDir(50, 5) === 'right' && L.swipeDir(-3, -60) === 'up' && L.swipeDir(10, 10) === ''
+    out.junkFold = L.newFold('dragon', 99).model === 'crane' && L.newFold('boat', 99).color === L.COLORS.length - 1
+    // The real pop-up: pick the crane, fold by swipes and keys.
+    const G = s.origami.last
+    document.querySelector('#camp-screen .ori-color:nth-child(4)').click()
+    document.querySelector('#camp-screen [data-model="crane"]').click()
+    out.started = G.F?.model === 'crane' && G.F.color === 3 && getComputedStyle(document.querySelector('#camp-screen .ori-pick')).display === 'none'
+    const cv = document.querySelector('#camp-screen .ori-canvas')
+    const rc = cv.getBoundingClientRect()
+    const D = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }
+    const swipe = (d) => {
+      const [dx, dy] = D[d]
+      const x = rc.left + rc.width / 2
+      const y = rc.top + rc.height / 2
+      cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 1, clientX: x, clientY: y }))
+      cv.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 1, clientX: x + dx * 80, clientY: y + dy * 80 }))
+    }
+    swipe(L.want(G.F))
+    out.swiped = G.F.k === 1
+    G.step(1)
+    const KEY = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' }
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: KEY[L.want(G.F)], bubbles: true }))
+    out.keyed = G.F.k === 2
+    while (!G.F.done) {
+      G.step(1)
+      G.fold(L.want(G.F))
+    }
+    const v = L.loadOri()
+    out.saved = v.folded === 1 && v.perfect === 1
+    G.step(1)
+    G.draw()
+    out.drawn = cv.getContext('2d').getImageData(150, 150, 1, 1).data[3] > 0
+    out.doneRow = getComputedStyle(document.querySelector('#camp-screen .ori-canvas + .globe-row')).display !== 'none'
+    // Set it down in front of me: a sheet used, a model out, saved with the run.
+    const tm = s.bm.tryMode
+    const p = tm.pos
+    const fx = Math.floor(p.x)
+    const fz = Math.floor(p.z)
+    let spot = null
+    for (let y = Math.floor(p.y) + 1; y >= Math.floor(p.y) - 3 && !spot; y--) if (!s._solid(fx, y, fz - 2) && s._solid(fx, y - 1, fz - 2)) spot = y
+    s.bm._yaw = 0
+    tm.pos.z = fz - 2 + 0.5 + 1.5
+    const at = G.setDown()
+    out.setDown = !!at && count() === 2 && s.origami.placed.length === 1 && !!s.origami.placed[0].group?.parent && !document.getElementById('camp-screen')
+    out.spotOk = spot === null || at?.y === spot
+    const saved = s.origami.serialize()
+    out.serial = saved.length === 1 && saved[0][3] === L.MODEL_IDS.indexOf('crane') && saved[0][4] === 3
+    // Untrusted saved list.
+    out.clean = L.cleanPlaced([[1, 2, 3, 0, 0], [1, 2, 3, 1, 1], [4, 5, 6, 9, 0], [7, 8, 9, 0, -1], 'x', [1e9, 0, 0, 0, 0], [1, 1, 1, 2, 5]]).length === 2
+    s.origami.restore(saved)
+    out.restored = s.origami.placed.length === 1 && !!s.origami.placed[0].group
+    // Use next to it: back into a sheet.
+    tm.pos.set(at.x + 0.5, at.y, at.z + 0.5 + 1)
+    s.bm._yaw = 0
+    s.origami.update(0.05)
+    out.near = !!s.origami.nearest()
+    out.unfold = s.origami.use() === true && count() === 3 && s.origami.placed.length === 0
+    // Untrusted device save.
+    localStorage.setItem(L.ORI_KEY, '{"folded":-5,"perfect":1e12}')
+    const cl = L.loadOri()
+    out.clampSave = cl.folded === 0 && cl.perfect === 0
+    localStorage.setItem(L.ORI_KEY, '<b>')
+    out.broken = L.loadOri().folded === 0
+    localStorage.removeItem(L.ORI_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
