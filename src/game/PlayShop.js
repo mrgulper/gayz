@@ -39,6 +39,7 @@ import { GLOBE_COST } from './SnowGlobe.js'
 import { RIOT_COST } from './RiotShield.js'
 import { WRAP_COST, WRAP_PACK } from './BubbleWrap.js'
 import { HARP_COST } from './Harmonica.js'
+import { BOTTLE_COST } from './BottleFlip.js'
 import { ORI_COST, ORI_PACK } from './Origami.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
@@ -101,6 +102,8 @@ export const SHOP_ITEMS = [
   { id: 'bubbleWrap', cost: WRAP_COST, item: 'bubbleWrap', n: WRAP_PACK, p1Only: true },
   // A Harmonica to play (Harmonica.js) - Player 1's only.
   { id: 'harmonica', cost: HARP_COST, item: 'harmonica', p1Only: true },
+  // A water bottle to flip (BottleFlip.js) - Player 1's only.
+  { id: 'bottleFlip', cost: BOTTLE_COST, item: 'bottleFlip', p1Only: true },
   // A pack of Origami Paper to fold models from (Origami.js) - Player 1's only.
   { id: 'origami', cost: ORI_COST, item: 'origami', n: ORI_PACK, p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.

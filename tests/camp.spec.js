@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, 2026-12-06).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 57 : 56)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 58 : 57)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4969,6 +4969,207 @@ test('Harmonica: shop + crafting, blow/draw notes, keys, tunes pay with a daily 
     localStorage.setItem(L.HARP_KEY, '<b>')
     out.broken = L.loadHarp().tunes === 0
     localStorage.removeItem(L.HARP_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 fourteenth idea list #7: the Hook a Duck tub at camp - ducks
+// float round, peek at the numbers when they bob over, hook the big ones.
+test('Hook a Duck: squeezed in at camp, hook leads the duck, numbers are prizes, pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.duck; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const D = s.camp.duck
+    const L = D.lib
+    localStorage.removeItem(L.DUCK_KEY)
+    const out = { built: !!D?.group }
+    // Not on top of another booth (the other squeezed ones included).
+    const mid = D._mid()
+    const others = s.camp.taken.filter((o) => o.x !== D.spot.x || o.z !== D.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - D.spot.x, o.z - D.spot.z) >= 1.5)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: D.spot, near: others.filter((o) => Math.hypot(o.x - D.spot.x, o.z - D.spot.z) < 2.5) })
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = D.near()
+    out.prompt = D.prompt().length > 0
+    // The little 3D ducks swim round.
+    const d0 = D._ducks[0].position.clone()
+    D.update(0.5)
+    out.swims = D._ducks.length > 0 && D._ducks[0].position.distanceTo(d0) > 0.01
+    // Rules: every prize once; ducks move; a dip right on one hooks it.
+    const P = L.newPond()
+    out.prizes = P.ducks.length === L.DUCKS && P.ducks.map((d) => d.pts).sort((a, b) => a - b).join() === L.PRIZES.slice().sort((a, b) => a - b).join()
+    const a0 = L.duckPos(P, 0, 0)
+    const a1 = L.duckPos(P, 0, 1)
+    out.moves = Math.hypot(a1.x - a0.x, a1.y - a0.y) > 5
+    // Aiming where the duck IS (not where it will be) misses on the long
+    // sides, where ducks go fastest: the hook is slow. (Duck 3 starts there.)
+    out.lead = L.duckAt(P, L.duckPos(P, 3, 0), L.DIP_S) !== 3 && L.duckAt(P, L.duckPos(P, 3, L.DIP_S), L.DIP_S) === 3
+    const pts0 = P.ducks[0].pts
+    const hit = L.dipAt(P, L.duckPos(P, 0, 2), 2)
+    out.hook = hit.hit === 0 && hit.pts === pts0 && P.score === pts0 && P.ducks[0].gone && P.left === L.HOOKS - 1
+    out.gone = L.duckAt(P, L.duckPos(P, 0, 2), 2) !== 0
+    out.splash = L.dipAt(P, { x: 150, y: 170 }, 2).hit === -1 && P.score === pts0
+    L.dipAt(P, { x: 150, y: 170 }, 3)
+    out.over = P.over && L.dipAt(P, { x: 0, y: 0 }, 3) === null
+    // Bobbing over shows the number for a moment, now and then.
+    let tips = 0
+    for (let tm = 0; tm < 20; tm += 0.1) if (L.tipping(P, 1, tm)) tips++
+    out.tips = tips > 0 && tips < 120
+    // Fairness: watching for big numbers scores more than hooking any duck;
+    // wild taps hardly score.
+    let careful = 0
+    let any = 0
+    for (let i = 0; i < 200; i++) {
+      careful += L.simGame(Math.random, true).score
+      any += L.simGame(Math.random, false).score
+    }
+    out.fair = careful > any * 1.3 && careful / 200 <= 11
+    if (!out.fair) out.fair = JSON.stringify({ careful, any })
+    out.coins = L.coinsFor(11) === 6 && L.coinsFor(1) === 1 && L.coinsFor(0) === 0
+    // Open it and play.
+    out.open = D.use() === true && !!document.querySelector('#camp-screen .duck-canvas')
+    const G = D.last
+    const coins = s.coins
+    // Hook duck 0 by leading it.
+    const tm = G.t + L.DIP_S
+    G.setAim(L.duckPos(G.P, 0, tm))
+    out.drops = G.drop() === true && !!G.dip && G.drop() === false
+    G.step(L.DIP_S + 0.001)
+    out.hooked = !G.dip && G.P.ducks[0].gone && G.P.score === G.P.ducks[0].pts
+    const got = G.P.score
+    for (let k = 0; k < 2; k++) {
+      G.setAim({ x: 150, y: 170 })
+      G.drop()
+      G.step(L.DIP_S + 0.01)
+    }
+    let v = L.loadDuck()
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.coinsFor(got) && s.coins === coins + L.coinsFor(got) && v.best === got && v.games === 1 && v.paid === 1 && v.hooked === 1
+    G.drop()
+    out.again = G.phase === 'play' && G.P.left === L.HOOKS && G.P.score === 0
+    // Daily cap.
+    for (let k = 0; k < L.PAID_GAMES + 1; k++) {
+      G.again()
+      G.P.score = 2
+      G.P.got = [2]
+      G.P.left = 1
+      G.setAim({ x: 150, y: 170 })
+      G.drop()
+      G.step(L.DIP_S + 0.01)
+    }
+    v = L.loadDuck()
+    out.cap = v.paid === L.PAID_GAMES && v.games === L.PAID_GAMES + 2
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.DUCK_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x","hooked":-4}')
+    const cl = L.loadDuck()
+    out.clamp = cl.best === 99 && cl.paid === L.PAID_GAMES && cl.day === '' && cl.games === 0 && cl.hooked === 0
+    localStorage.setItem(L.DUCK_KEY, '<b>')
+    out.broken = L.loadDuck().best === 0
+    localStorage.removeItem(L.DUCK_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 fourteenth idea list #8: the Bottle Flip item - hold to
+// charge, let go to flip, land it standing up.
+test('Bottle Flip: shop + crafting, charge bar, landings, streak pays only past the best, saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'bottleFlip')
+    s.coins = 500
+    const had = inv.has('bottleFlip')
+    s.shop._act('buy', 'bottleFlip')
+    out.bought = !had && inv.has('bottleFlip') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'bottleFlip')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'bottleFlip', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .flip-canvas') && inv.has('bottleFlip')
+    const L = s.bottleFlip.lib
+    localStorage.removeItem(L.FLIP_KEY)
+    // The bar goes up, then back down.
+    out.bar = L.chargeAt(0) === 0 && Math.abs(L.chargeAt(L.CHARGE_S / 2) - 0.5) < 1e-9 && Math.abs(L.chargeAt(L.CHARGE_S) - 1) < 1e-9 && Math.abs(L.chargeAt(L.CHARGE_S * 1.5) - 0.5) < 1e-9
+    const mid = () => 0.5 // no wobble
+    out.one = L.flipWith(L.powerFor(1), mid).land === 'upright' && L.flipWith(L.powerFor(1), mid).counts === 1
+    out.two = L.flipWith(L.powerFor(2), mid).counts === 2
+    out.cap = L.flipWith(L.powerFor(1.5), mid).land === 'cap' && L.flipWith(L.powerFor(1.5), mid).counts === 3
+    out.fall = L.flipWith(L.powerFor(1.25), mid).land === 'fall'
+    out.soft = L.flipWith(0.1, mid).land === 'soft'
+    out.pay = L.payFor(5, 3) === 2 * L.NEW_BEST_COINS && L.payFor(2, 3) === 0
+    // Fair: letting go on time lands most; random power hardly ever.
+    let good = 0
+    let wild = 0
+    for (let i = 0; i < 1000; i++) {
+      if (L.flipWith(L.powerFor(1) + (Math.random() * 2 - 1) * 0.02).counts > 0) good++
+      if (L.flipWith(Math.random()).land === 'upright') wild++
+    }
+    out.fair = good > 650 && wild < 250
+    if (!out.fair) out.fair = JSON.stringify({ good, wild })
+    // Play it: hold, let go at the 1x mark.
+    const G = s.bottleFlip.last
+    const coins = s.coins
+    out.down = G.down() === true && G.holding
+    G.step(L.powerFor(1) * L.CHARGE_S)
+    const res = G.up()
+    out.flying = !!res && !!G.fly && !G.holding && G.down() === false
+    G.step(L.FLY_S + 0.01)
+    let v = L.loadFlip()
+    const okFirst = res.counts > 0
+    out.first = okFirst ? (G.streak === res.counts && v.best === res.counts && s.coins === coins + res.counts * L.NEW_BEST_COINS) : (G.streak === 0 && v.best === 0)
+    out.flips = v.flips === 1
+    // Rests, then can flip again.
+    G.step(L.REST_S + L.FALL_S + 0.01)
+    out.again = !G.rest && G.down() === true
+    G.up()
+    G.step(L.FLY_S + 0.01)
+    G.step(L.REST_S + L.FALL_S + 0.01)
+    // A fixed flip: no new best = no coins; then a fall resets the streak.
+    G.streak = 0
+    v = L.loadFlip()
+    const before = s.coins
+    v.best = 10
+    localStorage.setItem(L.FLIP_KEY, JSON.stringify(v))
+    G.flip(L.powerFor(1) + 0.001)
+    G.step(L.FLY_S + 0.01)
+    G.step(L.REST_S + L.FALL_S + 0.01)
+    out.noPay = s.coins === before || G.streak === 0
+    G.flip(L.powerFor(1.25))
+    G.step(L.FLY_S + 0.01)
+    out.reset = G.streak === 0 || L.loadFlip().flips >= 4
+    G.step(L.REST_S + L.FALL_S + 0.01)
+    // Space holds and lets go too.
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.keyDown = G.holding
+    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }))
+    out.keyUp = !G.holding && !!G.fly
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.FLIP_KEY, '{"best":1e9,"paid":99,"day":5,"flips":"x","caps":-4,"upright":2.7}')
+    const cl = L.loadFlip()
+    out.clamp = cl.best === 999 && cl.paid === L.PAID_CAPS && cl.day === '' && cl.flips === 0 && cl.caps === 0 && cl.upright === 2
+    localStorage.setItem(L.FLIP_KEY, '<b>')
+    out.broken = L.loadFlip().best === 0
+    localStorage.removeItem(L.FLIP_KEY)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
