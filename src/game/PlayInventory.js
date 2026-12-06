@@ -28,6 +28,7 @@
 import { MagicEightBall } from './MagicEightBall.js'
 import { YoYo } from './YoYo.js'
 import { Kaleidoscope } from './Kaleidoscope.js'
+import { SlidingPuzzle } from './SlidingPuzzle.js'
 import { SnowGlobe } from './SnowGlobe.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
@@ -159,6 +160,9 @@ export const ITEMS = {
   // Kaleidoscope (Kaleidoscope.js, 2026-12-06): held + click = the world
   // as a turning mirror pattern; never used up.
   kaleidoscope: { key: 'invKaleido', kaleido: true },
+  // Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): held + click = slide
+  // the tiles back into a zombie picture; never used up.
+  slidePuzzle: { key: 'invSlidePuzzle', slidePz: true },
   // Snow Globe (SnowGlobe.js, 2026-12-06): held + click = shake it, or
   // set it down as decoration (Use picks it back up).
   snowGlobe: { key: 'invSnowGlobe', globe: true },
@@ -264,6 +268,7 @@ export const ICON_PIXELS = {
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
   yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
   kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
+  slidePuzzle: ['................', '.##############.', '.#vvvv#vvvv#dd#.', '.#vwvv#vrvv#dd#.', '.#vvvv#vvvv#dd#.', '.##############.', '.#gggg#vvvv#vv#.', '.#gmmg#vvvv#vv#.', '.#gggg#vvvv#vv#.', '.##############.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.##############.', '................', '................'],
   snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
@@ -639,6 +644,10 @@ export class PlayInventory {
       // Shake it, or set it down (SnowGlobe.js; made at the run's start).
       if (!s.snowGlobe) s.snowGlobe = new SnowGlobe(s)
       return !!s.snowGlobe.open()
+    } else if (def?.slidePz) {
+      // Slide the tiles back - never used up (SlidingPuzzle.js).
+      if (!s.slidePuzzle) s.slidePuzzle = new SlidingPuzzle(s)
+      return !!s.slidePuzzle.open()
     } else if (def?.kaleido) {
       // The world as a mirror pattern - never used up (Kaleidoscope.js).
       if (!s.kaleido) s.kaleido = new Kaleidoscope(s)
@@ -844,6 +853,7 @@ export class PlayInventory {
     if (item.eightBall) return t('invTip8Ball')
     if (item.yoyo) return t('invTipYoyo')
     if (item.kaleido) return t('invTipKaleido')
+    if (item.slidePz) return t('invTipSlidePuzzle')
     if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')

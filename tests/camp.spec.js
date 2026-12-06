@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, 2026-12-06).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 54 : 53)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 55 : 54)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4432,6 +4432,196 @@ test('Cotton Candy: squeezed in at camp, speed winds fluff, too fast flies off, 
     localStorage.setItem(L.CANDY_KEY, '<b>')
     out.broken = L.loadCandy().best === 0
     localStorage.removeItem(L.CANDY_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 thirteenth idea list #7: the Sliding Puzzle item - slide the
+// tiles back into a zombie picture; fewer moves = more coins.
+test('Sliding Puzzle: shop + crafting, slide rules, always solvable, coins by moves, daily cap, saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'slidePuzzle')
+    s.coins = 500
+    const had = inv.has('slidePuzzle')
+    s.shop._act('buy', 'slidePuzzle')
+    out.bought = !had && inv.has('slidePuzzle') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'slidePuzzle')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'slidePuzzle', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .slide-canvas') && inv.has('slidePuzzle')
+    const L = s.slidePuzzle.lib
+    localStorage.removeItem(L.SLIDE_KEY)
+    // Rules on a solved board: the gap is bottom-right.
+    const P = { tiles: L.solvedTiles(), moves: 0, done: false }
+    out.solvedStart = L.isSolved(P) && L.gapCell(P) === 8
+    out.canSlide = L.canSlide(P, 7) && L.canSlide(P, 2) && L.canSlide(P, 6) && !L.canSlide(P, 0) && !L.canSlide(P, 8)
+    // Sliding a whole row: 2 tiles move.
+    out.row = L.slide(P, 6) === 2 && P.moves === 2 && L.gapCell(P) === 6 && P.tiles[7] === 6 && P.tiles[8] === 7
+    out.back = L.slide(P, 8) === 2 && L.isSolved(P) && P.done === true
+    const Q = { tiles: L.solvedTiles(), moves: 0, done: false }
+    out.dirs = L.cellFor(Q, 'down') === 5 && L.cellFor(Q, 'right') === 7 && L.cellFor(Q, 'up') === -1 && L.cellFor(Q, 'left') === -1
+    // Shuffled puzzles are never solved, always solvable (even inversions), moves 0.
+    let ok = true
+    for (let i = 0; i < 40; i++) {
+      const Z = L.newPuzzle()
+      const tl = Z.tiles.filter((x) => x !== L.GAP)
+      let inv2 = 0
+      for (let a = 0; a < tl.length; a++) for (let b = a + 1; b < tl.length; b++) if (tl[a] > tl[b]) inv2++
+      if (L.isSolved(Z) || Z.moves !== 0 || inv2 % 2 !== 0 || new Set(Z.tiles).size !== 9) ok = false
+    }
+    out.shuffle = ok
+    // Fewer moves = more coins.
+    out.tiers = L.coinsFor(20) > L.coinsFor(45) && L.coinsFor(45) > L.coinsFor(70) && L.coinsFor(70) > L.coinsFor(500) && L.coinsFor(500) === L.MIN_COINS
+    // The real pop-up: solve it by undoing the shuffle, pays, saves.
+    const G = s.slidePuzzle.last
+    G.P = { tiles: L.solvedTiles(), moves: 0, done: false }
+    L.slide(G.P, 5)
+    G.P.moves = 0
+    const coins = s.coins
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', bubbles: true }))
+    let v = L.loadSlide()
+    out.solve = G.P.done && G.P.moves === 1 && G.paid === L.coinsFor(1) && s.coins === coins + L.coinsFor(1) && v.best === 1 && v.solved === 1 && v.paid === 1
+    G.step(1)
+    G.draw()
+    const cv = document.querySelector('#camp-screen .slide-canvas')
+    out.drawn = cv.getContext('2d').getImageData(150, 200, 1, 1).data[3] > 0
+    // Daily cap: after PAID_SOLVES, no more coins.
+    for (let i = 0; i < L.PAID_SOLVES; i++) {
+      G.again()
+      G.P = { tiles: L.solvedTiles(), moves: 0, done: false }
+      L.slide(G.P, 7)
+      G.P.moves = 0
+      G.key('left')
+    }
+    v = L.loadSlide()
+    out.cap = v.paid === L.PAID_SOLVES && v.solved === L.PAID_SOLVES + 1 && G.paid === L.coinsFor(1) * L.PAID_SOLVES
+    // A tap on a tile slides it; New puzzle shuffles.
+    G.again()
+    out.again = !G.P.done && !L.isSolved(G.P) && G.P.moves === 0
+    const tap = ['up', 'down', 'left', 'right'].map((d) => L.cellFor(G.P, d)).find((c) => c >= 0)
+    out.tap = G.tap(tap) === 1 && G.P.moves === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.SLIDE_KEY, '{"best":1e9,"paid":99,"day":5,"solved":"x"}')
+    const cl = L.loadSlide()
+    out.clamp = cl.best === 9999 && cl.paid === L.PAID_SOLVES && cl.day === '' && cl.solved === 0
+    localStorage.setItem(L.SLIDE_KEY, '<b>')
+    out.broken = L.loadSlide().best === 0
+    localStorage.removeItem(L.SLIDE_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 thirteenth idea list #8: the Spirograph table at camp - turn the
+// gear to draw looping patterns; keep your best one.
+test('Spirograph: squeezed in at camp, gear draws and closes, Custom pickers, pays, Keep saves to the easel', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.spiro; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.spiro
+    const L = T.lib
+    localStorage.removeItem(L.SPIRO_KEY)
+    const out = { built: !!T?.group }
+    // Not on top of another booth (Cotton Candy included).
+    const mid = T._mid()
+    const others = s.camp.taken.filter((o) => o.x !== T.spot.x || o.z !== T.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) >= 1.5)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: T.spot, near: others.filter((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) < 2.5) })
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    // The maths: loops, the pen comes back to its start.
+    out.loops = L.loopsOf(24) === 1 && L.loopsOf(42) === 7 && L.loopsOf(60) === 5
+    const p0 = L.penAt(42, 0.55, 0)
+    const p1 = L.penAt(42, 0.55, L.endOf(42))
+    out.closes = Math.hypot(p0.x - p1.x, p0.y - p1.y) < 0.01
+    // Holding Turn rolls faster; letting go stops it; it stops at the end.
+    const S = L.newSpiro(24)
+    S.held = true
+    let what = null
+    for (let i = 0; i < 30 * 5 && !what; i++) what = L.stepSpiro(S, 1 / 30)
+    out.turns = what === 'done' && L.isDone(L.cur(S)) && S.w <= L.MAX_W
+    out.stops = L.turnBy(S, 1) === null && L.cur(S).a === L.endOf(24)
+    S.held = false
+    L.stepSpiro(S, 0.1)
+    out.letGo = S.w === 0
+    // A new pen after drawing = a new layer on top; before drawing = swap.
+    out.layer = L.setPen(S, { g: 60 }) && S.layers.length === 2 && L.cur(S).g === 60 && L.cur(S).a === 0
+    out.swap = L.setPen(S, { c: '#00FF00' }) && S.layers.length === 2 && L.cur(S).c === '#00ff00'
+    for (let i = 0; i < 20; i++) { L.turnBy(S, 0.5); L.setPen(S, { h: 0.3 + (i % 5) / 10 }) }
+    out.full = S.layers.length === L.MAX_LAYERS && L.setPen(S, { g: 30 }) === (L.cur(S).a === 0)
+    // Custom values are clamped.
+    out.custom = L.cleanGear(5) === L.GEAR_MIN && L.cleanGear(500) === L.GEAR_MAX && L.cleanGear('x') === L.GEARS[3] && L.cleanHole(2) === L.HOLE_MAX && L.cleanColor('red') === L.COLORS[0]
+    // Open it and draw.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .spiro-canvas')
+    const G = T.last
+    const coins = s.coins
+    const btns = [...document.querySelectorAll('#camp-screen .spiro-row .camp-screen-btn')]
+    out.buttons = btns.length === 6
+    // The gear button cycles presets, then Custom shows its box.
+    const gearIn = document.querySelector('#camp-screen .spiro-input')
+    for (let i = 0; i < L.GEARS.length - 3; i++) btns[0].click()
+    out.customBox = gearIn.style.display !== 'none'
+    gearIn.value = '200'
+    gearIn.dispatchEvent(new Event('change'))
+    out.customGear = gearIn.value === String(L.GEAR_MAX) && L.cur(G.S).g === L.GEAR_MAX
+    btns[0].click()
+    out.backToPreset = gearIn.style.display === 'none' && L.cur(G.S).g === L.GEARS[0]
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = G.S.held === true
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }))
+    out.spaceUp = G.S.held === false
+    G.turn(L.endOf(L.GEARS[0]) + 1)
+    let v = L.loadSpiro()
+    out.paid = G.paid === L.SPIRO_COINS && s.coins === coins + L.SPIRO_COINS && v.paid === 1 && v.made === 1
+    G.draw()
+    const cv = document.querySelector('#camp-screen .spiro-canvas')
+    out.drawn = cv.getContext('2d').getImageData(5, 5, 1, 1).data[3] > 0
+    // Keep: saved, and the easel shows it.
+    out.keep = G.keep() === true && L.loadSpiro().kept.length === 1 && L.loadSpiro().kept[0].g === L.GEARS[0]
+    // Daily cap.
+    for (let i = 0; i < L.PAID_PATTERNS + 1; i++) {
+      G.pen({ g: 24, c: L.COLORS[i % 3 + 1] })
+      G.turn(10)
+    }
+    v = L.loadSpiro()
+    out.cap = v.paid === L.PAID_PATTERNS && G.paid === L.SPIRO_COINS * L.PAID_PATTERNS
+    G.clear()
+    out.clear = G.S.layers.length === 1 && L.cur(G.S).a === 0
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Opening again starts from the kept drawing.
+    T.use()
+    out.reopen = T.last.S.layers.length === 2 && T.last.S.layers[0].a > 0
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    // Untrusted save.
+    localStorage.setItem(L.SPIRO_KEY, JSON.stringify({ kept: [{ g: 1e9, h: -3, c: '<b>', a: 1e9 }, 'x', null], made: 'x', paid: 99, day: 5 }))
+    const cl = L.loadSpiro()
+    out.clamp = cl.kept.length === 1 && cl.kept[0].g === L.GEAR_MAX && cl.kept[0].h === L.HOLE_MIN && cl.kept[0].c === L.COLORS[0] && cl.kept[0].a === L.endOf(L.GEAR_MAX) && cl.made === 0 && cl.paid === L.PAID_PATTERNS && cl.day === ''
+    localStorage.setItem(L.SPIRO_KEY, '<b>')
+    out.broken = L.loadSpiro().kept.length === 0
+    localStorage.removeItem(L.SPIRO_KEY)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
