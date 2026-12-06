@@ -7162,7 +7162,7 @@ test('Conga Line', async ({ page }) => {
     P.apply(snap.x)
     out.snap = JSON.stringify(P.dancers.map((d) => [d.o === 'me' ? pm.myId : d.o, Math.round(d.x * 10), Math.round(d.z * 10)])) === want.replaceAll('"me"', `"${pm.myId}"`)
     P.apply({ cl: ['<b>'], co: [0, 'x'], cx: [99999, 1], cz: [0, 'y'] })
-    out.badSnap = P.dancers.length === 1 && P.dancers[0].o === '' && P.dancers[0].x === L.FLOOR
+    out.badSnap = P.dancers.length === 1 && P.dancers[0].o === '' && P.dancers[0].x === L.FLOOR + 1
     P.apply(snap.x)
     // Time up: the longest line wins.
     for (const id of Object.keys(pm.score)) pm.score[id] = 0

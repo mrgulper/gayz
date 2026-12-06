@@ -1870,10 +1870,15 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     g._showHomepageToast = (msg) => { toasts.push(msg); realToast(msg) }
     const people = { A: { coins: 0, skins: { lilac: 1, robo: 1 }, name: 'Ann' }, B: { coins: 1000, skins: {}, name: 'Ben' }, C: { coins: 1000, skins: {}, name: 'Carl' } }
     let who = null
+    // Pinned: on a slow CI machine the real sign-in answer (no account)
+    // lands mid-test and wiped a plain `g._cloudUid = ...`, so Ben's bid
+    // got "sign in first" and never landed (2026-12-06).
+    let fakeUid = null
+    Object.defineProperty(g, '_cloudUid', { get: () => fakeUid, set: () => {}, configurable: true })
     const as = (w) => {
       if (who) { people[who].coins = g.coins; people[who].skins = g.charSkins }
       who = w
-      g._cloudUid = `uid${w}`
+      fakeUid = `uid${w}`
       g.settings.nickname = people[w].name
       g.coins = people[w].coins
       g.charSkins = people[w].skins
@@ -1926,6 +1931,7 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
     const beforebenAfterBid = g.coins
     await action(() => g.coins !== beforebenAfterBid)
     out.benAfterBid = g.coins
+    out.bidToasts = toasts.slice(-3)
     out.benTag = card(id)?.querySelector('.auction-tag')?.textContent
     card(id).click()
     out.benLeadToast = toasts.at(-1)
@@ -2005,7 +2011,7 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
   expect(r.buyHidden).toBe('none')
   expect(r.cards).toBe(1)
   expect(r.clamped).toBe(100)
-  expect(r.benAfterBid).toBe(850)
+  expect(r.benAfterBid, `toasts: ${JSON.stringify(r.bidToasts)}`).toBe(850)
   expect(r.benTag).toBe('You lead')
   expect(r.benLeadToast).toContain('top bidder')
   expect(r.dialogAfterLeadClick).toBe('none')

@@ -560,7 +560,9 @@ export class PartyConga {
     if (!d || !Array.isArray(d.cx) || !Array.isArray(d.cz) || !Array.isArray(d.co)) return
     const n = Math.min(DANCERS, d.cx.length, d.cz.length, d.co.length)
     const cl = Array.isArray(d.cl) ? d.cl.map((id) => (typeof id === 'string' && ID_RE.test(id) ? id : '')) : []
-    const lim = FLOOR * 10
+    // Up to the glass rail: a line follows its leader's path, which can
+    // run past the last floor block (clamping at FLOOR made them jump).
+    const lim = (FLOOR + 1) * 10
     const out = []
     const k = new Map()
     for (let i = 0; i < n; i++) {

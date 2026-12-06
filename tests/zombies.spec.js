@@ -1139,7 +1139,15 @@ test('Stone Skipping: face water, Use skips a stone, best kept', async ({ page }
     out.dryPrompt = document.getElementById('play-skip-prompt')?.style.display === 'flex'
     out.dryUse = sk.use()
     // A moat of water round me, 3-14 blocks out, whichever way I face.
+    // Wait until I've landed first: on a slow CI machine I was still
+    // dropping onto the start, so the moat was built at the wrong height
+    // (no prompt, or the stone hit "shore" with 0 skips) (2026-12-06).
     const p = s.bm.tryMode.pos
+    for (let i = 0, still = 0, y = p.y; i < 80 && still < 3; i++) {
+      await frames(1)
+      still = Math.abs(p.y - y) < 0.001 ? still + 1 : 0
+      y = p.y
+    }
     const px = Math.floor(p.x)
     const pz = Math.floor(p.z)
     const py = Math.round(p.y)
