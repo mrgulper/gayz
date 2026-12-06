@@ -243,6 +243,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-water-balloon-label': 'topBarModeWaterBalloon',
   'game-mode-stilt-race-label': 'topBarModeStiltRace',
   'game-mode-leapfrog-label': 'topBarModeLeapfrogRelay',
+  'game-mode-hot-air-race-label': 'topBarModeHotAirRace',
   'game-mode-pie-fight-label': 'topBarModePieFight',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',

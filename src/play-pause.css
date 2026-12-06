@@ -2516,3 +2516,15 @@ body.play-photo #stilt-hud { display: none !important; }
 #camp-screen .m8-canvas { width: 220px; height: 220px; max-height: 38vh; aspect-ratio: 1; cursor: pointer; touch-action: none; }
 #camp-screen .m8-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .m8-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* Yo-Yo (YoYo.js, 2026-12-05). */
+#camp-screen .yoyo-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .yoyo-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Hot Air Balloon Race (PartyHotAir.js): one row per wind layer (top = highest), its arrow (up = toward the finish), and a dot for my height. */
+#hotair-hud { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); width: 76px; height: 220px; z-index: 16; pointer-events: none; display: none; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 10px; box-sizing: border-box; padding: 4px; font: bold 14px system-ui, sans-serif; color: #fff; }
+#hotair-hud .ha-layer { display: flex; align-items: center; justify-content: center; height: 20%; border-bottom: 1px dashed rgba(255, 255, 255, 0.25); box-sizing: border-box; }
+#hotair-hud .ha-layer:last-of-type { border-bottom: 0; }
+#hotair-hud .ha-best { color: #8fd16a; }
+#hotair-hud .ha-back { color: #ff8a7a; }
+#hotair-hud .ha-me { position: absolute; left: -9px; width: 14px; height: 14px; margin-bottom: -7px; border-radius: 50%; background: #ffd23f; border: 2px solid rgba(0, 0, 0, 0.6); box-sizing: border-box; }
+body.touch-play-on #hotair-hud { top: 34%; height: 180px; width: 66px; font-size: 12px; }
+body.play-photo #hotair-hud { display: none !important; }

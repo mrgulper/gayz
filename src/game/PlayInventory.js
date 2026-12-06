@@ -26,6 +26,7 @@
 // phones) locks it: a lock shows on its corner and it can't be dropped.
 // Guns are never dropped (you carry just the one).
 import { MagicEightBall } from './MagicEightBall.js'
+import { YoYo } from './YoYo.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
@@ -150,6 +151,9 @@ export const ITEMS = {
   // Magic 8-Ball (MagicEightBall.js, 2026-12-05): held + click = ask it
   // something; never used up.
   magic8Ball: { key: 'inv8Ball', eightBall: true },
+  // Yo-Yo (YoYo.js, 2026-12-05): held + click = throw it and do tricks;
+  // never used up.
+  yoyo: { key: 'invYoyo', yoyo: true },
   // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
   // card; a lesson eats one.
   petBiscuit: { key: 'invPetBiscuit', biscuit: true },
@@ -250,6 +254,7 @@ export const ICON_PIXELS = {
   marshmallow: ['................', '................', '.....######.....', '....#wwwwwa#....', '....#wwwwwa#....', '....#wwwwwa#....', '....#aaaaaa#.k..', '.....######.k...', '...........k....', '..........k.....', '.........k......', '........k.......', '.......k........', '......k.........', '.....k..........', '................'],
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
+  yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
@@ -620,6 +625,10 @@ export class PlayInventory {
     } else if (def?.biscuit) {
       // The Tricks card; a lesson takes the biscuit (PetTricks.js).
       return !!s.petTricks?.open()
+    } else if (def?.yoyo) {
+      // Throw it and do tricks - never used up (YoYo.js).
+      if (!s.yoyo) s.yoyo = new YoYo(s)
+      return !!s.yoyo.open()
     } else if (def?.eightBall) {
       // Ask it something - never used up (MagicEightBall.js).
       if (!s.eightBall) s.eightBall = new MagicEightBall(s)
@@ -815,6 +824,7 @@ export class PlayInventory {
     if (item.goggles) return t('invTipGoggles')
     if (item.frisbee) return t('invTipFrisbee')
     if (item.eightBall) return t('invTip8Ball')
+    if (item.yoyo) return t('invTipYoyo')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')
     if (item.bugJar) return t('invTipBugJar')
