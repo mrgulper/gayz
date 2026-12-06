@@ -2505,3 +2505,6 @@ body.play-photo #rgl-glow { display: none !important; }
 #stilt-hud.st-gone .st-fig { opacity: 0.25; }
 body.touch-play-on #stilt-hud { bottom: 280px; }
 body.play-photo #stilt-hud { display: none !important; }
+#camp-screen .pusher-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
+#camp-screen .pusher-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .pusher-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }

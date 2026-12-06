@@ -3853,3 +3853,107 @@ test('Juggling: toss falling balls, drops cost lives, more balls join, game pays
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 twelfth idea list #5: the camp Coin Pusher - drop tokens in
+// front of a sliding shelf to push coins and gems over the edge.
+test('Coin Pusher: the shelf pushes the pile, coins fall off the edge and score, game pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.pusher; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.pusher
+    const L = T.lib
+    localStorage.removeItem(L.PUSHER_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    const z0 = T.shelf.position.z
+    for (let i = 0; i < 20; i++) T.update(0.05)
+    out.shelfMoves = T.shelf.position.z !== z0
+    // The rules: the shelf goes in and out; a fresh bed is settled (nothing overlaps much, all on the bed).
+    out.shelf = Math.abs(L.pusherAt(0) - L.PUSH_A) < 0.01 && Math.abs(L.pusherAt(1.2) - L.PUSH_B) < 0.01
+    const P = L.newBed()
+    out.bed = P.coins.length > 40 && P.score === 0 && P.coins.every((c) => c.y <= L.EDGE_Y && c.x >= L.SIDE + c.r - 0.01 && c.x <= L.W - L.SIDE - c.r + 0.01)
+    out.prizes = P.coins.filter((c) => c.prize).length === 2
+    out.aim = L.clampAim(-50) === L.SIDE + L.COIN_R && L.clampAim(999) === L.W - L.SIDE - L.COIN_R
+    // A coin in front of the shelf gets shoved forward.
+    const E = { coins: [], tm: 0, score: 0, won: 0, prizes: 0 }
+    const c = L.dropCoin(E, 150)
+    const y0 = c.y
+    for (let i = 0; i < 60; i++) L.stepBed(E, 1 / 60)
+    out.shoved = c.y > y0 + 20
+    // Two overlapping coins are pushed apart.
+    const O = { coins: [{ x: 150, y: 220, r: L.COIN_R, prize: 0 }, { x: 152, y: 222, r: L.COIN_R, prize: 0 }], tm: 0, score: 0, won: 0, prizes: 0 }
+    L.stepBed(O, 1 / 60)
+    out.apart = Math.hypot(O.coins[0].x - O.coins[1].x, O.coins[0].y - O.coins[1].y) > L.COIN_R * 2 - 0.5
+    // Past the edge = falls and scores: a coin 1, a gem PRIZE_PTS.
+    const F = { coins: [{ x: 150, y: L.EDGE_Y + 2, r: L.COIN_R, prize: 0 }, { x: 100, y: L.EDGE_Y + 3, r: L.PRIZE_R, prize: 1 }], tm: 0, score: 0, won: 0, prizes: 0 }
+    const fell = L.stepBed(F, 1 / 60)
+    out.falls = fell.length === 2 && F.score === 1 + L.PRIZE_PTS && F.prizes === 1 && !F.coins.length
+    // Fairness: tokens really push coins off; the coin score is reachable, not certain.
+    let good = 0
+    let total = 0
+    for (let i = 0; i < 8; i++) {
+      const sc = L.simGame(true)
+      total += sc
+      if (sc >= L.GOOD_SCORE) good++
+    }
+    out.fair = total / 8 > 5 && good < 8
+    // Open it and play.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .pusher-canvas')
+    const G = T.last
+    out.drop = G.setAim(120) && G.drop() === true && G.left === L.TOKENS - 1
+    out.gap = G.drop() === false
+    for (let i = 0; i < 30; i++) G.step(0.02)
+    out.landed = !G.falling.length
+    // Every 5th token brings a gem.
+    let gemSeen = false
+    for (let k = 0; k < 4; k++) {
+      G.lastDrop = -9
+      G.drop()
+      if (G.falling.some((f) => f.prize)) gemSeen = true
+    }
+    out.gem = gemSeen && G.dropped === 5
+    const coins = s.coins
+    G.left = 0
+    G.lastDrop = -9
+    for (let i = 0; i < 400 && G.phase !== 'done'; i++) G.step(0.02)
+    G.P.score = Math.max(G.P.score, 0)
+    out.settled = G.phase === 'done'
+    // A win: force a good score on a fresh game.
+    G.again()
+    out.again = G.phase === 'play' && G.left === L.TOKENS && G.P.score === 0
+    G.left = 0
+    G.P.score = L.GOOD_SCORE
+    for (let i = 0; i < 400 && G.phase !== 'done'; i++) G.step(0.02)
+    let v = L.loadPusher()
+    out.win = G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins && v.best >= L.GOOD_SCORE && v.games === 2 && v.paid === 1
+    G.again()
+    G.left = 0
+    G.P.coins = []
+    for (let i = 0; i < 400 && G.phase !== 'done'; i++) G.step(0.02)
+    v = L.loadPusher()
+    out.lose = G.result === 'lose' && v.games === 3 && v.paid === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.PUSHER_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadPusher()
+    out.clamp = cl.best === 999 && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.PUSHER_KEY, '<b>')
+    out.broken = L.loadPusher().best === 0
+    localStorage.removeItem(L.PUSHER_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

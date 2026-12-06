@@ -6888,3 +6888,106 @@ test('Stilt Race', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Leapfrog Relay (2026-12-05, PartyLeapfrog.js): Red vs Blue; the one at
+// the back runs up to a crouching teammate, press in the green to leap;
+// too soon / too late = the team tumbles; first front over the line wins.
+test('Leapfrog Relay', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'leapfrogRelay'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies && P.teams === true
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    out.lines = !!P.lines.r && !!P.lines.b && P.lines.r.ids.length === P.lines.b.ids.length && P.lines.r.ids.length >= 3 && !!P.teamOf(pm.myId)
+    out.track = s.bm.getBlockAt(h.x, L.LF_Y, h.z) === 'whiteconcrete' && P.protects(h.x, L.LF_Y + 2, h.z - 5) && !s.placeBlockAt(h.x, L.LF_Y + 2, h.z - 5, 'oakplanks')
+    out.still = P.speed() === 0
+    // The rules.
+    out.judge = L.judge(0.3) === 'early' && L.judge(L.PERFECT) === 'perfect' && L.judge(L.PERFECT + 0.08) === 'good' && L.judge(0.95) === 'late'
+    out.faster = L.runTime(10) < L.runTime(0) && L.runTime(999) === L.RUN_MIN
+    const T = L.newTeam(['a', 'b', 'c'])
+    out.start = L.jumper(T) === 'a' && L.target(T) === 'b' && T.front === 2 * L.GAP && L.spotIn(T, 0) === 0
+    out.good = L.press(T, L.PERFECT, 1) === 'perfect' && T.over === 1 && T.streak === 2 && L.target(T) === 'c'
+    out.air = !L.canPress(T, 1.1) && L.jumperSpot(T, 1 + L.JUMP_S / 2).up > 0
+    const at = 1 + L.JUMP_S + 0.01
+    out.last = L.press(T, 0.7, at) === 'good' && L.jumper(T) === 'b' && T.ids[2] === 'a' && T.front === 3 * L.GAP && T.over === 0 && T.jumps === 2
+    out.flying = !!L.frontFlying(T, at + 0.05) && !L.frontFlying(T, at + L.JUMP_S + 0.05)
+    const t2 = at + L.JUMP_S + 0.01
+    out.tumble = L.press(T, 0.2, t2) === 'early' && T.streak === 0 && !L.canPress(T, t2 + 0.5) && L.canPress(T, t2 + L.STUMBLE_S + 0.01) && T.jumps === 2
+    out.progress = L.progress(T) === T.front
+    // Bots leap by themselves; the teams move along.
+    pm.left = 100
+    for (let i = 0; i < 400; i++) pm.update(0.05)
+    out.botsGo = P.lines.r.jumps + P.lines.b.jumps > 4
+    // My turn: put me at the back of my line and press in the green.
+    const mine = P.myLine()
+    const me = pm.myId
+    mine.ids = [me, ...mine.ids.filter((id) => id !== me)]
+    mine.over = 0
+    mine.stun = 0
+    mine.at = P.clock - L.PERFECT * L.runTime(mine.streak)
+    out.myRole = P.myRole() === 'jump'
+    const j0 = mine.jumps
+    P._lastTap = 0
+    const res = P.tap()
+    out.myLeap = (res === 'perfect' || res === 'good') && mine.jumps === j0 + 1
+    // No press while in the air.
+    P._lastTap = 0
+    out.noAir = P.tap() === null
+    P.draw(0.016)
+    out.card = document.getElementById('lf-card')?.style.display === ''
+    out.crouch = [...pm.bots.values()].some((b) => b.group && b.group.scale.y < 1)
+    // If I wait too long, I run into them.
+    mine.ids = [me, ...mine.ids.filter((id) => id !== me)]
+    mine.over = 0
+    mine.stun = 0
+    mine.at = P.clock - L.runTime(mine.streak) * 1.05
+    P.run(pm._people(), 0.01)
+    out.late = mine.res === 'late' && mine.stun > P.clock
+    // A guest's press: f<jumps>_<bar x1000>; wrong jump number or not the jumper = ignored.
+    const other = P.lines[P.teamOf(me) === 'r' ? 'b' : 'r']
+    const gid = L.jumper(other)
+    other.stun = 0
+    other.at = P.clock - 0.5
+    const oj = other.jumps
+    P.remoteHit({ id: `f${oj + 3}_740`, by: gid })
+    P.remoteHit({ id: `f${oj}_740`, by: other.ids[1] })
+    P.remoteHit({ id: 'fx_1', by: gid })
+    out.remoteIgnored = other.jumps === oj
+    P.remoteHit({ id: `f${oj}_740`, by: gid })
+    out.remote = other.jumps === oj + 1 && other.res === 'perfect'
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const n = P.lines.r.ids.length
+    const fr = P.lines.r.front
+    P.lines.r = null
+    P.apply(snap.x)
+    out.snap = P.lines.r?.ids.length === n && P.lines.r.front === fr
+    P.apply({ lr: '<b>,9,9', lb: 5 })
+    out.badSnap = P.lines.r === null && !!P.lines.b
+    P.apply(snap.x)
+    // First front over the line wins.
+    P.lines.b.front = L.LEN
+    P.run(pm._people(), 0.01)
+    out.win = pm.phase === 'end' && pm.winner === 'b'
+    P.events({ phase: 'play', round: pm.round })
+    P.draw(0.016)
+    out.cardHidden = document.getElementById('lf-card')?.style.display === 'none'
+    out.uncrouched = [...pm.bots.values()].every((b) => !b.group || b.group.scale.y === 1)
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
