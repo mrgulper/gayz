@@ -1927,7 +1927,7 @@ export class PartyDeathmatch {
     for (const [id, n] of Object.entries(this.assists)) as[out(id)] = n
     if (this.mapId === CUSTOM_MAP) this._shareArena()
     const aw = this._awardList()
-    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rk: this.ranked.snap(), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}), ...(this.karts.on ? { ka: this.karts.snap(out) } : {}) }
+    return { mp: this.mapId, ...(this._arenaRef && this.mapId === CUSTOM_MAP ? { ca: this._arenaRef } : {}), sp: [...this._safeIds()].map(out).join(','), ...(aw.length ? { aw: aw.map((a) => `${a.key},${out(a.id)},${a.v}`).join(';') } : {}), vr: this.mode, ot: this.overtime ? 1 : 0, vx: this.rules?.snap?.(out) || null, hp, de, kn: this.feedN, kf: this.feed.map((f) => `${f.n},${out(f.k)},${out(f.v)}`).join(';'), kw: this.feed.map((f) => f.w || '').join(';'), ka: this.feed.map((f) => (f.a || []).map(out).join('|')).join(';'), as, pg: this.ping.snap(out), bk: this.blocks.snap(), ks: this.streaks.snap(out), gk: this.hook.snap(out), mv: this.mapVote.snap(), ...this.power.snap(out), ...this.botChat.snap(out), rk: this.ranked.snap(), rm: this.roundMin, kt: this.killTarget, po: this.powerOn ? 1 : 0, tw: this.night.snap(), lo: this.loadout.snap(out), ...(this.machines.on ? { mx: this.machines.snap() } : {}), ...(this.karts.on ? { kq: this.karts.snap(out) } : {}) }
   }
 
   apply(d) {
@@ -1960,7 +1960,9 @@ export class PartyDeathmatch {
       this.night.apply(d.tw)
       this.loadout.apply(d.lo, ok)
       this.machines.apply(d.mx)
-      this.karts.apply(d.ka, ok)
+      // (Karts are `kq`: they used `ka` too until 2026-12-06 and wiped out
+      // the kill feed's assists whenever karts were on.)
+      this.karts.apply(d.kq, ok)
     }
     if (d.as && typeof d.as === 'object') this.assists = Object.fromEntries(Object.entries(d.as).filter(([id, n]) => ok(id) && Number.isFinite(n)))
     if (typeof d.kf === 'string') {
