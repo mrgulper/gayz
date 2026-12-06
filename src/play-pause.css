@@ -2539,3 +2539,14 @@ body.play-photo #hotair-hud { display: none !important; }
 /* Cotton Candy (CampCottonCandy.js, 2026-12-06): the bowl and a hold-to-spin button. */
 #camp-screen .candy-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: grab; touch-action: none; }
 #camp-screen .candy-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): the tiles and a New button. */
+#camp-screen .slide-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 340; cursor: pointer; touch-action: none; }
+#camp-screen .slide-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Spirograph (CampSpirograph.js, 2026-12-06): paper, pen pickers (each with Custom), Turn / Clear / Keep. */
+#camp-screen .spiro-canvas { width: 320px; max-width: 80vw; max-height: 42vh; aspect-ratio: 1; border-radius: 12px; cursor: grab; touch-action: none; }
+#camp-screen .spiro-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#camp-screen .spiro-row .camp-screen-btn { min-width: 96px; min-height: 44px; }
+#camp-screen .spiro-row .spiro-turn { min-width: 130px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .spiro-input { width: 76px; box-sizing: border-box; min-height: 40px; padding: 6px 12px; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; outline: none; }
+#camp-screen .spiro-input:focus { border-color: #ffd23f; }
+#camp-screen .spiro-color { width: 44px; height: 40px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: none; cursor: pointer; }

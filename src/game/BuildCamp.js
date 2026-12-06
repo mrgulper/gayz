@@ -68,6 +68,7 @@ import { CampJuggling } from './CampJuggling.js'
 import { CampCoinPusher } from './CampCoinPusher.js'
 import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
+import { CampSpirograph } from './CampSpirograph.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -257,6 +258,8 @@ export class BuildCamp {
     this.jacks = null
     this.candy?.dispose()
     this.candy = null
+    this.spiro?.dispose()
+    this.spiro = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -304,6 +307,8 @@ export class BuildCamp {
     if (this.jacks?.use()) return true
     // Cotton Candy (CampCottonCandy.js) - early too, for the same reason.
     if (this.candy?.use()) return true
+    // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
+    if (this.spiro?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -568,6 +573,10 @@ export class BuildCamp {
       this.candy = new CampCottonCandy(this)
       this.candy.build(taken)
       if (this.candy.spot) taken.push({ ...this.candy.spot, wide: 1 })
+      // The Spirograph table, squeezed in on one free block too (CampSpirograph.js, 2026-12-06).
+      this.spiro = new CampSpirograph(this)
+      this.spiro.build(taken)
+      if (this.spiro.spot) taken.push({ ...this.spiro.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -660,6 +669,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.candy.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Spirograph: its own prompt, early like Cotton Candy's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.spiro?.near()) {
+      const key = 'spiro'
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.spiro.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
