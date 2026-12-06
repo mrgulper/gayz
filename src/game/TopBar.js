@@ -84,6 +84,7 @@ const MODE_KEYS = {
   redLightGreenLight: 'topBarModeRedLightGreenLight',
   hulaHoop: 'topBarModeHulaHoop',
   waterBalloonToss: 'topBarModeWaterBalloon',
+  stiltRace: 'topBarModeStiltRace',
   pieFight: 'topBarModePieFight',
 }
 // The weather's sign before its name (clear shows a sun, or a moon at night).

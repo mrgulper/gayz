@@ -64,6 +64,7 @@ import { CampWobble } from './CampWobble.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
 import { CampPlinko } from './CampPlinko.js'
+import { CampJuggling } from './CampJuggling.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -245,6 +246,8 @@ export class BuildCamp {
     this.swing = null
     this.plinko?.dispose()
     this.plinko = null
+    this.juggle?.dispose()
+    this.juggle = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -342,6 +345,8 @@ export class BuildCamp {
     if (this.swing?.use()) return true
     // Plinko (CampPlinko.js).
     if (this.plinko?.use()) return true
+    // Juggling (CampJuggling.js).
+    if (this.juggle?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -532,6 +537,10 @@ export class BuildCamp {
       this.plinko = new CampPlinko(this)
       this.plinko.build(taken)
       if (this.plinko.spot) taken.push({ ...this.plinko.spot, wide: 1 })
+      // The Juggling stand, on one free block (CampJuggling.js, 2026-12-05).
+      this.juggle = new CampJuggling(this)
+      this.juggle.build(taken)
+      if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -568,6 +577,7 @@ export class BuildCamp {
     this.feeder?.update(dt)
     this.swing?.update(dt)
     this.plinko?.update(dt)
+    this.juggle?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -708,6 +718,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Juggling: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.juggle?.near()) {
+      const key = `jg${this.juggle.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.juggle.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
