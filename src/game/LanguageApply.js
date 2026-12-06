@@ -241,6 +241,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-red-light-label': 'topBarModeRedLightGreenLight',
   'game-mode-hula-hoop-label': 'topBarModeHulaHoop',
   'game-mode-water-balloon-label': 'topBarModeWaterBalloon',
+  'game-mode-stilt-race-label': 'topBarModeStiltRace',
   'game-mode-pie-fight-label': 'topBarModePieFight',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',

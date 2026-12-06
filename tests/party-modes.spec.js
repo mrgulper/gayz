@@ -6783,3 +6783,108 @@ test('Water Balloon Toss', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Stilt Race (2026-12-05, PartyStilts.js): walk on stilts; you tip by
+// yourself, strafe the way you lean to catch it; a fall = back to the last
+// striped line; first over the line wins.
+test('Stilt Race', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'stiltRace'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const Y = L.ST_Y
+    const h = pm.home
+    const bots = [...pm.bots.values()]
+    out.lanes = bots.length >= 3 && P.laneOf(pm.myId) >= 0 && bots.every((b) => P.laneOf(b.id) >= 0)
+    out.track = s.bm.getBlockAt(h.x, Y, h.z) === 'whiteconcrete' && ['redwool', 'whitewool'].includes(s.bm.getBlockAt(h.x, Y, h.z + 1 - L.CHECK)) && P.protects(h.x, Y + 2, h.z - 5) && !s.placeBlockAt(h.x, Y + 2, h.z - 5, 'oakplanks')
+    out.walks = P.speed() === 1
+    // The rules: doing nothing tips you over; stepping the way you lean saves you.
+    const still = L.newStilts()
+    let fell = false
+    for (let i = 0; i < 600 && !fell; i++) fell = L.stepStilts(still, 0.05, 4, 0) === 'fall'
+    out.tipsOver = fell && still.down > 0 && still.falls === 1
+    out.up = L.stepStilts(still, L.FALL_S + 0.1) === 'up' && still.lean === 0
+    const careful = L.newStilts()
+    let falls = 0
+    for (let i = 0; i < 1200; i++) {
+      const side = Math.abs(careful.lean) > 0.25 ? Math.sign(careful.lean) * 4.3 : 0
+      if (L.stepStilts(careful, 0.05, 4, side) === 'fall') falls++
+    }
+    out.balance = falls <= 1
+    // Strafing the wrong way tips you faster.
+    const wrong = L.newStilts()
+    wrong.lean = 0.2
+    L.stepStilts(wrong, 0.1, 0, -4)
+    const right = L.newStilts()
+    right.lean = 0.2
+    L.stepStilts(right, 0.1, 0, 4)
+    out.strafe = wrong.lean > right.lean
+    out.jump = (() => { const j = L.newStilts(); L.stepStilts(j, 0.01, 0, 0, true); return Math.abs(j.lv) >= L.JUMP_KICK * 0.9 })()
+    out.checkpoint = L.checkpoint(14) === 0 && L.checkpoint(L.CHECK + 3) === L.CHECK && L.checkpoint(99) === L.LEN - (L.LEN % L.CHECK)
+    // Me: walking forward counts; a fall sends me back to the line.
+    P.events({ phase: 'wait', round: pm.round })
+    const pos = s.bm.tryMode.pos
+    P._mine(0.05)
+    for (let i = 0; i < 10; i++) {
+      pos.z -= 3 * 0.05
+      P._mine(0.05)
+    }
+    out.mine = P._best > 1 && document.getElementById('stilt-hud')?.style.display === 'block'
+    P._best = L.CHECK + 2
+    pos.z = P.zAt(L.CHECK + 2)
+    P._last = null
+    P.me.lean = 0.99
+    P.me.lv = 2
+    P._mine(0.05)
+    P._mine(0.05)
+    out.myFall = P.me.down > 0 && Math.abs(pos.z - P.zAt(L.CHECK)) < 0.01 && P.speed() === 0
+    pm._run(0.05)
+    out.downSynced = P.down.has(pm.myId)
+    // Bots walk along by themselves.
+    pm.left = 100
+    for (let i = 0; i < 100; i++) pm.update(0.05)
+    out.bots = bots.some((b) => (pm.score[b.id] || 0) > 5)
+    P.draw(0.016)
+    out.poles = bots.every((b) => !b.group || P._poles.has(b.id))
+    // A guest's distance: k<blocks>, capped; junk ignored; never backwards.
+    pm.score[bots[0].id] = 0
+    P.remoteHit({ id: 'k7', by: bots[0].id })
+    P.remoteHit({ id: 'kx', by: bots[0].id })
+    out.remote = pm.score[bots[0].id] === 7
+    P.remoteHit({ id: 'k3', by: bots[0].id })
+    out.noBack = pm.score[bots[0].id] === 7
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const lanes = P.lanes.size
+    P.lanes.clear()
+    P.apply(snap.x)
+    out.snap = P.lanes.size === lanes
+    P.apply({ sl: { '<b>': 1, ok: 99 }, sd: 5 })
+    out.badSnap = P.lanes.size === 0
+    P.apply(snap.x)
+    // First over the line wins.
+    pm.score[bots[1].id] = L.LEN
+    P.run(pm._people(), 0.05)
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    P.events({ phase: 'play', round: pm.round })
+    out.hudHidden = document.getElementById('stilt-hud')?.style.display === 'none'
+    P.draw(0.016)
+    out.untilted = bots.every((b) => !b.group || b.group.rotation.z === 0)
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

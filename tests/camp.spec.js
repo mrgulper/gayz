@@ -3376,8 +3376,11 @@ test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls,
       out.botsPlayed = G.phase === 'pick' || G.phase === 'done'
     } else out.botsPlayed = true
     // A bot topples it -> I win coins.
+    // (A bot may already have toppled it above: count only this game.)
     G.again()
     const coins = s.coins
+    const paid0 = G.paid
+    const v0 = L.loadWobble()
     G.turn = 1
     G.phase = 'bot'
     // A row of two side blocks: pulling one leaves a lone side block.
@@ -3385,16 +3388,16 @@ test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls,
     G.pick = [0, 0]
     G.botT = 0
     G.step(0.05)
-    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid - paid0 === L.WIN_COINS && s.coins > coins
     let v = L.loadWobble()
-    out.saved = v.wins === 1 && v.games === 1 && v.paid === 1
+    out.saved = v.wins === v0.wins + 1 && v.games === v0.games + 1 && v.paid === v0.paid + 1
     // I topple it -> I lose.
     G.again()
     G.tower.rows[0] = [true, false, true]
     G.pickMe(0, 0)
     out.lose = G.pullMe(1) === 'fall' && G.result === 'lose' && G.phase === 'done'
     v = L.loadWobble()
-    out.saved2 = v.wins === 1 && v.games === 2 && v.best >= 1
+    out.saved2 = v.wins === v0.wins + 1 && v.games === v0.games + 2 && v.best >= 1
     document.querySelector('#camp-screen .camp-screen-x')?.click()
     out.closed = !document.getElementById('camp-screen')
     // Untrusted save: clamped, junk = 0.
@@ -3761,5 +3764,92 @@ test('Plinko: chips bounce through the pegs into slots, 5 chips score and pay, s
   console.log('plinko coin games (best aim):', goodRate)
   expect(goodRate).toBeGreaterThan(0.15)
   expect(goodRate).toBeLessThan(0.9)
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-05 twelfth idea list #3: the camp Juggling stand - tap each
+// falling ball to toss it back up; more balls join as you go.
+test('Juggling: toss falling balls, drops cost lives, more balls join, game pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.juggle; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.juggle
+    const L = T.lib
+    localStorage.removeItem(L.JUGGLE_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    for (let i = 0; i < 20; i++) T.update(0.05)
+    // The rules: balls drop in, can be tossed only falling + below the line.
+    const J = L.newJuggle()
+    out.start = J.balls.length === L.START_BALLS && J.lives === L.LIVES
+    out.noEarly = L.tossLowest(J) === null && J.fumble > 0
+    for (let i = 0; i < 60 && !J.balls.some((b) => L.canToss(b)); i++) L.stepJuggle(J, 0.05)
+    J.fumble = L.FUMBLE_S
+    out.fumbleBlocks = L.tossLowest(J) === null
+    J.fumble = 0
+    const low = J.balls.find((b) => L.canToss(b))
+    out.tossable = !!low
+    if (low) {
+      const tb = L.tossAt(J, low.x + 5, low.y)
+      out.tap = tb === low && low.vy < 0 && J.score === 1
+      out.tapMiss = L.tossAt(J, -100, -100) === null && J.fumble === 0
+    }
+    // Every ADD_EVERY tosses one more ball, up to MAX_BALLS.
+    const K = L.newJuggle()
+    for (let i = 0; i < L.ADD_EVERY * 10; i++) L.toss(K, K.balls[0])
+    out.more = K.balls.length === L.MAX_BALLS
+    // A ball on the floor costs a life; no lives = over.
+    const D = L.newJuggle()
+    let drops = 0
+    for (let i = 0; i < 2000 && !D.over; i++) drops += L.stepJuggle(D, 0.02)
+    out.over = D.over && D.lives === 0 && drops >= L.LIVES
+    // Fairness: a careful player (sim) usually reaches the coin score; a sloppy one less.
+    let good = 0
+    let sloppy = 0
+    for (let i = 0; i < 60; i++) {
+      if (L.simGame(60, 0.05) >= L.GOOD_SCORE) good++
+      if (L.simGame(60, 0.3) >= L.GOOD_SCORE) sloppy++
+    }
+    out.fair = good > 15 && good < 60 && sloppy < good
+    // Open it and play.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .juggle-canvas')
+    const G = T.last
+    for (let i = 0; i < 200 && !G.J.balls.some((b) => L.canToss(b)); i++) G.step(0.02)
+    out.press = G.press() === true && G.J.score === 1
+    const coins = s.coins
+    G.J.score = L.GOOD_SCORE
+    G.J.lives = 1
+    for (let i = 0; i < 3000 && G.phase === 'play'; i++) G.step(0.02)
+    let v = L.loadJuggle()
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins && v.best >= L.GOOD_SCORE && v.games === 1 && v.paid === 1
+    G.press()
+    out.again = G.phase === 'play' && G.J.score === 0 && G.J.lives === L.LIVES
+    G.J.lives = 1
+    for (let i = 0; i < 3000 && G.phase === 'play'; i++) G.step(0.02)
+    v = L.loadJuggle()
+    out.lose = G.result === 'lose' && v.games === 2 && v.paid === 1 && v.best >= L.GOOD_SCORE
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.JUGGLE_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadJuggle()
+    out.clamp = cl.best === 9999 && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.JUGGLE_KEY, '<b>')
+    out.broken = L.loadJuggle().best === 0
+    localStorage.removeItem(L.JUGGLE_KEY)
+    return out
+  })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
