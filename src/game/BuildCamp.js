@@ -63,6 +63,7 @@ import { CampTops } from './CampTops.js'
 import { CampWobble } from './CampWobble.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
+import { CampPlinko } from './CampPlinko.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -242,6 +243,8 @@ export class BuildCamp {
     this.feeder = null
     this.swing?.dispose()
     this.swing = null
+    this.plinko?.dispose()
+    this.plinko = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -337,6 +340,8 @@ export class BuildCamp {
     if (this.feeder?.use()) return true
     // Tire Swing (CampTireSwing.js).
     if (this.swing?.use()) return true
+    // Plinko (CampPlinko.js).
+    if (this.plinko?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -523,6 +528,10 @@ export class BuildCamp {
       this.swing = new CampTireSwing(this)
       this.swing.build(taken)
       if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
+      // Plinko, an upright peg board on one free block (CampPlinko.js, 2026-12-05).
+      this.plinko = new CampPlinko(this)
+      this.plinko.build(taken)
+      if (this.plinko.spot) taken.push({ ...this.plinko.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -558,6 +567,7 @@ export class BuildCamp {
     this.wobble?.update(dt)
     this.feeder?.update(dt)
     this.swing?.update(dt)
+    this.plinko?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -698,6 +708,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Plinko: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.plinko?.near()) {
+      const key = `plk${this.plinko.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.plinko.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

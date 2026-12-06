@@ -3647,3 +3647,119 @@ test('Tire Swing: pumping at the end grows the swing, letting go flies to the ba
   expect(goodRate).toBeLessThan(0.98)
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-05 twelfth idea list #1: the camp Plinko board - drop a chip
+// through the pegs into prize slots.
+test('Plinko: chips bounce through the pegs into slots, 5 chips score and pay, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.plinko; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.plinko
+    const L = T.lib
+    localStorage.removeItem(L.PLINKO_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    // The demo chip bounces down the 3D board.
+    for (let i = 0; i < 200; i++) T.update(0.05)
+    out.demo = true
+    // Every drop ends in a slot (never stuck), inside the walls.
+    let bad = 0
+    const hist = new Array(L.SLOTS).fill(0)
+    for (let i = 0; i < 300; i++) {
+      const sl = L.dropChip(L.CHIP_R + Math.random() * (L.W - 2 * L.CHIP_R))
+      if (!(sl >= 0 && sl < L.SLOTS)) bad++
+      else hist[sl]++
+    }
+    out.allLand = bad === 0
+    out.spread = hist.filter((n) => n > 0).length >= 7
+    // Aiming matters: dropped in the middle lands near the middle more than at the edge.
+    let midHits = 0
+    let edgeHits = 0
+    for (let i = 0; i < 200; i++) {
+      const a = L.dropChip(L.W / 2)
+      const b = L.dropChip(L.CHIP_R)
+      if (Math.abs(a - 4) <= 1) midHits++
+      if (Math.abs(b - 4) <= 1) edgeHits++
+    }
+    out.aim = midHits > edgeHits * 2
+    out.clampAim = L.clampAim(-50) === L.CHIP_R && L.clampAim(999) === L.W - L.CHIP_R
+    // Fairness: best aim (try every spot) over 5 chips, vs the coin target.
+    let bestX = 0
+    let bestAvg = 0
+    for (let x = 10; x <= 290; x += 10) {
+      let sum = 0
+      for (let i = 0; i < 60; i++) sum += L.SLOT_PTS[L.dropChip(x)]
+      if (sum / 60 > bestAvg) { bestAvg = sum / 60; bestX = x }
+    }
+    let good = 0
+    const N = 300
+    for (let i = 0; i < N; i++) {
+      let pts = 0
+      for (let k = 0; k < L.CHIPS; k++) pts += L.SLOT_PTS[L.dropChip(bestX + (Math.random() - 0.5) * 16)]
+      if (pts >= L.GOOD_SCORE) good++
+    }
+    out.goodRate = good / N
+    // Open it and play: aim, drop, land, 5 chips, coins.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .plinko-canvas')
+    const G = T.last
+    out.setAim = G.setAim(100) && G.aim === 100
+    out.drop = G.drop() === true && G.phase === 'fall' && G.drop() === false && G.setAim(50) === false
+    for (let i = 0; i < 600 && G.phase === 'fall'; i++) G.step(0.02)
+    out.landed = G.phase === 'landed' && G.used === 1
+    for (let i = 0; i < 200 && G.phase === 'landed'; i++) G.step(0.02)
+    out.next = G.phase === 'aim' && G.used === 1
+    const coins = s.coins
+    // Fake jackpots on the rest.
+    G.points = 0
+    const jack = L.SLOT_PTS.indexOf(Math.max(...L.SLOT_PTS))
+    for (let k = G.used; k < L.CHIPS; k++) {
+      G.drop()
+      G.chip.slot = jack
+      G.land()
+      G.next()
+    }
+    const top = Math.max(...L.SLOT_PTS) * (L.CHIPS - 1)
+    out.win = G.phase === 'done' && G.result === 'win' && G.points === top && G.paid === L.WIN_COINS && s.coins > coins
+    let v = L.loadPlinko()
+    out.saved = v.best === top && v.games === 1 && v.paid === 1
+    // A bad game: no coins, best kept.
+    G.again()
+    const zero = L.SLOT_PTS.indexOf(0)
+    for (let k = 0; k < L.CHIPS; k++) {
+      G.drop()
+      G.chip.slot = zero
+      G.land()
+      G.next()
+    }
+    v = L.loadPlinko()
+    out.lose = G.result === 'lose' && G.points === 0 && v.best === top && v.games === 2 && v.paid === 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.PLINKO_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadPlinko()
+    out.clamp = cl.best === Math.max(...L.SLOT_PTS) * L.CHIPS && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.PLINKO_KEY, '<b>')
+    out.broken = L.loadPlinko().best === 0
+    localStorage.removeItem(L.PLINKO_KEY)
+    return out
+  })
+  const goodRate = r.goodRate
+  delete r.goodRate
+  console.log('plinko coin games (best aim):', goodRate)
+  expect(goodRate).toBeGreaterThan(0.15)
+  expect(goodRate).toBeLessThan(0.9)
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
