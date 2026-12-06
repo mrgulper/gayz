@@ -67,6 +67,7 @@ import { CampPlinko } from './CampPlinko.js'
 import { CampJuggling } from './CampJuggling.js'
 import { CampCoinPusher } from './CampCoinPusher.js'
 import { CampJacks } from './CampJacks.js'
+import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -254,6 +255,8 @@ export class BuildCamp {
     this.pusher = null
     this.jacks?.dispose()
     this.jacks = null
+    this.candy?.dispose()
+    this.candy = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -299,6 +302,8 @@ export class BuildCamp {
     if (this.boats?.riding && this.boats.use()) return true
     // Jacks (CampJacks.js) - early, like its prompt (squeezed in near others).
     if (this.jacks?.use()) return true
+    // Cotton Candy (CampCottonCandy.js) - early too, for the same reason.
+    if (this.candy?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -559,6 +564,10 @@ export class BuildCamp {
       this.jacks = new CampJacks(this)
       this.jacks.build(taken)
       if (this.jacks.spot) taken.push({ ...this.jacks.spot, wide: 1 })
+      // The Cotton Candy cart, squeezed in on one free block (CampCottonCandy.js, 2026-12-06).
+      this.candy = new CampCottonCandy(this)
+      this.candy.build(taken)
+      if (this.candy.spot) taken.push({ ...this.candy.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -598,6 +607,7 @@ export class BuildCamp {
     this.juggle?.update(dt)
     this.pusher?.update(dt)
     this.jacks?.update(dt)
+    this.candy?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -640,6 +650,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.jacks.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Cotton Candy: its own prompt (with your best), early like Jacks'.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.candy?.near()) {
+      const key = `cc${this.candy.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.candy.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

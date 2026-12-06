@@ -2532,3 +2532,10 @@ body.play-photo #hotair-hud { display: none !important; }
 #camp-screen .kaleido-canvas { width: 320px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }
 #camp-screen .kaleido-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .kaleido-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
+/* Snow Globe (SnowGlobe.js, 2026-12-06): the globe and two buttons. */
+#camp-screen .globe-canvas { width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 300 / 340; cursor: grab; touch-action: none; }
+#camp-screen .globe-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .globe-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
+/* Cotton Candy (CampCottonCandy.js, 2026-12-06): the bowl and a hold-to-spin button. */
+#camp-screen .candy-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: grab; touch-action: none; }
+#camp-screen .candy-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }

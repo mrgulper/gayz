@@ -98,6 +98,7 @@ import { GardenGnomes } from './GardenGnomes.js'
 import { CongaLine } from './CongaLine.js'
 import { PetSniffer } from './PetSniffer.js'
 import { FrisbeeFetch } from './FrisbeeFetch.js'
+import { SnowGlobe } from './SnowGlobe.js'
 import { PetTricks } from './PetTricks.js'
 import { PetBath } from './PetBath.js'
 import { MarshmallowRoast } from './MarshmallowRoast.js'
@@ -756,6 +757,9 @@ export class BuildSurvival {
     // Frisbee Fetch (FrisbeeFetch.js): throw it, your pet brings it back.
     if (!this.frisbee) this.frisbee = new FrisbeeFetch(this)
     this.frisbee.clear()
+    // Snow Globe (SnowGlobe.js): globes you set down (a resumed run brings its own back).
+    if (!this.snowGlobe) this.snowGlobe = new SnowGlobe(this)
+    this.snowGlobe.clear()
     // Pet Tricks (PetTricks.js, `petTricks` - `tricks` is Zombie Tricks) and the Pet Bath (PetBath.js).
     if (!this.petTricks) this.petTricks = new PetTricks(this)
     this.petTricks.clear()
@@ -1119,6 +1123,7 @@ export class BuildSurvival {
     this.conga?.clear()
     this.sniffer?.clear()
     this.frisbee?.clear()
+    this.snowGlobe?.clear()
     this.petTricks?.clear()
     this.bath?.clear()
     this.mallow?.clear()
@@ -1372,6 +1377,7 @@ export class BuildSurvival {
       reserve: this.reserve,
       ammoByWeapon: this._ammoByWeapon,
       inv: this.inv?.serialize(),
+      globes: this.snowGlobe?.serialize() || [],
       seconds: (performance.now() - this._startedAt) / 1000,
       claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
       perks: this.perks?.serialize() || {},
@@ -1464,6 +1470,8 @@ export class BuildSurvival {
     this._coinsEarned = r.coinsEarned
     this.upgrades = r.upgrades
     this.perks?.restore(r.perks)
+    // Snow Globes set down (SnowGlobe.js; untrusted, cleaned there).
+    this.snowGlobe?.restore(r.globes)
     this.stats = { ...this.stats, ...r.stats }
     this.bestStreak = r.bestStreak
     this.bosses = r.bosses
@@ -2713,6 +2721,7 @@ export class BuildSurvival {
     this.conga?.update(Math.min(dt, 0.1))
     this.sniffer?.update(Math.min(dt, 0.1))
     this.frisbee?.update(Math.min(dt, 0.1))
+    this.snowGlobe?.update(Math.min(dt, 0.1))
     this.petTricks?.update(Math.min(dt, 0.1))
     this.bath?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
