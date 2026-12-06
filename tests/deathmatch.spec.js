@@ -3240,8 +3240,12 @@ test('Deathmatch: Kart Arena map, parked karts and ramming', async ({ page }) =>
     D.remoteHit({ id: 'dka:6', by: 'guestAAAA' })
     out.guest = K.back[6] > 0
     // The sync.
-    const ka = pm.snapshot().x.ka
-    out.snap = typeof ka === 'string' && /^\d+\|/.test(ka) && (Number(ka.split('|')[0]) & (1 << 6)) !== 0
+    const sx = pm.snapshot().x
+    const kq = sx.kq
+    out.snap = typeof kq === 'string' && /^\d+\|/.test(kq) && (Number(kq.split('|')[0]) & (1 << 6)) !== 0
+    // ...and the kill feed's assists keep their own key (\`ka\`, one entry
+    // per feed line) - karts used it too until 2026-12-06 and wiped them.
+    out.assistsKept = typeof sx.ka === 'string' && sx.ka.split(';').length === Math.max(1, D.feed.length) && !/^\d+\|/.test(sx.ka)
     // Another map: the karts go.
     D.mapId = 'smallTown'
     D.draw(0.016)
