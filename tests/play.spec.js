@@ -1777,6 +1777,24 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     out.afterHint = msg.textContent
     for (let i = 0; i < 45; i++) s.update(0.05)
     out.second = msg.textContent
+    // Waiting messages that went stale are dropped, not shown late:
+    // one that waited too long, and one whose moment passed.
+    msg.textContent = ''
+    s._msgLeft = 0
+    s._msgQueue.length = 0
+    const busy = (secs) => { for (let i = 0; i < secs * 20; i++) { s.onboard._hintLeft = 5; s.update(0.05) } }
+    s.onboard._hintShown = true
+    s.onboard._hintLeft = 5
+    s._message('old news', 2)
+    busy(6)
+    let passed = false
+    s._message('moment passed', 2, () => passed)
+    busy(3)
+    out.staleWaiting = s._msgQueue.map((m) => m[0]).filter((m) => ['old news', 'moment passed'].includes(m))
+    passed = true
+    s.onboard._hintLeft = 0.01
+    for (let i = 0; i < 10; i++) s.update(0.05)
+    out.stale = { shownLate: ['old news', 'moment passed'].includes(msg.textContent), waiting: s._msgQueue.filter((m) => ['old news', 'moment passed'].includes(m[0])).length }
     // Wave 1: plain, common zombies only.
     const old = new Set(s.zombies)
     for (let i = 0; i < 30; i++) s._spawnZombie(s._spawnSpots())
@@ -1805,6 +1823,8 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     queued: { busy: true, shownNow: '', waiting: ['one', 'two'] },
     afterHint: 'one',
     second: 'two',
+    staleWaiting: ['moment passed'],
+    stale: { shownLate: false, waiting: 0 },
     gentle: true,
     lagWaits: true,
     pillWave1: '',
