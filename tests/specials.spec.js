@@ -1305,9 +1305,19 @@ test('special blocks batch 14: glow paint, black light, dice, trophy, arcade, dr
     sp.use(...hoop)
     const close = sp._st.get(key('basketballhoop'))?.score === undefined
     bm.tryMode.pos.set(hoop[0] + 0.5, 0, hoop[2] + 3.5)
-    for (let i = 0; i < 20; i++) sp.use(...hoop)
+    // Fixed dice (from 3 blocks a shot goes in 80% of the time, so 20 in
+    // a row happened about 1 run in 90 and broke the "not every shot"
+    // check): every other roll goes in, every other one misses.
+    const realRandom = Math.random
+    let roll = 0
+    Math.random = () => (roll++ % 2 ? 0.95 : 0.05)
+    try {
+      for (let i = 0; i < 20; i++) sp.use(...hoop)
+    } finally {
+      Math.random = realRandom
+    }
     const score = sp._st.get(key('basketballhoop')).score
-    out.hoop = close && score > 5 && score < 20
+    out.hoop = close && score === 10
     // Photo booth: a picture is made.
     sp.use(...pos('photobooth'))
     out.photo = sp._lastPhoto > 1000

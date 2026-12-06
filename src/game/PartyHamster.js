@@ -130,8 +130,15 @@ export function track(seed) {
   flat(8)
   checkpoint()
   let since = 0
+  let jumped = false
   while (cells.length < LEN - 12) {
-    pieces[kinds[Math.floor(r() * kinds.length)]]()
+    // Every track gets at least one jump: past halfway with none yet, the
+    // next piece is one (about 1 seed in 10 had none). The dice still roll,
+    // so tracks that already had a jump stay the same.
+    let kind = kinds[Math.floor(r() * kinds.length)]
+    if (!jumped && cells.length > LEN / 2) kind = 'jump'
+    if (kind === 'jump') jumped = true
+    pieces[kind]()
     flat(2 + Math.floor(r() * 3))
     if (cells.length - since > 34 && cells.length < LEN - 20) {
       checkpoint()
