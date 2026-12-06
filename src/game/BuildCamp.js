@@ -69,6 +69,7 @@ import { CampCoinPusher } from './CampCoinPusher.js'
 import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
+import { CampRingToss } from './CampRingToss.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -260,6 +261,8 @@ export class BuildCamp {
     this.candy = null
     this.spiro?.dispose()
     this.spiro = null
+    this.ringToss?.dispose()
+    this.ringToss = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -309,6 +312,8 @@ export class BuildCamp {
     if (this.candy?.use()) return true
     // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
     if (this.spiro?.use()) return true
+    // Ring Toss (CampRingToss.js) - early too, squeezed in the same way.
+    if (this.ringToss?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -577,6 +582,10 @@ export class BuildCamp {
       this.spiro = new CampSpirograph(this)
       this.spiro.build(taken)
       if (this.spiro.spot) taken.push({ ...this.spiro.spot, wide: 1 })
+      // The Ring Toss table, squeezed in on one free block too (CampRingToss.js, 2026-12-06).
+      this.ringToss = new CampRingToss(this)
+      this.ringToss.build(taken)
+      if (this.ringToss.spot) taken.push({ ...this.ringToss.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -679,6 +688,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.spiro.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Ring Toss: its own prompt (with your best), early like the Spirograph's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.ringToss?.near()) {
+      const key = `rt${this.ringToss.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.ringToss.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
