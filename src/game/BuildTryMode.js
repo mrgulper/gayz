@@ -1469,6 +1469,8 @@ export class BuildTryMode {
     speed *= BHOP_MULT[this._hopChain]
     // Knocked down (DownNotOut.js): crawling.
     speed *= this.bm.survival?.active ? this.bm.survival.downed?.speed() ?? 1 : 1
+    // Holding a Riot Shield (RiotShield.js): a bit slower.
+    speed *= this.bm.survival?.active ? this.bm.survival.riot?.speed() ?? 1 : 1
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1

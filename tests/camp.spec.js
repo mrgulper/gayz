@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, 2026-12-06).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 55 : 54)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 56 : 55)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4622,6 +4622,75 @@ test('Spirograph: squeezed in at camp, gear draws and closes, Custom pickers, pa
     localStorage.setItem(L.SPIRO_KEY, '<b>')
     out.broken = L.loadSpiro().kept.length === 0
     localStorage.removeItem(L.SPIRO_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 fourteenth idea list #2: Bubble Wrap - pop a sheet of bubbles;
+// a finished sheet pays a little and is used up.
+test('Bubble Wrap: shop pack, pop rules, drag pops, combo, lucky bubble, sheet used up, saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    s.coins = 500
+    s.shop._act('buy', 'bubbleWrap')
+    const count = () => [...inv.hotbar, ...inv.grid].filter((it) => it?.id === 'bubbleWrap').reduce((n, it) => n + it.n, 0)
+    out.bought = count() === 3 && s.coins === 490
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'bubbleWrap')
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .wrap-canvas') && count() === 3
+    const L = s.bubbleWrap.lib
+    localStorage.removeItem(L.WRAP_KEY)
+    const n = L.COLS * L.ROWS
+    // Pure rules.
+    const S = L.newSheet(() => 0.5)
+    out.sheet = S.left === n && S.lucky === Math.floor(n / 2) && !S.done
+    out.pop = L.pop(S, 0, 0) === 1 && L.pop(S, 0, 0.1) === 0 && S.left === n - 1
+    out.combo = L.pop(S, 1, 0.3) === 1 && S.combo === 2 && L.pop(S, 2, 5) === 1 && S.combo === 1 && S.best === 2
+    out.next = L.nextBubble(S) === 3
+    out.lucky = L.pop(S, S.lucky, 5.1) === 2
+    // Hit boxes: the middle of a bubble yes, the gap between no, the bar no.
+    out.at = L.bubbleAt(L.CELL * 1.5, L.TOP + L.CELL * 0.5) === 1 && L.bubbleAt(L.CELL, L.TOP + L.CELL) === -1 && L.bubbleAt(10, 10) === -1
+    // The real pop-up: a drag across the first row pops all of it.
+    const G = s.bubbleWrap.last
+    const cv = document.querySelector('#camp-screen .wrap-canvas')
+    const rc = cv.getBoundingClientRect()
+    const sx = rc.width / (L.COLS * L.CELL)
+    const sy = rc.height / (L.ROWS * L.CELL + L.TOP)
+    const ev = (type, x) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: rc.left + x * sx, clientY: rc.top + (L.TOP + L.CELL / 2) * sy }))
+    ev('pointerdown', L.CELL / 2)
+    for (let c = 1; c < L.COLS; c++) ev('pointermove', (c + 0.5) * L.CELL)
+    ev('pointerup', (L.COLS - 0.5) * L.CELL)
+    out.drag = G.S.left === n - L.COLS
+    // Space pops the next one.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = G.S.left === n - L.COLS - 1
+    // Finish the sheet: pays, takes one sheet, saves.
+    const coins = s.coins
+    G.step(2)
+    let i
+    while ((i = L.nextBubble(G.S)) >= 0) G.pop(i)
+    const v = L.loadWrap()
+    out.done = G.S.done && count() === 2 && s.coins === coins + L.SHEET_COINS + (G.S.lucky >= L.COLS + 1 ? L.LUCKY_COINS : 0)
+    out.saved = v.sheets === 1 && v.popped === n && v.fastest >= 1 && v.combo >= 2
+    G.step(0.1)
+    G.draw()
+    out.drawn = cv.getContext('2d').getImageData(150, 200, 1, 1).data[3] > 0
+    // New sheet while you still have some.
+    out.again = G.again() === true && G.S.left === n && !G.S.done
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && count() === 2
+    // Untrusted save.
+    localStorage.setItem(L.WRAP_KEY, '{"popped":-5,"sheets":"x","fastest":1e12,"combo":999}')
+    const cl = L.loadWrap()
+    out.clamp = cl.popped === 0 && cl.sheets === 0 && cl.fastest === 9999 && cl.combo === n
+    localStorage.setItem(L.WRAP_KEY, '<b>')
+    out.broken = L.loadWrap().sheets === 0
+    localStorage.removeItem(L.WRAP_KEY)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

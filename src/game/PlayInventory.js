@@ -30,6 +30,7 @@ import { YoYo } from './YoYo.js'
 import { Kaleidoscope } from './Kaleidoscope.js'
 import { SlidingPuzzle } from './SlidingPuzzle.js'
 import { SnowGlobe } from './SnowGlobe.js'
+import { BubbleWrap } from './BubbleWrap.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
@@ -166,6 +167,12 @@ export const ITEMS = {
   // Snow Globe (SnowGlobe.js, 2026-12-06): held + click = shake it, or
   // set it down as decoration (Use picks it back up).
   snowGlobe: { key: 'invSnowGlobe', globe: true },
+  // Riot Shield (RiotShield.js, 2026-12-06): held = bites from the front
+  // are blocked; click = shove. Never used up.
+  riotShield: { key: 'invRiotShield', riot: true },
+  // Bubble Wrap (BubbleWrap.js, 2026-12-06): held + click = pop a sheet;
+  // a finished sheet is used up.
+  bubbleWrap: { key: 'invBubbleWrap', wrap: true },
   // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
   // card; a lesson eats one.
   petBiscuit: { key: 'invPetBiscuit', biscuit: true },
@@ -270,6 +277,8 @@ export const ICON_PIXELS = {
   kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
   slidePuzzle: ['................', '.##############.', '.#vvvv#vvvv#dd#.', '.#vwvv#vrvv#dd#.', '.#vvvv#vvvv#dd#.', '.##############.', '.#gggg#vvvv#vv#.', '.#gmmg#vvvv#vv#.', '.#gggg#vvvv#vv#.', '.##############.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.##############.', '................', '................'],
   snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
+  riotShield: ['...##########...', '..#cccccccccc#..', '..#cccwcccccc#..', '..#ccwccccccc#..', '..#cccccccccc#..', '..#dddddddddd#..', '..#bbbbbbbbbb#..', '..#wwwwwwwwww#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '...##########...', '................'],
+  bubbleWrap: ['................', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
@@ -644,6 +653,13 @@ export class PlayInventory {
       // Shake it, or set it down (SnowGlobe.js; made at the run's start).
       if (!s.snowGlobe) s.snowGlobe = new SnowGlobe(s)
       return !!s.snowGlobe.open()
+    } else if (def?.riot) {
+      // Shove - the shield itself is never used up (RiotShield.js).
+      return (s.riot?.shove() ?? -1) >= 0
+    } else if (def?.wrap) {
+      // Pop a sheet; a finished one is taken (BubbleWrap.js).
+      if (!s.bubbleWrap) s.bubbleWrap = new BubbleWrap(s)
+      return !!s.bubbleWrap.open()
     } else if (def?.slidePz) {
       // Slide the tiles back - never used up (SlidingPuzzle.js).
       if (!s.slidePuzzle) s.slidePuzzle = new SlidingPuzzle(s)
@@ -854,6 +870,8 @@ export class PlayInventory {
     if (item.yoyo) return t('invTipYoyo')
     if (item.kaleido) return t('invTipKaleido')
     if (item.slidePz) return t('invTipSlidePuzzle')
+    if (item.riot) return t('invTipRiotShield')
+    if (item.wrap) return t('invTipBubbleWrap')
     if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')

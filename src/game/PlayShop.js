@@ -36,6 +36,8 @@ import { YOYO_COST } from './YoYo.js'
 import { KALEIDO_COST } from './Kaleidoscope.js'
 import { SLIDE_COST } from './SlidingPuzzle.js'
 import { GLOBE_COST } from './SnowGlobe.js'
+import { RIOT_COST } from './RiotShield.js'
+import { WRAP_COST, WRAP_PACK } from './BubbleWrap.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
 import { ammoFor } from './PlayWeapons.js'
@@ -67,6 +69,8 @@ export const SHOP_ITEMS = [
   { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
   // Thrown, leaves a fire pool (Molotov.js) - Player 1's only.
   { id: 'molotov', cost: MOLOTOV_COST, item: 'molotov', p1Only: true },
+  // A Riot Shield: blocks bites from the front, click to shove (RiotShield.js) - Player 1's only.
+  { id: 'riotShield', cost: RIOT_COST, item: 'riotShield', p1Only: true },
   // Thrown, a flash that stuns zombies (Flashbang.js) - Player 1's only.
   { id: 'flashbang', cost: FLASH_COST, item: 'flashbang', p1Only: true },
   // One magazine of fire bullets (FireRounds.js) - Player 1's only.
@@ -91,6 +95,8 @@ export const SHOP_ITEMS = [
   { id: 'slidePuzzle', cost: SLIDE_COST, item: 'slidePuzzle', p1Only: true },
   // A Snow Globe to shake and set down (SnowGlobe.js) - Player 1's only.
   { id: 'snowGlobe', cost: GLOBE_COST, item: 'snowGlobe', p1Only: true },
+  // A pack of Bubble Wrap sheets to pop (BubbleWrap.js) - Player 1's only.
+  { id: 'bubbleWrap', cost: WRAP_COST, item: 'bubbleWrap', n: WRAP_PACK, p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
   { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
   // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.

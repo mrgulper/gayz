@@ -3239,3 +3239,98 @@ test('Bandits: a gang loots chests, pay to make them leave, or fight and take th
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-12-06 fourteenth idea list #1: the Riot Shield - held, it blocks
+// zombie bites from the front (not behind), tires the arm, slows you, and a
+// click shoves zombies back.
+test('Riot Shield: shop + crafting, blocks front bites only, arm tires, shove, slower walk', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const B = bm._chunks.blockSize
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const inv = s.inv
+    const out = {}
+    const L = s.riot.lib
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'riotShield')
+    s.coins = 1000
+    s.shop._act('buy', 'riotShield')
+    out.bought = inv.has('riotShield') && s.coins === 1000 - L.RIOT_COST
+    // Not held yet: nothing blocked, normal speed.
+    out.notHeld = !s.riot.held && s.riot.speed() === 1
+    const i = inv.hotbar.findIndex((it) => it?.id === 'riotShield')
+    if (i >= 0) inv.select(i)
+    else {
+      inv.hotbar[1] = { kind: 'item', id: 'riotShield', n: 1 }
+      inv.select(1)
+    }
+    out.held = s.riot.held && s.riot.up && s.riot.speed() === L.SPEED_MULT
+    // Look +z (toward z = big).
+    const p = bm.tryMode.pos
+    const look = () => {
+      bm.camera.position.set(p.x * B, (p.y + 1.6) * B, p.z * B)
+      bm.camera.lookAt(p.x * B, (p.y + 1.6) * B, (p.z + 10) * B)
+      bm.camera.updateMatrixWorld()
+    }
+    look()
+    s.health = s.maxHealth = 100
+    s.armor = 0
+    const bite = (dz) => {
+      const z = s._makeZombie(7700 + Math.floor(Math.random() * 1000), p.x, p.y, p.z + dz, 1000, false)
+      z.attackCd = 0
+      z.vx = 0
+      z.vz = 0
+      const before = s.health
+      s._updateZombie(z, 0.016, { x: p.x, y: p.y, z: p.z }, 0)
+      const hurt = before - s.health
+      const pushed = z.vz
+      s._removeZombie(z)
+      s.zombies = s.zombies.filter((o) => o !== z)
+      return { hurt, pushed }
+    }
+    const f = bite(0.8)
+    out.frontBlocked = f.hurt === 0 && f.pushed > 0 && s.riot.blocked === 1
+    const b = bite(-0.8)
+    out.backHurts = b.hurt > 0 && s.riot.blocked === 1
+    // The arm tires after MAX_STRAIN blocks in a row: then bites get through.
+    s.health = 100
+    for (let k = 0; k < L.MAX_STRAIN - 1; k++) bite(0.8)
+    out.tired = s.riot.tired > 0 && !s.riot.up && s.health === 100
+    out.tiredHurts = bite(0.8).hurt > 0
+    s.riot.update(L.TIRED_S + 0.1)
+    out.rested = s.riot.up
+    // Shove: a zombie in front gets hit, pushed and staggered; one behind doesn't.
+    const zf = s._makeZombie(8801, p.x, p.y, p.z + 1.5, 1000, false)
+    const zb = s._makeZombie(8802, p.x, p.y, p.z - 1.5, 1000, false)
+    zf.vz = 0
+    zb.vz = 0
+    const hf = zf.health
+    const hb = zb.health
+    out.shoveUse = inv.useHeld() === true && inv.has('riotShield')
+    out.shoved = zf.health < hf && zf.vz > 0 && zf.frozen > 0 && zb.health === hb && !(zb.frozen > 0) && s.riot.shoves === 1
+    // Cooldown: a second shove straight away does nothing.
+    out.cooldown = s.riot.shove() === -1
+    // The shield draws without errors.
+    s.riot.update(0.016)
+    out.pill = !!document.getElementById('pill-riot')?.classList.contains('on')
+    bm.render()
+    out.model = !!s.riot._model
+    // Back to the gun: not held, full speed.
+    inv.select(0)
+    out.putAway = !s.riot.held && s.riot.speed() === 1
+    s.riot.update(0.016)
+    out.pillGone = !document.getElementById('pill-riot')?.classList.contains('on')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
