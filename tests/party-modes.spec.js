@@ -4878,8 +4878,14 @@ test('Zombie Volleyball', async ({ page }) => {
     // Bots chase where it will land on their side.
     Object.assign(P.ball, { x: h.x - 3, y: Y + 6, z: h.z, vx: 6, vy: 2, vz: 0 })
     const land = P.landing()
-    const goals = bots.filter((b) => pm.teams.get(b.id) === 'b').map((b) => P.botGoal(b))
-    out.botChase = land.x > h.x && goals.some((gl) => Math.hypot(gl.x - land.x, gl.z - land.z) < 2.5)
+    // (A bot sometimes whiffs on purpose, BOT_WHIFF: roll its aim again a few times.)
+    let chased = false
+    for (let i = 0; i < 10 && !chased; i++) {
+      for (const b of bots) b.miss = null
+      const goals = bots.filter((b) => pm.teams.get(b.id) === 'b').map((b) => P.botGoal(b))
+      chased = goals.some((gl) => Math.hypot(gl.x - land.x, gl.z - land.z) < 2.5)
+    }
+    out.botChase = land.x > h.x && chased
     out.botHalf = bots.every((b) => {
       const gl = P.botGoal(b)
       return P.sideOf(gl.x) === pm.teams.get(b.id)
