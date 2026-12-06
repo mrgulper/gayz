@@ -3376,8 +3376,11 @@ test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls,
       out.botsPlayed = G.phase === 'pick' || G.phase === 'done'
     } else out.botsPlayed = true
     // A bot topples it -> I win coins.
+    // (A bot may already have toppled it above: count only this game.)
     G.again()
     const coins = s.coins
+    const paid0 = G.paid
+    const v0 = L.loadWobble()
     G.turn = 1
     G.phase = 'bot'
     // A row of two side blocks: pulling one leaves a lone side block.
@@ -3385,16 +3388,16 @@ test('Wobble Tower: pick and pull blocks, wobble grows, a lone side block falls,
     G.pick = [0, 0]
     G.botT = 0
     G.step(0.05)
-    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid - paid0 === L.WIN_COINS && s.coins > coins
     let v = L.loadWobble()
-    out.saved = v.wins === 1 && v.games === 1 && v.paid === 1
+    out.saved = v.wins === v0.wins + 1 && v.games === v0.games + 1 && v.paid === v0.paid + 1
     // I topple it -> I lose.
     G.again()
     G.tower.rows[0] = [true, false, true]
     G.pickMe(0, 0)
     out.lose = G.pullMe(1) === 'fall' && G.result === 'lose' && G.phase === 'done'
     v = L.loadWobble()
-    out.saved2 = v.wins === 1 && v.games === 2 && v.best >= 1
+    out.saved2 = v.wins === v0.wins + 1 && v.games === v0.games + 2 && v.best >= 1
     document.querySelector('#camp-screen .camp-screen-x')?.click()
     out.closed = !document.getElementById('camp-screen')
     // Untrusted save: clamped, junk = 0.
