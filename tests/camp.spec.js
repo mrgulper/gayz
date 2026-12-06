@@ -75,8 +75,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   })
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
-  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, 2026-12-05).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 50 : 49)
+  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, 2026-12-05).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 51 : 50)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -3953,6 +3953,171 @@ test('Coin Pusher: the shelf pushes the pile, coins fall off the edge and score,
     localStorage.setItem(L.PUSHER_KEY, '<b>')
     out.broken = L.loadPusher().best === 0
     localStorage.removeItem(L.PUSHER_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-05 twelfth idea list #7: camp Jacks - bounce, grab, catch after
+// one bounce and before two; onesies up to sixies.
+test('Jacks: bounce, grab the right number, catch between bounces, levels, game pays and saves', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.jacks; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const T = s.camp.jacks
+    const L = T.lib
+    localStorage.removeItem(L.JACKS_KEY)
+    const out = { built: !!T?.group }
+    const mid = T._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = T.near()
+    out.prompt = T.prompt().length > 0
+    for (let i = 0; i < 20; i++) T.update(0.05)
+    // The ball: up, one bounce at T1, a second at T1 + T2.
+    out.ball = L.ballAt(L.T1 / 2).h > 50 && L.ballAt(L.T1 + 0.01).bounces === 1 && L.ballAt(L.T1 + L.T2 + 0.01).bounces === 2
+    out.scatter = L.scatter().length === L.JACKS
+    // Onesies: grab one, catch too early = fumble, after the bounce = caught.
+    const J = L.newJacks()
+    out.throw = L.bounce(J) === true && J.need === 1 && L.bounce(J) === false
+    out.grab = L.grab(J) !== null && J.grabbed === 1 && L.grab(J) === null
+    J.busy = 0
+    out.early = L.catchBall(J) === 'early'
+    J.busy = 0
+    for (let i = 0; i < 200 && L.ballAt(J.tau).bounces < 1; i++) L.stepJacks(J, 0.02)
+    out.caught = L.catchBall(J) === 'ok' && J.picked === 1 && J.phase === 'ready'
+    // Not enough jacks = a fumble; two bounces = a life, jacks back down.
+    const K = L.newJacks()
+    K.level = 3
+    L.bounce(K)
+    L.grab(K)
+    K.busy = 0
+    for (let i = 0; i < 200 && L.ballAt(K.tau).bounces < 1; i++) L.stepJacks(K, 0.02)
+    out.short = L.catchBall(K) === 'short'
+    let miss = null
+    for (let i = 0; i < 300 && !miss; i++) miss = L.stepJacks(K, 0.02)
+    out.miss = miss === 'miss' && K.lives === L.LIVES - 1 && K.jacks.every((j) => j.at === 'mat')
+    // A level's last throw takes what is left; a cleared level = the next.
+    const M = L.newJacks()
+    M.level = 4
+    const takeAll = () => {
+      L.bounce(M)
+      while (M.grabbed < M.need) {
+        M.busy = 0
+        L.grab(M)
+      }
+      M.busy = 0
+      M.tau = L.T1 + 0.1
+      return L.catchBall(M)
+    }
+    out.first = takeAll() === 'ok' && M.need === 4
+    out.level = takeAll() === 'level' && M.level === 5
+    M.level = L.LEVELS
+    // Sixies = all six in one throw.
+    out.won = takeAll() === 'won' && M.won && M.over && M.picked === 4 + 2 + 6
+    // Fairness: a quick player usually clears all six; a sloppy one does not.
+    let quick = 0
+    let sloppy = 0
+    for (let i = 0; i < 60; i++) {
+      if (L.simGame(0.2, 0.05).won) quick++
+      if (L.simGame(0.2, 0.3).won) sloppy++
+    }
+    out.fair = quick > 30 && sloppy < quick
+    // Open it and play.
+    out.open = T.use() === true && !!document.querySelector('#camp-screen .jacks-canvas')
+    const G = T.last
+    out.press = G.press() === true && G.J.phase === 'air'
+    const coins = s.coins
+    G.J.level = L.LEVELS
+    G.J.jacks.forEach((j, i) => { if (i > 0) j.at = 'done' })
+    G.J.need = 1
+    G.J.busy = 0
+    G.press()
+    G.J.busy = 0
+    G.J.tau = L.T1 + 0.1
+    G.press()
+    let v = L.loadJacks()
+    out.win = G.phase === 'done' && G.result === 'win' && G.paid === L.WIN_COINS && s.coins > coins && v.best === L.LEVELS && v.games === 1 && v.paid === 1
+    G.press()
+    out.again = G.phase === 'play' && G.J.level === 1 && G.J.lives === L.LIVES
+    G.J.lives = 1
+    G.press()
+    for (let i = 0; i < 300 && G.phase === 'play'; i++) G.step(0.02)
+    v = L.loadJacks()
+    out.lose = G.result === 'lose' && v.games === 2 && v.paid === 1 && v.best === L.LEVELS
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save.
+    localStorage.setItem(L.JACKS_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const cl = L.loadJacks()
+    out.clamp = cl.best === L.LEVELS && cl.paid === L.PAID_WINS && cl.day === '' && cl.games === 0
+    localStorage.setItem(L.JACKS_KEY, '<b>')
+    out.broken = L.loadJacks().best === 0
+    localStorage.removeItem(L.JACKS_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-05 twelfth idea list #8: the Magic 8-Ball item - shake it, ask a
+// question, get a spooky answer.
+test('Magic 8-Ball: shop + crafting, held + click opens it, shake gives an answer, never used up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'magic8Ball')
+    // Bought in the Shop.
+    s.coins = 500
+    const had = inv.has('magic8Ball')
+    s.shop._act('buy', 'magic8Ball')
+    out.bought = !had && inv.has('magic8Ball') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'magic8Ball')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'magic8Ball', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .m8-canvas') && inv.has('magic8Ball')
+    const B = s.eightBall
+    const L = B.lib
+    const G = B.last
+    // Answers: never the same twice in a row; moods.
+    let same = 0
+    let a = 0
+    for (let i = 0; i < 500; i++) {
+      const n = L.pickAnswer(a)
+      if (n === a || n < 1 || n > L.ANSWERS) same++
+      a = n
+    }
+    out.pick = same === 0 && L.pickAnswer(L.ANSWERS, () => 0.9999) === 1
+    out.moods = L.moodOf(1) === 'yes' && L.moodOf(10) === 'maybe' && L.moodOf(20) === 'no'
+    // Type a question, shake: it wobbles, then answers.
+    const input = document.querySelector('#camp-screen .m8-input')
+    input.value = 'Will I survive tonight?'
+    out.shake = G.shake() === true && G.shaking > 0 && G.shake() === false
+    for (let i = 0; i < 100 && G.shaking > 0; i++) G.step(0.02)
+    const note = document.querySelector('#camp-screen .camp-screen-note')?.textContent || ''
+    out.answered = G.shaking === 0 && G.answer >= 1 && G.answer <= L.ANSWERS && note.includes('survive') && G.asked === 'Will I survive tonight?'
+    // Typing in the box doesn't shake (only Enter does).
+    input.focus()
+    const before = G.shakes
+    input.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', bubbles: true }))
+    out.typing = G.shakes === before
+    input.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', bubbles: true }))
+    out.enter = G.shakes === before + 1
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && inv.has('magic8Ball')
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

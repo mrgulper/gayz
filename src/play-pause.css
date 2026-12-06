@@ -2508,3 +2508,11 @@ body.play-photo #stilt-hud { display: none !important; }
 #camp-screen .pusher-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
 #camp-screen .pusher-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .pusher-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .jacks-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .jacks-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Magic 8-Ball (MagicEightBall.js, 2026-12-05). */
+#camp-screen .m8-input { width: min(300px, 80vw); box-sizing: border-box; min-height: 40px; padding: 8px 16px; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; outline: none; }
+#camp-screen .m8-input:focus { border-color: #ffd23f; }
+#camp-screen .m8-canvas { width: 220px; height: 220px; max-height: 38vh; aspect-ratio: 1; cursor: pointer; touch-action: none; }
+#camp-screen .m8-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .m8-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
