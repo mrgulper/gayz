@@ -199,6 +199,9 @@ export const CHEST_LOOT = { ammo: 60, health: 35 }
 const CATCH_TRAP_CHANCE = 0.35
 // Big messages waiting their turn in a first game (_message); more are dropped.
 const MSG_QUEUE_MAX = 4
+// A waiting message older than this (game seconds) is old news and is
+// dropped instead of shown late (e.g. "Get ready" after the zombies came).
+const MSG_QUEUE_STALE = 8
 const CHEST_ROD_CHANCE = 0.1
 const CHEST_DETECTOR_CHANCE = 0.06
 const CHEST_JETPACK_CHANCE = 0.04
@@ -496,6 +499,7 @@ export class BuildSurvival {
     // start at the camp gate, a zombie close by straight away.
     if (!this.onboard) this.onboard = new PlayOnboarding(this)
     this._msgQueue = []
+    this._msgClock = 0
     const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && !this.trainingRun && !PARTY_MODES.includes(this.cfg.mode)
     if (soloCamp && isFirstGame(bm.game) && !BuildSurvival.savedRun()) {
       this.onboard.begin(bm.activeSlot === 'map3' ? bm._map3Base().map.safeZone : null)
@@ -954,7 +958,7 @@ export class BuildSurvival {
       else this._openWeaponPicker()
     }
     // (Not in modes without zombies, like Deathmatch.)
-    else if (!this.cfg.noZombies) this._message(t('buildPlayGetReady'))
+    else if (!this.cfg.noZombies) this._message(t('buildPlayGetReady'), 2.5, () => this.zombies.length > 0)
     zombieSkin().then((skin) => { this._skin = skin; this._warmShaders() }).catch(() => { this._skin = null })
     loadSkeletons().then((ok) => { if (ok) this._warmShaders(true) })
     // A solo game from the homepage is ready for friends straight away: its
@@ -1673,10 +1677,11 @@ export class BuildSurvival {
     setTimeout(() => this.active && this._message(t(key, { card: t(`zcName_${got.id}`) }), 4), ms)
   }
 
-  _message(text, seconds = 2.5) {
+  // `stale` (optional): returns true once a waiting message no longer fits.
+  _message(text, seconds = 2.5, stale = null) {
     if (this.onboard?.hintBusy() || this._msgQueue?.length) {
       const q = (this._msgQueue ||= [])
-      if (q.length < MSG_QUEUE_MAX && !q.some((m) => m[0] === text)) q.push([text, seconds])
+      if (q.length < MSG_QUEUE_MAX && !q.some((m) => m[0] === text)) q.push([text, seconds, this._msgClock || 0, stale])
       return
     }
     this._showMessage(text, seconds)
@@ -1691,9 +1696,16 @@ export class BuildSurvival {
   }
 
   // Each frame: the next waiting message once the screen is clear.
-  _nextMessage() {
+  // Old or no-longer-true ones are dropped, never shown late.
+  _nextMessage(dt = 0) {
+    this._msgClock = (this._msgClock || 0) + dt
     const q = this._msgQueue
-    if (!q?.length || this._msgLeft > 0 || this.onboard?.hintBusy()) return
+    if (!q?.length) return
+    for (let i = q.length - 1; i >= 0; i--) {
+      const [, , at, stale] = q[i]
+      if (this._msgClock - at > MSG_QUEUE_STALE || stale?.()) q.splice(i, 1)
+    }
+    if (!q.length || this._msgLeft > 0 || this.onboard?.hintBusy()) return
     const [text, seconds] = q.shift()
     this._showMessage(text, seconds)
   }
@@ -2866,7 +2878,7 @@ export class BuildSurvival {
         if (el) el.style.opacity = '0'
       }
     }
-    this._nextMessage()
+    this._nextMessage(dt)
     if (this._reloadLeft > 0) {
       this._reloadLeft -= dt
       if (this._reloadLeft <= 0) {
