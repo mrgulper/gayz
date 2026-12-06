@@ -7176,3 +7176,123 @@ test('Conga Line', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Dunk Tank (2026-12-06, PartyDunk.js): throw softballs at the target to
+// drop whoever sits on the seat into the water; everyone takes a turn.
+test('Dunk Tank', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'dunkTank'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    const Y = L.DK_Y
+    const bm = s.bm
+    out.deck = bm.getBlockAt(h.x, Y, h.z + L.LINE_Z) === 'redwool' && bm.getBlockAt(h.x + L.SEAT.x, Y + 1, h.z + L.SEAT.z) === 'water' && bm.getBlockAt(h.x + L.SEAT.x, Y + 3, h.z + L.SEAT.z) === 'oakplanks' && P.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 1, h.z + 4, 'oakplanks')
+    const bots = [...pm.bots.values()]
+    out.sitter = !!P.sitter && P.order.length >= 3 && P.turnT > 0
+    // The rules: only a ball through the bullseye's face counts.
+    const T = L.TARGET
+    out.hit = L.hitsTarget(T.x, T.y, T.z + 0.3, T.x, T.y, T.z - 0.1) && !L.hitsTarget(T.x + 1, T.y, T.z + 0.3, T.x + 1, T.y, T.z - 0.1) && !L.hitsTarget(T.x, T.y, T.z - 0.1, T.x, T.y, T.z - 0.4)
+    out.next = L.nextSitter(['a', 'b', 'c'], 'b', new Set(['a', 'b', 'c'])) === 'c' && L.nextSitter(['a', 'b', 'c'], 'c', new Set(['a', 'c'])) === 'a' && L.nextSitter(['a', 'b'], 'x', new Set(['b'])) === 'b'
+    const v = L.aimAt(0, 0, 0, 0, 1, -8, 14, 14)
+    const tt = 8 / 14
+    out.aim = Math.abs(v.vy * tt - 0.5 * 14 * tt * tt - 1) < 1e-6 && Math.abs(v.vz + 14) < 1e-6
+    // Make me a thrower, a bot the sitter. (Bots hold their throws for now.)
+    for (const b of bots) b.throwIn = 1e9
+    const sb = bots[0]
+    P.sitter = sb.id
+    P.dunkT = 0
+    P.turnT = L.SIT_S
+    pm.score[pm.myId] = 0
+    pm.update(0.05)
+    out.botSits = Math.abs(sb.x - (h.x + L.SEAT.x + 0.5)) < 0.01 && Math.abs(sb.y - (Y + 4)) < 0.01
+    const tm = s.bm.tryMode
+    out.behindLine = tm.pos.z >= h.z + L.LINE_Z + 0.5 - 1e-6
+    // My throw straight at the bullseye: the seat drops, a point for me.
+    const B = s.B
+    // (Starts a bit high: it rises, then drops about 0.75 on the way.)
+    const from = { x: h.x + T.x, y: Y + T.y + 0.75, z: h.z + 4 }
+    const dir = { x: 0, y: 0, z: -1 }
+    P._nextAt = 0
+    P.balls = []
+    P.shoot({ origin: { x: from.x * B, y: (from.y + 0.2) * B, z: from.z * B }, direction: dir })
+    out.thrown = P.balls.length === 1
+    for (let i = 0; i < 40 && P.dunkT === 0; i++) P.draw(0.02)
+    P.draw(0)
+    out.dunked = P.dunkT > 0 && pm.score[pm.myId] === 1 && P.dunks === 1 && !bm.getBlockAt(h.x + L.SEAT.x, Y + 3, h.z + L.SEAT.z)
+    // No second dunk while they're in the water.
+    out.once = P.dunk(pm.myId) === false
+    P.events({ phase: 'play', round: pm.round })
+    for (let i = 0; i < 70; i++) pm.update(0.05)
+    out.seatBack = P.dunkT === 0 && bm.getBlockAt(h.x + L.SEAT.x, Y + 3, h.z + L.SEAT.z) === 'oakplanks'
+    // The sitter scores for staying dry.
+    const dry = pm.score[sb.id] || 0
+    for (let i = 0; i < Math.ceil(L.DRY_S / 0.05) + 2; i++) P.run(pm._people().filter((p) => p.id !== pm.myId || true), 0.05)
+    out.dry = (pm.score[sb.id] || 0) >= dry + 1
+    // A guest's hit: only on the real sitter, and not too fast.
+    const other = bots[1].id
+    P.dunkT = 0
+    const before = pm.score[other] || 0
+    P.remoteHit({ id: 's' + other, by: other })
+    out.remoteWrong = P.dunkT === 0
+    P.remoteHit({ id: 's' + sb.id, by: other })
+    out.remote = P.dunkT > 0 && pm.score[other] === before + 1
+    P.dunkT = 0
+    P.remoteHit({ id: 's' + sb.id, by: other })
+    out.remoteFast = P.dunkT === 0
+    // My turn on the seat: I can't throw and I'm on the seat.
+    P.dunkT = 0
+    P.sitter = pm.myId
+    P.events({ phase: 'play', round: pm.round })
+    out.mySeat = Math.abs(tm.pos.y - (Y + 4)) < 0.31 && P.speed() === 0
+    P._nextAt = 0
+    P.shoot({ origin: { x: 0, y: 0, z: 0 }, direction: dir })
+    out.noThrowOnSeat = !P.balls.some((b) => b.mine)
+    // Turn's up: the seat goes to someone else.
+    P.turnT = 0.01
+    P.run(pm._people(), 0.05)
+    out.turn = P.sitter !== pm.myId && P.turnT > 1
+    P.events({ phase: 'play', round: pm.round })
+    out.offSeat = tm.pos.z >= h.z + L.LINE_Z
+    out.hud = /\d/.test(P.hud()) && P.startText().length > 20
+    // Bots throw and hit now and then.
+    for (const b of bots) {
+      pm.score[b.id] = 0
+      b.throwIn = 0
+    }
+    P.dunks = 0
+    for (let i = 0; i < 1200 && P.dunks === 0; i++) pm.update(0.05)
+    out.bots = P.dunks > 0
+    // Its part of the sync, junk ignored.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = P.sitter
+    P.sitter = ''
+    P.apply(snap.x)
+    out.snap = P.sitter === (was === 'me' ? pm.myId : was) && typeof snap.x.pp === 'string'
+    P.dunkT = 0
+    P.apply({ ds: '<b>', dt: 1e9, dd: -5, dn: 'x', pp: '1,2;nope' })
+    out.badSnap = P.sitter === '' && P.turnT === L.SIT_S && P.dunkT === 0 && P.shown.length === 0
+    // Time up: most points wins.
+    for (const id of Object.keys(pm.score)) pm.score[id] = 0
+    pm.score[bots[1].id] = 4
+    pm._timeUp()
+    out.win = pm.phase === 'end' && pm.winner === bots[1].id
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cleaned = P._meshes.length === 0 && !P._target
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

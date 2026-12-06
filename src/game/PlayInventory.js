@@ -31,6 +31,7 @@ import { Kaleidoscope } from './Kaleidoscope.js'
 import { SlidingPuzzle } from './SlidingPuzzle.js'
 import { SnowGlobe } from './SnowGlobe.js'
 import { BubbleWrap } from './BubbleWrap.js'
+import { Origami } from './Origami.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
@@ -173,6 +174,9 @@ export const ITEMS = {
   // Bubble Wrap (BubbleWrap.js, 2026-12-06): held + click = pop a sheet;
   // a finished sheet is used up.
   bubbleWrap: { key: 'invBubbleWrap', wrap: true },
+  // Origami Paper (Origami.js, 2026-12-06): held + click = fold a crane,
+  // frog or boat; setting it down uses a sheet (Use unfolds it back).
+  origami: { key: 'invOrigami', fold: true },
   // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
   // card; a lesson eats one.
   petBiscuit: { key: 'invPetBiscuit', biscuit: true },
@@ -278,6 +282,7 @@ export const ICON_PIXELS = {
   slidePuzzle: ['................', '.##############.', '.#vvvv#vvvv#dd#.', '.#vwvv#vrvv#dd#.', '.#vvvv#vvvv#dd#.', '.##############.', '.#gggg#vvvv#vv#.', '.#gmmg#vvvv#vv#.', '.#gggg#vvvv#vv#.', '.##############.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.##############.', '................', '................'],
   snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
   riotShield: ['...##########...', '..#cccccccccc#..', '..#cccwcccccc#..', '..#ccwccccccc#..', '..#cccccccccc#..', '..#dddddddddd#..', '..#bbbbbbbbbb#..', '..#wwwwwwwwww#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '...##########...', '................'],
+  origami: ['................', '................', '.......##.......', '......#rr#......', '.....#rrrr#.....', '....#rrrrrr#....', '...#rrrrrrrr#...', '..#rrrrrrrrrr#..', '.#ssssssssssss#.', '..#ssssssssss#..', '...#ssssssss#...', '....#ssssss#....', '.....#ssss#.....', '......#ss#......', '.......##.......', '................'],
   bubbleWrap: ['................', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
@@ -660,6 +665,10 @@ export class PlayInventory {
       // Pop a sheet; a finished one is taken (BubbleWrap.js).
       if (!s.bubbleWrap) s.bubbleWrap = new BubbleWrap(s)
       return !!s.bubbleWrap.open()
+    } else if (def?.fold) {
+      // Fold a model; setting it down takes a sheet (Origami.js; made at the run's start).
+      if (!s.origami) s.origami = new Origami(s)
+      return !!s.origami.open()
     } else if (def?.slidePz) {
       // Slide the tiles back - never used up (SlidingPuzzle.js).
       if (!s.slidePuzzle) s.slidePuzzle = new SlidingPuzzle(s)
@@ -872,6 +881,7 @@ export class PlayInventory {
     if (item.slidePz) return t('invTipSlidePuzzle')
     if (item.riot) return t('invTipRiotShield')
     if (item.wrap) return t('invTipBubbleWrap')
+    if (item.fold) return t('invTipOrigami')
     if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')

@@ -180,6 +180,7 @@ import { Hunger } from './Hunger.js'
 import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { RiotShield } from './RiotShield.js'
+import { Origami } from './Origami.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
 import { RunPerks, perksFor } from './RunPerks.js'
 import { TreeSkills } from './TreeSkills.js'
@@ -761,6 +762,9 @@ export class BuildSurvival {
     // Snow Globe (SnowGlobe.js): globes you set down (a resumed run brings its own back).
     if (!this.snowGlobe) this.snowGlobe = new SnowGlobe(this)
     this.snowGlobe.clear()
+    // Origami (Origami.js): paper models you set down (a resumed run brings its own back).
+    if (!this.origami) this.origami = new Origami(this)
+    this.origami.clear()
     // Pet Tricks (PetTricks.js, `petTricks` - `tricks` is Zombie Tricks) and the Pet Bath (PetBath.js).
     if (!this.petTricks) this.petTricks = new PetTricks(this)
     this.petTricks.clear()
@@ -1128,6 +1132,7 @@ export class BuildSurvival {
     this.sniffer?.clear()
     this.frisbee?.clear()
     this.snowGlobe?.clear()
+    this.origami?.clear()
     this.petTricks?.clear()
     this.bath?.clear()
     this.mallow?.clear()
@@ -1383,6 +1388,7 @@ export class BuildSurvival {
       ammoByWeapon: this._ammoByWeapon,
       inv: this.inv?.serialize(),
       globes: this.snowGlobe?.serialize() || [],
+      origami: this.origami?.serialize() || [],
       seconds: (performance.now() - this._startedAt) / 1000,
       claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
       perks: this.perks?.serialize() || {},
@@ -1477,6 +1483,8 @@ export class BuildSurvival {
     this.perks?.restore(r.perks)
     // Snow Globes set down (SnowGlobe.js; untrusted, cleaned there).
     this.snowGlobe?.restore(r.globes)
+    // Origami models set down (Origami.js; untrusted, cleaned there).
+    this.origami?.restore(r.origami)
     this.stats = { ...this.stats, ...r.stats }
     this.bestStreak = r.bestStreak
     this.bosses = r.bosses
@@ -2727,6 +2735,7 @@ export class BuildSurvival {
     this.sniffer?.update(Math.min(dt, 0.1))
     this.frisbee?.update(Math.min(dt, 0.1))
     this.snowGlobe?.update(Math.min(dt, 0.1))
+    this.origami?.update(Math.min(dt, 0.1))
     this.petTricks?.update(Math.min(dt, 0.1))
     this.bath?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
