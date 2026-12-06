@@ -252,7 +252,9 @@ export class PartyVolley {
           const dir = Math.random() * Math.PI * 2
           b.miss = { x: Math.cos(dir) * off, z: Math.sin(dir) * off }
         }
-        return { x: land.x + b.miss.x, z: land.z + b.miss.z }
+        // (Never past the net onto the other side.)
+        const hf = this.half(tm)
+        return { x: Math.max(hf.lo, Math.min(hf.hi, land.x + b.miss.x)), z: land.z + b.miss.z }
       }
     }
     if (!b.post || Math.random() < 0.003) b.post = this.spotOn(tm)
