@@ -75,8 +75,9 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   })
   // 45 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
-  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 52 : 51)
+  // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
+  // +1 Kaleidoscope, 2026-12-06).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 53 : 52)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -4197,6 +4198,67 @@ test('Yo-Yo: shop + crafting, held + click opens it, tricks in the green, spin r
     out.space = G.Y.phase === 'down'
     document.querySelector('#camp-screen .camp-screen-x')?.click()
     out.closed = !document.getElementById('camp-screen') && inv.has('yoyo')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-06 thirteenth idea list #3: the Kaleidoscope item - the world as a
+// turning mirror pattern; twist to change it.
+test('Kaleidoscope: shop + crafting, held + click opens it, mirrors, twist, look again', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'kaleidoscope')
+    s.coins = 500
+    const had = inv.has('kaleidoscope')
+    s.shop._act('buy', 'kaleidoscope')
+    out.bought = !had && inv.has('kaleidoscope') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'kaleidoscope')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'kaleidoscope', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .kaleido-canvas') && inv.has('kaleidoscope')
+    const L = s.kaleido.lib
+    const k = L.newScope()
+    out.mirrors = L.mirrorsOf(k) === L.MIRRORS[0] && Math.abs(L.wedge(k) * L.MIRRORS[0] - Math.PI * 2) < 1e-9
+    const seen = new Set()
+    for (let i = 0; i < L.MIRRORS.length; i++) seen.add(L.twist(k))
+    out.twistCycles = seen.size === L.MIRRORS.length && L.mirrorsOf(k) === L.MIRRORS[0]
+    const a = L.spotOf({ twists: 1 })
+    const b = L.spotOf({ twists: 2 })
+    out.spots = L.spotOf({ twists: 0 }).x === 0 && (a.x !== b.x || a.y !== b.y)
+    const k2 = L.newScope()
+    L.stepScope(k2, 1)
+    const spun = k2.ang
+    k2.keys = 1
+    L.stepScope(k2, 1)
+    out.turns = Math.abs(spun - L.SPIN) < 1e-9 && Math.abs(k2.ang - spun - L.SPIN - L.KEY_TWIST) < 1e-9
+    out.drag = Math.abs(L.dragAngle(260, 160, 160, 260) - Math.PI / 2) < 1e-9 && Math.abs(L.dragAngle(160, 260, 260, 160) + Math.PI / 2) < 1e-9
+    // The real pop-up: the world picture, drawing, Twist, Space, Look again.
+    const G = s.kaleido.last
+    out.picture = G.src?.width === L.SRC && G.src.ok === true
+    G.step(0.1)
+    G.draw()
+    const cv = document.querySelector('#camp-screen .kaleido-canvas')
+    const px = cv.getContext('2d').getImageData(cv.width / 2, cv.height / 2 - 40, 1, 1).data
+    out.drawn = px[3] > 0
+    const m0 = L.mirrorsOf(G.K)
+    document.querySelector('#camp-screen .kaleido-row .camp-screen-btn').click()
+    out.twistBtn = L.mirrorsOf(G.K) !== m0 && /\d/.test(document.querySelector('#camp-screen .camp-screen-note').textContent)
+    const m1 = L.mirrorsOf(G.K)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = L.mirrorsOf(G.K) !== m1
+    const old = G.src
+    G.again()
+    out.again = G.src !== old && G.src.width === L.SRC
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && inv.has('kaleidoscope')
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

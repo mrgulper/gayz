@@ -244,6 +244,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-stilt-race-label': 'topBarModeStiltRace',
   'game-mode-leapfrog-label': 'topBarModeLeapfrogRelay',
   'game-mode-hot-air-race-label': 'topBarModeHotAirRace',
+  'game-mode-conga-line-label': 'topBarModeCongaLine',
   'game-mode-pie-fight-label': 'topBarModePieFight',
   'game-mode-kart-race-label': 'topBarModeKartRace',
   'zombie-book-done': 'bookComplete',

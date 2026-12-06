@@ -7091,3 +7091,88 @@ test('Hot Air Balloon Race', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Conga Line (2026-12-06, PartyConga.js): walk into loose dancers to grow
+// your line; walk into another line and yours breaks.
+test('Conga Line', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'congaLine'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    const Y = L.CG_Y
+    out.floor = !!s.bm.getBlockAt(h.x, Y, h.z) && s.bm.getBlockAt(h.x + L.FLOOR + 1, Y + 1, h.z) === 'glass' && P.protects(h.x, Y + 1, h.z) && !s.placeBlockAt(h.x + 2, Y + 1, h.z + 2, 'oakplanks')
+    out.dancers = P.dancers.length === L.DANCERS && P.dancers.every((d) => Math.abs(d.x) <= L.FLOOR && Math.abs(d.z) <= L.FLOOR)
+    const bots = [...pm.bots.values()]
+    out.botsOnFloor = bots.length >= 2 && bots.every((b) => Math.abs(b.y - (Y + 1)) < 0.5)
+    // The rules: grab, follow the path, bump = break, let-go dancers wait.
+    const ds = [L.newDancer(0, 0), L.newDancer(5, 0), L.newDancer(5, 0.5)]
+    let t1 = L.touch(ds, 'a', 0.5, 0)
+    out.grab = t1.grabbed === 1 && ds[0].o === 'a' && L.lineOf(ds, 'a') === 1
+    t1 = L.touch(ds, 'b', 5, 0.2)
+    out.grabTwo = t1.grabbed === 2 && L.lineOf(ds, 'b') === 2 && ds[1].k !== ds[2].k
+    const trail = []
+    for (let x = 0; x <= 6; x += 0.1) L.pushTrail(trail, x, 0)
+    out.trail = trail.length > 10 && trail.length < 40 && Math.abs(trail[0].x - 6) < 0.11
+    const at = L.along(trail, 2)
+    out.along = Math.abs(at.x - 4) < 0.2 && Math.abs(at.z) < 1e-9
+    L.follow(ds, 'b', trail)
+    const line = ds.filter((d) => d.o === 'b').sort((x, y) => x.k - y.k)
+    out.follow = Math.abs(line[0].x - (6 - L.GAP)) < 0.2 && Math.abs(line[1].x - (6 - 2 * L.GAP)) < 0.2
+    // 'a' walks into b's line: a's line breaks; b keeps theirs.
+    t1 = L.touch(ds, 'a', line[1].x, 0.1)
+    out.bump = t1.broke === 1 && L.lineOf(ds, 'a') === 0 && L.lineOf(ds, 'b') === 2 && ds[0].cool > 0
+    out.safe = L.touch(ds, 'a', line[1].x, 0.1, 2).broke === 0
+    ds[0].x = 20
+    L.breakLine(ds, 'b')
+    out.cool = L.touch(ds, 'a', ds[1].x, ds[1].z, 2).grabbed === 0
+    for (let i = 0; i < 40; i++) L.wander(ds[1], 0.05)
+    out.coolDone = ds[1].cool === 0 && Math.abs(ds[1].x) <= L.FLOOR
+    // In the real round: walking me onto a loose dancer grabs it.
+    const d0 = P.dancers.find((d) => !d.o)
+    const tm = s.bm.tryMode
+    tm.pos.set(h.x + d0.x, Y + 1, h.z + d0.z)
+    tm.vel?.set(0, 0, 0)
+    pm.update(0.05)
+    out.mine = d0.o === pm.myId && (pm.score[pm.myId] || 0) >= 1
+    P.events({ phase: 'play', round: pm.round })
+    out.hud = /\d/.test(P.hud())
+    P.draw(0.016)
+    out.meshes = P._meshes.length === L.DANCERS && P._meshes.some((m) => m.visible) && !!P._ball?.visible
+    out.color = P.markColor(pm.myId) === P.colorOf(pm.myId)
+    // Bots go for loose dancers.
+    for (let i = 0; i < 400; i++) pm.update(0.05)
+    out.bots = bots.some((b) => (pm.score[b.id] || 0) > 0)
+    // Its part of the sync: owners and spots, junk ignored.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const want = JSON.stringify(P.dancers.map((d) => [d.o, Math.round(d.x * 10), Math.round(d.z * 10)]))
+    P.dancers = []
+    P.apply(snap.x)
+    out.snap = JSON.stringify(P.dancers.map((d) => [d.o === 'me' ? pm.myId : d.o, Math.round(d.x * 10), Math.round(d.z * 10)])) === want.replaceAll('"me"', `"${pm.myId}"`)
+    P.apply({ cl: ['<b>'], co: [0, 'x'], cx: [99999, 1], cz: [0, 'y'] })
+    out.badSnap = P.dancers.length === 1 && P.dancers[0].o === '' && P.dancers[0].x === L.FLOOR
+    P.apply(snap.x)
+    // Time up: the longest line wins.
+    for (const id of Object.keys(pm.score)) pm.score[id] = 0
+    pm.score[bots[0].id] = 5
+    pm._timeUp()
+    out.win = pm.phase === 'end' && pm.winner === bots[0].id
+    s.stop?.()
+    g._exitBuildMode?.()
+    out.cleaned = P._meshes.length === 0 && !P._ball
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
