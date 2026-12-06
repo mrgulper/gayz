@@ -2132,10 +2132,13 @@ test('Prop Hunt, bikes and hoverboards, finds and ghost teammates', async ({ pag
     out.hoverFloats = s.rides.on === 'hover' && tm.vel.y >= -3.01
     s.inv.useHeld()
     // Finds: one turns up near you; walking into it picks it up.
-    s.finds.next = 0
-    s.finds.update(0.05)
+    // (It tries 10 random spots, which can all be water or a cliff: roll again.)
+    for (let i = 0; i < 20 && !s.finds.find; i++) {
+      s.finds.next = 0
+      s.finds.update(0.05)
+    }
     const f = s.finds.find
-    out.findPlaced = !!f && ['bike', 'hoverboard', 'bungeeCord'].includes(f.id) && !s.inv.has(f.id) && Math.hypot(f.x - s.bodyPos().x, f.z - s.bodyPos().z) >= 13
+    out.findPlaced = !!f && ['bike', 'hoverboard', 'unicycle', 'pogoStick', 'bungeeCord'].includes(f.id) && !s.inv.has(f.id) && Math.hypot(f.x - s.bodyPos().x, f.z - s.bodyPos().z) >= 13
     if (f) {
       tm.pos.set(f.x, f.y, f.z)
       s.finds.update(0.05)
@@ -4875,8 +4878,14 @@ test('Zombie Volleyball', async ({ page }) => {
     // Bots chase where it will land on their side.
     Object.assign(P.ball, { x: h.x - 3, y: Y + 6, z: h.z, vx: 6, vy: 2, vz: 0 })
     const land = P.landing()
-    const goals = bots.filter((b) => pm.teams.get(b.id) === 'b').map((b) => P.botGoal(b))
-    out.botChase = land.x > h.x && goals.some((gl) => Math.hypot(gl.x - land.x, gl.z - land.z) < 2.5)
+    // (A bot sometimes whiffs on purpose, BOT_WHIFF: roll its aim again a few times.)
+    let chased = false
+    for (let i = 0; i < 10 && !chased; i++) {
+      for (const b of bots) b.miss = null
+      const goals = bots.filter((b) => pm.teams.get(b.id) === 'b').map((b) => P.botGoal(b))
+      chased = goals.some((gl) => Math.hypot(gl.x - land.x, gl.z - land.z) < 2.5)
+    }
+    out.botChase = land.x > h.x && chased
     out.botHalf = bots.every((b) => {
       const gl = P.botGoal(b)
       return P.sideOf(gl.x) === pm.teams.get(b.id)
@@ -6653,6 +6662,121 @@ test('Hula Hoop', async ({ page }) => {
     out.snap = P.order.join() === was
     P.apply({ ho: '<bad>,ok1', hs: { ok1: 9, '!!': 0.5 } })
     out.badSnap = P.order.join() === 'ok1' && P.spins.get('ok1') === 1 && P.spins.size === 1
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Water Balloon Toss (2026-12-05, PartyBalloon.js): pairs toss a balloon,
+// a step further apart each catch; a bad throw or catch pops it.
+test('Water Balloon Toss', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'waterBalloonToss'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const P = pm.ext
+    const L = P.lib
+    out.made = !!P && s.cfg.noZombies && P.handsOnly
+    for (let i = 0; i < 300 && pm.phase === 'wait'; i++) pm.update(0.05)
+    s.update(0.05)
+    pm.update(0.05)
+    const h = pm.home
+    const me = pm.myId
+    out.lawn = /wool/.test(s.bm.getBlockAt(h.x, L.WB_Y, h.z) || '') && P.protects(h.x, L.WB_Y + 2, h.z) && !s.placeBlockAt(h.x + 1, L.WB_Y + 2, h.z + 1, 'oakplanks')
+    out.pairs = P.pairs.length >= 3 && P.pairs.every((p) => p.a && p.b && p.a !== p.b) && P.pairOf(me) >= 0 && P.speed() === 0
+    const sa = P.spotOf(P.pairs[0].a)
+    const sb = P.spotOf(P.pairs[0].b)
+    out.facing = Math.abs(sb.z - sa.z - L.START_GAP) < 1e-9 && sa.x === sb.x
+    // Pure rules.
+    out.want = L.wantFor(L.START_GAP) < L.wantFor(L.MAX_GAP) && L.wantFor(99) === L.wantFor(L.MAX_GAP)
+    out.meter = L.meterAt(0, 0) === 0 && Math.abs(L.meterAt(L.meterPeriod(0) / 2, 0) - 1) < 1e-9 && L.meterPeriod(20) < L.meterPeriod(0)
+    out.judge = L.judgeThrow(L.wantFor(5), 5).kind === 'good' && L.judgeThrow(L.wantFor(5) + 0.3, 5).kind === 'hard' && L.judgeThrow(L.wantFor(5) - 0.3, 5).kind === 'soft'
+    out.win = L.catchWin(30) < L.catchWin(0) && L.catchWin(0, L.THROW_TOL) < L.catchWin(0, 0) && L.catchWin(999) >= L.CATCH_MIN * 0.6
+    const a = L.newPair('x', 'y')
+    out.throw = L.throwPair(a, L.wantFor(a.gap), 0) === 'good' && a.phase === 'fly'
+    out.caught = L.catchPair(a, 0, 1) === 'soft' && a.gap === L.START_GAP + 1 && a.thr === 1 && a.phase === 'aim' && L.thrower(a) === 'y'
+    L.throwPair(a, L.wantFor(a.gap), 2)
+    out.early = L.catchPair(a, -1, 2) === 'early' && a.phase === 'pop'
+    const b = L.newPair('x', 'y')
+    L.throwPair(b, 1, 0)
+    out.hard = b.bad === 'hard' && L.catchPair(b, 0, 1) === null
+    // Bots: better ones last longer.
+    const last = (sk) => {
+      let tot = 0
+      for (let i = 0; i < 400; i++) {
+        const pr = L.newPair('a', 'b')
+        while (pr.phase !== 'pop' && pr.toss < 200) {
+          L.throwPair(pr, L.botPower(pr, sk), 0)
+          if (pr.bad) break
+          L.catchPair(pr, L.botOff(pr, sk), 0)
+        }
+        tot += pr.toss
+      }
+      return tot / 400
+    }
+    out.bots = last(0.95) > last(0.35) && last(0.35) >= 1
+    // In the game: my throw (I run it), at the right power.
+    const mine = P.myPair()
+    if (L.thrower(mine) !== me) {
+      // Make me the thrower.
+      mine.thr = mine.a === me ? 0 : 1
+    }
+    mine.phase = 'aim'
+    mine.at = P.clock
+    P._lastTap = 0
+    out.role = P.myRole() === 'throw'
+    // Put the bar on the mark: find u with meterAt = want.
+    const want = L.wantFor(mine.gap)
+    mine.at = P.clock - (want * L.meterPeriod(mine.toss)) / 2
+    out.myThrow = P.tap() === 'good' && mine.phase === 'fly'
+    out.gap = P.tap() === null
+    // The bot partner catches it (by its own timing); pair still dry or soaked.
+    for (let i = 0; i < 80 && mine.phase === 'fly'; i++) pm.update(0.05)
+    out.botCatch = mine.phase === 'aim' || mine.phase === 'pop'
+    // My catch, too late -> popped on me -> both out.
+    if (mine.phase === 'aim') {
+      mine.thr = mine.a === me ? 1 : 0
+      L.throwPair(mine, L.wantFor(mine.gap), P.clock)
+      P.clock = mine.landAt + 5
+      P._lastTap = 0
+      out.late = P.tap() === 'late' && mine.phase === 'pop' && pm.out.has(me) && pm.out.has(mine.a === me ? mine.b : mine.a)
+    } else out.late = pm.out.has(me)
+    P.events({ phase: 'play', round: pm.round })
+    out.hud = /Soaked/.test(P.hud()) && !!document.getElementById('wb-card') && P.startText().length > 20
+    // A guest's press: junk ignored; a real throw counts.
+    const other = P.pairs.find((p) => p.phase !== 'pop' && p !== mine)
+    if (other) {
+      const th = L.thrower(other)
+      other.phase = 'aim'
+      P.remoteHit({ id: 'zz', by: th })
+      out.guestJunk = other.phase === 'aim'
+      P.remoteHit({ id: `w${other.toss + 3}_50`, by: th })
+      out.guestWrongToss = other.phase === 'aim'
+      P.remoteHit({ id: `w${other.toss}_${Math.round(L.wantFor(other.gap) * 100)}`, by: th })
+      out.guest = other.phase === 'fly' && !other.bad
+    } else {
+      out.guestJunk = out.guestWrongToss = out.guest = true
+    }
+    // Bots toss until one pair is left (or time up).
+    for (let i = 0; i < 4000 && pm.phase === 'play'; i++) pm.update(0.05)
+    out.ends = pm.phase === 'end' && (pm.winner === 'tie' || P.pairOf(pm.winner) >= 0) && P.winText(pm.winner).length > 3
+    P.draw(0.016)
+    // Its part of the sync.
+    const snap = JSON.parse(JSON.stringify(pm.snapshot()))
+    const was = JSON.stringify(P.pairs.map((p) => [p.a, p.b, p.gap, p.toss, p.phase]))
+    P.pairs = []
+    P.apply(snap.x)
+    out.snap = JSON.stringify(P.pairs.map((p) => [p.a, p.b, p.gap, p.toss, p.phase])) === was && typeof snap.x.wp === 'string'
+    P.apply({ wp: '<bad>,ok|ok1,ok2,999,3,1,9,0,0,0,0,zz,qq' })
+    out.badSnap = P.pairs.length === 1 && P.pairs[0].gap === L.MAX_GAP && P.pairs[0].phase === 'pop' && P.pairs[0].bad === '' && P.pairs[0].why === ''
     s.stop?.()
     g._exitBuildMode?.()
     return out

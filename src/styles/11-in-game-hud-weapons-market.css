@@ -3607,3 +3607,39 @@ body.play-photo #hh-card { display: none !important; }
 #hh-card .pw-ring { transition: border-color 0.08s; }
 #hh-card .pw-ring.hh-on { border-color: #f2c84b; }
 #hh-card .pw-ring.hh-low { border-color: #e0503a; }
+/* Water Balloon Toss (PartyBalloon.js, 2026-12-05): the same card; the meter is your throw power (white mark = the power you need) or the balloon coming to you. */
+#wb-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#wb-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#wb-card .pw-num { font-size: 22px; font-weight: 800; }
+#wb-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-side { flex: 1; min-width: 0; }
+#wb-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#wb-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#wb-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#wb-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#wb-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#wb-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #wb-card { padding: 8px 10px; gap: 10px; }
+  #wb-card .pw-name { font-size: 13px; }
+  #wb-card .pw-want, #wb-card .pw-bar { font-size: 12px; }
+  #wb-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #wb-card { display: none !important; }
+#wb-card .pw-ring { transition: border-color 0.08s; }
+#wb-card .pw-ring.wb-on { border-color: #5bd05a; }
+#wb-card .pw-meter { position: relative; }
+#wb-card .wb-want { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 3px rgba(0, 0, 0, 0.8); }
