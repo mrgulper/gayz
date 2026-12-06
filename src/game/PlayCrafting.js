@@ -66,6 +66,8 @@ export const RECIPES = [
   { id: 'nightGoggles', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'stone', n: 4 }, { item: 'zombieGoo', n: 2 }] },
   // Frisbee (FrisbeeFetch.js, 2026-12-05): also sold in the Shop.
   { id: 'frisbee', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 3 }, { item: 'zombieGoo', n: 1 }] },
+  // Magic 8-Ball (MagicEightBall.js, 2026-12-05): also sold in the Shop.
+  { id: 'magic8Ball', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },
   // Pet Biscuits (PetTricks.js, 2026-12-05): also sold in the Shop.
   { id: 'petBiscuit', kind: 'item', n: 3, needs: [{ item: 'meat', n: 1 }, { item: 'plantFiber', n: 1 }] },
   { id: 'metalDetector', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },

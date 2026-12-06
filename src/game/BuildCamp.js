@@ -66,6 +66,7 @@ import { CampTireSwing } from './CampTireSwing.js'
 import { CampPlinko } from './CampPlinko.js'
 import { CampJuggling } from './CampJuggling.js'
 import { CampCoinPusher } from './CampCoinPusher.js'
+import { CampJacks } from './CampJacks.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -251,6 +252,8 @@ export class BuildCamp {
     this.juggle = null
     this.pusher?.dispose()
     this.pusher = null
+    this.jacks?.dispose()
+    this.jacks = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -294,6 +297,8 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
+    // Jacks (CampJacks.js) - early, like its prompt (squeezed in near others).
+    if (this.jacks?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -550,6 +555,10 @@ export class BuildCamp {
       this.pusher = new CampCoinPusher(this)
       this.pusher.build(taken)
       if (this.pusher.spot) taken.push({ ...this.pusher.spot, wide: 1 })
+      // The Jacks rug, on one free block (CampJacks.js, 2026-12-05).
+      this.jacks = new CampJacks(this)
+      this.jacks.build(taken)
+      if (this.jacks.spot) taken.push({ ...this.jacks.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -588,6 +597,7 @@ export class BuildCamp {
     this.plinko?.update(dt)
     this.juggle?.update(dt)
     this.pusher?.update(dt)
+    this.jacks?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -618,6 +628,18 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.hammock.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Jacks: its own prompt (with your best). Checked early: the rug was
+    // squeezed in near other stations, so its prompt and Use must agree
+    // (use() checks it early too).
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.jacks?.near()) {
+      const key = `jk${this.jacks.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.jacks.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

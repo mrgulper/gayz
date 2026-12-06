@@ -146,7 +146,9 @@ export function practicePicture() {
 
 // The free block furthest from every booth (see CampJigsaw._openBlock;
 // the Mayor's podium uses it too, CampMayor.js).
-export function openCampBlock(camp, avoid) {
+// `gap`: how far from a small station's middle (STATION_GAP unless a new
+// station squeezes in as a last try, CampJacks.js).
+export function openCampBlock(camp, avoid, gap = STATION_GAP) {
   const zn = camp.zone
   const s = camp.s
   if (!zn) return null
@@ -167,7 +169,7 @@ export function openCampBlock(camp, avoid) {
       for (const o of avoid) {
         const edge = Math.max(Math.abs(o.x - cx), Math.abs(o.z - cz)) - o.wide / 2
         if (edge < 0.5) score = -1
-        if (o.wide <= 3 && Math.hypot(o.x - cx, o.z - cz) < STATION_GAP) score = -1
+        if (o.wide <= 3 && Math.hypot(o.x - cx, o.z - cz) < gap) score = -1
         if (score < 0) break
         score = Math.min(score, edge)
       }
