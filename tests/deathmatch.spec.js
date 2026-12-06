@@ -2309,10 +2309,15 @@ test('Deathmatch mode: Zombie Battle Royale', async ({ page }) => {
       await new Promise((res) => setTimeout(res, 20))
     }
     const bb = [...pm.bots.keys()]
-    out.start = D.mode === 'royale' && R.z.size === 0 && s.weaponId === 'melee' && D.lockedWeapon() && [...pm.bots.values()].every((b) => b.w === 'melee') && pm.hudText().includes('Zombie Battle Royale')
+    // Everyone starts with the knife - unless they spawned right on a
+    // crate and grabbed its gun on the first step (that happens now and
+    // then and broke this check on CI): then they hold that crate's gun.
+    const knifeOrCrate = (id, w) => w === 'melee' || (R.crates.some((c) => c.took) && w === (id === me ? R.myGun || 'melee' : R.gun[id]))
+    out.start = D.mode === 'royale' && R.z.size === 0 && knifeOrCrate(me, s.weaponId) && D.lockedWeapon() && [...pm.bots.values()].every((b) => knifeOrCrate(b.id, b.w)) && pm.hudText().includes('Zombie Battle Royale')
     out.crates = R.crates.length >= 8
-    // A bot walks into a crate: its gun.
-    const c = R.crates[0]
+    // A bot walks into a crate: its gun. (Crates nobody took yet.)
+    const free = () => R.crates.filter((x) => !x.took)
+    const c = free()[0]
     const b0 = pm.bots.get(bb[0])
     b0.x = c.x
     b0.z = c.z
@@ -2320,7 +2325,7 @@ test('Deathmatch mode: Zombie Battle Royale', async ({ page }) => {
     R.run(pm._people(), 0.01)
     out.botLoot = c.took && b0.w !== 'melee' && R.gun[bb[0]] === b0.w
     // My crate: the gun is in my hand.
-    R._take(R.crates[1], me)
+    R._take(free()[0], me)
     pm.update(0.05)
     out.myLoot = s.weaponId === R.myGun && R.myGun !== '' && R.myGun !== 'melee'
     // Shot dead: a zombie (knife), zombies don't fight zombies.

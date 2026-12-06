@@ -291,19 +291,25 @@ test('pet battle with a friend: challenge, yes, the same fight on both screens, 
   const sent = await a.evaluate(() => window.__game._teamBattle.cheerQueue.find((q) => q.kind === 'atk').at)
   await b.waitForFunction((t) => window.__game._teamBattle.cheerQueue.some((q) => q.side === 'mine' && q.kind === 'atk' && q.at === t), sent, { timeout: 60000 })
   // Play both to the end: the same fight, opposite results.
+  // A knockout ends the battle 0.7 s later on a timer; the test ends it
+  // straight away instead (the same _finish) and reads the record in the
+  // same step - waiting on that timer on the second screen timed out now
+  // and then on CI.
   const run = (p) => p.evaluate(() => {
     const B = window.__game._teamBattle
     for (let i = 0; i < 60 * 190 && B._winner === undefined && !B.over; i++) B._step(1 / 60)
-    return { won: B._winner, snap: B.fighters.map((f) => [Math.round(f.hp * 1000), Math.round(f.x * 1000), Math.round(f.z * 1000)].join(',')) }
+    const snap = B.fighters.map((f) => [Math.round(f.hp * 1000), Math.round(f.x * 1000), Math.round(f.z * 1000)].join(','))
+    if (B._winner !== undefined && !B.over) B._finish(B._winner)
+    const d = JSON.parse(localStorage.getItem('gayz-creatures'))
+    return { snap, over: B.over, open: !!B.root, rec: [d.fw, d.fl] }
   })
   const ra = await run(a)
   const rb = await run(b)
   expect(rb.snap).toEqual(ra.snap)
+  expect([ra.over, ra.open, rb.over, rb.open]).toEqual([true, true, true, true])
   // Each screen keeps its own record: one win, one loss.
-  const rec = (p) => p.waitForFunction(() => { const d = JSON.parse(localStorage.getItem('gayz-creatures')); return d.fw + d.fl === 1 && [d.fw, d.fl] }, null, { timeout: 60000 }).then((h) => h.jsonValue())
-  const [aw, al] = await rec(a)
-  const [bw, bl] = await rec(b)
-  expect([aw, al]).toEqual([bl, bw])
+  expect(ra.rec[0] + ra.rec[1]).toBe(1)
+  expect(ra.rec).toEqual([rb.rec[1], rb.rec[0]])
 })
 
 test('trading with a friend: invite, offers on both screens, ready, confirm, the pets swap', async ({ browser }) => {

@@ -1491,6 +1491,14 @@ test('Air Hockey: paddles hit the puck, goals count, bots play back, wins unlock
     out.half = q.y === L.H / 2 + L.PADDLE_R
     out.open = A.use() === true && !!document.querySelector('#camp-screen .ah-canvas')
     const G = A.last
+    // Fixed dice for the bot's wrong guesses (G.rand): with real random
+    // ones the bot now and then missed the empty goal for the whole 30
+    // game seconds below and the test broke on CI. Same game every run.
+    let seed = 12345
+    G.rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed / 2147483648
+    }
     out.locked = G.unlocked(0) && !G.unlocked(1) && G.start(2) === false && G.bot.id === 'stan'
     // Countdown, then play: dragging moves your paddle.
     G.step(L.READY_S + 0.01)

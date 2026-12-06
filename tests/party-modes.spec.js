@@ -3912,6 +3912,18 @@ test('Hamster Ball Race', async ({ page }) => {
     out.finish = P.ball.done && P.ball.best === LEN
     pm._run(0.05)
     out.win = pm.phase === 'end' && pm.winner === pm.myId
+    // Every track has a jump after the first checkpoint (about 1 seed in
+    // 10 had none: the gap above was missing and this test broke on CI).
+    const keep = P.seed
+    let noJump = 0
+    for (let k = 1; k <= 300; k++) {
+      P.seed = k
+      const cs = P.cells()
+      const c0 = cs.findIndex((c) => c.cp)
+      if (cs.length !== LEN || !cs.some((c, i) => c.gap && i > c0)) noJump++
+    }
+    P.seed = keep
+    out.everyTrackJumps = noJump === 0
     s.stop?.()
     g._exitBuildMode?.()
     return out
@@ -5190,7 +5202,6 @@ test('Relay Race', async ({ page }) => {
     pm.update(0.05)
     const Y = 270
     const h = pm.home
-    const bots = [...pm.bots.values()]
     out.order = P.order.r.length === 3 && P.order.b.length === 3 && P.carrier.r === P.order.r[0] && P.carrier.b === P.order.b[0]
     // The track: lanes, start line, a yellow line per leg, hurdles, finish.
     const bk = (x, y, z) => s.bm.getBlockAt(x, y, z)
