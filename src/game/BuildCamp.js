@@ -65,6 +65,7 @@ import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
 import { CampPlinko } from './CampPlinko.js'
 import { CampJuggling } from './CampJuggling.js'
+import { CampCoinPusher } from './CampCoinPusher.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -248,6 +249,8 @@ export class BuildCamp {
     this.plinko = null
     this.juggle?.dispose()
     this.juggle = null
+    this.pusher?.dispose()
+    this.pusher = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -347,6 +350,8 @@ export class BuildCamp {
     if (this.plinko?.use()) return true
     // Juggling (CampJuggling.js).
     if (this.juggle?.use()) return true
+    // The Coin Pusher (CampCoinPusher.js).
+    if (this.pusher?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -541,6 +546,10 @@ export class BuildCamp {
       this.juggle = new CampJuggling(this)
       this.juggle.build(taken)
       if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
+      // The Coin Pusher arcade, on one free block (CampCoinPusher.js, 2026-12-05).
+      this.pusher = new CampCoinPusher(this)
+      this.pusher.build(taken)
+      if (this.pusher.spot) taken.push({ ...this.pusher.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -578,6 +587,7 @@ export class BuildCamp {
     this.swing?.update(dt)
     this.plinko?.update(dt)
     this.juggle?.update(dt)
+    this.pusher?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -718,6 +728,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Coin Pusher: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.pusher?.near()) {
+      const key = `cp${this.pusher.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.pusher.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
