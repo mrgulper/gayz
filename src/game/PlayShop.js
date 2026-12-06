@@ -33,6 +33,7 @@ import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { EIGHT_COST } from './MagicEightBall.js'
 import { YOYO_COST } from './YoYo.js'
+import { KALEIDO_COST } from './Kaleidoscope.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
 import { ammoFor } from './PlayWeapons.js'
@@ -82,6 +83,8 @@ export const SHOP_ITEMS = [
   { id: 'magic8Ball', cost: EIGHT_COST, item: 'magic8Ball', p1Only: true },
   // A Yo-Yo to do tricks with (YoYo.js) - Player 1's only.
   { id: 'yoyo', cost: YOYO_COST, item: 'yoyo', p1Only: true },
+  // A Kaleidoscope to look through (Kaleidoscope.js) - Player 1's only.
+  { id: 'kaleidoscope', cost: KALEIDO_COST, item: 'kaleidoscope', p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
   { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
   // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.

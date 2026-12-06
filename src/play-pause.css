@@ -2528,3 +2528,7 @@ body.play-photo #stilt-hud { display: none !important; }
 #hotair-hud .ha-me { position: absolute; left: -9px; width: 14px; height: 14px; margin-bottom: -7px; border-radius: 50%; background: #ffd23f; border: 2px solid rgba(0, 0, 0, 0.6); box-sizing: border-box; }
 body.touch-play-on #hotair-hud { top: 34%; height: 180px; width: 66px; font-size: 12px; }
 body.play-photo #hotair-hud { display: none !important; }
+/* Kaleidoscope (Kaleidoscope.js, 2026-12-06): a round mirror picture and two buttons. */
+#camp-screen .kaleido-canvas { width: 320px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }
+#camp-screen .kaleido-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .kaleido-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
