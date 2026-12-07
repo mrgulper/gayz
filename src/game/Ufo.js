@@ -12,6 +12,7 @@
 // and the escape pad in the middle lights up - step on it to drop back
 // down where you were taken, with UFO_COINS coins. Everything goes back as
 // it was when it's over (TempBlocks.js). Meshes only, never a light.
+// On a server (2026-12-06) it can take any player, not just the host.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -27,6 +28,22 @@ export const ALIENS = 4
 export const UFO_COINS = 90
 const SHIP_R = 8
 const LIFT_S = 1.6
+const GUEST_SHIP_S = 240 // a guest's ship on the host's side, at most
+const GUEST_SHIP_GONE_S = 20 // ...and this long after its aliens are beaten
+
+// The ship's room round (0, 0): a floor, glowing walls, a dome roof and
+// the escape pad in the middle. put(x, y, z, type), y = the real height.
+function shipCells(put) {
+  for (let x = -SHIP_R - 1; x <= SHIP_R + 1; x++) {
+    for (let z = -SHIP_R - 1; z <= SHIP_R + 1; z++) {
+      const d = Math.hypot(x, z)
+      if (d > SHIP_R + 0.8) continue
+      put(x, SHIP_Y, z, d < 1.6 ? 'emeraldblock' : (x + z) % 2 ? 'quartz' : 'purpurblock')
+      put(x, SHIP_Y + 5, z, 'quartz')
+      if (d > SHIP_R - 0.2) for (let y = 1; y <= 4; y++) put(x, SHIP_Y + y, z, y === 2 ? 'sealantern' : 'quartz')
+    }
+  }
+}
 
 export class Ufo {
   constructor(survival) {
@@ -35,6 +52,7 @@ export class Ufo {
     this.ufo = null
     this.aboard = null
     this._map = new Set()
+    this.guests = new Map() // the host's side of other players' ships: who -> { cells, map, aliens, t, clearIn }
   }
 
   get B() {
@@ -48,8 +66,10 @@ export class Ufo {
 
   // --- on a server (2026-11-09) ---
   // The host runs it; everyone else sees a copy drifting the same way
-  // with its beam (snapshot() -> applySnapshot()). Only the host can be
-  // taken: the ship's fight runs where the zombies do.
+  // with its beam (snapshot() -> applySnapshot()). Anyone can be taken:
+  // a guest builds their ship here and tells the host (a hit x6_<x>_<z>),
+  // who builds the same ship up there and puts the aliens in it - the
+  // host runs the zombies, so the fight runs there (remoteTaken).
 
   snapshot() {
     const u = this.ufo
@@ -59,7 +79,9 @@ export class Ufo {
 
   applySnapshot(n) {
     if (!n) {
-      if (this.mirror) this.clear()
+      // Mid-fight in the ship: that carries on (it goes when I'm home).
+      if (this.mirror && this.aboard) this._hostGone = true
+      else if (this.mirror) this.clear()
       return
     }
     if (this.ufo && !this.mirror) return
@@ -150,7 +172,7 @@ export class Ufo {
     u.lifting = u.lifting.filter((it) => it.t < LIFT_S)
     // You in the beam: taken.
     const me = s.bodyPos()
-    const inBeam = !this.mirror && !s.dead && !s.spectating && Math.hypot(me.x - u.x, me.z - u.z) < BEAM_R && me.y < u.y
+    const inBeam = !u.taken && !s.dead && !s.spectating && Math.hypot(me.x - u.x, me.z - u.z) < BEAM_R && me.y < u.y
     u.grab = inBeam ? u.grab + dt : 0
     if (u.grab >= GRAB_S) {
       this._abduct(me)
@@ -240,21 +262,17 @@ export class Ufo {
     const s = this.s
     const cx = Math.floor(me.x)
     const cz = Math.floor(me.z)
-    // A round room: a floor, glowing walls, a dome roof, the escape pad.
-    for (let x = -SHIP_R - 1; x <= SHIP_R + 1; x++) {
-      for (let z = -SHIP_R - 1; z <= SHIP_R + 1; z++) {
-        const d = Math.hypot(x, z)
-        if (d > SHIP_R + 0.8) continue
-        this._put(cx + x, SHIP_Y, cz + z, d < 1.6 ? 'emeraldblock' : (x + z) % 2 ? 'quartz' : 'purpurblock')
-        this._put(cx + x, SHIP_Y + 5, cz + z, 'quartz')
-        if (d > SHIP_R - 0.2) for (let y = 1; y <= 4; y++) this._put(cx + x, SHIP_Y + y, cz + z, y === 2 ? 'sealantern' : 'quartz')
-      }
-    }
-    this.aboard = { x: me.x, y: me.y, z: me.z, cx, cz, aliens: [], open: false }
-    this.ufo.left = 0
+    shipCells((x, y, z, type) => this._put(cx + x, y, cz + z, type))
+    const remote = !!this.mirror
+    this.aboard = { x: me.x, y: me.y, z: me.z, cx, cz, aliens: [], open: false, remote, t: 0, seen: false }
+    // A copy goes on drifting for the others (only it's gone for me).
+    if (remote) this.ufo.taken = true
+    else this.ufo.left = 0
     this._group.visible = false
     this._tp(cx + 4.5, SHIP_Y + 1, cz + 0.5)
-    if (!s.net || s.net.isHost) {
+    // A guest: the host puts the aliens in (they show up in a moment).
+    if (remote) this.s.net?.queueHit?.(`x6_${cx}_${cz}`, 1)
+    else {
       for (let i = 0; i < ALIENS; i++) {
         const a = (i / ALIENS) * Math.PI * 2 + 1
         const zb = s._extraZombie?.(cx + 0.5 + Math.cos(a) * 5, SHIP_Y + 1, cz + 0.5 + Math.sin(a) * 5)
@@ -265,7 +283,7 @@ export class Ufo {
         }
       }
     }
-    s._message(t('ufoTaken', { n: this.aboard.aliens.length }), 5)
+    s._message(t('ufoTaken', { n: remote ? ALIENS : this.aboard.aliens.length }), 5)
     try { audioEngine.playSpecial?.('siren') } catch { /* no audio */ }
   }
 
@@ -286,15 +304,21 @@ export class Ufo {
     s.bm.camera.position.set(x * this.B, (y + 1.62) * this.B, z * this.B)
   }
 
-  _aboard() {
+  _aboard(dt = 0) {
     const s = this.s
     const ab = this.aboard
-    ab.aliens = ab.aliens.filter((zb) => zb.health > 0 && s.zombies.includes(zb))
+    ab.t += dt
+    // A guest's aliens are the host's zombies up here in the ship.
+    if (ab.remote) ab.aliens = s.zombies.filter((zb) => zb.health > 0 && zb.y > SHIP_Y - 3 && Math.hypot(zb.x - (ab.cx + 0.5), zb.z - (ab.cz + 0.5)) < SHIP_R + 3)
+    else ab.aliens = ab.aliens.filter((zb) => zb.health > 0 && s.zombies.includes(zb))
+    if (ab.aliens.length) ab.seen = true
     const me = s.bodyPos()
     // Fell out somehow (or died): back down.
     if (s.dead) return this._home(false)
     if (me.y < SHIP_Y - 4) this._tp(ab.cx + 4.5, SHIP_Y + 1, ab.cz + 0.5)
-    if (!ab.aliens.length && !ab.open) {
+    // (A guest waits for the host's aliens to show up first - or a while,
+    // if they never do.)
+    if (!ab.aliens.length && !ab.open && (!ab.remote || ab.seen || ab.t > 10)) {
       ab.open = true
       s._message(t('ufoPadOpen'), 4)
       try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
@@ -307,8 +331,8 @@ export class Ufo {
     const s = this.s
     const ab = this.aboard
     this.aboard = null
-    // Aliens still up there go with the ship.
-    for (const zb of ab.aliens) {
+    // Aliens still up there go with the ship (a guest's are the host's).
+    for (const zb of ab.remote ? [] : ab.aliens) {
       const i = s.zombies.indexOf(zb)
       if (i >= 0) s.zombies.splice(i, 1)
       s._removeZombie(zb)
@@ -322,15 +346,80 @@ export class Ufo {
       s._renderHud?.()
       s._message(t('ufoEscaped', { n: UFO_COINS }), 5)
     }
+    // The host's UFO left while I was up there: my copy goes now too.
+    if (this._hostGone) {
+      this._hostGone = false
+      this.clear()
+    }
     return false
   }
 
+  // --- the host's side of another player's ship ---
+
+  // A guest was taken at (x, z): the same ship up there, with the aliens.
+  remoteTaken(h) {
+    const s = this.s
+    if (this.mirror || (s.net && !s.net.isHost)) return
+    const m = /^x6_(-?\d+)_(-?\d+)$/.exec(String(h.id))
+    const who = String(h.by || '')
+    if (!m || this.guests.has(who) || this.guests.size >= 4) return
+    const cx = Number(m[1])
+    const cz = Number(m[2])
+    const g = { cells: new TempBlocks(s), map: new Set(), aliens: [], t: 0, clearIn: 0 }
+    shipCells((x, y, z, type) => {
+      g.map.add(s.bm._key(cx + x, y, cz + z))
+      g.cells.put(cx + x, y, cz + z, type)
+    })
+    for (let i = 0; i < ALIENS; i++) {
+      const a = (i / ALIENS) * Math.PI * 2 + 1
+      const zb = s._extraZombie?.(cx + 0.5 + Math.cos(a) * 5, SHIP_Y + 1, cz + 0.5 + Math.sin(a) * 5)
+      if (zb) {
+        zb.alien = true
+        zb.guestShip = true
+        this._alienLook(zb)
+        g.aliens.push(zb)
+      }
+    }
+    this.guests.set(who, g)
+  }
+
+  // Each frame (alone or the host): a guest's ship goes a little after its
+  // aliens are beaten, or after GUEST_SHIP_S whatever happens.
+  updateGuestShips(dt) {
+    if (!this.guests.size) return
+    const s = this.s
+    for (const [who, g] of this.guests) {
+      g.t += dt
+      g.aliens = g.aliens.filter((zb) => zb.health > 0 && s.zombies.includes(zb))
+      if (!g.aliens.length) g.clearIn += dt
+      if (g.clearIn > GUEST_SHIP_GONE_S || g.t > GUEST_SHIP_S) this._dropGuestShip(who)
+    }
+  }
+
+  _dropGuestShip(who) {
+    const g = this.guests.get(who)
+    if (!g) return
+    const s = this.s
+    for (const zb of g.aliens) {
+      const i = s.zombies.indexOf(zb)
+      if (i >= 0) s.zombies.splice(i, 1)
+      s._removeZombie(zb)
+    }
+    g.cells.restore()
+    this.guests.delete(who)
+  }
+
   protects(x, y, z) {
-    return this._map.has(this.s.bm._key(x, y, z))
+    const key = this.s.bm._key(x, y, z)
+    if (this._map.has(key)) return true
+    for (const g of this.guests.values()) if (g.map.has(key)) return true
+    return false
   }
 
   clear() {
+    this._hostGone = false
     if (this.aboard) this._home(false)
+    for (const who of [...this.guests.keys()]) this._dropGuestShip(who)
     this.cells.restore()
     this._map.clear()
     this._group?.removeFromParent()

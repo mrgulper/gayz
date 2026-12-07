@@ -358,6 +358,7 @@ export class PlayNet {
       // Spitters' acid globs and puddles (ZombieTricks.js).
       body.acid = s.tricks?.netAcid() || null
       body.ufo = s.ufo?.snapshot() || null
+      body.blimp = s.blimp?.snapshot() || null
       const esc = s.escape?.snapshot?.()
       if (esc) body.esc = esc
     } else {
@@ -543,6 +544,7 @@ export class PlayNet {
       s.town?.applySnapshot(res.town || null)
       s.tricks?.fromNet(res.acid || null)
       s.ufo?.applySnapshot(res.ufo || null)
+      s.blimp?.applySnapshot(res.blimp || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }
     for (const amount of res.hurt || []) s._hurtPlayer(amount)

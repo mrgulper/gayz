@@ -586,3 +586,89 @@ test('every party mode: what the host sends gets through the server unchanged', 
   expect(solo.length).toBeLessThan(8)
   expect(lost).toEqual([])
 })
+
+// The UFO and the Zombie Blimp for everyone on a server (2026-12-06):
+// the guest sees the host's blimp and its parachutes, shoots it down, and
+// gets taken by the UFO - the host puts the aliens in the guest's ship.
+test('UFO and Zombie Blimp: a real guest sees the blimp, shoots it down, and gets taken by the UFO', async ({ browser }) => {
+  test.setTimeout(480000)
+  const w = serverWorld(browser)
+  const { a, b } = await hostAndGuest(w, 'classic')
+  await until(a, b, a, () => window.__game.buildMode.survival.net?.isHost === true)
+  // The host's blimp comes, right over the guest, and drops a parachute.
+  await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    s.blimp.event({ ...s.bodyPos() })
+    s.blimp.b.dropIn = 0
+    s.blimp.update(0.05)
+  })
+  await until(a, b, b, () => { const bl = window.__game.buildMode.survival.blimp; return bl.mirror && !!bl.b && !!bl.group && bl.b.drops >= 1 })
+  // The guest's copy dropped the same parachute, but only the host's lands as a zombie.
+  const chute = await b.evaluate(() => window.__game.buildMode.survival.blimp.chutes.length + window.__game.buildMode.survival.blimp.b.drops)
+  expect(chute).toBeGreaterThanOrEqual(1)
+  // The guest shoots the copy: the host's balloon loses the health.
+  const shoot = (p, dmg) => p.evaluate((d) => {
+    const s = window.__game.buildMode.survival
+    const bl = s.blimp
+    const B = s.B
+    const V = s.bm.camera.position.constructor
+    const ray = { origin: new V(bl.b.x * B, (bl.b.y - 6) * B, bl.b.z * B), intersectSphere: (sp, out) => out.copy(sp.center) }
+    return bl.shoot(ray, Infinity, d)
+  }, dmg)
+  expect(await shoot(b, 300)).toBe(true)
+  await until(a, b, a, () => window.__game.buildMode.survival.blimp.b?.hp <= 600)
+  // Down to nothing: it falls on both screens.
+  expect(await shoot(b, 700)).toBe(true)
+  await until(a, b, a, () => window.__game.buildMode.survival.blimp.b?.falling === true)
+  await until(a, b, b, () => { const bl = window.__game.buildMode.survival.blimp; return !bl.b || bl.b.falling })
+
+  // The host's UFO; the guest stands under it and is taken.
+  await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    s.blimp.clear()
+    s.ufo.event({ ...s.bodyPos() })
+  })
+  await until(a, b, b, () => { const u = window.__game.buildMode.survival.ufo; return u.mirror && !!u.ufo })
+  const coins0 = await b.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const u = s.ufo
+    const me = { ...s.bodyPos() }
+    // (It drifts round gx/gz: 9 blocks along x at t = 0.)
+    u.ufo.gx = me.x - 9
+    u.ufo.gz = me.z
+    u.ufo.t = 0
+    u.ufo.y = me.y + 16
+    u.ufo.netT = undefined
+    // (Held still over me: it drifts away in the 1.5 s otherwise.)
+    for (let i = 0; i < 40 && !u.aboard; i++) {
+      u.ufo.t = 0
+      u._update(0.05)
+    }
+    return s.coins || 0
+  })
+  expect(await b.evaluate(() => !!window.__game.buildMode.survival.ufo.aboard?.remote)).toBe(true)
+  // The host built the same ship up there, with the aliens in it...
+  await until(a, b, a, () => { const u = window.__game.buildMode.survival.ufo; const g = [...u.guests.values()][0]; return !!g && g.aliens.length > 0 && g.aliens.every((zb) => zb.y > 330) })
+  // ...and the guest sees them.
+  await until(a, b, b, () => { const s = window.__game.buildMode.survival; s.ufo._update(0.05); return s.ufo.aboard?.seen === true })
+  // The aliens beaten (on the host): the guest's escape pad opens.
+  await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    for (const g of s.ufo.guests.values()) for (const zb of g.aliens) zb.health = 0
+  })
+  await until(a, b, b, () => { const s = window.__game.buildMode.survival; s.ufo._update(0.05); return s.ufo.aboard?.open === true })
+  // Onto the pad: home, with the coins.
+  const home = await b.evaluate((c0) => {
+    const s = window.__game.buildMode.survival
+    const ab = s.ufo.aboard
+    s.ufo._tp(ab.cx + 0.5, 341, ab.cz + 0.5)
+    s.ufo._update(0.05)
+    return { aboard: !!s.ufo.aboard, coins: (s.coins || 0) - c0, y: s.bodyPos().y }
+  }, coins0)
+  expect(home.aboard).toBe(false)
+  expect(home.coins).toBeGreaterThan(0)
+  expect(home.y).toBeLessThan(300)
+  // The host's side of the ship goes a little later.
+  const left = await a.evaluate(() => { const u = window.__game.buildMode.survival.ufo; u.updateGuestShips(30); return u.guests.size })
+  expect(left).toBe(0)
+})

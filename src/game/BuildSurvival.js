@@ -2815,8 +2815,17 @@ export class BuildSurvival {
       this.titan?.mirrorUpdate(dt)
       this.bandits?.mirrorUpdate(dt)
       this.ufo?.mirrorUpdate(dt)
+      this.blimp?.mirrorUpdate(dt)
     }
     else if ((playing || net) && !this._noAnimals) this.animals?.update(dt)
+    // I've just become the host: copies of the old host's go (the events start over).
+    if (net?.isHost && this.blimp?.mirror) this.blimp.clear()
+    if (net?.isHost && this.ufo?.mirror) {
+      if (this.ufo.aboard) this.ufo._update(dt)
+      else this.ufo.clear()
+    }
+    // Other players' UFO ships (Ufo.js) - alone or the host.
+    if (!net || net.isHost) this.ufo?.updateGuestShips(dt)
     if (playing) this.signs?.update(dt)
     // Rebuild the Town (alone, the host, and the others' copy).
     this.town?.update(Math.min(dt, 0.1))
@@ -3024,8 +3033,10 @@ export class BuildSurvival {
         }
       }
       // Too far from every player (left behind): it goes, and a new one
-      // comes from near you instead.
-      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST) {
+      // comes from near you instead. (Not the aliens in another player's
+      // UFO ship: the host may still see them down on the ground, and the
+      // ship clears its own aliens - Ufo.js.)
+      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip) {
         zb.lost = true
         zb.health = 0
       } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.carAlarms?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
