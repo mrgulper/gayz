@@ -47,6 +47,7 @@ import { explored, countryAtBlock, pctText, revealFor, packKeys, unpackKeys } fr
 import { passport } from './Passport.js'
 import { historyAtlas } from './HistoryAtlas.js'
 import { countryFacts } from './CountryFacts.js'
+import { landmarkStories } from './LandmarkStories.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -615,6 +616,8 @@ export class BuildTryMode {
     // Not before the spawn is picked (the camp's spot isn't on the Earth).
     if (!s?._spawnPick || s._picking) return
     passport.update(body.x, body.z, this, s)
+    // Landmark stories (LandmarkStories.js, 2026-12-07): reaching one opens its card.
+    landmarkStories.update(body.x, body.z, this.bm.world?._landmarks, s, this.bm.game)
     const sky = this.bm.sky
     journal.update(body.x, body.z, sky?.time === 'cycle' ? Math.floor(sky._clock / CYCLE_SECONDS + 0.5) : null, dt)
   }
@@ -817,7 +820,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1195,6 +1198,7 @@ export class BuildTryMode {
     if (this._gun) this._gun.visible = false
     this._fx?.clear()
     this._recoil = this._kickVel = this._kickRoll = 0
+    landmarkStories.reset()
   }
 
   update(dt, keys) {
@@ -1202,6 +1206,7 @@ export class BuildTryMode {
     dt = Math.min(dt, 1 / 30)
     // The World Map mode: where you've walked clears the map's fog.
     if (this.bm.world?.active && isEarthWorld()) this._worldTravel(frameDt)
+    else if (landmarkStories._open) landmarkStories.reset()
     // Wind dulls under a roof; a quiet rumble leans toward nearby zombies.
     tickAmbientCues(this, frameDt)
     const B = this.B
