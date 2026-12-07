@@ -317,6 +317,21 @@ html.ui-theme-biome :is(#world-passport, #globe-travel) button { font-family: in
 html.ui-theme-biome #world-passport .passport-stamp { background: rgba(var(--biome-ink-rgb), 0.06); }
 html.ui-theme-biome :is(#map-pin-menu, #globe-travel) button.map-travel:not(:disabled) { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); border-color: var(--biome-accent); }
 
+/* History Atlas (HistoryAtlas.js) in the biome's colours. */
+html.ui-theme-biome #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.6px;
+  color: var(--biome-ink);
+  background: var(--biome-surface);
+  border-color: var(--biome-edge);
+  text-shadow: none;
+}
+html.ui-theme-biome #world-history :is(.wh-title, .wh-coins) { color: var(--biome-accent); }
+html.ui-theme-biome #world-history button { font-family: inherit; border-color: var(--biome-edge); background: rgba(var(--biome-ink-rgb), 0.08); }
+html.ui-theme-biome #world-history .wh-list button { border-color: transparent; }
+html.ui-theme-biome #world-history .wh-list button.on { border-color: var(--biome-accent); background: rgba(var(--biome-ink-rgb), 0.12); }
+html.ui-theme-biome #world-history .wh-slider { accent-color: var(--biome-accent); }
+
 /* Lag warning (LagWarning.js): a small box at the top recommending
    Performance Mode when the game runs too slow for your screen. Dark glass
    by default, the biome's colours in a game. Above the pause menu (20) so

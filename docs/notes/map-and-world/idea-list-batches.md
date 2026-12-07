@@ -287,3 +287,10 @@ Dropped on check: three-legged race (Sack Race rhythm), fortune cookie (Magic 8-
 
 ## Grappling Hook (2026-11-28)
 Gaymi picked it from a new-ideas list (a comeback: old Map 1 had a grapple key; it went with that map). Answers: bought (Shop > Items, `HOOK_COST` 60) or crafted (4 Plant Fiber + 3 stone); zip straight, no rope swing; not in party games (`s.party` set - every PARTY_MODES mode, so Deathmatch / Duel / Obstacle Course too) or while riding; cooldown 1.5 s, never used up. Code: `src/game/Grapple.js` (`s.grapple`, used via the held item `grappleHook` in PlayInventory.useHeld), text `i18n/grapple-*.js`, test camp "Grappling Hook: ...". Hooking the top edge of a wall with 2 free blocks above lands you on top. Zips zero your speed, so no fall damage. Guessed numbers: range 2-20, speed 32 b/s, price 60, recipe.
+
+## World Map learning plan (2026-12-07, Gaymi: "more based on learning geographics and history ... a timeline in the world map")
+Gaymi's answers: all four learning parts; timeline "since earth was made"; dots + year list + play button + old empires shaded; "make the achievements slightly harder for world map and some coins as reward". One batch per session, in this order:
+1. **Timeline (History Atlas)** - full-screen flat Earth from a History button under the big World Map; slider from Earth's birth (4.54 billion years ago) to today, event dots, list for the shown period, Play button. First read of an event = coins; 2 harder achievements.
+2. **Old empires shaded + Map quiz** - rough empire shapes on the timeline (approximate on purpose); "Find X!" quiz on the atlas for coins; achievement.
+3. **Country cards + Passport facts** - tap a country: flag colours, capital, language, people, fun fact; each passport stamp unlocks that country's fact; achievement.
+4. **Landmark stories** - reaching a landmark shows when/why it was built; achievement for reading them all.

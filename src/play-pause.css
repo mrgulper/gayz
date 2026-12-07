@@ -1296,6 +1296,133 @@ html.ui-theme-clean :is(#world-explored, #world-map-bar .world-map-seen, #world-
 html.ui-theme-clean :is(#world-passport, #globe-travel) button { border-color: var(--clean-bg); }
 html.ui-theme-clean :is(#map-pin-menu, #globe-travel) button.map-travel:not(:disabled) { color: var(--clean-fg); background: var(--clean-bg); }
 
+/* History Atlas (HistoryAtlas.js, 2026-12-07): a full-screen flat Earth
+   with a time slider, the list of events near that time and a story card. */
+#world-history {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: none;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  color: #f4ead2;
+  background: #78b0de;
+}
+#world-history.open { display: block; }
+#world-history .wh-canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) {
+  position: absolute;
+  z-index: 1;
+  background: rgba(8, 8, 7, 0.86);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  border-radius: 10px;
+}
+#world-history .wh-top {
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px 8px 14px;
+}
+#world-history .wh-heading { display: flex; flex-direction: column; min-width: 0; }
+#world-history .wh-title { font-size: 18px; color: rgb(var(--ui-gold-accent-rgb)); }
+#world-history .wh-count { font-size: 11px; opacity: 0.8; }
+#world-history .wh-when { display: flex; flex: 1; flex-direction: column; align-items: center; min-width: 0; text-align: center; }
+#world-history .wh-date { font-size: 22px; line-height: 1.15; overflow-wrap: anywhere; }
+#world-history .wh-era { font-size: 12px; opacity: 0.85; }
+#world-history button {
+  min-height: 36px;
+  padding: 4px 14px;
+  font: inherit;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.45);
+  border-radius: 999px;
+  cursor: pointer;
+}
+#world-history .wh-close,
+#world-history .wh-card [data-close] { flex: none; width: 36px; padding: 0; font-weight: 700; border-radius: 50%; }
+#world-history .wh-old {
+  top: 84px;
+  left: 50%;
+  max-width: min(520px, calc(100% - 20px));
+  margin: 0;
+  padding: 6px 12px;
+  font-size: 12px;
+  text-align: center;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+#world-history .wh-side {
+  top: 84px;
+  right: 10px;
+  bottom: 74px;
+  width: 270px;
+  overflow-y: auto;
+}
+#world-history .wh-list { margin: 0; padding: 6px; list-style: none; }
+#world-history .wh-list button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  margin-bottom: 4px;
+  padding: 5px 10px;
+  text-align: left;
+  border-color: transparent;
+  border-radius: 8px;
+}
+#world-history .wh-list button.on { border-color: rgb(var(--ui-gold-accent-rgb)); background: rgba(var(--ui-gold-accent-rgb), 0.18); }
+#world-history .wh-list span { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+#world-history .wh-list small { font-size: 11px; opacity: 0.75; }
+#world-history .wh-list em { font-style: normal; color: #7fd17f; }
+#world-history .wh-empty { padding: 10px; opacity: 0.8; text-align: center; }
+#world-history i { flex: none; display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255, 255, 255, 0.8); border-radius: 50%; }
+#world-history .wh-card {
+  top: 84px;
+  left: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  width: min(340px, calc(100% - 20px));
+  padding: 12px 48px 12px 14px;
+}
+#world-history .wh-card[hidden] { display: none; }
+#world-history .wh-card [data-close] { position: absolute; top: 8px; right: 8px; }
+#world-history .wh-card small { display: flex; align-items: center; gap: 6px; font-size: 12px; opacity: 0.85; }
+#world-history .wh-card strong { font-size: 17px; }
+#world-history .wh-card p { margin: 0; font-weight: 500; }
+#world-history .wh-card .wh-coins { font-weight: 700; color: rgb(var(--ui-gold-accent-rgb)); }
+#world-history .wh-bottom {
+  left: 10px;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 14px;
+}
+#world-history .wh-play { flex: none; min-width: 104px; }
+#world-history .wh-slider { flex: 1; min-width: 0; height: 32px; accent-color: rgb(var(--ui-gold-accent-rgb)); cursor: pointer; }
+/* Phones held upright: the list moves to a short strip above the slider. */
+@media (max-width: 700px) {
+  #world-history .wh-top { flex-wrap: wrap; gap: 4px 10px; }
+  #world-history .wh-when { order: 3; flex-basis: 100%; }
+  #world-history .wh-date { font-size: 18px; }
+  #world-history .wh-old { top: 118px; }
+  #world-history .wh-card { top: 118px; }
+  #world-history .wh-side { top: auto; left: 10px; right: 10px; bottom: 70px; width: auto; max-height: 26vh; }
+  #world-history .wh-play { min-width: 0; }
+}
+html.ui-theme-old #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) { color: #f3e6c8; background: rgba(74, 44, 16, 0.92); }
+html.ui-theme-clean #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+html.ui-theme-clean #world-history :is(.wh-title, .wh-coins) { color: inherit; }
+html.ui-theme-clean #world-history button { border-color: var(--clean-bg); }
+html.ui-theme-clean #world-history .wh-list button { border-color: transparent; }
+html.ui-theme-clean #world-history .wh-list button.on { border-color: var(--clean-bg); }
+
 /* Run perks (RunPerks.js, 2026-11-02): three cards between waves, in the
    weapon picker's look (#play-perk-pick shares its rules), and the small
    badges of the perks you have under the wave text. */
