@@ -106,6 +106,7 @@ export class BuildTouch {
       <div class="tp-stick"><div class="tp-stick-knob"></div></div>
       <button type="button" class="tp-btn tp-pause" data-tp="pause" aria-label="Pause">${ICONS.pause}</button>
       <button type="button" class="tp-btn tp-emote" data-tp="emote" aria-label="Emote">${ICONS.emote}</button>
+      <button type="button" class="tp-btn tp-pingwheel" data-tp="pingwheel" aria-label="Ping">${ICONS.ping}</button>
       <button type="button" class="tp-btn tp-spray" data-tp="spray" aria-label="Spray">${ICONS.spray}</button>
       <button type="button" class="tp-btn tp-shop" data-tp="shop" aria-label="Shop">${ICONS.shop}</button>
       <button type="button" class="tp-btn tp-fire" data-tp="fire" aria-label="Fire">${ICONS.fire}</button>
@@ -128,6 +129,7 @@ export class BuildTouch {
     this._scopeEl = el.querySelector('.tp-scope')
     this._hookEl = el.querySelector('.tp-hook')
     this._pingEl = el.querySelector('.tp-ping')
+    this._pingWheelEl = el.querySelector('.tp-pingwheel')
     this._droneEl = el.querySelector('.tp-drone')
     this._torchEl = el.querySelector('.tp-torch')
     const opts = { passive: false }
@@ -263,6 +265,9 @@ export class BuildTouch {
     } else if (action === 'emote') {
       // The Emote key (Z) for phones: the emote wheel, tap one (Emotes.js).
       if (bm.survival.active) bm.survival.emotes?.toggleBar()
+    } else if (action === 'pingwheel') {
+      // The Ping key (H) for phones: the ping wheel, tap one (Pings.js).
+      if (bm.survival.active) bm.survival.pings?.toggleWheel()
     } else if (action === 'shop') {
       // The Shop key (B) for phones (PlayShop.js).
       if (bm.survival.active) bm.survival.shop?.toggle()
@@ -438,6 +443,13 @@ export class BuildTouch {
     if (ping !== this._pingShown) {
       this._pingShown = ping
       this._pingEl.style.display = ping ? 'flex' : 'none'
+    }
+    // The ping wheel button (Pings.js): everywhere except a Deathmatch,
+    // which has its own ping above.
+    const wheel = !bm.survival?.party?.ext?.ping
+    if (wheel !== this._wheelShown) {
+      this._wheelShown = wheel
+      this._pingWheelEl.style.display = wheel ? 'flex' : 'none'
     }
     // The stick: strafe/forward amounts (-1..1), read by BuildTryMode.
     const st = this._stick

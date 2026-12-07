@@ -144,7 +144,7 @@ export default {
   actionHideHud: "Hide HUD",
   actionSaveClip: "Save Clip (last 30 s)",
   actionGrapple: "Grappling Hook (Deathmatch)",
-  actionPing: "Ping (Team Deathmatch)",
+  actionPing: "Ping",
   settingsSectionEffects: "Effects",
   screenShakeLabel: "Screen Shake",
   screenShakeInfoText: "How hard the view shakes from explosions, big hits and earthquakes. 0% turns it off; 200% is double. Reduce Flashing still turns explosion shakes off.",
