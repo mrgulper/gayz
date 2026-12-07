@@ -575,3 +575,89 @@ test('country cards: tap a country, its stamp unlocks the fun fact, coins once, 
   })
   expect(r.count).toMatch(/^0 of \d+ stories read · Facts 1\/171$/)
 })
+
+test('landmark stories: reaching a landmark opens its story, coins once, passport list, Wonder Wanderer', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-passport-v1', 'gayz-landmark-stories-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    // France, away from Paris: the Eiffel Tower is built a short walk ahead.
+    s._spawnAt({ lat: 46.5, lon: 2.5, biome: 'plains', country: 'France' })
+    s._pickWeapon('rifle')
+    const { landmarkStories: ls, passport } = tm.worldTravel
+    const out = {}
+    const plan = bm.world._landmarks.find((p) => p.nameKey === 'landmarkEiffel')
+    out.placed = !!plan
+    const el = () => document.getElementById('landmark-story')
+    // Far away: nothing yet.
+    ls.update(plan.x1 + 100, plan.z1 + 100, bm.world._landmarks, s, g)
+    out.far = !el()?.classList.contains('open')
+    const c0 = s.coins
+    ls.update((plan.x0 + plan.x1) / 2, plan.z1 + 3, bm.world._landmarks, s, g)
+    out.card = [el().classList.contains('open'), el().querySelector('.ls-name')?.textContent, el().querySelector('.ls-when')?.textContent, el().querySelector('.ls-coins')?.textContent, s.coins - c0]
+    // Still close: no second pay. Walking well away closes it.
+    ls.update((plan.x0 + plan.x1) / 2, plan.z1 + 4, bm.world._landmarks, s, g)
+    out.stay = [el().classList.contains('open'), s.coins - c0]
+    ls.update(plan.x1 + 100, plan.z1 + 100, bm.world._landmarks, s, g)
+    out.away = !el().classList.contains('open')
+    // Coming back soon doesn't pop it up again; after a while it shows, unpaid.
+    ls.update((plan.x0 + plan.x1) / 2, plan.z1 + 3, bm.world._landmarks, s, g)
+    out.soon = !el().classList.contains('open')
+    ls._shownAt.clear()
+    ls.update((plan.x0 + plan.x1) / 2, plan.z1 + 3, bm.world._landmarks, s, g)
+    out.again = [el().classList.contains('open'), !!el().querySelector('.ls-coins'), s.coins - c0]
+    el().querySelector('[data-close]').click()
+    out.closed = !el().classList.contains('open')
+    // The passport book lists it; tap to read again.
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-passport-btn').click()
+    const book = document.getElementById('world-passport')
+    out.bookTitle = book.querySelector('.passport-landmarks b')?.textContent
+    out.chips = [book.querySelectorAll('.ls-chip').length, book.querySelectorAll('button.ls-chip').length]
+    book.querySelector('[data-landmark="eiffel"]').click()
+    const pc = book.querySelector('.passport-card')
+    out.reread = [pc.hidden, pc.querySelector('.ls-name')?.textContent, s.coins - c0]
+    passport.close(tm._mapEl)
+    // Wonder Wanderer once every story is read.
+    for (const k of ['liberty', 'bigben', 'colosseum', 'greatwall', 'tajmahal', 'pagoda', 'christ', 'opera', 'stbasil', 'parthenon', 'chichen', 'giza', 'brandenburg', 'windmill', 'cntower']) ls.readSet.add(k)
+    out.notYet = [ls.readSet.size, g.achievements.unlocked.has('wonder_wanderer')]
+    ls.markRead('burj', s, g)
+    out.wanderer = g.achievements.unlocked.has('wonder_wanderer')
+    out.saved = JSON.parse(localStorage.getItem('gayz-landmark-stories-v1')).length
+    // Every landmark has its text in English.
+    out.missing = ls.constructor && ['eiffel', 'liberty', 'bigben', 'colosseum', 'greatwall', 'tajmahal', 'pagoda', 'christ', 'opera', 'stbasil', 'parthenon', 'chichen', 'giza', 'brandenburg', 'windmill', 'cntower', 'burj'].filter((k) => !/<p class="ls-why"><b>Why:<\/b> [A-Z]/.test(ls.cardHtml(k)))
+    return out
+  })
+  expect(r).toMatchObject({
+    placed: true,
+    far: true,
+    card: [true, 'Eiffel Tower', 'Built: 1887 to 1889, in Paris.', 'New landmark story! +10 coins', 10],
+    stay: [true, 10],
+    away: true,
+    soon: true,
+    again: [true, false, 10],
+    closed: true,
+    bookTitle: 'Landmark stories: 1 of 17',
+    chips: [17, 1],
+    reread: [false, 'Eiffel Tower', 10],
+    notYet: [16, false],
+    wanderer: true,
+    saved: 17,
+    missing: [],
+  })
+})

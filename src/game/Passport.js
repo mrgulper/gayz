@@ -15,6 +15,7 @@
 import { t } from './i18n.js'
 import { explored, countryAtBlock, pctText } from './ExploredMap.js'
 import { countryFacts, hasCard } from './CountryFacts.js'
+import { landmarkStories } from './LandmarkStories.js'
 
 const KEY = 'gayz-passport-v1'
 export const STAMP_COINS = 15
@@ -130,6 +131,7 @@ class PassportBook {
       book.addEventListener('click', (e) => {
         if (e.target.closest('[data-card-close]')) this._showCard(book, null)
         else if (e.target.closest('[data-close]')) this.close(el)
+        else if (e.target.closest('[data-landmark]')) this._showStory(book, e.target.closest('[data-landmark]').dataset.landmark)
         else {
           const st = e.target.closest('[data-country]')
           if (st) this._showCard(book, st.dataset.country)
@@ -146,7 +148,7 @@ class PassportBook {
       const inner = `<span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small>${fact}`
       return hasCard(name) ? `<li class="passport-stamp"><button type="button" data-country="${esc(name)}">${inner}</button></li>` : `<li class="passport-stamp">${inner}</li>`
     }).join('')
-    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
+    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}${landmarkStories.bookHtml()}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
     book.classList.add('open')
   }
 
@@ -166,6 +168,14 @@ class PassportBook {
       const mark = book.querySelector(`[data-country="${CSS.escape(name)}"] .passport-fact`)
       if (mark) mark.textContent = `✓ ${t('cfFunFact').replace(/[:：]\s*$/, '')}`
     }
+  }
+
+  // A landmark story you've read (LandmarkStories.js), again, in the card.
+  _showStory(book, kind) {
+    const card = book.querySelector('.passport-card')
+    if (!card || !landmarkStories.readSet.has(kind)) return
+    card.innerHTML = `<button type="button" data-card-close="1" aria-label="${esc(t('lsClose'))}">✕</button>${landmarkStories.cardHtml(kind)}`
+    card.hidden = false
   }
 
   close(el) {

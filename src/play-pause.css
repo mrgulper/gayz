@@ -2807,3 +2807,70 @@ body.play-photo #hotair-hud { display: none !important; }
 /* Bottle Flip (BottleFlip.js, 2026-12-06): hold to charge, let go to flip. */
 #camp-screen .flip-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 #camp-screen .flip-btn { min-width: 160px; min-height: 48px; touch-action: none; user-select: none; -webkit-user-select: none; }
+
+/* Landmark stories (LandmarkStories.js, 2026-12-07): the card that opens
+   when you reach a real landmark, and the passport book's list of read
+   stories. On document.body (z 18) so taps reach it over #touch-play;
+   right side, under the corner map (the chat is on the left). */
+#landmark-story {
+  position: fixed;
+  top: 50%;
+  right: 16px;
+  z-index: 18;
+  display: none;
+  flex-direction: column;
+  gap: 5px;
+  width: min(320px, calc(100vw - 32px));
+  max-height: 46vh;
+  overflow-y: auto;
+  padding: 12px 48px 12px 14px;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  color: #f4ead2;
+  background: rgba(8, 8, 7, 0.9);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.75);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  transform: translateY(-50%);
+}
+#landmark-story.open { display: flex; }
+#landmark-story [data-close] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: 700 16px/1 system-ui, sans-serif;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.ls-tag { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; opacity: 0.75; }
+.ls-name { font-size: 18px; }
+.ls-when, .ls-why { margin: 0; font-weight: 500; }
+:is(.ls-when, .ls-why) b, .ls-coins { color: rgb(var(--ui-gold-accent-rgb)); }
+.ls-coins { margin: 0; font-weight: 700; }
+.ls-count { margin: 0; font-size: 11px; opacity: 0.75; }
+html.ui-theme-clean :is(.ls-when b, .ls-why b, .ls-coins) { color: inherit; }
+html.ui-theme-biome :is(.ls-when b, .ls-why b, .ls-coins) { color: var(--biome-accent); }
+/* Phones in portrait: across the top, under the place title. */
+@media (max-width: 600px) and (orientation: portrait) {
+  #landmark-story { top: calc(8% + 64px); right: auto; left: 50%; max-height: 34vh; transform: translateX(-50%); }
+}
+#world-passport .passport-landmarks { display: flex; flex-direction: column; gap: 4px; }
+#world-passport .ls-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+#world-passport .ls-chip {
+  min-width: 26px;
+  padding: 3px 8px;
+  font: inherit;
+  font-size: 11px;
+  color: inherit;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.45);
+  border-radius: 999px;
+}
+#world-passport button.ls-chip { cursor: pointer; }
+#world-passport .ls-unread { opacity: 0.5; }
