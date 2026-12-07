@@ -181,6 +181,7 @@ import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { MimicChest } from './MimicChest.js'
 import { GreedyVault } from './GreedyVault.js'
+import { boost as rolledBoost, rollChestGun } from './RolledGuns.js'
 import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
@@ -1233,7 +1234,8 @@ export class BuildSurvival {
   get weapon() {
     // Two Scrappers, one per hand (DualPistols.js).
     if (this.dual?.on) return DUAL
-    return PLAY_WEAPONS[this.weaponId] || PLAY_WEAPONS[DEFAULT_PLAY_WEAPON]
+    // A rolled gun in hand: its bonus line (RolledGuns.js).
+    return rolledBoost(this, PLAY_WEAPONS[this.weaponId] || PLAY_WEAPONS[DEFAULT_PLAY_WEAPON])
   }
 
   // Upgrades bought from the camp's Upgrader (BuildCamp.js): each Mag
@@ -2032,6 +2034,11 @@ export class BuildSurvival {
     if (Math.random() < CHEST_JETPACK_CHANCE && !bag.has('jetpack')) give({ kind: 'item', id: 'jetpack', n: 1 })
     if (Math.random() < CHEST_JET_FUEL_CHANCE && bag.has('jetpack')) give({ kind: 'item', id: 'jetFuel', n: 1 })
     // Now and then Night Vision Goggles (NightVision.js) - Player 1's only.
+    // Now and then a rolled gun with a bonus line (RolledGuns.js) - Player 1's only.
+    if (bag === this.inv) {
+      const gun = rollChestGun(this)
+      if (gun) got.push(gun)
+    }
     if (bag === this.inv && Math.random() < GOGGLES_CHEST_CHANCE && !bag.has('nightGoggles')) give({ kind: 'item', id: 'nightGoggles', n: 1 })
     // Rarely the Shrink Ray (ShrinkRay.js) - Player 1's only.
     if (bag === this.inv && this.shrinkRay?.roll(bag, SHRINK_CHEST_CHANCE)) give({ kind: 'item', id: 'shrinkRay', n: 1 })
