@@ -46,6 +46,7 @@ import { EarthGlobe } from './EarthGlobe.js'
 import { explored, countryAtBlock, pctText, revealFor, packKeys, unpackKeys } from './ExploredMap.js'
 import { passport } from './Passport.js'
 import { historyAtlas } from './HistoryAtlas.js'
+import { whereAmI } from './WhereAmI.js'
 import { countryFacts } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
 import { journal } from './TravelJournal.js'
@@ -612,6 +613,12 @@ export class BuildTryMode {
   _worldTravel(dt) {
     const s = this.bm.survival?.active ? this.bm.survival : null
     const body = s?.bodyPos?.() || this.pos
+    // Where Am I? (WhereAmI.js): no fog clearing, stamps or landmark cards
+    // at the mystery spot - they'd give it away.
+    if (whereAmI.active) {
+      whereAmI.update(s)
+      return
+    }
     explored.visit(body.x, body.z, dt, body.y)
     // Not before the spawn is picked (the camp's spot isn't on the Earth).
     if (!s?._spawnPick || s._picking) return
@@ -632,7 +639,7 @@ export class BuildTryMode {
       this._mapEl.appendChild(this._exploredEl)
       this._worldBarEl = document.createElement('div')
       this._worldBarEl.id = 'world-map-bar'
-      this._worldBarEl.innerHTML = '<span class="world-map-seen"></span><button type="button" class="world-history-btn"></button><button type="button" class="world-passport-btn"></button>'
+      this._worldBarEl.innerHTML = '<span class="world-map-seen"></span><button type="button" class="world-where-btn"></button><button type="button" class="world-history-btn"></button><button type="button" class="world-passport-btn"></button>'
       for (const ev of ['pointerdown', 'pointerup', 'dblclick', 'wheel']) this._worldBarEl.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' })
       this._worldBarEl.querySelector('.world-passport-btn').addEventListener('click', (e) => {
         e.stopPropagation()
@@ -644,6 +651,18 @@ export class BuildTryMode {
         e.stopPropagation()
         passport.close(this._mapEl)
         historyAtlas.open(this.bm.survival?.active ? this.bm.survival : null, this.bm.game)
+      })
+      // Where Am I? (WhereAmI.js, 2026-12-07): the big map closes and off you go.
+      this._worldBarEl.querySelector('.world-where-btn').addEventListener('click', (e) => {
+        e.stopPropagation()
+        passport.close(this._mapEl)
+        const s = this.bm.survival?.active ? this.bm.survival : null
+        if (whereAmI.blocked(s)) {
+          s?._message?.(whereAmI.blocked(s), 3)
+          return
+        }
+        this._afterTravel()
+        whereAmI.start(s)
       })
       this._mapEl.appendChild(this._worldBarEl)
     }
@@ -663,6 +682,9 @@ export class BuildTryMode {
     const hist = btn.previousSibling
     const histLabel = `${t('histBtn')} · ${historyAtlas.readSet.size}/${historyAtlas.total}`
     if (hist.textContent !== histLabel) hist.textContent = histLabel
+    const where = hist.previousSibling
+    const whereLabel = t('whereBtn', { n: whereAmI.left() })
+    if (where.textContent !== whereLabel) where.textContent = whereLabel
   }
 
   // A tap on the globe (World Map mode, zoomed far out): "Fly to <place>?"
@@ -742,6 +764,11 @@ export class BuildTryMode {
   }
 
   cycleMap() {
+    // Where Am I?: the map is hidden - M opens the guess map instead.
+    if (whereAmI.active && this.active) {
+      whereAmI.openGuess()
+      return
+    }
     this._mapMode = (this._mapMode + 1) % MAP_SIZES.length
     this._applyMapMode()
   }
@@ -820,7 +847,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1172,6 +1199,7 @@ export class BuildTryMode {
 
   exit() {
     this.active = false
+    whereAmI.reset()
     historyAtlas.close()
     resetAmbientCues(this)
     this.view = 0
