@@ -5324,3 +5324,90 @@ test('Souvenir Shelf: squeezed in at camp, one souvenir per stamp, newest on the
   delete r.info
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-07 seventeenth idea list #6: the Morse Radio at camp - tap dots
+// and dashes, read back as letters; today's secret word pays once a day.
+test('Morse Radio: squeezed in at camp, taps read as letters, daily word pays once', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => localStorage.removeItem('gayz-morse-v1'))
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    for (let i = 0; i < 50 && !s.camp.morse; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const R = s.camp.morse
+    const L = R.lib
+    const out = { built: !!R?.group }
+    const others = s.camp.taken.filter((o) => o.x !== R.spot.x || o.z !== R.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) >= 1.4)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: R.spot, near: others.filter((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) < 2.5) })
+    // The code table and the word of the day.
+    out.table = Object.keys(L.MORSE).length === 26 && new Set(Object.values(L.MORSE)).size === 26 && L.letterOf('...') === 'S' && L.letterOf('......') === '?'
+    out.steady = L.wordOf('2026-12-7') === L.wordOf('2026-12-7') && L.WORDS.includes(L.wordOf()) && L.WORDS.every((w) => /^[A-Z]+$/.test(w))
+    out.days = new Set(Array.from({ length: 30 }, (_, i) => L.wordOf(`2026-1-${i + 1}`))).size > 5
+    // Standing at it: the prompt; Use opens the radio.
+    const mid = R._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = R.near()
+    out.prompt = !/mr[A-Z]/.test(R.prompt())
+    out.open = R.use() === true && !!document.querySelector('#camp-screen .mr-key') && document.querySelectorAll('#camp-screen .mr-sheet span').length === 26
+    const M = R.last
+    const doc = (sel) => document.querySelector(`#camp-screen ${sel}`)
+    out.code = doc('.mr-code').textContent === L.codeOf(M.word).replace(/\./g, '·').replace(/-/g, '−')
+    // Short and long presses on the big key = dot and dash; "Next letter" ends it.
+    M.down()
+    M.up(80)
+    M.down()
+    M.up(L.DASH_MS + 50)
+    out.cur = [M.cur, doc('.mr-cur').textContent]
+    M.endLetter()
+    out.letter = [M.text, doc('.mr-text').textContent]
+    // Waiting ends a letter by itself.
+    M.dash()
+    await new Promise((res) => setTimeout(res, 1400))
+    out.gap = M.text
+    M.back()
+    M.back()
+    out.back = M.text
+    // The panel never changes size while tapping.
+    const h0 = document.getElementById('camp-screen').getBoundingClientRect().height
+    // Tap today's word back: coins, once.
+    const c0 = s.coins
+    for (const l of M.word) {
+      for (const c of L.MORSE[l]) (c === '.' ? M.dot : M.dash)()
+      M.endLetter()
+    }
+    out.won = [M.text === M.word, s.coins - c0 === L.MORSE_COINS, L.loadMorse().solved, L.loadMorse().day === L.today(), doc('.mr-status').classList.contains('won')].every(Boolean) || JSON.stringify([M.text, M.word, s.coins - c0])
+    out.size = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().height - h0) < 1
+    M.clear()
+    for (const l of M.word) {
+      for (const c of L.MORSE[l]) (c === '.' ? M.dot : M.dash)()
+      M.endLetter()
+    }
+    out.once = s.coins - c0 === L.MORSE_COINS
+    // Keys: '.' and '-' and N.
+    M.clear()
+    for (const [key, code] of [['.', 'Period'], ['-', 'Minus'], ['n', 'KeyN']]) document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }))
+    out.keys = M.text === 'A' || JSON.stringify([M.text, M.cur])
+    // Play: the radio lamp lights up while it plays.
+    const ms = M.play()
+    await new Promise((res) => setTimeout(res, 40))
+    out.lamp = ms > 0 && doc('.mr-lamp').classList.contains('on')
+    doc('.camp-screen-x').click()
+    out.closed = !document.getElementById('camp-screen') && !R._lampMat.emissive.getHex()
+    // A new open the same day: solved already, still pays nothing.
+    out.reopen = R.use() === true && R.last.solved === true && /Solved/.test(document.querySelector('#camp-screen .mr-status').textContent)
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    return out
+  })
+  expect(r).toMatchObject({ cur: ['.-', '·−'], letter: ['A', 'A'], gap: 'AT', back: '' })
+  for (const k of ['cur', 'letter', 'gap', 'back']) delete r[k]
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

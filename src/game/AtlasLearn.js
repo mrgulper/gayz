@@ -13,11 +13,16 @@
 // World Clock (WorldClock.js, class clocking, 2026-12-07): hour bands and
 // city clocks, live; tap a city for its time. The quiz asks a city's time;
 // right = coins (a few a day).
+//
+// Animal Atlas (Animals.js, class animaling, 2026-12-07): 20 animals where
+// they live; tap one (or "Next") for a fact. First read of each pays
+// ANIMAL_COINS; all read = Zoologist.
 import { t } from './i18n.js'
 import { mapText, countryCenters } from './EarthAtlas.js'
 import { FLAGS, FLAG_KEY, FLAG_COINS, FLAG_MASTER_AT, FLAG_COUNTRIES, PAINT, LAYOUTS, LAYOUT_IDS, flagSvg, flagRight, nextFlag } from './FlagPainter.js'
 import { FLAG_COLORS } from './CountryFacts.js'
 import { PLACES, PLACE_BY_ID, QUAKE_KEY, QUAKE_COINS, drawQuakes, quakeAt } from './Quakes.js'
+import { ANIMALS, ANIMAL_BY_ID, ANIMAL_KEY, ANIMAL_COINS, drawAnimals, animalAt } from './Animals.js'
 import { CITY_BY_ID, CLOCK_COINS, CLOCK_PAID, clockQuestion, cityMins, utcMins, hhmm, loadClock, saveClock, drawClock, cityAt } from './WorldClock.js'
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -55,6 +60,12 @@ export const LEARN_METHODS = {
     return this._quakesRead
   },
 
+  // Animal facts read.
+  get animalsRead() {
+    if (!this._animalsRead) this._animalsRead = loadSet(ANIMAL_KEY, (id) => ANIMAL_BY_ID.has(id))
+    return this._animalsRead
+  },
+
   // Coins (when a game runs) -> coins paid.
   _learnPay(n) {
     const s = this._survival
@@ -79,14 +90,15 @@ export const LEARN_METHODS = {
   },
 
   _endLearn() {
-    if (!this.fp && !this.qk && !this.wc) return
+    if (!this.fp && !this.qk && !this.wc && !this.an) return
     this.fp = null
     this.qk = null
+    this.an = null
     this.wc = null
     clearInterval(this._wcTimer)
     this._wcTimer = 0
     if (!this.el) return
-    this.el.classList.remove('flagging', 'quaking', 'clocking')
+    this.el.classList.remove('flagging', 'quaking', 'clocking', 'animaling')
     this._renderTool()
     this._setPos(this.pos)
   },
@@ -318,10 +330,74 @@ export const LEARN_METHODS = {
     drawClock(ctx, (p) => this._screen(p), k, this.W, this.H, { quiz: wc.quiz, sel: wc.sel, labelY, name: (id) => t(`wcCity_${id}`) })
   },
 
+  // --- Animal Atlas
+  _startAnimals() {
+    this._learnBegin('animaling')
+    this.an = { sel: null, paid: 0 }
+    this._renderTool()
+    this._setPos(this.pos)
+  },
+
+  _animalTap(x, y) {
+    const a = animalAt((p) => this._screen(p), x, y, this._ratio())
+    if (a) this._animalPick(a.id)
+  },
+
+  _animalPick(id) {
+    const an = this.an
+    const a = ANIMAL_BY_ID.get(id)
+    if (!an || !a) return
+    an.sel = id
+    an.paid = 0
+    if (!this.animalsRead.has(id)) {
+      this.animalsRead.add(id)
+      saveSet(ANIMAL_KEY, this.animalsRead)
+      if (this.animalsRead.size >= ANIMALS.length) this._game?.achievements?.unlock('zoologist')
+      an.paid = this._learnPay(ANIMAL_COINS)
+    }
+    // Off screen (from "Next"): bring it into view.
+    const [x, y] = this._screen(a)
+    if (x < 0 || x > this.W || y < this.H * 0.3 || y > this.H * 0.75) {
+      const v = this._view
+      v.west = a.lon - (this.W / 2) * v.dpp
+      v.north = a.lat + this.H * 0.5 * v.dppY
+      this._clamp()
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  // "Next": the next unread one (in list order), else the next one.
+  _animalNext() {
+    const an = this.an
+    if (!an) return
+    const from = Math.max(-1, ANIMALS.findIndex((a) => a.id === an.sel))
+    const order = ANIMALS.map((_, i) => ANIMALS[(from + 1 + i) % ANIMALS.length])
+    const a = order.find((x) => !this.animalsRead.has(x.id)) || order[0]
+    this._animalPick(a.id)
+  },
+
+  _renderAnimals(box) {
+    const an = this.an
+    const a = an.sel && ANIMAL_BY_ID.get(an.sel)
+    const count = t('anCount', { n: this.animalsRead.size, total: ANIMALS.length })
+    if (!a) {
+      box.querySelector('.wt-ask').textContent = t('anTitle')
+      box.querySelector('.wt-msg').textContent = t('anIntro')
+      box.querySelector('.wt-sub').textContent = count
+    } else {
+      box.querySelector('.wt-ask').textContent = t(`anName_${a.id}`)
+      box.querySelector('.wt-msg').textContent = t(`anS_${a.id}`)
+      box.querySelector('.wt-sub').textContent = an.paid ? `${t(`anHome_${a.id}`)} · ${t('anPaid', { n: an.paid })}` : `${t(`anHome_${a.id}`)} · ${count}`
+    }
+    this._setRow(`<button type="button" data-act="anNext">${esc(t('anNext'))} ▶</button>`)
+  },
+
   // --- Shared
   _renderLearn(box) {
     if (this.fp) this._renderFlags(box)
     else if (this.wc) this._renderClock(box)
+    else if (this.an) this._renderAnimals(box)
     else this._renderQuakes(box)
   },
 
@@ -336,6 +412,7 @@ export const LEARN_METHODS = {
       }
     } else if (act.startsWith('fpPart:')) this._flagPaint(Number(act.slice(7)))
     else if (act === 'qkNext') this._quakeNext()
+    else if (act === 'anNext') this._animalNext()
     else if (act === 'wcQuiz' || act === 'wcNext') this._clockAsk()
     else if (act === 'wcMap') {
       if (this.wc) this.wc.quiz = null
@@ -345,6 +422,10 @@ export const LEARN_METHODS = {
   },
 
   _drawLearn(ctx, k) {
+    if (this.an) {
+      drawAnimals(ctx, (p) => this._screen(p), k, this.W, this.animalsRead, this.an.sel, (id) => t(`anName_${id}`))
+      return
+    }
     if (this.wc) {
       this._drawClock(ctx, k)
       return
