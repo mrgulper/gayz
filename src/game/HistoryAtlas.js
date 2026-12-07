@@ -21,11 +21,17 @@
 // starts "Find X!": tap the country on a map with no names (QUIZ_TRIES
 // tries). The first find of each country pays QUIZ_COINS; finding
 // MAP_MASTER_AT different ones unlocks Map Master (QUIZ_KEY, this device).
+//
+// Batch 3: tapping a country (no dot or empire there) opens its country
+// card (CountryFacts.js) - flag colours, capital, languages, people, and
+// the fun fact once that country has a passport stamp.
 import { t } from './i18n.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
 import { countryCenters } from './EarthAtlas.js'
 import { EMPIRES, empiresAt, inEmpire } from './HistoryEmpires.js'
+import { countryFacts, hasCard, CARD_COUNTRIES } from './CountryFacts.js'
+import { passport } from './Passport.js'
 import { HISTORY_EVENTS, KIND_COLORS, posOfYear, yearOfPos, eraOf, dateParts } from './HistoryData.js'
 
 const READ_KEY = 'gayz-history-read-v1'
@@ -72,6 +78,7 @@ class HistoryAtlasScreen {
     this._read = null
     this._found = null
     this.empSel = null
+    this.countrySel = null
     this.quiz = null
     this._view = null
     this._raf = 0
@@ -205,6 +212,7 @@ class HistoryAtlasScreen {
       if (e.target.closest('[data-close]')) {
         this.sel = null
         this.empSel = null
+        this.countrySel = null
         this._renderCard()
         this._draw()
       }
@@ -377,13 +385,32 @@ class HistoryAtlasScreen {
     // No dot: an empire there? (the smallest one on top wins)
     const [lat, lon] = this._latLon(x, y)
     const hit = empiresAt(yearOfPos(this.pos)).filter((e) => inEmpire(e, lat, lon))
-    if (hit.length) this._selectEmpire(hit[hit.length - 1].id)
+    if (hit.length) {
+      this._selectEmpire(hit[hit.length - 1].id)
+      return
+    }
+    const country = earthCountry(lat, lon)
+    if (country && hasCard(country)) this._selectCountry(country)
+  }
+
+  // A country's card (CountryFacts.js). Its fun fact counts as read the
+  // first time it's opened with a passport stamp.
+  _selectCountry(name) {
+    this._stop()
+    this.sel = null
+    this.empSel = null
+    this.countrySel = name
+    const unlocked = passport.has(name)
+    const fresh = unlocked && countryFacts.markRead(name, this._survival, this._game)
+    this._renderCard(fresh)
+    this._setPos(this.pos)
   }
 
   _selectEmpire(id) {
     if (!EMP_BY_ID.has(id)) return
     this._stop()
     this.sel = null
+    this.countrySel = null
     this.empSel = id
     this._renderCard()
     this._draw()
@@ -415,6 +442,17 @@ class HistoryAtlasScreen {
     }
     drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: y >= COUNTRIES_FROM, cities: false, dppY: v.dppY })
     this._drawEmpires(y, k)
+    if (this.countrySel) {
+      const c = countryCenters().find((cc) => cc.name === this.countrySel)
+      if (c) {
+        const [x, yy] = this._screen(c)
+        ctx.beginPath()
+        ctx.arc(x, yy, 16 * k, 0, Math.PI * 2)
+        ctx.lineWidth = 4 * k
+        ctx.strokeStyle = 'rgba(255, 215, 94, 0.95)'
+        ctx.stroke()
+      }
+    }
     // Long ago the land was elsewhere: a warm tint says "not today's map".
     if (y < OLD_MAP_BEFORE) {
       ctx.fillStyle = 'rgba(120, 70, 30, 0.28)'
@@ -489,7 +527,7 @@ class HistoryAtlasScreen {
     q('.wh-title').textContent = t('histTitle')
     q('.wh-close').setAttribute('aria-label', t('histClose'))
     this.slider.setAttribute('aria-label', t('histSlider'))
-    q('.wh-count').textContent = t('histRead', { n: this.readSet.size, total: this.total })
+    q('.wh-count').textContent = `${t('histRead', { n: this.readSet.size, total: this.total })} · ${t('cfFactsCount', { n: countryFacts.readSet.size, total: CARD_COUNTRIES.length })}`
     q('.wh-date').textContent = dateText(y)
     q('.wh-era').textContent = t(`histEra_${eraOf(y)}`)
     q('.wh-play').textContent = this.playing ? `❚❚ ${t('histPause')}` : `▶ ${t('histPlay')}`
@@ -507,9 +545,9 @@ class HistoryAtlasScreen {
     if (key === this._listKey) return
     this._listKey = key
     const latest = this.playing ? this._latest() : null
-    this.listEl.innerHTML = near.length
+    this.listEl.innerHTML = `<li class="wh-empty wh-tip">${esc(t('cfTapHint'))}</li>` + (near.length
       ? near.map((e) => `<li><button type="button" data-id="${e.id}" class="${this.sel === e.id || latest === e ? 'on' : ''}"><i style="background:${KIND_COLORS[e.kind]}"></i><span><small>${esc(dateText(e.y))}${e.lat == null ? ` · ${esc(t('histNoPlace'))}` : ''}</small><b>${esc(t(`histT_${e.id}`))}</b></span>${this.readSet.has(e.id) ? '<em>✓</em>' : ''}</button></li>`).join('')
-      : `<li class="wh-empty">${esc(t('histNothing'))}</li>`
+      : `<li class="wh-empty">${esc(t('histNothing'))}</li>`)
     this.listEl.querySelector('.on')?.scrollIntoView?.({ block: 'nearest' })
   }
 
@@ -520,6 +558,7 @@ class HistoryAtlasScreen {
     this._stop()
     this.sel = id
     this.empSel = null
+    this.countrySel = null
     // Jump the slider to it if it's off to one side.
     if (Math.abs(e.pos - this.pos) > WINDOW * 0.6) this.pos = e.pos
     let fresh = false
@@ -547,6 +586,13 @@ class HistoryAtlasScreen {
   }
 
   _renderCard(fresh = false) {
+    this.cardEl.classList.toggle('wh-country', !!this.countrySel)
+    if (this.countrySel) {
+      const name = this.countrySel
+      this.cardEl.hidden = false
+      this.cardEl.innerHTML = `<button type="button" data-close="1" aria-label="${esc(t('cfClose'))}">✕</button>${countryFacts.cardHtml(name, { unlocked: passport.has(name), fresh, paid: !!this._survival?.active })}`
+      return
+    }
     const emp = this.empSel && EMP_BY_ID.get(this.empSel)
     if (emp) {
       this.cardEl.hidden = false
@@ -565,6 +611,7 @@ class HistoryAtlasScreen {
     this._stop()
     this.sel = null
     this.empSel = null
+    this.countrySel = null
     this._renderCard()
     this.quiz = { streak: 0, last: '' }
     this.el.classList.add('quizzing')
@@ -662,6 +709,7 @@ class HistoryAtlasScreen {
     if (this.pos >= 999.5) this.pos = 0
     this.sel = null
     this.empSel = null
+    this.countrySel = null
     this._renderCard()
     this.playing = true
     let last = performance.now()

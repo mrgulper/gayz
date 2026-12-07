@@ -292,5 +292,5 @@ Gaymi picked it from a new-ideas list (a comeback: old Map 1 had a grapple key; 
 Gaymi's answers: all four learning parts; timeline "since earth was made"; dots + year list + play button + old empires shaded; "make the achievements slightly harder for world map and some coins as reward". One batch per session, in this order:
 1. **Timeline (History Atlas)** - **DONE 2026-12-07 (#688).** full-screen flat Earth from a History button under the big World Map; slider from Earth's birth (4.54 billion years ago) to today, event dots, list for the shown period, Play button. First read of an event = coins; 2 harder achievements.
 2. **Old empires shaded + Map quiz** - rough empire shapes on the timeline (approximate on purpose); "Find X!" quiz on the atlas for coins; achievement. **DONE 2026-12-07.**
-3. **Country cards + Passport facts** - tap a country: flag colours, capital, language, people, fun fact; each passport stamp unlocks that country's fact; achievement.
+3. **Country cards + Passport facts** - tap a country: flag colours, capital, language, people, fun fact; each passport stamp unlocks that country's fact; achievement. **DONE 2026-12-07.**
 4. **Landmark stories** - reaching a landmark shows when/why it was built; achievement for reading them all.

@@ -478,3 +478,100 @@ test('history atlas: old empires shaded, Find X map quiz pays once, Map Master',
     closed: true,
   })
 })
+
+test('country cards: tap a country, its stamp unlocks the fun fact, coins once, Fact Finder', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-history-read-v1', 'gayz-map-quiz-v1', 'gayz-passport-v1', 'gayz-country-facts-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains' })
+    s._pickWeapon('rifle')
+    tm._worldTravel(0.1)
+    const { historyAtlas: ha, passport, countryFacts: facts } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._exploredAt = 0
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const tap = (lat, lon) => {
+      const [x, y] = ha._screen({ lat, lon })
+      const rect = ha.canvas.getBoundingClientRect()
+      const k = ha._ratio()
+      const opt = { clientX: rect.left + x / k, clientY: rect.top + y / k, pointerId: 1, bubbles: true }
+      ha.canvas.dispatchEvent(new PointerEvent('pointerdown', opt))
+      ha.canvas.dispatchEvent(new PointerEvent('pointerup', opt))
+    }
+    const sl = el.querySelector('.wh-slider')
+    sl.value = '1000'
+    sl.dispatchEvent(new Event('input'))
+    out.tip = el.querySelector('.wh-list .wh-tip')?.textContent
+    const br = ha.quizPool.find((c) => c.name === 'Brazil')
+    // No stamp yet: the card, but the fact is locked and pays nothing.
+    passport._load()
+    delete passport.stamps.Brazil
+    const c0 = s.coins
+    tap(br.lat, br.lon)
+    const card = el.querySelector('.wh-card')
+    out.locked = [card.hidden, card.querySelector('.cf-name')?.textContent, card.querySelector('.cf-rows')?.textContent, !!card.querySelector('.cf-locked'), s.coins - c0]
+    // With Brazil's stamp: the fact shows and pays once.
+    passport.stamps.Brazil = { d: '2026-12-07' }
+    tap(br.lat, br.lon)
+    out.unlocked = [card.querySelector('.cf-fact')?.textContent, card.querySelector('.cf-coins')?.textContent, s.coins - c0]
+    tap(br.lat, br.lon)
+    out.again = [s.coins - c0, !!card.querySelector('.cf-coins')]
+    out.count = el.querySelector('.wh-count').textContent
+    // The sea: nothing new opens. The close button shuts the card.
+    card.querySelector('[data-close]').click()
+    tap(0, -150)
+    out.sea = card.hidden
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    // The passport book: tap a stamp for its card.
+    passport.stamps.Japan = { d: '2026-12-06' }
+    const c1 = s.coins
+    document.querySelector('#world-map-bar .world-passport-btn').click()
+    const book = document.getElementById('world-passport')
+    book.querySelector('[data-country="Japan"]').click()
+    const pc = book.querySelector('.passport-card')
+    out.book = [pc.hidden, pc.querySelector('.cf-name')?.textContent, pc.querySelector('.cf-fact')?.textContent, s.coins - c1, book.querySelector('[data-country="Japan"] .passport-fact')?.textContent]
+    pc.querySelector('[data-card-close]').click()
+    out.bookClosed = pc.hidden && book.classList.contains('open')
+    // Fact Finder at 30 read facts.
+    for (const n of ['France', 'Italy', 'Peru', 'Chile', 'Kenya', 'Egypt', 'India', 'China', 'Mexico', 'Canada', 'Norway', 'Sweden', 'Finland', 'Poland', 'Spain', 'Ghana', 'Mali', 'Chad', 'Niger', 'Iran', 'Iraq', 'Oman', 'Laos', 'Nepal', 'Cuba', 'Fiji', 'Togo', 'Benin']) facts.readSet.add(n)
+    out.notYet = [facts.readSet.size, g.achievements.unlocked.has('fact_finder')]
+    passport.stamps.Australia = { d: '2026-12-06' }
+    passport.close(tm._mapEl)
+    passport.open(tm._mapEl, s, g)
+    book.querySelector('[data-country="Australia"]').click()
+    out.finder = g.achievements.unlocked.has('fact_finder')
+    out.saved = JSON.parse(localStorage.getItem('gayz-country-facts-v1')).length
+    return out
+  })
+  expect(r).toMatchObject({
+    tip: 'Tap a country for its card.',
+    locked: [false, 'Brazil', 'CapitalBrasíliaLanguagesPortuguesePeopleabout 216MFlag coloursgreen, yellow, blue, white', true, 0],
+    unlocked: ['Fun fact: Most of the Amazon rainforest is in Brazil.', 'New fun fact! +3 coins', 3],
+    again: [3, false],
+    sea: true,
+    book: [false, 'Japan', 'Fun fact: Japan has over 14,000 islands.', 3, '✓ Fun fact'],
+    bookClosed: true,
+    notYet: [30, false],
+    finder: true,
+    saved: 31,
+  })
+  expect(r.count).toMatch(/^0 of \d+ stories read · Facts 1\/171$/)
+})
