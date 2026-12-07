@@ -373,6 +373,45 @@ service cloud.firestore {
       allow update, delete: if false;
     }
 
+    // Clan HQ (ClanHq.js, 2026-12-03): one shared Map Editor build per
+    // clan, its banner and the trophies it has earned. Members read and
+    // save it; only the owner or an elder changes the banner; whoever
+    // saves the build must sign it as themselves; the leader deletes it
+    // when the clan closes.
+    match /clanHq/{clanId} {
+      function hqMember() {
+        return request.auth != null
+          && exists(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid));
+      }
+      function hqManager() {
+        return get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role in ['owner', 'elder'];
+      }
+      function hqShape(d) {
+        return d.keys().hasOnly(['name', 'data', 'blockCount', 'editedBy', 'editedByUid', 'updatedAt', 'banner', 'tr'])
+          && (!('name' in d) || (d.name is string && d.name.size() > 0 && d.name.size() <= 30))
+          && (!('data' in d) || (d.data is string && d.data.size() > 0 && d.data.size() <= 900000))
+          && (!('blockCount' in d) || (d.blockCount is int && d.blockCount >= 0 && d.blockCount <= 200000))
+          && (!('editedBy' in d) || (d.editedBy is string && d.editedBy.size() > 0 && d.editedBy.size() <= 24))
+          && (!('editedByUid' in d) || d.editedByUid is string)
+          && (!('updatedAt' in d) || d.updatedAt is int)
+          && (!('tr' in d) || (d.tr is list && d.tr.size() <= 20))
+          && (!('banner' in d) || (d.banner is map && d.banner.keys().hasOnly(['bg', 'p', 'e', 'ec'])
+            && d.banner.bg is int && d.banner.bg >= 0 && d.banner.bg <= 9
+            && d.banner.p is int && d.banner.p >= 0 && d.banner.p <= 5
+            && d.banner.e is int && d.banner.e >= 0 && d.banner.e <= 5
+            && d.banner.ec is int && d.banner.ec >= 0 && d.banner.ec <= 9));
+      }
+      allow read: if hqMember();
+      allow delete: if request.auth != null
+        && get(/databases/$(database)/documents/clans/$(clanId)).data.leaderId == request.auth.uid;
+      allow create: if hqMember() && hqShape(request.resource.data)
+        && (!('banner' in request.resource.data) || hqManager())
+        && (!('data' in request.resource.data) || request.resource.data.get('editedByUid', '') == request.auth.uid);
+      allow update: if hqMember() && hqShape(request.resource.data)
+        && (request.resource.data.get('banner', null) == resource.data.get('banner', null) || hqManager())
+        && (request.resource.data.get('data', '') == resource.data.get('data', '') || request.resource.data.get('editedByUid', '') == request.auth.uid);
+    }
+
     match /clanInvites/{toUid}/incoming/{clanId} {
       allow read: if request.auth != null && request.auth.uid == toUid;
       allow create: if request.auth != null
@@ -430,6 +469,92 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['claimed'])
           && request.resource.data.claimed == true));
       allow delete: if request.auth != null && request.auth.uid == resource.data.sellerUid && resource.data.status != 'active';
+    }
+
+    // Auction House (AuctionHouse.js, 2026-12-03). auctions/{id}: a
+    // seller puts one skin up with a start price and an end time (server
+    // clock). Moves: someone who isn't the seller and isn't already on top
+    // bids higher before the end (a bid in the last minute pushes the end
+    // up to ~1 minute later); the seller takes it back while nobody has
+    // bid; after the end the seller collects once (sellerPaid). Each
+    // bidder's coins are held in auctionHolds/{id}_{uid}, written in the
+    // same batch as the bid (amount == the new top bid). A hold is
+    // collected once (settled false -> true), and only when its owner is
+    // no longer on top or the auction is over - so nobody gets their coins
+    // back while still winning. Coins/skins live in each player's own save.
+    match /auctions/{auctionId} {
+      allow read: if true;
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
+        && request.resource.data.keys().hasAll(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
+        && request.resource.data.sellerUid == request.auth.uid
+        && request.resource.data.sellerName is string && request.resource.data.sellerName.size() > 0 && request.resource.data.sellerName.size() <= 24
+        && request.resource.data.skinId is string && request.resource.data.skinId.size() > 0 && request.resource.data.skinId.size() <= 40
+        && request.resource.data.startPrice is int && request.resource.data.startPrice >= 1 && request.resource.data.startPrice <= 10000000
+        && request.resource.data.bid == 0 && request.resource.data.bids == 0
+        && request.resource.data.bidderUid == '' && request.resource.data.bidderName == ''
+        && request.resource.data.createdAt is int
+        && request.resource.data.endsAt is int
+        && request.resource.data.endsAt >= request.time.toMillis() + 1800000
+        && request.resource.data.endsAt <= request.time.toMillis() + 87000000
+        && request.resource.data.status == 'open'
+        && request.resource.data.sellerPaid == false;
+      allow update: if request.auth != null && (
+        (resource.data.status == 'open'
+          && request.time.toMillis() < resource.data.endsAt
+          && request.auth.uid != resource.data.sellerUid
+          && request.auth.uid != resource.data.bidderUid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['bid', 'bidderUid', 'bidderName', 'bids', 'endsAt'])
+          && request.resource.data.bidderUid == request.auth.uid
+          && request.resource.data.bidderName is string && request.resource.data.bidderName.size() > 0 && request.resource.data.bidderName.size() <= 24
+          && request.resource.data.bid is int && request.resource.data.bid <= 10000000
+          && request.resource.data.bid > resource.data.bid
+          && request.resource.data.bid >= resource.data.startPrice
+          && request.resource.data.bids == resource.data.bids + 1
+          && request.resource.data.endsAt is int
+          && request.resource.data.endsAt >= resource.data.endsAt
+          && (request.resource.data.endsAt == resource.data.endsAt || request.resource.data.endsAt <= request.time.toMillis() + 120000)
+          && getAfter(/databases/$(database)/documents/auctionHolds/$(auctionId + '_' + request.auth.uid)).data.amount == request.resource.data.bid
+          && getAfter(/databases/$(database)/documents/auctionHolds/$(auctionId + '_' + request.auth.uid)).data.settled == false)
+        || (resource.data.status == 'open' && request.auth.uid == resource.data.sellerUid
+          && resource.data.bids == 0
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'sellerPaid'])
+          && request.resource.data.status == 'cancelled' && request.resource.data.sellerPaid == true)
+        || (resource.data.status == 'open' && request.auth.uid == resource.data.sellerUid
+          && resource.data.sellerPaid == false
+          && request.time.toMillis() >= resource.data.endsAt
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['sellerPaid'])
+          && request.resource.data.sellerPaid == true));
+      allow delete: if false;
+    }
+
+    match /auctionHolds/{holdId} {
+      function holdAuction() {
+        return /databases/$(database)/documents/auctions/$(resource.data.auctionId);
+      }
+      function holdShape(d) {
+        return d.keys().hasOnly(['uid', 'auctionId', 'amount', 'settled', 'at'])
+          && d.keys().hasAll(['uid', 'auctionId', 'amount', 'settled', 'at'])
+          && d.uid == request.auth.uid
+          && d.auctionId is string && holdId == d.auctionId + '_' + request.auth.uid
+          && d.amount is int && d.amount >= 1 && d.amount <= 10000000
+          && d.at is int
+          && d.settled == false
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bidderUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bid == d.amount
+          && getAfter(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bids == get(/databases/$(database)/documents/auctions/$(d.auctionId)).data.bids + 1;
+      }
+      allow read: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow create: if request.auth != null && holdShape(request.resource.data);
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid && (
+        holdShape(request.resource.data)
+        || (resource.data.settled == false
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['settled'])
+          && request.resource.data.settled == true
+          && (get(holdAuction()).data.bidderUid != request.auth.uid
+            || request.time.toMillis() >= get(holdAuction()).data.endsAt
+            || get(holdAuction()).data.status != 'open')));
+      allow delete: if false;
     }
 
     // Skin Trades (SkinTrade.js, 2026-11-23): Kirka-style /trade in Global
@@ -507,6 +632,19 @@ service cloud.firestore {
           && !exists(/databases/$(database)/documents/sharedMaps/$(code)/likes/$(request.auth.uid))
           && existsAfter(/databases/$(database)/documents/sharedMaps/$(code)/likes/$(request.auth.uid)));
       allow delete: if request.auth != null && request.auth.uid == resource.data.creatorUid;
+    }
+
+    // Deathmatch Custom arenas (2026-11-28): a host's Map Editor build cut
+    // to the Deathmatch arena, for the guests in their party. One doc per
+    // account (its own uid), only its owner writes it; anyone reads it.
+    match /dmArenas/{uid} {
+      allow read: if true;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['data', 'hash', 'updatedAt'])
+        && request.resource.data.data is string && request.resource.data.data.size() <= 900000
+        && request.resource.data.hash is string && request.resource.data.hash.size() <= 40
+        && request.resource.data.updatedAt is int;
+      allow delete: if request.auth != null && request.auth.uid == uid;
     }
 
     match /sharedMaps/{code}/likes/{uid} {
@@ -1039,7 +1177,7 @@ service cloud.firestore {
         && request.resource.data.keys().hasAll(['kind', 'fromUid', 'fromNickname', 'day', 'coins', 'item', 'itemCount', 'stat', 'target', 'note', 'sentAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.day is string && request.resource.data.day.size() == 10
-        && request.resource.data.kind in ['gift', 'challenge']
+        && request.resource.data.kind in ['gift', 'challenge', 'raid']
         && mailId == request.resource.data.kind + '_' + request.auth.uid + '_' + request.resource.data.day
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
@@ -1054,8 +1192,50 @@ service cloud.firestore {
           || (request.resource.data.kind == 'challenge'
               && request.resource.data.coins == 0 && request.resource.data.item == '' && request.resource.data.itemCount == 0
               && request.resource.data.stat in ['waves', 'kills']
-              && request.resource.data.target >= 1 && request.resource.data.target <= 100000));
+              && request.resource.data.target >= 1 && request.resource.data.target <= 100000)
+          || (request.resource.data.kind == 'raid'
+              && exists(/databases/$(database)/documents/camps/$(toUid))
+              && request.resource.data.item == '' && request.resource.data.itemCount == 0 && request.resource.data.target == 0
+              && ((request.resource.data.stat == 'held' && request.resource.data.coins == 100)
+                || (request.resource.data.stat == 'won' && request.resource.data.coins == 0))));
       allow update: if false;
+    }
+
+    // My Camp (CampRaid.js, 2026-11-30): your camp build, which friends
+    // raid while you're away. Anyone signed in can read one (like shared
+    // maps); only you write or delete yours. A raid's result goes to your
+    // Friend Mail as kind 'raid' (rules above).
+    match /camps/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'name', 'data', 'blockCount', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'name', 'data', 'blockCount', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
+        && request.resource.data.data is string && request.resource.data.data.size() > 0 && request.resource.data.data.size() <= 900000
+        && request.resource.data.blockCount is int && request.resource.data.blockCount >= 0 && request.resource.data.blockCount <= 200000
+        && request.resource.data.updatedAt is int;
+    }
+
+    // Shared songs (CampJukebox.js, 2026-11-30): one Song Maker song per
+    // player that friends can hear (profile Hear Song, camp raids). Anyone
+    // signed in can read one; only you write or delete yours. g is the
+    // beat grid packed as 52 hex letters.
+    match /songs/{uid} {
+      allow read: if request.auth != null;
+      allow delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'name', 'bpm', 'inst', 'g', 'updatedAt'])
+        && request.resource.data.keys().hasAll(['uid', 'nickname', 'name', 'bpm', 'inst', 'g', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
+        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
+        && request.resource.data.bpm is int && request.resource.data.bpm >= 60 && request.resource.data.bpm <= 180
+        && request.resource.data.inst in ['piano', 'synth', 'bells']
+        && request.resource.data.g is string && request.resource.data.g.matches('^[0-9a-f]{52}$')
+        && request.resource.data.updatedAt is int;
     }
 
     // Profile Guestbook (SocialNotes.js, 2026-11-20): anyone signed in can
@@ -1118,6 +1298,9 @@ let appPromise = null
 // actually needed, not on every page load - most visitors never open the
 // Cloud Save panel, so there's no reason to pay for this bundle up front.
 export async function ensureApp() {
+  // Tests only: an in-memory Firestore shared by two pages
+  // (tests/fakeFirestore.js) - never set in the real game.
+  if (typeof window !== 'undefined' && window.__fsForTests) return window.__fsForTests
   if (appPromise) return appPromise
   appPromise = (async () => {
     const [{ initializeApp }, authMod, fsMod] = await Promise.all([
@@ -1559,6 +1742,23 @@ export async function shareMap(uid, nickname, name, base, data, blockCount) {
   return { ok: false, reason: 'error' }
 }
 
+// Deathmatch Custom arenas (2026-11-28, DeathmatchCustom.js): the host's
+// Map Editor build, cut to the arena, so guests in their party can play
+// it. One doc per player (their uid), overwritten each time - nothing
+// piles up, and it's never listed anywhere.
+export async function saveDmArena(uid, { data, hash }) {
+  if (switchedOff('sharing')) throw switchedOffError('sharing')
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'dmArenas', uid), { data, hash, updatedAt: Date.now() })
+}
+
+export async function fetchDmArena(uid) {
+  if (switchedOff('sharing')) throw switchedOffError('sharing')
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'dmArenas', uid))
+  return snap.exists() ? snap.data() : null
+}
+
 export async function fetchSharedMap(code) {
   if (switchedOff('sharing')) throw switchedOffError('sharing')
   const { db, fsMod } = await ensureApp()
@@ -1772,6 +1972,121 @@ export async function claimMarketSale(listingId, uid) {
     if (!d || d.status !== 'sold' || d.claimed !== false || d.sellerUid !== uid) return null
     tx.update(ref, { claimed: true })
     return { ...d, id: listingId }
+  })
+}
+
+// Auction House (AuctionHouse.js, see the auctions / auctionHolds rules
+// above). Each move is a transaction that returns what happened, or null
+// if it couldn't (ended, outbid, not yours).
+export async function createAuction(uid, sellerName, skinId, startPrice, endsAt) {
+  if (switchedOff('market')) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(fsMod.collection(db, 'auctions'))
+  await fsMod.setDoc(ref, {
+    sellerUid: uid, sellerName, skinId, startPrice, bid: 0, bidderUid: '', bidderName: '', bids: 0,
+    createdAt: Date.now(), endsAt, status: 'open', sellerPaid: false,
+  })
+  return ref.id
+}
+
+// Open auctions still running: one range filter + orderBy on the same
+// field (no composite index needed); cancelled ones are dropped here.
+export async function fetchOpenAuctions() {
+  if (switchedOff('market', { quiet: true })) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('endsAt', '>', Date.now()), fsMod.orderBy('endsAt'), fsMod.limit(200))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((a) => a.status === 'open')
+}
+
+export async function getAuction(id) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'auctions', id))
+  return snap.exists() ? { ...snap.data(), id } : null
+}
+
+// Bid: the auction and my hold change together. Returns { auction (after),
+// was (my coins already held here, not collected yet) } or null.
+export async function placeAuctionBid(id, uid, name, amount, nextEndsAt) {
+  if (switchedOff('market')) throw switchedOffError('market')
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  const holdRef = fsMod.doc(db, 'auctionHolds', `${id}_${uid}`)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const holdSnap = await tx.get(holdRef)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid === uid || a.bidderUid === uid) return null
+    if (Date.now() >= a.endsAt || amount <= a.bid || amount < a.startPrice) return null
+    const h = holdSnap.exists() ? holdSnap.data() : null
+    const was = h && h.settled === false ? Number(h.amount) || 0 : 0
+    const endsAt = Math.max(a.endsAt, nextEndsAt(a.endsAt))
+    const after = { bid: amount, bidderUid: uid, bidderName: name, bids: (a.bids || 0) + 1, endsAt }
+    tx.update(ref, after)
+    tx.set(holdRef, { uid, auctionId: id, amount, settled: false, at: Date.now() })
+    return { auction: { ...a, ...after, id }, was }
+  })
+}
+
+export async function cancelAuction(id, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid !== uid || a.bids !== 0) return null
+    tx.update(ref, { status: 'cancelled', sellerPaid: true })
+    return { ...a, id }
+  })
+}
+
+// My auctions that ended and haven't paid me yet (two equality filters).
+export async function fetchMyUnpaidAuctions(uid) {
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('sellerUid', '==', uid), fsMod.where('sellerPaid', '==', false))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+}
+
+// Returns the auction if this call flipped sellerPaid (only once).
+export async function collectAuctionAsSeller(id, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', id)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const a = snap.exists() ? snap.data() : null
+    if (!a || a.status !== 'open' || a.sellerUid !== uid || a.sellerPaid !== false || Date.now() < a.endsAt) return null
+    tx.update(ref, { sellerPaid: true })
+    return { ...a, id }
+  })
+}
+
+// My holds not collected yet (two equality filters).
+export async function fetchMyAuctionHolds(uid) {
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'auctionHolds'), fsMod.where('uid', '==', uid), fsMod.where('settled', '==', false))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
+}
+
+// Collects one hold: { kind: 'won' | 'refund', amount, auction } if this
+// call flipped it, null if it isn't ready (still on top and running) or
+// was already collected.
+export async function collectAuctionHold(auctionId, uid) {
+  const { db, fsMod } = await ensureApp()
+  const ref = fsMod.doc(db, 'auctions', auctionId)
+  const holdRef = fsMod.doc(db, 'auctionHolds', `${auctionId}_${uid}`)
+  return fsMod.runTransaction(db, async (tx) => {
+    const snap = await tx.get(ref)
+    const holdSnap = await tx.get(holdRef)
+    const a = snap.exists() ? snap.data() : null
+    const h = holdSnap.exists() ? holdSnap.data() : null
+    if (!a || !h || h.settled !== false) return null
+    const over = Date.now() >= a.endsAt || a.status !== 'open'
+    const top = a.bidderUid === uid
+    if (top && !over) return null
+    tx.update(holdRef, { settled: true })
+    return { kind: top && a.status === 'open' ? 'won' : 'refund', amount: Number(h.amount) || 0, auction: { ...a, id: auctionId } }
   })
 }
 
@@ -2262,6 +2577,52 @@ export async function fetchFriendMail(uid, n = 20) {
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
 }
 
+// My Camp (CampRaid.js): camp = { nickname, name, data, blockCount }.
+export async function saveCamp(uid, camp) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'camps', uid), {
+    uid,
+    nickname: camp.nickname,
+    name: camp.name,
+    data: camp.data,
+    blockCount: camp.blockCount,
+    updatedAt: Date.now(),
+  })
+}
+
+// A friend's camp, or null if they haven't set one.
+export async function fetchCamp(uid) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'camps', uid))
+  return snap.exists() ? snap.data() : null
+}
+
+// Shared songs (CampJukebox.js): song = { nickname, name, bpm, inst, g }.
+export async function saveSong(uid, song) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'songs', uid), {
+    uid,
+    nickname: song.nickname,
+    name: song.name,
+    bpm: song.bpm,
+    inst: song.inst,
+    g: song.g,
+    updatedAt: Date.now(),
+  })
+}
+
+// A friend's shared song, or null.
+export async function fetchSong(uid) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'songs', uid))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function deleteSong(uid) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.deleteDoc(fsMod.doc(db, 'songs', uid))
+}
+
 export async function deleteFriendMail(uid, id) {
   const { db, fsMod } = await ensureApp()
   await fsMod.deleteDoc(fsMod.doc(db, 'friendMail', uid, 'inbox', id))
@@ -2313,4 +2674,23 @@ export async function fetchBottles(r, n = 5) {
 export async function reportBottle(id) {
   const { db, fsMod } = await ensureApp()
   await fsMod.updateDoc(fsMod.doc(db, 'bottles', id), { reported: true })
+}
+
+// Clan HQ (ClanHq.js): clanHq/{clanId} = { name, data, blockCount,
+// editedBy, editedByUid, updatedAt, banner, tr }. Saves merge, so a
+// banner or trophy change keeps the build. null if nobody made one yet.
+export async function fetchClanHq(clanId) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'clanHq', clanId))
+  return snap.exists() ? snap.data() : null
+}
+
+export async function saveClanHq(clanId, fields) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'clanHq', clanId), fields, { merge: true })
+}
+
+export async function deleteClanHq(clanId) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.deleteDoc(fsMod.doc(db, 'clanHq', clanId))
 }

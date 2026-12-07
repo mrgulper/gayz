@@ -48,7 +48,7 @@ const GUN_SOUNDS = {
   minigun: ['shot_rifle', 1.15, 0.6, 0.16], gpmg: ['shot_rifle', 0.9, 0.75, 0.22],
   suppressedsmg: ['shot_rifle', 1.2, 0.5, 0.2], shotgun: ['shot_shotgun', 1, 0.9], awp: ['shot_shotgun', 0.8, 1],
   launcher: ['explosion_crunch', 1.3, 0.6, 0.4], rocket: ['sp_jetpack', 0.8, 0.9], voidripper: ['sp_zap', 0.8, 0.8],
-  crossbow: ['swing', 1.4, 0.8], tomahawk: ['swing', 0.9, 0.9], flamethrower: ['sp_jetpack', 1.1, 0.5, 0.25],
+  crossbow: ['swing', 1.4, 0.8], tomahawk: ['swing', 0.9, 0.9], boomerang: ['swing', 1.15, 0.8], slingshot: ['swing', 1.7, 0.55], lasso: ['swing', 0.75, 0.7], bow: ['swing', 1.9, 0.6], chainsaw: ['sp_jetpack', 1.6, 0.55, 0.12], flamethrower: ['sp_jetpack', 1.1, 0.5, 0.25],
 }
 // playSpecial kinds that have a recording now: [sound, rate, gain].
 const SPECIAL_SAMPLES = {
@@ -56,7 +56,11 @@ const SPECIAL_SAMPLES = {
   warn: ['ui_error', 0.9, 0.6], thud: ['sp_thud', 1, 0.8], clank: ['sp_clank', 1, 0.7], crumble: ['sp_crumble', 0.9, 0.8],
   zap: ['sp_zap', 1, 0.6], jetpack: ['sp_jetpack', 1, 0.5], hum: ['sp_hum', 1, 0.5], turret: ['shot_rifle', 1.25, 0.35, 0.15],
   snowSplat: ['foot_snow', 1, 0.8], snowThrow: ['swing', 1.5, 0.4], chatPing: ['ui_ping', 1.2, 0.5],
-  detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35],
+  detectorFound: ['ui_confirm', 1, 0.6], potionGulp: ['splash', 1.6, 0.4], squirt: ['splash', 1.8, 0.35], bigSplash: ['splash', 0.8, 0.9],
+  pebbleTick: ['sp_clank', 1.9, 0.25], skipPlink: ['splash', 2.3, 0.3], skipPlunk: ['splash', 1.3, 0.55],
+  ropeGrab: ['swing', 0.6, 0.5],
+  // Pogo Stick bounces (Rides.js): a spring boing, deeper for a big one.
+  boing: ['pk_spring', 1.15, 0.35], boingBig: ['pk_spring', 0.8, 0.6],
 }
 // Emote sounds (Emotes.js, 2026-11-20): [sound, rate, gain], or a
 // playSpecial recipe's name. Recordings: clapping, "hurray" and a cry from
@@ -84,6 +88,17 @@ const SNOW_AMBIENCE_URL = '/audio/weather/snow-wind-ambience.ogg'
 const SPECIAL_SOUNDS = {
   bell: { notes: [[523, 0, 2.4, 'sine', 0.3], [1046, 0, 1.8, 'sine', 0.12], [1569, 0, 1.2, 'sine', 0.07], [523, 0.9, 2.2, 'sine', 0.22], [1046, 0.9, 1.5, 'sine', 0.08]] },
   whoosh: { noise: [0.45, 300, 3200, 0.3], notes: [[220, 0, 0.4, 'sine', 0.1, 880]] },
+  // A garden gnome giggling (GardenGnomes.js): three quick high 'hee's.
+  gnomeGiggle: { notes: [[1180, 0, 0.09, 'triangle', 0.08, 1480], [1240, 0.12, 0.09, 'triangle', 0.07, 1560], [1320, 0.24, 0.12, 'triangle', 0.06, 1700]] },
+  // The Conga Line's drum (CongaLine.js): a low conga tap on 1-3, a higher
+  // slap with a horn toot on the KICK beat.
+  congaDrum: { noise: [0.08, 300, 900, 0.1], notes: [[180, 0, 0.14, 'sine', 0.16, 120]] },
+  congaKick: { noise: [0.1, 800, 2400, 0.12], notes: [[300, 0, 0.12, 'sine', 0.18, 220], [523, 0, 0.18, 'square', 0.04], [659, 0.02, 0.18, 'square', 0.035]] },
+  // A pet sniffing the air (PetSniffer.js): a short breathy snuffle.
+  petSniff: { noise: [0.28, 1800, 3600, 0.12], notes: [[180, 0, 0.12, 'sine', 0.04, 140], [190, 0.15, 0.1, 'sine', 0.04, 150]] },
+  // Pogo Stick (Rides.js) if the spring recording isn't loaded yet.
+  boing: { notes: [[200, 0, 0.22, 'sine', 0.14, 600]] },
+  boingBig: { notes: [[140, 0, 0.35, 'sine', 0.18, 520]] },
   pop: { notes: [[660, 0, 0.09, 'triangle', 0.25, 990], [990, 0.07, 0.1, 'triangle', 0.18, 1320]] },
   siren: { notes: [[500, 0, 0.9, 'sawtooth', 0.12, 900], [900, 0.9, 0.9, 'sawtooth', 0.12, 500], [500, 1.8, 0.9, 'sawtooth', 0.12, 900], [900, 2.7, 0.9, 'sawtooth', 0.1, 500]] },
   chime: { notes: [[1568, 0, 0.9, 'sine', 0.08], [2093, 0.12, 0.8, 'sine', 0.06], [1760, 0.27, 0.9, 'sine', 0.05]] },
@@ -980,6 +995,25 @@ class AudioEngine {
 
   // A screamer's scream (ZombieTricks.js): close and loud, unlike the
   // muffled distant one above - a rising shriek over a raspy noise burst.
+  // A spitter's glob of acid leaving its mouth (ZombieTricks.js).
+  playSpit(pan = 0) {
+    if (!this.ctx) return
+    this._playSfx('sp_pop', { out: this.zombieGain, gain: 0.7, rate: 0.55, pan, jitter: 0.08 })
+  }
+
+  // Acid splatting down; burn: a quieter sizzle while you stand in it.
+  playAcidSplat(pan = 0, burn = false) {
+    if (!this.ctx) return
+    this._playSfx('sp_thud', { gain: burn ? 0.25 : 0.5, rate: burn ? 1.8 : 1.4, pan, jitter: 0.1 })
+  }
+
+  // A burrower bursting up out of the ground (ZombieTricks.js): a deep
+  // thump; dig: the soft scrape of it tunnelling along.
+  playBurrow(pan = 0, dig = false) {
+    if (!this.ctx) return
+    this._playSfx('sp_thud', { out: this.zombieGain, gain: dig ? 0.22 : 0.85, rate: dig ? 0.45 : 0.6, pan, jitter: 0.12 })
+  }
+
   playZombieScream(pan = 0) {
     this._caption('scream', pan)
     if (!this.ctx) return
@@ -1611,6 +1645,84 @@ class AudioEngine {
       g.gain.exponentialRampToValueAtTime(0.0001, now + len)
       src.connect(band).connect(g).connect(dest)
       src.start(now)
+    }
+  }
+
+  // A bullet bouncing off stone or metal (Ricochet.js): a short falling
+  // "pee-yow" whine.
+  playRicochet(pan = 0) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const start = 2600 + Math.random() * 900
+    const osc = ctx.createOscillator()
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(start, now)
+    osc.frequency.exponentialRampToValueAtTime(start * 0.45, now + 0.28)
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(0.09, now + 0.01)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
+    let out = osc.connect(g)
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner()
+      p.pan.value = pan
+      out = out.connect(p)
+    }
+    out.connect(this.sfxGain)
+    osc.start(now)
+    osc.stop(now + 0.32)
+  }
+
+  // A bullet clanging off an Armored Zombie's riot gear
+  // (ArmoredZombies.js): a short metal "tink" of two clashing tones.
+  // drop: lower and duller - a piece of armor hitting the ground.
+  playArmorClang(pan = 0, drop = false) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const base = (drop ? 420 : 1300) * (0.92 + Math.random() * 0.16)
+    const g = ctx.createGain()
+    const len = drop ? 0.35 : 0.18
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(drop ? 0.1 : 0.07, now + 0.005)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + len)
+    let out = g
+    if (pan && ctx.createStereoPanner) {
+      const p = ctx.createStereoPanner()
+      p.pan.value = pan
+      out = out.connect(p)
+    }
+    out.connect(this.sfxGain)
+    for (const k of [1, 2.76]) {
+      const osc = ctx.createOscillator()
+      osc.type = 'triangle'
+      osc.frequency.setValueAtTime(base * k, now)
+      osc.connect(g)
+      osc.start(now)
+      osc.stop(now + len + 0.02)
+    }
+  }
+
+  // A car alarm's honk (CarAlarms.js): a two-tone buzzy beep. vol 0-1
+  // (quieter the further off the car is).
+  playCarHorn(vol = 1) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    const g = ctx.createGain()
+    g.gain.setValueAtTime(0.0001, now)
+    g.gain.exponentialRampToValueAtTime(0.07 * vol + 0.0001, now + 0.02)
+    g.gain.setValueAtTime(0.07 * vol + 0.0001, now + 0.26)
+    g.gain.exponentialRampToValueAtTime(0.0001, now + 0.32)
+    g.connect(this.sfxGain)
+    for (const hz of [415, 523]) {
+      const osc = ctx.createOscillator()
+      osc.type = 'square'
+      osc.frequency.setValueAtTime(hz, now)
+      osc.connect(g)
+      osc.start(now)
+      osc.stop(now + 0.34)
     }
   }
 

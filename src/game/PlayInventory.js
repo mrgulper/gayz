@@ -25,6 +25,15 @@
 // one of the item under the pointer. Right-click a slot (double-tap on
 // phones) locks it: a lock shows on its corner and it can't be dropped.
 // Guns are never dropped (you carry just the one).
+import { MagicEightBall } from './MagicEightBall.js'
+import { YoYo } from './YoYo.js'
+import { Kaleidoscope } from './Kaleidoscope.js'
+import { SlidingPuzzle } from './SlidingPuzzle.js'
+import { SnowGlobe } from './SnowGlobe.js'
+import { BubbleWrap } from './BubbleWrap.js'
+import { Harmonica } from './Harmonica.js'
+import { BottleFlip } from './BottleFlip.js'
+import { Origami } from './Origami.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
@@ -38,6 +47,7 @@ import { QUIET_HEAR } from './Rides.js'
 import { MIN_DROP as BUNGEE_MIN_DROP } from './Bungee.js'
 import { noteItem as noteMuseumItem } from './CampMuseum.js'
 import { hintOk } from './GameplayAssist.js'
+import { cleanRoll, mergeGun, rollLine, tierName } from './RolledGuns.js'
 
 // How long the item card stays after a finger lets go (phones).
 const TIP_TOUCH_MS = 1600
@@ -59,6 +69,8 @@ const MAX_ARMOR_CUT = 0.6
 // Items that aren't guns or blocks.
 export const ITEMS = {
   healthpack: { key: 'invHealthPack', heal: 40 },
+  // Stops a Blood Trail and heals a little (BloodTrail.js).
+  bandage: { key: 'invBandage', heal: 10, bandage: true },
   // From animals (PlayAnimals.js): click with it held to eat it.
   meat: { key: 'invMeat', heal: 25 },
   // From a Crop Plot (SpecialBlocks.js).
@@ -88,6 +100,12 @@ export const ITEMS = {
   candy: { key: 'invCandy', heal: 10 },
   // Winter (Snowballs.js): thrown, freezes a zombie.
   snowball: { key: 'invSnowball', snowball: true },
+  // Thrown: a fire pool where it breaks (Molotov.js).
+  molotov: { key: 'invMolotov', molotov: true },
+  // Thrown: a flash that stuns zombies (Flashbang.js).
+  flashbang: { key: 'invFlashbang', flashbang: true },
+  // Loads a magazine of fire bullets (FireRounds.js).
+  fireRounds: { key: 'invFireRounds', fireRounds: true },
   // Finds buried loot (MetalDetector.js), never used up.
   metalDetector: { key: 'invMetalDetector', detector: true },
   // Treasure Maps (TreasureMaps.js): zombies drop pieces, three craft a map.
@@ -104,6 +122,10 @@ export const ITEMS = {
   // Hoverboard (Rides.js).
   bike: { key: 'invBike', ride: true },
   hoverboard: { key: 'invHoverboard', ride: true },
+  // Unicycle (Rides.js, 2026-12-05): fastest, but wobbly.
+  unicycle: { key: 'invUnicycle', ride: true },
+  // Pogo Stick (Rides.js, 2026-12-05): bounce along, hold Jump for big bounces.
+  pogoStick: { key: 'invPogoStick', ride: true },
   // Submarine (Vehicles.js) and Rocket (MoonTrip.js).
   submarine: { key: 'invSubmarine', vehicle: 'sub' },
   // Jet Ski (Vehicles.js) and Bungee Cord (Bungee.js), 2026-11-09.
@@ -132,6 +154,47 @@ export const ITEMS = {
   potionInvis: { key: 'invPotionInvis', potion: true },
   potionGiant: { key: 'invPotionGiant', potion: true },
   potionTiny: { key: 'invPotionTiny', potion: true },
+  // Night Vision Goggles (NightVision.js, 2026-12-05): put on / taken
+  // off, never used up.
+  nightGoggles: { key: 'invGoggles', goggles: true },
+  // Frisbee (FrisbeeFetch.js, 2026-12-05): thrown for your pet, never used up.
+  frisbee: { key: 'invFrisbee', frisbee: true },
+  // Magic 8-Ball (MagicEightBall.js, 2026-12-05): held + click = ask it
+  // something; never used up.
+  magic8Ball: { key: 'inv8Ball', eightBall: true },
+  // Yo-Yo (YoYo.js, 2026-12-05): held + click = throw it and do tricks;
+  // never used up.
+  yoyo: { key: 'invYoyo', yoyo: true },
+  // Kaleidoscope (Kaleidoscope.js, 2026-12-06): held + click = the world
+  // as a turning mirror pattern; never used up.
+  kaleidoscope: { key: 'invKaleido', kaleido: true },
+  // Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): held + click = slide
+  // the tiles back into a zombie picture; never used up.
+  slidePuzzle: { key: 'invSlidePuzzle', slidePz: true },
+  // Snow Globe (SnowGlobe.js, 2026-12-06): held + click = shake it, or
+  // set it down as decoration (Use picks it back up).
+  snowGlobe: { key: 'invSnowGlobe', globe: true },
+  // Riot Shield (RiotShield.js, 2026-12-06): held = bites from the front
+  // are blocked; click = shove. Never used up.
+  riotShield: { key: 'invRiotShield', riot: true },
+  // Bubble Wrap (BubbleWrap.js, 2026-12-06): held + click = pop a sheet;
+  // a finished sheet is used up.
+  bubbleWrap: { key: 'invBubbleWrap', wrap: true },
+  // Harmonica (Harmonica.js, 2026-12-06): held + click = play notes and
+  // little tunes; never used up.
+  harmonica: { key: 'invHarmonica', harp: true },
+  // Bottle Flip (BottleFlip.js, 2026-12-06): held + click = flip a water
+  // bottle and land it upright; never used up.
+  bottleFlip: { key: 'invBottleFlip', bflip: true },
+  // Origami Paper (Origami.js, 2026-12-06): held + click = fold a crane,
+  // frog or boat; setting it down uses a sheet (Use unfolds it back).
+  origami: { key: 'invOrigami', fold: true },
+  // Pet Biscuit (PetTricks.js, 2026-12-05): held + click = the Tricks
+  // card; a lesson eats one.
+  petBiscuit: { key: 'invPetBiscuit', biscuit: true },
+  // Marshmallow (MarshmallowRoast.js, 2026-12-05): held + click by a fire
+  // = the Roast pop-up; eaten when you pull it.
+  marshmallow: { key: 'invMarshmallow', mallow: true },
   // Jetpack (Jetpack.js): works from the bag; its fuel refills it.
   jetpack: { key: 'invJetpack', jet: true },
   jetFuel: { key: 'invJetFuel', refill: true },
@@ -154,7 +217,7 @@ export function addAnimalMeat(id, { key, animalKey, icon, tint }) {
 const RARE_DROP_CONFIRM_MS = 3000
 export function isRareItem(it) {
   const def = it?.kind === 'item' ? ITEMS[it.id] : null
-  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.refill || def.bugJar))
+  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.molotov || def.flashbang || def.fireRounds || def.refill || def.bugJar))
 }
 
 // An item's name in the current language.
@@ -166,6 +229,7 @@ export function itemName(id) {
 
 // Little pixel pictures for the items (16 x 16, drawn once).
 export const ICON_PIXELS = {
+  bandage: ['................', '................', '....########....', '...#wwwwwwww#...', '..#wwwwrrwwww#..', '..#wwwrrrrwww#..', '..#wwwwrrwwww#..', '...#wwwwwwww#...', '....###ww###....', '.......ww.......', '........ww......'],
   healthpack: ['................', '..############..', '.#wwwwwwwwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwrrrrrrwww#.', '.#wwwrrrrrrwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwrrwwwww#.', '.#wwwwwwwwwwww#.', '..############..'],
   veggies: ['................', '.......gg.g.....', '......gggg......', '.......gg.......', '......oooo......', '.....oooooo.....', '.....oooooo.....', '......oooo......', '......oooo......', '.......oo.......', '.......oo.......'],
   meat: ['................', '..........ww....', '.........wwww...', '........wwww....', '.....mmmmww.....', '....mmmmmm......', '...mmmmmmmm.....', '...mmmmmmmm.....', '...mmmmmmmm.....', '....mmmmmm......', '.....mmmm.......'],
@@ -197,6 +261,8 @@ export const ICON_PIXELS = {
   skateboard: ['................', '................', '................', '................', '................', '.kkkkkkkkkkkkkk.', 'kooooooooooooook', '.kkkkkkkkkkkkkk.', '..ii........ii..', '..yy........yy..', '..yy........yy..'],
   bike: ['................', '................', '................', '..........dd....', '...rr.....r.....', '....rrrrrrr.....', '....r.r..r......', '..ddd..r.ddd....', '.d...d.rd...d...', '.d.i.d..d.i.d...', '.d...d..d...d...', '..ddd....ddd....'],
   hoverboard: ['................', '................', '................', '................', '................', '.dddddddddddddd.', 'dwwddddddddddwwd', '.cccccccccccccc.', '................', '..c..c..c..c..c.', '................'],
+  pogoStick: ['....kkkkkkkk....', '.......rr.......', '.......rr.......', '.......rr.......', '.......rr.......', '.......rr.......', '.....kkrrkk.....', '.......rr.......', '......iiii......', '.......ii.......', '......iiii......', '.......dd.......'],
+  unicycle: ['......####......', '.......yy.......', '.......yy.......', '.......yy.......', '.......yy.......', '.....dddddd.....', '....d..yy..d....', '...d...ii...d...', '...d..iiii..d...', '...d...ii...d...', '....d......d....', '.....dddddd.....'],
   jetSki: ['................', '................', '................', '................', '.......d........', '......ddd.......', '.......d........', '....kkkkk.......', '.wwwwwwwwwwwwr..', 'wwrrrrrrrrrrrrr.', '.wwwwwwwwwwwww..', '..cccccccccc....'],
   bungeeCord: ['......dddd......', '.....d....d.....', '.....d....d.....', '......dddd......', '.......gg.......', '......g..g......', '.......gg.......', '......g..g......', '.......gg.......', '......g..g......', '.......gg.......', '......ffff......'],
   sled: ['................', '................', '................', '................', '..rrrrrrrrrrrr..', '.rkrkrkrkrkrkr..', '..rrrrrrrrrrrr..', '...i........i...', '..iiiiiiiiiiiii.', '.i..............', '..ii............'],
@@ -215,8 +281,25 @@ export const ICON_PIXELS = {
   boombox: ['................', '....dddddddd....', '....d......d....', '.dddddddddddddd.', '.d############d.', '.d#iii#cc#iii#d.', '.d#i#i#cc#i#i#d.', '.d#iii####iii#d.', '.d############d.', '.dddddddddddddd.'],
   kite: ['.......r........', '......rry.......', '.....rrryy......', '....rrrryyy.....', '...rrrrryyyy....', '..yyyyyyrrrrr...', '...yyyyyrrrr....', '....yyyyrrr.....', '.....yyyrr......', '......yyr.......', '.......w........', '......b.w.......', '.........w......', '........b.w.....'],
   metalDetector: ['..........ddd...', '..........dyd...', '..........ddd...', '.........d......', '........d.......', '.......d........', '......d.........', '.....d..........', '....d...........', '..iiiii.........', '.iiiiiii........', '.iiibiii........', '..iiiii.........'],
+  fireRounds: ['....o..o..o.....', '...oyoryoryo....', '...ryr.ryr.r....', '...yy.yy.yy.....', '...yy.yy.yy.....', '.##############.', '.#rrrrrrrrrrrr#.', '.#rrr#oooo#rrr#.', '.#rrrrrrrrrrrr#.', '.#rrrrrrrrrrrr#.', '.##############.'],
+  molotov: ['.......ff.......', '.......oo.......', '.......ee.......', '......#gg#......', '......#gg#......', '.....#gggg#.....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gggggg#....', '.....######.....'],
+  flashbang: ['................', '......yyyy......', '.......dd.......', '.....######.....', '....#iiiiii#....', '....#iwwiii#....', '....#yyyyyy#....', '....#iwiiii#....', '....#iwiiii#....', '....#yyyyyy#....', '....#iiiiii#....', '.....######.....'],
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
+  petBiscuit: ['................', '................', '................', '..kk........kk..', '.kaak......kaak.', '.kaaakkkkkkaaak.', '..kaaaaaaaaaak..', '...kaaeaaeaak...', '...kaaaaaaaak...', '..kaaaaaaaaaak..', '.kaaakkkkkkaaak.', '.kaak......kaak.', '..kk........kk..', '................', '................', '................'],
+  marshmallow: ['................', '................', '.....######.....', '....#wwwwwa#....', '....#wwwwwa#....', '....#wwwwwa#....', '....#aaaaaa#.k..', '.....######.k...', '...........k....', '..........k.....', '.........k......', '........k.......', '.......k........', '......k.........', '.....k..........', '................'],
+  frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
+  magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
+  yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
+  kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
+  slidePuzzle: ['................', '.##############.', '.#vvvv#vvvv#dd#.', '.#vwvv#vrvv#dd#.', '.#vvvv#vvvv#dd#.', '.##############.', '.#gggg#vvvv#vv#.', '.#gmmg#vvvv#vv#.', '.#gggg#vvvv#vv#.', '.##############.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.##############.', '................', '................'],
+  snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
+  riotShield: ['...##########...', '..#cccccccccc#..', '..#cccwcccccc#..', '..#ccwccccccc#..', '..#cccccccccc#..', '..#dddddddddd#..', '..#bbbbbbbbbb#..', '..#wwwwwwwwww#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '...##########...', '................'],
+  origami: ['................', '................', '.......##.......', '......#rr#......', '.....#rrrr#.....', '....#rrrrrr#....', '...#rrrrrrrr#...', '..#rrrrrrrrrr#..', '.#ssssssssssss#.', '..#ssssssssss#..', '...#ssssssss#...', '....#ssssss#....', '.....#ssss#.....', '......#ss#......', '.......##.......', '................'],
+  bubbleWrap: ['................', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '................', '................'],
+  bottleFlip: ['......dd........', '.....cccc.......', '.....cccc.......', '....#wwww#......', '....#wwww#......', '....#rrrr#......', '....#rrrr#......', '....#wwww#......', '....#cccc#......', '....#cccc#......', '....#bbbb#......', '....#bbbb#......', '....######......', '...........ww...', '..........w..w..', '...........ww...'],
+  harmonica: ['................', '................', '................', '................', '.iiiiiiiiiiiiii.', '.iiiiiiiiiiiiii.', '.kkkkkkkkkkkkkk.', '.k#k#k#k#k#k#kk.', '.k#k#k#k#k#k#kk.', '.kkkkkkkkkkkkkk.', '.iiiiiiiiiiiiii.', '.iiiiiiiiiiiiii.', '................', '................', '................', '................'],
+  nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
   // z = the animal's own colour, x = a darker shade of it.
@@ -363,7 +446,8 @@ export class PlayInventory {
       for (let i = 0; i < list.length && left > 0; i++) {
         if (list[i]) continue
         const k = Math.min(left, max)
-        list[i] = { kind: item.kind, id: item.id, n: k, ...(item.lk ? { lk: 1 } : {}) }
+        // (A rolled gun keeps its bonus line - RolledGuns.js.)
+        list[i] = { kind: item.kind, id: item.id, n: k, ...(item.lk ? { lk: 1 } : {}), ...(item.r ? { r: { ...item.r } } : {}) }
         left -= k
       }
     }
@@ -415,6 +499,8 @@ export class PlayInventory {
 
   // Keys 1-0 / the wheel / a hotbar click.
   select(i) {
+    // Knocked down (DownNotOut.js): the pistol stays in your hand.
+    if (this.s.downed?.locked()) return
     this.active = Math.max(0, Math.min(HOTBAR_SIZE - 1, i))
     this.apply()
     this.renderHotbar()
@@ -428,6 +514,16 @@ export class PlayInventory {
     if (it?.kind === 'gun' && !s.ring) {
       s.holding = null
       if (it.id !== s.weaponId) s._equipWeapon(it.id)
+      else if (Number.isFinite(s.mag)) {
+        // The same gun with another bonus line (RolledGuns.js): a smaller
+        // magazine puts the extra rounds back with the spare ammo.
+        const over = s.mag - s.magSize()
+        if (over > 0) {
+          s.mag -= over
+          s.reserve += over
+        }
+        s._renderHud?.()
+      }
     } else s.holding = it ? { ...it } : { kind: 'none' }
     this.bm.tryMode._showGun?.()
     if (this.bm.tryMode._gun) this.bm.tryMode._gun.visible = !s.holding
@@ -437,14 +533,16 @@ export class PlayInventory {
   // carry one gun), and goes in your hand.
   bringGun(id, oldId) {
     for (const list of [this.hotbar, this.grid]) {
-      const it = list.find((x) => x?.kind === 'gun' && x.id === oldId)
+      // (A rolled gun is never turned into another gun - RolledGuns.js.)
+      const it = list.find((x) => x?.kind === 'gun' && x.id === oldId && !x.r)
       if (it) {
         it.id = id
         break
       }
     }
     for (const [where, list] of [['hotbar', this.hotbar], ['grid', this.grid]]) {
-      const i = list.findIndex((it) => it?.kind === 'gun' && it.id === id)
+      const plain = list.findIndex((it) => it?.kind === 'gun' && it.id === id && !it.r)
+      const i = plain >= 0 ? plain : list.findIndex((it) => it?.kind === 'gun' && it.id === id)
       if (i < 0) continue
       if (!(where === 'hotbar' && i === this.active)) this.moveItem(where, i, 'hotbar', this.active)
       this.renderHotbar()
@@ -462,13 +560,27 @@ export class PlayInventory {
     const s = this.s
     if (!it || it.kind !== 'item') return false
     const def = ITEMS[it.id]
+    // A Bandage: stops a Blood Trail (BloodTrail.js).
+    if (def?.bandage) {
+      if (!s.trail?.bleeding && s.health >= s.maxHealth) {
+        s._message(t('bloodTrailNotBleeding'), 2)
+        return false
+      }
+      if (s.trail) s.trail.useBandage()
+      else s.health = Math.min(s.maxHealth, s.health + def.heal)
+      this._take(this.hotbar, this.active, 1)
+      s._renderHud()
+      return true
+    }
     // Raw meat or a fish by a Campfire (or in camp): cooked instead of eaten (Hunger.js).
     if (def?.heal && s.hunger?.cook(it)) {
       s._renderHud()
       return true
     }
     if (def?.heal) {
-      if (s.health >= s.maxHealth && !s.hunger?.hungry()) {
+      // A Health Pack has a bandage in it too.
+      const stopped = it.id === 'healthpack' && !!s.trail?.stop()
+      if (s.health >= s.maxHealth && !s.hunger?.hungry() && !stopped) {
         s._message(t('invFullHealth'))
         return false
       }
@@ -551,12 +663,70 @@ export class PlayInventory {
       if (!s.pet?.tame()) return false
     } else if (def?.snowball) {
       if (!s.snowballs?.throw()) return false
+    } else if (def?.molotov) {
+      if (!s.molotov?.throw()) return false
+    } else if (def?.flashbang) {
+      if (!s.flash?.throw()) return false
+    } else if (def?.fireRounds) {
+      if (!s.fireRounds?.load()) return false
     } else if (def?.rod) {
       // Cast or reel in - the rod itself is never used up.
       return !!s.fishing?.use()
     } else if (def?.grapple) {
       // Zip - the hook is never used up (Grapple.js).
       return !!s.grapple?.use()
+    } else if (def?.goggles) {
+      // On / off - the goggles are never used up (NightVision.js).
+      s.goggles?.toggle()
+      return true
+    } else if (def?.mallow) {
+      // The Roast pop-up by a fire; eaten when pulled (MarshmallowRoast.js).
+      return !!s.mallow?.open()
+    } else if (def?.biscuit) {
+      // The Tricks card; a lesson takes the biscuit (PetTricks.js).
+      return !!s.petTricks?.open()
+    } else if (def?.globe) {
+      // Shake it, or set it down (SnowGlobe.js; made at the run's start).
+      if (!s.snowGlobe) s.snowGlobe = new SnowGlobe(s)
+      return !!s.snowGlobe.open()
+    } else if (def?.riot) {
+      // Shove - the shield itself is never used up (RiotShield.js).
+      return (s.riot?.shove() ?? -1) >= 0
+    } else if (def?.bflip) {
+      // Flip the bottle - never used up (BottleFlip.js).
+      if (!s.bottleFlip) s.bottleFlip = new BottleFlip(s)
+      return !!s.bottleFlip.open()
+    } else if (def?.harp) {
+      // Play notes and tunes - never used up (Harmonica.js).
+      if (!s.harmonica) s.harmonica = new Harmonica(s)
+      return !!s.harmonica.open()
+    } else if (def?.wrap) {
+      // Pop a sheet; a finished one is taken (BubbleWrap.js).
+      if (!s.bubbleWrap) s.bubbleWrap = new BubbleWrap(s)
+      return !!s.bubbleWrap.open()
+    } else if (def?.fold) {
+      // Fold a model; setting it down takes a sheet (Origami.js; made at the run's start).
+      if (!s.origami) s.origami = new Origami(s)
+      return !!s.origami.open()
+    } else if (def?.slidePz) {
+      // Slide the tiles back - never used up (SlidingPuzzle.js).
+      if (!s.slidePuzzle) s.slidePuzzle = new SlidingPuzzle(s)
+      return !!s.slidePuzzle.open()
+    } else if (def?.kaleido) {
+      // The world as a mirror pattern - never used up (Kaleidoscope.js).
+      if (!s.kaleido) s.kaleido = new Kaleidoscope(s)
+      return !!s.kaleido.open()
+    } else if (def?.yoyo) {
+      // Throw it and do tricks - never used up (YoYo.js).
+      if (!s.yoyo) s.yoyo = new YoYo(s)
+      return !!s.yoyo.open()
+    } else if (def?.eightBall) {
+      // Ask it something - never used up (MagicEightBall.js).
+      if (!s.eightBall) s.eightBall = new MagicEightBall(s)
+      return !!s.eightBall.open()
+    } else if (def?.frisbee) {
+      // Thrown - the frisbee itself is never used up (FrisbeeFetch.js).
+      return !!s.frisbee?.throw()
     } else if (def?.bugNet) {
       // Swish - the net is never used up (BugNet.js).
       return !!s.bugNet?.use()
@@ -669,7 +839,7 @@ export class PlayInventory {
   }
 
   serialize() {
-    const one = (it) => (it ? (it.lk ? [it.kind, it.id, it.n, 1] : [it.kind, it.id, it.n]) : 0)
+    const one = (it) => (it ? (it.r ? [it.kind, it.id, it.n, it.lk ? 1 : 0, [it.r.s, it.r.t]] : it.lk ? [it.kind, it.id, it.n, 1] : [it.kind, it.id, it.n]) : 0)
     return { g: this.grid.map(one), h: this.hotbar.map(one), a: this.armor.map(one), act: this.active }
   }
 
@@ -678,10 +848,14 @@ export class PlayInventory {
     if (!d || typeof d !== 'object') return false
     const ok = (v) => {
       if (!Array.isArray(v)) return null
-      const [kind, id, n, lk] = v
+      const [kind, id, n, lk, roll] = v
       const count = Math.max(1, Math.min(BLOCK_STACK, Math.floor(Number(n) || 1)))
       const lock = lk === 1 ? { lk: 1 } : {}
-      if (kind === 'gun' && PLAY_WEAPONS[id]) return { kind, id: canPlayWeapon(id) ? id : DEFAULT_PLAY_WEAPON, n: 1, ...lock }
+      if (kind === 'gun' && PLAY_WEAPONS[id]) {
+        const gun = canPlayWeapon(id) ? id : DEFAULT_PLAY_WEAPON
+        const r = cleanRoll(gun, roll)
+        return { kind, id: gun, n: 1, ...lock, ...(r ? { r } : {}) }
+      }
       if (kind === 'item' && ITEMS[id]) return { kind, id, n: Math.min(count, stackOf({ kind, id })), ...lock }
       if (kind === 'block' && typeof id === 'string' && /^[a-z0-9]{1,40}$/.test(id) && this.bm.isBlockType(id)) return { kind, id, n: count, ...lock }
       return null
@@ -706,7 +880,10 @@ export class PlayInventory {
 
   _label(it) {
     if (!it) return ''
-    if (it.kind === 'gun') return t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
+    if (it.kind === 'gun') {
+      const name = this.s.gunName ? this.s.gunName(it.id, 'weaponRifle') : t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
+      return it.r ? t('rollGunName', { gun: name, tier: tierName(it.r.t) }) : name
+    }
     if (it.kind === 'block') return this.bm.blockName(it.id)
     return itemName(it.id)
   }
@@ -719,7 +896,9 @@ export class PlayInventory {
       if (!w) return ''
       const d = Math.round(w.damage * (w.pellets || 1))
       const r = Math.round((1 / w.rate) * 10) / 10
-      return w.melee ? t('invTipMelee', { d, r }) : t('invTipGun', { d, r, m: w.mag })
+      const base = w.melee ? t('invTipMelee', { d, r }) : t('invTipGun', { d, r, m: w.mag })
+      // A rolled gun's bonus line (RolledGuns.js).
+      return it.r ? `${rollLine(it.r)} · ${base}` : base
     }
     const item = ITEMS[it.id]
     if (!item) return ''
@@ -743,12 +922,26 @@ export class PlayInventory {
     if (item.rod) return t('invTipFishingRod')
     if (item.grapple) return t('invTipGrapple', { n: GRAPPLE_RANGE })
     if (item.bugNet) return t('invTipBugNet')
+    if (item.goggles) return t('invTipGoggles')
+    if (item.frisbee) return t('invTipFrisbee')
+    if (item.eightBall) return t('invTip8Ball')
+    if (item.yoyo) return t('invTipYoyo')
+    if (item.kaleido) return t('invTipKaleido')
+    if (item.slidePz) return t('invTipSlidePuzzle')
+    if (item.riot) return t('invTipRiotShield')
+    if (item.wrap) return t('invTipBubbleWrap')
+    if (item.harp) return t('invTipHarmonica')
+    if (item.bflip) return t('invTipBottleFlip')
+    if (item.fold) return t('invTipOrigami')
+    if (item.globe) return t('invTipSnowGlobe')
+    if (item.biscuit) return t('invTipPetBiscuit')
+    if (item.mallow) return t('invTipMarshmallow')
     if (item.bugJar) return t('invTipBugJar')
     if (item.treasure) return t('invTipTreasureMap')
     if (item.kite) return t('invTipKite')
     if (item.skate) return t('invTipSkateboard')
     if (item.sled) return t('invTipSled')
-    if (item.ride) return t(it.id === 'bike' ? 'invTipBike' : 'invTipHoverboard', { n: QUIET_HEAR })
+    if (item.ride) return t({ bike: 'invTipBike', unicycle: 'invTipUnicycle', pogoStick: 'invTipPogoStick' }[it.id] || 'invTipHoverboard', { n: QUIET_HEAR })
     if (item.boombox) return t('invTipBoombox')
     if (item.junk) return t('invTipJunk')
     return t(it.id === 'meat' || it.id === 'veggies' || it.id === 'fish' || it.id === 'goldenFish' || ITEMS[it.id]?.animalKey ? 'invTipMeat' : 'invTipHealthPack', { n: item.heal })
@@ -800,7 +993,7 @@ export class PlayInventory {
     const img = icon ? `<img src="${icon}" alt="" draggable="false">` : ''
     const lock = it?.lk ? `<span class="inv-slot-lock">${LOCK_SVG}</span>` : ''
     const title = it ? ` aria-label="${this._label(it).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"` : ''
-    return `<div class="inv-slot${it?.kind === 'gun' ? ' gun' : ''}${it?.lk ? ' locked' : ''}${extra}" data-where="${where}" data-i="${i}"${title}>${img}${count}${lock}</div>`
+    return `<div class="inv-slot${it?.kind === 'gun' ? ' gun' : ''}${it?.r ? ` rolled t${it.r.t}` : ''}${it?.lk ? ' locked' : ''}${extra}" data-where="${where}" data-i="${i}"${title}>${img}${count}${lock}</div>`
   }
 
   // The always-on-screen hotbar (#build-hotbar) in a game.
@@ -810,7 +1003,7 @@ export class PlayInventory {
     el.innerHTML = ''
     this.hotbar.forEach((it, i) => {
       const slot = document.createElement('div')
-      slot.className = 'build-hotbar-slot' + (i === this.active ? ' selected' : '')
+      slot.className = 'build-hotbar-slot' + (i === this.active ? ' selected' : '') + (it?.r ? ` rolled t${it.r.t}` : '')
       const icon = this._icon(it)
       if (icon) slot.style.backgroundImage = `url(${icon})`
       if (it) slot.setAttribute('aria-label', this._label(it))
@@ -919,6 +1112,11 @@ export class PlayInventory {
     const craftBtn = e.target.closest('.craft-btn')
     if (craftBtn) {
       e.preventDefault()
+      // A Gun Bench row: merge 3 rolled copies (RolledGuns.js).
+      if (craftBtn.dataset.merge) {
+        if (mergeGun(this, craftBtn.dataset.merge)) this.render()
+        return
+      }
       if (this.crafting.craft(craftBtn.dataset.craft)) this.render()
       return
     }

@@ -1471,6 +1471,10 @@ body:not(.touch-play-on) #build-play-msg { white-space: normal; }
 #build-play-hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(200, 0, 0, 0.55)); opacity: 0; }
 #build-play-hurt.show { animation: build-play-hurt 0.45s ease-out; }
 @keyframes build-play-hurt { from { opacity: 1; } to { opacity: 0; } }
+/* Down, Not Out (DownNotOut.js): a dark red edge while knocked down. */
+#build-play-downed { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, rgba(90, 0, 0, 0.7)); opacity: 0; transition: opacity 0.3s; }
+#build-play-downed.show { opacity: 1; }
+html[data-colorblind] #build-play-downed { background: radial-gradient(ellipse at center, transparent 35%, rgba(40, 20, 60, 0.7)); }
 /* Settings that reach Map 1 (2026-10-17 settings check): Colorblind Mode
    recolours the health bar and the hurt flash (Okabe-Ito colours), Reduce
    Flashing softens the hurt flash and the hit mark, and Caption Background
@@ -1634,6 +1638,48 @@ html.menu-panel-open #build-play-health { display: none; }
   white-space: nowrap;
   pointer-events: none;
 }
+/* Stone Skipping (StoneSkipping.js): the prompt + a swinging power bar.
+   Same spot and look as the survivor prompt; the bar keeps its size while
+   a stone flies (only hidden), so the pill never changes size. */
+#play-skip-prompt,
+#play-rope-prompt {
+  position: fixed;
+  top: calc(50% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 6px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffe9a8;
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid rgba(255, 207, 92, 0.5);
+  border-radius: 18px;
+  pointer-events: none;
+}
+#play-skip-prompt .sk-bar {
+  display: block;
+  width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+#play-skip-prompt .sk-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffcf5c, #7fe3a0);
+}
+#play-skip-prompt.flying .sk-bar { visibility: hidden; }
 #play-npc-panel {
   position: fixed;
   inset: 0;
@@ -1735,6 +1781,13 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
      (Bingo, Next up...) wrap between the Emote and Reload buttons
      (2026-11-27 phone check-up: both overlapped). */
   body.touch-play-on #build-play-msg { top: max(22%, 212px); }
+  /* The boss bars and the raid clock (2026-12-01 looks check): at the
+     desktop's 64px they sat on the wave line and the corner map. Here
+     they go in the gap under the wave line, narrow enough to miss the
+     map and the ammo count, and short enough to end above the buttons. */
+  body.touch-play-on :is(#titan-bar, #dragon-bar, #camp-raid-hud) { top: 82px; max-width: calc(100vw - 216px); }
+  body.touch-play-on :is(#titan-bar .titan-track, #dragon-bar .dragon-track) { width: calc(100vw - 216px); }
+  body.touch-play-on #camp-raid-hud { font-size: 12px; }
   body.touch-play-on #play-pills { max-width: min(176px, calc(100vw - 190px)); }
   body.touch-play-on .play-pill { white-space: normal; text-align: center; }
 }
@@ -1742,6 +1795,74 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 #touch-play .tp-emote { left: max(16px, env(safe-area-inset-left)); bottom: 176px; width: 48px; height: 48px; }
 #touch-play .tp-scope { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 186px; width: 56px; height: 56px; }
 #touch-play .tp-scope.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }
+/* Grappling hook (Deathmatch only, DeathmatchHook.js): left of Use when
+   sideways; upright, above Reload (the health bar sits left of Use there).
+   While it cools down a ring fills round it (--p, 0-1). */
+#touch-play .tp-hook { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-hook.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-hook { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
+/* Ping (Team Deathmatch only, DeathmatchPing.js): just above the hook. */
+#touch-play .tp-ping { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+@media (orientation: portrait) {
+  #touch-play .tp-ping { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+/* Blackout flashlight (Blackout.js): the ping's spot (the ping is Team
+   Deathmatch only, blackouts never are). Lit while on; a ring fills as it charges. */
+#touch-play .tp-torch { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+#touch-play .tp-torch.on { background: rgba(255, 233, 160, 0.35); border-color: #ffe9a0; }
+#touch-play .tp-torch.cooling { background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-torch { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+body.tp-lefty #touch-play .tp-torch { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-torch { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* Scout Drone (ScoutDrone.js): the hook's spot (the hook is Deathmatch
+   only, the drone never is). Lit while flying; a ring fills as it charges. */
+#touch-play .tp-drone { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-drone.on { background: rgba(120, 220, 255, 0.32); border-color: #78dcff; }
+#touch-play .tp-drone.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-drone { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
+body.tp-lefty #touch-play .tp-drone { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-drone { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* The Scout Drone's view: camera corners, a top bar (battery, hits left,
+   distance from your body) and the way back. Clicks go through. */
+#drone-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; --dr-ink: #e8fbff; --dr-bg: rgba(8, 20, 28, 0.62); --dr-line: rgba(120, 220, 255, 0.8); --dr-accent: #78dcff; }
+html.ui-theme-biome #drone-hud { --dr-ink: var(--biome-ink); --dr-bg: var(--biome-surface); --dr-line: var(--biome-edge); --dr-accent: var(--biome-accent); }
+#drone-hud .drone-corner { position: absolute; width: 44px; height: 44px; border: 3px solid var(--dr-line); }
+#drone-hud .tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+#drone-hud .tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+#drone-hud .bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+#drone-hud .br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+#drone-hud .drone-bar { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 999px; background: var(--dr-bg); border: 2px solid var(--dr-line); color: var(--dr-ink); font: 700 14px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud .drone-title { color: var(--dr-accent); letter-spacing: 0.04em; }
+#drone-hud .drone-batt { position: relative; width: 70px; height: 12px; border-radius: 3px; border: 2px solid var(--dr-ink); overflow: hidden; }
+#drone-hud .drone-batt i { position: absolute; inset: 0 auto 0 0; background: #5be37a; }
+#drone-hud .drone-batt.low i { background: #ff5a4f; }
+#drone-hud .drone-hp { color: #ff6b6b; letter-spacing: 2px; }
+#drone-hud .drone-hint { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--dr-bg); color: var(--dr-ink); font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud.hit { animation: drone-hit 0.45s ease-out; }
+@keyframes drone-hit { 0% { background: rgba(255, 60, 60, 0.35); } 100% { background: transparent; } }
+/* Phones: the bar sits under the top HUD row and the hint above the thumbs. */
+#drone-hud.paused { display: none; }
+/* (sideways: just above the health bar, which matters while you fly) */
+body.touch-play-on #drone-hud .drone-bar { top: auto; bottom: 62px; font-size: 12px; gap: 8px; }
+body.touch-play-on #drone-hud .drone-title { display: none; }
+@media (orientation: portrait) {
+  body.touch-play-on #drone-hud .drone-bar { top: 112px; bottom: auto; }
+}
+body.touch-play-on #drone-hud .drone-hint { display: none; }
+/* Flying, E does nothing: no "Press E to..." prompt. */
+body.play-drone #play-npc-prompt, body.play-drone #build-play-ammo { display: none !important; }
+body.hud-hidden #drone-hud .drone-bar, body.hud-hidden #drone-hud .drone-hint { display: none; }
+
 /* Keep the rest of the screen clear for thumbs while playing on a phone. */
 body.touch-play-on #build-hotbar,
 body.touch-play-on #chat-panel,
@@ -1760,7 +1881,11 @@ body.touch-play-on #build-try-map[data-size='big'] { top: 64px; width: min(200px
 body.touch-play-on #build-try-map[data-size='center'] { top: 0; right: 0; width: 92vmin; height: 92vmin; }
 /* The fps readout moves to a small line at the bottom-left corner. */
 body.touch-play-on #fps-counter { top: auto !important; bottom: 4px !important; left: 8px !important; right: auto !important; transform: none !important; max-width: 42vw; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 80vw; }
+/* max-width too (2026-12-01): the desktop rule's room for the corner map
+   (100vw - 424px) squeezed it to 225px on a 375px phone, so a party
+   mode's how-to-play line became a 468px-tall column over its card. The
+   phone's map is a small square in the corner, above this line. */
+body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 88vw; max-width: 92vw; }
 body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8px; }
 
 
@@ -1788,6 +1913,21 @@ body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8
 @keyframes play-hitmark-kill { 0% { opacity: 1; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1.5); } }
 body.scope-on #play-hitmark { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
 
+/* Deathmatch grappling hook (DeathmatchHook.js): a small icon down-right of
+   the crosshair; a ring fills round it while it cools down (--p), and it
+   lights up gold while you're on the rope. Part of the 3D view like the hit
+   marker, so the same in every theme and biome. Phones have the button. */
+#dm-hook-ring {
+  position: fixed; left: 50%; top: 50%; z-index: 19; display: none;
+  width: 22px; height: 22px; margin: 16px 0 0 16px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(255, 255, 255, 0.85) calc(var(--p, 1) * 360deg), rgba(255, 255, 255, 0.15) 0);
+  -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.5px); mask: radial-gradient(circle, transparent 8px, #000 8.5px);
+  opacity: 0.55; filter: drop-shadow(0 0 1px #000);
+}
+#dm-hook-ring.ready { opacity: 0.9; }
+#dm-hook-ring.on { opacity: 1; background: #ffcf5c; }
+body.touch-play-on #dm-hook-ring { display: none !important; }
+
 /* Settings > Controls > Left-Handed Layout (2026-11-11, BuildTouch adds
    body.tp-lefty): the thumb buttons mirror to the left, Emote and (upright)
    the health bar to the right; the stick side swaps in BuildTouch. */
@@ -1797,6 +1937,12 @@ body.tp-lefty #touch-play .tp-crouch { right: auto; left: calc(max(24px, env(saf
 body.tp-lefty #touch-play .tp-reload { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 body.tp-lefty #touch-play .tp-use { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 90px); }
 body.tp-lefty #touch-play .tp-scope { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 96px); }
+body.tp-lefty #touch-play .tp-hook { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+body.tp-lefty #touch-play .tp-ping { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-hook { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+  body.tp-lefty #touch-play .tp-ping { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
 body.tp-lefty #touch-play .tp-emote { left: auto; right: max(16px, env(safe-area-inset-right)); }
 @media (orientation: portrait) {
   body.tp-lefty.touch-play-on #build-play-health { left: auto; right: max(16px, env(safe-area-inset-right)); }
@@ -2351,6 +2497,7 @@ html.ui-theme-clean .inv-skin-card .shop-bundle-off { background: #e0284f; color
 #shop-trails,
 #shop-jumps,
 #shop-deaths,
+#shop-weapons,
 #shop-gunskins,
 #shop-pethats,
 #shop-petpaints,
@@ -2374,6 +2521,17 @@ html.ui-theme-clean .inv-skin-card .shop-bundle-off { background: #e0284f; color
   gap: 8px;
 }
 .inv-skin-card.shop-effect-card { cursor: pointer; }
+/* Shop > Weapons (ShopWeapons.js): the weapon's own side-on picture. */
+.shop-weapon-img {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 130px;
+  height: 76px;
+  transform: translateX(-50%);
+  object-fit: contain;
+  pointer-events: none;
+}
 .shop-effect-img {
   position: absolute;
   left: 50%;
@@ -2385,7 +2543,7 @@ html.ui-theme-clean .inv-skin-card .shop-bundle-off { background: #e0284f; color
   pointer-events: none;
 }
 @media (max-width: 700px) {
-  #shop-effects, #shop-trails, #shop-jumps, #shop-deaths, #shop-gunskins, #shop-pethats, #shop-petpaints, #shop-ridepaints, #shop-namestyles, #shop-chatbubbles, #shop-frames, #shop-killsounds, #shop-hitsounds, #shop-jumpsounds, #shop-stepsounds, #shop-hats, #shop-capes, #shop-backs, #gallery-gunskins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #shop-effects, #shop-trails, #shop-jumps, #shop-deaths, #shop-weapons, #shop-gunskins, #shop-pethats, #shop-petpaints, #shop-ridepaints, #shop-namestyles, #shop-chatbubbles, #shop-frames, #shop-killsounds, #shop-hitsounds, #shop-jumpsounds, #shop-stepsounds, #shop-hats, #shop-capes, #shop-backs, #gallery-gunskins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Shop > Daily Deals (2026-11-25, ShopDeals.js): 3 cards like the other
@@ -2527,3 +2685,1024 @@ html:is(.ui-theme-old, .ui-theme-clean) #crate-purchase-box #crate-purchase-conf
   color: #f3e3c0 !important;
 }
 html:is(.ui-theme-old, .ui-theme-clean) #crate-purchase-box #crate-purchase-confirm-btn * { color: #f3e3c0 !important; }
+
+/* Quiz Show's question card (PartyQuiz.js, 2026-11-28): the question, the
+   4 answers in their pad colours (A red, B blue, C green, D yellow), the
+   clock and how you did. One fixed width so it never jumps between
+   questions; wraps long questions; dead-centre at the top. */
+#quiz-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: none; z-index: 5;
+}
+#quiz-card .quiz-top { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 1px; opacity: 0.85; }
+#quiz-card .quiz-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#quiz-card .quiz-q { margin: 4px 0 8px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 26px); line-height: 1.15; letter-spacing: 0.5px; min-height: 2.3em; display: flex; align-items: center; justify-content: center; }
+#quiz-card .quiz-answers { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#quiz-card .quiz-a { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 10px; border-radius: 9px; font-size: 16px; font-weight: 700; text-align: left; color: #fff; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6); transition: opacity 0.3s; }
+#quiz-card .quiz-a b { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.3); text-align: center; }
+#quiz-card .quiz-a span { overflow-wrap: anywhere; }
+#quiz-card .quiz-a-red { background: #d8452a; }
+#quiz-card .quiz-a-blue { background: #3b6fe0; }
+#quiz-card .quiz-a-green { background: #3fa83f; }
+#quiz-card .quiz-a-yellow { background: #c9a312; }
+#quiz-card .quiz-a.dim { opacity: 0.3; }
+#quiz-card .quiz-a.right { outline: 3px solid #fff; outline-offset: -3px; }
+#quiz-card .quiz-result { margin-top: 8px; font-size: 15px; font-weight: 700; min-height: 1.3em; }
+#quiz-card .quiz-result.good { color: #7dff8a; }
+#quiz-card .quiz-result.bad { color: #ffb0a0; }
+@media (max-width: 600px) {
+  #quiz-card { padding: 8px 10px 10px; }
+  #quiz-card .quiz-a { font-size: 14px; min-height: 32px; padding: 3px 8px; }
+  #quiz-card .quiz-result { font-size: 14px; margin-top: 6px; }
+}
+
+/* Horde Boss (PartyHorde.js, 2026-11-30): the Boss's bar (goo + the three
+   zombies) and, alone, the "pick your side" card. Same width as Quiz
+   Show's card, centred near the bottom (PartyHorde._fit puts it above the
+   health bar, hotbar and touch buttons). On the page over the phone's touch
+   layer (#touch-play, 17) so the buttons can be tapped; under the pause menu (20). */
+#horde-bar, #horde-role {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+body.play-photo #horde-bar, body.play-photo #horde-role { display: none !important; }
+#horde-bar .horde-goo { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+#horde-bar .horde-goo-meter { flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#horde-bar .horde-goo-meter i { display: block; height: 100%; background: #6fd84a; border-radius: 7px; transition: width 0.2s; }
+#horde-bar .horde-goo-n { min-width: 3ch; text-align: right; }
+#horde-bar .horde-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+#horde-bar .horde-kind, #horde-role button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 38px; padding: 4px 8px;
+  border-radius: 9px; border: 2px solid rgba(255, 255, 255, 0.25); background: rgba(255, 255, 255, 0.1);
+  color: inherit; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; pointer-events: auto;
+}
+#horde-bar .horde-kind b { width: 22px; height: 22px; line-height: 22px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); flex: none; }
+#horde-bar .horde-kind-cost { opacity: 0.8; font-size: 13px; }
+#horde-bar .horde-kind-cost::before { content: '● '; color: #6fd84a; }
+#horde-bar .horde-kind.on, #horde-role button.on { border-color: #b070ff; background: rgba(160, 64, 255, 0.35); }
+#horde-bar .horde-kind.poor { opacity: 0.45; }
+/* Homemade zombies (ZombieMaker.js): long names cut short, a pink edge. */
+#horde-bar .horde-kind-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#horde-bar .horde-kind-mine { border-color: rgba(255, 154, 213, 0.6); }
+#horde-bar .horde-tip, #horde-role .horde-role-keys { margin-top: 7px; font-size: 13px; opacity: 0.8; }
+#horde-role .horde-role-title { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; }
+#horde-role .horde-role-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+/* Looking down as the Boss: no ammo or "press E" prompts. */
+body.horde-boss #play-npc-prompt, body.horde-boss #build-play-ammo { display: none !important; }
+@media (max-width: 600px) {
+  #horde-bar, #horde-role { padding: 8px 10px 10px; }
+  #horde-bar .horde-kind, #horde-role button { font-size: 13px; min-height: 34px; padding: 3px 6px; }
+  #horde-bar .horde-tip, #horde-role .horde-role-keys { font-size: 12px; }
+}
+
+/* Fashion Show (PartyFashion.js, 2026-11-30): the theme and clock, then
+   the closet (a scrolling strip of every hat, cape and back item, with
+   Nothing first) or the 1-5 stars for whoever's on the runway. One fixed
+   width, dead-centre at the top; the pieces never change size when picked.
+   On the page over the phone's touch layer (#touch-play, 17), under pause (20). */
+#fs-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+#fs-card .fs-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#fs-card .fs-theme { font-weight: 700; text-align: left; }
+#fs-card .fs-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#fs-card .fs-row { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+#fs-card .fs-row > b { flex: none; width: 64px; font-size: 13px; text-align: left; }
+#fs-card .fs-strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+#fs-card .fs-piece {
+  flex: none; width: 44px; height: 44px; padding: 2px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; font: 700 18px/1 system-ui, sans-serif;
+  color: rgba(255, 255, 255, 0.6); background: rgba(255, 255, 255, 0.06);
+  border: 2px solid rgba(255, 255, 255, 0.2); border-radius: 9px; cursor: pointer;
+}
+#fs-card .fs-piece img { width: 36px; height: 36px; image-rendering: pixelated; pointer-events: none; }
+#fs-card .fs-piece.on { border-color: #ff7ac0; background: rgba(255, 122, 192, 0.22); }
+#fs-card .fs-random {
+  margin-top: 10px; min-height: 36px; padding: 6px 16px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
+  background: #c74ebd; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
+}
+#fs-card .fs-who { margin: 6px 0 8px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 24px); letter-spacing: 0.5px; }
+#fs-card .fs-stars { display: flex; justify-content: center; gap: 6px; }
+#fs-card .fs-stars button { width: 44px; height: 44px; font: 700 26px/1 system-ui, sans-serif; color: rgba(255, 255, 255, 0.35); background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; cursor: pointer; touch-action: none; }
+#fs-card .fs-stars button.on { color: #ffd23f; }
+#fs-card .fs-hint { margin-top: 8px; font-size: 13px; opacity: 0.8; min-height: 1.2em; }
+body.play-photo #fs-card { display: none !important; }
+@media (max-width: 600px) {
+  #fs-card { padding: 8px 10px 10px; }
+  #fs-card .fs-row > b { width: 48px; font-size: 12px; }
+  #fs-card .fs-row { margin-top: 6px; }
+}
+
+/* Draw & Guess (PartyDraw.js, 2026-11-30): the card at the top (who's
+   drawing, the clock, the word / its blanks / 3 words to pick, my guess
+   box and the last few guesses) and the drawer's pad at the bottom (a
+   40x25 drawing canvas and its tools). Same width and look as the other
+   party cards; nothing changes size when a colour or tool is picked.
+   Both sit on the page over the phone's touch layer (#touch-play, 17) and
+   under the pause menu (20). */
+#dg-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+}
+#dg-card .dg-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#dg-card .dg-who { font-weight: 700; text-align: left; }
+#dg-card .dg-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#dg-card .dg-word { margin: 6px 0 4px; min-height: 38px; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: clamp(18px, 3.2vw, 26px); letter-spacing: 0.5px; overflow-wrap: anywhere; }
+#dg-card .dg-word.dg-blanks { letter-spacing: 2px; }
+#dg-card .dg-word small { font: 600 13px/1 system-ui, sans-serif; letter-spacing: 0; opacity: 0.75; }
+#dg-card .dg-word.dg-picks { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+#dg-card .dg-pick {
+  min-height: 38px; padding: 6px 14px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
+  background: #3a74e0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
+}
+#dg-card .dg-guess { display: flex; gap: 6px; margin-top: 6px; }
+#dg-card .dg-input { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 14px; font: 15px system-ui, sans-serif; border-radius: 18px; }
+#dg-card .dg-go {
+  flex: none; min-height: 36px; padding: 0 16px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
+  background: #3fae49; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
+}
+#dg-card .dg-feed { margin-top: 6px; min-height: 0; font: 13px/1.35 system-ui, sans-serif; text-align: left; opacity: 0.9; }
+#dg-card .dg-feed:empty { display: none; }
+#dg-card .dg-hint { margin-top: 6px; font-size: 13px; opacity: 0.8; min-height: 1.2em; }
+#dg-pad {
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+  width: min(480px, 96vw); box-sizing: border-box; padding: 8px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  pointer-events: auto; z-index: 18;
+}
+#dg-pad .dg-canvas { display: block; width: 100%; aspect-ratio: 40 / 25; image-rendering: pixelated; border-radius: 8px; cursor: crosshair; touch-action: none; background: #f4f1e8; }
+#dg-pad.dg-on-board { bottom: auto; }
+#dg-pad.dg-on-board .dg-canvas { display: none; }
+#dg-pad .dg-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-top: 8px; }
+#dg-pad .dg-color { flex: none; width: 30px; height: 30px; padding: 0; border: 3px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
+#dg-pad .dg-tool {
+  flex: none; min-height: 30px; padding: 0 10px; font: 700 13px/1 system-ui, sans-serif; color: #fff;
+  background: rgba(255, 255, 255, 0.08); border: 2px solid rgba(255, 255, 255, 0.25); border-radius: 15px; cursor: pointer;
+}
+#dg-pad .dg-color.on, #dg-pad .dg-tool.on { border-color: #ffd23f; }
+#dg-pad .dg-mode { background: #8a4fd6; }
+body.play-photo :is(#dg-card, #dg-pad) { display: none !important; }
+@media (max-width: 600px) {
+  #dg-card { padding: 8px 10px 10px; }
+  #dg-pad { bottom: 8px; padding: 6px; }
+  #dg-pad .dg-color { width: 26px; height: 26px; }
+}
+
+/* Road Trip (PartyRoadTrip.js, 2026-11-30): how far down the road (a bus
+   sliding to the flag), the biome, the fuel and the bus's health, and a
+   tip line. Same width as Horde Boss's bar; PartyRoadTrip._fit puts it
+   above the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#rt-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: center; pointer-events: none; z-index: 5;
+}
+#rt-card .rt-trip { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+#rt-card .rt-biome { width: 7ch; flex: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rt-card .rt-road { position: relative; flex: 1; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.45); margin-right: 14px; }
+#rt-card .rt-road i { display: block; height: 100%; border-radius: 7px; background: #f2c230; transition: width 0.3s; }
+#rt-card .rt-road b { position: absolute; top: 50%; transform: translate(-50%, -50%); border-radius: 3px; }
+/* The bus: a little yellow block with a dark window; the flag: a checker. */
+#rt-card .rt-bus { width: 22px; height: 14px; background: #f2c230; border: 2px solid #1a1a1a; box-shadow: inset -8px 0 0 -4px #2c3e50; }
+#rt-card .rt-flag { left: 100%; width: 16px; height: 16px; border: 2px solid #1a1a1a; background: conic-gradient(#fff 25%, #111 0 50%, #fff 0 75%, #111 0) 0 0 / 8px 8px; }
+#rt-card .rt-bars { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 8px; }
+#rt-card .rt-bar { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14px; }
+#rt-card .rt-name { width: 7ch; flex: none; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rt-card .rt-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#rt-card .rt-meter i { display: block; height: 100%; border-radius: 6px; transition: width 0.2s; }
+#rt-card .rt-fuel .rt-meter i { background: #e8742c; }
+#rt-card .rt-hp .rt-meter i { background: #6fd84a; }
+#rt-card .rt-bar.low .rt-meter i { background: #ff4a3a; }
+#rt-card .rt-tip { margin-top: 7px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #rt-card { padding: 8px 10px 10px; }
+  #rt-card .rt-trip { font-size: 13px; }
+  #rt-card .rt-bar { font-size: 12px; }
+  #rt-card .rt-tip { font-size: 12px; }
+}
+
+/* Rodeo (PartyRodeo.js, 2026-12-01): your balance - a dot in a circle
+   (keep it in the middle), an arrow showing which way to lean against
+   the next buck, and the rope (Fire) filling back up. Same width as Road
+   Trip's card; PartyRodeo._fit puts it above the health bar, hotbar and
+   touch buttons. Nothing in it is tapped. */
+#rodeo-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#rodeo-card .ro-ring {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: radial-gradient(circle, rgba(111, 216, 74, 0.35) 0 30%, rgba(0, 0, 0, 0.35) 31%);
+  box-sizing: border-box; transition: border-color 0.15s;
+}
+#rodeo-card.danger .ro-ring { border-color: #ff4a3a; }
+#rodeo-card .ro-dot { position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; border-radius: 50%; background: #f2c230; border: 2px solid #1a1a1a; box-sizing: border-box; }
+/* The arrow: a triangle pointing up, turned to the way to lean. */
+#rodeo-card .ro-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 22px solid #6fd84a; transform-origin: 50% 100%; margin-top: -22px; opacity: 0; transition: opacity 0.1s; }
+#rodeo-card .ro-side { flex: 1; min-width: 0; }
+#rodeo-card .ro-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rodeo-card .ro-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#rodeo-card .ro-label { width: 7ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#rodeo-card .ro-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#rodeo-card .ro-meter i { display: block; height: 100%; border-radius: 6px; background: #c89a5a; }
+#rodeo-card .ro-bar.ready .ro-meter i { background: #6fd84a; }
+#rodeo-card .ro-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #rodeo-card { padding: 8px 10px; gap: 10px; }
+  #rodeo-card .ro-name { font-size: 13px; }
+  #rodeo-card .ro-bar { font-size: 12px; }
+  #rodeo-card .ro-tip { font-size: 12px; }
+}
+
+/* Paper Planes (PartyPlanes.js, 2026-12-01): the wind (an arrow turned to
+   the way you look, and how strong), your points, your speed and what to
+   do. Same size and place as Rodeo's card; PartyPlanes._fit puts it above
+   the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#pp-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#pp-card .pp-ring {
+  position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35); box-sizing: border-box;
+}
+#pp-card .pp-arrow { position: absolute; left: 50%; top: 50%; width: 0; height: 0; border-left: 9px solid transparent; border-right: 9px solid transparent; border-bottom: 24px solid #7fc8ff; transform-origin: 50% 100%; margin-top: -24px; }
+#pp-card .pp-wind { position: absolute; left: 0; right: 0; bottom: 4px; text-align: center; font-size: 11px; font-weight: 700; }
+#pp-card .pp-side { flex: 1; min-width: 0; }
+#pp-card .pp-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pp-card .pp-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#pp-card .pp-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pp-card .pp-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#pp-card .pp-meter i { display: block; height: 100%; border-radius: 6px; background: #7fc8ff; }
+#pp-card .pp-bar.fast .pp-meter i { background: #ffc83a; }
+#pp-card .pp-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #pp-card { padding: 8px 10px; gap: 10px; }
+  #pp-card .pp-name { font-size: 13px; }
+  #pp-card .pp-bar { font-size: 12px; }
+  #pp-card .pp-tip { font-size: 12px; }
+}
+body.play-photo #pp-card { display: none !important; }
+
+/* Bridge Builder (PartyBridge.js, 2026-12-01): planks left (building) or
+   zombies over (the herd), the time, my herd's bar (green over, red fell)
+   and what to do. Same size and place as Paper Planes' card;
+   PartyBridge._fit puts it above the health bar, hotbar and touch buttons.
+   Nothing in it is tapped. */
+#br-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#br-card .br-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#br-card .br-num { font-size: 22px; font-weight: 800; }
+#br-card .br-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-side { flex: 1; min-width: 0; }
+#br-card .br-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#br-card .br-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#br-card .br-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#br-card .br-meter i { display: block; height: 100%; }
+#br-card .br-ok { background: #6fd84a; }
+#br-card .br-lost { background: #e0503a; }
+#br-card .br-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #br-card { padding: 8px 10px; gap: 10px; }
+  #br-card .br-name { font-size: 13px; }
+  #br-card .br-bar { font-size: 12px; }
+  #br-card .br-tip { font-size: 12px; }
+}
+body.play-photo #br-card { display: none !important; }
+
+/* Domino Chain (PartyDomino.js, 2026-12-01): dominoes left (building) or
+   fallen (after the push), the time, my chain's bar and what to do. Same
+   size and place as Bridge Builder's card; PartyDomino._fit puts it above
+   the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#dc-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#dc-card .dc-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#dc-card .dc-num { font-size: 22px; font-weight: 800; }
+#dc-card .dc-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-side { flex: 1; min-width: 0; }
+#dc-card .dc-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#dc-card .dc-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dc-card .dc-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#dc-card .dc-fill { display: block; height: 100%; background: #f2c84b; }
+#dc-card .dc-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; }
+@media (max-width: 600px) {
+  #dc-card { padding: 8px 10px; gap: 10px; }
+  #dc-card .dc-name { font-size: 13px; }
+  #dc-card .dc-bar { font-size: 12px; }
+  #dc-card .dc-tip { font-size: 12px; }
+}
+body.play-photo #dc-card { display: none !important; }
+
+/* Campfire Stories' card (PartyCampfire.js, 2026-12-01): turn and clock,
+   the story so far, then my 3 line cards (pick), every picked line (vote)
+   or who wrote what (show). One fixed width, dead-centre at the top; the
+   line buttons never change size when picked. On the page over the
+   phone's touch layer (#touch-play, 17), under pause (20). */
+#cf-card {
+  position: fixed; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px 12px;
+  background: rgba(20, 12, 6, 0.86); border: 2px solid rgba(255, 154, 60, 0.55); border-radius: 14px;
+  color: #ffe9c8; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
+  max-height: calc(100vh - 120px); overflow-y: auto;
+}
+#cf-card .cf-top { display: flex; justify-content: space-between; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
+#cf-card .cf-clock { font-weight: 700; min-width: 3ch; text-align: right; }
+#cf-card .cf-story { margin: 6px 0 8px; font-style: italic; font-size: 15px; line-height: 1.3; }
+#cf-card .cf-story p { margin: 2px 0; opacity: 0.7; }
+#cf-card .cf-story p:last-child { opacity: 1; font-weight: 700; }
+#cf-card .cf-story.cf-full p { opacity: 1; font-weight: 400; }
+#cf-card .cf-cards { display: flex; flex-direction: column; gap: 6px; }
+#cf-card .cf-line {
+  display: flex; align-items: center; gap: 8px; width: 100%; min-height: 40px; box-sizing: border-box;
+  padding: 5px 10px; border-radius: 9px; border: 2px solid rgba(255, 154, 60, 0.35);
+  background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; font-size: 15px; text-align: left; cursor: pointer;
+}
+#cf-card .cf-line:disabled { cursor: default; }
+#cf-card .cf-line b { flex: none; width: 24px; height: 24px; line-height: 24px; border-radius: 50%; background: rgba(0, 0, 0, 0.35); text-align: center; }
+#cf-card .cf-line span { flex: 1; overflow-wrap: anywhere; }
+#cf-card .cf-line small { flex: none; font-size: 12px; opacity: 0.8; }
+#cf-card .cf-line.on { border-color: #ff9a3c; background: rgba(255, 154, 60, 0.22); }
+#cf-card .cf-line.mine { opacity: 0.55; }
+#cf-card .cf-line.best { border-color: #ffd36a; background: rgba(255, 211, 106, 0.22); }
+#cf-card .cf-hint { margin-top: 8px; font-size: 14px; font-weight: 700; min-height: 1.3em; }
+#cf-card .cf-hint.good { color: #7dff8a; }
+@media (max-width: 600px) {
+  #cf-card { padding: 8px 10px 10px; }
+  #cf-card .cf-story { font-size: 13px; }
+  #cf-card .cf-line { font-size: 13px; min-height: 34px; padding: 3px 8px; }
+  #cf-card .cf-hint { font-size: 13px; margin-top: 6px; }
+}
+body.play-photo #cf-card { display: none !important; }
+
+/* Tower Stack (PartyTower.js, 2026-12-01): my tower's levels, the time,
+   how big my block still is and tips (Perfect / miss / wind). Same size
+   and place as Domino Chain's card; PartyTower._fit puts it above the
+   health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#ts-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#ts-card .ts-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#ts-card .ts-num { font-size: 22px; font-weight: 800; }
+#ts-card .ts-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-side { flex: 1; min-width: 0; }
+#ts-card .ts-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#ts-card .ts-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#ts-card .ts-fill { display: block; height: 100%; background: #f2c84b; }
+#ts-card .ts-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ts-card .ts-tip.ts-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #ts-card { padding: 8px 10px; gap: 10px; }
+  #ts-card .ts-name { font-size: 13px; }
+  #ts-card .ts-bar { font-size: 12px; }
+  #ts-card .ts-tip { font-size: 12px; }
+}
+body.play-photo #ts-card { display: none !important; }
+
+/* Memory Match (PartyMemory.js, 2026-12-01): my pairs, the time, this
+   board's progress and tips (pair / not a match / shuffle storm). Same
+   size and place as Tower Stack's card; PartyMemory._fit puts it above
+   the health bar, hotbar and touch buttons. Nothing in it is tapped. */
+#mm-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#mm-card .mm-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#mm-card .mm-num { font-size: 22px; font-weight: 800; }
+#mm-card .mm-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mm-card .mm-side { flex: 1; min-width: 0; }
+#mm-card .mm-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mm-card .mm-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#mm-card .mm-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mm-card .mm-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#mm-card .mm-fill { display: block; height: 100%; background: #f2c84b; }
+#mm-card .mm-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mm-card .mm-tip.mm-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #mm-card { padding: 8px 10px; gap: 10px; }
+  #mm-card .mm-name { font-size: 13px; }
+  #mm-card .mm-bar { font-size: 12px; }
+  #mm-card .mm-tip { font-size: 12px; }
+}
+body.play-photo #mm-card { display: none !important; }
+
+/* Spot the Change (PartySpot.js, 2026-12-01): my finds, the time, this
+   scene's progress and tips (look / changing / found / wrong / hint).
+   Same size and place as Memory Match's card; PartySpot._fit moves it.
+   Nothing in it is tapped. */
+#sc-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#sc-card .sc-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#sc-card .sc-num { font-size: 22px; font-weight: 800; }
+#sc-card .sc-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-side { flex: 1; min-width: 0; }
+#sc-card .sc-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#sc-card .sc-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#sc-card .sc-fill { display: block; height: 100%; background: #f2c84b; }
+#sc-card .sc-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sc-card .sc-tip.sc-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #sc-card { padding: 8px 10px; gap: 10px; }
+  #sc-card .sc-name { font-size: 13px; }
+  #sc-card .sc-bar { font-size: 12px; }
+  #sc-card .sc-tip { font-size: 12px; }
+}
+body.play-photo #sc-card { display: none !important; }
+
+/* Hamster Ball Race (PartyHamster.js, 2026-12-01): how far along my track,
+   the time, my speed and tips (checkpoint / fell / finish). Same size and
+   place as Spot the Change's card; PartyHamster._fit moves it. Nothing in
+   it is tapped. */
+#hb-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#hb-card .hb-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#hb-card .hb-num { font-size: 18px; font-weight: 800; }
+#hb-card .hb-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-side { flex: 1; min-width: 0; }
+#hb-card .hb-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-bar { display: flex; align-items: center; gap: 8px; margin-top: 6px; font-weight: 700; font-size: 14px; }
+#hb-card .hb-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hb-card .hb-fill { display: block; height: 100%; background: #f2c84b; }
+#hb-card .hb-tip { margin-top: 6px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hb-card .hb-tip.hb-warn { color: #ffd166; opacity: 1; font-weight: 700; }
+@media (max-width: 600px) {
+  #hb-card { padding: 8px 10px; gap: 10px; }
+  #hb-card .hb-name { font-size: 13px; }
+  #hb-card .hb-bar { font-size: 12px; }
+  #hb-card .hb-tip { font-size: 12px; }
+}
+body.play-photo #hb-card { display: none !important; }
+
+/* Hair Salon (PartySalon.js, 2026-12-02): my stars, the time + customer
+   number, what they want (with a colour swatch), how close the hair is, and
+   my tool / tips. Same size and place as Spot the Change's card;
+   PartySalon._fit moves it. Nothing in it is tapped (tools are picked on
+   the 3D board). */
+#hs-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#hs-card .hs-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#hs-card .hs-num { font-size: 22px; font-weight: 800; }
+#hs-card .hs-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs-card .hs-side { flex: 1; min-width: 0; }
+#hs-card .hs-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs-card .hs-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#hs-card .hs-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#hs-card .hs-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs-card .hs-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#hs-card .hs-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hs-card .hs-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hs-card .hs-fill { display: block; height: 100%; background: #f2c84b; }
+#hs-card .hs-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #hs-card { padding: 8px 10px; gap: 10px; }
+  #hs-card .hs-name { font-size: 13px; }
+  #hs-card .hs-want, #hs-card .hs-bar { font-size: 12px; }
+  #hs-card .hs-tip { font-size: 12px; }
+}
+body.play-photo #hs-card { display: none !important; }
+
+/* Cooking Contest (PartyCooking.js, 2026-12-03): Hair Salon's card - my
+   stars, the time + dish number, the order, how cooked the pan is (the
+   green part = what the judge asked for) and what's in the pan / tips.
+   Nothing in it is tapped (food is picked on the 3D board). */
+#ck-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#ck-card .ck-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#ck-card .ck-num { font-size: 22px; font-weight: 800; }
+#ck-card .ck-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-side { flex: 1; min-width: 0; }
+#ck-card .ck-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#ck-card .ck-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#ck-card .ck-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-want { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#ck-card .ck-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; position: relative; }
+#ck-card .ck-goal { position: absolute; top: 0; bottom: 0; z-index: 1; background: rgba(61, 220, 132, 0.45); box-shadow: inset 0 0 0 2px #3ddc84; border-radius: 6px; }
+#ck-card .ck-fill { display: block; height: 100%; background: #f2a03b; position: relative; }
+#ck-card .ck-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #ck-card { padding: 8px 10px; gap: 10px; }
+  #ck-card .ck-name { font-size: 13px; }
+  #ck-card .ck-want, #ck-card .ck-bar { font-size: 12px; }
+  #ck-card .ck-tip { font-size: 12px; }
+}
+body.play-photo #ck-card { display: none !important; }
+
+/* Pottery Wheel (PartyPottery.js, 2026-12-02): my stars, the time + pot
+   number, the ask (glaze + stripe swatches), how close the pot is, and my
+   tool / tips. Same size and place as Hair Salon's card;
+   PartyPottery._fit moves it. Nothing in it is tapped (tools are picked on
+   the 3D board). */
+#pw-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#pw-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#pw-card .pw-num { font-size: 22px; font-weight: 800; }
+#pw-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-side { flex: 1; min-width: 0; }
+#pw-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#pw-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#pw-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#pw-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#pw-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#pw-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#pw-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #pw-card { padding: 8px 10px; gap: 10px; }
+  #pw-card .pw-name { font-size: 13px; }
+  #pw-card .pw-want, #pw-card .pw-bar { font-size: 12px; }
+  #pw-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #pw-card { display: none !important; }
+
+/* Zombie Curling (PartyCurling.js, 2026-12-02): the same card as Pottery
+   Wheel's (same pw-* parts inside), so it is the same size and place. */
+#zc-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#zc-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#zc-card .pw-num { font-size: 22px; font-weight: 800; }
+#zc-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#zc-card .pw-side { flex: 1; min-width: 0; }
+#zc-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#zc-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#zc-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#zc-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#zc-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#zc-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#zc-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#zc-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#zc-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #zc-card { padding: 8px 10px; gap: 10px; }
+  #zc-card .pw-name { font-size: 13px; }
+  #zc-card .pw-want, #zc-card .pw-bar { font-size: 12px; }
+  #zc-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #zc-card { display: none !important; }
+
+/* Stargazing (CampTelescope.js, 2026-12-02): looking through the camp
+   Telescope - a dark round eyepiece edge over the view, and a card (pages
+   found, Focus bar, where the next picture is). Same size and place as
+   Hair Salon's card. Nothing in it is tapped (Use stops looking). */
+#sg-view {
+  position: absolute; inset: 0; pointer-events: none; z-index: 1;
+  background: radial-gradient(circle at 50% 50%, transparent 0, transparent min(38vw, 38vh), rgba(0, 0, 0, 0.92) min(46vw, 46vh));
+}
+#sg-view::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%);
+  border: 2px solid rgba(188, 212, 255, 0.6); border-radius: 50%;
+}
+#sg-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(188, 212, 255, 0.35); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#sg-card .sg-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(188, 212, 255, 0.6); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#sg-card .sg-num { font-size: 18px; font-weight: 800; }
+#sg-card .sg-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sg-card .sg-side { flex: 1; min-width: 0; }
+#sg-card .sg-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sg-card .sg-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#sg-card .sg-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#sg-card .sg-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#sg-card .sg-fill { display: block; height: 100%; background: #ffd678; }
+#sg-card .sg-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #sg-card { padding: 8px 10px; gap: 10px; }
+  #sg-card .sg-name { font-size: 13px; }
+  #sg-card .sg-bar { font-size: 12px; }
+  #sg-card .sg-tip { font-size: 12px; }
+}
+body.play-photo #sg-card, body.play-photo #sg-view { display: none !important; }
+/* The Star Book: 4 x 2 pages (2 across on a phone). */
+.sg-book { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; }
+.sg-page { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.15); font-size: 12px; font-weight: 700; text-align: center; }
+.sg-page canvas { width: 100%; max-width: 110px; aspect-ratio: 1; border-radius: 8px; }
+.sg-page.found { border-color: rgba(255, 214, 120, 0.7); }
+.sg-page:not(.found) span { opacity: 0.55; }
+@media (max-width: 480px) { .sg-book { grid-template-columns: repeat(2, 1fr); } }
+
+/* Climbing Wall (PartyClimb.js, 2026-12-02): the same card as Pottery
+   Wheel's (same pw-* parts inside), so it is the same size and place. */
+#cw-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#cw-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#cw-card .pw-num { font-size: 22px; font-weight: 800; }
+#cw-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cw-card .pw-side { flex: 1; min-width: 0; }
+#cw-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cw-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#cw-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#cw-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cw-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#cw-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cw-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#cw-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#cw-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #cw-card { padding: 8px 10px; gap: 10px; }
+  #cw-card .pw-name { font-size: 13px; }
+  #cw-card .pw-want, #cw-card .pw-bar { font-size: 12px; }
+  #cw-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #cw-card { display: none !important; }
+
+/* Tightrope Walk (PartyTightrope.js, 2026-12-02): Climbing Wall's card. */
+#tr-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#tr-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#tr-card .pw-num { font-size: 22px; font-weight: 800; }
+#tr-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-side { flex: 1; min-width: 0; }
+#tr-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#tr-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#tr-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#tr-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tr-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#tr-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#tr-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #tr-card { padding: 8px 10px; gap: 10px; }
+  #tr-card .pw-name { font-size: 13px; }
+  #tr-card .pw-want, #tr-card .pw-bar { font-size: 12px; }
+  #tr-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #tr-card { display: none !important; }
+
+/* Lawn Mowing (PartyMow.js, 2026-12-02): the same card as Pottery
+   Wheel's (same pw-* parts inside), so it is the same size and place. */
+#lm-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#lm-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#lm-card .pw-num { font-size: 22px; font-weight: 800; }
+#lm-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lm-card .pw-side { flex: 1; min-width: 0; }
+#lm-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lm-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#lm-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#lm-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lm-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#lm-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lm-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#lm-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#lm-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #lm-card { padding: 8px 10px; gap: 10px; }
+  #lm-card .pw-name { font-size: 13px; }
+  #lm-card .pw-want, #lm-card .pw-bar { font-size: 12px; }
+  #lm-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #lm-card { display: none !important; }
+
+/* Fishing Derby (PartyDerby.js, 2026-12-04): the same card as Lawn
+   Mowing's (same pw-* parts inside), so it is the same size and place. */
+#fd-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#fd-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#fd-card .pw-num { font-size: 22px; font-weight: 800; }
+#fd-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fd-card .pw-side { flex: 1; min-width: 0; }
+#fd-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fd-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#fd-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#fd-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fd-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#fd-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#fd-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#fd-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#fd-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #fd-card { padding: 8px 10px; gap: 10px; }
+  #fd-card .pw-name { font-size: 13px; }
+  #fd-card .pw-want, #fd-card .pw-bar { font-size: 12px; }
+  #fd-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #fd-card { display: none !important; }
+
+/* Hot Dog Eating Contest (PartyHotDog.js, 2026-12-04): the same card as
+   Lawn Mowing's (same pw-* parts inside), so it is the same size and place.
+   The ring swells on the beat (transform set in JS), gold right on it, red
+   while choking; the meter is the choke meter (red). */
+#hd-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#hd-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#hd-card .pw-num { font-size: 22px; font-weight: 800; }
+#hd-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hd-card .pw-side { flex: 1; min-width: 0; }
+#hd-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hd-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#hd-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#hd-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hd-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#hd-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hd-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hd-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#hd-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #hd-card { padding: 8px 10px; gap: 10px; }
+  #hd-card .pw-name { font-size: 13px; }
+  #hd-card .pw-want, #hd-card .pw-bar { font-size: 12px; }
+  #hd-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #hd-card { display: none !important; }
+#hd-card .pw-ring { transition: border-color 0.08s; }
+#hd-card .pw-ring.hd-on { border-color: #f2c84b; }
+#hd-card .pw-ring.hd-choke { border-color: #e0503a; }
+#hd-card .pw-fill { background: #e0503a; }
+/* Hula Hoop (PartyHula.js, 2026-12-05): the same card; the meter is your hoop's spin (colour set in JS). */
+#hh-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#hh-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#hh-card .pw-num { font-size: 22px; font-weight: 800; }
+#hh-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-side { flex: 1; min-width: 0; }
+#hh-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#hh-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#hh-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#hh-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#hh-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#hh-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#hh-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #hh-card { padding: 8px 10px; gap: 10px; }
+  #hh-card .pw-name { font-size: 13px; }
+  #hh-card .pw-want, #hh-card .pw-bar { font-size: 12px; }
+  #hh-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #hh-card { display: none !important; }
+#hh-card .pw-ring { transition: border-color 0.08s; }
+#hh-card .pw-ring.hh-on { border-color: #f2c84b; }
+#hh-card .pw-ring.hh-low { border-color: #e0503a; }
+/* Water Balloon Toss (PartyBalloon.js, 2026-12-05): the same card; the meter is your throw power (white mark = the power you need) or the balloon coming to you. */
+#wb-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#wb-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#wb-card .pw-num { font-size: 22px; font-weight: 800; }
+#wb-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-side { flex: 1; min-width: 0; }
+#wb-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#wb-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#wb-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#wb-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#wb-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#wb-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#wb-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #wb-card { padding: 8px 10px; gap: 10px; }
+  #wb-card .pw-name { font-size: 13px; }
+  #wb-card .pw-want, #wb-card .pw-bar { font-size: 12px; }
+  #wb-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #wb-card { display: none !important; }
+#wb-card .pw-ring { transition: border-color 0.08s; }
+#wb-card .pw-ring.wb-on { border-color: #5bd05a; }
+#wb-card .pw-meter { position: relative; }
+#wb-card .wb-want { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 3px rgba(0, 0, 0, 0.8); }
+/* Leapfrog Relay (PartyLeapfrog.js, 2026-12-05): the same card; the bar is the jumper's run-up (green = leap now, white mark = perfect). */
+#lf-card {
+  position: absolute; top: 96px; left: 50%; transform: translateX(-50%);
+  width: min(560px, 92vw); box-sizing: border-box; padding: 10px 14px;
+  display: flex; align-items: center; gap: 14px;
+  background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
+  color: #fff; text-align: left; pointer-events: none; z-index: 5;
+}
+#lf-card .pw-ring {
+  flex: none; width: 64px; height: 64px; border-radius: 50%; box-sizing: border-box;
+  border: 3px solid rgba(255, 255, 255, 0.55); background: rgba(0, 0, 0, 0.35);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1;
+}
+#lf-card .pw-num { font-size: 22px; font-weight: 800; }
+#lf-card .pw-what { font-style: normal; font-size: 10px; font-weight: 700; margin-top: 3px; max-width: 56px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lf-card .pw-side { flex: 1; min-width: 0; }
+#lf-card .pw-name { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lf-card .pw-want { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; min-height: 1.3em; }
+#lf-card .pw-swatch { flex: none; width: 16px; height: 16px; border-radius: 4px; border: 2px solid rgba(255, 255, 255, 0.7); }
+#lf-card .pw-ask { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lf-card .pw-bar { display: flex; align-items: center; gap: 8px; margin-top: 5px; font-weight: 700; font-size: 14px; }
+#lf-card .pw-label { width: 9ch; flex: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#lf-card .pw-meter { flex: 1; height: 12px; border-radius: 6px; background: rgba(0, 0, 0, 0.45); overflow: hidden; display: flex; }
+#lf-card .pw-fill { display: block; height: 100%; background: #f2c84b; }
+#lf-card .pw-tip { margin-top: 5px; font-size: 13px; opacity: 0.85; min-height: 1.3em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+  #lf-card { padding: 8px 10px; gap: 10px; }
+  #lf-card .pw-name { font-size: 13px; }
+  #lf-card .pw-want, #lf-card .pw-bar { font-size: 12px; }
+  #lf-card .pw-tip { font-size: 12px; }
+}
+body.play-photo #lf-card { display: none !important; }
+#lf-card .pw-ring { transition: border-color 0.08s; }
+#lf-card .pw-ring.wb-on { border-color: #5bd05a; }
+#lf-card .pw-meter { position: relative; }
+#lf-card .wb-want { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 3px rgba(0, 0, 0, 0.8); }
+#lf-card .lf-zone { position: absolute; top: 0; bottom: 0; background: rgba(91, 208, 90, 0.4); }
+#lf-card .pw-fill { position: relative; }
+
+/* Night Fear (NightFear.js): red edges that pulse like a heartbeat while
+   you're scared. Never blocks clicks or taps. */
+#fear-edge {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.6s;
+  background: radial-gradient(ellipse at center, transparent 55%, rgba(120, 0, 0, 0.55) 100%);
+}
+#fear-edge.on {
+  opacity: var(--fear, 0.5);
+  animation: fear-beat 1.1s ease-in-out infinite;
+}
+@keyframes fear-beat {
+  0%, 100% { filter: brightness(0.8); }
+  15% { filter: brightness(1.35); }
+  30% { filter: brightness(0.9); }
+  45% { filter: brightness(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #fear-edge.on { animation: none; }
+}

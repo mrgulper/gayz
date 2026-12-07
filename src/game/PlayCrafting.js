@@ -16,6 +16,7 @@ import { t } from './i18n.js'
 import { loadStory, CHAPTERS } from './Campaign.js'
 import { ITEMS, itemName } from './PlayInventory.js'
 import { winterOn } from './Snowballs.js'
+import { mergeHtml } from './RolledGuns.js'
 
 // A killed zombie (mine) drops Zombie Goo this often (BuildSurvival.damageZombie).
 export const GOO_CHANCE = 0.45
@@ -34,6 +35,13 @@ const GROUPS = {
 export const RECIPES = [
   { id: 'gooDisguise', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 3 }] },
   { id: 'healthpack', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 2 }, { item: 'plantFiber', n: 2 }] },
+  { id: 'bandage', kind: 'item', n: 2, needs: [{ item: 'plantFiber', n: 2 }] },
+  // Molotov Cocktail (Molotov.js): a bottle, a rag and something that burns.
+  // Incendiary Rounds (FireRounds.js): bullets dipped in goo.
+  { id: 'fireRounds', kind: 'item', n: 1, needs: [{ item: 'ammobox', n: 1 }, { item: 'zombieGoo', n: 2 }] },
+  { id: 'molotov', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }, { item: 'zombieGoo', n: 1 }] },
+  // Flashbang (Flashbang.js): a glass bulb, a stone can, glowing goo.
+  { id: 'flashbang', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },
   { id: 'ammobox', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }, { group: 'log', n: 1 }] },
   { id: 'catchTrap', kind: 'item', n: 2, needs: [{ group: 'log', n: 2 }, { group: 'stone', n: 2 }] },
   // Boats and helicopters (Vehicles.js, 2026-11-01 big batch).
@@ -47,6 +55,8 @@ export const RECIPES = [
   { id: 'leggings', kind: 'item', n: 1, needs: [{ group: 'stone', n: 7 }] },
   { id: 'boots', kind: 'item', n: 1, needs: [{ group: 'stone', n: 4 }] },
   { id: 'shield', kind: 'item', n: 1, needs: [{ group: 'planks', n: 6 }] },
+  // Riot Shield (RiotShield.js, 2026-12-06): a stone-heavy board with a glass window. Also sold in the Shop.
+  { id: 'riotShield', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 2 }, { group: 'planks', n: 1 }] },
   { id: 'potionSpeed', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 1 }, { item: 'plantFiber', n: 1 }, { block: 'glass', n: 1 }] },
   { id: 'potionInvis', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 2 }, { block: 'glass', n: 1 }] },
   { id: 'potionGiant', kind: 'item', n: 1, needs: [{ item: 'veggies', n: 2 }, { item: 'zombieGoo', n: 1 }, { block: 'glass', n: 1 }] },
@@ -57,6 +67,26 @@ export const RECIPES = [
   { id: 'bugNet', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 3 }, { group: 'log', n: 1 }] },
   // Grappling Hook (Grapple.js, 2026-11-28): rope + a stone hook. Also sold in the Shop.
   { id: 'grappleHook', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 4 }, { group: 'stone', n: 3 }] },
+  // Night Vision Goggles (NightVision.js, 2026-12-05): also sold in the Shop.
+  { id: 'nightGoggles', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'stone', n: 4 }, { item: 'zombieGoo', n: 2 }] },
+  // Frisbee (FrisbeeFetch.js, 2026-12-05): also sold in the Shop.
+  { id: 'frisbee', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 3 }, { item: 'zombieGoo', n: 1 }] },
+  // Magic 8-Ball (MagicEightBall.js, 2026-12-05): also sold in the Shop.
+  { id: 'magic8Ball', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },
+  // Yo-Yo (YoYo.js, 2026-12-05): also sold in the Shop.
+  { id: 'yoyo', kind: 'item', n: 1, needs: [{ group: 'planks', n: 1 }, { item: 'plantFiber', n: 2 }] },
+  // Kaleidoscope (Kaleidoscope.js, 2026-12-06): also sold in the Shop.
+  { id: 'kaleidoscope', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }] },
+  // Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): also sold in the Shop.
+  { id: 'slidePuzzle', kind: 'item', n: 1, needs: [{ group: 'planks', n: 2 }, { item: 'zombieGoo', n: 1 }] },
+  // Snow Globe (SnowGlobe.js, 2026-12-06): also sold in the Shop.
+  { id: 'snowGlobe', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }, { block: 'snow', n: 1 }] },
+  // Harmonica (Harmonica.js, 2026-12-06): also sold in the Shop.
+  { id: 'harmonica', kind: 'item', n: 1, needs: [{ group: 'stone', n: 2 }, { group: 'planks', n: 1 }] },
+  // Bottle Flip (BottleFlip.js, 2026-12-06): also sold in the Shop.
+  { id: 'bottleFlip', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }] },
+  // Pet Biscuits (PetTricks.js, 2026-12-05): also sold in the Shop.
+  { id: 'petBiscuit', kind: 'item', n: 3, needs: [{ item: 'meat', n: 1 }, { item: 'plantFiber', n: 1 }] },
   { id: 'metalDetector', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },
   // Treasure Maps and Kites (TreasureMaps.js, Kites.js, 2026-11-02).
   { id: 'treasureMap', kind: 'item', n: 1, needs: [{ item: 'mapPiece', n: 3 }] },
@@ -201,6 +231,8 @@ export class PlayCrafting {
         <button type="button" class="craft-btn" data-craft="${r.id}"${ok ? '' : ' disabled'}>${t('craftBtn')}</button>
       </div>`
     }).join('')
-    return `<div class="craft-list">${rows}</div>`
+    // The Gun Bench: merge 3 rolled copies of a gun (RolledGuns.js) - only
+    // while you carry a rolled gun.
+    return `<div class="craft-list">${mergeHtml(this.inv)}${rows}</div>`
   }
 }

@@ -2004,3 +2004,186 @@ html.ui-theme-clean .postcard {
 @media (max-width: 600px) {
   #market-panel:has(#market-signed-out:not([hidden])) .panel-fixed-content { height: calc(var(--panel-h) - var(--commerce-tabs-h, 45.5px) - 88px); }
 }
+
+/* Deathmatch Loadouts (2026-11-29, DeathmatchLoadout.js): a row of perk
+   cards over the guns in the gun picker. They are .pwp-weapon cards, so
+   every theme (Old, Simple, biome) styles them like the gun cards. */
+#play-weapon-pick .dm-perk-title { margin: 0 0 8px; }
+#play-weapon-pick .dm-perk-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 0 0 16px; }
+#play-weapon-pick .pwp-weapon.dm-perk { align-items: center; justify-content: flex-start; gap: 2px; padding: 8px 6px; text-align: center; }
+#play-weapon-pick .dm-perk-desc { font-size: 11px; line-height: 1.25; opacity: 0.8; }
+@media (max-width: 560px) {
+  #play-weapon-pick .dm-perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-bottom: 10px; }
+  #play-weapon-pick .pwp-weapon.dm-perk:first-child { grid-column: 1 / -1; }
+}
+
+/* Movie Maker (2026-11-30, MovieMaker.js): the Gallery's Movie tab. Buttons
+   and inputs are the theme's own (mini-action-btn, nickname-input); the
+   screen is a 16:9 canvas like the TV player. */
+#gallery-movie-view { display: flex; flex-direction: column; gap: 10px; }
+#gallery-movie-view [hidden] { display: none !important; }
+#gallery-movie-view h3 { margin: 0; }
+#movie-how, #movie-status { margin: 0; opacity: 0.85; font-size: 13px; min-height: 1em; }
+.movie-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.movie-row h3 { flex: 1 1 auto; }
+#movie-length { font-size: 13px; opacity: 0.8; }
+#movie-shelf { display: flex; flex-wrap: wrap; gap: 8px; }
+.movie-clip-card { display: flex; gap: 4px; }
+.movie-clip-add span { margin-left: 6px; opacity: 0.75; font-size: 12px; }
+.movie-empty { margin: 0; opacity: 0.7; font-size: 13px; }
+#movie-parts { display: flex; flex-direction: column; gap: 6px; }
+.movie-part { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.movie-part-name { flex: 1 1 160px; overflow-wrap: anywhere; }
+.movie-part-name em { opacity: 0.7; font-style: normal; font-size: 12px; }
+.movie-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.movie-fields .nickname-input { margin: 0; flex: 1 1 200px; }
+.movie-field { display: inline-flex; align-items: center; gap: 6px; }
+#movie-sticker-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.movie-sticker-btn {
+  width: 44px;
+  height: 44px;
+  padding: 4px;
+  border-radius: 10px;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.9;
+}
+.movie-sticker-btn:hover { opacity: 1; }
+.movie-sticker-btn img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
+#movie-screen {
+  width: min(640px, 100%);
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  background: #000;
+  touch-action: none;
+  align-self: center;
+}
+#gallery-movie-view .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
+#gallery-movie-view .mini-action-btn:disabled { opacity: 0.5; cursor: default; }
+
+/* Season Pass (SeasonPass.js, 2026-12-02): Quests > Season Pass. The same
+   card grid and rarity cards as the rolling quests (5 tiers per colour),
+   a wide gold head card with Claim all, then the badge row. */
+#season-pass-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  width: 100%;
+  max-width: min(780px, 100%);
+  padding-bottom: 40px;
+}
+html #quests-panel .perk-option.quest-card.sp-head { cursor: default; }
+html #quests-panel .perk-option.quest-card.sp-tier { min-height: 110px; }
+html #quests-panel .perk-option.quest-card.sp-tier.sp-got { filter: saturate(0.45); opacity: 0.75; }
+html #quests-panel .perk-option.quest-card.sp-tier.sp-final { grid-column: 1 / -1; }
+html #quests-panel .perk-option.quest-card.sp-tier:disabled:not(.sp-got) { opacity: 0.9; }
+#quests-panel .sp-how {
+  font-size: 12px;
+  color: #4a2a08 !important;
+  -webkit-text-fill-color: #4a2a08;
+}
+#quests-panel .sp-claim-all {
+  align-self: flex-start;
+  position: relative;
+  z-index: 1;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 2px solid #5a2e05;
+  background: #fff6dc;
+  color: #5a2e05;
+  font-weight: 800;
+  cursor: pointer;
+}
+#quests-panel .sp-claim-all:hover { background: #fff; }
+#quests-panel .sp-badges {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: center;
+}
+#quests-panel .sp-badges-title { width: 100%; text-align: center; font-weight: 800; }
+#quests-panel .sp-badge {
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid currentColor;
+  font-size: 13px;
+}
+#quests-panel .sp-badge-none { opacity: 0.7; border-style: dashed; }
+@media (max-width: 480px) {
+  #season-pass-options { grid-template-columns: minmax(0, 1fr); }
+}
+#quests-panel .sp-medal {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #f2a516 60%, #8a5a00);
+  vertical-align: -1px;
+}
+
+/* Auction House (AuctionHouse.js, 2026-12-03): Commerce > Market >
+   Auctions - same cards as Buy Now plus time left and a lead/outbid tag. */
+#auction-view { width: min(760px, 100%); margin: 0 auto; }
+#auction-help { margin: 4px 0 0; font-size: 13px; line-height: 1.35; text-align: center; opacity: 0.8; }
+#auction-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-auto-rows: 150px;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+#auction-grid .inv-skin-empty { grid-column: 1 / -1; text-align: center; }
+.auction-time {
+  position: absolute;
+  top: 28px;
+  right: 6px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.auction-time.soon { background: #c0392b; }
+.auction-tag {
+  position: absolute;
+  top: 28px;
+  left: 8px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #5b6372;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+.auction-card.lead .auction-tag { background: #2e9e57; }
+.auction-card.outbid .auction-tag { background: #c0392b; }
+.auction-card.owned { cursor: pointer; }
+#inv-skin-menu-auction { background: #8e44ad; }
+#trade-dialog-time-row { display: flex; justify-content: center; gap: 8px; margin-top: 14px; }
+.trade-dialog-time {
+  min-width: 58px;
+  padding: 6px 12px;
+  border: 2px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.trade-dialog-time.active { background: #f2b93b; border-color: #f2b93b; color: #1a1408; }
+html.ui-theme-old .trade-dialog-time { border-color: rgba(74, 44, 16, 0.5); }
+html.ui-theme-old .trade-dialog-time.active { background: #6b3f17; border-color: #6b3f17; color: #f3e3c2; }
+html.ui-theme-old .auction-time { background: rgba(74, 44, 16, 0.8); color: #f3e3c2; }
+html.ui-theme-old #auction-help { color: var(--old-ink, #2e1d0e); }
+html.ui-theme-clean .trade-dialog-time { border-color: var(--clean-line); color: var(--clean-fg); }
+html.ui-theme-clean .trade-dialog-time.active { background: var(--clean-fg); border-color: var(--clean-fg); color: var(--clean-bg); }
+html.ui-theme-clean .auction-time { background: var(--clean-fg); color: var(--clean-bg); }
+html.ui-theme-clean .auction-time.soon { background: #c0392b; color: #fff; }
+html.ui-theme-clean #auction-help { color: var(--clean-fg); }

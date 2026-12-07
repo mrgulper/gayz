@@ -7,6 +7,7 @@
 import * as ChatUI from './ChatUI.js'
 import * as CloudSync from './CloudSync.js'
 import { CLAN_RANKING_CACHE_MS, _escapeHtml, saveSettings } from './Game.js'
+import { renderClanHqCard, bindClanHqCard } from './ClanHq.js'
 import { t } from './i18n.js'
 import { currentClanXp, daysUntilClanReset } from './Xp.js'
 import { myPoints, fmtPts, daysLeftInWeek, claimablePrizes, markClaimed, lastWinner, flushWarPoints } from './ClanWar.js'
@@ -89,6 +90,7 @@ export function _bindClanSection(game) {
     })
   }
   document.getElementById('clan-signin-btn')?.addEventListener('click', () => game._openProfilePanel())
+  bindClanHqCard(game)
 
   if (game.clanCreateBtn) {
     game.clanCreateBtn.addEventListener('click', async () => {
@@ -230,6 +232,8 @@ export function _bindClanSection(game) {
       const isSoleOwner = game._clanIsOwner && !game._clanOtherMembersPresent
       if (!window.confirm(t(isSoleOwner ? 'clanDisbandConfirm' : 'clanLeaveConfirm'))) return
       const clanId = game.settings.clanId
+      // Clan HQ goes first: its rule checks the clan doc's leader.
+      if (isSoleOwner) await CloudSync.deleteClanHq(clanId).catch(() => {})
       await CloudSync.leaveClan(clanId, game._cloudUid).catch(() => {})
       if (isSoleOwner) await CloudSync.deleteClan(clanId).catch(() => {})
       game.settings.clanId = null
@@ -476,6 +480,8 @@ export async function _refreshClanUi(game) {
   game.clanLeaveDisabledHint.style.display = isOwner && otherMembersPresent ? 'block' : 'none'
   if (game.clanLeaveDisabledHint.style.display === 'block') game.clanLeaveDisabledHint.textContent = t('clanLeaderMustTransferFirst')
   ChatUI.updateChatTabAvailability(game)
+  // Clan HQ card: banner, trophy wall, Open Clan HQ (ClanHq.js).
+  await renderClanHqCard(game, { clanId: game.settings.clanId, clanName: clan.name, canManage, members: members.length, stats })
 }
 
 // Invites addressed to this account, shown while browsing (not yet in

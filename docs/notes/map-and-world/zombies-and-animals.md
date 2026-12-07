@@ -53,3 +53,63 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 ## Save Clip (2026-11-19, big-ideas plan Clip Maker Batch 1)
 - `ClipMaker.js`, made in `BuildSurvival.start` (`begin`), `end` in `stop`, `update` each frame, `setPaused` from `PlayPauseMenu.show`. Details and next batches: `docs/notes/big-ideas-plan.md`. Tests skip recording (webdriver) unless `window.__clipTest = true` before Play.
 - Batch 2 (Clip Options): options in `clips.options` (localStorage `gayz-clip-options`, `setOptions` restarts recording). GIF mode = `ClipGif.js` + `ClipGifWorker.js` (gifenc): a hidden `<video>` of the canvas stream, a picture every 0.1 s encoded in a worker as a stand-alone GIF frame (own palette), last `len` s kept, glued with a header on save. Sound = `audioEngine.outGain` -> MediaStreamDestination. Video length = `len` to `len + stagger` (stagger = len/2, 5-15 s).
+
+## Blackout Nights + Flashlight (2026-12-03, sixth idea list #2)
+- `src/game/Blackout.js`, owned by BuildSurvival (`survival.blackout`). Homepage games only; not party modes, Tower Defense or no-zombie games.
+- Each night from wave 2: 1 in 4 chance (never on a Blood Moon night), rolled like BloodMoon (night >= 0.85, ends < 0.5). Host/alone rolls; guests get `sky.blackout` via `skyState().k`.
+- Dark: `BuildSky.powerOut` (eased to 0.85) reuses Deathmatch Lights Out's sky dim + close black fog (`max(arenaDark, powerOut)` in BuildSky + BuildMode). Light blocks dim: `_chunks.materials.glow.emissiveIntensity` x0.15.
+- Flashlight: key `flashlight` (F; F is also editor fill + Spectate Photo selfie), phone button `.tp-torch` (ping's spot). CSS circle `#blackout-dark`, battery pill `#blackout-bar` (top 86px). No THREE.Light.
+- Battery (guessed): 75 s on from full, 150 s to charge while off, full at sunrise; flickers under 15%.
+- Zombies (host's own torch only; remote players always chased): torch off -> past 8 blocks they lose you, walk to `zb.seenAt`, then stand (`target()` hook in `_updateWorld`). A heard shot (LoudGuns `heard`) finds you again. Torch on -> every 0.4 s zombies within 12 blocks or in the beam (30 blocks, 0.45 rad) get `heard` 1.2 s = rush in.
+- Test: zombies "Blackout Nights: power cut, flashlight battery, zombies follow the beam".
+
+## Leg Shots (2026-12-03, sixth idea list #3)
+- `src/game/LegShots.js`, owned by BuildSurvival (`survival.legs`). Only zombies with a batched/shiny `body` and not bosses (`hasLegs`); early placeholder box zombies, skeletons and monster kinds are skipped.
+- `SurvivalGuns.shoot`: a ray hit below `LEG_PART` (0.38) of its height (and not a head) = leg hit, x`LEG_DAMAGE` (0.75). After the damage, `legs.hit` adds to `z.legDmg`; at `CRIPPLE_AT` (0.25) of `maxHealth` -> `cripple`: `z.crawl`, `z.tall` 0.45 (hitbox + tag), body tipped forward (rotation.x 1.35), `poseCrawl` arms reach past the head each frame (both `_updateZombie` and guests' mirrored zombies).
+- Speed x`CRAWL_SPEED` (0.35) in `_updateZombie`. Guessed numbers: 0.75 / 0.25 / 0.35.
+- Servers: guests `queueHit(id, dmg, { leg: 1 })` -> host `_applyRemoteHits` calls `legs.hit`; snapshot `cr: 1` -> guests `cripple`.
+- Test: zombies "Leg Shots: shot legs make a zombie fall and crawl slowly".
+
+## Bandits (2026-12-03, sixth idea list #4)
+- `src/game/Bandits.js`, owned by BuildSurvival (`survival.bandits`). Homepage games only; not party, TD, Escape, training, Speedrun, Moon, no-zombie games. Host/alone runs it (`update` in `_updateWorld`); guests mirror (`mirrorUpdate`).
+- Each wave from 2: 1 roll `ARRIVE_AFTER` (20 s) in, `CHANCE` 0.35 (tests: `force`). Gang of 3 (4 from wave 6), 38 blocks away, people from `NpcPeople.makePerson` (2 tall) + red mask on the head + gun box on `limbPivots.armR`.
+- Walk in (3.2/s, step up 1 block, wall = turn aside); every 1 s they empty Loot Chests within 6 blocks (`_chestsUsed`, `chests` count).
+- 14 blocks from the host: `#bandit-card` (body, z 18; Y = pay, N = fight; cursor freed). Toll 50 + 20 x wave. 15 s no answer, or a shot at one = fight. Reaching a guest first = straight to fight.
+- Fight: keep 9-16 blocks, sidestep; shot every ~1.8 s within 30 blocks only with a clear line (`_clear`), 50% hit, 7 dmg; yellow tracer line. Remote targets -> `net.queueHurt`.
+- `shoot()` in SurvivalGuns after the Titan: box hit like a zombie (head x HEAD_MULT), a zombie in front takes it. 80 hp, +15 coins each. All down = bag: 60 + 40 per chest coins, chest ammo + health.
+- Health bars: `hpMobs()` in MobHealthBars. Zombies ignore bandits (and bandits zombies).
+- Servers: snapshot `bandits` `{ m, l: [[i,x,y,z,h,hp,dead,fired%100]] }` (servers.js `cleanBandits`); guest hits `x4_<i>`. Guests draw a tracer toward themselves when `fired` changes.
+- Guessed numbers: all of the above.
+- Test: zombies "Bandits: a gang loots chests, pay to make them leave, or fight and take their bag".
+
+## Spitter Zombie (2026-12-03, sixth idea list #5)
+- Kind `spitter` in `ZombieKinds.js` (`spits: true`, hp 0.9 / speed 0.85 / dmg 0.8; joins the monster mix + Zombie Book, now 28 pages; also a Zombie Maker body, looks only - no `spit` special yet). Glowing `sack` part; `m.spitting` (1 -> 0) poses the head.
+- Trick in `ZombieTricks.js` `_spitter`: 4-16 blocks, 0.6 s wind-up (stands still), glob aimed 0.5 s ahead of the target's run, arc. Lands -> acid puddle r 1.5, 12 s. In it: `_hurtPlayer(zombieDamage x 0.5)` once a second + slow 0.8 (`tricks.slow`). Camp safe zone / Spectate: no burn. Zombies unhurt. Cooldown 7 s. Guessed numbers, all.
+- Servers: own field `acid` (`netAcid` / `fromNet`, `cleanAcid` in `api/_lib/servers.js`, NOT inside `zombies` - the server's `cleanZombie` strips unknown keys); zombie `sp` = wind-up seconds. Each player's own game burns them.
+- Tests: zombies `spitter zombie: ...`, servers `spitter acid ...`.
+
+## Blood Trail (2026-12-03, sixth idea list #6)
+- `src/game/BloodTrail.js`, owned by BuildSurvival (`survival.trail`). Not party modes, Tower Defense, Training Ground or no-zombie games; no bleeding while dead/spectating.
+- Start: `_hurtPlayer` -> `trail.onHurt(dmg after armor)`: 15+ always, 5+ a 35% chance. Lasts until stopped or 90 s. No health loss - the trail is the danger.
+- Drips every 1.5 blocks moved (or 2.5 s still): flat red circle (Blood setting colour; dark mark when Blood is off), fades at 45 s, max 40.
+- Zombies (alone / host, `update`): every 0.4 s a zombie within 3 blocks of a drop gets `heard = 2` (LoudGuns rush) + `seenAt` = you (so it also finds you in a Blackout). `zb.smelt` marks it. Guests' trails don't pull the host's zombies.
+- Stop: Bandage item (`bandage`, +10 hp; T key `bandage` action / Bleeding button / hotbar), Health Pack, Shop Med Kit, stepping into the camp safe zone.
+- Bandages: chests 40%, Shop 15 coins (P1 only), craft 2 Plant Fiber -> 2, camp stand value 8.
+- `#blood-trail-pill` on `document.body` z 18 (phones tap it; `+` box instead of the key).
+- Guessed numbers: all of the above.
+- Test: zombies "Blood Trail: hits start bleeding, zombies follow the drops, bandage stops it". Camp `Crafting` row count +1.
+
+## Burrower Zombie (2026-12-04, eighth idea list #1)
+- Kind `burrower` in `ZombieKinds.js` (`burrows: true`, hp 1 / speed 0.95 / dmg 1; joins the monster mix + Zombie Book, now 29 pages; also a Zombie Maker body, looks only). Muddy skin, mole face, two flat `claw` parts.
+- Trick in `ZombieTricks.js` `_burrower`: starts under (`zb.under`). Under: only a shared dirt-mound mesh shows (`zb.mound`, on the zombie's group), dirt trail + soft dig sound, pace x1.3, no bite (`!zb.under` in the bite check), no sunburn, no tag/health bar/glow, hit box `tall` x0.3. Within 2.2 blocks -> pops up (jump 6, x1.5 for 0.5 s). Any hit while under (`damageZombie` sets `z.dug`) -> forced out, dazed 1.5 s. Up top 10 s, then digs back down if you're over 10 blocks away. First bump within 14 blocks: tip `buildPlayBurrowerNear`. Guessed numbers, all.
+- `look()` -> `_lookBurrow` draws it for everyone (bump, climbing out of the hole over 0.35 s, dirt burst + `playBurrow` on each change).
+- Servers: zombie `bu: 1` (SurvivalNet + `cleanZombie` in `api/_lib/servers.js`).
+- Test: zombies `burrower zombie: ...`.
+
+## Armored Zombie (2026-12-04, eighth idea list #2)
+- Kind `armored` in `ZombieKinds.js` (`armored: true`, hp 1.1 / speed 0.85 / dmg 1.1; joins the monster mix + Zombie Book, now 30 pages). Rotting zombie in dark blue riot gear: parts `helmet` (front = smoky visor), `vest`, `padL`, `padR` (own parts so they can drop). Pictures `riot`, `riotVisor`, `riotLegs` (paint seeds 60-62).
+- `ArmoredZombies.js` (owned by `ZombieTricks` as `tricks.armor`): pieces are bits PAD_L 1, PAD_R 2, VEST 4, HELMET 8 (`z.armorBits`, undefined = all 15). `shotSplit(z, amount, how)`: body + vest on = BODY_MULT 0.15 to the zombie, the rest chips the armor; head = full + helmet off; leg = full (legs bare); blast = full AND chips as much; fire (Flamethrower / fire bullets) = full. Armor = ARMOR_HP 1.2 x max health; pads drop at 2/3 and 1/3 left, vest at 0. Only gun hits (SurvivalGuns `addHit`) count; pets, towers, cars, burning ticks just hurt. Custom (Zombie Maker) zombies never get the armor (`isArmored` skips `z.custom`).
+- Body shot on the vest: `clang()` = spark + `playArmorClang` + once per round the hint `buildPlayArmoredHint`. A piece coming off (`look()`, everyone) clones the part, drops it (bounce, spin), fades over the last 1 s of FALL_S 4.
+- Servers: zombie `ar` = bits left (sent only when < 15; `cleanZombie` keeps 0-14). A guest works out its own split and sends `ab` (chip) + `hd` (helmet hit) with the hit; the host chips (`SurvivalNet` hits). Same PR: `api/_lib/servers.js` now also passes a guest hit's `leg` / `fire` (they were dropped before, so guests' leg shots and fire bullets never reached the host).
+- Guessed numbers: all of the above.
+- Test: zombies `armored zombie: ...`.

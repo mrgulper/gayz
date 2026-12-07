@@ -28,6 +28,11 @@ export const GUN_SKINS = {
   galaxyGun: { price: 75000, colors: ['#160b2e', '#3a1a6a', '#7b3fc4', '#ffffff'] },
   rainbowGun: { price: 100000, colors: ['#ff3b3b', '#ff9a2b', '#ffe14d', '#3be87a', '#2fa8ff', '#9b5cff'] },
   diamondGun: { price: 150000, colors: ['#a6ecff', '#d9f8ff', '#6fd3f5', '#ffffff'] },
+  // Blueprint skins (BlueprintPages.js, 2026-12-07): never sold - find
+  // every torn page of the set in the world. Realistic looks.
+  walnutGun: { blueprint: 'walnut', colors: ['#5a3a20', '#6e4828', '#3e2614', '#86592f'] },
+  damascusGun: { blueprint: 'damascus', colors: ['#6c7076', '#9aa0a8', '#44484e', '#c4c9cf'] },
+  carbonGun: { blueprint: 'carbon', colors: ['#141518', '#26282d', '#0b0c0e', '#3a3d44'] },
 }
 export const GUN_SKIN_IDS = Object.keys(GUN_SKINS)
 
@@ -101,6 +106,55 @@ function canvases(id) {
         if (half) { g.moveTo(x * s, y * s); g.lineTo((x + 1) * s, y * s); g.lineTo((x + 1) * s, (y + 1) * s) } else { g.moveTo(x * s, y * s); g.lineTo(x * s, (y + 1) * s); g.lineTo((x + 1) * s, (y + 1) * s) }
         g.fill()
       }
+    }
+  } else if (id === 'walnutGun') {
+    // Wood grain: long wavy lines in three browns, a knot or two.
+    for (let y = 0; y < SIZE; y += 2) {
+      g.strokeStyle = cols[1 + Math.floor(rnd() * 3)]
+      g.globalAlpha = 0.35 + rnd() * 0.45
+      g.lineWidth = 1 + rnd() * 1.5
+      const ph = rnd() * 6
+      g.beginPath()
+      for (let x = 0; x <= SIZE; x += 4) {
+        const yy = y + Math.sin(x / 19 + ph) * 2.2 + Math.sin(x / 7) * 0.6
+        if (x) g.lineTo(x, yy)
+        else g.moveTo(x, yy)
+      }
+      g.stroke()
+    }
+    g.globalAlpha = 0.6
+    g.strokeStyle = cols[2]
+    for (let k = 0; k < 2; k++) {
+      const x = 20 + rnd() * 88
+      const y = 20 + rnd() * 88
+      for (let r = 2; r < 9; r += 2.5) { g.beginPath(); g.ellipse(x, y, r * 1.8, r * 0.7, 0, 0, Math.PI * 2); g.stroke() }
+    }
+    g.globalAlpha = 1
+  } else if (id === 'damascusGun') {
+    // Folded steel: wavy light and dark layers that ripple and swirl.
+    for (let y = -8; y < SIZE + 8; y += 3) {
+      g.strokeStyle = cols[1 + ((y / 3) % 3 + 3) % 3]
+      g.lineWidth = 1.6
+      g.beginPath()
+      for (let x = 0; x <= SIZE; x += 2) {
+        const yy = y + Math.sin((x / SIZE) * Math.PI * 4 + y / 9) * 5 + Math.sin((x / SIZE) * Math.PI * 2) * 3
+        if (x) g.lineTo(x, yy)
+        else g.moveTo(x, yy)
+      }
+      g.stroke()
+    }
+  } else if (id === 'carbonGun') {
+    // Carbon fibre: a tight two-way weave, each square with a soft sheen.
+    const n = 16
+    const s = SIZE / n
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const across = (x + y) % 2 === 0
+      const grad = across ? g.createLinearGradient(x * s, 0, (x + 1) * s, 0) : g.createLinearGradient(0, y * s, 0, (y + 1) * s)
+      grad.addColorStop(0, cols[2])
+      grad.addColorStop(0.5, cols[3])
+      grad.addColorStop(1, cols[1])
+      g.fillStyle = grad
+      g.fillRect(x * s, y * s, s, s)
     }
   } else if (id === 'rainbowGun') {
     // Stripes across, so sliding the picture runs the colours along.
@@ -178,6 +232,9 @@ const LOOKS = {
   galaxyGun: { roughness: 0.45, metalness: 0.2, glow: 1.2 },
   rainbowGun: { roughness: 0.4, metalness: 0.15, emissive: 0x222222, glowAmount: 0.6, slide: true },
   diamondGun: { roughness: 0.12, metalness: 0.35, emissive: 0x1a5a78, glowAmount: 0.45 },
+  walnutGun: { roughness: 0.6, metalness: 0.05 },
+  damascusGun: { roughness: 0.32, metalness: 0.8 },
+  carbonGun: { roughness: 0.35, metalness: 0.3 },
 }
 
 const textures = new Map()

@@ -1,0 +1,22 @@
+// Air Hockey text (CampAirHockey.js, 2026-12-03), merged over zh.js.
+export default {
+  ahSign: '桌上冰球',
+  ahPrompt: '按 {key:use} 玩桌上冰球（赢了 {n} 次）',
+  ahTitle: '桌上冰球',
+  ahHelp: '拖动你的蓝色球拍（鼠标、手指或方向键），把冰球打进上方的球门。先进 5 球获胜！',
+  ahAgain: '再来一局',
+  ahYou: '你',
+  ahBot_stan: '瞌睡斯坦',
+  ahBot_sue: '猛射苏',
+  ahBot_wall: '铜墙铁壁',
+  ahLocked: '未解锁',
+  ahGo: '开始！',
+  ahGoalYou: '进球！',
+  ahGoalBot: '被进球了！',
+  ahWinBig: '你赢了！',
+  ahLoseBig: '你输了！',
+  ahWinCoins: '你打败了{b}！+{c} 金币',
+  ahWinFree: '你又打败了{b}！（每天只有第一次获胜有金币。）',
+  ahUnlock: '下一个：{b}！',
+  ahLose: '{b} 以 {bot}-{you} 获胜。再试一次！',
+}

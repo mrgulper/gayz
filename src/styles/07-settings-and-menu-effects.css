@@ -451,7 +451,7 @@ html.ui-theme-old #settings-info-text {
   margin: 18px auto 4px;
 }
 
-#reset-confirm-modal, #training-invite-modal {
+#reset-confirm-modal, #training-invite-modal, #away-modal {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -460,10 +460,10 @@ html.ui-theme-old #settings-info-text {
   justify-content: center;
   background: rgba(6, 8, 6, 0.75);
 }
-#reset-confirm-modal.open, #training-invite-modal.open {
+#reset-confirm-modal.open, #training-invite-modal.open, #away-modal.open {
   display: flex;
 }
-#reset-confirm-box, #training-invite-box {
+#reset-confirm-box, #training-invite-box, #away-box {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -473,7 +473,7 @@ html.ui-theme-old #settings-info-text {
   padding: 26px 22px 20px;
   text-align: center;
 }
-#reset-confirm-title, #training-invite-title {
+#reset-confirm-title, #training-invite-title, #away-title {
   margin: 0;
   font-size: 18px;
 }
@@ -482,14 +482,14 @@ html.ui-theme-old #settings-info-text {
   font-size: 14px;
   line-height: 1.4;
 }
-#reset-confirm-actions, #training-invite-actions {
+#reset-confirm-actions, #training-invite-actions, #away-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   width: 100%;
 }
-#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn {
+#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn {
   width: 130px;
   margin: 8px 0 0;
 }
@@ -497,6 +497,57 @@ html.ui-theme-old #settings-info-text {
   background: rgba(200, 60, 60, 0.22);
   border-color: rgba(200, 60, 60, 0.8);
 }
+/* While You Were Away (WhileAway.js): a list, the gift and OK in green. */
+#away-box {
+  width: min(380px, 90vw);
+  max-height: 86vh;
+  overflow-y: auto;
+}
+#away-time {
+  margin: 0;
+  font-size: 14px;
+  opacity: 0.85;
+}
+#away-list {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  width: 100%;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.35;
+}
+#away-list li {
+  display: flex;
+  gap: 8px;
+  padding: 6px 0;
+  border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+#away-list li:first-child { border-top: none; }
+.away-icon {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-top: 0.4em;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent);
+}
+.away-icon-crop { background: #5cb85c; }
+.away-icon-daily { background: #e0a030; }
+.away-icon-paper { background: #c8c8c8; }
+.away-icon-weekly { background: #4a90d9; }
+.away-icon-streak { background: #e05a30; }
+.away-icon-gossip { background: #b07cd8; }
+#away-gift {
+  margin: 2px 0 0;
+  font-weight: bold;
+  font-size: 15px;
+}
+#away-ok-btn {
+  background: rgba(70, 170, 90, 0.22);
+  border-color: rgba(70, 170, 90, 0.8);
+}
+#away-ok-btn:hover { background: rgba(70, 170, 90, 0.36); }
 /* The Training Ground popup (TrainingEntry.js): "Let's go" in green. */
 #training-invite-yes-btn {
   background: rgba(70, 170, 90, 0.22);

@@ -294,11 +294,14 @@ export class PartyDodge {
 
   // The host's balls (and its bots'), for the others to see.
   snap() {
-    return { db: this.balls.slice(0, 24).map((b) => [+b.x.toFixed(1), +b.y.toFixed(1), +b.z.toFixed(1), b.team === 'b' ? 1 : 0]) }
+    // As text ('x,y,z,team;...'): the server drops lists in lists
+    // (2026-12-03).
+    return { db: this.balls.slice(0, 24).map((b) => [+b.x.toFixed(1), +b.y.toFixed(1), +b.z.toFixed(1), b.team === 'b' ? 1 : 0].join(',')).join(';') }
   }
 
   apply(d) {
-    this.shown = (Array.isArray(d.db) ? d.db : []).slice(0, 24).filter((v) => Array.isArray(v) && v.slice(0, 3).every(Number.isFinite)).map((v) => ({ x: v[0], y: v[1], z: v[2], team: v[3] ? 'b' : 'r' }))
+    const db = typeof d.db === 'string' ? (d.db ? d.db.split(';').map((v) => v.split(',').map(Number)) : []) : d.db
+    this.shown = (Array.isArray(db) ? db : []).slice(0, 24).filter((v) => Array.isArray(v) && v.slice(0, 3).every(Number.isFinite)).map((v) => ({ x: v[0], y: v[1], z: v[2], team: v[3] ? 'b' : 'r' }))
   }
 
   dispose() {

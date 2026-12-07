@@ -163,6 +163,18 @@ export class Survivors {
     return best
   }
 
+  // Looking straight at a survivor, close up (wins over a camp booth behind).
+  facingClose() {
+    const h = this._facing()
+    if (!h) return false
+    const p = this.s.bm.tryMode.pos
+    const yaw = this.s.bm._yaw
+    const dx = h.x - p.x
+    const dz = h.z - p.z
+    const d = Math.hypot(dx, dz)
+    return d < 2.4 && (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / d > 0.9
+  }
+
   // Use key: give the one you're looking at an order. True if one was there.
   use() {
     if (this.s.dead) return false

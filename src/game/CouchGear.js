@@ -57,7 +57,7 @@ const RIGHT = 15
 // (Not the Bug Net: it's Player 1's only, BugNet.js.)
 const P2_ITEMS = SHOP_ITEMS.filter((i) => !i.p1Only)
 // The ones that are used up (A / RT): medkit, armor, ammo box.
-const P2_USE = SHOP_ITEMS.filter((i) => !i.item)
+const P2_USE = SHOP_ITEMS.filter((i) => !i.item && !i.p1Only)
 // Player 2's quests (chests too, now they open their own).
 const P2_QUESTS = CAMP_QUESTS
 const QUESTS_SHOWN = 3

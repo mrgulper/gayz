@@ -18,7 +18,7 @@ import { audioEngine } from './Audio.js'
 import { CHANGELOG_LAST_VIEWED_KEY, LAST_LOCAL_CHANGE_KEY, NAV_ID_RENAMES, CRATES_COMING_SOON, CRATE_TIERS, INVENTORY_SKINS, NICKNAME_FONT_STACKS, RANDOM_NICKNAME_ADJECTIVES, RANDOM_NICKNAME_NOUNS, SETTINGS_CODE_KEYS, SKIN_DESIGNER_ORIGIN, SUPPORTED_LANGUAGE_CODES, _escapeHtml, _safeStatNumber, defaultSettings, saveSettings } from './Game.js'
 import { DEVICE_ONLY_KEYS } from './CloudMerge.js'
 import { ACTIONS, getAllBindings, getKeyFor, keyLabel, resetBindings, setAllBindings, setBinding } from './Keybinds.js'
-import { LANGUAGES, setLanguage, t } from './i18n.js'
+import { LANGUAGES, loadLanguage, setLanguage, t } from './i18n.js'
 import { salePrice } from './LiveConfig.js'
 import { bindHoverMenus } from './HoverMenus.js'
 import { bindCommerceTabs } from './CommerceTabs.js'
@@ -33,6 +33,8 @@ import { needsBuyConfirm } from './GameplayAssist.js'
 import { MONTH_THEMES, monthIndex } from './MonthThemes.js'
 import { bindInventoryCrates } from './CrateSpin.js'
 import { applyUiTheme, cleanVars, normalizeHex, BRAND_PINK, rememberCleanVars, getCleanBgImage, applyCleanBgImage, cropToScreen, CLEAN_BG_IMAGE_KEY, uiThemeOf, skinDesignerTheme } from './CleanTheme.js'
+import { bindSeasonPass, renderSeasonPass } from './SeasonPass.js'
+import * as Auctions from './AuctionHouse.js'
 
 // Swaps a slider's value label for a temporary <input type="number"> on
 // click, so a precise number can be typed in instead of fighting the
@@ -174,22 +176,26 @@ export function _bindSettings(game) {
       game._showHomepageToast(t('comingSoonBody'))
       return
     }
-    const oldLang = LANGUAGES.find((l) => l.code === game.settings.language)
-    game.settings.language = btn.dataset.lang
-    // Remembered for #quick-language-btn's English<->alt toggle.
-    if (btn.dataset.lang !== 'en') game.settings.quickLanguageAlt = btn.dataset.lang
-    // setLanguage/_applyLanguage BEFORE saveSettings, not after - saveSettings
-    // triggers the "Saved" pulse + a live _renderRecentlyChangedList() re-render
-    // (see that function's own comment), which used to fire on the OLD
-    // language (currentLang hadn't been updated yet) and never got a second
-    // chance to re-render in the new one - "Changed game session: ..." stayed
-    // in whatever language you switched FROM, every other language string on
-    // screen already correctly in the new one.
-    setLanguage(game.settings.language)
-    game._applyLanguage()
-    game._renderNavOrderList() // its labels are read from the nav buttons
-    saveSettings(game.settings)
-    if (oldLang?.code !== btn.dataset.lang) logSettingChange(t('tabLanguage'), oldLang ? t(oldLang.nameKey) : '', btn.querySelector('.lang-name')?.textContent || btn.dataset.lang)
+    // Mandarin/Hindi/Spanish text is its own file (i18n.js) - switch once
+    // it has arrived (instant after the first time).
+    loadLanguage(btn.dataset.lang).then(() => {
+      const oldLang = LANGUAGES.find((l) => l.code === game.settings.language)
+      game.settings.language = btn.dataset.lang
+      // Remembered for #quick-language-btn's English<->alt toggle.
+      if (btn.dataset.lang !== 'en') game.settings.quickLanguageAlt = btn.dataset.lang
+      // setLanguage/_applyLanguage BEFORE saveSettings, not after - saveSettings
+      // triggers the "Saved" pulse + a live _renderRecentlyChangedList() re-render
+      // (see that function's own comment), which used to fire on the OLD
+      // language (currentLang hadn't been updated yet) and never got a second
+      // chance to re-render in the new one - "Changed game session: ..." stayed
+      // in whatever language you switched FROM, every other language string on
+      // screen already correctly in the new one.
+      setLanguage(game.settings.language)
+      game._applyLanguage()
+      game._renderNavOrderList() // its labels are read from the nav buttons
+      saveSettings(game.settings)
+      if (oldLang?.code !== btn.dataset.lang) logSettingChange(t('tabLanguage'), oldLang ? t(oldLang.nameKey) : '', btn.querySelector('.lang-name')?.textContent || btn.dataset.lang)
+    })
   })
   buildMoreRows()
   bindSettingsLog(document.getElementById('settings-panel'))
@@ -222,6 +228,10 @@ export function _bindSettings(game) {
       for (const tabEl of document.querySelectorAll('.quest-tab[data-quest-page]')) tabEl.classList.toggle('active', tabEl === tab)
       for (const page of document.querySelectorAll('.quest-tab-page')) {
         page.style.display = page.id === `quests-page-${tab.dataset.questPage}` ? 'flex' : 'none'
+      }
+      if (tab.dataset.questPage === 'season') {
+        bindSeasonPass(game)
+        renderSeasonPass(game)
       }
     })
   }
@@ -267,6 +277,11 @@ export function _bindSettings(game) {
       for (const tabEl of document.querySelectorAll('#hub-panel .hub-tab')) tabEl.classList.toggle('active', tabEl === tab)
       for (const page of document.querySelectorAll('.hub-tab-page')) {
         page.style.display = page.id === `hub-page-${tab.dataset.hubPage}` ? 'flex' : 'none'
+      }
+      // Deathmatch's Custom map lists your saved builds: fresh each look.
+      if (tab.dataset.hubPage === 'deathmatch') {
+        game._dmMapShow?.()
+        game._dmRankedShow?.()
       }
     })
   }
@@ -431,6 +446,7 @@ export function _bindSettings(game) {
     })
     tradeClick(game.invSkinMenuSell, (id) => game._openSellDialog(id))
     tradeClick(game.invSkinMenuMarket, (id) => game._openListDialog(id))
+    tradeClick(game.invSkinMenuAuction, (id) => Auctions.openStartDialog(game, id))
     document.addEventListener('click', () => game._closeInventorySkinMenu())
   }
   if (game.invSkinSearch) game.invSkinSearch.addEventListener('input', () => game._renderInventorySkins())
@@ -483,9 +499,11 @@ export function _bindSettings(game) {
     game.tradeDialogPrice.addEventListener('input', () => game._updateTradeDialogFee())
     game.tradeDialogAction.addEventListener('click', () => game._confirmTradeDialog())
   }
+  Auctions.bindAuctionHouse(game)
   game.marketSearch?.addEventListener('input', () => {
     game._marketQuery = game.marketSearch.value
     game._renderShopMarket()
+    Auctions.renderAuctions(game)
   })
   if (game.marketItemFilterBtn && game.marketItemFilterMenu) {
     game.marketItemFilterBtn.addEventListener('click', (e) => {
@@ -505,6 +523,7 @@ export function _bindSettings(game) {
       game._marketItems = ticked.size === all.length ? null : ticked
       game._renderMarketFilters()
       game._renderShopMarket()
+      Auctions.renderAuctions(game)
     })
   }
   if (game.marketRarityFilterBtn && game.marketRarityFilterMenu) {
@@ -520,6 +539,7 @@ export function _bindSettings(game) {
       game._closeMarketFilterMenus()
       game._renderMarketFilters()
       game._renderShopMarket()
+      Auctions.renderAuctions(game)
     })
   }
   document.addEventListener('click', () => game._closeMarketFilterMenus())

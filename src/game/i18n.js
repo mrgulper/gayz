@@ -5,80 +5,13 @@
 // stay in Latin script across every language, matching how most localized
 // games present keybinds.
 
-import en from './i18n/en.js'
-import zh from './i18n/zh.js'
-import hi from './i18n/hi.js'
-import es from './i18n/es.js'
+import en from './i18n/lang-en.js'
 import fr from './i18n/fr.js'
 import ru from './i18n/ru.js'
 import id from './i18n/id.js'
 import de from './i18n/de.js'
 import ja from './i18n/ja.js'
 import vi from './i18n/vi.js'
-import moreEn from './i18n/more-settings-en.js'
-import moreZh from './i18n/more-settings-zh.js'
-import moreHi from './i18n/more-settings-hi.js'
-import moreEs from './i18n/more-settings-es.js'
-import tradeEn from './i18n/trade-en.js'
-import tradeZh from './i18n/trade-zh.js'
-import tradeHi from './i18n/trade-hi.js'
-import tradeEs from './i18n/trade-es.js'
-import petDuelEn from './i18n/petduel-en.js'
-import petDuelZh from './i18n/petduel-zh.js'
-import petDuelHi from './i18n/petduel-hi.js'
-import petDuelEs from './i18n/petduel-es.js'
-import weeklyEn from './i18n/weekly-en.js'
-import weeklyZh from './i18n/weekly-zh.js'
-import weeklyHi from './i18n/weekly-hi.js'
-import weeklyEs from './i18n/weekly-es.js'
-import capsuleEn from './i18n/capsule-en.js'
-import capsuleZh from './i18n/capsule-zh.js'
-import capsuleHi from './i18n/capsule-hi.js'
-import capsuleEs from './i18n/capsule-es.js'
-import rankEn from './i18n/rank-en.js'
-import rankZh from './i18n/rank-zh.js'
-import rankHi from './i18n/rank-hi.js'
-import rankEs from './i18n/rank-es.js'
-import petTradeEn from './i18n/pettrade-en.js'
-import petTradeZh from './i18n/pettrade-zh.js'
-import petTradeHi from './i18n/pettrade-hi.js'
-import petTradeEs from './i18n/pettrade-es.js'
-import raidEn from './i18n/raid-en.js'
-import raidZh from './i18n/raid-zh.js'
-import raidHi from './i18n/raid-hi.js'
-import raidEs from './i18n/raid-es.js'
-import raceEn from './i18n/race-en.js'
-import raceZh from './i18n/race-zh.js'
-import raceHi from './i18n/race-hi.js'
-import raceEs from './i18n/race-es.js'
-import stepsEn from './i18n/steps-en.js'
-import stepsZh from './i18n/steps-zh.js'
-import stepsHi from './i18n/steps-hi.js'
-import stepsEs from './i18n/steps-es.js'
-import standEn from './i18n/stand-en.js'
-import standZh from './i18n/stand-zh.js'
-import standHi from './i18n/stand-hi.js'
-import standEs from './i18n/stand-es.js'
-import fossilEn from './i18n/fossil-en.js'
-import fossilZh from './i18n/fossil-zh.js'
-import fossilHi from './i18n/fossil-hi.js'
-import fossilEs from './i18n/fossil-es.js'
-import bugnetEn from './i18n/bugnet-en.js'
-import bugnetZh from './i18n/bugnet-zh.js'
-import bugnetHi from './i18n/bugnet-hi.js'
-import bugnetEs from './i18n/bugnet-es.js'
-import grappleEn from './i18n/grapple-en.js'
-import grappleZh from './i18n/grapple-zh.js'
-import grappleHi from './i18n/grapple-hi.js'
-import grappleEs from './i18n/grapple-es.js'
-import shrinkEn from './i18n/shrink-en.js'
-import shrinkZh from './i18n/shrink-zh.js'
-import shrinkHi from './i18n/shrink-hi.js'
-import shrinkEs from './i18n/shrink-es.js'
-import shopSkinsEn from './i18n/shopskins-en.js'
-import shopSkinsZh from './i18n/shopskins-zh.js'
-import shopSkinsHi from './i18n/shopskins-hi.js'
-import shopSkinsEs from './i18n/shopskins-es.js'
 
 // nameKey points at a languageName* string (see each language's own
 // STRINGS block below) - the Settings > Language grid's bold label reads
@@ -107,88 +40,57 @@ export const LANGUAGES = [
   { code: 'pt-BR', name: 'Brazilian Portuguese', native: 'Português (Brasil)', nameKey: 'languageNamePtBr' },
 ]
 
-// The 2026-11-11 settings keep their text in their own files.
-Object.assign(en, moreEn)
-Object.assign(zh, moreZh)
-Object.assign(hi, moreHi)
-Object.assign(es, moreEs)
-// Skin Trades (SkinTrade.js, 2026-11-23).
-Object.assign(en, tradeEn)
-Object.assign(zh, tradeZh)
-Object.assign(hi, tradeHi)
-Object.assign(es, tradeEs)
-// Friend pet battles (FriendBattle.js, 2026-11-23).
-Object.assign(en, petDuelEn)
-Object.assign(zh, petDuelZh)
-Object.assign(hi, petDuelHi)
-Object.assign(es, petDuelEs)
-// Weekly Challenge (WeeklyChallenge.js, 2026-11-24).
-Object.assign(en, weeklyEn)
-Object.assign(zh, weeklyZh)
-Object.assign(hi, weeklyHi)
-Object.assign(es, weeklyEs)
-// Time Capsule (TimeCapsule.js, 2026-11-27).
-Object.assign(en, capsuleEn)
-Object.assign(zh, capsuleZh)
-Object.assign(hi, capsuleHi)
-Object.assign(es, capsuleEs)
-// Pet battle leaderboard (PetRank.js, 2026-11-24).
-Object.assign(en, rankEn)
-Object.assign(zh, rankZh)
-Object.assign(hi, rankHi)
-Object.assign(es, rankEs)
-// Pet trading (PetTrade.js, 2026-11-24).
-Object.assign(en, petTradeEn)
-Object.assign(zh, petTradeZh)
-Object.assign(hi, petTradeHi)
-Object.assign(es, petTradeEs)
-// Co-op Boss Raid (PetRaid.js, 2026-11-24).
-Object.assign(en, raidEn)
-Object.assign(zh, raidZh)
-Object.assign(hi, raidHi)
-Object.assign(es, raidEs)
-// Pet Races (CampRace.js, 2026-11-27).
-Object.assign(en, raceEn)
-Object.assign(zh, raceZh)
-Object.assign(hi, raceHi)
-Object.assign(es, raceEs)
-Object.assign(en, standEn)
-Object.assign(zh, standZh)
-Object.assign(hi, standHi)
-Object.assign(es, standEs)
-Object.assign(en, fossilEn)
-Object.assign(zh, fossilZh)
-Object.assign(hi, fossilHi)
-Object.assign(es, fossilEs)
-Object.assign(en, bugnetEn)
-Object.assign(zh, bugnetZh)
-Object.assign(hi, bugnetHi)
-Object.assign(es, bugnetEs)
-Object.assign(en, grappleEn)
-Object.assign(zh, grappleZh)
-Object.assign(hi, grappleHi)
-Object.assign(es, grappleEs)
-Object.assign(en, shrinkEn)
-Object.assign(zh, shrinkZh)
-Object.assign(hi, shrinkHi)
-Object.assign(es, shrinkEs)
-Object.assign(en, shopSkinsEn)
-Object.assign(zh, shopSkinsZh)
-Object.assign(hi, shopSkinsHi)
-Object.assign(es, shopSkinsEs)
-Object.assign(en, stepsEn)
-Object.assign(zh, stepsZh)
-Object.assign(hi, stepsHi)
-Object.assign(es, stepsEs)
-const STRINGS = { en, zh, hi, es, fr, ru, id, de, ja, vi }
+// Faster loading (2026-12-01): Mandarin, Hindi and Spanish are big (~1.4 MB
+// together), so they are no longer in the startup code - each is its own
+// file, fetched only when a player uses it. main.js loads the saved one
+// before the game starts (no English flash); picking one in Settings loads
+// it first too. Until it arrives, t() shows English. The service worker
+// still keeps all of them for offline play.
+const LAZY = {
+  zh: () => import('./i18n/lang-zh.js'),
+  hi: () => import('./i18n/lang-hi.js'),
+  es: () => import('./i18n/lang-es.js'),
+}
 
-// Read by scripts/check-docs.mjs (typed key letters) - not used at runtime.
+// Filled in as languages load. Read by scripts/check-docs.mjs and tests
+// (call loadAllLanguages() first to get every language).
+const STRINGS = { en, fr, ru, id, de, ja, vi }
 export { STRINGS }
 
 let currentLang = 'en'
+const loading = {}
+let onLanguageLoaded = () => {}
+
+// Called when a language finishes loading after setLanguage already picked
+// it (Game.js re-applies the text).
+export function setLanguageLoadedHandler(fn) {
+  onLanguageLoaded = fn
+}
+
+// Resolves once that language's text is ready (at once for built-in ones).
+// Never rejects - offline with nothing cached just stays on English.
+export function loadLanguage(code) {
+  if (STRINGS[code] || !LAZY[code]) return Promise.resolve()
+  loading[code] ||= LAZY[code]()
+    .then((m) => { STRINGS[code] = m.default })
+    .catch(() => { delete loading[code] })
+  return loading[code]
+}
+
+export function loadAllLanguages() {
+  return Promise.all(Object.keys(LAZY).map(loadLanguage))
+}
+
+export function isLanguageCode(code) {
+  return !!(STRINGS[code] || LAZY[code])
+}
 
 export function setLanguage(code) {
-  currentLang = STRINGS[code] ? code : 'en'
+  currentLang = isLanguageCode(code) ? code : 'en'
+  if (!STRINGS[currentLang]) {
+    const want = currentLang
+    loadLanguage(want).then(() => { if (currentLang === want && STRINGS[want]) onLanguageLoaded() })
+  }
 }
 
 // Text never types a key letter: it says {key:interact}, {key:healthPack}...

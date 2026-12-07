@@ -757,6 +757,8 @@ export function bindHomeExtras(game) {
       if (el) ro.observe(el)
     }
   }
+  bindToastAway(game)
+  bindLinksHeight()
   bindAvatarEmote(game)
   bindZombiePeek(game)
   celebrateBirthday(game)
@@ -772,4 +774,50 @@ export function bindHomeExtras(game) {
       if (!game._homeMapWeek) renderHomeExtras(game)
     }
   })
+}
+
+// Phones: homepage messages ("You haven't tried this week's Challenge yet")
+// sit pinned at the screen's bottom (brand.css), so scrolling the homepage
+// carried cards like World Goal right under one. On a phone, scrolling the
+// homepage or tapping the message puts it away (2026-12-02).
+function bindToastAway(game) {
+  const toast = game.loreToast
+  const menu = document.getElementById('menu')
+  if (!toast || !menu) return
+  const phone = () => window.matchMedia('(max-width: 600px)').matches && menu.style.display !== 'none'
+  const away = () => {
+    if (phone() && toast.classList.contains('show')) toast.classList.remove('show')
+  }
+  let top = menu.scrollTop
+  menu.addEventListener('scroll', () => {
+    // A small nudge doesn't count, only a real scroll.
+    if (Math.abs(menu.scrollTop - top) < 24) return
+    top = menu.scrollTop
+    away()
+  }, { passive: true })
+  toast.addEventListener('click', away)
+  // Done fading out: it can't catch taps meant for what's under it.
+  toast.addEventListener('animationend', () => toast.classList.remove('show'))
+}
+
+// The footer links (How to Play, Credits...) are drawn above open panels,
+// and a panel stops short of them (--panel-outer, 03-accessibility-and-
+// effects.css). On narrower laptops they wrap to 2-3 rows, so the room kept
+// for them follows their real height (2026-12-02). Phones keep the default.
+function bindLinksHeight() {
+  const row = document.getElementById('menu-links-row')
+  if (!row || !window.ResizeObserver) return
+  const root = document.documentElement.style
+  // From the links' top to the window's bottom (layout spots, so the
+  // homepage's slide-in doesn't count), plus a little air.
+  const set = () => {
+    const box = row.offsetParent
+    const h = box && window.innerWidth > 700 ? box.clientHeight - row.offsetTop + 6 : 0
+    if (h > 52) root.setProperty('--menu-links-h', `${h}px`)
+    else root.removeProperty('--menu-links-h')
+  }
+  const ro = new ResizeObserver(set)
+  ro.observe(row)
+  if (row.offsetParent) ro.observe(row.offsetParent)
+  set()
 }

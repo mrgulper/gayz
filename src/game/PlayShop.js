@@ -26,7 +26,25 @@
 // Coins come from kills (COIN_PER_KILL) and cleared waves (COIN_PER_WAVE),
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
+import { MOLOTOV_COST } from './Molotov.js'
+import { FLASH_COST } from './Flashbang.js'
+import { FIRE_ROUNDS_COST } from './FireRounds.js'
+import { GOGGLES_COST } from './NightVision.js'
+import { FRISBEE_COST } from './FrisbeeFetch.js'
+import { EIGHT_COST } from './MagicEightBall.js'
+import { YOYO_COST } from './YoYo.js'
+import { KALEIDO_COST } from './Kaleidoscope.js'
+import { SLIDE_COST } from './SlidingPuzzle.js'
+import { GLOBE_COST } from './SnowGlobe.js'
+import { RIOT_COST } from './RiotShield.js'
+import { WRAP_COST, WRAP_PACK } from './BubbleWrap.js'
+import { HARP_COST } from './Harmonica.js'
+import { BOTTLE_COST } from './BottleFlip.js'
+import { ORI_COST, ORI_PACK } from './Origami.js'
+import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
+import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
 import { ammoFor } from './PlayWeapons.js'
+import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
 import { ROD_COST } from './Fishing.js'
 import { NET_COST, jarsIn, sellJars } from './BugNet.js'
@@ -51,12 +69,50 @@ export const SHOP_ITEMS = [
   { id: 'medkit', cost: 40, health: 50 },
   { id: 'armor', cost: 75, armor: 50 },
   { id: 'ammobox', cost: 25, ammo: 60 },
+  // Stops a Blood Trail (BloodTrail.js) - Player 1's only (Player 2 doesn't bleed).
+  { id: 'bandage', cost: 15, item: 'bandage', p1Only: true },
+  // Thrown, leaves a fire pool (Molotov.js) - Player 1's only.
+  { id: 'molotov', cost: MOLOTOV_COST, item: 'molotov', p1Only: true },
+  // A Riot Shield: blocks bites from the front, click to shove (RiotShield.js) - Player 1's only.
+  { id: 'riotShield', cost: RIOT_COST, item: 'riotShield', p1Only: true },
+  // Thrown, a flash that stuns zombies (Flashbang.js) - Player 1's only.
+  { id: 'flashbang', cost: FLASH_COST, item: 'flashbang', p1Only: true },
+  // One magazine of fire bullets (FireRounds.js) - Player 1's only.
+  { id: 'fireRounds', cost: FIRE_ROUNDS_COST, item: 'fireRounds', p1Only: true },
+  // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.
+  { id: 'dualPistol', cost: DUAL_COST, dual: true, p1Only: true },
   // Goes in the inventory (PlayInventory ITEMS).
   { id: 'fishingRod', cost: ROD_COST, item: 'fishingRod' },
   // The Bug Net (BugNet.js) - Player 1's only (not Couch Co-op's shop).
   { id: 'bugNet', cost: NET_COST, item: 'bugNet', p1Only: true },
   // The Grappling Hook (Grapple.js).
   { id: 'grappleHook', cost: HOOK_COST, item: 'grappleHook' },
+  // Night Vision Goggles (NightVision.js) - Player 1's only.
+  { id: 'nightGoggles', cost: GOGGLES_COST, item: 'nightGoggles', p1Only: true },
+  // Frisbee for your pet to fetch (FrisbeeFetch.js) - Player 1's only.
+  { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
+  // A Magic 8-Ball to ask things (MagicEightBall.js) - Player 1's only.
+  { id: 'magic8Ball', cost: EIGHT_COST, item: 'magic8Ball', p1Only: true },
+  // A Yo-Yo to do tricks with (YoYo.js) - Player 1's only.
+  { id: 'yoyo', cost: YOYO_COST, item: 'yoyo', p1Only: true },
+  // A Kaleidoscope to look through (Kaleidoscope.js) - Player 1's only.
+  { id: 'kaleidoscope', cost: KALEIDO_COST, item: 'kaleidoscope', p1Only: true },
+  // A Sliding Puzzle to solve (SlidingPuzzle.js) - Player 1's only.
+  { id: 'slidePuzzle', cost: SLIDE_COST, item: 'slidePuzzle', p1Only: true },
+  // A Snow Globe to shake and set down (SnowGlobe.js) - Player 1's only.
+  { id: 'snowGlobe', cost: GLOBE_COST, item: 'snowGlobe', p1Only: true },
+  // A pack of Bubble Wrap sheets to pop (BubbleWrap.js) - Player 1's only.
+  { id: 'bubbleWrap', cost: WRAP_COST, item: 'bubbleWrap', n: WRAP_PACK, p1Only: true },
+  // A Harmonica to play (Harmonica.js) - Player 1's only.
+  { id: 'harmonica', cost: HARP_COST, item: 'harmonica', p1Only: true },
+  // A water bottle to flip (BottleFlip.js) - Player 1's only.
+  { id: 'bottleFlip', cost: BOTTLE_COST, item: 'bottleFlip', p1Only: true },
+  // A pack of Origami Paper to fold models from (Origami.js) - Player 1's only.
+  { id: 'origami', cost: ORI_COST, item: 'origami', n: ORI_PACK, p1Only: true },
+  // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.
+  { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
+  // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.
+  { id: 'marshmallow', cost: MALLOW_COST, item: 'marshmallow', n: MALLOW_PACK, p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [
@@ -260,8 +316,11 @@ export class PlayShop {
     }
     if (id === 'items') {
       for (const item of SHOP_ITEMS) {
+        // The Second Scrapper: not in party modes or ring games; once bought, Owned.
+        if (item.dual && !s.dual?.allowed) continue
+        const owned = item.dual && s.dual.owned
         const cost = this._price(item)
-        rows.push(row(t(`campItem_${item.id}`), t(`campItem_${item.id}_about`, { n: item.health || item.armor || ammoFor(s.weaponId, item.ammo) }), t('campBuy', { n: cost }), 'buy', item.id, iron || s.coins < cost))
+        rows.push(row(t(`campItem_${item.id}`), t(`campItem_${item.id}_about`, { n: item.health || item.armor || ammoFor(s.weaponId, item.ammo) }), owned ? t('dualOwned') : t('campBuy', { n: cost }), 'buy', item.id, iron || owned || s.coins < cost))
       }
       // Bug Jars from the Bug Net (BugNet.js) are sold here (Iron Mode too).
       const jars = jarsIn(s.inv)
@@ -473,13 +532,21 @@ export class PlayShop {
     if (act === 'buy') {
       const item = SHOP_ITEMS.find((i) => i.id === id)
       if (!item || s.coins < this._price(item)) return
+      if (item.dual && (s.dual?.owned || !s.dual?.allowed)) return
       s.coins -= this._price(item)
       try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
       if (item.health) s.health = Math.min(s.maxHealth, s.health + item.health)
+      // The Med Kit stops a Blood Trail too (BloodTrail.js).
+      if (item.health) s.trail?.stop()
       if (item.armor) s.armor = Math.min(100, s.armor + item.armor)
       // Ammo in the picked gun's own amounts (PlayWeapons.ammoFor).
       if (item.ammo) s.reserve += ammoFor(s.weaponId, item.ammo)
-      if (item.item && s.inv?.add({ kind: 'item', id: item.item, n: 1 })) {
+      if (item.dual) {
+        s.dual.give()
+        s._coinStat?.('campOut', 'items', this._price(item))
+        s.firstSteps?.done('shop')
+      }
+      if (item.item && s.inv?.add({ kind: 'item', id: item.item, n: item.n || 1 })) {
         // No room: the coins back.
         s.coins += this._price(item)
         s._message(t('invFull'))

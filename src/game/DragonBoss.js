@@ -54,7 +54,7 @@ export class DragonBoss {
 
   possible() {
     const s = this.s
-    return !this.d && s.wave >= FROM_WAVE && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !this.d && !s.titan?.d && s.wave >= FROM_WAVE && !s.td && !s.escape && !s.party && !s.moon?.on
   }
 
   // The world event: the dragon comes. -> a run, or null. `at`: its lair

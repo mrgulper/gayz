@@ -18,7 +18,8 @@
 // burn     seconds a zombie keeps burning after the Flamethrower hits it
 // pierce   zombies one shot goes through (Crossbow bolt, AWP round)
 // slow     seconds a Void Ripper hit slows a zombie down
-// cleave   zombies one Tomahawk swing can hit at once
+// cleave   zombies one Tomahawk swing (or Chainsaw tick) can hit at once
+// saw      the Chainsaw: loud, never thrown
 // fuel     shows a fuel tank instead of bullets (mag = one tank)
 // scope    aiming looks through a scope zoomed this many times
 //          (BuildTryMode._updateScope)
@@ -29,6 +30,8 @@
 // Ammo is what the real gun holds and what someone would carry for it
 // (2026-10-30, Gaymi: "make the ammo based on how much ammo they would
 // actually have irl") - the comment above each gun says which real gun.
+import { ownsShopCosmetic } from './Cosmetics.js'
+
 export const HEAVY = 0.85
 export const PLAY_WEAPONS = {
   // Havoc - an AK-47: 30-round magazine, a soldier carries 7 (210 spare)
@@ -62,6 +65,36 @@ export const PLAY_WEAPONS = {
   // Cleaver - a tomahawk. Slower than the knife but hits harder and
   // reaches a little further.
   tomahawk: { damage: 120, rate: 0.7, auto: true, mag: Infinity, reserve: Infinity, reload: 0, range: 3, melee: true, cleave: 3 },
+  // Boomerang - made up, a carved wooden one (2026-11-29, Deathmatch nine
+  // ideas batch 6). Every click throws it (never swung): it flies out,
+  // turns and comes back to your hand, hitting what it passes on the way
+  // out and on the way back (PlayThrow.js, `boomerang`). Bought once in
+  // Shop > Weapons (SHOP_WEAPONS) or grabbed from a Deathmatch pickup.
+  // Damage is a guess.
+  boomerang: { damage: 50, rate: 0.3, auto: true, mag: Infinity, reserve: Infinity, reload: 0, range: 3, melee: true, boomerang: true },
+  // Slingshot - made up, a wooden Y with a rubber band (2026-11-29, ten
+  // ideas batch 2). A free starter: weak, about one shot a second, never
+  // runs out. Each shot is a real pebble (PlayThrow.pebble): it flies in
+  // an arc, bounces off blocks up to 3 times and knocks a zombie it hits
+  // well back. Not a melee weapon. Damage and rate are guesses.
+  slingshot: { damage: 18, rate: 0.9, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 40, sling: true },
+  // Bow - a wooden recurve bow (2026-12-02, idea list "Archery / Bow"). A
+  // free starter. Hold fire to pull the string back, let go to shoot
+  // (PlayBow.js): a longer pull flies faster and hits harder. Each arrow is
+  // real (PlayThrow.arrow) and sticks where it lands - walk over it to get
+  // it back. One arrow on the string, a quiver of 24. Numbers are guesses.
+  bow: { damage: 80, rate: 0.3, auto: false, mag: 1, reserve: 24, reload: 0.35, range: 60, bow: true },
+  // Lasso - a rope loop (2026-11-29, ten ideas batch 4). A free starter:
+  // no damage. A click throws the loop (PlayLasso.js): a zombie it catches
+  // is tangled, dragged as you walk, and yanked in on the next click; an
+  // animal it catches is caught like with a Catch Trap. Never players.
+  // Chainsaw - made up, an orange petrol saw (2026-12-05, ninth idea list
+  // #2). Hold fire to keep cutting: every tick hits up to `cleave` zombies
+  // in front of you. Runs on fuel like the Flamethrower (one tank is ~10 s
+  // of cutting) and is LOUD (LoudGuns.js) - zombies hear it. Bought once
+  // in Shop > Weapons. Numbers are guesses.
+  chainsaw: { damage: 16, rate: 0.1, auto: true, mag: 100, reserve: 300, reload: 2.5, range: 2.4, melee: true, saw: true, cleave: 4, fuel: true },
+  lasso: { damage: 0, rate: 0.5, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 16, lasso: true },
 }
 
 // Picked when nothing has been chosen yet (and for the Map Editor's own
@@ -73,7 +106,13 @@ export const DEFAULT_PLAY_WEAPON = 'rifle'
 // Coming Soon tag in the weapon picker and Inventory > Weapons, and can't
 // be picked, switched to or brought back by a saved game.
 export const COMING_SOON_WEAPONS = new Set(['crossbow', 'launcher', 'minigun', 'suppressedsmg', 'revolver'])
-export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id)
+// Weapons bought in Shop > Weapons (ShopWeapons.js) with coins: id ->
+// price (a guess). Owned ones live in game.shopCosmetics like every other
+// Shop buy (so Cloud Save carries them). Until bought they show locked
+// with an "In the Shop" tag in the weapon picker and Inventory > Weapons.
+export const SHOP_WEAPONS = { boomerang: 15000, chainsaw: 8000 }
+export const ownsWeapon = (id) => !(id in SHOP_WEAPONS) || ownsShopCosmetic(id)
+export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id) && ownsWeapon(id)
 
 // Ammo pickups (chests, the Trader's ammo box) are written for the rifle's
 // spare rounds; other guns get the same share of their own reserve.

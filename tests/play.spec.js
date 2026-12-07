@@ -72,6 +72,8 @@ test('Play mode spawns zombie waves that reach you and can be shot', async ({ pa
     const reserve = s.reserve
     out.chest = s.useChest(2, 0, 1) && s.reserve === reserve + 60
     out.chestOnce = s.useChest(2, 0, 1) && s.reserve === reserve + 60
+    // Down, Not Out already used this wave, so this hit kills.
+    if (s.downed) s.downed._usedWave = s.wave
     s.health = 5
     s._hurtPlayer(10)
     // (The death replay plays first - skipped here, DeathReplay.js.)
@@ -281,7 +283,8 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     const pick = document.getElementById('play-weapon-pick')
     const out = {
       pickerShown: getComputedStyle(pick).display !== 'none',
-      // Coming Soon guns (COMING_SOON_WEAPONS) are shown but can't be picked.
+      // Coming Soon guns (COMING_SOON_WEAPONS) and the Boomerang (Shop >
+      // Weapons, not bought) are shown but can't be picked.
       cards: pick.querySelectorAll('[data-play-weapon]').length,
       soon: pick.querySelectorAll('.pwp-soon[disabled]').length,
       waitsForPick: s._picking === true,
@@ -315,7 +318,303 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
     s.zombies = s.zombies.filter((z) => z !== fake)
     return out
   })
-  expect(r).toEqual({ pickerShown: true, cards: 10, soon: 5, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+  expect(r).toEqual({ pickerShown: true, cards: 13, soon: 7, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
+})
+
+// Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each
+// shot is a real pebble (PlayThrow.pebble) that flies, knocks a zombie well
+// back, and bounces off blocks.
+test('the Slingshot is free, shoots pebbles that knock zombies back and bounce', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const pick = document.getElementById('play-weapon-pick')
+    const card = pick.querySelector('[data-play-weapon="slingshot"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    out.infinite = !Number.isFinite(s.mag)
+    // A zombie four blocks straight ahead.
+    const B = s.B
+    const cam = bm.camera
+    bm._pitch = 0
+    bm.tryMode.update(0.05, new Set())
+    cam.updateMatrixWorld()
+    const dir = cam.getWorldDirection(cam.position.clone())
+    dir.y = 0
+    dir.normalize()
+    const fake = { x: cam.position.x / B + dir.x * 4, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 4, size: 1, health: 100000, maxHealth: 100000, vx: 0, vz: 0 }
+    s.zombies.push(fake)
+    s._nextShotAt = 0
+    out.fired = s.tryFire() && s.shoot()
+    out.inAir = s.throws.list.filter((t) => t.peb).length
+    // The hand keeps the slingshot.
+    out.handKept = bm.tryMode._gun ? bm.tryMode._gun.visible : true
+    for (let i = 0; i < 20 && s.throws.list.some((t) => t.peb); i++) s.throws.update(0.03)
+    out.hit = fake.health < 100000
+    out.knock = Math.hypot(fake.vx, fake.vz) > 9
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // A pebble thrown at a stone block high in the sky bounces back.
+    const p = bm.tryMode.pos
+    const bx = Math.floor(p.x) + 3
+    const by = 200
+    const bz = Math.floor(p.z)
+    bm.placeBlock(bx, by, bz, 'stone')
+    const t = { group: new bm.scene.constructor(), pos: cam.position.clone().set((bx - 2) * B, (by + 0.5) * B, (bz + 0.5) * B), vel: cam.position.clone().set(30 * B, 0, 0), life: 0, stuck: 0, damage: 1, peb: { bounces: 0 } }
+    s.throws.list.push(t)
+    for (let i = 0; i < 10 && !t.peb.bounces; i++) s.throws.update(0.03)
+    out.bounced = t.peb.bounces === 1 && t.vel.x < 0
+    s.throws.clear()
+    bm.removeBlock?.(bx, by, bz)
+    return out
+  })
+  expect(r).toEqual({ pickable: true, weapon: 'slingshot', infinite: true, fired: true, inAir: 1, handKept: true, hit: true, knock: true, bounced: true })
+})
+
+// Bow (2026-12-02, idea list "Archery / Bow"): a free starter weapon. Hold
+// fire to pull (PlayBow.js), let go to shoot a real arrow (PlayThrow.arrow)
+// that hits harder after a full pull, sticks in blocks and can be picked
+// back up.
+test('the Bow is free, pulls back, shoots arrows that stick and can be picked up', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const pick = document.getElementById('play-weapon-pick')
+    const card = pick.querySelector('[data-play-weapon="bow"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    const B = s.B
+    const cam = bm.camera
+    bm._pitch = 0
+    bm.tryMode.update(0.05, new Set())
+    cam.updateMatrixWorld()
+    const dir = cam.getWorldDirection(cam.position.clone())
+    dir.y = 0
+    dir.normalize()
+    const fake = { x: cam.position.x / B + dir.x * 5, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 5, size: 1, health: 100000, maxHealth: 100000, vx: 0, vz: 0 }
+    s.zombies.push(fake)
+    s._nextShotAt = 0
+    s._reloadLeft = 0
+    const mag0 = s.mag
+    const reserve0 = s.reserve
+    // Hold fire: nothing flies yet, the pull grows to full.
+    bm._fireHeld = true
+    bm.tryMode.fire()
+    out.drawing = s.bow.drawing
+    for (let i = 0; i < 12; i++) s.bow.update(0.1)
+    out.full = s.bow.pull === 1
+    out.noneYet = s.throws.list.filter((t) => t.arr).length === 0
+    out.bar = document.getElementById('bow-pull')?.style.display === 'block'
+    // Let go: one arrow flies and the arrow on the string is used.
+    bm._fireHeld = false
+    s.bow.update(0.02)
+    out.inAir = s.throws.list.filter((t) => t.arr).length
+    out.used = s.mag === mag0 - 1
+    for (let i = 0; i < 20 && s.throws.list.some((t) => t.arr); i++) s.throws.update(0.03)
+    out.hit = 100000 - fake.health >= 70
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // An arrow at a stone block high in the sky sticks in it...
+    const p = bm.tryMode.pos
+    const bx = Math.floor(p.x) + 3
+    const by = 200
+    const bz = Math.floor(p.z)
+    bm.placeBlock(bx, by, bz, 'stone')
+    const t = { group: new bm.scene.constructor(), pos: cam.position.clone().set((bx - 2) * B, (by + 0.5) * B, (bz + 0.5) * B), vel: cam.position.clone().set(30 * B, 0, 0), life: 0, stuck: 0, damage: 1, arr: { stuck: false } }
+    s.throws.list.push(t)
+    for (let i = 0; i < 10 && !t.arr.stuck; i++) s.throws.update(0.03)
+    out.stuck = t.arr.stuck
+    // ...and walking up to it gives it back.
+    const before = s.reserve
+    const old = { x: p.x, y: p.y, z: p.z }
+    p.x = t.pos.x / B
+    p.y = t.pos.y / B - 0.9
+    p.z = t.pos.z / B
+    s.throws.update(0.03)
+    out.pickedUp = s.reserve === before + 1 && !s.throws.list.includes(t)
+    p.x = old.x
+    p.y = old.y
+    p.z = old.z
+    out.reserveOk = reserve0 > 0
+    s.throws.clear()
+    bm.removeBlock?.(bx, by, bz)
+    return out
+  })
+  expect(r).toEqual({ pickable: true, weapon: 'bow', drawing: true, full: true, noneYet: true, bar: true, inAir: 1, used: true, hit: true, stuck: true, pickedUp: true, reserveOk: true })
+})
+
+// Lasso (2026-11-29, ten ideas batch 4): a free starter. Its loop ropes a
+// zombie (tangled, dragged after you, yanked in + dazed on the next
+// click), slips off a boss, and catches an animal like a Catch Trap.
+test('the Lasso ropes, drags and yanks zombies and catches animals', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const card = document.querySelector('#play-weapon-pick [data-play-weapon="lasso"]')
+    const out = { pickable: !!card && !card.disabled }
+    card.click()
+    out.weapon = s.weaponId
+    const B = s.B
+    const cam = bm.camera
+    // A zombie four blocks straight ahead.
+    const ahead = (extra = {}) => {
+      bm._pitch = 0
+      bm.tryMode.update(0.05, new Set())
+      cam.updateMatrixWorld()
+      const dir = cam.getWorldDirection(cam.position.clone())
+      dir.y = 0
+      dir.normalize()
+      const z = { id: 990001 + s.zombies.length, x: cam.position.x / B + dir.x * 4, y: cam.position.y / B - 1.4, z: cam.position.z / B + dir.z * 4, size: 1, health: 100, maxHealth: 100, vx: 0, vz: 0, ...extra }
+      s.zombies.push(z)
+      return z
+    }
+    const throwAt = () => {
+      s._nextShotAt = 0
+      const ok = s.tryFire() && s.shoot()
+      for (let i = 0; i < 20 && s.lasso.loop; i++) s.lasso.update(0.03)
+      return ok
+    }
+    const fake = ahead()
+    out.thrown = throwAt()
+    out.roped = !!fake.roped && s.lasso.held?.z === fake
+    out.rope = !!s.lasso._rope?.parent
+    // Walk well away: the rope drags it after you.
+    const me = s.bodyPos()
+    const saved = me.clone()
+    me.x = fake.x + 10
+    me.z = fake.z
+    s.lasso.steer(fake, 0.05)
+    out.dragged = fake.vx > 5
+    me.copy(saved)
+    // Fire again: yanked in, then dazed.
+    s._nextShotAt = 0
+    s.tryFire() && s.shoot()
+    out.yanking = fake.roped?.yank > 0 && !s.lasso.held
+    for (let i = 0; i < 30 && fake.roped; i++) {
+      s.lasso.steer(fake, 0.05)
+      fake.x += fake.vx * 0.05
+      fake.z += fake.vz * 0.05
+    }
+    out.dazed = !fake.roped && fake.frozen > 0 && Math.hypot(me.x - fake.x, me.z - fake.z) < 2
+    s.zombies = s.zombies.filter((z) => z !== fake)
+    // A boss: the rope slips straight off.
+    const boss = ahead({ boss: true })
+    throwAt()
+    out.bossSlips = !boss.roped && !s.lasso.held
+    s.zombies = s.zombies.filter((z) => z !== boss)
+    // An animal: caught like with a Catch Trap.
+    const a = s.animals.placeAt({ kind: 'pig', x: me.x + 3, y: me.y, z: me.z })
+    const caught0 = s.stats.caught || 0
+    const onRay = s.animals._onRay
+    const rnd = Math.random
+    s.animals._onRay = () => a
+    Math.random = () => 0
+    s.lasso.loop = null
+    throwAt()
+    Math.random = rnd
+    s.animals._onRay = onRay
+    out.animal = !!a && (s.stats.caught || 0) === caught0 + 1 && !s.animals.list.includes(a)
+    s.lasso.clear()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(k === 'weapon' ? v : true)
+  expect(r.weapon).toBe('lasso')
+})
+
+// Scout Drone (2026-11-29, ten ideas batch 6): L sends your view up into a
+// drone. It flies (not through blocks, on a leash), your body stays and
+// zombies still go for it, no shooting; it marks zombies + loot, zombies
+// knock it down, the battery runs out and charges back.
+test('the Scout Drone flies, marks zombies, gets knocked down and runs flat', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    document.querySelector('#play-weapon-pick [data-play-weapon]')?.click()
+    // Waves off: only our own zombies.
+    s.zombies.length = 0
+    const d = s.drone
+    const out = {}
+    const body = bm.tryMode.pos.clone()
+    s.onKeyDown('KeyL')
+    out.up = d.active && !!document.querySelector('#drone-hud') && document.querySelector('#drone-hud').style.display !== 'none'
+    // Fly forward (up first, clear of the ground) for a game second.
+    bm._yaw = 0
+    bm._pitch = 0
+    const start = d.pos.clone()
+    bm._keys.add('Space')
+    for (let i = 0; i < 10; i++) bm.update(0.05)
+    bm._keys.delete('Space')
+    bm._keys.add('KeyW')
+    for (let i = 0; i < 20; i++) bm.update(0.05)
+    bm._keys.delete('KeyW')
+    out.moved = d.pos.distanceTo(start) > 2
+    out.camInDrone = Math.abs(bm.camera.position.x / s.B - d.pos.x) < 0.01 && Math.abs(bm.camera.position.z / s.B - d.pos.z) < 0.01
+    out.bodyStays = Math.hypot(bm.tryMode.pos.x - body.x, bm.tryMode.pos.z - body.z) < 0.3
+    out.zombiesSeeBody = s.bodyPos() === bm.tryMode.pos
+    s._nextShotAt = 0
+    out.noShooting = s.tryFire() === false
+    // On a leash: flying on and on stops at 40 blocks.
+    d._vel.set(0, 0, 0)
+    const sky = d.pos.clone()
+    bm._keys.add('KeyW')
+    for (let i = 0; i < 140; i++) d.update(0.05, bm._keys)
+    bm._keys.delete('KeyW')
+    out.leash = d.active && d.pos.distanceTo(bm.tryMode.pos) <= 40.01 && d.pos.distanceTo(sky) > 3
+    // A zombie near it gets marked.
+    const zm = { id: 990201, x: d.pos.x + 6, y: d.pos.y - 1, z: d.pos.z, size: 1, health: 100, maxHealth: 100, vx: 0, vz: 0, group: { visible: true } }
+    s.zombies.push(zm)
+    d._scanIn = 0
+    d.update(0.05, new Set())
+    d.tick(0.05)
+    out.marked = d.shown >= 1 && d._marks.has(zm)
+    // Zombies right under it swat it: three hits and it's down.
+    zm.x = d.pos.x
+    zm.z = d.pos.z
+    zm.y = d.pos.y - 1.5
+    for (let i = 0; i < 3 && d.active; i++) {
+      d._hitCool = 0
+      d.pos.set(zm.x, zm.y + 1.5, zm.z)
+      d._swats(0.05)
+    }
+    out.down = !d.active && d.battery === 0
+    out.camBack = Math.abs(bm.camera.position.x / s.B - bm.tryMode.pos.x) < 0.01
+    // The marker stays after landing.
+    d.tick(0.05)
+    out.markStays = d.shown >= 1
+    // Empty: can't go up until it charges.
+    d.toggle()
+    out.lowBlocked = !d.active
+    d.tick(0.1)
+    for (let i = 0; i < 400; i++) d.tick(0.1)
+    out.charged = d.battery === 1
+    // A full battery runs flat in the air.
+    d.toggle()
+    out.upAgain = d.active
+    d.battery = 0.001
+    d.update(0.1, new Set())
+    out.flat = !d.active
+    s.zombies.length = 0
+    d.clear()
+    out.cleared = d.shown === 0 && d.battery === 1
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
 
 test('View Distance hides far chunks and zombies are drawn in one batch', async ({ page }) => {
@@ -559,7 +858,7 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       g.controlsGrid.querySelector(`[data-action="${action}"]`).click()
       window.dispatchEvent(new KeyboardEvent('keydown', { code, bubbles: true }))
     }
-    rebind('moveForward', 'KeyH')
+    rebind('moveForward', 'Semicolon')
     await g._enterBuildMode()
     const bm = g.buildMode
     bm.toggleTryMode()
@@ -572,14 +871,14 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
       return Math.hypot(bm.tryMode.vel.x, bm.tryMode.vel.z)
     }
     const withW = speedWith('KeyW')
-    const withI = speedWith('KeyH')
+    const withI = speedWith('Semicolon')
     const withArrow = speedWith('ArrowUp')
     bm.toggleTryMode()
     g._exitBuildMode()
     rebind('moveForward', 'KeyW')
     return { ids, withW, withI, withArrow }
   })
-  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip'])
+  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator', 'drone', 'flashlight', 'bandage', 'nightVision'])
   // W no longer walks (a tiny slide on uneven ground is fine; walking is ~4).
   expect(result.withW).toBeLessThan(0.5)
   expect(result.withI).toBeGreaterThan(2)
@@ -1416,6 +1715,8 @@ test('first game, hit feedback, sun kills, next unlock, auto graphics', async ({
     for (let i = 0; i < 45; i++) g._updateEditorResScale(40, (now += 500))
     out.pickedStays = g.settings.graphicsLevel
     // You Died: the next hat or cape.
+    // Down, Not Out already used this wave, so this hit kills.
+    if (s.downed) s.downed._usedWave = s.wave
     s.health = 1
     s._hurtPlayer(50)
     out.unlock = document.getElementById('build-play-over-unlock').textContent
@@ -1476,9 +1777,28 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     out.afterHint = msg.textContent
     for (let i = 0; i < 45; i++) s.update(0.05)
     out.second = msg.textContent
+    // Waiting messages that went stale are dropped, not shown late:
+    // one that waited too long, and one whose moment passed.
+    msg.textContent = ''
+    s._msgLeft = 0
+    s._msgQueue.length = 0
+    const busy = (secs) => { for (let i = 0; i < secs * 20; i++) { s.onboard._hintLeft = 5; s.update(0.05) } }
+    s.onboard._hintShown = true
+    s.onboard._hintLeft = 5
+    s._message('old news', 2)
+    busy(6)
+    let passed = false
+    s._message('moment passed', 2, () => passed)
+    busy(3)
+    out.staleWaiting = s._msgQueue.map((m) => m[0]).filter((m) => ['old news', 'moment passed'].includes(m))
+    passed = true
+    s.onboard._hintLeft = 0.01
+    for (let i = 0; i < 10; i++) s.update(0.05)
+    out.stale = { shownLate: ['old news', 'moment passed'].includes(msg.textContent), waiting: s._msgQueue.filter((m) => ['old news', 'moment passed'].includes(m[0])).length }
     // Wave 1: plain, common zombies only.
+    const old = new Set(s.zombies)
     for (let i = 0; i < 30; i++) s._spawnZombie(s._spawnSpots())
-    out.gentle = s.zombies.filter((z) => !z.boss).every((z) => !z.monster && (z.tier === undefined || z.tier === 'common'))
+    out.gentle = s.zombies.filter((z) => !old.has(z) && !z.boss).every((z) => !z.monster && (z.tier === undefined || z.tier === 'common'))
     // The lag popup waits during wave 1.
     out.lagWaits = g.lagWarning._shouldMeasure(performance.now() + 1e7) === false
     // Next up: hidden in wave 1, steps still count.
@@ -1503,6 +1823,8 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     queued: { busy: true, shownNow: '', waiting: ['one', 'two'] },
     afterHint: 'one',
     second: 'two',
+    staleWaiting: ['moment passed'],
+    stale: { shownLate: false, waiting: 0 },
     gentle: true,
     lagWaits: true,
     pillWave1: '',
@@ -1878,8 +2200,10 @@ test('Clip Maker 3: Speed, slow-mo GIF and video, Replay Clip camera angles and 
     const fz = -Math.cos(rp._camYaw)
     out.side = Math.round(((cam.position.x - cx.x) * -fz + (cam.position.z - cx.z) * fx) / B)
     restore()
-    // Skip ahead to the end so the slow test machine doesn't wait.
-    rp._t = rp._len - 0.05
+    // Skip ahead near the end so the slow test machine doesn't wait - but
+    // leave 1.5 s: at CI's 2-3 fps the last 0.05 s was a frame or none, the
+    // video came out empty and no file was saved (failed on CI 2026-12-01).
+    rp._t = rp._len - 1.5
     return out
   })
   expect(r1).toMatchObject({ menu: true, active: true, recorded: 6, cls: true, pauseHidden: 'hidden', cancel: 'Cancel', side: 5 })
@@ -2405,6 +2729,82 @@ test('Photo Mode zoom and tilt: wheel, sliders, Q / E, Reset, back to normal on 
   })
 })
 
+// Photo Safari (2026-12-02): animals in a Photo Mode picture get 1-3 stars
+// and fill the Safari Book (first page of a kind = coins by rarity).
+test('Photo Safari: an animal in a photo fills the Safari Book with stars and coins', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__testNoDraw = true
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    const saf = bm.spectate.safari
+    const L = saf.lib
+    localStorage.removeItem(L.SAFARI_KEY)
+    bm.spectate.enter({ photo: true })
+    s.animals.clear()
+    // High in the open sky, looking straight ahead (-z), nothing in the way.
+    const B = s.B
+    const cam = bm.camera
+    const me = bm.tryMode.pos
+    cam.position.set(me.x * B, (me.y + 60) * B, me.z * B)
+    cam.rotation.set(0, 0, 0)
+    cam.updateMatrixWorld()
+    const put = (a, dist, side = 0) => {
+      a.group.position.set(cam.position.x + side * B, cam.position.y, cam.position.z - dist * B)
+      a.group.rotation.y = Math.PI / 2
+      a.group.updateMatrixWorld(true)
+      // Its middle level with the camera.
+      const box = new L.Box3().setFromObject(a.group)
+      a.group.position.y -= (box.min.y + box.max.y) / 2 - cam.position.y
+      a.group.updateMatrixWorld(true)
+    }
+    const cow = s.animals.spawn('cow', me.x, me.y + 60, me.z)
+    put(cow, 2.5)
+    const coins0 = g.coins || 0
+    bm.spectate._safariNote()
+    const out = {
+      first: saf.last.map((x) => `${x.kind}:${x.stars}:${x.why}`).join(','),
+      paid: (g.coins || 0) - coins0 === L.PAGE_COINS[L.rarityOfKind('cow')],
+      note: document.querySelector('#play-photo-safari p.new') !== null,
+      saved: JSON.parse(localStorage.getItem(L.SAFARI_KEY)).cow,
+    }
+    // The same picture again: already in the book, no coins.
+    const coins1 = g.coins
+    bm.spectate._safariNote()
+    out.again = g.coins === coins1 && document.querySelector('#play-photo-safari p.new') === null
+    // Far away: too small to count.
+    put(cow, 50)
+    bm.spectate._safariNote()
+    out.far = saf.last.map((x) => `${x.stars}:${x.why}`).join(',')
+    // Behind the camera: not in the picture at all.
+    put(cow, -4)
+    bm.spectate._safariNote()
+    out.behind = saf.last.length
+    // The star rules.
+    out.rules = [L.starsFor(0.02, 0), L.starsFor(0.1, 0), L.starsFor(0.5, 0.8), L.starsFor(0.5, 0.1)].join('')
+    // The book: the cow's page found with 3 stars, the rest dark.
+    document.getElementById('play-photo-book').click()
+    const page = document.querySelector('#camp-screen .saf-page[data-kind="cow"]')
+    out.book = !!page && page.classList.contains('found') && page.querySelector('b').textContent === '★★★'
+    out.pages = document.querySelectorAll('#camp-screen .saf-page').length > 100 && document.querySelectorAll('#camp-screen .saf-page.found').length === 1
+    out.visible = getComputedStyle(document.getElementById('camp-screen')).visibility === 'visible' && document.getElementById('camp-screen').offsetWidth > 100
+    document.querySelector('#camp-screen .camp-screen-x').click()
+    // A broken or made-up save counts for nothing.
+    localStorage.setItem(L.SAFARI_KEY, JSON.stringify({ cow: 9, dragonQueen: 3, pig: 2 }))
+    out.clean = JSON.stringify(Object.fromEntries(L.loadSafari()))
+    localStorage.removeItem(L.SAFARI_KEY)
+    bm.spectate.exit()
+    return out
+  })
+  expect(r).toEqual({
+    first: 'cow:3:ok', paid: true, note: true, saved: 3, again: true,
+    far: '0:far', behind: 0, rules: '0123', book: true, pages: true, visible: true, clean: '{"pig":2}',
+  })
+})
+
 // The Sky picker (2026-11-27): a row of skies for the shot, only on this
 // screen; the real sky comes back when Photo Mode closes.
 test('Photo Mode Sky picker: presets, Blood Moon, Custom, real sky back on exit', async ({ page }) => {
@@ -2511,4 +2911,81 @@ test('Training Ground: coins per step, skip carries you on, no events or chat', 
   expect(r.end.text).toContain('25')
   expect(r.end.text).toContain('75')
   expect(r.end.best).not.toContain('waves')
+})
+
+// 2026-12-03: Dual Pistols (DualPistols.js) - a Second Scrapper from the
+// Shop (or a Loot Chest) puts a pistol in each hand while you hold the
+// Scrapper: double magazine, faster fire, shots alternate hands, no aiming.
+test('Dual Pistols: Second Scrapper gives a pistol per hand', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 30, 'zombiespawner')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('pistol')
+    else s._equipWeapon('pistol')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    s.ring = null
+    s.cfg.ironMode = false
+    const out = {}
+    tm.updateHands(1 / 30)
+    out.before = { mag: s.magSize(), rate: s.weapon.rate, gun2: !!tm._gun2 }
+    // The Shop sells it once.
+    s.coins = 1000
+    s.shop._act('buy', 'dualPistol')
+    const coinsAfter = s.coins
+    s.shop._act('buy', 'dualPistol')
+    out.bought = { owned: s.dual.owned, once: s.coins === coinsAfter, mag: s.mag }
+    tm.updateHands(1 / 30)
+    out.after = { on: s.dual.on, mag: s.magSize(), rate: s.weapon.rate, gun2: !!tm._gun2, arms: tm._armSpots.length }
+    // No aiming down sights with two guns.
+    tm.setAim(true)
+    out.aim = { aiming: tm.aiming, zooms: tm.aimZooms() }
+    // Shots alternate hands.
+    const hands = []
+    for (let i = 0; i < 4; i++) {
+      hands.push(s.dual.left ? 'L' : 'R')
+      s._nextShotAt = 0
+      tm.fire()
+    }
+    out.hands = hands.join('')
+    out.magLeft = s.mag
+    // Another gun: one in the hand again; back to the Scrapper: two.
+    s._equipWeapon('rifle')
+    tm.updateHands(1 / 30)
+    out.rifle = { on: s.dual.on, gun2: !!tm._gun2, aims: (tm.setAim(true), tm.aiming) }
+    tm.setAim(false)
+    s._equipWeapon('pistol')
+    tm.updateHands(1 / 30)
+    out.back = !!tm._gun2
+    // Saved games keep it.
+    s.fromMenu = true
+    out.saved = s.saveRun() !== false && s.constructor.savedRun()?.dual === true
+    s.fromMenu = false
+    s.constructor.clearSavedRun()
+    // A new game starts with one.
+    s.stop()
+    s.dual.clear()
+    out.cleared = s.dual.owned
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.before, JSON.stringify(r)).toEqual({ mag: 7, rate: 0.22, gun2: false })
+  expect(r.bought, JSON.stringify(r)).toEqual({ owned: true, once: true, mag: 14 })
+  expect(r.after, JSON.stringify(r)).toEqual({ on: true, mag: 14, rate: 0.13, gun2: true, arms: 2 })
+  expect(r.aim, JSON.stringify(r)).toEqual({ aiming: false, zooms: false })
+  expect(r.hands, JSON.stringify(r)).toBe('RLRL')
+  expect(r.magLeft, JSON.stringify(r)).toBe(10)
+  expect(r.rifle, JSON.stringify(r)).toEqual({ on: false, gun2: false, aims: true })
+  expect(r.back, JSON.stringify(r)).toBe(true)
+  expect(r.saved, JSON.stringify(r)).toBe(true)
+  expect(r.cleared, JSON.stringify(r)).toBe(false)
 })

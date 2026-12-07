@@ -12,8 +12,11 @@
 // tips nose-first and crashes, spilling LOOT and BLIMP_COINS coins where
 // it hits. After BLIMP_LIFE seconds an unbeaten blimp floats away.
 //
-// Only alone or as a server's host (the others see the zombies it drops,
-// not the blimp - like the UFO). Meshes only, never a light.
+// On a server (2026-12-06) the host runs it; everyone else sees a copy
+// (snapshot() -> applySnapshot()) flying the same circle and dropping the
+// same parachutes (only the host's land as zombies). Their shots hurt the
+// host's balloon (a hit `x5`), and when it crashes everyone gets the loot
+// and coins where it hits. Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -49,6 +52,78 @@ export class ZombieBlimp {
   possible() {
     const s = this.s
     return !this.b && !s.td && !s.escape && !s.party && !s.moon?.on
+  }
+
+  // --- on a server ---
+
+  // The host's blimp for the others (PlayNet, `blimp`).
+  snapshot() {
+    const b = this.b
+    if (!b || this.mirror) return null
+    return { cx: +b.cx.toFixed(2), cz: +b.cz.toFixed(2), y: +b.y.toFixed(2), a: +b.a.toFixed(3), hp: Math.max(0, Math.round(b.hp)), d: b.drops, f: b.falling ? 1 : 0, l: b.leaving ? 1 : 0 }
+  }
+
+  // Everyone else: a copy of the host's (null: it's gone).
+  applySnapshot(n) {
+    if (!n) {
+      this._gone = false
+      // A falling copy lands on its own (loot and coins here too).
+      if (this.mirror && this.b && !this.b.falling) this.clear()
+      return
+    }
+    if (this.b && !this.mirror) return
+    // My copy already crashed or flew off: wait for the host's to go too.
+    if (this._gone) return
+    if (!this.b) {
+      this.mirror = true
+      this.b = { cx: n.cx, cz: n.cz, y: n.y, a: n.a, hp: n.hp, left: Infinity, dropIn: Infinity, tauntIn: 1.5, drops: n.d, falling: false, vy: 0, x: n.cx, z: n.cz, leaving: false, flash: 0, taunt: -1 }
+      this._build()
+      this.s._message(t('blimpComing'), 4)
+      try { audioEngine.playSpecial?.('siren') } catch { /* no audio */ }
+    }
+    const b = this.b
+    if (b.falling) return
+    b.netA = n.a
+    b.hp = Math.min(b.hp, n.hp)
+    // The host's dropped another: the same parachute here (no zombie -
+    // the host's lands and comes over with the others).
+    while (b.drops < n.d) {
+      b.drops++
+      this._dropChute(b.x, b.y - 3.5, b.z)
+    }
+    if (n.l && !b.leaving) {
+      b.leaving = true
+      this.s._message(t('blimpLeaves'), 3)
+    }
+    if (n.f) this._down()
+  }
+
+  // A copy's frame (BuildSurvival.update - the host's runs as an event).
+  mirrorUpdate(dt) {
+    const b = this.b
+    if (!this.mirror) return
+    // The host left and it's me now: this copy goes (the events start over).
+    if (this.s.net?.isHost) return this.clear()
+    if (!b) {
+      this._updateChutes(dt)
+      return
+    }
+    // Catch up with the host's place round the circle.
+    if (b.netA !== undefined && !b.leaving) {
+      const gap = b.netA - b.a
+      if (Math.abs(gap) > 1) b.a = b.netA
+      else b.a += gap * Math.min(1, dt * 2)
+    }
+    if (!this.update(dt)) this._gone = true
+  }
+
+  // Another player's shot (host only).
+  remoteHit(h) {
+    const b = this.b
+    if (!b || b.falling || this.mirror) return
+    b.hp -= Number(h.dmg) || 0
+    b.flash = 0.1
+    if (b.hp <= 0) this._down()
   }
 
   // The world event. -> a run, or null.
@@ -135,7 +210,8 @@ export class ZombieBlimp {
       b.z += Math.cos(heading) * LEAVE_SPEED * dt
       b.y += dt * 1.5
       if (Math.hypot(b.x - b.cx, b.z - b.cz) > 120) {
-        this.clear()
+        if (this.mirror) this._removeBlimp()
+        else this.clear()
         return false
       }
     } else {
@@ -183,12 +259,18 @@ export class ZombieBlimp {
     b.hp -= damage
     b.flash = 0.1
     this.s.damageNumbers?.show(b.x, b.y + 2.5, b.z, damage)
+    // A copy: the host's blimp takes the hit (it falls when the host's does).
+    if (this.mirror) {
+      this.s.net?.queueHit?.('x5', damage)
+      return true
+    }
     if (b.hp <= 0) this._down()
     return true
   }
 
   _down() {
     const b = this.b
+    if (!b || b.falling) return
     b.falling = true
     b.vy = 0
     hidePill('blimp')
@@ -273,7 +355,7 @@ export class ZombieBlimp {
       const ground = s._groundUnder(c.x, c.y + 1, c.z)
       if (c.y <= ground) {
         c.landed = true
-        s._extraZombie(c.x, Number.isFinite(ground) ? ground : c.y, c.z)
+        if (!this.mirror) s._extraZombie(c.x, Number.isFinite(ground) ? ground : c.y, c.z)
         continue
       }
       c.g.position.set((c.x + Math.sin(c.sway) * 0.4) * B, c.y * B, c.z * B)
@@ -294,10 +376,12 @@ export class ZombieBlimp {
   clear(land = false) {
     this._removeBlimp()
     for (const c of this.chutes) {
-      if (land && this.s.active) this.s._extraZombie(c.x, this.s._groundUnder(c.x, c.y + 1, c.z), c.z)
+      if (land && this.s.active && !this.mirror) this.s._extraZombie(c.x, this.s._groundUnder(c.x, c.y + 1, c.z), c.z)
       disposeGroup(c.g)
     }
     this.chutes = []
+    this.mirror = false
+    this._gone = false
   }
 }
 

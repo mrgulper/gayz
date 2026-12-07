@@ -16,6 +16,7 @@ import { saveShopProgress } from './Game.js'
 import { t } from './i18n.js'
 import { loadNemesis, loadNemesisLog, NEMESIS_COINS, FROM_WAVE } from './NemesisZombie.js'
 import { zombieName } from './ZombieNames.js'
+import { renderMaker, bindMakerUI } from './ZombieMaker.js'
 
 export const BOOK_KEY = 'gayz-zombie-book'
 export const BOOK_COINS = 10
@@ -208,6 +209,8 @@ export function renderBook() {
   const how = byId('zombie-book-how')
   if (how) how.textContent = t('bookHow', { n: BOOK_COINS, done: BOOK_DONE_COINS })
   const pics = _pics || {}
+  // My Zombies (ZombieMaker.js), above the book.
+  renderMaker()
   renderNemesisCard(pics)
   const grid = byId('zombie-book-grid')
   if (grid) {
@@ -252,4 +255,5 @@ export function renderNemesisCard(pics = _pics || {}) {
 
 export function bindBookUI() {
   byId('inventory-tab-zombiebook')?.addEventListener('click', () => renderBook())
+  bindMakerUI()
 }

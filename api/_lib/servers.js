@@ -13,7 +13,7 @@
 //                                         firing, dead, emote, hat, cape, sit, t,
 //                                         hurt, credits, caught,
 //                                         say } },
-//                       hits: { key: { id, dmg, by, tame, catch, freeze, boo, shrink } },
+//                       hits: { key: { id, dmg, by, tame, catch, freeze, boo, shrink, stun, lasso, leg, fire, ab, hd } },
 //                       edits: { "x,y,z": { b, s, by } } }
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
 //   serverSkins/{id}/{pid}    the player's skin picture (sent once on ask)
@@ -67,10 +67,10 @@ export const JOIN_GRACE_MS = 90000
 // main: Zombie Survival; infection: Infection mode (src/game/Infection.js);
 // zone: Shrinking Zone (src/game/ShrinkZone.js).
 // td: Tower Defense (src/game/TowerDefense.js).
-// hide / ctf / koth / soccer / potato / bowling / paint / build / lava / laser / kart / parkour / duel / dm / golf / freeze / bomb / werewolf / dodge / chairs / simon / prop / tug: the party modes (src/game/PartyModes.js).
+// hide / ctf / koth / soccer / potato / bowling / paint / build / lava / laser / kart / parkour / duel / dm / golf / freeze / bomb / werewolf / dodge / chairs / simon / prop / tug / quiz / horde / fashion / road / draw / sumo / rodeo / planes / bridge / domino / campfire / stack / memory / spot / hamster / sand / salon / pottery / limbo / curling / climb / mow / volley / rope / cook / relay / derby / hotdog / pie / scramble / jumprope / rps / sack / logroll / egg / boat / redlight / hula / balloon / stilts / leapfrog / hotair / conga / dunk: the party modes (src/game/PartyModes.js).
 // escape / escapeSolo: Escape Rooms as a team, and Escape Race (src/game/EscapeRooms.js).
-export const MODES = ['main', 'infection', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'td']
-const PARTY_KINDS = { hide: 'hideSeek', ctf: 'captureFlag', koth: 'kingHill', soccer: 'zombieSoccer', potato: 'hotPotato', bowling: 'zombieBowling', paint: 'paintWars', build: 'buildBattle', lava: 'floorLava', laser: 'laserTag', kart: 'kartRace', parkour: 'obstacleCourse', duel: 'duelArena', dm: 'deathmatch', tdm: 'teamDeathmatch', golf: 'miniGolf', freeze: 'freezeTag', bomb: 'bombDefuse', werewolf: 'werewolfNight', dodge: 'dodgeball', chairs: 'musicalChairs', simon: 'simonSays', prop: 'propHunt', tug: 'tugOfWar' }
+export const MODES = ['main', 'infection', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk', 'td']
+const PARTY_KINDS = { hide: 'hideSeek', ctf: 'captureFlag', koth: 'kingHill', soccer: 'zombieSoccer', potato: 'hotPotato', bowling: 'zombieBowling', paint: 'paintWars', build: 'buildBattle', lava: 'floorLava', laser: 'laserTag', kart: 'kartRace', parkour: 'obstacleCourse', duel: 'duelArena', dm: 'deathmatch', tdm: 'teamDeathmatch', golf: 'miniGolf', freeze: 'freezeTag', bomb: 'bombDefuse', werewolf: 'werewolfNight', dodge: 'dodgeball', chairs: 'musicalChairs', simon: 'simonSays', prop: 'propHunt', tug: 'tugOfWar', quiz: 'quizShow', horde: 'hordeBoss', fashion: 'fashionShow', road: 'roadTrip', draw: 'drawGuess', sumo: 'sumoPush', rodeo: 'rodeo', planes: 'paperPlanes', bridge: 'bridgeBuilder', domino: 'dominoChain', campfire: 'campfireStories', stack: 'towerStack', memory: 'memoryMatch', spot: 'spotChange', hamster: 'hamsterBall', sand: 'sandcastleContest', salon: 'hairSalon', pottery: 'potteryWheel', limbo: 'limbo', curling: 'zombieCurling', climb: 'climbingWall', mow: 'lawnMowing', volley: 'zombieVolleyball', rope: 'tightropeWalk', cook: 'cookingContest', relay: 'relayRace', derby: 'fishingDerby', hotdog: 'hotDogContest', pie: 'pieFight', scramble: 'wordScramble', jumprope: 'jumpRope', rps: 'rpsShowdown', sack: 'sackRace', logroll: 'logRolling', egg: 'eggSpoonRace', boat: 'paperBoatRace', redlight: 'redLightGreenLight', hula: 'hulaHoop', balloon: 'waterBalloonToss', stilts: 'stiltRace', leapfrog: 'leapfrogRelay', hotair: 'hotAirRace', conga: 'congaLine', dunk: 'dunkTank' }
 const ESCAPE_MODES = ['escape', 'escapeSolo']
 // Mode voting (src/game/PartyVote.js): a party server whose host's round
 // moved on to another of these modes takes that mode. Not Deathmatch, Team
@@ -366,6 +366,64 @@ function cleanRing(v) {
   if (!v || typeof v !== 'object' || !Array.isArray(v.k)) return null
   return { k: v.k.slice(0, 10).map((k) => (typeof k === 'string' && RING_KEY_RE.test(k) ? k : '')), r: Math.round(num(v.r, 0, 5) * 10) / 10 }
 }
+// A fireworks show at camp (src/game/CampFireworks.js netState): the show
+// number, the packed rockets ("<shape><colour>" tokens, dots between) and
+// the stand's spot. The game checks it again (cleanFw) before playing it.
+const FW_RE = /^[0-8]([0-9]|[0-9a-f]{6})(\.[0-8]([0-9]|[0-9a-f]{6})){0,11}$/
+function cleanFw(v) {
+  if (!v || typeof v !== 'object' || typeof v.l !== 'string' || !FW_RE.test(v.l)) return null
+  return { n: Math.round(num(v.n, 0, 1e9)), l: v.l, x: num(v.x, -1e5, 1e5), y: num(v.y, -520, 520), z: num(v.z, -1e5, 1e5) }
+}
+// A sky lantern at camp (src/game/CampLanterns.js netState): the lantern
+// number, its message (40 letters at most, no control characters) and the
+// table's spot. The game cleans it again, bad-word swap too (cleanSl).
+function cleanSl(v) {
+  if (!v || typeof v !== 'object' || typeof v.m !== 'string') return null
+  // eslint-disable-next-line no-control-regex
+  const m = Array.from(v.m.replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069]/g, ' ').trim()).slice(0, 40).join('')
+  if (!m) return null
+  return { n: Math.round(num(v.n, 0, 1e9)), m, x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5) }
+}
+// A Board Games seat or game at camp (src/game/CampBoardGames.js netState):
+// the game number, which game, the other player's id ('' = waiting), the
+// moves so far and the table's spot. The game replays every move with the
+// rules before it takes them (cleanBg + BoardGamesRules.replay).
+const BG_GAMES = ['ttt', 'c4', 'ck']
+function cleanBg(v) {
+  if (!v || typeof v !== 'object' || !BG_GAMES.includes(v.g) || typeof v.m !== 'string' || !/^[0-9A-Za-z_.-]{0,1200}$/.test(v.m)) return null
+  const vs = typeof v.vs === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(v.vs) ? v.vs : ''
+  return { id: Math.round(num(v.id, 1, 1e9)), g: v.g, vs, m: v.m, x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5) }
+}
+// A Bumper Boat on the camp's Sky Lagoon: [x, z, heading, vx, vz]. The
+// game cleans it again (src/game/CampBoats.js cleanBb).
+function cleanBb(v) {
+  if (!Array.isArray(v) || v.length < 5) return null
+  const n = v.slice(0, 5).map(Number)
+  if (!n.every(Number.isFinite)) return null
+  return [num(n[0], -1e5, 1e5), num(n[1], -1e5, 1e5), num(n[2], -100, 100), num(n[3], -20, 20), num(n[4], -20, 20)].map((x) => Math.round(x * 100) / 100)
+}
+// A song played for everyone at camp (src/game/CampJukebox.js netState):
+// its number, packed grid (52 hex letters), tempo, sound and the
+// jukebox's spot. The game cleans it again (SongMaker.cleanSm).
+const SM_INSTS = ['piano', 'synth', 'bells']
+function cleanSm(v) {
+  if (!v || typeof v !== 'object' || typeof v.g !== 'string' || !/^[0-9a-f]{52}$/.test(v.g)) return null
+  return { n: Math.round(num(v.n, 0, 1e6)), g: v.g, b: Math.round(num(v.b, 60, 180)), i: SM_INSTS.includes(v.i) ? v.i : 'piano', x: Math.round(num(v.x, -1e5, 1e5) * 100) / 100, z: Math.round(num(v.z, -1e5, 1e5) * 100) / 100 }
+}
+// The Camp Mayor vote (src/game/CampMayor.js netState): the vote number,
+// phase, seconds left, candidates (player ids), counts, mayor, rule and
+// custom mix (the host's), or a guest's vote (b = 1 + the candidate) and
+// pick. The game cleans it again (cleanMy).
+const MY_RULES = ['coins', 'lowGrav', 'snow', 'knives', 'fast', 'slowZ', 'giant', 'tiny', 'custom']
+const MY_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+function cleanMy(v) {
+  if (!v || typeof v !== 'object') return null
+  const id = (x) => (typeof x === 'string' && MY_ID_RE.test(x) ? x : '')
+  const out = { n: Math.round(num(v.n, 0, 1e6)), ph: ['v', 'p', 'r'].includes(v.ph) ? v.ph : '', t: Math.round(num(v.t, 0, 60)), m: id(v.m), r: MY_RULES.includes(v.r) ? v.r : '', cu: typeof v.cu === 'string' && /^[0-2]{5}$/.test(v.cu) ? v.cu : '', b: Math.round(num(v.b, 0, 8)) }
+  if (Array.isArray(v.c)) out.c = v.c.slice(0, 8).map(id).filter(Boolean)
+  if (Array.isArray(v.v)) out.v = v.v.slice(0, 8).map((x) => Math.round(num(x, 0, 64)))
+  return out
+}
 // A Catch Trap's answer (PlayCatch.hostCatch): caught or not, and what it
 // was ({ t: 'z' | 'a', k: kind, r: tier, n: name, b: boss }). Checked again
 // by the game (Creatures.cleanCreature) before it's kept.
@@ -392,6 +450,9 @@ const ANIMAL_RE = /^[a-zA-Z]{1,24}$/
 const ID_RE = /^[a-z0-9_]{1,40}$/
 const WEATHER_RE = /^[a-zA-Z]{1,20}$/
 
+const MAKER_CODE_RE = /^[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4]$/
+const MAKER_NAME_RE = /^[\p{L}\p{N} '!?-]{1,16}$/u
+
 function cleanZombie(z) {
   if (!z || typeof z !== 'object') return null
   return {
@@ -404,6 +465,10 @@ function cleanZombie(z) {
     boss: !!z.boss,
     // A skeleton's or monster's kind; plain zombies have none.
     ...(typeof z.k === 'string' && KIND_RE.test(z.k) ? { k: z.k } : {}),
+    // A homemade zombie (src/game/ZombieMaker.js): its short code
+    // (body.colour.hat.build.levels.special) and name.
+    ...(typeof z.cz === 'string' && MAKER_CODE_RE.test(z.cz) ? { cz: z.cz } : {}),
+    ...(typeof z.cz === 'string' && typeof z.cn === 'string' && MAKER_NAME_RE.test(z.cn) ? { cn: z.cn } : {}),
     // Its rarity and name number (ZombieNames.js), so everyone sees the
     // same "Grumpy Gary".
     ...(typeof z.rt === 'string' && KIND_RE.test(z.rt) ? { rt: z.rt } : {}),
@@ -415,8 +480,16 @@ function cleanZombie(z) {
     // tiny from a Shrink Ray (src/game/ShrinkRay.js).
     ...(z.hd ? { hd: 1 } : {}),
     ...(z.ys ? { ys: 1 } : {}),
+    // A spitter rearing back to spit: seconds left (src/game/ZombieTricks.js).
+    ...(Number(z.sp) > 0 ? { sp: num(z.sp, 0, 2) } : {}),
+    // A burrower under the ground (src/game/ZombieTricks.js).
+    ...(z.bu ? { bu: 1 } : {}),
+    // An armored zombie's armor pieces left, as bits (src/game/ArmoredZombies.js).
+    ...(Number.isInteger(z.ar) && z.ar >= 0 && z.ar < 15 ? { ar: z.ar } : {}),
     ...(z.mu ? { mu: 1 } : {}),
     ...(z.sk ? { sk: 1 } : {}),
+    // Riding the Zombie Train: its spot on the train (src/game/ZombieTrain.js).
+    ...(Number(z.to) > 0 ? { to: num(z.to, 0, 40), ts: num(z.ts, -1, 1) } : {}),
   }
 }
 
@@ -430,7 +503,10 @@ function cleanSky(v) {
   const d = v.d && typeof v.d === 'object' && typeof v.d.k === 'string' && WEATHER_RE.test(v.d.k)
     ? { k: v.d.k, s: Math.floor(num(v.d.s, 0, 2 ** 31)), x: num(v.d.x, -1e5, 1e5), z: num(v.d.z, -1e5, 1e5), t: num(v.d.t, 0, 3000) }
     : null
-  return { c: num(v.c, 0, 1e7), n: kind(v.n), g: kind(v.g), r: num(v.r, 0, 600), ...(d ? { d } : {}) }
+  // The Weather Forecast board's picks rolled ahead (up to 3) and timers.
+  const f = Array.isArray(v.f) ? v.f.slice(0, 3).map(kind) : null
+  const fc = f ? { f, fd: Math.floor(num(v.fd, 0, 7)), ri: num(v.ri, 0, 3600), si: num(v.si, 0, 3600) } : {}
+  return { c: num(v.c, 0, 1e7), n: kind(v.n), g: kind(v.g), r: num(v.r, 0, 600), ...(d ? { d } : {}), ...fc }
 }
 
 // One of the host's animals (PlayAnimals.snapshot): kind, spot, heading,
@@ -543,24 +619,42 @@ function cleanParty(v, kind) {
 }
 
 // The part of a party round from a mode in its own file (PartyModes
-// `ext`, e.g. Floor is Lava's tiles): up to 16 fields of short plain
-// strings, numbers, or small lists / maps of numbers.
-function cleanPartyExt(v) {
+// `ext`, e.g. Floor is Lava's tiles): up to 40 fields of short plain
+// strings, numbers, small lists, or small maps (see cleanExtValue).
+export function cleanPartyExt(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) return null
   const out = {}
-  for (const [k, x] of Object.entries(v).slice(0, 16)) {
+  // 40 fields (Deathmatch sends ~31; it was 16 until 2026-12-03, which
+  // cut off half of Deathmatch's for guests).
+  for (const [k, x] of Object.entries(v).slice(0, 40)) {
     if (!/^[a-z]{1,4}$/.test(k)) continue
-    if (typeof x === 'string') {
-      if (/^[A-Za-z0-9_.,:;|-]{0,1200}$/.test(x)) out[k] = x
-    } else if (typeof x === 'number') out[k] = num(x, -1e6, 1e6)
-    else if (Array.isArray(x)) out[k] = x.slice(0, 64).map((n) => num(n, -1e6, 1e6))
-    else if (x && typeof x === 'object') {
-      const m = {}
-      for (const [mk, n] of Object.entries(x).slice(0, 40)) if (/^(?:b\d{1,4}|[A-Za-z0-9]{1,40})$/.test(mk)) m[mk] = num(n, -1e6, 1e6)
-      out[k] = m
-    }
+    const c = cleanExtValue(x, 0)
+    if (c !== undefined) out[k] = c
   }
-  return out
+  // Never more than ~30 KB a sync.
+  return JSON.stringify(out).length > 30000 ? null : out
+}
+
+const EXT_TEXT = /^[A-Za-z0-9_.,:;|-]{0,1200}$/
+const EXT_ID = /^[A-Za-z0-9_.:-]{1,40}$/
+const EXT_KEY = /^(?:b\d{1,4}|[A-Za-z0-9]{1,40})$/
+
+// One value: text, a number, a list (numbers or short names), or a map
+// (names -> numbers / short text / one more map of numbers).
+function cleanExtValue(x, depth) {
+  if (typeof x === 'string') return depth === 0 ? (EXT_TEXT.test(x) ? x : undefined) : x.length <= 200 && EXT_TEXT.test(x) ? x : ''
+  if (typeof x === 'number') return num(x, -1e6, 1e6)
+  if (Array.isArray(x)) return x.slice(0, 64).map((n) => (typeof n === 'string' && depth === 0 ? (EXT_ID.test(n) ? n : '') : num(n, -1e6, 1e6)))
+  if (x && typeof x === 'object') {
+    const m = {}
+    for (const [mk, n] of Object.entries(x).slice(0, 40)) {
+      if (!EXT_KEY.test(mk)) continue
+      m[mk] = depth === 0 ? cleanExtValue(n, 1) ?? 0 : typeof n === 'string' ? (n.length <= 200 && EXT_TEXT.test(n) ? n : '') : num(n, -1e6, 1e6)
+    }
+    return m
+  }
+  if (x === null && depth === 0) return null
+  return undefined
 }
 
 // Shrinking Zone (src/game/ShrinkZone.js): where it began, its seed and
@@ -624,10 +718,53 @@ function cleanDragon(v) {
   return { lx: Math.round(num(v.lx, -1e5, 1e5)), ly: Math.round(num(v.ly, -520, 520)), lz: Math.round(num(v.lz, -1e5, 1e5)), a: num(v.a, -1e6, 1e6), hp: Math.round(num(v.hp, 0, 1e5)), dy: v.dy ? 1 : 0 }
 }
 
+// The host's Titan (TitanBoss.js): where it stands, which way, health.
+function cleanTitan(v) {
+  if (!v || typeof v !== 'object') return null
+  return { x: num(v.x, -1e5, 1e5), z: num(v.z, -1e5, 1e5), h: num(v.h, -1e3, 1e3), hp: Math.round(num(v.hp, 0, 1e5)), dy: v.dy ? 1 : 0 }
+}
+
+// The host's bandits (Bandits.js): the gang's mode and each one's
+// [which, x, y, z, facing, health, down, shots fired].
+const BANDIT_MODES = ['walk', 'demand', 'fight', 'leave', 'won']
+function cleanBandits(v) {
+  if (!v || typeof v !== 'object' || !BANDIT_MODES.includes(v.m)) return null
+  const l = (Array.isArray(v.l) ? v.l : []).slice(0, 6).filter(Array.isArray).map((b) => [Math.round(num(b[0], 0, 9)), num(b[1], -1e5, 1e5), num(b[2], -520, 1000), num(b[3], -1e5, 1e5), num(b[4], -1e3, 1e3), Math.round(num(b[5], 0, 1000)), b[6] ? 1 : 0, Math.round(num(b[7], 0, 99))])
+  return { m: v.m, l }
+}
+
+// The host's Rebuild the Town (src/game/TownRebuild.js): the city and each
+// site's [state 0-2, blocks placed, design].
+function cleanTown(v) {
+  if (!v || typeof v !== 'object' || typeof v.c !== 'string' || !v.c || v.c.length > 60) return null
+  const l = (Array.isArray(v.l) ? v.l : []).slice(0, 8).filter(Array.isArray).map((r) => [[0, 1, 2].includes(r[0]) ? r[0] : 0, Math.round(num(r[1], 0, 5000)), Math.round(num(r[2], 0, 9999))])
+  return { c: v.c, l }
+}
+
+// Spitters' acid (src/game/ZombieTricks.js netAcid): globs in the air
+// [id, x, y, z, tx, ty, tz, t, T] and puddles [id, x, y, z, seconds left].
+function cleanAcid(v) {
+  if (!v || typeof v !== 'object') return null
+  const xz = (n) => num(n, -1e5, 1e5)
+  const yy = (n) => num(n, -520, 1000)
+  const id = (n) => Math.round(num(n, 0, 1e9))
+  const rows = (a) => (Array.isArray(a) ? a : []).slice(0, 30).filter(Array.isArray)
+  const g = rows(v.g).map((r) => [id(r[0]), xz(r[1]), yy(r[2]), xz(r[3]), xz(r[4]), yy(r[5]), xz(r[6]), num(r[7], 0, 5), num(r[8], 0.1, 5)])
+  const p = rows(v.p).map((r) => [id(r[0]), xz(r[1]), yy(r[2]), xz(r[3]), num(r[4], 0, 12)])
+  return g.length || p.length ? { g, p } : null
+}
+
 // The host's UFO (Ufo.js): where it drifts round, its height and clock.
 function cleanUfo(v) {
   if (!v || typeof v !== 'object') return null
   return { gx: num(v.gx, -1e5, 1e5), gz: num(v.gz, -1e5, 1e5), y: num(v.y, -520, 1000), t: num(v.t, 0, 1e6) }
+}
+
+// The host's Zombie Blimp (ZombieBlimp.js): its circle, height, where
+// round it is, health, parachutes dropped, falling, leaving.
+function cleanBlimp(v) {
+  if (!v || typeof v !== 'object') return null
+  return { cx: num(v.cx, -1e5, 1e5), cz: num(v.cz, -1e5, 1e5), y: num(v.y, -520, 1000), a: num(v.a, -1e6, 1e6), hp: Math.round(num(v.hp, 0, 1e5)), d: Math.round(num(v.d, 0, 99)), f: v.f ? 1 : 0, l: v.l ? 1 : 0 }
 }
 
 function cleanVeh(v) {
@@ -719,6 +856,9 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/back`]: typeof s.back === 'string' && /^[A-Za-z]{1,20}$/.test(s.back) ? s.back : '',
     // Sitting in a vehicle: the seat's eye height in blocks, 0 standing.
     [`${base}/players/${playerId}/sit`]: num(s.sit, 0, 4),
+    // Riding the Zombie Train: how far back from its front, and across (0 = not on it).
+    [`${base}/players/${playerId}/trn`]: num(s.trn, 0, 40),
+    [`${base}/players/${playerId}/trs`]: num(s.trs, -1, 1),
     [`${base}/players/${playerId}/veh`]: cleanVeh(s.veh),
     // Map pins shared with the others (src/game/MapPins.js).
     [`${base}/players/${playerId}/pins`]: cleanPins(s.pins),
@@ -734,6 +874,18 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/kills`]: Math.round(num(s.kills, 0, 1e6)),
     // The spin ring, for the others to see.
     [`${base}/players/${playerId}/ring`]: cleanRing(s.ring),
+    // A fireworks show at camp, for the others nearby to see.
+    [`${base}/players/${playerId}/fw`]: cleanFw(s.fw),
+    // A sky lantern at camp, for the others nearby to see and read.
+    [`${base}/players/${playerId}/sl`]: cleanSl(s.sl),
+    // A Board Games seat or game at camp, for the player at the same table.
+    [`${base}/players/${playerId}/bg`]: cleanBg(s.bg),
+    // The Camp Mayor vote, for the others (src/game/CampMayor.js).
+    [`${base}/players/${playerId}/my`]: cleanMy(s.my),
+    // A Bumper Boat on the camp's Sky Lagoon (src/game/CampBoats.js).
+    [`${base}/players/${playerId}/bb`]: cleanBb(s.bb),
+    // A Song Maker song played for everyone at camp (src/game/CampJukebox.js).
+    [`${base}/players/${playerId}/sm`]: cleanSm(s.sm),
     [`${base}/players/${playerId}/t`]: now,
   }
   // Drop players who went quiet; take over as host if the host did.
@@ -841,7 +993,12 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     // The Zombie Train, the dragon and the UFO (2026-11-09): null clears.
     if (body.train !== undefined) updates[`${base}/train`] = cleanTrain(body.train)
     if (body.dragon !== undefined) updates[`${base}/dragon`] = cleanDragon(body.dragon)
+    if (body.titan !== undefined) updates[`${base}/titan`] = cleanTitan(body.titan)
+    if (body.bandits !== undefined) updates[`${base}/bandits`] = cleanBandits(body.bandits)
+    if (body.town !== undefined) updates[`${base}/town`] = cleanTown(body.town)
+    if (body.acid !== undefined) updates[`${base}/acid`] = cleanAcid(body.acid)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
+    if (body.blimp !== undefined) updates[`${base}/blimp`] = cleanBlimp(body.blimp)
     const esc = ESCAPE_MODES.includes(server.mode) ? cleanEsc(body.esc) : null
     if (esc) updates[`${base}/esc`] = esc
     const voted = VOTE_CODES.has(server.mode) && body.party && typeof body.party === 'object' ? PARTY_CODES[body.party.k] : null
@@ -890,22 +1047,50 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (server.party) out.party = server.party
     out.train = server.train || null
     out.dragon = server.dragon || null
+    out.titan = server.titan || null
+    out.bandits = server.bandits || null
+    out.town = server.town || null
+    out.acid = server.acid || null
     out.ufo = server.ufo || null
+    out.blimp = server.blimp || null
     if (server.esc) out.esc = server.esc
     // Shots on the host's zombies (z...) and animals (a..., or taming one).
     for (const h of ghost ? [] : [].concat(body.hits || []).slice(0, MAX_HITS_PER_SYNC)) {
       // z/a: a zombie or animal; s: a stun shot in Infection (s + who).
       // p: a Paint Wars splat (p + x_z); v: Build Battle stars (v + whose plot, dmg = stars).
       // k: a Kart Racing banana (k + x_z, tenths); f: an Obstacle Course finish (f + ms).
-      // d: a Duel Arena or (Team) Deathmatch hit (d + who, dmg = damage).
+      // d: a Duel Arena or (Team) Deathmatch hit (d + who, dmg = damage;
+      // a thrown one in Sticks & Stones is 1000 higher); db: a broken
+      // Deathmatch block (db: + x_y_z from the arena's middle).
       // g: a Mini-Golf putt (g + angle in mrad, dmg = power x 10).
       // s / w (Bomb Defuse, Werewolf Night): a stun (s + who) or a werewolf
       // knock-out / day vote (w + who, dmg 1 = knock out, 2 = vote).
       // s / q (Prop Hunt): a find (s + who) or a new disguise (q + prop).
       // u (Tug of War): how many times they pulled (u + count).
+      // h (Horde Boss): a shot at a zombie (h + zombie, dmg = damage) or the
+      // Boss's drop (hd + kind_x_z; a homemade one adds _code, ZombieMaker.js).
+      // h (Road Trip): a shot at a zombie (h + zombie).
+      // v (Fashion Show): stars for who's on the runway (v + who, dmg = stars).
+      // q (Tower Stack): a drop (q + drop count _ x _ z, hundredths of a block).
+      // m (Memory Match): a pair found (m + pairs so far _ picture).
+      // c (Spot the Change): a change found (c + finds so far _ tile).
+      // r (Hair Salon): a customer done (r + customers so far _ stars 0-5).
+      // k (Cooking Contest): a dish served (k + dishes so far _ stars 0-5).
+      // w (Pottery Wheel): a pot fired (w + pots so far _ stars 0-5).
+      // l (Limbo): I touched the bar (l + pass).
+      // j (Zombie Curling): a throw (j + throw number _ z code _ x code).
+      // x (Climbing Wall): a grab or a fall (x + row now _ best row).
+      // y (Lawn Mowing): patches cut (y + patch numbers joined by _, up to 8).
+      // v (Zombie Volleyball): a spike (v + look direction in degrees).
+      // t (Tightrope Walk): a new metre or post (t + best metre _ post).
+      // b (Hamster Ball Race): how far along the track (b + cells).
+      // x4_<which>: a shot at one of the host's bandits (Bandits.js).
+      // x5: a shot at the host's Zombie Blimp; x6_<x>_<z>: the UFO took me there (Ufo.js).
+      // w / c (Water Balloon Toss): a throw (w + toss _ power %) or a catch (c + toss _ off ms + 1000).
+      // f (Leapfrog Relay): a leap (f + the team's clean leaps so far _ the bar x1000).
       // n: a vote for the next party mode (n + PARTY_MODES index, PartyVote.js).
-      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'ctf', 'koth', 'laser', 'dodge'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (server.mode === 'build' && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || h.id === 'x1' || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
-      updates[`${base}/hits/${newId(8)}`] = { id: h.id, dmg: num(h.dmg, 0, 5000), by: playerId, ...(h.tame === true && h.id[0] === 'a' ? { tame: true } : {}), ...(h.catch === true ? { catch: true } : {}), ...(h.freeze === true && h.id[0] === 'z' ? { freeze: true } : {}), ...(h.boo === true && h.id[0] === 'z' ? { boo: true } : {}), ...(h.shrink === true && h.id[0] === 'z' ? { shrink: true } : {}) }
+      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'ctf', 'koth', 'laser', 'dodge', 'sumo', 'pie', 'dunk'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'jumprope' && /^j\d{1,3}$/.test(h.id)) || (server.mode === 'rps' && /^r\d{1,4}_[0-2]$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'derby' && /^(?:c(?:x|-?\d{1,3}_-?\d{1,3})|f\d{1,3}_\d{1,3}_[0-4]|g\d{1,3})$/.test(h.id)) || (server.mode === 'hotdog' && /^e\d{1,3}$/.test(h.id)) || (server.mode === 'hula' && /^o\d{1,4}$/.test(h.id)) || (server.mode === 'balloon' && /^[wc]\d{1,3}_\d{1,4}$/.test(h.id)) || (server.mode === 'leapfrog' && /^f\d{1,4}_\d{1,4}$/.test(h.id)) || (['sack', 'egg', 'boat', 'redlight', 'stilts', 'hotair'].includes(server.mode) && /^k\d{1,3}$/.test(h.id)) || (server.mode === 'logroll' && /^lf\d{1,4}$/.test(h.id)) || (server.mode === 'scramble' && /^w\d{1,2}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || h.id === 'x5' || /^x6_-?\d{1,6}_-?\d{1,6}$/.test(h.id) || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
+      updates[`${base}/hits/${newId(8)}`] = { id: h.id, dmg: num(h.dmg, 0, 5000), by: playerId, ...(h.tame === true && h.id[0] === 'a' ? { tame: true } : {}), ...(h.catch === true ? { catch: true } : {}), ...(h.freeze === true && h.id[0] === 'z' ? { freeze: true } : {}), ...(h.boo === true && h.id[0] === 'z' ? { boo: true } : {}), ...(h.shrink === true && h.id[0] === 'z' ? { shrink: true } : {}), ...(h.stun === true && h.id[0] === 'z' ? { stun: true } : {}), ...([1, 2, 3].includes(h.lasso) && h.id[0] === 'z' ? { lasso: h.lasso } : {}), ...(h.leg === 1 && h.id[0] === 'z' ? { leg: 1 } : {}), ...(h.fire === 1 && h.id[0] === 'z' ? { fire: 1 } : {}), ...(Number(h.ab) > 0 && h.id[0] === 'z' ? { ab: num(h.ab, 0, 5000) } : {}), ...(h.hd === 1 && h.id[0] === 'z' ? { hd: 1 } : {}) }
     }
   }
   // A custom lobby with friendly fire on: my ring hit another player
@@ -931,7 +1116,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, bg: p.bg || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

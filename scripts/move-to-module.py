@@ -2,18 +2,23 @@
 """Move Game class methods into a module of plain functions taking `game`.
 
 usage: python3 scripts/move-to-module.py Module.js "header comment" name1 name2 ...
+Another class: SRC=src/game/BuildSurvival.js CLS=BuildSurvival python3 scripts/move-to-module.py ...
+Set NAME=surv to call that object `surv` in the module (default `game`).
 Each moved method leaves a one-line stand-in in Game.js that calls the
 module, so every caller keeps working. Module-level names the moved code
 uses are imported (from their original module, or exported from Game.js).
 """
 import re, sys, os
 
-SRC = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'game', 'Game.js')
+SRC = os.environ.get('SRC') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'src', 'game', 'Game.js')
+CLS = os.environ.get('CLS', 'Game')
+NAME = os.environ.get('NAME', 'game')
+SRC_JS = './' + os.path.basename(SRC)
 mod_file, header, names = sys.argv[1], sys.argv[2], sys.argv[3:]
 mod_name = os.path.splitext(mod_file)[0]
 lines = open(SRC).read().split('\n')
 
-cls_start = next(i for i, l in enumerate(lines) if l.startswith('export class Game'))
+cls_start = next(i for i, l in enumerate(lines) if l.startswith('export class ' + CLS + ' '))
 cls_end = next(i for i in range(cls_start + 1, len(lines)) if lines[i] == '}')
 
 def find_method(name):
@@ -77,7 +82,7 @@ while i < len(lines):
     i += 1
 
 # The class itself (static values like Game.SHOP_SKIN_PRICE).
-origin['Game'] = ('local', cls_start)
+origin[CLS] = ('local', cls_start)
 
 def strip(code):
     code = re.sub(r'//[^\n]*', '', code)
@@ -93,13 +98,19 @@ for c, s, e, is_async, args, _n in found:
     text = '\n'.join(body)
     if re.search(r'\bfunction\b', strip(text)) and re.search(r'\bthis\b', text):
         print(f'WARNING {names}: non-arrow function and this in method at line {s+1}', file=sys.stderr)
-    text = re.sub(r'\bthis\b', 'game', text)
+    if re.search(r'(?<![\w$.])' + NAME + r'\b', strip(text)):
+        sys.exit(f'{NAME} already used in method at line {s+1}')
+    text = re.sub(r'\bthis\b', NAME, text)
     if re.search(r'\bsuper\b', strip(text)):
         sys.exit(f'super in method at {s+1}')
     body2 = [l[2:] if l.startswith('  ') else l for l in text.split('\n')]
     name = re.match(r'^  (?:static )?(?:async )?(\w+)\(', lines[s]).group(1)
-    uses_game = re.search(r'(?<![\w$-])game\b(?!-)', strip('\n'.join(body2)))
-    params = ('game' if uses_game else '_game') + (', ' + args if args.strip() else '')
+    uses_game = re.search(r'(?<![\w$-])' + NAME + r'\b(?!-)', strip('\n'.join(body2)))
+    # Default values can use `this` too (switching = this._switching).
+    args_m = re.sub(r'\bthis\b', NAME, args)
+    if args_m != args:
+        uses_game = True
+    params = (NAME if uses_game else '_' + NAME) + (', ' + args_m if args_m.strip() else '')
     fn = comments + [f"export {'async ' if is_async else ''}function {name}({params}) {{"] + body2 + ['}']
     out_funcs.append('\n'.join(fn))
     for ident in set(re.findall(r'(?<![\w$])(?<![^.]\.)([A-Za-z_$][\w$]*)\b', strip('\n'.join(body2)))):
@@ -113,7 +124,7 @@ need_export = []
 for n in sorted(used):
     o = origin[n]
     if o[0] == 'local':
-        by_src.setdefault('./Game.js', []).append(n)
+        by_src.setdefault(SRC_JS, []).append(n)
         need_export.append(o[1])
     elif o[0] == 'star':
         stars.append(f"import * as {n} from '{o[1]}'")
@@ -157,7 +168,9 @@ for idx, l in enumerate(lines):
     lines[idx] = f"import {{ {', '.join(keep)} }} from {m.group(2)}" if keep else None
 lines = [l for l in lines if l is not None]
 # Import the module next to the other UI modules.
-anchor = next(i for i, l in enumerate(lines) if l.startswith("import * as ChatUI from"))
+anchor = next((i for i, l in enumerate(lines) if l.startswith("import * as ChatUI from")), None)
+if anchor is None:
+    anchor = max(i for i, l in enumerate(lines[:cls_start]) if l.startswith('import '))
 lines.insert(anchor + 1, f"import * as {mod_name} from './{mod_file}'")
 open(SRC, 'w').write('\n'.join(lines))
 

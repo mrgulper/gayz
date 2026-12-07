@@ -88,7 +88,8 @@ const B_RT = 7
 const B_START = 9
 const B_L3 = 10
 
-const playable = () => Object.keys(PLAY_WEAPONS).filter(canPlayWeapon)
+// (Not the Lasso: it only works on Player 1's own aim - PlayLasso.js.)
+const playable = () => Object.keys(PLAY_WEAPONS).filter((id) => canPlayWeapon(id) && !PLAY_WEAPONS[id].lasso)
 
 export class CouchCoop {
   // padIndex: Play Again keeps Player 2's controller (no need to rejoin).
@@ -493,6 +494,8 @@ export class CouchCoop {
       mx = fx * move.y - fz * move.x
       mz = fz * move.y + fx * move.x
     }
+    // Sideways push: Player 2's unicycle lean (Rides.js).
+    p._sideIn = move ? Math.max(-1, Math.min(1, move.x)) : 0
     const len = Math.hypot(mx, mz)
     const inLiquid = this.bm._cellIsLiquid(Math.floor(p.x), Math.floor(p.y + 0.5), Math.floor(p.z))
     let speed = (p.run && move && move.y > 0.3 ? SPRINT : WALK) * (inLiquid ? 0.7 : 1)
@@ -514,7 +517,12 @@ export class CouchCoop {
       p.vy = jumpHeld ? SWIM_UP : Math.max(p.vy - GRAVITY * 0.2 * dt, -2)
       toys?.wing.land()
     } else {
-      if (this._jumpPressed && p.onGround) p.vy = JUMP
+      // A pogo stick bounces Player 2 on every landing (Rides.js).
+      const pogoV = toys?.rides.pogoBounce(p.onGround, jumpHeld, dt)
+      if (pogoV) {
+        p.vy = pogoV
+        p.onGround = false
+      } else if (this._jumpPressed && p.onGround) p.vy = JUMP
       // On the Moon its low gravity (MoonTrip.js, Batch 5c).
       p.vy = Math.max(p.vy - GRAVITY * (this.s.moon?.gravityAt(p) ?? 1) * dt, -MAX_FALL)
       // Jetpack, kite and wingsuit in the air.

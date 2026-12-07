@@ -1,0 +1,22 @@
+// Air Hockey text (CampAirHockey.js, 2026-12-03), merged over hi.js.
+export default {
+  ahSign: 'एयर हॉकी',
+  ahPrompt: 'एयर हॉकी खेलने के लिए {key:use} दबाएँ ({n} जीत)',
+  ahTitle: 'एयर हॉकी',
+  ahHelp: 'अपना नीला पैडल खींचें (माउस, उंगली या तीर कुंजियाँ) और पक को ऊपर वाले गोल में डालें। पहले 5 करने वाला जीतेगा!',
+  ahAgain: 'फिर से',
+  ahYou: 'आप',
+  ahBot_stan: 'नींदू स्टैन',
+  ahBot_sue: 'तेज़ शॉट सू',
+  ahBot_wall: 'द वॉल',
+  ahLocked: 'बंद',
+  ahGo: 'शुरू!',
+  ahGoalYou: 'गोल!',
+  ahGoalBot: 'गोल खा लिया!',
+  ahWinBig: 'आप जीते!',
+  ahLoseBig: 'आप हारे!',
+  ahWinCoins: 'आपने {b} को हराया! +{c} सिक्के',
+  ahWinFree: 'आपने {b} को फिर हराया! (सिक्के सिर्फ़ दिन की पहली जीत पर।)',
+  ahUnlock: 'अगला: {b}!',
+  ahLose: '{b} {bot}-{you} से जीता। फिर कोशिश करें!',
+}

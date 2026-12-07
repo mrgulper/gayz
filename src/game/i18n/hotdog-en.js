@@ -1,0 +1,21 @@
+// Hot Dog Eating Contest (PartyHotDog.js, 2026-12-04).
+export default {
+  topBarModeHotDogContest: "Hot Dog Eating Contest",
+  hdStart: "Hot Dog Eating Contest! Tap ON the beat to take a bite (click, Space, or tap the screen) - watch the ring pulse. 4 bites = 1 hot dog. Off-beat taps fill your choke meter - fill it and you choke! The beat speeds up. Most hot dogs wins.",
+  hdDogs: "hot dogs",
+  hdTimeLeft: "{n}s left",
+  hdBites: "This one: {n}/{of} bites",
+  hdChokeMeter: "Choke",
+  hdTip: "Tap when the ring swells",
+  hdBite: "Chomp!",
+  hdPerfect: "Perfect!",
+  hdDog: "Hot dog #{n} down!",
+  hdOff: "Off the beat!",
+  hdChoke: "You're choking! *cough cough*",
+  hdChoking: "Choking... wait!",
+  hdBack: "Back to eating!",
+  hdWatch: "Watching the contest",
+  hdDone: "You ate {n} hot dogs",
+  hdHud: "You: {n} hot dogs",
+  hdLeader: "Leader: {name} {n}",
+}

@@ -40,6 +40,12 @@ export const COSMETICS = {
   santaHat: { slot: 'hat', need: { shop: 'winter' } },
   snowCape: { slot: 'cape', need: { shop: 'winter' }, colors: [0xffffff, 0xcfe8ff, 0xffffff, 0x9fd0ff, 0xffffff] },
   fireHelmet: { slot: 'hat', need: { shop: 'survivor' } },
+  // need: { shop: 'calendar' } - door 24 of the camp's December Door
+  // Calendar (CampCalendar.js, 2026-11-29), kept in shopCosmetics too.
+  reindeerAntlers: { slot: 'hat', need: { shop: 'calendar' } },
+  // need: { shop: 'claw' } - the camp Claw Machine's rare prize
+  // (CampClaw.js, 2026-12-02), kept in shopCosmetics too.
+  plushZombie: { slot: 'hat', need: { shop: 'claw' } },
   safetyCape: { slot: 'cape', need: { shop: 'survivor' }, colors: [0xff7a1a, 0xffe14d, 0xff7a1a, 0xffe14d, 0xff7a1a] },
   dragonHorns: { slot: 'hat', need: { shop: 'creatures' } },
   dragonCape: { slot: 'cape', need: { shop: 'creatures' }, colors: [0x1f6a2a, 0x2e8a3a, 0x7a1a1a, 0xb82a1a] },
@@ -104,7 +110,7 @@ export function isUnlocked(id, career) {
 export function needText(id) {
   const [k, n] = Object.entries(COSMETICS[id].need)[0]
   if (k === 'worldGoal') return t('cosmeticNeedWorldGoal')
-  if (k === 'shop') return t(n === 'buy' ? 'killFxBuyInShop' : 'cosmeticNeedBundle')
+  if (k === 'shop') return t(n === 'buy' ? 'killFxBuyInShop' : n === 'calendar' ? 'cosmeticNeedCalendar' : n === 'claw' ? 'cosmeticNeedClaw' : 'cosmeticNeedBundle')
   return t(`cosmeticNeed${k.charAt(0).toUpperCase()}${k.slice(1)}`, { n })
 }
 
@@ -155,7 +161,16 @@ export const WORN_SETTING = { hat: 'cosmeticHat', cape: 'cosmeticCape', back: 'c
 // What I wear in a slot ('hat' / 'cape' / 'back'): the one picked in
 // Inventory, as long as it's really unlocked (a hand-edited save can't
 // skip ahead).
+// During a Fashion Show round it's what I picked there instead, owned or
+// not (PartyFashion.outfitFor - nothing is saved, it ends with the round).
 export function myWorn(game, slot) {
+  const show = game?.buildMode?.survival?.party?.ext?.outfitFor?.(slot)
+  if (typeof show === 'string') return cleanWorn(show, slot)
+  return ownWorn(game, slot)
+}
+
+// What I wear in a slot from my own Inventory pick (never the show's).
+export function ownWorn(game, slot) {
   const id = cleanWorn(game?.settings?.[WORN_SETTING[slot]], slot)
   return id && isUnlocked(id, game.careerStats) ? id : ''
 }

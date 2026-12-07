@@ -1,0 +1,22 @@
+// Air Hockey text (CampAirHockey.js, 2026-12-03), merged over en.js.
+export default {
+  ahSign: 'Air Hockey',
+  ahPrompt: 'Press {key:use} to play air hockey ({n} wins)',
+  ahTitle: 'Air Hockey',
+  ahHelp: 'Drag your blue paddle (mouse, finger or arrow keys) and knock the puck into the top goal. First to 5 wins!',
+  ahAgain: 'Rematch',
+  ahYou: 'You',
+  ahBot_stan: 'Sleepy Stan',
+  ahBot_sue: 'Slapshot Sue',
+  ahBot_wall: 'The Wall',
+  ahLocked: 'Locked',
+  ahGo: 'GO!',
+  ahGoalYou: 'GOAL!',
+  ahGoalBot: 'Scored on!',
+  ahWinBig: 'YOU WIN!',
+  ahLoseBig: 'You lost!',
+  ahWinCoins: 'You beat {b}! +{c} coins',
+  ahWinFree: 'You beat {b} again! (Coins only for the first win each day.)',
+  ahUnlock: 'Next up: {b}!',
+  ahLose: '{b} won {bot}-{you}. Try again!',
+}

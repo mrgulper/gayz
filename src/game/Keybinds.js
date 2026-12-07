@@ -52,6 +52,27 @@ export const ACTIONS = [
   // Saves the last ~30 seconds of the game as a video (ClipMaker.js,
   // 2026-11-19). Also on the pause screen.
   { id: 'saveClip', defaultKey: 'KeyK', labelKey: 'actionSaveClip' },
+  // Deathmatch's grappling hook (DeathmatchHook.js, 2026-11-28).
+  { id: 'grapple', defaultKey: 'KeyG', labelKey: 'actionGrapple' },
+  // Team Deathmatch's ping marker (DeathmatchPing.js, 2026-11-29; Z was
+  // already Emote).
+  { id: 'ping', defaultKey: 'KeyH', labelKey: 'actionPing' },
+  // Zombie Translator on/off (ZombieTranslator.js, 2026-11-29) - same as
+  // Settings > Gameplay > Zombie Translator.
+  { id: 'translator', defaultKey: 'KeyU', labelKey: 'actionTranslator' },
+  // Scout Drone up / back (ScoutDrone.js, 2026-11-29; L is only the Map
+  // Editor's line tool).
+  { id: 'drone', defaultKey: 'KeyL', labelKey: 'actionDrone' },
+  // The flashlight in a Blackout Night (Blackout.js, 2026-12-03). F is
+  // also the Map Editor's fill and Spectate Photo's selfie - neither is
+  // in play at the same time.
+  { id: 'flashlight', defaultKey: 'KeyF', labelKey: 'actionFlashlight' },
+  // Use a Bandage to stop a Blood Trail (BloodTrail.js, 2026-12-03). T
+  // is only the Map Editor's Try Map key otherwise.
+  { id: 'bandage', defaultKey: 'KeyT', labelKey: 'actionBandage' },
+  // Night Vision Goggles on / off (NightVision.js, 2026-12-05). N is
+  // only the Map Editor's mirror key otherwise.
+  { id: 'nightVision', defaultKey: 'KeyN', labelKey: 'actionNightVision' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound
@@ -98,6 +119,10 @@ function loadBindings() {
     if (parsed.sprint === 'KeyE' && out.use === 'KeyE') out.sprint = 'ShiftLeft'
     // Emote's old default was B, which is the Shop now (2026-11-01).
     if (parsed.emote === 'KeyB' && typeof parsed.shop !== 'string') out.emote = 'KeyZ'
+    // A newer action (Ping's H, 2026-11-29) whose default key a save already
+    // gave to something else starts unset ("-") instead of sharing it.
+    const saved = new Set(Object.keys(out).filter((id) => typeof parsed[id] === 'string').map((id) => out[id]))
+    for (const id of Object.keys(out)) if (typeof parsed[id] !== 'string' && saved.has(out[id])) out[id] = ''
     return out
   } catch {
     return defaultBindings()

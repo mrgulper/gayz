@@ -33,6 +33,7 @@ import { SKELETON_KINDS, makeSkeleton, skeletonsReady } from './SkeletonModels.j
 import { makeHat, disposeHat, poseZombieLimbs } from './FunnyZombies.js'
 import { makeCape } from './Cosmetics.js'
 import { myPetLook, addPetHat, paintModel, unpaint } from './PetRideLooks.js'
+import { poseTrick } from './PetPose.js'
 
 export const KEY = 'gayz-pet-zombie'
 export const TAME_R = 5
@@ -106,6 +107,8 @@ export class PetZombie {
     let best = null
     let bestD = TAME_R * B
     for (const z of s.zombies) {
+      // Homemade ones (ZombieMaker.js) can't be tamed.
+      if (z.custom) continue
       const half = s.zombieHalf * (z.size || 1) * 1.3
       box.min.set((z.x - half) * B, z.y * B, (z.z - half) * B)
       box.max.set((z.x + half) * B, (z.y + s.zombieHeight * (z.size || 1)) * B, (z.z + half) * B)
@@ -312,14 +315,17 @@ export class PetZombie {
         foeD = d
       }
     }
-    const goal = foe || me
-    const stop = foe ? 1.1 : FOLLOW
+    // Pet Sniffer (PetSniffer.js): off to a spot it smelled.
+    // Pet Tricks (PetTricks.js): stands still for a trick.
+    const goal = this.trick ? p : foe || this.goTo || me
+    const stop = foe ? 1.1 : this.goTo ? 0.5 : FOLLOW
     const dx = goal.x - p.x
     const dz = goal.z - p.z
     const d = Math.hypot(dx, dz)
     let moved = 0
     if (d > stop) {
-      const step = Math.min(d - stop, SPEED * dt)
+      // Frisbee Fetch (FrisbeeFetch.js): dashing after the frisbee.
+      const step = Math.min(d - stop, SPEED * (this.dash ? 1.3 : 1) * dt)
       p.x += (dx / d) * step
       p.z += (dz / d) * step
       moved = step
@@ -328,7 +334,7 @@ export class PetZombie {
     const ground = s._groundUnder(p.x, p.y + 2, p.z)
     p.y = Number.isFinite(ground) ? ground : me.y
     this._bite -= dt
-    if (foe && foeD < 1.6 && this._bite <= 0 && !(s.net && !s.net.isHost)) {
+    if (foe && !this.trick && foeD < 1.6 && this._bite <= 0 && !(s.net && !s.net.isHost)) {
       this._bite = BITE_S
       s.damageZombie(foe, PET_DAMAGE, { x: dx / (d || 1), z: dz / (d || 1) })
       const lp = p.body?.limbPivots
@@ -351,9 +357,24 @@ export class PetZombie {
       // Arms out in front, like a zombie - a bite swings one down.
       lp.armL.rotation.x = -1.4
       lp.armR.rotation.x = THREE.MathUtils.lerp(lp.armR.rotation.x, -1.4, Math.min(1, dt * 6))
+      // Pet Sniffer: both arms scrabble at the ground.
+      if (this.digging) {
+        lp.armL.rotation.x = -0.6 + Math.sin(now * 14) * 0.5
+        lp.armR.rotation.x = -0.6 - Math.sin(now * 14) * 0.5
+      }
     }
+    // Pet Sniffer: head tipped up, sniffing.
+    if (p.body) p.body.rotation.x = this.sniffing ? -0.15 + Math.sin(now * 12) * 0.04 : 0
     if (p.look.shineMats) glowShineBody(p.look.shineMats, this.data.shine, now)
-    p.group.position.set(p.x * B, p.y * B, p.z * B)
+    // Frisbee Fetch (FrisbeeFetch.js): a leap to catch it in the air.
+    let leap = 0
+    if (this.leapT > 0) {
+      this.leapT -= dt
+      leap = Math.sin(Math.max(0, this.leapT) / 0.45 * Math.PI) * 0.9
+    }
+    p.group.position.set(p.x * B, (p.y + leap) * B, p.z * B)
+    // Pet Tricks: Sit, Roll Over, Play Dead, Beg.
+    if (this.trick) p.group.position.y += poseTrick(p.group, this.trick) * B
   }
 
   // A game ends: it goes, and comes back next game.

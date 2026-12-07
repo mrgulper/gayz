@@ -28,7 +28,7 @@
 // updateMirror) and sends their shots and taming to the host (PlayNet).
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
-import { t, STRINGS } from './i18n.js'
+import { t, STRINGS, loadAllLanguages } from './i18n.js'
 import { bleed } from './GraphicsSettings.js'
 import { sampleLand, inCity } from './OpenWorld.js'
 import { MORE_KINDS, MORE_BIOME_ANIMALS } from './AnimalKinds.js'
@@ -37,10 +37,12 @@ import { luck, luckyWeights } from './Luck.js'
 import { NEW_KINDS, NEW_BIOME_ANIMALS, RARITIES, rarityOf } from './NewAnimalKinds.js'
 import { WILD_KINDS, WILD_BIOME_ANIMALS, WILD_TIERS, HUNTERS } from './WildAnimalKinds.js'
 import { CREATURE_KINDS, CREATURE_BIOME_ANIMALS, CREATURE_TIERS } from './CreatureKinds.js'
+import { REALM_KINDS, REALM_TIERS, realmAt, realmWeights } from './RealmAnimalKinds.js'
 import { addAnimalMeat } from './PlayInventory.js'
 import { audioEngine } from './Audio.js'
 import { animalVoice } from './AnimalSounds.js'
 import { myPetLook, cleanPetHat, cleanPetPaint, addPetHat, removePetHat, paintModel, unpaint } from './PetRideLooks.js'
+import { poseTrick } from './PetPose.js'
 
 export const MAX_WILD = 12
 // Animals a server's sync carries at most (api/_lib/servers.js MAX_ANIMALS).
@@ -67,6 +69,11 @@ const RUN = 4
 const FLEE_S = 4
 const TAME_REACH = 4.5
 const PET_NEAR = 3 // a pet stops this close to you
+// Frisbee Fetch (FrisbeeFetch.js): how much faster a pet runs after a
+// frisbee, and its catching leap (seconds, blocks).
+export const DASH = 1.8
+export const LEAP_S = 0.45
+export const LEAP_H = 0.9
 const PET_TELEPORT = 30
 const DIE_S = 0.9
 // Meat-eating dinosaurs (DinoKinds.js): chase a player this close (further
@@ -192,7 +199,7 @@ const KINDS = {
 }
 // The rest of Gaymi's list (AnimalKinds.js), and health/meat from size
 // for the ones that don't say.
-Object.assign(KINDS, MORE_KINDS, NEW_KINDS, WILD_KINDS, CREATURE_KINDS, DINO_KINDS)
+Object.assign(KINDS, MORE_KINDS, NEW_KINDS, WILD_KINDS, CREATURE_KINDS, REALM_KINDS, DINO_KINDS)
 // Wolves and bears bite now (WildAnimalKinds.js).
 for (const [id, h] of Object.entries(HUNTERS)) if (KINDS[id]) Object.assign(KINDS[id], { hunts: true }, h)
 // Everything that attacks you looks it (2026-10-30, Gaymi: "animals that
@@ -254,7 +261,7 @@ for (const [biome, ids] of [...Object.entries(MORE_BIOME_ANIMALS), ...Object.ent
 }
 // The 170 newest animals' tiers (WildAnimalKinds.js).
 const WILD_TIER_OF = {}
-for (const tiers of [WILD_TIERS, CREATURE_TIERS]) for (const [tier, ids] of Object.entries(tiers)) for (const id of ids.split(' ')) WILD_TIER_OF[id] = tier
+for (const tiers of [WILD_TIERS, CREATURE_TIERS, REALM_TIERS]) for (const [tier, ids] of Object.entries(tiers)) for (const id of ids.split(' ')) WILD_TIER_OF[id] = tier
 export const animalRarity = (kind) => WILD_TIER_OF[kind] || rarityOf(kind, KINDS[kind])
 // Rarer animals turn up less often (NewAnimalKinds.js RARITIES).
 for (const table of Object.values(BIOME_ANIMALS)) {
@@ -563,6 +570,7 @@ export class PlayAnimals {
   static HUNTERS = HUNTERS
   static rarityOf = animalRarity
   static STRINGS = STRINGS
+  static loadAllLanguages = loadAllLanguages
 
   constructor(survival) {
     this.s = survival
@@ -791,7 +799,8 @@ export class PlayAnimals {
       if (a.ridden) continue
       // Another player's pet follows them.
       const owner = a.owner && this._net?.players.get(a.owner)
-      this._step(a, dt, owner?.seen ? owner : me)
+      // Pet Sniffer (PetSniffer.js): off to a spot it smelled.
+      this._step(a, dt, a.goTo || (owner?.seen ? owner : me))
     }
     this._sizeTags()
   }
@@ -805,14 +814,18 @@ export class PlayAnimals {
     const dz = me.z - a.z
     const dist = Math.hypot(dx, dz)
     if (a.tamed) {
-      if (dist > PET_TELEPORT) {
+      // Pet Tricks (PetTricks.js): stands still for a trick.
+      if (a.trick) {
+        // (no moving)
+      } else if (dist > PET_TELEPORT) {
         // Left far behind: catches up at once, just behind you.
         a.x = me.x - (dx / dist) * 2
         a.z = me.z - (dz / dist) * 2
         a.y = s._groundUnder(a.x, me.y + 3, a.z)
-      } else if (dist > PET_NEAR) {
+      } else if (dist > (a.goTo ? 0.6 : PET_NEAR)) {
         a.heading = Math.atan2(dx, dz)
-        speed = dist > 8 ? RUN : WALK * 2
+        // Frisbee Fetch (FrisbeeFetch.js): dashing after the frisbee.
+        speed = a.dash ? RUN * DASH : dist > 8 ? RUN : WALK * 2
       }
     } else if (KINDS[a.kind].hunts && (hunting = this._hunt(a, dt))) {
       speed = hunting === 'chase' ? RUN : 0
@@ -877,14 +890,23 @@ export class PlayAnimals {
     a.hurt = Math.max(0, a.hurt - dt)
     a.group.rotation.x = -a.hurt * 1.2
     a.head.rotation.x = speed === 0 && !a.tamed ? Math.max(0, Math.sin(a.walk * 0.1 + a.seed)) * 0.5 : 0
-    // A bite snaps the head down.
+    // Pet Sniffer: nose up in the air, twitching.
+    if (a.sniffing) a.head.rotation.x = -0.4 + Math.sin(a.seed + performance.now() / 80) * 0.12
+    // A bite snaps the head down (and a sniffer pet digging).
     if (a.biteT > 0) {
       a.biteT -= dt
       a.head.rotation.x = Math.sin(Math.max(0, a.biteT) / 0.25 * Math.PI) * 0.5
     }
     // Panicking ones hop as they run (a staring cow just stands there).
-    const hop = a.panic > 0 && speed > 0 ? Math.abs(Math.sin(a.walk * 0.9)) * 0.3 : 0
+    let hop = a.panic > 0 && speed > 0 ? Math.abs(Math.sin(a.walk * 0.9)) * 0.3 : 0
+    // Frisbee Fetch: a leap to catch it in the air.
+    if (a.leapT > 0) {
+      a.leapT -= dt
+      hop = Math.sin(Math.max(0, a.leapT) / LEAP_S * Math.PI) * LEAP_H
+    }
     a.group.position.set(a.x * B, (a.y + hop) * B, a.z * B)
+    // Pet Tricks: Sit, Roll Over, Play Dead, Beg.
+    if (a.trick) a.group.position.y += poseTrick(a.group, a.trick) * B
   }
 
   // Is a zombie close enough to panic this animal? Looks every
@@ -993,7 +1015,11 @@ export class PlayAnimals {
   // Which kind turns up at a spot: one that lives in its biome (null on
   // the open sea). wet: only swimmers (the spot is water), else only the
   // ones that live on land.
-  kindAt(x, z, wet = false) {
+  kindAt(x, z, wet = false, y = 0) {
+    // Up in Heaven / down in the Demon Realm: only that realm's animals,
+    // rarer the farther in you are (RealmAnimalKinds.js).
+    const realm = realmAt(y)
+    if (realm) return wet ? null : this._pick(luckyWeights(realmWeights(realm.realm, realm.depth), animalRarity))
     const fx = Math.floor(x)
     const fz = Math.floor(z)
     const biome = inCity(fx, fz) ? 'city' : sampleLand(fx, fz).biome
@@ -1004,6 +1030,11 @@ export class PlayAnimals {
     const all = luckyWeights(BIOME_ANIMALS[biome] || {}, animalRarity)
     const table = {}
     for (const id in all) if (!!KINDS[id].swim === wet) table[id] = all[id]
+    return this._pick(table)
+  }
+
+  // One id from a { id: weight } table (null if it's empty).
+  _pick(table) {
     const ids = Object.keys(table)
     let r = Math.random() * ids.reduce((sum, id) => sum + table[id], 0)
     for (const id of ids) {
@@ -1021,7 +1052,7 @@ export class PlayAnimals {
     const cx = p.x + Math.cos(ang) * d
     const cz = p.z + Math.sin(ang) * d
     const water = this._waterAt(cx, cz, p.y + 24)
-    const kind = this.kindAt(cx, cz, !!water)
+    const kind = this.kindAt(cx, cz, !!water, p.y)
     if (!kind) return 0
     if (water) {
       // Fish and whales: one to three in the water there.
@@ -1038,8 +1069,8 @@ export class PlayAnimals {
       }
       return made
     }
-    // Dinosaurs come alone.
-    const n = KINDS[kind].dino ? 1 : 1 + Math.floor(Math.random() * 3)
+    // Dinosaurs (and the realms' biggest) come alone.
+    const n = KINDS[kind].dino || KINDS[kind].alone ? 1 : 1 + Math.floor(Math.random() * 3)
     let made = 0
     for (let i = 0; i < n && this.list.length < MAX_WILD + 20; i++) {
       const x = cx + (Math.random() - 0.5) * 6

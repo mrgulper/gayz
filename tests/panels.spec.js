@@ -1065,11 +1065,11 @@ test('Shop: Gun Skins buy and use, Gallery Weapon tab shows them', async ({ page
     }
     return { cards, after, rows, goldLocked, gallery }
   })
-  expect(r.cards).toBe(8)
+  expect(r.cards).toBe(11)
   expect(r.after).toEqual({ coins: 500, owned: { camoGun: 1 }, using: 'camoGun' })
-  expect(r.rows).toBe(8)
+  expect(r.rows).toBe(11)
   expect(r.goldLocked).toBe(true)
-  expect(r.gallery).toEqual({ shown: true, cards: 8, camo: 'Using', soonTag: false })
+  expect(r.gallery).toEqual({ shown: true, cards: 11, camo: 'Using', soonTag: false })
 })
 
 // 2026-11-25: Shop > Pet Hats, Pet Paints, Ride Paints (PetRideLooks.js) -
@@ -1254,7 +1254,7 @@ test('Inventory: Lock keeps a skin from being sold or listed', async ({ page }) 
     return out
   })
   expect(r).toEqual({
-    order: ['equip', 'market', 'sell', 'lock', 'inspect'],
+    order: ['equip', 'market', 'auction', 'sell', 'lock', 'inspect'],
     lockLabel: 'Lock', sellOpenBefore: true, saved: true, icon: true, unlockLabel: 'Unlock', sellLocked: true, noSellDialog: true, unlocked: true,
   })
 })
@@ -1777,4 +1777,258 @@ test('Time Capsule seals, stays locked, then opens with then vs now', async ({ p
   expect(r.afterOneTap).toBe(1)
   expect(r.afterTwoTaps).toBe(0)
   expect(DEVICE_ONLY_KEYS.has('gayz-time-capsules')).toBe(true)
+})
+
+// Looks check (2026-12-01): Old's paper was 86px taller than Simple's box
+// at 1920x1080, and on phones Simple's Inventory/Hub/Shop/Quests/Gallery
+// grew past the rest. Every panel is now one size in both themes.
+test('Panels: one size in Old and Simple, desktop and phone', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const out = {}
+  for (const [w, h] of [[1920, 1080], [1366, 768], [375, 812]]) {
+    await page.setViewportSize({ width: w, height: h })
+    out[w] = await page.evaluate(async () => {
+      const root = document.documentElement
+      const sizes = new Set()
+      for (const theme of ['ui-theme-old', 'ui-theme-clean']) {
+        root.classList.remove('ui-theme-old', 'ui-theme-clean')
+        root.classList.add(theme)
+        for (const id of ['settings-panel', 'gallery-panel', 'menu-inventory-panel', 'hub-panel', 'shop-panel', 'quests-panel']) {
+          const ov = document.getElementById(id)
+          const was = ov.style.display
+          ov.style.display = 'flex'
+          const b = ov.querySelector('.panel-box').getBoundingClientRect()
+          sizes.add(`${Math.round(b.width)}x${Math.round(b.height)}`)
+          ov.style.display = was
+        }
+      }
+      return [...sizes]
+    })
+  }
+  for (const w of Object.keys(out)) expect(out[w], String(w)).toHaveLength(1)
+})
+
+// Auction House (AuctionHouse.js, 2026-12-03): start one from Inventory,
+// bid from Commerce > Market > Auctions (coins held, given back when
+// outbid), no outbidding yourself, a last-minute bid pushes the end out,
+// and when it ends the winner gets the skin and the seller the coins -
+// each paid exactly once. In-memory fake backend (no live Firestore).
+test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const docs = {}
+    const holds = {}
+    let n = 0
+    const copy = (d) => (d ? JSON.parse(JSON.stringify(d)) : null)
+    g.__auctionBackendForTests = {
+      async createAuction(uid, sellerName, skinId, startPrice, endsAt) {
+        const id = `auc${++n}`
+        docs[id] = { sellerUid: uid, sellerName, skinId, startPrice, bid: 0, bidderUid: '', bidderName: '', bids: 0, createdAt: Date.now(), endsAt, status: 'open', sellerPaid: false }
+        return id
+      },
+      async fetchOpenAuctions() { return Object.entries(docs).filter(([, a]) => a.status === 'open' && a.endsAt > Date.now()).map(([id, a]) => ({ ...copy(a), id })) },
+      async placeAuctionBid(id, uid, name, amount, nextEndsAt) {
+        const a = docs[id]
+        if (!a || a.status !== 'open' || a.sellerUid === uid || a.bidderUid === uid || Date.now() >= a.endsAt || amount <= a.bid || amount < a.startPrice) return null
+        const h = holds[`${id}_${uid}`]
+        const was = h && !h.settled ? h.amount : 0
+        Object.assign(a, { bid: amount, bidderUid: uid, bidderName: name, bids: a.bids + 1, endsAt: Math.max(a.endsAt, nextEndsAt(a.endsAt)) })
+        holds[`${id}_${uid}`] = { uid, auctionId: id, amount, settled: false }
+        return { auction: { ...copy(a), id }, was }
+      },
+      async cancelAuction(id, uid) {
+        const a = docs[id]
+        if (!a || a.status !== 'open' || a.sellerUid !== uid || a.bids !== 0) return null
+        Object.assign(a, { status: 'cancelled', sellerPaid: true })
+        return { ...copy(a), id }
+      },
+      async fetchMyUnpaidAuctions(uid) { return Object.entries(docs).filter(([, a]) => a.sellerUid === uid && !a.sellerPaid).map(([id, a]) => ({ ...copy(a), id })) },
+      async collectAuctionAsSeller(id, uid) {
+        const a = docs[id]
+        if (!a || a.status !== 'open' || a.sellerUid !== uid || a.sellerPaid || Date.now() < a.endsAt) return null
+        a.sellerPaid = true
+        return { ...copy(a), id }
+      },
+      async fetchMyAuctionHolds(uid) { return Object.values(holds).filter((h) => h.uid === uid && !h.settled).map(copy) },
+      async collectAuctionHold(id, uid) {
+        const a = docs[id]
+        const h = holds[`${id}_${uid}`]
+        if (!a || !h || h.settled) return null
+        const over = Date.now() >= a.endsAt || a.status !== 'open'
+        const top = a.bidderUid === uid
+        if (top && !over) return null
+        h.settled = true
+        return { kind: top && a.status === 'open' ? 'won' : 'refund', amount: h.amount, auction: { ...copy(a), id } }
+      },
+    }
+    g._authReadyPromise = Promise.resolve()
+    const toasts = []
+    const realToast = g._showHomepageToast.bind(g)
+    g._showHomepageToast = (msg) => { toasts.push(msg); realToast(msg) }
+    const people = { A: { coins: 0, skins: { lilac: 1, robo: 1 }, name: 'Ann' }, B: { coins: 1000, skins: {}, name: 'Ben' }, C: { coins: 1000, skins: {}, name: 'Carl' } }
+    let who = null
+    // Pinned: on a slow CI machine the real sign-in answer (no account)
+    // lands mid-test and wiped a plain `g._cloudUid = ...`, so Ben's bid
+    // got "sign in first" and never landed (2026-12-06).
+    let fakeUid = null
+    Object.defineProperty(g, '_cloudUid', { get: () => fakeUid, set: () => {}, configurable: true })
+    const as = (w) => {
+      if (who) { people[who].coins = g.coins; people[who].skins = g.charSkins }
+      who = w
+      fakeUid = `uid${w}`
+      g.settings.nickname = people[w].name
+      g.coins = people[w].coins
+      g.charSkins = people[w].skins
+      g._auctionHeld = {}
+    }
+    const out = {}
+    const dialog = () => document.getElementById('trade-dialog')
+    // Waits for the answer (every action ends in a toast) - a fixed 150 ms
+    // was too short on CI (2026-12-03).
+    // `done` (optional): also wait for that - another toast (an auction
+    // being collected) can land first on a slow CI machine (2026-12-04).
+    const action = async (done) => {
+      const n = toasts.length
+      document.getElementById('trade-dialog-action').click()
+      for (let i = 0; i < 200 && (toasts.length === n || (done && !done())); i++) await wait(50)
+      await wait(50)
+    }
+    const openAuctions = async () => {
+      g._openMarketPanel()
+      await wait(50)
+      document.getElementById('market-view-auctions').click()
+      await wait(250)
+      for (let i = 0; i < 200 && g._collectingAuctions; i++) await wait(50)
+    }
+    const card = (id) => document.querySelector(`#auction-grid [data-auction="${id}"]`)
+
+    // Ann: Inventory > a skin > Auction, 24h, start at 100.
+    as('A')
+    g._openMenuInventoryPanel()
+    g._openInventorySkinMenu(document.querySelector('[data-inventory-skin="lilac"]'))
+    out.menuLabel = document.getElementById('inv-skin-menu-auction').textContent
+    document.getElementById('inv-skin-menu-auction').click()
+    out.timeRow = getComputedStyle(document.getElementById('trade-dialog-time-row')).display
+    document.querySelector('.trade-dialog-time[data-hours="24"]').click()
+    document.getElementById('trade-dialog-price').value = '100'
+    await action()
+    const id = Object.keys(docs)[0]
+    out.created = { skin: docs[id]?.skinId, start: docs[id]?.startPrice, hours: Math.round((docs[id]?.endsAt - Date.now()) / 3600000), lilacLeft: g.charSkins.lilac }
+
+    // Ben opens Auctions and bids 150 (typing 50 is lifted to the 100 minimum).
+    as('B')
+    await openAuctions()
+    out.viewShown = getComputedStyle(document.getElementById('auction-view')).display
+    out.buyHidden = getComputedStyle(document.getElementById('shop-market-grid')).display
+    out.cards = document.querySelectorAll('#auction-grid [data-auction]').length
+    card(id).click()
+    document.getElementById('trade-dialog-price').value = '50'
+    out.clamped = g._tradeDialogPriceValue()
+    document.getElementById('trade-dialog-price').value = '150'
+    const beforebenAfterBid = g.coins
+    await action(() => g.coins !== beforebenAfterBid)
+    out.benAfterBid = g.coins
+    out.bidToasts = toasts.slice(-3)
+    out.benTag = card(id)?.querySelector('.auction-tag')?.textContent
+    card(id).click()
+    out.benLeadToast = toasts.at(-1)
+    out.dialogAfterLeadClick = dialog().style.display
+
+    // Carl bids 200 with under a minute left: the end moves out to ~1 minute.
+    as('C')
+    docs[id].endsAt = Date.now() + 20000
+    await openAuctions()
+    card(id).click()
+    out.carlMin = g._tradeDialogState?.min
+    document.getElementById('trade-dialog-price').value = '200'
+    const beforecarlAfterBid = g.coins
+    await action(() => g.coins !== beforecarlAfterBid)
+    out.carlAfterBid = g.coins
+    out.snipeLeft = Math.round((docs[id].endsAt - Date.now()) / 1000)
+
+    // Ben comes back: outbid, his 150 comes back; he bids 300.
+    as('B')
+    await openAuctions()
+    await wait(200)
+    out.benRefunded = g.coins
+    card(id).click()
+    document.getElementById('trade-dialog-price').value = '300'
+    const beforebenAfterBid2 = g.coins
+    await action(() => g.coins !== beforebenAfterBid2)
+    out.benAfterBid2 = g.coins
+
+    // Ann can't take it back once someone has bid.
+    as('A')
+    await openAuctions()
+    card(id).click()
+    out.annNoTakeBack = toasts.at(-1)
+
+    // Time runs out: Carl refunded, Ben gets the skin, Ann gets 300 - 5%.
+    docs[id].endsAt = Date.now() - 1
+    for (const w of ['C', 'B', 'A']) {
+      as(w)
+      await openAuctions()
+      await wait(200)
+    }
+    as('C'); out.carlEnd = g.coins
+    as('B'); out.benEnd = { coins: g.coins, lilac: g.charSkins.lilac }
+    as('A'); out.annEnd = g.coins
+    // Opening again pays nothing twice.
+    for (const w of ['C', 'B', 'A']) {
+      as(w)
+      await openAuctions()
+      await wait(200)
+    }
+    as('C'); out.carlAgain = g.coins
+    as('B'); out.benAgain = g.charSkins.lilac
+    as('A'); out.annAgain = g.coins
+
+    // A no-bid auction can be taken back: Robo comes home.
+    await (async () => {
+      g._openMenuInventoryPanel()
+      g._openInventorySkinMenu(document.querySelector('[data-inventory-skin="robo"]'))
+      document.getElementById('inv-skin-menu-auction').click()
+      await action()
+    })()
+    out.roboOut = g.charSkins.robo
+    const id2 = Object.keys(docs)[1]
+    await openAuctions()
+    card(id2).click()
+    out.cancelMode = g._tradeDialogState?.mode
+    await action()
+    out.roboBack = g.charSkins.robo
+    out.cancelled = docs[id2].status
+    g._closeAllMenuPanels()
+    return out
+  })
+  expect(r.menuLabel).toBe('Auction')
+  expect(r.timeRow).toBe('flex')
+  expect(r.created).toEqual({ skin: 'lilac', start: 100, hours: 24, lilacLeft: 0 })
+  expect(r.viewShown).toBe('block')
+  expect(r.buyHidden).toBe('none')
+  expect(r.cards).toBe(1)
+  expect(r.clamped).toBe(100)
+  expect(r.benAfterBid, `toasts: ${JSON.stringify(r.bidToasts)}`).toBe(850)
+  expect(r.benTag).toBe('You lead')
+  expect(r.benLeadToast).toContain('top bidder')
+  expect(r.dialogAfterLeadClick).toBe('none')
+  expect(r.carlMin).toBe(158)
+  expect(r.carlAfterBid).toBe(800)
+  expect(r.snipeLeft).toBeGreaterThanOrEqual(58)
+  expect(r.benRefunded).toBe(1000)
+  expect(r.benAfterBid2).toBe(700)
+  expect(r.annNoTakeBack).toContain('already bid')
+  expect(r.carlEnd).toBe(1000)
+  expect(r.benEnd).toEqual({ coins: 700, lilac: 1 })
+  expect(r.annEnd).toBe(285)
+  expect(r.carlAgain).toBe(1000)
+  expect(r.benAgain).toBe(1)
+  expect(r.annAgain).toBe(285)
+  expect(r.roboOut).toBe(0)
+  expect(r.cancelMode).toBe('auctionCancel')
+  expect(r.roboBack).toBe(1)
+  expect(r.cancelled).toBe('cancelled')
 })

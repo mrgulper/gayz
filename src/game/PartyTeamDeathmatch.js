@@ -40,6 +40,12 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
     return this.size * 2
   }
 
+  // Team Deathmatch's modes: Classic, Kill Confirmed, Sharpshooter
+  // Roulette or Hardpoint (DeathmatchModes.js).
+  _modeList() {
+    return true
+  }
+
   _kills() {
     return this.kills
   }
@@ -111,11 +117,15 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
   mapDots() {
     const pm = this.pm
     const mine = pm.myTeam
-    if (!mine || pm.phase !== 'play') return []
-    return pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))
+    const zone = this.rules?.mapDots?.() || []
+    if (!mine || pm.phase !== 'play') return zone
+    return [...zone, ...this.streaks.radarDots(), ...this.ping.mapDots(), ...pm._people().filter((p) => p.id !== pm.myId && this._teamOf(p.id) === mine && this.hp.has(p.id)).map((p) => ({ x: p.x, z: p.z, color: COLORS[mine] }))]
   }
 
+  // (VIP: the VIPs wear gold - rules.markColor.)
   markColor(id) {
+    const own = this.rules?.markColor?.(id)
+    if (own) return own
     const tm = this._teamOf(id)
     return tm ? COLORS[tm] : null
   }
@@ -139,15 +149,18 @@ export class PartyTeamDeathmatch extends PartyDeathmatch {
   }
 
   startText() {
+    if (this.rules?.startText) return this.rules.startText()
     const tm = this.pm.myTeam
-    return t('tdmStart', { n: Math.round(this.pm.left / 60) || 5, size: this.size, team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })
+    const line = t('tdmStart', { n: Math.round(this.pm.left / 60) || 5, size: this.size, team: t(tm === 'b' ? 'partyBlue' : 'partyRed') })
+    return this.ranked.on ? `${t('rkStartTag')} · ${line}` : line
   }
 
   hud() {
     const pm = this.pm
     let out = `${t('partyRed')} ${pm.score.r || 0} - ${pm.score.b || 0} ${t('partyBlue')}`
     if (pm.myTeam) out += ` · ${t('partyYourTeam', { team: t(pm.myTeam === 'r' ? 'partyRed' : 'partyBlue') })}`
-    return `${out} · ${t('dmHudKills', { n: this.kills[pm.myId] || 0 })}`
+    out = `${out} · ${t('dmHudKills', { n: this.kills[pm.myId] || 0 })}`
+    return this.rules?.hud ? this.rules.hud(out) : out
   }
 
   snap() {

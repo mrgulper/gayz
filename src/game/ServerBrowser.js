@@ -210,6 +210,16 @@ export function renderServerList(game) {
     list.innerHTML = `<p class="server-empty">${_escapeHtml(t(all.length ? 'serverNoMatch' : 'serverNoneYet'))}</p>`
     return
   }
+  // A refresh keeps a password being typed (it was wiped, 2026-12-03).
+  const typed = new Map()
+  let typing = ''
+  for (const row of list.querySelectorAll('.server-row')) {
+    const id = row.querySelector('[data-server-join]')?.dataset.serverJoin
+    const pass = row.querySelector('.server-pass')
+    if (!id || !pass) continue
+    if (pass.value) typed.set(id, pass.value)
+    if (document.activeElement === pass) typing = id
+  }
   list.innerHTML = shown.map((s, i) => {
     const full = s.players >= s.max
     return `<div class="server-row${full ? ' full' : ''}">
@@ -223,6 +233,14 @@ export function renderServerList(game) {
       <button type="button" class="mini-action-btn server-join-btn" data-server-join="${_escapeHtml(s.id)}"${full ? ' disabled' : ''}>${_escapeHtml(t(full ? 'serverFull' : 'serverJoin'))}</button>
     </div>`
   }).join('')
+  if (!typed.size && !typing) return
+  for (const row of list.querySelectorAll('.server-row')) {
+    const id = row.querySelector('[data-server-join]')?.dataset.serverJoin
+    const pass = row.querySelector('.server-pass')
+    if (!id || !pass) continue
+    if (typed.has(id)) pass.value = typed.get(id)
+    if (id === typing) pass.focus()
+  }
 }
 
 // A custom lobby's row: its mode, the rules that aren't normal, and a

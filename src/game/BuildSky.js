@@ -57,6 +57,7 @@ import { SkyLightning } from './SkyLightning.js'
 import { WeatherScreen } from './WeatherScreen.js'
 import { Disasters, DISASTERS, IMPACTS } from './Disasters.js'
 import { luck } from './Luck.js'
+import { nightVisionK, NV_LIGHT, NV_GLARE, NV_CUT_OUT } from './NightVision.js'
 
 // Birds don't sing to you underground (block height; the ground is ~0).
 const BIRD_MIN_Y = -8
@@ -111,6 +112,8 @@ const RANDOM_REROLL_S = 240
 const OWNER_WEATHER_S = 600
 // Bumped to switch every saved Weather choice to Random once (2026-10-17).
 const PREF_VERSION = 2
+// Deathmatch Lights Out takes this share of the light away.
+const LIGHTS_OUT_DIM = 0.7
 const SKY_EASE = 0.6 // how fast the sky, light and fog follow the weather
 // ...and in Random, where each step gets about a minute to settle in.
 const SKY_EASE_SLOW = 0.045
@@ -131,6 +134,41 @@ const CLIMATES = {
   mountain: [['veryLightSnow', 0.06], ['lightSnow', 0.12], ['mediumSnow', 0.04], ['hardSnow', 0.04], ['snowstorm', 0.03], ['blizzard', 0.015], ['lightRain', 0.1], ['freezingRain', 0.03], ['fog', 0.12], ['hail', 0.04], ['frost', 0.05], ['coldSnap', 0.015]],
 }
 const FROST_NIGHT = 0.3
+// The Weather Forecast board (CampForecast.js, 2026-12-02): Random rolls
+// this many picks ahead of time and keeps them in `_ahead`, so the board
+// can say what's coming and be right. A pick waits there until its turn;
+// walking into a different climate throws them away and rolls new ones.
+// Eclipses, sleet after snow and impacts still come as surprises.
+export const FORECAST_N = 3
+// The longest forecast the board shows (seconds = game minutes).
+const FORECAST_S = 1440
+
+// One step from `now` toward `goal`: along the goal's own ladder if we're
+// on it, else down the current one toward clear, and from clear onto the
+// goal's first step. Fog, sandstorms and eclipses have no steps - their
+// look eases in slowly instead.
+export function stepFrom(now, goal) {
+  if (now === goal) return now
+  const want = LADDERS[LADDER_OF[goal]]
+  if (want?.includes(now)) {
+    const i = want.indexOf(now)
+    return want[i + Math.sign(want.indexOf(goal) - i)]
+  }
+  const mine = LADDERS[LADDER_OF[now]]
+  if (mine) return mine[mine.indexOf(now) - 1] || 'clear'
+  if (now !== 'clear' && goal !== 'clear' && want) return 'clear'
+  return want ? want[0] : goal
+}
+
+// A climate's plain roll (CLIMATES): a kind, or clear.
+function rollClimate(climate) {
+  let roll = Math.random()
+  for (const [kind, chance] of CLIMATES[climate] || CLIMATES.mild) {
+    if (roll < chance) return kind
+    roll -= chance
+  }
+  return 'clear'
+}
 // The wind for each weather (blocks/second): very soft when it's clear,
 // a gale in a blizzard. It pushes you a little (WIND_PUSH of it) when
 // there's nothing over your head (windPush).
@@ -140,6 +178,7 @@ const WIND = {
   blizzard: 5.5, sleet: 1.4, hail: 1.8, frost: 0.15, coldSnap: 3.2, fog: 0.1, heatwave: 0.35, duststorm: 4, sandstorm: 5,
   eclipse: 0.3,
 }
+export const WEATHER_WIND = WIND
 const WIND_PUSH = 0.22
 const WIND_GRIP = 1.8
 // How hard it's raining / snowing, for the sound (0..1+).
@@ -245,6 +284,10 @@ export class BuildSky {
     this._lightningIn = 0
     this._climate = 'mild'
     this._climateIn = 0
+    // Picks rolled ahead for the forecast ({ k: kind, dry: 0/1 }), and
+    // the climate they were rolled for.
+    this._ahead = []
+    this._aheadFor = null
     // The sky's weather look right now, easing toward the target (apply()).
     this._tint = new THREE.Color(DAY_SKY)
     this._tintGoal = new THREE.Color(DAY_SKY)
@@ -256,11 +299,16 @@ export class BuildSky {
     this.clearness = 1
     this._eclipse = 0
     this._rainbowIn = 0 // seconds of rainbow left
+    this.arenaDark = 0 // Deathmatch Lights Out, 0-1 (DeathmatchNight.js)
     this.rainbow = 0 // how much is showing (0..1)
     // A Blood Moon tonight (set by BloodMoon.js, or the host's sky), and how
     // red the sky is right now (eases in and out).
     this.bloodMoon = false
     this._blood = 0
+    // A Blackout Night (Blackout.js, or the host's sky), and how dark the
+    // power cut makes it right now (0-1, eased by Blackout.frame).
+    this.blackout = false
+    this.powerOut = 0
     // On a server and not the host: the host's sky is shown (follow) and
     // nothing is rolled here.
     this._following = false
@@ -330,46 +378,74 @@ export class BuildSky {
     this._climate = this._climateAt()
     this._rerollIn = RANDOM_REROLL_S
     this._stepIn = STEP_S
-    let goal = 'clear'
+    let goal
     // An impact (2026-10-30, Gaymi: "make them very rare the impact
     // events like 0.01 make it same as the eclipse"): rolled alongside it,
     // any time of day, only in a game.
     if (this._inGame && this.disasters.inGame() && !this._following && !this.disasters.active && Math.random() < ECLIPSE_CHANCE) this.disasters.start(IMPACTS[Math.floor(Math.random() * IMPACTS.length)])
+    // A new game (jump) starts a fresh forecast; later picks come off the
+    // front of the one rolled ahead (FORECAST_N), if it's for this climate.
+    if (jump || this._aheadFor !== this._climate) this._ahead = []
+    const next = this._ahead.shift() || { k: rollClimate(this._climate), dry: Math.random() < 0.5 ? 1 : 0 }
+    this._topUpAhead()
     if (this.nightAmount() < 0.3 && Math.random() < ECLIPSE_CHANCE) goal = 'eclipse'
-    else {
-      let roll = Math.random()
-      for (const [kind, chance] of CLIMATES[this._climate]) {
-        if (roll < chance) {
-          goal = kind
-          break
-        }
-        roll -= chance
-      }
-    }
-    if (goal === 'frost' && this.nightAmount() < FROST_NIGHT) goal = 'clear'
-    // A drought: no rain, often a heatwave.
-    if (this.disasters.blocksRain() && goal !== 'clear' && goal !== 'eclipse') goal = goal === 'heatwave' || Math.random() < 0.5 ? 'heatwave' : 'clear'
+    else goal = this._settle(next, this.nightAmount())
     this._goal = goal
     if (jump) this._now = goal
   }
 
-  // One step from what's showing toward the goal: along the goal's own
-  // ladder if we're on it, else down the current one toward clear, and
-  // from clear onto the goal's first step. Fog, sandstorms and eclipses
-  // have no steps - their look eases in slowly instead.
+  // One step from what's showing toward the goal (stepFrom).
   _step() {
-    const now = this._now
-    const goal = this._goal
-    if (now === goal) return now
-    const want = LADDERS[LADDER_OF[goal]]
-    if (want?.includes(now)) {
-      const i = want.indexOf(now)
-      return want[i + Math.sign(want.indexOf(goal) - i)]
+    return stepFrom(this._now, this._goal)
+  }
+
+  // Fill the picks rolled ahead back up to FORECAST_N for this climate.
+  _topUpAhead() {
+    this._aheadFor = this._climate
+    while (this._ahead.length < FORECAST_N) this._ahead.push({ k: rollClimate(this._climate), dry: Math.random() < 0.5 ? 1 : 0 })
+  }
+
+  // A rolled pick -> the weather it turns into when its turn comes: frost
+  // only forms at night; a drought means no rain, often a heatwave.
+  _settle(pick, night) {
+    let goal = pick.k
+    if (goal === 'frost' && night < FROST_NIGHT) goal = 'clear'
+    if (this.disasters.blocksRain() && goal !== 'clear' && goal !== 'eclipse') goal = goal === 'heatwave' || pick.dry ? 'heatwave' : 'clear'
+    return goal
+  }
+
+  // The Weather Forecast board (CampForecast.js): what's showing now and
+  // each change coming up, as [{ kind, at }] (at: seconds from now; one
+  // second is a game minute), up to FORECAST_S ahead. Worked out the same
+  // way update() steps and re-rolls, from the picks rolled ahead. null
+  // when the weather isn't Random (it won't change).
+  forecast() {
+    if (this.weather !== 'random') return null
+    const out = [{ kind: this._now, at: 0 }]
+    let cur = this._now
+    let goal = this._goal
+    let t = 0
+    let stepIn = Math.max(0, this._stepIn)
+    let holdLeft = cur === goal ? Math.max(0, this._rerollIn) : RANDOM_REROLL_S
+    const picks = [...this._ahead]
+    for (let guard = 0; guard < 60 && t <= FORECAST_S; guard++) {
+      if (cur !== goal) {
+        t += stepIn
+        stepIn = STEP_S
+        cur = stepFrom(cur, goal)
+        if (t <= FORECAST_S) out.push({ kind: cur, at: t })
+        continue
+      }
+      const pick = picks.shift()
+      if (!pick) break
+      t += holdLeft
+      holdLeft = RANDOM_REROLL_S
+      stepIn = STEP_S
+      const phase = this.time === 'cycle' ? ((this._clock + t) / CYCLE_SECONDS) % 1 : this._phase()
+      goal = this._settle(pick, this.nightAmount(phase))
     }
-    const mine = LADDERS[LADDER_OF[now]]
-    if (mine) return mine[mine.indexOf(now) - 1] || 'clear'
-    if (now !== 'clear' && goal !== 'clear' && want) return 'clear'
-    return want ? want[0] : goal
+    // Only the changes: a step that lands on the same weather isn't one.
+    return out.filter((e, i) => i === 0 || e.kind !== out[i - 1].kind)
   }
 
   // A drought set in: the sky clears (walking down from any rain).
@@ -434,8 +510,20 @@ export class BuildSky {
   skyState() {
     const p = this._photo
     // In Photo Mode the others still get the real sky, not the picked one.
-    if (p) return { c: +p.clock.toFixed(1), n: p.now, g: p.goal, r: +Math.max(0, p.rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0 }
-    return { c: +this._clock.toFixed(1), n: this._now, g: this._goal, r: +Math.max(0, this._rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0 }
+    if (p) return { c: +p.clock.toFixed(1), n: p.now, g: p.goal, r: +Math.max(0, p.rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, k: this.blackout ? 1 : 0, ...this._forecastState(p.rerollIn, p.stepIn) }
+    return { c: +this._clock.toFixed(1), n: this._now, g: this._goal, r: +Math.max(0, this._rainbowIn).toFixed(1), d: this.disasters.state(), b: this.bloodMoon ? 1 : 0, k: this.blackout ? 1 : 0, ...this._forecastState(this._rerollIn, this._stepIn) }
+  }
+
+  // The forecast's part of the sky sync: the picks rolled ahead (f, with
+  // their drought coin as bits in fd) and the seconds until the next
+  // re-roll (ri) and step (si), so everyone's board says the same.
+  _forecastState(rerollIn, stepIn) {
+    return {
+      f: this._ahead.map((e) => e.k),
+      fd: this._ahead.reduce((m, e, i) => m | ((e.dry ? 1 : 0) << i), 0),
+      ri: +Math.max(0, rerollIn || 0).toFixed(1),
+      si: +Math.max(0, stepIn || 0).toFixed(1),
+    }
   }
 
   // The owner's Sky buttons (OwnerPowers.js, on the host): jump to the
@@ -462,6 +550,7 @@ export class BuildSky {
     if (this._photo) {
       this._photo.host = state || null
       if (state) this.bloodMoon = state.b === 1
+      if (state) this.blackout = state.k === 1
       return
     }
     if (!state) {
@@ -473,8 +562,17 @@ export class BuildSky {
     // The clock runs here between syncs; only a real gap jumps it.
     if (this.time === 'cycle' && Number.isFinite(state.c) && Math.abs(state.c - this._clock) > 3) this._clock = state.c
     if (ok(state.g)) this._goal = state.g
+    // The host's forecast (BuildSky._forecastState).
+    if (Array.isArray(state.f)) {
+      const fd = Number(state.fd) || 0
+      this._ahead = state.f.slice(0, FORECAST_N).filter((k) => k === 'clear' || ok(k)).map((k, i) => ({ k, dry: (fd >> i) & 1 }))
+      this._aheadFor = this._climate
+      if (Number.isFinite(state.ri)) this._rerollIn = Math.max(0, state.ri)
+      if (Number.isFinite(state.si)) this._stepIn = Math.max(0, state.si)
+    }
     this._rainbowIn = Number(state.r) || 0
     this.bloodMoon = state.b === 1
+    this.blackout = state.k === 1
     this.disasters.follow(state.d || null)
     if (ok(state.n) && state.n !== this._now) {
       this._now = state.n
@@ -485,6 +583,10 @@ export class BuildSky {
   // A game from the homepage starts / ends: the day-night cycle and
   // random weather, then back to the editor's own choice.
   forGame(on) {
+    this._arena = null
+    this.arenaDark = 0
+    this.blackout = false
+    this.powerOut = 0
     this._photoRestore()
     this._following = false
     this._inGame = !!on
@@ -562,7 +664,42 @@ export class BuildSky {
   photoSkyEnd() {
     if (!this._photo) return
     this._photoRestore()
+    // A Deathmatch's own sky goes back on, not the real one.
+    if (this._arena) {
+      this._holdArena()
+      return
+    }
     this.apply()
+  }
+
+  // Deathmatch's Time and Weather rows (2026-11-29, DeathmatchNight.js):
+  // hold a sky for the round, like Photo Mode's picker. time: 'now' (keep
+  // what's showing), 'day', 'sunset', 'night', or an hour 0-23; weather:
+  // any of SKY_WEATHERS but Random. arenaSkyEnd() puts the real sky back.
+  // Returns the held pick (the caller checks it's still held - a new game
+  // or Photo Mode can drop it).
+  arenaSky(time, weather) {
+    this._arena = { time, weather }
+    this._holdArena()
+    return this._arena
+  }
+
+  _holdArena() {
+    const a = this._arena
+    const hour = Number.isInteger(a.time) && a.time >= 0 && a.time <= 23
+    this.photoSky(hour ? 'now' : a.time, a.weather)
+    if (hour) {
+      // hours = 12 + phase * 24 (topBarLook), held still like Photo Mode.
+      this.time = 'cycle'
+      this._clock = (((a.time - 12) / 24 + 1) % 1) * CYCLE_SECONDS
+      this.apply()
+    }
+  }
+
+  arenaSkyEnd() {
+    if (!this._arena) return
+    this._arena = null
+    this.photoSkyEnd()
   }
 
   // The real sky's fields back (no redraw).
@@ -723,8 +860,16 @@ export class BuildSky {
     if (this.bodies?.moon) this.bodies.moon.material.color.setRGB(1, 1 - blood * 0.72, 1 - blood * 0.78)
     const flash = this.lightning.flash
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
-    const lightMult = d.light * (1 + flash * 1.6)
+    // Deathmatch Lights Out (arenaDark 0-1, DeathmatchNight.js): much less
+    // light (BuildMode brings a dark fog in too).
+    // Night Vision Goggles (NightVision.js) see through most of a power
+    // cut's dark and light up nights and caves (a little glare by day).
     const bm = this.bm
+    const nv = nightVisionK(bm)
+    const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0) * (1 - NV_CUT_OUT * nv)
+    const gloom = nv > 0 ? Math.max(this.nightAmount(), bm._caveDark || 0, this.powerOut || 0) : 0
+    const nvBoost = 1 + nv * (NV_GLARE + (NV_LIGHT - NV_GLARE) * gloom)
+    const lightMult = d.light * (1 + flash * 1.6) * lo * nvBoost
     // Puddles, water and far haze mirror this colour (BlockChunks).
     bm._chunks?.fx.sky.value.copy(this._sky)
     // Clear days are clear to the edge (2026-10-25, Gaymi: far buildings
@@ -740,7 +885,7 @@ export class BuildSky {
     const real = bm.look?.realLight
     if (bm._hemiLight) bm._hemiLight.intensity = this._hemiBase * this._light * lightMult * (real ? 0.78 : 1)
     if (bm._sunLight) {
-      bm._sunLight.intensity = this._sunBase * this._light * d.light * (real ? 1.35 : 1)
+      bm._sunLight.intensity = this._sunBase * this._light * d.light * lo * nvBoost * (real ? 1.35 : 1)
       if (this._sunColor) bm._sunLight.color.copy(this._sunColor)
       if (real) bm._sunLight.color.multiply(this._a.setRGB(1, 0.95, 0.86))
       if (blood > 0.001) bm._sunLight.color.lerp(BLOOD_LIGHT, blood * 0.7)
@@ -767,8 +912,8 @@ export class BuildSky {
   }
 
   // 0 in daylight ... 1 at night.
-  nightAmount() {
-    const [from, to, s] = this._lookAt(this._phase())
+  nightAmount(phase = this._phase()) {
+    const [from, to, s] = this._lookAt(phase)
     const n = (look) => (look === LOOKS.night ? 1 : look === LOOKS.sunset ? 0.35 : 0)
     return n(from) + (n(to) - n(from)) * s
   }
@@ -914,6 +1059,9 @@ export class BuildSky {
         const climate = this._climateAt()
         if (climate !== this._climate) {
           this._climate = climate
+          // The picks rolled ahead were for the old climate.
+          this._ahead = []
+          this._topUpAhead()
           if (this._goal !== 'clear' && this._goal !== 'eclipse' && !CLIMATES[climate].some(([kind]) => kind === this._goal)) this._rerollIn = 0
         }
       }

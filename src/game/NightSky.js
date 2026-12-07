@@ -2,7 +2,8 @@
 // world/sky idea list). Owned by BuildSky, shown whenever its stars are:
 //
 // - Constellations: a few star pictures in fixed spots (a zombie head, a
-//   sword, a heart, a crown), brighter than the everyday stars. Faint lines
+//   sword, a heart, a crown; since 2026-12-02 also a pickaxe, a bat, a fish
+//   and a tent - the telescope's Star Book), brighter than the everyday stars. Faint lines
 //   join them up while you look up at the sky, and fade when you look
 //   back down.
 // - Planets: three bright, steady coloured dots (one with a ring) that
@@ -37,6 +38,27 @@ const CONSTELLATIONS = [
     id: 'crown', az: 320, el: 28, step: 3.5,
     stars: [[0, 0, 0.7], [5, 0, 0.7], [0, 2.5, 0.9], [1.25, 1.2, 0.6], [2.5, 3, 1], [3.75, 1.2, 0.6], [5, 2.5, 0.9]],
     lines: [[0, 1], [0, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 1]],
+  },
+  // Four more for the Star Book (CampTelescope.js, 2026-12-02).
+  {
+    id: 'pickaxe', az: 95, el: 26, step: 3.2,
+    stars: [[0, 0, 0.7], [1, 1.5, 0.6], [2, 3, 0.8], [3, 4.5, 0.9], [0, 4.2, 0.8], [1.6, 5, 1], [4.4, 4, 0.8]],
+    lines: [[0, 1], [1, 2], [2, 3], [4, 5], [5, 3], [3, 6]],
+  },
+  {
+    id: 'bat', az: 205, el: 60, step: 3,
+    stars: [[0, 0, 1], [-2, 1, 0.7], [-4, 2.2, 0.8], [-3, 0, 0.6], [2, 1, 0.7], [4, 2.2, 0.8], [3, 0, 0.6], [-0.5, 1.2, 0.5], [0.5, 1.2, 0.5]],
+    lines: [[0, 1], [1, 2], [2, 3], [3, 0], [0, 4], [4, 5], [5, 6], [6, 0]],
+  },
+  {
+    id: 'fish', az: 278, el: 18, step: 3,
+    stars: [[0, 1.5, 1], [1.5, 2.8, 0.7], [3.5, 2.6, 0.7], [5, 1.5, 0.8], [3.5, 0.4, 0.7], [1.5, 0.2, 0.7], [6.3, 2.8, 0.6], [6.3, 0.2, 0.6]],
+    lines: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 0], [3, 6], [3, 7], [6, 7]],
+  },
+  {
+    id: 'tent', az: 2, el: 20, step: 3.3,
+    stars: [[0, 0, 0.8], [4, 0, 0.8], [2, 4, 1], [2, 0, 0.5], [1.4, 1.6, 0.5], [2.6, 1.6, 0.5]],
+    lines: [[0, 1], [0, 2], [2, 1], [3, 4], [3, 5]],
   },
 ]
 
@@ -160,7 +182,8 @@ export class NightSky {
     this.group.position.copy(camera.position)
     if (!this.group.visible) return
     this.starMat.uniforms.time.value += dt
-    this.starMat.uniforms.ratio.value = ratio
+    // Zoomed in (a scope, the camp Telescope): the picture stars look bigger.
+    this.starMat.uniforms.ratio.value = ratio * THREE.MathUtils.clamp(70 / (camera.fov || 70), 1, 2.5)
     this.starMat.uniforms.opacity.value = this._opacity
     // The lines show while you look up at the sky.
     camera.getWorldDirection(this._fwd)
@@ -180,3 +203,20 @@ export class NightSky {
 }
 
 export const CONSTELLATION_COUNT = CONSTELLATIONS.length
+
+// Each picture's middle as a direction (the sky has no tilt, so it's the
+// same everywhere), for the telescope. { id, dir, stars, lines }.
+let _centers = null
+export function constellations() {
+  if (_centers) return _centers
+  const v = new THREE.Vector3()
+  _centers = CONSTELLATIONS.map((c) => {
+    const dir = new THREE.Vector3()
+    for (const [x, y] of c.stars) {
+      const el = c.el + y * c.step
+      dir.add(dirOf(c.az + (x * c.step) / Math.cos(el * DEG), el, v))
+    }
+    return { id: c.id, dir: dir.normalize(), stars: c.stars, lines: c.lines }
+  })
+  return _centers
+}

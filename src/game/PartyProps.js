@@ -420,13 +420,14 @@ export class PartyProps {
   snap() {
     const pr = {}
     for (const [id, p] of this.props) pr[this.pm._out(id)] = p
-    return { pr, f: [...this.first].map((id) => this.pm._out(id)) }
+    return { pr, f: [...this.first].map((id) => this.pm._out(id)).join(',') }
   }
 
   apply(d) {
     const ok = (id) => typeof id === 'string' && /^(?:b\d{1,4}|[A-Za-z0-9]{4,40}|me)$/.test(id)
     this.props = new Map(Object.entries(d.pr || {}).filter(([id, p]) => ok(id) && Number.isInteger(p) && p >= 0 && p < PROPS.length))
-    this.first = new Set([].concat(d.f || []).filter(ok))
+    // (Text since 2026-12-03: the server keeps only numbers in lists.)
+    this.first = new Set((typeof d.f === 'string' ? (d.f ? d.f.split(',') : []) : [].concat(d.f || [])).filter(ok))
   }
 
   dispose() {

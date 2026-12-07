@@ -38,6 +38,40 @@ import { Campaign, WIDE as LAB_WIDE } from './Campaign.js'
 import { CampRace } from './CampRace.js'
 import { CampFossils } from './CampFossils.js'
 import { CampStand } from './CampStand.js'
+import { CampFireworks } from './CampFireworks.js'
+import { CampLanterns } from './CampLanterns.js'
+import { CampMayor } from './CampMayor.js'
+import { CampBoardGames } from './CampBoardGames.js'
+import { CampJigsaw } from './CampJigsaw.js'
+import { CampJukebox } from './CampJukebox.js'
+import { CampBoats } from './CampBoats.js'
+import { CampCalendar } from './CampCalendar.js'
+import { CampTelescope } from './CampTelescope.js'
+import { CampForecast } from './CampForecast.js'
+import { CampDarts } from './CampDarts.js'
+import { CampArmWrestle } from './CampArmWrestle.js'
+import { CampFlowers } from './CampFlowers.js'
+import { CampHorseshoes } from './CampHorseshoes.js'
+import { CampHighStriker } from './CampHighStriker.js'
+import { CampAirHockey } from './CampAirHockey.js'
+import { CampMarbles } from './CampMarbles.js'
+import { CampTub } from './PetBath.js'
+import { CampHammock } from './CampHammock.js'
+import { CampSeesaw } from './CampSeesaw.js'
+import { CampHopscotch } from './CampHopscotch.js'
+import { CampTops } from './CampTops.js'
+import { CampWobble } from './CampWobble.js'
+import { CampBirdFeeder } from './CampBirdFeeder.js'
+import { CampTireSwing } from './CampTireSwing.js'
+import { CampPlinko } from './CampPlinko.js'
+import { CampJuggling } from './CampJuggling.js'
+import { CampCoinPusher } from './CampCoinPusher.js'
+import { CampJacks } from './CampJacks.js'
+import { CampCottonCandy } from './CampCottonCandy.js'
+import { CampSpirograph } from './CampSpirograph.js'
+import { CampRingToss } from './CampRingToss.js'
+import { CampHookDuck } from './CampHookDuck.js'
+import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
 export const COIN_PER_KILL = 10
@@ -164,6 +198,74 @@ export class BuildCamp {
     this.fossils = null
     this.stand?.dispose()
     this.stand = null
+    this.fireworks?.dispose()
+    this.fireworks = null
+    this.lanterns?.dispose()
+    this.lanterns = null
+    this.boardGames?.dispose()
+    this.boardGames = null
+    this.jigsaw?.dispose()
+    this.jigsaw = null
+    this.jukebox?.dispose()
+    this.jukebox = null
+    this.mayor?.dispose()
+    this.mayor = null
+    this.boats?.dispose()
+    this.boats = null
+    this.calendar?.dispose()
+    this.calendar = null
+    this.telescope?.dispose()
+    this.telescope = null
+    this.weatherBoard?.dispose()
+    this.weatherBoard = null
+    this.darts?.dispose()
+    this.darts = null
+    this.cards?.dispose()
+    this.cards = null
+    this.arm?.dispose()
+    this.arm = null
+    this.flowers?.dispose()
+    this.flowers = null
+    this.hockey?.dispose()
+    this.hockey = null
+    this.marbles?.dispose()
+    this.marbles = null
+    this.shoes?.dispose()
+    this.shoes = null
+    this.striker?.dispose()
+    this.striker = null
+    this.tub?.dispose()
+    this.tub = null
+    this.hammock?.dispose()
+    this.hammock = null
+    this.seesaw?.dispose()
+    this.seesaw = null
+    this.hopscotch?.dispose()
+    this.hopscotch = null
+    this.tops?.dispose()
+    this.tops = null
+    this.wobble?.dispose()
+    this.wobble = null
+    this.feeder?.dispose()
+    this.feeder = null
+    this.swing?.dispose()
+    this.swing = null
+    this.plinko?.dispose()
+    this.plinko = null
+    this.juggle?.dispose()
+    this.juggle = null
+    this.pusher?.dispose()
+    this.pusher = null
+    this.jacks?.dispose()
+    this.jacks = null
+    this.candy?.dispose()
+    this.candy = null
+    this.spiro?.dispose()
+    this.spiro = null
+    this.ringToss?.dispose()
+    this.ringToss = null
+    this.duck?.dispose()
+    this.duck = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -196,12 +298,87 @@ export class BuildCamp {
     const shop = this.s.shop
     if (!shop) return false
     if (shop.panelOpen) return true
+    // Up in a party mode's sky arena the camp is far below: nothing here
+    // to use (2026-11-28, the Quest Board's prompt showed in Quiz Show).
+    if (this.s?.party?.sky) return false
+    // Looking through the Telescope: stop (CampTelescope.js).
+    if (this.telescope?.looking) return this.telescope.use()
+    // Lying in the Hammock: Use gets you up (CampHammock.js).
+    if (this.hammock?.lying) return this.hammock.use()
     // In the Museum's Fossil Hall (CampFossils.js): back down.
     if (this.fossils?.use()) return true
+    // In a Bumper Boat: back down (CampBoats.js).
+    if (this.boats?.riding && this.boats.use()) return true
+    // Jacks (CampJacks.js) - early, like its prompt (squeezed in near others).
+    if (this.jacks?.use()) return true
+    // Cotton Candy (CampCottonCandy.js) - early too, for the same reason.
+    if (this.candy?.use()) return true
+    // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
+    if (this.spiro?.use()) return true
+    // Ring Toss (CampRingToss.js) - early too, squeezed in the same way.
+    if (this.ringToss?.use()) return true
+    // Hook a Duck (CampHookDuck.js) - early too, squeezed in the same way.
+    if (this.duck?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
     if (this.stand?.use()) return true
+    // The Fireworks Stand (CampFireworks.js).
+    if (this.fireworks?.use()) return true
+    // The Sky Lantern table (CampLanterns.js).
+    if (this.lanterns?.use()) return true
+    // The Board Games table (CampBoardGames.js).
+    if (this.boardGames?.use()) return true
+    // The Photo Jigsaw table (CampJigsaw.js).
+    if (this.jigsaw?.use()) return true
+    // The Jukebox and Song Maker (CampJukebox.js).
+    if (this.jukebox?.use()) return true
+    // The Bumper Boats dock post (CampBoats.js).
+    if (this.boats?.use()) return true
+    // The Telescope (CampTelescope.js) - first while looking through it.
+    if (this.telescope?.use()) return true
+    // The Weather Forecast board (CampForecast.js).
+    if (this.weatherBoard?.use()) return true
+    // The Dart Board (CampDarts.js).
+    if (this.darts?.use()) return true
+    // The Zombie Cards table (CampCards.js).
+    if (this.cards?.use()) return true
+    // The Arm Wrestling table (CampArmWrestle.js).
+    if (this.arm?.use()) return true
+    // The Flower Show planter (CampFlowers.js).
+    if (this.flowers?.use()) return true
+    // The Air Hockey table (CampAirHockey.js).
+    if (this.hockey?.use()) return true
+    // The Marbles ring (CampMarbles.js).
+    if (this.marbles?.use()) return true
+    // The Horseshoes pit (CampHorseshoes.js).
+    if (this.shoes?.use()) return true
+    // The High Striker (CampHighStriker.js).
+    if (this.striker?.use()) return true
+    // The Pet Bath tub (PetBath.js).
+    if (this.tub?.use()) return true
+    // The Hammock (CampHammock.js).
+    if (this.hammock?.use()) return true
+    // The Seesaw (CampSeesaw.js).
+    if (this.seesaw?.use()) return true
+    // Hopscotch (CampHopscotch.js).
+    if (this.hopscotch?.use()) return true
+    // Spinning Tops (CampTops.js).
+    if (this.tops?.use()) return true
+    // Wobble Tower (CampWobble.js).
+    if (this.wobble?.use()) return true
+    // Bird Feeder (CampBirdFeeder.js).
+    if (this.feeder?.use()) return true
+    // Tire Swing (CampTireSwing.js).
+    if (this.swing?.use()) return true
+    // Plinko (CampPlinko.js).
+    if (this.plinko?.use()) return true
+    // Juggling (CampJuggling.js).
+    if (this.juggle?.use()) return true
+    // The Coin Pusher (CampCoinPusher.js).
+    if (this.pusher?.use()) return true
+    // The December Door Calendar (CampCalendar.js).
+    if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
     if (this.wheel?.use()) return true
     // The Treehouse's ladder (CampTreehouse.js).
@@ -281,6 +458,143 @@ export class BuildCamp {
       // The Shop Stand, on open ground too (CampStand.js, 2026-11-27).
       this.stand = new CampStand(this)
       this.stand.build(taken)
+      if (this.stand.spot) taken.push({ ...this.stand.spot, wide: 2 })
+      // The Fireworks Stand, on open ground too (CampFireworks.js, 2026-11-29).
+      this.fireworks = new CampFireworks(this)
+      this.fireworks.build(taken)
+      if (this.fireworks.spot) taken.push({ ...this.fireworks.spot, wide: 2 })
+      // The December Door Calendar, Nov 24 - Dec 31 (CampCalendar.js, 2026-11-29).
+      this.calendar = new CampCalendar(this)
+      this.calendar.build(taken)
+      if (this.calendar.spot) taken.push({ ...this.calendar.spot, wide: 4 })
+      // The Sky Lantern table, on open ground (CampLanterns.js, 2026-11-29).
+      this.lanterns = new CampLanterns(this)
+      this.lanterns.build(taken)
+      if (this.lanterns.spot) taken.push({ ...this.lanterns.spot, wide: 1 })
+      // The Board Games table, as close to the Plaza booth as fits (CampBoardGames.js, 2026-11-29).
+      this.boardGames = new CampBoardGames(this)
+      this.boardGames.build(taken, this.plaza?.spot || null)
+      if (this.boardGames.spot) taken.push({ ...this.boardGames.spot, wide: 1 })
+      // The Photo Jigsaw table, on its own block (CampJigsaw.js, 2026-11-29).
+      this.jigsaw = new CampJigsaw(this)
+      this.jigsaw.build(taken, this.boardGames?.spot || null)
+      if (this.jigsaw.spot) taken.push({ ...this.jigsaw.spot, wide: 1 })
+      // The Jukebox and Song Maker, on its own block (CampJukebox.js, 2026-11-30).
+      this.jukebox = new CampJukebox(this)
+      this.jukebox.build(taken)
+      if (this.jukebox.spot) taken.push({ ...this.jukebox.spot, wide: 1 })
+      // The Camp Mayor's podium and vote (CampMayor.js, 2026-11-29).
+      this.mayor = new CampMayor(this)
+      this.mayor.build(taken)
+      if (this.mayor.spot) taken.push({ ...this.mayor.spot, wide: 1 })
+      // The Bumper Boats dock post; the lagoon is up in the sky (CampBoats.js, 2026-11-29).
+      this.boats = new CampBoats(this)
+      this.boats.build(taken)
+      if (this.boats.spot) taken.push({ ...this.boats.spot, wide: 1 })
+      // The Telescope and its Star Book, on open ground (CampTelescope.js, 2026-12-02).
+      this.telescope = new CampTelescope(this)
+      this.telescope.build(taken)
+      if (this.telescope.spot) taken.push({ ...this.telescope.spot, wide: 1 })
+      // The Weather Forecast board, on open ground (CampForecast.js, 2026-12-02).
+      this.weatherBoard = new CampForecast(this)
+      this.weatherBoard.build(taken)
+      if (this.weatherBoard.spot) taken.push({ ...this.weatherBoard.spot, wide: 2 })
+      // The Dart Board, on one free block (CampDarts.js, 2026-12-03).
+      this.darts = new CampDarts(this)
+      this.darts.build(taken)
+      if (this.darts.spot) taken.push({ ...this.darts.spot, wide: 1 })
+      // The Zombie Cards table, on one free block (CampCards.js, 2026-12-03).
+      this.cards = new CampCards(this)
+      this.cards.build(taken)
+      if (this.cards.spot) taken.push({ ...this.cards.spot, wide: 1 })
+      // The Arm Wrestling table, on one free block (CampArmWrestle.js, 2026-12-03).
+      this.arm = new CampArmWrestle(this)
+      this.arm.build(taken)
+      if (this.arm.spot) taken.push({ ...this.arm.spot, wide: 1 })
+      // The Flower Show planter, on one free block (CampFlowers.js, 2026-12-03).
+      this.flowers = new CampFlowers(this)
+      this.flowers.build(taken)
+      if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
+      // The Air Hockey table, on one free block (CampAirHockey.js, 2026-12-03).
+      this.hockey = new CampAirHockey(this)
+      this.hockey.build(taken)
+      if (this.hockey.spot) taken.push({ ...this.hockey.spot, wide: 1 })
+      // The Marbles ring, on one free block (CampMarbles.js, 2026-12-04).
+      this.marbles = new CampMarbles(this)
+      this.marbles.build(taken)
+      if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
+      // The Horseshoes pit, on one free block (CampHorseshoes.js, 2026-12-05).
+      this.shoes = new CampHorseshoes(this)
+      this.shoes.build(taken)
+      if (this.shoes.spot) taken.push({ ...this.shoes.spot, wide: 1 })
+      // The High Striker tower, on one free block (CampHighStriker.js, 2026-12-05).
+      this.striker = new CampHighStriker(this)
+      this.striker.build(taken)
+      if (this.striker.spot) taken.push({ ...this.striker.spot, wide: 1 })
+      // The Pet Bath tub, on one free block (PetBath.js, 2026-12-05).
+      this.tub = new CampTub(this)
+      this.tub.build(taken)
+      if (this.tub.spot) taken.push({ ...this.tub.spot, wide: 1 })
+      // The Hammock, on a free 2-block strip (CampHammock.js, 2026-12-05).
+      this.hammock = new CampHammock(this)
+      this.hammock.build(taken)
+      if (this.hammock.spot) taken.push({ ...this.hammock.spot, wide: this.hammock.wide })
+      // The Seesaw, on a free 2-block strip (CampSeesaw.js, 2026-12-05).
+      this.seesaw = new CampSeesaw(this)
+      this.seesaw.build(taken)
+      if (this.seesaw.spot) taken.push({ ...this.seesaw.spot, wide: this.seesaw.wide })
+      // Hopscotch, a chalk board on a free 2-block strip (CampHopscotch.js, 2026-12-05).
+      this.hopscotch = new CampHopscotch(this)
+      this.hopscotch.build(taken)
+      if (this.hopscotch.spot) taken.push({ ...this.hopscotch.spot, wide: this.hopscotch.wide })
+      // Spinning Tops, a little dish on one free block (CampTops.js, 2026-12-05).
+      this.tops = new CampTops(this)
+      this.tops.build(taken)
+      if (this.tops.spot) taken.push({ ...this.tops.spot, wide: 1 })
+      // Wobble Tower, a little table on one free block (CampWobble.js, 2026-12-05).
+      this.wobble = new CampWobble(this)
+      this.wobble.build(taken)
+      if (this.wobble.spot) taken.push({ ...this.wobble.spot, wide: 1 })
+      // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
+      this.feeder = new CampBirdFeeder(this)
+      this.feeder.build(taken)
+      if (this.feeder.spot) taken.push({ ...this.feeder.spot, wide: 1 })
+      // Tire Swing, a frame with a tire and a hay bale on one free block (CampTireSwing.js, 2026-12-05).
+      this.swing = new CampTireSwing(this)
+      this.swing.build(taken)
+      if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
+      // Plinko, an upright peg board on one free block (CampPlinko.js, 2026-12-05).
+      this.plinko = new CampPlinko(this)
+      this.plinko.build(taken)
+      if (this.plinko.spot) taken.push({ ...this.plinko.spot, wide: 1 })
+      // The Juggling stand, on one free block (CampJuggling.js, 2026-12-05).
+      this.juggle = new CampJuggling(this)
+      this.juggle.build(taken)
+      if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
+      // The Coin Pusher arcade, on one free block (CampCoinPusher.js, 2026-12-05).
+      this.pusher = new CampCoinPusher(this)
+      this.pusher.build(taken)
+      if (this.pusher.spot) taken.push({ ...this.pusher.spot, wide: 1 })
+      // The Jacks rug, on one free block (CampJacks.js, 2026-12-05).
+      this.jacks = new CampJacks(this)
+      this.jacks.build(taken)
+      if (this.jacks.spot) taken.push({ ...this.jacks.spot, wide: 1 })
+      // The Cotton Candy cart, squeezed in on one free block (CampCottonCandy.js, 2026-12-06).
+      this.candy = new CampCottonCandy(this)
+      this.candy.build(taken)
+      if (this.candy.spot) taken.push({ ...this.candy.spot, wide: 1 })
+      // The Spirograph table, squeezed in on one free block too (CampSpirograph.js, 2026-12-06).
+      this.spiro = new CampSpirograph(this)
+      this.spiro.build(taken)
+      if (this.spiro.spot) taken.push({ ...this.spiro.spot, wide: 1 })
+      // The Ring Toss table, squeezed in on one free block too (CampRingToss.js, 2026-12-06).
+      this.ringToss = new CampRingToss(this)
+      this.ringToss.build(taken)
+      if (this.ringToss.spot) taken.push({ ...this.ringToss.spot, wide: 1 })
+      // The Hook a Duck tub, squeezed in on one free block too (CampHookDuck.js, 2026-12-06).
+      this.duck = new CampHookDuck(this)
+      this.duck.build(taken)
+      if (this.duck.spot) taken.push({ ...this.duck.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -293,11 +607,326 @@ export class BuildCamp {
     this.wheel?.update(dt)
     this.race?.update(dt)
     this.fossils?.update(dt)
+    this.duck?.update(dt)
     this.stand?.update(dt)
+    this.fireworks?.update(dt)
+    this.calendar?.update(dt)
+    this.lanterns?.update(dt)
+    this.boardGames?.update(dt)
+    this.jigsaw?.update(dt)
+    this.jukebox?.update(dt)
+    this.mayor?.update(dt)
+    this.boats?.update(dt)
+    this.telescope?.update(dt)
+    this.weatherBoard?.update(dt)
+    this.arm?.update(dt)
+    this.flowers?.update(dt)
+    this.hockey?.update(dt)
+    this.marbles?.update(dt)
+    this.tub?.update(dt)
+    this.hammock?.update(dt)
+    this.seesaw?.update(dt)
+    this.hopscotch?.update(dt)
+    this.tops?.update(dt)
+    this.wobble?.update(dt)
+    this.feeder?.update(dt)
+    this.swing?.update(dt)
+    this.plinko?.update(dt)
+    this.juggle?.update(dt)
+    this.pusher?.update(dt)
+    this.jacks?.update(dt)
+    this.candy?.update(dt)
+    if (this.boats?.riding) {
+      const key = `boats${this.boats.bumps}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = t('bbLeavePrompt', { n: this.boats.bumps })
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
     if (this.fossils?.inside) {
       if (this._prompt && this._promptFor !== 'fossils') {
         this._promptFor = 'fossils'
         this._prompt.textContent = t('fossilLeavePrompt')
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Up in a party mode's sky arena: the camp's below, so no prompts.
+    // Only sideways distance was checked, so "Press E to talk to the
+    // Quest Board" showed over the arena (2026-11-28).
+    if (this.s?.party?.sky) {
+      if (this._prompt) this._prompt.style.display = 'none'
+      return
+    }
+    // Lying in the Hammock: how to get up, before any other booth's prompt.
+    if (this.hammock?.lying) {
+      const key = `hmk${this.hammock.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.hammock.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Jacks: its own prompt (with your best). Checked early: the rug was
+    // squeezed in near other stations, so its prompt and Use must agree
+    // (use() checks it early too).
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.jacks?.near()) {
+      const key = `jk${this.jacks.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.jacks.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Cotton Candy: its own prompt (with your best), early like Jacks'.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.candy?.near()) {
+      const key = `cc${this.candy.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.candy.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Spirograph: its own prompt, early like Cotton Candy's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.spiro?.near()) {
+      const key = 'spiro'
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.spiro.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Ring Toss: its own prompt (with your best), early like the Spirograph's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.ringToss?.near()) {
+      const key = `rt${this.ringToss.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.ringToss.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Hook a Duck: its own prompt (with your best), early like the Ring Toss's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.duck?.near()) {
+      const key = `duck${this.duck.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.duck.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Telescope: while looking through it (or standing at it) its own prompt.
+    if (!this.s.shop?.panelOpen && this.telescope?.near()) {
+      const key = `tele${this.telescope.looking}${this.telescope.sky()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.telescope.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Dart Board: its own prompt (with your best score).
+    if (!this.s.shop?.panelOpen && this.darts?.near()) {
+      const key = `darts${this.darts.lib.loadBest()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.darts.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Zombie Cards table: its own prompt (with how many cards you have).
+    if (!this.s.shop?.panelOpen && this.cards?.near()) {
+      const key = `cards${this.cards.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.cards.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Arm Wrestling table: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.arm?.near()) {
+      const key = `arm${this.arm.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.arm.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Flower Show planter: its own prompt (with your ribbons).
+    if (!this.s.shop?.panelOpen && this.flowers?.near()) {
+      const key = `flowers${this.flowers.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.flowers.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Air Hockey table: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.hockey?.near()) {
+      const key = `hockey${this.hockey.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.hockey.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Marbles ring: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.marbles?.near()) {
+      const key = `marbles${this.marbles.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.marbles.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Horseshoes pit: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.shoes?.near()) {
+      const key = `shoes${this.shoes.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.shoes.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The High Striker: its own prompt (with your rings).
+    if (!this.s.shop?.panelOpen && this.striker?.near()) {
+      const key = `striker${this.striker.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.striker.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Hammock: its own prompt (lying in it: how to get up).
+    if (!this.s.shop?.panelOpen && this.hammock?.near()) {
+      const key = `hmk${this.hammock.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.hammock.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Seesaw: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.seesaw?.near()) {
+      const key = `ss${this.seesaw.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.seesaw.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Coin Pusher: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.pusher?.near()) {
+      const key = `cp${this.pusher.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.pusher.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Juggling: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.juggle?.near()) {
+      const key = `jg${this.juggle.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.juggle.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Plinko: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.plinko?.near()) {
+      const key = `plk${this.plinko.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.plinko.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Tire Swing: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.swing?.near()) {
+      const key = `tsw${this.swing.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.swing.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Bird Feeder: its own prompt (book + seeds).
+    if (!this.s.shop?.panelOpen && this.feeder?.near()) {
+      const key = `bf${this.feeder.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.feeder.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Wobble Tower: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.wobble?.near()) {
+      const key = `wbt${this.wobble.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.wobble.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Spinning Tops: its own prompt (with your wins).
+    if (!this.s.shop?.panelOpen && this.tops?.near()) {
+      const key = `tp${this.tops.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.tops.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Hopscotch: its own prompt (with your best).
+    if (!this.s.shop?.panelOpen && this.hopscotch?.near()) {
+      const key = `hs${this.hopscotch.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.hopscotch.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Pet Bath tub: its own prompt (scrubbing shows how clean).
+    if (!this.s.shop?.panelOpen && this.tub?.near()) {
+      const key = `tub${this.tub.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.tub.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // The Weather Forecast board: its own prompt.
+    if (!this.s.shop?.panelOpen && this.weatherBoard?.near()) {
+      if (this._prompt && this._promptFor !== 'forecast') {
+        this._promptFor = 'forecast'
+        this._prompt.textContent = this.weatherBoard.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
@@ -311,8 +940,15 @@ export class BuildCamp {
     const pz = !npc && !wheel && !tree && !st && !mus && !lab && !this.s.shop?.panelOpen && !!this.s?.pizza?.near()
     const rc = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !this.s.shop?.panelOpen && !!this.race?.near()
     const sd = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !this.s.shop?.panelOpen && !!this.stand?.near()
+    const fw = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !this.s.shop?.panelOpen && !!this.fireworks?.near()
+    const cal = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !this.s.shop?.panelOpen && !!this.calendar?.near()
+    const sl = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !this.s.shop?.panelOpen && !!this.lanterns?.near()
+    const bg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.boardGames?.near()
+    const jg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !this.s.shop?.panelOpen && !!this.jigsaw?.near()
+    const bb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !jg && !this.s.shop?.panelOpen && !!this.boats?.near()
+    const jb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !jg && !bb && !this.s.shop?.panelOpen && !!this.jukebox?.near()
     if (this._prompt) {
-      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd ? 'block' : 'none'
+      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl || bg || jg || bb || jb ? 'block' : 'none'
       if (npc && this._promptFor !== npc.id) {
         this._promptFor = npc.id
         this._prompt.textContent = t('campTalk', { name: t(`campNpc_${npc.id}`) })
@@ -340,6 +976,27 @@ export class BuildCamp {
       } else if (sd && this._promptFor !== `stand${!!this.stand.haggle}`) {
         this._promptFor = `stand${!!this.stand.haggle}`
         this._prompt.textContent = this.stand.prompt()
+      } else if (fw && this._promptFor !== 'fireworks') {
+        this._promptFor = 'fireworks'
+        this._prompt.textContent = t('fwPrompt')
+      } else if (cal && this._promptFor !== `cal${this.calendar.ready()}`) {
+        this._promptFor = `cal${this.calendar.ready()}`
+        this._prompt.textContent = this.calendar.prompt()
+      } else if (sl && this._promptFor !== 'lanterns') {
+        this._promptFor = 'lanterns'
+        this._prompt.textContent = t('slPrompt')
+      } else if (bg && this._promptFor !== 'boardGames') {
+        this._promptFor = 'boardGames'
+        this._prompt.textContent = t('bgPrompt')
+      } else if (jg && this._promptFor !== 'jigsaw') {
+        this._promptFor = 'jigsaw'
+        this._prompt.textContent = t('jigPrompt')
+      } else if (bb && this._promptFor !== 'boats') {
+        this._promptFor = 'boats'
+        this._prompt.textContent = t('bbPrompt')
+      } else if (jb && this._promptFor !== 'jukebox') {
+        this._promptFor = 'jukebox'
+        this._prompt.textContent = t('smPrompt')
       }
     }
   }

@@ -1,0 +1,22 @@
+// Zombie Curling (PartyCurling.js, 2026-12-02).
+export default {
+  topBarModeZombieCurling: "僵尸冰壶",
+  zcStart: "僵尸冰壶！把冻住的僵尸沿你的冰道滑向靶心。稍微转身来瞄准，力量条合适时按开火。然后按住开火刷冰，让它滑得更远。每人掷 3 次，离中心最近的人获胜。",
+  zcBestWord: "最佳",
+  zcTimeLeft: "剩 {n} 秒",
+  zcThrow: "第 {n}/{of} 掷",
+  zcThrows: "成绩：{list}",
+  zcPower: "力量",
+  zcSpeed: "速度",
+  zcTipAim: "转身瞄准 · 开火掷出",
+  zcTipSlide: "按住开火刷冰，滑得更远",
+  zcSweeping: "刷冰中！",
+  zcPoints: "{n} 分！",
+  zcMiss: "没进靶",
+  zcOut: "滑出冰面了！",
+  zcAllDone: "3 次都掷完了，最佳：{n}",
+  zcWatch: "看其他人掷",
+  zcHud: "最佳：{n}",
+  zcLeader: "{name} 领先：{n}",
+  zcDone: "你的最佳一掷：{n} 分",
+}

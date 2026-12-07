@@ -29,6 +29,11 @@
 // train leaves a station with you on it, zombies climb into the wagons
 // (CAR_ZOMBIES each, not part of the wave): they ride along and come
 // through the wagons at you. Meshes only, never a light.
+// On a server (2026-12-06) that's anyone riding, not just the host: a guest
+// sends where on the train they are (`trn`/`trs` in their player state),
+// the host's riders walk at the nearest rider and bite guests through
+// queueHurt, and each rider's spot on the train (`to`/`ts` in the zombie
+// sync) puts it on the guest's own copy of the train.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -139,6 +144,9 @@ export class ZombieTrain {
       this.mirror = false
       return
     }
+    // Pulling out of a station with me on: the host's zombies climb in.
+    if (this._waitWas && !this._netWait && this.aboard) this.s._message(t('trainZombies'), 3)
+    this._waitWas = this._netWait
     if (!this._netWait) this._netHead += TRAIN_SPEED * 0.5 * dt
     const before = this.head
     const gap = this._netHead - this.head
@@ -148,6 +156,38 @@ export class ZombieTrain {
     this.wait = this._netWait ? 1 : 0
     this._draw()
     if (this.aboard && (this.s.dead || !this.s.active)) this.aboard = null
+  }
+
+  // Me on a guest's copy: where on the train (my player state, PlayNet).
+  netSpot() {
+    const a = this.mirror && this.on ? this.aboard : null
+    return a ? { trn: +a.off.toFixed(2), trs: +a.side.toFixed(2) } : { trn: 0, trs: 0 }
+  }
+
+  // A guest's copy: one of the host's riders (`to`/`ts` from the zombie
+  // sync) stands on my train where it stands on the host's. False: it isn't one.
+  placeRider(zb) {
+    if (!this.on || !this.mirror || !(zb.trainOff > 0)) return false
+    const p = this._spot(Math.max(CAR_L + GAP + 0.3, Math.min(this.length - 0.3, zb.trainOff)), zb.trainSide || 0)
+    zb.x = p.x
+    zb.y = p.y
+    zb.z = p.z
+    zb.group?.position.set(p.x * this.B, p.y * this.B, p.z * this.B)
+    return true
+  }
+
+  // Everyone on the train (the host's own: me, and guests who say they are):
+  // [{ off, side, remote }], remote = their player id (null = me).
+  _onBoard() {
+    const s = this.s
+    const out = []
+    if (this.aboard && !s.dead) out.push({ off: this.aboard.off, side: this.aboard.side, remote: null })
+    if (s.net && !s.net.closed) {
+      for (const [pid, p] of s.net.players || []) {
+        if (!p.dead && p.seen && p.trn > 0) out.push({ off: Math.max(CAR_L + GAP + 0.3, Math.min(this.length - 0.3, p.trn)), side: p.trs || 0, remote: pid })
+      }
+    }
+    return out
   }
 
   // Open, dry, not too steep land LOOP_FAR (or a bit further) away in
@@ -603,11 +643,12 @@ export class ZombieTrain {
   _depart() {
     const s = this.s
     try { audioEngine.playSpecial?.('honk') } catch { /* no audio */ }
-    if (!this.aboard) return
+    const on = this._onBoard()
+    if (!on.length) return
     for (let c = 1; c <= CARS; c++) {
       for (let k = 0; k < CAR_ZOMBIES; k++) {
         const off = c * (CAR_L + GAP) + 0.6 + k * (CAR_L - 1.2) / Math.max(1, CAR_ZOMBIES - 1)
-        if (Math.abs(off - this.aboard.off) < 2) continue
+        if (on.some((r) => Math.abs(off - r.off) < 2)) continue
         const p = this._spot(off, 0)
         const zb = s._extraZombie?.(p.x, p.y, p.z)
         if (!zb) continue
@@ -616,7 +657,7 @@ export class ZombieTrain {
         this.riders.push(zb)
       }
     }
-    s._message(t('trainZombies'), 3)
+    if (this.aboard) s._message(t('trainZombies'), 3)
   }
 
   // Where `off` blocks back from the front of the train is (on a wagon floor).
@@ -629,16 +670,20 @@ export class ZombieTrain {
   _ride(dt) {
     const s = this.s
     this.riders = this.riders.filter((zb) => zb.health > 0 && s.zombies.includes(zb))
-    const me = this.aboard
+    const on = this.riders.length ? this._onBoard() : []
     for (const zb of this.riders) {
+      // At whoever's nearest along the train (me or a guest).
+      let me = null
+      for (const r of on) if (!me || Math.abs(r.off - zb.trainOff) < Math.abs(me.off - zb.trainOff)) me = r
       if (me) {
         const d = me.off - zb.trainOff
         if (Math.abs(d) > 0.9) zb.trainOff += Math.sign(d) * Math.min(Math.abs(d), ZOMBIE_WALK * dt)
         zb.trainSide += (me.side - zb.trainSide) * Math.min(1, dt * 2)
         zb.trainBite = (zb.trainBite || 0) - dt
-        if (Math.abs(d) < 1.1 && zb.trainBite <= 0 && !s.dead) {
+        if (Math.abs(d) < 1.1 && zb.trainBite <= 0) {
           zb.trainBite = BITE_EVERY
-          s._hurtPlayer(BITE)
+          if (me.remote) s.net?.queueHurt?.(me.remote, BITE)
+          else s._hurtPlayer(BITE)
         }
       }
       zb.trainOff = Math.max(CAR_L + GAP + 0.3, Math.min(this.length - 0.3, zb.trainOff))

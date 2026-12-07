@@ -4,6 +4,8 @@ import * as Xp from '../src/game/Xp.js'
 import { DAILY_TEMPLATES, challengeFor } from '../src/game/DailyChallenge.js'
 import en from '../src/game/i18n/en.js'
 import * as WG from '../src/game/WorldGoal.js'
+import * as Away from '../src/game/WhileAway.js'
+import * as SP from '../src/game/SeasonPassCore.js'
 
 test('careerStats.totalKills persists after a completed run', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -709,4 +711,91 @@ test('World Goal: homepage card, helpers claim the hat or cape + coins once', as
     return document.querySelector(`[data-cosmetic="${id}"]`)?.classList.contains('locked')
   }, reward)
   expect(locked).toBe(false)
+})
+
+// While You Were Away (WhileAway.js, 2026-12-02): back after 5 hours, the
+// homepage card lists ready crops, gossip and a 5-coins-an-hour gift.
+test('While You Were Away: a card after a long time away, with ready crops and a gift', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('away-set')) return
+    sessionStorage.setItem('away-set', '1')
+    window.__awayForTests = true
+    const now = Date.now()
+    localStorage.setItem('gayz-last-seen', String(now - 5 * 3600 * 1000 - 60000))
+    localStorage.setItem('gayz-camp-farm', JSON.stringify({ plots: [{ x: 1, y: 1, z: 1, at: now - 3600 * 1000 }, { x: 2, y: 1, z: 1, at: now - 1000 }, { x: 3, y: 1, z: 1, at: 0 }] }))
+  })
+  await gotoAndWaitForGame(page)
+  await page.waitForSelector('#away-modal.open', { timeout: 20000 })
+  const r = await page.evaluate(async () => {
+    const box = document.getElementById('away-box')
+    const items = [...document.querySelectorAll('#away-list li')].map((li) => li.textContent)
+    const out = { title: document.getElementById('away-title').textContent, time: document.getElementById('away-time').textContent, items, gift: document.getElementById('away-gift').textContent, coins: window.__game.coins - window.__game._awayReport.coinsBefore, panel: box.classList.contains('panel-box'), seen: Number(localStorage.getItem('gayz-last-seen')) }
+    document.getElementById('away-ok-btn').click()
+    out.closed = !document.getElementById('away-modal').classList.contains('open')
+    return out
+  })
+  expect(r.title).toBe('While You Were Away')
+  expect(r.time).toContain('5h 1m')
+  expect(r.items.some((x) => x.includes('Crops ready to pick at camp: 1'))).toBe(true)
+  expect(r.items.some((x) => x.includes('Camp gossip'))).toBe(true)
+  expect(r.gift).toContain('+25 coins')
+  expect(r.coins).toBe(25)
+  expect(r.panel).toBe(true)
+  expect(Date.now() - r.seen).toBeLessThan(60000)
+  expect(Away.awayText(45 * 60000)).toBe('45m')
+  expect(Away.awayText((2 * 1440 + 3 * 60 + 10) * 60000)).toBe('2d 3h')
+  expect(Away.giftFor(30 * 3600 * 1000)).toBe(40)
+  expect(Away.giftFor(50 * 60000)).toBe(0)
+  expect(r.closed).toBe(true)
+  // A reload right away: not away long enough, no card.
+  await page.reload()
+  await waitForGame(page)
+  await page.waitForTimeout(4000)
+  expect(await page.locator('#away-modal.open').count()).toBe(0)
+})
+
+// Season Pass (SeasonPass.js, 2026-12-02): a game's XP fills this month's
+// free pass; a reached tier is claimed on Quests > Season Pass.
+test('Season Pass: game XP fills the free pass, tiers claim for coins and gems', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    localStorage.removeItem('gayz-season-pass')
+    g._onPlayEvent('end', { waves: 10, kills: 30, bestStreak: 5, won: true, died: false, mode: 'zombieDefense', seconds: 120, coins: 0 })
+    const saved = JSON.parse(localStorage.getItem('gayz-season-pass'))
+    g._openQuestsPanel()
+    document.getElementById('quest-tab-season').click()
+    const page = document.getElementById('quests-page-season')
+    const cards = [...document.querySelectorAll('#season-pass-options button[data-sp-tier]')]
+    const out = { xp: saved.xp, shown: page.style.display, tab: document.getElementById('quest-tab-season').textContent, cards: cards.length, head: document.querySelector('.sp-head').textContent, t1: !cards[0].disabled, t2: !cards[1].disabled, allBtn: !!document.querySelector('[data-sp-all]') }
+    const before = g.coins
+    cards[0].click()
+    out.coins = g.coins - before
+    out.claimed = JSON.parse(localStorage.getItem('gayz-season-pass')).claimed
+    out.t1After = document.querySelector('#season-pass-options button[data-sp-tier="1"]').textContent
+    return out
+  })
+  expect(r.xp).toBe(660)
+  expect(r.tab).toBe('Season Pass')
+  expect(r.shown).toBe('flex')
+  expect(r.cards).toBe(30)
+  expect(r.head).toContain('Season')
+  expect(r.head).toContain('Tier 1 / 30')
+  expect(r.t1).toBe(true)
+  expect(r.t2).toBe(false)
+  expect(r.allBtn).toBe(true)
+  expect(r.coins).toBe(60)
+  expect(r.claimed).toEqual([1])
+  expect(r.t1After).toContain('Claimed')
+  // Pure parts: rewards, and an old month's unclaimed tiers paid out.
+  expect(SP.tierReward(5)).toEqual({ coins: 100, gems: 5, badge: false })
+  expect(SP.tierReward(30)).toEqual({ coins: 850, gems: 25, badge: true })
+  expect(SP.tierOf(SP.TIER_XP * 99)).toBe(30)
+  const d = { season: '2020-01', xp: SP.TIER_XP * 30, claimed: [1, 2], badges: [] }
+  const paid = SP.rollSeason(d)
+  expect(paid.gems).toBe(5 * 5 + 25)
+  expect(paid.old).toBe('2020-01')
+  expect(d.badges).toEqual(['2020-01'])
+  expect(d.xp).toBe(0)
+  expect(d.claimed).toEqual([])
 })
