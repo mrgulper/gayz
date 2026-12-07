@@ -46,6 +46,7 @@ import { QUIET_HEAR } from './Rides.js'
 import { MIN_DROP as BUNGEE_MIN_DROP } from './Bungee.js'
 import { noteItem as noteMuseumItem } from './CampMuseum.js'
 import { hintOk } from './GameplayAssist.js'
+import { cleanRoll, mergeGun, rollLine, tierName } from './RolledGuns.js'
 
 // How long the item card stays after a finger lets go (phones).
 const TIP_TOUCH_MS = 1600
@@ -441,7 +442,8 @@ export class PlayInventory {
       for (let i = 0; i < list.length && left > 0; i++) {
         if (list[i]) continue
         const k = Math.min(left, max)
-        list[i] = { kind: item.kind, id: item.id, n: k, ...(item.lk ? { lk: 1 } : {}) }
+        // (A rolled gun keeps its bonus line - RolledGuns.js.)
+        list[i] = { kind: item.kind, id: item.id, n: k, ...(item.lk ? { lk: 1 } : {}), ...(item.r ? { r: { ...item.r } } : {}) }
         left -= k
       }
     }
@@ -508,6 +510,16 @@ export class PlayInventory {
     if (it?.kind === 'gun' && !s.ring) {
       s.holding = null
       if (it.id !== s.weaponId) s._equipWeapon(it.id)
+      else if (Number.isFinite(s.mag)) {
+        // The same gun with another bonus line (RolledGuns.js): a smaller
+        // magazine puts the extra rounds back with the spare ammo.
+        const over = s.mag - s.magSize()
+        if (over > 0) {
+          s.mag -= over
+          s.reserve += over
+        }
+        s._renderHud?.()
+      }
     } else s.holding = it ? { ...it } : { kind: 'none' }
     this.bm.tryMode._showGun?.()
     if (this.bm.tryMode._gun) this.bm.tryMode._gun.visible = !s.holding
@@ -517,14 +529,16 @@ export class PlayInventory {
   // carry one gun), and goes in your hand.
   bringGun(id, oldId) {
     for (const list of [this.hotbar, this.grid]) {
-      const it = list.find((x) => x?.kind === 'gun' && x.id === oldId)
+      // (A rolled gun is never turned into another gun - RolledGuns.js.)
+      const it = list.find((x) => x?.kind === 'gun' && x.id === oldId && !x.r)
       if (it) {
         it.id = id
         break
       }
     }
     for (const [where, list] of [['hotbar', this.hotbar], ['grid', this.grid]]) {
-      const i = list.findIndex((it) => it?.kind === 'gun' && it.id === id)
+      const plain = list.findIndex((it) => it?.kind === 'gun' && it.id === id && !it.r)
+      const i = plain >= 0 ? plain : list.findIndex((it) => it?.kind === 'gun' && it.id === id)
       if (i < 0) continue
       if (!(where === 'hotbar' && i === this.active)) this.moveItem(where, i, 'hotbar', this.active)
       this.renderHotbar()
@@ -818,7 +832,7 @@ export class PlayInventory {
   }
 
   serialize() {
-    const one = (it) => (it ? (it.lk ? [it.kind, it.id, it.n, 1] : [it.kind, it.id, it.n]) : 0)
+    const one = (it) => (it ? (it.r ? [it.kind, it.id, it.n, it.lk ? 1 : 0, [it.r.s, it.r.t]] : it.lk ? [it.kind, it.id, it.n, 1] : [it.kind, it.id, it.n]) : 0)
     return { g: this.grid.map(one), h: this.hotbar.map(one), a: this.armor.map(one), act: this.active }
   }
 
@@ -827,10 +841,14 @@ export class PlayInventory {
     if (!d || typeof d !== 'object') return false
     const ok = (v) => {
       if (!Array.isArray(v)) return null
-      const [kind, id, n, lk] = v
+      const [kind, id, n, lk, roll] = v
       const count = Math.max(1, Math.min(BLOCK_STACK, Math.floor(Number(n) || 1)))
       const lock = lk === 1 ? { lk: 1 } : {}
-      if (kind === 'gun' && PLAY_WEAPONS[id]) return { kind, id: canPlayWeapon(id) ? id : DEFAULT_PLAY_WEAPON, n: 1, ...lock }
+      if (kind === 'gun' && PLAY_WEAPONS[id]) {
+        const gun = canPlayWeapon(id) ? id : DEFAULT_PLAY_WEAPON
+        const r = cleanRoll(gun, roll)
+        return { kind, id: gun, n: 1, ...lock, ...(r ? { r } : {}) }
+      }
       if (kind === 'item' && ITEMS[id]) return { kind, id, n: Math.min(count, stackOf({ kind, id })), ...lock }
       if (kind === 'block' && typeof id === 'string' && /^[a-z0-9]{1,40}$/.test(id) && this.bm.isBlockType(id)) return { kind, id, n: count, ...lock }
       return null
@@ -855,7 +873,10 @@ export class PlayInventory {
 
   _label(it) {
     if (!it) return ''
-    if (it.kind === 'gun') return this.s.gunName ? this.s.gunName(it.id, 'weaponRifle') : t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
+    if (it.kind === 'gun') {
+      const name = this.s.gunName ? this.s.gunName(it.id, 'weaponRifle') : t(this.bm.game?.weapons?.getSummary?.().find((w) => w.id === it.id)?.nameKey || 'weaponRifle')
+      return it.r ? t('rollGunName', { gun: name, tier: tierName(it.r.t) }) : name
+    }
     if (it.kind === 'block') return this.bm.blockName(it.id)
     return itemName(it.id)
   }
@@ -868,7 +889,9 @@ export class PlayInventory {
       if (!w) return ''
       const d = Math.round(w.damage * (w.pellets || 1))
       const r = Math.round((1 / w.rate) * 10) / 10
-      return w.melee ? t('invTipMelee', { d, r }) : t('invTipGun', { d, r, m: w.mag })
+      const base = w.melee ? t('invTipMelee', { d, r }) : t('invTipGun', { d, r, m: w.mag })
+      // A rolled gun's bonus line (RolledGuns.js).
+      return it.r ? `${rollLine(it.r)} · ${base}` : base
     }
     const item = ITEMS[it.id]
     if (!item) return ''
@@ -962,7 +985,7 @@ export class PlayInventory {
     const img = icon ? `<img src="${icon}" alt="" draggable="false">` : ''
     const lock = it?.lk ? `<span class="inv-slot-lock">${LOCK_SVG}</span>` : ''
     const title = it ? ` aria-label="${this._label(it).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;')}"` : ''
-    return `<div class="inv-slot${it?.kind === 'gun' ? ' gun' : ''}${it?.lk ? ' locked' : ''}${extra}" data-where="${where}" data-i="${i}"${title}>${img}${count}${lock}</div>`
+    return `<div class="inv-slot${it?.kind === 'gun' ? ' gun' : ''}${it?.r ? ` rolled t${it.r.t}` : ''}${it?.lk ? ' locked' : ''}${extra}" data-where="${where}" data-i="${i}"${title}>${img}${count}${lock}</div>`
   }
 
   // The always-on-screen hotbar (#build-hotbar) in a game.
@@ -972,7 +995,7 @@ export class PlayInventory {
     el.innerHTML = ''
     this.hotbar.forEach((it, i) => {
       const slot = document.createElement('div')
-      slot.className = 'build-hotbar-slot' + (i === this.active ? ' selected' : '')
+      slot.className = 'build-hotbar-slot' + (i === this.active ? ' selected' : '') + (it?.r ? ` rolled t${it.r.t}` : '')
       const icon = this._icon(it)
       if (icon) slot.style.backgroundImage = `url(${icon})`
       if (it) slot.setAttribute('aria-label', this._label(it))
@@ -1081,6 +1104,11 @@ export class PlayInventory {
     const craftBtn = e.target.closest('.craft-btn')
     if (craftBtn) {
       e.preventDefault()
+      // A Gun Bench row: merge 3 rolled copies (RolledGuns.js).
+      if (craftBtn.dataset.merge) {
+        if (mergeGun(this, craftBtn.dataset.merge)) this.render()
+        return
+      }
       if (this.crafting.craft(craftBtn.dataset.craft)) this.render()
       return
     }

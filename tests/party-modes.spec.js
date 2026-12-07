@@ -7387,3 +7387,62 @@ test('the Mimic Chest and the Greedy Vault', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Idea list 15, batch 2 (2026-12-07): Rolled Guns and Gun Merge.
+test('Rolled Guns and Gun Merge', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    const inv = s.inv
+    // A chest roll that always hits: a rolled gun goes in the bag.
+    inv.reset('rifle')
+    const rand = Math.random
+    Math.random = () => 0
+    let got
+    try { got = s._rollChestItems(inv) } finally { Math.random = rand }
+    const found = [...inv.hotbar, ...inv.grid].find((it) => it?.kind === 'gun' && it.r)
+    out.chestGun = !!found && found.r.t === 1 && got.some((n) => /\(/.test(n))
+    // The bonus works while that rolled gun is in hand, and only then.
+    inv.reset('rifle')
+    const base = s.weapon.damage
+    inv.hotbar[1] = { kind: 'gun', id: 'rifle', n: 1, r: { s: 'damage', t: 3 } }
+    inv.select(1)
+    out.boosted = Math.abs(s.weapon.damage - base * 1.3) < 1e-6
+    inv.select(0)
+    out.plainAgain = s.weapon.damage === base
+    // Saved and loaded with the run (and a bad saved roll is dropped).
+    const saved = JSON.parse(JSON.stringify(inv.serialize()))
+    saved.g[0] = ['gun', 'pistol', 1, 0, ['nonsense', 9]]
+    inv.restore(saved)
+    out.saveKeepsRoll = inv.hotbar[1]?.r?.s === 'damage' && inv.hotbar[1].r.t === 3 && inv.grid[0]?.id === 'pistol' && !inv.grid[0].r
+    // Gun Merge: 3 rolled rifles -> the best goes up a tier, two are used up.
+    inv.reset('rifle')
+    inv.hotbar[1] = { kind: 'gun', id: 'rifle', n: 1, r: { s: 'damage', t: 1 } }
+    inv.grid[0] = { kind: 'gun', id: 'rifle', n: 1, r: { s: 'mag', t: 2 } }
+    inv.grid[1] = { kind: 'gun', id: 'rifle', n: 1, r: { s: 'reload', t: 1 } }
+    inv.show(true)
+    inv.tab = 'craft'
+    inv.render()
+    const btn = document.querySelector('#play-inventory [data-merge="rifle"]')
+    out.benchRow = !!btn && !btn.disabled
+    btn?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    const left = [...inv.hotbar, ...inv.grid].filter((it) => it?.kind === 'gun' && it.r)
+    out.merged = left.length === 1 && left[0].r.s === 'mag' && left[0].r.t === 3
+    out.plainKept = inv.hotbar[0]?.id === 'rifle' && !inv.hotbar[0].r
+    inv.show(false)
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
