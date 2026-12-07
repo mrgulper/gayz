@@ -2543,6 +2543,9 @@ test('Team Deathmatch: ping marker', async ({ page }) => {
     // (The floor under my feet - some spawns stand higher than 187.)
     out.pinged = D.ping.pings.length === 1 && p.id === me && p.k === 'look' && Math.abs(p.y - s.bodyPos().y) < 2
     out.marker = document.querySelectorAll('#dm-pings .dm-ping').length === 1
+    // The everyday ping wheel (Pings.js) shares H: it stays out of Deathmatch.
+    s.pings?.keyDown(); s.pings?.keyUp()
+    out.wheelOff = !!s.pings?.off && !s.pings?.mine && !s.pings?.open
     out.onMap = D.mapDots().some((d) => d.x === p.x && d.z === p.z)
     // Too soon for another.
     D.ping.fire()

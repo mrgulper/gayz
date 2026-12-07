@@ -2693,7 +2693,7 @@ test('Ping wheel: tap, hold, number keys, phone button, team-only, fades out', a
     out.onMe = Math.abs(P.mine.x - me.x) < 0.01 && Math.abs(P.mine.z - me.z) < 0.01
     // The phone button.
     P._coolUntil = 0
-    g.buildMode.touch._press('ping', 1, document.querySelector('.tp-ping') || document.createElement('i'))
+    g.buildMode.touch._press('pingwheel', 1, document.querySelector('.tp-pingwheel') || document.createElement('i'))
     out.phoneOpens = P.open
     P.close(false)
     // Another player's ping.
