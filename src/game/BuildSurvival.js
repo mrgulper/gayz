@@ -185,6 +185,7 @@ import { GreedyVault } from './GreedyVault.js'
 import { NightFear } from './NightFear.js'
 import { BlueprintPages } from './BlueprintPages.js'
 import { boost as rolledBoost, rollChestGun } from './RolledGuns.js'
+import { Grapple } from './Grapple.js'
 import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
@@ -839,6 +840,9 @@ export class BuildSurvival {
     // The Shrink Ray (ShrinkRay.js, 2026-11-27).
     if (!this.shrinkRay) this.shrinkRay = new ShrinkRay(this)
     this.shrinkRay.clear()
+    // The Grappling Hook (Grapple.js, 2026-11-28).
+    if (!this.grapple) this.grapple = new Grapple(this)
+    this.grapple.clear()
     // The Riot Shield (RiotShield.js, 2026-12-06).
     if (!this.riot) this.riot = new RiotShield(this)
     this.riot.clear()
@@ -1178,6 +1182,7 @@ export class BuildSurvival {
     this.pet?.clear()
     this.water?.clear()
     this.shrinkRay?.clear()
+    this.grapple?.clear()
     this.riot?.clear()
     this.wing?.clear()
     this.hunger?.clear()
@@ -2808,6 +2813,7 @@ export class BuildSurvival {
     this.leaders?.update(Math.min(dt, 0.1))
     this.water?.update(Math.min(dt, 0.1))
     this.shrinkRay?.update(Math.min(dt, 0.1))
+    this.grapple?.update(Math.min(dt, 0.1))
     this.riot?.update(Math.min(dt, 0.1))
     this.wing?.update(Math.min(dt, 0.1))
     this.park?.update(Math.min(dt, 0.1))

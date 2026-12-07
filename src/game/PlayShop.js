@@ -48,6 +48,7 @@ import { DUAL_COST } from './DualPistols.js'
 import { t } from './i18n.js'
 import { ROD_COST } from './Fishing.js'
 import { NET_COST, jarsIn, sellJars } from './BugNet.js'
+import { HOOK_COST } from './Grapple.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { tune } from './LiveConfig.js'
 import { audioEngine } from './Audio.js'
@@ -84,6 +85,8 @@ export const SHOP_ITEMS = [
   { id: 'fishingRod', cost: ROD_COST, item: 'fishingRod' },
   // The Bug Net (BugNet.js) - Player 1's only (not Couch Co-op's shop).
   { id: 'bugNet', cost: NET_COST, item: 'bugNet', p1Only: true },
+  // The Grappling Hook (Grapple.js).
+  { id: 'grappleHook', cost: HOOK_COST, item: 'grappleHook' },
   // Night Vision Goggles (NightVision.js) - Player 1's only.
   { id: 'nightGoggles', cost: GOGGLES_COST, item: 'nightGoggles', p1Only: true },
   // Frisbee for your pet to fetch (FrisbeeFetch.js) - Player 1's only.
