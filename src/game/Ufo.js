@@ -375,6 +375,7 @@ export class Ufo {
       const zb = s._extraZombie?.(cx + 0.5 + Math.cos(a) * 5, SHIP_Y + 1, cz + 0.5 + Math.sin(a) * 5)
       if (zb) {
         zb.alien = true
+        zb.guestShip = true
         this._alienLook(zb)
         g.aliens.push(zb)
       }
