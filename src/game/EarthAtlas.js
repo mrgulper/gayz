@@ -289,6 +289,43 @@ export function countryCenters() {
   return countryLabels()
 }
 
+// True Size (2026-12-07): every 0.5-degree cell of a country, as rows.
+// { center: {lat, lon}, rows: [{ lat, runs: [[left, right]] }], km2 }.
+// lat = the row's middle; left/right = degrees east of the centre (edges
+// of the cells), wrapped so lands across the date line stay together.
+// km2 = its real area (a cell shrinks with cos(lat)).
+const CELL_KM2 = (0.5 * 111.32) ** 2
+export function countryShape(name) {
+  const idx = EARTH_COUNTRIES.indexOf(name) + 1
+  const center = countryLabels().find((c) => c.name === name)
+  if (!idx || !center) return null
+  const cc = countryCells()
+  const rows = []
+  let km2 = 0
+  for (let j = 0; j < COUNTRY_H; j++) {
+    const lat = 90 - (j + 0.5) / 2
+    const lons = []
+    for (let i = 0; i < COUNTRY_W; i++) {
+      if (cc[j * COUNTRY_W + i] !== idx) continue
+      let d = i / 2 - 180 - center.lon
+      if (d < -180) d += 360
+      else if (d >= 180) d -= 360
+      lons.push(d)
+    }
+    if (!lons.length) continue
+    km2 += lons.length * CELL_KM2 * Math.cos(lat * Math.PI / 180)
+    lons.sort((a, b) => a - b)
+    const runs = []
+    for (const d of lons) {
+      const last = runs[runs.length - 1]
+      if (last && Math.abs(d - last[1]) < 0.01) last[1] = d + 0.5
+      else runs.push([d, d + 0.5])
+    }
+    rows.push({ lat, runs })
+  }
+  return { center: { lat: center.lat, lon: center.lon }, rows, km2 }
+}
+
 // Draws the atlas onto a canvas area w x h whose top-left corner is at
 // longitude `west`, latitude `north`, `dpp` degrees per pixel. Options:
 // countries (names), cities (Towns.js's, with names once close enough).

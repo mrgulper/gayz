@@ -25,6 +25,11 @@
 // Batch 3: tapping a country (no dot or empire there) opens its country
 // card (CountryFacts.js) - flag colours, capital, languages, people, and
 // the fun fact once that country has a passport stamp.
+//
+// Sixteenth idea list (same day): the True Size button - tap a country,
+// drag it, and it grows/shrinks to its real size as it moves (TrueSize.js).
+// And Where Am I? (WhereAmI.js) uses this map to guess on: openGuess() -
+// no names, tap to drop a pin, Guess shows how far off you were.
 import { t } from './i18n.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
@@ -32,6 +37,7 @@ import { countryCenters } from './EarthAtlas.js'
 import { EMPIRES, empiresAt, inEmpire } from './HistoryEmpires.js'
 import { countryFacts, hasCard, CARD_COUNTRIES } from './CountryFacts.js'
 import { passport } from './Passport.js'
+import { pickUp, onCopy, drawCopy, lookScale, areaText } from './TrueSize.js'
 import { HISTORY_EVENTS, KIND_COLORS, posOfYear, yearOfPos, eraOf, dateParts } from './HistoryData.js'
 
 const READ_KEY = 'gayz-history-read-v1'
@@ -53,6 +59,8 @@ export const QUIZ_TRIES = 3
 // lands that aren't really countries.
 const QUIZ_MIN_SIZE = 40
 const QUIZ_SKIP = new Set(['Antarctica', 'Fr. S. Antarctic Lands', 'W. Sahara', 'Somaliland', 'N. Cyprus', 'Falkland Is.'])
+// True Size: how near a pole the dragged country's middle may go.
+const TS_MAX_LAT = 75
 const EMP_BY_ID = new Map(EMPIRES.map((e) => [e.id, e]))
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -80,6 +88,8 @@ class HistoryAtlasScreen {
     this.empSel = null
     this.countrySel = null
     this.quiz = null
+    this.ts = null
+    this.guess = null
     this._view = null
     this._raf = 0
   }
@@ -144,8 +154,14 @@ class HistoryAtlasScreen {
     if (!this.el) return
     this._stop()
     this._endQuiz()
+    this._endTrueSize()
+    const guess = this.guess
+    this._endGuess()
     this.el.classList.remove('open')
     window.removeEventListener('keydown', this._onKey, true)
+    // Where Am I?: closing before guessing goes back to looking around;
+    // closing after it is the same as "Go back".
+    guess?.onClose?.(!!guess.done)
   }
 
   _build() {
@@ -161,11 +177,13 @@ class HistoryAtlasScreen {
       </div>
       <p class="wh-old" hidden></p>
       <div class="wh-card" hidden></div>
+      <div class="wh-tool" hidden><b class="wt-ask"></b><span class="wt-msg"></span><span class="wt-sub"></span><div class="wt-row"></div></div>
       <div class="wh-quiz" hidden><b class="wq-ask"></b><span class="wq-msg"></span><span class="wq-stats"></span><button type="button" class="wq-next"></button></div>
       <div class="wh-side"><ul class="wh-list"></ul></div>
       <div class="wh-bottom">
         <button type="button" class="wh-play"></button>
         <button type="button" class="wh-quiz-btn"></button>
+        <button type="button" class="wh-ts-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -180,6 +198,14 @@ class HistoryAtlasScreen {
     el.querySelector('.wh-close').addEventListener('click', () => this.close())
     el.querySelector('.wh-play').addEventListener('click', () => (this.playing ? this._stop() : this._play()))
     el.querySelector('.wh-quiz-btn').addEventListener('click', () => (this.quiz ? this._endQuiz() : this._startQuiz()))
+    el.querySelector('.wh-ts-btn').addEventListener('click', () => (this.ts ? this._endTrueSize() : this._startTrueSize()))
+    el.querySelector('.wt-row').addEventListener('click', (e) => {
+      const act = e.target.closest('[data-act]')?.dataset.act
+      if (act === 'tsReset') this._tsReset()
+      else if (act === 'guess') this._guessNow()
+      else if (act === 'giveUp') this._guessNow(true)
+      else if (act === 'back') this.close()
+    })
     el.querySelector('.wq-next').addEventListener('click', () => {
       // Skipping one breaks the streak.
       if (this.quiz && !this.quiz.done) this.quiz.streak = 0
@@ -225,7 +251,7 @@ class HistoryAtlasScreen {
       if (e.key === 'Escape') {
         e.preventDefault()
         this.close()
-      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz) {
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -250,6 +276,8 @@ class HistoryAtlasScreen {
       if (fingers.size === 2) pinch = spread()
       press = fingers.size === 1 ? { x: e.clientX, y: e.clientY } : null
       drag = { x: e.clientX, y: e.clientY }
+      // True Size: a press on the picked-up country drags it, not the map.
+      this._tsGrab = fingers.size === 1 && this._tsHit(e.clientX, e.clientY)
       c.setPointerCapture?.(e.pointerId)
     })
     c.addEventListener('pointermove', (e) => {
@@ -263,6 +291,18 @@ class HistoryAtlasScreen {
       }
       if (!drag) return
       const k = this._ratio()
+      if (this._tsGrab && this.ts?.copy) {
+        const c = this.ts.copy
+        c.lon += (e.clientX - drag.x) * k * this._view.dpp
+        c.lat = Math.max(-TS_MAX_LAT, Math.min(TS_MAX_LAT, c.lat - (e.clientY - drag.y) * k * this._view.dppY))
+        if (c.lon > 180) c.lon -= 360
+        else if (c.lon < -180) c.lon += 360
+        drag = { x: e.clientX, y: e.clientY }
+        if (press && Math.hypot(e.clientX - press.x, e.clientY - press.y) > 6) press = null
+        this._renderTool()
+        this._draw()
+        return
+      }
       this._view.west -= (e.clientX - drag.x) * k * this._view.dpp
       this._view.north += (e.clientY - drag.y) * k * this._view.dppY
       drag = { x: e.clientX, y: e.clientY }
@@ -276,6 +316,7 @@ class HistoryAtlasScreen {
       press = null
       drag = fingers.size ? drag : null
       if (fingers.size < 2) pinch = 0
+      if (!fingers.size) this._tsGrab = false
     }
     c.addEventListener('pointerup', up)
     c.addEventListener('pointercancel', (e) => {
@@ -367,6 +408,14 @@ class HistoryAtlasScreen {
       this._quizTap(x, y)
       return
     }
+    if (this.ts) {
+      this._tsTap(x, y)
+      return
+    }
+    if (this.guess) {
+      this._guessTap(x, y)
+      return
+    }
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -422,6 +471,15 @@ class HistoryAtlasScreen {
     const v = this._view
     const y = yearOfPos(this.pos)
     const k = this._ratio()
+    if (this.ts) {
+      drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
+      if (this.ts.copy) drawCopy(ctx, this.ts.copy, (p) => this._screen(p), k)
+      return
+    }
+    if (this.guess) {
+      this._drawGuess(k)
+      return
+    }
     if (this.quiz) {
       // The quiz: no names, no dots - just the Earth (and, once answered,
       // a ring on the country).
@@ -532,6 +590,7 @@ class HistoryAtlasScreen {
     q('.wh-era').textContent = t(`histEra_${eraOf(y)}`)
     q('.wh-play').textContent = this.playing ? `❚❚ ${t('histPause')}` : `▶ ${t('histPlay')}`
     q('.wh-quiz-btn').textContent = this.quiz ? `✕ ${t('quizStop')}` : `? ${t('quizBtn')}`
+    q('.wh-ts-btn').textContent = this.ts ? `✕ ${t('tsStop')}` : `⇲ ${t('tsBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -608,6 +667,7 @@ class HistoryAtlasScreen {
 
   // --- The map quiz: "Find X!"
   _startQuiz() {
+    this._endTrueSize()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -705,6 +765,217 @@ class HistoryAtlasScreen {
     box.querySelector('.wq-next').textContent = q.done ? `${t('quizNext')} ▶` : t('quizSkip')
   }
 
+  // --- True Size: pick a country up and drag it around.
+  _startTrueSize() {
+    this._endQuiz()
+    this._stop()
+    this.sel = null
+    this.empSel = null
+    this.countrySel = null
+    this._renderCard()
+    this.ts = { copy: null }
+    this.el.classList.add('truesizing')
+    this._renderTool()
+    this._setPos(this.pos)
+  }
+
+  _endTrueSize() {
+    if (!this.ts) return
+    this.ts = null
+    this._tsGrab = false
+    this.el?.classList.remove('truesizing')
+    if (this.el) {
+      this._renderTool()
+      this._setPos(this.pos)
+    }
+  }
+
+  // Client x/y on the picked-up country? (a little slack for fingers)
+  _tsHit(cx, cy) {
+    const c = this.ts?.copy
+    if (!c) return false
+    const r = this.canvas.getBoundingClientRect()
+    const k = this._ratio()
+    const x = (cx - r.left) * k
+    const y = (cy - r.top) * k
+    for (let a = -1; a < 8; a++) {
+      const d = a < 0 ? 0 : 8 * k
+      const [lat, lon] = this._latLon(x + Math.cos(a * Math.PI / 4) * d, y + Math.sin(a * Math.PI / 4) * d)
+      if (onCopy(c, lat, lon)) return true
+    }
+    return false
+  }
+
+  // A tap somewhere else picks up the country there.
+  _tsTap(x, y) {
+    const [lat, lon] = this._latLon(x, y)
+    if (this.ts.copy && onCopy(this.ts.copy, lat, lon)) return
+    const name = earthCountry(lat, lon)
+    if (!name) return
+    const copy = pickUp(name)
+    if (!copy) return
+    this.ts.copy = copy
+    this._renderTool()
+    this._draw()
+  }
+
+  // Put it back where it really is.
+  _tsReset() {
+    const c = this.ts?.copy
+    if (!c) return
+    c.lat = c.shape.center.lat
+    c.lon = c.shape.center.lon
+    this._renderTool()
+    this._draw()
+  }
+
+  // The box at the top: True Size, or the Where Am I? guess.
+  _renderTool() {
+    if (!this.el) return
+    const box = this.el.querySelector('.wh-tool')
+    const g = this.guess
+    box.hidden = !this.ts && !g
+    box.classList.toggle('won', !!g?.done && !g.gaveUp)
+    if (this.ts) {
+      const c = this.ts.copy
+      box.querySelector('.wt-ask').textContent = t('tsTitle')
+      if (!c) {
+        box.querySelector('.wt-msg').textContent = t('tsPick')
+        box.querySelector('.wt-sub').textContent = t('tsWhy')
+        this._setRow('')
+        return
+      }
+      box.querySelector('.wt-msg').textContent = t('tsArea', { country: c.name, n: areaText(c.shape.km2, t('cfNumLocale')) })
+      const moved = Math.abs(c.lat - c.shape.center.lat) > 0.5 || Math.abs(c.lon - c.shape.center.lon) > 0.5
+      const f = lookScale(c)
+      const pct = Math.round(f * 100)
+      box.querySelector('.wt-sub').textContent = !moved ? t('tsDrag') : f >= 0.98 && f <= 1.02 ? t('tsSame') : f < 1 ? t('tsSmaller', { n: pct }) : t('tsBigger', { n: (Math.round(f * 10) / 10).toLocaleString(t('cfNumLocale')) })
+      this._setRow(moved ? `<button type="button" data-act="tsReset">${esc(t('tsReset'))}</button>` : '')
+      return
+    }
+    if (!g) return
+    box.querySelector('.wt-ask').textContent = t('whereTitle')
+    if (!g.done) {
+      box.querySelector('.wt-msg').textContent = g.pin ? t('whereGuessReady') : t('whereGuessTap')
+      box.querySelector('.wt-sub').textContent = t('whereRound', { n: g.round, total: g.total })
+      this._setRow(`<button type="button" data-act="guess"${g.pin ? '' : ' disabled'}>${esc(t('whereGuessBtn'))}</button><button type="button" data-act="giveUp">${esc(t('whereGiveUp'))}</button>`)
+      return
+    }
+    box.querySelector('.wt-msg').textContent = g.gaveUp ? t('whereGaveUp', { place: g.spot.country || t('travelSomewhere') }) : t('whereResult', { km: areaText(g.km, t('cfNumLocale')), place: g.spot.country || t('travelSomewhere') })
+    box.querySelector('.wt-sub').textContent = g.coins ? t('whereCoins', { n: g.coins }) : ''
+    this._setRow(`<button type="button" data-act="back">${esc(t('whereBack'))}</button>`)
+  }
+
+  _setRow(html) {
+    const row = this.el.querySelector('.wt-row')
+    if (row.innerHTML !== html) row.innerHTML = html
+  }
+
+  // --- Where Am I? (WhereAmI.js): guess on a map with no names.
+  // spot = { lat, lon, country }; onGuess(km or null if given up) -> coins;
+  // onClose(done) when the screen closes.
+  openGuess(survival, game, spot, { round = 1, total = 1, onGuess, onClose } = {}) {
+    this.open(survival, game)
+    this._endQuiz()
+    this._endTrueSize()
+    this._stop()
+    this.sel = null
+    this.empSel = null
+    this.countrySel = null
+    this._renderCard()
+    this.guess = { spot, pin: null, done: false, round, total, onGuess, onClose }
+    this.el.classList.add('guessing')
+    this._view = this._worldView()
+    this._renderTool()
+    this._setPos(this.pos)
+  }
+
+  _endGuess() {
+    if (!this.guess) return
+    this.guess = null
+    this.el?.classList.remove('guessing')
+    if (this.el) {
+      this._renderTool()
+      this._setPos(this.pos)
+    }
+  }
+
+  _guessTap(x, y) {
+    const g = this.guess
+    if (g.done) return
+    const [lat, lon] = this._latLon(x, y)
+    g.pin = { lat, lon: ((lon + 540) % 360) - 180 }
+    this._renderTool()
+    this._draw()
+  }
+
+  _guessNow(giveUp = false) {
+    const g = this.guess
+    if (!g || g.done || (!giveUp && !g.pin)) return
+    g.done = true
+    g.gaveUp = giveUp
+    g.km = giveUp ? null : kmBetween(g.pin, g.spot)
+    g.coins = g.onGuess?.(g.km) || 0
+    this._fitGuess()
+    this._renderTool()
+    this._draw()
+  }
+
+  // After a guess: zoom so the pin and the real spot both show, in the
+  // lower part of the screen (the result box sits on top).
+  _fitGuess() {
+    const g = this.guess
+    const pts = [g.spot]
+    if (g.pin && Math.abs(g.pin.lon - g.spot.lon) <= 180) pts.push(g.pin)
+    const lats = pts.map((p) => p.lat)
+    const lons = pts.map((p) => p.lon)
+    const spanLon = Math.max(20, Math.max(...lons) - Math.min(...lons)) + 20
+    const spanLat = Math.max(12, Math.max(...lats) - Math.min(...lats)) + 14
+    const most = this._worldView().dpp
+    const dpp = Math.max(most / ZOOM_MOST, Math.min(most, Math.max(spanLon / this.W, spanLat / (this.H * 0.55))))
+    const cLat = (Math.max(...lats) + Math.min(...lats)) / 2
+    const cLon = (Math.max(...lons) + Math.min(...lons)) / 2
+    this._view = { west: cLon - (this.W / 2) * dpp, north: cLat + this.H * 0.64 * dpp, dpp, dppY: dpp }
+    this._clamp()
+  }
+
+  _drawGuess(k) {
+    const ctx = this.ctx
+    const v = this._view
+    const g = this.guess
+    drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: false, cities: false, dppY: v.dppY })
+    const dot = (p, color, r) => {
+      const [x, y] = this._screen(p)
+      ctx.beginPath()
+      ctx.arc(x, y, r * k, 0, Math.PI * 2)
+      ctx.fillStyle = color
+      ctx.fill()
+      ctx.lineWidth = 2.5 * k
+      ctx.strokeStyle = '#fff'
+      ctx.stroke()
+      return [x, y]
+    }
+    if (g.done) {
+      const [ax, ay] = this._screen(g.spot)
+      if (g.pin) {
+        const [px, py] = this._screen(g.pin)
+        ctx.beginPath()
+        ctx.moveTo(px, py)
+        ctx.lineTo(ax, ay)
+        ctx.setLineDash([8 * k, 6 * k])
+        ctx.lineWidth = 3 * k
+        ctx.strokeStyle = '#2a1d16'
+        ctx.stroke()
+        ctx.setLineDash([])
+      }
+      dot(g.spot, '#2ecc71', 9)
+      ctx.textAlign = 'left'
+      ctx.textBaseline = 'middle'
+      mapText(ctx, g.spot.country || t('travelSomewhere'), ax + 14 * k, ay, 15 * k, '#2a1d16', 700)
+    }
+    if (g.pin) dot(g.pin, '#e74c3c', 8)
+  }
+
   _play() {
     if (this.pos >= 999.5) this.pos = 0
     this.sel = null
@@ -734,6 +1005,15 @@ class HistoryAtlasScreen {
     cancelAnimationFrame(this._raf)
     if (this.el) this._setPos(this.pos)
   }
+}
+
+// Great-circle distance in km between two { lat, lon }.
+export function kmBetween(a, b) {
+  const r = Math.PI / 180
+  const dLat = (b.lat - a.lat) * r
+  const dLon = (b.lon - a.lon) * r
+  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2
+  return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
 
 export const historyAtlas = new HistoryAtlasScreen()

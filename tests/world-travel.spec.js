@@ -661,3 +661,140 @@ test('landmark stories: reaching a landmark opens its story, coins once, passpor
     missing: [],
   })
 })
+
+test('where am I and true size: a round hides the map, guess pays by distance, back home; drag a country to its true size', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-where-am-i-v1', 'gayz-passport-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains' })
+    s._pickWeapon('rifle')
+    tm._worldTravel(0.1)
+    const { whereAmI, historyAtlas: ha, passport } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._exploredAt = 0
+    tm._drawMap(performance.now() + 5000)
+    const btn = document.querySelector('#world-map-bar .world-where-btn')
+    out.btn = btn.textContent
+    const home = { x: tm.pos.x, z: tm.pos.z }
+    const stamps0 = passport.count
+    btn.click()
+    out.started = whereAmI.active
+    const spot = whereAmI.round.spot
+    out.moved = Math.hypot(tm.pos.x - home.x, tm.pos.z - home.z) > 100
+    out.mapHidden = getComputedStyle(document.getElementById('build-try-map')).display === 'none'
+    out.card = document.getElementById('where-am-i-card')?.textContent
+    tm._worldTravel(0.1)
+    out.noStamp = passport.count === stamps0
+    // M opens the guess map.
+    tm.cycleMap()
+    const el = document.getElementById('world-history')
+    out.guessing = el.classList.contains('open') && el.classList.contains('guessing') && getComputedStyle(el.querySelector('.wh-bottom')).display === 'none'
+    out.guessOff = el.querySelector('.wt-row [data-act="guess"]').disabled
+    // Pin right on the spot: best coins + Sharp Eye.
+    const tap = (lat, lon) => {
+      const [x, y] = ha._screen({ lat, lon })
+      const rect = ha.canvas.getBoundingClientRect()
+      const k = ha._ratio()
+      const opt = { clientX: rect.left + x / k, clientY: rect.top + y / k, pointerId: 1, bubbles: true }
+      ha.canvas.dispatchEvent(new PointerEvent('pointerdown', opt))
+      ha.canvas.dispatchEvent(new PointerEvent('pointerup', opt))
+    }
+    tap(spot.lat, spot.lon)
+    const coins0 = s.coins
+    el.querySelector('.wt-row [data-act="guess"]').click()
+    out.paid = s.coins - coins0
+    out.result = el.querySelector('.wt-msg').textContent.includes(spot.country || 'somewhere')
+    out.sharp = g.achievements.unlocked.has('sharp_eye')
+    el.querySelector('.wt-row [data-act="back"]').click()
+    out.home = [Math.hypot(tm.pos.x - home.x, tm.pos.z - home.z) < 1, whereAmI.active, el.classList.contains('open'), document.body.classList.contains('where-am-i'), !document.getElementById('where-am-i-card')]
+    out.left = whereAmI.left()
+    // Round 2: close the guess map without guessing = keep looking; give up = 0 coins.
+    whereAmI.start(s)
+    whereAmI.openGuess()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    out.stillOn = whereAmI.active && !el.classList.contains('open')
+    whereAmI.openGuess()
+    const c1 = s.coins
+    el.querySelector('.wt-row [data-act="giveUp"]').click()
+    out.gaveUp = s.coins - c1
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    out.home2 = !whereAmI.active && Math.hypot(tm.pos.x - home.x, tm.pos.z - home.z) < 1
+    // Coins by distance, and 5 a day.
+    out.coinsFor = [100, 400, 900, 1900, 3900, 9000].map((km) => whereAmI.coinsFor?.(km))
+    localStorage.setItem('gayz-where-am-i-v1', JSON.stringify({ d: (() => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}` })(), n: 5 }))
+    out.noneLeft = [whereAmI.left(), whereAmI.start(s)]
+    // True Size: pick up Greenland, drag it to the equator: much smaller.
+    tm.cycleMap()
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    el.querySelector('.wh-ts-btn').click()
+    out.ts = el.classList.contains('truesizing') && !el.querySelector('.wh-tool').hidden && getComputedStyle(el.querySelector('.wh-slider')).display === 'none'
+    tap(72, -40)
+    const copy = ha.ts.copy
+    out.picked = [copy?.name, copy && copy.shape.km2 > 1.6e6 && copy.shape.km2 < 2.6e6]
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const [gx, gy] = ha._screen({ lat: copy.lat, lon: copy.lon })
+    const [ex, ey] = ha._screen({ lat: 2, lon: copy.lon })
+    const mapWest = ha._view.west
+    ha.canvas.dispatchEvent(new PointerEvent('pointerdown', { clientX: rect.left + gx / k, clientY: rect.top + gy / k, pointerId: 2, bubbles: true }))
+    ha.canvas.dispatchEvent(new PointerEvent('pointermove', { clientX: rect.left + ex / k, clientY: rect.top + ey / k, pointerId: 2, bubbles: true }))
+    ha.canvas.dispatchEvent(new PointerEvent('pointerup', { clientX: rect.left + ex / k, clientY: rect.top + ey / k, pointerId: 2, bubbles: true }))
+    out.dragged = [Math.abs(copy.lat - 2) < 1, ha._view.west === mapWest, ha.ts.copy === copy]
+    out.smaller = el.querySelector('.wt-sub').textContent
+    // Africa near the pole looks bigger.
+    tap(5, 20)
+    out.second = ha.ts.copy?.name
+    ha.ts.copy.lat = 70
+    ha._renderTool()
+    out.bigger = el.querySelector('.wt-sub').textContent
+    el.querySelector('.wt-row [data-act="tsReset"]').click()
+    out.reset = el.querySelector('.wt-sub').textContent
+    el.querySelector('.wh-ts-btn').click()
+    out.tsOff = !el.classList.contains('truesizing') && el.querySelector('.wh-tool').hidden
+    return out
+  })
+  expect(r).toMatchObject({
+    btn: 'Where Am I? · 5 left',
+    started: true,
+    moved: true,
+    mapHidden: true,
+    card: 'Where Am I? · Round 1/5 todayLook around for clues, then press M to guess.',
+    noStamp: true,
+    guessing: true,
+    guessOff: true,
+    paid: 30,
+    result: true,
+    sharp: true,
+    home: [true, false, false, false, true],
+    left: 4,
+    stillOn: true,
+    gaveUp: 0,
+    home2: true,
+    noneLeft: [0, false],
+    ts: true,
+    picked: ['Greenland', true],
+    dragged: [true, true, true],
+    tsOff: true,
+  })
+  expect(r.smaller).toMatch(/^Here it looks only \d+% as big as at home/)
+  expect(r.bigger).toMatch(/^Here it looks [\d.]+x bigger than at home/)
+  expect(r.reset).toBe('Drag it north or south and watch its size change.')
+  expect(r.coinsFor).toEqual([30, 20, 12, 8, 4, 1])
+  expect(r.second).toBeTruthy()
+})

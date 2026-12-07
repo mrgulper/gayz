@@ -95,6 +95,8 @@ export const ACHIEVEMENTS = [
   { id: 'fact_finder', titleKey: 'achFactFinder', tag: 'FF', color: '#a45ad0', hintKey: 'achHintFactFinder', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: landmark stories - reach every landmark and read its story.
   { id: 'wonder_wanderer', titleKey: 'achWonderWanderer', tag: 'WW', color: '#a45ad0', hintKey: 'achHintWonderWanderer', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: Where Am I? (WhereAmI.js) - a guess within 150 km.
+  { id: 'sharp_eye', titleKey: 'achSharpEye', tag: 'SE', color: '#a45ad0', hintKey: 'achHintSharpEye', category: 'survival', mode: 'worldMap' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).
   { id: 'trained', titleKey: 'achTrained', tag: 'TG', color: '#7fb069', hintKey: 'achHintTrained', category: 'survival' },
   { id: 'horde_breaker', titleKey: 'achHordeBreaker', tag: 'HB', color: '#c9564a', hintKey: 'achHintHordeBreaker', category: 'survival' },

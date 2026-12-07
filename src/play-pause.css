@@ -1166,8 +1166,10 @@ body.touch-play-on #build-try-map[data-size='normal'] #world-explored { display:
   top: calc(100% + 8px);
   left: 50%;
   display: none;
+  flex-wrap: wrap;
+  justify-content: center;
   align-items: center;
-  gap: 8px;
+  gap: 6px 8px;
   width: max-content;
   max-width: 100%;
   transform: translateX(-50%);
@@ -2874,3 +2876,66 @@ html.ui-theme-biome :is(.ls-when b, .ls-why b, .ls-coins) { color: var(--biome-a
 }
 #world-passport button.ls-chip { cursor: pointer; }
 #world-passport .ls-unread { opacity: 0.5; }
+
+/* Sixteenth idea list (2026-12-07): True Size + the Where Am I? guess box
+   on the History Atlas (same look as the quiz box), the round card, and
+   what hides during a round (the minimap and anything naming the place). */
+#world-history .wh-ts-btn { flex: none; }
+#world-history .wh-tool {
+  position: absolute;
+  z-index: 1;
+  top: 84px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(380px, calc(100% - 20px));
+  padding: 10px 14px;
+  text-align: center;
+  background: rgba(8, 8, 7, 0.86);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+#world-history .wh-tool[hidden] { display: none; }
+#world-history .wt-ask { font-size: 20px; color: rgb(var(--ui-gold-accent-rgb)); }
+#world-history .wt-sub { font-size: 12px; opacity: 0.8; }
+#world-history .wt-sub:empty { display: none; }
+#world-history .wh-tool.won .wt-sub { color: rgb(var(--ui-gold-accent-rgb)); font-weight: 700; opacity: 1; }
+#world-history .wt-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#world-history .wt-row:empty { display: none; }
+#world-history .wt-row button:disabled { opacity: 0.45; cursor: default; }
+#world-history.truesizing :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-quiz-btn, .wh-slider, .wh-when) { display: none; }
+#world-history.truesizing .wh-bottom { justify-content: center; }
+#world-history.guessing :is(.wh-side, .wh-card, .wh-old, .wh-bottom, .wh-when, .wh-count) { display: none; }
+#world-history.guessing .wh-canvas { cursor: crosshair; }
+@media (max-width: 700px) {
+  #world-history .wh-tool { top: 70px; }
+}
+html.ui-theme-old #world-history .wh-tool { color: #f3e6c8; background: rgba(74, 44, 16, 0.92); }
+html.ui-theme-clean #world-history .wh-tool { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+html.ui-theme-clean #world-history :is(.wt-ask, .wh-tool.won .wt-sub) { color: inherit; }
+body.where-am-i :is(#build-try-map, #build-place-title, #landmark-story, #map-pin-menu, #globe-travel) { display: none !important; }
+#where-am-i-card {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  z-index: 18;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: min(340px, calc(100vw - 32px));
+  padding: 8px 14px;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  color: #f4ead2;
+  text-align: center;
+  background: rgba(8, 8, 7, 0.88);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.75);
+  border-radius: 10px;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+#where-am-i-card b { font-size: 16px; color: rgb(var(--ui-gold-accent-rgb)); }
+html.ui-theme-clean #where-am-i-card { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+html.ui-theme-clean #where-am-i-card b { color: inherit; }

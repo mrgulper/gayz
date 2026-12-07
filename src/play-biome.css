@@ -490,3 +490,14 @@ html.ui-theme-biome #lm-card .pw-fill { background: var(--biome-accent); }
 html.ui-theme-biome #lm-card .pw-swatch { border-color: var(--biome-edge); }
 html.ui-theme-biome #bandit-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
 html.ui-theme-biome #bandit-card button { color: var(--biome-ink); border-color: var(--biome-edge); }
+
+/* Sixteenth idea list: the True Size / Where Am I? box and round card. */
+html.ui-theme-biome :is(#world-history .wh-tool, #where-am-i-card) {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.6px;
+  color: var(--biome-ink);
+  background: var(--biome-surface);
+  border-color: var(--biome-edge);
+  text-shadow: none;
+}
+html.ui-theme-biome :is(#world-history .wt-ask, #world-history .wh-tool.won .wt-sub, #where-am-i-card b) { color: var(--biome-accent); }
