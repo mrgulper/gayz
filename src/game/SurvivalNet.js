@@ -151,6 +151,16 @@ export function _applyRemoteHits(surv, hits) {
       surv.titan?.remoteHit(h)
       continue
     }
+    // ...and at the Zombie Blimp (ZombieBlimp.js).
+    if (h.id === 'x5') {
+      surv.blimp?.remoteHit(h)
+      continue
+    }
+    // ...a guest the UFO took (Ufo.js, x6_<x>_<z>): their ship's aliens.
+    if (String(h.id).startsWith('x6_')) {
+      surv.ufo?.remoteTaken(h)
+      continue
+    }
     // ...and at a bandit (Bandits.js, x4_<which>).
     if (String(h.id).startsWith('x4_')) {
       surv.bandits?.remoteHit(h)
