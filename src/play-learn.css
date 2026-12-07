@@ -74,9 +74,9 @@ body.where-am-i #hello-card { display: none !important; }
 /* Sixteenth idea list #5 + #6 (2026-12-07): Flag Painter and the Volcano &
    Quake Map on the History Atlas (AtlasLearn.js). */
 #world-history :is(.wh-fp-btn, .wh-qk-btn) { flex: none; }
-#world-history:is(.flagging, .quaking, .clocking) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
-#world-history:is(.flagging, .quaking, .clocking) .wh-bottom { justify-content: center; }
-#world-history:is(.flagging, .quaking, .clocking) .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history:is(.flagging, .quaking, .clocking, .animaling) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling) .wh-bottom { justify-content: center; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling) .wh-tool { width: min(440px, calc(100% - 20px)); }
 #world-history.quaking .wt-msg { font-weight: 500; }
 #world-history .wh-tool.lost .wt-msg { color: #ff8a7a; }
 #world-history .fp-shapes,
@@ -96,7 +96,8 @@ html.ui-theme-clean #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-col
 html.ui-theme-biome #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--biome-accent); }
 
 /* Seventeenth idea list #4 (2026-12-07): the World Clock (AtlasLearn.js). */
-#world-history .wh-wc-btn { flex: none; }
+#world-history :is(.wh-wc-btn, .wh-an-btn) { flex: none; }
+#world-history.animaling .wt-msg { font-weight: 500; }
 #world-history .wc-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
 #world-history .wc-ans { min-width: 72px; font-variant-numeric: tabular-nums; }
 #world-history .wc-ans.right { outline: 3px solid #4caf50; }
@@ -124,3 +125,25 @@ html.ui-theme-clean #camp-screen .sv-grid button.sel { border-color: var(--clean
   #world-history .wh-side { bottom: 132px; }
   #world-history .fp-col { width: 30px; height: 30px; }
 }
+
+/* Seventeenth idea list #6 (2026-12-07): the Morse Radio pop-up at camp
+   (CampMorse.js). Fixed sizes, so it never grows or shrinks while tapping. */
+#camp-screen .mr-word { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: 100%; }
+#camp-screen .mr-code { font: 700 18px/1.2 ui-monospace, monospace; letter-spacing: 2px; color: #ffd23f; }
+#camp-screen .mr-word button, #camp-screen .mr-row button { min-height: 34px; padding: 4px 12px; font: inherit; color: inherit; cursor: pointer; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; }
+#camp-screen .mr-status { min-height: 1.4em; }
+#camp-screen .mr-status.won { color: #8fdc8a; opacity: 1; font-weight: 700; }
+#camp-screen .mr-out { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; font: 700 22px/1 ui-monospace, monospace; letter-spacing: 3px; overflow: hidden; }
+#camp-screen .mr-lamp { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #552222; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4); }
+#camp-screen .mr-lamp.on { background: #ff5040; box-shadow: 0 0 12px #ff5040; }
+#camp-screen .mr-text { white-space: nowrap; }
+#camp-screen .mr-cur { color: #ffd23f; white-space: nowrap; }
+#camp-screen .mr-key { width: 100%; height: 64px; font: 700 16px/1 system-ui, sans-serif; color: #16110a; background: #ffd23f; border: 0; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .mr-key:active { filter: brightness(0.85); }
+#camp-screen .mr-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#camp-screen .mr-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 3px 8px; width: 100%; font: 12px/1.5 ui-monospace, monospace; }
+#camp-screen .mr-sheet b { display: inline-block; width: 1.2em; color: #ffd23f; }
+html.ui-theme-biome #camp-screen :is(.mr-code, .mr-cur, .mr-sheet b) { color: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .mr-key { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-clean #camp-screen :is(.mr-code, .mr-cur, .mr-sheet b) { color: inherit; }
+html.ui-theme-clean #camp-screen .mr-key { color: var(--clean-fg); background: var(--clean-bg); }

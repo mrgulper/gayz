@@ -1182,3 +1182,76 @@ test('souvenirs and world clock: stamps show a souvenir; hour bands, real city t
     off: [false, true, 0],
   })
 })
+
+// 2026-12-07 seventeenth idea list #5: the Animal Atlas layer on the
+// History Atlas - 20 animals where they live; first read pays; all = Zoologist.
+test('animal atlas: tap an animal for its fact, coins once each, all twenty = Zoologist', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    localStorage.removeItem('gayz-animals-v1')
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const tm = g.buildMode.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const q = (sel) => el.querySelector(sel)
+    const tap = (sel) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    q('.wh-an-btn').click()
+    out.on = [el.classList.contains('animaling'), getComputedStyle(q('.wh-slider')).display, q('.wt-ask').textContent, q('.wt-sub').textContent, q('.wh-an-btn').textContent]
+    // Tap the panda on the map.
+    const [px, py] = ha._screen({ lat: 31, lon: 103.5 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const c1 = s.coins
+    ha._tap(rect.left + px / k + 2, rect.top + py / k + 1)
+    out.panda = [ha.an.sel, q('.wt-ask').textContent, q('.wt-sub').textContent, s.coins - c1, /bamboo/.test(q('.wt-msg').textContent), q('.wh-tool').classList.contains('won')]
+    ha._animalPick('panda')
+    out.again = s.coins - c1
+    const texts = []
+    for (let n = 0; n < 18; n++) {
+      tap('[data-act="anNext"]')
+      texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent + '|' + q('.wt-sub').textContent)
+    }
+    out.nineteen = [ha.animalsRead.size, g.achievements.unlocked.has('zoologist')]
+    tap('[data-act="anNext"]')
+    texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent + '|' + q('.wt-sub').textContent)
+    out.read = [ha.animalsRead.size, s.coins - c1, g.achievements.unlocked.has('zoologist')]
+    out.missing = texts.filter((x) => /anName_|anS_|anHome_/.test(x))
+    out.saved = JSON.parse(localStorage.getItem('gayz-animals-v1')).length
+    // Volcanoes button switches layers cleanly.
+    q('.wh-qk-btn').click()
+    out.swap = [el.classList.contains('animaling'), el.classList.contains('quaking'), ha.an]
+    q('.wh-qk-btn').click()
+    out.off = [el.classList.contains('quaking'), q('.wh-tool').hidden]
+    ha.close()
+    return out
+  })
+  expect(r).toMatchObject({
+    on: [true, 'none', 'Animal Atlas', 'Animals read: 0 of 20', '✕ Stop Animals'],
+    panda: ['panda', 'Giant panda', 'Mountains of central China · +2 coins', 2, true, true],
+    again: 2,
+    nineteen: [19, false],
+    read: [20, 40, true],
+    missing: [],
+    saved: 20,
+    swap: [false, true, null],
+    off: [false, true],
+  })
+})
