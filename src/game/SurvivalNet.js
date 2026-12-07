@@ -14,7 +14,7 @@ import { t } from './i18n.js'
 export function zombieSnapshot(surv) {
   const out = {}
   for (const z of surv.zombies) {
-    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}) }
+    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}), ...(z.trainOff > 0 && surv.train?.riders?.includes(z) ? { to: +z.trainOff.toFixed(2), ts: +(z.trainSide || 0).toFixed(2) } : {}) }
   }
   return out
 }
@@ -59,6 +59,9 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     z.kfx = cleanKillEffect(d.fx)
     // Shot in the legs, now crawling (LegShots.js).
     if (d.cr && !z.crawl) surv.legs?.cripple(z)
+    // Riding the host's Zombie Train: where on it (ZombieTrain.placeRider).
+    z.trainOff = Number(d.to) > 0 ? d.to : undefined
+    z.trainSide = Number(d.ts) || 0
   }
   for (const z of [...surv.zombies]) {
     if (seen.has(z.id)) continue
@@ -93,10 +96,13 @@ export function _updateMirroredZombies(surv, dt) {
     ahead(z, dt)
     const ox = z.x
     const oz = z.z
-    z.x += (z.tx - z.x) * k
-    z.y += (z.ty - z.y) * k
-    z.z += (z.tz - z.z) * k
-    z.group.position.set(z.x * B, z.y * B, z.z * B)
+    // A rider on the host's train: on my copy of it, where it stands on theirs.
+    if (!surv.train?.placeRider?.(z)) {
+      z.x += (z.tx - z.x) * k
+      z.y += (z.ty - z.y) * k
+      z.z += (z.tz - z.z) * k
+      z.group.position.set(z.x * B, z.y * B, z.z * B)
+    }
     let dr = (z.tr || 0) - z.group.rotation.y
     dr = Math.atan2(Math.sin(dr), Math.cos(dr))
     z.group.rotation.y += dr * k

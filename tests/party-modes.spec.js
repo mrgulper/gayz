@@ -793,6 +793,24 @@ test('Submarine, sunken ruins, the ghost pirate ship, the Zombie Train and the M
     tr.speed = 0
     tr.leave()
     out.jumpedOff = !tr.aboard
+    // Online, a guest riding alone (2026-12-06): zombies climb in for them
+    // and bite them through the server; the riders' spots go in the sync.
+    const netWas = s.net
+    const hurts = []
+    s.net = { closed: false, players: new Map([['g1', { seen: true, dead: false, trn: 7, trs: 0 }]]), queueHurt: (to, n) => hurts.push([to, n]) }
+    try {
+      const ridersWas = tr.riders.length
+      tr.wait = 0.01
+      tr.update(0.05)
+      out.guestRiders = tr.riders.length > ridersWas
+      for (const zb of tr.riders) zb.trainOff = 7.5
+      tr.update(0.05)
+      out.guestBitten = hurts.some(([to, n]) => to === 'g1' && n > 0)
+      const snap = s.zombieSnapshot()[`z${tr.riders[0].id}`]
+      out.riderSpotSent = snap.to > 0
+    } finally {
+      s.net = netWas
+    }
     // The Moon: a rocket, the trip, low gravity, space-suit zombies, home.
     // (A free hotbar slot: the captain's random loot can fill it - then
     // the rocket went to the backpack. Flaky until 2026-12-03.)
