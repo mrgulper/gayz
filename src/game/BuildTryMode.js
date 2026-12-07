@@ -49,6 +49,7 @@ import { historyAtlas } from './HistoryAtlas.js'
 import { whereAmI } from './WhereAmI.js'
 import { countryFacts } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
+import { helloCollector } from './HelloCollector.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -616,6 +617,7 @@ export class BuildTryMode {
     // Where Am I? (WhereAmI.js): no fog clearing, stamps or landmark cards
     // at the mystery spot - they'd give it away.
     if (whereAmI.active) {
+      if (helloCollector.greeter) helloCollector.clear()
       whereAmI.update(s)
       return
     }
@@ -625,6 +627,8 @@ export class BuildTryMode {
     passport.update(body.x, body.z, this, s)
     // Landmark stories (LandmarkStories.js, 2026-12-07): reaching one opens its card.
     landmarkStories.update(body.x, body.z, this.bm.world?._landmarks, s, this.bm.game)
+    // Hello Collector (HelloCollector.js): locals say hello in their language.
+    helloCollector.update(s, body, passport.here, dt, this.bm.game)
     const sky = this.bm.sky
     journal.update(body.x, body.z, sky?.time === 'cycle' ? Math.floor(sky._clock / CYCLE_SECONDS + 0.5) : null, dt)
   }
@@ -847,7 +851,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1227,6 +1231,7 @@ export class BuildTryMode {
     this._fx?.clear()
     this._recoil = this._kickVel = this._kickRoll = 0
     landmarkStories.reset()
+    helloCollector.reset()
   }
 
   update(dt, keys) {
@@ -1234,7 +1239,10 @@ export class BuildTryMode {
     dt = Math.min(dt, 1 / 30)
     // The World Map mode: where you've walked clears the map's fog.
     if (this.bm.world?.active && isEarthWorld()) this._worldTravel(frameDt)
-    else if (landmarkStories._open) landmarkStories.reset()
+    else {
+      if (landmarkStories._open) landmarkStories.reset()
+      if (helloCollector.greeter) helloCollector.reset()
+    }
     // Wind dulls under a roof; a quiet rumble leans toward nearby zombies.
     tickAmbientCues(this, frameDt)
     const B = this.B

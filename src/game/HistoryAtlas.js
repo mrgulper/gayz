@@ -30,6 +30,10 @@
 // drag it, and it grows/shrinks to its real size as it moves (TrueSize.js).
 // And Where Am I? (WhereAmI.js) uses this map to guess on: openGuess() -
 // no names, tap to drop a pin, Guess shows how far off you were.
+//
+// Sixteenth idea list #3: the Voyages button - pick a famous journey and a
+// little ship sails it, stopping for its story (Voyages.js). Finishing one
+// the first time pays VOYAGE_COINS; all of them = Navigator.
 import { t } from './i18n.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
@@ -38,6 +42,7 @@ import { EMPIRES, empiresAt, inEmpire } from './HistoryEmpires.js'
 import { countryFacts, hasCard, CARD_COUNTRIES } from './CountryFacts.js'
 import { passport } from './Passport.js'
 import { pickUp, onCopy, drawCopy, lookScale, areaText } from './TrueSize.js'
+import { VOYAGE_LIST, VOYAGE_BY_ID, SAIL_DPS, VOYAGE_COINS, drawVoyage, voyageBounds, stopText, yearsText } from './Voyages.js'
 import { HISTORY_EVENTS, KIND_COLORS, posOfYear, yearOfPos, eraOf, dateParts } from './HistoryData.js'
 
 const READ_KEY = 'gayz-history-read-v1'
@@ -61,6 +66,7 @@ const QUIZ_MIN_SIZE = 40
 const QUIZ_SKIP = new Set(['Antarctica', 'Fr. S. Antarctic Lands', 'W. Sahara', 'Somaliland', 'N. Cyprus', 'Falkland Is.'])
 // True Size: how near a pole the dragged country's middle may go.
 const TS_MAX_LAT = 75
+const VOYAGE_KEY = 'gayz-voyages-v1'
 const EMP_BY_ID = new Map(EMPIRES.map((e) => [e.id, e]))
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -90,6 +96,8 @@ class HistoryAtlasScreen {
     this.quiz = null
     this.ts = null
     this.guess = null
+    this.voy = null
+    this._voyDone = null
     this._view = null
     this._raf = 0
   }
@@ -119,6 +127,20 @@ class HistoryAtlasScreen {
       }
     }
     return this._found
+  }
+
+  // Voyages finished at least once (ids).
+  get voyDoneSet() {
+    if (!this._voyDone) {
+      this._voyDone = new Set()
+      try {
+        const raw = JSON.parse(localStorage.getItem(VOYAGE_KEY) || '[]')
+        if (Array.isArray(raw)) for (const id of raw) if (typeof id === 'string' && VOYAGE_BY_ID.has(id)) this._voyDone.add(id)
+      } catch {
+        // Unreadable: start fresh.
+      }
+    }
+    return this._voyDone
   }
 
   get quizPool() {
@@ -155,6 +177,7 @@ class HistoryAtlasScreen {
     this._stop()
     this._endQuiz()
     this._endTrueSize()
+    this._endVoyages()
     const guess = this.guess
     this._endGuess()
     this.el.classList.remove('open')
@@ -184,6 +207,7 @@ class HistoryAtlasScreen {
         <button type="button" class="wh-play"></button>
         <button type="button" class="wh-quiz-btn"></button>
         <button type="button" class="wh-ts-btn"></button>
+        <button type="button" class="wh-voy-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -199,12 +223,17 @@ class HistoryAtlasScreen {
     el.querySelector('.wh-play').addEventListener('click', () => (this.playing ? this._stop() : this._play()))
     el.querySelector('.wh-quiz-btn').addEventListener('click', () => (this.quiz ? this._endQuiz() : this._startQuiz()))
     el.querySelector('.wh-ts-btn').addEventListener('click', () => (this.ts ? this._endTrueSize() : this._startTrueSize()))
+    el.querySelector('.wh-voy-btn').addEventListener('click', () => (this.voy ? this._endVoyages() : this._startVoyages()))
     el.querySelector('.wt-row').addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act
       if (act === 'tsReset') this._tsReset()
       else if (act === 'guess') this._guessNow()
       else if (act === 'giveUp') this._guessNow(true)
       else if (act === 'back') this.close()
+      else if (act === 'voyNext') this._voyNext()
+      else if (act === 'voyList') this._startVoyages()
+      else if (act === 'voyAgain') this._pickVoyage(this.voy?.v?.id)
+      else if (act?.startsWith('voy:')) this._pickVoyage(act.slice(4))
     })
     el.querySelector('.wq-next').addEventListener('click', () => {
       // Skipping one breaks the streak.
@@ -251,7 +280,10 @@ class HistoryAtlasScreen {
       if (e.key === 'Escape') {
         e.preventDefault()
         this.close()
-      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess) {
+      } else if (e.key === ' ' && this.voy?.v) {
+        e.preventDefault()
+        this._voyNext()
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -416,6 +448,8 @@ class HistoryAtlasScreen {
       this._guessTap(x, y)
       return
     }
+    // Voyages: taps only move the map.
+    if (this.voy) return
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -478,6 +512,12 @@ class HistoryAtlasScreen {
     }
     if (this.guess) {
       this._drawGuess(k)
+      return
+    }
+    if (this.voy) {
+      drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
+      const vo = this.voy
+      if (vo.v) drawVoyage(ctx, vo.v, vo.d, (p) => this._screen(p), k, this.W, { stop: vo.sailing ? -1 : vo.stop })
       return
     }
     if (this.quiz) {
@@ -591,6 +631,7 @@ class HistoryAtlasScreen {
     q('.wh-play').textContent = this.playing ? `❚❚ ${t('histPause')}` : `▶ ${t('histPlay')}`
     q('.wh-quiz-btn').textContent = this.quiz ? `✕ ${t('quizStop')}` : `? ${t('quizBtn')}`
     q('.wh-ts-btn').textContent = this.ts ? `✕ ${t('tsStop')}` : `⇲ ${t('tsBtn')}`
+    q('.wh-voy-btn').textContent = this.voy ? `✕ ${t('voyStop')}` : `⛵ ${t('voyBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -668,6 +709,7 @@ class HistoryAtlasScreen {
   // --- The map quiz: "Find X!"
   _startQuiz() {
     this._endTrueSize()
+    this._endVoyages()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -768,6 +810,7 @@ class HistoryAtlasScreen {
   // --- True Size: pick a country up and drag it around.
   _startTrueSize() {
     this._endQuiz()
+    this._endVoyages()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -834,8 +877,12 @@ class HistoryAtlasScreen {
     if (!this.el) return
     const box = this.el.querySelector('.wh-tool')
     const g = this.guess
-    box.hidden = !this.ts && !g
-    box.classList.toggle('won', !!g?.done && !g.gaveUp)
+    box.hidden = !this.ts && !g && !this.voy
+    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid)
+    if (this.voy) {
+      this._renderVoyage(box)
+      return
+    }
     if (this.ts) {
       const c = this.ts.copy
       box.querySelector('.wt-ask').textContent = t('tsTitle')
@@ -871,6 +918,146 @@ class HistoryAtlasScreen {
     if (row.innerHTML !== html) row.innerHTML = html
   }
 
+  // --- Explorer Voyages (Voyages.js): pick one, the ship sails it.
+  _startVoyages() {
+    this._endQuiz()
+    this._endTrueSize()
+    this._stop()
+    this._voyHalt()
+    this.sel = null
+    this.empSel = null
+    this.countrySel = null
+    this._renderCard()
+    this.voy = { v: null }
+    this.el.classList.add('voyaging')
+    this._view = this._worldView()
+    this._renderTool()
+    this._setPos(this.pos)
+  }
+
+  _endVoyages() {
+    if (!this.voy) return
+    this._voyHalt()
+    this.voy = null
+    this.el?.classList.remove('voyaging')
+    if (this.el) {
+      this._renderTool()
+      this._setPos(this.pos)
+    }
+  }
+
+  _voyHalt() {
+    cancelAnimationFrame(this._voyRaf)
+    this._voyRaf = 0
+    if (this.voy) this.voy.sailing = false
+  }
+
+  // Starts voyage `id` at its first stop (its story shows straight away).
+  _pickVoyage(id) {
+    const v = VOYAGE_BY_ID.get(id)
+    if (!v || !this.voy) return
+    this._voyHalt()
+    this.voy = { v, d: 0, stop: 0, sailing: false, done: v.stops.length < 2, paid: 0 }
+    this._fitVoyage(v)
+    this._renderTool()
+    this._draw()
+  }
+
+  // Zoom to the voyage (a route round the world: the whole map).
+  _fitVoyage(v) {
+    const b = voyageBounds(v)
+    const spanLon = b.east - b.west + 24
+    const spanLat = b.north - b.south + 16
+    const world = this._worldView()
+    if (spanLon > 200) {
+      this._view = world
+      return
+    }
+    const most = world.dpp
+    const dpp = Math.max(most / ZOOM_MOST, Math.min(most, Math.max(spanLon / this.W, spanLat / (this.H * 0.55))))
+    let cLon = (b.east + b.west) / 2
+    while (cLon < -180) cLon += 360
+    while (cLon > 180) cLon -= 360
+    const cLat = (b.north + b.south) / 2
+    // The story box sits on top: the route goes in the lower part.
+    this._view = { west: cLon - (this.W / 2) * dpp, north: cLat + this.H * 0.62 * dpp, dpp, dppY: dpp }
+    this._clamp()
+  }
+
+  // "Sail on": to the next stop.
+  _voyNext() {
+    const vo = this.voy
+    if (!vo?.v || vo.sailing || vo.done) return
+    const target = vo.v.at[vo.v.stops[vo.stop + 1]]
+    vo.sailing = true
+    this._renderTool()
+    let last = performance.now()
+    const step = (now) => {
+      if (this.voy !== vo || !vo.sailing) return
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      vo.d = Math.min(target, vo.d + SAIL_DPS * dt)
+      if (vo.d >= target) {
+        this._voyArrive()
+        return
+      }
+      this._draw()
+      this._voyRaf = requestAnimationFrame(step)
+    }
+    this._voyRaf = requestAnimationFrame(step)
+  }
+
+  // At the next stop (also used by tests to skip the sailing).
+  _voyArrive() {
+    const vo = this.voy
+    if (!vo?.v || vo.done) return
+    this._voyHalt()
+    vo.stop++
+    vo.d = vo.v.at[vo.v.stops[vo.stop]]
+    if (vo.stop >= vo.v.stops.length - 1) {
+      vo.done = true
+      vo.paid = this._voyFinished(vo.v.id)
+    }
+    this._renderTool()
+    this._draw()
+  }
+
+  // First finish of a voyage: coins (when a game runs) and Navigator once
+  // all are done. -> coins paid.
+  _voyFinished(id) {
+    if (this.voyDoneSet.has(id)) return 0
+    this.voyDoneSet.add(id)
+    try {
+      localStorage.setItem(VOYAGE_KEY, JSON.stringify([...this.voyDoneSet]))
+    } catch {
+      // Storage full or blocked: it still counts for now.
+    }
+    if (this.voyDoneSet.size >= VOYAGE_LIST.length) this._game?.achievements?.unlock('navigator')
+    const s = this._survival
+    if (!s?.active) return 0
+    s._earn?.(VOYAGE_COINS)
+    s._renderHud?.()
+    return VOYAGE_COINS
+  }
+
+  _renderVoyage(box) {
+    const vo = this.voy
+    if (!vo.v) {
+      box.querySelector('.wt-ask').textContent = t('voyTitle')
+      box.querySelector('.wt-msg').textContent = t('voyPick')
+      box.querySelector('.wt-sub').textContent = t('voyCount', { n: this.voyDoneSet.size, total: VOYAGE_LIST.length })
+      this._setRow(VOYAGE_LIST.map((v) => `<button type="button" data-act="voy:${v.id}" class="wv-pick" style="--voy:${v.color}">${this.voyDoneSet.has(v.id) ? '✓ ' : ''}${esc(t(`voyName_${v.id}`))}</button>`).join(''))
+      return
+    }
+    const v = vo.v
+    box.querySelector('.wt-ask').textContent = `${t(`voyName_${v.id}`)} · ${yearsText(v)}`
+    box.querySelector('.wt-msg').textContent = vo.sailing ? t('voySailing') : stopText(v, vo.stop)
+    box.querySelector('.wt-sub').textContent = vo.done ? (vo.paid ? t('voyDonePaid', { n: vo.paid }) : t('voyDone')) : t('voyStopN', { n: vo.stop + 1, total: v.stops.length })
+    const list = `<button type="button" data-act="voyList">${esc(t('voyAll'))}</button>`
+    if (vo.done) this._setRow(`<button type="button" data-act="voyAgain">${esc(t('voyAgain'))}</button>${list}`)
+    else this._setRow(`<button type="button" data-act="voyNext"${vo.sailing ? ' disabled' : ''}>${esc(t('voyNext'))} ▶</button>${list}`)
+  }
+
   // --- Where Am I? (WhereAmI.js): guess on a map with no names.
   // spot = { lat, lon, country }; onGuess(km or null if given up) -> coins;
   // onClose(done) when the screen closes.
@@ -878,6 +1065,7 @@ class HistoryAtlasScreen {
     this.open(survival, game)
     this._endQuiz()
     this._endTrueSize()
+    this._endVoyages()
     this._stop()
     this.sel = null
     this.empSel = null

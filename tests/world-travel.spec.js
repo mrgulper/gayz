@@ -798,3 +798,168 @@ test('where am I and true size: a round hides the map, guess pays by distance, b
   expect(r.coinsFor).toEqual([30, 20, 12, 8, 4, 1])
   expect(r.second).toBeTruthy()
 })
+
+test('explorer voyages and hello collector: ship sails stop to stop, coins once, Navigator; locals say hello, word book, Polyglot', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-voyages-v1', 'gayz-hello-words-v1', 'gayz-passport-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    // --- Voyages
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    el.querySelector('.wh-voy-btn').click()
+    out.list = [el.classList.contains('voyaging'), el.querySelectorAll('.wt-row [data-act^="voy:"]').length, getComputedStyle(el.querySelector('.wh-slider')).display, el.querySelector('.wt-sub').textContent]
+    el.querySelector('[data-act="voy:columbus"]').click()
+    out.first = [el.querySelector('.wt-ask').textContent, el.querySelector('.wt-msg').textContent.slice(0, 18), el.querySelector('.wt-sub').textContent]
+    el.querySelector('[data-act="voyNext"]').click()
+    out.sailing = [ha.voy.sailing, el.querySelector('[data-act="voyNext"]').disabled]
+    const c0 = s.coins
+    // Every voyage to its end (skipping the sailing): all text there, coins once each.
+    const texts = []
+    for (const btnId of ['columbus', 'leif', 'polo', 'battuta', 'zhenghe', 'gama', 'magellan', 'cook']) {
+      if (btnId !== 'columbus') {
+        el.querySelector('[data-act="voyList"]').click()
+        el.querySelector(`[data-act="voy:${btnId}"]`).click()
+      }
+      texts.push(el.querySelector('.wt-msg').textContent)
+      let n = 0
+      while (!ha.voy.done && n++ < 20) {
+        ha._voyArrive()
+        texts.push(el.querySelector('.wt-msg').textContent)
+      }
+      if (btnId === 'columbus') out.end = [el.querySelector('.wt-sub').textContent, s.coins - c0, !!el.querySelector('[data-act="voyAgain"]')]
+      if (btnId === 'magellan') out.notYet = g.achievements.unlocked.has('navigator')
+    }
+    out.stops = texts.length
+    out.missing = texts.filter((x) => !x || x.startsWith('voyS_'))
+    out.paid = s.coins - c0
+    out.navigator = g.achievements.unlocked.has('navigator')
+    el.querySelector('[data-act="voyAgain"]').click()
+    while (!ha.voy.done) ha._voyArrive()
+    out.again = [s.coins - c0, el.querySelector('.wt-sub').textContent]
+    out.saved = JSON.parse(localStorage.getItem('gayz-voyages-v1')).length
+    el.querySelector('.wh-voy-btn').click()
+    out.off = [el.classList.contains('voyaging'), el.querySelector('.wh-tool').hidden]
+    // Pick one again, leave it sailing for the real-time check below.
+    el.querySelector('.wh-voy-btn').click()
+    el.querySelector('[data-act="voy:leif"]').click()
+    el.querySelector('[data-act="voyNext"]').click()
+    return out
+  })
+  // The ship really sails to the next stop on its own.
+  await page.waitForFunction(() => window.__game.buildMode.tryMode.worldTravel.historyAtlas.voy?.stop === 1, null, { timeout: 60000 })
+  const h = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    const { historyAtlas: ha, helloCollector: hc, passport } = tm.worldTravel
+    const out = {}
+    out.sailed = [ha.voy.sailing, document.querySelector('#world-history .wt-sub').textContent]
+    ha.close()
+    // --- Hello Collector: a local turns up near you in Spain.
+    tm._worldTravel(0.1)
+    hc.reset()
+    const me = s.bodyPos()
+    out.here = passport.here
+    out.pick = [hc.pickLang('Spain'), hc.pickLang('Antarctica')]
+    hc._wait = 0
+    hc.update(s, me, 'Spain', 0.1, g)
+    const G = hc.greeter
+    out.placed = !!G && G.lang === 'es' && !!G.person.group.parent
+    const d = G ? Math.hypot(G.x - me.x, G.z - me.z) : -1
+    out.dist = d >= 9 && d <= 24
+    const card = () => document.getElementById('hello-card')
+    out.notYet = !card()?.classList.contains('open')
+    const c0 = s.coins
+    hc.update(s, { x: G.x + 1, y: G.y, z: G.z }, 'Spain', 0.1, g)
+    out.greet = [card().classList.contains('open'), card().querySelector('.hc-word')?.textContent, card().querySelector('.hc-means')?.textContent, card().querySelector('.hc-new')?.textContent, s.coins - c0, hc.words.has('es')]
+    // Standing there: no second pay.
+    hc.update(s, { x: G.x + 1, y: G.y, z: G.z }, 'Spain', 0.1, g)
+    out.once = s.coins - c0
+    // Walk far: the person goes.
+    hc.update(s, { x: G.x + 200, y: G.y, z: G.z }, 'Spain', 0.1, g)
+    out.gone = hc.greeter === null
+    // A new language first: Canada already has "en" -> French.
+    hc.collect('en', s, g)
+    out.canada = hc.pickLang('Canada')
+    // A word you have: card, no coins.
+    hc.showCard('es', { fresh: false, paid: true, country: 'Spain' })
+    out.oldCard = !card().querySelector('.hc-new')
+    card().querySelector('[data-close]').click()
+    out.closed = !card().classList.contains('open')
+    // The word book in the passport.
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-passport-btn').click()
+    const book = document.getElementById('world-passport')
+    out.book = [book.querySelector('.passport-hello b')?.textContent, book.querySelectorAll('.hc-chip').length]
+    passport.close(tm._mapEl)
+    // Polyglot at 20 words.
+    const langs = ['fr', 'de', 'it', 'pt', 'ja', 'zh', 'ko', 'ru', 'ar', 'hi', 'sw', 'tr', 'nl', 'sv', 'pl', 'el', 'he']
+    for (const l of langs) hc.collect(l, s, g)
+    out.poly19 = [hc.words.size, g.achievements.unlocked.has('polyglot')]
+    hc.collect('th', s, g)
+    out.poly = g.achievements.unlocked.has('polyglot')
+    out.saved = JSON.parse(localStorage.getItem('gayz-hello-words-v1')).length
+    // Every greeting's language has a name.
+    out.badCards = ['es', 'ja', 'ber', 'cnr', 'tpi', 'gn'].filter((l) => /cfLang_|helloMeans/.test(hc.cardHtml(l)))
+    out.total = hc.total
+    return out
+  })
+  expect(r).toMatchObject({
+    list: [true, 8, 'none', 'Followed to the end: 0 of 8'],
+    first: ['Christopher Columbus · 1492', 'Palos, Spain, Augu', 'Stop 1 of 5'],
+    sailing: [true, true],
+    end: ["Journey's end! +8 coins", 8, true],
+    notYet: false,
+    stops: 50,
+    missing: [],
+    paid: 64,
+    navigator: true,
+    again: [64, "Journey's end!"],
+    saved: 8,
+    off: [false, true],
+  })
+  expect(h).toMatchObject({
+    sailed: [false, 'Stop 2 of 4'],
+    here: 'Spain',
+    pick: ['es', null],
+    placed: true,
+    dist: true,
+    notYet: true,
+    greet: [true, 'Hola!', 'That\'s "hello" in Spanish.', 'New word for your word book! +5 coins', 5, true],
+    once: 5,
+    gone: true,
+    canada: 'fr',
+    oldCard: true,
+    closed: true,
+    book: ['Hello words: 2 of 96', 2],
+    poly19: [19, false],
+    poly: true,
+    saved: 20,
+    badCards: [],
+    total: 96,
+  })
+})
