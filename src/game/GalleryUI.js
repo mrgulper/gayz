@@ -19,6 +19,7 @@ import { _escapeHtml, _censorText, _formatRelativeTime, skinFrontIconURL } from 
 import { bindPostcards, renderPostcardTexts, showPostcardButton, showInboxButton } from './Postcards.js'
 import { bindTv, renderTvTexts, showTv } from './GayzTV.js'
 import { GUN_SKINS, GUN_SKIN_IDS, gunSkinName, gunSkinIcon, myGunSkin } from './GunSkins.js'
+import { blueprintLine } from './BlueprintPages.js'
 import { ownsShopCosmetic } from './Cosmetics.js'
 
 export const GALLERY_KINDS = ['character', 'weapon', 'map', 'photo', 'tv', 'movie']
@@ -180,7 +181,7 @@ function showGunSkins(game) {
   if (!root) return
   const using = myGunSkin(game)
   root.innerHTML = GUN_SKIN_IDS.map((id) => {
-    const line = id === using ? t('killFxUsing') : ownsShopCosmetic(id) ? t('killFxOwned') : game._formatSkinPrice('coins', GUN_SKINS[id].price)
+    const line = id === using ? t('killFxUsing') : ownsShopCosmetic(id) ? t('killFxOwned') : GUN_SKINS[id].blueprint ? blueprintLine(id) : game._formatSkinPrice('coins', GUN_SKINS[id].price)
     // Same card as Shop > Gun Skins (themed there), but not a button.
     const classes = ['inv-skin-card', 'shop-effect-card', 'gallery-gunskin-card']
     if (ownsShopCosmetic(id)) classes.push('owned')

@@ -1065,11 +1065,11 @@ test('Shop: Gun Skins buy and use, Gallery Weapon tab shows them', async ({ page
     }
     return { cards, after, rows, goldLocked, gallery }
   })
-  expect(r.cards).toBe(8)
+  expect(r.cards).toBe(11)
   expect(r.after).toEqual({ coins: 500, owned: { camoGun: 1 }, using: 'camoGun' })
-  expect(r.rows).toBe(8)
+  expect(r.rows).toBe(11)
   expect(r.goldLocked).toBe(true)
-  expect(r.gallery).toEqual({ shown: true, cards: 8, camo: 'Using', soonTag: false })
+  expect(r.gallery).toEqual({ shown: true, cards: 11, camo: 'Using', soonTag: false })
 })
 
 // 2026-11-25: Shop > Pet Hats, Pet Paints, Ride Paints (PetRideLooks.js) -

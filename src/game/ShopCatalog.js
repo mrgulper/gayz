@@ -4,7 +4,8 @@
 //   { key, kind, id, name, color, currency, price, icon(), skinUrl }
 // kind 'skin' = More Skins (owned in charSkins), 'cosmetic' = hats, capes,
 // back items (shopCosmetics), 'effect' = kill effects, walk trails, gun
-// skins (shopCosmetics). Bundle-only hats/capes are left out.
+// skins (shopCosmetics). Bundle-only hats/capes and Blueprint gun skins
+// are left out.
 import { SKIN_RARITIES, INVENTORY_SKINS, saveSettings, skinFrontIconURL } from './Game.js'
 import { SHOP_SKINS } from './ShopSkins.js'
 import { shopSkinCost } from './ShopSkinPrices.js'
@@ -38,6 +39,8 @@ export function shopCatalog() {
   }
   for (const K of Object.values(EFFECT_KINDS)) {
     for (const id of K.ids) {
+      // Blueprint gun skins (BlueprintPages.js) are found, never sold.
+      if (K.items[id].blueprint) continue
       items.push({
         key: `effect:${id}`, kind: 'effect', id, name: () => K.name(id),
         color: K.color, currency: 'coins', price: K.items[id].price, icon: () => K.icon(id),

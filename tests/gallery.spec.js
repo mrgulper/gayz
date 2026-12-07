@@ -43,7 +43,7 @@ test('a skin posted from Design a Skin can be liked, commented on, worn and dele
   await expect(page.locator('#gallery-empty')).toBeVisible()
   await page.click('#gallery-tab-weapon')
   await expect(page.locator('#gallery-weapon-page')).toBeVisible()
-  await expect(page.locator('#gallery-gunskins [data-gunskin]')).toHaveCount(8)
+  await expect(page.locator('#gallery-gunskins [data-gunskin]')).toHaveCount(11)
   await page.click('#gallery-tab-character')
 
   // Post to Gallery inside Design a Skin opens the post form.

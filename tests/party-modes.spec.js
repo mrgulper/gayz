@@ -7446,3 +7446,88 @@ test('Rolled Guns and Gun Merge', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Idea list 15, batch 3 (2026-12-07): Night Fear and Blueprint Pages.
+test('Night Fear and Blueprint Pages', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    localStorage.removeItem('gayz-blueprints-v1')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const bm = s.bm
+    const P = { x: 4300, y: 150, z: 4300 }
+    for (let x = -20; x <= 20; x++) for (let z = -20; z <= 20; z++) bm.placeBlock(P.x + x, P.y - 1, P.z + z, 'stone')
+    bm.tryMode.pos.set(P.x + 0.5, P.y, P.z + 0.5)
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    // Night Fear: dark + alone = it climbs; a calm thing takes it down; day drains it.
+    const F = s.fear
+    const none = { fire: false, friend: false, pet: false, light: false }
+    F.fear = 0
+    F.step(10, 1, none)
+    out.fearRises = F.fear > 6 && F.fear < 8
+    F.step(2, 1, { ...none, fire: true })
+    out.fireCalms = F.fear === 0
+    F.fear = 50
+    F.step(2, 1, { ...none, pet: true, light: true })
+    out.petLightCalm = Math.abs(F.fear - 41) < 1e-6
+    F.step(1, 0.1, none)
+    out.dayDrains = Math.abs(F.fear - 37) < 1e-6
+    // A Campfire block next to me counts as calm.
+    bm.placeBlock(P.x + 2, P.y, P.z, 'campfire', true)
+    out.campfireSeen = F.calm().fire === true
+    bm.removeBlock?.(P.x + 2, P.y, P.z)
+    // High fear: a fake zombie stands nearby, nothing real is added.
+    F.fear = 90
+    const n = s.zombies.length
+    out.fakeMade = F.spawnFake() === true && F.fakes.length === 1 && s.zombies.length === n
+    // Walk right up to it and it melts away.
+    const fk = F.fakes[0]
+    bm.tryMode.pos.set(fk.x, P.y, fk.z)
+    for (let i = 0; i < 20; i++) F._tickFakes(0.1)
+    out.fakeVanishes = F.fakes.length === 0
+    F._show(true)
+    out.edgeOn = document.getElementById('fear-edge')?.classList.contains('on') === true
+    out.pill = /Scared 90%/.test(document.getElementById('pill-fear')?.textContent || '')
+    F.clear()
+    out.cleared = F.fear === 0 && !document.getElementById('fear-edge').classList.contains('on')
+    bm.tryMode.pos.set(P.x + 0.5, P.y, P.z + 0.5)
+    // Blueprint Pages: a page lands nearby; walk over it to take it.
+    const BP = s.pages
+    g.shopCosmetics = {}
+    out.pagePlaced = BP.place() === true && !!BP.page
+    bm.tryMode.pos.set(BP.page.x, BP.page.y, BP.page.z)
+    BP.update(0.1)
+    const saved = JSON.parse(localStorage.getItem('gayz-blueprints-v1') || '{}')
+    out.pageTaken = !BP.page && saved.walnut > 0
+    // Four more finish the set: the Walnut skin is mine, the next set starts.
+    for (let i = 0; i < 4; i++) BP._got()
+    out.setDone = g.shopCosmetics.walnutGun === 1
+    BP._got()
+    out.nextSet = JSON.parse(localStorage.getItem('gayz-blueprints-v1')).damascus > 0
+    // Junk in the save is cleaned.
+    localStorage.setItem('gayz-blueprints-v1', '{"walnut":"x","damascus":-4,"carbon":99999}')
+    const clean = BP.progress()
+    out.cleaned = clean.walnut === 0 && clean.damascus === 0 && clean.carbon === 31
+    // Never sold: the Shop card shows pages and clicking doesn't buy it.
+    localStorage.removeItem('gayz-blueprints-v1')
+    g.shopCosmetics = {}
+    g.coins = 1e9
+    s.stop?.()
+    g._exitBuildMode?.()
+    g._openShopPanel()
+    await new Promise((res) => setTimeout(res, 300))
+    const card = document.querySelector('[data-shop-effect="carbonGun"]')
+    out.shopLine = card?.querySelector('.inv-skin-card-price')?.textContent === 'Pages 0/5'
+    card?.click()
+    out.notBought = !g.shopCosmetics.carbonGun && g.coins === 1e9
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
