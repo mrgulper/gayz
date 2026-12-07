@@ -101,6 +101,10 @@ export const ACHIEVEMENTS = [
   { id: 'navigator', titleKey: 'achNavigator', tag: 'NV', color: '#a45ad0', hintKey: 'achHintNavigator', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: Hello Collector (HelloCollector.js) - 20 different hellos.
   { id: 'polyglot', titleKey: 'achPolyglot', tag: 'PG', color: '#a45ad0', hintKey: 'achHintPolyglot', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: Flag Painter (FlagPainter.js) - 20 different flags right.
+  { id: 'flag_painter', titleKey: 'achFlagPainter', tag: 'FP', color: '#a45ad0', hintKey: 'achHintFlagPainter', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: Volcano & Quake Map (Quakes.js) - every story read.
+  { id: 'ring_of_fire', titleKey: 'achRingOfFire', tag: 'RF', color: '#a45ad0', hintKey: 'achHintRingOfFire', category: 'survival', mode: 'worldMap' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).
   { id: 'trained', titleKey: 'achTrained', tag: 'TG', color: '#7fb069', hintKey: 'achHintTrained', category: 'survival' },
   { id: 'horde_breaker', titleKey: 'achHordeBreaker', tag: 'HB', color: '#c9564a', hintKey: 'achHintHordeBreaker', category: 'survival' },
