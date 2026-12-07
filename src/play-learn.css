@@ -131,7 +131,8 @@ html.ui-theme-clean #camp-screen .sv-grid button.sel { border-color: var(--clean
 #camp-screen .mr-word { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; width: 100%; }
 #camp-screen .mr-code { font: 700 18px/1.2 ui-monospace, monospace; letter-spacing: 2px; color: #ffd23f; }
 #camp-screen .mr-word button, #camp-screen .mr-row button { min-height: 34px; padding: 4px 12px; font: inherit; color: inherit; cursor: pointer; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 999px; }
-#camp-screen .mr-status { min-height: 1.4em; }
+/* Always two lines tall, so the panel never changes size when the message changes (camp test "Morse Radio"). */
+#camp-screen .mr-status { display: flex; align-items: center; justify-content: center; height: 2.8em; overflow: hidden; text-align: center; }
 #camp-screen .mr-status.won { color: #8fdc8a; opacity: 1; font-weight: 700; }
 #camp-screen .mr-out { display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; box-sizing: border-box; padding: 0 12px; background: rgba(0, 0, 0, 0.45); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px; font: 700 22px/1 ui-monospace, monospace; letter-spacing: 3px; overflow: hidden; }
 #camp-screen .mr-lamp { flex: none; width: 16px; height: 16px; border-radius: 50%; background: #552222; box-shadow: inset 0 0 0 2px rgba(0, 0, 0, 0.4); }
