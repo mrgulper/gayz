@@ -7325,3 +7325,65 @@ test('Dunk Tank', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Idea list 15, batch 1 (2026-12-07): the Mimic Chest and the Greedy Vault.
+test('the Mimic Chest and the Greedy Vault', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const bm = s.bm
+    const P = { x: 4300, y: 150, z: 4300 }
+    for (let x = -14; x <= 14; x++) for (let z = -14; z <= 14; z++) bm.placeBlock(P.x + x, P.y - 1, P.z + z, 'stone')
+    bm.tryMode.pos.set(P.x + 0.5, P.y, P.z + 0.5)
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s.wave = 3
+    // Mimic: the chest bites, stands up as a zombie, drops double loot.
+    bm.placeBlock(P.x + 2, P.y, P.z, 'lootchest', true)
+    const key = bm._key(P.x + 2, P.y, P.z)
+    s.health = s.maxHealth
+    out.mimicSprings = s.mimic.spring(P.x + 2, P.y, P.z, key, 0) === true
+    const zb = s.zombies.find((z) => z.mimic)
+    out.mimicZombie = !!zb && zb.extra && zb.monster?.root.visible === false && zb.group.children.length > 2
+    out.mimicChestGone = !bm.getBlockAt(P.x + 2, P.y, P.z)
+    out.mimicBit = s.health < s.maxHealth
+    s.mimic.update(0.05)
+    const coins = s.coins
+    s.damageZombie(zb, 1e7)
+    out.mimicLoot = s.coins > coins && !s.zombies.includes(zb) && s.mimic.list.length === 0
+    out.mimicChestBack = bm.getBlockAt(P.x + 2, P.y, P.z) === 'lootchest'
+    // Never a special chest or a placed one; never at roll >= CHANCE.
+    out.mimicRare = s.mimic.spring(P.x + 2, P.y, P.z, key, 0.99) === false
+    // Greedy Vault: open, open, then too greedy - the horde wakes.
+    const G = s.greedy
+    G.build(P.x - 4, P.y, P.z)
+    const vk = G.chest
+    out.vaultBuilt = bm.getBlockAt(P.x - 4, P.y + 1, P.z) === 'lootchest' && G.risk() === 0
+    out.vaultOpen1 = s.useChest(P.x - 4, P.y + 1, P.z) === true && G.vault.opens === 1 && G.vault.coins === 20
+    out.vaultOpen2 = G.onOpen(vk, 0.99) && G.vault.opens === 2 && G.vault.coins === 60 && Math.abs(G.risk() - 0.27) < 1e-9
+    const n = s.zombies.length
+    out.vaultWake = G.onOpen(vk, 0) && G.vault.done && s.zombies.length === n + 8 && !bm.getBlockAt(P.x - 4, P.y + 1, P.z)
+    G.clear()
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    // ...or walk away with the pot.
+    G.build(P.x - 4, P.y, P.z)
+    G.onOpen(G.chest, 0.99)
+    G.onOpen(G.chest, 0.99)
+    const before = s.coins
+    bm.tryMode.pos.set(P.x + 10, P.y, P.z + 0.5)
+    out.vaultKeep = G._update(0.1) === false && s.coins > before && !bm.getBlockAt(P.x - 4, P.y + 1, P.z)
+    G.clear()
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
