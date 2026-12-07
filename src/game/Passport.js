@@ -16,6 +16,7 @@ import { t } from './i18n.js'
 import { explored, countryAtBlock, pctText } from './ExploredMap.js'
 import { countryFacts, hasCard } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
+import { helloCollector } from './HelloCollector.js'
 
 const KEY = 'gayz-passport-v1'
 export const STAMP_COINS = 15
@@ -148,7 +149,7 @@ class PassportBook {
       const inner = `<span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small>${fact}`
       return hasCard(name) ? `<li class="passport-stamp"><button type="button" data-country="${esc(name)}">${inner}</button></li>` : `<li class="passport-stamp">${inner}</li>`
     }).join('')
-    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}${landmarkStories.bookHtml()}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
+    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}${landmarkStories.bookHtml()}${helloCollector.bookHtml()}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
     book.classList.add('open')
   }
 

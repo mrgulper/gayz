@@ -1,0 +1,72 @@
+/* Sixteenth idea list #3 + #4 (2026-12-07): Explorer Voyages on the History
+   Atlas (HistoryAtlas.js / Voyages.js) and the Hello Collector card
+   (HelloCollector.js). Kept out of play-pause.css (near 3,000 lines). */
+#world-history .wh-voy-btn { flex: none; }
+#world-history.voyaging :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-quiz-btn, .wh-ts-btn, .wh-slider, .wh-when) { display: none; }
+#world-history.voyaging .wh-bottom { justify-content: center; }
+#world-history.voyaging .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history.voyaging .wt-msg { font-weight: 500; }
+#world-history .wv-pick { border-left: 5px solid var(--voy, #888); }
+
+/* The hello card: the landmark story's look, on the left. */
+#hello-card {
+  position: fixed;
+  top: 50%;
+  left: 16px;
+  z-index: 18;
+  display: none;
+  flex-direction: column;
+  gap: 4px;
+  width: min(300px, calc(100vw - 32px));
+  padding: 12px 48px 12px 14px;
+  font: 600 13px/1.35 system-ui, sans-serif;
+  color: #f4ead2;
+  background: rgba(8, 8, 7, 0.9);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.75);
+  border-radius: 10px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+  transform: translateY(-50%);
+}
+#hello-card.open { display: flex; }
+#hello-card [data-close] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  font: 700 16px/1 system-ui, sans-serif;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  border-radius: 8px;
+  cursor: pointer;
+}
+#hello-card .hc-word { font-size: 26px; line-height: 1.2; color: rgb(var(--ui-gold-accent-rgb)); }
+#hello-card .hc-say { font-size: 13px; font-style: italic; opacity: 0.85; }
+#hello-card p { margin: 0; }
+#hello-card .hc-means { font-weight: 500; }
+#hello-card .hc-new { font-weight: 700; color: rgb(var(--ui-gold-accent-rgb)); }
+html.ui-theme-clean #hello-card { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+html.ui-theme-clean #hello-card :is(.hc-word, .hc-new) { color: inherit; }
+html.ui-theme-biome #hello-card {
+  font-family: 'Bebas Neue', sans-serif;
+  letter-spacing: 0.6px;
+  color: var(--biome-ink);
+  background: var(--biome-surface);
+  border-color: var(--biome-edge);
+  text-shadow: none;
+}
+html.ui-theme-biome #hello-card button { font-family: inherit; color: inherit; border-color: var(--biome-edge); background: rgba(var(--biome-ink-rgb), 0.08); }
+html.ui-theme-biome #hello-card :is(.hc-word, .hc-new) { color: var(--biome-accent); }
+html.ui-theme-biome #world-history.voyaging .wv-pick { border-left-color: var(--voy, #888); }
+body.where-am-i #hello-card { display: none !important; }
+/* Phones upright: in the middle, under the corner map (the landmark story
+   wins if both are up). */
+@media (max-width: 600px) and (orientation: portrait) {
+  #hello-card { top: 36%; left: 50%; transform: translateX(-50%); }
+  body:has(#landmark-story.open) #hello-card { display: none; }
+}
+
+/* The word book's row in the passport. */
+#world-passport .hc-chip small { opacity: 0.7; font-size: 9px; }
