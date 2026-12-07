@@ -89,6 +89,8 @@ export const ACHIEVEMENTS = [
   // 2026-12-07: the History Atlas (HistoryAtlas.js) - read its stories.
   { id: 'time_traveler', titleKey: 'achTimeTraveler', tag: 'TT', color: '#a45ad0', hintKey: 'achHintTimeTraveler', category: 'survival', mode: 'worldMap' },
   { id: 'historian', titleKey: 'achHistorian', tag: 'HI', color: '#a45ad0', hintKey: 'achHintHistorian', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: the History Atlas map quiz - find 40 different countries.
+  { id: 'map_master', titleKey: 'achMapMaster', tag: 'MM', color: '#a45ad0', hintKey: 'achHintMapMaster', category: 'survival', mode: 'worldMap' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).
   { id: 'trained', titleKey: 'achTrained', tag: 'TG', color: '#7fb069', hintKey: 'achHintTrained', category: 'survival' },
   { id: 'horde_breaker', titleKey: 'achHordeBreaker', tag: 'HB', color: '#c9564a', hintKey: 'achHintHordeBreaker', category: 'survival' },

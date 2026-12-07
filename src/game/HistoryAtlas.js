@@ -15,9 +15,17 @@
 //
 // What's been read is kept on this device (READ_KEY, written only when a
 // new story is read). The game keeps running behind it, like the big map.
+//
+// Batch 2 (same day): old empires (HistoryEmpires.js) shade the map while
+// the slider is in their years - tap one for its card. The Quiz button
+// starts "Find X!": tap the country on a map with no names (QUIZ_TRIES
+// tries). The first find of each country pays QUIZ_COINS; finding
+// MAP_MASTER_AT different ones unlocks Map Master (QUIZ_KEY, this device).
 import { t } from './i18n.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
+import { countryCenters } from './EarthAtlas.js'
+import { EMPIRES, empiresAt, inEmpire } from './HistoryEmpires.js'
 import { HISTORY_EVENTS, KIND_COLORS, posOfYear, yearOfPos, eraOf, dateParts } from './HistoryData.js'
 
 const READ_KEY = 'gayz-history-read-v1'
@@ -31,10 +39,24 @@ const ZOOM_MOST = 10
 const TAP_PX = 16
 const OLD_MAP_BEFORE = -2.0e8
 const COUNTRIES_FROM = 1800
+const QUIZ_KEY = 'gayz-map-quiz-v1'
+export const QUIZ_COINS = 5
+export const MAP_MASTER_AT = 40
+export const QUIZ_TRIES = 3
+// Only countries big enough to tap on a phone (0.5-degree cells), and no
+// lands that aren't really countries.
+const QUIZ_MIN_SIZE = 40
+const QUIZ_SKIP = new Set(['Antarctica', 'Fr. S. Antarctic Lands', 'W. Sahara', 'Somaliland', 'N. Cyprus', 'Falkland Is.'])
+const EMP_BY_ID = new Map(EMPIRES.map((e) => [e.id, e]))
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 const EVENTS = HISTORY_EVENTS.map((e) => ({ ...e, pos: posOfYear(e.y) }))
 const BY_ID = new Map(EVENTS.map((e) => [e.id, e]))
+
+// "1000 BC - AD 200": an empire's years.
+export function spanText(e) {
+  return `${dateText(e.from)} – ${dateText(e.to)}`
+}
 
 export function dateText(y) {
   const d = dateParts(y)
@@ -48,6 +70,9 @@ class HistoryAtlasScreen {
     this.sel = null
     this.playing = false
     this._read = null
+    this._found = null
+    this.empSel = null
+    this.quiz = null
     this._view = null
     this._raf = 0
   }
@@ -63,6 +88,24 @@ class HistoryAtlasScreen {
       }
     }
     return this._read
+  }
+
+  // Countries found in the map quiz (names).
+  get foundSet() {
+    if (!this._found) {
+      this._found = new Set()
+      try {
+        const raw = JSON.parse(localStorage.getItem(QUIZ_KEY) || '[]')
+        if (Array.isArray(raw)) for (const n of raw) if (typeof n === 'string' && n.length < 60) this._found.add(n)
+      } catch {
+        // Unreadable: start fresh.
+      }
+    }
+    return this._found
+  }
+
+  get quizPool() {
+    return countryCenters().filter((c) => c.size >= QUIZ_MIN_SIZE && !QUIZ_SKIP.has(c.name))
   }
 
   get total() {
@@ -93,6 +136,7 @@ class HistoryAtlasScreen {
   close() {
     if (!this.el) return
     this._stop()
+    this._endQuiz()
     this.el.classList.remove('open')
     window.removeEventListener('keydown', this._onKey, true)
   }
@@ -110,9 +154,11 @@ class HistoryAtlasScreen {
       </div>
       <p class="wh-old" hidden></p>
       <div class="wh-card" hidden></div>
+      <div class="wh-quiz" hidden><b class="wq-ask"></b><span class="wq-msg"></span><span class="wq-stats"></span><button type="button" class="wq-next"></button></div>
       <div class="wh-side"><ul class="wh-list"></ul></div>
       <div class="wh-bottom">
         <button type="button" class="wh-play"></button>
+        <button type="button" class="wh-quiz-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -126,6 +172,12 @@ class HistoryAtlasScreen {
     for (const ev of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel', 'contextmenu']) el.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' && ev !== 'contextmenu' })
     el.querySelector('.wh-close').addEventListener('click', () => this.close())
     el.querySelector('.wh-play').addEventListener('click', () => (this.playing ? this._stop() : this._play()))
+    el.querySelector('.wh-quiz-btn').addEventListener('click', () => (this.quiz ? this._endQuiz() : this._startQuiz()))
+    el.querySelector('.wq-next').addEventListener('click', () => {
+      // Skipping one breaks the streak.
+      if (this.quiz && !this.quiz.done) this.quiz.streak = 0
+      this._nextQuestion()
+    })
     this.slider.addEventListener('input', () => {
       this._stop()
       // Sliding far from the open story closes it.
@@ -133,6 +185,15 @@ class HistoryAtlasScreen {
       if (sel && Math.abs(sel.pos - +this.slider.value) > WINDOW) {
         this.sel = null
         this._renderCard()
+      }
+      // ...and so does sliding out of the open empire's years.
+      const emp = this.empSel && EMP_BY_ID.get(this.empSel)
+      if (emp) {
+        const y = yearOfPos(+this.slider.value)
+        if (y < emp.from || y > emp.to) {
+          this.empSel = null
+          this._renderCard()
+        }
       }
       this._setPos(+this.slider.value)
     })
@@ -143,6 +204,7 @@ class HistoryAtlasScreen {
     this.cardEl.addEventListener('click', (e) => {
       if (e.target.closest('[data-close]')) {
         this.sel = null
+        this.empSel = null
         this._renderCard()
         this._draw()
       }
@@ -155,7 +217,7 @@ class HistoryAtlasScreen {
       if (e.key === 'Escape') {
         e.preventDefault()
         this.close()
-      } else if (e.key === ' ' && e.target !== this.slider) {
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -282,11 +344,21 @@ class HistoryAtlasScreen {
     return best && this.pos - best.pos <= WINDOW ? best : null
   }
 
+  // Screen pixel (canvas) -> [lat, lon].
+  _latLon(x, y) {
+    const v = this._view
+    return [v.north - y * v.dppY, v.west + x * v.dpp]
+  }
+
   _tap(cx, cy) {
     const r = this.canvas.getBoundingClientRect()
     const k = this._ratio()
     const x = (cx - r.left) * k
     const y = (cy - r.top) * k
+    if (this.quiz) {
+      this._quizTap(x, y)
+      return
+    }
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -298,7 +370,23 @@ class HistoryAtlasScreen {
         best = e
       }
     }
-    if (best) this._select(best.id, true)
+    if (best) {
+      this._select(best.id, true)
+      return
+    }
+    // No dot: an empire there? (the smallest one on top wins)
+    const [lat, lon] = this._latLon(x, y)
+    const hit = empiresAt(yearOfPos(this.pos)).filter((e) => inEmpire(e, lat, lon))
+    if (hit.length) this._selectEmpire(hit[hit.length - 1].id)
+  }
+
+  _selectEmpire(id) {
+    if (!EMP_BY_ID.has(id)) return
+    this._stop()
+    this.sel = null
+    this.empSel = id
+    this._renderCard()
+    this._draw()
   }
 
   _draw() {
@@ -306,13 +394,32 @@ class HistoryAtlasScreen {
     const ctx = this.ctx
     const v = this._view
     const y = yearOfPos(this.pos)
+    const k = this._ratio()
+    if (this.quiz) {
+      // The quiz: no names, no dots - just the Earth (and, once answered,
+      // a ring on the country).
+      drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: false, cities: false, dppY: v.dppY })
+      const q = this.quiz
+      if (q.done) {
+        const [x, yy] = this._screen(q.target)
+        ctx.beginPath()
+        ctx.arc(x, yy, 18 * k, 0, Math.PI * 2)
+        ctx.lineWidth = 4 * k
+        ctx.strokeStyle = q.done === 'won' ? '#2ecc71' : '#e74c3c'
+        ctx.stroke()
+        ctx.textAlign = 'left'
+        ctx.textBaseline = 'middle'
+        mapText(ctx, q.target.name, x + 24 * k, yy, 15 * k, '#2a1d16', 700)
+      }
+      return
+    }
     drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: y >= COUNTRIES_FROM, cities: false, dppY: v.dppY })
+    this._drawEmpires(y, k)
     // Long ago the land was elsewhere: a warm tint says "not today's map".
     if (y < OLD_MAP_BEFORE) {
       ctx.fillStyle = 'rgba(120, 70, 30, 0.28)'
       ctx.fillRect(0, 0, this.W, this.H)
     }
-    const k = this._ratio()
     const latest = this.playing ? this._latest() : null
     const near = this._near().filter((e) => e.lat != null).sort((a, b) => Math.abs(b.pos - this.pos) - Math.abs(a.pos - this.pos))
     for (const e of near) {
@@ -344,6 +451,35 @@ class HistoryAtlasScreen {
     }
   }
 
+  // Old empires standing in year y: a see-through shape and the name.
+  _drawEmpires(y, k) {
+    const ctx = this.ctx
+    for (const e of empiresAt(y)) {
+      const on = this.empSel === e.id
+      ctx.beginPath()
+      e.shape.forEach(([lat, lon], i) => {
+        const [x, yy] = this._screen({ lat, lon })
+        if (i) ctx.lineTo(x, yy)
+        else ctx.moveTo(x, yy)
+      })
+      ctx.closePath()
+      ctx.globalAlpha = on ? 0.5 : 0.3
+      ctx.fillStyle = e.color
+      ctx.fill()
+      ctx.globalAlpha = 0.9
+      ctx.lineWidth = (on ? 3 : 1.5) * k
+      ctx.setLineDash([6 * k, 4 * k])
+      ctx.strokeStyle = e.color
+      ctx.stroke()
+      ctx.setLineDash([])
+      ctx.globalAlpha = 1
+      const [lx, ly] = this._screen({ lat: e.at[0], lon: e.at[1] })
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      mapText(ctx, t(`empName_${e.id}`).toUpperCase(), lx, ly, 12 * k, e.color, 800)
+    }
+  }
+
   _setPos(p) {
     this.pos = Math.max(0, Math.min(1000, p))
     if (!this.el) return
@@ -357,6 +493,7 @@ class HistoryAtlasScreen {
     q('.wh-date').textContent = dateText(y)
     q('.wh-era').textContent = t(`histEra_${eraOf(y)}`)
     q('.wh-play').textContent = this.playing ? `❚❚ ${t('histPause')}` : `▶ ${t('histPlay')}`
+    q('.wh-quiz-btn').textContent = this.quiz ? `✕ ${t('quizStop')}` : `? ${t('quizBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -382,6 +519,7 @@ class HistoryAtlasScreen {
     if (!e) return
     this._stop()
     this.sel = id
+    this.empSel = null
     // Jump the slider to it if it's off to one side.
     if (Math.abs(e.pos - this.pos) > WINDOW * 0.6) this.pos = e.pos
     let fresh = false
@@ -409,6 +547,12 @@ class HistoryAtlasScreen {
   }
 
   _renderCard(fresh = false) {
+    const emp = this.empSel && EMP_BY_ID.get(this.empSel)
+    if (emp) {
+      this.cardEl.hidden = false
+      this.cardEl.innerHTML = `<button type="button" data-close="1" aria-label="${esc(t('histClose'))}">✕</button><small><i style="background:${emp.color}"></i>${esc(t('empLabel'))} · ${esc(spanText(emp))}</small><strong>${esc(t(`empName_${emp.id}`))}</strong><p>${esc(t(`empS_${emp.id}`))}</p><p class="wh-rough">${esc(t('empRough'))}</p>`
+      return
+    }
     const e = this.sel && BY_ID.get(this.sel)
     this.cardEl.hidden = !e
     if (!e) return
@@ -416,9 +560,108 @@ class HistoryAtlasScreen {
     this.cardEl.innerHTML = `<button type="button" data-close="1" aria-label="${esc(t('histClose'))}">✕</button><small><i style="background:${KIND_COLORS[e.kind]}"></i>${esc(dateText(e.y))}${where ? ` · ${esc(where)}` : ''}</small><strong>${esc(t(`histT_${e.id}`))}</strong><p>${esc(t(`histS_${e.id}`))}</p>${fresh && this._survival?.active ? `<p class="wh-coins">${esc(t('histNewRead', { n: READ_COINS }))}</p>` : ''}`
   }
 
+  // --- The map quiz: "Find X!"
+  _startQuiz() {
+    this._stop()
+    this.sel = null
+    this.empSel = null
+    this._renderCard()
+    this.quiz = { streak: 0, last: '' }
+    this.el.classList.add('quizzing')
+    this._view = this._worldView()
+    this._nextQuestion()
+  }
+
+  _endQuiz() {
+    if (!this.quiz) return
+    this.quiz = null
+    this.el?.classList.remove('quizzing')
+    if (this.el) {
+      this.el.querySelector('.wh-quiz').hidden = true
+      this._setPos(this.pos)
+    }
+  }
+
+  // A new country, ones not found yet first.
+  _nextQuestion(pick = null) {
+    const q = this.quiz
+    if (!q) return
+    const pool = this.quizPool.filter((c) => c.name !== q.last)
+    const fresh = pool.filter((c) => !this.foundSet.has(c.name))
+    const from = fresh.length ? fresh : pool
+    q.target = (pick && this.quizPool.find((c) => c.name === pick)) || from[Math.floor(Math.random() * from.length)]
+    q.last = q.target.name
+    q.tries = QUIZ_TRIES
+    q.done = null
+    q.msg = t('quizTries', { n: QUIZ_TRIES })
+    this._renderQuiz()
+    this._setPos(this.pos)
+  }
+
+  _quizTap(x, y) {
+    const q = this.quiz
+    if (!q || q.done) return
+    const name = q.target.name
+    const [lat, lon] = this._latLon(x, y)
+    let hit = earthCountry(lat, lon)
+    // Close to the border counts (fingers are fat): look around the tap.
+    if (hit !== name) {
+      const k = this._ratio()
+      for (let a = 0; a < 8; a++) {
+        const [la, lo] = this._latLon(x + Math.cos(a * Math.PI / 4) * 8 * k, y + Math.sin(a * Math.PI / 4) * 8 * k)
+        if (earthCountry(la, lo) === name) {
+          hit = name
+          break
+        }
+      }
+    }
+    if (hit === name) {
+      q.done = 'won'
+      q.streak++
+      if (!this.foundSet.has(name)) {
+        this.foundSet.add(name)
+        try {
+          localStorage.setItem(QUIZ_KEY, JSON.stringify([...this.foundSet]))
+        } catch {
+          // Storage full or blocked: it still counts for now.
+        }
+        const s = this._survival
+        if (s?.active) {
+          s._earn?.(QUIZ_COINS)
+          s._renderHud?.()
+          q.msg = t('quizWinCoins', { n: QUIZ_COINS })
+        } else q.msg = t('quizWin')
+        if (this.foundSet.size >= MAP_MASTER_AT) this._game?.achievements?.unlock('map_master')
+      } else q.msg = t('quizWin')
+    } else {
+      q.tries--
+      q.streak = 0
+      if (q.tries <= 0) {
+        q.done = 'lost'
+        q.msg = t('quizLost')
+      } else q.msg = hit ? t('quizWrong', { country: hit, n: q.tries }) : t('quizSea', { n: q.tries })
+    }
+    this._renderQuiz()
+    this._draw()
+  }
+
+  _renderQuiz() {
+    const q = this.quiz
+    const box = this.el.querySelector('.wh-quiz')
+    box.hidden = !q
+    if (!q) return
+    box.classList.toggle('won', q.done === 'won')
+    box.classList.toggle('lost', q.done === 'lost')
+    box.querySelector('.wq-ask').textContent = t('quizFind', { country: q.target.name })
+    box.querySelector('.wq-msg').textContent = q.msg
+    box.querySelector('.wq-stats').textContent = t('quizStats', { n: this.foundSet.size, total: MAP_MASTER_AT, s: q.streak })
+    box.querySelector('.wq-next').textContent = q.done ? `${t('quizNext')} ▶` : t('quizSkip')
+  }
+
   _play() {
     if (this.pos >= 999.5) this.pos = 0
     this.sel = null
+    this.empSel = null
     this._renderCard()
     this.playing = true
     let last = performance.now()

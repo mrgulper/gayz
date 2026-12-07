@@ -375,3 +375,106 @@ test('history atlas: timeline, dots, stories pay once, play, achievements', asyn
     closed: true,
   })
 })
+
+test('history atlas: old empires shaded, Find X map quiz pays once, Map Master', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-history-read-v1', 'gayz-map-quiz-v1', 'gayz-passport-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains' })
+    s._pickWeapon('rifle')
+    tm._worldTravel(0.1)
+    const ha = tm.worldTravel.historyAtlas
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._exploredAt = 0
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const tap = (lat, lon) => {
+      const [x, y] = ha._screen({ lat, lon })
+      const rect = ha.canvas.getBoundingClientRect()
+      const k = ha._ratio()
+      const opt = { clientX: rect.left + x / k, clientY: rect.top + y / k, pointerId: 1, bubbles: true }
+      ha.canvas.dispatchEvent(new PointerEvent('pointerdown', opt))
+      ha.canvas.dispatchEvent(new PointerEvent('pointerup', opt))
+    }
+    // AD 30: Rome stands - tap Spain (inside it, no dots there) for its card.
+    ha._select('jesus', false)
+    ha.sel = null
+    ha._renderCard()
+    tap(40, -4)
+    out.empire = [el.querySelector('.wh-card strong')?.textContent, el.querySelector('.wh-card small')?.textContent]
+    // 1969: Rome is long gone, so its card closes.
+    const sl = el.querySelector('.wh-slider')
+    sl.value = '955'
+    sl.dispatchEvent(new Event('input'))
+    out.empireGone = el.querySelector('.wh-card').hidden
+    // The quiz.
+    el.querySelector('.wh-quiz-btn').click()
+    out.quizzing = el.classList.contains('quizzing') && getComputedStyle(el.querySelector('.wh-side')).display === 'none' && !el.querySelector('.wh-quiz').hidden
+    const pool = ha.quizPool.map((c) => c.name)
+    out.pool = [pool.length >= 40, pool.includes('Brazil'), pool.includes('Antarctica')]
+    ha._nextQuestion('Brazil')
+    out.ask = el.querySelector('.wq-ask').textContent
+    const coins0 = s.coins
+    const br = ha.quiz.target
+    tap(br.lat, br.lon)
+    out.won = [ha.quiz.done, s.coins - coins0, el.querySelector('.wq-msg').textContent]
+    ha._nextQuestion('Brazil')
+    tap(br.lat, br.lon)
+    out.again = [ha.quiz.done, s.coins - coins0, ha.quiz.streak]
+    // Wrong taps: another country, the sea, then out of tries.
+    ha._nextQuestion('Australia')
+    tap(60, 90)
+    out.wrong1 = el.querySelector('.wq-msg').textContent
+    tap(0, -150)
+    out.wrong2 = el.querySelector('.wq-msg').textContent
+    tap(0, -150)
+    out.lost = [ha.quiz.done, ha.quiz.streak, el.querySelector('.wq-next').textContent.startsWith('Next')]
+    out.saved = JSON.parse(localStorage.getItem('gayz-map-quiz-v1'))
+    // Map Master at 40 different countries.
+    for (const n of pool) if (ha.foundSet.size < 39 && n !== 'Canada') ha.foundSet.add(n)
+    ha._nextQuestion('Canada')
+    out.notYet = g.achievements.unlocked.has('map_master')
+    tap(ha.quiz.target.lat, ha.quiz.target.lon)
+    out.master = g.achievements.unlocked.has('map_master')
+    // Stop quiz brings the timeline back.
+    el.querySelector('.wh-quiz-btn').click()
+    out.stopped = !el.classList.contains('quizzing') && el.querySelector('.wh-quiz').hidden
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    out.closed = !el.classList.contains('open')
+    return out
+  })
+  expect(r).toMatchObject({
+    empire: ['Roman Empire', 'Empire · 27 BC – AD 476'],
+    empireGone: true,
+    quizzing: true,
+    pool: [true, true, false],
+    ask: 'Find Brazil!',
+    won: ['won', 5, 'You found it! +5 coins'],
+    again: ['won', 5, 2],
+    wrong1: "That's Russia. Tries left: 2",
+    wrong2: "That's the sea! Tries left: 1",
+    lost: ['lost', 0, true],
+    saved: ['Brazil'],
+    notYet: false,
+    master: true,
+    stopped: true,
+    closed: true,
+  })
+})

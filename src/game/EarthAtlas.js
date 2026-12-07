@@ -283,6 +283,12 @@ function countryLabels() {
   return labels
 }
 
+// Every country's middle (its biggest piece): { name, lat, lon, size }
+// (size = 0.5-degree cells). The History Atlas map quiz picks from these.
+export function countryCenters() {
+  return countryLabels()
+}
+
 // Draws the atlas onto a canvas area w x h whose top-left corner is at
 // longitude `west`, latitude `north`, `dpp` degrees per pixel. Options:
 // countries (names), cities (Towns.js's, with names once close enough).
