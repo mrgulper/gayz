@@ -905,6 +905,8 @@ export class BuildMode {
     if (this.gadgets.use(x, y, z, true)) return true
     if (this.specials.use(x, y, z)) return true
     if (this.survival?.useChest(x, y, z)) return true
+    // Crouch + use nails a plank on a closed door; use pries one off (BoardUp.js).
+    if (this.survival?.active && this.survival.boards?.useDoor(x, y, z)) return true
     if (!this.toggleDoor(x, y, z)) return false
     if (this.tryMode.overlapsSolid()) this.toggleDoor(x, y, z)
     return true

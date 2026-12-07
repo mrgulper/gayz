@@ -203,6 +203,9 @@ const DAY_SKY = 0x6cb4f4
 // A Blood Moon night (BloodMoon.js): the sky, the light and the moon go red.
 const BLOOD_SKY = new THREE.Color(0x4a0508)
 const BLOOD_LIGHT = new THREE.Color(0xff3a2e)
+// A Flare Gun's red glow (FlareGun.js): the sky light this many times brighter at full glow.
+const FLARE_SKY = new THREE.Color(0xff5a40)
+const FLARE_LIGHT = 2.5
 const STAR_COUNT = 4000
 // Extra faint stars that only come out while zoomed in (hold V).
 const DEEP_STARS = 36000
@@ -860,6 +863,9 @@ export class BuildSky {
     if (this.bodies?.moon) this.bodies.moon.material.color.setRGB(1, 1 - blood * 0.72, 1 - blood * 0.78)
     const flash = this.lightning.flash
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
+    // A Flare Gun's flare (FlareGun.js): a red glow, strongest at night.
+    const flare = (this.bm.survival?.flareGun?.glow || 0) * (0.2 + 0.8 * this.nightAmount())
+    if (flare > 0.001) this._sky.lerp(FLARE_SKY, flare * 0.3)
     // Deathmatch Lights Out (arenaDark 0-1, DeathmatchNight.js): much less
     // light (BuildMode brings a dark fog in too).
     // Night Vision Goggles (NightVision.js) see through most of a power
@@ -869,7 +875,7 @@ export class BuildSky {
     const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0) * (1 - NV_CUT_OUT * nv)
     const gloom = nv > 0 ? Math.max(this.nightAmount(), bm._caveDark || 0, this.powerOut || 0) : 0
     const nvBoost = 1 + nv * (NV_GLARE + (NV_LIGHT - NV_GLARE) * gloom)
-    const lightMult = d.light * (1 + flash * 1.6) * lo * nvBoost
+    const lightMult = d.light * (1 + flash * 1.6) * lo * nvBoost * (1 + flare * FLARE_LIGHT)
     // Puddles, water and far haze mirror this colour (BlockChunks).
     bm._chunks?.fx.sky.value.copy(this._sky)
     // Clear days are clear to the edge (2026-10-25, Gaymi: far buildings
@@ -894,6 +900,7 @@ export class BuildSky {
       bm._hemiLight.color.copy(this._hemiColor)
       if (real) bm._hemiLight.color.lerp(this._a.setRGB(0.78, 0.86, 1), 0.35)
       if (blood > 0.001) bm._hemiLight.color.lerp(BLOOD_LIGHT, blood * 0.55)
+      if (flare > 0.001) bm._hemiLight.color.lerp(FLARE_SKY, flare * 0.45)
     }
   }
 
