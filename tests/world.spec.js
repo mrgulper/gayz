@@ -1696,7 +1696,15 @@ test('rebuild the town: hire, help, finish, helpers and the save', async ({ page
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const first = await page.evaluate(() => {
     const s = window.__game.buildMode.survival
-    const ok = s._spawnAt({ lat: 40.7, lon: -74, biome: 'plains', country: 'United States of America', city: 'New York' })
+    const nyc = { lat: 40.7, lon: -74, biome: 'plains', country: 'United States of America', city: 'New York' }
+    let ok = s._spawnAt(nyc)
+    // The world's seed is random: on some seeds hills or water cover every
+    // empty lot, so the town has 0 sites (flaky on CI). Then try known seeds
+    // until one leaves at least one lot.
+    for (let seed = 1; seed <= 20 && !s.town.sites.length; seed++) {
+      s.bm.world.reseed(seed)
+      ok = s._spawnAt(nyc)
+    }
     s._pickWeapon('rifle')
     const q = s.town.sites[0]
     // Stand on the first site so it's drawn.
