@@ -179,6 +179,8 @@ import { Wingsuit } from './Wingsuit.js'
 import { Hunger } from './Hunger.js'
 import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
+import { MimicChest } from './MimicChest.js'
+import { GreedyVault } from './GreedyVault.js'
 import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
@@ -805,6 +807,11 @@ export class BuildSurvival {
     // Time Machine (Heist.js, ThemePark.js, TimeMachine.js).
     if (!this.heist) this.heist = new Heist(this)
     this.heist.clear()
+    // Mimic Chests and the Greedy Vault (MimicChest.js, GreedyVault.js).
+    if (!this.mimic) this.mimic = new MimicChest(this)
+    this.mimic.clear()
+    if (!this.greedy) this.greedy = new GreedyVault(this)
+    this.greedy.clear()
     // Raid a Friend's Camp (CampRaid.js): set by raidFriendCamp / Raid Again.
     this.raid?.dispose()
     this.raid = bm._raidNext && !net ? new CampRaid(this, bm._raidNext) : null
@@ -1149,6 +1156,8 @@ export class BuildSurvival {
     this.lighthouse?.clear()
     this.leaders?.clear()
     this.heist?.clear()
+    this.mimic?.clear()
+    this.greedy?.clear()
     this.park?.clear()
     this.time?.clear()
     this.dance?.clear()
@@ -1921,11 +1930,15 @@ export class BuildSurvival {
     if (!this.active || this.dead) return false
     const key = this.bm._key(x, y, z)
     if (this.bm._blocks.get(key) !== 'lootchest') return false
+    // The Greedy Vault opens again and again (GreedyVault.js).
+    if (this.greedy?.onOpen(key)) return true
     if (this._chestsUsed.has(key)) {
       this._message(t('buildPlayChestEmpty'))
       return true
     }
     this._chestsUsed.add(key)
+    // Now and then it's a Mimic - it bites! (MimicChest.js)
+    if (this.mimic?.spring(x, y, z, key)) return true
     // The ghost pirate ship's captain's chest has more (PirateShip.js).
     this.pirate?.onChest(key)
     // So does the haunted house's attic chest (HauntedHouse.js).
@@ -2754,6 +2767,7 @@ export class BuildSurvival {
     this.diner?.update(Math.min(dt, 0.1))
     this.learn?.update(Math.min(dt, 0.1))
     this.nemesis?.update(Math.min(dt, 0.1))
+    this.mimic?.update(Math.min(dt, 0.1))
     this.couch?.update(Math.min(dt, 0.1))
     this.clips?.update()
     // A new run's Bingo card, once the run is set up (ZombieBingo.js).

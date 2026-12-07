@@ -31,6 +31,8 @@
 // - heist: a bank with sleeping zombie guards and a vault (Heist.js).
 // - blimp: a zombie airship that drops parachute zombies (ZombieBlimp.js).
 // - maze: a hedge maze with a prize in the middle, new each day (HedgeMaze.js).
+// - greedy: a push-your-luck vault - open again for more, or wake a horde
+//   (GreedyVault.js).
 //
 // On a server the others see the zombies (mutants too, zombieSnapshot
 // `mu`) but not the plane, crate or meteor - those are the host's, like
@@ -108,7 +110,7 @@ export class WorldEvents {
       this._next -= dt
       if (this._next <= 0) {
         // The pirate ship only comes when the open sea is close.
-        const pick = KINDS.filter((k) => k !== this._last && (k !== 'pirate' || this.s.pirate?.possible()) && (k !== 'haunted' || this.s.haunted?.possible()) && (k !== 'maze' || this.s.maze?.possible()) && (k !== 'ufo' || this.s.ufo?.possible()) && (k !== 'dragon' || this.s.dragon?.possible()) && (k !== 'graveyard' || this.s.graveyard?.possible()) && (k !== 'heist' || this.s.heist?.possible()) && (k !== 'blimp' || this.s.blimp?.possible()))
+        const pick = KINDS.filter((k) => k !== this._last && (k !== 'pirate' || this.s.pirate?.possible()) && (k !== 'haunted' || this.s.haunted?.possible()) && (k !== 'maze' || this.s.maze?.possible()) && (k !== 'ufo' || this.s.ufo?.possible()) && (k !== 'dragon' || this.s.dragon?.possible()) && (k !== 'graveyard' || this.s.graveyard?.possible()) && (k !== 'heist' || this.s.heist?.possible()) && (k !== 'blimp' || this.s.blimp?.possible()) && (k !== 'greedy' || this.s.greedy?.possible()))
         this.start(pick[Math.floor(Math.random() * pick.length)])
       }
     }
@@ -137,6 +139,7 @@ export class WorldEvents {
     else if (kind === 'graveyard') this._run = this.s.graveyard?.event(me) || null
     else if (kind === 'heist') this._run = this.s.heist?.event(me) || null
     else if (kind === 'blimp') this._run = this.s.blimp?.event(me) || null
+    else if (kind === 'greedy') this._run = this.s.greedy?.event(me) || null
     // Zombie Bingo's "see a world event" (ZombieBingo.js).
     if (this._run) this.s.bingo?.note('event')
     return !!this._run

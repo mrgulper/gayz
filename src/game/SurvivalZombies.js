@@ -139,6 +139,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (!sunOnly) surv._creditAssists(z, by || '')
   // My Nemesis: beaten by me, or it got away (NemesisZombie.js).
   if (z.nemesis) surv.nemesis?.onKilled(z, !by && !sunOnly && !p2Gear)
+  // A Mimic Chest drops its loot (MimicChest.js).
+  if (z.mimic) surv.mimic?.onKilled(z, !by && !sunOnly)
   if (!sunOnly) surv._killEffect(z)
   // A bloater bursts instead of falling over.
   if (traitsOf(z)?.burst) surv._burst(z)
@@ -320,7 +322,7 @@ export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look =
   const monster = custom ? custom.traits : MONSTER_KINDS[kind]
   const batch = monster || (kind && skeletonsReady()) ? null : surv._zombieBatch()
   // The first of its kind in my game goes in the Zombie Book (ZombieBook.js).
-  if (surv.active && !custom) ZombieBook.meet(surv.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => surv._message(text, 4))
+  if (surv.active && !custom && !look?.mimic) ZombieBook.meet(surv.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => surv._message(text, 4))
   if (monster) {
     const m = custom ? makeCustomMonster(custom.design, ZOMBIE_HEIGHT * surv.B) : makeMonster(kind, ZOMBIE_HEIGHT * surv.B)
     group.add(m.root)
