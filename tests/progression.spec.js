@@ -469,9 +469,13 @@ test('printing achievements puts all of them on one page', async ({ page }) => {
     const g = window.__game
     if (g.achievementsSortSelect) g.achievementsSortSelect.value = 'achieved'
     g.printAchievementsBtn.click()
-    return document.querySelectorAll('#print-stats-sheet .print-ach-row').length
+    // Every achievement: as many rows as the summary's total (a fixed
+    // number went stale each time achievements were added - 73, then 83).
+    const nums = (document.querySelector('#print-stats-sheet .print-ach-section')?.textContent.match(/\d+/g) || []).map(Number)
+    return { rows: document.querySelectorAll('#print-stats-sheet .print-ach-row').length, total: Math.max(0, ...nums) }
   })
-  expect(count).toBe(73)
+  expect(count.rows).toBe(count.total)
+  expect(count.rows).toBeGreaterThanOrEqual(83)
   await page.emulateMedia({ media: 'print' })
   const pdf = await page.pdf({ preferCSSPageSize: true, printBackground: true })
   const pages = (pdf.toString('latin1').match(/\/Type\s*\/Page[^s]/g) || []).length
