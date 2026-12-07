@@ -71,6 +71,8 @@ import { Flashbang, FLASH_CHEST_CHANCE } from './Flashbang.js'
 import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
+import { BoardUp } from './BoardUp.js'
+import { FlareGun, FLARE_CHEST_CHANCE } from './FlareGun.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
 import { StompCrawlers } from './StompCrawlers.js'
@@ -682,6 +684,12 @@ export class BuildSurvival {
     // Car Alarms: parked cars honk and pull zombies (CarAlarms.js).
     if (!this.carAlarms) this.carAlarms = new CarAlarms(this)
     this.carAlarms.clear()
+    // Board Up: planks nailed over doors (BoardUp.js).
+    if (!this.boards) this.boards = new BoardUp(this)
+    this.boards.clear()
+    // Flare Gun: lights the sky, calls a crate, pulls zombies (FlareGun.js).
+    if (!this.flareGun) this.flareGun = new FlareGun(this)
+    this.flareGun.clear()
     // Down, Not Out: a deadly hit knocks you down first (DownNotOut.js).
     if (!this.downed) this.downed = new DownNotOut(this)
     this.downed.clear()
@@ -1128,6 +1136,8 @@ export class BuildSurvival {
     this.fireRounds?.clear()
     this.ricochet?.clear()
     this.carAlarms?.clear()
+    this.boards?.clear()
+    this.flareGun?.clear()
     this.downed?.clear()
     this.slide?.clear()
     this.skipping?.clear()
@@ -2040,6 +2050,9 @@ export class BuildSurvival {
     if (Math.random() < MOLOTOV_CHEST_CHANCE) give({ kind: 'item', id: 'molotov', n: 1 + Math.floor(Math.random() * 2) })
     // A Flashbang or two (Flashbang.js).
     if (Math.random() < FLASH_CHEST_CHANCE) give({ kind: 'item', id: 'flashbang', n: 1 + Math.floor(Math.random() * 2) })
+    // A Flare Gun (FlareGun.js), and planks to board doors up with (BoardUp.js).
+    if (Math.random() < FLARE_CHEST_CHANCE) give({ kind: 'item', id: 'flareGun', n: 1 })
+    if (Math.random() < 0.3) give({ kind: 'block', id: 'oakplanks', n: 2 + Math.floor(Math.random() * 3) })
     // A box of Incendiary Rounds (FireRounds.js).
     if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
     // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
@@ -2779,6 +2792,8 @@ export class BuildSurvival {
     this.snowballs?.update(Math.min(dt, 0.1))
     this.molotov?.update(Math.min(dt, 0.1))
     this.flash?.update(Math.min(dt, 0.1))
+    this.flareGun?.update(Math.min(dt, 0.1))
+    this.boards?.update(dt)
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))
     this.skate?.update(Math.min(dt, 0.1))
@@ -3087,7 +3102,7 @@ export class BuildSurvival {
       if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.carAlarms?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }

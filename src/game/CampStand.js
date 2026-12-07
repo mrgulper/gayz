@@ -39,6 +39,7 @@ export const FAIR = {
   bandage: 8,
   molotov: 14,
   flashbang: 12,
+  flareGun: 22,
   fireRounds: 16,
   ammobox: 12,
   meat: 6,

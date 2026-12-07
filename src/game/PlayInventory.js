@@ -104,6 +104,8 @@ export const ITEMS = {
   molotov: { key: 'invMolotov', molotov: true },
   // Thrown: a flash that stuns zombies (Flashbang.js).
   flashbang: { key: 'invFlashbang', flashbang: true },
+  // Fired up: a flare that lights the sky and calls a crate (FlareGun.js).
+  flareGun: { key: 'invFlareGun', flareGun: true },
   // Loads a magazine of fire bullets (FireRounds.js).
   fireRounds: { key: 'invFireRounds', fireRounds: true },
   // Finds buried loot (MetalDetector.js), never used up.
@@ -217,7 +219,7 @@ export function addAnimalMeat(id, { key, animalKey, icon, tint }) {
 const RARE_DROP_CONFIRM_MS = 3000
 export function isRareItem(it) {
   const def = it?.kind === 'item' ? ITEMS[it.id] : null
-  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.molotov || def.flashbang || def.fireRounds || def.refill || def.bugJar))
+  return !!def && (!!def.armor || !(def.heal || def.ammo || def.trap || def.material || def.disguise || def.fuel || def.junk || def.snowball || def.molotov || def.flashbang || def.flareGun || def.fireRounds || def.refill || def.bugJar))
 }
 
 // An item's name in the current language.
@@ -283,6 +285,7 @@ export const ICON_PIXELS = {
   metalDetector: ['..........ddd...', '..........dyd...', '..........ddd...', '.........d......', '........d.......', '.......d........', '......d.........', '.....d..........', '....d...........', '..iiiii.........', '.iiiiiii........', '.iiibiii........', '..iiiii.........'],
   fireRounds: ['....o..o..o.....', '...oyoryoryo....', '...ryr.ryr.r....', '...yy.yy.yy.....', '...yy.yy.yy.....', '.##############.', '.#rrrrrrrrrrrr#.', '.#rrr#oooo#rrr#.', '.#rrrrrrrrrrrr#.', '.#rrrrrrrrrrrr#.', '.##############.'],
   molotov: ['.......ff.......', '.......oo.......', '.......ee.......', '......#gg#......', '......#gg#......', '.....#gggg#.....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gyyyyg#....', '....#gggggg#....', '.....######.....'],
+  flareGun: ['................', '................', '...rrrrrrrrrr...', '..rrooooooorryy.', '..rrrrrrrrrrr...', '..rrr.d.........', '..rrr.dd........', '..rrr...........', '..rrr...........', '..ddd...........'],
   flashbang: ['................', '......yyyy......', '.......dd.......', '.....######.....', '....#iiiiii#....', '....#iwwiii#....', '....#yyyyyy#....', '....#iwiiii#....', '....#iwiiii#....', '....#yyyyyy#....', '....#iiiiii#....', '.....######.....'],
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
@@ -667,6 +670,8 @@ export class PlayInventory {
       if (!s.molotov?.throw()) return false
     } else if (def?.flashbang) {
       if (!s.flash?.throw()) return false
+    } else if (def?.flareGun) {
+      if (!s.flareGun?.fire()) return false
     } else if (def?.fireRounds) {
       if (!s.fireRounds?.load()) return false
     } else if (def?.rod) {

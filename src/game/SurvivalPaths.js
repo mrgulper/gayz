@@ -2,6 +2,7 @@
 // can stand on and the flow map that leads them to players.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
 import { PATH_MAX_NODES, cellKey } from './BuildSurvival.js'
+import { PATH_EXTRA as PLANK_PATH_EXTRA } from './BoardUp.js'
 
 // How solid a cell is (BuildMode._cellSolidTop), with ladders as -1.
 // While a flow pass runs, every cell is looked up once and remembered
@@ -50,7 +51,9 @@ export function _neighbors(surv, x, y, z, out) {
     const nz = z + dz
     // Through a closed door (zombies bash it open): a longer way round.
     if (surv._doorAt(nx, y, nz) && surv._solid(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
-      out.push([nx, y, nz, 4])
+      // Boarded up (BoardUp.js): longer still, so they look for another way.
+      const planks = surv.boards?.doors.size ? surv.boards.planksAt(nx, surv._doorBottomY(nx, y, nz), nz) : 0
+      out.push([nx, y, nz, 4 + planks * PLANK_PATH_EXTRA])
       continue
     }
     // Same level, one up (a jump, needs head room), or down a drop of up

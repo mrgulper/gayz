@@ -732,9 +732,11 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   const ahead = [Math.floor(zb.x + Math.sign(dx) * 0.6), cy, Math.floor(zb.z + Math.sign(dz) * 0.6)]
   if (blocked && surv._doorAt(...ahead) && !surv.bm.isDoorOpenAt(ahead[0], surv._doorBottomY(...ahead), ahead[2])) {
     zb.bash += dt
-    if (zb.bash > DOOR_BASH_TIME) {
+    // Planks nailed on it come off one by one first (BoardUp.js).
+    const by = surv._doorBottomY(...ahead)
+    if (zb.bash > (surv.boards?.bashTime(ahead[0], by, ahead[2]) ?? DOOR_BASH_TIME)) {
       zb.bash = 0
-      surv.bm.toggleDoor(...ahead)
+      if (!surv.boards?.bashed(ahead[0], by, ahead[2])) surv.bm.toggleDoor(...ahead)
     }
   } else zb.bash = Math.max(0, zb.bash - dt)
 

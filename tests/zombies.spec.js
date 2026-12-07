@@ -716,6 +716,86 @@ test('Flashbang: thrown from the hotbar, pops and stuns zombies in sight, walls 
   expect(r, JSON.stringify(r)).toEqual({ used: true, flying: 1, left: 1, popped: 0, count: 1, near: 4, hid: 0, far: 0, noDamage: true, boss: 1.4, guest: true, amounts: [true, true, true, true], white: true, faded: true, cleared: 0 })
 })
 
+// 2026-12-07 seventeenth idea list #1 + #2: Board Up (BoardUp.js) - crouch +
+// use nails a plank (from your planks) on a closed door, zombies rip them
+// off one by one before the door gives, use pries one back off. Flare Gun
+// (FlareGun.js) - one flare at a time, it climbs, calls a crate under it,
+// pulls zombies near it, lights the sky, then burns out.
+test('Board Up + Flare Gun: planks on doors come off one by one; a flare calls a crate, pulls zombies and burns out', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    for (let x = -6; x <= 12; x++) for (let z = -6; z <= 24; z++) bm.placeBlock(x, 0, z, 'cobblestone')
+    bm.placeBlock(3, 1, 3, 'oakdoor', false, { facing: 0, open: false })
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const b = s.boards
+    const out = {}
+    // Crouch + use with 2 planks: two go on, the third has no planks.
+    s.inv.add({ kind: 'block', id: 'oakplanks', n: 2 })
+    bm.tryMode._crouch = true
+    out.nail1 = b.useDoor(3, 1, 3)
+    b._nextAt = 0
+    out.nail2 = b.useDoor(3, 2, 3) // the door's top half works too
+    b._nextAt = 0
+    out.nail3 = b.nail(3, 1, 3)
+    out.planks = b.planksAt(3, 1, 3)
+    out.meshes = b.doors.get('3,1,3').meshes.length
+    // A zombie's bash: a plank comes off, the door stays shut; bare = opens as usual.
+    out.ripTime = b.bashTime(3, 1, 3) === b.lib.RIP_S
+    out.rip = b.bashed(3, 1, 3)
+    out.shut = !bm.isDoorOpenAt(3, 1, 3)
+    // Use without crouching: pry the last one off, plank back in the bag.
+    bm.tryMode._crouch = false
+    out.pry = b.useDoor(3, 1, 3)
+    out.bare = b.planksAt(3, 1, 3) === 0 && b.bashTime(3, 1, 3) === null && b.bashed(3, 1, 3) === false
+    out.back = [...s.inv.grid, ...s.inv.hotbar].some((it) => it?.kind === 'block' && it.id === 'oakplanks')
+    out.opensNow = b.useDoor(3, 1, 3) === false
+    // An opened door loses its planks.
+    bm.tryMode._crouch = true
+    b._nextAt = 0
+    b.nail(3, 1, 3)
+    bm.toggleDoor(3, 1, 3)
+    b._checkIn = 0
+    b.update(0.1)
+    out.openDrops = b.planksAt(3, 1, 3)
+    bm.tryMode._crouch = false
+
+    // Flare Gun from the hotbar: one goes up, a second waits.
+    const f = s.flareGun
+    s.inv.add({ kind: 'item', id: 'flareGun', n: 2 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'flareGun')
+    out.fired = s.inv.useHeld()
+    out.left = s.inv.selected()?.n
+    out.second = f.fire()
+    const before = s.zombies.length
+    for (let i = 0; i < 40 && f.flare?.climbing; i++) f.update(0.1)
+    out.peaked = !!f.flare && !f.flare.climbing && !!f.flare.spot
+    out.crate = !!s.events?._crate
+    out.horde = s.zombies.length > before
+    out.glow = f.glow > 0
+    const zb = s._makeZombie(200, f.flare.spot.x + 10, f.flare.spot.y, f.flare.spot.z, 1000, false)
+    const tg = f.target(zb, { x: zb.x + 30, y: zb.y, z: zb.z })
+    out.pulled = !!tg?.lure && tg.x === f.flare.spot.x
+    for (let i = 0; i < 300 && f.flare; i++) f.update(0.1)
+    out.burnedOut = !f.flare && f.glow === 0
+    s.stop()
+    out.cleared = b.doors.size === 0 && !f.flare
+    g._exitBuildMode()
+    return out
+  })
+  expect(r, JSON.stringify(r)).toEqual({ nail1: true, nail2: true, nail3: false, planks: 2, meshes: 2, ripTime: true, rip: true, shut: true, pry: true, bare: true, back: true, opensNow: true, openDrops: 0, fired: true, left: 1, second: false, peaked: true, crate: true, horde: true, glow: true, pulled: true, burnedOut: true, cleared: true })
+})
+
 // 2026-12-03: Incendiary Rounds (FireRounds.js) - a box from the hotbar
 // turns the gun's next magazine of shots into fire bullets that set the
 // zombies they hit alight.
