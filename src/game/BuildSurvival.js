@@ -181,6 +181,8 @@ import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { MimicChest } from './MimicChest.js'
 import { GreedyVault } from './GreedyVault.js'
+import { NightFear } from './NightFear.js'
+import { BlueprintPages } from './BlueprintPages.js'
 import { boost as rolledBoost, rollChestGun } from './RolledGuns.js'
 import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
@@ -813,6 +815,11 @@ export class BuildSurvival {
     this.mimic.clear()
     if (!this.greedy) this.greedy = new GreedyVault(this)
     this.greedy.clear()
+    // Night Fear and Blueprint Pages (NightFear.js, BlueprintPages.js).
+    if (!this.fear) this.fear = new NightFear(this)
+    this.fear.clear()
+    if (!this.pages) this.pages = new BlueprintPages(this)
+    this.pages.clear()
     // Raid a Friend's Camp (CampRaid.js): set by raidFriendCamp / Raid Again.
     this.raid?.dispose()
     this.raid = bm._raidNext && !net ? new CampRaid(this, bm._raidNext) : null
@@ -1159,6 +1166,8 @@ export class BuildSurvival {
     this.heist?.clear()
     this.mimic?.clear()
     this.greedy?.clear()
+    this.fear?.clear()
+    this.pages?.clear()
     this.park?.clear()
     this.time?.clear()
     this.dance?.clear()
@@ -2038,6 +2047,9 @@ export class BuildSurvival {
     if (bag === this.inv) {
       const gun = rollChestGun(this)
       if (gun) got.push(gun)
+      // Now and then a torn Blueprint Page (BlueprintPages.js).
+      const page = this.pages?.fromChest()
+      if (page) got.push(page)
     }
     if (bag === this.inv && Math.random() < GOGGLES_CHEST_CHANCE && !bag.has('nightGoggles')) give({ kind: 'item', id: 'nightGoggles', n: 1 })
     // Rarely the Shrink Ray (ShrinkRay.js) - Player 1's only.
@@ -2775,6 +2787,8 @@ export class BuildSurvival {
     this.learn?.update(Math.min(dt, 0.1))
     this.nemesis?.update(Math.min(dt, 0.1))
     this.mimic?.update(Math.min(dt, 0.1))
+    this.fear?.update(Math.min(dt, 0.1))
+    this.pages?.update(Math.min(dt, 0.1))
     this.couch?.update(Math.min(dt, 0.1))
     this.clips?.update()
     // A new run's Bingo card, once the run is set up (ZombieBingo.js).

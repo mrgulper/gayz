@@ -9,6 +9,7 @@ import { ownsShopCosmetic } from './Cosmetics.js'
 import { KILL_EFFECTS, KILL_EFFECT_IDS, killEffectName, killEffectIcon } from './KillEffects.js'
 import { TRAILS, TRAIL_IDS, trailName, trailIcon } from './WalkTrails.js'
 import { GUN_SKINS, GUN_SKIN_IDS, gunSkinName, gunSkinIcon } from './GunSkins.js'
+import { blueprintLine, PAGES, pagesOf, setOfSkin } from './BlueprintPages.js'
 import { PET_HATS, PET_HAT_IDS, PET_PAINTS, PET_PAINT_IDS, RIDE_PAINTS, RIDE_PAINT_IDS, petHatName, petPaintName, ridePaintName, petHatIcon, petPaintIcon, ridePaintIcon } from './PetRideLooks.js'
 import { JUMP_EFFECTS, JUMP_EFFECT_IDS, DEATH_EFFECTS, DEATH_EFFECT_IDS, jumpEffectName, deathEffectName, jumpEffectIcon, deathEffectIcon } from './JumpDeathEffects.js'
 import { NAME_STYLES, NAME_STYLE_IDS, CHAT_BUBBLES, CHAT_BUBBLE_IDS, PROFILE_FRAMES, PROFILE_FRAME_IDS, nameStyleName, chatBubbleName, profileFrameName, nameStyleIcon, chatBubbleIcon, profileFrameIcon, applyMyNameLook } from './NameChatStyles.js'
@@ -95,10 +96,12 @@ function card(game, kind, id) {
   const have = ownsShopCosmetic(id)
   const using = have && game.settings?.[K.setting] === id
   const classes = ['inv-skin-card', 'shop-effect-card']
+  // Blueprint skins are never sold: they show the pages found instead.
+  const blueprint = !!K.items[id].blueprint
   if (have) classes.push('owned')
-  else if ((game.coins || 0) < price) classes.push('cant-afford')
+  else if (blueprint || (game.coins || 0) < price) classes.push('cant-afford')
   if (using) classes.push('equipped')
-  const label = using ? t('killFxUsing') : have ? t('killFxOwned') : game._formatSkinPrice('coins', price)
+  const label = using ? t('killFxUsing') : have ? t('killFxOwned') : blueprint ? blueprintLine(id) : game._formatSkinPrice('coins', price)
   return `<button type="button" class="${classes.join(' ')}" data-shop-effect="${id}" style="--rarity: ${K.color}">`
     + `<span class="inv-skin-card-name">${_escapeHtml(K.name(id))}</span>`
     + `<img class="shop-effect-img" src="${K.icon(id)}" alt="" draggable="false" />`
@@ -150,6 +153,11 @@ export function buyOrUseEffect(game, id) {
   if (ownsShopCosmetic(id)) {
     toggleEffect(game, id)
     renderShopEffects(game)
+    return
+  }
+  if (K.items[id].blueprint) {
+    try { audioEngine.playUi?.('error') } catch { /* no audio */ }
+    game._showHomepageToast(t('bpNeedPages', { n: pagesOf(setOfSkin(id)?.id), max: PAGES, name: K.name(id) }))
     return
   }
   const price = K.items[id].price
