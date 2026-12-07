@@ -74,9 +74,9 @@ body.where-am-i #hello-card { display: none !important; }
 /* Sixteenth idea list #5 + #6 (2026-12-07): Flag Painter and the Volcano &
    Quake Map on the History Atlas (AtlasLearn.js). */
 #world-history :is(.wh-fp-btn, .wh-qk-btn) { flex: none; }
-#world-history:is(.flagging, .quaking) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
-#world-history:is(.flagging, .quaking) .wh-bottom { justify-content: center; }
-#world-history:is(.flagging, .quaking) .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history:is(.flagging, .quaking, .clocking) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history:is(.flagging, .quaking, .clocking) .wh-bottom { justify-content: center; }
+#world-history:is(.flagging, .quaking, .clocking) .wh-tool { width: min(440px, calc(100% - 20px)); }
 #world-history.quaking .wt-msg { font-weight: 500; }
 #world-history .wh-tool.lost .wt-msg { color: #ff8a7a; }
 #world-history .fp-shapes,
@@ -94,6 +94,27 @@ body.where-am-i #hello-card { display: none !important; }
 #world-history .fp-fig .fp-flag { width: 120px; height: auto; }
 html.ui-theme-clean #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--clean-bg); }
 html.ui-theme-biome #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--biome-accent); }
+
+/* Seventeenth idea list #4 (2026-12-07): the World Clock (AtlasLearn.js). */
+#world-history .wh-wc-btn { flex: none; }
+#world-history .wc-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+#world-history .wc-ans { min-width: 72px; font-variant-numeric: tabular-nums; }
+#world-history .wc-ans.right { outline: 3px solid #4caf50; }
+#world-history .wc-ans.wrong { outline: 3px solid #e05040; }
+#world-history.clocking .wt-msg { font-weight: 500; }
+
+/* Seventeenth idea list #3 (2026-12-07): souvenirs (Souvenirs.js) on the
+   camp shelf's pop-up and on each passport stamp. */
+#camp-screen .sv-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; width: min(340px, 80vw); max-height: 46vh; overflow-y: auto; }
+#camp-screen .sv-grid button { padding: 4px; line-height: 0; background: rgba(255, 255, 255, 0.08); border: 2px solid transparent; border-radius: 8px; cursor: pointer; }
+#camp-screen .sv-grid button.sel { border-color: rgb(var(--ui-gold-accent-rgb)); }
+#camp-screen .sv-pic { width: 44px; height: 44px; }
+#camp-screen .sv-info { min-height: 2.6em; }
+html.ui-theme-biome #camp-screen .sv-grid button.sel { border-color: var(--biome-accent); }
+html.ui-theme-clean #camp-screen .sv-grid button.sel { border-color: var(--clean-bg); }
+#world-passport .passport-stamp { position: relative; }
+#world-passport .passport-sv { position: absolute; top: 4px; right: 4px; width: 26px; height: 26px; pointer-events: none; }
+
 /* Phones: the bottom bar's buttons wrap, the slider gets its own row and
    the event list moves up above the taller bar. */
 @media (max-width: 700px) {

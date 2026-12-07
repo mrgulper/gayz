@@ -71,6 +71,7 @@ import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
 import { CampRingToss } from './CampRingToss.js'
 import { CampHookDuck } from './CampHookDuck.js'
+import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -266,6 +267,8 @@ export class BuildCamp {
     this.ringToss = null
     this.duck?.dispose()
     this.duck = null
+    this.souvenirs?.dispose()
+    this.souvenirs = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -319,6 +322,8 @@ export class BuildCamp {
     if (this.ringToss?.use()) return true
     // Hook a Duck (CampHookDuck.js) - early too, squeezed in the same way.
     if (this.duck?.use()) return true
+    // Souvenir Shelf (CampSouvenirs.js) - early too, squeezed in the same way.
+    if (this.souvenirs?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -595,6 +600,10 @@ export class BuildCamp {
       this.duck = new CampHookDuck(this)
       this.duck.build(taken)
       if (this.duck.spot) taken.push({ ...this.duck.spot, wide: 1 })
+      // The Souvenir Shelf, squeezed in on one free block too (CampSouvenirs.js, 2026-12-07).
+      this.souvenirs = new CampSouvenirs(this)
+      this.souvenirs.build(taken)
+      if (this.souvenirs.spot) taken.push({ ...this.souvenirs.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -608,6 +617,7 @@ export class BuildCamp {
     this.race?.update(dt)
     this.fossils?.update(dt)
     this.duck?.update(dt)
+    this.souvenirs?.update(dt)
     this.stand?.update(dt)
     this.fireworks?.update(dt)
     this.calendar?.update(dt)
@@ -718,6 +728,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.duck.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Souvenir Shelf: its own prompt (how many you have), early like the duck's.
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.souvenirs?.near()) {
+      const key = `sv${this.souvenirs.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.souvenirs.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

@@ -5265,3 +5265,62 @@ test('Bottle Flip: shop + crafting, charge bar, landings, streak pays only past 
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-07 seventeenth idea list #3: the Souvenir Shelf at camp - one
+// little blocky souvenir for every passport stamp; tap one for where it's from.
+test('Souvenir Shelf: squeezed in at camp, one souvenir per stamp, newest on the shelf, tap for where from', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => {
+    const s = {}
+    const day = (i) => `2026-11-${String(10 + i).padStart(2, '0')}`
+    ;['France', 'Egypt', 'Japan', 'Spain', 'Brazil', 'Kenya', 'Peru', 'Chile', 'Italy', 'Germany', 'Norway', 'China', 'India', 'Fiji'].forEach((n, i) => (s[n] = { d: day(i) }))
+    localStorage.setItem('gayz-passport-v1', JSON.stringify({ v: 1, s }))
+  })
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 50 && !s.camp.souvenirs; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const S = s.camp.souvenirs
+    const L = S.lib
+    // (In case the passport was read before the test's stamps went in.)
+    L.passport.stamps = null
+    S._shown = ''
+    S._fill()
+    const out = { built: !!S?.group }
+    const others = s.camp.taken.filter((o) => o.x !== S.spot.x || o.z !== S.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - S.spot.x, o.z - S.spot.z) >= 1.4)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: S.spot, near: others.filter((o) => Math.hypot(o.x - S.spot.x, o.z - S.spot.z) < 2.5) })
+    // Shelf holds the newest 12 of 14 (Fiji newest, France/Egypt oldest left off).
+    out.shelf = S.count === L.SHELF_MAX && S._items.children[0].userData.country === 'Fiji' && !S._items.children.some((m) => m.userData.country === 'France')
+    // Hand-picked and steady souvenirs, flag colours.
+    out.kinds = L.souvenirOf('France').kind === 'tower' && L.souvenirOf('Egypt').kind === 'pyramid' && L.souvenirOf('Chile').kind === L.souvenirOf('Chile').kind && !!L.KINDS[L.souvenirOf('Chile').kind]
+    out.colours = L.souvenirOf('Japan').colors.includes('#d52b1e')
+    // Standing at it: the prompt; Use opens every souvenir.
+    const mid = S._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = S.near()
+    out.prompt = /14/.test(S.prompt())
+    out.open = S.use() === true && document.querySelectorAll('#camp-screen .sv-grid button').length === 14
+    const b = document.querySelector('#camp-screen .sv-grid button[data-i="0"]')
+    b.click()
+    out.info = document.querySelector('#camp-screen .sv-info').textContent
+    out.sel = b.classList.contains('sel')
+    // A new stamp shows up on the shelf by itself.
+    L.passport.stamps.Mexico = { d: '2026-12-07' }
+    S.update(5)
+    out.added = S._items.children[0].userData.country === 'Mexico' && S.count === L.SHELF_MAX
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    delete L.passport.stamps.Mexico
+    return out
+  })
+  expect(r.info).toMatch(/from Fiji - you got it on 2026-11-23/)
+  delete r.info
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
