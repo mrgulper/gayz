@@ -1416,6 +1416,42 @@ html.ui-theme-clean :is(#map-pin-menu, #globe-travel) button.map-travel:not(:dis
   #world-history .wh-side { top: auto; left: 10px; right: 10px; bottom: 70px; width: auto; max-height: 26vh; }
   #world-history .wh-play { min-width: 0; }
 }
+/* Batch 2: an empire's card note, and the "Find X!" quiz box (top middle;
+   while quizzing the list, card, slider and Play step aside). */
+#world-history .wh-card .wh-rough { font-size: 11px; opacity: 0.7; }
+#world-history .wh-close { margin-left: auto; }
+#world-history .wh-quiz-btn { flex: none; }
+#world-history .wh-quiz {
+  position: absolute;
+  z-index: 1;
+  top: 84px;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: min(360px, calc(100% - 20px));
+  padding: 10px 14px;
+  text-align: center;
+  background: rgba(8, 8, 7, 0.86);
+  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  border-radius: 10px;
+  transform: translateX(-50%);
+}
+#world-history .wh-quiz[hidden] { display: none; }
+#world-history .wq-ask { font-size: 20px; color: rgb(var(--ui-gold-accent-rgb)); }
+#world-history .wq-stats { font-size: 11px; opacity: 0.75; }
+#world-history .wh-quiz.won .wq-msg { color: #7fd17f; }
+#world-history .wh-quiz.lost .wq-msg { color: #ff8a7a; }
+#world-history.quizzing :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history.quizzing .wh-bottom { justify-content: center; }
+#world-history.quizzing .wh-canvas { cursor: crosshair; }
+@media (max-width: 700px) {
+  #world-history .wh-quiz { top: 70px; }
+}
+html.ui-theme-old #world-history .wh-quiz { color: #f3e6c8; background: rgba(74, 44, 16, 0.92); }
+html.ui-theme-clean #world-history .wh-quiz { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+html.ui-theme-clean #world-history .wq-ask { color: inherit; }
 html.ui-theme-old #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) { color: #f3e6c8; background: rgba(74, 44, 16, 0.92); }
 html.ui-theme-clean #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
 html.ui-theme-clean #world-history :is(.wh-title, .wh-coins) { color: inherit; }

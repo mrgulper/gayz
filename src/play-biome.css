@@ -318,7 +318,7 @@ html.ui-theme-biome #world-passport .passport-stamp { background: rgba(var(--bio
 html.ui-theme-biome :is(#map-pin-menu, #globe-travel) button.map-travel:not(:disabled) { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); border-color: var(--biome-accent); }
 
 /* History Atlas (HistoryAtlas.js) in the biome's colours. */
-html.ui-theme-biome #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom) {
+html.ui-theme-biome #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh-bottom, .wh-quiz) {
   font-family: 'Bebas Neue', sans-serif;
   letter-spacing: 0.6px;
   color: var(--biome-ink);
@@ -326,7 +326,7 @@ html.ui-theme-biome #world-history :is(.wh-top, .wh-old, .wh-card, .wh-side, .wh
   border-color: var(--biome-edge);
   text-shadow: none;
 }
-html.ui-theme-biome #world-history :is(.wh-title, .wh-coins) { color: var(--biome-accent); }
+html.ui-theme-biome #world-history :is(.wh-title, .wh-coins, .wq-ask) { color: var(--biome-accent); }
 html.ui-theme-biome #world-history button { font-family: inherit; border-color: var(--biome-edge); background: rgba(var(--biome-ink-rgb), 0.08); }
 html.ui-theme-biome #world-history .wh-list button { border-color: transparent; }
 html.ui-theme-biome #world-history .wh-list button.on { border-color: var(--biome-accent); background: rgba(var(--biome-ink-rgb), 0.12); }
