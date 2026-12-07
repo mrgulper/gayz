@@ -8,6 +8,7 @@
 // What's kept is in Creatures.js ("Collection book").
 import { loadCreatures, saveCreatures, addCreature, bookKinds, bookKey, bookGroup, syncBook, claimBookPrizes, BOOK_PRIZES, BOOK_MILESTONES, stats, powerName, powerInfo, creatureType, rarityName, creatureIconURL, tierColor } from './Creatures.js'
 import { PlayAnimals, BIOME_ANIMALS, animalRarity, animalNameKey } from './PlayAnimals.js'
+import { realmOfAnimal } from './RealmAnimalKinds.js'
 import { DINO_BIOMES } from './DinoKinds.js'
 import { MONSTER_KINDS } from './ZombieKinds.js'
 import { biomeName } from './OpenWorld.js'
@@ -52,6 +53,8 @@ function animalBiomes() {
 
 export function whereText(c) {
   if (c.t === 'a') {
+    const realm = realmOfAnimal(c.k)
+    if (realm) return t(`bookRealm_${realm}`)
     const list = animalBiomes()[c.k] || []
     if (!list.length) return t('petBookWhereEggs')
     const names = list.slice(0, WHERE_MAX).map(biomeName)

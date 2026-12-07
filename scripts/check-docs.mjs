@@ -87,7 +87,8 @@ const TYPED_KEY_PATTERNS = [
 ]
 
 async function typedKeys() {
-  const { STRINGS } = await import(pathToFileURL(`${process.cwd()}/src/game/i18n.js`).href)
+  const { STRINGS, loadAllLanguages } = await import(pathToFileURL(`${process.cwd()}/src/game/i18n.js`).href)
+  await loadAllLanguages()
   const { ACTIONS, FIXED_KEYS } = await import(pathToFileURL(`${process.cwd()}/src/game/Keybinds.js`).href)
   const knownKeys = new Set(['move', ...ACTIONS.map((a) => a.id), ...Object.keys(FIXED_KEYS)])
   const unknown = []

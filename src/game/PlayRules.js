@@ -33,11 +33,52 @@ export const PLAY_MUTATORS = ['hordeRush', 'lootRush', 'healthRegen', 'glassHous
 // PartyLava.js, PartyLaser.js, PartyKart.js, PartyParkour.js, PartyDuel.js): more party games.
 // deathmatch (2026-11-16, PartyDeathmatch.js): free for all.
 // teamDeathmatch (2026-11-16, PartyTeamDeathmatch.js): Red against Blue.
-export const PLAY_GAME_MODES = ['classic', 'zombieDefense', 'bossHunt', 'zombieRush', 'zombieExtraction', 'worldMap', 'infection', 'shrinkingZone', 'speedrun', 'towerDefense', 'hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'escapeRoom', 'escapeRace', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'spinRing']
+// roadTrip (2026-11-30, PartyRoadTrip.js): drive a bus to the safe town.
+// drawGuess (2026-11-30, PartyDraw.js): draw a secret word, the others guess.
+// sumoPush (2026-11-30, PartySumo.js): shove everyone off a sky ring.
+// rodeo (2026-12-01, PartyRodeo.js): hold on to a bucking wild animal.
+// paperPlanes (2026-12-01, PartyPlanes.js): fly a paper plane through rings.
+// bridgeBuilder (2026-12-01, PartyBridge.js): bridge a gap, a zombie herd crosses.
+// dominoChain (2026-12-01, PartyDomino.js): stand dominoes, push, longest chain wins.
+// campfireStories (2026-12-01, PartyCampfire.js): pick spooky line cards, vote for the best.
+// towerStack (2026-12-01, PartyTower.js): drop sliding blocks, overhang cut off, tallest wins.
+// memoryMatch (2026-12-01, PartyMemory.js): flip big tiles to find pairs, shuffle storms, most pairs wins.
+// spotChange (2026-12-01, PartySpot.js): remember a wall of pictures, spot what changed, most finds wins.
+// hamsterBall (2026-12-01, PartyHamster.js): roll a see-through ball down your own sky track, first to the end wins.
+// sandcastleContest (2026-12-02, PartyModes.js): Build Battle on a beach, 2 minutes, the tide washes the lowest row away.
+// hairSalon (2026-12-02, PartySalon.js): cut, dye and style each customer's hair the way they ask, most stars wins.
+// potteryWheel (2026-12-02, PartyPottery.js): shape the spinning clay and glaze it like the sample pot, most stars wins.
+// limbo (2026-12-02, PartyLimbo.js): crouch under the bar in time, lower and faster each pass, last one in wins.
+// zombieCurling (2026-12-02, PartyCurling.js): slide a frozen zombie at the target, sweep it further, 3 throws, closest wins.
+// climbingWall (2026-12-02, PartyClimb.js): climb your own wall on holds of your colour only, first to the top wins.
+// lawnMowing (2026-12-02, PartyMow.js): push a mower over your own yard of tall grass, most cut wins.
+// zombieVolleyball (2026-12-02, PartyVolley.js): Red vs Blue bump a zombie-head ball over a net, first to 7.
+// tightropeWalk (2026-12-02, PartyTightrope.js): walk your own rope over the void, wind gusts push you, first across wins.
+// cookingContest (2026-12-03, PartyCooking.js): cook what the zombie judge orders from ingredients, the judge gives stars, most stars wins.
+// relayRace (2026-12-03, PartyRelay.js): Red vs Blue run legs of a track and pass a baton, first to win 3 heats wins.
+// fishingDerby (2026-12-04, PartyDerby.js): everyone fishes one sky pond, heaviest total catch at time up wins.
+// hotDogContest (2026-12-04, PartyHotDog.js): tap on the beat to eat hot dogs, off-beat taps fill a choke meter, most eaten wins.
+// pieFight (2026-12-04, PartyPie.js): throw cream pies, a hit covers that player's screen for a while, most pies landed wins.
+// wordScramble (2026-12-04, PartyScramble.js): unscramble the letters, first to solve gets the most points.
+// jumpRope (2026-12-05, PartyJumpRope.js): jump the turning rope, quicker each turn, last one in wins.
+// rpsShowdown (2026-12-05, PartyRps.js): a Rock Paper Scissors bracket, last one left wins.
+// sackRace (2026-12-05, PartySackRace.js): hop in a sack in rhythm, spam it and you fall over, first over the line wins.
+// logRolling (2026-12-05, PartyLogRoll.js): stay on top of a spinning log over water, last one dry wins.
+// eggSpoonRace (2026-12-05, PartyEggSpoon.js): walk an egg on a spoon to the line; too fast or a sharp turn and it drops.
+// paperBoatRace (2026-12-05, PartyPaperBoat.js): blow a paper boat down a stream past rocks and gusts.
+// redLightGreenLight (2026-12-05, PartyRedLight.js): walk while the giant doll sings, freeze when it looks; caught moving = back to the start.
+// hulaHoop (2026-12-05, PartyHula.js): tap on the beat to keep your hoop spinning; it speeds up; last hoop up wins.
+// waterBalloonToss (2026-12-05, PartyBalloon.js): pairs toss a balloon, a step further apart each catch; a bad throw or catch pops it.
+// stiltRace (2026-12-05, PartyStilts.js): race on stilts, strafe the way you tip to keep your balance; a fall = back to the last striped line.
+// leapfrogRelay (2026-12-05, PartyLeapfrog.js): Red vs Blue leapfrog down a track; press in the green to leap the crouching teammate.
+// hotAirRace (2026-12-05, PartyHotAir.js): balloons only go up or down; each height has its own wind - ride the right one to the finish.
+// congaLine (2026-12-06, PartyConga.js): lead your line round a disco floor, pick up loose dancers, don't bump into another line.
+// dunkTank (2026-12-06, PartyDunk.js): throw softballs at the target to dunk whoever sits on the seat; everyone takes a turn up there.
+export const PLAY_GAME_MODES = ['classic', 'zombieDefense', 'bossHunt', 'zombieRush', 'zombieExtraction', 'worldMap', 'infection', 'shrinkingZone', 'speedrun', 'towerDefense', 'hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'escapeRoom', 'escapeRace', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall', 'sandcastleContest', 'hairSalon', 'potteryWheel', 'limbo', 'zombieCurling', 'climbingWall', 'lawnMowing', 'zombieVolleyball', 'tightropeWalk', 'cookingContest', 'relayRace', 'fishingDerby', 'hotDogContest', 'pieFight', 'wordScramble', 'jumpRope', 'rpsShowdown', 'sackRace', 'logRolling', 'eggSpoonRace', 'paperBoatRace', 'redLightGreenLight', 'hulaHoop', 'waterBalloonToss', 'stiltRace', 'leapfrogRelay', 'hotAirRace', 'congaLine', 'dunkTank', 'spinRing']
 // Game Modes with no zombies at all (2026-10-26, Gaymi: "make world map
 // not spawn zombies ... make world map just a gamemode with the world
 // map"): you just explore the real Earth.
-export const NO_ZOMBIE_MODES = ['worldMap', 'infection', 'hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'escapeRoom', 'escapeRace', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar']
+export const NO_ZOMBIE_MODES = ['worldMap', 'infection', 'hideSeek', 'captureFlag', 'kingHill', 'zombieSoccer', 'hotPotato', 'zombieBowling', 'paintWars', 'buildBattle', 'escapeRoom', 'escapeRace', 'floorLava', 'laserTag', 'kartRace', 'obstacleCourse', 'duelArena', 'deathmatch', 'teamDeathmatch', 'miniGolf', 'freezeTag', 'bombDefuse', 'werewolfNight', 'dodgeball', 'musicalChairs', 'simonSays', 'propHunt', 'tugOfWar', 'quizShow', 'hordeBoss', 'fashionShow', 'roadTrip', 'drawGuess', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall', 'sandcastleContest', 'hairSalon', 'potteryWheel', 'limbo', 'zombieCurling', 'climbingWall', 'lawnMowing', 'zombieVolleyball', 'tightropeWalk', 'cookingContest', 'relayRace', 'fishingDerby', 'hotDogContest', 'pieFight', 'wordScramble', 'jumpRope', 'rpsShowdown', 'sackRace', 'logRolling', 'eggSpoonRace', 'paperBoatRace', 'redLightGreenLight', 'hulaHoop', 'waterBalloonToss', 'stiltRace', 'leapfrogRelay', 'hotAirRace', 'congaLine', 'dunkTank']
 // Its achievement, Globetrotter: a World Map run this long (seconds).
 export const GLOBETROTTER_SECONDS = 600
 

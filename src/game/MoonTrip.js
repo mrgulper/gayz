@@ -169,7 +169,9 @@ export class MoonTrip {
     if (!s.active) return
     if (this.trip) this._fly(dt)
     // Gravity and the sky.
-    s.bm.tryMode.gravityMult = this.on && !this.riding('p1') ? MOON_G : 1
+    // (Deathmatch's Low Gravity has its own.)
+    // (...and the Camp Mayor's Low Gravity, CampMayor.js.)
+    s.bm.tryMode.gravityMult = this.on && !this.riding('p1') ? MOON_G : s.party?.ext?.gravity?.() ?? s.camp?.mayor?.gravity() ?? 1
     this.viewSky('p1', s.bm.camera)
     if (this.built && (this.on || this.onAt(s.couch?.joined && s.couch.p2))) this._suits()
   }

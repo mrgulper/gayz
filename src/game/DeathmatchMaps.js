@@ -3,7 +3,8 @@
 // town streets"). Each map has a name (shown when the round starts and on
 // the minimap), a size, spawn points, an uneven void edge and a build() that
 // puts its blocks. Picked under Game Mode > Deathmatch (settings.dmMap);
-// Small Town when nothing was picked.
+// Small Town when nothing was picked. Custom (a Map Editor save slot as
+// the arena) is DeathmatchCustom.js.
 //
 // Small Town: 81 x 81 blocks (Gaymi picked "about 4x" the old 41 x 41).
 // Two streets cross in the middle (asphalt, yellow lines, crosswalks,
@@ -42,6 +43,15 @@
 //
 // Coordinates are blocks round the arena's middle: x east, z south, y up
 // from the floor (y 0 is the floor, people stand at y 1).
+//
+// Pirate Cove, Space Station, Jungle Temple and Snowy Village (batch 10)
+// live in DeathmatchMapsMore.js (moreMaps(), spread into DM_MAPS); the
+// Factory (moving parts, traps) in DeathmatchFactory.js; the Kart Arena
+// (parked karts, a raised ring track) in DeathmatchKartArena.js.
+
+import { moreMaps } from './DeathmatchMapsMore.js'
+import { factoryMap } from './DeathmatchFactory.js'
+import { kartArenaMap } from './DeathmatchKartArena.js'
 
 // [x, z, height of the floor under them]
 const TOWN_SPAWNS = [
@@ -71,6 +81,628 @@ const DOCKS_SPAWNS = [
   [-43, -25, 0], [-43, 35, 0], [-30, -44, 0], [-30, 44, 0],
   [12, -44, 0], [12, 44, 0], [18, -44, 0], [45, 4, 0],
 ]
+
+// --- Rooftops (2026-11-28, Gaymi picked all four new maps) ---
+// 5 x 5 skyscraper roofs over the void; the gaps between them are crossed
+// on planks, steel beams, wide walkways and glass bridges (glass breaks
+// with one shot - DeathmatchBlocks). Every roof is at floor height so the
+// bots find their way; on the roofs: AC units, water towers you climb, a
+// helipad, a pool, roof gardens, billboards with a catwalk, crates and
+// antennas. The Tower in the middle goes up by its stairs.
+
+const ROOF_C = [-44, -22, 0, 22, 44]
+const ROOF_KINDS = ['ac', 'water', 'garden', 'helipad', 'billboard', 'crates', 'pool', 'antenna']
+// Half the size of roof (i, j): 7 or 8 (the gaps are 5 to 7 wide).
+const roofHalf = (i, j) => ((i * 3 + j * 5) % 3 === 0 ? 8 : 7)
+const ROOF_WALLS = ['lightgrayconcrete', 'grayconcrete', 'brick', 'quartz', 'smoothstone', 'whiteconcrete', 'cyanterracotta', 'stonebricks']
+
+function roofSpawnAt(i, j) {
+  const cx = ROOF_C[i]
+  const cz = ROOF_C[j]
+  const h = roofHalf(i, j)
+  const sx = cx < 0 || (cx === 0 && j % 2 === 0) ? -1 : 1
+  return [cx + sx * (h - 2), cz - h + 2, 0]
+}
+
+const ROOF_SPAWNS = [
+  ...ROOF_C.flatMap((_, i) => ROOF_C.map((__, j) => [i, j])).filter(([i, j]) => i !== 2 || j !== 2).map(([i, j]) => roofSpawnAt(i, j)),
+  // The Tower's roof.
+  [-2, -2, 7],
+]
+
+function buildRooftops(b) {
+  ROOF_C.forEach((cx, i) => {
+    ROOF_C.forEach((cz, j) => {
+      const h = roofHalf(i, j)
+      const wall = ROOF_WALLS[(i * 5 + j * 3) % ROOF_WALLS.length]
+      const kind = i === 2 && j === 2 ? 'tower' : ROOF_KINDS[(i * 5 + j) % ROOF_KINDS.length]
+      roof(b, cx, cz, h, wall, kind)
+    })
+  })
+  // The bridges: along x between every pair of neighbours; along z on
+  // every other column (and the middle one) - the long way round otherwise.
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 5; j++) {
+      roofBridge(b, 'x', ROOF_C[i] + roofHalf(i, j), ROOF_C[i + 1] - roofHalf(i + 1, j), ROOF_C[j], i * 5 + j)
+      if (j % 2 === 0 || i === 1) roofBridge(b, 'z', ROOF_C[i] + roofHalf(j, i), ROOF_C[i + 1] - roofHalf(j, i + 1), ROOF_C[j], i * 7 + j + 3)
+    }
+  }
+}
+
+// A roof (and the top of its building under it, down into the void).
+function roof(b, cx, cz, h, wall, kind) {
+  const x0 = cx - h
+  const z0 = cz - h
+  const n = 2 * h + 1
+  const floor = kind === 'helipad' || kind === 'tower' ? 'grayconcrete' : kind === 'garden' ? 'grass' : 'smoothstone'
+  b.box(x0, z0, n, n, 0, 0, floor)
+  // The building's sides, windows in rows.
+  for (let i = 0; i < n; i++) {
+    for (let k = 0; k < n; k++) {
+      if (i !== 0 && k !== 0 && i !== n - 1 && k !== n - 1) continue
+      const along = i === 0 || i === n - 1 ? k : i
+      for (let y = -1; y >= -6; y--) {
+        const win = y % 2 === 0 && along % 3 !== 0 && along > 0 && along < n - 1
+        b.put(x0 + i, y, z0 + k, win ? (kind === 'pool' ? 'lightbluestainedglass' : 'blackstainedglass') : wall)
+      }
+    }
+  }
+  // A low wall round the edge on most roofs (the bridges make gaps).
+  if (kind !== 'helipad' && kind !== 'garden') {
+    for (let i = 0; i < n; i++) {
+      for (let k = 0; k < n; k++) {
+        if (i !== 0 && k !== 0 && i !== n - 1 && k !== n - 1) continue
+        if ((i + k) % 7 === 3) continue
+        b.put(x0 + i, 1, z0 + k, kind === 'pool' ? 'quartzslab' : slabOf(wall === 'brick' ? 'brick' : 'smoothstone'))
+      }
+    }
+  }
+  if (kind === 'tower') {
+    // The Tower: glass walls, doors on three sides, stairs up the east
+    // side to a roof with a low wall.
+    building(b, { x0: cx - 5, z0: cz - 5, w: 10, d: 10, h: 6, wall: 'quartz', trim: 'chiseledstonebricks', roof: 'smoothstone', floor: 'polisheddiorite', windows: 'lightbluestainedglass', doors: [['n', 4, 2], ['s', 4, 2], ['w', 4, 2]], parapet: { type: 'quartz', gaps: [[cx + 4, cz - 2]] } })
+    stairs(b, cx + 5, cz + 4, 0, -1, 7, 1, 'stonebricks')
+    b.box(cx - 3, cz - 3, 2, 1, 1, 1, 'crate')
+    b.put(cx + 2, 1, cz + 2, 'barrel')
+    b.put(cx - 2, 8, cz + 2, 'redstonelamp')
+    return
+  }
+  if (kind === 'ac') {
+    for (const [dx, dz] of [[-5, -4], [-5, 1], [1, -5]]) {
+      b.box(cx + dx, cz + dz, 3, 2, 1, 1, 'lightgrayconcrete')
+      b.box(cx + dx, cz + dz, 3, 2, 2, 2, 'grayconcrete')
+    }
+    building(b, { x0: cx + 1, z0: cz + 1, w: 4, d: 4, h: 3, wall: 'grayconcrete', roof: 'smoothstone', floor: 'smoothstone', windows: null, doors: [['w', 1, 2]] })
+    for (const dz of [-1, 0]) b.box(cx - 1, cz + dz, 1, 1, 1, 3, 'metal')
+  } else if (kind === 'water') {
+    // A wooden water tank on legs; a ladder up to its top.
+    for (const [dx, dz] of [[-2, -2], [1, -2], [-2, 1], [1, 1]]) b.box(cx + dx, cz + dz, 1, 1, 1, 4, 'sprucelog')
+    b.box(cx - 2, cz - 2, 4, 4, 5, 8, 'spruceplanks')
+    ladder(b, cx - 3, cz - 2, 1, 8)
+    b.box(cx + 3, cz - 5, 2, 2, 1, 2, 'crate')
+  } else if (kind === 'garden') {
+    b.box(cx - 1, cz - h + 1, 3, n - 2, 0, 0, 'dirtpath')
+    tree(b, cx - 4, cz - 3)
+    tree(b, cx + 4, cz + 3)
+    tree(b, cx + 4, cz - 4)
+    bench(b, cx - 5, cz + 3, 3, 'x', 's')
+    hedge(b, cx - h + 1, cx - 2, cz + 5, 99, 99)
+  } else if (kind === 'helipad') {
+    // A white ring with a big H.
+    for (let dx = -6; dx <= 6; dx++) {
+      for (let dz = -6; dz <= 6; dz++) {
+        const r = Math.hypot(dx, dz)
+        if (r > 5 && r <= 6) b.put(cx + dx, 0, cz + dz, 'whiteconcrete')
+        const H = (Math.abs(dx) === 2 && Math.abs(dz) <= 3) || (dz === 0 && Math.abs(dx) <= 2)
+        if (H) b.put(cx + dx, 0, cz + dz, 'yellowconcrete')
+      }
+    }
+    for (const [dx, dz] of [[-h + 1, -h + 1], [h - 1, -h + 1], [-h + 1, h - 1], [h - 1, h - 1]]) b.put(cx + dx, 1, cz + dz, 'redstonelamp')
+  } else if (kind === 'billboard') {
+    // A billboard on two posts with a catwalk under it: up the ladder, or
+    // jump from the pad.
+    b.box(cx - 4, cz, 1, 1, 1, 8, 'metal')
+    b.box(cx + 4, cz, 1, 1, 1, 8, 'metal')
+    b.box(cx - 3, cz, 7, 1, 5, 8, (x, z, y) => (y === 5 || y === 8 ? 'whiteconcrete' : (x + y) % 4 < 2 ? 'redwool' : 'yellowwool'))
+    b.box(cx - 4, cz + 1, 9, 1, 4, 4, 'metal')
+    b.box(cx - 5, cz, 1, 1, 1, 4, 'metal')
+    ladder(b, cx - 5, cz + 1, 1, 4)
+    b.put(cx + 1, 1, cz + 2, 'jumppad')
+    b.box(cx - 2, cz - 4, 2, 2, 1, 1, 'crate')
+  } else if (kind === 'crates') {
+    for (let dx = -4; dx <= 4; dx += 3) {
+      for (let dz = -4; dz <= 4; dz += 4) {
+        const tall = 1 + Math.floor(hash(cx + dx, cz + dz) * 3)
+        b.box(cx + dx, cz + dz, 2, 1, 1, tall, (hash(dx, dz) > 0.5 ? 'crate' : 'barrel'))
+      }
+    }
+  } else if (kind === 'pool') {
+    // A rooftop pool (1 deep), loungers along one side.
+    b.box(cx - 4, cz - 3, 9, 6, -1, -1, 'cyanconcrete')
+    b.box(cx - 4, cz - 3, 9, 6, 0, 0, 'water')
+    bench(b, cx - 4, cz + 5, 9, 'x', 's', 'oakplanks')
+    b.put(cx + 5, 1, cz + 4, 'whitewool')
+  } else if (kind === 'antenna') {
+    b.box(cx, cz, 1, 1, 1, 10, 'metal')
+    b.put(cx, 11, cz, 'redstonelamp')
+    b.box(cx - 4, cz + 2, 2, 2, 1, 2, 'whiteconcrete')
+    b.box(cx + 3, cz - 4, 3, 2, 1, 2, 'lightgrayconcrete')
+  }
+}
+
+// A bridge from a to c (along `axis`, at `at` across it): its look
+// picked by n.
+function roofBridge(b, axis, a, c, at, n) {
+  const look = ['plank', 'beam', 'wide', 'plank', 'glass', 'wide', 'beam'][n % 7]
+  const width = look === 'beam' ? 1 : look === 'wide' ? 3 : 2
+  const type = look === 'beam' ? 'metal' : look === 'glass' ? 'glass' : look === 'wide' ? 'polishedandesite' : 'spruceplanks'
+  // Across: somewhere along the roofs' sides (a little off the middle).
+  const off = Math.round((hash(n, a) - 0.5) * 6)
+  for (let u = a - 1; u <= c + 1; u++) {
+    for (let k = 0; k < width; k++) {
+      const v = at + off + k
+      const [x, z] = axis === 'x' ? [u, v] : [v, u]
+      const onRoof = u <= a || u >= c
+      if (!onRoof) b.put(x, 0, z, type)
+      b.put(x, 1, z, 'air')
+      b.put(x, 2, z, 'air')
+    }
+  }
+}
+
+// --- Supermarket ---
+// A big store in the middle: rows of shelves make tight lanes, fridges
+// along the back, crates of fruit, checkouts by the doors and a glass
+// office up the stairs looking out over it all; skylights and a roof you
+// climb onto. Round it a parking lot with cars, a loading dock with
+// containers and trucks, and a garden centre.
+
+const MARKET_SPAWNS = [
+  [-18, -6, 0], [-12, 6, 0], [12, -6, 0], [6, 6, 0], [-21, -16, 4], [22, 0, 0], [-6, -8, 0], [18, 18, 0],
+  [0, 38, 0], [-20, 36, 0], [20, 36, 0], [-34, 6, 0], [44, -8, 0], [0, -40, 0], [-40, -40, 0], [40, -40, 0],
+  [-44, 40, 0], [44, 44, 0], [-10, -10, 9], [10, 10, 9], [-30, 48, 0], [30, -48, 0],
+]
+
+function buildSupermarket(b) {
+  const H = 61
+  // Outside: a parking lot with painted bays, a sidewalk round the store.
+  b.box(-H, -H, 2 * H + 1, 2 * H + 1, 0, 0, (x, z) => {
+    if (x >= -32 && x <= 32 && z >= -24 && z <= 23) return 'smoothstone'
+    if (x >= 34 && x <= 52 && z >= -16 && z <= 20) return 'grass'
+    // Bay lines: south of the store across, west of it along.
+    if (((z >= 27 && z <= 32) || (z >= 40 && z <= 45)) && (x + 60) % 5 === 0) return 'whiteconcrete'
+    if (x >= -48 && x <= -38 && Math.abs(z) <= 16 && (z + 60) % 4 === 3) return 'whiteconcrete'
+    return 'asphalt'
+  })
+  building(b, {
+    x0: -30, z0: -22, w: 61, d: 44, h: 8, wall: 'whiteconcrete', trim: 'redconcrete',
+    roof: (x, z) => ((x + 30) % 10 >= 4 && (x + 30) % 10 <= 5 && (z + 22) % 10 >= 4 && (z + 22) % 10 <= 5 ? 'glass' : 'smoothstone'),
+    floor: (x, z) => ((x + z) % 2 === 0 ? 'whiteconcrete' : 'lightgrayconcrete'),
+    windows: 'glass',
+    doors: [['s', 27, 7, 4], ['w', 20, 3, 3], ['e', 20, 3, 3], ['n', 10, 4, 4], ['n', 46, 4, 4]],
+    parapet: { type: 'redconcrete', gaps: [[24, -22], [-24, -22]] },
+  })
+  // The sign over the doors.
+  for (let x = -8; x <= 8; x++) b.put(x, 6, 22, x % 2 ? 'redconcrete' : 'yellowconcrete')
+  // Ladders up the back to the roof.
+  ladder(b, 24, -23, 1, 9)
+  ladder(b, -24, -23, 1, 9)
+  // Shelves: two wide, three high, full of things; a gap across the middle.
+  const goods = ['redwool', 'yellowwool', 'bluewool', 'greenwool', 'orangewool', 'purplewool', 'whitewool', 'pinkwool', 'cyanwool', 'limewool']
+  for (let x = -22; x <= 14; x += 6) {
+    for (let z = -12; z <= 12; z++) {
+      if (z === -1 || z === 0) continue
+      for (let k = 0; k < 2; k++) {
+        const end = z === -12 || z === 12 || z === -2 || z === 1
+        for (let y = 1; y <= 3; y++) b.put(x + k, y, z, end ? 'redconcrete' : y === 3 ? 'spruceplanks' : goods[Math.floor(hash(x + k + y * 7, z) * goods.length)])
+      }
+    }
+  }
+  // Fridges along the back wall: glass doors, white cases.
+  b.box(-14, -21, 29, 1, 1, 3, 'whiteconcrete')
+  b.box(-14, -20, 29, 1, 1, 3, (x, z, y) => (y === 3 ? 'whiteconcrete' : 'lightbluestainedglass'))
+  // Fruit and vegetables: crates with a pile on top.
+  const fruit = ['melon', 'pumpkin', 'haybale', 'redwool', 'limewool']
+  for (let x = 20; x <= 28; x += 4) {
+    for (let z = -14; z <= 10; z += 4) {
+      b.box(x, z, 2, 2, 1, 1, 'crate')
+      b.box(x, z, 2, 2, 2, 2, fruit[Math.floor(hash(x, z) * fruit.length)])
+    }
+  }
+  // Checkouts: counters with a belt and a till, by the front doors.
+  for (let x = -22; x <= 14; x += 6) {
+    if (x === -4) continue
+    b.box(x, 14, 1, 4, 1, 1, 'quartz')
+    b.box(x, 14, 1, 3, 2, 2, 'blackconcrete')
+    b.put(x, 2, 17, 'lightgrayconcrete')
+  }
+  // Carts parked by the doors.
+  for (let x = -12; x <= -8; x++) b.put(x, 1, 19, 'oakfence')
+  for (let x = 8; x <= 12; x++) b.put(x, 1, 19, 'oakfence')
+  // The office up the stairs in the north-west corner: a floor at 4,
+  // glass round its open sides, a desk and bookshelves.
+  b.box(-29, -21, 17, 8, 4, 4, 'spruceplanks')
+  for (let x = -29; x <= -13; x++) {
+    if (x === -14 || x === -13) continue
+    for (let y = 5; y <= 7; y++) b.put(x, y, -14, 'glass')
+  }
+  for (let z = -21; z <= -15; z++) for (let y = 5; y <= 7; y++) b.put(-13, y, z, 'glass')
+  stairs(b, -14, -9, 0, -1, 5, 2, 'spruceplanks')
+  b.box(-26, -18, 3, 1, 5, 5, 'spruceplanks')
+  b.put(-25, 6, -18, 'lightgrayconcrete')
+  b.box(-29, -20, 1, 5, 5, 7, 'bookshelf')
+  b.put(-20, 5, -20, 'craftingtable')
+  // Under the office: the storeroom, boxes stacked up.
+  b.box(-28, -20, 2, 2, 1, 2, 'crate')
+  b.box(-22, -19, 2, 1, 1, 3, 'crate')
+
+  // --- outside ---
+  // Parked cars in the bays south of the store.
+  const colors = ['redconcrete', 'blueconcrete', 'whiteconcrete', 'blackconcrete', 'yellowconcrete', 'greenconcrete']
+  for (let x = -50; x <= 45; x += 5) {
+    for (const z of [28, 41]) {
+      if (hash(x, z) < 0.45 || Math.abs(x) <= 6) continue
+      car(b, x + 2, z, 'z', colors[Math.floor(hash(z, x) * colors.length)])
+    }
+  }
+  // Cart corrals and lamp posts in the lot.
+  for (const x of [-30, 0, 30]) {
+    lamp(b, x, 35)
+    for (let k = 0; k < 4; k++) b.put(x + 3 + k, 1, 37, 'oakfence')
+  }
+  for (const x of [-15, 15]) lamp(b, x, 48)
+  // West: more bays, a recycling corner.
+  for (let z = -14; z <= 14; z += 4) if (hash(-40, z) > 0.4) car(b, -45, z, 'x', colors[Math.floor(hash(z, -45) * colors.length)])
+  for (const [z, c] of [[-20, 'greenconcrete'], [-17, 'blueconcrete'], [-14, 'yellowconcrete']]) b.box(-52, z, 2, 2, 1, 2, c)
+  lamp(b, -38, 0)
+  // North: the loading dock - a raised bay at each door, trucks backed
+  // up to it, containers and pallets in the yard.
+  b.box(-22, -25, 9, 2, 1, 1, 'smoothstone')
+  b.box(14, -25, 9, 2, 1, 1, 'smoothstone')
+  steps(b, -13, -24, 1, 0, 1, 2, 'smoothstone')
+  steps(b, 23, -24, 1, 0, 1, 2, 'smoothstone')
+  for (const x of [-20, 16]) {
+    b.box(x, -33, 3, 7, 1, 3, (sx, sz, y) => (y === 3 ? 'whiteconcrete' : 'lightgrayconcrete'))
+    b.box(x, -36, 3, 3, 1, 2, (sx, sz, y) => (sz === -36 && y === 2 ? 'blackstainedglass' : 'redconcrete'))
+  }
+  container(b, -40, -32, 1, 'blueconcrete')
+  container(b, -40, -36, 1, 'orangeconcrete')
+  container(b, -40, -36, 4, 'greenconcrete')
+  container(b, 32, -32, 1, 'redconcrete')
+  container(b, 34, -44, 1, 'cyanconcrete')
+  for (const [x, z] of [[-6, -32], [-2, -36], [4, -30], [8, -38], [-28, -46], [24, -46]]) {
+    b.box(x, z, 2, 2, 1, 1, 'spruceslab')
+    if (hash(x, z) > 0.4) b.box(x, z, 2, 2, 1, 2, 'crate')
+  }
+  // Dumpsters by the back wall.
+  b.box(-4, -25, 3, 2, 1, 2, 'greenconcrete')
+  b.box(4, -25, 3, 2, 1, 2, 'greenconcrete')
+  // East: the garden centre - a fence round it, a greenhouse, trees in
+  // rows, hay bales and bags of soil.
+  for (let x = 34; x <= 52; x++) {
+    for (const z of [-16, 20]) if (x !== 42 && x !== 43) b.put(x, 1, z, 'oakfence')
+  }
+  for (let z = -16; z <= 20; z++) if (z < -2 || z > 0) b.put(34, 1, z, 'oakfence')
+  building(b, { x0: 38, z0: -14, w: 10, d: 8, h: 4, wall: 'glass', trim: 'whiteconcrete', roof: 'glass', floor: 'dirt', windows: null, doors: [['w', 3, 2]] })
+  b.box(40, -11, 5, 1, 1, 1, 'leaves')
+  for (const [x, z] of [[39, 4], [45, 4], [39, 12], [45, 12], [50, 8]]) tree(b, x, z)
+  for (const [x, z] of [[37, -2], [49, -2], [48, 17]]) b.box(x, z, 2, 1, 1, 1, 'haybale')
+  hedge(b, 36, 50, 9, 42, 43)
+}
+
+// --- Castle ---
+// A stone castle: a moat round its walls, bridges to the south and north
+// gates, walls you walk along (stairs up the inside), a tower on every
+// corner (a ladder up through it) and the keep in the middle, two floors
+// and a roof. In the courtyard a well, stables, training dummies and
+// targets; outside a village with market stalls, a farm and a barn, tents
+// and woods.
+
+const CASTLE_SPAWNS = [
+  [-10, 16, 0], [12, -16, 0], [-16, -6, 0], [16, 4, 0], [4, 12, 0], [-5, -14, 0],
+  [-10, 23, 6], [10, -23, 6], [0, 0, 11], [-4, -4, 5],
+  [0, 40, 0], [3, -40, 0], [-40, 0, 0], [40, 0, 0], [-42, 42, 0], [40, -40, 0], [40, 40, 0], [-40, -40, 0],
+  [-20, 46, 0], [20, -46, 0], [46, 20, 0], [-46, -20, 0],
+]
+
+function buildCastle(b) {
+  const H = 61
+  b.box(-H, -H, 2 * H + 1, 2 * H + 1, 0, 0, (x, z) => {
+    const m = Math.max(Math.abs(x), Math.abs(z))
+    if (m <= 22) return hash(x, z) > 0.7 ? 'cobblestone' : 'gravel'
+    if (m === 27 || m === 28) return Math.abs(x) <= 2 ? 'spruceplanks' : 'water'
+    if (Math.abs(x) <= 2 && m > 28) return 'dirtpath'
+    const r = hash(x * 3, z * 7)
+    return r > 0.93 ? 'coarsedirt' : r > 0.88 ? 'podzol' : 'grass'
+  })
+  // The moat's bed (it's 1 deep: wade out and climb up).
+  for (let x = -28; x <= 28; x++) {
+    for (let z = -28; z <= 28; z++) {
+      const m = Math.max(Math.abs(x), Math.abs(z))
+      if (m >= 27) b.put(x, -1, z, 'stone')
+    }
+  }
+  // The bridges' rails.
+  for (const z of [27, 28, -27, -28]) {
+    b.put(-2, 1, z, 'oakfence')
+    b.put(2, 1, z, 'oakfence')
+  }
+  // The curtain wall, 2 thick and 6 high, battlements on the outside.
+  const wallBlock = (x, z, y) => {
+    const r = hash(x + y * 13, z)
+    return r > 0.9 ? 'mossystonebricks' : r > 0.82 ? 'crackedstonebricks' : 'stonebricks'
+  }
+  for (let x = -24; x <= 24; x++) {
+    for (let z = -24; z <= 24; z++) {
+      const m = Math.max(Math.abs(x), Math.abs(z))
+      if (m < 23) continue
+      for (let y = 1; y <= 6; y++) b.put(x, y, z, wallBlock(x, z, y))
+      if (m === 24 && (x + z) % 2 === 0) b.put(x, 7, z, 'stonebricks')
+    }
+  }
+  // The gates: an opening 5 wide, the portcullis bars hanging over it;
+  // a wider gatehouse on each side.
+  for (const sz of [1, -1]) {
+    b.box(-2, sz > 0 ? 23 : -24, 5, 2, 1, 3, 'air')
+    for (let x = -2; x <= 2; x++) b.put(x, 4, 24 * sz, 'oakfence')
+    for (const sx of [-1, 1]) {
+      const x0 = sx > 0 ? 3 : -7
+      const z0 = sz > 0 ? 21 : -26
+      b.box(x0, z0, 5, 6, 1, 6, wallBlock)
+      for (let x = x0; x < x0 + 5; x++) {
+        for (let z = z0; z < z0 + 6; z++) {
+          const rim = x === x0 || x === x0 + 4 || z === z0 || z === z0 + 5
+          if (rim && (x + z) % 2 === 0) b.put(x, 7, z, 'stonebricks')
+        }
+      }
+    }
+  }
+  // Corner towers: hollow, a door from the courtyard, a floor at the wall
+  // walk (openings onto it both ways) and a ladder on up to the roof.
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      const x0 = sx > 0 ? 20 : -26
+      const z0 = sz > 0 ? 20 : -26
+      b.box(x0 + 1, z0 + 1, 5, 5, 1, 9, 'air')
+      building(b, { x0, z0, w: 7, d: 7, h: 9, wall: 'stonebricks', trim: 'chiseledstonebricks', roof: 'stonebricks', floor: 'cobblestone', windows: 'open', doors: [[sx > 0 ? 'w' : 'e', sz > 0 ? 1 : 4, 2]], parapet: { type: 'stonebricks' } })
+      b.box(x0 + 1, z0 + 1, 5, 5, 6, 6, 'spruceplanks')
+      // Onto the walk: the walls' openings at 7-8.
+      const wx = sx > 0 ? x0 : x0 + 6
+      const wz = sz > 0 ? z0 : z0 + 6
+      for (let k = 0; k < 2; k++) {
+        for (const y of [7, 8]) {
+          b.put(wx, y, z0 + (sz > 0 ? 3 : 2) + k, 'air')
+          b.put(x0 + (sx > 0 ? 3 : 2) + k, y, wz, 'air')
+        }
+      }
+      // The ladder: in the corner towards the courtyard, through the floor
+      // and the roof.
+      const lx = sx > 0 ? x0 + 1 : x0 + 5
+      const lz = sz > 0 ? z0 + 1 : z0 + 5
+      ladder(b, lx, lz, 1, 10)
+    }
+  }
+  // Stairs up the inside of the walls to the walk.
+  stairs(b, -16, 21, 1, 0, 6, 2, 'stonebricks')
+  stairs(b, 16, -22, -1, 0, 6, 2, 'stonebricks')
+  stairs(b, -22, 16, 0, -1, 6, 2, 'stonebricks')
+  stairs(b, 21, -16, 0, 1, 6, 2, 'stonebricks')
+
+  // The keep: two floors and a roof with battlements.
+  building(b, { x0: -7, z0: -7, w: 15, d: 15, h: 10, wall: 'stonebricks', trim: 'chiseledstonebricks', roof: 'stonebricks', floor: 'darkoakplanks', windows: 'open', doors: [['s', 6, 3, 3], ['n', 6, 3, 3]], parapet: { type: 'stonebricks' } })
+  b.box(-6, -6, 13, 13, 5, 5, 'darkoakplanks')
+  b.box(-5, 1, 2, 4, 5, 5, 'air')
+  stairs(b, -5, 4, 0, -1, 5, 2, 'oakplanks')
+  ladder(b, -6, -6, 6, 11)
+  // A red carpet to the throne.
+  for (let z = -5; z <= 6; z++) b.put(0, 0, z, 'redwool')
+  b.put(0, 1, -5, 'gold')
+  b.box(-1, -6, 3, 1, 1, 3, 'chiseledstonebricks')
+  for (const x of [-4, 4]) b.box(x, -2, 1, 1, 1, 3, 'darkoaklog')
+  // Banners on the keep.
+  for (const [x, z] of [[-3, 8], [3, 8]]) b.box(x, z, 1, 1, 6, 9, 'redwool')
+
+  // --- the courtyard ---
+  // The well.
+  for (let dx = -1; dx <= 1; dx++) {
+    for (let dz = -1; dz <= 1; dz++) b.put(-14 + dx, dx || dz ? 1 : 0, 10 + dz, dx || dz ? 'cobblestone' : 'water')
+  }
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.box(-14 + dx, 10 + dz, 1, 1, 2, 3, 'oakfence')
+  b.box(-15, 9, 3, 3, 4, 4, 'spruceslab')
+  // The stables: a pen, a roof over the back, hay.
+  for (let x = 10; x <= 19; x++) b.put(x, 1, 8, 'oakfence')
+  for (let z = 8; z <= 16; z++) b.put(19, 1, z, 'oakfence')
+  b.box(10, 13, 10, 4, 4, 4, 'spruceslab')
+  for (const x of [10, 14, 18]) b.box(x, 16, 1, 1, 1, 3, 'sprucelog')
+  b.box(12, 15, 2, 1, 1, 1, 'haybale')
+  b.put(16, 1, 14, 'haybale')
+  // Training dummies and targets.
+  for (const [x, z] of [[-15, -12], [-12, -15], [-18, -9]]) {
+    b.put(x, 1, z, 'haybale')
+    b.put(x, 2, z, 'jackolantern')
+  }
+  for (let x = 8; x <= 17; x += 3) b.box(x, -20, 1, 1, 1, 2, 'target')
+  // The smithy: a furnace, a table, a roof.
+  b.box(-19, -20, 4, 1, 1, 2, 'cobblestone')
+  b.put(-18, 1, -19, 'furnace')
+  b.put(-16, 1, -19, 'craftingtable')
+  b.box(-19, -20, 5, 3, 3, 3, 'spruceslab')
+
+  // --- outside the walls ---
+  // Market stalls by the south road.
+  for (const [x, z, c] of [[-16, 34, 'redwool'], [-10, 34, 'bluewool'], [7, 34, 'yellowwool'], [13, 34, 'greenwool']]) {
+    for (const [dx, dz] of [[0, 0], [3, 0], [0, 3], [3, 3]]) b.box(x + dx, z + dz, 1, 1, 1, 2, 'oakfence')
+    b.box(x, z, 4, 4, 3, 3, (sx) => ((sx - x) % 2 ? c : 'whitewool'))
+    b.box(x, z, 4, 1, 1, 1, 'spruceplanks')
+  }
+  // A farm in the north-west: crop rows, a barn with a pitched roof.
+  for (let x = -50; x <= -34; x++) for (let z = -50; z <= -36; z++) if ((z + 60) % 3 === 0) b.put(x, 1, z, hash(x, z) > 0.8 ? 'pumpkin' : 'haybale')
+  building(b, { x0: -50, z0: -32, w: 10, d: 7, h: 4, wall: 'redterracotta', trim: 'sprucelog', roof: 'spruceplanks', floor: 'dirt', windows: 'open', doors: [['e', 2, 3, 3]] })
+  gable(b, { x0: -50, z0: -32, w: 10, d: 7, h: 4, type: 'spruceplanks', end: 'redterracotta' })
+  // Tents and a palisade in the south-east camp.
+  tent(b, 34, 34)
+  tent(b, 42, 34)
+  tent(b, 34, 44)
+  for (let x = 32; x <= 52; x++) if (x % 6) b.box(x, 31, 1, 1, 1, 3, 'sprucelog')
+  b.box(45, 45, 2, 2, 1, 1, 'barrel')
+  b.box(41, 46, 1, 1, 1, 1, 'crate')
+  // The north-east: a jousting field, fenced, targets at both ends.
+  for (let x = 32; x <= 50; x++) {
+    b.put(x, 1, -34, 'oakfence')
+    b.put(x, 1, -46, 'oakfence')
+  }
+  b.box(34, -42, 1, 1, 1, 2, 'target')
+  b.box(48, -38, 1, 1, 1, 2, 'target')
+  // Woods round the outside.
+  for (let x = -52; x <= 52; x += 4) {
+    for (let z = -52; z <= 52; z += 4) {
+      const m = Math.max(Math.abs(x), Math.abs(z))
+      if (m < 33 || Math.abs(x) <= 5 || Math.abs(z) <= 5) continue
+      const r = hash(x * 7, z * 3)
+      if (r > 0.88 && !(x < -32 && z < -28) && !(x > 30 && z > 30) && !(x > 30 && z < -32) && !(z > 31 && z < 40 && Math.abs(x) < 20)) {
+        if (r > 0.94) pine(b, x, z)
+        else tree(b, x, z)
+      }
+    }
+  }
+}
+
+// --- Floating Islands ---
+// Islands of grass and rock hanging over the void: the temple island in
+// the middle (a platform up a ladder over it, a Jump Pad too), a ring of
+// eight round it and eight smaller ones further out. Rope, stone and
+// glass bridges join them - break one (DeathmatchBlocks) and the others
+// have to go the long way round.
+
+const ISLE_THEMES = ['forest', 'pond', 'ruin', 'camp', 'crystal', 'farm', 'rocks', 'garden']
+const ISLES = [
+  [0, 0, 11, 'temple'],
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.round(27 * Math.cos((k * Math.PI) / 4)), Math.round(27 * Math.sin((k * Math.PI) / 4)), k % 2 ? 6 : 7, ISLE_THEMES[k]]),
+  ...[0, 1, 2, 3, 4, 5, 6, 7].map((k) => [Math.round(46 * Math.cos(((k + 0.5) * Math.PI) / 4)), Math.round(46 * Math.sin(((k + 0.5) * Math.PI) / 4)), k % 2 ? 5 : 6, ISLE_THEMES[(k + 3) % 8]]),
+]
+
+// A spawn on island i: on its edge, on the side away from the middle
+// (the middle island: south of the temple).
+function isleSpawn(i) {
+  const [cx, cz, r] = ISLES[i]
+  if (!i) return [0, 8, 0]
+  const d = Math.hypot(cx, cz)
+  const ux = -cz / d
+  const uz = cx / d
+  return [Math.round(cx + ux * (r - 2)), Math.round(cz + uz * (r - 2)), 0]
+}
+
+const ISLE_SPAWNS = [...ISLES.map((_, i) => isleSpawn(i)), [-2, -2, 4]]
+
+function buildIslands(b) {
+  const land = new Set()
+  for (const [cx, cz, r, theme] of ISLES) island(b, cx, cz, r, theme, land)
+  // The bridges: the middle to every other inner island, the inner ring
+  // all the way round, each outer island to one or two inner ones.
+  const bridges = []
+  for (let k = 0; k < 8; k++) {
+    if (k % 2 === 0) bridges.push([0, 1 + k])
+    bridges.push([1 + k, 1 + ((k + 1) % 8)])
+    bridges.push([9 + k, 1 + k])
+    if (k % 2 === 0) bridges.push([9 + k, 1 + ((k + 1) % 8)])
+  }
+  bridges.forEach(([a, c], n) => isleBridge(b, ISLES[a], ISLES[c], n, land))
+}
+
+function island(b, cx, cz, r, theme, land) {
+  // The top (grass, sand round a pond, stone round the temple) and the
+  // rock hanging under it, deepest in the middle.
+  for (let dx = -r - 1; dx <= r + 1; dx++) {
+    for (let dz = -r - 1; dz <= r + 1; dz++) {
+      const a = Math.atan2(dz, dx)
+      const d = Math.hypot(dx, dz)
+      const edge = r + 0.7 * Math.sin(3 * a + cx) + 0.4 * Math.sin(5 * a + cz)
+      if (d > edge) continue
+      const x = cx + dx
+      const z = cz + dz
+      land.add(`${x},${z}`)
+      const top = theme === 'temple' ? (d <= 5 ? (hash(x, z) > 0.3 ? 'quartz' : 'polisheddiorite') : 'grass') : theme === 'pond' ? (d <= r - 3 ? 'water' : d <= r - 2 ? 'sand' : 'grass') : theme === 'rocks' ? (hash(x, z) > 0.5 ? 'stone' : 'grass') : 'grass'
+      b.put(x, 0, z, top)
+      const deep = 1 + Math.round((1 - (d / edge) ** 2) * Math.min(8, r * 0.8))
+      for (let y = -1; y >= -deep; y--) {
+        const h = hash(x + y * 11, z)
+        b.put(x, y, z, y === -1 ? (theme === 'pond' && d <= r - 3 ? 'sand' : 'dirt') : y === -deep && h > 0.5 ? 'mossycobblestone' : h > 0.8 ? 'andesite' : h > 0.7 ? 'cobblestone' : 'stone')
+      }
+    }
+  }
+  if (theme === 'temple') {
+    // Broken pillars in a ring, a column holding up a floating platform
+    // (ladder up it, a Jump Pad by it).
+    for (let k = 0; k < 8; k++) {
+      const a = (k * Math.PI) / 4 + Math.PI / 8
+      const x = Math.round(cx + 8 * Math.cos(a))
+      const z = Math.round(cz + 8 * Math.sin(a))
+      b.box(x, z, 1, 1, 1, 2 + Math.floor(hash(k, 3) * 4), 'quartz')
+    }
+    b.box(cx - 1, cz - 1, 3, 3, 1, 3, 'chiseledstonebricks')
+    b.box(cx - 3, cz - 3, 7, 7, 4, 4, (x, z) => (Math.abs(x - cx) === 3 || Math.abs(z - cz) === 3 ? 'quartz' : 'stonebricks'))
+    ladder(b, cx + 2, cz, 1, 4)
+    b.put(cx, 5, cz, 'glowstone')
+    b.put(cx - 4, 1, cz, 'jumppad')
+    for (const [x, z] of [[cx - 6, cz - 4], [cx + 5, cz + 5]]) b.box(x, z, 2, 1, 1, 1, 'stonebrickslab')
+  } else if (theme === 'forest') {
+    tree(b, cx - 2, cz - 2)
+    pine(b, cx + 2, cz + 1)
+    tree(b, cx - 1, cz + 3)
+  } else if (theme === 'pond') {
+    for (const [dx, dz] of [[r - 2, 0], [-(r - 2), 0]]) b.put(cx + dx, 1, cz + dz, 'leaves')
+  } else if (theme === 'ruin') {
+    for (let k = -3; k <= 2; k++) b.box(cx + k, cz - 2, 1, 1, 1, 1 + Math.floor(hash(k, cz) * 3), hash(k, cx) > 0.5 ? 'mossycobblestone' : 'cobblestone')
+    for (let k = -1; k <= 2; k++) b.box(cx - 3, cz + k, 1, 1, 1, 1 + Math.floor(hash(cx, k) * 3), 'stonebricks')
+  } else if (theme === 'camp') {
+    tent(b, cx - 2, cz - 3, 4)
+    b.box(cx + 3, cz - 1, 1, 2, 1, 1, 'crate')
+    b.put(cx + 3, 1, cz + 2, 'barrel')
+  } else if (theme === 'crystal') {
+    for (const [dx, dz, h] of [[0, 0, 5], [1, 1, 3], [-1, 1, 2], [1, -2, 4], [-2, -1, 3]]) b.box(cx + dx, cz + dz, 1, 1, 1, h, (dx + dz) % 2 ? 'bluestainedglass' : 'lightbluestainedglass')
+    b.put(cx - 1, 1, cz - 1, 'sealantern')
+  } else if (theme === 'farm') {
+    for (let dx = -3; dx <= 3; dx++) for (const dz of [-2, 0, 2]) if (hash(dx, dz + cz) > 0.35) b.put(cx + dx, 1, cz + dz, dx % 3 ? 'haybale' : 'pumpkin')
+  } else if (theme === 'rocks') {
+    // A lookout: a little stone tower, a ladder up the side.
+    b.box(cx - 1, cz - 1, 3, 3, 1, 3, 'cobblestone')
+    ladder(b, cx + 2, cz, 1, 3)
+    b.box(cx - 3, cz + 2, 2, 2, 1, 1, 'stone')
+  } else if (theme === 'garden') {
+    for (let dx = -3; dx <= 3; dx++) if (dx) b.put(cx + dx, 1, cz - 2, 'leaves')
+    bench(b, cx - 1, cz + 1, 3, 'x', 's')
+    tree(b, cx + 3, cz + 2, 'oaklog', 'leaves')
+  }
+}
+
+// A bridge from island a to island c, 2 wide (stone ones 3), over the
+// void where there's no land under it.
+function isleBridge(b, a, c, n, land) {
+  const look = ['rope', 'stone', 'rope', 'glass', 'rope', 'stone'][n % 6]
+  const width = look === 'stone' ? 3 : 2
+  const type = look === 'stone' ? 'stonebricks' : look === 'glass' ? 'lightbluestainedglass' : 'spruceplanks'
+  const dx = c[0] - a[0]
+  const dz = c[1] - a[1]
+  const d = Math.hypot(dx, dz)
+  const ux = dx / d
+  const uz = dz / d
+  const done = new Set()
+  for (let t = 0; t <= d; t += 0.25) {
+    for (let k = 0; k < width; k++) {
+      const o = k - (width - 1) / 2
+      const x = Math.round(a[0] + ux * t - uz * o)
+      const z = Math.round(a[1] + uz * t + ux * o)
+      const key = `${x},${z}`
+      if (done.has(key)) continue
+      done.add(key)
+      if (land.has(key)) continue
+      // Rope bridges: a darker plank every few.
+      b.put(x, 0, z, look === 'rope' && Math.round(t) % 4 === 0 ? 'darkoakplanks' : type)
+      b.put(x, 1, z, 'air')
+      b.put(x, 2, z, 'air')
+    }
+  }
+}
 
 export const DM_MAPS = {
   smallTown: {
@@ -133,6 +765,88 @@ export const DM_MAPS = {
     },
     build: buildDocks,
   },
+  // The four new maps (2026-11-28).
+  rooftops: {
+    key: 'dmMapRooftops',
+    half: 60,
+    wallH: 12,
+    spawns: ROOF_SPAWNS,
+    teamSpawns: {
+      r: ROOF_SPAWNS.filter(([x]) => x < 0),
+      b: ROOF_SPAWNS.filter(([x]) => x > 0),
+    },
+    // The roofs' corners (where the spawns are).
+    waypoints: ROOF_SPAWNS.slice(0, 12).map(([x, z]) => [x, z]),
+    edge: {
+      base: 3,
+      max: 8,
+      waves: [[2, 3, 1.3], [1.5, 5, 2.8], [1, 7, 0.6]],
+      corner: 104,
+    },
+    build: buildRooftops,
+  },
+  supermarket: {
+    key: 'dmMapSupermarket',
+    half: 60,
+    wallH: 12,
+    spawns: MARKET_SPAWNS,
+    teamSpawns: {
+      r: MARKET_SPAWNS.filter(([x]) => x < 0),
+      b: MARKET_SPAWNS.filter(([x]) => x > 0),
+    },
+    // The lanes, the doors and the lot.
+    waypoints: [[-19, -1], [-7, 0], [5, -1], [17, 0], [0, 19], [0, 36], [-34, 6], [34, 0], [0, -40], [-40, -40], [40, 36], [-40, 36]],
+    edge: {
+      base: 3,
+      max: 8,
+      waves: [[3, 2, 0.8], [2, 5, 2.6], [1, 7, 1.4]],
+      corner: 102,
+    },
+    build: buildSupermarket,
+  },
+  castle: {
+    key: 'dmMapCastle',
+    half: 60,
+    wallH: 12,
+    spawns: CASTLE_SPAWNS,
+    teamSpawns: {
+      r: CASTLE_SPAWNS.filter(([x]) => x < 0),
+      b: CASTLE_SPAWNS.filter(([x]) => x > 0),
+    },
+    // The courtyard, the gates, the roads outside.
+    waypoints: [[-12, 0], [12, 0], [0, 15], [0, -15], [0, 26], [0, -26], [0, 40], [0, -40], [-40, 0], [40, 0], [-30, 30], [30, -30]],
+    edge: {
+      base: 3,
+      max: 8,
+      waves: [[2.5, 3, 0.4], [2, 5, 1.7], [1, 7, 3]],
+      corner: 102,
+    },
+    build: buildCastle,
+  },
+  islands: {
+    key: 'dmMapIslands',
+    half: 60,
+    wallH: 12,
+    spawns: ISLE_SPAWNS,
+    teamSpawns: {
+      r: ISLE_SPAWNS.filter(([x]) => x < 0),
+      b: ISLE_SPAWNS.filter(([x]) => x > 0),
+    },
+    // The islands' middles.
+    waypoints: ISLES.slice(0, 13).map(([x, z]) => [x, z + 1]),
+    edge: {
+      base: 3,
+      max: 8,
+      waves: [[2, 3, 2.2], [1.5, 5, 0.9], [1, 7, 1.8]],
+      corner: 104,
+    },
+    build: buildIslands,
+  },
+  ...moreMaps(),
+  // Moving parts and traps (2026-11-29, DeathmatchFactory.js).
+  ...factoryMap(),
+  // Parked karts, a raised ring track (2026-11-29, DeathmatchKartArena.js).
+  ...kartArenaMap(),
 }
 
 export const DM_MAP_IDS = Object.keys(DM_MAPS)
@@ -146,7 +860,7 @@ export function dmMapId(v) {
 // --- the uneven edge ---
 
 // A steady 0..1 number for a cell (the same every time and on every screen).
-function hash(x, z) {
+export function hash(x, z) {
   let h = Math.imul(x | 0, 374761393) + Math.imul(z | 0, 668265263)
   h = Math.imul(h ^ (h >>> 13), 1274126177)
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296
@@ -237,7 +951,7 @@ export function buildEdge(map, b) {
 // doors: [side, offset along that side, width, height?]; sides n (low z),
 // s (high z), w (low x), e (high x). windows: 'glass', 'open', null, or a
 // block for the panes (stained glass).
-function building(b, o) {
+export function building(b, o) {
   const { x0, z0, w, d, h, wall, trim = wall, roof, floor, doors = [], windows = 'glass', parapet = null } = o
   const x1 = x0 + w - 1
   const z1 = z0 + d - 1
@@ -286,7 +1000,7 @@ function building(b, o) {
 // overhang, the two ends closed with `end`. ridge 'x': the ridge runs
 // east-west. (Stairs, not plain blocks, since 2026-11-16: Gaymi wanted
 // "slabs, stairs, ladders" in the buildings - and you can climb them.)
-function gable(b, { x0, z0, w, d, h, type, end, ridge = 'x' }) {
+export function gable(b, { x0, z0, w, d, h, type, end, ridge = 'x' }) {
   const span = ridge === 'x' ? d : w
   const len = ridge === 'x' ? w : d
   const at = (l, s) => (ridge === 'x' ? [x0 + l, z0 + s] : [x0 + s, z0 + l])
@@ -320,8 +1034,8 @@ const HAND_SLAB = {
   smoothstone: 'stoneslab', cobblestone: 'cobblestoneslab', brick: 'brickslab', stonebricks: 'stonebrickslab',
   sandstone: 'sandstoneslab', quartz: 'quartzslab', blackstone: 'blackstoneslab', prismarine: 'prismarineslab',
 }
-const stairsOf = (id) => HAND_STAIRS[id] || `${id}stairs`
-const slabOf = (id) => HAND_SLAB[id] || `${id}slab`
+export const stairsOf = (id) => HAND_STAIRS[id] || `${id}stairs`
+export const slabOf = (id) => HAND_SLAB[id] || `${id}slab`
 
 // Which way a stair faces when you walk up it going (dx, dz): the side its
 // high step is on (BuildMode._stairFacing: 0 +z, 1 +x, 2 -z, 3 -x).
@@ -329,7 +1043,7 @@ const faceUp = (dx, dz) => (dz > 0 ? 0 : dx > 0 ? 1 : dz < 0 ? 2 : 3)
 
 // A real staircase: n steps from (x, z) going (dx, dz), the first at
 // height y0 + 1, each a stair block on top of full blocks, `width` wide.
-function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
+export function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
   const st = stairsOf(type)
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < width; k++) {
@@ -343,19 +1057,19 @@ function stairs(b, x, z, dx, dz, n, width, type, y0 = 0) {
 
 // A ladder from y0 to y1 (it hangs on the wall next to it, so put the wall
 // first).
-function ladder(b, x, z, y0, y1) {
+export function ladder(b, x, z, y0, y1) {
   for (let y = y0; y <= y1; y++) b.put(x, y, z, 'ladder')
 }
 
 // A bench: stairs with their backs to `back` ('n', 's', 'w', 'e').
-function bench(b, x, z, len, along, back, type = 'oakplanks') {
+export function bench(b, x, z, len, along, back, type = 'oakplanks') {
   const f = { s: 0, e: 1, n: 2, w: 3 }[back]
   for (let i = 0; i < len; i++) b.put(along === 'x' ? x + i : x, 1, along === 'x' ? z : z + i, stairsOf(type), f)
 }
 
 // Steps of full blocks: n steps from (x, z) going (dx, dz), each one block
 // higher, `width` wide.
-function steps(b, x, z, dx, dz, n, width, type) {
+export function steps(b, x, z, dx, dz, n, width, type) {
   for (let i = 0; i < n; i++) {
     for (let k = 0; k < width; k++) {
       const sx = x + dx * i + (dz ? k : 0)
@@ -377,14 +1091,14 @@ function car(b, x, z, along, color) {
   }
 }
 
-function tree(b, x, z, log = 'oaklog', leaf = 'leaves') {
+export function tree(b, x, z, log = 'oaklog', leaf = 'leaves') {
   for (let y = 1; y <= 3; y++) b.put(x, y, z, log)
   for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) for (let y = 3; y <= 4; y++) if (dx || dz || y > 3) b.put(x + dx, y, z + dz, leaf)
   for (const [dx, dz] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) b.put(x + dx, 5, z + dz, leaf)
 }
 
 // A pine: a tall trunk and a cone of needles.
-function pine(b, x, z) {
+export function pine(b, x, z) {
   for (let y = 1; y <= 5; y++) b.put(x, y, z, 'sprucelog')
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if ((dx || dz) && Math.abs(dx) + Math.abs(dz) <= 2) b.put(x + dx, 3, z + dz, 'spruceleaves')
   for (const y of [4, 5]) for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) b.put(x + dx, y, z + dz, 'spruceleaves')
@@ -392,7 +1106,7 @@ function pine(b, x, z) {
   b.put(x, 7, z, 'spruceleaves')
 }
 
-function lamp(b, x, z) {
+export function lamp(b, x, z) {
   for (let y = 1; y <= 3; y++) b.put(x, y, z, 'polishedblackstone')
   b.put(x, 4, z, 'sealantern')
 }
@@ -690,7 +1404,7 @@ function watchtower(b, x, z) {
 }
 
 // A shipping container along x: 2 wide, 6 long, 3 high, doors at one end.
-function container(b, x, z, y, color) {
+export function container(b, x, z, y, color) {
   b.box(x, z, 6, 2, y, y + 2, (sx) => (sx === x ? 'grayconcrete' : color))
 }
 
@@ -1115,7 +1829,7 @@ function jeep(b, x, z) {
 
 // An army tent along z: green canvas sloping to a ridge, open at both ends
 // (5 wide, `d` deep).
-function tent(b, x0, z0, d = 6) {
+export function tent(b, x0, z0, d = 6) {
   for (let z = z0; z < z0 + d; z++) {
     for (let k = 0; k < 2; k++) {
       b.put(x0 + k, 1 + k, z, 'greenwool')
@@ -1379,3 +2093,4 @@ function docksOuter(b) {
   b.put(38, 0, -30, 'redconcrete')
   b.put(38, 0, 36, 'redconcrete')
 }
+

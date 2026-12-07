@@ -119,6 +119,18 @@ export function setupBuildInput(bm) {
         if ((e.code === getKeyFor('ringBag') || e.code === 'Escape') && !e.repeat) bm.survival.ringEditor.close()
         return
       }
+      // Flying the Scout Drone (ScoutDrone.js): the keys steer it; only
+      // its own key (back to your body) and Hide HUD do anything else.
+      if (bm.survival.drone?.active) {
+        if (!e.repeat) bm.survival.drone.onKey(e.code)
+        if (e.code === getKeyFor('hideHud')) {
+          e.preventDefault()
+          if (!e.repeat) toggleHideHud(bm.game)
+        }
+        bm._keys.add(e.code)
+        if (MOVEMENT_KEY_CODES.has(e.code) || TRY_MOVE_ACTIONS.some((a) => keysFor(a).includes(e.code))) e.preventDefault()
+        return
+      }
       if (bm.survival.active && !e.repeat) bm.survival.onKeyDown(e.code)
       // Settings > Controls > Hold to Interact: maybe after a hold.
       if (e.code === getKeyFor('use') && !e.repeat) startUse(bm)

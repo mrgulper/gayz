@@ -131,3 +131,13 @@ Gaymi's answers: fast travel = coins + wait; shared fog = live + swap on join (k
 - Tests: `tests/world-travel.spec.js` (server pass-through, all features in one game, a fake friend on the lobby via `__serversBackendForTests`).
 
 - **Mine lines are world-gen now (2026-11-13, "a random old railway pops up out of nowhere").** `MineTracks.js` is pure like `Dungeons.js`: one per `MT_GRID` square (65%), floor -28..-40, straight 3x3 tunnel `LEN_MIN..LEN_MAX`, beams/lamps; never near the block city or through a dungeon. It rides in `Underground.citiesNear` / `UnderCity.cityAt`/`cityYRange` (`c.mine`). `Minecarts.js` no longer digs (no `lay`, no TempBlocks): `sync(me)` adds rails+cart meshes for lines within `NEAR`, drops past `FAR`; `cartFound` shows within `NOTICE`. Test: party-modes "minecarts and the haunted house".
+
+## Rebuild the Town (2026-12-03)
+- `src/game/TownRebuild.js`, BuildSurvival `survival.town`. Gaymi's answers: the town you spawn in; hire worker bots, you can help, a new design every hire; each building gives a helper and survivors move in; your own town.
+- Sites: `buildTown` (Towns.js) records every lot spot (LOT 9x9, uses no `rand()`, so towns are unchanged and MAP3_EDITS_KEY needn't bump) and keeps the free, dry, not-too-steep ones as `plan.lots` (planTown). `_spawnAt` -> `town.start(plan, city)`; the 6 lots nearest the start become Clinic, Watchtower, Armory, Market, House, House (`SITES`).
+- Unbuilt = rubble + name tag "Rebuild: Kind (cost)". Use on/next to a lot (BuildMode `_tryUseFromCamera`) hires (COST 300/400/350/250/150), 2 hard-hat workers circle it, blocks go up bottom-first over BUILD_S 90 s; Use again = +HELP_BLOCKS 6. Never places a block in your body (waits).
+- Designs: `designBlocks(kind, d, style)` - 7x7 footprint, 3 shapes per kind, walls/roofs from the town style, door turned to the road (`spin`). `d` random per hire.
+- Helpers: Clinic +3 hp/s within 10; Watchtower 25 dmg every 1.5 s within 24 (alone/host); Armory 30 rifle-ammo each new wave; Market +40 coins/wave; House 2 survivors (+10 coins each/wave), walking round it.
+- Save `gayz-townrebuild-v1` `{cities: {name: {v: [[state, placed, design]]}}}` (Cloud Save carries it) on hire, each quarter, done, clear. Blocks via TempBlocks (gone when the game ends, never in a saved run).
+- Servers: host snapshot `town` `{c, l}` (servers.js `cleanTown`); a guest in the same city draws it, gets the helpers (not the tower), can't hire, never uses its own save. Guests don't see workers.
+- Test: world "rebuild the town". Guessed: every number above.

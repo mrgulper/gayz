@@ -68,3 +68,70 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Custom lobbies: `defaultLobbyRules().ring` = false, `cleanLobbyRules` keeps ring only if `=== true`; the select lists Guns first and "Spin Ring (Testing)"; the chip now shows when the ring is ON (`lobbyRingChip`). Bag, loadout and tutorial saves are untouched.
 - How to Play `htpWavesShoot` rewritten (guns first, ring in Testing). Couch P2 ring waits until the ring leaves testing (Gaymi's picks for then: Buddy = P1's bag, Equal = own guest bag, shared drops, swap screen on P2's half).
 - Test: spin-ring "Spin ring lives in Game Mode > Testing; Classic is back to guns".
+
+## Loud Guns (2026-12-03, sixth idea list #1)
+- `src/game/LoudGuns.js` (`survival.loud`). `noiseLevel(id)`: silent (melee, bow, slingshot, lasso - they return before the shot code anyway), quiet (`suppressedsmg`, `crossbow`), loud (`shotgun`, `awp`, `rocket`, `launcher`, `minigun`, `gpmg`, `revolver`), normal (everything else, new guns too - add them to a set if they should differ).
+- `SurvivalGuns.shoot` calls `loud.onShot(weaponId)` next to the Echo Stone / Heist hooks. Zombies within `NOISE_RANGE` (6/16/28 blocks, from `bodyPos()` so Spectate works) get `zb.heard = 5` s; `SurvivalZombies._updateZombie` runs them `HEARD_RUSH` (1.35x) while it lasts.
+- Ring on the ground (teal/gold/red), grows + fades in 0.7 s, max 4, at most one shot every 0.35 s counts (fast guns don't spam). One tip message per run on the first loud shot that someone heard (`loudGunsTip`).
+- Picker: 4th bar `playStatNoise` (`noiseBar`). Party modes skipped (`s.party`). On a server only the host's shots are heard (guest shots don't reach the host's zombie brain).
+- Guessed numbers: ranges 6/16/28, 5 s, 1.35x, which guns are quiet/loud.
+- Test: zombies "Loud Guns: zombies hear shots, quiet vs loud guns, noise ring".
+
+## Dual Pistols (2026-12-03, sixth idea list #7)
+- `DualPistols.js` (`survival.dual`, cleared each new game next to the Blood Trail). A Second Scrapper: Shop Items `dualPistol` (`DUAL_COST` 150, `dual: true`, `p1Only`, hidden when `!dual.allowed`, "Owned" + disabled once owned) or a Loot Chest (`DUAL_CHEST_CHANCE` 8%, Player 1's bag only, until owned). `give()` puts 7 extra rounds in when holding the pistol.
+- `dual.on` = owned && not party/ring && `weaponId === 'pistol'` && not holding a block/item. `BuildSurvival.weapon` returns `DUAL` then (pistol with rate 0.13, mag 14, reload 1.9, spread 0.018), so `magSize`/`_reloadTime`/fire rate follow by themselves. `SurvivalGuns.shoot` now spreads any weapon with `w.spread` (was: only pellets > 1 - same result for every older gun).
+- Screen: `BuildTryMode._syncDual()` (every frame in `updateHands`) adds `_gun2`, a copy of the pistol, as a child of `_gun` at `DUAL_GAP` (mirrored across the screen middle); the left arm moves to its grip (`_oneGunSpots` keeps the normal spots). `_kick` alternates hands via `dual.shot()`: left shots set `_kick2` (own kick + flash on `_gun2`), right shots use the usual spring; `_gun2` takes most of the right gun's kick back off. No aiming: `setAim` / `aimZooms` are false with `_gun2`.
+- Third person: `HeldWeapon.holdOffhand` (holdWeapon with `limb = 'armL'`, turned the other way) + `poseArms({ dual })`. Servers: state `dw` (1 while `dual.on`); `PlayNet` puts their pistol in the left hand too.
+- Saved runs keep it (`dual` in saveRun/savedRun, restored in `_resumeRun`). Couch Co-op P2: never (`P2_USE` now also skips `p1Only`).
+- Guessed: every number above. Never tried online with a real guest. The left gun is the same model, not mirrored (pistols look fine).
+- Test: play "Dual Pistols: Second Scrapper gives a pistol per hand".
+
+## Molotov Cocktail (2026-12-03, seventh idea list #1)
+- `Molotov.js` (`survival.molotov`, cleared next to Snowballs). Item `molotov` (`ITEMS.molotov`, `molotov: true`, not "rare" for drop-confirm). From: Shop Items (`MOLOTOV_COST` 35, `p1Only`), Loot Chests (`MOLOTOV_CHEST_CHANCE` 30%, 1-2), crafting (2 from 1 glass + 1 Plant Fiber + 1 Zombie Goo), Camp Stand fair price 14.
+- Use from the hotbar (click / phone use button) -> `throw()`: bottle with a burning rag, arc like Snowballs (speed 20, gravity 15, cooldown 0.6 s). Breaks on a zombie (`hitZombieWith` 15) or a block; water = fizzle, no fire.
+- `_pool()` = `groundFire` on every cell within `POOL_R` 2.2 (so it's the Flamethrower's ground fire: burns zombies/bodies, catches wood, rain/water put it out). Alone/host: zombies in the splash get `burn` 4 s at once. `GROUND_FIRE_MAX` 24 means a pool plus flamethrower fire can push old patches out.
+- Servers: player state `mo` = my pools from the last `POOL_S` 9 s `[id, x, y, z]`; others `remote()` them (deduped per pid, ids start random each game) - the host's zombies burn in a guest's fire; Spectate sees pools. The bottle in flight isn't shown to others.
+- Fire doesn't hurt players (same as Flamethrower fire). Party modes + ring: refused with `molotovNotHere`.
+- Guessed: every number above. Never tried online with a real guest.
+- Test: zombies "Molotov Cocktail: thrown from the hotbar, breaks into a fire pool that burns zombies".
+
+## Incendiary Rounds (2026-12-03, seventh idea list #2)
+- `FireRounds.js` (`survival.fireRounds`, cleared next to Molotov). Item `fireRounds` (`ITEMS.fireRounds`, not "rare"). From: Shop Items (`FIRE_ROUNDS_COST` 40, `p1Only`), Loot Chests (`FIRE_ROUNDS_CHEST_CHANCE` 20%, x1), crafting (1 from 1 Ammo Box + 2 Zombie Goo), Camp Stand fair price 16.
+- Use from the hotbar -> `load()`: adds `magSize()` of the picked gun to `left` (doesn't add bullets - the next shots become fire). Refused for melee/bow/sling/lasso/Flamethrower (`fireGun()`), party modes and ring. Left-over rounds carry to other guns.
+- `shoot()` calls `take()` after the party/infection branches: orange streak along the shot (`streak`), hit zombies get `burn` 3 s (`ignite`). Bosses/bandits/animals: no fire. HUD ammo line adds " · Fire N" (`fireRoundsHud`).
+- Servers: guest hit carries `fire: 1` -> host `ignite`s (SurvivalNet); guest shows flames only. Others don't see the streak.
+- Saved runs: `fr`. Guessed: every number above. Never tried online with a real guest.
+- Test: zombies "Incendiary Rounds: one magazine of fire bullets sets hit zombies on fire".
+
+## Ricochet (2026-12-03, seventh idea list #3)
+- `Ricochet.js` (`survival.ricochet`, cleared next to Incendiary Rounds). `shoot()` calls `bounce()` when no zombie was hit (not for Tomahawk cleave): the middle ray's wall block, if `hardBlock()` (stone/metal words or metalness >= 0.5, not see-through), bounces once off the face it entered (`faceNormal`, sturdy for corner hits).
+- Bounce flies `BOUNCE_RANGE` 12 blocks (or the gun's range left), stops at the next block (`_raycastGridAligned` with the ray swapped, then put back). First zombie on it takes `BOUNCE_DAMAGE` 0.6x, body hit; goes through the normal hits loop (fire bullets ignite, servers `queueHit`).
+- Guns only (`bounceGun` = `fireGun` + no blast). Bosses/bandits/animals not hit by a bounce. Spark + streak + `audioEngine.playRicochet` (synth whine, max one per 0.2 s). No new player text.
+- Guessed: 12 blocks, 0.6x, which blocks count. Never tried online with a real guest.
+- Test: zombies "Ricochet: a missed bullet bounces off stone and hits a zombie, not off wood".
+
+## Car Alarms (2026-12-03, seventh idea list #4)
+- `CarAlarms.js` (`survival.carAlarms`, cleared next to Ricochet). A car is found by shape (`findCar`): `blackstainedglass` cabin cells on a `*concrete` body with air above, 2-12 joined cells (Map3Generator `car`). A building window (wall above) is not a car.
+- Set off by: `shoot()` hitting a car block when no zombie was hit (`shotBlock`), a rocket/grenade blast within its radius (max 4, `blast`), or standing on the roof (checked every 0.25 s in `update`).
+- Alarm `ALARM_TIME` 12 s: two blinking orange box meshes (no THREE.Light), `audioEngine.playCarHorn(vol)` every 0.5 s (fades out by 60 blocks). `target()` sits in BuildSurvival's chain before Blackout: zombies within `PULL_RANGE` 30 walk to the car (not bosses; not ones within 4 of their player), crowd round it. `HORDE_EXTRA` 3 `_extraZombie`s 16-22 blocks off (not inside camp). Once per car per run (`done`), max 3 at once. Tip `carAlarmTip` once a run.
+- Off in party, Tower Defense, training, no-zombie games; servers: host only (guests' shots don't set cars off).
+- Guessed: every number above. Never tried online.
+- Test: zombies "Car Alarms: shooting a parked car sets its alarm off and pulls zombies".
+
+## Down, Not Out (2026-12-03, seventh idea list #5 "Last Stand")
+- Named "Down, Not Out" in-game: the skill tree already has a "Last Stand" upgrade (+40 health, `MetaProgress.js`).
+- `DownNotOut.js` (`survival.downed`, cleared next to Car Alarms). `_hurtPlayer`: after Not Today and Couch Co-op's knock-down, `downed.fall()` turns a deadly hit into DOWN_TIME 10 s on the floor: health 1, `eye()` 0.55, `speed()` x0.35, a fresh pistol (own gun + ammo + held item saved, back on get-up or death). Off drone/kart/vehicle.
+- While down: `hit()` = no damage, -1 s each. `locked()` blocks `PlayInventory.select` and `_pickWeapon` switching; `update` forces the pistol back if anything else got in the hand. Countdown via `_showMessage` each second; `#build-play-downed` dark red edge (purple in colorblind modes).
+- Any of my kills (`skills?.onKill` spot) -> up with 30% max health. Time out -> `_die()` (a slept-in Bed still brings you back).
+- Once a wave (`_usedWave`). Off in party modes, Tower Defense, training, spin ring, Couch Co-op, no-zombie games. On servers it works for everyone (own health only).
+- Tests that kill the player on purpose set `s.downed._usedWave = s.wave` first (play, specials).
+- Guessed: 10 s, 30%, x0.35, 1 s per hit, eye 0.55, once a wave. Never tried online or on a phone by hand.
+- Test: zombies "Down, Not Out: a deadly hit knocks you down, a kill gets you back up".
+
+## Slide (2026-12-03, seventh idea list #6)
+- `SurvivalSlide.js` (`survival.slide`, cleared next to Down, Not Out). Same move as Deathmatch's crouch slide (imports `SL_S`/`SL_SPEED`/`SL_MIN`/`SL_CD` from `DeathmatchMoves.js`). `BuildTryMode._walk` uses `dmMoves` if set, else `survival.slide` (passes `sprint` and `busy` = in water / skateboard-bike-sled glide).
+- Kick: zombies within KICK_R 1.3 (x size) in front, |dy| < 1.2, once a slide each: `hitZombieWith` KICK_DMG 30 + extra push KICK_PUSH 6 + `frozen` KICK_STUN 1.2 s (bosses: half push, 0.35x daze). Thud sound.
+- Tips: `slideTip` after 1.5 s of running, once per page load (module flag, no storage); `slideKickTip` first kick each run.
+- Off: party modes, dead, spectating (flying), `_ride`, knocked down.
+- Guessed: every number. Never tried online or on a phone by hand.
+- Test: zombies "Slide: run + Crouch slides, and sliding into a zombie kicks it".

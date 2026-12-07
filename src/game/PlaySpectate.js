@@ -49,6 +49,8 @@ import { PHOTO_FILTERS, filterDefs, applyFilter } from './PhotoFilters.js'
 import { isOffline } from './Offline.js'
 import { SKY_WEATHERS } from './BuildSky.js'
 import { _censorText } from './Game.js'
+import { rememberPhoto } from './PhotoAlbum.js'
+import { PhotoSafari } from './PhotoSafari.js'
 
 const FLY_SPEED = 14 // blocks per second
 const FAST_MULT = 2.5 // holding Ctrl
@@ -123,6 +125,8 @@ export class PlaySpectate {
     this.tilt = 0 // degrees, + leans the picture to the right
     this.roll = 0 // the tilt in radians (BuildMode.update turns the camera by it)
     this._lensFov = null // the camera's normal field of view while zoomed
+    // Photo Safari (PhotoSafari.js): animals in each picture fill the Safari Book.
+    this.safari = new PhotoSafari(bm)
   }
 
   // Photo Mode alone stops the world; a server's game can't wait.
@@ -214,6 +218,7 @@ export class PlaySpectate {
         <div id="play-photo-flash"></div>
         <p id="play-photo-hint"></p>
         <p id="play-photo-saved" aria-live="polite"></p>
+        <div id="play-photo-safari" aria-live="polite"></div>
         <div id="play-photo-top">
           <div id="play-photo-filters" role="group"></div>
           <div id="play-photo-sky" role="group"><span id="play-photo-sky-label"></span></div>
@@ -229,6 +234,7 @@ export class PlaySpectate {
         </div>
         <div id="play-photo-btns">
           <button type="button" id="play-photo-exit"></button>
+          <button type="button" id="play-photo-book"></button>
           <button type="button" id="play-photo-post" hidden></button>
           <button type="button" id="play-photo-emote" hidden></button>
           <button type="button" id="play-photo-selfie" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><path d="M9 12a3 3 0 0 1 5.2-2"/><path d="M15 14a3 3 0 0 1-5.2 2"/><path d="M14.4 8.2v2h-2M9.6 17.8v-2h2"/></svg><span></span></button>
@@ -272,7 +278,7 @@ export class PlaySpectate {
         this.customSky.weather = e.target.value
         this.setSky('custom')
       })
-      for (const id of ['play-photo-exit', 'play-photo-shutter', 'play-photo-post', 'play-photo-selfie', 'play-photo-emote']) {
+      for (const id of ['play-photo-exit', 'play-photo-shutter', 'play-photo-post', 'play-photo-book', 'play-photo-selfie', 'play-photo-emote']) {
         ui.querySelector(`#${id}`).addEventListener('pointerdown', (e) => e.stopPropagation())
       }
       // The zoom and tilt sliders (and Reset): touches and clicks stay here.
@@ -298,6 +304,10 @@ export class PlaySpectate {
         e.stopPropagation()
         this.toggleEmotes()
       })
+      ui.querySelector('#play-photo-book').addEventListener('click', (e) => {
+        e.stopPropagation()
+        this.safari.openBook()
+      })
       ui.querySelector('#play-photo-shutter').addEventListener('click', (e) => {
         e.stopPropagation()
         this.snap()
@@ -313,6 +323,8 @@ export class PlaySpectate {
     ui.querySelector('#play-photo-exit').textContent = t('photoModeExit')
     ui.querySelector('#play-photo-selfie span').textContent = t('photoModeSelfie')
     ui.querySelector('#play-photo-emote').textContent = t('actionEmote')
+    ui.querySelector('#play-photo-book').textContent = t('safBookBtn')
+    ui.querySelector('#play-photo-safari').textContent = ''
     this._selfieUi()
     ui.querySelector('#play-photo-shutter').setAttribute('aria-label', t('photoModeSnap'))
     ui.querySelector('#play-photo-shutter').title = t('photoModeSnap')
@@ -594,6 +606,8 @@ export class PlaySpectate {
       shot.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0)
       applyFilter(shot, PHOTO_FILTERS.find(([f]) => f === this.filter)?.[1])
       this._lastPhoto = shot
+      // Also kept on this device for the camp's Photo Jigsaw (PhotoAlbum.js).
+      rememberPhoto(shot).catch(() => {})
       const post = document.getElementById('play-photo-post')
       if (post) post.hidden = false
       shot.toBlob((blob) => {
@@ -617,6 +631,29 @@ export class PlaySpectate {
       flash.classList.add('show')
     }
     this._note(t('photoModeSaved'))
+    this._safariNote()
+  }
+
+  // Photo Safari: which animals the picture caught, under "Photo saved!".
+  _safariNote() {
+    let lines
+    try { lines = this.safari.onPhoto() } catch { return }
+    const box = document.getElementById('play-photo-safari')
+    if (!box) return
+    box.textContent = ''
+    clearTimeout(this._safariT)
+    for (const l of lines.slice(0, 5)) {
+      const p = document.createElement('p')
+      p.textContent = l.text
+      if (l.cls) p.className = l.cls
+      box.appendChild(p)
+    }
+    if (lines.length > 5) {
+      const p = document.createElement('p')
+      p.textContent = t('safMore', { n: lines.length - 5 })
+      box.appendChild(p)
+    }
+    this._safariT = setTimeout(() => { box.textContent = '' }, 5000)
   }
 
   _showFloor(on) {

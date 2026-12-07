@@ -732,7 +732,9 @@ test('the owner drops into a game, visible and invisible', async ({ browser }) =
 // friend types the password in its row and joins, both play by those
 // rules, see each other's spin ring, and friendly fire hurts.
 test('custom lobby: the host sets the rules, a friend joins with the password', async ({ browser }) => {
-  test.setTimeout(240000)
+  // Two full games on one machine; on CI (2-3 fps) loading the world to
+  // join took over 60 s (failed 2026-12-01), so the joins get 150 s.
+  test.setTimeout(480000)
   const db = fakeServerDb()
   const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
   const open = async () => {
@@ -780,7 +782,7 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
   // Triple damage against 2.5x zombies is easier than normal: less reward.
   await expect(a.locator('#lobby-reward')).toContainText('rewards at')
   await a.click('#lobby-create-btn')
-  await a.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 60000 })
+  await a.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 150000 })
 
   const b = await open()
   await a.evaluate(() => window.__game.buildMode.survival.net._sync())
@@ -796,8 +798,20 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
   await b.click('#server-list .server-join-btn')
   expect(await b.evaluate(() => window.__game.loreToast.textContent)).toContain('password')
   await b.fill('#server-list .server-pass', 'tacos')
+  await a.evaluate(() => window.__game.buildMode.survival.net._sync())
   await b.click('#server-list .server-join-btn')
-  await b.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 60000 })
+  // On CI this join sometimes never finished (2026-12-02); if it sticks
+  // again, say where it stuck instead of a bare timeout.
+  try {
+    await b.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 210000 })
+  } catch (err) {
+    const where = await b.evaluate(() => {
+      const g = window.__game
+      const s = g.buildMode?.survival
+      return { toast: g.loreToast?.textContent || '', panel: document.getElementById('server-list')?.offsetParent !== null, editor: !!g.buildMode?.active, play: !!s?.active, net: !!s?.net, lobby: !!s?.lobby }
+    }).catch(() => 'page gone')
+    throw new Error(`the join stuck: ${JSON.stringify(where)}`, { cause: err })
+  }
 
   const sync = (page) => page.evaluate(() => window.__game.buildMode.survival.net._sync())
   for (let i = 0; i < 3; i++) {
@@ -838,9 +852,11 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
     Object.assign(it, { wx: p.x, wy: p.y + 1, wz: p.z, cd: 0 })
     s.ring._touchPlayers(it)
   })
-  await sync(a)
-  await sync(b)
-  expect(await b.evaluate(() => window.__game.buildMode.survival.health)).toBeLessThan(before)
+  await expect.poll(async () => {
+    await sync(a)
+    await sync(b)
+    return b.evaluate(() => window.__game.buildMode.survival.health)
+  }, { timeout: 90000 }).toBeLessThan(before)
   // Bo's kill on Ann's zombie: Bo gets the ring-item drop where it fell
   // (rewards pinned to full here - easy rules drop by chance).
   const drops = await b.evaluate(() => {
@@ -851,11 +867,16 @@ test('custom lobby: the host sets the rules, a friend joins with the password', 
   await a.evaluate(() => {
     const s = window.__game.buildMode.survival
     const [pid, p] = [...s.net.players.entries()][0]
-    s.net.queueCredit(pid, false, null, 'rare', false, null, [p.x + 2, p.y, p.z])
+    // (Out of Bo's reach: a slow machine's frames had him pick it up
+    // before the count - flaky until 2026-12-03.)
+    s.net.queueCredit(pid, false, null, 'rare', false, null, [p.x + 40, p.y, p.z])
   })
-  await sync(a)
-  await sync(b)
-  expect(await b.evaluate(() => window.__game.buildMode.survival.ringLoot.list.length)).toBe(drops + 1)
+  // (Polls: a background sync can land after these with older news.)
+  await expect.poll(async () => {
+    await sync(a)
+    await sync(b)
+    return b.evaluate(() => window.__game.buildMode.survival.ringLoot.list.length)
+  }, { timeout: 90000 }).toBe(drops + 1)
   for (const pg of [a, b]) await pg.context().close()
 })
 
@@ -1261,6 +1282,24 @@ test('servers: Team Deathmatch hits and the team size go through the server', as
   expect(ra.hits).toEqual([{ id: `d${a.playerId}`, dmg: 30, by: b.playerId }])
   const rb = await syncServer(db, { ...b }, t0 + 40)
   expect([rb.party.x.sz, rb.party.x.ki[a.playerId], rb.party.tm[b.playerId]]).toEqual([2, 3, 'b'])
+})
+
+// 2026-12-03: a Spitter Zombie's acid globs and puddles (ZombieTricks.js)
+// and its rear-back go from the host to everyone, cleaned; null clears.
+test('servers: spitter acid and spitting go through the server', async () => {
+  const db = fakeServerDb()
+  const t0 = 1_000_000
+  const a = await createServer(db, { nickname: 'Ann' }, t0)
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, t0 + 10)
+  const acid = { g: [[3, 1, 2, 3, 4, 2, 6, 0.2, 0.9, 'junk']], p: [[2, 5, 1, 5, 99], 'bad'], x: '<x>' }
+  await syncServer(db, { ...a, zombies: { z1: { x: 1, y: 1, z: 1, r: 0, hp: 50, max: 50, k: 'spitter', sp: 0.4 } }, acid }, t0 + 20)
+  const rb = await syncServer(db, { ...b }, t0 + 30)
+  expect(rb.acid).toEqual({ g: [[3, 1, 2, 3, 4, 2, 6, 0.2, 0.9]], p: [[2, 5, 1, 5, 12]] })
+  expect([rb.zombies.z1.k, rb.zombies.z1.sp]).toEqual(['spitter', 0.4])
+  // A guest can't set it; the host's null clears it.
+  await syncServer(db, { ...b, acid }, t0 + 35)
+  await syncServer(db, { ...a, acid: null }, t0 + 40)
+  expect((await syncServer(db, { ...b }, t0 + 50)).acid).toBe(null)
 })
 
 // 2026-11-09 (Gaymi: others see the Zombie Train, karts, dragon and UFO and
@@ -1751,11 +1790,13 @@ test('live config: banner, events, holiday and a ban', async ({ page }) => {
     window.__liveCfg = { ...window.__liveCfg, events: {}, ban: { until: 0, reason: 'x' } }
     await g.__liveAsk()
     const off = { hidden: b.hidden, holiday: document.documentElement.dataset.holiday }
-    return { shown, closed, off, stored: JSON.parse(localStorage.getItem('gayz-live-config')).ban }
+    return { shown, closed, off, month: new Date().getMonth(), stored: JSON.parse(localStorage.getItem('gayz-live-config')).ban }
   })
   expect(r.shown).toEqual({ hidden: false, text: 'Big update tonight!', chips: ['Double Coins', 'Horde Night', 'Christmas'], holiday: 'winter' })
   expect(r.closed).toEqual({ text: true, chips: false })
-  expect(r.off).toEqual({ hidden: true, holiday: '' })
+  // With the switch off the date decides: every December the homepage
+  // snows by itself (HomeExtras.holidayFor), so '' only outside December.
+  expect(r.off).toEqual({ hidden: true, holiday: r.month === 11 ? 'winter' : '' })
   expect(r.stored).toEqual({ until: 0, reason: 'x' })
 })
 

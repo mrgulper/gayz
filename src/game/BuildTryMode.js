@@ -53,7 +53,7 @@ import { placeNameAt } from './EarthPlaces.js'
 import { featureAt } from './EarthFeatures.js'
 import { earthRiverNear } from './EarthTerrain.js'
 import { t } from './i18n.js'
-import { holdWeapon, poseArms } from './HeldWeapon.js'
+import { holdOffhand, holdWeapon, poseArms } from './HeldWeapon.js'
 import { GunFx } from './GunFx.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
@@ -234,6 +234,11 @@ const BREAK_LOOKS = [
 ]
 // Same spot on screen the game holds its gun (WeaponSystem's VIEWMODEL_BASE).
 const GUN_OFFSET = new THREE.Vector3(0.26, -0.22, -0.5)
+// Dual Pistols (DualPistols.js): the second gun sits this far left of the
+// first (in the first gun's space), mirrored across the middle of the
+// screen; KICK2 is how far its own kick pushes it back.
+const DUAL_GAP = -GUN_OFFSET.x * 2
+const KICK2 = 0.06
 // Aiming down the sights (held right-click, 2026-10-10): the gun comes in
 // to the middle of the screen and the view zooms in by AIM_ZOOM degrees.
 // Like bloxd.io, the gun is lined up per model (_findHandSpots) so you look
@@ -283,10 +288,10 @@ const SCOPE_AT = 0.8
 const RECOIL_SPRING = 260
 const RECOIL_DAMP = 27
 const RECOIL_MAX = 1.4
-const RECOIL_KICK = { pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22 }
+const RECOIL_KICK = { chainsaw: 5, bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
 const RECOIL_KICK_DEFAULT = 22
 // No flash or smoke from these (no gunpowder).
-const NO_MUZZLE_FX = new Set(['crossbow', 'flamethrower', 'melee', 'tomahawk'])
+const NO_MUZZLE_FX = new Set(['chainsaw', 'bow', 'crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
 // The Void Ripper's muzzle flash is purple.
 const VOID_FLASH = 0xc58bff
 // Inspect Weapon (X by default): the gun turns to show its side at an
@@ -824,9 +829,18 @@ export class BuildTryMode {
     const sky = world && this.active ? this._skyMap.layer(x, this.pos.y, z, now) : null
     const moved = this._mapZoom !== 1 || this._mapPan.x || this._mapPan.z
     const windowed = world || moved
-    const span = windowed ? this._mapSpan() : cells
-    const ox = windowed ? (world ? x : 0) + this._mapPan.x - span / 2 : -cells / 2
-    const oz = windowed ? (world ? z : 0) + this._mapPan.z - span / 2 : -cells / 2
+    let span = windowed ? this._mapSpan() : cells
+    let ox = windowed ? (world ? x : 0) + this._mapPan.x - span / 2 : -cells / 2
+    let oz = windowed ? (world ? z : 0) + this._mapPan.z - span / 2 : -cells / 2
+    // Up in an arena (a Deathmatch map is 121 wide - more than the corner
+    // map's 96): fit the whole arena, its middle in the middle, so every
+    // edge shows (2026-11-28). The big middle map can still zoom and drag.
+    if (sky) {
+      const free = this._mapInteractive()
+      span = (Math.max(sky.w, sky.h) + 4) * (free ? this._mapZoom : 1)
+      ox = sky.x0 + sky.w / 2 + (free ? this._mapPan.x : 0) - span / 2
+      oz = sky.z0 + sky.h / 2 + (free ? this._mapPan.z : 0) - span / 2
+    }
     const k = s / span
     // The World Map mode's big map zoomed far out: the globe.
     const earth = !!world && !sky && isEarthWorld()
@@ -992,15 +1006,24 @@ export class BuildTryMode {
     }
     // Map pins, yours and the ones shared with you (MapPins.js).
     if (this.bm.survival?.active) this.bm.survival.pins?.draw(ctx, ox, oz, k, s, this._mapEl)
-    // A game mode's own dots (Team Deathmatch: your teammates).
+    // A game mode's own dots (Team Deathmatch: your teammates; Hardpoint:
+    // the zone, bigger - d.r; Domination: A B C - d.label).
     for (const d of this.bm.survival?.party?.ext?.mapDots?.() || []) {
       ctx.beginPath()
-      ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45), 0, Math.PI * 2)
+      ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45) * (d.r || 1), 0, Math.PI * 2)
       ctx.fillStyle = `#${d.color.toString(16).padStart(6, '0')}`
       ctx.strokeStyle = '#fff'
       ctx.lineWidth = Math.max(1, s / 160)
       ctx.fill()
       ctx.stroke()
+      // (Domination: the zone's letter on its dot.)
+      if (d.label) {
+        ctx.font = `bold ${Math.max(8, Math.round(s / 30))}px sans-serif`
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = '#111'
+        ctx.fillText(d.label, (d.x - ox) * k, (d.z - oz) * k + 0.5)
+      }
     }
     // Where you are, and which way you're looking.
     const px = (x - ox) * k
@@ -1197,6 +1220,13 @@ export class BuildTryMode {
       mx += fx * stick.y - fz * stick.x
       mz += fz * stick.y + fx * stick.x
     }
+    // How hard you push sideways, -1 (left) .. 1 (right): the unicycle's
+    // lean (Rides.js).
+    this._sideIn = Math.max(-1, Math.min(1, (right ? 1 : 0) - (left ? 1 : 0) + (stick?.x || 0)))
+    // The move keys/stick as a world direction, and Jump held - read even
+    // while riding something (Log Rolling's feet, PartyLogRoll.js).
+    this._moveIn = { x: Math.max(-1, Math.min(1, mx)), z: Math.max(-1, Math.min(1, mz)) }
+    this._jumpIn = heldAction(keys, 'jump')
     // Driving the go-kart (GoKart.js): the keys drive it, you sit in it -
     // no walking or jumping; looking round, shooting and the rest go on.
     // On board Helicopter Escape's helicopter (BuildSurvival._updateExtraction):
@@ -1231,6 +1261,7 @@ export class BuildTryMode {
       const sv = this.bm.survival
       if (sv.passenger?.on) sv.passenger.leave()
       else if (sv.kart?.driving) sv.kart.leave()
+      else if (sv.camp?.boats?.riding) sv.camp.boats.leave()
       else if (sv.vehicles?.riding?.kind === 'boat') sv.vehicles.leave()
     }
     this._rideCrouch = crouchNow
@@ -1305,6 +1336,22 @@ export class BuildTryMode {
         return
       }
     }
+    // In a Bumper Boat on the camp's Sky Lagoon (CampBoats.js): the keys
+    // drive it, you sit in it.
+    const boats = this.bm.survival?.active ? this.bm.survival.camp?.boats : null
+    if (boats?.riding) {
+      boats.drive(dt, { fwd, back, left, right, stick })
+      const seat = boats.seat()
+      this.vel.set(0, 0, 0)
+      this.onGround = true
+      this.pos.set(seat.x, seat.y, seat.z)
+      cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+      this._seatEye = seat.eye
+      this.updateHands(dt, keys, false, false)
+      this.bm.specials.update(dt, this.pos)
+      this._drawMap(performance.now())
+      return
+    }
     const kart = this.bm.survival?.active ? this.bm.survival.kart : null
     if (kart?.driving) {
       kart.drive(dt, { fwd, back, left, right, stick })
@@ -1351,7 +1398,9 @@ export class BuildTryMode {
     const sway = Math.sin(this._bob * 0.5) * BOB_SIDE * this._bobAmt
     this._landDip = THREE.MathUtils.damp(this._landDip || 0, 0, LAND_DIP_EASE, frameDt)
     const dip = bobbing ? this._landDip : 0
-    this._eye = THREE.MathUtils.damp(this._eye, (crouch ? CROUCH_EYE : EYE) * size, 18, frameDt)
+    // Knocked down (DownNotOut.js): the camera drops to the floor.
+    const downEye = this.bm.survival?.active ? this.bm.survival.downed?.eye() : null
+    this._eye = THREE.MathUtils.damp(this._eye, (downEye ?? (crouch ? CROUCH_EYE : EYE)) * size, 18, frameDt)
     cam.position.set((p.x - fz * sway) * B, (p.y + this._eye + bob - dip + this._stepLag) * B, (p.z + fx * sway) * B)
     this.updateHands(dt, keys, moving, sprint)
     // Pressure plates under you (and under zombies while playing).
@@ -1380,6 +1429,9 @@ export class BuildTryMode {
       this._crouchKeyWas = crouchHeld
       crouchHeld = !!this._crouchToggled
     }
+    // Limbo (PartyLimbo.js): a bend only holds so long, then you wobble up.
+    const limbo = this.bm.survival?.active && this.bm.survival.party?.ext?.crouchOK
+    if (limbo) crouchHeld = this.bm.survival.party.ext.crouchOK(crouchHeld)
     if (crouchHeld !== this._crouch && (crouchHeld || !this._hits(p.x, p.y, p.z, HEIGHT))) {
       this._crouch = crouchHeld
       this._height = crouchHeld ? CROUCH_HEIGHT : HEIGHT
@@ -1412,8 +1464,13 @@ export class BuildTryMode {
     }
     // speedMult: Map 1's Choose Class (Runner/Tank, set by BuildSurvival).
     // Special blocks underfoot (sticky floor, speed pads...) change it too.
-    let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult
+    // (x the Camp Mayor's Fast Feet, CampMayor.js.)
+    let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult * (this.bm.survival?.active ? this.bm.survival.camp?.mayor?.speed() ?? 1 : 1)
     speed *= BHOP_MULT[this._hopChain]
+    // Knocked down (DownNotOut.js): crawling.
+    speed *= this.bm.survival?.active ? this.bm.survival.downed?.speed() ?? 1 : 1
+    // Holding a Riot Shield (RiotShield.js): a bit slower.
+    speed *= this.bm.survival?.active ? this.bm.survival.riot?.speed() ?? 1 : 1
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1
@@ -1438,8 +1495,25 @@ export class BuildTryMode {
     const push = this.bm.sky && !inLiquid && !onLadder && !this.bm.spectate?.active ? this.bm.sky.windPush(this._push || (this._push = new THREE.Vector2()), this.onGround) : null
     // A kite that's up pulls you along with the wind (Kites.js).
     const kite = this.bm.survival?.active && !inLiquid && !onLadder ? this.bm.survival.kite?.pull() : null
-    this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0), grip, dt)
-    this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0), grip, dt)
+    // A Bonk Arena hammer hit (DeathmatchModes.js) carries you off for a
+    // moment, slowing down.
+    const knock = this.knock
+    // (Before slowing to a crouch: a slide starts from the run's speed.)
+    // Survival's slide (SurvivalSlide.js) is the same move, plus a kick.
+    const slider = this.dmMoves || (this.bm.survival?.active ? this.bm.survival.slide : null)
+    const runVel = slider ? { x: this.vel.x, z: this.vel.z } : null
+    this.vel.x = THREE.MathUtils.damp(this.vel.x, mx * want + (push?.x || 0) + (kite?.x || 0) + (knock?.x || 0), grip, dt)
+    this.vel.z = THREE.MathUtils.damp(this.vel.z, mz * want + (push?.y || 0) + (kite?.z || 0) + (knock?.y || 0), grip, dt)
+    // A Deathmatch crouch slide (DeathmatchMoves.js) sets the speed itself.
+    const slide = slider?.slide(this, dt, { crouch, run: runVel, sprint, busy: inLiquid || !!glide })
+    if (slide) {
+      this.vel.x = slide.x
+      this.vel.z = slide.z
+    }
+    if (knock) {
+      knock.multiplyScalar(Math.exp(-3 * dt))
+      if (knock.lengthSq() < 0.1) this.knock = null
+    }
 
     // Jump timing: coyote time after leaving the ground, a buffered press
     // just before landing, and holding Space hops again on every landing.
@@ -1472,20 +1546,43 @@ export class BuildTryMode {
       // The owner dropping in flies (OwnerDropIn.js): Jump up, Crouch
       // down, and stays put in the air otherwise.
       this.vel.y = spaceDown ? OWNER_FLY : crouch ? -OWNER_FLY : 0
+    } else if (this.wallRun?.step(this, p, dt, { fwd: fwd || (stick?.y ?? 0) > 0.3, crouch })) {
+      // Running along a wall in Deathmatch (DeathmatchWallRun.js): it set
+      // the speed - no normal jump or gravity this step.
     } else {
       // Holding Space keeps hopping: jumps again the moment you land.
-      if ((this._jumpBuffer > 0 || (spaceDown && this.onGround)) && this._coyote > 0) {
+      // (Jump Rope, PartyJumpRope.js: holding Space doesn't keep hopping -
+      // each jump is its own press.)
+      const holdHop = spaceDown && this.onGround && !(this.bm.survival?.active && this.bm.survival.party?.ext?.noHoldJump?.())
+      // On a pogo stick (Rides.js) every landing bounces you up again;
+      // holding Jump in the air makes the next bounce bigger.
+      const pogoV = this.bm.survival?.active ? this.bm.survival.rides?.pogoBounce?.(this.onGround, spaceDown, dt) : null
+      if (pogoV) {
+        this.vel.y = pogoV
+        this._jumpBuffer = 0
+        this._coyote = 0
+        this._hopChain = 0
+        this.onGround = false
+      } else if ((this._jumpBuffer > 0 || holdHop) && this._coyote > 0) {
         // Jumping again right as you land (a press just before, or Space
         // held down) adds a link to the bunny-hop chain; a late one doesn't.
         const timed = this.onGround && this._groundTime <= BHOP_WINDOW && this._landedFromJump
         this._hopChain = timed ? Math.min(BHOP_MULT.length - 1, this._hopChain + 1) : 0
         this._landedFromJump = false
         this._jumpedAt = true
-        this.vel.y = JUMP
+        // (jumpMult: Deathmatch's High Jump perk - DeathmatchLoadout.js.)
+        this.vel.y = JUMP * (this.jumpMult ?? 1)
         this._jumpBuffer = 0
         this._coyote = 0
         this.onGround = false
         // Jump effects (JumpDeathEffects.js) in a game.
+        if (this.bm.survival?.active) this.bm.survival.onJump?.()
+      } else if (this._jumpBuffer > 0 && !this.onGround && this.dmMoves?.airJump()) {
+        // Deathmatch's Double Jump power-up (DeathmatchMoves.js): one more
+        // jump in the air.
+        this._jumpedAt = true
+        this.vel.y = JUMP * (this.jumpMult ?? 1)
+        this._jumpBuffer = 0
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.
@@ -1500,6 +1597,32 @@ export class BuildTryMode {
       if (this.bm.survival?.active && this.bm.survival.wing) this.bm.survival.wing.fly(this.vel, dt, this.onGround, crouch)
     }
     if (onLadder || inLiquid) this.bm.survival?.wing?.land()
+    // A grappling hook pulling you (DeathmatchHook.js sets pullVel): its
+    // speed, straight at the spot, instead of walking and falling.
+    const pull = this.pullVel?.(p, dt)
+    if (pull) {
+      this.vel.set(pull.x, pull.y, pull.z)
+      this.onGround = false
+    }
+    // A rope swing I'm holding (RopeSwing.js): the rope swings me; a move
+    // key pumps; Jump lets go.
+    const ropes = this.bm.survival?.active ? this.bm.survival.ropes : null
+    const ropePush = ropes?.held || ropes?.flight ? (Math.hypot(mx, mz) > 0 ? { x: mx / Math.max(1, Math.hypot(mx, mz)), z: mz / Math.max(1, Math.hypot(mx, mz)) } : null) : null
+    if (ropes?.held) {
+      const rv = ropes.swingVel(p, this.vel, dt, ropePush, this._jumpBuffer > 0)
+      if (rv) {
+        this.vel.set(rv.x, rv.y, rv.z)
+        if (rv.letGo) this._jumpBuffer = 0
+        this.onGround = false
+      }
+    } else if (ropes?.flight && !this.onGround && !inLiquid) {
+      // ...and flying off one, its speed carries me.
+      const fv = ropes.carry(dt, ropePush)
+      if (fv) {
+        this.vel.x = fv.x
+        this.vel.z = fv.z
+      }
+    }
 
     // Horizontal moves, stepping up onto a slab (or a stair) on the way.
     const stairs = (x, y, z) => this.bm._cellIsStairs(x, y, z)
@@ -1549,6 +1672,7 @@ export class BuildTryMode {
       }
       if (blocked) {
         this.vel[axis] = 0
+        ropes?.blocked(axis)
         this._pushingWall = true
       }
     }
@@ -1603,7 +1727,9 @@ export class BuildTryMode {
       // gun and right clicking don't make the screen zoom in") - a block,
       // an item or the knife (aimed to throw) keeps the normal view.
       const aimZoom = !this.aimZooms() ? 0 : scopeOf(this._gunId) ? this._baseFov * (1 - 1 / scopeOf(this._gunId)) : AIM_ZOOM
-      const target = zoom ? PLAY_ZOOM_FOV : this._baseFov + (sprint && !this.aiming ? SPRINT_FOV : 0) - aimZoom * this.aimAmount
+      // Looking through the camp Telescope (CampTelescope.js) zooms right in.
+      const tele = this.bm.survival?.active ? this.bm.survival.camp?.telescope?.zoomFov?.() || 0 : 0
+      const target = tele || (zoom ? PLAY_ZOOM_FOV : this._baseFov + (sprint && !this.aiming ? SPRINT_FOV : 0) - aimZoom * this.aimAmount)
       const fov = THREE.MathUtils.damp(cam.fov, target, 10, dt)
       if (Math.abs(fov - cam.fov) > 0.01) {
         cam.fov = fov
@@ -1628,10 +1754,21 @@ export class BuildTryMode {
         base.z + this._recoil * 0.045 * (1 - a * 0.5) + inspect * 0.03,
       )
       this._gun.position.y += this._recoil * 0.012 * (1 - a * 0.6)
+      // The Bow pulled back (PlayBow.js): the bow comes a little closer.
+      const pull = this.bm.survival?.bow?.pull || 0
+      if (pull) this._gun.position.z += pull * 0.05
       // Looking through the scope: the gun and hands drop out of sight.
       if (this._scoped) this._gun.position.y -= 1
       // Inspecting turns the gun's side toward you and tips it a little.
       this._gun.rotation.set(this._recoil * 0.13 * (1 - a * 0.6) + inspect * 0.12, inspect * 0.75, inspect * 0.32 + this._kickRoll * (1 - a * 0.7))
+    }
+    this._syncDual()
+    if (this._gun2) {
+      // Its own kick on the left hand's shots; the right gun's kick is
+      // mostly taken back off it.
+      this._kick2 = THREE.MathUtils.damp(this._kick2 || 0, 0, 14, dt)
+      this._gun2.position.set(DUAL_GAP, -this._recoil * 0.012, this._kick2 * KICK2 - this._recoil * 0.045)
+      this._gun2.rotation.set(this._kick2 * 0.25 - this._recoil * 0.13, 0, 0)
     }
     this._updateShards(dt)
     this._updateBody(dt)
@@ -1678,6 +1815,11 @@ export class BuildTryMode {
       play.ghosts?.boo()
       return
     }
+    // The Bow: the button pulls the string; letting go shoots (PlayBow.js).
+    if (play?.active && play.weapon?.bow && play.bow) {
+      play.bow.press()
+      return
+    }
     if (play?.active && !play.tryFire()) return
     this._kick()
     padRumble(this.bm, 0.25, 70)
@@ -1690,12 +1832,18 @@ export class BuildTryMode {
   // One shot's push on the kick spring, plus the flash and smoke.
   _kick() {
     const id = this._gunId
-    this._kickVel += (RECOIL_KICK[id] ?? RECOIL_KICK_DEFAULT) * (0.9 + Math.random() * 0.2)
-    this._kickRoll += (Math.random() - 0.5) * 0.06
+    // Dual Pistols: every other shot is the left hand's - only that gun
+    // kicks and flashes (DualPistols.js).
+    const left = this._gun2 ? !!this.bm.survival?.dual?.shot() : false
+    if (left) this._kick2 = 1
+    else {
+      this._kickVel += (RECOIL_KICK[id] ?? RECOIL_KICK_DEFAULT) * (0.9 + Math.random() * 0.2)
+      this._kickRoll += (Math.random() - 0.5) * 0.06
+    }
     if (this._gun?.visible && this._gunScene && (id === 'flamethrower' || !NO_MUZZLE_FX.has(id))) {
       if (!this._fx) this._fx = new GunFx(this._gunScene)
       if (id === 'flamethrower') this._fx.flame(this._gun, this._muzzle)
-      else this._fx.fire(this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : null)
+      else this._fx.fire(left ? this._gun2 : this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : null)
     }
   }
 
@@ -1721,7 +1869,7 @@ export class BuildTryMode {
   // True when aiming should zoom: a gun (not the knife or tomahawk, not a
   // block or item) is in your hand.
   aimZooms() {
-    return !!this._gun?.visible && !/melee|knife|tomahawk/i.test(this._gunId || '')
+    return !!this._gun?.visible && !this._gun2 && !/melee|knife|tomahawk|boomerang|chainsaw/i.test(this._gunId || '')
   }
 
   // A gun with a scope is in your hand.
@@ -1758,7 +1906,8 @@ export class BuildTryMode {
   // Held right-click: aim down the sights (stops any inspect) - only in
   // first person.
   setAim(on) {
-    this.aiming = !!on && this.active && !this.view
+    // Two pistols have no sights to look down (DualPistols.js).
+    this.aiming = !!on && this.active && !this.view && !this._gun2
     if (this.aiming) this._inspectT = -1
   }
 
@@ -1786,7 +1935,8 @@ export class BuildTryMode {
     const camOn = !selfie && !!em?.current && !this._seatEye && !this.camHeld && this.view !== 2 && Math.hypot(this.vel.x, this.vel.z) < 0.5
     this._emoteCam = (this._emoteCam || 0) + ((camOn ? 1 : 0) - (this._emoteCam || 0)) * (1 - Math.exp(-EMOTE_CAM_RATE * dt))
     if (this._emoteCam < 0.002) this._emoteCam = 0
-    const show = this.active && (selfie || !!this.view || this._emoteCam > 0.02 || !!this.bm.survival?.couch?.joined) && !!this._armSkin
+    // (Flying the Scout Drone, you watch your body from it - ScoutDrone.js.)
+    const show = this.active && (selfie || !!this.view || !!this.bm.survival?.drone?.active || this._emoteCam > 0.02 || !!this.bm.survival?.couch?.joined) && !!this._armSkin
     if (show && (!this._body || this._bodySkin !== this._armSkin)) this._buildBody()
     if (!this._body) return
     this._body.group.visible = show
@@ -1842,7 +1992,13 @@ export class BuildTryMode {
       body.gunId = id
       body.gunSkin = skin
     }
-    poseArms(lp, { holding: !!body.gun, melee: body.melee, firing: this._recoil > 0.05, swing })
+    // The Second Scrapper in the left hand (DualPistols.js).
+    const dual = !!this._gun2 && !!body.gun
+    if (dual !== !!body.gun2 || (dual && body.gun2Skin !== skin)) {
+      body.gun2 = dual ? holdOffhand(this.bm.game, body.char, id, body.gun2, skin) : holdOffhand(this.bm.game, body.char, '', body.gun2)
+      body.gun2Skin = skin
+    }
+    poseArms(lp, { holding: !!body.gun, melee: body.melee, firing: this._recoil > 0.05 || (this._kick2 || 0) > 0.3, swing, dual })
   }
 
   _buildBody() {
@@ -2051,8 +2207,9 @@ export class BuildTryMode {
     const play = bm.survival
     const busy = !this.active || !bm._fireHeld || bm.menuOpen || bm.gameMenuOpen || (play?.active && (play.dead || play._picking))
     let hit = busy ? null : this._digTarget()
-    // Tower Defense's map can't be broken (TowerDefense.js).
-    if (hit && play?.active && play._protects(hit.x, hit.y, hit.z)) hit = null
+    // Tower Defense's map can't be broken (TowerDefense.js); Deathmatch's
+    // can (true: asking about breaking, not building).
+    if (hit && play?.active && play._protects(hit.x, hit.y, hit.z, true)) hit = null
     if (!hit) {
       this._stopDig()
       return
@@ -2060,6 +2217,11 @@ export class BuildTryMode {
     if (this._dig?.key !== hit.key || this._dig.type !== hit.type) this._dig = { ...hit, t: 0 }
     this._dig.t += dt
     if (this._dig.t >= this._dig.need) {
+      // Deathmatch breaks its own blocks (they grow back, DeathmatchBlocks.js).
+      if (play?.active && play.party?.mineBlock(hit.x, hit.y, hit.z)) {
+        this._stopDig()
+        return
+      }
       // A 2-wide block (Train Track) breaks as one piece: one comes back.
       const mate = bm.twoWideMate(hit.x, hit.y, hit.z)
       this.breakBlock(hit.x, hit.y, hit.z)
@@ -2102,10 +2264,27 @@ export class BuildTryMode {
     bm._suppressUndoRecording = true
     bm.removeBlock(x, y, z)
     bm._suppressUndoRecording = false
+    this.breakEffects(x, y, z, type)
+  }
+
+  // The bits flying and the sound of block `type` breaking at (x, y, z)
+  // (breakBlock; Deathmatch's breakable maps, DeathmatchBlocks.js).
+  breakEffects(x, y, z, type) {
+    const bm = this.bm
     const glass = bm._isWindowType(type)
     this._spawnShards(x, y, z, type, glass ? null : Math.floor(Math.random() * BREAK_LOOKS.length))
     if (glass) audioEngine.playGlassBreak()
     else if (!audioEngine.playBlockBreak?.(bm.breakSeconds(type) < 1)) audioEngine.playFootstep(false, bm.breakSeconds(type) < 1 ? 'grass' : 'default')
+  }
+
+  // A crack picture on block (x, y, z) (Deathmatch: a block shot but not
+  // broken yet), or none (on false). Same pictures as a cracked window.
+  markCracked(x, y, z, on = true) {
+    const key = this.bm._key(x, y, z)
+    if (on && !this._cracked.has(key)) this._cracked.set(key, { x, y, z, look: Math.floor(Math.random() * CRACK_LOOKS) })
+    else if (!on && this._cracked.has(key)) this._cracked.delete(key)
+    else return
+    this._rebuildCracks()
   }
 
   // Another player broke it (a server's shared blocks): gone here too, and
@@ -2458,7 +2637,7 @@ export class BuildTryMode {
       return
     }
     const hotbar = this.bm.game?.settings?.hotbar || []
-    const gunIds = hotbar.filter((wid) => wid && weapons.viewmodels[wid] && !/melee|knife|tomahawk/i.test(wid))
+    const gunIds = hotbar.filter((wid) => wid && weapons.viewmodels[wid] && !/melee|knife|tomahawk|boomerang/i.test(wid))
     const picked = play?.active && weapons.viewmodels[play.weaponId] ? play.weaponId : null
     const id = picked || gunIds[0] || (weapons.viewmodels.rifle ? 'rifle' : weapons.current?.id)
     const source = id && weapons.viewmodels[id]
@@ -2475,6 +2654,9 @@ export class BuildTryMode {
       this._gunId = id
       this._gunModel = gun
       this._gunSkin = ''
+      // (A second pistol went with the old gun group - _syncDual.)
+      this._gun2 = null
+      this._gun2Model = null
       this._armSpots = this._findHandSpots(gun)
       this._rebuildArms()
     }
@@ -2482,10 +2664,47 @@ export class BuildTryMode {
     const skin = myGunSkin(this.bm.game)
     if (this._gunSkin !== skin) {
       paintGun(this._gunModel, skin)
+      if (this._gun2Model) paintGun(this._gun2Model, skin)
       this._gunSkin = skin
     }
     this._gun.visible = true
     this._loadArms()
+  }
+
+  // Dual Pistols (DualPistols.js): a second copy of the pistol in the left
+  // hand while you own the Second Scrapper and hold the Scrapper; gone
+  // again when you don't. The left arm moves from the first gun's barrel
+  // to the second gun's grip. Checked every frame (cheap).
+  _syncDual() {
+    const play = this.bm.survival
+    const want = !!(this._gun && this._gunId === 'pistol' && play?.active && play.dual?.on)
+    if (want === !!this._gun2) return
+    if (this._gun2) {
+      this._gun2.parent?.remove(this._gun2)
+      this._gun2 = null
+      this._gun2Model = null
+      if (this._oneGunSpots) this._armSpots = this._oneGunSpots
+      this._rebuildArms()
+      return
+    }
+    const source = this.bm.game?.weapons?.viewmodels?.[this._gunId]
+    if (!source || !this._armSpots) return
+    const gun = cloneViewmodel(source)
+    gun.visible = true
+    paintGun(gun, this._gunSkin)
+    this._gun2 = new THREE.Group()
+    this._gun2.add(gun)
+    this._gun2.position.set(DUAL_GAP, 0, 0)
+    this._gun.add(this._gun2)
+    this._gun2Model = gun
+    this._kick2 = 0
+    this.aiming = false
+    this._oneGunSpots = this._armSpots
+    const right = this._armSpots[0]
+    const grip = right.hand
+    // The right arm mirrored across the middle of the two guns.
+    this._armSpots = [right, { limb: 'armL', shoulder: [DUAL_GAP + 2 * grip[0] - right.shoulder[0], right.shoulder[1], right.shoulder[2]], hand: [DUAL_GAP + grip[0], grip[1], grip[2]] }]
+    this._rebuildArms()
   }
 
   // The middle of the barrel's tip, in the gun group's space: the centre of
@@ -2733,7 +2952,8 @@ export class BuildTryMode {
   _renderOnTop(renderer) {
     // Deathmatch's kill cam (PartyDeathmatch.js) watches someone else.
     // The emote camera is out in front of you: no gun in your eyes.
-    if (this.hideGun || (this._emoteCam || 0) > 0.05) return
+    // Looking through the camp Telescope (CampTelescope.js): no gun in the eyepiece.
+    if (this.hideGun || (this._emoteCam || 0) > 0.05 || this.bm.survival?.camp?.telescope?.looking) return
     const cam = this.bm.camera
     this._gunCamera.aspect = cam.aspect
     // Portrait phones (2026-10-27): at 70 degrees tall the view is only a

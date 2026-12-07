@@ -137,10 +137,15 @@ export class Pings {
 
   // ---------- Keys and buttons ----------
 
+  // Deathmatch has its own ping on the same key (DeathmatchPing.js).
+  get off() {
+    return !!this.s.party?.ext?.ping
+  }
+
   // The Ping key went down: a quick tap pings "Look here", holding it
   // opens the wheel (keyUp decides).
   keyDown() {
-    if (!this.s.active) return
+    if (!this.s.active || this.off) return
     if (this.open) return this.close()
     if (this._holding) return
     this._holding = true
@@ -166,6 +171,7 @@ export class Pings {
 
   // The phone's ping button: opens or closes the wheel.
   toggleWheel() {
+    if (this.off) return
     if (this.open) return this.close()
     this.openWheel(false)
   }

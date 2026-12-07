@@ -385,6 +385,28 @@ test('couch co-op: equal Player 2 builds, digs, drives and picks up drops', asyn
     press(3)
     out.inKart = hands.ride?.kind === 'kart' && s.kart.p2 === true
     out.p1CantTake = s.kart.use() === false && !s.kart.driving
+    // The world is random, so a tree or a hill could stand right in front
+    // of the kart (it failed on CI that way): point it the way with the
+    // longest open run.
+    const K = s.kart
+    let open = -1
+    let way = K.heading
+    for (let i = 0; i < 24; i++) {
+      const h = (i / 24) * Math.PI * 2
+      let d = 0
+      while (d < 5) {
+        const nx = K.x + Math.sin(h) * (d + 0.5)
+        const nz = K.z + Math.cos(h) * (d + 0.5)
+        const gr = K._groundAt(nx, K.y + 1.1, nz)
+        if (gr > K.y + 1.05 || K._blocked(nx, Math.max(gr, K.y), nz)) break
+        d += 0.5
+      }
+      if (d > open) {
+        open = d
+        way = h
+      }
+    }
+    K.heading = way
     const k0 = { x: s.kart.x, z: s.kart.z }
     pad.axes[1] = -1
     step(30)

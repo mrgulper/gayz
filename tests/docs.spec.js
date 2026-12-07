@@ -29,14 +29,18 @@ test('in-game text shows the player\'s rebound keys, not the defaults', async ({
   })
   await gotoAndWaitForGame(page)
 
-  const html = await page.evaluate(() => {
+  const { html, pingKey } = await page.evaluate(() => {
     const g = window.__game
     g._openHowToPlayPanel()
     const out = g.howtoplayContent.innerHTML
     g._closeHowToPlayPanel()
-    return out
+    // Ping's default is H too, but this save gave H to Reload first: Ping
+    // starts unset instead of sharing it.
+    g._renderControlsGrid()
+    return { html: out, pingKey: g.controlsGrid.querySelector('[data-action="ping"]')?.textContent.trim() }
   })
 
+  expect(pingKey).toBe('-')
   expect(html).toContain('<b>H</b>')
   expect(html).toContain('<b>P</b>')
   expect(html).not.toContain('<b>R</b>')

@@ -4,6 +4,7 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
 import { sampleLand, BIOMES } from '../src/game/OpenWorld.js'
+import { REALM_ANIMALS, realmWeights } from '../src/game/RealmAnimalKinds.js'
 
 // The editor's weather (BuildSky.js): rain and snow fall in the 3D world
 // (BuildWeather.js) instead of the old screen overlays - only the
@@ -843,6 +844,8 @@ test('the spawn map goes from a country to its provinces and cities', async ({ p
 // and turns into the globe when zoomed far out (2026-10-24).
 // No zombies in World Map since 2026-10-26 (just exploring).
 test('the World Map mode has real land, no zombies and a block map at every zoom', async ({ page }) => {
+  // The background map tiles run on timers; CI's slow machine needs longer.
+  test.setTimeout(240000)
   await gotoAndWaitForGame(page)
   await page.evaluate(() => { window.__game.settings.selectedGameMode = 'worldMap'; window.__game.playBtn.click() })
   await page.waitForFunction(() => document.getElementById('spawn-map')?.style.display === 'block', null, { timeout: 60000 })
@@ -887,7 +890,7 @@ test('the World Map mode has real land, no zombies and a block map at every zoom
     const world = g.buildMode.world
     const ahead = await new Promise((done) => {
       const t0 = performance.now()
-      const check = () => (world._prewarm?.i > 200 || performance.now() - t0 > 20000 ? done(world._prewarm?.i > 200) : setTimeout(check, 100))
+      const check = () => (world._prewarm?.i > 200 || performance.now() - t0 > 60000 ? done(world._prewarm?.i > 200) : setTimeout(check, 100))
       check()
     })
     return {
@@ -1613,7 +1616,8 @@ test('real place names, real-place pyramids and towns sized to their country', a
     featureAt(-3.1, -60, { river: true }), featureAt(30, 31.2, { river: true, water: true }), featureAt(27.98, 86.9),
     featureAt(23, 13), featureAt(40, -30, { water: true }), featureAt(35, 18, { water: true }), featureAt(48.85, 2.35),
   ]).toEqual(['amazonRiver', 'nile', 'everest', 'sahara', 'atlantic', 'mediterranean', ''])
-  const { STRINGS } = await import('../src/game/i18n.js')
+  const { STRINGS, loadAllLanguages } = await import('../src/game/i18n.js')
+  await loadAllLanguages()
   for (const lang of ['en', 'zh', 'hi', 'es']) for (const id of FEATURE_IDS) expect(STRINGS[lang][`feat_${id}`], `${lang} ${id}`).toBeTruthy()
   const { planStructure, planTown } = await import('../src/game/WorldStructures.js')
   const hash = (a, b, s) => { const x = Math.sin(a * 127.1 + b * 311.7 + s * 74.7) * 43758.5453; return x - Math.floor(x) }
@@ -1680,4 +1684,135 @@ test('moved things stay drawn and close surfaces get sharp depth', async ({ page
     return out
   })
   expect(r).toEqual({ logDepth: true, boundsFollow: true, shaderDepth: true })
+})
+
+// Rebuild the Town (TownRebuild.js, 2026-12-03): a city town's empty lots
+// become building sites; hire workers, help build, and the finished
+// buildings help you. Saved per city, and back the same next time.
+test('rebuild the town: hire, help, finish, helpers and the save', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => localStorage.removeItem('gayz-townrebuild-v1'))
+  await page.evaluate(() => window.__game.playBtn.click())
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const first = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const nyc = { lat: 40.7, lon: -74, biome: 'plains', country: 'United States of America', city: 'New York' }
+    let ok = s._spawnAt(nyc)
+    // The world's seed is random: on some seeds hills or water cover every
+    // empty lot, so the town has 0 sites (flaky on CI). Then try known seeds
+    // until one leaves at least one lot.
+    for (let seed = 1; seed <= 20 && !s.town.sites.length; seed++) {
+      s.bm.world.reseed(seed)
+      ok = s._spawnAt(nyc)
+    }
+    s._pickWeapon('rifle')
+    const q = s.town.sites[0]
+    // Stand on the first site so it's drawn.
+    s.bm.tryMode.pos.set(q.cx, q.lot.y + 2, q.lot.z0 - 1)
+    return { ok, on: s.town.on, n: s.town.sites.length, kinds: s.town.sites.map((x) => x.kind), city: s.town.city }
+  })
+  expect(first.ok).toBe(true)
+  expect(first.on).toBe(true)
+  // How many empty lots a town has depends on that game's random hills and
+  // water (2 on some CI runs); the rest of the test needs only one.
+  expect(first.n).toBeGreaterThanOrEqual(1)
+  expect(first.city).toBe('New York')
+  expect(first.kinds[0]).toBe('clinic')
+  await page.waitForFunction(() => window.__game.buildMode.survival.town.sites[0].drawn, null, { timeout: 30000 })
+  const r = await page.evaluate(() => {
+    const COST = { clinic: 300 }
+    const HELP_BLOCKS = 6
+    const MARKET_COINS = 40
+    const s = window.__game.buildMode.survival
+    const town = s.town
+    const designBlocks = town.constructor.designBlocks
+    const q = town.sites[0]
+    const out = {}
+    // Designs: the same number gives the same blocks; another number can differ.
+    out.same = JSON.stringify(designBlocks('clinic', 5, 'modern')) === JSON.stringify(designBlocks('clinic', 5, 'modern'))
+    out.differ = new Set([1, 2, 3, 4, 5, 6, 7, 8].map((d) => JSON.stringify(designBlocks('house', d, 'european')))).size > 1
+    out.rubble = q.rubble.length > 0
+    // Too poor: nothing happens.
+    s.coins = 10
+    out.poor = town.hire(q)
+    s.coins = 1000
+    out.hired = town.hire(q, 42)
+    out.paid = s.coins === 1000 - COST.clinic
+    out.rubbleGone = q.rubble.length === 0
+    out.workers = q.workers.length
+    // Help: Use on the site puts blocks up at once.
+    const before = q.n
+    town._helpAt = 0
+    s.bm.tryMode.pos.set(q.lot.x0 - 1.5, q.lot.y + 2, q.lot.z0 - 1.5)
+    out.used = town.use()
+    out.helped = q.n - before === HELP_BLOCKS
+    // Saved during the build.
+    town._advance(q, Math.ceil(q.blocks.length / 2))
+    out.savedHalf = JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0][0] === 1
+    town._advance(q, q.blocks.length)
+    out.done = q.st === 2 && q.shown === q.blocks.length && q.workers.length === 0
+    const [dx, dy, dz, type] = q.blocks[q.blocks.length - 1]
+    out.placedTop = !!s.bm.getBlockAt(q.lot.x0 + 1 + (q.lot.door === 'z0' ? dx : 0), q.lot.y + dy, q.lot.z0 + 1 + (q.lot.door === 'z0' ? dz : 0)) || q.lot.door !== 'z0'
+    out.type = !!type
+    out.saved = JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0].slice(0, 1).concat([JSON.parse(localStorage.getItem('gayz-townrebuild-v1')).cities['New York'].v[0][2]])
+    // The clinic heals you nearby.
+    s.health = 20
+    s.bm.tryMode.pos.set(q.cx, q.lot.y + 2, q.lot.z0 - 2)
+    town._helpers(1, s.bodyPos())
+    out.healed = s.health > 20
+    // A market + a house pay each new wave.
+    const m = town.sites.find((x) => x.kind === 'market')
+    const h = town.sites.find((x) => x.kind === 'house')
+    if (m) m.st = 2
+    if (h) h.st = 2
+    const c0 = s.coins
+    const pay = town.payWave()
+    out.wavePay = s.coins - c0 === pay.coins && pay.coins === (m ? MARKET_COINS : 0) + (h ? 20 : 0)
+    if (m) m.st = 0
+    if (h) h.st = 0
+    // A server guest draws the host's town and can't hire.
+    out.snap = JSON.stringify(town.snapshot().l[0]) === JSON.stringify([2, q.blocks.length, 42])
+    // Leaving puts the land back; coming back keeps the town.
+    window.__game.buildMode.survival.town.clear()
+    out.restored = town.tb.size === 0
+    return out
+  })
+  expect(r).toEqual({ same: true, differ: true, rubble: true, poor: false, hired: true, paid: true, rubbleGone: true, workers: 2, used: true, helped: true, savedHalf: true, done: true, placedTop: true, type: true, saved: [2, 42], healed: true, wavePay: true, snap: true, restored: true })
+  const again = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const plan = s.bm.world._landmarks.find((p) => p.kind === 'town')
+    s.town.start(plan, { name: 'New York', style: 'modern' })
+    return [s.town.sites[0].st, s.town.sites[0].d, s.town.sites[0].blocks.length > 0]
+  })
+  expect(again).toEqual([2, 42, true])
+})
+
+// 2026-12-04: Heaven and the Demon Realm have their own 10 animals each,
+// and the farther in (higher up / deeper down) the rarer they get.
+test('Heaven and Demon Realm animals, rarer the farther in', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game.playBtn.click())
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate((REALM_ANIMALS) => {
+    const s = window.__game.buildMode.survival
+    const A = s.animals
+    const tp = window.__game.buildMode.tryMode.pos
+    const out = { built: [] }
+    for (const k of [...REALM_ANIMALS.heaven, ...REALM_ANIMALS.demon]) {
+      const a = A.spawn(k, tp.x + 3, tp.y, tp.z)
+      if (a?.group) out.built.push(k)
+      A.clear()
+    }
+    const pick = (y) => { const c = {}; for (let i = 0; i < 400; i++) { const k = A.kindAt(0, 0, false, y); c[k] = (c[k] || 0) + 1 } return c }
+    const rare = (c) => Object.entries(c).filter(([k]) => ['epic', 'legendary', 'mythic'].includes(A.constructor.rarityOf(k))).reduce((n, [, v]) => n + v, 0)
+    const h1 = pick(300); const h2 = pick(495); const d1 = pick(-310); const d2 = pick(-495)
+    out.heavenOnly = Object.keys({ ...h1, ...h2 }).every((k) => REALM_ANIMALS.heaven.includes(k))
+    out.demonOnly = Object.keys({ ...d1, ...d2 }).every((k) => REALM_ANIMALS.demon.includes(k))
+    out.higherRarer = rare(h2) > rare(h1) * 2 && rare(d2) > rare(d1) * 2
+    out.groundStillNormal = !REALM_ANIMALS.heaven.includes(A.kindAt(0, 0, false, 40))
+    return out
+  }, REALM_ANIMALS)
+  r.noCommonAtTop = realmWeights('heaven', 1).cloudSheep === 0
+  expect(r.built.length).toBe(20)
+  expect(r).toMatchObject({ heavenOnly: true, demonOnly: true, higherRarer: true, noCommonAtTop: true, groundStillNormal: true })
 })

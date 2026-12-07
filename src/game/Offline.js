@@ -14,11 +14,11 @@ import { t } from './i18n.js'
 // and the Map Editor's Share Map / Community Maps / Post to Gallery / Build
 // Together.
 export const ONLINE_ONLY = [
-  '#server-btn', '#friends-btn', '#hub-btn', '#commerce-tab-market', '#nav-gallery-link', '#inv-skin-menu-market',
+  '#server-btn', '#friends-btn', '#hub-btn', '#commerce-tab-market', '#nav-gallery-link', '#inv-skin-menu-market', '#inv-skin-menu-auction', '#market-view-auctions',
   '#profile-login-btn', '#profile-gate-login-btn', '#auth-login-google-btn', '#auth-signup-google-btn',
   '#friends-signin-btn', '#server-chat-signin-btn', '#clan-signin-btn', '#cloudsave-signin-btn', '#cloudsave-sync-now-btn', '#quick-cloud-btn',
   '#chat-send-btn', '#server-chat-send-btn',
-  '#build-mode-publish-btn', '#build-mode-browse-btn', '#build-mode-gallery-btn', '#build-mode-together-btn',
+  '#build-mode-publish-btn', '#build-mode-browse-btn', '#build-mode-gallery-btn', '#build-mode-camp-btn', '#build-mode-clanhq-btn', '#build-mode-together-btn',
   '#play-pause-invite-btn', '#redeem-code-btn', '#nav-feedback-link', '#nav-halloffame-link', '#pet-rank-btn', '#pet-trade-btn', '#raid-friend-btn',
 ].join(', ')
 

@@ -13,14 +13,16 @@
 // "Full" languages (half or more done) list every line; the small ones
 // only get their counts, so their thousands of missing lines don't flood
 // the list.
-import { STRINGS, LANGUAGES } from '../../src/game/i18n.js'
+import { STRINGS, LANGUAGES, loadAllLanguages } from '../../src/game/i18n.js'
 
 const MAX_SHOWN = 400
 const short = (v) => (String(v).length > 140 ? `${String(v).slice(0, 140)}…` : String(v))
 const blanks = (v) => (String(v).match(/\{[\w:]+\}/g) || []).sort().join(' ')
 const lineCount = (v) => String(v).split('\n').length
 
-export function languageReport() {
+// Mandarin/Hindi/Spanish load on demand since 2026-12-01 - fetch them all first.
+export async function languageReport() {
+  await loadAllLanguages()
   const en = STRINGS.en
   const keys = Object.keys(en).filter((k) => typeof en[k] === 'string')
   const total = keys.length

@@ -571,6 +571,12 @@ html.ui-theme-old #play-inventory :is(.inv-tab.active, .craft-btn) { color: #f6e
 html.ui-theme-old #play-inventory .craft-btn:disabled { color: #2e1d0e; background: rgba(107, 63, 23, 0.16); }
 html.ui-theme-old #play-inventory .craft-need { color: #9a2a14; }
 html.ui-theme-old #play-inventory .craft-need.ok { color: #2f6a1c; }
+/* Rolled Guns (RolledGuns.js): a rarity edge on the slot - inset, so the slot's size never changes. */
+:is(#play-inventory .inv-slot, .build-hotbar-slot).rolled.t1 { box-shadow: inset 0 0 0 2px #4da3ff; }
+:is(#play-inventory .inv-slot, .build-hotbar-slot).rolled.t2 { box-shadow: inset 0 0 0 2px #b46cff; }
+:is(#play-inventory .inv-slot, .build-hotbar-slot).rolled.t3 { box-shadow: inset 0 0 0 2px #ffb020, 0 0 6px rgba(255, 176, 32, 0.55); }
+/* Gun Merge's "Gun Bench" label above its rows in the Crafting list. */
+#play-inventory .merge-head { flex: none; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; opacity: 0.8; }
 .inv-ghost { position: fixed; z-index: 60; width: 44px; height: 44px; margin: -22px 0 0 -22px; pointer-events: none; }
 .inv-ghost img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, 0.6)); }
 #build-hotbar .inv-slot-count { right: 4px; bottom: 2px; }
@@ -711,7 +717,7 @@ body.scope-on #build-try-crosshair { visibility: hidden; }
    saved" note. Phones keep the move stick, look area and up/down buttons
    so the camera can still fly. Golden by default; Old and biome below. */
 body.play-photo #app > :not(#scene),
-body.play-photo > :not(#app):not(#play-photo-ui):not(#touch-play):not(#emote-wheel):not(script):not(style) { visibility: hidden !important; }
+body.play-photo > :not(#app):not(#play-photo-ui):not(#touch-play):not(#emote-wheel):not(#camp-screen):not(script):not(style) { visibility: hidden !important; }
 body.play-photo #touch-play .tp-btn:not(.tp-jump):not(.tp-crouch) { visibility: hidden !important; }
 #play-photo-ui {
   --pp-gold: #e8c25a;
@@ -784,6 +790,22 @@ html.ui-theme-biome #play-photo-saved { color: #fff; }
 }
 #play-photo-filters button.active { background: var(--pp-gold); color: #1b140a; border-color: var(--pp-gold); }
 #play-photo-filters button:hover:not(.active) { background: rgba(var(--pp-gold-rgb), 0.25); }
+/* Photo Safari (PhotoSafari.js): what the picture caught, under "Photo saved!". */
+#play-photo-safari {
+  position: absolute; top: calc(40% + 48px); left: 50%; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; width: max-content; max-width: calc(100vw - 32px);
+}
+#play-photo-safari p {
+  margin: 0; padding: 4px 14px; border-radius: 999px; font-size: 15px; text-align: center;
+  background: rgba(18, 15, 10, 0.8); border: 1px solid rgba(var(--pp-gold-rgb), 0.45);
+}
+#play-photo-safari p.new { color: var(--pp-gold); font-weight: 700; border-color: var(--pp-gold); }
+#play-photo-safari p.miss { opacity: 0.75; }
+html.ui-theme-old #play-photo-safari p { background: rgba(232, 214, 176, 0.92); border-color: #6b4a22; font-family: 'Rye', serif; }
+html.ui-theme-old #play-photo-safari p.new { color: #7a3d0a; }
+html.ui-theme-biome #play-photo-safari p { background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #play-photo-safari p.new { color: var(--biome-ink); }
+#play-photo-book { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
 #play-photo-post { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
 #play-photo-post[hidden] { display: none; }
 /* Selfie Cam: the Selfie button (lit while it's on) and the Emote button. */
@@ -1515,6 +1537,16 @@ html.ui-theme-clean #party-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
 #heist-noise .heist-track i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #4ab0ff, #ffd23f); transition: width 0.15s linear; }
 #heist-noise .heist-track i.loud { background: linear-gradient(90deg, #ffd23f, #ff3a2a); }
 html.ui-theme-biome #heist-noise { color: var(--biome-ink); }
+/* Raid a Friend's Camp (CampRaid.js): the clock and the goal, in the same
+   spot as the Heist's meter (they never show together). */
+#camp-raid-hud {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 2px; pointer-events: none;
+  font: bold 14px sans-serif; color: #fff4d8; text-shadow: 0 1px 2px #000; text-align: center; max-width: 90vw;
+}
+#camp-raid-hud b { font-size: 22px; }
+#camp-raid-hud b.low { color: #ff6a4a; }
+html.ui-theme-biome #camp-raid-hud { color: var(--biome-ink); }
 html.ui-theme-biome #heist-noise .heist-track { background: var(--biome-surface); border-color: var(--biome-edge); }
 
 /* Werewolf Night (PartyWerewolf.js): the night darkens the edges of the
@@ -1573,6 +1605,19 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .camp-screen-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
 #camp-screen .camp-screen-x { width: 32px; height: 32px; flex: none; font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
 #camp-screen .camp-screen-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+/* The Safari Book (PhotoSafari.js): rarity tabs and a grid of every animal. */
+#camp-screen .saf-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+#camp-screen .saf-tabs button { height: 30px; padding: 0 12px; font: inherit; font-size: 12px; color: inherit; cursor: pointer; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid var(--saf-rarity, rgba(255, 255, 255, 0.3)); }
+#camp-screen .saf-tabs button.active { background: rgba(var(--ui-gold-accent-rgb), 0.3); font-weight: 700; }
+#camp-screen .saf-book { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; width: 100%; max-height: 52vh; overflow-y: auto; }
+#camp-screen .saf-page { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 3px; min-width: 0; border-radius: 10px; font-size: 11px; text-align: center; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.12); }
+#camp-screen .saf-page img { width: 48px; height: 48px; image-rendering: pixelated; }
+#camp-screen .saf-page span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp-screen .saf-page b { min-height: 14px; font-size: 12px; color: #ffd23f; letter-spacing: 1px; }
+#camp-screen .saf-page.found { border-color: var(--saf-rarity); }
+#camp-screen .saf-page:not(.found) img { filter: brightness(0); opacity: 0.35; }
+#camp-screen .saf-page:not(.found) span { opacity: 0.5; }
+@media (max-width: 480px) { #camp-screen .saf-book { grid-template-columns: repeat(3, 1fr); } }
 #camp-screen .camp-screen-note { margin: 0; font-size: 13px; opacity: 0.85; text-align: center; }
 #camp-screen .camp-screen-btn { min-height: 36px; padding: 6px 18px; font: inherit; font-weight: 700; color: #16110a; background: #ffd23f; border: 0; border-radius: 999px; cursor: pointer; }
 #camp-screen .news-page { align-items: stretch; padding: 12px; color: #1d1a14; background: #f3ecd8; border-radius: 6px; font-family: Georgia, 'Times New Roman', serif; }
@@ -1583,6 +1628,93 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .news-stories p { margin: 0; font-size: 14px; }
 #camp-screen .lost-list { width: 100%; max-height: 40vh; overflow-y: auto; margin: 0; padding: 0 0 0 18px; }
 #camp-screen .arcade-canvas { width: min(300px, 72vw); height: auto; aspect-ratio: 300 / 480; max-height: 58vh; border-radius: 8px; touch-action: none; }
+/* Claw Machine (CampClaw.js): a shorter cabinet, hold-to-move arrows round the Drop button, the sticker book. */
+#camp-screen .claw-canvas { aspect-ratio: 300 / 400; max-height: 46vh; }
+#camp-screen .claw-row { display: flex; align-items: center; justify-content: center; gap: 10px; }
+#camp-screen .claw-move { width: 52px; height: 44px; flex: none; font: inherit; font-size: 20px; color: inherit; cursor: pointer; border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .claw-row .camp-screen-btn { min-width: 150px; }
+#camp-screen .claw-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .claw-book { grid-template-columns: repeat(4, 1fr); max-height: 30vh; }
+#camp-screen .claw-book .saf-page { font: inherit; font-size: 11px; color: inherit; cursor: pointer; }
+/* Dart Board (CampDarts.js): a square board, the score line above it. */
+#camp-screen .dart-canvas { aspect-ratio: 1; max-height: 48vh; cursor: crosshair; }
+#camp-screen .dart-score { font-weight: 700; }
+#camp-screen .dart-canvas + .camp-screen-btn { min-width: 150px; }
+/* Horseshoes (CampHorseshoes.js): the pit from above, the score line above it. */
+#camp-screen .shoe-canvas { aspect-ratio: 300 / 340; max-height: 46vh; cursor: pointer; touch-action: none; }
+#camp-screen .shoe-score { font-weight: 700; }
+#camp-screen .shoe-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .shoe-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* High Striker (CampHighStriker.js): the tower, the timing bar, a big Swing button. */
+#camp-screen .striker-canvas { aspect-ratio: 300 / 360; max-height: 46vh; cursor: pointer; touch-action: none; }
+#camp-screen .striker-score { font-weight: 700; }
+#camp-screen .striker-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .striker-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* Arm Wrestling (CampArmWrestle.js): bot picks, the match, a big Tap button. */
+#camp-screen .aw-canvas { aspect-ratio: 300 / 260; max-height: 44vh; cursor: pointer; touch-action: none; }
+#camp-screen .aw-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .aw-picks button:disabled { opacity: 0.5; cursor: default; }
+#camp-screen .aw-note { min-height: 3.2em; text-align: center; }
+/* Air Hockey (CampAirHockey.js): bot picks, the table (portrait), a Rematch button. */
+#camp-screen .ah-canvas { aspect-ratio: 240 / 380; max-height: 52vh; cursor: none; touch-action: none; border-radius: 10px; }
+#camp-screen .ah-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .ah-picks button:disabled { opacity: 0.5; cursor: default; }
+#camp-screen .ah-note { min-height: 3.2em; text-align: center; }
+/* Marbles (CampMarbles.js): bot picks, the square ring, a Rematch button. */
+#camp-screen .mb-canvas { aspect-ratio: 1; width: min(320px, calc(100vw - 52px)); max-height: 52vh; touch-action: none; border-radius: 10px; }
+#camp-screen .mb-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .mb-picks button:disabled { opacity: 0.5; cursor: default; }
+#camp-screen .mb-note { min-height: 3.2em; text-align: center; }
+/* Zombie Cards (CampCards.js): one fixed size for every view (home, deck, duel), cards with a rarity edge. */
+#camp-screen.zc-screen { height: min(660px, calc(100vh - 24px)); }
+#camp-screen .zc-body { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#camp-screen .zc-head { font-weight: 700; }
+#camp-screen .zc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#camp-screen .zc-bots { width: 100%; display: grid; gap: 6px; }
+#camp-screen .zc-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); text-align: left; }
+#camp-screen .zc-bot span { font-size: 12px; opacity: 0.8; }
+#camp-screen .zc-rules { font-size: 12px; }
+#camp-screen .zc-note { font-weight: 700; color: #ffd23f; }
+#camp-screen .zc-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 0; padding: 4px 2px 3px; font: inherit; font-size: 10px; line-height: 1.2; color: inherit; cursor: pointer; border-radius: 8px; background: rgba(255, 255, 255, 0.07); border: 2px solid var(--zc-rarity); box-sizing: border-box; }
+#camp-screen .zc-card img { width: 34px; height: 34px; image-rendering: pixelated; }
+#camp-screen .zc-card .zc-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
+#camp-screen .zc-card .zc-stats { display: flex; gap: 4px; white-space: nowrap; }
+#camp-screen .zc-atk, #camp-screen .zc-life { min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box; font-size: 10px; line-height: 16px; text-align: center; color: #fff; border-radius: 4px; background: #c8423a; }
+#camp-screen .zc-life { background: #3a9a4a; border-radius: 50%; }
+#camp-screen .zc-skill { padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 14px; color: #16110a; border-radius: 999px; background: #d8d0b8; }
+#camp-screen .zc-skill-tank { background: #a8b4c0; }
+#camp-screen .zc-skill-fast { background: #ffe14a; }
+#camp-screen .zc-skill-boom { background: #ff9a40; }
+#camp-screen .zc-skill-heal { background: #8ae08a; }
+#camp-screen .zc-skill-leap { background: #9ac8ff; }
+#camp-screen .zc-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+#camp-screen .zc-skills .zc-skill { font-size: 11px; line-height: 18px; }
+#camp-screen .zc-card .zc-cost { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; font-style: normal; font-weight: 700; line-height: 16px; color: #16110a; background: #6fd0ff; border-radius: 50%; }
+#camp-screen .zc-card .zc-count { font-size: 10px; color: #ffd23f; }
+#camp-screen .zc-card.off { cursor: default; opacity: 0.4; }
+#camp-screen .zc-card.off img { filter: brightness(0); }
+#camp-screen .zc-card.picked { box-shadow: 0 0 0 3px #ffd23f; transform: translateY(-4px); }
+#camp-screen .zc-card.dear { opacity: 0.55; }
+#camp-screen .zc-card.fresh { box-shadow: 0 0 0 2px #5fd35f; }
+#camp-screen .zc-strip, #camp-screen .zc-hand { width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+#camp-screen .zc-strip { grid-template-columns: repeat(8, 1fr); }
+#camp-screen .zc-strip .zc-card img { width: 24px; height: 24px; }
+#camp-screen .zc-strip .zc-card .zc-stats { display: none; }
+#camp-screen .zc-empty { min-height: 56px; border: 2px dashed rgba(255, 255, 255, 0.2); border-radius: 8px; }
+#camp-screen .zc-book { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+#camp-screen .zc-board { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#camp-screen .zc-slot { position: relative; min-height: 84px; display: flex; align-items: stretch; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
+#camp-screen .zc-slot-them { background: rgba(255, 80, 80, 0.08); }
+#camp-screen .zc-lane { width: 100%; font: inherit; font-size: 22px; color: inherit; background: transparent; border: 2px dashed rgba(255, 255, 255, 0.22); border-radius: 10px; cursor: pointer; }
+#camp-screen .zc-lane.ready { border-color: #ffd23f; }
+#camp-screen .zc-pop { position: absolute; right: 4px; top: 2px; font-style: normal; font-weight: 800; color: #ff5a5a; text-shadow: 0 0 3px #000; animation: zc-pop 1.2s ease-out forwards; pointer-events: none; }
+@keyframes zc-pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
+#camp-screen .zc-hp { position: relative; width: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+#camp-screen .zc-hp-track { flex: 1; height: 10px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
+#camp-screen .zc-hp-track i { display: block; height: 100%; background: #5fd35f; }
+#camp-screen .zc-hp-them .zc-hp-track i { background: #ff6a5a; }
+#camp-screen .zc-hp .zc-pop { position: static; }
+@media (max-width: 480px) { #camp-screen .zc-book { grid-template-columns: repeat(4, 1fr); } #camp-screen .zc-strip { grid-template-columns: repeat(4, 1fr); } }
 #camp-screen .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(360px, calc(100vw - 52px)); aspect-ratio: 1; border: 2px solid #3a2a18; }
 #camp-screen .chess-sq { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font-size: min(32px, 8vw); line-height: 1; cursor: pointer; }
 #camp-screen .chess-sq.light { background: #eed9b0; }
@@ -1598,12 +1730,19 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .museum-fossil-go { margin-top: 6px; }
 #camp-screen .story-line { width: 100%; margin: 0; padding: 8px 10px; background: rgba(255, 255, 255, 0.06); border-radius: 8px; }
 #camp-screen .story-line b { display: block; font-size: 12px; opacity: 0.8; }
-body.play-photo #camp-screen { display: none; }
+/* Only the Safari Book (PhotoSafari.js) opens over Photo Mode. */
+body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-btn { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .claw-move { border-color: var(--biome-edge); }
+html.ui-theme-biome #camp-screen .zc-bot, html.ui-theme-biome #camp-screen .zc-lane { border-color: var(--biome-edge); }
+html.ui-theme-biome #camp-screen .zc-note { color: var(--biome-accent); }
 html.ui-theme-clean #camp-screen { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); background: var(--clean-bg); }
+html.ui-theme-clean #camp-screen .claw-move { border-color: var(--clean-bg); }
+html.ui-theme-clean #camp-screen .zc-bot, html.ui-theme-clean #camp-screen .zc-lane { border-color: var(--clean-bg); }
+html.ui-theme-clean #camp-screen .zc-note { color: inherit; }
 
 /* Zombie Bingo's card (ZombieBingo.js) and the Zombie Diner's stove
    (ZombieDiner.js): drawn in the screen's own text colour, so they follow
@@ -1613,6 +1752,48 @@ html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); back
 #camp-screen .bingo-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px; box-sizing: border-box; font-size: 12px; line-height: 1.2; text-align: center; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 8px; overflow-wrap: anywhere; }
 #camp-screen .bingo-cell.done { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 700; }
 #camp-screen .bingo-cell.done::after { content: '✓'; position: absolute; top: 1px; right: 5px; font-size: 13px; font-weight: 900; }
+/* Photo Jigsaw table (CampJigsaw.js, 2026-11-29). Borders use currentColor so every theme fits. */
+#camp-screen .jig-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; width: 100%; }
+#camp-screen .jig-photo { position: relative; padding: 0; aspect-ratio: 16 / 10; overflow: hidden; background: rgba(0, 0, 0, 0.25); border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; cursor: pointer; }
+#camp-screen .jig-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
+#camp-screen .jig-photo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; font: inherit; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.55); }
+#camp-screen .jig-photo[aria-checked="true"], #camp-screen .jig-size[aria-checked="true"] { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
+#camp-screen .jig-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
+#camp-screen .jig-size { min-height: 36px; padding: 4px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; }
+#camp-screen .jig-custom { display: flex; gap: 12px; justify-content: center; }
+#camp-screen .jig-custom[hidden] { display: none; }
+#camp-screen .jig-custom label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+#camp-screen .jig-custom select { min-height: 32px; padding: 2px 10px; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.2); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; }
+#camp-screen .jig-board { position: relative; display: grid; gap: 1px; max-width: 100%; background: rgba(0, 0, 0, 0.45); border: 2px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 6px; overflow: hidden; touch-action: manipulation; }
+#camp-screen .jig-piece { min-width: 0; min-height: 0; padding: 0; border: 0; background-repeat: no-repeat; cursor: pointer; }
+#camp-screen .jig-piece.sel { box-shadow: inset 0 0 0 3px #ffd23f; filter: brightness(1.15); }
+#camp-screen .jig-piece.ok { box-shadow: inset 0 0 0 2px rgba(95, 211, 95, 0.75); cursor: default; }
+#camp-screen .jig-board.done { gap: 0; }
+#camp-screen .jig-board.done .jig-piece { box-shadow: none; }
+#camp-screen .jig-whole { position: absolute; inset: 0; background-size: 100% 100%; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
+#camp-screen .jig-board.peek .jig-whole { opacity: 1; }
+#camp-screen .jig-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+#camp-screen .jig-peek { touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Song Maker (CampJukebox.js, 2026-11-30): songs, options, the beat grid. */
+#camp-screen .sm-body { align-items: stretch; }
+#camp-screen .sm-songs, #camp-screen .sm-row, #camp-screen .sm-btns, #camp-screen .sm-uses { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
+#camp-screen .sm-opts { display: flex; flex-direction: column; gap: 6px; align-items: center; }
+#camp-screen :is(.sm-chip, .sm-pill) { min-height: 32px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#camp-screen :is(.sm-chip, .sm-pill)[aria-pressed="true"] { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
+#camp-screen :is(.sm-chip, .sm-pill, .camp-screen-btn):disabled { opacity: 0.5; cursor: default; }
+#camp-screen .sm-new { border-style: dashed; }
+#camp-screen .sm-label { font-size: 13px; opacity: 0.85; }
+#camp-screen .sm-name { width: min(260px, 100%); }
+#camp-screen .sm-bpm { width: 84px; }
+#camp-screen .sm-grid { display: grid; gap: 2px; width: 100%; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .sm-rowname { padding-right: 4px; font-size: 11px; font-weight: 700; line-height: 1; align-self: center; text-align: right; white-space: nowrap; opacity: 0.85; }
+#camp-screen .sm-cell { min-width: 0; height: clamp(16px, 3.2vh, 24px); padding: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid color-mix(in srgb, currentColor 18%, transparent); border-radius: 3px; cursor: pointer; }
+#camp-screen .sm-cell.odd { background: rgba(255, 255, 255, 0.14); }
+#camp-screen .sm-cell.now { outline: 2px solid color-mix(in srgb, currentColor 70%, transparent); outline-offset: -1px; }
+#camp-screen .sm-cell.sm-k-note[aria-pressed="true"] { background: #ffd23f; border-color: #ffd23f; }
+#camp-screen .sm-cell.sm-k-bass[aria-pressed="true"] { background: #b06ad8; border-color: #b06ad8; }
+#camp-screen .sm-cell.sm-k-drum[aria-pressed="true"] { background: #5fd3ff; border-color: #5fd3ff; }
+#camp-screen .sm-cell[aria-pressed="true"].now { filter: brightness(1.35); }
 #camp-screen .bingo-cell.free { font-weight: 900; border-style: dashed; }
 #camp-screen .bingo-prog { font-size: 11px; opacity: 0.8; }
 #camp-screen .bingo-foot { margin: 0; font-size: 12px; opacity: 0.85; text-align: center; }
@@ -1648,6 +1829,47 @@ html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); back
 #camp-screen .stand-custom.pick { border-color: #ffd23f; box-shadow: 0 0 0 1px #ffd23f; }
 #camp-screen .stand-put:disabled { opacity: 0.5; cursor: default; }
 #camp-screen .stand-offer { font-size: 15px; text-align: center; }
+/* The Fireworks Stand (CampFireworks.js). */
+#camp-screen .fw-swatch { min-width: 44px; padding: 4px 8px; }
+#camp-screen .fw-dot { display: inline-block; width: 22px; height: 22px; flex: none; border-radius: 50%; border: 1px solid color-mix(in srgb, currentColor 50%, transparent); }
+#camp-screen .fw-custom { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+#camp-screen .fw-custom-input { width: 26px; height: 26px; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; }
+#camp-screen :is(.fw-add, .fw-launch, .fw-clear):disabled { opacity: 0.5; cursor: default; }
+#camp-screen .fw-list { max-height: 26vh; }
+#camp-screen .sl-input { border-radius: 999px; }
+#camp-screen .sl-release:disabled { opacity: 0.5; cursor: default; }
+/* The Board Games table (CampBoardGames.js). The board box keeps one size
+   for every game, so the screen never grows or shrinks between them. */
+#camp-screen .bg-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+#camp-screen .bg-btn { min-height: 34px; padding: 4px 14px; }
+/* A tab that isn't picked: an outline in the screen's own text colour (every theme). */
+html #camp-screen .camp-screen-btn.bg-tab-off { color: inherit; background: color-mix(in srgb, currentColor 10%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, currentColor 45%, transparent); }
+#camp-screen .bg-btn:disabled { opacity: 0.45; cursor: default; }
+#camp-screen .bg-note { min-height: 2.8em; display: flex; align-items: center; justify-content: center; }
+#camp-screen .bg-wrap { width: min(320px, calc(100vw - 60px), 46vh); aspect-ratio: 1; display: flex; align-items: center; justify-content: center; }
+#camp-screen .bg-seats { display: flex; flex-direction: column; gap: 6px; width: 100%; max-height: 100%; overflow-y: auto; }
+#camp-screen .bg-board { display: grid; width: 100%; gap: 0; }
+#camp-screen .bg-cell { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font: inherit; color: inherit; cursor: pointer; }
+#camp-screen .bg-cell:disabled { cursor: default; }
+#camp-screen .bg-ttt { grid-template-columns: repeat(3, 1fr); aspect-ratio: 1; gap: 6px; }
+#camp-screen .bg-ttt .bg-cell { aspect-ratio: 1; font-size: min(56px, 12vw); font-weight: 900; background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 8px; }
+#camp-screen .bg-ttt .bg-cell.s0 { color: #ff6a5a; }
+#camp-screen .bg-ttt .bg-cell.s1 { color: #5ab4ff; }
+#camp-screen .bg-c4 { grid-template-columns: repeat(7, 1fr); aspect-ratio: 7 / 6; padding: 4px; background: #2f5fc8; border-radius: 10px; }
+#camp-screen .bg-c4 .bg-cell { aspect-ratio: 1; background: none; }
+#camp-screen .bg-disc { width: 82%; height: 82%; border-radius: 50%; background: #10182a; box-shadow: inset 0 2px 3px rgba(0, 0, 0, 0.6); }
+#camp-screen .bg-disc.s0 { background: #e0402e; }
+#camp-screen .bg-disc.s1 { background: #f4c430; }
+#camp-screen .bg-ck { grid-template-columns: repeat(8, 1fr); aspect-ratio: 1; border: 2px solid #3a2a18; }
+#camp-screen .bg-ck .bg-cell { aspect-ratio: 1; }
+#camp-screen .bg-ck .bg-cell.light { background: #eed9b0; }
+#camp-screen .bg-ck .bg-cell.dark { background: #a8784a; }
+#camp-screen .bg-ck .bg-cell.can { box-shadow: inset 0 0 0 2px rgba(255, 210, 63, 0.6); }
+#camp-screen .bg-ck .bg-cell.pick { box-shadow: inset 0 0 0 3px #ffd23f; }
+#camp-screen .bg-ck .bg-cell.to { box-shadow: inset 0 0 0 3px #5fd35f; }
+#camp-screen .bg-piece { display: flex; align-items: center; justify-content: center; width: 76%; height: 76%; border-radius: 50%; font-size: min(18px, 4vw); line-height: 1; color: #ffd23f; }
+#camp-screen .bg-piece.s0 { background: #d0352a; box-shadow: inset 0 -3px 0 #8a1e16; }
+#camp-screen .bg-piece.s1 { background: #262626; box-shadow: inset 0 -3px 0 #000; }
 #pet-race-cheer {
   position: fixed; left: 50%; top: calc(50% + 84px); transform: translateX(-50%); z-index: 18;
   min-width: 140px; min-height: 48px; padding: 8px 26px; font: 800 18px/1 system-ui, sans-serif;
@@ -1733,6 +1955,26 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   max-width: 100%;
 }
 .dm-feed-row.mine { border-color: #ffd23f; }
+/* A kill-streak reward's line (DeathmatchStreaks.js). */
+.dm-feed-streak { font-style: italic; color: #ffd23f; }
+/* Killer's face + name, the weapon, the one who died (2026-11-28). */
+.dm-feed-row { display: flex; align-items: center; gap: 6px; }
+.dm-feed-face { width: 20px; height: 20px; flex: none; image-rendering: pixelated; border-radius: 3px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45); }
+.dm-feed-name { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+/* Assists after the killer's name (2026-11-29). */
+.dm-feed-assist { flex: none; font-size: 0.85em; opacity: 0.75; max-width: 9em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Team Deathmatch pings (DeathmatchPing.js): a diamond, the name and how
+   far, drawn over everything (through walls); --c is the team colour. */
+#dm-pings { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.dm-ping { position: absolute; left: 0; top: 0; display: flex; flex-direction: column; align-items: center; gap: 1px; margin: -10px 0 0 -40px; width: 80px; color: #fff; font: 800 11px/1.1 system-ui, sans-serif; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85); will-change: transform; }
+.dm-ping i { width: 14px; height: 14px; background: var(--c, #fff); transform: rotate(45deg); border: 2px solid #fff; box-shadow: 0 0 8px var(--c, #fff); animation: dm-ping-pop 0.9s ease-in-out infinite alternate; }
+.dm-ping.foe i { border-color: #ffd0cc; }
+.dm-ping-name { max-width: 80px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin-top: 3px; }
+.dm-ping.foe .dm-ping-name { color: #ff8a80; }
+.dm-ping-far { opacity: 0.8; font-weight: 700; }
+@keyframes dm-ping-pop { from { scale: 0.85; } to { scale: 1.1; } }
+.dm-feed-weapon { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 22px; padding: 0 2px; opacity: 0.95; }
+.dm-feed-weapon img { height: 18px; width: auto; max-width: 48px; object-fit: contain; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
 #dm-board {
   position: fixed;
   left: 50%;
@@ -1751,11 +1993,25 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 }
 #dm-board.on { display: block; }
 #dm-board h3 { margin: 0 0 8px; text-align: center; font-size: 18px; }
-.dm-board-row { display: grid; grid-template-columns: 1fr 56px 56px; gap: 6px; padding: 3px 4px; border-radius: 6px; }
+.dm-board-row { display: grid; grid-template-columns: 1fr 52px 52px 52px; gap: 6px; padding: 3px 4px; border-radius: 6px; }
 .dm-board-row span:not(:first-child) { text-align: center; }
 .dm-board-row span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-board-head { opacity: 0.7; font-size: 12px; }
 .dm-board-row.mine { background: rgba(255, 210, 63, 0.22); }
+/* Ranked Deathmatch (DeathmatchRanked.js): tier badge, RP, this round's change. */
+.dm-rank-line { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 0 8px; font-size: 14px; flex-wrap: wrap; }
+.dm-rank-badge { color: #111; padding: 2px 8px; border-radius: 6px; font-size: 13px; }
+.dm-rank-up, .dm-rank-down { font-style: normal; font-weight: bold; }
+.dm-rank-up { color: #7dff8a; }
+.dm-rank-down { color: #ff8a7d; }
+/* Round awards (PartyDeathmatch._awards): up to 3 cards under the board. */
+.dm-awards { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin-top: 10px; }
+.dm-award { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 6px 4px; border-radius: 8px; text-align: center; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); }
+.dm-award.mine { background: rgba(255, 210, 63, 0.22); }
+.dm-award-icon { width: 14px; height: 14px; border-radius: 50%; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.35), 0 0 8px currentColor; }
+.dm-award-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
+.dm-award-name, .dm-award-val { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dm-award-val { font-size: 11px; opacity: 0.8; font-weight: 600; }
 /* Team Deathmatch (PartyTeamDeathmatch.js): a red or blue edge on the
    left of each kill-feed line and board row - the killer's / player's team. */
 .dm-feed-row.team-r, .dm-board-row.team-r { box-shadow: inset 4px 0 0 #e8443a; }
@@ -1763,7 +2019,9 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 .dm-board-row.team-r, .dm-board-row.team-b { padding-left: 10px; }
 @media (max-width: 600px) {
   #dm-feed { top: 56px; right: 8px; }
-  .dm-feed-row { font-size: 11px; padding: 2px 7px; }
+  .dm-feed-row { font-size: 11px; padding: 2px 7px; gap: 4px; }
+  .dm-feed-face { width: 16px; height: 16px; }
+  .dm-feed-weapon img { height: 14px; max-width: 36px; }
 }
 /* Deathmatch, Kirka style (PartyDeathmatch.js, 2026-11-16): the kill cam's
    card low in the middle, the kill streak banner, and the time + place bar
@@ -1804,6 +2062,8 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 .dm-kc-hp { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
 .dm-kc-hp i { display: block; height: 100%; width: 100%; background: #4cd964; transition: width 0.2s; }
 .dm-kc-time { margin-top: 8px; font-size: 13px; opacity: 0.85; }
+.dm-kc-perk { margin-top: 6px; font-size: 12px; font-weight: 700; color: #ffd23f; }
+.dm-kc-perk:empty { display: none; }
 #dm-streak {
   position: fixed;
   left: 50%;
@@ -1829,6 +2089,155 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
   #dm-streak.on { animation-name: dm-streak-fade; }
   @keyframes dm-streak-fade { 0%, 75% { opacity: 1; } 100% { opacity: 0; } }
 }
+/* Deathmatch announcer (DeathmatchRound.js, 2026-11-29): First Blood,
+   Revenge, Last 10 s, Leader Change - under the streak line (38%), above
+   the crosshair, clear of the middle message (#build-play-msg, 22%). */
+#dm-announce {
+  position: fixed;
+  left: 50%;
+  top: 45%;
+  transform: translate(-50%, -50%);
+  z-index: 7;
+  opacity: 0;
+  max-width: calc(100vw - 32px);
+  font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif;
+  font-size: clamp(22px, 5vw, 40px);
+  color: var(--biome-ink, #fff);
+  text-shadow: 0 3px 0 rgba(0, 0, 0, 0.55), 0 0 14px rgba(255, 60, 60, 0.55);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+#dm-announce.on { animation: dm-streak-pop 1.6s ease-out forwards; }
+/* Deathmatch Lights Out (DeathmatchNight.js, 2026-11-29): your
+   flashlight - dark all round, a clear circle in the middle. Under the
+   HUD (chat is z 2); firing (.lit) lights it up for a moment. Not a real light. */
+#dm-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0) 0, rgba(0, 0, 0, 0) 15vmin, rgba(0, 0, 0, 0.35) 26vmin, rgba(0, 0, 0, 0.6) 50vmin, rgba(0, 0, 0, 0.68) 100vmax);
+}
+#dm-dark.on { opacity: 1; }
+#dm-dark.lit { opacity: 0.45; transition: opacity 0.05s; }
+/* Blackout Nights (Blackout.js, 2026-12-03): the power's out. Torch off =
+   dark all round with only a little sight close in; torch on = a wide
+   clear circle (your flashlight). Flickers when the battery is low. Under
+   the HUD like #dm-dark. Not a real light. */
+#blackout-dark {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.8s;
+  background: radial-gradient(circle at 50% 50%, rgba(0, 0, 0, 0.35) 0, rgba(0, 0, 0, 0.6) 14vmin, rgba(0, 0, 0, 0.82) 40vmin, rgba(0, 0, 0, 0.88) 100vmax);
+}
+#blackout-dark.on { opacity: 1; }
+#blackout-dark.torch {
+  transition: opacity 0.8s, background 0.15s;
+  background: radial-gradient(circle at 50% 50%, rgba(255, 244, 200, 0.06) 0, rgba(0, 0, 0, 0) 18vmin, rgba(0, 0, 0, 0.4) 30vmin, rgba(0, 0, 0, 0.72) 55vmin, rgba(0, 0, 0, 0.84) 100vmax);
+}
+#blackout-dark.low { animation: blackout-flicker 1.3s steps(1) infinite; }
+@keyframes blackout-flicker {
+  0%, 40%, 48%, 100% { opacity: 1; }
+  42%, 46% { opacity: 0.55; }
+  80% { opacity: 0.8; }
+}
+/* The battery pill: top middle, under the top bar. */
+#blackout-bar {
+  position: fixed;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+  pointer-events: none;
+  white-space: nowrap;
+}
+#blackout-bar.on { display: flex; }
+#blackout-bar .bo-icon { width: 10px; height: 14px; border-radius: 2px 2px 3px 3px; background: currentColor; opacity: 0.5; clip-path: polygon(0 0, 100% 0, 80% 40%, 80% 100%, 20% 100%, 20% 40%); }
+#blackout-bar.lit .bo-icon { opacity: 1; color: #ffe9a0; filter: drop-shadow(0 0 4px #ffe9a0); }
+#blackout-bar .bo-cell { position: relative; width: 46px; height: 10px; border-radius: 3px; border: 1px solid currentColor; overflow: hidden; }
+#blackout-bar .bo-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: #8fe07a; }
+#blackout-bar.low .bo-fill { background: #ff5a4a; }
+#blackout-bar .bo-key { opacity: 0.85; }
+/* Phones: the torch button, no key to show. */
+body.touch-play-on #blackout-bar .bo-key { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #blackout-dark.low { animation: none; }
+}
+/* Night Vision Goggles (NightVision.js, 2026-12-05): a green, grainy
+   screen with dark round edges (opacity follows the goggles in JS). Under
+   the HUD like #blackout-dark; the power cut's own dark mostly lifts. */
+#nv-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0;
+  display: none;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.14) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at 50% 50%, rgba(0, 0, 0, 0) 45%, rgba(0, 12, 0, 0.55) 85%, rgba(0, 8, 0, 0.85) 100%),
+    rgba(40, 255, 90, 0.38);
+  mix-blend-mode: hard-light;
+}
+#nv-screen.on { display: block; }
+#nv-screen.low { animation: blackout-flicker 1.3s steps(1) infinite; }
+body.nv-on #blackout-dark.on { opacity: 0.25; }
+/* The goggles' battery pill: like the flashlight's, under it when both show. */
+#nv-bar {
+  position: fixed;
+  left: 50%;
+  top: 86px;
+  transform: translateX(-50%);
+  z-index: 6;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+  pointer-events: none;
+  white-space: nowrap;
+}
+#nv-bar.on { display: flex; }
+#nv-bar.below { top: 118px; }
+#nv-bar .nv-icon { width: 16px; height: 8px; border-radius: 4px; background: currentColor; opacity: 0.5; }
+#nv-bar.lit .nv-icon { opacity: 1; color: #6dff8a; filter: drop-shadow(0 0 4px #6dff8a); }
+#nv-bar .nv-cell { position: relative; width: 46px; height: 10px; border-radius: 3px; border: 1px solid currentColor; overflow: hidden; }
+#nv-bar .nv-fill { position: absolute; inset: 0 auto 0 0; width: 100%; background: #6dff8a; }
+#nv-bar.low .nv-fill { background: #ff5a4a; }
+#nv-bar .nv-key { opacity: 0.85; }
+body.touch-play-on #nv-bar .nv-key { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #nv-screen.low { animation: none; }
+}
+@media (max-height: 500px) {
+  #dm-announce { top: 71%; font-size: clamp(16px, 2.6vw, 22px); max-width: 40vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #dm-announce.on { animation-name: dm-streak-fade; }
+}
+/* Bot chat lines in the kill feed (DeathmatchBotChat.js). */
+.dm-feed-chat { font-weight: 500; font-style: italic; opacity: 0.9; }
 #dm-top {
   position: fixed;
   left: 50%;
@@ -1848,6 +2257,10 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 #dm-top.on { display: flex; }
 #dm-top b { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.1; }
 #dm-top span { font: 700 14px/1 system-ui, sans-serif; opacity: 0.85; }
+/* Spawn shield (PartyDeathmatch): a little glowing tag in the top bar
+   while yours is on. */
+#dm-top .dm-top-shield { display: none; font: 800 13px/1 system-ui, sans-serif; font-style: normal; color: #7fe8ff; text-shadow: 0 0 6px rgba(127, 232, 255, 0.7); }
+#dm-top .dm-top-shield.on { display: inline; }
 /* Zoom + tilt: two sliders and Reset, bottom-left (phones: middle-left,
    above where the move stick usually goes). */
 #play-photo-lens {
@@ -1877,3 +2290,289 @@ html.ui-theme-biome #play-photo-lens,
 html.ui-theme-biome #play-photo-lens-reset { background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #play-photo-lens-reset:hover { background: var(--biome-button-hover); }
 html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--biome-accent); }
+
+/* Deathmatch batch 8 (2026-11-28). */
+/* Power-up buffs in the top bar (DeathmatchPowerUps.topText). */
+#dm-top .dm-top-pu { display: none; font: 800 13px/1 system-ui, sans-serif; font-style: normal; color: #ffd23f; text-shadow: 0 0 6px rgba(255, 210, 63, 0.6); }
+#dm-top .dm-top-pu.on { display: inline; }
+/* The map vote sits inside the scoreboard (DeathmatchMapVote): no fixed
+   spot of its own there, so it never covers the board on a phone. */
+#dm-board #party-vote.dm-map-vote { position: static; transform: none; width: 100%; margin-top: 10px; padding: 8px 0 0; background: none; border: 0; border-top: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); border-radius: 0; }
+#dm-board { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; }
+/* Final Kill Cam (DeathmatchFinalCam.js): black bars and a banner. */
+#dm-finalcam { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; }
+#dm-finalcam.on { display: block; }
+#dm-finalcam::before, #dm-finalcam::after { content: ''; position: absolute; left: 0; right: 0; height: 9vh; background: #000; }
+#dm-finalcam::before { top: 0; }
+#dm-finalcam::after { bottom: 0; }
+#dm-finalcam .dm-fc-card {
+  position: absolute; left: 50%; bottom: calc(9vh + 16px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 16px;
+  max-width: calc(100vw - 32px); box-sizing: border-box; border-radius: 10px;
+  color: var(--biome-ink, #fff); background: var(--biome-surface, rgba(10, 10, 14, 0.8)); border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+}
+#dm-finalcam .dm-fc-tag { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; line-height: 1.1; color: #ffd23f; letter-spacing: 0.04em; text-transform: uppercase; }
+#dm-finalcam .dm-fc-line { display: flex; align-items: center; gap: 8px; font: 700 15px/1.2 system-ui, sans-serif; min-width: 0; }
+#dm-finalcam .dm-fc-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
+#dm-finalcam .dm-fc-w { height: 22px; width: auto; }
+#dm-finalcam .mine { color: #ffd23f; }
+#dm-finalcam .team-r { color: #e8443a; }
+#dm-finalcam .team-b { color: #3a7be8; }
+body:has(#dm-finalcam.on) #build-try-crosshair { visibility: hidden; }
+body.play-photo #dm-finalcam { display: none; }
+
+/* The December Door Calendar (CampCalendar.js): 24 doors, 6 across (4 on
+   phones). Colours follow the screen's own text colour, so every theme
+   and biome fits. */
+#camp-screen .cal-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; width: 100%; }
+#camp-screen .cal-door {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 62px; padding: 4px 2px; box-sizing: border-box; font: inherit; font-size: 11px; line-height: 1.2; text-align: center;
+  color: inherit; background: color-mix(in srgb, currentColor 8%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 8px; overflow-wrap: anywhere; touch-action: manipulation;
+}
+#camp-screen .cal-num { font-size: 18px; font-weight: 900; }
+#camp-screen .cal-door.ready { cursor: pointer; color: #16110a; background: #ffd23f; border-color: #ffd23f; font-weight: 700; }
+#camp-screen .cal-door.ready:active { transform: scale(0.96); }
+#camp-screen .cal-door.opened { background: color-mix(in srgb, currentColor 22%, transparent); }
+#camp-screen .cal-door.locked { opacity: 0.55; }
+#camp-screen .cal-door.today { box-shadow: 0 0 0 2px #9fd0ff; }
+#camp-screen .cal-door:disabled { cursor: default; }
+@media (max-width: 480px) {
+  #camp-screen .cal-grid { grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  #camp-screen .cal-door { min-height: 54px; font-size: 10px; }
+}
+
+/* The Camp Mayor vote (CampMayor.js): like the party vote (#party-vote),
+   3 across - names in the vote, the nine rules in the pick. */
+#mayor-vote {
+  position: fixed; left: 50%; bottom: 150px; z-index: 18; transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px;
+  width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+  font: 600 14px/1.3 system-ui, sans-serif; color: #f4ead2; text-align: center;
+  background: rgba(8, 8, 7, 0.85); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 10px;
+}
+#mayor-vote .mayor-vote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+#mayor-vote .mayor-vote-row:empty { display: none; }
+#mayor-vote button {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-height: 52px; padding: 5px; font: 700 13px/1.2 system-ui, sans-serif; color: inherit;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
+  cursor: pointer; touch-action: none; overflow-wrap: anywhere;
+}
+#mayor-vote .mayor-vote-key { font-size: 11px; opacity: 0.6; }
+#mayor-vote .mayor-vote-note { font-weight: 500; font-size: 11px; opacity: 0.8; }
+#mayor-vote button.on { border-color: #ffd23f; box-shadow: inset 0 0 0 1px #ffd23f; }
+body.play-photo #mayor-vote { display: none; }
+html.ui-theme-biome #mayor-vote { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #mayor-vote button { background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #mayor-vote button.on { border-color: var(--biome-accent); box-shadow: inset 0 0 0 1px var(--biome-accent); }
+html.ui-theme-clean #mayor-vote { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+html.ui-theme-clean #mayor-vote button { border-color: var(--clean-bg); }
+html.ui-theme-clean #mayor-vote button.on { box-shadow: inset 0 0 0 2px var(--clean-bg); }
+@media (pointer: coarse) {
+  #mayor-vote { bottom: auto; top: clamp(90px, 22vh, 220px); }
+  #mayor-vote .mayor-vote-key { display: none; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  #mayor-vote { width: min(420px, calc(100vw - 32px)); top: 60px; padding: 6px 10px; gap: 4px; }
+  #mayor-vote button { min-height: 38px; padding: 3px; }
+  #mayor-vote .mayor-vote-note { display: none; }
+}
+/* The mayor's Custom mix (CampMayor.openCustom). */
+#camp-screen .my-custom-note { margin: 0 0 8px; font-size: 13px; opacity: 0.85; }
+#camp-screen .my-custom-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 6px; }
+#camp-screen .my-custom-row b { flex: 0 0 110px; font-size: 13px; text-align: left; }
+#camp-screen .my-custom-opts { flex: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+#camp-screen .my-custom-opt, #camp-screen .my-custom-go { min-height: 34px; padding: 4px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; }
+#camp-screen .my-custom-opt.on { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
+#camp-screen .my-custom-go { width: 100%; margin-top: 6px; min-height: 40px; }
+@media (max-width: 480px) {
+  #camp-screen .my-custom-row b { flex-basis: 84px; font-size: 12px; }
+}
+
+/* Titan Weekend's boss bar (TitanBoss.js): a stony green, under the top bar. */
+#titan-bar {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  font: bold 14px sans-serif; color: #e2f5c8; text-shadow: 0 1px 2px #000;
+}
+#titan-bar .titan-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(200, 240, 160, 0.5); }
+#titan-bar .titan-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3f6232, #9ad060); }
+/* Flower Show (CampFlowers.js): three pots, seed picks, three buttons, the week's board (always six rows, so it never changes size). */
+#camp-screen .fl-canvas { aspect-ratio: 300 / 180; max-height: 30vh; cursor: pointer; touch-action: none; }
+#camp-screen .fl-seeds button:disabled { opacity: 0.45; cursor: default; }
+#camp-screen .fl-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+#camp-screen .fl-row .camp-screen-btn { min-width: 92px; min-height: 40px; }
+#camp-screen .fl-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .fl-note { min-height: 3.2em; }
+#camp-screen .fl-board { width: 100%; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+#camp-screen .fl-board li { display: flex; justify-content: space-between; gap: 8px; padding: 2px 10px; border-radius: 6px; }
+#camp-screen .fl-board li.me { background: rgba(var(--ui-gold-accent-rgb), 0.25); font-weight: 700; }
+/* Blood Trail (BloodTrail.js): the Bleeding button - tap / click to use a
+   Bandage. On document.body above #touch-play (z 17) so phones can tap it. */
+#blood-trail-pill {
+  position: fixed;
+  left: 50%;
+  top: 116px;
+  transform: translateX(-50%);
+  z-index: 18;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--biome-ink, #fff);
+  background: var(--biome-surface, rgba(10, 10, 14, 0.7));
+  border: 1px solid #d8352a;
+  box-shadow: 0 0 8px rgba(216, 53, 42, 0.45);
+  cursor: pointer;
+  white-space: nowrap;
+}
+#blood-trail-pill.on { display: flex; }
+#blood-trail-pill .bt-drop { width: 10px; height: 13px; background: #d8352a; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; clip-path: polygon(50% 0, 100% 60%, 85% 100%, 15% 100%, 0 60%); animation: bt-drip 1.2s ease-in-out infinite; }
+#blood-trail-pill .bt-key { opacity: 0.85; }
+#blood-trail-pill:not(.has) .bt-key, #blood-trail-pill:not(.has) .bt-tap { opacity: 0.4; }
+#blood-trail-pill .bt-tap { display: none; width: 18px; height: 18px; border-radius: 4px; background: #f2f0ea; color: #d8352a; font-weight: 700; line-height: 18px; text-align: center; }
+body.touch-play-on #blood-trail-pill .bt-key { display: none; }
+body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
+@keyframes bt-drip { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(2px); } }
+@media (prefers-reduced-motion: reduce) {
+  #blood-trail-pill .bt-drop { animation: none; }
+}
+
+/* Pet Tricks card (PetTricks.js): four trick buttons, 2 x 2 (1 column on narrow phones). */
+#camp-screen .pt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+#camp-screen .pt-grid .camp-screen-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; border-radius: 14px; padding: 8px 10px; }
+#camp-screen .pt-grid .camp-screen-btn span { font-weight: 400; font-size: 0.85em; opacity: 0.8; }
+@media (max-width: 360px) { #camp-screen .pt-grid { grid-template-columns: 1fr; } }
+/* Marshmallow Roast pop-up (MarshmallowRoast.js). */
+#camp-screen .mallow-canvas { aspect-ratio: 1 / 1; max-height: 42vh; cursor: pointer; touch-action: none; }
+#camp-screen .mallow-score { font-weight: 700; }
+#camp-screen .mallow-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .mallow-row .camp-screen-btn { min-width: 140px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .mallow-row .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* Hammock: the screen goes dark while you sleep (CampHammock.js). Under the HUD. */
+#hammock-dark { position: fixed; inset: 0; z-index: 15; pointer-events: none; background: #05060c; opacity: 0; transition: opacity 1.2s ease; display: flex; align-items: center; justify-content: center; color: rgba(255, 255, 255, 0.7); font: 700 32px system-ui, sans-serif; letter-spacing: 0.3em; }
+#hammock-dark.on { opacity: 0.88; }
+/* Egg and Spoon Race: my egg on its spoon, low on the screen, tipping as it wobbles (PartyEggSpoon.js). Never tapped. */
+#egg-spoon { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: 84px; height: 92px; z-index: 16; pointer-events: none; display: none; }
+#egg-spoon .es-egg { position: absolute; left: 27px; top: 0; width: 30px; height: 40px; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%; background: #fff6e0; border: 2px solid rgba(0, 0, 0, 0.35); transform-origin: 50% 100%; }
+#egg-spoon .es-spoon { position: absolute; left: 14px; top: 34px; width: 56px; height: 14px; border-radius: 50%; background: #c8ccd2; border: 2px solid rgba(0, 0, 0, 0.35); }
+#egg-spoon .es-spoon::after { content: ''; position: absolute; left: 23px; top: 12px; width: 8px; height: 34px; background: #c8ccd2; border: 2px solid rgba(0, 0, 0, 0.35); border-top: 0; }
+#egg-spoon .es-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; border-radius: 3px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+#egg-spoon .es-bar i { display: block; height: 100%; width: 0; background: #8fd16a; }
+#egg-spoon.es-shaky .es-bar i { background: #e0302a; }
+#egg-spoon.es-gone .es-egg { opacity: 0; }
+body.touch-play-on #egg-spoon { bottom: 280px; }
+body.play-photo #egg-spoon { display: none !important; }
+#camp-screen .seesaw-canvas { cursor: pointer; }
+#camp-screen .hop-canvas { aspect-ratio: 300 / 380; cursor: pointer; }
+#camp-screen .tops-canvas { aspect-ratio: 300 / 340; max-height: 46vh; cursor: pointer; touch-action: none; }
+#camp-screen .tops-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .tops-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#flash-white { position: fixed; inset: 0; z-index: 16; pointer-events: none; opacity: 0; display: none; background: radial-gradient(circle at 50% 50%, #ffffff 0 55%, #f4f6ff 100%); }
+#flash-white.on { display: block; }
+/* Red Light, Green Light: a soft glow round the screen edge, green / amber / red (PartyRedLight.js). Never tapped. */
+#rgl-glow { position: fixed; inset: 0; z-index: 15; pointer-events: none; display: none; transition: box-shadow 0.25s ease; }
+#rgl-glow.rgl-green { box-shadow: inset 0 0 60px 6px rgba(70, 210, 90, 0.45); }
+#rgl-glow.rgl-turn { box-shadow: inset 0 0 70px 10px rgba(255, 200, 40, 0.55); }
+#rgl-glow.rgl-red { box-shadow: inset 0 0 90px 16px rgba(230, 30, 30, 0.6); }
+body.play-photo #rgl-glow { display: none !important; }
+#camp-screen .wobble-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .wobble-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .wobble-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .feeder-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .feeder-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .feeder-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .tireswing-canvas { aspect-ratio: 300 / 340; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .tireswing-btns { display: flex; gap: 10px; justify-content: center; }
+#camp-screen .tireswing-btns .camp-screen-btn { min-width: 130px; min-height: 44px; }
+#camp-screen .tireswing-btns .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .plinko-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
+#camp-screen .plinko-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .plinko-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .juggle-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .juggle-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Stilt Race (PartyStilts.js): a stilt walker that tips with your balance, and a bar (dot in the middle = steady). */
+#stilt-hud { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: 96px; height: 100px; z-index: 16; pointer-events: none; display: none; }
+#stilt-hud .st-fig { position: absolute; left: 33px; top: 0; width: 30px; height: 84px; transform-origin: 50% 100%; transition: transform 0.05s linear; }
+#stilt-hud .st-fig i { position: absolute; display: block; border: 2px solid rgba(0, 0, 0, 0.35); box-sizing: border-box; }
+#stilt-hud .st-head { left: 8px; top: 0; width: 14px; height: 14px; border-radius: 50%; background: #f0c9a0; }
+#stilt-hud .st-body { left: 6px; top: 13px; width: 18px; height: 24px; border-radius: 4px; background: #2e7fd6; }
+#stilt-hud .st-pole { top: 30px; width: 6px; height: 54px; border-radius: 2px; background: #9a6a3a; }
+#stilt-hud .st-l { left: 4px; }
+#stilt-hud .st-r { right: 4px; }
+#stilt-hud .st-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 8px; border-radius: 4px; background: linear-gradient(90deg, #e0302a, #8fd16a 30%, #8fd16a 70%, #e0302a); }
+#stilt-hud .st-bar i { position: absolute; top: -3px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: #fff; border: 2px solid rgba(0, 0, 0, 0.5); box-sizing: border-box; }
+#stilt-hud.st-shaky .st-fig .st-body { background: #e0302a; }
+#stilt-hud.st-gone .st-fig { opacity: 0.25; }
+body.touch-play-on #stilt-hud { bottom: 280px; }
+body.play-photo #stilt-hud { display: none !important; }
+#camp-screen .pusher-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
+#camp-screen .pusher-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .pusher-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+#camp-screen .jacks-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .jacks-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Magic 8-Ball (MagicEightBall.js, 2026-12-05). */
+#camp-screen .m8-input { width: min(300px, 80vw); box-sizing: border-box; min-height: 40px; padding: 8px 16px; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; outline: none; }
+#camp-screen .m8-input:focus { border-color: #ffd23f; }
+#camp-screen .m8-canvas { width: 220px; height: 220px; max-height: 38vh; aspect-ratio: 1; cursor: pointer; touch-action: none; }
+#camp-screen .m8-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+#camp-screen .m8-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
+/* Yo-Yo (YoYo.js, 2026-12-05). */
+#camp-screen .yoyo-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
+#camp-screen .yoyo-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Hot Air Balloon Race (PartyHotAir.js): one row per wind layer (top = highest), its arrow (up = toward the finish), and a dot for my height. */
+#hotair-hud { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); width: 76px; height: 220px; z-index: 16; pointer-events: none; display: none; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 10px; box-sizing: border-box; padding: 4px; font: bold 14px system-ui, sans-serif; color: #fff; }
+#hotair-hud .ha-layer { display: flex; align-items: center; justify-content: center; height: 20%; border-bottom: 1px dashed rgba(255, 255, 255, 0.25); box-sizing: border-box; }
+#hotair-hud .ha-layer:last-of-type { border-bottom: 0; }
+#hotair-hud .ha-best { color: #8fd16a; }
+#hotair-hud .ha-back { color: #ff8a7a; }
+#hotair-hud .ha-me { position: absolute; left: -9px; width: 14px; height: 14px; margin-bottom: -7px; border-radius: 50%; background: #ffd23f; border: 2px solid rgba(0, 0, 0, 0.6); box-sizing: border-box; }
+body.touch-play-on #hotair-hud { top: 34%; height: 180px; width: 66px; font-size: 12px; }
+body.play-photo #hotair-hud { display: none !important; }
+/* Kaleidoscope (Kaleidoscope.js, 2026-12-06): a round mirror picture and two buttons. */
+#camp-screen .kaleido-canvas { width: 320px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }
+#camp-screen .kaleido-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .kaleido-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
+/* Snow Globe (SnowGlobe.js, 2026-12-06): the globe and two buttons. */
+#camp-screen .globe-canvas { width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 300 / 340; cursor: grab; touch-action: none; }
+#camp-screen .globe-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .globe-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
+/* Cotton Candy (CampCottonCandy.js, 2026-12-06): the bowl and a hold-to-spin button. */
+#camp-screen .candy-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: grab; touch-action: none; }
+#camp-screen .candy-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
+/* Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): the tiles and a New button. */
+#camp-screen .slide-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 340; cursor: pointer; touch-action: none; }
+#camp-screen .slide-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Spirograph (CampSpirograph.js, 2026-12-06): paper, pen pickers (each with Custom), Turn / Clear / Keep. */
+#camp-screen .spiro-canvas { width: 320px; max-width: 80vw; max-height: 42vh; aspect-ratio: 1; border-radius: 12px; cursor: grab; touch-action: none; }
+#camp-screen .spiro-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+#camp-screen .spiro-row .camp-screen-btn { min-width: 96px; min-height: 44px; }
+#camp-screen .spiro-row .spiro-turn { min-width: 130px; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .spiro-input { width: 76px; box-sizing: border-box; min-height: 40px; padding: 6px 12px; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; outline: none; }
+#camp-screen .spiro-input:focus { border-color: #ffd23f; }
+#camp-screen .spiro-color { width: 44px; height: 40px; padding: 0; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: none; cursor: pointer; }
+/* Bubble Wrap (BubbleWrap.js, 2026-12-06): the sheet and a New sheet button. */
+#camp-screen .wrap-canvas { width: 300px; max-width: 80vw; max-height: 52vh; aspect-ratio: 300 / 440; cursor: pointer; touch-action: none; }
+#camp-screen .wrap-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
+/* Origami (Origami.js, 2026-12-06): colour swatches, the paper, the buttons. */
+#camp-screen .ori-canvas { display: block; margin: 0 auto 10px; width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; cursor: grab; touch-action: none; border-radius: 10px; }
+#camp-screen .ori-pick { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+#camp-screen .ori-colors { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .ori-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0; }
+#camp-screen .ori-color.on { border-color: #ffd23f; box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45); }
+/* Ring Toss (CampRingToss.js, 2026-12-06): the bottle table, tap to aim or drag back to flick. */
+#camp-screen .ringtoss-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: crosshair; touch-action: none; }
+/* Harmonica (Harmonica.js, 2026-12-06): 10 holes, top half blow, bottom half draw. */
+#camp-screen .harp-canvas { width: 320px; max-width: 86vw; aspect-ratio: 320 / 200; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .harp-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .harp-row .camp-screen-btn { min-width: 120px; min-height: 44px; }
+/* Hook a Duck (CampHookDuck.js, 2026-12-06): the stream from above, tap to drop the hook. */
+#camp-screen .duck-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 360; border-radius: 12px; cursor: crosshair; touch-action: none; }
+/* Bottle Flip (BottleFlip.js, 2026-12-06): hold to charge, let go to flip. */
+#camp-screen .flip-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
+#camp-screen .flip-btn { min-width: 160px; min-height: 48px; touch-action: none; user-select: none; -webkit-user-select: none; }

@@ -36,6 +36,10 @@ import { MOB_HEIGHT } from './PlayRules.js'
 // What each use-up item is worth to a customer, in camp coins.
 export const FAIR = {
   healthpack: 20,
+  bandage: 8,
+  molotov: 14,
+  flashbang: 12,
+  fireRounds: 16,
   ammobox: 12,
   meat: 6,
   veggies: 5,
@@ -591,7 +595,7 @@ export class CampStand {
     const s = this.s
     const p = this.camp.bm.tryMode.pos
     const m = this._mid()
-    const here = Math.hypot(p.x - m.x, p.z - m.z) <= CUSTOMER_R && !s.dead && !this.camp.race?.active && !this.camp.fossils?.inside
+    const here = Math.hypot(p.x - m.x, p.z - m.z) <= CUSTOMER_R && !s.dead && !this.camp.race?.active && !this.camp.fossils?.inside && !this.camp.boats?.riding
     if (this.list.length && here) {
       this.next -= dt
       if (this.next <= 0 && this.customers.length < MAX_AT_ONCE) {

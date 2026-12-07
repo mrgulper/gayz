@@ -17,6 +17,7 @@ import { setTextureDetail } from './BlockTextures.js'
 import { graphicsLook } from './GraphicsLevels.js'
 import { GrassTufts } from './GrassTufts.js'
 import { CastleFlags } from './CastleFlags.js'
+import { ClanHqDecor } from './ClanHq.js'
 import { AirMotes } from './AirMotes.js'
 import { FallingLeaves } from './FallingLeaves.js'
 import { blockFaceCanvases, textureHasAlpha } from './BlockTextures.js'
@@ -43,6 +44,7 @@ import { BuildCamp } from './BuildCamp.js'
 import { BuildShare } from './BuildShare.js'
 import { BuildTogether } from './BuildTogether.js'
 import { biomeBarLook } from './BiomeBar.js'
+import { nightVisionK, NV_FOG, NV_CUT_OUT } from './NightVision.js'
 import { setBiomeTheme } from './CleanTheme.js'
 import { PlayAnimals, ANIMAL_IDS, MAX_PLACED, animalIconURL, animalNameKey } from './PlayAnimals.js'
 
@@ -73,6 +75,11 @@ const FLY_ACCEL_LERP_SPEED = 8
 // Underground the fog turns this colour, from the ground's bottom down to
 // CAVE_FOG_DEPTH cells below it, and comes this close (blocks).
 const CAVE_FOG_COLOR = new THREE.Color(0x1b1d22)
+// Deathmatch Lights Out (DeathmatchNight.js, BuildSky.arenaDark): the
+// world fades to near-black this close round you (blocks).
+const LIGHTS_OUT_FOG = new THREE.Color(0x05060a)
+const LIGHTS_OUT_NEAR = 4
+const LIGHTS_OUT_FAR = 30
 const CAVE_FOG_DEPTH = 6
 const CAVE_FOG_NEAR = 6
 const CAVE_FOG_FAR = 48
@@ -321,6 +328,7 @@ export class BuildMode {
     // deep in the dark you are (0-1), to lift the light and push the fog
     // back by.
     let dark = 0
+    this._caveDark = 0
     // Down in the rock (Underground.js) the fog is dark and close, not the
     // sky's colour - a far tunnel would read as a hole otherwise.
     if (this.world.active) {
@@ -344,6 +352,9 @@ export class BuildMode {
         if (this.scene.background?.isColor) this.scene.background.lerp(DEMON_FOG_COLOR, demon)
       }
       dark = Math.max(dark, demon)
+      // How deep in the dark you are, whatever the setting (Night Vision
+      // Goggles light it up - BuildSky reads this).
+      this._caveDark = dark
       if (dark > 0 && this.game?.settings?.darkAreaBoost) {
         fog.far *= 1 + DARK_BOOST_FOG * dark
         fog.color.lerp(DARK_BOOST_FOG_COLOR, 0.35 * dark)
@@ -355,6 +366,26 @@ export class BuildMode {
         this._skyHiddenDeep = hideSky
         this.sky?.bodies?.show(!hideSky)
       }
+    }
+    // Deathmatch Lights Out: dark and close all round (people's flashlight
+    // beams don't take fog, so they still show from far off).
+    // A Blackout Night's power cut (Blackout.js) darkens it the same way.
+    // Night Vision Goggles (NightVision.js): most of a power cut's dark
+    // fog lifts, and cave / night fog is pushed well back.
+    const nv = nightVisionK(this)
+    const lo = Math.max(this.sky?.arenaDark || 0, this.sky?.powerOut || 0) * (1 - NV_CUT_OUT * nv)
+    if (nv > 0) {
+      const gloom = Math.max(this._caveDark || 0, this.sky?.nightAmount?.() || 0)
+      fog.far *= 1 + NV_FOG * nv * gloom
+      fog.near *= 1 + NV_FOG * nv * gloom
+    }
+    if (lo > 0) {
+      fog.color.lerp(LIGHTS_OUT_FOG, lo)
+      fog.near += (LIGHTS_OUT_NEAR * BLOCK_SIZE - fog.near) * lo
+      fog.far += (Math.min(fog.far, LIGHTS_OUT_FAR * BLOCK_SIZE) - fog.far) * lo
+      if (this.scene.background?.isColor) this.scene.background.lerp(LIGHTS_OUT_FOG, lo)
+      // (The blocks' own far haze takes the sky's colour - dark too.)
+      this._chunks?.fx?.sky?.value.lerp(LIGHTS_OUT_FOG, lo)
     }
     // The renderer's exposure is shared with the homepage, so it goes back
     // the moment you're out of the dark (or the setting is off).
@@ -546,6 +577,8 @@ export class BuildMode {
     this.grassTufts = new GrassTufts(this, BLOCK_SIZE)
     // Cloth flags over the open world's castles (CastleFlags.js).
     this.castleFlags = new CastleFlags(this, BLOCK_SIZE)
+    // Clan HQ's banner pole + trophy shelf (ClanHq.js).
+    this.clanHqDecor = new ClanHqDecor(this)
     // Dust floating in sunlight on In Real Life (AirMotes.js).
     this.airMotes = new AirMotes(this, BLOCK_SIZE)
     // Leaves drifting down from trees (FallingLeaves.js).
@@ -652,6 +685,7 @@ export class BuildMode {
     this._campDisplay?.dispose()
     this._campDisplay = null
     this.castleFlags.clear()
+    this.clanHqDecor.clear()
     this.share.close()
     this.together.closePanel()
     this.save()
@@ -818,6 +852,8 @@ export class BuildMode {
     if (this.survival?.active && this.survival.passenger?.on && this.survival.passenger.use()) return true
     // Hop in or out of the go-kart (GoKart.js).
     if (this.survival?.active && this.survival.vehicles?.riding && this.survival.vehicles.use()) return true
+    // Stomp a leg-shot zombie crawling at your feet (StompCrawlers.js).
+    if (this.survival?.active && this.survival.stomp?.use()) return true
     // On or off a tamed animal (AnimalRiding.js).
     if (this.survival?.active && this.survival.riding?.use()) return true
     if (this.survival?.active && this.survival.kart?.use()) return true
@@ -835,14 +871,27 @@ export class BuildMode {
     if (this.survival?.active && this.survival.diner?.use()) return true
     // Battle a Pack Leader standing next to you (PackLeaderWorld.js).
     if (this.survival?.active && this.survival.leaders?.use()) return true
+    // A rescued survivor right in front of you beats a camp booth behind
+    // them (a survivor can stand next to one; 2026-12-04).
+    if (this.survival?.active && this.survival.survivors?.facingClose() && this.survival.survivors.use()) return true
+    // Pick up a Snow Globe you set down (SnowGlobe.js).
+    if (this.survival?.active && this.survival.snowGlobe?.use()) return true
+    // Unfold an Origami model you set down back into a sheet (Origami.js).
+    if (this.survival?.active && this.survival.origami?.use()) return true
     // Playing on Map 3: talk to the camp NPC you're looking at.
     if (this.survival?.camp?.use()) return true
     // Give a rescued survivor an order: follow me / hold here (Survivors.js).
     if (this.survival?.active && this.survival.survivors?.use()) return true
     // Tame the animal you're looking at (PlayAnimals.js).
     if (this.survival?.active && this.survival.animals?.use()) return true
+    // Hire workers at, or help build, a town lot (TownRebuild.js).
+    if (this.survival?.active && this.survival.town?.use()) return true
     // Pick up drops lying near you (when Auto Pick-Up is off, PlayDrops.js).
     if (this.survival?.active && this.survival._drops?.pickUpNear()) return true
+    // Grab (or let go of) a rope swing in reach (RopeSwing.js).
+    if (this.survival?.active && this.survival.ropes?.use()) return true
+    // Skip a flat stone on the water in front of you (StoneSkipping.js).
+    if (this.survival?.active && this.survival.skipping?.use()) return true
     this.camera.updateMatrixWorld()
     this._raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const hit = this._raycastGridAligned()
@@ -2468,11 +2517,15 @@ export class BuildMode {
     this.camera.rotateX(this._pitch)
     // Photo Mode's tilt (PlaySpectate.setTilt) leans the picture.
     if (this.spectate?.roll) this.camera.rotateZ(this.spectate.roll)
+    // ...and wall-running in Deathmatch leans it away from the wall
+    // (DeathmatchWallRun.js).
+    if (this.tryMode?.active && this.tryMode.wallRoll) this.camera.rotateZ(this.tryMode.wallRoll)
     this.liquids.update(dt)
     this._updateWorld()
     this.sky.update(dt)
     this.grassTufts.update(dt)
     this.castleFlags.update(dt)
+    this.clanHqDecor.update(dt)
     this.airMotes.update(dt)
     this.fallingLeaves.update(dt)
     this.together.update(dt)
@@ -2499,6 +2552,16 @@ export class BuildMode {
       return
     }
     if (this.tryMode.active) {
+      // Flying the Scout Drone (ScoutDrone.js): the keys fly it, your body
+      // stands still; the game's frame goes on round your body, then the
+      // camera goes back into the drone.
+      const drone = this.survival.drone
+      if (drone?.active) {
+        drone.update(dt, this._keys)
+        this.survival.update(dt)
+        drone.after()
+        return
+      }
       // Knocked down in Couch Co-op (CouchCoop.js): no walking until revived.
       this.tryMode.update(dt, this.survival.couch?.p1Down ? NO_KEYS : this._keys)
       this.survival.update(dt)
@@ -2715,10 +2778,16 @@ export class BuildMode {
     this.renderer.info.reset()
     // Third person: the camera steps out for this drawing only (and a
     // death replay circles your body - DeathReplay.js).
-    const restoreView = this.survival?.replay?.applyView(this.camera) || this.tryMode.applyView()
+    // (Not from the Scout Drone - the camera's in the drone - or as the
+    // Horde Boss looking straight down, PartyHorde.js.)
+    const droneUp = !!this.survival?.drone?.active || !!this.survival?.party?.ext?.topView?.()
+    const restoreView = this.survival?.replay?.applyView(this.camera) || (droneUp ? null : this.tryMode.applyView())
     // An earthquake (or an impact) shakes the view (Disasters.js).
     const restoreShake = this.sky.disasters?.beforeRender(this.camera)
+    // Horde Boss looking down: no fog in the way (PartyHorde.js).
+    const restoreFog = droneUp ? this.survival?.party?.ext?.beforeDraw?.(this.scene, this.camera) : null
     this.renderer.render(this.scene, this.camera)
+    restoreFog?.()
     // Settings > Graphics > Zombie Outline: zombies behind walls (solo).
     drawZombieOutlines(this)
     restoreShake?.()
@@ -2734,11 +2803,15 @@ export class BuildMode {
       }
       return
     }
+    // The Scout Drone's view: no hand.
+    if (droneUp) return
     // A block held from the game's inventory is drawn in the hand instead.
     const held = this.tryMode.active && this.survival?.active ? this.survival.holding : null
     if (this.survival?.replay?.active) {
       // A death replay: no hand.
     } else if (held?.kind === 'block') this.tryMode.drawHand(this.renderer, held.id, true)
+    // A Riot Shield held up in front of you (RiotShield.js).
+    else if (held?.kind === 'item' && held.id === 'riotShield' && this.survival.riot) this.survival.riot.draw(this.renderer)
     // An animal's drop (or one being eaten): its little 3D model (HeldFood.js).
     else if (this.tryMode.active && this.survival?.active && this.tryMode.drawFood(this.renderer, held?.kind === 'item' ? held.id : null)) {
       // drawn

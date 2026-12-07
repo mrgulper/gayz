@@ -45,7 +45,7 @@ import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from '
 import { nameTag } from './BuildCamp.js'
 import { serverApi, myDetails } from './ServerBrowser.js'
 import { t } from './i18n.js'
-import { holdWeapon, holdBlock, poseArms } from './HeldWeapon.js'
+import { holdOffhand, holdWeapon, holdBlock, poseArms } from './HeldWeapon.js'
 import { addChatSystemLine, clearChatSystemLines } from './ChatUI.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { _censorText } from './Game.js'
@@ -62,6 +62,13 @@ import { setTarget, ahead } from './NetSmooth.js'
 import { cleanLobbyRules } from './LobbyRules.js'
 import { rulesMessage } from './CustomLobbyUI.js'
 import { drawRemoteRing, disposeRemoteRing, cleanRemoteRing } from './RemoteRings.js'
+import { cleanHook } from './DeathmatchHook.js'
+import { cleanFw } from './CampFireworks.js'
+import { cleanSl } from './CampLanterns.js'
+import { cleanMy } from './CampMayor.js'
+import { cleanBg } from './CampBoardGames.js'
+import { cleanBb } from './CampBoats.js'
+import { cleanMolotov } from './Molotov.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
 
 // Seconds between syncs.
@@ -199,8 +206,9 @@ export class PlayNet {
   }
 
   // A guest's shot that hit one of the host's zombies.
-  queueHit(id, dmg) {
-    this._hits.push({ id, dmg })
+  // extra: e.g. { leg: 1 } for a leg shot (LegShots.js).
+  queueHit(id, dmg, extra = null) {
+    this._hits.push(extra ? { id, dmg, ...extra } : { id, dmg })
   }
 
   // A guest's Shrink Ray zap on one of the host's zombies (ShrinkRay.js).
@@ -217,6 +225,11 @@ export class PlayNet {
   // A ghost's boo on one of the host's zombies (Ghosts.js).
   queueBoo(id) {
     this._hits.push({ id, dmg: 0, boo: true })
+  }
+
+  // A guest's Flashbang stunning one of the host's zombies (Flashbang.js).
+  queueStun(id) {
+    this._hits.push({ id, dmg: 0, stun: true })
   }
 
   // A guest's snowball on one of the host's zombies (Snowballs.js).
@@ -250,6 +263,12 @@ export class PlayNet {
   // (a<id>) - the host rolls it (PlayCatch.hostCatch).
   queueCatch(id) {
     this._hits.push({ id, dmg: 0, catch: true })
+  }
+
+  // A guest's Lasso on one of the host's zombies (z<id>): kind 1 = roped,
+  // 2 = yank it in, 3 = let go (PlayLasso.remote).
+  queueLasso(id, kind) {
+    this._hits.push({ id, dmg: 0, lasso: kind })
   }
 
   // Host: the answer for that player ({ ok, ...what it was }).
@@ -296,7 +315,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, ping: s.pings?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, bg: s.camp?.boardGames?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null },
       editsAfter: this._editSeq,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
@@ -333,7 +352,14 @@ export class PlayNet {
       // The Zombie Train, the dragon and the UFO (null = none now).
       body.train = s.train?.snapshot() || null
       body.dragon = s.dragon?.snapshot() || null
+      body.titan = s.titan?.snapshot() || null
+      body.bandits = s.bandits?.snapshot() || null
+      // Rebuild the Town: the host's town (TownRebuild.js).
+      body.town = s.town?.snapshot() || null
+      // Spitters' acid globs and puddles (ZombieTricks.js).
+      body.acid = s.tricks?.netAcid() || null
       body.ufo = s.ufo?.snapshot() || null
+      body.blimp = s.blimp?.snapshot() || null
       const esc = s.escape?.snapshot?.()
       if (esc) body.esc = esc
     } else {
@@ -423,6 +449,20 @@ export class PlayNet {
         if (p.dead && !mine.dead) playDeathEffect(s, cleanDeathEffect(p.dfx), Number(p.x), Number(p.y), Number(p.z))
       }
       mine.jn = jn
+      // Their Molotov fire pools (Molotov.js): new ones light here.
+      s.molotov?.remote(pid, cleanMolotov(p.mo))
+      // Their fireworks show at camp (CampFireworks.js): a new show number plays it here.
+      s.camp?.fireworks?.remote(pid, cleanFw(p.fw), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick) })
+      // Their sky lantern at camp (CampLanterns.js): a new lantern number releases it here.
+      s.camp?.lanterns?.remote(pid, cleanSl(p.sl), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
+      // Their Board Games seat or game at camp (CampBoardGames.js).
+      s.camp?.boardGames?.remote(pid, cleanBg(p.bg), { me: this.playerId, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
+      // Their Song Maker song for everyone at camp (CampJukebox.js).
+      s.camp?.jukebox?.remote(pid, p.sm, { muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick) })
+      // Their Camp Mayor vote, or (the host's) the vote and rule (CampMayor.js).
+      s.camp?.mayor?.remote(pid, cleanMy(p.my), { host: pid === res.host })
+      // Their Bumper Boat on the Sky Lagoon (CampBoats.js).
+      s.camp?.boats?.remote(pid, p.dead ? null : cleanBb(p.bb))
       // A name style picked (or dropped) since: a new name tag.
       const nst = cleanNameStyle(p.nst)
       if (mine.tag && nst !== mine.nst) {
@@ -437,7 +477,7 @@ export class PlayNet {
       }
       mine.nst = nst
       mine.cbub = cleanChatBubble(p.cbub)
-      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, weapon: p.weapon, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, ping: cleanPing(p.ping), lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring) })
+      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping) })
       if (sharedFog) {
         if (p.fog && typeof p.fog.c === 'string' && p.fog.n !== mine.fogN) {
           mine.fogN = p.fog.n
@@ -502,7 +542,12 @@ export class PlayNet {
       if (res.td) s.td?.applySnapshot(res.td)
       s.train?.applySnapshot(res.train || null)
       s.dragon?.applySnapshot(res.dragon || null)
+      s.titan?.applySnapshot(res.titan || null)
+      s.bandits?.applySnapshot(res.bandits || null)
+      s.town?.applySnapshot(res.town || null)
+      s.tricks?.fromNet(res.acid || null)
       s.ufo?.applySnapshot(res.ufo || null)
+      s.blimp?.applySnapshot(res.blimp || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }
     for (const amount of res.hurt || []) s._hurtPlayer(amount)
@@ -603,6 +648,8 @@ export class PlayNet {
   _setSkin(pid, url) {
     const player = this.players.get(pid)
     if (!player || player.body) return
+    // Kept for their face in the Deathmatch kill feed (FaceIcons.js).
+    player.skinUrl = url
     loadSkinTexture(url).catch(() => loadSkinTexture(DEFAULT_SKIN_DATA_URL)).then((skin) => {
       if (this.players.get(pid) !== player || player.body) return
       const B = this.survival.B
@@ -632,6 +679,13 @@ export class PlayNet {
     // Their boats and helicopters (Vehicles.js), and spray tags (Sprays.js).
     disposeRemote(player)
     disposeRemoteRing(this.survival, player)
+    this.survival?.camp?.fireworks?.forget(pid)
+    this.survival?.molotov?.forget(pid)
+    this.survival?.camp?.jukebox?.forget(pid)
+    this.survival?.camp?.lanterns?.forget(pid)
+    this.survival?.camp?.mayor?.forget(pid)
+    this.survival?.camp?.boardGames?.forget(pid)
+    this.survival?.camp?.boats?.forget(pid)
     this.survival?.sprays?.dropRemote(pid)
     this.survival?.pings?.dropRemote(pid)
     // The held weapon and block share the game's own geometry - never disposed.
@@ -689,7 +743,11 @@ export class PlayNet {
           p.melee = held.melee
           p.gunId = p.weapon || ''
           p.gunSkinId = p.gskin || ''
+          p.gun2 = holdOffhand(this.game, p.body, '', p.gun2)
         }
+        // Their Second Scrapper (DualPistols.js): a pistol in each hand.
+        const dual = !!p.dw && p.weapon === 'pistol' && !!p.gun
+        if (dual !== !!p.gun2) p.gun2 = holdOffhand(this.game, p.body, dual ? p.weapon : '', p.gun2, p.gskin || '')
         if (p.blockId !== (p.held || '')) {
           p.block = holdBlock(this.survival.bm, p.body, p.held, p.block, B)
           p.blockId = p.held || ''
@@ -705,11 +763,11 @@ export class PlayNet {
           // Sitting in their vehicle (Emotes.poseSit).
           p.body.position.y += sitDrop(p.sit, B)
           poseSit(lp)
-          poseArms(lp, { holding: !!p.gun || !!p.block, melee: p.melee, firing: p.firing, swing: 0 })
+          poseArms(lp, { holding: !!p.gun || !!p.block, melee: p.melee, firing: p.firing, swing: 0, dual: !!p.gun2 })
         } else {
           lp.legR.rotation.x = swing
           lp.legL.rotation.x = -swing
-          poseArms(lp, { holding: (!!p.gun || !!p.block) && !p.dead, melee: p.melee, firing: p.firing, swing })
+          poseArms(lp, { holding: (!!p.gun || !!p.block) && !p.dead, melee: p.melee, firing: p.firing, swing, dual: !!p.gun2 })
         }
       }
     }

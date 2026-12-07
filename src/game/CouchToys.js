@@ -95,6 +95,7 @@ export class CouchToys {
       hide: (id) => { delete this._pills[id] },
     }
     this.water.pill = pill
+    this.rides.pill = pill
     this.detector.pill = pill
     // The Goo Disguise: seconds left (zombies leave Player 2 alone).
     this.goo = 0
@@ -129,6 +130,7 @@ export class CouchToys {
       get onGround() { return p().onGround },
       set onGround(v) { p().onGround = v },
       get _spaceWasDown() { return c.down.has(B_A) },
+      get _sideIn() { return p()._sideIn || 0 },
     }
   }
 
@@ -371,7 +373,7 @@ export class CouchToys {
 
   // Bike or hoverboard: zombies far off lose Player 2.
   get quiet() {
-    return !!this.rides.on
+    return this.rides.quiet
   }
 
   speedMult() {

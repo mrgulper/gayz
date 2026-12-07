@@ -269,7 +269,9 @@ html.ui-theme-biome #play-ring-tutorial .ring-tut-skip { border-color: var(--bio
 body.touch-play-on #play-first-hint { bottom: auto; top: 34%; font-size: 18px; white-space: normal; width: max-content; }
 
 /* The Use prompts under the crosshair (camp NPCs, survivors' orders). */
-html.ui-theme-biome :is(#play-npc-prompt, #play-survivor-prompt) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome :is(#play-npc-prompt, #play-survivor-prompt, #play-skip-prompt) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #play-skip-prompt .sk-bar { background: rgba(var(--biome-ink-rgb), 0.15); }
+html.ui-theme-biome #play-skip-prompt .sk-fill { background: var(--biome-accent); }
 /* The Shop (PlayShop.js): rows, buttons and tabs in the biome's colours. */
 html.ui-theme-biome #play-npc-panel { color: var(--biome-ink); }
 html.ui-theme-biome #play-npc-panel .play-npc-row { background: rgba(var(--biome-ink-rgb), 0.06); border-color: var(--biome-line); }
@@ -369,3 +371,107 @@ html.ui-theme-biome .compass-mark { border-bottom-color: var(--biome-ink); }
 
 /* Pet Races' Cheer button (CampRace.js) follows the biome like the camp prompts. */
 html.ui-theme-biome #pet-race-cheer { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+
+/* Quiz Show's card (PartyQuiz.js) in the biome's colours; the answers keep
+   their pad colours (that's how you know which pad is which). */
+html.ui-theme-biome #quiz-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #quiz-card .quiz-result.good,
+html.ui-theme-biome #quiz-card .quiz-result.bad { color: var(--biome-ink); }
+
+/* Horde Boss's bar and side card (PartyHorde.js) in the biome's colours. */
+html.ui-theme-biome :is(#horde-bar, #horde-role) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome :is(#horde-bar .horde-kind, #horde-role button) { border-color: var(--biome-edge); }
+
+/* Fashion Show's card (PartyFashion.js) in the biome's colours. */
+html.ui-theme-biome #fs-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #fs-card :is(.fs-piece, .fs-stars button) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #fs-card .fs-piece.on { border-color: var(--biome-accent); }
+html.ui-theme-biome #fs-card .fs-stars button.on { color: var(--biome-accent); }
+
+/* Road Trip's card (PartyRoadTrip.js) in the biome's colours. */
+html.ui-theme-biome #rt-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+
+/* Draw & Guess's card and pad (PartyDraw.js) in the biome's colours. */
+html.ui-theme-biome :is(#dg-card, #dg-pad) { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #dg-pad .dg-tool { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #dg-pad :is(.dg-color.on, .dg-tool.on) { border-color: var(--biome-accent); }
+
+/* Rodeo's balance card (PartyRodeo.js) in the biome's colours. */
+html.ui-theme-biome #rodeo-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #rodeo-card .ro-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #rodeo-card .ro-dot { background: var(--biome-accent); }
+
+/* Paper Planes' card (PartyPlanes.js) in the biome's colours. */
+html.ui-theme-biome #pp-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #pp-card .pp-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #pp-card .pp-arrow { border-bottom-color: var(--biome-accent); }
+
+/* Bridge Builder's card (PartyBridge.js) in the biome's colours. */
+html.ui-theme-biome #br-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #br-card .br-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #br-card .br-ok { background: var(--biome-accent); }
+
+/* Domino Chain's card (PartyDomino.js) in the biome's colours. */
+html.ui-theme-biome #dc-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #dc-card .dc-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #dc-card .dc-fill { background: var(--biome-accent); }
+
+/* Campfire Stories' card (PartyCampfire.js) in the biome's colours. */
+html.ui-theme-biome #cf-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #cf-card .cf-line { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #cf-card :is(.cf-line.on, .cf-line.best) { border-color: var(--biome-accent); }
+html.ui-theme-biome #cf-card .cf-hint.good { color: var(--biome-ink); }
+
+/* Tower Stack's card (PartyTower.js) in the biome's colours. */
+html.ui-theme-biome #ts-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #ts-card .ts-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #ts-card .ts-fill { background: var(--biome-accent); }
+html.ui-theme-biome #ts-card .ts-tip.ts-warn { color: var(--biome-accent); }
+
+/* Memory Match's card (PartyMemory.js) in the biome's colours. */
+html.ui-theme-biome #mm-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #mm-card .mm-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #mm-card .mm-fill { background: var(--biome-accent); }
+html.ui-theme-biome #mm-card .mm-tip.mm-warn { color: var(--biome-accent); }
+
+/* Spot the Change's card (PartySpot.js) in the biome's colours. */
+html.ui-theme-biome #sc-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #sc-card .sc-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #sc-card .sc-fill { background: var(--biome-accent); }
+html.ui-theme-biome #sc-card .sc-tip.sc-warn { color: var(--biome-accent); }
+
+/* Hamster Ball Race's card (PartyHamster.js) in the biome's colours. */
+html.ui-theme-biome #hb-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #hb-card .hb-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #hb-card .hb-fill { background: var(--biome-accent); }
+html.ui-theme-biome #hb-card .hb-tip.hb-warn { color: var(--biome-accent); }
+
+/* Hair Salon's card (PartySalon.js) in the biome's colours. */
+html.ui-theme-biome #hs-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #hs-card .hs-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #hs-card .hs-fill { background: var(--biome-accent); }
+html.ui-theme-biome #hs-card .hs-swatch { border-color: var(--biome-edge); }
+/* Cooking Contest's card (PartyCooking.js) in the biome's colours. */
+html.ui-theme-biome #ck-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #ck-card .ck-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #ck-card .ck-fill { background: var(--biome-accent); }
+
+/* Pottery Wheel's card (PartyPottery.js) in the biome's colours. */
+html.ui-theme-biome #pw-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #pw-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #pw-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #pw-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #zc-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #zc-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #zc-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #zc-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #cw-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #cw-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #cw-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #cw-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #lm-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #lm-card .pw-ring { border-color: var(--biome-edge); }
+html.ui-theme-biome #lm-card .pw-fill { background: var(--biome-accent); }
+html.ui-theme-biome #lm-card .pw-swatch { border-color: var(--biome-edge); }
+html.ui-theme-biome #bandit-card { background: var(--biome-surface); border-color: var(--biome-edge); color: var(--biome-ink); }
+html.ui-theme-biome #bandit-card button { color: var(--biome-ink); border-color: var(--biome-edge); }

@@ -1,0 +1,23 @@
+// Ranked Deathmatch (DeathmatchRanked.js, 2026-12-02).
+export default {
+  rkPick: "मैच (रैंक्ड: क्लासिक, 5 मिनट, कोई किल लक्ष्य नहीं, पावर-अप चालू, बॉट आपकी रैंक जितने अच्छे। ऊपर रहकर ब्रॉन्ज़ से चैंपियन तक चढ़ें):",
+  rkCasual: "कैज़ुअल",
+  rkRanked: "रैंक्ड",
+  rkBronze: "ब्रॉन्ज़",
+  rkSilver: "सिल्वर",
+  rkGold: "गोल्ड",
+  rkPlatinum: "प्लैटिनम",
+  rkDiamond: "डायमंड",
+  rkChampion: "चैंपियन",
+  rkYourRank: "आपकी रैंक: {tier} · {n} RP",
+  rkNext: "{n} पर {tier}",
+  rkTop: "सबसे ऊँची रैंक!",
+  rkStartTag: "रैंक्ड",
+  rkBoard: "{n} RP ({d})",
+  rkUp: "रैंक बढ़ी! अब आप {tier} हैं!",
+  rkDown: "रैंक घटी: अब आप {tier} हैं।",
+  rkUpShort: "रैंक बढ़ी!",
+  rkDownShort: "रैंक घटी",
+  rkProfile: "डेथमैच रैंक",
+  rkProfileV: "{tier} · {n} RP (सबसे अच्छा {best})",
+}

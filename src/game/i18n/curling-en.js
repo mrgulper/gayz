@@ -1,0 +1,22 @@
+// Zombie Curling (PartyCurling.js, 2026-12-02).
+export default {
+  topBarModeZombieCurling: "Zombie Curling",
+  zcStart: "Zombie Curling! Slide a frozen zombie down your ice lane at the target. Turn a little to aim and press Fire when the power bar looks right. Then hold Fire to sweep the ice so it slides further. 3 throws each - the closest to the middle wins.",
+  zcBestWord: "best",
+  zcTimeLeft: "{n}s left",
+  zcThrow: "Throw {n}/{of}",
+  zcThrows: "Throws: {list}",
+  zcPower: "Power",
+  zcSpeed: "Speed",
+  zcTipAim: "Turn to aim · Fire to throw",
+  zcTipSlide: "Hold Fire to sweep - it slides further",
+  zcSweeping: "Sweeping!",
+  zcPoints: "{n} points!",
+  zcMiss: "Missed the target",
+  zcOut: "Off the ice!",
+  zcAllDone: "All 3 thrown - your best: {n}",
+  zcWatch: "Watch the others throw",
+  zcHud: "Best: {n}",
+  zcLeader: "{name} leads: {n}",
+  zcDone: "Your best throw: {n} points",
+}

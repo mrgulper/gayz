@@ -1,0 +1,22 @@
+// Frisbee Fetch (FrisbeeFetch.js, 2026-12-05), merged over es.js.
+export default {
+  invFrisbee: "Frisbi",
+  invTipFrisbee: "Haz clic para lanzarlo. Una mascota que te sigue corre tras él - atrápalo en el aire para ganar más monedas - y te lo trae. ¿Sin mascota? Pasa por encima para recogerlo. Nunca se gasta.",
+  campItem_frisbee: "Frisbi",
+  campItem_frisbee_about: "Lánzalo: tu mascota te lo trae por monedas",
+  ffOut: "Tu frisbi todavía está fuera",
+  ffGo: "¡{name} corre tras él!",
+  ffAir: "¡{name} lo atrapó en el aire!",
+  ffAirStreak: "¡{name} lo atrapó en el aire - {n} seguidos!",
+  ffGot: "{name} lo recogió",
+  ffBack: "¡{name} trajo el frisbi! +{c} monedas",
+  ffBackFree: "¡{name} trajo el frisbi!",
+  ffGaveUp: "{name} se rindió - ve a buscar el frisbi",
+  ffDropped: "{name} soltó el frisbi",
+  ffPicked: "Frisbi recogido",
+  ffBackInBag: "Tu frisbi volvió a tu mochila",
+  ffPillChase: "{name} persigue el frisbi",
+  ffPillBack: "{name} lo está trayendo",
+  ffPillGround: "Frisbi en el suelo - pasa por encima",
+  ffPillFly: "Frisbi volando",
+}

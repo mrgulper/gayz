@@ -1,0 +1,23 @@
+// Ranked Deathmatch (DeathmatchRanked.js, 2026-12-02).
+export default {
+  rkPick: "Match (Ranked: Classic, 5 min, no kill target, power-ups on, bots as good as your rank. Finish high to climb from Bronze to Champion):",
+  rkCasual: "Casual",
+  rkRanked: "Ranked",
+  rkBronze: "Bronze",
+  rkSilver: "Silver",
+  rkGold: "Gold",
+  rkPlatinum: "Platinum",
+  rkDiamond: "Diamond",
+  rkChampion: "Champion",
+  rkYourRank: "Your rank: {tier} · {n} RP",
+  rkNext: "{tier} at {n}",
+  rkTop: "top rank!",
+  rkStartTag: "Ranked",
+  rkBoard: "{n} RP ({d})",
+  rkUp: "Rank up! You're now {tier}!",
+  rkDown: "Rank down: you're now {tier}.",
+  rkUpShort: "Rank up!",
+  rkDownShort: "Rank down",
+  rkProfile: "Deathmatch Rank",
+  rkProfileV: "{tier} · {n} RP (best {best})",
+}

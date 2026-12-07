@@ -137,9 +137,10 @@ export class GoKart {
   // off it" - right-click got you in but did nothing after).
   rightClick() {
     if (this.driving) return this.use()
-    if (!this.group || this.s.dead || this.s.spectating || this.p2) return false
+    if (this.s.dead || this.s.spectating || this.p2) return false
+    if (!this.group) return this._padKart()
     const me = this.s.bm.tryMode.pos
-    if (Math.hypot(me.x - this.x, me.z - this.z) > ENTER_REACH + 0.5 || Math.abs(me.y - this.y) > 2) return false
+    if (Math.hypot(me.x - this.x, me.z - this.z) > ENTER_REACH + 0.5 || Math.abs(me.y - this.y) > 2) return this._padKart()
     const cam = this.s.bm.camera
     const look = cam.getWorldDirection(new THREE.Vector3())
     const to = new THREE.Vector3(this.x * this.B, (this.y + 0.4) * this.B, this.z * this.B).sub(cam.position).normalize()
@@ -156,18 +157,25 @@ export class GoKart {
   }
 
   use() {
-    if (!this.group || this.s.dead || this.s.spectating) return false
+    if (this.s.dead || this.s.spectating) return false
+    if (!this.group) return this._padKart()
     if (this.driving) {
       this.leave()
       return true
     }
     if (this.p2) return false
     const me = this.s.bm.tryMode.pos
-    if (Math.hypot(me.x - this.x, me.z - this.z) > ENTER_REACH || Math.abs(me.y - this.y) > 2) return false
+    if (Math.hypot(me.x - this.x, me.z - this.z) > ENTER_REACH || Math.abs(me.y - this.y) > 2) return this._padKart()
     this.driving = true
     this.speed = 0
     this.s._message(t('buildPlayKartIn'), 3)
     return true
+  }
+
+  // Deathmatch's Kart Arena (DeathmatchKarts.js): not near mine, so a
+  // parked kart close by if there is one (it becomes mine).
+  _padKart() {
+    return !!this.s.party?.ext?.karts?.hopIn?.()
   }
 
   // Out, standing beside it (or on top, if both sides are walled in).

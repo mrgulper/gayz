@@ -21,7 +21,7 @@ const COIN_BITS = 3
 const THUMBS = new Set(WEAPON_THUMB_IDS)
 // The weapon's picture, for the ones that have one (melee weapons share
 // one).
-function thumbFor(weaponId) {
+export function thumbFor(weaponId) {
   const id = THUMBS.has(weaponId) ? weaponId : /knife|melee|sword|axe|bat/i.test(weaponId || '') ? 'melee' : null
   return id ? `/images/weapon-thumbs/${id}.png?v=${WEAPON_THUMBS_VERSION}` : ''
 }

@@ -12,7 +12,7 @@ import { Game, CRATES_COMING_SOON, CRATE_ICON_SVG, CRATE_TIERS, CRATE_TIER_COLOR
 import { InspectViewer } from './InspectViewer.js'
 import { MenuAvatar3D, SHOP_SKIN_PREVIEW_DATA_URL, buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
-import { COMING_SOON_WEAPONS } from './PlayWeapons.js'
+import { COMING_SOON_WEAPONS, ownsWeapon } from './PlayWeapons.js'
 import { t } from './i18n.js'
 import { salePrice, shopSkinPrice } from './LiveConfig.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
@@ -21,11 +21,14 @@ import { renderShopIdentity } from './ShopIdentity.js'
 import { renderMoreSkins } from './ShopMoreSkins.js'
 import { renderBundles } from './ShopBundles.js'
 import { renderShopEffects } from './ShopEffects.js'
+import { renderShopWeapons } from './ShopWeapons.js'
 import { renderShopCosmetics } from './ShopCosmetics.js'
 import { renderDailyDeals } from './ShopDeals.js'
+import { renderGemPacks } from './ShopGems.js'
 import { buyAndSpin } from './CrateSpin.js'
 import { myGunSkin, paintGun } from './GunSkins.js'
 import { fitCommerceTabs } from './CommerceTabs.js'
+import * as Auctions from './AuctionHouse.js'
 
 // Inventory - homepage placeholder only for now, no functionality yet
 // (distinct from the in-game Tab inventory - #inventory-panel - which
@@ -93,6 +96,8 @@ export function _openMarketPanel(game) {
   game._renderShopMarket()
   game._loadMarketListings()
   game._claimMarketSales()
+  // Always opens on Buy Now; Auctions is the second view (AuctionHouse.js).
+  Auctions.showMarketView(game, 'buy')
   fitCommerceTabs()
 }
 
@@ -222,7 +227,10 @@ export function _afterTradeChange(game) {
     game._renderInventorySkins()
     game._renderInventorySkinPreview()
   }
-  if (game.marketPanel?.style.display !== 'none') game._renderShopMarket()
+  if (game.marketPanel?.style.display !== 'none') {
+    game._renderShopMarket()
+    Auctions.renderAuctions(game)
+  }
 }
 
 // One Kirka-style dialog for every trade action. mode: 'list' (price
@@ -233,6 +241,8 @@ export function _openTradeDialog(game, mode, opts) {
   const priceMode = mode === 'list'
   game.tradeDialogPriceRow.style.display = priceMode ? '' : 'none'
   game.tradeDialogFee.style.display = priceMode ? '' : 'none'
+  const timeRow = document.getElementById('trade-dialog-time-row')
+  if (timeRow) timeRow.style.display = 'none'
   game.tradeDialogAction.className = `trade-action-${mode}`
   if (priceMode) {
     game.tradeDialogPrice.value = String(opts.startPrice)
@@ -259,6 +269,7 @@ export function _closeTradeDialog(game) {
 }
 
 export function _updateTradeDialogFee(game) {
+  if (Auctions.isAuctionMode(game._tradeDialogState?.mode)) return Auctions.updateDialogFee(game)
   const fee = game._marketFee(game._tradeDialogPriceValue())
   game.tradeDialogFee.textContent = t('marketFee', { fee: fee.toLocaleString() })
 }
@@ -266,7 +277,7 @@ export function _updateTradeDialogFee(game) {
 export function _stepTradeDialogPrice(game, dir) {
   const p = game._tradeDialogPriceValue()
   const step = p >= 100000 ? 10000 : p >= 10000 ? 1000 : p >= 1000 ? 100 : 10
-  game.tradeDialogPrice.value = String(Math.max(1, Math.min(10000000, p + dir * step)))
+  game.tradeDialogPrice.value = String(Math.max(game._tradeDialogState?.min || 1, Math.min(10000000, p + dir * step)))
   game._updateTradeDialogFee()
 }
 
@@ -279,6 +290,7 @@ export async function _confirmTradeDialog(game) {
     else if (st.mode === 'list') await game._listSkinOnMarket(st.id, game._tradeDialogPriceValue())
     else if (st.mode === 'buy') await game._buyMarketListing(st.listing)
     else if (st.mode === 'cancel') await game._cancelMarketListing(st.listing)
+    else if (Auctions.isAuctionMode(st.mode)) await Auctions.confirmDialog(game, st)
   } finally {
     game._closeTradeDialog()
   }
@@ -368,6 +380,7 @@ export async function _cancelMarketListing(game, listing) {
 export async function _claimMarketSales(game) {
   if (game._claimingMarketSales || (!game.__marketBackendForTests && !CloudSync.isConfigured())) return
   game._claimingMarketSales = true
+  Auctions.collectAuctions(game)
   try {
     await game._authReadyPromise
     const uid = game._cloudUid
@@ -511,7 +524,7 @@ export function _openInventorySkinMenu(game, card) {
   // A locked card can't be traded either (Unlock first).
   const locked = _isSkinLocked(game, kind, id)
   const tradable = !!entry?.sell && owned > 0 && !locked
-  for (const [btn, key] of [[game.invSkinMenuMarket, 'marketListBtn'], [game.invSkinMenuSell, 'marketSellBtn']]) {
+  for (const [btn, key] of [[game.invSkinMenuMarket, 'marketListBtn'], [game.invSkinMenuAuction, 'ahAuctionBtn'], [game.invSkinMenuSell, 'marketSellBtn']]) {
     if (!btn) continue
     btn.textContent = t(key)
     btn.classList.toggle('locked', !tradable)
@@ -853,12 +866,14 @@ export function _confirmCratePurchase(game) {
 // the same Kirka-style grid as Character - the old list of names with
 // mastery kill counts ("0/75") is gone from here. Pictures are rendered
 // once from each weapon's own viewmodel (_weaponThumbnails).
+// Coming Soon last, Shop weapons not bought yet just before them.
+const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 2 : ownsWeapon(id) ? 0 : 1)
 export function _renderInventoryWeapons(game, { draw = false } = {}) {
   if (!game.inventoryWeaponsList) return
   if (game._invSkinMenuKind === 'weapon') game._closeInventorySkinMenu()
   const weapons = game.weapons
     .getSummary()
-    .sort((a, b) => COMING_SOON_WEAPONS.has(a.id) - COMING_SOON_WEAPONS.has(b.id) || t(a.nameKey).localeCompare(t(b.nameKey)))
+    .sort((a, b) => rank(a.id) - rank(b.id) || t(a.nameKey).localeCompare(t(b.nameKey)))
   const rarity = SKIN_RARITIES.common
   const thumbs = game._weaponThumbCache || {}
   game.inventoryWeaponsList.innerHTML = weapons.map((w) => {
@@ -868,12 +883,15 @@ export function _renderInventoryWeapons(game, { draw = false } = {}) {
       ? `<img class="inv-weapon-card-img" alt="" draggable="false" src="${thumbs[w.id]}" />`
       : icon ? `<svg class="inv-weapon-card-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${icon}</svg>` : ''
     // Coming Soon guns: greyed out, tagged, and no menu on click.
-    const soon = COMING_SOON_WEAPONS.has(w.id)
+    // (A Shop weapon not bought yet looks the same, tagged "In the Shop".)
+    const comingSoon = COMING_SOON_WEAPONS.has(w.id)
+    const soon = comingSoon || !ownsWeapon(w.id)
+    const tag = t(comingSoon ? 'crateComingSoonTag' : 'weaponInShopTag')
     const locked = !soon && _isSkinLocked(game, 'weapon', w.id)
-    return `<div class="inv-skin-card inv-weapon-card${soon ? ' inv-weapon-soon' : ''}${locked ? ' locked' : ''}" ${soon ? 'aria-disabled="true"' : `data-weapon-card="${w.id}"`} style="--rarity: ${rarity.color}" title="${_escapeHtml(`${name} - ${soon ? t('crateComingSoonTag') : t('skinDefault')}`)}">`
+    return `<div class="inv-skin-card inv-weapon-card${soon ? ' inv-weapon-soon' : ''}${locked ? ' locked' : ''}" ${soon ? 'aria-disabled="true"' : `data-weapon-card="${w.id}"`} style="--rarity: ${rarity.color}" title="${_escapeHtml(`${name} - ${soon ? tag : t('skinDefault')}`)}">`
       + (locked ? LOCK_ICON : '')
       + `<span class="inv-skin-card-name">${_escapeHtml(name)}</span>`
-      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(t('crateComingSoonTag'))}</span>` : '')
+      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(tag)}</span>` : '')
       + picture
       + `<span class="inv-weapon-card-skin">${_escapeHtml(t('skinDefault'))}</span>`
       + '<span class="inv-skin-card-count">1</span>'
@@ -931,6 +949,9 @@ export async function _weaponThumbnails(game) {
     const meshBox = new THREE.Box3()
     for (const [id, vm] of Object.entries(game.weapons.viewmodels || {})) {
       const model = game._weaponDisplayClone(vm)
+      // A weapon whose shape doesn't show side-on (the Slingshot's Y)
+      // turns a little towards the camera (Viewmodels.js, thumbYaw).
+      model.rotation.y += vm.userData?.thumbYaw || 0
       scene.add(model)
       model.updateMatrixWorld(true)
       // Bounds of what's actually visible (hidden parts like scopes or
@@ -1161,9 +1182,11 @@ function _shopConfetti() {
 export function _renderShopSkinState(game) {
   renderShopIdentity(game)
   renderDailyDeals(game)
+  renderGemPacks(game)
   renderMoreSkins(game)
   renderBundles(game)
   renderShopEffects(game)
+  renderShopWeapons(game)
   renderShopCosmetics(game)
   if (game.shopSkinBadge) game.shopSkinBadge.style.display = game.ownsShopSkin ? '' : 'none'
   const priceAmount = document.getElementById('shop-skin-price-amount')

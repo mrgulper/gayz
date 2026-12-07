@@ -5,11 +5,14 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { DM_WEATHER_PRESETS, DM_WEATHER_ALL, dmTimePick, dmWeatherPick } from './DeathmatchNight.js'
 import { DIFFICULTY_PRESETS, EDITOR_FADE_OUT_MS, FADE_IN_FAST_MS, FADE_IN_SLOW_MS, FADE_LAG_FRAME_MS, FADE_LAG_LOAD_MS, PLAY_FADE_MS, saveSettings } from './Game.js'
 import { seedFromText } from './OpenWorld.js'
 import { PlayNet } from './PlayNet.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
 import { playConfig } from './PlayRules.js'
+import { DM_MODES_FFA, DM_MODES_TEAM } from './DeathmatchModes.js'
+import { rankLine } from './DeathmatchRanked.js'
 import { t } from './i18n.js'
 import { fadeTip } from './GameplayAssist.js'
 import { isFirstGame } from './PlayOnboarding.js'
@@ -66,14 +69,99 @@ export function _bindGameModeSelect(game) {
       if (game.mutatorIronMode) game.mutatorIronMode.checked = game.settings.mutators.ironMode
       saveSettings(game.settings)
       for (const b of game.gameModeSelectBtns) b.classList.toggle('active', b === btn)
+      game._dmModeShow?.()
     })
   }
   _bindTdmSize(game)
   _bindDmMap(game)
+  _bindDmMode(game)
+  _bindDmBots(game)
+  _bindDmRound(game)
+  _bindDmNight(game)
+  _bindDmRanked(game)
 }
 
-// Deathmatch's map row (Game Mode > Deathmatch): Small Town or Military
-// Base, for both Deathmatches. Picking one also picks Deathmatch unless a
+// Deathmatch's Match row (2026-12-02, DeathmatchRanked.js): Casual or
+// Ranked (settings.dmRanked). Ranked plays fixed rules, so the rows it
+// sets itself (mode, bots, round length, kill target, power-ups) are
+// greyed out and can't be clicked while it's on. The line under the row
+// shows your rank. Picking one also picks Deathmatch unless a Deathmatch
+// is already picked.
+const RANKED_LOCKS = ['dm-mode-row', 'dm-bot-row', 'dm-round-row', 'dm-target-row', 'dm-power-row']
+function _bindDmRanked(game) {
+  const row = document.getElementById('dm-ranked-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-ranked-btn')
+  const show = () => {
+    const on = game.settings.dmRanked === true
+    for (const b of btns) b.classList.toggle('active', (b.dataset.dmRanked === 'ranked') === on)
+    for (const id of RANKED_LOCKS) {
+      const r = document.getElementById(id)
+      if (!r) continue
+      r.classList.toggle('dm-ranked-lock', on)
+      for (const el of r.querySelectorAll('button, input, select')) el.disabled = on
+    }
+    const line = document.getElementById('dm-rank-line')
+    if (line) line.textContent = rankLine(game.careerStats)
+  }
+  game._dmRankedShow = show
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      game.settings.dmRanked = b.dataset.dmRanked === 'ranked'
+      saveSettings(game.settings)
+      show()
+      if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+    })
+  }
+  show()
+}
+
+// Deathmatch's mode row (Game Mode > Deathmatch, DeathmatchModes.js):
+// Gun Game, One in the Chamber, Juggernaut (free for all only), Kill
+// Confirmed (Team Deathmatch only), Classic, Sharpshooter Roulette,
+// Hardpoint (both). Picking one picks a Deathmatch it fits; picking the
+// other Deathmatch puts a mode that doesn't fit back to Classic. Saved as
+// settings.dmVariant.
+const DM_TEAM_MODES = DM_MODES_TEAM.filter((m) => !DM_MODES_FFA.includes(m))
+const DM_FFA_MODES = DM_MODES_FFA.filter((m) => !DM_MODES_TEAM.includes(m))
+function _bindDmMode(game) {
+  const row = document.getElementById('dm-mode-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = [...row.querySelectorAll('[data-dm-mode]')]
+  const show = () => {
+    const mode = game.settings.selectedGameMode
+    let id = btns.some((b) => b.dataset.dmMode === game.settings.dmVariant) ? game.settings.dmVariant : 'classic'
+    const team = DM_TEAM_MODES.includes(id)
+    if ((mode === 'teamDeathmatch' && DM_FFA_MODES.includes(id)) || (mode === 'deathmatch' && team)) {
+      id = 'classic'
+      game.settings.dmVariant = id
+      saveSettings(game.settings)
+    }
+    for (const b of btns) b.classList.toggle('active', b.dataset.dmMode === id)
+  }
+  game._dmModeShow = show
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      const id = b.dataset.dmMode
+      game.settings.dmVariant = id
+      saveSettings(game.settings)
+      const mode = game.settings.selectedGameMode
+      if (DM_TEAM_MODES.includes(id)) {
+        if (mode !== 'teamDeathmatch') document.getElementById('game-mode-team-deathmatch')?.click()
+      } else if (DM_FFA_MODES.includes(id) || !['deathmatch', 'teamDeathmatch'].includes(mode)) {
+        if (mode !== 'deathmatch') document.getElementById('game-mode-deathmatch')?.click()
+      }
+      show()
+    })
+  }
+  show()
+}
+
+// Deathmatch's map row (Game Mode > Deathmatch): Small Town, Military
+// Base, Docks, Rooftops, Supermarket, Castle, Floating Islands, Pirate Cove,
+// Space Station, Jungle Temple or Snowy Village, for both Deathmatches. Picking one also picks Deathmatch unless a
 // Deathmatch is already picked. Saved as settings.dmMap.
 function _bindDmMap(game) {
   const row = document.getElementById('dm-map-row')
@@ -82,10 +170,60 @@ function _bindDmMap(game) {
   // (The buttons are the map list - DeathmatchMaps.js stays out of the
   // homepage's download; an unknown saved id shows Small Town.)
   const btns = [...row.querySelectorAll('[data-dm-map]')]
+  // Custom: your filled Map Editor slots, with their pictures (read from
+  // storage only when the row shows, never per frame).
+  const pick = document.getElementById('dm-custom-pick')
+  const slotRow = document.getElementById('dm-custom-row')
+  const none = document.getElementById('dm-custom-none')
+  const filled = () => {
+    const out = []
+    for (let i = 0; i < 10; i++) {
+      try {
+        if (localStorage.getItem(`buildmode-slot-${i}`)) out.push({ i, thumb: localStorage.getItem(`buildmode-thumb-${i}`) })
+      } catch {
+        // No storage - no slots.
+      }
+    }
+    return out
+  }
+  const showSlots = () => {
+    if (!pick || !slotRow) return
+    pick.hidden = game.settings.dmMap !== 'custom'
+    if (pick.hidden) return
+    const slots = filled()
+    if (slots.length && !slots.some((s) => s.i === game.settings.dmCustomSlot)) {
+      game.settings.dmCustomSlot = slots[0].i
+      saveSettings(game.settings)
+    }
+    slotRow.replaceChildren(...slots.map(({ i, thumb }) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'tdm-size-btn dm-custom-btn'
+      b.dataset.dmSlot = String(i)
+      b.textContent = t('buildSlotName', { n: i + 1 })
+      b.setAttribute('aria-label', t('dmCustomSlotAria', { n: i + 1 }))
+      // Only a data: picture from this device's own save (never put in HTML).
+      if (typeof thumb === 'string' && thumb.startsWith('data:image/')) {
+        b.classList.add('has-thumb')
+        b.style.backgroundImage = `url("${thumb.replace(/["\\]/g, '')}")`
+      }
+      b.classList.toggle('active', i === game.settings.dmCustomSlot)
+      b.addEventListener('click', () => {
+        game.settings.dmCustomSlot = i
+        saveSettings(game.settings)
+        showSlots()
+      })
+      return b
+    }))
+    slotRow.hidden = !slots.length
+    if (none) none.hidden = !!slots.length
+  }
   const show = () => {
     const id = btns.some((b) => b.dataset.dmMap === game.settings.dmMap) ? game.settings.dmMap : 'smallTown'
     for (const b of btns) b.classList.toggle('active', b.dataset.dmMap === id)
+    showSlots()
   }
+  game._dmMapShow = show
   for (const b of btns) {
     b.addEventListener('click', () => {
       game.settings.dmMap = b.dataset.dmMap
@@ -94,6 +232,196 @@ function _bindDmMap(game) {
       if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
     })
   }
+  show()
+}
+
+// Deathmatch's bot difficulty row (Game Mode > Deathmatch): Easy, Normal,
+// Hard, or Custom - a box for 25 to 200 (percent of Normal). For both
+// Deathmatches; picking one also picks Deathmatch unless a Deathmatch is
+// already picked. Saved as settings.dmBotSkill (PartyDeathmatch.js uses it).
+const DM_BOT_PRESETS = [50, 100, 150]
+function _bindDmBots(game) {
+  const row = document.getElementById('dm-bot-row')
+  const box = document.getElementById('dm-bot-input')
+  if (!row || !box || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-bot-btn')
+  let custom = !DM_BOT_PRESETS.includes(game.settings.dmBotSkill)
+  const show = () => {
+    const n = game.settings.dmBotSkill
+    for (const b of btns) b.classList.toggle('active', b.dataset.dmBot === 'custom' ? custom : !custom && Number(b.dataset.dmBot) === n)
+    box.hidden = !custom
+    box.value = String(n)
+    box.setAttribute('aria-label', t('dmBotAria'))
+  }
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      custom = b.dataset.dmBot === 'custom'
+      if (!custom) game.settings.dmBotSkill = Number(b.dataset.dmBot)
+      saveSettings(game.settings)
+      show()
+      pickMode()
+      if (custom) box.focus()
+    })
+  }
+  box.addEventListener('change', () => {
+    const n = Math.round(Number(box.value))
+    game.settings.dmBotSkill = Number.isFinite(n) && box.value !== '' ? Math.max(25, Math.min(200, n)) : 100
+    saveSettings(game.settings)
+    show()
+    pickMode()
+  })
+  show()
+}
+
+// Deathmatch round settings (2026-11-29, Game Mode > Deathmatch,
+// DeathmatchRound.js): round length 3 / 5 / 10 min or Custom (1-30), kill
+// target Off / 25 / 50 or Custom (5-200), power-ups On / Off. Like the bot
+// row: picking one also picks Deathmatch unless a Deathmatch is picked.
+function _bindDmRound(game) {
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  _presetRow(game, { row: 'dm-round-row', box: 'dm-round-input', attr: 'dmRound', key: 'dmRoundMin', presets: [3, 5, 10], min: 1, max: 30, def: 5, aria: 'dmRoundAria', pickMode })
+  _presetRow(game, { row: 'dm-target-row', box: 'dm-target-input', attr: 'dmTarget', key: 'dmKillTarget', presets: [0, 25, 50], min: 5, max: 200, def: 25, aria: 'dmTargetAria', pickMode })
+  const row = document.getElementById('dm-power-row')
+  if (!row || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('.dm-power-btn')
+  const show = () => {
+    for (const b of btns) b.classList.toggle('active', (b.dataset.dmPower === 'on') === (game.settings.dmPowerUps !== false))
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      game.settings.dmPowerUps = b.dataset.dmPower === 'on'
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+  }
+  show()
+}
+
+// Deathmatch's Time and Weather rows (2026-11-29, DeathmatchNight.js).
+// Time: Normal / Day / Sunset / Night / Lights Out, or Custom - a box for
+// the hour (0-23). Weather: Normal / Clear / Rain / Fog / Storm / Snow, or
+// Custom - a list of every weather. Like the other rows: picking one also
+// picks Deathmatch unless a Deathmatch is already picked.
+function _bindDmNight(game) {
+  const pickMode = () => {
+    if (!['deathmatch', 'teamDeathmatch'].includes(game.settings.selectedGameMode)) document.getElementById('game-mode-deathmatch')?.click()
+  }
+  const tRow = document.getElementById('dm-time-row')
+  const tBox = document.getElementById('dm-time-input')
+  if (tRow && tBox && !tRow.dataset.bound) {
+    tRow.dataset.bound = '1'
+    const btns = tRow.querySelectorAll('.dm-time-btn')
+    let custom = Number.isInteger(game.settings.dmTime)
+    const show = () => {
+      const v = dmTimePick(game.settings.dmTime)
+      for (const b of btns) b.classList.toggle('active', b.dataset.dmTime === 'custom' ? custom : !custom && b.dataset.dmTime === v)
+      tBox.hidden = !custom
+      tBox.value = String(Number.isInteger(v) ? v : 22)
+      tBox.setAttribute('aria-label', t('dmTimeAria'))
+    }
+    for (const b of btns) {
+      b.addEventListener('click', () => {
+        custom = b.dataset.dmTime === 'custom'
+        game.settings.dmTime = custom ? (Number.isInteger(game.settings.dmTime) ? game.settings.dmTime : 22) : b.dataset.dmTime
+        saveSettings(game.settings)
+        show()
+        pickMode()
+        if (custom) tBox.focus()
+      })
+    }
+    tBox.addEventListener('change', () => {
+      const n = Math.round(Number(tBox.value))
+      game.settings.dmTime = Number.isFinite(n) && tBox.value !== '' ? Math.max(0, Math.min(23, n)) : 22
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+    show()
+  }
+  const wRow = document.getElementById('dm-weather-row')
+  const sel = document.getElementById('dm-weather-select')
+  if (wRow && sel && !wRow.dataset.bound) {
+    wRow.dataset.bound = '1'
+    const btns = wRow.querySelectorAll('.dm-weather-btn')
+    let custom = !DM_WEATHER_PRESETS.includes(dmWeatherPick(game.settings.dmWeather))
+    const fill = () => {
+      sel.replaceChildren(...DM_WEATHER_ALL.map((w) => {
+        const o = document.createElement('option')
+        o.value = w
+        o.textContent = t(`buildWeather_${w}`)
+        return o
+      }))
+    }
+    const show = () => {
+      const v = dmWeatherPick(game.settings.dmWeather)
+      for (const b of btns) b.classList.toggle('active', b.dataset.dmWeather === 'custom' ? custom : !custom && b.dataset.dmWeather === v)
+      sel.hidden = !custom
+      fill()
+      sel.value = DM_WEATHER_ALL.includes(v) ? v : 'blizzard'
+      sel.setAttribute('aria-label', t('dmWeatherAria'))
+    }
+    for (const b of btns) {
+      b.addEventListener('click', () => {
+        custom = b.dataset.dmWeather === 'custom'
+        const was = dmWeatherPick(game.settings.dmWeather)
+        game.settings.dmWeather = custom ? (DM_WEATHER_PRESETS.includes(was) ? 'blizzard' : was) : b.dataset.dmWeather
+        saveSettings(game.settings)
+        show()
+        pickMode()
+        if (custom) sel.focus()
+      })
+    }
+    sel.addEventListener('change', () => {
+      game.settings.dmWeather = dmWeatherPick(sel.value)
+      saveSettings(game.settings)
+      show()
+      pickMode()
+    })
+    show()
+  }
+}
+
+// A row of number presets plus Custom (a number box, min..max).
+function _presetRow(game, o) {
+  const row = document.getElementById(o.row)
+  const box = document.getElementById(o.box)
+  if (!row || !box || row.dataset.bound) return
+  row.dataset.bound = '1'
+  const btns = row.querySelectorAll('button')
+  let custom = !o.presets.includes(game.settings[o.key])
+  const show = () => {
+    const n = game.settings[o.key]
+    for (const b of btns) b.classList.toggle('active', b.dataset[o.attr] === 'custom' ? custom : !custom && Number(b.dataset[o.attr]) === n)
+    box.hidden = !custom
+    box.value = String(n || o.def)
+    box.setAttribute('aria-label', t(o.aria))
+  }
+  for (const b of btns) {
+    b.addEventListener('click', () => {
+      custom = b.dataset[o.attr] === 'custom'
+      if (!custom) game.settings[o.key] = Number(b.dataset[o.attr])
+      else if (!(game.settings[o.key] >= o.min)) game.settings[o.key] = o.def
+      saveSettings(game.settings)
+      show()
+      o.pickMode()
+      if (custom) box.focus()
+    })
+  }
+  box.addEventListener('change', () => {
+    const n = Math.round(Number(box.value))
+    game.settings[o.key] = Number.isFinite(n) && box.value !== '' ? Math.max(o.min, Math.min(o.max, n)) : o.def
+    saveSettings(game.settings)
+    show()
+    o.pickMode()
+  })
   show()
 }
 

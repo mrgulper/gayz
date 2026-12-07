@@ -1,0 +1,20 @@
+// Spot the Change (PartySpot.js, 2026-12-01).
+export default {
+  topBarModeSpotChange: "Spot the Change",
+  scStart: "Spot the Change! Remember the wall of pictures. The tiles flip, and 3 of them change. Press Fire on each one that changed. A wrong pick makes you wait. Most changes found wins.",
+  scFoundWord: "found",
+  scTimeLeft: "{n}s left",
+  scScene: "Picture {n}",
+  scLook: "Remember it! {n}s",
+  scChanging: "Something is changing...",
+  scTipFind: "Fire at what changed ({n} left)",
+  scWait: "Wait for the change",
+  scWrong: "Nope, that one didn't change",
+  scFound: "Found one!",
+  scCleared: "All found! New picture",
+  scHint: "Stuck? Look for the glow",
+  scWatch: "Watch the walls!",
+  scDone: "You spotted {n} changes!",
+  scHud: "Found: {n}",
+  scLeader: "Top: {name} {n}",
+}

@@ -1,0 +1,21 @@
+// Hot Dog Eating Contest (PartyHotDog.js, 2026-12-04).
+export default {
+  topBarModeHotDogContest: "Concurso de Comer Perritos",
+  hdStart: "¡Concurso de Comer Perritos! Toca AL ritmo para dar un mordisco (clic, Espacio o toca la pantalla) - mira cómo late el anillo. 4 mordiscos = 1 perrito. Los toques fuera de ritmo llenan tu medidor de atragantamiento - ¡si se llena, te atragantas! El ritmo se acelera. Gana quien coma más perritos.",
+  hdDogs: "perritos",
+  hdTimeLeft: "Quedan {n}s",
+  hdBites: "Este: {n}/{of} mordiscos",
+  hdChokeMeter: "Ahogo",
+  hdTip: "Toca cuando el anillo crezca",
+  hdBite: "¡Ñam!",
+  hdPerfect: "¡Perfecto!",
+  hdDog: "¡Perrito n.º {n} comido!",
+  hdOff: "¡Fuera de ritmo!",
+  hdChoke: "¡Te estás atragantando! *cof cof*",
+  hdChoking: "Atragantado... ¡espera!",
+  hdBack: "¡A comer otra vez!",
+  hdWatch: "Mirando el concurso",
+  hdDone: "Comiste {n} perritos",
+  hdHud: "Tú: {n} perritos",
+  hdLeader: "Líder: {name} {n}",
+}

@@ -90,6 +90,19 @@ const HAT_BOXES = {
     [8.4, 1.4, 8.4, 0.7, 0xffffff], [7, 2, 7, 2.4, 0xd0202a], [5.2, 2, 5.2, 4.4, 0xd0202a],
     [3.4, 1.8, 3.4, 6.3, 0xd0202a, 0.8], [1.9, 1.9, 1.9, 7.8, 0xffffff, 2],
   ],
+  // The December Door Calendar's door 24 (CampCalendar.js) - players only.
+  reindeerAntlers: [
+    [1, 3, 1, 1.5, 0x8a5a2b, -2.4], [2.2, 1, 1, 3.4, 0x8a5a2b, -3.3], [1, 1.8, 1, 4.6, 0xa8743c, -4.2], [1, 1.4, 1, 4.4, 0xa8743c, -2.2],
+    [1, 3, 1, 1.5, 0x8a5a2b, 2.4], [2.2, 1, 1, 3.4, 0x8a5a2b, 3.3], [1, 1.8, 1, 4.6, 0xa8743c, 4.2], [1, 1.4, 1, 4.4, 0xa8743c, 2.2],
+    [8.4, 1, 1.2, 0.5, 0xd0202a], [1.2, 1.2, 1.2, 0.5, 0xf2c94c, 0, 0.9],
+  ],
+  // The camp Claw Machine's rare prize (CampClaw.js) - players only: a
+  // little plush zombie head sitting on top, with a stitched mouth.
+  plushZombie: [
+    [5, 4.4, 5, 2.2, 0x6fc23a], [1.2, 1.2, 0.4, 2.8, 0x1a1a1a, -1.2, 2.5], [1.2, 1.2, 0.4, 2.8, 0x1a1a1a, 1.2, 2.5],
+    [2.8, 0.6, 0.4, 1.2, 0xd0202a, 0, 2.5], [0.4, 1, 0.4, 1.2, 0xf2efe6, 0, 2.7],
+    [1.4, 1.4, 0.8, 4, 0x5aa02a, -2.6], [1.4, 1.4, 0.8, 4, 0x5aa02a, 2.6],
+  ],
   fireHelmet: [
     [9.6, 0.8, 11, 0.4, 0xb81c24, 0, -0.6], [7.4, 3, 7.4, 2.3, 0xd0202a],
     [1.2, 1, 6.6, 4.2, 0x8e141a], [3, 3, 0.6, 2.6, 0xf2c94c, 0, 3.8],
@@ -141,7 +154,7 @@ const HAT_BOXES = {
   ],
 }
 // Hats that sit straight (round ones, or ones that hug the head).
-const STRAIGHT_HATS = new Set(['halo', 'headphones', 'vikingHelmet', 'chefHat'])
+const STRAIGHT_HATS = new Set(['halo', 'headphones', 'vikingHelmet', 'chefHat', 'reindeerAntlers', 'plushZombie'])
 // The boxes of a hat, for its Inventory picture (Cosmetics.cosmeticIcon).
 export const HAT_BOX_COLORS = (kind) => HAT_BOXES[kind] || []
 

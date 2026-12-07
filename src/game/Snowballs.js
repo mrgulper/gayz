@@ -152,12 +152,13 @@ export class Snowballs {
       if (best) {
         this._splat(b.pos.clone().addScaledVector(ray.direction, bestD))
         if (s.net && !s.net.isHost) {
-          s.net.queueFreeze(`z${best.id}`, SNOWBALL_DAMAGE)
+          s.net.queueFreeze(`z${best.id}`, SNOWBALL_DAMAGE * (s.camp?.mayor?.snowMult() ?? 1))
           this._iceOn(best)
           best.frozen = FREEZE_S
         } else {
           this.freeze(best)
-          s.damageZombie(best, SNOWBALL_DAMAGE)
+          // (Harder under the Camp Mayor's Snowballs Only, CampMayor.js.)
+          s.damageZombie(best, SNOWBALL_DAMAGE * (s.camp?.mayor?.snowMult() ?? 1))
         }
         this._drop(b)
         continue

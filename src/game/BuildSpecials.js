@@ -245,6 +245,17 @@ export class BuildSpecials {
       this._powerAt = now
       this._tickPower(me, zombies, elapsed)
     }
+    // In a friend's camp raid (CampRaid.js) the camp's Arrow Shooters and
+    // Auto Turrets fire at the raider instead - the zombies are its guards.
+    const raid = s?.active && s.raid?.live ? s.raid : null
+    const targets = raid ? raid.foes(me) : zombies
+    const hit = (zb, dmg) => {
+      if (zb.raider) raid.shot(dmg)
+      else {
+        zb.health -= dmg
+        zb.flash = 0.12
+      }
+    }
     // Arrow Shooters fire at the nearest zombie they can see, when powered.
     for (const e of this.kind('arrows')) {
       const st = this._state(e)
@@ -252,7 +263,7 @@ export class BuildSpecials {
       const fx = e.def.fx
       let best = null
       let bestD = fx.r
-      for (const zb of zombies) {
+      for (const zb of targets) {
         const d = dist3(zb, e.x + 0.5, e.y, e.z + 0.5)
         if (d < bestD && this._clearLine(e, zb)) {
           best = zb
@@ -261,8 +272,7 @@ export class BuildSpecials {
       }
       if (!best) continue
       st.next = now + fx.every
-      best.health -= fx.dmg
-      best.flash = 0.12
+      hit(best, fx.dmg)
       this._sound('twang')
       this._trail(e, best, 0xe0c890)
     }
@@ -274,7 +284,7 @@ export class BuildSpecials {
       const fx = e.def.fx
       let best = null
       let bestD = fx.r
-      for (const zb of zombies) {
+      for (const zb of targets) {
         const d = dist3(zb, e.x + 0.5, e.y, e.z + 0.5)
         if (d < bestD && this._clearLine(e, zb)) {
           best = zb
@@ -284,8 +294,7 @@ export class BuildSpecials {
       if (!best) continue
       st.next = now + fx.every
       st.ammo--
-      best.health -= fx.dmg
-      best.flash = 0.12
+      hit(best, fx.dmg)
       this._sound('turret')
       this._trail(e, best, 0xffe080)
     }

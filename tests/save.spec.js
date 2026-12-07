@@ -190,6 +190,8 @@ test('cloud pre-boot pull skips another account\'s save', async ({ page }) => {
     localStorage.setItem('gayz-cloud-base', JSON.stringify({ 'gayz-shop-progress': JSON.stringify({ coins: 5 }) }))
     localStorage.setItem('gayz-cloud-base-uid', 'alice')
     localStorage.setItem('gayz-shop-progress', JSON.stringify({ coins: 7 }))
+    // Today's login bonus already claimed (it would add coins and save).
+    localStorage.setItem('gayz-login-streak', JSON.stringify({ lastDate: new Date().toISOString().slice(0, 10), streak: 1 }))
     window.__cloudPreBootBackendForTests = {
       getUid: async () => 'bob',
       fetchCloudSave: async () => { window.__preBootFetches++; return { data: { 'gayz-shop-progress': JSON.stringify({ coins: 999 }) }, modifiedTime: 1 } },
@@ -215,6 +217,8 @@ test('import save keeps this device\'s cloud sync state', async ({ page }) => {
   await page.evaluate(() => {
     window.__game._applyImportedSaveData({
       'gayz-shop-progress': JSON.stringify({ coins: 50 }),
+      // Today's login bonus already claimed (it would add coins and save).
+      'gayz-login-streak': JSON.stringify({ lastDate: new Date().toISOString().slice(0, 10), streak: 1 }),
       'gayz-cloud-base': '{"from":"another device"}',
       'gayz-cloud-base-uid': 'bob',
       'gayz-cloud-last-sync': '999',

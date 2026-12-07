@@ -274,6 +274,8 @@
             <button id="build-mode-publish-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 18a5 5 0 0 1-.6-10A6 6 0 0 1 18 9a4 4 0 0 1-1 9"/><path d="M12 12v8"/><path d="m9 15 3-3 3 3"/></svg><span id="build-mode-publish-btn-label">Share Map</span></button>
             <button id="build-mode-browse-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.5"/><path d="M3 20a6 6 0 0 1 12 0"/><path d="M14 20a4.5 4.5 0 0 1 7.5-3.4"/></svg><span id="build-mode-browse-btn-label">Community Maps</span></button>
             <button id="build-mode-gallery-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg><span id="build-mode-gallery-btn-label">Post to Gallery</span></button>
+            <button id="build-mode-camp-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20 12 4l9 16z"/><path d="M12 20v-6l-3 6"/><path d="M12 14l3 6"/></svg><span id="build-mode-camp-btn-label">Set as My Camp</span></button>
+            <button id="build-mode-clanhq-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21V3"/><path d="M6 4h11l-2 4 2 4H6"/><path d="M3 21h9"/></svg><span id="build-mode-clanhq-btn-label">Save to Clan HQ</span></button>
             <button id="build-mode-together-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20a6 6 0 0 1 12 0"/><path d="M10 20a6 6 0 0 1 12 0"/><path d="M12 11v3"/></svg><span id="build-mode-together-btn-label">Build Together</span></button>
             <button id="build-mode-exit-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h5v16h-5"/><path d="M10 8l-4 4 4 4"/><path d="M6 12h10"/></svg><span id="build-mode-exit-btn-label">Exit Map Editor</span></button>
           </div>
@@ -1594,7 +1596,7 @@
             <div class="theme-picker-item">
               <div class="theme-picker-head"><span class="theme-picker-name" id="theme-picker-old-label">Old</span></div>
               <button type="button" class="theme-picker-card active" id="theme-picker-old" data-theme="old" aria-labelledby="theme-picker-old-label">
-                <img src="/images/theme-preview-old.jpg" alt="" draggable="false" />
+                <img src="/images/theme-preview-old.jpg" alt="" draggable="false" loading="lazy" />
               </button>
             </div>
             <!-- Clean's preview is drawn, in the colour picked beside it. -->
@@ -2104,6 +2106,7 @@
             <h3 class="hub-section-title" id="hub-section-game-modes">Game Modes</h3>
             <div class="hub-section-list">
               <div class="class-grid" id="game-mode-select-grid">
+                <h4 class="mode-group-title" id="game-mode-group-survival">Survival</h4>
                 <button class="mode-select-btn class-btn active" data-game-mode="classic" id="game-mode-classic" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🧟</span></div>
                   <span>Classic</span>
@@ -2124,10 +2127,6 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🚁</span></div>
                   <span>Helicopter Escape</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="infection" id="game-mode-infection" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🦠</span></div>
-                  <span id="game-mode-infection-label">Infection</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="shrinkingZone" id="game-mode-shrinking-zone" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌀</span></div>
                   <span id="game-mode-shrinking-zone-label">Shrinking Zone</span>
@@ -2139,6 +2138,11 @@
                 <button class="mode-select-btn class-btn" data-game-mode="towerDefense" id="game-mode-tower-defense" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🏰</span></div>
                   <span id="game-mode-tower-defense-label">Tower Defense</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-party">Party games</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="infection" id="game-mode-infection" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🦠</span></div>
+                  <span id="game-mode-infection-label">Infection</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="hideSeek" id="game-mode-hide-seek" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🙈</span></div>
@@ -2168,17 +2172,9 @@
                   <div class="class-icon-badge"><span class="class-icon-emoji">🎨</span></div>
                   <span id="game-mode-paint-wars-label">Paint Wars</span>
                 </button>
-                <button class="mode-select-btn class-btn" data-game-mode="buildBattle" id="game-mode-build-battle" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏗️</span></div>
-                  <span id="game-mode-build-battle-label">Build Battle</span>
-                </button>
                 <button class="mode-select-btn class-btn" data-game-mode="escapeRoom" id="game-mode-escape-room" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🔐</span></div>
                   <span id="game-mode-escape-room-label">Escape Rooms</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="escapeRace" id="game-mode-escape-race" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏁</span></div>
-                  <span id="game-mode-escape-race-label">Escape Race</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="floorLava" id="game-mode-floor-lava" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌋</span></div>
@@ -2187,10 +2183,6 @@
                 <button class="mode-select-btn class-btn" data-game-mode="laserTag" id="game-mode-laser-tag" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🔫</span></div>
                   <span id="game-mode-laser-tag-label">Laser Tag</span>
-                </button>
-                <button class="mode-select-btn class-btn" data-game-mode="kartRace" id="game-mode-kart-race" type="button">
-                  <div class="class-icon-badge"><span class="class-icon-emoji">🏎️</span></div>
-                  <span id="game-mode-kart-race-label">Kart Racing</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="miniGolf" id="game-mode-mini-golf" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">⛳</span></div>
@@ -2227,6 +2219,196 @@
                 <button class="mode-select-btn class-btn" data-game-mode="tugOfWar" id="game-mode-tug-of-war" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🪢</span></div>
                   <span id="game-mode-tug-of-war-label">Tug of War</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="quizShow" id="game-mode-quiz-show" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">❓</span></div>
+                  <span id="game-mode-quiz-show-label">Quiz Show</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hordeBoss" id="game-mode-horde-boss" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">😈</span></div>
+                  <span id="game-mode-horde-boss-label">Horde Boss</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="roadTrip" id="game-mode-road-trip" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🚌</span></div>
+                  <span id="game-mode-road-trip-label">Road Trip</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="sumoPush" id="game-mode-sumo-push" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🤼</span></div>
+                  <span id="game-mode-sumo-push-label">Sumo Push</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="rodeo" id="game-mode-rodeo" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🤠</span></div>
+                  <span id="game-mode-rodeo-label">Rodeo</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="memoryMatch" id="game-mode-memory-match" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🃏</span></div>
+                  <span id="game-mode-memory-match-label">Memory Match</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="spotChange" id="game-mode-spot-change" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🔍</span></div>
+                  <span id="game-mode-spot-change-label">Spot the Change</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="limbo" id="game-mode-limbo" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🕺</span></div>
+                  <span id="game-mode-limbo-label">Limbo</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="zombieCurling" id="game-mode-zombie-curling" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🥌</span></div>
+                  <span id="game-mode-zombie-curling-label">Zombie Curling</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="lawnMowing" id="game-mode-lawn-mowing" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🌱</span></div>
+                  <span id="game-mode-lawn-mowing-label">Lawn Mowing</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="zombieVolleyball" id="game-mode-zombie-volleyball" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏐</span></div>
+                  <span id="game-mode-zombie-volleyball-label">Zombie Volleyball</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="tightropeWalk" id="game-mode-tightrope-walk" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🎪</span></div>
+                  <span id="game-mode-tightrope-walk-label">Tightrope Walk</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-races">Races</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="escapeRace" id="game-mode-escape-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏁</span></div>
+                  <span id="game-mode-escape-race-label">Escape Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="kartRace" id="game-mode-kart-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏎️</span></div>
+                  <span id="game-mode-kart-race-label">Kart Racing</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hamsterBall" id="game-mode-hamster-ball" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🐹</span></div>
+                  <span id="game-mode-hamster-ball-label">Hamster Ball Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="paperPlanes" id="game-mode-paper-planes" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">✈️</span></div>
+                  <span id="game-mode-paper-planes-label">Paper Planes</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="climbingWall" id="game-mode-climbing-wall" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🧗</span></div>
+                  <span id="game-mode-climbing-wall-label">Climbing Wall</span>
+                </button>
+                <h4 class="mode-group-title" id="game-mode-group-make">Make &amp; create</h4>
+                <button class="mode-select-btn class-btn" data-game-mode="buildBattle" id="game-mode-build-battle" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏗️</span></div>
+                  <span id="game-mode-build-battle-label">Build Battle</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="drawGuess" id="game-mode-draw-guess" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">✏️</span></div>
+                  <span id="game-mode-draw-guess-label">Draw &amp; Guess</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="fashionShow" id="game-mode-fashion-show" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">👗</span></div>
+                  <span id="game-mode-fashion-show-label">Fashion Show</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="sandcastleContest" id="game-mode-sandcastle" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏖️</span></div>
+                  <span id="game-mode-sandcastle-label">Sandcastle Contest</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hairSalon" id="game-mode-hair-salon" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">💇</span></div>
+                  <span id="game-mode-hair-salon-label">Hair Salon</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="potteryWheel" id="game-mode-pottery-wheel" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏺</span></div>
+                  <span id="game-mode-pottery-wheel-label">Pottery Wheel</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="cookingContest" id="game-mode-cooking-contest" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🍳</span></div>
+                  <span id="game-mode-cooking-contest-label">Cooking Contest</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="relayRace" id="game-mode-relay-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🏃</span></div>
+                  <span id="game-mode-relay-race-label">Relay Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="fishingDerby" id="game-mode-fishing-derby" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🎣</span></div>
+                  <span id="game-mode-fishing-derby-label">Fishing Derby</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hotDogContest" id="game-mode-hot-dog-contest" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🌭</span></div>
+                  <span id="game-mode-hot-dog-contest-label">Hot Dog Eating Contest</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="pieFight" id="game-mode-pie-fight" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🥧</span></div>
+                  <span id="game-mode-pie-fight-label">Pie Fight</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="wordScramble" id="game-mode-word-scramble" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🔤</span></div>
+                  <span id="game-mode-word-scramble-label">Word Scramble</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="jumpRope" id="game-mode-jump-rope" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🪢</span></div>
+                  <span id="game-mode-jump-rope-label">Jump Rope</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="rpsShowdown" id="game-mode-rps" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">✊</span></div>
+                  <span id="game-mode-rps-label">Rock Paper Scissors</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="sackRace" id="game-mode-sack-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🥔</span></div>
+                  <span id="game-mode-sack-race-label">Sack Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="logRolling" id="game-mode-log-rolling" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🪵</span></div>
+                  <span id="game-mode-log-rolling-label">Log Rolling</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="eggSpoonRace" id="game-mode-egg-spoon-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🥚</span></div>
+                  <span id="game-mode-egg-spoon-race-label">Egg and Spoon Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="paperBoatRace" id="game-mode-paper-boat-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">⛵</span></div>
+                  <span id="game-mode-paper-boat-race-label">Paper Boat Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="redLightGreenLight" id="game-mode-red-light" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🚦</span></div>
+                  <span id="game-mode-red-light-label">Red Light, Green Light</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hulaHoop" id="game-mode-hula-hoop" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">⭕</span></div>
+                  <span id="game-mode-hula-hoop-label">Hula Hoop</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="waterBalloonToss" id="game-mode-water-balloon" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🎈</span></div>
+                  <span id="game-mode-water-balloon-label">Water Balloon Toss</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="stiltRace" id="game-mode-stilt-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🦩</span></div>
+                  <span id="game-mode-stilt-race-label">Stilt Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="leapfrogRelay" id="game-mode-leapfrog" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🐸</span></div>
+                  <span id="game-mode-leapfrog-label">Leapfrog Relay</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="hotAirRace" id="game-mode-hot-air-race" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">☁️</span></div>
+                  <span id="game-mode-hot-air-race-label">Hot Air Balloon Race</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="congaLine" id="game-mode-conga-line" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">💃</span></div>
+                  <span id="game-mode-conga-line-label">Conga Line</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="dunkTank" id="game-mode-dunk-tank" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🎯</span></div>
+                  <span id="game-mode-dunk-tank-label">Dunk Tank</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="bridgeBuilder" id="game-mode-bridge-builder" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🌉</span></div>
+                  <span id="game-mode-bridge-builder-label">Bridge Builder</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="dominoChain" id="game-mode-domino-chain" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🧱</span></div>
+                  <span id="game-mode-domino-chain-label">Domino Chain</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="towerStack" id="game-mode-tower-stack" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🗼</span></div>
+                  <span id="game-mode-tower-stack-label">Tower Stack</span>
+                </button>
+                <button class="mode-select-btn class-btn" data-game-mode="campfireStories" id="game-mode-campfire-stories" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🔥</span></div>
+                  <span id="game-mode-campfire-stories-label">Campfire Stories</span>
                 </button>
               </div>
             </div>
@@ -2326,7 +2508,7 @@
                 </button>
               </div>
               <!-- Deathmatch (2026-11-16, PartyDeathmatch.js): free for all, up to 8 with bots. -->
-              <p class="menu-hint-line" id="hub-dm-hint">Everyone for themselves in an arena in the sky. Most kills in 5 minutes wins. Bots fill empty spots.</p>
+              <p class="menu-hint-line" id="hub-dm-hint">Everyone for themselves in an arena in the sky. Most kills when time runs out wins. Bots fill empty spots.</p>
               <div class="class-grid" id="dm-select-grid">
                 <button class="mode-select-btn class-btn" data-game-mode="deathmatch" id="game-mode-deathmatch" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🎯</span></div>
@@ -2335,7 +2517,7 @@
               </div>
               <!-- Team Deathmatch (2026-11-16, PartyTeamDeathmatch.js): Red against Blue,
                    2v2 / 4v4 / Custom (1-4 a side, settings.tdmSize). -->
-              <p class="menu-hint-line" id="hub-tdm-hint">Red against Blue in the same arena. The team with more kills in 5 minutes wins. Bots fill empty spots.</p>
+              <p class="menu-hint-line" id="hub-tdm-hint">Red against Blue in the same arena. The team with more kills when time runs out wins. Bots fill empty spots.</p>
               <div class="class-grid" id="tdm-select-grid">
                 <button class="mode-select-btn class-btn" data-game-mode="teamDeathmatch" id="game-mode-team-deathmatch" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🤝</span></div>
@@ -2348,6 +2530,107 @@
                 <button class="tdm-size-btn" data-tdm-size="custom" id="tdm-size-custom" type="button">Custom</button>
                 <input type="number" class="nickname-input" id="tdm-size-input" min="1" max="4" step="1" inputmode="numeric" hidden />
               </div>
+              <!-- Ranked Deathmatch (2026-12-02, DeathmatchRanked.js, settings.dmRanked):
+                   fixed rules, rank points, Bronze to Champion. Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-ranked-hint">Match (Ranked: Classic, 5 min, no kill target, power-ups on, bots as good as your rank. Finish high to climb from Bronze to Champion):</p>
+              <div class="difficulty-row" id="dm-ranked-row">
+                <button class="tdm-size-btn dm-ranked-btn" data-dm-ranked="casual" id="dm-ranked-casual" type="button">Casual</button>
+                <button class="tdm-size-btn dm-ranked-btn" data-dm-ranked="ranked" id="dm-ranked-ranked" type="button">Ranked</button>
+              </div>
+              <p class="menu-hint-line" id="dm-rank-line">Your rank: Bronze · 0 RP</p>
+              <!-- Deathmatch mode (2026-11-28, DeathmatchModes.js, settings.dmVariant):
+                   Kill Confirmed is a Team Deathmatch mode, the others free for all. -->
+              <p class="menu-hint-line" id="hub-dm-mode-hint">Mode (Kill Confirmed and VIP are Team Deathmatch only; Sharpshooter Roulette, Hardpoint, Builder Wars, Low Gravity, Headshots Only, Domination, Bonk Arena, Snowball Fight and Paint Wars are both; the rest are free for all):</p>
+              <div class="difficulty-row" id="dm-mode-row">
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="classic" id="dm-mode-classic" type="button">Classic</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="gunGame" id="dm-mode-gunGame" type="button">Gun Game</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="oitc" id="dm-mode-oitc" type="button">One in the Chamber</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="killConfirmed" id="dm-mode-killConfirmed" type="button">Kill Confirmed</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="juggernaut" id="dm-mode-juggernaut" type="button">Juggernaut</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="roulette" id="dm-mode-roulette" type="button">Sharpshooter Roulette</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="hardpoint" id="dm-mode-hardpoint" type="button">Hardpoint</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="bounty" id="dm-mode-bounty" type="button">Zombie Bounty</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="sticks" id="dm-mode-sticks" type="button">Sticks &amp; Stones</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="lastBlock" id="dm-mode-lastBlock" type="button">Last Block Standing</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="builder" id="dm-mode-builder" type="button">Builder Wars</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="lowGrav" id="dm-mode-lowGrav" type="button">Low Gravity</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="headshots" id="dm-mode-headshots" type="button">Headshots Only</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="domination" id="dm-mode-domination" type="button">Domination</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="bonk" id="dm-mode-bonk" type="button">Bonk Arena</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="infected" id="dm-mode-infected" type="button">Infected</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="vip" id="dm-mode-vip" type="button">VIP</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="snowball" id="dm-mode-snowball" type="button">Snowball Fight</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="paint" id="dm-mode-paint" type="button">Paint Wars</button>
+                <button class="tdm-size-btn dm-mode-btn" data-dm-mode="royale" id="dm-mode-royale" type="button">Zombie Battle Royale</button>
+              </div>
+              <!-- Kill-streak rewards (2026-11-28, DeathmatchStreaks.js): just a hint. -->
+              <p class="menu-hint-line" id="hub-dm-streak-hint">Kill streaks: 3 in a row = Full Health, 5 = Radar, 7 = Air Strike (not in One in the Chamber, Sticks &amp; Stones, Headshots Only, Bonk Arena).</p>
+              <!-- Grappling hook (2026-11-28, DeathmatchHook.js): just a hint. -->
+              <p class="menu-hint-line" id="hub-dm-hook-hint">Grappling hook: aim at a block and press G (phones: the hook button) to zip there. Ready again after 6 s. Not in Sticks &amp; Stones or Last Block Standing.</p>
+              <p class="menu-hint-line" id="hub-dm-wall-hint">Wall-running: sprint and jump next to a wall while moving along it to run along it for 1.5 s. Jump again to kick off it - chain wall to wall.</p>
+              <!-- Crouch slide + Team Deathmatch ping (2026-11-29, DeathmatchMoves.js / DeathmatchPing.js): just hints. -->
+              <p class="menu-hint-line" id="hub-dm-slide-hint">Crouch slide: while running, press Crouch to slide fast along the floor. Jump during it to leap out with the speed.</p>
+              <p class="menu-hint-line" id="hub-dm-ping-hint">Team Deathmatch ping: press H (phones: the pin button) to mark where you look for your team. Look at an enemy to mark them. Lasts 5 s.</p>
+              <!-- Bot difficulty (2026-11-28, settings.dmBotSkill, a percent): Easy 50,
+                   Normal 100, Hard 150, Custom 25-200. Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-bot-hint">Bot difficulty for Deathmatch and Team Deathmatch:</p>
+              <div class="difficulty-row" id="dm-bot-row">
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="50" id="dm-bot-easy" type="button">Easy</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="100" id="dm-bot-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="150" id="dm-bot-hard" type="button">Hard</button>
+                <button class="tdm-size-btn dm-bot-btn" data-dm-bot="custom" id="dm-bot-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-bot-input" min="25" max="200" step="5" inputmode="numeric" hidden />
+              </div>
+              <!-- Round settings (2026-11-29, DeathmatchRound.js): round length
+                   (settings.dmRoundMin), kill target (settings.dmKillTarget,
+                   0 = Off; Team Deathmatch doubles it), power-ups on/off
+                   (settings.dmPowerUps). Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-round-hint">Round length:</p>
+              <div class="difficulty-row" id="dm-round-row">
+                <button class="tdm-size-btn dm-round-btn" data-dm-round="3" id="dm-round-3" type="button">3 min</button>
+                <button class="tdm-size-btn dm-round-btn" data-dm-round="5" id="dm-round-5" type="button">5 min</button>
+                <button class="tdm-size-btn dm-round-btn" data-dm-round="10" id="dm-round-10" type="button">10 min</button>
+                <button class="tdm-size-btn dm-round-btn" data-dm-round="custom" id="dm-round-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-round-input" min="1" max="30" step="1" inputmode="numeric" hidden />
+              </div>
+              <p class="menu-hint-line" id="hub-dm-target-hint">Kill target - the first to reach it wins (Team Deathmatch counts team kills, doubled):</p>
+              <div class="difficulty-row" id="dm-target-row">
+                <button class="tdm-size-btn dm-target-btn" data-dm-target="0" id="dm-target-0" type="button">Off</button>
+                <button class="tdm-size-btn dm-target-btn" data-dm-target="25" id="dm-target-25" type="button">25</button>
+                <button class="tdm-size-btn dm-target-btn" data-dm-target="50" id="dm-target-50" type="button">50</button>
+                <button class="tdm-size-btn dm-target-btn" data-dm-target="custom" id="dm-target-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-target-input" min="5" max="200" step="1" inputmode="numeric" hidden />
+              </div>
+              <p class="menu-hint-line" id="hub-dm-power-hint">Power-ups:</p>
+              <div class="difficulty-row" id="dm-power-row">
+                <button class="tdm-size-btn dm-power-btn" data-dm-power="on" id="dm-power-on" type="button">On</button>
+                <button class="tdm-size-btn dm-power-btn" data-dm-power="off" id="dm-power-off" type="button">Off</button>
+              </div>
+              <!-- Time + Weather (2026-11-29, DeathmatchNight.js): settings.dmTime
+                   ('normal' / 'day' / 'sunset' / 'night' / 'lightsOut' or an hour
+                   0-23 = Custom) and settings.dmWeather ('normal' or any sky
+                   weather; Custom = the list). Both Deathmatches. -->
+              <p class="menu-hint-line" id="hub-dm-time-hint">Time of day (Lights Out: night with flashlights):</p>
+              <div class="difficulty-row" id="dm-time-row">
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="normal" id="dm-time-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="day" id="dm-time-day" type="button">Day</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="sunset" id="dm-time-sunset" type="button">Sunset</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="night" id="dm-time-night" type="button">Night</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="lightsOut" id="dm-time-lightsOut" type="button">Lights Out</button>
+                <button class="tdm-size-btn dm-time-btn" data-dm-time="custom" id="dm-time-custom" type="button">Custom</button>
+                <input type="number" class="nickname-input" id="dm-time-input" min="0" max="23" step="1" inputmode="numeric" hidden />
+              </div>
+              <p class="menu-hint-line" id="hub-dm-weather-hint">Weather:</p>
+              <div class="difficulty-row" id="dm-weather-row">
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="normal" id="dm-weather-normal" type="button">Normal</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="clear" id="dm-weather-clear" type="button">Clear</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="mediumRain" id="dm-weather-mediumRain" type="button">Rain</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="fog" id="dm-weather-fog" type="button">Fog</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="thunderstorm" id="dm-weather-thunderstorm" type="button">Storm</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="mediumSnow" id="dm-weather-mediumSnow" type="button">Snow</button>
+                <button class="tdm-size-btn dm-weather-btn" data-dm-weather="custom" id="dm-weather-custom" type="button">Custom</button>
+                <select class="nickname-input" id="dm-weather-select" hidden></select>
+              </div>
               <!-- Deathmatch map (2026-11-16, DeathmatchMaps.js): which arena both
                    Deathmatches use (settings.dmMap); Small Town if none picked. -->
               <p class="menu-hint-line" id="hub-dm-map-hint">Map for Deathmatch and Team Deathmatch:</p>
@@ -2355,6 +2638,25 @@
                 <button class="tdm-size-btn dm-map-btn" data-dm-map="smallTown" id="dm-map-smallTown" type="button">Small Town</button>
                 <button class="tdm-size-btn dm-map-btn" data-dm-map="militaryBase" id="dm-map-militaryBase" type="button">Military Base</button>
                 <button class="tdm-size-btn dm-map-btn" data-dm-map="docks" id="dm-map-docks" type="button">Docks</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="rooftops" id="dm-map-rooftops" type="button">Rooftops</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="supermarket" id="dm-map-supermarket" type="button">Supermarket</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="castle" id="dm-map-castle" type="button">Castle</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="islands" id="dm-map-islands" type="button">Floating Islands</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="pirateCove" id="dm-map-pirateCove" type="button">Pirate Cove</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="spaceStation" id="dm-map-spaceStation" type="button">Space Station</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="jungleTemple" id="dm-map-jungleTemple" type="button">Jungle Temple</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="snowyVillage" id="dm-map-snowyVillage" type="button">Snowy Village</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="factory" id="dm-map-factory" type="button">Factory</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="kartArena" id="dm-map-kartArena" type="button">Kart Arena</button>
+                <button class="tdm-size-btn dm-map-btn" data-dm-map="custom" id="dm-map-custom" type="button">Custom</button>
+              </div>
+              <!-- Custom (2026-11-28, DeathmatchCustom.js): one of your Map Editor
+                   save slots as the arena (settings.dmCustomSlot). PlayEntryUI
+                   fills the filled slots in, with their pictures. -->
+              <div id="dm-custom-pick" hidden>
+                <p class="menu-hint-line" id="hub-dm-custom-hint">Pick one of your Map Editor builds:</p>
+                <div class="difficulty-row" id="dm-custom-row"></div>
+                <p class="menu-hint-line" id="dm-custom-none" hidden>No saved builds yet. Make one in the Map Editor and save it.</p>
               </div>
             </div>
           </section>
@@ -2485,6 +2787,7 @@
           </div>
           <div class="quest-tabs" id="quest-page-tabs">
             <button class="quest-tab active" data-quest-page="rolling" id="quest-tab-rolling">Quests</button>
+            <button class="quest-tab" data-quest-page="season" id="quest-tab-season">Season Pass</button>
             <button class="quest-tab" data-quest-page="monthly" id="quest-tab-monthly">Monthly Quests</button>
             <button class="quest-tab" data-quest-page="yearly" id="quest-tab-yearly">Yearly Quest</button>
             <button class="quest-tab" data-quest-page="lifetime" id="quest-tab-lifetime">Lifetime Quest</button>
@@ -2501,6 +2804,10 @@
             </div>
             <p id="rolling-quests-subtitle" class="menu-best-stats"></p>
             <div class="perk-options" id="rolling-quests-options"></div>
+          </div>
+          <!-- Season Pass (SeasonPass.js, 2026-12-02): free, one a month. -->
+          <div class="quest-tab-page" id="quests-page-season" style="display: none">
+            <div class="perk-options" id="season-pass-options"></div>
           </div>
           <div class="quest-tab-page" id="quests-page-monthly" style="display: none">
             <p id="monthly-quests-placeholder">Coming soon.</p>
@@ -2647,6 +2954,10 @@
                 <div class="stat-row"><span>Total Zombies Killed</span><span data-stat="total-kills">--</span></div>
                 <div class="stat-row"><span>Runs Played</span><span data-stat="runs-played">--</span></div>
                 <div class="stat-row"><span>Last Run</span><span data-stat="last-run">--</span></div>
+                <!-- Deathmatch, lifetime (2026-11-28, ProfileUI._renderPublicProfileSection). -->
+                <div class="stat-row"><span id="profile-public-dmkills-label">Deathmatch Kills</span><span id="profile-public-dmkills-value">--</span></div>
+                <div class="stat-row"><span id="profile-public-dmwins-label">Deathmatch Wins</span><span id="profile-public-dmwins-value">--</span></div>
+                <div class="stat-row"><span id="profile-public-dmrank-label">Deathmatch Rank</span><span id="profile-public-dmrank-value">--</span></div>
               </div>
               <p id="profile-anniversary-line" style="display: none"></p>
               <p id="profile-today-line" style="display: none"></p>
@@ -2747,6 +3058,7 @@
             <button type="button" class="gallery-tab" id="gallery-tab-map" data-gallery-kind="map"><span class="gallery-tab-label">Map</span></button>
             <button type="button" class="gallery-tab" id="gallery-tab-photo" data-gallery-kind="photo"><span class="gallery-tab-label">Photo</span></button>
             <button type="button" class="gallery-tab" id="gallery-tab-tv" data-gallery-kind="tv"><span class="gallery-tab-label">TV</span></button>
+            <button type="button" class="gallery-tab" id="gallery-tab-movie" data-gallery-kind="movie"><span class="gallery-tab-label">Movie</span></button>
           </div>
           <div id="gallery-content">
             <div id="gallery-list-view">
@@ -2800,6 +3112,45 @@
                 </div>
                 <p id="tv-detail-status"></p>
               </div>
+            </div>
+            <!-- Movie Maker (MovieMaker.js, 2026-11-30): join kept clips and
+                 video files, add titles, music and stickers, save one video. -->
+            <div id="gallery-movie-view" hidden>
+              <p id="movie-how"></p>
+              <div class="movie-row">
+                <h3 id="movie-shelf-heading">Your clips</h3>
+                <button type="button" id="movie-add-file" class="mini-action-btn">Add from device</button>
+                <input type="file" id="movie-file" accept="video/*" multiple hidden />
+              </div>
+              <div id="movie-shelf"></div>
+              <div class="movie-row">
+                <h3 id="movie-parts-heading">Your movie</h3>
+                <span id="movie-length"></span>
+              </div>
+              <div id="movie-parts"></div>
+              <div class="movie-fields">
+                <input type="text" id="movie-title" class="nickname-input search-bar" maxlength="40" autocomplete="off" />
+                <input type="text" id="movie-end" class="nickname-input search-bar" maxlength="40" autocomplete="off" />
+                <label class="movie-field"><span id="movie-music-label">Music</span>
+                  <select id="movie-music"></select></label>
+                <input type="file" id="movie-music-file" accept="audio/*" hidden />
+                <label class="movie-field"><input type="checkbox" id="movie-clip-sound" class="audio-checkbox" checked />
+                  <span id="movie-clip-sound-label">Clip sound</span></label>
+              </div>
+              <h3 id="movie-stickers-heading">Stickers</h3>
+              <div id="movie-sticker-pick"></div>
+              <canvas id="movie-screen" width="1280" height="720"></canvas>
+              <div class="movie-row movie-sticker-tools">
+                <label class="movie-field"><span id="movie-sticker-size-label">Size</span>
+                  <input type="range" id="movie-sticker-size" min="8" max="60" value="20" /></label>
+                <button type="button" id="movie-sticker-remove" class="mini-action-btn">Remove sticker</button>
+              </div>
+              <div class="gallery-post-btns">
+                <button type="button" id="movie-play" class="mini-action-btn">Preview</button>
+                <button type="button" id="movie-make" class="mini-action-btn">Save Movie</button>
+                <button type="button" id="movie-stop" class="mini-action-btn" hidden>Stop</button>
+              </div>
+              <p id="movie-status"></p>
             </div>
             <!-- Weapon tab: every gun skin (GunSkins.js), look only. -->
             <div id="gallery-weapon-page" hidden>
@@ -2906,7 +3257,7 @@
             </ul>
 
             <h3>5. Acceptable use</h3>
-            <p>Some things you make in GayZ are seen by other players: your nickname, bio and Player ID, chat messages (Global, server and clan chat), clan names, Market listings, Gallery posts and comments, GayZ TV clips (YouTube links and GIFs), Photo Postcards, gifts and challenges, pet battle challenges, boss raid invites and pet trades (seen by the friend you send them to), your pet battle trophies (on the pet battle leaderboard), Guestbook lines you write on someone's profile, Messages in a Bottle (read by random players), maps you share or build together with others, the spray tags you draw and spray in a server, and - in the World Map mode on a server - the parts of the map you've explored, which the other players in that game get added to their own map. When using GayZ, you agree not to:</p>
+            <p>Some things you make in GayZ are seen by other players: your nickname, bio and Player ID, chat messages (Global, server and clan chat), clan names, Market listings, Auction House auctions and bids (the seller's and top bidder's nicknames), Gallery posts and comments, GayZ TV clips (YouTube links and GIFs), Photo Postcards, gifts and challenges, pet battle challenges, boss raid invites and pet trades (seen by the friend you send them to), your pet battle trophies (on the pet battle leaderboard), Guestbook lines you write on someone's profile, Messages in a Bottle (read by random players), maps you share or build together with others, the camp you set with Set as My Camp (your friends can open and raid it), your clan's Clan HQ build and banner (seen by your clan's members, who can also change the build), the song you share from the Song Maker (signed-in players can hear it from your profile and while raiding your camp) and any song you play for everyone at camp on a server, the spray tags you draw and spray in a server, the names and looks of your homemade zombies (Zombie Maker) when they show up on a server you host or that you drop as the Horde Boss, the buildings you rebuild in a city's town (Rebuild the Town) on a server you host, and - in the World Map mode on a server - the parts of the map you've explored, which the other players in that game get added to their own map. When using GayZ, you agree not to:</p>
             <ul>
               <li>Use your nickname, bio, chat, clan name, posts, comments, shared maps, spray tags or any other field to harass anyone, impersonate someone else, or post personal information (yours or anyone else's);</li>
               <li>Post anything hateful, sexual, violent toward real people, or that you don't have the right to share (like someone else's artwork in a skin or Gallery post);</li>
@@ -2917,7 +3268,7 @@
             <p>If cloud saves or leaderboards can be gamed unfairly, obviously-cheated entries or accounts may be reset, hidden, or removed without notice. Chat messages, clans, Market listings, Gallery posts, comments and shared maps that break these rules may be removed the same way, and anyone can report a shared map. Signed-in players can report a GayZ TV clip; a clip with 10 reports is hidden until it is checked, and posting clips can be taken away from players who break these rules. A YouTube link plays the video from YouTube, under YouTube's own terms.</p>
 
             <h3>6. Market trades</h3>
-            <p>The Market lets players trade skins with each other for in-game coins. The game itself doesn't sell skins there and takes a small fee in coins on each sale. During a Market sale buyers pay less and the game covers the difference, so the seller still gets their full price; sales, price changes, surprise gifts, gift codes and events can start, change or end at any time. In a server, the game's owner can move or freeze players, add or clear zombies, change the time and weather, show a message to everyone, give gifts, or close the server. In a custom lobby, its host sets the rules (for example how strong zombies and players are, or whether spin rings hurt other players), and easy rules earn smaller rewards. A trade can't be undone once it's bought, and skins, like coins, have no real-money value. Buying or selling skins for real money outside the game isn't allowed.</p>
+            <p>The Market lets players trade skins with each other for in-game coins. The game itself doesn't sell skins there and takes a small fee in coins on each sale. During a Market sale buyers pay less and the game covers the difference, so the seller still gets their full price; sales, price changes, surprise gifts, gift codes and events can start, change or end at any time. In a server, the game's owner can move or freeze players, add or clear zombies, change the time and weather, show a message to everyone, give gifts, or close the server. In a custom lobby, its host sets the rules (for example how strong zombies and players are, or whether spin rings hurt other players), and easy rules earn smaller rewards. The Auction House lets players auction skins for coins: the top bid when time runs out wins, a bidder's coins are held until they're outbid or the auction ends, a bid can't be taken back, and an auction can only be taken back before anyone bids. A trade can't be undone once it's bought, and skins, like coins, have no real-money value. Buying or selling skins for real money outside the game isn't allowed.</p>
             <p>The weekly World Goal is shared by all players. Its goal, target, reward and how long it runs can change at any time; the reward goes to players who helped (finished at least one game that added to it) once the world reaches the target, and can be claimed once per week. Its targets are guesses that may be too high to reach in a given week. Rewards, like coins, have no real-money value, and rewards gained by cheating or by changing the game or its save may be removed.</p>
 
             <h3>7. Clans</h3>
@@ -2984,6 +3335,7 @@
             <p>If you're signed in, you can challenge a friend to a live pet battle. The challenge sends your friend your nickname and your battle team (which creatures, their rarity, levels, nicknames, held items and snacks); if they say yes, their team comes back to you the same way. Only the two of you can see it, and it's deleted once the battle starts, is turned down or runs out of time. During the battle, any cheers you use (which one and when) are sent to your friend the same way, and deleted when you leave the battle.</p>
             <p>If you're signed in, you can ask a friend to join a pet Boss Raid. The invite sends your friend your nickname, which week's boss it is, and your raid team (which creatures, their rarity, levels, shiny, nicknames, held items and snacks); their team comes back to you the same way, plus any cheers you each use during the raid. Only the two of you can see it, and it's deleted once the raid starts, is turned down or is given up on (or after an hour). Raid prizes and badges are saved on your device only.</p>
             <p>If you're signed in, you can trade pets with a friend. The trade sends your friend your nickname and the pets you offer (which creatures, their rarity, levels, shiny, nicknames and held items); their offer comes back to you the same way. Only the two of you can see it. It's deleted once both of you have your new pets, or when it's turned down, cancelled or left for over an hour. Traded pets are given for good - a finished trade can't be undone.</p>
+            <p>Zombies you make in the Zombie Maker are kept on your device (and in Cloud Save if you're signed in). When one shows up on a server you host, or you drop one as the Horde Boss, its name and look are sent to the other players in that game so they can see it. Nothing else about it is saved online.</p>
             <p>If you're signed in, your pet battle trophies (from the Pets tab Battle button) and your nickname are saved online for the pet battle leaderboard, all-time and per week. Anyone playing can see them on the leaderboard.</p>
             <p>When you enter the Weekly Team Tournament, the ghost teams in your bracket (each player's nickname and the creatures on their team) are copied into your save for that week, so your bracket stays the same. Nothing new about you is shared by entering.</p>
             <p>If you're signed in, starting a Gauntlet battle saves your Gauntlet team at that battle number so other players can meet it at the same point in their own run: your nickname, the creatures on it (their kind, rarity, stars and any held item) and how many Gauntlet battles you've won so far. You keep one per battle number, each replaced by your next run. The creatures you've caught aren't part of it.</p>
@@ -2998,6 +3350,7 @@
               <li>Friend requests, your friend list and your online status (online, in a game, or when you were last seen) are stored so your friends can see them.</li>
               <li>The homepage shows how many signed-in players are online right now. It's only a total, worked out from that same online status - no names - and choosing Offline as your status leaves you out of it.</li>
               <li>Market listings store the skin, price and seller's nickname, and who bought it once it sells.</li>
+              <li>Auctions store the skin, start price, end time, seller's nickname and the top bid with the top bidder's nickname; each bid also keeps a private record of the coins held for that bidder, so they can get them back.</li>
               <li>Skin trades you post with /trade store the trade number, the skin you give and the one you want, your nickname, who accepted it and whether it's open, done or cancelled. Anyone can see a trade, and the trade lines also go into Global chat. Trades are kept so a number is never used twice.</li>
               <li>Reporting a player (Report in the menu on their chat name) sends their nickname and Player ID, your nickname and Player ID, and their last few chat lines to the developer, who reads them to decide on a ban. A few trusted helpers may also read reports (player and map/build reports) to check whether they're real; they can't ban or change anything. Reports aren't shown to other players.</li>
               <li>When you open GayZ, the game asks the server for the current announcement and events, sending your Player ID so it can tell you if you're banned or muted, or have a warning from the developer (pressing OK on a warning tells the server you saw it). The same answer carries any message from the GayZ team, Market sale or surprise gift; which messages you've seen and gifts you've received are remembered only on your device. Redeeming a gift code sends the code and your Player ID, so the server can make sure each player uses a code only once; it keeps which Player IDs used each code, and counts wrong codes for an hour to stop guessing. If your chat is muted and you're signed in, a mute record is kept on your account so chat messages from it are refused until the mute ends. The developer may keep private notes about a Player ID (for example past warnings); they're never shown to other players. The team can also put a Player ID on a private watch list for a while (for example after reports); the server then remembers when that Player ID last opened GayZ and tells the team when it comes back, reaches a leaderboard top 10 or is reported again. Joining a server sends your Player ID too (never shown to other players), so a ban or kick can find you. The GayZ team can also leave a gift for one Player ID: it's kept on the server until your game picks it up, then deleted. To enforce bans, the server also remembers a scrambled code made from your IP address (the address itself is never stored and can't be worked back out from the code) for your last few connections, and checks it when you open GayZ or join a server. If the GayZ team changes your Player ID, the new one is kept on the server for 30 days so all your devices switch to it.</li>
@@ -3010,16 +3363,21 @@
               <li>Gallery posts (skins, maps and photos you take in Photo Mode) store the picture you post, its title, your nickname, likes, dislikes and comments - anyone can see them. Each like or dislike is saved under your account so you can only vote once per post.</li>
               <li>GayZ TV clips store the YouTube video link (just its video ID) or the GIF you post, a small picture of it, its title, your nickname and when you posted it - anyone can see them. We also keep how many clips you posted today (for the daily limit) and each report, saved under the reporting account so each player can report a clip once. Watching a YouTube clip loads it from YouTube (youtube-nocookie.com), which has its own privacy policy.</li>
               <li>Photo Postcards you send to a friend store the photo, your short note, its title, your nickname and when you sent it, in that friend's mailbox. Only they can read it, and they can delete it.</li>
+              <li>Set as My Camp stores that map's blocks, its name, your nickname and when you set it, so signed-in players (your friends, from your profile) can load it and raid it. Setting another map replaces it. When a friend finishes a raid on your camp, a note with their nickname and whether your camp held goes to your Friend Mail; you can delete it.</li>
+              <li>Clan HQ stores your clan's shared build, its banner, the trophies your clan has earned, and the nickname of whoever saved the build last and when, so your clan's members can open it, build on it and save over it. Owners and elders pick the banner. When the last member leaves and the clan closes, its Clan HQ is deleted.</li>
+              <li>Song Maker songs are saved on your device (and in Cloud Save). Share with Friends stores that one song's grid, name, tempo and sound with your nickname and when you shared it, so signed-in players can hear it; sharing another replaces it and Stop Sharing deletes it. Play for Everyone sends the song to the server's players while it plays.</li>
               <li>Gifts and challenges you send to a friend store what you sent (coins, a ring item and how many, or the challenge's goal), your short note, your nickname and the day you sent it, in that friend's Gifts &amp; Challenges box until they open, accept or turn it down. Only they can read it. Challenges you accept are kept on your device and in your Cloud Save.</li>
               <li>Guestbook lines you write on someone's profile store your text (up to 100 letters), your nickname and the day you wrote it. Any signed-in player can read them. The profile's owner or you can delete a line, and anyone can report it, which hides it.</li>
               <li>Messages in a Bottle you throw store your text (up to 100 letters), your nickname, the day and a random number used to hand it to a random player. Any signed-in player may find it. Anyone can report it, which hides it. Bottles you find are kept on your device.</li>
               <li>Maps you share get a code and are stored online so anyone can play them; Build Together rooms store the edits and each player's spot while you build.</li>
-              <li>When you play on a server, your position, skin and nickname are sent to the other players in it while you play, along with what you hold, the hat, cape and gun skin you use, the hat and paint on your pets and the paint on your rides, the emote you play, whether you're sitting in a vehicle, the boats, helicopters, hot-air balloons and jet skis you put down, the map pins you share (where they are and whether they're for everyone or friends only; pins for friends only are sent only to the players in the server who are on your friends list), the spray tags you spray (your drawing and where it is), the pings you send from the ping wheel (which one and where it is), the blocks you place and break, where your shots splat paint in Paint Wars, the stars you give other players' builds in Build Battle, your putts in Zombie Mini-Golf, your votes (and, if you're the Werewolf, your knock-outs) in Werewolf Night, your disguise and finds in Prop Hunt, how fast you pull in Tug of War, your gravestone and the zombies you mark while you're a ghost, how many zombies you've taken down this game (for their kill feed), the items in your spin ring and how far out it spins, your ring's hits on other players when a custom lobby has friendly fire on, and what you say in Global chat (shown over your head). A game you start from the homepage is a server from the start: friends can join it by its link, and it's listed in the Global server list (with your nickname in its name) so other players can join too - unless Who Can Join My Server is set to Link Only or Nobody. It's deleted when you leave.</li>
+              <li>When you host Deathmatch on a Custom map with friends, that Map Editor build (cut to the arena) is stored online under your account so their game can load it. Anyone with your account's ID could read it; it's replaced the next time you host a Custom map.</li>
+              <li>Ranked Deathmatch rank points are kept on your device and, if you use Cloud Save, in your cloud save. Other players can't see your rank.</li>
+              <li>When you play on a server, your position, skin and nickname are sent to the other players in it while you play, along with what you hold, the hat, cape and gun skin you use, the hat and paint on your pets and the paint on your rides, the emote you play, whether you're sitting in a vehicle, the boats, helicopters, hot-air balloons and jet skis you put down, the map pins you share (where they are and whether they're for everyone or friends only; pins for friends only are sent only to the players in the server who are on your friends list), the spray tags you spray (your drawing and where it is), the pings you send from the ping wheel (which one and where it is), the blocks you place and break, where your shots splat paint in Paint Wars, the stars you give other players' builds in Build Battle, your putts in Zombie Mini-Golf, your votes (and, if you're the Werewolf, your knock-outs) in Werewolf Night, your disguise and finds in Prop Hunt, how fast you pull in Tug of War, your gravestone and the zombies you mark while you're a ghost, how many zombies you've taken down this game (for their kill feed), the items in your spin ring and how far out it spins, the fireworks shows you launch at camp (the shapes and colours you picked, and where the stand is), the sky lanterns you release at camp (your message and where the table is), the board games you play at camp with another player (which game, the moves, who you play and where the table is), your Camp Mayor vote (and, if you're the mayor, the rule of the day you pick), where your bumper boat is on the camp's Sky Lagoon (and how fast it's going), your ring's hits on other players when a custom lobby has friendly fire on, and what you say in Global chat (shown over your head). A game you start from the homepage is a server from the start: friends can join it by its link, and it's listed in the Global server list (with your nickname in its name) so other players can join too - unless Who Can Join My Server is set to Link Only or Nobody. It's deleted when you leave.</li>
                <li>The developer can join any server to check on it or say hi: shown with a gold OWNER tag and crown, or without showing up to the players at all (to watch for cheating and bad behavior). Either way, they see the same things the players in that server see.</li>
             </ul>
 
             <h3>Stored only on your device</h3>
-            <p>Your settings, keybinds, theme colour, any homepage picture you upload and the list of settings you've changed (Settings &gt; General &gt; Your Settings Changes) and your Time Capsule notes (Profile &gt; Time Capsule, with the level, kills and coins saved alongside them) stay in your own browser and aren't sent anywhere unless you sign in to Cloud Save (which copies your settings - including which inventory items you've locked - not the picture, the changes list or your Time Capsules). The parts of the World Map you've walked (which squares of the map are cleared of fog), your passport stamps and your travel journal (trail, where you died, where you found loot) are also kept only in your browser. The one exception: when you play the World Map mode on a server with other players, the squares you've cleared are sent through our server to the players in that game so you share one explored map - they're passed along while you play together and not kept on the server after the game. Battery Saver's Auto setting (Settings &gt; Graphics) reads your device's battery level and whether it's charging, only inside the game on your device, to switch itself on; that's never saved or sent anywhere.</p>
+            <p>Your settings, keybinds, theme colour, any homepage picture you upload and the list of settings you've changed (Settings &gt; General &gt; Your Settings Changes) and your Time Capsule notes (Profile &gt; Time Capsule, with the level, kills and coins saved alongside them) stay in your own browser and aren't sent anywhere unless you sign in to Cloud Save (which copies your settings - including which inventory items you've locked - not the picture, the changes list or your Time Capsules). Your last 6 Photo Mode pictures are kept in your browser for the camp's Photo Jigsaw table and are never uploaded or copied by Cloud Save (your best puzzle times are, as part of your progress). Your last 6 saved video clips (Save Clip / Replay Clip) are also kept in your browser for the Gallery's Movie Maker; Movie Maker joins them (and any videos or music files you pick from your device) into one movie file right on your device - nothing is uploaded, and Cloud Save doesn't copy them. The parts of the World Map you've walked (which squares of the map are cleared of fog), your passport stamps and your travel journal (trail, where you died, where you found loot) are also kept only in your browser. The one exception: when you play the World Map mode on a server with other players, the squares you've cleared are sent through our server to the players in that game so you share one explored map - they're passed along while you play together and not kept on the server after the game. Battery Saver's Auto setting (Settings &gt; Graphics) reads your device's battery level and whether it's charging, only inside the game on your device, to switch itself on; that's never saved or sent anywhere.</p>
 
             <h3>Anonymous usage counters</h3>
             <p>A few features track simple aggregate counts (like how often a setting gets opened) to understand what's actually used. These are just totals - they aren't tied to your account or identity in any readable way.</p>
@@ -3184,6 +3542,11 @@
             <button type="button" class="commerce-tab" data-commerce="shop" id="commerce-tab-shop">Shop</button>
             <button type="button" class="commerce-tab active" data-commerce="market" id="commerce-market-tab-market">Market</button>
           </div>
+          <!-- Buy Now / Auctions (AuctionHouse.js, 2026-12-03). -->
+          <div class="commerce-tabs commerce-subtabs" id="market-view-tabs">
+            <button type="button" class="commerce-tab market-view-tab active" data-market-view="buy" id="market-view-buy">Buy Now</button>
+            <button type="button" class="commerce-tab market-view-tab" data-market-view="auctions" id="market-view-auctions">Auctions</button>
+          </div>
           <div class="panel-fixed-content">
             <!-- Search + filters: an Items dropdown with a
                  checkbox per item (Character and every weapon) and a
@@ -3201,6 +3564,10 @@
               </div>
             </div>
             <div id="shop-market-grid"></div>
+            <div id="auction-view" style="display: none">
+              <p id="auction-help"></p>
+              <div id="auction-grid"></div>
+            </div>
           </div>
           <div id="market-signed-out" class="signin-footer" hidden>
             <p id="market-signed-out-desc">Sign in to buy and sell on the Market.</p>
@@ -3220,6 +3587,11 @@
             <button type="button" class="trade-dialog-step" id="trade-dialog-minus" aria-label="Lower price">&minus;</button>
             <input type="number" id="trade-dialog-price" min="1" max="10000000" step="1" />
             <button type="button" class="trade-dialog-step" id="trade-dialog-plus" aria-label="Raise price">+</button>
+          </div>
+          <div id="trade-dialog-time-row" style="display: none">
+            <button type="button" class="trade-dialog-time" data-hours="1">1h</button>
+            <button type="button" class="trade-dialog-time" data-hours="6">6h</button>
+            <button type="button" class="trade-dialog-time" data-hours="24">24h</button>
           </div>
           <p id="trade-dialog-fee"></p>
           <button type="button" id="trade-dialog-action"></button>
@@ -3285,6 +3657,7 @@
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="looks" id="shop-group-looks">Looks</button>
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="fx" id="shop-group-fx">Effects &amp; Sounds</button>
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="profile" id="shop-group-profile">Pets &amp; Profile</button>
+            <button type="button" class="commerce-tab shop-group-tab" data-shop-group="gems" id="shop-group-gems">Gems</button>
           </div>
           <div class="panel-fixed-content">
             <div class="general-section-empty">
@@ -3492,6 +3865,9 @@
               <div id="shop-jumps"></div>
               <h3 class="crate-section-heading" id="shop-deaths-heading">Death Effects</h3>
               <div id="shop-deaths"></div>
+              <!-- Weapons to buy once with coins (2026-11-29, ShopWeapons.js). -->
+              <h3 class="crate-section-heading" id="shop-weapons-heading">Weapons</h3>
+              <div id="shop-weapons"></div>
               <h3 class="crate-section-heading" id="shop-gunskins-heading">Gun Skins</h3>
               <div id="shop-gunskins"></div>
               <!-- Pet + ride looks (2026-11-25, PetRideLooks.js). -->
@@ -3544,6 +3920,10 @@
                   <span class="shop-identity-status" id="shop-id-status" aria-live="polite"></span>
                 </div>
               </div>
+              <!-- Gems (2026-11-28, ShopGems.js): gem packs with real prices. Coming soon - nothing can be bought yet. -->
+              <h3 class="crate-section-heading" id="shop-gems-heading">Get Gems</h3>
+              <p id="shop-gems-note">Coming soon!</p>
+              <div class="shop-soon-grid" id="shop-gems"></div>
             </div>
           </div>
         </div>
@@ -3762,6 +4142,20 @@
                     <p id="clan-stats-kills"></p>
                     <p id="clan-stats-wave"></p>
                   </div>
+                  <div id="clan-hq-card">
+                    <h5 id="clan-hq-heading">Clan HQ</h5>
+                    <div id="clan-hq-top">
+                      <canvas id="clan-hq-banner" width="96" height="128"></canvas>
+                      <div id="clan-hq-side">
+                        <p id="clan-hq-status"></p>
+                        <button id="clan-hq-open-btn" type="button" class="mini-action-btn">Open Clan HQ</button>
+                        <button id="clan-hq-banner-btn" type="button" class="mini-action-btn" style="display: none">Edit Banner</button>
+                      </div>
+                    </div>
+                    <div id="clan-hq-banner-editor" hidden></div>
+                    <p id="clan-hq-trophy-count" class="clan-hq-label"></p>
+                    <div id="clan-hq-trophies"></div>
+                  </div>
                   <div id="clan-send-invite-section" style="display: none">
                     <label class="menu-field-label" for="clan-invite-id-input" id="clan-invite-id-label">Send Clan Request (invite by Player ID)</label>
                     <div id="clan-invite-row">
@@ -3860,6 +4254,8 @@
               <button type="button" id="friend-challenge-btn" class="mini-action-btn">Challenge</button>
               <button type="button" id="friend-petduel-btn" class="mini-action-btn">Pet Battle</button>
               <button type="button" id="friend-pettrade-btn" class="mini-action-btn">Trade Pets</button>
+              <button type="button" id="friend-campraid-btn" class="mini-action-btn">Raid Camp</button>
+              <button type="button" id="friend-song-btn" class="mini-action-btn">Hear Song</button>
             </div>
             <div id="friend-gift-form" class="friend-mail-form" hidden>
               <label><span id="friend-gift-coins-label">Coins</span><input type="number" id="friend-gift-coins" class="nickname-input" min="0" max="500" inputmode="numeric" /></label>
@@ -3935,6 +4331,7 @@
                 <div id="inv-skin-menu" style="display: none">
                   <button type="button" id="inv-skin-menu-equip"></button>
                   <button type="button" id="inv-skin-menu-market"></button>
+                  <button type="button" id="inv-skin-menu-auction"></button>
                   <button type="button" id="inv-skin-menu-sell"></button>
                   <button type="button" id="inv-skin-menu-lock"></button>
                   <button type="button" id="inv-skin-menu-inspect"></button>
@@ -4087,6 +4484,11 @@
                  not met yet as dark shadows. -->
             <div id="zombie-book-page">
               <p id="zombie-book-how" class="menu-best-stats"></p>
+              <!-- My Zombies (ZombieMaker.js): up to 6 homemade zombies. -->
+              <h3 id="zombie-maker-title" class="team-section-title"></h3>
+              <p id="zombie-maker-how" class="menu-best-stats"></p>
+              <div id="zombie-maker-cards" class="team-cards"></div>
+              <div id="zombie-maker-editor" class="zombie-maker-editor" style="display: none"></div>
               <div id="zombie-book-nemesis" class="zombie-book-nemesis"></div>
               <h3 class="team-section-title"><span id="zombie-book-count"></span> <span id="zombie-book-badge" class="zombie-book-badge" style="display: none">&#9733; <span id="zombie-book-done">Complete!</span></span></h3>
               <div id="zombie-book-grid" class="team-cards"></div>

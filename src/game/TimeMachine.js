@@ -451,10 +451,18 @@ export class TimeMachine {
   _eraZombie(trip) {
     const s = this.s
     const c = eraCenter(trip.era)
-    const a = Math.random() * Math.PI * 2
-    const r = ERA_R - 3 - Math.random() * 4
-    const x = c.x + Math.cos(a) * r
-    const z = c.z + Math.sin(a) * r
+    // A clear spot (2 empty cells over the floor): a zombie never starts
+    // inside a rock or a tree, and an Ice Age one always gets its ice.
+    const free = (x, z) => !s.bm.getBlockAt(Math.floor(x), ERA_Y + 1, Math.floor(z)) && !s.bm.getBlockAt(Math.floor(x), ERA_Y + 2, Math.floor(z))
+    let x = c.x
+    let z = c.z
+    for (let k = 0; k < 12; k++) {
+      const a = Math.random() * Math.PI * 2
+      const r = ERA_R - 3 - Math.random() * 4
+      x = c.x + Math.cos(a) * r
+      z = c.z + Math.sin(a) * r
+      if (free(x, z)) break
+    }
     const zb = s._extraZombie?.(x, ERA_Y + 1, z, null)
     if (!zb) return null
     trip.zombies.push(zb)

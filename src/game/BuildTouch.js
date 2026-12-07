@@ -52,7 +52,14 @@ const ICONS = {
   drop: '<svg viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5"/><path d="M5 20h14"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M9 5v14M15 5v14"/></svg>',
   shop: '<svg viewBox="0 0 24 24"><path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/></svg>',
-  ping: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2" fill="currentColor"/></svg>',
+  // Deathmatch's grappling hook (DeathmatchHook.js).
+  // The Scout Drone (ScoutDrone.js): a little quad drone.
+  drone: '<svg viewBox="0 0 24 24"><rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11L6 8M15 11l3-3M9 13l-3 3M15 13l3 3"/><path d="M3 7h6M15 7h6M3 17h6M15 17h6"/></svg>',
+  // The Blackout Night flashlight (Blackout.js).
+  torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v3"/></svg>',
+  hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
+  // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
+  ping: '<svg viewBox="0 0 24 24"><path d="M12 21s-6-6.2-6-11a6 6 0 0 1 12 0c0 4.8-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>',
   spray: '<svg viewBox="0 0 24 24"><rect x="7" y="9" width="8" height="12" rx="1.5"/><path d="M9 9V6h4v3"/><path d="M16 5h.01M19 4h.01M18 7h.01M21 6h.01"/></svg>',
 }
 
@@ -99,7 +106,7 @@ export class BuildTouch {
       <div class="tp-stick"><div class="tp-stick-knob"></div></div>
       <button type="button" class="tp-btn tp-pause" data-tp="pause" aria-label="Pause">${ICONS.pause}</button>
       <button type="button" class="tp-btn tp-emote" data-tp="emote" aria-label="Emote">${ICONS.emote}</button>
-      <button type="button" class="tp-btn tp-ping" data-tp="ping" aria-label="Ping">${ICONS.ping}</button>
+      <button type="button" class="tp-btn tp-pingwheel" data-tp="pingwheel" aria-label="Ping">${ICONS.ping}</button>
       <button type="button" class="tp-btn tp-spray" data-tp="spray" aria-label="Spray">${ICONS.spray}</button>
       <button type="button" class="tp-btn tp-shop" data-tp="shop" aria-label="Shop">${ICONS.shop}</button>
       <button type="button" class="tp-btn tp-fire" data-tp="fire" aria-label="Fire">${ICONS.fire}</button>
@@ -109,13 +116,22 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-crouch" data-tp="crouch" aria-label="Crouch">${ICONS.crouch}</button>
       <button type="button" class="tp-btn tp-bag" data-tp="bag" aria-label="Inventory">${ICONS.bag}</button>
       <button type="button" class="tp-btn tp-drop" data-tp="drop" aria-label="Drop">${ICONS.drop}</button>
-      <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>`
+      <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>
+      <button type="button" class="tp-btn tp-hook" data-tp="hook" aria-label="Grappling Hook">${ICONS.hook}</button>
+      <button type="button" class="tp-btn tp-ping" data-tp="ping" aria-label="Ping">${ICONS.ping}</button>
+      <button type="button" class="tp-btn tp-drone" data-tp="drone" aria-label="Scout Drone">${ICONS.drone}</button>
+      <button type="button" class="tp-btn tp-torch" data-tp="torch" aria-label="Flashlight">${ICONS.torch}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
     this._knobEl = el.querySelector('.tp-stick-knob')
     this._crouchEl = el.querySelector('.tp-crouch')
     this._scopeEl = el.querySelector('.tp-scope')
+    this._hookEl = el.querySelector('.tp-hook')
+    this._pingEl = el.querySelector('.tp-ping')
+    this._pingWheelEl = el.querySelector('.tp-pingwheel')
+    this._droneEl = el.querySelector('.tp-drone')
+    this._torchEl = el.querySelector('.tp-torch')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -249,7 +265,7 @@ export class BuildTouch {
     } else if (action === 'emote') {
       // The Emote key (Z) for phones: the emote wheel, tap one (Emotes.js).
       if (bm.survival.active) bm.survival.emotes?.toggleBar()
-    } else if (action === 'ping') {
+    } else if (action === 'pingwheel') {
       // The Ping key (H) for phones: the ping wheel, tap one (Pings.js).
       if (bm.survival.active) bm.survival.pings?.toggleWheel()
     } else if (action === 'shop') {
@@ -277,6 +293,18 @@ export class BuildTouch {
       // tap lowers it (only shown with a scoped gun in hand).
       bm.tryMode.setAim(!bm.tryMode.aiming)
       this._scopeEl.classList.toggle('on', bm.tryMode.aiming)
+    } else if (action === 'hook') {
+      // The grappling hook key (G) for phones: only shown in a Deathmatch.
+      bm.survival?.party?.ext?.hook?.fire()
+    } else if (action === 'torch') {
+      // The flashlight key (F) for phones (Blackout.js).
+      bm.survival?.blackout?.toggle()
+    } else if (action === 'drone') {
+      // The Scout Drone key (L) for phones (ScoutDrone.js).
+      bm.survival?.drone?.toggle()
+    } else if (action === 'ping') {
+      // The ping key (H) for phones: only shown in Team Deathmatch.
+      bm.survival?.party?.ext?.ping?.fire()
     } else if (action === 'pause') {
       this._release()
       bm.toggleMenu()
@@ -313,6 +341,15 @@ export class BuildTouch {
   }
 
   // Every frame (BuildMode.update): show or hide, move, keep firing.
+  // Let go of the crouch button (Limbo's wobble, the buttons hiding).
+  stand() {
+    const bm = this.bm
+    this._crouch = false
+    bm._keys.delete(getKeyFor('crouch'))
+    bm.tryMode._crouchToggled = false
+    this._crouchEl?.classList.remove('on')
+  }
+
   update(dt) {
     if (!this.enabled) return
     const bm = this.bm
@@ -330,12 +367,7 @@ export class BuildTouch {
       if (want) this._ensureDom()
       else this._release()
       if (this._el) this._el.style.display = want ? 'block' : 'none'
-      if (!want && this._crouch) {
-        this._crouch = false
-        bm._keys.delete(getKeyFor('crouch'))
-        bm.tryMode._crouchToggled = false
-        this._crouchEl?.classList.remove('on')
-      }
+      if (!want && this._crouch) this.stand()
     }
     if (!want) return
     const set = this._set()
@@ -371,6 +403,54 @@ export class BuildTouch {
       if (!scoped && bm.tryMode.aiming) bm.tryMode.setAim(false)
     }
     if (!bm.tryMode.aiming) this._scopeEl.classList.remove('on')
+    // The hook button: only where the grappling hook works (Deathmatch).
+    const hook = !!bm.survival?.party?.ext?.hook?.on && bm.survival.party.phase === 'play'
+    if (hook !== this._hookShown) {
+      this._hookShown = hook
+      this._hookEl.style.display = hook ? 'flex' : 'none'
+    }
+    // The Scout Drone button: in a game, not where the drone can't go
+    // (the fighter modes, Couch Co-op); lit while it's up, its charge as
+    // a ring while it charges.
+    const sv = bm.survival
+    const drone = !!sv?.active && !!sv.drone && !sv.party?.ext?.throwHit && !sv.couch?.joined && !bm.spectate?.active
+    if (drone !== this._droneShown) {
+      this._droneShown = drone
+      this._droneEl.style.display = drone ? 'flex' : 'none'
+    }
+    if (drone) {
+      this._droneEl.classList.toggle('on', sv.drone.active)
+      const charging = !sv.drone.active && sv.drone.battery < 1
+      this._droneEl.classList.toggle('cooling', charging)
+      if (charging) this._droneEl.style.setProperty('--p', sv.drone.battery.toFixed(2))
+    }
+    // The flashlight button: only in a Blackout Night (Spectate too); lit
+    // while on, the battery as a ring while off.
+    const bo = sv?.blackout
+    const torch = !!sv?.active && !!bo?.on
+    if (torch !== this._torchShown) {
+      this._torchShown = torch
+      this._torchEl.style.display = torch ? 'flex' : 'none'
+    }
+    if (torch) {
+      this._torchEl.classList.toggle('on', bo.torch)
+      const charging = !bo.torch && bo.battery < 1
+      this._torchEl.classList.toggle('cooling', charging)
+      if (charging) this._torchEl.style.setProperty('--p', bo.battery.toFixed(2))
+    }
+    // The ping button: only in Team Deathmatch.
+    const ping = !!bm.survival?.party?.ext?.ping?.on
+    if (ping !== this._pingShown) {
+      this._pingShown = ping
+      this._pingEl.style.display = ping ? 'flex' : 'none'
+    }
+    // The ping wheel button (Pings.js): everywhere except a Deathmatch,
+    // which has its own ping above.
+    const wheel = !bm.survival?.party?.ext?.ping
+    if (wheel !== this._wheelShown) {
+      this._wheelShown = wheel
+      this._pingWheelEl.style.display = wheel ? 'flex' : 'none'
+    }
     // The stick: strafe/forward amounts (-1..1), read by BuildTryMode.
     const st = this._stick
     if (st && (st.dx || st.dy)) {
