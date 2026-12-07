@@ -73,11 +73,11 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
     out.gooDrops = drops
     return out
   })
-  // 58 out of winter (the Snowball recipe only shows December to February;
+  // 60 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 59 : 58)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 61 : 60)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)

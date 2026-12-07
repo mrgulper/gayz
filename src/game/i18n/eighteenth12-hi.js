@@ -1,0 +1,21 @@
+// Wind-Up Toy (WindUpToy.js) + Sprained Ankle (SprainedAnkle.js), 2026-12-07.
+export default {
+  invWindUpToy: "चाबी वाला खिलौना",
+  campItem_windUpToy: "चाबी वाला खिलौना",
+  campItem_windUpToy_about: "खटखट करता चाबी वाला रोबोट फेंको: वह डगमगाता हुआ चल पड़ता है और पास के ज़ॉम्बी तुम्हारी जगह उसके पीछे भागते हैं, जब तक वह टूट न जाए।",
+  windUpNotHere: "इस गेम मोड में चाबी वाले खिलौने काम नहीं करते।",
+  windUpHostOnly: "सर्वर पर सिर्फ़ होस्ट के चाबी वाले खिलौने ज़ॉम्बी को बहकाते हैं।",
+  windUpTooMany: "{n} खिलौने पहले से घूम रहे हैं।",
+  windUpThrown: "खट खट खट...",
+  windUpBroke: "चाबी वाला खिलौना टूटकर बिखर गया।",
+  invSplint: "खपच्ची",
+  campItem_splint: "खपच्ची",
+  campItem_splint_about: "मुड़े हुए टखने को तुरंत ठीक करती है।",
+  ankleSprained: "आह! तुम्हारा टखना मुड़ गया - कुछ देर लंगड़ाओगे। खपच्ची (तख्ते + पौधे का रेशा) इसे जल्दी ठीक करती है।",
+  anklePill: "मुड़ा टखना {n} से.",
+  ankleHealed: "तुम्हारा टखना अब बेहतर है।",
+  splintUsed: "खपच्ची बंध गई - अब लंगड़ाना बंद।",
+  splintNotNeeded: "तुम्हारे टखने ठीक हैं - खपच्ची बाद के लिए रखो।",
+  sprainedAnklesLabel: "मुड़े टखने",
+  sprainedAnklesInfoText: "ऊँचाई से गिरने पर टखना मुड़ जाता है: तुम कुछ देर लंगड़ाते और धीरे चलते हो, जब तक खपच्ची न लगाओ।",
+}

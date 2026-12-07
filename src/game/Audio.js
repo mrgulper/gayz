@@ -87,6 +87,10 @@ const SNOW_AMBIENCE_URL = '/audio/weather/snow-wind-ambience.ogg'
 // playSpecial's recipes (see there).
 const SPECIAL_SOUNDS = {
   bell: { notes: [[523, 0, 2.4, 'sine', 0.3], [1046, 0, 1.8, 'sine', 0.12], [1569, 0, 1.2, 'sine', 0.07], [523, 0.9, 2.2, 'sine', 0.22], [1046, 0.9, 1.5, 'sine', 0.08]] },
+  // Wind-Up Toy (WindUpToy.js): winding the key (a quick ratchet), then a
+  // tin clack on every step.
+  windUp: { noise: [0.06, 2400, 5200, 0.12], notes: [[1400, 0, 0.03, 'square', 0.05], [1500, 0.07, 0.03, 'square', 0.05], [1600, 0.14, 0.03, 'square', 0.05], [1700, 0.21, 0.03, 'square', 0.05]] },
+  windUpClack: { notes: [[1900, 0, 0.025, 'square', 0.035, 1200], [700, 0.01, 0.04, 'triangle', 0.04, 500]] },
   whoosh: { noise: [0.45, 300, 3200, 0.3], notes: [[220, 0, 0.4, 'sine', 0.1, 880]] },
   // A garden gnome giggling (GardenGnomes.js): three quick high 'hee's.
   gnomeGiggle: { notes: [[1180, 0, 0.09, 'triangle', 0.08, 1480], [1240, 0.12, 0.09, 'triangle', 0.07, 1560], [1320, 0.24, 0.12, 'triangle', 0.06, 1700]] },

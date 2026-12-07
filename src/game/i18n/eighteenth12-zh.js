@@ -1,0 +1,21 @@
+// Wind-Up Toy (WindUpToy.js) + Sprained Ankle (SprainedAnkle.js), 2026-12-07.
+export default {
+  invWindUpToy: "发条玩具",
+  campItem_windUpToy: "发条玩具",
+  campItem_windUpToy_about: "扔出一个咔嗒作响的发条机器人：它摇摇摆摆地走开，附近的僵尸会去追它而不是你，直到它坏掉。",
+  windUpNotHere: "发条玩具在这个游戏模式里不能用。",
+  windUpHostOnly: "在服务器上，只有房主的发条玩具能骗过僵尸。",
+  windUpTooMany: "已经有 {n} 个玩具在走来走去了。",
+  windUpThrown: "咔嗒咔嗒咔嗒……",
+  windUpBroke: "发条玩具散架了。",
+  invSplint: "夹板",
+  campItem_splint: "夹板",
+  campItem_splint_about: "立刻治好扭伤的脚踝。",
+  ankleSprained: "哎哟！你扭伤了脚踝，会瘸一阵子。夹板（木板 + 植物纤维）能很快治好。",
+  anklePill: "脚踝扭伤 {n}秒",
+  ankleHealed: "你的脚踝好多了。",
+  splintUsed: "夹板绑好了，不再瘸了。",
+  splintNotNeeded: "你的脚踝没事，把夹板留着以后用吧。",
+  sprainedAnklesLabel: "脚踝扭伤",
+  sprainedAnklesInfoText: "从高处摔下会扭伤脚踝：你会瘸着走、变慢一阵子，除非用夹板。",
+}
