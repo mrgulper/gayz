@@ -105,6 +105,7 @@ class HistoryAtlasScreen {
     this._voyDone = null
     this.fp = null
     this.qk = null
+    this.wc = null
     this._view = null
     this._raf = 0
   }
@@ -218,6 +219,7 @@ class HistoryAtlasScreen {
         <button type="button" class="wh-voy-btn"></button>
         <button type="button" class="wh-fp-btn"></button>
         <button type="button" class="wh-qk-btn"></button>
+        <button type="button" class="wh-wc-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -236,6 +238,7 @@ class HistoryAtlasScreen {
     el.querySelector('.wh-voy-btn').addEventListener('click', () => (this.voy ? this._endVoyages() : this._startVoyages()))
     el.querySelector('.wh-fp-btn').addEventListener('click', () => (this.fp ? this._endLearn() : this._startFlags()))
     el.querySelector('.wh-qk-btn').addEventListener('click', () => (this.qk ? this._endLearn() : this._startQuakes()))
+    el.querySelector('.wh-wc-btn').addEventListener('click', () => (this.wc ? this._endLearn() : this._startClock()))
     el.querySelector('.wt-row').addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act
       if (act === 'tsReset') this._tsReset()
@@ -296,7 +299,7 @@ class HistoryAtlasScreen {
       } else if (e.key === ' ' && this.voy?.v) {
         e.preventDefault()
         this._voyNext()
-      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy && !this.fp && !this.qk) {
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy && !this.fp && !this.qk && !this.wc) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -467,6 +470,10 @@ class HistoryAtlasScreen {
       this._quakeTap(x, y)
       return
     }
+    if (this.wc) {
+      this._clockTap(x, y)
+      return
+    }
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -537,7 +544,7 @@ class HistoryAtlasScreen {
       if (vo.v) drawVoyage(ctx, vo.v, vo.d, (p) => this._screen(p), k, this.W, { stop: vo.sailing ? -1 : vo.stop })
       return
     }
-    if (this.fp || this.qk) {
+    if (this.fp || this.qk || this.wc) {
       drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
       this._drawLearn(ctx, k)
       return
@@ -656,6 +663,7 @@ class HistoryAtlasScreen {
     q('.wh-voy-btn').textContent = this.voy ? `✕ ${t('voyStop')}` : `⛵ ${t('voyBtn')}`
     q('.wh-fp-btn').textContent = this.fp ? `✕ ${t('fpStop')}` : `⚑ ${t('fpBtn')}`
     q('.wh-qk-btn').textContent = this.qk ? `✕ ${t('qkStop')}` : `▲ ${t('qkBtn')}`
+    q('.wh-wc-btn').textContent = this.wc ? `✕ ${t('wcStop')}` : `◷ ${t('wcBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -903,10 +911,10 @@ class HistoryAtlasScreen {
     if (!this.el) return
     const box = this.el.querySelector('.wh-tool')
     const g = this.guess
-    box.hidden = !this.ts && !g && !this.voy && !this.fp && !this.qk
-    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid || !!this.fp?.right || !!this.qk?.paid)
-    box.classList.toggle('lost', this.fp?.right === false)
-    if (this.fp || this.qk) {
+    box.hidden = !this.ts && !g && !this.voy && !this.fp && !this.qk && !this.wc
+    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid || !!this.fp?.right || !!this.qk?.paid || !!this.wc?.quiz?.right)
+    box.classList.toggle('lost', this.fp?.right === false || this.wc?.quiz?.right === false)
+    if (this.fp || this.qk || this.wc) {
       this._renderLearn(box)
       return
     }

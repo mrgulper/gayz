@@ -9,11 +9,16 @@
 // Volcano & Quake Map (Quakes.js, class quaking): plate lines, volcanoes
 // and earthquakes; tap one (or "Next") for its story. First read of each
 // pays QUAKE_COINS; all read = Ring of Fire.
+//
+// World Clock (WorldClock.js, class clocking, 2026-12-07): hour bands and
+// city clocks, live; tap a city for its time. The quiz asks a city's time;
+// right = coins (a few a day).
 import { t } from './i18n.js'
 import { mapText, countryCenters } from './EarthAtlas.js'
 import { FLAGS, FLAG_KEY, FLAG_COINS, FLAG_MASTER_AT, FLAG_COUNTRIES, PAINT, LAYOUTS, LAYOUT_IDS, flagSvg, flagRight, nextFlag } from './FlagPainter.js'
 import { FLAG_COLORS } from './CountryFacts.js'
 import { PLACES, PLACE_BY_ID, QUAKE_KEY, QUAKE_COINS, drawQuakes, quakeAt } from './Quakes.js'
+import { CITY_BY_ID, CLOCK_COINS, CLOCK_PAID, clockQuestion, cityMins, utcMins, hhmm, loadClock, saveClock, drawClock, cityAt } from './WorldClock.js'
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
 
@@ -74,11 +79,14 @@ export const LEARN_METHODS = {
   },
 
   _endLearn() {
-    if (!this.fp && !this.qk) return
+    if (!this.fp && !this.qk && !this.wc) return
     this.fp = null
     this.qk = null
+    this.wc = null
+    clearInterval(this._wcTimer)
+    this._wcTimer = 0
     if (!this.el) return
-    this.el.classList.remove('flagging', 'quaking')
+    this.el.classList.remove('flagging', 'quaking', 'clocking')
     this._renderTool()
     this._setPos(this.pos)
   },
@@ -231,9 +239,89 @@ export const LEARN_METHODS = {
     this._setRow(`<button type="button" data-act="qkNext">${esc(t('qkNext'))} ▶</button>`)
   },
 
+  // --- World Clock
+  _startClock() {
+    this._learnBegin('clocking')
+    this.wc = { sel: null, quiz: null }
+    // The clocks tick: redraw every second (only while it's open).
+    clearInterval(this._wcTimer)
+    this._wcTimer = setInterval(() => {
+      if (!this.wc || !this.el?.classList.contains('open')) return
+      this._draw()
+      if (!this.wc.quiz) this._renderTool()
+    }, 1000)
+    this._renderTool()
+    this._setPos(this.pos)
+  },
+
+  _clockTap(x, y) {
+    const c = cityAt((p) => this._screen(p), x, y, this._ratio())
+    if (!c || this.wc.quiz) return
+    this.wc.sel = c.id
+    this._renderTool()
+    this._draw()
+  },
+
+  // A new question (id/rand for tests).
+  _clockAsk(rand = Math.random, now = Date.now()) {
+    const wc = this.wc
+    if (!wc) return
+    wc.quiz = { ...clockQuestion(now, rand, wc.quiz?.id), picked: null, right: null, paid: 0 }
+    wc.sel = null
+    this._renderTool()
+    this._draw()
+  },
+
+  _clockAnswer(i) {
+    const q = this.wc?.quiz
+    if (!q || q.picked || !q.choices[i]) return
+    q.picked = q.choices[i]
+    q.right = q.picked === q.answer
+    if (q.right) {
+      const v = loadClock()
+      v.right += 1
+      if (v.n < CLOCK_PAID && this._survival?.active) {
+        v.n += 1
+        q.paid = this._learnPay(CLOCK_COINS)
+      }
+      saveClock(v)
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  _renderClock(box) {
+    const wc = this.wc
+    const city = (id) => t(`wcCity_${id}`)
+    const q = wc.quiz
+    if (q) {
+      box.querySelector('.wt-ask').textContent = t('wcAsk', { city: city(q.id) })
+      box.querySelector('.wt-msg').textContent = !q.picked ? t('wcHint', { utc: hhmm(utcMins()) }) : q.right ? t('wcRight', { city: city(q.id), time: q.answer }) : t('wcWrong', { city: city(q.id), time: q.answer })
+      box.querySelector('.wt-sub').textContent = q.paid ? t('wcPaid', { n: q.paid }) : q.picked && q.right ? t('wcRightNoPay') : ''
+      const picks = q.choices.map((c, i) => `<button type="button" data-act="wcAns:${i}" class="wc-ans${q.picked === c ? (q.right ? ' right' : ' wrong') : ''}${q.picked && c === q.answer ? ' right' : ''}"${q.picked ? ' disabled' : ''}>${esc(c)}</button>`).join('')
+      this._setRow(`<div class="wc-picks">${picks}</div>${q.picked ? `<button type="button" data-act="wcNext">${esc(t('wcNext'))} ▶</button>` : ''}<button type="button" data-act="wcMap">${esc(t('wcMap'))}</button>`)
+      return
+    }
+    const c = wc.sel && CITY_BY_ID.get(wc.sel)
+    box.querySelector('.wt-ask').textContent = t('wcTitle')
+    box.querySelector('.wt-msg').textContent = c ? t('wcCityNow', { city: city(c.id), time: hhmm(cityMins(c)) }) : t('wcIntro')
+    const local = new Date()
+    box.querySelector('.wt-sub').textContent = t('wcYours', { mine: hhmm(local.getHours() * 60 + local.getMinutes()), utc: hhmm(utcMins()) })
+    this._setRow(`<button type="button" data-act="wcQuiz">⏰ ${esc(t('wcQuiz'))}</button>`)
+  },
+
+  _drawClock(ctx, k) {
+    const wc = this.wc
+    const bar = this.el?.querySelector('.wh-bottom')?.getBoundingClientRect()
+    const top = this.canvas.getBoundingClientRect().top
+    const labelY = bar?.height ? (bar.top - top) * k - 36 * k : undefined
+    drawClock(ctx, (p) => this._screen(p), k, this.W, this.H, { quiz: wc.quiz, sel: wc.sel, labelY, name: (id) => t(`wcCity_${id}`) })
+  },
+
   // --- Shared
   _renderLearn(box) {
     if (this.fp) this._renderFlags(box)
+    else if (this.wc) this._renderClock(box)
     else this._renderQuakes(box)
   },
 
@@ -248,9 +336,19 @@ export const LEARN_METHODS = {
       }
     } else if (act.startsWith('fpPart:')) this._flagPaint(Number(act.slice(7)))
     else if (act === 'qkNext') this._quakeNext()
+    else if (act === 'wcQuiz' || act === 'wcNext') this._clockAsk()
+    else if (act === 'wcMap') {
+      if (this.wc) this.wc.quiz = null
+      this._renderTool()
+      this._draw()
+    } else if (act.startsWith('wcAns:')) this._clockAnswer(Number(act.slice(6)))
   },
 
   _drawLearn(ctx, k) {
+    if (this.wc) {
+      this._drawClock(ctx, k)
+      return
+    }
     if (this.qk) {
       drawQuakes(ctx, (p) => this._screen(p), k, this.W, this.quakesRead, this.qk.sel)
       return

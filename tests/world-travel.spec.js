@@ -1098,3 +1098,87 @@ test('flag painter and volcano map: paint a flag, coins once, Flag Painter; tap 
   })
   expect(r.bad).toBeUndefined()
 })
+
+// 2026-12-07 seventeenth idea list #3 + #4: souvenirs on passport stamps;
+// the World Clock layer on the History Atlas (live city clocks, time quiz).
+test('souvenirs and world clock: stamps show a souvenir; hour bands, real city times, quiz pays a few a day', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    localStorage.removeItem('gayz-world-clock-v1')
+    localStorage.setItem('gayz-passport-v1', JSON.stringify({ v: 1, s: { France: { d: '2026-12-01' } } }))
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const tm = g.buildMode.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    // --- Souvenirs on the passport stamps.
+    document.querySelector('#world-map-bar .world-passport-btn').click()
+    out.stampSv = document.querySelectorAll('#world-passport .passport-stamp .passport-sv rect').length > 0
+    document.querySelector('#world-passport [data-close]')?.click()
+    // --- World Clock
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const q = (sel) => el.querySelector(sel)
+    const tap = (sel) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    q('.wh-wc-btn').click()
+    out.on = [el.classList.contains('clocking'), getComputedStyle(q('.wh-slider')).display, q('.wt-ask').textContent, q('.wh-tool').hidden, !!ha._wcTimer]
+    // Tap Tokyo: its real time (Intl, Asia/Tokyo).
+    const [x, y] = ha._screen({ lat: 35.68, lon: 139.69 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    ha._tap(rect.left + x / k + 1, rect.top + y / k)
+    const tokyo = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Tokyo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(new Date())
+    out.tokyo = [ha.wc.sel, q('.wt-msg').textContent.includes(tokyo)]
+    // Quiz: 4 different choices, one right, wrong ones 2+ hours off.
+    tap('[data-act="wcQuiz"]')
+    const qz = ha.wc.quiz
+    const mins = (h) => Number(h.slice(0, 2)) * 60 + Number(h.slice(3))
+    const gap = (a, b) => Math.min(Math.abs(mins(a) - mins(b)), 1440 - Math.abs(mins(a) - mins(b)))
+    out.quiz = [el.querySelectorAll('[data-act^="wcAns:"]').length, new Set(qz.choices).size, qz.choices.filter((c) => c === qz.answer).length, qz.choices.filter((c) => c !== qz.answer).every((c) => gap(c, qz.answer) >= 120), /\?$/.test(q('.wt-ask').textContent)]
+    const c0 = s.coins
+    // Wrong answer: no coins.
+    tap(`[data-act="wcAns:${qz.choices.findIndex((c) => c !== qz.answer)}"]`)
+    out.wrong = [qz.right, s.coins - c0, q('.wh-tool').classList.contains('lost'), !!q('[data-act="wcNext"]')]
+    // 11 right answers: only the first 10 pay.
+    let paid = 0
+    for (let i = 0; i < 11; i++) {
+      tap('[data-act="wcNext"]')
+      const qq = ha.wc.quiz
+      const before = s.coins
+      tap(`[data-act="wcAns:${qq.choices.indexOf(qq.answer)}"]`)
+      if (s.coins > before) paid++
+    }
+    out.right = [paid, s.coins - c0, q('.wt-sub').textContent, JSON.parse(localStorage.getItem('gayz-world-clock-v1')).right]
+    tap('[data-act="wcMap"]')
+    out.back = [ha.wc.quiz, !!q('[data-act="wcQuiz"]')]
+    q('.wh-wc-btn').click()
+    out.off = [el.classList.contains('clocking'), q('.wh-tool').hidden, ha._wcTimer]
+    ha.close()
+    return out
+  })
+  expect(r).toMatchObject({
+    stampSv: true,
+    on: [true, 'none', 'World Clock', false, true],
+    tokyo: ['tokyo', true],
+    quiz: [4, 4, 1, true, true],
+    wrong: [false, 0, true, true],
+    right: [10, 20, 'Right!', 11],
+    back: [null, true],
+    off: [false, true, 0],
+  })
+})

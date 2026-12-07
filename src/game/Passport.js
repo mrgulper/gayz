@@ -17,6 +17,7 @@ import { explored, countryAtBlock, pctText } from './ExploredMap.js'
 import { countryFacts, hasCard } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
 import { helloCollector } from './HelloCollector.js'
+import { souvenirSvg } from './Souvenirs.js'
 
 const KEY = 'gayz-passport-v1'
 export const STAMP_COINS = 15
@@ -76,6 +77,13 @@ class PassportBook {
     return Object.keys(this.stamps).length
   }
 
+  // Every stamp, newest first: [[country, 'YYYY-MM-DD'], ...] (the
+  // Souvenir Shelf shows one souvenir for each).
+  list() {
+    this._load()
+    return Object.entries(this.stamps).sort((a, b) => (a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : a[0].localeCompare(b[0]))).map(([n, v]) => [n, v.d])
+  }
+
   has(country) {
     this._load()
     return !!this.stamps[country]
@@ -108,7 +116,7 @@ class PassportBook {
       survival?._renderHud?.()
     } else if (now - (this._welcomed.get(country) ?? -Infinity) < WELCOME_AGAIN_MS) return
     this._welcomed.set(country, now)
-    const sub = fresh ? `${t('passportNewStamp', { n: STAMP_COINS })}${hasCard(country) ? ` · ${t('cfFactUnlocked')}` : ''}` : ''
+    const sub = fresh ? `${t('passportNewStamp', { n: STAMP_COINS })} · ${t('svNew')}${hasCard(country) ? ` · ${t('cfFactUnlocked')}` : ''}` : ''
     tryMode?._showPlaceTitle(t('worldWelcome', { country }), sub, fresh)
   }
 
@@ -140,13 +148,13 @@ class PassportBook {
       })
       el.appendChild(book)
     }
-    const list = Object.entries(this.stamps).sort((a, b) => (a[1].d < b[1].d ? 1 : a[1].d > b[1].d ? -1 : a[0].localeCompare(b[0])))
+    const list = this.list().map(([n, d]) => [n, { d }])
     const earth = explored.stats('').earth
     const cards = list.map(([name, v], i) => {
       const seen = explored.stats(name).country
       const tilt = ((i * 37) % 13) - 6
       const fact = hasCard(name) ? `<small class="passport-fact">${countryFacts.readSet.has(name) ? '✓' : '★'} ${esc(t('cfFunFact').replace(/[:：]\s*$/, ''))}</small>` : ''
-      const inner = `<span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small>${fact}`
+      const inner = `<span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span>${souvenirSvg(name, 'sv-pic passport-sv')}<b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small>${fact}`
       return hasCard(name) ? `<li class="passport-stamp"><button type="button" data-country="${esc(name)}">${inner}</button></li>` : `<li class="passport-stamp">${inner}</li>`
     }).join('')
     book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}${landmarkStories.bookHtml()}${helloCollector.bookHtml()}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
