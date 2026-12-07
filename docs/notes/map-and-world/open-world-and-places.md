@@ -141,3 +141,10 @@ Gaymi's answers: fast travel = coins + wait; shared fog = live + swap on join (k
 - Save `gayz-townrebuild-v1` `{cities: {name: {v: [[state, placed, design]]}}}` (Cloud Save carries it) on hire, each quarter, done, clear. Blocks via TempBlocks (gone when the game ends, never in a saved run).
 - Servers: host snapshot `town` `{c, l}` (servers.js `cleanTown`); a guest in the same city draws it, gets the helpers (not the tower), can't hire, never uses its own save. Guests don't see workers.
 - Test: world "rebuild the town". Guessed: every number above.
+
+## History Atlas (2026-12-07, World Map learning plan batch 1 of 4 - plan in idea-list-batches.md)
+- `HistoryAtlas.js` (`historyAtlas`, also `tm.worldTravel.historyAtlas`): full-screen `#world-history` (z 70, `role=dialog` so the mouse frees), opened by `.world-history-btn` in `#world-map-bar` (label "History · read/total"); closed on Escape, by `_applyMapMode` when the big map closes, and in `BuildTryMode.exit`. Game keeps running behind it (like the big map). Keydown is swallowed in the capture phase while open; keyup is not (no stuck keys).
+- Map = `drawEarthView` (country names only from 1800; warm tint + "continents were elsewhere" note before 200 Mya). Drag, wheel/pinch zoom (up to ZOOM_MOST 10x), double-click resets; tap a dot (TAP_PX) = select.
+- `HistoryData.js`: 155 events `[id, year, lat, lon, kind]` (year < -12000 = "years ago"; null lat = whole Earth, list only). Slider 0..1000: log10 of years-ago up to 450, then straight knots (-12000, -3000, 500, 1500, 1900, 2026). `dateParts` gives `n10`/`n100` for Chinese 亿/万. Text `histT_/histS_<id>` in `history-<lang>.js` (all 4).
+- Events within WINDOW 30 slider steps show (fade with distance); Play = PLAY_SPEED 22/s. A tapped story (dot or list) the first time: `READ_COINS` 3 via `survival._earn`, saved in `gayz-history-read-v1` (device only, written on a new read). Achievements `time_traveler` (TIME_TRAVELER_AT 50) and `historian` (all). Guessed: 3 coins, 50, window, speed.
+- Test: world-travel "history atlas".

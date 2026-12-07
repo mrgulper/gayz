@@ -45,6 +45,7 @@ import { WORLD_LIMIT, sampleLand, biomeName, inCity, isEarthWorld, isFlatWorld }
 import { EarthGlobe } from './EarthGlobe.js'
 import { explored, countryAtBlock, pctText, revealFor, packKeys, unpackKeys } from './ExploredMap.js'
 import { passport } from './Passport.js'
+import { historyAtlas } from './HistoryAtlas.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -627,12 +628,18 @@ export class BuildTryMode {
       this._mapEl.appendChild(this._exploredEl)
       this._worldBarEl = document.createElement('div')
       this._worldBarEl.id = 'world-map-bar'
-      this._worldBarEl.innerHTML = '<span class="world-map-seen"></span><button type="button" class="world-passport-btn"></button>'
+      this._worldBarEl.innerHTML = '<span class="world-map-seen"></span><button type="button" class="world-history-btn"></button><button type="button" class="world-passport-btn"></button>'
       for (const ev of ['pointerdown', 'pointerup', 'dblclick', 'wheel']) this._worldBarEl.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' })
-      this._worldBarEl.querySelector('button').addEventListener('click', (e) => {
+      this._worldBarEl.querySelector('.world-passport-btn').addEventListener('click', (e) => {
         e.stopPropagation()
         if (passport.isOpen(this._mapEl)) passport.close(this._mapEl)
         else passport.open(this._mapEl)
+      })
+      // The History Atlas (HistoryAtlas.js, 2026-12-07): the timeline.
+      this._worldBarEl.querySelector('.world-history-btn').addEventListener('click', (e) => {
+        e.stopPropagation()
+        passport.close(this._mapEl)
+        historyAtlas.open(this.bm.survival?.active ? this.bm.survival : null, this.bm.game)
       })
       this._mapEl.appendChild(this._worldBarEl)
     }
@@ -649,6 +656,9 @@ export class BuildTryMode {
     const btn = this._worldBarEl.lastChild
     const label = `${t('passportBtn')} · ${passport.count}`
     if (btn.textContent !== label) btn.textContent = label
+    const hist = btn.previousSibling
+    const histLabel = `${t('histBtn')} · ${historyAtlas.readSet.size}/${historyAtlas.total}`
+    if (hist.textContent !== histLabel) hist.textContent = histLabel
   }
 
   // A tap on the globe (World Map mode, zoomed far out): "Fly to <place>?"
@@ -742,6 +752,7 @@ export class BuildTryMode {
     const interactive = this._mapInteractive()
     if (!interactive) {
       passport.close(this._mapEl)
+      historyAtlas.close()
       this._closeGlobeTravel()
     }
     if (interactive !== this._mapEl.classList.contains('interactive')) {
@@ -805,7 +816,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1157,6 +1168,7 @@ export class BuildTryMode {
 
   exit() {
     this.active = false
+    historyAtlas.close()
     resetAmbientCues(this)
     this.view = 0
     this._autoRun = false

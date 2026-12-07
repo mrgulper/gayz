@@ -76,7 +76,7 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
     const bar = document.getElementById('world-map-bar')
     out.bar = [getComputedStyle(bar).display, bar.querySelector('.world-map-seen').textContent]
     out.cornerHidden = getComputedStyle(document.getElementById('world-explored')).display === 'none'
-    bar.querySelector('button').click()
+    bar.querySelector('.world-passport-btn').click()
     const book = document.getElementById('world-passport')
     out.book = [book.classList.contains('open'), [...book.querySelectorAll('.passport-stamp b')].map((b) => b.textContent)]
     book.querySelector('[data-close]').click()
@@ -205,7 +205,7 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
     const bar = rect('world-map-bar')
     const map = rect('build-try-map')
     const close = rect('build-try-map-close')
-    document.querySelector('#world-map-bar button').click()
+    document.querySelector('#world-map-bar .world-passport-btn').click()
     const book = rect('world-passport')
     const overlap = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom
     return { inScreen: bar.left >= 0 && bar.right <= 375 && bar.bottom <= 812, below: bar.top >= map.bottom, clearOfClose: !overlap(bar, close), bookInMap: book.left >= map.left && book.right <= map.right && book.bottom <= map.bottom }
@@ -279,4 +279,99 @@ test('world travel: a friend on the server clears my fog and gets mine', async (
   const rb = await syncServer(db, { ...b, state: { x: boAt[0], y: 0, z: boAt[1] } })
   const mine = Object.values(rb.players).find((p) => p.fog)
   expect(mine?.fog?.c?.length).toBeGreaterThan(0)
+})
+
+test('history atlas: timeline, dots, stories pay once, play, achievements', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-history-read-v1', 'gayz-passport-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const tm = bm.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains' })
+    s._pickWeapon('rifle')
+    // The passport's Spain stamp (and its coins) first, out of the way.
+    tm._worldTravel(0.1)
+    const ha = tm.worldTravel.historyAtlas
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._exploredAt = 0
+    tm._drawMap(performance.now() + 5000)
+    const btn = document.querySelector('#world-map-bar .world-history-btn')
+    out.label = btn.textContent.includes(`0/${ha.total}`)
+    btn.click()
+    const el = document.getElementById('world-history')
+    out.open = el.classList.contains('open') && bm.mouseScreenOpen()
+    out.start = [el.querySelector('.wh-date').textContent, !el.querySelector('.wh-old').hidden]
+    // Tap the Great Pyramid's dot: its story, coins once.
+    const sl = el.querySelector('.wh-slider')
+    sl.value = '540'
+    sl.dispatchEvent(new Event('input'))
+    out.list = !!el.querySelector('.wh-list [data-id="pyramids"]')
+    const [x, y] = ha._screen({ lat: 29.98, lon: 31.13 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const opt = { clientX: rect.left + x / k, clientY: rect.top + y / k, pointerId: 1, bubbles: true }
+    const coins0 = s.coins
+    ha.canvas.dispatchEvent(new PointerEvent('pointerdown', opt))
+    ha.canvas.dispatchEvent(new PointerEvent('pointerup', opt))
+    out.card = el.querySelector('.wh-card strong')?.textContent
+    out.paid = s.coins - coins0
+    ha._select('pyramids', true)
+    out.paidAgain = s.coins - coins0
+    out.saved = JSON.parse(localStorage.getItem('gayz-history-read-v1'))
+    // Far away in time: the card closes; 1969 is "Modern times".
+    sl.value = '955'
+    sl.dispatchEvent(new Event('input'))
+    out.cardGone = el.querySelector('.wh-card').hidden
+    out.modern = [el.querySelector('.wh-date').textContent, el.querySelector('.wh-old').hidden]
+    // Play rolls time on.
+    sl.value = '0'
+    sl.dispatchEvent(new Event('input'))
+    el.querySelector('.wh-play').click()
+    const p0 = ha.pos
+    await new Promise((res) => setTimeout(res, 1200))
+    out.played = ha.pos > p0 && ha.playing
+    // Achievements: 50 read, then every one.
+    const ids = ha.eventIds
+    ha.readSet.clear()
+    for (const id of ids.slice(0, 49)) ha.readSet.add(id)
+    ha._select(ids[60], true)
+    out.timeTraveler = g.achievements.unlocked.has('time_traveler') && !g.achievements.unlocked.has('historian')
+    for (const id of ids.slice(0, -1)) ha.readSet.add(id)
+    ha._select(ids[ids.length - 1], true)
+    out.historian = g.achievements.unlocked.has('historian')
+    // Escape closes it, without the pause menu.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    out.closed = !el.classList.contains('open') && !bm.menuOpen
+    return out
+  })
+  expect(r).toMatchObject({
+    label: true,
+    open: true,
+    start: ['4.6 billion years ago', true],
+    list: true,
+    card: 'The Great Pyramid',
+    paid: 3,
+    paidAgain: 3,
+    saved: ['pyramids'],
+    cardGone: true,
+    modern: ['1969', true],
+    played: true,
+    timeTraveler: true,
+    historian: true,
+    closed: true,
+  })
 })
