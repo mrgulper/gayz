@@ -46,6 +46,7 @@ import { EarthGlobe } from './EarthGlobe.js'
 import { explored, countryAtBlock, pctText, revealFor, packKeys, unpackKeys } from './ExploredMap.js'
 import { passport } from './Passport.js'
 import { historyAtlas } from './HistoryAtlas.js'
+import { countryFacts } from './CountryFacts.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -633,7 +634,7 @@ export class BuildTryMode {
       this._worldBarEl.querySelector('.world-passport-btn').addEventListener('click', (e) => {
         e.stopPropagation()
         if (passport.isOpen(this._mapEl)) passport.close(this._mapEl)
-        else passport.open(this._mapEl)
+        else passport.open(this._mapEl, this.bm.survival?.active ? this.bm.survival : null, this.bm.game)
       })
       // The History Atlas (HistoryAtlas.js, 2026-12-07): the timeline.
       this._worldBarEl.querySelector('.world-history-btn').addEventListener('click', (e) => {
@@ -816,7 +817,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {

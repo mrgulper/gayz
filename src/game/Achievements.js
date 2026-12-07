@@ -91,6 +91,8 @@ export const ACHIEVEMENTS = [
   { id: 'historian', titleKey: 'achHistorian', tag: 'HI', color: '#a45ad0', hintKey: 'achHintHistorian', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: the History Atlas map quiz - find 40 different countries.
   { id: 'map_master', titleKey: 'achMapMaster', tag: 'MM', color: '#a45ad0', hintKey: 'achHintMapMaster', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: country cards - read 30 fun facts (each unlocks with its passport stamp).
+  { id: 'fact_finder', titleKey: 'achFactFinder', tag: 'FF', color: '#a45ad0', hintKey: 'achHintFactFinder', category: 'survival', mode: 'worldMap' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).
   { id: 'trained', titleKey: 'achTrained', tag: 'TG', color: '#7fb069', hintKey: 'achHintTrained', category: 'survival' },
   { id: 'horde_breaker', titleKey: 'achHordeBreaker', tag: 'HB', color: '#c9564a', hintKey: 'achHintHordeBreaker', category: 'survival' },

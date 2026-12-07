@@ -8,8 +8,13 @@
 // this device (localStorage, only when one is added). The book opens from
 // the button under the big map (BuildTryMode) and lists every stamp with
 // the day you got it and how much of that country you've seen.
+//
+// 2026-12-07 (World Map learning batch 3): each stamp unlocks that
+// country's fun fact (CountryFacts.js). Tap a stamp in the book for the
+// country's card; the first read of an unlocked fact pays coins.
 import { t } from './i18n.js'
 import { explored, countryAtBlock, pctText } from './ExploredMap.js'
+import { countryFacts, hasCard } from './CountryFacts.js'
 
 const KEY = 'gayz-passport-v1'
 export const STAMP_COINS = 15
@@ -101,16 +106,20 @@ class PassportBook {
       survival?._renderHud?.()
     } else if (now - (this._welcomed.get(country) ?? -Infinity) < WELCOME_AGAIN_MS) return
     this._welcomed.set(country, now)
-    tryMode?._showPlaceTitle(t('worldWelcome', { country }), fresh ? t('passportNewStamp', { n: STAMP_COINS }) : '', fresh)
+    const sub = fresh ? `${t('passportNewStamp', { n: STAMP_COINS })}${hasCard(country) ? ` · ${t('cfFactUnlocked')}` : ''}` : ''
+    tryMode?._showPlaceTitle(t('worldWelcome', { country }), sub, fresh)
   }
 
   get here() {
     return this._here || ''
   }
 
-  // The book, inside the big map's box `el`.
-  open(el) {
+  // The book, inside the big map's box `el`. survival/game (optional):
+  // coins and the Fact Finder achievement for reading a fact.
+  open(el, survival = null, game = null) {
     this._load()
+    this._survival = survival
+    this._game = game
     let book = el.querySelector('#world-passport')
     if (!book) {
       book = document.createElement('div')
@@ -119,7 +128,12 @@ class PassportBook {
       // Taps in the book never reach the map under it.
       for (const ev of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel']) book.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' })
       book.addEventListener('click', (e) => {
-        if (e.target.closest('[data-close]')) this.close(el)
+        if (e.target.closest('[data-card-close]')) this._showCard(book, null)
+        else if (e.target.closest('[data-close]')) this.close(el)
+        else {
+          const st = e.target.closest('[data-country]')
+          if (st) this._showCard(book, st.dataset.country)
+        }
       })
       el.appendChild(book)
     }
@@ -128,10 +142,30 @@ class PassportBook {
     const cards = list.map(([name, v], i) => {
       const seen = explored.stats(name).country
       const tilt = ((i * 37) % 13) - 6
-      return `<li class="passport-stamp"><span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small></li>`
+      const fact = hasCard(name) ? `<small class="passport-fact">${countryFacts.readSet.has(name) ? '✓' : '★'} ${esc(t('cfFunFact').replace(/[:：]\s*$/, ''))}</small>` : ''
+      const inner = `<span class="passport-ink" style="--ink:${inkOf(name)};--tilt:${tilt}deg">${esc(initials(name))}</span><b>${esc(name)}</b><small>${esc(t('passportFirst', { date: v.d }))}</small><small>${esc(t('passportSeen', { pct: pctText(seen || 0) }))}</small>${fact}`
+      return hasCard(name) ? `<li class="passport-stamp"><button type="button" data-country="${esc(name)}">${inner}</button></li>` : `<li class="passport-stamp">${inner}</li>`
     }).join('')
-    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}<p class="passport-legend">${esc(t('journalLegend'))}</p>`
+    book.innerHTML = `<div class="passport-head"><strong>${esc(t('passportTitle'))}</strong><span>${esc(t(list.length === 1 ? 'passportSummaryOne' : 'passportSummary', { n: list.length, earth: pctText(earth) }))}</span><button type="button" data-close="1" aria-label="${esc(t('passportClose'))}">✕</button></div>${list.length ? `<ul class="passport-list">${cards}</ul>` : `<p class="passport-empty">${esc(t('passportEmpty'))}</p>`}<p class="passport-legend">${esc(list.length ? `${t('cfTapStamp')} ${t('journalLegend')}` : t('journalLegend'))}</p><div class="passport-card" hidden></div>`
     book.classList.add('open')
+  }
+
+  // A stamp's country card over the book (null closes it). Opening one
+  // with an unread fact reads it (coins + Fact Finder).
+  _showCard(book, name) {
+    const card = book.querySelector('.passport-card')
+    if (!card) return
+    if (!name || !this.has(name) || !hasCard(name)) {
+      card.hidden = true
+      return
+    }
+    const fresh = countryFacts.markRead(name, this._survival, this._game)
+    card.innerHTML = `<button type="button" data-card-close="1" aria-label="${esc(t('cfClose'))}">✕</button>${countryFacts.cardHtml(name, { unlocked: true, fresh, paid: !!this._survival?.active })}`
+    card.hidden = false
+    if (fresh) {
+      const mark = book.querySelector(`[data-country="${CSS.escape(name)}"] .passport-fact`)
+      if (mark) mark.textContent = `✓ ${t('cfFunFact').replace(/[:：]\s*$/, '')}`
+    }
   }
 
   close(el) {
