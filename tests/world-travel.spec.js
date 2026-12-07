@@ -963,3 +963,138 @@ test('explorer voyages and hello collector: ship sails stop to stop, coins once,
     total: 96,
   })
 })
+
+test('flag painter and volcano map: paint a flag, coins once, Flag Painter; tap volcanoes and quakes for stories, Ring of Fire', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    for (const k of ['gayz-flags-v1', 'gayz-quakes-v1']) localStorage.removeItem(k)
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const tm = g.buildMode.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const q = (sel) => el.querySelector(sel)
+    const tap = (sel) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    // --- Flag Painter
+    q('.wh-fp-btn').click()
+    out.on = [el.classList.contains('flagging'), getComputedStyle(q('.wh-slider')).display, el.querySelectorAll('[data-act^="fpShape:"]').length, !!q('[data-act="fpCheck"]')]
+    ha._nextFlag('France')
+    out.ask = q('.wt-ask').textContent
+    tap('[data-act="fpShape:v3"]')
+    out.parts = el.querySelectorAll('[data-act^="fpPart:"]').length
+    tap('[data-act="fpCol:b"]')
+    tap('[data-act="fpPart:0"] rect')
+    tap('[data-act="fpCol:w"]')
+    tap('[data-act="fpPart:1"]')
+    out.notReady = q('[data-act="fpCheck"]').disabled
+    tap('[data-act="fpCol:r"]')
+    tap('[data-act="fpPart:2"]')
+    const c0 = s.coins
+    tap('[data-act="fpCheck"]')
+    out.right = [q('.wt-msg').textContent, q('.wt-sub').textContent, s.coins - c0, el.querySelectorAll('.fp-pair svg').length]
+    // Same country again: right, but no coins.
+    ha._nextFlag('France')
+    tap('[data-act="fpShape:v3"]')
+    for (const [n, c] of [[0, 'b'], [1, 'w'], [2, 'r']]) {
+      tap(`[data-act="fpCol:${c}"]`)
+      tap(`[data-act="fpPart:${n}"]`)
+    }
+    tap('[data-act="fpCheck"]')
+    out.again = [q('.wt-sub').textContent, s.coins - c0]
+    // Wrong: Japan painted as a cross -> the real flag shows too.
+    ha._nextFlag('Japan')
+    tap('[data-act="fpShape:nordic"]')
+    tap('[data-act="fpCol:w"]')
+    tap('[data-act="fpPart:0"]')
+    tap('[data-act="fpCol:r"]')
+    tap('[data-act="fpPart:1"]')
+    tap('[data-act="fpCheck"]')
+    out.wrong = [q('.wt-msg').textContent, el.querySelectorAll('.fp-pair svg').length, q('.wh-tool').classList.contains('lost'), s.coins - c0]
+    // Next flag picks a new country; never France (done) while others are left.
+    tap('[data-act="fpNext"]')
+    out.next = [ha.fp.name !== 'Japan', ha.fp.name !== 'France', ha.fp.layout]
+    // 20 right = Flag Painter.
+    const names = Object.keys({ Germany: 1, Russia: 1, Netherlands: 1, Austria: 1, Hungary: 1, Bulgaria: 1, Estonia: 1, Lithuania: 1, Armenia: 1, Gabon: 1, Italy: 1, Ireland: 1, Belgium: 1, Romania: 1, Mali: 1, Ukraine: 1, Poland: 1, Sweden: 1 })
+    for (const n of names) {
+      ha._nextFlag(n)
+      const real = { Germany: ['h3', 'kry'], Russia: ['h3', 'wbr'], Netherlands: ['h3', 'rwb'], Austria: ['h3', 'rwr'], Hungary: ['h3', 'rwg'], Bulgaria: ['h3', 'wgr'], Estonia: ['h3', 'bkw'], Lithuania: ['h3', 'ygr'], Armenia: ['h3', 'rbo'], Gabon: ['h3', 'gyb'], Italy: ['v3', 'gwr'], Ireland: ['v3', 'gwo'], Belgium: ['v3', 'kyr'], Romania: ['v3', 'byr'], Mali: ['v3', 'gyr'], Ukraine: ['h2', 'by'], Poland: ['h2', 'wr'], Sweden: ['nordic', 'by'] }[n]
+      ha._flagShape(real[0])
+      ;[...real[1]].forEach((c, i) => {
+        ha.fp.col = c
+        ha._flagPaint(i)
+      })
+      ha._flagCheck()
+      if (!ha.fp.right) out.bad = n
+    }
+    out.fp19 = [ha.flagsDone.size, g.achievements.unlocked.has('flag_painter')]
+    ha._nextFlag('Denmark')
+    ha._flagShape('nordic')
+    ha.fp.col = 'r'
+    ha._flagPaint(0)
+    ha.fp.col = 'w'
+    ha._flagPaint(1)
+    ha._flagCheck()
+    out.fp20 = [ha.flagsDone.size, g.achievements.unlocked.has('flag_painter'), JSON.parse(localStorage.getItem('gayz-flags-v1')).length]
+    // --- Volcano & Quake Map
+    q('.wh-qk-btn').click()
+    out.qkOn = [el.classList.contains('quaking'), el.classList.contains('flagging'), ha.fp, q('.wt-ask').textContent, q('.wt-sub').textContent]
+    // Tap Mount Fuji on the map.
+    const [fx, fy] = ha._screen({ lat: 35.36, lon: 138.73 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const c1 = s.coins
+    ha._tap(rect.left + fx / k + 2, rect.top + fy / k + 1)
+    out.fuji = [ha.qk.sel, q('.wt-ask').textContent, q('.wt-sub').textContent, s.coins - c1]
+    ha._quakePick('fuji')
+    out.fujiAgain = s.coins - c1
+    const texts = []
+    for (let n = 0; n < 17; n++) {
+      tap('[data-act="qkNext"]')
+      texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent)
+    }
+    out.read = [ha.quakesRead.size, s.coins - c1, g.achievements.unlocked.has('ring_of_fire')]
+    out.missing = texts.filter((x) => /qkName_|qkS_/.test(x))
+    out.saved = JSON.parse(localStorage.getItem('gayz-quakes-v1')).length
+    q('.wh-qk-btn').click()
+    out.off = [el.classList.contains('quaking'), q('.wh-tool').hidden]
+    ha.close()
+    return out
+  })
+  expect(r).toMatchObject({
+    on: [true, 'none', 5, false],
+    ask: 'Paint the flag of France',
+    parts: 3,
+    notReady: true,
+    right: ["That's it - well painted!", 'Right! +4 coins', 4, 1],
+    again: ['Right!', 4],
+    wrong: ["Not quite. Here's the real one.", 2, true, 4],
+    next: [true, true, null],
+    fp19: [19, false],
+    fp20: [20, true, 20],
+    qkOn: [true, false, null, 'Volcanoes & Quakes', 'Stories read: 0 of 18'],
+    fuji: ['fuji', 'Mount Fuji · 1707', '▲ Volcano · +2 coins', 2],
+    fujiAgain: 2,
+    read: [18, 36, true],
+    missing: [],
+    saved: 18,
+    off: [false, true],
+  })
+  expect(r.bad).toBeUndefined()
+})

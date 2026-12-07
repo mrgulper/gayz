@@ -1,0 +1,275 @@
+// Sixteenth idea list #5 + #6 (2026-12-07): two History Atlas tools, kept
+// out of HistoryAtlas.js (these methods are added to its class).
+//
+// Flag Painter (FlagPainter.js, class flagging): a country is named and
+// pinned on the map; pick the flag's shape, pick a colour, tap the parts,
+// Check. Right = coins the first time for that country; wrong = the real
+// flag shows next to yours. "Next flag" picks another.
+//
+// Volcano & Quake Map (Quakes.js, class quaking): plate lines, volcanoes
+// and earthquakes; tap one (or "Next") for its story. First read of each
+// pays QUAKE_COINS; all read = Ring of Fire.
+import { t } from './i18n.js'
+import { mapText, countryCenters } from './EarthAtlas.js'
+import { FLAGS, FLAG_KEY, FLAG_COINS, FLAG_MASTER_AT, FLAG_COUNTRIES, PAINT, LAYOUTS, LAYOUT_IDS, flagSvg, flagRight, nextFlag } from './FlagPainter.js'
+import { FLAG_COLORS } from './CountryFacts.js'
+import { PLACES, PLACE_BY_ID, QUAKE_KEY, QUAKE_COINS, drawQuakes, quakeAt } from './Quakes.js'
+
+const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+
+// A saved list of ids (only ids in `valid` count).
+function loadSet(key, valid) {
+  const set = new Set()
+  try {
+    const raw = JSON.parse(localStorage.getItem(key) || '[]')
+    if (Array.isArray(raw)) for (const id of raw) if (typeof id === 'string' && valid(id)) set.add(id)
+  } catch {
+    // Unreadable: start fresh.
+  }
+  return set
+}
+
+function saveSet(key, set) {
+  try {
+    localStorage.setItem(key, JSON.stringify([...set]))
+  } catch {
+    // Storage full or blocked: it still counts for now.
+  }
+}
+
+export const LEARN_METHODS = {
+  // Countries painted right at least once.
+  get flagsDone() {
+    if (!this._flagsDone) this._flagsDone = loadSet(FLAG_KEY, (n) => !!FLAGS[n])
+    return this._flagsDone
+  },
+
+  // Volcano / quake stories read.
+  get quakesRead() {
+    if (!this._quakesRead) this._quakesRead = loadSet(QUAKE_KEY, (id) => PLACE_BY_ID.has(id))
+    return this._quakesRead
+  },
+
+  // Coins (when a game runs) -> coins paid.
+  _learnPay(n) {
+    const s = this._survival
+    if (!s?.active) return 0
+    s._earn?.(n)
+    s._renderHud?.()
+    return n
+  },
+
+  _learnBegin(cls) {
+    this._endQuiz()
+    this._endTrueSize()
+    this._endVoyages()
+    this._endLearn()
+    this._stop()
+    this.sel = null
+    this.empSel = null
+    this.countrySel = null
+    this._renderCard()
+    this.el.classList.add(cls)
+    this._view = this._worldView()
+  },
+
+  _endLearn() {
+    if (!this.fp && !this.qk) return
+    this.fp = null
+    this.qk = null
+    if (!this.el) return
+    this.el.classList.remove('flagging', 'quaking')
+    this._renderTool()
+    this._setPos(this.pos)
+  },
+
+  // --- Flag Painter
+  _startFlags(name) {
+    this._learnBegin('flagging')
+    this.fp = { name: null, layout: null, paint: [], col: 'r', right: null, paid: 0 }
+    this._nextFlag(name)
+    this._setPos(this.pos)
+  },
+
+  // A new country (name for tests; else picked).
+  _nextFlag(name) {
+    const fp = this.fp
+    if (!fp) return
+    const pick = FLAGS[name] ? name : nextFlag(this.flagsDone, fp.name)
+    Object.assign(fp, { name: pick, layout: null, paint: [], right: null, paid: 0 })
+    // Zoom in a little on the country; the box sits on top.
+    const c = countryCenters().find((x) => x.name === pick)
+    const world = this._worldView()
+    if (c) {
+      const dpp = world.dpp / 2.2
+      this._view = { west: c.lon - (this.W / 2) * dpp, north: c.lat + this.H * 0.8 * dpp, dpp, dppY: dpp }
+      this._clamp()
+    } else {
+      this._view = world
+    }
+    fp.at = c || null
+    this._renderTool()
+    this._draw()
+  },
+
+  _flagShape(id) {
+    const fp = this.fp
+    if (!fp || fp.right != null || !LAYOUTS[id]) return
+    if (fp.layout !== id) fp.paint = []
+    fp.layout = id
+    this._renderTool()
+  },
+
+  _flagPaint(n) {
+    const fp = this.fp
+    if (!fp?.layout || fp.right != null || !(n >= 0 && n < LAYOUTS[fp.layout].length)) return
+    fp.paint[n] = fp.col
+    this._renderTool()
+  },
+
+  _flagCheck() {
+    const fp = this.fp
+    if (!fp?.layout || fp.right != null) return
+    const parts = LAYOUTS[fp.layout].length
+    for (let n = 0; n < parts; n++) if (!fp.paint[n]) return
+    fp.right = flagRight(fp.name, fp.layout, fp.paint.join(''))
+    if (fp.right && !this.flagsDone.has(fp.name)) {
+      this.flagsDone.add(fp.name)
+      saveSet(FLAG_KEY, this.flagsDone)
+      if (this.flagsDone.size >= FLAG_MASTER_AT) this._game?.achievements?.unlock('flag_painter')
+      fp.paid = this._learnPay(FLAG_COINS)
+    }
+    this._renderTool()
+  },
+
+  _renderFlags(box) {
+    const fp = this.fp
+    box.querySelector('.wt-ask').textContent = t('fpAsk', { country: fp.name })
+    box.querySelector('.wt-sub').textContent = fp.right ? (fp.paid ? t('fpPaid', { n: fp.paid }) : t('fpRight')) : t('fpCount', { n: this.flagsDone.size, total: FLAG_COUNTRIES.length })
+    const next = `<button type="button" data-act="fpNext">${esc(t('fpNext'))} ▶</button>`
+    if (fp.right != null) {
+      const real = FLAGS[fp.name]
+      box.querySelector('.wt-msg').textContent = fp.right ? t('fpYes') : t('fpNo')
+      const mine = `<figure class="fp-fig">${flagSvg(fp.layout, fp.paint)}<figcaption>${esc(t('fpYours'))}</figcaption></figure>`
+      const truth = fp.right ? '' : `<figure class="fp-fig">${flagSvg(real[0], real[1])}<figcaption>${esc(t('fpReal'))}</figcaption></figure>`
+      this._setRow(`<div class="fp-pair">${mine}${truth}</div>${next}`)
+      return
+    }
+    box.querySelector('.wt-msg').textContent = fp.layout ? t('fpPaintHow') : t('fpShapeHow')
+    const shapes = `<div class="fp-shapes">${LAYOUT_IDS.map((id) => `<button type="button" data-act="fpShape:${id}" class="fp-shape${fp.layout === id ? ' sel' : ''}" aria-label="${esc(t(`fpShape_${id}`))}" title="${esc(t(`fpShape_${id}`))}">${flagSvg(id, '', { cls: 'fp-mini' })}</button>`).join('')}</div>`
+    if (!fp.layout) {
+      this._setRow(`${shapes}<button type="button" data-act="fpNext">${esc(t('fpSkip'))}</button>`)
+      return
+    }
+    const ready = LAYOUTS[fp.layout].every((_, n) => !!fp.paint[n])
+    const paint = `<div class="fp-paint">${PAINT.map((c) => `<button type="button" data-act="fpCol:${c}" class="fp-col${fp.col === c ? ' sel' : ''}" style="background:${FLAG_COLORS[c]}" aria-label="${esc(t(`cfCol_${c}`))}" title="${esc(t(`cfCol_${c}`))}"></button>`).join('')}</div>`
+    const big = `<div class="fp-board">${flagSvg(fp.layout, fp.paint, { parts: true, cls: 'fp-flag fp-big' })}</div>`
+    this._setRow(`${shapes}${big}${paint}<button type="button" data-act="fpCheck"${ready ? '' : ' disabled'}>${esc(t('fpCheck'))}</button><button type="button" data-act="fpNext">${esc(t('fpSkip'))}</button>`)
+  },
+
+  // --- Volcano & Quake Map
+  _startQuakes() {
+    this._learnBegin('quaking')
+    this.qk = { sel: null, paid: 0 }
+    this._renderTool()
+    this._setPos(this.pos)
+  },
+
+  _quakeTap(x, y) {
+    const p = quakeAt((q) => this._screen(q), x, y, this._ratio())
+    if (p) this._quakePick(p.id)
+  },
+
+  _quakePick(id) {
+    const qk = this.qk
+    if (!qk || !PLACE_BY_ID.has(id)) return
+    qk.sel = id
+    qk.paid = 0
+    if (!this.quakesRead.has(id)) {
+      this.quakesRead.add(id)
+      saveSet(QUAKE_KEY, this.quakesRead)
+      if (this.quakesRead.size >= PLACES.length) this._game?.achievements?.unlock('ring_of_fire')
+      qk.paid = this._learnPay(QUAKE_COINS)
+    }
+    // Off screen (from "Next"): bring it into view.
+    const [x, y] = this._screen(PLACE_BY_ID.get(id))
+    if (x < 0 || x > this.W || y < this.H * 0.3 || y > this.H) {
+      const p = PLACE_BY_ID.get(id)
+      const v = this._view
+      v.west = p.lon - (this.W / 2) * v.dpp
+      v.north = p.lat + this.H * 0.6 * v.dppY
+      this._clamp()
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  // "Next": the next unread one (in list order), else the next one.
+  _quakeNext() {
+    const qk = this.qk
+    if (!qk) return
+    const from = Math.max(-1, PLACES.findIndex((p) => p.id === qk.sel))
+    const order = PLACES.map((_, i) => PLACES[(from + 1 + i) % PLACES.length])
+    const p = order.find((x) => !this.quakesRead.has(x.id)) || order[0]
+    this._quakePick(p.id)
+  },
+
+  _renderQuakes(box) {
+    const qk = this.qk
+    const p = qk.sel && PLACE_BY_ID.get(qk.sel)
+    const count = t('qkCount', { n: this.quakesRead.size, total: PLACES.length })
+    if (!p) {
+      box.querySelector('.wt-ask').textContent = t('qkTitle')
+      box.querySelector('.wt-msg').textContent = t('qkIntro')
+      box.querySelector('.wt-sub').textContent = count
+    } else {
+      const kind = p.kind === 'v' ? `▲ ${t('qkVolcano')}` : `◎ ${t('qkQuake')}`
+      box.querySelector('.wt-ask').textContent = p.year ? `${t(`qkName_${p.id}`)} · ${p.year}` : t(`qkName_${p.id}`)
+      box.querySelector('.wt-msg').textContent = t(`qkS_${p.id}`)
+      box.querySelector('.wt-sub').textContent = qk.paid ? `${kind} · ${t('qkPaid', { n: qk.paid })}` : `${kind} · ${count}`
+    }
+    this._setRow(`<button type="button" data-act="qkNext">${esc(t('qkNext'))} ▶</button>`)
+  },
+
+  // --- Shared
+  _renderLearn(box) {
+    if (this.fp) this._renderFlags(box)
+    else this._renderQuakes(box)
+  },
+
+  _learnAct(act) {
+    if (act === 'fpNext') this._nextFlag()
+    else if (act === 'fpCheck') this._flagCheck()
+    else if (act.startsWith('fpShape:')) this._flagShape(act.slice(8))
+    else if (act.startsWith('fpCol:')) {
+      if (this.fp && PAINT.includes(act.slice(6))) {
+        this.fp.col = act.slice(6)
+        this._renderTool()
+      }
+    } else if (act.startsWith('fpPart:')) this._flagPaint(Number(act.slice(7)))
+    else if (act === 'qkNext') this._quakeNext()
+  },
+
+  _drawLearn(ctx, k) {
+    if (this.qk) {
+      drawQuakes(ctx, (p) => this._screen(p), k, this.W, this.quakesRead, this.qk.sel)
+      return
+    }
+    const at = this.fp?.at
+    if (!at) return
+    // A pin on the country, with its name.
+    const [x, y] = this._screen(at)
+    ctx.save()
+    ctx.beginPath()
+    ctx.arc(x, y, 16 * k, 0, Math.PI * 2)
+    ctx.lineWidth = 3 * k
+    ctx.strokeStyle = '#d52b1e'
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.arc(x, y, 5 * k, 0, Math.PI * 2)
+    ctx.fillStyle = '#d52b1e'
+    ctx.fill()
+    ctx.restore()
+    mapText(ctx, this.fp.name, x + 22 * k, y, 15 * k, '#2a1d16', 700)
+  },
+}

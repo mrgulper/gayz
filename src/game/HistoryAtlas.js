@@ -34,6 +34,10 @@
 // Sixteenth idea list #3: the Voyages button - pick a famous journey and a
 // little ship sails it, stopping for its story (Voyages.js). Finishing one
 // the first time pays VOYAGE_COINS; all of them = Navigator.
+//
+// Sixteenth idea list #5 + #6: the Flags button (Flag Painter) and the
+// Volcanoes button (plate lines + famous volcanoes and quakes). Their
+// code lives in AtlasLearn.js (added to this class at the bottom).
 import { t } from './i18n.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
@@ -43,6 +47,7 @@ import { countryFacts, hasCard, CARD_COUNTRIES } from './CountryFacts.js'
 import { passport } from './Passport.js'
 import { pickUp, onCopy, drawCopy, lookScale, areaText } from './TrueSize.js'
 import { VOYAGE_LIST, VOYAGE_BY_ID, SAIL_DPS, VOYAGE_COINS, drawVoyage, voyageBounds, stopText, yearsText } from './Voyages.js'
+import { LEARN_METHODS } from './AtlasLearn.js'
 import { HISTORY_EVENTS, KIND_COLORS, posOfYear, yearOfPos, eraOf, dateParts } from './HistoryData.js'
 
 const READ_KEY = 'gayz-history-read-v1'
@@ -98,6 +103,8 @@ class HistoryAtlasScreen {
     this.guess = null
     this.voy = null
     this._voyDone = null
+    this.fp = null
+    this.qk = null
     this._view = null
     this._raf = 0
   }
@@ -178,6 +185,7 @@ class HistoryAtlasScreen {
     this._endQuiz()
     this._endTrueSize()
     this._endVoyages()
+    this._endLearn()
     const guess = this.guess
     this._endGuess()
     this.el.classList.remove('open')
@@ -208,6 +216,8 @@ class HistoryAtlasScreen {
         <button type="button" class="wh-quiz-btn"></button>
         <button type="button" class="wh-ts-btn"></button>
         <button type="button" class="wh-voy-btn"></button>
+        <button type="button" class="wh-fp-btn"></button>
+        <button type="button" class="wh-qk-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -224,6 +234,8 @@ class HistoryAtlasScreen {
     el.querySelector('.wh-quiz-btn').addEventListener('click', () => (this.quiz ? this._endQuiz() : this._startQuiz()))
     el.querySelector('.wh-ts-btn').addEventListener('click', () => (this.ts ? this._endTrueSize() : this._startTrueSize()))
     el.querySelector('.wh-voy-btn').addEventListener('click', () => (this.voy ? this._endVoyages() : this._startVoyages()))
+    el.querySelector('.wh-fp-btn').addEventListener('click', () => (this.fp ? this._endLearn() : this._startFlags()))
+    el.querySelector('.wh-qk-btn').addEventListener('click', () => (this.qk ? this._endLearn() : this._startQuakes()))
     el.querySelector('.wt-row').addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act
       if (act === 'tsReset') this._tsReset()
@@ -234,6 +246,7 @@ class HistoryAtlasScreen {
       else if (act === 'voyList') this._startVoyages()
       else if (act === 'voyAgain') this._pickVoyage(this.voy?.v?.id)
       else if (act?.startsWith('voy:')) this._pickVoyage(act.slice(4))
+      else if (act) this._learnAct(act)
     })
     el.querySelector('.wq-next').addEventListener('click', () => {
       // Skipping one breaks the streak.
@@ -283,7 +296,7 @@ class HistoryAtlasScreen {
       } else if (e.key === ' ' && this.voy?.v) {
         e.preventDefault()
         this._voyNext()
-      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy) {
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy && !this.fp && !this.qk) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -448,8 +461,12 @@ class HistoryAtlasScreen {
       this._guessTap(x, y)
       return
     }
-    // Voyages: taps only move the map.
-    if (this.voy) return
+    // Voyages / Flag Painter: taps only move the map.
+    if (this.voy || this.fp) return
+    if (this.qk) {
+      this._quakeTap(x, y)
+      return
+    }
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -518,6 +535,11 @@ class HistoryAtlasScreen {
       drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
       const vo = this.voy
       if (vo.v) drawVoyage(ctx, vo.v, vo.d, (p) => this._screen(p), k, this.W, { stop: vo.sailing ? -1 : vo.stop })
+      return
+    }
+    if (this.fp || this.qk) {
+      drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
+      this._drawLearn(ctx, k)
       return
     }
     if (this.quiz) {
@@ -632,6 +654,8 @@ class HistoryAtlasScreen {
     q('.wh-quiz-btn').textContent = this.quiz ? `✕ ${t('quizStop')}` : `? ${t('quizBtn')}`
     q('.wh-ts-btn').textContent = this.ts ? `✕ ${t('tsStop')}` : `⇲ ${t('tsBtn')}`
     q('.wh-voy-btn').textContent = this.voy ? `✕ ${t('voyStop')}` : `⛵ ${t('voyBtn')}`
+    q('.wh-fp-btn').textContent = this.fp ? `✕ ${t('fpStop')}` : `⚑ ${t('fpBtn')}`
+    q('.wh-qk-btn').textContent = this.qk ? `✕ ${t('qkStop')}` : `▲ ${t('qkBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -710,6 +734,7 @@ class HistoryAtlasScreen {
   _startQuiz() {
     this._endTrueSize()
     this._endVoyages()
+    this._endLearn()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -811,6 +836,7 @@ class HistoryAtlasScreen {
   _startTrueSize() {
     this._endQuiz()
     this._endVoyages()
+    this._endLearn()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -877,8 +903,13 @@ class HistoryAtlasScreen {
     if (!this.el) return
     const box = this.el.querySelector('.wh-tool')
     const g = this.guess
-    box.hidden = !this.ts && !g && !this.voy
-    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid)
+    box.hidden = !this.ts && !g && !this.voy && !this.fp && !this.qk
+    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid || !!this.fp?.right || !!this.qk?.paid)
+    box.classList.toggle('lost', this.fp?.right === false)
+    if (this.fp || this.qk) {
+      this._renderLearn(box)
+      return
+    }
     if (this.voy) {
       this._renderVoyage(box)
       return
@@ -922,6 +953,7 @@ class HistoryAtlasScreen {
   _startVoyages() {
     this._endQuiz()
     this._endTrueSize()
+    this._endLearn()
     this._stop()
     this._voyHalt()
     this.sel = null
@@ -1066,6 +1098,7 @@ class HistoryAtlasScreen {
     this._endQuiz()
     this._endTrueSize()
     this._endVoyages()
+    this._endLearn()
     this._stop()
     this.sel = null
     this.empSel = null
@@ -1203,5 +1236,8 @@ export function kmBetween(a, b) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLon / 2) ** 2
   return 2 * 6371 * Math.asin(Math.min(1, Math.sqrt(h)))
 }
+
+// (descriptors, so the getters stay getters)
+Object.defineProperties(HistoryAtlasScreen.prototype, Object.getOwnPropertyDescriptors(LEARN_METHODS))
 
 export const historyAtlas = new HistoryAtlasScreen()

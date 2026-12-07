@@ -70,3 +70,36 @@ body.where-am-i #hello-card { display: none !important; }
 
 /* The word book's row in the passport. */
 #world-passport .hc-chip small { opacity: 0.7; font-size: 9px; }
+
+/* Sixteenth idea list #5 + #6 (2026-12-07): Flag Painter and the Volcano &
+   Quake Map on the History Atlas (AtlasLearn.js). */
+#world-history :is(.wh-fp-btn, .wh-qk-btn) { flex: none; }
+#world-history:is(.flagging, .quaking) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history:is(.flagging, .quaking) .wh-bottom { justify-content: center; }
+#world-history:is(.flagging, .quaking) .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history.quaking .wt-msg { font-weight: 500; }
+#world-history .wh-tool.lost .wt-msg { color: #ff8a7a; }
+#world-history .fp-shapes,
+#world-history .fp-paint,
+#world-history .fp-pair { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
+#world-history .fp-shape { padding: 4px; line-height: 0; }
+#world-history .fp-shape.sel { outline: 3px solid rgb(var(--ui-gold-accent-rgb)); }
+#world-history .fp-mini { width: 36px; height: 24px; }
+#world-history .fp-board { width: 100%; display: flex; justify-content: center; }
+#world-history .fp-big { width: min(240px, 70vw); height: auto; cursor: pointer; }
+#world-history .fp-big g:hover { opacity: 0.85; }
+#world-history .fp-col { width: 34px; height: 34px; padding: 0; border: 2px solid rgba(0, 0, 0, 0.6); border-radius: 50%; cursor: pointer; }
+#world-history .fp-col.sel { outline: 3px solid rgb(var(--ui-gold-accent-rgb)); outline-offset: 2px; }
+#world-history .fp-fig { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; }
+#world-history .fp-fig .fp-flag { width: 120px; height: auto; }
+html.ui-theme-clean #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--clean-bg); }
+html.ui-theme-biome #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--biome-accent); }
+/* Phones: the bottom bar's buttons wrap, the slider gets its own row and
+   the event list moves up above the taller bar. */
+@media (max-width: 700px) {
+  #world-history .wh-bottom { flex-wrap: wrap; justify-content: center; gap: 6px 8px; padding: 6px 10px; }
+  #world-history .wh-bottom > button { padding-left: 8px; padding-right: 8px; }
+  #world-history .wh-slider { order: 9; flex-basis: 100%; }
+  #world-history .wh-side { bottom: 132px; }
+  #world-history .fp-col { width: 30px; height: 30px; }
+}
