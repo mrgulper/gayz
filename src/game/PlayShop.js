@@ -29,6 +29,8 @@ import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
 import { FLASH_COST } from './Flashbang.js'
 import { FLARE_COST } from './FlareGun.js'
+import { WINDUP_COST } from './WindUpToy.js'
+import { SPLINT_COST } from './SprainedAnkle.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
@@ -80,6 +82,10 @@ export const SHOP_ITEMS = [
   { id: 'flashbang', cost: FLASH_COST, item: 'flashbang', p1Only: true },
   // A Flare Gun: lights the sky, calls a crate, zombies come (FlareGun.js) - Player 1's only.
   { id: 'flareGun', cost: FLARE_COST, item: 'flareGun', p1Only: true },
+  // A Wind-Up Toy: thrown, zombies chase it instead of you (WindUpToy.js) - Player 1's only.
+  { id: 'windUpToy', cost: WINDUP_COST, item: 'windUpToy', p1Only: true },
+  // A Splint: fixes a sprained ankle at once (SprainedAnkle.js) - Player 1's only.
+  { id: 'splint', cost: SPLINT_COST, item: 'splint', p1Only: true },
   // One magazine of fire bullets (FireRounds.js) - Player 1's only.
   { id: 'fireRounds', cost: FIRE_ROUNDS_COST, item: 'fireRounds', p1Only: true },
   // A Second Scrapper: one pistol per hand (DualPistols.js) - once a game, Player 1's only.

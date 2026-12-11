@@ -1525,6 +1525,8 @@ export class BuildTryMode {
     speed *= this.bm.survival?.active ? this.bm.survival.downed?.speed() ?? 1 : 1
     // Holding a Riot Shield (RiotShield.js): a bit slower.
     speed *= this.bm.survival?.active ? this.bm.survival.riot?.speed() ?? 1 : 1
+    // A sprained ankle from a big fall (SprainedAnkle.js): limping.
+    speed *= this.bm.survival?.active ? this.bm.survival.ankle?.speed() ?? 1 : 1
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1
@@ -1741,6 +1743,8 @@ export class BuildTryMode {
       this._groundTime = 0
       this._landedFromJump = !!this._jumpedAt
       this._jumpedAt = false
+      // A big fall can sprain an ankle (SprainedAnkle.js).
+      if (this.bm.survival?.active && !inLiquid && !onLadder && !this.bm.spectate?.active) this.bm.survival.ankle?.onLand(fallSpeed)
     }
     if (hitY) this.vel.y = 0
     // Stepped up a slab or stair: the body is up there at once, but the

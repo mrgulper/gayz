@@ -1,0 +1,21 @@
+// Wind-Up Toy (WindUpToy.js) + Sprained Ankle (SprainedAnkle.js), 2026-12-07.
+export default {
+  invWindUpToy: "Juguete de cuerda",
+  campItem_windUpToy: "Juguete de cuerda",
+  campItem_windUpToy_about: "Lanza un robot de cuerda que hace clac clac: se va andando y los zombis cercanos lo persiguen a él en vez de a ti, hasta que se rompe.",
+  windUpNotHere: "Los juguetes de cuerda no funcionan en este modo de juego.",
+  windUpHostOnly: "En un servidor solo los juguetes de cuerda del anfitrión engañan a los zombis.",
+  windUpTooMany: "Ya hay {n} juguetes andando por ahí.",
+  windUpThrown: "Clac clac clac...",
+  windUpBroke: "El juguete de cuerda se deshizo.",
+  invSplint: "Férula",
+  campItem_splint: "Férula",
+  campItem_splint_about: "Cura un esguince de tobillo al instante.",
+  ankleSprained: "¡Ay! Te has torcido el tobillo: cojearás un rato. Una férula (tablones + fibra vegetal) lo cura rápido.",
+  anklePill: "Esguince {n} s",
+  ankleHealed: "Tu tobillo está mejor.",
+  splintUsed: "Férula puesta: ya no cojeas.",
+  splintNotNeeded: "Tus tobillos están bien: guarda la férula para después.",
+  sprainedAnklesLabel: "Esguinces de tobillo",
+  sprainedAnklesInfoText: "Una gran caída te tuerce el tobillo: cojeas y andas más despacio un rato, salvo que uses una férula.",
+}

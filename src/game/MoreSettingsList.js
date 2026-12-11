@@ -86,6 +86,8 @@ export const MORE_SETTINGS = [
   // Zombie Translator: funny speech bubbles over zombies (ZombieTranslator.js,
   // 2026-11-29); also its key (U) in a game.
   { key: 'zombieTranslator', type: 'toggle', def: false, page: 'gameplay', before: 'settings-section-accessibility' },
+  // Sprained Ankles: a big fall makes you limp (SprainedAnkle.js, 2026-12-07).
+  { key: 'sprainedAnkles', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-accessibility' },
   // type 'button': a row with one button (text key <key>Btn) - no value,
   // so not saved, reset or in the Settings Code.
   { key: 'replayTutorial', type: 'button', page: 'gameplay', before: 'settings-section-accessibility' },

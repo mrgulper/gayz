@@ -796,6 +796,79 @@ test('Board Up + Flare Gun: planks on doors come off one by one; a flare calls a
   expect(r, JSON.stringify(r)).toEqual({ nail1: true, nail2: true, nail3: false, planks: 2, meshes: 2, ripTime: true, rip: true, shut: true, pry: true, bare: true, back: true, opensNow: true, openDrops: 0, fired: true, left: 1, second: false, peaked: true, crate: true, horde: true, glow: true, pulled: true, burnedOut: true, cleared: true })
 })
 
+// 2026-12-07: Wind-Up Toy (WindUpToy.js) + Sprained Ankle (SprainedAnkle.js).
+test('Wind-Up Toy + Sprained Ankle: a thrown toy waddles, pulls zombies, breaks; a big fall limps until a Splint', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    for (let x = -12; x <= 12; x++) for (let z = -12; z <= 24; z++) bm.placeBlock(x, 0, z, 'cobblestone')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const w = s.windUp
+    const out = {}
+    // Thrown from the hotbar: lands, then walks.
+    s.inv.add({ kind: 'item', id: 'windUpToy', n: 2 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'windUpToy')
+    out.thrown = s.inv.useHeld()
+    out.left = s.inv.selected()?.n
+    const toy = w.toys[0]
+    for (let i = 0; i < 40 && toy.flying; i++) w.update(0.1)
+    out.landed = !toy.flying && Math.abs(toy.pos.y - 1) < 0.05
+    const at = { x: toy.pos.x, z: toy.pos.z }
+    for (let i = 0; i < 10; i++) w.update(0.1)
+    out.walked = Math.hypot(toy.pos.x - at.x, toy.pos.z - at.z) > 0.3
+    // A zombie near it goes for the toy, not me; one on top of me keeps biting.
+    const zb = s._makeZombie(200, toy.pos.x + 6, 1, toy.pos.z, 1000, false)
+    const tg = w.target(zb, { x: zb.x + 10, y: 1, z: zb.z })
+    out.pulled = !!tg?.lure && Math.abs(tg.x - toy.pos.x) < 0.01
+    out.stays = w.target(zb, { x: zb.x + 1, y: 1, z: zb.z }) === null
+    const far = s._makeZombie(200, toy.pos.x + w.lib.PULL_RANGE + 4, 1, toy.pos.z, 1000, false)
+    out.farIgnores = w.target(far, { x: far.x + 10, y: 1, z: far.z }) === null
+    // Its spring runs down: it breaks.
+    for (let i = 0; i < w.lib.LIFE_S * 10 + 5 && w.toys.length; i++) w.update(0.1)
+    out.broke = w.toys.length === 0 && w.target(zb, null) === null
+
+    // Sprained ankle: a small landing does nothing, a big one limps.
+    const a = s.ankle
+    out.small = a.onLand(a.lib.SPRAIN_SPEED - 5) === false && !a.on
+    out.big = a.onLand(a.lib.SPRAIN_SPEED + 2) === true && a.on
+    out.slow = a.speed() === a.lib.LIMP_SPEED
+    out.pill = !!document.querySelector('#play-pills')?.textContent.includes(String(Math.ceil(a.left)))
+    // A Splint fixes it; used while fine, it stays in the bag.
+    s.inv.add({ kind: 'item', id: 'splint', n: 1 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'splint')
+    out.splinted = s.inv.useHeld() && !a.on && a.speed() === 1 && !s.inv.has('splint')
+    s.inv.add({ kind: 'item', id: 'splint', n: 1 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'splint')
+    out.keeps = s.inv.useHeld() === false && s.inv.has('splint')
+    // It wears off on its own.
+    a.onLand(a.lib.SPRAIN_SPEED)
+    for (let i = 0; i < a.lib.MAX_S + 2; i++) a.update(1)
+    out.healed = !a.on
+    // Settings off: no sprains.
+    g.settings.sprainedAnkles = false
+    out.offSetting = a.onLand(a.lib.SPRAIN_SPEED + 10) === false
+    g.settings.sprainedAnkles = true
+    // Shop + crafting.
+    const html = s.inv.crafting?.html() || ''
+    out.recipes = html.includes('data-craft="windUpToy"') && html.includes('data-craft="splint"')
+    s.stop()
+    out.cleared = w.toys.length === 0 && !a.on
+    g._exitBuildMode()
+    return out
+  })
+  expect(r, JSON.stringify(r)).toEqual({ thrown: true, left: 1, landed: true, walked: true, pulled: true, stays: true, farIgnores: true, broke: true, small: true, big: true, slow: true, pill: true, splinted: true, keeps: true, healed: true, offSetting: true, recipes: true, cleared: true })
+})
+
 // 2026-12-03: Incendiary Rounds (FireRounds.js) - a box from the hotbar
 // turns the gun's next magazine of shots into fire bullets that set the
 // zombies they hit alight.

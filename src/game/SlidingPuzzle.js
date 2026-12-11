@@ -125,6 +125,8 @@ export function newPuzzle(rand = Math.random) {
       const g = gapCell(P)
       const opts = ['up', 'down', 'left', 'right'].map((d) => cellFor(P, d)).filter((c) => c >= 0 && c !== back)
       const c = opts[Math.floor(rand() * opts.length)]
+      // Passing back through the solved picture mid-shuffle must not lock it (slide sets done).
+      P.done = false
       slide(P, c)
       back = g
     }

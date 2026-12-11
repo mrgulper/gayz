@@ -1,0 +1,21 @@
+// Wind-Up Toy (WindUpToy.js) + Sprained Ankle (SprainedAnkle.js), 2026-12-07.
+export default {
+  invWindUpToy: "Wind-Up Toy",
+  campItem_windUpToy: "Wind-Up Toy",
+  campItem_windUpToy_about: "Throw a clacking wind-up robot: it waddles off and nearby zombies chase it instead of you, until it breaks.",
+  windUpNotHere: "Wind-Up Toys don't work in this game mode.",
+  windUpHostOnly: "On a server only the host's Wind-Up Toys fool the zombies.",
+  windUpTooMany: "{n} toys are already waddling about.",
+  windUpThrown: "Clack clack clack...",
+  windUpBroke: "The wind-up toy fell apart.",
+  invSplint: "Splint",
+  campItem_splint: "Splint",
+  campItem_splint_about: "Fixes a sprained ankle at once.",
+  ankleSprained: "Ouch! You sprained your ankle - you'll limp for a while. A Splint (planks + plant fiber) fixes it fast.",
+  anklePill: "Sprained ankle {n}s",
+  ankleHealed: "Your ankle feels better.",
+  splintUsed: "Splint on - no more limping.",
+  splintNotNeeded: "Your ankles are fine - keep the splint for later.",
+  sprainedAnklesLabel: "Sprained Ankles",
+  sprainedAnklesInfoText: "A big fall sprains your ankle: you limp and walk slower for a while, unless you use a Splint.",
+}

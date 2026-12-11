@@ -73,6 +73,8 @@ import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
 import { BoardUp } from './BoardUp.js'
 import { FlareGun, FLARE_CHEST_CHANCE } from './FlareGun.js'
+import { WindUpToy, WINDUP_CHEST_CHANCE } from './WindUpToy.js'
+import { SprainedAnkle } from './SprainedAnkle.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
 import { StompCrawlers } from './StompCrawlers.js'
@@ -690,6 +692,12 @@ export class BuildSurvival {
     // Flare Gun: lights the sky, calls a crate, pulls zombies (FlareGun.js).
     if (!this.flareGun) this.flareGun = new FlareGun(this)
     this.flareGun.clear()
+    // Wind-Up Toy: a waddling robot zombies chase (WindUpToy.js).
+    if (!this.windUp) this.windUp = new WindUpToy(this)
+    this.windUp.clear()
+    // Sprained Ankle: a big fall = a limp until it heals or a Splint (SprainedAnkle.js).
+    if (!this.ankle) this.ankle = new SprainedAnkle(this)
+    this.ankle.clear()
     // Down, Not Out: a deadly hit knocks you down first (DownNotOut.js).
     if (!this.downed) this.downed = new DownNotOut(this)
     this.downed.clear()
@@ -1138,6 +1146,8 @@ export class BuildSurvival {
     this.carAlarms?.clear()
     this.boards?.clear()
     this.flareGun?.clear()
+    this.windUp?.clear()
+    this.ankle?.clear()
     this.downed?.clear()
     this.slide?.clear()
     this.skipping?.clear()
@@ -2052,6 +2062,8 @@ export class BuildSurvival {
     if (Math.random() < FLASH_CHEST_CHANCE) give({ kind: 'item', id: 'flashbang', n: 1 + Math.floor(Math.random() * 2) })
     // A Flare Gun (FlareGun.js), and planks to board doors up with (BoardUp.js).
     if (Math.random() < FLARE_CHEST_CHANCE) give({ kind: 'item', id: 'flareGun', n: 1 })
+    // A Wind-Up Toy (WindUpToy.js).
+    if (Math.random() < WINDUP_CHEST_CHANCE) give({ kind: 'item', id: 'windUpToy', n: 1 })
     if (Math.random() < 0.3) give({ kind: 'block', id: 'oakplanks', n: 2 + Math.floor(Math.random() * 3) })
     // A box of Incendiary Rounds (FireRounds.js).
     if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
@@ -2597,6 +2609,7 @@ export class BuildSurvival {
     // A Bed you slept in brings you back once (BuildSpecials.js).
     if (!won && this.bm.specials.tryRevive(this)) return
     this.dead = true
+    this.ankle?.clear()
     // My death effect where I fall (JumpDeathEffects.js).
     if (!won) {
       const at = this.bm.tryMode.pos
@@ -2793,6 +2806,8 @@ export class BuildSurvival {
     this.molotov?.update(Math.min(dt, 0.1))
     this.flash?.update(Math.min(dt, 0.1))
     this.flareGun?.update(Math.min(dt, 0.1))
+    this.windUp?.update(Math.min(dt, 0.1))
+    this.ankle?.update(dt)
     this.boards?.update(dt)
     this.detector?.update(dt)
     this.kite?.update(Math.min(dt, 0.1))
@@ -3102,7 +3117,7 @@ export class BuildSurvival {
       if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }
