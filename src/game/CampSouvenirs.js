@@ -16,6 +16,7 @@ import { openScreen } from './CampScreen.js'
 import { openCampBlock } from './CampJigsaw.js'
 import { passport } from './Passport.js'
 import { KINDS, souvenirOf, souvenirSvg, colorOf } from './Souvenirs.js'
+import { openSouvenirBag, souvenirBag } from './SouvenirShop.js'
 
 export const SHELF_MAX = 12 // 4 on each of 3 boards
 const PER_BOARD = 4
@@ -220,9 +221,15 @@ export function openSouvenirShelf(s) {
     build(body) {
       info = document.createElement('p')
       info.className = 'camp-screen-note sv-info'
+      // The Souvenir Bag (SouvenirShop.js): ones bought in town shops, to set down.
+      const bag = document.createElement('button')
+      bag.type = 'button'
+      bag.className = 'camp-screen-btn'
+      bag.textContent = t('ssBagBtn', { n: souvenirBag.countries })
+      bag.addEventListener('click', () => { S.bag = openSouvenirBag(s) })
       if (!list.length) {
         info.textContent = t('svEmpty')
-        body.append(info)
+        body.append(info, bag)
         return
       }
       grid = document.createElement('div')
@@ -233,7 +240,7 @@ export function openSouvenirShelf(s) {
         if (b) S.show(Number(b.dataset.i))
       })
       info.textContent = t('svHelp', { n: list.length })
-      body.append(grid, info)
+      body.append(grid, info, bag)
     },
   })
   return S

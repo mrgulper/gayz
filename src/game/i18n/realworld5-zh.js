@@ -1,0 +1,22 @@
+// 纪念品店 (SouvenirShop.js), 2026-12-11.
+export default {
+  ssTag: "纪念品",
+  ssPrompt: "按 {key:use} 购买{country}的纪念品",
+  ssTitle: "纪念品店 · {country}",
+  ssAbout: "一个来自{country}的小{thing}，本地制作。",
+  ssBuy: "购买 · {n} 金币",
+  ssBagBtn: "纪念品袋 ({n})",
+  ssHave: "你有 {n} 个 · {coins} 金币",
+  ssLow: "金币不够 ({n})",
+  ssMax: "你的袋子最多装 {n} 个这种纪念品。",
+  ssBought: "买到了来自{country}的{thing}！已放进纪念品袋。",
+  ssBagTitle: "纪念品袋",
+  ssBagEmpty: "空的。世界地图城镇里的店主会卖他们国家的纪念品。",
+  ssBagHelp: "{n} 个国家。点一个，再把它摆出来当装饰。",
+  ssBagFrom: "来自{country}的{thing} · 袋里 {n}/{total}",
+  ssSetDown: "摆出来",
+  ssNoSpot: "你面前没有空位。",
+  ssTooMany: "最多只能摆 {n} 个纪念品。",
+  ssAllOut: "已经全部摆出来了。",
+  ssPickPrompt: "按 {key:use} 把来自{country}的纪念品收回袋里",
+}

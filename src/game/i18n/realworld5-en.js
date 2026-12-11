@@ -1,0 +1,22 @@
+// Souvenir shops (SouvenirShop.js), 2026-12-11.
+export default {
+  ssTag: "Souvenirs",
+  ssPrompt: "Press {key:use} to shop for souvenirs from {country}",
+  ssTitle: "Souvenir shop · {country}",
+  ssAbout: "A little {thing} from {country}, made right here.",
+  ssBuy: "Buy · {n} coins",
+  ssBagBtn: "Souvenir Bag ({n})",
+  ssHave: "You have {n} of these · {coins} coins",
+  ssLow: "Not enough coins ({n})",
+  ssMax: "Your bag holds {n} of these at most.",
+  ssBought: "Bought a {thing} from {country}! It's in your Souvenir Bag.",
+  ssBagTitle: "Souvenir Bag",
+  ssBagEmpty: "Empty. Shopkeepers in World Map towns sell souvenirs from their country.",
+  ssBagHelp: "{n} countries. Tap one, then set it down as decoration.",
+  ssBagFrom: "A {thing} from {country} · {n} of {total} in the bag",
+  ssSetDown: "Set it down",
+  ssNoSpot: "No free spot in front of you.",
+  ssTooMany: "You can set down {n} souvenirs at most.",
+  ssAllOut: "They're all set down already.",
+  ssPickPrompt: "Press {key:use} to put the souvenir from {country} back in your bag",
+}

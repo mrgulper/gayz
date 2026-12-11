@@ -37,6 +37,7 @@ import { BLOCK_TYPES, VALID_TYPE_IDS, BLOCK_BY_ID } from './BlockTypes.js'
 import { SHAPED_TEXTURE_FROM, _canvasTexture, _shapedBlockTextures, _blockIcon } from './BlockArt.js'
 import { BLOCK_SIZE, DOOR_THICKNESS, LADDER_SIDES, LADDER_INSET, CUSTOM_BLOCK_GEOMETRY, FACED_SHAPES } from './BlockShapes.js'
 import { addSaveMethods, MAP3_SLOT, SHARED_INFO_KEY, SAVE_SLOT_COUNT } from './BuildSaves.js'
+import { souvenirShop } from './SouvenirShop.js'
 export { BLOCK_TYPES }
 import { BuildSurvival } from './BuildSurvival.js'
 import { PlayPauseMenu } from './PlayPauseMenu.js'
@@ -874,6 +875,9 @@ export class BuildMode {
     // A rescued survivor right in front of you beats a camp booth behind
     // them (a survivor can stand next to one; 2026-12-04).
     if (this.survival?.active && this.survival.survivors?.facingClose() && this.survival.survivors.use()) return true
+    // Shop at a souvenir stall, or pick up a souvenir you set down (SouvenirShop.js).
+    if (this.survival?.active && souvenirShop.use(this.survival)) return true
+    if (this.survival?.active && this.survival.souvenirDecor?.use()) return true
     // Pick up a Snow Globe you set down (SnowGlobe.js).
     if (this.survival?.active && this.survival.snowGlobe?.use()) return true
     // Unfold an Origami model you set down back into a sheet (Origami.js).

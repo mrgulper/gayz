@@ -172,3 +172,8 @@ html.ui-theme-biome #camp-screen .gd-crack { color: var(--biome-surface); backgr
 html.ui-theme-biome #camp-screen .gd-grid button.sel { border-color: var(--biome-accent); }
 html.ui-theme-clean #camp-screen .gd-crack { color: var(--clean-fg); background: var(--clean-bg); }
 html.ui-theme-clean #camp-screen .gd-grid button.sel { border-color: var(--clean-bg); }
+/* Souvenir shops (SouvenirShop.js, 2026-12-11). */
+#camp-screen .ss-top { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#camp-screen .ss-big { width: 96px; height: 96px; }
+#camp-screen .sv-grid button { position: relative; }
+#camp-screen .ss-n { position: absolute; right: 3px; bottom: 3px; font-size: 11px; line-height: 1; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; }
