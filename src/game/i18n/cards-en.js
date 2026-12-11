@@ -33,7 +33,7 @@ export default {
   zcLose: 'You lost. Try another deck!',
   zcDraw: 'A draw!',
   zcFound: 'Zombie Card found: {card}',
-  zcFoundNew: 'NEW Zombie Card: {card}! Play it at the camp card table.',
+  zcFoundNew: 'NEW Zombie Card: {card}! Play it in the Minigames tab.',
   zcName_shambler: 'Shambler',
   zcName_crawler: 'Crawler',
   zcName_bucket: 'Bucket Head',

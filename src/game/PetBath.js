@@ -24,8 +24,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { myPets, holderOf } from './PetTricks.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
-import { openCampBlock } from './CampJigsaw.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 
 export const MUD_PER_S = 0.06
 export const RAIN_PER_S = 0.012

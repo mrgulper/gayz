@@ -22,12 +22,11 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
 import { saveShopProgress } from './Game.js'
 import { constellations } from './NightSky.js'
 import { dirOf } from './LostPetPosters.js'
-import { openCampBlock } from './CampJigsaw.js'
 
 export const STAR_KEY = 'gayz-star-book'
 export const TELE_FOV = 28

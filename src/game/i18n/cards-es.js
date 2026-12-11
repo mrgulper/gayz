@@ -33,7 +33,7 @@ export default {
   zcLose: 'Perdiste. ¡Prueba otro mazo!',
   zcDraw: '¡Empate!',
   zcFound: 'Carta Zombi encontrada: {card}',
-  zcFoundNew: '¡NUEVA Carta Zombi: {card}! Juégala en la mesa de cartas del campamento.',
+  zcFoundNew: '¡NUEVA Carta Zombi: {card}! Juégala en la pestaña Minijuegos.',
   zcName_shambler: 'Tambaleante',
   zcName_crawler: 'Reptante',
   zcName_bucket: 'Cabeza de Cubo',

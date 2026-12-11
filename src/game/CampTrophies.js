@@ -243,3 +243,56 @@ export function findCampSpot(camp, wide, deep, avoid = [], near = null) {
   }
   return null
 }
+
+const STATION_GAP = 4.5 // blocks from a small station's middle
+
+// The free block furthest from every booth (moved here from the old Photo
+// Jigsaw table, CampJigsaw.js, when it left camp on 2026-12-11). Every free
+// block in camp (nothing solid head-high, a free block in front to stand
+// on, no NPC next to it, not inside a booth), scored by how far it is from
+// the nearest booth's edge; small stations (3 wide or less) must be `gap`
+// away so the Use prompts don't overlap. Faces its free side nearest the
+// camp's middle. -> spot or null.
+// `gap`: how far from a small station's middle (STATION_GAP unless a new
+// station squeezes in as a last try, CampJacks.js).
+export function openCampBlock(camp, avoid, gap = STATION_GAP) {
+  const zn = camp.zone
+  const s = camp.s
+  if (!zn) return null
+  const npcs = Object.values(zn.npcSpots || {}).filter(Boolean)
+  const free = (x, z) => {
+    for (let y = 0; y < 3; y++) if (s._solid(x, y, z)) return false
+    return !npcs.some(([nx, nz]) => Math.abs(nx - x) <= 1 && Math.abs(nz - z) <= 1)
+  }
+  const midX = (zn.x0 + zn.x1) / 2
+  const midZ = (zn.z0 + zn.z1) / 2
+  let best = null
+  for (let x = zn.x0 + 2; x <= zn.x1 - 2; x++) {
+    for (let z = zn.z0 + 2; z <= zn.z1 - 2; z++) {
+      if (!free(x, z)) continue
+      const cx = x + 0.5
+      const cz = z + 0.5
+      let score = Infinity
+      for (const o of avoid) {
+        const edge = Math.max(Math.abs(o.x - cx), Math.abs(o.z - cz)) - o.wide / 2
+        if (edge < 0.5) score = -1
+        if (o.wide <= 3 && Math.hypot(o.x - cx, o.z - cz) < gap) score = -1
+        if (score < 0) break
+        score = Math.min(score, edge)
+      }
+      if (score < 0) continue
+      // The side to stand on: free, the one nearest the camp's middle.
+      let face = null
+      for (const rot of [0, Math.PI / 2, Math.PI, -Math.PI / 2]) {
+        const fx = Math.round(Math.sin(rot))
+        const fz = Math.round(Math.cos(rot))
+        if (!free(x + fx, z + fz)) continue
+        const d = Math.hypot(x + fx - midX, z + fz - midZ)
+        if (!face || d < face.d) face = { rot, d }
+      }
+      if (!face) continue
+      if (!best || score > best.score) best = { score, x: cx - Math.sin(face.rot) * 0.5, z: cz - Math.cos(face.rot) * 0.5, rot: face.rot }
+    }
+  }
+  return best && { x: best.x, z: best.z, rot: best.rot }
+}

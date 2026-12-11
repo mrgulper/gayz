@@ -31,6 +31,18 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
   still real (Stickers button opens a sticker strip, tap = your spray).
   Plinko / Coin Pusher: best score only (no daily coin payout). Claw/Plinko:
   mouse over the machine aims, click/let go drops; Pusher the same on the bed.
+- Puzzles & cards (batch 4, own group `#minigame-puzzle-grid`): `MiniCards.js`,
+  `MiniJigsaw.js`, `MiniSlide.js`, old keys kept (`gayz-cards-v1`,
+  `gayz-photo-jigsaw`, `gayz-slidepuzzle-v1`). No coins (guesses, owner may
+  change): Zombie Cards win = a card only (rules/drops still `ZombieCards.js`,
+  cards still drop in runs); Jigsaw = best time per size; Sliding Puzzle =
+  fewest moves. Everything is tapped in 3D: bots, deck cards, lanes, photo
+  frames, size blocks (Custom = Rows / Columns blocks, tap counts up 2-8),
+  jigsaw pieces, sliding tiles. Tall phone screens get their own layout
+  (`portrait()` in MiniCards / MiniJigsaw; re-laid out when the screen turns).
+  Sliding Puzzle was an inventory item: gone from Shop, Crafting and
+  `ITEMS` (one still in a save is dropped on load; its 20 coins are not
+  refunded). `openCampBlock` moved to `CampTrophies.js`.
 - `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
   `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
@@ -46,7 +58,10 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 3. DONE 2026-12-11 - Claw Machine, Plinko, Coin Pusher (CampClaw.js,
    CampPlinko.js, CampCoinPusher.js deleted; Plaza booth's right spot now
    empty too, only Newspaper + Lost & Found left there).
-4. Zombie Cards, Photo Jigsaw, Sliding Puzzle.
+4. DONE 2026-12-11 - Zombie Cards, Photo Jigsaw, Sliding Puzzle (CampCards.js,
+   CampJigsaw.js, SlidingPuzzle.js deleted; the item's text keys
+   `invSlidePuzzle`, `campItem_slidePuzzle*`, `invTipSlidePuzzle`, `zcPrompt`,
+   `zcSign`, `jigPrompt`, `jigSign`, coin lines are unused now - tidy in 11).
 5. Ring Toss, Horseshoes, Hook a Duck.
 6. High Striker, Arm Wrestling, Wobble Tower.
 7. Marbles, Jacks, Spinning Tops.

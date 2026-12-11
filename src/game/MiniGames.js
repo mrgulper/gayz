@@ -3,7 +3,9 @@
 // time (plan: docs/notes/minigames.md): the board games (MiniBoards.js),
 // then Air Hockey, Darts and Pinball (MiniHockey.js, MiniDarts.js,
 // MiniPinball.js), then the Claw Machine, Plinko and Coin Pusher
-// (MiniClaw.js, MiniPlinko.js, MiniPusher.js). Each card opens its game on the 3D stage (MiniStage.js)
+// (MiniClaw.js, MiniPlinko.js, MiniPusher.js), then Zombie Cards, Photo
+// Jigsaw and the Sliding Puzzle (MiniCards.js, MiniJigsaw.js,
+// MiniSlide.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -15,6 +17,9 @@ import { makePinball, pinballCard } from './MiniPinball.js'
 import { makeClaw, clawCard } from './MiniClaw.js'
 import { makePlinko, plinkoCard } from './MiniPlinko.js'
 import { makePusher, pusherCard } from './MiniPusher.js'
+import { makeCards, cardsCard } from './MiniCards.js'
+import { makeJigsaw, jigsawCard } from './MiniJigsaw.js'
+import { makeSlide, slideCard } from './MiniSlide.js'
 
 let _game = null
 
@@ -26,6 +31,9 @@ const ARCADE = {
   claw: [() => makeClaw(_game), clawCard],
   plinko: [makePlinko, plinkoCard],
   pusher: [makePusher, pusherCard],
+  cards: [() => makeCards(), cardsCard],
+  jigsaw: [makeJigsaw, jigsawCard],
+  slide: [() => makeSlide(), slideCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]

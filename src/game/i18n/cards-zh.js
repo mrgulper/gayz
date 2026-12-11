@@ -33,7 +33,7 @@ export default {
   zcLose: '你输了。换个卡组试试！',
   zcDraw: '平局！',
   zcFound: '找到僵尸卡牌：{card}',
-  zcFoundNew: '新的僵尸卡牌：{card}！去营地的卡牌桌玩吧。',
+  zcFoundNew: '新的僵尸卡牌：{card}！去小游戏页面玩吧。',
   zcName_shambler: '蹒跚者',
   zcName_crawler: '爬行者',
   zcName_bucket: '铁桶头',

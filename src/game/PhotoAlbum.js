@@ -1,5 +1,5 @@
 // Your last Photo Mode pictures, kept on this device for the camp's Photo
-// Jigsaw table (CampJigsaw.js, 2026-11-29, ten-ideas batch 7; Gaymi's pick:
+// Jigsaw (MiniJigsaw.js in the Minigames tab; first a camp table, 2026-11-29, ten-ideas batch 7; Gaymi's pick:
 // "keep the last 6 photos").
 //
 // Photo Mode still downloads every picture as before; PlaySpectate.savePhoto

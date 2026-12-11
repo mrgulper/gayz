@@ -1890,56 +1890,6 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .mb-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .mb-picks button:disabled { opacity: 0.5; cursor: default; }
 #camp-screen .mb-note { min-height: 3.2em; text-align: center; }
-/* Zombie Cards (CampCards.js): one fixed size for every view (home, deck, duel), cards with a rarity edge. */
-#camp-screen.zc-screen { height: min(660px, calc(100vh - 24px)); }
-#camp-screen .zc-body { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 8px; }
-#camp-screen .zc-head { font-weight: 700; }
-#camp-screen .zc-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-#camp-screen .zc-bots { width: 100%; display: grid; gap: 6px; }
-#camp-screen .zc-bot { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 46px; padding: 6px 12px; font: inherit; color: inherit; cursor: pointer; border-radius: 10px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); text-align: left; }
-#camp-screen .zc-bot span { font-size: 12px; opacity: 0.8; }
-#camp-screen .zc-rules { font-size: 12px; }
-#camp-screen .zc-note { font-weight: 700; color: #ffd23f; }
-#camp-screen .zc-card { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; width: 100%; min-width: 0; padding: 4px 2px 3px; font: inherit; font-size: 10px; line-height: 1.2; color: inherit; cursor: pointer; border-radius: 8px; background: rgba(255, 255, 255, 0.07); border: 2px solid var(--zc-rarity); box-sizing: border-box; }
-#camp-screen .zc-card img { width: 34px; height: 34px; image-rendering: pixelated; }
-#camp-screen .zc-card .zc-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 700; }
-#camp-screen .zc-card .zc-stats { display: flex; gap: 4px; white-space: nowrap; }
-#camp-screen .zc-atk, #camp-screen .zc-life { min-width: 16px; height: 16px; padding: 0 3px; box-sizing: border-box; font-size: 10px; line-height: 16px; text-align: center; color: #fff; border-radius: 4px; background: #c8423a; }
-#camp-screen .zc-life { background: #3a9a4a; border-radius: 50%; }
-#camp-screen .zc-skill { padding: 0 5px; font-size: 9px; font-weight: 700; line-height: 14px; color: #16110a; border-radius: 999px; background: #d8d0b8; }
-#camp-screen .zc-skill-tank { background: #a8b4c0; }
-#camp-screen .zc-skill-fast { background: #ffe14a; }
-#camp-screen .zc-skill-boom { background: #ff9a40; }
-#camp-screen .zc-skill-heal { background: #8ae08a; }
-#camp-screen .zc-skill-leap { background: #9ac8ff; }
-#camp-screen .zc-skills { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
-#camp-screen .zc-skills .zc-skill { font-size: 11px; line-height: 18px; }
-#camp-screen .zc-card .zc-cost { position: absolute; left: 2px; top: 2px; width: 16px; height: 16px; font-style: normal; font-weight: 700; line-height: 16px; color: #16110a; background: #6fd0ff; border-radius: 50%; }
-#camp-screen .zc-card .zc-count { font-size: 10px; color: #ffd23f; }
-#camp-screen .zc-card.off { cursor: default; opacity: 0.4; }
-#camp-screen .zc-card.off img { filter: brightness(0); }
-#camp-screen .zc-card.picked { box-shadow: 0 0 0 3px #ffd23f; transform: translateY(-4px); }
-#camp-screen .zc-card.dear { opacity: 0.55; }
-#camp-screen .zc-card.fresh { box-shadow: 0 0 0 2px #5fd35f; }
-#camp-screen .zc-strip, #camp-screen .zc-hand { width: 100%; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
-#camp-screen .zc-strip { grid-template-columns: repeat(8, 1fr); }
-#camp-screen .zc-strip .zc-card img { width: 24px; height: 24px; }
-#camp-screen .zc-strip .zc-card .zc-stats { display: none; }
-#camp-screen .zc-empty { min-height: 56px; border: 2px dashed rgba(255, 255, 255, 0.2); border-radius: 8px; }
-#camp-screen .zc-book { width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
-#camp-screen .zc-board { width: 100%; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-#camp-screen .zc-slot { position: relative; min-height: 84px; display: flex; align-items: stretch; border-radius: 10px; background: rgba(255, 255, 255, 0.04); }
-#camp-screen .zc-slot-them { background: rgba(255, 80, 80, 0.08); }
-#camp-screen .zc-lane { width: 100%; font: inherit; font-size: 22px; color: inherit; background: transparent; border: 2px dashed rgba(255, 255, 255, 0.22); border-radius: 10px; cursor: pointer; }
-#camp-screen .zc-lane.ready { border-color: #ffd23f; }
-#camp-screen .zc-pop { position: absolute; right: 4px; top: 2px; font-style: normal; font-weight: 800; color: #ff5a5a; text-shadow: 0 0 3px #000; animation: zc-pop 1.2s ease-out forwards; pointer-events: none; }
-@keyframes zc-pop { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(-14px); } }
-#camp-screen .zc-hp { position: relative; width: 100%; display: flex; align-items: center; gap: 8px; font-size: 13px; }
-#camp-screen .zc-hp-track { flex: 1; height: 10px; overflow: hidden; border-radius: 999px; background: rgba(255, 255, 255, 0.12); }
-#camp-screen .zc-hp-track i { display: block; height: 100%; background: #5fd35f; }
-#camp-screen .zc-hp-them .zc-hp-track i { background: #ff6a5a; }
-#camp-screen .zc-hp .zc-pop { position: static; }
-@media (max-width: 480px) { #camp-screen .zc-book { grid-template-columns: repeat(4, 1fr); } #camp-screen .zc-strip { grid-template-columns: repeat(4, 1fr); } }
 #camp-screen .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(360px, calc(100vw - 52px)); aspect-ratio: 1; border: 2px solid #3a2a18; }
 #camp-screen .chess-sq { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font-size: min(32px, 8vw); line-height: 1; cursor: pointer; }
 #camp-screen .chess-sq.light { background: #eed9b0; }
@@ -1960,12 +1910,8 @@ body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-btn { color: var(--biome-surface); background: var(--biome-accent); }
-html.ui-theme-biome #camp-screen .zc-bot, html.ui-theme-biome #camp-screen .zc-lane { border-color: var(--biome-edge); }
-html.ui-theme-biome #camp-screen .zc-note { color: var(--biome-accent); }
 html.ui-theme-clean #camp-screen { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); background: var(--clean-bg); }
-html.ui-theme-clean #camp-screen .zc-bot, html.ui-theme-clean #camp-screen .zc-lane { border-color: var(--clean-bg); }
-html.ui-theme-clean #camp-screen .zc-note { color: inherit; }
 
 /* Zombie Bingo's card (ZombieBingo.js) and the Zombie Diner's stove
    (ZombieDiner.js): drawn in the screen's own text colour, so they follow
@@ -1975,28 +1921,6 @@ html.ui-theme-clean #camp-screen .zc-note { color: inherit; }
 #camp-screen .bingo-cell { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 4px; box-sizing: border-box; font-size: 12px; line-height: 1.2; text-align: center; border: 1px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 8px; overflow-wrap: anywhere; }
 #camp-screen .bingo-cell.done { background: color-mix(in srgb, currentColor 22%, transparent); font-weight: 700; }
 #camp-screen .bingo-cell.done::after { content: '✓'; position: absolute; top: 1px; right: 5px; font-size: 13px; font-weight: 900; }
-/* Photo Jigsaw table (CampJigsaw.js, 2026-11-29). Borders use currentColor so every theme fits. */
-#camp-screen .jig-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 6px; width: 100%; }
-#camp-screen .jig-photo { position: relative; padding: 0; aspect-ratio: 16 / 10; overflow: hidden; background: rgba(0, 0, 0, 0.25); border: 2px solid color-mix(in srgb, currentColor 30%, transparent); border-radius: 8px; cursor: pointer; }
-#camp-screen .jig-photo img { display: block; width: 100%; height: 100%; object-fit: cover; }
-#camp-screen .jig-photo span { position: absolute; left: 0; right: 0; bottom: 0; padding: 2px 0; font: inherit; font-size: 11px; font-weight: 700; color: #fff; background: rgba(0, 0, 0, 0.55); }
-#camp-screen .jig-photo[aria-checked="true"], #camp-screen .jig-size[aria-checked="true"] { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
-#camp-screen .jig-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; width: 100%; }
-#camp-screen .jig-size { min-height: 36px; padding: 4px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; }
-#camp-screen .jig-custom { display: flex; gap: 12px; justify-content: center; }
-#camp-screen .jig-custom[hidden] { display: none; }
-#camp-screen .jig-custom label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
-#camp-screen .jig-custom select { min-height: 32px; padding: 2px 10px; font: inherit; color: inherit; background: rgba(0, 0, 0, 0.2); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; }
-#camp-screen .jig-board { position: relative; display: grid; gap: 1px; max-width: 100%; background: rgba(0, 0, 0, 0.45); border: 2px solid color-mix(in srgb, currentColor 40%, transparent); border-radius: 6px; overflow: hidden; touch-action: manipulation; }
-#camp-screen .jig-piece { min-width: 0; min-height: 0; padding: 0; border: 0; background-repeat: no-repeat; cursor: pointer; }
-#camp-screen .jig-piece.sel { box-shadow: inset 0 0 0 3px #ffd23f; filter: brightness(1.15); }
-#camp-screen .jig-piece.ok { box-shadow: inset 0 0 0 2px rgba(95, 211, 95, 0.75); cursor: default; }
-#camp-screen .jig-board.done { gap: 0; }
-#camp-screen .jig-board.done .jig-piece { box-shadow: none; }
-#camp-screen .jig-whole { position: absolute; inset: 0; background-size: 100% 100%; opacity: 0; pointer-events: none; transition: opacity 0.12s; }
-#camp-screen .jig-board.peek .jig-whole { opacity: 1; }
-#camp-screen .jig-btns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
-#camp-screen .jig-peek { touch-action: none; user-select: none; -webkit-user-select: none; }
 /* Song Maker (CampJukebox.js, 2026-11-30): songs, options, the beat grid. */
 #camp-screen .sm-body { align-items: stretch; }
 #camp-screen .sm-songs, #camp-screen .sm-row, #camp-screen .sm-btns, #camp-screen .sm-uses { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; }
@@ -2768,9 +2692,6 @@ body.play-photo #hotair-hud { display: none !important; }
 /* Cotton Candy (CampCottonCandy.js, 2026-12-06): the bowl and a hold-to-spin button. */
 #camp-screen .candy-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: grab; touch-action: none; }
 #camp-screen .candy-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
-/* Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): the tiles and a New button. */
-#camp-screen .slide-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 340; cursor: pointer; touch-action: none; }
-#camp-screen .slide-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 /* Spirograph (CampSpirograph.js, 2026-12-06): paper, pen pickers (each with Custom), Turn / Clear / Keep. */
 #camp-screen .spiro-canvas { width: 320px; max-width: 80vw; max-height: 42vh; aspect-ratio: 1; border-radius: 12px; cursor: grab; touch-action: none; }
 #camp-screen .spiro-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }

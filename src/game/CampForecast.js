@@ -22,9 +22,8 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
-import { openCampBlock } from './CampJigsaw.js'
 import { WEATHER_WIND, CYCLE_SECONDS } from './BuildSky.js'
 
 const USE_R = 3
