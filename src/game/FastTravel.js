@@ -14,7 +14,9 @@ import { sampleLand } from './OpenWorld.js'
 import { HEAVEN_FLOOR } from './HeavenRealm.js'
 
 export const TRAVEL_BASE = 5
-export const TRAVEL_PER_BLOCKS = 250
+// 1000 since the World Map got 4x bigger (2026-12-11; was 250) - same price
+// for the same real distance.
+export const TRAVEL_PER_BLOCKS = 1000
 export const TRAVEL_MOST = 60
 export const TRAVEL_WAIT_S = 120
 const LOWEST = -80

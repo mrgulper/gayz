@@ -14,6 +14,7 @@
 // one fog together (addKeys / shareState, sent by PlayNet).
 import { countryAt } from './EarthPlaces.js'
 import { COUNTRY_W, COUNTRY_H } from './EarthCountries.js'
+import { EARTH_DEG } from './EarthGrid.js'
 
 const CELL = 16
 const BIG = 16 // small cells per side of a big one (256 blocks)
@@ -25,15 +26,17 @@ const CLIMB_PER = 9
 const CLIMB_MOST = 10
 // v1 kept every cell as a number in a list; v2 (2026-11-09) keeps them
 // sorted, as gaps written in base 36 - about 2 letters a cell instead of 9,
-// so far more fits. v1 is still read once if there's no v2 yet (and left
+// so far more fits. (v1/v2 are no longer read - see v3 below; they're left
 // alone).
-const OLD_KEY = 'gayz-world-explored-v1'
-const KEY = 'gayz-world-explored-v2'
+// v3 (2026-12-11): the World Map got 4x bigger (EARTH_DEG 480), so older
+// saves point at the wrong spots - they're not read (start fresh).
+const KEY = 'gayz-world-explored-v3'
 const MAX_CELLS = 120000 // about 300 KB stored; past it nothing new is kept
 const SAVE_AFTER_S = 5
-const OFF = 4096
-const ROW = 8192
-const EARTH_DEG = 120 // blocks per degree (EarthGrid.js)
+// Cell numbers run -OFF..OFF on each side (the 4x Earth is ~10,800 cells
+// wide, so 16384 leaves room).
+const OFF = 16384
+const ROW = 32768
 // The whole Earth in cells (the flat map: 360 x 180 degrees).
 const EARTH_CELLS = ((360 * EARTH_DEG) / CELL) * ((180 * EARTH_DEG) / CELL)
 // One country-grid square (half a degree) in cells.
@@ -132,10 +135,6 @@ class Explored {
     try {
       const raw = JSON.parse(localStorage.getItem(KEY) || 'null')
       if (raw && typeof raw.d === 'string') list = unpackKeys(raw.d)
-      else {
-        const old = JSON.parse(localStorage.getItem(OLD_KEY) || 'null')
-        if (old && Array.isArray(old.c)) list = old.c
-      }
     } catch {
       list = []
     }
@@ -240,7 +239,7 @@ class Explored {
     this._dirty = false
     try {
       const keys = Float64Array.from(this.cells).sort()
-      localStorage.setItem(KEY, JSON.stringify({ v: 2, d: packKeys(keys) }))
+      localStorage.setItem(KEY, JSON.stringify({ v: 3, d: packKeys(keys) }))
     } catch {
       // Storage full or blocked: the fog still works for this visit.
     }
