@@ -5,7 +5,9 @@
 // z = -lat * DEG.
 import { EARTH_W, EARTH_H, EARTH_BIOMES, EARTH_RLE } from './EarthMapData.js'
 
-export const EARTH_DEG = 120
+// 480 since 2026-12-11 (was 120; Gaymi: "even sizing of the map" - 4x
+// bigger, 1 block ~ 230 m, so countries feel closer to real size).
+export const EARTH_DEG = 480
 // Grid cells per degree (2: half-degree cells since 2026-10-24).
 const RES = EARTH_W / 360
 export const WATER_BIOMES = new Set(['ocean', 'deepOcean', 'frozenOcean', 'warmOcean', 'river'])

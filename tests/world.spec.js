@@ -439,9 +439,10 @@ test('spawn map, endless world, pyramids, underground cities and the top bar', a
     out.atlas = [atlas, tm._mapEl.classList.contains('atlas')]
     tm.cycleMap()
     // A pyramid in Egypt's desert (World Map pyramids are only where real
-    // ones are - Egypt is about x 3000..4200, z -2640..-3780).
+    // ones are - Egypt is about x 12000..16800, z -10560..-15120 since the
+    // map got 4x bigger on 2026-12-11; plan cells are ~80 blocks).
     let pyramid = null
-    for (let gx = 36; gx < 54 && !pyramid; gx++) for (let gz = -48; gz < -32 && !pyramid; gz++) {
+    for (let gx = 150; gx < 210 && !pyramid; gx++) for (let gz = -190; gz < -130 && !pyramid; gz++) {
       const pl = bm.world._plan(gx, gz)
       if (pl?.kind === 'pyramid') pyramid = pl
     }
@@ -622,10 +623,10 @@ test('inventory, editor block storage, city towns and lost zombies', async ({ pa
 test('World Map mode follows the real Earth; Classic skips the map', async ({ page }) => {
   const { setEarthWorld, sampleLand } = await import('../src/game/OpenWorld.js')
   setEarthWorld(true)
-  const sea = (lat, lon) => sampleLand(Math.round(lon * 120), Math.round(-lat * 120)).h < -4
+  const sea = (lat, lon) => sampleLand(Math.round(lon * 480), Math.round(-lat * 480)).h < -4
   // Mid-Atlantic and mid-Pacific are sea; inland Africa, Brazil, Siberia are land.
   expect([sea(30, -40), sea(0, -150), sea(10, 20), sea(-10, -55), sea(62, 100)]).toEqual([true, true, false, false, false])
-  expect(['desert', 'badlands', 'savanna']).toContain(sampleLand(Math.round(25 * 120), Math.round(-23 * 120)).biome)
+  expect(['desert', 'badlands', 'savanna']).toContain(sampleLand(Math.round(25 * 480), Math.round(-23 * 480)).biome)
   setEarthWorld(false)
 
   await gotoAndWaitForGame(page)
@@ -829,7 +830,7 @@ test('the spawn map goes from a country to its provinces and cities', async ({ p
   const r = await page.evaluate(() => {
     const s = window.__game.buildMode.survival
     const p = s.bm.tryMode.pos
-    return { lat: Math.round(-p.z / 120), lon: Math.round(p.x / 120), town: !!s.bm.world._landmarks.find((l) => l.kind === 'town') }
+    return { lat: Math.round(-p.z / 480), lon: Math.round(p.x / 480), town: !!s.bm.world._landmarks.find((l) => l.kind === 'town') }
   })
   expect(r).toEqual({ lat: 44, lon: -79, town: true })
   // The map's label: country · province · city (EarthPlaces.placeNameAt).
@@ -864,11 +865,14 @@ test('the World Map mode has real land, no zombies and a block map at every zoom
   const r = await page.evaluate(async () => {
     const g = window.__game
     const s = g.buildMode.survival
-    const at = (lat, lon) => g.buildMode.world.landAt(Math.round(lon * 120), Math.round(-lat * 120))
+    const at = (lat, lon) => g.buildMode.world.landAt(Math.round(lon * 480), Math.round(-lat * 480))
     const steppe = at(48.68, 71.64)
     const everest = at(27.99, 86.93)
     const balkhash = at(46.5, 74.5)
-    const nile = at(24.09, 32.89)
+    // The Nile near Aswan: water somewhere within a few blocks (the river
+    // line is in degrees, so one exact spot moves when the map size does).
+    let nile = at(24.09, 32.89)
+    for (let dx = -8; dx <= 8 && !(nile.h < nile.w); dx++) nile = g.buildMode.world.landAt(Math.round(32.89 * 480) + dx, Math.round(-24.09 * 480))
     const p = s.bodyPos()
     const noZombies = s.zombies.length === 0 && s.wave === 0 && s._toSpawn === 0
     const hud = document.getElementById('build-play-wave-text').textContent
@@ -895,7 +899,7 @@ test('the World Map mode has real land, no zombies and a block map at every zoom
     })
     return {
       ahead,
-      lat: Math.round(-p.z / 120),
+      lat: Math.round(-p.z / 480),
       steppe: steppe.biome !== 'snowyPeaks' && steppe.biome !== 'snowyPlains' && steppe.h >= steppe.w,
       everest: everest.biome,
       balkhash: balkhash.h < balkhash.w,
@@ -1648,7 +1652,7 @@ test('real place names, real-place pyramids and towns sized to their country', a
     const [, top] = map._clientAt(89.9, 0)
     const [, bottom] = map._clientAt(-89.9, 0)
     const tm = window.__game.buildMode.tryMode
-    const name = tm._featureName(Math.floor(86.9 * 120), Math.floor(-27.98 * 120))
+    const name = tm._featureName(Math.floor(86.9 * 480), Math.floor(-27.98 * 480))
     const title = document.getElementById('build-place-title')
     return { fills: Math.abs(top - box.top) < 4 && Math.abs(bottom - box.bottom) < 4, name, title: title?.textContent, shown: title?.classList.contains('show') }
   })

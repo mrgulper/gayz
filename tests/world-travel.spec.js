@@ -28,7 +28,7 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
   await page.goto('/')
   await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
   await page.evaluate(() => {
-    for (const k of ['gayz-world-explored-v1', 'gayz-world-explored-v2', 'gayz-passport-v1', 'gayz-world-journal-v1']) localStorage.removeItem(k)
+    for (const k of ['gayz-world-explored-v1', 'gayz-world-explored-v3', 'gayz-passport-v1', 'gayz-world-journal-v2']) localStorage.removeItem(k)
     const g = window.__game
     g.settings.selectedGameMode = 'worldMap'
     g.playBtn.click()
@@ -83,8 +83,8 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
     out.bookClosed = !book.classList.contains('open')
 
     // Fast travel: to a cleared spot in France.
-    const tx = 2.4 * 120
-    const tz = -46.6 * 120
+    const tx = 2.4 * 480
+    const tz = -46.6 * 480
     out.unexplored = ft.travelInfo(s, tx, tz).why
     explored.visit(tx, tz, 0.1, 0)
     // The pin menu offers it.
@@ -100,8 +100,8 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
     out.landed = [Math.abs(tm.pos.x - tx) < 2, Math.abs(tm.pos.z - tz) < 2, s.coins === 100 - cost]
     out.wait = ft.travelInfo(s, tx + 10, tz).why
     s._travelAt = -1e9
-    const sx = -20 * 120
-    const sz = -40 * 120
+    const sx = -20 * 480
+    const sz = -40 * 480
     explored.visit(sx, sz, 0.1, 0)
     out.sea = ft.travelInfo(s, sx, sz).why
 
@@ -113,7 +113,7 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
       tm._drawMap(performance.now() + 20000 + i * 1000)
     }
     const spot = tm._globe?.pick(0.5, 0.5)
-    out.globe = spot ? [Math.abs(spot.lat - -tm.pos.z / 120) < 2, Math.abs(spot.lon - tm.pos.x / 120) < 2] : null
+    out.globe = spot ? [Math.abs(spot.lat - -tm.pos.z / 480) < 2, Math.abs(spot.lon - tm.pos.x / 480) < 2] : null
     out.offGlobe = tm._globe?.pick(0.01, 0.01)
     tm._mapMode = 0
     tm._applyMapMode()
@@ -141,17 +141,17 @@ test('world travel: passport, counter, climbing, fast travel, journal, fog shari
     const p1again = explored.shareState(1200)
     const p2 = explored.shareState(1600)
     out.share = [!!p1 && p1 === p1again, !!p2 && p2.n === p1.n + 1]
-    const far = [-120 * 120, 30 * 120]
-    const key = (cx, cz) => (cx + 4096) * 8192 + (cz + 4096)
+    const far = [-120 * 480, 30 * 480]
+    const key = (cx, cz) => (cx + 16384) * 32768 + (cz + 16384)
     explored.addKeys([key(Math.floor(far[0] / 16), Math.floor(far[1] / 16))])
     out.added = explored.seenAt(far[0], far[1])
-    explored.visitOther('p9', 100 * 120, 0, -10 * 120)
-    out.other = explored.seenAt(100 * 120, -10 * 120)
+    explored.visitOther('p9', 100 * 480, 0, -10 * 480)
+    out.other = explored.seenAt(100 * 480, -10 * 480)
 
     // Saved: the passport now, the journal and fog a few seconds later.
     journal.save()
     explored.save()
-    out.saved = [!!JSON.parse(localStorage.getItem('gayz-passport-v1') || '{}').s?.Spain, (JSON.parse(localStorage.getItem('gayz-world-journal-v1') || '{}').t || '').length > 0, (JSON.parse(localStorage.getItem('gayz-world-explored-v2') || '{}').d || '').length > 0]
+    out.saved = [!!JSON.parse(localStorage.getItem('gayz-passport-v1') || '{}').s?.Spain, (JSON.parse(localStorage.getItem('gayz-world-journal-v2') || '{}').t || '').length > 0, (JSON.parse(localStorage.getItem('gayz-world-explored-v3') || '{}').d || '').length > 0]
 
     // Dying leaves a skull.
     s.health = 0
@@ -228,7 +228,7 @@ test('world travel: a friend on the server clears my fog and gets mine', async (
   await page.goto('/')
   await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
   await page.evaluate(() => {
-    localStorage.removeItem('gayz-world-explored-v2')
+    localStorage.removeItem('gayz-world-explored-v3')
     const call = async (name, body) => {
       const r = await window.__srv(name, body)
       if (r.err) throw Object.assign(new Error(r.err), { code: r.err })
@@ -250,9 +250,9 @@ test('world travel: a friend on the server clears my fog and gets mine', async (
   const serverId = Object.keys(db.root.servers || {})[0]
   const b = await joinServer(db, { serverId, nickname: 'Bo' })
   // A cell far away that only Bo has seen, and Bo standing somewhere else.
-  const cell = (x, z) => (Math.floor(x / 16) + 4096) * 8192 + (Math.floor(z / 16) + 4096)
-  const seenByBo = [60 * 120, -20 * 120]
-  const boAt = [-60 * 120, -10 * 120]
+  const cell = (x, z) => (Math.floor(x / 16) + 16384) * 32768 + (Math.floor(z / 16) + 16384)
+  const seenByBo = [60 * 480, -20 * 480]
+  const boAt = [-60 * 480, -10 * 480]
   await syncServer(db, { ...b, state: { x: boAt[0], y: 0, z: boAt[1], fog: { n: 1, c: cell(...seenByBo).toString(36) } } })
   const r = await page.evaluate(async ([seenByBo, boAt]) => {
     const s = window.__game.buildMode.survival

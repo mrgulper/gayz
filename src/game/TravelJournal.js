@@ -11,7 +11,8 @@
 // - Skull: where you died. Chest: where you opened a Loot Chest.
 // Kept on this device (localStorage), saved a few seconds after a change,
 // never every frame. The oldest go first past the caps.
-const KEY = 'gayz-world-journal-v1'
+// v2 (2026-12-11): the World Map got 4x bigger - v1 trails are not read.
+const KEY = 'gayz-world-journal-v2'
 const TRAIL_STEP = 12
 const MAX_TRAIL = 6000
 const MAX_MARKS = 60
