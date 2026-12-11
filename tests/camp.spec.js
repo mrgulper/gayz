@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 60 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 61 : 60)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07; +1 Pocket Orrery, 2026-12-11).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 62 : 61)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -5492,4 +5492,82 @@ test('Geode Table: squeezed in at camp, underground finds, crack pays, Gem Book,
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-11 eighteenth idea list #6: the Pocket Orrery item - the Sun and
+// planets at their real relative speeds; tap a planet for a fact.
+test('Pocket Orrery: shop + crafting, held + click opens it, real speeds, today, speed, tap a planet pays once', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    localStorage.removeItem('gayz-orrery-v1')
+    const g = window.__game
+    const s = g.buildMode.survival
+    const inv = s.inv
+    const out = {}
+    out.recipe = inv.crafting.shown().some((x) => x.id === 'orrery')
+    s.coins = 500
+    const had = inv.has('orrery')
+    s.shop._act('buy', 'orrery')
+    out.bought = !had && inv.has('orrery') && s.coins < 500
+    inv.active = inv.hotbar.findIndex((it) => it?.id === 'orrery')
+    if (inv.active < 0) {
+      inv.hotbar[0] = { kind: 'item', id: 'orrery', n: 1 }
+      inv.active = 0
+    }
+    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .orrery-canvas') && inv.has('orrery')
+    const L = s.orrery.lib
+    // Real relative speeds: after one Earth year Earth is back where it
+    // started, Mercury has gone round ~4.15 times.
+    const E = L.PLANETS[2]
+    const M = L.PLANETS[0]
+    out.earthYear = Math.abs(L.angleAt(E, 1000 + E.period) - L.angleAt(E, 1000)) < 1e-6
+    const mercuryLaps = E.period / M.period
+    out.mercury = mercuryLaps > 4.1 && mercuryLaps < 4.2
+    out.neptuneSlow = L.PLANETS[7].period / E.period > 160
+    // Today: Earth's mean longitude on 2026-12-11 (~ 80 degrees from J2000 + laps).
+    const o = L.newOrrery(Date.UTC(2026, 11, 11))
+    const deg = (L.angleAt(E, o.day) * 180) / Math.PI
+    out.today = deg > 70 && deg < 90
+    L.stepOrrery(o, L.SPEEDS[o.speed])
+    out.step = Math.abs(L.yearsPassed(o) - 1) < 0.01
+    const seen = new Set()
+    for (let i = 0; i < L.SPEEDS.length; i++) seen.add(L.nextSpeed(o))
+    out.speeds = seen.size === L.SPEEDS.length && o.speed === 0
+    L.toToday(o, Date.UTC(2026, 11, 11))
+    out.backToday = L.yearsPassed(o) === 0
+    const p = L.planetPos(4, o.day)
+    out.hit = L.planetAt(o.day, p.x + 3, p.y - 2)?.id === 'jupiter' && L.planetAt(o.day, 160, 160) === null
+    // The real pop-up: tap Jupiter (pays once), Speed button + Space, Today.
+    const G = s.orrery.last
+    G.draw()
+    const cv = document.querySelector('#camp-screen .orrery-canvas')
+    const box = cv.getBoundingClientRect()
+    const note = document.querySelector('#camp-screen .orrery-note')
+    const h0 = document.getElementById('camp-screen').getBoundingClientRect().height
+    const jp = L.planetPos(4, G.O.day)
+    const c0 = s.coins
+    cv.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, clientX: box.left + (jp.x / L.SIZE) * box.width, clientY: box.top + (jp.y / L.SIZE) * box.height }))
+    out.tapped = [G.O.sel, s.coins - c0, /Red Spot/.test(note.textContent), /Jupiter/.test(document.querySelector('#camp-screen .orrery-head').textContent)]
+    G.pick('jupiter')
+    out.once = s.coins - c0
+    out.sameSize = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().height - h0) < 1
+    out.saved = JSON.parse(localStorage.getItem('gayz-orrery-v1'))
+    const btn = document.querySelector('#camp-screen .orrery-row .camp-screen-btn')
+    const sp0 = G.O.speed
+    btn.click()
+    out.speedBtn = G.O.speed !== sp0 && /\d/.test(btn.textContent)
+    const sp1 = G.O.speed
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
+    out.space = G.O.speed !== sp1
+    G.step(2)
+    G.today()
+    out.todayBtn = L.yearsPassed(G.O) === 0
+    out.missing = [...document.querySelectorAll('#camp-screen p, #camp-screen b, #camp-screen button')].map((x) => x.textContent).filter((x) => /or[A-Z][a-zA-Z]*_|orSpeed|orYears/.test(x))
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen') && inv.has('orrery')
+    return out
+  })
+  expect(r).toMatchObject({ tapped: ['jupiter', 1, true, true], once: 1, saved: ['jupiter'], missing: [] })
+  expect(Object.fromEntries(Object.entries(r).filter(([k, v]) => v !== true && !['tapped', 'once', 'saved', 'missing'].includes(k)))).toEqual({})
 })

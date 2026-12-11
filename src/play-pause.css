@@ -2939,3 +2939,12 @@ body.where-am-i :is(#build-try-map, #build-place-title, #landmark-story, #map-pi
 #where-am-i-card b { font-size: 16px; color: rgb(var(--ui-gold-accent-rgb)); }
 html.ui-theme-clean #where-am-i-card { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #where-am-i-card b { color: inherit; }
+/* Pocket Orrery (PocketOrrery.js, 2026-12-11): the Sun and planets, a fixed
+   title + fact box (never grows or shrinks on a tap) and two buttons. */
+#camp-screen .orrery-canvas { width: 300px; max-width: 78vw; max-height: 40vh; aspect-ratio: 1; border-radius: 50%; cursor: pointer; touch-action: none; }
+#camp-screen .orrery-head { display: block; min-height: 1.4em; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: min(360px, 80vw); }
+#camp-screen .orrery-note { height: 4.4em; overflow: hidden; width: min(360px, 80vw); margin: 0; text-align: center; }
+#camp-screen .orrery-sub { min-height: 1.3em; margin: 0; opacity: 0.8; font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
+#camp-screen .orrery-scale { margin: 0; opacity: 0.6; font-size: 11px; text-align: center; }
+#camp-screen .orrery-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+#camp-screen .orrery-row .camp-screen-btn { min-width: 130px; min-height: 44px; font-variant-numeric: tabular-nums; }
