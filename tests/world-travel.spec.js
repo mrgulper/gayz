@@ -1390,8 +1390,10 @@ test('ocean currents: tap a current for its story, coins once each, all = Oceano
     q('.wh-oc-btn').click()
     out.on = [el.classList.contains('currenting'), getComputedStyle(q('.wh-slider')).display, q('.wt-ask').textContent, q('.wt-sub').textContent, q('.wh-oc-btn').textContent]
     // The arrows flow by themselves.
+    // (Up to 4 s: a real city nearby - Madrid - may be being built on a
+    // slow machine, Real World plan batch 3.)
     const t0 = ha.oc.t
-    await new Promise((res) => setTimeout(res, 400))
+    for (let i = 0; i < 20 && ha.oc.t <= t0; i++) await new Promise((res) => setTimeout(res, 200))
     out.flows = ha.oc.t > t0
     // Tap the Gulf Stream (a point on its line).
     const [px, py] = ha._screen({ lat: 35, lon: -74.5 })

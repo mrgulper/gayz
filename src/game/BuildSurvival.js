@@ -1356,7 +1356,7 @@ export class BuildSurvival {
     // (Never a second one: on the World Map a country's landmark that a real
     // city nearby already has in its plaza - the Eiffel Tower near Paris -
     // is left to that city.)
-    const own = (l) => l && isEarthWorld() && CITIES.some((c) => c.landmark === l.kind && Math.hypot(c.lat - pick.lat, c.lon - pick.lon) < 3)
+    const own = (l) => l && isEarthWorld() && CITIES.some((c) => c.landmark === l.kind && Math.hypot(c.lat - pick.lat, c.lon - pick.lon) < 1.5)
     const lm = city ? (city.landmark ? Object.values(LANDMARKS).find((l) => l.kind === city.landmark) : null) : own(LANDMARKS[pick.country]) ? null : LANDMARKS[pick.country]
     let landmark = null
     let town = null
