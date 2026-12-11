@@ -43,6 +43,16 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
   Sliding Puzzle was an inventory item: gone from Shop, Crafting and
   `ITEMS` (one still in a save is dropped on load; its 20 coins are not
   refunded). `openCampBlock` moved to `CampTrophies.js`.
+- Fairground (batch 5, own group `#minigame-fair-grid`): `MiniRingToss.js`,
+  `MiniShoes.js`, `MiniDuck.js`, old keys kept (`gayz-ringtoss-v1` best,
+  `gayz-horseshoes-v1` wins, `gayz-hookduck-v1` best). Same rules, no coins
+  (no daily payout, no Ring Toss "goal"). Ring Toss: mouse over the bottles
+  aims, click/let go throws (flick-back dropped). Horseshoes: tap anywhere on
+  the table (invisible pickable pad) = lock aim / power. Hook a Duck: mouse
+  over the water aims, a press on the water drops; tipped ducks show their
+  number as a sprite above them.
+- Enter: ChatUI's capture-phase "Enter opens chat" skips while `#mini-stage`
+  is open, so games get Enter (it was eaten before - Darts too).
 - `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
   `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
@@ -62,7 +72,10 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    CampJigsaw.js, SlidingPuzzle.js deleted; the item's text keys
    `invSlidePuzzle`, `campItem_slidePuzzle*`, `invTipSlidePuzzle`, `zcPrompt`,
    `zcSign`, `jigPrompt`, `jigSign`, coin lines are unused now - tidy in 11).
-5. Ring Toss, Horseshoes, Hook a Duck.
+5. DONE 2026-12-11 - Ring Toss, Horseshoes, Hook a Duck (CampRingToss.js,
+   CampHorseshoes.js, CampHookDuck.js deleted; their camp text keys
+   `rtSign`, `rtPrompt`, `rtWin*`, `rtDone`, `hsSign`, `hsPrompt`, `hsWin*`,
+   `duckSign`, `duckPrompt`, `duckWin*` are unused now - tidy in 11).
 6. High Striker, Arm Wrestling, Wobble Tower.
 7. Marbles, Jacks, Spinning Tops.
 8. Juggling, Hopscotch, Cotton Candy.

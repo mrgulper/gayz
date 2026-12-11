@@ -54,4 +54,9 @@ export default {
   mgZcPickBot: "Tap a zombie to duel it. Win a card each time!",
   mgZcCard: "Cards: {k}/{all}",
   mgZcDeckHelp: "Tap a card at the back to add it, a deck card in front to take it out. Find more in Loot Chests, waves and duel wins.",
+  mgFair: "Fairground",
+  mgRtHelp: "Aim with the mouse over the bottles (or drag a finger, or arrow keys) · Click or let go to throw · Drag beside them to turn",
+  mgHsHelp: "Tap once to lock the swaying aim, tap again to set the power (or Space) · Drag to turn · Scroll or pinch to zoom",
+  mgHsWin: "You win with {n} points!",
+  mgDuckHelp: "Move over the water (or arrow keys) · Click or tap the water to drop the hook (or Space) · Drag beside the tub to turn",
 }
