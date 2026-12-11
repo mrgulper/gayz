@@ -1588,6 +1588,12 @@ export class OpenWorld {
     return plan ? plan.placeName || t(plan.nameKey || STRUCTURE_NAMES[plan.kind]) : ''
   }
 
+  // The town or city plan you stand in (Townsfolk.js), or null.
+  townAt(x, z) {
+    if (!this.active) return null
+    return this._plansOver(x, z, x, z).find((p) => p.kind === 'town') || null
+  }
+
   // Every place near (x, z): { kind, x, z } (tests, the minimap).
   placesNear(x, z, radius) {
     return this._plansOver(x - radius, z - radius, x + radius, z + radius).map((p) => ({ kind: p.kind, x: p.cx, z: p.cz }))

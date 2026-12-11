@@ -1918,3 +1918,77 @@ test('real big cities stand at their real spots, joined by highways', async ({ p
   expect(r.mapRoad).toBe(true)
   console.log('plan ms', r.planMs)
 })
+
+// Townspeople (Real World plan batch 4, 2026-12-11): locals walk a town's
+// streets in their country's clothes, and run and hide from zombies.
+test('townspeople walk the town in local clothes and hide from zombies', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(async () => {
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    const tf = bm.tryMode.worldTravel.townsfolk
+    const out = {}
+    const { outfitKind, outfitFor } = tf.outfits
+    out.kinds = ['France', 'Mexico', 'Peru', 'Saudi Arabia', 'India', 'Vietnam', 'Atlantis'].map(outfitKind)
+    out.keffiyeh = outfitFor('Saudi Arabia').hat.kind
+    s._spawnAt({ lat: 48.6, lon: 2.6, biome: 'forest', country: 'France', city: 'Melun' })
+    s._pickWeapon('rifle')
+    s._ownerClearZombies()
+    const me = s.bodyPos()
+    tf.clear()
+    for (let k = 0; k < 400; k++) tf.update(s, me, 'France', 0.05, bm.world)
+    out.inTown = !!tf.town && tf.town.placeName === 'Paris'
+    out.count = tf.list.length
+    out.max = tf.maxFor(tf.town)
+    out.inside = tf.list.every((p) => p.x >= tf.town.x0 && p.x <= tf.town.x1 && p.z >= tf.town.z0 && p.z <= tf.town.z1)
+    out.european = tf.list.every((p) => p.outfit.kind === 'european')
+    out.noTag = tf.list.every((p) => !p.person.group.children.some((c) => c.isSprite))
+    out.walking = tf.list.some((p) => p.walk > 0)
+    return out
+  })
+  expect(r).toMatchObject({ inTown: true, inside: true, european: true, noTag: true, walking: true, keffiyeh: 'keffiyeh' })
+  expect(r.kinds).toEqual(['european', 'mexico', 'andes', 'desert', 'southasian', 'seasian', 'modern'])
+  expect(r.count).toBe(r.max)
+  expect(r.max).toBeGreaterThan(5) // a big city: more than a village
+  // Bodies (and their clothes) load in.
+  await page.waitForFunction(() => window.__game.buildMode.tryMode.worldTravel.townsfolk.list.every((p) => p.body), null, { timeout: 20000 })
+  const h = await page.evaluate(() => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    const tf = bm.tryMode.worldTravel.townsfolk
+    const out = {}
+    const me = s.bodyPos()
+    // Clothes on: more meshes than a bare body.
+    out.dressed = tf.list.every((p) => p.body.children.length > 6)
+    // A zombie right by one of them: they run, then hide.
+    const p = tf.list[0]
+    s._ownerClearZombies()
+    const zb = s._extraZombie(p.x + 3, p.y, p.z)
+    out.zombie = !!zb
+    tf.update(s, me, 'France', 0.05, bm.world)
+    out.ran = p.mode
+    for (let k = 0; k < 300; k++) {
+      zb.x = p.x + 3
+      zb.z = p.z
+      tf.update(s, me, 'France', 0.05, bm.world)
+    }
+    out.hid = p.mode
+    out.armsUp = !p.limbs || p.limbs.armL.rotation.x < -2
+    // Zombies gone a while: back to walking.
+    s._ownerClearZombies()
+    for (let k = 0; k < 160; k++) tf.update(s, me, 'France', 0.05, bm.world)
+    out.calm = p.mode
+    // Leaving World Map: everyone goes.
+    const groups = tf.list.map((q) => q.person.group)
+    tf.clear()
+    out.cleared = tf.list.length === 0 && groups.every((g) => !g.parent)
+    return out
+  })
+  expect(h).toEqual({ dressed: true, zombie: true, ran: 'run', hid: 'hide', armsUp: true, calm: 'walk', cleared: true })
+})
