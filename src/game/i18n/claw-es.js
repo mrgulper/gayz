@@ -27,5 +27,5 @@ export default {
   clawSt_eyeball: 'Ojo',
   clawSt_pumpkin: 'Calabaza',
   cosmeticPlushZombie: 'Zombi de peluche',
-  cosmeticNeedClaw: 'Bloqueado: un premio raro de la máquina de garra del campamento',
+  cosmeticNeedClaw: "Bloqueado: un premio raro de la máquina de garra de Minijuegos",
 }

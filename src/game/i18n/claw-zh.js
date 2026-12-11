@@ -27,5 +27,5 @@ export default {
   clawSt_eyeball: '眼球',
   clawSt_pumpkin: '南瓜',
   cosmeticPlushZombie: '毛绒僵尸',
-  cosmeticNeedClaw: '未解锁:营地抓娃娃机的稀有奖品',
+  cosmeticNeedClaw: "未解锁:小游戏抓娃娃机的稀有奖品",
 }

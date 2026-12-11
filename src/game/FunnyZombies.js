@@ -96,7 +96,7 @@ const HAT_BOXES = {
     [1, 3, 1, 1.5, 0x8a5a2b, 2.4], [2.2, 1, 1, 3.4, 0x8a5a2b, 3.3], [1, 1.8, 1, 4.6, 0xa8743c, 4.2], [1, 1.4, 1, 4.4, 0xa8743c, 2.2],
     [8.4, 1, 1.2, 0.5, 0xd0202a], [1.2, 1.2, 1.2, 0.5, 0xf2c94c, 0, 0.9],
   ],
-  // The camp Claw Machine's rare prize (CampClaw.js) - players only: a
+  // The Minigames Claw Machine's rare prize (MiniClaw.js) - players only: a
   // little plush zombie head sitting on top, with a stitched mouth.
   plushZombie: [
     [5, 4.4, 5, 2.2, 0x6fc23a], [1.2, 1.2, 0.4, 2.8, 0x1a1a1a, -1.2, 2.5], [1.2, 1.2, 0.4, 2.8, 0x1a1a1a, 1.2, 2.5],

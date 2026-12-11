@@ -27,5 +27,5 @@ export default {
   clawSt_eyeball: 'आँख',
   clawSt_pumpkin: 'कद्दू',
   cosmeticPlushZombie: 'प्लश ज़ॉम्बी',
-  cosmeticNeedClaw: 'लॉक: कैंप की क्लॉ मशीन का दुर्लभ इनाम',
+  cosmeticNeedClaw: "लॉक: मिनीगेम्स की क्लॉ मशीन का दुर्लभ इनाम",
 }

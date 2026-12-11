@@ -60,9 +60,7 @@ import { CampTops } from './CampTops.js'
 import { CampWobble } from './CampWobble.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
-import { CampPlinko } from './CampPlinko.js'
 import { CampJuggling } from './CampJuggling.js'
-import { CampCoinPusher } from './CampCoinPusher.js'
 import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
@@ -244,12 +242,8 @@ export class BuildCamp {
     this.feeder = null
     this.swing?.dispose()
     this.swing = null
-    this.plinko?.dispose()
-    this.plinko = null
     this.juggle?.dispose()
     this.juggle = null
-    this.pusher?.dispose()
-    this.pusher = null
     this.jacks?.dispose()
     this.jacks = null
     this.candy?.dispose()
@@ -371,12 +365,8 @@ export class BuildCamp {
     if (this.feeder?.use()) return true
     // Tire Swing (CampTireSwing.js).
     if (this.swing?.use()) return true
-    // Plinko (CampPlinko.js).
-    if (this.plinko?.use()) return true
     // Juggling (CampJuggling.js).
     if (this.juggle?.use()) return true
-    // The Coin Pusher (CampCoinPusher.js).
-    if (this.pusher?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -554,18 +544,10 @@ export class BuildCamp {
       this.swing = new CampTireSwing(this)
       this.swing.build(taken)
       if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
-      // Plinko, an upright peg board on one free block (CampPlinko.js, 2026-12-05).
-      this.plinko = new CampPlinko(this)
-      this.plinko.build(taken)
-      if (this.plinko.spot) taken.push({ ...this.plinko.spot, wide: 1 })
       // The Juggling stand, on one free block (CampJuggling.js, 2026-12-05).
       this.juggle = new CampJuggling(this)
       this.juggle.build(taken)
       if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
-      // The Coin Pusher arcade, on one free block (CampCoinPusher.js, 2026-12-05).
-      this.pusher = new CampCoinPusher(this)
-      this.pusher.build(taken)
-      if (this.pusher.spot) taken.push({ ...this.pusher.spot, wide: 1 })
       // The Jacks rug, on one free block (CampJacks.js, 2026-12-05).
       this.jacks = new CampJacks(this)
       this.jacks.build(taken)
@@ -633,9 +615,7 @@ export class BuildCamp {
     this.wobble?.update(dt)
     this.feeder?.update(dt)
     this.swing?.update(dt)
-    this.plinko?.update(dt)
     this.juggle?.update(dt)
-    this.pusher?.update(dt)
     this.jacks?.update(dt)
     this.candy?.update(dt)
     if (this.boats?.riding) {
@@ -844,32 +824,12 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // The Coin Pusher: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.pusher?.near()) {
-      const key = `cp${this.pusher.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.pusher.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
     // Juggling: its own prompt (with your best).
     if (!this.s.shop?.panelOpen && this.juggle?.near()) {
       const key = `jg${this.juggle.prompt()}`
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.juggle.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Plinko: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.plinko?.near()) {
-      const key = `plk${this.plinko.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.plinko.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

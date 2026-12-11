@@ -23,6 +23,14 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
   drag on it moves paddle, drag off it turns. Darts: hover aims, click/let go
   throws, drag beside board turns. Pinball: press left/right half = flippers
   (view can't turn, zoom only).
+- Prize games (batch 3): `MiniClaw.js`, `MiniPlinko.js`, `MiniPusher.js` - same
+  rules as at camp, old keys kept (`gayz-claw-v1`, `gayz-plinko-v1`,
+  `gayz-pusher-v1`). No coins, so (guesses, owner may change): Claw = 3 prize
+  tries a day, then "Play for fun" (nothing kept); the coin capsule is now a
+  gold capsule, only counted (`g` in the key); stickers + Plush Zombie hat
+  still real (Stickers button opens a sticker strip, tap = your spray).
+  Plinko / Coin Pusher: best score only (no daily coin payout). Claw/Plinko:
+  mouse over the machine aims, click/let go drops; Pusher the same on the bed.
 - `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
   `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
@@ -35,7 +43,9 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 1. DONE 2026-12-11 - tab + 3D stage + Chess, Checkers, Connect Four, Tic-Tac-Toe.
 2. DONE 2026-12-11 - Air Hockey, Darts, Pinball (CampArcade.js, CampAirHockey.js,
    CampDarts.js deleted; Plaza booth's middle spot now empty).
-3. Claw Machine, Plinko, Coin Pusher.
+3. DONE 2026-12-11 - Claw Machine, Plinko, Coin Pusher (CampClaw.js,
+   CampPlinko.js, CampCoinPusher.js deleted; Plaza booth's right spot now
+   empty too, only Newspaper + Lost & Found left there).
 4. Zombie Cards, Photo Jigsaw, Sliding Puzzle.
 5. Ring Toss, Horseshoes, Hook a Duck.
 6. High Striker, Arm Wrestling, Wobble Tower.
