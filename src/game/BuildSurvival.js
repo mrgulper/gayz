@@ -1345,7 +1345,7 @@ export class BuildSurvival {
     // walk north.
     // A city from the spawn map that isn't one of CITIES gets a town in the
     // look of its part of the world (no landmark).
-    const city = pick.city && (CITIES.find((c) => c.name === pick.city) || { name: pick.city, lat: pick.lat, lon: pick.lon, style: townStyleFor(townStyleAt(pick.lat, pick.lon, pick.biome), pick.country) })
+    const city = pick.city && (CITIES.find((c) => c.name === pick.city) || { name: pick.city, lat: pick.lat, lon: pick.lon, style: townStyleFor(townStyleAt(pick.lat, pick.lon, pick.biome, pick.country), pick.country) })
     const lm = city ? (city.landmark ? Object.values(LANDMARKS).find((l) => l.kind === city.landmark) : null) : LANDMARKS[pick.country]
     let landmark = null
     let town = null

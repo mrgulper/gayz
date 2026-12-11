@@ -26,6 +26,7 @@
 import { t } from './i18n.js'
 import { inCityShape, cityEdgeDistance } from './CityShape.js'
 import { planStructure, planLandmark, planTown, STRUCT_GRID, STRUCTURE_NAMES } from './WorldStructures.js'
+import { townTall } from './Towns.js'
 import { EARTH_DEG, earthBiome, earthLandAmount, WATER_BIOMES } from './EarthGrid.js'
 import { countryAt } from './EarthPlaces.js'
 import { loadEarthTerrain, earthTerrainReady, earthHeight, earthLakeAt, earthLakeNear, earthRiverNear } from './EarthTerrain.js'
@@ -1338,7 +1339,7 @@ export class OpenWorld {
 
   // A real city's block town (Towns.js), the same way. name: shown as is.
   addTown(style, x, z, plazaR, cityName) {
-    const plan = this._addPlan(planTown(style, Math.round(x), Math.round(z), plazaR, (Math.imul(Math.round(x), 73856093) ^ Math.round(z)) >>> 0, { land: sampleLand, chunk: CHUNK }), null)
+    const plan = this._addPlan(planTown(style, Math.round(x), Math.round(z), plazaR, (Math.imul(Math.round(x), 73856093) ^ Math.round(z)) >>> 0, { land: sampleLand, chunk: CHUNK, tall: townTall(cityName, style) }), null)
     if (plan) plan.placeName = cityName
     return plan
   }

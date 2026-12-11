@@ -81,6 +81,14 @@ const WALLS = {
   desert: ['smoothsandstone', 'sandstone', 'cutsandstone'],
   latin: ['yellowconcrete', 'pinkconcrete', 'lightblueconcrete', 'orangeconcrete', 'whiteconcrete'],
   rural: ['brick', 'terracotta', 'oakplanks', 'whiteterracotta'],
+  american: ['oakplanks', 'birchplanks', 'whiteconcrete', 'brick'],
+  nordic: ['redterracotta', 'yellowterracotta', 'whiteterracotta'],
+  mediterranean: ['plaster', 'whiteconcrete', 'smoothsandstone'],
+  eastern: ['lightgrayconcrete', 'plaster', 'yellowterracotta', 'sprucelog'],
+  chinese: ['stonebricks', 'whiteconcrete', 'plaster'],
+  seasian: ['yellowconcrete', 'lightblueconcrete', 'jungleplanks', 'whiteconcrete'],
+  southasian: ['pinkterracotta', 'yellowconcrete', 'orangeterracotta', 'whiteconcrete'],
+  african: ['mudbricks', 'packedmud', 'plaster'],
 }
 const ROOFS = {
   modern: ['smoothstone', 'grayconcrete'],
@@ -89,6 +97,14 @@ const ROOFS = {
   desert: ['smoothsandstone', 'cutsandstone'],
   latin: ['terracotta', 'redterracotta'],
   rural: ['thatch', 'iron', 'oakplanks'],
+  american: ['roofshingles', 'slateshingles'],
+  nordic: ['slateshingles', 'blackconcrete'],
+  mediterranean: ['redterracotta', 'terracotta'],
+  eastern: ['oxidizedcopper', 'grayconcrete'],
+  chinese: ['deepslatetiles', 'blackconcrete'],
+  seasian: ['thatch', 'whiteconcrete', 'redterracotta'],
+  southasian: ['lightgrayconcrete', 'terracotta'],
+  african: ['thatch', 'iron'],
 }
 const TRIMS = ['stonebricks', 'smoothstone', 'oaklog', 'darkoaklog', 'sprucelog', 'cobblestone']
 const AWNINGS = [['redwool', 'whitewool'], ['bluewool', 'whitewool'], ['greenwool', 'yellowwool'], ['purplewool', 'lightbluewool']]

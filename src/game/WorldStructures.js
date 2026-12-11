@@ -25,7 +25,7 @@ const VILLAGE_BIOMES = new Set(['plains', 'savanna', 'desert', 'taiga', 'snowyPl
 const CASTLE_BIOMES = new Set(['plains', 'forest', 'birchForest', 'darkForest', 'taiga', 'snowyTaiga', 'snowyPlains', 'mountains', 'savanna', 'cherryGrove'])
 
 import { buildLandmark } from './Landmarks.js'
-import { buildTown } from './Towns.js'
+import { buildTown, regionOf } from './Towns.js'
 import { FLAG_DESIGNS } from './CastleFlags.js'
 
 // Names for the HUD (i18n keys).
@@ -33,7 +33,28 @@ export const STRUCTURE_NAMES = { village: 'placeVillage', castle: 'placeCastle',
 
 // Materials per climate. walls: picked per house; trim: the roof's
 // overhanging edge; shutter: window shutters; lamp: street and door lights.
-function villageStyle(biome) {
+// World Map (2026-12-11, Real World plan batch 2): region (Towns.js
+// regionOf, from the village's real country) swaps in that part of the
+// world's walls and roofs over the climate's look.
+const REGION_VILLAGE = {
+  nordic: { walls: ['redterracotta', 'redterracotta', 'yellowterracotta', 'whiteterracotta'], frame: 'whiteconcrete', roofs: ['slateshingles', 'blackconcrete'], timber: false },
+  mediterranean: { walls: ['plaster', 'whiteconcrete', 'smoothsandstone'], frame: 'smoothsandstone', roofs: ['redterracotta', 'terracotta'], shutter: 'greenterracotta', timber: false },
+  eastern: { walls: ['spruceplanks', 'sprucelog', 'plaster'], frame: 'sprucelog', roofs: ['oxidizedcopper', 'slateshingles'], shutter: 'lightblueterracotta', timber: false },
+  american: { walls: ['oakplanks', 'birchplanks', 'whiteconcrete'], frame: 'strippedoaklog', roofs: ['roofshingles', 'slateshingles'], shutter: 'greenterracotta', timber: false },
+  chinese: { walls: ['stonebricks', 'plaster'], frame: 'redconcrete', roofs: ['deepslatetiles'], trim: 'darkoakplanks', shutter: 'redconcrete', timber: false },
+  asian: { walls: ['plaster', 'darkoakplanks'], frame: 'darkoaklog', roofs: ['deepslatetiles', 'blackconcrete'], trim: 'darkoakplanks', timber: false },
+  seasian: { walls: ['bambooplanks', 'jungleplanks'], frame: 'junglelog', roofs: ['thatch', 'redterracotta'], floor: 'jungleplanks', fence: 'junglelog', timber: false },
+  southasian: { walls: ['pinkterracotta', 'orangeterracotta', 'plaster'], frame: 'whiteconcrete', roofs: ['terracotta', 'redterracotta'], timber: false },
+  african: { walls: ['mudbricks', 'packedmud'], frame: 'acacialog', base: 'packedmud', roofs: ['thatch'], path: 'coarsedirt', fence: 'acacialog', timber: false },
+  latin: { walls: ['plaster', 'packedmud', 'yellowterracotta'], frame: 'sprucelog', roofs: ['redterracotta', 'terracotta'], timber: false },
+}
+function villageStyle(biome, region) {
+  // Deserts keep their sandstone look everywhere.
+  const look = REGION_VILLAGE[region]
+  if (look && biome !== 'desert' && biome !== 'badlands') return { ...climateVillage(biome), ...look }
+  return climateVillage(biome)
+}
+function climateVillage(biome) {
   if (biome === 'desert' || biome === 'badlands') {
     return { walls: ['smoothsandstone', 'sandstonebricks', 'plaster'], frame: 'cutsandstone', base: 'sandstone', roofs: ['smoothsandstone', 'cutsandstone'], trim: 'chiseledsandstone', floor: 'sandstone', path: 'smoothsandstone', lamp: 'paperlantern', fence: 'cutsandstone', shutter: 'orangeterracotta', rug: 'redwool', timber: false }
   }
@@ -198,7 +219,9 @@ export function planStructure(gx, gz, opts) {
     return s
   }
   const rand = prng(Math.floor(hash(gx, gz, 419) * 4294967296))
-  const ctx = { H, rand, sea, cx, cz }
+  // World Map: the village's country picks its look (villageStyle).
+  const region = opts.placeAt ? regionOf(opts.placeAt(cx, cz)?.country) : null
+  const ctx = { H, rand, sea, cx, cz, region }
   const b = me.kind === 'village' ? village(ctx, H(cx, cz).biome) : me.kind === 'castle' ? castle(ctx) : me.kind === 'pyramid' ? pyramid(ctx, me.style) : bridge(ctx, cityDistance)
   return b ? b.finish(chunk) : null
 }
@@ -220,7 +243,7 @@ export function planLandmark(kind, cx, cz, { land, chunk }) {
 
 // A real city's block town (Towns.js) centred on (cx, cz), from the spawn
 // map; plazaR cells in the middle stay open for its landmark.
-export function planTown(style, cx, cz, plazaR, seed, { land, chunk }) {
+export function planTown(style, cx, cz, plazaR, seed, { land, chunk, tall = 0 }) {
   const heights = new Map()
   const H = (x, z) => {
     const k = `${x},${z}`
@@ -229,7 +252,7 @@ export function planTown(style, cx, cz, plazaR, seed, { land, chunk }) {
     return s
   }
   const b = new Builder('town', cx, cz)
-  buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt })
+  buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall })
   const plan = b.finish(chunk)
   // Its empty lots (Towns.js), for Rebuild the Town (TownRebuild.js).
   if (plan) plan.lots = b.lots || []
@@ -347,11 +370,11 @@ function pyramid({ H, rand, sea, cx, cz }, style = 'egypt') {
 
 // --- village ---
 
-function village({ H, rand, sea, cx, cz }, biome) {
+function village({ H, rand, sea, cx, cz, region }, biome) {
   const R = 24
   const site = siteOf(H, sea, cx - R, cz - R, cx + R, cz + R, 4)
   if (!site.dry || site.hi - site.lo > 8) return null
-  const st = villageStyle(biome)
+  const st = villageStyle(biome, region)
   const b = new Builder('village', cx, cz)
   const taken = new Set() // "x,z" of path and house cells
   const take = (x, z) => taken.add(`${x},${z}`)

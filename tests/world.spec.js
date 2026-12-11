@@ -1640,6 +1640,26 @@ test('real place names, real-place pyramids and towns sized to their country', a
   const tallest = (style) => Math.max(...[...planTown(style, 0, 0, 10, 7, { land: () => ({ h: 5, biome: 'plains' }), chunk: 16 }).top.values()].map((v) => v.y))
   expect(tallest('rural')).toBeLessThan(tallest('modern'))
   expect(tallest('modern-low')).toBeLessThan(tallest('modern'))
+  // Buildings by region (Real World plan batch 2): the country picks the
+  // look, towers reach the city's real height (under the 255 path limit),
+  // and World Map villages take their country's walls and roofs.
+  const { townStyleAt } = await import('../src/game/Towns.js')
+  expect([townStyleAt(59.3, 18, 'plains', 'Sweden'), townStyleAt(35.7, 139.7, 'plains', 'Japan'), townStyleAt(12.6, -8, 'savanna', 'Mali'), townStyleFor('african', 'Mali'), townStyleAt(40, -100, 'plains', 'Nowhere')]).toEqual(['nordic', 'asian', 'african', 'african-low', 'modern'])
+  const topOf = (style, tall) => Math.max(...[...planTown(style, 0, 0, 10, 7, { land: () => ({ h: 5, biome: 'plains' }), chunk: 16, tall }).top.values()].map((v) => v.y))
+  expect(topOf('modern', 60)).toBeGreaterThan(150)
+  expect(topOf('modern', 60)).toBeLessThan(255)
+  expect(topOf('nordic', 0)).toBeLessThan(45)
+  const villageBlocks = (placeAt, biome) => {
+    const s = new Set()
+    for (let i = 0; i < 30; i++) for (let j = 0; j < 30; j++) {
+      const p = planStructure(i, j, { land: () => ({ h: 5, biome, c: 0.5 }), hash, sea: 0, cityDistance: () => 1e9, chunk: 16, placeAt })
+      if (p?.kind === 'village') for (const l of p.byColumn.values()) for (let k = 3; k < l.length; k += 4) s.add(l[k])
+    }
+    return s
+  }
+  expect(villageBlocks(null, 'plains').has('slateshingles')).toBe(false)
+  expect(villageBlocks(() => ({ country: 'Sweden', lat: 60, lon: 15 }), 'plains').has('slateshingles')).toBe(true)
+  expect(villageBlocks(() => ({ country: 'Mali', lat: 13, lon: -8 }), 'savanna').has('mudbricks')).toBe(true)
 
   // In the game: the spawn map fills the screen pole to pole, and Mount
   // Everest's name goes under the map and up as a big title.
