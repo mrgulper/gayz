@@ -10,6 +10,10 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
+  /* One panel height however many rows the tab strip wraps to (a phone
+     wraps it to 3 since the Minigames tab, 2026-12-11): the page below
+     takes what's left (.hub-tab-page flex: 1). */
+  height: var(--panel-h);
 }
 
 .hub-section-title {
@@ -1173,7 +1177,8 @@ html.ui-theme-old #settings-panel h2 {
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  height: calc(var(--panel-h) - 51.5px);
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
 }
 

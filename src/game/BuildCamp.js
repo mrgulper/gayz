@@ -41,19 +41,16 @@ import { CampStand } from './CampStand.js'
 import { CampFireworks } from './CampFireworks.js'
 import { CampLanterns } from './CampLanterns.js'
 import { CampMayor } from './CampMayor.js'
-import { CampBoardGames } from './CampBoardGames.js'
 import { CampJigsaw } from './CampJigsaw.js'
 import { CampJukebox } from './CampJukebox.js'
 import { CampBoats } from './CampBoats.js'
 import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
-import { CampDarts } from './CampDarts.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
 import { CampHorseshoes } from './CampHorseshoes.js'
 import { CampHighStriker } from './CampHighStriker.js'
-import { CampAirHockey } from './CampAirHockey.js'
 import { CampMarbles } from './CampMarbles.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
@@ -205,8 +202,6 @@ export class BuildCamp {
     this.fireworks = null
     this.lanterns?.dispose()
     this.lanterns = null
-    this.boardGames?.dispose()
-    this.boardGames = null
     this.jigsaw?.dispose()
     this.jigsaw = null
     this.jukebox?.dispose()
@@ -221,16 +216,12 @@ export class BuildCamp {
     this.telescope = null
     this.weatherBoard?.dispose()
     this.weatherBoard = null
-    this.darts?.dispose()
-    this.darts = null
     this.cards?.dispose()
     this.cards = null
     this.arm?.dispose()
     this.arm = null
     this.flowers?.dispose()
     this.flowers = null
-    this.hockey?.dispose()
-    this.hockey = null
     this.marbles?.dispose()
     this.marbles = null
     this.shoes?.dispose()
@@ -342,8 +333,6 @@ export class BuildCamp {
     if (this.fireworks?.use()) return true
     // The Sky Lantern table (CampLanterns.js).
     if (this.lanterns?.use()) return true
-    // The Board Games table (CampBoardGames.js).
-    if (this.boardGames?.use()) return true
     // The Photo Jigsaw table (CampJigsaw.js).
     if (this.jigsaw?.use()) return true
     // The Jukebox and Song Maker (CampJukebox.js).
@@ -354,16 +343,12 @@ export class BuildCamp {
     if (this.telescope?.use()) return true
     // The Weather Forecast board (CampForecast.js).
     if (this.weatherBoard?.use()) return true
-    // The Dart Board (CampDarts.js).
-    if (this.darts?.use()) return true
     // The Zombie Cards table (CampCards.js).
     if (this.cards?.use()) return true
     // The Arm Wrestling table (CampArmWrestle.js).
     if (this.arm?.use()) return true
     // The Flower Show planter (CampFlowers.js).
     if (this.flowers?.use()) return true
-    // The Air Hockey table (CampAirHockey.js).
-    if (this.hockey?.use()) return true
     // The Marbles ring (CampMarbles.js).
     if (this.marbles?.use()) return true
     // The Horseshoes pit (CampHorseshoes.js).
@@ -486,13 +471,10 @@ export class BuildCamp {
       this.lanterns = new CampLanterns(this)
       this.lanterns.build(taken)
       if (this.lanterns.spot) taken.push({ ...this.lanterns.spot, wide: 1 })
-      // The Board Games table, as close to the Plaza booth as fits (CampBoardGames.js, 2026-11-29).
-      this.boardGames = new CampBoardGames(this)
-      this.boardGames.build(taken, this.plaza?.spot || null)
-      if (this.boardGames.spot) taken.push({ ...this.boardGames.spot, wide: 1 })
+      // (The Board Games table left camp for the Minigames tab on 2026-12-11: MiniBoards.js.)
       // The Photo Jigsaw table, on its own block (CampJigsaw.js, 2026-11-29).
       this.jigsaw = new CampJigsaw(this)
-      this.jigsaw.build(taken, this.boardGames?.spot || null)
+      this.jigsaw.build(taken, this.plaza?.spot || null)
       if (this.jigsaw.spot) taken.push({ ...this.jigsaw.spot, wide: 1 })
       // The Jukebox and Song Maker, on its own block (CampJukebox.js, 2026-11-30).
       this.jukebox = new CampJukebox(this)
@@ -514,10 +496,7 @@ export class BuildCamp {
       this.weatherBoard = new CampForecast(this)
       this.weatherBoard.build(taken)
       if (this.weatherBoard.spot) taken.push({ ...this.weatherBoard.spot, wide: 2 })
-      // The Dart Board, on one free block (CampDarts.js, 2026-12-03).
-      this.darts = new CampDarts(this)
-      this.darts.build(taken)
-      if (this.darts.spot) taken.push({ ...this.darts.spot, wide: 1 })
+      // (The Dart Board left camp for the Minigames tab on 2026-12-11: MiniDarts.js.)
       // The Zombie Cards table, on one free block (CampCards.js, 2026-12-03).
       this.cards = new CampCards(this)
       this.cards.build(taken)
@@ -530,10 +509,7 @@ export class BuildCamp {
       this.flowers = new CampFlowers(this)
       this.flowers.build(taken)
       if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
-      // The Air Hockey table, on one free block (CampAirHockey.js, 2026-12-03).
-      this.hockey = new CampAirHockey(this)
-      this.hockey.build(taken)
-      if (this.hockey.spot) taken.push({ ...this.hockey.spot, wide: 1 })
+      // (The Air Hockey table left camp for the Minigames tab on 2026-12-11: MiniHockey.js.)
       // The Marbles ring, on one free block (CampMarbles.js, 2026-12-04).
       this.marbles = new CampMarbles(this)
       this.marbles.build(taken)
@@ -640,7 +616,6 @@ export class BuildCamp {
     this.fireworks?.update(dt)
     this.calendar?.update(dt)
     this.lanterns?.update(dt)
-    this.boardGames?.update(dt)
     this.jigsaw?.update(dt)
     this.jukebox?.update(dt)
     this.mayor?.update(dt)
@@ -649,7 +624,6 @@ export class BuildCamp {
     this.weatherBoard?.update(dt)
     this.arm?.update(dt)
     this.flowers?.update(dt)
-    this.hockey?.update(dt)
     this.marbles?.update(dt)
     this.tub?.update(dt)
     this.hammock?.update(dt)
@@ -790,16 +764,6 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // The Dart Board: its own prompt (with your best score).
-    if (!this.s.shop?.panelOpen && this.darts?.near()) {
-      const key = `darts${this.darts.lib.loadBest()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.darts.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
     // The Zombie Cards table: its own prompt (with how many cards you have).
     if (!this.s.shop?.panelOpen && this.cards?.near()) {
       const key = `cards${this.cards.prompt()}`
@@ -826,16 +790,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.flowers.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // The Air Hockey table: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.hockey?.near()) {
-      const key = `hockey${this.hockey.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.hockey.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
@@ -1001,12 +955,11 @@ export class BuildCamp {
     const fw = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !this.s.shop?.panelOpen && !!this.fireworks?.near()
     const cal = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !this.s.shop?.panelOpen && !!this.calendar?.near()
     const sl = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !this.s.shop?.panelOpen && !!this.lanterns?.near()
-    const bg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.boardGames?.near()
-    const jg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !this.s.shop?.panelOpen && !!this.jigsaw?.near()
-    const bb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !jg && !this.s.shop?.panelOpen && !!this.boats?.near()
-    const jb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bg && !jg && !bb && !this.s.shop?.panelOpen && !!this.jukebox?.near()
+    const jg = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.jigsaw?.near()
+    const bb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !jg && !this.s.shop?.panelOpen && !!this.boats?.near()
+    const jb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !jg && !bb && !this.s.shop?.panelOpen && !!this.jukebox?.near()
     if (this._prompt) {
-      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl || bg || jg || bb || jb ? 'block' : 'none'
+      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl || jg || bb || jb ? 'block' : 'none'
       if (npc && this._promptFor !== npc.id) {
         this._promptFor = npc.id
         this._prompt.textContent = t('campTalk', { name: t(`campNpc_${npc.id}`) })
@@ -1043,9 +996,6 @@ export class BuildCamp {
       } else if (sl && this._promptFor !== 'lanterns') {
         this._promptFor = 'lanterns'
         this._prompt.textContent = t('slPrompt')
-      } else if (bg && this._promptFor !== 'boardGames') {
-        this._promptFor = 'boardGames'
-        this._prompt.textContent = t('bgPrompt')
       } else if (jg && this._promptFor !== 'jigsaw') {
         this._promptFor = 'jigsaw'
         this._prompt.textContent = t('jigPrompt')

@@ -1,5 +1,5 @@
-// The rules and bots for the camp Board Games table (CampBoardGames.js,
-// 2026-11-29, ten-ideas batch 5): Tic-Tac-Toe, Connect Four and Checkers.
+// The rules and bots for the Board Games (CampBoardGames.js until it left
+// camp on 2026-12-11; now MiniBoards.js): Tic-Tac-Toe, Connect Four, Checkers.
 //
 // Every game has the same shape, so the table (and the server sync) never
 // needs to know which one it is:

@@ -1,11 +1,13 @@
-// The camp's Plaza (2026-11-06, Gaymi's idea list 8): one booth along a
-// camp wall holding five stations, each opened with the Use key:
+// The camp's Plaza (2026-11-06, idea list 8): one booth along a
+// camp wall holding three stations, each opened with the Use key:
 //
 // - the Zombie Newspaper's newsstand (Newspaper.js),
 // - the Lost & Found box (LostFound.js),
-// - the Camp Arcade's Pinball machine and Chess table (CampArcade.js),
 // - the Claw Machine (CampClaw.js, 2026-12-02; the booth stayed 8 wide,
 //   the stations moved closer together to make room).
+//
+// Chess and Pinball (the old Camp Arcade) moved to the Minigames tab on
+// 2026-12-11 (MiniBoards.js, MiniPinball.js); their middle spot is empty.
 //
 // Owned by BuildCamp (`camp.plaza`), only in Play, built from its own
 // meshes (nothing in the map changes) on the first free wall strip clear
@@ -16,7 +18,6 @@ import { t } from './i18n.js'
 import { findWallStrip, makeLabel } from './CampTrophies.js'
 import { openNewspaper } from './Newspaper.js'
 import { openLostFound, loadLost } from './LostFound.js'
-import { openPinball, openChess } from './CampArcade.js'
 import { openClaw, freeLeft, EXTRA_COST } from './CampClaw.js'
 
 export const WIDE = 8
@@ -27,8 +28,6 @@ const USE_R = 1.7
 const STATIONS = [
   ['news', -3.2, '#fff4c8'],
   ['lost', -1.6, '#ffd9a8'],
-  ['pinball', 0, '#ff9ae6'],
-  ['chess', 1.6, '#d8f0ff'],
   ['claw', 3.2, '#b8f06a'],
 ]
 
@@ -71,14 +70,6 @@ export class CampPlaza {
     box(1.1, 0.8, 0.8, 0x9a6a3a, -1.6, 0.4, 0.7)
     box(1.2, 0.1, 0.9, 0x6a4422, -1.6, 0.85, 0.7)
     box(0.5, 0.2, 0.05, 0xffe08a, -1.6, 0.5, 1.12)
-    // Pinball: a tilted glowing table on legs, with a back box.
-    box(0.9, 0.12, 1.4, 0xd03aa0, 0, 0.95, 0.85, 0x2a0020)
-    for (const [dx, dz] of [[-0.35, 0.3], [0.35, 0.3], [-0.35, 1.4], [0.35, 1.4]]) box(0.1, 0.9, 0.1, 0x222222, dx, 0.45, dz)
-    box(0.9, 0.9, 0.2, 0x2a1840, 0, 1.5, 0.2, 0x1a0030)
-    // Chess: a little table with a checkered top and two stools.
-    box(1.0, 0.75, 1.0, 0x5a3a20, 1.6, 0.375, 0.8)
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) box(0.22, 0.03, 0.22, (i + j) % 2 ? 0x222222 : 0xeeeeee, 1.6 - 0.33 + i * 0.22, 0.765, 0.8 - 0.33 + j * 0.22)
-    box(0.4, 0.45, 0.4, 0x7a5030, 1.6, 0.225, 1.65)
     // Claw Machine: a red cabinet, a see-through glass case with prize
     // balls and a claw inside, and a lit top.
     box(1.1, 0.9, 0.9, 0xc8282e, 3.2, 0.45, 0.7)
@@ -133,8 +124,6 @@ export class CampPlaza {
     // What it opened, kept for a test to look at.
     if (st.id === 'news') this.last = openNewspaper(s)
     else if (st.id === 'lost') this.last = openLostFound(s)
-    else if (st.id === 'pinball') this.last = openPinball(s)
-    else if (st.id === 'chess') this.last = openChess(s)
     else if (st.id === 'claw') this.last = openClaw(s)
     return true
   }

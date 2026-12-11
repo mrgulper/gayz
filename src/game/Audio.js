@@ -121,7 +121,7 @@ const SPECIAL_SOUNDS = {
   // Snowballs (Snowballs.js): a whoosh, and a soft crunchy splat.
   snowThrow: { noise: [0.12, 1800, 3500, 0.08] },
   snowSplat: { noise: [0.18, 600, 2400, 0.14] },
-  // Water Gun squirt (WaterGun.js), Pinball (CampArcade.js), Simon Says
+  // Water Gun squirt (WaterGun.js), Pinball (MiniPinball.js), Simon Says
   // and Musical Chairs (PartySimon.js, PartyChairs.js), 2026-11-06.
   squirt: { noise: [0.1, 2600, 5200, 0.07] },
   flipper: { notes: [[220, 0, 0.05, 'square', 0.12, 140]] },

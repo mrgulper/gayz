@@ -1,0 +1,48 @@
+// The Minigames tab in the Game Mode panel (2026-12-11): quick games in
+// 3D, away from the zombies. The camp's mini games move here a few at a
+// time (plan: docs/notes/minigames.md): the board games (MiniBoards.js),
+// then Air Hockey, Darts and Pinball (MiniHockey.js, MiniDarts.js,
+// MiniPinball.js). Each card opens its game on the 3D stage (MiniStage.js)
+// and shows a small line from this device: wins against the bot, or your
+// best score.
+import { t } from './i18n.js'
+import { openMiniStage, miniStageOpen } from './MiniStage.js'
+import { makeBoardGame, loadWins, BOARD_IDS } from './MiniBoards.js'
+import { makeHockey, hockeyCard } from './MiniHockey.js'
+import { makeDarts, dartsCard } from './MiniDarts.js'
+import { makePinball, pinballCard } from './MiniPinball.js'
+
+// id -> [make the game, the card's line] (board games: wins vs the bot).
+const ARCADE = {
+  hockey: [makeHockey, hockeyCard],
+  darts: [makeDarts, dartsCard],
+  pinball: [makePinball, pinballCard],
+}
+
+export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]
+
+export function openMinigame(id) {
+  if (!MINIGAMES.includes(id)) return null
+  const g = ARCADE[id] ? ARCADE[id][0]() : makeBoardGame(id)
+  openMiniStage(g, { onClose: () => showWins() })
+  return g
+}
+
+// The small line under each card.
+export function showWins() {
+  const w = loadWins()
+  for (const id of MINIGAMES) {
+    const el = document.getElementById(`minigame-${id}-wins`)
+    if (el) el.textContent = ARCADE[id] ? ARCADE[id][1]() : t('mgWins', { n: Number(w[id]) || 0 })
+  }
+}
+
+export function initMiniGames(game) {
+  // For tests and the console: game.miniGames.open('chess').
+  if (game) game.miniGames = { open: openMinigame, stage: miniStageOpen, ids: MINIGAMES }
+  for (const btn of document.querySelectorAll('#hub-page-minigames [data-minigame]')) {
+    btn.addEventListener('click', () => openMinigame(btn.dataset.minigame))
+  }
+  document.getElementById('hub-tab-minigames')?.addEventListener('click', showWins)
+  showWins()
+}

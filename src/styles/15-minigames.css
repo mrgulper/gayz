@@ -1,0 +1,44 @@
+/* The Minigames tab (MiniGames.js) and its full-screen 3D stage
+   (MiniStage.js), 2026-12-11. The stage looks the same size in every
+   theme; only colours change (Old: warm brown and gold, Clean: the picked
+   colour). */
+.minigame-btn .minigame-wins { display: block; min-height: 14px; font-size: 11px; opacity: 0.75; }
+
+#mini-stage {
+  position: fixed; inset: 0; z-index: 120; display: flex; flex-direction: column;
+  font: 14px/1.4 system-ui, sans-serif; color: #f4ead2;
+  background: radial-gradient(ellipse at 50% 40%, #3a2c1f 0%, #15100b 75%);
+  touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#mini-stage .mini-bar {
+  position: absolute; left: 50%; top: 12px; transform: translateX(-50%); z-index: 1;
+  display: flex; align-items: center; gap: 10px; width: min(560px, calc(100vw - 24px)); box-sizing: border-box;
+  padding: 8px 10px 8px 16px; border-radius: 12px;
+  background: rgba(8, 8, 7, 0.82); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+}
+#mini-stage .mini-title { flex: 1; min-width: 0; font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#mini-stage .mini-btns { display: flex; gap: 6px; }
+#mini-stage .mini-btn {
+  height: 34px; padding: 0 14px; font: inherit; font-size: 13px; color: inherit; cursor: pointer; white-space: nowrap;
+  border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28);
+}
+#mini-stage .mini-btn.on { color: #1a140c; background: rgb(var(--ui-gold-accent-rgb)); font-weight: 700; }
+#mini-stage .mini-x {
+  width: 34px; height: 34px; flex: none; font: inherit; color: inherit; cursor: pointer;
+  border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28);
+}
+#mini-stage .mini-canvas { flex: 1; width: 100%; height: 100%; display: block; cursor: grab; }
+#mini-stage .mini-note {
+  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0;
+  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; min-height: 42px; padding: 10px 14px; text-align: center;
+  border-radius: 12px; background: rgba(8, 8, 7, 0.82); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+  pointer-events: none;
+}
+#mini-stage .mini-help { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center; font-size: 12px; opacity: 0.6; pointer-events: none; }
+
+html.ui-theme-clean #mini-stage { color: var(--clean-fg); background: radial-gradient(ellipse at 50% 40%, var(--clean-surface) 0%, var(--clean-bg) 80%); }
+html.ui-theme-clean #mini-stage .mini-bar,
+html.ui-theme-clean #mini-stage .mini-note { background: var(--clean-panel); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage .mini-btn,
+html.ui-theme-clean #mini-stage .mini-x { background: var(--clean-surface); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage .mini-btn.on { color: var(--clean-bg); background: var(--clean-fg); }
