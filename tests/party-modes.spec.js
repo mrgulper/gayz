@@ -1681,7 +1681,7 @@ test('the Vault Heist, the Theme Park, the Time Machine and Werewolf Night', asy
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
-test('the camp Plaza (newspaper, lost and found, pinball, chess, claw machine), the Pet Zombie and the Water Gun', async ({ page }) => {
+test('the camp Plaza (newspaper, lost and found, pinball, claw machine), the Pet Zombie and the Water Gun', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1701,7 +1701,7 @@ test('the camp Plaza (newspaper, lost and found, pinball, chess, claw machine), 
     const tm = bm.tryMode
     s.camp.update(0.016)
     const plaza = s.camp.plaza
-    out.plazaBuilt = !!plaza?.spot && plaza.stations.length === 5
+    out.plazaBuilt = !!plaza?.spot && plaza.stations.length === 4
     const at = (id) => {
       const st = plaza.stations.find((x) => x.id === id)
       tm.pos.set(st.x, 0, st.z)
@@ -1743,25 +1743,6 @@ test('the camp Plaza (newspaper, lost and found, pinball, chess, claw machine), 
     P.ball.vy = 400
     for (let i = 0; i < 40; i++) P.step(0.005)
     out.pinDrain = !P.ball && P.balls === 2
-    document.querySelector('#camp-screen .camp-screen-x').click()
-    // Chess: 20 first moves, Fool's mate, the zombie answers.
-    at('chess')
-    plaza.use()
-    const C = plaza.last
-    out.chess20 = C.legal().length === 20
-    C.play(53, 45)
-    C.play(12, 28)
-    C.play(54, 38)
-    C.play(3, 39)
-    out.chessMate = C.result() === 'mate'
-    document.querySelector('#camp-screen .camp-screen-x').click()
-    at('chess')
-    plaza.use()
-    const C2 = plaza.last
-    C2.tap(52)
-    C2.tap(36)
-    await new Promise((res) => setTimeout(res, 600))
-    out.chessReply = C2.S.turn === 'w' && C2.S.b[36] === 'P' && C2.legal().length > 0
     document.querySelector('#camp-screen .camp-screen-x').click()
     // Claw Machine: 3 free tries, a centred steady grab wins, then coins pay.
     out.clawNear = at('claw') && /3/.test(plaza.prompt(plaza.near()))

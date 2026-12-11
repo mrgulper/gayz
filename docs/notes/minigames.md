@@ -1,0 +1,43 @@
+# Minigames tab (started 2026-12-11)
+
+Owner's ask: "move all the mini games out of the default zombie game into a new
+Minigames section, and make everything 3D like 3D chess". Owner's answers:
+- Where: a new **Minigames** tab in the Game Mode panel (`#hub-tab-minigames`).
+- Camp keeps nothing: each game **leaves camp** when it moves here.
+- Which: **camp booths + toy items**. World things (Fishing, Sleds, Skateboards,
+  Wingsuit, Bungee, Pizza Delivery, Dance-Off, Diner, Pet Races...) stay.
+- 3D: every game gets a real 3D scene you look at, turn and tap - no flat screen.
+
+## How it works
+- `MiniGames.js` - the tab's cards, `game.miniGames.open(id)` (tests/console).
+- `MiniStage.js` - the full-screen 3D stage: own renderer (made on open, disposed
+  on close), drag to turn, scroll/pinch to zoom, tap = raycast to `pickable()`
+  meshes, Escape / X closes. A game = `{ title, view, build, pick, hover, update, dispose }`.
+- `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
+  `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
+- No coins here (coins only exist inside a run). Wins vs the bot are kept on the
+  device (`gayz-mini-wins`) and shown on each card. Guess - owner may change it.
+- Lost on moving: Board Games "Vs Player" at camp on servers (bot only now).
+- Test: `tests/minigames.spec.js`. Styles: `src/styles/15-minigames.css`.
+  Text: `src/game/i18n/minigames-<lang>.js`.
+
+## Batches (3 games each; one batch per session)
+1. DONE 2026-12-11 - tab + 3D stage + Chess, Checkers, Connect Four, Tic-Tac-Toe.
+2. Air Hockey, Darts, Pinball (Pinball is the last thing in CampArcade.js).
+3. Claw Machine, Plinko, Coin Pusher.
+4. Zombie Cards, Photo Jigsaw, Sliding Puzzle.
+5. Ring Toss, Horseshoes, Hook a Duck.
+6. High Striker, Arm Wrestling, Wobble Tower.
+7. Marbles, Jacks, Spinning Tops.
+8. Juggling, Hopscotch, Cotton Candy.
+9. Spirograph, Morse Radio, Harmonica.
+10. Bottle Flip, Bubble Wrap, Yo-Yo.
+11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
+
+Each batch: build the 3D version on MiniStage, add its card, remove it from camp
+(BuildCamp / Plaza / item lists, PlayNet + api/_lib/servers.js if it synced),
+move its tests to `minigames.spec.js`.
+
+Staying in the zombie game (guess, not asked): Bird Feeder, Flower Show, Pet
+Races, Geodes, Kaleidoscope, Snow Globe, Origami, Magic 8 Ball, Pocket Orrery,
+Newspaper, Lost & Found.

@@ -161,6 +161,7 @@ import * as FriendsUI from './FriendsUI.js'
 import { loadFriendMail } from './FriendMail.js'
 import { renderBottles } from './SocialNotes.js'
 import * as SettingsUI from './SettingsUI.js'
+import { initMiniGames } from './MiniGames.js'
 import { detectGraphicsLevel } from './GraphicsLevels.js'
 import * as ServerBrowser from './ServerBrowser.js'
 import { MARKET_PRICES } from './MarketSkins.js'
@@ -1168,6 +1169,7 @@ export class Game {
     ChatUI.bindServerChat(this)
     ChatUI.bindEmojiPicker(this)
     this._bindSettings()
+    initMiniGames(this)
     this._bindGraphicsSettings()
     this._bindGeneralSettings()
     this._bindDifficulty()
@@ -1754,7 +1756,7 @@ export class Game {
       { slug: 'whats-new', panel: this.whatsNewPanel, open: () => this._openWhatsNewPanel() },
       {
         slug: 'gamemode', panel: this.hubPanel, open: () => this._openHubPanel(),
-        subTabs: this._subTabsFor('hub-tab-', ['survival', 'worldmap', 'deathmatch', 'parkour', 'custom']),
+        subTabs: this._subTabsFor('hub-tab-', ['survival', 'worldmap', 'deathmatch', 'parkour', 'minigames', 'custom']),
       },
     ].filter((route) => route.panel)
 

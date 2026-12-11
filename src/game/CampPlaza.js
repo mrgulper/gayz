@@ -1,9 +1,10 @@
 // The camp's Plaza (2026-11-06, Gaymi's idea list 8): one booth along a
-// camp wall holding five stations, each opened with the Use key:
+// camp wall holding four stations, each opened with the Use key:
 //
 // - the Zombie Newspaper's newsstand (Newspaper.js),
 // - the Lost & Found box (LostFound.js),
-// - the Camp Arcade's Pinball machine and Chess table (CampArcade.js),
+// - the Camp Arcade's Pinball machine (CampArcade.js; Chess moved to the
+//   Minigames tab on 2026-12-11),
 // - the Claw Machine (CampClaw.js, 2026-12-02; the booth stayed 8 wide,
 //   the stations moved closer together to make room).
 //
@@ -16,7 +17,7 @@ import { t } from './i18n.js'
 import { findWallStrip, makeLabel } from './CampTrophies.js'
 import { openNewspaper } from './Newspaper.js'
 import { openLostFound, loadLost } from './LostFound.js'
-import { openPinball, openChess } from './CampArcade.js'
+import { openPinball } from './CampArcade.js'
 import { openClaw, freeLeft, EXTRA_COST } from './CampClaw.js'
 
 export const WIDE = 8
@@ -28,7 +29,6 @@ const STATIONS = [
   ['news', -3.2, '#fff4c8'],
   ['lost', -1.6, '#ffd9a8'],
   ['pinball', 0, '#ff9ae6'],
-  ['chess', 1.6, '#d8f0ff'],
   ['claw', 3.2, '#b8f06a'],
 ]
 
@@ -134,7 +134,6 @@ export class CampPlaza {
     if (st.id === 'news') this.last = openNewspaper(s)
     else if (st.id === 'lost') this.last = openLostFound(s)
     else if (st.id === 'pinball') this.last = openPinball(s)
-    else if (st.id === 'chess') this.last = openChess(s)
     else if (st.id === 'claw') this.last = openClaw(s)
     return true
   }

@@ -2082,6 +2082,7 @@
             <button class="hub-tab" data-hub-page="worldmap" id="hub-tab-worldmap">World Map</button>
             <button class="hub-tab" data-hub-page="deathmatch" id="hub-tab-deathmatch">Deathmatch</button>
             <button class="hub-tab" data-hub-page="parkour" id="hub-tab-parkour">Parkour</button>
+            <button class="hub-tab" data-hub-page="minigames" id="hub-tab-minigames">Minigames</button>
             <button class="hub-tab" data-hub-page="testing" id="hub-tab-testing">Testing</button>
             <button class="hub-tab" data-hub-page="custom" id="hub-tab-custom">Custom</button>
           </div>
@@ -2672,6 +2673,40 @@
                 <button class="mode-select-btn class-btn" data-game-mode="obstacleCourse" id="game-mode-obstacle-course" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🧗</span></div>
                   <span id="game-mode-obstacle-course-label">Obstacle Course</span>
+                </button>
+              </div>
+            </div>
+          </section>
+          </div>
+
+          <!-- Minigames (2026-12-11, MiniGames.js): quick games in 3D, moved
+               out of camp a few at a time (docs/notes/minigames.md). -->
+          <div class="hub-tab-page" id="hub-page-minigames" style="display: none">
+          <section class="hub-section">
+            <h3 class="hub-section-title" id="hub-section-minigames">Minigames</h3>
+            <div class="hub-section-list">
+              <p class="menu-hint-line" id="hub-minigames-hint">Quick games in 3D, away from the zombies. Drag to turn the view, scroll or pinch to zoom.</p>
+              <h4 class="mode-group-title" id="minigame-group-board">Board games</h4>
+              <div class="class-grid" id="minigame-select-grid">
+                <button class="class-btn minigame-btn" data-minigame="chess" id="minigame-chess" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">♟️</span></div>
+                  <span id="minigame-chess-label">Chess</span>
+                  <small class="minigame-wins" id="minigame-chess-wins"></small>
+                </button>
+                <button class="class-btn minigame-btn" data-minigame="ck" id="minigame-ck" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🔴</span></div>
+                  <span id="minigame-ck-label">Checkers</span>
+                  <small class="minigame-wins" id="minigame-ck-wins"></small>
+                </button>
+                <button class="class-btn minigame-btn" data-minigame="c4" id="minigame-c4" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">🟡</span></div>
+                  <span id="minigame-c4-label">Connect Four</span>
+                  <small class="minigame-wins" id="minigame-c4-wins"></small>
+                </button>
+                <button class="class-btn minigame-btn" data-minigame="ttt" id="minigame-ttt" type="button">
+                  <div class="class-icon-badge"><span class="class-icon-emoji">❌</span></div>
+                  <span id="minigame-ttt-label">Tic-Tac-Toe</span>
+                  <small class="minigame-wins" id="minigame-ttt-wins"></small>
                 </button>
               </div>
             </div>

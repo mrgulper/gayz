@@ -66,7 +66,6 @@ import { cleanHook } from './DeathmatchHook.js'
 import { cleanFw } from './CampFireworks.js'
 import { cleanSl } from './CampLanterns.js'
 import { cleanMy } from './CampMayor.js'
-import { cleanBg } from './CampBoardGames.js'
 import { cleanBb } from './CampBoats.js'
 import { cleanMolotov } from './Molotov.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
@@ -315,7 +314,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, bg: s.camp?.boardGames?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null },
       editsAfter: this._editSeq,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
@@ -455,8 +454,6 @@ export class PlayNet {
       s.camp?.fireworks?.remote(pid, cleanFw(p.fw), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick) })
       // Their sky lantern at camp (CampLanterns.js): a new lantern number releases it here.
       s.camp?.lanterns?.remote(pid, cleanSl(p.sl), { skip: this._firstSync, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
-      // Their Board Games seat or game at camp (CampBoardGames.js).
-      s.camp?.boardGames?.remote(pid, cleanBg(p.bg), { me: this.playerId, muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick), nick: p.nick })
       // Their Song Maker song for everyone at camp (CampJukebox.js).
       s.camp?.jukebox?.remote(pid, p.sm, { muted: (this.game.settings?.mutedChatPlayers || []).includes(p.nick) })
       // Their Camp Mayor vote, or (the host's) the vote and rule (CampMayor.js).
@@ -684,8 +681,7 @@ export class PlayNet {
     this.survival?.camp?.jukebox?.forget(pid)
     this.survival?.camp?.lanterns?.forget(pid)
     this.survival?.camp?.mayor?.forget(pid)
-    this.survival?.camp?.boardGames?.forget(pid)
-    this.survival?.camp?.boats?.forget(pid)
+        this.survival?.camp?.boats?.forget(pid)
     this.survival?.sprays?.dropRemote(pid)
     this.survival?.pings?.dropRemote(pid)
     // The held weapon and block share the game's own geometry - never disposed.
