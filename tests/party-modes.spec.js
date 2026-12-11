@@ -6679,9 +6679,10 @@ test('Hula Hoop', async ({ page }) => {
     out.guestJunk = !pm.out.has('gst1')
     P.remoteHit({ id: 'o42', by: 'gst1' })
     out.guest = pm.out.has('gst1')
-    // Bots drop one by one as it speeds up; the last one wins.
+    // Bots drop one by one as it speeds up; the last one wins (the last two
+    // can drop on the same beat, or time runs out: a tie - flaky on CI before).
     for (let i = 0; i < 4000 && pm.phase === 'play'; i++) pm.update(0.05)
-    out.ends = pm.phase === 'end' && [...pm.bots.keys()].includes(pm.winner)
+    out.ends = pm.phase === 'end' && ([...pm.bots.keys()].includes(pm.winner) || pm.winner === 'tie')
     P.draw(0.016)
     // Its part of the sync.
     const snap = JSON.parse(JSON.stringify(pm.snapshot()))
