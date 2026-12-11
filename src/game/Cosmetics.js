@@ -43,8 +43,8 @@ export const COSMETICS = {
   // need: { shop: 'calendar' } - door 24 of the camp's December Door
   // Calendar (CampCalendar.js, 2026-11-29), kept in shopCosmetics too.
   reindeerAntlers: { slot: 'hat', need: { shop: 'calendar' } },
-  // need: { shop: 'claw' } - the camp Claw Machine's rare prize
-  // (CampClaw.js, 2026-12-02), kept in shopCosmetics too.
+  // need: { shop: 'claw' } - the Minigames Claw Machine's rare prize
+  // (MiniClaw.js; at camp from 2026-12-02), kept in shopCosmetics too.
   plushZombie: { slot: 'hat', need: { shop: 'claw' } },
   safetyCape: { slot: 'cape', need: { shop: 'survivor' }, colors: [0xff7a1a, 0xffe14d, 0xff7a1a, 0xffe14d, 0xff7a1a] },
   dragonHorns: { slot: 'hat', need: { shop: 'creatures' } },

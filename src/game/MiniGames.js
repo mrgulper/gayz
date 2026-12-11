@@ -2,7 +2,8 @@
 // 3D, away from the zombies. The camp's mini games move here a few at a
 // time (plan: docs/notes/minigames.md): the board games (MiniBoards.js),
 // then Air Hockey, Darts and Pinball (MiniHockey.js, MiniDarts.js,
-// MiniPinball.js). Each card opens its game on the 3D stage (MiniStage.js)
+// MiniPinball.js), then the Claw Machine, Plinko and Coin Pusher
+// (MiniClaw.js, MiniPlinko.js, MiniPusher.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -11,12 +12,20 @@ import { makeBoardGame, loadWins, BOARD_IDS } from './MiniBoards.js'
 import { makeHockey, hockeyCard } from './MiniHockey.js'
 import { makeDarts, dartsCard } from './MiniDarts.js'
 import { makePinball, pinballCard } from './MiniPinball.js'
+import { makeClaw, clawCard } from './MiniClaw.js'
+import { makePlinko, plinkoCard } from './MiniPlinko.js'
+import { makePusher, pusherCard } from './MiniPusher.js'
+
+let _game = null
 
 // id -> [make the game, the card's line] (board games: wins vs the bot).
 const ARCADE = {
   hockey: [makeHockey, hockeyCard],
   darts: [makeDarts, dartsCard],
   pinball: [makePinball, pinballCard],
+  claw: [() => makeClaw(_game), clawCard],
+  plinko: [makePlinko, plinkoCard],
+  pusher: [makePusher, pusherCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]
@@ -39,6 +48,7 @@ export function showWins() {
 
 export function initMiniGames(game) {
   // For tests and the console: game.miniGames.open('chess').
+  if (game) _game = game
   if (game) game.miniGames = { open: openMinigame, stage: miniStageOpen, ids: MINIGAMES }
   for (const btn of document.querySelectorAll('#hub-page-minigames [data-minigame]')) {
     btn.addEventListener('click', () => openMinigame(btn.dataset.minigame))

@@ -27,5 +27,5 @@ export default {
   clawSt_eyeball: 'Eyeball',
   clawSt_pumpkin: 'Pumpkin',
   cosmeticPlushZombie: 'Plush Zombie',
-  cosmeticNeedClaw: 'Locked: a rare prize in the camp Claw Machine',
+  cosmeticNeedClaw: "Locked: a rare prize in the Minigames Claw Machine",
 }

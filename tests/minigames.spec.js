@@ -216,3 +216,153 @@ test('Minigames arcade: 3D Air Hockey, Darts and Pinball play, keep progress and
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
+// the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
+// Same rules as at camp; no coins - stickers, the hat and best scores are
+// kept on the device.
+test('Minigames prize games: 3D Claw Machine, Plinko and Coin Pusher play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const k of ['gayz-claw-v1', 'gayz-plinko-v1', 'gayz-pusher-v1']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = ['claw', 'plinko', 'pusher'].every((id) => !!document.getElementById(`minigame-${id}`))
+    out.camp = !game.buildMode?.survival?.camp?.plinko && !game.buildMode?.survival?.camp?.pusher
+    const screen = (st, v3) => {
+      st._render()
+      const v = v3.clone().project(st.camera)
+      const rc = st.canvas.getBoundingClientRect()
+      return [rc.left + ((v.x + 1) / 2) * rc.width, rc.top + ((1 - v.y) / 2) * rc.height]
+    }
+
+    // --- Claw Machine ---
+    document.getElementById('minigame-claw').click()
+    await wait(100)
+    const K = game.miniGames.stage().game
+    const KL = K.lib
+    out.clawOpen = K.id === 'claw' && !!document.querySelector('#mini-stage canvas')
+    K.update(0.016)
+    out.clawPile = K.C.prizes.length === 13 && K.C.prizes.every((p) => !!p.mesh?.parent)
+    K.wobble = 0
+    K.rand = () => 0.5
+    out.clawStart = K.tries() === 3 && K.start() && K.tries() === 2 && K.C.phase === 'aim'
+    const target = K.C.prizes[2]
+    target.kind = 'sticker'
+    K.C.x = target.x
+    out.clawDrop = K.drop()
+    let won = null
+    for (let i = 0; i < 600 && !won; i++) won = K.step(0.02)
+    const saved = JSON.parse(localStorage.getItem(KL.CLAW_KEY) || '{}')
+    out.clawWon = won === target && K.C.phase === 'done' && saved.st?.length === 1 && saved.used === 1
+    K.update(0.016)
+    out.clawGone = !target.mesh.parent
+    K.toggleBook(true)
+    out.clawBook = document.querySelectorAll('#mini-stage .mini-sticker.found').length === 1
+    document.querySelector('#mini-stage .mini-sticker.found').click()
+    out.clawSpray = localStorage.getItem('gayz-spray-v1')?.length === 256
+    // A gold capsule is counted (no coins outside a run).
+    K.start()
+    const gold = K.C.prizes[0]
+    gold.kind = 'coins'
+    K.C.x = gold.x
+    K.drop()
+    let won2 = null
+    for (let i = 0; i < 600 && K.C.phase !== 'done'; i++) won2 = K.step(0.02) || won2
+    out.clawGold = won2 === gold && KL.loadClaw().g === 1
+    // An off-centre grab with a bad grip slips on the way up.
+    K.rand = () => 0.99
+    K.start()
+    const p2 = K.C.prizes[0]
+    K.C.x = p2.x + 15
+    K.drop()
+    let won3 = null
+    for (let i = 0; i < 600 && K.C.phase !== 'done'; i++) won3 = K.step(0.02) || won3
+    out.clawSlip = !won3 && K.C.prizes.includes(p2) && K.tries() === 0
+    // Out of prize tries: still playable, just for fun (nothing kept).
+    K.rand = () => 0.5
+    out.clawFun = K.start() && K.fun && K.tries() === 0
+    const p3 = K.C.prizes[1]
+    p3.kind = 'sticker'
+    K.C.x = p3.x
+    K.drop()
+    for (let i = 0; i < 600 && K.C.phase !== 'done'; i++) K.step(0.02)
+    out.clawFunKept = KL.loadClaw().st.length === 1
+    // The pointer over the machine moves the claw.
+    K.start()
+    const [cx, cy] = screen(K.stage, new (K.stage.camera.position.constructor)(1.5, 4, 0))
+    K.steer(cx, cy, 'hover', 1)
+    for (let i = 0; i < 40; i++) K.step(0.05)
+    out.clawSteer = Math.abs(K.C.x - (150 + 1.5 * 45)) < 6
+    out.clawOffTurns = K.steer(2, 2, 'down', 2) === false
+    localStorage.setItem(KL.CLAW_KEY, '{"day":5,"used":"x","st":["heart","nope","heart"],"g":-4}')
+    const junk = KL.loadClaw()
+    out.clawJunk = junk.used === 0 && junk.st.length === 1 && junk.g === 0
+
+    // --- Plinko ---
+    const P = game.miniGames.open('plinko')
+    const PL = P.lib
+    out.oneStage = document.querySelectorAll('#mini-stage').length === 1 && !document.querySelector('#mini-stage .mini-strip')
+    let bad = 0
+    const hist = new Array(PL.SLOTS).fill(0)
+    for (let i = 0; i < 200; i++) {
+      const sl = PL.dropChip(PL.CHIP_R + Math.random() * (PL.W - 2 * PL.CHIP_R))
+      if (!(sl >= 0 && sl < PL.SLOTS)) bad++
+      else hist[sl]++
+    }
+    out.plkLand = bad === 0 && hist.filter((n) => n > 0).length >= 7
+    out.plkClamp = PL.clampAim(-50) === PL.CHIP_R && PL.clampAim(999) === PL.W - PL.CHIP_R
+    for (let k = 0; k < PL.CHIPS; k++) {
+      P.setAim(150)
+      P.drop()
+      for (let i = 0; i < 400 && P.phase === 'fall'; i++) P.step(0.02)
+      P.update(0)
+      P.step(1)
+    }
+    out.plkDone = P.phase === 'done' && P.used === PL.CHIPS && PL.loadPlinko().best === P.points && PL.loadPlinko().games === 1
+    P.again()
+    out.plkAgain = P.phase === 'aim' && P.points === 0
+    // A click on the board drops a chip there.
+    P.update(0)
+    const [px, py] = screen(P.stage, new (P.stage.camera.position.constructor)(-1, 6, 0.2))
+    P.steer(px, py, 'down', 1)
+    P.steer(px, py, 'up', 1)
+    out.plkClick = P.phase === 'fall' && Math.abs(P.chip.x - (150 - 45)) < 4
+    localStorage.setItem(PL.PLINKO_KEY, '{"best":1e9,"games":"x"}')
+    out.plkJunk = PL.loadPlinko().best === PL.MAX_PTS && PL.loadPlinko().games === 0
+
+    // --- Coin Pusher ---
+    const C = game.miniGames.open('pusher')
+    const CL = C.lib
+    out.cpShelf = Math.abs(CL.pusherAt(0) - CL.PUSH_A) < 0.01 && Math.abs(CL.pusherAt(1.2) - CL.PUSH_B) < 0.01
+    out.cpBed = C.P.coins.length > 40 && C.P.coins.filter((c) => c.prize).length === 2
+    C.update(0.016)
+    out.cpMeshes = C.P.coins.every((c) => !!c.mesh?.parent)
+    const F = { coins: [{ x: 150, y: CL.EDGE_Y + 2, r: CL.COIN_R, prize: 0 }, { x: 100, y: CL.EDGE_Y + 3, r: CL.PRIZE_R, prize: 1 }], tm: 0, score: 0, won: 0, prizes: 0 }
+    out.cpFalls = CL.stepBed(F, 1 / 60).length === 2 && F.score === 1 + CL.PRIZE_PTS
+    out.cpDrop = C.setAim(120) && C.drop() === true && C.left === CL.TOKENS - 1
+    out.cpGap = C.drop() === false
+    for (let i = 0; i < 30; i++) C.update(0.02)
+    out.cpLanded = !C.falling.length && C.P.coins.some((c) => Math.abs(c.x - 120) < 30 && c.mesh)
+    for (let d = 1; d < CL.TOKENS; d++) {
+      C.step(CL.DROP_GAP + 0.01)
+      C.drop()
+    }
+    for (let i = 0; i < 400 && C.phase !== 'done'; i++) C.update(0.05)
+    out.cpDone = C.phase === 'done' && C.P.score > 0 && CL.loadPusher().best === Math.min(CL.MAX_SCORE, C.P.score) && CL.loadPusher().games === 1
+    C.again()
+    out.cpAgain = C.phase === 'play' && C.left === CL.TOKENS && C.P.score === 0
+    localStorage.setItem(CL.PUSHER_KEY, '<b>')
+    out.cpJunk = CL.loadPusher().best === 0
+
+    // Escape closes; the cards show the progress.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    out.cardLines = /1\/8/.test(document.getElementById('minigame-claw-wins').textContent) && /\d/.test(document.getElementById('minigame-plinko-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

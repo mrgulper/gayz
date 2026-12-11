@@ -42,3 +42,25 @@ html.ui-theme-clean #mini-stage .mini-note { background: var(--clean-panel); bor
 html.ui-theme-clean #mini-stage .mini-btn,
 html.ui-theme-clean #mini-stage .mini-x { background: var(--clean-surface); border-color: var(--clean-line); }
 html.ui-theme-clean #mini-stage .mini-btn.on { color: var(--clean-bg); background: var(--clean-fg); }
+
+/* The Claw Machine's sticker strip (MiniClaw.js): 8 stickers over the note,
+   the same size in every theme. */
+#mini-stage .mini-strip {
+  position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 1;
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
+  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; padding: 8px;
+  border-radius: 12px; background: rgba(8, 8, 7, 0.82); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+}
+#mini-stage .mini-strip[hidden] { display: none; }
+#mini-stage .mini-sticker {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 0; padding: 4px 2px;
+  font: inherit; font-size: 10px; color: inherit; cursor: pointer;
+  border-radius: 8px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2);
+}
+#mini-stage .mini-sticker img { width: 32px; height: 32px; image-rendering: pixelated; opacity: 0.25; filter: grayscale(1); }
+#mini-stage .mini-sticker.found img { opacity: 1; filter: none; }
+#mini-stage .mini-sticker:disabled { cursor: default; }
+#mini-stage .mini-sticker span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 520px) { #mini-stage .mini-strip { grid-template-columns: repeat(4, 1fr); } }
+html.ui-theme-clean #mini-stage .mini-strip { background: var(--clean-panel); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface); border-color: var(--clean-line); }
