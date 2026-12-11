@@ -50,6 +50,7 @@ import { whereAmI } from './WhereAmI.js'
 import { countryFacts } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
 import { helloCollector } from './HelloCollector.js'
+import { townsfolk } from './Townsfolk.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -618,6 +619,7 @@ export class BuildTryMode {
     // at the mystery spot - they'd give it away.
     if (whereAmI.active) {
       if (helloCollector.greeter) helloCollector.clear()
+      if (townsfolk.list.length) townsfolk.clear()
       whereAmI.update(s)
       return
     }
@@ -629,6 +631,9 @@ export class BuildTryMode {
     landmarkStories.update(body.x, body.z, this.bm.world?._landmarks, s, this.bm.game)
     // Hello Collector (HelloCollector.js): locals say hello in their language.
     helloCollector.update(s, body, passport.here, dt, this.bm.game)
+    // Townspeople (Townsfolk.js): locals in their own clothes walk the
+    // town's streets, and run and hide from zombies.
+    townsfolk.update(s, body, passport.here, dt, this.bm.world)
     const sky = this.bm.sky
     journal.update(body.x, body.z, sky?.time === 'cycle' ? Math.floor(sky._clock / CYCLE_SECONDS + 0.5) : null, dt)
   }
@@ -851,7 +856,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector, townsfolk }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1234,6 +1239,7 @@ export class BuildTryMode {
     this._recoil = this._kickVel = this._kickRoll = 0
     landmarkStories.reset()
     helloCollector.reset()
+    townsfolk.clear()
   }
 
   update(dt, keys) {
@@ -1244,6 +1250,7 @@ export class BuildTryMode {
     else {
       if (landmarkStories._open) landmarkStories.reset()
       if (helloCollector.greeter) helloCollector.reset()
+      if (townsfolk.list.length) townsfolk.clear()
     }
     // Wind dulls under a roof; a quiet rumble leans toward nearby zombies.
     tickAmbientCues(this, frameDt)

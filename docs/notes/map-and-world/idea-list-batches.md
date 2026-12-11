@@ -328,4 +328,4 @@ Dropped on check: sleeping bag (Bed block), spyglass (zoom key), camouflage (ste
 ## Real World plan (2026-12-11, Gaymi: "make the world map more realistic to the real world like people and buildings and even sizing of the map"; 5 batches, one per session, in order)
 Answers: map 4x bigger (EARTH_DEG 120 -> 480, 1 block ~ 230 m); old saved map progress: start fresh (Gaymi: nobody has played yet); souvenirs: both a collection book AND placeable.
 1 Map 4x bigger (spawn map, M map, Fast Travel, landmarks, explored fog, journal, Where Am I?) · 2 Buildings by region (roof/wall styles per area) + real-size buildings · 3 Real big cities (real names, right spots, big) + highways between them · 4 Walking townspeople, clothes by country, run/hide from zombies (reuse HelloCollector `makePerson`) · 5 Shopkeepers selling local souvenirs: collection (reuse Souvenirs.js / Souvenir Shelf) + placeable decoration
-Done: 1 (#702), 2 (#703), 3 (real big cities at real spots + highways, 2026-12-11).
+Done: 1 (#702), 2 (#703), 3 (#704), 4 (townspeople, 2026-12-11).
