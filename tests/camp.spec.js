@@ -1590,8 +1590,10 @@ test('Marbles: flicks knock marbles out, turns pass, bots play, wins unlock and 
     G.flick(0, 0.3) // straight out of the ring, away from everything
     roll()
     out.passed = G.turn === 'bot' && G.score.you === 0
-    // The bot thinks, flicks and the turn plays out.
-    for (let i = 0; i < 300 && G.turn === 'bot' && G.phase !== 'lost'; i++) G.step(0.05)
+    // The bot thinks, flicks and the turn plays out. A bot that keeps knocking
+    // marbles out keeps its turn, so wait long enough for the whole ring (flaked
+    // on CI 2026-12-11 with 300 steps).
+    for (let i = 0; i < 3000 && G.turn === 'bot' && G.phase !== 'lost'; i++) G.step(0.05)
     out.botPlays = G.phase === 'lost' || G.turn === 'you'
     // Win: every flick of yours is a sure one (a marble set right by the line).
     const coins = s.coins
