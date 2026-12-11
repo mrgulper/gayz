@@ -1328,7 +1328,7 @@ export class BuildSurvival {
 
   // Moves you to the nearest world spot like the picked Earth place.
   _spawnAt(pick) {
-    const spot = findSpawn(pick.lat, pick.lon, pick.biome)
+    let spot = findSpawn(pick.lat, pick.lon, pick.biome)
     if (!spot) return false
     // Kept for Invite Friends (players joining start at the same place).
     this._spawnPick = { lat: pick.lat, lon: pick.lon, biome: pick.biome, country: pick.country || '', city: pick.city || '' }
@@ -1345,11 +1345,27 @@ export class BuildSurvival {
     // walk north.
     // A city from the spawn map that isn't one of CITIES gets a town in the
     // look of its part of the world (no landmark).
-    const city = pick.city && (CITIES.find((c) => c.name === pick.city) || { name: pick.city, lat: pick.lat, lon: pick.lon, style: townStyleFor(townStyleAt(pick.lat, pick.lon, pick.biome, pick.country), pick.country) })
-    const lm = city ? (city.landmark ? Object.values(LANDMARKS).find((l) => l.kind === city.landmark) : null) : LANDMARKS[pick.country]
+    // World Map (Real World plan batch 3, 2026-12-11): one of CITIES - or
+    // a spawn-map city within a degree of one - is that real city, built
+    // where it really is (OpenWorld.ensureCity); you start on its south
+    // road like before.
+    const near = (c) => Math.hypot(c.lat - pick.lat, (c.lon - pick.lon) * Math.cos((pick.lat * Math.PI) / 180)) < 1
+    const realCity = isEarthWorld() && pick.city ? CITIES.find((c) => c.name === pick.city) || CITIES.find(near) : null
+    const real = realCity ? bm.world.ensureCity(realCity.name) : null
+    const city = real ? realCity : pick.city && (CITIES.find((c) => c.name === pick.city) || { name: pick.city, lat: pick.lat, lon: pick.lon, style: townStyleFor(townStyleAt(pick.lat, pick.lon, pick.biome, pick.country), pick.country) })
+    // (Never a second one: on the World Map a country's landmark that a real
+    // city nearby already has in its plaza - the Eiffel Tower near Paris -
+    // is left to that city.)
+    const own = (l) => l && isEarthWorld() && CITIES.some((c) => c.landmark === l.kind && Math.hypot(c.lat - pick.lat, c.lon - pick.lon) < 3)
+    const lm = city ? (city.landmark ? Object.values(LANDMARKS).find((l) => l.kind === city.landmark) : null) : own(LANDMARKS[pick.country]) ? null : LANDMARKS[pick.country]
     let landmark = null
     let town = null
-    if (city) {
+    if (real) {
+      spot = { ...spot, x: real.plan.cx, z: real.plan.cz + TOWN_SPAWN }
+      town = city.name
+      if (real.landmark) landmark = t(real.landmark)
+      this.town?.start(real.plan, city)
+    } else if (city) {
       const cx = spot.x
       const cz = spot.z - TOWN_SPAWN
       const reach = lm ? LANDMARK_REACH[lm.kind] : 0

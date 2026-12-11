@@ -474,9 +474,14 @@ test('countries, landmarks, kill-count waves, fading bodies and fire rules', asy
     const s = bm.survival
     const out = {}
     out.randomBtn = !!document.getElementById('spawn-map-random')
-    // France: spawning builds the Eiffel Tower ahead.
-    out.spawned = s._spawnAt({ lat: 48.8, lon: 2.3, biome: 'forest', country: 'France' })
+    // France: spawning builds the Eiffel Tower ahead - but near Paris
+    // (Real World plan batch 3) it's Paris's, never a second one.
+    out.spawned = s._spawnAt({ lat: 45.5, lon: 1, biome: 'forest', country: 'France' })
     out.landmark = bm.world._landmarks.length === 1 && bm.world._landmarks[0].nameKey === 'landmarkEiffel'
+    bm.world.reseed(5)
+    s._spawnAt({ lat: 48.8, lon: 2.3, biome: 'forest', country: 'France' })
+    bm.world.update([{ x: bm.tryMode.pos.x, z: bm.tryMode.pos.z }])
+    if (bm.world._landmarks.filter((l) => l.nameKey === 'landmarkEiffel').length !== 1) out.landmark = 'two Eiffel Towers'
     s._pickWeapon('rifle')
     return out
   })
@@ -830,9 +835,10 @@ test('the spawn map goes from a country to its provinces and cities', async ({ p
   const r = await page.evaluate(() => {
     const s = window.__game.buildMode.survival
     const p = s.bm.tryMode.pos
-    return { lat: Math.round(-p.z / 480), lon: Math.round(p.x / 480), town: !!s.bm.world._landmarks.find((l) => l.kind === 'town') }
+    // Toronto's real spot (43.65, -79.4), moved a little inland off the lake.
+    return { near: Math.hypot(-p.z / 480 - 43.65, p.x / 480 + 79.4) < 0.6, town: !!s.bm.world._landmarks.find((l) => l.kind === 'town' && l.placeName === 'Toronto') }
   })
-  expect(r).toEqual({ lat: 44, lon: -79, town: true })
+  expect(r).toEqual({ near: true, town: true })
   // The map's label: country · province · city (EarthPlaces.placeNameAt).
   await page.waitForFunction(() => document.getElementById('build-try-biome')?.textContent === 'Canada · Ontario · Toronto', null, { timeout: 20000 })
 })
@@ -1839,4 +1845,76 @@ test('Heaven and Demon Realm animals, rarer the farther in', async ({ page }) =>
   r.noCommonAtTop = realmWeights('heaven', 1).cloudSheep === 0
   expect(r.built.length).toBe(20)
   expect(r).toMatchObject({ heavenOnly: true, demonOnly: true, higherRarer: true, noCommonAtTop: true, groundStillNormal: true })
+})
+
+// Real big cities at their real spots, joined by highways (Real World
+// plan batch 3, 2026-12-11).
+test('real big cities stand at their real spots, joined by highways', async ({ page }) => {
+  const { highwayLinks } = await import('../src/game/Highways.js')
+  const { CITIES } = await import('../src/game/Towns.js')
+  const names = highwayLinks().map(([a, b]) => `${CITIES[a].name}-${CITIES[b].name}`)
+  // Over land only (no highway to London), never through another city.
+  expect(names).toContain('Paris-Amsterdam')
+  expect(names).toContain('Tokyo-Osaka')
+  expect(names.some((n) => n.includes('London'))).toBe(false)
+  expect(CITIES.length).toBeGreaterThan(80)
+  const k = names.indexOf('Paris-Amsterdam')
+
+  await gotoAndWaitForGame(page)
+  await page.evaluate(async () => {
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate((k) => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    const world = bm.world
+    const out = {}
+    // A spawn-map town within a degree of Paris is Paris, where it really is.
+    const t0 = performance.now()
+    out.spawned = s._spawnAt({ lat: 48.6, lon: 2.6, biome: 'forest', country: 'France', city: 'Melun' })
+    out.planMs = Math.round(performance.now() - t0)
+    s._pickWeapon('rifle')
+    const paris = world._landmarks.find((p) => p.kind === 'town' && p.placeName === 'Paris')
+    out.paris = !!paris
+    out.realSpot = !!paris && Math.hypot(paris.cx - 2.35 * 480, paris.cz + 48.85 * 480) < 200
+    out.big = !!paris && paris.x1 - paris.x0 > 240
+    out.startInTown = Math.hypot(bm.tryMode.pos.x - paris.cx, bm.tryMode.pos.z - paris.cz - 58) < 3
+    out.name = world.placeName(Math.floor(bm.tryMode.pos.x), Math.floor(bm.tryMode.pos.z))
+    // Halfway along the Paris-Amsterdam highway: asphalt (and its lines).
+    const road = world._real.net.road(k)
+    const mid = Math.floor(road.n / 2)
+    const x = Math.floor(road.xs[mid])
+    const z = Math.floor(road.zs[mid])
+    world.update([{ x: x + 0.5, z: z + 0.5 }])
+    const tops = new Set()
+    for (let dx = -2; dx <= 2; dx++) {
+      for (let dz = -2; dz <= 2; dz++) {
+        for (let y = 200; y > -60; y--) {
+          const b = bm.getBlockAt(x + dx, y, z + dz)
+          if (b) {
+            tops.add(b)
+            break
+          }
+        }
+      }
+    }
+    out.asphalt = tops.has('asphalt')
+    out.onlyRoad = [...tops].every((b) => ['asphalt', 'whiteconcrete', 'yellowconcrete'].includes(b))
+    // On the big map's minimap colours too.
+    out.mapRoad = !!world._hwAt(x, z, 4.5)
+    return out
+  }, k)
+  expect(r.spawned).toBe(true)
+  expect(r.paris).toBe(true)
+  expect(r.realSpot).toBe(true)
+  expect(r.big).toBe(true)
+  expect(r.startInTown).toBe(true)
+  expect(r.name).toBe('Paris')
+  expect(r.asphalt).toBe(true)
+  expect(r.onlyRoad).toBe(true)
+  expect(r.mapRoad).toBe(true)
+  console.log('plan ms', r.planMs)
 })
