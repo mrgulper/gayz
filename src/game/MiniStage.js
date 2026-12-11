@@ -12,6 +12,16 @@
 //   hover(data)    - the mouse is over one (null = over nothing)
 //   update(dt)     - every frame
 //   view           - the starting camera: { yaw, pitch, dist, y }
+//   steer(x, y, phase, id) - (optional, the arcade games) the pointer at screen
+//                    point x, y: phase 'down' | 'move' | 'up' | 'cancel' |
+//                    'hover' (a mouse with no button down); id = which
+//                    finger. Return true
+//                    from 'down' to keep that press (it then never turns
+//                    the view); false lets it turn the view as usual.
+//   key(e, down)   - (optional) a key went down / up; return true if the
+//                    game used it (then nothing else on the page sees it)
+//   help           - (optional) the small line at the bottom, instead of
+//                    "drag to turn"
 // The game sets the line under the bar with stage.note(text) and its
 // buttons with stage.buttons([{ label, act }]).
 //
@@ -66,7 +76,7 @@ class MiniStage {
       <p class="mini-note" aria-live="polite"></p>
       <p class="mini-help"></p>`
     el.querySelector('.mini-title').textContent = game.title
-    el.querySelector('.mini-help').textContent = t('mgViewHelp')
+    el.querySelector('.mini-help').textContent = game.help || t('mgViewHelp')
     const x = el.querySelector('.mini-x')
     x.setAttribute('aria-label', t('mgBack'))
     x.title = t('mgBack')
@@ -120,18 +130,27 @@ class MiniStage {
     this._onResize = () => this._resize()
     window.addEventListener('resize', this._onResize)
     this._onKey = (e) => {
-      if (e.key !== 'Escape') return
+      const down = e.type === 'keydown'
+      if (e.key === 'Escape') {
+        if (!down) return
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        this.close()
+        return
+      }
+      if (!this.game.key?.(e, down)) return
       e.preventDefault()
       e.stopImmediatePropagation()
-      this.close()
     }
     window.addEventListener('keydown', this._onKey, true)
+    window.addEventListener('keyup', this._onKey, true)
     this._resize()
     game.build(this)
     this._last = performance.now()
     const loop = (now) => {
       if (!this.el) return
-      const dt = Math.min(0.05, (now - this._last) / 1000)
+      // (The first frame's time can be a hair before _last: never a negative step.)
+      const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000))
       this._last = now
       this.game.update?.(dt)
       this._render()
@@ -176,11 +195,15 @@ class MiniStage {
     cancelAnimationFrame(this._raf)
     window.removeEventListener('resize', this._onResize)
     window.removeEventListener('keydown', this._onKey, true)
+    window.removeEventListener('keyup', this._onKey, true)
     this.game.dispose?.()
     this.scene.traverse((o) => {
       o.geometry?.dispose?.()
       const m = o.material
-      for (const mm of Array.isArray(m) ? m : m ? [m] : []) mm.dispose?.()
+      for (const mm of Array.isArray(m) ? m : m ? [m] : []) {
+        mm.map?.dispose?.()
+        mm.dispose?.()
+      }
     })
     this.renderer.dispose()
     this.renderer.forceContextLoss?.()
@@ -208,6 +231,17 @@ class MiniStage {
     this.renderer.render(this.scene, this.camera)
   }
 
+  // Where the screen point (x, y) meets `plane` (a THREE.Plane in world
+  // space). -> a Vector3, or null if the ray misses it.
+  onPlane(x, y, plane) {
+    const r = this.canvas.getBoundingClientRect()
+    if (!r.width || !r.height) return null
+    this._render()
+    this._ndc.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1)
+    this._ray.setFromCamera(this._ndc, this.camera)
+    return this._ray.ray.intersectPlane(plane, new THREE.Vector3())
+  }
+
   // What pickable is under the screen point (x, y)? -> its data or null.
   hit(x, y) {
     const r = this.canvas.getBoundingClientRect()
@@ -225,7 +259,9 @@ class MiniStage {
     const c = this.canvas
     c.addEventListener('pointerdown', (e) => {
       c.setPointerCapture?.(e.pointerId)
-      this._ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false })
+      const steer = !!this.game.steer?.(e.clientX, e.clientY, 'down', e.pointerId)
+      this._ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, steer })
+      if (steer) return
       if (this._ptrs.size === 2) {
         const [a, b] = [...this._ptrs.values()]
         this._pinch0 = Math.hypot(a.x - b.x, a.y - b.y)
@@ -234,7 +270,15 @@ class MiniStage {
     })
     c.addEventListener('pointermove', (e) => {
       const p = this._ptrs.get(e.pointerId)
+      if (p?.steer) {
+        this.game.steer(e.clientX, e.clientY, 'move', e.pointerId)
+        return
+      }
       if (!p) {
+        if (e.pointerType === 'mouse' && this.game.steer) {
+          this.game.steer(e.clientX, e.clientY, 'hover', e.pointerId)
+          return
+        }
         if (e.pointerType === 'mouse') {
           const d = this.hit(e.clientX, e.clientY)
           c.style.cursor = d !== null ? 'pointer' : 'grab'
@@ -249,6 +293,7 @@ class MiniStage {
       if (Math.hypot(p.x - p.x0, p.y - p.y0) > TAP_PX) p.moved = true
       if (this._ptrs.size === 2) {
         const [a, b] = [...this._ptrs.values()]
+        if (a.steer || b.steer) return
         const d = Math.hypot(a.x - b.x, a.y - b.y)
         if (this._pinch0 > 0) this._zoomTo(this._dist0 * (this._pinch0 / Math.max(1, d)))
         return
@@ -263,6 +308,10 @@ class MiniStage {
       if (!p) return
       const many = this._ptrs.size > 1
       this._ptrs.delete(e.pointerId)
+      if (p.steer) {
+        this.game.steer(e.clientX, e.clientY, e.type === 'pointercancel' ? 'cancel' : 'up', e.pointerId)
+        return
+      }
       c.style.cursor = 'grab'
       if (p.moved || many || e.type === 'pointercancel') return
       const d = this.hit(e.clientX, e.clientY)

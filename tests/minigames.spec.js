@@ -82,3 +82,137 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Batch 2 (2026-12-11): Air Hockey, Darts and Pinball left camp for the
+// Minigames tab, in 3D (MiniHockey.js, MiniDarts.js, MiniPinball.js). Same
+// rules as at camp; no coins - wins / best scores kept on the device.
+test('Minigames arcade: 3D Air Hockey, Darts and Pinball play, keep progress and steer by pointer', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const k of ['gayz-airhockey-v1', 'gayz-darts-v1', 'gayz-pinball-best']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = ['hockey', 'darts', 'pinball'].every((id) => !!document.getElementById(`minigame-${id}`))
+    // A screen point for a world point (for the pointer checks).
+    const screen = (st, v3) => {
+      st._render()
+      const v = v3.clone().project(st.camera)
+      const rc = st.canvas.getBoundingClientRect()
+      return [rc.left + ((v.x + 1) / 2) * rc.width, rc.top + ((1 - v.y) / 2) * rc.height]
+    }
+
+    // --- Air Hockey ---
+    document.getElementById('minigame-hockey').click()
+    await wait(100)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    out.hockeyOpen = G.id === 'hockey' && !!document.querySelector('#mini-stage canvas')
+    let seed = 12345
+    G.rand = () => {
+      seed = (seed * 1103515245 + 12345) % 2147483648
+      return seed / 2147483648
+    }
+    const p = { x: 120, y: 200, vx: 0, vy: 300 }
+    out.hit = L.hitPaddle(p, { x: 120, y: 220, vx: 0, vy: 0 }) && p.vy < 0
+    out.goals = L.hitWalls({ x: L.W / 2, y: -1, vx: 0, vy: -100 }) === 'you' && L.hitWalls({ x: L.W / 2, y: L.H + 1, vx: 0, vy: 100 }) === 'bot'
+    out.locked = G.unlocked(0) && !G.unlocked(1) && G.start(2) === false && G.bot.id === 'stan'
+    G.step(L.READY_S + 0.01)
+    out.play = G.phase === 'play'
+    // The mouse over the near half of the table moves your paddle there.
+    const THREE = G.stage.camera.position.constructor
+    const [sx, sy] = screen(G.stage, new THREE((60 - L.W / 2) / 40, 0.55, (330 - L.H / 2) / 40))
+    out.steerOn = G.steer(sx, sy, 'down', 1) === true && Math.abs(G.aim.x - 60) < 3 && Math.abs(G.aim.y - 330) < 3
+    G.steer(sx, sy, 'up', 1)
+    G.step(0.1)
+    out.drag = Math.abs(G.you.x - 60) < 3 && Math.abs(G.you.y - 330) < 3
+    out.steerOff = G.steer(2, 2, 'down', 2) === false // a press off the table turns the view
+    const shoot = () => {
+      G.bot.q.x = 20; G.bot.q.y = 20
+      G.puck = { x: L.W / 2, y: L.H / 2 - 40, vx: 0, vy: -L.MAX_SPEED }
+      for (let i = 0; i < 40 && G.phase === 'play'; i++) G.step(0.02)
+    }
+    shoot()
+    out.goal = G.score.you === 1 && G.phase === 'goal'
+    G.step(L.GOAL_S + 0.01)
+    out.served = G.phase === 'play' && G.puck.y < L.H / 2
+    G.you.x = 20; G.you.y = L.H - 20; G.drag(20, L.H - 20)
+    for (let i = 0; i < 600 && G.score.bot === 0 && G.phase !== 'lost'; i++) G.step(0.05)
+    out.botScores = G.score.bot >= 1
+    for (let k = 0; k < 10 && G.phase !== 'won'; k++) {
+      if (G.phase === 'goal') G.step(L.GOAL_S + 0.01)
+      shoot()
+    }
+    const v = L.loadHockey()
+    out.win = G.phase === 'won' && v.beat === 1 && v.wins === 1 && G.unlocked(1) && !G.unlocked(2)
+    G.sync()
+    out.meshes = Math.abs(G.puckMesh.position.x - (G.puck.x - L.W / 2) / 40) < 1e-6
+    // Old camp saves still load; junk is fresh.
+    localStorage.setItem(L.HOCKEY_KEY, '{"beat":99,"wins":-5,"day":"x","paid":["sue"]}')
+    out.clamp = L.loadHockey().beat === 3 && L.loadHockey().wins === 0
+    localStorage.setItem(L.HOCKEY_KEY, '<b>')
+    out.broken = L.loadHockey().beat === 0
+    localStorage.setItem(L.HOCKEY_KEY, '{"beat":1,"wins":1}')
+
+    // --- Darts ---
+    const D = game.miniGames.open('darts')
+    const DL = D.lib
+    out.oneStage = document.querySelectorAll('#mini-stage').length === 1
+    out.rings = DL.scoreAt(150, 150) === 50 && DL.scoreAt(150, 170) === 25 && DL.scoreAt(150, 260) === 5 && DL.scoreAt(5, 5) === 0
+    D.wobble = 0
+    D.aim = { x: 150, y: 150 }
+    out.bull = D.throwDart() === 50
+    D.throwDart()
+    D.aim = { x: 150, y: 220 }
+    D.throwDart()
+    out.dartsDone = D.phase === 'done' && D.total === 110 && D.throwDart() === null && DL.loadBest() === 110
+    out.dartMeshes = D.darts.every((d) => !!d.mesh?.parent)
+    D.again()
+    out.cleared = D.darts.length === 0 && D.phase === 'aim'
+    // A click on the board's middle throws there.
+    D.update(0)
+    const [bx, by] = screen(D.stage, new THREE(0, 3.4, 0.32))
+    D.steer(bx, by, 'down', 1)
+    D.steer(bx, by, 'up', 1)
+    out.clickThrow = D.darts.length === 1 && D.darts[0].pts >= 25
+    D.again()
+    D.aim = { x: 150, y: 150 }
+    for (let i = 0; i < 3; i++) D.throwDart()
+    out.perfect = D.total === DL.MAX_SCORE && DL.loadBest() === 150
+    localStorage.setItem(DL.DART_KEY, '{"best":9999}')
+    out.dartClamp = DL.loadBest() === 150
+
+    // --- Pinball ---
+    const P = game.miniGames.open('pinball')
+    out.pinLaunch = P.launch() && !!P.ball
+    P.ball.x = 100; P.ball.y = 110; P.ball.vx = 0; P.ball.vy = 300
+    for (let i = 0; i < 20; i++) P.step(0.005)
+    out.pinBumper = P.score >= 100
+    P.ball.x = 150; P.ball.y = 470; P.ball.vx = 0; P.ball.vy = 400
+    for (let i = 0; i < 40; i++) P.step(0.005)
+    out.pinDrain = !P.ball && P.balls === 2
+    // Press the left half of the screen: the left flipper goes up.
+    const rc = P.stage.canvas.getBoundingClientRect()
+    P.steer(rc.left + 20, rc.top + rc.height / 2, 'down', 7)
+    out.flipLeft = P.left.on && !P.right.on
+    P.steer(rc.left + 20, rc.top + rc.height / 2, 'up', 7)
+    out.flipUp = !P.left.on
+    out.keyRight = P.key({ code: 'ArrowRight', repeat: false }, true) && P.right.on
+    P.key({ code: 'ArrowRight', repeat: false }, false)
+    // Lose the last two balls: game over, the best is kept.
+    for (let k = 0; k < 2; k++) {
+      P.launch()
+      P.ball.y = 520
+      P.update(0.02)
+    }
+    out.pinOver = P.over && Number(localStorage.getItem('gayz-pinball-best')) === P.score && P.newBest
+    // Escape closes; the cards show the progress.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    out.cardLines = /1/.test(document.getElementById('minigame-hockey-wins').textContent) && /150/.test(document.getElementById('minigame-darts-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

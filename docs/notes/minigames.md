@@ -13,6 +13,16 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 - `MiniStage.js` - the full-screen 3D stage: own renderer (made on open, disposed
   on close), drag to turn, scroll/pinch to zoom, tap = raycast to `pickable()`
   meshes, Escape / X closes. A game = `{ title, view, build, pick, hover, update, dispose }`.
+  Arcade games add `steer(x, y, phase, id)` (pointer drives the game; return
+  false on 'down' to let that press turn the view), `key(e, down)` (return true
+  = used) and `help` (bottom line). `stage.onPlane(x, y, plane)` = pointer -> 3D point.
+- Arcade (batch 2): `MiniHockey.js`, `MiniDarts.js`, `MiniPinball.js` - same rules
+  as at camp, no coins. Each keeps its old camp key so old progress carries over
+  (`gayz-airhockey-v1` beat/wins, `gayz-darts-v1` best, `gayz-pinball-best`); the
+  card shows wins (hockey) or best (darts, pinball). Hockey: mouse over table /
+  drag on it moves paddle, drag off it turns. Darts: hover aims, click/let go
+  throws, drag beside board turns. Pinball: press left/right half = flippers
+  (view can't turn, zoom only).
 - `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
   `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
@@ -23,7 +33,8 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 
 ## Batches (3 games each; one batch per session)
 1. DONE 2026-12-11 - tab + 3D stage + Chess, Checkers, Connect Four, Tic-Tac-Toe.
-2. Air Hockey, Darts, Pinball (Pinball is the last thing in CampArcade.js).
+2. DONE 2026-12-11 - Air Hockey, Darts, Pinball (CampArcade.js, CampAirHockey.js,
+   CampDarts.js deleted; Plaza booth's middle spot now empty).
 3. Claw Machine, Plinko, Coin Pusher.
 4. Zombie Cards, Photo Jigsaw, Sliding Puzzle.
 5. Ring Toss, Horseshoes, Hook a Duck.
