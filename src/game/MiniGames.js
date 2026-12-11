@@ -6,7 +6,8 @@
 // (MiniClaw.js, MiniPlinko.js, MiniPusher.js), then Zombie Cards, Photo
 // Jigsaw and the Sliding Puzzle (MiniCards.js, MiniJigsaw.js,
 // MiniSlide.js), then Ring Toss, Horseshoes and Hook a Duck
-// (MiniRingToss.js, MiniShoes.js, MiniDuck.js). Each card opens its game on the 3D stage (MiniStage.js)
+// (MiniRingToss.js, MiniShoes.js, MiniDuck.js), then the High Striker, Arm
+// Wrestling and Wobble Tower (MiniStriker.js, MiniArm.js, MiniWobble.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -24,6 +25,9 @@ import { makeSlide, slideCard } from './MiniSlide.js'
 import { makeRingToss, ringTossCard } from './MiniRingToss.js'
 import { makeShoes, shoesCard } from './MiniShoes.js'
 import { makeDuck, duckCard } from './MiniDuck.js'
+import { makeStriker, strikerCard } from './MiniStriker.js'
+import { makeArm, armCard } from './MiniArm.js'
+import { makeWobble, wobbleCard } from './MiniWobble.js'
 
 let _game = null
 
@@ -41,6 +45,9 @@ const ARCADE = {
   ringtoss: [() => makeRingToss(), ringTossCard],
   shoes: [() => makeShoes(), shoesCard],
   duck: [() => makeDuck(), duckCard],
+  striker: [makeStriker, strikerCard],
+  arm: [() => makeArm(), armCard],
+  wobble: [() => makeWobble(), wobbleCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]

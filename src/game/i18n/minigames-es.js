@@ -59,4 +59,13 @@ export default {
   mgHsHelp: "Toca una vez para fijar la puntería, otra vez para la fuerza (o Espacio) · Arrastra para girar · Rueda o pellizca para acercar",
   mgHsWin: "¡Ganas con {n} puntos!",
   mgDuckHelp: "Muévete sobre el agua (o las flechas) · Haz clic o toca el agua para soltar el anzuelo (o Espacio) · Arrastra junto a la tina para girar",
+  mgSkill: "Fuerza y habilidad",
+  mgHsgHelp: "Toca (o Espacio) cuando el marcador esté en el centro verde para golpear · Arrastra para girar · Rueda o pellizca para acercar",
+  mgHsgDone: "¡Tocaste la campana {n} veces!",
+  mgHsgCard: "Campanas: {n}",
+  mgAwHelp: "Elige un zombi arriba · Toca (o Espacio) cuando el marcador esté en el verde · Arrastra para girar · Rueda o pellizca para acercar",
+  mgAwWin: "¡Ganaste a {b}!",
+  mgWbtHelp: "Toca un bloque para elegirlo, tócalo otra vez (o Espacio) para sacarlo · Arrastra para girar · Rueda o pellizca para acercar",
+  mgWbtWin: "¡{name} tiró la torre - ganas tú!",
+  mgWbtWob: "Tambaleo {n}%",
 }

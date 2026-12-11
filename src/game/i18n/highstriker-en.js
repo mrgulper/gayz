@@ -1,4 +1,4 @@
-// High Striker text (CampHighStriker.js, 2026-12-05), merged over en.js.
+// High Striker text (CampHighStriker.js, 2026-12-05; MiniStriker.js since 2026-12-11), merged over en.js.
 export default {
   hsgSign: 'High Striker',
   hsgPrompt: 'Press {key:use} to swing the High Striker (bells rung: {n})',

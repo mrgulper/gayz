@@ -46,16 +46,13 @@ import { CampBoats } from './CampBoats.js'
 import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
-import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
-import { CampHighStriker } from './CampHighStriker.js'
 import { CampMarbles } from './CampMarbles.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
 import { CampSeesaw } from './CampSeesaw.js'
 import { CampHopscotch } from './CampHopscotch.js'
 import { CampTops } from './CampTops.js'
-import { CampWobble } from './CampWobble.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
 import { CampJuggling } from './CampJuggling.js'
@@ -207,14 +204,10 @@ export class BuildCamp {
     this.telescope = null
     this.weatherBoard?.dispose()
     this.weatherBoard = null
-    this.arm?.dispose()
-    this.arm = null
     this.flowers?.dispose()
     this.flowers = null
     this.marbles?.dispose()
     this.marbles = null
-    this.striker?.dispose()
-    this.striker = null
     this.tub?.dispose()
     this.tub = null
     this.hammock?.dispose()
@@ -225,8 +218,6 @@ export class BuildCamp {
     this.hopscotch = null
     this.tops?.dispose()
     this.tops = null
-    this.wobble?.dispose()
-    this.wobble = null
     this.feeder?.dispose()
     this.feeder = null
     this.swing?.dispose()
@@ -316,14 +307,10 @@ export class BuildCamp {
     if (this.telescope?.use()) return true
     // The Weather Forecast board (CampForecast.js).
     if (this.weatherBoard?.use()) return true
-    // The Arm Wrestling table (CampArmWrestle.js).
-    if (this.arm?.use()) return true
     // The Flower Show planter (CampFlowers.js).
     if (this.flowers?.use()) return true
     // The Marbles ring (CampMarbles.js).
     if (this.marbles?.use()) return true
-    // The High Striker (CampHighStriker.js).
-    if (this.striker?.use()) return true
     // The Pet Bath tub (PetBath.js).
     if (this.tub?.use()) return true
     // The Hammock (CampHammock.js).
@@ -334,8 +321,6 @@ export class BuildCamp {
     if (this.hopscotch?.use()) return true
     // Spinning Tops (CampTops.js).
     if (this.tops?.use()) return true
-    // Wobble Tower (CampWobble.js).
-    if (this.wobble?.use()) return true
     // Bird Feeder (CampBirdFeeder.js).
     if (this.feeder?.use()) return true
     // Tire Swing (CampTireSwing.js).
@@ -460,10 +445,7 @@ export class BuildCamp {
       if (this.weatherBoard.spot) taken.push({ ...this.weatherBoard.spot, wide: 2 })
       // (The Dart Board left camp for the Minigames tab on 2026-12-11: MiniDarts.js.)
       // (The Zombie Cards table left camp for the Minigames tab on 2026-12-11: MiniCards.js.)
-      // The Arm Wrestling table, on one free block (CampArmWrestle.js, 2026-12-03).
-      this.arm = new CampArmWrestle(this)
-      this.arm.build(taken)
-      if (this.arm.spot) taken.push({ ...this.arm.spot, wide: 1 })
+      // (The Arm Wrestling table left camp for the Minigames tab on 2026-12-11: MiniArm.js.)
       // The Flower Show planter, on one free block (CampFlowers.js, 2026-12-03).
       this.flowers = new CampFlowers(this)
       this.flowers.build(taken)
@@ -474,10 +456,7 @@ export class BuildCamp {
       this.marbles.build(taken)
       if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
       // (The Horseshoes pit left camp for the Minigames tab on 2026-12-11: MiniShoes.js.)
-      // The High Striker tower, on one free block (CampHighStriker.js, 2026-12-05).
-      this.striker = new CampHighStriker(this)
-      this.striker.build(taken)
-      if (this.striker.spot) taken.push({ ...this.striker.spot, wide: 1 })
+      // (The High Striker left camp for the Minigames tab on 2026-12-11: MiniStriker.js.)
       // The Pet Bath tub, on one free block (PetBath.js, 2026-12-05).
       this.tub = new CampTub(this)
       this.tub.build(taken)
@@ -498,10 +477,7 @@ export class BuildCamp {
       this.tops = new CampTops(this)
       this.tops.build(taken)
       if (this.tops.spot) taken.push({ ...this.tops.spot, wide: 1 })
-      // Wobble Tower, a little table on one free block (CampWobble.js, 2026-12-05).
-      this.wobble = new CampWobble(this)
-      this.wobble.build(taken)
-      if (this.wobble.spot) taken.push({ ...this.wobble.spot, wide: 1 })
+      // (Wobble Tower left camp for the Minigames tab on 2026-12-11: MiniWobble.js.)
       // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
       this.feeder = new CampBirdFeeder(this)
       this.feeder.build(taken)
@@ -561,7 +537,6 @@ export class BuildCamp {
     this.boats?.update(dt)
     this.telescope?.update(dt)
     this.weatherBoard?.update(dt)
-    this.arm?.update(dt)
     this.flowers?.update(dt)
     this.marbles?.update(dt)
     this.tub?.update(dt)
@@ -569,7 +544,6 @@ export class BuildCamp {
     this.seesaw?.update(dt)
     this.hopscotch?.update(dt)
     this.tops?.update(dt)
-    this.wobble?.update(dt)
     this.feeder?.update(dt)
     this.swing?.update(dt)
     this.juggle?.update(dt)
@@ -681,16 +655,6 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // The Arm Wrestling table: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.arm?.near()) {
-      const key = `arm${this.arm.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.arm.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
     // The Flower Show planter: its own prompt (with your ribbons).
     if (!this.s.shop?.panelOpen && this.flowers?.near()) {
       const key = `flowers${this.flowers.prompt()}`
@@ -707,16 +671,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.marbles.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // The High Striker: its own prompt (with your rings).
-    if (!this.s.shop?.panelOpen && this.striker?.near()) {
-      const key = `striker${this.striker.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.striker.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
@@ -767,16 +721,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.feeder.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Wobble Tower: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.wobble?.near()) {
-      const key = `wbt${this.wobble.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.wobble.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

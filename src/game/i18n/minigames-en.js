@@ -59,4 +59,13 @@ export default {
   mgHsHelp: "Tap once to lock the swaying aim, tap again to set the power (or Space) · Drag to turn · Scroll or pinch to zoom",
   mgHsWin: "You win with {n} points!",
   mgDuckHelp: "Move over the water (or arrow keys) · Click or tap the water to drop the hook (or Space) · Drag beside the tub to turn",
+  mgSkill: "Strength & skill",
+  mgHsgHelp: "Tap (or Space) when the marker is in the green middle to swing · Drag to turn · Scroll or pinch to zoom",
+  mgHsgDone: "You rang the bell {n} times!",
+  mgHsgCard: "Bells: {n}",
+  mgAwHelp: "Pick a zombie above · Tap (or Space) when the marker is in the green · Drag to turn · Scroll or pinch to zoom",
+  mgAwWin: "You beat {b}!",
+  mgWbtHelp: "Tap a stick to pick it, tap it again (or Space) to pull · Drag to turn · Scroll or pinch to zoom",
+  mgWbtWin: "{name} toppled the tower - you win!",
+  mgWbtWob: "Wobble {n}%",
 }

@@ -1,4 +1,4 @@
-// High Striker text (CampHighStriker.js, 2026-12-05), merged over hi.js.
+// High Striker text (CampHighStriker.js, 2026-12-05; MiniStriker.js since 2026-12-11), merged over hi.js.
 export default {
   hsgSign: 'ताक़त का हथौड़ा',
   hsgPrompt: 'ताक़त का हथौड़ा चलाने के लिए {key:use} दबाएँ (घंटी बजी: {n})',

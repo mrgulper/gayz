@@ -1,4 +1,4 @@
-// रेड लाइट, ग्रीन लाइट (PartyRedLight.js) + डगमग मीनार (CampWobble.js), 2026-12-05.
+// रेड लाइट, ग्रीन लाइट (PartyRedLight.js) + डगमग मीनार (CampWobble.js; MiniWobble.js since 2026-12-11), 2026-12-05.
 export default {
   topBarModeRedLightGreenLight: "रेड लाइट, ग्रीन लाइट",
   rglStart: "रेड लाइट, ग्रीन लाइट! जब बड़ी गुड़िया पीठ करके गाए, फ़िनिश की ओर चलो। जैसे ही वह मुड़े, रुक जाओ - देखते समय हिले तो वापस शुरुआत पर!",
