@@ -1917,8 +1917,8 @@ export class OpenWorld {
         }
       }
     }
-    // Highways (World Map): drawn like a village's paths.
-    const net = this._real?.net
+    // Highways (World Map): drawn like built blocks (bridges over water too).
+    const net = this._realWorld()?.net
     const pieces = net ? net.near(x0 - step, z0 - step, x0 + T + step, z0 + T + step) : null
     if (pieces?.length) {
       const asphalt = this._typeColor('asphalt')
@@ -1926,8 +1926,9 @@ export class OpenWorld {
         const x = x0 + Math.floor(i * step + step / 2)
         for (let j = -1; j <= S; j++) {
           const z = z0 + Math.floor(j * step + step / 2)
-          if (taken.has(`${x},${z}`) || !net.at(pieces, x, z, Math.max(HW_HALF, step / 2), false)) continue
-          paths.push(x, z, asphalt)
+          if (taken.has(`${x},${z}`) || !net.at(pieces, x, z, HW_HALF, false)) continue
+          const s = sampleLand(x, z)
+          built.push(x, z, Math.max(s.h, s.w), asphalt)
         }
       }
     }
@@ -1984,14 +1985,17 @@ export class OpenWorld {
     const plan = this._plansOver(x, z, x, z, 0, true)[0]
     const built = plan?.top.get(`${x},${z}`)
     const s = sampleLand(x, z)
+    // A highway (bridges too), drawn like a built block - as _tileOverlay
+    // sends it (only outside any place's box).
+    if (!plan && this._hwAt(x, z, HW_HALF)) {
+      this._lastMapH = Math.max(s.h, s.w)
+      this._lastMapWet = 2
+      return builtColor(this._typeColor('asphalt'), this._lastMapH)
+    }
     // For _drawTile's relief shading and shores.
     this._lastMapH = built ? built.y : Math.max(s.h, s.w)
     this._lastMapWet = built ? 2 : s.h < s.w ? 1 : 0
     if (built && built.type !== 'water') return builtColor(this._typeColor(built.type), built.y)
-    if (this._real && this._hwAt(x, z, HW_HALF)) {
-      this._lastMapWet = 2
-      return this._typeColor('asphalt')
-    }
     if (plan?.paths.has(`${x},${z}`) && s.h >= s.w) {
       this._lastMapWet = 2
       return this._typeColor(plan.paths.get(`${x},${z}`))
