@@ -48,7 +48,6 @@ import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
 import { CampArmWrestle } from './CampArmWrestle.js'
 import { CampFlowers } from './CampFlowers.js'
-import { CampHorseshoes } from './CampHorseshoes.js'
 import { CampHighStriker } from './CampHighStriker.js'
 import { CampMarbles } from './CampMarbles.js'
 import { CampTub } from './PetBath.js'
@@ -63,8 +62,6 @@ import { CampJuggling } from './CampJuggling.js'
 import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
-import { CampRingToss } from './CampRingToss.js'
-import { CampHookDuck } from './CampHookDuck.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampMorse } from './CampMorse.js'
 import { CampGeodes } from './CampGeodes.js'
@@ -216,8 +213,6 @@ export class BuildCamp {
     this.flowers = null
     this.marbles?.dispose()
     this.marbles = null
-    this.shoes?.dispose()
-    this.shoes = null
     this.striker?.dispose()
     this.striker = null
     this.tub?.dispose()
@@ -244,10 +239,6 @@ export class BuildCamp {
     this.candy = null
     this.spiro?.dispose()
     this.spiro = null
-    this.ringToss?.dispose()
-    this.ringToss = null
-    this.duck?.dispose()
-    this.duck = null
     this.souvenirs?.dispose()
     this.souvenirs = null
     this.morse?.dispose()
@@ -303,10 +294,6 @@ export class BuildCamp {
     if (this.candy?.use()) return true
     // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
     if (this.spiro?.use()) return true
-    // Ring Toss (CampRingToss.js) - early too, squeezed in the same way.
-    if (this.ringToss?.use()) return true
-    // Hook a Duck (CampHookDuck.js) - early too, squeezed in the same way.
-    if (this.duck?.use()) return true
     // Souvenir Shelf (CampSouvenirs.js) - early too, squeezed in the same way.
     if (this.souvenirs?.use()) return true
     // Morse Radio (CampMorse.js) - early too, squeezed in the same way.
@@ -335,8 +322,6 @@ export class BuildCamp {
     if (this.flowers?.use()) return true
     // The Marbles ring (CampMarbles.js).
     if (this.marbles?.use()) return true
-    // The Horseshoes pit (CampHorseshoes.js).
-    if (this.shoes?.use()) return true
     // The High Striker (CampHighStriker.js).
     if (this.striker?.use()) return true
     // The Pet Bath tub (PetBath.js).
@@ -488,10 +473,7 @@ export class BuildCamp {
       this.marbles = new CampMarbles(this)
       this.marbles.build(taken)
       if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
-      // The Horseshoes pit, on one free block (CampHorseshoes.js, 2026-12-05).
-      this.shoes = new CampHorseshoes(this)
-      this.shoes.build(taken)
-      if (this.shoes.spot) taken.push({ ...this.shoes.spot, wide: 1 })
+      // (The Horseshoes pit left camp for the Minigames tab on 2026-12-11: MiniShoes.js.)
       // The High Striker tower, on one free block (CampHighStriker.js, 2026-12-05).
       this.striker = new CampHighStriker(this)
       this.striker.build(taken)
@@ -544,14 +526,7 @@ export class BuildCamp {
       this.spiro = new CampSpirograph(this)
       this.spiro.build(taken)
       if (this.spiro.spot) taken.push({ ...this.spiro.spot, wide: 1 })
-      // The Ring Toss table, squeezed in on one free block too (CampRingToss.js, 2026-12-06).
-      this.ringToss = new CampRingToss(this)
-      this.ringToss.build(taken)
-      if (this.ringToss.spot) taken.push({ ...this.ringToss.spot, wide: 1 })
-      // The Hook a Duck tub, squeezed in on one free block too (CampHookDuck.js, 2026-12-06).
-      this.duck = new CampHookDuck(this)
-      this.duck.build(taken)
-      if (this.duck.spot) taken.push({ ...this.duck.spot, wide: 1 })
+      // (Ring Toss and Hook a Duck left camp for the Minigames tab on 2026-12-11: MiniRingToss.js, MiniDuck.js.)
       // The Souvenir Shelf, squeezed in on one free block too (CampSouvenirs.js, 2026-12-07).
       this.souvenirs = new CampSouvenirs(this)
       this.souvenirs.build(taken)
@@ -576,7 +551,6 @@ export class BuildCamp {
     this.wheel?.update(dt)
     this.race?.update(dt)
     this.fossils?.update(dt)
-    this.duck?.update(dt)
     this.souvenirs?.update(dt)
     this.stand?.update(dt)
     this.fireworks?.update(dt)
@@ -667,27 +641,7 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // Ring Toss: its own prompt (with your best), early like the Spirograph's.
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.ringToss?.near()) {
-      const key = `rt${this.ringToss.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.ringToss.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Hook a Duck: its own prompt (with your best), early like the Ring Toss's.
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.duck?.near()) {
-      const key = `duck${this.duck.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.duck.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Souvenir Shelf: its own prompt (how many you have), early like the duck's.
+    // Souvenir Shelf: its own prompt (how many you have), early like the Spirograph's.
     if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.souvenirs?.near()) {
       const key = `sv${this.souvenirs.prompt()}`
       if (this._prompt && this._promptFor !== key) {
@@ -753,16 +707,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.marbles.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // The Horseshoes pit: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.shoes?.near()) {
-      const key = `shoes${this.shoes.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.shoes.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

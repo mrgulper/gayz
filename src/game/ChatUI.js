@@ -468,7 +468,8 @@ export function bindChatWidget(game) {
       return
     }
     // Hide Chat (Settings > Social): Enter does nothing chat-wise.
-    if (e.code === 'Enter' && !game.settings.hideChat && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    // A minigame's 3D stage (MiniStage.js) uses Enter itself (throw, drop...).
+    if (e.code === 'Enter' && !game.settings.hideChat && !document.getElementById('mini-stage') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       e.preventDefault()
       e.stopImmediatePropagation()
       game.chatInput.focus()

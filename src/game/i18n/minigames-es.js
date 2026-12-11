@@ -54,4 +54,9 @@ export default {
   mgZcPickBot: "Toca un zombi para enfrentarte a él. ¡Cada victoria da una carta!",
   mgZcCard: "Cartas: {k}/{all}",
   mgZcDeckHelp: "Toca una carta del fondo para añadirla y una del mazo de delante para quitarla. Encuentra más en Cofres de Botín, oleadas y victorias en duelos.",
+  mgFair: "Feria",
+  mgRtHelp: "Apunta con el ratón sobre las botellas (o arrastra un dedo, o las flechas) · Haz clic o suelta para lanzar · Arrastra a un lado para girar",
+  mgHsHelp: "Toca una vez para fijar la puntería, otra vez para la fuerza (o Espacio) · Arrastra para girar · Rueda o pellizca para acercar",
+  mgHsWin: "¡Ganas con {n} puntos!",
+  mgDuckHelp: "Muévete sobre el agua (o las flechas) · Haz clic o toca el agua para soltar el anzuelo (o Espacio) · Arrastra junto a la tina para girar",
 }

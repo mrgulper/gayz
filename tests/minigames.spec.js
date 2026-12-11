@@ -569,3 +569,127 @@ test('Minigames puzzles & cards: 3D Zombie Cards, Photo Jigsaw and Sliding Puzzl
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 5 (2026-12-11): Ring Toss, Horseshoes and Hook a Duck leave camp
+// for the Minigames tab's Fairground group, in 3D (MiniRingToss.js,
+// MiniShoes.js, MiniDuck.js). Same rules, no coins: best / wins kept on the
+// device under the old camp keys.
+test('Minigames fairground: 3D Ring Toss, Horseshoes and Hook a Duck play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const k of ['gayz-ringtoss-v1', 'gayz-horseshoes-v1', 'gayz-hookduck-v1']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-fair-grid [data-minigame]').length === 3
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.ringToss && !camp?.shoes && !camp?.duck
+    const zero = () => 0
+
+    // --- Ring Toss ---
+    document.getElementById('minigame-ringtoss').click()
+    await wait(100)
+    const T = game.miniGames.stage().game
+    const L = T.lib
+    out.rtOpen = T.id === 'ringtoss' && !!document.querySelector('#mini-stage canvas')
+    const B = L.bottles()
+    out.rtBottles = B.length === 9 && B[L.GOLD].pts === L.GOLD_PTS && B[0].pts === 3 && B[8].pts === 1 && L.spreadAt(B[0]) > L.spreadAt(B[8])
+    const S0 = L.newToss()
+    const a = L.throwRing(S0, B[L.GOLD], zero)
+    const b = L.throwRing(S0, B[L.GOLD], zero)
+    out.rtRules = a.what === 'ringer' && a.pts === L.GOLD_PTS && b.what === 'taken' && S0.score === L.GOLD_PTS
+    // The pointer over the gold bottle aims there (the 3D plane maps back).
+    const st = game.miniGames.stage()
+    st._render()
+    const p = st.camera.position.clone().set((B[L.GOLD].x - 150) / 40, 1.45, (B[L.GOLD].y - 220) / 40 + 1.2).project(st.camera)
+    const rect = st.canvas.getBoundingClientRect()
+    T.steer(rect.left + ((p.x + 1) / 2) * rect.width, rect.top + ((1 - p.y) / 2) * rect.height, 'hover')
+    out.rtAim = Math.hypot(T.aim.x - B[L.GOLD].x, T.aim.y - B[L.GOLD].y) < 2
+    const res = T.throw()
+    out.rtFlies = !!res && !!T.fly && T.throw() === null
+    for (let i = 0; i < 15; i++) T.update(0.05)
+    out.rtLanded = !T.fly
+    T.T.score = 12
+    T.T.left = 1
+    T.setAim({ x: 10, y: 300 })
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    for (let i = 0; i < 15; i++) T.update(0.05)
+    out.rtDone = T.phase === 'done' && T.result === 'best' && L.loadRingToss().best === 12 && L.loadRingToss().games === 1
+    T.throw()
+    out.rtAgain = T.phase === 'play' && T.T.left === L.RINGS && T.T.score === 0
+    localStorage.setItem(L.RT_KEY, '{"best":1e9,"games":"x","ringers":-4}')
+    out.rtJunk = L.loadRingToss().best === 99 && L.loadRingToss().games === 0 && L.loadRingToss().ringers === 0
+    localStorage.setItem(L.RT_KEY, '{"best":12}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.rtCard = !document.getElementById('mini-stage') && /12/.test(document.getElementById('minigame-ringtoss-wins').textContent)
+
+    // --- Horseshoes ---
+    document.getElementById('minigame-shoes').click()
+    await wait(100)
+    const H = game.miniGames.stage().game
+    const HL = H.lib
+    out.hsOpen = H.id === 'shoes'
+    out.hsScore = HL.scoreAt(HL.STAKE.x, HL.STAKE.y) === 3 && HL.scoreAt(HL.STAKE.x + 20, HL.STAKE.y) === 1 && HL.scoreAt(HL.STAKE.x + 60, HL.STAKE.y) === 0
+    const at = HL.landAt(0, HL.PERFECT)
+    out.hsPerfect = Math.abs(at.x - HL.STAKE.x) < 0.01 && Math.abs(at.y - HL.STAKE.y) < 0.01
+    // Two taps: lock the aim, then the power - a real tap on the stage counts.
+    H.pick('tap')
+    out.hsPower = H.phase === 'power'
+    H.tap()
+    out.hsFly = H.phase === 'fly'
+    for (let i = 0; i < 20; i++) H.update(0.05)
+    out.hsLanded = H.down.length === 1 && H.down[0].who === 'me' && !!H.down[0].mesh
+    // Bots take their turns by themselves.
+    H.tossMe(0, HL.PERFECT)
+    for (let i = 0; i < 200 && H.order[H.turn] !== 'me'; i++) H.update(0.05)
+    out.hsBots = H.order[H.turn] === 'me' && H.inning === 2 && H.down.length === 0
+    // The last inning with a big lead: two ringers, the bots can't catch up.
+    Object.assign(H, { score: { me: 30, rusty: 0, moss: 0 }, inning: HL.INNINGS, turn: 0, shoe: 0, phase: 'aim' })
+    H.tossMe(0, HL.PERFECT)
+    H.tossMe(0, HL.PERFECT)
+    for (let i = 0; i < 400 && H.phase !== 'done'; i++) H.update(0.05)
+    out.hsWin = H.phase === 'done' && H.result === 'win' && HL.loadShoes().wins === 1
+    localStorage.setItem(HL.SHOE_KEY, '{"wins":-4,"ringers":"x"}')
+    out.hsJunk = HL.loadShoes().wins === 0 && HL.loadShoes().ringers === 0
+    localStorage.setItem(HL.SHOE_KEY, '{"wins":7}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.hsCard = /7/.test(document.getElementById('minigame-shoes-wins').textContent)
+
+    // --- Hook a Duck ---
+    document.getElementById('minigame-duck').click()
+    await wait(100)
+    const D = game.miniGames.stage().game
+    const DL = D.lib
+    out.dkOpen = D.id === 'duck'
+    const P = DL.newPond()
+    out.dkPrizes = P.ducks.map((d) => d.pts).sort().join() === DL.PRIZES.slice().sort().join()
+    // Aim where duck 0 will be when the hook lands: hooked, its number scores.
+    D.update(0.05)
+    const target = DL.duckPos(D.P, 0, D.t + DL.DIP_S)
+    D.setAim(target)
+    const pts = D.P.ducks[0].pts
+    out.dkDrop = D.drop() === true && D.drop() === false
+    for (let i = 0; i < 12; i++) D.update(0.05)
+    out.dkHooked = D.P.ducks[0].gone && D.P.score === pts && D.P.left === DL.HOOKS - 1
+    // A miss (the island in the middle) splashes.
+    D.setAim({ x: 150, y: 170 })
+    D.drop()
+    for (let i = 0; i < 12; i++) D.update(0.05)
+    out.dkSplash = !!D.splash && D.P.score === pts
+    D.drop()
+    for (let i = 0; i < 12; i++) D.update(0.05)
+    out.dkDone = D.phase === 'done' && DL.loadDuck().best === pts && DL.loadDuck().games === 1
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' }))
+    out.dkAgain = D.phase === 'play' && D.P.left === DL.HOOKS && D.P.ducks.every((d) => !d.gone)
+    localStorage.setItem(DL.DUCK_KEY, '{"best":1e9,"games":"x","hooked":-4}')
+    out.dkJunk = DL.loadDuck().best === 99 && DL.loadDuck().games === 0
+    localStorage.setItem(DL.DUCK_KEY, '{"best":8}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.dkCard = /8/.test(document.getElementById('minigame-duck-wins').textContent)
+    for (const k of ['gayz-ringtoss-v1', 'gayz-horseshoes-v1', 'gayz-hookduck-v1']) localStorage.removeItem(k)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

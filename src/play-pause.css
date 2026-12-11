@@ -1865,11 +1865,6 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .dart-canvas { aspect-ratio: 1; max-height: 48vh; cursor: crosshair; }
 #camp-screen .dart-score { font-weight: 700; }
 #camp-screen .dart-canvas + .camp-screen-btn { min-width: 150px; }
-/* Horseshoes (CampHorseshoes.js): the pit from above, the score line above it. */
-#camp-screen .shoe-canvas { aspect-ratio: 300 / 340; max-height: 46vh; cursor: pointer; touch-action: none; }
-#camp-screen .shoe-score { font-weight: 700; }
-#camp-screen .shoe-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
-#camp-screen .shoe-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
 /* High Striker (CampHighStriker.js): the tower, the timing bar, a big Swing button. */
 #camp-screen .striker-canvas { aspect-ratio: 300 / 360; max-height: 46vh; cursor: pointer; touch-action: none; }
 #camp-screen .striker-score { font-weight: 700; }
@@ -2709,14 +2704,10 @@ body.play-photo #hotair-hud { display: none !important; }
 #camp-screen .ori-colors { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .ori-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0; }
 #camp-screen .ori-color.on { border-color: #ffd23f; box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45); }
-/* Ring Toss (CampRingToss.js, 2026-12-06): the bottle table, tap to aim or drag back to flick. */
-#camp-screen .ringtoss-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: crosshair; touch-action: none; }
 /* Harmonica (Harmonica.js, 2026-12-06): 10 holes, top half blow, bottom half draw. */
 #camp-screen .harp-canvas { width: 320px; max-width: 86vw; aspect-ratio: 320 / 200; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 #camp-screen .harp-row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .harp-row .camp-screen-btn { min-width: 120px; min-height: 44px; }
-/* Hook a Duck (CampHookDuck.js, 2026-12-06): the stream from above, tap to drop the hook. */
-#camp-screen .duck-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 360; border-radius: 12px; cursor: crosshair; touch-action: none; }
 /* Bottle Flip (BottleFlip.js, 2026-12-06): hold to charge, let go to flip. */
 #camp-screen .flip-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
 #camp-screen .flip-btn { min-width: 160px; min-height: 48px; touch-action: none; user-select: none; -webkit-user-select: none; }
