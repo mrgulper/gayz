@@ -74,9 +74,9 @@ body.where-am-i #hello-card { display: none !important; }
 /* Sixteenth idea list #5 + #6 (2026-12-07): Flag Painter and the Volcano &
    Quake Map on the History Atlas (AtlasLearn.js). */
 #world-history :is(.wh-fp-btn, .wh-qk-btn) { flex: none; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) .wh-bottom { justify-content: center; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding, .currenting) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding, .currenting) .wh-bottom { justify-content: center; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding, .currenting) .wh-tool { width: min(440px, calc(100% - 20px)); }
 #world-history.quaking .wt-msg { font-weight: 500; }
 #world-history .wh-tool.lost .wt-msg { color: #ff8a7a; }
 #world-history .fp-shapes,
@@ -96,8 +96,8 @@ html.ui-theme-clean #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-col
 html.ui-theme-biome #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--biome-accent); }
 
 /* Seventeenth idea list #4 (2026-12-07): the World Clock (AtlasLearn.js). */
-#world-history :is(.wh-wc-btn, .wh-an-btn, .wh-fd-btn) { flex: none; }
-#world-history:is(.animaling, .fooding) .wt-msg { font-weight: 500; }
+#world-history :is(.wh-wc-btn, .wh-an-btn, .wh-fd-btn, .wh-oc-btn) { flex: none; }
+#world-history:is(.animaling, .fooding, .currenting) .wt-msg { font-weight: 500; }
 #world-history .wc-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
 #world-history .wc-ans { min-width: 72px; font-variant-numeric: tabular-nums; }
 #world-history .wc-ans.right { outline: 3px solid #4caf50; }

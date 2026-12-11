@@ -109,6 +109,8 @@ export const ACHIEVEMENTS = [
   { id: 'zoologist', titleKey: 'achZoologist', tag: 'ZO', color: '#a45ad0', hintKey: 'achHintZoologist', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: Food Atlas (Foods.js) - every dish's story read.
   { id: 'food_critic', titleKey: 'achFoodCritic', tag: 'FC', color: '#a45ad0', hintKey: 'achHintFoodCritic', category: 'survival', mode: 'worldMap' },
+  // 2026-12-11: Ocean Currents (OceanCurrents.js) - every current's story read.
+  { id: 'oceanographer', titleKey: 'achOceanographer', tag: 'OC', color: '#2e7fd6', hintKey: 'achHintOceanographer', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: Geodes (Geodes.js) - every kind of gem cracked open at camp.
   { id: 'rock_hound', titleKey: 'achRockHound', tag: 'RH', color: '#8a4fc4', hintKey: 'achHintRockHound', category: 'survival' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).

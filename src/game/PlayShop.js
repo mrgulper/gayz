@@ -37,6 +37,7 @@ import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { EIGHT_COST } from './MagicEightBall.js'
 import { YOYO_COST } from './YoYo.js'
 import { KALEIDO_COST } from './Kaleidoscope.js'
+import { ORRERY_COST } from './PocketOrrery.js'
 import { SLIDE_COST } from './SlidingPuzzle.js'
 import { GLOBE_COST } from './SnowGlobe.js'
 import { RIOT_COST } from './RiotShield.js'
@@ -106,6 +107,8 @@ export const SHOP_ITEMS = [
   { id: 'yoyo', cost: YOYO_COST, item: 'yoyo', p1Only: true },
   // A Kaleidoscope to look through (Kaleidoscope.js) - Player 1's only.
   { id: 'kaleidoscope', cost: KALEIDO_COST, item: 'kaleidoscope', p1Only: true },
+  // A Pocket Orrery: the planets at their real speeds (PocketOrrery.js) - Player 1's only.
+  { id: 'orrery', cost: ORRERY_COST, item: 'orrery', p1Only: true },
   // A Sliding Puzzle to solve (SlidingPuzzle.js) - Player 1's only.
   { id: 'slidePuzzle', cost: SLIDE_COST, item: 'slidePuzzle', p1Only: true },
   // A Snow Globe to shake and set down (SnowGlobe.js) - Player 1's only.

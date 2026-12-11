@@ -22,6 +22,11 @@
 // their countries; tap one (or "Next") for where it comes from. First read
 // pays FOOD_COINS; all read = Food Critic. "Which country?" quiz: a dish +
 // 4 countries; right = coins (a few a day).
+//
+// Ocean Currents (OceanCurrents.js, class currenting, 2026-12-11): 12 big
+// currents with flowing arrows; tap one (or "Next") for its story. First
+// read pays CURRENT_COINS; all read = Oceanographer. "Drop a bottle" + tap
+// the sea: it drifts with the currents until it washes up.
 import { t } from './i18n.js'
 import { mapText, countryCenters } from './EarthAtlas.js'
 import { FLAGS, FLAG_KEY, FLAG_COINS, FLAG_MASTER_AT, FLAG_COUNTRIES, PAINT, LAYOUTS, LAYOUT_IDS, flagSvg, flagRight, nextFlag } from './FlagPainter.js'
@@ -29,6 +34,7 @@ import { FLAG_COLORS } from './CountryFacts.js'
 import { PLACES, PLACE_BY_ID, QUAKE_KEY, QUAKE_COINS, drawQuakes, quakeAt } from './Quakes.js'
 import { ANIMALS, ANIMAL_BY_ID, ANIMAL_KEY, ANIMAL_COINS, drawAnimals, animalAt } from './Animals.js'
 import { FOODS, FOOD_BY_ID, FOOD_KEY, FOOD_COINS, FOOD_QUIZ_COINS, FOOD_PAID, drawFoods, foodAt, foodQuestion, loadFoodQuiz, saveFoodQuiz } from './Foods.js'
+import { CURRENTS, CURRENT_BY_ID, CURRENT_KEY, CURRENT_COINS, DAYS_PER_S, drawCurrents, currentAt, drawBottle, newBottle, stepBottle, isSea, nearestPlace, loadBottles, saveBottles } from './OceanCurrents.js'
 import { CITY_BY_ID, CLOCK_COINS, CLOCK_PAID, clockQuestion, cityMins, utcMins, hhmm, loadClock, saveClock, drawClock, cityAt } from './WorldClock.js'
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -78,6 +84,12 @@ export const LEARN_METHODS = {
     return this._foodsRead
   },
 
+  // Current stories read.
+  get currentsRead() {
+    if (!this._currentsRead) this._currentsRead = loadSet(CURRENT_KEY, (id) => CURRENT_BY_ID.has(id))
+    return this._currentsRead
+  },
+
   // Coins (when a game runs) -> coins paid.
   _learnPay(n) {
     const s = this._survival
@@ -102,8 +114,11 @@ export const LEARN_METHODS = {
   },
 
   _endLearn() {
-    if (!this.fp && !this.qk && !this.wc && !this.an && !this.fd) return
+    if (!this.fp && !this.qk && !this.wc && !this.an && !this.fd && !this.oc) return
     this.fp = null
+    this.oc = null
+    cancelAnimationFrame(this._ocRaf)
+    this._ocRaf = 0
     this.qk = null
     this.an = null
     this.fd = null
@@ -111,7 +126,7 @@ export const LEARN_METHODS = {
     clearInterval(this._wcTimer)
     this._wcTimer = 0
     if (!this.el) return
-    this.el.classList.remove('flagging', 'quaking', 'clocking', 'animaling', 'fooding')
+    this.el.classList.remove('flagging', 'quaking', 'clocking', 'animaling', 'fooding', 'currenting')
     this._renderTool()
     this._setPos(this.pos)
   },
@@ -510,10 +525,158 @@ export const LEARN_METHODS = {
     this._setRow(`<button type="button" data-act="fdNext">${esc(t('fdNext'))} ▶</button><button type="button" data-act="fdQuiz">? ${esc(t('fdQuiz'))}</button>`)
   },
 
+  // --- Ocean Currents
+  _startCurrents() {
+    this._learnBegin('currenting')
+    this.oc = { sel: null, paid: 0, t: 0, drop: false, bottle: null, land: false, ended: null }
+    this._renderTool()
+    this._ocFit()
+    this._setPos(this.pos)
+    // The arrows flow (and the bottle drifts) while the layer is open.
+    const oc = this.oc
+    let last = performance.now()
+    const step = (now) => {
+      if (this.oc !== oc || !this.el?.classList.contains('open')) return
+      const dt = Math.min(0.1, (now - last) / 1000)
+      last = now
+      oc.t += dt
+      const b = oc.bottle
+      if (b && !b.done) {
+        oc.carry = (oc.carry || 0) + dt * DAYS_PER_S
+        const days = Math.floor(oc.carry)
+        if (days) {
+          oc.carry -= days
+          this._ocDrift(days)
+        }
+      }
+      this._draw()
+      this._ocRaf = requestAnimationFrame(step)
+    }
+    cancelAnimationFrame(this._ocRaf)
+    this._ocRaf = requestAnimationFrame(step)
+  },
+
+  // The story box covers the top of the map (the North Atlantic): slide
+  // the world down so the far north (72 N) starts just under it,
+  // when the screen has room.
+  _ocFit() {
+    const box = this.el?.querySelector('.wh-tool')
+    if (!box || !this.canvas) return
+    const below = (box.getBoundingClientRect().bottom - this.canvas.getBoundingClientRect().top + 6) * this._ratio()
+    const v = this._view
+    v.north = Math.max(v.north, 72 + below * v.dppY)
+    this._clamp()
+  },
+
+    _currentTap(x, y) {
+    const oc = this.oc
+    if (oc.drop) {
+      const [lat, lon] = this._latLon(x, y)
+      if (!isSea(lat, lon)) {
+        oc.land = true
+        this._renderTool()
+        return
+      }
+      oc.drop = false
+      oc.land = false
+      oc.ended = null
+      oc.carry = 0
+      oc.bottle = newBottle(lat, lon)
+      oc.sel = null
+      oc.paid = 0
+      this._renderTool()
+      this._draw()
+      return
+    }
+    const c = currentAt((p) => this._screen(p), x, y, this._ratio())
+    if (c) this._currentPick(c.id)
+  },
+
+  _currentPick(id) {
+    const oc = this.oc
+    const c = CURRENT_BY_ID.get(id)
+    if (!oc || !c) return
+    oc.sel = id
+    oc.paid = 0
+    oc.drop = false
+    oc.land = false
+    if (!this.currentsRead.has(id)) {
+      this.currentsRead.add(id)
+      saveSet(CURRENT_KEY, this.currentsRead)
+      if (this.currentsRead.size >= CURRENTS.length) this._game?.achievements?.unlock('oceanographer')
+      oc.paid = this._learnPay(CURRENT_COINS)
+    }
+    // Off screen (from "Next"): bring its middle into view.
+    const [lat, lon] = c.pts[Math.floor(c.pts.length / 2)]
+    const [x, y] = this._screen({ lat, lon })
+    if (x < 0 || x > this.W || y < this.H * 0.3 || y > this.H * 0.75) {
+      const v = this._view
+      v.west = lon - (this.W / 2) * v.dpp
+      v.north = lat + this.H * 0.5 * v.dppY
+      this._clamp()
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  _currentNext() {
+    const oc = this.oc
+    if (!oc) return
+    const from = Math.max(-1, CURRENTS.findIndex((c) => c.id === oc.sel))
+    const order = CURRENTS.map((_, i) => CURRENTS[(from + 1 + i) % CURRENTS.length])
+    const c = order.find((x) => !this.currentsRead.has(x.id)) || order[0]
+    this._currentPick(c.id)
+  },
+
+  // Bottle days (the animation calls it; tests too).
+  _ocDrift(days) {
+    const oc = this.oc
+    const b = oc?.bottle
+    if (!b || b.done) return
+    stepBottle(b, days)
+    if (b.done) {
+      const v = loadBottles()
+      v.n += 1
+      const km = Math.round(b.km)
+      const best = km > v.best
+      if (best) v.best = km
+      saveBottles(v)
+      const near = b.done === 'shore' ? nearestPlace(countryCenters(), b.lat, b.lon) : null
+      oc.ended = { best, near: near?.name || '' }
+    }
+    this._renderTool()
+  },
+
+  _renderCurrents(box) {
+    const oc = this.oc
+    const count = t('ocCount', { n: this.currentsRead.size, total: CURRENTS.length })
+    const b = oc.bottle
+    const c = oc.sel && CURRENT_BY_ID.get(oc.sel)
+    const bottleBtn = oc.drop
+      ? `<button type="button" data-act="ocCancel">${esc(t('ocCancel'))}</button>`
+      : `<button type="button" data-act="ocDrop">${esc(t('ocDrop'))}</button>`
+    const row = `<button type="button" data-act="ocNext">${esc(t('ocNext'))} ▶</button>${bottleBtn}`
+    const set = (ask, msg, sub) => {
+      box.querySelector('.wt-ask').textContent = ask
+      box.querySelector('.wt-msg').textContent = msg
+      box.querySelector('.wt-sub').textContent = sub
+    }
+    const best = () => t('ocBest', { km: loadBottles().best.toLocaleString() })
+    if (oc.drop) set(t('ocBottle'), oc.land ? t('ocLand') : t('ocDropAsk'), best())
+    else if (c) set(`${t(`ocName_${c.id}`)} · ${t(c.warm ? 'ocWarm' : 'ocCold')}`, t(`ocS_${c.id}`), oc.paid ? `${t('ocPaid', { n: oc.paid })} · ${count}` : count)
+    else if (b) {
+      const km = Math.round(b.km).toLocaleString()
+      const msg = !b.done ? t('ocDrifting') : b.done === 'shore' ? t('ocAshore', { place: oc.ended?.near || '?', days: b.days, km }) : t('ocLost', { km })
+      set(t('ocBottle'), msg, `${t('ocDays', { days: b.days, km })}${oc.ended?.best ? ` · ${t('ocNewBest')}` : ''}`)
+    } else set(t('ocTitle'), t('ocIntro'), count)
+    this._setRow(row)
+  },
+
   // --- Shared
   _renderLearn(box) {
     if (this.fp) this._renderFlags(box)
     else if (this.fd) this._renderFoods(box)
+    else if (this.oc) this._renderCurrents(box)
     else if (this.wc) this._renderClock(box)
     else if (this.an) this._renderAnimals(box)
     else this._renderQuakes(box)
@@ -538,6 +701,16 @@ export const LEARN_METHODS = {
       this._renderTool()
       this._draw()
     } else if (act.startsWith('fdAns:')) this._foodAnswer(Number(act.slice(6)))
+    else if (act === 'ocNext') this._currentNext()
+    else if (act === 'ocDrop' || act === 'ocCancel') {
+      if (this.oc) {
+        this.oc.drop = act === 'ocDrop'
+        this.oc.land = false
+        if (this.oc.drop) this.oc.sel = null
+      }
+      this._renderTool()
+      this._draw()
+    }
     else if (act === 'wcQuiz' || act === 'wcNext') this._clockAsk()
     else if (act === 'wcMap') {
       if (this.wc) this.wc.quiz = null
@@ -547,6 +720,12 @@ export const LEARN_METHODS = {
   },
 
   _drawLearn(ctx, k) {
+    if (this.oc) {
+      const oc = this.oc
+      drawCurrents(ctx, (p) => this._screen(p), k, this.W, this.H, oc.t, this.currentsRead, oc.sel, (id) => t(`ocName_${id}`))
+      if (oc.bottle) drawBottle(ctx, (p) => this._screen(p), k, this.W, oc.bottle, oc.t)
+      return
+    }
     if (this.fd) {
       // In the quiz the dishes hide (their spots would give it away).
       if (!this.fd.quiz) drawFoods(ctx, (p) => this._screen(p), k, this.W, this.foodsRead, this.fd.sel, (id) => t(`fdName_${id}`))

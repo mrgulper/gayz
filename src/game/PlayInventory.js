@@ -28,6 +28,7 @@
 import { MagicEightBall } from './MagicEightBall.js'
 import { YoYo } from './YoYo.js'
 import { Kaleidoscope } from './Kaleidoscope.js'
+import { PocketOrrery } from './PocketOrrery.js'
 import { SlidingPuzzle } from './SlidingPuzzle.js'
 import { SnowGlobe } from './SnowGlobe.js'
 import { BubbleWrap } from './BubbleWrap.js'
@@ -174,6 +175,9 @@ export const ITEMS = {
   // Kaleidoscope (Kaleidoscope.js, 2026-12-06): held + click = the world
   // as a turning mirror pattern; never used up.
   kaleidoscope: { key: 'invKaleido', kaleido: true },
+  // Pocket Orrery (PocketOrrery.js, 2026-12-11): held + click = the Sun
+  // and planets going round at their real speeds; never used up.
+  orrery: { key: 'invOrrery', orrery: true },
   // Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): held + click = slide
   // the tiles back into a zombie picture; never used up.
   slidePuzzle: { key: 'invSlidePuzzle', slidePz: true },
@@ -300,6 +304,7 @@ export const ICON_PIXELS = {
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
   yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
+  orrery: ['................', '.......yy.......', '......#bb#......', '.....#....#.....', '....#..##..#....', '...#..#yy#..#...', '..#r.#yyyy#..#..', '..#..#yyyy#.c#..', '...#..#yy#..#...', '....#..##..#....', '.....#....#.....', '......####......', '.......kk.......', '......kkkk......', '.....kkkkkk.....', '................'],
   kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
   slidePuzzle: ['................', '.##############.', '.#vvvv#vvvv#dd#.', '.#vwvv#vrvv#dd#.', '.#vvvv#vvvv#dd#.', '.##############.', '.#gggg#vvvv#vv#.', '.#gmmg#vvvv#vv#.', '.#gggg#vvvv#vv#.', '.##############.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.#bbbb#bbbb#bb#.', '.##############.', '................', '................'],
   snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
@@ -727,6 +732,10 @@ export class PlayInventory {
       // Slide the tiles back - never used up (SlidingPuzzle.js).
       if (!s.slidePuzzle) s.slidePuzzle = new SlidingPuzzle(s)
       return !!s.slidePuzzle.open()
+    } else if (def?.orrery) {
+      // The Sun and planets at real speeds - never used up (PocketOrrery.js).
+      if (!s.orrery) s.orrery = new PocketOrrery(s)
+      return !!s.orrery.open()
     } else if (def?.kaleido) {
       // The world as a mirror pattern - never used up (Kaleidoscope.js).
       if (!s.kaleido) s.kaleido = new Kaleidoscope(s)
@@ -942,6 +951,7 @@ export class PlayInventory {
     if (item.eightBall) return t('invTip8Ball')
     if (item.yoyo) return t('invTipYoyo')
     if (item.kaleido) return t('invTipKaleido')
+    if (item.orrery) return t('invTipOrrery')
     if (item.slidePz) return t('invTipSlidePuzzle')
     if (item.riot) return t('invTipRiotShield')
     if (item.wrap) return t('invTipBubbleWrap')

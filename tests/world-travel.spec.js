@@ -1354,3 +1354,105 @@ test('food atlas: tap a dish for its story, coins once each, all = Food Critic; 
     swap: [false, true, null],
   })
 })
+
+// 2026-12-11 eighteenth idea list #5: the Ocean Currents layer on the
+// History Atlas - 13 currents with flowing arrows; first read pays; all =
+// Oceanographer; drop a bottle in the sea and it drifts until it washes up.
+test('ocean currents: tap a current for its story, coins once each, all = Oceanographer; bottle drifts ashore', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    localStorage.removeItem('gayz-currents-v1')
+    localStorage.removeItem('gayz-current-bottle-v1')
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const tm = g.buildMode.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const q = (sel) => el.querySelector(sel)
+    const tap = (sel) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    q('.wh-oc-btn').click()
+    out.on = [el.classList.contains('currenting'), getComputedStyle(q('.wh-slider')).display, q('.wt-ask').textContent, q('.wt-sub').textContent, q('.wh-oc-btn').textContent]
+    // The arrows flow by themselves.
+    const t0 = ha.oc.t
+    await new Promise((res) => setTimeout(res, 400))
+    out.flows = ha.oc.t > t0
+    // Tap the Gulf Stream (a point on its line).
+    const [px, py] = ha._screen({ lat: 35, lon: -74.5 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const c1 = s.coins
+    ha._tap(rect.left + px / k + 2, rect.top + py / k + 1)
+    out.gulf = [ha.oc.sel, q('.wt-ask').textContent, q('.wt-sub').textContent, s.coins - c1, /Franklin/.test(q('.wt-msg').textContent), q('.wh-tool').classList.contains('won')]
+    ha._currentPick('gulfstream')
+    out.again = s.coins - c1
+    const texts = []
+    for (let n = 0; n < 11; n++) {
+      tap('[data-act="ocNext"]')
+      texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent)
+    }
+    out.most = [ha.currentsRead.size, g.achievements.unlocked.has('oceanographer')]
+    tap('[data-act="ocNext"]')
+    texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent)
+    out.read = [ha.currentsRead.size, s.coins - c1, g.achievements.unlocked.has('oceanographer')]
+    out.missing = texts.filter((x) => /ocName_|ocS_|ocWarm|ocCold/.test(x))
+    out.saved = JSON.parse(localStorage.getItem('gayz-currents-v1')).length
+    // Bottle: a tap on land is refused; a tap off Florida drifts ashore.
+    ha._view = ha._worldView()
+    tap('[data-act="ocDrop"]')
+    out.dropAsk = [ha.oc.drop, q('.wt-ask').textContent, !!q('[data-act="ocCancel"]')]
+    const at = (lat, lon) => {
+      const [x, y] = ha._screen({ lat, lon })
+      const rr = ha.canvas.getBoundingClientRect()
+      ha._tap(rr.left + x / k, rr.top + y / k)
+    }
+    at(50, 15) // Europe
+    out.land = [ha.oc.drop, ha.oc.bottle, /land/.test(q('.wt-msg').textContent)]
+    at(30, -76)
+    const b = ha.oc.bottle
+    out.dropped = [ha.oc.drop, !!b, b && Math.abs(b.lat - 30) < 2]
+    ha._ocDrift(800)
+    out.ashore = [b.done, b.days < 730, b.km > 1000, /Washed up near .+ after \d+ days/.test(q('.wt-msg').textContent), q('.wh-tool').classList.contains('won'), /Longest trip yet!/.test(q('.wt-sub').textContent)]
+    out.best = JSON.parse(localStorage.getItem('gayz-current-bottle-v1'))
+    out.drawn = (() => { ha._draw(); return true })()
+    q('.wh-fd-btn').click()
+    out.swap = [el.classList.contains('currenting'), el.classList.contains('fooding'), ha.oc]
+    q('.wh-fd-btn').click()
+    ha.close()
+    return out
+  })
+  expect(r).toMatchObject({
+    on: [true, 'none', 'Ocean Currents', 'Currents read: 0 of 13', '✕ Stop Currents'],
+    flows: true,
+    gulf: ['gulfstream', 'Gulf Stream · warm', '+2 coins · Currents read: 1 of 13', 2, true, true],
+    again: 2,
+    most: [12, false],
+    read: [13, 26, true],
+    missing: [],
+    saved: 13,
+    dropAsk: [true, 'Drift Bottle', true],
+    land: [true, null, true],
+    dropped: [false, true, true],
+    ashore: ['shore', true, true, true, true, true],
+    best: { n: 1 },
+    drawn: true,
+    swap: [false, true, null],
+  })
+  expect(r.best.best).toBeGreaterThan(1000)
+})
