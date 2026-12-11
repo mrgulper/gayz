@@ -1992,3 +1992,82 @@ test('townspeople walk the town in local clothes and hide from zombies', async (
   })
   expect(h).toEqual({ dressed: true, zombie: true, ran: 'run', hid: 'hide', armsUp: true, calm: 'walk', cleared: true })
 })
+
+// Souvenir shops (Real World plan batch 5, 2026-12-11): a shopkeeper's
+// stall in town sells that country's souvenir; it goes in the Souvenir Bag
+// and can be set down as decoration (and picked back up).
+test('souvenir shop stall sells local souvenirs you can set down', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(async () => {
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    const wt = bm.tryMode.worldTravel
+    const shop = wt.souvenirShop
+    const tf = wt.townsfolk
+    const lib = s.souvenirDecor.lib
+    const out = {}
+    lib.souvenirBag.wipe()
+    s._spawnAt({ lat: 48.6, lon: 2.6, biome: 'forest', country: 'France', city: 'Melun' })
+    s._ownerClearZombies()
+    const me = s.bodyPos()
+    tf.clear()
+    shop.reset()
+    for (let k = 0; k < 200 && !shop.stall; k++) {
+      tf.update(s, me, 'France', 0.05, bm.world)
+      shop.update(s, me, 'France', 0.1, tf.town)
+    }
+    const st = shop.stall
+    out.stall = !!st
+    out.country = st?.country
+    out.inTown = !!st && st.x >= tf.town.x0 && st.x <= tf.town.x1 && st.z >= tf.town.z0 && st.z <= tf.town.z1
+    out.tag = !!st && st.person.group.children.some((c) => c.isSprite)
+    // Not near yet: Use isn't the shop.
+    out.farUse = shop.use(s)
+    // Walk up to it and press Use.
+    bm.tryMode.pos.set(st.x + Math.sin(st.h) * 1.5, st.y, st.z + Math.cos(st.h) * 1.5)
+    out.near = shop.near(s.bodyPos())
+    out.used = shop.use(s)
+    const S = shop.last
+    out.screen = !!document.getElementById('camp-screen')
+    s.coins = 10
+    out.poorBuy = S.buy()
+    s.coins = 100
+    out.buy1 = S.buy()
+    out.buy2 = S.buy()
+    out.coinsLeft = s.coins
+    out.inBag = lib.souvenirBag.count('France')
+    out.saved = JSON.parse(localStorage.getItem('gayz-souvenirs-bought-v1')).s.France.n
+    // The bag: set one down.
+    const B = S.bag()
+    out.bagList = B.list.map((x) => x[0])
+    B.show(0)
+    const at = B.setDown()
+    out.placed = !!at && s.souvenirDecor.placed.length === 1
+    out.left = lib.inBag(s, 'France')
+    out.ser = JSON.stringify(s.souvenirDecor.serialize()[0].slice(3))
+    out.mesh = !!s.souvenirDecor.placed[0].group?.parent
+    // Use picks it back up.
+    out.near2 = !!s.souvenirDecor.nearest()
+    out.pick = s.souvenirDecor.use()
+    out.back = lib.inBag(s, 'France')
+    // Saved lists are untrusted.
+    out.clean = lib.cleanPlaced([[1, 2, 3, 'France'], [1, 2, 3, 'France'], ['x', 2, 3, 'Spain'], [4, 5, 6, 7], 'bad']).length
+    // Leaving town: the stall packs up.
+    const g = st.group
+    shop.update(s, me, 'France', 0.1, null)
+    out.gone = !shop.stall && !g.parent
+    lib.souvenirBag.wipe()
+    return out
+  })
+  expect(r).toEqual({
+    stall: true, country: 'France', inTown: true, tag: true, farUse: false, near: true, used: true, screen: true,
+    poorBuy: false, buy1: true, buy2: true, coinsLeft: 50, inBag: 2, saved: 2, bagList: ['France'],
+    placed: true, left: 1, ser: '["France"]', mesh: true, near2: true, pick: true, back: 2, clean: 1, gone: true,
+  })
+})

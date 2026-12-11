@@ -104,6 +104,7 @@ import { CongaLine } from './CongaLine.js'
 import { PetSniffer } from './PetSniffer.js'
 import { FrisbeeFetch } from './FrisbeeFetch.js'
 import { SnowGlobe } from './SnowGlobe.js'
+import { SouvenirDecor } from './SouvenirShop.js'
 import { PetTricks } from './PetTricks.js'
 import { PetBath } from './PetBath.js'
 import { MarshmallowRoast } from './MarshmallowRoast.js'
@@ -790,6 +791,9 @@ export class BuildSurvival {
     // Snow Globe (SnowGlobe.js): globes you set down (a resumed run brings its own back).
     if (!this.snowGlobe) this.snowGlobe = new SnowGlobe(this)
     this.snowGlobe.clear()
+    // Souvenirs set down (SouvenirShop.js; a resumed run brings its own back).
+    if (!this.souvenirDecor) this.souvenirDecor = new SouvenirDecor(this)
+    this.souvenirDecor.clear()
     // Origami (Origami.js): paper models you set down (a resumed run brings its own back).
     if (!this.origami) this.origami = new Origami(this)
     this.origami.clear()
@@ -1180,6 +1184,7 @@ export class BuildSurvival {
     this.sniffer?.clear()
     this.frisbee?.clear()
     this.snowGlobe?.clear()
+    this.souvenirDecor?.clear()
     this.origami?.clear()
     this.petTricks?.clear()
     this.bath?.clear()
@@ -1459,6 +1464,7 @@ export class BuildSurvival {
       ammoByWeapon: this._ammoByWeapon,
       inv: this.inv?.serialize(),
       globes: this.snowGlobe?.serialize() || [],
+      souvenirs: this.souvenirDecor?.serialize() || [],
       origami: this.origami?.serialize() || [],
       seconds: (performance.now() - this._startedAt) / 1000,
       claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
@@ -1554,6 +1560,7 @@ export class BuildSurvival {
     this.perks?.restore(r.perks)
     // Snow Globes set down (SnowGlobe.js; untrusted, cleaned there).
     this.snowGlobe?.restore(r.globes)
+    this.souvenirDecor?.restore(r.souvenirs)
     // Origami models set down (Origami.js; untrusted, cleaned there).
     this.origami?.restore(r.origami)
     this.stats = { ...this.stats, ...r.stats }
@@ -2842,6 +2849,7 @@ export class BuildSurvival {
     this.sniffer?.update(Math.min(dt, 0.1))
     this.frisbee?.update(Math.min(dt, 0.1))
     this.snowGlobe?.update(Math.min(dt, 0.1))
+    this.souvenirDecor?.update()
     this.origami?.update(Math.min(dt, 0.1))
     this.petTricks?.update(Math.min(dt, 0.1))
     this.bath?.update(Math.min(dt, 0.1))

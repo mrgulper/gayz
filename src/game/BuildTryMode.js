@@ -51,6 +51,7 @@ import { countryFacts } from './CountryFacts.js'
 import { landmarkStories } from './LandmarkStories.js'
 import { helloCollector } from './HelloCollector.js'
 import { townsfolk } from './Townsfolk.js'
+import { souvenirShop } from './SouvenirShop.js'
 import { journal } from './TravelJournal.js'
 import { travelButton, travelInfo, flyTo } from './FastTravel.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
@@ -620,6 +621,7 @@ export class BuildTryMode {
     if (whereAmI.active) {
       if (helloCollector.greeter) helloCollector.clear()
       if (townsfolk.list.length) townsfolk.clear()
+      if (souvenirShop.stall) souvenirShop.clear()
       whereAmI.update(s)
       return
     }
@@ -634,6 +636,8 @@ export class BuildTryMode {
     // Townspeople (Townsfolk.js): locals in their own clothes walk the
     // town's streets, and run and hide from zombies.
     townsfolk.update(s, body, passport.here, dt, this.bm.world)
+    // A souvenir shop's stall in town (SouvenirShop.js).
+    souvenirShop.update(s, body, passport.here, dt, townsfolk.town)
     const sky = this.bm.sky
     journal.update(body.x, body.z, sky?.time === 'cycle' ? Math.floor(sky._clock / CYCLE_SECONDS + 0.5) : null, dt)
   }
@@ -856,7 +860,7 @@ export class BuildTryMode {
 
   // (...and the rest of World Map travel.)
   get worldTravel() {
-    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector, townsfolk }
+    return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector, townsfolk, souvenirShop }
   }
 
   _drawMap(now, x = this.pos.x, z = this.pos.z) {
@@ -1240,6 +1244,7 @@ export class BuildTryMode {
     landmarkStories.reset()
     helloCollector.reset()
     townsfolk.clear()
+    souvenirShop.reset()
   }
 
   update(dt, keys) {
@@ -1251,6 +1256,7 @@ export class BuildTryMode {
       if (landmarkStories._open) landmarkStories.reset()
       if (helloCollector.greeter) helloCollector.reset()
       if (townsfolk.list.length) townsfolk.clear()
+      if (souvenirShop.stall) souvenirShop.reset()
     }
     // Wind dulls under a roof; a quiet rumble leans toward nearby zombies.
     tickAmbientCues(this, frameDt)

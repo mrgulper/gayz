@@ -1,0 +1,22 @@
+// Tiendas de recuerdos (SouvenirShop.js), 2026-12-11.
+export default {
+  ssTag: "Recuerdos",
+  ssPrompt: "Pulsa {key:use} para comprar recuerdos de {country}",
+  ssTitle: "Tienda de recuerdos · {country}",
+  ssAbout: "Un pequeño {thing} de {country}, hecho aquí mismo.",
+  ssBuy: "Comprar · {n} monedas",
+  ssBagBtn: "Bolsa de recuerdos ({n})",
+  ssHave: "Tienes {n} de estos · {coins} monedas",
+  ssLow: "No tienes monedas suficientes ({n})",
+  ssMax: "Tu bolsa guarda {n} de estos como máximo.",
+  ssBought: "¡Compraste un {thing} de {country}! Está en tu Bolsa de recuerdos.",
+  ssBagTitle: "Bolsa de recuerdos",
+  ssBagEmpty: "Vacía. Los tenderos de los pueblos del Mapa Mundial venden recuerdos de su país.",
+  ssBagHelp: "{n} países. Toca uno y colócalo como decoración.",
+  ssBagFrom: "Un {thing} de {country} · {n} de {total} en la bolsa",
+  ssSetDown: "Colocarlo",
+  ssNoSpot: "No hay sitio libre delante de ti.",
+  ssTooMany: "Puedes colocar {n} recuerdos como máximo.",
+  ssAllOut: "Ya están todos colocados.",
+  ssPickPrompt: "Pulsa {key:use} para guardar el recuerdo de {country} en tu bolsa",
+}
