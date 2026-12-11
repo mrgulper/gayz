@@ -17,12 +17,18 @@
 // Animal Atlas (Animals.js, class animaling, 2026-12-07): 20 animals where
 // they live; tap one (or "Next") for a fact. First read of each pays
 // ANIMAL_COINS; all read = Zoologist.
+//
+// Food Atlas (Foods.js, class fooding, 2026-12-07): 24 famous dishes on
+// their countries; tap one (or "Next") for where it comes from. First read
+// pays FOOD_COINS; all read = Food Critic. "Which country?" quiz: a dish +
+// 4 countries; right = coins (a few a day).
 import { t } from './i18n.js'
 import { mapText, countryCenters } from './EarthAtlas.js'
 import { FLAGS, FLAG_KEY, FLAG_COINS, FLAG_MASTER_AT, FLAG_COUNTRIES, PAINT, LAYOUTS, LAYOUT_IDS, flagSvg, flagRight, nextFlag } from './FlagPainter.js'
 import { FLAG_COLORS } from './CountryFacts.js'
 import { PLACES, PLACE_BY_ID, QUAKE_KEY, QUAKE_COINS, drawQuakes, quakeAt } from './Quakes.js'
 import { ANIMALS, ANIMAL_BY_ID, ANIMAL_KEY, ANIMAL_COINS, drawAnimals, animalAt } from './Animals.js'
+import { FOODS, FOOD_BY_ID, FOOD_KEY, FOOD_COINS, FOOD_QUIZ_COINS, FOOD_PAID, drawFoods, foodAt, foodQuestion, loadFoodQuiz, saveFoodQuiz } from './Foods.js'
 import { CITY_BY_ID, CLOCK_COINS, CLOCK_PAID, clockQuestion, cityMins, utcMins, hhmm, loadClock, saveClock, drawClock, cityAt } from './WorldClock.js'
 
 const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -66,6 +72,12 @@ export const LEARN_METHODS = {
     return this._animalsRead
   },
 
+  // Dish stories read.
+  get foodsRead() {
+    if (!this._foodsRead) this._foodsRead = loadSet(FOOD_KEY, (id) => FOOD_BY_ID.has(id))
+    return this._foodsRead
+  },
+
   // Coins (when a game runs) -> coins paid.
   _learnPay(n) {
     const s = this._survival
@@ -90,15 +102,16 @@ export const LEARN_METHODS = {
   },
 
   _endLearn() {
-    if (!this.fp && !this.qk && !this.wc && !this.an) return
+    if (!this.fp && !this.qk && !this.wc && !this.an && !this.fd) return
     this.fp = null
     this.qk = null
     this.an = null
+    this.fd = null
     this.wc = null
     clearInterval(this._wcTimer)
     this._wcTimer = 0
     if (!this.el) return
-    this.el.classList.remove('flagging', 'quaking', 'clocking', 'animaling')
+    this.el.classList.remove('flagging', 'quaking', 'clocking', 'animaling', 'fooding')
     this._renderTool()
     this._setPos(this.pos)
   },
@@ -393,9 +406,114 @@ export const LEARN_METHODS = {
     this._setRow(`<button type="button" data-act="anNext">${esc(t('anNext'))} ▶</button>`)
   },
 
+  // --- Food Atlas
+  _startFoods() {
+    this._learnBegin('fooding')
+    this.fd = { sel: null, paid: 0, quiz: null }
+    this._renderTool()
+    this._setPos(this.pos)
+  },
+
+  _foodTap(x, y) {
+    if (this.fd.quiz) return
+    const f = foodAt((p) => this._screen(p), x, y, this._ratio())
+    if (f) this._foodPick(f.id)
+  },
+
+  _foodPick(id) {
+    const fd = this.fd
+    const f = FOOD_BY_ID.get(id)
+    if (!fd || !f) return
+    fd.quiz = null
+    fd.sel = id
+    fd.paid = 0
+    if (!this.foodsRead.has(id)) {
+      this.foodsRead.add(id)
+      saveSet(FOOD_KEY, this.foodsRead)
+      if (this.foodsRead.size >= FOODS.length) this._game?.achievements?.unlock('food_critic')
+      fd.paid = this._learnPay(FOOD_COINS)
+    }
+    // Off screen (from "Next"): bring it into view.
+    const [x, y] = this._screen(f)
+    if (x < 0 || x > this.W || y < this.H * 0.3 || y > this.H * 0.75) {
+      const v = this._view
+      v.west = f.lon - (this.W / 2) * v.dpp
+      v.north = f.lat + this.H * 0.5 * v.dppY
+      this._clamp()
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  // "Next": the next unread one (in list order), else the next one.
+  _foodNext() {
+    const fd = this.fd
+    if (!fd) return
+    const from = Math.max(-1, FOODS.findIndex((f) => f.id === fd.sel))
+    const order = FOODS.map((_, i) => FOODS[(from + 1 + i) % FOODS.length])
+    const f = order.find((x) => !this.foodsRead.has(x.id)) || order[0]
+    this._foodPick(f.id)
+  },
+
+  // "Which country is this dish from?" (rand for tests).
+  _foodAsk(rand = Math.random) {
+    const fd = this.fd
+    if (!fd) return
+    fd.quiz = { ...foodQuestion(rand, fd.quiz?.id), picked: null, right: null, paid: 0 }
+    fd.sel = null
+    this._renderTool()
+    this._draw()
+  },
+
+  _foodAnswer(i) {
+    const q = this.fd?.quiz
+    if (!q || q.picked || !q.choices[i]) return
+    q.picked = q.choices[i]
+    q.right = q.picked === q.id
+    if (q.right) {
+      const v = loadFoodQuiz()
+      v.right += 1
+      if (v.n < FOOD_PAID && this._survival?.active) {
+        v.n += 1
+        q.paid = this._learnPay(FOOD_QUIZ_COINS)
+      }
+      saveFoodQuiz(v)
+    }
+    this._renderTool()
+    this._draw()
+  },
+
+  _renderFoods(box) {
+    const fd = this.fd
+    const dish = (id) => t(`fdName_${id}`)
+    const land = (id) => t(`fdFrom_${id}`)
+    const q = fd.quiz
+    if (q) {
+      box.querySelector('.wt-ask').textContent = t('fdAsk', { dish: dish(q.id) })
+      box.querySelector('.wt-msg').textContent = !q.picked ? t('fdHint') : q.right ? t('fdRight', { dish: dish(q.id), country: land(q.id) }) : t('fdWrong', { dish: dish(q.id), country: land(q.id) })
+      box.querySelector('.wt-sub').textContent = q.paid ? t('fdPaid', { n: q.paid }) : q.picked && q.right ? t('fdRightNoPay') : ''
+      const picks = q.choices.map((c, i) => `<button type="button" data-act="fdAns:${i}" class="wc-ans${q.picked === c ? (q.right ? ' right' : ' wrong') : ''}${q.picked && c === q.id ? ' right' : ''}"${q.picked ? ' disabled' : ''}>${esc(land(c))}</button>`).join('')
+      this._setRow(`<div class="wc-picks">${picks}</div>${q.picked ? `<button type="button" data-act="fdQuiz">${esc(t('fdNextQ'))} ▶</button>` : ''}<button type="button" data-act="fdMap">${esc(t('fdMap'))}</button>`)
+      return
+    }
+    const f = fd.sel && FOOD_BY_ID.get(fd.sel)
+    const count = t('fdCount', { n: this.foodsRead.size, total: FOODS.length })
+    if (!f) {
+      box.querySelector('.wt-ask').textContent = t('fdTitle')
+      box.querySelector('.wt-msg').textContent = t('fdIntro')
+      box.querySelector('.wt-sub').textContent = count
+    } else {
+      box.querySelector('.wt-ask').textContent = `${dish(f.id)} · ${land(f.id)}`
+      box.querySelector('.wt-msg').textContent = t(`fdS_${f.id}`)
+      box.querySelector('.wt-sub').textContent = fd.paid ? `${t('fdPaid', { n: fd.paid })} · ${count}` : count
+    }
+    this._setRow(`<button type="button" data-act="fdNext">${esc(t('fdNext'))} ▶</button><button type="button" data-act="fdQuiz">? ${esc(t('fdQuiz'))}</button>`)
+  },
+
   // --- Shared
   _renderLearn(box) {
     if (this.fp) this._renderFlags(box)
+    else if (this.fd) this._renderFoods(box)
     else if (this.wc) this._renderClock(box)
     else if (this.an) this._renderAnimals(box)
     else this._renderQuakes(box)
@@ -413,6 +531,13 @@ export const LEARN_METHODS = {
     } else if (act.startsWith('fpPart:')) this._flagPaint(Number(act.slice(7)))
     else if (act === 'qkNext') this._quakeNext()
     else if (act === 'anNext') this._animalNext()
+    else if (act === 'fdNext') this._foodNext()
+    else if (act === 'fdQuiz') this._foodAsk()
+    else if (act === 'fdMap') {
+      if (this.fd) this.fd.quiz = null
+      this._renderTool()
+      this._draw()
+    } else if (act.startsWith('fdAns:')) this._foodAnswer(Number(act.slice(6)))
     else if (act === 'wcQuiz' || act === 'wcNext') this._clockAsk()
     else if (act === 'wcMap') {
       if (this.wc) this.wc.quiz = null
@@ -422,6 +547,11 @@ export const LEARN_METHODS = {
   },
 
   _drawLearn(ctx, k) {
+    if (this.fd) {
+      // In the quiz the dishes hide (their spots would give it away).
+      if (!this.fd.quiz) drawFoods(ctx, (p) => this._screen(p), k, this.W, this.foodsRead, this.fd.sel, (id) => t(`fdName_${id}`))
+      return
+    }
     if (this.an) {
       drawAnimals(ctx, (p) => this._screen(p), k, this.W, this.animalsRead, this.an.sel, (id) => t(`anName_${id}`))
       return

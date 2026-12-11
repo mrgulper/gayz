@@ -5411,3 +5411,85 @@ test('Morse Radio: squeezed in at camp, taps read as letters, daily word pays on
   for (const k of ['cur', 'letter', 'gap', 'back']) delete r[k]
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-07 eighteenth idea list #3: Geodes - found while mining deep
+// underground, cracked at the camp's Geode Table; Gem Book; all = Rock Hound.
+test('Geode Table: squeezed in at camp, underground finds, crack pays, Gem Book, Rock Hound', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => localStorage.removeItem('gayz-geodes-v1'))
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    for (let i = 0; i < 50 && !s.camp.geodes; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const R = s.camp.geodes
+    const L = R.lib
+    const out = { built: !!R?.group }
+    const others = s.camp.taken.filter((o) => o.x !== R.spot.x || o.z !== R.spot.z)
+    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) >= 1.2)
+    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: R.spot, near: others.filter((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) < 2.5) })
+    // Finding: only the world's own underground blocks, by chance.
+    out.find = [L.digForGeode(s, 10, true, () => 0), L.digForGeode(s, -10, false, () => 0), L.digForGeode(s, -10, true, () => 0.99), L.digForGeode(s, -10, true, () => 0)].join(',') === ',,,1' || 'find'
+    // The weights add up and every gem has text.
+    out.gems = L.GEMS.length === 10 && L.GEMS.every((x) => x.weight > 0)
+    // Standing at it: the prompt; Use opens the table.
+    const mid = { x: R.spot.x + Math.sin(R.spot.rot) * 0.5, z: R.spot.z + Math.cos(R.spot.rot) * 0.5 }
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = R.near()
+    out.prompt = /1 to crack/.test(R.prompt()) || R.prompt()
+    out.open = R.use() === true && document.querySelectorAll('#camp-screen .gd-grid button').length === 10
+    const M = R.last
+    const doc = (sel) => document.querySelector(`#camp-screen ${sel}`)
+    out.held = doc('.gd-count').textContent === 'Geodes in your bag: 1'
+    const h0 = document.getElementById('camp-screen').getBoundingClientRect().height
+    // Crack: the first gem (rand 0 = quartz) is new and pays.
+    const c0 = s.coins
+    const r1 = M.crack(() => 0)
+    out.first = [r1.id, r1.isNew, s.coins - c0, L.loadGeodes().held, doc('.gd-crack').disabled].join(',') === `quartz,true,${L.NEW_COINS},0,true` || JSON.stringify([r1, s.coins - c0])
+    await new Promise((res) => setTimeout(res, 600))
+    out.shown = /^Quartz! A new gem/.test(doc('.gd-result').textContent) && doc('.gd-result').classList.contains('won') && /minerals/.test(doc('.gd-fact').textContent)
+    out.size = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().height - h0) < 1
+    // No geodes left: nothing happens.
+    out.empty = M.crack() === null
+    // Every gem: duplicates pay a little; the last new one = Rock Hound.
+    const v = L.loadGeodes()
+    v.held = 20
+    localStorage.setItem(L.GEODE_KEY, JSON.stringify(v))
+    await new Promise((res) => setTimeout(res, 10))
+    const c1 = s.coins
+    const r2 = M.crack(() => 0)
+    out.dup = [r2.isNew, s.coins - c1].join(',') === `false,${L.DUP_COINS}`
+    await new Promise((res) => setTimeout(res, 600))
+    let total = 0
+    for (let i = 0; i < L.GEMS.length; i++) total += L.GEMS[i].weight
+    let at = 0
+    for (const gem of L.GEMS) {
+      const mid = (at + gem.weight / 2) / total
+      at += gem.weight
+      if (gem.id === 'quartz') continue
+      M.crack(() => mid)
+      await new Promise((res) => setTimeout(res, 500))
+    }
+    out.book = doc('.gd-book-title').textContent === 'Gem Book: 10 of 10' && [...document.querySelectorAll('#camp-screen .gd-grid button')].every((b) => !b.disabled && !/gdName_/.test(b.textContent))
+    out.ach = g.achievements.unlocked.has('rock_hound')
+    // Tap a gem in the book: its fact.
+    doc('[data-gem="opal"]').click()
+    out.tapGem = doc('.gd-result').textContent === 'Opal' && /rainbow/.test(doc('.gd-fact').textContent) && doc('[data-gem="opal"]').classList.contains('sel')
+    out.size2 = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().height - h0) < 1 || [h0, document.getElementById('camp-screen').getBoundingClientRect().height]
+    // Junk storage is safe.
+    localStorage.setItem(L.GEODE_KEY, '{"held":"<b>","found":{"quartz":-3,"x":5}}')
+    const j = L.loadGeodes()
+    out.junk = j.held === 0 && Object.keys(j.found).length === 0
+    doc('.camp-screen-x').click()
+    out.closed = !document.getElementById('camp-screen')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

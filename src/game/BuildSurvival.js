@@ -16,6 +16,7 @@
 // PATH_REFRESH seconds; each zombie walks to whichever neighboring cell is
 // one step closer to you.
 import { digForBone } from './Fossils.js'
+import { digForGeode } from './Geodes.js'
 import { BugNet } from './BugNet.js'
 import * as THREE from 'three'
 import { coinMult as liveCoinMult, hordeMult } from './LiveConfig.js'
@@ -2115,7 +2116,12 @@ export class BuildSurvival {
     // One you placed yourself: it's simply gone (not put back at the end).
     const key = bm._key(x, y, z)
     // Fossil digs (Fossils.js): the world's own underground blocks may hold a bone.
-    if (!this._placed?.has(key)) digForBone(this, type, y, !!bm.tryMode._broken?.get(key)?.terrain)
+    if (!this._placed?.has(key)) {
+      const terrain = !!bm.tryMode._broken?.get(key)?.terrain
+      digForBone(this, type, y, terrain)
+      // Geodes (Geodes.js): cracked at the camp's Geode Table.
+      if (!this.party && !this.td && !this.escape) digForGeode(this, y, terrain)
+    }
     if (this._placed?.delete(key)) bm.tryMode._broken?.delete(key)
     this.farm?.onMined(x, y, z)
     if (bm._isWindowType(type) || /door|lootchest|zombiespawner|playerstart|invisible/.test(type)) return

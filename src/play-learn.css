@@ -74,9 +74,9 @@ body.where-am-i #hello-card { display: none !important; }
 /* Sixteenth idea list #5 + #6 (2026-12-07): Flag Painter and the Volcano &
    Quake Map on the History Atlas (AtlasLearn.js). */
 #world-history :is(.wh-fp-btn, .wh-qk-btn) { flex: none; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling) .wh-bottom { justify-content: center; }
-#world-history:is(.flagging, .quaking, .clocking, .animaling) .wh-tool { width: min(440px, calc(100% - 20px)); }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) :is(.wh-side, .wh-card, .wh-old, .wh-play, .wh-slider, .wh-when) { display: none; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) .wh-bottom { justify-content: center; }
+#world-history:is(.flagging, .quaking, .clocking, .animaling, .fooding) .wh-tool { width: min(440px, calc(100% - 20px)); }
 #world-history.quaking .wt-msg { font-weight: 500; }
 #world-history .wh-tool.lost .wt-msg { color: #ff8a7a; }
 #world-history .fp-shapes,
@@ -96,8 +96,8 @@ html.ui-theme-clean #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-col
 html.ui-theme-biome #world-history :is(.fp-shape.sel, .fp-col.sel) { outline-color: var(--biome-accent); }
 
 /* Seventeenth idea list #4 (2026-12-07): the World Clock (AtlasLearn.js). */
-#world-history :is(.wh-wc-btn, .wh-an-btn) { flex: none; }
-#world-history.animaling .wt-msg { font-weight: 500; }
+#world-history :is(.wh-wc-btn, .wh-an-btn, .wh-fd-btn) { flex: none; }
+#world-history:is(.animaling, .fooding) .wt-msg { font-weight: 500; }
 #world-history .wc-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; width: 100%; }
 #world-history .wc-ans { min-width: 72px; font-variant-numeric: tabular-nums; }
 #world-history .wc-ans.right { outline: 3px solid #4caf50; }
@@ -148,3 +148,27 @@ html.ui-theme-biome #camp-screen :is(.mr-code, .mr-cur, .mr-sheet b) { color: va
 html.ui-theme-biome #camp-screen .mr-key { color: var(--biome-surface); background: var(--biome-accent); }
 html.ui-theme-clean #camp-screen :is(.mr-code, .mr-cur, .mr-sheet b) { color: inherit; }
 html.ui-theme-clean #camp-screen .mr-key { color: var(--clean-fg); background: var(--clean-bg); }
+
+/* Eighteenth idea list #3 (2026-12-07): the Geode Table pop-up at camp
+   (CampGeodes.js). Fixed sizes, so it never grows or shrinks on a crack. */
+#camp-screen .gd-big { width: 120px; height: 120px; margin: 0 auto; }
+#camp-screen .gd-big .gd-pic { width: 100%; height: 100%; display: block; }
+#camp-screen .gd-big.shake { animation: gd-shake 0.15s linear infinite; }
+@keyframes gd-shake { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+#camp-screen .gd-result { display: block; min-height: 1.4em; text-align: center; }
+#camp-screen .gd-result.won { color: #8fdc8a; }
+#camp-screen .gd-fact { height: 4.4em; overflow: hidden; width: min(360px, 80vw); text-align: center; }
+#camp-screen .gd-crack { min-height: 40px; padding: 6px 22px; font: 700 15px/1 system-ui, sans-serif; color: #16110a; background: #c8a0f0; border: 0; border-radius: 999px; cursor: pointer; }
+#camp-screen .gd-crack:disabled { opacity: 0.45; cursor: default; }
+#camp-screen .gd-book { width: min(380px, 84vw); display: flex; flex-direction: column; align-items: center; gap: 6px; }
+#camp-screen .gd-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: 100%; }
+#camp-screen .gd-grid button { display: flex; flex-direction: column; align-items: center; gap: 2px; height: 58px; padding: 4px 2px; font: inherit; font-size: 10px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 2px solid transparent; border-radius: 8px; cursor: pointer; overflow: hidden; }
+#camp-screen .gd-grid button:disabled { cursor: default; opacity: 0.6; }
+#camp-screen .gd-grid button.sel { border-color: rgb(var(--ui-gold-accent-rgb)); }
+#camp-screen .gd-dot { width: 18px; height: 18px; flex: none; background: var(--gem, #555); clip-path: polygon(50% 0, 100% 38%, 80% 100%, 20% 100%, 0 38%); }
+#camp-screen .gd-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#camp-screen .gd-n { opacity: 0.7; font-size: 9px; min-height: 1em; }
+html.ui-theme-biome #camp-screen .gd-crack { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .gd-grid button.sel { border-color: var(--biome-accent); }
+html.ui-theme-clean #camp-screen .gd-crack { color: var(--clean-fg); background: var(--clean-bg); }
+html.ui-theme-clean #camp-screen .gd-grid button.sel { border-color: var(--clean-bg); }

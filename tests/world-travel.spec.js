@@ -1255,3 +1255,102 @@ test('animal atlas: tap an animal for its fact, coins once each, all twenty = Zo
     off: [false, true],
   })
 })
+
+// 2026-12-07 eighteenth idea list #4: the Food Atlas layer on the History
+// Atlas - 24 dishes on their countries; first read pays; all = Food Critic;
+// "Which country?" quiz pays a few a day.
+test('food atlas: tap a dish for its story, coins once each, all = Food Critic; country quiz pays', async ({ page }) => {
+  test.setTimeout(300000)
+  await page.setViewportSize({ width: 1280, height: 760 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 120000 })
+  await page.evaluate(() => {
+    localStorage.removeItem('gayz-foods-v1')
+    localStorage.removeItem('gayz-food-quiz-v1')
+    const g = window.__game
+    g.settings.selectedGameMode = 'worldMap'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 120000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const tm = g.buildMode.tryMode
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    s._spawnAt({ lat: 40.2, lon: -3.7, biome: 'plains', country: 'Spain' })
+    s._pickWeapon('rifle')
+    const { historyAtlas: ha } = tm.worldTravel
+    const out = {}
+    tm.cycleMap()
+    tm.cycleMap()
+    tm._drawMap(performance.now() + 5000)
+    document.querySelector('#world-map-bar .world-history-btn').click()
+    const el = document.getElementById('world-history')
+    const q = (sel) => el.querySelector(sel)
+    const tap = (sel) => q(sel).dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    q('.wh-fd-btn').click()
+    out.on = [el.classList.contains('fooding'), getComputedStyle(q('.wh-slider')).display, q('.wt-ask').textContent, q('.wt-sub').textContent, q('.wh-fd-btn').textContent]
+    // Tap the paella on the map (Spain).
+    const [px, py] = ha._screen({ lat: 40, lon: -3.7 })
+    const rect = ha.canvas.getBoundingClientRect()
+    const k = ha._ratio()
+    const c1 = s.coins
+    ha._tap(rect.left + px / k + 2, rect.top + py / k + 1)
+    out.paella = [ha.fd.sel, q('.wt-ask').textContent, q('.wt-sub').textContent, s.coins - c1, /Valencia/.test(q('.wt-msg').textContent), q('.wh-tool').classList.contains('won')]
+    ha._foodPick('paella')
+    out.again = s.coins - c1
+    const texts = []
+    for (let n = 0; n < 22; n++) {
+      tap('[data-act="fdNext"]')
+      texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent + '|' + q('.wt-sub').textContent)
+    }
+    out.most = [ha.foodsRead.size, g.achievements.unlocked.has('food_critic')]
+    tap('[data-act="fdNext"]')
+    texts.push(q('.wt-ask').textContent + '|' + q('.wt-msg').textContent)
+    out.read = [ha.foodsRead.size, s.coins - c1, g.achievements.unlocked.has('food_critic')]
+    out.missing = texts.filter((x) => /fdName_|fdS_|fdFrom_/.test(x))
+    out.saved = JSON.parse(localStorage.getItem('gayz-foods-v1')).length
+    // The quiz: a dish + 4 countries; dishes hide on the map.
+    tap('[data-act="fdQuiz"]')
+    const qz = ha.fd.quiz
+    const btns = [...el.querySelectorAll('[data-act^="fdAns:"]')]
+    out.quiz = [btns.length, new Set(btns.map((b) => b.textContent)).size, qz.choices.includes(qz.id), /^Which country is .+ from\?$/.test(q('.wt-ask').textContent)]
+    const c2 = s.coins
+    btns[qz.choices.indexOf(qz.id)].dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    out.right = [ha.fd.quiz.right, s.coins - c2, q('.wh-tool').classList.contains('won'), /^Right!/.test(q('.wt-msg').textContent)]
+    // A wrong answer: the right one shows, no coins.
+    tap('[data-act="fdQuiz"]')
+    const q2 = ha.fd.quiz
+    const c3 = s.coins
+    ha._foodAnswer(q2.choices.findIndex((c) => c !== q2.id))
+    out.wrong = [ha.fd.quiz.right, s.coins - c3, q('.wh-tool').classList.contains('lost'), el.querySelectorAll('.wc-ans.right').length]
+    // Ten paid a day, then right answers pay nothing.
+    for (let n = 0; n < 12; n++) {
+      ha._foodAsk()
+      ha._foodAnswer(ha.fd.quiz.choices.indexOf(ha.fd.quiz.id))
+    }
+    out.cap = JSON.parse(localStorage.getItem('gayz-food-quiz-v1')).n
+    tap('[data-act="fdMap"]')
+    out.map = ha.fd.quiz
+    q('.wh-an-btn').click()
+    out.swap = [el.classList.contains('fooding'), el.classList.contains('animaling'), ha.fd]
+    q('.wh-an-btn').click()
+    ha.close()
+    return out
+  })
+  expect(r).toMatchObject({
+    on: [true, 'none', 'Food Atlas', 'Dishes read: 0 of 24', '✕ Stop Food'],
+    paella: ['paella', 'Paella · Spain', '+2 coins · Dishes read: 1 of 24', 2, true, true],
+    again: 2,
+    most: [23, false],
+    read: [24, 48, true],
+    missing: [],
+    saved: 24,
+    quiz: [4, 4, true, true],
+    right: [true, 2, true, true],
+    wrong: [false, 0, true, 1],
+    cap: 10,
+    map: null,
+    swap: [false, true, null],
+  })
+})

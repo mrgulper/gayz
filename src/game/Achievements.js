@@ -107,6 +107,10 @@ export const ACHIEVEMENTS = [
   { id: 'ring_of_fire', titleKey: 'achRingOfFire', tag: 'RF', color: '#a45ad0', hintKey: 'achHintRingOfFire', category: 'survival', mode: 'worldMap' },
   // 2026-12-07: Animal Atlas (Animals.js) - every animal's fact read.
   { id: 'zoologist', titleKey: 'achZoologist', tag: 'ZO', color: '#a45ad0', hintKey: 'achHintZoologist', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: Food Atlas (Foods.js) - every dish's story read.
+  { id: 'food_critic', titleKey: 'achFoodCritic', tag: 'FC', color: '#a45ad0', hintKey: 'achHintFoodCritic', category: 'survival', mode: 'worldMap' },
+  // 2026-12-07: Geodes (Geodes.js) - every kind of gem cracked open at camp.
+  { id: 'rock_hound', titleKey: 'achRockHound', tag: 'RH', color: '#8a4fc4', hintKey: 'achHintRockHound', category: 'survival' },
   // 2026-11-23: finish the Training Ground (TrainingGround.js).
   { id: 'trained', titleKey: 'achTrained', tag: 'TG', color: '#7fb069', hintKey: 'achHintTrained', category: 'survival' },
   { id: 'horde_breaker', titleKey: 'achHordeBreaker', tag: 'HB', color: '#c9564a', hintKey: 'achHintHordeBreaker', category: 'survival' },

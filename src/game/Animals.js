@@ -38,13 +38,19 @@ export const ANIMAL_BY_ID = new Map(ANIMALS.map((a) => [a.id, a]))
 // Draws the animals. screen({lat, lon}) -> [x, y]; W = canvas width
 // (copies one world-width to each side so the map wraps); sel = id.
 export function drawAnimals(ctx, screen, k, W, read, sel, name = (id) => id) {
+  drawBadges(ctx, screen, k, W, ANIMALS, read, sel, name)
+}
+
+// Any list of { id, color, dark, lat, lon } as two-colour badges (also the
+// Food Atlas, Foods.js).
+export function drawBadges(ctx, screen, k, W, list, read, sel, name = (id) => id) {
   const [x0] = screen({ lat: 0, lon: 0 })
   const [x1] = screen({ lat: 0, lon: 360 })
   const ww = x1 - x0
   ctx.save()
   ctx.textAlign = 'center'
   ctx.textBaseline = 'middle'
-  for (const a of ANIMALS) {
+  for (const a of list) {
     const [bx, by] = screen(a)
     for (const off of [-ww, 0, ww]) {
       const x = bx + off
@@ -94,12 +100,16 @@ function drawAnimal(ctx, a, x, y, k, isRead, isSel, letter) {
 
 // The nearest animal to canvas point (x, y) within TAP_PX * k, or null.
 export function animalAt(screen, x, y, k) {
+  return badgeAt(ANIMALS, screen, x, y, k)
+}
+
+export function badgeAt(list, screen, x, y, k) {
   const [x0] = screen({ lat: 0, lon: 0 })
   const [x1] = screen({ lat: 0, lon: 360 })
   const ww = x1 - x0
   let best = null
   let bestD = TAP_PX * k
-  for (const a of ANIMALS) {
+  for (const a of list) {
     const [bx, by] = screen(a)
     for (const off of [-ww, 0, ww]) {
       const d = Math.hypot(bx + off - x, by - y)
