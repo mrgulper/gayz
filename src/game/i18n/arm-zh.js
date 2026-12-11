@@ -1,4 +1,4 @@
-// Arm Wrestling text (CampArmWrestle.js, 2026-12-03), merged over zh.js.
+// Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over zh.js.
 export default {
   awSign: '掰手腕',
   awPrompt: '按 {key:use} 掰手腕（赢了 {n} 次）',

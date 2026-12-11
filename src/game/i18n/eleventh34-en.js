@@ -1,4 +1,4 @@
-// Red Light, Green Light (PartyRedLight.js) + Wobble Tower (CampWobble.js), 2026-12-05.
+// Red Light, Green Light (PartyRedLight.js) + Wobble Tower (CampWobble.js; MiniWobble.js since 2026-12-11), 2026-12-05.
 export default {
   topBarModeRedLightGreenLight: "Red Light, Green Light",
   rglStart: "Red Light, Green Light! Walk to the finish while the giant doll sings with its back to you. When it turns round, freeze - move while it's looking and you go back to the start!",

@@ -1,4 +1,4 @@
-// Arm Wrestling text (CampArmWrestle.js, 2026-12-03), merged over hi.js.
+// Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over hi.js.
 export default {
   awSign: 'पंजा लड़ाई',
   awPrompt: 'पंजा लड़ाने के लिए {key:use} दबाएँ ({n} जीत)',

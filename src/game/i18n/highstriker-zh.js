@@ -1,4 +1,4 @@
-// High Striker text (CampHighStriker.js, 2026-12-05), merged over zh.js.
+// High Striker text (CampHighStriker.js, 2026-12-05; MiniStriker.js since 2026-12-11), merged over zh.js.
 export default {
   hsgSign: '大力锤',
   hsgPrompt: '按 {key:use} 玩大力锤（敲响铃铛：{n} 次）',

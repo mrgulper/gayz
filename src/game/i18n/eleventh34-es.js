@@ -1,4 +1,4 @@
-// Luz roja, luz verde (PartyRedLight.js) + Torre tambaleante (CampWobble.js), 2026-12-05.
+// Luz roja, luz verde (PartyRedLight.js) + Torre tambaleante (CampWobble.js; MiniWobble.js since 2026-12-11), 2026-12-05.
 export default {
   topBarModeRedLightGreenLight: "Luz roja, luz verde",
   rglStart: "¡Luz roja, luz verde! Camina hasta la meta mientras la muñeca gigante canta de espaldas. Cuando se dé la vuelta, quédate quieto: si te mueves mientras mira, ¡vuelves a la salida!",

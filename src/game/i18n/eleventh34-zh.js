@@ -1,4 +1,4 @@
-// 红灯绿灯 (PartyRedLight.js) + 摇摇塔 (CampWobble.js), 2026-12-05.
+// 红灯绿灯 (PartyRedLight.js) + 摇摇塔 (CampWobble.js; MiniWobble.js since 2026-12-11), 2026-12-05.
 export default {
   topBarModeRedLightGreenLight: "红灯绿灯",
   rglStart: "红灯绿灯!巨型娃娃背对你唱歌时,向终点走。它一转身就要定住——在它看着时移动,就会被送回起点!",

@@ -1,4 +1,4 @@
-// Arm Wrestling text (CampArmWrestle.js, 2026-12-03), merged over es.js.
+// Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over es.js.
 export default {
   awSign: 'Pulso',
   awPrompt: 'Pulsa {key:use} para echar un pulso ({n} victorias)',

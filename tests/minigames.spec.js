@@ -693,3 +693,146 @@ test('Minigames fairground: 3D Ring Toss, Horseshoes and Hook a Duck play and ke
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 6 (2026-12-11): High Striker, Arm Wrestling and Wobble Tower leave
+// camp for the Minigames tab's "Strength & skill" group, in 3D
+// (MiniStriker.js, MiniArm.js, MiniWobble.js). Same rules, no coins:
+// bells / wins kept on the device under the old camp keys.
+test('Minigames strength & skill: 3D High Striker, Arm Wrestling and Wobble Tower play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const KEYS = ['gayz-highstriker-v1', 'gayz-armwrestle-v1', 'gayz-wobble-v1']
+    for (const k of KEYS) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-skill-grid [data-minigame]').length === 3
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.striker && !camp?.arm && !camp?.wobble
+    const coins = game.buildMode?.survival?.coins
+
+    // --- High Striker ---
+    document.getElementById('minigame-striker').click()
+    await wait(100)
+    const S = game.miniGames.stage().game
+    const SL = S.lib
+    out.hsgOpen = S.id === 'striker' && !!document.querySelector('#mini-stage canvas')
+    out.hsgRules = SL.powerOf(0.5) === 1 && SL.powerOf(0) === 0 && SL.heightOf(1) === 1 && SL.heightOf(0.5) < 1 &&
+      SL.gradeOf(1) === 'hsgBell' && SL.gradeOf(0.1) === 'hsgWimp' && SL.gradeOf(0.9) === 'hsgMighty' &&
+      SL.sweepAt(0) === 0 && Math.abs(SL.sweepAt(SL.SWEEP_S / 2) - 1) < 1e-9 && SL.sweepAt(SL.SWEEP_S / 4, 1) > SL.sweepAt(SL.SWEEP_S / 4, 0)
+    // A real tap on the stage swings; the puck flies, then comes down.
+    S.pick('tap')
+    out.hsgFly = S.phase === 'fly' && S.swing === 1
+    for (let i = 0; i < 40; i++) S.update(0.05)
+    out.hsgBack = S.phase === 'ready'
+    // Dead middle rings the bell; an edge is weak.
+    const ring = S.swingAt(0.5)
+    out.hsgBell = ring.bell === true && SL.loadStriker().rings === 1
+    out.hsgWeak = S.swingAt(0.02).bell === false && S.phase === 'done' && S.result === 1
+    out.hsgSaved = SL.loadStriker().best === 100
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    out.hsgAgain = S.phase === 'ready' && S.swing === 0
+    localStorage.setItem(SL.STRIKER_KEY, '{"best":400,"rings":-3,"day":5}')
+    const sj = SL.loadStriker()
+    out.hsgJunk = sj.best === 100 && sj.rings === 0 && sj.day === ''
+    localStorage.setItem(SL.STRIKER_KEY, '{"rings":6}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.hsgCard = /6/.test(document.getElementById('minigame-striker-wins').textContent)
+
+    // --- Arm Wrestling ---
+    document.getElementById('minigame-arm').click()
+    await wait(100)
+    const A = game.miniGames.stage().game
+    const AL = A.lib
+    out.awOpen = A.id === 'arm'
+    out.awRules = AL.markerAt(0, 1) === 0 && Math.abs(AL.markerAt(1.5, 1) - 0.5) < 1e-9 &&
+      AL.judge(0.5, { c: 0.5, w: 0.2 }) === 'perfect' && AL.judge(0.58, { c: 0.5, w: 0.2 }) === 'good' && AL.judge(0.7, { c: 0.5, w: 0.2 }) === 'miss'
+    out.awLocked = A.unlocked(0) && !A.unlocked(1) && A.start(2) === false && A.bot.id === 'rotter'
+    out.awButtons = document.querySelectorAll('#mini-stage .mini-btn').length === 4
+    out.awReady = A.tap() === null
+    A.update(AL.READY_S + 0.01)
+    A.update(1)
+    out.awBotPush = A.phase === 'pull' && A.pos < 0
+    const tapAt = (m) => { A.t += 0.2; A.mark = m; return A.tap() }
+    let p0 = A.pos
+    out.awPerfect = tapAt(A.zone.c) === 'perfect' && Math.abs(A.pos - (p0 + AL.PERFECT_PUSH)) < 1e-9
+    p0 = A.pos
+    out.awMiss = tapAt(A.zone.c > 0.5 ? 0 : 1) === 'miss' && Math.abs(A.pos - (p0 - AL.MISS_SLAM)) < 1e-9
+    for (let i = 0; i < 20 && A.phase === 'pull'; i++) tapAt(A.zone.c)
+    out.awWin = A.phase === 'won' && AL.loadArm().beat === 1 && AL.loadArm().wins === 1 && A.unlocked(1)
+    // The Rematch / next match: a real tap on the stage starts it again.
+    A.pick('tap')
+    out.awRestart = A.phase === 'ready'
+    A.start(1)
+    A.update(AL.READY_S + 0.01)
+    for (let i = 0; i < 600 && A.phase === 'pull'; i++) A.update(0.05)
+    out.awLose = A.phase === 'lost' && A.pos === -1
+    localStorage.setItem(AL.ARM_KEY, JSON.stringify({ beat: 2, wins: 2 }))
+    out.awCrusher = A.start(2) === true
+    A.update(AL.READY_S + 0.01)
+    for (let i = 0; i < 82; i++) A.update(0.05)
+    out.awSurge = A.surging === true
+    localStorage.setItem(AL.ARM_KEY, '{"beat":99,"wins":-5,"paid":["x","bob"]}')
+    const aj = AL.loadArm()
+    out.awJunk = aj.beat === 3 && aj.wins === 0 && aj.paid.length === 1
+    localStorage.setItem(AL.ARM_KEY, '{"wins":4}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.awCard = /4/.test(document.getElementById('minigame-arm-wins').textContent)
+
+    // --- Wobble Tower ---
+    document.getElementById('minigame-wobble').click()
+    await wait(100)
+    const W = game.miniGames.stage().game
+    const WL = W.lib
+    out.wbtOpen = W.id === 'wobble'
+    out.wbtRules = WL.rowRisk([true, true, true]) === 0 && WL.rowRisk([true, false, false]) === 1 && WL.fallChance(1, 0) === 0 &&
+      WL.canPull(WL.newTower(), 0, 0) && !WL.canPull(WL.newTower(), WL.ROWS - 1, 0)
+    const T0 = { rows: WL.newTower(), lean: 0 }
+    out.wbtPullRule = WL.pullBlock(T0, 0, 1, 1, () => 0.99) === 'ok' && T0.rows.length === WL.ROWS + 1 && WL.pullBlock(T0, 0, 0, 1, () => 0.99) === 'fall'
+    // The 3D sticks: one tappable mesh each.
+    const stage = game.miniGames.stage()
+    const sticks = stage._picks.filter((o) => o.userData.pick && typeof o.userData.pick.r === 'number')
+    out.wbtSticks = sticks.length === WL.ROWS * 3
+    // A locked top stick can't be picked; a low one can (a real tap on it).
+    out.wbtLocked = W.pick({ r: WL.ROWS - 1, k: 0 }) === false && W.phase === 'pick'
+    out.wbtPick = W.pick({ r: 0, k: 1 }) === true && W.phase === 'pull' && W.chosen[0] === 0
+    W.update(0.02)
+    const slid = sticks.find((o) => o.userData.pick.r === 0 && o.userData.pick.k === 1)
+    out.wbtSlid = Math.abs(slid.position.x) > 0.3
+    const res = W.pullMe(1)
+    out.wbtPulled = res === 'ok' || res === 'fall'
+    if (W.phase === 'bot') {
+      for (let i = 0; i < 100 && W.phase === 'bot'; i++) W.update(0.05)
+    }
+    out.wbtBots = W.phase === 'pick' || W.phase === 'done'
+    out.wbtRedrawn = stage._picks.filter((o) => o.userData.pick && typeof o.userData.pick.r === 'number' && o.parent).length >= WL.ROWS * 3 - 3
+    // A bot topples it -> you win.
+    W.again()
+    const v0 = WL.loadWobble()
+    Object.assign(W, { turn: 1, phase: 'bot', chosen: [0, 0], botT: 0 })
+    W.tower.rows[0] = [true, false, true]
+    W.update(0.05)
+    let v = WL.loadWobble()
+    out.wbtWin = W.phase === 'done' && W.result === 'win' && v.wins === v0.wins + 1 && v.games === v0.games + 1
+    for (let i = 0; i < 20; i++) W.update(0.05)
+    // You topple it -> you lose.
+    W.again()
+    W.tower.rows[0] = [true, false, true]
+    W.pickMe(0, 0)
+    out.wbtLose = W.pullMe(1) === 'fall' && W.result === 'lose'
+    v = WL.loadWobble()
+    out.wbtSaved = v.games === v0.games + 2 && v.best >= 1
+    localStorage.setItem(WL.WOBBLE_KEY, '{"wins":-4,"games":"x","best":1e9}')
+    const wj = WL.loadWobble()
+    out.wbtJunk = wj.wins === 0 && wj.games === 0 && wj.best === 999
+    localStorage.setItem(WL.WOBBLE_KEY, '{"wins":9}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.wbtCard = /9/.test(document.getElementById('minigame-wobble-wins').textContent)
+    out.noCoins = game.buildMode?.survival?.coins === coins
+    for (const k of KEYS) localStorage.removeItem(k)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

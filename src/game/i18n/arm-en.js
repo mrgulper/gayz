@@ -1,4 +1,4 @@
-// Arm Wrestling text (CampArmWrestle.js, 2026-12-03), merged over en.js.
+// Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over en.js.
 export default {
   awSign: 'Arm Wrestling',
   awPrompt: 'Press {key:use} to arm wrestle ({n} wins)',

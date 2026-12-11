@@ -25,7 +25,11 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
-import { today } from './CampArmWrestle.js'
+
+function today() {
+  const d = new Date()
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`
+}
 
 export const MARBLES_KEY = 'gayz-marbles-v1'
 // tries: shots the bot imagines before it picks one; miss: how far off its

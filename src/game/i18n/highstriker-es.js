@@ -1,4 +1,4 @@
-// High Striker text (CampHighStriker.js, 2026-12-05), merged over es.js.
+// High Striker text (CampHighStriker.js, 2026-12-05; MiniStriker.js since 2026-12-11), merged over es.js.
 export default {
   hsgSign: 'Martillo de Fuerza',
   hsgPrompt: 'Pulsa {key:use} para golpear el Martillo de Fuerza (campanas: {n})',

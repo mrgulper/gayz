@@ -76,7 +76,14 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    CampHorseshoes.js, CampHookDuck.js deleted; their camp text keys
    `rtSign`, `rtPrompt`, `rtWin*`, `rtDone`, `hsSign`, `hsPrompt`, `hsWin*`,
    `duckSign`, `duckPrompt`, `duckWin*` are unused now - tidy in 11).
-6. High Striker, Arm Wrestling, Wobble Tower.
+6. DONE 2026-12-11 - High Striker, Arm Wrestling, Wobble Tower (own group
+   `#minigame-skill-grid`; MiniStriker.js, MiniArm.js, MiniWobble.js, shared
+   word sprite MiniText.js; CampHighStriker.js, CampArmWrestle.js,
+   CampWobble.js deleted; old keys kept `gayz-highstriker-v1` bells,
+   `gayz-armwrestle-v1` wins/beat, `gayz-wobble-v1` wins). No coins. Unused
+   now - tidy in 11: `hsgSign`, `hsgPrompt`, `hsgHelp`, `hsgDoneRings`,
+   `awSign`, `awPrompt`, `awWinCoins`, `awWinFree`, `wbtSign`, `wbtPrompt`,
+   `wbtWin`, `wbtWinNoPay`. `.striker-canvas` CSS stays (Seesaw, Hopscotch).
 7. Marbles, Jacks, Spinning Tops.
 8. Juggling, Hopscotch, Cotton Candy.
 9. Spirograph, Morse Radio, Harmonica.
