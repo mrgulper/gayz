@@ -73,6 +73,7 @@ import { CampRingToss } from './CampRingToss.js'
 import { CampHookDuck } from './CampHookDuck.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampMorse } from './CampMorse.js'
+import { CampGeodes } from './CampGeodes.js'
 import { CampCards } from './CampCards.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -272,6 +273,8 @@ export class BuildCamp {
     this.souvenirs = null
     this.morse?.dispose()
     this.morse = null
+    this.geodes?.dispose()
+    this.geodes = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -329,6 +332,8 @@ export class BuildCamp {
     if (this.souvenirs?.use()) return true
     // Morse Radio (CampMorse.js) - early too, squeezed in the same way.
     if (this.morse?.use()) return true
+    // Geode Table (CampGeodes.js) - early too, squeezed in the same way.
+    if (this.geodes?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -613,6 +618,10 @@ export class BuildCamp {
       this.morse = new CampMorse(this)
       this.morse.build(taken)
       if (this.morse.spot) taken.push({ ...this.morse.spot, wide: 1 })
+      // The Geode Table, squeezed in on one free block too (CampGeodes.js, 2026-12-07).
+      this.geodes = new CampGeodes(this)
+      this.geodes.build(taken)
+      if (this.geodes.spot) taken.push({ ...this.geodes.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -757,6 +766,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.morse.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Geode Table: its own prompt (how many geodes you carry).
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.geodes?.near()) {
+      const key = `gd${this.geodes.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.geodes.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

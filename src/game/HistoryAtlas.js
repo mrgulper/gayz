@@ -107,6 +107,7 @@ class HistoryAtlasScreen {
     this.qk = null
     this.wc = null
     this.an = null
+    this.fd = null
     this._view = null
     this._raf = 0
   }
@@ -222,6 +223,7 @@ class HistoryAtlasScreen {
         <button type="button" class="wh-qk-btn"></button>
         <button type="button" class="wh-wc-btn"></button>
         <button type="button" class="wh-an-btn"></button>
+        <button type="button" class="wh-fd-btn"></button>
         <input type="range" class="wh-slider" min="0" max="1000" step="0.5">
       </div>`
     document.body.appendChild(el)
@@ -242,6 +244,7 @@ class HistoryAtlasScreen {
     el.querySelector('.wh-qk-btn').addEventListener('click', () => (this.qk ? this._endLearn() : this._startQuakes()))
     el.querySelector('.wh-wc-btn').addEventListener('click', () => (this.wc ? this._endLearn() : this._startClock()))
     el.querySelector('.wh-an-btn').addEventListener('click', () => (this.an ? this._endLearn() : this._startAnimals()))
+    el.querySelector('.wh-fd-btn').addEventListener('click', () => (this.fd ? this._endLearn() : this._startFoods()))
     el.querySelector('.wt-row').addEventListener('click', (e) => {
       const act = e.target.closest('[data-act]')?.dataset.act
       if (act === 'tsReset') this._tsReset()
@@ -302,7 +305,7 @@ class HistoryAtlasScreen {
       } else if (e.key === ' ' && this.voy?.v) {
         e.preventDefault()
         this._voyNext()
-      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy && !this.fp && !this.qk && !this.wc && !this.an) {
+      } else if (e.key === ' ' && e.target !== this.slider && !this.quiz && !this.ts && !this.guess && !this.voy && !this.fp && !this.qk && !this.wc && !this.an && !this.fd) {
         e.preventDefault()
         this.playing ? this._stop() : this._play()
       }
@@ -481,6 +484,10 @@ class HistoryAtlasScreen {
       this._animalTap(x, y)
       return
     }
+    if (this.fd) {
+      this._foodTap(x, y)
+      return
+    }
     let best = null
     let bestD = TAP_PX * k
     for (const e of this._near()) {
@@ -551,7 +558,7 @@ class HistoryAtlasScreen {
       if (vo.v) drawVoyage(ctx, vo.v, vo.d, (p) => this._screen(p), k, this.W, { stop: vo.sailing ? -1 : vo.stop })
       return
     }
-    if (this.fp || this.qk || this.wc || this.an) {
+    if (this.fp || this.qk || this.wc || this.an || this.fd) {
       drawEarthView(ctx, this.W, this.H, v.west, v.north, v.dpp, { countries: true, cities: false, dppY: v.dppY })
       this._drawLearn(ctx, k)
       return
@@ -672,6 +679,7 @@ class HistoryAtlasScreen {
     q('.wh-qk-btn').textContent = this.qk ? `✕ ${t('qkStop')}` : `▲ ${t('qkBtn')}`
     q('.wh-wc-btn').textContent = this.wc ? `✕ ${t('wcStop')}` : `◷ ${t('wcBtn')}`
     q('.wh-an-btn').textContent = this.an ? `✕ ${t('anStop')}` : `◉ ${t('anBtn')}`
+    q('.wh-fd-btn').textContent = this.fd ? `✕ ${t('fdStop')}` : `◍ ${t('fdBtn')}`
     const old = q('.wh-old')
     old.hidden = y >= OLD_MAP_BEFORE
     old.textContent = t('histOldMap')
@@ -919,10 +927,10 @@ class HistoryAtlasScreen {
     if (!this.el) return
     const box = this.el.querySelector('.wh-tool')
     const g = this.guess
-    box.hidden = !this.ts && !g && !this.voy && !this.fp && !this.qk && !this.wc && !this.an
-    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid || !!this.fp?.right || !!this.qk?.paid || !!this.wc?.quiz?.right || !!this.an?.paid)
-    box.classList.toggle('lost', this.fp?.right === false || this.wc?.quiz?.right === false)
-    if (this.fp || this.qk || this.wc || this.an) {
+    box.hidden = !this.ts && !g && !this.voy && !this.fp && !this.qk && !this.wc && !this.an && !this.fd
+    box.classList.toggle('won', (!!g?.done && !g.gaveUp) || !!this.voy?.paid || !!this.fp?.right || !!this.qk?.paid || !!this.wc?.quiz?.right || !!this.an?.paid || !!this.fd?.paid || !!this.fd?.quiz?.right)
+    box.classList.toggle('lost', this.fp?.right === false || this.wc?.quiz?.right === false || this.fd?.quiz?.right === false)
+    if (this.fp || this.qk || this.wc || this.an || this.fd) {
       this._renderLearn(box)
       return
     }
