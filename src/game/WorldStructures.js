@@ -243,7 +243,7 @@ export function planLandmark(kind, cx, cz, { land, chunk }) {
 
 // A real city's block town (Towns.js) centred on (cx, cz), from the spawn
 // map; plazaR cells in the middle stay open for its landmark.
-export function planTown(style, cx, cz, plazaR, seed, { land, chunk, tall = 0 }) {
+export function planTown(style, cx, cz, plazaR, seed, { land, chunk, tall = 0, R, ways, wayTo }) {
   const heights = new Map()
   const H = (x, z) => {
     const k = `${x},${z}`
@@ -252,7 +252,7 @@ export function planTown(style, cx, cz, plazaR, seed, { land, chunk, tall = 0 })
     return s
   }
   const b = new Builder('town', cx, cz)
-  buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall })
+  buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall, R, ways, wayTo })
   const plan = b.finish(chunk)
   // Its empty lots (Towns.js), for Rebuild the Town (TownRebuild.js).
   if (plan) plan.lots = b.lots || []

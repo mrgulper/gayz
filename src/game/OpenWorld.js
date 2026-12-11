@@ -26,7 +26,9 @@
 import { t } from './i18n.js'
 import { inCityShape, cityEdgeDistance } from './CityShape.js'
 import { planStructure, planLandmark, planTown, STRUCT_GRID, STRUCTURE_NAMES } from './WorldStructures.js'
-import { townTall } from './Towns.js'
+import { townTall, CITIES, townRadius } from './Towns.js'
+import { HighwayNet, cityCentre, HW_HALF, HW_SIDE, WAY_OUT } from './Highways.js'
+import { LANDMARKS, LANDMARK_REACH } from './Landmarks.js'
 import { EARTH_DEG, earthBiome, earthLandAmount, WATER_BIOMES } from './EarthGrid.js'
 import { countryAt } from './EarthPlaces.js'
 import { loadEarthTerrain, earthTerrainReady, earthHeight, earthLakeAt, earthLakeNear, earthRiverNear } from './EarthTerrain.js'
@@ -696,6 +698,7 @@ export class OpenWorld {
     this._plans.clear()
     this._landmarks = []
     this._paths = null
+    this._real = null
     setWorldSeed(seed)
   }
 
@@ -725,6 +728,7 @@ export class OpenWorld {
     this._coarseTiles = null
     this._plans.clear()
     this._landmarks = []
+    this._real = null
     setWorldSeed(seed)
     this.version++
   }
@@ -772,6 +776,7 @@ export class OpenWorld {
     this.removed.clear()
     this.edited.clear()
     this._clearTiles()
+    this._real = null
     this.version++
   }
 
@@ -824,6 +829,8 @@ export class OpenWorld {
   // the time slice on a slow device (BuildMode.workShare).
   update(points, share = 1) {
     if (!this.active || !points.length) return
+    // The real big cities coming near (World Map), before their land grows.
+    if (EARTH && !FLAT) this._planRealCities(points)
     const r = this.radius()
     const rc = Math.ceil(r / CHUNK)
     // The column you stand in (and its neighbors) always exists, so you
@@ -928,7 +935,8 @@ export class OpenWorld {
       // Villages, castles and bridges first (WorldStructures.js): the
       // ground and water then fill in around them.
       const pathTops = new Map()
-      for (const plan of FLAT ? [] : this._plansOver(x0, z0, x0 + CHUNK - 1, z0 + CHUNK - 1)) {
+      const plans = FLAT ? [] : this._plansOver(x0, z0, x0 + CHUNK - 1, z0 + CHUNK - 1)
+      for (const plan of plans) {
         const list = plan.byColumn.get(`${cx},${cz}`)
         if (list) {
           for (let i = 0; i < list.length; i += 4) {
@@ -937,6 +945,9 @@ export class OpenWorld {
         }
         for (const [k, type] of plan.paths) pathTops.set(k, type)
       }
+      // Highways between the real cities (Highways.js, World Map only).
+      const net = FLAT ? null : this._realWorld()?.net
+      const pieces = net ? net.near(x0, z0, x0 + CHUNK - 1, z0 + CHUNK - 1) : null
       for (let i = 1; i <= CHUNK; i++) {
         for (let j = 1; j <= CHUNK; j++) {
           const s = samples[i * W + j]
@@ -944,6 +955,9 @@ export class OpenWorld {
           const x = x0 - 1 + i
           const z = z0 - 1 + j
           const lowest = Math.min(s.h, samples[(i - 1) * W + j].h, samples[(i + 1) * W + j].h, samples[i * W + j - 1].h, samples[i * W + j + 1].h)
+          const hw = pieces?.length ? net.at(pieces, x, z) : null
+          // (Not where a town's or landmark's own blocks stand.)
+          if (hw && !plans.some((p) => p.top?.has(`${x},${z}`)) && this._highwayColumn(s, x, z, hw, lowest, col, (i - 1) * CHUNK + (j - 1), put)) continue
           const bottom = FLAT ? s.h : bottomFrom(s.h, lowest)
           col.bottoms[(i - 1) * CHUNK + (j - 1)] = bottom
           let { top, under, deep } = surface(s, x, z)
@@ -1026,7 +1040,7 @@ export class OpenWorld {
         const fz = gz * GRID + Math.floor(hash2(gx, gz, 223) * GRID)
         if (inCity(fx, fz)) continue
         const s = sampleLand(fx, fz)
-        if (s.d < 5 || this._claimed(fx, fz) || this.under.nearEntrance(fx, fz)) continue
+        if (s.d < 5 || this._claimed(fx, fz) || this.under.nearEntrance(fx, fz) || this._hwAt(fx, fz, HW_SIDE + FEATURE_REACH)) continue
         const list = FEATURES[s.biome]
         if (!list) continue
         let roll = hash2(gx, gz, 227)
@@ -1302,9 +1316,173 @@ export class OpenWorld {
   }
 
   _nearPath(x, z) {
+    // A highway counts (cave entrances keep off them).
+    if (this._real && this._hwAt(x, z, HW_SIDE + 3)) return true
     if (!this._paths?.size || cityDistance(x, z) > PATH_LEN + 3) return false
     for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) if (this._paths.has(`${x + dx},${z + dz}`)) return true
     return false
+  }
+
+  // --- real big cities and highways (Highways.js; World Map only) ---
+
+  // This game's highways and the real cities' spots, worked out as
+  // needed (null off the World Map).
+  _realWorld() {
+    if (!EARTH || FLAT || !this.active) return null
+    if (!this._real) {
+      const spots = new Map()
+      const centre = (i) => {
+        let c = spots.get(i)
+        if (!c) spots.set(i, (c = cityCentre(CITIES[i], sampleLand)))
+        return c
+      }
+      this._real = { centre, net: new HighwayNet(centre, sampleLand), towns: new Map(), near: new Map() }
+    }
+    return this._real
+  }
+
+  // The highway at a cell within `max` of its middle line, or null.
+  _hwAt(x, z, max = HW_SIDE) {
+    const real = this._realWorld()
+    if (!real) return null
+    const bx = Math.floor(x / 64)
+    const bz = Math.floor(z / 64)
+    const key = `${bx},${bz}`
+    let pieces = real.near.get(key)
+    if (!pieces) {
+      if (real.near.size > 4000) real.near.clear()
+      pieces = real.net.near(bx * 64 - 20, bz * 64 - 20, bx * 64 + 84, bz * 64 + 84)
+      real.near.set(key, pieces)
+    }
+    return pieces.length ? real.net.at(pieces, x, z, max, false) : null
+  }
+
+  // The nearest real city coming near any point (its town's whole size
+  // plus 600 blocks - the land grows 144 out) that isn't planned yet gets
+  // planned, one per frame (a big city takes a moment).
+  _planRealCities(points) {
+    const real = this._realWorld()
+    if (!real) return
+    let best = -1
+    let bestD = Infinity
+    for (let i = 0; i < CITIES.length; i++) {
+      if (real.towns.has(i)) continue
+      const c = CITIES[i]
+      const x = c.lon * EARTH_DEG
+      const z = -c.lat * EARTH_DEG
+      const reach = townRadius(c.name) * WAY_OUT + 600
+      for (const p of points) {
+        const d = Math.hypot(p.x - x, p.z - z)
+        if (d < reach && d < bestD) {
+          bestD = d
+          best = i
+        }
+      }
+    }
+    if (best >= 0) this._planCity(best)
+  }
+
+  // A real big city's town at its real spot (and its landmark: in the
+  // plaza, or just north of the town for the huge ones), with straight
+  // roads out where its highways leave. -> { plan, landmark (its name
+  // key) } or null. Kept for the game.
+  _planCity(i) {
+    const real = this._realWorld()
+    if (!real) return null
+    if (real.towns.has(i)) return real.towns.get(i)
+    const city = CITIES[i]
+    const { x: cx, z: cz, r } = real.centre(i)
+    // Some of its land already grown (can't happen unless you were
+    // already there): try again once it's gone.
+    const out = Math.ceil(r * WAY_OUT + 80)
+    for (let ax = Math.floor((cx - out) / CHUNK); ax <= Math.floor((cx + out) / CHUNK); ax++) {
+      for (let az = Math.floor((cz - out) / CHUNK); az <= Math.floor((cz + out) / CHUNK); az++) if (this.columns.has(`${ax},${az}`)) return null
+    }
+    const lm = city.landmark ? Object.values(LANDMARKS).find((l) => l.kind === city.landmark) : null
+    const reach = lm ? LANDMARK_REACH[lm.kind] : 0
+    const inside = lm && reach <= 20
+    const landmark = lm && this.addLandmark(lm.kind, cx, inside ? cz : cz - r - reach - 8, lm.key) ? lm.key : null
+    const plan = this.addTown(city.style, cx, cz, inside ? reach + 4 : 10, city.name, { R: r, ways: real.net.waysOf(i), wayTo: Math.round(r * WAY_OUT) })
+    const done = plan ? { plan, landmark } : null
+    real.towns.set(i, done)
+    return done
+  }
+
+  // CITIES' city by name, planned now if it isn't yet (the spawn map).
+  ensureCity(name) {
+    const i = CITIES.findIndex((c) => c.name === name)
+    return i < 0 ? null : this._planCity(i)
+  }
+
+  // Grows a column that a highway crosses (hw: HighwayNet.at). Over water
+  // or a deep dip: the deck (and pillars) only - false, so the land and
+  // water under it grow as usual. On land: the column, cut down or built
+  // up to the road's height - true.
+  _highwayColumn(s, x, z, hw, lowest, col, bi, put) {
+    const wet = s.h < s.w
+    let y = Math.round(s.h + (hw.y - s.h) * hw.ease)
+    if (wet) y = Math.max(y, s.w + 1)
+    const bridge = wet || y - s.h > 6
+    const road = hw.d <= HW_HALF
+    // Dashed yellow middle line, white edges, asphalt; gravel shoulders.
+    const top = road
+      ? hw.d < 0.4 && hw.along % 12 < 6 ? 'yellowconcrete' : hw.d > HW_HALF - 1 ? 'whiteconcrete' : 'asphalt'
+      : bridge ? 'stonebricks' : hash2(x, z, 171) < 0.7 ? 'gravel' : 'coarsedirt'
+    if (bridge) {
+      if (hw.d > HW_HALF + 1.2) return false
+      put(x, y, z, top)
+      // A low wall along each side.
+      if (!road) put(x, y + 1, z, 'stonebricks')
+      // Pillars every 24 blocks.
+      if (road && Math.abs(hw.d - 2.5) < 0.75 && hw.along % 24 < 2) for (let k = y - 1; k > s.h; k--) put(x, k, z, 'stonebricks')
+      return false
+    }
+    const bottom = Math.min(bottomFrom(s.h, lowest), y - 1)
+    col.bottoms[bi] = bottom
+    const { under } = surface(s, x, z)
+    for (let k = y; k >= bottom; k--) put(x, k, z, k === y ? top : groundBlock(y - k, x, k, z, under))
+    return true
+  }
+
+  // The highways and real city names on the big map (World Map): under
+  // the explored fog, over the land.
+  drawRealMap(ctx, ox, oz, span, k) {
+    const real = this._realWorld()
+    if (!real) return
+    ctx.save()
+    ctx.lineJoin = 'round'
+    ctx.lineCap = 'round'
+    const lines = real.net.linesIn(ox, oz, ox + span, oz + span)
+    for (const [w, c] of [[Math.max(3, 11 * k), 'rgba(40, 32, 28, 0.85)'], [Math.max(1.6, 8 * k), '#f2c14e']]) {
+      ctx.lineWidth = w
+      ctx.strokeStyle = c
+      ctx.beginPath()
+      for (const [xs, zs] of lines) {
+        const step = Math.max(1, Math.floor(2 / Math.max(k * 8, 0.01)))
+        ctx.moveTo((xs[0] - ox) * k, (zs[0] - oz) * k)
+        for (let p = step; p < xs.length; p += step) ctx.lineTo((xs[p] - ox) * k, (zs[p] - oz) * k)
+        ctx.lineTo((xs[xs.length - 1] - ox) * k, (zs[zs.length - 1] - oz) * k)
+      }
+      ctx.stroke()
+    }
+    // City names (bigger text for bigger cities).
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    for (let i = 0; i < CITIES.length; i++) {
+      const c = CITIES[i]
+      const spot = real.towns.get(i)?.plan
+      const x = spot ? spot.cx : c.lon * EARTH_DEG
+      const z = spot ? spot.cz : -c.lat * EARTH_DEG
+      if (x < ox - 200 || z < oz - 200 || x > ox + span + 200 || z > oz + span + 200) continue
+      const size = Math.round(Math.max(11, Math.min(20, ctx.canvas.width / 40)) * (townRadius(c.name) >= 160 ? 1.1 : 0.9))
+      ctx.font = `700 ${size}px system-ui, sans-serif`
+      ctx.lineWidth = Math.max(2, size / 4)
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)'
+      ctx.strokeText(c.name, (x - ox) * k, (z - oz) * k)
+      ctx.fillStyle = '#2a1d16'
+      ctx.fillText(c.name, (x - ox) * k, (z - oz) * k)
+    }
+    ctx.restore()
   }
 
   // --- villages, castles and bridges (WorldStructures.js) ---
@@ -1324,7 +1502,9 @@ export class OpenWorld {
       const lon = x / EARTH_DEG
       return { lat, lon, country: countryAt(lat, lon) }
     } : null
-    const plan = planStructure(gx, gz, { land, hash: hash2, sea: SEA, cityDistance, chunk: CHUNK, placeAt })
+    let plan = planStructure(gx, gz, { land, hash: hash2, sea: SEA, cityDistance, chunk: CHUNK, placeAt })
+    // Never across a highway (World Map).
+    if (plan && this._realWorld()?.net.crosses(plan.x0, plan.z0, plan.x1, plan.z1, 3)) plan = null
     this._plans.set(key, plan)
     if (plan) this._forgetTilesOver(plan)
     return plan
@@ -1338,8 +1518,9 @@ export class OpenWorld {
   }
 
   // A real city's block town (Towns.js), the same way. name: shown as is.
-  addTown(style, x, z, plazaR, cityName) {
-    const plan = this._addPlan(planTown(style, Math.round(x), Math.round(z), plazaR, (Math.imul(Math.round(x), 73856093) ^ Math.round(z)) >>> 0, { land: sampleLand, chunk: CHUNK, tall: townTall(cityName, style) }), null)
+  // more: { R, ways, wayTo } for a real big city (Towns.js buildTown).
+  addTown(style, x, z, plazaR, cityName, more = {}) {
+    const plan = this._addPlan(planTown(style, Math.round(x), Math.round(z), plazaR, (Math.imul(Math.round(x), 73856093) ^ Math.round(z)) >>> 0, { land: sampleLand, chunk: CHUNK, tall: townTall(cityName, style), ...more }), null)
     if (plan) plan.placeName = cityName
     return plan
   }
@@ -1736,6 +1917,20 @@ export class OpenWorld {
         }
       }
     }
+    // Highways (World Map): drawn like a village's paths.
+    const net = this._real?.net
+    const pieces = net ? net.near(x0 - step, z0 - step, x0 + T + step, z0 + T + step) : null
+    if (pieces?.length) {
+      const asphalt = this._typeColor('asphalt')
+      for (let i = -1; i <= S; i++) {
+        const x = x0 + Math.floor(i * step + step / 2)
+        for (let j = -1; j <= S; j++) {
+          const z = z0 + Math.floor(j * step + step / 2)
+          if (taken.has(`${x},${z}`) || !net.at(pieces, x, z, Math.max(HW_HALF, step / 2), false)) continue
+          paths.push(x, z, asphalt)
+        }
+      }
+    }
     if (this._paths?.size) {
       if (this._trackCells?.from !== this._paths) this._trackCells = { from: this._paths, cells: [...this._paths].map((k) => k.split(',').map(Number)) }
       for (const [x, z] of this._trackCells.cells) {
@@ -1793,6 +1988,10 @@ export class OpenWorld {
     this._lastMapH = built ? built.y : Math.max(s.h, s.w)
     this._lastMapWet = built ? 2 : s.h < s.w ? 1 : 0
     if (built && built.type !== 'water') return builtColor(this._typeColor(built.type), built.y)
+    if (this._real && this._hwAt(x, z, HW_HALF)) {
+      this._lastMapWet = 2
+      return this._typeColor('asphalt')
+    }
     if (plan?.paths.has(`${x},${z}`) && s.h >= s.w) {
       this._lastMapWet = 2
       return this._typeColor(plan.paths.get(`${x},${z}`))

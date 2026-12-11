@@ -1000,6 +1000,8 @@ export class BuildTryMode {
       ctx.imageSmoothingEnabled = false
       ctx.drawImage(this._mapImage, (-cells / 2 - ox) * k, (-cells / 2 - oz) * k, cells * k, cells * k)
       if (earth) {
+        // Highways and the real cities' names (Highways.js), under the fog.
+        world.drawRealMap(ctx, ox, oz, span, k)
         this._drawExplored(ctx, ox, oz, span, k)
         // The travel journal (TravelJournal.js) over the fog.
         if (this.bm.survival?.active) journal.draw(ctx, ox, oz, span, k, s)

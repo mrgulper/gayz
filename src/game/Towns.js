@@ -16,43 +16,97 @@
 
 // tall: the floors of its tallest towers (real skylines, capped at 60 - a
 // storey is 4 blocks), 2026-12-11. Cities without it get TALL_DEFAULT.
+// r: the town's half size in blocks (Real World plan batch 3, 2026-12-11:
+// "real big cities ... big") - the biggest cities 176, small ones 96
+// (TOWN_R). On the World Map every one of them stands at its real spot
+// (OpenWorld._planRealCities), joined by highways (Highways.js).
 export const CITIES = [
-  { name: 'New York', lat: 40.7, lon: -74, style: 'modern', landmark: 'liberty', tall: 60 },
-  { name: 'Chicago', lat: 41.9, lon: -87.6, style: 'american', tall: 55 },
-  { name: 'Los Angeles', lat: 34.05, lon: -118.2, style: 'american', tall: 40 },
-  { name: 'Toronto', lat: 43.65, lon: -79.4, style: 'american', landmark: 'cntower', tall: 50 },
-  { name: 'Mexico City', lat: 19.4, lon: -99.1, style: 'latin', tall: 35 },
-  { name: 'Mérida', lat: 20.97, lon: -89.6, style: 'latin', landmark: 'chichen', tall: 0 },
-  { name: 'Rio de Janeiro', lat: -22.9, lon: -43.2, style: 'latin', landmark: 'christ', tall: 30 },
-  { name: 'São Paulo', lat: -23.55, lon: -46.6, style: 'modern', tall: 35 },
-  { name: 'Buenos Aires', lat: -34.6, lon: -58.4, style: 'latin', tall: 30 },
-  { name: 'Lima', lat: -12.05, lon: -77, style: 'latin', tall: 25 },
-  { name: 'London', lat: 51.5, lon: -0.1, style: 'european', landmark: 'bigben', tall: 35 },
-  { name: 'Paris', lat: 48.85, lon: 2.35, style: 'european', landmark: 'eiffel', tall: 0 },
-  { name: 'Amsterdam', lat: 52.37, lon: 4.9, style: 'european', landmark: 'windmill', tall: 0 },
-  { name: 'Berlin', lat: 52.52, lon: 13.4, style: 'european', landmark: 'brandenburg', tall: 20 },
-  { name: 'Rome', lat: 41.9, lon: 12.5, style: 'mediterranean', landmark: 'colosseum', tall: 0 },
-  { name: 'Madrid', lat: 40.4, lon: -3.7, style: 'mediterranean', tall: 25 },
-  { name: 'Athens', lat: 37.98, lon: 23.73, style: 'mediterranean', landmark: 'parthenon', tall: 0 },
-  { name: 'Moscow', lat: 55.75, lon: 37.6, style: 'eastern', landmark: 'stbasil', tall: 50 },
-  { name: 'Istanbul', lat: 41, lon: 29, style: 'desert', tall: 30 },
-  { name: 'Cairo', lat: 30.05, lon: 31.25, style: 'desert', landmark: 'giza', tall: 20 },
-  { name: 'Marrakesh', lat: 31.6, lon: -8, style: 'desert', tall: 0 },
-  { name: 'Lagos', lat: 6.5, lon: 3.4, style: 'african', tall: 25 },
-  { name: 'Johannesburg', lat: -26.2, lon: 28, style: 'african', tall: 35 },
-  { name: 'Riyadh', lat: 24.7, lon: 46.7, style: 'desert', tall: 45 },
-  { name: 'Dubai', lat: 25.2, lon: 55.3, style: 'modern', landmark: 'burj', tall: 60 },
-  { name: 'Mumbai', lat: 19.07, lon: 72.9, style: 'southasian', tall: 45 },
-  { name: 'Agra', lat: 27.2, lon: 78, style: 'southasian', landmark: 'tajmahal', tall: 0 },
-  { name: 'Beijing', lat: 39.9, lon: 116.4, style: 'chinese', landmark: 'greatwall', tall: 35 },
-  { name: 'Shanghai', lat: 31.2, lon: 121.5, style: 'modern', tall: 60 },
-  { name: 'Hong Kong', lat: 22.3, lon: 114.2, style: 'modern', tall: 60 },
-  { name: 'Seoul', lat: 37.55, lon: 127, style: 'asian', tall: 45 },
-  { name: 'Tokyo', lat: 35.7, lon: 139.7, style: 'asian', landmark: 'pagoda', tall: 45 },
-  { name: 'Bangkok', lat: 13.75, lon: 100.5, style: 'seasian', tall: 45 },
-  { name: 'Singapore', lat: 1.3, lon: 103.8, style: 'modern', tall: 50 },
-  { name: 'Jakarta', lat: -6.2, lon: 106.8, style: 'seasian', tall: 45 },
-  { name: 'Sydney', lat: -33.87, lon: 151.2, style: 'american', landmark: 'opera', tall: 45 },
+  { name: 'New York', lat: 40.7, lon: -74, style: 'modern', landmark: 'liberty', tall: 60, r: 176 },
+  { name: 'Chicago', lat: 41.9, lon: -87.6, style: 'american', tall: 55, r: 144 },
+  { name: 'Los Angeles', lat: 34.05, lon: -118.2, style: 'american', tall: 40, r: 176 },
+  { name: 'Toronto', lat: 43.65, lon: -79.4, style: 'american', landmark: 'cntower', tall: 50, r: 144 },
+  { name: 'Mexico City', lat: 19.4, lon: -99.1, style: 'latin', tall: 35, r: 176 },
+  { name: 'Mérida', lat: 20.97, lon: -89.6, style: 'latin', landmark: 'chichen', tall: 0, r: 96 },
+  { name: 'Rio de Janeiro', lat: -22.9, lon: -43.2, style: 'latin', landmark: 'christ', tall: 30, r: 144 },
+  { name: 'São Paulo', lat: -23.55, lon: -46.6, style: 'modern', tall: 35, r: 176 },
+  { name: 'Buenos Aires', lat: -34.6, lon: -58.4, style: 'latin', tall: 30, r: 160 },
+  { name: 'Lima', lat: -12.05, lon: -77, style: 'latin', tall: 25, r: 144 },
+  { name: 'London', lat: 51.5, lon: -0.1, style: 'european', landmark: 'bigben', tall: 35, r: 176 },
+  { name: 'Paris', lat: 48.85, lon: 2.35, style: 'european', landmark: 'eiffel', tall: 0, r: 160 },
+  { name: 'Amsterdam', lat: 52.37, lon: 4.9, style: 'european', landmark: 'windmill', tall: 0, r: 112 },
+  { name: 'Berlin', lat: 52.52, lon: 13.4, style: 'european', landmark: 'brandenburg', tall: 20, r: 144 },
+  { name: 'Rome', lat: 41.9, lon: 12.5, style: 'mediterranean', landmark: 'colosseum', tall: 0, r: 128 },
+  { name: 'Madrid', lat: 40.4, lon: -3.7, style: 'mediterranean', tall: 25, r: 144 },
+  { name: 'Athens', lat: 37.98, lon: 23.73, style: 'mediterranean', landmark: 'parthenon', tall: 0, r: 112 },
+  { name: 'Moscow', lat: 55.75, lon: 37.6, style: 'eastern', landmark: 'stbasil', tall: 50, r: 176 },
+  { name: 'Istanbul', lat: 41, lon: 29, style: 'desert', tall: 30, r: 160 },
+  { name: 'Cairo', lat: 30.05, lon: 31.25, style: 'desert', landmark: 'giza', tall: 20, r: 176 },
+  { name: 'Marrakesh', lat: 31.6, lon: -8, style: 'desert', tall: 0, r: 96 },
+  { name: 'Lagos', lat: 6.5, lon: 3.4, style: 'african', tall: 25, r: 160 },
+  { name: 'Johannesburg', lat: -26.2, lon: 28, style: 'african', tall: 35, r: 144 },
+  { name: 'Riyadh', lat: 24.7, lon: 46.7, style: 'desert', tall: 45, r: 144 },
+  { name: 'Dubai', lat: 25.2, lon: 55.3, style: 'modern', landmark: 'burj', tall: 60, r: 144 },
+  { name: 'Mumbai', lat: 19.07, lon: 72.9, style: 'southasian', tall: 45, r: 176 },
+  { name: 'Agra', lat: 27.2, lon: 78, style: 'southasian', landmark: 'tajmahal', tall: 0, r: 96 },
+  { name: 'Beijing', lat: 39.9, lon: 116.4, style: 'chinese', landmark: 'greatwall', tall: 35, r: 176 },
+  { name: 'Shanghai', lat: 31.2, lon: 121.5, style: 'modern', tall: 60, r: 176 },
+  { name: 'Hong Kong', lat: 22.3, lon: 114.2, style: 'modern', tall: 60, r: 144 },
+  { name: 'Seoul', lat: 37.55, lon: 127, style: 'asian', tall: 45, r: 160 },
+  { name: 'Tokyo', lat: 35.7, lon: 139.7, style: 'asian', landmark: 'pagoda', tall: 45, r: 176 },
+  { name: 'Bangkok', lat: 13.75, lon: 100.5, style: 'seasian', tall: 45, r: 160 },
+  { name: 'Singapore', lat: 1.3, lon: 103.8, style: 'modern', tall: 50, r: 128 },
+  { name: 'Jakarta', lat: -6.2, lon: 106.8, style: 'seasian', tall: 45, r: 176 },
+  { name: 'Sydney', lat: -33.87, lon: 151.2, style: 'american', landmark: 'opera', tall: 45, r: 144 },
+  // More real big cities (2026-12-11, Real World plan batch 3).
+  { name: 'Washington', lat: 38.9, lon: -77.04, style: 'american', tall: 12, r: 128 },
+  { name: 'Miami', lat: 25.77, lon: -80.2, style: 'american', tall: 50, r: 128 },
+  { name: 'Houston', lat: 29.76, lon: -95.37, style: 'american', tall: 50, r: 144 },
+  { name: 'San Francisco', lat: 37.77, lon: -122.42, style: 'american', tall: 45, r: 128 },
+  { name: 'Seattle', lat: 47.6, lon: -122.33, style: 'american', tall: 40, r: 112 },
+  { name: 'Vancouver', lat: 49.28, lon: -123.12, style: 'american', tall: 35, r: 112 },
+  { name: 'Montreal', lat: 45.5, lon: -73.57, style: 'american', tall: 35, r: 128 },
+  { name: 'Guadalajara', lat: 20.67, lon: -103.35, style: 'latin', tall: 20, r: 128 },
+  { name: 'Havana', lat: 23.13, lon: -82.38, style: 'latin', tall: 10, r: 112 },
+  { name: 'Bogotá', lat: 4.71, lon: -74.07, style: 'latin', tall: 40, r: 160 },
+  { name: 'Caracas', lat: 10.48, lon: -66.9, style: 'latin', tall: 35, r: 128 },
+  { name: 'Santiago', lat: -33.45, lon: -70.67, style: 'latin', tall: 50, r: 144 },
+  { name: 'Barcelona', lat: 41.39, lon: 2.17, style: 'mediterranean', tall: 25, r: 144 },
+  { name: 'Milan', lat: 45.46, lon: 9.19, style: 'mediterranean', tall: 40, r: 128 },
+  { name: 'Vienna', lat: 48.21, lon: 16.37, style: 'european', tall: 25, r: 128 },
+  { name: 'Warsaw', lat: 52.23, lon: 21.01, style: 'eastern', tall: 45, r: 128 },
+  { name: 'Kyiv', lat: 50.45, lon: 30.52, style: 'eastern', tall: 25, r: 144 },
+  { name: 'Saint Petersburg', lat: 59.94, lon: 30.31, style: 'eastern', tall: 20, r: 144 },
+  { name: 'Stockholm', lat: 59.33, lon: 18.07, style: 'nordic', tall: 10, r: 112 },
+  { name: 'Casablanca', lat: 33.57, lon: -7.59, style: 'desert', tall: 25, r: 128 },
+  { name: 'Algiers', lat: 36.75, lon: 3.06, style: 'desert', tall: 15, r: 128 },
+  { name: 'Khartoum', lat: 15.5, lon: 32.56, style: 'desert', tall: 12, r: 144 },
+  { name: 'Addis Ababa', lat: 9.03, lon: 38.74, style: 'african', tall: 20, r: 128 },
+  { name: 'Nairobi', lat: -1.29, lon: 36.82, style: 'african', tall: 25, r: 144 },
+  { name: 'Kinshasa', lat: -4.32, lon: 15.31, style: 'african', tall: 15, r: 160 },
+  { name: 'Luanda', lat: -8.84, lon: 13.23, style: 'african', tall: 25, r: 128 },
+  { name: 'Dar es Salaam', lat: -6.79, lon: 39.21, style: 'african', tall: 20, r: 128 },
+  { name: 'Tehran', lat: 35.69, lon: 51.39, style: 'desert', tall: 25, r: 160 },
+  { name: 'Baghdad', lat: 33.31, lon: 44.37, style: 'desert', tall: 15, r: 144 },
+  { name: 'Karachi', lat: 24.86, lon: 67.01, style: 'southasian', tall: 30, r: 176 },
+  { name: 'Lahore', lat: 31.55, lon: 74.34, style: 'southasian', tall: 15, r: 144 },
+  { name: 'Delhi', lat: 28.61, lon: 77.21, style: 'southasian', tall: 25, r: 176 },
+  { name: 'Kolkata', lat: 22.57, lon: 88.36, style: 'southasian', tall: 35, r: 160 },
+  { name: 'Bengaluru', lat: 12.97, lon: 77.59, style: 'southasian', tall: 30, r: 144 },
+  { name: 'Chennai', lat: 13.08, lon: 80.27, style: 'southasian', tall: 25, r: 144 },
+  { name: 'Dhaka', lat: 23.81, lon: 90.41, style: 'southasian', tall: 30, r: 176 },
+  { name: 'Ho Chi Minh City', lat: 10.82, lon: 106.63, style: 'seasian', tall: 50, r: 160 },
+  { name: 'Hanoi', lat: 21.03, lon: 105.85, style: 'seasian', tall: 50, r: 144 },
+  { name: 'Kuala Lumpur', lat: 3.14, lon: 101.69, style: 'seasian', tall: 60, r: 144 },
+  { name: 'Manila', lat: 14.6, lon: 120.98, style: 'seasian', tall: 45, r: 176 },
+  { name: 'Guangzhou', lat: 23.13, lon: 113.26, style: 'chinese', tall: 60, r: 176 },
+  { name: 'Chongqing', lat: 29.56, lon: 106.55, style: 'chinese', tall: 60, r: 160 },
+  { name: 'Wuhan', lat: 30.59, lon: 114.31, style: 'chinese', tall: 60, r: 160 },
+  { name: "Xi'an", lat: 34.34, lon: 108.94, style: 'chinese', tall: 35, r: 144 },
+  { name: 'Osaka', lat: 34.69, lon: 135.5, style: 'asian', tall: 45, r: 160 },
+  { name: 'Melbourne', lat: -37.81, lon: 144.96, style: 'american', tall: 60, r: 144 },
+  { name: 'Brisbane', lat: -27.47, lon: 153.03, style: 'american', tall: 50, r: 128 },
+  { name: 'Perth', lat: -31.95, lon: 115.86, style: 'american', tall: 40, r: 112 },
+  { name: 'Auckland', lat: -36.85, lon: 174.76, style: 'american', tall: 40, r: 112 },
 ]
 // Towers for a city not in CITIES (any spawn-map city), by its look.
 const TALL_DEFAULT = { modern: 25, asian: 18, chinese: 22, seasian: 18, southasian: 15, latin: 15, eastern: 16, american: 15, desert: 12 }
@@ -63,6 +117,11 @@ export function townTall(name, style) {
   if (low) return 0
   const c = CITIES.find((q) => q.name === name)
   return c && c.tall !== undefined ? c.tall : TALL_DEFAULT[kind] || 0
+}
+
+// A city's town half size (blocks): CITIES r, else TOWN_R.
+export function townRadius(name) {
+  return CITIES.find((q) => q.name === name)?.r || TOWN_R
 }
 
 // A city near a map point (within NEAR_DEG degrees), or null.
@@ -167,21 +226,24 @@ function prng(seed) {
 // town's edge wanders in and out around the middle - a few smooth bumps
 // per town, from its seed - so streets and buildings stop at an uneven
 // line, and some lots are left as small green squares.
-function outline(seed) {
+function outline(seed, R = TOWN_R) {
   const r = prng(seed ^ 0x51ed)
   const waves = [1, 2, 3, 5].map((k) => ({ k, a: r() * 0.16 / Math.sqrt(k), p: r() * Math.PI * 2 }))
   return (dx, dz) => {
     const ang = Math.atan2(dz, dx)
     let f = 0.78
     for (const w of waves) f += w.a * Math.sin(ang * w.k + w.p)
-    return Math.hypot(dx, dz) <= TOWN_R * f
+    return Math.hypot(dx, dz) <= R * f
   }
 }
 
 // The roads, as lines of points from the middle (town coordinates): a few
 // winding roads out from the plaza in every direction (one always due
 // south, past where you start) and a wobbly ring road between them.
-function roadLines(seed, plazaR, edge) {
+// ways: the directions (angles, x = cos, z = sin) the highways leave in -
+// each gets a straight road out to `wayTo` (past the town's edge), where
+// the highway (Highways.js) carries on. Big towns get a second ring.
+function roadLines(seed, plazaR, edge, R = TOWN_R, ways = [], wayTo = R) {
   const r = prng(seed ^ 0x2c1b)
   const lines = []
   const n = 5 + Math.floor(r() * 3)
@@ -191,7 +253,7 @@ function roadLines(seed, plazaR, edge) {
     const bend = 0.12 + r() * 0.16
     const ph = r() * Math.PI * 2
     const pts = []
-    for (let d = plazaR; d <= TOWN_R + 4; d += 1) {
+    for (let d = plazaR; d <= R + 4; d += 1) {
       const a = a0 + (i ? bend * Math.sin(d / 28 + ph) : 0)
       const x = Math.cos(a) * d
       const z = Math.sin(a) * d
@@ -200,14 +262,39 @@ function roadLines(seed, plazaR, edge) {
     }
     lines.push(pts)
   }
-  const ring = []
-  const rr = TOWN_R * (0.48 + r() * 0.08)
-  for (let k = 0; k <= 720; k++) {
-    const a = (k / 720) * Math.PI * 2
-    const d = rr * (1 + 0.09 * Math.sin(a * 3 + turn) + 0.05 * Math.sin(a * 5 + turn * 2))
-    ring.push([Math.cos(a) * d, Math.sin(a) * d])
+  const rings = R > 120 ? [0.36, 0.7] : [0.48 + r() * 0.08]
+  for (const f of rings) {
+    const ring = []
+    const rr = R * f
+    const n = R > 120 ? Math.round(720 * (R / TOWN_R) * f * 2) : 720
+    for (let k = 0; k <= n; k++) {
+      const a = (k / n) * Math.PI * 2
+      const d = rr * (1 + 0.09 * Math.sin(a * 3 + turn) + 0.05 * Math.sin(a * 5 + turn * 2))
+      ring.push([Math.cos(a) * d, Math.sin(a) * d])
+    }
+    lines.push(ring)
   }
-  lines.push(ring)
+  // Big towns: more roads out from the middle ring, between the spokes.
+  if (R > 120) {
+    const m = 6 + Math.floor(r() * 4)
+    for (let i = 0; i < m; i++) {
+      const a = turn + (i * Math.PI * 2) / m
+      const pts = []
+      for (let d = R * 0.36; d <= R + 4; d += 1) {
+        const x = Math.cos(a) * d
+        const z = Math.sin(a) * d
+        if (!edge(x, z, 6)) break
+        pts.push([x, z])
+      }
+      if (pts.length > 10) lines.push(pts)
+    }
+  }
+  // The highways' roads: straight, all the way out.
+  for (const a of ways) {
+    const pts = []
+    for (let d = plazaR; d <= wayTo; d += 1) pts.push([Math.cos(a) * d, Math.sin(a) * d])
+    lines.push(pts)
+  }
   return lines
 }
 
@@ -505,8 +592,9 @@ const ROADS = {
 // Buildings stand along the winding roads, set back from them with ground
 // between neighbours, never near where you start (TOWN_SPAWN south of the
 // middle), and trees fill some of the open ground. tall: the floors of the
-// city's tallest towers (townTall; 0 = none).
-export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall = 0 }) {
+// city's tallest towers (townTall; 0 = none). R: the town's half size
+// (CITIES r). ways / wayTo: the highways' roads (roadLines).
+export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall = 0, R = TOWN_R, ways = [], wayTo = R }) {
   // 'latin-low': the latin look with no towers (townStyleFor).
   const [kind, low] = style.split('-')
   const make = STYLE[kind] || STYLE.european
@@ -514,10 +602,11 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall = 0
   const [road, walk] = ROADS[kind] || ROADS.european
   const rural = kind === 'rural' || (kind === 'african' && low)
   if (low) tall = 0
-  let towersLeft = tall ? Math.max(2, Math.round(tall / 6)) : 0
-  const inside = outline(seed)
-  const edge = (x, z, pad = 0) => inside(x * (TOWN_R / Math.max(1, TOWN_R - pad)), z * (TOWN_R / Math.max(1, TOWN_R - pad)))
-  const lines = roadLines(seed, plazaR, edge)
+  // A bigger city: more towers (a skyline, not two).
+  let towersLeft = tall ? Math.max(2, Math.round((tall / 6) * (R / TOWN_R) ** 1.5)) : 0
+  const inside = outline(seed, R)
+  const edge = (x, z, pad = 0) => inside(x * (R / Math.max(1, R - pad)), z * (R / Math.max(1, R - pad)))
+  const lines = roadLines(seed, plazaR, edge, R, ways, wayTo)
   const roads = paveRoads(b, H, cx, cz, lines, plazaR, road, walk)
   const boxes = []
   const spots = []
@@ -556,7 +645,7 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall = 0
       for (const side of [-1, 1]) {
         // Rural towns: more open plots between the houses.
         if (rand() < (rural ? 0.4 : 0.15)) continue
-        const downtown = Math.hypot(px, pz) < TOWN_R * DOWNTOWN
+        const downtown = Math.hypot(px, pz) < R * DOWNTOWN
         const spec = make({ rand, tall, low, downtown, canTower: downtown && towersLeft > 0 })
         if (low && spec.floors > 3) {
           spec.floors = 3
@@ -602,9 +691,9 @@ export function buildTown(b, { H, cx, cz, style, plazaR, seed, earthAt, tall = 0
     }
   }
   // Trees on open ground here and there.
-  for (let k = 0; k < 60; k++) {
+  for (let k = 0; k < Math.round(60 * (R / TOWN_R) ** 2); k++) {
     const a = rand() * Math.PI * 2
-    const dist = plazaR + 4 + rand() * TOWN_R
+    const dist = plazaR + 4 + rand() * R
     const tx = Math.round(cx + Math.cos(a) * dist)
     const tz = Math.round(cz + Math.sin(a) * dist)
     if (!edge(tx - cx, tz - cz) || !free(tx - 2, tz - 2, tx + 2, tz + 2)) continue
