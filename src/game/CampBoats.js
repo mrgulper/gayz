@@ -23,8 +23,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
-import { openCampBlock } from './CampJigsaw.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 
 export const LAGOON_Y = 145 // the water's surface
 export const RING_R = 9 // the water's radius, in blocks

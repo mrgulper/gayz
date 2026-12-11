@@ -21,8 +21,7 @@
 import * as THREE from 'three'
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
-import { openCampBlock } from './CampJigsaw.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import {
   STEPS, ROWS, ROW_IDS, NOTE_NAMES, INSTS, TEMPOS, BPM_MIN, BPM_MAX, MAX_SONGS, NAME_MAX,

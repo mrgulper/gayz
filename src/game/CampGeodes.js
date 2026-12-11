@@ -13,9 +13,8 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
-import { openCampBlock } from './CampJigsaw.js'
 import { GEMS, GEM_BY_ID, GEODE_KEY, NEW_COINS, DUP_COINS, MAX_HELD, loadGeodes, crackGeode, digForGeode, gemName, geodeSvg, gemsFound } from './Geodes.js'
 
 const USE_R = 1.8

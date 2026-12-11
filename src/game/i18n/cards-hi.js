@@ -33,7 +33,7 @@ export default {
   zcLose: 'आप हार गए। दूसरा डेक आज़माएँ!',
   zcDraw: 'बराबरी!',
   zcFound: 'ज़ॉम्बी कार्ड मिला: {card}',
-  zcFoundNew: 'नया ज़ॉम्बी कार्ड: {card}! कैंप की कार्ड टेबल पर खेलें।',
+  zcFoundNew: 'नया ज़ॉम्बी कार्ड: {card}! मिनीगेम्स टैब में खेलें।',
   zcName_shambler: 'लड़खड़ाता',
   zcName_crawler: 'रेंगने वाला',
   zcName_bucket: 'बाल्टी सिर',

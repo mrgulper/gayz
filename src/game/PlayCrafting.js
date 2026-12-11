@@ -83,8 +83,6 @@ export const RECIPES = [
   { id: 'kaleidoscope', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }] },
   // Pocket Orrery (PocketOrrery.js, 2026-12-11): also sold in the Shop.
   { id: 'orrery', kind: 'item', n: 1, needs: [{ group: 'stone', n: 2 }, { block: 'glass', n: 1 }, { group: 'planks', n: 1 }] },
-  // Sliding Puzzle (SlidingPuzzle.js, 2026-12-06): also sold in the Shop.
-  { id: 'slidePuzzle', kind: 'item', n: 1, needs: [{ group: 'planks', n: 2 }, { item: 'zombieGoo', n: 1 }] },
   // Snow Globe (SnowGlobe.js, 2026-12-06): also sold in the Shop.
   { id: 'snowGlobe', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }, { block: 'snow', n: 1 }] },
   // Harmonica (Harmonica.js, 2026-12-06): also sold in the Shop.

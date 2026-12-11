@@ -366,3 +366,206 @@ test('Minigames prize games: 3D Claw Machine, Plinko and Coin Pusher play and ke
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 4 (2026-12-11): Zombie Cards (MiniCards.js, rules still
+// ZombieCards.js), Photo Jigsaw (MiniJigsaw.js) and the Sliding Puzzle
+// (MiniSlide.js) left camp for real 3D tables here. No coins: a duel win
+// gives a card, the puzzles keep best times / fewest moves.
+test('Minigames puzzles & cards: 3D Zombie Cards, Photo Jigsaw and Sliding Puzzle play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const k of ['gayz-cards-v1', 'gayz-photo-jigsaw', 'gayz-slidepuzzle-v1']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-puzzle-grid [data-minigame]').length === 3
+    out.camp = !game.buildMode?.survival?.camp?.cards && !game.buildMode?.survival?.camp?.jigsaw
+
+    // --- Zombie Cards ---
+    document.getElementById('minigame-cards').click()
+    await wait(100)
+    const C = game.miniGames.stage().game
+    const Z = C.lib
+    out.zcOpen = C.id === 'cards' && !!document.querySelector('#mini-stage canvas')
+    // Home: three bots to tap, a starter deck of 8.
+    const picks = () => game.miniGames.stage()._picks.map((o) => o.userData.pick)
+    out.zcBots = picks().filter((d) => d?.bot).length >= 3 && Z.loadCards().d.length === Z.DECK_SIZE
+    // Fight rules on a set board (fast, tank, leap, boom).
+    const d0 = Z.loadCards()
+    const D = Z.newDuel(d0.d, 'rookie', () => 0.5)
+    D.me.lanes = [Z.unit('hound'), Z.unit('brute'), Z.unit('jumper')]
+    D.them.lanes = [Z.unit('crawler'), Z.unit('crawler'), Z.unit('bucket')]
+    D.them.hand = []
+    const hp = D.them.hp
+    Z.fight(D)
+    out.zcRules = D.me.lanes[0]?.hp === 2 && !D.them.lanes[0] && D.me.lanes[1]?.hp === 5 && !D.them.lanes[1] && D.them.hp === hp - 2 && D.me.lanes[2]?.hp === 1
+    // Deck: full deck refuses more; unowned refused; 7 cards can't duel; Auto fills it.
+    C.openDeck()
+    out.zcBook = picks().filter((d) => d?.book).length === Z.CARD_IDS.length && picks().filter((d) => d?.deck !== undefined).length === 8
+    out.zcDeckFull = C.addToDeck('runner') === false
+    C.pick({ deck: 0 })
+    out.zcNoUnowned = C.addToDeck('titan') === false && C.data.d.length === 7
+    out.zcNeedDeck = C.start('rookie') === false
+    C.auto()
+    out.zcAuto = Z.loadCards().d.length === 8
+    // A duel to the end against each bot, by taps on the 3D cards.
+    out.zcDuels = []
+    for (const bot of Z.BOT_IDS) {
+      C.pick({ bot })
+      for (let i = 0; i < 20 && !C.duel.over; i++) {
+        for (let k = 0; k < 3; k++) {
+          const h = C.duel.me.hand.findIndex((id) => Z.CARDS[id].cost <= C.duel.me.energy)
+          const l = C.duel.me.lanes.findIndex((u) => !u)
+          if (h < 0 || l < 0) break
+          C.pick({ hand: h })
+          C.pick({ lane: l })
+        }
+        C.fight()
+        C.update(0.016)
+      }
+      out.zcDuels.push(!!C.duel.over && C.duel.round <= Z.MAX_ROUNDS)
+    }
+    out.zcDuels = out.zcDuels.every(Boolean)
+    // Take back a fresh card; a dear card can't be picked.
+    C.start('rookie')
+    C.duel.me.hand = ['shambler', 'titan']
+    C.duel.me.energy = 1
+    C.tapHand(1)
+    out.zcDear = C.sel === -1
+    C.tapHand(0)
+    C.tapLane(0)
+    out.zcPlayed = !!C.duel.me.lanes[0] && C.duel.me.energy === 0
+    C.tapLane(0)
+    out.zcBack = !C.duel.me.lanes[0] && C.duel.me.energy === 1
+    // A win gives a card and counts (no coins).
+    C.duel.them.hp = 1
+    C.duel.them.lanes = [null, null, null]
+    C.duel.them.hand = []
+    C.duel.me.lanes = [Z.unit('shambler'), null, null]
+    const before = Z.totalOwned(Z.loadCards())
+    const wins0 = Z.loadCards().w.rookie || 0
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    const after = Z.loadCards()
+    out.zcWin = C.duel.over === 'win' && Z.totalOwned(after) === before + 1 && after.w.rookie === wins0 + 1 && !!C.prize?.card
+    // Untrusted save.
+    localStorage.setItem(Z.CARD_KEY, JSON.stringify({ c: { titan: 99, nope: 3 }, d: ['titan', 'titan', '<b>'], w: { rookie: 'x' } }))
+    const bad = Z.loadCards()
+    out.zcClean = bad.c.titan === Z.MAX_COPIES && !bad.c.nope && bad.d.join() === 'titan,titan' && !bad.w.rookie
+    localStorage.removeItem(Z.CARD_KEY)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.zcClosed = !document.getElementById('mini-stage') && /\d+\/14/.test(document.getElementById('minigame-cards-wins').textContent)
+
+    // --- Photo Jigsaw ---
+    document.getElementById('minigame-jigsaw').click()
+    await wait(100)
+    const J = game.miniGames.stage().game
+    const L = J.lib
+    await J.ready
+    // The album keeps the newest 6.
+    await L.album.clearPhotos()
+    const pic = (w, color) => {
+      const c = document.createElement('canvas')
+      c.width = w
+      c.height = Math.round(w * 0.6)
+      const x = c.getContext('2d')
+      x.fillStyle = color
+      x.fillRect(0, 0, c.width, c.height)
+      return c
+    }
+    for (let i = 0; i < 8; i++) await L.album.rememberPhoto(pic(200, `hsl(${i * 40}, 70%, 50%)`))
+    const kept = await L.album.listPhotos()
+    out.jigSix = kept.length === 6
+    out.jigRules = L.validSize(2, 8) && !L.validSize(1, 4) && !L.validSize(9, 2) && L.clock(65) === '1:05'
+    let fixed = 0
+    for (let k = 0; k < 30; k++) fixed += L.shuffleOrder(4).filter((p, i) => p === i).length + L.shuffleOrder(36).filter((p, i) => p === i).length
+    out.jigShuffle = fixed === 0
+    localStorage.setItem(L.JIG_KEY, '{"best":{"3x3":12,"9x9":3,"4x4":"x"}}')
+    out.jigLoad = JSON.stringify(L.loadJig()) === '{"best":{"3x3":12}}'
+    localStorage.removeItem(L.JIG_KEY)
+    // Reopen so the new photos show as frames: 6 photos + practice, 4 size blocks.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    document.getElementById('minigame-jigsaw').click()
+    await wait(100)
+    const J2 = game.miniGames.stage().game
+    await J2.ready
+    const jp = () => game.miniGames.stage()._picks.filter((o) => o.parent).map((o) => o.userData.pick)
+    out.jigPick = jp().filter((d) => d?.photo !== undefined).length === 7 && jp().filter((d) => d?.size).length === 4 && !jp().some((d) => d?.more)
+    J2.pick({ size: 'custom' })
+    out.jigCustom = jp().filter((d) => d?.more).length === 2
+    J2.pick({ more: 'rows' })
+    J2.pick({ more: 'rows' })
+    J2.pick({ more: 'rows' })
+    J2.pick({ more: 'rows' }) // 5 -> 6 -> 7 -> 8 -> back to 2
+    out.jigWrap = J2.choice.rows === 2 && J2.pickedSize().rows === 2 && J2.pickedSize().cols === 5
+    J2.pick({ size: 'medium' })
+    J2.pick({ photo: kept[2].id })
+    out.jigPicked = J2.choice.photo === kept[2].id
+    let now = 1000
+    J2.now = () => now
+    await J2.start()
+    const P = J2.puzzle
+    out.jigBoard = J2.phase === 'play' && P.order.length === 16 && P.url === kept[2].url && P.order.every((p, i) => p !== i) && jp().filter((d) => d?.slot !== undefined).length === 16
+    // Solve it by tapping pieces.
+    J2.pick({ slot: 0 })
+    out.jigSel = P.sel === 0
+    J2.pick({ slot: 0 })
+    for (let i = 0; i < 16; i++) {
+      if (P.order[i] === i) continue
+      J2.tap(i)
+      now += 1500
+      J2.tap(P.order.indexOf(i))
+      if (P.order[i] === i && !P.end) out.jigLock = out.jigLock !== false && J2.tap(i) === false
+    }
+    out.jigSolved = !!P.end && L.solved(P.order) && P.result.record && L.loadJig().best['4x4'] === P.result.sec
+    J2.setPeek(true)
+    out.jigPeek = J2.peek === true
+    J2.update(0.016)
+    // New puzzle goes back to picking.
+    J2.toPick()
+    out.jigBackToPick = J2.phase === 'pick' && !J2.puzzle
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.jigCard = /4x4/.test(document.getElementById('minigame-jigsaw-wins').textContent)
+    await L.album.clearPhotos()
+    localStorage.removeItem(L.JIG_KEY)
+
+    // --- Sliding Puzzle ---
+    document.getElementById('minigame-slide').click()
+    await wait(100)
+    const S = game.miniGames.stage().game
+    const SL = S.lib
+    out.slOpen = S.id === 'slide' && game.miniGames.stage()._picks.length === 9 && !SL.isSolved(S.P)
+    const Q = { tiles: SL.solvedTiles(), moves: 0, done: false }
+    out.slRules = SL.gapCell(Q) === 8 && SL.canSlide(Q, 6) && !SL.canSlide(Q, 0) && SL.slide(Q, 6) === 2 && SL.slide(Q, 8) === 2 && Q.done
+    let ok = true
+    for (let i = 0; i < 30; i++) {
+      const X = SL.newPuzzle()
+      const tl = X.tiles.filter((x) => x !== SL.GAP)
+      let inv = 0
+      for (let a = 0; a < tl.length; a++) for (let b = a + 1; b < tl.length; b++) if (tl[a] > tl[b]) inv++
+      if (SL.isSolved(X) || inv % 2 !== 0) ok = false
+    }
+    out.slShuffle = ok
+    // One slide from solved: an arrow key solves it, best saved.
+    S.P = { tiles: SL.solvedTiles(), moves: 0, done: false }
+    SL.slide(S.P, 5)
+    S.P.moves = 0
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'ArrowUp', key: 'ArrowUp' }))
+    out.slKey = S.P.done && SL.loadSlide().best === 1 && SL.loadSlide().solved === 1
+    // A tap on a 3D tile slides it.
+    S.again()
+    const cell = ['up', 'down', 'left', 'right'].map((d) => SL.cellFor(S.P, d)).find((c) => c >= 0)
+    S.pick(S.P.tiles[cell])
+    out.slTap = S.P.moves === 1
+    for (let i = 0; i < 10; i++) S.update(0.05)
+    localStorage.setItem(SL.SLIDE_KEY, '{"best":1e9,"solved":"x"}')
+    out.slJunk = SL.loadSlide().best === 9999 && SL.loadSlide().solved === 0
+    localStorage.setItem(SL.SLIDE_KEY, '{"best":1,"solved":1}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.slCard = !document.getElementById('mini-stage') && /1/.test(document.getElementById('minigame-slide-wins').textContent)
+    localStorage.removeItem(SL.SLIDE_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

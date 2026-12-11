@@ -1,8 +1,9 @@
 // Zombie Cards (2026-12-03, the third 2026-12-02 idea list, #6: "collect
 // zombie cards (from chests/waves), build a small deck, play quick
 // turn-based duels vs bots at camp"). The rules, the save, the drops and
-// the bots - no 3D and no screens (those are CampCards.js), so tests can
-// drive a whole duel.
+// the bots - no 3D and no screens, so tests can drive a whole duel. The
+// duels moved from the camp table to the Minigames tab in 3D on 2026-12-11
+// (MiniCards.js); cards still drop in zombie runs.
 //
 // - 14 cards, each a zombie with a cost, attack and health and maybe one
 //   skill (tank, fast, boom, heal, leap). Rarities common..legendary.
@@ -17,7 +18,8 @@
 //   card across from it, or the other camp if that lane's empty. A camp at
 //   0 loses; after MAX_ROUNDS the healthier camp wins.
 // - Bots: Rookie (plays at random), Camper and Champion (pick the best
-//   lane), each with its own deck. Winning pays coins + a card.
+//   lane), each with its own deck. Winning gives a card (BOTS[].coins is
+//   from the camp days: no coins in the Minigames tab).
 // Every number is a guess.
 
 export const CARD_KEY = 'gayz-cards-v1'
@@ -351,16 +353,11 @@ export function claimWin(D, rand = Math.random) {
   return { coins: bot.coins, card }
 }
 
-// A card's little pixel picture (10 x 10), as a data URL (kept).
-const _pics = {}
-export function cardPicture(id) {
-  if (_pics[id]) return _pics[id]
-  if (typeof document === 'undefined' || !isCard(id)) return ''
+// A card's little pixel picture (10 x 10) drawn on ctx at (0, 0), one
+// unit a pixel (scale ctx first for a bigger one).
+export function paintCardPicture(g, id) {
+  if (!isCard(id)) return
   const [skin, top, eye] = CARDS[id].look
-  const cv = document.createElement('canvas')
-  cv.width = 10
-  cv.height = 10
-  const g = cv.getContext('2d')
   const px = (x, y, w, h, c) => { g.fillStyle = c; g.fillRect(x, y, w, h) }
   px(1, 1, 8, 9, skin)
   px(1, 1, 8, 2, top)
@@ -375,6 +372,4 @@ export function cardPicture(id) {
   px(3, 7, 4, 1, '#3a1a1a')
   if (id === 'hound' || id === 'ghoul') { px(3, 8, 1, 1, '#fff'); px(6, 8, 1, 1, '#fff') }
   if (id === 'boomer' || id === 'bomber') px(8, 6, 1, 2, '#ff8a00')
-  _pics[id] = cv.toDataURL()
-  return _pics[id]
 }

@@ -20,9 +20,8 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
+import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
-import { openCampBlock } from './CampJigsaw.js'
 
 export const FEEDER_KEY = 'gayz-birdfeeder-v1'
 export const CAP = 12
