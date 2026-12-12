@@ -1,4 +1,4 @@
-// 滑块拼图 (SlidingPuzzle.js) 和万花尺 (CampSpirograph.js), 2026-12-06.
+// 滑块拼图 (SlidingPuzzle.js) 和万花尺 (CampSpirograph.js; MiniSpiro.js since 2026-12-12), 2026-12-06.
 export default {
   invSlidePuzzle: "滑块拼图",
   invTipSlidePuzzle: "点击来玩：把方块滑回去，拼成僵尸图片。步数越少，金币越多。永远不会用完。",

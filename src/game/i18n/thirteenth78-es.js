@@ -1,4 +1,4 @@
-// Puzzle deslizante (SlidingPuzzle.js) y Espirógrafo (CampSpirograph.js), 2026-12-06.
+// Puzzle deslizante (SlidingPuzzle.js) y Espirógrafo (CampSpirograph.js; MiniSpiro.js since 2026-12-12), 2026-12-06.
 export default {
   invSlidePuzzle: "Puzzle deslizante",
   invTipSlidePuzzle: "Haz clic para jugar: desliza las fichas hasta rehacer la imagen del zombi. Menos movimientos = más monedas. Nunca se gasta.",

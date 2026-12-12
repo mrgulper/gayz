@@ -1,4 +1,4 @@
-// Sliding Puzzle (SlidingPuzzle.js) and Spirograph (CampSpirograph.js), 2026-12-06.
+// Sliding Puzzle (SlidingPuzzle.js) and Spirograph (CampSpirograph.js; MiniSpiro.js since 2026-12-12), 2026-12-06.
 export default {
   invSlidePuzzle: "Sliding Puzzle",
   invTipSlidePuzzle: "Click to play: slide the tiles back into the zombie picture. Fewer moves = more coins. Never used up.",

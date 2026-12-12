@@ -254,7 +254,7 @@ const STATION_GAP = 4.5 // blocks from a small station's middle
 // away so the Use prompts don't overlap. Faces its free side nearest the
 // camp's middle. -> spot or null.
 // `gap`: how far from a small station's middle (STATION_GAP unless a new
-// station squeezes in as a last try, like CampSpirograph.js).
+// station squeezes in as a last try, like CampSouvenirs.js).
 export function openCampBlock(camp, avoid, gap = STATION_GAP) {
   const zn = camp.zone
   const s = camp.s

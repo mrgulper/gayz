@@ -52,9 +52,7 @@ import { CampHammock } from './CampHammock.js'
 import { CampSeesaw } from './CampSeesaw.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
-import { CampSpirograph } from './CampSpirograph.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
-import { CampMorse } from './CampMorse.js'
 import { CampGeodes } from './CampGeodes.js'
 import { paintStyledName } from './NameChatStyles.js'
 
@@ -210,12 +208,8 @@ export class BuildCamp {
     this.feeder = null
     this.swing?.dispose()
     this.swing = null
-    this.spiro?.dispose()
-    this.spiro = null
     this.souvenirs?.dispose()
     this.souvenirs = null
-    this.morse?.dispose()
-    this.morse = null
     this.geodes?.dispose()
     this.geodes = null
     this.lab = null
@@ -261,12 +255,8 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
-    // Spirograph (CampSpirograph.js) - early, like its prompt (squeezed in near others).
-    if (this.spiro?.use()) return true
-    // Souvenir Shelf (CampSouvenirs.js) - early too, squeezed in the same way.
+    // Souvenir Shelf (CampSouvenirs.js) - early, like its prompt (squeezed in near others).
     if (this.souvenirs?.use()) return true
-    // Morse Radio (CampMorse.js) - early too, squeezed in the same way.
-    if (this.morse?.use()) return true
     // Geode Table (CampGeodes.js) - early too, squeezed in the same way.
     if (this.geodes?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
@@ -450,19 +440,13 @@ export class BuildCamp {
       // (The Juggling stand left camp for the Minigames tab on 2026-12-12: MiniJuggle.js.)
       // (The Jacks rug left camp for the Minigames tab on 2026-12-11: MiniJacks.js.)
       // (The Cotton Candy cart left camp for the Minigames tab on 2026-12-12: MiniCandy.js.)
-      // The Spirograph table, squeezed in on one free block too (CampSpirograph.js, 2026-12-06).
-      this.spiro = new CampSpirograph(this)
-      this.spiro.build(taken)
-      if (this.spiro.spot) taken.push({ ...this.spiro.spot, wide: 1 })
+      // (The Spirograph table left camp for the Minigames tab on 2026-12-12: MiniSpiro.js.)
       // (Ring Toss and Hook a Duck left camp for the Minigames tab on 2026-12-11: MiniRingToss.js, MiniDuck.js.)
       // The Souvenir Shelf, squeezed in on one free block too (CampSouvenirs.js, 2026-12-07).
       this.souvenirs = new CampSouvenirs(this)
       this.souvenirs.build(taken)
       if (this.souvenirs.spot) taken.push({ ...this.souvenirs.spot, wide: 1 })
-      // The Morse Radio, squeezed in on one free block too (CampMorse.js, 2026-12-07).
-      this.morse = new CampMorse(this)
-      this.morse.build(taken)
-      if (this.morse.spot) taken.push({ ...this.morse.spot, wide: 1 })
+      // (The Morse Radio left camp for the Minigames tab on 2026-12-12: MiniMorse.js.)
       // The Geode Table, squeezed in on one free block too (CampGeodes.js, 2026-12-07).
       this.geodes = new CampGeodes(this)
       this.geodes.build(taken)
@@ -529,33 +513,13 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // Spirograph: its own prompt. Checked early: it was squeezed in near
-    // other stations, so its prompt and Use must agree.
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.spiro?.near()) {
-      const key = 'spiro'
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.spiro.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Souvenir Shelf: its own prompt (how many you have), early like the Spirograph's.
+    // Souvenir Shelf: its own prompt (how many you have). Checked early: it
+    // was squeezed in near other stations, so its prompt and Use must agree.
     if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.souvenirs?.near()) {
       const key = `sv${this.souvenirs.prompt()}`
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.souvenirs.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Morse Radio: its own prompt, early like the shelf's.
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.morse?.near()) {
-      const key = `mr${this.morse.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.morse.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
