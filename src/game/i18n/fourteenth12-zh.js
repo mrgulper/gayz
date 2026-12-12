@@ -1,4 +1,4 @@
-// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js), 2026-12-06.
+// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js; MiniWrap.js since 2026-12-12), 2026-12-06.
 export default {
   invRiotShield: "防暴盾",
   invTipRiotShield: "拿在手里可挡住正面的僵尸撕咬（走路稍慢）。点击把僵尸推开。格挡会让手臂疲劳。永不消耗。",

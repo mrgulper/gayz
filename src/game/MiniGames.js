@@ -11,7 +11,9 @@
 // then Marbles, Jacks and Spinning Tops (MiniMarbles.js, MiniJacks.js,
 // MiniTops.js), then Juggling, Hopscotch and Cotton Candy (MiniJuggle.js,
 // MiniHop.js, MiniCandy.js), then Spirograph, Morse Radio and Harmonica
-// (MiniSpiro.js, MiniMorse.js, MiniHarp.js). Each card opens its game on the 3D stage (MiniStage.js)
+// (MiniSpiro.js, MiniMorse.js, MiniHarp.js), then Bottle Flip, Bubble Wrap
+// and Yo-Yo (MiniFlip.js, MiniWrap.js, MiniYoyo.js), plus the new Ice
+// Runner (MiniIce.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -41,6 +43,10 @@ import { makeCandy, candyCard } from './MiniCandy.js'
 import { makeSpiro, spiroCard } from './MiniSpiro.js'
 import { makeMorse, morseCard } from './MiniMorse.js'
 import { makeHarp, harpCard } from './MiniHarp.js'
+import { makeFlip, flipCard } from './MiniFlip.js'
+import { makeWrap, wrapCard } from './MiniWrap.js'
+import { makeYoyo, yoyoCard } from './MiniYoyo.js'
+import { makeIce, iceCard } from './MiniIce.js'
 
 let _game = null
 
@@ -70,6 +76,10 @@ const ARCADE = {
   spiro: [() => makeSpiro(), spiroCard],
   morse: [() => makeMorse(), morseCard],
   harp: [() => makeHarp(), harpCard],
+  flip: [() => makeFlip(), flipCard],
+  wrap: [() => makeWrap(), wrapCard],
+  yoyo: [() => makeYoyo(), yoyoCard],
+  ice: [() => makeIce({ skinUrl: _game?.settings?.customSkinDataUrl || null }), iceCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]

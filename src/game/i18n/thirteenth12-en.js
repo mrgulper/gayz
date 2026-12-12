@@ -1,4 +1,4 @@
-// Yo-Yo (YoYo.js) and Hot Air Balloon Race (PartyHotAir.js), 2026-12-05.
+// Yo-Yo (YoYo.js; MiniYoyo.js since 2026-12-12) and Hot Air Balloon Race (PartyHotAir.js), 2026-12-05.
 export default {
   invYoyo: "Yo-Yo",
   invTipYoyo: "Click to throw it and do tricks: tap when the needle is in the green. Never used up.",

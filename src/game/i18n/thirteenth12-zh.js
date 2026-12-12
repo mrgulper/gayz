@@ -1,4 +1,4 @@
-// 悠悠球 (YoYo.js) 和热气球比赛 (PartyHotAir.js), 2026-12-05.
+// 悠悠球 (YoYo.js; MiniYoyo.js since 2026-12-12) 和热气球比赛 (PartyHotAir.js), 2026-12-05.
 export default {
   invYoyo: "悠悠球",
   invTipYoyo: "点击把它甩出去玩花样：指针在绿色区域时点一下。永远不会用完。",

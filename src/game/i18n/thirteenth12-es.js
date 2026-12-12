@@ -1,4 +1,4 @@
-// Yo-yo (YoYo.js) y Carrera de Globos (PartyHotAir.js), 2026-12-05.
+// Yo-yo (YoYo.js; MiniYoyo.js since 2026-12-12) y Carrera de Globos (PartyHotAir.js), 2026-12-05.
 export default {
   invYoyo: "Yo-yo",
   invTipYoyo: "Haz clic para lanzarlo y hacer trucos: toca cuando la aguja esté en lo verde. Nunca se gasta.",

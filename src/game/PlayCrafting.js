@@ -77,16 +77,12 @@ export const RECIPES = [
   { id: 'frisbee', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 3 }, { item: 'zombieGoo', n: 1 }] },
   // Magic 8-Ball (MagicEightBall.js, 2026-12-05): also sold in the Shop.
   { id: 'magic8Ball', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },
-  // Yo-Yo (YoYo.js, 2026-12-05): also sold in the Shop.
-  { id: 'yoyo', kind: 'item', n: 1, needs: [{ group: 'planks', n: 1 }, { item: 'plantFiber', n: 2 }] },
   // Kaleidoscope (Kaleidoscope.js, 2026-12-06): also sold in the Shop.
   { id: 'kaleidoscope', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }] },
   // Pocket Orrery (PocketOrrery.js, 2026-12-11): also sold in the Shop.
   { id: 'orrery', kind: 'item', n: 1, needs: [{ group: 'stone', n: 2 }, { block: 'glass', n: 1 }, { group: 'planks', n: 1 }] },
   // Snow Globe (SnowGlobe.js, 2026-12-06): also sold in the Shop.
   { id: 'snowGlobe', kind: 'item', n: 1, needs: [{ block: 'glass', n: 2 }, { group: 'planks', n: 1 }, { block: 'snow', n: 1 }] },
-  // Bottle Flip (BottleFlip.js, 2026-12-06): also sold in the Shop.
-  { id: 'bottleFlip', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { item: 'plantFiber', n: 1 }] },
   // Pet Biscuits (PetTricks.js, 2026-12-05): also sold in the Shop.
   { id: 'petBiscuit', kind: 'item', n: 3, needs: [{ item: 'meat', n: 1 }, { item: 'plantFiber', n: 1 }] },
   { id: 'metalDetector', kind: 'item', n: 1, needs: [{ group: 'stone', n: 6 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },

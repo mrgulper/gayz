@@ -135,7 +135,38 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    `mrSolved`, `mrKey`, `mrDot`, `mrDash`, `mrBack`, `mrHelp`, `invHarmonica`,
    `invTipHarmonica`, `hrmHelp`, `hrmHelpTune`, `hrmPaid`, `hrmNoPay`, any
    `shop`/`campItem_` harmonica keys.
-10. Bottle Flip, Bubble Wrap, Yo-Yo.
+10. DONE 2026-12-12 - Bottle Flip, Bubble Wrap, Yo-Yo (own group
+   `#minigame-pocket-grid` "Pocket toys"; MiniFlip.js, MiniWrap.js,
+   MiniYoyo.js; BottleFlip.js, BubbleWrap.js, YoYo.js deleted; old keys kept
+   `gayz-bottleflip-v1` best/flips, `gayz-bubblewrap-v1` sheets/fastest,
+   `gayz-yoyo-v1` best/throws). No coins (no new-best / lucky / cap pay,
+   Bubble Wrap sheets never run out). All three items left Shop, Crafting
+   (Yo-Yo, Bottle Flip) and `ITEMS`; ones in a save are dropped on load, not
+   refunded. Bottle Flip: hold the bar button / Space / a press on the table
+   (invisible pad), let go flips; 3D bar with 1x / 2x marks. Bubble Wrap:
+   48 clear domes, press on one and drag pops each you pass (`steer` +
+   `stage.hit`), Space pops the next. Yo-Yo: hand + string (THREE.Line) +
+   yo-yo, trick bar on the table, spin meter; tricks use the old pixel paths
+   at `PX` a pixel. Old `bfTitle` key clashes with Bird Feeder's - new
+   `mgBfTitle`. Unused now - tidy in 11: `invYoyo`, `invTipYoyo`,
+   `campItem_yoyo`, `yyIntro`, `yyBest`, `invBubbleWrap`,
+   `invTipBubbleWrap`, `campItem_bubbleWrap`, `bwHelp`, `bwWin`, `bwLucky`,
+   `invBottleFlip`, `invTipBottleFlip`, `campItem_bottleFlip`, `bfTitle`
+   (Bottle Flip's copy), `bfHelp`, `bfPaid`, any `shop`/`campItem_` keys of
+   the three; `.camp-screen` CSS for them already removed.
+   **Plus Ice Runner** (owner's ask with batch 10, `MiniIce.js`, Arcade
+   group, key `gayz-icerunner-v1` { run m, race tenths, rink, wins, played }).
+   Owner's answers: all three ideas in one game - Run (endless 3-lane runner
+   on a frozen river: A/D lanes, W/Space jump, cracks/rocks jumpable,
+   snowmen not), Race (slippery skating vs a zombie racer, RACE_LEN 300,
+   piles slow, flakes boost, Use = push), Rink (60 s, grab flakes, 2 zombies
+   skate after you, a bump = -2 flakes); you play as your own character
+   (MiniWalker + stick/Use on phones); events every ~30 s (first at 15 s,
+   10 s each): Zombie chase, Blizzard (fog near/far change - fog made once
+   in build), Snowflake shower, Slippery ice / Speed rush (Run). Pools of
+   meshes are made once and shown/hidden; the sun follows you
+   (`sun.target`). `G.event(id)` forces an event (tests). Every number a
+   guess (RACER_SPEED 11 ~ 27 s vs a perfect run ~25 s).
 11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
 
 ## Walk-in board games - DONE 2026-12-11 (owner's ask, between batches 7 and 8)

@@ -1573,3 +1573,218 @@ test('Minigames art & sounds: 3D Spirograph, Morse Radio and Harmonica play and 
   for (const k of ['mrCur', 'mrLetter', 'mrGap', 'mrBack']) delete r[k]
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+test('Minigames pocket toys: 3D Bottle Flip, Bubble Wrap and Yo-Yo play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    for (const k of ['gayz-bottleflip-v1', 'gayz-bubblewrap-v1', 'gayz-yoyo-v1']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-pocket-grid [data-minigame]').length === 3
+    const stage = () => game.miniGames.stage()
+    const key = (code, k, down = true) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: k }))
+
+    // --- Bottle Flip ---
+    document.getElementById('minigame-flip').click()
+    await wait(100)
+    const F = stage().game
+    const FL = F.lib
+    out.bfOpen = F.id === 'flip' && !!document.querySelector('#mini-stage canvas')
+    out.bfRules = FL.flipWith(FL.powerFor(1), () => 0.5).land === 'upright' && FL.flipWith(FL.powerFor(2), () => 0.5).counts === 2 &&
+      FL.flipWith(0.1, () => 0.5).land === 'soft' && FL.flipWith(FL.powerFor(1.5), () => 0.5).land === 'cap' && FL.flipWith(FL.powerFor(1.3), () => 0.5).land === 'fall'
+    out.bfBar = Math.abs(FL.chargeAt(0.5) - 0.5) < 1e-6 && Math.abs(FL.chargeAt(1.5) - 0.5) < 1e-6
+    // Space held, let go = a flip; it lands and counts.
+    key('Space', ' ')
+    out.bfHolding = F.holding
+    F.held = FL.powerFor(1) * FL.CHARGE_S
+    key('Space', ' ', false)
+    out.bfFlying = !!F.fly && !F.holding
+    for (let i = 0; i < 60 && (F.fly || F.rest); i++) F.update(0.05)
+    out.bfSaved = FL.loadFlip().flips === 1
+    // A real press on the table holds (raycast through the 3D view).
+    const fs = stage()
+    const rect = fs.canvas.getBoundingClientRect()
+    out.bfPress = F.steer(rect.left + rect.width / 2, rect.top + rect.height * 0.62, 'down', 3) === true && F.holding
+    F.steer(0, 0, 'up', 3)
+    out.bfLetGo = !F.holding && !!F.fly
+    for (let i = 0; i < 60 && (F.fly || F.rest); i++) F.update(0.05)
+    out.bfTwo = FL.loadFlip().flips === 2
+    localStorage.setItem(FL.FLIP_KEY, '{"best":"<b>","flips":-5,"day":7}')
+    out.bfJunk = FL.loadFlip().best === 0 && FL.loadFlip().flips === 0 && FL.loadFlip().day === ''
+    localStorage.setItem(FL.FLIP_KEY, '{"best":7}')
+    key('Escape', 'Escape')
+    out.bfCard = !document.getElementById('mini-stage') && /7/.test(document.getElementById('minigame-flip-wins').textContent)
+
+    // --- Bubble Wrap ---
+    document.getElementById('minigame-wrap').click()
+    await wait(100)
+    const W = stage().game
+    const WL = W.lib
+    out.bwOpen = W.id === 'wrap'
+    const ws = stage()
+    out.bwBubbles = ws._picks.filter((o) => typeof o.userData.pick?.b === 'number').length === WL.COLS * WL.ROWS
+    const S = WL.newSheet(() => 0)
+    out.bwRules = WL.pop(S, 3, 0) === 1 && WL.pop(S, 3, 0.1) === 0 && WL.pop(S, 0, 0.2) === 2 && S.combo === 2 && WL.nextBubble(S) === 1
+    // A press on a real bubble pops it; dragging over the next pops that too.
+    const at = (i) => {
+      const m = ws._picks.find((o) => o.userData.pick?.b === i)
+      m.updateWorldMatrix(true, false)
+      const v = m.getWorldPosition(m.position.clone()).project(ws.camera)
+      return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height]
+    }
+    ws._render()
+    const [x1, y1] = at(20)
+    const [x2, y2] = at(21)
+    out.bwTap = W.steer(x1, y1, 'down', 4) === true && W.S.popped[20]
+    W.steer(x2, y2, 'move', 4)
+    W.steer(x2, y2, 'up', 4)
+    out.bwDrag = W.S.popped[21] && W.S.left === WL.COLS * WL.ROWS - 2
+    key('Space', ' ')
+    key('Space', ' ', false)
+    out.bwSpace = W.S.popped[0]
+    for (let i = 0; i < WL.COLS * WL.ROWS; i++) W.pop(i)
+    const wv = WL.loadWrap()
+    out.bwDone = W.S.done && wv.sheets === 1 && wv.popped === WL.COLS * WL.ROWS && wv.fastest >= 1
+    key('Space', ' ')
+    out.bwNew = !W.S.done && W.S.left === WL.COLS * WL.ROWS
+    localStorage.setItem(WL.WRAP_KEY, '{"sheets":4,"fastest":9}')
+    key('Escape', 'Escape')
+    out.bwCard = /4/.test(document.getElementById('minigame-wrap-wins').textContent) && /9/.test(document.getElementById('minigame-wrap-wins').textContent)
+
+    // --- Yo-Yo ---
+    document.getElementById('minigame-yoyo').click()
+    await wait(100)
+    const Y = stage().game
+    const YL = Y.lib
+    out.yyOpen = Y.id === 'yoyo'
+    const y = YL.newYoyo(() => 0.5)
+    out.yyThrow = YL.pressYoyo(y) === 'throw' && YL.pressYoyo(y) === null && YL.stepYoyo(y, YL.DROP_S + 0.01) === 'bottom'
+    y.needle = y.zone
+    out.yyTrick = YL.pressYoyo(y) === 'trick' && y.combo === 1
+    // The real game: throw (Space), a trick in the green, then let the spin run out.
+    key('Space', ' ')
+    for (let i = 0; i < 12; i++) Y.update(0.05)
+    out.yySpin = Y.Y.phase === 'spin'
+    Y.Y.needle = Y.Y.zone
+    Y.lastTap = 0
+    out.yyHit = Y.press() === 'trick'
+    const p = Y.yoyoAt()
+    out.yy3d = p.y >= 0.4 && Number.isFinite(p.x)
+    for (let i = 0; i < 400 && Y.Y.phase !== 'hand'; i++) Y.update(0.05)
+    out.yyBack = Y.Y.phase === 'hand' && YL.loadYoyo().best === 1 && YL.loadYoyo().throws === 1
+    // A press on the play area throws again (past the double-tap guard).
+    Y.lastTap = 0
+    out.yyPress = Y.steer(rect.left + rect.width / 2, rect.top + rect.height / 2, 'down', 5) === true && Y.Y.phase === 'down'
+    localStorage.setItem(YL.YOYO_KEY, '{"best":12}')
+    key('Escape', 'Escape')
+    out.yyCard = /12/.test(document.getElementById('minigame-yoyo-wins').textContent)
+
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+test('Ice Runner: Run, Race and Rink with your character, events every 30 s, bests kept', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    localStorage.removeItem('gayz-icerunner-v1')
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.card = !!document.querySelector('#minigame-arcade-grid #minigame-ice')
+    document.getElementById('minigame-ice').click()
+    await wait(150)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    const key = (code, k, down = true) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: k }))
+    out.open = G.id === 'ice' && G.mode === 'run' && G.phase === 'ready' && !!G.me
+    out.modes = [...document.querySelectorAll('#mini-stage .mini-btn')].length === 4
+    // Rules.
+    out.events = L.eventsDue(14) === 0 && L.eventsDue(15) === 1 && L.eventsDue(44) === 1 && L.eventsDue(45) === 2
+    out.eventList = L.eventsFor('run').includes('rush') && L.eventsFor('race').includes('slippery') && L.eventsFor('rink').includes('chase')
+    out.noRepeat = Array.from({ length: 20 }, (_, i) => L.pickEvent('run', 'chase', () => i / 20)).every((e) => e !== 'chase')
+    out.hits = L.hitsAt('crack', 0) && !L.hitsAt('crack', 0.5) && L.hitsAt('rock', 0.5) && !L.hitsAt('rock', 1) && L.hitsAt('snowman', 3)
+    const v = { x: 0, z: 0 }
+    for (let i = 0; i < 100; i++) L.skate(v, [0, -1], 0.05)
+    const fast = -v.z
+    for (let i = 0; i < 20; i++) L.skate(v, [0, 0], 0.05)
+    out.slides = fast > 10 && -v.z > 4 // ice: no grip, you keep sliding
+    // Run: Enter starts, countdown, A/D change lanes, W jumps.
+    key('Enter', 'Enter')
+    out.count = G.phase === 'count'
+    for (let i = 0; i < 64; i++) G.update(0.05)
+    out.go = G.phase === 'go' && G.me.pos.z < 0
+    key('KeyA', 'a')
+    key('KeyA', 'a', false)
+    out.laneL = G.lane === 0
+    key('KeyD', 'd')
+    key('KeyD', 'd', false)
+    out.laneR = G.lane === 1
+    key('KeyW', 'w')
+    key('KeyW', 'w', false)
+    out.jump = G.vy > 0
+    // A zombie chase: it closes in; snowflakes would push it back; caught = over.
+    out.chase = G.event('chase') && G.ev.id === 'chase' && G.zeds[1].group.visible
+    const gap0 = G.ev.gap
+    G.update(0.05)
+    out.closer = G.ev.gap < gap0
+    G.ev.gap = 0.5
+    G.update(0.05)
+    out.caught = G.phase === 'over' && /caught/i.test(G.line) && L.loadIce().run >= 1
+    // Blizzard: thick fog, then back.
+    G.start()
+    for (let i = 0; i < 64; i++) G.update(0.05)
+    G.event('blizzard')
+    const sc = game.miniGames.stage().scene
+    out.blizzard = sc.fog.far < 40
+    G.ev.t = L.EVENT_LEN
+    G.update(0.05)
+    out.clear = sc.fog.far > 100 && !G.ev
+    // Race: the zombie racer runs; reaching the finish ends it.
+    G.setMode('race')
+    out.raceReady = G.mode === 'race' && G.phase === 'ready' && G.zeds[0].group.visible
+    G.start()
+    for (let i = 0; i < 64; i++) G.update(0.05)
+    const zz = G.zeds[0].pos.z
+    G.update(0.2)
+    out.racer = G.zeds[0].pos.z < zz
+    out.push = G.push() === true && G.push() === false
+    G.event('chase')
+    G.zeds[1].pos.set(G.me.pos.x, 0, G.me.pos.z + 0.5)
+    G.update(0.05)
+    out.frozen = G.frozen > 0
+    G.me.pos.z = -L.RACE_LEN - 1
+    G.update(0.05)
+    const iv = L.loadIce()
+    out.finish = G.phase === 'over' && iv.race > 0 && iv.wins === 1
+    // Rink: a bump costs flakes; time runs out.
+    G.setMode('rink')
+    G.start()
+    for (let i = 0; i < 64; i++) G.update(0.05)
+    out.rinkZeds = G.zeds[2].group.visible && G.zeds[3].group.visible
+    G.flakes = 5
+    G.invuln = 0
+    G.zeds[2].pos.set(G.me.pos.x + 0.3, 0, G.me.pos.z)
+    G.update(0.05)
+    out.bump = G.flakes === 5 - L.HIT_LOSE
+    G.t = L.RINK_S
+    G.update(0.05)
+    out.rinkDone = G.phase === 'over' && L.loadIce().rink === 5 - L.HIT_LOSE
+    // Phone: the stick + Use button are there.
+    out.stick = !!document.querySelector('#mini-stage .mini-stick') && !!document.querySelector('#mini-stage .mini-use')
+    localStorage.setItem(L.ICE_KEY, '{"run":321,"race":"<b>","rink":-4}')
+    const j = L.loadIce()
+    out.junk = j.run === 321 && j.race === 0 && j.rink === 0
+    key('Escape', 'Escape')
+    out.cardLine = !document.getElementById('mini-stage') && /321/.test(document.getElementById('minigame-ice-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

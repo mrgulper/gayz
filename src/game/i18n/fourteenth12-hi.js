@@ -1,4 +1,4 @@
-// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js), 2026-12-06.
+// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js; MiniWrap.js since 2026-12-12), 2026-12-06.
 export default {
   invRiotShield: "दंगा ढाल",
   invTipRiotShield: "इसे पकड़ें तो सामने से ज़ॉम्बी के काटने रुक जाते हैं (आप थोड़ा धीरे चलते हैं)। क्लिक करके ज़ॉम्बी को धक्का दें। रोकने से बाँह थकती है। कभी खत्म नहीं होती।",

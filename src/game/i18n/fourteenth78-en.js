@@ -1,4 +1,4 @@
-// Hook a Duck (CampHookDuck.js) and Bottle Flip (BottleFlip.js), 2026-12-06.
+// Hook a Duck (CampHookDuck.js) and Bottle Flip (BottleFlip.js; MiniFlip.js since 2026-12-12), 2026-12-06.
 export default {
   duckSign: "Hook a Duck",
   duckPrompt: "Press {key:use} to play Hook a Duck (best: {n})",

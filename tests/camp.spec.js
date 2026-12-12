@@ -73,11 +73,11 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
     out.gooDrops = drops
     return out
   })
-  // 60 out of winter (the Snowball recipe only shows December to February;
+  // 57 out of winter, 58 in winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07; +1 Pocket Orrery, 2026-12-11; -1 Sliding Puzzle, now a Minigames game, 2026-12-11; -1 Harmonica, now a Minigames game, 2026-12-12).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 60 : 59)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07; +1 Pocket Orrery, 2026-12-11; -1 Sliding Puzzle, now a Minigames game, 2026-12-11; -1 Harmonica, now a Minigames game, 2026-12-12; -1 Yo-Yo, -1 Bottle Flip, now Minigames games, 2026-12-12).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 58 : 57)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -2694,87 +2694,6 @@ test('Magic 8-Ball: shop + crafting, held + click opens it, shake gives an answe
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
-// 2026-12-05 thirteenth idea list #1: the Yo-Yo item - throw it, tap in the
-// green for tricks before the spin runs out; a new best pays coins.
-test('Yo-Yo: shop + crafting, held + click opens it, tricks in the green, spin runs out, a new best pays once', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const s = g.buildMode.survival
-    const inv = s.inv
-    const out = {}
-    localStorage.removeItem('gayz-yoyo-v1')
-    out.recipe = inv.crafting.shown().some((x) => x.id === 'yoyo')
-    s.coins = 500
-    const had = inv.has('yoyo')
-    s.shop._act('buy', 'yoyo')
-    out.bought = !had && inv.has('yoyo') && s.coins < 500
-    inv.active = inv.hotbar.findIndex((it) => it?.id === 'yoyo')
-    if (inv.active < 0) {
-      inv.hotbar[0] = { kind: 'item', id: 'yoyo', n: 1 }
-      inv.active = 0
-    }
-    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .yoyo-canvas') && inv.has('yoyo')
-    const L = s.yoyo.lib
-    // The rules.
-    const y = L.newYoyo(() => 0.5)
-    out.throw = L.pressYoyo(y) === 'throw' && y.phase === 'down' && L.pressYoyo(y) === null
-    out.bottom = L.stepYoyo(y, L.DROP_S + 0.01) === 'bottom' && y.phase === 'spin'
-    y.needle = y.zone
-    out.trick = L.pressYoyo(y) === 'trick' && y.combo === 1 && y.phase === 'trick' && L.pressYoyo(y) === null
-    L.stepYoyo(y, L.TRICK_S + 0.01)
-    y.needle = y.zone > 0.5 ? 0 : 1
-    const sp = y.spin
-    out.miss = L.pressYoyo(y) === 'miss' && Math.abs(sp - L.SPIN_MISS - y.spin) < 1e-6 && y.combo === 1
-    out.harder = L.zoneWidth(10) < L.zoneWidth(0) && L.needleSpeed(10) > L.needleSpeed(0)
-    let r2 = null
-    for (let i = 0; i < 400 && r2 !== 'tired'; i++) r2 = L.stepYoyo(y, 0.05)
-    out.tired = r2 === 'tired' && y.phase === 'up'
-    out.back = L.stepYoyo(y, L.UP_S + 0.01) === 'back' && y.phase === 'hand'
-    out.pay = L.payFor(5, 3) === 2 * L.NEW_BEST_COINS && L.payFor(2, 3) === 0
-    out.tricksDraw = L.TRICKS.every((n) => { const p = L.trickPos(n, 0.3); return Number.isFinite(p.x) && Number.isFinite(p.y) })
-    // The real pop-up: throw, two tricks, let it run out -> a new best pays.
-    const G = s.yoyo.last
-    const c0 = s.coins
-    out.popThrow = G.press() === 'throw'
-    G.step(L.DROP_S + 0.01)
-    for (let k = 0; k < 2; k++) {
-      G.Y.needle = G.Y.zone
-      G.lastTap = 0
-      G.press()
-      G.step(L.TRICK_S + 0.01)
-    }
-    for (let i = 0; i < 600 && G.Y.phase !== 'hand'; i++) G.step(0.05)
-    out.popDone = G.Y.phase === 'hand' && G.Y.combo === 2 && s.coins === c0 + 2 * L.NEW_BEST_COINS && L.loadYoyo().best === 2
-    // The same combo again pays nothing.
-    const c1 = s.coins
-    G.lastTap = 0
-    G.press()
-    G.step(L.DROP_S + 0.01)
-    for (let k = 0; k < 2; k++) {
-      G.Y.needle = G.Y.zone
-      G.lastTap = 0
-      G.press()
-      G.step(L.TRICK_S + 0.01)
-    }
-    for (let i = 0; i < 600 && G.Y.phase !== 'hand'; i++) G.step(0.05)
-    out.noFarm = s.coins === c1 && L.loadYoyo().throws === 2
-    localStorage.setItem('gayz-yoyo-v1', '{"best":"<b>","throws":-5}')
-    out.junk = L.loadYoyo().best === 0 && L.loadYoyo().throws === 0
-    // Space does it too.
-    G.lastTap = 0
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
-    out.space = G.Y.phase === 'down'
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    out.closed = !document.getElementById('camp-screen') && inv.has('yoyo')
-    return out
-  })
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
-// 2026-12-06 thirteenth idea list #3: the Kaleidoscope item - the world as a
-// turning mirror pattern; twist to change it.
 test('Kaleidoscope: shop + crafting, held + click opens it, mirrors, twist, look again', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await startCampGame(page)
@@ -2909,77 +2828,6 @@ test('Snow Globe: shop + crafting, shake swirls then settles, tiny camp, set dow
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
-// 2026-12-06 fourteenth idea list #2: Bubble Wrap - pop a sheet of bubbles;
-// a finished sheet pays a little and is used up.
-test('Bubble Wrap: shop pack, pop rules, drag pops, combo, lucky bubble, sheet used up, saves', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const s = g.buildMode.survival
-    const inv = s.inv
-    const out = {}
-    s.coins = 500
-    s.shop._act('buy', 'bubbleWrap')
-    const count = () => [...inv.hotbar, ...inv.grid].filter((it) => it?.id === 'bubbleWrap').reduce((n, it) => n + it.n, 0)
-    out.bought = count() === 3 && s.coins === 490
-    inv.active = inv.hotbar.findIndex((it) => it?.id === 'bubbleWrap')
-    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .wrap-canvas') && count() === 3
-    const L = s.bubbleWrap.lib
-    localStorage.removeItem(L.WRAP_KEY)
-    const n = L.COLS * L.ROWS
-    // Pure rules.
-    const S = L.newSheet(() => 0.5)
-    out.sheet = S.left === n && S.lucky === Math.floor(n / 2) && !S.done
-    out.pop = L.pop(S, 0, 0) === 1 && L.pop(S, 0, 0.1) === 0 && S.left === n - 1
-    out.combo = L.pop(S, 1, 0.3) === 1 && S.combo === 2 && L.pop(S, 2, 5) === 1 && S.combo === 1 && S.best === 2
-    out.next = L.nextBubble(S) === 3
-    out.lucky = L.pop(S, S.lucky, 5.1) === 2
-    // Hit boxes: the middle of a bubble yes, the gap between no, the bar no.
-    out.at = L.bubbleAt(L.CELL * 1.5, L.TOP + L.CELL * 0.5) === 1 && L.bubbleAt(L.CELL, L.TOP + L.CELL) === -1 && L.bubbleAt(10, 10) === -1
-    // The real pop-up: a drag across the first row pops all of it.
-    const G = s.bubbleWrap.last
-    const cv = document.querySelector('#camp-screen .wrap-canvas')
-    const rc = cv.getBoundingClientRect()
-    const sx = rc.width / (L.COLS * L.CELL)
-    const sy = rc.height / (L.ROWS * L.CELL + L.TOP)
-    const ev = (type, x) => cv.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 1, clientX: rc.left + x * sx, clientY: rc.top + (L.TOP + L.CELL / 2) * sy }))
-    ev('pointerdown', L.CELL / 2)
-    for (let c = 1; c < L.COLS; c++) ev('pointermove', (c + 0.5) * L.CELL)
-    ev('pointerup', (L.COLS - 0.5) * L.CELL)
-    out.drag = G.S.left === n - L.COLS
-    // Space pops the next one.
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
-    out.space = G.S.left === n - L.COLS - 1
-    // Finish the sheet: pays, takes one sheet, saves.
-    const coins = s.coins
-    G.step(2)
-    let i
-    while ((i = L.nextBubble(G.S)) >= 0) G.pop(i)
-    const v = L.loadWrap()
-    out.done = G.S.done && count() === 2 && s.coins === coins + L.SHEET_COINS + (G.S.lucky >= L.COLS + 1 ? L.LUCKY_COINS : 0)
-    out.saved = v.sheets === 1 && v.popped === n && v.fastest >= 1 && v.combo >= 2
-    G.step(0.1)
-    G.draw()
-    out.drawn = cv.getContext('2d').getImageData(150, 200, 1, 1).data[3] > 0
-    // New sheet while you still have some.
-    out.again = G.again() === true && G.S.left === n && !G.S.done
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    out.closed = !document.getElementById('camp-screen') && count() === 2
-    // Untrusted save.
-    localStorage.setItem(L.WRAP_KEY, '{"popped":-5,"sheets":"x","fastest":1e12,"combo":999}')
-    const cl = L.loadWrap()
-    out.clamp = cl.popped === 0 && cl.sheets === 0 && cl.fastest === 9999 && cl.combo === n
-    localStorage.setItem(L.WRAP_KEY, '<b>')
-    out.broken = L.loadWrap().sheets === 0
-    localStorage.removeItem(L.WRAP_KEY)
-    return out
-  })
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
-// 2026-12-06 fourteenth idea list #4: Origami - fold paper step by step
-// into a crane / frog / boat, set it down, unfold it back.
 test('Origami: shop pack, fold rules, swipe + keys, set down, saved, unfold', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await startCampGame(page)
@@ -3078,101 +2926,6 @@ test('Origami: shop pack, fold rules, swipe + keys, set down, saved, unfold', as
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
-// 2026-12-06 fourteenth idea list #8: the Bottle Flip item - hold to
-// charge, let go to flip, land it standing up.
-test('Bottle Flip: shop + crafting, charge bar, landings, streak pays only past the best, saves', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const bm = g.buildMode
-    const s = bm.survival
-    const inv = s.inv
-    const out = {}
-    out.recipe = inv.crafting.shown().some((x) => x.id === 'bottleFlip')
-    s.coins = 500
-    const had = inv.has('bottleFlip')
-    s.shop._act('buy', 'bottleFlip')
-    out.bought = !had && inv.has('bottleFlip') && s.coins < 500
-    inv.active = inv.hotbar.findIndex((it) => it?.id === 'bottleFlip')
-    if (inv.active < 0) {
-      inv.hotbar[0] = { kind: 'item', id: 'bottleFlip', n: 1 }
-      inv.active = 0
-    }
-    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .flip-canvas') && inv.has('bottleFlip')
-    const L = s.bottleFlip.lib
-    localStorage.removeItem(L.FLIP_KEY)
-    // The bar goes up, then back down.
-    out.bar = L.chargeAt(0) === 0 && Math.abs(L.chargeAt(L.CHARGE_S / 2) - 0.5) < 1e-9 && Math.abs(L.chargeAt(L.CHARGE_S) - 1) < 1e-9 && Math.abs(L.chargeAt(L.CHARGE_S * 1.5) - 0.5) < 1e-9
-    const mid = () => 0.5 // no wobble
-    out.one = L.flipWith(L.powerFor(1), mid).land === 'upright' && L.flipWith(L.powerFor(1), mid).counts === 1
-    out.two = L.flipWith(L.powerFor(2), mid).counts === 2
-    out.cap = L.flipWith(L.powerFor(1.5), mid).land === 'cap' && L.flipWith(L.powerFor(1.5), mid).counts === 3
-    out.fall = L.flipWith(L.powerFor(1.25), mid).land === 'fall'
-    out.soft = L.flipWith(0.1, mid).land === 'soft'
-    out.pay = L.payFor(5, 3) === 2 * L.NEW_BEST_COINS && L.payFor(2, 3) === 0
-    // Fair: letting go on time lands most; random power hardly ever.
-    let good = 0
-    let wild = 0
-    for (let i = 0; i < 1000; i++) {
-      if (L.flipWith(L.powerFor(1) + (Math.random() * 2 - 1) * 0.02).counts > 0) good++
-      if (L.flipWith(Math.random()).land === 'upright') wild++
-    }
-    out.fair = good > 650 && wild < 250
-    if (!out.fair) out.fair = JSON.stringify({ good, wild })
-    // Play it: hold, let go at the 1x mark.
-    const G = s.bottleFlip.last
-    const coins = s.coins
-    out.down = G.down() === true && G.holding
-    G.step(L.powerFor(1) * L.CHARGE_S)
-    const res = G.up()
-    out.flying = !!res && !!G.fly && !G.holding && G.down() === false
-    G.step(L.FLY_S + 0.01)
-    let v = L.loadFlip()
-    const okFirst = res.counts > 0
-    out.first = okFirst ? (G.streak === res.counts && v.best === res.counts && s.coins === coins + res.counts * L.NEW_BEST_COINS) : (G.streak === 0 && v.best === 0)
-    out.flips = v.flips === 1
-    // Rests, then can flip again.
-    G.step(L.REST_S + L.FALL_S + 0.01)
-    out.again = !G.rest && G.down() === true
-    G.up()
-    G.step(L.FLY_S + 0.01)
-    G.step(L.REST_S + L.FALL_S + 0.01)
-    // A fixed flip: no new best = no coins; then a fall resets the streak.
-    G.streak = 0
-    v = L.loadFlip()
-    const before = s.coins
-    v.best = 10
-    localStorage.setItem(L.FLIP_KEY, JSON.stringify(v))
-    G.flip(L.powerFor(1) + 0.001)
-    G.step(L.FLY_S + 0.01)
-    G.step(L.REST_S + L.FALL_S + 0.01)
-    out.noPay = s.coins === before || G.streak === 0
-    G.flip(L.powerFor(1.25))
-    G.step(L.FLY_S + 0.01)
-    out.reset = G.streak === 0 || L.loadFlip().flips >= 4
-    G.step(L.REST_S + L.FALL_S + 0.01)
-    // Space holds and lets go too.
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
-    out.keyDown = G.holding
-    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }))
-    out.keyUp = !G.holding && !!G.fly
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    out.closed = !document.getElementById('camp-screen')
-    // Untrusted save.
-    localStorage.setItem(L.FLIP_KEY, '{"best":1e9,"paid":99,"day":5,"flips":"x","caps":-4,"upright":2.7}')
-    const cl = L.loadFlip()
-    out.clamp = cl.best === 999 && cl.paid === L.PAID_CAPS && cl.day === '' && cl.flips === 0 && cl.caps === 0 && cl.upright === 2
-    localStorage.setItem(L.FLIP_KEY, '<b>')
-    out.broken = L.loadFlip().best === 0
-    localStorage.removeItem(L.FLIP_KEY)
-    return out
-  })
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
-// 2026-12-07 seventeenth idea list #3: the Souvenir Shelf at camp - one
-// little blocky souvenir for every passport stamp; tap one for where it's from.
 test('Souvenir Shelf: squeezed in at camp, one souvenir per stamp, newest on the shelf, tap for where from', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await page.evaluate(() => {
