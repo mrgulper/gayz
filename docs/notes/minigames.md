@@ -53,7 +53,8 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
   number as a sprite above them.
 - Enter: ChatUI's capture-phase "Enter opens chat" skips while `#mini-stage`
   is open, so games get Enter (it was eaten before - Darts too).
-- `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot. Rules:
+- `MiniBoards.js` - Chess, Checkers, Connect Four, Tic-Tac-Toe vs the bot, walk-in
+  (see "Walk-in board games" below). Rules:
   `ChessRules.js` (moved out of CampArcade.js), `BoardGamesRules.js`.
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
   device (`gayz-mini-wins`) and shown on each card. Guess - owner may change it.
@@ -101,7 +102,7 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 10. Bottle Flip, Bubble Wrap, Yo-Yo.
 11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
 
-## Walk-in board games (owner's ask 2026-12-11, the next batch after 7, before 8)
+## Walk-in board games - DONE 2026-12-11 (owner's ask, between batches 7 and 8)
 "Realistic 3D like you're in the game, your character too" (owner sent pictures
 of a giant chess board you walk around on). Owner's answers:
 - Which: ALL board games (Chess, Checkers, Connect Four, Tic-Tac-Toe) AND every
@@ -116,6 +117,32 @@ of a giant chess board you walk around on). Owner's answers:
 Each batch: build the 3D version on MiniStage, add its card, remove it from camp
 (BuildCamp / Plaza / item lists, PlayNet + api/_lib/servers.js if it synced),
 move its tests to `minigames.spec.js`.
+
+More answers (2026-12-11): walk-in REPLACES the table board (no switch);
+the zombie walks over and carries its own pieces; phones get a stick + Use
+button (same idea as the zombie game).
+
+How it's built:
+- `MiniWalker.js` - a walker (`makeWalker(stage, skinUrl, at)`: your skin =
+  `settings.customSkinDataUrl` or the default; the zombie = `/images/npc/zombie.png`),
+  walk / arms-up-when-carrying / jump-for-joy, and `makeWalkControls`: WASD /
+  arrows, Use key (Keybinds `use`, E by default) or Space, `.mini-stick` +
+  `.mini-use` (CSS shows them on `(pointer: coarse)` only). Phones say "Use",
+  keyboards say the key.
+- `MiniBoards.js` - giant boards in a park (grass, plaza, blocky trees, sky).
+  Sizes: square `SQ_SIZE` 2.6, chess pieces x2.6 (king ~1.6x you), tic-tac-toe
+  cell 3.6, Connect Four hole spacing 2.2 (wall ~15 tall). The Use spot
+  (`G.aim`, from 1.3 in front of you) lights blue (on a green square: bright
+  green). `G.use()` lifts / puts down; `G.tap()` still works. Bumping: chess
+  pieces count a bit thinner than their foot (0.72) so you can squeeze between
+  them. The zombie's turn = `G.bot` phases go -> lift -> carry (c4 / ttt: it
+  brings a new piece and goes straight to carry). Moves per state are cached
+  (Use spot asks every frame).
+- `MiniStage.js` got `view.noTable`, `view.shadow` (sun shadow box half-size),
+  `game.focus()` (camera turns round your character) and `stage.setHelp()`.
+- Guesses: walk speed 7, zombie 8, reach, camera distances.
+- Tests: `minigames.spec.js` "Walk-in board games" (keys, Use, carry, stick);
+  the first board test now waits for the zombie to lift + put down.
 
 Staying in the zombie game (guess, not asked): Bird Feeder, Flower Show, Pet
 Races, Geodes, Kaleidoscope, Snow Globe, Origami, Magic 8 Ball, Pocket Orrery,

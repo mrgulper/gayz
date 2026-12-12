@@ -31,11 +31,13 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
     out.chess20 = C.st.b.filter(Boolean).length === 32 && C.tap(52) === false && C.sel === 52
     C.tap(36)
     out.chessMoved = C.st.b[36] === 'P' && C.st.turn === 'b'
-    for (let i = 0; i < 60 && C.st.turn !== 'w'; i++) {
+    // The zombie walks over, lifts its piece, carries it and puts it down.
+    let lifted = false
+    for (let i = 0; i < 400 && C.st.turn !== 'w'; i++) {
       C.update(0.05)
-      await wait(10)
+      if (C.zed.carry.children.length) lifted = true
     }
-    out.chessReply = C.st.turn === 'w'
+    out.chessReply = C.st.turn === 'w' && lifted
     // A tap on the screen finds the right square (raycast through the camera).
     const tile = C.stage.root.children.find((g) => g.children?.length === 65)?.children[1 + 44]
     C.stage._render()
@@ -78,6 +80,92 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
     document.querySelector('#mini-stage .mini-x').click()
     out.xClosed = !document.getElementById('mini-stage')
     out.winsShown = /1/.test(document.getElementById('minigame-ttt-wins').textContent)
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+test('Walk-in board games: walk as your character, Use lifts a piece, carry it, Use puts it down', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
+    const out = {}
+    // Chess: your character and the zombie stand on a giant board in a park.
+    const C = game.miniGames.open('chess')
+    const steps = (G, n) => {
+      for (let i = 0; i < n; i++) G.update(0.05)
+    }
+    out.people = !!C.me && !!C.zed && C.stage._table.every((m) => !m.visible)
+    // Pieces as tall as you or taller (a king is about 1.6x your height).
+    out.tall = C.pieceAt.get(60)?.scale.x >= 2.5
+    // Walk between the back-row pieces to the pawns (keys, a fixed step).
+    const z0 = C.me.pos.z
+    key('KeyD', true)
+    steps(C, 4)
+    key('KeyD', false)
+    key('KeyW', true)
+    steps(C, 16)
+    key('KeyW', false)
+    out.walked = C.me.pos.z < z0 - 4
+    out.aimPawn = C.aim === 52 || C.aim === 51
+    const from = C.aim
+    key('KeyE', true)
+    key('KeyE', false)
+    out.lifted = C.hold?.from === from && C.me.carry.children.length === 1 && !C.pieceAt.has(from)
+    key('KeyW', true)
+    steps(C, 6)
+    key('KeyW', false)
+    const to = C.aim
+    out.aimGreen = to === from - 8 || to === from - 16
+    key('Space', true)
+    key('Space', false)
+    out.putDown = C.st.b[to] === 'P' && !C.st.b[from] && C.st.turn === 'b' && !C.hold && C.me.carry.children.length === 0
+
+    // Tic-Tac-Toe: Use grabs an X, Use on a lit cell drops it.
+    const T = game.miniGames.open('ttt')
+    const tk = (c) => {
+      key(c, true)
+      key(c, false)
+    }
+    tk('KeyE')
+    out.tttHold = !!T.hold
+    key('KeyW', true)
+    steps(T, 5)
+    key('KeyW', false)
+    tk('KeyE')
+    out.tttPlaced = T.st.b.filter((v) => v === 0).length === 1
+    steps(T, 300)
+    out.tttZombie = T.st.b.filter((v) => v === 1).length === 1 && T.st.turn === 0
+
+    // Connect Four: carry a disc to the wall, Use drops it in that column.
+    const F = game.miniGames.open('c4')
+    tk('KeyE')
+    key('KeyW', true)
+    steps(F, 10)
+    key('KeyW', false)
+    out.c4Aim = F.aim === 3
+    tk('KeyE')
+    out.c4 = F.st.b[5 * 7 + 3] === 0
+
+    // The phone stick walks you too.
+    const K = game.miniGames.open('ck')
+    await wait(50)
+    const pad = document.querySelector('#mini-stage .mini-stick')
+    // (Touch screens only; this test runs as a desktop, so show it by hand.)
+    out.stickHidden = getComputedStyle(pad).display === 'none'
+    pad.style.cssText = 'display: block; position: absolute; left: 20px; bottom: 100px; width: 112px; height: 112px'
+    const pr = pad.getBoundingClientRect()
+    const kz = K.me.pos.z
+    const ev = (type, y) => pad.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: pr.left + pr.width / 2, clientY: y, bubbles: true }))
+    ev('pointerdown', pr.top + pr.height / 2)
+    ev('pointermove', pr.top)
+    steps(K, 4)
+    ev('pointerup', pr.top)
+    out.stick = K.me.pos.z < kz - 1
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

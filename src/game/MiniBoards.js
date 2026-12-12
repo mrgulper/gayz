@@ -1,24 +1,43 @@
-// The board games of the Minigames tab, in 3D (2026-12-11): Chess,
-// Checkers, Connect Four and Tic-Tac-Toe. They used to be flat pop-ups at
-// camp (CampArcade.js chess, CampBoardGames.js); the rules and bots are
-// still ChessRules.js and BoardGamesRules.js.
+// The board games of the Minigames tab: Chess, Checkers, Connect Four and
+// Tic-Tac-Toe vs the chess zombie. They used to be flat pop-ups at camp
+// (CampArcade.js chess, CampBoardGames.js); the rules and bots are still
+// ChessRules.js and BoardGamesRules.js.
 //
-// You play the bot: you move first (White in chess, red in checkers and
-// Connect Four, X in Tic-Tac-Toe). Tap a piece, then where it goes (its
-// squares light up green); in Connect Four tap a column. No coins (coins
-// only exist inside a zombie run) - wins against the bot are counted on
-// this device instead (WINS_KEY). Played on MiniStage.js. Numbers are
-// guesses.
+// Walk-in (2026-12-11, Gaymi: "realistic 3D like you're in the game, your
+// character too"): a giant board in a park. You walk round it as your own
+// character (MiniWalker.js) and either tap a piece, then where it goes (its
+// squares light up green), OR walk up to it, press Use to lift it over your
+// head, carry it to a green square and press Use again. Chess pieces are
+// as tall as you or taller; Connect Four is a giant wall you drop discs into;
+// Tic-Tac-Toe X's and O's stand on a giant 3x3 floor. The zombie walks over
+// and carries its own pieces. Every future board game gets the same.
+//
+// You move first (White in chess, red in checkers and Connect Four, X in
+// Tic-Tac-Toe). No coins (coins only exist inside a zombie run) - wins
+// against the bot are counted on this device instead (WINS_KEY). Played on
+// MiniStage.js. Numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { GAMES, SQ, C4 } from './BoardGamesRules.js'
 import { newChess, legal, play as chessPlay, inCheck, chessResult, aiMove, white } from './ChessRules.js'
+import { makeWalker, makeWalkControls, WALK_SPEED, WALK_R } from './MiniWalker.js'
+import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
 export const WINS_KEY = 'gayz-mini-wins'
 export const BOT_WAIT_S = 0.6 // the bot "thinks" at least this long
-export const SLIDE_S = 0.28 // a moved piece slides this long
+export const SLIDE_S = 0.32 // a tapped piece hops to its square this long
+export const LIFT_S = 0.25 // the zombie bends down for a piece this long
 export const BOARD_IDS = ['chess', 'ck', 'c4', 'ttt']
+export const ZOMBIE_SKIN = '/images/npc/zombie.png'
+
+// Sizes (world units; you are 2 tall).
+export const SQ_SIZE = 2.6 // a chess / checkers square
+const PIECE_SCALE = 2.6 // chess pieces: pawn ~1.8 tall, king ~3.2
+const CELL = 3.6 // a tic-tac-toe cell
+const CW = 2.2 // Connect Four: hole to hole
+const REACH = 0.85 // how near (in squares) a piece must be to pick it up
+const AHEAD = 1.3 // you aim at the spot this far in front of you
 
 const sfx = (id) => {
   try { audioEngine.playSpecial?.(id) } catch { /* no audio */ }
@@ -51,42 +70,68 @@ const shadowed = (m) => {
   m.receiveShadow = true
   return m
 }
-const cellX = (i) => (i % 8) - 3.5
-const cellZ = (i) => Math.floor(i / 8) - 3.5
+const cellX = (i) => ((i % 8) - 3.5) * SQ_SIZE
+const cellZ = (i) => (Math.floor(i / 8) - 3.5) * SQ_SIZE
 
-// A wooden 8x8 board with a frame. -> { group, tiles[64] }
+// The park round every board: grass, a stone plaza, blocky trees, sky.
+function park(stage, half) {
+  stage.scene.background = new THREE.Color(0x9fd3ff)
+  stage.scene.fog = new THREE.Fog(0x9fd3ff, 45, 120)
+  const grass = new THREE.Mesh(new THREE.CircleGeometry(90, 48), mat(0x5f9a45, { roughness: 1 }))
+  grass.rotation.x = -Math.PI / 2
+  grass.position.y = -0.12
+  grass.receiveShadow = true
+  const plaza = new THREE.Mesh(new THREE.BoxGeometry(half * 2 + 6, 0.2, half * 2 + 6), mat(0xb9b2a4, { roughness: 0.9 }))
+  plaza.position.y = -0.16
+  plaza.receiveShadow = true
+  stage.root.add(grass, plaza)
+  const trunk = mat(0x6b4426, { roughness: 0.9 })
+  const leaf = mat(0x3f7f34, { roughness: 0.9 })
+  for (let k = 0; k < 14; k++) {
+    const a = (k / 14) * Math.PI * 2 + 0.2
+    const r = half + 10 + (k % 3) * 5
+    const h = 2.5 + (k % 4) * 0.6
+    const tr = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.9, h, 0.9), trunk))
+    tr.position.set(Math.sin(a) * r, h / 2 - 0.1, Math.cos(a) * r)
+    const lf = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3.4, 3, 3.4), leaf))
+    lf.position.set(tr.position.x, h + 1.3, tr.position.z)
+    stage.root.add(tr, lf)
+  }
+}
+
+// A giant 8x8 board with a frame. -> tiles[64]
 function checkerBoard(stage, light, dark) {
   const g = new THREE.Group()
-  const frame = shadowed(new THREE.Mesh(new THREE.BoxGeometry(9, 0.35, 9), mat(0x5a361c)))
-  frame.position.y = -0.2
+  const n = 8 * SQ_SIZE
+  const frame = shadowed(new THREE.Mesh(new THREE.BoxGeometry(n + 1.6, 0.3, n + 1.6), mat(0x5a361c)))
+  frame.position.y = -0.17
   g.add(frame)
   const tiles = []
-  const tileGeo = new THREE.BoxGeometry(1, 0.1, 1)
+  const tileGeo = new THREE.BoxGeometry(SQ_SIZE, 0.2, SQ_SIZE)
   for (let i = 0; i < 64; i++) {
     const dk = (Math.floor(i / 8) + (i % 8)) % 2 === 1
     const m = new THREE.Mesh(tileGeo, mat(dk ? dark : light, { emissive: 0x000000 }))
-    m.position.set(cellX(i), 0, cellZ(i))
+    m.position.set(cellX(i), -0.1, cellZ(i))
     m.receiveShadow = true
-    m.userData.base = dk ? dark : light
     stage.pickable(m, i)
     tiles.push(m)
     g.add(m)
   }
   stage.root.add(g)
-  return { group: g, tiles }
+  return tiles
 }
 
-// Light up tiles: pick = yellow, to = green.
-function paintTiles(tiles, pick, to) {
+// Light up tiles: pick = yellow, to = green, aim = blue (the Use spot).
+function paintTiles(tiles, pick, to, aim = -1) {
   tiles.forEach((m, i) => {
-    const c = i === pick ? 0x8a6a00 : to.includes(i) ? 0x1f6e1f : 0x000000
+    const c = i === pick ? 0x8a6a00 : to.includes(i) ? (i === aim ? 0x2fa83a : 0x1f6e1f) : i === aim ? 0x1d4a8a : 0x000000
     m.material.emissive.setHex(c)
   })
 }
 
 // --- chess pieces -------------------------------------------------------
 
-const lathe = (pts, seg = 24) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg)
+const lathe = (pts, seg = 28) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), seg)
 const BASE = [[0, 0], [0.36, 0], [0.36, 0.08], [0.3, 0.12], [0.24, 0.16]]
 
 function chessPiece(type, m) {
@@ -99,7 +144,7 @@ function chessPiece(type, m) {
   }
   if (type === 'p') {
     add(lathe([...BASE, [0.15, 0.35], [0.2, 0.4], [0, 0.42]]))
-    add(new THREE.SphereGeometry(0.17, 18, 12), 0, 0.52)
+    add(new THREE.SphereGeometry(0.17, 20, 14), 0, 0.52)
   } else if (type === 'r') {
     add(lathe([...BASE, [0.22, 0.6], [0.3, 0.64], [0.3, 0.78], [0, 0.78]]))
     for (let k = 0; k < 4; k++) {
@@ -116,7 +161,7 @@ function chessPiece(type, m) {
     add(new THREE.ConeGeometry(0.05, 0.14, 8), -0.07, 0.95, 0.06)
   } else if (type === 'b') {
     add(lathe([...BASE, [0.13, 0.55], [0.2, 0.58], [0.1, 0.62], [0, 0.62]]))
-    const mitre = add(new THREE.SphereGeometry(0.17, 18, 14), 0, 0.76)
+    const mitre = add(new THREE.SphereGeometry(0.17, 20, 16), 0, 0.76)
     mitre.scale.y = 1.35
     add(new THREE.SphereGeometry(0.06, 10, 8), 0, 1.0)
   } else if (type === 'q') {
@@ -132,41 +177,97 @@ function chessPiece(type, m) {
     add(new THREE.BoxGeometry(0.08, 0.3, 0.08), 0, 1.1)
     add(new THREE.BoxGeometry(0.24, 0.08, 0.08), 0, 1.12)
   }
+  g.scale.setScalar(PIECE_SCALE)
   return g
 }
+
+// Frees a piece's shapes (materials are shared by the game).
+const freePiece = (o) => o.traverse((m) => m.geometry?.dispose())
 
 // --- the games ------------------------------------------------------------
 
 // One board game on the stage. id: 'chess' | 'ck' | 'c4' | 'ttt'.
-export function makeBoardGame(id) {
+// skinUrl: your character's skin (Settings' skin; default skin if none).
+export function makeBoardGame(id, { skinUrl = null } = {}) {
+  const sq = id === 'chess' || id === 'ck'
+  const half = sq ? 4 * SQ_SIZE : id === 'ttt' ? 1.5 * CELL : 3.5 * CW + 0.6
   const G = {
     id,
     title: gameTitle(id),
-    view: id === 'c4' ? { yaw: 0, pitch: 0.22, dist: 16, y: 3.3 } : id === 'ttt' ? { yaw: 0, pitch: 1.0, dist: 7.5 } : { yaw: 0, pitch: 0.95, dist: 13.5 },
+    view: {
+      yaw: 0,
+      pitch: id === 'c4' ? 0.3 : 0.78,
+      dist: id === 'c4' ? 25 : id === 'ttt' ? 13 : 16,
+      noTable: true,
+      shadow: sq ? 17 : id === 'ttt' ? 11 : 14,
+    },
     stage: null,
     st: null, // the rules' state (chess: its own S)
     sel: -1, // the picked square (checkers/chess)
+    hold: null, // what you carry: { from, obj } (from = -1: a new X / O / disc)
     done: null, // 'win' | 'lose' | 'draw'
     botIn: 0,
+    bot: null, // the zombie's move in progress: { mv, phase, from, to, t }
     slides: [], // [{ obj, from, to, t }]
     pieces: new THREE.Group(),
+    pieceAt: new Map(), // square / cell -> its piece object
     hoverCol: -1,
+    aim: -1, // the Use spot (square / cell / column), -1 = none
+    me: null, // your walker
+    zed: null, // the zombie's walker
+    ctl: null,
   }
   const R = GAMES[id] // checkers / C4 / TTT rules (undefined for chess)
   const myTurn = () => !G.done && (id === 'chess' ? G.st.turn === 'w' : G.st.turn === 0)
+  const busy = () => G.slides.length > 0 || !!G.bot
+
+  // Where your character and the zombie start (you on your side, facing in).
+  const homeMe = sq ? { x: -1.3, z: half + 2.2, face: Math.PI } : id === 'ttt' ? { x: -1.3, z: half + 2.4, face: Math.PI } : { x: 0, z: 6, face: Math.PI }
+  const homeZed = sq ? { x: 1.3, z: -half - 2.2, face: 0 } : id === 'ttt' ? { x: 1.3, z: -half - 2.4, face: 0 } : { x: 0, z: -4, face: 0 }
+  const tttPos = (i) => [((i % 3) - 1) * CELL, (Math.floor(i / 3) - 1) * CELL]
+  const c4X = (c) => (c - 3) * CW
+  const c4Y = (r) => (C4.H - 1 - r) * CW + 1.3
+  const wallTop = c4Y(0) + CW / 2 + 0.4
+
+  // The middle of a square / cell, or the front of a Connect Four column.
+  const spot = (i) => (sq ? [cellX(i), cellZ(i)] : id === 'ttt' ? tttPos(i) : [c4X(i), 1.8])
 
   // Every move the player can make from square `from` (checkers/chess). -> [{ to, mv }]
+  // (The rules make a new state every move, so the list is kept per state:
+  // the Use spot asks every frame.)
+  let movesOf = null
+  let movesList = []
+  const allMoves = () => {
+    if (movesOf !== G.st) {
+      movesOf = G.st
+      movesList = id === 'chess' ? legal(G.st) : R.moves(G.st)
+    }
+    return movesList
+  }
   const movesFrom = (from) => {
-    if (id === 'chess') return legal(G.st).filter((m) => m.from === from).map((m) => ({ to: m.to, mv: m }))
-    return R.moves(G.st).filter((m) => SQ.indexOf(m[0]) === from).map((m) => ({ to: SQ.indexOf(m[m.length - 1]), mv: m }))
+    if (id === 'chess') return allMoves().filter((m) => m.from === from).map((m) => ({ to: m.to, mv: m }))
+    return allMoves().filter((m) => SQ.indexOf(m[0]) === from).map((m) => ({ to: SQ.indexOf(m[m.length - 1]), mv: m }))
+  }
+  const mine = (i) => {
+    const v = G.st.b[i]
+    if (id === 'chess') return !!v && white(v)
+    return GAMES.ck.side(v) === 0
   }
 
   G.newGame = () => {
+    dropHold(false)
     G.st = id === 'chess' ? newChess() : R.start()
     G.sel = -1
     G.done = null
     G.botIn = 0
+    G.bot = null
     G.slides = []
+    if (G.me) {
+      G.me.pos.set(homeMe.x, 0, homeMe.z)
+      G.me.face = homeMe.face
+      G.zed.pos.set(homeZed.x, 0, homeZed.z)
+      G.zed.face = homeZed.face
+    }
     G.redraw()
     G.say()
   }
@@ -180,6 +281,7 @@ export function makeBoardGame(id) {
     else if (G.done === 'lose') msg = id === 'chess' ? t('chessLose') : t('bgLose')
     else if (G.done === 'draw') msg = id === 'chess' ? t('chessStale') : t('bgDraw')
     else if (!myTurn()) msg = id === 'chess' ? t('chessThinking') : t('bgBotThinking')
+    else if (G.hold) msg = t(sq ? 'mgCarry' : 'mgCarryDrop', { use: G.ctl?.useLabel() || 'E' })
     else if (id === 'chess') msg = inCheck(G.st) ? t('chessCheck') : t('mgChessYourMove')
     else {
       const jump = id === 'ck' && R.moves(G.st).some((m) => m.length > 2 || Math.abs(Math.floor(SQ.indexOf(m[0]) / 8) - Math.floor(SQ.indexOf(m[1]) / 8)) === 2)
@@ -204,36 +306,247 @@ export function makeBoardGame(id) {
     if (res === 'win') {
       addWin(id)
       sfx('chime')
-    }
+      G.me?.cheer()
+    } else if (res === 'lose') G.zed?.cheer()
     return true
   }
 
-  // Make a move (either side). from/to: squares for the slide.
-  G.move = (mv) => {
+  // Make a move (either side). placed = it was carried there (no hop).
+  G.move = (mv, placed = false) => {
     const before = G.st
     G.st = id === 'chess' ? chessPlay(G.st, mv) : R.play(G.st, mv)
     G.sel = -1
     sfx('thud')
-    G.redraw(before, mv)
+    G.redraw(before, placed ? null : mv)
     if (!settle() && !myTurn()) G.botIn = BOT_WAIT_S
     G.say()
     return true
   }
 
+  // --- carrying -----------------------------------------------------------
+
+  // Put whatever you carry back down (back on its square). redraw = rebuild.
+  function dropHold(redraw = true) {
+    if (!G.hold) return
+    G.hold = null
+    G.sel = -1
+    if (redraw && G.stage) {
+      G.redraw()
+      G.say()
+    }
+  }
+
+  // Lift your piece on square i (or a new X / O / disc) over your head.
+  function lift(i) {
+    let obj
+    if (i >= 0) {
+      obj = G.pieceAt.get(i)
+      if (!obj) return false
+      G.stage.unpick(obj)
+      G.pieceAt.delete(i)
+      G.sel = i
+    } else obj = newPiece(0)
+    obj.position.set(0, 0, 0)
+    obj.rotation.set(0, 0, 0)
+    obj.scale.multiplyScalar(id === 'c4' ? 0.8 : 0.55)
+    if (id === 'c4') obj.rotation.x = Math.PI / 2
+    G.me.carry.add(obj)
+    G.hold = { from: i, obj }
+    sfx('pop')
+    G.redrawTiles()
+    G.say()
+    return true
+  }
+
+  // Where you aim: the spot just in front of you.
+  const aimAt = () => {
+    const m = G.me
+    return [m.pos.x + Math.sin(m.face) * AHEAD, m.pos.z + Math.cos(m.face) * AHEAD]
+  }
+  // The nearest of `list` (indexes) to your aim spot (or your feet), within reach.
+  const nearest = (list, reach) => {
+    const [ax, az] = aimAt()
+    const m = G.me.pos
+    let best = -1
+    let bd = Infinity
+    for (const i of list) {
+      const [x, z] = spot(i)
+      const d = Math.min(Math.hypot(x - ax, z - az), Math.hypot(x - m.x, z - m.z) + 0.4)
+      if (d < reach && d < bd) {
+        bd = d
+        best = i
+      }
+    }
+    return best
+  }
+
+  // What a Use press now would do it to: a square / cell / column, or -1.
+  const useSpot = () => {
+    if (!G.me || !myTurn() || busy()) return -1
+    if (id === 'c4') {
+      if (!G.hold || G.me.pos.z > 6.5) return -1
+      const c = Math.round(G.me.pos.x / CW + 3)
+      return c >= 0 && c < C4.W && C4.landing(G.st, c) >= 0 ? c : -1
+    }
+    if (id === 'ttt') {
+      if (!G.hold) return -1
+      return nearest(G.st.b.map((v, i) => (v < 0 ? i : -1)).filter((i) => i >= 0), CELL * 0.7)
+    }
+    if (G.hold) return nearest([G.hold.from, ...movesFrom(G.hold.from).map((m) => m.to)], SQ_SIZE * 0.75)
+    const froms = new Set(allMoves().map((m) => (id === 'chess' ? m.from : SQ.indexOf(m[0]))))
+    return nearest([...froms].filter(mine), SQ_SIZE * REACH + 0.6)
+  }
+
+  // A Use press: pick up, or put down.
+  G.use = () => {
+    if (!G.me) return false
+    if (!myTurn() || busy()) return false
+    const i = useSpot()
+    if (!G.hold) {
+      if (sq) return i >= 0 ? lift(i) : false
+      return lift(-1)
+    }
+    if (i < 0) {
+      if (G.stage) G.stage.note(t('mgNotThere'))
+      return false
+    }
+    if (sq) {
+      if (i === G.hold.from) {
+        dropHold()
+        return false
+      }
+      const m = movesFrom(G.hold.from).find((x) => x.to === i)
+      G.hold = null
+      return m ? G.move(m.mv, true) : false
+    }
+    G.hold = null
+    return G.move(SQ[i], id === 'ttt')
+  }
+
+  // --- the zombie's turn -----------------------------------------------------
+
+  // Where the zombie stands to reach spot i (just on its side of it).
+  const zedStand = (i) => {
+    const [x, z] = spot(i)
+    if (id === 'c4') return [x, -2.4]
+    return [x, z - (sq ? SQ_SIZE * 0.55 : CELL * 0.45)]
+  }
+
+  function botStep(dt) {
+    const B = G.bot
+    const Z = G.zed
+    if (B.phase === 'go') {
+      if (!Z.walkTo(...zedStand(B.from), dt)) return
+      if (!sq) {
+        B.phase = 'carry'
+        return
+      }
+      B.phase = 'lift'
+      B.t = 0
+      Z.lookAt(...spot(B.from))
+    } else if (B.phase === 'lift') {
+      Z.update(dt)
+      B.t += dt
+      if (B.t < LIFT_S) return
+      const obj = G.pieceAt.get(B.from)
+      if (obj) {
+        G.stage.unpick(obj)
+        G.pieceAt.delete(B.from)
+        obj.position.set(0, 0, 0)
+        obj.rotation.set(0, 0, 0)
+        obj.scale.multiplyScalar(0.55)
+        Z.carry.add(obj)
+      }
+      sfx('pop')
+      B.phase = 'carry'
+    } else if (B.phase === 'carry') {
+      if (!Z.walkTo(...zedStand(B.to), dt)) return
+      Z.lookAt(spot(B.to)[0], id === 'c4' ? 0 : spot(B.to)[1])
+      G.bot = null
+      // c4: the disc goes in at the top and drops; the rest are put down.
+      G.move(B.mv, id !== 'c4')
+    }
+  }
+
+  function startBot() {
+    const mv = id === 'chess' ? aiMove(G.st) : R.bot(G.st)
+    if (!mv) return
+    let from
+    let to
+    if (id === 'chess') {
+      from = mv.from
+      to = mv.to
+    } else if (id === 'ck') {
+      from = SQ.indexOf(mv[0])
+      to = SQ.indexOf(mv[mv.length - 1])
+    } else {
+      from = to = SQ.indexOf(mv)
+      // It brings a new O / disc of its own.
+      const obj = newPiece(1)
+      obj.scale.multiplyScalar(id === 'c4' ? 0.8 : 0.55)
+      if (id === 'c4') obj.rotation.x = Math.PI / 2
+      G.zed.carry.add(obj)
+    }
+    G.bot = { mv, phase: 'go', from, to, t: 0 }
+  }
+
+  // Bump out of pieces, the zombie and the wall; stay in the park.
+  const bump = (p) => {
+    const keepOut = (x, z, r) => {
+      const dx = p.x - x
+      const dz = p.z - z
+      const d = Math.hypot(dx, dz)
+      if (d >= r || d < 1e-6) return
+      p.x = x + (dx / d) * r
+      p.z = z + (dz / d) * r
+    }
+    if (sq || id === 'ttt') {
+      // (Chess: a bit less than a piece's foot, so you can squeeze between them.)
+      const pr = id === 'chess' ? 0.72 : id === 'ck' ? 1.0 : 1.35
+      for (const i of G.pieceAt.keys()) keepOut(...spot(i), pr + WALK_R)
+    }
+    if (G.zed) keepOut(G.zed.pos.x, G.zed.pos.z, WALK_R * 2)
+    const lim = half + 9
+    p.x = Math.max(-lim, Math.min(lim, p.x))
+    p.z = Math.max(id === 'c4' ? 1.1 : -lim, Math.min(lim, p.z))
+  }
+
+  G.focus = () => {
+    const p = G.me?.pos
+    if (!p) return null
+    return { x: p.x * (id === 'c4' ? 0.6 : 1), y: id === 'c4' ? 5.5 : 1.4, z: p.z * (id === 'c4' ? 0.5 : 1) }
+  }
+
+  G.key = (e, down) => G.ctl?.key(e, down) || false
+
+  let lastAim = null
   G.update = (dt) => {
     for (const s of G.slides) {
       s.t = Math.min(1, s.t + dt / (s.dur || SLIDE_S))
       const k = s.drop ? s.t * s.t : 1 - (1 - s.t) * (1 - s.t)
       s.obj.position.lerpVectors(s.from, s.to, k)
-      if (!s.drop) s.obj.position.y += Math.sin(s.t * Math.PI) * 0.5
+      if (!s.drop) s.obj.position.y += Math.sin(s.t * Math.PI) * 2.2
     }
     G.slides = G.slides.filter((s) => s.t < 1)
-    if (G.botIn > 0) {
-      G.botIn -= dt
-      if (G.botIn <= 0 && !G.done && !myTurn()) {
-        const mv = id === 'chess' ? aiMove(G.st) : R.bot(G.st)
-        if (mv) G.move(mv)
+    if (G.me && G.stage) {
+      const [dx, dz] = G.ctl.dir(G.stage.yaw)
+      G.me.update(dt, dx * WALK_SPEED, dz * WALK_SPEED)
+      bump(G.me.pos)
+    }
+    if (G.bot) botStep(dt)
+    else {
+      G.zed?.update(dt)
+      if (G.botIn > 0) {
+        G.botIn -= dt
+        if (G.botIn <= 0 && !G.done && !myTurn()) startBot()
       }
+    }
+    // Light up the Use spot when it changes.
+    G.aim = useSpot()
+    const key = `${G.aim}/${G.sel}/${!!G.hold}`
+    if (key !== lastAim) {
+      lastAim = key
+      G.redrawTiles()
     }
   }
 
@@ -246,116 +559,154 @@ export function makeBoardGame(id) {
   const matB = id === 'chess' ? mat(0x2a2522, { roughness: 0.35 }) : id === 'ttt' ? mat(0x2f6fe0) : id === 'c4' ? mat(0xf5c518, { roughness: 0.4 }) : mat(0x1d1d1f, { roughness: 0.4 })
   const kingMat = mat(0xffd23f, { metalness: 0.6, roughness: 0.3 })
 
-  const c4X = (c) => c - 3
-  const c4Y = (r) => (C4.H - 1 - r) + 0.75
-  const c4Disc = (side) => {
-    const d = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 28), side ? matB : matA))
-    d.rotation.x = Math.PI / 2
-    return d
+  // A new piece for side 0 (you) / 1 (the zombie): X / O, a disc, a checker.
+  function newPiece(side, king = false) {
+    if (id === 'ttt') {
+      const p = new THREE.Group()
+      if (side === 0) {
+        for (const a of [Math.PI / 4, -Math.PI / 4]) {
+          const bar = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.6, 3.1, 0.6), matA))
+          bar.rotation.z = a
+          bar.position.y = 1.6
+          p.add(bar)
+        }
+      } else {
+        const o = shadowed(new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.32, 14, 32), matB))
+        o.position.y = 1.4
+        p.add(o)
+      }
+      return p
+    }
+    if (id === 'c4') {
+      const d = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.42, 32), side ? matB : matA))
+      d.rotation.x = Math.PI / 2
+      const g = new THREE.Group()
+      g.add(d)
+      return g
+    }
+    const p = new THREE.Group()
+    const m = side ? matB : matA
+    const disc = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.5, 32), m))
+    disc.position.y = 0.25
+    p.add(disc)
+    if (king) {
+      const top = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(1.08, 1.08, 0.5, 32), m))
+      top.position.y = 0.78
+      const crown = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.13, 10, 24), kingMat))
+      crown.rotation.x = Math.PI / 2
+      crown.position.y = 1.08
+      p.add(top, crown)
+    }
+    return p
   }
 
   G.build = (stage) => {
     G.stage = stage
+    park(stage, half)
     stage.root.add(G.pieces)
-    if (id === 'chess') tiles = checkerBoard(stage, 0xead8b5, 0x8b5a33).tiles
-    else if (id === 'ck') tiles = checkerBoard(stage, 0xe9d6ad, 0x3f6b3a).tiles
+    if (id === 'chess') tiles = checkerBoard(stage, 0xead8b5, 0x8b5a33)
+    else if (id === 'ck') tiles = checkerBoard(stage, 0xe9d6ad, 0x3f6b3a)
     else if (id === 'ttt') {
-      const base = shadowed(new THREE.Mesh(new THREE.BoxGeometry(4, 0.3, 4), mat(0x8a5a32)))
+      const base = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3 * CELL + 1, 0.3, 3 * CELL + 1), mat(0x8a5a32)))
       base.position.y = -0.15
       stage.root.add(base)
       const bar = mat(0xf0e6d2)
-      for (const k of [-0.6, 0.6]) {
-        const a = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 3.6), bar))
-        a.position.set(k, 0.07, 0)
-        const b = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 0.1), bar))
-        b.position.set(0, 0.07, k)
+      for (const k of [-CELL / 2, CELL / 2]) {
+        const a = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 3 * CELL), bar))
+        a.position.set(k, 0.15, 0)
+        const b = shadowed(new THREE.Mesh(new THREE.BoxGeometry(3 * CELL, 0.3, 0.3), bar))
+        b.position.set(0, 0.15, k)
         stage.root.add(a, b)
       }
       for (let i = 0; i < 9; i++) {
-        const cell = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.05, 1.1), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false }))
-        cell.position.set((i % 3 - 1) * 1.2, 0.03, (Math.floor(i / 3) - 1) * 1.2)
+        const cell = new THREE.Mesh(new THREE.BoxGeometry(CELL * 0.9, 0.05, CELL * 0.9), new THREE.MeshBasicMaterial({ color: 0x7fd0ff, transparent: true, opacity: 0, depthWrite: false }))
+        const [x, z] = tttPos(i)
+        cell.position.set(x, 0.04, z)
         stage.pickable(cell, i)
         tttCells.push(cell)
         stage.root.add(cell)
       }
     } else {
-      // Connect Four: a blue frame with round holes, front and back, on feet.
+      // Connect Four: a giant blue wall with round holes, front and back, on feet.
+      const w = 3.5 * CW + 0.5
       const shape = new THREE.Shape()
-      shape.moveTo(-3.8, 0)
-      shape.lineTo(3.8, 0)
-      shape.lineTo(3.8, C4.H + 0.5)
-      shape.lineTo(-3.8, C4.H + 0.5)
-      shape.lineTo(-3.8, 0)
+      shape.moveTo(-w, 0)
+      shape.lineTo(w, 0)
+      shape.lineTo(w, wallTop)
+      shape.lineTo(-w, wallTop)
+      shape.lineTo(-w, 0)
       for (let r = 0; r < C4.H; r++) {
         for (let c = 0; c < C4.W; c++) {
           const hole = new THREE.Path()
-          hole.absarc(c4X(c), c4Y(r), 0.4, 0, Math.PI * 2, true)
+          hole.absarc(c4X(c), c4Y(r), 0.9, 0, Math.PI * 2, true)
           shape.holes.push(hole)
         }
       }
-      const plateGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false, curveSegments: 20 })
+      const plateGeo = new THREE.ExtrudeGeometry(shape, { depth: 0.22, bevelEnabled: false, curveSegments: 24 })
       const blue = mat(0x1d4fd0, { roughness: 0.4 })
-      for (const z of [0.2, -0.32]) {
+      for (const z of [0.28, -0.5]) {
         const p = shadowed(new THREE.Mesh(plateGeo, blue))
         p.position.z = z
         stage.root.add(p)
       }
-      for (const x of [-3.9, 3.9]) {
-        const side = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.2, C4.H + 0.5, 0.64), blue))
-        side.position.set(x, (C4.H + 0.5) / 2, 0)
-        const foot = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.2, 2.2), blue))
-        foot.position.set(x, 0.1, 0)
+      for (const x of [-w - 0.2, w + 0.2]) {
+        const side = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.4, wallTop, 1.0), blue))
+        side.position.set(x, wallTop / 2, 0)
+        const foot = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.5, 4.4), blue))
+        foot.position.set(x, 0.25, 0)
         stage.root.add(side, foot)
       }
       for (let c = 0; c < C4.W; c++) {
-        const col = new THREE.Mesh(new THREE.BoxGeometry(0.98, C4.H + 1.6, 1), new THREE.MeshBasicMaterial({ visible: false }))
-        col.position.set(c4X(c), (C4.H + 1.6) / 2, 0)
+        const col = new THREE.Mesh(new THREE.BoxGeometry(CW * 0.98, wallTop + 3, 1.4), new THREE.MeshBasicMaterial({ visible: false }))
+        col.position.set(c4X(c), (wallTop + 3) / 2, 0)
         stage.pickable(col, c)
         stage.root.add(col)
       }
-      c4Ghost = c4Disc(0)
-      c4Ghost.material = matA.clone()
-      c4Ghost.material.transparent = true
-      c4Ghost.material.opacity = 0.55
+      c4Ghost = newPiece(0)
+      c4Ghost.children[0].material = matA.clone()
+      c4Ghost.children[0].material.transparent = true
+      c4Ghost.children[0].material.opacity = 0.55
+      c4Ghost.children[0].castShadow = false
       c4Ghost.visible = false
-      c4Ghost.castShadow = false
       stage.root.add(c4Ghost)
     }
+    // You and the chess zombie.
+    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, homeMe)
+    G.zed = makeWalker(stage, ZOMBIE_SKIN, homeZed)
+    G.ctl = makeWalkControls(stage, () => G.use())
+    stage.setHelp(G.ctl.touch() ? t('mgWalkHelpTouch') : t('mgWalkHelp', { use: G.ctl.useLabel() }))
     G.newGame()
   }
 
   // Put every piece where the state says. before/mv: the move just made,
-  // so the moved piece slides (or a disc drops) instead of jumping.
+  // so the moved piece hops (or a disc drops) instead of jumping.
   G.redraw = (before = null, mv = null) => {
     if (!G.stage) return
-    // Old pieces: stop hitting them, free their shapes (materials are shared).
+    // Old pieces: stop hitting them, free their shapes. Carried ones too.
     for (const o of G.pieces.children) {
       G.stage.unpick(o)
-      o.traverse((m) => m.geometry?.dispose())
+      freePiece(o)
     }
     G.pieces.clear()
+    for (const w of [G.me, G.zed]) {
+      if (!w) continue
+      for (const o of w.carry.children) freePiece(o)
+      w.carry.clear()
+    }
+    G.hold = null
+    G.pieceAt.clear()
     G.slides = []
     if (id === 'ttt') {
       G.st.b.forEach((v, i) => {
         if (v < 0) return
-        const x = (i % 3 - 1) * 1.2
-        const z = (Math.floor(i / 3) - 1) * 1.2
-        let p
-        if (v === 0) {
-          p = new THREE.Group()
-          for (const a of [Math.PI / 4, -Math.PI / 4]) {
-            const bar = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.2, 0.2), matA))
-            bar.rotation.y = a
-            p.add(bar)
-          }
-        } else {
-          p = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.1, 12, 28), matB))
-          p.rotation.x = Math.PI / 2
-        }
-        p.position.set(x, 0.2, z)
+        const [x, z] = tttPos(i)
+        const p = newPiece(v)
+        p.position.set(x, 0, z)
         G.pieces.add(p)
-        if (mv && SQ.indexOf(mv) === i) G.slides.push({ obj: p, from: new THREE.Vector3(x, 2, z), to: p.position.clone(), t: 0, drop: true, dur: 0.22 })
+        G.pieceAt.set(i, p)
+        if (mv && SQ.indexOf(mv) === i) G.slides.push({ obj: p, from: new THREE.Vector3(x, 5, z), to: p.position.clone(), t: 0, drop: true, dur: 0.3 })
       })
+      G.redrawTiles()
       return
     }
     if (id === 'c4') {
@@ -363,10 +714,11 @@ export function makeBoardGame(id) {
         if (v < 0) return
         const r = Math.floor(i / C4.W)
         const c = i % C4.W
-        const d = c4Disc(v)
-        d.position.set(c4X(c), c4Y(r), -0.06)
+        const d = newPiece(v)
+        d.position.set(c4X(c), c4Y(r), -0.11)
         G.pieces.add(d)
-        if (mv && before && before.b[i] < 0) G.slides.push({ obj: d, from: new THREE.Vector3(c4X(c), C4.H + 1.2, -0.06), to: d.position.clone(), t: 0, drop: true, dur: 0.12 + 0.06 * r })
+        G.pieceAt.set(i, d)
+        if (before && before.b[i] < 0) G.slides.push({ obj: d, from: new THREE.Vector3(c4X(c), wallTop + 1.5, -0.11), to: d.position.clone(), t: 0, drop: true, dur: 0.16 + 0.07 * r })
       })
       G.hover(G.hoverCol)
       return
@@ -388,58 +740,63 @@ export function makeBoardGame(id) {
       } else {
         const side = GAMES.ck.side(v)
         if (side < 0) return
-        p = new THREE.Group()
-        const disc = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.18, 28), side ? matB : matA))
-        disc.position.y = 0.14
-        p.add(disc)
-        if (GAMES.ck.king(v)) {
-          const top = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.18, 28), side ? matB : matA))
-          top.position.y = 0.33
-          const crown = shadowed(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.05, 8, 20), kingMat))
-          crown.rotation.x = Math.PI / 2
-          crown.position.y = 0.43
-          p.add(top, crown)
-        }
+        p = newPiece(side, GAMES.ck.king(v))
       }
-      p.position.set(cellX(i), 0.05, cellZ(i))
+      p.position.set(cellX(i), 0, cellZ(i))
       G.stage.pickable(p, i)
       G.pieces.add(p)
-      if (i === movedTo && movedFrom >= 0) G.slides.push({ obj: p, from: new THREE.Vector3(cellX(movedFrom), 0.05, cellZ(movedFrom)), to: p.position.clone(), t: 0 })
+      G.pieceAt.set(i, p)
+      if (i === movedTo && movedFrom >= 0) G.slides.push({ obj: p, from: new THREE.Vector3(cellX(movedFrom), 0, cellZ(movedFrom)), to: p.position.clone(), t: 0 })
     })
-    paintTiles(tiles, G.sel, G.sel >= 0 ? movesFrom(G.sel).map((m) => m.to) : [])
+    G.redrawTiles()
   }
 
-  // Connect Four: a see-through disc floats over the column under the mouse.
+  // Light up the picked square, where it can go, and the Use spot.
+  G.redrawTiles = () => {
+    if (tiles) paintTiles(tiles, G.sel, G.sel >= 0 ? movesFrom(G.sel).map((m) => m.to) : [], G.aim)
+    tttCells.forEach((c, i) => {
+      c.material.opacity = i === G.aim ? 0.35 : 0
+    })
+    if (id === 'c4') G.hover(G.aim >= 0 ? G.aim : G.hoverCol)
+  }
+
+  // Connect Four: a see-through disc floats over the column under the mouse
+  // (or the one you stand in front of, carrying a disc).
   G.hover = (d) => {
     if (id !== 'c4' || !c4Ghost) return
-    G.hoverCol = typeof d === 'number' ? d : -1
-    const ok = G.hoverCol >= 0 && myTurn() && C4.landing(G.st, G.hoverCol) >= 0
+    if (d !== G.aim) G.hoverCol = typeof d === 'number' ? d : -1
+    const col = G.aim >= 0 ? G.aim : G.hoverCol
+    const ok = col >= 0 && myTurn() && !busy() && C4.landing(G.st, col) >= 0
     c4Ghost.visible = ok
-    if (ok) c4Ghost.position.set(c4X(G.hoverCol), C4.H + 1.1, -0.06)
+    if (ok) c4Ghost.position.set(c4X(col), wallTop + 1.2, -0.11)
   }
 
   // A tap on a square / cell / column.
   G.pick = (d) => G.tap(d)
   G.tap = (i) => {
-    if (!myTurn() || G.slides.length) return false
-    if (id === 'ttt') {
+    if (!myTurn() || busy()) return false
+    if (id === 'ttt' || id === 'c4') {
       const mv = SQ[i]
-      return R.moves(G.st).includes(mv) ? G.move(mv) : false
-    }
-    if (id === 'c4') {
-      const mv = SQ[i]
-      return R.moves(G.st).includes(mv) ? G.move(mv) : false
+      if (!R.moves(G.st).includes(mv)) return false
+      G.hold = null
+      return G.move(mv)
     }
     if (G.sel >= 0) {
       const m = movesFrom(G.sel).find((x) => x.to === i)
-      if (m) return G.move(m.mv)
+      if (m) {
+        G.hold = null
+        return G.move(m.mv)
+      }
     }
+    // Carrying something and tapped another piece: put it back first.
+    if (G.hold) dropHold()
     G.sel = movesFrom(i).length ? i : -1
-    paintTiles(tiles, G.sel, G.sel >= 0 ? movesFrom(G.sel).map((m) => m.to) : [])
+    G.redrawTiles()
     return false
   }
 
   G.dispose = () => {
+    G.ctl?.dispose()
     G.stage = null
   }
   return G

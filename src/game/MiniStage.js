@@ -11,7 +11,11 @@
 //   pick(data)     - a tap on a pickable mesh (data = what it was given)
 //   hover(data)    - the mouse is over one (null = over nothing)
 //   update(dt)     - every frame
-//   view           - the starting camera: { yaw, pitch, dist, y }
+//   view           - the starting camera: { yaw, pitch, dist, y }; walk-in
+//                    games (MiniBoards.js) add noTable (no round table)
+//                    and shadow (half-size of the sun's shadow box)
+//   focus()        - (optional) the point the camera turns around, every
+//                    frame (walk-in games: your character). Default 0, y, 0
 //   steer(x, y, phase, id) - (optional, the arcade games) the pointer at screen
 //                    point x, y: phase 'down' | 'move' | 'up' | 'cancel' |
 //                    'hover' (a mouse with no button down); id = which
@@ -98,12 +102,14 @@ class MiniStage {
     const sun = new THREE.DirectionalLight(0xffffff, 2.2)
     sun.position.set(4, 10, 6)
     sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
+    const sh = v.shadow ?? 8
+    sun.position.multiplyScalar(Math.max(1, sh / 8))
+    sun.shadow.mapSize.set(sh > 8 ? 2048 : 1024, sh > 8 ? 2048 : 1024)
     const sc = sun.shadow.camera
-    sc.left = sc.bottom = -8
-    sc.right = sc.top = 8
+    sc.left = sc.bottom = -sh
+    sc.right = sc.top = sh
     sc.near = 1
-    sc.far = 30
+    sc.far = 30 * Math.max(1, sh / 8)
     sun.shadow.bias = -0.0005
     this.scene.add(sun)
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200)
@@ -125,6 +131,7 @@ class MiniStage {
     floor.receiveShadow = true
     this.scene.add(top, leg, floor)
     this._table = [top, leg, floor]
+    if (v.noTable) for (const m of this._table) m.visible = false
 
     this._bindInput()
     this._onResize = () => this._resize()
@@ -170,6 +177,12 @@ class MiniStage {
   unpick(obj) {
     const i = this._picks.indexOf(obj)
     if (i >= 0) this._picks.splice(i, 1)
+  }
+
+  // The small line at the bottom (a game that knows it only once built).
+  setHelp(text) {
+    const el = this.el?.querySelector('.mini-help')
+    if (el) el.textContent = text
   }
 
   note(text) {
@@ -226,8 +239,12 @@ class MiniStage {
   _render() {
     const d = this.dist * (this._fit || 1)
     const cp = Math.cos(this.pitch)
-    this.camera.position.set(Math.sin(this.yaw) * cp * d, this.lookY + Math.sin(this.pitch) * d, Math.cos(this.yaw) * cp * d)
-    this.camera.lookAt(0, this.lookY, 0)
+    const f = this.game.focus?.()
+    const fx = f ? f.x : 0
+    const fy = f ? f.y : this.lookY
+    const fz = f ? f.z : 0
+    this.camera.position.set(fx + Math.sin(this.yaw) * cp * d, fy + Math.sin(this.pitch) * d, fz + Math.cos(this.yaw) * cp * d)
+    this.camera.lookAt(fx, fy, fz)
     this.renderer.render(this.scene, this.camera)
   }
 
