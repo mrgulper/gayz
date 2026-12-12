@@ -1,4 +1,4 @@
-// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js), 2026-12-06.
+// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js; MiniWrap.js since 2026-12-12), 2026-12-06.
 export default {
   invRiotShield: "Riot Shield",
   invTipRiotShield: "Hold it to block zombie bites from the front (you walk a bit slower). Click to shove zombies back. Blocking tires your arm. Never used up.",

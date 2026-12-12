@@ -35,13 +35,10 @@ import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
 import { FRISBEE_COST } from './FrisbeeFetch.js'
 import { EIGHT_COST } from './MagicEightBall.js'
-import { YOYO_COST } from './YoYo.js'
 import { KALEIDO_COST } from './Kaleidoscope.js'
 import { ORRERY_COST } from './PocketOrrery.js'
 import { GLOBE_COST } from './SnowGlobe.js'
 import { RIOT_COST } from './RiotShield.js'
-import { WRAP_COST, WRAP_PACK } from './BubbleWrap.js'
-import { BOTTLE_COST } from './BottleFlip.js'
 import { ORI_COST, ORI_PACK } from './Origami.js'
 import { BISCUIT_COST, BISCUIT_PACK } from './PetTricks.js'
 import { MALLOW_COST, MALLOW_PACK } from './MarshmallowRoast.js'
@@ -101,18 +98,12 @@ export const SHOP_ITEMS = [
   { id: 'frisbee', cost: FRISBEE_COST, item: 'frisbee', p1Only: true },
   // A Magic 8-Ball to ask things (MagicEightBall.js) - Player 1's only.
   { id: 'magic8Ball', cost: EIGHT_COST, item: 'magic8Ball', p1Only: true },
-  // A Yo-Yo to do tricks with (YoYo.js) - Player 1's only.
-  { id: 'yoyo', cost: YOYO_COST, item: 'yoyo', p1Only: true },
   // A Kaleidoscope to look through (Kaleidoscope.js) - Player 1's only.
   { id: 'kaleidoscope', cost: KALEIDO_COST, item: 'kaleidoscope', p1Only: true },
   // A Pocket Orrery: the planets at their real speeds (PocketOrrery.js) - Player 1's only.
   { id: 'orrery', cost: ORRERY_COST, item: 'orrery', p1Only: true },
   // A Snow Globe to shake and set down (SnowGlobe.js) - Player 1's only.
   { id: 'snowGlobe', cost: GLOBE_COST, item: 'snowGlobe', p1Only: true },
-  // A pack of Bubble Wrap sheets to pop (BubbleWrap.js) - Player 1's only.
-  { id: 'bubbleWrap', cost: WRAP_COST, item: 'bubbleWrap', n: WRAP_PACK, p1Only: true },
-  // A water bottle to flip (BottleFlip.js) - Player 1's only.
-  { id: 'bottleFlip', cost: BOTTLE_COST, item: 'bottleFlip', p1Only: true },
   // A pack of Origami Paper to fold models from (Origami.js) - Player 1's only.
   { id: 'origami', cost: ORI_COST, item: 'origami', n: ORI_PACK, p1Only: true },
   // A pack of Pet Biscuits to teach tricks (PetTricks.js) - Player 1's only.

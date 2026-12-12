@@ -1,4 +1,4 @@
-// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js), 2026-12-06.
+// Riot Shield (RiotShield.js) and Bubble Wrap (BubbleWrap.js; MiniWrap.js since 2026-12-12), 2026-12-06.
 export default {
   invRiotShield: "Escudo antidisturbios",
   invTipRiotShield: "Sostenlo para bloquear mordiscos de zombi de frente (caminas un poco más lento). Haz clic para empujar a los zombis. Bloquear cansa el brazo. Nunca se gasta.",

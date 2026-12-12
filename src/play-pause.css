@@ -2643,9 +2643,6 @@ body.play-photo #stilt-hud { display: none !important; }
 #camp-screen .m8-canvas { width: 220px; height: 220px; max-height: 38vh; aspect-ratio: 1; cursor: pointer; touch-action: none; }
 #camp-screen .m8-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .m8-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
-/* Yo-Yo (YoYo.js, 2026-12-05). */
-#camp-screen .yoyo-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
-#camp-screen .yoyo-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 /* Hot Air Balloon Race (PartyHotAir.js): one row per wind layer (top = highest), its arrow (up = toward the finish), and a dot for my height. */
 #hotair-hud { position: fixed; right: 16px; top: 50%; transform: translateY(-50%); width: 76px; height: 220px; z-index: 16; pointer-events: none; display: none; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 10px; box-sizing: border-box; padding: 4px; font: bold 14px system-ui, sans-serif; color: #fff; }
 #hotair-hud .ha-layer { display: flex; align-items: center; justify-content: center; height: 20%; border-bottom: 1px dashed rgba(255, 255, 255, 0.25); box-sizing: border-box; }
@@ -2663,18 +2660,12 @@ body.play-photo #hotair-hud { display: none !important; }
 #camp-screen .globe-canvas { width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 300 / 340; cursor: grab; touch-action: none; }
 #camp-screen .globe-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .globe-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
-/* Bubble Wrap (BubbleWrap.js, 2026-12-06): the sheet and a New sheet button. */
-#camp-screen .wrap-canvas { width: 300px; max-width: 80vw; max-height: 52vh; aspect-ratio: 300 / 440; cursor: pointer; touch-action: none; }
-#camp-screen .wrap-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 /* Origami (Origami.js, 2026-12-06): colour swatches, the paper, the buttons. */
 #camp-screen .ori-canvas { display: block; margin: 0 auto 10px; width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; cursor: grab; touch-action: none; border-radius: 10px; }
 #camp-screen .ori-pick { display: flex; flex-direction: column; gap: 12px; align-items: center; }
 #camp-screen .ori-colors { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .ori-color { width: 40px; height: 40px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.35); cursor: pointer; padding: 0; }
 #camp-screen .ori-color.on { border-color: #ffd23f; box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45); }
-/* Bottle Flip (BottleFlip.js, 2026-12-06): hold to charge, let go to flip. */
-#camp-screen .flip-canvas { width: 300px; max-width: 80vw; max-height: 50vh; aspect-ratio: 300 / 380; border-radius: 12px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; }
-#camp-screen .flip-btn { min-width: 160px; min-height: 48px; touch-action: none; user-select: none; -webkit-user-select: none; }
 
 /* Landmark stories (LandmarkStories.js, 2026-12-07): the card that opens
    when you reach a real landmark, and the passport book's list of read

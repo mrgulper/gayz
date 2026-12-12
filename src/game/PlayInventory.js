@@ -26,12 +26,9 @@
 // phones) locks it: a lock shows on its corner and it can't be dropped.
 // Guns are never dropped (you carry just the one).
 import { MagicEightBall } from './MagicEightBall.js'
-import { YoYo } from './YoYo.js'
 import { Kaleidoscope } from './Kaleidoscope.js'
 import { PocketOrrery } from './PocketOrrery.js'
 import { SnowGlobe } from './SnowGlobe.js'
-import { BubbleWrap } from './BubbleWrap.js'
-import { BottleFlip } from './BottleFlip.js'
 import { Origami } from './Origami.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
@@ -167,9 +164,8 @@ export const ITEMS = {
   // Magic 8-Ball (MagicEightBall.js, 2026-12-05): held + click = ask it
   // something; never used up.
   magic8Ball: { key: 'inv8Ball', eightBall: true },
-  // Yo-Yo (YoYo.js, 2026-12-05): held + click = throw it and do tricks;
-  // never used up.
-  yoyo: { key: 'invYoyo', yoyo: true },
+  // (The Yo-Yo item left on 2026-12-12: it's a game in the Minigames tab
+  // now, MiniYoyo.js. One still in a save is dropped on load.)
   // Kaleidoscope (Kaleidoscope.js, 2026-12-06): held + click = the world
   // as a turning mirror pattern; never used up.
   kaleidoscope: { key: 'invKaleido', kaleido: true },
@@ -184,14 +180,12 @@ export const ITEMS = {
   // Riot Shield (RiotShield.js, 2026-12-06): held = bites from the front
   // are blocked; click = shove. Never used up.
   riotShield: { key: 'invRiotShield', riot: true },
-  // Bubble Wrap (BubbleWrap.js, 2026-12-06): held + click = pop a sheet;
-  // a finished sheet is used up.
-  bubbleWrap: { key: 'invBubbleWrap', wrap: true },
+  // (The Bubble Wrap item left on 2026-12-12: it's a game in the Minigames
+  // tab now, MiniWrap.js. Sheets still in a save are dropped on load.)
   // (The Harmonica item left on 2026-12-12: it's a game in the Minigames
   // tab now, MiniHarp.js. One still in a save is dropped on load.)
-  // Bottle Flip (BottleFlip.js, 2026-12-06): held + click = flip a water
-  // bottle and land it upright; never used up.
-  bottleFlip: { key: 'invBottleFlip', bflip: true },
+  // (The Bottle Flip item left on 2026-12-12: it's a game in the Minigames
+  // tab now, MiniFlip.js. One still in a save is dropped on load.)
   // Origami Paper (Origami.js, 2026-12-06): held + click = fold a crane,
   // frog or boat; setting it down uses a sheet (Use unfolds it back).
   origami: { key: 'invOrigami', fold: true },
@@ -299,14 +293,11 @@ export const ICON_PIXELS = {
   marshmallow: ['................', '................', '.....######.....', '....#wwwwwa#....', '....#wwwwwa#....', '....#wwwwwa#....', '....#aaaaaa#.k..', '.....######.k...', '...........k....', '..........k.....', '.........k......', '........k.......', '.......k........', '......k.........', '.....k..........', '................'],
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
-  yoyo: ['................', '.......k........', '.......k........', '.......k........', '.......k........', '.....######.....', '...##rrrrrr##...', '..#rrrrrrrrrr#..', '.#rrrrrrrrrrrr#.', '.#yyyyyy#yyyyy#.', '.#rrrrrrrrrrrr#.', '..#rrrrrrrrrr#..', '...##rrrrrr##...', '.....######.....', '................', '................'],
   orrery: ['................', '.......yy.......', '......#bb#......', '.....#....#.....', '....#..##..#....', '...#..#yy#..#...', '..#r.#yyyy#..#..', '..#..#yyyy#.c#..', '...#..#yy#..#...', '....#..##..#....', '.....#....#.....', '......####......', '.......kk.......', '......kkkk......', '.....kkkkkk.....', '................'],
   kaleidoscope: ['................', '................', '..........##....', '.........#cc#...', '........#cscc#..', '.......#kccyc#..', '......#kk#cc#...', '.....#kk#.##....', '....#kk#........', '...#kk#.........', '..#kk#..........', '..#k#...........', '...#............', '................', '................', '................'],
   snowGlobe: ['................', '.....######.....', '...##cccccc##...', '..#ccwccccccc#..', '.#ccwcccwcccc#..', '.#cccccrrcwcc#..', '.#cwccrrrrccc#..', '.#cccwrwwrcwc#..', '..#wwwwwwwwww#..', '...##wwwwww##...', '....kkkkkkkk....', '...kkkkkkkkkk...', '...kkkkkkkkkk...', '................', '................', '................'],
   riotShield: ['...##########...', '..#cccccccccc#..', '..#cccwcccccc#..', '..#ccwccccccc#..', '..#cccccccccc#..', '..#dddddddddd#..', '..#bbbbbbbbbb#..', '..#wwwwwwwwww#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '..#bbbbbbbbbb#..', '...##########...', '................'],
   origami: ['................', '................', '.......##.......', '......#rr#......', '.....#rrrr#.....', '....#rrrrrr#....', '...#rrrrrrrr#...', '..#rrrrrrrrrr#..', '.#ssssssssssss#.', '..#ssssssssss#..', '...#ssssssss#...', '....#ssssss#....', '.....#ssss#.....', '......#ss#......', '.......##.......', '................'],
-  bubbleWrap: ['................', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '................', '................'],
-  bottleFlip: ['......dd........', '.....cccc.......', '.....cccc.......', '....#wwww#......', '....#wwww#......', '....#rrrr#......', '....#rrrr#......', '....#wwww#......', '....#cccc#......', '....#cccc#......', '....#bbbb#......', '....#bbbb#......', '....######......', '...........ww...', '..........w..w..', '...........ww...'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
@@ -706,14 +697,6 @@ export class PlayInventory {
     } else if (def?.riot) {
       // Shove - the shield itself is never used up (RiotShield.js).
       return (s.riot?.shove() ?? -1) >= 0
-    } else if (def?.bflip) {
-      // Flip the bottle - never used up (BottleFlip.js).
-      if (!s.bottleFlip) s.bottleFlip = new BottleFlip(s)
-      return !!s.bottleFlip.open()
-    } else if (def?.wrap) {
-      // Pop a sheet; a finished one is taken (BubbleWrap.js).
-      if (!s.bubbleWrap) s.bubbleWrap = new BubbleWrap(s)
-      return !!s.bubbleWrap.open()
     } else if (def?.fold) {
       // Fold a model; setting it down takes a sheet (Origami.js; made at the run's start).
       if (!s.origami) s.origami = new Origami(s)
@@ -726,10 +709,6 @@ export class PlayInventory {
       // The world as a mirror pattern - never used up (Kaleidoscope.js).
       if (!s.kaleido) s.kaleido = new Kaleidoscope(s)
       return !!s.kaleido.open()
-    } else if (def?.yoyo) {
-      // Throw it and do tricks - never used up (YoYo.js).
-      if (!s.yoyo) s.yoyo = new YoYo(s)
-      return !!s.yoyo.open()
     } else if (def?.eightBall) {
       // Ask it something - never used up (MagicEightBall.js).
       if (!s.eightBall) s.eightBall = new MagicEightBall(s)
@@ -935,12 +914,9 @@ export class PlayInventory {
     if (item.goggles) return t('invTipGoggles')
     if (item.frisbee) return t('invTipFrisbee')
     if (item.eightBall) return t('invTip8Ball')
-    if (item.yoyo) return t('invTipYoyo')
     if (item.kaleido) return t('invTipKaleido')
     if (item.orrery) return t('invTipOrrery')
     if (item.riot) return t('invTipRiotShield')
-    if (item.wrap) return t('invTipBubbleWrap')
-    if (item.bflip) return t('invTipBottleFlip')
     if (item.fold) return t('invTipOrigami')
     if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
