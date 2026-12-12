@@ -16,6 +16,7 @@ export const WALK_H = 2 // how tall a walker is (pieces are as tall or taller)
 export const WALK_SPEED = 7 // you, units a second
 export const BOT_SPEED = 8 // the zombie
 export const WALK_R = 0.45 // a walker's own round "body" for bumping into pieces
+const EASE = 11 // how fast a walker gets up to speed / stops (higher = snappier)
 
 // A person on the stage. -> { group, pos, face, carry, update(dt, vx, vz), walkTo(x, z, dt), cheer() }
 export function makeWalker(stage, skinUrl, at) {
@@ -29,6 +30,8 @@ export function makeWalker(stage, skinUrl, at) {
     phase: 0,
     cheerT: 0,
     speed: 0,
+    vx: 0, // how it's really moving now (eases towards where it wants to go)
+    vz: 0,
   }
   W.carry.position.y = WALK_H + 0.35
   group.add(W.carry)
@@ -46,12 +49,21 @@ export function makeWalker(stage, skinUrl, at) {
     })
     group.add(body)
     W.body = body
+    stage.warm?.()
   }).catch(() => {
     // No skin: the piece still floats where its hands would be.
   })
 
-  // Walk by (vx, vz) units a second this frame; turns to face the way it goes.
-  W.update = (dt, vx = 0, vz = 0) => {
+  // Want to walk at (vx, vz) units a second; the walker speeds up / slows
+  // down to it over a moment (no jump from standing to full speed) and
+  // turns to face the way it goes.
+  W.update = (dt, wx = 0, wz = 0) => {
+    const k = 1 - Math.exp(-dt * EASE)
+    W.vx += (wx - W.vx) * k
+    W.vz += (wz - W.vz) * k
+    if (Math.hypot(W.vx, W.vz) < 0.02 && !wx && !wz) W.vx = W.vz = 0
+    const vx = W.vx
+    const vz = W.vz
     const sp = Math.hypot(vx, vz)
     if (sp > 0.01) {
       W.pos.x += vx * dt
@@ -82,20 +94,27 @@ export function makeWalker(stage, skinUrl, at) {
     }
   }
 
-  // Head for (x, z) at `speed`; true once it's there.
+  // Head for (x, z) at `speed`, slowing down as it gets there; true once
+  // it's there.
   W.walkTo = (x, z, dt, speed = BOT_SPEED) => {
     const dx = x - W.pos.x
     const dz = z - W.pos.z
     const d = Math.hypot(dx, dz)
-    const step = speed * dt
-    if (d <= Math.max(0.05, step)) {
+    if (d <= Math.max(0.08, Math.hypot(W.vx, W.vz) * dt)) {
       W.pos.x = x
       W.pos.z = z
+      W.vx = W.vz = 0
       W.update(dt)
       return true
     }
-    W.update(dt, (dx / d) * speed, (dz / d) * speed)
+    const sp = Math.min(speed, 1.2 + d * 3.2)
+    W.update(dt, (dx / d) * sp, (dz / d) * sp)
     return false
+  }
+
+  // Stop at once (put somewhere new, like a new game).
+  W.halt = () => {
+    W.vx = W.vz = 0
   }
 
   // A little jump for joy (a win).

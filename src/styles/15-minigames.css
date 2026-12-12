@@ -27,7 +27,8 @@
   width: 34px; height: 34px; flex: none; font: inherit; color: inherit; cursor: pointer;
   border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28);
 }
-#mini-stage .mini-canvas { flex: 1; width: 100%; height: 100%; display: block; cursor: grab; }
+#mini-stage .mini-canvas { flex: 1; width: 100%; height: 100%; display: block; cursor: grab; opacity: 0; transition: opacity 0.25s ease; }
+#mini-stage .mini-canvas.ready { opacity: 1; }
 #mini-stage .mini-note {
   position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0;
   width: min(560px, calc(100vw - 24px)); box-sizing: border-box; min-height: 42px; padding: 10px 14px; text-align: center;
@@ -85,3 +86,7 @@ html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface)
   html.ui-theme-clean #mini-stage .mini-stick { background: var(--clean-panel); border-color: var(--clean-line); }
   html.ui-theme-clean #mini-stage .mini-stick i, html.ui-theme-clean #mini-stage .mini-use { color: var(--clean-bg); background: var(--clean-fg); }
 }
+/* Board game cards show a small 3D picture of the board (2026-12-12;
+   made by scripts/make-minigame-thumbs.mjs) - same badge size as the rest. */
+.minigame-pic-badge { overflow: hidden; }
+.minigame-pic-badge .minigame-pic { width: 100%; height: 100%; object-fit: cover; display: block; }

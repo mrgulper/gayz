@@ -181,8 +181,10 @@ function chessPiece(type, m) {
   return g
 }
 
-// Frees a piece's shapes (materials are shared by the game).
-const freePiece = (o) => o.traverse((m) => m.geometry?.dispose())
+// Pieces are copies of one ready-made piece per kind (makeBoardGame's
+// `copyOf`): the copies share its shapes, so a new piece costs nearly
+// nothing and the game never stutters making one (2026-12-12). The shapes
+// are freed once, when the game closes.
 
 // --- the games ------------------------------------------------------------
 
@@ -218,6 +220,14 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     ctl: null,
   }
   const R = GAMES[id] // checkers / C4 / TTT rules (undefined for chess)
+  // One ready-made piece per kind; new pieces are copies sharing its shapes.
+  const made = new Map()
+  const copyOf = (kind, make) => {
+    if (!made.has(kind)) made.set(kind, make())
+    const o = made.get(kind).clone()
+    o.userData.kind = kind
+    return o
+  }
   const myTurn = () => !G.done && (id === 'chess' ? G.st.turn === 'w' : G.st.turn === 0)
   const busy = () => G.slides.length > 0 || !!G.bot
 
@@ -265,8 +275,10 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     if (G.me) {
       G.me.pos.set(homeMe.x, 0, homeMe.z)
       G.me.face = homeMe.face
+      G.me.halt()
       G.zed.pos.set(homeZed.x, 0, homeZed.z)
       G.zed.face = homeZed.face
+      G.zed.halt()
     }
     G.redraw()
     G.say()
@@ -317,7 +329,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     G.st = id === 'chess' ? chessPlay(G.st, mv) : R.play(G.st, mv)
     G.sel = -1
     sfx('thud')
-    G.redraw(before, placed ? null : mv)
+    G.redraw(before, mv, placed)
     if (!settle() && !myTurn()) G.botIn = BOT_WAIT_S
     G.say()
     return true
@@ -500,12 +512,15 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
       p.x = x + (dx / d) * r
       p.z = z + (dz / d) * r
     }
-    if (sq || id === 'ttt') {
-      // (Chess: a bit less than a piece's foot, so you can squeeze between them.)
-      const pr = id === 'chess' ? 0.72 : id === 'ck' ? 1.0 : 1.35
-      for (const i of G.pieceAt.keys()) keepOut(...spot(i), pr + WALK_R)
+    // Twice, so squeezing between two pieces settles instead of shaking.
+    for (let pass = 0; pass < 2; pass++) {
+      if (sq || id === 'ttt') {
+        // (Chess: a bit less than a piece's foot, so you can squeeze between them.)
+        const pr = id === 'chess' ? 0.72 : id === 'ck' ? 1.0 : 1.35
+        for (const i of G.pieceAt.keys()) keepOut(...spot(i), pr + WALK_R)
+      }
+      if (G.zed) keepOut(G.zed.pos.x, G.zed.pos.z, WALK_R * 2)
     }
-    if (G.zed) keepOut(G.zed.pos.x, G.zed.pos.z, WALK_R * 2)
     const lim = half + 9
     p.x = Math.max(-lim, Math.min(lim, p.x))
     p.z = Math.max(id === 'c4' ? 1.1 : -lim, Math.min(lim, p.z))
@@ -530,8 +545,19 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     G.slides = G.slides.filter((s) => s.t < 1)
     if (G.me && G.stage) {
       const [dx, dz] = G.ctl.dir(G.stage.yaw)
+      const p = G.me.pos
+      const x0 = p.x
+      const z0 = p.z
       G.me.update(dt, dx * WALK_SPEED, dz * WALK_SPEED)
-      bump(G.me.pos)
+      const x1 = p.x
+      const z1 = p.z
+      bump(p)
+      // Pushed back by a piece: drop the speed that went into it, so you
+      // slide along it softly instead of pushing and bouncing.
+      if (dt > 0 && (p.x !== x1 || p.z !== z1)) {
+        G.me.vx = (p.x - x0) / dt
+        G.me.vz = (p.z - z0) / dt
+      }
     }
     if (G.bot) botStep(dt)
     else {
@@ -559,8 +585,15 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
   const matB = id === 'chess' ? mat(0x2a2522, { roughness: 0.35 }) : id === 'ttt' ? mat(0x2f6fe0) : id === 'c4' ? mat(0xf5c518, { roughness: 0.4 }) : mat(0x1d1d1f, { roughness: 0.4 })
   const kingMat = mat(0xffd23f, { metalness: 0.6, roughness: 0.3 })
 
-  // A new piece for side 0 (you) / 1 (the zombie): X / O, a disc, a checker.
+  // A new piece for side 0 (you) / 1 (the zombie): X / O, a disc, a checker
+  // (a copy of the ready-made one).
   function newPiece(side, king = false) {
+    const kind = id === 'ttt' ? `t${side}` : id === 'c4' ? `d${side}` : `c${side}${king ? 'k' : ''}`
+    return copyOf(kind, () => newPieceShape(side, king))
+  }
+
+  // Makes the ready-made piece itself.
+  function newPieceShape(side, king = false) {
     if (id === 'ttt') {
       const p = new THREE.Group()
       if (side === 0) {
@@ -679,33 +712,49 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
   }
 
   // Put every piece where the state says. before/mv: the move just made,
-  // so the moved piece hops (or a disc drops) instead of jumping.
-  G.redraw = (before = null, mv = null) => {
+  // so the moved piece hops (or a disc drops) instead of jumping; placed =
+  // it was carried there (it's set down gently). Pieces that didn't change
+  // stay as they are - only the moved / new / taken ones change (2026-12-12).
+  G.redraw = (before = null, mv = null, placed = false) => {
     if (!G.stage) return
-    // Old pieces: stop hitting them, free their shapes. Carried ones too.
-    for (const o of G.pieces.children) {
-      G.stage.unpick(o)
-      freePiece(o)
-    }
-    G.pieces.clear()
-    for (const w of [G.me, G.zed]) {
-      if (!w) continue
-      for (const o of w.carry.children) freePiece(o)
-      w.carry.clear()
-    }
+    // Carried pieces go (the state puts them back where they belong).
+    for (const w of [G.me, G.zed]) w?.carry.clear()
     G.hold = null
-    G.pieceAt.clear()
     G.slides = []
+    const old = new Map(G.pieceAt)
+    G.pieceAt.clear()
+    // The piece for spot i (kept if it's the same kind and didn't move).
+    const put = (i, kind, make, x, y, z, fresh = false) => {
+      let p = old.get(i)
+      if (p && p.userData.kind === kind && !fresh) old.delete(i)
+      else {
+        p = make()
+        G.pieces.add(p)
+        if (sq) G.stage.pickable(p, i)
+      }
+      p.position.set(x, y, z)
+      G.pieceAt.set(i, p)
+      return p
+    }
+    const gentle = (p, h) => G.slides.push({ obj: p, from: new THREE.Vector3(p.position.x, p.position.y + h, p.position.z), to: p.position.clone(), t: 0, drop: true, dur: 0.18 })
+    const done = () => {
+      // Taken (or moved) pieces that are no longer on the board.
+      for (const p of old.values()) {
+        G.stage.unpick(p)
+        G.pieces.remove(p)
+      }
+    }
     if (id === 'ttt') {
+      const at = mv ? SQ.indexOf(mv) : -1
       G.st.b.forEach((v, i) => {
         if (v < 0) return
         const [x, z] = tttPos(i)
-        const p = newPiece(v)
-        p.position.set(x, 0, z)
-        G.pieces.add(p)
-        G.pieceAt.set(i, p)
-        if (mv && SQ.indexOf(mv) === i) G.slides.push({ obj: p, from: new THREE.Vector3(x, 5, z), to: p.position.clone(), t: 0, drop: true, dur: 0.3 })
+        const p = put(i, `t${v}`, () => newPiece(v), x, 0, z, i === at)
+        if (i !== at) return
+        if (placed) gentle(p, 1.4)
+        else G.slides.push({ obj: p, from: new THREE.Vector3(x, 5, z), to: p.position.clone(), t: 0, drop: true, dur: 0.3 })
       })
+      done()
       G.redrawTiles()
       return
     }
@@ -714,12 +763,11 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
         if (v < 0) return
         const r = Math.floor(i / C4.W)
         const c = i % C4.W
-        const d = newPiece(v)
-        d.position.set(c4X(c), c4Y(r), -0.11)
-        G.pieces.add(d)
-        G.pieceAt.set(i, d)
-        if (before && before.b[i] < 0) G.slides.push({ obj: d, from: new THREE.Vector3(c4X(c), wallTop + 1.5, -0.11), to: d.position.clone(), t: 0, drop: true, dur: 0.16 + 0.07 * r })
+        const fresh = !!before && before.b[i] < 0
+        const d = put(i, `d${v}`, () => newPiece(v), c4X(c), c4Y(r), -0.11, fresh)
+        if (fresh) G.slides.push({ obj: d, from: new THREE.Vector3(c4X(c), wallTop + 1.5, -0.11), to: d.position.clone(), t: 0, drop: true, dur: 0.16 + 0.07 * r })
       })
+      done()
       G.hover(G.hoverCol)
       return
     }
@@ -731,23 +779,30 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
       movedTo = id === 'chess' ? mv.to : SQ.indexOf(mv[mv.length - 1])
     }
     G.st.b.forEach((v, i) => {
-      let p
+      let kind
+      let make
       if (id === 'chess') {
         if (!v) return
-        p = chessPiece(v.toLowerCase(), white(v) ? matA : matB)
-        // Black's pieces face White (the knights look across the board).
-        p.rotation.y = white(v) ? 0 : Math.PI
+        kind = v
+        make = () => {
+          const p = copyOf(v, () => chessPiece(v.toLowerCase(), white(v) ? matA : matB))
+          // Black's pieces face White (the knights look across the board).
+          p.rotation.y = white(v) ? 0 : Math.PI
+          return p
+        }
       } else {
         const side = GAMES.ck.side(v)
         if (side < 0) return
-        p = newPiece(side, GAMES.ck.king(v))
+        const king = GAMES.ck.king(v)
+        kind = `c${side}${king ? 'k' : ''}`
+        make = () => copyOf(kind, () => newPieceShape(side, king))
       }
-      p.position.set(cellX(i), 0, cellZ(i))
-      G.stage.pickable(p, i)
-      G.pieces.add(p)
-      G.pieceAt.set(i, p)
-      if (i === movedTo && movedFrom >= 0) G.slides.push({ obj: p, from: new THREE.Vector3(cellX(movedFrom), 0, cellZ(movedFrom)), to: p.position.clone(), t: 0 })
+      const p = put(i, kind, make, cellX(i), 0, cellZ(i), i === movedTo)
+      if (i !== movedTo || movedFrom < 0) return
+      if (placed) gentle(p, 1.6)
+      else G.slides.push({ obj: p, from: new THREE.Vector3(cellX(movedFrom), 0, cellZ(movedFrom)), to: p.position.clone(), t: 0 })
     })
+    done()
     G.redrawTiles()
   }
 
@@ -797,6 +852,8 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
 
   G.dispose = () => {
     G.ctl?.dispose()
+    for (const o of made.values()) o.traverse((m) => m.geometry?.dispose())
+    made.clear()
     G.stage = null
   }
   return G

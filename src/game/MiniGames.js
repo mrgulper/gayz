@@ -63,7 +63,7 @@ export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]
 export function openMinigame(id) {
   if (!MINIGAMES.includes(id)) return null
   const g = ARCADE[id] ? ARCADE[id][0]() : makeBoardGame(id, { skinUrl: _game?.settings?.customSkinDataUrl || null })
-  openMiniStage(g, { onClose: () => showWins() })
+  openMiniStage(g, { onClose: () => showWins(), gfx: _game?.settings || null })
   return g
 }
 
