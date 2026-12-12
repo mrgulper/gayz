@@ -1,4 +1,4 @@
-// Peonzas (CampTops.js) + Granada cegadora (Flashbang.js), 2026-12-05.
+// Peonzas (CampTops.js; MiniTops.js since 2026-12-11) + Granada cegadora (Flashbang.js), 2026-12-05.
 export default {
   tpSign: "Peonzas",
   tpPrompt: "Pulsa {key:use} para jugar a las Peonzas (victorias: {n})",

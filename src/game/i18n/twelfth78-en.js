@@ -1,4 +1,4 @@
-// Jacks (CampJacks.js) and the Magic 8-Ball (MagicEightBall.js), 2026-12-05.
+// Jacks (CampJacks.js; MiniJacks.js since 2026-12-11) and the Magic 8-Ball (MagicEightBall.js), 2026-12-05.
 export default {
   jkSign: "Jacks",
   jkPrompt: "Press {key:use} to play Jacks (best: {n}/{m})",

@@ -1,4 +1,4 @@
-// Jacks (CampJacks.js) y la Bola 8 Mágica (MagicEightBall.js), 2026-12-05.
+// Jacks (CampJacks.js; MiniJacks.js since 2026-12-11) y la Bola 8 Mágica (MagicEightBall.js), 2026-12-05.
 export default {
   jkSign: "Matatenas",
   jkPrompt: "Pulsa {key:use} para jugar a las matatenas (récord: {n}/{m})",

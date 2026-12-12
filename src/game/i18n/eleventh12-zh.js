@@ -1,4 +1,4 @@
-// 陀螺 (CampTops.js) + 闪光弹 (Flashbang.js), 2026-12-05.
+// 陀螺 (CampTops.js; MiniTops.js since 2026-12-11) + 闪光弹 (Flashbang.js), 2026-12-05.
 export default {
   tpSign: "陀螺对战",
   tpPrompt: "按 {key:use} 玩陀螺对战（胜利：{n}）",

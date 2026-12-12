@@ -1,4 +1,4 @@
-// Marbles text (CampMarbles.js, 2026-12-04), merged over en.js.
+// Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over en.js.
 export default {
   mbSign: 'Marbles',
   mbPrompt: 'Press {key:use} to play marbles ({n} wins)',

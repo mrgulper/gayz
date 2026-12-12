@@ -47,16 +47,13 @@ import { CampCalendar } from './CampCalendar.js'
 import { CampTelescope } from './CampTelescope.js'
 import { CampForecast } from './CampForecast.js'
 import { CampFlowers } from './CampFlowers.js'
-import { CampMarbles } from './CampMarbles.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
 import { CampSeesaw } from './CampSeesaw.js'
 import { CampHopscotch } from './CampHopscotch.js'
-import { CampTops } from './CampTops.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
 import { CampJuggling } from './CampJuggling.js'
-import { CampJacks } from './CampJacks.js'
 import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
@@ -206,8 +203,6 @@ export class BuildCamp {
     this.weatherBoard = null
     this.flowers?.dispose()
     this.flowers = null
-    this.marbles?.dispose()
-    this.marbles = null
     this.tub?.dispose()
     this.tub = null
     this.hammock?.dispose()
@@ -216,16 +211,12 @@ export class BuildCamp {
     this.seesaw = null
     this.hopscotch?.dispose()
     this.hopscotch = null
-    this.tops?.dispose()
-    this.tops = null
     this.feeder?.dispose()
     this.feeder = null
     this.swing?.dispose()
     this.swing = null
     this.juggle?.dispose()
     this.juggle = null
-    this.jacks?.dispose()
-    this.jacks = null
     this.candy?.dispose()
     this.candy = null
     this.spiro?.dispose()
@@ -279,9 +270,7 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
-    // Jacks (CampJacks.js) - early, like its prompt (squeezed in near others).
-    if (this.jacks?.use()) return true
-    // Cotton Candy (CampCottonCandy.js) - early too, for the same reason.
+    // Cotton Candy (CampCottonCandy.js) - early, like its prompt (squeezed in near others).
     if (this.candy?.use()) return true
     // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
     if (this.spiro?.use()) return true
@@ -309,8 +298,6 @@ export class BuildCamp {
     if (this.weatherBoard?.use()) return true
     // The Flower Show planter (CampFlowers.js).
     if (this.flowers?.use()) return true
-    // The Marbles ring (CampMarbles.js).
-    if (this.marbles?.use()) return true
     // The Pet Bath tub (PetBath.js).
     if (this.tub?.use()) return true
     // The Hammock (CampHammock.js).
@@ -319,8 +306,6 @@ export class BuildCamp {
     if (this.seesaw?.use()) return true
     // Hopscotch (CampHopscotch.js).
     if (this.hopscotch?.use()) return true
-    // Spinning Tops (CampTops.js).
-    if (this.tops?.use()) return true
     // Bird Feeder (CampBirdFeeder.js).
     if (this.feeder?.use()) return true
     // Tire Swing (CampTireSwing.js).
@@ -451,10 +436,7 @@ export class BuildCamp {
       this.flowers.build(taken)
       if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
       // (The Air Hockey table left camp for the Minigames tab on 2026-12-11: MiniHockey.js.)
-      // The Marbles ring, on one free block (CampMarbles.js, 2026-12-04).
-      this.marbles = new CampMarbles(this)
-      this.marbles.build(taken)
-      if (this.marbles.spot) taken.push({ ...this.marbles.spot, wide: 1 })
+      // (The Marbles ring left camp for the Minigames tab on 2026-12-11: MiniMarbles.js.)
       // (The Horseshoes pit left camp for the Minigames tab on 2026-12-11: MiniShoes.js.)
       // (The High Striker left camp for the Minigames tab on 2026-12-11: MiniStriker.js.)
       // The Pet Bath tub, on one free block (PetBath.js, 2026-12-05).
@@ -473,10 +455,7 @@ export class BuildCamp {
       this.hopscotch = new CampHopscotch(this)
       this.hopscotch.build(taken)
       if (this.hopscotch.spot) taken.push({ ...this.hopscotch.spot, wide: this.hopscotch.wide })
-      // Spinning Tops, a little dish on one free block (CampTops.js, 2026-12-05).
-      this.tops = new CampTops(this)
-      this.tops.build(taken)
-      if (this.tops.spot) taken.push({ ...this.tops.spot, wide: 1 })
+      // (Spinning Tops left camp for the Minigames tab on 2026-12-11: MiniTops.js.)
       // (Wobble Tower left camp for the Minigames tab on 2026-12-11: MiniWobble.js.)
       // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
       this.feeder = new CampBirdFeeder(this)
@@ -490,10 +469,7 @@ export class BuildCamp {
       this.juggle = new CampJuggling(this)
       this.juggle.build(taken)
       if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
-      // The Jacks rug, on one free block (CampJacks.js, 2026-12-05).
-      this.jacks = new CampJacks(this)
-      this.jacks.build(taken)
-      if (this.jacks.spot) taken.push({ ...this.jacks.spot, wide: 1 })
+      // (The Jacks rug left camp for the Minigames tab on 2026-12-11: MiniJacks.js.)
       // The Cotton Candy cart, squeezed in on one free block (CampCottonCandy.js, 2026-12-06).
       this.candy = new CampCottonCandy(this)
       this.candy.build(taken)
@@ -538,16 +514,13 @@ export class BuildCamp {
     this.telescope?.update(dt)
     this.weatherBoard?.update(dt)
     this.flowers?.update(dt)
-    this.marbles?.update(dt)
     this.tub?.update(dt)
     this.hammock?.update(dt)
     this.seesaw?.update(dt)
     this.hopscotch?.update(dt)
-    this.tops?.update(dt)
     this.feeder?.update(dt)
     this.swing?.update(dt)
     this.juggle?.update(dt)
-    this.jacks?.update(dt)
     this.candy?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
@@ -583,19 +556,8 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // Jacks: its own prompt (with your best). Checked early: the rug was
-    // squeezed in near other stations, so its prompt and Use must agree
-    // (use() checks it early too).
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.jacks?.near()) {
-      const key = `jk${this.jacks.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.jacks.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Cotton Candy: its own prompt (with your best), early like Jacks'.
+    // Cotton Candy: its own prompt (with your best). Checked early: it was
+    // squeezed in near other stations, so its prompt and Use must agree.
     if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.candy?.near()) {
       const key = `cc${this.candy.prompt()}`
       if (this._prompt && this._promptFor !== key) {
@@ -665,16 +627,6 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // The Marbles ring: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.marbles?.near()) {
-      const key = `marbles${this.marbles.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.marbles.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
     // The Hammock: its own prompt (lying in it: how to get up).
     if (!this.s.shop?.panelOpen && this.hammock?.near()) {
       const key = `hmk${this.hammock.prompt()}`
@@ -721,16 +673,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.feeder.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Spinning Tops: its own prompt (with your wins).
-    if (!this.s.shop?.panelOpen && this.tops?.near()) {
-      const key = `tp${this.tops.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.tops.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

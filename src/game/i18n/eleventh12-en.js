@@ -1,4 +1,4 @@
-// Spinning Tops (CampTops.js) + Flashbang (Flashbang.js), 2026-12-05.
+// Spinning Tops (CampTops.js; MiniTops.js since 2026-12-11) + Flashbang (Flashbang.js), 2026-12-05.
 export default {
   tpSign: "Spinning Tops",
   tpPrompt: "Press {key:use} to play Spinning Tops (wins: {n})",

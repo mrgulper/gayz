@@ -1,4 +1,4 @@
-// लट्टू (CampTops.js) + फ्लैशबैंग (Flashbang.js), 2026-12-05.
+// लट्टू (CampTops.js; MiniTops.js since 2026-12-11) + फ्लैशबैंग (Flashbang.js), 2026-12-05.
 export default {
   tpSign: "लट्टू की लड़ाई",
   tpPrompt: "लट्टू खेलने के लिए {key:use} दबाएँ (जीत: {n})",

@@ -68,4 +68,12 @@ export default {
   mgWbtHelp: "Toca un bloque para elegirlo, tócalo otra vez (o Espacio) para sacarlo · Arrastra para girar · Rueda o pellizca para acercar",
   mgWbtWin: "¡{name} tiró la torre - ganas tú!",
   mgWbtWob: "Tambaleo {n}%",
+  mgToys: "Clásicos del patio",
+  mgMbHelp: "Pulsa en la línea del círculo para mover tu canica blanca, arrastra hacia atrás y suelta para lanzarla (o A/D, W/S y mantén Espacio) · Arrastra en otro sitio para girar",
+  mgJkHelp: "Bota la pelota (toca la alfombra o Espacio), toca las tabas para cogerlas y luego toca la pelota tras un bote · Arrastra para girar",
+  mgJkWin: "¡Hasta las seis - ganas!",
+  mgJkDone: "Superaste {n} de {m} niveles.",
+  mgJkCard: "Mejor: {n}/{m} niveles",
+  mgTpHelp: "Toca (o Espacio) con la marca en lo verde para tirar del cordel, luego toca para Embestir · Arrastra para girar · Rueda o pellizca para acercar",
+  mgTpWin: "¡Tu peonza giró más tiempo - ganas!",
 }
