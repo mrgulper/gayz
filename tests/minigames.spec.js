@@ -973,6 +973,113 @@ test('First-person minigames: Bubble Wrap and Yo-Yo show your hands and move the
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+test('First-person minigames: Hopscotch, Seesaw, Tire Swing and Ice Runner in your own eyes', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Hopscotch: the stone in your right hand; out wide while hopping; at
+    // the top your head turns round; your eyes hop with you.
+    const H = game.miniGames.open('hop')
+    const HH = await ready(H)
+    H.update(0.016)
+    out.hopFp = !!H.stage.fp && !!HH?.ready && !H.me.body
+    out.hopStone = !!HH.arms.R.held
+    H.S.meter = 0.5 / H.lib.SQUARES
+    H.tap()
+    for (let i = 0; i < 20; i++) H.update(0.016)
+    out.hopTossed = !HH.arms.R.held && HH.arms.R.want.x > 0.85 && HH.arms.L.want.x < -0.85
+    for (const n of [2, 3, 4, 5, 6, 7, 8]) {
+      H.hop(n)
+      H.S.wait = 0
+      for (let i = 0; i < 15; i++) H.update(0.016)
+    }
+    H.phase = 'test' // (no wobbling off while we look)
+    for (let i = 0; i < 40; i++) H.update(0.02)
+    out.hopTurned = Math.abs(H.head().yaw - Math.PI) < 0.2
+    const e = H.eye()
+    const top = H.lib.squareAt3(8)
+    out.hopEye = Math.hypot(e.x - top.x, e.z - top.z) < 0.1 && e.y > 1.6
+    // Seesaw: both hands on the handle; a jump throws them out; your head
+    // tips up after a flying doll; a tap ahead of you still jumps.
+    const S = game.miniGames.open('seesaw')
+    const HS = await ready(S)
+    S.update(0.016)
+    out.ssFp = !!S.stage.fp && !!HS?.ready && !S.me.body
+    out.ssGrip = HS.arms.L.want.push === 0.25 && HS.arms.R.want.push === 0.25 && HS.arms.L.want.y >= -0.62
+    const st = S.stage
+    const rc = st.canvas.getBoundingClientRect()
+    out.ssTapAhead = st.hit(rc.left + rc.width / 2, rc.top + rc.height * 0.3) === 'tap'
+    S.tap()
+    S.update(0.05)
+    out.ssJump = HS.arms.R.want.x > 0.85
+    S.phase = 'test'
+    Object.assign(S.S.doll, { air: true, h: 12, v: 0 })
+    for (let i = 0; i < 60; i++) S.update(0.03)
+    out.ssLookUp = S.head().pitch > 0.8
+    // Tire Swing: your eyes ride the tire; your head tips with the swing;
+    // let go = arms out; a tap ahead still pumps.
+    const T = game.miniGames.open('tireswing')
+    const HT = await ready(T)
+    T.update(0.016)
+    out.tsFp = !!T.stage.fp && !!HT?.ready && !T.me.body
+    const tst = T.stage
+    const trc = tst.canvas.getBoundingClientRect()
+    out.tsTapAhead = tst.hit(trc.left + trc.width / 2, trc.top + trc.height * 0.4) === 'tap'
+    T.sw.amp = 0.9
+    let tipUp = false
+    let rode = false
+    for (let i = 0; i < 300; i++) {
+      T.update(0.01)
+      if (T.head().pitch > 0.2) tipUp = true
+      if (Math.abs(T.eye().x) > 1) rode = true
+    }
+    out.tsTip = tipUp && rode
+    out.tsHold = HT.arms.L.want.y <= -0.5 && HT.arms.R.want.y <= -0.5
+    T.letGo()
+    T.update(0.016)
+    out.tsLetGo = T.phase === 'fly' && HT.arms.R.want.x > 0.85
+    // Ice Runner: eyes follow you; Run arms pump; Race skates the way you look.
+    const I = game.miniGames.open('ice')
+    const HI = await ready(I)
+    out.irFp = !!I.stage.fp?.free && !!HI?.ready && !I.me.body
+    I.start()
+    for (let i = 0; i < 64; i++) I.update(0.05)
+    out.irEye = Math.abs(I.eye().z - I.me.pos.z) < 1e-6 && I.eye().y > 1.6
+    const y0 = HI.arms.L.want.y
+    I.update(0.15)
+    out.irPump = Math.abs(HI.arms.L.want.y - y0) > 0.005
+    I.jump()
+    I.update(0.05)
+    out.irJumpArms = HI.arms.R.want.x === 0.8
+    I.setMode('race')
+    I.start()
+    for (let i = 0; i < 64; i++) I.update(0.05)
+    I.stage.yaw = -Math.PI / 2 // look right (+x)
+    const x0 = I.me.pos.x
+    const z0 = I.me.pos.z
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyW' }))
+    for (let i = 0; i < 10; i++) I.update(0.05)
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyW' }))
+    out.irLookSkate = I.me.pos.x - x0 > 1 && Math.abs(I.me.pos.z - z0) < 0.3
+    I.pushCd = 0
+    I.push()
+    I.update(0.016)
+    out.irPushArms = HI.arms.L.want.push === 0.8
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

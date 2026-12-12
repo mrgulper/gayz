@@ -18,6 +18,10 @@
 //   stars are kept on this device in SEESAW_KEY (the camp seesaw's key, so
 //   old progress carries over; best in tenths of a block). Untrusted when
 //   read.
+// First person (2026-12-12, first person batch 11): you see through your
+// own eyes from your end of the plank. Both hands hold your handle; a jump
+// lets go and throws them out wide. Your head follows the doll up
+// (game.head) and the timing ring hangs in front of you.
 // The rules are pure (`newSeesaw`, `jump`, `stepSeesaw`). Every number is a
 // guess.
 import * as THREE from 'three'
@@ -45,6 +49,7 @@ const TIP = Math.asin(PIV_H / HALF) // how far it tips (one end on the grass)
 const END = HALF - 0.6 // where you / the doll sit, from the middle
 const HOP = 1.3 // how high you jump
 const POLE_X = HALF + 2.2 // the height pole beside the doll
+const EYE = 1.75 // your eyes, over your feet (you're 2 tall)
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
 
@@ -158,7 +163,9 @@ export function makeSeesaw({ skinUrl = null } = {}) {
     id: 'seesaw',
     title: t('mgSsTitle'),
     help: t('mgSsHelp'),
-    view: { yaw: 0.3, pitch: 0.16, dist: 21, y: 3, noTable: true, shadow: 11 },
+    // First person: on your end, looking along the plank at the doll.
+    // (Eye spot is a guess.)
+    view: { noTable: true, shadow: 11, fp: { eye: [-END, PIV_H + 1.5 + EYE, 0], at: [END, PIV_H + 1.2, 0], fov: 70, turn: 0.6 } },
     lib: { SEESAW_KEY, GRAV, JUMP_S, GOOD_WIN, BASE_V, PUMP, STREAK_MAX, JUMPS, STAR_H, peakOf, launchV, newSeesaw, jump, stepSeesaw, timeToLand, loadSeesaw },
     stage: null,
     t: 0,
@@ -177,6 +184,9 @@ export function makeSeesaw({ skinUrl = null } = {}) {
   let ring = null
   let pop = null
   let camY = 3
+  let lookUp = 0 // first person: how far your head tips up after the doll
+  const grips = [] // your handle (first person: your hands hold it)
+  const gripPt = new THREE.Vector3()
   const buttons = () => {
     if (!G.stage) return
     const label = G.phase === 'done' ? t('mgSsAgain') : t('mgSsJump')
@@ -232,6 +242,7 @@ export function makeSeesaw({ skinUrl = null } = {}) {
   }
   G.again = () => {
     Object.assign(G, { S: newSeesaw(), phase: 'play', tiltTo: 1, pop: null, stars: 0, result: null, line: t('mgSsTip') })
+    G.stage?.resetLook?.()
     buttons()
     return true
   }
@@ -290,6 +301,7 @@ export function makeSeesaw({ skinUrl = null } = {}) {
       const grip = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 0.7), steel))
       grip.position.set(sx * (END - 0.9), 0.92, 0)
       plank.add(seat, post, grip)
+      if (sx < 0) grips.push(grip)
     }
     // The stuffed zombie doll.
     doll = new THREE.Group()
@@ -312,34 +324,53 @@ export function makeSeesaw({ skinUrl = null } = {}) {
     doll.rotation.y = -Math.PI / 2 // looking at you along the plank
     stage.root.add(doll)
     // The height pole beside the doll: a mark every 2 blocks, the gold star line.
+    // (First person: off to the left, so it isn't hidden behind the doll;
+    // the star line reaches across the doll's flight.)
+    const fp = !!stage.fp
+    const PZ = fp ? -2.4 : 0
     const pole = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.22, 24, 0.22), mat(0xf4f1ea)))
-    pole.position.set(POLE_X, 12, 0)
+    pole.position.set(POLE_X, 12, PZ)
     stage.root.add(pole)
     const white = new THREE.MeshBasicMaterial({ color: 0xffffff })
     for (let b = 2; b <= 22; b += 2) {
       const y = upSeat.y + b
       const tick = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.08, 0.08), white)
-      tick.position.set(POLE_X, y, 0.15)
+      tick.position.set(POLE_X, y, PZ + 0.15)
+      if (fp) tick.rotation.y = Math.PI / 2
       const num = textSprite(String(b), { w: 128, h: 96, size: 64, back: null, scale: 1.1 })
-      num.position.set(POLE_X + 1.1, y, 0.15)
+      if (fp) num.position.set(POLE_X, y, PZ - 1)
+      else num.position.set(POLE_X + 1.1, y, 0.15)
       stage.root.add(tick, num)
     }
     const starLine = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.12, 0.12), new THREE.MeshBasicMaterial({ color: 0xffd23f }))
-    starLine.position.set(POLE_X - 1.2, upSeat.y + STAR_H, 0.15)
     const star = textSprite('★', { w: 128, h: 128, size: 96, color: '#ffd23f', back: null, scale: 1.3 })
-    star.position.set(POLE_X - 3.4, upSeat.y + STAR_H, 0.15)
+    if (fp) {
+      starLine.rotation.y = Math.PI / 2
+      starLine.position.set(POLE_X - 1, upSeat.y + STAR_H, PZ + 1.8)
+      star.position.set(POLE_X, upSeat.y + STAR_H + 1, PZ)
+    } else {
+      starLine.position.set(POLE_X - 1.2, upSeat.y + STAR_H, 0.15)
+      star.position.set(POLE_X - 3.4, upSeat.y + STAR_H, 0.15)
+    }
     stage.root.add(starLine, star)
     // The timing ring round you (green = jump now).
     ring = new THREE.Mesh(new THREE.TorusGeometry(1, 0.06, 8, 40), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8 }))
     ring.visible = false
     stage.root.add(ring)
     // You.
-    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: -END, z: 0, face: Math.PI / 2 })
+    // (First person: you're not drawn - your arms are the stage's hands.)
+    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: -END, z: 0, face: Math.PI / 2 }, { noBody: !!stage.fp })
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 5 })
     stage.root.add(pop)
     // A tap anywhere over the park (not a drag) = a jump.
     const tapPad = new THREE.Mesh(new THREE.BoxGeometry(30, 30, 0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
     tapPad.position.set(0, 8, 2)
+    if (stage.fp) {
+      // First person: a wall far ahead of you (you look along the plank).
+      tapPad.scale.set(2, 2, 1)
+      tapPad.rotation.y = Math.PI / 2
+      tapPad.position.set(14, 10, 0)
+    }
     stage.pickable(tapPad, 'tap')
     stage.root.add(tapPad)
     buttons()
@@ -351,6 +382,12 @@ export function makeSeesaw({ skinUrl = null } = {}) {
 
   // The camera rises with the doll.
   G.focus = () => ({ x: 1, y: camY, z: 0 })
+  // First person: your eyes over your feet; your head tips up after the doll.
+  G.eye = () => {
+    const p = G.me?.pos
+    return p ? { x: p.x, y: p.y + EYE, z: p.z } : null
+  }
+  G.head = () => ({ yaw: 0, pitch: lookUp })
 
   const green = new THREE.Color(0x2fae4a)
   const whiteC = new THREE.Color(0xffffff)
@@ -392,6 +429,13 @@ export function makeSeesaw({ skinUrl = null } = {}) {
     // The camera follows the doll up (and drifts back down).
     const want = d.air ? 3 + Math.max(0, d.h - 3) * 0.85 : 3
     camY += (want - camY) * Math.min(1, dt * 6)
+    // First person: your head follows the doll up.
+    if (G.stage.fp && G.me) {
+      const ey = G.me.pos.y + EYE
+      const dy = (d.air ? upSeat.y + d.h + 0.5 : PIV_H + 1.2) - ey
+      const want = Math.max(0, Math.atan2(dy, upSeat.x - G.me.pos.x) - G.stage._pitch0)
+      lookUp += (want - lookUp) * Math.min(1, dt * 6)
+    }
     // The timing ring: closes in on you as the doll comes down.
     const tl = d.air ? timeToLand(d) : 9
     ring.visible = G.phase === 'play' && S.me < 0 && d.air && tl < JUMP_S + 0.5
@@ -399,6 +443,12 @@ export function makeSeesaw({ skinUrl = null } = {}) {
       const r = 0.9 + Math.max(0, tl - JUMP_S) * 4
       ring.scale.setScalar(r)
       ring.position.set(mine.x, mine.y + 1, 0.2)
+      if (G.stage.fp) {
+        // First person: it hangs in front of your eyes, facing you.
+        ring.scale.setScalar(r * 0.35)
+        G.stage.ahead(4, -0.6, ring.position)
+        ring.lookAt(G.stage.camera.position)
+      }
       ring.material.color.copy(Math.abs(tl - JUMP_S) <= GOOD_WIN ? green : whiteC)
     }
     // The word that pops up, over the doll's end.
@@ -406,11 +456,33 @@ export function makeSeesaw({ skinUrl = null } = {}) {
       const a = G.t - G.pop.at
       pop.visible = true
       pop.setText(G.pop.text, G.pop.bad ? '#ff7b6b' : G.pop.star ? '#ffd23f' : '#ffffff')
-      pop.position.set(0, camY + 3 + a * 0.6, 1)
+      if (G.stage.fp) G.stage.ahead(9, 1.8 + a * 0.5, pop.position)
+      else pop.position.set(0, camY + 3 + a * 0.6, 1)
       pop.material.opacity = Math.min(1, (1.2 - a) * 2)
     } else pop.visible = false
+    moveHands(dt)
     const board = t('mgSsBoard', { i: Math.min(S.jumps, JUMPS), n: JUMPS, b: blocks(S.best), r: S.streak, s: G.stars })
     G.stage.note(`${board}  ·  ${G.line}`)
+  }
+
+  // Your arms: both hands on your handle; out wide while you're in the air.
+  function moveHands() {
+    const H = G.stage?.hands
+    if (!H) return
+    if (G.S.me >= 0) {
+      const up = Math.sin(Math.PI * Math.min(1, G.S.me / JUMP_S))
+      H.set('L', { x: -0.9, y: -0.5 + up * 0.25, push: 0 })
+      H.set('R', { x: 0.9, y: -0.5 + up * 0.25, push: 0 })
+      return
+    }
+    const g = grips[0]
+    if (!g) return
+    for (const [side, z] of [['L', -0.25], ['R', 0.25]]) {
+      g.localToWorld(gripPt.set(0, 0, z))
+      H.aim(side, gripPt, G.stage.camera, 0.9)
+      // (Kept above the note line at the bottom, reaching down to the handle.)
+      H.set(side, { y: Math.max(H.arms[side].want.y, -0.62), push: 0.25 })
+    }
   }
 
   G.key = (e, down) => {

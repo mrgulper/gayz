@@ -270,6 +270,9 @@ How it works:
   eyes. Drag turns your head a little (up to `turn`, default 0.5 rad; up/down
   0.7 of it), scroll / pinch narrows the view (fov x 0.55..1.25). Tall phones
   widen the view (`_fit`). Steer / pick / onPlane / hit work as before.
+  `game.head()` -> `{ yaw, pitch }` turns your head on top of `fp.at` and
+  the drag (batch 11); `stage.ahead(dist, up, out)` = a spot in front of
+  your eyes (floating words that stay in sight).
 - `MiniHands.js` (`stage.hands`): your two arms from your skin
   (`gfx.customSkinDataUrl` or the default), drawn in their own little scene
   after the game's, depth cleared, so they're always on top and never poke
@@ -383,4 +386,25 @@ Batches:
    over the top, out of view). Card pictures re-made from your eyes
    (VIEWS in make-minigame-thumbs.mjs are now eye + look-at spots). Eye
    spots are guesses, checked by eye once (all four).
-11. Hopscotch, Seesaw, Tire Swing, Ice Runner in first person.
+11. DONE 2026-12-12 - Hopscotch (the stone in your right hand until you
+   toss it, following the marker a little; it flies from by your hand;
+   arms out wide while hopping, shaking as you wobble; at the top square
+   your head turns round (`game.head`) to look back down; the bar's back
+   board is tappable too), Seesaw (both hands on your handle, kept above
+   the note line; a jump throws them out; your head follows the flying
+   doll up; the timing ring hangs in front of your eyes; the height pole
+   moved to z -2.4 so the doll never hides it, the star line reaches
+   across the doll's flight; the tap pad is a wall far ahead), Tire Swing
+   (your eyes ride the rope just above the tire - on the rope's line, so
+   the rope itself never shows; your head tips 0.6 of the swing; hands
+   low so they never hide the bale, pulled back on a pump; let go = arms
+   out and you look at where you'll land (a backwards jump just looks a
+   little down); over the bale your eyes stay above its top; the swing
+   meter stands ahead on the left; the tap pad is a wall far ahead), Ice
+   Runner (fp.free: Race / Rink drag looks all round and WASD / the stick
+   skate the way you look, Run keeps you looking ahead; Run arms pump, go
+   up on a jump; skating arms sway, thrust forward on a push, shake when
+   frozen; floating words in front of your eyes). Known: in Run the
+   chasing zombie is behind you, out of sight - the gap on the note line
+   is the warning. Eye spots are guesses, checked by eye once (all four).
+   **First-person plan finished: every minigame is first person.**

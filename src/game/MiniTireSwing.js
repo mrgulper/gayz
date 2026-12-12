@@ -18,6 +18,11 @@
 // - No coins (coins only exist inside a zombie run): your best and the
 //   games played are kept on this device in SWING_KEY (the camp swing's
 //   key, so old progress carries over). Untrusted when read.
+// First person (2026-12-12, first person batch 11): you see through your
+// own eyes, sitting on the tire. Your hands hold on low in front of you
+// (so they never hide the bale) and pull back on a pump; your head tips with the swing (game.head).
+// Let go and your arms fly out while you sail through the air looking at
+// where you'll land. The swing meter stands ahead on the left.
 // The rules are the old canvas ones in pixels (y down), shown at PX units
 // a pixel (`to3`). Every number is a guess.
 import * as THREE from 'three'
@@ -53,6 +58,10 @@ const W0 = (Math.PI * 2) / PERIOD
 const MAX_N = 99999
 const NEXT_S = 1.6 // pause after a landing
 const BALE_H = 0.9
+const SIT_EYE = 1.3 // your eyes over the tire, sitting on it
+const EYE = 1.75 // your eyes over your feet (you're 2 tall)
+const AMP_X = 7 // the swing meter (first person: ahead on your left)
+const AMP_Z = -3.2
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
@@ -162,7 +171,8 @@ export function makeTireSwing({ skinUrl = null } = {}) {
     id: 'tireswing',
     title: t('mgTswTitle'),
     help: t('mgTswHelp'),
-    view: { yaw: 0.55, pitch: 0.2, dist: 22, y: 3.4, noTable: true, shadow: 13 },
+    // First person: on the tire, looking out at the bale. (Eye spot is a guess.)
+    view: { noTable: true, shadow: 13, fp: { eye: [0, 3.3, 0], at: [8, 1.5, 0], fov: 72, turn: 0.6 } },
     lib: { SWING_KEY, PIVOT, ROPE, GROUND_Y, PX, START_AMP, MAX_AMP, PUMP_ADD, PUMP_MISS, BALE_MIN, BALE_MAX, BALE_HALF, BULL_R, NEAR_R, BULL_PTS, NEAR_PTS, BALE_PTS, JUMPS, GOOD_SCORE, PERIOD, newSwing, swingAngle, stepSwing, pumpQuality, pump, launchFrom, landX, scoreFor, newBale, to3, loadSwing },
     stage: null,
     t: 0,
@@ -186,6 +196,9 @@ export function makeTireSwing({ skinUrl = null } = {}) {
   let pop = null
   let ampBar = null
   const pv = to3(PIVOT.x, PIVOT.y)
+  const eyeAt = { x: 0, y: 3.3, z: 0 } // first person: where your eyes are this frame
+  let tip = 0 // first person: your head's tip (up +)
+  let pumpAt = -9
   const buttons = () => {
     if (!G.stage) return
     if (G.phase === 'done') return G.stage.buttons([{ label: t('mgTswAgain'), act: () => G.again(), on: true }])
@@ -212,6 +225,7 @@ export function makeTireSwing({ skinUrl = null } = {}) {
   G.pumpMe = () => {
     if (G.phase !== 'swing') return -1
     const q = pump(G.sw)
+    if (q >= 0) pumpAt = G.t
     if (q >= 0.3) sfx('whoosh')
     return q
   }
@@ -332,18 +346,26 @@ export function makeTireSwing({ skinUrl = null } = {}) {
     // The swing meter: a bar on a post beside the frame.
     const back = new THREE.Mesh(new THREE.BoxGeometry(0.3, 3, 0.3), mat(0x1c1c22))
     back.position.set(-2.6, 1.5, 1.2)
+    if (stage.fp) back.position.set(AMP_X, 1.5, AMP_Z)
     ampBar = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1, 0.34), new THREE.MeshBasicMaterial({ color: 0xffd23f }))
     stage.root.add(back, ampBar)
     // You, in a holder so you can swing with the rope and tumble in the air.
     rider = new THREE.Group()
     stage.root.add(rider)
-    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: 0, z: 0, face: Math.PI / 2 })
+    // (First person: you're not drawn - your arms are the stage's hands.)
+    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: 0, z: 0, face: Math.PI / 2 }, { noBody: !!stage.fp })
     rider.add(G.me.group)
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 5 })
     stage.root.add(pop)
     // A tap anywhere over the park (not a drag) = a pump.
     const tapPad = new THREE.Mesh(new THREE.BoxGeometry(40, 30, 0.1), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
     tapPad.position.set(4, 6, 3)
+    if (stage.fp) {
+      // First person: a wall far ahead of you (you look out at the bale).
+      tapPad.scale.set(1.6, 1.8, 1)
+      tapPad.rotation.y = Math.PI / 2
+      tapPad.position.set(16, 6, 0)
+    }
     stage.pickable(tapPad, 'tap')
     stage.root.add(tapPad)
     buttons()
@@ -372,7 +394,8 @@ export function makeTireSwing({ skinUrl = null } = {}) {
     const b3 = to3(G.bale, GROUND_Y)
     bale.position.set(b3.x, 0, 0)
     ampBar.scale.y = Math.max(0.02, clamp01(G.sw.amp / MAX_AMP) * 2.9)
-    ampBar.position.set(-2.6, 0.05 + ampBar.scale.y / 2, 1.22)
+    if (G.stage.fp) ampBar.position.set(AMP_X, 0.05 + ampBar.scale.y / 2, AMP_Z + 0.02)
+    else ampBar.position.set(-2.6, 0.05 + ampBar.scale.y / 2, 1.22)
     // You: sitting on the tire, flying, or landed.
     const me = G.me
     if (me) {
@@ -394,6 +417,8 @@ export function makeTireSwing({ skinUrl = null } = {}) {
         if (L) L.armR.rotation.x = L.armL.rotation.x = G.phase === 'landed' && onBale ? Math.PI * 0.9 : Math.PI * 0.6
       }
     }
+    eyeHead(dt, th)
+    moveHands()
     // The hay puff.
     const pa = G.puffAt != null ? G.t - G.puffAt : 9
     puff.visible = pa < 0.8 && !!G.fly
@@ -416,6 +441,66 @@ export function makeTireSwing({ skinUrl = null } = {}) {
     } else pop.visible = false
     const board = t('mgTswBoard', { i: Math.min(JUMPS, G.jump + (G.phase === 'done' ? 0 : 1)), n: JUMPS, p: G.points })
     G.stage.note(`${board}  ·  ${G.line}`)
+  }
+
+  // First person: your eyes, and your head's tip.
+  G.eye = () => eyeAt
+  G.head = () => ({ yaw: 0, pitch: tip })
+  function eyeHead(dt, th) {
+    if (!G.stage?.fp) return
+    let want = 0
+    if (G.phase === 'swing') {
+      // On the rope, a little above the tire: you tip with the swing.
+      const tp = launchFrom(G.sw)
+      const p = to3(tp.x, tp.y)
+      const len = Math.hypot(pv.x - p.x, pv.y - p.y) || 1
+      eyeAt.x = p.x + ((pv.x - p.x) / len) * SIT_EYE
+      eyeAt.y = p.y + ((pv.y - p.y) / len) * SIT_EYE
+      want = th * 0.6
+    } else if (G.fly) {
+      const p = to3(G.fly.x, G.fly.y)
+      if (G.phase === 'fly') {
+        eyeAt.x = p.x
+        eyeAt.y = p.y + 0.9
+        // Never inside the hay: over the bale your eyes stay above its top.
+        const bx = to3(G.bale, GROUND_Y).x
+        if (Math.abs(p.x - bx) < BALE_HALF * PX + 0.4) eyeAt.y = Math.max(eyeAt.y, BALE_H + 0.8)
+        // Looking at where you'll come down (a backwards jump: just a
+        // little down - you can't see behind you).
+        const l = to3(G.fly.land, GROUND_Y)
+        const ahead = l.x - eyeAt.x
+        want = ahead > 1 ? Math.max(-0.8, Math.atan2(l.y - eyeAt.y, ahead) * 0.7 - G.stage._pitch0) : -0.3
+      } else {
+        // Landed: up on the bale, or flat on the grass.
+        eyeAt.x = p.x
+        eyeAt.y = (G.fly.pts > 0 ? BALE_H + EYE : 0.5) + (G.me?.cheerT > 0 ? G.me.pos.y : 0)
+        want = G.fly.pts > 0 ? 0 : 0.15
+      }
+    }
+    eyeAt.z = 0
+    tip += (want - tip) * Math.min(1, dt * 8)
+  }
+  // Your arms: up on the rope (pulled back on a pump); out wide when you let go.
+  function moveHands() {
+    const H = G.stage?.hands
+    if (!H) return
+    if (G.phase === 'swing') {
+      const pull = G.t - pumpAt < 0.3
+      // (Low, so your arms never hide the bale.)
+      H.set('L', { x: -0.32, y: pull ? -0.5 : -0.62, push: pull ? 0 : 0.15 })
+      H.set('R', { x: 0.32, y: pull ? -0.5 : -0.62, push: pull ? 0 : 0.15 })
+    } else if (G.phase === 'fly') {
+      const f = Math.sin(G.t * 14) * 0.08
+      H.set('L', { x: -0.9, y: -0.15 + f, push: 0.2 })
+      H.set('R', { x: 0.9, y: -0.15 - f, push: 0.2 })
+    } else if (G.phase === 'landed' && G.fly?.pts > 0) {
+      // Arms up: you made it onto the bale.
+      H.set('L', { x: -0.5, y: 0.1, push: 0.3 })
+      H.set('R', { x: 0.5, y: 0.1, push: 0.3 })
+    } else {
+      H.rest('L')
+      H.rest('R')
+    }
   }
 
   G.key = (e, down) => {

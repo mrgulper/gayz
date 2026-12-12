@@ -39,7 +39,10 @@
 // narrowing the view. fp.free (the walk-in board games, 2026-12-12): drag
 // looks all the way round (up / down kept under ~70 degrees), and
 // game.eye() -> { x, y, z } moves your eyes every frame as you walk;
-// stage.lookYaw() says which way you look (0 = +z). Your two arms show at the bottom (MiniHands.js,
+// stage.lookYaw() says which way you look (0 = +z). game.head() ->
+// { yaw, pitch } (2026-12-12, first person batch 11) turns your head on
+// top of fp.at and your own drag: looking up at a flying doll, turning
+// round at the top of the hopscotch board. Your two arms show at the bottom (MiniHands.js,
 // your skin): the game moves them through stage.hands. Lights are made once, with the
 // scene, and never added or removed after.
 import * as THREE from 'three'
@@ -220,7 +223,13 @@ class MiniStage {
 
   // First person: which way you look (around the up axis, 0 = +z).
   lookYaw() {
-    return (this._yaw0 || 0) + this.yaw
+    return (this._yaw0 || 0) + (this.game.head?.()?.yaw || 0) + this.yaw
+  }
+
+  // First person: a spot `dist` in front of your eyes and `up` over the
+  // middle of the view (floating words that stay in sight as you look round).
+  ahead(dist, up = 0, out = new THREE.Vector3()) {
+    return out.set(0, up, -dist).applyMatrix4(this.camera.matrixWorld)
   }
 
   // First person: look straight ahead again (fp.at), like at the start.
@@ -345,8 +354,9 @@ class MiniStage {
     const fit = this._fit || 1
     cam.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * fit) * 180) / Math.PI
     cam.updateProjectionMatrix()
-    const yw = this._yaw0 + this.yaw
-    const pt = this._pitch0 + this.pitch
+    const hd = this.game.head?.()
+    const yw = this._yaw0 + (hd?.yaw || 0) + this.yaw
+    const pt = Math.max(-1.45, Math.min(1.45, this._pitch0 + (hd?.pitch || 0) + this.pitch))
     const cp = Math.cos(pt)
     cam.position.copy(this._eye)
     cam.lookAt(this._eye.x + Math.sin(yw) * cp, this._eye.y + Math.sin(pt), this._eye.z + Math.cos(yw) * cp)
