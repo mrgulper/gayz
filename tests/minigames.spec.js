@@ -474,6 +474,77 @@ test('First-person minigames: Claw Machine, Plinko and Coin Pusher show your han
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 3 (2026-12-12): Zombie Cards, Photo Jigsaw and
+// Sliding Puzzle - your right hand reaches to a tap and hovers over a
+// picked card / piece; left hand slaps on Fight / holds the tray.
+test('First-person minigames: Zombie Cards, Photo Jigsaw and Sliding Puzzle show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    const rest = (H, s) => Math.abs(H.arms[s].want.y - (-0.74)) < 0.01 && H.arms[s].want.push === 0
+    // Zombie Cards: tap a bot -> your hand reaches; in the duel a picked
+    // card has your hand over it; Fight -> your left hand slaps.
+    const Z = game.miniGames.open('cards')
+    const HZ = await ready(Z)
+    out.zcFp = !!Z.stage.fp && !!HZ?.ready
+    Z.auto()
+    Z.update(0.016)
+    out.zcRest = rest(HZ, 'R')
+    Z.pick({ bot: Z.lib.BOT_IDS[0] })
+    Z.update(0.016)
+    out.zcReach = Z.screen === 'duel' && HZ.arms.R.want.push > 0.3
+    for (let i = 0; i < 30; i++) Z.update(0.02)
+    out.zcBack = rest(HZ, 'R')
+    const h = Z.duel.me.hand.findIndex((id) => Z.lib.CARDS[id].cost <= Z.duel.me.energy)
+    Z.tapHand(h)
+    for (let i = 0; i < 30; i++) Z.update(0.02)
+    out.zcHover = Z.sel === h && HZ.arms.R.want.push > 0.05 && HZ.arms.R.want.push < 0.3 && !rest(HZ, 'R')
+    Z.fight()
+    Z.update(0.016)
+    out.zcSlap = HZ.arms.L.want.push > 0.3
+    for (let i = 0; i < 30; i++) Z.update(0.02)
+    out.zcSlapBack = rest(HZ, 'L')
+    // Photo Jigsaw: a picked piece has your hand over it.
+    const J = game.miniGames.open('jigsaw')
+    const HJ = await ready(J)
+    await J.start({ rows: 3, cols: 3 })
+    J.update(0.016)
+    const slot = J.puzzle.order.findIndex((p, i) => p !== i)
+    J.pick({ slot })
+    J.update(0.016)
+    out.jigReach = HJ.arms.R.want.push > 0.3
+    for (let i = 0; i < 30; i++) J.update(0.02)
+    out.jigHover = J.puzzle.sel === slot && HJ.arms.R.want.push > 0.05 && HJ.arms.R.want.push < 0.3
+    J.pick({ slot })
+    for (let i = 0; i < 30; i++) J.update(0.02)
+    out.jigRest = J.puzzle.sel === -1 && rest(HJ, 'R')
+    // Sliding Puzzle: sliding a tile pushes your right hand in; the left
+    // hand is on the tray, not resting.
+    const S = game.miniGames.open('slide')
+    const HS = await ready(S)
+    S.update(0.016)
+    out.slideLeft = !rest(HS, 'L')
+    out.slideRest = rest(HS, 'R')
+    let moved = 0
+    for (const d of ['up', 'down', 'left', 'right']) if (!moved) moved = S.keyDir(d)
+    S.update(0.016)
+    out.slidePush = moved > 0 && HS.arms.R.want.push > 0.3
+    for (let i = 0; i < 30; i++) S.update(0.02)
+    out.slideBack = rest(HS, 'R')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

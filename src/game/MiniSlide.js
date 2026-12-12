@@ -18,6 +18,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { makeTouch } from './MiniHands.js'
 
 export const SLIDE_KEY = 'gayz-slidepuzzle-v1'
 export const N = 3 // tiles a side
@@ -175,7 +176,9 @@ export function makeSlide(rand = Math.random) {
     id: 'slide',
     title: t('slpTitle'),
     help: t('mgSlideHelp'),
-    view: { yaw: 0, pitch: 1.0, dist: 9.5, y: 0 },
+    // First person (2026-12-12): you stand over the tray; your left hand
+    // steadies its corner, your right hand pushes the tile you slide.
+    view: { fp: { eye: [0, 5.6, 5.4], at: [0, 0, -0.3], fov: 54, turn: 0.45 } },
     lib: { SLIDE_KEY, N, GAP, SHUFFLE, solvedTiles, isSolved, gapCell, canSlide, slide, cellFor, newPuzzle, loadSlide },
     stage: null,
     P: newPuzzle(rand),
@@ -184,6 +187,8 @@ export function makeSlide(rand = Math.random) {
     line: '',
   }
   const tiles = [] // tiles[piece] = mesh
+  const tapR = makeTouch('R', { time: 0.3, push: 0.35 })
+  const corner = new THREE.Vector3(-(N * TILE) / 2 - 0.1, 0.4, (N * TILE) / 2 + 0.1) // the tray's front-left corner
   const snap = () => {
     G.pos = []
     G.P.tiles.forEach((p, i) => { G.pos[p] = { x: i % N, y: Math.floor(i / N) } })
@@ -205,8 +210,10 @@ export function makeSlide(rand = Math.random) {
   }
   // Slide the tile on this cell. -> tiles moved.
   G.tap = (cell) => {
+    const piece = G.P.tiles[cell]
     const moved = slide(G.P, cell)
     if (!moved) return 0
+    tapR.touchObj(tiles[piece]) // your hand pushes it
     sfx('click')
     if (G.P.done) solved()
     return moved
@@ -282,6 +289,12 @@ export function makeSlide(rand = Math.random) {
       // Solved: the missing piece drops in.
       m.visible = p !== GAP || G.P.done
       m.position.set((at.x - (N - 1) / 2) * TILE, 0.37, (at.y - (N - 1) / 2) * TILE)
+    }
+    // Your hands: the left one on the tray's corner, the right one pushes.
+    const hands = G.stage?.hands
+    if (hands) {
+      hands.aim('L', corner, G.stage.camera, 0.6)
+      if (!tapR.step(G.stage, dt)) hands.rest('R')
     }
     if (G.stage) {
       const moves = t('slpMoves', { n: G.P.moves })
