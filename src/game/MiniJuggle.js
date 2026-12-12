@@ -198,9 +198,13 @@ export const to3 = (x, y) => ({ x: (x - W / 2) * PX, y: BASE_Y + (FLOOR_Y - y) *
 export const toPx = (x, y) => ({ x: x / PX + W / 2, y: FLOOR_Y - (y - BASE_Y) / PX })
 
 export function makeJuggle(rand = Math.random) {
-  const G = { id: 'juggle', title: t('jgTitle'), help: t('mgJgHelp'), view: { yaw: 0, pitch: 0.18, dist: 25, y: 5.8 }, stage: null, t: 0, J: newJuggle(rand), phase: 'play', pop: null, result: null, line: '', rand, handUp: [0, 0] }
+  const G = { id: 'juggle', title: t('jgTitle'), help: t('mgJgHelp'), view: { fp: { eye: [0, 5.2, 13.5], at: [0, 5, 0], fov: 60, turn: 0.45 } }, stage: null, t: 0, J: newJuggle(rand), phase: 'play', pop: null, result: null, line: '', rand, handUp: [0, 0] }
   G.lib = { JUGGLE_KEY, W, ZONE_Y, FLOOR_Y, START_BALLS, MAX_BALLS, ADD_EVERY, LIVES, FUMBLE_S, GOOD_SCORE, HIT_R, PX, newJuggle, canToss, toss, tossLowest, tossAt, stepJuggle, simGame, loadJuggle, to3, toPx }
+  // First person (2026-12-12): you stand in front of the curtain. Each of
+  // your own hands waits under the lowest ball on its side that you can
+  // toss, and flicks up and in on a toss; a fumble drops both hands low.
   let balls3 = [] // one mesh per rules ball (made as balls join)
+  const ballAt = new THREE.Vector3()
   let ballGeo = null
   let hands = []
   let ringMat = null
@@ -390,8 +394,34 @@ export function makeJuggle(rand = Math.random) {
       if (m.ring.visible) m.ring.rotation.z = b.spin * 4 // stays flat to you
     }
     // Hands flick up after a toss and settle back.
-    for (let i = 0; i < hands.length; i++) {
+    const fp = G.stage.hands
+    for (let i = 0; i < 2; i++) {
       G.handUp[i] = Math.max(0, G.handUp[i] - dt * 5)
+      if (!fp) continue
+      const side = i ? 'R' : 'L'
+      if (G.phase !== 'play') {
+        fp.rest(side)
+        continue
+      }
+      // The lowest ball on this hand's side you can toss now.
+      let low = -1
+      for (let k = 0; k < J.balls.length; k++) {
+        const b = J.balls[k]
+        if (canToss(b) && (b.x < W / 2 ? 0 : 1) === i && (low < 0 || b.y > J.balls[low].y)) low = k
+      }
+      const sx = i ? 0.42 : -0.42
+      if (low >= 0 && balls3[low]) {
+        ballAt.copy(balls3[low].position)
+        ballAt.y -= BALL_R * PX * 1.5
+        fp.aim(side, ballAt, G.stage.camera, 0.55)
+      } else fp.set(side, { x: sx, y: -0.62 })
+      const up = Math.sin(G.handUp[i] * Math.PI)
+      if (up > 0) fp.set(side, { y: Math.min(0.2, fp.arms[side].want.y + up * 0.35) })
+      if (J.fumble > 0) fp.set(side, { y: -0.85 })
+      fp.set(side, { push: 0.15 + up * 0.45 })
+    }
+    for (let i = 0; i < hands.length; i++) {
+      hands[i].visible = !fp // first person: your own arms do it
       hands[i].position.y = hands[i].baseY + Math.sin(G.handUp[i] * Math.PI) * 0.5
       hands[i].material.color.setHex(J.fumble > 0 ? 0xe0a090 : 0xf0c9a0)
     }

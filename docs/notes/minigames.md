@@ -334,7 +334,17 @@ Batches:
    up past the far side of the bowl). Eye spots are guesses, checked by eye
    once (all three). Marbles: a full pull back drags below the screen's
    bottom edge - Space charging still works.
-7. Juggling, Cotton Candy, Spirograph
+7. DONE 2026-12-12 - Juggling (you face the curtain; each hand waits
+   under the lowest tossable ball on its side, flicks up and in on a toss,
+   drops low on a fumble; the old sphere hands are hidden in first person),
+   Cotton Candy (right hand holds the stick top and goes round the bowl
+   with it, pushes in while Spin is held; left hand on the bowl's front
+   rim; speed bar raised to RIM_Y + 3.4 so the cloud never hides it),
+   Spirograph (right hand follows the pen at 0.5 so the arm never covers
+   the drawing, reaches to a picked gear / pen / hole; left hand by the
+   paper's front-left corner). Eye spots are guesses, checked by eye once
+   (all three). Spirograph: the right arm half-covers the Custom hole's +
+   block (taps still reach it).
 8. Morse Radio, Harmonica, Bottle Flip
 9. Bubble Wrap, Yo-Yo
 10. Walk-in board games (Chess, Checkers, Connect Four, Tic-Tac-Toe): walk in
