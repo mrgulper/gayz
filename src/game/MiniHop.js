@@ -20,6 +20,10 @@
 //   done) and wins are kept on this device in HOP_KEY (the camp board's
 //   key, so old progress carries over); the card shows your best.
 //   Untrusted when read.
+// First person (2026-12-12, first person batch 11): you see through your
+// own eyes. The stone sits in your right hand until you toss it; while you
+// hop your arms go out for balance (and shake when you wobble); at the top
+// you turn round and look back down the board (game.head).
 // The rules are pure (`newHop`, `toss`, `hop`, `stepHop`). Every number is
 // a guess.
 import * as THREE from 'three'
@@ -27,6 +31,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
 import { makeWalker } from './MiniWalker.js'
+import { REST } from './MiniHands.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
 export const HOP_KEY = 'gayz-hopscotch-v1'
@@ -182,6 +187,7 @@ const HOP_T = 0.26 // s a hop takes in the air
 const BAR_W = 9
 const BAR_Z = -Z0 - 1.6 // just past the top squares
 export const START = { x: 0, z: Z0 + 1.3 } // where you stand off the board
+const EYE = 1.75 // your eyes, over your feet (you're 2 tall)
 
 // A square's middle in 3D (x, z).
 export function squareAt3(n) {
@@ -212,10 +218,17 @@ function chalkTile(n) {
 
 // skinUrl: your character's skin (Settings' skin; default skin if none).
 export function makeHop({ skinUrl = null } = {}) {
-  const G = { id: 'hop', title: t('hopTitle'), help: t('mgHopHelp'), view: { yaw: 0, pitch: 0.82, dist: 22, y: 0, noTable: true, shadow: 11 }, stage: null, t: 0, S: newHop(), phase: 'play', pop: null, flash: null, result: null, line: '', hopAt: 0 }
+  // First person: you stand off the board looking down it at the toss bar.
+  // (Eye spot is a guess.)
+  const view = { noTable: true, shadow: 11, fp: { eye: [START.x, EYE, START.z], at: [0, EYE - 3.1, START.z - 10], fov: 72, turn: 0.6 } }
+  const G = { id: 'hop', title: t('hopTitle'), help: t('mgHopHelp'), view, stage: null, t: 0, S: newHop(), phase: 'play', pop: null, flash: null, result: null, line: '', hopAt: 0 }
   G.lib = { HOP_KEY, SQUARES, LIVES, HOP_S, HINT_S, landOf, pathFor, newHop, toss, hop, stepHop, nextSquare, doneOf, loadHop, squareAt3 }
   const tiles = [] // [n] = mesh
   let stone = null
+  let handStone = null // the stone in your right hand (first person)
+  let headYaw = 0 // first person: 0 = looking up the board, PI = back down it
+  let tossAt = -9
+  const handPt = new THREE.Vector3()
   let marker = null
   let slots = []
   let pop = null
@@ -283,7 +296,12 @@ export function makeHop({ skinUrl = null } = {}) {
     const r = toss(S)
     if (!r) return false
     // The stone flies from your hand to where it landed (off the board: just past it).
-    fly.from = G.me ? { x: G.me.pos.x, z: G.me.pos.z } : { ...START }
+    // (First person: from by your right hand.)
+    if (G.stage?.fp) {
+      const h = G.stage.ahead(0.8, -0.4, handPt)
+      fly.from = { x: h.x + 0.3 * Math.cos(headYaw), z: h.z - 0.3 * Math.sin(headYaw) }
+      tossAt = G.t
+    } else fly.from = G.me ? { x: G.me.pos.x, z: G.me.pos.z } : { ...START }
     fly.to = r.sq ? squareAt3(r.sq) : { x: (S.meter - 0.5) * BAR_W, z: -Z0 - 0.6 }
     fly.f = 0
     fly.on = true
@@ -324,6 +342,7 @@ export function makeHop({ skinUrl = null } = {}) {
   }
   G.again = () => {
     Object.assign(G, { S: newHop(), phase: 'play', pop: null, flash: null, result: null, line: '', hopAt: 0 })
+    G.stage?.resetLook?.()
     fly.on = false
     hopTo(START, 0.3, 0.3)
     show()
@@ -403,6 +422,8 @@ export function makeHop({ skinUrl = null } = {}) {
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.4, 0.3), new THREE.MeshBasicMaterial({ color: 0xff6fb5 }))
     marker.position.set(0, 2.2, 0.25)
     bar.add(marker)
+    // (Tapping the bar tosses too: first person, you look right at it.)
+    stage.pickable(back, 'pad')
     bar.position.set(0, 0, BAR_Z)
     stage.root.add(bar)
     // The stone.
@@ -412,7 +433,13 @@ export function makeHop({ skinUrl = null } = {}) {
     stone.visible = false
     stage.root.add(stone)
     // You.
-    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: START.x, z: START.z, face: Math.PI })
+    // (First person: you're not drawn - your arms are the stage's hands.)
+    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: START.x, z: START.z, face: Math.PI }, { noBody: !!stage.fp })
+    if (stage.hands) {
+      handStone = new THREE.Mesh(new THREE.DodecahedronGeometry(0.05), mat(0x4b4e53, { roughness: 0.7 }))
+      handStone.scale.set(1.2, 0.5, 1)
+      handStone.position.y = -0.02
+    }
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 5 })
     stage.root.add(pop)
     show()
@@ -472,21 +499,59 @@ export function makeHop({ skinUrl = null } = {}) {
     marker.visible = S.phase === 'toss' && G.phase === 'play'
     marker.position.x = (S.meter - 0.5) * BAR_W
     for (let n = 1; n <= SQUARES; n++) slots[n].material.color.setHex(n === S.target && S.phase === 'toss' ? 0xd6a92a : 0x4a4d55)
-    // The big words.
+    // The big words (first person: in front of your eyes).
     if (G.pop && G.t - G.pop.at < 1.2) {
       pop.visible = true
       pop.setText(G.pop.text, G.pop.bad ? '#ff7b6b' : '#ffd23f')
-      pop.position.set(0, 4.5 + (G.t - G.pop.at) * 0.4, 1)
+      if (G.stage.fp) G.stage.ahead(9, 1.6 + (G.t - G.pop.at) * 0.4, pop.position)
+      else pop.position.set(0, 4.5 + (G.t - G.pop.at) * 0.4, 1)
     } else pop.visible = false
+    moveHands(dt)
     const parts = [t('hopBoard', { n: doneOf(S), max: SQUARES, l: Math.max(0, S.lives) })]
     if (G.line) parts.push(G.line)
     G.stage.note(parts.join('  ·  '))
+  }
+  // Your eyes (first person), over your feet - hops lift them.
+  G.eye = () => {
+    const p = G.me?.pos
+    return p ? { x: p.x, y: p.y + EYE, z: p.z } : null
+  }
+  // Your head: turned round on the way back down, a little shake when you wobble.
+  G.head = () => {
+    const S = G.S
+    const late = S.phase === 'hop' && S.at ? Math.max(0, S.wait - HINT_S) : 0
+    return { yaw: headYaw + Math.sin(G.t * 18) * late * 0.06, pitch: 0 }
+  }
+  // Your arms: the stone in your right hand to toss; out wide while hopping.
+  function moveHands(dt) {
+    const H = G.stage?.hands
+    if (!H) return
+    const S = G.S
+    // Turn round once you're on the top square (and back for the next toss).
+    const back = S.phase === 'hop' && S.i >= SQUARES - 1
+    headYaw += ((back ? Math.PI : 0) - headYaw) * (1 - Math.exp(-dt * 6))
+    const late = S.phase === 'hop' && S.at ? Math.max(0, S.wait - HINT_S) : 0
+    const shake = Math.sin(G.t * 22) * late * 0.12
+    if (S.phase === 'hop' && G.phase === 'play') {
+      H.hold('R', null)
+      H.set('L', { x: -0.92, y: -0.4 + shake, push: 0 })
+      H.set('R', { x: 0.92, y: -0.4 - shake, push: 0 })
+      return
+    }
+    H.rest('L')
+    const tossing = G.t - tossAt < 0.25
+    H.hold('R', S.phase === 'toss' && G.phase === 'play' && !tossing ? handStone : null)
+    if (tossing) H.set('R', { x: 0.4, y: -0.3, push: 0.8 })
+    else if (S.phase === 'toss' && G.phase === 'play') {
+      // Follows the toss marker a little (left end of the bar = hand to the left).
+      H.set('R', { x: REST.R.x - 0.25 + (S.meter - 0.5) * 0.3, y: -0.62, push: 0.1 })
+    } else H.rest('R')
   }
   G.dispose = () => {
     // (Everything still in the scene is freed by the stage.)
     G.stage = null
     G.me = null
-    stone = marker = pop = null
+    stone = marker = pop = handStone = null
     slots = []
   }
   return G

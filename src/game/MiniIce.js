@@ -26,11 +26,19 @@
 // No coins (coins only exist inside a zombie run). Kept on this device in
 // ICE_KEY ({ run, race (tenths of a second), rink, wins, played }),
 // untrusted when read, written once per round. Every number is a guess.
+// First person (2026-12-12, first person batch 11): you see through your
+// own eyes. Run: you look down the river, your arms pump as you run and go
+// up on a jump. Race / Rink: drag to look all the way round (MiniStage
+// fp.free) and WASD / the stick skate the way you look; your arms sway as
+// you skate and thrust forward on a push. Floating words stay in front of
+// you. (In Run the chasing zombie is behind you: the gap on the note line
+// is your warning.)
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
 import { makeWalker, makeWalkControls } from './MiniWalker.js'
+import { REST } from './MiniHands.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
 export const ICE_KEY = 'gayz-icerunner-v1'
@@ -73,6 +81,7 @@ export const HIT_LOSE = 2
 const MAX_N = 99999
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
 const ZOMBIE_SKIN = '/images/npc/zombie.png'
+const EYE = 1.75 // your eyes, over your feet (you're 2 tall)
 
 export function loadIce() {
   const out = { run: 0, race: 0, rink: 0, wins: 0, played: 0 }
@@ -177,7 +186,7 @@ function iceTexture(rep) {
 
 export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
   const G = {
-    id: 'ice', title: t('mgIrTitle'), help: t('mgIrHelpRun'), view: { yaw: 0, pitch: 0.36, dist: 11, noTable: true, shadow: 20 }, stage: null,
+    id: 'ice', title: t('mgIrTitle'), help: t('mgIrHelpRun'), view: { noTable: true, shadow: 20, fp: { eye: [0, EYE, 0], at: [0, EYE - 1.7, -10], fov: 74, free: true } }, stage: null,
     mode: 'run', phase: 'ready', t: 0, count: 0, ev: null, evDone: 0, lastEv: null, line: '', pop: null, best: loadIce(),
     // Run
     lane: 1, vy: 0, y: 0, dist: 0, bonus: 0, flakes: 0, spawnZ: 0, gap: 0,
@@ -196,6 +205,9 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
   let snow = null
   let banner = null
   let stickLane = 0 // the stick's last lane push (Run)
+  // The way the stick / WASD mean: the camera's "behind" angle (first
+  // person: the way you look, turned round).
+  const camYaw = () => (G.stage?.fp ? G.stage.lookYaw() + Math.PI : G.stage?.yaw || 0)
 
   // ---- pools: made once, put to use / put away (never added or removed)
   const take = (kind) => {
@@ -280,6 +292,7 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     }
     me.halt()
     G.stage.yaw = 0
+    G.stage.resetLook?.()
   }
   G.start = () => {
     reset()
@@ -512,7 +525,7 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     for (let k = 0; k < 10; k++) raceFlake(-30 - k * 26)
   }
   const pushDir = () => {
-    const d = C.dir(G.stage.yaw)
+    const d = C.dir(camYaw())
     if (Math.hypot(d[0], d[1]) > 0.1) return d
     const sp = Math.hypot(G.v.x, G.v.z)
     return sp > 0.5 ? [G.v.x / sp, G.v.z / sp] : G.mode === 'race' ? [0, -1] : [Math.sin(me.face), Math.cos(me.face)]
@@ -528,7 +541,7 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
   }
   const slip = () => G.ev?.id === 'slippery'
   const skateMe = (dt) => {
-    const dir = G.frozen > 0 ? [0, 0] : C.dir(G.stage.yaw)
+    const dir = G.frozen > 0 ? [0, 0] : C.dir(camYaw())
     skate(G.v, dir, dt, slip(), SKATE_MAX + (G.boost > 0 ? BOOST : 0) + (G.pushCd > PUSH_CD - 0.5 ? PUSH : 0))
     if (G.frozen > 0) {
       G.v.x = G.v.z = 0
@@ -537,6 +550,8 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     me.vx = G.v.x
     me.vz = G.v.z
     me.update(dt, G.v.x, G.v.z)
+    // First person: you face where you look (a push with no stick goes there).
+    if (G.stage.fp) me.face = G.stage.lookYaw()
   }
   const stepRace = (dt) => {
     skateMe(dt)
@@ -947,7 +962,8 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     snow.visible = false
     root.add(snow)
     // You, the zombie racer / chaser and the rink zombies.
-    me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: 0, z: 0, face: Math.PI })
+    // (First person: you're not drawn - your arms are the stage's hands.)
+    me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, { x: 0, z: 0, face: Math.PI }, { noBody: !!stage.fp })
     for (let i = 0; i < 4; i++) {
       const z = makeWalker(stage, ZOMBIE_SKIN, { x: 0, z: 0, face: Math.PI })
       z.group.visible = false
@@ -966,6 +982,7 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     G.step(dt)
     if (!G.stage) return
     if (G.mode === 'run') G.stage.yaw = 0
+    moveHands()
     // The sun (and its shadows) follow you.
     if (sun) {
       sun.position.set(me.pos.x + 8, 20, me.pos.z + 12)
@@ -995,9 +1012,55 @@ export function makeIce({ skinUrl = null, rand = Math.random } = {}) {
     banner.visible = !!text
     if (text) {
       banner.setText(text, color)
-      banner.position.set(me.pos.x, 3.4, me.pos.z - (G.mode === 'run' ? 3 : 0))
+      if (G.stage.fp) G.stage.ahead(7, 1.3, banner.position)
+      else banner.position.set(me.pos.x, 3.4, me.pos.z - (G.mode === 'run' ? 3 : 0))
     }
     G.stage.note(G.status())
+  }
+  // First person: your eyes, over your feet (a jump lifts them).
+  G.eye = () => (me ? { x: me.pos.x, y: me.pos.y + EYE, z: me.pos.z } : null)
+  // Your arms: pumping as you run, up on a jump; swaying as you skate,
+  // thrust forward on a push; up and shaking when frozen; up on a win.
+  function moveHands() {
+    const H = G.stage?.hands
+    if (!H || !me) return
+    if (me.cheerT > 0) {
+      H.set('L', { x: -0.5, y: 0.1, push: 0.3 })
+      H.set('R', { x: 0.5, y: 0.1, push: 0.3 })
+      return
+    }
+    if (G.phase !== 'go') {
+      H.rest('L')
+      H.rest('R')
+      return
+    }
+    if (G.mode === 'run') {
+      if (G.y > 0.01) {
+        H.set('L', { x: -0.8, y: -0.3, push: 0.1 })
+        H.set('R', { x: 0.8, y: -0.3, push: 0.1 })
+        return
+      }
+      const sw = Math.sin(G.t * runSpeed(G.t) * 0.9)
+      H.set('L', { x: REST.L.x + 0.1, y: REST.L.y + 0.1 + sw * 0.12, push: Math.max(0, sw) * 0.3 })
+      H.set('R', { x: REST.R.x - 0.1, y: REST.R.y + 0.1 - sw * 0.12, push: Math.max(0, -sw) * 0.3 })
+      return
+    }
+    if (G.frozen > 0) {
+      const f = Math.sin(G.t * 30) * 0.03
+      H.set('L', { x: -0.35 + f, y: -0.05, push: 0.2 })
+      H.set('R', { x: 0.35 - f, y: -0.05, push: 0.2 })
+      return
+    }
+    if (G.pushCd > PUSH_CD - 0.3) {
+      H.set('L', { x: -0.3, y: -0.45, push: 0.8 })
+      H.set('R', { x: 0.3, y: -0.45, push: 0.8 })
+      return
+    }
+    // Skating: the arms sway side to side with your stride.
+    const sp = Math.min(1, Math.hypot(G.v.x, G.v.z) / SKATE_MAX)
+    const sw = Math.sin(me.phase * 1.2) * sp
+    H.set('L', { x: REST.L.x + sw * 0.18, y: REST.L.y + 0.05 + Math.abs(sw) * 0.1, push: 0.1 })
+    H.set('R', { x: REST.R.x + sw * 0.18, y: REST.R.y + 0.05 + Math.abs(sw) * 0.1, push: 0.1 })
   }
   // The line under the bar.
   G.status = () => {
