@@ -1,4 +1,4 @@
-// 抛球杂耍 (CampJuggling.js) 和 高跷赛跑 (PartyStilts.js), 2026-12-05.
+// 抛球杂耍 (CampJuggling.js; MiniJuggle.js since 2026-12-12) 和 高跷赛跑 (PartyStilts.js), 2026-12-05.
 export default {
   jgSign: "抛球杂耍",
   jgPrompt: "按 {key:use} 玩抛球杂耍（最佳：{n}）",

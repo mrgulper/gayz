@@ -1,4 +1,4 @@
-// Juggling (CampJuggling.js) and Stilt Race (PartyStilts.js), 2026-12-05.
+// Juggling (CampJuggling.js; MiniJuggle.js since 2026-12-12) and Stilt Race (PartyStilts.js), 2026-12-05.
 export default {
   jgSign: "Juggling",
   jgPrompt: "Press {key:use} to juggle (best: {n})",

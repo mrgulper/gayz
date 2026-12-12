@@ -97,7 +97,21 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    11: `mbSign`, `mbPrompt`, `mbHelp`, `mbWinCoins`, `mbWinFree`, `jkSign`,
    `jkPrompt`, `jkHelp`, `jkWin`, `jkWinNoPay`, `jkDone`, `tpSign`,
    `tpPrompt`, `tpHelp`, `tpWin`, `tpWinNoPay`.
-8. Juggling, Hopscotch, Cotton Candy.
+8. DONE 2026-12-12 - Juggling, Hopscotch, Cotton Candy (own group
+   `#minigame-park-grid` "Park games"; MiniJuggle.js, MiniHop.js,
+   MiniCandy.js; CampJuggling.js, CampHopscotch.js, CampCottonCandy.js
+   deleted; old keys kept `gayz-juggle-v1` best, `gayz-hopscotch-v1`
+   best/wins, `gayz-cottoncandy-v1` best). No coins (old "coin" scores are
+   now just "great juggling" 30 tosses / "lovely cone" 30 g). Juggling: balls
+   on an upright plane z = 0 (`to3`/`toPx`), a press near a tossable ball
+   tosses it (`steer` + `onPlane`), elsewhere turns. Hopscotch: walk-in
+   look - your own character (MiniWalker `makeWalker`) hops square to square
+   on a pavement (`noTable`), toss bar at the far end. Cotton Candy: drag
+   round the bowl (`steer`, plane at the rim), or hold Spin - MiniStage
+   `buttons()` got `hold(down)` for hold-down buttons (`.mini-btn.hold`).
+   Unused now - tidy in 11: `jgSign`, `jgPrompt`, `jgHelp`, `jgWin`, `jgWinNoPay`, `jgDone`, `hopSign`,
+   `hopPrompt`, `hopHelp`, `hopWinCoins`, `ccSign`, `ccPrompt`, `ccHelp`,
+   `ccWin`, `ccWinNoPay`, `ccDone`. `.striker-canvas` CSS now only Seesaw.
 9. Spirograph, Morse Radio, Harmonica.
 10. Bottle Flip, Bubble Wrap, Yo-Yo.
 11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).

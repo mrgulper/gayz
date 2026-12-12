@@ -1,4 +1,4 @@
-// Malabares (CampJuggling.js) y Carrera de zancos (PartyStilts.js), 2026-12-05.
+// Malabares (CampJuggling.js; MiniJuggle.js since 2026-12-12) y Carrera de zancos (PartyStilts.js), 2026-12-05.
 export default {
   jgSign: "Malabares",
   jgPrompt: "Pulsa {key:use} para hacer malabares (récord: {n})",

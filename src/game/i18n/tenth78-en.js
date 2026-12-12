@@ -1,4 +1,4 @@
-// Hopscotch (CampHopscotch.js) + Paper Boat Race (PartyPaperBoat.js), 2026-12-05.
+// Hopscotch (CampHopscotch.js; MiniHop.js since 2026-12-12) + Paper Boat Race (PartyPaperBoat.js), 2026-12-05.
 export default {
   hopSign: "Hopscotch",
   hopPrompt: "Press {key:use} to play Hopscotch (best: {n}/8 squares)",

@@ -1,4 +1,4 @@
-// Bola de nieve (SnowGlobe.js) y Algodón de azúcar (CampCottonCandy.js), 2026-12-06.
+// Bola de nieve (SnowGlobe.js) y Algodón de azúcar (CampCottonCandy.js; MiniCandy.js since 2026-12-12), 2026-12-06.
 export default {
   invSnowGlobe: "Bola de nieve",
   invTipSnowGlobe: "Haz clic para agitarla y ver la nieve girar alrededor de una copia diminuta de tu campamento. Puedes dejarla como decoración.",

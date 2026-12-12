@@ -1,4 +1,4 @@
-// Snow Globe (SnowGlobe.js) and Cotton Candy (CampCottonCandy.js), 2026-12-06.
+// Snow Globe (SnowGlobe.js) and Cotton Candy (CampCottonCandy.js; MiniCandy.js since 2026-12-12), 2026-12-06.
 export default {
   invSnowGlobe: "Snow Globe",
   invTipSnowGlobe: "Click to shake it and watch the snow swirl round a tiny copy of your camp. You can set it down as decoration.",

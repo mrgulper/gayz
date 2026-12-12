@@ -1183,3 +1183,178 @@ test('Minigames playground classics: 3D Marbles, Jacks and Spinning Tops play an
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 8 (2026-12-12): Juggling, Hopscotch and Cotton Candy left camp for
+// the Minigames tab's Park games group (MiniJuggle.js, MiniHop.js,
+// MiniCandy.js). Same rules, no coins, old keys kept.
+test('Minigames park games: 3D Juggling, Hopscotch and Cotton Candy play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const KEYS = ['gayz-juggle-v1', 'gayz-hopscotch-v1', 'gayz-cottoncandy-v1']
+    for (const k of KEYS) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-park-grid [data-minigame]').length === 3
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.juggle && !camp?.hopscotch && !camp?.candy
+    const coins = game.buildMode?.survival?.coins
+
+    // --- Juggling ---
+    document.getElementById('minigame-juggle').click()
+    await wait(100)
+    const J0 = game.miniGames.stage().game
+    const L = J0.lib
+    out.jgOpen = J0.id === 'juggle' && !!document.querySelector('#mini-stage canvas')
+    const J = L.newJuggle()
+    out.jgStart = J.balls.length === L.START_BALLS && J.lives === L.LIVES
+    out.jgNoEarly = L.tossLowest(J) === null && J.fumble > 0
+    J.fumble = 0
+    for (let i = 0; i < 60 && !J.balls.some((b) => L.canToss(b)); i++) L.stepJuggle(J, 0.05)
+    const low = J.balls.find((b) => L.canToss(b))
+    out.jgTap = !!low && L.tossAt(J, low.x + 5, low.y) === low && low.vy < 0 && J.score === 1
+    const K = L.newJuggle()
+    for (let i = 0; i < L.ADD_EVERY * 10; i++) L.toss(K, K.balls[0])
+    out.jgMore = K.balls.length === L.MAX_BALLS
+    let good = 0
+    let sloppy = 0
+    for (let i = 0; i < 60; i++) {
+      if (L.simGame(60, 0.05) >= L.GOOD_SCORE) good++
+      if (L.simGame(60, 0.3) >= L.GOOD_SCORE) sloppy++
+    }
+    out.jgFair = good > 15 && good < 60 && sloppy < good
+    // 3D: px <-> the upright plane round-trip; a press on a tossable ball tosses it.
+    const q = L.toPx(L.to3(120, 300).x, L.to3(120, 300).y)
+    out.jgPlane = Math.abs(q.x - 120) < 0.01 && Math.abs(q.y - 300) < 0.01
+    for (let i = 0; i < 200 && !J0.J.balls.some((b) => L.canToss(b)); i++) J0.update(0.02)
+    const bi = J0.J.balls.findIndex((b) => L.canToss(b))
+    const st = game.miniGames.stage()
+    out.jgMeshes = st._picks.filter((o) => typeof o.userData.pick?.b === 'number').length >= L.START_BALLS
+    out.jgPick = bi >= 0 && J0.pick({ b: bi }) === true && J0.J.score === 1
+    for (let i = 0; i < 200 && !J0.J.balls.some((b) => L.canToss(b)); i++) J0.update(0.02)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    out.jgKey = J0.J.score === 2
+    // A good game: kept as best, "great juggling".
+    J0.J.score = L.GOOD_SCORE
+    J0.J.lives = 1
+    for (let i = 0; i < 2000 && J0.phase === 'play'; i++) J0.update(0.02)
+    let jv = L.loadJuggle()
+    out.jgWin = J0.result === 'win' && jv.best >= L.GOOD_SCORE && jv.games === 1
+    J0.press()
+    out.jgAgain = J0.phase === 'play' && J0.J.score === 0
+    J0.J.lives = 1
+    for (let i = 0; i < 2000 && J0.phase === 'play'; i++) J0.update(0.02)
+    jv = L.loadJuggle()
+    out.jgLose = J0.result === 'lose' && jv.games === 2 && jv.best >= L.GOOD_SCORE
+    localStorage.setItem(L.JUGGLE_KEY, '{"best":1e9,"day":5,"games":"x"}')
+    const jc = L.loadJuggle()
+    out.jgJunk = jc.best === 9999 && jc.day === '' && jc.games === 0
+    localStorage.setItem(L.JUGGLE_KEY, '{"best":42}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.jgCard = !document.getElementById('mini-stage') && /42/.test(document.getElementById('minigame-juggle-wins').textContent)
+
+    // --- Hopscotch ---
+    document.getElementById('minigame-hop').click()
+    await wait(100)
+    const H = game.miniGames.stage().game
+    const HL = H.lib
+    out.hopOpen = H.id === 'hop' && !!H.me
+    const at = (n) => (n - 0.5) / HL.SQUARES // the marker spot for square n
+    out.hopLand = HL.landOf(at(1)) === 1 && HL.landOf(at(8)) === 8 && HL.landOf(0.01) === 0 && HL.landOf(0.995) === 0
+    out.hopPath = JSON.stringify(HL.pathFor(3)) === JSON.stringify([1, 2, 4, 5, 6, 7, 8, 7, 6, 5, 4, 2, 1])
+    const S = HL.newHop()
+    out.hopMissToss = HL.toss(S, at(2)).ok === false && S.lives === HL.LIVES - 1
+    out.hopGoodToss = HL.toss(S, at(1)).ok === true && S.phase === 'hop' && HL.nextSquare(S) === 2
+    out.hopStone = HL.hop(S, 1) === 'stone' && S.phase === 'toss'
+    const T = HL.newHop()
+    HL.toss(T, at(1))
+    HL.hop(T, 2)
+    out.hopSlow = HL.stepHop(T, HL.HOP_S + 0.1) === 'slow' && T.lives === HL.LIVES - 1
+    // 3D: 8 tappable squares; a tap tosses, square taps hop and move you.
+    const hs = game.miniGames.stage()
+    out.hopTiles = hs._picks.filter((o) => typeof o.userData.pick?.sq === 'number').length === HL.SQUARES
+    H.S.meter = at(1)
+    out.hopTapToss = H.pick('pad') === true && H.S.phase === 'hop' && H.S.stone === 1
+    out.hopTapHop = H.pick({ sq: 2 }) === true && H.S.at === 2
+    for (let i = 0; i < 20; i++) H.update(0.02)
+    const p2 = HL.squareAt3(2)
+    out.hopMoved = Math.hypot(H.me.pos.x - p2.x, H.me.pos.z - p2.z) < 0.05
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', key: '3' }))
+    out.hopKey = H.S.at === 3
+    // A win: on the last square, hop out and back.
+    H.S = HL.newHop()
+    H.S.target = HL.SQUARES
+    HL.toss(H.S, at(HL.SQUARES))
+    let res = null
+    for (const n of [...H.S.path]) res = H.hop(n)
+    let hv = HL.loadHop()
+    out.hopWin = res === 'win' && H.result === 'win' && hv.best === HL.SQUARES && hv.wins === 1
+    H.pick('pad')
+    out.hopAgain = H.phase === 'play' && H.S.target === 1
+    H.S.lives = 1
+    H.S.meter = at(5)
+    H.tap()
+    hv = HL.loadHop()
+    out.hopLose = H.result === 'lose' && hv.wins === 1 && hv.best === HL.SQUARES
+    localStorage.setItem(HL.HOP_KEY, '{"best":99,"wins":-3,"day":5}')
+    const hc = HL.loadHop()
+    out.hopJunk = hc.best === HL.SQUARES && hc.wins === 0 && hc.day === ''
+    localStorage.setItem(HL.HOP_KEY, '{"best":5}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.hopCard = /5\/8/.test(document.getElementById('minigame-hop-wins').textContent)
+
+    // --- Cotton Candy ---
+    document.getElementById('minigame-candy').click()
+    await wait(100)
+    const C0 = game.miniGames.stage().game
+    const CL = C0.lib
+    out.ccOpen = C0.id === 'candy'
+    out.ccGain = CL.gainAt(0.5) === 0 && CL.gainAt((CL.SWEET_LO + CL.SWEET_HI) / 2) === CL.GAIN && CL.gainAt(CL.FLY_W + 1) === 0
+    const D = CL.newCandy()
+    for (let i = 0; i < 10; i++) CL.dragBy(D, 0.15, 1 / 30)
+    out.ccDrag = CL.zoneOf(D.w) === 'good'
+    const F = CL.newCandy()
+    F.fluff = 20
+    F.w = CL.FLY_W + 2
+    F.held = true
+    out.ccFly = CL.stepCandy(F, 0.2) === 'fly' && F.fluff < 20
+    out.ccFair = CL.gramsOf(CL.simCandy(4.5, 0.5)) >= CL.GOAL && CL.gramsOf(CL.simCandy(1, 0.3)) < CL.GOAL
+    // The Spin button is a hold-down button; Space holds too.
+    const spin = document.querySelector('#mini-stage .mini-btn.hold')
+    spin.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))
+    out.ccHold = C0.C.held === true
+    spin.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+    out.ccLetGo = C0.C.held === false
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    for (let i = 0; i < 20; i++) C0.update(0.05)
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ' }))
+    out.ccSpins = C0.C.w > 3 && C0.C.held === false
+    // A good cone.
+    C0.C.fluff = 40
+    C0.C.w = 0
+    C0.C.left = 0.05
+    C0.update(0.1)
+    let cv = CL.loadCandy()
+    out.ccWin = C0.result === 'win' && cv.best === 40 && cv.games === 1
+    out.ccAgainBtn = !document.querySelector('#mini-stage .mini-btn.hold')
+    C0.hold(true)
+    out.ccAgain = C0.phase === 'play' && C0.C.fluff === 0
+    C0.hold(false)
+    C0.C.left = 0.05
+    C0.update(0.1)
+    cv = CL.loadCandy()
+    out.ccLose = C0.result === 'lose' && cv.games === 2 && cv.best === 40
+    localStorage.setItem(CL.CANDY_KEY, '{"best":1e9,"day":5,"games":"x"}')
+    const cc = CL.loadCandy()
+    out.ccJunk = cc.best === 999 && cc.day === '' && cc.games === 0
+    localStorage.setItem(CL.CANDY_KEY, '{"best":33}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.ccCard = /33/.test(document.getElementById('minigame-candy-wins').textContent)
+    out.noCoins = game.buildMode?.survival?.coins === coins
+    for (const k of KEYS) localStorage.removeItem(k)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
