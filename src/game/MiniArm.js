@@ -40,7 +40,10 @@ const TAP_GAP = 0.12 // s between taps (holding a key doesn't count twice)
 const MAX_N = 1e6
 
 const BAR_W = 7
-const BAR_Z = 3.2
+// First person: the bar hangs up behind the zombie, like a scoreboard,
+// so your arms never cover it.
+const BAR_Y = 5.8
+const BAR_Z = -4.4
 const ARM_L = 2.2
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
@@ -95,7 +98,9 @@ export function makeArm(rand = Math.random) {
     id: 'arm',
     title: t('awTitle'),
     help: t('mgAwHelp'),
-    view: { yaw: 0, pitch: 0.42, dist: 15, y: 1.4 },
+    // First person (2026-12-12): you sit at your end of the table, your
+    // own right hand locked with the zombie's, your left gripping the edge.
+    view: { fp: { eye: [0.3, 3.4, 5.4], at: [0, 3, -1.5], fov: 60, turn: 0.45 } },
     lib: { ARM_KEY, BOTS, GOOD_PUSH, PERFECT_PUSH, PERFECT_PART, MISS_SLAM, READY_S, SURGE_S, markerAt, judge, loadArm },
     stage: null,
     bot: BOTS[0],
@@ -115,6 +120,10 @@ export function makeArm(rand = Math.random) {
     rand,
   }
   let arms = null
+  let myArm = null // the table's arm on your side (hidden in first person)
+  let lock = null // the two locked hands
+  const lockAt = new THREE.Vector3()
+  const edgeAt = new THREE.Vector3(-2.3, 0.5, 1.9) // the table's front-left edge
   let zoneMesh = null
   let goldMesh = null
   let marker = null
@@ -148,7 +157,7 @@ export function makeArm(rand = Math.random) {
     botParts.shirt.color.setHex(G.bot.shirt)
     botBody.scale.setScalar(G.bot.size)
     botTag.setText(name(G.bot))
-    botTag.position.y = 0.6 + 3.6 * G.bot.size
+    botTag.position.y = 0.4 + 3.6 * G.bot.size
   }
   // Start (or restart) a match against bot i.
   G.start = (i = BOTS.indexOf(G.bot)) => {
@@ -262,10 +271,12 @@ export function makeArm(rand = Math.random) {
       a.position.set(0, (ARM_L / 2) * Math.cos(tilt), z / 2)
       return a
     }
-    arms.add(arm(1.1, 0xe8b48a), arm(-1.1, 0x6aa84f))
+    myArm = arm(1.1, 0xe8b48a)
+    arms.add(myArm, arm(-1.1, 0x6aa84f))
     const hands = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.7), mat(0x8fae6a)))
     hands.position.set(0, Math.sqrt(ARM_L * ARM_L - 1.21), 0)
     arms.add(hands)
+    lock = hands
     g.add(arms)
     // The zombie across: shirt, head, a free arm resting on the table.
     botBody = new THREE.Group()
@@ -288,7 +299,7 @@ export function makeArm(rand = Math.random) {
     g.add(botBody)
     botParts = { shirt }
     botTag = textSprite(name(G.bot), { w: 384, h: 80, size: 46, scale: 2.4 })
-    botTag.position.set(0, 5.1, -2.9)
+    botTag.position.set(-2.4, 5.1, -2.9) // beside its head, clear of the bar
     g.add(botTag)
     // The timing bar in front of you: the green zone, its gold middle, the marker.
     const bar = new THREE.Group()
@@ -298,13 +309,13 @@ export function makeArm(rand = Math.random) {
     goldMesh = new THREE.Mesh(new THREE.BoxGeometry(1, 0.4, 0.36), new THREE.MeshStandardMaterial({ color: 0xffd23f, roughness: 0.4 }))
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.8, 0.44), new THREE.MeshBasicMaterial({ color: 0xffffff }))
     bar.add(zoneMesh, goldMesh, marker)
-    bar.position.set(0, 0.45, BAR_Z)
+    bar.position.set(0, BAR_Y, BAR_Z)
     g.add(bar)
     // Big words over the table (3-2-1, GO, Grrr!, the result), the last tap's word.
     big = textSprite('', { w: 512, h: 128, size: 84, back: null, scale: 4 })
     big.position.set(0, 4.4, 0)
     word = textSprite('', { w: 384, h: 96, size: 60, back: null, scale: 2.4 })
-    word.position.set(0, 1.6, BAR_Z)
+    word.position.set(0, BAR_Y - 0.8, BAR_Z)
     g.add(big, word)
     // A tap anywhere over the table (not a drag) = Tap!
     const tapPad = new THREE.Mesh(new THREE.SphereGeometry(8, 16, 10), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }))
@@ -335,6 +346,19 @@ export function makeArm(rand = Math.random) {
     marker.position.x = (G.mark - 0.5) * BAR_W
     // The zombie grunts and leans in when it surges.
     botBody.rotation.x = G.surging ? 0.12 + Math.sin(G.t * 30) * 0.03 : 0
+    // First person: your own right hand holds the zombie's (it follows the
+    // lean), and shoves in for a moment on a good tap; the left hand
+    // grips the table's edge and squeezes in when the zombie surges.
+    const hands = G.stage.hands
+    myArm.visible = !hands
+    if (hands) {
+      lock.getWorldPosition(lockAt)
+      hands.aim('R', lockAt, G.stage.camera, 1)
+      const shove = G.flash && G.flash.k !== 'miss' && G.t - G.flash.at < 0.15
+      hands.set('R', { push: shove ? 0.85 : 0.6 })
+      hands.aim('L', edgeAt, G.stage.camera, 0.9)
+      hands.set('L', { push: G.surging ? 0.15 : 0 })
+    }
     let b = ''
     let c = '#ffffff'
     if (G.phase === 'ready') b = G.t < READY_S - 0.3 ? String(Math.ceil((READY_S - 0.3 - G.t) / ((READY_S - 0.3) / 3))) : t('awGo')
@@ -347,7 +371,7 @@ export function makeArm(rand = Math.random) {
       const a = G.t - G.flash.at
       word.visible = true
       word.setText(t(`awTap_${G.flash.k}`), G.flash.k === 'perfect' ? '#ffd23f' : G.flash.k === 'good' ? '#9cff8a' : '#ff6b6b')
-      word.position.y = 1.4 + a * 1.2
+      word.position.y = BAR_Y - 0.9 - a * 0.6 // under the bar, dropping away
     } else word.visible = false
     const ahead = Math.round(G.pos * 100)
     G.stage.note(`${t('awYou')} ${ahead > 0 ? '+' : ''}${ahead}% · ${name(G.bot)}  ·  ${G.line}`)
@@ -361,7 +385,7 @@ export function makeArm(rand = Math.random) {
 
   G.dispose = () => {
     G.stage = null
-    arms = zoneMesh = goldMesh = marker = big = word = botBody = botParts = botTag = null
+    arms = myArm = lock = zoneMesh = goldMesh = marker = big = word = botBody = botParts = botTag = null
   }
   return G
 }

@@ -311,7 +311,17 @@ Batches:
    puts the rod's tip in the game's world so the line runs from it to the
    hook; the hand dips in on a drop). Eye spots are guesses, checked by eye
    once (all three).
-5. High Striker, Arm Wrestling, Wobble Tower
+5. DONE 2026-12-12 - High Striker (the mallet in your hands, right hand
+   high on the handle, left lower; a swing chops both hands down and in;
+   the tower's own mallet is hidden; timing bar raised to y 1.5 so the
+   pad still shows under it), Arm Wrestling (your right hand on the locked
+   hands, follows the lean, shoves on a good tap; the table's arm on your
+   side is hidden; left hand grips the table's edge; the bar hangs up
+   behind the zombie like a scoreboard, its name tag moved beside its
+   head), Wobble Tower (looking down at the tower; right hand reaches to a
+   tapped stick, pinches the picked stick's end, yanks back on a pull;
+   pull bar hangs over the tower's top). Eye spots are guesses, checked by
+   eye once (all three).
 6. Marbles, Jacks, Spinning Tops
 7. Juggling, Cotton Candy, Spirograph
 8. Morse Radio, Harmonica, Bottle Flip

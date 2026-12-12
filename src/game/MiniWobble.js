@@ -22,6 +22,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const WOBBLE_KEY = 'gayz-wobble-v1'
 export const BOT_IDS = ['tippy', 'teeter']
@@ -36,7 +37,10 @@ const LONG = 3
 const TALL = 0.42
 const WIDE = 0.96
 const BAR_W = 6
-const BAR_Z = 2.8
+// First person: the bar hangs over the tower's top, clear of your hands
+// and the sticks (only shown while you pull, before any pop-up words).
+const BAR_Y = 6.7
+const BAR_Z = 0
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
 const clamp01 = (v) => Math.max(0, Math.min(1, v))
@@ -182,7 +186,9 @@ export function makeWobble(rand = Math.random) {
     id: 'wobble',
     title: t('wbtTitle'),
     help: t('mgWbtHelp'),
-    view: { yaw: 0.55, pitch: 0.4, dist: 17, y: 2.1 },
+    // First person (2026-12-12): you stand over the tower, looking down at
+    // it; your right hand pinches the stick you picked and pulls it out.
+    view: { fp: { eye: [0.4, 7, 10.8], at: [0, 2.6, 0], fov: 56, turn: 0.5 } },
     lib: { WOBBLE_KEY, BOT_IDS, ROWS, TOP_LOCK, SWEEP_S, sweepAt, pullQuality, newTower, rowRisk, towerWob, canPull, fallChance, pullBlock, botPick, botQuality, stickAt, loadWobble },
     stage: null,
     t: 0,
@@ -195,6 +201,7 @@ export function makeWobble(rand = Math.random) {
     sweep0: 0,
     botT: 0,
     myPulls: 0,
+    yankAt: null, // when your hand last yanked a stick out
     fallAt: null,
     fallDir: 1,
     pop: null,
@@ -218,6 +225,8 @@ export function makeWobble(rand = Math.random) {
   let bar = null
   let pop = null
   let drawn = '' // the tower as last drawn
+  const tapR = makeTouch('R') // your right hand reaches to a stick you tap
+  const endAt = new THREE.Vector3()
   const name = (id) => (id === 'me' ? t('wbtYou') : t(`wbtBot_${id}`))
   G.sweepNow = () => sweepAt(G.t - G.sweep0)
   const say = () => {
@@ -270,7 +279,10 @@ export function makeWobble(rand = Math.random) {
     const [r, k] = G.chosen
     const res = pullBlock(G.tower, r, k, quality, G.rand)
     if (!res) return null
-    if (who === 'me') G.myPulls++
+    if (who === 'me') {
+      G.myPulls++
+      G.yankAt = G.t // your hand pulls back for a moment
+    }
     if (res === 'fall') {
       G.chosen = null
       finish(who)
@@ -296,7 +308,7 @@ export function makeWobble(rand = Math.random) {
     return doPull(quality)
   }
   G.again = () => {
-    Object.assign(G, { phase: 'pick', turn: 0, tower: { rows: newTower(), lean: 0 }, chosen: null, myPulls: 0, fallAt: null, pop: null, result: null, loser: null })
+    Object.assign(G, { yankAt: null, phase: 'pick', turn: 0, tower: { rows: newTower(), lean: 0 }, chosen: null, myPulls: 0, fallAt: null, pop: null, result: null, loser: null })
     rollSkill()
     show()
     return true
@@ -387,7 +399,7 @@ export function makeWobble(rand = Math.random) {
     bar.children[bar.children.length - 1].scale.set(1, 1.08, 1.08)
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff }))
     bar.add(marker)
-    bar.position.set(0, 0.7, BAR_Z)
+    bar.position.set(0, BAR_Y, BAR_Z)
     g.add(bar)
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 3.2 })
     g.add(pop)
@@ -402,6 +414,7 @@ export function makeWobble(rand = Math.random) {
     if (G.phase === 'done') return G.again()
     if (!d || G.order[G.turn] !== 'me') return false
     if (G.phase === 'pull' && G.chosen && G.chosen[0] === d.r && G.chosen[1] === d.k) return G.pullMe()
+    tapR.touchObj(sticks.find((s) => s.r === d.r && s.k === d.k)?.mesh)
     return G.pickMe(d.r, d.k)
   }
 
@@ -433,6 +446,26 @@ export function makeWobble(rand = Math.random) {
       pivot.rotation.x = Math.sin(G.t * (1.6 + wob * 4) + 1) * wob * 0.03
     }
     bar.visible = G.phase === 'pull'
+    // First person: your right hand pinches the picked stick's end (the
+    // end sticking out to you) and yanks back on a pull; your left hand
+    // waits, raised a little, while you pull. On the bots' turns, and once
+    // it's fallen, your hands rest.
+    const hands = G.stage.hands
+    if (hands && !tapR.step(G.stage, dt)) {
+      const pick = G.phase === 'pull' && who === 'me' && G.chosen ? sticks.find((s) => s.r === G.chosen[0] && s.k === G.chosen[1]) : null
+      if (pick) {
+        endAt.set(pick.p.along === 'x' ? LONG / 2 : 0, 0, pick.p.along === 'z' ? LONG / 2 : 0)
+        pick.mesh.localToWorld(endAt)
+        hands.aim('R', endAt, G.stage.camera, 0.95)
+        hands.set('R', { push: 0.6 })
+      } else if (G.yankAt != null && G.t - G.yankAt < 0.35 && G.fallAt == null) {
+        hands.set('R', { y: Math.max(-0.95, hands.arms.R.want.y - dt * 1.2), push: 0 })
+      } else hands.rest('R')
+    }
+    if (hands) {
+      if (G.phase === 'pull' && who === 'me') hands.set('L', { x: -0.7, y: -0.66, push: 0.2 })
+      else hands.rest('L')
+    }
     marker.position.x = (G.sweepNow() - 0.5) * BAR_W
     if (G.pop && G.t - G.pop.at < 1.4) {
       const a = G.t - G.pop.at

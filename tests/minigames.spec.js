@@ -613,6 +613,65 @@ test('First-person minigames: Ring Toss, Horseshoes and Hook a Duck show your ha
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 5 (2026-12-12): High Striker (the mallet in your
+// hands), Arm Wrestling (your hand locked with the zombie's) and Wobble
+// Tower (your hand pinches and pulls the stick you picked).
+test('First-person minigames: High Striker, Arm Wrestling and Wobble Tower show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // High Striker: the mallet in your right hand; a swing pushes both
+    // hands in, then they come back up.
+    const S = game.miniGames.open('striker')
+    const HS = await ready(S)
+    S.update(0.016)
+    out.hsgFp = !!S.stage.fp && !!HS?.ready
+    out.hsgHeld = !!HS.arms.R.held && HS.arms.R.held.visible
+    S.tap()
+    S.update(0.06)
+    out.hsgSwing = HS.arms.R.want.push > 0.3 && HS.arms.L.want.push > 0.2
+    for (let i = 0; i < 40; i++) S.update(0.02)
+    out.hsgBack = HS.arms.R.want.push < 0.05
+    // Arm Wrestling: your right hand follows the locked hands as they
+    // lean; the left grips the table.
+    const A = game.miniGames.open('arm')
+    const HA = await ready(A)
+    A.pos = -0.8
+    for (let i = 0; i < 30; i++) A.update(0.02)
+    const losing = HA.arms.R.want.x
+    A.pos = 0.8
+    for (let i = 0; i < 30; i++) A.update(0.02)
+    out.awFollow = HA.arms.R.want.x > losing + 0.1 && HA.arms.R.want.push >= 0.6
+    out.awLeft = HA.arms.L.want.x < 0 && HA.arms.L.want.y < -0.3
+    // Wobble Tower: a tapped stick -> your hand reaches to it, then holds
+    // its end; a pull yanks back; on the bots' turns your hand rests.
+    const W = game.miniGames.open('wobble')
+    const HW = await ready(W)
+    W.update(0.016)
+    W.pick({ r: 3, k: 1 })
+    W.update(0.02)
+    out.wbtReach = HW.arms.R.want.push === 0.4
+    for (let i = 0; i < 25; i++) W.update(0.02)
+    out.wbtPinch = W.phase === 'pull' && HW.arms.R.want.push === 0.6
+    const res = W.pullMe(1)
+    W.update(0.02)
+    out.wbtYank = (res === 'fall' || W.order[W.turn] !== 'me') && HW.arms.R.want.push === 0
+    for (let i = 0; i < 25; i++) W.update(0.02)
+    out.wbtRest = res === 'fall' || (W.order[W.turn] !== 'me' && Math.abs(HW.arms.R.want.y - (-0.74)) < 0.01)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are
