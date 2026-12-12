@@ -356,7 +356,19 @@ Batches:
    left so the arm never covers it, pop text to the right; the invisible
    press pad shrank to radius 6 so your eye is outside it). Eye spots are
    guesses, checked by eye once (all three).
-9. Bubble Wrap, Yo-Yo
+9. DONE 2026-12-12 - Bubble Wrap (you look down at the sheet; left hand
+   holds its front-left corner, right hand waits low at the side and pokes
+   each bubble that pops - tap, drag or Space - so it follows a drag),
+   Yo-Yo (the string hangs from your LEFT hand, because the tricks swing
+   out to the right; the old blocky hand is hidden; a throw flicks the hand,
+   a trick tugs, a wobble shakes, the climb back pulls up; your eye stands
+   far back so the whole string fits under your hand, which stays low on
+   screen - a hand high up on screen leaves the arm floating; the string is
+   4 thin boxes (a line is too thin to see from there); the yo-yo is 1.8x
+   bigger; the trick bar stands tilted up just in front of the yo-yo, the
+   trick name beside the combo, the Spin meter moved to the right; the
+   press box is taller so the middle of the view still hits it). Eye spots
+   are guesses, checked by eye once (both).
 10. Walk-in board games (Chess, Checkers, Connect Four, Tic-Tac-Toe): walk in
    first person (needs a `game.eye()` per frame + mouse/drag look), carried
    piece held in your hands; card pictures re-made.
