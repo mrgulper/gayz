@@ -161,11 +161,58 @@ test('Walk-in board games: walk as your character, Use lifts a piece, carry it, 
     const ev = (type, y) => pad.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: pr.left + pr.width / 2, clientY: y, bubbles: true }))
     ev('pointerdown', pr.top + pr.height / 2)
     ev('pointermove', pr.top)
-    steps(K, 4)
+    // (Walkers ease up to speed since 2026-12-12, so give it a moment.)
+    steps(K, 6)
     ev('pointerup', pr.top)
     out.stick = K.me.pos.z < kz - 1
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Smoother board games (2026-12-12): a move changes only the moved piece,
+// walkers ease up to speed and stop softly, the camera glides after you,
+// low graphics gets the lighter look, and the cards show 3D pictures.
+test('Walk-in board games feel smooth: kept pieces, easing, gliding camera, low graphics, card pictures', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const out = {}
+    const C = game.miniGames.open('chess')
+    const st = game.miniGames.stage()
+    const before = [...C.pieceAt.values()]
+    C.tap(52)
+    C.tap(36)
+    const after = [...C.pieceAt.values()]
+    out.kept = after.filter((p) => before.includes(p)).length === 31 && after.length === 32
+    out.sameShapes = after[0].children[0].geometry === after.find((p, i) => i > 0 && p.userData.kind === after[0].userData.kind)?.children[0].geometry
+    // Ease: one short step is well under full speed; then it gets there.
+    C.me.pos.set(0, 0, 17)
+    C.me.halt()
+    C.me.update(0.05, 0, -7)
+    out.easeIn = Math.hypot(C.me.vx, C.me.vz) < 5
+    for (let i = 0; i < 20; i++) C.me.update(0.05, 0, -7)
+    out.fullSpeed = Math.hypot(C.me.vx, C.me.vz) > 6.5
+    C.me.update(0.05)
+    out.easeOut = Math.hypot(C.me.vx, C.me.vz) > 1
+    // The camera glides: a jump of 5 is followed, not copied at once.
+    st._render(0.016)
+    const fx = st._f.x
+    C.me.pos.x += 5
+    st._render(0.016)
+    out.glide = st._f.x > fx && st._f.x < fx + 2
+    st.close()
+    // Low graphics: plain sharpness, simpler shadows.
+    const was = game.settings.graphicsLevel
+    game.settings.graphicsLevel = 'potato'
+    game.miniGames.open('ttt')
+    const lo = game.miniGames.stage()
+    out.low = lo.low === true && lo.renderer.getPixelRatio() === 1
+    lo.close()
+    game.settings.graphicsLevel = was
+    out.pics = ['chess', 'ck', 'c4', 'ttt'].every((id) => document.querySelector(`#minigame-${id} img.minigame-pic`)?.getAttribute('src') === `/images/minigames/${id}.webp`)
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

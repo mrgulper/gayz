@@ -147,3 +147,23 @@ How it's built:
 Staying in the zombie game (guess, not asked): Bird Feeder, Flower Show, Pet
 Races, Geodes, Kaleidoscope, Snow Globe, Origami, Magic 8 Ball, Pocket Orrery,
 Newspaper, Lost & Found.
+
+## Smoother board games - DONE 2026-12-12 (owner: "not as smooth as I thought")
+Owner picked all 7 ideas + 3D card pictures:
+- Camera glides after `focus()` (`MiniStage._f`, `_render(dt)`; taps call
+  `_render()` with no dt = same frame). Zoom glides too (`_distT`).
+- Walkers ease (`MiniWalker` `vx/vz`, `EASE` 11); `walkTo` slows on arrival;
+  `halt()` on a new game. Bumping runs 2 passes and drops the speed that went
+  into a piece (no push-bounce).
+- Pieces are clones of one ready-made piece per kind (`copyOf` in
+  makeBoardGame, shapes shared, freed in `G.dispose`); `G.redraw(before, mv,
+  placed)` keeps unchanged pieces (only moved / new / taken change). A carried
+  piece is set down with a short drop (`gentle`).
+- `stage.warm()` = `renderer.compile` after build and when a skin loads; the
+  canvas fades in (`.ready`) after 2 frames.
+- Low graphics (`lowGraphics()` in MiniStage: performanceMode, graphicsLevel
+  potato/simple, shadowQuality low): pixel ratio 1, PCF shadows, 1024 map.
+  Applies to EVERY minigame (settings passed as `gfx` from MiniGames.js).
+- Card pictures: `public/images/minigames/<id>.webp` (128px), made by
+  `scripts/make-minigame-thumbs.mjs` (needs a dev server). Re-run if a board's
+  look changes; new walk-in board games add a VIEWS line there.

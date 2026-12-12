@@ -47,14 +47,17 @@ export function miniStageOpen() {
   return _open
 }
 
-export function openMiniStage(game, { onClose = null } = {}) {
+// gfx: the player's settings (graphicsLevel, performanceMode, shadowQuality):
+// low graphics = plain sharpness and simpler shadows, so slow phones and
+// computers stay smooth (2026-12-12).
+export function openMiniStage(game, { onClose = null, gfx = null } = {}) {
   _open?.close()
-  _open = new MiniStage(game, onClose)
+  _open = new MiniStage(game, onClose, gfx)
   return _open
 }
 
 class MiniStage {
-  constructor(game, onClose) {
+  constructor(game, onClose, gfx) {
     this.game = game
     this._onCloseCb = onClose
     this._picks = []
@@ -65,6 +68,8 @@ class MiniStage {
     this.pitch = v.pitch ?? 0.9
     this.dist0 = v.dist ?? 9
     this.dist = this.dist0
+    this._distT = this.dist0 // zoom glides to this
+    this._f = null // where the camera looks, gliding after game.focus()
     this.lookY = v.y ?? 0
 
     // The page: bar (title, buttons, X), the 3D view, the note line.
@@ -92,11 +97,12 @@ class MiniStage {
     this._btnsEl = el.querySelector('.mini-btns')
 
     // The 3D side.
+    this.low = lowGraphics(gfx)
     this.renderer = new THREE.WebGLRenderer({ canvas: this.canvas, antialias: true, alpha: true })
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, this.low ? 1 : 2))
     this.renderer.setClearColor(0x000000, 0)
     this.renderer.shadowMap.enabled = true
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap
+    this.renderer.shadowMap.type = this.low ? THREE.PCFShadowMap : THREE.PCFSoftShadowMap
     this.scene = new THREE.Scene()
     this.scene.add(new THREE.HemisphereLight(0xfff6e6, 0x404858, 1.6))
     const sun = new THREE.DirectionalLight(0xffffff, 2.2)
@@ -104,7 +110,8 @@ class MiniStage {
     sun.castShadow = true
     const sh = v.shadow ?? 8
     sun.position.multiplyScalar(Math.max(1, sh / 8))
-    sun.shadow.mapSize.set(sh > 8 ? 2048 : 1024, sh > 8 ? 2048 : 1024)
+    const ms = sh > 8 && !this.low ? 2048 : 1024
+    sun.shadow.mapSize.set(ms, ms)
     const sc = sun.shadow.camera
     sc.left = sc.bottom = -sh
     sc.right = sc.top = sh
@@ -153,17 +160,32 @@ class MiniStage {
     window.addEventListener('keyup', this._onKey, true)
     this._resize()
     game.build(this)
+    // Warm up: get every shape and colour ready on the graphics card now,
+    // while the view is still hidden, so the first moves don't stutter.
+    // The view fades in once it has drawn a couple of frames.
+    this.warm()
     this._last = performance.now()
+    let frames = 0
     const loop = (now) => {
       if (!this.el) return
       // (The first frame's time can be a hair before _last: never a negative step.)
       const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000))
       this._last = now
       this.game.update?.(dt)
-      this._render()
+      this._render(dt)
+      if (++frames === 2) this.canvas.classList.add('ready')
       this._raf = requestAnimationFrame(loop)
     }
     this._raf = requestAnimationFrame(loop)
+  }
+
+  // Get the scene's shapes and colours ready on the graphics card (again
+  // after a game adds something new, like a character whose skin loaded).
+  warm() {
+    try {
+      this._render()
+      this.renderer.compile(this.scene, this.camera)
+    } catch { /* nothing to warm */ }
   }
 
   // A mesh (or group) taps can hit; data goes to game.pick().
@@ -236,13 +258,24 @@ class MiniStage {
     this.camera.updateProjectionMatrix()
   }
 
-  _render() {
+  // dt = a new frame (the camera glides); none = the same frame again (taps).
+  _render(dt = 0) {
+    // Zoom and the walk-in camera glide instead of jumping (2026-12-12).
+    const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 0
+    if (dt > 0) this.dist += (this._distT - this.dist) * k
     const d = this.dist * (this._fit || 1)
     const cp = Math.cos(this.pitch)
     const f = this.game.focus?.()
-    const fx = f ? f.x : 0
-    const fy = f ? f.y : this.lookY
-    const fz = f ? f.z : 0
+    if (f && !this._f) this._f = { x: f.x, y: f.y, z: f.z }
+    else if (f && dt > 0) {
+      this._f.x += (f.x - this._f.x) * k
+      this._f.y += (f.y - this._f.y) * k
+      this._f.z += (f.z - this._f.z) * k
+    }
+    const g = f ? this._f : null
+    const fx = g ? g.x : 0
+    const fy = g ? g.y : this.lookY
+    const fz = g ? g.z : 0
     this.camera.position.set(fx + Math.sin(this.yaw) * cp * d, fy + Math.sin(this.pitch) * d, fz + Math.cos(this.yaw) * cp * d)
     this.camera.lookAt(fx, fy, fz)
     this.renderer.render(this.scene, this.camera)
@@ -282,7 +315,7 @@ class MiniStage {
       if (this._ptrs.size === 2) {
         const [a, b] = [...this._ptrs.values()]
         this._pinch0 = Math.hypot(a.x - b.x, a.y - b.y)
-        this._dist0 = this.dist
+        this._dist0 = this._distT
       }
     })
     c.addEventListener('pointermove', (e) => {
@@ -338,11 +371,17 @@ class MiniStage {
     c.addEventListener('pointercancel', up)
     c.addEventListener('wheel', (e) => {
       e.preventDefault()
-      this._zoomTo(this.dist * (e.deltaY > 0 ? 1.1 : 1 / 1.1))
+      this._zoomTo(this._distT * (e.deltaY > 0 ? 1.1 : 1 / 1.1))
     }, { passive: false })
   }
 
   _zoomTo(d) {
-    this.dist = Math.min(this.dist0 * ZOOM_MAX, Math.max(this.dist0 * ZOOM_MIN, d))
+    this._distT = Math.min(this.dist0 * ZOOM_MAX, Math.max(this.dist0 * ZOOM_MIN, d))
   }
+}
+
+// Low graphics in Settings: Potato / Simple, Performance Mode or low shadows.
+function lowGraphics(s) {
+  if (!s) return false
+  return !!s.performanceMode || s.graphicsLevel === 'potato' || s.graphicsLevel === 'simple' || s.shadowQuality === 'low'
 }
