@@ -80,7 +80,8 @@ export function makeDarts() {
     id: 'darts',
     title: t('dartTitle'),
     help: t('mgDartsHelp'),
-    view: { yaw: 0.55, pitch: 0.2, dist: 11, y: CY - 0.4 },
+    // First person (2026-12-12): you stand at the throw line, a dart in your hand.
+    view: { fp: { eye: [0, CY + 0.2, 10], at: [0, CY, 0], fov: 42, turn: 0.45 } },
     lib: { DART_KEY, DARTS, WOBBLE, RINGS, MAX_SCORE, scoreAt, loadBest, swayAt },
     stage: null,
     darts: [], // [{ x, y, pts, at, mesh }]
@@ -96,6 +97,8 @@ export function makeDarts() {
   let dartGroup = null
   let cross = null
   let dartParts = null // shared shapes and colours for every dart
+  let handDart = null // the one in your hand (first person)
+  let thrownAt = -9
   G.cross = () => {
     const w = swayAt(G.t, G.wobble)
     return { x: G.aim.x + w.x, y: G.aim.y + w.y }
@@ -163,6 +166,7 @@ export function makeDarts() {
       dartGroup.add(d.mesh)
     }
     G.darts.push(d)
+    thrownAt = G.t
     G.total += pts
     sfx(pts ? 'thud' : 'pop')
     G.line = pts === RINGS[0][1] ? t('dartBull') : pts ? `+${pts}` : t('dartMiss')
@@ -266,8 +270,24 @@ export function makeDarts() {
       if (!d.mesh) continue
       const k = Math.min(1, (G.t - d.at) / FLY_S)
       const e = 1 - (1 - k) * (1 - k)
-      d.mesh.position.set(BX(d.x), BY(d.y) - (1 - e) * 2.2, FACE + (1 - e) * 7)
+      d.mesh.position.set(BX(d.x) + (1 - e) * 0.9, BY(d.y) - (1 - e) * 1.6, FACE + (1 - e) * 7.4)
       d.mesh.rotation.set(d.lean.x * e - (1 - e) * 0.25, d.lean.y * e, 0)
+    }
+    // Your hand holds the next dart, follows the aim a little and pushes
+    // forward on a throw; a new dart is in it a moment later.
+    const hands = G.stage?.hands
+    if (hands && cross) {
+      if (!handDart) {
+        handDart = newDart()
+        handDart.scale.setScalar(0.32)
+        handDart.rotation.x = -Math.PI / 2
+        handDart.position.y = -0.16 // held by the barrel, the tip out past your fingers
+      }
+      hands.hold('R', handDart)
+      const since = G.t - thrownAt
+      handDart.visible = G.phase === 'aim' && since > FLY_S + 0.25
+      hands.aim('R', cross.position, G.stage.camera, 0.3)
+      hands.set('R', { push: since < FLY_S ? 1 : 0 })
     }
     say()
   }
@@ -324,6 +344,7 @@ export function makeDarts() {
     G.stage = null
     dartGroup = null
     cross = null
+    handDart = null
   }
   return G
 }

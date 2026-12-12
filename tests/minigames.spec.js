@@ -352,6 +352,60 @@ test('Minigames arcade: 3D Air Hockey, Darts and Pinball play, keep progress and
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 1 (2026-12-12): Darts, Air Hockey and Pinball are
+// seen through your own eyes, your two arms (MiniHands.js) at the bottom.
+test('First-person minigames: Darts, Air Hockey and Pinball show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Darts: the camera is at your eye, a dart is in your right hand; a
+    // throw empties the hand and the hand pushes forward.
+    const D = game.miniGames.open('darts')
+    const H = await ready(D)
+    out.dartsFp = !!D.stage.fp && !!H?.ready && D.stage.camera.position.distanceTo(D.stage._eye) < 0.001
+    out.dartHeld = !!H.arms.R.held && H.arms.R.held.visible
+    D.throwDart()
+    D.update(0.01)
+    out.dartThrown = !H.arms.R.held.visible && H.arms.R.want.push === 1
+    for (let i = 0; i < 40; i++) D.update(0.02)
+    out.dartBack = H.arms.R.held.visible && H.arms.R.want.push === 0
+    // Air Hockey: your right hand follows your paddle.
+    const K = game.miniGames.open('hockey')
+    const HK = await ready(K)
+    for (let i = 0; i < 90 && K.phase === 'ready'; i++) K.update(0.02) // the paddles wait out the countdown
+    K.drag(30, 330)
+    for (let i = 0; i < 20; i++) K.update(0.02)
+    const left = HK.arms.R.want.x
+    K.drag(210, 330)
+    for (let i = 0; i < 20; i++) K.update(0.02)
+    out.hockeyHand = HK.arms.R.want.x > left + 0.2
+    // Pinball: a flipper key pushes that hand in.
+    const P = game.miniGames.open('pinball')
+    const HP = await ready(P)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyA', key: 'a' }))
+    P.update(0.016)
+    out.pinPush = HP.arms.L.want.push > 0 && HP.arms.R.want.push === 0
+    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyA', key: 'a' }))
+    P.update(0.016)
+    out.pinRest = HP.arms.L.want.push === 0
+    // Dragging turns your head only a little.
+    const st = P.stage
+    st.yaw = 0
+    out.headTurn = st.fp.turn <= 0.5
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

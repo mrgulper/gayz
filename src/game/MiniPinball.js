@@ -185,7 +185,8 @@ export function makePinball() {
     id: 'pinball',
     title: t('pinTitle'),
     help: t('mgPinHelp'),
-    view: { yaw: 0, pitch: 0.95, dist: 21, y: 1.2 },
+    // First person (2026-12-12): you stand at the front of the machine.
+    view: { fp: { eye: [0, LIFT + 6, H * S / 2 + 1.8], at: [0, LIFT, 1.6], fov: 58, turn: 0.4 } },
     lib: { BALLS, BUMPER_PTS, PINBALL_BEST_KEY, W, H, BUMPERS, loadPinBest },
     stage: null,
     best: loadPinBest(),
@@ -370,6 +371,12 @@ export function makePinball() {
     if (G.over && !wasOver) finish()
     else if (hadBall && !G.ball) buttons()
     G.sync()
+    // Your hands rest on the machine's sides; a flipper button pushes in.
+    const hands = G.stage?.hands
+    if (hands) {
+      hands.set('L', { x: -0.78, y: -0.7, push: G.left.on ? 0.3 : 0 })
+      hands.set('R', { x: 0.78, y: -0.7, push: G.right.on ? 0.3 : 0 })
+    }
     say()
   }
 

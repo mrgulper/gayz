@@ -30,10 +30,19 @@
 // buttons with stage.buttons([{ label, act }]).
 //
 // Drag to turn the view (one finger on a phone), scroll or pinch to zoom,
-// tap a piece. Escape or the X closes it. Lights are made once, with the
+// tap a piece. Escape or the X closes it.
+//
+// First person (2026-12-12, Gaymi: "make everything first person"):
+// view.fp = { eye: [x, y, z], at: [x, y, z], fov, turn } puts the camera
+// in your own eyes at `eye`, looking at `at`; drag turns your head a
+// little (up to `turn` radians, default 0.5), scroll / pinch zooms by
+// narrowing the view. Your two arms show at the bottom (MiniHands.js,
+// your skin): the game moves them through stage.hands. Lights are made once, with the
 // scene, and never added or removed after.
 import * as THREE from 'three'
 import { t } from './i18n.js'
+import { makeHands } from './MiniHands.js'
+import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
 const TAP_PX = 7 // a press that moves less than this is a tap, not a drag
 const PITCH_MIN = 0.12
@@ -71,6 +80,18 @@ class MiniStage {
     this._distT = this.dist0 // zoom glides to this
     this._f = null // where the camera looks, gliding after game.focus()
     this.lookY = v.y ?? 0
+    // First person: yaw / pitch are how far your head is turned from
+    // looking at fp.at; zoom narrows the view (1 = fp.fov).
+    this.fp = v.fp || null
+    if (this.fp) {
+      const [ex, ey, ez] = this.fp.eye
+      const [ax, ay, az] = this.fp.at
+      this._eye = new THREE.Vector3(ex, ey, ez)
+      this._yaw0 = Math.atan2(ax - ex, az - ez)
+      this._pitch0 = Math.atan2(ay - ey, Math.hypot(ax - ex, az - ez))
+      this.yaw = this.pitch = 0
+      this.dist0 = this.dist = this._distT = 1
+    }
 
     // The page: bar (title, buttons, X), the 3D view, the note line.
     const el = document.createElement('div')
@@ -120,6 +141,11 @@ class MiniStage {
     sun.shadow.bias = -0.0005
     this.scene.add(sun)
     this.camera = new THREE.PerspectiveCamera(40, 1, 0.1, 200)
+    this.hands = null
+    if (this.fp) {
+      this.hands = makeHands(gfx?.customSkinDataUrl || DEFAULT_SKIN_DATA_URL)
+      this.renderer.autoClear = false
+    }
     this.root = new THREE.Group()
     this.scene.add(this.root)
     this._ray = new THREE.Raycaster()
@@ -249,6 +275,7 @@ class MiniStage {
         mm.dispose?.()
       }
     })
+    this.hands?.dispose()
     this.renderer.dispose()
     this.renderer.forceContextLoss?.()
     this.el.remove()
@@ -270,6 +297,7 @@ class MiniStage {
 
   // dt = a new frame (the camera glides); none = the same frame again (taps).
   _render(dt = 0) {
+    if (this.fp) return this._renderFp(dt)
     // Zoom and the walk-in camera glide instead of jumping (2026-12-12).
     const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 0
     if (dt > 0) this.dist += (this._distT - this.dist) * k
@@ -289,6 +317,32 @@ class MiniStage {
     this.camera.position.set(fx + Math.sin(this.yaw) * cp * d, fy + Math.sin(this.pitch) * d, fz + Math.cos(this.yaw) * cp * d)
     this.camera.lookAt(fx, fy, fz)
     this.renderer.render(this.scene, this.camera)
+  }
+
+  // First person: the camera in your eyes, then your arms on top.
+  _renderFp(dt) {
+    const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 0
+    if (dt > 0) this.dist += (this._distT - this.dist) * k
+    const cam = this.camera
+    const fov = (this.fp.fov ?? 50) * this.dist
+    // A tall phone screen: a wider view so the game still fits across.
+    const fit = this._fit || 1
+    cam.fov = (2 * Math.atan(Math.tan((fov * Math.PI) / 360) * fit) * 180) / Math.PI
+    cam.updateProjectionMatrix()
+    const yw = this._yaw0 + this.yaw
+    const pt = this._pitch0 + this.pitch
+    const cp = Math.cos(pt)
+    cam.position.copy(this._eye)
+    cam.lookAt(this._eye.x + Math.sin(yw) * cp, this._eye.y + Math.sin(pt), this._eye.z + Math.cos(yw) * cp)
+    cam.updateMatrixWorld()
+    const r = this.renderer
+    r.clear()
+    r.render(this.scene, cam)
+    if (this.hands) {
+      this.hands.update(dt, cam)
+      r.clearDepth()
+      r.render(this.hands.scene, this.hands.camera)
+    }
   }
 
   // Where the screen point (x, y) meets `plane` (a THREE.Plane in world
@@ -360,6 +414,13 @@ class MiniStage {
       }
       if (!p.moved) return
       c.style.cursor = 'grabbing'
+      if (this.fp) {
+        // Turn your head a little (drag right = look right).
+        const turn = this.fp.turn ?? 0.5
+        this.yaw = Math.min(turn, Math.max(-turn, this.yaw - dx * 0.004))
+        this.pitch = Math.min(turn * 0.7, Math.max(-turn * 0.7, this.pitch + dy * 0.004))
+        return
+      }
       this.yaw -= dx * 0.008
       this.pitch = Math.min(PITCH_MAX, Math.max(PITCH_MIN, this.pitch + dy * 0.006))
     })
@@ -386,7 +447,8 @@ class MiniStage {
   }
 
   _zoomTo(d) {
-    this._distT = Math.min(this.dist0 * ZOOM_MAX, Math.max(this.dist0 * ZOOM_MIN, d))
+    const hi = this.fp ? 1.25 : ZOOM_MAX // first person: a view no wider than a bit past normal
+    this._distT = Math.min(this.dist0 * hi, Math.max(this.dist0 * ZOOM_MIN, d))
   }
 }
 

@@ -259,3 +259,42 @@ Owner picked all 7 ideas + 3D card pictures:
 - Card pictures: `public/images/minigames/<id>.webp` (128px), made by
   `scripts/make-minigame-thumbs.mjs` (needs a dev server). Re-run if a board's
   look changes; new walk-in board games add a VIEWS line there.
+
+## First person - started 2026-12-12 (owner: "make everything 3d and you also 3d when playing it")
+Owner's answers: **first person** (you see through your own eyes, your hands
+and arms in front of you doing the action), and **everything** first person
+- the walk-in games too. 3 games a session.
+
+How it works:
+- `MiniStage.js`: `view.fp = { eye, at, fov, turn }` puts the camera in your
+  eyes. Drag turns your head a little (up to `turn`, default 0.5 rad; up/down
+  0.7 of it), scroll / pinch narrows the view (fov x 0.55..1.25). Tall phones
+  widen the view (`_fit`). Steer / pick / onPlane / hit work as before.
+- `MiniHands.js` (`stage.hands`): your two arms from your skin
+  (`gfx.customSkinDataUrl` or the default), drawn in their own little scene
+  after the game's, depth cleared, so they're always on top and never poke
+  into the game. `set(side, {x, y, push})` (screen spot -1..1, push 0..1
+  reaches forward), `aim(side, worldPoint, camera, follow)`, `rest`, `hold(side,
+  mesh)` (a mesh in the hand; -y = out along the arm), `show`. Each arm comes
+  up from below the screen's corner; arms ease and bob a little.
+- The round table stays: in first person it's the game's stand and you stand
+  at its edge (floor 6.2 below = about your height).
+- Test: `minigames.spec.js` "First-person minigames".
+
+Batches:
+1. DONE 2026-12-12 - Darts (a dart in your right hand, pushes forward on a
+   throw, a new one a moment later; thrown darts fly from your hand), Air
+   Hockey (right hand on your paddle's knob, follows it), Pinball (hands on the
+   machine's sides, a flipper pushes that hand in). Eye spots are guesses.
+2. Claw Machine, Plinko, Coin Pusher
+3. Zombie Cards, Photo Jigsaw, Sliding Puzzle
+4. Ring Toss, Horseshoes, Hook a Duck
+5. High Striker, Arm Wrestling, Wobble Tower
+6. Marbles, Jacks, Spinning Tops
+7. Juggling, Cotton Candy, Spirograph
+8. Morse Radio, Harmonica, Bottle Flip
+9. Bubble Wrap, Yo-Yo
+10. Walk-in board games (Chess, Checkers, Connect Four, Tic-Tac-Toe): walk in
+   first person (needs a `game.eye()` per frame + mouse/drag look), carried
+   piece held in your hands; card pictures re-made.
+11. Hopscotch, Seesaw, Tire Swing, Ice Runner in first person.
