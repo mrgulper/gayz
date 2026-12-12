@@ -64,3 +64,24 @@ html.ui-theme-clean #mini-stage .mini-btn.on { color: var(--clean-bg); backgroun
 @media (max-width: 520px) { #mini-stage .mini-strip { grid-template-columns: repeat(4, 1fr); } }
 html.ui-theme-clean #mini-stage .mini-strip { background: var(--clean-panel); border-color: var(--clean-line); }
 html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface); border-color: var(--clean-line); }
+
+/* Walk-in board games (MiniWalker.js): a stick bottom-left and a Use button
+   bottom-right, above the note - touch screens only. */
+#mini-stage .mini-stick, #mini-stage .mini-use { display: none; }
+@media (pointer: coarse) {
+  #mini-stage .mini-stick {
+    display: block; position: absolute; left: 22px; bottom: 104px; width: 112px; height: 112px; border-radius: 50%;
+    background: rgba(8, 8, 7, 0.45); border: 2px solid rgba(var(--ui-gold-accent-rgb), 0.55); touch-action: none;
+  }
+  #mini-stage .mini-stick i {
+    position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%;
+    background: rgba(var(--ui-gold-accent-rgb), 0.85); pointer-events: none;
+  }
+  #mini-stage .mini-use {
+    display: block; position: absolute; right: 22px; bottom: 124px; width: 78px; height: 78px; border-radius: 50%;
+    font: inherit; font-weight: 700; color: #1a140c; background: rgb(var(--ui-gold-accent-rgb)); border: 2px solid rgba(255, 255, 255, 0.4);
+    touch-action: none;
+  }
+  html.ui-theme-clean #mini-stage .mini-stick { background: var(--clean-panel); border-color: var(--clean-line); }
+  html.ui-theme-clean #mini-stage .mini-stick i, html.ui-theme-clean #mini-stage .mini-use { color: var(--clean-bg); background: var(--clean-fg); }
+}
