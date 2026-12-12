@@ -18,6 +18,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const WRAP_KEY = 'gayz-bubblewrap-v1'
 export const COLS = 6
@@ -79,10 +80,16 @@ const PUFF_S = 0.35
 
 export function makeWrap(rand = Math.random) {
   const G = {
-    id: 'wrap', title: t('bwTitle'), help: t('mgBwHelp'), view: { yaw: 0, pitch: 1.05, dist: 17, y: 0 }, stage: null, clock: 0,
+    id: 'wrap', title: t('bwTitle'), help: t('mgBwHelp'), view: { fp: { eye: [0, 8.4, 8.2], at: [0, 0, 0.5], fov: 60, turn: 0.5 } }, stage: null, clock: 0,
     S: newSheet(rand), best: loadWrap(), puffs: [], line: '', lucky: 0,
   }
   G.lib = { WRAP_KEY, COLS, ROWS, COMBO_S, GAP, newSheet, pop, nextBubble, loadWrap }
+  // First person (2026-12-12): you stand at the table, looking down at
+  // the sheet. Your left hand holds the sheet's front-left corner; your
+  // right hand waits low at the side and pokes each bubble that pops (a
+  // tap, a drag or Space), so it follows your finger along a drag.
+  const poke = makeTouch('R', { time: 0.25, push: 0.45, follow: 0.9 })
+  const cornerAt = new THREE.Vector3()
   const bubbles = [] // i -> mesh
   let shared = null // the whole and lucky-flash materials
   let doneSp = null
@@ -107,6 +114,7 @@ export function makeWrap(rand = Math.random) {
     const k = pop(G.S, i, G.clock)
     if (!k) return 0
     sfx('pop')
+    poke.touchObj(bubbles[i])
     G.puffs.push({ i, t: 0, lucky: k === 2 })
     if (k === 2) {
       G.lucky += 1
@@ -219,6 +227,15 @@ export function makeWrap(rand = Math.random) {
     if (S.combo > 1 && G.clock - S.lastAt <= COMBO_S) parts.push(t('bwCombo', { n: S.combo }))
     else if (G.best.combo) parts.push(t('bwBestCombo', { n: G.best.combo }))
     doneSp.visible = S.done
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      if (!poke.step(G.stage, dt)) hands.set('R', { x: 0.7, y: -0.8, push: 0.1 })
+      cornerAt.set(-(COLS * GAP + 0.4) / 2, 0.05, (ROWS * GAP + 0.4) / 2)
+      G.stage.root.localToWorld(cornerAt)
+      hands.aim('L', cornerAt, G.stage.camera, 0.85)
+      hands.set('L', { push: 0.15 })
+    }
     parts.push(G.line || t('mgBwNote'))
     G.stage.note(parts.join('  ·  '))
   }

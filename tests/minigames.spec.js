@@ -864,6 +864,51 @@ test('First-person minigames: Morse Radio, Harmonica and Bottle Flip show your h
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 9 (2026-12-12): Bubble Wrap (left hand on the
+// sheet's corner, right hand pokes each popped bubble) and Yo-Yo (the
+// string hangs from your left hand; the old blocky hand is hidden; a
+// throw flicks the hand).
+test('First-person minigames: Bubble Wrap and Yo-Yo show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Bubble Wrap: right hand waits low, pokes a popped bubble.
+    const W = game.miniGames.open('wrap')
+    const HW = await ready(W)
+    out.bwFp = !!W.stage.fp && !!HW?.ready
+    W.update(0.016)
+    out.bwRest = HW.arms.R.want.push === 0.1 && HW.arms.L.want.push === 0.15 && HW.arms.L.want.x < 0
+    const rx = HW.arms.R.want.x
+    W.pop(14)
+    W.update(0.016)
+    out.bwPoke = HW.arms.R.want.push === 0.45 && Math.abs(HW.arms.R.want.x - rx) > 0.05
+    for (let i = 0; i < 30; i++) W.update(0.016)
+    out.bwBack = HW.arms.R.want.push === 0.1
+    // Yo-Yo: left hand at the string's top; a throw flicks it in.
+    const Y = game.miniGames.open('yoyo')
+    const HY = await ready(Y)
+    out.yyFp = !!Y.stage.fp && !!HY?.ready
+    Y.update(0.016)
+    out.yyHold = HY.arms.L.want.push === 0.2 && Math.abs(HY.arms.L.want.x) < 0.3 && HY.arms.L.want.y > -0.4 && HY.arms.R.want.push === 0
+    out.yyOldHandHidden = Y.stage.root.children.filter((o) => o.geometry?.type === 'BoxGeometry' && o.material?.type === 'MeshStandardMaterial' && !o.visible).length === 3
+    Y.lastTap = 0
+    Y.press()
+    Y.update(0.016)
+    out.yyFlick = HY.arms.L.want.push === 0.35
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

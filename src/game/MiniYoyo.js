@@ -199,17 +199,31 @@ export function trickPos(name, u) {
 export const PX = 0.028 // 3D units an old pixel
 const TOP_Y = 7.4 // the hand's height
 const YO_R = 0.42
-const BAR = { y: 0.25, z: 3.4, w: 7 } // the trick bar on the table
+// The trick bar on the table. First person: it stands tilted up towards
+// you at FP_BAR, just in front of the yo-yo and under it on screen.
+const BAR = { y: 0.25, z: 3.4, w: 7 }
+const FP_BAR = { y: 0.5, z: 1.3, tilt: 1.1 }
 const to3 = (p) => ({ x: (p.x - HAND.x) * PX, y: Math.max(YO_R, TOP_Y - (p.y - HAND.y) * PX) })
 
 export function makeYoyo(rand = Math.random) {
   const G = {
-    id: 'yoyo', title: t('yyTitle'), help: t('mgYyHelp'), view: { yaw: 0, pitch: 0.15, dist: 20, y: 4.4 }, stage: null,
+    id: 'yoyo', title: t('yyTitle'), help: t('mgYyHelp'), view: { fp: { eye: [0, 14.9, 26], at: [0, 9.3, 0], fov: 50, turn: 0.5 } }, stage: null,
     Y: newYoyo(rand), ang: 0, lastTap: 0, line: '',
   }
   G.lib = { YOYO_KEY, TRICKS, SPIN_DRAIN, SPIN_GAIN, SPIN_MISS, TRICK_S, DROP_S, UP_S, PX, newYoyo, pressYoyo, stepYoyo, inZone, zoneWidth, needleSpeed, trickPos, loadYoyo }
+  // First person (2026-12-12): you stand back from the table and the
+  // string hangs from your own LEFT hand (the old blocky hand is hidden;
+  // your hand sits where its finger loop was). Left, because the tricks
+  // swing out to the right, away from that arm. A throw flicks the hand
+  // down and in, a trick gives a little tug, a wobble shakes it, and the
+  // climb back up pulls it up a bit. Your right hand rests at your side.
+  const fingerAt = new THREE.Vector3()
+  let flickFor = 0
+  let tugFor = 0
+  let shakeFor = 0
   let yo = null
   let str = null
+  let cord = null // first person: the string as 4 thin boxes (a line is too thin to see)
   let zone = null
   let needle = null
   let spinFill = null
@@ -237,12 +251,15 @@ export function makeYoyo(rand = Math.random) {
     const was = G.Y.phase
     const r = pressYoyo(G.Y)
     if (r === 'throw') {
+      flickFor = 0.25
       sfx('whoosh')
       G.line = t('yyHelp')
     } else if (r === 'trick') {
+      tugFor = 0.2
       sfx('pop')
       G.line = t('yyNice', { name: t(TRICK_KEYS[TRICKS[G.Y.trick]]) })
     } else if (r === 'miss') {
+      shakeFor = 0.3
       sfx('warn')
       G.line = t('yyWobble')
     }
@@ -295,7 +312,10 @@ export function makeYoyo(rand = Math.random) {
     }
     // A blocky hand and arm coming down from above, a finger loop.
     const skin = mat(0xf0c9a0)
-    root.add(box(0.9, 0.7, 0.8, skin, 0, TOP_Y + 0.55, 0), box(0.55, 3, 0.55, mat(0x3d6fb4), 0, TOP_Y + 2.4, 0), box(0.18, 0.4, 0.18, skin, 0, TOP_Y + 0.05, 0.1))
+    // (First person: hidden - your own hand holds the string.)
+    const oldHand = [box(0.9, 0.7, 0.8, skin, 0, TOP_Y + 0.55, 0), box(0.55, 3, 0.55, mat(0x3d6fb4), 0, TOP_Y + 2.4, 0), box(0.18, 0.4, 0.18, skin, 0, TOP_Y + 0.05, 0.1)]
+    for (const b of oldHand) b.visible = !stage.fp
+    root.add(...oldHand)
     // The yo-yo: two red halves, a gold rim line, a dark axle.
     yo = new THREE.Group()
     const half = new THREE.CylinderGeometry(YO_R, YO_R, 0.2, 24)
@@ -322,17 +342,44 @@ export function makeYoyo(rand = Math.random) {
     nameSp.position.set(0, BAR.y + 1, BAR.z)
     barGroup.add(nameSp)
     root.add(barGroup)
-    root.add(box(0.5, 5, 0.3, mat(0x22252c), -4.6, 2.7, 0))
-    spinFill = box(0.36, 1, 0.34, mat(0x5bd05a, { emissive: 0x1e5a1e }), -4.6, 0.2, 0.02)
+    if (stage.fp) {
+      // Your eye is far enough back that the whole string fits under your
+      // hand (kept low on screen, so the arm reaches up from the corner).
+      // The bar stands tilted towards you in front of the yo-yo; the trick
+      // name moves up beside the combo; the yo-yo is bigger to see.
+      for (const c of barGroup.children) c.position.add({ x: 0, y: -BAR.y, z: -BAR.z })
+      barGroup.position.set(0, FP_BAR.y, FP_BAR.z)
+      barGroup.rotation.x = FP_BAR.tilt
+      root.add(nameSp)
+      nameSp.position.set(7, 13.6, 0)
+      nameSp.scale.multiplyScalar(1.3)
+      yo.scale.setScalar(1.8)
+      str.visible = false
+      const cm = new THREE.MeshBasicMaterial({ color: 0xf2f0ea })
+      const cg = new THREE.BoxGeometry(0.07, 1, 0.07)
+      cord = [0, 1, 2, 3].map(() => {
+        const m = new THREE.Mesh(cg, cm)
+        root.add(m)
+        return m
+      })
+    }
+    // (First person: on the right, past the tricks, clear of your left arm.)
+    const spinX = stage.fp ? 7.5 : -4.6
+    root.add(box(0.5, 5, 0.3, mat(0x22252c), spinX, 2.7, 0))
+    spinFill = box(0.36, 1, 0.34, mat(0x5bd05a, { emissive: 0x1e5a1e }), spinX, 0.2, 0.02)
     root.add(spinFill)
     const spinTag = textSprite(t('mgYySpin'), { w: 256, h: 80, size: 44, back: null, scale: 1.8 })
-    spinTag.position.set(-4.6, 5.7, 0)
+    spinTag.position.set(spinX, 5.7, 0)
     comboSp = textSprite('', { w: 512, h: 96, size: 56, scale: 4 })
-    comboSp.position.set(4.2, 7.4, 0)
+    if (stage.fp) {
+      comboSp.position.set(7, 15.4, 0)
+      comboSp.scale.multiplyScalar(1.3)
+    } else comboSp.position.set(4.2, 7.4, 0)
     root.add(spinTag, comboSp)
     // The invisible press box.
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(11, 10, 7), new THREE.MeshBasicMaterial({ visible: false }))
-    pad.position.set(0, 4.5, 0.5)
+    // (Tall enough to reach the middle of the first-person view.)
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(11, 14, 7), new THREE.MeshBasicMaterial({ visible: false }))
+    pad.position.set(0, 6.5, 0.5)
     stage.pickable(pad, 'pad')
     root.add(pad)
     show()
@@ -355,13 +402,25 @@ export function makeYoyo(rand = Math.random) {
     const pos = str.geometry.attributes.position
     pts.forEach(([x, y], i) => pos.setXYZ(i, x, y, 0))
     pos.needsUpdate = true
+    if (cord) {
+      cord.forEach((m, i) => {
+        const [ax, ay] = pts[i]
+        const [bx, by] = pts[i + 1]
+        const len = Math.hypot(bx - ax, by - ay)
+        m.visible = len > 1e-4
+        if (!m.visible) return
+        m.position.set((ax + bx) / 2, (ay + by) / 2, 0)
+        m.scale.y = len
+        m.rotation.z = Math.atan2(-(bx - ax), by - ay)
+      })
+    }
     // Spin meter.
     spinFill.scale.y = Math.max(0.001, Y.spin * 4.8)
     spinFill.position.y = 0.2 + (Y.spin * 4.8) / 2
     spinFill.material.color.setHex(Y.spin > 0.3 ? 0x5bd05a : 0xe0302a)
     // Trick bar: only while it spins.
     const live = Y.phase === 'spin' || Y.phase === 'trick'
-    barGroup.visible = live
+    barGroup.visible = nameSp.visible = live
     if (live) {
       const zw = zoneWidth(Y.combo)
       zone.scale.x = zw * BAR.w
@@ -371,10 +430,29 @@ export function makeYoyo(rand = Math.random) {
       nameSp.setText(Y.phase === 'trick' ? t(TRICK_KEYS[TRICKS[Y.trick]]) : t('yyNext', { name: t(TRICK_KEYS[next]) }), '#ffffff')
     }
     comboSp.setText(t('yyCombo', { n: Y.combo }))
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      flickFor = Math.max(0, flickFor - dt)
+      tugFor = Math.max(0, tugFor - dt)
+      shakeFor = Math.max(0, shakeFor - dt)
+      fingerAt.set(0, TOP_Y, 0)
+      G.stage.root.localToWorld(fingerAt)
+      hands.aim('L', fingerAt, G.stage.camera, 1)
+      const w = hands.arms.L.want
+      if (flickFor > 0) hands.set('L', { y: w.y - 0.08, push: 0.35 })
+      else if (tugFor > 0) hands.set('L', { y: w.y + 0.04, push: 0.15 })
+      else if (shakeFor > 0) hands.set('L', { x: w.x + Math.sin(shakeFor * 60) * 0.03, push: 0.2 })
+      else if (Y.phase === 'up') hands.set('L', { y: w.y + 0.03, push: 0.2 })
+      else hands.set('L', { push: 0.2 })
+      hands.rest('R')
+    }
     G.stage.note(G.line || t('mgYyNote', { b: bestNow }))
   }
   G.dispose = () => {
     G.stage = null
+    flickFor = tugFor = shakeFor = 0
+    cord = null
     yo = str = zone = needle = spinFill = barGroup = nameSp = comboSp = null
   }
   return G
