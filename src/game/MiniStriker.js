@@ -35,6 +35,7 @@ const FOOT = 0.45 // the puck's lowest
 const TOP = 6.6 // the puck at the bell
 const BAR_W = 6
 const BAR_Z = 2.2
+const BAR_Y = 1.5 // first person: up where you see it, the pad still in view below
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
 
@@ -108,7 +109,9 @@ export function makeStriker() {
     id: 'striker',
     title: t('hsgTitle'),
     help: t('mgHsgHelp'),
-    view: { yaw: 0.35, pitch: 0.22, dist: 17, y: 3.2 },
+    // First person (2026-12-12): you stand in front of the tower, the
+    // mallet up in your hands, looking up at the bell.
+    view: { fp: { eye: [0.5, 3.4, 9.6], at: [0, 3.6, -0.5], fov: 62, turn: 0.5 } },
     lib: { STRIKER_KEY, SWINGS, BELL_AT, SWEEP_S, sweepAt, powerOf, heightOf, gradeOf, puckAt, loadStriker },
     stage: null,
     t: 0,
@@ -131,6 +134,7 @@ export function makeStriker() {
   let mallet = null
   let flag = null
   let pop = null
+  let handMallet = null // the mallet in your hands (first person)
   G.markNow = () => sweepAt(G.t - G.mark0, G.ringsGo)
   const buttons = () => {
     if (!G.stage) return
@@ -283,7 +287,7 @@ export function makeStriker() {
     bar.add(green)
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff }))
     bar.add(marker)
-    bar.position.set(0, 0.5, BAR_Z)
+    bar.position.set(0, BAR_Y, BAR_Z)
     g.add(bar)
     // The grade pops up over the tower.
     pop = textSprite('', { w: 512, h: 112, size: 72, back: null, scale: 3.4 })
@@ -318,6 +322,25 @@ export function makeStriker() {
     const sw = G.swungAt != null ? G.t - G.swungAt : 9
     const down = sw < 0.12 ? sw / 0.12 : sw < 0.5 ? 1 - (sw - 0.12) / 0.38 : 0
     mallet.rotation.z = -0.3 + down * 1.75 + (G.phase === 'ready' ? Math.sin(G.t * 3) * 0.05 : 0)
+    // First person: the mallet is in your hands instead (right hand high
+    // on the handle, left lower), raised; a swing chops it down and in.
+    const hands = G.stage.hands
+    mallet.visible = !hands
+    if (hands) {
+      if (!handMallet) {
+        handMallet = new THREE.Group()
+        const stick = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.22, 0.018), mat(0xa0743e))
+        stick.position.y = -0.08
+        const knock = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.048, 0.048), mat(0x8a2c22))
+        knock.position.y = -0.19
+        handMallet.add(stick, knock)
+      }
+      hands.hold('R', handMallet)
+      const wob = G.phase === 'ready' ? Math.sin(G.t * 3) * 0.02 : 0
+      handMallet.rotation.set(-down * 0.9, 0, -0.45 * (1 - down))
+      hands.set('R', { x: 0.55, y: -0.5 - down * 0.35 + wob, push: down })
+      hands.set('L', { x: 0.36, y: -0.76 - down * 0.15 + wob, push: down * 0.6 })
+    }
     // The grade rises and fades.
     if (G.pop && G.t >= G.pop.at && G.t - G.pop.at < 1.4) {
       const a = G.t - G.pop.at
@@ -338,7 +361,7 @@ export function makeStriker() {
 
   G.dispose = () => {
     G.stage = null
-    puck = marker = bell = mallet = flag = pop = null
+    puck = marker = bell = mallet = flag = pop = handMallet = null
   }
   return G
 }
