@@ -68,4 +68,12 @@ export default {
   mgWbtHelp: "Tap a stick to pick it, tap it again (or Space) to pull · Drag to turn · Scroll or pinch to zoom",
   mgWbtWin: "{name} toppled the tower - you win!",
   mgWbtWob: "Wobble {n}%",
+  mgToys: "Playground classics",
+  mgMbHelp: "Press on the ring line to move your white shooter, drag back from it and let go to flick (or A/D, W/S and hold Space) · Drag elsewhere to turn",
+  mgJkHelp: "Bounce the ball (tap the rug or Space), tap jacks to grab them, then tap the ball after one bounce · Drag to turn",
+  mgJkWin: "All the way to sixies - you win!",
+  mgJkDone: "You cleared {n} of {m} levels.",
+  mgJkCard: "Best: {n}/{m} levels",
+  mgTpHelp: "Tap (or Space) with the marker in the green to pull the string, then tap to Dash · Drag to turn · Scroll or pinch to zoom",
+  mgTpWin: "Your top spun the longest - you win!",
 }

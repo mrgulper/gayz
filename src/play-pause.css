@@ -1875,11 +1875,6 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .ah-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .ah-picks button:disabled { opacity: 0.5; cursor: default; }
 #camp-screen .ah-note { min-height: 3.2em; text-align: center; }
-/* Marbles (CampMarbles.js): bot picks, the square ring, a Rematch button. */
-#camp-screen .mb-canvas { aspect-ratio: 1; width: min(320px, calc(100vw - 52px)); max-height: 52vh; touch-action: none; border-radius: 10px; }
-#camp-screen .mb-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
-#camp-screen .mb-picks button:disabled { opacity: 0.5; cursor: default; }
-#camp-screen .mb-note { min-height: 3.2em; text-align: center; }
 #camp-screen .chess-board { display: grid; grid-template-columns: repeat(8, 1fr); width: min(360px, calc(100vw - 52px)); aspect-ratio: 1; border: 2px solid #3a2a18; }
 #camp-screen .chess-sq { display: flex; align-items: center; justify-content: center; padding: 0; border: 0; font-size: min(32px, 8vw); line-height: 1; cursor: pointer; }
 #camp-screen .chess-sq.light { background: #eed9b0; }
@@ -2607,9 +2602,6 @@ body.touch-play-on #egg-spoon { bottom: 280px; }
 body.play-photo #egg-spoon { display: none !important; }
 #camp-screen .seesaw-canvas { cursor: pointer; }
 #camp-screen .hop-canvas { aspect-ratio: 300 / 380; cursor: pointer; }
-#camp-screen .tops-canvas { aspect-ratio: 300 / 340; max-height: 46vh; cursor: pointer; touch-action: none; }
-#camp-screen .tops-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
-#camp-screen .tops-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
 #flash-white { position: fixed; inset: 0; z-index: 16; pointer-events: none; opacity: 0; display: none; background: radial-gradient(circle at 50% 50%, #ffffff 0 55%, #f4f6ff 100%); }
 #flash-white.on { display: block; }
 /* Red Light, Green Light: a soft glow round the screen edge, green / amber / red (PartyRedLight.js). Never tapped. */
@@ -2648,8 +2640,6 @@ body.play-photo #stilt-hud { display: none !important; }
 #camp-screen .pusher-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
 #camp-screen .pusher-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .pusher-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
-#camp-screen .jacks-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
-#camp-screen .jacks-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 /* Magic 8-Ball (MagicEightBall.js, 2026-12-05). */
 #camp-screen .m8-input { width: min(300px, 80vw); box-sizing: border-box; min-height: 40px; padding: 8px 16px; font: inherit; color: #fff; background: rgba(0, 0, 0, 0.35); border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 999px; outline: none; }
 #camp-screen .m8-input:focus { border-color: #ffd23f; }

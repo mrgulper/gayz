@@ -1,4 +1,4 @@
-// Marbles text (CampMarbles.js, 2026-12-04), merged over hi.js.
+// Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over hi.js.
 export default {
   mbSign: 'कंचे',
   mbPrompt: 'कंचे खेलने के लिए {key:use} दबाएँ ({n} जीत)',

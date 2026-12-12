@@ -836,3 +836,215 @@ test('Minigames strength & skill: 3D High Striker, Arm Wrestling and Wobble Towe
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 7 (2026-12-11): Marbles, Jacks and Spinning Tops left camp for the
+// Minigames tab, in 3D (MiniMarbles.js, MiniJacks.js, MiniTops.js). Same
+// rules, no coins, old keys kept.
+test('Minigames playground classics: 3D Marbles, Jacks and Spinning Tops play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const KEYS = ['gayz-marbles-v1', 'gayz-jacks-v1', 'gayz-tops-v1']
+    for (const k of KEYS) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-toy-grid [data-minigame]').length === 3
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.marbles && !camp?.jacks && !camp?.tops
+    const coins = game.buildMode?.survival?.coins
+
+    // --- Marbles ---
+    document.getElementById('minigame-marbles').click()
+    await wait(100)
+    const M = game.miniGames.stage().game
+    const L = M.lib
+    out.mbOpen = M.id === 'marbles' && !!document.querySelector('#mini-stage canvas')
+    // Rules: 13 in the ring, a hit passes speed on, a marble past the line is out.
+    const ms = L.setupMarbles()
+    out.mbSetup = ms.length === L.MARBLES && ms.every((m) => L.inRing(m))
+    const a = { x: 100, y: 100, vx: 200, vy: 0, r: 7, m: 1 }
+    const b = { x: 113, y: 100, vx: 0, vy: 0, r: 7, m: 1 }
+    out.mbHit = L.collide(a, b) && b.vx > 150 && a.vx < 50
+    const lone = [{ x: L.CX + L.RING_R - 2, y: L.CY, vx: 200, vy: 0, r: 7, m: 1, out: false }]
+    let gone = 0
+    for (let i = 0; i < 60; i++) gone += L.stepBalls(lone, 1 / 60).gone
+    out.mbOutLine = gone === 1 && lone[0].out
+    let found = 0
+    for (let i = 0; i < 5; i++) if (L.botPlan(L.setupMarbles(), L.BOTS[2]).out > 0) found++
+    out.mbBotPlan = found >= 3
+    out.mbLocked = M.unlocked(0) && !M.unlocked(1) && M.start(2) === false && M.bot.id === 'lou'
+    out.mbButtons = document.querySelectorAll('#mini-stage .mini-btn').length === 3
+    M.update(L.READY_S + 0.01)
+    out.mbAim = M.phase === 'aim' && M.turn === 'you' && !!M.shooter
+    // The 3D marbles: one mesh each, on the mat where the rules say.
+    const stage = game.miniGames.stage()
+    const spheres = stage.root.children.filter((o) => o.isMesh && o.geometry?.type === 'SphereGeometry')
+    out.mbMeshes = spheres.length === L.MARBLES + 1
+    // A real press on the shooter, a drag back and a let-go flicks it.
+    stage._render()
+    const scr = (px) => {
+      const p = L.to3(px.x, px.y)
+      const v = new spheres[0].position.constructor(p.x, 0.12 + L.MARBLE_R * L.PX, p.z).project(stage.camera)
+      const rect = stage.canvas.getBoundingClientRect()
+      return { x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height }
+    }
+    const s0 = scr(M.shooter)
+    out.mbGrab = M.steer(s0.x, s0.y, 'down') === true && M.pulling
+    const back = scr({ x: M.shooter.x, y: M.shooter.y + 60 })
+    M.steer(back.x, back.y, 'move')
+    out.mbPower = M.power > 0.4 && Math.abs(M.aim + Math.PI / 2) < 0.15
+    M.steer(back.x, back.y, 'up')
+    out.mbFlick = M.phase === 'roll'
+    const roll = () => { for (let i = 0; i < 400 && M.phase === 'roll'; i++) M.update(0.02) }
+    roll()
+    out.mbRolled = M.phase === 'aim' || M.phase === 'won' || M.phase === 'lost'
+    // A press far off the shooter and the line turns the view instead.
+    M.start(0)
+    M.update(L.READY_S + 0.01)
+    const mid = scr({ x: L.CX, y: L.CY })
+    out.mbTurnView = M.steer(mid.x, mid.y, 'down') === false
+    // A dud passes the turn to the bot, which plays it out.
+    out.mbWeak = M.flick(Math.PI, 0.01) === false
+    M.flick(0, 0.3)
+    roll()
+    out.mbPassed = M.turn === 'bot' && M.score.you === 0
+    for (let i = 0; i < 3000 && M.turn === 'bot' && M.phase !== 'lost'; i++) M.update(0.05)
+    out.mbBotPlays = M.phase === 'lost' || M.turn === 'you'
+    // Win: every flick of yours is a sure one.
+    const sure = () => {
+      const m = M.marbles.find((x) => !x.out)
+      m.x = L.CX; m.y = L.CY - L.RING_R + 9; m.vx = 0; m.vy = 0
+      M.place(Math.PI / 2)
+      M.shooter.x = L.CX; M.shooter.y = m.y + 30
+      M.flick(-Math.PI / 2, 0.9)
+      roll()
+    }
+    M.start(0)
+    M.update(L.READY_S + 0.01)
+    sure()
+    out.mbAgain = M.score.you === 1 && M.turn === 'you' && M.phase === 'aim'
+    for (let k = 0; k < 20 && M.phase === 'aim' && M.turn === 'you'; k++) sure()
+    const v = L.loadMarbles()
+    out.mbWin = M.phase === 'won' && M.score.you === L.WIN_AT && v.beat === 1 && v.wins === 1 && M.unlocked(1)
+    out.mbRematch = document.querySelectorAll('#mini-stage .mini-btn').length === 4
+    M.pick('tap')
+    out.mbRestart = M.phase === 'ready'
+    localStorage.setItem(L.MARBLES_KEY, '{"beat":99,"wins":-5,"paid":["x","pip"]}')
+    const c = L.loadMarbles()
+    out.mbJunk = c.beat === 3 && c.wins === 0 && c.paid.length === 1
+    localStorage.setItem(L.MARBLES_KEY, '{"wins":5}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.mbCard = /5/.test(document.getElementById('minigame-marbles-wins').textContent)
+
+    // --- Jacks ---
+    document.getElementById('minigame-jacks').click()
+    await wait(100)
+    const J0 = game.miniGames.stage().game
+    const JL = J0.lib
+    out.jkOpen = J0.id === 'jacks'
+    out.jkBall = JL.ballAt(JL.T1 / 2).h > 50 && JL.ballAt(JL.T1 + 0.01).bounces === 1 && JL.ballAt(JL.T1 + JL.T2 + 0.01).bounces === 2
+    const K = JL.newJacks()
+    out.jkThrow = JL.bounce(K) === true && K.need === 1 && JL.bounce(K) === false
+    out.jkGrab = JL.grab(K) !== null && K.grabbed === 1 && JL.grab(K) === null
+    K.busy = 0
+    out.jkEarly = JL.catchBall(K) === 'early'
+    K.busy = 0
+    for (let i = 0; i < 200 && JL.ballAt(K.tau).bounces < 1; i++) JL.stepJacks(K, 0.02)
+    out.jkCaught = JL.catchBall(K) === 'ok' && K.picked === 1
+    let quick = 0
+    let sloppy = 0
+    for (let i = 0; i < 60; i++) {
+      if (JL.simGame(0.2, 0.05).won) quick++
+      if (JL.simGame(0.2, 0.3).won) sloppy++
+    }
+    out.jkFair = quick > 30 && sloppy < quick
+    // The 3D rug: six tappable jacks and a tappable ball.
+    const js = game.miniGames.stage()
+    out.jkMeshes = js._picks.filter((o) => typeof o.userData.pick?.j === 'number').length === JL.JACKS && js._picks.some((o) => o.userData.pick === 'ball')
+    // Taps: the rug throws, a jack grabs, the ball (after a bounce) catches.
+    out.jkTapThrow = J0.pick('pad') === true && J0.J.phase === 'air'
+    out.jkTapGrab = J0.pick({ j: 0 }) === true && J0.J.grabbed === 1 && J0.J.jacks[0].at === 'hand'
+    J0.update(0.05)
+    J0.J.busy = 0
+    out.jkTooSoon = J0.pick('ball') === true && J0.pop?.text.length > 0 && J0.J.phase === 'air'
+    J0.J.busy = 0
+    J0.J.tau = JL.T1 + 0.1
+    out.jkTapCatch = J0.pick('ball') === true && J0.J.phase === 'ready' && J0.J.picked === 1
+    // Win: on sixies with one jack left.
+    J0.J.level = JL.LEVELS
+    J0.J.jacks.forEach((j, i) => { j.at = i > 1 ? 'done' : 'mat' })
+    J0.J.jacks[0].at = 'done'
+    J0.press()
+    J0.J.busy = 0
+    J0.press()
+    J0.J.busy = 0
+    J0.J.tau = JL.T1 + 0.1
+    J0.press()
+    let jv = JL.loadJacks()
+    out.jkWin = J0.phase === 'done' && J0.result === 'win' && jv.best === JL.LEVELS && jv.games === 1
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    out.jkAgain = J0.phase === 'play' && J0.J.level === 1 && J0.J.lives === JL.LIVES
+    J0.J.lives = 1
+    J0.press()
+    for (let i = 0; i < 300 && J0.phase === 'play'; i++) J0.update(0.02)
+    jv = JL.loadJacks()
+    out.jkLose = J0.result === 'lose' && jv.games === 2 && jv.best === JL.LEVELS
+    localStorage.setItem(JL.JACKS_KEY, '{"best":1e9,"paid":99,"day":5,"games":"x"}')
+    const jc = JL.loadJacks()
+    out.jkJunk = jc.best === JL.LEVELS && jc.day === '' && jc.games === 0
+    localStorage.setItem(JL.JACKS_KEY, '{"best":4}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.jkCard = /4\/6/.test(document.getElementById('minigame-jacks-wins').textContent)
+
+    // --- Spinning Tops ---
+    document.getElementById('minigame-tops').click()
+    await wait(100)
+    const T = game.miniGames.stage().game
+    const TL = T.lib
+    out.tpOpen = T.id === 'tops'
+    out.tpRules = TL.sweepAt(0) === 0 && TL.powerOf(0.5) === 1 && TL.powerOf(0) === 0 && TL.spinFor(1) === TL.SPIN_MAX && TL.bumpLoss(90, 30) < TL.bumpLoss(30, 90)
+    // Fairness: a perfect pull vs the bots, no dashing, wins some, not all.
+    let wins = 0
+    const N = 200
+    for (let i = 0; i < N; i++) {
+      const mk = (id, an, spin) => ({ id, x: TL.DISH.x + Math.cos(an) * 84, y: TL.DISH.y + Math.sin(an) * 84, vx: -Math.sin(an) * 60, vy: Math.cos(an) * 60, spin, ang: 0, out: false, dashAt: -9 })
+      const tops = [mk('me', 1.57, TL.spinFor(1)), mk('a', 3.66, TL.spinFor(TL.botPower(0.3 + Math.random() * 0.6))), mk('b', 5.76, TL.spinFor(TL.botPower(0.3 + Math.random() * 0.6)))]
+      let left = 3
+      const order = []
+      for (let k = 0; k < 2400 && left > 1; k++) for (const id of TL.stepBattle(tops, 0.025)) { order.push(id); left-- }
+      const live = tops.filter((p) => !p.out)
+      if ((live.length ? live.reduce((x, y) => (y.spin > x.spin ? y : x)).id : order[order.length - 1]) === 'me') wins++
+    }
+    out.tpFair = wins / N > 0.2 && wins / N < 0.95
+    // A real tap on the dish pulls the string; the bar goes away.
+    const ts = game.miniGames.stage()
+    out.tpPad = ts._picks.some((o) => o.userData.pick === 'pad')
+    T.sweep0 = T.t - TL.SWEEP_S / 4 // the marker in the middle
+    out.tpRip = T.pick('pad') === true && T.phase === 'spin' && T.tops.me.spin > TL.SPIN_MAX - 1
+    out.tpDash = T.dashMe() === true && T.dashMe() === false
+    T.update(0.05)
+    for (const bb of TL.BOT_IDS) T.tops[bb].spin = TL.FALL_AT + 0.05
+    for (let i = 0; i < 20 && T.phase !== 'done'; i++) T.update(0.05)
+    let tv = TL.loadTops()
+    out.tpWin = T.phase === 'done' && T.result === 'win' && tv.wins === 1 && tv.games === 1
+    T.pick('pad')
+    out.tpAgain = T.phase === 'rip'
+    T.ripMe(0)
+    T.tops.me.spin = TL.FALL_AT + 0.05
+    for (let i = 0; i < 3000 && T.phase !== 'done'; i++) T.update(0.05)
+    tv = TL.loadTops()
+    out.tpLose = T.result === 'lose' && TL.BOT_IDS.includes(T.winner) && tv.wins === 1 && tv.games === 2
+    localStorage.setItem(TL.TOPS_KEY, '{"wins":-4,"paid":99,"day":5,"games":"x"}')
+    const tc = TL.loadTops()
+    out.tpJunk = tc.wins === 0 && tc.day === '' && tc.games === 0
+    localStorage.setItem(TL.TOPS_KEY, '{"wins":7}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.tpCard = /7/.test(document.getElementById('minigame-tops-wins').textContent)
+    out.noCoins = game.buildMode?.survival?.coins === coins
+    for (const k of KEYS) localStorage.removeItem(k)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

@@ -84,11 +84,34 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    now - tidy in 11: `hsgSign`, `hsgPrompt`, `hsgHelp`, `hsgDoneRings`,
    `awSign`, `awPrompt`, `awWinCoins`, `awWinFree`, `wbtSign`, `wbtPrompt`,
    `wbtWin`, `wbtWinNoPay`. `.striker-canvas` CSS stays (Seesaw, Hopscotch).
-7. Marbles, Jacks, Spinning Tops.
+7. DONE 2026-12-11 - Marbles, Jacks, Spinning Tops (own group
+   `#minigame-toy-grid` "Playground classics"; MiniMarbles.js, MiniJacks.js,
+   MiniTops.js; CampMarbles.js, CampJacks.js, CampTops.js deleted; old keys
+   kept `gayz-marbles-v1` wins/beat, `gayz-jacks-v1` best, `gayz-tops-v1`
+   wins). No coins. Rules are the old canvas ones in pixels, shown at `PX`
+   units a pixel (`to3`). Marbles: press on the shooter / ring line and drag
+   back (`steer`), elsewhere turns the view; marbles really roll. Jacks: tap
+   rug = throw, tap jack = grab (flies to your hand), tap ball = catch.
+   Tops: tap the dish (invisible pad) = pull / Dash. Unused now - tidy in
+   11: `mbSign`, `mbPrompt`, `mbHelp`, `mbWinCoins`, `mbWinFree`, `jkSign`,
+   `jkPrompt`, `jkHelp`, `jkWin`, `jkWinNoPay`, `jkDone`, `tpSign`,
+   `tpPrompt`, `tpHelp`, `tpWin`, `tpWinNoPay`.
 8. Juggling, Hopscotch, Cotton Candy.
 9. Spirograph, Morse Radio, Harmonica.
 10. Bottle Flip, Bubble Wrap, Yo-Yo.
 11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
+
+## Walk-in board games (owner's ask 2026-12-11, the next batch after 7, before 8)
+"Realistic 3D like you're in the game, your character too" (owner sent pictures
+of a giant chess board you walk around on). Owner's answers:
+- Which: ALL board games (Chess, Checkers, Connect Four, Tic-Tac-Toe) AND every
+  future board game gets the walk-in version.
+- Moving: BOTH - walk around as your own character; aim and click (tap on
+  phones) a piece, then the square, OR walk up, press Use to lift it over your
+  head, carry it and press Use to drop it.
+- Pieces: real chess shapes (pawn, knight, castle, crown...), smooth, as tall
+  as you or taller. Connect Four = a giant wall you drop discs into.
+- Own GayZ look - don't copy the look in the owner's pictures.
 
 Each batch: build the 3D version on MiniStage, add its card, remove it from camp
 (BuildCamp / Plaza / item lists, PlayNet + api/_lib/servers.js if it synced),

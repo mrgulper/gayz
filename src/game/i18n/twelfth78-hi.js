@@ -1,4 +1,4 @@
-// Jacks (CampJacks.js) और जादुई 8-बॉल (MagicEightBall.js), 2026-12-05.
+// Jacks (CampJacks.js; MiniJacks.js since 2026-12-11) और जादुई 8-बॉल (MagicEightBall.js), 2026-12-05.
 export default {
   jkSign: "गिट्टे",
   jkPrompt: "गिट्टे खेलने के लिए {key:use} दबाएँ (सबसे अच्छा: {n}/{m})",

@@ -1,4 +1,4 @@
-// Marbles text (CampMarbles.js, 2026-12-04), merged over es.js.
+// Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over es.js.
 export default {
   mbSign: 'Canicas',
   mbPrompt: 'Pulsa {key:use} para jugar a las canicas ({n} victorias)',

@@ -1,4 +1,4 @@
-// 抓子游戏 (CampJacks.js) 和魔力8号球 (MagicEightBall.js), 2026-12-05.
+// 抓子游戏 (CampJacks.js; MiniJacks.js since 2026-12-11) 和魔力8号球 (MagicEightBall.js), 2026-12-05.
 export default {
   jkSign: "抓子",
   jkPrompt: "按 {key:use} 玩抓子（最佳：{n}/{m}）",

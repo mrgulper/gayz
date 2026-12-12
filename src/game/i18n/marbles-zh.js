@@ -1,4 +1,4 @@
-// Marbles text (CampMarbles.js, 2026-12-04), merged over zh.js.
+// Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over zh.js.
 export default {
   mbSign: '弹珠',
   mbPrompt: '按 {key:use} 玩弹珠（胜 {n} 场）',
