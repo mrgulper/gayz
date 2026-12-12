@@ -90,14 +90,24 @@ export function flipWith(power, rand = Math.random) {
 const BOT_H = 2.4 // the bottle's height
 const BOT_R = 0.45
 const LIFT = 3.6 // how high it flies
-const BAR = { x: 3.2, y: 0.3, h: 4 } // the power bar (bottom, height)
+// The power bar (bottom, height). First person: on the left, so your
+// right arm never covers it.
+const BAR = { x: -3.2, y: 0.3, h: 4 }
 
 export function makeFlip(rand = Math.random) {
   const G = {
-    id: 'flip', title: t('mgBfTitle'), help: t('mgBfHelp'), view: { yaw: 0, pitch: 0.32, dist: 13, y: 2.2 }, stage: null, t: 0,
+    id: 'flip', title: t('mgBfTitle'), help: t('mgBfHelp'), view: { fp: { eye: [0, 4.8, 7.4], at: [-0.5, 1.8, 0], fov: 58, turn: 0.5 } }, stage: null, t: 0,
     streak: 0, best: loadFlip().best, holding: false, held: 0, lastPower: 0, fly: null, rest: null, pop: null, line: '',
   }
   G.lib = { FLIP_KEY, CHARGE_S, TURNS_K, WOBBLE, UPRIGHT_DEG, CAP_DEG, MIN_POWER, FLY_S, FALL_S, REST_S, chargeAt, powerFor, flipWith, loadFlip }
+  // First person (2026-12-12): you stand at the table. Your right hand
+  // holds the bottle's neck while it stands; holding to charge pulls the
+  // hand down and back (more power = further); letting go flicks it up and
+  // in, then it waits low until the bottle is back up. Your left hand rests
+  // on the table's front edge.
+  const neckAt = new THREE.Vector3()
+  const restL = new THREE.Vector3()
+  let flickFor = 0
   let bottle = null
   let fill = null
   let popSp = null
@@ -140,6 +150,7 @@ export function makeFlip(rand = Math.random) {
     if (G.fly || G.rest) return null
     const res = flipWith(power, rand)
     G.fly = { t: 0, res }
+    flickFor = 0.3
     sfx('whoosh')
     return res
   }
@@ -216,8 +227,9 @@ export function makeFlip(rand = Math.random) {
       root.add(mark, tag)
     }
     // An invisible lid over the table: a press anywhere on it holds.
-    const pad = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 6, 24), new THREE.MeshBasicMaterial({ visible: false }))
-    pad.position.y = 3
+    // (Small enough that your eye, in first person, is outside it.)
+    const pad = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 5.2, 24), new THREE.MeshBasicMaterial({ visible: false }))
+    pad.position.y = 2.6
     stage.pickable(pad, 'pad')
     root.add(pad)
     popSp = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 4.6 })
@@ -254,17 +266,39 @@ export function makeFlip(rand = Math.random) {
     bottle.position.set(x, y, 0)
     bottle.rotation.z = -rot
     const p = G.holding ? chargeAt(G.held) : G.lastPower
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      flickFor = Math.max(0, flickFor - dt)
+      if (flickFor > 0) {
+        hands.set('R', { x: 0.1, y: 0.05, push: 0.55 })
+      } else if (G.fly || (G.rest && G.rest.land !== 'upright')) {
+        hands.rest('R')
+      } else {
+        bottle.updateMatrixWorld()
+        neckAt.set(0, BOT_H * 0.3, 0)
+        bottle.localToWorld(neckAt)
+        hands.aim('R', neckAt, G.stage.camera, 0.88)
+        if (G.holding) hands.set('R', { y: hands.arms.R.want.y - p * 0.18, push: 0.25 - p * 0.2 })
+        else hands.set('R', { push: 0.25 })
+      }
+      restL.set(-1.8, 0.1, 4.2)
+      G.stage.root.localToWorld(restL)
+      hands.aim('L', restL, G.stage.camera, 0.8)
+      hands.set('L', { push: 0.1 })
+    }
     fill.scale.y = Math.max(0.001, p * BAR.h)
     fill.position.y = BAR.y + (p * BAR.h) / 2
     if (G.pop && G.t - G.pop.at < 1.2) {
       popSp.visible = true
       popSp.setText(G.pop.text, G.pop.bad ? '#ff8a8a' : '#ffd23f')
-      popSp.position.set(-2.4, 4.2 + (G.t - G.pop.at) * 0.5, 0)
+      popSp.position.set(2.4, 4.2 + (G.t - G.pop.at) * 0.5, 0)
     } else popSp.visible = false
     G.stage.note(`${t('bfStreak', { n: G.streak })}  ·  ${t('bfBest', { n: G.best })}  ·  ${G.line || t('mgBfNote')}`)
   }
   G.dispose = () => {
     G.holding = false
+    flickFor = 0
     presses.clear()
     G.stage = null
     bottle = fill = popSp = null

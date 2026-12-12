@@ -19,6 +19,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const MORSE_KEY = 'gayz-morse-v1'
 export const DASH_MS = 250 // a press this long or longer = dash
@@ -130,12 +131,27 @@ function tone(ms = 0) {
 export function makeMorse() {
   const word = wordOf()
   const M = {
-    id: 'morse', title: t('mrTitle'), help: t('mgMrHelp'), view: { yaw: 0, pitch: 0.55, dist: 15, y: 1.4 }, stage: null, t: 0,
+    id: 'morse', title: t('mrTitle'), help: t('mgMrHelp'), view: { fp: { eye: [0, 7.2, 9.4], at: [0, 1.2, 0.2], fov: 58, turn: 0.5 } }, stage: null, t: 0,
     word, text: '', cur: '', solved: solvedToday(), won: false, timers: [], downAt: 0, stopTone: null, lit: false, gapTimer: 0,
   }
   M.lib = { MORSE, WORDS, MORSE_KEY, DASH_MS, LETTER_MS, wordOf, codeOf, letterOf, today, loadMorse, pretty }
+  // First person (2026-12-12): you sit at the radio. Your right hand rests
+  // on the big key's knob and presses it down while the key is held; your
+  // left hand waits by the dot / dash buttons and reaches to each button
+  // you press (the right hand reaches to delete).
+  const tapL = makeTouch('L', { time: 0.25, push: 0.4, follow: 0.85 })
+  const tapR = makeTouch('R', { time: 0.25, push: 0.4, follow: 0.85 })
+  const knobAt = new THREE.Vector3()
+  const restL = new THREE.Vector3()
+  const tapBtn = (id) => {
+    const b = btns.find((x) => x.userData.pick === id)
+    if (!b) return
+    b.userData.press = 0.15
+    ;(id === 'back' ? tapR : tapL).touchObj(b)
+  }
   let lampMat = null
   let lever = null
+  let knobM = null
   let textSp = null
   let wordSp = null
   const btns = []
@@ -172,10 +188,12 @@ export function makeMorse() {
     M.gapTimer = later(M.endLetter, LETTER_MS)
   }
   M.dot = () => {
+    tapBtn('dot')
     tone(UNIT_MS)
     add('.')
   }
   M.dash = () => {
+    tapBtn('dash')
     tone(UNIT_MS * 3)
     add('-')
   }
@@ -196,6 +214,7 @@ export function makeMorse() {
     add(ms >= DASH_MS ? '-' : '.')
   }
   M.back = () => {
+    tapBtn('back')
     if (M.cur) M.cur = M.cur.slice(0, -1)
     else M.text = M.text.slice(0, -1)
   }
@@ -227,8 +246,6 @@ export function makeMorse() {
     else if (d === 'dash') M.dash()
     else if (d === 'back') M.back()
     else return false
-    const b = btns.find((x) => x.userData.pick === d)
-    if (b) b.userData.press = 0.15
     return true
   }
   // A press on the big key holds it down; anywhere else turns the view.
@@ -332,6 +349,7 @@ export function makeMorse() {
     const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.42, 0.3, 20), dark)
     knob.position.set(0, 0.2, 1.8)
     knob.castShadow = true
+    knobM = knob
     lever.add(arm, knob)
     const keyG = new THREE.Group()
     keyG.add(base, lever)
@@ -374,6 +392,21 @@ export function makeMorse() {
       b.userData.press = Math.max(0, (b.userData.press || 0) - dt)
       b.position.y = b.userData.press > 0 ? 0.07 : 0.15
     }
+    // Your hands (see the note up top).
+    const hands = M.stage.hands
+    if (hands && !tapR.step(M.stage, dt)) {
+      knobM.updateMatrixWorld()
+      knobAt.set(0, 0.2, 0)
+      knobM.localToWorld(knobAt)
+      hands.aim('R', knobAt, M.stage.camera, 0.9)
+      hands.set('R', { push: M.downAt ? 0.42 : 0.25 })
+    }
+    if (hands && !tapL.step(M.stage, dt)) {
+      restL.set(-3.15, 0.3, 3.1)
+      M.stage.root.localToWorld(restL)
+      hands.aim('L', restL, M.stage.camera, 0.75)
+      hands.set('L', { push: 0.1 })
+    }
     const shown = `${M.text}${M.cur ? ` ${pretty(M.cur)}` : ''}`
     textSp.setText(shown || '…', M.won ? '#7dff8a' : '#ffd23f')
     wordSp.setText(pretty(codeOf(word)), '#ffffff')
@@ -387,7 +420,7 @@ export function makeMorse() {
     M.stopTone?.()
     M.downAt = 0
     M.stage = null
-    lampMat = lever = textSp = wordSp = null
+    lampMat = lever = knobM = textSp = wordSp = null
   }
   return M
 }

@@ -345,7 +345,17 @@ Batches:
    paper's front-left corner). Eye spots are guesses, checked by eye once
    (all three). Spirograph: the right arm half-covers the Custom hole's +
    block (taps still reach it).
-8. Morse Radio, Harmonica, Bottle Flip
+8. DONE 2026-12-12 - Morse Radio (you sit at the radio; right hand on the
+   big key's knob, pushes in while the key is down; left hand waits by the
+   dot / dash buttons and reaches to each one pressed, the right hand to
+   delete), Harmonica (held up in front of you, a hand on each end; while a
+   note plays the hand on its side squeezes in, both for holes 5-6),
+   Bottle Flip (right hand on the bottle's neck, pulled down and back as
+   the power rises, flicks up on a flip, waits low while it flies or lies
+   fallen; left hand on the table's front edge; power bar moved to the
+   left so the arm never covers it, pop text to the right; the invisible
+   press pad shrank to radius 6 so your eye is outside it). Eye spots are
+   guesses, checked by eye once (all three).
 9. Bubble Wrap, Yo-Yo
 10. Walk-in board games (Chess, Checkers, Connect Four, Tic-Tac-Toe): walk in
    first person (needs a `game.eye()` per frame + mouse/drag look), carried
