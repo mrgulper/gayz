@@ -147,7 +147,8 @@ export function makeHockey() {
     id: 'hockey',
     title: t('ahTitle'),
     help: t('mgHockeyHelp'),
-    view: { yaw: 0, pitch: 1.05, dist: 17, y: -1.1 },
+    // First person (2026-12-12): you stand at your end, leaning over the table.
+    view: { fp: { eye: [0, TOP + 5.4, H * S / 2 + 2], at: [0, TOP, 1.7], fov: 58, turn: 0.45 } },
     lib: { HOCKEY_KEY, BOTS, W, H, PUCK_R, PADDLE_R, GOAL_W, GOALS, MAX_SPEED, READY_S, GOAL_S, STUCK_S, hitPaddle, hitWalls, movePaddle, loadHockey },
     stage: null,
     bot: { ...BOTS[0], q: { x: W / 2, y: 50, vx: 0, vy: 0 } },
@@ -423,9 +424,18 @@ export function makeHockey() {
     G.stage.note(msg)
   }
 
+  const handAt = new THREE.Vector3()
   G.update = (dt) => {
     G.step(dt)
     G.sync()
+    // Your right hand holds your paddle's knob and follows it.
+    const hands = G.stage?.hands
+    if (hands && meshes.you) {
+      handAt.copy(meshes.you.position)
+      handAt.y += 0.35
+      hands.aim('R', handAt, G.stage.camera, 0.9)
+      hands.set('R', { push: 0.15 })
+    }
     say()
   }
 
