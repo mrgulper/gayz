@@ -20,6 +20,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import * as Z from './ZombieCards.js'
+import { makeTouch } from './MiniHands.js'
 
 const CW = 1.2 // a card's width
 const CD = 1.7 // and length (3D units)
@@ -126,7 +127,10 @@ export function makeCards(rand = Math.random) {
     id: 'cards',
     title: t('zcTitle'),
     help: t('mgZcHelp'),
-    view: { yaw: 0, pitch: 1.1, dist: 12, y: 0 },
+    // First person (2026-12-12): you stand at the table looking down at
+    // the cards; your right hand reaches to what you tap and hovers over
+    // the card you picked up, your left one slaps the table on Fight.
+    view: { fp: { eye: [0, 6.6, 7.0], at: [0, 0, -0.6], fov: 60, turn: 0.45 } },
     lib: Z,
     stage: null,
     screen: 'home', // home | deck | duel
@@ -143,6 +147,11 @@ export function makeCards(rand = Math.random) {
   let group = null
   let flashers = [] // [{ mat, who, lane }] - lit red after a hit
   let lastNote = ''
+  let spots = new Map() // what each tap lands on (for your hand), by its pick data
+  let selMesh = null // the picked hand card (your hand hovers over it)
+  const tapR = makeTouch('R')
+  const tapL = makeTouch('L', { time: 0.3, push: 0.5, follow: 0.6 })
+  const spotKey = (d) => JSON.stringify(d)
 
   const tex = (key, make) => {
     if (!texCache.has(key)) texCache.set(key, make())
@@ -163,6 +172,8 @@ export function makeCards(rand = Math.random) {
     group.removeFromParent()
     group = null
     flashers = []
+    spots = new Map()
+    selMesh = null
   }
 
   const back = new THREE.Color(0x8a2a2a)
@@ -174,7 +185,10 @@ export function makeCards(rand = Math.random) {
     m.position.set(x, y + lift, z)
     m.rotation.y = ry
     m.castShadow = m.receiveShadow = true
-    if (data !== null) G.stage.pickable(m, data)
+    if (data !== null) {
+      G.stage.pickable(m, data)
+      spots.set(spotKey(data), m)
+    }
     group.add(m)
     return { m, face }
   }
@@ -234,6 +248,7 @@ export function makeCards(rand = Math.random) {
       bot.position.set(x, 0, -1.6)
       bot.scale.setScalar(0.85 + i * 0.12)
       G.stage.pickable(bot, { bot: b })
+      spots.set(spotKey({ bot: b }), bot.children[5]) // its head
       group.add(bot)
       plaque([t(`zcBot_${b}`), t('mgZcBeaten', { w: d.w[b] || 0 })], x, 0.9, '#c8ffb0', { data: { bot: b }, w: 2.6 })
     })
@@ -281,7 +296,10 @@ export function makeCards(rand = Math.random) {
         const pad = new THREE.Mesh(new THREE.PlaneGeometry(CW + 0.12, CD + 0.12), mat)
         pad.rotation.x = -Math.PI / 2
         pad.position.set(LANE_X[l], 0.012, z)
-        if (who === 'me') G.stage.pickable(pad, { lane: l })
+        if (who === 'me') {
+          G.stage.pickable(pad, { lane: l })
+          spots.set(spotKey({ lane: l }), pad)
+        }
         group.add(pad)
         if (!u) continue
         const fresh = who === 'me' && u.fresh && !D.over
@@ -313,6 +331,7 @@ export function makeCards(rand = Math.random) {
       const dear = Z.CARDS[id].cost > D.me.energy
       const c = card(cardTex(id), x, HAND_Z + Math.abs(h - (n - 1) / 2) * 0.12, { hand: h }, { lift: h === G.sel ? 0.45 : 0, glow: h === G.sel ? 0x5a4400 : 0, ry: -(h - (n - 1) / 2) * 0.06 })
       if (dear) c.face.color.setHex(0x8a8a8a)
+      if (h === G.sel) selMesh = c.m
     })
   }
 
@@ -393,6 +412,7 @@ export function makeCards(rand = Math.random) {
     const D = G.duel
     if (!D || D.over) return null
     G.sel = -1
+    tapL.touch(new THREE.Vector3(0, 0, ME_Z))
     const res = Z.fight(D)
     G.lastHits = res.hits
     G.flashAt = G.t
@@ -434,6 +454,7 @@ export function makeCards(rand = Math.random) {
 
   G.pick = (d) => {
     if (!d) return
+    tapR.touchObj(spots.get(spotKey(d))) // your hand reaches there
     if (d.bot) G.start(d.bot)
     else if (d.book) G.addToDeck(d.book)
     else if (d.deck !== undefined) G.removeFromDeck(d.deck)
@@ -457,6 +478,7 @@ export function makeCards(rand = Math.random) {
     G.render()
   }
 
+  const handAt = new THREE.Vector3()
   G.update = (dt) => {
     G.t += dt
     // The screen turned (or the window changed shape): lay the table out again.
@@ -467,6 +489,20 @@ export function makeCards(rand = Math.random) {
       const hit = G.lastHits.some((h) => h.who === f.who && (f.lane < 0 || h.lane === f.lane))
       if (hit && k > 0) f.mat.emissive.setRGB(0.8 * k, 0, 0)
       else f.mat.emissive.setHex(f.base)
+    }
+    // Your hands: the right one reaches to a tap, else hovers over the
+    // card you picked up; the left one rests (and slaps the table on Fight).
+    const hands = G.stage?.hands
+    if (hands) {
+      if (!tapR.step(G.stage, dt)) {
+        if (selMesh) {
+          selMesh.getWorldPosition(handAt)
+          hands.aim('R', handAt, G.stage.camera, 0.85)
+          // ...just under it, so the arm doesn't hide the cards beside it.
+          hands.set('R', { y: Math.min(hands.arms.R.want.y - 0.25, -0.62), push: 0.12 })
+        } else hands.rest('R')
+      }
+      if (!tapL.step(G.stage, dt)) hands.rest('L')
     }
     const text = noteText()
     if (text !== lastNote && G.stage) {

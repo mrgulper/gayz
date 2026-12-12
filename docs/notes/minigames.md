@@ -292,7 +292,15 @@ Batches:
    hides the pegs; reaches up on a drop), Coin Pusher (next token in your
    right hand over the drop spot, kept low; back once you can drop again).
    Eye spots and hand heights are guesses, checked by eye once.
-3. Zombie Cards, Photo Jigsaw, Sliding Puzzle
+3. DONE 2026-12-12 - Zombie Cards, Photo Jigsaw, Sliding Puzzle (table
+   games: you look down at the table). New `makeTouch(side)` in MiniHands.js:
+   `touch(point)` / `touchObj(mesh)` on a tap, `step(stage, dt)` each frame -
+   the hand reaches there for a moment. Cards: right hand reaches to what you
+   tap, then sits just under the card you picked (not over it, so the cards
+   beside it stay visible); left hand slaps the table on Fight. Jigsaw: right
+   hand reaches to a tap, hovers over a picked piece. Sliding: left hand on
+   the tray's front-left corner, right hand pushes each tile you slide. Eye
+   spots are guesses, checked by eye once (Cards, Sliding).
 4. Ring Toss, Horseshoes, Hook a Duck
 5. High Striker, Arm Wrestling, Wobble Tower
 6. Marbles, Jacks, Spinning Tops

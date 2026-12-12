@@ -128,3 +128,31 @@ export function makeHands(skinUrl) {
   }
   return H
 }
+
+// A quick reach to a spot (a tap on a card, piece or tile), for table
+// games (2026-12-12, first person batch 3). touch(worldPoint) on a tap,
+// then step(stage, dt) every frame from the game's update: -> true while
+// the hand is still reaching (the game leaves that hand alone then).
+export function makeTouch(side = 'R', { time = 0.35, push = 0.4, follow = 0.85 } = {}) {
+  const at = new THREE.Vector3()
+  let left = 0
+  return {
+    touch(p) {
+      at.copy(p)
+      left = time
+    },
+    touchObj(o) {
+      if (!o) return
+      o.getWorldPosition(at)
+      left = time
+    },
+    step(stage, dt) {
+      const H = stage?.hands
+      if (!H || left <= 0) return false
+      left -= dt
+      H.aim(side, at, stage.camera, follow)
+      H.set(side, { push })
+      return true
+    },
+  }
+}

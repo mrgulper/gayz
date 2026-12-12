@@ -19,6 +19,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { makeTouch } from './MiniHands.js'
 import { listPhotos, rememberPhoto, clearPhotos, MAX_PHOTOS } from './PhotoAlbum.js'
 
 export const JIG_KEY = 'gayz-photo-jigsaw'
@@ -162,7 +163,9 @@ export function makeJigsaw() {
     id: 'jigsaw',
     title: t('jigTitle'),
     help: t('mgJigHelp'),
-    view: { yaw: 0, pitch: 1.05, dist: 13, y: 0 },
+    // First person (2026-12-12): you stand at the table over the board;
+    // your right hand reaches to what you tap and hovers over a picked piece.
+    view: { fp: { eye: [0, 6.4, 6.6], at: [0, 0, -0.4], fov: 58, turn: 0.45 } },
     lib: { JIG_KEY, SIZES, validSize, loadJig, shuffleOrder, solved, clock, practicePicture, sizeKey, album: { rememberPhoto, listPhotos, clearPhotos, MAX_PHOTOS } },
     stage: null,
     phase: 'pick', // pick -> play
@@ -177,6 +180,9 @@ export function makeJigsaw() {
   let pieces = [] // pieces[slot] = { mesh, edge }
   let peekMesh = null
   let lastNote = ''
+  let spots = new Map() // photo frames and blocks, by their pick data (for your hand)
+  const tapR = makeTouch('R')
+  const handAt = new THREE.Vector3()
 
   // Real time (tests swap it).
   G.now = () => performance.now()
@@ -206,6 +212,7 @@ export function makeJigsaw() {
     wasTall = portrait()
     freeGroup(pickGroup)
     pickGroup = new THREE.Group()
+    spots = new Map()
     const wood = new THREE.MeshStandardMaterial({ color: 0x3a2412, roughness: 0.8 })
     const pics = G.pictures()
     // On a tall phone screen: photos in rows of 4, sizes in two rows of 2.
@@ -228,6 +235,7 @@ export function makeJigsaw() {
       frame.position.set(x, 0.62 + (on ? 0.25 : 0), zRow)
       frame.rotation.x = -0.35
       G.stage.pickable(frame, { photo: p.id })
+      spots.set(JSON.stringify({ photo: p.id }), frame)
       pickGroup.add(frame)
       // A little stand under it.
       const stand = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), wood)
@@ -242,6 +250,7 @@ export function makeJigsaw() {
       m.position.set(x, 0.18 + (on ? 0.12 : 0), z)
       m.castShadow = m.receiveShadow = true
       G.stage.pickable(m, data)
+      spots.set(JSON.stringify(data), m)
       pickGroup.add(m)
     }
     const ids = [...SIZES.map(([s]) => s), 'custom']
@@ -458,6 +467,7 @@ export function makeJigsaw() {
 
   G.pick = (d) => {
     if (!d) return
+    tapR.touchObj(d.slot !== undefined ? pieces[d.slot]?.mesh : spots.get(JSON.stringify(d))) // your hand reaches there
     if (d.photo !== undefined) G.choosePhoto(d.photo)
     else if (d.size) G.chooseSize(d.size)
     else if (d.more) G.more(d.more)
@@ -506,6 +516,19 @@ export function makeJigsaw() {
         const at = slotPos(i)
         pc.mesh.position.set(at.x, pc.y, at.z)
       })
+    }
+    // Your right hand reaches to a tap, else hovers over the picked piece.
+    const hands = G.stage?.hands
+    if (hands) {
+      if (!tapR.step(G.stage, dt)) {
+        const sel = P && P.sel >= 0 ? pieces[P.sel]?.mesh : null
+        if (sel) {
+          sel.getWorldPosition(handAt)
+          hands.aim('R', handAt, G.stage.camera, 0.85)
+          hands.set('R', { push: 0.12 })
+        } else hands.rest('R')
+      }
+      hands.rest('L')
     }
     const text = noteText()
     if (text !== lastNote && G.stage) {
