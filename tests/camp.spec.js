@@ -76,8 +76,8 @@ test('Crafting: the Crafting tab makes gear and blocks from what you carry', asy
   // 60 out of winter (the Snowball recipe only shows December to February;
   // +1 Bandage, +1 Molotov Cocktail, +1 Incendiary Rounds, 2026-12-03;
   // +1 Night Vision Goggles, +1 Frisbee, +1 Flashbang, +1 Magic 8-Ball, +1 Yo-Yo, 2026-12-05;
-  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07; +1 Pocket Orrery, 2026-12-11; -1 Sliding Puzzle, now a Minigames game, 2026-12-11).
-  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 61 : 60)
+  // +1 Kaleidoscope, +1 Snow Globe, +1 Sliding Puzzle, +1 Riot Shield, +1 Harmonica, +1 Bottle Flip, 2026-12-06; +1 Grappling Hook; +1 Wind-Up Toy, +1 Splint, 2026-12-07; +1 Pocket Orrery, 2026-12-11; -1 Sliding Puzzle, now a Minigames game, 2026-12-11; -1 Harmonica, now a Minigames game, 2026-12-12).
+  expect(r.rows).toBe(new Date().getMonth() % 11 < 2 ? 60 : 59)
   expect(r.ammoReady).toBe(true)
   expect(r.helmetReady).toBe(false)
   expect(r.ammo).toBe(1)
@@ -2909,109 +2909,6 @@ test('Snow Globe: shop + crafting, shake swirls then settles, tiny camp, set dow
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
-// 2026-12-06 thirteenth idea list #8: the Spirograph table at camp - turn the
-// gear to draw looping patterns; keep your best one.
-test('Spirograph: squeezed in at camp, gear draws and closes, Custom pickers, pays, Keep saves to the easel', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const bm = g.buildMode
-    const s = bm.survival
-    for (let i = 0; i < 50 && !s.camp.spiro; i++) {
-      s.camp.update(0.05)
-      await new Promise((res) => setTimeout(res, 50))
-    }
-    const T = s.camp.spiro
-    const L = T.lib
-    localStorage.removeItem(L.SPIRO_KEY)
-    const out = { built: !!T?.group }
-    // Not on top of another booth.
-    const mid = T._mid()
-    const others = s.camp.taken.filter((o) => o.x !== T.spot.x || o.z !== T.spot.z)
-    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) >= 1.5)
-    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: T.spot, near: others.filter((o) => Math.hypot(o.x - T.spot.x, o.z - T.spot.z) < 2.5) })
-    bm.tryMode.pos.x = mid.x
-    bm.tryMode.pos.z = mid.z + 1.2
-    bm._yaw = 0
-    out.near = T.near()
-    out.prompt = T.prompt().length > 0
-    // The maths: loops, the pen comes back to its start.
-    out.loops = L.loopsOf(24) === 1 && L.loopsOf(42) === 7 && L.loopsOf(60) === 5
-    const p0 = L.penAt(42, 0.55, 0)
-    const p1 = L.penAt(42, 0.55, L.endOf(42))
-    out.closes = Math.hypot(p0.x - p1.x, p0.y - p1.y) < 0.01
-    // Holding Turn rolls faster; letting go stops it; it stops at the end.
-    const S = L.newSpiro(24)
-    S.held = true
-    let what = null
-    for (let i = 0; i < 30 * 5 && !what; i++) what = L.stepSpiro(S, 1 / 30)
-    out.turns = what === 'done' && L.isDone(L.cur(S)) && S.w <= L.MAX_W
-    out.stops = L.turnBy(S, 1) === null && L.cur(S).a === L.endOf(24)
-    S.held = false
-    L.stepSpiro(S, 0.1)
-    out.letGo = S.w === 0
-    // A new pen after drawing = a new layer on top; before drawing = swap.
-    out.layer = L.setPen(S, { g: 60 }) && S.layers.length === 2 && L.cur(S).g === 60 && L.cur(S).a === 0
-    out.swap = L.setPen(S, { c: '#00FF00' }) && S.layers.length === 2 && L.cur(S).c === '#00ff00'
-    for (let i = 0; i < 20; i++) { L.turnBy(S, 0.5); L.setPen(S, { h: 0.3 + (i % 5) / 10 }) }
-    out.full = S.layers.length === L.MAX_LAYERS && L.setPen(S, { g: 30 }) === (L.cur(S).a === 0)
-    // Custom values are clamped.
-    out.custom = L.cleanGear(5) === L.GEAR_MIN && L.cleanGear(500) === L.GEAR_MAX && L.cleanGear('x') === L.GEARS[3] && L.cleanHole(2) === L.HOLE_MAX && L.cleanColor('red') === L.COLORS[0]
-    // Open it and draw.
-    out.open = T.use() === true && !!document.querySelector('#camp-screen .spiro-canvas')
-    const G = T.last
-    const coins = s.coins
-    const btns = [...document.querySelectorAll('#camp-screen .spiro-row .camp-screen-btn')]
-    out.buttons = btns.length === 6
-    // The gear button cycles presets, then Custom shows its box.
-    const gearIn = document.querySelector('#camp-screen .spiro-input')
-    for (let i = 0; i < L.GEARS.length - 3; i++) btns[0].click()
-    out.customBox = gearIn.style.display !== 'none'
-    gearIn.value = '200'
-    gearIn.dispatchEvent(new Event('change'))
-    out.customGear = gearIn.value === String(L.GEAR_MAX) && L.cur(G.S).g === L.GEAR_MAX
-    btns[0].click()
-    out.backToPreset = gearIn.style.display === 'none' && L.cur(G.S).g === L.GEARS[0]
-    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', bubbles: true }))
-    out.space = G.S.held === true
-    window.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', bubbles: true }))
-    out.spaceUp = G.S.held === false
-    G.turn(L.endOf(L.GEARS[0]) + 1)
-    let v = L.loadSpiro()
-    out.paid = G.paid === L.SPIRO_COINS && s.coins === coins + L.SPIRO_COINS && v.paid === 1 && v.made === 1
-    G.draw()
-    const cv = document.querySelector('#camp-screen .spiro-canvas')
-    out.drawn = cv.getContext('2d').getImageData(5, 5, 1, 1).data[3] > 0
-    // Keep: saved, and the easel shows it.
-    out.keep = G.keep() === true && L.loadSpiro().kept.length === 1 && L.loadSpiro().kept[0].g === L.GEARS[0]
-    // Daily cap.
-    for (let i = 0; i < L.PAID_PATTERNS + 1; i++) {
-      G.pen({ g: 24, c: L.COLORS[i % 3 + 1] })
-      G.turn(10)
-    }
-    v = L.loadSpiro()
-    out.cap = v.paid === L.PAID_PATTERNS && G.paid === L.SPIRO_COINS * L.PAID_PATTERNS
-    G.clear()
-    out.clear = G.S.layers.length === 1 && L.cur(G.S).a === 0
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    out.closed = !document.getElementById('camp-screen')
-    // Opening again starts from the kept drawing.
-    T.use()
-    out.reopen = T.last.S.layers.length === 2 && T.last.S.layers[0].a > 0
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    // Untrusted save.
-    localStorage.setItem(L.SPIRO_KEY, JSON.stringify({ kept: [{ g: 1e9, h: -3, c: '<b>', a: 1e9 }, 'x', null], made: 'x', paid: 99, day: 5 }))
-    const cl = L.loadSpiro()
-    out.clamp = cl.kept.length === 1 && cl.kept[0].g === L.GEAR_MAX && cl.kept[0].h === L.HOLE_MIN && cl.kept[0].c === L.COLORS[0] && cl.kept[0].a === L.endOf(L.GEAR_MAX) && cl.made === 0 && cl.paid === L.PAID_PATTERNS && cl.day === ''
-    localStorage.setItem(L.SPIRO_KEY, '<b>')
-    out.broken = L.loadSpiro().kept.length === 0
-    localStorage.removeItem(L.SPIRO_KEY)
-    return out
-  })
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
 // 2026-12-06 fourteenth idea list #2: Bubble Wrap - pop a sheet of bubbles;
 // a finished sheet pays a little and is used up.
 test('Bubble Wrap: shop pack, pop rules, drag pops, combo, lucky bubble, sheet used up, saves', async ({ page }) => {
@@ -3181,92 +3078,6 @@ test('Origami: shop pack, fold rules, swipe + keys, set down, saved, unfold', as
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
-// 2026-12-06 fourteenth idea list #6: the Harmonica item - blow and draw
-// notes on 10 holes, learn little tunes for coins.
-test('Harmonica: shop + crafting, blow/draw notes, keys, tunes pay with a daily cap, saves', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const bm = g.buildMode
-    const s = bm.survival
-    const inv = s.inv
-    const out = {}
-    out.recipe = inv.crafting.shown().some((x) => x.id === 'harmonica')
-    s.coins = 500
-    const had = inv.has('harmonica')
-    s.shop._act('buy', 'harmonica')
-    out.bought = !had && inv.has('harmonica') && s.coins < 500
-    inv.active = inv.hotbar.findIndex((it) => it?.id === 'harmonica')
-    if (inv.active < 0) {
-      inv.hotbar[0] = { kind: 'item', id: 'harmonica', n: 1 }
-      inv.active = 0
-    }
-    out.used = inv.useHeld() === true && !!document.querySelector('#camp-screen .harp-canvas') && inv.has('harmonica')
-    const L = s.harmonica.lib
-    localStorage.removeItem(L.HARP_KEY)
-    // Notes: blow is +, draw is -; holes 2 draw and 3 blow are both G (like a real one).
-    out.hz = L.hzOf(1) === L.BLOW_HZ[0] && L.hzOf(-1) === L.DRAW_HZ[0] && L.hzOf(3) === L.hzOf(-2) && L.hzOf(11) === 0 && L.hzOf(0) === 0
-    out.spots = L.noteAt(L.HX + 1, L.HY + 5) === 1 && L.noteAt(L.HX + L.HW * 9 + 5, L.HY + L.HH - 5) === -10 && L.noteAt(1, 1) === 0
-    out.keys = L.noteOfKey('Digit1') === 1 && L.noteOfKey('Digit0') === 10 && L.noteOfKey('KeyQ') === -1 && L.noteOfKey('KeyP') === -10 && L.noteOfKey('KeyZ') === 0
-    out.tunesFit = L.TUNE_IDS.every((id) => L.TUNES[id].every((n) => L.hzOf(n) > 0))
-    const S = L.newSong('twinkle')
-    out.wrong = L.playIn(S, -9) === 'wrong' && S.slips === 1 && S.at === 0
-    out.right = L.playIn(S, 4) === 'right' && S.at === 1
-    const G = s.harmonica.last
-    // Hold and let go a note.
-    G.down(5)
-    out.held = G.held.has(5)
-    G.up(5)
-    out.letGo = !G.held.has(5)
-    // Held too long lets go by itself.
-    G.down(-3)
-    G.step(L.MAX_HOLD + 0.1)
-    out.maxHold = !G.held.has(-3)
-    // A key plays too (the pop-up's own key handler).
-    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit4', bubbles: true }))
-    out.keyDown = G.held.has(4)
-    document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Digit4', bubbles: true }))
-    out.keyUp = !G.held.has(4)
-    // Pick Twinkle and play it through, one slip.
-    G.nextTune()
-    out.tune = G.song?.id === 'twinkle'
-    const coins = s.coins
-    G.down(-9)
-    G.up(-9)
-    for (const n of L.TUNES.twinkle) {
-      G.down(n)
-      G.up(n)
-    }
-    let v = L.loadHarp()
-    out.paid = G.song.done && G.paid === L.TUNE_COINS && s.coins === coins + L.TUNE_COINS && v.tunes === 1 && v.paid === 1 && !v.clean.includes('twinkle')
-    // Clean run: kept as clean. Daily cap.
-    for (let k = 0; k < L.PAID_TUNES + 1; k++) {
-      G.restart()
-      for (const n of L.TUNES.twinkle) {
-        G.down(n)
-        G.up(n)
-      }
-    }
-    v = L.loadHarp()
-    out.cap = v.paid === L.PAID_TUNES && G.paid === L.TUNE_COINS * L.PAID_TUNES && v.clean.includes('twinkle') && v.tunes === L.PAID_TUNES + 2
-    // Cycle back round to Free play.
-    for (let k = 0; k < L.TUNE_IDS.length; k++) G.nextTune()
-    out.free = G.song === null && G.mode === -1
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    out.closed = !document.getElementById('camp-screen') && G.held.size === 0
-    // Untrusted save.
-    localStorage.setItem(L.HARP_KEY, '{"tunes":1e9,"paid":99,"day":5,"clean":["ode","<b>","ode"]}')
-    const cl = L.loadHarp()
-    out.clamp = cl.tunes === 99999 && cl.paid === L.PAID_TUNES && cl.day === '' && cl.clean.length === 1 && cl.clean[0] === 'ode'
-    localStorage.setItem(L.HARP_KEY, '<b>')
-    out.broken = L.loadHarp().tunes === 0
-    localStorage.removeItem(L.HARP_KEY)
-    return out
-  })
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
 // 2026-12-06 fourteenth idea list #8: the Bottle Flip item - hold to
 // charge, let go to flip, land it standing up.
 test('Bottle Flip: shop + crafting, charge bar, landings, streak pays only past the best, saves', async ({ page }) => {
@@ -3416,93 +3227,6 @@ test('Souvenir Shelf: squeezed in at camp, one souvenir per stamp, newest on the
   })
   expect(r.info).toMatch(/from Fiji - you got it on 2026-11-23/)
   delete r.info
-  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
-})
-
-// 2026-12-07 seventeenth idea list #6: the Morse Radio at camp - tap dots
-// and dashes, read back as letters; today's secret word pays once a day.
-test('Morse Radio: squeezed in at camp, taps read as letters, daily word pays once', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await page.evaluate(() => localStorage.removeItem('gayz-morse-v1'))
-  await startCampGame(page)
-  const r = await page.evaluate(async () => {
-    const g = window.__game
-    const bm = g.buildMode
-    const s = bm.survival
-    for (const a of document.querySelectorAll('audio, video')) a.muted = true
-    for (let i = 0; i < 50 && !s.camp.morse; i++) {
-      s.camp.update(0.05)
-      await new Promise((res) => setTimeout(res, 50))
-    }
-    const R = s.camp.morse
-    const L = R.lib
-    const out = { built: !!R?.group }
-    const others = s.camp.taken.filter((o) => o.x !== R.spot.x || o.z !== R.spot.z)
-    out.ownSpot = others.length === s.camp.taken.length - 1 && others.every((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) >= 1.4)
-    if (!out.ownSpot) out.ownSpot = JSON.stringify({ sp: R.spot, near: others.filter((o) => Math.hypot(o.x - R.spot.x, o.z - R.spot.z) < 2.5) })
-    // The code table and the word of the day.
-    out.table = Object.keys(L.MORSE).length === 26 && new Set(Object.values(L.MORSE)).size === 26 && L.letterOf('...') === 'S' && L.letterOf('......') === '?'
-    out.steady = L.wordOf('2026-12-7') === L.wordOf('2026-12-7') && L.WORDS.includes(L.wordOf()) && L.WORDS.every((w) => /^[A-Z]+$/.test(w))
-    out.days = new Set(Array.from({ length: 30 }, (_, i) => L.wordOf(`2026-1-${i + 1}`))).size > 5
-    // Standing at it: the prompt; Use opens the radio.
-    const mid = R._mid()
-    bm.tryMode.pos.x = mid.x
-    bm.tryMode.pos.z = mid.z + 1.2
-    bm._yaw = 0
-    out.near = R.near()
-    out.prompt = !/mr[A-Z]/.test(R.prompt())
-    out.open = R.use() === true && !!document.querySelector('#camp-screen .mr-key') && document.querySelectorAll('#camp-screen .mr-sheet span').length === 26
-    const M = R.last
-    const doc = (sel) => document.querySelector(`#camp-screen ${sel}`)
-    out.code = doc('.mr-code').textContent === L.codeOf(M.word).replace(/\./g, '·').replace(/-/g, '−')
-    // Short and long presses on the big key = dot and dash; "Next letter" ends it.
-    M.down()
-    M.up(80)
-    M.down()
-    M.up(L.DASH_MS + 50)
-    out.cur = [M.cur, doc('.mr-cur').textContent]
-    M.endLetter()
-    out.letter = [M.text, doc('.mr-text').textContent]
-    // Waiting ends a letter by itself.
-    M.dash()
-    await new Promise((res) => setTimeout(res, 1400))
-    out.gap = M.text
-    M.back()
-    M.back()
-    out.back = M.text
-    // The panel never changes size while tapping.
-    const h0 = document.getElementById('camp-screen').getBoundingClientRect().height
-    // Tap today's word back: coins, once.
-    const c0 = s.coins
-    for (const l of M.word) {
-      for (const c of L.MORSE[l]) (c === '.' ? M.dot : M.dash)()
-      M.endLetter()
-    }
-    out.won = [M.text === M.word, s.coins - c0 === L.MORSE_COINS, L.loadMorse().solved, L.loadMorse().day === L.today(), doc('.mr-status').classList.contains('won')].every(Boolean) || JSON.stringify([M.text, M.word, s.coins - c0])
-    out.size = Math.abs(document.getElementById('camp-screen').getBoundingClientRect().height - h0) < 1
-    M.clear()
-    for (const l of M.word) {
-      for (const c of L.MORSE[l]) (c === '.' ? M.dot : M.dash)()
-      M.endLetter()
-    }
-    out.once = s.coins - c0 === L.MORSE_COINS
-    // Keys: '.' and '-' and N.
-    M.clear()
-    for (const [key, code] of [['.', 'Period'], ['-', 'Minus'], ['n', 'KeyN']]) document.body.dispatchEvent(new KeyboardEvent('keydown', { key, code, bubbles: true }))
-    out.keys = M.text === 'A' || JSON.stringify([M.text, M.cur])
-    // Play: the radio lamp lights up while it plays.
-    const ms = M.play()
-    await new Promise((res) => setTimeout(res, 40))
-    out.lamp = ms > 0 && doc('.mr-lamp').classList.contains('on')
-    doc('.camp-screen-x').click()
-    out.closed = !document.getElementById('camp-screen') && !R._lampMat.emissive.getHex()
-    // A new open the same day: solved already, still pays nothing.
-    out.reopen = R.use() === true && R.last.solved === true && /Solved/.test(document.querySelector('#camp-screen .mr-status').textContent)
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
-    return out
-  })
-  expect(r).toMatchObject({ cur: ['.-', '·−'], letter: ['A', 'A'], gap: 'AT', back: '' })
-  for (const k of ['cur', 'letter', 'gap', 'back']) delete r[k]
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
@@ -3664,4 +3388,27 @@ test('Pocket Orrery: shop + crafting, held + click opens it, real speeds, today,
   })
   expect(r).toMatchObject({ tapped: ['jupiter', 1, true, true], once: 1, saved: ['jupiter'], missing: [] })
   expect(Object.fromEntries(Object.entries(r).filter(([k, v]) => v !== true && !['tapped', 'once', 'saved', 'missing'].includes(k)))).toEqual({})
+})
+
+// Minigames batch 9 (2026-12-12): Spirograph and Morse Radio left camp and
+// the Harmonica left the Shop / Crafting for the Minigames tab
+// (tests/minigames.spec.js "art & sounds").
+test('Spirograph, Morse Radio and Harmonica are gone from camp, Shop and Crafting', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    for (let i = 0; i < 20; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 20))
+    }
+    const out = {}
+    out.camp = !s.camp.spiro && !s.camp.morse
+    out.recipe = !s.inv.crafting.shown().some((x) => x.id === 'harmonica')
+    s.coins = 500
+    s.shop._act('buy', 'harmonica')
+    out.shop = s.coins === 500 && !s.inv.has('harmonica')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })

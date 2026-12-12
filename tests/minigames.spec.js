@@ -1358,3 +1358,218 @@ test('Minigames park games: 3D Juggling, Hopscotch and Cotton Candy play and kee
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Batch 9 (2026-12-12): Spirograph, Morse Radio and Harmonica left camp /
+// the Shop for the Minigames tab's Art & sounds group (MiniSpiro.js,
+// MiniMorse.js, MiniHarp.js). Same rules, no coins, old keys kept.
+test('Minigames art & sounds: 3D Spirograph, Morse Radio and Harmonica play and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    const KEYS = ['gayz-spirograph-v1', 'gayz-morse-v1', 'gayz-harmonica-v1']
+    for (const k of KEYS) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = document.querySelectorAll('#minigame-artsound-grid [data-minigame]').length === 3
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.spiro && !camp?.morse
+    const stage = () => game.miniGames.stage()
+    const key = (code, k, down = true) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: k }))
+
+    // --- Spirograph ---
+    document.getElementById('minigame-spiro').click()
+    await wait(100)
+    const G = stage().game
+    const L = G.lib
+    out.syOpen = G.id === 'spiro' && !!document.querySelector('#mini-stage canvas')
+    // The maths: loops, the pen comes back to its start.
+    out.syLoops = L.loopsOf(24) === 1 && L.loopsOf(42) === 7 && L.loopsOf(60) === 5
+    const p0 = L.penAt(42, 0.55, 0)
+    const p1 = L.penAt(42, 0.55, L.endOf(42))
+    out.syCloses = Math.hypot(p0.x - p1.x, p0.y - p1.y) < 0.01
+    const S = L.newSpiro(24)
+    S.held = true
+    let what = null
+    for (let i = 0; i < 30 * 5 && !what; i++) what = L.stepSpiro(S, 1 / 30)
+    out.syTurns = what === 'done' && L.isDone(L.cur(S)) && S.w <= L.MAX_W
+    S.held = false
+    L.stepSpiro(S, 0.1)
+    out.syLetGo = S.w === 0
+    out.syLayer = L.setPen(S, { g: 60 }) && S.layers.length === 2 && L.cur(S).g === 60 && L.cur(S).a === 0
+    out.sySwap = L.setPen(S, { c: '#00FF00' }) && S.layers.length === 2 && L.cur(S).c === '#00ff00'
+    for (let i = 0; i < 20; i++) { L.turnBy(S, 0.5); L.setPen(S, { h: 0.3 + (i % 5) / 10 }) }
+    out.syFull = S.layers.length === L.MAX_LAYERS
+    out.syClamp = L.cleanGear(5) === L.GEAR_MIN && L.cleanGear(500) === L.GEAR_MAX && L.cleanGear('x') === L.GEARS[3] && L.cleanHole(2) === L.HOLE_MAX && L.cleanColor('red') === L.COLORS[0]
+    // 3D: pickers on the table - every preset + its Custom one.
+    const st = stage()
+    const picks = (k) => st._picks.filter((o) => typeof o.userData.pick?.[k] === 'number').length
+    out.syPickers = picks('gear') === L.GEARS.length + 1 && picks('hole') === L.HOLES.length + 1 && picks('color') === L.COLORS.length + 1
+    out.syGear = G.pick({ gear: 0 }) === true && L.cur(G.S).g === L.GEARS[0] && G.gi === 0
+    for (let i = 0; i < 5; i++) G.pick({ custom: 'g', dir: 1 })
+    out.syCustomGear = G.gi === L.GEARS.length && L.cur(G.S).g === 55
+    G.pick({ custom: 'h', dir: -1 })
+    out.syCustomHole = G.hi === L.HOLES.length && Math.abs(L.cur(G.S).h - 0.45) < 1e-9
+    G.setCustomColor('#12AB34')
+    out.syCustomColor = G.ci === L.COLORS.length && L.cur(G.S).c === '#12ab34'
+    out.syColorIn = !!document.querySelector('#mini-stage .mini-color-in')
+    G.pick({ gear: 0 })
+    G.pick({ hole: 1 })
+    G.pick({ color: 1 })
+    out.syPresetBack = L.cur(G.S).g === L.GEARS[0] && L.cur(G.S).h === L.HOLES[1] && L.cur(G.S).c === L.COLORS[1]
+    // Space holds Turn; the gear rolls round on screen.
+    key('Space', ' ')
+    out.sySpace = G.S.held === true
+    for (let i = 0; i < 10; i++) G.update(0.05)
+    key('Space', ' ', false)
+    out.syRolled = G.S.held === false && L.cur(G.S).a > 0
+    // Finish a pattern: counted (no coins).
+    const coins = game.buildMode?.survival?.coins
+    G.turn(L.endOf(L.GEARS[0]) + 1)
+    out.syDone = L.loadSpiro().made === 1 && G.made === 1 && game.buildMode?.survival?.coins === coins
+    out.syKeep = G.keep() === true && L.loadSpiro().kept.length === 1 && L.loadSpiro().kept[0].g === L.GEARS[0]
+    G.clear()
+    out.syClear = G.S.layers.length === 1 && L.cur(G.S).a === 0
+    localStorage.setItem(L.SPIRO_KEY, '{"made":1e9,"kept":[{"g":5,"h":9,"c":"<b>","a":1}],"day":3}')
+    const sj = L.loadSpiro()
+    out.syJunk = sj.made === 99999 && sj.kept[0].g === L.GEAR_MIN && sj.kept[0].c === L.COLORS[0] && sj.day === ''
+    localStorage.setItem(L.SPIRO_KEY, JSON.stringify({ made: 7, kept: [{ g: 50, h: 0.5, c: '#123456', a: 3 }] }))
+    key('Escape', 'Escape')
+    out.syCard = !document.getElementById('mini-stage') && /7/.test(document.getElementById('minigame-spiro-wins').textContent)
+    // Opening again starts from the kept drawing, its Custom gear picked.
+    document.getElementById('minigame-spiro').click()
+    await wait(100)
+    const G2 = stage().game
+    out.syReopen = G2.S.layers.length === 2 && G2.S.layers[0].g === 50 && G2.gi === L.GEARS.length && G2.customG === 50 && G2.ci === L.COLORS.length
+    key('Escape', 'Escape')
+
+    // --- Morse Radio ---
+    document.getElementById('minigame-morse').click()
+    await wait(100)
+    const M = stage().game
+    const ML = M.lib
+    out.mrOpen = M.id === 'morse'
+    out.mrTable = Object.keys(ML.MORSE).length === 26 && new Set(Object.values(ML.MORSE)).size === 26 && ML.letterOf('...') === 'S' && ML.letterOf('......') === '?'
+    out.mrSteady = ML.wordOf('2026-12-7') === ML.wordOf('2026-12-7') && ML.WORDS.includes(ML.wordOf()) && ML.WORDS.every((w) => /^[A-Z]+$/.test(w))
+    out.mrDays = new Set(Array.from({ length: 30 }, (_, i) => ML.wordOf(`2026-1-${i + 1}`))).size > 5
+    const ms = stage()
+    out.mrPickables = ['key', 'dot', 'dash', 'back'].every((d) => ms._picks.some((o) => o.userData.pick === d))
+    // Short and long presses on the key = dot and dash; Next letter ends it.
+    M.down()
+    M.up(80)
+    M.down()
+    M.up(ML.DASH_MS + 50)
+    out.mrCur = M.cur
+    M.endLetter()
+    out.mrLetter = M.text
+    // Waiting ends a letter by itself.
+    M.dash()
+    await wait(1400)
+    out.mrGap = M.text
+    M.pick('back')
+    M.pick('back')
+    out.mrBack = M.text
+    // Tap today's word back: solved, once.
+    for (const l of M.word) {
+      for (const c of ML.MORSE[l]) M.pick(c === '.' ? 'dot' : 'dash')
+      M.endLetter()
+    }
+    let mv = ML.loadMorse()
+    out.mrWon = M.text === M.word && M.won && mv.solved && mv.day === ML.today() && mv.days === 1
+    M.clear()
+    for (const l of M.word) {
+      for (const c of ML.MORSE[l]) (c === '.' ? M.dot : M.dash)()
+      M.endLetter()
+    }
+    out.mrOnce = ML.loadMorse().days === 1
+    // Keys: '.' and '-' and N.
+    M.clear()
+    for (const [k, code] of [['.', 'Period'], ['-', 'Minus'], ['n', 'KeyN']]) key(code, k)
+    out.mrKeys = M.text === 'A'
+    // Space holds the key down (the lever dips, the lamp lights).
+    key('Space', ' ')
+    M.update(0.1)
+    out.mrSpace = M.downAt > 0 && M.lit === true
+    key('Space', ' ', false)
+    out.mrSpaceUp = M.downAt === 0 && M.cur.length === 1
+    const playMs = M.play()
+    await wait(40)
+    out.mrPlay = playMs > 0 && M.lit === true
+    localStorage.setItem(ML.MORSE_KEY, '{"day":5,"solved":"yes","days":-4}')
+    const mj = ML.loadMorse()
+    out.mrJunk = mj.day === '' && mj.solved === false && mj.days === 0
+    localStorage.setItem(ML.MORSE_KEY, JSON.stringify({ day: ML.today(), solved: true, days: 6 }))
+    key('Escape', 'Escape')
+    out.mrCard = !document.getElementById('mini-stage') && /6/.test(document.getElementById('minigame-morse-wins').textContent) && M.timers.length === 0
+    // A new open the same day: solved already.
+    document.getElementById('minigame-morse').click()
+    await wait(100)
+    out.mrReopen = stage().game.solved === true
+    key('Escape', 'Escape')
+
+    // --- Harmonica ---
+    document.getElementById('minigame-harp').click()
+    await wait(100)
+    const H = stage().game
+    const HL = H.lib
+    out.hrmOpen = H.id === 'harp'
+    out.hrmHz = HL.hzOf(1) === HL.BLOW_HZ[0] && HL.hzOf(-1) === HL.DRAW_HZ[0] && HL.hzOf(3) === HL.hzOf(-2) && HL.hzOf(11) === 0 && HL.hzOf(0) === 0
+    out.hrmKeyMap = HL.noteOfKey('Digit1') === 1 && HL.noteOfKey('Digit0') === 10 && HL.noteOfKey('KeyQ') === -1 && HL.noteOfKey('KeyP') === -10 && HL.noteOfKey('KeyZ') === 0
+    out.hrmTunesFit = HL.TUNE_IDS.every((id) => HL.TUNES[id].every((n) => HL.hzOf(n) > 0))
+    const hs = stage()
+    out.hrmHalves = hs._picks.filter((o) => typeof o.userData.pick?.n === 'number').length === HL.HOLES * 2
+    H.down(5)
+    out.hrmHeld = H.held.has(5)
+    H.up(5)
+    out.hrmLetGo = !H.held.has(5)
+    H.down(-3)
+    H.update(HL.MAX_HOLD + 0.1)
+    out.hrmMaxHold = !H.held.has(-3)
+    key('Digit4', '4')
+    out.hrmKeyDown = H.held.has(4)
+    key('Digit4', '4', false)
+    out.hrmKeyUp = !H.held.has(4)
+    // A press on a real hole on screen plays it (raycast through the 3D view).
+    const half = hs._picks.find((o) => o.userData.pick?.n === 6)
+    half.updateWorldMatrix(true, false)
+    const v = half.getWorldPosition(half.position.clone()).project(hs.camera)
+    const rect = hs.canvas.getBoundingClientRect()
+    const sx = rect.left + ((v.x + 1) / 2) * rect.width
+    const sy = rect.top + ((1 - v.y) / 2) * rect.height
+    out.hrmTap = H.steer(sx, sy, 'down', 9) === true && H.held.has(6)
+    H.steer(sx, sy, 'up', 9)
+    out.hrmTapUp = !H.held.has(6)
+    // Twinkle with one slip: counted, not perfect (no coins).
+    H.nextTune()
+    out.hrmTune = H.song?.id === 'twinkle'
+    H.down(-9)
+    H.up(-9)
+    for (const n of HL.TUNES.twinkle) {
+      H.down(n)
+      H.up(n)
+    }
+    let hv = HL.loadHarp()
+    out.hrmPlayed = H.song.done && hv.tunes === 1 && !hv.clean.includes('twinkle')
+    H.restart()
+    for (const n of HL.TUNES.twinkle) {
+      H.down(n)
+      H.up(n)
+    }
+    hv = HL.loadHarp()
+    out.hrmClean = hv.tunes === 2 && hv.clean.includes('twinkle')
+    for (let k = 0; k < HL.TUNE_IDS.length; k++) H.nextTune()
+    out.hrmFree = H.song === null && H.mode === -1
+    localStorage.setItem(HL.HARP_KEY, '{"tunes":1e9,"paid":99,"day":5,"clean":["ode","<b>","ode"]}')
+    const hj = HL.loadHarp()
+    out.hrmJunk = hj.tunes === 99999 && hj.day === '' && JSON.stringify(hj.clean) === '["ode"]'
+    localStorage.setItem(HL.HARP_KEY, '{"tunes":12,"clean":["ode","mary"]}')
+    key('Escape', 'Escape')
+    out.hrmCard = !document.getElementById('mini-stage') && H.held.size === 0 && /12/.test(document.getElementById('minigame-harp-wins').textContent) && /2\/4/.test(document.getElementById('minigame-harp-wins').textContent)
+    return out
+  })
+  expect(r).toMatchObject({ mrCur: '.-', mrLetter: 'A', mrGap: 'AT', mrBack: '' })
+  for (const k of ['mrCur', 'mrLetter', 'mrGap', 'mrBack']) delete r[k]
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

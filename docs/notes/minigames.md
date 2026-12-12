@@ -112,7 +112,29 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    Unused now - tidy in 11: `jgSign`, `jgPrompt`, `jgHelp`, `jgWin`, `jgWinNoPay`, `jgDone`, `hopSign`,
    `hopPrompt`, `hopHelp`, `hopWinCoins`, `ccSign`, `ccPrompt`, `ccHelp`,
    `ccWin`, `ccWinNoPay`, `ccDone`. `.striker-canvas` CSS now only Seesaw.
-9. Spirograph, Morse Radio, Harmonica.
+9. DONE 2026-12-12 - Spirograph, Morse Radio, Harmonica (own group
+   `#minigame-artsound-grid` "Art & sounds"; MiniSpiro.js, MiniMorse.js,
+   MiniHarp.js; CampSpirograph.js, CampMorse.js, Harmonica.js deleted; old
+   keys kept `gayz-spirograph-v1` kept/made, `gayz-morse-v1` day/solved (+ new
+   `days` = words solved), `gayz-harmonica-v1` tunes/clean). No coins.
+   Spirograph: ink is drawn on a canvas texture on the paper (2x pixels);
+   drag on the paper (`steer`) rolls the gear forwards, elsewhere taps/turns;
+   gears (right), pens (left), pen holes (back) are tapped on the table;
+   Custom = front row - / + blocks for gear teeth and hole %, rainbow pen
+   opens a hidden `<input type=color>` (`.mini-color-in`); Keep shows the
+   drawing in a frame on the back-right corner. MiniStage `view.fitMax`
+   (Spirograph 2.4) lets a wide game step back further on tall phones.
+   Morse: press the big key (`steer` + `stage.hit` = 'key') = hold; round
+   buttons dot / dash / delete; tapped letters float over the radio.
+   Harmonica: each hole's top / bottom half is a pickable box, held per
+   finger through `steer` + `stage.hit`. Harmonica item left Shop, Crafting
+   and `ITEMS` (one in a save is dropped on load, its 25 coins not refunded).
+   Unused now - tidy in 11: `syPrompt`, `syHelp`, `syDoneCoins`,
+   `syGearCustom`, `syHoleCustom`, `syColor`, `syCustom`, `syColorWord`,
+   `syKept`, `mrSign`, `mrPrompt`, `mrPromptDone`, `mrGoal`, `mrWin`,
+   `mrSolved`, `mrKey`, `mrDot`, `mrDash`, `mrBack`, `mrHelp`, `invHarmonica`,
+   `invTipHarmonica`, `hrmHelp`, `hrmHelpTune`, `hrmPaid`, `hrmNoPay`, any
+   `shop`/`campItem_` harmonica keys.
 10. Bottle Flip, Bubble Wrap, Yo-Yo.
 11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
 

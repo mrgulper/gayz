@@ -1,4 +1,4 @@
-// स्लाइडिंग पज़ल (SlidingPuzzle.js) और स्पाइरोग्राफ (CampSpirograph.js), 2026-12-06.
+// स्लाइडिंग पज़ल (SlidingPuzzle.js) और स्पाइरोग्राफ (CampSpirograph.js; MiniSpiro.js since 2026-12-12), 2026-12-06.
 export default {
   invSlidePuzzle: "स्लाइडिंग पज़ल",
   invTipSlidePuzzle: "खेलने के लिए क्लिक करो: टाइलें खिसकाकर ज़ॉम्बी की तस्वीर वापस बनाओ। कम चालें = ज़्यादा सिक्के। कभी खत्म नहीं होता।",

@@ -1,4 +1,4 @@
-// Animal Atlas (Animals.js, AtlasLearn.js) + Morse Radio (CampMorse.js),
+// Animal Atlas (Animals.js, AtlasLearn.js) + Morse Radio (CampMorse.js; MiniMorse.js since 2026-12-12),
 // 2026-12-07.
 export default {
   anBtn: "जानवर",

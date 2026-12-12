@@ -11,7 +11,7 @@
 //   pick(data)     - a tap on a pickable mesh (data = what it was given)
 //   hover(data)    - the mouse is over one (null = over nothing)
 //   update(dt)     - every frame
-//   view           - the starting camera: { yaw, pitch, dist, y }; walk-in
+//   view           - the starting camera: { yaw, pitch, dist, y, fitMax }; walk-in
 //                    games (MiniBoards.js) add noTable (no round table)
 //                    and shadow (half-size of the sun's shadow box)
 //   focus()        - (optional) the point the camera turns around, every
@@ -263,7 +263,8 @@ class MiniStage {
     this.renderer.setSize(w, h, false)
     this.camera.aspect = w / Math.max(1, h)
     // A tall phone screen: step back so the board still fits across.
-    this._fit = this.camera.aspect < 1 ? Math.min(1.9, 1 / this.camera.aspect) : 1
+    // (view.fitMax: a game wider than its table, like the Spirograph's pickers, steps back further.)
+    this._fit = this.camera.aspect < 1 ? Math.min(this.game.view?.fitMax ?? 1.9, 1 / this.camera.aspect) : 1
     this.camera.updateProjectionMatrix()
   }
 

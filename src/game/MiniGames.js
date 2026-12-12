@@ -10,7 +10,8 @@
 // Wrestling and Wobble Tower (MiniStriker.js, MiniArm.js, MiniWobble.js),
 // then Marbles, Jacks and Spinning Tops (MiniMarbles.js, MiniJacks.js,
 // MiniTops.js), then Juggling, Hopscotch and Cotton Candy (MiniJuggle.js,
-// MiniHop.js, MiniCandy.js). Each card opens its game on the 3D stage (MiniStage.js)
+// MiniHop.js, MiniCandy.js), then Spirograph, Morse Radio and Harmonica
+// (MiniSpiro.js, MiniMorse.js, MiniHarp.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -37,6 +38,9 @@ import { makeTops, topsCard } from './MiniTops.js'
 import { makeJuggle, juggleCard } from './MiniJuggle.js'
 import { makeHop, hopCard } from './MiniHop.js'
 import { makeCandy, candyCard } from './MiniCandy.js'
+import { makeSpiro, spiroCard } from './MiniSpiro.js'
+import { makeMorse, morseCard } from './MiniMorse.js'
+import { makeHarp, harpCard } from './MiniHarp.js'
 
 let _game = null
 
@@ -63,6 +67,9 @@ const ARCADE = {
   juggle: [() => makeJuggle(), juggleCard],
   hop: [() => makeHop({ skinUrl: _game?.settings?.customSkinDataUrl || null }), hopCard],
   candy: [() => makeCandy(), candyCard],
+  spiro: [() => makeSpiro(), spiroCard],
+  morse: [() => makeMorse(), morseCard],
+  harp: [() => makeHarp(), harpCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]

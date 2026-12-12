@@ -1,4 +1,4 @@
-// Ring Toss (CampRingToss.js) and Harmonica (Harmonica.js), 2026-12-06.
+// Ring Toss (CampRingToss.js) and Harmonica (Harmonica.js; MiniHarp.js since 2026-12-12), 2026-12-06.
 export default {
   rtSign: "रिंग टॉस",
   rtPrompt: "रिंग टॉस खेलने के लिए {key:use} दबाएँ (सबसे अच्छा: {n})",

@@ -31,7 +31,6 @@ import { Kaleidoscope } from './Kaleidoscope.js'
 import { PocketOrrery } from './PocketOrrery.js'
 import { SnowGlobe } from './SnowGlobe.js'
 import { BubbleWrap } from './BubbleWrap.js'
-import { Harmonica } from './Harmonica.js'
 import { BottleFlip } from './BottleFlip.js'
 import { Origami } from './Origami.js'
 import { t } from './i18n.js'
@@ -188,9 +187,8 @@ export const ITEMS = {
   // Bubble Wrap (BubbleWrap.js, 2026-12-06): held + click = pop a sheet;
   // a finished sheet is used up.
   bubbleWrap: { key: 'invBubbleWrap', wrap: true },
-  // Harmonica (Harmonica.js, 2026-12-06): held + click = play notes and
-  // little tunes; never used up.
-  harmonica: { key: 'invHarmonica', harp: true },
+  // (The Harmonica item left on 2026-12-12: it's a game in the Minigames
+  // tab now, MiniHarp.js. One still in a save is dropped on load.)
   // Bottle Flip (BottleFlip.js, 2026-12-06): held + click = flip a water
   // bottle and land it upright; never used up.
   bottleFlip: { key: 'invBottleFlip', bflip: true },
@@ -309,7 +307,6 @@ export const ICON_PIXELS = {
   origami: ['................', '................', '.......##.......', '......#rr#......', '.....#rrrr#.....', '....#rrrrrr#....', '...#rrrrrrrr#...', '..#rrrrrrrrrr#..', '.#ssssssssssss#.', '..#ssssssssss#..', '...#ssssssss#...', '....#ssssss#....', '.....#ssss#.....', '......#ss#......', '.......##.......', '................'],
   bubbleWrap: ['................', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '.cwccwccwccwccc.', '.cccccccccccccc.', '.ccwccwccwccwcc.', '.cccccccccccccc.', '................', '................'],
   bottleFlip: ['......dd........', '.....cccc.......', '.....cccc.......', '....#wwww#......', '....#wwww#......', '....#rrrr#......', '....#rrrr#......', '....#wwww#......', '....#cccc#......', '....#cccc#......', '....#bbbb#......', '....#bbbb#......', '....######......', '...........ww...', '..........w..w..', '...........ww...'],
-  harmonica: ['................', '................', '................', '................', '.iiiiiiiiiiiiii.', '.iiiiiiiiiiiiii.', '.kkkkkkkkkkkkkk.', '.k#k#k#k#k#k#kk.', '.k#k#k#k#k#k#kk.', '.kkkkkkkkkkkkkk.', '.iiiiiiiiiiiiii.', '.iiiiiiiiiiiiii.', '................', '................', '................', '................'],
   nightGoggles: ['................', '................', '................', '................', '...##########...', '..#dddddddddd#..', '.#dddddddddddd#.', 'ddd#vvv##vvv#ddd', 'dd#vllv##vllv#dd', 'dd#vlvv##vlvv#dd', 'ddd#vvv##vvv#ddd', '.#dddddddddddd#.', '..############..', '................', '................', '................'],
   shield: ['....########....', '...#bbbbbbbb#...', '...#bbbyybbb#...', '...#byyyyyyb#...', '...#bbbyybbb#...', '....#bbyybb#....', '.....#bbbb#.....', '......####......'],
   // Body-part drops (PlayAnimals.js BODY_PARTS), one picture per part.
@@ -713,10 +710,6 @@ export class PlayInventory {
       // Flip the bottle - never used up (BottleFlip.js).
       if (!s.bottleFlip) s.bottleFlip = new BottleFlip(s)
       return !!s.bottleFlip.open()
-    } else if (def?.harp) {
-      // Play notes and tunes - never used up (Harmonica.js).
-      if (!s.harmonica) s.harmonica = new Harmonica(s)
-      return !!s.harmonica.open()
     } else if (def?.wrap) {
       // Pop a sheet; a finished one is taken (BubbleWrap.js).
       if (!s.bubbleWrap) s.bubbleWrap = new BubbleWrap(s)
@@ -947,7 +940,6 @@ export class PlayInventory {
     if (item.orrery) return t('invTipOrrery')
     if (item.riot) return t('invTipRiotShield')
     if (item.wrap) return t('invTipBubbleWrap')
-    if (item.harp) return t('invTipHarmonica')
     if (item.bflip) return t('invTipBottleFlip')
     if (item.fold) return t('invTipOrigami')
     if (item.globe) return t('invTipSnowGlobe')
