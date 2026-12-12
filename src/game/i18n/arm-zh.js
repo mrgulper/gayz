@@ -1,7 +1,5 @@
 // Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over zh.js.
 export default {
-  awSign: '掰手腕',
-  awPrompt: '按 {key:use} 掰手腕（赢了 {n} 次）',
   awTitle: '掰手腕',
   awHelp: '白色标记在绿色区域时点击来发力。金色中间 = 更大力。点错了机器人会把你压回去！',
   awTap: '点！',
@@ -18,8 +16,6 @@ export default {
   awTap_perfect: '完美！',
   awTap_good: '发力！',
   awTap_miss: '失误！',
-  awWinCoins: '你打败了{b}！+{c} 金币',
-  awWinFree: '你又打败了{b}！（每天只有第一次获胜给金币。）',
   awUnlock: '下一位：{b}！',
   awLose: '{b}把你压倒了。再试一次！',
 }

@@ -1,7 +1,5 @@
 // Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over es.js.
 export default {
-  awSign: 'Pulso',
-  awPrompt: 'Pulsa {key:use} para echar un pulso ({n} victorias)',
   awTitle: 'Pulso',
   awHelp: 'Toca cuando la marca blanca esté en la zona verde para empujar. Centro dorado = empuje extra. ¡Si fallas, el bot te empuja!',
   awTap: '¡Toca!',
@@ -18,8 +16,6 @@ export default {
   awTap_perfect: '¡Perfecto!',
   awTap_good: '¡Empuja!',
   awTap_miss: '¡Fallo!',
-  awWinCoins: '¡Venciste a {b}! +{c} monedas',
-  awWinFree: '¡Venciste a {b} otra vez! (Monedas solo por la primera victoria del día.)',
   awUnlock: '¡Siguiente: {b}!',
   awLose: '{b} te ganó. ¡Inténtalo de nuevo!',
 }

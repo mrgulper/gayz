@@ -14,10 +14,7 @@ export default {
   sgNoParty: "Agítala todo lo que quieras. (No se puede dejar en los modos de fiesta.)",
   sgPickPrompt: "Pulsa {key:use} para recoger la Bola de nieve",
   sgFull: "¡Tu mochila está llena!",
-  ccSign: "Algodón de azúcar",
-  ccPrompt: "Pulsa {key:use} para hacer Algodón de azúcar (mejor: {n} g)",
   ccTitle: "Algodón de azúcar",
-  ccHelp: "Gira el palo alrededor del cuenco: arrastra en círculo o mantén Girar (o Espacio). Mantén la velocidad en el verde para enrollar algodón. ¡Demasiado rápido y sale volando!",
   ccSpin: "Girar (mantén)",
   ccAgain: "Hacer otro",
   ccGrams: "Algodón: {n} g (meta {m} g)",
@@ -27,7 +24,4 @@ export default {
   ccZone_good: "¡Perfecto!",
   ccZone_fast: "¡Demasiado rápido!",
   ccTooFast: "¡Demasiado rápido: sale volando!",
-  ccWin: "¡Un algodón de {n} g! +{c} monedas",
-  ccWinNoPay: "¡Un algodón de {n} g! (No hay más monedas hoy.)",
-  ccDone: "Tu algodón: {n} g. ¡Haz uno de {m} g para ganar monedas!",
 }

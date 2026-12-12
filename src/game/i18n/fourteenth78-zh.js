@@ -1,7 +1,5 @@
 // Hook a Duck (CampHookDuck.js) and Bottle Flip (BottleFlip.js; MiniFlip.js since 2026-12-12), 2026-12-06.
 export default {
-  duckSign: "钓鸭子",
-  duckPrompt: "按 {key:use} 玩钓鸭子（最佳：{n}）",
   duckTitle: "钓鸭子",
   duckHelp: "鸭子时不时会翻过来——偷看它底下的数字！点击放下鱼钩的位置（或方向键 + 空格）。鱼钩下落很慢，要往前瞄一点。",
   duckDip: "放下鱼钩",
@@ -10,15 +8,8 @@ export default {
   duckScore: "分数：{n}",
   duckGot: "钓到了！{n}",
   duckSplash: "扑通！",
-  duckWin: "{n} 分！你赢得 {c} 枚金币。",
-  duckWinNoPay: "{n} 分！（今天没有更多金币了。）",
   duckNone: "这次一只也没钓到。再试一次！",
-  invBottleFlip: "水瓶",
-  invTipBottleFlip: "点击来翻瓶子：按住蓄力，松开翻转。让它立着落下！永不消耗。",
-  campItem_bottleFlip: "水瓶",
   campItem_bottleFlip_about: "翻转它，让它立着落下",
-  bfTitle: "翻瓶子",
-  bfHelp: "按住蓄力（力量条会上下移动），松开翻转。1× 和 2× 标记是转一圈和两圈。",
   bfHold: "按住翻转",
   bfStreak: "连胜：{n}",
   bfBest: "最佳：{n}",
@@ -28,5 +19,4 @@ export default {
   bfFall: "倒了",
   bfSoft: "太轻了",
   bfKeepGoing: "不错！保持连胜。",
-  bfPaid: "+{c} 金币！",
 }

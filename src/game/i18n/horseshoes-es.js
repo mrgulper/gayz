@@ -1,7 +1,5 @@
 // Horseshoes text (CampHorseshoes.js, 2026-12-05), merged over es.js.
 export default {
-  hsSign: 'Herraduras',
-  hsPrompt: 'Pulsa {key:use} para jugar a las Herraduras (victorias: {n})',
   hsTitle: 'Herraduras',
   hsHelp: 'Lanza herraduras a la estaca contra dos bots. Toca una vez para fijar la puntería que se balancea, y otra para la fuerza. Ensartada = 3, cerca = 1.',
   hsAim: 'Fijar puntería',
@@ -16,8 +14,6 @@ export default {
   hsBotTurn: '{name} está lanzando...',
   hsRinger: '¡Ensartada! +3',
   hsMissShort: 'Fallo',
-  hsWin: '¡Ganas con {n} puntos! +{c} monedas',
-  hsWinNoPay: '¡Ganas con {n} puntos! (No hay más monedas hoy.)',
   hsTie: '¡Empate a {n} puntos!',
   hsLose: '{name} gana con {n} puntos. ¡Inténtalo otra vez!',
 }

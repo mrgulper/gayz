@@ -985,7 +985,7 @@ test('Minigames playground classics: 3D Marbles, Jacks and Spinning Tops play an
     for (const k of KEYS) localStorage.removeItem(k)
     game._openHubPanel()
     document.getElementById('hub-tab-minigames').click()
-    out.cards = document.querySelectorAll('#minigame-toy-grid [data-minigame]').length === 3
+    out.cards = document.querySelectorAll('#minigame-toy-grid [data-minigame]').length === 5
     const camp = game.buildMode?.survival?.camp
     out.camp = !camp?.marbles && !camp?.jacks && !camp?.tops
     const coins = game.buildMode?.survival?.coins
@@ -1786,5 +1786,207 @@ test('Ice Runner: Run, Race and Rink with your character, events every 30 s, bes
     out.cardLine = !document.getElementById('mini-stage') && /321/.test(document.getElementById('minigame-ice-wins').textContent)
     return out
   })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// Batch 11 (2026-12-12, the last): the Seesaw and Tire Swing left camp for
+// the Minigames tab's Playground classics group (MiniSeesaw.js,
+// MiniTireSwing.js), with your own character on them. Same rules, no
+// coins, old keys kept. (Tire Swing hangs lower in 3D: GROUND_Y 200, bale
+// 175-240.)
+test('Minigames playground: 3D Seesaw and Tire Swing play with your character and keep progress', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const KEYS = ['gayz-seesaw-v1', 'gayz-tireswing-v1']
+    for (const k of KEYS) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.cards = !!document.getElementById('minigame-seesaw') && !!document.getElementById('minigame-tireswing')
+    const camp = game.buildMode?.survival?.camp
+    out.camp = !camp?.seesaw && !camp?.swing
+    const coins = game.buildMode?.survival?.coins
+
+    // --- Seesaw ---
+    document.getElementById('minigame-seesaw').click()
+    await wait(100)
+    const S0 = game.miniGames.stage().game
+    const L = S0.lib
+    out.ssOpen = S0.id === 'seesaw' && !!document.querySelector('#mini-stage canvas') && !!S0.me
+    // Pure rules: land as the doll lands = higher each time; too early = a dud.
+    const play = (perfect) => {
+      const S = L.newSeesaw()
+      const evs = []
+      L.jump(S)
+      for (let i = 0; i < 4000 && S.jumps <= 6; i++) {
+        const ev = L.stepSeesaw(S, 0.005)
+        if (ev && ev.kind !== 'doll') evs.push(ev)
+        if (S.me < 0 && S.doll.air) {
+          const tl = L.timeToLand(S.doll)
+          if (perfect ? tl <= L.JUMP_S : tl <= L.JUMP_S + 0.5) L.jump(S)
+        }
+      }
+      return { S, evs }
+    }
+    const good = play(true)
+    out.ssFirst = good.evs[0].kind === 'late' && Math.abs(good.evs[0].peak - L.peakOf(L.BASE_V)) < 1e-6
+    out.ssPumps = good.evs.slice(1).every((e) => e.kind === 'good') && good.S.streak >= 4 && good.S.best > L.peakOf(L.BASE_V) * 3
+    const bad = play(false)
+    out.ssDud = bad.evs.some((e) => e.kind === 'dud') && bad.S.best < good.S.best
+    out.ssCap = L.launchV(99) === L.launchV(L.STREAK_MAX) && L.peakOf(L.launchV(L.STREAK_MAX)) > L.STAR_H
+    // Play it: one jump at a time; the camera rises with the doll; the ring shows.
+    out.ssTap = S0.tap() === true && S0.tap() === false
+    let camUp = false
+    let ring = false
+    for (let i = 0; i < 6000 && S0.phase === 'play'; i++) {
+      S0.update(0.005)
+      const d = S0.S.doll
+      if (d.h > 8 && S0.focus().y > 6) camUp = true
+      if (S0.S.me < 0 && d.air && L.timeToLand(d) <= L.JUMP_S) {
+        ring = ring || game.miniGames.stage().root.children.some((o) => o.geometry?.type === 'TorusGeometry' && o.visible)
+        S0.tap()
+      }
+    }
+    out.ssDone = S0.phase === 'done' && S0.S.jumps === L.JUMPS && S0.stars >= 1 && S0.result === S0.stars
+    out.ssCam = camUp
+    out.ssRing = ring
+    const v = L.loadSeesaw()
+    out.ssSaved = v.best === Math.round(S0.S.best * 10) && v.stars === S0.stars
+    // Space plays again; stars add up.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    out.ssAgain = S0.phase === 'play' && S0.S.jumps === 0
+    const stars1 = v.stars
+    for (let i = 0; i < 6000 && S0.phase === 'play'; i++) {
+      S0.update(0.005)
+      const d = S0.S.doll
+      if (S0.S.me < 0 && (S0.S.jumps === 0 || (d.air && L.timeToLand(d) <= L.JUMP_S))) S0.tap()
+    }
+    out.ssStars = L.loadSeesaw().stars === stars1 + S0.stars
+    // Untrusted save: clamped, junk = 0.
+    localStorage.setItem(L.SEESAW_KEY, '{"best":4000,"stars":-3,"paid":999,"day":5}')
+    const c = L.loadSeesaw()
+    out.ssClamp = c.best === 300 && c.stars === 0 && c.paid === 99 && c.day === ''
+    localStorage.setItem(L.SEESAW_KEY, '<b>')
+    out.ssBroken = L.loadSeesaw().best === 0
+    localStorage.setItem(L.SEESAW_KEY, '{"best":123,"stars":7}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.ssCard = !document.getElementById('mini-stage') && /12\.3/.test(document.getElementById('minigame-seesaw-wins').textContent) && /7/.test(document.getElementById('minigame-seesaw-wins').textContent)
+
+    // --- Tire Swing ---
+    document.getElementById('minigame-tireswing').click()
+    await wait(100)
+    const T = game.miniGames.stage().game
+    const TL = T.lib
+    out.tsOpen = T.id === 'tireswing' && !!document.querySelector('#mini-stage canvas') && !!T.me
+    // Pumping: at the end of a swing it grows, mid-swing it shrinks, once a half swing.
+    const a = TL.newSwing()
+    a.phase = Math.PI / 2
+    out.tsEndQ = TL.pumpQuality(a) === 1
+    out.tsPumpEnd = TL.pump(a) === 1 && Math.abs(a.amp - (TL.START_AMP + TL.PUMP_ADD)) < 1e-9
+    out.tsOnce = TL.pump(a) === -1
+    a.phase = Math.PI * 1.5
+    out.tsNextHalf = TL.pump(a) === 1
+    const b = TL.newSwing()
+    b.phase = 0.01
+    out.tsMidQ = TL.pumpQuality(b) === 0 && TL.pump(b) === 0 && b.amp < TL.START_AMP
+    // Letting go: forward from the bottom lands ahead, backward behind; a full swing flies over.
+    const fwd = TL.landX(TL.launchFrom({ amp: 0.7, phase: 0, half: 0 })).x
+    const back = TL.landX(TL.launchFrom({ amp: 0.7, phase: Math.PI, half: 0 })).x
+    out.tsFly = fwd > TL.PIVOT.x + 50 && back < TL.PIVOT.x
+    let maxFull = 0
+    for (let p = 0; p < Math.PI * 2; p += 0.01) {
+      maxFull = Math.max(maxFull, TL.landX(TL.launchFrom({ amp: TL.MAX_AMP, phase: p })).x)
+    }
+    out.tsOver = maxFull > TL.BALE_MAX + TL.BALE_HALF
+    out.tsNeedPump = TL.landX(TL.launchFrom({ amp: TL.START_AMP, phase: 0 })).x < TL.BALE_MIN - TL.BALE_HALF
+    out.tsScore = TL.scoreFor(200, 200) === TL.BULL_PTS && TL.scoreFor(215, 200) === TL.NEAR_PTS && TL.scoreFor(225, 200) === TL.BALE_PTS && TL.scoreFor(240, 200) === 0
+    const p3 = TL.to3(TL.PIVOT.x, TL.GROUND_Y)
+    out.ts3d = p3.x === 0 && p3.y === 0 && TL.to3(TL.PIVOT.x, TL.PIVOT.y).y > 6
+    // Fairness: a careful player (pumps at the ends until the bale is in
+    // reach, lets go with a little timing error).
+    let total = 0
+    let goodN = 0
+    const N = 200
+    for (let i = 0; i < N; i++) {
+      let pts = 0
+      for (let j = 0; j < TL.JUMPS; j++) {
+        const bx = TL.newBale()
+        const sw = TL.newSwing()
+        const dt = 1 / 60
+        let done = false
+        for (let k = 0; k < 60 * 30 && !done; k++) {
+          TL.stepSwing(sw, dt)
+          if (TL.pumpQuality(sw) > 0.9) {
+            let best = -1e9
+            let bestK = 0
+            for (let m = 0; m < 140; m++) {
+              const x = TL.landX(TL.launchFrom({ ...sw, phase: sw.phase + (m * dt * Math.PI * 2) / TL.PERIOD })).x
+              if (Math.abs(x - bx) < Math.abs(best - bx)) { best = x; bestK = m }
+            }
+            if (Math.abs(best - bx) < 20) {
+              const err = Math.round((Math.random() - 0.5) * 12)
+              const x = TL.landX(TL.launchFrom({ ...sw, phase: sw.phase + ((bestK + err) * dt * Math.PI * 2) / TL.PERIOD })).x
+              pts += TL.scoreFor(x, bx)
+              done = true
+            } else TL.pump(sw)
+          }
+        }
+      }
+      total += pts
+      if (pts >= TL.GOOD_SCORE) goodN++
+    }
+    out.avg = total / N
+    out.goodRate = goodN / N
+    // Play: pump (Space), let go (Enter), fly, land, next jump.
+    T.sw.phase = Math.PI / 2
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
+    out.tsPumpKey = Math.abs(T.sw.amp - (TL.START_AMP + TL.PUMP_ADD)) < 1e-6
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' }))
+    out.tsLetGo = T.phase === 'fly' && T.pumpMe() === -1
+    for (let i = 0; i < 200 && T.phase === 'fly'; i++) T.update(0.02)
+    out.tsLanded = T.phase === 'landed' && T.jump === 1
+    for (let i = 0; i < 200 && T.phase === 'landed'; i++) T.update(0.02)
+    out.tsNext = T.phase === 'swing' && T.jump === 1
+    // Two bullseyes on the last two jumps: a win, kept.
+    T.points = 0
+    for (let j = T.jump; j < TL.JUMPS; j++) {
+      T.letGo()
+      T.fly.land = T.bale
+      T.land()
+      T.update(0.02)
+      T.next()
+    }
+    let tv = TL.loadSwing()
+    out.tsWin = T.phase === 'done' && T.result === 'win' && T.points === TL.BULL_PTS * 2 && tv.best === TL.BULL_PTS * 2 && tv.games === 1
+    T.again()
+    for (let j = 0; j < TL.JUMPS; j++) {
+      T.letGo()
+      T.fly.land = 0
+      T.land()
+      T.next()
+    }
+    tv = TL.loadSwing()
+    out.tsLose = T.result === 'lose' && T.points === 0 && tv.best === TL.BULL_PTS * 2 && tv.games === 2
+    localStorage.setItem(TL.SWING_KEY, '{"best":1e9,"paid":999,"day":5,"games":"x"}')
+    const cl = TL.loadSwing()
+    out.tsClamp = cl.best === TL.BULL_PTS * TL.JUMPS && cl.paid === 99 && cl.day === '' && cl.games === 0
+    localStorage.setItem(TL.SWING_KEY, '<b>')
+    out.tsBroken = TL.loadSwing().best === 0
+    localStorage.setItem(TL.SWING_KEY, '{"best":25}')
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.tsCard = !document.getElementById('mini-stage') && /25/.test(document.getElementById('minigame-tireswing-wins').textContent)
+    out.noCoins = game.buildMode?.survival?.coins === coins
+    for (const k of KEYS) localStorage.removeItem(k)
+    return out
+  })
+  const { avg, goodRate } = r
+  delete r.avg
+  delete r.goodRate
+  console.log('tire swing avg points (careful player):', avg, 'great games:', goodRate)
+  expect(avg).toBeGreaterThan(8)
+  expect(goodRate).toBeGreaterThan(0.15)
+  expect(goodRate).toBeLessThan(0.98)
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })

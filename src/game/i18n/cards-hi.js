@@ -1,7 +1,5 @@
 // Zombie Cards text (CampCards.js / ZombieCards.js, 2026-12-03), merged over hi.js.
 export default {
-  zcSign: 'ज़ॉम्बी कार्ड',
-  zcPrompt: 'ज़ॉम्बी कार्ड खेलने के लिए {key:use} दबाएँ ({n} कार्ड)',
   zcTitle: 'ज़ॉम्बी कार्ड',
   zcHome: 'आपके कार्ड: {all} में से {k} तरह के (कुल {n})',
   zcBot_rookie: 'नौसिखिया',

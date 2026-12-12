@@ -1,7 +1,5 @@
 // Zombie Cards text (CampCards.js / ZombieCards.js, 2026-12-03), merged over es.js.
 export default {
-  zcSign: 'Cartas Zombi',
-  zcPrompt: 'Pulsa {key:use} para jugar a Cartas Zombi ({n} cartas)',
   zcTitle: 'Cartas Zombi',
   zcHome: 'Tus cartas: {k} de {all} tipos ({n} en total)',
   zcBot_rookie: 'Novato',

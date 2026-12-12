@@ -1,9 +1,6 @@
 // Rayuela (CampHopscotch.js; MiniHop.js since 2026-12-12) + Carrera de Barcos de Papel (PartyPaperBoat.js), 2026-12-05.
 export default {
-  hopSign: "Rayuela",
-  hopPrompt: "Pulsa {key:use} para jugar a la Rayuela (récord: {n}/8 casillas)",
   hopTitle: "Rayuela",
-  hopHelp: "Toca para lanzar la piedra: para el marcador en el número iluminado. Luego salta las casillas en orden (tócalas o pulsa su número) hasta arriba y de vuelta, sin pisar la casilla de la piedra. ¡No esperes mucho en una casilla! Supera las 8 para ganar.",
   hopToss: "¡Lanzar!",
   hopHopping: "¡Salta las casillas!",
   hopAgain: "Jugar otra vez",
@@ -16,7 +13,6 @@ export default {
   hopMissWrong: "¡Casilla equivocada!",
   hopMissSlow: "¡Perdiste el equilibrio!",
   hopWin: "¡Superaste las 8 casillas!",
-  hopWinCoins: "¡Superaste las 8 casillas! +{c} monedas",
   hopOver: "Sin fallos restantes: lograste {n} casillas. ¡Inténtalo de nuevo!",
   topBarModePaperBoatRace: "Carrera de Barcos de Papel",
   pbStart: "¡Carrera de Barcos de Papel! Camina detrás de tu barco de papel y haz clic para soplarlo río abajo. Se aleja de ti: sopla un poco desde un lado para esquivar las rocas. ¡Cuidado con las ráfagas! El primer barco en cruzar la meta gana.",

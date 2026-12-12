@@ -167,7 +167,32 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
    meshes are made once and shown/hidden; the sun follows you
    (`sun.target`). `G.event(id)` forces an event (tests). Every number a
    guess (RACER_SPEED 11 ~ 27 s vs a perfect run ~25 s).
-11. Seesaw, Tire Swing + tidy-up (empty camp spots, unused text keys).
+11. DONE 2026-12-12 - Seesaw, Tire Swing + tidy-up. The move is finished.
+   Seesaw + Tire Swing joined `#minigame-toy-grid` "Playground classics" (5
+   cards now; MiniSeesaw.js, MiniTireSwing.js; CampSeesaw.js,
+   CampTireSwing.js deleted; old keys kept `gayz-seesaw-v1` best (tenths)
+   / stars, `gayz-tireswing-v1` best / games). No coins (stars only
+   counted). Both put your own character (MiniWalker) on them, `noTable`
+   park. Seesaw: tap / Space / Jump = jump; a ring round you closes in and
+   goes green to jump; the camera rises with the doll (`focus()`); height
+   pole with marks + gold star line. Tire Swing: Space / tap = pump (tire
+   glows green at the ends), Enter / Let go = fly; you sit in a holder
+   group that swings with the rope and tumbles in flight. Rules in px at
+   PX 0.05 a pixel (`to3`); the swing hangs lower than the camp's, so
+   GROUND_Y 300 -> 200 and the bale moved 200-265 -> 175-240 (sim: careful
+   player ~18 pts, ~87% "great" games; was ~20 / 90%). Text `mgSs*`,
+   `mgTsw*` in minigames-<lang>.js.
+   Tidy-up: the Plaza booth shrank 8 -> 4 blocks (only Newspaper + Lost &
+   Found left; no empty spots); BuildCamp's "left camp" comments are one
+   line. 141 unused text keys x 4 languages removed (every list above +
+   the camp Seesaw/Tire Swing ones; `eleventh7-*.js` deleted). Three were
+   clashing with live keys and winning: Cotton Candy's `ccDone` hid Party
+   Cooking's end message, Morse's `mrHelp` hid Marshmallow Roast's help,
+   Bottle Flip's `bfTitle` hid Bird Feeder's title - all fixed now. 65
+   lines of dead camp pop-up CSS removed (darts, striker, air hockey,
+   chess, board games, plinko, pusher, seesaw, tire swing). MiniStage on
+   phones (<= 600 px): help line max 2 small lines, note raised to 46 px -
+   they overlapped before in every minigame.
 
 ## Walk-in board games - DONE 2026-12-11 (owner's ask, between batches 7 and 8)
 "Realistic 3D like you're in the game, your character too" (owner sent pictures

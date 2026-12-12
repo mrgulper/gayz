@@ -295,6 +295,8 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'minigame-marbles-label': 'mbTitle',
   'minigame-jacks-label': 'jkTitle',
   'minigame-tops-label': 'tpTitle',
+  'minigame-seesaw-label': 'mgSsTitle',
+  'minigame-tireswing-label': 'mgTswTitle',
   'minigame-group-park': 'mgPark',
   'minigame-juggle-label': 'jgTitle',
   'minigame-hop-label': 'hopTitle',

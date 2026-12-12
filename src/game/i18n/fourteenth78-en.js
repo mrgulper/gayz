@@ -1,7 +1,5 @@
 // Hook a Duck (CampHookDuck.js) and Bottle Flip (BottleFlip.js; MiniFlip.js since 2026-12-12), 2026-12-06.
 export default {
-  duckSign: "Hook a Duck",
-  duckPrompt: "Press {key:use} to play Hook a Duck (best: {n})",
   duckTitle: "Hook a Duck",
   duckHelp: "Ducks bob over now and then - peek at the number underneath! Tap where to drop the hook (or arrow keys + Space). The hook is slow, so aim a little ahead.",
   duckDip: "Drop hook",
@@ -10,15 +8,8 @@ export default {
   duckScore: "Points: {n}",
   duckGot: "Hooked! {n}",
   duckSplash: "Splash!",
-  duckWin: "{n} points! You win {c} coins.",
-  duckWinNoPay: "{n} points! (No more coins today.)",
   duckNone: "No ducks this time. Try again!",
-  invBottleFlip: "Water Bottle",
-  invTipBottleFlip: "Click to flip it: hold to fill the power bar, let go to flip. Land it standing up! Never used up.",
-  campItem_bottleFlip: "Water Bottle",
   campItem_bottleFlip_about: "Flip it and land it standing up",
-  bfTitle: "Bottle Flip",
-  bfHelp: "Hold to charge (the bar goes up and down), let go to flip. The 1× and 2× marks are one and two spins.",
   bfHold: "Hold to flip",
   bfStreak: "Streak: {n}",
   bfBest: "Best: {n}",
@@ -28,5 +19,4 @@ export default {
   bfFall: "Fell over",
   bfSoft: "Too soft",
   bfKeepGoing: "Nice! Keep the streak going.",
-  bfPaid: "+{c} coins!",
 }

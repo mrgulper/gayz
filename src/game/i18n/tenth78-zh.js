@@ -1,9 +1,6 @@
 // 跳房子 (CampHopscotch.js; MiniHop.js since 2026-12-12) + 纸船比赛 (PartyPaperBoat.js), 2026-12-05.
 export default {
-  hopSign: "跳房子",
-  hopPrompt: "按 {key:use} 玩跳房子（最佳：{n}/8 格）",
   hopTitle: "跳房子",
-  hopHelp: "点击扔石子——让指针停在亮起的数字上。然后按顺序跳格子（点击格子或按对应数字），跳到顶再跳回来，跳过石子所在的格子。别在一格上停太久！通过全部 8 格就赢了。",
   hopToss: "扔！",
   hopHopping: "跳格子！",
   hopAgain: "再玩一次",
@@ -16,7 +13,6 @@ export default {
   hopMissWrong: "跳错格子了！",
   hopMissSlow: "站不稳摔出去了！",
   hopWin: "你通过了全部 8 格！",
-  hopWinCoins: "你通过了全部 8 格！+{c} 金币",
   hopOver: "失误用完了——你完成了 {n} 格。再试一次！",
   topBarModePaperBoatRace: "纸船比赛",
   pbStart: "纸船比赛！走在你的纸船后面，点击把它吹向下游。船会往远离你的方向漂——从侧面吹一点就能绕过石头。小心阵风！第一艘冲过终点线的船获胜。",

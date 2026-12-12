@@ -13,7 +13,8 @@
 // MiniHop.js, MiniCandy.js), then Spirograph, Morse Radio and Harmonica
 // (MiniSpiro.js, MiniMorse.js, MiniHarp.js), then Bottle Flip, Bubble Wrap
 // and Yo-Yo (MiniFlip.js, MiniWrap.js, MiniYoyo.js), plus the new Ice
-// Runner (MiniIce.js). Each card opens its game on the 3D stage (MiniStage.js)
+// Runner (MiniIce.js), and last the Seesaw and Tire Swing (MiniSeesaw.js,
+// MiniTireSwing.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -47,6 +48,8 @@ import { makeFlip, flipCard } from './MiniFlip.js'
 import { makeWrap, wrapCard } from './MiniWrap.js'
 import { makeYoyo, yoyoCard } from './MiniYoyo.js'
 import { makeIce, iceCard } from './MiniIce.js'
+import { makeSeesaw, seesawCard } from './MiniSeesaw.js'
+import { makeTireSwing, tireSwingCard } from './MiniTireSwing.js'
 
 let _game = null
 
@@ -70,6 +73,8 @@ const ARCADE = {
   marbles: [() => makeMarbles(), marblesCard],
   jacks: [() => makeJacks(), jacksCard],
   tops: [() => makeTops(), topsCard],
+  seesaw: [() => makeSeesaw({ skinUrl: _game?.settings?.customSkinDataUrl || null }), seesawCard],
+  tireswing: [() => makeTireSwing({ skinUrl: _game?.settings?.customSkinDataUrl || null }), tireSwingCard],
   juggle: [() => makeJuggle(), juggleCard],
   hop: [() => makeHop({ skinUrl: _game?.settings?.customSkinDataUrl || null }), hopCard],
   candy: [() => makeCandy(), candyCard],

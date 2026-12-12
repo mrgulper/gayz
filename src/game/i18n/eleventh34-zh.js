@@ -12,8 +12,6 @@ export default {
   rglHudTurn: "转身中...",
   rglHudRed: "别动!",
   rglLeader: "领先:{name} {n}%",
-  wbtSign: "摇摇塔",
-  wbtPrompt: "按 {key:use} 玩摇摇塔(胜场:{n})",
   wbtTitle: "摇摇塔",
   wbtYou: "你",
   wbtBot_tippy: "Tippy",
@@ -25,7 +23,5 @@ export default {
   wbtAgain: "再玩一次",
   wbtClean: "抽得干净!",
   wbtShaky: "晃了一下...",
-  wbtWin: "{name} 推倒了塔!你赢了 +{c} 金币",
-  wbtWinNoPay: "{name} 推倒了塔!你赢了(今天没有更多金币了)。",
   wbtLose: "哗啦!你抽了 {n} 次后推倒了塔。再试一次!",
 }

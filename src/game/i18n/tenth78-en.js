@@ -1,9 +1,6 @@
 // Hopscotch (CampHopscotch.js; MiniHop.js since 2026-12-12) + Paper Boat Race (PartyPaperBoat.js), 2026-12-05.
 export default {
-  hopSign: "Hopscotch",
-  hopPrompt: "Press {key:use} to play Hopscotch (best: {n}/8 squares)",
   hopTitle: "Hopscotch",
-  hopHelp: "Tap to toss the stone - stop the marker on the lit number. Then hop the squares in order (tap them or press their number) up to the top and back, skipping the stone's square. Don't wait too long on one square! Clear all 8 to win.",
   hopToss: "Toss!",
   hopHopping: "Hop the squares!",
   hopAgain: "Play again",
@@ -16,7 +13,6 @@ export default {
   hopMissWrong: "Wrong square!",
   hopMissSlow: "Wobbled off!",
   hopWin: "You cleared all 8 squares!",
-  hopWinCoins: "You cleared all 8 squares! +{c} coins",
   hopOver: "Out of misses - you got {n} squares. Try again!",
   topBarModePaperBoatRace: "Paper Boat Race",
   pbStart: "Paper Boat Race! Walk behind your paper boat and click to blow it down the stream. It sails away from you - blow from a bit to the side to steer round the rocks. Watch out for gusts! First boat over the line wins.",

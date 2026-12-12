@@ -1,9 +1,6 @@
 // 抓子游戏 (CampJacks.js; MiniJacks.js since 2026-12-11) 和魔力8号球 (MagicEightBall.js), 2026-12-05.
 export default {
-  jkSign: "抓子",
-  jkPrompt: "按 {key:use} 玩抓子（最佳：{n}/{m}）",
   jkTitle: "抓子",
-  jkHelp: "拍起小球，抓起正确数量的子（点击它们或按空格），然后在球弹地一次之后接住它——别等它弹第二次！一次一个、一次两个……直到一次六个。",
   jkBounce: "拍球！",
   jkGrab: "抓",
   jkCatch: "接住！",
@@ -20,9 +17,6 @@ export default {
   jkShort: "再多抓几个！",
   jkCaught: "接住了！",
   jkMiss: "弹了两次——没接住！",
-  jkWin: "一路过关到一次六个！+{c} 金币",
-  jkWinNoPay: "一路过关到一次六个！（今天没有更多金币了。）",
-  jkDone: "你通过了 {m} 关中的 {n} 关。全部通过可得金币！",
   inv8Ball: "魔力8号球",
   invTip8Ball: "点击向它问一个是非题，摇一摇得到一个阴森的回答。永不消耗。",
   campItem_magic8Ball: "魔力8号球",

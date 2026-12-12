@@ -1,7 +1,5 @@
 // Horseshoes text (CampHorseshoes.js, 2026-12-05), merged over en.js.
 export default {
-  hsSign: 'Horseshoes',
-  hsPrompt: 'Press {key:use} to play Horseshoes (wins: {n})',
   hsTitle: 'Horseshoes',
   hsHelp: 'Toss horseshoes at the stake against two bots. Tap once to lock the swaying aim, tap again to set the power. Ringer = 3, close = 1.',
   hsAim: 'Lock aim',
@@ -16,8 +14,6 @@ export default {
   hsBotTurn: '{name} is tossing...',
   hsRinger: 'Ringer! +3',
   hsMissShort: 'Miss',
-  hsWin: 'You win with {n} points! +{c} coins',
-  hsWinNoPay: 'You win with {n} points! (No more coins today.)',
   hsTie: "It's a tie at {n} points!",
   hsLose: '{name} wins with {n} points. Try again!',
 }

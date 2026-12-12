@@ -14,10 +14,7 @@ export default {
   sgNoParty: "尽情摇吧。（派对模式里不能放下。）",
   sgPickPrompt: "按 {key:use} 捡起雪花球",
   sgFull: "你的背包满了！",
-  ccSign: "棉花糖",
-  ccPrompt: "按 {key:use} 做棉花糖（最好：{n} 克）",
   ccTitle: "棉花糖",
-  ccHelp: "让棍子绕着锅转圈：绕着拖动，或按住旋转（或空格键）。让速度保持在绿色区域来卷起糖丝。太快它就会飞走！",
   ccSpin: "旋转（按住）",
   ccAgain: "再做一个",
   ccGrams: "糖丝：{n} 克（目标 {m} 克）",
@@ -27,7 +24,4 @@ export default {
   ccZone_good: "刚刚好！",
   ccZone_fast: "太快了！",
   ccTooFast: "太快了——糖丝飞走了！",
-  ccWin: "一个 {n} 克的棉花糖！+{c} 金币",
-  ccWinNoPay: "一个 {n} 克的棉花糖！（今天没有更多金币了。）",
-  ccDone: "你的棉花糖：{n} 克。做一个 {m} 克的就能赚金币！",
 }

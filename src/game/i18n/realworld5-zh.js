@@ -1,8 +1,6 @@
 // 纪念品店 (SouvenirShop.js), 2026-12-11.
 export default {
   ssTag: "纪念品",
-  ssPrompt: "按 {key:use} 购买{country}的纪念品",
-  ssTitle: "纪念品店 · {country}",
   ssAbout: "一个来自{country}的小{thing}，本地制作。",
   ssBuy: "购买 · {n} 金币",
   ssBagBtn: "纪念品袋 ({n})",

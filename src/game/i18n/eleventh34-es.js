@@ -12,8 +12,6 @@ export default {
   rglHudTurn: "Girando...",
   rglHudRed: "¡Quieto!",
   rglLeader: "Líder: {name} {n}%",
-  wbtSign: "Torre tambaleante",
-  wbtPrompt: "Pulsa {key:use} para jugar a la Torre tambaleante (victorias: {n})",
   wbtTitle: "Torre tambaleante",
   wbtYou: "Tú",
   wbtBot_tippy: "Tippy",
@@ -25,7 +23,5 @@ export default {
   wbtAgain: "Jugar otra vez",
   wbtClean: "¡Limpio!",
   wbtShaky: "Tembloroso...",
-  wbtWin: "¡{name} tiró la torre! Ganas +{c} monedas",
-  wbtWinNoPay: "¡{name} tiró la torre! Ganas (no más monedas hoy).",
   wbtLose: "¡Pum! Tiraste la torre tras {n} saques. ¡Inténtalo otra vez!",
 }

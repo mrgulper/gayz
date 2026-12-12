@@ -1,7 +1,5 @@
 // Zombie Cards text (CampCards.js / ZombieCards.js, 2026-12-03), merged over zh.js.
 export default {
-  zcSign: '僵尸卡牌',
-  zcPrompt: '按 {key:use} 玩僵尸卡牌（{n} 张卡）',
   zcTitle: '僵尸卡牌',
   zcHome: '你的卡牌：{all} 种中的 {k} 种（共 {n} 张）',
   zcBot_rookie: '新手',

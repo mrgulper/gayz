@@ -1,7 +1,5 @@
 // Hook a Duck (CampHookDuck.js) and Bottle Flip (BottleFlip.js; MiniFlip.js since 2026-12-12), 2026-12-06.
 export default {
-  duckSign: "Pesca un Pato",
-  duckPrompt: "Pulsa {key:use} para jugar a Pesca un Pato (récord: {n})",
   duckTitle: "Pesca un Pato",
   duckHelp: "De vez en cuando un pato se da la vuelta: ¡mira el número de abajo! Toca donde soltar el gancho (o flechas + Espacio). El gancho es lento, apunta un poco por delante.",
   duckDip: "Soltar gancho",
@@ -10,15 +8,8 @@ export default {
   duckScore: "Puntos: {n}",
   duckGot: "¡Pescado! {n}",
   duckSplash: "¡Splash!",
-  duckWin: "¡{n} puntos! Ganas {c} monedas.",
-  duckWinNoPay: "¡{n} puntos! (No hay más monedas hoy.)",
   duckNone: "Ningún pato esta vez. ¡Inténtalo otra vez!",
-  invBottleFlip: "Botella de agua",
-  invTipBottleFlip: "Haz clic para lanzarla: mantén pulsado para llenar la barra, suelta para girarla. ¡Que caiga de pie! Nunca se gasta.",
-  campItem_bottleFlip: "Botella de agua",
   campItem_bottleFlip_about: "Lánzala y haz que caiga de pie",
-  bfTitle: "Voltear la botella",
-  bfHelp: "Mantén pulsado para cargar (la barra sube y baja), suelta para lanzar. Las marcas 1× y 2× son una y dos vueltas.",
   bfHold: "Mantén para lanzar",
   bfStreak: "Racha: {n}",
   bfBest: "Récord: {n}",
@@ -28,5 +19,4 @@ export default {
   bfFall: "Se cayó",
   bfSoft: "Muy flojo",
   bfKeepGoing: "¡Bien! Sigue con la racha.",
-  bfPaid: "¡+{c} monedas!",
 }

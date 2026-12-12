@@ -1,4 +1,4 @@
-// Egg and Spoon Race (PartyEggSpoon.js) + Seesaw (CampSeesaw.js), 2026-12-05.
+// Egg and Spoon Race (PartyEggSpoon.js), 2026-12-05.
 export default {
   topBarModeEggSpoonRace: "Egg and Spoon Race",
   esStart: "Egg and Spoon Race! Walk your egg to the finish line. Go too fast (sprinting), turn too sharply or jump and it wobbles - wobble too much and it drops, sending you back to the last yellow line. First over the line wins!",
@@ -9,17 +9,4 @@ export default {
   esHud: "{n}%",
   esShaky: "Wobbly!",
   esLeader: "Leader: {name} {n}%",
-  ssSign: "Seesaw",
-  ssPrompt: "Press {key:use} to play on the Seesaw (best: {n} blocks)",
-  ssTitle: "Seesaw",
-  ssHelp: "Tap to jump on your end - when you land, the doll flies up. Land just as it lands back on its seat to launch it higher each time. 10 jumps a go. Past the star line pays coins!",
-  ssJump: "Jump!",
-  ssAgain: "Play again",
-  ssBoard: "Jump {i}/{n} · Best {b} blocks · Streak {r} · Stars {s}",
-  ssGood: "Nice timing! x{n}",
-  ssLate: "Boing!",
-  ssEarly: "Too early!",
-  ssStar: "★ {b} blocks!",
-  ssDone: "Highest launch: {b} blocks. Try for the star line!",
-  ssDoneStars: "Highest launch: {b} blocks! {n} stars, +{c} coins",
 }

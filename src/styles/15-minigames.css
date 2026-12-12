@@ -36,6 +36,11 @@
   pointer-events: none;
 }
 #mini-stage .mini-help { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center; font-size: 12px; opacity: 0.6; pointer-events: none; }
+/* Phones: the help line wraps; keep it to 2 small lines under the note so they never overlap (2026-12-12). */
+@media (max-width: 600px) {
+  #mini-stage .mini-help { padding: 0 10px; font-size: 11px; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  #mini-stage .mini-note { bottom: 46px; }
+}
 
 html.ui-theme-clean #mini-stage { color: var(--clean-fg); background: radial-gradient(ellipse at 50% 40%, var(--clean-surface) 0%, var(--clean-bg) 80%); }
 html.ui-theme-clean #mini-stage .mini-bar,

@@ -1,9 +1,6 @@
 // Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over hi.js.
 export default {
-  mbSign: 'कंचे',
-  mbPrompt: 'कंचे खेलने के लिए {key:use} दबाएँ ({n} जीत)',
   mbTitle: 'कंचे',
-  mbHelp: 'अपना सफ़ेद कंचा हिलाने के लिए घेरे की लाइन पर टैप करें, फिर उससे पीछे खींचकर छोड़ें (या A/D, W/S और Space दबाए रखें)। एक कंचा बाहर किया तो फिर से आपकी बारी। जो पहले 7 ले, वह जीता!',
   mbAgain: 'फिर से खेलें',
   mbYou: 'आप',
   mbBot_lou: 'लकी लू',
@@ -14,8 +11,6 @@ export default {
   mbBotTurn: '{b} की बारी',
   mbWinBig: 'आप जीते!',
   mbLoseBig: 'आप हार गए!',
-  mbWinCoins: 'आपने {b} को हराया! +{c} सिक्के',
-  mbWinFree: 'आपने {b} को फिर हराया! (सिक्के हर दिन सिर्फ़ पहली जीत पर।)',
   mbUnlock: 'अगला: {b}!',
   mbLose: '{b} {bot}-{you} से जीता। फिर कोशिश करें!',
 }

@@ -1,9 +1,6 @@
 // Marbles text (CampMarbles.js, 2026-12-04; MiniMarbles.js since 2026-12-11), merged over es.js.
 export default {
-  mbSign: 'Canicas',
-  mbPrompt: 'Pulsa {key:use} para jugar a las canicas ({n} victorias)',
   mbTitle: 'Canicas',
-  mbHelp: 'Toca la línea del círculo para mover tu canica blanca, luego arrastra hacia atrás y suelta para lanzar (o A/D, W/S y mantén Espacio). Si sacas una canica, vuelves a tirar. ¡Gana quien llegue a 7!',
   mbAgain: 'Revancha',
   mbYou: 'Tú',
   mbBot_lou: 'Lou el Suertudo',
@@ -14,8 +11,6 @@ export default {
   mbBotTurn: 'Turno de {b}',
   mbWinBig: '¡GANASTE!',
   mbLoseBig: '¡Perdiste!',
-  mbWinCoins: '¡Venciste a {b}! +{c} monedas',
-  mbWinFree: '¡Venciste a {b} otra vez! (Monedas solo por la primera victoria del día.)',
   mbUnlock: '¡Siguiente: {b}!',
   mbLose: '{b} ganó {bot}-{you}. ¡Inténtalo otra vez!',
 }

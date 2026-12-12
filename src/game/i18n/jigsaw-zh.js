@@ -1,7 +1,5 @@
 // Photo Jigsaw text (CampJigsaw.js, 2026-11-29), merged over zh.js.
 export default {
-  jigSign: '照片拼图',
-  jigPrompt: '按 {key:use} 玩照片拼图',
   jigTitle: '照片拼图',
   jigPickPhoto: '选一张你最近拍的照片和拼图大小。',
   jigNoPhotos: '在拍照模式（暂停 > 拍照模式）里拍照，最近的 6 张会出现在这里。在那之前，先试试练习图片吧。',
