@@ -1,4 +1,4 @@
-// स्नो ग्लोब (SnowGlobe.js) और कॉटन कैंडी (CampCottonCandy.js), 2026-12-06.
+// स्नो ग्लोब (SnowGlobe.js) और कॉटन कैंडी (CampCottonCandy.js; MiniCandy.js since 2026-12-12), 2026-12-06.
 export default {
   invSnowGlobe: "स्नो ग्लोब",
   invTipSnowGlobe: "हिलाने के लिए क्लिक करो और अपने कैंप की छोटी सी नकल के चारों ओर बर्फ़ घूमती देखो। इसे सजावट के लिए नीचे रख भी सकते हो।",

@@ -1,4 +1,4 @@
-// 跳房子 (CampHopscotch.js) + 纸船比赛 (PartyPaperBoat.js), 2026-12-05.
+// 跳房子 (CampHopscotch.js; MiniHop.js since 2026-12-12) + 纸船比赛 (PartyPaperBoat.js), 2026-12-05.
 export default {
   hopSign: "跳房子",
   hopPrompt: "按 {key:use} 玩跳房子（最佳：{n}/8 格）",

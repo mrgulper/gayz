@@ -90,3 +90,5 @@ html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface)
    made by scripts/make-minigame-thumbs.mjs) - same badge size as the rest. */
 .minigame-pic-badge { overflow: hidden; }
 .minigame-pic-badge .minigame-pic { width: 100%; height: 100%; object-fit: cover; display: block; }
+/* A hold-down button (Cotton Candy's Spin): no text picking or page scroll while held. */
+#mini-stage .mini-btn.hold { touch-action: none; user-select: none; -webkit-user-select: none; }

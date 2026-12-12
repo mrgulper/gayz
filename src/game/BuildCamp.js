@@ -50,11 +50,8 @@ import { CampFlowers } from './CampFlowers.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
 import { CampSeesaw } from './CampSeesaw.js'
-import { CampHopscotch } from './CampHopscotch.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
 import { CampTireSwing } from './CampTireSwing.js'
-import { CampJuggling } from './CampJuggling.js'
-import { CampCottonCandy } from './CampCottonCandy.js'
 import { CampSpirograph } from './CampSpirograph.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampMorse } from './CampMorse.js'
@@ -209,16 +206,10 @@ export class BuildCamp {
     this.hammock = null
     this.seesaw?.dispose()
     this.seesaw = null
-    this.hopscotch?.dispose()
-    this.hopscotch = null
     this.feeder?.dispose()
     this.feeder = null
     this.swing?.dispose()
     this.swing = null
-    this.juggle?.dispose()
-    this.juggle = null
-    this.candy?.dispose()
-    this.candy = null
     this.spiro?.dispose()
     this.spiro = null
     this.souvenirs?.dispose()
@@ -270,9 +261,7 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
-    // Cotton Candy (CampCottonCandy.js) - early, like its prompt (squeezed in near others).
-    if (this.candy?.use()) return true
-    // Spirograph (CampSpirograph.js) - early too, squeezed in the same way.
+    // Spirograph (CampSpirograph.js) - early, like its prompt (squeezed in near others).
     if (this.spiro?.use()) return true
     // Souvenir Shelf (CampSouvenirs.js) - early too, squeezed in the same way.
     if (this.souvenirs?.use()) return true
@@ -304,14 +293,10 @@ export class BuildCamp {
     if (this.hammock?.use()) return true
     // The Seesaw (CampSeesaw.js).
     if (this.seesaw?.use()) return true
-    // Hopscotch (CampHopscotch.js).
-    if (this.hopscotch?.use()) return true
     // Bird Feeder (CampBirdFeeder.js).
     if (this.feeder?.use()) return true
     // Tire Swing (CampTireSwing.js).
     if (this.swing?.use()) return true
-    // Juggling (CampJuggling.js).
-    if (this.juggle?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -451,10 +436,7 @@ export class BuildCamp {
       this.seesaw = new CampSeesaw(this)
       this.seesaw.build(taken)
       if (this.seesaw.spot) taken.push({ ...this.seesaw.spot, wide: this.seesaw.wide })
-      // Hopscotch, a chalk board on a free 2-block strip (CampHopscotch.js, 2026-12-05).
-      this.hopscotch = new CampHopscotch(this)
-      this.hopscotch.build(taken)
-      if (this.hopscotch.spot) taken.push({ ...this.hopscotch.spot, wide: this.hopscotch.wide })
+      // (Hopscotch left camp for the Minigames tab on 2026-12-12: MiniHop.js.)
       // (Spinning Tops left camp for the Minigames tab on 2026-12-11: MiniTops.js.)
       // (Wobble Tower left camp for the Minigames tab on 2026-12-11: MiniWobble.js.)
       // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
@@ -465,15 +447,9 @@ export class BuildCamp {
       this.swing = new CampTireSwing(this)
       this.swing.build(taken)
       if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
-      // The Juggling stand, on one free block (CampJuggling.js, 2026-12-05).
-      this.juggle = new CampJuggling(this)
-      this.juggle.build(taken)
-      if (this.juggle.spot) taken.push({ ...this.juggle.spot, wide: 1 })
+      // (The Juggling stand left camp for the Minigames tab on 2026-12-12: MiniJuggle.js.)
       // (The Jacks rug left camp for the Minigames tab on 2026-12-11: MiniJacks.js.)
-      // The Cotton Candy cart, squeezed in on one free block (CampCottonCandy.js, 2026-12-06).
-      this.candy = new CampCottonCandy(this)
-      this.candy.build(taken)
-      if (this.candy.spot) taken.push({ ...this.candy.spot, wide: 1 })
+      // (The Cotton Candy cart left camp for the Minigames tab on 2026-12-12: MiniCandy.js.)
       // The Spirograph table, squeezed in on one free block too (CampSpirograph.js, 2026-12-06).
       this.spiro = new CampSpirograph(this)
       this.spiro.build(taken)
@@ -517,11 +493,8 @@ export class BuildCamp {
     this.tub?.update(dt)
     this.hammock?.update(dt)
     this.seesaw?.update(dt)
-    this.hopscotch?.update(dt)
     this.feeder?.update(dt)
     this.swing?.update(dt)
-    this.juggle?.update(dt)
-    this.candy?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -556,18 +529,8 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // Cotton Candy: its own prompt (with your best). Checked early: it was
-    // squeezed in near other stations, so its prompt and Use must agree.
-    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.candy?.near()) {
-      const key = `cc${this.candy.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.candy.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Spirograph: its own prompt, early like Cotton Candy's.
+    // Spirograph: its own prompt. Checked early: it was squeezed in near
+    // other stations, so its prompt and Use must agree.
     if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.spiro?.near()) {
       const key = 'spiro'
       if (this._prompt && this._promptFor !== key) {
@@ -647,16 +610,6 @@ export class BuildCamp {
       if (this._prompt) this._prompt.style.display = 'block'
       return
     }
-    // Juggling: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.juggle?.near()) {
-      const key = `jg${this.juggle.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.juggle.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
     // Tire Swing: its own prompt (with your best).
     if (!this.s.shop?.panelOpen && this.swing?.near()) {
       const key = `tsw${this.swing.prompt()}`
@@ -673,16 +626,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.feeder.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Hopscotch: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.hopscotch?.near()) {
-      const key = `hs${this.hopscotch.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.hopscotch.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

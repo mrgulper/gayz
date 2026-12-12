@@ -1,4 +1,4 @@
-// Rayuela (CampHopscotch.js) + Carrera de Barcos de Papel (PartyPaperBoat.js), 2026-12-05.
+// Rayuela (CampHopscotch.js; MiniHop.js since 2026-12-12) + Carrera de Barcos de Papel (PartyPaperBoat.js), 2026-12-05.
 export default {
   hopSign: "Rayuela",
   hopPrompt: "Pulsa {key:use} para jugar a la Rayuela (récord: {n}/8 casillas)",

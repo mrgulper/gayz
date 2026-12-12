@@ -1865,7 +1865,7 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 #camp-screen .dart-canvas { aspect-ratio: 1; max-height: 48vh; cursor: crosshair; }
 #camp-screen .dart-score { font-weight: 700; }
 #camp-screen .dart-canvas + .camp-screen-btn { min-width: 150px; }
-/* The old High Striker's tower pop-up look, still used by the Seesaw and Hopscotch (CampSeesaw.js, CampHopscotch.js). */
+/* The old High Striker's tower pop-up look, still used by the Seesaw (CampSeesaw.js). */
 #camp-screen .striker-canvas { aspect-ratio: 300 / 360; max-height: 46vh; cursor: pointer; touch-action: none; }
 #camp-screen .striker-score { font-weight: 700; }
 #camp-screen .striker-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
@@ -2601,7 +2601,6 @@ body.touch-play-on #blood-trail-pill .bt-tap { display: block; }
 body.touch-play-on #egg-spoon { bottom: 280px; }
 body.play-photo #egg-spoon { display: none !important; }
 #camp-screen .seesaw-canvas { cursor: pointer; }
-#camp-screen .hop-canvas { aspect-ratio: 300 / 380; cursor: pointer; }
 #flash-white { position: fixed; inset: 0; z-index: 16; pointer-events: none; opacity: 0; display: none; background: radial-gradient(circle at 50% 50%, #ffffff 0 55%, #f4f6ff 100%); }
 #flash-white.on { display: block; }
 /* Red Light, Green Light: a soft glow round the screen edge, green / amber / red (PartyRedLight.js). Never tapped. */
@@ -2620,8 +2619,6 @@ body.play-photo #rgl-glow { display: none !important; }
 #camp-screen .plinko-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: crosshair; touch-action: none; }
 #camp-screen .plinko-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 #camp-screen .plinko-canvas + .camp-screen-btn:disabled { opacity: 0.55; cursor: default; }
-#camp-screen .juggle-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: pointer; touch-action: none; }
-#camp-screen .juggle-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; }
 /* Stilt Race (PartyStilts.js): a stilt walker that tips with your balance, and a bar (dot in the middle = steady). */
 #stilt-hud { position: fixed; left: 50%; bottom: 150px; transform: translateX(-50%); width: 96px; height: 100px; z-index: 16; pointer-events: none; display: none; }
 #stilt-hud .st-fig { position: absolute; left: 33px; top: 0; width: 30px; height: 84px; transform-origin: 50% 100%; transition: transform 0.05s linear; }
@@ -2666,9 +2663,6 @@ body.play-photo #hotair-hud { display: none !important; }
 #camp-screen .globe-canvas { width: 300px; max-width: 80vw; max-height: 45vh; aspect-ratio: 300 / 340; cursor: grab; touch-action: none; }
 #camp-screen .globe-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .globe-row .camp-screen-btn { min-width: 130px; min-height: 44px; }
-/* Cotton Candy (CampCottonCandy.js, 2026-12-06): the bowl and a hold-to-spin button. */
-#camp-screen .candy-canvas { aspect-ratio: 300 / 380; max-height: 50vh; cursor: grab; touch-action: none; }
-#camp-screen .candy-canvas + .camp-screen-btn { min-width: 150px; min-height: 44px; touch-action: none; user-select: none; -webkit-user-select: none; }
 /* Spirograph (CampSpirograph.js, 2026-12-06): paper, pen pickers (each with Custom), Turn / Clear / Keep. */
 #camp-screen .spiro-canvas { width: 320px; max-width: 80vw; max-height: 42vh; aspect-ratio: 1; border-radius: 12px; cursor: grab; touch-action: none; }
 #camp-screen .spiro-row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }

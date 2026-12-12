@@ -1,4 +1,4 @@
-// स्टापू (CampHopscotch.js) + कागज़ की नाव दौड़ (PartyPaperBoat.js), 2026-12-05.
+// स्टापू (CampHopscotch.js; MiniHop.js since 2026-12-12) + कागज़ की नाव दौड़ (PartyPaperBoat.js), 2026-12-05.
 export default {
   hopSign: "स्टापू",
   hopPrompt: "स्टापू खेलने के लिए {key:use} दबाएँ (सबसे अच्छा: {n}/8 खाने)",

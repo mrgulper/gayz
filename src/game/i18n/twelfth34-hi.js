@@ -1,4 +1,4 @@
-// करतब (CampJuggling.js) और बाँस-पैर दौड़ (PartyStilts.js), 2026-12-05.
+// करतब (CampJuggling.js; MiniJuggle.js since 2026-12-12) और बाँस-पैर दौड़ (PartyStilts.js), 2026-12-05.
 export default {
   jgSign: "गेंद उछाल",
   jgPrompt: "गेंदें उछालने के लिए {key:use} दबाएँ (सबसे अच्छा: {n})",

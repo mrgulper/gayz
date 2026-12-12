@@ -211,7 +211,8 @@ class MiniStage {
     if (this._noteEl && this._noteEl.textContent !== text) this._noteEl.textContent = text
   }
 
-  // [{ label, act, on }] - on = shown as the picked one.
+  // [{ label, act, on, hold }] - on = shown as the picked one; hold(down)
+  // instead of act = a button you hold down.
   buttons(list) {
     if (!this._btnsEl) return
     this._btnsEl.textContent = ''
@@ -220,7 +221,15 @@ class MiniStage {
       btn.type = 'button'
       btn.className = `mini-btn${b.on ? ' on' : ''}`
       btn.textContent = b.label
-      btn.addEventListener('click', () => b.act())
+      if (b.hold) {
+        // A hold-down button (Cotton Candy's Spin): down = on, let go = off.
+        btn.classList.add('hold')
+        btn.addEventListener('pointerdown', (e) => {
+          e.preventDefault()
+          b.hold(true)
+        })
+        for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => b.hold(false))
+      } else btn.addEventListener('click', () => b.act())
       this._btnsEl.appendChild(btn)
     }
   }

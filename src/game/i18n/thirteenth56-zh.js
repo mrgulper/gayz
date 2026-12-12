@@ -1,4 +1,4 @@
-// 雪花球 (SnowGlobe.js) 和棉花糖 (CampCottonCandy.js), 2026-12-06.
+// 雪花球 (SnowGlobe.js) 和棉花糖 (CampCottonCandy.js; MiniCandy.js since 2026-12-12), 2026-12-06.
 export default {
   invSnowGlobe: "雪花球",
   invTipSnowGlobe: "点击摇一摇，看雪花围着你营地的小模型飞舞。你可以把它放下当装饰。",
