@@ -212,7 +212,10 @@ export function makeMarbles(rand = Math.random) {
     id: 'marbles',
     title: t('mbTitle'),
     help: t('mgMbHelp'),
-    view: { yaw: 0, pitch: 1.0, dist: 22, y: 0 },
+    // First person (2026-12-12): you kneel at your side of the ring,
+    // looking down; your right hand knuckles down behind the shooter and
+    // flicks it, your left hand is planted on the mat.
+    view: { fp: { eye: [0, 8, 11], at: [0, 0, 1.2], fov: 62, turn: 0.5 } },
     lib: { MARBLES_KEY, BOTS, W, CX, CY, RING_R, MARBLE_R, SHOOTER_R, MARBLES, WIN_AT, MAX_FLICK, READY_S, TURN_MAX_S, PX, setupMarbles, edgeSpot, inRing, collide, stepBalls, moving, tryShot, botPlan, loadMarbles, to3, toPx },
     stage: null,
     bot: { ...BOTS[0] },
@@ -244,6 +247,8 @@ export function makeMarbles(rand = Math.random) {
   let pop = null
   let geo = null
   let plane = null
+  const handAt = new THREE.Vector3()
+  const leftAt = new THREE.Vector3()
   const name = (b) => t(`mbBot_${b.id}`)
   G.unlocked = (i) => i <= Math.min(BOTS.length - 1, loadMarbles().beat)
   const buttons = () => {
@@ -504,7 +509,9 @@ export function makeMarbles(rand = Math.random) {
     fill.position.y = 0.02
     powerBar.add(back, fill)
     powerBar.fill = fill
-    powerBar.position.set(0, 0.2, (W / 2) * PX + 0.75)
+    // First person: the bar stands up past the far side of the mat, where
+    // you can see it over the ring (your hands cover the near side).
+    powerBar.position.set(0, 1.6, -(W / 2) * PX - 0.6)
     g.add(powerBar)
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 5 })
     pop.position.set(0, 3.2, 0)
@@ -569,6 +576,28 @@ export function makeMarbles(rand = Math.random) {
       f.scale.x = Math.max(0.001, G.power)
       f.position.x = -1.5 + 1.5 * G.power
       f.material.color.setHex(G.power > 0.8 ? 0xff6b3d : 0xffd23f)
+    }
+    // First person: on your turn your right hand sits just behind the
+    // shooter (pulled back further the harder the flick), then pushes in
+    // on the flick; your left hand is planted on the mat by you. On the
+    // bot's turn both rest.
+    const hands = G.stage.hands
+    if (hands) {
+      const mine = G.turn === 'you' && (G.phase === 'aim' || G.phase === 'ready')
+      if (mine && sh) {
+        const back = 14 + G.power * PULL_FULL * 0.5
+        const p = to3(sh.x - Math.cos(G.aim) * back, sh.y - Math.sin(G.aim) * back)
+        handAt.set(p.x, Y + 0.2, p.z)
+        hands.aim('R', handAt, G.stage.camera, 0.92)
+        hands.set('R', { push: 0.3 })
+      } else if (G.phase === 'roll' && G.turn === 'you' && G.rollT < 0.25) hands.set('R', { push: 0.85 })
+      else hands.rest('R')
+      if (mine || (G.phase === 'roll' && G.turn === 'you')) {
+        const p = to3(CX - 90, CY + 150)
+        leftAt.set(p.x, Y, p.z)
+        hands.aim('L', leftAt, G.stage.camera, 0.8)
+        hands.set('L', { push: 0.1 })
+      } else hands.rest('L')
     }
     if (G.pop && G.t - G.pop.at < 1.2) {
       pop.visible = true

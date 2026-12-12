@@ -22,6 +22,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const TOPS_KEY = 'gayz-tops-v1'
 export const BOT_IDS = ['whirly', 'buzz']
@@ -223,7 +224,10 @@ export function makeTops(rand = Math.random) {
     id: 'tops',
     title: t('tpTitle'),
     help: t('mgTpHelp'),
-    view: { yaw: 0, pitch: 0.82, dist: 16, y: 0.6 },
+    // First person (2026-12-12): you stand over the bowl. Your left hand
+    // holds your top on its spot, your right hand the string's handle; a
+    // rip yanks it back. A dash: your hand points at your top.
+    view: { fp: { eye: [0, 7, 10], at: [0, 0.6, 0], fov: 58, turn: 0.5 } },
     lib: { TOPS_KEY, BOT_IDS, SWEEP_S, SPIN_MIN, SPIN_MAX, FALL_AT, DASH_CD, DASH_COST, DISH, PX, botPower, sweepAt, powerOf, spinFor, bumpLoss, stepBattle, dash, loadTops, to3 },
     stage: null,
     t: 0,
@@ -238,6 +242,7 @@ export function makeTops(rand = Math.random) {
     result: null,
     winner: null,
     battleT: 0,
+    ripAt: null, // when you pulled the string
     line: '',
     wins: loadTops().wins,
     rand,
@@ -252,6 +257,9 @@ export function makeTops(rand = Math.random) {
   let ring = null
   let sparks = []
   let pop = null
+  let handle = null // the string's handle, in your right hand
+  const tapR = makeTouch('R', { time: 0.25, push: 0.6, follow: 0.85 })
+  const topAt = new THREE.Vector3()
   const name = (id) => (id === 'me' ? t('tpYou') : t(`tpBot_${id}`))
   G.sweepNow = () => sweepAt(G.t - G.sweep0)
   let shown = ''
@@ -293,6 +301,7 @@ export function makeTops(rand = Math.random) {
     }
     G.phase = 'spin'
     G.battleT = 0
+    G.ripAt = G.t
     G.pop = { at: G.t, text: power >= 0.9 ? t('tpPerfect') : `${Math.round(spinFor(power))}` }
     G.line = t('tpGo')
     sfx('whoosh')
@@ -303,7 +312,10 @@ export function makeTops(rand = Math.random) {
   G.dashMe = () => {
     if (G.phase !== 'spin') return false
     const ok = dash(G.list(), G.tops.me, G.t)
-    if (ok) sfx('whoosh')
+    if (ok) {
+      sfx('whoosh')
+      tapR.touchObj(tops3.me)
+    }
     return ok
   }
   G.tap = () => {
@@ -313,7 +325,7 @@ export function makeTops(rand = Math.random) {
     return false
   }
   G.again = () => {
-    Object.assign(G, { phase: 'rip', tops: {}, sweep0: G.t, sparks: [], fallOrder: [], pop: null, result: null, winner: null, line: '' })
+    Object.assign(G, { ripAt: null, phase: 'rip', tops: {}, sweep0: G.t, sparks: [], fallOrder: [], pop: null, result: null, winner: null, line: '' })
     rollSkill()
     show()
     return true
@@ -434,7 +446,9 @@ export function makeTops(rand = Math.random) {
     seg(BAR_W * 0.2, 0, 0x5bbf4a, 1.08)
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.7, 0.4), new THREE.MeshBasicMaterial({ color: 0xffffff }))
     bar.add(marker)
-    bar.position.set(0, 1.1, R + 1.6)
+    // First person: the bar hangs up past the far side of the bowl, where
+    // your hands never cover it.
+    bar.position.set(0, 3.6, -R - 1.2)
     stage.root.add(bar)
     pop = textSprite('', { w: 512, h: 112, size: 64, back: null, scale: 4.2 })
     stage.root.add(pop)
@@ -487,6 +501,32 @@ export function makeTops(rand = Math.random) {
       m.scale.setScalar(0.6 + a)
       m.rotation.y = a * 4
     })
+    // First person: your hands (see the view's note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      if (!handle) {
+        handle = new THREE.Group()
+        const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.1, 8), mat(0xc0392b))
+        grip.rotation.z = Math.PI / 2
+        const string = new THREE.Mesh(new THREE.CylinderGeometry(0.003, 0.003, 0.14, 4), mat(0xf4ecd8))
+        string.position.y = -0.07
+        handle.add(grip, string)
+      }
+      hands.hold('R', handle) // kept in the hand's scene, so it's freed with it
+      handle.visible = G.phase !== 'done'
+      const yank = G.ripAt != null && G.t - G.ripAt < 0.35
+      if (!tapR.step(G.stage, dt)) {
+        if (G.phase === 'rip') hands.set('R', { x: 0.42, y: -0.5, push: 0.3 })
+        else if (yank) hands.set('R', { x: 0.88, y: -0.85, push: 0 })
+        else hands.rest('R')
+      }
+      if (G.phase === 'rip') {
+        tops3.me.getWorldPosition(topAt)
+        topAt.y += 0.6
+        hands.aim('L', topAt, G.stage.camera, 0.9)
+        hands.set('L', { push: 0.35 })
+      } else hands.rest('L')
+    }
     bar.visible = G.phase === 'rip'
     marker.position.x = (G.sweepNow() - 0.5) * BAR_W
     if (G.pop && G.t - G.pop.at < 1.2) {
@@ -502,7 +542,7 @@ export function makeTops(rand = Math.random) {
     tops3 = {}
     sparks = []
     G.stage = null
-    bar = marker = ring = pop = null
+    bar = marker = ring = pop = handle = null
   }
   return G
 }
