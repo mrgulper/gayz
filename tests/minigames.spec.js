@@ -406,6 +406,74 @@ test('First-person minigames: Darts, Air Hockey and Pinball show your hands and 
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 2 (2026-12-12): Claw Machine (joystick + drop
+// button), Plinko and Coin Pusher (a chip / token in your hand).
+test('First-person minigames: Claw Machine, Plinko and Coin Pusher show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Claw: right hand on the joystick follows the claw's way; the left
+    // hand pushes in on a drop.
+    const C = game.miniGames.open('claw')
+    const HC = await ready(C)
+    out.clawFp = !!C.stage.fp && !!HC?.ready
+    C.wobble = 0
+    C.start()
+    C.C.wobble = 0
+    C.update(0.016)
+    const x0 = HC.arms.R.want.x
+    C.keys.r = true
+    for (let i = 0; i < 20; i++) C.update(0.03)
+    C.keys.r = false
+    out.clawStick = HC.arms.R.want.x > x0
+    C.drop()
+    C.update(0.016)
+    out.clawPress = HC.arms.L.want.push > 0.3
+    for (let i = 0; i < 30; i++) C.update(0.02)
+    out.clawLetGo = HC.arms.L.want.push < 0.1
+    // Plinko: a chip in your hand; your hand moves with the aim; dropping
+    // empties it.
+    const P = game.miniGames.open('plinko')
+    const HP = await ready(P)
+    P.setAim(30)
+    for (let i = 0; i < 30; i++) P.update(0.02)
+    const pl = HP.arms.R.want.x
+    out.plkHeld = !!HP.arms.R.held && HP.arms.R.held.visible
+    P.setAim(270)
+    for (let i = 0; i < 30; i++) P.update(0.02)
+    out.plkFollow = HP.arms.R.want.x > pl + 0.2
+    P.drop()
+    P.update(0.01)
+    out.plkDropped = !HP.arms.R.held.visible && HP.arms.R.want.push > 0.5
+    // Coin Pusher: same, with a token.
+    const K = game.miniGames.open('pusher')
+    const HK = await ready(K)
+    K.setAim(60)
+    for (let i = 0; i < 30; i++) K.update(0.02)
+    const kl = HK.arms.R.want.x
+    out.cpHeld = !!HK.arms.R.held && HK.arms.R.held.visible
+    K.setAim(240)
+    for (let i = 0; i < 30; i++) K.update(0.02)
+    out.cpFollow = HK.arms.R.want.x > kl + 0.2
+    K.drop()
+    K.update(0.01)
+    out.cpDropped = !HK.arms.R.held.visible && HK.arms.R.want.push > 0.5
+    for (let i = 0; i < 30; i++) K.update(0.02)
+    out.cpBack = HK.arms.R.held.visible
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

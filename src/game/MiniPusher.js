@@ -230,7 +230,9 @@ export function makePusher() {
     id: 'pusher',
     title: t('cpTitle'),
     help: t('mgCpHelp'),
-    view: { yaw: 0.35, pitch: 0.6, dist: 16, y: BED_Y + 0.8 },
+    // First person (2026-12-12): you stand in front, looking down at the
+    // bed, a token in your hand.
+    view: { fp: { eye: [0, BED_Y + 4.8, FRONT + 5.6], at: [0, BED_Y + 0.6, -0.8], fov: 58, turn: 0.45 } },
     lib: { PUSHER_KEY, W, SIDE, COIN_R, PRIZE_R, PUSH_A, PUSH_B, EDGE_Y, TOKENS, PRIZE_EVERY, PRIZE_PTS, DROP_GAP, FALL_S, SETTLE_S, MAX_SCORE, pusherAt, clampAim, newBed, dropCoin, stepBed, simGame, loadPusher },
     stage: null,
     t: 0,
@@ -253,6 +255,8 @@ export function makePusher() {
   let ghost = null
   let tray = null
   let parts = null // shared shapes and colours for coins and gems
+  let handCoin = null // the token in your hand (first person)
+  const handAt = new THREE.Vector3()
   const buttons = () => G.stage?.buttons([{ label: G.phase === 'done' ? t('cpAgain') : t('cpDrop'), act: () => G.act(), on: G.phase !== 'settle' }])
   const finish = () => {
     G.phase = 'done'
@@ -465,6 +469,25 @@ export function makePusher() {
     ghost.visible = G.phase === 'play' && G.left > 0
     ghost.material.opacity = G.t - G.lastDrop >= DROP_GAP ? 0.55 : 0.2
     ghost.position.set(BX(G.aim), BED_Y + DROP_H, BZ(py + COIN_R + 1))
+    // Your right hand holds the next token over where it will drop and
+    // pushes forward on a drop; the next token is in it once you can drop.
+    const hands = G.stage?.hands
+    if (hands) {
+      if (!handCoin) {
+        newPiece(0).removeFromParent() // makes the shared parts
+        handCoin = new THREE.Mesh(parts.coin, parts.gold)
+        handCoin.scale.setScalar(0.15)
+        handCoin.rotation.z = Math.PI / 2
+        handCoin.position.y = -0.03
+      }
+      hands.hold('R', handCoin)
+      const since = G.t - G.lastDrop
+      handCoin.visible = ghost.visible && since >= DROP_GAP
+      handAt.copy(ghost.position)
+      hands.aim('R', handAt, G.stage.camera, 0.8)
+      // ...kept low, so the arm doesn't hide the bed.
+      hands.set('R', { y: Math.min(hands.arms.R.want.y, -0.45), push: since < 0.25 ? 0.8 : 0.1 })
+    }
     say()
   }
 

@@ -286,7 +286,12 @@ Batches:
    throw, a new one a moment later; thrown darts fly from your hand), Air
    Hockey (right hand on your paddle's knob, follows it), Pinball (hands on the
    machine's sides, a flipper pushes that hand in). Eye spots are guesses.
-2. Claw Machine, Plinko, Coin Pusher
+2. DONE 2026-12-12 - Claw Machine (a new control panel in front: right hand
+   on a joystick that tilts the claw's way, left hand presses the red drop
+   button), Plinko (next chip in your right hand, kept low so the arm never
+   hides the pegs; reaches up on a drop), Coin Pusher (next token in your
+   right hand over the drop spot, kept low; back once you can drop again).
+   Eye spots and hand heights are guesses, checked by eye once.
 3. Zombie Cards, Photo Jigsaw, Sliding Puzzle
 4. Ring Toss, Horseshoes, Hook a Duck
 5. High Striker, Arm Wrestling, Wobble Tower

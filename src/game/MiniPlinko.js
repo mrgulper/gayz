@@ -206,7 +206,8 @@ export function makePlinko() {
     id: 'plinko',
     title: t('plkTitle'),
     help: t('mgPlkHelp'),
-    view: { yaw: 0.45, pitch: 0.2, dist: 17.5, y: FOOT + (H * S) / 2 + 0.2 },
+    // First person (2026-12-12): you stand at the board, a chip in your hand.
+    view: { fp: { eye: [0, FOOT + (H * S) / 2 + 1.2, 10.5], at: [0, FOOT + (H * S) / 2 + 0.4, 0], fov: 56, turn: 0.4 } },
     lib: { PLINKO_KEY, W, CHIP_R, SLOTS, SW, SLOT_PTS, CHIPS, MAX_PTS, PEGS, REST_Y, newChip, stepChip, dropChip, clampAim, loadPlinko },
     stage: null,
     t: 0,
@@ -226,6 +227,9 @@ export function makePlinko() {
   let chipMesh = null
   let ghost = null
   let litMesh = null
+  let handChip = null // the chip in your hand (first person)
+  let dropAt = -9
+  const handAt = new THREE.Vector3()
   const buttons = () => G.stage?.buttons([{ label: G.phase === 'done' ? t('plkAgain') : t('plkDrop'), act: () => G.act(), on: G.phase === 'aim' || G.phase === 'done' }])
   const finish = () => {
     G.phase = 'done'
@@ -248,6 +252,7 @@ export function makePlinko() {
     if (G.phase !== 'aim') return false
     G.chip = newChip(G.aim)
     G.phase = 'fall'
+    dropAt = G.t
     G.line = ''
     sfx('whoosh')
     buttons()
@@ -387,6 +392,24 @@ export function makePlinko() {
       litMesh.material.opacity = Math.max(0, k) * 0.5
       if (G.lit) litMesh.position.set(BX((G.lit.slot + 0.5) * SW), BY((SLOT_Y + H) / 2), FACE + 0.01)
     }
+    // Your right hand holds the next chip under where it will drop and
+    // reaches up on a drop; a new chip is in it once it's your turn again.
+    const hands = G.stage?.hands
+    if (hands && ghost) {
+      if (!handChip) {
+        handChip = new THREE.Mesh(chipMesh.geometry, chipMesh.material)
+        handChip.scale.setScalar(0.34)
+        handChip.rotation.z = Math.PI / 2
+        handChip.position.y = -0.03
+      }
+      hands.hold('R', handChip)
+      handChip.visible = G.phase === 'aim'
+      handAt.copy(ghost.position)
+      hands.aim('R', handAt, G.stage.camera, 0.75)
+      // ...but low, so the arm never hides the pegs.
+      const up = G.t - dropAt < 0.3
+      hands.set('R', { y: up ? -0.35 : -0.6, push: up ? 0.8 : 0 })
+    }
     say()
   }
 
@@ -437,6 +460,7 @@ export function makePlinko() {
     chipMesh = null
     ghost = null
     litMesh = null
+    handChip = null
   }
   return G
 }
