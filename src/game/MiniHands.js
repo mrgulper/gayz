@@ -15,6 +15,7 @@
 //   hold(side, obj) - put a mesh in that hand (null = empty); the hand's
 //                     own space: -y points out along the arm
 //   show(side, on)  - hide / show one arm
+//   toWorld(obj, cam, dist, out) - a held thing's spot in the game's world
 // side = 'R' (right) or 'L' (left).
 import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
@@ -113,6 +114,16 @@ export function makeHands(skinUrl) {
       a.g.quaternion.setFromUnitVectors(DOWN, dir)
       a.g.position.copy(tip).addScaledVector(dir, -LEN * 0.92)
     }
+  }
+
+  // Where something in your hand (like a rod's tip) is in the game's own
+  // 3D world: the same spot on screen, `dist` in front of the game's
+  // camera. Lets a game join its world to your hand (Hook a Duck's line).
+  const ndc = new THREE.Vector3()
+  H.toWorld = (obj, worldCam, dist, out) => {
+    obj.getWorldPosition(ndc).project(camera)
+    out.set(ndc.x, ndc.y, 0.5).unproject(worldCam).sub(worldCam.position).normalize()
+    return out.multiplyScalar(dist).add(worldCam.position)
   }
 
   H.dispose = () => {
