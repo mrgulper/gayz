@@ -803,6 +803,67 @@ test('First-person minigames: Juggling, Cotton Candy and Spirograph show your ha
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 8 (2026-12-12): Morse Radio (right hand on the key,
+// presses it down; left hand reaches to dot / dash), Harmonica (a hand on
+// each end, the note's side squeezes in) and Bottle Flip (right hand on the
+// bottle's neck, pulls back while charging, flicks on a flip).
+test('First-person minigames: Morse Radio, Harmonica and Bottle Flip show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Morse: right hand on the key's knob, pushes in while it's down.
+    const M = game.miniGames.open('morse')
+    const HM = await ready(M)
+    out.mrFp = !!M.stage.fp && !!HM?.ready
+    M.update(0.016)
+    out.mrRest = HM.arms.R.want.push === 0.25 && HM.arms.L.want.push === 0.1
+    M.down()
+    M.update(0.016)
+    out.mrPress = HM.arms.R.want.push === 0.42
+    M.up(50)
+    const lx = HM.arms.L.want.x
+    M.pick('dash')
+    M.update(0.016)
+    out.mrReach = HM.arms.L.want.push === 0.4 && Math.abs(HM.arms.L.want.x - lx) > 0.01
+    M.pick('back')
+    M.update(0.016)
+    out.mrBack = HM.arms.R.want.push === 0.4
+    // Harmonica: both hands on the ends; a high note squeezes the right one.
+    const H = game.miniGames.open('harp')
+    const HH = await ready(H)
+    H.update(0.016)
+    out.hrmHold = HH.arms.R.want.push === 0.2 && HH.arms.L.want.push === 0.2 && HH.arms.R.want.x > 0.3 && HH.arms.L.want.x < -0.3
+    H.down(9)
+    H.update(0.016)
+    out.hrmSqueeze = HH.arms.R.want.push > 0.3 && HH.arms.L.want.push === 0.2
+    H.upAll()
+    // Bottle Flip: right hand on the neck; charging pulls it back; a flip flicks it.
+    const F = game.miniGames.open('flip')
+    const HF = await ready(F)
+    F.update(0.016)
+    out.bfNeck = HF.arms.R.want.push === 0.25 && HF.arms.L.want.push === 0.1
+    F.down()
+    F.held = F.lib.CHARGE_S * 0.9
+    F.update(0.016)
+    out.bfCharge = HF.arms.R.want.push < 0.15
+    F.up()
+    F.update(0.016)
+    out.bfFlick = HF.arms.R.want.push === 0.55
+    out.bfBarLeft = F.stage.root.children.some((o) => o.geometry?.type === 'BoxGeometry' && o.position.x < -3 && o.position.y > 2)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

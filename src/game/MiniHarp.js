@@ -163,10 +163,14 @@ const tuneNote = (n) => `${Math.abs(n)}${n > 0 ? '↑' : '↓'}`
 
 export function makeHarp() {
   const G = {
-    id: 'harp', title: t('hrmTitle'), help: t('mgHrmHelp'), view: { yaw: 0, pitch: 0.42, dist: 17, y: 1.2 }, stage: null, t: 0,
+    id: 'harp', title: t('hrmTitle'), help: t('mgHrmHelp'), view: { fp: { eye: [0, 3.4, 12.5], at: [0, 1.6, 0], fov: 56, turn: 0.5 } }, stage: null, t: 0,
     mode: -1, song: null, held: new Map(), wrong: null, pop: null, notes: 0, line: '',
   }
   G.lib = { HARP_KEY, HOLES, BLOW_HZ, DRAW_HZ, TUNES, TUNE_IDS, MAX_HOLD, CELL, hzOf, noteOfKey, newSong, playIn, loadHarp }
+  // First person (2026-12-12): you hold the harmonica up in front of you,
+  // a hand on each end. While a note plays, the hand on that note's side
+  // squeezes in a little (both hands for the middle two holes).
+  const endAt = new THREE.Vector3()
   const halves = new Map() // note -> mesh
   const byPtr = new Map() // finger -> note
   let strip = null
@@ -338,6 +342,23 @@ export function makeHarp() {
       pop.setText(G.pop.text, '#ffd23f')
       pop.position.set(0, 4.6 + (G.t - G.pop.at) * 0.4, 0)
     } else pop.visible = false
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      const len = HOLES * CELL + 1
+      const sq = { R: 0, L: 0 }
+      for (const n of G.held.keys()) {
+        const i = Math.abs(n)
+        if (i >= HOLES / 2) sq.R = 1
+        if (i <= HOLES / 2 + 1) sq.L = 1
+      }
+      for (const [side, sx] of [['R', 1], ['L', -1]]) {
+        endAt.set(sx * (len / 2 + 0.2), COMB_Y + COMB_H * 0.4, 0.2)
+        G.stage.root.localToWorld(endAt)
+        hands.aim(side, endAt, G.stage.camera, 0.92)
+        hands.set(side, { push: 0.2 + sq[side] * 0.12 })
+      }
+    }
     const parts = S ? [t(`hrmTune_${S.id}`), t('hrmProgress', { n: S.at, m: TUNES[S.id].length, s: S.slips })] : [t('hrmFree')]
     if (G.line) parts.push(G.line)
     G.stage.note(parts.join('  ·  '))
