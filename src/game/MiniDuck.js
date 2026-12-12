@@ -168,7 +168,9 @@ export function makeDuck(rand = Math.random) {
     id: 'duck',
     title: t('duckTitle'),
     help: t('mgDuckHelp'),
-    view: { yaw: 0, pitch: 0.95, dist: 12.5, y: 0.6 },
+    // First person (2026-12-12): you lean over the tub, a little fishing
+    // rod in your right hand, its line down to the hook.
+    view: { fp: { eye: [0, 6.4, 7.4], at: [0, 0.6, -0.4], fov: 58, turn: 0.45 } },
     lib: { DUCK_KEY, PRIZES, DUCKS, HOOK_R, DIP_S, TIP_S, HOOKS, newPond, duckPos, tipping, duckAt, dipAt, loadDuck },
     stage: null,
     t: 0,
@@ -188,6 +190,11 @@ export function makeDuck(rand = Math.random) {
   let lineMesh = null
   let aimMark = null
   let splashMesh = null
+  let rod = null // the rod in your hand (first person) and its tip
+  let rodTip = null
+  const tipAt = new THREE.Vector3()
+  const lineDir = new THREE.Vector3()
+  const UP = new THREE.Vector3(0, 1, 0)
 
   const buttons = () => G.stage?.buttons([{ label: G.phase === 'done' ? t('duckAgain') : t('duckDip'), act: () => G.drop(), on: G.phase === 'done' }])
   const finish = () => {
@@ -362,8 +369,32 @@ export function makeDuck(rand = Math.random) {
     else if (G.held) hy = WATER_Y + 0.15 + Math.min(1, (G.t - G.held.at) / 0.6) * (HOOK_UP - WATER_Y - 0.15)
     const hp = G.dip ? G.dip.pt : G.aim
     hook.position.set(X(hp.x), hy, Z(hp.y))
-    lineMesh.scale.y = 6 - hy
-    lineMesh.position.set(X(hp.x), hy + (6 - hy) / 2, Z(hp.y))
+    // The line: from your rod's tip (first person) down to the hook, else
+    // straight up out of view.
+    const hands = G.stage.hands
+    if (hands?.ready && rodTip) {
+      hands.toWorld(rodTip, G.stage.camera, 3, tipAt)
+      tipAt.y = Math.max(tipAt.y, hy + 0.5)
+    } else tipAt.set(X(hp.x), 6, Z(hp.y))
+    lineDir.subVectors(tipAt, hook.position)
+    const len = Math.max(0.01, lineDir.length())
+    lineMesh.scale.y = len
+    lineMesh.position.copy(hook.position).addScaledVector(lineDir, 0.5)
+    lineMesh.quaternion.setFromUnitVectors(UP, lineDir.normalize())
+    if (hands) {
+      if (!rod) {
+        rod = new THREE.Group()
+        const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.013, 0.5, 8), mat(0xc08a4a))
+        stick.position.y = -0.22
+        rodTip = new THREE.Object3D()
+        rodTip.position.y = -0.47
+        rod.add(stick, rodTip)
+      }
+      hands.hold('R', rod)
+      // Your hand follows the hook a little, low, and dips in on a drop.
+      hands.aim('R', hook.position, G.stage.camera, 0.4)
+      hands.set('R', { y: Math.min(hands.arms.R.want.y, -0.5), push: G.dip ? 0.5 : 0.1 })
+    }
     aimMark.visible = G.phase === 'play'
     aimMark.position.set(X(hp.x), WATER_Y + 0.02, Z(hp.y))
     // The ducks: round the oval, facing the way they go; one that tips
@@ -454,6 +485,8 @@ export function makeDuck(rand = Math.random) {
     lineMesh = null
     aimMark = null
     splashMesh = null
+    rod = null
+    rodTip = null
   }
   return G
 }

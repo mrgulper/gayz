@@ -42,7 +42,8 @@ const MAX_N = 99999
 const S = 1 / 30 // 3D units a pixel
 const X = (px) => (px - W / 2) * S
 const Z = (py) => (py - 180) * S
-const BAR_X = 3.2
+const BAR_X = 2.8
+const BAR_Z = Z(FROM.y) - 4.2 // in first person: up ahead, clear of your hand
 const BAR_H = 3
 
 const sfx = (id) => { try { audioEngine.playSpecial?.(id) } catch { /* no audio */ } }
@@ -119,7 +120,9 @@ export function makeShoes() {
     id: 'shoes',
     title: t('hsTitle'),
     help: t('mgHsHelp'),
-    view: { yaw: 0, pitch: 0.62, dist: 15, y: 0 },
+    // First person (2026-12-12): you stand behind the line, your shoe in
+    // your hand, looking down the pitch at the stake.
+    view: { fp: { eye: [0.3, 3.2, Z(FROM.y) + 3.4], at: [0, 0.2, -2.6], fov: 58, turn: 0.45 } },
     lib: { SHOE_KEY, SHOES, INNINGS, RINGER, CLOSE, BOT_IDS, STAKE, FROM, PERFECT, scoreAt, landAt, aimAt, powerAt, loadShoes },
     stage: null,
     t: 0,
@@ -152,6 +155,8 @@ export function makeShoes() {
   let bar = null
   let barFill = null
   let held = null
+  let handShoe = null // your next shoe, in your hand (first person)
+  const handAt = new THREE.Vector3()
   G.aimNow = () => aimAt(G.t - G.aim0)
   G.powerNow = () => powerAt(G.t - G.pow0)
   const name = (who) => (who === 'me' ? t('hsYou') : t(`hsBot_${who}`))
@@ -326,15 +331,15 @@ export function makeShoes() {
     g.add(lineMesh)
     // The two bots stand beside the line, blocky, in their colours.
     BOT_IDS.forEach((b, i) => {
-      const x = -2.4 - i * 1.3
+      const x = -2.7 - i * 1.3
       const body = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.9, 0.4), mat(COLORS[b])))
-      body.position.set(x, 0.85, Z(FROM.y) + 0.6)
+      body.position.set(x, 0.85, Z(FROM.y) - 1.2)
       const head = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.5), mat(0x7fa36a)))
-      head.position.set(x, 1.55, Z(FROM.y) + 0.6)
+      head.position.set(x, 1.55, Z(FROM.y) - 1.2)
       const legs = shadowed(new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.4, 0.3), mat(0x3a3f55)))
-      legs.position.set(x, 0.2, Z(FROM.y) + 0.6)
+      legs.position.set(x, 0.2, Z(FROM.y) - 1.2)
       const tag = nameTag(name(b))
-      tag.position.set(x, 2.2, Z(FROM.y) + 0.6)
+      tag.position.set(x, 2.2, Z(FROM.y) - 1.2)
       g.add(body, head, legs, tag)
     })
     // Shoes: an open ring, one colour each player.
@@ -362,7 +367,7 @@ export function makeShoes() {
     const mark = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.05, 0.26), white)
     mark.position.y = BAR_H * PERFECT
     bar.add(back, barFill, mark)
-    bar.position.set(BAR_X, 0.06, Z(FROM.y))
+    bar.position.set(BAR_X, 0.06, BAR_Z)
     g.add(bar)
     // A tap anywhere over the table (not a drag) = your tap.
     const tapPad = new THREE.Mesh(new THREE.CircleGeometry(7.4, 32), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }))
@@ -392,15 +397,39 @@ export function makeShoes() {
     barFill.material.color.setHex(p > PERFECT + 0.06 ? 0xe0302a : p > PERFECT - 0.06 ? 0xffd23f : 0x8fd16a)
     // The next shoe, held at the line; one in the air arcs over, spinning.
     const who = G.order[G.turn] || 'me'
-    held.visible = G.phase !== 'done' && !G.fly
+    held.visible = G.phase !== 'done' && !G.fly && !mine
     held.material = shoeMats[who]
     held.position.set(X(FROM.x), 0.9 + Math.sin(G.t * 2.4) * 0.05, Z(FROM.y) + 0.2)
     held.rotation.set(0.2, 0, 0)
     flyMesh.visible = !!G.fly
     if (G.fly) {
       const u = Math.min(1, G.fly.t / FLY_S)
-      flyMesh.position.set(X(FROM.x + (G.fly.to.x - FROM.x) * u), 0.9 + (0.1 - 0.9) * u + Math.sin(u * Math.PI) * 3.2, Z(FROM.y + (G.fly.to.y - FROM.y) * u))
+      // Yours leaves from your hand (down and right of your eyes).
+      const me = G.fly.who === 'me'
+      const fx = X(FROM.x) + (me ? 0.7 : 0)
+      const fz = Z(FROM.y) + (me ? 1.6 : 0)
+      const fy = me ? 1.9 : 0.9
+      flyMesh.position.set(fx + (X(G.fly.to.x) - fx) * u, fy + (0.1 - fy) * u + Math.sin(u * Math.PI) * 3.2, fz + (Z(G.fly.to.y) - fz) * u)
       flyMesh.rotation.set(-Math.PI / 2 + Math.sin(u * Math.PI) * 0.5, 0, u * 9)
+    }
+    // Your right hand: your shoe in it on your turn, pointing where the
+    // arrow points, pulled back as the power goes up, swung on a toss.
+    const hands = G.stage.hands
+    if (hands) {
+      if (!handShoe) {
+        handShoe = new THREE.Mesh(shoeGeo, shoeMats.me)
+        handShoe.scale.setScalar(0.3)
+        handShoe.position.y = -0.07
+      }
+      hands.hold('R', handShoe)
+      handShoe.visible = mine
+      const a = G.phase === 'aim' ? G.aimNow() : G.aim
+      handAt.set(X(FROM.x) + Math.sin(a) * 2.3, 0.1, Z(FROM.y) - Math.cos(a) * 2.3)
+      const swung = G.fly?.who === 'me' && G.fly.t < 0.3
+      if (mine || swung) {
+        hands.aim('R', handAt, G.stage.camera, 0.35)
+        hands.set('R', { y: Math.max(-0.95, hands.arms.R.want.y - p * 0.18), push: swung ? 1 : 0.1 - p * 0.1 })
+      } else hands.rest('R') // the bots' turns: you wait
     }
     const board = t('hsBoard', { i: Math.min(G.inning, INNINGS), n: INNINGS, a: G.score.me, b: G.score.rusty, c: G.score.moss })
     const said = [G.landLine, G.line].filter(Boolean).join('  ·  ')
@@ -419,6 +448,7 @@ export function makeShoes() {
     bar = null
     barFill = null
     held = null
+    handShoe = null
     flyMesh = null
   }
   return G

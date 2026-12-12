@@ -545,6 +545,74 @@ test('First-person minigames: Zombie Cards, Photo Jigsaw and Sliding Puzzle show
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 4 (2026-12-12): Ring Toss (a ring in your hand),
+// Horseshoes (your shoe in your hand on your turn) and Hook a Duck (a rod
+// in your hand, its line runs to the hook).
+test('First-person minigames: Ring Toss, Horseshoes and Hook a Duck show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Ring Toss: a ring in your hand that follows the aim; a throw empties
+    // the hand and swings it forward; the next ring comes back.
+    const T = game.miniGames.open('ringtoss')
+    const HT = await ready(T)
+    out.rtFp = !!T.stage.fp && !!HT?.ready
+    T.setAim({ x: 40, y: 165 })
+    for (let i = 0; i < 20; i++) T.update(0.02)
+    const rl = HT.arms.R.want.x
+    out.rtHeld = !!HT.arms.R.held && HT.arms.R.held.visible
+    T.setAim({ x: 260, y: 165 })
+    for (let i = 0; i < 20; i++) T.update(0.02)
+    out.rtFollow = HT.arms.R.want.x > rl + 0.1
+    T.throw()
+    T.update(0.01)
+    out.rtThrown = !HT.arms.R.held.visible && HT.arms.R.want.push === 1
+    for (let i = 0; i < 50; i++) T.update(0.02)
+    out.rtBack = HT.arms.R.held.visible && HT.arms.R.want.push === 0
+    // Horseshoes: your shoe in your hand on your turn, the hand follows the
+    // arrow; on the bots' turns your hand is empty and resting.
+    const S = game.miniGames.open('shoes')
+    const HS = await ready(S)
+    S.update(0.016)
+    out.hsHeld = !!HS.arms.R.held && HS.arms.R.held.visible
+    S.tap() // lock the aim -> power
+    S.tap() // toss
+    S.update(0.01)
+    out.hsSwing = S.fly?.who === 'me' && !HS.arms.R.held.visible && HS.arms.R.want.push === 1
+    for (let i = 0; i < 50 && S.fly; i++) S.update(0.02)
+    S.tossMe(0, 0.5) // your second shoe; then it's the bots' turn
+    S.update(0.016)
+    out.hsBots = S.order[S.turn] !== 'me' && !HS.arms.R.held.visible && Math.abs(HS.arms.R.want.y - (-0.74)) < 0.01
+    // Hook a Duck: a rod in your hand; the line runs from up by your
+    // hand (not straight up) to the hook; the hand dips in on a drop.
+    const D = game.miniGames.open('duck')
+    const HD = await ready(D)
+    for (let i = 0; i < 5; i++) D.update(0.02)
+    await wait(50)
+    for (let i = 0; i < 5; i++) D.update(0.02)
+    out.dkRod = !!HD.arms.R.held && HD.arms.R.held.visible
+    const st = D.stage
+    const line = st.root.children[0].children.find((m) => m.geometry?.type === 'CylinderGeometry' && m.geometry.parameters.radiusTop === 0.012)
+    out.dkLineSlant = !!line && Math.abs(line.quaternion.x) + Math.abs(line.quaternion.z) > 0.05
+    D.drop()
+    D.update(0.01)
+    out.dkDip = HD.arms.R.want.push > 0.3
+    for (let i = 0; i < 40; i++) D.update(0.02)
+    out.dkUp = HD.arms.R.want.push < 0.2
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

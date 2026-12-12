@@ -301,7 +301,16 @@ Batches:
    hand reaches to a tap, hovers over a picked piece. Sliding: left hand on
    the tray's front-left corner, right hand pushes each tile you slide. Eye
    spots are guesses, checked by eye once (Cards, Sliding).
-4. Ring Toss, Horseshoes, Hook a Duck
+4. DONE 2026-12-12 - Ring Toss (the next ring in your right hand, follows
+   the aim a little, swings forward on a throw; thrown rings leave from by
+   your hand), Horseshoes (your shoe in your hand on your turn, pointing
+   the arrow's way, pulled back as the power rises, swung on a toss; empty
+   and resting on the bots' turns; power bar moved up ahead on the right,
+   bots stand a step ahead beside you), Hook a Duck (a little rod in your
+   right hand; new `hands.toWorld(obj, cam, dist, out)` in MiniHands.js
+   puts the rod's tip in the game's world so the line runs from it to the
+   hook; the hand dips in on a drop). Eye spots are guesses, checked by eye
+   once (all three).
 5. High Striker, Arm Wrestling, Wobble Tower
 6. Marbles, Jacks, Spinning Tops
 7. Juggling, Cotton Candy, Spirograph

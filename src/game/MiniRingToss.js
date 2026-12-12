@@ -171,7 +171,9 @@ export function makeRingToss(rand = Math.random) {
     id: 'ringtoss',
     title: t('rtTitle'),
     help: t('mgRtHelp'),
-    view: { yaw: 0, pitch: 0.52, dist: 12, y: 0.8 },
+    // First person (2026-12-12): you stand behind the throw line, a ring
+    // in your hand.
+    view: { fp: { eye: [0, 3.4, 7], at: [0, 0.8, -0.5], fov: 56, turn: 0.45 } },
     lib: { RT_KEY, START, RINGER, CLOSE, RINGS, GOLD, GOLD_PTS, FLY_S, bottles, clampAim, spreadAt, landAt, judge, newToss, throwRing, loadRingToss },
     stage: null,
     t: 0,
@@ -189,6 +191,7 @@ export function makeRingToss(rand = Math.random) {
   let aimMark = null
   let spreadRing = null
   const rings = [] // rings that landed: { mesh, at, fade }
+  let handRing = null // the next ring, in your hand (first person)
 
   const buttons = () => G.stage?.buttons([{ label: G.phase === 'done' ? t('rtAgain') : t('rtThrow'), act: () => G.throw(), on: G.phase === 'done' }])
   const finish = () => {
@@ -332,9 +335,10 @@ export function makeRingToss(rand = Math.random) {
   G.update = (dt) => {
     G.step(dt)
     if (!G.stage) return
-    // The ring: in your hand, or flying up and over to where it lands.
-    const sx = X(START.x)
-    const sz = Z(START.y)
+    // The ring: in your hand, or flying up and over to where it lands
+    // (from your hand, down and to the right of your eyes).
+    const sx = X(START.x) + 0.7
+    const sz = Z(START.y) + 1.2
     if (G.fly) {
       const k = Math.min(1, G.fly.t / FLY_S)
       const r = G.fly.res
@@ -342,12 +346,22 @@ export function makeRingToss(rand = Math.random) {
       const to = ringer ? bottles()[r.hit] : r.pt
       const ty = ringer ? 0.97 : 0.08
       held.visible = true
-      held.position.set(sx + (X(to.x) - sx) * k, 1.6 + (ty - 1.6) * k + Math.sin(k * Math.PI) * 2.2, sz + (Z(to.y) - sz) * k)
+      held.position.set(sx + (X(to.x) - sx) * k, 2.2 + (ty - 2.2) * k + Math.sin(k * Math.PI) * 2.2, sz + (Z(to.y) - sz) * k)
       held.rotation.set(Math.PI / 2 + Math.sin(k * Math.PI * 2) * 0.3, 0, k * 9)
-    } else {
-      held.visible = G.phase === 'play' && G.T.left > 0
-      held.position.set(sx, 1.6 + Math.sin(G.t * 2) * 0.05, sz)
-      held.rotation.set(Math.PI / 2, 0, 0)
+    } else held.visible = false
+    // Your right hand holds the next ring, follows the aim a little and
+    // swings forward on a throw.
+    const hands = G.stage.hands
+    if (hands) {
+      if (!handRing) {
+        handRing = new THREE.Mesh(ringGeo, redMat)
+        handRing.scale.setScalar(0.28)
+        handRing.position.y = -0.06
+      }
+      hands.hold('R', handRing)
+      handRing.visible = G.phase === 'play' && !G.fly && G.T.left > 0
+      hands.aim('R', aimMark.position, G.stage.camera, 0.3)
+      hands.set('R', { push: G.fly && G.fly.t < 0.25 ? 1 : 0 })
     }
     aimMark.visible = G.phase === 'play' && !G.fly
     aimMark.position.set(X(G.aim.x), NECK_Y + 0.02, Z(G.aim.y))
@@ -420,6 +434,7 @@ export function makeRingToss(rand = Math.random) {
     rings.length = 0
     G.stage = null
     held = null
+    handRing = null
     aimMark = null
     spreadRing = null
   }
