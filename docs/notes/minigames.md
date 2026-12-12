@@ -369,7 +369,18 @@ Batches:
    trick name beside the combo, the Spin meter moved to the right; the
    press box is taller so the middle of the view still hits it). Eye spots
    are guesses, checked by eye once (both).
-10. Walk-in board games (Chess, Checkers, Connect Four, Tic-Tac-Toe): walk in
-   first person (needs a `game.eye()` per frame + mouse/drag look), carried
-   piece held in your hands; card pictures re-made.
+10. DONE 2026-12-12 - Walk-in board games (Chess, Checkers, Connect Four,
+   Tic-Tac-Toe). MiniStage: `fp.free` = drag looks all the way round (up /
+   down to 1.2 rad), `game.eye()` moves your eyes every frame,
+   `stage.lookYaw()` / `resetLook()` (a new game). WASD walks the way you
+   look; you face where you look (the Use spot is in front of your eyes).
+   Your walker isn't drawn (`makeWalker(..., { noBody })`), eyes 1.75 up.
+   New `hands.carry(obj, size)` in MiniHands.js: a lifted piece sits in
+   both hands, low in the middle (`hands.carried`). The right hand reaches
+   a little towards a piece you could lift and to a tapped spot. Connect
+   Four: you start at z 9 (was 6) so the whole wall fits, can drop from up
+   to z 9.5, and the ghost disc sits in the hole it would land in (was
+   over the top, out of view). Card pictures re-made from your eyes
+   (VIEWS in make-minigame-thumbs.mjs are now eye + look-at spots). Eye
+   spots are guesses, checked by eye once (all four).
 11. Hopscotch, Seesaw, Tire Swing, Ice Runner in first person.

@@ -36,7 +36,10 @@
 // view.fp = { eye: [x, y, z], at: [x, y, z], fov, turn } puts the camera
 // in your own eyes at `eye`, looking at `at`; drag turns your head a
 // little (up to `turn` radians, default 0.5), scroll / pinch zooms by
-// narrowing the view. Your two arms show at the bottom (MiniHands.js,
+// narrowing the view. fp.free (the walk-in board games, 2026-12-12): drag
+// looks all the way round (up / down kept under ~70 degrees), and
+// game.eye() -> { x, y, z } moves your eyes every frame as you walk;
+// stage.lookYaw() says which way you look (0 = +z). Your two arms show at the bottom (MiniHands.js,
 // your skin): the game moves them through stage.hands. Lights are made once, with the
 // scene, and never added or removed after.
 import * as THREE from 'three'
@@ -49,6 +52,7 @@ const PITCH_MIN = 0.12
 const PITCH_MAX = 1.45
 const ZOOM_MIN = 0.55 // x the game's starting distance
 const ZOOM_MAX = 1.8
+const FREE_PITCH = 1.2 // fp.free: how far up / down you can look
 
 let _open = null
 
@@ -214,6 +218,16 @@ class MiniStage {
     } catch { /* nothing to warm */ }
   }
 
+  // First person: which way you look (around the up axis, 0 = +z).
+  lookYaw() {
+    return (this._yaw0 || 0) + this.yaw
+  }
+
+  // First person: look straight ahead again (fp.at), like at the start.
+  resetLook() {
+    this.yaw = this.pitch = 0
+  }
+
   // A mesh (or group) taps can hit; data goes to game.pick().
   pickable(obj, data) {
     obj.userData.pick = data
@@ -324,6 +338,8 @@ class MiniStage {
     const k = dt > 0 ? 1 - Math.exp(-dt * 9) : 0
     if (dt > 0) this.dist += (this._distT - this.dist) * k
     const cam = this.camera
+    const e = this.game.eye?.()
+    if (e) this._eye.set(e.x, e.y, e.z)
     const fov = (this.fp.fov ?? 50) * this.dist
     // A tall phone screen: a wider view so the game still fits across.
     const fit = this._fit || 1
@@ -416,6 +432,12 @@ class MiniStage {
       c.style.cursor = 'grabbing'
       if (this.fp) {
         // Turn your head a little (drag right = look right).
+        if (this.fp.free) {
+          // Walk-in: look all the way round, up / down to about 70 degrees.
+          this.yaw -= dx * 0.005
+          this.pitch = Math.min(FREE_PITCH - this._pitch0, Math.max(-FREE_PITCH - this._pitch0, this.pitch + dy * 0.004))
+          return
+        }
         const turn = this.fp.turn ?? 0.5
         this.yaw = Math.min(turn, Math.max(-turn, this.yaw - dx * 0.004))
         this.pitch = Math.min(turn * 0.7, Math.max(-turn * 0.7, this.pitch + dy * 0.004))
