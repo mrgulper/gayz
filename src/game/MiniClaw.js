@@ -272,7 +272,9 @@ export function makeClaw(game = null) {
     id: 'claw',
     title: t('clawTitle'),
     help: t('mgClawHelp'),
-    view: { yaw: 0.4, pitch: 0.22, dist: 18, y: TOPY / 2 + 0.3 },
+    // First person (2026-12-12): you stand at the machine, right hand on
+    // the joystick, left hand by the drop button.
+    view: { fp: { eye: [0, 5.2, DEEP / 2 + 10], at: [0, 4.1, 0], fov: 60, turn: 0.45 } },
     lib: { CLAW_KEY, FREE_TRIES, HAT, STICKERS, GRAB_R, gripFor, stickerPicture, loadClaw, freeLeft, newClaw, stepClaw },
     stage: null,
     C: null,
@@ -291,6 +293,12 @@ export function makeClaw(game = null) {
   let cable = null
   let prongs = []
   let strip = null
+  let stick = null // the joystick (tilts left / right)
+  let knob = null
+  let button = null // the drop button (sinks when pressed)
+  let clock = 0
+  let pressAt = -9
+  let lastPhase = null
   const tries = () => freeLeft()
   G.tries = tries
   const buttons = () => {
@@ -480,6 +488,20 @@ export function makeClaw(game = null) {
     const door = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.7, 0.05), dark)
     door.position.set((BX(14) + BX(68)) / 2, FOOT + 0.7, DEEP / 2 + 0.11)
     g.add(door)
+    // The control panel in front: the joystick (right) and the drop button.
+    const panel = shadowed(new THREE.Mesh(new THREE.BoxGeometry(cw * 0.62, 0.22, 0.8), dark))
+    panel.position.set(0.7, floorY - 0.14, DEEP / 2 + 0.5)
+    g.add(panel)
+    stick = new THREE.Group()
+    stick.position.set(1.7, floorY - 0.03, DEEP / 2 + 0.55)
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.42, 8), steel)
+    shaft.position.y = 0.21
+    knob = shadowed(new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), red))
+    knob.position.y = 0.46
+    stick.add(shaft, knob)
+    button = shadowed(new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.1, 16), mat(0xff3b3b, { emissive: 0x440000 })))
+    button.position.set(0.1, floorY + 0.02, DEEP / 2 + 0.55)
+    g.add(stick, button)
     // The glass case (back wall dark so the prizes stand out), corner posts.
     const glassTop = BY(20)
     const caseH = glassTop - floorY
@@ -574,6 +596,7 @@ export function makeClaw(game = null) {
     G.stage.note(G.line ? `${G.line}  ·  ${left}` : left)
   }
 
+  const handAt = new THREE.Vector3()
   G.update = (dt) => {
     G.step(dt)
     const C = G.C
@@ -596,6 +619,26 @@ export function makeClaw(game = null) {
       const head = claw.children[2]
       head.position.set(x, headY, 0)
       for (const pr of prongs) pr.arm.rotation.z = 0.15 + C.open * 0.55
+    }
+    // Your hands: the right one on the joystick (it tilts the way the claw
+    // goes), the left one presses the drop button.
+    clock += dt
+    if (C && lastPhase === 'aim' && C.phase === 'down') pressAt = clock
+    lastPhase = C?.phase ?? null
+    const pressed = clock - pressAt < 0.3
+    if (stick) {
+      const dir = C?.phase === 'aim' ? (C.right ? 1 : 0) - (C.left ? 1 : 0) : 0
+      stick.rotation.z += (-dir * 0.4 - stick.rotation.z) * Math.min(1, dt * 12)
+      button.position.y = BY(FLOOR) + (pressed ? -0.03 : 0.02)
+    }
+    const hands = G.stage?.hands
+    if (hands && knob) {
+      knob.getWorldPosition(handAt)
+      hands.aim('R', handAt, G.stage.camera, 0.9)
+      hands.set('R', { push: 0.1 })
+      button.getWorldPosition(handAt)
+      hands.aim('L', handAt, G.stage.camera, 0.9)
+      hands.set('L', { push: pressed ? 0.45 : 0.05 })
     }
     say()
   }
@@ -661,6 +704,9 @@ export function makeClaw(game = null) {
     claw = null
     cable = null
     strip = null
+    stick = null
+    knob = null
+    button = null
   }
   return G
 }
