@@ -113,7 +113,8 @@ test('Walk-in board games: walk as your character, Use lifts a piece, carry it, 
     const from = C.aim
     key('KeyE', true)
     key('KeyE', false)
-    out.lifted = C.hold?.from === from && C.me.carry.children.length === 1 && !C.pieceAt.has(from)
+    // (First person, 2026-12-12: the piece is in your two hands, not over your head.)
+    out.lifted = C.hold?.from === from && C.stage.hands.carried === C.hold.obj && C.me.carry.children.length === 0 && !C.pieceAt.has(from)
     key('KeyW', true)
     steps(C, 6)
     key('KeyW', false)
@@ -121,7 +122,7 @@ test('Walk-in board games: walk as your character, Use lifts a piece, carry it, 
     out.aimGreen = to === from - 8 || to === from - 16
     key('Space', true)
     key('Space', false)
-    out.putDown = C.st.b[to] === 'P' && !C.st.b[from] && C.st.turn === 'b' && !C.hold && C.me.carry.children.length === 0
+    out.putDown = C.st.b[to] === 'P' && !C.st.b[from] && C.st.turn === 'b' && !C.hold && !C.stage.hands.carried
 
     // Tic-Tac-Toe: Use grabs an X, Use on a lit cell drops it.
     const T = game.miniGames.open('ttt')
@@ -197,12 +198,10 @@ test('Walk-in board games feel smooth: kept pieces, easing, gliding camera, low 
     out.fullSpeed = Math.hypot(C.me.vx, C.me.vz) > 6.5
     C.me.update(0.05)
     out.easeOut = Math.hypot(C.me.vx, C.me.vz) > 1
-    // The camera glides: a jump of 5 is followed, not copied at once.
-    st._render(0.016)
-    const fx = st._f.x
+    // First person (2026-12-12): the camera is in your eyes and goes with you.
     C.me.pos.x += 5
     st._render(0.016)
-    out.glide = st._f.x > fx && st._f.x < fx + 2
+    out.eyes = Math.abs(st.camera.position.x - C.me.pos.x) < 1e-6 && Math.abs(st.camera.position.y - 1.75) < 0.01
     st.close()
     // Low graphics: plain sharpness, simpler shadows.
     const was = game.settings.graphicsLevel
@@ -216,6 +215,71 @@ test('Walk-in board games feel smooth: kept pieces, easing, gliding camera, low 
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// First person batch 10 (2026-12-12): the walk-in board games through your
+// own eyes - free look, WASD walks the way you look, a carried piece sits
+// in your two hands, the right hand reaches for a tapped spot.
+test('First-person minigames: walk-in Chess, Checkers, Connect Four and Tic-Tac-Toe in your own eyes', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const key = (code, down) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code }))
+    const tk = (c) => {
+      key(c, true)
+      key(c, false)
+    }
+    const out = {}
+    for (const id of ['chess', 'ck', 'c4', 'ttt']) {
+      const G = game.miniGames.open(id)
+      const st = G.stage
+      for (let i = 0; i < 50 && !st.hands?.ready; i++) await wait(100)
+      out[`${id}Fp`] = !!st.fp?.free && !!st.hands?.ready && !G.me.body
+    }
+    // Chess: drag looks all the way round (past the old head-turn limit).
+    const C = game.miniGames.open('chess')
+    const st = C.stage
+    st.yaw = 2
+    C.update(0.016)
+    st._render(0.016)
+    out.freeLook = Math.abs(st.lookYaw() - (Math.PI + 2)) < 1e-6 && Math.abs(C.me.face - st.lookYaw()) < 1e-6
+    // ...and W walks that way.
+    const p0 = C.me.pos.clone()
+    key('KeyW', true)
+    for (let i = 0; i < 6; i++) C.update(0.05)
+    key('KeyW', false)
+    const dx = C.me.pos.x - p0.x
+    const dz = C.me.pos.z - p0.z
+    out.walkLook = Math.hypot(dx, dz) > 0.5 && (dx * Math.sin(st.lookYaw()) + dz * Math.cos(st.lookYaw())) / Math.hypot(dx, dz) > 0.9
+    // A new game looks straight ahead again.
+    C.newGame()
+    out.resetLook = st.yaw === 0 && st.pitch === 0
+    // A tap reaches the right hand out.
+    st._render(0.016)
+    C.update(0.016)
+    const H = st.hands
+    const rx = H.arms.R.want.x
+    C.pick(52)
+    C.update(0.016)
+    out.tapReach = H.arms.R.want.push === 0.4 && Math.abs(H.arms.R.want.x - rx) > 0.05
+    C.tap(52) // (un-pick)
+    // Tic-Tac-Toe: Use = an X in both hands.
+    const T = game.miniGames.open('ttt')
+    for (let i = 0; i < 50 && !T.stage.hands?.ready; i++) await wait(100)
+    tk('KeyE')
+    T.update(0.016)
+    const TH = T.stage.hands
+    out.tttCarry = TH.carried === T.hold?.obj && TH.arms.L.want.push === 0.3 && TH.arms.R.want.push === 0.3 && TH.arms.L.want.x < 0 && TH.arms.R.want.x > 0
+    // Connect Four: the ghost disc sits in the hole it would land in.
+    const F = game.miniGames.open('c4')
+    F.hover(3)
+    out.c4Ghost = F.stage.root.children.some((o) => o.visible && o.position.x === 0 && o.position.y < 3 && o.position.z === -0.11)
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
 // Batch 2 (2026-12-11): Air Hockey, Darts and Pinball left camp for the

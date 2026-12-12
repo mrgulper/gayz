@@ -15,31 +15,33 @@ import path from 'path'
 const url = process.argv[2] || 'http://localhost:5173'
 const outDir = path.resolve('public/images/minigames')
 const SIZE = 128 // px; the card's badge is 56px, so this stays sharp on 2x screens
-// A nice angle per game: [yaw, pitch, zoom (x the game's own distance), look-at height].
-const VIEWS = { chess: [0.6, 0.62, 1.7, 0.8], ck: [0.6, 0.72, 1.6, 0], c4: [0.4, 0.22, 1.12, 6.5], ttt: [0.6, 0.8, 1.6, 0.8] }
+// First person (2026-12-12): a spot per game, through your own eyes at your
+// own height - [eye x, y, z, look-at x, y, z]. Your arms are hidden.
+const VIEWS = { chess: [-6, 1.75, 12, 0, -4, 0], ck: [-6, 1.75, 12, 0, -5, 0], c4: [-4, 1.75, 9.5, 0, 6, 0], ttt: [-4, 1.75, 8, 1, -4, -2] }
 // A few pieces already down, so an empty board doesn't look bare (index -> side).
-const SETUP = { ttt: { 0: 0, 4: 0, 2: 1, 6: 1 }, c4: { 38: 0, 39: 1, 40: 0, 31: 1, 32: 0, 25: 1 } }
+const SETUP = { ttt: { 0: 1, 4: 0, 2: 1, 8: 0 }, c4: { 38: 0, 39: 1, 40: 0, 31: 1, 32: 0, 25: 1 } }
 
 const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 900, height: 900 } })
 await page.goto(url)
 await page.waitForFunction(() => !!window.__game?.miniGames, null, { timeout: 180000 })
 fs.mkdirSync(outDir, { recursive: true })
-for (const [id, [yaw, pitch, zoom, y]] of Object.entries(VIEWS)) {
+for (const [id, view] of Object.entries(VIEWS)) {
   await page.evaluate((id) => window.__game.miniGames.open(id), id)
   await page.waitForTimeout(2500) // the skins load
-  const b64 = await page.evaluate(({ yaw, pitch, zoom, y, size, setup }) => {
+  const b64 = await page.evaluate(({ view, size, setup }) => {
     const st = window.__game.miniGames.stage()
     const G = st.game
     if (setup) {
       for (const [i, v] of Object.entries(setup)) G.st.b[i] = v
       G.redraw()
     }
-    G.focus = () => ({ x: 0, y, z: 0 }) // the middle of the board
-    st.yaw = yaw
-    st.pitch = pitch
-    st.dist = st._distT = st.dist0 * zoom
-    st._f = null // no glide: straight to the spot
+    const [ex, ey, ez, ax, ay, az] = view
+    G.eye = () => ({ x: ex, y: ey, z: ez })
+    st.yaw = Math.atan2(ax - ex, az - ez) - st._yaw0
+    st.pitch = Math.atan2(ay - ey, Math.hypot(ax - ex, az - ez)) - st._pitch0
+    st.hands?.show('R', false)
+    st.hands?.show('L', false)
     st._render()
     const src = st.canvas
     const s = Math.min(src.width, src.height)
@@ -49,7 +51,7 @@ for (const [id, [yaw, pitch, zoom, y]] of Object.entries(VIEWS)) {
     const out = c.toDataURL('image/webp', 0.85).split(',')[1]
     st.close()
     return out
-  }, { yaw, pitch, zoom, y, size: SIZE, setup: SETUP[id] || null })
+  }, { view, size: SIZE, setup: SETUP[id] || null })
   fs.writeFileSync(path.join(outDir, `${id}.webp`), Buffer.from(b64, 'base64'))
   console.log('saved', id)
 }

@@ -12,6 +12,12 @@
 // Tic-Tac-Toe X's and O's stand on a giant 3x3 floor. The zombie walks over
 // and carries its own pieces. Every future board game gets the same.
 //
+// First person (2026-12-12, first person batch 10): you see through your
+// own eyes (MiniStage view.fp, free look: drag to look around, WASD walks
+// the way you look). Your own body isn't drawn; a piece you carry sits in
+// your two hands (MiniHands carry), a tapped spot gets a reach of your
+// right hand, and it reaches a little towards a piece you could lift.
+//
 // You move first (White in chess, red in checkers and Connect Four, X in
 // Tic-Tac-Toe). No coins (coins only exist inside a zombie run) - wins
 // against the bot are counted on this device instead (WINS_KEY). Played on
@@ -22,6 +28,7 @@ import { audioEngine } from './Audio.js'
 import { GAMES, SQ, C4 } from './BoardGamesRules.js'
 import { newChess, legal, play as chessPlay, inCheck, chessResult, aiMove, white } from './ChessRules.js'
 import { makeWalker, makeWalkControls, WALK_SPEED, WALK_R } from './MiniWalker.js'
+import { makeTouch, REST } from './MiniHands.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
 export const WINS_KEY = 'gayz-mini-wins'
@@ -38,6 +45,8 @@ const CELL = 3.6 // a tic-tac-toe cell
 const CW = 2.2 // Connect Four: hole to hole
 const REACH = 0.85 // how near (in squares) a piece must be to pick it up
 const AHEAD = 1.3 // you aim at the spot this far in front of you
+const EYE = 1.75 // your eyes, over your feet (you're 2 tall)
+const CARRY_SIZE = 0.2 // a carried piece's biggest side, in your hands' view
 
 const sfx = (id) => {
   try { audioEngine.playSpecial?.(id) } catch { /* no audio */ }
@@ -193,15 +202,24 @@ function chessPiece(type, m) {
 export function makeBoardGame(id, { skinUrl = null } = {}) {
   const sq = id === 'chess' || id === 'ck'
   const half = sq ? 4 * SQ_SIZE : id === 'ttt' ? 1.5 * CELL : 3.5 * CW + 0.6
+  // Where your character and the zombie start (you on your side, facing in).
+  const homeMe = sq ? { x: -1.3, z: half + 2.2, face: Math.PI } : id === 'ttt' ? { x: -1.3, z: half + 2.4, face: Math.PI } : { x: 0, z: 9, face: Math.PI }
+  const homeZed = sq ? { x: 1.3, z: -half - 2.2, face: 0 } : id === 'ttt' ? { x: 1.3, z: -half - 2.4, face: 0 } : { x: 0, z: -4, face: 0 }
+  // You start looking straight ahead (-z): down at the board a little, or up
+  // at the Connect Four wall. (Eye spots are guesses.)
+  const look = id === 'c4' ? 0.45 : -0.4
   const G = {
     id,
     title: gameTitle(id),
     view: {
-      yaw: 0,
-      pitch: id === 'c4' ? 0.3 : 0.78,
-      dist: id === 'c4' ? 25 : id === 'ttt' ? 13 : 16,
       noTable: true,
       shadow: sq ? 17 : id === 'ttt' ? 11 : 14,
+      fp: {
+        eye: [homeMe.x, EYE, homeMe.z],
+        at: [homeMe.x, EYE + Math.tan(look) * homeMe.z, 0],
+        fov: 72,
+        free: true,
+      },
     },
     stage: null,
     st: null, // the rules' state (chess: its own S)
@@ -231,9 +249,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
   const myTurn = () => !G.done && (id === 'chess' ? G.st.turn === 'w' : G.st.turn === 0)
   const busy = () => G.slides.length > 0 || !!G.bot
 
-  // Where your character and the zombie start (you on your side, facing in).
-  const homeMe = sq ? { x: -1.3, z: half + 2.2, face: Math.PI } : id === 'ttt' ? { x: -1.3, z: half + 2.4, face: Math.PI } : { x: 0, z: 6, face: Math.PI }
-  const homeZed = sq ? { x: 1.3, z: -half - 2.2, face: 0 } : id === 'ttt' ? { x: 1.3, z: -half - 2.4, face: 0 } : { x: 0, z: -4, face: 0 }
+  const touch = makeTouch('R')
   const tttPos = (i) => [((i % 3) - 1) * CELL, (Math.floor(i / 3) - 1) * CELL]
   const c4X = (c) => (c - 3) * CW
   const c4Y = (r) => (C4.H - 1 - r) * CW + 1.3
@@ -280,6 +296,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
       G.zed.face = homeZed.face
       G.zed.halt()
     }
+    G.stage?.resetLook?.()
     G.redraw()
     G.say()
   }
@@ -360,9 +377,13 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     } else obj = newPiece(0)
     obj.position.set(0, 0, 0)
     obj.rotation.set(0, 0, 0)
-    obj.scale.multiplyScalar(id === 'c4' ? 0.8 : 0.55)
-    if (id === 'c4') obj.rotation.x = Math.PI / 2
-    G.me.carry.add(obj)
+    // In your two hands, in front of you (first person).
+    if (G.stage.hands) G.stage.hands.carry(obj, CARRY_SIZE)
+    else {
+      obj.scale.multiplyScalar(id === 'c4' ? 0.8 : 0.55)
+      if (id === 'c4') obj.rotation.x = Math.PI / 2
+      G.me.carry.add(obj)
+    }
     G.hold = { from: i, obj }
     sfx('pop')
     G.redrawTiles()
@@ -396,7 +417,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
   const useSpot = () => {
     if (!G.me || !myTurn() || busy()) return -1
     if (id === 'c4') {
-      if (!G.hold || G.me.pos.z > 6.5) return -1
+      if (!G.hold || G.me.pos.z > 9.5) return -1
       const c = Math.round(G.me.pos.x / CW + 3)
       return c >= 0 && c < C4.W && C4.landing(G.st, c) >= 0 ? c : -1
     }
@@ -526,10 +547,41 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     p.z = Math.max(id === 'c4' ? 1.1 : -lim, Math.min(lim, p.z))
   }
 
-  G.focus = () => {
+  // Your eyes (first person), over your feet - a win's jump lifts them too.
+  G.eye = () => {
     const p = G.me?.pos
-    if (!p) return null
-    return { x: p.x * (id === 'c4' ? 0.6 : 1), y: id === 'c4' ? 5.5 : 1.4, z: p.z * (id === 'c4' ? 0.5 : 1) }
+    return p ? { x: p.x, y: p.y + EYE, z: p.z } : null
+  }
+
+  // A spot's middle in the world (where a hand reaches for it).
+  const spotPt = (i, out) => {
+    if (id === 'c4') {
+      const r = C4.landing(G.st, i)
+      return out.set(c4X(i), r >= 0 ? c4Y(r) : wallTop, 0.3)
+    }
+    const [x, z] = spot(i)
+    return out.set(x, sq && G.pieceAt.has(i) ? 1.2 : 0.2, z)
+  }
+  const handPt = new THREE.Vector3()
+
+  // Your arms: both hands round a carried piece; else the right hand reaches
+  // a little towards a piece you could lift, or to a tapped spot for a
+  // moment. Walking bobs them.
+  function moveHands(dt) {
+    const H = G.stage?.hands
+    if (!H || !G.me) return
+    const b = G.me.speed > 0.5 ? Math.sin(G.me.phase * 2) * 0.035 : 0
+    if (G.hold) {
+      H.set('L', { x: -0.2, y: -0.6 + b, push: 0.3 })
+      H.set('R', { x: 0.2, y: -0.6 + b, push: 0.3 })
+      return
+    }
+    H.set('L', { x: REST.L.x, y: REST.L.y + b, push: 0 })
+    if (touch.step(G.stage, dt)) return
+    if (G.aim >= 0 && sq) {
+      H.aim('R', spotPt(G.aim, handPt), G.stage.camera, 0.3)
+      H.set('R', { push: 0.15 })
+    } else H.set('R', { x: REST.R.x, y: REST.R.y - b, push: 0 })
   }
 
   G.key = (e, down) => G.ctl?.key(e, down) || false
@@ -544,7 +596,9 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     }
     G.slides = G.slides.filter((s) => s.t < 1)
     if (G.me && G.stage) {
-      const [dx, dz] = G.ctl.dir(G.stage.yaw)
+      // Walk the way you look (MiniWalker's dir wants the camera's "behind" angle).
+      const yaw = G.stage.lookYaw()
+      const [dx, dz] = G.ctl.dir(yaw + Math.PI)
       const p = G.me.pos
       const x0 = p.x
       const z0 = p.z
@@ -558,6 +612,8 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
         G.me.vx = (p.x - x0) / dt
         G.me.vz = (p.z - z0) / dt
       }
+      // You face where you look (your Use spot is in front of your eyes).
+      G.me.face = yaw
     }
     if (G.bot) botStep(dt)
     else {
@@ -574,6 +630,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
       lastAim = key
       G.redrawTiles()
     }
+    moveHands(dt)
   }
 
   // --- drawing, per game ---
@@ -704,7 +761,9 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
       stage.root.add(c4Ghost)
     }
     // You and the chess zombie.
-    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, homeMe)
+    // (First person: you're not drawn - you see through your eyes, your
+    // arms are MiniStage's hands.)
+    G.me = makeWalker(stage, skinUrl || DEFAULT_SKIN_DATA_URL, homeMe, { noBody: !!stage.fp })
     G.zed = makeWalker(stage, ZOMBIE_SKIN, homeZed)
     G.ctl = makeWalkControls(stage, () => G.use())
     stage.setHelp(G.ctl.touch() ? t('mgWalkHelpTouch') : t('mgWalkHelp', { use: G.ctl.useLabel() }))
@@ -719,6 +778,7 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     if (!G.stage) return
     // Carried pieces go (the state puts them back where they belong).
     for (const w of [G.me, G.zed]) w?.carry.clear()
+    G.stage.hands?.carry(null)
     G.hold = null
     G.slides = []
     const old = new Map(G.pieceAt)
@@ -815,19 +875,23 @@ export function makeBoardGame(id, { skinUrl = null } = {}) {
     if (id === 'c4') G.hover(G.aim >= 0 ? G.aim : G.hoverCol)
   }
 
-  // Connect Four: a see-through disc floats over the column under the mouse
-  // (or the one you stand in front of, carrying a disc).
+  // Connect Four: a see-through disc sits in the hole it would land in, in
+  // the column under the mouse (or the one you stand in front of, carrying
+  // a disc). First person: it's where you can see it, not over the top.
   G.hover = (d) => {
     if (id !== 'c4' || !c4Ghost) return
     if (d !== G.aim) G.hoverCol = typeof d === 'number' ? d : -1
     const col = G.aim >= 0 ? G.aim : G.hoverCol
     const ok = col >= 0 && myTurn() && !busy() && C4.landing(G.st, col) >= 0
     c4Ghost.visible = ok
-    if (ok) c4Ghost.position.set(c4X(col), wallTop + 1.2, -0.11)
+    if (ok) c4Ghost.position.set(c4X(col), c4Y(C4.landing(G.st, col)), -0.11)
   }
 
   // A tap on a square / cell / column.
-  G.pick = (d) => G.tap(d)
+  G.pick = (d) => {
+    if (G.stage) touch.touch(spotPt(d, handPt))
+    return G.tap(d)
+  }
   G.tap = (i) => {
     if (!myTurn() || busy()) return false
     if (id === 'ttt' || id === 'c4') {

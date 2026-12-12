@@ -16,6 +16,9 @@
 //                     own space: -y points out along the arm
 //   show(side, on)  - hide / show one arm
 //   toWorld(obj, cam, dist, out) - a held thing's spot in the game's world
+//   carry(obj, size) - a big thing held in front of you in both hands
+//                     (walk-in board games' pieces), shrunk so its biggest
+//                     side is `size`; null = nothing. H.carried = it.
 // side = 'R' (right) or 'L' (left).
 import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
@@ -63,6 +66,28 @@ export function makeHands(skinUrl) {
     H.ready = true
   }).catch(() => { /* no skin: no arms, the game still works */ })
 
+  // Something big carried in both hands, low in the middle of the view.
+  const carryG = new THREE.Group()
+  scene.add(carryG)
+  H.carried = null
+  const box = new THREE.Box3()
+  const mid = new THREE.Vector3()
+  H.carry = (obj, size = 0.2) => {
+    if (H.carried === obj) return
+    if (H.carried) carryG.remove(H.carried)
+    H.carried = obj
+    if (!obj) return
+    obj.position.set(0, 0, 0)
+    obj.updateMatrixWorld(true)
+    box.setFromObject(obj)
+    const big = Math.max(...box.getSize(mid).toArray()) || 1
+    obj.scale.multiplyScalar(size / big)
+    obj.updateMatrixWorld(true)
+    box.setFromObject(obj).getCenter(mid)
+    obj.position.sub(mid)
+    carryG.add(obj)
+  }
+
   H.set = (side, p) => Object.assign(H.arms[side].want, p)
   H.rest = (side) => Object.assign(H.arms[side].want, REST[side], { push: 0 })
   H.show = (side, on) => {
@@ -103,6 +128,11 @@ export function makeHands(skinUrl) {
     camera.updateProjectionMatrix()
     const k = 1 - Math.exp(-dt * EASE)
     bob += dt
+    // The carried thing sits between the hands, a little turned to show its shape.
+    if (H.carried) {
+      camPt(0, -0.5 + Math.sin(bob * 1.6) * 0.008, DEPTH + 0.2, carryG.position)
+      carryG.rotation.set(0.25, 0.5, 0)
+    }
     for (const a of Object.values(H.arms)) {
       for (const key of ['x', 'y', 'push']) a.now[key] += (a.want[key] - a.now[key]) * k
       const s = a.side === 'R' ? 1 : -1

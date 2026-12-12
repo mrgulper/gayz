@@ -19,7 +19,9 @@ export const WALK_R = 0.45 // a walker's own round "body" for bumping into piece
 const EASE = 11 // how fast a walker gets up to speed / stops (higher = snappier)
 
 // A person on the stage. -> { group, pos, face, carry, update(dt, vx, vz), walkTo(x, z, dt), cheer() }
-export function makeWalker(stage, skinUrl, at) {
+// noBody: walks and bumps but isn't drawn (you, in first person - you see
+// through its eyes, 2026-12-12).
+export function makeWalker(stage, skinUrl, at, { noBody = false } = {}) {
   const group = new THREE.Group()
   const W = {
     group,
@@ -38,7 +40,7 @@ export function makeWalker(stage, skinUrl, at) {
   W.pos.set(at.x, 0, at.z)
   W.face = at.face || 0
   stage.root.add(group)
-  loadSkinTexture(skinUrl).then((skin) => {
+  if (!noBody) loadSkinTexture(skinUrl).then((skin) => {
     if (!stage.el) return
     const body = buildTexturedCharacter(skin)
     const sc = WALK_H / 32
