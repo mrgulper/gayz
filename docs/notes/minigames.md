@@ -322,7 +322,18 @@ Batches:
    tapped stick, pinches the picked stick's end, yanks back on a pull;
    pull bar hangs over the tower's top). Eye spots are guesses, checked by
    eye once (all three).
-6. Marbles, Jacks, Spinning Tops
+6. DONE 2026-12-12 - Marbles (kneel at your side of the ring; on your
+   turn the right hand sits behind the shooter, pulled back further the
+   harder the flick, pushes in on a flick; left hand planted on the mat;
+   power bar moved past the far side of the mat), Jacks (right hand over the
+   ball when it's down, flicks up on a throw, reaches to each grab -
+   button / Space grabs too - then follows the ball to catch; grabbed jacks
+   sit just over your left hand via `hands.toWorld`, shrunk), Spinning Tops
+   (left hand holds your top on its spot, right hand the string's handle,
+   yanked back on a rip; a Dash points your hand at your top; rip bar hangs
+   up past the far side of the bowl). Eye spots are guesses, checked by eye
+   once (all three). Marbles: a full pull back drags below the screen's
+   bottom edge - Space charging still works.
 7. Juggling, Cotton Candy, Spirograph
 8. Morse Radio, Harmonica, Bottle Flip
 9. Bubble Wrap, Yo-Yo

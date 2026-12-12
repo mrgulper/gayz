@@ -672,6 +672,76 @@ test('First-person minigames: High Striker, Arm Wrestling and Wobble Tower show 
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 6 (2026-12-12): Marbles (your hand behind the
+// shooter, pulled back as you charge), Jacks (your hand reaches for jacks,
+// grabbed ones sit in your left hand, then it follows the ball) and
+// Spinning Tops (the string's handle in your hand, yanked on a rip).
+test('First-person minigames: Marbles, Jacks and Spinning Tops show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Marbles: on your turn the right hand sits behind the shooter and
+    // goes back as the power rises; a flick pushes it in.
+    const M = game.miniGames.open('marbles')
+    const HM = await ready(M)
+    M.start(0)
+    M.update(M.lib.READY_S + 0.01)
+    out.mbFp = !!M.stage.fp && !!HM?.ready && M.phase === 'aim' && M.turn === 'you'
+    M.power = 0
+    M.update(0.016)
+    const y0 = HM.arms.R.want.y
+    M.power = 1
+    M.update(0.016)
+    out.mbPull = HM.arms.R.want.y < y0 - 0.02 && HM.arms.R.want.push === 0.3
+    out.mbLeft = HM.arms.L.want.x < 0 && HM.arms.L.want.push === 0.1
+    M.flick(-Math.PI / 2, 0.5)
+    M.update(0.02)
+    out.mbFlick = M.phase === 'roll' && HM.arms.R.want.push === 0.85
+    // Jacks: ready = hand over the ball; a grab reaches; the jack sits
+    // over your left hand; with all jacks the hand follows the ball.
+    const J = game.miniGames.open('jacks')
+    const HJ = await ready(J)
+    J.update(0.016)
+    out.jkReady = HJ.arms.R.want.push === 0.3
+    J.press() // throw
+    for (let i = 0; i < 15; i++) J.update(0.02)
+    out.jkHover = HJ.arms.R.want.push === 0.2
+    J.press() // grab the nearest
+    J.update(0.02)
+    out.jkReach = HJ.arms.R.want.push === 0.45
+    for (let i = 0; i < 20; i++) J.update(0.02)
+    const held = J.J.jacks.findIndex((j) => j.at === 'hand')
+    const mesh = J.stage.root.children.find((o) => o.userData.pick?.j === held)
+    out.jkInHand = held >= 0 && !!mesh && mesh.scale.x < 1 && mesh.position.y > 1
+    out.jkFollow = HJ.arms.R.want.push === 0.4
+    // Spinning Tops: handle in your right hand; left hand on your top;
+    // a rip yanks the right hand back and lets go with the left.
+    const T = game.miniGames.open('tops')
+    const HT = await ready(T)
+    T.update(0.016)
+    out.tpHeld = !!HT.arms.R.held && HT.arms.R.held.visible && HT.arms.L.want.push === 0.35
+    T.ripMe(1)
+    T.update(0.02)
+    out.tpYank = HT.arms.R.want.x > 0.8 && HT.arms.L.want.push === 0
+    for (let i = 0; i < 25; i++) T.update(0.02)
+    T.tops.me.dashAt = -9
+    out.tpDash = T.dashMe() === true
+    T.update(0.02)
+    out.tpPoint = HT.arms.R.want.push === 0.6
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are

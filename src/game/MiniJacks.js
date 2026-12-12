@@ -23,6 +23,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const JACKS_KEY = 'gayz-jacks-v1'
 export const W = 300
@@ -251,9 +252,16 @@ const JACK_Y = RUG_Y + 0.13
 export const to3 = (x, y) => ({ x: (x - BALL_X) * PX, z: (y - BALL_Y) * PX })
 
 export function makeJacks(rand = Math.random) {
-  const G = { id: 'jacks', title: t('jkTitle'), help: t('mgJkHelp'), view: { yaw: 0, pitch: 0.92, dist: 17, y: 1.2 }, stage: null, t: 0, J: newJacks(rand), phase: 'play', pop: null, result: null, line: '', rand }
+  const G = { id: 'jacks', title: t('jkTitle'), help: t('mgJkHelp'), view: { fp: { eye: [0, 7.5, 8.5], at: [0, 1.2, 0], fov: 60, turn: 0.5 } }, stage: null, t: 0, J: newJacks(rand), phase: 'play', pop: null, result: null, line: '', rand }
   G.lib = { JACKS_KEY, JACKS, LEVELS, LIVES, T1, T2, GRAB_S, FUMBLE_S, PX, ballAt, scatter, newJacks, bounce, grab, catchBall, press, tapAt, stepJacks, simGame, loadJacks, to3 }
+  // First person (2026-12-12): you kneel at the rug. Your right hand
+  // throws the ball, reaches for each jack you grab, then follows the ball
+  // to catch it; the jacks you've grabbed sit in your left hand.
   let ball = null
+  const tapR = makeTouch('R', { time: 0.22, push: 0.45, follow: 0.9 })
+  const inHand = new THREE.Vector3()
+  let threwAt = -9
+  let caughtAt = -9
   let jackGeo = null
   let jackMat = null
   let jacks = [] // { mesh, j }
@@ -292,6 +300,8 @@ export function makeJacks(rand = Math.random) {
   // What a press / tap did: sounds and the big words.
   const did = (what) => {
     if (!what) return false
+    if (what === 'bounce') threwAt = G.t
+    if (what === 'ok' || what === 'level' || what === 'won') caughtAt = G.t
     if (what === 'bounce' || what === 'grab') sfx('pop')
     else if (what === 'early') G.pop = { at: G.t, text: t('jkEarly'), bad: true }
     else if (what === 'short') G.pop = { at: G.t, text: t('jkShort'), bad: true }
@@ -311,10 +321,18 @@ export function makeJacks(rand = Math.random) {
       G.again()
       return false
     }
-    return did(press(G.J))
+    const was = G.J.grabbed
+    const what = press(G.J)
+    // Space / the button grabbed the nearest jack: your hand reaches for it.
+    if (what === 'grab' && G.J.grabbed > was) {
+      const k = G.J.jacks.findIndex((j) => j.at === 'hand' && j.x === G.J.hand.x && j.y === G.J.hand.y)
+      if (k >= 0) tapR.touchObj(jacks[k]?.mesh)
+    }
+    return did(what)
   }
   G.again = () => {
     Object.assign(G, { J: newJacks(G.rand), phase: 'play', pop: null, result: null, line: '' })
+    threwAt = caughtAt = -9
     show()
   }
   G.step = (dt) => {
@@ -341,6 +359,7 @@ export function makeJacks(rand = Math.random) {
     if (d === 'ball') return did(catchBall(J))
     if (d && typeof d.j === 'number') {
       const jack = J.jacks[d.j]
+      if (jack && jack.at === 'mat') tapR.touchObj(jacks[d.j]?.mesh)
       return did(jack && grab(J, jack) ? 'grab' : null)
     }
     return false
@@ -449,6 +468,25 @@ export function makeJacks(rand = Math.random) {
     ball.position.set(0, RUG_Y + 0.34 + hh, 0)
     const squash = air && hh < 0.12 ? 0.8 : 1
     ball.scale.set(1 / Math.sqrt(squash), squash, 1 / Math.sqrt(squash))
+    // First person: your hands. Ready: right hand over the ball, left
+    // hand held up, open. Thrown: the right hand flicks up, then hovers
+    // over the rug (reaching to each grab), then follows the ball once
+    // you have your jacks; a catch closes in on it for a moment.
+    const hands = G.stage.hands
+    if (hands && G.phase === 'play' && !tapR.step(G.stage, dt)) {
+      if (J.phase === 'ready') {
+        hands.aim('R', ball.position, G.stage.camera, 0.85)
+        hands.set('R', { push: G.t - caughtAt < 0.25 ? 0.5 : 0.3 })
+      } else if (G.t - threwAt < 0.2) hands.set('R', { y: 0.05, push: 0.5 })
+      else if (J.grabbed >= J.need) {
+        hands.aim('R', ball.position, G.stage.camera, 0.9)
+        hands.set('R', { push: 0.4 })
+      } else hands.set('R', { x: 0.42, y: -0.6, push: 0.2 })
+    } else if (hands && G.phase !== 'play') hands.rest('R')
+    if (hands) {
+      if (G.phase === 'play') hands.set('L', { x: -0.6, y: -0.55, push: 0.15 })
+      else hands.rest('L')
+    }
     // Jacks: on the rug, flying to your hand, or gone (caught).
     let k = 0
     for (const s of jacks) {
@@ -458,7 +496,13 @@ export function makeJacks(rand = Math.random) {
         continue
       }
       m.visible = true
-      const p = s.j.at === 'hand' ? handSpot(k++) : { ...to3(s.j.x, s.j.y), y: JACK_Y }
+      let p
+      if (s.j.at === 'hand' && hands?.ready) {
+        // In your left hand: just over it, a little row.
+        hands.toWorld(hands.arms.L.grip, G.stage.camera, 4.2, inHand)
+        p = { x: inHand.x + (k++ - 1) * 0.28, y: inHand.y + 0.32, z: inHand.z }
+      } else p = s.j.at === 'hand' ? handSpot(k++) : { ...to3(s.j.x, s.j.y), y: JACK_Y }
+      m.scale.setScalar(s.j.at === 'hand' && hands?.ready ? 0.75 : 1.4)
       const f = Math.min(1, dt * 14)
       m.position.x += (p.x - m.position.x) * f
       m.position.y += (p.y - m.position.y) * f
