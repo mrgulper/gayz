@@ -24,6 +24,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { textSprite } from './MiniText.js'
+import { makeTouch } from './MiniHands.js'
 
 export const SPIRO_KEY = 'gayz-spirograph-v1'
 export const W = 320
@@ -208,7 +209,7 @@ const GEAR_HUES = [0x5aa7d8, 0xe8862a, 0x8fd05a, 0xf08ab4, 0xffd23f, 0x9a7ad8, 0
 export function makeSpiro() {
   const kept0 = loadSpiro().kept
   const G = {
-    id: 'spiro', title: t('syTitle'), help: t('mgSyHelp'), view: { yaw: 0, pitch: 1.05, dist: 19.5, y: -2.2, fitMax: 2.4 }, stage: null, t: 0,
+    id: 'spiro', title: t('syTitle'), help: t('mgSyHelp'), view: { fp: { eye: [0, 10.5, 9.5], at: [0, 0, 0.4], fov: 60, turn: 0.5 }, fitMax: 2.4 }, stage: null, t: 0,
     S: newSpiro(), gi: 3, hi: 1, ci: 0, customG: 50, customH: 0.5, customC: '#ff66aa', line: kept0.length ? t('syHelpKept') : t('syHelp'), pop: null, made: 0,
   }
   G.lib = { SPIRO_KEY, RING, GEARS, HOLES, COLORS, GEAR_MIN, GEAR_MAX, HOLE_MIN, HOLE_MAX, MAX_LAYERS, MAX_W, PAPER, S3, loopsOf, endOf, penAt, cleanGear, cleanHole, cleanColor, cleanLayer, newSpiro, cur, isDone, setPen, turnBy, stepSpiro, clearSpiro, keepOf, loadSpiro }
@@ -228,6 +229,13 @@ export function makeSpiro() {
   G.ci = COLORS.indexOf(L0.c)
   if (G.ci < 0) [G.ci, G.customC] = [COLORS.length, L0.c]
 
+  // First person (2026-12-12): you lean over the table. Your right hand
+  // reaches toward the pen and goes round with the gear, kept low so the
+  // arm never hides the drawing; your left hand rests by the paper's front
+  // left corner; picking a gear / pen / hole: the right hand reaches to it.
+  const tapR = makeTouch('R', { time: 0.3, push: 0.45, follow: 0.85 })
+  const penTop = new THREE.Vector3()
+  const ringAt = new THREE.Vector3()
   let inkCv = null
   let inkCtx = null
   let inkTex = null
@@ -346,6 +354,7 @@ export function makeSpiro() {
   }
   G.pick = (d) => {
     if (!d || typeof d !== 'object') return false
+    tapR.touchObj(G.stage?._picks?.find((o) => o.userData.pick === d))
     if (typeof d.gear === 'number') return G.pickGear(d.gear)
     if (typeof d.hole === 'number') return G.pickHole(d.hole)
     if (typeof d.color === 'number') {
@@ -606,6 +615,21 @@ export function makeSpiro() {
       penMat.color.set(L.c)
     }
     rainbowTip?.material.color.set(G.customC)
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands && !tapR.step(G.stage, dt)) {
+      pen.updateMatrixWorld()
+      penTop.set(0, 1.3, 0)
+      pen.localToWorld(penTop)
+      hands.aim('R', penTop, G.stage.camera, 0.5)
+      hands.set('R', { push: G.S.held || drag != null ? 0.4 : 0.3 })
+    }
+    if (hands) {
+      ringAt.set(-PAPER / 2, 0.06, PAPER / 2)
+      G.stage.root.localToWorld(ringAt)
+      hands.aim('L', ringAt, G.stage.camera, 0.55)
+      hands.set('L', { push: 0.12 })
+    }
     // The picked ones stand up a little and glow.
     const lift = (list, on) => list.forEach((m, i) => {
       m.position.y = m.userData.y0 + (i === on ? 0.22 : 0)
@@ -627,6 +651,7 @@ export function makeSpiro() {
     // (Everything still in the scene is freed by the stage.)
     colorIn?.remove()
     G.S.held = false
+    drag = null
     G.stage = null
     inkCv = inkCtx = inkTex = frameCv = frameTex = gear = pen = penMat = pop = colorIn = null
   }

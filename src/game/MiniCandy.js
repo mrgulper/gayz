@@ -149,8 +149,13 @@ const BAR_W = 8
 const COLORS = [0xf7a8cf, 0xa8d4f7, 0xc9a8f7]
 
 export function makeCandy() {
-  const G = { id: 'candy', title: t('ccTitle'), help: t('mgCcHelp'), view: { yaw: 0, pitch: 0.9, dist: 21, y: 0.6 }, stage: null, t: 0, C: newCandy(), phase: 'play', pop: null, result: null, line: '', games: 0, bits: [], flyFor: 0 }
+  const G = { id: 'candy', title: t('ccTitle'), help: t('mgCcHelp'), view: { fp: { eye: [0, 7.4, 9.2], at: [0, 1.6, 0], fov: 58, turn: 0.5 } }, stage: null, t: 0, C: newCandy(), phase: 'play', pop: null, result: null, line: '', games: 0, bits: [], flyFor: 0 }
   G.lib = { CANDY_KEY, ROUND, MIN_W, SWEET_LO, SWEET_HI, FLY_W, MAX_W, GAIN, FLY_RATE, PUSH, GOAL, PX, gainAt, zoneOf, newCandy, push, dragBy, stepCandy, gramsOf, simCandy, loadCandy }
+  // First person (2026-12-12): you stand at the machine. Your right hand
+  // holds the paper stick and goes round the bowl with it; your left hand
+  // rests on the bowl's front rim; Spin held = the right hand pushes in.
+  const stickTop = new THREE.Vector3()
+  const rimAt = new THREE.Vector3()
   let head = null
   let threads = null
   let stick = null
@@ -331,7 +336,8 @@ export function makeCandy() {
     seg(FLY_W, MAX_W, 0xe0302a)
     marker = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.6, 0.6), new THREE.MeshBasicMaterial({ color: 0xffffff }))
     bar.add(marker)
-    bar.position.set(0, RIM_Y + 0.6, -(R + 1.2))
+    // First person: up behind the bowl, over the stick's cloud.
+    bar.position.set(0, RIM_Y + 3.4, -(R + 1.2))
     // Bits of fluff flying off (reused).
     const bitGeo = new THREE.SphereGeometry(0.22, 8, 6)
     bits3 = Array.from({ length: 30 }, () => {
@@ -362,6 +368,24 @@ export function makeCandy() {
     const size = (6 + Math.sqrt(C.fluff) * 4.2) * PX * 0.8
     cloud.scale.setScalar(size)
     cloud.position.y = 2.5 + size * 0.4
+    // Your hands (see the note up top).
+    const hands = G.stage.hands
+    if (hands) {
+      if (on) {
+        stick.updateMatrixWorld()
+        stickTop.set(0, 2.2, 0)
+        stick.localToWorld(stickTop)
+        hands.aim('R', stickTop, G.stage.camera, 0.92)
+        hands.set('R', { push: C.held || drag ? 0.45 : 0.3 })
+        rimAt.set(-BOWL_R * PX * 0.55, RIM_Y, BOWL_R * PX * 0.8)
+        G.stage.root.localToWorld(rimAt)
+        hands.aim('L', rimAt, G.stage.camera, 0.85)
+        hands.set('L', { push: 0.12 })
+      } else {
+        hands.rest('R')
+        hands.rest('L')
+      }
+    }
     // Fluff flying off.
     for (const b of G.bits) {
       b.age += dt
@@ -393,6 +417,7 @@ export function makeCandy() {
     // (Everything still in the scene is freed by the stage.)
     G.stage = null
     bits3 = []
+    drag = null
     head = threads = stick = cloud = fluffMat = marker = pop = null
   }
   return G

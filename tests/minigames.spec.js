@@ -742,6 +742,67 @@ test('First-person minigames: Marbles, Jacks and Spinning Tops show your hands a
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
 
+// First person, batch 7 (2026-12-12): Juggling (your hands wait under
+// the balls and flick up on a toss), Cotton Candy (your hand holds the
+// stick and goes round with it) and Spirograph (your hand holds the pen,
+// reaches to a picked gear; your other hand holds the ring down).
+test('First-person minigames: Juggling, Cotton Candy and Spirograph show your hands and move them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    const ready = async (G) => {
+      for (let i = 0; i < 50 && !G.stage?.hands?.ready; i++) await wait(100)
+      await wait(150)
+      return G.stage?.hands
+    }
+    // Juggling: a toss flicks that side's hand up and in.
+    const J = game.miniGames.open('juggle')
+    const HJ = await ready(J)
+    out.jgFp = !!J.stage.fp && !!HJ?.ready
+    for (let i = 0; i < 200 && !J.J.balls.some((b) => J.lib.canToss(b)); i++) J.update(0.02)
+    J.update(0.016)
+    const b = J.J.balls.find((x) => J.lib.canToss(x))
+    const side = b && b.x < J.lib.W / 2 ? 'L' : 'R'
+    out.jgWait = !!b && HJ.arms[side].want.push === 0.15
+    J.press()
+    J.update(0.05)
+    out.jgFlick = HJ.arms[side].want.push > 0.3
+    out.jgOldHandsHidden = J.stage.root.children.filter((o) => o.geometry?.type === 'SphereGeometry' && o.scale.y === 0.5).every((o) => !o.visible)
+    // Cotton Candy: right hand on the stick, follows it round; Spin = push.
+    const C = game.miniGames.open('candy')
+    const HC = await ready(C)
+    C.update(0.016)
+    const x0 = HC.arms.R.want.x
+    out.ccHold = HC.arms.R.want.push === 0.3 && HC.arms.L.want.push === 0.12
+    C.C.ang += Math.PI / 2
+    C.update(0.016)
+    out.ccFollow = Math.abs(HC.arms.R.want.x - x0) > 0.05
+    C.hold(true)
+    C.update(0.016)
+    out.ccSpin = HC.arms.R.want.push === 0.45
+    C.hold(false)
+    // Spirograph: right hand on the pen; a pick reaches to that gear.
+    const S = game.miniGames.open('spiro')
+    const HS = await ready(S)
+    S.update(0.016)
+    out.syPen = HS.arms.R.want.push === 0.3 && HS.arms.L.want.push === 0.12
+    S.hold(true)
+    S.update(0.016)
+    out.syTurn = HS.arms.R.want.push === 0.4
+    S.hold(false)
+    const gm = S.stage._picks.find((o) => o.userData.pick?.gear === 0)
+    out.syPick = S.pick(gm.userData.pick) === true
+    S.update(0.016)
+    out.syReach = HS.arms.R.want.push === 0.45 && HS.arms.R.want.x > 0.3
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage')
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
 // Batch 3 (2026-12-11): Claw Machine, Plinko and Coin Pusher left camp for
 // the Minigames tab, in 3D (MiniClaw.js, MiniPlinko.js, MiniPusher.js).
 // Same rules as at camp; no coins - stickers, the hat and best scores are
