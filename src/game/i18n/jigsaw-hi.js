@@ -1,7 +1,5 @@
 // Photo Jigsaw text (CampJigsaw.js, 2026-11-29), merged over hi.js.
 export default {
-  jigSign: 'फ़ोटो जिगसॉ',
-  jigPrompt: 'फ़ोटो जिगसॉ के लिए {key:use} दबाएँ',
   jigTitle: 'फ़ोटो जिगसॉ',
   jigPickPhoto: 'अपनी हाल की कोई फ़ोटो और साइज़ चुनें।',
   jigNoPhotos: 'फ़ोटो मोड (पॉज़ > फ़ोटो मोड) में तस्वीरें लें, आपकी आखिरी 6 यहाँ दिखेंगी। तब तक प्रैक्टिस तस्वीर आज़माएँ।',

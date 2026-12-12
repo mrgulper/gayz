@@ -14,10 +14,7 @@ export default {
   sgNoParty: "Shake it all you like. (It can't be set down in party modes.)",
   sgPickPrompt: "Press {key:use} to pick up the Snow Globe",
   sgFull: "Your bag is full!",
-  ccSign: "Cotton Candy",
-  ccPrompt: "Press {key:use} to make Cotton Candy (best: {n} g)",
   ccTitle: "Cotton Candy",
-  ccHelp: "Circle the stick round the bowl: drag round it, or hold Spin (or Space). Keep the speed in the green to wind up fluff. Too fast and it flies off!",
   ccSpin: "Spin (hold)",
   ccAgain: "Make another",
   ccGrams: "Fluff: {n} g (goal {m} g)",
@@ -27,7 +24,4 @@ export default {
   ccZone_good: "Just right!",
   ccZone_fast: "Too fast!",
   ccTooFast: "Too fast - it's flying off!",
-  ccWin: "A {n} g cone! +{c} coins",
-  ccWinNoPay: "A {n} g cone! (No more coins today.)",
-  ccDone: "Your cone: {n} g. Make one of {m} g for coins!",
 }

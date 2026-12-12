@@ -1,7 +1,5 @@
 // Horseshoes text (CampHorseshoes.js, 2026-12-05), merged over hi.js.
 export default {
-  hsSign: 'घोड़े की नाल',
-  hsPrompt: 'घोड़े की नाल खेलने के लिए {key:use} दबाएँ (जीत: {n})',
   hsTitle: 'घोड़े की नाल',
   hsHelp: 'दो बॉट्स के ख़िलाफ़ खूँटे पर नाल फेंकें। एक बार टैप करके हिलता निशाना रोकें, फिर टैप करके ताक़त चुनें। रिंगर = 3, पास = 1।',
   hsAim: 'निशाना रोकें',
@@ -16,8 +14,6 @@ export default {
   hsBotTurn: '{name} फेंक रहा है...',
   hsRinger: 'रिंगर! +3',
   hsMissShort: 'चूक',
-  hsWin: 'आप {n} अंकों से जीते! +{c} सिक्के',
-  hsWinNoPay: 'आप {n} अंकों से जीते! (आज और सिक्के नहीं।)',
   hsTie: '{n} अंकों पर बराबरी!',
   hsLose: '{name} {n} अंकों से जीता। फिर कोशिश करें!',
 }

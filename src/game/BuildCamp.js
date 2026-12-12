@@ -18,8 +18,8 @@
 // - Now and then a siege makes it unsafe for a while (CampSiege.js).
 // - A Daily Lucky Wheel (CampWheel.js, 2026-11-06) and a Treehouse
 //   (CampTreehouse.js, 2026-11-06).
-// - The Plaza: the Zombie Newspaper, the Lost & Found box, Pinball and
-//   Chess (CampPlaza.js, 2026-11-06).
+// - The Plaza: the Zombie Newspaper and the Lost & Found box (CampPlaza.js,
+//   2026-11-06).
 // - The Zombie Museum (CampMuseum.js) and Dr. Goo's lab, where the Story
 //   Campaign is told (Campaign.js), 2026-11-06.
 // - Pet Races (CampRace.js) and the Shop Stand (CampStand.js), 2026-11-27.
@@ -49,9 +49,7 @@ import { CampForecast } from './CampForecast.js'
 import { CampFlowers } from './CampFlowers.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
-import { CampSeesaw } from './CampSeesaw.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
-import { CampTireSwing } from './CampTireSwing.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampGeodes } from './CampGeodes.js'
 import { paintStyledName } from './NameChatStyles.js'
@@ -202,12 +200,8 @@ export class BuildCamp {
     this.tub = null
     this.hammock?.dispose()
     this.hammock = null
-    this.seesaw?.dispose()
-    this.seesaw = null
     this.feeder?.dispose()
     this.feeder = null
-    this.swing?.dispose()
-    this.swing = null
     this.souvenirs?.dispose()
     this.souvenirs = null
     this.geodes?.dispose()
@@ -281,12 +275,8 @@ export class BuildCamp {
     if (this.tub?.use()) return true
     // The Hammock (CampHammock.js).
     if (this.hammock?.use()) return true
-    // The Seesaw (CampSeesaw.js).
-    if (this.seesaw?.use()) return true
     // Bird Feeder (CampBirdFeeder.js).
     if (this.feeder?.use()) return true
-    // Tire Swing (CampTireSwing.js).
-    if (this.swing?.use()) return true
     // The December Door Calendar (CampCalendar.js).
     if (this.calendar?.use()) return true
     // The Lucky Wheel (CampWheel.js).
@@ -381,8 +371,8 @@ export class BuildCamp {
       this.lanterns = new CampLanterns(this)
       this.lanterns.build(taken)
       if (this.lanterns.spot) taken.push({ ...this.lanterns.spot, wide: 1 })
-      // (The Board Games table left camp for the Minigames tab on 2026-12-11: MiniBoards.js.)
-      // (The Photo Jigsaw table left camp for the Minigames tab on 2026-12-11: MiniJigsaw.js.)
+      // (The camp's mini games and toys moved to the Minigames tab, 2026-12-11 to 12-12:
+      // MiniGames.js and docs/notes/minigames.md. Their spots are free for new things.)
       // The Jukebox and Song Maker, on its own block (CampJukebox.js, 2026-11-30).
       this.jukebox = new CampJukebox(this)
       this.jukebox.build(taken)
@@ -403,17 +393,10 @@ export class BuildCamp {
       this.weatherBoard = new CampForecast(this)
       this.weatherBoard.build(taken)
       if (this.weatherBoard.spot) taken.push({ ...this.weatherBoard.spot, wide: 2 })
-      // (The Dart Board left camp for the Minigames tab on 2026-12-11: MiniDarts.js.)
-      // (The Zombie Cards table left camp for the Minigames tab on 2026-12-11: MiniCards.js.)
-      // (The Arm Wrestling table left camp for the Minigames tab on 2026-12-11: MiniArm.js.)
       // The Flower Show planter, on one free block (CampFlowers.js, 2026-12-03).
       this.flowers = new CampFlowers(this)
       this.flowers.build(taken)
       if (this.flowers.spot) taken.push({ ...this.flowers.spot, wide: 1 })
-      // (The Air Hockey table left camp for the Minigames tab on 2026-12-11: MiniHockey.js.)
-      // (The Marbles ring left camp for the Minigames tab on 2026-12-11: MiniMarbles.js.)
-      // (The Horseshoes pit left camp for the Minigames tab on 2026-12-11: MiniShoes.js.)
-      // (The High Striker left camp for the Minigames tab on 2026-12-11: MiniStriker.js.)
       // The Pet Bath tub, on one free block (PetBath.js, 2026-12-05).
       this.tub = new CampTub(this)
       this.tub.build(taken)
@@ -422,31 +405,14 @@ export class BuildCamp {
       this.hammock = new CampHammock(this)
       this.hammock.build(taken)
       if (this.hammock.spot) taken.push({ ...this.hammock.spot, wide: this.hammock.wide })
-      // The Seesaw, on a free 2-block strip (CampSeesaw.js, 2026-12-05).
-      this.seesaw = new CampSeesaw(this)
-      this.seesaw.build(taken)
-      if (this.seesaw.spot) taken.push({ ...this.seesaw.spot, wide: this.seesaw.wide })
-      // (Hopscotch left camp for the Minigames tab on 2026-12-12: MiniHop.js.)
-      // (Spinning Tops left camp for the Minigames tab on 2026-12-11: MiniTops.js.)
-      // (Wobble Tower left camp for the Minigames tab on 2026-12-11: MiniWobble.js.)
       // Bird Feeder, a feeder on a post on one free block (CampBirdFeeder.js, 2026-12-05).
       this.feeder = new CampBirdFeeder(this)
       this.feeder.build(taken)
       if (this.feeder.spot) taken.push({ ...this.feeder.spot, wide: 1 })
-      // Tire Swing, a frame with a tire and a hay bale on one free block (CampTireSwing.js, 2026-12-05).
-      this.swing = new CampTireSwing(this)
-      this.swing.build(taken)
-      if (this.swing.spot) taken.push({ ...this.swing.spot, wide: 1 })
-      // (The Juggling stand left camp for the Minigames tab on 2026-12-12: MiniJuggle.js.)
-      // (The Jacks rug left camp for the Minigames tab on 2026-12-11: MiniJacks.js.)
-      // (The Cotton Candy cart left camp for the Minigames tab on 2026-12-12: MiniCandy.js.)
-      // (The Spirograph table left camp for the Minigames tab on 2026-12-12: MiniSpiro.js.)
-      // (Ring Toss and Hook a Duck left camp for the Minigames tab on 2026-12-11: MiniRingToss.js, MiniDuck.js.)
       // The Souvenir Shelf, squeezed in on one free block too (CampSouvenirs.js, 2026-12-07).
       this.souvenirs = new CampSouvenirs(this)
       this.souvenirs.build(taken)
       if (this.souvenirs.spot) taken.push({ ...this.souvenirs.spot, wide: 1 })
-      // (The Morse Radio left camp for the Minigames tab on 2026-12-12: MiniMorse.js.)
       // The Geode Table, squeezed in on one free block too (CampGeodes.js, 2026-12-07).
       this.geodes = new CampGeodes(this)
       this.geodes.build(taken)
@@ -476,9 +442,7 @@ export class BuildCamp {
     this.flowers?.update(dt)
     this.tub?.update(dt)
     this.hammock?.update(dt)
-    this.seesaw?.update(dt)
     this.feeder?.update(dt)
-    this.swing?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -560,26 +524,6 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.hammock.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // The Seesaw: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.seesaw?.near()) {
-      const key = `ss${this.seesaw.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.seesaw.prompt()
-      }
-      if (this._prompt) this._prompt.style.display = 'block'
-      return
-    }
-    // Tire Swing: its own prompt (with your best).
-    if (!this.s.shop?.panelOpen && this.swing?.near()) {
-      const key = `tsw${this.swing.prompt()}`
-      if (this._prompt && this._promptFor !== key) {
-        this._promptFor = key
-        this._prompt.textContent = this.swing.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return

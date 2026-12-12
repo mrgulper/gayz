@@ -12,8 +12,6 @@ export default {
   rglHudTurn: "मुड़ रही है...",
   rglHudRed: "रुको!",
   rglLeader: "आगे: {name} {n}%",
-  wbtSign: "डगमग मीनार",
-  wbtPrompt: "डगमग मीनार खेलने के लिए {key:use} दबाओ (जीत: {n})",
   wbtTitle: "डगमग मीनार",
   wbtYou: "तुम",
   wbtBot_tippy: "Tippy",
@@ -25,7 +23,5 @@ export default {
   wbtAgain: "फिर खेलो",
   wbtClean: "साफ़ खींचा!",
   wbtShaky: "हिल गया...",
-  wbtWin: "{name} ने मीनार गिरा दी! तुम जीते +{c} सिक्के",
-  wbtWinNoPay: "{name} ने मीनार गिरा दी! तुम जीते (आज और सिक्के नहीं)।",
   wbtLose: "धड़ाम! {n} बार खींचने के बाद तुमने मीनार गिरा दी। फिर कोशिश करो!",
 }

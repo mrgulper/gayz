@@ -1,7 +1,5 @@
 // Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over en.js.
 export default {
-  awSign: 'Arm Wrestling',
-  awPrompt: 'Press {key:use} to arm wrestle ({n} wins)',
   awTitle: 'Arm Wrestling',
   awHelp: 'Tap when the white marker is in the green zone to push. Gold middle = extra push. Misses let the bot slam you back!',
   awTap: 'Tap!',
@@ -18,8 +16,6 @@ export default {
   awTap_perfect: 'Perfect!',
   awTap_good: 'Push!',
   awTap_miss: 'Miss!',
-  awWinCoins: 'You beat {b}! +{c} coins',
-  awWinFree: 'You beat {b} again! (Coins only for the first win each day.)',
   awUnlock: 'Next up: {b}!',
   awLose: '{b} pinned you. Try again!',
 }

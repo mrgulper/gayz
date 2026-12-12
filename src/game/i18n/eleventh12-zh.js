@@ -1,9 +1,6 @@
 // 陀螺 (CampTops.js; MiniTops.js since 2026-12-11) + 闪光弹 (Flashbang.js), 2026-12-05.
 export default {
-  tpSign: "陀螺对战",
-  tpPrompt: "按 {key:use} 玩陀螺对战（胜利：{n}）",
   tpTitle: "陀螺对战",
-  tpHelp: "点击拉绳——让标记停在绿色中间，转得最久。然后点击冲向最近的陀螺。碰撞会消耗转速，转得慢的损失更多。最后还在转的陀螺获胜！",
   tpRip: "拉！",
   tpDash: "冲！",
   tpAgain: "再玩一次",
@@ -13,8 +10,6 @@ export default {
   tpYou: "你",
   tpBot_whirly: "旋旋",
   tpBot_buzz: "嗡嗡",
-  tpWin: "你的陀螺转得最久！+{c} 金币",
-  tpWinNoPay: "你的陀螺转得最久！（今天没有更多金币了。）",
   tpLose: "{name} 的陀螺转得最久。再试一次！",
   invFlashbang: "闪光弹",
   campItem_flashbang: "闪光弹",

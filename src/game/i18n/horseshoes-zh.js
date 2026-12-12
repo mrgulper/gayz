@@ -1,7 +1,5 @@
 // Horseshoes text (CampHorseshoes.js, 2026-12-05), merged over zh.js.
 export default {
-  hsSign: '掷马蹄铁',
-  hsPrompt: '按 {key:use} 玩掷马蹄铁（胜场：{n}）',
   hsTitle: '掷马蹄铁',
   hsHelp: '和两个机器人比赛，把马蹄铁掷向木桩。点一下锁定摇摆的方向，再点一下决定力度。套中 = 3 分，靠近 = 1 分。',
   hsAim: '锁定方向',
@@ -16,8 +14,6 @@ export default {
   hsBotTurn: '{name} 正在掷...',
   hsRinger: '套中！+3',
   hsMissShort: '没中',
-  hsWin: '你以 {n} 分获胜！+{c} 金币',
-  hsWinNoPay: '你以 {n} 分获胜！（今天没有更多金币了。）',
   hsTie: '{n} 分平局！',
   hsLose: '{name} 以 {n} 分获胜。再试一次！',
 }

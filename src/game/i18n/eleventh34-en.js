@@ -12,8 +12,6 @@ export default {
   rglHudTurn: "Turning...",
   rglHudRed: "Freeze!",
   rglLeader: "Leader: {name} {n}%",
-  wbtSign: "Wobble Tower",
-  wbtPrompt: "Press {key:use} to play Wobble Tower (wins: {n})",
   wbtTitle: "Wobble Tower",
   wbtYou: "You",
   wbtBot_tippy: "Tippy",
@@ -25,7 +23,5 @@ export default {
   wbtAgain: "Play again",
   wbtClean: "Clean pull!",
   wbtShaky: "Shaky...",
-  wbtWin: "{name} toppled the tower! You win +{c} coins",
-  wbtWinNoPay: "{name} toppled the tower! You win (no more coins today).",
   wbtLose: "Crash! You toppled the tower after {n} pulls. Try again!",
 }

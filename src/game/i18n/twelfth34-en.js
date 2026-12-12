@@ -1,17 +1,11 @@
 // Juggling (CampJuggling.js; MiniJuggle.js since 2026-12-12) and Stilt Race (PartyStilts.js), 2026-12-05.
 export default {
-  jgSign: "Juggling",
-  jgPrompt: "Press {key:use} to juggle (best: {n})",
   jgTitle: "Juggling",
-  jgHelp: "Tap a falling ball below the dashed line to toss it back up - or press Space to toss the lowest one. Pressing with nothing to toss fumbles! A new ball joins every 8 tosses.",
   jgToss: "Toss!",
   jgAgain: "Play again",
   jgHud: "{n} tosses · {b} balls",
   jgDrop: "Dropped!",
   jgMore: "One more ball!",
-  jgWin: "{n} tosses - great juggling! +{c} coins",
-  jgWinNoPay: "{n} tosses - great juggling! (No more coins today.)",
-  jgDone: "{n} tosses. Reach {g} for coins!",
   topBarModeStiltRace: "Stilt Race",
   stStart: "Stilt Race! Walk to the finish line on stilts. You tip by yourself - step the way you lean (strafe left or right) to catch your balance. Sprinting and jumping make it harder. Fall over = back to the last striped line. First over the line wins!",
   stFall: "Timber! You fell off your stilts - back to the last striped line.",

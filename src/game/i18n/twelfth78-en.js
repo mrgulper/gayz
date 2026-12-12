@@ -1,9 +1,6 @@
 // Jacks (CampJacks.js; MiniJacks.js since 2026-12-11) and the Magic 8-Ball (MagicEightBall.js), 2026-12-05.
 export default {
-  jkSign: "Jacks",
-  jkPrompt: "Press {key:use} to play Jacks (best: {n}/{m})",
   jkTitle: "Jacks",
-  jkHelp: "Bounce the ball, grab the right number of jacks (tap them or press Space), then catch the ball after it bounces once - before it bounces twice! Onesies, twosies... up to sixies.",
   jkBounce: "Bounce!",
   jkGrab: "Grab",
   jkCatch: "Catch!",
@@ -20,9 +17,6 @@ export default {
   jkShort: "Grab more jacks!",
   jkCaught: "Caught!",
   jkMiss: "Two bounces - missed!",
-  jkWin: "All the way to sixies! +{c} coins",
-  jkWinNoPay: "All the way to sixies! (No more coins today.)",
-  jkDone: "You cleared {n} of {m} levels. Clear them all for coins!",
   inv8Ball: "Magic 8-Ball",
   invTip8Ball: "Click to ask it a yes-or-no question and shake it for a spooky answer. Never used up.",
   campItem_magic8Ball: "Magic 8-Ball",

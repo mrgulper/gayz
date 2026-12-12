@@ -1,8 +1,6 @@
 // Souvenir shops (SouvenirShop.js), 2026-12-11.
 export default {
   ssTag: "Souvenirs",
-  ssPrompt: "Press {key:use} to shop for souvenirs from {country}",
-  ssTitle: "Souvenir shop · {country}",
   ssAbout: "A little {thing} from {country}, made right here.",
   ssBuy: "Buy · {n} coins",
   ssBagBtn: "Souvenir Bag ({n})",

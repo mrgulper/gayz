@@ -1,7 +1,5 @@
 // Photo Jigsaw text (CampJigsaw.js, 2026-11-29), merged over es.js.
 export default {
-  jigSign: 'Puzle de Fotos',
-  jigPrompt: 'Pulsa {key:use} para hacer un puzle de fotos',
   jigTitle: 'Puzle de Fotos',
   jigPickPhoto: 'Elige una de tus últimas fotos y un tamaño.',
   jigNoPhotos: 'Haz fotos en el Modo Foto (Pausa > Modo Foto) y tus últimas 6 aparecerán aquí. Mientras tanto, prueba la imagen de práctica.',

@@ -1,9 +1,6 @@
 // Spinning Tops (CampTops.js; MiniTops.js since 2026-12-11) + Flashbang (Flashbang.js), 2026-12-05.
 export default {
-  tpSign: "Spinning Tops",
-  tpPrompt: "Press {key:use} to play Spinning Tops (wins: {n})",
   tpTitle: "Spinning Tops",
-  tpHelp: "Tap to pull the string - stop the marker in the green middle for the most spin. Then tap to Dash at the nearest top. Bumps cost spin, and the slower top loses more. Last top spinning wins!",
   tpRip: "Pull!",
   tpDash: "Dash!",
   tpAgain: "Play again",
@@ -13,8 +10,6 @@ export default {
   tpYou: "You",
   tpBot_whirly: "Whirly",
   tpBot_buzz: "Buzz",
-  tpWin: "Your top spun the longest! +{c} coins",
-  tpWinNoPay: "Your top spun the longest! (No more coins today.)",
   tpLose: "{name}'s top spun the longest. Try again!",
   invFlashbang: "Flashbang",
   campItem_flashbang: "Flashbang",

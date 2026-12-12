@@ -6,7 +6,7 @@
 //
 // Chess and Pinball (the old Camp Arcade) and the Claw Machine moved to the
 // Minigames tab on 2026-12-11 (MiniBoards.js, MiniPinball.js, MiniClaw.js);
-// their spots on the right are empty.
+// the booth shrank from 8 blocks to 4 on 2026-12-12 so no empty spots are left.
 //
 // Owned by BuildCamp (`camp.plaza`), only in Play, built from its own
 // meshes (nothing in the map changes) on the first free wall strip clear
@@ -18,14 +18,14 @@ import { findWallStrip, makeLabel } from './CampTrophies.js'
 import { openNewspaper } from './Newspaper.js'
 import { openLostFound, loadLost } from './LostFound.js'
 
-export const WIDE = 8
+export const WIDE = 4
 const DEEP = 2
 const USE_R = 1.7
 
 // [id, a (along the wall), sign color]
 const STATIONS = [
-  ['news', -3.2, '#fff4c8'],
-  ['lost', -1.6, '#ffd9a8'],
+  ['news', -0.95, '#fff4c8'],
+  ['lost', 0.95, '#ffd9a8'],
 ]
 
 export class CampPlaza {
@@ -56,17 +56,17 @@ export class CampPlaza {
     box(WIDE, 3, 0.2, 0x6a4a2c, 0, 1.5, 0.1)
     for (let i = 0; i < WIDE; i++) box(1, 0.16, DEEP + 0.3, i % 2 ? 0xf2efe6 : 0x2e8a7a, -WIDE / 2 + 0.5 + i, 3.05, DEEP / 2)
     const sign = makeLabel(t('plazaSign'), 512, 44, '#ffe9a8')
-    sign.scale.set(3.4 * B, 0.6 * B, 1)
+    sign.scale.set(3.2 * B, 0.56 * B, 1)
     sign.position.set(0, 3.6 * B, (DEEP + 0.2) * B)
     g.add(sign)
     // Newsstand: a rack with a stack of papers.
-    box(1.2, 1, 0.6, 0x3a5a8a, -3.2, 0.5, 0.6)
-    box(1.0, 0.08, 0.5, 0xf4f0e2, -3.2, 1.04, 0.6)
-    box(1.0, 0.6, 0.06, 0xf4f0e2, -3.2, 1.5, 0.32)
+    box(1.2, 1, 0.6, 0x3a5a8a, -0.95, 0.5, 0.6)
+    box(1.0, 0.08, 0.5, 0xf4f0e2, -0.95, 1.04, 0.6)
+    box(1.0, 0.6, 0.06, 0xf4f0e2, -0.95, 1.5, 0.32)
     // Lost & Found: a wooden crate with a lid.
-    box(1.1, 0.8, 0.8, 0x9a6a3a, -1.6, 0.4, 0.7)
-    box(1.2, 0.1, 0.9, 0x6a4422, -1.6, 0.85, 0.7)
-    box(0.5, 0.2, 0.05, 0xffe08a, -1.6, 0.5, 1.12)
+    box(1.1, 0.8, 0.8, 0x9a6a3a, 0.95, 0.4, 0.7)
+    box(1.2, 0.1, 0.9, 0x6a4422, 0.95, 0.85, 0.7)
+    box(0.5, 0.2, 0.05, 0xffe08a, 0.95, 0.5, 1.12)
     this.stations = STATIONS.map(([id, a, color]) => {
       const lab = makeLabel(t(`plaza_${id}`), 384, 40, color)
       lab.scale.set(1.45 * B, 0.28 * B, 1)

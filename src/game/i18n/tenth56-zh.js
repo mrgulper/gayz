@@ -1,4 +1,4 @@
-// 鸡蛋汤匙赛跑 (PartyEggSpoon.js) + 跷跷板 (CampSeesaw.js), 2026-12-05.
+// 鸡蛋汤匙赛跑 (PartyEggSpoon.js), 2026-12-05.
 export default {
   topBarModeEggSpoonRace: "鸡蛋汤匙赛跑",
   esStart: "鸡蛋汤匙赛跑!把鸡蛋端到终点线。走太快(冲刺)、转弯太急或跳起来,鸡蛋就会晃 —— 晃得太厉害就会掉,你会回到上一条黄线。第一个冲过终点的人获胜!",
@@ -9,17 +9,4 @@ export default {
   esHud: "{n}%",
   esShaky: "晃起来了!",
   esLeader: "领先:{name} {n}%",
-  ssSign: "跷跷板",
-  ssPrompt: "按 {key:use} 玩跷跷板(最高:{n} 格)",
-  ssTitle: "跷跷板",
-  ssHelp: "点击在你这头跳起 —— 你落下时,玩偶就会飞上去。在它落回座位的那一刻落下,它就会一次比一次飞得高。每局跳 10 次。飞过星星线能拿金币!",
-  ssJump: "跳!",
-  ssAgain: "再玩一次",
-  ssBoard: "第 {i}/{n} 跳 · 最高 {b} 格 · 连击 {r} · 星星 {s}",
-  ssGood: "时机真好!x{n}",
-  ssLate: "嘣!",
-  ssEarly: "太早了!",
-  ssStar: "★ {b} 格!",
-  ssDone: "最高一飞:{b} 格。试试飞过星星线!",
-  ssDoneStars: "最高一飞:{b} 格!{n} 颗星,+{c} 金币",
 }

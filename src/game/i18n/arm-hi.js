@@ -1,7 +1,5 @@
 // Arm Wrestling text (CampArmWrestle.js, 2026-12-03; MiniArm.js since 2026-12-11), merged over hi.js.
 export default {
-  awSign: 'पंजा लड़ाई',
-  awPrompt: 'पंजा लड़ाने के लिए {key:use} दबाएँ ({n} जीत)',
   awTitle: 'पंजा लड़ाई',
   awHelp: 'जब सफ़ेद निशान हरे हिस्से में हो तब टैप करें। सुनहरा बीच = ज़्यादा ज़ोर। चूके तो बॉट आपको पीछे धकेल देगा!',
   awTap: 'टैप!',
@@ -18,8 +16,6 @@ export default {
   awTap_perfect: 'बढ़िया!',
   awTap_good: 'ज़ोर!',
   awTap_miss: 'चूके!',
-  awWinCoins: 'आपने {b} को हराया! +{c} सिक्के',
-  awWinFree: 'आपने {b} को फिर हराया! (सिक्के सिर्फ़ दिन की पहली जीत पर।)',
   awUnlock: 'अगला: {b}!',
   awLose: '{b} ने आपको हरा दिया। फिर कोशिश करें!',
 }

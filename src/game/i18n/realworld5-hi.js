@@ -1,8 +1,6 @@
 // स्मृति-चिह्न दुकानें (SouvenirShop.js), 2026-12-11.
 export default {
   ssTag: "स्मृति-चिह्न",
-  ssPrompt: "{country} के स्मृति-चिह्न खरीदने के लिए {key:use} दबाएँ",
-  ssTitle: "स्मृति-चिह्न दुकान · {country}",
   ssAbout: "{country} का एक छोटा {thing}, यहीं बना हुआ।",
   ssBuy: "खरीदें · {n} सिक्के",
   ssBagBtn: "स्मृति-चिह्न थैला ({n})",

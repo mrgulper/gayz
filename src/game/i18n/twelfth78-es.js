@@ -1,9 +1,6 @@
 // Jacks (CampJacks.js; MiniJacks.js since 2026-12-11) y la Bola 8 Mágica (MagicEightBall.js), 2026-12-05.
 export default {
-  jkSign: "Matatenas",
-  jkPrompt: "Pulsa {key:use} para jugar a las matatenas (récord: {n}/{m})",
   jkTitle: "Matatenas",
-  jkHelp: "Bota la pelota, agarra el número justo de matatenas (tócalas o pulsa Espacio) y atrapa la pelota después de un bote, ¡antes del segundo! De a uno, de a dos... hasta de a seis.",
   jkBounce: "¡Bota!",
   jkGrab: "Agarrar",
   jkCatch: "¡Atrapa!",
@@ -20,9 +17,6 @@ export default {
   jkShort: "¡Agarra más!",
   jkCaught: "¡Atrapada!",
   jkMiss: "Dos botes: ¡fallaste!",
-  jkWin: "¡Hasta de a seis! +{c} monedas",
-  jkWinNoPay: "¡Hasta de a seis! (No hay más monedas hoy.)",
-  jkDone: "Superaste {n} de {m} niveles. ¡Supéralos todos para ganar monedas!",
   inv8Ball: "Bola 8 Mágica",
   invTip8Ball: "Haz clic para hacerle una pregunta de sí o no y agítala para una respuesta tenebrosa. Nunca se gasta.",
   campItem_magic8Ball: "Bola 8 Mágica",

@@ -2,6 +2,8 @@
 
 Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest first). Add new notes at the end.
 
+The camp mini games and toy items below (Darts, Air Hockey, Marbles, High Striker, Seesaw, Tire Swing, Plinko...) moved to the Minigames tab on 2026-12-11/12: their `Camp*.js` files and camp text keys are gone. Current rules: `docs/notes/minigames.md`.
+
 ## Idea list 3 (2026-11-01): pinata zombie, snowballs, metal detector, riding, potions, jetpack, speedrun, party modes, dungeons
 - Gaymi's picks: everything from the list except bounce pads (Bounce Block / Jump Pad / Launch Cannon already existed). Gear comes from crafting + rare loot; snowballs winter only (Dec-Feb) + Settings toggle; party modes on servers + bots solo; dungeons in Map 1's land and Open World worlds.
 - **Pinata Zombie**: a 4th shine (`ZOMBIE_SHINES.pinata`, ZombieNames.js; `PINATA_CANDY`/`PINATA_COINS` there too). Kill -> `_pinataLoot` (Candy item, `heal`) + confetti corpse. api `ZOMBIE_SHINE_IDS` now also lists disco + pinata (disco was missing - guests never got the shine credit).

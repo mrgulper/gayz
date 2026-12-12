@@ -1,9 +1,6 @@
 // Peonzas (CampTops.js; MiniTops.js since 2026-12-11) + Granada cegadora (Flashbang.js), 2026-12-05.
 export default {
-  tpSign: "Peonzas",
-  tpPrompt: "Pulsa {key:use} para jugar a las Peonzas (victorias: {n})",
   tpTitle: "Peonzas",
-  tpHelp: "Toca para tirar de la cuerda: para el marcador en el centro verde para girar más. Luego toca para Embestir a la peonza más cercana. Los choques gastan giro, y la más lenta pierde más. ¡Gana la última peonza que siga girando!",
   tpRip: "¡Tira!",
   tpDash: "¡Embiste!",
   tpAgain: "Jugar otra vez",
@@ -13,8 +10,6 @@ export default {
   tpYou: "Tú",
   tpBot_whirly: "Remolino",
   tpBot_buzz: "Zumbido",
-  tpWin: "¡Tu peonza giró más que nadie! +{c} monedas",
-  tpWinNoPay: "¡Tu peonza giró más que nadie! (No hay más monedas hoy.)",
   tpLose: "La peonza de {name} giró más tiempo. ¡Inténtalo otra vez!",
   invFlashbang: "Granada cegadora",
   campItem_flashbang: "Granada cegadora",
