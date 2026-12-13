@@ -87,6 +87,8 @@ export default {
   doubleTapSprintInfoText: "在手机和平板上：快速点两下移动摇杆并按住，松手前一直奔跑。",
   gyroAimLabel: "陀螺仪瞄准（手机）",
   gyroAimInfoText: "在手机和平板上：转动或倾斜设备也会转动视角，和拖动一起用。iPhone 会先请求权限。",
+  aimAssistLabel: "辅助瞄准（手机和手柄）",
+  aimAssistInfoText: "用手机或手柄时（鼠标不会）：你移动、转视角或开枪时，视角会轻轻转向准星附近的僵尸，准星在僵尸身上时转得稍慢。0% 为关闭。对其他玩家不起作用。",
   // HUD (ideas 25-38, HudSettings.js)
   hudScaleLabel: "界面大小",
   hudScaleInfoText: "让血条、弹药、快捷栏、角落地图、聊天和其他游戏信息变大或变小。",
@@ -262,6 +264,8 @@ export default {
   hideClanInfoText: "查看你资料的玩家看不到你在哪个公会。你仍然计入公会的排行榜。",
   hideCurrencyLabel: "隐藏我的金币",
   hideCurrencyInfoText: "模糊主页顶部的金币、宝石和其他货币(点一下可偷看),游戏里的金币显示为 •••,并在公开资料中隐藏你每局的金币。",
+  streamerModeLabel: "主播模式",
+  streamerModeInfoText: "适合直播或录视频：其他玩家的名字显示为 \"Survivor\" 加一个数字，你的玩家 ID、账号、邀请链接和房间码会被模糊（点一下可偷看）。只改变你自己的屏幕。",
   serverAccessLabel: "谁能加入我的服务器",
   serverAccessInfoText: "用于你当房主的游戏。任何人:显示在服务器列表中。仅限链接:不在列表中,只有拿到你邀请链接的人能加入。无人:锁定,新玩家无法进入。",
   serverAccessOpt_anyone: "任何人",

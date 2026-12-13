@@ -1153,3 +1153,51 @@ test('Phone Buzz: hidden on computers, buzzes on phones, turns off', async ({ pa
   expect(r.off).toEqual([])
   expect(r.saved).toBe(false)
 })
+
+// 2026-12-13: Streamer Mode. Other players' names become "Survivor" + a
+// number in chat (yours stays), Player IDs blur until tapped, and turning
+// it off brings the real names back.
+test('Streamer Mode hides other players\' names and blurs codes', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  // Sets fake chat lines and the setting (the offline test page can empty
+  // the chat once on its own, so this repeats until the lines show).
+  const show = (on, want) => expect.poll(() => page.evaluate(({ on, want }) => {
+    const g = window.__game
+    const chat = document.getElementById('chat-messages')
+    if (want.test(chat?.textContent || '')) return true
+    g._lastChatMsgs = [
+      { nickname: 'BobTheStreamSniper', uid: 'u1', text: 'add me #ABC123' },
+      { nickname: g.settings.nickname, uid: 'me', text: 'hello' },
+    ]
+    const box = document.getElementById('ms-streamer-mode')
+    box.checked = on
+    box.dispatchEvent(new Event('change'))
+    return false
+  }, { on, want }), { timeout: 15000 }).toBe(true)
+  await show(true, /Survivor \d{4}/)
+  const on = await page.evaluate(() => {
+    const g = window.__game
+    const chat = document.getElementById('chat-messages')
+    const link = chat.querySelector('.chat-message-id-link')
+    const blurred = getComputedStyle(link).filter
+    link.click()
+    return {
+      cls: document.documentElement.classList.contains('streamer-mode'),
+      hidden: !chat.textContent.includes('BobTheStreamSniper'),
+      mine: chat.textContent.includes(g.settings.nickname),
+      blurred,
+      peek: link.classList.contains('streamer-peek'),
+      tag: getComputedStyle(document.getElementById('menu-player-tag')).filter,
+      saved: g.settings.streamerMode,
+    }
+  })
+  expect(on.cls).toBe(true)
+  expect(on.hidden).toBe(true)
+  expect(on.mine).toBe(true)
+  expect(on.blurred).toContain('blur')
+  expect(on.peek).toBe(true)
+  expect(on.tag).toContain('blur')
+  expect(on.saved).toBe(true)
+  await show(false, /BobTheStreamSniper/)
+  expect(await page.evaluate(() => document.documentElement.classList.contains('streamer-mode'))).toBe(false)
+})

@@ -87,6 +87,8 @@ export default {
   doubleTapSprintInfoText: "On phones and tablets: tap the move stick twice quickly and keep holding to run until you let go.",
   gyroAimLabel: "Gyro Aim (Phones)",
   gyroAimInfoText: "On phones and tablets: turning or tilting the device turns the view too, on top of dragging. iPhones ask for permission first.",
+  aimAssistLabel: "Aim Assist (Phones & Controllers)",
+  aimAssistInfoText: "With a phone or a controller (never the mouse): your view gently turns toward a zombie near the crosshair while you move, look or shoot, and turns a little slower right over it. 0% turns it off. Not used against other players.",
   // HUD (ideas 25-38, HudSettings.js)
   hudScaleLabel: "HUD Size",
   hudScaleInfoText: "Makes the health bar, ammo, hotbar, corner map, chat and the other game info bigger or smaller.",
@@ -262,6 +264,8 @@ export default {
   hideClanInfoText: "Other players looking at your profile won't see which clan you're in. You still count for your clan's boards.",
   hideCurrencyLabel: "Hide My Coins",
   hideCurrencyInfoText: "Blurs your coins, gems and other money at the top of the homepage (tap them to peek), shows ••• for coins in games, and hides the coins from your runs on your public profile.",
+  streamerModeLabel: "Streamer Mode",
+  streamerModeInfoText: "For playing on a stream or video: other players' names show as \"Survivor\" and a number, and your Player ID, account, invite links and room codes are blurred (tap one to peek). Only your screen changes.",
   serverAccessLabel: "Who Can Join My Server",
   serverAccessInfoText: "For games you host. Anyone: listed in Servers. Link Only: hidden from the list, only people with your invite link can join. Nobody: locked, no one new can get in.",
   serverAccessOpt_anyone: "Anyone",

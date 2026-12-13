@@ -87,6 +87,8 @@ export default {
   doubleTapSprintInfoText: "En móviles y tabletas: toca el stick de movimiento dos veces rápido y mantén para correr hasta que sueltes.",
   gyroAimLabel: "Apuntar con giroscopio (móviles)",
   gyroAimInfoText: "En móviles y tabletas: girar o inclinar el dispositivo también gira la vista, además de arrastrar. Los iPhone piden permiso primero.",
+  aimAssistLabel: "Asistencia de apuntado (móviles y mandos)",
+  aimAssistInfoText: "Con móvil o mando (nunca con ratón): tu vista gira suavemente hacia un zombi cerca de la mira mientras te mueves, miras o disparas, y gira un poco más lento justo encima. 0% la apaga. No se usa contra otros jugadores.",
   // HUD (ideas 25-38, HudSettings.js)
   hudScaleLabel: "Tamaño del HUD",
   hudScaleInfoText: "Hace más grande o más pequeña la barra de vida, la munición, la barra rápida, el mapa de la esquina, el chat y el resto de la información del juego.",
@@ -262,6 +264,8 @@ export default {
   hideClanInfoText: "Quien mire tu perfil no verá en qué clan estás. Sigues contando para las tablas de tu clan.",
   hideCurrencyLabel: "Ocultar mis monedas",
   hideCurrencyInfoText: "Difumina tus monedas, gemas y demás dinero arriba en la página de inicio (tócalas para verlas), muestra ••• en las monedas de las partidas y oculta las monedas de tus partidas en tu perfil público.",
+  streamerModeLabel: "Modo streamer",
+  streamerModeInfoText: "Para jugar en directo o en vídeo: los nombres de otros jugadores salen como \"Survivor\" y un número, y tu ID de jugador, cuenta, enlaces de invitación y códigos de sala se difuminan (tócalos para verlos). Solo cambia tu pantalla.",
   serverAccessLabel: "Quién puede unirse a mi servidor",
   serverAccessInfoText: "Para las partidas que creas. Cualquiera: aparece en Servidores. Solo con enlace: no sale en la lista, solo entra quien tenga tu enlace de invitación. Nadie: cerrado, no puede entrar nadie nuevo.",
   serverAccessOpt_anyone: "Cualquiera",

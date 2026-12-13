@@ -12,6 +12,7 @@
 import { t } from './i18n.js'
 import { saveSettings } from './Game.js'
 import { sessionText } from './Wellbeing.js'
+import { streamerName } from './SocialSettings.js'
 
 // Kill feed: lines shown at once, and how long each stays.
 const FEED_MAX = 5
@@ -233,7 +234,7 @@ function kills(s, set) {
     }
     const n = Math.min(3, p.kills - p.kfSeen)
     p.kfSeen = p.kills
-    for (let i = 0; i < n; i++) feedLine(t('killFeedOther', { name: p.nick || 'Survivor' }), false)
+    for (let i = 0; i < n; i++) feedLine(t('killFeedOther', { name: streamerName(set, p.nick || 'Survivor') }), false)
   }
 }
 

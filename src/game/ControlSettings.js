@@ -193,6 +193,7 @@ function updatePad(bm, dt) {
     const on = pressed(gp, i)
     if (on && !pad.down.has(i)) {
       pad.down.add(i)
+      bm._assistInputAt = performance.now()
       onPress(bm, i)
     } else if (!on && pad.down.has(i)) {
       pad.down.delete(i)
@@ -207,7 +208,10 @@ function updatePad(bm, dt) {
   const dz = Math.max(0, Math.min(0.9, (Number.isFinite(dzRaw) ? dzRaw : 15) / 100))
   // Left stick: walk (pushed up = forward).
   const mv = applyDeadzone(gp.axes[0] || 0, gp.axes[1] || 0, dz)
-  if (mv.m > 0) bm._padMove = { x: mv.x, y: -mv.y, run: pad.run }
+  if (mv.m > 0) {
+    bm._padMove = { x: mv.x, y: -mv.y, run: pad.run }
+    bm._assistInputAt = performance.now()
+  }
   else {
     bm._padMove = null
     pad.run = false
@@ -215,8 +219,10 @@ function updatePad(bm, dt) {
   // Right stick: look, on a curve so small pushes aim finely.
   const lk = applyDeadzone(gp.axes[2] || 0, gp.axes[3] || 0, dz)
   if (lk.m > 0) {
+    // Aim Assist (AimAssist.js) sees you looking, and slows the turn near a zombie.
+    bm._assistInputAt = bm._assistLookAt = performance.now()
     const curve = lk.m // direction (x, y) times m again: m * m overall
-    const rate = PAD_LOOK * ((set.sensitivity ?? 100) / 100) * (bm.tryMode.aimLookScale?.() ?? 1) * dt
+    const rate = PAD_LOOK * ((set.sensitivity ?? 100) / 100) * (bm.tryMode.aimLookScale?.() ?? 1) * (bm._assistFriction ?? 1) * dt
     bm._yaw -= lk.x * curve * rate
     bm._pitch = clampPitch(bm._pitch - lk.y * curve * rate * (set.invertY ? -1 : 1))
   }
