@@ -22,6 +22,7 @@ import { checkFriendChallenges } from './FriendMail.js'
 import * as CloudSync from './CloudSync.js'
 import { rewardMult } from './LiveConfig.js'
 import { setNavBadge } from './NavBadges.js'
+import { updateInventoryNewDot } from './InventoryNew.js'
 import { refreshHomeUnlocks } from './HomeUnlocks.js'
 import { addClanXp, levelFromXp, levelUpCoins, xpForGame } from './Xp.js'
 import { addSeasonXp, seasonReadyCount, renderSeasonPass, settleOldSeason } from './SeasonPass.js'
@@ -850,6 +851,7 @@ export function _updateBestStatsDisplay(game) {
   game._updateWhatsNewDot()
   game._updateUpgradesDot()
   game._updateAchievementsDot()
+  updateInventoryNewDot(game)
   game._updateQuestsDot()
   game._checkFriendAcceptedNotifications()
   game._checkKillMilestones()

@@ -30,6 +30,7 @@ import { myGunSkin, paintGun } from './GunSkins.js'
 import { fitCommerceTabs } from './CommerceTabs.js'
 import * as Auctions from './AuctionHouse.js'
 import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
+import { endInventoryVisit, newTag, startInventoryVisit } from './InventoryNew.js'
 
 // Inventory - homepage placeholder only for now, no functionality yet
 // (distinct from the in-game Tab inventory - #inventory-panel - which
@@ -45,6 +46,7 @@ export function _openMenuInventoryPanel(game) {
   if (game.inventoryTabCrates) game.inventoryTabCrates.textContent = t('inventoryCratesTitle')
   if (game.inventoryTabWeapons) game.inventoryTabWeapons.textContent = t('inventoryWeaponsTitle')
   game._renderCrateTiers()
+  startInventoryVisit(game)
   if (game.invSkinSearch) {
     game.invSkinSearch.value = ''
     game.invSkinSearch.placeholder = t('inventorySkinSearch')
@@ -455,6 +457,7 @@ export function _renderInventorySkins(game) {
     return `<button type="button" class="${classes.join(' ')}" data-inventory-skin="${skin.id}" style="--rarity: ${rarity.color}" title="${_escapeHtml(`${skin.name} - ${t(rarity.key)}`)}">`
       + (locked ? LOCK_ICON : '')
       + `<span class="inv-skin-card-name">${_escapeHtml(skin.name)}</span>`
+      + newTag(game, 's', skin.id, _escapeHtml(t('invNewTag')))
       + '<img class="inv-skin-card-img" alt="" draggable="false" />'
       + `<span class="inv-skin-card-count">${_safeStatNumber(skin.owned)}</span>`
       + '</button>'
@@ -691,6 +694,7 @@ export async function _equipInventorySkin(game, id) {
 export function _closeMenuInventoryPanel(game) {
   if (game.menuInventoryPanel) game.menuInventoryPanel.style.display = 'none'
   game._closeInspectDialog()
+  endInventoryVisit(game)
 }
 
 // Crate tier cards - there are two copies in the DOM (Inventory's Crates
@@ -892,7 +896,7 @@ export function _renderInventoryWeapons(game, { draw = false } = {}) {
     return `<div class="inv-skin-card inv-weapon-card${soon ? ' inv-weapon-soon' : ''}${locked ? ' locked' : ''}" ${soon ? 'aria-disabled="true"' : `data-weapon-card="${w.id}"`} style="--rarity: ${rarity.color}" title="${_escapeHtml(`${name} - ${soon ? tag : t('skinDefault')}`)}">`
       + (locked ? LOCK_ICON : '')
       + `<span class="inv-skin-card-name">${_escapeHtml(name)}</span>`
-      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(tag)}</span>` : '')
+      + (soon ? `<span class="weapon-soon-tag">${_escapeHtml(tag)}</span>` : newTag(game, 'w', w.id, _escapeHtml(t('invNewTag'))))
       + picture
       + `<span class="inv-weapon-card-skin">${_escapeHtml(t('skinDefault'))}</span>`
       + '<span class="inv-skin-card-count">1</span>'

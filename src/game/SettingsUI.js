@@ -17,7 +17,8 @@ import { ACHIEVEMENTS } from './Achievements.js'
 import { audioEngine } from './Audio.js'
 import { CHANGELOG_LAST_VIEWED_KEY, LAST_LOCAL_CHANGE_KEY, NAV_ID_RENAMES, CRATES_COMING_SOON, CRATE_TIERS, INVENTORY_SKINS, NICKNAME_FONT_STACKS, RANDOM_NICKNAME_ADJECTIVES, RANDOM_NICKNAME_NOUNS, SETTINGS_CODE_KEYS, SKIN_DESIGNER_ORIGIN, SUPPORTED_LANGUAGE_CODES, _escapeHtml, _safeStatNumber, defaultSettings, saveSettings } from './Game.js'
 import { DEVICE_ONLY_KEYS } from './CloudMerge.js'
-import { ACTIONS, getAllBindings, getKeyFor, keyLabel, resetBindings, setAllBindings, setBinding } from './Keybinds.js'
+import { markWeaponsSeen } from './InventoryNew.js'
+import { ACTIONS, getAllBindings, getKeyFor, keyName as keyLabel, resetBindings, setAllBindings, setBinding } from './Keybinds.js'
 import { LANGUAGES, loadLanguage, setLanguage, t } from './i18n.js'
 import { salePrice } from './LiveConfig.js'
 import { bindHoverMenus } from './HoverMenus.js'
@@ -297,7 +298,10 @@ export function _bindSettings(game) {
       }
       // The weapon pictures are only drawn once the Weapons tab is
       // actually looked at - never in the click that opens Inventory.
-      if (tab.dataset.inventoryPage === 'weapons') game._renderInventoryWeapons({ draw: true })
+      if (tab.dataset.inventoryPage === 'weapons') {
+        game._renderInventoryWeapons({ draw: true })
+        markWeaponsSeen(game)
+      }
     })
   }
 

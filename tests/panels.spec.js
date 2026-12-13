@@ -2247,3 +2247,46 @@ test('Undo last buy gives the money back and takes the item away', async ({ page
   })
   expect(r).toEqual({ bought: true, spent: true, pill: true, btn: expect.stringMatching(/\(\d+\)/), gone: true, money: true, settingsBack: true, pillAfter: true, refused: true, expired: true })
 })
+
+// "NEW" sparkle (InventoryNew.js, 2026-12-13): a skin you just got has a
+// NEW tag in Inventory and a number on the Inventory button, until you
+// look. Things owned before the feature never count as new.
+test('Inventory: NEW tag and button number on unseen skins, gone once seen', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const dot = document.getElementById('inventory-new-dot')
+    const tags = () => [...document.querySelectorAll('#menu-inventory-panel .inv-new-tag')].map((el) => el.closest('[data-inventory-skin], [data-weapon-card]')?.dataset.inventorySkin)
+    const out = {}
+    g._openMenuInventoryPanel()
+    await wait(100)
+    out.firstTags = tags().length
+    g._closeMenuInventoryPanel()
+    out.dotBefore = dot.style.display === 'none'
+    // A new skin arrives.
+    const skinId = 'lilac'
+    out.ownedBefore = Number(g.charSkins?.[skinId]) || 0
+    g._addSkinToInventory(skinId)
+    g._closeMenuInventoryPanel()
+    out.skinId = skinId
+    out.dotCount = dot.style.display !== 'none' ? dot.textContent : ''
+    g._openMenuInventoryPanel()
+    await wait(100)
+    out.tagged = tags()
+    out.dotAfterOpen = dot.style.display === 'none'
+    g._closeMenuInventoryPanel()
+    g._openMenuInventoryPanel()
+    await wait(100)
+    out.tagsLater = tags().length
+    g._closeMenuInventoryPanel()
+    return out
+  })
+  expect(r.ownedBefore).toBe(0)
+  expect(r.firstTags).toBe(0)
+  expect(r.dotBefore).toBe(true)
+  expect(r.dotCount).toBe('1')
+  expect(r.tagged).toEqual([r.skinId])
+  expect(r.dotAfterOpen).toBe(true)
+  expect(r.tagsLater).toBe(0)
+})

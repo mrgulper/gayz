@@ -178,7 +178,7 @@ html.ui-theme-old #menu#menu :is(#menu-currency-bar, #homepage-clock) * {
 /* Number badges on the right column: the words colour with the button
    colour for the number, so they still read (Old's plates are turned pink
    by a filter, so its badges stay as they were). */
-html.ui-theme-clean #menu#menu #menu-nav-buttons .nav-badge-dot:is(#upgrades-dot, #friends-request-dot, #quests-new-dot, #store-new-dot, #quests-claim-dot, #achievements-new-dot, #friends-accepted-dot) {
+html.ui-theme-clean #menu#menu #menu-nav-buttons .nav-badge-dot:is(#upgrades-dot, #friends-request-dot, #quests-new-dot, #store-new-dot, #quests-claim-dot, #achievements-new-dot, #friends-accepted-dot, #inventory-new-dot) {
   background: var(--gayz-accent-fg);
   color: var(--gayz-accent) !important;
   border-color: var(--gayz-accent);

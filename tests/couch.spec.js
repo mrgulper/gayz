@@ -1149,3 +1149,45 @@ test('couch co-op: keyboard Player 2 joins, walks, turns, picks slots and shoots
     turned: true, slot3: true, slot1: true, shot: true, menuOpens: true, menuCloses: true, againKeys: true,
   })
 })
+
+// Controller button icons (2026-12-13): once a controller is used, key
+// hints name its buttons (here: Q -> D-pad down for Drop); a real key press switches them back to keyboard keys.
+test('controller button icons replace key names in hints, keyboard switches back', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    const pad = { index: 0, id: 'Xbox Wireless Controller', connected: true, mapping: 'standard', axes: [0, 0, 0, 0], buttons }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true })
+    await g._enterBuildMode({ map: 'map3' })
+    const b = g.buildMode
+    b.update(0.016)
+    b.survival.start({ fromMenu: true })
+    const s = b.survival
+    if (s._picking) s._pickWeapon('rifle')
+    const step = (n = 1) => { for (let i = 0; i < n; i++) b.update(0.05) }
+    step(4)
+    const hint = () => {
+      s.inv.show(true)
+      const txt = document.querySelector('.inv-hint')?.textContent || ''
+      s.inv.show(false)
+      return txt
+    }
+    out.keyboard = hint()
+    // Press and let go of A (jump).
+    buttons[0].pressed = true; buttons[0].value = 1
+    step(2)
+    buttons[0].pressed = false; buttons[0].value = 0
+    step(2)
+    out.xbox = hint()
+    // A real key press: back to keys.
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyK', key: 'k' }))
+    out.back = hint()
+    return out
+  })
+  expect(r.keyboard).toContain('Q')
+  expect(r.xbox).toContain('D-pad ↓')
+  expect(r.xbox).not.toMatch(/\bQ\b/)
+  expect(r.back).toContain('Q')
+})

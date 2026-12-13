@@ -234,6 +234,7 @@ export default {
   inspectHint: '拖动旋转 - 滚动缩放',
   inventorySkinSearch: '搜索...',
   skinNoMatch: '没有匹配的皮肤。',
+  invNewTag: '新',
   marketListBtn: "上架",
   marketCantTrade: "这个皮肤不能出售或上架到市场——只有从市场或商店获得的皮肤才可以。",
   marketSellBtn: "出售",

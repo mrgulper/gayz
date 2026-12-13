@@ -1207,3 +1207,10 @@ html.ui-theme-clean #menu :is(#buy-undo, #game-recap) {
 html.ui-theme-clean #menu :is(#buy-undo-btn, #game-recap-ok) { background: transparent; }
 html.ui-theme-clean #menu #game-recap-title { font-family: var(--clean-font); font-weight: 600; }
 html.ui-theme-clean #menu #game-recap-list > div { border-color: var(--clean-line); }
+
+/* Inventory "NEW" sparkle tag: the theme's own colours. */
+html.ui-theme-clean .inv-skin-card .inv-new-tag {
+  background: var(--clean-fg);
+  color: var(--clean-bg) !important;
+  box-shadow: 0 0 8px rgba(var(--clean-fg-rgb), 0.45);
+}
