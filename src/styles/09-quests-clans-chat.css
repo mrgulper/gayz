@@ -1192,6 +1192,26 @@ html.ui-theme-old #settings-panel h2 {
 @keyframes hub-search-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--ui-gold-bright, #f5d76e); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .hub-search-flash { animation: none; } }
 
+/* Favorites + Recently played (HubFavorites.js): two short chip rows under
+   the search box (inside #hub-content's fixed height, so the panel never
+   resizes), and a star in each card's top-right corner. */
+#hub-quick { display: flex; flex-direction: column; gap: 6px; flex: 0 0 auto; margin-top: -10px; }
+.hub-quick-row { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.hub-quick-label { flex: 0 0 auto; font-size: 12px; font-weight: 700; opacity: 0.75; white-space: nowrap; }
+.hub-quick-list { display: flex; gap: 6px; overflow-x: auto; min-width: 0; scrollbar-width: thin; padding-bottom: 2px; }
+.hub-quick-chip { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.hub-quick-chip img { width: 18px; height: 18px; border-radius: 4px; object-fit: cover; }
+.hub-quick-emoji { font-size: 14px; line-height: 1; }
+#hub-content .class-btn:has(> .hub-fav-star) { position: relative; }
+.hub-fav-star {
+  position: absolute; top: 2px; right: 4px;
+  min-width: 26px; min-height: 26px; display: flex; align-items: center; justify-content: center;
+  font-size: 17px; line-height: 1; color: currentColor; opacity: 0.45; cursor: pointer;
+  text-transform: none;
+}
+.hub-fav-star:hover { opacity: 0.9; }
+.hub-fav-star.on { color: var(--ui-gold-bright, #f5d76e); opacity: 1; }
+
 /* Achievements panel mode tabs (Zombie Survival/Deathmatch) - same
    reasoning as .hub-tabs above, own class so it doesn't get swept into
    another tab-strip's handler. */

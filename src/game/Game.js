@@ -163,6 +163,7 @@ import { renderBottles } from './SocialNotes.js'
 import * as SettingsUI from './SettingsUI.js'
 import { initMiniGames } from './MiniGames.js'
 import { initHubSearch } from './HubSearch.js'
+import { initHubFavorites } from './HubFavorites.js'
 import { detectGraphicsLevel } from './GraphicsLevels.js'
 import * as ServerBrowser from './ServerBrowser.js'
 import { MARKET_PRICES } from './MarketSkins.js'
@@ -1172,6 +1173,7 @@ export class Game {
     this._bindSettings()
     initMiniGames(this)
     initHubSearch(this)
+    initHubFavorites(this)
     this._bindGraphicsSettings()
     this._bindGeneralSettings()
     this._bindDifficulty()

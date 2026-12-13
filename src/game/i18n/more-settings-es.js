@@ -73,6 +73,8 @@ export default {
   controllerSupportInfoText: "Juega con un mando de Xbox o PlayStation. Stick izquierdo camina, stick derecho mira, RT dispara, LT apunta, A salta, B se agacha, X recarga, Y usa, LB/RB cambian de arma, pulsar el stick izquierdo corre, pulsar el derecho cambia la cámara, cruceta: mapa, soltar, gesto, tienda. Start pausa, Back/Select abre el inventario.",
   controllerVibrationLabel: "Vibración del mando",
   controllerVibrationInfoText: "El mando vibra un poco al disparar y más fuerte cuando te hieren (si tu mando y navegador lo permiten).",
+  phoneVibrationLabel: "Vibración del móvil",
+  phoneVibrationInfoText: "Tu móvil vibra un poco cuando aciertas, más al eliminar, y cuando te hieren (móviles Android; los iPhone no pueden vibrar desde una web).",
   stickDeadzoneLabel: "Zona muerta del stick",
   stickDeadzoneInfoText: "Cuánto debe moverse un stick del mando antes de contar. Súbela si la vista se mueve sola; bájala para apuntar con más precisión.",
   leftHandedMobileLabel: "Diseño para zurdos (móviles)",

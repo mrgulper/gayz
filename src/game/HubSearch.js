@@ -20,20 +20,21 @@ const SURPRISE_PAGES = ['survival', 'worldmap', 'parkour', 'deathmatch']
 
 const fold = (s) => String(s || '').normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 
-function pageOf(btn) {
+export function pageOf(btn) {
   return btn.closest('.hub-tab-page')?.id?.replace('hub-page-', '') || ''
 }
 
-// The name shown on a button: the first label span outside the icon.
-function labelOf(btn) {
+// The name shown on a button: the first label span outside the icon (and
+// not the favorite star, HubFavorites.js).
+export function labelOf(btn) {
   for (const s of btn.querySelectorAll('span')) {
-    if (!s.closest('.class-icon-badge') && s.textContent.trim()) return s.textContent.trim()
+    if (!s.closest('.class-icon-badge') && !s.classList.contains('hub-fav-star') && s.textContent.trim()) return s.textContent.trim()
   }
   return btn.textContent.trim()
 }
 
 // Hidden by the game (locked, not unlocked yet...) - leave those out.
-function usable(btn) {
+export function usable(btn) {
   if (btn.disabled || btn.hidden || btn.style.display === 'none') return false
   const page = btn.closest('.hub-tab-page')
   for (let el = btn.parentElement; el && el !== page; el = el.parentElement) {

@@ -73,6 +73,8 @@ export default {
   controllerSupportInfoText: "Play with an Xbox or PlayStation controller. Left stick walks, right stick looks, RT shoots, LT aims, A jumps, B crouches, X reloads, Y uses, LB/RB switch weapon, left stick click runs, right stick click changes camera, D-pad: map, drop, emote, shop. Start pauses, Back/Select opens the inventory.",
   controllerVibrationLabel: "Controller Vibration",
   controllerVibrationInfoText: "The controller shakes a little when you shoot and harder when you get hurt (if your controller and browser support it).",
+  phoneVibrationLabel: "Phone Buzz",
+  phoneVibrationInfoText: "Your phone buzzes a little when your shot lands, more on a kill, and when you get hurt (Android phones; iPhones can't buzz from a web page).",
   stickDeadzoneLabel: "Stick Deadzone",
   stickDeadzoneInfoText: "How far a controller stick must move before it counts. Raise it if you drift or turn on your own; lower it for finer aim.",
   leftHandedMobileLabel: "Left-Handed Layout (Phones)",

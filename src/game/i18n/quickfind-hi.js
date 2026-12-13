@@ -4,4 +4,8 @@ export default {
   hubSearchNone: "\"{q}\" नाम का कुछ नहीं मिला - कोई दूसरा शब्द आज़माएँ।",
   homeSurprise: "सरप्राइज़ करो",
   homeSurpriseHint: "कोई भी रैंडम गेम मोड शुरू करता है",
+  hubFavLabel: "पसंदीदा",
+  hubRecentLabel: "हाल में खेले",
+  hubFavStar: "स्टार करें: पसंदीदा में जोड़ें",
+  hubFavUnstar: "स्टार हटाएँ: पसंदीदा से निकालें",
 }

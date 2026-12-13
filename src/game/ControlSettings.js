@@ -233,6 +233,27 @@ export function padRumble(bm, strength, ms) {
   } catch { /* this controller can't rumble */ }
 }
 
+// Phone Buzz (2026-12-13): a tiny buzz when my shot lands, a bigger one
+// on a kill, and one when I get hurt. Phones only: Android browsers can
+// buzz; iPhones (Safari) can't, so the setting row hides there and on
+// computers (phoneBuzzWorks). Hits are spaced out so a fast gun doesn't
+// buzz non-stop.
+const BUZZ = { hit: [12, 90], kill: [35, 0], hurt: [60, 250] }
+const buzzLast = {}
+export function phoneBuzzWorks() {
+  try {
+    return typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function' && !!window.matchMedia?.('(pointer: coarse)').matches
+  } catch { return false }
+}
+export function phoneBuzz(game, kind) {
+  const b = BUZZ[kind]
+  if (!b || game?.settings?.phoneVibration === false || document.hidden || !phoneBuzzWorks()) return
+  const now = performance.now()
+  if (b[1] && now - (buzzLast[kind] || -1e9) < b[1]) return
+  buzzLast[kind] = now
+  try { navigator.vibrate(b[0]) } catch { /* this phone can't buzz */ }
+}
+
 export function padConnected() {
   return !!findPad()
 }
