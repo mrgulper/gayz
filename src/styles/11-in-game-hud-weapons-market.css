@@ -1485,6 +1485,26 @@ html[data-colorblind="blueyellow"] #build-play-health-fill { background: linear-
 html[data-colorblind="blueyellow"] #build-play-hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(204, 121, 167, 0.6)); }
 body.reduce-flashing #build-play-hurt.show { animation-duration: 0.9s; }
 body.reduce-flashing #build-play-hurt { background: radial-gradient(ellipse at center, transparent 55%, rgba(200, 0, 0, 0.22)); }
+/* Hit direction (HitDirection.js): a red curved mark near the screen edge
+   on the side the hit came from. --a: 0 = ahead (top), clockwise. vmin so
+   it sits the same on tall phones and wide screens. */
+#build-play-hitdir { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hitdir-mark {
+  --hitdir: rgba(235, 25, 25, 0.95);
+  position: absolute; left: 50%; top: 50%;
+  width: 28vmin; height: 8vmin;
+  margin: -4vmin 0 0 -14vmin;
+  border-top: 2.2vmin solid var(--hitdir);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  filter: drop-shadow(0 0 0.35vmin rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1.4vmin var(--hitdir));
+  transform: rotate(var(--a)) translateY(-34vmin);
+  animation: hitdir-fade 1.05s ease-out forwards;
+}
+@keyframes hitdir-fade { 0% { opacity: 0; } 8% { opacity: 1; } 55% { opacity: 0.9; } 100% { opacity: 0; } }
+html[data-colorblind="redgreen"] .hitdir-mark { --hitdir: rgba(230, 159, 0, 0.95); }
+html[data-colorblind="blueyellow"] .hitdir-mark { --hitdir: rgba(204, 121, 167, 0.95); }
+body.reduce-flashing .hitdir-mark { animation-name: hitdir-fade-soft; filter: drop-shadow(0 0 0.35vmin rgba(0, 0, 0, 0.85)); }
+@keyframes hitdir-fade-soft { 0% { opacity: 0; } 20% { opacity: 0.7; } 100% { opacity: 0; } }
 body.reduce-flashing #build-try-crosshair.hit,
 body.reduce-flashing #build-try-crosshair.hit::before,
 body.reduce-flashing #build-try-crosshair.hit::after { animation: none; }

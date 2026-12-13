@@ -294,7 +294,7 @@ export class DragonBoss {
       f.mesh.rotation.y += dt * 6
       const hit = !s.dead && Math.hypot(f.p.x - me.x, f.p.z - me.z) < FIRE_HIT && f.p.y > me.y - 0.3 && f.p.y < me.y + 2.2
       const solid = s._solid(Math.floor(f.p.x), Math.floor(f.p.y), Math.floor(f.p.z))
-      if (hit) s._hurtPlayer(FIRE_DMG)
+      if (hit) s._hurtPlayer(FIRE_DMG, f.p)
       if (hit || solid) {
         f.left = 0
         s._fx?.confetti?.(f.p.x * B, f.p.y * B, f.p.z * B)

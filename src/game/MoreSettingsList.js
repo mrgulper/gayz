@@ -50,6 +50,8 @@ export const MORE_SETTINGS = [
   { key: 'minimapRotate', type: 'select', def: 'north', opts: ['north', 'turn'], page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'killFeed', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'hitMarker', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
+  // Red mark at the screen edge toward whatever hurt you (HitDirection.js).
+  { key: 'hitDirection', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'lowAmmoWarning', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'showPing', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'hudClock', type: 'select', def: 'off', opts: ['off', 'real', 'game'], page: 'gameplay', before: 'settings-section-gameplay' },

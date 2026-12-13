@@ -105,6 +105,8 @@ export default {
   killFeedInfoText: "Short lines under the corner map when you or another player on your server takes down a zombie.",
   hitMarkerLabel: "Hit Marker",
   hitMarkerInfoText: "A small X flashes at the crosshair when your shot hits (gold for a headshot, red for a kill). The hit sound plays either way.",
+  hitDirectionLabel: "Hit Direction",
+  hitDirectionInfoText: "A red curved mark flashes near the edge of the screen on the side something hurt you from, so you know which way to turn.",
   lowAmmoWarningLabel: "Low-Ammo Warning",
   lowAmmoWarningInfoText: "Your ammo count turns red and says \"Low ammo\" when a quarter of the magazine or less is left.",
   showPingLabel: "Show Ping on Servers",

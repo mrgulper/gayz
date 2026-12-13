@@ -3061,3 +3061,50 @@ test('Dual Pistols: Second Scrapper gives a pistol per hand', async ({ page }) =
   expect(r.saved, JSON.stringify(r)).toBe(true)
   expect(r.cleared, JSON.stringify(r)).toBe(false)
 })
+
+// Hit direction (HitDirection.js, 2026-12-13): a hit from a spot puts a
+// red mark at the screen edge on that side; the setting turns it off.
+test('a hit shows a red mark on the side it came from', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => {
+    const g = window.__game
+    g.settings.selectedGameMode = 'classic'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    s._campSafe = () => false
+    if (s.skills) s.skills.blocksHit = () => false
+    s.bm.specials.shielded = () => false
+    const p = s.bm.tryMode.pos
+    const d = s.bm.camera.getWorldDirection(new p.constructor())
+    const len = Math.hypot(d.x, d.z)
+    const fx = d.x / len, fz = d.z / len
+    const box = document.getElementById('build-play-hitdir')
+    const hit = (x, z) => {
+      s.health = 100
+      s._lastHitDir = null
+      s._hurtPlayer(1, { x: p.x + x * 5, z: p.z + z * 5 })
+      return s._lastHitDir
+    }
+    const out = {}
+    out.ahead = Math.abs(hit(fx, fz)) < 0.05
+    out.right = Math.abs(hit(-fz, fx) - Math.PI / 2) < 0.05
+    out.left = Math.abs(hit(fz, -fx) + Math.PI / 2) < 0.05
+    out.behind = Math.abs(Math.abs(hit(-fx, -fz)) - Math.PI) < 0.05
+    out.marks = box.querySelectorAll('.hitdir-mark').length
+    // No spot (a meteor, say): no mark.
+    s._lastHitDir = null
+    s._hurtPlayer(1)
+    out.noSpot = s._lastHitDir === null
+    g.settings.hitDirection = false
+    out.off = hit(fx, fz) === null
+    g.settings.hitDirection = true
+    return out
+  })
+  expect(r).toEqual({ ahead: true, right: true, left: true, behind: true, marks: 4, noSpot: true, off: true })
+  // Marks fade away on their own.
+  await page.waitForFunction(() => !document.querySelector('#build-play-hitdir .hitdir-mark'), null, { timeout: 10000 })
+})

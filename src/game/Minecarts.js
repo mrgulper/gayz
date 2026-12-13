@@ -207,7 +207,7 @@ export class Minecarts {
         // A ride keeps you safe from everything else - not from these.
         const seat = s._ride
         s._ride = null
-        s._hurtPlayer(BITE)
+        s._hurtPlayer(BITE, zb)
         s._ride = seat
       }
     })

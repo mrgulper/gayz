@@ -683,7 +683,7 @@ export class ZombieTrain {
         if (Math.abs(d) < 1.1 && zb.trainBite <= 0) {
           zb.trainBite = BITE_EVERY
           if (me.remote) s.net?.queueHurt?.(me.remote, BITE)
-          else s._hurtPlayer(BITE)
+          else s._hurtPlayer(BITE, zb)
         }
       }
       zb.trainOff = Math.max(CAR_L + GAP + 0.3, Math.min(this.length - 0.3, zb.trainOff))
