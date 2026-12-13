@@ -22,6 +22,7 @@ import { LANGUAGES, loadLanguage, setLanguage, t } from './i18n.js'
 import { salePrice } from './LiveConfig.js'
 import { bindHoverMenus } from './HoverMenus.js'
 import { bindCommerceTabs } from './CommerceTabs.js'
+import { initShopWishlist } from './ShopWishlist.js'
 import { bindPanelFit } from './PanelFit.js'
 import { bindSettingsLog, logSettingChange } from './SettingsLog.js'
 import { bindGameplaySettings } from './GameplaySettings.js'
@@ -1346,6 +1347,7 @@ export function _bindSettings(game) {
   if (game.whatsNewLink) game.whatsNewLink.addEventListener('click', () => trackAndOpen(() => game._openWhatsNewPanel()))
   bindHoverMenus(game)
   bindCommerceTabs(game)
+  initShopWishlist(game)
   bindPanelFit()
   if (game.friendsBtn) game.friendsBtn.addEventListener('click', () => trackAndOpen(() => game._openFriendsPanel()))
   if (game.statusPickerToggle) {

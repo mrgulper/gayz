@@ -164,6 +164,7 @@ import * as SettingsUI from './SettingsUI.js'
 import { initMiniGames } from './MiniGames.js'
 import { initHubSearch } from './HubSearch.js'
 import { initHubFavorites } from './HubFavorites.js'
+import { initNotifyHistory, logNotice } from './NotifyHistory.js'
 import { detectGraphicsLevel } from './GraphicsLevels.js'
 import * as ServerBrowser from './ServerBrowser.js'
 import { MARKET_PRICES } from './MarketSkins.js'
@@ -1174,6 +1175,7 @@ export class Game {
     initMiniGames(this)
     initHubSearch(this)
     initHubFavorites(this)
+    initNotifyHistory(this)
     this._bindGraphicsSettings()
     this._bindGeneralSettings()
     this._bindDifficulty()
@@ -2527,6 +2529,7 @@ export class Game {
   }
 
   _renderLoreToast(text) {
+    logNotice(text) // the bell's history (NotifyHistory.js)
     this.loreToast.textContent = text
     this.loreToast.classList.remove('show')
     void this.loreToast.offsetWidth

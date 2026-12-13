@@ -1177,3 +1177,21 @@ html.ui-theme-clean .compass-mark { border-bottom-color: var(--clean-fg); }
 
 /* The Console's banner keeps its coloured edge in Clean (LiveConfig.js). */
 html.ui-theme-clean #live-banner { border-left: 4px solid var(--live-accent, #4aa8ff); }
+
+/* Notification history drop-down (NotifyHistory.js): a card like the
+   homepage boxes. */
+html.ui-theme-clean #menu #notif-history {
+  background: var(--clean-card);
+  border-color: var(--clean-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+  color: var(--clean-card-fg);
+  font-family: var(--clean-font);
+}
+html.ui-theme-clean #menu :is(#notif-history-head, #notif-history-list li + li) { border-color: var(--clean-line); }
+html.ui-theme-clean #menu #notif-history-head { font-family: var(--clean-font); font-weight: 600; }
+html.ui-theme-clean #menu #menu-currency-bar #notif-bell #notif-bell-count { color: #fff !important; }
+
+/* Shop wishlist rows (ShopWishlist.js): the same card look as the shop cards. */
+html.ui-theme-clean .shop-wish-row { background: var(--clean-card); border-color: var(--clean-line); border-left-color: var(--rarity, #9aa0a6); color: var(--clean-card-fg); }
+html.ui-theme-clean .shop-wish-heart:not(.on) { color: var(--clean-card-fg); text-shadow: none; }
+html.ui-theme-clean .shop-wish-row.ready .shop-wish-state { color: #1f8a3a; }

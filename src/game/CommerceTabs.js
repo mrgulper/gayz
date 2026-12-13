@@ -33,6 +33,7 @@ const GROUP_BY_HEADING = {
   'shop-frames-heading': 'profile',
   'shop-identity-heading': 'profile',
   'shop-gems-heading': 'gems',
+  'shop-wish-heading': 'wish',
 }
 
 // Which group each section belongs to (the Daily Deals head sits before

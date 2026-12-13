@@ -16,6 +16,7 @@ import { QUESTS } from './Quests.js'
 import { SKIN_RARITIES } from './InventorySkins.js'
 import { EXPIRE_MS as ROLLING_QUEST_EXPIRE_MS } from './RollingQuests.js'
 import { t } from './i18n.js'
+import { logNotice } from './NotifyHistory.js'
 import { addToWorldGoal, sendWorldGoalPending, noteMyWorldGoalPart } from './WorldGoal.js'
 import { checkFriendChallenges } from './FriendMail.js'
 import * as CloudSync from './CloudSync.js'
@@ -960,6 +961,9 @@ export function _recordLeaderboardEntry(game) {
 }
 
 export function _showAchievementToast(game, def) {
+  // The bell's history (NotifyHistory.js) keeps every unlock, even the
+  // ones whose pop-up is skipped below.
+  logNotice(`${t('achievementUnlocked')}: ${t(def.titleKey)}`)
   // State changes (skin unlock, trophy wall) happen immediately, same as
   // before - only the visual toast display itself is queued below, so an
   // unlock is never delayed, just its notification.

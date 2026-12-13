@@ -49,6 +49,10 @@ export const DEVICE_ONLY_KEYS = new Set([
   'gayz-time-capsules',
   // WhileAway.js: when this device last had the game open.
   'gayz-last-seen',
+  // NotifyHistory.js: the bell's list of this device's pop-up messages.
+  'gayz-notif-history',
+  // ShopWishlist.js: which wished items this device already said you can afford.
+  'gayz-shop-wish-told',
 ])
 
 // Keys whose numeric fields are running totals/balances - when both devices

@@ -567,6 +567,15 @@
             </svg>
             <span id="currency-gems-amount">0</span>
           </div>
+          <!-- Notification history bell (NotifyHistory.js, 2026-12-13). -->
+          <button type="button" class="currency-item" id="notif-bell" title="Notifications" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+            <svg class="currency-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+            <span id="notif-bell-count" style="display: none">0</span>
+          </button>
+        </div>
+        <div id="notif-history" role="dialog" aria-labelledby="notif-history-title" hidden>
+          <div id="notif-history-head"><span id="notif-history-title">Notifications</span><button type="button" id="notif-history-clear">Clear</button></div>
+          <ul id="notif-history-list"></ul>
         </div>
         <div id="homepage-clock" title="Current time"></div>
         <!-- The Console's banner and live events (src/game/LiveConfig.js). -->
@@ -3868,6 +3877,7 @@
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="fx" id="shop-group-fx">Effects &amp; Sounds</button>
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="profile" id="shop-group-profile">Pets &amp; Profile</button>
             <button type="button" class="commerce-tab shop-group-tab" data-shop-group="gems" id="shop-group-gems">Gems</button>
+            <button type="button" class="commerce-tab shop-group-tab" data-shop-group="wish" id="shop-group-wish">Wishlist</button>
           </div>
           <div class="panel-fixed-content">
             <div class="general-section-empty">
@@ -4134,6 +4144,9 @@
               <h3 class="crate-section-heading" id="shop-gems-heading">Get Gems</h3>
               <p id="shop-gems-note">Coming soon!</p>
               <div class="shop-soon-grid" id="shop-gems"></div>
+              <!-- Wishlist (2026-12-13, ShopWishlist.js): hearted items, price and how much more you need. -->
+              <h3 class="crate-section-heading" id="shop-wish-heading">Wishlist</h3>
+              <div id="shop-wish-list"></div>
             </div>
           </div>
         </div>

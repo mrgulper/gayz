@@ -587,6 +587,8 @@ export function _applyLanguage(game) {
   // Game Mode panel search box (HubSearch.js) - placeholder + open results.
   game.hubSearch?.refreshText?.()
   game.hubFavorites?.render?.()
+  game.notifyHistory?.refresh?.()
+  game.shopWishlist?.render?.()
   document.getElementById('home-surprise-tag')?.replaceChildren(t('homeSurprise'))
   // The two guide NPCs' name tags (the ammo one names the interact key).
   for (const [elId, key] of Object.entries(SIMPLE_TEXT_I18N_KEYS)) {

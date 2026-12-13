@@ -114,6 +114,8 @@ export function _renderCurrencyBar(game) {
   if (game.currencyPointsAmount) game.currencyPointsAmount.textContent = Math.round(_safeStatNumber(game.metaProgress?.legacyPoints))
   if (game.currencyCashAmount) game.currencyCashAmount.textContent = _safeStatNumber(game.cash)
   if (game.currencyGemsAmount) game.currencyGemsAmount.textContent = _safeStatNumber(game.gems)
+  // "You can afford X from your Wishlist" (ShopWishlist.js).
+  game.shopWishlist?.check?.()
 }
 
 export function _renderPlayerTag(game) {
