@@ -453,7 +453,9 @@ export class SouvenirDecor {
       const dx = p.x + 0.5 - pos.x
       const dz = p.z + 0.5 - pos.z
       const d = Math.hypot(dx, dz)
-      if (d > bd || Math.abs(p.y - pos.y) > 2) continue
+      // Same height range setDownSpot puts it in (up to 3 blocks down a
+      // ledge), so anything you set down can be picked back up.
+      if (d > bd || p.y - pos.y > 2 || pos.y - p.y > 4) continue
       if (d > 0.8 && (dx * -Math.sin(yaw) + dz * -Math.cos(yaw)) / d < 0.5) continue
       best = p
       bd = d

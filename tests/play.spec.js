@@ -69,6 +69,9 @@ test('Play mode spawns zombie waves that reach you and can be shot', async ({ pa
     out.corpseGone = (s._corpses || []).length === 0
     out.mag = s.mag
     out.fired = s.tryFire() && s.mag === out.mag - 1
+    // From wave 2 a chest can be a Mimic (MimicChest.js, 1 in 10) - this
+    // checks the normal loot, so no Mimic here (it flaked on CI 2026-12-12).
+    if (s.mimic) s.mimic.spring = () => false
     const reserve = s.reserve
     out.chest = s.useChest(2, 0, 1) && s.reserve === reserve + 60
     out.chestOnce = s.useChest(2, 0, 1) && s.reserve === reserve + 60
