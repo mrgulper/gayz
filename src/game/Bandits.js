@@ -395,7 +395,7 @@ export class Bandits {
     try { audioEngine.playShot?.('pistol', b.dist > 15) } catch { /* no audio */ }
     if (!hit) return
     if (goal.remote) s.net?.queueHurt?.(goal.remote, SHOT_DMG)
-    else s._hurtPlayer(SHOT_DMG)
+    else s._hurtPlayer(SHOT_DMG, from)
   }
 
   // Nothing solid between two points (steps of half a block).

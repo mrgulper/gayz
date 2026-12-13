@@ -38,6 +38,7 @@ import { hudTick } from './HudSettings.js'
 import { xpToNextLevel } from './Xp.js'
 import { getKeyFor } from './Keybinds.js'
 import { padRumble, phoneBuzz } from './ControlSettings.js'
+import { showHitDirection } from './HitDirection.js'
 import { t } from './i18n.js'
 import { BuildCamp, COIN_PER_KILL, COIN_PER_WAVE } from './BuildCamp.js'
 import { PlayShop } from './PlayShop.js'
@@ -1671,6 +1672,7 @@ export class BuildSurvival {
       <div id="build-play-health"><div id="build-play-health-fill"></div><span id="build-play-health-text"></span></div>
       <div id="build-play-ammo"></div>
       <div id="build-play-hurt"></div>
+      <div id="build-play-hitdir" aria-hidden="true"></div>
       <div id="build-play-downed"></div>`
     document.body.appendChild(hud)
     this._hud = hud
@@ -2459,7 +2461,8 @@ export class BuildSurvival {
 
   _doorBottomY(x, y, z) { return SurvivalZombies._doorBottomY(this, x, y, z) }
 
-  _hurtPlayer(amount) {
+  // from: the attacker's {x, z}, for the hit-direction mark (HitDirection.js).
+  _hurtPlayer(amount, from) {
     // Spectating: flying about, nothing can hurt you. Nor on board the
     // escape helicopter (_updateExtraction). In the camp Hammock you can
     // be hit (it tumbles you out, CampHammock.js).
@@ -2507,6 +2510,7 @@ export class BuildSurvival {
     // Settings > Controls > Controller Vibration: harder hits shake more.
     padRumble(this.bm, Math.min(1, 0.35 + (amount - soaked) / 40), 180)
     phoneBuzz(this.bm.game, 'hurt')
+    showHitDirection(this, from)
     const flash = document.getElementById('build-play-hurt')
     if (flash) {
       flash.classList.remove('show')

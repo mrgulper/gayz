@@ -105,6 +105,8 @@ export default {
   killFeedInfoText: "Líneas cortas bajo el mapa de la esquina cuando tú u otro jugador de tu servidor derriba a un zombi.",
   hitMarkerLabel: "Marcador de impacto",
   hitMarkerInfoText: "Una pequeña X parpadea en la mira cuando tu disparo acierta (dorada en un tiro a la cabeza, roja en una baja). El sonido de impacto suena igual.",
+  hitDirectionLabel: "Dirección del golpe",
+  hitDirectionInfoText: "Una marca roja curva aparece cerca del borde de la pantalla, del lado desde donde te golpearon, para que sepas hacia dónde girar.",
   lowAmmoWarningLabel: "Aviso de poca munición",
   lowAmmoWarningInfoText: "Tu munición se pone roja y dice \"Poca munición\" cuando queda un cuarto del cargador o menos.",
   showPingLabel: "Mostrar ping en servidores",

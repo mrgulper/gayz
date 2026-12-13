@@ -105,6 +105,8 @@ export default {
   killFeedInfoText: "你或同服务器的其他玩家打倒僵尸时，角落地图下方会出现简短的一行。",
   hitMarkerLabel: "命中标记",
   hitMarkerInfoText: "打中时准星上会闪一个小 X（爆头是金色，击杀是红色）。命中音效始终会播放。",
+  hitDirectionLabel: "受击方向",
+  hitDirectionInfoText: "受到伤害时，屏幕边缘会在攻击来源那一侧闪出一道红色弧线，让你知道该往哪边转。",
   lowAmmoWarningLabel: "弹药不足提醒",
   lowAmmoWarningInfoText: "弹匣只剩四分之一或更少时，弹药数字变红并显示“弹药不足”。",
   showPingLabel: "在服务器上显示延迟",

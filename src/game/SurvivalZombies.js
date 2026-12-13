@@ -177,7 +177,7 @@ export function _burst(surv, z) {
       if (!surv.camp?.inside(p.x, p.z)) surv.net?.queueHurt(p.remote, amount)
     } else {
       surv._lastBiter = { nameIdx: z.nameIdx, tier: z.tier, nemesis: z.nemesis || 0, at: performance.now() }
-      surv._hurtPlayer(amount)
+      surv._hurtPlayer(amount, z)
     }
   }
   for (const o of [...surv.zombies]) {
@@ -759,7 +759,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     } else {
       surv._lastBiter = { nameIdx: zb.nameIdx, tier: zb.tier, nemesis: zb.nemesis || 0, at: performance.now() }
       audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z))
-      surv._hurtPlayer(bite)
+      surv._hurtPlayer(bite, zb)
       // A Cactus in the spin ring pricks it back (SpinRing.onBitten).
       surv.ring?.onBitten(zb)
       // A Mirror Block nearby bounces some of it back (BuildSpecials.js).
