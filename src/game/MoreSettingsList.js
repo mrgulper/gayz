@@ -54,6 +54,8 @@ export const MORE_SETTINGS = [
   { key: 'hitMarker', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   // Red mark at the screen edge toward whatever hurt you (HitDirection.js).
   { key: 'hitDirection', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
+  // A card on the homepage after each game (SessionRecap.js).
+  { key: 'gameRecap', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'lowAmmoWarning', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'showPing', type: 'toggle', def: true, page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'hudClock', type: 'select', def: 'off', opts: ['off', 'real', 'game'], page: 'gameplay', before: 'settings-section-gameplay' },

@@ -109,6 +109,8 @@ export default {
   hitMarkerInfoText: "Una pequeña X parpadea en la mira cuando tu disparo acierta (dorada en un tiro a la cabeza, roja en una baja). El sonido de impacto suena igual.",
   hitDirectionLabel: "Dirección del golpe",
   hitDirectionInfoText: "Una marca roja curva aparece cerca del borde de la pantalla, del lado desde donde te golpearon, para que sepas hacia dónde girar.",
+  gameRecapLabel: "Resumen de partida",
+  gameRecapInfoText: "Después de cada partida, una tarjeta pequeña en el inicio muestra lo que hiciste: tiempo, zombis, monedas, XP y más.",
   lowAmmoWarningLabel: "Aviso de poca munición",
   lowAmmoWarningInfoText: "Tu munición se pone roja y dice \"Poca munición\" cuando queda un cuarto del cargador o menos.",
   showPingLabel: "Mostrar ping en servidores",

@@ -2194,3 +2194,56 @@ test('Auction House: start, bid, outbid refund, anti-snipe, win and payout', asy
   expect(r.roboBack).toBe(1)
   expect(r.cancelled).toBe('cancelled')
 })
+
+// Undo last buy (BuyUndo.js): right after a Shop buy a pill offers Undo
+// for 10 s - it gives the money back, takes the item away and puts back
+// what you wore. Refused once the item is gone; the offer ends in time.
+test('Undo last buy gives the money back and takes the item away', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    window.confirm = () => true
+    g.coins = 1e6
+    g.gems = 1e5
+    g._openShopPanel()
+    await new Promise((res) => setTimeout(res, 300))
+    const pick = () => document.querySelector('#shop-panel [data-shop-cosmetic]:not(.owned)')
+    const card = pick()
+    const id = card.dataset.shopCosmetic
+    const before = { coins: g.coins, gems: g.gems, settings: JSON.stringify(g.settings) }
+    card.click()
+    await new Promise((res) => setTimeout(res, 50))
+    const pill = document.getElementById('buy-undo')
+    const out = {
+      bought: !!g.shopCosmetics[id],
+      spent: before.coins - g.coins + before.gems - g.gems > 0,
+      pill: !pill.hidden,
+      btn: document.getElementById('buy-undo-btn').textContent,
+    }
+    document.getElementById('buy-undo-btn').click()
+    await new Promise((res) => setTimeout(res, 100))
+    out.gone = !g.shopCosmetics[id]
+    out.money = g.coins === before.coins && g.gems === before.gems
+    out.settingsBack = JSON.stringify(g.settings) === before.settings
+    out.pillAfter = pill.hidden
+    // Sold / taken away before Undo: refused, nothing refunded.
+    const card2 = pick()
+    const id2 = card2.dataset.shopCosmetic
+    card2.click()
+    await new Promise((res) => setTimeout(res, 50))
+    const coins2 = g.coins
+    const gems2 = g.gems
+    delete g.shopCosmetics[id2]
+    await g.buyUndo.undo()
+    out.refused = g.coins === coins2 && g.gems === gems2
+    // Too late: the offer runs out.
+    g.shopCosmetics[id2] = 1
+    pick().click()
+    await new Promise((res) => setTimeout(res, 50))
+    g.buyUndo.pending.until = Date.now() - 1
+    await new Promise((res) => setTimeout(res, 400))
+    out.expired = pill.hidden && !g.buyUndo.pending
+    return out
+  })
+  expect(r).toEqual({ bought: true, spent: true, pill: true, btn: expect.stringMatching(/\(\d+\)/), gone: true, money: true, settingsBack: true, pillAfter: true, refused: true, expired: true })
+})

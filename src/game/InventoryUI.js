@@ -29,6 +29,7 @@ import { buyAndSpin } from './CrateSpin.js'
 import { myGunSkin, paintGun } from './GunSkins.js'
 import { fitCommerceTabs } from './CommerceTabs.js'
 import * as Auctions from './AuctionHouse.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 // Inventory - homepage placeholder only for now, no functionality yet
 // (distinct from the in-game Tab inventory - #inventory-panel - which
@@ -1206,6 +1207,7 @@ export function _renderShopSkinState(game) {
 export async function _buyShopSkin(game) {
   if (game.ownsShopSkin || game.gems < shopSkinPrice(Game.SHOP_SKIN_PRICE)) return
   if (!window.confirm(t('shopSkinBuyConfirm'))) return
+  const undoFrom = buySnapshot(game)
   game.gems -= shopSkinPrice(Game.SHOP_SKIN_PRICE)
   try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
   game.ownsShopSkin = true
@@ -1223,6 +1225,7 @@ export async function _buyShopSkin(game) {
   game._renderShopSkinState()
   _shopConfetti()
   game._showHomepageToast(t('shopSkinBuySuccess'))
+  offerBuyUndo(game, undoFrom, 'GaygarX')
 }
 
 export function _closeShopPanel(game) {

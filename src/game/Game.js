@@ -165,6 +165,8 @@ import { initMiniGames } from './MiniGames.js'
 import { initHubSearch } from './HubSearch.js'
 import { initHubFavorites } from './HubFavorites.js'
 import { initNotifyHistory, logNotice } from './NotifyHistory.js'
+import { initBuyUndo } from './BuyUndo.js'
+import { initSessionRecap } from './SessionRecap.js'
 import { detectGraphicsLevel } from './GraphicsLevels.js'
 import * as ServerBrowser from './ServerBrowser.js'
 import { MARKET_PRICES } from './MarketSkins.js'
@@ -1176,6 +1178,8 @@ export class Game {
     initHubSearch(this)
     initHubFavorites(this)
     initNotifyHistory(this)
+    initBuyUndo(this)
+    initSessionRecap(this)
     this._bindGraphicsSettings()
     this._bindGeneralSettings()
     this._bindDifficulty()

@@ -10,6 +10,7 @@ import { SHOP_WEAPONS, ownsWeapon } from './PlayWeapons.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 const CARD_COLOR = '#d68a3a'
 const nameKey = (id) => `weapon${id.charAt(0).toUpperCase()}${id.slice(1)}`
@@ -67,6 +68,7 @@ export function buyShopWeapon(game, id) {
     return false
   }
   if (needsBuyConfirm(game.settings, price) && !window.confirm(t('shopMoreSkinsConfirm', { name, price: game._formatSkinPrice('coins', price) }))) return false
+  const undoFrom = buySnapshot(game)
   game.coins -= price
   game._playStats?.countCoins?.('bankOut', 'other', price)
   try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
@@ -76,5 +78,6 @@ export function buyShopWeapon(game, id) {
   renderShopWeapons(game)
   game._renderInventoryWeapons?.()
   game._showHomepageToast(t('shopWeaponBought', { name }))
+  offerBuyUndo(game, undoFrom, name)
   return true
 }

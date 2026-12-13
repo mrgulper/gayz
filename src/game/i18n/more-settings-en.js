@@ -109,6 +109,8 @@ export default {
   hitMarkerInfoText: "A small X flashes at the crosshair when your shot hits (gold for a headshot, red for a kill). The hit sound plays either way.",
   hitDirectionLabel: "Hit Direction",
   hitDirectionInfoText: "A red curved mark flashes near the edge of the screen on the side something hurt you from, so you know which way to turn.",
+  gameRecapLabel: "Game Recap",
+  gameRecapInfoText: "After each game, a small card on the homepage shows what you did: time, zombies, coins, XP and more.",
   lowAmmoWarningLabel: "Low-Ammo Warning",
   lowAmmoWarningInfoText: "Your ammo count turns red and says \"Low ammo\" when a quarter of the magazine or less is left.",
   showPingLabel: "Show Ping on Servers",

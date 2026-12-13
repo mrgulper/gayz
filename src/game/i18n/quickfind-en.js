@@ -1,4 +1,4 @@
-// Game Mode search, Surprise me tag, favorites (2026-12-13), notification bell + shop wishlist words (NotifyHistory.js, ShopWishlist.js), merged over en.js.
+// Game Mode search, Surprise me tag, favorites (2026-12-13), notification bell + shop wishlist words (NotifyHistory.js, ShopWishlist.js), Undo last buy (BuyUndo.js) + game recap (SessionRecap.js), merged over en.js.
 export default {
   hubSearchPlaceholder: "Search modes and minigames...",
   hubSearchNone: "Nothing called \"{q}\" - try another word.",
@@ -25,4 +25,27 @@ export default {
   shopWishReady: "You can buy it now!",
   shopWishAfford: "Wishlist: you can buy {name} now!",
   shopWishAffordMore: "Wishlist: you can buy {name} and {n} more now!",
+  buyUndoBought: "Bought {name}",
+  buyUndoBtn: "Undo ({n})",
+  buyUndoDone: "Undone: {name} is gone and you got {back} back.",
+  buyUndoGone: "Can't undo: {name} isn't yours any more.",
+  recapTitle: "Game recap",
+  recapClose: "Close",
+  recapOk: "Nice!",
+  recapWon: "You won",
+  recapDied: "You died",
+  recapLeft: "You left",
+  recapTime: "Time played",
+  recapKills: "Zombies",
+  recapWaves: "Waves",
+  recapStreak: "Best streak",
+  recapHeadshots: "Headshots",
+  recapChests: "Chests",
+  recapCoins: "Coins earned",
+  recapXp: "XP",
+  recapLevel: "Level up",
+  recapVisit: "This visit: {n} games · {time} · {kills} zombies · {coins} coins",
+  recapTimeHM: "{h}h {m}m",
+  recapTimeMS: "{m}m {s}s",
+  recapTimeS: "{s}s",
 }
