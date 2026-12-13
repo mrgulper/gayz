@@ -1310,11 +1310,27 @@ test('Stone Skipping: face water, Use skips a stone, best kept', async ({ page }
         bm.placeBlock(px + x, py, pz + z, 'water', false)
       }
     }
-    await frames(2)
-    sk._look = 0
-    sk.update(0.03, true)
-    const el = document.getElementById('play-skip-prompt')
+    // Random visitors (a survivor, a parked car, a rope swing) would win
+    // the Use key - not what this test is about. (CI flake 2026-12-13.)
+    if (s.survivors) s.survivors.facingClose = () => false
+    if (s.vehicles) s.vehicles._nearest = () => null
+    if (s.ropes) Object.defineProperty(s.ropes, 'near', { get: () => null, configurable: true })
+    // On a slow CI machine the camera can lag a few frames: look again.
+    let el = null
+    for (let i = 0; i < 20; i++) {
+      await frames(1)
+      sk._look = 0
+      sk.update(0.03, true)
+      el = document.getElementById('play-skip-prompt')
+      if (el?.style.display === 'flex') break
+    }
     out.prompt = el?.style.display === 'flex' ? el.textContent : ''
+    // If it still failed, say why (shows in the CI log).
+    if (!out.prompt) {
+      const c = bm.camera.position
+      const npc = document.getElementById('play-npc-prompt')
+      out.why = { ready: sk.ready(), spot: sk._waterAhead(), feet: [p.x, p.y, p.z], cam: [c.x / s.B, c.y / s.B, c.z / s.B], moatY: py, dead: s.dead, downed: !!s.downed?.active, npc: npc?.style.display, menu: bm.menuOpen, shop: !!s.shop?.panelOpen }
+    }
     // Full power (the bar's top), level throw, steady luck.
     sk.clock = 0.7
     out.power = sk.power
