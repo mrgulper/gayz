@@ -17,6 +17,7 @@ import { t } from './i18n.js'
 import { fadeTip } from './GameplayAssist.js'
 import { isFirstGame } from './PlayOnboarding.js'
 import { GRAPHICS_LEVELS } from './GraphicsLevels.js'
+import { dropBuyUndo } from './BuyUndo.js'
 
 export function _bindDifficulty(game) {
   for (const btn of game.difficultyBtns) {
@@ -487,6 +488,10 @@ export function _preloadBuildMode(game) {
 export async function _enterBuildMode(game, { map, play = false, server = null } = {}) {
   // A second click while the code is still downloading does nothing.
   if (game._enteringBuildMode) return
+  // A Shop buy can't be undone once a game starts (BuyUndo.js); the
+  // game recap card closes too (SessionRecap.js).
+  dropBuyUndo()
+  game.sessionRecap?.hide()
   // No "Loading Map Editor..." screen any more (2026-10-10, Gaymi: "dont
   // make it loading game just load the game"): the homepage stays up
   // while the code loads (already fetched in the background, see
@@ -700,6 +705,8 @@ export function _exitBuildMode(game) {
   if (location.pathname === '/map-editor') history.pushState({}, '', '/')
   // Back on the homepage - say so if a newer version was deployed.
   game._checkForUpdate()
+  // What you did in that game (SessionRecap.js).
+  game.sessionRecap?.showPending()
 }
 
 // Recommended Difficulty hint - only shown once a difficulty has at

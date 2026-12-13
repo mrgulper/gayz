@@ -2540,7 +2540,7 @@ export class BuildSurvival {
     if (this.fromMenu && !this.net) BuildSurvival.clearSavedRun()
     // After a respawn on a server only this life's waves count.
     const waves = Math.max(0, (won ? this.wave : this.wave - 1) - (this._lifeStartWave || 0))
-    return this._report('end', {
+    const data = {
       waves,
       kills: this.kills,
       bestStreak: this.bestStreak,
@@ -2559,7 +2559,11 @@ export class BuildSurvival {
       coins: this._coinsEarned,
       bonusXp: this._bonusXp || 0,
       rewardMult: this.rewardMult ?? 1,
-    })
+    }
+    const got = this._report('end', data)
+    // The homepage's game recap card (SessionRecap.js).
+    if (this.fromMenu) this.bm.game?.sessionRecap?.add(data, got)
+    return got
   }
 
   // A path-field key -> [x, y, z] (HeliFuel.js).

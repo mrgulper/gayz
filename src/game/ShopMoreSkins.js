@@ -11,6 +11,7 @@ import { shopSkinCost } from './ShopSkinPrices.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 const SETS = [
   { id: 'winter', key: 'shopSkinSetWinter' },
@@ -107,6 +108,7 @@ export async function buyOrWear(game, id) {
   // Gems are rarer, so always ask; coins follow Settings > Confirm Purchases.
   const ask = cost.currency === 'gems' || needsBuyConfirm(game.settings, cost.amount)
   if (ask && !window.confirm(t('shopMoreSkinsConfirm', { name: skin.name, price: game._formatSkinPrice(cost.currency, cost.amount) }))) return
+  const undoFrom = buySnapshot(game)
   if (cost.currency === 'gems') game.gems -= cost.amount
   else {
     game.coins -= cost.amount
@@ -118,4 +120,5 @@ export async function buyOrWear(game, id) {
   if (INVENTORY_SKINS.some((s) => s.id === id)) await game._equipInventorySkin(id)
   renderMoreSkins(game)
   game._showHomepageToast(t('skinBoughtToast', { name: skin.name }))
+  offerBuyUndo(game, undoFrom, skin.name)
 }

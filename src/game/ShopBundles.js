@@ -15,6 +15,7 @@ import { cosmeticIcon, cosmeticName } from './Cosmetics.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 export const BUNDLE_DISCOUNT = 0.3
 // price is in the skin's own currency (coins, or gems for the Dragon).
@@ -124,6 +125,7 @@ export async function buyOrWearBundle(game, id) {
   const name = t(b.key)
   const ask = cost.currency === 'gems' || needsBuyConfirm(game.settings, cost.amount)
   if (ask && !window.confirm(t('shopMoreSkinsConfirm', { name, price: game._formatSkinPrice(cost.currency, cost.amount) }))) return
+  const undoFrom = buySnapshot(game)
   if (cost.currency === 'gems') game.gems -= cost.amount
   else {
     game.coins -= cost.amount
@@ -137,4 +139,5 @@ export async function buyOrWearBundle(game, id) {
   await wear(game, b)
   renderBundles(game)
   game._showHomepageToast(t('bundleBoughtToast', { name }))
+  offerBuyUndo(game, undoFrom, name)
 }

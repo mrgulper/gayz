@@ -3177,3 +3177,52 @@ test('aim assist turns a controller player toward a nearby zombie', async ({ pag
   expect(Math.abs(r.idle), JSON.stringify(r)).toBeLessThan(1e-6)
   expect(r.friction).toBeCloseTo(0.55, 2)
 })
+
+// Game recap (SessionRecap.js): leaving a game shows a card on the
+// homepage with what you did; after two games it adds this visit's
+// totals. Off in Settings = no card. Starting a game closes it.
+test('leaving a game shows the game recap card', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const play = async () => {
+    await page.evaluate(() => {
+      const g = window.__game
+      g.settings.selectedGameMode = 'classic'
+      g.playBtn.click()
+    })
+    await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 90000 })
+  }
+  const leave = (kills) => page.evaluate(async (k) => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    s.kills = k
+    s._startedAt = performance.now() - 75000
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', bubbles: true }))
+    document.getElementById('play-pause-leave-btn').click()
+    await new Promise((res) => setTimeout(res, 300))
+    const card = document.getElementById('game-recap')
+    return {
+      home: !g.buildMode.active,
+      open: !!card && !card.hidden,
+      rows: card ? [...card.querySelectorAll('#game-recap-list > div')].map((d) => d.textContent) : [],
+      visit: card ? document.getElementById('game-recap-visit').textContent : '',
+    }
+  }, kills)
+  await play()
+  const a = await leave(7)
+  await play()
+  const closedOnPlay = await page.evaluate(() => document.getElementById('game-recap').hidden)
+  const b = await leave(3)
+  await page.evaluate(() => { window.__game.settings.gameRecap = false })
+  await play()
+  const c = await leave(2)
+  expect(a.home).toBe(true)
+  expect(a.open).toBe(true)
+  expect(a.rows[0]).toContain('1m 15s')
+  expect(a.rows.some((x) => x.includes('Zombies') && x.includes('7'))).toBe(true)
+  expect(a.visit).toBe('')
+  expect(closedOnPlay).toBe(true)
+  expect(b.open).toBe(true)
+  expect(b.visit).toContain('2 games')
+  expect(b.visit).toContain('10 zombies')
+  expect(c.open).toBe(false)
+})

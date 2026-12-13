@@ -1195,3 +1195,15 @@ html.ui-theme-clean #menu #menu-currency-bar #notif-bell #notif-bell-count { col
 html.ui-theme-clean .shop-wish-row { background: var(--clean-card); border-color: var(--clean-line); border-left-color: var(--rarity, #9aa0a6); color: var(--clean-card-fg); }
 html.ui-theme-clean .shop-wish-heart:not(.on) { color: var(--clean-card-fg); text-shadow: none; }
 html.ui-theme-clean .shop-wish-row.ready .shop-wish-state { color: #1f8a3a; }
+
+/* Undo last buy pill (BuyUndo.js) + game recap card (SessionRecap.js): card look. */
+html.ui-theme-clean #menu :is(#buy-undo, #game-recap) {
+  background: var(--clean-card);
+  border-color: var(--clean-line);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.14);
+  color: var(--clean-card-fg);
+  font-family: var(--clean-font);
+}
+html.ui-theme-clean #menu :is(#buy-undo-btn, #game-recap-ok) { background: transparent; }
+html.ui-theme-clean #menu #game-recap-title { font-family: var(--clean-font); font-weight: 600; }
+html.ui-theme-clean #menu #game-recap-list > div { border-color: var(--clean-line); }

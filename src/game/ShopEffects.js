@@ -17,6 +17,7 @@ import { KILL_SOUNDS, KILL_SOUND_IDS, HIT_SOUNDS, HIT_SOUND_IDS, JUMP_SOUNDS, JU
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 // Each kind: its items, the setting that holds the one used, its Shop
 // section and its words.
@@ -169,6 +170,7 @@ export function buyOrUseEffect(game, id) {
   }
   const name = K.name(id)
   if (needsBuyConfirm(game.settings, price) && !window.confirm(t('shopMoreSkinsConfirm', { name, price: game._formatSkinPrice('coins', price) }))) return
+  const undoFrom = buySnapshot(game)
   game.coins -= price
   game._playStats?.countCoins?.('bankOut', 'effects', price)
   try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
@@ -180,4 +182,5 @@ export function buyOrUseEffect(game, id) {
   game._afterTradeChange() // saves, refreshes the currency bar and Shop
   renderShopEffects(game)
   game._showHomepageToast(t(K.toastKey, { name }))
+  offerBuyUndo(game, undoFrom, name)
 }

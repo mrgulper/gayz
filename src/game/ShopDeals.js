@@ -9,6 +9,7 @@ import { shopCatalog, findItem, ownsItem, grantItem, useItem, itemImg, fillSkinI
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 export const DEAL_COUNT = 3
 export const DEAL_OFFS = [20, 25, 30, 35, 40, 45, 50]
@@ -163,6 +164,7 @@ export async function buyDeal(game, key) {
   const name = it.name()
   const ask = it.currency === 'gems' || needsBuyConfirm(game.settings, price)
   if (ask && !window.confirm(t('shopMoreSkinsConfirm', { name, price: game._formatSkinPrice(it.currency, price) }))) return
+  const undoFrom = buySnapshot(game)
   if (it.currency === 'gems') game.gems -= price
   else {
     game.coins -= price
@@ -173,4 +175,5 @@ export async function buyDeal(game, key) {
   await useItem(game, it)
   game._afterTradeChange() // saves, refreshes the currency bar and the whole Shop
   game._showHomepageToast(t('dealBoughtToast', { name }))
+  offerBuyUndo(game, undoFrom, name)
 }

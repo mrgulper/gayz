@@ -9,6 +9,7 @@ import { COSMETICS, COSMETIC_IDS, WORN_SETTING, ownsShopCosmetic, cosmeticName, 
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
+import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
 
 // Each slot's Shop section and its words.
 const SECTIONS = {
@@ -82,6 +83,7 @@ export function buyOrWearCosmetic(game, id) {
   const name = cosmeticName(id)
   const ask = currency === 'gems' || needsBuyConfirm(game.settings, price)
   if (ask && !window.confirm(t('shopMoreSkinsConfirm', { name, price: game._formatSkinPrice(currency, price) }))) return
+  const undoFrom = buySnapshot(game)
   if (currency === 'gems') game.gems -= price
   else {
     game.coins -= price
@@ -94,4 +96,5 @@ export function buyOrWearCosmetic(game, id) {
   game._afterTradeChange() // saves, refreshes the currency bar and Shop
   renderShopCosmetics(game)
   game._showHomepageToast(t('shopCosmeticBoughtToast', { name }))
+  offerBuyUndo(game, undoFrom, name)
 }
