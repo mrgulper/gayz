@@ -1,4 +1,4 @@
-// Game Mode panel search + homepage Surprise me tag (HubSearch.js, 2026-12-13), merged over zh.js.
+// Game Mode search, Surprise me tag, favorites (2026-12-13), notification bell + shop wishlist words (NotifyHistory.js, ShopWishlist.js), merged over en.js.
 export default {
   hubSearchPlaceholder: "搜索模式和小游戏...",
   hubSearchNone: "没有叫“{q}”的 - 换个词试试。",
@@ -8,4 +8,21 @@ export default {
   hubRecentLabel: "最近玩过",
   hubFavStar: "加星：固定到收藏",
   hubFavUnstar: "取消星标：从收藏移除",
+  notifBellTitle: "通知",
+  notifBellUnseen: "通知：{n} 条新消息",
+  notifClear: "清空",
+  notifEmpty: "还没有消息。弹出的消息会显示在这里，方便你再看一遍。",
+  notifJustNow: "刚刚",
+  notifMinutesAgo: "{n} 分钟前",
+  notifHoursAgo: "{n} 小时前",
+  notifDaysAgo: "{n} 天前",
+  shopWishTab: "心愿单",
+  shopWishAdd: "加入心愿单",
+  shopWishRemove: "从心愿单移除",
+  shopWishEmpty: "这里还是空的。在商店里点皮肤、帽子、披风或特效上的爱心，就能保存到这里。",
+  shopWishNeedCoins: "还差 {n} 金币",
+  shopWishNeedGems: "还差 {n} 宝石",
+  shopWishReady: "现在就能买！",
+  shopWishAfford: "心愿单：你现在买得起 {name} 了！",
+  shopWishAffordMore: "心愿单：你现在买得起 {name} 和另外 {n} 件了！",
 }

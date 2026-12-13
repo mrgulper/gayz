@@ -1,4 +1,4 @@
-// Game Mode panel search + homepage Surprise me tag (HubSearch.js, 2026-12-13), merged over es.js.
+// Game Mode search, Surprise me tag, favorites (2026-12-13), notification bell + shop wishlist words (NotifyHistory.js, ShopWishlist.js), merged over en.js.
 export default {
   hubSearchPlaceholder: "Buscar modos y minijuegos...",
   hubSearchNone: "No hay nada llamado \"{q}\" - prueba otra palabra.",
@@ -8,4 +8,21 @@ export default {
   hubRecentLabel: "Jugado hace poco",
   hubFavStar: "Estrella: fijar en Favoritos",
   hubFavUnstar: "Quitar estrella: sacar de Favoritos",
+  notifBellTitle: "Notificaciones",
+  notifBellUnseen: "Notificaciones: {n} nuevas",
+  notifClear: "Borrar",
+  notifEmpty: "Aún no hay mensajes. Los mensajes emergentes aparecen aquí para que puedas leerlos otra vez.",
+  notifJustNow: "ahora mismo",
+  notifMinutesAgo: "hace {n} min",
+  notifHoursAgo: "hace {n} h",
+  notifDaysAgo: "hace {n} d",
+  shopWishTab: "Lista de deseos",
+  shopWishAdd: "Añadir a la lista de deseos",
+  shopWishRemove: "Quitar de la lista de deseos",
+  shopWishEmpty: "Aún no hay nada. Toca el corazón de una skin, sombrero, capa o efecto en la Tienda para guardarlo aquí.",
+  shopWishNeedCoins: "faltan {n} monedas",
+  shopWishNeedGems: "faltan {n} gemas",
+  shopWishReady: "¡Ya puedes comprarlo!",
+  shopWishAfford: "Lista de deseos: ¡ya puedes comprar {name}!",
+  shopWishAffordMore: "Lista de deseos: ¡ya puedes comprar {name} y {n} más!",
 }

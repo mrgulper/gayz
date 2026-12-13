@@ -672,6 +672,80 @@ test('Game Mode favorites and Recently played', async ({ page }) => {
   expect(r.mode).toBe('zombieRush')
 })
 
+test('Notification bell keeps pop-up messages', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.notifyHistory.clear()
+    g._showHomepageToast('bell test A')
+    g._showHomepageToast('bell test A')
+    g._showHomepageToast('bell test B')
+    const badge = document.getElementById('notif-bell-count')
+    const count = badge.textContent
+    const shown = badge.style.display
+    document.getElementById('notif-bell').click()
+    const box = document.getElementById('notif-history')
+    const open = !box.hidden
+    const rows = [...box.querySelectorAll('#notif-history-list .notif-text')].map((li) => li.textContent)
+    const after = badge.style.display
+    document.body.click()
+    const closed = box.hidden
+    await new Promise((res) => setTimeout(res, 1000))
+    const saved = JSON.parse(localStorage.getItem('gayz-notif-history')).list.length
+    return { count, shown, open, rows, after, closed, saved }
+  })
+  expect(r.count).toBe('2')
+  expect(r.shown).toBe('')
+  expect(r.open).toBe(true)
+  expect(r.rows).toEqual(['bell test B', 'bell test A (x2)'])
+  expect(r.after).toBe('none')
+  expect(r.closed).toBe(true)
+  expect(r.saved).toBe(2)
+})
+
+test('Shop wishlist: heart, Wishlist tab, afford message, bought items leave', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    localStorage.removeItem('gayz-shop-wishlist')
+    localStorage.removeItem('gayz-shop-wish-told')
+    g.coins = 0
+    g._openShopPanel()
+    await new Promise((res) => setTimeout(res, 300))
+    const card = document.querySelector('#shop-panel [data-shop-cosmetic]:not(.owned)')
+    const id = card.dataset.shopCosmetic
+    card.querySelector('.shop-wish-heart').click()
+    const notBought = !g.shopCosmetics?.[id]
+    const list = g.shopWishlist.list()
+    const tab = document.getElementById('shop-group-wish').textContent
+    document.getElementById('shop-group-wish').click()
+    const rows = document.querySelectorAll('#shop-wish-list .shop-wish-row').length
+    document.querySelector('#shop-wish-list [data-wish-go]').click()
+    const group = document.querySelector('.shop-group-tab.active').dataset.shopGroup
+    const flashed = card.isConnected ? card.classList.contains('shop-wish-flash') : document.querySelector(`[data-shop-cosmetic="${id}"]`).classList.contains('shop-wish-flash')
+    g.coins = 1e7
+    g._renderCurrencyBar()
+    const told = g.notifyHistory.list().slice(-1)[0].t
+    g._renderCurrencyBar()
+    const toldOnce = g.notifyHistory.list().slice(-1)[0].n
+    window.confirm = () => true
+    document.querySelector(`#shop-panel [data-shop-cosmetic="${id}"]`).click()
+    const afterBuy = g.shopWishlist.list()
+    const heartGone = !document.querySelector(`#shop-panel [data-shop-cosmetic="${id}"] .shop-wish-heart`)
+    return { id, notBought, list, tab, rows, group, flashed, told, toldOnce, afterBuy, heartGone }
+  })
+  expect(r.notBought).toBe(true)
+  expect(r.list).toEqual([`cosmetic:${r.id}`])
+  expect(r.tab).toBe('Wishlist (1)')
+  expect(r.rows).toBe(1)
+  expect(r.group).toBe('looks')
+  expect(r.flashed).toBe(true)
+  expect(r.told).toContain('Wishlist: you can buy')
+  expect(r.toldOnce).toBe(1)
+  expect(r.afterBuy).toEqual([])
+  expect(r.heartGone).toBe(true)
+})
+
 // 2026-10-11: an HD (128 px) skin from Design a Skin is worn like a normal
 // one, and the nameplate is the same on the homepage and in Inventory -
 // clan on top with no brackets.

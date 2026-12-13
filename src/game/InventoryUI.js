@@ -1188,6 +1188,7 @@ export function _renderShopSkinState(game) {
   renderShopEffects(game)
   renderShopWeapons(game)
   renderShopCosmetics(game)
+  game.shopWishlist?.render?.()
   if (game.shopSkinBadge) game.shopSkinBadge.style.display = game.ownsShopSkin ? '' : 'none'
   const priceAmount = document.getElementById('shop-skin-price-amount')
   if (priceAmount) priceAmount.textContent = shopSkinPrice(Game.SHOP_SKIN_PRICE).toLocaleString()
