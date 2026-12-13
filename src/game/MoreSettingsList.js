@@ -36,6 +36,8 @@ export const MORE_SETTINGS = [
   { key: 'holdToInteract', type: 'select', def: '0', opts: ['0', '0.3', '0.6', '1'], page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'controllerSupport', type: 'toggle', def: true, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'controllerVibration', type: 'toggle', def: true, page: 'controls', before: 'settings-section-key-bindings' },
+  // Phone Buzz on hit / kill / hurt (ControlSettings.phoneBuzz, 2026-12-13).
+  { key: 'phoneVibration', type: 'toggle', def: true, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'stickDeadzone', type: 'range', def: 15, min: 0, max: 40, unit: '%', page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'leftHandedMobile', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'joystickMode', type: 'select', def: 'floating', opts: ['floating', 'fixed'], page: 'controls', before: 'settings-section-key-bindings' },

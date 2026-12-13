@@ -1117,3 +1117,39 @@ test('a short freeze keeps the map size picked with M', async ({ page }) => {
   })
   expect(r).toEqual({ before: 'big', after: 'big' })
 })
+
+// 2026-12-13: Phone Buzz. Hidden on a computer; on a phone that can buzz
+// it buzzes on hit / kill / hurt, spaces fast hits out, and turns off.
+test('Phone Buzz: hidden on computers, buzzes on phones, turns off', async ({ page, browser }) => {
+  await gotoAndWaitForGame(page)
+  const hidden = await page.evaluate(() => document.querySelector('.audio-row[data-more="phoneVibration"]')?.style.display)
+  expect(hidden).toBe('none')
+  const phone = await browser.newPage()
+  await phone.addInitScript(() => {
+    window.__buzz = []
+    navigator.vibrate = (ms) => { window.__buzz.push(ms); return true }
+    const mm = window.matchMedia.bind(window)
+    window.matchMedia = (q) => (q === '(pointer: coarse)' ? { matches: true, media: q, onchange: null, addEventListener() {}, removeEventListener() {}, addListener() {}, removeListener() {}, dispatchEvent() { return false } } : mm(q))
+  })
+  await gotoAndWaitForGame(phone)
+  const r = await phone.evaluate(() => {
+    const g = window.__game
+    const shown = document.querySelector('.audio-row[data-more="phoneVibration"]')?.style.display
+    g._phoneBuzz('kill')
+    g._phoneBuzz('hit')
+    g._phoneBuzz('hit')
+    g._phoneBuzz('hurt')
+    const on = [...window.__buzz]
+    window.__buzz.length = 0
+    const box = document.getElementById('ms-phone-vibration')
+    box.checked = false
+    box.dispatchEvent(new Event('change'))
+    g._phoneBuzz('kill')
+    return { shown, on, off: [...window.__buzz], saved: g.settings.phoneVibration }
+  })
+  await phone.close()
+  expect(r.shown).toBe('')
+  expect(r.on).toEqual([35, 12, 60])
+  expect(r.off).toEqual([])
+  expect(r.saved).toBe(false)
+})

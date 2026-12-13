@@ -4,4 +4,8 @@ export default {
   hubSearchNone: "Nothing called \"{q}\" - try another word.",
   homeSurprise: "Surprise me",
   homeSurpriseHint: "Starts a random game mode",
+  hubFavLabel: "Favorites",
+  hubRecentLabel: "Recently played",
+  hubFavStar: "Star it: pin to Favorites",
+  hubFavUnstar: "Unstar: remove from Favorites",
 }

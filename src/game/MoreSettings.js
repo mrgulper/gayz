@@ -6,7 +6,7 @@ import { MORE_SETTINGS } from './MoreSettingsList.js'
 import { t } from './i18n.js'
 import { saveSettings } from './Game.js'
 import { audioEngine } from './Audio.js'
-import { ensureGyro } from './ControlSettings.js'
+import { ensureGyro, phoneBuzz, phoneBuzzWorks } from './ControlSettings.js'
 import { applyHudLook } from './HudSettings.js'
 import { bindGraphicsSettings, applyBatterySaver } from './GraphicsSettings.js'
 import { onGameplayButton, bindPauseHelpers } from './GameplayAssist.js'
@@ -130,6 +130,11 @@ export function bindMoreSettings(game) {
     if (shown && def.type === 'range') game._bindEditableSliderValue?.(shown, el)
   }
   bindAudioExtras(game)
+  // Phone Buzz: only on phones that can buzz (not iPhones, not computers).
+  const buzzRow = document.querySelector('.audio-row[data-more="phoneVibration"]')
+  if (buzzRow && !phoneBuzzWorks()) buzzRow.style.display = 'none'
+  // For tests and the console: game._phoneBuzz('hit' | 'kill' | 'hurt').
+  game._phoneBuzz = (kind) => phoneBuzz(game, kind)
   // Gyro Aim: iPhones ask to use motion here (the toggle is a tap).
   onMoreSetting('gyroAim', (on) => ensureGyro(on))
   // HUD (ideas 25-38): the looks that are pure CSS; the rest is HudSettings.hudTick.

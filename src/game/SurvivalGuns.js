@@ -11,6 +11,7 @@ import { shotSplit } from './ArmoredZombies.js'
 import { noiseBar } from './LoudGuns.js'
 import { COMING_SOON_WEAPONS, PLAY_WEAPONS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { playMyHitSound } from './SoundPacks.js'
+import { phoneBuzz } from './ControlSettings.js'
 import { closeSpawnMap } from './SpawnMap.js'
 import { SHOOT_THROUGH } from './SpecialBlocks.js'
 import { t } from './i18n.js'
@@ -526,6 +527,7 @@ export function _hitFeedback(surv, { head = false, kill = false, boss = false, a
   }
   // Normal hit / kill sound, or my bought pack (SoundPacks.js).
   playMyHitSound(surv.bm.game, kill ? 'kill' : head ? 'head' : 'body')
+  phoneBuzz(surv.bm.game, kill ? 'kill' : 'hit')
   if ((kill && (head || boss)) || amount >= BIG_HIT) surv._shake(kill ? 4 : 2.5)
 }
 

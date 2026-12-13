@@ -73,6 +73,8 @@ export default {
   controllerSupportInfoText: "用 Xbox 或 PlayStation 手柄游玩。左摇杆移动，右摇杆看，RT 射击，LT 瞄准，A 跳，B 蹲，X 换弹，Y 使用，LB/RB 换武器，按下左摇杆奔跑，按下右摇杆换镜头，十字键：地图、丢弃、表情、商店。Start 暂停，Back/Select 打开背包。",
   controllerVibrationLabel: "手柄震动",
   controllerVibrationInfoText: "射击时手柄轻轻震动，受伤时震得更强（需要手柄和浏览器支持）。",
+  phoneVibrationLabel: "手机震动",
+  phoneVibrationInfoText: "打中时手机轻轻震动，击杀时更强，受伤时也会震动（安卓手机；iPhone 无法从网页震动）。",
   stickDeadzoneLabel: "摇杆死区",
   stickDeadzoneInfoText: "手柄摇杆要推多远才算数。如果视角自己乱动就调高；想瞄得更细就调低。",
   leftHandedMobileLabel: "左手布局（手机）",

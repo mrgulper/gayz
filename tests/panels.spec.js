@@ -627,6 +627,51 @@ test('Game Mode search and the Surprise me tag', async ({ page }) => {
   expect(r.tab).toBe('deathmatch')
 })
 
+// 2026-12-13: favorite stars + Recently played chips in the Game Mode panel.
+test('Game Mode favorites and Recently played', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    localStorage.removeItem('gayz-hub-favorites')
+    localStorage.removeItem('gayz-hub-recent')
+    g._openHubPanel()
+    const box = () => Math.round(document.querySelector('#hub-panel .panel-box').getBoundingClientRect().height)
+    const h0 = box()
+    const strip = document.getElementById('hub-quick')
+    const emptyHidden = strip.style.display
+    const before = g.settings.selectedGameMode
+    const rush = document.getElementById('game-mode-zombie-rush')
+    rush.querySelector('.hub-fav-star').click()
+    const starOn = rush.querySelector('.hub-fav-star').classList.contains('on')
+    const notPicked = g.settings.selectedGameMode === before
+    g.hubFavorites.addRecent('mini:chess')
+    g.hubFavorites.render()
+    const favChips = [...document.querySelectorAll('#hub-fav-row .hub-quick-chip')].map((c) => c.dataset.key)
+    const recentChips = [...document.querySelectorAll('#hub-recent-row .hub-quick-chip')].map((c) => c.dataset.key)
+    const h1 = box()
+    const searchLabel = document.getElementById('hub-search-input')
+    searchLabel.value = 'rush'
+    searchLabel.dispatchEvent(new Event('input'))
+    const hiddenWhileSearching = strip.style.display
+    const names = [...document.querySelectorAll('.hub-search-result span:not(.class-icon-emoji)')].map((s) => s.textContent)
+    searchLabel.value = ''
+    searchLabel.dispatchEvent(new Event('input'))
+    document.querySelector('#hub-fav-row .hub-quick-chip').click()
+    return { h0, h1, emptyHidden, starOn, notPicked, favChips, recentChips, hiddenWhileSearching, names, shownAgain: strip.style.display, mode: g.settings.selectedGameMode }
+  })
+  expect(r.emptyHidden).toBe('none')
+  expect(r.starOn).toBe(true)
+  expect(r.notPicked).toBe(true)
+  expect(r.favChips).toEqual(['mode:zombieRush'])
+  expect(r.recentChips).toEqual(['mini:chess'])
+  expect(r.h1).toBe(r.h0)
+  expect(r.hiddenWhileSearching).toBe('none')
+  expect(r.names).not.toContain('☆')
+  expect(r.names).not.toContain('★')
+  expect(r.shownAgain).toBe('')
+  expect(r.mode).toBe('zombieRush')
+})
+
 // 2026-10-11: an HD (128 px) skin from Design a Skin is worn like a normal
 // one, and the nameplate is the same on the homepage and in Inventory -
 // clan on top with no brackets.
