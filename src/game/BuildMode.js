@@ -5,6 +5,7 @@
 import { screenOpen as campScreenOpen } from './CampScreen.js'
 import { FIXED_KEYS, getKeyFor, keyLabel } from './Keybinds.js'
 import { controlsTick } from './ControlSettings.js'
+import { aimAssistTick } from './AimAssist.js'
 import { setupBuildInput } from './BuildInput.js'
 import { setupBuildScene } from './BuildScene.js'
 import { setupBuildButtons } from './BuildButtons.js'
@@ -2502,6 +2503,9 @@ export class BuildMode {
     }
   }
 
+  // One Aim Assist step (also called by tests).
+  _aimAssist(dt) { aimAssistTick(this, dt) }
+
   update(dt) {
     this.gameMenu.update()
     if (this.tryMode.active) this._freeMouseForScreens(performance.now())
@@ -2518,6 +2522,8 @@ export class BuildMode {
 
     // Controller, mouse smoothing, hold-to-interact (ControlSettings.js).
     controlsTick(this, dt)
+    // Aim Assist for phones and controllers (AimAssist.js).
+    this._aimAssist(dt)
     this.camera.rotation.set(0, 0, 0)
     this.camera.rotateY(this._yaw)
     this.camera.rotateX(this._pitch)

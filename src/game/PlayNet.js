@@ -49,7 +49,7 @@ import { holdOffhand, holdWeapon, holdBlock, poseArms } from './HeldWeapon.js'
 import { addChatSystemLine, clearChatSystemLines } from './ChatUI.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { _censorText } from './Game.js'
-import { bubbleShows, shownChatText, serverAccess } from './SocialSettings.js'
+import { bubbleShows, shownChatText, serverAccess, streamerName } from './SocialSettings.js'
 import { worldSeed, isEarthWorld } from './OpenWorld.js'
 import { speechBubble, disposeBubble, fadeBubble, bubbleSeconds } from './SpeechBubble.js'
 import { drawRemote, disposeRemote, cleanRemote } from './Vehicles.js'
@@ -633,8 +633,10 @@ export class PlayNet {
     // can give.
     // Everyone else: their bought name style (NameChatStyles.js).
     const nst = cleanNameStyle(p.nst)
-    const tag = p.own ? null : nameTag(p.nick || 'Survivor', B, nst)
-    if (p.own) group.add(ownerTag(p.nick || 'Survivor', B), ownerCrown(B))
+    // Streamer Mode shows "Survivor 1234" instead of their name (SocialSettings.js).
+    const shown = streamerName(this.game.settings, p.nick || 'Survivor')
+    const tag = p.own ? null : nameTag(shown, B, nst)
+    if (p.own) group.add(ownerTag(shown, B), ownerCrown(B))
     else group.add(tag)
     this.survival.bm.scene.add(group)
     const player = { pid, nick: p.nick, group, tag, nst, body: null, x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, walk: 0, seen: false, dead: false }

@@ -3108,3 +3108,72 @@ test('a hit shows a red mark on the side it came from', async ({ page }) => {
   // Marks fade away on their own.
   await page.waitForFunction(() => !document.querySelector('#build-play-hitdir .hitdir-mark'), null, { timeout: 10000 })
 })
+
+// Aim Assist (AimAssist.js, 2026-12-13): with a controller (or phone) the
+// view turns toward a zombie near the crosshair while you shoot - never
+// for the mouse, never through a wall, never at 0%, and not while idle.
+test('aim assist turns a controller player toward a nearby zombie', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => {
+    const g = window.__game
+    g.settings.selectedGameMode = 'classic'
+    g.playBtn.click()
+  })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.zombies?.length > 0, null, { timeout: 90000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    const z = s.zombies[0]
+    const B = s.B
+    const eye = bm.camera.position
+    const realRay = bm._raycastGridAligned
+    // Puts the zombie 6 blocks out, `off` radians right of the crosshair.
+    const place = (off) => {
+      const a = bm._yaw - off
+      z.x = (eye.x - Math.sin(a) * 6 * B) / B
+      z.z = (eye.z - Math.cos(a) * 6 * B) / B
+      z.y = eye.y / B - 2 * 0.62 * (z.size || 1) * (z.tall || 1)
+      bm._assistTarget = null
+    }
+    const run = (opts) => {
+      bm._pitch = 0
+      const yaw0 = bm._yaw
+      place(0.08)
+      bm._fireHeld = opts.fire !== false
+      bm._assistInputAt = opts.pad === false ? -1e9 : performance.now()
+      bm._assistLookAt = -1e9
+      g.settings.aimAssist = opts.k ?? 50
+      bm._raycastGridAligned = opts.wall ? () => ({ t: 0.01 }) : () => null
+      for (let i = 0; i < 30; i++) bm._aimAssist(1 / 60)
+      bm._fireHeld = false
+      bm._raycastGridAligned = realRay
+      return yaw0 - bm._yaw
+    }
+    const out = {
+      pulled: run({}),
+      mouse: run({ pad: false }),
+      off: run({ k: 0 }),
+      wall: run({ wall: true }),
+      idle: run({ fire: false }),
+    }
+    // Right over it, look turns slower.
+    place(0.01)
+    bm._assistInputAt = performance.now()
+    g.settings.aimAssist = 100
+    bm._raycastGridAligned = () => null
+    bm._aimAssist(1 / 60)
+    out.friction = bm._assistFriction
+    bm._raycastGridAligned = realRay
+    g.settings.aimAssist = 50
+    return out
+  })
+  // 30 frames at 50% close a good share of the 0.08 rad gap, but not all of it.
+  expect(r.pulled, JSON.stringify(r)).toBeGreaterThan(0.02)
+  expect(r.pulled, JSON.stringify(r)).toBeLessThan(0.08)
+  expect(Math.abs(r.mouse), JSON.stringify(r)).toBeLessThan(1e-6)
+  expect(Math.abs(r.off), JSON.stringify(r)).toBeLessThan(1e-6)
+  expect(Math.abs(r.wall), JSON.stringify(r)).toBeLessThan(1e-6)
+  expect(Math.abs(r.idle), JSON.stringify(r)).toBeLessThan(1e-6)
+  expect(r.friction).toBeCloseTo(0.55, 2)
+})

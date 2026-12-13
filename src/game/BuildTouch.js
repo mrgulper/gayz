@@ -314,7 +314,10 @@ export class BuildTouch {
   _lookBy(dx, dy) {
     const bm = this.bm
     const s = bm.game?.settings
-    const sens = LOOK_PER_PX * ((s?.sensitivity ?? 100) / 100) * bm.tryMode.aimLookScale()
+    // Aim Assist (AimAssist.js): looking counts as "doing something", and
+    // the turn slows a little right over a zombie.
+    bm._assistLookAt = performance.now()
+    const sens = LOOK_PER_PX * ((s?.sensitivity ?? 100) / 100) * bm.tryMode.aimLookScale() * (bm._assistFriction ?? 1)
     bm._yaw -= dx * sens
     bm._pitch -= dy * sens * (s?.invertY ? -1 : 1)
     bm._pitch = Math.max(-Math.PI / 2 + 0.01, Math.min(Math.PI / 2 - 0.01, bm._pitch))

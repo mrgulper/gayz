@@ -43,6 +43,8 @@ export const MORE_SETTINGS = [
   { key: 'joystickMode', type: 'select', def: 'floating', opts: ['floating', 'fixed'], page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'doubleTapSprint', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'gyroAim', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
+  // Aim Assist for phones and controllers, 0 = off (AimAssist.js, 2026-12-13).
+  { key: 'aimAssist', type: 'range', def: 50, min: 0, max: 100, step: 5, unit: '%', page: 'controls', before: 'settings-section-key-bindings' },
   // --- HUD (ideas 25-38; hook-ups in HudSettings.js) ---
   { key: 'hudScale', type: 'range', def: 100, min: 60, max: 140, step: 5, unit: '%', page: 'gameplay', before: 'settings-section-gameplay' },
   { key: 'hideHud', type: 'toggle', def: false, page: 'gameplay', before: 'settings-section-gameplay' },
@@ -104,6 +106,8 @@ export const MORE_SETTINGS = [
   { key: 'friendRequestsFrom', type: 'select', def: 'everyone', opts: ['everyone', 'clan'], page: 'general', before: 'couch-settings' },
   { key: 'hideClan', type: 'toggle', def: false, page: 'general', before: 'couch-settings' },
   { key: 'hideCurrency', type: 'toggle', def: false, page: 'general', before: 'couch-settings' },
+  // Streamer Mode: other players' names hidden, codes blurred (SocialSettings.js, 2026-12-13).
+  { key: 'streamerMode', type: 'toggle', def: false, page: 'general', before: 'couch-settings' },
   { key: 'serverAccess', type: 'select', def: 'anyone', opts: ['anyone', 'link', 'nobody'], page: 'general', before: 'couch-settings' },
   { key: 'postcardsFrom', type: 'select', def: 'friends', opts: ['friends', 'nobody'], page: 'general', before: 'couch-settings' },
   // --- Wellbeing & Misc (ideas 73-80; hook-ups in Wellbeing.js and

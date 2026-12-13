@@ -1380,6 +1380,27 @@ html.hide-currency #menu-currency-bar .currency-item > span[id$='-amount'] {
 html.hide-currency #menu-currency-bar.currency-peek .currency-item > span[id$='-amount'] {
   filter: none;
 }
+/* Streamer Mode (SocialSettings.js STREAMER_BLUR - keep the two lists the
+   same): your Player ID, account, invite link and room codes are blurred
+   until tapped (peek for a few seconds). Size and place never change. */
+html.streamer-mode #menu-player-tag,
+html.streamer-mode #profile-public-id-value,
+html.streamer-mode #cloudsave-account-name,
+html.streamer-mode #play-invite-link,
+html.streamer-mode #build-together-room-code,
+html.streamer-mode .chat-message-id-link {
+  filter: blur(6px);
+  cursor: pointer;
+  user-select: none;
+}
+html.streamer-mode #menu-player-tag.streamer-peek,
+html.streamer-mode #profile-public-id-value.streamer-peek,
+html.streamer-mode #cloudsave-account-name.streamer-peek,
+html.streamer-mode #play-invite-link.streamer-peek,
+html.streamer-mode #build-together-room-code.streamer-peek,
+html.streamer-mode .chat-message-id-link.streamer-peek {
+  filter: none;
+}
 /* A message from the GayZ Team (Console staff message): gold, every theme. */
 .chat-message-row.chat-staff-row { background: rgba(242, 193, 78, 0.14); border-left: 3px solid #f2c14e; padding-left: 6px; border-radius: 3px; }
 .chat-staff-row .chat-staff-name { color: #f2c14e; font-weight: 800; }

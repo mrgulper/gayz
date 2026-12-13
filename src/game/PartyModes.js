@@ -106,6 +106,7 @@ import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { nameTag } from './BuildCamp.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { streamerName } from './SocialSettings.js'
 import { saveShopProgress } from './Game.js'
 import { audioEngine } from './Audio.js'
 import { holdWeapon, poseArms } from './HeldWeapon.js'
@@ -1961,7 +1962,8 @@ export class PartyMode {
     if (id === this.myId) return t('partyYou')
     const b = this.bots.get(id)
     if (b) return BOT_NAMES[(b.n - 1) % BOT_NAMES.length]
-    return String(this.s.net?.players.get(id)?.nick || '?').slice(0, 20)
+    // Streamer Mode: "Survivor 1234" instead of their name (SocialSettings.js).
+    return streamerName(this.s.bm?.game?.settings, String(this.s.net?.players.get(id)?.nick || '?').slice(0, 20))
   }
 
   // The line at the top of the screen.

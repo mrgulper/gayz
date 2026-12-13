@@ -60,7 +60,45 @@ export function applySocialLook(settings) {
   const root = document.documentElement
   root.classList.toggle('hide-chat', !!settings.hideChat)
   root.classList.toggle('hide-currency', !!settings.hideCurrency)
+  root.classList.toggle('streamer-mode', !!settings.streamerMode)
   bindCurrencyPeek()
+  bindStreamerPeek()
+}
+
+// ---------- Streamer Mode (2026-12-13 polish list, idea 4) ----------
+// For playing on a live stream or video. Only changes YOUR screen:
+//   - other players' names show as "Survivor 1234" (the same name always
+//     gets the same number) in chat, name tags over heads, the kill feed
+//     and the party modes - so nobody's name ends up on the video;
+//   - your Player ID, account name/email, invite links and room codes are
+//     blurred (CSS: html.streamer-mode, STREAMER_BLUR); tap one to peek
+//     for PEEK_MS.
+// What other players see doesn't change.
+export const STREAMER_BLUR = ['#menu-player-tag', '#profile-public-id-value', '#cloudsave-account-name', '#play-invite-link', '#build-together-room-code', '.chat-message-id-link']
+
+export function streamerName(settings, name) {
+  const n = String(name ?? '')
+  if (!settings?.streamerMode || !n || n === settings.nickname) return n
+  let h = 0
+  for (let i = 0; i < n.length; i++) h = (h * 31 + n.charCodeAt(i)) >>> 0
+  return `Survivor ${1000 + (h % 9000)}`
+}
+
+let streamerPeekBound = false
+function bindStreamerPeek() {
+  if (streamerPeekBound) return
+  streamerPeekBound = true
+  const sel = STREAMER_BLUR.join(',')
+  document.addEventListener('click', (e) => {
+    if (!document.documentElement.classList.contains('streamer-mode')) return
+    const el = e.target?.closest?.(sel)
+    if (!el || el.classList.contains('streamer-peek')) return
+    // The first tap only peeks (a chat Player ID link opens on the second).
+    e.preventDefault()
+    e.stopPropagation()
+    el.classList.add('streamer-peek')
+    setTimeout(() => el.classList.remove('streamer-peek'), PEEK_MS)
+  }, true)
 }
 
 // Hidden coins: a tap on the currency bar shows them for PEEK_MS.

@@ -147,8 +147,8 @@ export function bindMoreSettings(game) {
   // Gameplay (ideas 51-62): read where they're used (GameplayAssist.js).
   bindPauseHelpers(game)
   // Social & Safety (ideas 63-72): read where they're used (SocialSettings.js).
-  for (const key of ['hideChat', 'hideCurrency']) onMoreSetting(key, (v, g) => applySocialLook(g.settings))
-  for (const key of ['chatFilter', 'friendsOnlyChat']) {
+  for (const key of ['hideChat', 'hideCurrency', 'streamerMode']) onMoreSetting(key, (v, g) => applySocialLook(g.settings))
+  for (const key of ['chatFilter', 'friendsOnlyChat', 'streamerMode']) {
     onMoreSetting(key, (v, g) => {
       import('./ChatUI.js').then((c) => {
         if (g._lastChatMsgs) c.renderChatMessages(g, g._lastChatMsgs)
