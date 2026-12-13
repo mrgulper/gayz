@@ -1182,6 +1182,16 @@ html.ui-theme-old #settings-panel h2 {
   overflow-y: auto;
 }
 
+/* Game Mode panel search (HubSearch.js): the shared oval .search-bar above
+   the tabs; results take the tab page's place, so the panel never resizes. */
+#hub-search-input { margin: 0 auto; flex: 0 0 auto; }
+#hub-search-results { align-items: stretch; }
+.hub-search-result .hub-search-where { display: block; font-size: 11px; opacity: 0.65; margin-top: 2px; }
+#hub-search-empty { text-align: center; }
+.hub-search-flash { animation: hub-search-flash 1.2s ease-out 1; }
+@keyframes hub-search-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--ui-gold-bright, #f5d76e); } 100% { box-shadow: 0 0 0 0 transparent; } }
+@media (prefers-reduced-motion: reduce) { .hub-search-flash { animation: none; } }
+
 /* Achievements panel mode tabs (Zombie Survival/Deathmatch) - same
    reasoning as .hub-tabs above, own class so it doesn't get swept into
    another tab-strip's handler. */

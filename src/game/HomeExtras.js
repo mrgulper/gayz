@@ -12,6 +12,7 @@
 // Everything reads data the game already keeps (careerStats, runHistory,
 // the saved run); only the top 3 goes online, once, a few
 // seconds after the homepage is ready, so it never slows the first paint.
+import { renderSurpriseTag } from './HubSearch.js'
 import { t } from './i18n.js'
 import { holidayDate, mapWeekPin } from './LiveConfig.js'
 import { _escapeHtml, _safeStatNumber, saveSettings, saveCareerStats, saveShopProgress, FRIEND_OFFLINE_THRESHOLD_MS, _thisWeekStr, _daysUntilWeekReset } from './Game.js'
@@ -515,6 +516,8 @@ function renderPlayTags(game) {
   const isNew = _safeStatNumber(game.careerStats?.totalRuns) === 0 && !run
   fresh.style.display = isNew ? '' : 'none'
   fresh.textContent = t('homeNewHere')
+  // Surprise me (HubSearch.js) takes the same corner when New here? is hidden.
+  renderSurpriseTag(game, isNew)
   // A first visit: "New here? Try the Training Ground" (TrainingEntry.js).
   maybeInviteToTraining(game, !!run)
 }
