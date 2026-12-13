@@ -584,6 +584,49 @@ test('Game Mode is trimmed and Profile has private Notes', async ({ page }) => {
   expect(r.cfgMove).toBe(1)
 })
 
+// 2026-12-13: the Game Mode search finds modes, Deathmatch modes and
+// minigames from every tab, a result opens its tab, the panel keeps its
+// size; "Surprise me" shows only when "New here?" doesn't.
+test('Game Mode search and the Surprise me tag', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    g._closeAllMenuPanels?.()
+    g.careerStats.totalRuns = 0
+    g._updateQuestsDot()
+    const newShows = document.getElementById('home-surprise-tag').style.display
+    g.careerStats.totalRuns = 3
+    g._updateQuestsDot()
+    const oldShows = document.getElementById('home-surprise-tag').style.display
+    g._openHubPanel()
+    const box = () => Math.round(document.querySelector('#hub-panel .panel-box').getBoundingClientRect().height)
+    const h0 = box()
+    const input = document.getElementById('hub-search-input')
+    const find = (q) => {
+      input.value = q
+      input.dispatchEvent(new Event('input'))
+      return [...document.querySelectorAll('.hub-search-result')].map((b) => b.dataset.page)
+    }
+    const golf = find('golf'), chess = find('chess'), none = find('zzqq')
+    const empty = !!document.getElementById('hub-search-empty')
+    find('gun game')
+    const h1 = box()
+    document.querySelector('.hub-search-result').click()
+    return { newShows, oldShows, h0, h1, golf, chess, none, empty, cleared: input.value, mode: g.settings.selectedGameMode, dm: g.settings.dmVariant, tab: document.querySelector('#hub-panel .hub-tab.active').dataset.hubPage }
+  })
+  expect(r.newShows).toBe('none')
+  expect(r.oldShows).toBe('')
+  expect(r.golf).toContain('survival')
+  expect(r.chess).toEqual(['minigames'])
+  expect(r.none).toEqual([])
+  expect(r.empty).toBe(true)
+  expect(r.h1).toBe(r.h0)
+  expect(r.cleared).toBe('')
+  expect(r.mode).toBe('deathmatch')
+  expect(r.dm).toBe('gunGame')
+  expect(r.tab).toBe('deathmatch')
+})
+
 // 2026-10-11: an HD (128 px) skin from Design a Skin is worn like a normal
 // one, and the nameplate is the same on the homepage and in Inventory -
 // clan on top with no brackets.

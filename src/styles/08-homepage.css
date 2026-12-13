@@ -2037,6 +2037,10 @@ html.ui-theme-old .home-x-mapweek-img { border-color: rgba(74, 44, 16, 0.6); }
 }
 #home-continue-tag { right: 6px; }
 #home-newhere-tag { left: 6px; }
+#home-surprise-tag { left: 6px; }
+/* Continue + Surprise me together: each keeps to its own half. */
+#hero-play-buttons:has(#home-continue-tag:not([style*="none"])) #home-surprise-tag,
+#hero-play-buttons:has(#home-surprise-tag:not([style*="none"])) #home-continue-tag { max-width: 47%; }
 .home-play-tag:hover { filter: brightness(1.1); }
 /* Couch Co-op's Buddy / Equal in Settings > General. */
 .couch-settings-btns { display: flex; gap: 6px; }
