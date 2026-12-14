@@ -1,7 +1,7 @@
 // Texto de los ajustes del 2026-11-11 (MoreSettingsList.js), sobre es.js.
 export default {
   musicVolumeLabel: 'Música',
-  musicVolumeInfoText: 'El volumen de la música del juego: instrumentos, el Bloque de Piano y las melodías de Duelo de Baile y Sillas Musicales. Maestro sigue subiendo o bajando todo.',
+  musicVolumeInfoText: "El volumen de la música del juego: música de fondo, instrumentos, el Bloque de Piano y las melodías de Duelo de Baile y Sillas Musicales. Maestro sigue subiendo o bajando todo.",
   uiVolumeLabel: 'Sonidos de la interfaz',
   uiVolumeInfoText: 'El volumen del clic suave al pulsar un botón del menú, más el sonido al pasar el ratón y el aviso del chat. 0% los apaga. Aparte de los sonidos del juego.',
   footstepVolumeLabel: 'Pasos',
@@ -355,4 +355,13 @@ export default {
   undoSettingChangeBtn: "Deshacer",
   undoSettingDone: "Deshecho: {name}",
   undoSettingNothing: "No hay nada que deshacer.",
+  installAppLabel: "Instalar como App",
+  installAppInfoText: "Añade GayZ a la pantalla de inicio de tu móvil o a las apps de tu ordenador. Se abre a pantalla completa con su propio icono, arranca más rápido y funciona sin internet.",
+  installAppBtn: "Instalar",
+  installAppDone: "GayZ está instalado. Ábrelo desde tu pantalla de inicio o tus apps.",
+  installAppAlready: "GayZ ya está instalado en este dispositivo: ahora mismo estás usando la app.",
+  installAppIos: "En iPhone o iPad: toca el botón Compartir (el cuadrado con una flecha) abajo en Safari y luego toca la opción «Añadir a pantalla de inicio».",
+  installAppMenu: "Abre el menú del navegador y elige Instalar app o Añadir a pantalla de inicio. Si no aparece, prueba con Chrome o Edge.",
+  reactiveMusicLabel: "Música que Reacciona",
+  reactiveMusicInfoText: "Música de fondo en las partidas con zombis: tranquila cuando no hay nada cerca, un pulso grave cuando hay zombis cerca y tambores cuando te ataca una horda o un jefe. Usa el control de Música.",
 }

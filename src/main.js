@@ -16,6 +16,7 @@ import { startMenuRain } from './game/MenuRain.js'
 import { startMenuWater } from './game/MenuWater.js'
 import { preloadWeaponModels } from './game/Viewmodels.js'
 import { installOfflineGuards, registerServiceWorker } from './game/Offline.js'
+import { listenForInstall } from './game/InstallApp.js'
 import { startLiveConfig } from './game/LiveConfig.js'
 import { startPlayStats } from './game/PlayStats.js'
 import { startPlayerVoice } from './game/PlayerVoice.js'
@@ -66,6 +67,7 @@ Promise.all([
   } catch { /* unreadable settings - keep the early script's choice */ }
   const game = new Game()
   installOfflineGuards(game)
+  listenForInstall()
   // The banner, event switches and bans (LiveConfig.js).
   startLiveConfig(game)
   // Anonymous play counts (PlayStats.js).
