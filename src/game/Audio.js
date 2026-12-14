@@ -198,9 +198,13 @@ class AudioEngine {
     this.duckGain = this.ctx.createGain()
     this.duckGain.gain.value = this.duck
     this.duckGain.connect(this.outGain)
-    this.musicGain = this.ctx.createGain()
-    this.musicGain.gain.value = this.musicVolume
-    this.musicGain.connect(this.duckGain)
+    // The Music slider's node. Other music (Piano Block, jukebox, Dance-Off,
+    // Song Maker...) reaches it through the musicGain getter below, which
+    // notes the time so Music That Reacts (ReactiveMusic.js, which uses
+    // musicBus directly) can step aside while it plays.
+    this.musicBus = this.ctx.createGain()
+    this.musicBus.gain.value = this.musicVolume
+    this.musicBus.connect(this.duckGain)
     this.uiGain = this.ctx.createGain()
     this.uiGain.gain.value = this.uiVolume
     this.uiGain.connect(this.outGain)
@@ -1764,9 +1768,15 @@ class AudioEngine {
     osc.start(now)
     osc.stop(now + duration)
   }
+  // Every other music player connects here: note when (otherMusicAt).
+  get musicGain() {
+    if (this.musicBus && this.ctx) this.otherMusicAt = this.ctx.currentTime
+    return this.musicBus
+  }
+
   setMusicVolume(volume) {
     this.musicVolume = Math.max(0, Math.min(1, volume))
-    if (this.musicGain) this.musicGain.gain.value = this.musicVolume
+    if (this.musicBus) this.musicBus.gain.value = this.musicVolume
   }
 
   setUiVolume(volume) {

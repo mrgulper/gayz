@@ -76,7 +76,7 @@ function writeSlots(slots) {
 
 let pop = null
 
-function closePopup() {
+export function closePopup() {
   if (pop) pop.remove()
   pop = null
 }
@@ -90,7 +90,7 @@ function button(text, cls, onClick) {
   return b
 }
 
-function openPopup(id, title) {
+export function openPopup(id, title) {
   closePopup()
   pop = document.createElement('div')
   pop.id = id

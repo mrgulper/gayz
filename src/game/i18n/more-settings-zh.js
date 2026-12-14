@@ -1,7 +1,7 @@
 // 2026-11-11 新设置的文字（MoreSettingsList.js），覆盖在 zh.js 上。
 export default {
   musicVolumeLabel: '音乐',
-  musicVolumeInfoText: '游戏中音乐的音量：乐器、钢琴方块、斗舞和抢椅子的曲子。主音量仍然控制所有声音。',
+  musicVolumeInfoText: "游戏中音乐的音量：背景音乐、乐器、钢琴方块、斗舞和抢椅子的曲子。主音量仍然控制所有声音。",
   uiVolumeLabel: '界面音效',
   uiVolumeInfoText: '按下菜单按钮时轻微“嗒”声的音量，以及悬停音效和聊天提示音。0% 即关闭。与游戏音效分开。',
   footstepVolumeLabel: '脚步声',
@@ -355,4 +355,13 @@ export default {
   undoSettingChangeBtn: "撤销",
   undoSettingDone: "已撤销:{name}",
   undoSettingNothing: "没有可撤销的。",
+  installAppLabel: "安装为应用",
+  installAppInfoText: "把 GayZ 添加到手机主屏幕或电脑的应用里。它会全屏打开，有自己的图标，启动更快，没有网络也能玩。",
+  installAppBtn: "安装",
+  installAppDone: "GayZ 已安装。从主屏幕或应用列表打开它。",
+  installAppAlready: "GayZ 已经安装在这台设备上 - 你现在就在用这个应用。",
+  installAppIos: "在 iPhone 或 iPad 上：点 Safari 底部的分享按钮（带箭头的方框），然后点“添加到主屏幕”。",
+  installAppMenu: "打开浏览器的菜单，选“安装应用”或“添加到主屏幕”。如果找不到，试试 Chrome 或 Edge。",
+  reactiveMusicLabel: "会变化的音乐",
+  reactiveMusicInfoText: "僵尸游戏中的背景音乐：周围没有东西时很安静，僵尸靠近时有低沉的节拍，尸群或首领扑来时响起鼓声。使用音乐滑块。",
 }

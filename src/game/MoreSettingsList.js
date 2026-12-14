@@ -16,6 +16,8 @@ export const MORE_SETTINGS = [
   { key: 'footstepVolume', type: 'range', def: 100, min: 0, max: 100, unit: '%', page: 'audio', before: 'settings-section-sound-options' },
   { key: 'weaponVolume', type: 'range', def: 100, min: 0, max: 100, unit: '%', page: 'audio', before: 'settings-section-sound-options' },
   // On/off for each sound-pack kind (SoundPacks.js, 2026-11-25).
+  // Music That Reacts (ReactiveMusic.js, 2026-12-14).
+  { key: 'reactiveMusic', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'killSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'hitSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'jumpSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
@@ -119,6 +121,8 @@ export const MORE_SETTINGS = [
   { key: 'breakReminder', type: 'select', def: 'off', opts: ['off', '30', '45', '60', '90', '120'], page: 'general', before: 'settings-section-misc' },
   { key: 'sessionTimer', type: 'toggle', def: false, page: 'general', before: 'settings-section-misc' },
   { key: 'bedtimeReminder', type: 'select', def: 'off', opts: ['off', '20', '21', '22', '23', '0'], page: 'general', before: 'settings-section-misc' },
+  // Install as an App (InstallApp.js, 2026-12-14).
+  { key: 'installApp', type: 'button', page: 'general', before: 'reset-general-defaults-btn' },
   { key: 'dataSaver', type: 'toggle', def: false, page: 'general', before: 'reset-general-defaults-btn' },
   { key: 'sillyOfDay', type: 'toggle', def: false, page: 'general', before: 'reset-general-defaults-btn' },
   { key: 'settingsPresets', type: 'button', page: 'general', before: 'reset-general-defaults-btn' },

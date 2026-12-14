@@ -6,6 +6,8 @@ import { MORE_SETTINGS } from './MoreSettingsList.js'
 import { t } from './i18n.js'
 import { saveSettings } from './Game.js'
 import { audioEngine } from './Audio.js'
+import { onInstallButton } from './InstallApp.js'
+import { reactiveMusicTick, stopReactiveMusic, reactiveMusicState } from './ReactiveMusic.js'
 import { ensureGyro, phoneBuzz, phoneBuzzWorks } from './ControlSettings.js'
 import { applyHudLook } from './HudSettings.js'
 import { bindGraphicsSettings, applyBatterySaver } from './GraphicsSettings.js'
@@ -125,7 +127,11 @@ export function bindMoreSettings(game) {
     const el = document.getElementById(rowId(def.key))
     if (!el) continue
     if (def.type === 'button') {
-      el.addEventListener('click', () => (WELLBEING_BUTTONS.has(def.key) ? onWellbeingButton(def.key, game) : onGameplayButton(def.key, game)))
+      el.addEventListener('click', () => {
+        if (def.key === 'installApp') onInstallButton(game)
+        else if (WELLBEING_BUTTONS.has(def.key)) onWellbeingButton(def.key, game)
+        else onGameplayButton(def.key, game)
+      })
       continue
     }
     const shown = document.getElementById(`${rowId(def.key)}-value`)
@@ -223,6 +229,9 @@ function bindAudioExtras(game) {
   window.addEventListener('keydown', wake, true)
   for (const key of ['musicVolume', 'uiVolume', 'footstepVolume', 'weaponVolume', 'quietHours']) onMoreSetting(key, volumes)
   onMoreSetting('monoAudio', (on) => audioEngine.setMono?.(on))
+  onMoreSetting('reactiveMusic', (on) => { if (!on) stopReactiveMusic() })
+  // Tests drive the music directly.
+  game._reactiveMusic = { tick: reactiveMusicTick, state: reactiveMusicState, audio: audioEngine }
   onMoreSetting('duckNearZombies', (on) => { if (!on) audioEngine.setDuck?.(1) })
   onMoreSetting('soundSubtitles', (on) => { if (!on) clearCaptions() })
   // Quiet hours start and end on their own: check the clock every minute.
@@ -231,7 +240,10 @@ function bindAudioExtras(game) {
     const q = quietHoursFactor(game.settings)
     if (q !== quietWas) { quietWas = q; volumes() }
     // Nobody's playing any more: music back to full.
-    if (performance.now() - lastSurvivalTick > 1500) audioEngine.setDuck?.(1)
+    if (performance.now() - lastSurvivalTick > 1500) {
+      audioEngine.setDuck?.(1)
+      stopReactiveMusic()
+    }
   }, 1000)
   // UI Sounds: a soft tick on every button press (not in a game, where
   // buttons are rare and the guns are louder anyway).
@@ -274,6 +286,7 @@ export function survivalAudioTick(s, dt) {
       audioEngine.playHeartbeat?.()
     }
   } else heartbeatIn = 0
+  reactiveMusicTick(s, dt)
   duckCheckIn -= dt
   if (duckCheckIn > 0) return
   duckCheckIn = 0.25

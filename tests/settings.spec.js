@@ -1201,3 +1201,82 @@ test('Streamer Mode hides other players\' names and blurs codes', async ({ page 
   await show(false, /BobTheStreamSniper/)
   expect(await page.evaluate(() => document.documentElement.classList.contains('streamer-mode'))).toBe(false)
 })
+
+// Install as an App + Music That Reacts (2026-12-14): the manifest is
+// served and linked, the Settings button explains how to install where the
+// browser has no prompt, and the music in a zombie game goes from calm to
+// fight as zombies come close, steps aside for other music and stops when
+// turned off.
+test('Install as an App and Music That Reacts', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const man = await page.evaluate(async () => {
+    const link = document.querySelector('link[rel="manifest"]')?.getAttribute('href')
+    const m = await fetch(link).then((r) => r.json())
+    return { link, name: m.name, icons: m.icons.length, display: m.display }
+  })
+  expect(man).toEqual({ link: '/manifest.webmanifest', name: 'GayZ', icons: 3, display: 'fullscreen' })
+  const pop = await page.evaluate(async () => {
+    document.getElementById('ms-install-app')?.click()
+    for (let i = 0; i < 40 && !document.getElementById('install-app-pop'); i++) await new Promise((r) => setTimeout(r, 100))
+    const el = document.getElementById('install-app-pop')
+    const text = el?.textContent || ''
+    el?.querySelector('.wellbeing-pop-close')?.click()
+    return { shown: !!el, text, gone: !document.getElementById('install-app-pop') }
+  })
+  expect(pop.shown).toBe(true)
+  expect(pop.text).toContain('Install as an App')
+  expect(pop.gone).toBe(true)
+
+  // A real click lets the page make sound (muted right after).
+  await page.mouse.click(5, 5)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__testNoDraw = true
+    g.settings.masterVolume = 0
+    g._applyAllVolumes?.()
+    const s = g.buildMode.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    const { audio: audioEngine, tick: musicTick, state } = g._reactiveMusic
+    const rm = { reactiveMusicTick: musicTick, reactiveMusicState: state }
+    audioEngine.init()
+    await audioEngine.ctx.resume()
+    audioEngine.otherMusicAt = -99
+    g.settings.reactiveMusic = true
+    const p = s.bodyPos()
+    s.zombies = []
+    const tick = (n) => { for (let i = 0; i < n; i++) rm.reactiveMusicTick(s, 0.26) }
+    s.bloodMoon = false
+    // The game's own frames may have heard real zombies: let it calm down.
+    tick(100)
+    const out = { calm: rm.reactiveMusicState() }
+    s.zombies = Array.from({ length: 6 }, (_, i) => ({ x: p.x + 3 + i * 0.1, z: p.z }))
+    tick(2)
+    out.fight = rm.reactiveMusicState()
+    s.zombies = []
+    tick(3)
+    out.holds = rm.reactiveMusicState().level
+    tick(100)
+    out.cooled = rm.reactiveMusicState().level
+    // Other music (e.g. the Piano Block) plays: it steps aside.
+    void audioEngine.musicGain
+    tick(1)
+    out.aside = rm.reactiveMusicState().on
+    audioEngine.otherMusicAt = -99
+    tick(1)
+    out.back = rm.reactiveMusicState().on
+    g.settings.reactiveMusic = false
+    tick(1)
+    out.off = rm.reactiveMusicState().on
+    return out
+  })
+  expect(r.calm.on).toBe(true)
+  expect(r.calm.level).toBe(0)
+  expect(r.calm.step).toBeGreaterThan(0)
+  expect(r.fight.level).toBe(3)
+  expect(r.holds).toBe(3)
+  expect(r.cooled).toBe(0)
+  expect(r.aside).toBe(false)
+  expect(r.back).toBe(true)
+  expect(r.off).toBe(false)
+})

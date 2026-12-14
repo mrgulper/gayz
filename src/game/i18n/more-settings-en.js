@@ -1,7 +1,7 @@
 // Text for the 2026-11-11 settings (MoreSettingsList.js), merged over en.js.
 export default {
   musicVolumeLabel: 'Music',
-  musicVolumeInfoText: 'How loud music in the game is: instruments, the Piano Block, Dance-Off and Musical Chairs tunes. Master still turns everything up or down.',
+  musicVolumeInfoText: "How loud music in the game is: background music, instruments, the Piano Block, Dance-Off and Musical Chairs tunes. Master still turns everything up or down.",
   uiVolumeLabel: 'UI Sounds',
   uiVolumeInfoText: 'How loud the soft tick is when you press a menu button, plus the hover sound and the chat ping. 0% turns them off. Separate from game sounds.',
   footstepVolumeLabel: 'Footsteps',
@@ -355,4 +355,13 @@ export default {
   undoSettingChangeBtn: "Undo",
   undoSettingDone: "Undid: {name}",
   undoSettingNothing: "Nothing to undo.",
+  installAppLabel: "Install as an App",
+  installAppInfoText: "Adds GayZ to your phone's home screen or your computer's apps. It opens full screen with its own icon, starts faster and works with no internet.",
+  installAppBtn: "Install",
+  installAppDone: "GayZ is installed. Open it from your home screen or apps.",
+  installAppAlready: "GayZ is already installed on this device - you're using the app right now.",
+  installAppIos: "On iPhone or iPad: tap the Share button (the square with an arrow) at the bottom of Safari, then tap Add to Home Screen.",
+  installAppMenu: "Open your browser's menu and pick Install app or Add to Home screen. If you don't see it, try Chrome or Edge.",
+  reactiveMusicLabel: "Music That Reacts",
+  reactiveMusicInfoText: "Background music in zombie games: calm when nothing is around, a low pulse when zombies are close by, and drums when a horde or boss is on you. Uses the Music slider.",
 }
