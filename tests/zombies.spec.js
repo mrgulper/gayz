@@ -8,6 +8,11 @@ import trEn from '../src/game/i18n/translator-en.js'
 import trZh from '../src/game/i18n/translator-zh.js'
 import trHi from '../src/game/i18n/translator-hi.js'
 import trEs from '../src/game/i18n/translator-es.js'
+import n19En from '../src/game/i18n/nineteenth12-en.js'
+import n19Zh from '../src/game/i18n/nineteenth12-zh.js'
+import n19Hi from '../src/game/i18n/nineteenth12-hi.js'
+import n19Es from '../src/game/i18n/nineteenth12-es.js'
+import { quicksandAt, GRID } from '../src/game/Quicksand.js'
 
 // 2026-10-16: real animated 3D skeletons (SkeletonModels.js) join the
 // waves - they rise, walk, take hits, are synced with their kind, and die
@@ -3567,4 +3572,173 @@ test('Death Tip: the You Died card names what got you and how to beat it', async
   expect(r.nothing).toBe('')
   expect(r.down).toBe(true)
   expect(r.bledOut).toContain('Got you: Brute.')
+})
+
+// Nineteenth idea list #1 + #2 (2026-12-14): Quicksand and Cold Nights.
+test('Quicksand: you and zombies sink, mashing Jump climbs out; desert pits', async ({ page }) => {
+  for (const tr of [n19Zh, n19Hi, n19Es]) expect(Object.keys(tr).sort()).toEqual(Object.keys(n19En).sort())
+  // Desert pits: some cells have one, each a lump that stays inside its cell.
+  const hash = (x, z, seed) => {
+    const n = Math.sin(x * 127.1 + z * 311.7 + seed * 74.7) * 43758.5453
+    return n - Math.floor(n)
+  }
+  const per = new Map()
+  for (let x = 0; x < GRID * 10; x++) for (let z = 0; z < GRID * 10; z++) {
+    if (!quicksandAt(x, z, hash)) continue
+    const k = `${Math.floor(x / GRID)},${Math.floor(z / GRID)}`
+    per.set(k, (per.get(k) || 0) + 1)
+  }
+  expect(per.size).toBeGreaterThan(5)
+  for (const n of per.values()) expect(n).toBeLessThan(90)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    // A pit 3x3, two deep, on stone.
+    for (let x = 3; x <= 5; x++) for (let z = 3; z <= 5; z++) {
+      for (const y of [-1, -2, -3]) bm.removeBlock(x, y, z)
+      bm.placeBlock(x, -1, z, 'quicksand')
+      bm.placeBlock(x, -2, z, 'quicksand')
+      bm.placeBlock(x, -3, z, 'stone')
+    }
+    s.start()
+    for (let i = 0; i < 50 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s.health = 100
+    const out = { notSolid: bm._cellSolidTop(4, -1, 4) === 0 }
+    const tm = bm.tryMode
+    // Standing on the pit: you sink slowly, not fall.
+    tm.pos.set(4.5, 0, 4.5)
+    tm.vel.set(0, 0, 0)
+    for (let i = 0; i < 40; i++) tm.update(0.05, new Set())
+    out.sankY = tm.pos.y
+    out.sinksSlowly = tm.pos.y < -0.3 && tm.pos.y > -1.1
+    // Mashing Jump (new presses, not holding) climbs back up.
+    const before = tm.pos.y
+    for (let i = 0; i < 40; i++) tm.update(0.05, new Set(i % 5 === 0 ? ['Space'] : []))
+    out.mashY = tm.pos.y
+    out.mashUp = tm.pos.y > before + 0.3
+    // Holding Jump down doesn't.
+    tm.pos.set(4.5, -0.5, 4.5)
+    tm.vel.set(0, 0, 0)
+    for (let i = 0; i < 40; i++) tm.update(0.05, new Set(['Space']))
+    out.holdNoGood = tm.pos.y < -0.5
+    // Head under: a sandy screen and you lose health.
+    tm.pos.set(4.5, -2, 4.5)
+    tm.vel.set(0, 0, 0)
+    s.health = 100
+    for (let i = 0; i < 50; i++) tm.update(0.05, new Set())
+    out.sandy = document.getElementById('build-try-underwater')?.className === 'sand'
+    out.hp = s.health
+    out.smothers = s.health < 100 && s.health > 70
+    tm.pos.set(0.5, 0, 0.5)
+    tm.update(0.05, new Set())
+    out.clearScreen = document.getElementById('build-try-underwater')?.className === ''
+    // A zombie in it: sinks slowly, and smothers once its head is under.
+    s.health = 1e9
+    s._spawnZombie([[4, 0, 4]])
+    const z = s.zombies[s.zombies.length - 1]
+    if (z) {
+      z.rise = 0
+      z.x = 4.5
+      z.z = 4.5
+      z.y = 0
+      z.vy = 0
+      for (let i = 0; i < 20; i++) s.update(0.05)
+      out.zSinksSlowly = z.y < 0 && z.y > -1.2
+      z.x = 4.5
+      z.z = 4.5
+      z.y = -2
+      const hp = z.health
+      for (let i = 0; i < 20; i++) s.update(0.05)
+      out.zSmothers = z.health < hp
+    } else out.zSinksSlowly = out.zSmothers = 'no zombie'
+    s.stop?.()
+    return out
+  })
+  for (const k of ['notSolid', 'sinksSlowly', 'mashUp', 'holdNoGood', 'sandy', 'smothers', 'clearScreen', 'zSinksSlowly', 'zSmothers']) expect(r[k], `${k} ${JSON.stringify(r)}`).toBe(true)
+})
+
+test('Cold Nights: warmth meter, campfire, coat and hat, Hot Cocoa, Settings toggle', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    g.settings.coldNights = true
+    s.start()
+    for (let i = 0; i < 50 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    const C = s.cold
+    const out = { row: !!document.getElementById('cold-nights-toggle') }
+    // Full cold, nothing on: 0.9 a second.
+    C.warmth = 100
+    C.step(10, 1, false)
+    out.drops = Math.abs(C.warmth - 91) < 1e-6
+    // A coat halves it, a hat on top too: x0.375.
+    s.inv.add({ kind: 'item', id: 'warmCoat', n: 1 })
+    s.inv.add({ kind: 'item', id: 'woolHat', n: 1 })
+    C.warmth = 100
+    C.step(10, 1, false)
+    out.clothes = Math.abs(C.warmth - (100 - 9 * 0.375)) < 1e-6
+    // A fire warms you, even in the cold.
+    C.warmth = 50
+    C.step(2, 1, true)
+    out.fire = Math.abs(C.warmth - 66) < 1e-6
+    // Not cold: it comes back slowly.
+    C.warmth = 50
+    C.step(2, 0, false)
+    out.warmBack = Math.abs(C.warmth - 56) < 1e-6
+    // Night with a Blood Moon is cold anywhere; day with no snow is not.
+    const sky = bm.sky
+    const nightWas = sky.nightAmount
+    const moonWas = s.bloodMoon
+    sky.nightAmount = () => 1
+    s.bloodMoon = { on: true }
+    out.bloodCold = C.coldness() >= 0.8
+    sky.nightAmount = () => 0
+    out.dayWarm = C.coldness() === 0
+    // Hot Cocoa from the bag: +35 and no cold for a while.
+    s.inv.add({ kind: 'item', id: 'hotCocoa', n: 2 })
+    const idx = s.inv.hotbar.findIndex((it) => it?.id === 'hotCocoa')
+    out.inHotbar = idx >= 0
+    if (idx >= 0) {
+      s.inv.active = idx
+      C.warmth = 20
+      out.drank = s.inv.useHeld() === true && Math.abs(C.warmth - 55) < 1e-6 && C.cocoa > 0
+      C.step(10, 1, false)
+      out.cozy = C.warmth >= 55
+    }
+    // Shivering slows you; at 0 you freeze and lose health.
+    C.cocoa = 0
+    C.warmth = 10
+    out.shiver = C.speed() === 0.85
+    sky.nightAmount = () => 1
+    s.inv.remove?.('warmCoat')
+    C.warmth = 0
+    s.health = 100
+    for (let i = 0; i < 25; i++) C.update(0.1)
+    out.hp = s.health
+    out.freezes = s.health < 100
+    C._show(true)
+    out.pill = /Warmth/.test(document.getElementById('pill-cold')?.textContent || '')
+    out.edge = document.getElementById('cold-edge')?.classList.contains('on') === true
+    // Settings off: gone.
+    g.settings.coldNights = false
+    C.update(0.1)
+    out.off = C.warmth === 100 && !document.getElementById('cold-edge').classList.contains('on') && C.speed() === 1
+    g.settings.coldNights = true
+    sky.nightAmount = nightWas
+    s.bloodMoon = moonWas
+    s.stop?.()
+    return out
+  })
+  for (const k of ['row', 'drops', 'clothes', 'fire', 'warmBack', 'bloodCold', 'dayWarm', 'inHotbar', 'drank', 'cozy', 'shiver', 'freezes', 'pill', 'edge', 'off']) expect(r[k], `${k} ${JSON.stringify(r)}`).toBe(true)
 })

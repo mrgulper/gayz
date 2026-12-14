@@ -27,6 +27,8 @@ Gaymi asked for "100-200 new special blocks" (like a bell that does something). 
 14. Glow Paint, Black Light, Dice, Trophy, Arcade Machine, Drum, Countdown Sign, Start/Finish Line, Basketball Hoop, Photo Booth
 15. Voting Block, Gravity Flip, Shrink Pad, Grow Pad, Mirror Block, Ghost Block, Weather Stone, Day/Night Switch, Random Block, Invisibility Pad
 
+- Quicksand (2026-12-14, nineteenth idea list #1): `sink: true`, runtime in `Quicksand.js`, not BuildSpecials (fx kind 'quicksand' does nothing there). Also generated in open-world deserts.
+
 ## Simplified on purpose (tell Gaymi)
 Ideas that would need a whole new system get a smaller real effect instead; each block's description says what it actually does. Examples: Portal goes to another portal on the same map (not another map); Mirror bounces half a zombie's hit back instead of showing a reflection; storage blocks hold one stack each (no new storage screen).
 

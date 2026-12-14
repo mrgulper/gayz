@@ -50,6 +50,7 @@ import { biomeBarLook } from './BiomeBar.js'
 import { nightVisionK, NV_FOG, NV_CUT_OUT } from './NightVision.js'
 import { setBiomeTheme } from './CleanTheme.js'
 import { PlayAnimals, ANIMAL_IDS, MAX_PLACED, animalIconURL, animalNameKey } from './PlayAnimals.js'
+import { QUICKSAND } from './Quicksand.js'
 
 // GROUND_SIZE is a CELL count (not world units) - bumped up from 64, then
 // 76, as BLOCK_SIZE shrank each time, so the buildable footprint's actual
@@ -777,6 +778,8 @@ export class BuildMode {
     const type = this.getBlockAt(x, y, z)
     if (!type) return 0
     if (this._chunks.isLiquid(type)) return 0
+    // Quicksand: you sink into it (Quicksand.js).
+    if (type === QUICKSAND) return 0
     const shape = BLOCK_BY_ID.get(type)?.shape
     if (shape === 'ladder') return 0
     // Coral and seagrass: swum through.

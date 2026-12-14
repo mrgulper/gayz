@@ -27,6 +27,7 @@
 // and only last for that game of Play.
 import { money } from './SocialSettings.js'
 import { MOLOTOV_COST } from './Molotov.js'
+import { COCOA_COST, COCOA_PACK, COAT_COST, HAT_COST } from './ColdNights.js'
 import { FLASH_COST } from './Flashbang.js'
 import { FLARE_COST } from './FlareGun.js'
 import { WINDUP_COST } from './WindUpToy.js'
@@ -110,6 +111,11 @@ export const SHOP_ITEMS = [
   { id: 'petBiscuit', cost: BISCUIT_COST, item: 'petBiscuit', n: BISCUIT_PACK, p1Only: true },
   // A bag of Marshmallows to roast by a fire (MarshmallowRoast.js) - Player 1's only.
   { id: 'marshmallow', cost: MALLOW_COST, item: 'marshmallow', n: MALLOW_PACK, p1Only: true },
+  // Cold Nights (ColdNights.js) - Player 1's only: Hot Cocoa to drink, and
+  // a Warm Coat and Wool Hat that work from the bag.
+  { id: 'hotCocoa', cost: COCOA_COST, item: 'hotCocoa', n: COCOA_PACK, p1Only: true },
+  { id: 'warmCoat', cost: COAT_COST, item: 'warmCoat', p1Only: true },
+  { id: 'woolHat', cost: HAT_COST, item: 'woolHat', p1Only: true },
 ]
 // Trap packs (SpecialBlocks.js blocks): [block, how many, coins].
 export const SHOP_TRAPS = [

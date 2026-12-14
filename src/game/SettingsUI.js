@@ -2282,7 +2282,7 @@ export const TAB_RESET_KEYS = {
   // Accessibility have their own Gameplay tab (2026-11-22).
   controls: ['sensitivity', 'invertY', 'fov', 'invertScrollWeaponSwitch', 'sprintMode', 'autoJump'],
   gameplay: ['hudFpsCounter', 'oneHandedLayout', 'crosshairColor', 'crosshairSize',
-    'crosshairStyle', 'damageNumbers', 'zombieNameTags', 'showOtherSprays', 'snowballsAllYear', 'disasterBreakAll', 'viewBobbing', 'battleView', 'autoPickup', 'confirmRareDrop',
+    'crosshairStyle', 'damageNumbers', 'zombieNameTags', 'showOtherSprays', 'snowballsAllYear', 'coldNights', 'disasterBreakAll', 'viewBobbing', 'battleView', 'autoPickup', 'confirmRareDrop',
     'skinDesignerHighContrast', 'darkAreaBoost', 'colorblindRarity',
     'colorblindMode', 'largeTextMode', 'dyslexiaFont',
     'highContrastMode', 'focusRingMode', 'underlineLinks', 'textSpacing', 'buttonSize', 'reduceTransparency',

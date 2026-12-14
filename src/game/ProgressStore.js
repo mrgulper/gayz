@@ -140,7 +140,7 @@ export const SETTINGS_CODE_KEYS = [
   'highContrastMode', 'dyslexiaFont', 'focusRingMode', 
   'performanceMode', 'bgMood', 'renderResolution', 'brightness', 'contrast', 
   'shadowsEnabled', 'shadowQuality', 'viewDistance', 'liteTextures', 'graphicsLevel',
-  'grainIntensity', 'crosshairStyle', 'damageNumbers', 'zombieNameTags', 'showOtherSprays', 'snowballsAllYear', 'autoPickup', 'confirmRareDrop',
+  'grainIntensity', 'crosshairStyle', 'damageNumbers', 'zombieNameTags', 'showOtherSprays', 'snowballsAllYear', 'coldNights', 'autoPickup', 'confirmRareDrop',
   'darkAreaBoost', 'colorblindRarity', 'sprintMode', 'zombieVolume', 'skinDesignerHighContrast',
   'panelFlickerEnabled', 'autoJump', 'viewBobbing', 'battleView',
   ...MORE_SETTING_KEYS,

@@ -965,6 +965,15 @@ export const SPECIAL_BLOCKS = [
     look: { base: 'metal', color: 0xb03a2a, glyph: 'flame', glyphColor: 0xf2d24a },
     fx: { kind: 'barrel', blast: 4, dmg: 120, pdmg: 40 },
   },
+  // ---- Quicksand (2026-12-14, nineteenth idea list #1, Quicksand.js):
+  // not solid - you and zombies sink into it slowly. Deserts in the open
+  // world have pits of it. ----
+  {
+    ...D, id: 'quicksand', name: 'Quicksand', color: 0xd2b46e, sink: true,
+    desc: 'You sink into it slowly - mash Jump to climb out. Zombies sink too, and smother once their head goes under: lure them in!',
+    look: { base: 'sand', color: 0xd2b46e },
+    fx: { kind: 'quicksand' },
+  },
 ]
 
 export const SPECIAL_BY_ID = new Map(SPECIAL_BLOCKS.map((b) => [b.id, b]))
