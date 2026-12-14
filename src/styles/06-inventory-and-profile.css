@@ -291,6 +291,7 @@
 #market-panel,
 #whatsnew-panel,
 #today-panel,
+#world-news-panel,
 #hof-panel,
 #feedback-panel,
 #howtoplay-panel,
@@ -508,6 +509,7 @@ html.ui-theme-old #pets-panel,
 html.ui-theme-old #market-panel,
 html.ui-theme-old #whatsnew-panel,
 html.ui-theme-old #today-panel,
+html.ui-theme-old #world-news-panel,
 html.ui-theme-old #hof-panel,
 html.ui-theme-old #feedback-panel,
 html.ui-theme-old #howtoplay-panel,
@@ -776,6 +778,7 @@ html.ui-theme-old .auth-note { opacity: 0.82; }
 #hof-panel-title,
 #feedback-title,
 #today-panel-title,
+#world-news-title,
 #other-profile-name {
   margin: 0;
   /* Doubled from 15px per request - this is the title shown right after
@@ -812,6 +815,7 @@ html.ui-theme-old #hub-panel-title,
 html.ui-theme-old #hof-panel-title,
 html.ui-theme-old #feedback-title,
 html.ui-theme-old #today-panel-title,
+html.ui-theme-old #world-news-title,
 html.ui-theme-old #other-profile-name {
   font-family: 'Rye', Georgia, serif;
   color: #c2a06e;

@@ -20,6 +20,7 @@ import { getWorldGoal, worldGoalForWeek, loadWorldGoalPending, myWorldGoalPart, 
 import { cosmeticName } from './Cosmetics.js'
 import { EMOTES } from './Emotes.js'
 import { maybeInviteToTraining } from './TrainingEntry.js'
+import { storyCardHtml, outbreakCardHtml, loadWorldNews, openWorldNews, claimOutbreakCoins, bindWorldNews } from './WorldNewsUI.js'
 import { MAPWEEK_GEMS, isMyMapWeek, mapWeekPrizeClaimed, claimMapWeekPrize } from './CreatorRewards.js'
 
 const SAVED_RUN_KEY = 'gayz-play-saved-run' // BuildSurvival.SAVED_RUN_KEY
@@ -38,7 +39,9 @@ const PEEK_SHOW_MS = 2600
 // the tip of the day was, in the coins bar's pink look (08-homepage.css).
 const LEFT_CARDS = ['birthday', 'worldgoal']
 // (2026-11-19, Gaymi: Top players card removed from the homepage.)
-const RIGHT_CARDS = ['mapweek']
+// (2026-12-14) The Weekly Story and World Outbreak cards (WorldNewsUI.js)
+// sit under Map of the Week.
+const RIGHT_CARDS = ['mapweek', 'story', 'outbreak']
 
 // Players online now (in the clock's pill): refreshed this often, only while
 // the homepage itself is on screen. Kept slow on purpose - the database's
@@ -167,6 +170,8 @@ function cardHtml(game, id) {
     </div>`
   }
   if (id === 'worldgoal') return worldGoalCardHtml(game)
+  if (id === 'story') return storyCardHtml()
+  if (id === 'outbreak') return outbreakCardHtml(game)
   return ''
 }
 
@@ -220,6 +225,27 @@ export function renderHomeExtras(game) {
   loadOnlineLater(game)
   loadMapWeekLater(game)
   loadWorldGoalLater(game)
+  loadWorldNewsLater(game)
+}
+
+// The Weekly Story votes and the World Outbreak map: cache now, the
+// network after LOAD_DELAY_MS, then every WORLDGOAL_REFRESH_MS while the
+// homepage is on screen (WorldNewsUI.loadWorldNews caches each read).
+function loadWorldNewsLater(game) {
+  if (game._newsLoadStarted) return
+  game._newsLoadStarted = true
+  const update = async (online) => {
+    try {
+      if (await loadWorldNews(game, { online })) renderHomeExtras(game)
+    } catch { /* offline - cached cards stay */ }
+  }
+  update(false)
+  const tick = () => {
+    const stack = document.getElementById('home-extras-right')
+    if (document.visibilityState !== 'hidden' && stack && stack.getClientRects().length) update(true)
+    game._newsTimer = setTimeout(tick, WORLDGOAL_REFRESH_MS)
+  }
+  game._newsTimer = setTimeout(tick, LOAD_DELAY_MS + 4000)
 }
 
 // The World Goal card (2026-11-19, big-ideas plan World Goal Batch 3):
@@ -753,6 +779,8 @@ export function bindHomeExtras(game) {
     else if (e.target.closest('[data-mapweek-play]')) playMapOfWeek(game)
     else if (e.target.closest('[data-mapweek-claim]')) claimMapWeek(game)
     else if (e.target.closest('[data-worldgoal-claim]')) claimWorldGoal(game, e.target.closest('[data-worldgoal-claim]').dataset.worldgoalClaim)
+    else if (e.target.closest('[data-news-open]')) openWorldNews(game, e.target.closest('[data-news-open]').dataset.newsOpen)
+    else if (e.target.closest('[data-outbreak-claim]')) claimOutbreakCoins(game)
   })
   document.getElementById('home-extras-left')?.addEventListener('click', (e) => {
     if (e.target.closest('[data-birthday-claim]')) claimBirthday(game)
@@ -766,8 +794,11 @@ export function bindHomeExtras(game) {
       else if (e.target.closest('[data-mapweek-claim]')) claimMapWeek(game)
       else if (e.target.closest('[data-birthday-claim]')) claimBirthday(game)
       else if (e.target.closest('[data-worldgoal-claim]')) claimWorldGoal(game, e.target.closest('[data-worldgoal-claim]').dataset.worldgoalClaim)
+      else if (e.target.closest('[data-news-open]')) openWorldNews(game, e.target.closest('[data-news-open]').dataset.newsOpen)
+      else if (e.target.closest('[data-outbreak-claim]')) claimOutbreakCoins(game)
     })
   }
+  bindWorldNews(game)
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTodayPanel() })
   window.addEventListener('resize', () => fitHomeExtras())
   // Re-fit whenever the homepage comes back (leaving a game: it was hidden,
