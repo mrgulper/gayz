@@ -3282,3 +3282,53 @@ test('player story: one timeline of everything about a player', async () => {
   // Through the admin door, without Firestore.
   expect((await ADMIN_ACTIONS.story(db, { pid: 'STORY1' }, null)).events.length).toBeGreaterThan(3)
 })
+
+// Read Chat Aloud (ChatVoice.js): off at first; the speaker button turns
+// it on (and ticks Settings > Audio); then other players' new messages
+// are read out, mine and muted players' never.
+test('chat: Read Chat Aloud reads new messages once the speaker button turns it on', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__spoken = []
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak: (u) => { window.__spoken.push(u.text); setTimeout(() => u.onend?.(), 0) }, cancel: () => {} },
+    })
+  })
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = {}
+    const btn = document.getElementById('server-chat-voice-btn')
+    out.def = g.settings.readChatAloud
+    out.shown = !btn.hidden
+    g._chatVoiceCheck('voicetest', [{ id: 'old', nickname: 'Sam', text: 'old news' }])
+    g._chatVoiceCheck('voicetest', [{ id: 'm1', nickname: 'Sam', text: 'too early' }])
+    out.offSaid = window.__spoken.length
+    btn.click()
+    out.on = g.settings.readChatAloud
+    out.ticked = document.getElementById('ms-read-chat-aloud')?.checked
+    out.pressed = btn.getAttribute('aria-pressed')
+    g.settings.mutedChatPlayers = ['Grump']
+    g._chatVoiceCheck('voicetest', [
+      { id: 'm2', nickname: 'Sam', text: 'hi' },
+      { id: 'm3', nickname: g.settings.nickname, text: 'mine' },
+      { id: 'm4', nickname: 'Grump', text: 'muted' },
+    ])
+    await new Promise((res) => setTimeout(res, 50))
+    out.said = [...window.__spoken]
+    btn.click()
+    out.off = g.settings.readChatAloud
+    g._chatVoiceCheck('voicetest', [{ id: 'm5', nickname: 'Sam', text: 'quiet now' }])
+    out.saidAfter = window.__spoken.length
+    return out
+  })
+  expect(r.def).toBe(false)
+  expect(r.shown).toBe(true)
+  expect(r.offSaid).toBe(0)
+  expect(r.on).toBe(true)
+  expect(r.ticked).toBe(true)
+  expect(r.pressed).toBe('true')
+  expect(r.said).toEqual(['Sam says: hi'])
+  expect(r.off).toBe(false)
+  expect(r.saidAfter).toBe(1)
+})

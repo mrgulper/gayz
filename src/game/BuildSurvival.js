@@ -65,6 +65,7 @@ import { worldSeed, isEarthWorld } from './OpenWorld.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
 import { BOTTOM, DEMON_TOP } from './Underground.js'
 import { deathJoke } from './DeathJokes.js'
+import { deathCauseOf, deathTipText } from './DeathTips.js'
 import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
@@ -1683,6 +1684,7 @@ export class BuildSurvival {
         <h2 id="build-play-over-title"></h2>
         <p id="build-play-over-text"></p>
         <p id="build-play-over-joke"></p>
+        <p id="build-play-over-tip"></p>
         <p id="build-play-over-best"></p>
         <p id="build-play-over-p2" hidden></p>
         <p id="build-play-over-speedrun" hidden></p>
@@ -2462,7 +2464,9 @@ export class BuildSurvival {
   _doorBottomY(x, y, z) { return SurvivalZombies._doorBottomY(this, x, y, z) }
 
   // from: the attacker's {x, z}, for the hit-direction mark (HitDirection.js).
-  _hurtPlayer(amount, from) {
+  // cause: what it was, for the You Died card's tip (DeathTips.js) - a
+  // zombie passed as `from` needs none.
+  _hurtPlayer(amount, from, cause) {
     // Spectating: flying about, nothing can hurt you. Nor on board the
     // escape helicopter (_updateExtraction). In the camp Hammock you can
     // be hit (it tumbles you out, CampHammock.js).
@@ -2494,6 +2498,8 @@ export class BuildSurvival {
     }
     this.streak = 0
     this._hurtAt = performance.now()
+    const what = cause || deathCauseOf(from)
+    if (what) this._lastHurt = { cause: what, at: this._hurtAt }
     // Armor (from the camp's Trader) takes the hit first.
     const soaked = Math.min(this.armor || 0, amount)
     this.armor = (this.armor || 0) - soaked
@@ -2720,6 +2726,9 @@ export class BuildSurvival {
     const joke = won || timeUp ? '' : [deathJoke(biter), grudge].filter(Boolean).join(' ')
     set('build-play-over-joke', joke)
     this._lastBiter = null
+    // What got you + how to beat it (DeathTips.js).
+    set('build-play-over-tip', won || timeUp ? '' : deathTipText(this._lastHurt))
+    this._lastHurt = null
     set('build-play-again-btn', t(this.raid ? 'campRaidAgainBtn' : this.training && won ? 'trainingPlayReal' : won || this.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
     set('build-play-back-btn', t(!this.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
     this._showUnlock(this.fromMenu && careerBefore ? careerBefore : null, career)

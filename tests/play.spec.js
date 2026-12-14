@@ -3125,6 +3125,11 @@ test('aim assist turns a controller player toward a nearby zombie', async ({ pag
     const bm = g.buildMode
     const s = bm.survival
     const z = s.zombies[0]
+    // Only this zombie: on a slow machine another one could sit nearer the
+    // crosshair and win the pull (CI, 2026-12-14). Put back at the end.
+    const allZombies = s.zombies
+    s.zombies = [z]
+    s.health = s.maxHealth || 100
     const B = s.B
     const eye = bm.camera.position
     const realRay = bm._raycastGridAligned
@@ -3166,6 +3171,8 @@ test('aim assist turns a controller player toward a nearby zombie', async ({ pag
     out.friction = bm._assistFriction
     bm._raycastGridAligned = realRay
     g.settings.aimAssist = 50
+    s.zombies = allZombies
+    out.dead = s.dead
     return out
   })
   // 30 frames at 50% close a good share of the 0.08 rad gap, but not all of it.

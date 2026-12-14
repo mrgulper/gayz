@@ -19,7 +19,9 @@ test('Clan War: board switch, last week winner, claim the prize once; lobby rule
     localStorage.removeItem('gayz-clan-war-claimed')
     // My record: points last week (rolled from an old week by the game).
     const monday = (d) => { const x = new Date(d); x.setUTCDate(x.getUTCDate() - ((x.getUTCDay() + 6) % 7)); return x.toISOString().slice(0, 10) }
-    const lastWeek = monday(new Date(Date.now() - 7 * 86400000 - 12 * 3600000))
+    // Last week's Monday = this week's Monday minus 7 days (going back
+    // 7.5 days from now picked the week before last on Monday mornings).
+    const lastWeek = monday(new Date(Date.parse(monday(new Date())) - 7 * 86400000))
     localStorage.setItem('gayz-clan-war', JSON.stringify({ clan: 'c1', w: lastWeek, wp: 250, m: 'x', mp: 0 }))
     const list = [
       { clanId: 'c2', name: 'Big XP', memberCount: 3, monthXp: 900, weekPts: 120, monthPts: 400, lastWeekPts: 100, lastMonthPts: 0 },

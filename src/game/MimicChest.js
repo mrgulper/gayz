@@ -78,7 +78,7 @@ export class MimicChest {
     // Its own name tag.
     if (zb.tag) zb.tag.material = makeLabel(t('mimicTag'), 256, 46, '#ffcf4a').material
     this.list.push({ zb, key, mesh, mats, parts, t: 0 })
-    s._hurtPlayer(BITE, { x: x + 0.5, z: z + 0.5 })
+    s._hurtPlayer(BITE, { x: x + 0.5, z: z + 0.5 }, 'mimic')
     s._message(t('mimicSprung'), 4)
     s._fx?.smoke?.((x + 0.5) * this.B, (y + 0.5) * this.B, (z + 0.5) * this.B)
     try { audioEngine.playSpecial?.('crumble') } catch { /* no audio */ }

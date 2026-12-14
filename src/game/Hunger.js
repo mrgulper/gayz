@@ -113,7 +113,10 @@ export class Hunger {
           this._hurtT -= 1
           s.health = Math.max(0, s.health - STARVE_DPS)
           s._renderHud?.()
-          if (s.health <= 0) s._die()
+          if (s.health <= 0) {
+            s._lastHurt = { cause: 'hunger', at: performance.now() }
+            s._die()
+          }
         }
       } else if (this.food < LOW && !this._warned) {
         this._warned = 'low'

@@ -395,7 +395,7 @@ export class TitanBoss {
     s._shake?.(6)
     try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
     // On the ground inside the ring: hurt. In the air: safe.
-    if (!s.dead && Math.hypot(me.x - d.x, me.z - d.z) < STOMP_R && s.bm.tryMode?.onGround !== false) s._hurtPlayer(STOMP_DMG, d)
+    if (!s.dead && Math.hypot(me.x - d.x, me.z - d.z) < STOMP_R && s.bm.tryMode?.onGround !== false) s._hurtPlayer(STOMP_DMG, d, 'titan')
   }
 
   // A flat ring on the ground round it. grow: it spreads out from the foot.
@@ -447,7 +447,7 @@ export class TitanBoss {
       r.mesh.rotation.z += dt * 3
       const hit = !s.dead && Math.hypot(r.p.x - me.x, r.p.z - me.z) < ROCK_HIT && r.p.y > me.y - 0.4 && r.p.y < me.y + 2.3
       const solid = r.v.y < 0 && s._solid(Math.floor(r.p.x), Math.floor(r.p.y), Math.floor(r.p.z))
-      if (hit) s._hurtPlayer(ROCK_DMG, r.p)
+      if (hit) s._hurtPlayer(ROCK_DMG, r.p, 'titan')
       if (hit || solid) {
         r.left = 0
         s._fx?.confetti?.(r.p.x * B, r.p.y * B, r.p.z * B)

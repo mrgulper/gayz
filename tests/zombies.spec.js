@@ -3511,3 +3511,60 @@ test('Riot Shield: shop + crafting, blocks front bites only, arm tires, shove, s
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Death Tip (DeathTips.js): the You Died card says what got you and how
+// to beat it - the zombie's kind, or what else it was.
+test('Death Tip: the You Died card names what got you and how to beat it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    const out = {}
+    const tip = () => document.getElementById('build-play-over-tip').textContent
+    const p = bm.tryMode.pos
+    // Down, Not Out would catch the deadly hits (a new one each life);
+    // tested on its own at the end.
+    s.downed = null
+    const z = s._makeZombie(9101, p.x, p.y, p.z - 3, 50, false, 'brute', { tier: 'common', name: 3 })
+    s.health = 1
+    s._hurtPlayer(1000, z)
+    s.replay?.stop?.()
+    out.brute = tip()
+    document.getElementById('build-play-again-btn').click()
+    for (let i = 0; i < 40 && s.dead; i++) await new Promise((res) => setTimeout(res, 100))
+    s.downed = null
+    s.health = 1
+    s._hurtPlayer(1000, { x: p.x + 5, z: p.z }, 'bandit')
+    s.replay?.stop?.()
+    out.bandit = tip()
+    document.getElementById('build-play-again-btn').click()
+    for (let i = 0; i < 40 && s.dead; i++) await new Promise((res) => setTimeout(res, 100))
+    s.downed = null
+    s.health = 0
+    s._die()
+    s.replay?.stop?.()
+    out.nothing = tip()
+    // Knocked down by a Brute, then the clock runs out: still the Brute.
+    document.getElementById('build-play-again-btn').click()
+    for (let i = 0; i < 40 && s.dead; i++) await new Promise((res) => setTimeout(res, 100))
+    const downed = s.downed
+    downed.clear()
+    s.health = 1
+    s._hurtPlayer(1000, z)
+    out.down = !!downed.active
+    s._lastHurt.at -= 20000
+    downed.left = 0.01
+    downed.update(0.1)
+    s.replay?.stop?.()
+    out.bledOut = tip()
+    return out
+  })
+  expect(r.brute).toContain('Got you: Brute.')
+  expect(r.brute).toContain('Tip: brutes are slow')
+  expect(r.bandit).toContain('Got you: a bandit.')
+  expect(r.nothing).toBe('')
+  expect(r.down).toBe(true)
+  expect(r.bledOut).toContain('Got you: Brute.')
+})
