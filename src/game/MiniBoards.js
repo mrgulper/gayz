@@ -61,7 +61,7 @@ export function loadWins() {
   }
 }
 
-function addWin(id) {
+export function addWin(id) {
   const w = loadWins()
   w[id] = Math.min(1e6, (Number(w[id]) || 0) + 1)
   try { localStorage.setItem(WINS_KEY, JSON.stringify(w)) } catch { /* full */ }
@@ -83,7 +83,7 @@ const cellX = (i) => ((i % 8) - 3.5) * SQ_SIZE
 const cellZ = (i) => (Math.floor(i / 8) - 3.5) * SQ_SIZE
 
 // The park round every board: grass, a stone plaza, blocky trees, sky.
-function park(stage, half) {
+export function park(stage, half) {
   stage.scene.background = new THREE.Color(0x9fd3ff)
   stage.scene.fog = new THREE.Fog(0x9fd3ff, 45, 120)
   const grass = new THREE.Mesh(new THREE.CircleGeometry(90, 48), mat(0x5f9a45, { roughness: 1 }))

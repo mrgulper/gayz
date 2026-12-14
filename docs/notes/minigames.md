@@ -408,3 +408,31 @@ Batches:
    chasing zombie is behind you, out of sight - the gap on the note line
    is the warning. Eye spots are guesses, checked by eye once (all four).
    **First-person plan finished: every minigame is first person.**
+
+## New games (not moved from camp)
+- DONE 2026-12-14 (nineteenth idea list #3 + #4):
+  - **Ice Sculpting** (`MiniSculpt.js`, id `sculpt`, Art & sounds group,
+    key `gayz-icesculpt-v1` { best: {head, fish, star} %, made }). A 12x12
+    block of ice, 2 cubes deep, on a plinth; picture card on a stand to
+    the left. Tap = chip the front cube of that column, drag = every column
+    you pass (once per stroke), Undo / Z = last stroke back (30 kept),
+    Done / Enter = score. Shapes `SHAPES` ('#' keep, '+' front only, '.'
+    all away): Zombie head, Fish, Star, Free carve (the Custom pick: no
+    card, no score, counts as made). Score: per column 1 - |kept - wanted|
+    / 2, scaled so the untouched block = 0%, perfect = 100%. Right hand =
+    chisel (reaches to each chip), left = mallet (taps). Guesses: grid size,
+    depth, eye spot, no timer, live score hidden until Done.
+  - **Sea Battle** (`MiniSea.js`, id `sea`, Board games group - walk-in,
+    picture `sea.webp` via make-minigame-thumbs.mjs VIEWS). Two 10x10 seas
+    (SQ 2) with a dock between: zombie's sea in front (z < 0, row A far),
+    yours behind (boats 5, 4, 3, 3, 2 shown). Boats hidden at random;
+    Shuffle boats until your first shot. Use fires at the square in front
+    of you (`AHEAD` 1.3), a tap on any square of its sea fires too; shells
+    drop (DROP_S 0.45), white peg = miss, red peg + flame = hit, a sunk
+    zombie boat shows as a dark wreck. One shot each, turn about (no
+    extra shot on a hit). Zombie (`botShot`): hunts a checker pattern,
+    follows hits along the line; walks next to the square, then fires.
+    Wins in `gayz-mini-wins` 'sea' (MiniBoards `addWin`, now exported with
+    `park`). Bumping: boats you can see. Guesses: every number, bot
+    strength (sinks most of your fleet in ~50 shots), the zombie walks
+    across your boats.
