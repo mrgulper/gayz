@@ -296,6 +296,8 @@ export function _bindHomepageBatch(game) {
   document.getElementById('build-mode-publish-btn')?.addEventListener('click', () => game.buildMode.share.shareCurrent())
   document.getElementById('build-mode-browse-btn')?.addEventListener('click', () => game.buildMode.share.open())
   document.getElementById('build-mode-gallery-btn')?.addEventListener('click', () => game.buildMode.share.postToGallery())
+  // Quest Maker (MapQuests.js).
+  document.getElementById('build-mode-quests-btn')?.addEventListener('click', () => game.buildMode.questMaker.open())
   // Set as My Camp: friends can raid it (CampRaid.js).
   document.getElementById('build-mode-camp-btn')?.addEventListener('click', () => setMyCamp(game.buildMode))
   document.getElementById('build-mode-clanhq-btn')?.addEventListener('click', () => saveToClanHq(game.buildMode))

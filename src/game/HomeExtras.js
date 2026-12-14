@@ -20,6 +20,7 @@ import { getWorldGoal, worldGoalForWeek, loadWorldGoalPending, myWorldGoalPart, 
 import { cosmeticName } from './Cosmetics.js'
 import { EMOTES } from './Emotes.js'
 import { maybeInviteToTraining } from './TrainingEntry.js'
+import { MAPWEEK_GEMS, isMyMapWeek, mapWeekPrizeClaimed, claimMapWeekPrize } from './CreatorRewards.js'
 
 const SAVED_RUN_KEY = 'gayz-play-saved-run' // BuildSurvival.SAVED_RUN_KEY
 // How long after the homepage is ready the online count and Map of the
@@ -97,6 +98,8 @@ export function pickMapOfWeek(posts, now = Date.now(), pin = null) {
     code: p.mapCode,
     title: String(p.title || '').slice(0, 40),
     by: String(p.creatorNickname || '').slice(0, 24),
+    // Its maker's account, for the maker's gem prize (CreatorRewards.js).
+    uid: typeof p.creatorUid === 'string' ? p.creatorUid.slice(0, 128) : '',
     likes: n(p.likes),
     image: typeof p.image === 'string' && p.image.length <= 400000 && IMAGE_RE.test(p.image) ? p.image : '',
   }
@@ -159,11 +162,29 @@ function cardHtml(game, id) {
           <span class="home-x-line">${_escapeHtml(t('galleryBy', { name: m.by }))}</span>
         </span>
       </span>
+      ${mapWeekPrizeHtml(game, m)}
       <button type="button" class="home-x-btn" data-mapweek-play>${_escapeHtml(t('galleryPlayBtn'))}</button>
     </div>`
   }
   if (id === 'worldgoal') return worldGoalCardHtml(game)
   return ''
+}
+
+// The maker's gem prize (CreatorRewards.js): a Claim button for the maker,
+// a line saying so once claimed, and a line telling everyone else.
+function mapWeekPrizeHtml(game, m) {
+  if (m.sample) return ''
+  if (!isMyMapWeek(game, m)) return `<span class="home-x-line home-x-mapweek-prize">${_escapeHtml(t('mapWeekPrizeLine', { g: MAPWEEK_GEMS }))}</span>`
+  if (mapWeekPrizeClaimed(game)) return `<span class="home-x-line home-x-mapweek-prize">${_escapeHtml(t('mapWeekPrizeClaimed'))}</span>`
+  return `<button type="button" class="home-x-btn home-x-mapweek-claim" data-mapweek-claim>${_escapeHtml(t('mapWeekPrizeClaim', { g: MAPWEEK_GEMS }))}</button>`
+}
+
+function claimMapWeek(game) {
+  const gems = claimMapWeekPrize(game, game._homeMapWeek)
+  if (!gems) return
+  game._fireConfetti?.()
+  game._showHomepageToast(t('mapWeekPrizeGot', { g: gems }))
+  renderHomeExtras(game)
 }
 
 // "128 players online", shown in the homepage clock's pill (HomeUI's
@@ -569,7 +590,9 @@ function loadMapWeekLater(game) {
     // while the database was turning reads away hid the card for 12 hours.
     const keepFor = cached?.list?.length ? MAPWEEK_CACHE_MS : MAPWEEK_RETRY_MS
     // A cache from before the Console changed its pick doesn't count.
-    if (cached && (cached.pin || '') === game._homeMapWeekPin && Date.now() - cached.at < keepFor && Date.now() >= cached.at) {
+    // One saved before the maker's prize (2026-12-14) has no maker's account.
+    const hasUid = !cached?.list?.length || typeof cached.list[0]?.creatorUid === 'string'
+    if (cached && hasUid && (cached.pin || '') === game._homeMapWeekPin && Date.now() - cached.at < keepFor && Date.now() >= cached.at) {
       game._homeMapWeek = pickMapOfWeek(cached.list, Date.now(), pin)
       if (game._homeMapWeek) renderHomeExtras(game)
       return
@@ -590,7 +613,7 @@ function loadMapWeekLater(game) {
       const posts = await CloudSync.fetchGalleryPosts('map')
       const pick = pickMapOfWeek(posts, Date.now(), pin)
       game._homeMapWeek = pick
-      const keep = pick ? [{ mapCode: pick.code, title: pick.title, creatorNickname: pick.by, likes: pick.likes, createdAt: Date.now(), image: pick.image.length <= MAPWEEK_CACHE_IMAGE_MAX ? pick.image : '' }] : []
+      const keep = pick ? [{ mapCode: pick.code, title: pick.title, creatorNickname: pick.by, creatorUid: pick.uid, likes: pick.likes, createdAt: Date.now(), image: pick.image.length <= MAPWEEK_CACHE_IMAGE_MAX ? pick.image : '' }] : []
       try { localStorage.setItem(MAPWEEK_CACHE_KEY, JSON.stringify({ at: Date.now(), pin: game._homeMapWeekPin, list: keep })) } catch { /* no room - fetched again next visit */ }
       if (pick) renderHomeExtras(game)
     } catch {
@@ -728,6 +751,7 @@ export function bindHomeExtras(game) {
   document.getElementById('home-extras-right')?.addEventListener('click', (e) => {
     if (e.target.closest('#home-today-btn')) openTodayPanel(game)
     else if (e.target.closest('[data-mapweek-play]')) playMapOfWeek(game)
+    else if (e.target.closest('[data-mapweek-claim]')) claimMapWeek(game)
     else if (e.target.closest('[data-worldgoal-claim]')) claimWorldGoal(game, e.target.closest('[data-worldgoal-claim]').dataset.worldgoalClaim)
   })
   document.getElementById('home-extras-left')?.addEventListener('click', (e) => {
@@ -739,6 +763,7 @@ export function bindHomeExtras(game) {
     panel.addEventListener('click', (e) => {
       if (e.target === panel || e.target.closest('.panel-close-btn')) closeTodayPanel()
       else if (e.target.closest('[data-mapweek-play]')) playMapOfWeek(game)
+      else if (e.target.closest('[data-mapweek-claim]')) claimMapWeek(game)
       else if (e.target.closest('[data-birthday-claim]')) claimBirthday(game)
       else if (e.target.closest('[data-worldgoal-claim]')) claimWorldGoal(game, e.target.closest('[data-worldgoal-claim]').dataset.worldgoalClaim)
     })

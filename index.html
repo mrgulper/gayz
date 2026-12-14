@@ -272,6 +272,7 @@
             <button id="build-mode-time-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="build-mode-time-btn-label">Time: Day</span></button>
             <button id="build-mode-weather-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 15a4 4 0 0 1 .5-8A5.5 5.5 0 0 1 18 8.5a3.5 3.5 0 0 1 0 6.5z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/></svg><span id="build-mode-weather-btn-label">Weather: Clear</span></button>
             <button id="build-mode-disaster-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg><span id="build-mode-disaster-btn-label">Disaster: None</span></button>
+            <button id="build-mode-quests-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h11l3 3v13H5z"/><path d="M9 10l1.5 1.5L13 9M9 15h6"/></svg><span id="build-mode-quests-btn-label">Quests</span></button>
             <button id="build-mode-undo-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/></svg><span id="build-mode-undo-btn-label">Undo</span></button>
             <button id="build-mode-redo-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/></svg><span id="build-mode-redo-btn-label">Redo</span></button>
             <button id="build-mode-save-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3"/><rect x="8" y="13" width="8" height="6"/></svg><span id="build-mode-save-btn-label">Save</span></button>
@@ -373,6 +374,10 @@
             <span id="community-maps-shared-label">Your map's code:</span>
             <b id="community-maps-shared-code"></b>
             <button type="button" id="community-maps-copy">Copy</button>
+          </div>
+          <div id="community-maps-rewards" style="display: none">
+            <span id="community-maps-rewards-words"><b id="community-maps-rewards-text"></b><small id="community-maps-rewards-how"></small></span>
+            <button type="button" id="community-maps-rewards-claim">Claim</button>
           </div>
           <div class="build-share-code-row">
             <input type="text" id="community-maps-code" class="nickname-input search-bar" maxlength="6" placeholder="Enter a map code" autocomplete="off" />

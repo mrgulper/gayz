@@ -99,6 +99,7 @@ import { Minecarts } from './Minecarts.js'
 import { Ufo } from './Ufo.js'
 import { ZombieBlimp } from './ZombieBlimp.js'
 import { ZombieBingo } from './ZombieBingo.js'
+import { MapQuestRun } from './MapQuests.js'
 import { PizzaDelivery } from './PizzaDelivery.js'
 import { LostPetPosters } from './LostPetPosters.js'
 import { GardenGnomes } from './GardenGnomes.js'
@@ -775,6 +776,9 @@ export class BuildSurvival {
     this.blimp.clear()
     if (!this.bingo) this.bingo = new ZombieBingo(this)
     this.bingo.clear()
+    // The map's own Quest Maker quests (MapQuests.js).
+    if (!this.mapQuests) this.mapQuests = new MapQuestRun(this)
+    this.mapQuests.clear()
     // The last ~30 s of the picture, for Save Clip (ClipMaker.js).
     if (!this.clips) this.clips = new ClipMaker(this)
     this.clips.begin()
@@ -1189,6 +1193,7 @@ export class BuildSurvival {
     this.town?.clear()
     this.blimp?.clear()
     this.bingo?.clear()
+    this.mapQuests?.clear()
     this.clips?.end()
     this.pizza?.clear()
     this.lostPet?.clear()
@@ -1957,6 +1962,8 @@ export class BuildSurvival {
       if (skeleton) bingo.note('skeleton')
       bingo.reach('streak', this.streak)
     }
+    this.mapQuests?.note('kill')
+    if (boss) this.mapQuests?.note('boss')
     const paid = Math.round(COIN_PER_KILL * (ZOMBIE_TIERS[tier]?.coins ?? 1) * shineCoins(shine))
     this._earn(paid, 'kills')
     if (ZOMBIE_SHINES[shine]) {
@@ -2036,6 +2043,7 @@ export class BuildSurvival {
     this.raid?.onChest(key)
     this.stats.chests++
     this.bingo?.note('chest')
+    this.mapQuests?.note('chest')
     this.firstSteps?.done('chest')
     // World Map: a chest on the map's travel journal.
     if (this.bm.world?.active && isEarthWorld()) journal.loot(x, z)
@@ -2903,6 +2911,8 @@ export class BuildSurvival {
     this.clips?.update()
     // A new run's Bingo card, once the run is set up (ZombieBingo.js).
     if (this.bingo && !this.bingo.card && this.bingo.allowed && !this.dead) this.bingo.deal()
+    if (this.mapQuests && !this.mapQuests.started && !this.dead) this.mapQuests.begin()
+    this.mapQuests?.update(Math.min(dt, 0.1))
     this.finds?.update(Math.min(dt, 0.1))
     this.ghosts?.update(Math.min(dt, 0.1))
     this.sled?.update(Math.min(dt, 0.1))
@@ -3225,6 +3235,7 @@ export class BuildSurvival {
     if (n === 1) this.speedrun?.start()
     this.siege?.onWave(n)
     this.bingo?.reach('wave', this.wave)
+    this.mapQuests?.reach('wave', this.wave)
     this._report('wave', { wave: this.wave, difficulty: this.cfg.difficulty || 'normal', mutators: this.cfg.mutators || [], mode: this.cfg.mode })
     this._renderHud()
   }

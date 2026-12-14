@@ -16,7 +16,7 @@ import { watchPetDuels } from './FriendBattle.js'
 import { watchPetTrades } from './PetTrade.js'
 import { keepFriendRequests } from './SocialSettings.js'
 import { t } from './i18n.js'
-import { fitHomeExtras } from './HomeExtras.js'
+import { fitHomeExtras, renderHomeExtras } from './HomeExtras.js'
 import * as CloudSync from './CloudSync.js'
 import * as ChatUI from './ChatUI.js'
 import { CLOUD_LAST_SYNC_KEY, LAST_LOCAL_CHANGE_KEY, _formatRelativeTime, _safeStatNumber, saveSettings } from './Game.js'
@@ -92,6 +92,8 @@ export function restoreCloudSession(game) {
     // that field's own comment in Game.js's constructor.
     game._resolveAuthReady?.()
     updateCloudQuickIcon(game, !!session)
+    // The Map of the Week card shows its maker a Claim button (CreatorRewards.js).
+    if (game._homeMapWeek) renderHomeExtras(game)
     // Friend Requests - a persistent live subscription (not gated to a
     // panel being open, unlike the leaderboard one below) so the Friends
     // nav dot can light up without ever opening the panel. Restarted on
