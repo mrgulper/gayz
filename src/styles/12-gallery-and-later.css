@@ -2017,6 +2017,26 @@ html.ui-theme-clean .postcard {
   #play-weapon-pick .pwp-weapon.dm-perk:first-child { grid-column: 1 / -1; }
 }
 
+/* Co-op classes (2026-12-14, CoopClasses.js): the Class row over the guns,
+   six cards (None, four classes, Custom) - .pwp-weapon cards again, so
+   every theme styles them. Custom adds two rows of chips in the text
+   colour (power, bonus). */
+#play-weapon-pick .dm-perk-grid.coop-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+#play-weapon-pick .coop-icon { font-size: 18px; line-height: 1; font-weight: 700; }
+#play-weapon-pick .coop-custom { display: flex; flex-direction: column; gap: 6px; margin: -8px 0 16px; }
+#play-weapon-pick .coop-custom-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; }
+#play-weapon-pick .coop-custom-row b { flex: 0 0 64px; font-size: 13px; text-align: right; }
+#play-weapon-pick .coop-chip { min-height: 32px; padding: 4px 12px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid color-mix(in srgb, currentColor 35%, transparent); border-radius: 999px; cursor: pointer; }
+#play-weapon-pick .coop-chip.active { border-color: currentColor; box-shadow: 0 0 0 2px currentColor; }
+@media (max-width: 760px) {
+  #play-weapon-pick .dm-perk-grid.coop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  #play-weapon-pick .dm-perk-grid.coop-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #play-weapon-pick .dm-perk-grid.coop-grid .pwp-weapon.dm-perk:first-child { grid-column: auto; }
+  #play-weapon-pick .coop-custom-row b { flex-basis: 100%; text-align: center; }
+}
+
 /* Movie Maker (2026-11-30, MovieMaker.js): the Gallery's Movie tab. Buttons
    and inputs are the theme's own (mini-action-btn, nickname-input); the
    screen is a 16:9 canvas like the TV player. */

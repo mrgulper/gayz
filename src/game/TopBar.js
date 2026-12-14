@@ -15,6 +15,7 @@ const MODE_KEYS = {
   zombieExtraction: 'topBarModeZombieExtraction',
   worldMap: 'topBarModeWorldMap',
   infection: 'topBarModeInfection',
+  zombieBoss: 'topBarModeZombieBoss',
   shrinkingZone: 'topBarModeShrinkingZone',
   speedrun: 'topBarModeSpeedrun',
   towerDefense: 'topBarModeTowerDefense',

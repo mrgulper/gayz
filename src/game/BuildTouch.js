@@ -56,6 +56,8 @@ const ICONS = {
   // The Scout Drone (ScoutDrone.js): a little quad drone.
   drone: '<svg viewBox="0 0 24 24"><rect x="9" y="10" width="6" height="4" rx="1"/><path d="M9 11L6 8M15 11l3-3M9 13l-3 3M15 13l3 3"/><path d="M3 7h6M15 7h6M3 17h6M15 17h6"/></svg>',
   // The Blackout Night flashlight (Blackout.js).
+  // Class Power (CoopClasses.js) / the Zombie Boss's roar (ZombieBoss.js): a star burst.
+  power: '<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg>',
   torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v3"/></svg>',
   hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
   // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
@@ -120,7 +122,8 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-hook" data-tp="hook" aria-label="Grappling Hook">${ICONS.hook}</button>
       <button type="button" class="tp-btn tp-ping" data-tp="ping" aria-label="Ping">${ICONS.ping}</button>
       <button type="button" class="tp-btn tp-drone" data-tp="drone" aria-label="Scout Drone">${ICONS.drone}</button>
-      <button type="button" class="tp-btn tp-torch" data-tp="torch" aria-label="Flashlight">${ICONS.torch}</button>`
+      <button type="button" class="tp-btn tp-torch" data-tp="torch" aria-label="Flashlight">${ICONS.torch}</button>
+      <button type="button" class="tp-btn tp-power" data-tp="power" aria-label="Class Power">${ICONS.power}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
@@ -132,6 +135,7 @@ export class BuildTouch {
     this._pingWheelEl = el.querySelector('.tp-pingwheel')
     this._droneEl = el.querySelector('.tp-drone')
     this._torchEl = el.querySelector('.tp-torch')
+    this._powerEl = el.querySelector('.tp-power')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -299,6 +303,10 @@ export class BuildTouch {
     } else if (action === 'torch') {
       // The flashlight key (F) for phones (Blackout.js).
       bm.survival?.blackout?.toggle()
+    } else if (action === 'power') {
+      // The Class Power key (`) for phones: a class's power, or the Zombie Boss's roar.
+      const sv = bm.survival
+      if (!sv?.zboss?.power()) sv?.coop?.use()
     } else if (action === 'drone') {
       // The Scout Drone key (L) for phones (ScoutDrone.js).
       bm.survival?.drone?.toggle()
@@ -426,6 +434,19 @@ export class BuildTouch {
       const charging = !sv.drone.active && sv.drone.battery < 1
       this._droneEl.classList.toggle('cooling', charging)
       if (charging) this._droneEl.style.setProperty('--p', sv.drone.battery.toFixed(2))
+    }
+    // The Class Power button: with a class that has a power, or as the
+    // Zombie Boss; a ring fills while it cools down.
+    const zb = sv?.zboss
+    const power = !!sv?.active && !sv.dead && ((!!sv.coop?.on && !sv.couch?.joined) || !!zb?.meBoss)
+    if (power !== this._powerShown) {
+      this._powerShown = power
+      this._powerEl.style.display = power ? 'flex' : 'none'
+    }
+    if (power) {
+      const left = zb?.meBoss ? zb.roarCoolShare() : sv.coop.cool / (sv.coop.coolMax() || 1)
+      this._powerEl.classList.toggle('cooling', left > 0)
+      if (left > 0) this._powerEl.style.setProperty('--p', (1 - left).toFixed(2))
     }
     // The flashlight button: only in a Blackout Night (Spectate too); lit
     // while on, the battery as a ring while off.

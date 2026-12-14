@@ -179,6 +179,7 @@ export function _applyRemoteHits(surv, hits) {
     // A stun shot in Infection mode (and the party modes' s + who).
     if (String(h.id)[0] === 's') {
       surv.infection?.remoteHit(h)
+      surv.zboss?.remoteHit(h)
       surv.party?.remoteHit(h)
       continue
     }

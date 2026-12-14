@@ -69,7 +69,7 @@ export const JOIN_GRACE_MS = 90000
 // td: Tower Defense (src/game/TowerDefense.js).
 // hide / ctf / koth / soccer / potato / bowling / paint / build / lava / laser / kart / parkour / duel / dm / golf / freeze / bomb / werewolf / dodge / chairs / simon / prop / tug / quiz / horde / fashion / road / draw / sumo / rodeo / planes / bridge / domino / campfire / stack / memory / spot / hamster / sand / salon / pottery / limbo / curling / climb / mow / volley / rope / cook / relay / derby / hotdog / pie / scramble / jumprope / rps / sack / logroll / egg / boat / redlight / hula / balloon / stilts / leapfrog / hotair / conga / dunk: the party modes (src/game/PartyModes.js).
 // escape / escapeSolo: Escape Rooms as a team, and Escape Race (src/game/EscapeRooms.js).
-export const MODES = ['main', 'infection', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk', 'td']
+export const MODES = ['main', 'infection', 'zboss', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk', 'td']
 const PARTY_KINDS = { hide: 'hideSeek', ctf: 'captureFlag', koth: 'kingHill', soccer: 'zombieSoccer', potato: 'hotPotato', bowling: 'zombieBowling', paint: 'paintWars', build: 'buildBattle', lava: 'floorLava', laser: 'laserTag', kart: 'kartRace', parkour: 'obstacleCourse', duel: 'duelArena', dm: 'deathmatch', tdm: 'teamDeathmatch', golf: 'miniGolf', freeze: 'freezeTag', bomb: 'bombDefuse', werewolf: 'werewolfNight', dodge: 'dodgeball', chairs: 'musicalChairs', simon: 'simonSays', prop: 'propHunt', tug: 'tugOfWar', quiz: 'quizShow', horde: 'hordeBoss', fashion: 'fashionShow', road: 'roadTrip', draw: 'drawGuess', sumo: 'sumoPush', rodeo: 'rodeo', planes: 'paperPlanes', bridge: 'bridgeBuilder', domino: 'dominoChain', campfire: 'campfireStories', stack: 'towerStack', memory: 'memoryMatch', spot: 'spotChange', hamster: 'hamsterBall', sand: 'sandcastleContest', salon: 'hairSalon', pottery: 'potteryWheel', limbo: 'limbo', curling: 'zombieCurling', climb: 'climbingWall', mow: 'lawnMowing', volley: 'zombieVolleyball', rope: 'tightropeWalk', cook: 'cookingContest', relay: 'relayRace', derby: 'fishingDerby', hotdog: 'hotDogContest', pie: 'pieFight', scramble: 'wordScramble', jumprope: 'jumpRope', rps: 'rpsShowdown', sack: 'sackRace', logroll: 'logRolling', egg: 'eggSpoonRace', boat: 'paperBoatRace', redlight: 'redLightGreenLight', hula: 'hulaHoop', balloon: 'waterBalloonToss', stilts: 'stiltRace', leapfrog: 'leapfrogRelay', hotair: 'hotAirRace', conga: 'congaLine', dunk: 'dunkTank' }
 const ESCAPE_MODES = ['escape', 'escapeSolo']
 // Mode voting (src/game/PartyVote.js): a party server whose host's round
@@ -549,6 +549,35 @@ function cleanInf(v) {
   }
 }
 
+// A Zombie Boss round (src/game/ZombieBoss.js snapshot): phase, time,
+// round, winner, the Boss, its health, the Survivors' health, who's
+// slowed by a roar and the bots.
+function cleanZb(v) {
+  if (!v || typeof v !== 'object') return null
+  const ids = (o, max) => {
+    const out = {}
+    for (const [id, n] of Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 40)) if (INF_ID_RE.test(id)) out[id] = num(n, 0, max)
+    return out
+  }
+  const bots = {}
+  for (const [id, b] of Object.entries(v.bots && typeof v.bots === 'object' ? v.bots : {}).slice(0, 12)) {
+    if (!/^b\d{1,4}$/.test(id) || !b || typeof b !== 'object') continue
+    bots[id] = { x: num(b.x, -1e5, 1e5), y: num(b.y, -520, 520), z: num(b.z, -1e5, 1e5), h: num(b.h, -100, 100), n: Math.round(num(b.n, 1, 9999)) }
+  }
+  return {
+    ph: ['wait', 'play', 'end'].includes(v.ph) ? v.ph : 'wait',
+    t: num(v.t, 0, 1000),
+    r: Math.round(num(v.r, 1, 1e6)),
+    w: v.w === 'b' || v.w === 's' ? v.w : '',
+    b: typeof v.b === 'string' && INF_ID_RE.test(v.b) ? v.b : '',
+    bh: Math.round(num(v.bh, 0, 1e6)),
+    bm: Math.round(num(v.bm, 1, 1e6)),
+    hp: ids(v.hp, 1000),
+    sl: ids(v.sl, 10),
+    bots,
+  }
+}
+
 // A party round (PartyModes.snapshot): phase, time, round, winner, where
 // the arena is, teams, seekers, stuns, scores, flags, the King, the ball,
 // the bots, Hot Potato's bomb (holder, fuse, who's out) and Zombie
@@ -872,6 +901,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/fog`]: cleanFog(s.fog),
     // This game's kill count, for the others' kill feed (src/game/HudSettings.js).
     [`${base}/players/${playerId}/kills`]: Math.round(num(s.kills, 0, 1e6)),
+    // Their co-op class: power.bonus.heal pulses (src/game/CoopClasses.js).
+    [`${base}/players/${playerId}/cls`]: typeof s.cls === 'string' && /^[a-z]{1,8}\.[a-z]{1,8}\.\d{1,6}$/.test(s.cls) ? s.cls : '',
     // The spin ring, for the others to see.
     [`${base}/players/${playerId}/ring`]: cleanRing(s.ring),
     // A fireworks show at camp, for the others nearby to see.
@@ -985,6 +1016,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (sky) updates[`${base}/sky`] = sky
     const inf = server.mode === 'infection' ? cleanInf(body.inf) : null
     if (inf) updates[`${base}/inf`] = inf
+    const zb = server.mode === 'zboss' ? cleanZb(body.zb) : null
+    if (zb) updates[`${base}/zb`] = zb
     const zone = server.mode === 'zone' ? cleanZone(body.zone) : null
     if (zone) updates[`${base}/zone`] = zone
     const td = server.mode === 'td' ? cleanTd(body.td) : null
@@ -1041,6 +1074,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.sky = server.sky || null
     out.animals = server.animals || {}
     if (server.inf) out.inf = server.inf
+    if (server.zb) out.zb = server.zb
     if (server.zone) out.zone = server.zone
     if (server.td) out.td = server.td
     if (server.party) out.party = server.party
@@ -1088,7 +1122,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       // w / c (Water Balloon Toss): a throw (w + toss _ power %) or a catch (c + toss _ off ms + 1000).
       // f (Leapfrog Relay): a leap (f + the team's clean leaps so far _ the bar x1000).
       // n: a vote for the next party mode (n + PARTY_MODES index, PartyVote.js).
-      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'ctf', 'koth', 'laser', 'dodge', 'sumo', 'pie', 'dunk'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'jumprope' && /^j\d{1,3}$/.test(h.id)) || (server.mode === 'rps' && /^r\d{1,4}_[0-2]$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'derby' && /^(?:c(?:x|-?\d{1,3}_-?\d{1,3})|f\d{1,3}_\d{1,3}_[0-4]|g\d{1,3})$/.test(h.id)) || (server.mode === 'hotdog' && /^e\d{1,3}$/.test(h.id)) || (server.mode === 'hula' && /^o\d{1,4}$/.test(h.id)) || (server.mode === 'balloon' && /^[wc]\d{1,3}_\d{1,4}$/.test(h.id)) || (server.mode === 'leapfrog' && /^f\d{1,4}_\d{1,4}$/.test(h.id)) || (['sack', 'egg', 'boat', 'redlight', 'stilts', 'hotair'].includes(server.mode) && /^k\d{1,3}$/.test(h.id)) || (server.mode === 'logroll' && /^lf\d{1,4}$/.test(h.id)) || (server.mode === 'scramble' && /^w\d{1,2}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || h.id === 'x5' || /^x6_-?\d{1,6}_-?\d{1,6}$/.test(h.id) || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
+      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'zboss', 'ctf', 'koth', 'laser', 'dodge', 'sumo', 'pie', 'dunk'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'jumprope' && /^j\d{1,3}$/.test(h.id)) || (server.mode === 'rps' && /^r\d{1,4}_[0-2]$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'derby' && /^(?:c(?:x|-?\d{1,3}_-?\d{1,3})|f\d{1,3}_\d{1,3}_[0-4]|g\d{1,3})$/.test(h.id)) || (server.mode === 'hotdog' && /^e\d{1,3}$/.test(h.id)) || (server.mode === 'hula' && /^o\d{1,4}$/.test(h.id)) || (server.mode === 'balloon' && /^[wc]\d{1,3}_\d{1,4}$/.test(h.id)) || (server.mode === 'leapfrog' && /^f\d{1,4}_\d{1,4}$/.test(h.id)) || (['sack', 'egg', 'boat', 'redlight', 'stilts', 'hotair'].includes(server.mode) && /^k\d{1,3}$/.test(h.id)) || (server.mode === 'logroll' && /^lf\d{1,4}$/.test(h.id)) || (server.mode === 'scramble' && /^w\d{1,2}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || h.id === 'x5' || /^x6_-?\d{1,6}_-?\d{1,6}$/.test(h.id) || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
       updates[`${base}/hits/${newId(8)}`] = { id: h.id, dmg: num(h.dmg, 0, 5000), by: playerId, ...(h.tame === true && h.id[0] === 'a' ? { tame: true } : {}), ...(h.catch === true ? { catch: true } : {}), ...(h.freeze === true && h.id[0] === 'z' ? { freeze: true } : {}), ...(h.boo === true && h.id[0] === 'z' ? { boo: true } : {}), ...(h.shrink === true && h.id[0] === 'z' ? { shrink: true } : {}), ...(h.stun === true && h.id[0] === 'z' ? { stun: true } : {}), ...([1, 2, 3].includes(h.lasso) && h.id[0] === 'z' ? { lasso: h.lasso } : {}), ...(h.leg === 1 && h.id[0] === 'z' ? { leg: 1 } : {}), ...(h.fire === 1 && h.id[0] === 'z' ? { fire: 1 } : {}), ...(Number(h.ab) > 0 && h.id[0] === 'z' ? { ab: num(h.ab, 0, 5000) } : {}), ...(h.hd === 1 && h.id[0] === 'z' ? { hd: 1 } : {}) }
     }
   }
@@ -1115,7 +1149,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '' }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }
