@@ -2943,3 +2943,60 @@ test('Spirograph, Morse Radio and Harmonica are gone from camp, Shop and Craftin
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// Car Garage (CarGarage.js, 2026-12-14): parts bought in Shop > Garage
+// change the Zombie Survival go-kart, show on it, and travel to others;
+// party modes keep every kart the same.
+test('Car Garage: Shop parts change the go-kart, not in party modes', async ({ page }) => {
+  page.on('dialog', (d) => d.accept())
+  await gotoAndWaitForGame(page)
+  const shop = await page.evaluate(async () => {
+    const g = window.__game
+    g.coins = 1e6
+    g._openShopPanel()
+    document.getElementById('shop-group-garage').click()
+    const shows = (id) => (document.getElementById(id)?.getClientRects().length || 0) > 0
+    const out = { tab: shows('shop-garage-engine') && shows('shop-garage-armor') && !shows('shop-gems-heading') }
+    out.cards = document.querySelectorAll('[id^="shop-garage-"] [data-shop-effect]').length
+    out.whatLines = document.querySelectorAll('[id^="shop-garage-"] .garage-part-what').length
+    document.querySelector('[data-shop-effect="engineRocket"]').click()
+    document.querySelector('[data-shop-effect="armorTank"]').click()
+    out.fitted = g.settings.carEngine === 'engineRocket' && g.settings.carArmor === 'armorTank'
+    out.stats = document.getElementById('shop-garage-stats').textContent
+    // Click again: taken off; once more: back on (owned, no new buy).
+    const coins = g.coins
+    document.querySelector('[data-shop-effect="armorTank"]').click()
+    out.off = g.settings.carArmor === ''
+    document.querySelector('[data-shop-effect="armorTank"]').click()
+    out.onAgain = g.settings.carArmor === 'armorTank' && g.coins === coins
+    g._closeAllPanels?.()
+    return out
+  })
+  expect(shop).toEqual({ tab: true, cards: 12, whatLines: 12, fitted: true, stats: expect.stringContaining('+35%'), off: true, onAgain: true })
+  await startCampGame(page)
+  const r = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const k = s.kart
+    const out = {}
+    k.park(s.bm.tryMode.pos)
+    const plain = 4 + 4 * 2 + 10 // makeKart's boxes
+    let meshes = 0
+    k.group.traverse((o) => { if (o.isMesh) meshes++ })
+    out.looks = meshes > plain
+    out.speed = +k.stats.speed.toFixed(2)
+    out.code = k.snapshot()[0].p
+    k.driving = true
+    out.armor = k.hurtMult()
+    k.driving = false
+    out.armorParked = k.hurtMult()
+    // A party mode: every kart plain.
+    const party = s.party
+    s.party = { ext: {} }
+    k.park(s.bm.tryMode.pos)
+    out.partySpeed = k.stats.speed
+    out.partyCode = k.snapshot()[0].p
+    s.party = party
+    return out
+  })
+  expect(r).toEqual({ looks: true, speed: 1.35, code: '3003', armor: 0.5, armorParked: 1, partySpeed: 1, partyCode: '0000' })
+})

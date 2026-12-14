@@ -77,6 +77,8 @@ export const ACTIONS = [
   // (ZombieBoss.js), 2026-12-14. Every letter was taken, so the key left
   // of 1.
   { id: 'classPower', defaultKey: 'Backquote', labelKey: 'actionClassPower' },
+  // Friends Voice Chat's open mic on / off (FriendVoice.js, 2026-12-14).
+  { id: 'voiceMic', defaultKey: 'Period', labelKey: 'actionVoiceMic' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

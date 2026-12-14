@@ -1280,3 +1280,41 @@ test('Install as an App and Music That Reacts', async ({ page }) => {
   expect(r.back).toBe(true)
   expect(r.off).toBe(false)
 })
+
+// Friends Voice Chat (FriendVoice.js, 2026-12-14): off by default; turning
+// it on needs a sign-in, then the 13+ question; "No" keeps it off. The
+// Voice Mic key is in Key Bindings.
+test('Friends Voice Chat: needs sign-in and the 13+ check', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const answers = ['dismiss', 'accept']
+  const asked = []
+  page.on('dialog', (d) => {
+    asked.push(d.message())
+    d[answers.shift() || 'dismiss']()
+  })
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const box = document.getElementById('ms-friend-voice')
+    const setTo = (on) => {
+      box.checked = on
+      box.dispatchEvent(new Event('change', { bubbles: true }))
+    }
+    const out = { def: g.settings.friendVoice }
+    g._cloudUid = null
+    setTo(true)
+    out.signedOut = g.settings.friendVoice || box.checked
+    g._cloudUid = 'testUid123'
+    g.settings.friendVoiceAge = false
+    setTo(true)
+    out.saidNo = g.settings.friendVoice || box.checked
+    setTo(true)
+    out.saidYes = g.settings.friendVoice && g.settings.friendVoiceAge && box.checked
+    out.row = !!document.getElementById('ms-friend-voice-volume')
+    setTo(false)
+    g._cloudUid = null
+    return out
+  })
+  expect(r).toEqual({ def: false, signedOut: false, saidNo: false, saidYes: true, row: true })
+  expect(asked.length).toBe(2)
+  expect(asked[0]).toContain('13')
+})

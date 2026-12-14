@@ -55,6 +55,7 @@ import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 
 import { cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
 import { ownerCommand, ownerDeliveries, OwnerError } from './ownerPowers.js'
+import { voiceSync } from './voice.js'
 
 export const MAX_PLAYERS = 8
 // No sync for this long = gone (closed the tab, lost connection).
@@ -182,6 +183,7 @@ export async function listServers(db, now = Date.now()) {
       gone[`serverSecrets/${id}`] = null
       gone[`serverSkins/${id}`] = null
       gone[`serverPids/${id}`] = null
+      gone[`serverVoice/${id}`] = null
       continue
     }
     // A solo game ready for friends (PlayNet lobby): joined by its link only.
@@ -318,6 +320,7 @@ export async function leaveServer(db, { serverId, playerId, token } = {}, now = 
     [`serverSecrets/${serverId}/${playerId}`]: null,
     [`serverSkins/${serverId}/${playerId}`]: null,
     [`serverPids/${serverId}/${playerId}`]: null,
+    [`serverVoice/${serverId}/${playerId}`]: null,
   }
   const others = livePlayers(server, now).filter(([p]) => p !== playerId)
   if (!others.length) {
@@ -325,6 +328,8 @@ export async function leaveServer(db, { serverId, playerId, token } = {}, now = 
     updates[`serverSecrets/${serverId}`] = null
     updates[`serverSkins/${serverId}`] = null
     updates[`serverPids/${serverId}`] = null
+    updates[`serverVoice/${serverId}`] = null
+    delete updates[`serverVoice/${serverId}/${playerId}`]
     delete updates[`servers/${serverId}/players/${playerId}`]
     delete updates[`serverSecrets/${serverId}/${playerId}`]
     delete updates[`serverSkins/${serverId}/${playerId}`]
@@ -789,7 +794,7 @@ function cleanBlimp(v) {
 function cleanVeh(v) {
   if (!Array.isArray(v)) return []
   // b/h/a/s/j: boat, helicopter, balloon, submarine, jet ski (up to 4); k: the go-kart.
-  return v.slice(0, 5).filter((d) => d && ['b', 'h', 'a', 's', 'j', 'k'].includes(d.k)).map((d) => ({ k: d.k, x: num(d.x, -1e5, 1e5), y: num(d.y, -520, 520), z: num(d.z, -1e5, 1e5), h: num(d.h, -100, 100), r: d.r ? 1 : 0 }))
+  return v.slice(0, 5).filter((d) => d && ['b', 'h', 'a', 's', 'j', 'k'].includes(d.k)).map((d) => ({ k: d.k, x: num(d.x, -1e5, 1e5), y: num(d.y, -520, 520), z: num(d.z, -1e5, 1e5), h: num(d.h, -100, 100), r: d.r ? 1 : 0, ...(d.k === 'k' && typeof d.p === 'string' && /^[0-3]{4}$/.test(d.p) ? { p: d.p } : {}) }))
 }
 
 // A player's spray tags (src/game/Sprays.js): the 16 x 16 picture (hex
@@ -927,6 +932,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     updates[`serverSecrets/${serverId}/${pid}`] = null
     updates[`serverSkins/${serverId}/${pid}`] = null
     updates[`serverPids/${serverId}/${pid}`] = null
+    updates[`serverVoice/${serverId}/${pid}`] = null
   }
   // A host whose tab is hidden runs nothing (hidden tabs don't draw), so
   // anyone who is actually playing takes the zombies over.
@@ -1160,6 +1166,12 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       if (!validId(pid)) continue
       out.skins[pid] = (await db.get(`serverSkins/${serverId}/${pid}`)) || null
     }
+  }
+  // Friends Voice Chat (voice.js): only for players who have it on.
+  if (body.voice) {
+    const v = await voiceSync(db, { serverId, playerId, server, live, voice: body.voice, now })
+    out.voice = v.out
+    Object.assign(updates, v.updates)
   }
   await db.update(updates)
   return out

@@ -27,6 +27,7 @@ import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { hintOk } from './GameplayAssist.js'
 import { myRidePaint, paintModel, unpaint } from './PetRideLooks.js'
+import { myCarParts, kartStats, dressKart, partsCode, NO_PARTS } from './CarGarage.js'
 
 const ENTER_REACH = 3
 const HINT_REACH = 5
@@ -74,6 +75,11 @@ export class GoKart {
     this.vy = 0
     this._hinted = false
     this.group = makeKart(this.B)
+    // Car Garage parts (CarGarage.js): only in normal runs, so party
+    // modes stay fair.
+    this.parts = this.s.party ? {} : myCarParts(this.s.bm?.game)
+    this.stats = kartStats(this.parts)
+    dressKart(this.group, this.B, this.parts)
     paintModel(this.group, myRidePaint(this.s.bm?.game), 'ride', true)
     this.s.bm.scene.add(this.group)
     this._place()
@@ -86,6 +92,11 @@ export class GoKart {
     this.dispose()
     Object.assign(this, { x, y, z, heading, speed: 0, vy: 0, boostT: 0, spinT: 0, _hinted: true })
     this.group = makeKart(this.B)
+    // Car Garage parts (CarGarage.js): only in normal runs, so party
+    // modes stay fair.
+    this.parts = this.s.party ? {} : myCarParts(this.s.bm?.game)
+    this.stats = kartStats(this.parts)
+    dressKart(this.group, this.B, this.parts)
     paintModel(this.group, myRidePaint(this.s.bm?.game), 'ride', true)
     this.s.bm.scene.add(this.group)
     this._place()
@@ -153,7 +164,7 @@ export class GoKart {
   // and whether someone's driving it (the wheels turn).
   snapshot() {
     if (!this.group) return []
-    return [{ k: 'k', x: +this.x.toFixed(2), y: +(this.y + (this.lift || 0)).toFixed(2), z: +this.z.toFixed(2), h: +this.heading.toFixed(2), r: this.driving && Math.abs(this.speed) > 0.5 ? 1 : 0 }]
+    return [{ k: 'k', x: +this.x.toFixed(2), y: +(this.y + (this.lift || 0)).toFixed(2), z: +this.z.toFixed(2), h: +this.heading.toFixed(2), r: this.driving && Math.abs(this.speed) > 0.5 ? 1 : 0, p: partsCode(this.parts) }]
   }
 
   use() {
@@ -245,7 +256,15 @@ export class GoKart {
     this._ram()
   }
 
+  // Garage armor (BuildSurvival._hurtPlayer): bites hurt less while driving.
+  hurtMult() {
+    return this.driving ? 1 - (this.stats || NO_PARTS).cut : 1
+  }
+
   _move(dt, throttle, steer) {
+    const P = this.stats || NO_PARTS
+    const accel = ACCEL * P.accel
+    const top = MAX_SPEED * P.speed
     // Kart Racing: a boost (faster, pulls hard) or spinning out on a banana.
     const boost = (this.boostT = Math.max(0, (this.boostT || 0) - dt)) > 0
     if ((this.spinT = Math.max(0, (this.spinT || 0) - dt)) > 0) {
@@ -256,15 +275,15 @@ export class GoKart {
     }
     if (boost) {
       throttle = 1
-      this.speed += ACCEL * dt
+      this.speed += accel * dt
     }
     // Speed: gas, brake (pressing against the way it's rolling), coast.
-    if (throttle && Math.sign(throttle) !== Math.sign(this.speed) && Math.abs(this.speed) > 0.5) this.speed += Math.sign(throttle) * BRAKE * dt
-    else if (throttle) this.speed += throttle * ACCEL * dt
+    if (throttle && Math.sign(throttle) !== Math.sign(this.speed) && Math.abs(this.speed) > 0.5) this.speed += Math.sign(throttle) * BRAKE * P.brake * dt
+    else if (throttle) this.speed += throttle * accel * dt
     else this.speed -= Math.sign(this.speed) * Math.min(Math.abs(this.speed), COAST * dt)
-    this.speed = THREE.MathUtils.clamp(this.speed, -REVERSE_MAX, MAX_SPEED * (boost ? BOOST_MULT : 1))
+    this.speed = THREE.MathUtils.clamp(this.speed, -REVERSE_MAX, top * (boost ? BOOST_MULT : 1))
     // Steering turns it more the faster it goes (and backwards in reverse).
-    this.heading += steer * TURN * dt * THREE.MathUtils.clamp(this.speed / 6, -1, 1)
+    this.heading += steer * TURN * P.turn * dt * THREE.MathUtils.clamp(this.speed / 6, -1, 1)
     const nx = this.x + Math.sin(this.heading) * this.speed * dt
     const nz = this.z + Math.cos(this.heading) * this.speed * dt
     // Up a step of a block at most; a taller wall bounces it back. The
@@ -294,18 +313,19 @@ export class GoKart {
   // Zombies in front of a moving kart get run over.
   _ram() {
     const s = this.s
+    const P = this.stats || NO_PARTS
     const fast = Math.abs(this.speed)
     const now = performance.now() / 1000
     if (fast < RAM_MIN) return
     const dir = new THREE.Vector3(Math.sin(this.heading) * Math.sign(this.speed), 0, Math.cos(this.heading) * Math.sign(this.speed))
     for (const zb of [...s.zombies]) {
       if (zb.health <= 0 || (zb._rammedAt || 0) > now - RAM_CD) continue
-      if (Math.hypot(zb.x - this.x, zb.z - this.z) > RAM_REACH * (zb.wide || 1) || Math.abs(zb.y - this.y) > 1.5) continue
+      if (Math.hypot(zb.x - this.x, zb.z - this.z) > RAM_REACH * P.reach * (zb.wide || 1) || Math.abs(zb.y - this.y) > 1.5) continue
       zb._rammedAt = now
-      const amount = s.ramDamage(fast / MAX_SPEED)
+      const amount = s.ramDamage(fast / MAX_SPEED) * P.ram
       zb.vy = 6
       try { audioEngine.playMelee?.() } catch { /* no audio */ }
-      this.speed *= 0.85
+      this.speed *= P.keep
       s.damageNumbers?.atZombie(zb, amount, '', s.zombieHeight)
       if (s.net && !s.net.isHost) {
         s.net.queueHit(`z${zb.id}`, amount)

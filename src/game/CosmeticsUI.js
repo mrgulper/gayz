@@ -55,6 +55,7 @@ export function renderCosmetics(game) {
   set('cosmetics-pethats-title', t('petHatHeading'))
   set('cosmetics-petpaints-title', t('petPaintHeading'))
   set('cosmetics-ridepaints-title', t('ridePaintHeading'))
+  set('cosmetics-garage-title', t('garageInvHeading'))
   set('cosmetics-namestyles-title', t('nameStyleHeading'))
   set('cosmetics-chatbubbles-title', t('chatBubbleHeading'))
   set('cosmetics-frames-title', t('profileFrameHeading'))
@@ -71,6 +72,9 @@ export function renderCosmetics(game) {
     const row = byId(rowId)
     if (row) row.innerHTML = EFFECT_KINDS[kind].ids.map((id) => effectCard(game, kind, id)).join('')
   }
+  // Car Garage parts: every slot in one row (CarGarage.js).
+  const garage = byId('cosmetics-garage')
+  if (garage) garage.innerHTML = ['carEngine', 'carTires', 'carBumper', 'carArmor'].flatMap((kind) => EFFECT_KINDS[kind].ids.map((id) => effectCard(game, kind, id))).join('')
 }
 
 export function bindCosmeticsUI(game) {

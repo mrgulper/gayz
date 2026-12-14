@@ -32,6 +32,7 @@ const GROUP_BY_HEADING = {
   'shop-chatbubbles-heading': 'profile',
   'shop-frames-heading': 'profile',
   'shop-identity-heading': 'profile',
+  'shop-garage-heading': 'garage',
   'shop-gems-heading': 'gems',
   'shop-wish-heading': 'wish',
 }

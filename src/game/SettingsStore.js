@@ -274,6 +274,15 @@ export function loadSettings() {
       petHat: typeof parsed.petHat === 'string' ? parsed.petHat : '',
       petPaint: typeof parsed.petPaint === 'string' ? parsed.petPaint : '',
       ridePaint: typeof parsed.ridePaint === 'string' ? parsed.ridePaint : '',
+      // Car Garage parts fitted to the go-kart (CarGarage.js, 2026-12-14) - ids, '' for none.
+      carEngine: typeof parsed.carEngine === 'string' ? parsed.carEngine : '',
+      carTires: typeof parsed.carTires === 'string' ? parsed.carTires : '',
+      carBumper: typeof parsed.carBumper === 'string' ? parsed.carBumper : '',
+      carArmor: typeof parsed.carArmor === 'string' ? parsed.carArmor : '',
+      // Friends Voice Chat (FriendVoice.js, 2026-12-14): the "I am 13 or
+      // older" check was answered yes, and the friends muted in voice (uids).
+      friendVoiceAge: parsed.friendVoiceAge === true,
+      voiceMuted: Array.isArray(parsed.voiceMuted) ? parsed.voiceMuted.filter((u) => typeof u === 'string' && u.length < 130).slice(-200) : [],
       // Graphics tab (see _bindGraphicsSettings). renderResolution is a
       // percentage fed into _basePixelRatio's pixel-ratio math, not a
       // separate render target size - docs/PERFORMANCE.md already ruled

@@ -43,6 +43,7 @@ import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { makeKart } from './GoKart.js'
+import { dressKart, partsFromCode } from './CarGarage.js'
 import { REALM_KINDS } from './ZombieKinds.js'
 import { hintOk } from './GameplayAssist.js'
 import { myRidePaint, cleanRidePaint, paintModel, unpaint } from './PetRideLooks.js'
@@ -803,12 +804,16 @@ export function drawRemote(survival, p, dt) {
     let m = p.vehicles[i]
     // Their ride paint (PlayNet `rpaint`): a new one makes it again.
     const paint = cleanRidePaint(p.rpaint)
-    if (m && (m.k !== d.k || m.paint !== paint)) {
+    // Their kart's Garage parts (CarGarage.js, `p`): new ones make it again.
+    const parts = d.k === 'k' ? d.p || '' : ''
+    if (m && (m.k !== d.k || m.paint !== paint || m.parts !== parts)) {
       disposeGroup(m.group)
       m = null
     }
     if (!m) {
-      m = { k: d.k, paint, x: d.x, y: d.y, z: d.z, h: d.h, group: paintModel(MAKE[KIND_OF_NET[d.k]](B), paint, 'ride', true) }
+      const model = MAKE[KIND_OF_NET[d.k]](B)
+      if (parts) dressKart(model, B, partsFromCode(parts))
+      m = { k: d.k, paint, parts, x: d.x, y: d.y, z: d.z, h: d.h, group: paintModel(model, paint, 'ride', true) }
       survival.bm.scene.add(m.group)
       p.vehicles[i] = m
     }
@@ -841,7 +846,7 @@ export function disposeRemote(p) {
 export function cleanRemote(list) {
   if (!Array.isArray(list)) return []
   const n = (v) => (Number.isFinite(Number(v)) ? Number(v) : 0)
-  return list.slice(0, MAX_REMOTE).filter((d) => d && KIND_OF_NET[d.k]).map((d) => ({ k: d.k, x: n(d.x), y: n(d.y), z: n(d.z), h: n(d.h), r: d.r ? 1 : 0 }))
+  return list.slice(0, MAX_REMOTE).filter((d) => d && KIND_OF_NET[d.k]).map((d) => ({ k: d.k, x: n(d.x), y: n(d.y), z: n(d.z), h: n(d.h), r: d.r ? 1 : 0, p: d.k === 'k' && /^[0-3]{4}$/.test(d.p) ? d.p : '' }))
 }
 
 function disposeGroup(group) {

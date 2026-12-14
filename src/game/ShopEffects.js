@@ -15,6 +15,7 @@ import { JUMP_EFFECTS, JUMP_EFFECT_IDS, DEATH_EFFECTS, DEATH_EFFECT_IDS, jumpEff
 import { NAME_STYLES, NAME_STYLE_IDS, CHAT_BUBBLES, CHAT_BUBBLE_IDS, PROFILE_FRAMES, PROFILE_FRAME_IDS, nameStyleName, chatBubbleName, profileFrameName, nameStyleIcon, chatBubbleIcon, profileFrameIcon, applyMyNameLook } from './NameChatStyles.js'
 import { KILL_SOUNDS, KILL_SOUND_IDS, HIT_SOUNDS, HIT_SOUND_IDS, JUMP_SOUNDS, JUMP_SOUND_IDS, STEP_SOUNDS, STEP_SOUND_IDS, soundPackName, killSoundIcon, hitSoundIcon, jumpSoundIcon, stepSoundIcon, previewSoundPack } from './SoundPacks.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
+import { CAR_PART_ITEMS, CAR_PART_IDS, SLOT_SETTING, carPartName, carPartIcon, kartStatsLine } from './CarGarage.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { buySnapshot, offerBuyUndo } from './BuyUndo.js'
@@ -88,6 +89,11 @@ export const EFFECT_KINDS = {
     items: STEP_SOUNDS, ids: STEP_SOUND_IDS, setting: 'stepSound', name: soundPackName, icon: stepSoundIcon, sound: true,
     root: 'shop-stepsounds', heading: 'shop-stepsounds-heading', headingKey: 'stepSoundHeading', toastKey: 'soundPackBoughtToast', color: '#9aa3ad',
   },
+  // Car Garage (CarGarage.js, 2026-12-14): go-kart parts that change how it drives.
+  ...Object.fromEntries([['carEngine', 'engine', '#ff7a1a'], ['carTires', 'tires', '#9aa3ad'], ['carBumper', 'bumper', '#ffd23f'], ['carArmor', 'armor', '#7dffb0']].map(([kind, slot, color]) => [kind, {
+    items: CAR_PART_ITEMS[slot], ids: CAR_PART_IDS[slot], setting: SLOT_SETTING[slot], name: carPartName, icon: carPartIcon, garage: true,
+    root: `shop-garage-${slot}`, heading: `shop-garage-${slot}-heading`, headingKey: `garage${slot.charAt(0).toUpperCase()}${slot.slice(1)}Heading`, toastKey: 'garagePartBoughtToast', color,
+  }])),
 }
 export const kindOfEffect = (id) => Object.keys(EFFECT_KINDS).find((k) => EFFECT_KINDS[k].items[id]) || ''
 
@@ -105,6 +111,7 @@ function card(game, kind, id) {
   const label = using ? t('killFxUsing') : have ? t('killFxOwned') : blueprint ? blueprintLine(id) : game._formatSkinPrice('coins', price)
   return `<button type="button" class="${classes.join(' ')}" data-shop-effect="${id}" style="--rarity: ${K.color}">`
     + `<span class="inv-skin-card-name">${_escapeHtml(K.name(id))}</span>`
+    + (K.garage ? `<span class="garage-part-what">${_escapeHtml(t(`garageWhat${id.charAt(0).toUpperCase()}${id.slice(1)}`))}</span>` : '')
     + `<img class="shop-effect-img" src="${K.icon(id)}" alt="" draggable="false" />`
     + `<span class="inv-skin-card-price">${_escapeHtml(label)}</span>`
     + '</button>'
@@ -119,6 +126,11 @@ export function renderShopEffects(game) {
     if (heading) heading.textContent = t(K.headingKey)
     root.innerHTML = K.ids.map((id) => card(game, kind, id)).join('')
   }
+  // Shop > Garage: what the fitted parts add up to.
+  const stats = document.getElementById('shop-garage-stats')
+  if (stats) stats.textContent = kartStatsLine(game)
+  const intro = document.getElementById('shop-garage-intro')
+  if (intro) intro.textContent = t('garageIntro')
 }
 
 function bind(game, root) {

@@ -4,6 +4,7 @@ import { fakeServerDb } from './fakeServerDb.js'
 import { recordStats } from '../api/_lib/playStats.js'
 import { PROVIDERS, isCallback, missingKeys, firebaseUid, cleanProfile, sameState, resultPage, siteOrigin } from '../api/_lib/oauth.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer, MAX_PLAYERS, STALE_MS, JOIN_GRACE_MS } from '../api/_lib/servers.js'
+import { setVoiceLookupForTests } from '../api/_lib/voice.js'
 import { publicConfig, reportPlayer, adminState, setBanner, setEvents, kickPlayer, unban, hideContent, dismissContentReport, dismissPlayerReport, seenWarning, redeemCode, CODE_TRIES_PER_HOUR, REPORT_GAP_MS, ADMIN_ACTIONS, publicHallOfFame, claimGiftFor, ipBan, ipUnban, changeId, warnPlayer, playerCard, setMotd, activePlayers } from '../api/_lib/admin.js'
 
 // The owner dropping in (OwnerDropIn.js): a pass from the owner's tools
@@ -113,6 +114,50 @@ test('servers: a ping reaches the other players, cleaned', async () => {
   await syncServer(db, { ...a, state: { x: 1, y: 1, z: 1, ping: { k: '<img>', x: 1, y: 1, z: 1, n: 4 } } }, t0 + 300)
   rb = await syncServer(db, { ...b, state: { x: 2, y: 1, z: 2 } }, t0 + 400)
   expect(rb.players[a.playerId].ping).toBe(null)
+})
+
+// Friends Voice Chat (api/_lib/voice.js): only signed-in friends (both
+// ways) become voice peers, and only their notes are passed on.
+test('servers: friends voice chat pairs only mutual signed-in friends', async () => {
+  const db = fakeServerDb()
+  setVoiceLookupForTests(async (tok) => ({ tokA: 'uidAnn01', tokB: 'uidBoo01', tokC: 'uidCal01' })[tok] || null)
+  const t0 = 3_000_000
+  const a = await createServer(db, { name: 'Talk', nickname: 'Ann' }, t0)
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, t0 + 10)
+  const c = await joinServer(db, { serverId: a.serverId, nickname: 'Cal' }, t0 + 20)
+  const st = { x: 1, y: 1, z: 1 }
+  // No voice part: nothing about voice comes back.
+  expect((await syncServer(db, { ...a, state: st }, t0 + 50)).voice).toBeUndefined()
+  // A bad sign-in token: asked to sign in.
+  let ra = await syncServer(db, { ...a, state: st, voice: { on: true, tok: 'fake', fr: ['uidBoo01'] } }, t0 + 100)
+  expect(ra.voice).toMatchObject({ ok: false, need: 'signin' })
+  ra = await syncServer(db, { ...a, state: st, voice: { on: true, tok: 'tokA', fr: ['uidBoo01', 'uidCal01'] } }, t0 + 200)
+  expect(ra.voice).toEqual({ ok: true, peers: [], sig: [] })
+  // Bo lists Ann back: peers. Cal doesn't list Ann: not a peer, even
+  // though Ann lists Cal.
+  let rb = await syncServer(db, { ...b, state: st, voice: { on: true, tok: 'tokB', fr: ['uidAnn01'] } }, t0 + 300)
+  expect(rb.voice.peers).toEqual([{ pid: a.playerId, uid: 'uidAnn01' }])
+  let rc = await syncServer(db, { ...c, state: st, voice: { on: true, tok: 'tokC', fr: [] } }, t0 + 400)
+  expect(rc.voice.peers).toEqual([])
+  // Notes: Ann's offer reaches Bo; one aimed at Cal is dropped.
+  ra = await syncServer(db, { ...a, state: st, voice: { on: true, fr: ['uidBoo01', 'uidCal01'], sig: [{ to: b.playerId, k: 'o', d: 'v=0 offer' }, { to: c.playerId, k: 'o', d: 'sneaky' }] } }, t0 + 500)
+  expect(ra.voice.peers.map((p) => p.pid)).toEqual([b.playerId])
+  rb = await syncServer(db, { ...b, state: st, voice: { on: true, fr: ['uidAnn01'] } }, t0 + 600)
+  expect(rb.voice.sig).toEqual([{ from: a.playerId, k: 'o', d: 'v=0 offer' }])
+  rc = await syncServer(db, { ...c, state: st, voice: { on: true, fr: [] } }, t0 + 700)
+  expect(rc.voice.sig).toEqual([])
+  // Handed over once only.
+  rb = await syncServer(db, { ...b, state: st, voice: { on: true, fr: ['uidAnn01'] } }, t0 + 800)
+  expect(rb.voice.sig).toEqual([])
+  // Bo unfriends Ann: no longer peers. Bo turns voice off: gone.
+  await syncServer(db, { ...a, state: st, voice: { on: true, fr: ['uidBoo01'] } }, t0 + 850)
+  rb = await syncServer(db, { ...b, state: st, voice: { on: true, fr: [] } }, t0 + 900)
+  expect(rb.voice.peers).toEqual([])
+  await syncServer(db, { ...b, state: st, voice: { on: false } }, t0 + 1000)
+  expect(await db.get(`serverVoice/${a.serverId}/${b.playerId}`)).toBeFalsy()
+  // Leaving clears your voice entry.
+  await leaveServer(db, { ...a }, t0 + 1100)
+  expect(await db.get(`serverVoice/${a.serverId}/${a.playerId}`)).toBeFalsy()
 })
 
 // The servers' own rules (api/_lib/servers.js), on an in-memory database.

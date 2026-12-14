@@ -14,6 +14,7 @@ import { bindGraphicsSettings, applyBatterySaver } from './GraphicsSettings.js'
 import { onGameplayButton, bindPauseHelpers } from './GameplayAssist.js'
 import { applySocialLook } from './SocialSettings.js'
 import { speakChat, stopChatVoice, showChatVoiceButtons, bindChatVoiceButtons } from './ChatVoice.js'
+import { confirmVoiceOn } from './FriendVoice.js'
 import { bindWellbeing, onWellbeingButton, applySilly, applyDataSaver, sillyLabel } from './Wellbeing.js'
 
 const WELLBEING_BUTTONS = new Set(['settingsPresets', 'settingsQr', 'undoSettingChange'])
@@ -190,6 +191,15 @@ export function bindMoreSettings(game) {
   onMoreSetting('readChatAloud', (on) => {
     showChatVoiceButtons(on)
     if (!on) stopChatVoice()
+  })
+  // Friends Voice Chat (FriendVoice.js): turning it on needs a sign-in and
+  // the 13+ check; the volume applies at once.
+  onMoreSetting('friendVoice', (on, g) => {
+    if (on && g._moreSettingsReady && !confirmVoiceOn(g)) setMoreSetting(g, 'friendVoice', false)
+  })
+  onMoreSetting('friendVoiceVolume', (v, g) => {
+    const voice = g.buildMode?.survival?.net?.voice
+    if (voice) for (const p of voice.peers.values()) voice._volume(p)
   })
   for (const def of MORE_SETTINGS) if (def.type !== 'button') emit(game, def.key)
   game._moreSettingsReady = true
