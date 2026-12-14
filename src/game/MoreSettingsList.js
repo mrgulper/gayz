@@ -28,6 +28,10 @@ export const MORE_SETTINGS = [
   { key: 'chatPing', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   // Read Chat Aloud (ChatVoice.js, 2026-12-13); also a speaker button in chat.
   { key: 'readChatAloud', type: 'toggle', def: false, page: 'audio', before: 'reset-audio-defaults-btn' },
+  // Friends Voice Chat (FriendVoice.js, 2026-12-14): off until turned on
+  // (signed in + an "I am 13 or older" check), and how loud friends are.
+  { key: 'friendVoice', type: 'toggle', def: false, page: 'audio', before: 'reset-audio-defaults-btn' },
+  { key: 'friendVoiceVolume', type: 'range', def: 100, min: 0, max: 100, unit: '%', page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'soundSubtitles', type: 'toggle', def: false, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'quietHours', type: 'select', def: 'off', opts: ['off', '20', '21', '22', '23'], page: 'audio', before: 'reset-audio-defaults-btn' },
   // --- Controls (ideas 11-24; hook-ups in ControlSettings.js, BuildTouch,

@@ -2577,6 +2577,10 @@ html.ui-theme-clean .inv-skin-card .shop-bundle-off { background: #e0284f; color
 #shop-pethats,
 #shop-petpaints,
 #shop-ridepaints,
+#shop-garage-engine,
+#shop-garage-tires,
+#shop-garage-bumper,
+#shop-garage-armor,
 #shop-namestyles,
 #shop-chatbubbles,
 #shop-frames,
@@ -2617,8 +2621,34 @@ html.ui-theme-clean .inv-skin-card .shop-bundle-off { background: #e0284f; color
   image-rendering: pixelated;
   pointer-events: none;
 }
+/* Shop > Garage (2026-12-14, CarGarage.js): a smaller picture, and a
+   short line saying what the part does; a line on top adds them up. */
+.shop-effect-card:has(.garage-part-what) .shop-effect-img { top: 28px; width: 62px; height: 62px; }
+.garage-part-what {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  top: 94px;
+  font-size: 11px;
+  line-height: 1.25;
+  color: rgba(255, 255, 255, 0.75);
+  pointer-events: none;
+}
+html.ui-theme-old .garage-part-what { color: rgba(46, 29, 14, 0.75); }
+html.ui-theme-clean .inv-skin-card .garage-part-what { color: var(--clean-dim) !important; }
+.garage-intro,
+.garage-stats {
+  width: min(760px, 100%);
+  margin: 0 auto 8px;
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.garage-stats { font-weight: 700; }
+html.ui-theme-old :is(.garage-intro, .garage-stats) { color: var(--old-ink, #2e1d0e); }
+html.ui-theme-clean :is(.garage-intro, .garage-stats) { color: var(--clean-fg) !important; }
 @media (max-width: 700px) {
-  #shop-effects, #shop-trails, #shop-jumps, #shop-deaths, #shop-weapons, #shop-gunskins, #shop-pethats, #shop-petpaints, #shop-ridepaints, #shop-namestyles, #shop-chatbubbles, #shop-frames, #shop-killsounds, #shop-hitsounds, #shop-jumpsounds, #shop-stepsounds, #shop-hats, #shop-capes, #shop-backs, #gallery-gunskins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #shop-effects, #shop-trails, #shop-jumps, #shop-deaths, #shop-weapons, #shop-gunskins, #shop-pethats, #shop-petpaints, #shop-ridepaints, #shop-garage-engine, #shop-garage-tires, #shop-garage-bumper, #shop-garage-armor, #shop-namestyles, #shop-chatbubbles, #shop-frames, #shop-killsounds, #shop-hitsounds, #shop-jumpsounds, #shop-stepsounds, #shop-hats, #shop-capes, #shop-backs, #gallery-gunskins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Shop > Daily Deals (2026-11-25, ShopDeals.js): 3 cards like the other

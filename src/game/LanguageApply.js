@@ -21,6 +21,8 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'shop-group-looks': 'shopGroupLooks',
   'shop-group-fx': 'shopGroupFx',
   'shop-group-profile': 'shopGroupProfile',
+  'shop-group-garage': 'shopGroupGarage',
+  'shop-garage-heading': 'garageHeading',
   'shop-group-gems': 'shopGroupGems',
   'skip-to-play-link': 'skipToPlayLink',
   'build-menu-hint': 'buildMenuHint',

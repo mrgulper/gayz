@@ -69,6 +69,7 @@ import { cleanMy } from './CampMayor.js'
 import { cleanBb } from './CampBoats.js'
 import { cleanMolotov } from './Molotov.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
+import { FriendVoice } from './FriendVoice.js'
 
 // Seconds between syncs.
 export const SYNC_EVERY = 0.16
@@ -147,6 +148,8 @@ export class PlayNet {
     // Closing the tab mid-game leaves the server too.
     this._onPageHide = () => this.leave()
     window.addEventListener('pagehide', this._onPageHide)
+    // Friends Voice Chat (FriendVoice.js): rides along with each sync.
+    this.voice = new FriendVoice(this, game)
     // Syncs run on a timer, not on drawn frames: a hidden tab draws
     // nothing but its timers still tick (about once a second), so a
     // player who switches tabs isn't dropped, and the server knows to
@@ -365,6 +368,8 @@ export class PlayNet {
     } else {
       body.hits = this._hits.splice(0)
     }
+    const voice = this.voice?.syncBody()
+    if (voice) body.voice = voice
     const want = [...this.players.keys()].filter((pid) => !this._skinAsked.has(pid))
     if (want.length) {
       body.skinsFor = want
@@ -385,8 +390,10 @@ export class PlayNet {
         this.world = body.world
       }
       this._apply(res)
+      if (voice) this.voice.apply(res.voice)
     } catch (err) {
       if (this.closed) return
+      if (voice?.sig?.length) this.voice._out.unshift(...voice.sig)
       // Asked-for skins that never arrived get asked for again; unsent
       // blocks go again.
       for (const pid of want) this._skinAsked.delete(pid)
@@ -787,6 +794,7 @@ export class PlayNet {
     this._clearAddressBar()
     clearInterval(this._interval)
     window.removeEventListener('pagehide', this._onPageHide)
+    this.voice?.stop()
     if (this.ownerPanel) {
       this.ownerPanel.dispose()
       if (this.survival?.ownerPanel === this.ownerPanel) this.survival.ownerPanel = null

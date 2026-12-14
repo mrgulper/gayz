@@ -2289,6 +2289,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('nightVision')) this.goggles?.toggle()
     else if (code === getKeyFor('bandage')) this.trail?.bandage()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
+    else if (code === getKeyFor('voiceMic')) this.net?.voice?.toggleMic()
   }
 
   // --- the world: who can stand where ---
@@ -2517,6 +2518,8 @@ export class BuildSurvival {
     amount *= this.bm.specials.hurtMult()
     // A Tank's tough skin and Ground Stomp guard (CoopClasses.js).
     amount *= this.coop?.hurtMult() ?? 1
+    // Car Garage armor while driving the go-kart (CarGarage.js).
+    amount *= this.kart?.hurtMult() ?? 1
     // Worn armor (the inventory's armor slots) takes its share first.
     amount *= 1 - (this.inv?.damageCut() || 0)
     const p = this.bm.tryMode.pos
