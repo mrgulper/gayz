@@ -44,6 +44,7 @@ import { MIN_DROP as BUNGEE_MIN_DROP } from './Bungee.js'
 import { noteItem as noteMuseumItem } from './CampMuseum.js'
 import { hintOk } from './GameplayAssist.js'
 import { cleanRoll, mergeGun, rollLine, tierName } from './RolledGuns.js'
+import { COCOA, COCOA_S } from './ColdNights.js'
 
 // How long the item card stays after a finger lets go (phones).
 const TIP_TOUCH_MS = 1600
@@ -198,6 +199,11 @@ export const ITEMS = {
   // Jetpack (Jetpack.js): works from the bag; its fuel refills it.
   jetpack: { key: 'invJetpack', jet: true },
   jetFuel: { key: 'invJetFuel', refill: true },
+  // Cold Nights (ColdNights.js, 2026-12-14): Hot Cocoa is drunk to warm
+  // up; the Warm Coat and Wool Hat work from the bag, never used up.
+  hotCocoa: { key: 'invHotCocoa', cocoa: true },
+  warmCoat: { key: 'invWarmCoat', warm: true },
+  woolHat: { key: 'invWoolHat', warm: true },
   helmet: { key: 'invHelmet', armor: 2, slot: 0 },
   chestplate: { key: 'invChestplate', armor: 4, slot: 1 },
   leggings: { key: 'invLeggings', armor: 3, slot: 2 },
@@ -290,6 +296,9 @@ export const ICON_PIXELS = {
   snowball: ['................', '................', '................', '.....wwwww......', '....wwwwwww.....', '...wwwwwwiww....', '...wwwwwwwww....', '...wwwiwwwww....', '...wwwwwwwww....', '....wwwwwww.....', '.....wwwww......'],
   candy: ['................', '................', '................', '..p..........p..', '.ppp.yyyyyy.ppp.', '..ppyrryrryypp..', '...pyyrryrrrp...', '..ppyrryrryypp..', '.ppp.yyyyyy.ppp.', '..p..........p..'],
   petBiscuit: ['................', '................', '................', '..kk........kk..', '.kaak......kaak.', '.kaaakkkkkkaaak.', '..kaaaaaaaaaak..', '...kaaeaaeaak...', '...kaaaaaaaak...', '..kaaaaaaaaaak..', '.kaaakkkkkkaaak.', '.kaak......kaak.', '..kk........kk..', '................', '................', '................'],
+  hotCocoa: ['......w..w......', '.....w..w.......', '......w..w......', '................', '...#########....', '...#kkkkkkk#....', '...#wwwwwww###..', '...#wwwwwww#.#..', '...#wrwwwrw#.#..', '...#wwwwwww###..', '...#wwwwwww#....', '....#wwwww#.....', '.....#####......'],
+  warmCoat: ['................', '....##....##....', '...#rr#..#rr#...', '..#rrrr##rrrr#..', '.#rrrrrwwrrrrr#.', '#rrr#rrwwrr#rrr#', '#rr##rrwwrr##rr#', '#rr##rrwwrr##rr#', '#rr##rrwyrr##rr#', '####.rrwwrr.####', '....#rrwwrr#....', '....#rrwyrr#....', '....#rrwwrr#....', '....########....'],
+  woolHat: ['................', '.......ww.......', '......wwww......', '.......ww.......', '.....######.....', '....#bbbbbb#....', '...#bbbbbbbb#...', '...#bcbcbcbb#...', '..#bbbbbbbbbb#..', '..#wwwwwwwwww#..', '..#wwwwwwwwww#..', '..############..'],
   marshmallow: ['................', '................', '.....######.....', '....#wwwwwa#....', '....#wwwwwa#....', '....#wwwwwa#....', '....#aaaaaa#.k..', '.....######.k...', '...........k....', '..........k.....', '.........k......', '........k.......', '.......k........', '......k.........', '.....k..........', '................'],
   frisbee: ['................', '................', '................', '.....yyyyyy.....', '...yyrrrrrryy...', '..yrrrrrrrrrry..', '.yrrrwwrrrrrrry.', '.yrrrrrrrrrrrry.', '.yrrrrrrrrrrrry.', '..yrrrrrrrrrry..', '...yyrrrrrryy...', '.....yyyyyy.....', '................', '................', '................', '................'],
   magic8Ball: ['................', '.....######.....', '...##dddddd##...', '..#dddddddddd#..', '.#ddiddddddddd#.', '.#didddwwwdddd#.', '#dddddwdwddddd#.', '#ddddddwwddddd#.', '#dddddwdwddddd#.', '#ddddddwwwdddd#.', '.#dddddddddddd#.', '.#dddddddddddd#.', '..#dddddddddd#..', '...##dddddd##...', '.....######.....', '................'],
@@ -567,6 +576,13 @@ export class PlayInventory {
       }
       if (s.trail) s.trail.useBandage()
       else s.health = Math.min(s.maxHealth, s.health + def.heal)
+      this._take(this.hotbar, this.active, 1)
+      s._renderHud()
+      return true
+    }
+    // Hot Cocoa: warms you right up (ColdNights.js).
+    if (def?.cocoa) {
+      if (!s.cold?.drink()) return false
       this._take(this.hotbar, this.active, 1)
       s._renderHud()
       return true
@@ -921,6 +937,8 @@ export class PlayInventory {
     if (item.globe) return t('invTipSnowGlobe')
     if (item.biscuit) return t('invTipPetBiscuit')
     if (item.mallow) return t('invTipMarshmallow')
+    if (item.cocoa) return t('invTipHotCocoa', { n: COCOA, s: COCOA_S })
+    if (item.warm) return t(it.id === 'warmCoat' ? 'invTipWarmCoat' : 'invTipWoolHat')
     if (item.bugJar) return t('invTipBugJar')
     if (item.treasure) return t('invTipTreasureMap')
     if (item.kite) return t('invTipKite')

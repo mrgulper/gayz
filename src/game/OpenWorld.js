@@ -33,6 +33,7 @@ import { EARTH_DEG, earthBiome, earthLandAmount, WATER_BIOMES } from './EarthGri
 import { countryAt } from './EarthPlaces.js'
 import { loadEarthTerrain, earthTerrainReady, earthHeight, earthLakeAt, earthLakeNear, earthRiverNear } from './EarthTerrain.js'
 import { Underground, rockAt, setUnderSeed } from './Underground.js'
+import { QUICKSAND, quicksandAt } from './Quicksand.js'
 import { HeavenRealm } from './HeavenRealm.js'
 import { cellNumber, cellOfNumber } from './BlockMap.js'
 
@@ -963,10 +964,14 @@ export class OpenWorld {
           let { top, under, deep } = surface(s, x, z)
           const onTrack = this._onPath(x, z)
           if (s.h >= s.w) top = this._roadTop(x, z, top, pathTops)
+          // A quicksand pit in the desert, two blocks deep (Quicksand.js) -
+          // not on a road, in a town or by the water.
+          const pit = !FLAT && s.biome === 'desert' && top === 'sand' && s.h > s.w && quicksandAt(x, z, hash2) && !plans.some((pl) => pl.top?.has(`${x},${z}`))
           for (let y = s.h; y >= bottom; y--) {
             const layer = s.h - y
             let type = layer === 0 ? top : groundBlock(layer, x, y, z, under)
             if (layer > 0 && deep && layer > 2 && layer <= 6) type = deep
+            if (pit && layer <= 1) type = QUICKSAND
             put(x, y, z, type)
           }
           // Water up to sea level, or a real lake's or river's level
@@ -1200,6 +1205,8 @@ export class OpenWorld {
         break
       }
       case 'cactus': {
+        // (Never in a quicksand pit.)
+        if (quicksandAt(x, z, hash2)) break
         const h = 1 + Math.floor(rnd(1) * 3)
         trunk(h, 'cactus')
         break

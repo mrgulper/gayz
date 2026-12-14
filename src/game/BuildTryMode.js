@@ -69,6 +69,7 @@ import { SkyMap } from './SkyMap.js'
 import { KART_EYE } from './GoKart.js'
 import { tickAmbientCues, resetAmbientCues } from './AmbientCues.js'
 import { HeldFood, isHeldFood } from './HeldFood.js'
+import { QUICKSAND, WALK as SAND_WALK, sandVel, smother } from './Quicksand.js'
 
 const HALF_WIDTH = 0.3
 // How bright the gun in your hands is lit, against its picture's light
@@ -1478,7 +1479,10 @@ export class BuildTryMode {
     // Special blocks you stand on, near or touch (BuildSpecials.js).
     this.bm.specials.update(dt, p)
     this._drawMap(performance.now())
-    this._setUnderwater(this._liquidAtEye(p))
+    const eyeIn = this._liquidAtEye(p)
+    this._setUnderwater(eyeIn)
+    // Head under quicksand while playing: smothering (Quicksand.js).
+    smother(this, eyeIn === 'sand', dt)
   }
 
   // One step of walking, jumping, swimming and climbing (update runs it
@@ -1526,6 +1530,9 @@ export class BuildTryMode {
     const sprint = !crouch && ((sprintWanted && fwd && !back) || !!stick?.run)
     const inLiquid = this._touching(p.x, p.y, p.z, (x, y, z) => this.bm._cellIsLiquid(x, y, z))
     const onLadder = this._touching(p.x, p.y, p.z, (x, y, z) => this.bm._cellIsLadder(x, y, z))
+    // Quicksand around you (Quicksand.js): slow, and you sink.
+    const inSand = !inLiquid && this._touching(p.x, p.y, p.z, (x, y, z) => this.bm.getBlockAt(x, y, z) === QUICKSAND)
+    this._inSand = inSand
     // Staying on the ground past the hop window ends a bunny-hop chain.
     if (this.onGround) {
       this._groundTime += dt
@@ -1542,11 +1549,14 @@ export class BuildTryMode {
     speed *= this.bm.survival?.active ? this.bm.survival.riot?.speed() ?? 1 : 1
     // A sprained ankle from a big fall (SprainedAnkle.js): limping.
     speed *= this.bm.survival?.active ? this.bm.survival.ankle?.speed() ?? 1 : 1
+    // Shivering with cold (ColdNights.js).
+    speed *= this.bm.survival?.active ? this.bm.survival.cold?.speed() ?? 1 : 1
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1
     // Slower in water - unless you took a boat from a Boat Dock.
     if (inLiquid) speed *= 0.7 * (this.bm.specials._buff('boat') || 1)
+    if (inSand) speed *= SAND_WALK
     // Wading through flood water (Disasters.js).
     speed *= this.bm.sky?.disasters?.slow ?? 1
     // Standing in a bloater's slime puddle (ZombieTricks.js).
@@ -1613,6 +1623,14 @@ export class BuildTryMode {
       }
       if (spaceDown) this.vel.y = Math.max(SWIM_UP, this.vel.y - GRAVITY * 0.6 * dt)
       else this.vel.y = Math.max(this.vel.y - GRAVITY * (this.vel.y > 0 ? 0.6 : 0.2) * dt, -SWIM_SINK)
+    } else if (inSand && !(this.bm.survival?.active && this.bm.survival.ownerMode === 'own')) {
+      // Quicksand (Quicksand.js): sinking slowly. Each new Jump press
+      // pushes you up (mash it); Jump against the edge with your head
+      // out climbs you out.
+      const headOut = this.bm.getBlockAt(Math.floor(p.x), Math.floor(p.y + this._eye), Math.floor(p.z)) !== QUICKSAND
+      const mash = this._jumpBuffer > 0
+      if (mash) this._jumpBuffer = 0
+      this.vel.y = sandVel(this.vel.y, mash, spaceDown && this._pushingWall && headOut, dt)
     } else if (this.bm.survival?.active && this.bm.survival.ownerMode === 'own') {
       // The owner dropping in flies (OwnerDropIn.js): Jump up, Crouch
       // down, and stays put in the air otherwise.
@@ -1857,6 +1875,8 @@ export class BuildTryMode {
     const type = this.bm.getBlockAt(cx, cy, cz)
     // Coral and seagrass grow in sea water.
     if (this.bm.isPlantBlock(type)) return 'water'
+    // Quicksand: the screen goes sandy (Quicksand.js).
+    if (type === QUICKSAND) return 'sand'
     if (type !== 'water' && type !== 'lava') return null
     const full = this.bm.getBlockAt(cx, cy + 1, cz) === type
     return full || ey - cy < this.bm.liquids.heightAt(cx, cy, cz) ? type : null

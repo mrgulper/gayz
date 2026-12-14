@@ -81,6 +81,13 @@ const BASES = {
   soil(set, c, r) {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) set(x, y, mul(c, (y % 4 === 3 ? 0.6 : 0.9) + r() * 0.12))
   },
+  // Loose sand with soft swirls (Quicksand).
+  sand(set, c, r) {
+    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+      const swirl = Math.sin((x - 7.5) * 0.9 + Math.hypot(x - 7.5, y - 7.5) * 1.3) > 0.82
+      set(x, y, mul(c, (swirl ? 0.78 : 0.94) + r() * 0.12))
+    }
+  },
   // Smooth glowing panel.
   glow(set, c, r) {
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

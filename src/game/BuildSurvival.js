@@ -193,6 +193,7 @@ import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { MimicChest } from './MimicChest.js'
 import { GreedyVault } from './GreedyVault.js'
 import { NightFear } from './NightFear.js'
+import { ColdNights } from './ColdNights.js'
 import { BlueprintPages } from './BlueprintPages.js'
 import { boost as rolledBoost, rollChestGun } from './RolledGuns.js'
 import { Grapple } from './Grapple.js'
@@ -856,6 +857,9 @@ export class BuildSurvival {
     // Night Fear and Blueprint Pages (NightFear.js, BlueprintPages.js).
     if (!this.fear) this.fear = new NightFear(this)
     this.fear.clear()
+    // Cold Nights' warmth meter (ColdNights.js).
+    if (!this.cold) this.cold = new ColdNights(this)
+    this.cold.clear()
     if (!this.pages) this.pages = new BlueprintPages(this)
     this.pages.clear()
     // Raid a Friend's Camp (CampRaid.js): set by raidFriendCamp / Raid Again.
@@ -1224,6 +1228,7 @@ export class BuildSurvival {
     this.mimic?.clear()
     this.greedy?.clear()
     this.fear?.clear()
+    this.cold?.clear()
     this.pages?.clear()
     this.park?.clear()
     this.time?.clear()
@@ -2914,6 +2919,7 @@ export class BuildSurvival {
     this.nemesis?.update(Math.min(dt, 0.1))
     this.mimic?.update(Math.min(dt, 0.1))
     this.fear?.update(Math.min(dt, 0.1))
+    this.cold?.update(Math.min(dt, 0.1))
     this.pages?.update(Math.min(dt, 0.1))
     this.couch?.update(Math.min(dt, 0.1))
     this.clips?.update()

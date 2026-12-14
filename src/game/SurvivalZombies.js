@@ -27,6 +27,7 @@ import { NAME_COUNT, TAG_H, TAG_W, ZOMBIE_SHINES, ZOMBIE_TIERS, animateShineFx, 
 import { t } from './i18n.js'
 import { CRAWL_SPEED, poseCrawl } from './LegShots.js'
 import { HEARD_RUSH } from './LoudGuns.js'
+import { Z_WALK, zombieSand, zombieSandAt } from './Quicksand.js'
 
 // Settings > Graphics > Blood: goo out of a hit zombie's middle.
 export function _bleedZombie(surv, z) {
@@ -632,6 +633,9 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   // Special blocks it touches (spikes, a barricade...), BuildSpecials.js.
   speed *= surv.bm.specials.zombieTick(zb, dt)
+  // Stuck in quicksand: slow (Quicksand.js).
+  const sand = zombieSandAt(surv.bm, zb, ZOMBIE_HEIGHT * (zb.size || 1))
+  if (sand) speed *= Z_WALK
   const cx = Math.floor(zb.x)
   const cy = Math.floor(zb.y + 0.01)
   const cz = Math.floor(zb.z)
@@ -717,6 +721,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     zb.vy = JUMP
     zb.onGround = false
   }
+  // ...sinking slowly, little hops only.
+  if (sand) zombieSand(zb, sand, dt)
   const falling = zb.vy <= 0
   const hitY = surv._moveZombieAxis(zb, 'y', zb.vy * dt)
   zb.onGround = hitY && falling

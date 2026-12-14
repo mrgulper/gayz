@@ -18,6 +18,8 @@ const ROWS = [
   { id: 'show-other-sprays-toggle', key: 'showOtherSprays' },
   // Snowballs outside winter (Snowballs.js, 2026-11-01).
   { id: 'snowballs-all-year-toggle', key: 'snowballsAllYear' },
+  // Cold Nights' warmth meter (ColdNights.js, 2026-12-14).
+  { id: 'cold-nights-toggle', key: 'coldNights' },
   { id: 'sprint-mode-select', key: 'sprintMode' },
   { id: 'auto-jump-toggle', key: 'autoJump' },
   // Walking sway and landing dip (BuildTryMode, 2026-11-01).

@@ -1340,6 +1340,10 @@ body.touch-play-on #build-try-map[data-size='center'] #build-try-map-close {
 #build-try-underwater.lava {
   background: radial-gradient(ellipse at center, rgba(255, 120, 20, 0.6), rgba(170, 30, 0, 0.85));
 }
+/* Head under quicksand (Quicksand.js). */
+#build-try-underwater.sand {
+  background: radial-gradient(ellipse at center, rgba(196, 160, 90, 0.82), rgba(120, 90, 40, 0.97));
+}
 
 /* Old theme crate cards (2026-10-04, Gaymi: "make the crates not black,
    use the colour around them - brown for wood, light blue for ice"):
@@ -3789,6 +3793,19 @@ body.play-photo #lf-card { display: none !important; }
 
 /* Night Fear (NightFear.js): red edges that pulse like a heartbeat while
    you're scared. Never blocks clicks or taps. */
+/* Cold Nights (ColdNights.js): frost creeping in from the edges. */
+#cold-edge {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  transition: opacity 0.8s;
+  background: radial-gradient(ellipse at center, transparent 50%, rgba(190, 225, 255, 0.6) 88%, rgba(235, 248, 255, 0.85) 100%);
+}
+#cold-edge.on {
+  opacity: var(--cold, 0.5);
+}
 #fear-edge {
   position: fixed;
   inset: 0;

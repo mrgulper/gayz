@@ -134,6 +134,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'zombie-name-tags-label': 'zombieNameTagsLabel',
   'show-other-sprays-label': 'showOtherSpraysLabel',
   'snowballs-all-year-label': 'snowballsAllYearLabel',
+  'cold-nights-label': 'coldNightsLabel',
   'auto-pickup-label': 'autoPickupLabel',
   'confirm-rare-drop-label': 'confirmRareDropLabel',
   'dark-area-boost-label': 'darkAreaBoostLabel',
