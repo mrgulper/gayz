@@ -50,6 +50,7 @@ import { CampFlowers } from './CampFlowers.js'
 import { CampTub } from './PetBath.js'
 import { CampHammock } from './CampHammock.js'
 import { CampBirdFeeder } from './CampBirdFeeder.js'
+import { CampAntFarm } from './CampAntFarm.js'
 import { CampSouvenirs } from './CampSouvenirs.js'
 import { CampGeodes } from './CampGeodes.js'
 import { paintStyledName } from './NameChatStyles.js'
@@ -206,6 +207,8 @@ export class BuildCamp {
     this.souvenirs = null
     this.geodes?.dispose()
     this.geodes = null
+    this.ants?.dispose()
+    this.ants = null
     this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
@@ -253,6 +256,8 @@ export class BuildCamp {
     if (this.souvenirs?.use()) return true
     // Geode Table (CampGeodes.js) - early too, squeezed in the same way.
     if (this.geodes?.use()) return true
+    // Ant Farm (CampAntFarm.js) - early too, squeezed in the same way.
+    if (this.ants?.use()) return true
     // Pet Races (CampRace.js): the post, or Cheer during a race.
     if (this.race?.use()) return true
     // The Shop Stand (CampStand.js).
@@ -417,6 +422,10 @@ export class BuildCamp {
       this.geodes = new CampGeodes(this)
       this.geodes.build(taken)
       if (this.geodes.spot) taken.push({ ...this.geodes.spot, wide: 1 })
+      // The Ant Farm, squeezed in on one free block too (CampAntFarm.js, 2026-12-14).
+      this.ants = new CampAntFarm(this)
+      this.ants.build(taken)
+      if (this.ants.spot) taken.push({ ...this.ants.spot, wide: 1 })
       // The Museum's Fossil Hall, up in the sky when you visit (CampFossils.js).
       this.fossils = new CampFossils(this)
       this.taken = taken
@@ -443,6 +452,7 @@ export class BuildCamp {
     this.tub?.update(dt)
     this.hammock?.update(dt)
     this.feeder?.update(dt)
+    this.ants?.update(dt)
     if (this.boats?.riding) {
       const key = `boats${this.boats.bumps}`
       if (this._prompt && this._promptFor !== key) {
@@ -494,6 +504,16 @@ export class BuildCamp {
       if (this._prompt && this._promptFor !== key) {
         this._promptFor = key
         this._prompt.textContent = this.geodes.prompt()
+      }
+      if (this._prompt) this._prompt.style.display = 'block'
+      return
+    }
+    // Ant Farm: its own prompt (how much is dug).
+    if (!this.s.shop?.panelOpen && !this.telescope?.looking && this.ants?.near()) {
+      const key = `af${this.ants.prompt()}`
+      if (this._prompt && this._promptFor !== key) {
+        this._promptFor = key
+        this._prompt.textContent = this.ants.prompt()
       }
       if (this._prompt) this._prompt.style.display = 'block'
       return
