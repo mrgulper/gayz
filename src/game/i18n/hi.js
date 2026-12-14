@@ -231,6 +231,7 @@ export default {
   inspectHint: 'घुमाने के लिए खींचें - ज़ूम के लिए स्क्रॉल करें',
   inventorySkinSearch: 'खोजें...',
   skinNoMatch: 'कोई स्किन मेल नहीं खाती।',
+  invNewTag: 'नया',
   marketListBtn: "मार्केट",
   marketCantTrade: "यह स्किन बेची या मार्केट में नहीं डाली जा सकती - सिर्फ़ मार्केट या शॉप से मिली स्किन ही बेची जा सकती हैं।",
   marketSellBtn: "बेचें",

@@ -198,8 +198,51 @@ export function heldAction(keys, action) {
   return keysFor(action).some((k) => keys.has(k))
 }
 
-// Human-readable label for a KeyboardEvent.code, for the rebind UI.
+// ---------- Controller button icons (2026-12-13) ----------
+// Which controller button presses which action (standard gamepad button
+// numbers; ControlSettings.js reads this too). 10 = left stick click
+// (run), 11 = right stick click.
+export const PAD_BUTTONS = { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'use', 11: 'cameraView', 12: 'cycleMap', 13: 'dropItem', 14: 'emote', 15: 'shop' }
+const PAD_NAMES = {
+  xbox: { 0: 'Ⓐ', 1: 'Ⓑ', 2: 'Ⓧ', 3: 'Ⓨ', 10: 'LS', 11: 'RS', 12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →', move: 'L-stick' },
+  ps: { 0: '✕', 1: '○', 2: '□', 3: '△', 10: 'L3', 11: 'R3', 12: 'D-pad ↑', 13: 'D-pad ↓', 14: 'D-pad ←', 15: 'D-pad →', move: 'L-stick' },
+}
+const PAD_FOR_ACTION = { sprint: 10 }
+for (const [i, a] of Object.entries(PAD_BUTTONS)) PAD_FOR_ACTION[a] = Number(i)
+const MOVE_ACTIONS = ['moveForward', 'moveLeft', 'moveBack', 'moveRight']
+
+// null = keyboard hints; 'xbox' / 'ps' while the last thing used was a
+// controller (ControlSettings.js flips it), so "Press E" reads "Press Ⓨ".
+let padStyle = null
+export function setPadHints(style) {
+  padStyle = style === 'xbox' || style === 'ps' ? style : null
+}
+export function padHints() {
+  return padStyle
+}
+
+// The controller button for an action, or null if it has none.
+export function padLabel(action, style = padStyle) {
+  const names = PAD_NAMES[style]
+  if (!names) return null
+  if (action === 'move' || MOVE_ACTIONS.includes(action)) return names.move
+  const i = PAD_FOR_ACTION[action]
+  return i === undefined ? null : names[i]
+}
+
+// What hints show for a key: the controller button that does the same
+// thing while a controller is in use, else the key's own name.
 export function keyLabel(code) {
+  if (padStyle && code) {
+    const action = Object.keys(bindings).find((a) => bindings[a] === code && padLabel(a))
+    if (action) return padLabel(action)
+  }
+  return keyName(code)
+}
+
+// Human-readable label for a KeyboardEvent.code (the rebind UI always
+// shows this one, never a controller button).
+export function keyName(code) {
   if (!code) return '-'
   if (code.startsWith('Key')) return code.slice(3)
   if (code.startsWith('Digit')) return code.slice(5)
@@ -237,7 +280,7 @@ export function keyLabel(code) {
 // action's current key, a fixed key, or "move"
 // (all four movement keys, e.g. WASD).
 setKeyNameLookup((id) => {
-  if (id === 'move') return ['moveForward', 'moveLeft', 'moveBack', 'moveRight'].map((a) => keyLabel(bindings[a])).join('')
+  if (id === 'move') return padLabel('move') || MOVE_ACTIONS.map((a) => keyName(bindings[a])).join('')
   if (bindings[id]) return keyLabel(bindings[id])
   if (FIXED_KEYS[id]) return keyLabel(FIXED_KEYS[id])
   return undefined

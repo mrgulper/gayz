@@ -201,6 +201,7 @@ export default {
   inspectHint: 'Arrastra para girar - desplaza para hacer zoom',
   inventorySkinSearch: 'Buscar...',
   skinNoMatch: 'Ninguna skin coincide.',
+  invNewTag: 'NUEVO',
   marketListBtn: "Mercado",
   marketCantTrade: "Esta skin no se puede vender ni poner en el Mercado - solo las skins conseguidas en el Mercado o la Tienda.",
   marketSellBtn: "Vender",

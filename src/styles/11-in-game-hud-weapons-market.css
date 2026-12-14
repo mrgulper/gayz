@@ -754,6 +754,42 @@ html.ui-theme-old .inv-skin-card-count {
   background: radial-gradient(ellipse at 50% 55%, rgba(201, 162, 74, 0.22), rgba(22, 17, 10, 0.85) 70%);
 }
 .inv-weapon-card:hover { transform: none; }
+/* "NEW" sparkle (InventoryNew.js): a shiny tag above the count on things
+   you haven't looked at yet. A light sweeps across it now and then. */
+.inv-new-tag {
+  position: absolute;
+  right: 6px;
+  bottom: 27px;
+  z-index: 2;
+  overflow: hidden;
+  padding: 2px 6px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  line-height: 1.3;
+  white-space: nowrap;
+  color: #1d1406;
+  background: #f2c14e;
+  box-shadow: 0 0 8px rgba(242, 193, 78, 0.75);
+  pointer-events: none;
+}
+.inv-new-tag::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.85) 50%, transparent 65%);
+  transform: translateX(-120%);
+  animation: inv-new-shine 2.4s ease-in-out infinite;
+}
+@keyframes inv-new-shine {
+  0%, 55% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .inv-new-tag::after { animation: none; }
+}
+html.ui-theme-old .inv-new-tag { background: #b8843a; color: #f3e3c2; box-shadow: 0 0 6px rgba(184, 132, 58, 0.6); }
 /* Coming Soon guns (COMING_SOON_WEAPONS) - here and in the weapon picker. */
 .weapon-soon-tag {
   position: absolute;

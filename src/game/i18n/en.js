@@ -127,6 +127,7 @@ export default {
   inspectHint: 'Drag to turn - scroll to zoom',
   inventorySkinSearch: 'Search...',
   skinNoMatch: 'No skins match.',
+  invNewTag: 'NEW',
   marketListBtn: "Market",
   marketCantTrade: "This skin can't be sold or put on the Market - only skins you got from the Market or Shop can.",
   marketSellBtn: "Sell",

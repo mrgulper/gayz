@@ -7,7 +7,7 @@
 //   hold-to-interact.
 // Only imports Keybinds on purpose (BuildMode/BuildTryMode/BuildSurvival
 // import this, and MoreSettings - which imports Game.js - calls in here).
-import { getKeyFor } from './Keybinds.js'
+import { PAD_BUTTONS, getKeyFor, padHints, setPadHints } from './Keybinds.js'
 
 const S = (bm) => bm?.game?.settings || {}
 const PITCH_MAX = Math.PI / 2 - 0.01
@@ -61,7 +61,8 @@ function drainLook(bm, dt) {
 // Standard gamepad button numbers -> the keyboard action they press.
 // 0 A/Cross, 1 B/Circle, 2 X/Square, 3 Y/Triangle, 10 left stick click,
 // 11 right stick click, 12-15 the D-pad (up, down, left, right).
-const PAD_KEYS = { 0: 'jump', 1: 'crouch', 2: 'reload', 3: 'use', 11: 'cameraView', 12: 'cycleMap', 13: 'dropItem', 14: 'emote', 15: 'shop' }
+// (The list lives in Keybinds.js so hints can name the same buttons.)
+const PAD_KEYS = PAD_BUTTONS
 const PAD_LB = 4
 const PAD_RB = 5
 const PAD_LT = 6
@@ -177,6 +178,26 @@ function onRelease(bm, i) {
   else if (i === PAD_LT) bm.tryMode.setAim(false)
 }
 
+// Controller button icons (2026-12-13): once a controller is used, key
+// hints name its buttons (PlayStation shapes for a Sony pad, Xbox letters
+// for any other); a real key, mouse click/move or touch switches back.
+function padStyleOf(gp) {
+  return /054c|playstation|dualsense|dualshock|wireless controller/i.test(gp?.id || '') ? 'ps' : 'xbox'
+}
+let hintListeners = false
+function usePadHints(gp) {
+  if (!padHints()) setPadHints(padStyleOf(gp))
+  if (hintListeners || typeof window === 'undefined') return
+  hintListeners = true
+  const back = () => { if (padHints()) setPadHints(null) }
+  window.addEventListener('keydown', back, true)
+  window.addEventListener('mousedown', back, true)
+  window.addEventListener('touchstart', back, { capture: true, passive: true })
+  window.addEventListener('mousemove', (e) => {
+    if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 3) back()
+  }, { capture: true, passive: true })
+}
+
 function updatePad(bm, dt) {
   const set = S(bm)
   const gp = set.controllerSupport === false ? null : findPad()
@@ -194,6 +215,7 @@ function updatePad(bm, dt) {
     if (on && !pad.down.has(i)) {
       pad.down.add(i)
       bm._assistInputAt = performance.now()
+      usePadHints(gp)
       onPress(bm, i)
     } else if (!on && pad.down.has(i)) {
       pad.down.delete(i)
@@ -211,6 +233,7 @@ function updatePad(bm, dt) {
   if (mv.m > 0) {
     bm._padMove = { x: mv.x, y: -mv.y, run: pad.run }
     bm._assistInputAt = performance.now()
+    usePadHints(gp)
   }
   else {
     bm._padMove = null
