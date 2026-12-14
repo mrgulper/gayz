@@ -1782,6 +1782,16 @@ export async function fetchSharedMaps(sort) {
   })
 }
 
+// Your own shared maps (creator gem rewards, CreatorRewards.js): the
+// rows without the map data. One read per map, at most `max`.
+export async function fetchMySharedMaps(uid, max = 20) {
+  if (switchedOff('sharing', { quiet: true })) throw switchedOffError('sharing')
+  const { db, fsMod } = await ensureApp()
+  const q = fsMod.query(fsMod.collection(db, 'sharedMaps'), fsMod.where('creatorUid', '==', uid), fsMod.limit(max))
+  const snap = await fsMod.getDocs(q)
+  return snap.docs.map((d) => ({ code: d.id, plays: d.get('plays'), likes: d.get('likes') }))
+}
+
 export async function likeSharedMap(code, uid) {
   const { db, fsMod } = await ensureApp()
   const likeRef = fsMod.doc(db, 'sharedMaps', code, 'likes', uid)

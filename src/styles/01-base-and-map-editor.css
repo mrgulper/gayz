@@ -389,7 +389,8 @@ html.ui-theme-old #build-menu {
    the Map Editor pause screen's dark-and-gold look. Text boxes are the
    standard oval search bar. */
 #community-maps-panel,
-#build-together-panel {
+#build-together-panel,
+#quest-maker-panel {
   position: fixed;
   inset: 0;
   z-index: 21;
@@ -462,6 +463,33 @@ html.ui-theme-old .build-share-box h2 { font-family: 'Rye', Georgia, serif; colo
 .build-share-big { align-self: center; padding: 10px 22px !important; font-size: 15px !important; }
 #build-together-start, #build-together-in-room { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .build-share-close { align-self: center; }
+/* Creator gem rewards in Community Maps (CreatorRewards.js). */
+#community-maps-rewards {
+  display: flex; gap: 10px; align-items: center; justify-content: space-between;
+  padding: 8px 10px; border: 1px solid rgba(232, 194, 90, 0.45); border-radius: 8px;
+  background: rgba(232, 194, 90, 0.1);
+}
+#community-maps-rewards-words { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+#community-maps-rewards-text { font-size: 14px; color: #ffe9a8; }
+#community-maps-rewards-how { font-size: 12px; color: rgba(241, 230, 200, 0.7); }
+#community-maps-rewards-claim { flex: none; }
+/* Quest Maker (MapQuests.js). */
+#quest-maker-panel .build-share-box { width: min(620px, 100%); }
+#quest-maker-name { width: 100%; margin: 0; box-sizing: border-box; }
+#quest-maker-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; min-height: 60px; max-height: 50vh; }
+.quest-maker-row {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  padding: 8px 10px; background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(232, 194, 90, 0.22); border-radius: 8px;
+}
+#quest-maker-list .quest-maker-row .nickname-input { margin: 0; box-sizing: border-box; min-width: 0; }
+.quest-maker-num { flex: none; width: 22px; text-align: center; color: #e8c25a; }
+#quest-maker-list .quest-maker-row select { flex: 1 1 150px; width: 150px; }
+#quest-maker-list .quest-maker-row .quest-maker-n { flex: none; width: 76px; text-align: center; }
+#quest-maker-list .quest-maker-row .quest-maker-text { flex: 2 1 120px; width: 120px; }
+.build-share-box .quest-maker-del { flex: none; padding: 4px 10px; font-size: 16px; line-height: 1; }
+.quest-maker-empty { padding: 14px 0; }
+.quest-maker-btns { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
 #build-together-chip {
   position: fixed; top: 64px; right: 196px; z-index: 15;
   padding: 6px 14px; font-size: 14px; font-weight: 600; color: #ffe9a8;

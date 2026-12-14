@@ -3,6 +3,7 @@ import { generateMap3 } from './Map3Generator.js'
 import { inCity as cityCell, setFlatWorld } from './OpenWorld.js'
 import { VALID_TYPE_IDS, BLOCK_BY_ID } from './BlockTypes.js'
 import { FACED_SHAPES } from './BlockShapes.js'
+import { cleanQuests } from './MapQuests.js'
 
 // Build Mode's saving and loading: the save slots, slot pictures, Map 3's
 // edits, shared maps, export/import and clearing the map. Moved out of
@@ -134,7 +135,9 @@ export function encodeSlot(snapshot) {
     }
   }
   const animals = (snapshot.animals || []).map((a) => [a.kind, a.x, a.y, a.z])
-  return JSON.stringify({ v: 2, p: palette, r: runs.join(';'), d: doors, ...(signs.length ? { s: signs } : {}), ...(animals.length ? { a: animals } : {}), h: snapshot.hotbar })
+  // Quest Maker's quests (MapQuests.js), when the map has any.
+  const quests = cleanQuests(snapshot.quests)
+  return JSON.stringify({ v: 2, p: palette, r: runs.join(';'), d: doors, ...(signs.length ? { s: signs } : {}), ...(animals.length ? { a: animals } : {}), ...(quests ? { q: quests } : {}), h: snapshot.hotbar })
 }
 
 export function decodeSlot(raw) {
@@ -158,7 +161,7 @@ export function decodeSlot(raw) {
     if (data.p[p]) blocks.push({ x, y, z, type: data.p[p], facing, text: String(text ?? '') })
   }
   const animals = (Array.isArray(data.a) ? data.a : []).filter(Array.isArray).map(([kind, x, y, z]) => ({ kind, x, y, z }))
-  return { blocks, hotbar: data.h, animals }
+  return { blocks, hotbar: data.h, animals, quests: cleanQuests(data.q) }
 }
 
 class BuildSaves {
@@ -231,7 +234,7 @@ class BuildSaves {
       if (!build && base === 'map3') {
         const d = JSON.parse(data)
         if (!d || !Array.isArray(d.removed) || !Array.isArray(d.placed)) return false
-        diff = { removed: d.removed.filter((k) => typeof k === 'string'), placed: d.placed.filter((b) => b && typeof b === 'object'), hotbar: Array.isArray(d.hotbar) ? d.hotbar : undefined }
+        diff = { removed: d.removed.filter((k) => typeof k === 'string'), placed: d.placed.filter((b) => b && typeof b === 'object'), hotbar: Array.isArray(d.hotbar) ? d.hotbar : undefined, quests: cleanQuests(d.quests) }
       } else if (!build) {
         build = this._decodeSlot(data)
       }
@@ -404,7 +407,7 @@ class BuildSaves {
     for (const b of this.tryMode?.brokenWindows() || []) {
       if (!this._blocks.has(this._key(b.x, b.y, b.z))) blocks.push({ x: b.x, y: b.y, z: b.z, type: b.type, ...b.state })
     }
-    return { blocks, hotbar: this.hotbar, ...(this.animalSpots?.length ? { animals: this.animalSpots } : {}) }
+    return { blocks, hotbar: this.hotbar, ...(this.animalSpots?.length ? { animals: this.animalSpots } : {}), ...(this.quests ? { quests: this.quests } : {}) }
   }
 
   load() {
@@ -471,7 +474,7 @@ class BuildSaves {
     // Only the city's own changes are kept - the land around it is new
     // every game (OpenWorld.js).
     const placed = edits.placed.filter((b) => b && cityCell(b.x, b.z))
-    this._applyParsedData({ blocks: blocks.concat(placed), hotbar: edits.hotbar || map.hotbar, animals: edits.animals })
+    this._applyParsedData({ blocks: blocks.concat(placed), hotbar: edits.hotbar || map.hotbar, animals: edits.animals, quests: edits.quests })
     this.world.cityLoaded(map.gates)
   }
 
@@ -499,7 +502,7 @@ class BuildSaves {
     for (const [k, b] of current) {
       if (sig(b) !== sig(byKey.get(k))) placed.push(b)
     }
-    return { removed, placed, hotbar: this.hotbar, ...(this.animalSpots?.length ? { animals: this.animalSpots } : {}) }
+    return { removed, placed, hotbar: this.hotbar, ...(this.animalSpots?.length ? { animals: this.animalSpots } : {}), ...(this.quests ? { quests: this.quests } : {}) }
   }
 
   // Shared by load() (local storage, called on entering Build Mode with an
@@ -551,6 +554,8 @@ class BuildSaves {
     }
     // Its animals, once the blocks (and water) they stand in are there.
     this._setAnimalSpots(parsed.animals)
+    // Its Quest Maker quests (MapQuests.js).
+    this.quests = cleanQuests(parsed.quests)
   }
 
   // Downloads the current build (same shape save() writes to localStorage)
@@ -588,6 +593,7 @@ class BuildSaves {
     this._blocks.clear()
     this.world?.reset()
     this.animalSpots = []
+    this.quests = null
     this.survival?.animals?.clearAll()
     this._mapVersion++
     this._invisibleKeys.clear()

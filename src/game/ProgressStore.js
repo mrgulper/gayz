@@ -267,6 +267,13 @@ export function loadCareerStats() {
       firstPlayedDate: parsed.firstPlayedDate || null,
       // The last year the homepage birthday gift was claimed (HomeExtras).
       birthdayClaimedYear: Number.isInteger(parsed.birthdayClaimedYear) ? parsed.birthdayClaimedYear : 0,
+      // Creator gem rewards (CreatorRewards.js): gems ever paid for plays
+      // and likes on your shared maps, this week's share of the weekly cap,
+      // and the week the Map of the Week prize was last claimed.
+      creatorGemsPaid: Number(parsed.creatorGemsPaid) > 0 ? Math.floor(parsed.creatorGemsPaid) : 0,
+      creatorWeek: typeof parsed.creatorWeek === 'string' ? parsed.creatorWeek.slice(0, 12) : '',
+      creatorWeekGems: Number(parsed.creatorWeekGems) > 0 ? Math.floor(parsed.creatorWeekGems) : 0,
+      mapWeekClaimed: typeof parsed.mapWeekClaimed === 'string' ? parsed.mapWeekClaimed.slice(0, 12) : '',
       // Profile panel's "Created" line (see _renderProfileCreated) - unlike
       // firstPlayedDate above (date-only, set on first completed RUN), this
       // is a real millisecond timestamp set on the very first time the game
@@ -312,7 +319,7 @@ export function loadCareerStats() {
       totalKills: 0, totalRuns: 0, veteranPerksGranted: [],
       lifetimePlaytimeSeconds: 0, lifetimeCoinsEarned: 0, lifetimePointsEarned: 0,
       playtimeMilestonesGranted: [],
-      totalDeaths: 0, difficultyStats: {}, firstPlayedDate: null, birthdayClaimedYear: 0, accountCreatedAt: null,
+      totalDeaths: 0, difficultyStats: {}, firstPlayedDate: null, birthdayClaimedYear: 0, creatorGemsPaid: 0, creatorWeek: '', creatorWeekGems: 0, mapWeekClaimed: '', accountCreatedAt: null,
       longestSessionSeconds: 0, mutatorUseCounts: {},
       mostProfitableRun: 0,
       playButtonClicks: 0,

@@ -485,7 +485,8 @@ test('sharing a map by code, liking it, and building together', async ({ page })
   expect(r.signText).toBe('Hi friends')
   expect(r.badCode).toBe(false)
   expect(r.playing).toBe(true)
-  expect(r.plays).toBe(1)
+  // Your own plays of your own map don't count (creator gem rewards).
+  expect(r.plays).toBe(0)
   expect(r.likedOnce).toBe(true)
   expect(r.inRoom).toBe(true)
   expect(r.others).toBe(1)
@@ -770,4 +771,169 @@ test('old 128x128 Plain map loads cut down to 32x32', async ({ page }) => {
   })
   expect(r.old).toEqual({ inside: true, center: true, outside: false, saved: 32 * 32 + 1, animals: 1 })
   expect(r.fresh.bridge).toBe(true)
+})
+
+// Quest Maker (MapQuests.js, 2026-12-14): quests made in the editor panel
+// are saved with the map and played in order.
+test('Quest Maker: make quests, save them with the map, play them', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const out = {}
+    bm.placeBlock(3, 0, 3, 'lever', false, { facing: 1 })
+    bm.placeBlock(-3, 0, 3, 'lever', false, { facing: 1 })
+    bm.placeBlock(2, 0, 0, 'sign', false, { facing: 3, text: 'Read me' })
+    // The panel: three quests, picked and typed like a player would.
+    document.getElementById('build-mode-quests-btn').click()
+    const panel = document.getElementById('quest-maker-panel')
+    out.open = getComputedStyle(panel).display === 'flex' && bm.mouseScreenOpen()
+    out.empty = !!panel.querySelector('.quest-maker-empty')
+    for (let i = 0; i < 3; i++) document.getElementById('quest-maker-add').click()
+    const rows = () => panel.querySelectorAll('.quest-maker-row')
+    out.rows = rows().length
+    const setVal = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })) }
+    setVal(rows()[0].querySelector('[data-mq="n"]'), '2')
+    setVal(rows()[1].querySelector('[data-mq="ev"]'), 'lever')
+    setVal(rows()[1].querySelector('[data-mq="n"]'), '2')
+    setVal(rows()[1].querySelector('[data-mq="text"]'), '  Open the bank gates  ')
+    setVal(rows()[2].querySelector('[data-mq="ev"]'), 'sign')
+    setVal(rows()[2].querySelector('[data-mq="n"]'), '999')
+    setVal(document.getElementById('quest-maker-name'), 'Bank Job')
+    out.clamped = rows()[2].querySelector('[data-mq="n"]').value
+    // A fourth, then removed again.
+    document.getElementById('quest-maker-add').click()
+    rows()[3].querySelector('[data-mq-remove]').click()
+    out.quests = JSON.parse(JSON.stringify(bm.quests))
+    document.getElementById('quest-maker-done').click()
+    out.closed = getComputedStyle(panel).display === 'none'
+    // Saved with the map, and shared with it (untrusted data is cleaned).
+    const back = bm._decodeSlot(bm._encodeSlot(bm._snapshot()))
+    out.roundTrip = JSON.stringify(back.quests) === JSON.stringify(bm.quests)
+    const shared = bm._shareData()
+    const evil = JSON.parse(shared.data)
+    evil.q.steps.push({ ev: 'hack', n: 1 }, { ev: 'kill', n: -5, text: 'x'.repeat(200) })
+    bm.loadSharedData('blank', JSON.stringify(evil), { name: 'Bank', creatorNickname: 'Pal', code: 'ABC123' })
+    out.sharedSteps = bm.quests.steps.length
+    out.sharedLast = bm.quests.steps[3]
+    // Play it.
+    bm.quests.steps.splice(3, 1)
+    const s = bm.survival
+    s.start()
+    for (let i = 0; i < 3 && !s.mapQuests.started; i++) s.update(0.05)
+    if (!s.mapQuests.started) s.mapQuests.begin()
+    const pill = () => document.getElementById('pill-mapquest')?.textContent || ''
+    out.pill1 = pill()
+    const coins0 = s.coins
+    s._countKill(false)
+    out.after1Kill = s.mapQuests.step
+    s._countKill(false)
+    out.step2 = s.mapQuests.step
+    out.paidStep = s.coins - coins0
+    out.pill2 = pill()
+    bm.gadgets.setLever(3, 0, 3, true)
+    bm.gadgets.setLever(3, 0, 3, false)
+    bm.gadgets.setLever(3, 0, 3, true)
+    out.sameLeverOnce = s.mapQuests.step === 1 && s.mapQuests.have === 1
+    bm.gadgets.setLever(-3, 0, 3, true)
+    out.step3 = s.mapQuests.step
+    // Walk up to the sign.
+    s.bm.tryMode.pos.set(2.5, 0, 1.5)
+    s.mapQuests.update(0.3)
+    out.signSeen = s.mapQuests.have
+    s.bm.tryMode.pos.set(2.5, 0, 9)
+    out.done = s.mapQuests.done === false
+    out.pill3 = pill()
+    s.stop()
+    out.pillGone = !document.getElementById('pill-mapquest')?.classList.contains('on')
+    g._exitBuildMode()
+    return out
+  })
+  expect(r.open).toBe(true)
+  expect(r.empty).toBe(true)
+  expect(r.rows).toBe(3)
+  expect(r.clamped).toBe('20')
+  expect(r.quests).toEqual({ title: 'Bank Job', steps: [{ ev: 'kill', n: 2, text: '' }, { ev: 'lever', n: 2, text: 'Open the bank gates' }, { ev: 'sign', n: 20, text: '' }] })
+  expect(r.closed).toBe(true)
+  expect(r.roundTrip).toBe(true)
+  expect(r.sharedSteps).toBe(4)
+  expect(r.sharedLast.n).toBe(1)
+  expect(r.sharedLast.text.length).toBe(60)
+  expect(r.pill1).toMatch(/Quest 1\/3: Kill 2 zombies \(0\/2\)/)
+  expect(r.after1Kill).toBe(0)
+  expect(r.step2).toBe(1)
+  expect(r.paidStep).toBeGreaterThanOrEqual(25)
+  expect(r.pill2).toMatch(/Quest 2\/3: Open the bank gates \(0\/2\)/)
+  expect(r.sameLeverOnce).toBe(true)
+  expect(r.step3).toBe(2)
+  expect(r.signSeen).toBe(1)
+  expect(r.done).toBe(true)
+  expect(r.pill3).toMatch(/Quest 3\/3: Read 20 signs \(1\/20\)/)
+  expect(r.pillGone).toBe(true)
+})
+
+// Creator gem rewards (CreatorRewards.js, 2026-12-14): gems for plays and
+// likes on your shared maps (Community Maps), and the Map of the Week prize.
+test('creator gem rewards: plays and likes, weekly cap, Map of the Week prize', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    Object.defineProperty(g, '_cloudUid', { get: () => 'me', set: () => {}, configurable: true })
+    const mine = [{ code: 'AAA111', plays: 45, likes: 7 }, { code: 'BBB222', plays: 600, likes: 0 }]
+    g.__mapShareBackendForTests = {
+      fetchSharedMaps: async () => [],
+      fetchCommunityBuilds: async () => [],
+      fetchMySharedMaps: async (uid) => (uid === 'me' ? mine : []),
+    }
+    g.careerStats.creatorGemsPaid = 0
+    g.careerStats.creatorWeek = ''
+    g.careerStats.creatorWeekGems = 0
+    g.careerStats.mapWeekClaimed = ''
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const out = {}
+    bm.share.open()
+    await bm.share.loadRewards()
+    const box = document.getElementById('community-maps-rewards')
+    out.shown = getComputedStyle(box).display
+    out.text = document.getElementById('community-maps-rewards-text').textContent
+    const gems0 = g.gems
+    document.getElementById('community-maps-rewards-claim').click()
+    out.paid = g.gems - gems0
+    out.claimDisabled = document.getElementById('community-maps-rewards-claim').disabled
+    // Next week the rest comes (65 earned, 50 paid).
+    g.careerStats.creatorWeek = '1999-W1'
+    out.nextWeek = bm.share.claimRewards()
+    out.nothingLeft = bm.share.claimRewards()
+    bm.share.close()
+    g._exitBuildMode()
+    // Map of the Week: the maker sees Claim, once a week; others see the prize line.
+    g._homeMapWeek = { code: 'AAA111', title: 'Fort', by: 'Me', uid: 'me', likes: 3, image: '' }
+    g._renderHomeExtras()
+    const claim = document.querySelector('[data-mapweek-claim]')
+    out.claimBtn = claim?.textContent || ''
+    const gems1 = g.gems
+    claim?.click()
+    out.prize = g.gems - gems1
+    out.claimedLine = document.querySelector('.home-x-mapweek-prize')?.textContent || ''
+    g._homeMapWeek = { ...g._homeMapWeek, uid: 'someone' }
+    g._renderHomeExtras()
+    out.otherLine = document.querySelector('.home-x-mapweek-prize')?.textContent || ''
+    out.noClaimForOthers = !document.querySelector('[data-mapweek-claim]')
+    g._homeMapWeek = undefined
+    g._renderHomeExtras()
+    return out
+  })
+  expect(r.shown).toBe('flex')
+  expect(r.text).toMatch(/645 plays, 7 likes\. 50 gems ready/)
+  expect(r.paid).toBe(50)
+  expect(r.claimDisabled).toBe(true)
+  expect(r.nextWeek).toBe(15)
+  expect(r.nothingLeft).toBe(0)
+  expect(r.claimBtn).toMatch(/Claim 100 gems/)
+  expect(r.prize).toBe(100)
+  expect(r.claimedLine).toMatch(/Prize claimed/)
+  expect(r.otherLine).toMatch(/maker wins 100 gems/)
+  expect(r.noClaimForOthers).toBe(true)
 })

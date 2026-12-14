@@ -44,6 +44,7 @@ import { BuildSurvival } from './BuildSurvival.js'
 import { PlayPauseMenu } from './PlayPauseMenu.js'
 import { BuildCamp } from './BuildCamp.js'
 import { BuildShare } from './BuildShare.js'
+import { QuestMaker } from './MapQuests.js'
 import { BuildTogether } from './BuildTogether.js'
 import { biomeBarLook } from './BiomeBar.js'
 import { nightVisionK, NV_FOG, NV_CUT_OUT } from './NightVision.js'
@@ -566,6 +567,9 @@ export class BuildMode {
     this.touch = new BuildTouch(this)
     // Share codes + Community Maps, and building live with friends.
     this.share = new BuildShare(this)
+    // Quest Maker: quests saved with the map (MapQuests.js).
+    this.questMaker = new QuestMaker(this)
+    this.quests = null
     this.together = new BuildTogether(this, BLOCK_SIZE)
     this.sharedInfo = null
     try {
@@ -689,6 +693,7 @@ export class BuildMode {
     this.castleFlags.clear()
     this.clanHqDecor.clear()
     this.share.close()
+    this.questMaker.close()
     this.together.closePanel()
     this.save()
     this._saveSlotThumb()
@@ -2330,7 +2335,7 @@ export class BuildMode {
   // the inventory, Choose Your Weapon, You Died, the spawn map, a trader,
   // Share or Play Together, or the big map.
   mouseScreenOpen() {
-    if (this.menuOpen || this.pickerOpen || this.share?.isOpen || this.together?.isOpen) return true
+    if (this.menuOpen || this.pickerOpen || this.share?.isOpen || this.together?.isOpen || this.questMaker?.isOpen) return true
     if (this.survival?.leaders?.battling) return true
     if (this.survival?.ownerPanel?.open) return true
     if (this.survival?.shop?.panelOpen || this.survival?.ringEditor?.isOpen || this.survival?.emotes?.open || this.survival?.pings?.open || this.survival?.time?.pickOpen || campScreenOpen() || this.tryMode?._mapInteractive?.()) return true

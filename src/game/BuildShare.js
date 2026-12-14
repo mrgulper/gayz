@@ -12,6 +12,7 @@
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { postToGallery } from './GalleryUI.js'
+import { creatorTotals, creatorGemsReady, claimCreatorGems, MY_MAPS_MAX, PLAYS_PER_GEM, LIKES_PER_GEM, WEEK_CAP } from './CreatorRewards.js'
 
 const CODE_RE = /^[A-Z0-9]{6}$/
 
@@ -57,6 +58,8 @@ export class BuildShare {
       })
     }
     this.list?.addEventListener('click', (e) => this._onListClick(e))
+    this.rewards = document.getElementById('community-maps-rewards')
+    document.getElementById('community-maps-rewards-claim')?.addEventListener('click', () => this.claimRewards())
   }
 
   api() {
@@ -82,6 +85,56 @@ export class BuildShare {
     this.panel.style.display = 'flex'
     this._renderTabs()
     this.refresh()
+    this.loadRewards()
+  }
+
+  // Creator gem rewards (CreatorRewards.js): plays and likes on your own
+  // shared maps. Read at most every few minutes (each map is one read).
+  async loadRewards() {
+    const uid = this._uid()
+    if (!this.rewards || !uid || !this.api().fetchMySharedMaps) {
+      if (this.rewards) this.rewards.style.display = 'none'
+      return
+    }
+    const fresh = this._mine && this._mineUid === uid && Date.now() - this._mineAt < 5 * 60 * 1000
+    if (!fresh) {
+      try {
+        this._mine = await this.api().fetchMySharedMaps(uid, MY_MAPS_MAX)
+        this._mineUid = uid
+        this._mineAt = Date.now()
+      } catch {
+        this._mine = null
+      }
+    }
+    this._renderRewards()
+  }
+
+  _renderRewards() {
+    if (!this.rewards) return
+    const game = this.bm.game
+    if (!this._mine?.length || !game) {
+      this.rewards.style.display = 'none'
+      return
+    }
+    const { plays, likes } = creatorTotals(this._mine)
+    const ready = creatorGemsReady(game.careerStats, this._mine)
+    const text = document.getElementById('community-maps-rewards-text')
+    if (text) text.textContent = t('creatorRewardsLine', { plays, likes, g: ready })
+    const how = document.getElementById('community-maps-rewards-how')
+    if (how) how.textContent = t('creatorRewardsHow', { p: PLAYS_PER_GEM, l: LIKES_PER_GEM, cap: WEEK_CAP })
+    const btn = document.getElementById('community-maps-rewards-claim')
+    if (btn) {
+      btn.textContent = t('creatorRewardsClaim')
+      btn.disabled = !ready
+    }
+    this.rewards.style.display = 'flex'
+  }
+
+  claimRewards() {
+    const gems = claimCreatorGems(this.bm.game, this._mine)
+    if (gems) this._toast(t('creatorRewardsGot', { g: gems }))
+    this._renderRewards()
+    return gems
   }
 
   close() {
@@ -283,7 +336,8 @@ export class BuildShare {
       return false
     }
     this._load(map.base, map.data, { name: map.name, creatorNickname: map.creatorNickname, code }, play)
-    if (play) this.api().countSharedMapPlay(code).catch(() => {})
+    // Your own plays of your own map don't count (creator gem rewards).
+    if (play && !(map.creatorUid && map.creatorUid === this._uid())) this.api().countSharedMapPlay(code).catch(() => {})
     return true
   }
 

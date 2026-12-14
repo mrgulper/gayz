@@ -136,6 +136,8 @@ export class BuildGadgets {
     else this.leverOn.delete(key)
     this._refreshMatrix(key)
     this.bm.together?.record(['l', x, y, z, on])
+    // A Quest Maker "pull a lever" quest (MapQuests.js).
+    if (on) this.bm.survival?.mapQuests?.note('lever', key)
     // Doors it opens are sent as their own changes (toggleDoor).
     this.setDoorsNear(x, y, z, on)
     this.bm._scheduleAutosave()
