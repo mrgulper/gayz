@@ -314,7 +314,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '' },
       editsAfter: this._editSeq,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
@@ -343,6 +343,7 @@ export class PlayNet {
       if (sky) body.sky = sky
       if (s.animals) body.animals = s.animals.snapshot()
       if (s.infection) body.inf = s.infection.snapshot()
+      if (s.zboss) body.zb = s.zboss.snapshot()
       if (s.party) body.party = s.party.snapshot()
       const zone = s.zone?.snapshot()
       if (zone) body.zone = zone
@@ -474,7 +475,7 @@ export class PlayNet {
       }
       mine.nst = nst
       mine.cbub = cleanChatBubble(p.cbub)
-      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping) })
+      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
       if (sharedFog) {
         if (p.fog && typeof p.fog.c === 'string' && p.fog.n !== mine.fogN) {
           mine.fogN = p.fog.n
@@ -530,6 +531,7 @@ export class PlayNet {
       if (res.sky) s.bm.sky?.follow?.(res.sky)
       s.animals?.applySnapshot(res.animals || {})
       if (res.inf) s.infection?.applySnapshot(res.inf)
+      if (res.zb) s.zboss?.applySnapshot(res.zb)
       if (res.party) {
         // The host's vote picked another mode (PartyVote.js): follow it.
         if (s.party && res.party.k && res.party.k !== s.party.kind) s.switchPartyMode?.(res.party.k)

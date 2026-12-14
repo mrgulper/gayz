@@ -2477,6 +2477,27 @@ html.ui-theme-clean #mayor-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
 }
 #titan-bar .titan-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(200, 240, 160, 0.5); }
 #titan-bar .titan-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #3f6232, #9ad060); }
+/* Zombie Boss (ZombieBoss.js): the Boss's health bar (same spot as the
+   Titan's - they never meet: Zombie Boss has no world events), and a soft
+   edge glow - red as the Boss, grey while down, blue while slowed, a quick
+   flash when smashed. Biome colours in game. */
+#zboss-bar {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  font: bold 14px sans-serif; color: #ffe0d6; text-shadow: 0 1px 2px #000;
+}
+html.ui-theme-biome #zboss-bar { color: var(--biome-ink, #ffe0d6); }
+#zboss-bar .zboss-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(255, 160, 140, 0.55); }
+html.ui-theme-biome #zboss-bar .zboss-track { border-color: var(--biome-edge, rgba(255, 160, 140, 0.55)); }
+#zboss-bar .zboss-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #6b1f1f, #d0503a); }
+#zboss-vignette { position: fixed; inset: 0; pointer-events: none; z-index: 5; opacity: 0; transition: opacity 0.3s; }
+#zboss-vignette.on { opacity: 1; }
+#zboss-vignette.boss { box-shadow: inset 0 0 120px rgba(200, 40, 30, 0.45); }
+#zboss-vignette.down { box-shadow: inset 0 0 200px rgba(20, 20, 20, 0.8); background: rgba(40, 40, 40, 0.25); }
+#zboss-vignette.slowed { box-shadow: inset 0 0 140px rgba(60, 120, 255, 0.45); }
+#zboss-vignette.hit { opacity: 1; box-shadow: inset 0 0 160px rgba(255, 0, 0, 0.6); transition: none; }
+body.touch-play-on #zboss-bar { top: 82px; max-width: calc(100vw - 216px); }
+body.touch-play-on #zboss-bar .zboss-track { width: calc(100vw - 216px); }
 /* Flower Show (CampFlowers.js): three pots, seed picks, three buttons, the week's board (always six rows, so it never changes size). */
 #camp-screen .fl-canvas { aspect-ratio: 300 / 180; max-height: 30vh; cursor: pointer; touch-action: none; }
 #camp-screen .fl-seeds button:disabled { opacity: 0.45; cursor: default; }

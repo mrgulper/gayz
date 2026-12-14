@@ -1030,6 +1030,30 @@ test('servers: Infection rounds and stun shots go through the server', async () 
   expect((await syncServer(db, { ...d }, t0 + 40)).inf).toBeUndefined()
 })
 
+// Zombie Boss (ZombieBoss.js) and co-op classes (CoopClasses.js): the
+// server keeps the host's round, passes smashes / shots / roars on with
+// who sent them, and each player's class (cleaned).
+test('servers: Zombie Boss rounds, hits and co-op classes go through the server', async () => {
+  const db = fakeServerDb()
+  const t0 = 1_000_000
+  const a = await createServer(db, { nickname: 'Ann', mode: 'zboss' }, t0)
+  expect(a.mode).toBe('zboss')
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, t0 + 10)
+  await syncServer(db, { ...b, hits: [{ id: `s${a.playerId}`, dmg: 34 }, { id: 'sroar', dmg: 0 }, { id: 's<b>', dmg: 1 }] }, t0 + 20)
+  const ra = await syncServer(db, { ...a, zb: { ph: 'play', t: 120.5, r: 3, w: '', b: b.playerId, bh: 4100.4, bm: 5600, hp: { [a.playerId]: 66, b1: 0, '<x>': 5 }, sl: { b2: 2.5 }, bots: { b1: { x: 1, y: 2, z: 3, h: 0.5, n: 1 }, bad: { x: 1 } } } }, t0 + 30)
+  expect(ra.hits).toEqual([{ id: `s${a.playerId}`, dmg: 34, by: b.playerId }, { id: 'sroar', dmg: 0, by: b.playerId }])
+  const rb = await syncServer(db, { ...b, state: { x: 1, y: 2, z: 3, cls: 'heal.regen.3' } }, t0 + 40)
+  expect(rb.zb).toEqual({ ph: 'play', t: 120.5, r: 3, w: '', b: b.playerId, bh: 4100, bm: 5600, hp: { [a.playerId]: 66, b1: 0 }, sl: { b2: 2.5 }, bots: { b1: { x: 1, y: 2, z: 3, h: 0.5, n: 1 } } })
+  expect((await syncServer(db, { ...a }, t0 + 50)).players[b.playerId].cls).toBe('heal.regen.3')
+  await syncServer(db, { ...b, state: { x: 1, y: 2, z: 3, cls: '<img src=x>' } }, t0 + 60)
+  expect((await syncServer(db, { ...a }, t0 + 70)).players[b.playerId].cls).toBe('')
+  // An Infection server keeps no Zombie Boss round.
+  const c = await createServer(db, { nickname: 'Cy', mode: 'infection' }, t0)
+  const d = await joinServer(db, { serverId: c.serverId, nickname: 'Di' }, t0 + 10)
+  await syncServer(db, { ...c, zb: { ph: 'play' } }, t0 + 30)
+  expect((await syncServer(db, { ...d }, t0 + 40)).zb).toBeUndefined()
+})
+
 test('Infection: a friend joins by link, gets tagged and stuns the zombie', async ({ browser }) => {
   test.setTimeout(240000)
   const db = fakeServerDb()

@@ -7457,3 +7457,122 @@ test('Night Fear and Blueprint Pages', async ({ page }) => {
   })
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
 })
+
+// Zombie Boss on your own (ZombieBoss.js): bots fill it, you're the Boss in
+// round 1 (smash, roar, no gun), a bot Boss in round 2 that you shoot;
+// a guest's hits count only from the right side.
+test('Zombie Boss: you as the Boss, then a bot Boss you shoot down', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'zombieBoss'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const zb = s.zboss
+    const out = { mode: s.cfg.mode, noZombies: s.cfg.noZombies, phase0: zb.phase, classRow: !!s.coop?.pickerHtml() }
+    zb.update(0.05)
+    out.bots = zb.bots.size
+    for (let i = 0; i < 200 && zb.phase === 'wait'; i++) zb.update(0.05)
+    out.phase1 = zb.phase
+    out.meBoss = zb.meBoss
+    out.bossMax = zb.bossMax
+    out.speed = s.bm.tryMode.speedMult
+    out.gunHidden = s.bm.tryMode._gun ? !s.bm.tryMode._gun.visible : true
+    out.hud = document.getElementById('build-play-wave-text')?.textContent || ''
+    out.bar = getComputedStyle(document.getElementById('zboss-bar')).display
+    // A bot right in front of me: the click smashes it (no bullet used).
+    const [first] = zb.bots.values()
+    const me = s.bodyPos()
+    const yaw = s.bm._yaw
+    first.x = me.x - Math.sin(yaw) * 1.5
+    first.z = me.z - Math.cos(yaw) * 1.5
+    first.y = me.y
+    const mag = s.mag
+    out.fireBlocked = s.tryFire() === false
+    out.magSame = s.mag === mag
+    out.botHp = zb.hp.get(first.id)
+    // Roar: everyone near is slowed.
+    out.roared = zb.power()
+    out.slowed = zb.slowed.has(first.id)
+    out.roarAgain = zb.power() && zb._roarLeft > 0
+    // The bots shoot me down over time; force the end: every Survivor down.
+    for (const id of zb.hp.keys()) zb.hp.set(id, 0)
+    const coins = g.coins
+    zb.update(0.02)
+    out.winner = zb.winner
+    out.coins = g.coins - coins
+    for (let i = 0; i < 400 && zb.phase !== 'play'; i++) zb.update(0.05)
+    // Round 2: a bot is the Boss, I'm a Survivor with a full gun.
+    out.round = zb.round
+    out.meBoss2 = zb.meBoss
+    out.myHp = zb.hp.get(zb.myId)
+    out.gunBack = s.bm.tryMode._gun ? s.bm.tryMode._gun.visible : true
+    const boss = zb.bots.get(zb.bossId)
+    const B = s.B
+    const ray = s.bm._raycaster.ray.clone()
+    ray.origin.set((boss.x + 6) * B, (boss.y + 1.5) * B, boss.z * B)
+    ray.direction.set(-1, 0, 0)
+    const hp0 = zb.bossHp
+    out.shot = zb.shoot(ray, 40 * B, 100)
+    out.bossLost = hp0 - zb.bossHp
+    // A guest's hit on the Boss counts from a Survivor, not from the Boss.
+    const survivor = [...zb.hp.keys()].find((id) => id !== zb.myId)
+    zb.remoteHit({ id: `s${zb.bossId}`, dmg: 50, by: survivor })
+    zb.remoteHit({ id: `s${zb.bossId}`, dmg: 50, by: zb.bossId })
+    out.afterRemote = hp0 - zb.bossHp
+    // The Boss smashing me from far away (a guest Boss) still lands.
+    zb.remoteHit({ id: `s${zb.myId}`, dmg: 0, by: zb.bossId })
+    out.myHpAfter = zb.hp.get(zb.myId)
+    zb.update(0.02)
+    out.vignette = document.getElementById('zboss-vignette')?.className || ''
+    // Boss down: Survivors win.
+    zb.bossHp = 0
+    const coins2 = g.coins
+    zb.update(0.02)
+    out.winner2 = zb.winner
+    out.coins2 = g.coins - coins2
+    out.zombies = s.zombies.length
+    g._exitBuildMode()
+    out.barGone = !document.getElementById('zboss-bar')
+    out.botsGone = !g.buildMode.scene.children.some((c) => c === first.group)
+    return out
+  })
+  expect(r.mode).toBe('zombieBoss')
+  expect(r.noZombies).toBe(true)
+  expect(r.phase0).toBe('wait')
+  expect(r.classRow).toBe(false)
+  expect(r.bots).toBe(4)
+  expect(r.phase1).toBe('play')
+  expect(r.meBoss).toBe(true)
+  expect(r.bossMax).toBe(2000 + 4 * 600)
+  expect(r.speed).toBeGreaterThan(1.1)
+  expect(r.gunHidden).toBe(true)
+  expect(r.hud).toContain('Zombie Boss')
+  expect(r.bar).toBe('flex')
+  expect(r.fireBlocked).toBe(true)
+  expect(r.magSame).toBe(true)
+  expect(r.botHp).toBe(100 - 34)
+  expect(r.roared).toBe(true)
+  expect(r.slowed).toBe(true)
+  expect(r.roarAgain).toBe(true)
+  expect(r.winner).toBe('b')
+  expect(r.coins).toBe(30)
+  expect(r.round).toBe(2)
+  expect(r.meBoss2).toBe(false)
+  expect(r.myHp).toBe(100)
+  expect(r.gunBack).toBe(true)
+  expect(r.shot).toBe(true)
+  expect(r.bossLost).toBe(100)
+  expect(r.afterRemote).toBe(150)
+  expect(r.myHpAfter).toBe(100 - 34)
+  expect(r.vignette).toContain('hit')
+  expect(r.winner2).toBe('s')
+  expect(r.coins2).toBe(25)
+  expect(r.zombies).toBe(0)
+  expect(r.barGone).toBe(true)
+  expect(r.botsGone).toBe(true)
+})

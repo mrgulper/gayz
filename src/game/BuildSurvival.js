@@ -198,6 +198,8 @@ import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
 import { closeScreen as closeCampScreen } from './CampScreen.js'
 import { RunPerks, perksFor } from './RunPerks.js'
+import { CoopClasses } from './CoopClasses.js'
+import { ZombieBoss } from './ZombieBoss.js'
 import { TreeSkills } from './TreeSkills.js'
 import { money } from './SocialSettings.js'
 import { nextUnlock, nextUnlockText, newlyUnlocked, cosmeticName, COSMETICS, isUnlocked, needText } from './Cosmetics.js'
@@ -491,8 +493,8 @@ export class BuildSurvival {
       // A server plays its own mode: Zombie Survival, Infection or
       // Shrinking Zone.
       const party = PARTY_MODES.find((m) => PARTY_SERVER_MODES[m] === net.mode)
-      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : party || 'classic'
-      this.cfg.noZombies = this.cfg.mode === 'infection' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace'
+      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zboss' ? 'zombieBoss' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : party || 'classic'
+      this.cfg.noZombies = this.cfg.mode === 'infection' || this.cfg.mode === 'zombieBoss' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace'
     }
     this._applyLobbyRules(net?.rules || null)
     this._zid = 0
@@ -515,7 +517,7 @@ export class BuildSurvival {
     if (!this.onboard) this.onboard = new PlayOnboarding(this)
     this._msgQueue = []
     this._msgClock = 0
-    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && !this.trainingRun && !PARTY_MODES.includes(this.cfg.mode)
+    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'zombieBoss' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && !this.trainingRun && !PARTY_MODES.includes(this.cfg.mode)
     if (soloCamp && isFirstGame(bm.game) && !BuildSurvival.savedRun()) {
       this.onboard.begin(bm.activeSlot === 'map3' ? bm._map3Base().map.safeZone : null)
     } else this.onboard.end()
@@ -552,6 +554,9 @@ export class BuildSurvival {
     // Infection mode (Infection.js): rounds of tag instead of waves.
     this.infection?.dispose()
     this.infection = this.cfg.mode === 'infection' ? new Infection(this) : null
+    // Zombie Boss mode (ZombieBoss.js): one giant zombie vs the Survivors.
+    this.zboss?.dispose()
+    this.zboss = this.cfg.mode === 'zombieBoss' ? new ZombieBoss(this) : null
     // Speedrun mode (Speedrun.js): the clock and the ghost.
     this.speedrun?.dispose()
     this.speedrun = this.cfg.mode === 'speedrun' && !net ? new Speedrun(this) : null
@@ -923,6 +928,9 @@ export class BuildSurvival {
     // Run perks between waves (RunPerks.js).
     if (!this.perks) this.perks = new RunPerks(this)
     this.perks.reset(perksFor(this.cfg))
+    // Co-op classes, picked above the guns (CoopClasses.js).
+    if (!this.coop) this.coop = new CoopClasses(this)
+    this.coop.reset(perksFor(this.cfg))
     // Skill tree upgrades that react to the game (TreeSkills.js).
     if (!this.skills) this.skills = new TreeSkills(this)
     this.skills.reset()
@@ -1082,6 +1090,8 @@ export class BuildSurvival {
     this.couch = null
     this.infection?.dispose()
     this.infection = null
+    this.zboss?.dispose()
+    this.zboss = null
     this.speedrun?.dispose()
     this.speedrun = null
     this.party?.dispose()
@@ -1143,6 +1153,7 @@ export class BuildSurvival {
     this.emotes?.clear()
     this.shop?.closePanel(false)
     this.perks?.clear()
+    this.coop?.clear()
     this.fishing?.clear()
     this.radios?.clear()
     this.snowballs?.clear()
@@ -1471,6 +1482,7 @@ export class BuildSurvival {
       seconds: (performance.now() - this._startedAt) / 1000,
       claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
       perks: this.perks?.serialize() || {},
+      coop: this.coop?.serialize() || null,
       // (Mid pet race or Fossil Hall visit: where you'll be back at, not the sky.)
       pos: this.camp?.race?.home() || this.camp?.fossils?.home() || this.camp?.boats?.homeSpot() || { x: tm.pos.x, y: tm.pos.y, z: tm.pos.z },
       yaw: this.camp?.race?.home()?.yaw ?? this.camp?.fossils?.home()?.yaw ?? this.camp?.boats?.homeSpot()?.yaw ?? this.bm._yaw,
@@ -1522,6 +1534,7 @@ export class BuildSurvival {
       seconds: num(d.seconds, 0, 1e7),
       claimed: Array.isArray(d.claimed) ? d.claimed.filter((id) => typeof id === 'string').slice(0, 50) : [],
       perks: ints(d.perks),
+      coop: d.coop && typeof d.coop === 'object' ? d.coop : null,
       pos,
       yaw: num(d.yaw, -1e3, 1e3, 0),
       seed: Number.isFinite(d.seed) ? d.seed : null,
@@ -1559,6 +1572,7 @@ export class BuildSurvival {
     this.coins = r.coins
     this._coinsEarned = r.coinsEarned
     this.upgrades = r.upgrades
+    this.coop?.restore(r.coop)
     this.perks?.restore(r.perks)
     // Snow Globes set down (SnowGlobe.js; untrusted, cleaned there).
     this.snowGlobe?.restore(r.globes)
@@ -1799,7 +1813,7 @@ export class BuildSurvival {
     // World Map: no waves - where you are and how long you've explored.
     if (this.cfg?.noZombies) {
       const s = Math.floor((performance.now() - (this._startedAt || 0)) / 1000)
-      set('build-play-wave-text', this.infection ? this.infection.hudText() : this.party ? this.party.hudText() : this.training ? this.training.hudText() : this.escape ? `${this.escape.hudText()} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
+      set('build-play-wave-text', this.zboss ? this.zboss.hudText() : this.infection ? this.infection.hudText() : this.party ? this.party.hudText() : this.training ? this.training.hudText() : this.escape ? `${this.escape.hudText()} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
     }
     const waveText = mode === 'zombieDefense' || this.speedrun || this.td ? t('buildPlayWaveOf', { n: Math.max(1, this.wave), max: this.speedrun ? SPEEDRUN_WAVES : this.td ? TD_WAVES : DEFENSE_WAVES }) : t('buildPlayWave', { n: Math.max(1, this.wave) })
     const secs = Math.floor((performance.now() - (this._startedAt || 0)) / 1000)
@@ -2254,6 +2268,10 @@ export class BuildSurvival {
     else if (code === getKeyFor('saveClip')) this.clips?.save()
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
     else if (code === getKeyFor('drone')) this.drone?.toggle()
+    // Class Power: a class's power, or the Zombie Boss's roar.
+    else if (code === getKeyFor('classPower')) {
+      if (!this.zboss?.power()) this.coop?.use()
+    }
     else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
     else if (code === getKeyFor('nightVision')) this.goggles?.toggle()
     else if (code === getKeyFor('bandage')) this.trail?.bandage()
@@ -2484,6 +2502,8 @@ export class BuildSurvival {
     // Protected by an Infection Cleanser; less behind sandbags (BuildSpecials.js).
     if (this.bm.specials.shielded()) return
     amount *= this.bm.specials.hurtMult()
+    // A Tank's tough skin and Ground Stomp guard (CoopClasses.js).
+    amount *= this.coop?.hurtMult() ?? 1
     // Worn armor (the inventory's armor slots) takes its share first.
     amount *= 1 - (this.inv?.damageCut() || 0)
     const p = this.bm.tryMode.pos
@@ -2844,6 +2864,7 @@ export class BuildSurvival {
     this.damageNumbers?.update(Math.min(dt, 0.1))
     this._updateOwnBubble(Math.min(dt, 0.1))
     this.perks?.update(Math.min(dt, 0.1))
+    this.coop?.update(Math.min(dt, 0.1))
     this.throws?.update(Math.min(dt, 0.1))
     this.translator?.update(Math.min(dt, 0.1))
     this.lasso?.update(Math.min(dt, 0.1))
@@ -2918,6 +2939,7 @@ export class BuildSurvival {
     if (this._picking && !net) return
     dt = Math.min(dt, 1 / 20)
     this.infection?.update(dt)
+    this.zboss?.update(dt)
     this.speedrun?.update(dt)
     this.party?.update(dt)
     if (this.party?.switchTo) this.switchPartyMode(this.party.switchTo)

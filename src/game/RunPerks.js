@@ -158,7 +158,7 @@ export class RunPerks {
   }
 
   applySpeed() {
-    this.s.bm.tryMode.speedMult = (this.s.cfg?.moveMult ?? 1) * this.moveMult() * (this.s.skills?.speedMult() ?? 1)
+    this.s.bm.tryMode.speedMult = (this.s.cfg?.moveMult ?? 1) * this.moveMult() * (this.s.skills?.speedMult() ?? 1) * (this.s.coop?.moveMult() ?? 1)
   }
 
   close() {
@@ -325,7 +325,7 @@ export class RunPerks {
       const v = Math.round(Number(stacks?.[p.id]) || 0)
       if (v > 0) this.stacks[p.id] = Math.min(p.max, v)
     }
-    this.s.maxHealth = this.s.cfg.maxHealth + this.extraHealth()
+    this.s.maxHealth = this.s.cfg.maxHealth + this.extraHealth() + (this.s.coop?.extraHealth() ?? 0)
     this.applySpeed()
     this._renderRow()
   }

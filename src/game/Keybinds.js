@@ -73,6 +73,10 @@ export const ACTIONS = [
   // Night Vision Goggles on / off (NightVision.js, 2026-12-05). N is
   // only the Map Editor's mirror key otherwise.
   { id: 'nightVision', defaultKey: 'KeyN', labelKey: 'actionNightVision' },
+  // A co-op class's power (CoopClasses.js) and the Zombie Boss's roar
+  // (ZombieBoss.js), 2026-12-14. Every letter was taken, so the key left
+  // of 1.
+  { id: 'classPower', defaultKey: 'Backquote', labelKey: 'actionClassPower' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

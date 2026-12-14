@@ -324,6 +324,78 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
   expect(r).toEqual({ pickerShown: true, cards: 13, soon: 7, waitsForPick: true, spawnedWhilePicking: 0, soonRefused: true, pickerHidden: true, weapon: 'shotgun', ammo: [8, 24], gun: 'shotgun', saved: 'shotgun', shots: [true, false], damaged: true })
 })
 
+// Co-op classes (CoopClasses.js, 2026-12-14): a Class row above the guns,
+// remembered; the gun locks it in. Tank: more health, less damage, Ground
+// Stomp. Custom mixes powers and bonuses: Auto Turret, Heal Pulse. A Medic
+// on the server heals you when they pulse near you.
+test('co-op classes: pick a class with the gun, bonuses and powers work', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { localStorage.removeItem('gayz-coop-class-v1'); window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const c = s.coop
+    const pick = document.getElementById('play-weapon-pick')
+    const out = { cards: pick.querySelectorAll('[data-coop-cls]').length, active0: pick.querySelector('.coop-card.active')?.dataset.coopCls }
+    pick.querySelector('[data-coop-cls="custom"]').click()
+    out.chips = pick.querySelectorAll('.coop-chip').length
+    pick.querySelector('[data-coop-cls="tank"]').click()
+    out.stillOpen = getComputedStyle(pick).display !== 'none'
+    out.saved = JSON.parse(localStorage.getItem('gayz-coop-class-v1')).cls
+    const hp0 = s.maxHealth
+    const speed0 = g.buildMode.tryMode.speedMult
+    pick.querySelector('[data-play-weapon="rifle"]').click()
+    out.rowGone = !s.coop.pickerHtml()
+    out.extraHp = s.maxHealth - hp0
+    out.hurtMult = c.hurtMult()
+    out.slower = g.buildMode.tryMode.speedMult < speed0
+    out.pill = document.getElementById('pill-coop')?.textContent || ''
+    // Ground Stomp hurts a zombie close by, then guards.
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const me = s.bodyPos()
+    const z1 = s._makeZombie(901, me.x + 2, me.y, me.z, 1000, false, null, { tier: 'common', name: 1 })
+    const h1 = z1.health
+    out.stomp = c.use()
+    out.stompHit = z1.health < h1
+    out.guard = c.hurtMult() < out.hurtMult
+    out.again = c.use()
+    out.cool = Math.round(c.cool)
+    // Custom: Auto Turret + Fast Reloads.
+    c.pick = { cls: 'custom', power: 'turret', bonus: 'reload' }
+    c.cool = 0
+    out.turret = c.use() && !!c.turret
+    const h2 = z1.health
+    for (let i = 0; i < 20; i++) c.update(0.05)
+    out.turretHit = z1.health < h2
+    out.reloadMult = c.reloadMult()
+    for (let i = 0; i < 600 && c.turret; i++) c.update(0.05)
+    out.turretGone = !c.turret
+    // Heal Pulse.
+    c.pick = { cls: 'custom', power: 'heal', bonus: 'reload' }
+    c.cool = 0
+    s.health = 20
+    c.use()
+    out.healed = Math.round(s.health)
+    out.net = c.netState()
+    // A Medic on the server pulses next to me.
+    s.health = 20
+    const realNet = s.net
+    const players = new Map([['PAAA', { cls: 'heal.regen.4', x: me.x + 1, z: me.z, nick: 'Ann' }]])
+    s.net = { closed: false, players }
+    c._fromOthers(0.1)
+    players.get('PAAA').cls = 'heal.regen.5'
+    out.fromMedic = Math.round(c._fromOthers(0.1))
+    s.net = realNet
+    out.saveCls = s.coop.serialize().cls
+    s._removeZombie(z1)
+    return out
+  })
+  expect(r).toEqual({ cards: 6, active0: 'none', chips: 8, stillOpen: true, saved: 'tank', rowGone: true, extraHp: 50, hurtMult: 0.8, slower: true, pill: expect.stringContaining('Ground Stomp'), stomp: true, stompHit: true, guard: true, again: false, cool: 30, turret: true, turretHit: true, reloadMult: 0.75, turretGone: true, healed: 60, net: 'heal.reload.1', fromMedic: 40, saveCls: 'custom' })
+})
+
 // Slingshot (2026-11-29, ten ideas batch 2): a free starter weapon. Each
 // shot is a real pebble (PlayThrow.pebble) that flies, knocks a zombie well
 // back, and bounces off blocks.
@@ -713,6 +785,47 @@ test.describe('on a phone', () => {
     expect(r.hidden).toBe(true)
     expect(r.noWords).toBe(true)
   })
+
+  // Co-op classes (CoopClasses.js): the star button shows with a class,
+  // overlaps nothing (sideways and upright) and uses the power.
+  test('the Class Power button fits on the phone and uses the power', async ({ page }) => {
+    await gotoAndWaitForGame(page)
+    await page.evaluate(() => {
+      localStorage.setItem('gayz-coop-class-v1', JSON.stringify({ cls: 'medic', power: 'heal', bonus: 'regen' }))
+      window.__game.careerStats.totalRuns = 1
+      window.__game.playBtn.click()
+    })
+    await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+    await page.evaluate(() => window.__game.buildMode.survival._pickWeapon('rifle'))
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#touch-play .tp-power') || document.body).display === 'flex', null, { timeout: 30000 })
+    const overlaps = () => page.evaluate(() => {
+      const shown = (el) => el && getComputedStyle(el).display !== 'none' && el.getBoundingClientRect().width > 0
+      const me = document.querySelector('#touch-play .tp-power').getBoundingClientRect()
+      const others = [...document.querySelectorAll('#touch-play .tp-btn:not(.tp-power), #touch-play .tp-stick, #play-pills, #build-play-wave-text, #play-hotbar, #build-play-health, #build-play-ammo')].filter(shown)
+      const hit = others.filter((el) => {
+        const r = el.getBoundingClientRect()
+        return r.left < me.right && r.right > me.left && r.top < me.bottom && r.bottom > me.top
+      }).map((el) => el.className || el.id)
+      return { hit, inside: me.left >= 0 && me.top >= 0 && me.right <= innerWidth && me.bottom <= innerHeight }
+    })
+    const wide = await overlaps()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.evaluate(() => new Promise((res) => requestAnimationFrame(() => requestAnimationFrame(res))))
+    const tall = await overlaps()
+    const r = await page.evaluate(() => {
+      const s = window.__game.buildMode.survival
+      s.health = 10
+      const b = document.querySelector('#touch-play .tp-power').getBoundingClientRect()
+      return { x: b.x + b.width / 2, y: b.y + b.height / 2 }
+    })
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: r.x, y: r.y, id: 1 }] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    const used = await page.evaluate(() => ({ cool: window.__game.buildMode.survival.coop.cool > 0, healed: window.__game.buildMode.survival.health > 40 }))
+    expect(wide).toEqual({ hit: [], inside: true })
+    expect(tall).toEqual({ hit: [], inside: true })
+    expect(used).toEqual({ cool: true, healed: true })
+  })
 })
 
 test('Helicopter Escape: find the fuel cans, the helicopter flies in, hold the ring and it takes off with you', async ({ page }) => {
@@ -881,7 +994,7 @@ test('Settings > Controls keys drive walking in Map 1', async ({ page }) => {
     rebind('moveForward', 'KeyW')
     return { ids, withW, withI, withArrow }
   })
-  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator', 'drone', 'flashlight', 'bandage', 'nightVision'])
+  expect(result.ids).toEqual(['moveForward', 'moveBack', 'moveLeft', 'moveRight', 'jump', 'sprint', 'crouch', 'reload', 'use', 'inspectWeapon', 'cycleMap', 'cameraView', 'dropItem', 'emote', 'shop', 'spray', 'bingo', 'ringBag', 'autoRun', 'hideHud', 'saveClip', 'grapple', 'ping', 'translator', 'drone', 'flashlight', 'bandage', 'nightVision', 'classPower'])
   // W no longer walks (a tiny slide on uneven ground is fine; walking is ~4).
   expect(result.withW).toBeLessThan(0.5)
   expect(result.withI).toBeGreaterThan(2)

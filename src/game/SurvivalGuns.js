@@ -23,7 +23,7 @@ export function magSize(surv) {
 }
 
 export function _reloadTime(surv) {
-  return surv.weapon.reload * (1 - 0.2 * (surv.upgrades?.reload || 0)) * (surv.cfg?.reloadMult ?? 1) * (surv.perks?.reloadMult() ?? 1) * (surv.party?.ext?.reloadMult?.() ?? 1)
+  return surv.weapon.reload * (1 - 0.2 * (surv.upgrades?.reload || 0)) * (surv.cfg?.reloadMult ?? 1) * (surv.perks?.reloadMult() ?? 1) * (surv.coop?.reloadMult() ?? 1) * (surv.party?.ext?.reloadMult?.() ?? 1)
 }
 
 // switching: opened from the pause menu's Switch Weapon mid-run.
@@ -39,6 +39,8 @@ export function _openWeaponPicker(surv, switching = surv._switching) {
       // Deathmatch's perk row (DeathmatchLoadout.js): picks stay open.
       const perk = e.target.closest('[data-dm-perk]')
       if (perk) return surv.party?.ext?.loadout?.pick(perk.dataset.dmPerk, surv._switching)
+      // The Class row (CoopClasses.js): picks stay open.
+      if (surv.coop?.onPickerClick(e.target)) return
       const card = e.target.closest('[data-play-weapon]')
       if (card) surv._pickWeapon(card.dataset.playWeapon)
     })
@@ -59,6 +61,7 @@ export function _openWeaponPicker(surv, switching = surv._switching) {
     <h2>${t(surv._switching ? 'playSwitchWeaponTitle' : 'playPickWeaponTitle')}</h2>
     <p class="pwp-hint">${t(surv._switching ? 'playSwitchWeaponHint' : 'playPickWeaponHint')}</p>
     ${surv.party?.ext?.loadout?.pickerHtml?.() || ''}
+    ${surv.coop?.pickerHtml() || ''}
     <div class="pwp-grid">${ids.map((w) => {
       const b = weaponBars(w.id)
       // Coming Soon, or a Shop weapon not bought yet (Shop > Weapons).
@@ -124,6 +127,8 @@ export function _pickWeapon(surv, id) {
   surv.mag = kept ? Math.min(kept.mag, surv.magSize()) : surv.magSize()
   surv.reserve = kept ? kept.reserve : surv._startReserve()
   surv._closeWeaponPicker()
+  // A new game's class is set now (CoopClasses.js).
+  if (!switching) surv.coop?.lockIn()
   // The inventory: a new game's starting kit, or surv gun into the hand.
   if (!switching && !surv._invRestored) surv.inv?.reset(id)
   else if (!surv._fromInventory) surv.inv?.bringGun(id, oldId)
@@ -198,6 +203,8 @@ export function tryFire(surv) {
     if (surv.holding.kind === 'item') surv.inv.useHeld()
     return false
   }
+  // Zombie Boss (ZombieBoss.js): the Boss's click is a smash; down, no shots.
+  if (surv.zboss?.fireClick()) return false
   if (surv._reloadLeft > 0) return false
   // Each gun's own fire rate.
   const now = performance.now()
@@ -272,6 +279,12 @@ export function shoot(surv) {
     // a shot block ({ block }) gets no marker.
     if (hit && !hit.block) surv._hitFeedback({ amount: 0, head: !!hit.head, kill: !!hit.kill })
     return hit
+  }
+  if (surv.zboss) {
+    const dmg = w.damage * surv._damageMult()
+    const hitBoss = surv.zboss.shoot(center, reach, dmg)
+    if (hitBoss) surv._hitFeedback({ amount: dmg, boss: true })
+    return hitBoss
   }
   if (surv.infection) {
     const stunned = surv.infection.shoot(center, reach)
