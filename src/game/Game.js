@@ -1853,6 +1853,8 @@ export class Game {
     if (this.upgradesPanel) this.upgradesPanel.style.display = 'none'
     if (this.howtoplayPanel) this.howtoplayPanel.style.display = 'none'
     HomeExtras.closeTodayPanel()
+    const newsPanel = document.getElementById('world-news-panel')
+    if (newsPanel) newsPanel.style.display = 'none'
     const hofPanel = document.getElementById('hof-panel')
     if (hofPanel) hofPanel.style.display = 'none'
     const feedbackPanel = document.getElementById('feedback-panel')

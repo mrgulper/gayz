@@ -99,6 +99,7 @@ import { Minecarts } from './Minecarts.js'
 import { Ufo } from './Ufo.js'
 import { ZombieBlimp } from './ZombieBlimp.js'
 import { ZombieBingo } from './ZombieBingo.js'
+import { StoryWorld } from './StoryWorld.js'
 import { MapQuestRun } from './MapQuests.js'
 import { PizzaDelivery } from './PizzaDelivery.js'
 import { LostPetPosters } from './LostPetPosters.js'
@@ -779,6 +780,9 @@ export class BuildSurvival {
     // The map's own Quest Maker quests (MapQuests.js).
     if (!this.mapQuests) this.mapQuests = new MapQuestRun(this)
     this.mapQuests.clear()
+    // The Weekly Story's landmark from last week's vote (StoryWorld.js).
+    if (!this.story) this.story = new StoryWorld(this)
+    this.story.begin()
     // The last ~30 s of the picture, for Save Clip (ClipMaker.js).
     if (!this.clips) this.clips = new ClipMaker(this)
     this.clips.begin()
@@ -1194,6 +1198,7 @@ export class BuildSurvival {
     this.blimp?.clear()
     this.bingo?.clear()
     this.mapQuests?.clear()
+    this.story?.clear()
     this.clips?.end()
     this.pizza?.clear()
     this.lostPet?.clear()
@@ -2913,6 +2918,7 @@ export class BuildSurvival {
     if (this.bingo && !this.bingo.card && this.bingo.allowed && !this.dead) this.bingo.deal()
     if (this.mapQuests && !this.mapQuests.started && !this.dead) this.mapQuests.begin()
     this.mapQuests?.update(Math.min(dt, 0.1))
+    this.story?.update(Math.min(dt, 0.1))
     this.finds?.update(Math.min(dt, 0.1))
     this.ghosts?.update(Math.min(dt, 0.1))
     this.sled?.update(Math.min(dt, 0.1))

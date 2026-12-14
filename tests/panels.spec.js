@@ -1497,7 +1497,7 @@ test('homepage extras: cards, Today panel, Play tags, emote', async ({ page }) =
   expect(r.panelCorner).toMatch(/Today/)
   expect(r.leftEmpty).toBe(0)
   expect(r.panelOpen).toBe('flex')
-  expect(r.panelCards).toBe(1) // World Goal (Map of the Week shows only once a map is found)
+  expect(r.panelCards).toBe(3) // World Goal, Weekly Story, World Outbreak (Map of the Week shows only once a map is found)
   expect(r.panelClosed).toBe('none')
   expect(r.newHere).toEqual([true, false])
   expect(r.cont).toEqual([false, true, '▶ Continue Wave 6 · Hard'])

@@ -82,6 +82,10 @@ export const FIREBASE_CONFIG = {
 //   fetchPollResults), never by downloading every vote, so read access
 //   can stay public without leaking who voted for what beyond "a doc
 //   with their uid exists."
+// - storyVotes/{week}: the Weekly Story's vote (WeeklyStory.js) - { a, b },
+//   each write adds exactly 1 to one side, from anyone.
+// - outbreak/{YYYY-MM}: World Outbreak (WorldOutbreak.js) - { c<i>: kills },
+//   each write raises one country by at most 500, from anyone.
 // - worldGoal/{week}: the World Goal (WorldGoal.js) - one doc per week,
 //   only a `count` that can only go up, by at most 500 per write, from
 //   anyone (signed in or not). The first write of a week creates it, so no
@@ -948,6 +952,37 @@ service cloud.firestore {
         && request.resource.data.count is int
         && request.resource.data.count > resource.data.count
         && request.resource.data.count <= resource.data.count + 500;
+      allow delete: if false;
+    }
+
+    match /storyVotes/{week} {
+      allow read: if true;
+      allow create: if week.matches('^20[0-9][0-9]-W[0-9]{1,2}$')
+        && (request.resource.data.keys().hasOnly(['a']) || request.resource.data.keys().hasOnly(['b']))
+        && request.resource.data.get('a', 1) == 1
+        && request.resource.data.get('b', 1) == 1;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'b'])
+        && request.resource.data.get('a', 0) is int
+        && request.resource.data.get('b', 0) is int
+        && request.resource.data.get('a', 0) + request.resource.data.get('b', 0) == resource.data.get('a', 0) + resource.data.get('b', 0) + 1;
+      allow delete: if false;
+    }
+
+    function outbreakStep(k, before, after) {
+      return k.matches('^c[0-9]{1,3}$')
+        && after[k] is int
+        && after[k] > before.get(k, 0)
+        && after[k] <= before.get(k, 0) + 500;
+    }
+
+    match /outbreak/{season} {
+      allow read: if true;
+      allow create: if season.matches('^20[0-9][0-9]-[01][0-9]$')
+        && request.resource.data.keys().size() == 1
+        && outbreakStep(request.resource.data.keys()[0], {}, request.resource.data);
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
+        && outbreakStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0], resource.data, request.resource.data);
       allow delete: if false;
     }
 
@@ -2324,6 +2359,31 @@ export async function fetchGlobalKills() {
 export async function addWorldGoalCount(week, n) {
   const { db, fsMod } = await ensureApp()
   await fsMod.setDoc(fsMod.doc(db, 'worldGoal', week), { count: fsMod.increment(n) }, { merge: true })
+}
+
+// Weekly Story (WeeklyStory.js): one vote = +1 on side 'a' or 'b'.
+export async function addStoryVote(week, side) {
+  if (side !== 'a' && side !== 'b') throw new Error('bad side')
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'storyVotes', week), { [side]: fsMod.increment(1) }, { merge: true })
+}
+
+export async function fetchStoryVotes(week) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'storyVotes', week))
+  return snap.exists() ? snap.data() : { a: 0, b: 0 }
+}
+
+// World Outbreak (WorldOutbreak.js): one country's kills, up to 500 a write.
+export async function addOutbreakKills(season, country, n) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.setDoc(fsMod.doc(db, 'outbreak', season), { [`c${country}`]: fsMod.increment(n) }, { merge: true })
+}
+
+export async function fetchOutbreak(season) {
+  const { db, fsMod } = await ensureApp()
+  const snap = await fsMod.getDoc(fsMod.doc(db, 'outbreak', season))
+  return snap.exists() ? snap.data() : {}
 }
 
 export async function fetchWorldGoalCount(week) {

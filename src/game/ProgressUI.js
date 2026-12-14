@@ -18,6 +18,7 @@ import { EXPIRE_MS as ROLLING_QUEST_EXPIRE_MS } from './RollingQuests.js'
 import { t } from './i18n.js'
 import { logNotice } from './NotifyHistory.js'
 import { addToWorldGoal, sendWorldGoalPending, noteMyWorldGoalPart } from './WorldGoal.js'
+import { addOutbreakKills, myOutbreakCountry, noteMyOutbreakPart, outbreakSeason, sendOutbreakPending } from './WorldOutbreak.js'
 import { checkFriendChallenges } from './FriendMail.js'
 import * as CloudSync from './CloudSync.js'
 import { rewardMult } from './LiveConfig.js'
@@ -260,6 +261,15 @@ export function _onPlayEvent(game, type, data) {
     saveCareerStats(game.careerStats)
   }
   if (CloudSync.isConfigured()) sendWorldGoalPending(CloudSync.addWorldGoalCount).catch(() => {})
+  // World Outbreak (WorldOutbreak.js): this game's kills go to my country.
+  const obSeason = outbreakSeason()
+  const obCountry = myOutbreakCountry()
+  const obAdded = addOutbreakKills(data, { season: obSeason, country: obCountry })
+  if (obAdded) {
+    noteMyOutbreakPart(game.careerStats, obSeason, obCountry, obAdded)
+    saveCareerStats(game.careerStats)
+  }
+  if (CloudSync.isConfigured()) sendOutbreakPending(CloudSync.addOutbreakKills).catch(() => {})
   // Added after the run is recorded, so the run's own coins stay just
   // what it earned.
   game.coins += levelCoins
