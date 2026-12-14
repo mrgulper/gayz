@@ -19,7 +19,7 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
     const b1 = box()
     out.sameSize = Math.abs(b0.width - b1.width) < 1 && Math.abs(b0.height - b1.height) < 1
     out.page = getComputedStyle(document.getElementById('hub-page-minigames')).display !== 'none'
-    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 4
+    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 5
     out.notAMode = !document.querySelector('#minigame-select-grid .mode-select-btn')
 
     // Chess: a real tap on the card opens the 3D stage.
@@ -211,7 +211,7 @@ test('Walk-in board games feel smooth: kept pieces, easing, gliding camera, low 
     out.low = lo.low === true && lo.renderer.getPixelRatio() === 1
     lo.close()
     game.settings.graphicsLevel = was
-    out.pics = ['chess', 'ck', 'c4', 'ttt'].every((id) => document.querySelector(`#minigame-${id} img.minigame-pic`)?.getAttribute('src') === `/images/minigames/${id}.webp`)
+    out.pics = ['chess', 'ck', 'c4', 'ttt', 'sea'].every((id) => document.querySelector(`#minigame-${id} img.minigame-pic`)?.getAttribute('src') === `/images/minigames/${id}.webp`)
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
@@ -2101,7 +2101,7 @@ test('Minigames art & sounds: 3D Spirograph, Morse Radio and Harmonica play and 
     for (const k of KEYS) localStorage.removeItem(k)
     game._openHubPanel()
     document.getElementById('hub-tab-minigames').click()
-    out.cards = document.querySelectorAll('#minigame-artsound-grid [data-minigame]').length === 3
+    out.cards = document.querySelectorAll('#minigame-artsound-grid [data-minigame]').length === 4
     const camp = game.buildMode?.survival?.camp
     out.camp = !camp?.spiro && !camp?.morse
     const stage = () => game.miniGames.stage()
@@ -2716,5 +2716,119 @@ test('Minigames playground: 3D Seesaw and Tire Swing play with your character an
   expect(avg).toBeGreaterThan(8)
   expect(goodRate).toBeGreaterThan(0.15)
   expect(goodRate).toBeLessThan(0.98)
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// Nineteenth idea list #3 + #4 (2026-12-14): Ice Sculpting (MiniSculpt.js)
+// and Sea Battle (MiniSea.js, a walk-in board game vs the zombie).
+test('Ice Sculpting and Sea Battle: chip the ice to match a shape, sink the zombie\'s boats', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    for (const k of ['gayz-icesculpt-v1', 'gayz-mini-wins']) localStorage.removeItem(k)
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    const stage = () => game.miniGames.stage()
+    const key = (code, k, down = true) => window.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { code, key: k }))
+
+    // --- Ice Sculpting ---
+    out.isCard = /Not carved/.test(document.getElementById('minigame-sculpt-wins').textContent)
+    document.getElementById('minigame-sculpt').click()
+    await wait(100)
+    const I = stage().game
+    const IL = I.lib
+    out.isOpen = I.id === 'sculpt'
+    const B = IL.newBlock('head')
+    const tg = IL.targetOf('head')
+    out.isRules = IL.scoreOf(B.kept, tg) === 0 && IL.chip(B, 0) && B.kept[0] === 1 && IL.chip(B, 0) && !IL.chip(B, 0) && IL.targetOf('free') === null
+    const perfect = Uint8Array.from(tg)
+    out.isPerfect = IL.scoreOf(perfect, tg) === 100
+    // A real press on the ice chips the front cube of that column; a drag chips more.
+    const s = stage()
+    s._render()
+    const rect = s.canvas.getBoundingClientRect()
+    const at = (k, d) => {
+      const m = s._picks.filter((o) => o.userData.pick?.k === k)[d]
+      const v = m.getWorldPosition(m.position.clone()).project(s.camera)
+      return [rect.left + ((v.x + 1) / 2) * rect.width, rect.top + ((1 - v.y) / 2) * rect.height]
+    }
+    const k1 = 5 * IL.COLS + 5
+    const [x1, y1] = at(k1, 0)
+    const [x2, y2] = at(k1 + 1, 0)
+    out.isTap = I.steer(x1, y1, 'down', 1) === true && I.B.kept[k1] === 1
+    I.steer(x2, y2, 'move', 1)
+    I.steer(x1, y1, 'move', 1) // the same column again in one stroke: not chipped twice
+    I.steer(x2, y2, 'up', 1)
+    out.isDrag = I.B.kept[k1 + 1] === 1 && I.B.kept[k1] === 1 && I.B.strokes.length === 1
+    key('KeyZ', 'z')
+    key('KeyZ', 'z', false)
+    out.isUndo = I.B.kept[k1] === 2 && I.B.kept[k1 + 1] === 2
+    // Carve the shape exactly, then Enter = done: 100% kept as the best.
+    for (let k = 0; k < IL.COLS * IL.ROWS; k++) while (I.B.kept[k] > tg[k]) I.chip(k)
+    key('Enter', 'Enter')
+    key('Enter', 'Enter', false)
+    out.isScore = I.B.done && I.B.score === 100 && IL.loadSculpt().best.head === 100 && IL.loadSculpt().made === 1
+    out.isNext = I.newBlock('free') && I.tgt === null && I.finish() === -1 && IL.loadSculpt().made === 2
+    localStorage.setItem(IL.SCULPT_KEY, '{"best":{"head":"<b>","fish":250},"made":-3}')
+    const junk = IL.loadSculpt()
+    out.isJunk = junk.best.head === 0 && junk.best.fish === 100 && junk.made === 0
+    localStorage.setItem(IL.SCULPT_KEY, '{"best":{"star":64},"made":3}')
+    key('Escape', 'Escape')
+    out.isCardBest = /64/.test(document.getElementById('minigame-sculpt-wins').textContent)
+
+    // --- Sea Battle ---
+    document.getElementById('minigame-sea').click()
+    await wait(100)
+    const G = stage().game
+    const L = G.lib
+    out.sbOpen = G.id === 'sea' && document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 5
+    let r = 1
+    const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647)
+    const F = L.hideFleet(rand)
+    out.sbFleet = F.boats.length === 5 && F.boats.reduce((a, b) => a + b.len, 0) === [...F.at].filter((v) => v >= 0).length
+    // The bot follows a hit: after a hit it fires right beside it.
+    const S = L.newSea(rand)
+    const target = S.fleet[0].boats[0].cells[0]
+    S.turn = 1
+    L.fire(S, 1, target)
+    const nx = L.botShot(S, rand)
+    out.sbFollow = [target - 1, target + 1, target - L.N, target + L.N].includes(nx)
+    out.sbOneShot = L.fire(S, 1, nx) === null // not its turn now
+    // Shuffle moves your boats before your first shot only.
+    const before = G.S.fleet[0].at.join()
+    out.sbShuffle = G.shuffle() === true
+    const step = (n) => { for (let i = 0; i < n; i++) G.update(0.05) }
+    // Use fires at the square in front of you (put you on the zombie's sea).
+    const [sx, sz] = L.squareAt(1, 44)
+    G.me.pos.set(sx, 0, sz + 1.3)
+    stage().yaw = 0
+    step(1)
+    const aimed = G.aim
+    out.sbAim = aimed >= 0 && G.use() === true
+    step(12)
+    out.sbShot = G.S.shots[0][aimed] > 0 && G.S.turn === 1 && G.shuffle() === false
+    // The zombie walks over and fires back.
+    for (let i = 0; i < 400 && G.S.turn === 1; i++) G.update(0.05)
+    step(12)
+    out.sbZed = G.S.turn === 0 && G.S.shots[1].some((v) => v > 0)
+    // A tap on a square of the zombie's sea fires there.
+    const free = G.S.shots[0].findIndex((v, i) => !v && i !== aimed)
+    out.sbTap = G.pick({ side: 1, i: free }) === true && G.pick({ side: 0, i: 3 }) === false
+    // Sink every boat: a win, counted with the board games.
+    for (const i of G.S.fleet[1].boats.flatMap((b) => b.cells)) {
+      for (let k = 0; k < 400 && (G.S.turn !== 0 || G.drops.length || G.bot) && !G.S.done; k++) G.update(0.05)
+      if (G.S.done) break
+      G.fire(i)
+    }
+    for (let k = 0; k < 40 && !G.S.done; k++) G.update(0.05)
+    out.sbWin = G.S.done === 'win' ? Number(JSON.parse(localStorage.getItem('gayz-mini-wins')).sea) === 1 : G.S.done === 'lose'
+    out.sbFresh = G.newGame() && !G.S.done && !G.S.fired && G.S.fleet[0].at.join() !== before
+    key('Escape', 'Escape')
+    out.sbCard = !document.getElementById('mini-stage') && /\d/.test(document.getElementById('minigame-sea-wins').textContent)
+    return out
+  })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })

@@ -14,7 +14,8 @@
 // (MiniSpiro.js, MiniMorse.js, MiniHarp.js), then Bottle Flip, Bubble Wrap
 // and Yo-Yo (MiniFlip.js, MiniWrap.js, MiniYoyo.js), plus the new Ice
 // Runner (MiniIce.js), and last the Seesaw and Tire Swing (MiniSeesaw.js,
-// MiniTireSwing.js). Each card opens its game on the 3D stage (MiniStage.js)
+// MiniTireSwing.js). Later new games: Ice Sculpting (MiniSculpt.js) and
+// Sea Battle (MiniSea.js, a walk-in board game). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -50,6 +51,8 @@ import { makeYoyo, yoyoCard } from './MiniYoyo.js'
 import { makeIce, iceCard } from './MiniIce.js'
 import { makeSeesaw, seesawCard } from './MiniSeesaw.js'
 import { makeTireSwing, tireSwingCard } from './MiniTireSwing.js'
+import { makeSculpt, sculptCard } from './MiniSculpt.js'
+import { makeSea, seaCard } from './MiniSea.js'
 
 let _game = null
 
@@ -85,6 +88,8 @@ const ARCADE = {
   wrap: [() => makeWrap(), wrapCard],
   yoyo: [() => makeYoyo(), yoyoCard],
   ice: [() => makeIce({ skinUrl: _game?.settings?.customSkinDataUrl || null }), iceCard],
+  sculpt: [() => makeSculpt(), sculptCard],
+  sea: [() => makeSea({ skinUrl: _game?.settings?.customSkinDataUrl || null }), seaCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]
