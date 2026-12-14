@@ -24,6 +24,8 @@ export default {
   duckNearZombiesInfoText: 'When a zombie is within 12 blocks, music and background sounds get quieter so you can hear it coming.',
   chatPingLabel: 'Chat Ping Sound',
   chatPingInfoText: 'A short ping when someone else sends a chat message. Muted players never ping.',
+  readChatAloudLabel: 'Read Chat Aloud',
+  readChatAloudInfoText: 'A voice reads new chat messages from other players out loud. Muted players are never read. The speaker button in chat turns it on and off too.',
   soundSubtitlesLabel: 'Sound Subtitles',
   soundSubtitlesInfoText: 'Shows small text for important sounds, like "[zombie growl, left]", low in the middle of the screen. For players who are deaf or hard of hearing, or playing with the sound off.',
   quietHoursLabel: 'Quiet Hours',

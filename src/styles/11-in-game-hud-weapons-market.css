@@ -1563,6 +1563,10 @@ html.caption-background #build-play-msg { background: rgba(0, 0, 0, 0.6); paddin
 /* The silly line about who got you (DeathJokes.js) - the card's own colour. */
 #build-play-over-joke { margin: 10px auto 6px; max-width: 380px; font-size: 16px; font-style: italic; line-height: 1.35; opacity: 0.92; }
 #build-play-over-joke:empty { display: none; }
+/* Death Tip (DeathTips.js): what got you + how to beat it, in a thin
+   gold-edged box in the card's own colours. */
+#build-play-over-tip { margin: 8px auto 6px; max-width: 400px; padding: 8px 12px; font-size: 15px; line-height: 1.4; border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 8px; background: rgba(232, 194, 90, 0.08); }
+#build-play-over-tip:empty { display: none; }
 /* The next hat/cape to unlock, or a new one popping up (BuildSurvival
    _showUnlock, 2026-10-31). The card's own colours; a new one is a
    bordered badge that pops in. */
@@ -3849,3 +3853,9 @@ html.ui-theme-old .shop-wish-row.ready .shop-wish-state { color: #1f7a1f; }
   opacity: 0.6;
 }
 #app .panel-box .shop-wish-x:hover { opacity: 1; }
+
+/* Read Chat Aloud's speaker button (ChatVoice.js) - sits by the emoji
+   button, drawn in the chat's own text colour. */
+.chat-voice-btn { color: inherit; display: inline-flex; align-items: center; }
+.chat-voice-btn[hidden] { display: none; }
+.chat-voice-btn svg { display: block; }

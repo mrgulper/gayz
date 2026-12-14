@@ -768,7 +768,7 @@ export class ZombieTrain {
     s.bm.tryMode.pos.set(x, Math.max(y, p.y - 6), z)
     s.bm.tryMode.vel?.set(0, 0, 0)
     if (this.speed > 2) {
-      s._hurtPlayer(TUMBLE_HURT)
+      s._hurtPlayer(TUMBLE_HURT, null, 'tumble')
       s._message(t('trainTumble'), 3)
     }
   }

@@ -129,6 +129,8 @@ export class DownNotOut {
       this._end()
       s.health = 0
       s._renderHud()
+      // The hit that knocked you down is still what got you (DeathTips.js).
+      if (s._lastHurt) s._lastHurt.at = performance.now()
       s._die()
       return
     }

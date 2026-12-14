@@ -163,7 +163,7 @@ export class CampRaid {
   }
 
   shot(dmg) {
-    if (this.live) this.s._hurtPlayer(dmg * TURRET_MULT)
+    if (this.live) this.s._hurtPlayer(dmg * TURRET_MULT, null, 'turret')
   }
 
   // The camp's own blocks can't be dug through (blocks you put down can).

@@ -959,7 +959,7 @@ export class PlayAnimals {
       const s = this.s
       if (prey.remote) {
         if (!s.camp?.inside(prey.x, prey.z)) s.net?.queueHurt(prey.remote, k.bite)
-      } else s._hurtPlayer(k.bite, a)
+      } else s._hurtPlayer(k.bite, a, 'animal')
     }
     return best > snout + BITE_REACH * 0.5 ? 'chase' : 'bite'
   }

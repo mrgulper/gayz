@@ -24,6 +24,8 @@ export default {
   duckNearZombiesInfoText: '有僵尸在 12 格以内时，音乐和背景声会变小，让你听见它靠近。',
   chatPingLabel: '聊天提示音',
   chatPingInfoText: '别人发送聊天消息时响一声。已屏蔽的玩家不会响。',
+  readChatAloudLabel: '朗读聊天',
+  readChatAloudInfoText: '用语音朗读其他玩家的新聊天消息。已屏蔽的玩家不会被朗读。聊天里的喇叭按钮也能开关它。',
   soundSubtitlesLabel: '声音字幕',
   soundSubtitlesInfoText: '在屏幕中下方为重要声音显示小字，例如“[僵尸低吼，左边]”。适合听障玩家，或关掉声音玩的玩家。',
   quietHoursLabel: '安静时段',

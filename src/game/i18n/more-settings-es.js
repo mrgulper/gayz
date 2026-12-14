@@ -24,6 +24,8 @@ export default {
   duckNearZombiesInfoText: 'Cuando hay un zombi a menos de 12 bloques, la música y los sonidos de fondo bajan para que lo oigas llegar.',
   chatPingLabel: 'Aviso de chat',
   chatPingInfoText: 'Un aviso corto cuando otra persona envía un mensaje. Los jugadores silenciados nunca suenan.',
+  readChatAloudLabel: 'Leer el chat en voz alta',
+  readChatAloudInfoText: 'Una voz lee en voz alta los mensajes nuevos de otros jugadores. Los jugadores silenciados nunca se leen. El botón del altavoz en el chat también lo activa y desactiva.',
   soundSubtitlesLabel: 'Subtítulos de sonido',
   soundSubtitlesInfoText: 'Muestra un texto pequeño para los sonidos importantes, como "[gruñido de zombi, izquierda]", abajo en el centro de la pantalla. Para jugadores sordos o con pérdida auditiva, o que juegan sin sonido.',
   quietHoursLabel: 'Horas tranquilas',

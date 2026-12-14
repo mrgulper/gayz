@@ -512,7 +512,7 @@ export class BuildSpecials {
       this._jetHurt = (this._jetHurt || 0) + dt
       if (this._jetHurt >= HURT_EVERY) {
         this._jetHurt = 0
-        play._hurtPlayer(ufx.pdps * HURT_EVERY)
+        play._hurtPlayer(ufx.pdps * HURT_EVERY, null, 'flame')
       }
     }
     // Sauna Stones build up armor while you sit by them.
@@ -544,7 +544,7 @@ export class BuildSpecials {
       this._hurtAcc = dps ? this._hurtAcc + dt : 0
       if (dps && this._hurtAcc >= HURT_EVERY) {
         this._hurtAcc = 0
-        play._hurtPlayer(dps * HURT_EVERY)
+        play._hurtPlayer(dps * HURT_EVERY, null, 'spikes')
       }
     }
   }
@@ -1937,7 +1937,7 @@ export class BuildSpecials {
     this._explode(e, fx)
     const me = this.bm.tryMode.pos
     const d = dist3(me, e.x + 0.5, e.y, e.z + 0.5)
-    if (play?.active && !play.dead && d < fx.blast) play._hurtPlayer(fx.pdmg * (1 - d / fx.blast))
+    if (play?.active && !play.dead && d < fx.blast) play._hurtPlayer(fx.pdmg * (1 - d / fx.blast), null, 'blast')
     for (const o of [...this.kind('barrel')]) {
       if (this._at.get(o.key) === o && dist3({ x: o.x + 0.5, y: o.y, z: o.z + 0.5 }, e.x + 0.5, e.y, e.z + 0.5) < fx.blast) this._blowBarrel(o)
     }

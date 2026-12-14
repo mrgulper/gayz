@@ -124,7 +124,7 @@ export class Disasters {
 
   hurt(amount) {
     const s = this.bm.survival
-    if (s?.active && !s.dead) s._hurtPlayer(amount)
+    if (s?.active && !s.dead) s._hurtPlayer(amount, null, 'disaster')
   }
 
   // Hurt at most once every `every` seconds from one source.

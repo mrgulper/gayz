@@ -547,7 +547,7 @@ export class PlayNet {
       s.blimp?.applySnapshot(res.blimp || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }
-    for (const amount of res.hurt || []) s._hurtPlayer(amount)
+    for (const amount of res.hurt || []) s._hurtPlayer(amount, null, 'zombie')
     for (const c of res.credits || []) {
       if (c.assist) s._countAssist(!!c.boss, c.tier, c.shine)
       else {

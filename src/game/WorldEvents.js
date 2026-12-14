@@ -358,7 +358,7 @@ export class WorldEvents {
     s._fx?.explode(new THREE.Vector3(spot.x * B, (spot.y + 0.5) * B, spot.z * B), METEOR_BLAST * 0.8)
     const me = s.bodyPos()
     const d = Math.hypot(me.x - spot.x, me.y - spot.y, me.z - spot.z)
-    if (d < METEOR_BLAST) s._hurtPlayer(40 * (1 - d / METEOR_BLAST))
+    if (d < METEOR_BLAST) s._hurtPlayer(40 * (1 - d / METEOR_BLAST), null, 'meteor')
     for (const zb of [...s.zombies]) {
       if (Math.hypot(zb.x - spot.x, zb.z - spot.z) < MUTATE_R && Math.abs(zb.y - spot.y) < 8) this.mutate(zb)
     }

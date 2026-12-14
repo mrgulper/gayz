@@ -11,6 +11,7 @@ import { applyHudLook } from './HudSettings.js'
 import { bindGraphicsSettings, applyBatterySaver } from './GraphicsSettings.js'
 import { onGameplayButton, bindPauseHelpers } from './GameplayAssist.js'
 import { applySocialLook } from './SocialSettings.js'
+import { speakChat, stopChatVoice, showChatVoiceButtons, bindChatVoiceButtons } from './ChatVoice.js'
 import { bindWellbeing, onWellbeingButton, applySilly, applyDataSaver, sillyLabel } from './Wellbeing.js'
 
 const WELLBEING_BUTTONS = new Set(['settingsPresets', 'settingsQr', 'undoSettingChange'])
@@ -27,6 +28,19 @@ function emit(game, key) {
   for (const fn of listeners.get(key) || []) {
     try { fn(game.settings[key], game) } catch { /* one hook failing never stops the rest */ }
   }
+}
+
+// Change a setting from somewhere else (a button outside Settings): saves
+// it, ticks its Settings row and runs its hook-ups.
+export function setMoreSetting(game, key, value) {
+  const def = MORE_SETTINGS.find((d) => d.key === key)
+  if (!def || !game?.settings) return
+  game.settings[key] = clean(def, value)
+  const el = document.getElementById(rowId(key))
+  if (el && def.type === 'toggle') el.checked = !!game.settings[key]
+  else if (el) el.value = String(game.settings[key])
+  emit(game, key)
+  saveSettings(game.settings)
 }
 
 const rowId = (key) => `ms-${key.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)}`
@@ -88,6 +102,7 @@ function shownValue(def, v) {
 // Labels and list choices in the current language (called from
 // Game._applyLanguage too).
 export function applyMoreText() {
+  showChatVoiceButtons()
   for (const def of MORE_SETTINGS) {
     const id = rowId(def.key)
     const label = document.getElementById(`${id}-label`)
@@ -162,6 +177,14 @@ export function bindMoreSettings(game) {
   onMoreSetting('sillyOfDay', (v, g) => applySilly(g.settings))
   onMoreSetting('dataSaver', (on) => applyDataSaver(on))
   bindWellbeing(game)
+  // Read Chat Aloud (ChatVoice.js): the speaker buttons in both chats.
+  bindChatVoiceButtons(game, (on) => setMoreSetting(game, 'readChatAloud', on))
+  // For tests: hand chat messages over as if a chat channel got them.
+  game._chatVoiceCheck = (channel, msgs) => chatPingCheck(game, channel, msgs)
+  onMoreSetting('readChatAloud', (on) => {
+    showChatVoiceButtons(on)
+    if (!on) stopChatVoice()
+  })
   for (const def of MORE_SETTINGS) if (def.type !== 'button') emit(game, def.key)
   game._moreSettingsReady = true
 }
@@ -287,6 +310,8 @@ export function chatPingCheck(game, channel, msgs) {
     if (muted.has(m.nickname)) continue
     if (m.createdAt && Date.now() - m.createdAt > PING_FRESH_MS) continue
     ping = true
+    // Read Chat Aloud (ChatVoice.js).
+    speakChat(game, m)
   }
   if (seenChat.size > 2000) seenChat.clear()
   if (ping && game.settings.chatPing) audioEngine.playChatPing?.()
