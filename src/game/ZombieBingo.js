@@ -162,8 +162,17 @@ export class ZombieBingo {
     if (this._open) this._fill()
   }
 
+  // Each frame: in a new player's calm start the pill waits its turn
+  // (BuildSurvival CALM_QUEUE), then shows once.
+  calmCheck() {
+    const held = this.s._calmLeft?.('bingo') > 0
+    if (held === this._held) return
+    this._held = held
+    this._pill()
+  }
+
   _pill() {
-    if (!this.card || !this.allowed) return hidePill('bingo')
+    if (!this.card || !this.allowed || this.s._calmLeft?.('bingo') > 0) return hidePill('bingo')
     // On a phone there's no key to name: just tap the pill.
     const touch = window.matchMedia?.('(pointer: coarse)').matches
     showPill('bingo', touch ? `${t('bingoTitle')} ${this.count()}/${SIZE * SIZE - 1}` : t('bingoPill', { n: this.count(), all: SIZE * SIZE - 1, key: keyLabel(getKeyFor('bingo')) }))

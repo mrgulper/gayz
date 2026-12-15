@@ -578,7 +578,8 @@ export class BuildCamp {
       return
     }
     const npc = this.s.shop?.panelOpen ? null : this._facingNpc()
-    const wheel = !npc && !this.s.shop?.panelOpen && !!this.wheel?.near()
+    // A new player's calm start holds the wheel prompt until its turn (CALM_QUEUE).
+    const wheel = !npc && !this.s.shop?.panelOpen && !(this.s._calmLeft?.('wheel') > 0) && !!this.wheel?.near()
     const tree = !npc && !wheel && !this.s.shop?.panelOpen && !!this.treehouse?.near()
     const st = !npc && !wheel && !tree && !this.s.shop?.panelOpen ? this.plaza?.near() : null
     const mus = !npc && !wheel && !tree && !st && !this.s.shop?.panelOpen && !!this.museum?.near()

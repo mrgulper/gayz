@@ -55,7 +55,19 @@ export class Snowballs {
   onWave(n) {
     if (!this.on || !this.s.inv) return
     this.s.inv.add({ kind: 'item', id: 'snowball', n: n <= 1 ? START_SNOWBALLS : WAVE_SNOWBALLS })
-    if (n <= 1) setTimeout(() => this.s.active && this.s._message(t('snowballSeason'), 4), 2500)
+    if (n <= 1) {
+      const run = (this._winterRun = (this._winterRun || 0) + 1)
+      setTimeout(() => this._sayWinter(run), 2500)
+    }
+  }
+
+  // A new player's calm start holds the message until its turn (CALM_QUEUE).
+  _sayWinter(run) {
+    const s = this.s
+    if (run !== this._winterRun || !s.active || s.dead) return
+    const left = s._calmLeft?.('winter') || 0
+    if (left > 0) return setTimeout(() => this._sayWinter(run), Math.max(1000, left * 1000))
+    s._message(t('snowballSeason'), 4)
   }
 
   // How many a loot chest gives (0 out of season).

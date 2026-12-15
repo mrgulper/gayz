@@ -60,6 +60,16 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.walked = !L.list.includes(d)
     // Calm start: a new player's first minutes have no bleeding / Diner.
     out.calm = s._calmStart()
+    // One at a time: Next up shows first; winter, Lucky Wheel prompt and
+    // Bingo wait their turn (CALM_QUEUE); a veteran sees them all now.
+    out.held = ['winter', 'wheel', 'bingo'].every((id) => s._calmLeft(id) > 0)
+    s.bingo?.calmCheck()
+    out.bingoHidden = !document.getElementById('pill-bingo')?.classList.contains('on')
+    g.careerStats.totalKills = 500
+    out.veteran = ['winter', 'wheel', 'bingo'].every((id) => s._calmLeft(id) === 0)
+    g.careerStats.totalKills = 0
+    // The first Next up step is picking up loot.
+    out.firstStep = s.firstSteps.next()?.id
     // Dying: power-ups end; gems are paid to my gems.
     for (const x of [...L.list]) L._remove(x)
     const gemsBefore = g.gems
@@ -71,6 +81,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })

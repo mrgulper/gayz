@@ -1,5 +1,7 @@
 // "Next up" first-games steps (FirstSteps.js, 2026-11-27), merged over zh.js.
 export default {
+  stepLoot: "捡起僵尸掉落的东西",
+  stepLootTouch: "捡起僵尸掉落的东西",
   stepsPill: "下一步（{n}/{total}）：{step}",
   stepCamp: "走进营地",
   stepCampTouch: "走进营地",

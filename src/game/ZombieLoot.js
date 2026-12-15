@@ -195,9 +195,14 @@ export class ZombieLoot {
       sound = 'unbox'
     }
     // The very first drop of a brand-new player's first game says what it is.
+    let tell = false
     if (!this._told && this.s.bm.game?.careerStats && !(this.s.bm.game.careerStats.totalKills > 50)) {
-      this._told = true
+      this._told = tell = true
       setTimeout(() => s.active && !s.dead && s._message(t('zlootFirst'), 4), 1600)
+    }
+    // Ticks the "Next up" loot step after the drop's own message(s) have shown.
+    if (s.firstSteps?.on && !s.firstSteps.doneIds.includes('loot')) {
+      setTimeout(() => s.active && !s.dead && s.firstSteps?.done('loot'), tell ? 6000 : 2000)
     }
     try { audioEngine.playUi?.(sound) } catch { /* no audio */ }
     s._renderHud?.()

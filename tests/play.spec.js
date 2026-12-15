@@ -1948,8 +1948,8 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     pillStopped: '',
   })
   expect(r.tip).toMatch(/^Tip: (Press|Every|About|Dr)/)
-  expect(r.pillWave2).toMatch(/^Next up \(2\/4\): Walk into the camp/)
-  expect(r.pillAfter).toMatch(/^Next up \(3\/4\): Walk into the camp/)
+  expect(r.pillWave2).toMatch(/^Next up \(2\/5\): Pick up something a zombie dropped/)
+  expect(r.pillAfter).toMatch(/^Next up \(3\/5\): Pick up something a zombie dropped/)
 })
 
 // 2026-11-15: an animal's body-part drop shows as a little 3D model in your
