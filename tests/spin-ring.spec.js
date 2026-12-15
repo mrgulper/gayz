@@ -476,6 +476,81 @@ test('Spin ring merge, Ring Shop for Points, more slots, Spectate', async ({ pag
   })
 })
 
+// Salvage Bench + Ring Item Sets (RingSalvage.js, RingSets.js, 2026-12-15).
+test('Salvage Bench breaks extras into Parts and builds a picked item; 3 matching = set bonus', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => {
+    for (const k of ['gayz-ring-bag', 'gayz-ring-loadout', 'gayz-ring-parts']) localStorage.removeItem(k)
+  })
+  await startRingGame(page)
+  const r = await page.evaluate(() => {
+    const g = window.__game
+    const s = g.buildMode.survival
+    const RI = s.ring.constructor.lib
+    const SV = s.ring.constructor.salvage
+    const ST = s.ring.constructor.sets
+    const out = {}
+    const box = () => document.querySelector('#play-ring-editor .build-share-box').getBoundingClientRect()
+    // Ring = the 3 starters. 4 bag Bricks (1 more is the free starter, in the ring).
+    RI.addToBag('brick:common', 4)
+    RI.addToBag('magnet:rare', 1)
+    s.onKeyDown('KeyI')
+    const ed = s.ringEditor
+    const size = box()
+    out.setHint = document.querySelector('.ring-ed-sets').textContent.includes('3')
+    document.querySelector('[data-ring="bench"]').click()
+    out.benchShown = ed.view === 'bench' && !document.querySelector('.ring-ed-page-bench').hidden && document.querySelector('.ring-ed-page-ring').hidden
+    const size2 = box()
+    out.sameSize = Math.abs(size.height - size2.height) < 1 && Math.abs(size.width - size2.width) < 1
+    out.extras = [...document.querySelectorAll('.ring-bench-extras .ring-ed-item')].map((b) => b.dataset.key).join()
+    // Break 1 Rare Magnet = 16 Parts; then all 4 extra Bricks = 4 more.
+    document.querySelector('[data-ring="extra"][data-key="magnet:rare"]').click()
+    document.querySelector('[data-ring="break"]').click()
+    out.afterMagnet = [SV.loadParts(), RI.loadBag()['magnet:rare'] || 0].join()
+    document.querySelector('[data-ring="extra"][data-key="brick:common"]').click()
+    document.querySelector('[data-ring="break"][data-all="1"]').click()
+    out.afterBricks = [SV.loadParts(), RI.loadBag()['brick:common'] || 0, RI.owned('brick:common')].join()
+    out.noExtras = !!document.querySelector('.ring-bench-break .ring-ed-merge-note')
+    // Build: 20 Parts -> pick Cactus, Uncommon (40) is too dear, Common (10) works twice.
+    document.querySelector('[data-ring="build-id"][data-id="cactus"]').click()
+    document.querySelector('[data-ring="build-rarity"][data-r="uncommon"]').click()
+    out.tooDear = document.querySelector('[data-ring="build"]').disabled
+    document.querySelector('[data-ring="build-rarity"][data-r="common"]').click()
+    document.querySelector('[data-ring="build"]').click()
+    document.querySelector('[data-ring="build"]').click()
+    out.built = [RI.loadBag()['cactus:common'], SV.loadParts()].join()
+    out.saved = JSON.parse(localStorage.getItem('gayz-ring-parts')).n
+    out.noEpicBuild = SV.buildItem('cactus', 'epic')
+    // Back to the ring: put the 2 Cacti + ... 3 Cacti needed. Build one more via code.
+    SV.saveParts(10)
+    SV.buildItem('cactus', 'common')
+    document.querySelector('[data-ring="back"]').click()
+    out.backRing = ed.view === 'ring'
+    const normalThorns = s.ring.items[0].def.thorns
+    for (let i = 0; i < 3; i++) {
+      ed.pickSlot(i)
+      ed.putIn('cactus:common')
+    }
+    out.ringKeys = s.ring.keys.join()
+    out.setsOn = document.querySelector('.ring-ed-sets').classList.contains('on')
+    out.thorns = s.ring.items.map((it) => it.def.thorns).join()
+    out.thornsBase = RI.itemStats('cactus', 'common').thorns
+    out.normalThorns = normalThorns === undefined
+    out.barGold = document.querySelectorAll('#play-ring-bar .ring-slot.ring-set').length
+    out.toast = document.getElementById('build-play-msg')?.textContent.includes('Prickly Patch')
+    out.active = ST.activeSets(['brick:common', 'brick:rare', 'brick:epic', 'saw:common']).join()
+    out.two = ST.activeSets(['brick:common', 'brick:rare', '']).length
+    ed.close(false)
+    return out
+  })
+  expect(r).toEqual({
+    setHint: true, benchShown: true, sameSize: true, extras: 'magnet:rare,brick:common',
+    afterMagnet: '16,0', afterBricks: '20,0,1', noExtras: true, tooDear: true, built: '2,0', saved: 0, noEpicBuild: '',
+    backRing: true, ringKeys: 'cactus:common,cactus:common,cactus:common', setsOn: true, thorns: '12,12,12', thornsBase: 6, normalThorns: true,
+    barGold: 3, toast: true, active: 'brick', two: 0,
+  })
+})
+
 test.describe('spin ring on a phone', () => {
   test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })
 
@@ -596,5 +671,42 @@ test.describe('spin ring on a phone', () => {
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
     await page.waitForTimeout(300)
     expect(await page.evaluate(() => ({ gone: !document.getElementById('play-ring-tutorial'), saved: localStorage.getItem('gayz-ring-tutorial') }))).toEqual({ gone: true, saved: '1' })
+  })
+
+  test('Salvage Bench fits the screen both ways and works by tap', async ({ page }) => {
+    await gotoAndWaitForGame(page)
+    await page.evaluate(() => {
+      for (const k of ['gayz-ring-bag', 'gayz-ring-loadout', 'gayz-ring-parts']) localStorage.removeItem(k)
+    })
+    await startRingGame(page)
+    const check = () => page.evaluate(() => {
+      const box = document.querySelector('#play-ring-editor .build-share-box').getBoundingClientRect()
+      const page2 = document.querySelector('.ring-ed-page-bench')
+      const inside = [...page2.querySelectorAll('button')].every((b) => {
+        const r = b.getBoundingClientRect()
+        return r.left >= box.left - 1 && r.right <= box.right + 1
+      })
+      return { onScreen: box.top >= 0 && box.bottom <= innerHeight + 1 && box.left >= 0 && box.right <= innerWidth + 1, inside, noSideScroll: page2.scrollWidth <= page2.clientWidth + 1 }
+    })
+    await page.evaluate(() => {
+      const s = window.__game.buildMode.survival
+      s.ring.constructor.lib.addToBag('icecube:uncommon', 3)
+      s.ringEditor.open()
+    })
+    await page.tap('[data-ring="bench"]')
+    const wide = await check()
+    await page.tap('[data-ring="extra"][data-key="icecube:uncommon"]')
+    await page.tap('[data-ring="break"][data-all="1"]')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForTimeout(300)
+    const tall = await check()
+    await page.tap('[data-ring="build-id"][data-id="battery"]')
+    await page.tap('[data-ring="build"]')
+    const got = await page.evaluate(() => [window.__game.buildMode.survival.ring.constructor.lib.loadBag()['battery:common'], window.__game.buildMode.survival.ring.constructor.salvage.loadParts()].join())
+    expect({ wide, tall, got }).toEqual({
+      wide: { onScreen: true, inside: true, noSideScroll: true },
+      tall: { onScreen: true, inside: true, noSideScroll: true },
+      got: '1,2',
+    })
   })
 })
