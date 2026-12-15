@@ -64,7 +64,8 @@ export class LegShots {
     z.bodyY += LIFT * B
     z.body.position.y = z.bodyY
     if (z.tag) z.tag.position.y = (ZOMBIE_HEIGHT * (z.size || 1) * CRAWL_TALL + 0.3) * B
-    if (!this._told) {
+    // The tip waits out a new player's calm first 5 minutes (_calmStart).
+    if (!this._told && !this.s._calmStart?.()) {
       this._told = true
       this.s._message?.(t('legShotTip'), 4)
     }

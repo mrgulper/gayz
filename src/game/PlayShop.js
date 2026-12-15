@@ -191,6 +191,8 @@ export class PlayShop {
 
   // After anything that can finish a quest: a note the first time.
   checkQuests() {
+    // Waits out a new player's calm first 5 minutes (_calmStart); told later.
+    if (this.s._calmStart?.()) return
     for (const q of this.activeQuests()) {
       if (this._statValue(q.stat) >= q.goal && !this._notified.has(q.id)) {
         this._notified.add(q.id)
