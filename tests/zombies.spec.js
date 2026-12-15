@@ -3805,3 +3805,75 @@ test('Zombie Thief: grabs an unlocked loot item, runs, killing it gives it back'
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-15: Bubble Gun (BubbleGun.js) - twenty-first idea list #7.
+test('Bubble Gun: a bubble catches the zombie ahead, it floats up and away, pops, and the fall hurts', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 40, 'zombiespawner')
+    for (let x = -12; x <= 12; x++) for (let z = -12; z <= 24; z++) bm.placeBlock(x, 0, z, 'cobblestone')
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
+    s._toSpawn = 0
+    const b = s.bubbles
+    const L = b.lib
+    const out = {}
+    // A zombie straight ahead; I look right at it.
+    const zb = s._makeZombie(900, 0.5, 1, 8.5, 1000, false)
+    const B = s.B
+    bm.tryMode.pos.set(0.5, 1, 0.5)
+    bm.camera.position.set(0.5 * B, 2.6 * B, 0.5 * B)
+    bm.camera.lookAt(0.5 * B, 2.2 * B, 8.5 * B)
+    bm.camera.updateMatrixWorld()
+    s.inv.add({ kind: 'item', id: 'bubbleGun', n: 1 })
+    s.inv.active = s.inv.hotbar.findIndex((it) => it?.id === 'bubbleGun')
+    out.blown = s.inv.useHeld() === true
+    out.kept = s.inv.has('bubbleGun')
+    out.soap = Math.floor(b.tank) === L.TANK - 1
+    for (let i = 0; i < 20 && b.flying.length; i++) b.update(0.05)
+    out.caught = !!zb.bubble && b.caught.includes(zb)
+    // It floats up and drifts away from me - the zombie update leaves it be.
+    const y0 = zb.y
+    const d0 = Math.hypot(zb.x - 0.5, zb.z - 0.5)
+    for (let i = 0; i < 40; i++) s._updateZombie(zb, 0.1, { x: 0.5, y: 1, z: 0.5 }, 3)
+    out.rose = zb.y > y0 + L.RISE - 1.5 && zb.y < y0 + L.RISE + 1
+    out.drifted = Math.hypot(zb.x - 0.5, zb.z - 0.5) > d0 + 3
+    // Pop, fall, hurt.
+    for (let i = 0; i < 40 && zb.bubble; i++) s._updateZombie(zb, 0.1, { x: 0.5, y: 1, z: 0.5, idle: true }, 0)
+    out.popped = !zb.bubble && !!zb.bubbleDrop && b.caught.length === 0
+    const fall = zb.bubbleDrop.y - 1
+    for (let i = 0; i < 120 && zb.bubbleDrop; i++) {
+      s._updateZombie(zb, 0.05, { x: zb.x, y: 1, z: zb.z, idle: true }, 0)
+      b.update(0.05)
+    }
+    const want = 1000 * (1 - b.constructor.fallShare(fall))
+    out.hurt = Math.abs(zb.health - want) < 60 && zb.health < 1000
+    out.share = b.constructor.fallShare(L.SAFE_FALL) === 0 && b.constructor.fallShare(L.SAFE_FALL + L.FALL_KILL + 1) === 1
+    // A boss only floats a little while.
+    const boss = s._makeZombie(901, 5.5, 1, 5.5, 3000, true)
+    b.catch(boss, { x: 0.5, z: 0.5 })
+    out.bossShort = boss.bubble?.left === L.BOSS_FLOAT_S
+    // Out of soap: nothing comes out; it refills by itself.
+    b.tank = 0
+    b._nextAt = 0
+    out.empty = s.inv.useHeld() === false
+    b.update(L.REFILL_S + 0.1)
+    out.refill = b.tank >= 1
+    // Shop + crafting.
+    const html = s.inv.crafting?.html() || ''
+    out.recipe = html.includes('data-craft="bubbleGun"')
+    s.stop()
+    out.cleared = b.caught.length === 0 && b.flying.length === 0 && !boss.bubble
+    g._exitBuildMode()
+    return out
+  })
+  expect(r, JSON.stringify(r)).toEqual({ blown: true, kept: true, soap: true, caught: true, rose: true, drifted: true, popped: true, hurt: true, share: true, bossShort: true, empty: true, refill: true, recipe: true, cleared: true })
+})

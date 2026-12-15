@@ -191,6 +191,7 @@ import { Wingsuit } from './Wingsuit.js'
 import { Hunger } from './Hunger.js'
 import { WaterGun } from './WaterGun.js'
 import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
+import { BubbleGun, CHEST_CHANCE as BUBBLE_CHEST_CHANCE } from './BubbleGun.js'
 import { MimicChest } from './MimicChest.js'
 import { GreedyVault } from './GreedyVault.js'
 import { NightFear } from './NightFear.js'
@@ -883,6 +884,9 @@ export class BuildSurvival {
     // The Shrink Ray (ShrinkRay.js, 2026-11-27).
     if (!this.shrinkRay) this.shrinkRay = new ShrinkRay(this)
     this.shrinkRay.clear()
+    // The Bubble Gun (BubbleGun.js, 2026-12-15).
+    if (!this.bubbles) this.bubbles = new BubbleGun(this)
+    this.bubbles.clear()
     // The Grappling Hook (Grapple.js, 2026-11-28).
     if (!this.grapple) this.grapple = new Grapple(this)
     this.grapple.clear()
@@ -1240,6 +1244,7 @@ export class BuildSurvival {
     this.pet?.clear()
     this.water?.clear()
     this.shrinkRay?.clear()
+    this.bubbles?.clear()
     this.grapple?.clear()
     this.riot?.clear()
     this.wing?.clear()
@@ -2153,6 +2158,8 @@ export class BuildSurvival {
     if (bag === this.inv && Math.random() < GOGGLES_CHEST_CHANCE && !bag.has('nightGoggles')) give({ kind: 'item', id: 'nightGoggles', n: 1 })
     // Rarely the Shrink Ray (ShrinkRay.js) - Player 1's only.
     if (bag === this.inv && this.shrinkRay?.roll(bag, SHRINK_CHEST_CHANCE)) give({ kind: 'item', id: 'shrinkRay', n: 1 })
+    // Now and then a Bubble Gun (BubbleGun.js) - Player 1's only.
+    if (bag === this.inv && !bag.has('bubbleGun') && Math.random() < BUBBLE_CHEST_CHANCE) give({ kind: 'item', id: 'bubbleGun', n: 1 })
     if (Math.random() < CHEST_FIND_CHANCE) {
       const id = this.finds?.pick()
       if (id) give({ kind: 'item', id, n: 1 })
@@ -2942,6 +2949,7 @@ export class BuildSurvival {
     this.leaders?.update(Math.min(dt, 0.1))
     this.water?.update(Math.min(dt, 0.1))
     this.shrinkRay?.update(Math.min(dt, 0.1))
+    this.bubbles?.update(Math.min(dt, 0.1))
     this.grapple?.update(Math.min(dt, 0.1))
     this.riot?.update(Math.min(dt, 0.1))
     this.wing?.update(Math.min(dt, 0.1))

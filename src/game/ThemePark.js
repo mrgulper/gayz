@@ -21,6 +21,8 @@
 //   and down as it turns, with carousel music. Press Use next to it to ride.
 // - Water Slide (2026-12-03, ParkSlide.js): climb the tower, spiral down a
 //   slide with water running down it, splash into the pool.
+// - Mirror Maze (2026-12-15, ParkMirrorMaze.js): through the back fence, a
+//   new mirror maze every day - find the golden chest against the clock.
 // - It's overrun: while you're in it, clown zombies in party hats keep
 //   climbing over the fence (up to PARK_ZOMBIES at a time).
 // Meshes only, never a light.
@@ -32,6 +34,7 @@ import { TempBlocks } from './TempBlocks.js'
 import { makeLabel } from './CampTrophies.js'
 import { Carousel, CAROUSEL, R as CAROUSEL_R } from './ParkCarousel.js'
 import { WaterSlide } from './ParkSlide.js'
+import { MirrorMaze, GAP_DX as MAZE_GAP_DX } from './ParkMirrorMaze.js'
 
 export const SIZE = 30
 export const PARK_DIST = 220
@@ -73,10 +76,16 @@ export class ThemePark {
     this.zombies = []
     this.carousel = new Carousel(this)
     this.slide = new WaterSlide(this)
+    this.maze = new MirrorMaze(this)
   }
 
   get B() {
     return this.s.B
+  }
+
+  // Half the plaza's size (the Mirror Maze stands just past it).
+  get half() {
+    return HALF
   }
 
   _allowed() {
@@ -146,6 +155,7 @@ export class ThemePark {
     this._draw()
     this.carousel.update(dt, me)
     this.slide.update(dt)
+    this.maze.update(dt, me)
     this._overrun(dt, me)
     this._prompt(me)
   }
@@ -187,9 +197,11 @@ export class ThemePark {
       const round = Math.hypot(dx + 0.5 - CAROUSEL.x, dz + 0.5 - CAROUSEL.z) < CAROUSEL_R + 1.2
       this.cells.put(wx, y - 1, wz, edge ? 'stonebricks' : round ? 'redconcrete' : path ? 'yellowconcrete' : (Math.floor(dx / 3) + Math.floor(dz / 3)) % 2 ? 'whiteconcrete' : 'lightblueconcrete')
       for (let k = 0; k <= 12; k++) this.cells.clear(wx, y + k, wz)
-      // The fence, with the gate in the middle of the -z side.
-      if (edge && !(dz === -HALF && Math.abs(dx + 0.5) < 2.6)) this.cells.put(wx, y, wz, 'oakfence')
+      // The fence, with the gate in the middle of the -z side and a gap
+      // to the Mirror Maze in the middle of the +z side.
+      if (edge && !(dz === -HALF && Math.abs(dx + 0.5) < 2.6) && !(dz === HALF - 1 && MAZE_GAP_DX.includes(dx))) this.cells.put(wx, y, wz, 'oakfence')
     }
+    this.maze.build(x, y, z)
     // Gate posts.
     for (const dx of [-3, 2]) for (let k = 0; k < 4; k++) this.cells.put(x + dx, y + k, z - HALF, k === 3 ? 'glowstone' : 'redconcrete')
     bm._suppressUndoRecording = undo
@@ -285,6 +297,7 @@ export class ThemePark {
     }
     this.carousel.meshes(g)
     this.slide.meshes(g)
+    this.maze.meshes(g)
     this._group = g
     this.s.bm.scene.add(g)
   }
@@ -508,6 +521,7 @@ export class ThemePark {
     else if (Math.hypot(l.x - (st.x + 1.6), l.z - st.z) < USE_R && l.y < 3) key = 'parkCoasterPrompt'
     else if (this.carousel.near(l)) key = 'parkCarouselPrompt'
     else if (this.slide.near(l)) key = 'parkSlidePrompt'
+    else if (this.maze.nearDoor(l)) key = 'parkMazePrompt'
     else if (!this.game && Math.hypot(l.x - BOOTH.x, l.z - (BOOTH.z - 1.6)) < USE_R) key = 'parkWhackPrompt'
     if (key && key !== this._lastPrompt) s._message(t(key), 3)
     this._lastPrompt = key
@@ -517,6 +531,7 @@ export class ThemePark {
     if (this.ride) this._getOff()
     this.carousel.clear()
     this.slide.clear()
+    this.maze.clear()
     this.cells.restore()
     this._group?.removeFromParent()
     this._group?.traverse((o) => {
