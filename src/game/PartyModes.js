@@ -171,6 +171,7 @@ import { PartyHotAir, ROUND as HOTAIR_ROUND } from './PartyHotAir.js'
 import { PartyConga, ROUND as CONGA_ROUND } from './PartyConga.js'
 import { PartyDunk, ROUND as DUNK_ROUND } from './PartyDunk.js'
 import { PartyHamster, ROUND as HAMSTER_ROUND } from './PartyHamster.js'
+import { CaptainPick } from './CaptainPick.js'
 import { PartyVote, VOTE_S as NEXT_VOTE_S, modeName } from './PartyVote.js'
 
 // The modes that live in their own files (see `this.ext` above).
@@ -308,6 +309,8 @@ export class PartyMode {
     this.switchTo = '' // the mode the vote picked (BuildSurvival swaps it in)
     // An ext's own wait before a round (Deathmatch: none - straight in).
     if (this.ext?.waitS != null) this.left = this.ext.waitS
+    // Captain Pick (CaptainPick.js): a custom lobby rule, team modes only.
+    this.capPick = survival.net && survival.lobbyRules?.cap && (TEAM_MODES.has(kind) || this.ext?.teams) ? new CaptainPick(this) : null
   }
 
   get runs() {
@@ -434,6 +437,7 @@ export class PartyMode {
     this._markPlayers()
     this._events()
     this.nextVote.render()
+    this.capPick?.render()
     this._clearMsg()
     const me = this.myId
     if (this.bb) {
@@ -474,8 +478,10 @@ export class PartyMode {
     const real = people.filter((p) => !p.bot).length
     if (this.phase === 'wait') {
       this._fillBots(Math.max(0, (this.ext?.total ?? TOTAL) - real))
+      // Captain Pick: the captains pick the teams before the first round.
+      if (this.capPick?.on) return this.capPick.run(people, dt)
       this.left -= dt
-      if (this.left <= 0) this._begin()
+      if (this.left <= 0 && !this.capPick?.start(people)) this._begin()
       return
     }
     if (this.phase === 'end') {
@@ -546,7 +552,8 @@ export class PartyMode {
     const people = this._people()
     const shuffled = people.map((p) => p.id).sort(() => Math.random() - 0.5)
     if (TEAM_MODES.has(this.kind) || this.ext?.teams) {
-      shuffled.forEach((id, i) => this.teams.set(id, i % 2 ? 'b' : 'r'))
+      if (this.capPick?.done) this.teams = this.capPick.teamsFor(shuffled)
+      else shuffled.forEach((id, i) => this.teams.set(id, i % 2 ? 'b' : 'r'))
       this.score = { r: 0, b: 0 }
     }
     if (this.kind === 'hideSeek') for (const id of shuffled.slice(0, people.length >= 6 ? 2 : 1)) this.seekers.add(id)
@@ -1970,6 +1977,7 @@ export class PartyMode {
   hudText() {
     const time = `${Math.floor(this.left / 60)}:${String(Math.floor(this.left % 60)).padStart(2, '0')}`
     const name = this._modeName()
+    if (this.phase === 'wait' && this.capPick?.on) return `${name} · ${t('capTitle')} · ${this.capPick.hud()}`
     if (this.phase === 'wait') return `${name} · ${t('infectionStartsIn', { n: Math.ceil(this.left) })}`
     let mid
     if (this.ext) mid = this.ext.hud()
@@ -2075,6 +2083,7 @@ export class PartyMode {
       if (m) this.splat(Number(m[1]) + 0.5, Number(m[2]) + 0.5, this.teams.get(String(h.by)))
       return
     }
+    if (id.startsWith('cp')) return this.capPick?.remote(h)
     if (id[0] === 'n') return this.nextVote.remote(h)
     if (this.bb && id[0] === 'v') {
       const owner = id.slice(1)
@@ -2134,6 +2143,7 @@ export class PartyMode {
       pl: Object.fromEntries([...this.plots].map(([id, n]) => [this._out(id), n])),
       x: this.ext?.snap?.() ?? null,
       nv: this.nextVote.snap(),
+      cp: this.capPick?.snap() ?? null,
     }
   }
 
@@ -2174,6 +2184,7 @@ export class PartyMode {
     }
     if (this.ext?.apply && d.x && typeof d.x === 'object') this.ext.apply(d.x)
     this.nextVote.apply(d.nv)
+    this.capPick?.apply(d.cp)
     // A guest's first look at the host's sky arena (or a new one): in at once.
     if (this.sky && this.home && this.phase === 'wait' && this._enteredFor !== `${this.home.x},${this.home.z}`) this._enter()
     const pd = Number(d.pd) || 0
@@ -2207,6 +2218,7 @@ export class PartyMode {
   dispose() {
     this.ext?.dispose?.()
     this.nextVote.dispose()
+    this.capPick?.dispose()
     for (const id of [...this.bots.keys()]) this._removeBot(id)
     for (const m of this._marks.values()) {
       m.removeFromParent()

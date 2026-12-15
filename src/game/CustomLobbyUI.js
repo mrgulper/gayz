@@ -11,7 +11,7 @@ import { t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { lobbyCode, readLobbyCode, copyText } from './ShareCodes.js'
-import { LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
+import { LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
 
 // A server mode -> the game mode it plays (BuildSurvival.start does the same).
 const PARTY_BY_SERVER = Object.fromEntries(Object.entries(PARTY_SERVER_MODES).map(([k, v]) => [v, k]))
@@ -35,6 +35,8 @@ export function pickText(k, v) {
 export function ruleChip([k, v]) {
   if (k === 'ring') return t('lobbyRingChip')
   if (k === 'ff') return t('lobbyFfChip')
+  if (k === 'cap') return t('lobbyCapChip')
+  if (k === 'raffle') return t('lobbyRaffleChip')
   return `${t(`lobbyRule_${k}`)} ${pickText(k, v)}`
 }
 
@@ -87,6 +89,8 @@ export function renderLobbyForm(game) {
     <label class="lobby-field"><span>${_escapeHtml(t('lobbyPassword'))}</span><input type="text" class="nickname-input" id="lobby-password" maxlength="${PASSWORD_MAX}" autocomplete="off" placeholder="${_escapeHtml(t('lobbyPasswordNone'))}" value="${_escapeHtml(game._lobbyDraft?.password || '')}" /></label>
     ${ringMode ? `<label class="lobby-field"><span>${_escapeHtml(t('lobbyWeapons'))}</span><select class="nickname-input lobby-select" id="lobby-ring"><option value="guns"${r.ring ? '' : ' selected'}>${_escapeHtml(t('lobbyGunsChoice'))}</option><option value="ring"${r.ring ? ' selected' : ''}>${_escapeHtml(t('lobbyRingChoice'))}</option></select></label>` : ''}
     ${ringMode && r.ring ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-ff"${r.ff ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyFf'))}</span></label>` : ''}
+    ${LOBBY_TEAM_MODES.includes(mode) ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-cap"${r.cap ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyCap'))}</span></label>` : ''}
+    <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-raffle"${r.raffle ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyRaffle'))}</span></label>
     ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
     <h4 class="lobby-sub">${_escapeHtml(t('lobbyPlayersHeading'))}</h4>
     ${pickerHtml('hp', r.hp)}${pickerHtml('dmg', r.dmg)}${pickerHtml('spd', r.spd)}
@@ -123,7 +127,10 @@ export function readLobbyForm() {
   const ring = document.getElementById('lobby-ring')
   if (ring) rules.ring = ring.value !== 'guns'
   rules.ff = !!document.getElementById('lobby-ff')?.checked
-  return { name: val('lobby-name').trim(), mode: val('lobby-mode') || 'main', password: val('lobby-password'), rules: cleanLobbyRules(rules) }
+  const mode = val('lobby-mode') || 'main'
+  rules.cap = LOBBY_TEAM_MODES.includes(mode) && !!document.getElementById('lobby-cap')?.checked
+  rules.raffle = !!document.getElementById('lobby-raffle')?.checked
+  return { name: val('lobby-name').trim(), mode, password: val('lobby-password'), rules: cleanLobbyRules(rules) }
 }
 
 // The form's own clicks and changes (ServerBrowser.bindServerBrowser calls
