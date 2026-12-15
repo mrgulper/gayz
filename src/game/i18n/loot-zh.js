@@ -5,6 +5,8 @@ export default {
   zlootPower: '{name}！{n} 秒',
   zlootPowerOver: '{name} 已结束',
   zlootFirst: '僵尸有时会掉落战利品。走过去就能捡起来！',
+  zlootFirstDrop: '战利品！僵尸会掉落战利品——走过去就能捡起来！',
+  campStepOut: '僵尸进不了营地。走出去和它们战斗吧！',
   zlootPower_fire: '火焰子弹',
   zlootPower_speed: '超级速度',
   zlootPower_shield: '护盾',

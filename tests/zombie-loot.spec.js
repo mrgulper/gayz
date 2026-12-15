@@ -27,6 +27,12 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     const s = g.buildMode.survival
     const L = s.zloot
     const out = { has: !!L, ring: !!s.ringLoot }
+    // A new player starts holding the beginner gun - no picker (2nd check).
+    out.autoGun = !s._picking && s.weaponId === 'rifle'
+    // ...and their first kill of the game always drops a power-up.
+    const first = L.dropFrom({ x: 0, y: 0, z: 0 }, () => 0.99)
+    out.firstDrop = first.length === 1 && first[0].item.kind
+    for (const x of [...L.list]) L._remove(x)
     // The roll: a normal zombie drops ~1 in 4 (0.1 drops, 0.9 doesn't).
     const fake = (vals) => { let i = 0; return () => vals[i++ % vals.length] }
     out.none = L.dropFrom({ x: 0, y: 0, z: 0 }, fake([0.9])).length
@@ -67,7 +73,14 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.bingoHidden = !document.getElementById('pill-bingo')?.classList.contains('on')
     g.careerStats.totalKills = 500
     out.veteran = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) === 0)
+    out.vetCalm = s._calmStart()
     g.careerStats.totalKills = 0
+    // Side events wait during the calm start: their timers don't run.
+    const gnomeNext = s.gnomes?.wait
+    for (let i = 0; i < 40; i++) s.update(0.05)
+    out.gnomesPaused = !s.gnomes || s.gnomes.wait === gnomeNext
+    // Calm wave 1: no more than CALM_ALIVE zombies out at once.
+    out.cap = s.zombies.length <= 3
     // The first Next up step is picking up loot.
     out.firstStep = s.firstSteps.next()?.id
     // Dying: power-ups end; gems are paid to my gems.
@@ -81,6 +94,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })

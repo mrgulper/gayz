@@ -1001,6 +1001,12 @@ export function _showAchievementToast(game, def) {
 // element instead of the first silently getting clobbered by the second.
 export function _drainAchievementToastQueue(game) {
   if (game._achievementToastShowing || game._achievementToastQueue.length === 0) return
+  // A new player's calm first 5 minutes in a game: toasts wait (BuildSurvival._calmStart).
+  const s = game.buildMode?.active && game.buildMode.survival
+  if (s?.active && s._calmStart?.()) {
+    if (!game._achievementToastWait) game._achievementToastWait = setTimeout(() => { game._achievementToastWait = null; game._drainAchievementToastQueue() }, 5000)
+    return
+  }
   game._achievementToastShowing = true
   const def = game._achievementToastQueue.shift()
   game.achievementLabel.textContent = t('achievementUnlocked')
