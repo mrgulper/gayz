@@ -420,7 +420,7 @@ export const CALM_START_S = 180
 // One at a time (2026-12-15): in a new player's calm start the "Next up"
 // tip shows first and the other extras wait their turn - seconds into the
 // game each one may show. Their goals and buttons still work meanwhile.
-export const CALM_QUEUE = { winter: 30, wheel: 90, bingo: CALM_START_S }
+export const CALM_QUEUE = { winter: 30, wheel: 90, bingo: CALM_START_S, story: 240 }
 
 // Wave 1 is a little smaller (7, not 9) so a new player can learn first.
 export function waveSize(wave) {

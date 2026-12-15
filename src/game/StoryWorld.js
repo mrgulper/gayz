@@ -31,6 +31,7 @@ export class StoryWorld {
     this.s = survival
     this.cells = new TempBlocks(survival)
     this.site = null
+    this._sayIn = 0
     this.landmark = null
     this._wait = 0
     this._tries = 0
@@ -54,6 +55,7 @@ export class StoryWorld {
   }
 
   update(dt) {
+    if (this._sayIn > 0) this._sayLater(dt)
     if (!this.landmark || this.site || this._tries >= TRIES) return
     this._wait -= dt
     if (this._wait > 0) return
@@ -66,7 +68,6 @@ export class StoryWorld {
 
   // Finds a flat dry spot near `me` and builds there. -> true if built.
   place(me) {
-    const s = this.s
     for (let i = 0; i < 12; i++) {
       const a = Math.random() * Math.PI * 2
       const d = NEAR + Math.random() * (FAR - NEAR)
@@ -75,10 +76,20 @@ export class StoryWorld {
       const y0 = this._flat(x0, z0, me.y)
       if (y0 === null) continue
       this.build(this.landmark?.id || 'statue', x0, y0, z0)
-      s._message(t('storyBuiltMsg', { name: t(storyNameKey(this.site.id)) }), 6)
+      this._sayIn = 0.01
       return true
     }
     return false
+  }
+
+  // A new player's calm start holds the message until its turn (CALM_QUEUE).
+  _sayLater(dt) {
+    this._sayIn -= dt
+    if (this._sayIn > 0 || !this.site) return
+    const left = this.s._calmLeft?.('story') || 0
+    if (left > 0) return (this._sayIn = Math.max(1, left))
+    this._sayIn = 0
+    this.s._message(t('storyBuiltMsg', { name: t(storyNameKey(this.site.id)) }), 6)
   }
 
   // The top of the ground if it's roughly flat and dry, else null.
@@ -217,6 +228,7 @@ export class StoryWorld {
       this._group = null
     }
     this.site = null
+    this._sayIn = 0
     this.landmark = null
   }
 }

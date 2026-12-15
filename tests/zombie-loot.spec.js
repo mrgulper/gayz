@@ -61,12 +61,12 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     // Calm start: a new player's first minutes have no bleeding / Diner.
     out.calm = s._calmStart()
     // One at a time: Next up shows first; winter, Lucky Wheel prompt and
-    // Bingo wait their turn (CALM_QUEUE); a veteran sees them all now.
-    out.held = ['winter', 'wheel', 'bingo'].every((id) => s._calmLeft(id) > 0)
+    // Bingo and the Weekly Story message wait their turn (CALM_QUEUE); a veteran sees them all now.
+    out.held = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) > 0)
     s.bingo?.calmCheck()
     out.bingoHidden = !document.getElementById('pill-bingo')?.classList.contains('on')
     g.careerStats.totalKills = 500
-    out.veteran = ['winter', 'wheel', 'bingo'].every((id) => s._calmLeft(id) === 0)
+    out.veteran = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) === 0)
     g.careerStats.totalKills = 0
     // The first Next up step is picking up loot.
     out.firstStep = s.firstSteps.next()?.id
