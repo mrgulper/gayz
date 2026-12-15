@@ -566,6 +566,8 @@ export function _moveZombieAxis(surv, zb, axis, amount) {
 }
 
 export function _updateZombie(surv, zb, dt, player, speed) {
+  // Caught in a Bubble Gun's bubble: it floats, nothing else (BubbleGun.js).
+  if (zb.bubble && surv.bubbles?.float(zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.

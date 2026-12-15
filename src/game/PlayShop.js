@@ -31,6 +31,7 @@ import { COCOA_COST, COCOA_PACK, COAT_COST, HAT_COST } from './ColdNights.js'
 import { FLASH_COST } from './Flashbang.js'
 import { FLARE_COST } from './FlareGun.js'
 import { WINDUP_COST } from './WindUpToy.js'
+import { BUBBLE_COST } from './BubbleGun.js'
 import { SPLINT_COST } from './SprainedAnkle.js'
 import { FIRE_ROUNDS_COST } from './FireRounds.js'
 import { GOGGLES_COST } from './NightVision.js'
@@ -81,6 +82,8 @@ export const SHOP_ITEMS = [
   { id: 'flareGun', cost: FLARE_COST, item: 'flareGun', p1Only: true },
   // A Wind-Up Toy: thrown, zombies chase it instead of you (WindUpToy.js) - Player 1's only.
   { id: 'windUpToy', cost: WINDUP_COST, item: 'windUpToy', p1Only: true },
+  // A Bubble Gun: floats zombies up and away, never used up (BubbleGun.js) - Player 1's only.
+  { id: 'bubbleGun', cost: BUBBLE_COST, item: 'bubbleGun', p1Only: true },
   // A Splint: fixes a sprained ankle at once (SprainedAnkle.js) - Player 1's only.
   { id: 'splint', cost: SPLINT_COST, item: 'splint', p1Only: true },
   // One magazine of fire bullets (FireRounds.js) - Player 1's only.

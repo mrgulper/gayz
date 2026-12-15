@@ -37,6 +37,7 @@ import { PlayCrafting } from './PlayCrafting.js'
 import { HELI_FUEL_S } from './Vehicles.js'
 import { TANK as WATER_TANK } from './WaterGun.js'
 import { SHRINK_S } from './ShrinkRay.js'
+import { FLOAT_S as BUBBLE_FLOAT_S } from './BubbleGun.js'
 import { RANGE as GRAPPLE_RANGE } from './Grapple.js'
 import { OPEN_H as WING_OPEN_H } from './Wingsuit.js'
 import { QUIET_HEAR } from './Rides.js'
@@ -142,6 +143,8 @@ export const ITEMS = {
   waterGun: { key: 'invWaterGun', water: true },
   // Shrink Ray (ShrinkRay.js, 2026-11-27): a rare find, never used up.
   shrinkRay: { key: 'invShrinkRay', shrink: true },
+  // Bubble Gun (BubbleGun.js, 2026-12-15): floats zombies away, never used up.
+  bubbleGun: { key: 'invBubbleGun', bubble: true },
   // Grappling Hook (Grapple.js, 2026-11-28): bought or crafted, never used up.
   grappleHook: { key: 'invGrapple', grapple: true },
   brainSnack: { key: 'invBrainSnack', petTreat: true },
@@ -278,6 +281,7 @@ export const ICON_PIXELS = {
   timePass: ['................', '................', '.yyyyyyyyyyyyyy.', '.y############y.', '.y#wwwwwwwwww#y.', '.y#w..k...ccw#y.', '.y#w...k..ccw#y.', '.y#w..kkk.ccw#y.', '.y#wwwwwwwwww#y.', '.y############y.', '.yyyyyyyyyyyyyy.'],
   grappleHook: ['.........dddd...', '........d...d...', '...........dd...', '..........d.d...', '.........d..d...', '........k.......', '.......k........', '......k.........', '.....k..........', '....k...........', '...k............', '..kk............', '..k.............'],
   shrinkRay: ['................', '............s...', '...........sss..', '.dddddddddssws..', '.diiiiiiiisswws.', '.dddddddddssws..', '...dd.d....sss..', '...dd.......s...', '..dd............', '..dd............'],
+  bubbleGun: ['...........ccc..', '..........c..wc.', '..........c...c.', '..ssssssss.ccc..', '.sswssssssyy....', '..ssssssss......', '....ss.y........', '....ss.y........', '...ss...........', '...ss...........'],
   waterGun: ['................', '................', '..oooooooooo....', '.occcccccccoo...', '.oooooooooooocc.', '.....ooo..o.....', '.....ooo........', '....ooo.........', '....ooo.........', '...ooo..........'],
   brainSnack: ['................', '.....pppppp.....', '...ppfppfpppp...', '..pfpppfppfppp..', '..ppfpppfpppfp..', '..pppfpppfpppp..', '...pppppppppp...', '.....pppppp.....', '.......kk.......', '.......kk.......', '.......kk.......'],
   cookedMeat: ['................', '..........ww....', '.........wwww...', '........wwww....', '.....kkkkww.....', '....kmkkmk......', '...kkkmkkkkk....', '...kmkkkkmkk....', '...kkkkmkkkk....', '....kkkkkk......'],
@@ -674,6 +678,9 @@ export class PlayInventory {
     } else if (def?.water) {
       // Squirt - the gun itself is never used up (WaterGun.js).
       return !!s.water?.squirt()
+    } else if (def?.bubble) {
+      // Blow a bubble - the gun itself is never used up (BubbleGun.js).
+      return !!s.bubbles?.blow()
     } else if (def?.petTreat) {
       if (!s.pet?.tame()) return false
     } else if (def?.snowball) {
@@ -918,6 +925,7 @@ export class PlayInventory {
     if (item.rocket) return t('invTipRocket')
     if (item.water) return t('invTipWaterGun', { n: WATER_TANK })
     if (item.shrink) return t('invTipShrinkRay', { s: SHRINK_S })
+    if (item.bubble) return t('invTipBubbleGun', { s: BUBBLE_FLOAT_S })
     if (item.petTreat) return t('invTipBrainSnack')
     if (item.wing) return t('invTipWingsuit', { n: WING_OPEN_H })
     if (item.cure) return t('invTipTheCure')

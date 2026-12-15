@@ -43,6 +43,8 @@ export const RECIPES = [
   // Flashbang (Flashbang.js): a glass bulb, a stone can, glowing goo.
   // Wind-Up Toy (WindUpToy.js, 2026-12-07): a stone robot, a wooden key, goo oil. Also sold in the Shop.
   { id: 'windUpToy', kind: 'item', n: 1, needs: [{ group: 'stone', n: 2 }, { group: 'planks', n: 1 }, { item: 'zombieGoo', n: 1 }] },
+  // Bubble Gun (BubbleGun.js, 2026-12-15): a glass bubble wand, goo soap, a wooden grip. Also sold in the Shop.
+  { id: 'bubbleGun', kind: 'item', n: 1, needs: [{ block: 'glass', n: 1 }, { item: 'zombieGoo', n: 2 }, { group: 'planks', n: 1 }] },
   // Splint (SprainedAnkle.js, 2026-12-07): sticks (planks) and cloth (Plant Fiber). Also sold in the Shop.
   { id: 'splint', kind: 'item', n: 1, needs: [{ group: 'planks', n: 1 }, { item: 'plantFiber', n: 2 }] },
   { id: 'flashbang', kind: 'item', n: 2, needs: [{ block: 'glass', n: 1 }, { group: 'stone', n: 2 }, { item: 'zombieGoo', n: 1 }] },

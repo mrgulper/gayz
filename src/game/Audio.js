@@ -124,6 +124,10 @@ const SPECIAL_SOUNDS = {
   // Water Gun squirt (WaterGun.js), Pinball (MiniPinball.js), Simon Says
   // and Musical Chairs (PartySimon.js, PartyChairs.js), 2026-11-06.
   squirt: { noise: [0.1, 2600, 5200, 0.07] },
+  // Bubble Gun (BubbleGun.js): a soft blow, a rising wobble.
+  // Mirror Maze (ParkMirrorMaze.js): a face in the mirror - a low wobbly moan.
+  mirrorGhost: { notes: [[150, 0, 0.7, 'sawtooth', 0.05, 110], [225, 0.05, 0.6, 'sine', 0.06, 160]] },
+  bubbleBlow: { noise: [0.16, 700, 1800, 0.05], notes: [[420, 0, 0.22, 'sine', 0.07, 840], [630, 0.05, 0.18, 'sine', 0.04, 1100]] },
   flipper: { notes: [[220, 0, 0.05, 'square', 0.12, 140]] },
   bumper: { notes: [[880, 0, 0.08, 'square', 0.12, 1320]] },
   tune: { notes: [[523, 0, 0.18, 'triangle', 0.14], [659, 0.2, 0.18, 'triangle', 0.14], [784, 0.4, 0.18, 'triangle', 0.14], [659, 0.6, 0.18, 'triangle', 0.14]] },

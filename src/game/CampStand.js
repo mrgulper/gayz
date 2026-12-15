@@ -41,6 +41,7 @@ export const FAIR = {
   flashbang: 12,
   flareGun: 22,
   windUpToy: 10,
+  bubbleGun: 16,
   splint: 6,
   fireRounds: 16,
   ammobox: 12,

@@ -1681,6 +1681,81 @@ test('the Vault Heist, the Theme Park, the Time Machine and Werewolf Night', asy
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
+// 2026-12-15: the Theme Park's Mirror Maze (ParkMirrorMaze.js) - twenty-first idea list #8.
+test('Mirror Maze: a daily maze behind the park, mirror zombies, the golden chest pays once a day', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.removeItem('gayz-play-saved-run')
+    localStorage.removeItem('gayz-mirror-maze-v1')
+    g.settings.selectedGameMode = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const bm = s.bm
+    const tm = bm.tryMode
+    const out = {}
+    const P = { x: 4300, y: 150, z: 4300 }
+    for (let x = -18; x <= 18; x++) for (let z = -18; z <= 34; z++) bm.placeBlock(P.x + x, P.y - 1, P.z + z, 'stone')
+    const K = s.park
+    const M = K.maze
+    const L = M.lib
+    // Every room joins up, one way through; same day = same maze.
+    const a = L.makeMaze(1234)
+    out.allRooms = a.dist.size === L.ROOMS * L.ROOMS
+    out.sameDay = [...L.makeMaze(1234).open].join() === [...a.open].join()
+    out.newDay = M.seed(100) !== M.seed(101)
+    K.build(P.x, P.y, P.z)
+    // Walls behind the back fence, a door in line with a gap in the fence.
+    out.walls = bm.getBlockAt(P.x - 8, P.y, P.z + 15) === 'quartz' && bm.getBlockAt(P.x - 8, P.y + 2, P.z + 15) === 'quartz'
+    out.door = !bm.getBlockAt(P.x - 1, P.y, P.z + 15) && !bm.getBlockAt(P.x, P.y, P.z + 15)
+    out.fenceGap = !bm.getBlockAt(P.x - 1, P.y, P.z + 14) && !bm.getBlockAt(P.x, P.y, P.z + 14) && bm.getBlockAt(P.x - 4, P.y, P.z + 14) === 'oakfence'
+    out.mirrors = M.faceCount > 60 && !!M._mirror && M._ghosts.length === L.GHOSTS
+    // By the door: the prompt. Step in: the timer starts and mirror zombies come.
+    out.prompt = M.nearDoor({ x: -0.5, y: 0, z: 13 })
+    const before = s.zombies.length
+    tm.pos.set(P.x, P.y, P.z + 15.6)
+    M.update(0.1, s.bodyPos())
+    out.started = !!M.run && s.zombies.length === before + L.MAZE_ZOMBIES && s.zombies.filter((z) => z.mirror).length === L.MAZE_ZOMBIES
+    out.pill = !!document.querySelector('#play-pills')?.textContent.trim()
+    // Out and back in: no more zombies.
+    tm.pos.set(P.x, P.y, P.z + 12)
+    M.update(0.1, s.bodyPos())
+    out.stopped = !M.run
+    tm.pos.set(P.x, P.y, P.z + 15.6)
+    M.update(0.1, s.bodyPos())
+    out.noMore = s.zombies.filter((z) => z.mirror).length === L.MAZE_ZOMBIES
+    // The golden chest: coins the first time today, back out by the door.
+    const end = M._roomMid(...M.maze.end)
+    let coins = s.coins
+    tm.pos.set(K.park.x + end.x, P.y, K.park.z + end.z)
+    M.update(0.1, s.bodyPos())
+    out.done = M.finished === 1 && !M.run && s.coins === coins + L.DAY_COINS && tm.pos.z < P.z + 14.5
+    const saved = JSON.parse(localStorage.getItem(L.SAVE_KEY) || '{}')
+    out.saved = saved.day === L.dayNumber() && saved.best > 0
+    coins = s.coins
+    tm.pos.set(P.x, P.y, P.z + 15.6)
+    M.update(0.1, s.bodyPos())
+    tm.pos.set(K.park.x + end.x, P.y, K.park.z + end.z)
+    M.update(0.1, s.bodyPos())
+    out.oncePaid = M.finished === 2 && s.coins === coins
+    // A face in a mirror shows when you walk close.
+    const gh = M._ghosts[0]
+    const near = { x: K.park.x + gh.x + gh.nx * 0.6, y: P.y, z: K.park.z + gh.z + gh.nz * 0.6 }
+    for (let i = 0; i < 6; i++) M.update(0.1, near)
+    out.ghost = M._ghosts.some((h) => h.mesh.material.opacity > 0.3)
+    // Cleared with the park: the blocks go back.
+    K.clear()
+    out.gone = !bm.getBlockAt(P.x - 8, P.y, P.z + 15) && !M.maze && !M.run
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  expect(r, JSON.stringify(r)).toEqual({ allRooms: true, sameDay: true, newDay: true, walls: true, door: true, fenceGap: true, mirrors: true, prompt: true, started: true, pill: true, stopped: true, noMore: true, done: true, saved: true, oncePaid: true, ghost: true, gone: true })
+})
+
 test('the camp Plaza (newspaper, lost and found), the Pet Zombie and the Water Gun', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
