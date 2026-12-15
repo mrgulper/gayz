@@ -2031,6 +2031,8 @@ test('Zombie Book: meeting a new kind of zombie pays once and fills its page', a
   const r = await page.evaluate(async () => {
     const g = window.__game
     localStorage.removeItem('gayz-zombie-book')
+    // A veteran player: a new player's quiet first 5 minutes (_calmStart) hold these.
+    g.careerStats.totalKills = Math.max(g.careerStats.totalKills || 0, 500)
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     localStorage.removeItem('gayz-play-saved-run')
     g.settings.selectedGameMode = 'classic'

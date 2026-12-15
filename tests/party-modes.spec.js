@@ -2368,6 +2368,8 @@ test('Bungee Jump, the Jet Ski, the Zombie Diner and zombies that learn', async 
   const r = await page.evaluate(async () => {
     const g = window.__game
     const out = {}
+    // A veteran player: a new player's quiet first 5 minutes (_calmStart) hold these.
+    g.careerStats.totalKills = Math.max(g.careerStats.totalKills || 0, 500)
     localStorage.removeItem('gayz-play-saved-run')
     g.settings.selectedGameMode = 'classic'
     await g._enterBuildMode({ map: 'map3', play: true })
