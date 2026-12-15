@@ -28,6 +28,7 @@ import { SpinRing, RING_MODES } from './SpinRing.js'
 // Lobby modes with waves (LobbyRules LOBBY_RING_MODES), as game modes.
 const LOBBY_RING_GAME_MODES = ['classic', 'shrinkingZone', 'towerDefense']
 import { RingLoot } from './RingLoot.js'
+import { ZombieLoot } from './ZombieLoot.js'
 import { rewardMult } from './LobbyRules.js'
 import { addWarPoints, zombiePts } from './ClanWar.js'
 import { RingEditor } from './RingEditor.js'
@@ -413,9 +414,13 @@ export const GRAVITY = 30
 export const JUMP = 8.8
 export const CLIMB = 3
 const BEST_KEY = 'buildmode-play-best'
+// Calm start (_calmStart): who counts as new, and for how long.
+export const NEW_PLAYER_KILLS = 100
+export const CALM_START_S = 180
 
+// Wave 1 is a little smaller (7, not 9) so a new player can learn first.
 export function waveSize(wave) {
-  return 6 + wave * 3
+  return wave <= 1 ? 7 : 6 + wave * 3
 }
 
 // How many zombies may be out at once in a wave.
@@ -430,7 +435,11 @@ export function zombieSpeed(wave, escalation = false) {
 export function zombieHealth(wave, escalation = false) {
   return 100 + (wave - 1) * (escalation ? 20 : 12)
 }
+// The first two waves bite softer (first-5-minutes batch, 2026-12-15: a
+// brand-new player standing still died in about 45 seconds on wave 1).
 export function zombieDamage(wave) {
+  if (wave <= 1) return 6
+  if (wave === 2) return 8
   return 9 + wave
 }
 
@@ -587,6 +596,10 @@ export class BuildSurvival {
     // the ring editor (RingEditor.js) swaps items in and out.
     this.ringLoot?.clear()
     this.ringLoot = this.ring ? new RingLoot(this) : null
+    // Everything else: about 1 in 4 zombies drops coins, a gem or a
+    // power-up (ZombieLoot.js, the first-5-minutes batch).
+    this.zloot?.clear()
+    this.zloot = this.ring ? null : new ZombieLoot(this)
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1103,6 +1116,8 @@ export class BuildSurvival {
     this.ring = null
     this.ringLoot?.clear()
     this.ringLoot = null
+    this.zloot?.clear()
+    this.zloot = null
     this.ringTutorial?.end()
     this.ringTutorial = null
     this.couch?.dispose()
@@ -1622,7 +1637,7 @@ export class BuildSurvival {
 
   _damageMult() {
     // x a Strength Totem's boost (BuildSpecials.js).
-    return (1 + 0.25 * (this.upgrades?.damage || 0)) * (this.cfg?.damageMult ?? 1) * this.bm.specials.damageMult() * (this.perks?.damageMult() ?? 1)
+    return (1 + 0.25 * (this.upgrades?.damage || 0)) * (this.cfg?.damageMult ?? 1) * this.bm.specials.damageMult() * (this.perks?.damageMult() ?? 1) * (this.zloot?.damageMult() ?? 1)
   }
 
   // Coins come in through here, so Loot Rush doubles them all (and so
@@ -1942,9 +1957,19 @@ export class BuildSurvival {
   // shine: a Golden or Diamond one pays ZOMBIE_SHINES coins times that.
   // A zombie I took down wore a hat or cape I haven't unlocked yet: say
   // which, and how to get it (once each per game).
+  // Calm start (first-5-minutes batch, 2026-12-15): a new player's first
+  // CALM_START_S seconds of a game skip the extras that crowded the first
+  // minute - the Diner opening, "a zombie wore a locked hat" and bleeding
+  // - so the shooting and the loot come first.
+  _calmStart() {
+    if (!this.fromMenu || this.net) return false
+    const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
+    return kills < NEW_PLAYER_KILLS && (performance.now() - (this._startedAt || 0)) / 1000 < CALM_START_S
+  }
+
   _wornByZombie(z) {
     const career = this.bm.game?.careerStats
-    if (!career || !this.fromMenu) return
+    if (!career || !this.fromMenu || this._calmStart()) return
     const seen = this._wornSeen || (this._wornSeen = new Set())
     for (const id of [z.capeKind, z.hatKind]) {
       if (!COSMETICS[id] || seen.has(id) || isUnlocked(id, career)) continue
@@ -2531,6 +2556,8 @@ export class BuildSurvival {
     if (this.leaders?.battling) return
     // Protected by an Infection Cleanser; less behind sandbags (BuildSpecials.js).
     if (this.bm.specials.shielded()) return
+    // A Shield power-up from a zombie's drop (ZombieLoot.js).
+    if (this.zloot?.shielded()) return
     amount *= this.bm.specials.hurtMult()
     // A Tank's tough skin and Ground Stomp guard (CoopClasses.js).
     amount *= this.coop?.hurtMult() ?? 1
@@ -2558,7 +2585,7 @@ export class BuildSurvival {
     this.health = Math.max(0, this.health - (amount - soaked))
     this.pace?.onHurt(amount - soaked)
     // A hard hit can start you bleeding (BloodTrail.js).
-    if (this.health > 0) this.trail?.onHurt(amount - soaked)
+    if (this.health > 0 && !this._calmStart()) this.trail?.onHurt(amount - soaked)
     audioEngine.playPlayerHurt?.()
     // Settings > Graphics > Blood: red drops just in front of you.
     if (amount - soaked > 0) {
@@ -2615,10 +2642,13 @@ export class BuildSurvival {
       difficulty: this.cfg.difficulty || 'normal',
       seconds: (performance.now() - this._startedAt) / 1000,
       coins: this._coinsEarned,
+      // Gems from zombie drops (ZombieLoot.js) - paid once, then reset.
+      gems: this.zloot?.gems || 0,
       bonusXp: this._bonusXp || 0,
       rewardMult: this.rewardMult ?? 1,
     }
     const got = this._report('end', data)
+    if (this.zloot) this.zloot.gems = 0
     // The homepage's game recap card (SessionRecap.js).
     if (this.fromMenu) this.bm.game?.sessionRecap?.add(data, got)
     return got
@@ -2721,8 +2751,13 @@ export class BuildSurvival {
       journal.died(at.x, at.z)
     }
     this.onboard?.onDeath()
+    this.zloot?.onDeath()
     const career = this.bm.game?.careerStats
     const careerBefore = career ? { ...career } : null
+    // What this game hands over to keep (first-5-minutes batch): its coins
+    // and the gems picked up from zombie drops (ZombieLoot.js).
+    const keptCoins = this._coinsEarned || 0
+    const keptGems = this.zloot?.gems || 0
     const reward = this._endRun(won)
     // A camp raid is over either way: the friend hears how it went.
     this.raid?.ended(won)
@@ -2765,7 +2800,8 @@ export class BuildSurvival {
     }
     // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
     // ...nor in a camp raid (CampRaid.js).
-    set('build-play-over-best', [this.training || this.raid ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+    const kept = reward && this.fromMenu && !this.training && !this.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
+    set('build-play-over-best', [kept, this.training || this.raid ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
     // Dying: the run goes on from a fresh spawn or you leave, so say that
     // A silly line about who got you (DeathJokes.js) - a zombie that bit
     // you in the last few seconds, or a "nobody did it" one.
@@ -2775,7 +2811,10 @@ export class BuildSurvival {
     // A camp raid that ran out of time isn't a death: no joke, no grudge.
     const timeUp = !won && this.raid && this.raid.left <= 0
     const grudge = won || timeUp ? '' : this.nemesis?.onDeath(bitBy) || ''
-    const joke = won || timeUp ? '' : [deathJoke(biter), grudge].filter(Boolean).join(' ')
+    // A new player's first few games (under 5 finished) skip the silly
+    // joke (a shorter card); a new Nemesis is still named.
+    const newbie = this.fromMenu && (Number(career?.totalRuns) || 0) < 5
+    const joke = won || timeUp ? '' : [newbie ? '' : deathJoke(biter), grudge].filter(Boolean).join(' ')
     set('build-play-over-joke', joke)
     this._lastBiter = null
     // What got you + how to beat it (DeathTips.js).
@@ -2973,6 +3012,7 @@ export class BuildSurvival {
     if (net) net.update(Math.min(dt, 0.25))
     if (!net && (this.dead || this.bm.menuOpen)) return
     this.ringLoot?.update(Math.min(dt, 0.1))
+    this.zloot?.update(Math.min(dt, 0.1))
     // Nothing happens until a weapon has been picked.
     if (this._picking && !net) return
     dt = Math.min(dt, 1 / 20)

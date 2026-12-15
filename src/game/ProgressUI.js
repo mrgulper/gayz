@@ -182,6 +182,12 @@ export function _onPlayEvent(game, type, data) {
   if (game.settings.mutators[_weeklyFeaturedMutatorKey()]) coins += WEEKLY_FEATURED_MUTATOR_BONUS_COINS
   game.coins += coins
   game._playStats?.countCoins?.('bankIn', 'games', coins)
+  // Gems picked up from zombie drops (ZombieLoot.js), kept even when you die.
+  const lootGems = Math.max(0, Math.min(50, Math.floor(Number(data.gems) || 0)))
+  if (lootGems > 0) {
+    game.gems += lootGems
+    saveShopProgress(game)
+  }
   game.careerStats.lifetimePointsEarned = (game.careerStats.lifetimePointsEarned || 0) + points
   if (data.died) game.achievements.unlock('first_death')
   if (data.kills >= 100) game.achievements.unlock('centurion')

@@ -20,6 +20,7 @@ import { getWorldGoal, worldGoalForWeek, loadWorldGoalPending, myWorldGoalPart, 
 import { cosmeticName } from './Cosmetics.js'
 import { EMOTES } from './Emotes.js'
 import { maybeInviteToTraining } from './TrainingEntry.js'
+import { currentTier } from './HomeUnlocks.js'
 import { storyCardHtml, outbreakCardHtml, loadWorldNews, openWorldNews, claimOutbreakCoins, bindWorldNews } from './WorldNewsUI.js'
 import { MAPWEEK_GEMS, isMyMapWeek, mapWeekPrizeClaimed, claimMapWeekPrize } from './CreatorRewards.js'
 
@@ -209,13 +210,20 @@ export function renderHomeExtras(game) {
   if (!left || !right) return
   const panel = game.settings.homeExtrasLayout === 'panel'
   document.documentElement.classList.toggle('home-extras-panel', panel)
+  // First-5-minutes batch (2026-12-15): before a brand-new player's first
+  // finished game (unlock ladder tier 0, HomeUnlocks.js) only the birthday
+  // card shows - World Goal, Map of the Week, Weekly Story and World
+  // Outbreak wait, so Play stands out.
+  const fresh = currentTier(game) === 0
+  const LEFT = fresh ? LEFT_CARDS.filter((id) => id === 'birthday') : LEFT_CARDS
+  const RIGHT = fresh ? [] : RIGHT_CARDS
   if (panel) {
     left.innerHTML = ''
     right.innerHTML = `<button type="button" class="home-x-card home-x-today" id="home-today-btn"><svg class="home-x-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> ${_escapeHtml(t('homeExtrasToday'))}</button>`
-    if (list) list.innerHTML = [...LEFT_CARDS, ...RIGHT_CARDS].map((id) => cardHtml(game, id)).join('')
+    if (list) list.innerHTML = [...LEFT, ...RIGHT].map((id) => cardHtml(game, id)).join('')
   } else {
-    left.innerHTML = LEFT_CARDS.map((id) => cardHtml(game, id)).join('')
-    right.innerHTML = RIGHT_CARDS.map((id) => cardHtml(game, id)).join('')
+    left.innerHTML = LEFT.map((id) => cardHtml(game, id)).join('')
+    right.innerHTML = RIGHT.map((id) => cardHtml(game, id)).join('')
     if (list) list.innerHTML = ''
   }
   left.classList.remove('pending')

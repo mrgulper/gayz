@@ -75,7 +75,8 @@ export class ZombieDiner {
     if (!this.allowed) return
     if (!this.at) {
       this.wait -= dt
-      if (this.wait > 0 || s.dead) return
+      // A new player's calm first minutes (BuildSurvival._calmStart).
+      if (this.wait > 0 || s.dead || s._calmStart?.()) return
       this.wait = TRY_EVERY
       this._open()
       return

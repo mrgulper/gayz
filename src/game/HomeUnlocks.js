@@ -57,6 +57,8 @@ export function refreshHomeUnlocks(game, { announce = false } = {}) {
   if (tier === null && _ladderOn()) _setLadderOff()
   game._homeTier = tier
   _apply(tier)
+  // The sign-in warning waits for the first finished game (CloudSaveUI.js).
+  if (before !== tier) game._renderSignInFooters?.()
   if (!announce || before === null) return
   const from = before
   const to = tier === null ? 5 : tier
