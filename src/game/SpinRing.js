@@ -25,6 +25,9 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import * as RingItemsLib from './RingItems.js'
+import * as RingSalvageLib from './RingSalvage.js'
+import * as RingSetsLib from './RingSets.js'
+import { activeSets, withSet } from './RingSets.js'
 import { RING_SLOTS, ringSlots, ICONS, parseKey, itemStats, makeItemMesh, rarityBand, rarityColor, rarityNameKey, loadLoadout } from './RingItems.js'
 
 export { RING_SLOTS }
@@ -87,6 +90,10 @@ export class SpinRing {
     for (const it of this.items || []) this._disposeMesh(it.mesh)
     this.keys = Array.from({ length: ringSlots() }, (_, i) => (parseKey(keys?.[i]) ? keys[i] : ''))
     this.items = []
+    // Ring Item Sets (RingSets.js): 3 of one item = its set bonus.
+    const sets = activeSets(this.keys)
+    const had = this.sets || null
+    this.sets = sets
     this.keys.forEach((key, slot) => {
       const p = parseKey(key)
       if (!p) return
@@ -95,9 +102,15 @@ export class SpinRing {
       band.position.y = -0.2 * this.B
       mesh.add(band)
       this.group.add(mesh)
-      this.items.push({ key, id: p.id, rarity: p.rarity, def: itemStats(p.id, p.rarity), slot, mesh, cd: 0, pop: 1, r: this.radius, flying: false, bitAt: new Map(), wx: 0, wy: 0, wz: 0 })
+      this.items.push({ key, id: p.id, rarity: p.rarity, def: sets.includes(p.id) ? withSet(itemStats(p.id, p.rarity)) : itemStats(p.id, p.rarity), slot, mesh, cd: 0, pop: 1, r: this.radius, flying: false, bitAt: new Map(), wx: 0, wy: 0, wz: 0 })
     })
     this._buildBar()
+    // A set that just came together: say so (not on the first ring).
+    const fresh = had ? sets.filter((id) => !had.includes(id)) : []
+    if (fresh.length) {
+      this.s._message?.(t('ringSetOn', { name: fresh.map((id) => t(RingSetsLib.SETS[id].nameKey)).join(', ') }), 2.5)
+      try { audioEngine.playUi?.('unbox') } catch { /* no audio */ }
+    }
   }
 
   // Which way the ring is being pushed: 1 spread, -1 pulled in, 0 normal.
@@ -370,6 +383,10 @@ export class SpinRing {
         slot.innerHTML = ICONS[it.id] || ''
         slot.style.borderColor = rarityColor(it.rarity)
         slot.title = `${itemLabel(it.key)} - ${t(it.def.aboutKey)}`
+        if (it.def.set) {
+          slot.classList.add('ring-set')
+          slot.title += ` · ${t('ringSetTag', { name: t(RingSetsLib.SETS[it.id].nameKey) })}`
+        }
         slot.setAttribute('aria-label', slot.title)
       } else slot.classList.add('ring-slot-empty')
       const cd = document.createElement('span')
@@ -426,3 +443,5 @@ export class SpinRing {
 
 // The item rules, reachable from a running game (automated checks).
 SpinRing.lib = RingItemsLib
+SpinRing.salvage = RingSalvageLib
+SpinRing.sets = RingSetsLib

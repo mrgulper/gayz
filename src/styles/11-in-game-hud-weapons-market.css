@@ -2422,6 +2422,27 @@ body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 34px; height: 34
 .ring-ed-merge button, .ring-ed-shop { padding: 6px 14px; min-width: 0; font: inherit; font-size: 13px; font-weight: 700; border-radius: 999px; }
 .ring-ed-merge-note { font-size: 12px; opacity: 0.75; text-align: center; }
 .ring-ed-shop { align-self: center; margin-top: 10px; }
+/* 2026-12-15: the Ring Bag keeps one size on both pages (ring + Salvage
+   Bench); each page scrolls inside it. Ring Item Sets glow gold. */
+#play-ring-editor .build-share-box { height: min(720px, calc(100dvh - 32px)); }
+.ring-ed-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.ring-ed-page[hidden] { display: none; }
+.ring-ed-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ring-ed-sets { margin: 8px 0 0; font-size: 12px; text-align: center; opacity: 0.75; }
+.ring-ed-sets.on { opacity: 1; color: #ffd75e; font-weight: 700; }
+.ring-ed-set-line { font-size: 12px; opacity: 0.7; }
+.ring-ed-set-line.on { opacity: 1; color: #ffd75e; }
+#play-ring-bar .ring-slot.ring-set { box-shadow: 0 0 0 2px #ffd75e, 0 0 8px rgba(255, 215, 94, 0.7); }
+.ring-bench-parts { margin: 0 0 6px; text-align: center; font-size: 15px; font-weight: 700; color: #ffd75e; }
+.ring-bench-break-title, .ring-bench-build-title { margin: 6px 0; font-size: 15px; }
+.ring-bench-extras { min-height: 62px; max-height: 24dvh; flex: none; }
+.ring-bench-ids { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.ring-bench-ids .ring-ed-item { border-radius: 8px; }
+.ring-bench-rarities { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.ring-bench-rarity { padding: 5px 12px; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; border: 2px solid; }
+.ring-bench-rarity.picked { outline: 2px solid #fff; outline-offset: 2px; }
+.ring-bench-build button:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 420px) { .ring-bench-ids { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
 /* The Shop's Ring tab: item picker, amount picker, one row per rarity. */
 .ring-shop-note, .ring-shop-about { margin: 0; font-size: 13px; text-align: center; opacity: 0.85; }
 .ring-shop-got { color: #ffd75e; font-weight: 700; }

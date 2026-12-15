@@ -69,6 +69,8 @@ const ADDITIVE_KEYS = new Set([
   'gayz-narrative-stats',
   // The spin ring's item bag (RingItems.js): { "id:rarity": count }.
   'gayz-ring-bag',
+  // Salvage Bench Parts (RingSalvage.js): { n }.
+  'gayz-ring-parts',
   // Nemeses beaten (NemesisZombie.js): { beaten, best } - `best` is a record.
   'gayz-nemesis-log',
 ])

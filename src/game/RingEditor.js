@@ -14,12 +14,20 @@
 // Batch 3: with 5 or more of the shown item in the bag, Merge turns 5 into
 // 1 of the next rarity (always works); Merge All does every 5 at once. The
 // Shop button opens the Shop's Ring tab (items, Mystery Box, more slots).
+//
+// 2026-12-15: Ring Item Sets (RingSets.js) - a line under the slots names
+// every set in the ring; a set item's info shows its bonus. Salvage Bench
+// (RingSalvage.js) - the "Salvage Bench" button swaps the box to its own
+// page (same box, same size): break extras into Parts, build a picked item.
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { ICONS, parseKey, itemStats, owned, ownedList, loadBag, saveLoadout, fitLoadout, rarityColor, rarityNameKey, mergesAvailable, mergeItem, nextRarity, MERGE_N, MAX_SLOTS } from './RingItems.js'
 import { itemLabel } from './SpinRing.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { ringCode, readRingCode, copyText } from './ShareCodes.js'
+import { SETS, SET_N, activeSets, withSet } from './RingSets.js'
+import { loadParts, partsFor, buildCost, extrasOf, extrasList, salvage, buildItem, BUILD_RARITIES } from './RingSalvage.js'
+import { ITEM_IDS } from './RingItems.js'
 
 // Numbers shown for an item, as i18n keys with their value.
 function statLines(st) {
@@ -43,6 +51,11 @@ export class RingEditor {
     this.isOpen = false
     this.pick = 0
     this.shown = ''
+    // 'ring' or 'bench' (the Salvage Bench page).
+    this.view = 'ring'
+    this.benchKey = ''
+    this.buildId = ITEM_IDS[0]
+    this.buildRarity = 'common'
   }
 
   get bm() {
@@ -66,6 +79,7 @@ export class RingEditor {
     const empty = s.ring.keys.indexOf('')
     this.pick = empty >= 0 ? empty : 0
     this.shown = s.ring.keys[this.pick] || ''
+    this.view = 'ring'
     this.el.style.display = 'flex'
     this.render()
     s.ringTutorial?.did('bag')
@@ -104,12 +118,17 @@ export class RingEditor {
         <button type="button" class="panel-close-btn" data-ring="close">&times;</button>
         <h2 id="ring-ed-title"></h2>
         <p class="ring-ed-hint"></p>
+        <div class="ring-ed-page ring-ed-page-ring">
         <div class="ring-ed-slots"></div>
+        <p class="ring-ed-sets"></p>
         <div class="ring-ed-info"></div>
         <div class="ring-ed-merge"></div>
         <h3 class="ring-ed-bag-title"></h3>
         <div class="ring-ed-bag"></div>
-        <button type="button" class="ring-ed-shop" data-ring="shop"></button>
+        <div class="ring-ed-btns">
+          <button type="button" class="ring-ed-shop" data-ring="shop"></button>
+          <button type="button" class="ring-ed-shop ring-ed-bench-btn" data-ring="bench"></button>
+        </div>
         <div class="share-code-box ring-ed-share">
           <h3 class="ring-ed-share-title"></h3>
           <div class="share-code-row">
@@ -118,6 +137,18 @@ export class RingEditor {
             <button type="button" class="mini-action-btn" data-ring="code-copy"></button>
           </div>
           <p class="share-code-status" aria-live="polite"></p>
+        </div>
+        </div>
+        <div class="ring-ed-page ring-ed-page-bench" hidden>
+          <p class="ring-bench-parts"></p>
+          <h3 class="ring-bench-break-title"></h3>
+          <div class="ring-ed-bag ring-bench-extras"></div>
+          <div class="ring-ed-merge ring-bench-break"></div>
+          <h3 class="ring-bench-build-title"></h3>
+          <div class="ring-bench-ids"></div>
+          <div class="ring-bench-rarities"></div>
+          <div class="ring-ed-merge ring-bench-build"></div>
+          <button type="button" class="ring-ed-shop" data-ring="back"></button>
         </div>
       </div>`
       document.body.appendChild(this.el)
@@ -132,6 +163,13 @@ export class RingEditor {
       else if (act === 'bag') this.putIn(btn.dataset.key)
       else if (act === 'out') this.takeOut()
       else if (act === 'merge') this.merge(btn.dataset.all === '1' ? Infinity : 1)
+      else if (act === 'bench') this.showView('bench')
+      else if (act === 'back') this.showView('ring')
+      else if (act === 'extra') this.pickExtra(btn.dataset.key)
+      else if (act === 'break') this.breakItem(btn.dataset.all === '1' ? Infinity : 1)
+      else if (act === 'build-id') this.pickBuild(btn.dataset.id, this.buildRarity)
+      else if (act === 'build-rarity') this.pickBuild(this.buildId, btn.dataset.r)
+      else if (act === 'build') this.build()
       else if (act === 'code-copy') this.copyCode()
       else if (act === 'code-use') this.useCode()
       else if (act === 'shop') {
@@ -208,6 +246,144 @@ export class RingEditor {
     this.render()
   }
 
+  // --- Salvage Bench (RingSalvage.js) ---
+
+  showView(view) {
+    this.view = view === 'bench' ? 'bench' : 'ring'
+    try { audioEngine.playUi?.('tab') } catch { /* no audio */ }
+    this.render()
+  }
+
+  pickExtra(key) {
+    this.benchKey = key
+    this.render()
+  }
+
+  breakItem(n) {
+    const res = salvage(this.benchKey, n, this.s.ring.keys)
+    if (!res.broke) return
+    this.s._message(t('ringBenchBroke', { n: res.broke, name: itemLabel(this.benchKey), parts: res.parts }), 2.5)
+    try { audioEngine.playUi?.('confirm') } catch { /* no audio */ }
+    this.render()
+  }
+
+  pickBuild(id, rarity) {
+    if (ITEM_IDS.includes(id)) this.buildId = id
+    if (BUILD_RARITIES.includes(rarity)) this.buildRarity = rarity
+    try { audioEngine.playUi?.('tab') } catch { /* no audio */ }
+    this.render()
+  }
+
+  build() {
+    const key = buildItem(this.buildId, this.buildRarity)
+    if (!key) return
+    this.s._message(t('ringBenchBuilt', { name: itemLabel(key) }), 2.5)
+    try { audioEngine.playUi?.('unbox') } catch { /* no audio */ }
+    this.render()
+  }
+
+  _renderBench(q) {
+    const ring = this.s.ring
+    const bag = loadBag()
+    const parts = loadParts()
+    q('#ring-ed-title').textContent = t('ringBenchTitle')
+    q('.ring-ed-hint').textContent = t('ringBenchHint')
+    q('.ring-bench-parts').textContent = t('ringBenchParts', { n: parts.toLocaleString() })
+    q('.ring-bench-break-title').textContent = t('ringBenchBreakTitle')
+    q('.ring-bench-build-title').textContent = t('ringBenchBuildTitle')
+    q('[data-ring="back"]').textContent = t('ringBenchBack')
+    // Break: every item with extras.
+    const list = extrasList(ring.keys, bag)
+    if (!list.includes(this.benchKey)) this.benchKey = list[0] || ''
+    const grid = q('.ring-bench-extras')
+    grid.textContent = ''
+    for (const key of list) {
+      const p = parseKey(key)
+      const n = extrasOf(key, ring.keys, bag)
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'ring-ed-item' + (key === this.benchKey ? ' shown' : '')
+      b.dataset.ring = 'extra'
+      b.dataset.key = key
+      b.style.borderColor = rarityColor(p.rarity)
+      b.innerHTML = ICONS[p.id] || ''
+      const c = document.createElement('span')
+      c.className = 'ring-ed-count'
+      c.textContent = `×${n}`
+      b.appendChild(c)
+      b.title = itemLabel(key)
+      b.setAttribute('aria-label', `${itemLabel(key)}, ${t('ringBenchExtras', { n })}`)
+      grid.appendChild(b)
+    }
+    const brk = q('.ring-bench-break')
+    brk.textContent = ''
+    if (!this.benchKey) {
+      const note = document.createElement('span')
+      note.className = 'ring-ed-merge-note'
+      note.textContent = t('ringBenchNoExtras')
+      brk.appendChild(note)
+    } else {
+      const each = partsFor(this.benchKey)
+      const n = extrasOf(this.benchKey, ring.keys, bag)
+      const one = document.createElement('button')
+      one.type = 'button'
+      one.dataset.ring = 'break'
+      one.textContent = t('ringBenchBreakOne', { name: itemLabel(this.benchKey), parts: each })
+      brk.appendChild(one)
+      if (n > 1) {
+        const all = document.createElement('button')
+        all.type = 'button'
+        all.dataset.ring = 'break'
+        all.dataset.all = '1'
+        all.textContent = t('ringBenchBreakAll', { n, parts: n * each })
+        brk.appendChild(all)
+      }
+    }
+    // Build: pick an item and a rarity.
+    const ids = q('.ring-bench-ids')
+    ids.textContent = ''
+    for (const id of ITEM_IDS) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'ring-ed-item ring-bench-id' + (id === this.buildId ? ' shown' : '')
+      b.dataset.ring = 'build-id'
+      b.dataset.id = id
+      b.setAttribute('aria-pressed', id === this.buildId ? 'true' : 'false')
+      b.innerHTML = ICONS[id] || ''
+      b.title = t(itemStats(id, 'common').nameKey)
+      b.setAttribute('aria-label', b.title)
+      ids.appendChild(b)
+    }
+    const rars = q('.ring-bench-rarities')
+    rars.textContent = ''
+    for (const r of BUILD_RARITIES) {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'ring-bench-rarity' + (r === this.buildRarity ? ' picked' : '')
+      b.dataset.ring = 'build-rarity'
+      b.dataset.r = r
+      b.setAttribute('aria-pressed', r === this.buildRarity ? 'true' : 'false')
+      b.style.borderColor = rarityColor(r)
+      b.textContent = `${t(rarityNameKey(r))} · ${buildCost(r)}`
+      rars.appendChild(b)
+    }
+    const bld = q('.ring-bench-build')
+    bld.textContent = ''
+    const cost = buildCost(this.buildRarity)
+    const go = document.createElement('button')
+    go.type = 'button'
+    go.dataset.ring = 'build'
+    go.disabled = parts < cost
+    go.textContent = t('ringBenchBuild', { name: itemLabel(`${this.buildId}:${this.buildRarity}`), parts: cost })
+    bld.appendChild(go)
+    if (parts < cost) {
+      const note = document.createElement('span')
+      note.className = 'ring-ed-merge-note'
+      note.textContent = t('ringBenchNeed', { n: cost - parts })
+      bld.appendChild(note)
+    }
+  }
+
   // Share codes (ShareCodes.js): copy my ring, or use a friend's.
   _codeSay(key, params) {
     const el = this.el?.querySelector('.share-code-status')
@@ -256,6 +432,11 @@ export class RingEditor {
     if (!ring) return
     const bag = loadBag()
     const q = (sel) => this.el.querySelector(sel)
+    const bench = this.view === 'bench'
+    q('.ring-ed-page-ring').hidden = bench
+    q('.ring-ed-page-bench').hidden = !bench
+    q('.panel-close-btn').setAttribute('aria-label', t('ringEditorClose'))
+    if (bench) return this._renderBench(q)
     q('#ring-ed-title').textContent = t('ringEditorTitle')
     q('.ring-ed-hint').textContent = this.bm.touch?.enabled ? t('ringEditorHintTouch') : t('ringEditorHint', { key: keyLabel(getKeyFor('ringBag')) })
     q('.panel-close-btn').setAttribute('aria-label', t('ringEditorClose'))
@@ -290,12 +471,19 @@ export class RingEditor {
     out.disabled = !ring.keys[this.pick]
     out.textContent = t('ringEditorTakeOut')
     slots.appendChild(out)
+    // Ring Item Sets.
+    const sets = activeSets(ring.keys)
+    q('.ring-ed-sets').textContent = sets.length
+      ? t('ringSetsOn', { list: sets.map((id) => t(SETS[id].nameKey)).join(', ') })
+      : t('ringSetsHint', { n: SET_N })
+    q('.ring-ed-sets').classList.toggle('on', sets.length > 0)
     // What the last tapped item does.
     const info = q('.ring-ed-info')
     info.textContent = ''
     const sp = parseKey(this.shown)
     if (sp) {
-      const st = itemStats(sp.id, sp.rarity)
+      const inSet = activeSets(ring.keys).includes(sp.id)
+      const st = inSet ? withSet(itemStats(sp.id, sp.rarity)) : itemStats(sp.id, sp.rarity)
       const name = document.createElement('b')
       name.textContent = t(st.nameKey)
       const rar = document.createElement('span')
@@ -309,7 +497,10 @@ export class RingEditor {
       nums.textContent = statLines(st).join(' · ')
       const head = document.createElement('div')
       head.append(name, ' ', rar)
-      info.append(head, about, nums)
+      const set = document.createElement('span')
+      set.className = 'ring-ed-set-line' + (inSet ? ' on' : '')
+      set.textContent = `${t(inSet ? 'ringSetActive' : 'ringSetIdle', { name: t(SETS[sp.id].nameKey), n: SET_N })} ${t(SETS[sp.id].aboutKey)}`
+      info.append(head, about, nums, set)
     } else info.textContent = t('ringEditorPickInfo')
     // Merge (Batch 3).
     const merge = q('.ring-ed-merge')
@@ -342,6 +533,7 @@ export class RingEditor {
     const shop = q('.ring-ed-shop')
     shop.textContent = t('ringEditorShop', { n: ring.keys.length, max: MAX_SLOTS })
     shop.hidden = !this.s.shop
+    q('.ring-ed-bench-btn').textContent = t('ringBenchOpen', { n: loadParts().toLocaleString() })
     // The bag.
     q('.ring-ed-bag-title').textContent = t('ringEditorBag')
     const grid = q('.ring-ed-bag')
