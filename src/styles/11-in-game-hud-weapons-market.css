@@ -2447,6 +2447,10 @@ html.ui-theme-old .ring-shop-qty .play-shop-tab.active { color: #f6e7c4; backgro
 #nemesis-arrow { position: absolute; left: 0; top: 0; width: 46px; height: 46px; display: none; pointer-events: none; }
 #nemesis-arrow .nemesis-arrow-head { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ff3b3b; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
 #nemesis-arrow .nemesis-arrow-skull { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; text-shadow: 0 0 3px #000; }
+/* Zombie Thief (ZombieThief.js): a gold arrow to the thief carrying your item. */
+#thief-arrow { position: absolute; left: 0; top: 0; width: 46px; height: 46px; display: none; pointer-events: none; }
+#thief-arrow .thief-arrow-head { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ffd23f; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
+#thief-arrow .thief-arrow-bag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; text-shadow: 0 0 3px #000; }
 
 /* Shop > More Skins (2026-11-25, ShopMoreSkins.js): same cards as
    Inventory > Character, one small grid per set. Owned cards stay

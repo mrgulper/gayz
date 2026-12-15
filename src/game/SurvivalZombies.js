@@ -28,6 +28,7 @@ import { t } from './i18n.js'
 import { CRAWL_SPEED, poseCrawl } from './LegShots.js'
 import { HEARD_RUSH } from './LoudGuns.js'
 import { Z_WALK, zombieSand, zombieSandAt } from './Quicksand.js'
+import { RUN_SPEED as THIEF_RUN, FLEE_SPEED as THIEF_FLEE } from './ZombieThief.js'
 
 // Settings > Graphics > Blood: goo out of a hit zombie's middle.
 export function _bleedZombie(surv, z) {
@@ -140,6 +141,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (!sunOnly) surv._creditAssists(z, by || '')
   // My Nemesis: beaten by me, or it got away (NemesisZombie.js).
   if (z.nemesis) surv.nemesis?.onKilled(z, !by && !sunOnly && !p2Gear)
+  // A Zombie Thief drops what it stole (ZombieThief.js).
+  if (z.thief) surv.thief?.onKilled(z)
   // A Mimic Chest drops its loot (MimicChest.js).
   if (z.mimic) surv.mimic?.onKilled(z, !by && !sunOnly)
   if (!sunOnly) surv._killEffect(z)
@@ -578,6 +581,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     speed *= zb.speedMult || 1
   }
   if (zb.monster) speed *= zb.speedMult || 1
+  // A Zombie Thief runs in fast, and away with your item (ZombieThief.js).
+  if (zb.thief) speed *= zb.flee ? THIEF_FLEE : THIEF_RUN
   // Hidden pace tuning (PaceTuning.js).
   speed *= zb.paceMult || 1
   // The Camp Mayor's Slow / Tiny Zombies (CampMayor.js).
@@ -659,6 +664,11 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   let dx = tx - zb.x
   let dz = tz - zb.z
+  // Running away: straight off from you.
+  if (zb.flee) {
+    dx = zb.x - player.x
+    dz = zb.z - player.z
+  }
   const len = Math.hypot(dx, dz) || 1
   // The brain bends the way (flankers) and sets the pace (lungers).
   // ...and its kind's trick (a screamer stops to scream, a lurker creeps).
@@ -750,7 +760,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   zb.attackCd -= dt
   const px = player.x - zb.x
   const pz = player.z - zb.z
-  if (!player.idle && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
+  if (!player.idle && !zb.thief && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
     zb.attackCd = ATTACK_COOLDOWN
     const bite = zombieDamage(surv.wave) * surv.cfg.zombieDamageMult * (zb.boss ? BOSS_DAMAGE_MULT : 1) * (zb.damageMult || 1) * shrunkBite(zb)
     if (zb.skel) zb.attackAnim = zb.skel.play('attack', { once: true, fade: 0.08, timeScale: 1.4 })

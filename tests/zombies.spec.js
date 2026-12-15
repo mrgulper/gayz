@@ -3742,3 +3742,66 @@ test('Cold Nights: warmth meter, campfire, coat and hat, Hot Cocoa, Settings tog
   })
   for (const k of ['row', 'drops', 'clothes', 'fire', 'warmBack', 'bloodCold', 'dayWarm', 'inHotbar', 'drank', 'cozy', 'shiver', 'freezes', 'pill', 'edge', 'off']) expect(r[k], `${k} ${JSON.stringify(r)}`).toBe(true)
 })
+
+// 2026-12-14 twenty-first idea list #4: Zombie Thief (ZombieThief.js).
+test('Zombie Thief: grabs an unlocked loot item, runs, killing it gives it back', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
+  const r = await page.evaluate(async () => {
+    const bm = window.__game.buildMode
+    const s = bm.survival
+    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    s._pickWeapon('rifle')
+    const out = {}
+    const p = bm.tryMode.pos
+    const inv = s.inv
+    // Only a locked health pack and a free ammo box (plus guns / traps).
+    inv.grid.fill(null)
+    inv.hotbar.forEach((it, i) => { if (i > 0) inv.hotbar[i] = null })
+    inv.grid[0] = { kind: 'item', id: 'healthpack', n: 1, lk: 1 }
+    inv.grid[1] = { kind: 'item', id: 'ammobox', n: 2 }
+    // Waves: none in wave 1; from wave 2 it can come.
+    s.thief.clear()
+    s.wave = 1
+    s.thief.update(0.016)
+    out.noEarly = s.thief.due < 0
+    const zb = s.thief.spawnAt(p.x, p.y, p.z - 0.5)
+    out.came = s.zombies.includes(zb) && zb.thief === true && !!zb.body?.getObjectByName('thiefMask')
+    out.tag = zb.tag?.material === s.thief._tagMat
+    // Close by: it steals (the free ammo box, never the locked pack) and runs.
+    const hp = s.health
+    s.thief.update(0.016)
+    out.stole = s.thief.item === 'ammobox' && inv.grid[1]?.n === 1 && inv.grid[0]?.n === 1 && zb.flee === true
+    out.sprite = !!s.thief._sprite && s.thief._sprite.parent === zb.group
+    // It runs away from me (and doesn't bite).
+    const d0 = Math.hypot(zb.x - p.x, zb.z - p.z)
+    for (let i = 0; i < 30; i++) s._updateZombie(zb, 0.05, { x: p.x, y: p.y, z: p.z }, 3)
+    out.ranOff = Math.hypot(zb.x - p.x, zb.z - p.z) > d0 + 0.5
+    out.noBite = s.health === hp
+    // Off-screen behind me: the gold arrow shows.
+    s._ensureHud()
+    const cam = bm.camera
+    const fwd = new cam.position.constructor()
+    cam.getWorldDirection(fwd)
+    zb.x = cam.position.x / s.B - fwd.x * 6
+    zb.z = cam.position.z / s.B - fwd.z * 6
+    s.thief.update(0.016)
+    out.arrow = document.getElementById('thief-arrow')?.style.display === ''
+    // Taken down: the item comes back, plus coins.
+    const c = s.coins
+    s.damageZombie(zb, 1e9)
+    out.back = inv.grid[1]?.n === 2 || inv.hotbar.some((it) => it?.id === 'ammobox' && it.n === 1)
+    out.paid = s.coins - c >= 40
+    out.cleared = !s.thief.zombie && !s.thief.item
+    // A second one with nothing to take runs off empty-handed, then gets away.
+    inv.grid[1] = null
+    const z2 = s.thief.spawnAt(p.x, p.y, p.z - 0.5)
+    s.thief.update(0.016)
+    out.nothing = z2.flee === true && !s.thief.item
+    s.thief.left = 0
+    s.thief.update(0.016)
+    out.escaped = z2.lost === true && !s.thief.zombie
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})

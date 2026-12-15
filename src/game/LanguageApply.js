@@ -315,6 +315,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'minigame-mancala-label': 'mgMcTitle',
   'minigame-pool-label': 'mgPoolTitle',
   'minigame-foos-label': 'mgFoosTitle',
+  'minigame-tennis-label': 'mgTtTitle',
   'minigame-ice-label': 'mgIrTitle',
   'minigame-group-pocket': 'mgPocket',
   'minigame-flip-label': 'mgBfTitle',

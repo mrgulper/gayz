@@ -485,4 +485,17 @@ Batches:
     the handle of your rod nearest the ball, left on a back rod's handle.
     Guesses: every number, you at the end (not the long side) for a
     clear view.
-
+- DONE 2026-12-14 (twenty-first idea list #3, Arcade group, emoji card 🏓):
+  - **Table Tennis** (`MiniTennis.js`, id `tennis`, key `gayz-tabletennis-v1`
+    { beat, wins }). Rules in cm (W 152 x H 274, NET_H 15, GRAV 980, y
+    toward you, z = height). `aimShot` = launch speeds to land at a spot,
+    slowed (higher arc) until it clears the net. Your bat follows the
+    pointer x (YOU_SPEED); a ball that bounced once on your side and
+    crosses BAT_YOU within REACH is hit back by itself (aim from where on
+    the bat + bat speed); a tap / Space within SWING_S = smash. Serve:
+    tap / Space, no own-side bounce; swaps every 2 points. Points: net /
+    out (no bounce on the far side) / twice / miss. First to POINTS 7.
+    Bots `easy` / `quick` / `champ` (speed, miss, power); the zombie bat
+    heads for `predictX` (a look-ahead sim). `view.noTable`, own legs +
+    floor, blocky zombie behind the far end. Guesses: every number, no
+    win-by-2, no spin.
