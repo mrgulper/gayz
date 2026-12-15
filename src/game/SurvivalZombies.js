@@ -286,7 +286,9 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   const health = zombieHealth(surv.wave, surv.cfg.escalation) * surv.cfg.zombieHealthMult * (boss ? BOSS_HEALTH_MULT : 1) * ((custom ? custom.traits : kindOf(kind))?.hp ?? 1) * ZOMBIE_TIERS[tier].hp * (cave ? CAVE_HP_MULT : 1)
   if (boss) surv._message(t('buildPlayBossComing'))
   // Now and then a Golden or Diamond one: worth far more coins.
-  const shine = custom ? null : rollZombieShine()
+  // Not in a new player's calm first 5 minutes (_calmStart): the Disco and
+  // Pinata parties crowded out the loot (3rd first-5-min check, 2026-12-15).
+  const shine = custom || surv._calmStart?.() ? null : rollZombieShine()
   const zb = surv._makeZombie(++surv._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine, custom })
   if (shine) surv._announceShine(zb)
   surv.camp?.mayor?.toughen(zb)

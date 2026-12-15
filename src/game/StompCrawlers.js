@@ -63,7 +63,8 @@ export class StompCrawlers {
   // Every frame: the "press E" tip, once per crawler that comes in reach.
   update() {
     const z = this.target()
-    if (!z || z.stompTold) return
+    // Not in a new player's calm first 5 minutes (_calmStart) - it stacked up.
+    if (!z || z.stompTold || this.s._calmStart?.()) return
     z.stompTold = true
     const touch = this.s.bm.touch?.enabled
     this.s._message?.(t(touch ? 'stompTipTouch' : 'stompTip', { key: keyLabel(getKeyFor('use')) }), 3)

@@ -210,7 +210,8 @@ export class ZombieLoot {
     }
     // The very first drop of a brand-new player's first game says what it is.
     let tell = false
-    if (!this._told && this.s.bm.game?.careerStats && !(this.s.bm.game.careerStats.totalKills > 50)) {
+    // Skipped when the first-kill drop already said it (zlootFirstDrop).
+    if (!this._told && !this._firstGiven && this.s.bm.game?.careerStats && !(this.s.bm.game.careerStats.totalKills > 50)) {
       this._told = tell = true
       setTimeout(() => s.active && !s.dead && s._message(t('zlootFirst'), 4), 1600)
     }
