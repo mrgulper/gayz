@@ -11,6 +11,7 @@
 // much larger, more deeply interconnected cluster and a separate future
 // slice; renderCloudSaveState below still calls back into it via
 // game._renderCloudOnlineSection() same as before.
+import { currentTier } from './HomeUnlocks.js'
 import { watchSkinTrades } from './SkinTrade.js'
 import { watchPetDuels } from './FriendBattle.js'
 import { watchPetTrades } from './PetTrade.js'
@@ -167,7 +168,9 @@ export function renderSignInFooters(game) {
   const warn = document.getElementById('home-signin-warning')
   if (warn) {
     const wasHidden = warn.hidden
-    warn.hidden = !game._authKnown || !!game._cloudUid || !CloudSync.isConfigured() || game.settings?.backupReminder === false
+    // (2026-12-15) Not before a brand-new player's first finished game
+    // (unlock ladder tier 0, HomeUnlocks.js) - Play comes first.
+    warn.hidden = !game._authKnown || !!game._cloudUid || !CloudSync.isConfigured() || game.settings?.backupReminder === false || currentTier(game) === 0
     warn.textContent = t('signInWarningHome')
     // It hangs under the character's feet on big screens: the bottom-left
     // cards make room for it (or take back the room) when it comes or goes.

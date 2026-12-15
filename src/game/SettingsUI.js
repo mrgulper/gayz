@@ -5,6 +5,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Same convention as
 // ChatUI.js/CloudSaveUI.js: plain functions taking `game`, all state on the Game
 // instance; Game.js keeps a one-line stand-in for each, so callers are unchanged.
+import { currentTier } from './HomeUnlocks.js'
 import { bindSettingsSections, showSettingsSections, setSettingsSearching } from './SettingsSections.js'
 import { bindShopIdentity } from './ShopIdentity.js'
 import { fpsCapMs, graphicsFilterCss } from './GraphicsSettings.js'
@@ -1954,7 +1955,9 @@ export function _bindGeneralSettings(game) {
     })
   }
 
-  if (game.settings.weeklyChallengeReminder && game.weeklyChallenge.progress === 0) {
+  // (2026-12-15) Not before a brand-new player's first finished game -
+  // no saved settings and no games yet (the unlock ladder's own check).
+  if (game.settings.weeklyChallengeReminder && game.weeklyChallenge.progress === 0 && currentTier(game) !== 0) {
     game._showHomepageToast(t('weeklyChallengeReminderToast'))
   }
 

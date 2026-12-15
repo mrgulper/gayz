@@ -132,6 +132,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     if (Math.random() < GOO_CHANCE * tune('drops')) surv._drops?.spawnItem('zombieGoo', z.x, z.y + 1, z.z)
     // Spin ring games: every zombie drops a ring item (RingLoot.js).
     surv.ringLoot?.dropFrom(z)
+    // Other games: about 1 in 4 drops coins, a gem or a power-up (ZombieLoot.js).
+    if (!surv.training) surv.zloot?.dropFrom(z)
     // A torn Map Piece now and then (TreasureMaps.js).
     if (Math.random() < PIECE_CHANCE * tune('drops')) surv._drops?.spawnItem('mapPiece', z.x, z.y + 1.2, z.z)
     surv.damageNumbers?.coinsAt(z, surv._coinsEarned - coins, ZOMBIE_HEIGHT)

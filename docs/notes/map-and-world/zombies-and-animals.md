@@ -113,3 +113,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Servers: zombie `ar` = bits left (sent only when < 15; `cleanZombie` keeps 0-14). A guest works out its own split and sends `ab` (chip) + `hd` (helmet hit) with the hit; the host chips (`SurvivalNet` hits). Same PR: `api/_lib/servers.js` now also passes a guest hit's `leg` / `fire` (they were dropped before, so guests' leg shots and fire bullets never reached the host).
 - Guessed numbers: all of the above.
 - Test: zombies `armored zombie: ...`.
+
+## 2026-12-15: Zombie Loot + first-5-minutes calm start (`ZombieLoot.js`)
+- Owner's hook: "every zombie might drop something good". `BuildSurvival.zloot` exists in every game without a spin ring (ring games keep `RingLoot`); `SurvivalZombies.damageZombie` calls `zloot.dropFrom(z)` for my own kills, never in Training. DROP_CHANCE 0.25 x `rewardMult` x `tune('drops')`; a boss always drops gem x2 + coins x3 + a power-up. Of normal drops: gem 6%, power-up 34%, coins 60% (30-60 coins via `_earn`).
+- Power-ups (POWER_S 10 s, lost on death): `fire` x1.6 damage (`_damageMult`), `speed` x1.35 walk (BuildTryMode speed line), `shield` = no damage (`_hurtPlayer`). Gems: counted in `zloot.gems`, sent as `data.gems` with the run's end, added in ProgressUI (capped 50), then reset so a respawn never pays twice. Skins/hats are shop only - never zombie drops (owner).
+- Calm start: `_calmStart()` = from the menu, solo, career kills < NEW_PLAYER_KILLS 100, first CALM_START_S 180 s: no Diner opening, no "zombie wore a locked hat", no Blood Trail.
+- Wave 1 = 7 zombies (was 9); bite 6 on wave 1, 8 on wave 2, then 9 + wave.
+- Homepage at unlock-ladder tier 0 (no finished game): no World Goal / Map of the Week / Weekly Story / World Outbreak cards, no sign-in warning, no weekly-challenge toast. Death card: "You keep N coins (+ G gems)" first; no silly joke under 5 finished games (a new Nemesis is still named).
+- Guessed numbers: all of the above. Test: `tests/zombie-loot.spec.js`.
