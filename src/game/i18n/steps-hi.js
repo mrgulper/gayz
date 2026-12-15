@@ -1,5 +1,7 @@
 // "Next up" first-games steps (FirstSteps.js, 2026-11-27), merged over hi.js.
 export default {
+  stepLoot: "किसी ज़ॉम्बी का गिराया सामान उठाएँ",
+  stepLootTouch: "किसी ज़ॉम्बी का गिराया सामान उठाएँ",
   stepsPill: "अगला ({n}/{total}): {step}",
   stepCamp: "कैंप के अंदर चलें",
   stepCampTouch: "कैंप के अंदर चलें",

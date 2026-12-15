@@ -417,6 +417,10 @@ const BEST_KEY = 'buildmode-play-best'
 // Calm start (_calmStart): who counts as new, and for how long.
 export const NEW_PLAYER_KILLS = 100
 export const CALM_START_S = 180
+// One at a time (2026-12-15): in a new player's calm start the "Next up"
+// tip shows first and the other extras wait their turn - seconds into the
+// game each one may show. Their goals and buttons still work meanwhile.
+export const CALM_QUEUE = { winter: 30, wheel: 90, bingo: CALM_START_S }
 
 // Wave 1 is a little smaller (7, not 9) so a new player can learn first.
 export function waveSize(wave) {
@@ -559,6 +563,7 @@ export class BuildSurvival {
     this._won = false
     this._lifeStartWave = 0
     this._startedAt = performance.now()
+    this._calmFrom = 0
     this.bm.game?.lagWarning?.gameStarted()
     this._hurtAt = 0
     this._coinsEarned = 0
@@ -1967,6 +1972,18 @@ export class BuildSurvival {
     return kills < NEW_PLAYER_KILLS && (performance.now() - (this._startedAt || 0)) / 1000 < CALM_START_S
   }
 
+  // Seconds until a held extra (CALM_QUEUE) may show; 0 = show it now.
+  _calmLeft(id) {
+    if (!this.fromMenu || this.net || !(id in CALM_QUEUE)) return 0
+    const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
+    if (kills >= NEW_PLAYER_KILLS) return 0
+    // "Next up" goes first: count from when its pill showed.
+    const fs = this.firstSteps
+    if (this._picking || (fs?.on && fs._waiting())) return CALM_QUEUE[id]
+    const from = Math.max(this._startedAt || 0, this._calmFrom || 0, (fs?.on && fs.readyAt) || 0)
+    return Math.max(0, CALM_QUEUE[id] - (performance.now() - from) / 1000)
+  }
+
   _wornByZombie(z) {
     const career = this.bm.game?.careerStats
     if (!career || !this.fromMenu || this._calmStart()) return
@@ -3013,7 +3030,9 @@ export class BuildSurvival {
     if (!net && (this.dead || this.bm.menuOpen)) return
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
-    // Nothing happens until a weapon has been picked.
+    // Nothing happens until a weapon has been picked (the calm queue's
+    // clock, _calmLeft, starts after that too).
+    if (this._picking) this._calmFrom = performance.now()
     if (this._picking && !net) return
     dt = Math.min(dt, 1 / 20)
     this.infection?.update(dt)
@@ -3246,6 +3265,7 @@ export class BuildSurvival {
     this.farm?.update()
     this.onboard?.update(dt)
     this.firstSteps?.update()
+    this.bingo?.calmCheck()
     const speed = zombieSpeed(this.wave, this.cfg.escalation)
     for (const zb of [...this.zombies]) {
       // Each zombie goes for the nearest player.

@@ -3,9 +3,9 @@
 // the camp, the Shop, Loot Chests or crafting).
 //
 // One pill over the hotbar (PlayPills.js, so it fits on phones too) shows
-// the first step not done yet, e.g. "Next up (2/4): Open a Loot Chest
+// the first step not done yet, e.g. "Next up (2/5): Walk into the camp
 // with E". Steps count in any order, whenever they happen. It shows in
-// solo games from the homepage until all four are done or the player has
+// solo games from the homepage until all five are done or the player has
 // finished FIRST_STEPS_GAMES games. Done steps are saved in
 // localStorage (only when one is done - never per frame).
 // Owned by BuildSurvival (`s.firstSteps`); hooks call done(id).
@@ -16,7 +16,9 @@ import { isTouchDevice } from './BuildTouch.js'
 export const FIRST_STEPS_KEY = 'gayz-first-steps'
 export const FIRST_STEPS_GAMES = 5
 // Text keys: step<Name> (computer) and step<Name>Touch (phone buttons).
+// loot first (2026-12-15): the zombie drops are the game's hook.
 export const STEPS = [
+  { id: 'loot', text: 'stepLoot' },
   { id: 'camp', text: 'stepCamp' },
   { id: 'chest', text: 'stepChest' },
   { id: 'shop', text: 'stepShop' },
@@ -49,6 +51,9 @@ export class FirstSteps {
     this.doneIds = load()
     this._wasWaiting = undefined
     this.on = !!want && gamesPlayed < FIRST_STEPS_GAMES && !!this.next()
+    // When the pill first showed this game (BuildSurvival._calmLeft counts
+    // the other extras' turns from here).
+    this.readyAt = this.on && !this._waiting() ? performance.now() : 0
     this._render()
   }
 
@@ -84,6 +89,7 @@ export class FirstSteps {
     const wait = this._waiting()
     if (wait !== this._wasWaiting) {
       this._wasWaiting = wait
+      if (!wait && !this.readyAt) this.readyAt = performance.now()
       this._render()
     }
     const camp = this.s.camp

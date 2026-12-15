@@ -1,5 +1,7 @@
 // "Next up" first-games steps (FirstSteps.js, 2026-11-27), merged over en.js.
 export default {
+  stepLoot: "Pick up something a zombie dropped",
+  stepLootTouch: "Pick up something a zombie dropped",
   stepsPill: "Next up ({n}/{total}): {step}",
   stepCamp: "Walk into the camp",
   stepCampTouch: "Walk into the camp",

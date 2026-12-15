@@ -2237,6 +2237,9 @@ test('the Zombie Blimp, Zombie Bingo, Pizza Delivery, Tug of War and Quiz Show',
     s.update(0.05)
     const bingo = s.bingo
     out.bingoDealt = bingo.card?.length === 25 && bingo.card[12] === null && bingo.card.filter(Boolean).length === 24 && new Set(bingo.card.filter(Boolean).map((x) => x.id)).size === 24
+    // A new player's calm start holds the pill (CALM_QUEUE); as if it's over:
+    s._calmLeft = () => 0
+    s.update(0.05)
     out.bingoPill = /Bingo/.test(document.getElementById('pill-bingo')?.textContent || '')
     bingo.card = bingo.card.map((x, i) => (i === 12 ? null : { id: 'fish', ev: 'fish', n: 1 }))
     let coins = s.coins
