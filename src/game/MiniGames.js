@@ -17,7 +17,7 @@
 // MiniTireSwing.js). Later new games: Ice Sculpting (MiniSculpt.js) and
 // Sea Battle (MiniSea.js, a walk-in board game), then Mancala
 // (MiniMancala.js, walk-in too), then the Pool Table and Foosball
-// (MiniPool.js, MiniFoos.js). Each card opens its game on the 3D stage (MiniStage.js)
+// (MiniPool.js, MiniFoos.js), then Table Tennis (MiniTennis.js). Each card opens its game on the 3D stage (MiniStage.js)
 // and shows a small line from this device: wins against the bot, or your
 // best score.
 import { t } from './i18n.js'
@@ -58,6 +58,7 @@ import { makeSea, seaCard } from './MiniSea.js'
 import { makeMancala, mancalaCard } from './MiniMancala.js'
 import { makePool, poolCard } from './MiniPool.js'
 import { makeFoos, foosCard } from './MiniFoos.js'
+import { makeTennis, tennisCard } from './MiniTennis.js'
 
 let _game = null
 
@@ -98,6 +99,7 @@ const ARCADE = {
   mancala: [() => makeMancala({ skinUrl: _game?.settings?.customSkinDataUrl || null }), mancalaCard],
   pool: [() => makePool(), poolCard],
   foos: [() => makeFoos(), foosCard],
+  tennis: [() => makeTennis(), tennisCard],
 }
 
 export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]

@@ -116,6 +116,7 @@ import { Bungee } from './Bungee.js'
 import { ZombieDiner } from './ZombieDiner.js'
 import { ZombieLearning } from './ZombieLearning.js'
 import { NemesisZombie } from './NemesisZombie.js'
+import { ZombieThief } from './ZombieThief.js'
 import { PaceTuning } from './PaceTuning.js'
 import { DragonBoss } from './DragonBoss.js'
 import { TitanBoss } from './TitanBoss.js'
@@ -832,6 +833,8 @@ export class BuildSurvival {
     // The zombie that last killed you comes back for you (NemesisZombie.js).
     if (!this.nemesis) this.nemesis = new NemesisZombie(this)
     this.nemesis.clear()
+    if (!this.thief) this.thief = new ZombieThief(this)
+    this.thief.clear()
     // Hidden pace tuning: a little tougher when it's easy for you, a
     // little easier when it's hard (PaceTuning.js).
     if (!this.pace) this.pace = new PaceTuning(this)
@@ -1220,6 +1223,7 @@ export class BuildSurvival {
     this.diner?.clear()
     this.learn?.clear()
     this.nemesis?.clear()
+    this.thief?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -2917,6 +2921,7 @@ export class BuildSurvival {
     this.diner?.update(Math.min(dt, 0.1))
     this.learn?.update(Math.min(dt, 0.1))
     this.nemesis?.update(Math.min(dt, 0.1))
+    this.thief?.update(Math.min(dt, 0.1))
     this.mimic?.update(Math.min(dt, 0.1))
     this.fear?.update(Math.min(dt, 0.1))
     this.cold?.update(Math.min(dt, 0.1))

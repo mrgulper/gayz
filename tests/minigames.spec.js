@@ -3060,3 +3060,83 @@ test('Foosball: rods follow you, a kick, goals, the zombie kicks back, a win', a
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-14 twenty-first idea list #3: Table Tennis (MiniTennis.js, vs a
+// zombie, first person).
+test('Table Tennis: serve, the bat returns the ball, net / out / two bounces, a win', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    localStorage.removeItem('gayz-tabletennis-v1')
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.card = /0/.test(document.getElementById('minigame-tennis-wins').textContent)
+    document.getElementById('minigame-tennis').click()
+    await wait(100)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    G.rand = () => 0.5
+    out.open = G.id === 'tennis' && G.phase === 'serve' && G.server === 'you'
+    // A shot always clears the net and lands where it's aimed.
+    const sim = (b, v) => {
+      const q = { ...b, ...v }
+      let net = 99
+      for (let k = 0; k < 2000; k++) {
+        const y0 = q.y
+        q.vz -= 980 / 600; q.x += q.vx / 600; q.y += q.vy / 600; q.z += q.vz / 600
+        if ((y0 - L.H / 2) * (q.y - L.H / 2) <= 0) net = q.z
+        if (q.z <= 0) return { x: q.x, y: q.y, net }
+      }
+      return null
+    }
+    const land = sim({ x: 76, y: L.BAT_YOU, z: 20 }, L.aimShot({ x: 76, y: L.BAT_YOU, z: 20 }, 50, 60, 800))
+    out.aim = !!land && Math.abs(land.x - 50) < 3 && Math.abs(land.y - 60) < 3 && land.net > L.NET_H
+    // Your serve goes over to the zombie's side; it returns it; your bat
+    // (sitting where the ball comes) sends it back.
+    G.drag(76)
+    for (let i = 0; i < 20; i++) G.update(0.05)
+    out.serve = G.swing() === true && G.phase === 'play' && G.ball.vy < 0
+    G.bot = { ...G.bot, speed: 5000, miss: 0 }
+    let zedHit = false
+    let youHit = false
+    for (let i = 0; i < 400 && G.phase === 'play' && !youHit; i++) {
+      if (G.ball.by === 'bot') { zedHit = true; G.drag(G.ball.x); G.you.x = G.ball.x }
+      G.update(0.01)
+      if (zedHit && G.ball.by === 'you') youHit = true
+    }
+    out.rally = zedHit && youHit
+    // Into the net: a point to the other player.
+    G.phase = 'play'
+    G.score = { you: 0, bot: 0 }
+    G.ball = { x: 76, y: 200, z: 5, vx: 0, vy: -500, vz: 0, by: 'you', bounces: 0, live: true }
+    for (let i = 0; i < 100 && G.phase === 'play'; i++) G.update(0.01)
+    out.net = G.score.bot === 1 && G.why === 'net'
+    // Two bounces on the zombie's side: your point.
+    G.phase = 'play'
+    G.zed.x = -500
+    G.zed.want = -500
+    G.ball = { x: 76, y: 100, z: 30, vx: 0, vy: -20, vz: 0, by: 'you', bounces: 0, live: true }
+    for (let i = 0; i < 300 && G.phase === 'play'; i++) { G.zed.want = -500; G.update(0.01) }
+    out.twice = G.score.you === 1 && G.why === 'twice'
+    // Long: a point to the zombie.
+    G.phase = 'play'
+    G.ball = { x: 76, y: 200, z: 40, vx: 0, vy: -900, vz: 300, by: 'you', bounces: 0, live: true }
+    for (let i = 0; i < 300 && G.phase === 'play'; i++) G.update(0.01)
+    out.out = G.score.bot === 2 && G.why === 'out'
+    // Serve swaps every 2 points: 3 played -> the zombie serves.
+    for (let i = 0; i < 200 && G.phase === 'point'; i++) G.update(0.01)
+    out.swap = G.phase === 'serve' && G.server === 'bot'
+    // A win, kept on the card.
+    G.phase = 'play'
+    G.score = { you: L.POINTS - 1, bot: 0 }
+    G.point('you', 'miss')
+    out.win = G.phase === 'won' && JSON.parse(localStorage.getItem('gayz-tabletennis-v1')).wins === 1 && G.unlocked(1)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage') && /1/.test(document.getElementById('minigame-tennis-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
