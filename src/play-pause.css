@@ -1722,6 +1722,55 @@ html.ui-theme-clean #party-vote button.on { box-shadow: inset 0 0 0 2px var(--cl
   #party-vote { width: min(400px, calc(100vw - 32px)); top: 76px; }
 }
 
+/* Captain Pick in a custom lobby (CaptainPick.js): both teams so far and a
+   button per player still to pick. Same spot and look as #party-vote (the
+   two never show at once). */
+#cap-card {
+  position: fixed; left: 50%; bottom: 150px; z-index: 18; transform: translateX(-50%);
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 14px;
+  width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
+  font: 600 14px/1.3 system-ui, sans-serif; color: #f4ead2;
+  background: rgba(8, 8, 7, 0.85); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 10px;
+}
+#cap-card .cap-title { text-align: center; }
+#cap-card.mine .cap-title { color: #ffd23f; }
+#cap-card .cap-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+#cap-card .cap-team { padding: 6px 8px; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.2); min-height: 44px; overflow-wrap: anywhere; }
+#cap-card .cap-r { border-left: 4px solid #e8443a; }
+#cap-card .cap-b { border-left: 4px solid #3a7be8; }
+#cap-card .cap-head { font-size: 12px; opacity: 0.85; }
+#cap-card .cap-names { font-weight: 500; font-size: 13px; }
+#cap-card .cap-pool { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 6px; }
+#cap-card .cap-pool button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 40px; padding: 4px 6px;
+  font: 700 13px/1.2 system-ui, sans-serif; color: inherit; overflow-wrap: anywhere;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
+  cursor: pointer; touch-action: none;
+}
+#cap-card .cap-pool button:disabled { cursor: default; opacity: 0.55; }
+#cap-card.mine .cap-pool button { border-color: #ffd23f; }
+#cap-card .cap-key { font-size: 11px; opacity: 0.6; }
+body.play-photo #cap-card { display: none; }
+body.cap-picking #play-pills { visibility: hidden; }
+html.ui-theme-biome #cap-card { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #cap-card .cap-team, html.ui-theme-biome #cap-card .cap-pool button { background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #cap-card.mine .cap-title { color: var(--biome-accent); }
+html.ui-theme-biome #cap-card.mine .cap-pool button { border-color: var(--biome-accent); }
+html.ui-theme-clean #cap-card { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+html.ui-theme-clean #cap-card .cap-team, html.ui-theme-clean #cap-card .cap-pool button { border-color: var(--clean-bg); }
+html.ui-theme-clean #cap-card.mine .cap-title { color: inherit; text-decoration: underline; }
+html.ui-theme-clean #cap-card.mine .cap-pool button { box-shadow: inset 0 0 0 1px var(--clean-bg); }
+#cap-card .cap-r, html.ui-theme-biome #cap-card .cap-r, html.ui-theme-clean #cap-card .cap-r { border-left: 4px solid #e8443a; }
+#cap-card .cap-b, html.ui-theme-biome #cap-card .cap-b, html.ui-theme-clean #cap-card .cap-b { border-left: 4px solid #3a7be8; }
+@media (pointer: coarse) {
+  #cap-card { bottom: auto; top: clamp(110px, 32vh, 260px); }
+  #cap-card .cap-key { display: none; }
+}
+/* Short screens (a phone on its side): narrower, under the top bar, clear of the minimap. */
+@media (max-height: 500px) {
+  #cap-card { width: min(400px, calc(100vw - 32px)); bottom: auto; top: 92px; max-height: calc(100dvh - 160px); overflow-y: auto; }
+}
+
 /* The Haunted House's jump scare (HauntedHouse.js): a ghost face rushes at
    the screen and fades. Pointer events pass through. */
 #haunt-scare {

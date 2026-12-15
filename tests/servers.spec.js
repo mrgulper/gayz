@@ -3,7 +3,7 @@ import { gotoAndWaitForGame } from './helpers.js'
 import { fakeServerDb } from './fakeServerDb.js'
 import { recordStats } from '../api/_lib/playStats.js'
 import { PROVIDERS, isCallback, missingKeys, firebaseUid, cleanProfile, sameState, resultPage, siteOrigin } from '../api/_lib/oauth.js'
-import { createServer, joinServer, listServers, syncServer, leaveServer, MAX_PLAYERS, STALE_MS, JOIN_GRACE_MS } from '../api/_lib/servers.js'
+import { createServer, joinServer, listServers, syncServer, leaveServer, MAX_PLAYERS, STALE_MS, JOIN_GRACE_MS, RAFFLE_MS, TICKET_MS, MAX_TICKETS } from '../api/_lib/servers.js'
 import { setVoiceLookupForTests } from '../api/_lib/voice.js'
 import { publicConfig, reportPlayer, adminState, setBanner, setEvents, kickPlayer, unban, hideContent, dismissContentReport, dismissPlayerReport, seenWarning, redeemCode, CODE_TRIES_PER_HOUR, REPORT_GAP_MS, ADMIN_ACTIONS, publicHallOfFame, claimGiftFor, ipBan, ipUnban, changeId, warnPlayer, playerCard, setMotd, activePlayers } from '../api/_lib/admin.js'
 
@@ -1744,6 +1744,125 @@ test('servers: custom lobbies - rules, password, limit, rings and friendly fire'
   expect((await syncServer(db, { ...d, state: {} }, 130)).hurt).toEqual([])
   // Custom lobbies only show on the Custom tab, normal ones elsewhere.
   expect((await listServers(db, 140)).map((s) => !!s.custom).sort()).toEqual([false, true])
+})
+
+// Captain Pick + Lobby Raffle (2026-12-15): the server side.
+test('servers: Lobby Raffle draws a winner, Captain Pick picks travel', async () => {
+  const db = fakeServerDb()
+  const a = await createServer(db, { nickname: 'Ann', mode: 'ctf', custom: true, rules: { cap: true, raffle: true } }, 0)
+  expect(a.rules).toMatchObject({ cap: true, raffle: true })
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, 10)
+  // Keep both alive with a sync every 2 s; tickets grow 1 a minute, up to 10.
+  let t = 20
+  let ra
+  let rb
+  const both = async (until) => {
+    for (; t <= until; t += 2000) {
+      ra = await syncServer(db, { ...a, state: {} }, t)
+      rb = await syncServer(db, { ...b, state: {} }, t + 1)
+    }
+  }
+  await both(20)
+  expect(ra.raffle).toMatchObject({ n: 0, tk: 1, all: 2, need: 0, last: null })
+  expect(ra.raffle.left).toBeGreaterThan(RAFFLE_MS - 5000)
+  await both(3 * TICKET_MS + 100)
+  expect(rb.raffle.tk).toBe(4)
+  await both(RAFFLE_MS + 5000)
+  // One draw: a winner both see, then everyone back to 1 ticket.
+  expect(ra.raffle.n).toBe(1)
+  expect(rb.raffle.last).toMatchObject({ n: 1, coins: 100 })
+  expect(['Ann', 'Bo']).toContain(rb.raffle.last.nick)
+  expect(ra.raffle.last.me).not.toBe(rb.raffle.last.me)
+  expect(ra.raffle.tk).toBe(1)
+  expect(rb.raffle.tk).toBe(1)
+  // Never more than MAX_TICKETS.
+  await both(RAFFLE_MS + 5000 + 12 * TICKET_MS)
+  expect(Math.max(ra.raffle.tk, rb.raffle.tk)).toBeLessThanOrEqual(MAX_TICKETS)
+
+  // A guest captain's pick reaches the host; the pick state reaches the guest.
+  await syncServer(db, { ...b, state: {}, hits: [{ id: 'cpb3', dmg: 0 }, { id: 'cp<x>', dmg: 0 }] }, t + 10)
+  const host = await syncServer(db, { ...a, state: {}, party: { k: 'captureFlag', ph: 'wait', cp: { r: a.playerId, b: b.playerId, tu: 'b', t: 9.5, po: ['b3', 'b4', '<b>'] } } }, t + 20)
+  expect(host.hits.map((h) => h.id)).toEqual(['cpb3'])
+  const guest = await syncServer(db, { ...b, state: {} }, t + 30)
+  expect(guest.party.cp).toEqual({ r: a.playerId, b: b.playerId, tu: 'b', t: 9.5, po: ['b3', 'b4'] })
+
+  // A lobby without the rules: no raffle, and cp hits go nowhere.
+  const c = await createServer(db, { nickname: 'Cy', mode: 'ctf', custom: true, rules: {} }, 0)
+  const d = await joinServer(db, { serverId: c.serverId, nickname: 'Di' }, 10)
+  await syncServer(db, { ...d, state: {}, hits: [{ id: 'cpb3', dmg: 0 }] }, 20)
+  const rc = await syncServer(db, { ...c, state: {} }, 30)
+  expect(rc.raffle).toBeUndefined()
+  expect(rc.hits).toEqual([])
+  // One player alone: the raffle waits for a second one.
+  const e = await createServer(db, { nickname: 'Ed', mode: 'main', custom: true, rules: { raffle: true } }, 0)
+  await syncServer(db, { ...e, state: {} }, 10)
+  const re = await syncServer(db, { ...e, state: {} }, RAFFLE_MS + 20)
+  expect(re.raffle).toMatchObject({ n: 0, need: 2 })
+})
+
+// Captain Pick + Lobby Raffle in the game, one page: the form's ticks, the
+// pick card (host = Red captain, a bot = Blue), the teams it made.
+test('custom lobby: Captain Pick card picks the teams, the raffle pill shows', async ({ page }) => {
+  test.setTimeout(300000)
+  const db = fakeServerDb()
+  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  await page.exposeFunction('__srv', async (name, body) => {
+    try {
+      return { ok: await fns[name](body) }
+    } catch (err) {
+      return { err: err.code || 'server' }
+    }
+  })
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => {
+    window.__game.__testNoDraw = true
+    const call = async (name, body) => {
+      const r = await window.__srv(name, body)
+      if (r.err) throw Object.assign(new Error(r.err), { code: r.err })
+      return r.ok
+    }
+    window.__game.__serversBackendForTests = { list: () => call('list'), create: (b) => call('create', b), join: (b) => call('join', b), leave: (b) => call('leave', b), sync: (b) => call('sync', b) }
+    window.__game.settings.nickname = 'Ann'
+  })
+  await page.evaluate(() => window.__game._openServerPanel())
+  await page.click('#server-tab-custom')
+  await page.click('#server-create-btn')
+  // Captain Pick only shows for team modes; the raffle always.
+  await expect(page.locator('#lobby-cap')).toHaveCount(0)
+  await expect(page.locator('#lobby-raffle')).toBeVisible()
+  await page.selectOption('#lobby-mode', 'ctf')
+  await page.check('#lobby-cap')
+  await page.check('#lobby-raffle')
+  await page.fill('#lobby-name', 'Pick Party')
+  await page.click('#lobby-create-btn')
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.party?.capPick, null, { timeout: 150000 })
+  // The raffle pill: alone, it waits for a second player.
+  await page.evaluate(() => window.__game.buildMode.survival.net._sync())
+  await expect(page.locator('#pill-raffle')).toContainText('needs 2 players')
+  // Step the wait out: picking starts, I'm Red's captain.
+  const start = await page.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const p = s.party
+    p.left = 0
+    p.update(0.05)
+    return { on: p.capPick.on, r: p.capPick.caps.r === p.myId, bot: p.bots.has(p.capPick.caps.b), pool: p.capPick.pool.length, phase: p.phase }
+  })
+  expect(start).toMatchObject({ on: true, r: true, bot: true, phase: 'wait' })
+  expect(start.pool).toBeGreaterThan(1)
+  await expect(page.locator('#cap-card')).toBeVisible()
+  await expect(page.locator('#cap-card .cap-title')).toContainText('Your pick')
+  // My pick (a tap), then the bot captain picks by itself.
+  const first = await page.evaluate(() => window.__game.buildMode.survival.party.capPick.pool[0])
+  await page.locator(`#cap-card .cap-pool button[data-id="${first}"]`).dispatchEvent('pointerdown')
+  const after = await page.evaluate((id) => {
+    const p = window.__game.buildMode.survival.party
+    const out = { mine: p.capPick.picks.get(id), turn: p.capPick.turn }
+    // Step in game time until the pool is empty.
+    for (let i = 0; i < 2000 && p.capPick.on; i++) p.update(0.05)
+    return { ...out, on: p.capPick.on, done: p.capPick.done, phase: p.phase, myTeam: p.teams.get(p.myId), picked: p.teams.get(id) }
+  }, first)
+  expect(after).toMatchObject({ mine: 'r', turn: 'b', on: false, done: true, phase: 'play', myTeam: 'r', picked: 'r' })
+  await expect(page.locator('#cap-card')).toHaveCount(0)
 })
 
 // Message of the day + giveaway picker (Console batch 2, 2026-11-26).

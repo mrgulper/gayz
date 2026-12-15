@@ -30,11 +30,16 @@ export const LOBBY_PARTY_MODES = ['hide', 'ctf', 'koth', 'soccer', 'potato', 'bo
 // Modes where the ring (instead of guns) is a choice: the ones with waves.
 export const LOBBY_RING_MODES = ['main', 'zone', 'td']
 
+// Modes with a Red and a Blue team: Captain Pick (2026-12-15) works in these.
+export const LOBBY_TEAM_MODES = ['ctf', 'soccer', 'paint', 'laser', 'dodge', 'bomb', 'tdm', 'relay', 'volley', 'tug', 'leapfrog']
+
 export const PASSWORD_MAX = 24
 
 export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
-  const out = { ring: false, ff: false }
+  // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
+  // (free tickets, a coin prize every few minutes) - both 2026-12-15.
+  const out = { ring: false, ff: false, cap: false, raffle: false }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
@@ -50,7 +55,7 @@ function clampPick(k, v) {
 // Anything sent in (the form, the server, a stored lobby) -> safe rules.
 export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
-  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true }
+  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
   return out
 }
@@ -72,6 +77,8 @@ export function changedRules(r) {
   const out = []
   if (r.ring) out.push(['ring', true])
   if (r.ff) out.push(['ff', true])
+  if (r.cap) out.push(['cap', true])
+  if (r.raffle) out.push(['raffle', true])
   for (const k of ['zh', 'zc', 'boss', 'hp', 'dmg', 'spd']) if (r[k] !== d[k]) out.push([k, r[k]])
   return out
 }

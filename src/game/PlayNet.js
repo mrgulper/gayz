@@ -47,6 +47,7 @@ import { serverApi, myDetails } from './ServerBrowser.js'
 import { t } from './i18n.js'
 import { holdOffhand, holdWeapon, holdBlock, poseArms } from './HeldWeapon.js'
 import { addChatSystemLine, clearChatSystemLines } from './ChatUI.js'
+import { applyRaffle, closeRaffle } from './LobbyRaffle.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { _censorText } from './Game.js'
 import { bubbleShows, shownChatText, serverAccess, streamerName } from './SocialSettings.js'
@@ -566,6 +567,8 @@ export class PlayNet {
       }
     }
     for (const c of res.caught || []) s.catcher?.remoteResult(c)
+    // Lobby Raffle (LobbyRaffle.js): tickets, the next draw, the winner.
+    if (this.rules?.raffle) applyRaffle(this, res.raffle)
     applyOwnerDeliveries(this, res)
   }
 
@@ -802,6 +805,7 @@ export class PlayNet {
     }
     if (this.survival) this.survival.adminFrozen = false
     for (const pid of [...this.players.keys()]) this._removePlayer(pid)
+    closeRaffle(this)
     clearChatSystemLines(this.game)
   }
 }

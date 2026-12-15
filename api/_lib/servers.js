@@ -639,7 +639,17 @@ function cleanParty(v, kind) {
     x: cleanPartyExt(v.x),
     // Mode voting: three PARTY_MODES indexes, then three vote counts.
     nv: Array.isArray(v.nv) && v.nv.length === 6 ? v.nv.map((n) => Math.round(num(n, 0, 99))) : [],
+    cp: cleanCap(v.cp),
   }
+}
+
+// Captain Pick in a custom lobby (src/game/CaptainPick.js snap()): the two
+// captains, whose turn, the seconds left and who's still to be picked.
+function cleanCap(v) {
+  if (!v || typeof v !== 'object') return null
+  const id = (s) => typeof s === 'string' && INF_ID_RE.test(s)
+  if (!id(v.r) || !id(v.b)) return null
+  return { r: v.r, b: v.b, tu: v.tu === 'b' ? 'b' : 'r', t: num(v.t, 0, 60), po: [].concat(v.po || []).filter(id).slice(0, 20) }
 }
 
 // The part of a party round from a mode in its own file (PartyModes
@@ -840,6 +850,77 @@ function cleanSay(v) {
 
 // One round trip a few times a second: write my state, read everyone
 // else's. See the header comment for the host's extra job.
+// Lobby Raffle (2026-12-15, Twenty-first idea list #10): a custom lobby
+// rule (`raffle`). Tickets are free and can't be bought - never gems or
+// money. Everyone in the lobby gets 1 ticket, plus 1 for every TICKET_MS
+// they stay (up to MAX_TICKETS). Every RAFFLE_MS the server itself draws
+// one winner (more tickets = a better chance) - only on the host's sync,
+// so two players' syncs never draw twice - when at least RAFFLE_MIN real
+// players are in. The winner's game adds the coins (src/game/LobbyRaffle.js),
+// everyone's tickets start again at 1.
+// Stored: servers/{id}/raffle { n: draws so far, next, last { n, pid, nick, at } }
+// and each player's tkN (the draw their tickets count towards) + tkFrom.
+export const RAFFLE_MS = 5 * 60000
+export const TICKET_MS = 60000
+export const MAX_TICKETS = 10
+export const RAFFLE_MIN = 2
+export const RAFFLE_COINS = 100
+
+function ticketsOf(p, n, now) {
+  if (!p || p.tkN !== n || !Number.isFinite(Number(p.tkFrom))) return 1
+  return Math.max(1, Math.min(MAX_TICKETS, 1 + Math.floor((now - Number(p.tkFrom)) / TICKET_MS)))
+}
+
+function raffleSync(server, base, playerId, isHost, live, updates, now) {
+  const r = server.raffle || {}
+  let n = Math.max(0, Math.floor(Number(r.n)) || 0)
+  let next = Number(r.next) || 0
+  let last = r.last && typeof r.last === 'object' ? r.last : null
+  const me = server.players[playerId]
+  // My tickets count towards this draw from now on.
+  if (me.tkN !== n || !Number.isFinite(Number(me.tkFrom))) {
+    updates[`${base}/players/${playerId}/tkN`] = n
+    updates[`${base}/players/${playerId}/tkFrom`] = now
+  }
+  const entrants = [...live].filter((pid) => server.players?.[pid] && !server.players[pid].ghost)
+  const tickets = new Map(entrants.map((pid) => [pid, pid === playerId && me.tkN !== n ? 1 : ticketsOf(server.players[pid], n, now)]))
+  if (isHost && !next) {
+    next = now + RAFFLE_MS
+    updates[`${base}/raffle`] = { n, next, last }
+  } else if (isHost && now >= next) {
+    next = now + RAFFLE_MS
+    if (entrants.length >= RAFFLE_MIN) {
+      const all = [...tickets.values()].reduce((a, b) => a + b, 0)
+      let roll = Math.random() * all
+      let won = entrants[entrants.length - 1]
+      for (const [pid, k] of tickets) {
+        roll -= k
+        if (roll < 0) {
+          won = pid
+          break
+        }
+      }
+      n++
+      last = { n, pid: won, nick: cleanText(server.players[won]?.nick, NICK_MAX) || 'Survivor', at: now }
+      for (const pid of entrants) tickets.set(pid, 1)
+      updates[`${base}/players/${playerId}/tkN`] = n
+      updates[`${base}/players/${playerId}/tkFrom`] = now
+    }
+    updates[`${base}/raffle`] = { n, next, last }
+  }
+  const total = [...tickets.values()].reduce((a, b) => a + b, 0)
+  return {
+    raffle: {
+      n,
+      left: Math.max(0, (next || now + RAFFLE_MS) - now),
+      tk: tickets.get(playerId) || 1,
+      all: total,
+      need: entrants.length < RAFFLE_MIN ? RAFFLE_MIN : 0,
+      last: last ? { n: last.n, nick: last.nick, me: last.pid === playerId, coins: RAFFLE_COINS } : null,
+    },
+  }
+}
+
 export async function syncServer(db, body = {}, now = Date.now()) {
   const { serverId, playerId, token } = body
   await checkToken(db, serverId, playerId, token)
@@ -1128,7 +1209,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       // w / c (Water Balloon Toss): a throw (w + toss _ power %) or a catch (c + toss _ off ms + 1000).
       // f (Leapfrog Relay): a leap (f + the team's clean leaps so far _ the bar x1000).
       // n: a vote for the next party mode (n + PARTY_MODES index, PartyVote.js).
-      if (!h || !(/^[za]\d{1,9}$/.test(h.id) || (['infection', 'zboss', 'ctf', 'koth', 'laser', 'dodge', 'sumo', 'pie', 'dunk'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'jumprope' && /^j\d{1,3}$/.test(h.id)) || (server.mode === 'rps' && /^r\d{1,4}_[0-2]$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'derby' && /^(?:c(?:x|-?\d{1,3}_-?\d{1,3})|f\d{1,3}_\d{1,3}_[0-4]|g\d{1,3})$/.test(h.id)) || (server.mode === 'hotdog' && /^e\d{1,3}$/.test(h.id)) || (server.mode === 'hula' && /^o\d{1,4}$/.test(h.id)) || (server.mode === 'balloon' && /^[wc]\d{1,3}_\d{1,4}$/.test(h.id)) || (server.mode === 'leapfrog' && /^f\d{1,4}_\d{1,4}$/.test(h.id)) || (['sack', 'egg', 'boat', 'redlight', 'stilts', 'hotair'].includes(server.mode) && /^k\d{1,3}$/.test(h.id)) || (server.mode === 'logroll' && /^lf\d{1,4}$/.test(h.id)) || (server.mode === 'scramble' && /^w\d{1,2}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || h.id === 'x5' || /^x6_-?\d{1,6}_-?\d{1,6}$/.test(h.id) || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
+      // cp: a captain's pick in a custom lobby with Captain Pick on (cp + who, CaptainPick.js).
+      if (!h || !((server.custom && server.rules?.cap && /^cp(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || /^[za]\d{1,9}$/.test(h.id) || (['infection', 'zboss', 'ctf', 'koth', 'laser', 'dodge', 'sumo', 'pie', 'dunk'].includes(server.mode) && /^s(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'paint' && /^p-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'kart' && /^k-?\d{1,6}_-?\d{1,6}$/.test(h.id)) || (server.mode === 'parkour' && /^f\d{4,8}$/.test(h.id)) || (['duel', 'dm', 'tdm'].includes(server.mode) && /^d(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (['dm', 'tdm'].includes(server.mode) && /^db:-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/.test(h.id)) || (server.mode === 'golf' && /^g-?\d{1,5}$/.test(h.id)) || (['bomb', 'werewolf'].includes(server.mode) && /^[sw](?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (server.mode === 'tug' && /^u\d{1,2}$/.test(h.id)) || (server.mode === 'road' && /^h\d{1,6}$/.test(h.id)) || (server.mode === 'draw' && /^(?:d(?:\d{1,4}_\d{1,2}|c)|w[0-2]|g\d{1,3})$/.test(h.id)) || (server.mode === 'horde' && /^h(?:\d{1,6}|d[0-2]_-?\d{1,6}_-?\d{1,6}|d[3-8]_-?\d{1,6}_-?\d{1,6}_[a-z]{2,12}\.[0-9a-f]{6}\.[a-z]{1,12}\.[ntw]\.[0-4]{3}\.[0-4])$/.test(h.id)) || (server.mode === 'prop' && /^(?:s(?:b\d{1,4}|[A-Za-z0-9]{4,40})|q\d{1,2})$/.test(h.id)) || (['build', 'fashion', 'sand'].includes(server.mode) && /^v(?:b\d{1,4}|[A-Za-z0-9]{4,40})$/.test(h.id)) || (VOTE_CODES.has(server.mode) && /^n\d{1,2}$/.test(h.id)) || (server.mode === 'rodeo' && h.id === 't1') || (server.mode === 'planes' && /^o\d{1,2}$/.test(h.id)) || (server.mode === 'domino' && /^m\d{1,3}[0-2]$/.test(h.id)) || (server.mode === 'campfire' && /^(?:c[0-2]|y\d{1,2})$/.test(h.id)) || (server.mode === 'stack' && /^q\d{1,4}_-?\d{1,4}_-?\d{1,4}$/.test(h.id)) || (server.mode === 'memory' && /^m\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'salon' && /^r\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'cook' && /^k\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'pottery' && /^w\d{1,3}_[0-5]$/.test(h.id)) || (server.mode === 'limbo' && /^l\d{1,3}$/.test(h.id)) || (server.mode === 'jumprope' && /^j\d{1,3}$/.test(h.id)) || (server.mode === 'rps' && /^r\d{1,4}_[0-2]$/.test(h.id)) || (server.mode === 'curling' && /^j[1-3]_\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'climb' && /^x\d{1,2}_\d{1,2}$/.test(h.id)) || (server.mode === 'mow' && /^y\d{1,3}(?:_\d{1,3}){0,7}$/.test(h.id)) || (server.mode === 'derby' && /^(?:c(?:x|-?\d{1,3}_-?\d{1,3})|f\d{1,3}_\d{1,3}_[0-4]|g\d{1,3})$/.test(h.id)) || (server.mode === 'hotdog' && /^e\d{1,3}$/.test(h.id)) || (server.mode === 'hula' && /^o\d{1,4}$/.test(h.id)) || (server.mode === 'balloon' && /^[wc]\d{1,3}_\d{1,4}$/.test(h.id)) || (server.mode === 'leapfrog' && /^f\d{1,4}_\d{1,4}$/.test(h.id)) || (['sack', 'egg', 'boat', 'redlight', 'stilts', 'hotair'].includes(server.mode) && /^k\d{1,3}$/.test(h.id)) || (server.mode === 'logroll' && /^lf\d{1,4}$/.test(h.id)) || (server.mode === 'scramble' && /^w\d{1,2}$/.test(h.id)) || (server.mode === 'volley' && /^v\d{1,3}$/.test(h.id)) || (server.mode === 'rope' && /^t\d{1,3}_\d$/.test(h.id)) || (server.mode === 'spot' && /^c\d{1,3}_\d{1,2}$/.test(h.id)) || (server.mode === 'hamster' && /^b\d{1,3}$/.test(h.id)) || h.id === 'x1' || h.id === 'x2' || h.id === 'x5' || /^x6_-?\d{1,6}_-?\d{1,6}$/.test(h.id) || /^x4_\d$/.test(h.id) || (ESCAPE_MODES.includes(server.mode) && /^e[swb]\d(?:_\d{1,2})?$/.test(h.id)))) continue
       updates[`${base}/hits/${newId(8)}`] = { id: h.id, dmg: num(h.dmg, 0, 5000), by: playerId, ...(h.tame === true && h.id[0] === 'a' ? { tame: true } : {}), ...(h.catch === true ? { catch: true } : {}), ...(h.freeze === true && h.id[0] === 'z' ? { freeze: true } : {}), ...(h.boo === true && h.id[0] === 'z' ? { boo: true } : {}), ...(h.shrink === true && h.id[0] === 'z' ? { shrink: true } : {}), ...(h.stun === true && h.id[0] === 'z' ? { stun: true } : {}), ...([1, 2, 3].includes(h.lasso) && h.id[0] === 'z' ? { lasso: h.lasso } : {}), ...(h.leg === 1 && h.id[0] === 'z' ? { leg: 1 } : {}), ...(h.fire === 1 && h.id[0] === 'z' ? { fire: 1 } : {}), ...(Number(h.ab) > 0 && h.id[0] === 'z' ? { ab: num(h.ab, 0, 5000) } : {}), ...(h.hd === 1 && h.id[0] === 'z' ? { hd: 1 } : {}) }
     }
   }
@@ -1140,6 +1222,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       updates[`${base}/players/${h.to}/hurt/${newId(8)}`] = num(h.dmg, 0, 500)
     }
   }
+  // Lobby Raffle (see raffleSync).
+  if (!ghost && server.custom && server.rules?.raffle) Object.assign(out, raffleSync(server, base, playerId, isHost, live, updates, now))
   // What was queued for me.
   for (const [key, amount] of Object.entries(me.hurt || {})) {
     out.hurt.push(Number(amount) || 0)
