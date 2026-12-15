@@ -313,6 +313,8 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'minigame-sculpt-label': 'mgIsTitle',
   'minigame-sea-label': 'mgSbTitle',
   'minigame-mancala-label': 'mgMcTitle',
+  'minigame-pool-label': 'mgPoolTitle',
+  'minigame-foos-label': 'mgFoosTitle',
   'minigame-ice-label': 'mgIrTitle',
   'minigame-group-pocket': 'mgPocket',
   'minigame-flip-label': 'mgBfTitle',
