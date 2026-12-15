@@ -452,4 +452,37 @@ Batches:
     next. Wins in `gayz-mini-wins` 'mancala'. Guesses: sizes, depth 5, the
     facts' wording (checked from memory, not a source).
 - Ant Farm (#6) is a camp station, not a minigame: `CampAntFarm.js`.
+- DONE 2026-12-14 (twenty-first idea list #1 + #2, Arcade group, emoji cards):
+  - **Pool Table** (`MiniPool.js`, id `pool`, key `gayz-pool-v1` { beat, wins }).
+    Simple eight-ball vs 3 zombies (`BOTS` rookie / hustler / shark, `miss`
+    = aim wobble in radians). Rules in table px (W 200 x H 400, y toward
+    you), S 1/40. `newPool` racks 15 (RACK order, 8 in the middle),
+    `stepBalls` (SUB 1/240: move + friction, ball-ball elastic KISS 0.95,
+    pockets checked BEFORE cushions - `POCKETS` [x, y, radius] sit just
+    outside the corners / side middles), `endShot` (groups from the first
+    potted ball, again if you potted one of yours, fouls: scratch / no hit
+    / other group first -> turn passes, cue respotted at HEAD; the 8: win
+    only if your group was already clear before that shot and no scratch).
+    `botShot` = ghost-ball aim at every (target, pocket) with a clear path
+    and cut > 0.3, else straight at the nearest. `aimHit` = where the aim
+    line first touches (ghost ring). `view.noTable` (table bigger than the
+    round stand: own legs + floor). Input: hover aims, press on the table =
+    aim there, drag back = power (PULL_PX 160 screen px), let go shoots;
+    Space hold charges (CHARGE_S 1.2), A/D aim (Shift finer). Hands: right
+    on the cue butt, left bridge near the ball. Balls are canvas textures
+    and roll (quaternion per move). Guesses: every number, MAX_SPEED 1100,
+    FRICTION 120, bot cue floats (no zombie body).
+  - **Foosball** (`MiniFoos.js`, id `foos`, key `gayz-foos-v1` { beat,
+    wins }). 8 `RODS` (far -> near: bot 1, bot 2, you 3, bot 5, you 5,
+    bot 3, you 2, you 1), rod y = (i + 1) H / 9 (W 200 x H 340). All your
+    rods follow one pointer x (`slideFor` = the player nearest that x, in
+    the rod's range); click / tap / Space kicks all your rods (KICK_S
+    0.22, the foot reaches REACH 9 px forward). `hitMan`: kicking = ball
+    flies fwd at KICK_SPEED 600, sideways from where it touched the foot
+    (capped 0.7x); else bounce. Bots (`slow` / `spin` / `pro`): rods chase
+    ball x + guess, kick a ball just in front of a foot (cool `react`).
+    First to 5; still 3 s = served again from the middle. Hands: right on
+    the handle of your rod nearest the ball, left on a back rod's handle.
+    Guesses: every number, you at the end (not the long side) for a
+    clear view.
 

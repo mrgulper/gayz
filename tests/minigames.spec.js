@@ -2910,3 +2910,153 @@ test('Mancala: sow, go again, capture, the zombie plays back, the end sweep and 
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-14 twenty-first idea list #1: Pool Table (MiniPool.js, simple
+// eight-ball vs a zombie, first person).
+test('Pool Table: break, groups, scratch, the 8 early / late, the zombie pots, a win', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    localStorage.removeItem('gayz-pool-v1')
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.card = /0/.test(document.getElementById('minigame-pool-wins').textContent)
+    document.getElementById('minigame-pool').click()
+    await wait(100)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    out.open = G.id === 'pool' && G.P.turn === 'you'
+    const run = (P) => { for (let i = 0; i < 4000 && L.moving(P); i++) L.stepBalls(P, 1 / 240) }
+    // A rack: 16 balls; a full break keeps every ball on the table or in a pocket.
+    const B = L.newPool()
+    out.rack = B.balls.length === 16 && L.shoot(B, 0, 1) === true
+    run(B)
+    out.break = B.balls.every((b) => Number.isFinite(b.x) && (b.in || (b.x >= L.R - 0.01 && b.x <= L.W - L.R + 0.01 && b.y >= L.R - 0.01 && b.y <= L.H - L.R + 0.01)))
+    // Only some balls left, set by hand.
+    const only = (P, keep) => { for (const b of P.balls) if (!keep[b.n]) b.in = true; for (const [n, [x, y]] of Object.entries(keep)) Object.assign(L.ball(P, Number(n)), { x, y, in: false, vx: 0, vy: 0 }) }
+    // Pot the 3 in the side pocket on an open table: you're solids, go again.
+    const A = L.newPool()
+    only(A, { 0: [70, 200], 3: [25, 200], 11: [100, 60], 8: [150, 60] })
+    L.shoot(A, -Math.PI / 2, 0.45)
+    run(A)
+    const ra = L.endShot(A)
+    out.group = ra.why === 'group' && A.groups.you === 'solid' && A.groups.bot === 'stripe' && A.turn === 'you'
+    // Scratch: the white ball into a corner, back on its spot, turn passes.
+    const C = L.newPool()
+    only(C, { 0: [40, 40], 5: [150, 300], 8: [150, 60] })
+    L.shoot(C, Math.atan2(-1, 1), 0.5)
+    run(C)
+    const rc = L.endShot(C)
+    out.scratch = rc.why === 'scratch' && C.turn === 'bot' && !L.ball(C, 0).in && L.ball(C, 0).y >= L.HEAD.y - 0.01
+    // The 8 too early loses; after all your group it wins.
+    const E = L.newPool()
+    only(E, { 0: [70, 200], 8: [25, 200], 2: [150, 60] })
+    E.groups = { you: 'solid', bot: 'stripe' }
+    L.shoot(E, -Math.PI / 2, 0.45)
+    run(E)
+    out.early = L.endShot(E).why === 'lose8' && E.done === 'bot'
+    const F = L.newPool()
+    only(F, { 0: [70, 200], 8: [25, 200], 12: [150, 60] })
+    F.groups = { you: 'solid', bot: 'stripe' }
+    L.shoot(F, -Math.PI / 2, 0.45)
+    run(F)
+    out.late = L.endShot(F).why === 'win' && F.done === 'you'
+    // The zombie lines up a clear pot and sinks it.
+    const Z = L.newPool()
+    only(Z, { 0: [100, 100], 9: [30, 30], 4: [150, 300], 8: [160, 200] })
+    Z.groups = { you: 'solid', bot: 'stripe' }
+    Z.turn = 'bot'
+    const zs = L.botShot(Z)
+    L.shoot(Z, zs.ang, zs.power)
+    run(Z)
+    out.botPot = L.ball(Z, 9).in && !L.ball(Z, 0).in
+    // In the 3D game: hold Space to charge, let go = a shot; the zombie plays back.
+    const key = (code, type) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code === 'Space' ? ' ' : code }))
+    key('Space', 'keydown')
+    for (let i = 0; i < 12; i++) G.update(0.05)
+    key('Space', 'keyup')
+    out.shot = !!G.P.shot
+    for (let i = 0; i < 2000 && (G.P.shot || G.P.turn === 'bot') && !G.P.done; i++) G.update(0.05)
+    out.back = (G.P.turn === 'you' && !G.P.shot) || !!G.P.done
+    // A win, kept on the card.
+    G.start(0)
+    only(G.P, { 0: [70, 200], 8: [25, 200], 12: [150, 60] })
+    G.P.groups = { you: 'solid', bot: 'stripe' }
+    out.go = G.shoot(-Math.PI / 2, 0.45)
+    for (let i = 0; i < 200 && !G.P.done; i++) G.update(0.05)
+    out.win = G.P.done === 'you' && JSON.parse(localStorage.getItem('gayz-pool-v1')).wins === 1 && G.unlocked(1)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage') && /1/.test(document.getElementById('minigame-pool-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-14 twenty-first idea list #2: Foosball (MiniFoos.js, 8 rods vs a
+// zombie, first person).
+test('Foosball: rods follow you, a kick, goals, the zombie kicks back, a win', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    localStorage.removeItem('gayz-foos-v1')
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.card = /0/.test(document.getElementById('minigame-foos-wins').textContent)
+    document.getElementById('minigame-foos').click()
+    await wait(100)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    out.open = G.id === 'foos' && L.RODS.length === 8 && L.RODS.filter((x) => x.who === 'you').length === 4
+    // Your rods slide a player under your pointer.
+    G.phase = 'play'
+    G.serve = () => { G.ball = { x: 100, y: 170, vx: 0, vy: 0 } }
+    G.serve()
+    G.drag(60)
+    G.update(0.5)
+    out.slide = L.RODS.every((rr, i) => rr.who !== 'you' || [...Array(rr.n).keys()].some((k) => Math.abs(L.manX(rr, k, G.rods[i].off) - 60) < 2) || G.rods[i].off === rr.min)
+    // A kick sends a ball at your attack foot up the table.
+    const ai = 2
+    const rod = L.RODS[ai]
+    G.drag(100)
+    for (let i = 0; i < 20; i++) G.update(0.05)
+    const mx = L.manX(rod, 1, G.rods[ai].off)
+    G.ball = { x: mx, y: rod.y - 15, vx: 0, vy: 0 }
+    out.kick = G.kick() === true
+    let kv = 0
+    for (let i = 0; i < 8 && kv > -300; i++) { G.update(0.01); kv = Math.min(kv, G.ball.vy) }
+    out.kicked = kv < -300 || JSON.stringify(G.ball)
+    // A ball in the far goal is yours; the zombie's goal comes back the other way.
+    G.phase = 'play'
+    G.ball = { x: 100, y: 4, vx: 0, vy: -300 }
+    G.update(0.05)
+    out.goal = G.score.you === 1 && G.phase === 'goal'
+    for (let i = 0; i < 40 && G.phase === 'goal'; i++) G.update(0.05)
+    // The zombie's attack kicks a ball at its foot toward you.
+    const zi = 5
+    const zr = L.RODS[zi]
+    let kicked = false
+    for (let k = 0; k < 30 && !kicked; k++) {
+      const zx = L.manX(zr, 1, G.rods[zi].off)
+      G.ball = { x: zx, y: zr.y + 14.5, vx: 0, vy: 0 }
+      G.update(0.02)
+      kicked = G.ball.vy > 200
+    }
+    out.zedKick = kicked
+    // A win, kept on the card.
+    G.phase = 'play'
+    G.score = { you: 4, bot: 0 }
+    G.ball = { x: 100, y: 4, vx: 0, vy: -300 }
+    G.update(0.05)
+    out.win = G.phase === 'won' && JSON.parse(localStorage.getItem('gayz-foos-v1')).wins === 1 && G.unlocked(1)
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage') && /1/.test(document.getElementById('minigame-foos-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
