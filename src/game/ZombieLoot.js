@@ -17,6 +17,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
+import { NEW_PLAYER_KILLS } from './BuildSurvival.js'
 
 // Guessed numbers (tune after playing).
 export const DROP_CHANCE = 0.25
@@ -58,9 +59,16 @@ export class ZombieLoot {
 
   // A zombie I took down: maybe a drop. roll is for tests.
   dropFrom(z, roll = Math.random) {
+    const at = [z.x, (z.y || 0) + 1, z.z]
+    // A new player's first kill of a game always drops a power-up, with a
+    // label (2nd first-5-minutes check, 2026-12-15: loot never seen).
+    if (!z.boss && !this._firstGiven && this._newPlayer()) {
+      this._firstGiven = true
+      this.s._message(t('zlootFirstDrop'), 3)
+      return [this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at)]
+    }
     const mult = (this.s.rewardMult ?? 1) * tune('drops')
     if (!z.boss && roll() >= DROP_CHANCE * mult) return []
-    const at = [z.x, (z.y || 0) + 1, z.z]
     if (z.boss) {
       return [
         this.spawn({ kind: 'gem', n: BOSS_GEMS }, ...at),
@@ -72,6 +80,12 @@ export class ZombieLoot {
     if (r < GEM_SHARE) return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
     if (r < GEM_SHARE + POWER_SHARE) return [this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at)]
     return [this.spawn({ kind: 'coins', n: this._coins(roll) }, ...at)]
+  }
+
+  // Under NEW_PLAYER_KILLS career kills, in a solo game from the homepage.
+  _newPlayer() {
+    const kills = Number(this.s.bm.game?.careerStats?.totalKills) || 0
+    return !!this.s.fromMenu && !this.s.net && kills < NEW_PLAYER_KILLS
   }
 
   _coins(roll) {
@@ -231,5 +245,6 @@ export class ZombieLoot {
     for (const d of [...this.list]) this._remove(d)
     this.list = []
     this.active = {}
+    this._firstGiven = false
   }
 }

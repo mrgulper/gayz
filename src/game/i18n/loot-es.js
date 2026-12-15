@@ -5,6 +5,8 @@ export default {
   zlootPower: '¡{name}! {n} segundos',
   zlootPowerOver: '{name} se acabó',
   zlootFirst: 'A veces los zombis sueltan botín. ¡Pasa por encima para recogerlo!',
+  zlootFirstDrop: '¡Botín! Los zombis sueltan botín: pasa por encima para recogerlo.',
+  campStepOut: 'Los zombis no pueden entrar al campamento. ¡Sal para pelear con ellos!',
   zlootPower_fire: 'Balas de fuego',
   zlootPower_speed: 'Súper velocidad',
   zlootPower_shield: 'Escudo',

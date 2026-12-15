@@ -498,7 +498,7 @@ test('countries, landmarks, kill-count waves, fading bodies and fire rules', asy
     for (let i = 0; i < 5; i++) s._makeZombie(++s._zid, pp.x + 3 + i, pp.y, pp.z + 3, 100, false)
     const z = s.zombies[0]
     s.damageZombie(z, 1e9)
-    out.wave = [need >= 9, s._toSpawn === need - 1, s.zombies.length >= 4]
+    out.wave = [need >= 7, s._toSpawn === need - 1, s.zombies.length >= 4]
     // Bodies: still there after 30 s, gone after a minute; burning ones go fast.
     const c = s._corpses?.[s._corpses.length - 1]
     s._updateCorpses(30)
@@ -638,6 +638,8 @@ test('World Map mode follows the real Earth; Classic skips the map', async ({ pa
   const classic = await page.evaluate(async () => {
     const g = window.__game
     g.careerStats.totalRuns = 1
+    // (A new player gets the beginner gun without the picker.)
+    g.careerStats.totalKills = 500
     g.settings.selectedGameMode = 'classic'
     g.playBtn.click()
     for (let i = 0; i < 300 && !g.buildMode?.survival?.active; i++) await new Promise((r) => setTimeout(r, 200))

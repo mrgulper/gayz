@@ -5,6 +5,8 @@ export default {
   zlootPower: '{name}! {n} seconds',
   zlootPowerOver: '{name} wore off',
   zlootFirst: 'Zombies sometimes drop loot. Walk over it to grab it!',
+  zlootFirstDrop: 'Loot! Zombies drop loot - walk over it to grab it!',
+  campStepOut: 'Zombies can\'t come into the camp. Step outside to fight them!',
   zlootPower_fire: 'Fire Bullets',
   zlootPower_speed: 'Super Speed',
   zlootPower_shield: 'Shield',

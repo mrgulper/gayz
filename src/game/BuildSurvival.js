@@ -416,11 +416,20 @@ export const CLIMB = 3
 const BEST_KEY = 'buildmode-play-best'
 // Calm start (_calmStart): who counts as new, and for how long.
 export const NEW_PLAYER_KILLS = 100
-export const CALM_START_S = 180
+// 5 minutes (2nd first-5-minutes check, 2026-12-15: "hide all extras"):
+// side events (gnomes, conga, lost pet, world events...) wait until it's over.
+export const CALM_START_S = 300
+// New players (fewer career kills than this) start holding the beginner
+// gun - no 20-gun picker yet (Switch Weapon in the pause menu still works).
+export const NEW_GUN_KILLS = 20
+// Calm start, wave 1: at most this many zombies out at once.
+export const CALM_ALIVE = 3
+// Calm start: seconds in the camp, with zombies out, before "step outside".
+const CAMP_NUDGE_S = 12
 // One at a time (2026-12-15): in a new player's calm start the "Next up"
 // tip shows first and the other extras wait their turn - seconds into the
 // game each one may show. Their goals and buttons still work meanwhile.
-export const CALM_QUEUE = { winter: 30, wheel: 90, bingo: CALM_START_S, story: 240 }
+export const CALM_QUEUE = { winter: CALM_START_S, wheel: CALM_START_S + 15, bingo: CALM_START_S + 30, story: CALM_START_S + 45 }
 
 // Wave 1 is a little smaller (7, not 9) so a new player can learn first.
 export function waveSize(wave) {
@@ -929,6 +938,8 @@ export class BuildSurvival {
     if (!this.train) this.train = new ZombieTrain(this)
     this.train.clear()
     this._trainTried = false
+    this._nudged = false
+    this._inCampFor = 0
     if (!this.moon) this.moon = new MoonTrip(this)
     this.moon.clear()
     // Riding tamed animals (AnimalRiding.js).
@@ -1046,7 +1057,7 @@ export class BuildSurvival {
       else if (this.onboard.active || this.training) this._pickWeapon(this.weaponId)
       // Bare-hands party modes (Sumo Push, Rodeo): nothing to pick.
       else if (this.party?.ext?.handsOnly) this._pickWeapon('melee')
-      else this._openWeaponPicker()
+      else this._firstPick()
     }
     // (Not in modes without zombies, like Deathmatch.)
     else if (!this.cfg.noZombies) this._message(t('buildPlayGetReady'), 2.5, () => this.zombies.length > 0)
@@ -1367,8 +1378,17 @@ export class BuildSurvival {
     // (A weapon may already have been picked while the map was open.)
     if (this._picking) {
       if (this.ring) this._startRing()
-      else this._openWeaponPicker()
+      else this._firstPick()
     }
+  }
+
+  // A new game's gun: a new player (under NEW_GUN_KILLS career kills,
+  // alone, no party mode) just gets the beginner gun (default class).
+  _firstPick() {
+    const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
+    const easy = this.fromMenu && !this.net && !this.party && kills < NEW_GUN_KILLS
+    if (easy) this._pickWeapon(canPlayWeapon(BEGINNER_WEAPON) ? BEGINNER_WEAPON : this.weaponId)
+    else this._openWeaponPicker()
   }
 
   // A spin ring game starts straight away: no weapon picker, nothing in
@@ -1970,6 +1990,17 @@ export class BuildSurvival {
     if (!this.fromMenu || this.net) return false
     const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
     return kills < NEW_PLAYER_KILLS && (performance.now() - (this._startedAt || 0)) / 1000 < CALM_START_S
+  }
+
+  // Calm start: zombies can't come into the camp, so a new player waiting
+  // inside with zombies out is told (once a game) to step out and fight.
+  _campNudge(dt) {
+    if (this._nudged || this.dead || !this.zombies.length || !this._calmStart()) return
+    const p = this.bodyPos()
+    this._inCampFor = this._campSafe(p.x, p.z) ? (this._inCampFor || 0) + dt : 0
+    if (this._inCampFor < CAMP_NUDGE_S) return
+    this._nudged = true
+    this._message(t('campStepOut'), 5)
   }
 
   // Seconds until a held extra (CALM_QUEUE) may show; 0 = show it now.
@@ -2938,6 +2969,9 @@ export class BuildSurvival {
     survivalAudioTick(this, Math.min(dt, 0.1))
     hudTick(this, Math.min(dt, 0.1))
     afkTick(this)
+    // A new player's first 5 minutes (_calmStart): side events wait -
+    // their timers don't run, so each starts after (2026-12-15, "hide all extras").
+    const calm = this._calmStart()
     if (!this.lootMarks) this.lootMarks = new LootMarks(this)
     this.lootMarks.update(Math.min(dt, 0.1))
     this.replay?.update(dt)
@@ -2970,10 +3004,10 @@ export class BuildSurvival {
     this.skate?.update(Math.min(dt, 0.1))
     this.rides?.update(Math.min(dt, 0.1))
     this.pizza?.update(Math.min(dt, 0.1))
-    this.lostPet?.update(Math.min(dt, 0.1))
-    this.gnomes?.update(Math.min(dt, 0.1))
-    this.conga?.update(Math.min(dt, 0.1))
-    this.sniffer?.update(Math.min(dt, 0.1))
+    if (!calm) this.lostPet?.update(Math.min(dt, 0.1))
+    if (!calm) this.gnomes?.update(Math.min(dt, 0.1))
+    if (!calm) this.conga?.update(Math.min(dt, 0.1))
+    if (!calm) this.sniffer?.update(Math.min(dt, 0.1))
     this.frisbee?.update(Math.min(dt, 0.1))
     this.snowGlobe?.update(Math.min(dt, 0.1))
     this.souvenirDecor?.update()
@@ -2982,13 +3016,13 @@ export class BuildSurvival {
     this.bath?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
     this.diner?.update(Math.min(dt, 0.1))
-    this.learn?.update(Math.min(dt, 0.1))
+    if (!calm) this.learn?.update(Math.min(dt, 0.1))
     this.nemesis?.update(Math.min(dt, 0.1))
-    this.thief?.update(Math.min(dt, 0.1))
+    if (!calm) this.thief?.update(Math.min(dt, 0.1))
     this.mimic?.update(Math.min(dt, 0.1))
     this.fear?.update(Math.min(dt, 0.1))
     this.cold?.update(Math.min(dt, 0.1))
-    this.pages?.update(Math.min(dt, 0.1))
+    if (!calm) this.pages?.update(Math.min(dt, 0.1))
     this.couch?.update(Math.min(dt, 0.1))
     this.clips?.update()
     // A new run's Bingo card, once the run is set up (ZombieBingo.js).
@@ -2996,7 +3030,7 @@ export class BuildSurvival {
     if (this.mapQuests && !this.mapQuests.started && !this.dead) this.mapQuests.begin()
     this.mapQuests?.update(Math.min(dt, 0.1))
     this.story?.update(Math.min(dt, 0.1))
-    this.finds?.update(Math.min(dt, 0.1))
+    if (!calm) this.finds?.update(Math.min(dt, 0.1))
     this.ghosts?.update(Math.min(dt, 0.1))
     this.sled?.update(Math.min(dt, 0.1))
     this.springs?.update(Math.min(dt, 0.1))
@@ -3234,7 +3268,9 @@ export class BuildSurvival {
     }
     // A Blood Moon: twice as many at once, coming twice as fast.
     const blood = this.bloodMoon?.mult ?? 1
-    if (this._toSpawn > 0 && this.zombies.length < aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood && sources.length) {
+    // A new player's calm wave 1: a few at a time (CALM_ALIVE).
+    const cap = this.wave <= 1 && this._calmStart() ? CALM_ALIVE : aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
+    if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
       if (this._spawnTimer <= 0 && this._skin !== undefined) {
         this._spawnTimer = (SPAWN_GAP * (this.cfg.mode === 'zombieRush' ? RUSH_SPAWN_GAP_MULT : 1)) / blood
@@ -3248,7 +3284,7 @@ export class BuildSurvival {
       this.fuel.update(dt)
     }
     if (this._extract && this._updateExtraction(dt)) return
-    if (!this.td) this.events?.update(dt)
+    if (!this.td && !this._calmStart()) this.events?.update(dt)
     this.titan?.update(dt)
     this.bandits?.update(dt)
     this.siege?.update(dt)
@@ -3266,6 +3302,7 @@ export class BuildSurvival {
     this.onboard?.update(dt)
     this.firstSteps?.update()
     this.bingo?.calmCheck()
+    this._campNudge(dt)
     const speed = zombieSpeed(this.wave, this.cfg.escalation)
     for (const zb of [...this.zombies]) {
       // Each zombie goes for the nearest player.
@@ -3292,7 +3329,7 @@ export class BuildSurvival {
     // After the zombies moved, so the ones dancing strike their pose
     // and the ones on the train stay on it.
     this.dance?.update(dt)
-    if (!this._trainTried && this.train && !this.dead) {
+    if (!this._trainTried && this.train && !this.dead && !this._calmStart()) {
       this._trainTried = true
       if (this.train.setup(this.bodyPos()) && hintOk('train')) this._message(t('trainIntro'), 5)
     }

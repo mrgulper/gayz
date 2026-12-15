@@ -5,6 +5,8 @@ export default {
   zlootPower: '{name}! {n} सेकंड',
   zlootPowerOver: '{name} खत्म हो गया',
   zlootFirst: 'ज़ॉम्बी कभी-कभी लूट गिराते हैं। उसे उठाने के लिए उस पर से चलें!',
+  zlootFirstDrop: 'लूट! ज़ॉम्बी लूट गिराते हैं - उसे उठाने के लिए उस पर से चलें!',
+  campStepOut: 'ज़ॉम्बी कैंप में नहीं आ सकते। उनसे लड़ने के लिए बाहर निकलें!',
   zlootPower_fire: 'आग की गोलियां',
   zlootPower_speed: 'सुपर स्पीड',
   zlootPower_shield: 'ढाल',

@@ -278,7 +278,7 @@ test('Play starts the block city (Map 1) zombie waves', async ({ page }) => {
 test('a Map 1 run starts with the weapon picker and uses the picked gun', async ({ page }) => {
   await gotoAndWaitForGame(page)
   // A returning player (a first game skips the picker, PlayOnboarding).
-  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const r = await page.evaluate(() => {
     const g = window.__game
@@ -330,7 +330,7 @@ test('a Map 1 run starts with the weapon picker and uses the picked gun', async 
 // on the server heals you when they pulse near you.
 test('co-op classes: pick a class with the gun, bonuses and powers work', async ({ page }) => {
   await gotoAndWaitForGame(page)
-  await page.evaluate(() => { localStorage.removeItem('gayz-coop-class-v1'); window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { localStorage.removeItem('gayz-coop-class-v1'); window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const r = await page.evaluate(() => {
     const g = window.__game
@@ -401,7 +401,7 @@ test('co-op classes: pick a class with the gun, bonuses and powers work', async 
 // back, and bounces off blocks.
 test('the Slingshot is free, shoots pebbles that knock zombies back and bounce', async ({ page }) => {
   await gotoAndWaitForGame(page)
-  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const r = await page.evaluate(() => {
     const g = window.__game
@@ -456,7 +456,7 @@ test('the Slingshot is free, shoots pebbles that knock zombies back and bounce',
 // back up.
 test('the Bow is free, pulls back, shoots arrows that stick and can be picked up', async ({ page }) => {
   await gotoAndWaitForGame(page)
-  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const r = await page.evaluate(() => {
     const g = window.__game
@@ -531,7 +531,7 @@ test('the Bow is free, pulls back, shoots arrows that stick and can be picked up
 // click), slips off a boss, and catches an animal like a Catch Trap.
 test('the Lasso ropes, drags and yanks zombies and catches animals', async ({ page }) => {
   await gotoAndWaitForGame(page)
-  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   const r = await page.evaluate(() => {
     const g = window.__game
@@ -1476,7 +1476,7 @@ test('Spectate, fuel, burning wood and the day-night sky', async ({ page }) => {
 // picture while dragging and only the chosen hotbar slot has a dark box.
 test('Spectate keeps zombies off the camera, bedrock floor, thrown knife, inventory drag', async ({ page }) => {
   await gotoAndWaitForGame(page)
-  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.playBtn.click() })
+  await page.evaluate(() => { window.__game.careerStats.totalRuns = 1; window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500); window.__game.playBtn.click() })
   await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   await page.evaluate(() => window.__game.buildMode.survival._pickWeapon('rifle'))
   await page.waitForFunction(() => window.__game.buildMode.survival._skin !== undefined, null, { timeout: 30000 })
