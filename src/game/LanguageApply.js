@@ -312,6 +312,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'minigame-harp-label': 'hrmTitle',
   'minigame-sculpt-label': 'mgIsTitle',
   'minigame-sea-label': 'mgSbTitle',
+  'minigame-mancala-label': 'mgMcTitle',
   'minigame-ice-label': 'mgIrTitle',
   'minigame-group-pocket': 'mgPocket',
   'minigame-flip-label': 'mgBfTitle',

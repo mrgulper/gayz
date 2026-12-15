@@ -436,3 +436,20 @@ Batches:
     `park`). Bumping: boats you can see. Guesses: every number, bot
     strength (sinks most of your fleet in ~50 shots), the zombie walks
     across your boats.
+- DONE 2026-12-14 (nineteenth idea list #5):
+  - **Mancala** (`MiniMancala.js`, id `mancala`, Board games group - walk-in,
+    picture `mancala.webp` via make-minigame-thumbs.mjs VIEWS). Kalah rules:
+    pits 0-5 yours (near row, left to right), 6 your store (right end),
+    7-12 the zombie's, 13 its store; 4 seeds each. `sow` skips the other
+    store, last in own store = go again, last in an own empty pit with seeds
+    across = capture both, one side empty = the rest go home and the bigger
+    store wins. Use sows your pit nearest the spot `AHEAD` 2.1 in front of
+    you; a tap on your pit too. Seeds hop one at a time (HOP_S 0.2); each
+    seed mesh keeps its own colour (`lists` follow the rules hop by hop,
+    re-dealt from the counts if they ever disagree). Zombie: `botMove`
+    (alpha-beta, BOT_DEPTH 5, store difference), walks to the pit first.
+    5 facts (`mgMcFact1..5`): a new game shows one, the Fact button the
+    next. Wins in `gayz-mini-wins` 'mancala'. Guesses: sizes, depth 5, the
+    facts' wording (checked from memory, not a source).
+- Ant Farm (#6) is a camp station, not a minigame: `CampAntFarm.js`.
+

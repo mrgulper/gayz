@@ -19,7 +19,7 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
     const b1 = box()
     out.sameSize = Math.abs(b0.width - b1.width) < 1 && Math.abs(b0.height - b1.height) < 1
     out.page = getComputedStyle(document.getElementById('hub-page-minigames')).display !== 'none'
-    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 5
+    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 6
     out.notAMode = !document.querySelector('#minigame-select-grid .mode-select-btn')
 
     // Chess: a real tap on the card opens the 3D stage.
@@ -2784,7 +2784,7 @@ test('Ice Sculpting and Sea Battle: chip the ice to match a shape, sink the zomb
     await wait(100)
     const G = stage().game
     const L = G.lib
-    out.sbOpen = G.id === 'sea' && document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 5
+    out.sbOpen = G.id === 'sea' && document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 6
     let r = 1
     const rand = () => ((r = (r * 16807) % 2147483647) / 2147483647)
     const F = L.hideFleet(rand)
@@ -2828,6 +2828,84 @@ test('Ice Sculpting and Sea Battle: chip the ice to match a shape, sink the zomb
     out.sbFresh = G.newGame() && !G.S.done && !G.S.fired && G.S.fleet[0].at.join() !== before
     key('Escape', 'Escape')
     out.sbCard = !document.getElementById('mini-stage') && /\d/.test(document.getElementById('minigame-sea-wins').textContent)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
+
+// 2026-12-14 nineteenth idea list #5: Mancala (MiniMancala.js, Kalah rules,
+// a walk-in board game vs the zombie, with real facts).
+test('Mancala: sow, go again, capture, the zombie plays back, the end sweep and a win', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const game = window.__game
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const out = {}
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    localStorage.removeItem('gayz-mini-wins')
+    game._openHubPanel()
+    document.getElementById('hub-tab-minigames').click()
+    out.card = /0/.test(document.getElementById('minigame-mancala-wins').textContent)
+    document.getElementById('minigame-mancala').click()
+    await wait(100)
+    const G = game.miniGames.stage().game
+    const L = G.lib
+    out.open = G.id === 'mancala' && /Fact:/.test(document.querySelector('#mini-stage')?.textContent || '')
+    // The rules: 48 seeds; pit 2 (4 seeds) ends in your store = go again.
+    const S = L.newMancala()
+    out.seeds = S.p.reduce((a, b) => a + b, 0) === 48
+    const a = L.sow(S, 0, 2)
+    out.again = a.extra && a.path.join() === '3,4,5,6' && S.turn === 0 && S.p[6] === 1
+    out.notYours = L.sow(S, 0, 8) === null && L.sow(S, 1, 8) === null
+    // A capture: last seed in your own empty pit takes the seeds across.
+    const C = L.newMancala()
+    C.p = [1, 0, 0, 2, 0, 0, 0, 3, 3, 3, 3, 5, 3, 0]
+    const c = L.sow(C, 0, 0)
+    out.capture = c.capture?.n === 6 && C.p[6] === 6 && C.p[1] === 0 && C.p[11] === 0 && C.turn === 1
+    // Your sowing skips the zombie's store.
+    const K = L.newMancala()
+    K.p = [0, 0, 0, 0, 0, 9, 0, 1, 1, 1, 1, 1, 1, 0]
+    const k = L.sow(K, 0, 5)
+    out.skip = !k.path.includes(13) && k.path.length === 9 && K.p[13] === 0
+    // The end: one side empty, the rest go home, bigger store wins.
+    const E = L.newMancala()
+    E.p = [0, 0, 0, 0, 0, 1, 20, 2, 0, 0, 0, 0, 0, 10]
+    const e = L.sow(E, 0, 5)
+    out.end = e.sweep && E.done === 'win' && E.p[6] === 21 && E.p[13] === 12 && E.p[7] === 0
+    // The zombie takes a capture over a plain move.
+    const Z = L.newMancala()
+    Z.turn = 1
+    Z.p = [0, 0, 0, 0, 7, 0, 10, 0, 0, 0, 0, 0, 1, 10]
+    out.bot = L.botMove(Z) === 12
+    // In the 3D game: Use sows the pit in front of you.
+    const step = (n) => { for (let i = 0; i < n; i++) G.update(0.05) }
+    const [px, pz] = L.pitAt(3)
+    G.me.pos.set(px, 0, pz + 2.1)
+    game.miniGames.stage().yaw = 0
+    step(1)
+    out.aim = G.aim === 3 && G.use() === true
+    for (let i = 0; i < 800 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
+    out.zed = G.S.turn === 0 && G.S.moves >= 2 && G.S.p.reduce((x, y) => x + y, 0) === 48
+    // A tap on one of your pits sows it; the zombie's pits don't.
+    const mine = [0, 1, 2, 3, 4, 5].find((i) => G.S.p[i] > 0)
+    out.tapZed = G.pick({ i: 9 }) === false
+    out.tap = G.pick({ i: mine }) === true
+    for (let i = 0; i < 800 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
+    // Set up a win: your last seed sweeps the board, counted with the board games.
+    const wins0 = Number(JSON.parse(localStorage.getItem('gayz-mini-wins') || '{}').mancala) || 0
+    G.bot = null
+    G.anim = null
+    G.botIn = 0
+    G.S.done = null
+    G.S.p = [0, 0, 0, 0, 0, 1, 30, 1, 0, 0, 0, 0, 0, 16]
+    G.S.turn = 0
+    out.last = G.pickPit(5) === true
+    for (let i = 0; i < 100 && G.anim; i++) G.update(0.05)
+    out.win = G.S.done === 'win' && Number(JSON.parse(localStorage.getItem('gayz-mini-wins')).mancala) === wins0 + 1 || JSON.stringify([G.S.done, G.S.p, wins0])
+    out.fact = G.showFact() && /Fact:/.test(G.line)
+    out.fresh = G.newGame() && !G.S.done && G.S.p[6] === 0 && G.S.p[0] === 4
+    window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
+    out.closed = !document.getElementById('mini-stage') && /[1-9]/.test(document.getElementById('minigame-mancala-wins').textContent)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

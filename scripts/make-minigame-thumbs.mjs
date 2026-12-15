@@ -1,5 +1,5 @@
 // Draws a small 3D picture of each walk-in board game (Chess, Checkers,
-// Connect Four, Tic-Tac-Toe, Sea Battle) and saves it as
+// Connect Four, Tic-Tac-Toe, Sea Battle, Mancala) and saves it as
 // public/images/minigames/<id>.webp - the Minigames tab's cards show these
 // instead of an emoji (2026-12-12). Ready-made files, so the player's
 // device never draws them.
@@ -17,7 +17,7 @@ const outDir = path.resolve('public/images/minigames')
 const SIZE = 128 // px; the card's badge is 56px, so this stays sharp on 2x screens
 // First person (2026-12-12): a spot per game, through your own eyes at your
 // own height - [eye x, y, z, look-at x, y, z]. Your arms are hidden.
-const VIEWS = { chess: [-6, 1.75, 12, 0, -4, 0], ck: [-6, 1.75, 12, 0, -5, 0], c4: [-4, 1.75, 9.5, 0, 6, 0], ttt: [-4, 1.75, 8, 1, -4, -2], sea: [-7, 1.75, 0.5, 2, -4, -14] }
+const VIEWS = { chess: [-6, 1.75, 12, 0, -4, 0], ck: [-6, 1.75, 12, 0, -5, 0], c4: [-4, 1.75, 9.5, 0, 6, 0], ttt: [-4, 1.75, 8, 1, -4, -2], sea: [-7, 1.75, 0.5, 2, -4, -14], mancala: [-5, 1.75, 5.5, 1, 0.4, 0] }
 // A few pieces already down, so an empty board doesn't look bare (index -> side).
 const SETUP = { ttt: { 0: 1, 4: 0, 2: 1, 8: 0 }, c4: { 38: 0, 39: 1, 40: 0, 31: 1, 32: 0, 25: 1 } }
 

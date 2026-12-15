@@ -3000,3 +3000,94 @@ test('Car Garage: Shop parts change the go-kart, not in party modes', async ({ p
   })
   expect(r).toEqual({ looks: true, speed: 1.35, code: '3003', armor: 0.5, armorParked: 1, partySpeed: 1, partyCode: '0000' })
 })
+
+// 2026-12-14 nineteenth idea list #6: the camp Ant Farm - ants dig tunnels
+// in real time (even away), sugar makes them dig faster, tap for facts.
+test('Ant Farm: squeezed in at camp, digs while away, sugar speeds it up, facts, save is checked', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => localStorage.removeItem('gayz-antfarm-v1'))
+  await startCampGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const bm = g.buildMode
+    const s = bm.survival
+    for (const a of document.querySelectorAll('audio, video')) a.muted = true
+    for (let i = 0; i < 50 && !s.camp.ants; i++) {
+      s.camp.update(0.05)
+      await new Promise((res) => setTimeout(res, 50))
+    }
+    const A = s.camp.ants
+    const L = A.lib
+    const out = { built: !!A?.group }
+    const others = s.camp.taken.filter((o) => o.x !== A.spot.x || o.z !== A.spot.z)
+    out.ownSpot = others.every((o) => Math.hypot(o.x - A.spot.x, o.z - A.spot.z) >= 1.2) || 'spot'
+    // The plan: TOTAL cells, no repeats, each next to one dug before.
+    const plan = L.tunnelPlan(12345)
+    const set = new Set()
+    let joined = true
+    plan.forEach((i, k) => {
+      if (k > 0) {
+        const c = i % L.COLS
+        const nb = [i - 1, i + 1, i - L.COLS, i + L.COLS].some((j) => set.has(j) && (Math.abs((j % L.COLS) - c) <= 1))
+        if (!nb) joined = false
+      }
+      set.add(i)
+    })
+    out.plan = plan.length === L.TOTAL && set.size === L.TOTAL && joined && L.tunnelPlan(12345).join() === plan.join()
+    // Digging over time: one cell each DIG_S; fed = FAST times as quick.
+    const v = L.freshFarm(7)
+    const t0 = 1e12
+    out.start = L.rollDig(v, t0) === 0 && v.at === t0
+    out.slow = L.rollDig(v, t0 + L.DIG_S * 1000 * 3) === 3 && v.dug === 3
+    out.feed = L.feedAnts(v, t0 + L.DIG_S * 3000) === L.FEED_S && v.food === L.FEED_S && v.fed === 1
+    out.fast = L.rollDig(v, t0 + L.DIG_S * 3000 + L.DIG_S * 1000 * 2) === 2 * L.FAST && v.food === L.FEED_S - L.DIG_S * 2
+    let full = 0
+    for (let k = 0; k < 20; k++) full += L.feedAnts(v, v.at) > 0 ? 1 : 0
+    out.cap = v.food === L.FOOD_CAP && full < 20
+    out.clockBack = L.rollDig(v, 5) === 0 && v.dug === 3 + 2 * L.FAST
+    L.rollDig(v, v.at + 1e12)
+    out.done = v.dug === L.TOTAL && v.part === 0 && L.percentDug(v) === 100
+    out.antsGrow = L.antCount(0) === 3 && L.antCount(L.TOTAL) > L.antCount(20)
+    // Standing at it: the prompt; Use opens it.
+    const mid = A._mid()
+    bm.tryMode.pos.x = mid.x
+    bm.tryMode.pos.z = mid.z + 1.2
+    bm._yaw = 0
+    out.near = A.near()
+    out.prompt = /0% dug/.test(A.prompt()) || A.prompt()
+    out.open = A.use() === true && !!document.querySelector('#camp-screen .ant-canvas')
+    const P = A.last
+    const note = () => document.querySelector('#camp-screen .camp-screen-note').textContent
+    out.hungry = /Feed them/.test(note()) || note()
+    out.fed = P.feed() === L.FEED_S && L.loadFarm().food === L.FEED_S && /faster for 20 more min/.test(note())
+    out.fact1 = P.tapAt() === 1 && /dinosaurs/.test(note()) && P.tapAt() === 2 && L.loadFarm().fact === 2
+    out.noNew = P.newFarm() === false
+    // Away for a while: the tunnels grew (saved), the ants walk them.
+    const sv = L.loadFarm()
+    sv.at = Date.now() - L.DIG_S * 1000 * 10
+    sv.food = 0
+    L.saveFarm(sv)
+    out.away = A.check() === 10 && L.loadFarm().dug === 10
+    P.v = L.loadFarm()
+    for (let i = 0; i < 40; i++) P.step(0.05)
+    out.walk = P.ants.list.length === L.antCount(10)
+    // All dug: New farm starts over with a new plan.
+    const d = L.loadFarm()
+    d.dug = L.TOTAL
+    L.saveFarm(d)
+    P.v = L.loadFarm()
+    const seed = d.seed
+    out.newFarm = P.newFarm() === true && L.loadFarm().dug === 0 && L.loadFarm().seed !== seed
+    document.querySelector('#camp-screen .camp-screen-x')?.click()
+    out.closed = !document.getElementById('camp-screen')
+    // Untrusted save: clamped, junk ignored.
+    localStorage.setItem(L.ANTS_KEY, '{"seed":"x","dug":9999,"part":5,"at":-4,"food":1e9,"fed":"<b>","fact":99}')
+    const j = L.loadFarm()
+    out.clamp = j.dug === L.TOTAL && j.part === 0 && j.at === 0 && j.food === L.FOOD_CAP && j.fed === 0 && j.fact === L.ANT_FACTS - 1 && Number.isFinite(j.seed)
+    localStorage.setItem(L.ANTS_KEY, '<b>')
+    out.broken = L.loadFarm().dug === 0
+    localStorage.removeItem(L.ANTS_KEY)
+    return out
+  })
+  expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
+})
