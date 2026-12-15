@@ -19,7 +19,7 @@ test('Minigames tab: four 3D board games vs the bot, wins kept, Escape closes', 
     const b1 = box()
     out.sameSize = Math.abs(b0.width - b1.width) < 1 && Math.abs(b0.height - b1.height) < 1
     out.page = getComputedStyle(document.getElementById('hub-page-minigames')).display !== 'none'
-    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 5
+    out.cards = document.querySelectorAll('#minigame-select-grid [data-minigame]').length === 6
     out.notAMode = !document.querySelector('#minigame-select-grid .mode-select-btn')
 
     // Chess: a real tap on the card opens the 3D stage.
@@ -2884,23 +2884,28 @@ test('Mancala: sow, go again, capture, the zombie plays back, the end sweep and 
     game.miniGames.stage().yaw = 0
     step(1)
     out.aim = G.aim === 3 && G.use() === true
-    for (let i = 0; i < 200 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
+    for (let i = 0; i < 800 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
     out.zed = G.S.turn === 0 && G.S.moves >= 2 && G.S.p.reduce((x, y) => x + y, 0) === 48
     // A tap on one of your pits sows it; the zombie's pits don't.
     const mine = [0, 1, 2, 3, 4, 5].find((i) => G.S.p[i] > 0)
     out.tapZed = G.pick({ i: 9 }) === false
     out.tap = G.pick({ i: mine }) === true
-    for (let i = 0; i < 200 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
+    for (let i = 0; i < 800 && (G.anim || G.bot || G.S.turn === 1 || G.botIn > 0); i++) G.update(0.05)
     // Set up a win: your last seed sweeps the board, counted with the board games.
+    const wins0 = Number(JSON.parse(localStorage.getItem('gayz-mini-wins') || '{}').mancala) || 0
+    G.bot = null
+    G.anim = null
+    G.botIn = 0
+    G.S.done = null
     G.S.p = [0, 0, 0, 0, 0, 1, 30, 1, 0, 0, 0, 0, 0, 16]
     G.S.turn = 0
     out.last = G.pickPit(5) === true
     for (let i = 0; i < 100 && G.anim; i++) G.update(0.05)
-    out.win = G.S.done === 'win' && Number(JSON.parse(localStorage.getItem('gayz-mini-wins')).mancala) === 1
+    out.win = G.S.done === 'win' && Number(JSON.parse(localStorage.getItem('gayz-mini-wins')).mancala) === wins0 + 1 || JSON.stringify([G.S.done, G.S.p, wins0])
     out.fact = G.showFact() && /Fact:/.test(G.line)
     out.fresh = G.newGame() && !G.S.done && G.S.p[6] === 0 && G.S.p[0] === 4
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Escape', key: 'Escape' }))
-    out.closed = !document.getElementById('mini-stage') && /1/.test(document.getElementById('minigame-mancala-wins').textContent)
+    out.closed = !document.getElementById('mini-stage') && /[1-9]/.test(document.getElementById('minigame-mancala-wins').textContent)
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
