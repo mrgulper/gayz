@@ -472,6 +472,9 @@ html.ui-theme-old select {
   text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
   opacity: 0;
   pointer-events: none;
+  /* Above the homepage and pop-up windows (same reason as #lore-toast),
+     one step higher so it isn't hidden by a window like "New here?". */
+  z-index: 61;
 }
 
 .achievement-label {

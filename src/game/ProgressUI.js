@@ -991,11 +991,9 @@ export function _showAchievementToast(game, def) {
   // State changes (skin unlock, trophy wall) happen immediately, same as
   // before - only the visual toast display itself is queued below, so an
   // unlock is never delayed, just its notification.
-  // The live game world (zombies, weather) keeps simulating behind the
-  // menu before Play is ever clicked (see main.js) - no gameplay toast
-  // should actually reach the screen before then, even if whatever
-  // triggered game fired anyway.
-  if (!game.gameStarted) return
+  // No gameStarted check here: that flag belonged to the old Map 1 run and
+  // is never true any more, so it hid every pop-up. A new player's calm
+  // first minutes still hold toasts (see _drainAchievementToastQueue).
   if (!game.settings.achievementToasts) return
   game._achievementToastQueue.push(def)
   game._drainAchievementToastQueue()
