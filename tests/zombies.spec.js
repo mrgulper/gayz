@@ -2088,6 +2088,7 @@ test('Nemesis: the zombie that kills you comes back stronger, beat it for coins'
   await gotoAndWaitForGame(page)
   await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
   const r = await page.evaluate(async () => {
+    window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500) // a veteran: no calm start
     const bm = window.__game.buildMode
     const s = bm.survival
     for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
@@ -2348,6 +2349,7 @@ test('Zombie Translator: bubbles over zombies, reacting lines, key switch', asyn
 test('Zombie Maker', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
+    window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500) // a veteran: no calm start
     const g = window.__game
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
@@ -3319,6 +3321,7 @@ test('Bandits: a gang loots chests, pay to make them leave, or fight and take th
   await gotoAndWaitForGame(page)
   await page.evaluate(() => window.__game._enterBuildMode({ play: true }))
   const r = await page.evaluate(async () => {
+    window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500) // a veteran: no calm start
     const g = window.__game
     const bm = g.buildMode
     const s = bm.survival

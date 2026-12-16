@@ -102,7 +102,10 @@ export class PlayOnboarding {
     }
     // The first wave's zombies don't burn in the sun.
     if (s.wave <= 1) for (const zb of s.zombies) zb.noSun = true
-    if (!this.starter && s.wave >= 1 && s._skin !== undefined && s._flow?.size) this._spawnStarter()
+    // null = not out yet; false = done (taken down, or no room) - only once a
+    // game (4th first-5-minutes check, 2026-12-16: !starter re-spawned it
+    // after every kill, and starters don't count, so wave 1 never ended).
+    if (this.starter === null && s.wave >= 1 && s._skin !== undefined && s._flow?.size) this._spawnStarter()
     // Once it's down the first game plays on as usual.
     if (this.starter && !s.zombies.includes(this.starter)) this.starter = false
   }

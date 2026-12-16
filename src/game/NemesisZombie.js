@@ -291,6 +291,8 @@ export class NemesisZombie {
   // checked as recent) or null. -> a line for the You Died card, or ''.
   onDeath(biter) {
     if (!biter || !this.allowed) return ''
+    // Not from a death in a new player's calm first 5 minutes (4th check, 2026-12-16).
+    if (this.s._calmStart?.()) return ''
     const now = loadNemesis()
     if (biter.nemesis || (now && now.name === biter.nameIdx)) {
       const level = Math.min(MAX_LEVEL, (now?.level || biter.nemesis || 1) + 1)
