@@ -24,7 +24,7 @@ import * as CloudSync from './CloudSync.js'
 import { rewardMult } from './LiveConfig.js'
 import { setNavBadge } from './NavBadges.js'
 import { updateInventoryNewDot } from './InventoryNew.js'
-import { refreshHomeUnlocks } from './HomeUnlocks.js'
+import { currentTier, refreshHomeUnlocks } from './HomeUnlocks.js'
 import { addClanXp, levelFromXp, levelUpCoins, xpForGame } from './Xp.js'
 import { addSeasonXp, seasonReadyCount, renderSeasonPass, settleOldSeason } from './SeasonPass.js'
 export { settleOldSeason }
@@ -100,14 +100,20 @@ export function _checkLoginStreak(game) {
   // "+15 coins" message showed (2026-11-27 playtest): save, then redraw it.
   saveShopProgress(game)
   game._renderCurrencyBar?.()
+  let msg
   if (usedFreeze) {
-    game._showLoreToast(t('loginStreakFreezeUsedToast', { n: game.loginStreak.streak, coins: coinBonus }))
+    msg = t('loginStreakFreezeUsedToast', { n: game.loginStreak.streak, coins: coinBonus })
   } else if (!wasConsecutive && previousLastDate) {
     const days = Math.max(1, gapDays)
-    game._showLoreToast(t('welcomeBackToast', { days, coins: coinBonus }))
+    msg = t('welcomeBackToast', { days, coins: coinBonus })
   } else {
-    game._showLoreToast(t('loginStreakToast', { n: game.loginStreak.streak, coins: coinBonus }))
+    msg = t('loginStreakToast', { n: game.loginStreak.streak, coins: coinBonus })
   }
+  // First-5-minutes (2026-12-16): a brand-new player (unlock ladder tier 0,
+  // HomeUnlocks.js) gets the coins now but the message waits until their
+  // first game is counted (refreshHomeUnlocks shows it) - Play comes first.
+  if (currentTier(game) === 0) game._heldHomeToast = msg
+  else game._showLoreToast(msg)
 }
 
 // What a homepage Map 1 run tells the game (BuildSurvival._report):

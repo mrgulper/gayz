@@ -1540,6 +1540,37 @@ test('Monthly theme picks the look of the current month, from the first paint', 
 // starts with a short homepage, finished games unlock the rest (1 / 3 / 5),
 // More... opens everything for good, Discord never hides. Automated
 // browsers are never enrolled, so this test turns the ladder on itself.
+test('homepage unlock ladder: a new player\'s Day 1 streak message waits for the first game', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('ladder-seeded')) {
+      sessionStorage.setItem('ladder-seeded', '1')
+      localStorage.setItem('gayz-home-ladder', 'on')
+    }
+  })
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const out = { held: g._heldHomeToast || '', toastBefore: document.getElementById('lore-toast').classList.contains('show') }
+    const toasts = []
+    const orig = g._showLoreToast.bind(g)
+    g._showLoreToast = (msg) => { toasts.push(msg); orig(msg) }
+    g.settings.toastDuration = 1 // the held one waits one toast's length
+    g.careerStats.totalRuns += 1
+    g._refreshHomeUnlocks({ announce: true })
+    out.right = toasts.length
+    await new Promise((res) => setTimeout(res, 400))
+    out.toasts = toasts
+    out.heldAfter = g._heldHomeToast
+    return out
+  })
+  expect(r.held).not.toBe('')
+  expect(r.toastBefore).toBe(false)
+  expect(r.right).toBe(1) // "unlocked" first
+  expect(r.toasts.length).toBe(2)
+  expect(r.toasts[1]).toBe(r.held)
+  expect(r.heldAfter).toBeNull()
+})
+
 test('homepage unlock ladder: new players see fewer buttons, games unlock the rest', async ({ page }) => {
   await page.addInitScript(() => {
     if (!sessionStorage.getItem('ladder-seeded')) {
@@ -1555,6 +1586,7 @@ test('homepage unlock ladder: new players see fewer buttons, games unlock the re
     const ids = ['hub-btn', 'store-btn', 'server-btn', 'commerce-tab-market', 'build-mode-btn', 'nav-discord-link', 'menu-more-btn']
     const out = { firstTier: document.documentElement.dataset.homeTier }
     out.tier0 = seen(ids)
+    g._heldHomeToast = null // its own test (above); here only the "unlocked" ones count
     const toasts = []
     const orig = g._showLoreToast.bind(g)
     g._showLoreToast = (msg) => { toasts.push(msg); orig(msg) }

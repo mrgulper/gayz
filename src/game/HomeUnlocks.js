@@ -64,7 +64,19 @@ export function refreshHomeUnlocks(game, { announce = false } = {}) {
   const to = tier === null ? 5 : tier
   const reached = TIERS.filter((n) => n > from && n <= to).pop()
   if (reached) game._showLoreToast(t(`homeUnlock${reached}`))
+  // A message held back before the first game (the Day 1 streak toast,
+  // ProgressUI._checkLoginStreak) comes after the "unlocked" one.
+  const held = tier !== 0 && game._heldHomeToast
+  if (held) {
+    game._heldHomeToast = null
+    if (reached) setTimeout(() => game._showLoreToast(held), HELD_TOAST_WAIT_MS * ((Number(game.settings?.toastDuration) || 100) / 100))
+    else game._showLoreToast(held)
+  }
 }
+
+// One lore toast lasts 6 s (#lore-toast.show, times On-Screen Text
+// Duration); the held one waits for it.
+const HELD_TOAST_WAIT_MS = 6500
 
 export function initHomeUnlocks(game) {
   const btn = document.getElementById('menu-more-btn')
