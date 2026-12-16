@@ -273,7 +273,9 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   // A first game's first wave is plain zombies only - no Brutes, Blobs
   // or tough rare ones yet (2026-11-27 first-5-minutes check-up). (A
   // realm's own zombies still come - you're never there in wave 1.)
-  const gentle = !boss && surv.onboard?.active && surv.wave <= 1
+  // ...and the whole calm start (_calmStart, first 5 minutes): wave 1
+  // ends in about a minute (4th check, 2026-12-16).
+  const gentle = !boss && ((surv.onboard?.active && surv.wave <= 1) || !!surv._calmStart?.())
   if (!kind && !boss && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)]
   if (realm && !boss) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
   // Now and then one of my homemade zombies (ZombieMaker.js) - not in a

@@ -1807,6 +1807,9 @@ test('first game, hit feedback, sun kills, next unlock, auto graphics', async ({
     out.killMark = document.getElementById('play-hitmark')?.className
     out.killed = s.kills === kills + 1
     out.coins = document.querySelectorAll('#play-damage-numbers .play-coins').length > 0
+    // Only one starter a game: no new one after it's down.
+    for (let i = 0; i < 40; i++) { bm.tryMode.update(0.05, new Set()); s.update(0.05) }
+    out.starterOnce = s.onboard.starter === false
     // Burned up in the sun with no hit: not a kill, no coins.
     const before = { kills: s.kills, coins: s.coins }
     s._spawnZombie()
@@ -1843,7 +1846,7 @@ test('first game, hit feedback, sun kills, next unlock, auto graphics', async ({
   })
   expect(r).toMatchObject({
     first: true, picker: false, outsideCamp: true, starterNear: true, starterNoSun: true, hint: true,
-    headMark: 'head', killMark: 'kill', killed: true, coins: true,
+    headMark: 'head', killMark: 'kill', killed: true, starterOnce: true, coins: true,
     sunKill: { gone: true, kills: 0, coins: 0 },
     lowered: 'simple', pickedStays: 'simple', hintGone: true,
   })

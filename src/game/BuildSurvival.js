@@ -3268,8 +3268,9 @@ export class BuildSurvival {
     }
     // A Blood Moon: twice as many at once, coming twice as fast.
     const blood = this.bloodMoon?.mult ?? 1
-    // A new player's calm wave 1: a few at a time (CALM_ALIVE).
-    const cap = this.wave <= 1 && this._calmStart() ? CALM_ALIVE : aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
+    // A new player's calm start: a few at a time (CALM_ALIVE), every wave
+    // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
+    const cap = this._calmStart() ? CALM_ALIVE : aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
       if (this._spawnTimer <= 0 && this._skin !== undefined) {
