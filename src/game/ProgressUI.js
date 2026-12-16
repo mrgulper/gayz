@@ -991,9 +991,9 @@ export function _showAchievementToast(game, def) {
   // State changes (skin unlock, trophy wall) happen immediately, same as
   // before - only the visual toast display itself is queued below, so an
   // unlock is never delayed, just its notification.
-  // No gameStarted check here: that flag belonged to the old Map 1 run and
-  // is never true any more, so it hid every pop-up. A new player's calm
-  // first minutes still hold toasts (see _drainAchievementToastQueue).
+  // No gameStarted check here: pop-ups show in a game and on the homepage.
+  // A new player's calm first minutes still hold toasts (see
+  // _drainAchievementToastQueue).
   if (!game.settings.achievementToasts) return
   game._achievementToastQueue.push(def)
   game._drainAchievementToastQueue()

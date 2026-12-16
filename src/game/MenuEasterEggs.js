@@ -3,6 +3,7 @@
 // secrets, changelog trivia, the shortcut cheat sheet, and the one-day
 // April Fools flip. None of this touches gameplay state or the THREE.js
 // scene: every listener here is guarded by `if (game.gameStarted) return`
+// (in a game) - the typed ones also skip the Map Editor (buildMode.active)
 // (or only wired up while still on the homepage), so the worst-case
 // failure is a cosmetic easter egg not firing - never a broken run.
 //
@@ -36,7 +37,7 @@ export const FUNNY_TRIVIA = ['funnyTrivia1', 'funnyTrivia2', 'funnyTrivia3', 'fu
 export function bindKonamiCode(game) {
   game._konamiBuffer = []
   window.addEventListener('keydown', (e) => {
-    if (game.gameStarted) return
+    if (game.gameStarted || game.buildMode?.active) return
     game._konamiBuffer.push(e.code)
     if (game._konamiBuffer.length > KONAMI_CODE.length) game._konamiBuffer.shift()
     if (game._konamiBuffer.length === KONAMI_CODE.length && game._konamiBuffer.every((c, i) => c === KONAMI_CODE[i])) {
@@ -181,7 +182,7 @@ export function bindHiddenZombieIcon(game) {
 export function bindZombieTypedSecret(game) {
   game._zombieTypedBuffer = ''
   window.addEventListener('keydown', (e) => {
-    if (game.gameStarted || !e.key || e.key.length !== 1) return
+    if (game.gameStarted || game.buildMode?.active || !e.key || e.key.length !== 1) return
     game._zombieTypedBuffer = (game._zombieTypedBuffer + e.key).slice(-6).toLowerCase()
     if (game._zombieTypedBuffer === 'zombie') {
       game._zombieTypedBuffer = ''

@@ -8,6 +8,7 @@
 //     before copying them (offerQrSettings).
 // Before a preset / slot / QR changes anything, Wellbeing remembers the
 // old values, so Undo Last Change brings them all back.
+import { reloadPage } from './reloadPage.js'
 import qrcode from 'qrcode-generator'
 import { t } from './i18n.js'
 import { saveSettings, defaultSettings, SETTINGS_CODE_KEYS } from './Game.js'
@@ -53,7 +54,7 @@ export function applySettingsValues(game, values, remember = true) {
   if (remember) rememberBeforeBigChange(game.settings, keys)
   for (const k of keys) game.settings[k] = v[k]
   saveSettings(game.settings)
-  window.location.reload()
+  reloadPage()
 }
 
 function readSlots() {

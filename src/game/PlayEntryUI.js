@@ -556,13 +556,6 @@ export async function _enterBuildMode(game, { map, play = false, server = null }
       if (location.pathname === '/map-editor') history.replaceState({}, '', '/')
     } else if (location.pathname !== '/map-editor') history.pushState({}, '', '/map-editor')
   })
-  // Build Mode is only ever reachable from the homepage nav (#menu is
-  // hidden the instant a real run starts, see the 'lock' handler), but
-  // force game false regardless rather than trust that precondition -
-  // the 'lock'/'unlock' handlers above both gate on it, and a stray
-  // true here would make Build Mode's own pointer-lock cycle re-trigger
-  // the entire real-run HUD on top of it.
-  game.gameStarted = false
   // A homepage toast still fading out (e.g. the backup reminder) would
   // otherwise sit over the editor.
   if (game.loreToast) game.loreToast.classList.remove('show')
@@ -703,6 +696,9 @@ export function _exitBuildMode(game) {
   // homepage's own spawn point.
   game.menu.style.display = ''
   if (location.pathname === '/map-editor') history.pushState({}, '', '/')
+  // Back on the homepage: a new personal best's confetti waits for this
+  // (ProgressUI _updateBestStatsDisplay only fires it outside a game).
+  game._updateBestStatsDisplay()
   // Back on the homepage - say so if a newer version was deployed.
   game._checkForUpdate()
   // What you did in that game (SessionRecap.js).

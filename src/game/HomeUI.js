@@ -6,6 +6,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { reloadPage } from './reloadPage.js'
 import { setMyCamp } from './CampRaid.js'
 import { saveToClanHq } from './ClanHq.js'
 import * as CloudSaveUI from './CloudSaveUI.js'
@@ -242,7 +243,7 @@ export function _bindHomepageBatch(game) {
   // Play Again/Share above it (any completed run at all), since a
   // shareable stat card is reasonable to want well before the true
   // ending.
-  if (game.updateAvailableRefreshBtn) game.updateAvailableRefreshBtn.addEventListener('click', () => window.location.reload())
+  if (game.updateAvailableRefreshBtn) game.updateAvailableRefreshBtn.addEventListener('click', () => reloadPage())
   // The red X (was a Later button) - see _hideUpdateBanner.
   if (game.updateAvailableLaterBtn) game.updateAvailableLaterBtn.addEventListener('click', () => game._hideUpdateBanner())
   // Map Editor asks first: Worlds (Map 1 and the biomes) or Plain
