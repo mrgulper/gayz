@@ -36,7 +36,7 @@ import { handFov } from './GraphicsSettings.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { wearCosmetics, myWorn } from './Cosmetics.js'
 import { poseEmote, poseSit, sitDrop, endEmote, walkLegs } from './Emotes.js'
-import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
+import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL, clayBoxGeometry, CLAY_BODY_R } from './MenuAvatar3D.js'
 import { audioEngine } from './Audio.js'
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
 import { heldAction, FIXED_KEYS } from './Keybinds.js'
@@ -3094,7 +3094,9 @@ function buildArms(skin, list) {
     arm.quaternion.setFromUnitVectors(up, dir.clone().normalize())
     // The limb hangs 12 skin pixels down from its pivot: stretch it to
     // reach the hand, keep its width.
+    const stretch = dir.length() / 12 / ARM_PX
     arm.scale.set(ARM_PX, dir.length() / 12, ARM_PX)
+    pivot.traverse((o) => { if (o.isMesh) _keepClayEnds(o.geometry, stretch) })
     arm.add(pivot)
     arms.add(arm)
     arms.add(armDetails(skin, limb, from, dir))
@@ -3121,9 +3123,38 @@ function skinPixel(skin, u, v) {
   }
 }
 
+// The arm is stretched lengthwise to reach the gun (up to about 2x): that
+// would stretch the clay limb's rounded ends into points too. So, before
+// the stretch, squash the ends back by it and lengthen the straight middle
+// to make up - the ends stay round, the whole arm still reaches the hand.
+function _keepClayEnds(geo, stretch) {
+  if (!(stretch > 1.01)) return
+  geo.computeBoundingBox()
+  const h = geo.boundingBox.max.y - geo.boundingBox.min.y
+  const mid = (geo.boundingBox.max.y + geo.boundingBox.min.y) / 2
+  // (clayBoxGeometry caps the radius at 0.96 of the thinnest half - slim arms.)
+  const thin = Math.min(geo.boundingBox.max.x - geo.boundingBox.min.x, geo.boundingBox.max.z - geo.boundingBox.min.z) / 2
+  const r = Math.min(CLAY_BODY_R + (h - 12) / 2, thin * 0.96, h * 0.45)
+  const flat = h / 2 - r
+  if (!(r > 0) || !(flat > 0)) return
+  const m = (h * stretch / 2 - r) / (flat * stretch)
+  const pos = geo.attributes.position
+  for (let k = 0; k < pos.count; k++) {
+    const y = pos.getY(k) - mid
+    const a = Math.abs(y)
+    const ny = a <= flat ? a * m : flat * m + (a - flat) / stretch
+    pos.setY(k, mid + Math.sign(y) * ny)
+  }
+  pos.needsUpdate = true
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+}
+
 // A fist round the grip and a sleeve cuff a third of the way up, coloured
 // from the skin's own hand (the arm's bottom face) and sleeve, with
 // knuckles - the arm used to just end flat at the gun.
+// Soft like the clay arm they sit on (2026-12-15): plain boxes stuck out
+// of the rounded arm as a hard chunk and a square ring.
 function armDetails(skin, limb, from, dir) {
   const left = limb === 'armL' && skin.height > 32
   const hand = skinPixel(skin, left ? 41 : 49, left ? 49 : 17) || new THREE.Color(0xc89a74)
@@ -3133,18 +3164,20 @@ function armDetails(skin, limb, from, dir) {
   g.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), dir.clone().normalize())
   const w = ARM_PX * 4
   const len = dir.length()
-  const part = (size, y, color) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), new THREE.MeshLambertMaterial({ color: color.clone().multiplyScalar(0.5) }))
+  const part = (geo, y, color) => {
+    const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ color: color.clone().multiplyScalar(0.5) }))
     m.position.y = y
     m.frustumCulled = false
     m.userData.armDetail = true
     g.add(m)
     return m
   }
-  part([w * 1.22, w * 0.95, w * 1.22], -len + w * 0.35, hand)
-  // Knuckles: a darker ridge across the front of the fist.
-  part([w * 1.26, w * 0.22, w * 0.3], -len + w * 0.55, hand.clone().multiplyScalar(0.8)).position.z = w * 0.5
-  part([w * 1.12, w * 0.32, w * 1.12], -len * 0.62, sleeve.clone().multiplyScalar(0.85))
+  part(clayBoxGeometry(w * 1.22, w * 0.95, w * 1.22, w * 0.4), -len + w * 0.35, hand)
+  // Knuckles: a darker ridge across the front of the fist, inside its
+  // rounded corners.
+  part(clayBoxGeometry(w * 0.9, w * 0.22, w * 0.3, w * 0.1), -len + w * 0.55, hand.clone().multiplyScalar(0.8)).position.z = w * 0.5
+  // The cuff: a round band, as the clay arm is nearly round.
+  part(new THREE.CylinderGeometry(w * 0.58, w * 0.58, w * 0.32, 20), -len * 0.62, sleeve.clone().multiplyScalar(0.85))
   return g
 }
 
