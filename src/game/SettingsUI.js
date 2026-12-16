@@ -5,6 +5,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Same convention as
 // ChatUI.js/CloudSaveUI.js: plain functions taking `game`, all state on the Game
 // instance; Game.js keeps a one-line stand-in for each, so callers are unchanged.
+import { reloadPage } from './reloadPage.js'
 import { currentTier } from './HomeUnlocks.js'
 import { bindSettingsSections, showSettingsSections, setSettingsSearching } from './SettingsSections.js'
 import { bindShopIdentity } from './ShopIdentity.js'
@@ -911,7 +912,7 @@ export function _bindSettings(game) {
     if (game.settings.homepageFpsCounter) game.fpsEl.style.opacity = '1'
     game.homepageFpsToggle.addEventListener('change', () => {
       game.settings.homepageFpsCounter = game.homepageFpsToggle.checked
-      game.fpsEl.style.opacity = (game.settings.homepageFpsCounter || game.gameStarted) ? '1' : '0'
+      if (!game.buildMode?.active) game.fpsEl.style.opacity = game.settings.homepageFpsCounter ? '1' : '0'
       saveSettings(game.settings)
     })
   }
@@ -2306,7 +2307,7 @@ export function _resetSettingsTab(game, page) {
   saveSettings(game.settings)
   if (page === 'controls') resetBindings()
   logSettingChange(t('settingsLogResetTab', { tab: document.getElementById(`tab-${page}`)?.textContent || page }), '', '')
-  window.location.reload()
+  reloadPage()
 }
 
 export function _resetGraphicsDefaults(game) {
@@ -2607,7 +2608,7 @@ export function _restoreDefaultSettings(game) {
   // Locked skins stay locked too - that's about your stuff, not a setting.
   saveSettings({ ...defaultSettings(), playerId: game.settings.playerId, lockedSkins: game.settings.lockedSkins })
   logSettingChange(t('settingsLogResetAll'), '', '')
-  window.location.reload()
+  reloadPage()
 }
 
 // Local Sharing batch - Save Export/Import/Compare, all built on the
@@ -2656,7 +2657,7 @@ export function _importSettingsCode(game, code) {
     if (Object.prototype.hasOwnProperty.call(payload, key)) game.settings[key] = payload[key]
   }
   saveSettings(game.settings)
-  window.location.reload()
+  reloadPage()
 }
 
 // Export/Import Keybinds Code - just the rebindable action->key map
@@ -2728,7 +2729,7 @@ export function _applyImportedSaveData(game, data) {
   for (const [key, value] of Object.entries(data)) if (!DEVICE_ONLY_KEYS.has(key)) localStorage.setItem(key, value)
   for (const [key, value] of Object.entries(deviceOnly)) localStorage.setItem(key, value)
   localStorage.setItem(LAST_LOCAL_CHANGE_KEY, String(Date.now()))
-  window.location.reload()
+  reloadPage()
 }
 
 export async function _importSaveFile(game, file) {

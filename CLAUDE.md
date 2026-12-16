@@ -29,6 +29,6 @@ Notes files (big ones are indexes - open the index, then only the topic file you
 ## Common traps (details in `bugs-and-testing.md`)
 - Clone materials per instance before recolouring; never add/remove/toggle a `THREE.Light` at runtime.
 - Nothing per-frame writes `localStorage`; persisted values are untrusted in `innerHTML` (`_escapeHtml`).
-- `game.gameStarted` is never true - use `_showHomepageToast`. Cloud Save syncs are upload-only.
+- `game.gameStarted` is a getter: true only while a game runs (`buildMode.survival.active`); never assign it. Reload with `reloadPage()` (skips the Leave-site warning). Cloud Save syncs are upload-only.
 - Open-world terrain holds full cubes only.
 - Playwright: poll for `window.__game`; timing checks in one `evaluate()`; `pkill -f chromium` alone.

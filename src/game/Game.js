@@ -1,3 +1,4 @@
+import { reloadPage } from './reloadPage.js'
 import { batteryResScale } from './GraphicsSettings.js'
 import * as THREE from 'three'
 import { LOW_QUALITY_MODE } from './QualitySettings.js'
@@ -857,8 +858,8 @@ export class Game {
       const notice = document.getElementById('graphics-recovery-notice')
       if (notice) notice.style.display = 'flex'
     })
-    document.getElementById('graphics-lost-reload-btn')?.addEventListener('click', () => window.location.reload())
-    document.getElementById('graphics-recovery-reload-btn')?.addEventListener('click', () => window.location.reload())
+    document.getElementById('graphics-lost-reload-btn')?.addEventListener('click', () => reloadPage())
+    document.getElementById('graphics-recovery-reload-btn')?.addEventListener('click', () => reloadPage())
     document.getElementById('graphics-recovery-dismiss-btn')?.addEventListener('click', () => {
       const notice = document.getElementById('graphics-recovery-notice')
       if (notice) notice.style.display = 'none'
@@ -1128,7 +1129,6 @@ export class Game {
     this.buildVersionLine = document.getElementById('build-version-line')
     this.whatsNewPausedBanner = document.getElementById('whatsnew-paused-banner')
     this.storeBtn = document.getElementById('store-btn')
-    this.gameStarted = false
     this.weapons = new WeaponCatalog()
     // Unopened crate stock (see loadShopProgress's own comment) - a plain
     // object, not a Set/Map, since it's just an integer count per tier,
@@ -1158,8 +1158,10 @@ export class Game {
     // iPhone/iPad, which all run WebKit under Apple's rules) doesn't
     // support this prompt at all - it silently does nothing there,
     // that's an Apple platform limitation, not something fixable here.
+    // A reload the game itself asks for (Settings, graphics recovery, Cloud
+    // Save) sets __gayzSelfReload first (reloadPage.js) - no warning then.
     window.addEventListener('beforeunload', (e) => {
-      if (!this.gameStarted) return
+      if (!this.gameStarted || this._importingSave || window.__gayzSelfReload) return
       e.preventDefault()
       e.returnValue = ''
     })
@@ -1619,7 +1621,7 @@ export class Game {
   _undoSettingsSession() {
     if (!this._settingsOpenSnapshot) return
     localStorage.setItem(SETTINGS_STORAGE_KEY, this._settingsOpenSnapshot)
-    window.location.reload()
+    reloadPage()
   }
 
   // Trades visual fidelity for frame rate on weaker machines: drops the
@@ -2519,6 +2521,11 @@ export class Game {
   // Used to show only during an old Map 1 run (the old city kept running
   // behind the menu); with that gone it's the same as a homepage toast -
   // before this, every Settings copy/export message here was silent.
+  // True only while a game is being played (BuildSurvival running). It used
+  // to be a plain field set by the old Map 1 run, and was never true after
+  // Map 1 went, which silently broke every check of it (2026-12-16).
+  get gameStarted() { return !!this.buildMode?.survival?.active }
+
   _showLoreToast(text) {
     this._renderLoreToast(text)
   }

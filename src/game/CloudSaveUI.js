@@ -11,6 +11,7 @@
 // much larger, more deeply interconnected cluster and a separate future
 // slice; renderCloudSaveState below still calls back into it via
 // game._renderCloudOnlineSection() same as before.
+import { reloadPage } from './reloadPage.js'
 import { currentTier } from './HomeUnlocks.js'
 import { watchSkinTrades } from './SkinTrade.js'
 import { watchPetDuels } from './FriendBattle.js'
@@ -298,7 +299,7 @@ export function applyCloudSaveData(game, data) {
   writeBase(localStorage, synced, game._cloudUid)
   localStorage.setItem(CLOUD_LAST_SYNC_KEY, String(Date.now()))
   markSyncReload()
-  window.location.reload()
+  reloadPage()
 }
 
 // Reload-loop guard (2026-09-28 report: "when I refresh it refreshes
@@ -397,7 +398,7 @@ async function syncBuildsNow(game, backend, allowApply) {
       game._importingSave = true
       if (game._autoSaveTimer) clearInterval(game._autoSaveTimer)
       markSyncReload()
-      window.location.reload()
+      reloadPage()
     }
   } catch (err) {
     game._lastCloudSyncError = String(err && (err.stack || err.message || err))
