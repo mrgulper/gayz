@@ -2983,6 +2983,9 @@ test('Loud Guns: zombies hear shots, quiet vs loud guns, noise ring', async ({ p
     const b = s._extraZombie(p.x - 12, 1, p.z, null)
     a.x = p.x + 12; a.z = p.z; b.x = p.x - 12; b.z = p.z
     a.rise = 0; b.rise = 0
+    // Same pace for both, so only the rush differs (a random speed boost
+    // on one of them made this fail now and then).
+    for (const k of ['speedMult', 'paceMult', 'thief', 'monster']) { delete a[k]; delete b[k] }
     a.heard = 10
     const target = { x: p.x, y: p.y, z: p.z, remote: null }
     for (let i = 0; i < 20; i++) {

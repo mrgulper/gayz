@@ -22,7 +22,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { HEAD_BIG, HEAD_Y } from './MenuAvatar3D.js'
+import { HEAD_BIG, HEAD_Y, clayHeadFrontGeometry } from './MenuAvatar3D.js'
 
 // The first 10 are on keys 1-9 and 0 (keep their order); the rest are
 // mouse / tap only.
@@ -341,9 +341,9 @@ function _makeFace(g) {
     mat.map = null
     mat.transparent = false
     mat.alphaTest = 0
-    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), mat)
-    // Just in front of the (HEAD_BIG times bigger) head's face.
-    mesh.position.z = 4.03 * HEAD_BIG
+    // Just in front of the (HEAD_BIG times bigger) head's face, curved
+    // round its rounded edges (the clay body, 2026-12-15).
+    const mesh = new THREE.Mesh(clayHeadFrontGeometry(8.06), mat)
     mesh.scale.setScalar(HEAD_BIG)
     const pivot = new THREE.Group()
     pivot.position.y = HEAD_Y
