@@ -18,6 +18,7 @@
 // away, gone past GONE_AT). Meshes only, nothing saved.
 import * as THREE from 'three'
 import { makePerson, disposePerson } from './NpcPeople.js'
+import { claySoftBoxGeometry } from './MenuAvatar3D.js'
 import { regionOf } from './Towns.js'
 
 // Guessed numbers.
@@ -86,7 +87,7 @@ export function outfitFor(country) {
 
 const mat = (color) => new THREE.MeshLambertMaterial({ color })
 function box(parent, w, h, d, color, x, y, z) {
-  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color))
+  const m = new THREE.Mesh(claySoftBoxGeometry(w, h, d), mat(color))
   m.position.set(x, y, z)
   parent.add(m)
   return m

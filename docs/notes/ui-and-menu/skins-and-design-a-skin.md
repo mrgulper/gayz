@@ -36,3 +36,7 @@ Gaymi: "make the edit and generating a skin smarter" - chose to stay offline (no
 - `ShopBundles.js` `BUNDLES`: winter (snowman + santaHat + snowCape), survivor (firefighter + fireHelmet + safetyCape), creatures (dragon + dragonHorns + dragonCape). Hat boxes in FunnyZombies `HAT_BOXES` (players only, not in HAT_KINDS).
 - Price `bundleCost`: `BUNDLES[].price` (Gaymi picked, 2026-11-25) in the skin's currency, shown as 30% off a worth of price/0.7. Own the skin: its Shop price comes off the worth, pay 30% off the rest.
 - Owned bundle hats/capes: `game.shopCosmetics` {id: count} in `gayz-shop-progress`; `Cosmetics.setShopCosmetics(game)` reads it live for `isUnlocked`. Cards reuse `.inv-skin-card` so the themes colour them.
+
+## Soft clay bodies (2026-12-15)
+- Gaymi: "make the character skin and body not so blocky ... not so much like roblox" - picked "clay figure" from mockups. Every body from `buildTexturedCharacter` (players, zombies, NPCs, bosses, pet zombies, first-person arms) uses `clayBoxGeometry` (MenuAvatar3D.js): same skin layout and part sizes, edges rounded (`CLAY_HEAD_R` 2.8, `CLAY_BODY_R` 1.8, cosine-spaced grid so curves are smooth), torso narrows to `CLAY_WAIST` at the bottom. `_applyFaceRectsToBox` now maps any per-face vertex count. Emote face = `clayHeadFrontGeometry(8.06)`; Townsfolk clothes = `claySoftBoxGeometry`. Design a Skin's `clayBox` is a 1:1 copy - change both together. Animals stay blocky (mob rule).
+- Cost: ~4,200 triangles per body (was 144); 28 zombies ~117k. If phones lag, lower `CLAY_*_STEPS` (1 = a bevel, not round).

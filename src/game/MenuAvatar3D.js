@@ -92,9 +92,14 @@ function _mirrorFaceRectsH(rects, u, w, h, d) {
 // down. Verified by rendering a two-color test texture (red top half/blue
 // bottom half) onto an isolated face and reading back actual pixels
 // before/after this swap.
+// Works on any box with the same number of vertices on every face (a plain
+// BoxGeometry's 4, or _clayBoxGeometry's rounded grid): each vertex's own
+// 0..1 face position (u right, v up - BoxGeometry's default) is placed
+// inside that face's rect, so the old 4-corner result is unchanged.
 const UV_INSET = 0.02
 function _applyFaceRectsToBox(geometry, faceRects, texW, texH) {
   const uvAttr = geometry.attributes.uv
+  const per = uvAttr.count / 6
   const order = [faceRects.left, faceRects.right, faceRects.top, faceRects.bottom, faceRects.front, faceRects.back]
   for (let face = 0; face < 6; face++) {
     const [u0, v0, u1, v1] = order[face]
@@ -108,13 +113,124 @@ function _applyFaceRectsToBox(geometry, faceRects, texW, texH) {
     const nu1 = (u1 - iu) / texW
     const nv0 = (v0 + iv) / texH
     const nv1 = (v1 - iv) / texH
-    const base = face * 4
-    uvAttr.setXY(base + 0, nu0, nv0)
-    uvAttr.setXY(base + 1, nu1, nv0)
-    uvAttr.setXY(base + 2, nu0, nv1)
-    uvAttr.setXY(base + 3, nu1, nv1)
+    for (let k = face * per; k < (face + 1) * per; k++) {
+      const fu = uvAttr.getX(k)
+      const fv = uvAttr.getY(k)
+      uvAttr.setXY(k, nu0 + fu * (nu1 - nu0), nv0 + (1 - fv) * (nv1 - nv0))
+    }
   }
   uvAttr.needsUpdate = true
+}
+
+// --- Clay figure body (2026-12-15, Gaymi: "make the character skin and
+// body not so blocky ... not so much like roblox") -----------------------
+//
+// Every body part is still a box with the same skin-picture layout, so
+// every skin (shop, uploaded, designed) keeps working - its edges and
+// corners are just rounded off like soft clay. How: a box with a grid of
+// vertices on each face, the grid lines bunched up near the edges (cosine
+// steps), then every vertex pulled onto a rounded box (clamped to the
+// inner box, pushed out by the radius). Each face's UVs follow where its
+// vertices were on the flat face, so the skin's pixels wrap over the
+// rounded edges instead of being squashed.
+export const CLAY_HEAD_R = 2.8 // head 8x8x8: a 2.4-wide flat middle on each side
+export const CLAY_BODY_R = 1.8 // torso and limbs (4 deep): limbs are nearly round
+// The torso narrows towards the waist (bottom this times its chest width),
+// so it reads as a body rather than a box - the arms stay flush at the
+// shoulders and a small gap opens below them.
+export const CLAY_WAIST = 0.86
+const CLAY_HEAD_STEPS = 3 // grid lines per rounded edge
+const CLAY_BODY_STEPS = 2
+
+// Returns a BoxGeometry rounded by radius r, with plain 0..1 UVs on each
+// face (ready for _applyFaceRectsToBox) and smooth normals.
+export function clayBoxGeometry(w, h, d, r, steps = CLAY_BODY_STEPS) {
+  const halves = [w / 2, h / 2, d / 2]
+  r = Math.min(r, ...halves.map((x) => x * 0.96))
+  if (!(r > 0)) return new THREE.BoxGeometry(w, h, d)
+  const n = 2 * steps + 1
+  const geo = new THREE.BoxGeometry(w, h, d, n, n, n)
+  // Where each grid line goes on each axis: -half ... -(half-r) around the
+  // curve, then the same mirrored.
+  const lines = halves.map((hh) => {
+    const pts = []
+    for (let i = 0; i <= steps; i++) pts.push(-(hh - r) - r * Math.cos((Math.PI / 2) * (i / steps)))
+    for (let i = steps; i >= 0; i--) pts.push(-pts[i])
+    return pts
+  })
+  const frac = (f, axis) => (lines[axis][Math.round(f * n)] + halves[axis]) / (2 * halves[axis])
+  // Each face's UVs: u and v run along these axes (BoxGeometry's own
+  // order +x, -x, +y, -y, +z, -z).
+  const uv = geo.attributes.uv
+  const per = uv.count / 6
+  const faceAxes = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]]
+  for (let face = 0; face < 6; face++) {
+    const [au, av] = faceAxes[face]
+    for (let k = face * per; k < (face + 1) * per; k++) {
+      uv.setXY(k, frac(uv.getX(k), au), frac(uv.getY(k), av))
+    }
+  }
+  const pos = geo.attributes.position
+  const nor = geo.attributes.normal
+  const p = new THREE.Vector3()
+  const c = new THREE.Vector3()
+  for (let k = 0; k < pos.count; k++) {
+    p.fromBufferAttribute(pos, k)
+    for (let a = 0; a < 3; a++) {
+      const f = (p.getComponent(a) + halves[a]) / (2 * halves[a])
+      p.setComponent(a, lines[a][Math.round(f * n)])
+    }
+    c.set(
+      Math.max(-(halves[0] - r), Math.min(halves[0] - r, p.x)),
+      Math.max(-(halves[1] - r), Math.min(halves[1] - r, p.y)),
+      Math.max(-(halves[2] - r), Math.min(halves[2] - r, p.z)),
+    )
+    p.sub(c)
+    if (p.lengthSq() < 1e-12) p.set(0, 1, 0)
+    p.normalize()
+    nor.setXYZ(k, p.x, p.y, p.z)
+    pos.setXYZ(k, c.x + p.x * r, c.y + p.y * r, c.z + p.z * r)
+  }
+  pos.needsUpdate = true
+  nor.needsUpdate = true
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+  return geo
+}
+
+// The front (+z) face alone of a rounded head of this size, its UVs 0..1
+// (v up) - the emote face (Emotes.js) is drawn on it so it hugs the head.
+export function clayHeadFrontGeometry(size) {
+  const box = clayBoxGeometry(size, size, size, CLAY_HEAD_R + (size - 8) / 2, CLAY_HEAD_STEPS)
+  const per = box.attributes.position.count / 6
+  const start = 4 * per
+  const geo = new THREE.BufferGeometry()
+  for (const name of ['position', 'normal', 'uv']) {
+    const src = box.attributes[name]
+    geo.setAttribute(name, new THREE.BufferAttribute(src.array.slice(start * src.itemSize, (start + per) * src.itemSize), src.itemSize))
+  }
+  const g = box.groups[4]
+  const idx = box.index.array.slice(g.start, g.start + g.count).map((i) => i - start)
+  geo.setIndex(Array.from(idx))
+  box.dispose()
+  return geo
+}
+
+function _taperWaist(geo, h) {
+  const pos = geo.attributes.position
+  for (let k = 0; k < pos.count; k++) {
+    const t = (pos.getY(k) + h / 2) / h
+    pos.setX(k, pos.getX(k) * (CLAY_WAIST + (1 - CLAY_WAIST) * t))
+  }
+  pos.needsUpdate = true
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+}
+
+// Plain coloured clothes and gear that sit over a body (Townsfolk.dress)
+// round off the same way, so they don't turn it back into boxes.
+export function claySoftBoxGeometry(w, h, d) {
+  return clayBoxGeometry(w, h, d, Math.min(CLAY_BODY_R, Math.min(w, h, d) * 0.45))
 }
 
 // Builds a textured box for one body part, reading its pixels from the
@@ -130,7 +246,11 @@ function _applyFaceRectsToBox(geometry, faceRects, texW, texH) {
 function _texturedBoxMesh(w, h, d, u, v, texture, texW, texH, mirror, inflate = 0, overlay = false) {
   let rects = _partFaceRects(u, v, w, h, d)
   if (mirror) rects = _mirrorFaceRectsH(rects, u, w, h, d)
-  const geo = new THREE.BoxGeometry(w + inflate, h + inflate, d + inflate)
+  // The head is the only cube (8x8x8); it rounds more than the body parts.
+  const head = w === h && h === d
+  const r = (head ? CLAY_HEAD_R : CLAY_BODY_R) + inflate / 2
+  const geo = clayBoxGeometry(w + inflate, h + inflate, d + inflate, r, head ? CLAY_HEAD_STEPS : CLAY_BODY_STEPS)
+  if (w === 8 && h === 12) _taperWaist(geo, h + inflate)
   _applyFaceRectsToBox(geo, rects, texW, texH)
   const material = overlay
     ? new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, alphaTest: 0.5 })

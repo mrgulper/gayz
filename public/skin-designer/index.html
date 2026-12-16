@@ -794,7 +794,7 @@ function rebuildArmMeshes() {
     if (!b || (b.key !== 'armR' && b.key !== 'armL')) continue;
     const inflate = mesh.userData.inflate || 0;
     const [u, v] = mesh.userData.isOverlay ? OVERLAY_ORIGINS[b.key] : [b.u, b.v];
-    const geo = new THREE.BoxGeometry(b.w + inflate, b.h + inflate, b.d + inflate);
+    const geo = clayBox(b.w, b.h, b.d, inflate);
     applyFaceRectsToBox(geo, partFaceRects(u, v, b.w, b.h, b.d));
     mesh.geometry.dispose();
     mesh.geometry = geo;
@@ -830,17 +830,59 @@ window.__skinSlim = () => SLIM;
 // way the game itself does.
 function applyFaceRectsToBox(geometry, faceRects) {
   const uvAttr = geometry.attributes.uv;
+  const per = uvAttr.count / 6;
   const order = [faceRects.left, faceRects.right, faceRects.top, faceRects.bottom, faceRects.front, faceRects.back];
   for (let face = 0; face < 6; face++) {
     const [u0, v0, u1, v1] = order[face];
     const nu0 = u0/64, nu1 = u1/64, nv0 = v0/64, nv1 = v1/64;
-    const base = face * 4;
-    uvAttr.setXY(base + 0, nu0, nv0);
-    uvAttr.setXY(base + 1, nu1, nv0);
-    uvAttr.setXY(base + 2, nu0, nv1);
-    uvAttr.setXY(base + 3, nu1, nv1);
+    for (let k = face * per; k < (face + 1) * per; k++) {
+      const fu = uvAttr.getX(k), fv = uvAttr.getY(k);
+      uvAttr.setXY(k, nu0 + fu * (nu1 - nu0), nv0 + (1 - fv) * (nv1 - nv0));
+    }
   }
   uvAttr.needsUpdate = true;
+}
+// The game's rounded "clay" body parts (2026-12-15) - copied 1:1 from
+// src/game/MenuAvatar3D.js's clayBoxGeometry, same radii, so a skin looks
+// the same here as in the game. The head (the only cube) rounds more.
+function clayBox(w, h, d, inflate) {
+  const head = w === h && h === d;
+  const steps = head ? 3 : 2;
+  w += inflate; h += inflate; d += inflate;
+  const halves = [w / 2, h / 2, d / 2];
+  const r = Math.min((head ? 2.8 : 1.8) + inflate / 2, ...halves.map((x) => x * 0.96));
+  const n = 2 * steps + 1;
+  const geo = new THREE.BoxGeometry(w, h, d, n, n, n);
+  const lines = halves.map((hh) => {
+    const pts = [];
+    for (let i = 0; i <= steps; i++) pts.push(-(hh - r) - r * Math.cos((Math.PI / 2) * (i / steps)));
+    for (let i = steps; i >= 0; i--) pts.push(-pts[i]);
+    return pts;
+  });
+  const frac = (f, a) => (lines[a][Math.round(f * n)] + halves[a]) / (2 * halves[a]);
+  const uv = geo.attributes.uv, per = uv.count / 6;
+  const faceAxes = [[2, 1], [2, 1], [0, 2], [0, 2], [0, 1], [0, 1]];
+  for (let face = 0; face < 6; face++) {
+    const [au, av] = faceAxes[face];
+    for (let k = face * per; k < (face + 1) * per; k++) uv.setXY(k, frac(uv.getX(k), au), frac(uv.getY(k), av));
+  }
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  const p = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let k = 0; k < pos.count; k++) {
+    p.fromBufferAttribute(pos, k);
+    for (let a = 0; a < 3; a++) p.setComponent(a, lines[a][Math.round(((p.getComponent(a) + halves[a]) / (2 * halves[a])) * n)]);
+    c.set(Math.max(-(halves[0] - r), Math.min(halves[0] - r, p.x)), Math.max(-(halves[1] - r), Math.min(halves[1] - r, p.y)), Math.max(-(halves[2] - r), Math.min(halves[2] - r, p.z)));
+    p.sub(c);
+    if (p.lengthSq() < 1e-12) p.set(0, 1, 0);
+    p.normalize();
+    nor.setXYZ(k, p.x, p.y, p.z);
+    pos.setXYZ(k, c.x + p.x * r, c.y + p.y * r, c.z + p.z * r);
+  }
+  pos.needsUpdate = true; nor.needsUpdate = true;
+  // The torso narrows to the waist (CLAY_WAIST in the game).
+  if (w - inflate === 8 && h - inflate === 12) for (let k = 0; k < pos.count; k++) pos.setX(k, pos.getX(k) * (0.86 + 0.14 * ((pos.getY(k) + h / 2) / h)));
+  geo.computeBoundingBox(); geo.computeBoundingSphere();
+  return geo;
 }
 // inflate only grows the 3D box (the overlay layer's puff) - the UV rects
 // must still be computed from the part's real pixel size (w/h/d). Feeding
@@ -849,7 +891,7 @@ function applyFaceRectsToBox(geometry, faceRects) {
 // in pixels from neighboring parts - the stray blocks reported on the 3D
 // preview (2026-09-28), on imported and generated skins alike.
 function boxMesh(w, h, d, u, v, x, y, z, texture, boxKey, isOverlay, inflate = 0) {
-  const geo = new THREE.BoxGeometry(w + inflate, h + inflate, d + inflate);
+  const geo = clayBox(w, h, d, inflate);
   applyFaceRectsToBox(geo, partFaceRects(u, v, w, h, d));
   // transparent+alphaTest (not flattened-onto-base compositing) - a real
   // skin file can legitimately put its entire visible design on the
