@@ -2755,6 +2755,7 @@ export class BuildMode {
   // drawing goes on the left half, Player 2's view on the right.
   render() {
     this.survival?.ownerPanel?.hand.place()
+    this.survival?.ownerPanel?.city.place()
     const couch = this.survival?.active && !this.survival.dead && this.tryMode.active && !this.game?.__testNoDraw ? this.survival.couch : null
     if (couch?.active) couch.drawFrame(this.renderer, () => this._renderFrame())
     else this._renderFrame()

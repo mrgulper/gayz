@@ -66,6 +66,11 @@ export function setupBuildInput(bm) {
       return
     }
     if (ownerPanel?.open) return
+    // City Builder: Z takes the last change back.
+    if (ownerPanel?.city.on && e.code === 'KeyZ') {
+      if (!e.repeat) ownerPanel.city.undo()
+      return
+    }
     // (Not while playing a game from the homepage - that would drop you
     // into the Map Editor.)
     if (e.code === FIXED_KEYS.buildTry && !e.repeat && !e.ctrlKey && !e.metaKey && !bm.gameMenu.forGame) {
@@ -242,6 +247,8 @@ export function setupBuildInput(bm) {
     }
     // The owner's God Hand is on (GodHand.js): clicks grab and throw.
     if (bm.survival?.ownerPanel?.hand.click(e.button)) return
+    // ...or the City Builder (CityBuilder.js): clicks build and turn.
+    if (bm.survival?.ownerPanel?.city.click(e.button)) return
     // Trying the map: clicks shoot (and, held on a block, break it -
     // BuildTryMode._updateDigging); nothing gets built.
     // Spectating: on a server a click watches the next player; alone it
@@ -312,6 +319,7 @@ export function setupBuildInput(bm) {
       return
     }
     if (bm.survival?.ownerPanel?.hand.wheel(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)) return
+    if (bm.survival?.ownerPanel?.city.wheel(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)) return
     bm._wheelAccum += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
     const steps = Math.trunc(bm._wheelAccum / 60)
     if (!steps) return

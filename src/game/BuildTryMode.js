@@ -1791,7 +1791,7 @@ export class BuildTryMode {
       this._landedFromJump = !!this._jumpedAt
       this._jumpedAt = false
       // A big fall can sprain an ankle (SprainedAnkle.js).
-      if (this.bm.survival?.active && !inLiquid && !onLadder && !this.bm.spectate?.active && !this.bm.survival.godFling) this.bm.survival.ankle?.onLand(fallSpeed)
+      if (this.bm.survival?.active && !inLiquid && !onLadder && !this.bm.spectate?.active && !this.bm.survival.godFling && !(this.bm.survival.citySafe > performance.now())) this.bm.survival.ankle?.onLand(fallSpeed)
     }
     if (hitY) this.vel.y = 0
     // Stepped up a slab or stair: the body is up there at once, but the

@@ -17,6 +17,8 @@
 //                       edits: { "x,y,z": { b, s, by } } }
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
 //   serverSkins/{id}/{pid}    the player's skin picture (sent once on ask)
+//   serverBuilds/{id}, serverRewind/{id}  the owner's changes to the city
+//                             and the last minutes' snapshots (cityBuild.js)
 //   serverPids/{id}/{pid}     the player's own Player ID (the Console's
 //                             kick/ban, admin.js; never sent to others)
 //
@@ -54,7 +56,8 @@
 import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
-import { ownerCommand, ownerDeliveries, OwnerError } from './ownerPowers.js'
+import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedShows, showNow } from './ownerPowers.js'
+import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 
 export const MAX_PLAYERS = 8
@@ -184,6 +187,8 @@ export async function listServers(db, now = Date.now()) {
       gone[`serverSkins/${id}`] = null
       gone[`serverPids/${id}`] = null
       gone[`serverVoice/${id}`] = null
+      gone[`serverBuilds/${id}`] = null
+      gone[`serverRewind/${id}`] = null
       continue
     }
     // A solo game ready for friends (PlayNet lobby): joined by its link only.
@@ -256,6 +261,9 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
     },
     // Whole, so an old server's players and skins under this id go too.
     [`serverSecrets/${id}`]: { [pid]: token },
+    // (Opened again under an old id: nothing left of the last game.)
+    [`serverBuilds/${id}`]: null,
+    [`serverRewind/${id}`]: null,
     [`serverPids/${id}`]: typeof playerPid === 'string' && /^[A-Za-z0-9]{4,40}$/.test(playerPid) ? { [pid]: playerPid } : null,
   }
   const s = skinOf(skin)
@@ -329,6 +337,8 @@ export async function leaveServer(db, { serverId, playerId, token } = {}, now = 
     updates[`serverSkins/${serverId}`] = null
     updates[`serverPids/${serverId}`] = null
     updates[`serverVoice/${serverId}`] = null
+    updates[`serverBuilds/${serverId}`] = null
+    updates[`serverRewind/${serverId}`] = null
     delete updates[`serverVoice/${serverId}/${playerId}`]
     delete updates[`servers/${serverId}/players/${playerId}`]
     delete updates[`serverSecrets/${serverId}/${playerId}`]
@@ -1057,10 +1067,23 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       }
     }
   }
+  // A show playing here (ownerPowers.js): its next steps, when they're due.
+  if (isHost && server.show) await runShow(db, serverId, server, now)
   Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now))
+  // The owner's changes to the city this page hasn't had (cityBuild.js),
+  // and a snapshot a minute for Server Rewind.
+  if (body.buildsAfter !== undefined) {
+    const builds = await opsAfter(db, serverId, server, Math.round(num(body.buildsAfter, 0, 1e6)))
+    if (builds.length) out.builds = builds
+  }
+  if (!ghost) takeSnapshot(server, serverId, live, updates, now)
+  if (me.own || me.ghost) {
+    out.show = showNow(server, now)
+    if (body.wantShows) out.shows = (await savedShows(db)).map(({ id, name }) => ({ id, name }))
+  }
   // A solo game an invisible owner is in (nobody in it can tell): it has to
   // share its zombies and check in at full speed (PlayNet `watched`).
-  if (!ghost && [...live].some((pid) => server.players?.[pid]?.ghost)) out.w = 1
+  if (!ghost && (server.show || [...live].some((pid) => server.players?.[pid]?.ghost))) out.w = 1
 
   // Something I said in chat: a bubble over my head for the others.
   // Chat-muted from the Console: the bubble is stored empty (nobody sees

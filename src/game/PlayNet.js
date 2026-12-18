@@ -61,6 +61,7 @@ import { ownerTag, ownerCrown, startOwnerMode } from './OwnerDropIn.js'
 import { OwnerPanel, applyOwnerDeliveries } from './OwnerPowers.js'
 import { carSnapshot, applyCar, endGod } from './GodHand.js'
 import { lawMult } from './ServerLaws.js'
+import { applyCity } from './CityBuilder.js'
 import { setTarget, ahead } from './NetSmooth.js'
 import { cleanLobbyRules } from './LobbyRules.js'
 import { rulesMessage } from './CustomLobbyUI.js'
@@ -146,6 +147,9 @@ export class PlayNet {
     // Blocks placed/broken here not sent yet, and how far into everyone
     // else's I am.
     this._edits = []
+    // The owner's changes to the city (CityBuilder.js): the newest I have.
+    this._buildN = 0
+    this._quietBuilds = true
     this._editSeq = 0
     this._say = null
     this._sayN = 0
@@ -325,6 +329,7 @@ export class PlayNet {
       ...this.auth,
       state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '' },
       editsAfter: this._editSeq,
+      buildsAfter: this._buildN,
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
     if (this.isHost) body.access = serverAccess(this.game.settings)
@@ -338,6 +343,8 @@ export class PlayNet {
     // What my God Hand holds goes last (it isn't sent again if this fails).
     const hold = this.ownerPanel?.hand.command()
     if (oc.length || hold) body.oc = hold ? [...oc, hold] : oc
+    // The owner's menu is open and asks for the saved shows.
+    if (this.ownerPanel?.wantShows) body.wantShows = true
     // Where the host spawned (World Map mode picks it after the game began).
     const world = this.isHost && bm.world?.active && s._spawnPick ? { seed: worldSeed(), earth: isEarthWorld(), pick: s._spawnPick } : null
     const worldKey = world ? JSON.stringify(world) : ''
@@ -427,6 +434,7 @@ export class PlayNet {
         this._editSeq = res.editSeq || this._editSeq
         this._firstSync = false
         this.watched = !!res.w
+        this._applyCity(res)
         applyOwnerDeliveries(this, res)
         return
       }
@@ -541,7 +549,9 @@ export class PlayNet {
       s._renderHud()
     }
     for (const [pid, url] of Object.entries(res.skins || {})) this._setSkin(pid, url || DEFAULT_SKIN_DATA_URL)
-    // Everyone's blocks (all of them the first time), then the host's world.
+    // The owner's changes to the city, then everyone's blocks (all of them
+    // the first time), then the host's world.
+    this._applyCity(res)
     if (res.edits?.length) s._applyRemoteEdits(res.edits)
     if (res.editSeq !== undefined) this._editSeq = res.editSeq
     if (this.isHost) s._applyRemoteHits(res.hits || [])
@@ -582,6 +592,12 @@ export class PlayNet {
     // Lobby Raffle (LobbyRaffle.js): tickets, the next draw, the winner.
     if (this.rules?.raffle) applyRaffle(this, res.raffle)
     applyOwnerDeliveries(this, res)
+    this.ownerPanel?.gotShows(res)
+  }
+
+  _applyCity(res) {
+    applyCity(this, res.builds, this._quietBuilds)
+    this._quietBuilds = false
   }
 
   // An owner power to send with the next sync (OwnerPowers.js).
@@ -635,6 +651,8 @@ export class PlayNet {
     // Everyone's blocks again from the start; a reopened server has none
     // yet, so mine go again too.
     this._editSeq = 0
+    this._buildN = 0
+    this._quietBuilds = true
     if (reopened) this._queueMyEdits()
     if (!this.lobby) addChatSystemLine(this.game, t('serverReconnected'))
   }
