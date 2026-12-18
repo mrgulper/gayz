@@ -4556,6 +4556,8 @@ export default {
   liveMutedForever: "The GayZ team muted your chat.",
   warningTitle: "A message from the GayZ team",
   warningOk: "OK, got it",
+  saveRewindTitle: "Your save went back in time",
+  saveRewindText: "The GayZ team put your save back to how it was on {day}.",
   staffReplyTitle: "Staff replied",
   staffReplyYouSaid: "You said: \"{text}\"",
   staffReplyOk: "Thanks, got it",

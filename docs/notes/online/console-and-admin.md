@@ -64,3 +64,13 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 - All of `serverBuilds`, `serverRewind` and the show go when the game ends.
 - Actions: `cityKit`, `cityState`, `shows`, `showSave`, `showDelete`; `serverCmd` k `build` (op stamp / box / copy / undo), `rewind`, `show`, `showStop`. Test: `tests/city-builder.spec.js`.
 - Not covered: copied buildings lose doors and stairs; copying by map spot works on the city only, not the World Map.
+
+**Autopilot + Player Time Machine (2026-12-18):**
+- `api/_lib/autopilot.js` (header = the data layout). Rules `autopilot/{id}` (in backups) { when, then (max 3), gap }; what they did in `autopilotState/{id}`. Looked at by every `/api/live` ask and the site-check poke, at most every 2 minutes (`autopilotRun` transaction, so never twice at once). "Online" fires when it BECOMES true and has rested `gap`; timed rules still fire up to 60 min late; a game once a day, a reported player once per window. State is written before the steps run, so a failing step never loops.
+- Punishing only asks: `autopilotAsks/{id}` + Discord ping, answered with `autoAnswer`. Reports can be faked - keep it that way (the owner's pick).
+- Actions: `autopilot`, `autoSave`, `autoDelete`, `autoMaster`, `autoAnswer`.
+- `api/_lib/timeMachine.js`: Firestore `saveCopies/{uid}_{updatedAt}` (gzipped; no security rule = only the server can open it). The poke copies every save changed since the last round once per LA day (8 a page, 5 s a poke, cursor in RTDB `timeMachine`), 1 read + 1 write per active account a day; copies go after 14 days. First round takes everybody from the last 14 days.
+- Going back rewrites `saves/{uid}` (only if unchanged since read) with `src/game/SaveParts.js rewindSave`: parts money / items / stats (= every key not listed) / settings. A new save key is `stats` unless added there; a "gifts already got"-type key MUST go in `NEVER`. No special code on the player's side: CloudMerge sees "only the cloud changed" and takes it at the next load, new earnings on top.
+- Pop-up only when ticked: `rewindNotes/{pid}`, `publicConfig.rewinds`, LiveConfig `renderWarning` kind `rewind`.
+- Not covered: guests, Map Editor builds, leaderboard scores; sold or traded items come back while the other player keeps theirs; someone away 14+ days has no copy until the day after they're back.
+- Actions: `timeTravel`, `rewindPlayer`. Test: `tests/autopilot-time-machine.spec.js`.

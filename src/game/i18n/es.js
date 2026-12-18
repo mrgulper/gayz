@@ -4501,6 +4501,8 @@ export default {
   liveMutedForever: "El equipo de GayZ silenció tu chat.",
   warningTitle: "Un mensaje del equipo de GayZ",
   warningOk: "Entendido",
+  saveRewindTitle: "Tu partida volvió atrás en el tiempo",
+  saveRewindText: "El equipo de GayZ devolvió tu partida a como estaba el {day}.",
   staffReplyTitle: "El equipo respondió",
   staffReplyYouSaid: "Dijiste: \"{text}\"",
   staffReplyOk: "Gracias, entendido",

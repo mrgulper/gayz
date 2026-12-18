@@ -4504,6 +4504,8 @@ export default {
   liveMutedForever: "GayZ 团队已将你禁言。",
   warningTitle: "来自 GayZ 团队的消息",
   warningOk: "好的，知道了",
+  saveRewindTitle: "你的存档回到了过去",
+  saveRewindText: "GayZ 团队已把你的存档恢复到 {day} 时的样子。",
   staffReplyTitle: "团队回复了你",
   staffReplyYouSaid: "你说：\"{text}\"",
   staffReplyOk: "谢谢，知道了",

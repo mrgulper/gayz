@@ -12,6 +12,8 @@
 //                                  (PlayerVoice.js, api/_lib/inbox.js)
 //   { action: 'seenReply', pid, id } -> the player pressed OK on a
 //                                  "Staff replied" popup
+//   { action: 'seenRewind', pid, id } -> the player pressed OK on "your
+//                                  save went back" (timeMachine.js)
 //   { action: 'dailySummary' }  -> GitHub's site check, every 10 minutes:
 //                                  posts the owner's daily summary once a day
 //                                  and runs the cheat alarm (leaderboardAdmin.js)
@@ -19,7 +21,9 @@
 //                                  heartbeat (uptime.js, `back: true` after
 //                                  an outage) and posts the Monday weekly
 //                                  report (weekly.js) and picks the winners
-//                                  of planned giveaways (planner.js)
+//                                  of planned giveaways (planner.js), runs
+//                                  Autopilot's rules (autopilot.js) and makes
+//                                  the day's save copies (timeMachine.js)
 //   { action: 'hof' }           -> the Hall of Fame cards (HallOfFame.js)
 //   { action: 'claimGift', pid, id } -> picks up a gift the team left for
 //                                  this Player ID (ownerPowers.js)
@@ -33,8 +37,12 @@ import { cheatScan } from './_lib/leaderboardAdmin.js'
 import { heartbeat } from './_lib/uptime.js'
 import { weeklyReport } from './_lib/weekly.js'
 import { runPlanner } from './_lib/planner.js'
+import { runAutopilot } from './_lib/autopilot.js'
+import { copySaves, seenRewind } from './_lib/timeMachine.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, dailySummary } from './_lib/inbox.js'
+
+const firestore = () => (process.env.FIREBASE_SERVICE_ACCOUNT_KEY ? firestoreRest : null)
 
 export default handle((db, body) => {
   if (body.action === 'report') return reportPlayer(db, body)
@@ -46,16 +54,19 @@ export default handle((db, body) => {
   if (body.action === 'error') return recordError(db, body)
   if (body.action === 'contentReport') return contentReportAlert(db, body)
   if (body.action === 'seenReply') return seenReply(db, body)
+  if (body.action === 'seenRewind') return seenRewind(db, body)
   if (body.action === 'dailySummary') {
     // The cheat scan reads Firestore; a hiccup there never stops the summary.
-    const fs = process.env.FIREBASE_SERVICE_ACCOUNT_KEY ? firestoreRest : null
+    const fs = firestore()
     // The heartbeat goes first so a slow summary never shows up as a gap.
     return heartbeat(db, body).catch(() => null).then((uptime) =>
-      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null)]).then(([summary, , weekly, planner]) => ({ ...summary, uptime, weekly, planner }))
+      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies]) => ({ ...summary, uptime, weekly, planner, copies }))
     )
   }
   if (body.action === 'hof') return publicHallOfFame(db)
   if (body.action === 'claimGift') return claimGiftFor(db, body)
   if (body.action === 'ownName') return ownName(db, body)
-  return publicConfig(db, body)
+  // Somebody's game asking is also Autopilot's clock (it looks at most
+  // every 2 minutes). Trouble there never touches the player's answer.
+  return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null)]).then(([config]) => config)
 })

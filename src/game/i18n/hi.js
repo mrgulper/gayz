@@ -4501,6 +4501,8 @@ export default {
   liveMutedForever: "GayZ टीम ने आपकी चैट म्यूट कर दी है।",
   warningTitle: "GayZ टीम का संदेश",
   warningOk: "ठीक है, समझ गया",
+  saveRewindTitle: "आपका सेव पुराने समय पर वापस गया",
+  saveRewindText: "GayZ टीम ने आपके सेव को वैसा ही कर दिया है जैसा वह {day} को था।",
   staffReplyTitle: "टीम ने जवाब दिया",
   staffReplyYouSaid: "आपने कहा: \"{text}\"",
   staffReplyOk: "धन्यवाद, समझ गया",
