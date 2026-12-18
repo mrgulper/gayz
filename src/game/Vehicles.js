@@ -39,6 +39,7 @@
 // - On a server everyone sees your boats and helicopters (snapshot() goes
 //   out with your state, `veh` in api/_lib/servers.js; drawRemote() draws
 //   the others').
+import { godRide } from './GodHand.js'
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
@@ -427,6 +428,12 @@ export class Vehicles {
     const me = this.s.bodyPos()
     for (const v of this.list) {
       if (v === this.riding || v === this.p2Riding) continue
+      // In the owner's God Hand (GodHand.js).
+      if (godRide(this.s, v, dt)) {
+        v.side = 0
+        this._place(v, dt)
+        continue
+      }
       if (v.kind === 'boat' || v.kind === 'jetski') this._moveBoat(v, dt, 0, 0)
       else if (v.kind === 'sub') this._moveSub(v, dt, 0, 0, 0)
       else if (v.kind === 'balloon') this._moveBalloon(v, dt, {})

@@ -1,6 +1,7 @@
 // Survival online sync (moved out of BuildSurvival.js, 2026-12-01): zombie
 // snapshots, remote hits and edits, host changes.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
+import { adoptCar } from './GodHand.js'
 import { COIN_PER_WAVE } from './BuildCamp.js'
 import { WAVE_BREAK, ZOMBIE_HEIGHT, kindOf } from './BuildSurvival.js'
 import { poseZombieLimbs } from './FunnyZombies.js'
@@ -234,6 +235,7 @@ export function _applyRemoteHits(surv, hits) {
 
 // I just became (or stopped being) the host.
 export function _onHostChange(surv, isHost) {
+  adoptCar(surv, isHost)
   if (isHost) {
     // The sky and animals are mine to run now.
     surv.bm.sky?.follow?.(null)

@@ -1,6 +1,8 @@
 // Survival zombies (moved out of BuildSurvival.js, 2026-12-01): spawning, making,
 // moving, thinking, hurting and removing zombies.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
+import { godZombie } from './GodHand.js'
+import { lawMult, lawOn } from './ServerLaws.js'
 import * as THREE from 'three'
 import * as ZombieBook from './ZombieBook.js'
 import { audioEngine } from './Audio.js'
@@ -77,6 +79,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (amount > 0 && !by) amount *= surv.learn?.mult(z) ?? 1
   // Tiny from a Shrink Ray: hurt more (ShrinkRay.js).
   if (amount > 0) amount *= shrunkHurt(z)
+  // One-Hit Zombies (ServerLaws.js).
+  if (amount > 0 && lawOn(surv, 'hit')) amount = Math.max(amount, z.health)
   z.health -= amount
   z.flash = 0.12
   // Hit by something (not just sunburn) - a hiding lurker leaps out.
@@ -579,6 +583,8 @@ export function _moveZombieAxis(surv, zb, axis, amount) {
 export function _updateZombie(surv, zb, dt, player, speed) {
   // Caught in a Bubble Gun's bubble: it floats, nothing else (BubbleGun.js).
   if (zb.bubble && surv.bubbles?.float(zb, dt)) return
+  // In the owner's God Hand, or thrown by it (GodHand.js).
+  if (godZombie(surv, zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.
@@ -602,6 +608,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   speed *= surv.camp?.mayor?.zombieSpeed() ?? 1
   // The team's live Zombie Speed tuning (LiveConfig.js tune).
   speed *= tune('zombieSpeed')
+  // This server's laws (ServerLaws.js).
+  speed *= lawMult(surv, 'zs')
   // Heard a shot (LoudGuns.js): rushing in for a few seconds.
   if (zb.heard > 0) {
     zb.heard -= dt
@@ -712,7 +720,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   const onLadder = surv._isLadder(cx, cy, cz) || surv._isLadder(cx, cy + 1, cz)
   if (onLadder && ty > zb.y - 0.2) zb.vy = CLIMB
-  else zb.vy = Math.max(zb.vy - GRAVITY * dt, -40)
+  else zb.vy = Math.max(zb.vy - GRAVITY * lawMult(surv, 'g') * dt, -40)
   let blocked = false
   let wall = false
   for (const axis of ['x', 'z']) {

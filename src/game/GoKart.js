@@ -22,6 +22,7 @@
 // host like shots do. The others see your kart (snapshot() rides along
 // with your boats in `veh`, Vehicles.drawRemote) and can hop on behind
 // you as a passenger (RemoteRides.js, 2026-11-09).
+import { godRide } from './GodHand.js'
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
@@ -233,6 +234,11 @@ export class GoKart {
   update(dt) {
     if (!this.group) return
     if (this.driving && (this.s.dead || this.s.spectating)) this.leave()
+    // In the owner's God Hand (GodHand.js).
+    if (!this.driving && !this.p2 && godRide(this.s, this, dt)) {
+      this._place(dt)
+      return
+    }
     if (!this.driving && !this.p2) {
       // Rolls to a stop, and falls if the ground goes.
       this._move(dt, 0, 0)

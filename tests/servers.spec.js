@@ -355,6 +355,224 @@ test('servers: owner powers - pull, freeze, give, host orders, announce, close',
   expect((await listServers(db, now + 11)).map((x) => x.id)).not.toContain(a.serverId)
 })
 
+// God Hand + Server Laws (GodHand.js, ServerLaws.js, ownerPowers.js).
+test('servers: God Hand reaches whoever moves the thing, laws reach everyone', async () => {
+  const db = fakeServerDb()
+  const now = Date.now()
+  const a = await createServer(db, { nickname: 'Ann', pid: 'ANNPID1' }, now)
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo', pid: 'BOPID22' }, now + 1)
+  await syncServer(db, { ...a, state: {} }, now + 2)
+  await syncServer(db, { ...b, state: {} }, now + 2)
+  // Not from a normal player.
+  await syncServer(db, { ...b, oc: [{ k: 'laws', laws: { g: 0.2 } }, { k: 'hold', t: 'p', id: a.playerId, x: 1, y: 9, z: 1 }] }, now + 3)
+  const plain = await syncServer(db, { ...a }, now + 4)
+  expect([plain.laws, plain.god, plain.w]).toEqual([null, null, undefined])
+
+  const pass = new URLSearchParams((await ADMIN_ACTIONS.dropIn(db, { serverId: a.serverId })).path.slice(2)).get('drop')
+  const o = await joinServer(db, { serverId: a.serverId, nickname: 'Boss', drop: pass }, now + 5)
+  const send = (oc, at) => syncServer(db, { ...o, state: {}, oc }, at)
+  // Holding a player: only that player is told, and only while it's fresh.
+  expect((await send([{ k: 'hold', t: 'p', id: b.playerId, x: 1, y: 9, z: 2 }], now + 6)).ocDone).toBe(1)
+  expect((await syncServer(db, { ...a }, now + 7)).god).toBe(null)
+  const held = await syncServer(db, { ...b }, now + 7)
+  expect(held.god).toMatchObject({ t: 'p', x: 1, y: 9, z: 2 })
+  // The invisible owner is never in the list.
+  expect(Object.keys(held.players)).toEqual([a.playerId])
+  expect((await syncServer(db, { ...b }, now + 4000)).god).toBe(null)
+  // Let go: one throw, with a top speed.
+  await send([{ k: 'drop', t: 'p', id: b.playerId, x: 1, y: 9, z: 2, vx: 999, vy: 5, vz: 0 }], now + 4001)
+  expect((await syncServer(db, { ...b }, now + 4002)).oq).toEqual([expect.objectContaining({ k: 'fly', vx: 60, vy: 5 })])
+  expect((await syncServer(db, { ...b }, now + 4003)).oq).toEqual([])
+  // A zombie: the host. Nonsense is skipped.
+  expect((await send([{ k: 'hold', t: 'z', id: '7', x: 1, y: 9, z: 2 }, { k: 'hold', t: 'q', id: '7', x: 1, y: 9, z: 2 }, { k: 'hold', t: 'p', id: 'NOBODY99', x: 1, y: 9, z: 2 }], now + 4004)).ocDone).toBe(1)
+  expect((await syncServer(db, { ...a }, now + 4005)).god).toMatchObject({ t: 'z', id: '7' })
+  expect((await syncServer(db, { ...b }, now + 4005)).god).toBe(null)
+
+  // Laws: cleaned, for everyone, and gone by themselves after their time.
+  await send([{ k: 'laws', laws: { g: 0.2, ps: 99, zs: 1, hit: 1, junk: 5 }, mins: 1 }], now + 4006)
+  for (const p of [a, b]) expect((await syncServer(db, { ...p }, now + 4007)).laws).toEqual({ g: 0.2, ps: 5, hit: 1, n: now + 4006, left: 60 })
+  expect((await ADMIN_ACTIONS.liveMap(db)).servers.length).toBe(1)
+  await syncServer(db, { ...o }, now + 9000)
+  await syncServer(db, { ...b }, now + 9000)
+  expect((await syncServer(db, { ...a }, now + 4006 + 61000)).laws).toBe(null)
+})
+
+// An invisible owner in a SOLO game: their powers have to work there too
+// (they never reached one before 2026-12-18).
+test('God Hand and Server Laws in a real solo game', async ({ browser }) => {
+  test.setTimeout(240000)
+  const db = fakeServerDb()
+  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  const open = async (path = '/') => {
+    const page = await (await browser.newContext()).newPage()
+    page.on('pageerror', (e) => errors.push(String(e)))
+    await page.exposeFunction('__srv', async (name, body) => {
+      try {
+        return { ok: await fns[name](body) }
+      } catch (err) {
+        return { err: err.code || 'server' }
+      }
+    })
+    await page.addInitScript(() => {
+      const call = async (name, body) => {
+        const r = await window.__srv(name, body)
+        if (r.err) throw Object.assign(new Error(r.err), { code: r.err })
+        return r.ok
+      }
+      window.__serversBackendForTests = { list: () => call('list'), create: (b) => call('create', b), join: (b) => call('join', b), leave: (b) => call('leave', b), sync: (b) => call('sync', b) }
+    })
+    await gotoAndWaitForGame(page, path)
+    await page.evaluate(() => { window.__game.__testNoDraw = true })
+    return page
+  }
+  const errors = []
+  const a = await open()
+  await a.evaluate(() => window.__game.playBtn.click())
+  await a.waitForFunction(() => window.__game.buildMode?.survival?.lobby && location.search.startsWith('?join='), null, { timeout: 60000 })
+  await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    document.querySelector('#play-weapon-pick button[data-weapon], #play-weapon-pick .play-weapon-card')?.click()
+    s._picking = false
+    // A safe, flat stage high up: a floor, and a car like the city's.
+    const p = s.bm.tryMode.pos
+    const X = Math.floor(p.x)
+    const Z = Math.floor(p.z)
+    const Y = 90
+    const put = (x, y, z, b) => { s.bm.placeBlock(x, y, z, b, false); s._placed.set(s.bm._key(x, y, z), b); s._recordEdit(x, y, z, b) }
+    for (let x = -12; x <= 12; x++) for (let z = -12; z <= 12; z++) put(X + x, Y, Z + z, 'stone')
+    for (let x = 0; x < 5; x++) for (let z = 0; z < 2; z++) put(X + 5 + x, Y + 1, Z + 5 + z, 'redconcrete')
+    for (let x = 1; x < 4; x++) for (let z = 0; z < 2; z++) put(X + 5 + x, Y + 2, Z + 5 + z, 'blackstainedglass')
+    s.bm.tryMode.pos.set(X + 0.5, Y + 1, Z + 0.5)
+    window.__stage = { X, Y, Z }
+  })
+  const stage = await a.evaluate(() => window.__stage)
+  const serverId = await a.evaluate(() => new URLSearchParams(location.search).get('join'))
+  const g = await open((await ADMIN_ACTIONS.dropIn(db, { serverId })).path)
+  await g.waitForFunction(() => window.__game.buildMode?.survival?.spectating && window.__game.buildMode.survival.ownerPanel, null, { timeout: 60000 })
+  // The solo game is watched, still solo, and can't tell.
+  await a.waitForFunction(() => window.__game.buildMode.survival.lobby?.watched, null, { timeout: 20000 })
+  expect(await a.evaluate(() => [window.__game.buildMode.survival.net, window.__game.buildMode.survival.lobby.players.size])).toEqual([null, 0])
+
+  // Looks at a spot from a few blocks off and grabs what's there.
+  const grabAt = (x, y, z) => g.evaluate(([x, y, z]) => {
+    const s = window.__game.buildMode.survival
+    const B = s.B
+    const cam = s.bm.camera
+    const hand = s.ownerPanel.hand
+    hand.toggle(true)
+    cam.position.set((x + 0.01) * B, (y + 5) * B, (z - 7) * B)
+    cam.lookAt(x * B, y * B, z * B)
+    const dir = cam.getWorldDirection(new cam.position.constructor())
+    s.bm._yaw = Math.atan2(-dir.x, -dir.z)
+    s.bm._pitch = Math.asin(dir.y)
+    hand.click(0)
+    const got = hand.held && { t: hand.held.t, name: hand.held.name }
+    // Lift: look up from here.
+    s.bm._pitch = 0.6
+    cam.rotation.set(0.6, s.bm._yaw, 0, 'YXZ')
+    return got
+  }, [x, y, z])
+  const letGo = (thrown) => g.evaluate((th) => {
+    const s = window.__game.buildMode.survival
+    if (th) {
+      s.bm._pitch = -0.9
+      s.bm.camera.rotation.set(-0.9, s.bm._yaw, 0, 'YXZ')
+    }
+    s.ownerPanel.hand.click(th ? 0 : 2)
+    return s.ownerPanel.hand.held
+  }, thrown)
+
+  // A zombie: up it goes, and the throw hurts it.
+  const z = await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const { X, Y, Z } = window.__stage
+    for (const o of [...s.zombies]) s._removeZombie(o)
+    s.zombies = []
+    s._extraZombie(X - 5 + 0.5, Y + 1, Z + 0.5)
+    const z = s.zombies.at(-1)
+    z.health = z.maxHealth = 1000
+    z.frozen = 9999
+    return z.id
+  })
+  await g.waitForFunction((id) => window.__game.buildMode.survival.zombies.some((o) => o.id === id), z, { timeout: 20000 })
+  const spotZ = await g.evaluate((id) => { const o = window.__game.buildMode.survival.zombies.find((q) => q.id === id); return [o.tx ?? o.x, (o.ty ?? o.y) + 1, o.tz ?? o.z] }, z)
+  expect(await grabAt(...spotZ)).toMatchObject({ t: 'z' })
+  await a.waitForFunction(([id, y]) => { const o = window.__game.buildMode.survival.zombies.find((q) => q.id === id); return o?.god && o.y > y + 4 }, [z, stage.Y], { timeout: 20000 })
+  expect(await letGo(true)).toBe(null)
+  await a.waitForFunction((id) => { const o = window.__game.buildMode.survival.zombies.find((q) => q.id === id); return !o || (!o.god && !o.fling && o.health < 1000) }, z, { timeout: 20000 })
+
+  // The player: carried, thrown, lands without a scratch.
+  await g.waitForFunction(() => [...window.__game.buildMode.survival.net.players.values()].some((p) => p.seen), null, { timeout: 20000 })
+  await a.evaluate(() => { const s = window.__game.buildMode.survival; for (const o of [...s.zombies]) s._removeZombie(o); s.zombies = []; s.health = s.maxHealth; window.__hp = s.health })
+  await g.waitForFunction((y) => [...window.__game.buildMode.survival.net.players.values()].some((p) => Math.abs(p.y - y) < 0.5), stage.Y + 1, { timeout: 20000 })
+  expect(await grabAt(stage.X + 0.5, stage.Y + 2, stage.Z + 0.5)).toMatchObject({ t: 'p' })
+  await a.waitForFunction((y) => window.__game.buildMode.survival.godHeld && window.__game.buildMode.tryMode.pos.y > y + 5, stage.Y, { timeout: 20000 })
+  expect(await a.evaluate(() => { const s = window.__game.buildMode.survival; s._hurtPlayer(50); return s.health - window.__hp })).toBe(0)
+  await letGo(false)
+  await a.waitForFunction(() => { const s = window.__game.buildMode.survival; return !s.godHeld && !s.godFling && s.bm.tryMode.onGround }, null, { timeout: 20000 })
+  expect(await a.evaluate(() => { const s = window.__game.buildMode.survival; return [s.health - window.__hp, !!s.ankle?.on] })).toEqual([0, false])
+
+  // A parked city car: its blocks leave the ground, the owner sees it in
+  // the air, and all 16 are back down somewhere after.
+  const carAt = (page) => page.evaluate(() => { const s = window.__game.buildMode.survival; return s.godCar ? { y: s.godCar.y, meshes: s.godCar.group.children.length } : null })
+  expect(await grabAt(stage.X + 7.5, stage.Y + 2.5, stage.Z + 6)).toMatchObject({ t: 'c' })
+  await a.waitForFunction((y) => window.__game.buildMode.survival.godCar?.y > y + 4, stage.Y, { timeout: 20000 })
+  expect(await a.evaluate(() => window.__game.buildMode.getBlockAt(window.__stage.X + 5, window.__stage.Y + 1, window.__stage.Z + 5) || '')).toBe('')
+  await g.waitForFunction(() => window.__game.buildMode.survival.godCar, null, { timeout: 20000 })
+  expect((await carAt(g)).meshes).toBe(16)
+  await letGo(false)
+  await a.waitForFunction(() => !window.__game.buildMode.survival.godCar, null, { timeout: 20000 })
+  expect(await a.evaluate(() => [...window.__game.buildMode.survival._edits.values()].filter((b) => /redconcrete|blackstainedglass/.test(b)).length)).toBe(16)
+  await g.waitForFunction(() => !window.__game.buildMode.survival.godCar, null, { timeout: 20000 })
+
+  // Laws from the menu, a Custom one too; they change the player's game.
+  const jump = () => a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const tm = s.bm.tryMode
+    const { X, Y, Z } = window.__stage
+    tm.pos.set(X + 0.5, Y + 1, Z + 0.5)
+    tm.vel.set(0, 0, 0)
+    tm.onGround = true
+    for (let i = 0; i < 10; i++) tm.update(0.02, new Set())
+    let top = 0
+    for (let i = 0; i < 100; i++) { tm.update(0.02, new Set(i < 3 ? ['Space'] : [])); top = Math.max(top, tm.pos.y - Y - 1) }
+    return top
+  })
+  const before = await jump()
+  await g.evaluate(() => {
+    const p = window.__game.buildMode.survival.ownerPanel
+    p.hand.toggle(false)
+    p.show()
+    const q = (id) => document.getElementById(id)
+    q('owner-law-g').value = '0.2'
+    q('owner-law-size').value = 'custom'
+    q('owner-law-size').dispatchEvent(new Event('change'))
+    q('owner-law-size-n').value = '3'
+    q('owner-law-hit').checked = true
+    q('owner-law-safe').checked = true
+    document.querySelector('#owner-panel [data-act="laws"]').click()
+  })
+  await a.waitForFunction(() => window.__game.buildMode.survival.laws?.hit, null, { timeout: 20000 })
+  expect(await a.evaluate(() => { const { g, size, safe } = window.__game.buildMode.survival.laws; return { g, size, safe } })).toEqual({ g: 0.2, size: 3, safe: 1 })
+  expect(await jump()).toBeGreaterThan(before * 2)
+  const ruled = await a.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const { X, Y, Z } = window.__stage
+    const hp = s.health
+    s._hurtPlayer(50)
+    s._extraZombie(X + 3.5, Y + 1, Z + 0.5)
+    const z = s.zombies.at(-1)
+    z.health = z.maxHealth = 5000
+    s.damageZombie(z, 1)
+    return { hurt: hp - s.health, dead: !s.zombies.includes(z) }
+  })
+  expect(ruled).toEqual({ hurt: 0, dead: true })
+  await g.evaluate(() => document.querySelector('#owner-panel [data-act="lawsoff"]').click())
+  await a.waitForFunction(() => !window.__game.buildMode.survival.laws, null, { timeout: 20000 })
+  expect(Math.abs((await jump()) - before)).toBeLessThan(0.2)
+  expect(errors).toEqual([])
+})
+
 test('servers: a gift left for a Player ID is picked up once', async () => {
   const db = fakeServerDb()
   await ADMIN_ACTIONS.giveTo(db, { pid: 'GIFTME1', coins: 250, skins: ['gaygarx'], text: 'thanks!' })

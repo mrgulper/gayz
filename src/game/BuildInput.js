@@ -240,6 +240,8 @@ export function setupBuildInput(bm) {
       try { bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available in bm environment */ }
       return
     }
+    // The owner's God Hand is on (GodHand.js): clicks grab and throw.
+    if (bm.survival?.ownerPanel?.hand.click(e.button)) return
     // Trying the map: clicks shoot (and, held on a block, break it -
     // BuildTryMode._updateDigging); nothing gets built.
     // Spectating: on a server a click watches the next player; alone it
@@ -309,6 +311,7 @@ export function setupBuildInput(bm) {
       bm.spectate.wheel(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)
       return
     }
+    if (bm.survival?.ownerPanel?.hand.wheel(e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY)) return
     bm._wheelAccum += e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY
     const steps = Math.trunc(bm._wheelAccum / 60)
     if (!steps) return

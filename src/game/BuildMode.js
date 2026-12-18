@@ -2754,6 +2754,7 @@ export class BuildMode {
   // Couch Co-op (CouchCoop.js) splits the screen: this frame's normal
   // drawing goes on the left half, Player 2's view on the right.
   render() {
+    this.survival?.ownerPanel?.hand.place()
     const couch = this.survival?.active && !this.survival.dead && this.tryMode.active && !this.game?.__testNoDraw ? this.survival.couch : null
     if (couch?.active) couch.drawFrame(this.renderer, () => this._renderFrame())
     else this._renderFrame()

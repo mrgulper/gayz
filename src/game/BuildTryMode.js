@@ -30,6 +30,8 @@
 // Shooting a window (any glass block) cracks it; the second shot breaks
 // it and later shots fly through the hole. Broken windows come back when
 // you stop trying the map and are never saved.
+import { godHoldsMe, godThrowsMe } from './GodHand.js'
+import { lawMult } from './ServerLaws.js'
 import { myGunSkin, paintGun } from './GunSkins.js'
 import * as THREE from 'three'
 import { handFov } from './GraphicsSettings.js'
@@ -1301,9 +1303,16 @@ export class BuildTryMode {
     // no walking or jumping; looking round, shooting and the rest go on.
     // On board Helicopter Escape's helicopter (BuildSurvival._updateExtraction):
     // you sit in it as it climbs - look round, nothing else.
+    // In the owner's God Hand (GodHand.js): it carries me - I can look round.
+    if (this.bm.survival?.active && !this.bm.survival.spectating && godHoldsMe(this.bm.survival, this.pos, this.vel, dt)) {
+      cam.position.set(this.pos.x * B, (this.pos.y + this._eye) * B, this.pos.z * B)
+      this.updateHands(dt, keys, false, false)
+      this._drawMap(performance.now())
+      return
+    }
     // Frozen by the owner (OwnerPowers.js): stuck where you are - you can
     // still look round and shoot, not move.
-    if (this.bm.survival?.active && this.bm.survival.adminFrozen && !this.bm.survival.spectating) {
+    if (this.bm.survival?.active && this.bm.survival.adminFrozen && !this.bm.survival.godFling && !this.bm.survival.spectating) {
       this.vel.set(0, 0, 0)
       cam.position.set(p.x * B, (p.y + this._eye) * B, p.z * B)
       this.updateHands(dt, keys, false, false)
@@ -1543,6 +1552,8 @@ export class BuildTryMode {
     // (x the Camp Mayor's Fast Feet, CampMayor.js.)
     let speed = (crouch ? CROUCH : sprint ? SPRINT : WALK) * (this.speedMult ?? 1) * this.bm.specials.speedMult * (this.bm.survival?.active ? this.bm.survival.zloot?.speedMult() ?? 1 : 1) * (this.bm.survival?.active ? this.bm.survival.camp?.mayor?.speed() ?? 1 : 1)
     speed *= BHOP_MULT[this._hopChain]
+    // This server's laws (ServerLaws.js): speed here, jump and gravity below.
+    speed *= lawMult(this.bm.survival, 'ps')
     // Knocked down (DownNotOut.js): crawling.
     speed *= this.bm.survival?.active ? this.bm.survival.downed?.speed() ?? 1 : 1
     // Holding a Riot Shield (RiotShield.js): a bit slower.
@@ -1595,6 +1606,9 @@ export class BuildTryMode {
       knock.multiplyScalar(Math.exp(-3 * dt))
       if (knock.lengthSq() < 0.1) this.knock = null
     }
+
+    // Thrown by the owner's God Hand (GodHand.js).
+    if (this.bm.survival?.active && this.bm.survival.godFling) godThrowsMe(this.bm.survival, this, dt)
 
     // Jump timing: coyote time after leaving the ground, a buffered press
     // just before landing, and holding Space hops again on every landing.
@@ -1660,7 +1674,7 @@ export class BuildTryMode {
         this._landedFromJump = false
         this._jumpedAt = true
         // (jumpMult: Deathmatch's High Jump perk - DeathmatchLoadout.js.)
-        this.vel.y = JUMP * (this.jumpMult ?? 1)
+        this.vel.y = JUMP * (this.jumpMult ?? 1) * lawMult(this.bm.survival, 'j')
         this._jumpBuffer = 0
         this._coyote = 0
         this.onGround = false
@@ -1670,12 +1684,12 @@ export class BuildTryMode {
         // Deathmatch's Double Jump power-up (DeathmatchMoves.js): one more
         // jump in the air.
         this._jumpedAt = true
-        this.vel.y = JUMP * (this.jumpMult ?? 1)
+        this.vel.y = JUMP * (this.jumpMult ?? 1) * lawMult(this.bm.survival, 'j')
         this._jumpBuffer = 0
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.
-      const g = this.gravityMult ?? 1
+      const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g')
       this.vel.y = Math.max(this.vel.y - GRAVITY * g * dt, -MAX_FALL * (g < 1 ? 0.5 : 1))
       // A jetpack in the bag (Jetpack.js): Jump held in the air flies up.
       const jet = this.bm.survival?.active ? this.bm.survival.jetpack : null
@@ -1777,7 +1791,7 @@ export class BuildTryMode {
       this._landedFromJump = !!this._jumpedAt
       this._jumpedAt = false
       // A big fall can sprain an ankle (SprainedAnkle.js).
-      if (this.bm.survival?.active && !inLiquid && !onLadder && !this.bm.spectate?.active) this.bm.survival.ankle?.onLand(fallSpeed)
+      if (this.bm.survival?.active && !inLiquid && !onLadder && !this.bm.spectate?.active && !this.bm.survival.godFling) this.bm.survival.ankle?.onLand(fallSpeed)
     }
     if (hitY) this.vel.y = 0
     // Stepped up a slab or stair: the body is up there at once, but the

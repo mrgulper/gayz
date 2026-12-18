@@ -769,6 +769,16 @@ function cleanBandits(v) {
 
 // The host's Rebuild the Town (src/game/TownRebuild.js): the city and each
 // site's [state 0-2, blocks placed, design].
+// A parked city car the God Hand has in the air (src/game/GodHand.js):
+// its middle and its blocks ("dx_dy_dz_id").
+const GCAR_RE = /^\d{1,2}_\d_\d{1,2}_[a-z0-9]{1,40}$/
+function cleanGcar(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.c)) return null
+  const c = v.c.slice(0, 60).filter((s) => typeof s === 'string' && GCAR_RE.test(s))
+  if (!c.length) return null
+  return { x: num(v.x, -1e5, 1e5), y: num(v.y, -520, 520), z: num(v.z, -1e5, 1e5), w: Math.round(num(v.w, 1, 12)), d: Math.round(num(v.d, 1, 12)), c }
+}
+
 function cleanTown(v) {
   if (!v || typeof v !== 'object' || typeof v.c !== 'string' || !v.c || v.c.length > 60) return null
   const l = (Array.isArray(v.l) ? v.l : []).slice(0, 8).filter(Array.isArray).map((r) => [[0, 1, 2].includes(r[0]) ? r[0] : 0, Math.round(num(r[1], 0, 5000)), Math.round(num(r[2], 0, 9999))])
@@ -1038,9 +1048,9 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   // as the owner may send commands; a bad one is skipped, never fatal.
   if ((me.own || me.ghost) && Array.isArray(body.oc)) {
     out.ocDone = 0
-    for (const cmd of body.oc.slice(0, 5)) {
+    for (const cmd of body.oc.slice(0, 6)) {
       try {
-        await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now })
+        await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now, server, by: playerId })
         out.ocDone++
       } catch (err) {
         if (!(err instanceof OwnerError)) throw err
@@ -1048,6 +1058,9 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     }
   }
   Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now))
+  // A solo game an invisible owner is in (nobody in it can tell): it has to
+  // share its zombies and check in at full speed (PlayNet `watched`).
+  if (!ghost && [...live].some((pid) => server.players?.[pid]?.ghost)) out.w = 1
 
   // Something I said in chat: a bubble over my head for the others.
   // Chat-muted from the Console: the bubble is stored empty (nobody sees
@@ -1115,6 +1128,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (body.titan !== undefined) updates[`${base}/titan`] = cleanTitan(body.titan)
     if (body.bandits !== undefined) updates[`${base}/bandits`] = cleanBandits(body.bandits)
     if (body.town !== undefined) updates[`${base}/town`] = cleanTown(body.town)
+    if (body.gcar !== undefined) updates[`${base}/gcar`] = cleanGcar(body.gcar)
     if (body.acid !== undefined) updates[`${base}/acid`] = cleanAcid(body.acid)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
     if (body.blimp !== undefined) updates[`${base}/blimp`] = cleanBlimp(body.blimp)
@@ -1170,6 +1184,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.titan = server.titan || null
     out.bandits = server.bandits || null
     out.town = server.town || null
+    out.gcar = server.gcar || null
     out.acid = server.acid || null
     out.ufo = server.ufo || null
     out.blimp = server.blimp || null
