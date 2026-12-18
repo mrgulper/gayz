@@ -98,7 +98,8 @@ export class Blackout {
       this._rolled = false
     } else if (night >= NIGHT_ON && !this._rolled) {
       this._rolled = true
-      if (s.wave >= FROM_WAVE && !sky.bloodMoon && Math.random() < CHANCE) this.start()
+      // Not in a new player's calm first 5 minutes (_calmStart).
+      if (s.wave >= FROM_WAVE && !s._calmStart?.() && !sky.bloodMoon && Math.random() < CHANCE) this.start()
     }
     // The beam pulls zombies in.
     if (this.on && this.torch) {

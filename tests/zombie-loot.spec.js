@@ -100,7 +100,40 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.held = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) > 0)
     s.bingo?.calmCheck()
     out.bingoHidden = !document.getElementById('pill-bingo')?.classList.contains('on')
+    // Big events wait too (5th check, 2026-12-18: a Camp Siege hit at 2:55):
+    // Camp Siege, the weekend Titan, Blood Moon, Blackout.
+    const bigEvents = () => {
+      const rand = Math.random
+      const real = { wave: s.wave, night: s.bm.sky.nightAmount, time: s.bm.sky.time, center: s.siege.center, siege: s.siege.start, moon: s.bloodMoon.start, dark: s.blackout.start, force: s.titan.force }
+      const got = []
+      Math.random = () => 0
+      s.wave = 6
+      s.bm.sky.nightAmount = () => 1
+      s.bm.sky.time = 'cycle'
+      s.siege.center = () => s.bodyPos()
+      s.siege.start = () => got.push('siege')
+      s.bloodMoon.start = () => got.push('moon')
+      s.blackout.start = () => got.push('dark')
+      s.titan.force = true
+      s.bloodMoon._rolled = s.blackout._rolled = false
+      s.siege.lastWave = -99
+      s.siege.onWave(6)
+      s.bloodMoon.update()
+      s.blackout.update(0)
+      if (s.titan.possible()) got.push('titan')
+      Math.random = rand
+      s.wave = real.wave
+      s.bm.sky.nightAmount = real.night
+      s.bm.sky.time = real.time
+      Object.assign(s.siege, { center: real.center, start: real.siege })
+      s.bloodMoon.start = real.moon
+      s.blackout.start = real.dark
+      s.titan.force = real.force
+      return got.join(',')
+    }
+    out.calmEvents = bigEvents()
     g.careerStats.totalKills = 500
+    out.vetEvents = bigEvents()
     out.veteran = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) === 0)
     out.vetCalm = s._calmStart()
     g.careerStats.totalKills = 0
@@ -123,6 +156,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', calmEvents: '', vetEvents: 'siege,moon,dark,titan', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })
