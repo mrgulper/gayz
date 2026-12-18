@@ -271,6 +271,11 @@ export async function setLeaderboardPid(uid, pid) {
   await call(`/leaderboard/${encodeURIComponent(uid)}?updateMask.fieldPaths=playerId&currentDocument.exists=true`, { fields: { playerId: { stringValue: pid } } }, 'PATCH')
 }
 
+// Their leaderboard doc's name (admin.js changeName), same reason.
+export async function setLeaderboardName(uid, name) {
+  await call(`/leaderboard/${encodeURIComponent(uid)}?updateMask.fieldPaths=nickname&currentDocument.exists=true`, { fields: { nickname: { stringValue: name } } }, 'PATCH')
+}
+
 // --- Leaderboard cleanup + chat viewer (2026-11-26, leaderboardAdmin.js) ---
 
 // The score fields the cheat alarm and the Console's Leaderboard tab read.

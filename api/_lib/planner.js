@@ -11,6 +11,7 @@
 //                  state ('planned' | 'picked' | 'given'), picked: [{ pid,
 //                  nick }], pickedAt, givenAt, createdAt }
 import { ServerError } from './servers.js'
+import { cleanAmounts, hasAmounts, amountWords } from '../../src/game/Currencies.js'
 import { activePlayers, giveTo, cleanText, validPid, ACTIVE_DAYS } from './admin.js'
 import { sendAlert } from './inbox.js'
 
@@ -22,10 +23,8 @@ const AHEAD_MAX_MS = 90 * 86400000
 const validId = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v)
 
 function cleanPrize(g) {
-  const coins = Math.max(0, Math.min(100000, Math.floor(Number(g?.coins) || 0)))
-  const gems = Math.max(0, Math.min(1000, Math.floor(Number(g?.gems) || 0)))
   const skins = (Array.isArray(g?.skins) ? g.skins : []).filter((s) => typeof s === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(s)).slice(0, 1)
-  return { coins, gems, skins }
+  return { ...cleanAmounts(g), skins }
 }
 
 function cleanGiveaway(id, g) {
@@ -52,13 +51,13 @@ export async function plannedGiveaways(db, now = Date.now()) {
     .sort((a, b) => a.at - b.at)
 }
 
-const prizeWords = (g) => [g.coins ? `${g.coins} coins` : '', g.gems ? `${g.gems} gems` : '', g.skins.length ? 'a skin' : ''].filter(Boolean).join(' + ') || 'nothing'
+const prizeWords = (g) => [...amountWords(g), g.skins.length ? 'a skin' : ''].filter(Boolean).join(' + ') || 'nothing'
 
 export async function addPlannedGiveaway(db, body = {}, now = Date.now()) {
   const at = Math.floor(Number(body.at))
   if (!(at > now - 60000) || at > now + AHEAD_MAX_MS) throw new ServerError(400, 'bad-time')
   const prize = cleanPrize(body)
-  if (!prize.coins && !prize.gems && !prize.skins.length) throw new ServerError(400, 'no-prize')
+  if (!hasAmounts(prize) && !prize.skins.length) throw new ServerError(400, 'no-prize')
   const all = (await db.get('plannedGiveaways')) || {}
   const updates = {}
   for (const [id, g] of Object.entries(all)) {
@@ -121,7 +120,7 @@ export async function givePlannedGiveaway(db, { id } = {}, now = Date.now()) {
   let given = 0
   for (const w of before.picked) {
     try {
-      await giveTo(db, { pid: w.pid, coins: before.coins, gems: before.gems, skins: before.skins, text: before.text }, now)
+      await giveTo(db, { ...cleanPrize(before), pid: w.pid, text: before.text }, now)
       given++
     } catch {
       // One bad Player ID never stops the rest.
