@@ -1,10 +1,10 @@
-// Uptime history (2026-11-26). GitHub's site check (site-check.yml) pokes
-// /api/live every 10 minutes while the site answers. Each poke is a
-// heartbeat; a long gap between two heartbeats is either
+// Uptime history (2026-11-26). The GayZ Bot (sitetimer.js) pokes /api/live
+// every 10 minutes while the site answers; GitHub's site check
+// (site-check.yml, hours late) is the backup. Each poke is a heartbeat; a long gap between two heartbeats is either
 //   - an outage: the check saw the site fail, then sends `back: true` on
 //     the first poke that works again, or
-//   - a missed check: no failure was seen, GitHub just ran late (its
-//     timer often slips), so it doesn't count as down time.
+//   - a missed check: no failure was seen, the checker just ran late
+//     or was off, so it doesn't count as down time.
 // An outage posts one "back up" report to the owner's private Discord.
 //
 // Saved in the Realtime Database at
@@ -17,9 +17,12 @@ import { sendAlert } from './inbox.js'
 
 const MIN = 60 * 1000
 const DAY = 24 * 60 * MIN
-// A real outage hides at least one 10-minute check, so its gap is about
-// 20 minutes or more; anything shorter with `back` is ignored.
-export const OUTAGE_MIN_GAP = 15
+// The bot looks every 5 minutes, so the shortest outage it can see (down at
+// :05, back at :10) leaves a gap of about 8-10 minutes; anything shorter with
+// `back` is ignored.
+export const OUTAGE_MIN_GAP = 7
+// A second `back` this soon after an outage ended is the same one again.
+const SAME_OUTAGE = 15
 // Without `back`, a gap this long is a missed check (GitHub late).
 export const MISSED_MIN_GAP = 30
 const OUTAGES_KEPT = 100
@@ -79,6 +82,12 @@ export function backUpText(from, to, outages, now) {
 // One heartbeat (api/live.js, on the site check's poke).
 export async function heartbeat(db, { back } = {}, now = Date.now()) {
   let prev = 0
+  // Asked twice about one outage (a slow first answer, or both checkers):
+  // say it's already reported, so nobody posts a second "back up".
+  if (back === true) {
+    const ended = Object.values((await db.get('uptime/outages')) || {}).some((o) => now - Number(o?.to) < SAME_OUTAGE * MIN)
+    if (ended) return { ok: true, beat: false, reported: true }
+  }
   // Two pokes within a minute count once.
   const r = await db.transaction('uptime/last', (cur) => {
     prev = Number(cur) || 0
