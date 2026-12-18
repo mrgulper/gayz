@@ -134,5 +134,6 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - New drop `ammo` (green box, `zlootAmmo`): new players only, when magazine + spare <= NEW_LOW_AMMO 60 (through `ammoFor`), one at a time, gives CHEST_LOOT.ammo and flies over from AMMO_PICKUP_R 60 blocks. Without the fly-over the box lay out of reach and blocked the next one.
 - `BuildSurvival._lootMessage`: loot news shows at once (first in line while the controls hint is up), never behind waiting messages.
 - `_spawnSpots` in the calm start: CALM_SPAWN_MIN 22 - CALM_SPAWN_MAX 34 blocks (PlayRules.js), else the usual spots. Skeletons also wait out the calm start (they still came from wave 3). Go-kart hint waits too. "Nice! Next up: ..." is not said during a first game's wave 1.
+- Same day, found by re-checking live: quicker waves let a Camp Siege (wave 4) start at 2:55. Camp Siege, the weekend Titan (and its message), Blood Moon and Blackout now check `_calmStart()` too. Any new big event should.
 - Robots (`navigator.webdriver`) never get the beginner homepage: set `gayz-home-ladder` = `on` before loading, or the Day 1 streak toast looks like a bug.
 - Guessed numbers: all of the NEW_* ones, 22, 34, 60.
