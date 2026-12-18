@@ -922,6 +922,14 @@ test('the owner drops into a game, visible and invisible', async ({ browser }) =
   const g = await open(hidden.path)
   await g.waitForFunction(() => window.__game.buildMode?.survival?.spectating, null, { timeout: 60000 })
   expect(await g.evaluate(() => window.__game.buildMode.survival.ownerMode)).toBe('ghost')
+  // Choose Your Weapon never covers the invisible owner's view (the visible
+  // owner plays, so they still get it).
+  const pickerShown = (p) => p.evaluate(() => {
+    const el = document.getElementById('play-weapon-pick')
+    return { picking: window.__game.buildMode.survival._picking, shown: !!el && getComputedStyle(el).display !== 'none' }
+  })
+  expect(await pickerShown(g)).toEqual({ picking: false, shown: false })
+  expect(await pickerShown(o)).toEqual({ picking: true, shown: true })
   await g.evaluate(() => window.__game.buildMode.survival.net._sync())
   await a.evaluate(() => window.__game.buildMode.survival.net._sync())
   // Still only the visible owner for the host.

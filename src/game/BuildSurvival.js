@@ -1059,6 +1059,8 @@ export class BuildSurvival {
       else if (this.onboard.active || this.training) this._pickWeapon(this.weaponId)
       // Bare-hands party modes (Sumo Push, Rodeo): nothing to pick.
       else if (this.party?.ext?.handsOnly) this._pickWeapon('melee')
+      // An invisible owner only watches (OwnerDropIn.js): no picker in the way.
+      else if (this.ownerMode === 'ghost') this._pickWeapon(this.weaponId)
       else this._firstPick()
     }
     // (Not in modes without zombies, like Deathmatch.)
