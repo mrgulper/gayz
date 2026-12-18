@@ -8,6 +8,9 @@
 //   Zombies: a horde of 5 / 10 / 20 or a boss next to you, or clear them all
 //   Sky:     day or night, and the weather
 //   Announce: a big message on everyone's screen
+//   Laws:    gravity, jump, speeds, player size, one-hit zombies, nobody
+//            gets hurt - for this server (ServerLaws.js)
+//   God Hand: grab, carry and throw things (GodHand.js)
 //   Close the server: everyone in it is sent back to the homepage
 // The server only takes these from a player it marked as the owner
 // (api/_lib/ownerPowers.js); this file also does what lands on everyone
@@ -17,6 +20,9 @@ import { t } from './i18n.js'
 import { MARKET_SKINS } from './MarketSkins.js'
 import { receiveGift } from './LiveConfig.js'
 import { CURRENCIES, CURRENCY_MAX } from './Currencies.js'
+import { GodHand, applyGod, godDrop } from './GodHand.js'
+import { LAW_LIMITS, LAW_PICKS, LAW_FLAGS, LAW_MINUTES, LAW_MINUTES_MAX, cleanLaws } from './ServerLaws.js'
+import { addChatSystemLine } from './ChatUI.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -37,6 +43,7 @@ export function applyOwnerDeliveries(net, res) {
   for (const c of res.oq || []) {
     if (c.k === 'tp') pullHere(s, c)
     else if (c.k === 'give') receiveGift(net.game, c, 'ownerGiftGot')
+    else if (c.k === 'fly') godDrop(s, c)
   }
   const frozen = res.frz === 1
   if (frozen !== !!s.adminFrozen) {
@@ -52,6 +59,24 @@ export function applyOwnerDeliveries(net, res) {
     showAnnouncement(String(res.ann.text || ''))
   }
   if (net.isHost) for (const c of res.hq || []) hostOrder(net, s, c)
+  applyGod(s, res.god || null)
+  applyLaws(net, s, res.laws || null)
+}
+
+// "Gravity x0.2 · One-hit zombies"
+export function lawsText(laws) {
+  const on = cleanLaws(laws) || {}
+  return Object.entries(on).map(([id, v]) => (LAW_LIMITS[id] ? `${t(`law_${id}`)} x${v}` : t(`law_${id}`))).join(' · ')
+}
+
+// The server's laws changed (or ran out): everyone is told which.
+function applyLaws(net, s, laws) {
+  const was = s.laws
+  s.laws = laws
+  if ((laws?.n || 0) === (was?.n || 0)) return
+  const text = laws ? t('lawsNow', { list: lawsText(laws) }) : t('lawsOver')
+  s._message(text, 6)
+  addChatSystemLine(net.game, laws && laws.left > 0 ? `${text} (${t('lawsMins', { n: Math.max(1, Math.round(laws.left / 60)) })})` : text)
 }
 
 // The owner pulled me over to them.
@@ -81,7 +106,8 @@ function hostOrder(net, s, c) {
     const p = people[Math.floor(Math.random() * people.length)]
     spot = { x: p.x, y: p.y, z: p.z }
   }
-  if (c.k === 'horde') {
+  if (c.k === 'fly') godDrop(s, c)
+  else if (c.k === 'horde') {
     const n = HORDE_SIZES.includes(Number(c.n)) ? Number(c.n) : 5
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2 + Math.random() * 0.4
@@ -128,6 +154,7 @@ export class OwnerPanel {
     this.net = net
     this.open = false
     this._frozen = new Set()
+    this.hand = new GodHand(survival, net)
     this._confirmClose = 0
     this._btn = document.createElement('button')
     this._btn.type = 'button'
@@ -149,6 +176,7 @@ export class OwnerPanel {
     document.body.appendChild(this._el)
     this._refresh = setInterval(() => {
       if (this.open) this._renderPlayers()
+      if (this.open) this._renderLawsNow()
       if (this.open && (!this.s.active || this.net.closed)) this.close(false)
     }, 1000)
   }
@@ -179,6 +207,7 @@ export class OwnerPanel {
   dispose() {
     this.close(false)
     clearInterval(this._refresh)
+    this.hand.dispose()
     this._btn.remove()
     this._el.remove()
   }
@@ -250,6 +279,13 @@ export class OwnerPanel {
       if (!text) return
       this._send({ k: 'ann', text })
       input.value = ''
+    } else if (act === 'hand') {
+      this.hand.toggle()
+      this.close()
+    } else if (act === 'laws') this._setLaws()
+    else if (act === 'lawsoff') {
+      this._send({ k: 'laws', laws: null })
+      this._renderLaws(null)
     } else if (act === 'shut') {
       // Two clicks within 4 seconds: a slip doesn't close it.
       if (Date.now() - this._confirmClose > 4000) {
@@ -270,6 +306,18 @@ export class OwnerPanel {
         <h2>${esc(t('ownerPanelTitle'))}</h2>
         <h3>${esc(t('ownerPlayers'))}</h3>
         <div id="owner-players" class="owner-list"></div>
+        <h3>${esc(t('godHand'))}</h3>
+        <div class="owner-row">
+          <button type="button" data-act="hand" aria-pressed="${this.hand.on}">${esc(t(this.hand.on ? 'godStop' : 'godStart'))}</button>
+          <p class="owner-hint">${esc(t('godHint'))}</p>
+        </div>
+        <h3>${esc(t('lawsTitle'))}</h3>
+        <p id="owner-laws-now" class="owner-hint"></p>
+        <div id="owner-laws" class="owner-laws"></div>
+        <div class="owner-row">
+          <button type="button" data-act="laws">${esc(t('lawsSet'))}</button>
+          <button type="button" data-act="lawsoff">${esc(t('lawsReset'))}</button>
+        </div>
         <h3>${esc(t('ownerGive'))}</h3>
         <div class="owner-row">
           <select id="owner-give-to" aria-label="${esc(t('ownerGiveTo'))}"></select>
@@ -301,7 +349,58 @@ export class OwnerPanel {
         </div>
         <p class="owner-hint">${esc(t('ownerHint'))}</p>
       </div>`
+    // (A fresh, empty list: fill it even if nobody came or went.)
+    this._playersKey = null
     this._renderPlayers()
+    this._renderLaws(this.s.laws)
+    this._renderLawsNow()
+  }
+
+  // One picker per law: Normal, the ready-made ones, or Custom (a number).
+  _renderLaws(laws) {
+    const box = this._el.querySelector('#owner-laws')
+    const pick = (id, label, options, value, lo, hi, step) => {
+      const known = options.some(([v]) => String(v) === String(value))
+      return `<label>${esc(label)}<select id="owner-law-${id}">
+        ${options.map(([v, text]) => `<option value="${v}"${known && String(v) === String(value) ? ' selected' : ''}>${esc(text)}</option>`).join('')}
+        <option value="custom"${known ? '' : ' selected'}>${esc(t('lawCustom'))}</option></select>
+        <input type="number" id="owner-law-${id}-n" min="${lo}" max="${hi}" step="${step}" value="${known ? '' : value}" placeholder="${lo}-${hi}" aria-label="${esc(label)}: ${esc(t('lawCustom'))}"${known ? ' hidden' : ''} /></label>`
+    }
+    box.innerHTML = Object.entries(LAW_PICKS).map(([id, picks]) => pick(id, t(`law_${id}`), [[1, t('lawNormal')], ...picks.map(([name, v]) => [v, `${t(`lawPick_${name}`)} (x${v})`])], laws?.[id] ?? 1, ...LAW_LIMITS[id], 0.05)).join('')
+      + LAW_FLAGS.map((id) => `<label class="owner-law-flag"><input type="checkbox" id="owner-law-${id}"${laws?.[id] ? ' checked' : ''} /> ${esc(t(`law_${id}`))}</label>`).join('')
+      + pick('mins', t('lawsFor'), [[0, t('lawsUntilReset')], ...LAW_MINUTES.map((n) => [n, t('lawsMins', { n })])], 0, 1, LAW_MINUTES_MAX, 1)
+    for (const sel of box.querySelectorAll('select')) sel.addEventListener('change', () => {
+      const n = box.querySelector(`#${sel.id}-n`)
+      n.hidden = sel.value !== 'custom'
+      if (!n.hidden) n.focus()
+    })
+  }
+
+  _renderLawsNow() {
+    const el = this._el.querySelector('#owner-laws-now')
+    if (!el) return
+    const laws = this.s.laws
+    const text = laws ? t('lawsNow', { list: lawsText(laws) }) + (laws.left > 0 ? ` (${t('lawsMins', { n: Math.max(1, Math.ceil(laws.left / 60)) })})` : '') : t('lawsNone')
+    if (el.textContent !== text) el.textContent = text
+  }
+
+  _setLaws() {
+    const q = (id) => this._el.querySelector(`#owner-law-${id}`)
+    let bad = null
+    const read = (id) => {
+      if (q(id).value !== 'custom') return Number(q(id).value)
+      const n = q(`${id}-n`)
+      if (n.value === '' || !Number.isFinite(Number(n.value)) || Number(n.value) < Number(n.min) || Number(n.value) > Number(n.max)) bad = bad || n
+      return Number(n.value)
+    }
+    const laws = Object.fromEntries(Object.keys(LAW_LIMITS).map((id) => [id, read(id)]))
+    for (const id of LAW_FLAGS) if (q(id).checked) laws[id] = 1
+    const mins = read('mins')
+    if (bad) {
+      bad.focus()
+      return this.s._message(t('lawsBadNumber', { lo: bad.min, hi: bad.max }), 3)
+    }
+    this._send({ k: 'laws', laws, mins })
   }
 
   _renderPlayers() {

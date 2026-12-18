@@ -24,8 +24,19 @@
 //                  `take: true` = those amounts are taken away instead
 //                  (takeFromPid), handed out apart as `myTakes` so a page
 //                  from before takes existed never adds them by mistake
+//
+// God Hand and Server Laws (2026-12-18, src/game/GodHand.js, ServerLaws.js):
+//   servers/{id}/god { t, id, i, x, y, z, at } - what the owner is holding
+//                  and where, sent again with every sync (older than
+//                  GOD_KEEP_MS = let go). t: p player, z zombie, a animal,
+//                  v a player's ride, c a parked city car. Only the page
+//                  that moves that thing is handed it.
+//   'drop' queues { k: 'fly', ... } for that page: let go there, flying
+//                  off at vx, vy, vz (0 = just dropped).
+//   servers/{id}/laws { ..., until, n } - the changed rules, for everyone.
 import { randomInt } from 'node:crypto'
 import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts } from '../../src/game/Currencies.js'
+import { cleanLaws, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
 
 export const OWNER_TIMES = ['day', 'night']
 // Weather the owner can set (BuildSky SKY_WEATHERS ids).
@@ -39,6 +50,9 @@ export const ANN_SHOW_MS = 8000
 // A host command older than this is dropped (the host changed, say).
 const HQ_KEEP_MS = 60000
 const GIFTS_KEPT = 20
+// Not heard from the God Hand for this long: it let go.
+export const GOD_KEEP_MS = 2500
+const THROW_MAX = 60 // blocks a second
 const KEY_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 export class OwnerError extends Error {
@@ -77,6 +91,24 @@ function spotOf(v) {
   return x === null || y === null || z === null ? null : { x, y, z }
 }
 
+// What the God Hand holds: { t, id, i } or null, if it's there to hold.
+function grabOf(cmd, live) {
+  const id = String(cmd.id ?? '')
+  const ok = cmd.t === 'p' || cmd.t === 'v' ? live(id)
+    : cmd.t === 'z' ? /^\d{1,9}$/.test(id)
+      : cmd.t === 'a' ? /^a\d{1,9}$/.test(id)
+        : cmd.t === 'c' ? /^-?\d{1,6}_-?\d{1,3}_-?\d{1,6}$/.test(id) : false
+  return ok ? { t: cmd.t, id, i: cmd.t === 'v' ? Math.round(num(cmd.i, 0, 9) || 0) : 0 } : null
+}
+
+// The changed rules still in force, or null.
+export function liveLaws(server, now) {
+  const l = server?.laws
+  const until = Number(l?.until) || 0
+  const laws = !until || until > now ? cleanLaws(l) : null
+  return laws ? { ...laws, n: Number(l.n) || 0, left: until ? Math.ceil((until - now) / 1000) : 0 } : null
+}
+
 // What a gift gives, checked: { coins, gems, (other currencies), skins,
 // text } or null.
 // skinIds: the skins a gift may hold (admin.js GIFT_SKINS).
@@ -92,10 +124,12 @@ export function cleanGift(g, skinIds) {
 // cmd: { k, to?, on?, n?, time?, weather?, text?, coins?, gems?, skins?,
 // x?, y?, z? }. The spot (x, y, z) is where the owner is (in the game);
 // from the owner's tools there is none, so the host picks a player.
-export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now() }) {
+// server: the server's data if it was just read; by: the owner's own slot
+// (in the game) - a zombie they throw to its end is their kill.
+export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(), server = null, by = '' }) {
   if (!validSlot(serverId) || !cmd || typeof cmd !== 'object') throw new OwnerError('bad-request')
   const base = `servers/${serverId}`
-  const server = await db.get(base)
+  if (!server) server = await db.get(base)
   if (!server || server.closed) throw new OwnerError('gone')
   const live = (slot) => validSlot(slot) && server.players?.[slot] && now - (Number(server.players[slot].t) || 0) < 10000
   const spot = spotOf(cmd)
@@ -142,6 +176,28 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
       updates[`${base}/ann`] = { n: now, text }
       break
     }
+    case 'hold': {
+      const what = grabOf(cmd, live)
+      if (!what || !spot) throw new OwnerError('bad-request')
+      updates[`${base}/god`] = { ...what, ...spot, at: now }
+      break
+    }
+    case 'drop': {
+      const what = grabOf(cmd, live)
+      if (!what || !spot) throw new OwnerError('bad-request')
+      const v = (n) => num(n, -THROW_MAX, THROW_MAX) || 0
+      const order = { k: 'fly', ...what, ...spot, vx: v(cmd.vx), vy: v(cmd.vy), vz: v(cmd.vz) }
+      if (what.t === 'p' || what.t === 'v') updates[`${base}/players/${what.id}/oq/${newKey()}`] = order
+      else updates[`${base}/hq/${newKey()}`] = { ...order, by, at: now }
+      updates[`${base}/god`] = null
+      break
+    }
+    case 'laws': {
+      const laws = cleanLaws(cmd.laws)
+      const mins = num(cmd.mins, 0, LAW_MINUTES_MAX) || 0
+      updates[`${base}/laws`] = laws ? { ...laws, until: mins ? now + Math.round(mins * 60000) : 0, n: now } : null
+      break
+    }
     case 'close':
       updates[`${base}/closed`] = now
       break
@@ -157,7 +213,9 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
 // Adds the clearing writes to `updates`.
 export function ownerDeliveries(server, base, playerId, isHost, updates, now) {
   const me = server.players?.[playerId] || {}
-  const out = { oq: [], frz: me.frz ? 1 : 0, hq: [], ann: null }
+  const out = { oq: [], frz: me.frz ? 1 : 0, hq: [], ann: null, god: null, laws: liveLaws(server, now) }
+  const g = server.god
+  if (g && typeof g === 'object' && now - (Number(g.at) || 0) < GOD_KEEP_MS && (g.t === 'p' || g.t === 'v' ? g.id === playerId : isHost)) out.god = { t: g.t, id: g.id, i: g.i || 0, x: g.x, y: g.y, z: g.z }
   for (const [key, c] of Object.entries(me.oq || {})) {
     if (c && typeof c === 'object') out.oq.push(c)
     updates[`${base}/players/${playerId}/oq/${key}`] = null

@@ -109,7 +109,8 @@ import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
-import { ownerCommand, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
+import { ownerCommand, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
+import { cleanLaws, LAW_LIMITS, LAW_PICKS, LAW_MINUTES, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
 import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 
@@ -1423,15 +1424,16 @@ export async function liveMap(db, now = Date.now()) {
       wave: Math.max(0, Math.floor(Number(s.wave) || 0)),
       world: w ? { earth: !!w.earth, city: cleanText(w.pick?.city, 60), country: cleanText(w.pick?.country, 60), biome: cleanText(w.pick?.biome, 30) } : null,
       players,
+      laws: liveLaws(s, now),
       zombies: Object.values(s.zombies || {}).slice(0, MAP_ZOMBIES).filter((z) => z && typeof z === 'object').map((z) => [Math.round(Number(z.x) || 0), Math.round(Number(z.z) || 0), z.boss ? 1 : 0]),
     })
   }
   out.sort((a, b) => b.players.length - a.players.length || a.id.localeCompare(b.id))
-  return { at: now, servers: out, powers: { hordes: HORDE_SIZES, times: OWNER_TIMES, weathers: OWNER_WEATHERS, give: GIVE_MAX, skins: GIFT_SKINS } }
+  return { at: now, servers: out, powers: { hordes: HORDE_SIZES, times: OWNER_TIMES, weathers: OWNER_WEATHERS, laws: { limits: LAW_LIMITS, picks: LAW_PICKS, minutes: LAW_MINUTES, maxMinutes: LAW_MINUTES_MAX }, give: GIVE_MAX, skins: GIFT_SKINS } }
 }
 
 // Owner powers from the owner's tools (ownerPowers.js).
-const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', close: 'Closed' }
+const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', laws: 'Changed the laws in', close: 'Closed' }
 export async function serverCmd(db, { serverId, cmd } = {}, now = Date.now()) {
   try {
     return await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now })
@@ -1483,10 +1485,11 @@ export async function claimGiftFor(db, body = {}) {
     throw err
   }
 }
+const LAW_WORDS = { g: 'gravity', j: 'jump', ps: 'player speed', zs: 'zombie speed', size: 'player size', hit: 'one-hit zombies', safe: 'nobody gets hurt' }
 function powerLog(b) {
   const c = b.cmd || {}
   const what = POWER_NAMES[c.k] || 'Owner power on'
-  const extra = c.k === 'freeze' && c.on === false ? ' (unfroze)' : c.k === 'horde' ? ` (${Number(c.n) || 5} zombies)` : c.k === 'sky' ? ` (${[c.time, c.weather].filter(Boolean).join(', ')})` : c.k === 'ann' ? `: "${cleanText(c.text, 80)}"` : c.k === 'give' ? `: ${giftWords(c)}` : ''
+  const extra = c.k === 'freeze' && c.on === false ? ' (unfroze)' : c.k === 'horde' ? ` (${Number(c.n) || 5} zombies)` : c.k === 'laws' ? (cleanLaws(c.laws) ? ` (${Object.entries(cleanLaws(c.laws)).map(([k, v]) => `${LAW_WORDS[k]}${LAW_LIMITS[k] ? ` x${v}` : ''}`).join(', ')}${Number(c.mins) > 0 ? `, for ${minutesText(Number(c.mins))}` : ''})` : ' (back to normal)') : c.k === 'sky' ? ` (${[c.time, c.weather].filter(Boolean).join(', ')})` : c.k === 'ann' ? `: "${cleanText(c.text, 80)}"` : c.k === 'give' ? `: ${giftWords(c)}` : ''
   return `${what} server ${cleanText(b.serverId, 40)}${extra}`
 }
 function giftWords(g) {

@@ -26,6 +26,7 @@
 // every player, a pet following whoever tamed it - and sends them with
 // each sync (snapshot); everybody else just mirrors them (applySnapshot,
 // updateMirror) and sends their shots and taming to the host (PlayNet).
+import { godAnimal } from './GodHand.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { t, STRINGS, loadAllLanguages } from './i18n.js'
@@ -790,6 +791,7 @@ export class PlayAnimals {
         continue
       }
       this._maybeCall(a, dt)
+      if (godAnimal(s, a, dt)) continue
       if (!a.tamed && !a.placed && centers.every((c) => Math.hypot(a.x - c.x, a.z - c.z) > DESPAWN)) {
         this._remove(a)
         continue

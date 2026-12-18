@@ -15,6 +15,8 @@
 // zombie can stand in, started from your feet and redone every
 // PATH_REFRESH seconds; each zombie walks to whichever neighboring cell is
 // one step closer to you.
+import { updateGodCar } from './GodHand.js'
+import { lawOn } from './ServerLaws.js'
 import { digForBone } from './Fossils.js'
 import { digForGeode } from './Geodes.js'
 import { BugNet } from './BugNet.js'
@@ -2614,6 +2616,9 @@ export class BuildSurvival {
     if (this.couch?.p1Down) return
     // The owner dropping in (OwnerDropIn.js) can't be hurt.
     if (this.ownerMode) return
+    // The owner's God Hand has me (or threw me), or the server's law is
+    // that nobody gets hurt (GodHand.js, ServerLaws.js).
+    if (this.godHeld || this.godFling || lawOn(this, 'safe')) return
     // In a Pack Leader's battle (PackLeaderWorld.js).
     if (this.leaders?.battling) return
     // Protected by an Infection Cleanser; less behind sandbags (BuildSpecials.js).
@@ -3123,6 +3128,7 @@ export class BuildSurvival {
     this.town?.update(Math.min(dt, 0.1))
     if (playing) this.fishing?.update(dt)
     this.ropes?.update(dt, playing)
+    if (this.godCar) updateGodCar(this, dt)
     this.skipping?.update(dt, playing)
     if (playing) this.pet?.update(dt)
     if (playing && this._hungerStart) {
@@ -3334,7 +3340,7 @@ export class BuildSurvival {
       // comes from near you instead. (Not the aliens in another player's
       // UFO ship: the host may still see them down on the ground, and the
       // ship clears its own aliens - Ufo.js.)
-      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip) {
+      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling) {
         zb.lost = true
         zb.health = 0
       } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)

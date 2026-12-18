@@ -2261,10 +2261,10 @@ html.ui-theme-biome #couch-p2-dig-fill { background: var(--biome-accent); }
 .owner-row select option { color: #111; }
 .owner-row input[type='number'] { width: 92px; }
 .owner-row input[type='text'] { flex: 1 1 180px; }
-.owner-list { display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+.owner-list { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
 .owner-player { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 6px 8px; background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
 .owner-player span { display: flex; flex-wrap: wrap; gap: 6px; }
-.owner-list p, .owner-hint { margin: 0; font-size: 12px; opacity: 0.75; }
+.owner-list p, .owner-hint { margin: 0; text-align: left; font-size: 12px; opacity: 0.75; }
 .owner-bottom { justify-content: space-between; margin-top: 6px; }
 #owner-panel .owner-danger { border-color: #d0393b; color: #ffb3b3; }
 #owner-panel .owner-danger:hover { background: rgba(208, 57, 59, 0.25); border-color: #ff5a5c; }
@@ -2287,6 +2287,32 @@ html.ui-theme-biome #owner-announcement small { color: var(--biome-ink); }
 #owner-panel .owner-row input[type='text'] { flex: 1 1 180px; }
 #owner-panel .owner-row input::placeholder { color: inherit; opacity: 0.6; }
 html.ui-theme-biome #owner-panel p { color: var(--biome-ink); }
+/* Server laws: one picker per row (ServerLaws.js). */
+.owner-laws { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 12px; }
+.owner-laws label { display: flex; align-items: center; gap: 6px; min-height: 34px; font-size: 13px; }
+.owner-laws select, .owner-laws input[type='number'] { margin: 0 0 0 auto; width: auto; min-width: 0; max-width: 130px; height: 34px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 999px; }
+.owner-laws input[type='number'] { width: 84px; margin-left: 0; }
+.owner-laws [hidden] { display: none; }
+.owner-laws select option { color: #111; }
+.owner-laws input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: #e8c25a; }
+html.ui-theme-biome .owner-laws :is(select, input) { color: var(--biome-ink); border-color: var(--biome-edge); }
+/* The God Hand's dot and bar (GodHand.js): keys on a computer, buttons on a phone. */
+#god-hand { position: fixed; inset: 0; z-index: 21; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#god-hand[hidden] { display: none; }
+#god-hand-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; box-sizing: border-box; transform: translate(-50%, -50%); border: 3px solid #ffd23a; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#god-hand-bar { position: absolute; left: 50%; bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 14px; transform: translateX(-50%); color: #f1e6c8; text-align: center; background: rgba(12, 10, 6, 0.82); border: 2px solid #ffd23a; border-radius: 12px; pointer-events: auto; }
+#god-hand-what { font-size: 15px; overflow-wrap: anywhere; }
+.god-hand-keys { font-size: 12px; opacity: 0.85; }
+.god-hand-btns { display: none; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.god-hand-btns button { min-width: 44px; min-height: 44px; padding: 0 14px; font-size: 14px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.6); border-radius: 999px; }
+.god-hand-btns button:disabled { opacity: 0.4; }
+body.touch-play-on .god-hand-btns { display: flex; }
+body.touch-play-on .god-hand-keys { display: none; }
+/* Phones: under the top info and the map when upright, at the very top on its side. */
+body.touch-play-on #god-hand-bar { top: 190px; bottom: auto; }
+@media (orientation: landscape) { body.touch-play-on #god-hand-bar { top: 8px; padding: 6px 12px; } }
+html.ui-theme-biome #god-hand-bar { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome .god-hand-btns button { border-color: var(--biome-edge); }
 html.ui-theme-biome #owner-panel .build-share-box button.owner-danger { border-color: #d0393b; color: #b3191c; }
 
 /* The spin ring's bar (SpinRing.js, 2026-11-15): its own 3 slots, just right

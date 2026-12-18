@@ -59,6 +59,8 @@ import { cleanPing } from './Pings.js'
 import { explored, unpackKeys } from './ExploredMap.js'
 import { ownerTag, ownerCrown, startOwnerMode } from './OwnerDropIn.js'
 import { OwnerPanel, applyOwnerDeliveries } from './OwnerPowers.js'
+import { carSnapshot, applyCar, endGod } from './GodHand.js'
+import { lawMult } from './ServerLaws.js'
 import { setTarget, ahead } from './NetSmooth.js'
 import { cleanLobbyRules } from './LobbyRules.js'
 import { rulesMessage } from './CustomLobbyUI.js'
@@ -138,6 +140,9 @@ export class PlayNet {
     this._firstSync = true
     this.lobby = lobby
     this._lastLobbySync = 0
+    // An invisible owner is watching this solo game (the server says so): it
+    // shares its zombies and checks in at full speed, and plays on as before.
+    this.watched = false
     // Blocks placed/broken here not sent yet, and how far into everyone
     // else's I am.
     this._edits = []
@@ -307,7 +312,7 @@ export class PlayNet {
     if (!s) return
     if (this.lobby) {
       const now = performance.now()
-      if (now - this._lastLobbySync < LOBBY_EVERY_MS) return
+      if (!this.watched && now - this._lastLobbySync < LOBBY_EVERY_MS) return
       this._lastLobbySync = now
     }
     const bm = s.bm
@@ -330,12 +335,14 @@ export class PlayNet {
     const pvp = this._pvp.splice(0)
     if (pvp.length) body.pvp = pvp
     const oc = this.owner ? this._oc.splice(0, 5) : []
-    if (oc.length) body.oc = oc
+    // What my God Hand holds goes last (it isn't sent again if this fails).
+    const hold = this.ownerPanel?.hand.command()
+    if (oc.length || hold) body.oc = hold ? [...oc, hold] : oc
     // Where the host spawned (World Map mode picks it after the game began).
     const world = this.isHost && bm.world?.active && s._spawnPick ? { seed: worldSeed(), earth: isEarthWorld(), pick: s._spawnPick } : null
     const worldKey = world ? JSON.stringify(world) : ''
     if (world && worldKey !== this._worldSent) body.world = world
-    if (this.lobby) {
+    if (this.lobby && !this.watched) {
       // Nobody else here yet: just stay alive (and keep the blocks).
     } else if (this.isHost) {
       body.zombies = s.zombieSnapshot()
@@ -360,6 +367,8 @@ export class PlayNet {
       body.bandits = s.bandits?.snapshot() || null
       // Rebuild the Town: the host's town (TownRebuild.js).
       body.town = s.town?.snapshot() || null
+      // A parked car in the God Hand (GodHand.js).
+      body.gcar = carSnapshot(s)
       // Spitters' acid globs and puddles (ZombieTricks.js).
       body.acid = s.tricks?.netAcid() || null
       body.ufo = s.ufo?.snapshot() || null
@@ -417,6 +426,8 @@ export class PlayNet {
       if (!Object.keys(res.players || {}).length) {
         this._editSeq = res.editSeq || this._editSeq
         this._firstSync = false
+        this.watched = !!res.w
+        applyOwnerDeliveries(this, res)
         return
       }
       this._promote()
@@ -552,6 +563,7 @@ export class PlayNet {
       s.titan?.applySnapshot(res.titan || null)
       s.bandits?.applySnapshot(res.bandits || null)
       s.town?.applySnapshot(res.town || null)
+      applyCar(s, res.gcar)
       s.tricks?.fromNet(res.acid || null)
       s.ufo?.applySnapshot(res.ufo || null)
       s.blimp?.applySnapshot(res.blimp || null)
@@ -728,6 +740,8 @@ export class PlayNet {
     const B = this.survival.B
     p.group.position.set(p.x * B, p.y * B, p.z * B)
     p.group.rotation.y = p.yaw + Math.PI
+    // Tiny or giant by this server's laws (ServerLaws.js).
+    p.group.scale.setScalar(lawMult(this.survival, 'size'))
     // Their boats and helicopters (Vehicles.js), and their spin ring.
     drawRemote(this.survival, p, dt)
     drawRemoteRing(this.survival, p, dt)
@@ -803,7 +817,11 @@ export class PlayNet {
       if (this.survival?.ownerPanel === this.ownerPanel) this.survival.ownerPanel = null
       this.ownerPanel = null
     }
-    if (this.survival) this.survival.adminFrozen = false
+    if (this.survival) {
+      this.survival.adminFrozen = false
+      this.survival.laws = null
+      endGod(this.survival)
+    }
     for (const pid of [...this.players.keys()]) this._removePlayer(pid)
     closeRaffle(this)
     clearChatSystemLines(this.game)
