@@ -2,6 +2,7 @@
 export default {
   zlootCoins: '+{n} coins',
   zlootGem: 'Gem jackpot! +{n} gems, kept even if you die.',
+  zlootAmmo: '+{n} bullets',
   zlootPower: '{name}! {n} seconds',
   zlootPowerOver: '{name} wore off',
   zlootFirst: 'Zombies sometimes drop loot. Walk over it to grab it!',

@@ -2,6 +2,7 @@
 export default {
   zlootCoins: '+{n} monedas',
   zlootGem: '¡+{n} gema! Te la quedas aunque mueras.',
+  zlootAmmo: '+{n} balas',
   zlootPower: '¡{name}! {n} segundos',
   zlootPowerOver: '{name} se acabó',
   zlootFirst: 'A veces los zombis sueltan botín. ¡Pasa por encima para recogerlo!',

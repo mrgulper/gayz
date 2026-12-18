@@ -127,3 +127,12 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
   - CALM_START_S now 300; CALM_QUEUE winter/wheel/bingo/story at 300/315/330/345. During `_calmStart()`: `update()` skips lostPet, gnomes, conga, sniffer, learn, pages (blueprint), finds (golden beam), thief; `_updateWorld` skips `events` and the train setup/intro; `ZombieLearning.onKill` off; Zombie Book first-meet message silent (coins still paid); achievement toasts wait (ProgressUI drain retries every 5 s). Wave 1 alive cap CALM_ALIVE 3. `_campNudge`: CAMP_NUDGE_S 12 s in camp with zombies out -> `campStepOut` once a game.
   - Not gated (judged useful or situational): wave/boss/hazard messages, Next up pill, prompts near things (calendar, NPCs), weather forecast. The homepage "New here?" Training popup is unchanged.
   - Guessed: 20, 300, 3, 12 s.
+
+## 2026-12-18: more loot for new players (5th first-5-minutes check)
+- Measured on the live game with a robot player at 60 fps: 5 drops in the first 2 minutes (50 s gaps, 3.5 minutes between power-ups), zombies starting 35-57 blocks off, "Fire Bullets! 10 seconds" shown 7 s late (queued behind "Wave 1!"), out of bullets at 4:33 and dead at 4:49. After: 17 drops in 2 minutes; with the bullet boxes 32 drops in 5 minutes, never out, no deaths (one run each, so treat as rough).
+- `ZombieLoot` while `_newPlayer()`: NEW_DROP_CHANCE 0.4, at most NEW_DRY_MAX 2 empty kills in a row, a power-up at least every NEW_POWER_EVERY 6 kills, drops last 60 s and fly in from 4 blocks.
+- New drop `ammo` (green box, `zlootAmmo`): new players only, when magazine + spare <= NEW_LOW_AMMO 60 (through `ammoFor`), one at a time, gives CHEST_LOOT.ammo and flies over from AMMO_PICKUP_R 60 blocks. Without the fly-over the box lay out of reach and blocked the next one.
+- `BuildSurvival._lootMessage`: loot news shows at once (first in line while the controls hint is up), never behind waiting messages.
+- `_spawnSpots` in the calm start: CALM_SPAWN_MIN 22 - CALM_SPAWN_MAX 34 blocks (PlayRules.js), else the usual spots. Skeletons also wait out the calm start (they still came from wave 3). Go-kart hint waits too. "Nice! Next up: ..." is not said during a first game's wave 1.
+- Robots (`navigator.webdriver`) never get the beginner homepage: set `gayz-home-ladder` = `on` before loading, or the Day 1 streak toast looks like a bug.
+- Guessed numbers: all of the NEW_* ones, 22, 34, 60.

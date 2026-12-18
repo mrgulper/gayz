@@ -121,6 +121,11 @@ export const SKELETON_FROM_WAVE = 3
 // Zombies never appear closer than this many blocks to any player
 // (2026-10-23, Gaymi: "must be at least 20-30+ blocks apart from you").
 export const SPAWN_MIN_DIST = 30
+// A new player's calm start: between these two (most came from 35-57
+// blocks off, 20-30 s of waiting each - 5th first-5-minutes check,
+// 2026-12-18). Still never under 20, the owner's rule above.
+export const CALM_SPAWN_MIN = 22
+export const CALM_SPAWN_MAX = 34
 export const SKELETON_CHANCE = 0.3
 // The pixel-art monster zombies (ZombieKinds.js: hunched, blob, beast,
 // crawler, brute, bloater, skinny - not the spider since 2026-10-26) join from this wave on, each

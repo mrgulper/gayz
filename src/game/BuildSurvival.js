@@ -1843,6 +1843,20 @@ export class BuildSurvival {
     this._showMessage(text, seconds)
   }
 
+  // Loot news (ZombieLoot.js) is about right now: it shows at once instead
+  // of behind the waiting messages ("Fire Bullets! 10 seconds" came 7 s
+  // late, as it ran out - 5th first-5-minutes check, 2026-12-18). While the
+  // controls hint is up it goes first in the line.
+  _lootMessage(text, seconds = 2.5, stale = null) {
+    if (this.onboard?.hintBusy()) {
+      const q = (this._msgQueue ||= [])
+      q.unshift([text, seconds, this._msgClock || 0, stale])
+      if (q.length > MSG_QUEUE_MAX) q.pop()
+      return
+    }
+    this._showMessage(text, seconds)
+  }
+
   _showMessage(text, seconds) {
     const el = document.getElementById('build-play-msg')
     if (!el) return
