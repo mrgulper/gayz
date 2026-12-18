@@ -8,6 +8,11 @@
 # The last result ("up" or "down") is remembered in the Actions cache,
 # saved only when it changes, so each outage sends one "down" and one
 # "back up" message.
+#
+# GitHub's own timer (schedule, below) really runs every 3-7 hours. A free
+# outside timer, cron-job.org, starts this check every 10 minutes instead
+# (workflow_dispatch). Its GitHub key lives only in that account, never
+# here. The schedule stays as the backup.
 name: Site check
 
 on:
