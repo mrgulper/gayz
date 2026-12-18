@@ -1296,6 +1296,9 @@ test('Stone Skipping: face water, Use skips a stone, best kept', async ({ page }
     sk.update(0.03, true)
     out.dryPrompt = document.getElementById('play-skip-prompt')?.style.display === 'flex'
     out.dryUse = sk.use()
+    // December to February still water round me freezes over (Skateboards.js),
+    // and you can't skip a stone on ice (3 of 50 runs, 2026-12-18).
+    s.skate._freeze = () => {}
     // A moat of water round me, 3-14 blocks out, whichever way I face.
     // Wait until I've landed first: on a slow CI machine I was still
     // dropping onto the start, so the moat was built at the wrong height
@@ -1320,6 +1323,12 @@ test('Stone Skipping: face water, Use skips a stone, best kept', async ({ page }
     if (s.survivors) s.survivors.facingClose = () => false
     if (s.vehicles) s.vehicles._nearest = () => null
     if (s.ropes) Object.defineProperty(s.ropes, 'near', { get: () => null, configurable: true })
+    // Anything else in reach (an animal, a dropped item...) is asked before
+    // the stone and would take the Use press. (CI flake 2026-12-18.)
+    for (const k of ['passenger', 'stomp', 'riding', 'kart', 'vehicles', 'train', 'moon', 'time', 'park', 'diner', 'leaders', 'souvenirDecor', 'snowGlobe', 'origami', 'camp', 'survivors', 'animals', 'town', 'ropes']) {
+      if (s[k]) s[k].use = () => false
+    }
+    if (s._drops) s._drops.pickUpNear = () => false
     // On a slow CI machine the camera can lag a few frames: look again.
     let el = null
     for (let i = 0; i < 20; i++) {

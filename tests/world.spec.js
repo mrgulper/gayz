@@ -1587,7 +1587,13 @@ test('drop key and item lock, Heaven, Heaven\'s Peaks, the Demon Realm and realm
     const wy = 200
     bm._placeBlockInner(wx, wy, wz, 'water')
     bm._placeBlockInner(wx, wy + 1, wz, 'water')
+    // (Not in a new player's first minutes: plain zombies only then.)
+    s._calmStart = () => false
+    const wave = s.wave
+    s.wave = 2
     const sea = kinds([wx, wy, wz])
+    s.wave = wave
+    delete s._calmStart
     out.oceanKinds = sea.filter((k) => ['drowned', 'sharkman', 'jelly', 'angler'].includes(k)).length >= 2
     // Every new kind is built, moves, and stands about 2 blocks tall.
     const sizes = {}

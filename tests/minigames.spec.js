@@ -3026,6 +3026,10 @@ test('Foosball: rods follow you, a kick, goals, the zombie kicks back, a win', a
     G.drag(100)
     for (let i = 0; i < 20; i++) G.update(0.05)
     const mx = L.manX(rod, 1, G.rods[ai].off)
+    // The zombie could kick the loose ball in during that second: then the
+    // game is between goals and a kick is refused (CI flake 2026-12-18).
+    G.phase = 'play'
+    G.score = { you: 0, bot: 0 }
     G.ball = { x: mx, y: rod.y - 15, vx: 0, vy: 0 }
     out.kick = G.kick() === true
     let kv = 0
