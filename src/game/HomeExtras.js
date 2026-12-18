@@ -226,8 +226,11 @@ export function renderHomeExtras(game) {
     right.innerHTML = RIGHT.map((id) => cardHtml(game, id)).join('')
     if (list) list.innerHTML = ''
   }
+  const first = right.classList.contains('pending')
   left.classList.remove('pending')
   right.classList.remove('pending')
+  // The right column was sized with last visit's card room until now.
+  if (first) game._fitMenuLayout()
   renderPlayTags(game)
   fitHomeExtras()
   loadOnlineLater(game)
