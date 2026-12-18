@@ -91,6 +91,8 @@
 //                  name (2026-12-18): each of their devices switches once
 //                  (publicConfig `newName`) for ID_CHANGE_MS. lock = it
 //                  stays until unlockName, and the player can't change it
+//   autopilot*, timeMachine, rewindNotes (2026-12-18): see autopilot.js
+//                  and timeMachine.js
 import { randomBytes } from 'node:crypto'
 import { ServerError } from './servers.js'
 import { DAILY_TEMPLATES, challengeFor } from '../../src/game/DailyChallenge.js'
@@ -105,6 +107,8 @@ import { cityView } from './cityView.js'
 import { playerStory } from './playerStory.js'
 import { plannedGiveaways, addPlannedGiveaway, removePlannedGiveaway, repickGiveaway, givePlannedGiveaway, giveawayLog, GIVEAWAY_WINNERS_MAX } from './planner.js'
 import { weeklyPreview } from './weekly.js'
+import { autopilotState, saveRule, deleteRule, setAutopilot, answerAsk, askList, autopilotLog } from './autopilot.js'
+import { timeTravel, rewindPlayer, unseenRewinds, timeMachineLog } from './timeMachine.js'
 import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
@@ -145,7 +149,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'autopilot']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -433,7 +437,7 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
   const okIp = validIp(_ip)
-  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec] = await Promise.all([
+  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
@@ -446,6 +450,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     // On the team's watch list? (watchList.js: "came online" ping)
     ok ? db.get(`watchList/${pid}`) : null,
     ok ? db.get(`nameChanges/${pid}`) : null,
+    ok ? db.get(`rewindNotes/${pid}`) : null,
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
@@ -474,6 +479,8 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     warnings: unseenWarnings(warnings),
     // The team's answers to this player's feedback ("Staff replied").
     replies: unseenReplies(replies),
+    // The team put this player's save back to an earlier day and says so.
+    rewinds: unseenRewinds(rewinds),
     // The Shop won't sell this player a custom Player ID (ShopIdentity.js).
     // A locked name blocks it too: a new ID would shake the lock off.
     idShopBlocked: !!myBan || recentWarning(warnings, now) || newName?.lock === true,
@@ -651,6 +658,8 @@ export async function adminState(db, fs, now = Date.now()) {
     dailyTypes: DAILY_TEMPLATES.map((d) => ({ type: d.type, targets: d.targets })),
     checks: await reportChecks(db),
     helpers: await helperList(db),
+    // How many players Autopilot wants an answer about (the tab's number).
+    autopilotAsks: askList(await db.get('autopilotAsks'), now).length,
     // The watch list and its alerts (watchList.js).
     watch: await watchState(db, now).catch(() => ({ list: [], alerts: [], days: [] })),
     history: Object.values(log || {})
@@ -1666,6 +1675,8 @@ const LOG_TEXT = {
   scheduleAdd: (b) => `Planned ${WHAT_NAMES[b.what] || '?'}${b.what === 'sale' ? ` ${Number(b.pct)}%` : ''}${b.what === 'off' ? ` ${SWITCH_IDS.filter((id) => Array.isArray(b.ids) && b.ids.includes(id)).map((id) => FEATURE_NAMES[id]).join(', ')}` : ''}${['banner', 'motd', 'maintenance'].includes(b.what) && cleanText(b.text, 60) ? ` "${cleanText(b.text, 60)}"` : ''}: ${day(Number(b.start) || 0)} to ${day(Number(b.end) || 0)} UTC`,
   scheduleRemove: () => 'Removed a planned event',
   ...giveawayLog,
+  ...autopilotLog,
+  ...timeMachineLog,
   sale: (b) => (Number(b.pct) ? `Market sale ON: ${Number(b.pct)}% off${Number(b.minutes) ? ` for ${Math.round(Number(b.minutes) / 60)} h` : ''}` : 'Market sale OFF'),
   staffMessage: (b) => `Staff message: "${cleanText(b.text, 80)}"`,
   gift: (b) => (b.cancel === true ? 'Surprise gift stopped' : `Surprise gift: ${amountWords(b).join(' + ')}`),
@@ -1787,6 +1798,14 @@ const ACTION_FNS = {
   shows: async (db) => ({ shows: await savedShows(db), ready: READY_SHOWS, max: SHOWS_MAX, stepsMax: SHOW_STEPS_MAX, secondsMax: SHOW_SECONDS_MAX }),
   showSave: (db, body) => orFail(saveShow(db, body)),
   showDelete: (db, body) => orFail(deleteShow(db, body)),
+  // Autopilot and the Player Time Machine (2026-12-18).
+  autopilot: async (db) => ({ ...(await autopilotState(db)), shows: [...(await savedShows(db)).map(({ id, name }) => ({ id, name })), ...Object.entries(READY_SHOWS).map(([id, s]) => ({ id, name: s.name }))], powers: { hordes: HORDE_SIZES, times: OWNER_TIMES, weathers: OWNER_WEATHERS, laws: { limits: LAW_LIMITS, picks: LAW_PICKS, maxMinutes: LAW_MINUTES_MAX } } }),
+  autoSave: (db, body) => saveRule(db, body),
+  autoDelete: (db, body) => deleteRule(db, body),
+  autoMaster: (db, body) => setAutopilot(db, body),
+  autoAnswer: (db, body, fs) => answerAsk(db, fs, body),
+  timeTravel: (db, body, fs) => timeTravel(db, fs, body),
+  rewindPlayer: (db, body, fs) => rewindPlayer(db, fs, body),
   giveTo: (db, body) => giveTo(db, body),
   takeFrom: (db, body) => takeFrom(db, body),
   changeName: (db, body, fs) => changeName(db, fs, body),

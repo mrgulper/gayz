@@ -47,6 +47,7 @@ import { t } from './i18n.js'
 import { saveShopProgress, saveSettings } from './Game.js'
 import { saveMetaProgress } from './MetaProgress.js'
 import { CURRENCIES, cleanAmounts, hasAmounts } from './Currencies.js'
+import { pushToCloud } from './CloudSaveUI.js'
 import { setDailyOverrides } from './DailyChallenge.js'
 import { WORLD_EVENT_KINDS, DISASTER_KINDS, TUNE_LIMITS } from './LiveLists.js'
 
@@ -77,7 +78,7 @@ export const STAFF_UID = 'gayzTeam'
 // Horde Night's extra zombies per wave.
 export const HORDE_MULT = 1.5
 
-const EMPTY = { myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
+const EMPTY = { rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
 
 function readCache() {
   try {
@@ -675,6 +676,7 @@ function seenWarnings() {
 }
 
 const REPLY_SEEN_KEY = 'gayz-replies-seen'
+const REWIND_SEEN_KEY = 'gayz-rewinds-seen'
 const REPLY_TPLS = ['thanks', 'added', 'working', 'fixed', 'more', 'cant']
 function seenReplies() {
   try {
@@ -686,7 +688,8 @@ function seenReplies() {
 }
 
 // A warning from the team, or the team's answer to this player's feedback
-// ("Staff replied", 2026-11-26): a popup the player has to press OK on,
+// ("Staff replied", 2026-11-26), or "your save went back to an earlier day"
+// (2026-12-18): a popup the player has to press OK on,
 // one at a time, warnings first, oldest first. Only on the homepage (a
 // running game isn't interrupted; it shows when they get back), never in
 // the Console preview and never over the maintenance screen.
@@ -695,11 +698,13 @@ export function renderWarning(game) {
   const seenR = seenReplies()
   const w = (Array.isArray(config.warnings) ? config.warnings : []).find((x) => x && x.id && !seen.includes(x.id))
   const r = w ? null : (Array.isArray(config.replies) ? config.replies : []).find((x) => x && x.id && !seenR.includes(x.id))
+  const seenB = readList(REWIND_SEEN_KEY)
+  const b = w || r ? null : (Array.isArray(config.rewinds) ? config.rewinds : []).find((x) => x && x.id && !seenB.includes(x.id))
   const onHome = !game?.menu || game.menu.style.display !== 'none'
   const maintEl = document.getElementById('maintenance-screen')
   const maintUp = !!maintEl && !maintEl.hidden
   let el = document.getElementById('warning-screen')
-  if ((!w && !r) || !onHome || maintUp || embedded()) {
+  if ((!w && !r && !b) || !onHome || maintUp || embedded()) {
     if (el) el.hidden = true
     return
   }
@@ -713,6 +718,15 @@ export function renderWarning(game) {
     el.querySelector('.warning-ok').addEventListener('click', () => {
       const id = el.dataset.id
       if (!id) return
+      if (el.dataset.kind === 'rewind') {
+        addToList(REWIND_SEEN_KEY, id)
+        liveApi()({ action: 'seenRewind', pid: game?.settings?.playerId, id }).catch(() => {})
+        renderWarning(game)
+        // This page may still show the save from before: fetch the online
+        // one (it reloads only if something is different).
+        if (game?._cloudUid) pushToCloud(game, true)
+        return
+      }
       const reply = el.dataset.kind === 'reply'
       try {
         const key = reply ? REPLY_SEEN_KEY : WARN_SEEN_KEY
@@ -728,6 +742,14 @@ export function renderWarning(game) {
     el.dataset.kind = 'warning'
     el.querySelector('.maintenance-title').textContent = t('warningTitle')
     el.querySelector('.maintenance-text').textContent = w.text
+    orig.hidden = true
+    el.querySelector('.warning-ok').textContent = t('warningOk')
+  } else if (b) {
+    el.dataset.id = b.id
+    el.dataset.kind = 'rewind'
+    el.querySelector('.maintenance-title').textContent = t('saveRewindTitle')
+    const day = new Date(Number(b.day) || 0).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    el.querySelector('.maintenance-text').textContent = [t('saveRewindText', { day }), b.text || ''].filter(Boolean).join('\n\n')
     orig.hidden = true
     el.querySelector('.warning-ok').textContent = t('warningOk')
   } else {
@@ -780,7 +802,7 @@ export function startLiveConfig(game) {
   // a running game goes back to the homepage.
   setInterval(() => {
     // A warning waiting for the homepage (a game just ended).
-    if (config.warnings?.length || config.replies?.length) renderWarning(game)
+    if (config.warnings?.length || config.replies?.length || config.rewinds?.length) renderWarning(game)
     // In a running game: a world drop that came while on the homepage,
     // and asking more often so a new one lands within a minute.
     if (game.buildMode?.survival?.active) {

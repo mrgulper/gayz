@@ -349,3 +349,96 @@ export async function chatByUid(room, uid, limit = 30) {
 export async function deleteChat(room, id) {
   await call(`/${room}/${enc(id)}`, undefined, 'DELETE')
 }
+
+// --- Player Time Machine (2026-12-18, timeMachine.js) ---
+// saves/{uid} { data: { key: text }, updatedAt } is the player's own online
+// save (CloudSync.js); saveCopies/{id} are this server's copies of it.
+
+// { uid, name, at, data, version } - `version` is for writeSave.
+function saveOf(doc) {
+  const data = {}
+  for (const [k, v] of Object.entries(doc.fields?.data?.mapValue?.fields || {})) if (typeof v?.stringValue === 'string') data[k] = v.stringValue
+  return { uid: doc.name.split('/').pop(), name: doc.name, at: int(doc.fields?.updatedAt), data, version: doc.updateTime }
+}
+
+// Saves changed after `cur` { at, name }, oldest first.
+export async function savesSince(cur, limit) {
+  const values = [{ integerValue: String(cur.at) }, ...(cur.name ? [{ referenceValue: cur.name }] : [])]
+  const rows = await call(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: 'saves' }],
+      orderBy: [{ field: { fieldPath: 'updatedAt' }, direction: 'ASCENDING' }, { field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+      startAt: { values, before: false },
+      limit,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => saveOf(r.document))
+}
+
+const missing = (err) => /^firestore 404/.test(String(err?.message))
+
+export async function readSave(uid) {
+  try {
+    return saveOf(await call(`/saves/${enc(uid)}`, undefined, 'GET'))
+  } catch (err) {
+    if (missing(err)) return null
+    throw err
+  }
+}
+
+// Rewrites a save only if it's still the version that was read; false =
+// their game uploaded in between.
+export async function writeSave(uid, data, version, at) {
+  const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, { stringValue: v }]))
+  try {
+    await call(`/saves/${enc(uid)}?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&currentDocument.updateTime=${encodeURIComponent(version)}`, { fields: { data: { mapValue: { fields } }, updatedAt: { integerValue: String(at) } } }, 'PATCH')
+    return true
+  } catch (err) {
+    // 400 FAILED_PRECONDITION / 409 ABORTED: it moved on.
+    if (/^firestore (409|412)|^firestore 400 .*(update ?time|stored version|base version|precondition)/i.test(String(err?.message))) return false
+    throw err
+  }
+}
+
+export async function putCopy({ id, uid, at, made, why, sum, z }) {
+  await call(`/saveCopies/${enc(id)}`, { fields: { uid: { stringValue: uid }, at: { integerValue: String(at) }, made: { integerValue: String(made) }, why: { stringValue: why }, sum: { stringValue: sum }, z: { bytesValue: z } } }, 'PATCH')
+}
+
+const copyRow = (d) => ({ id: d.name.split('/').pop(), uid: str(d.fields?.uid), at: int(d.fields?.at), made: int(d.fields?.made), why: str(d.fields?.why), sum: str(d.fields?.sum), z: d.fields?.z?.bytesValue || '' })
+
+// One account's copies, without the saves themselves.
+export async function copiesOf(uid) {
+  const rows = await call(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: 'saveCopies' }],
+      select: { fields: ['uid', 'at', 'made', 'why', 'sum'].map((f) => ({ fieldPath: f })) },
+      where: { fieldFilter: { field: { fieldPath: 'uid' }, op: 'EQUAL', value: { stringValue: uid } } },
+      limit: 60,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => copyRow(r.document))
+}
+
+export async function readCopy(id) {
+  try {
+    return copyRow(await call(`/saveCopies/${enc(id)}`, undefined, 'GET'))
+  } catch (err) {
+    if (missing(err)) return null
+    throw err
+  }
+}
+
+// Drops copies made before `before`, at most `limit` a go.
+export async function pruneCopies(before, limit) {
+  const rows = await call(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: 'saveCopies' }],
+      select: { fields: [{ fieldPath: 'made' }] },
+      where: { fieldFilter: { field: { fieldPath: 'made' }, op: 'LESS_THAN', value: { integerValue: String(before) } } },
+      limit,
+    },
+  })
+  const names = (rows || []).map((r) => r.document?.name).filter((n) => n?.includes('/documents/saveCopies/'))
+  await commit(names.map((name) => ({ delete: name })))
+  return names.length
+}
