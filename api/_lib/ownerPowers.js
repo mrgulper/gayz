@@ -34,9 +34,16 @@
 //   'drop' queues { k: 'fly', ... } for that page: let go there, flying
 //                  off at vx, vy, vz (0 = just dropped).
 //   servers/{id}/laws { ..., until, n } - the changed rules, for everyone.
+//
+// Live City Builder, Server Rewind, Show Director (2026-12-18): 'build' and
+// 'rewind' are cityBuild.js. A show playing is servers/{id}/show { name,
+// start, i (the next step), steps } - the host's syncs run what's due
+// (runShow), so no tool has to stay open. Saved shows: shows/{id}.
 import { randomInt } from 'node:crypto'
 import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts } from '../../src/game/Currencies.js'
 import { cleanLaws, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
+import { READY_SHOWS, SHOW_NAME_MAX, SHOW_SECONDS_MAX, SHOW_STEPS_MAX, SHOWS_MAX } from '../../src/game/Shows.js'
+import { cityBuild, cityRewind, CityError } from './cityBuild.js'
 
 export const OWNER_TIMES = ['day', 'night']
 // Weather the owner can set (BuildSky SKY_WEATHERS ids).
@@ -198,6 +205,27 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
       updates[`${base}/laws`] = laws ? { ...laws, until: mins ? now + Math.round(mins * 60000) : 0, n: now } : null
       break
     }
+    case 'build':
+      return cityBuild(db, serverId, server, cmd, now).catch(cityFail)
+    case 'rewind': {
+      const r = await cityRewind(db, serverId, server, cmd, now).catch(cityFail)
+      for (const [slot, p] of Object.entries(r.spots)) {
+        if (live(slot) && Array.isArray(p)) updates[`${base}/players/${slot}/oq/${newKey()}`] = { k: 'back', ...spotOf({ x: p[0], y: p[1], z: p[2] }) }
+      }
+      if (r.wave > 0) updates[`${base}/hq/${newKey()}`] = { k: 'wave', n: r.wave, at: now }
+      if (Object.keys(updates).length) await db.update(updates)
+      return { ok: true, mins: r.mins }
+    }
+    case 'show': {
+      const show = cleanShow(cmd.show || (Object.hasOwn(READY_SHOWS, cmd.id) ? READY_SHOWS[cmd.id] : SHOW_ID_RE.test(cmd.id) ? await db.get(`shows/${cmd.id}`) : null))
+      if (!show) throw new OwnerError('bad-request')
+      server.show = updates[`${base}/show`] = { ...show, start: now, i: 0 }
+      break
+    }
+    case 'showStop':
+      updates[`${base}/show`] = null
+      delete server.show
+      break
     case 'close':
       updates[`${base}/closed`] = now
       break
@@ -206,6 +234,101 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
   }
   await db.update(updates)
   return { ok: true }
+}
+
+function cityFail(err) {
+  throw err instanceof CityError ? new OwnerError(err.code) : err
+}
+
+// --- Show Director ---
+
+const SHOW_ID_RE = /^[a-z0-9]{8}$/
+
+// One step, checked: { at, k, ... } or null.
+function cleanStep(v) {
+  if (!v || typeof v !== 'object') return null
+  const at = Math.round(num(v.at, 0, SHOW_SECONDS_MAX) ?? -1)
+  if (at < 0) return null
+  switch (v.k) {
+    case 'ann': {
+      const text = cleanText(v.text, ANN_MAX)
+      return text ? { at, k: 'ann', text } : null
+    }
+    case 'sky': {
+      const time = OWNER_TIMES.includes(v.time) ? v.time : null
+      const weather = OWNER_WEATHERS.includes(v.weather) ? v.weather : null
+      return time || weather ? { at, k: 'sky', ...(time ? { time } : {}), ...(weather ? { weather } : {}) } : null
+    }
+    case 'horde':
+      return { at, k: 'horde', n: HORDE_SIZES.includes(Number(v.n)) ? Number(v.n) : HORDE_SIZES[0] }
+    case 'boss':
+    case 'clear':
+      return { at, k: v.k }
+    case 'laws': {
+      // (No laws = back to normal.)
+      const laws = cleanLaws(v.laws)
+      return { at, k: 'laws', ...(laws ? { laws, mins: num(v.mins, 0, LAW_MINUTES_MAX) || 0 } : {}) }
+    }
+    default:
+      return null
+  }
+}
+
+// { name, steps } in order, or null when there's nothing to play.
+export function cleanShow(v) {
+  if (!v || typeof v !== 'object') return null
+  const steps = Object.values(v.steps || {}).slice(0, SHOW_STEPS_MAX).map(cleanStep).filter(Boolean).sort((a, b) => a.at - b.at)
+  return steps.length ? { name: cleanText(v.name, SHOW_NAME_MAX) || 'Show', steps } : null
+}
+
+// The saved ones: [{ id, name, steps }], newest first.
+export async function savedShows(db) {
+  return Object.entries((await db.get('shows')) || {})
+    .map(([id, s]) => ({ id, at: Number(s?.at) || 0, ...cleanShow(s) }))
+    .filter((s) => s.steps && SHOW_ID_RE.test(s.id))
+    .sort((a, b) => b.at - a.at)
+}
+
+export async function saveShow(db, { id, show } = {}, now = Date.now()) {
+  const clean = cleanShow(show)
+  if (!clean || (id && !SHOW_ID_RE.test(id))) throw new OwnerError('bad-request')
+  const all = (await db.get('shows')) || {}
+  if (id && !all[id]) throw new OwnerError('gone')
+  if (!id && Object.keys(all).length >= SHOWS_MAX) throw new OwnerError('full')
+  const key = id || newKey().toLowerCase()
+  await db.update({ [`shows/${key}`]: { ...clean, at: now } })
+  return { ok: true, id: key }
+}
+
+export async function deleteShow(db, { id } = {}) {
+  if (!SHOW_ID_RE.test(id)) throw new OwnerError('bad-request')
+  await db.update({ [`shows/${id}`]: null })
+  return { ok: true }
+}
+
+// The host's sync (one at a time, so a step never runs twice): what's due.
+export async function runShow(db, serverId, server, now) {
+  const show = server.show
+  const steps = Object.values(show?.steps || {})
+  let i = Number(show?.i) || 0
+  const due = []
+  while (i < steps.length && (Number(show.start) || 0) + steps[i].at * 1000 <= now) due.push(steps[i++])
+  if (!due.length) return
+  await db.update(i >= steps.length ? { [`servers/${serverId}/show`]: null } : { [`servers/${serverId}/show/i`]: i })
+  for (const step of due) {
+    try {
+      await ownerCommand(db, serverId, step, { skinIds: new Set(), now, server })
+    } catch (err) {
+      if (!(err instanceof OwnerError)) throw err
+    }
+  }
+}
+
+// What's playing, for the owner's tools: { name, i, n, left } or null.
+export function showNow(server, now) {
+  const steps = Object.values(server?.show?.steps || {})
+  if (!steps.length) return null
+  return { name: cleanText(server.show.name, SHOW_NAME_MAX), i: Number(server.show.i) || 0, n: steps.length, left: Math.max(0, Math.ceil(((Number(server.show.start) || 0) + steps[steps.length - 1].at * 1000 - now) / 1000)) }
 }
 
 // What a sync hands out (servers.js): this player's own queue, whether

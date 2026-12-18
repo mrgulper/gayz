@@ -2295,13 +2295,18 @@ html.ui-theme-biome #owner-panel p { color: var(--biome-ink); }
 .owner-laws [hidden] { display: none; }
 .owner-laws select option { color: #111; }
 .owner-laws input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: #e8c25a; }
+.owner-laws input[type='text'] { margin: 0 0 0 auto; width: auto; min-width: 0; flex: 0 1 150px; height: 34px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 999px; }
+.owner-city-sides { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.owner-check { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; font-size: 13px; }
+.owner-row .owner-check input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: #e8c25a; }
+.owner-row [hidden] { display: none; }
 html.ui-theme-biome .owner-laws :is(select, input) { color: var(--biome-ink); border-color: var(--biome-edge); }
 /* The God Hand's dot and bar (GodHand.js): keys on a computer, buttons on a phone. */
-#god-hand { position: fixed; inset: 0; z-index: 21; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
-#god-hand[hidden] { display: none; }
-#god-hand-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; box-sizing: border-box; transform: translate(-50%, -50%); border: 3px solid #ffd23a; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
-#god-hand-bar { position: absolute; left: 50%; bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 14px; transform: translateX(-50%); color: #f1e6c8; text-align: center; background: rgba(12, 10, 6, 0.82); border: 2px solid #ffd23a; border-radius: 12px; pointer-events: auto; }
-#god-hand-what { font-size: 15px; overflow-wrap: anywhere; }
+#god-hand, .owner-aim { position: fixed; inset: 0; z-index: 21; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#god-hand[hidden], .owner-aim[hidden] { display: none; }
+#god-hand-dot, .owner-aim-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; box-sizing: border-box; transform: translate(-50%, -50%); border: 3px solid #ffd23a; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#god-hand-bar, .owner-aim-bar { position: absolute; left: 50%; bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 14px; transform: translateX(-50%); color: #f1e6c8; text-align: center; background: rgba(12, 10, 6, 0.82); border: 2px solid #ffd23a; border-radius: 12px; pointer-events: auto; }
+#god-hand-what, #city-builder-what { font-size: 15px; overflow-wrap: anywhere; }
 .god-hand-keys { font-size: 12px; opacity: 0.85; }
 .god-hand-btns { display: none; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .god-hand-btns button { min-width: 44px; min-height: 44px; padding: 0 14px; font-size: 14px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.6); border-radius: 999px; }
@@ -2309,9 +2314,11 @@ html.ui-theme-biome .owner-laws :is(select, input) { color: var(--biome-ink); bo
 body.touch-play-on .god-hand-btns { display: flex; }
 body.touch-play-on .god-hand-keys { display: none; }
 /* Phones: under the top info and the map when upright, at the very top on its side. */
-body.touch-play-on #god-hand-bar { top: 190px; bottom: auto; }
-@media (orientation: landscape) { body.touch-play-on #god-hand-bar { top: 8px; padding: 6px 12px; } }
-html.ui-theme-biome #god-hand-bar { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+body.touch-play-on :is(#god-hand-bar, .owner-aim-bar) { top: 204px; bottom: auto; padding: 6px 8px; }
+body.touch-play-on .owner-aim-bar .god-hand-btns { gap: 4px; }
+body.touch-play-on .owner-aim-bar button { padding: 0 9px; font-size: 13px; }
+@media (orientation: landscape) { body.touch-play-on :is(#god-hand-bar, .owner-aim-bar) { top: 8px; padding: 6px 12px; } }
+html.ui-theme-biome :is(#god-hand-bar, .owner-aim-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome .god-hand-btns button { border-color: var(--biome-edge); }
 html.ui-theme-biome #owner-panel .build-share-box button.owner-danger { border-color: #d0393b; color: #b3191c; }
 

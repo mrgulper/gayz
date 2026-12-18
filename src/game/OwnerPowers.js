@@ -11,6 +11,9 @@
 //   Laws:    gravity, jump, speeds, player size, one-hit zombies, nobody
 //            gets hurt - for this server (ServerLaws.js)
 //   God Hand: grab, carry and throw things (GodHand.js)
+//   City Builder: buildings, blocks, knock down, copy, undo (CityBuilder.js)
+//   Rewind:  the city, the wave and where everyone was, minutes ago
+//   Shows:   plays a show made in the owner's tools (Shows.js)
 //   Close the server: everyone in it is sent back to the homepage
 // The server only takes these from a player it marked as the owner
 // (api/_lib/ownerPowers.js); this file also does what lands on everyone
@@ -23,6 +26,9 @@ import { CURRENCIES, CURRENCY_MAX } from './Currencies.js'
 import { GodHand, applyGod, godDrop } from './GodHand.js'
 import { LAW_LIMITS, LAW_PICKS, LAW_FLAGS, LAW_MINUTES, LAW_MINUTES_MAX, cleanLaws } from './ServerLaws.js'
 import { addChatSystemLine } from './ChatUI.js'
+import { CityBuilder, CITY_BLOCKS, backToWave, citySide, goBack } from './CityBuilder.js'
+import { AREA_SIZES, BLOCK_SIZES, BUILDINGS, FILL_MAX, REWIND_MAX, REWIND_MINUTES, SIDE_MAX } from './CityOps.js'
+import { READY_SHOWS } from './Shows.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -44,6 +50,7 @@ export function applyOwnerDeliveries(net, res) {
     if (c.k === 'tp') pullHere(s, c)
     else if (c.k === 'give') receiveGift(net.game, c, 'ownerGiftGot')
     else if (c.k === 'fly') godDrop(s, c)
+    else if (c.k === 'back') goBack(s, c)
   }
   const frozen = res.frz === 1
   if (frozen !== !!s.adminFrozen) {
@@ -122,6 +129,8 @@ function hostOrder(net, s, c) {
     s._ownerBoss(x, s._groundUnder(x, spot.y + 4, spot.z), spot.z)
   } else if (c.k === 'clear') {
     s._ownerClearZombies()
+  } else if (c.k === 'wave') {
+    backToWave(s, Number(c.n))
   } else if (c.k === 'sky') {
     s.bm.sky?.ownerSet?.({ time: c.time, weather: c.weather })
   }
@@ -155,6 +164,10 @@ export class OwnerPanel {
     this.open = false
     this._frozen = new Set()
     this.hand = new GodHand(survival, net)
+    this.city = new CityBuilder(survival, net)
+    this.shows = []
+    this.playing = null
+    this.wantShows = false
     this._confirmClose = 0
     this._btn = document.createElement('button')
     this._btn.type = 'button'
@@ -177,6 +190,7 @@ export class OwnerPanel {
     this._refresh = setInterval(() => {
       if (this.open) this._renderPlayers()
       if (this.open) this._renderLawsNow()
+      if (this.open) this._renderShowNow()
       if (this.open && (!this.s.active || this.net.closed)) this.close(false)
     }, 1000)
   }
@@ -189,6 +203,7 @@ export class OwnerPanel {
   show() {
     if (this.open || !this.s.active) return
     this.open = true
+    this.wantShows = true
     this.s.bm._keys?.clear()
     if (document.pointerLockElement) document.exitPointerLock()
     this._render()
@@ -208,6 +223,7 @@ export class OwnerPanel {
     this.close(false)
     clearInterval(this._refresh)
     this.hand.dispose()
+    this.city.dispose()
     this._btn.remove()
     this._el.remove()
   }
@@ -279,7 +295,26 @@ export class OwnerPanel {
       if (!text) return
       this._send({ k: 'ann', text })
       input.value = ''
-    } else if (act === 'hand') {
+    } else if (act === 'city') this._startCity()
+    else if (act === 'citystop') {
+      this.city.toggle(false)
+      this.close()
+    } else if (act === 'cityundo') this.city.undo()
+    else if (act === 'rewind') {
+      const pick = q('owner-rewind')
+      const n = q('owner-rewind-n')
+      const mins = pick.value === 'custom' ? Number(n.value) : Number(pick.value)
+      if (!(mins >= 1 && mins <= REWIND_MAX)) {
+        n.focus()
+        return this.s._message(t('lawsBadNumber', { lo: 1, hi: REWIND_MAX }), 3)
+      }
+      const on = (id) => q(`owner-rewind-${id}`).checked
+      if (!on('city') && !on('wave') && !on('spots')) return
+      this._send({ k: 'rewind', mins, city: on('city'), wave: on('wave'), spots: on('spots') })
+    } else if (act === 'show') this._send({ k: 'show', id: q('owner-show').value })
+    else if (act === 'showstop') this._send({ k: 'showStop' })
+    else if (act === 'hand') {
+      this.city.toggle(false)
       this.hand.toggle()
       this.close()
     } else if (act === 'laws') this._setLaws()
@@ -310,6 +345,29 @@ export class OwnerPanel {
         <div class="owner-row">
           <button type="button" data-act="hand" aria-pressed="${this.hand.on}">${esc(t(this.hand.on ? 'godStop' : 'godStart'))}</button>
           <p class="owner-hint">${esc(t('godHint'))}</p>
+        </div>
+        <h3>${esc(t('cityTitle'))}</h3>
+        <div id="owner-city" class="owner-laws"></div>
+        <div class="owner-row">
+          <button type="button" data-act="city">${esc(t('cityStart'))}</button>
+          ${this.city.on ? `<button type="button" data-act="citystop">${esc(t('cityStop'))}</button>` : ''}
+          <button type="button" data-act="cityundo">${esc(t('cityUndo'))}</button>
+        </div>
+        <p class="owner-hint">${esc(t('cityHint'))}</p>
+        <h3>${esc(t('rewindTitle'))}</h3>
+        <div class="owner-row">
+          <select id="owner-rewind" aria-label="${esc(t('rewindTitle'))}">${REWIND_MINUTES.map((n) => `<option value="${n}">${esc(t('lawsMins', { n }))}</option>`).join('')}<option value="custom">${esc(t('lawCustom'))}</option></select>
+          <input type="number" id="owner-rewind-n" min="1" max="${REWIND_MAX}" step="1" placeholder="1-${REWIND_MAX}" aria-label="${esc(t('rewindTitle'))}: ${esc(t('lawCustom'))}" hidden />
+          ${['city', 'wave', 'spots'].map((id) => `<label class="owner-check"><input type="checkbox" id="owner-rewind-${id}" checked /> ${esc(t(`rewind_${id}`))}</label>`).join('')}
+          <button type="button" data-act="rewind">${esc(t('rewindGo'))}</button>
+        </div>
+        <p class="owner-hint">${esc(t('rewindHint'))}</p>
+        <h3>${esc(t('showTitle'))}</h3>
+        <p id="owner-show-now" class="owner-hint"></p>
+        <div class="owner-row">
+          <select id="owner-show" aria-label="${esc(t('showTitle'))}"></select>
+          <button type="button" data-act="show">${esc(t('showPlay'))}</button>
+          <button type="button" data-act="showstop">${esc(t('showStop'))}</button>
         </div>
         <h3>${esc(t('lawsTitle'))}</h3>
         <p id="owner-laws-now" class="owner-hint"></p>
@@ -354,6 +412,109 @@ export class OwnerPanel {
     this._renderPlayers()
     this._renderLaws(this.s.laws)
     this._renderLawsNow()
+    this._renderCity()
+    this._renderShows()
+    this._renderShowNow()
+    const pick = this._el.querySelector('#owner-rewind')
+    pick.addEventListener('change', () => { this._el.querySelector('#owner-rewind-n').hidden = pick.value !== 'custom' })
+  }
+
+  // --- City Builder ---
+
+  // What to do, and that tool's own pickers (each list with a Custom size).
+  _renderCity() {
+    const c = this.city
+    const box = this._el.querySelector('#owner-city')
+    const opt = (v, text, now) => `<option value="${esc(v)}"${String(v) === String(now) ? ' selected' : ''}>${esc(text)}</option>`
+    const sizes = (id, list, now, axes) => {
+      const key = now.join('x')
+      const known = list.some((s) => s.join('x') === key)
+      return `<label>${esc(t('citySize'))}<select id="owner-city-${id}">${list.map((s) => opt(s.join('x'), s.join(' × '), known ? key : '')).join('')}${opt('custom', t('lawCustom'), known ? '' : 'custom')}</select></label>
+        <span class="owner-city-sides"${known ? ' hidden' : ''}>${axes.map((a, i) => `<input type="number" data-side="${i}" min="1" max="${SIDE_MAX}" step="1" value="${now[i]}" aria-label="${esc(t(a))}" title="${esc(t(a))}" />`).join('')}</span>`
+    }
+    const tools = ['build', 'clear', 'block', 'copy']
+    box.innerHTML = `<label>${esc(t('cityTool'))}<select id="owner-city-tool">${tools.map((id) => opt(id, t(`cityTool_${id}`), c.tool)).join('')}</select></label>`
+      + (c.tool === 'build' ? `<label>${esc(t('cityWhat'))}<select id="owner-city-pick">${BUILDINGS.map((id) => opt(id, t(`city_${id}`), c.pick)).join('')}${c.copied ? opt('copy', t('city_copy'), c.pick) : ''}</select></label>
+        <label class="owner-law-flag"><input type="checkbox" id="owner-city-clear"${c.clear ? ' checked' : ''} /> ${esc(t('cityClearFirst'))}</label>` : '')
+      + (c.tool === 'block' ? `<label>${esc(t('cityBlock'))}<input type="text" id="owner-city-find" autocomplete="off" placeholder="${esc(t('cityFind'))}" /></label>
+        <label><select id="owner-city-block" aria-label="${esc(t('cityBlock'))}"></select></label>${sizes('size', BLOCK_SIZES, c.size, ['cityWide', 'cityTall', 'cityDeep'])}` : '')
+      + (c.tool === 'clear' || c.tool === 'copy' ? sizes('area', [...(c.tool === 'clear' ? [[1, 1]] : []), ...AREA_SIZES.map((n) => [n, n])], c.area, ['cityWide', 'cityDeep']) : '')
+    const q = (id) => box.querySelector(`#owner-city-${id}`)
+    q('tool').addEventListener('change', (e) => {
+      this._readCity()
+      c.tool = e.target.value
+      if (c.tool === 'copy' && c.area[0] === 1) c.area = [AREA_SIZES[1], AREA_SIZES[1]]
+      this._renderCity()
+      c.show()
+    })
+    const blocks = () => {
+      const find = q('find').value.trim().toLowerCase()
+      const list = CITY_BLOCKS.filter((b) => !find || b.name.toLowerCase().includes(find))
+      q('block').innerHTML = list.map((b) => opt(b.id, b.name, c.block)).join('')
+    }
+    if (q('find')) {
+      blocks()
+      q('find').addEventListener('input', blocks)
+    }
+    const pick = q('size') || q('area')
+    pick?.addEventListener('change', () => { box.querySelector('.owner-city-sides').hidden = pick.value !== 'custom' })
+  }
+
+  // The pickers -> the builder. -> a message when something's wrong.
+  _readCity() {
+    const c = this.city
+    const q = (id) => this._el.querySelector(`#owner-city-${id}`)
+    if (q('pick')) {
+      c.pick = q('pick').value
+      c.clear = q('clear').checked
+    }
+    if (q('block')?.value) c.block = q('block').value
+    const pick = q('size') || q('area')
+    if (!pick) return ''
+    const sides = pick.value === 'custom' ? [...this._el.querySelectorAll('#owner-city [data-side]')].map((i) => citySide(i.value)) : pick.value.split('x').map(Number)
+    if (sides.includes(null)) return t('lawsBadNumber', { lo: 1, hi: SIDE_MAX })
+    if (q('size')) {
+      if (sides[0] * sides[1] * sides[2] > FILL_MAX) return t('cityTooBig')
+      c.size = sides
+    } else c.area = sides
+    return ''
+  }
+
+  _startCity() {
+    const bad = this._readCity()
+    if (bad) return this.s._message(bad, 3)
+    this.hand.toggle(false)
+    this.city.turn = 0
+    this.city.toggle(true)
+    this.close()
+  }
+
+  // --- Shows ---
+
+  // With a sync: the saved shows I asked for, and what's playing.
+  gotShows(res) {
+    if (Array.isArray(res.shows)) {
+      this.shows = res.shows.filter((s) => s?.id)
+      this.wantShows = false
+      if (this.open) this._renderShows()
+    }
+    this.playing = res.show || null
+  }
+
+  _renderShows() {
+    const pick = this._el.querySelector('#owner-show')
+    if (!pick) return
+    const was = pick.value
+    const list = [...this.shows.map((s) => [s.id, s.name]), ...Object.entries(READY_SHOWS).map(([id, s]) => [id, s.name])]
+    pick.innerHTML = list.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('')
+    if (list.some(([id]) => id === was)) pick.value = was
+  }
+
+  _renderShowNow() {
+    const el = this._el.querySelector('#owner-show-now')
+    const p = this.playing
+    const text = p ? t('showNow', { name: p.name, i: p.i, n: p.n, s: p.left }) : t('showNone')
+    if (el && el.textContent !== text) el.textContent = text
   }
 
   // One picker per law: Normal, the ready-made ones, or Custom (a number).

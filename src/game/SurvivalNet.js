@@ -10,6 +10,7 @@ import { poseCrawl } from './LegShots.js'
 import { ahead, setTarget } from './NetSmooth.js'
 import { customLook, fromCode } from './ZombieMaker.js'
 import { t } from './i18n.js'
+import { AS_MAP } from './CityOps.js'
 
 // What the host sends: every zombie, keyed "z<id>".
 export function zombieSnapshot(surv) {
@@ -284,6 +285,7 @@ export function _recordEdit(surv, x, y, z, b) {
 export function _applyRemoteEdits(surv, list) {
   const bm = surv.bm
   const tm = bm.tryMode
+  const regrow = new Set()
   bm._suppressUndoRecording = true
   try {
     for (const e of list) {
@@ -292,7 +294,8 @@ export function _applyRemoteEdits(surv, list) {
       const z = Math.round(e.z)
       const key = bm._key(x, y, z)
       const here = bm.getBlockAt(x, y, z)
-      if (e.b) {
+      if (e.b === AS_MAP) asMap(surv, x, y, z, key, regrow)
+      else if (e.b) {
         if (here === e.b || !bm.knowsBlock(e.b)) continue
         if (here) tm.breakQuietly(x, y, z)
         bm.placeBlock(x, y, z, e.b, false)
@@ -300,7 +303,8 @@ export function _applyRemoteEdits(surv, list) {
         surv._placed.set(key, e.b)
       } else if (here) {
         if (surv._placed.delete(key)) bm.removeBlock(x, y, z)
-        else tm.breakQuietly(x, y, z)
+        // (A door goes from its bottom half, so it can come back whole.)
+        else tm.breakQuietly(x, bm.shapeOf(here) === 'doortop' ? y - 1 : y, z)
         surv._fires?.delete(key)
       } else if (bm.world?.active) {
         // Land that hasn't grown here yet: it never grows that cell.
@@ -310,5 +314,32 @@ export function _applyRemoteEdits(surv, list) {
     }
   } finally {
     bm._suppressUndoRecording = false
+  }
+  for (const key of regrow) {
+    const col = bm.world.columns.get(key)
+    if (col) bm.world._unload(key, col)
+  }
+}
+
+// A cell back to how the map has it (the owner's Undo and Rewind, CityOps.js).
+function asMap(surv, x, y, z, key, regrow) {
+  const bm = surv.bm
+  const tm = bm.tryMode
+  const world = bm.world?.active ? bm.world : null
+  if (surv._placed.delete(key)) bm.removeBlock(x, y, z)
+  const was = tm._broken.get(key)
+  const under = tm._broken.get(bm._key(x, y - 1, z))
+  if (!was && bm.shapeOf(under?.type) === 'door') return asMap(surv, x, y - 1, z, bm._key(x, y - 1, z), regrow)
+  if (was) {
+    if (bm.getBlockAt(x, y, z)) return
+    bm.placeBlock(x, y, z, was.type, false, was.state)
+    tm._broken.delete(key)
+    if (was.terrain && world) {
+      world.removed.delete(key)
+      world.terrainKeys.add(key)
+    }
+  } else if (world?.removed.delete(key)) {
+    // Land that never grew that cell here: its column grows again.
+    regrow.add(world._colKeyOfCell(x, z))
   }
 }
