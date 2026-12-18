@@ -3599,11 +3599,14 @@ test('uptime heartbeats and the weekly report', async () => {
     expect(await heartbeat(db, {}, t0)).toMatchObject({ beat: true })
     // Two pokes within a minute count once; `back` on a short gap is ignored.
     expect(await heartbeat(db, { back: true }, t0 + 30000)).toMatchObject({ beat: false })
-    expect(await heartbeat(db, { back: true }, t0 + 10 * MIN)).toEqual({ ok: true, beat: true })
+    expect(await heartbeat(db, { back: true }, t0 + 5 * MIN)).toEqual({ ok: true, beat: true })
+    expect(await heartbeat(db, {}, t0 + 10 * MIN)).toEqual({ ok: true, beat: true })
     // A late GitHub run: a missed check, not down time, no post.
     expect(await heartbeat(db, {}, t0 + 50 * MIN)).toMatchObject({ missed: 40 })
     // A real outage: back after 30 minutes -> one "back up" post.
     expect(await heartbeat(db, { back: true }, t0 + 80 * MIN)).toMatchObject({ outage: 30, reported: true })
+    // The same outage told again: already reported, no second post.
+    expect(await heartbeat(db, { back: true }, t0 + 80.5 * MIN)).toEqual({ ok: true, beat: false, reported: true })
     expect(sent.length).toBe(1)
     expect(sent[0]).toContain('back up** - down for about 30 min')
     expect(sent[0]).toContain('1 outage.')
@@ -3611,7 +3614,7 @@ test('uptime heartbeats and the weekly report', async () => {
     expect(rep.outages).toEqual([{ from: t0 + 50 * MIN, to: t0 + 80 * MIN }])
     expect(rep.missed).toEqual([{ from: t0 + 10 * MIN, to: t0 + 50 * MIN }])
     expect(rep.days.length).toBe(30)
-    expect(rep.days.at(-1)).toMatchObject({ day: '2026-11-30', checks: 4, down: 30 })
+    expect(rep.days.at(-1)).toMatchObject({ day: '2026-11-30', checks: 5, down: 30 })
     expect(rep.up7).toBe('99.7%')
     expect(minutesText(125)).toBe('2 h 5 min')
     expect(backUpText(0, 90 * MIN, {}, 90 * MIN)).toContain('0 outages')

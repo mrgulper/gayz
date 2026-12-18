@@ -1,4 +1,9 @@
-# Site check: every 10 minutes, makes sure gayz.vercel.app answers (the
+# Site check, the BACKUP. The GayZ Bot (sitetimer.js in its own repository)
+# is the main one: it looks every 5 minutes and posts "down" by itself. This
+# one first asks the bot (repository variable BOT_URL + /site-watch) and posts
+# nothing while the bot is watching, so no message comes twice.
+#
+# Makes sure gayz.vercel.app answers (the
 # homepage and its live data). When it stops answering, and again when it
 # comes back, it posts once to a private Discord channel through the
 # DISCORD_ALERT_WEBHOOK repository secret (Settings > Secrets and
@@ -27,7 +32,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 12
     steps:
       - name: Last result
         uses: actions/cache/restore@v4
@@ -39,7 +44,7 @@ jobs:
       - name: Check the site
         id: check
         env:
-          WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+          BOT_URL: ${{ vars.BOT_URL }}
         run: |
           prev=$(cat .site-state 2>/dev/null || echo up)
           now=down
@@ -53,18 +58,43 @@ jobs:
             [ "$i" -lt 3 ] && sleep 30
           done
           echo "Was $prev, now $now. $why"
-          send() {
-            [ -z "$WEBHOOK" ] && return 0
-            curl -s -o /dev/null --max-time 15 -X POST -H 'content-type: application/json' \
-              -d "{\"content\":\"$1\",\"allowed_mentions\":{\"parse\":[]}}" "$WEBHOOK" || true
-          }
-          if [ "$now" = down ] && [ "$prev" = up ]; then send "🔴 **GayZ is DOWN** - $why. Checking again every 10 minutes."; fi
+          # Is the bot watching? Asked a few times: it may be waking up.
+          watching=no
+          backhandled=no
+          if [ -n "$BOT_URL" ] && { [ "$now" = down ] || [ "$prev" = down ]; }; then
+            for i in 1 2 3 4; do
+              bot=$(curl -s --max-time 60 "${BOT_URL%/}/site-watch" || true)
+              echo "$bot" | grep -q '"backHandled":true' && backhandled=yes
+              if echo "$bot" | grep -q '"watching":true'; then watching=yes; break; fi
+              [ "$i" -lt 4 ] && sleep 30
+            done
+            echo "Bot watching: $watching. Bot has the back up message: $backhandled"
+          fi
+          # The bot tells the owner, so this check has nothing to remember.
+          if [ "$now" = down ] && [ "$prev" = up ] && [ "$watching" = yes ]; then now=up; echo "botsays=down" >> "$GITHUB_OUTPUT"; fi
+          if [ "$now" = down ] && [ "$prev" = up ]; then
+            echo "why=$why" >> "$GITHUB_OUTPUT"
+            echo "say=yes" >> "$GITHUB_OUTPUT"
+          fi
           # "Back up" is posted by the site itself (next step), with how long
           # it was down; the plain message here is only the fallback.
-          if [ "$now" = up ] && [ "$prev" = down ]; then echo "back=yes" >> "$GITHUB_OUTPUT"; fi
+          if [ "$now" = up ] && [ "$prev" = down ] && [ "$backhandled" = no ]; then echo "back=yes" >> "$GITHUB_OUTPUT"; fi
           echo "$now" > .site-state
           echo "state=$now" >> "$GITHUB_OUTPUT"
           if [ "$now" != "$prev" ]; then echo "changed=yes" >> "$GITHUB_OUTPUT"; fi
+
+      # The bot looks for this step by name when it starts during an outage,
+      # so it doesn't say "down" again. Keep the name the same as in
+      # sitetimer.js (GITHUB_DOWN_STEP).
+      - name: Say it is DOWN
+        if: steps.check.outputs.say == 'yes'
+        env:
+          WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
+          WHY: ${{ steps.check.outputs.why }}
+        run: |
+          [ -z "$WEBHOOK" ] && exit 0
+          curl -s -o /dev/null --max-time 15 -X POST -H 'content-type: application/json' \
+            -d "{\"content\":\"🔴 **GayZ is DOWN** - $WHY. The bot isn't answering either, so the next check may be hours away.\",\"allowed_mentions\":{\"parse\":[]}}" "$WEBHOOK" || true
 
       # Heartbeat for the uptime history (api/_lib/uptime.js), the owner's
       # daily summary (once a day after 9am Los Angeles time, inbox.js) and
@@ -72,7 +102,7 @@ jobs:
       # After an outage it sends back=true and the site posts "back up"
       # with how long it was down.
       - name: Heartbeat and summaries
-        if: steps.check.outputs.state == 'up'
+        if: steps.check.outputs.state == 'up' && steps.check.outputs.botsays != 'down'
         env:
           WEBHOOK: ${{ secrets.DISCORD_ALERT_WEBHOOK }}
           BACK: ${{ steps.check.outputs.back }}
