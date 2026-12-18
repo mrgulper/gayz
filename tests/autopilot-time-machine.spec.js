@@ -74,6 +74,27 @@ test('autopilot: day and time on the Los Angeles clock, a late look still counts
   expect((await look(db, at + 14 * DAY + 20 * MIN)).ran).toBe(0)
 })
 
+test('autopilot: hours late, an event still ends on time and old news is left out', async () => {
+  const db = fakeServerDb()
+  const at = Date.UTC(2026, 11, 20, 1, 0)
+  const h = 60 * MIN
+  const { id } = await A.autoSave(db, { rule: rule({ k: 'time', days: [6], at: '17:00' }, [{ k: 'event', what: 'doubleXp', mins: 180 }, { k: 'chat', text: 'Now!' }, { k: 'sale', pct: 20, mins: 60 }]) })
+  await db.update({ [`autopilot/${id}/at`]: at - DAY })
+  expect((await look(db, at + 2 * h)).ran).toBe(1)
+  expect((await publicConfig(db, {}, at + 2.9 * h)).events.doubleXp).toBe(true)
+  const cfg = await publicConfig(db, {}, at + 3.1 * h)
+  expect(cfg.events.doubleXp).toBeFalsy()
+  expect(await db.get('liveConfig/staffMsg')).toBe(null)
+  expect(Object.values(await db.get('liveConfig/schedule'))).toHaveLength(1)
+  expect((await look(db, at + 3 * h)).ran).toBe(0)
+  // 40 minutes late for a 30-minute banner: left out, not shown for a moment.
+  const b = await A.autoSave(db, { rule: rule({ k: 'time', days: [6], at: '17:00' }, [{ k: 'banner', text: 'Hi', mins: 30 }]) })
+  await db.update({ [`autopilot/${b.id}/at`]: at - DAY, autopilotRun: null })
+  expect((await look(db, at + 40 * MIN)).ran).toBe(1)
+  expect((await publicConfig(db, {}, at + 40 * MIN)).banner).toBe(null)
+  expect((await look(db, at + 7 * DAY + 13 * h)).ran).toBe(0)
+})
+
 test('autopilot: game rules act in that game only; reports ask first', async () => {
   const db = fakeServerDb()
   let now = Date.now()

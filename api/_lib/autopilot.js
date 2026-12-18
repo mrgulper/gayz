@@ -1,8 +1,8 @@
 // Autopilot (2026-12-18): "if this, then that" rules the team makes. They
 // run here, so no tool has to stay open: every player's page that asks for
 // the live settings (api/live.js), and the site check's poke, looks at most
-// every CHECK_GAP_MS. With nobody online only the poke looks (about every
-// 10 minutes, sometimes later).
+// every CHECK_GAP_MS. With nobody online only the poke looks: GitHub runs it
+// hours apart, whatever its timetable says (3-7 hours in December 2026).
 //
 //   autopilot/{id} { name, on, when, then: [step], gap, at }
 //     when: { k: 'online', op: 'min' | 'max', n }   players in games
@@ -36,8 +36,11 @@ export const MUTE_PICKS = [60, 1440, 10080]
 const PING_MAX = 200
 const ASKS_MAX = 50
 const ASK_KEEP_MS = 30 * 86400000
-// A timed rule still runs when the look comes this late.
-const LATE_MIN = 60
+// A timed rule still runs when the look comes this late: something that
+// lasts ends when it would have, a message or a thing inside games is left
+// out past FRESH_MIN.
+const LATE_MIN = 12 * 60
+const FRESH_MIN = 60
 const GAMES_MAX = 40
 const DAY_MS = 86400000
 const ID_RE = /^[a-z0-9]{8}$/
@@ -204,7 +207,7 @@ function look(rule, st, { games, reports, now }) {
     const late = Math.min(...w.days.map((d) => (nowMin - (d * 1440 + t) + 10080) % 10080))
     const due = now - late * 60000 - (now % 60000)
     if (late >= LATE_MIN || (Number(st.last) || 0) >= due || rule.at >= due + 60000) return null
-    return { games, state: {} }
+    return { games, due, state: {} }
   }
   if (w.k === 'online') {
     const n = games.reduce((sum, g) => sum + g.players, 0)
@@ -238,8 +241,14 @@ function look(rule, st, { games, reports, now }) {
 }
 
 // One step -> what to write in "what it did" ('' = nothing).
-async function doStep(db, fs, rule, step, { games = [], players = [] }, now) {
-  const plan = (args, words) => addSchedule(db, { start: now, end: now + step.mins * 60000, ...args }, now).then(() => words)
+async function doStep(db, fs, rule, step, { games = [], players = [], due }, now) {
+  due ??= now
+  const end = due + step.mins * 60000
+  // (A ping is never too late.)
+  const old = now - due >= FRESH_MIN * 60000 && (step.k === 'chat' || GAME_STEPS.includes(step.k))
+  const over = ['event', 'sale', 'banner', 'chatOff'].includes(step.k) && end < now + 60000
+  if (old || over) return 'skipped one thing (nobody was around at that time)'
+  const plan = (args, words) => addSchedule(db, { start: now, end, ...args }, now).then(() => words)
   switch (step.k) {
     case 'event': return plan({ what: step.what }, `started ${EVENT_WORDS[step.what]}`)
     case 'sale': return plan({ what: 'sale', pct: step.pct }, `started a ${step.pct}% sale`)
