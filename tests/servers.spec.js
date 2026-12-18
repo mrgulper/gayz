@@ -2273,7 +2273,7 @@ test('admin live events: calendar, sale, staff message, gift, map pin', async ()
   // Every change made a history line.
   st = await adminState(db, null)
   const lines = st.history.map((h) => h.text).join('\n')
-  for (const s of ['Planned Double Coins', 'Market sale ON: 50% off', 'Staff message', 'Surprise gift: 500 coins, 5 gems', 'Map of the Week set to ABC123', 'Map of the Week back to automatic']) expect(lines).toContain(s)
+  for (const s of ['Planned Double Coins', 'Market sale ON: 50% off', 'Staff message', 'Surprise gift: 500 coins + 5 gems', 'Map of the Week set to ABC123', 'Map of the Week back to automatic']) expect(lines).toContain(s)
 })
 
 test('live config: sale, staff message, gift, ended event, map pin', async ({ page }) => {
