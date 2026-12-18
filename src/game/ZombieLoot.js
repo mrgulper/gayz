@@ -8,6 +8,9 @@
 //    game ends, kept when you die),
 //  - a quick power-up: Fire Bullets (hit harder), Super Speed or a
 //    Shield (no damage), for POWER_S seconds. Lost when you die.
+// A new player (_newPlayer) gets more of it (5th first-5-minutes check,
+// 2026-12-18: up to 50 s between drops, 3.5 minutes between power-ups,
+// and out of bullets at 4.5 minutes): see the NEW_* numbers below.
 // Skins, hats and other looks are never dropped - they're shop only.
 //
 // Drops hop out, spin and glow, and fly into you when you walk near.
@@ -17,7 +20,8 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
-import { NEW_PLAYER_KILLS } from './BuildSurvival.js'
+import { NEW_PLAYER_KILLS, CHEST_LOOT } from './BuildSurvival.js'
+import { ammoFor } from './PlayWeapons.js'
 
 // Guessed numbers (tune after playing).
 export const DROP_CHANCE = 0.25
@@ -28,6 +32,20 @@ const COINS_MIN = 3
 const COINS_MAX = 6
 const BOSS_COINS_X = 3
 const BOSS_GEMS = 2
+
+// New players: a better chance, never more than NEW_DRY_MAX empty kills in
+// a row, a power-up at least every NEW_POWER_EVERY kills, and bullets when
+// they're down to about NEW_LOW_AMMO (rifle amounts, PlayWeapons.ammoFor).
+export const NEW_DROP_CHANCE = 0.4
+export const NEW_DRY_MAX = 2
+export const NEW_POWER_EVERY = 6
+export const NEW_LOW_AMMO = 60
+// ...and their drops stay longer and fly in from further away.
+const NEW_LIFE_S = 60
+const NEW_PICKUP_R = 4
+// Bullet boxes come to you from anywhere near: one left lying out of reach
+// meant an empty gun (and no second box).
+const AMMO_PICKUP_R = 60
 
 const LIFE_S = 30
 const MAX = 40
@@ -49,6 +67,11 @@ export class ZombieLoot {
     this.list = []
     // Power-up id -> seconds left.
     this.active = {}
+    // New players: kills since the last drop / the last power-up.
+    this._dry = 0
+    this._noPower = 0
+    // Anything picked up yet this game (the first-drop tip is then over).
+    this._gotOne = false
     // Gems picked up this game (paid when it ends, ProgressUI).
     this.gems = 0
   }
@@ -62,13 +85,32 @@ export class ZombieLoot {
     const at = [z.x, (z.y || 0) + 1, z.z]
     // A new player's first kill of a game always drops a power-up, with a
     // label (2nd first-5-minutes check, 2026-12-15: loot never seen).
-    if (!z.boss && !this._firstGiven && this._newPlayer()) {
-      this._firstGiven = true
-      this.s._message(t('zlootFirstDrop'), 3)
+    const fresh = !z.boss && this._newPlayer()
+    const power = () => {
+      this._dry = 0
+      this._noPower = 0
       return [this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at)]
     }
+    if (fresh && !this._firstGiven) {
+      this._firstGiven = true
+      this.s._lootMessage(t('zlootFirstDrop'), 3, () => this._gotOne)
+      return power()
+    }
+    if (fresh) {
+      this._noPower++
+      if (this._lowAmmo()) {
+        this._dry = 0
+        return [this.spawn({ kind: 'ammo', n: ammoFor(this.s.weaponId, CHEST_LOOT.ammo) }, ...at)]
+      }
+      if (this._noPower >= NEW_POWER_EVERY) return power()
+    }
     const mult = (this.s.rewardMult ?? 1) * tune('drops')
-    if (!z.boss && roll() >= DROP_CHANCE * mult) return []
+    const sure = z.boss || (fresh && this._dry >= NEW_DRY_MAX)
+    if (!sure && roll() >= (fresh ? NEW_DROP_CHANCE : DROP_CHANCE) * mult) {
+      this._dry++
+      return []
+    }
+    this._dry = 0
     if (z.boss) {
       return [
         this.spawn({ kind: 'gem', n: BOSS_GEMS }, ...at),
@@ -78,7 +120,7 @@ export class ZombieLoot {
     }
     const r = roll()
     if (r < GEM_SHARE) return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
-    if (r < GEM_SHARE + POWER_SHARE) return [this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at)]
+    if (r < GEM_SHARE + POWER_SHARE) return power()
     return [this.spawn({ kind: 'coins', n: this._coins(roll) }, ...at)]
   }
 
@@ -86,6 +128,14 @@ export class ZombieLoot {
   _newPlayer() {
     const kills = Number(this.s.bm.game?.careerStats?.totalKills) || 0
     return !!this.s.fromMenu && !this.s.net && kills < NEW_PLAYER_KILLS
+  }
+
+  // Nearly out of bullets (magazine + spare), and none waiting on the
+  // ground already. Never for melee (no bullets to run out of).
+  _lowAmmo() {
+    const { mag, reserve, weaponId } = this.s
+    const low = ammoFor(weaponId, NEW_LOW_AMMO)
+    return low > 0 && Number.isFinite(reserve) && (mag || 0) + reserve <= low && !this.list.some((d) => d.item.kind === 'ammo')
   }
 
   _coins(roll) {
@@ -104,7 +154,7 @@ export class ZombieLoot {
   }
 
   // Coins: a short gold stack. Gem: a cyan diamond. Power-up: a glowing
-  // cube in its colour.
+  // cube in its colour. Bullets: a green box with three brass tips.
   _mesh(item) {
     const B = this.s.B
     const g = new THREE.Group()
@@ -115,6 +165,13 @@ export class ZombieLoot {
         c.position.set((i - 1) * 0.12 * B, i * 0.07 * B, 0)
         c.rotation.x = Math.PI / 2
         g.add(c)
+      }
+    } else if (item.kind === 'ammo') {
+      g.add(new THREE.Mesh(new THREE.BoxGeometry(0.42 * B, 0.24 * B, 0.28 * B), mat(0x4f9a3a, 0.5)))
+      for (let i = 0; i < 3; i++) {
+        const b = new THREE.Mesh(new THREE.CylinderGeometry(0.04 * B, 0.04 * B, 0.18 * B, 8), mat(0xffc531, 0.4))
+        b.position.set((i - 1) * 0.12 * B, 0.18 * B, 0)
+        g.add(b)
       }
     } else if (item.kind === 'gem') {
       g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.26 * B), mat(0x35f0d8, 0.7)))
@@ -142,7 +199,7 @@ export class ZombieLoot {
       this.active[id] -= dt
       if (this.active[id] <= 0) {
         delete this.active[id]
-        if (this.s.active && !this.s.dead) this.s._message(t('zlootPowerOver', { name: t(`zlootPower_${id}`) }), 1.5)
+        if (this.s.active && !this.s.dead) this.s._message(t('zlootPowerOver', { name: t(`zlootPower_${id}`) }), 1.5, () => this.active[id] > 0)
       }
     }
     if (!this.list.length) return
@@ -150,15 +207,18 @@ export class ZombieLoot {
     const B = s.B
     // My body picks up (in Spectate the camera flies, not the body).
     const p = s.bodyPos()
+    const fresh = this._newPlayer()
+    const life = fresh ? NEW_LIFE_S : LIFE_S
+    const reach = fresh ? NEW_PICKUP_R : PICKUP_R
     for (const d of [...this.list]) {
       d.age += dt
-      if (d.age > LIFE_S) {
+      if (d.age > life) {
         this._remove(d)
         continue
       }
       const py = p.y + 0.8
       const dist = Math.hypot(p.x - d.x, py - d.y, p.z - d.z)
-      if (dist < PICKUP_R && d.age > WAIT_S && !s.dead) {
+      if (dist < (d.item.kind === 'ammo' ? AMMO_PICKUP_R : reach) && d.age > WAIT_S && !s.dead) {
         const k = Math.min(1, dt * 10)
         d.x += (p.x - d.x) * k
         d.y += (py - d.y) * k
@@ -194,18 +254,24 @@ export class ZombieLoot {
     this._remove(d)
     const s = this.s
     const it = d.item
+    this._gotOne = true
     let sound = 'tab'
     if (it.kind === 'coins') {
       const before = s._coinsEarned
       s._earn(it.n, 'kills')
-      s._message(t('zlootCoins', { n: s._coinsEarned - before }), 1.5)
+      s._lootMessage(t('zlootCoins', { n: s._coinsEarned - before }), 1.5)
     } else if (it.kind === 'gem') {
       this.gems += it.n
-      s._message(t('zlootGem', { n: it.n }), 3)
+      s._lootMessage(t('zlootGem', { n: it.n }), 3)
       sound = 'unbox'
+    } else if (it.kind === 'ammo') {
+      // For the gun in hand now (it may have been swapped since the drop).
+      const n = ammoFor(s.weaponId, CHEST_LOOT.ammo)
+      s.reserve += n
+      if (n) s._lootMessage(t('zlootAmmo', { n }), 2)
     } else {
       this.active[it.id] = POWER_S
-      s._message(t('zlootPower', { name: t(`zlootPower_${it.id}`), n: POWER_S }), 2.5)
+      s._lootMessage(t('zlootPower', { name: t(`zlootPower_${it.id}`), n: POWER_S }), 2.5, () => !(this.active[it.id] > 0))
       sound = 'unbox'
     }
     // The very first drop of a brand-new player's first game says what it is.
@@ -247,5 +313,8 @@ export class ZombieLoot {
     this.list = []
     this.active = {}
     this._firstGiven = false
+    this._gotOne = false
+    this._dry = 0
+    this._noPower = 0
   }
 }

@@ -32,6 +32,35 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     // ...and their first kill of the game always drops a power-up.
     const first = L.dropFrom({ x: 0, y: 0, z: 0 }, () => 0.99)
     out.firstDrop = first.length === 1 && first[0].item.kind
+    // New players: at most 2 empty kills in a row, a power-up at least
+    // every 6 kills, and bullets when nearly out (once, not a pile).
+    const roll9 = () => 0.9
+    const kindsOf = (n) => Array.from({ length: n }, () => L.dropFrom({ x: 0, y: 0, z: 0 }, roll9)[0]?.item.kind || '-').join(',')
+    out.pity = kindsOf(6)
+    const ammo0 = [s.mag, s.reserve]
+    s.mag = 10
+    s.reserve = 30
+    out.lowAmmo = kindsOf(2)
+    const box = L.list.find((x) => x.item.kind === 'ammo')
+    // It flies over by itself from 20 blocks away.
+    const here = s.bodyPos()
+    Object.assign(box, { x: here.x + 20, y: here.y + 1, z: here.z, age: 1 })
+    for (let i = 0; i < 60; i++) L.update(1 / 30)
+    out.ammoGot = L.list.includes(box) ? 'still there' : s.reserve
+    ;[s.mag, s.reserve] = ammo0
+    // Calm start: zombies start 22-34 blocks away.
+    const me = s.bodyPos()
+    for (let i = 0; i < 100 && !(s._flow?.size > 500); i++) { s.update(0.05); await new Promise((res) => setTimeout(res, 20)) }
+    const gaps = s._spawnSpots().map(([x, , z]) => Math.hypot(me.x - x - 0.5, me.z - z - 0.5))
+    out.nearSpawns = gaps.length > 0 && Math.min(...gaps) >= 21 && Math.max(...gaps) <= 35
+    // Loot news shows at once, not behind waiting messages.
+    s.onboard.end()
+    s._msgQueue = [['waiting', 2, s._msgClock || 0, null]]
+    s._lootMessage('loot now', 2)
+    out.lootFirst = document.getElementById('build-play-msg').textContent
+    s._msgQueue.length = 0
+    L._dry = 0
+    L._noPower = 0
     for (const x of [...L.list]) L._remove(x)
     // The roll: a normal zombie drops ~1 in 4 (0.1 drops, 0.9 doesn't).
     const fake = (vals) => { let i = 0; return () => vals[i++ % vals.length] }
@@ -94,6 +123,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })

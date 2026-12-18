@@ -2,6 +2,7 @@
 export default {
   zlootCoins: '+{n} सिक्के',
   zlootGem: '+{n} रत्न! मरने पर भी आपके पास रहेगा।',
+  zlootAmmo: '+{n} गोलियां',
   zlootPower: '{name}! {n} सेकंड',
   zlootPowerOver: '{name} खत्म हो गया',
   zlootFirst: 'ज़ॉम्बी कभी-कभी लूट गिराते हैं। उसे उठाने के लिए उस पर से चलें!',

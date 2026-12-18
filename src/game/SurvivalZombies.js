@@ -14,7 +14,7 @@ import { myKillEffect, playKillEffect } from './KillEffects.js'
 import { tune } from './LiveConfig.js'
 import { buildTexturedCharacter } from './MenuAvatar3D.js'
 import { GOO_CHANCE } from './PlayCrafting.js'
-import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST } from './PlayRules.js'
+import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, CALM_SPAWN_MAX, CALM_SPAWN_MIN, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST } from './PlayRules.js'
 import { shrunkBite, shrunkHurt } from './ShrinkRay.js'
 import { SKELETON_KINDS, makeSkeleton, skeletonsReady } from './SkeletonModels.js'
 import { PIECE_CHANCE } from './TreasureMaps.js'
@@ -227,11 +227,14 @@ export function _spawnSpots(surv) {
   const gap = (cell) => Math.min(...players.map((p) => Math.hypot(p.x - cell[0] - 0.5, p.z - cell[2] - 0.5)))
   const good = []
   const far = []
+  // A new player's calm start: a shorter walk (CALM_SPAWN_*).
+  const calm = surv._calmStart?.() ? [] : null
   let best = null
   let bestGap = -1
   for (const [key, d] of surv._flow) {
     const cell = cellOf(key)
     const g = gap(cell)
+    if (calm && g >= CALM_SPAWN_MIN && g <= CALM_SPAWN_MAX && d <= SPAWN_MAX_STEPS) calm.push(cell)
     if (g >= SPAWN_MIN_DIST) (d <= SPAWN_MAX_STEPS ? good : far).push(cell)
     else if (g > bestGap) {
       bestGap = g
@@ -240,6 +243,7 @@ export function _spawnSpots(surv) {
   }
   // Split up: the path map reaches the Moon / an era too - home spots only.
   const atHome = (list) => (split ? list.filter((c) => surv._placeOf({ x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 }) === 'home') : list)
+  if (calm?.length) return calm
   const goodHome = atHome(good)
   if (goodHome.length) return goodHome
   const farHome = atHome(far)
@@ -268,14 +272,15 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   if (cave && realm !== 'demon' && Math.random() > CAVE_SPAWN_CHANCE) return false
   const boss = surv._bossPending > 0
   if (boss) surv._bossPending--
-  let kind = !boss && surv.wave >= SKELETON_FROM_WAVE && skeletonsReady() && Math.random() < SKELETON_CHANCE
-    ? SKELETON_KIND_IDS[Math.floor(Math.random() * SKELETON_KIND_IDS.length)] : null
   // A first game's first wave is plain zombies only - no Brutes, Blobs
   // or tough rare ones yet (2026-11-27 first-5-minutes check-up). (A
   // realm's own zombies still come - you're never there in wave 1.)
   // ...and the whole calm start (_calmStart, first 5 minutes): wave 1
   // ends in about a minute (4th check, 2026-12-16).
   const gentle = !boss && ((surv.onboard?.active && surv.wave <= 1) || !!surv._calmStart?.())
+  // Skeletons wait too (they still came from wave 3 - 5th check, 2026-12-18).
+  let kind = !boss && !gentle && surv.wave >= SKELETON_FROM_WAVE && skeletonsReady() && Math.random() < SKELETON_CHANCE
+    ? SKELETON_KIND_IDS[Math.floor(Math.random() * SKELETON_KIND_IDS.length)] : null
   if (!kind && !boss && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)]
   if (realm && !boss) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
   // Now and then one of my homemade zombies (ZombieMaker.js) - not in a

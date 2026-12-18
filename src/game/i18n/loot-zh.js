@@ -2,6 +2,7 @@
 export default {
   zlootCoins: '+{n} 金币',
   zlootGem: '+{n} 宝石！死了也会保留。',
+  zlootAmmo: '+{n} 发子弹',
   zlootPower: '{name}！{n} 秒',
   zlootPowerOver: '{name} 已结束',
   zlootFirst: '僵尸有时会掉落战利品。走过去就能捡起来！',

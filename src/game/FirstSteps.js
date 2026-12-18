@@ -72,7 +72,10 @@ export class FirstSteps {
     this.doneIds.push(id)
     try { localStorage.setItem(FIRST_STEPS_KEY, JSON.stringify(this.doneIds)) } catch { /* storage off */ }
     const nx = this.next()
-    this.s._message(nx ? t('stepsNice', { step: stepText(nx) }) : t('stepsAll'), nx ? 3.5 : 5)
+    // Not during a first game's wave 1: "walk into the camp" took a new
+    // player out of the fight 2 s after their first loot (2026-12-18). The
+    // pill says the next step once the wave is over.
+    if (!nx || !this._waiting()) this.s._message(nx ? t('stepsNice', { step: stepText(nx) }) : t('stepsAll'), nx ? 3.5 : 5)
     if (!nx) this.on = false
     this._render()
   }
