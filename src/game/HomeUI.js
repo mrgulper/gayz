@@ -430,6 +430,7 @@ export function _updateMenuNewsTicker(game) {
 // the text and inline display of each leaf element in document order,
 // plus their count: index.html only applies a root whose count still
 // matches, so a changed page never gets text in the wrong places.
+// cardsRoom is the height kept free for the bottom-right cards.
 // Device-only key, never synced.
 export function _saveMenuPaintCache(_game) {
   const roots = {}
@@ -442,7 +443,7 @@ export function _saveMenuPaintCache(_game) {
     roots[rootId] = { n: leaves.length, t: leaves.map((el) => el.textContent), d }
   }
   try {
-    localStorage.setItem(MENU_PAINT_CACHE_KEY, JSON.stringify({ v: 2, roots }))
+    localStorage.setItem(MENU_PAINT_CACHE_KEY, JSON.stringify({ v: 2, roots, cardsRoom: window.__menuLayout?.getCardsRoom() }))
   } catch { /* storage full or blocked - next visit just waits for the game */ }
 }
 

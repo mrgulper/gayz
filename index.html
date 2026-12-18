@@ -935,10 +935,15 @@
           }
 
           // Height the bottom-right card stack (Map of the Week) needs under
-          // the column, with every card showing.
+          // the column, with every card showing. The game fills the stack
+          // in (.pending until then), so before that it's the room the last
+          // visit ended with - taken as 0, the column was painted big and
+          // shrank once the cards came (2026-12-18).
+          var cardsRoom = 0
           function rightCardsRoom() {
             var stack = document.getElementById('home-extras-right')
             if (!stack || getComputedStyle(stack).position !== 'absolute') return 0
+            if (stack.classList.contains('pending')) return cardsRoom
             var h = 0
             for (var i = 0; i < stack.children.length; i++) {
               var c = stack.children[i]
@@ -947,7 +952,8 @@
               h += c.getBoundingClientRect().height + 6
               c.style.display = was
             }
-            return h ? h + 12 : 0
+            cardsRoom = h ? h + 12 : 0
+            return cardsRoom
           }
 
           // The biggest zoom that keeps the column clear of the middle stack
@@ -1118,7 +1124,12 @@
             centerPlayBtn()
             fitLinksRow()
           }
-          return { fit: fit }
+          return {
+            fit: fit,
+            // Kept in menu-paint-cache between visits.
+            getCardsRoom: function () { return cardsRoom },
+            setCardsRoom: function (px) { if (px > 0 && px < 1000) cardsRoom = Number(px) },
+          }
         })()
 
         // Last visit's text - save-driven values and every label in the
@@ -1127,6 +1138,7 @@
         try {
           var __paint = JSON.parse(localStorage.getItem('menu-paint-cache') || 'null')
           if (__paint && __paint.v === 2 && __paint.roots) {
+            window.__menuLayout.setCardsRoom(__paint.cardsRoom)
             var __applied = false
             for (var __rootId in __paint.roots) {
               var __root = document.getElementById(__rootId)
