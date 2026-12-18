@@ -26,7 +26,7 @@ const SAME_MS = 2 * 60 * 1000
 
 // Which group a history line belongs to, by how it starts.
 function logKind(text) {
-  if (/^(Gift for|Giveaway prize)/.test(text)) return 'gifts'
+  if (/^(Gift for|Giveaway prize|Removed currency)/.test(text)) return 'gifts'
   if (/^(Hid|Put) /.test(text)) return 'board'
   return 'staff'
 }
@@ -90,7 +90,7 @@ export async function playerStory(db, fs, { pid } = {}, now = Date.now()) {
   const lastSeen = seen.length ? Math.max(...seen) : 0
   if (lastSeen) add(lastSeen, 'play', 'Last opened the game')
   for (const g of Object.values(gifts || {})) {
-    add(g?.at, 'gifts', 'Gift waiting (not picked up yet)')
+    add(g?.at, 'gifts', g?.take === true ? 'Currency removal waiting (their game hasn\'t done it yet)' : 'Gift waiting (not picked up yet)')
   }
   for (const [code, used] of Object.entries(codesUsed || {})) {
     if (used && used[pid]) add(used[pid], 'gifts', `Redeemed gift code ${cleanText(code, 40)}`)

@@ -87,12 +87,17 @@
 //   idChanges/{oldPid} { to, at, nick } - the Console gave this player a
 //                  new Player ID; any of their devices still on the old one
 //                  switches (publicConfig `newId`) for ID_CHANGE_MS
+//   nameChanges/{pid} { name, at, lock } - the team gave this player a new
+//                  name (2026-12-18): each of their devices switches once
+//                  (publicConfig `newName`) for ID_CHANGE_MS. lock = it
+//                  stays until unlockName, and the player can't change it
 import { randomBytes } from 'node:crypto'
 import { ServerError } from './servers.js'
 import { DAILY_TEMPLATES, challengeFor } from '../../src/game/DailyChallenge.js'
 import { loadRudeChecker, flagReport, flagContent, setAutoModWords } from './autoMod.js'
 import { MARKET_SKINS } from '../../src/game/MarketSkins.js'
 import { WORLD_EVENT_KINDS, DISASTER_KINDS, TUNE_LIMITS } from '../../src/game/LiveLists.js'
+import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts, amountsInRange, amountWords } from '../../src/game/Currencies.js'
 import { statsReport } from './playStats.js'
 import { leaderboardState, hideFromBoards, unhideFromBoards, dismissCheat, runCheatScan, chatState, deleteChatMessage } from './leaderboardAdmin.js'
 import { uptimeReport } from './uptime.js'
@@ -104,7 +109,7 @@ import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
-import { ownerCommand, giveToPid, waitingGifts, claimPidGift, OwnerError, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
+import { ownerCommand, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 
@@ -135,7 +140,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -232,7 +237,6 @@ export const STAFF_POPUP_MS = 30 * 60 * 1000
 export const STAFF_UID = 'gayzTeam'
 export const STAFF_NAME = 'GayZ Team'
 export const GIFT_MINUTES = [15, 60, 1440]
-export const GIFT_MAX = { coins: 100000, gems: 1000 }
 const validMapCode = (v) => typeof v === 'string' && /^[A-Z0-9]{6}$/.test(v)
 
 function cleanSchedule(all) {
@@ -304,10 +308,9 @@ function liveStaffMsg(m, now) {
 
 function liveGift(g, now) {
   if (!g || typeof g !== 'object' || !(Number(g.until) > now) || !validCode(String(g.id))) return null
-  const coins = Math.max(0, Math.min(GIFT_MAX.coins, Math.floor(Number(g.coins) || 0)))
-  const gems = Math.max(0, Math.min(GIFT_MAX.gems, Math.floor(Number(g.gems) || 0)))
-  if (!coins && !gems) return null
-  return { id: String(g.id), coins, gems, text: cleanText(g.text, 120), until: Number(g.until) }
+  const amounts = cleanAmounts(g)
+  if (!hasAmounts(amounts)) return null
+  return { id: String(g.id), ...amounts, text: cleanText(g.text, 120), until: Number(g.until) }
 }
 
 function liveMapWeek(m) {
@@ -425,7 +428,7 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
   const okIp = validIp(_ip)
-  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched] = await Promise.all([
+  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
@@ -437,12 +440,14 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     ok ? db.get(`feedbackReplies/${pid}`) : null,
     // On the team's watch list? (watchList.js: "came online" ping)
     ok ? db.get(`watchList/${pid}`) : null,
+    ok ? db.get(`nameChanges/${pid}`) : null,
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
   const live = liveEvents(cfg, now)
   const planned = plannedNow(cfg, now)
   const myBan = activeBan(ban, now) || activeBan(ipBanRec, now)
+  const newName = liveNameChange(nameRec, now)
   return {
     banner: nowBanner(cfg, now, planned),
     motd: nowMotd(cfg, now, planned),
@@ -465,15 +470,19 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     // The team's answers to this player's feedback ("Staff replied").
     replies: unseenReplies(replies),
     // The Shop won't sell this player a custom Player ID (ShopIdentity.js).
-    idShopBlocked: !!myBan || recentWarning(warnings, now),
+    // A locked name blocks it too: a new ID would shake the lock off.
+    idShopBlocked: !!myBan || recentWarning(warnings, now) || newName?.lock === true,
     // The Console changed this player's Player ID: their page switches.
     newId: liveIdChange(change, now),
+    // The team gave this player a new name (lock: they can't change it).
+    newName,
     off: nowOff(cfg, now, planned),
     maintenance: nowMaintenance(cfg, now, planned),
     poll: livePoll(cfg?.poll, now),
     tuning: liveTuning(cfg?.tuning, now),
     worldDrop: liveWorldDrop(cfg?.worldDrop, now),
     myGifts: waitingGifts(gifts, GIFT_SKIN_IDS),
+    myTakes: waitingGifts(gifts, GIFT_SKIN_IDS, true),
   }
 }
 
@@ -532,6 +541,14 @@ function recentWarning(warnings, now) {
 function liveIdChange(c, now) {
   if (!c || typeof c !== 'object' || !validNewId(c.to)) return null
   return now - (Number(c.at) || 0) < ID_CHANGE_MS ? c.to : null
+}
+
+// { id, name, lock } while a name from the team still counts, or null.
+function liveNameChange(c, now) {
+  const name = c && typeof c === 'object' ? cleanPlayerName(c.name) : ''
+  if (!name) return null
+  const lock = c.lock === true
+  return lock || now - (Number(c.at) || 0) < ID_CHANGE_MS ? { id: String(Number(c.at) || 0), name, lock } : null
 }
 
 // Remembers which (scrambled) addresses a Player ID plays from, so the
@@ -621,6 +638,10 @@ export async function adminState(db, fs, now = Date.now()) {
     dropKinds: { events: WORLD_EVENT_KINDS, disasters: DISASTER_KINDS },
     codes: await codeList(db, now),
     skins: GIFT_SKINS,
+    // What can be given or taken (src/game/Currencies.js): the team's gift
+    // boxes are built from this, so a new currency shows up by itself.
+    currencies: CURRENCIES.map(({ id, name }) => ({ id, name })),
+    currencyMax: CURRENCY_MAX,
     daily: dailyDays(cfg?.daily, now),
     dailyTypes: DAILY_TEMPLATES.map((d) => ({ type: d.type, targets: d.targets })),
     checks: await reportChecks(db),
@@ -739,8 +760,52 @@ export async function changeId(db, fs, { pid, newId, nick } = {}, now = Date.now
     }
     await fs.setLeaderboardPid(uid, to).catch(() => {})
   }
-  await db.update({ [`idChanges/${pid}`]: { to, at: now, nick: cleanText(nick, 24) }, ...(await watchMoveUpdates(db, pid, to).catch(() => ({}))) })
+  // A name the team gave them follows them to the new ID.
+  const named = await db.get(`nameChanges/${pid}`)
+  await db.update({ [`idChanges/${pid}`]: { to, at: now, nick: cleanText(nick, 24) }, ...(named ? { [`nameChanges/${to}`]: named, [`nameChanges/${pid}`]: null } : {}), ...(await watchMoveUpdates(db, pid, to).catch(() => ({}))) })
   return { ok: true, to, signedIn: !!uid }
+}
+
+// Names follow the Shop's rule (ShopIdentity.cleanName): 16 plain
+// keyboard characters, and no < or >.
+export const NAME_MAX_LEN = 16
+function cleanPlayerName(v) {
+  return typeof v === 'string' ? v.replace(/[^\x20-\x7E]|[<>]/g, '').trim().slice(0, NAME_MAX_LEN).trim() : ''
+}
+
+// The Console gives a player a new name, free: shown at once in the
+// servers they're in and on their leaderboard entry; their game switches
+// the next time it checks in (publicConfig newName).
+export async function changeName(db, fs, { pid, name, lock } = {}, now = Date.now()) {
+  const to = cleanPlayerName(name)
+  if (!validPid(pid)) throw new ServerError(400, 'bad-request')
+  if (!to) throw new ServerError(400, 'bad-name')
+  const updates = { [`nameChanges/${pid}`]: { name: to, at: now, lock: lock === true } }
+  for (const p of await serverPlayers(db, now)) if (p.pid === pid) updates[`servers/${p.serverId}/players/${p.slot}/nick`] = to
+  await db.update(updates)
+  let error = null
+  if (fs?.setLeaderboardName) {
+    const accounts = await accountsFor(fs, pid)
+    error = accounts.error
+    for (const a of accounts.list) await fs.setLeaderboardName(a.uid, to).catch((err) => { error = String(err?.message || err).slice(0, 200) })
+  }
+  return { ok: true, name: to, lock: lock === true, error }
+}
+
+// The player may change their name again (they keep the one they have).
+export async function unlockName(db, { pid } = {}) {
+  if (!validPid(pid)) throw new ServerError(400, 'bad-request')
+  if (await db.get(`nameChanges/${pid}`)) await db.update({ [`nameChanges/${pid}/lock`]: false })
+  return { ok: true }
+}
+
+// The player bought another name (api/live.js): their other devices
+// shouldn't put the team's old one back. A locked one stays.
+export async function ownName(db, { pid } = {}) {
+  if (!validPid(pid)) throw new ServerError(400, 'bad-request')
+  const rec = await db.get(`nameChanges/${pid}`)
+  if (rec && rec.lock !== true) await db.update({ [`nameChanges/${pid}`]: null })
+  return { ok: true }
 }
 
 // Out of every server they're in now (by Player ID, or just the one slot
@@ -858,7 +923,7 @@ async function accountsFor(fs, pid) {
 
 // Every Player ID the Console has seen, with the names it went by.
 async function knownPlayers(db, now) {
-  const [bans, reports, mutes, warnings, notes, players] = await Promise.all([db.get('bans'), db.get('playerReports'), db.get('mutes'), db.get('warnings'), db.get('playerNotes'), serverPlayers(db, now)])
+  const [names, bans, reports, mutes, warnings, notes, players] = await Promise.all([db.get('nameChanges'), db.get('bans'), db.get('playerReports'), db.get('mutes'), db.get('warnings'), db.get('playerNotes'), serverPlayers(db, now)])
   const known = new Map()
   const add = (pid, nick) => {
     if (!validPid(pid)) return
@@ -866,6 +931,8 @@ async function knownPlayers(db, now) {
     const n = cleanText(nick, 24)
     if (n) known.get(pid).add(n)
   }
+  // First, so a name the team gave is the one shown.
+  for (const [pid, c] of Object.entries(names || {})) add(pid, liveNameChange(c, now)?.name)
   for (const [pid, b] of Object.entries(bans || {})) add(pid, b?.nick)
   for (const [pid, m] of Object.entries(mutes || {})) add(pid, m?.nick)
   for (const r of Object.values(reports || {})) {
@@ -881,7 +948,7 @@ async function knownPlayers(db, now) {
 // Everything about one Player ID, for the Console's player card.
 export async function playerCard(db, fs, pid, now = Date.now()) {
   if (!validPid(pid)) throw new ServerError(400, 'bad-request')
-  const [{ known, reports, players }, ban, mute, warnings, note, accounts, ips, ipBans, change, isRude] = await Promise.all([
+  const [{ known, reports, players }, ban, mute, warnings, note, accounts, ips, ipBans, change, isRude, nameRec] = await Promise.all([
     knownPlayers(db, now),
     db.get(`bans/${pid}`),
     db.get(`mutes/${pid}`),
@@ -892,6 +959,7 @@ export async function playerCard(db, fs, pid, now = Date.now()) {
     db.get('ipBans'),
     db.get(`idChanges/${pid}`),
     loadRudeChecker(db),
+    db.get(`nameChanges/${pid}`),
   ])
   const nicks = new Set(known.get(pid) || [])
   for (const a of accounts.list) if (cleanText(a.nickname, 24)) nicks.add(cleanText(a.nickname, 24))
@@ -915,7 +983,8 @@ export async function playerCard(db, fs, pid, now = Date.now()) {
     ipsSeen: Object.keys(ips || {}).filter(validIp).length,
     ipBan: ipBanList(ipBans, now).find((r) => r.pid === pid) || null,
     movedTo: liveIdChange(change, now),
-    shopBlocked: !!liveBan || recentWarning(warnings, now),
+    newName: liveNameChange(nameRec, now),
+    shopBlocked: !!liveBan || recentWarning(warnings, now) || liveNameChange(nameRec, now)?.lock === true,
     watch: await watchFor(db, pid, now).catch(() => null),
   }
 }
@@ -1142,16 +1211,15 @@ export async function staffMessage(db, fs, { text } = {}, now = Date.now()) {
 
 // A surprise gift: everyone who has the game open before it ends gets it
 // once. `cancel` takes it back off (anyone who already got it keeps it).
-export async function sendGift(db, { coins, gems, minutes, text, cancel } = {}, now = Date.now()) {
+export async function sendGift(db, { minutes, text, cancel, ...amounts } = {}, now = Date.now()) {
   if (cancel === true) {
     await db.update({ 'liveConfig/gift': null })
     return { ok: true }
   }
-  const c = Math.floor(Number(coins) || 0)
-  const g = Math.floor(Number(gems) || 0)
   const mins = Number(minutes)
-  if (c < 0 || g < 0 || c > GIFT_MAX.coins || g > GIFT_MAX.gems || (!c && !g) || !GIFT_MINUTES.includes(mins)) throw new ServerError(400, 'bad-request')
-  await db.update({ 'liveConfig/gift': { id: `${now}`, coins: c, gems: g, text: cleanText(text, 120), until: now + mins * 60000, at: now } })
+  const give = cleanAmounts(amounts)
+  if (!amountsInRange(amounts) || !hasAmounts(give) || !GIFT_MINUTES.includes(mins)) throw new ServerError(400, 'bad-request')
+  await db.update({ 'liveConfig/gift': { id: `${now}`, ...give, text: cleanText(text, 120), until: now + mins * 60000, at: now } })
   return { ok: true }
 }
 
@@ -1372,9 +1440,18 @@ export async function serverCmd(db, { serverId, cmd } = {}, now = Date.now()) {
     throw err
   }
 }
-export async function giveTo(db, { pid, coins, gems, skins, text } = {}, now = Date.now()) {
+export async function giveTo(db, { pid, ...gift } = {}, now = Date.now()) {
   try {
-    return await giveToPid(db, pid, { coins, gems, skins, text }, GIFT_SKIN_IDS, now)
+    return await giveToPid(db, pid, gift, GIFT_SKIN_IDS, now)
+  } catch (err) {
+    if (err instanceof OwnerError) throw new ServerError(400, err.code)
+    throw err
+  }
+}
+export async function takeFrom(db, { pid, ...amounts } = {}, now = Date.now()) {
+  if (!amountsInRange(amounts)) throw new ServerError(400, 'bad-request')
+  try {
+    return await takeFromPid(db, pid, amounts, now)
   } catch (err) {
     if (err instanceof OwnerError) throw new ServerError(400, err.code)
     throw err
@@ -1413,7 +1490,7 @@ function powerLog(b) {
   return `${what} server ${cleanText(b.serverId, 40)}${extra}`
 }
 function giftWords(g) {
-  return [Number(g.coins) ? `${Math.floor(Number(g.coins))} coins` : '', Number(g.gems) ? `${Math.floor(Number(g.gems))} gems` : '', Array.isArray(g.skins) && g.skins.length ? `${g.skins.length} skin(s)` : ''].filter(Boolean).join(' + ') || 'nothing'
+  return [...amountWords(g), Array.isArray(g.skins) && g.skins.length ? `${g.skins.length} skin(s)` : ''].filter(Boolean).join(' + ') || 'nothing'
 }
 
 // A pass for the owner to join one server as the Owner (visible, with a
@@ -1571,7 +1648,7 @@ const LOG_TEXT = {
   ...giveawayLog,
   sale: (b) => (Number(b.pct) ? `Market sale ON: ${Number(b.pct)}% off${Number(b.minutes) ? ` for ${Math.round(Number(b.minutes) / 60)} h` : ''}` : 'Market sale OFF'),
   staffMessage: (b) => `Staff message: "${cleanText(b.text, 80)}"`,
-  gift: (b) => (b.cancel === true ? 'Surprise gift stopped' : `Surprise gift: ${Math.floor(Number(b.coins) || 0)} coins, ${Math.floor(Number(b.gems) || 0)} gems`),
+  gift: (b) => (b.cancel === true ? 'Surprise gift stopped' : `Surprise gift: ${amountWords(b).join(' + ')}`),
   mapWeek: (b) => (b.code ? `Map of the Week set to ${String(b.code).toUpperCase()}` : 'Map of the Week back to automatic'),
   codeAdd: (b) => `Gift code made: ${normCode(b.code) || '(random)'} - ${Math.floor(Number(b.coins) || 0)} coins${Array.isArray(b.skins) && b.skins.length ? ` + ${b.skins.length} skin(s)` : ''}`,
   codeRemove: (b) => `Gift code deleted: ${normCode(b.code)}`,
@@ -1596,6 +1673,9 @@ const LOG_TEXT = {
   helperRemove: (b) => `Helper account removed${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   serverCmd: (b) => powerLog(b),
   giveTo: (b) => `${b.giveaway ? 'Giveaway prize' : 'Gift'} for ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)}: ${giftWords(b)}`,
+  takeFrom: (b) => `Removed currency from ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)}: ${amountWords(b).join(' + ')}${cleanText(b.text, 60) ? ` ("${cleanText(b.text, 60)}")` : ''}`,
+  changeName: (b) => `Changed the name of ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)} to "${cleanPlayerName(b.name)}"${b.lock === true ? ' (locked)' : ''}`,
+  unlockName: (b) => `Unlocked the name of #${cleanText(b.pid, 40)}`,
   motd: (b) => {
     const n = motdLines(b).length
     return n ? `Message of the day saved (${n} line${n === 1 ? '' : 's'})` : 'Message of the day turned off'
@@ -1680,6 +1760,9 @@ const ACTION_FNS = {
   dropIn: (db, body) => dropIn(db, body),
   serverCmd: (db, body) => serverCmd(db, body),
   giveTo: (db, body) => giveTo(db, body),
+  takeFrom: (db, body) => takeFrom(db, body),
+  changeName: (db, body, fs) => changeName(db, fs, body),
+  unlockName: (db, body) => unlockName(db, body),
   activePlayers: (db, body) => activePlayers(db, body),
   motd: (db, body) => setMotd(db, body),
   ipBan: (db, body) => ipBan(db, body),

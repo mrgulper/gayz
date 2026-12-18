@@ -19,14 +19,19 @@
 //   servers/{id}/closed  when it was closed: every sync and join is
 //                  refused ('closed') and it's off the list
 //   playerGifts/{pid}/{id} { coins, gems, skins, text, at } - a gift for a
-//                  Player ID, picked up by their page (api/live.js)
+//                  Player ID, picked up by their page (api/live.js). Any
+//                  currency in src/game/Currencies.js can be in it.
+//                  `take: true` = those amounts are taken away instead
+//                  (takeFromPid), handed out apart as `myTakes` so a page
+//                  from before takes existed never adds them by mistake
 import { randomInt } from 'node:crypto'
+import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts } from '../../src/game/Currencies.js'
 
 export const OWNER_TIMES = ['day', 'night']
 // Weather the owner can set (BuildSky SKY_WEATHERS ids).
 export const OWNER_WEATHERS = ['clear', 'lightRain', 'thunderstorm', 'lightSnow', 'blizzard', 'fog', 'heatwave', 'sandstorm']
 export const HORDE_SIZES = [5, 10, 20]
-export const GIVE_MAX = { coins: 100000, gems: 1000, skins: 5 }
+export const GIVE_MAX = { ...Object.fromEntries(CURRENCIES.map((c) => [c.id, CURRENCY_MAX])), skins: 5 }
 export const ANN_MAX = 120
 // How long an announcement stays up (and is still handed to someone who
 // syncs late).
@@ -72,15 +77,15 @@ function spotOf(v) {
   return x === null || y === null || z === null ? null : { x, y, z }
 }
 
-// What a gift gives, checked: { coins, gems, skins, text } or null.
+// What a gift gives, checked: { coins, gems, (other currencies), skins,
+// text } or null.
 // skinIds: the skins a gift may hold (admin.js GIFT_SKINS).
 export function cleanGift(g, skinIds) {
   if (!g || typeof g !== 'object') return null
-  const coins = Math.floor(num(g.coins, 0, GIVE_MAX.coins) || 0)
-  const gems = Math.floor(num(g.gems, 0, GIVE_MAX.gems) || 0)
+  const amounts = cleanAmounts(g)
   const skins = [...new Set(Array.isArray(g.skins) ? g.skins : [])].filter((id) => skinIds.has(id)).slice(0, GIVE_MAX.skins)
-  if (!coins && !gems && !skins.length) return null
-  return { coins, gems, skins, text: cleanText(g.text, 120) }
+  if (!hasAmounts(amounts) && !skins.length) return null
+  return { ...amounts, skins, text: cleanText(g.text, 120) }
 }
 
 // One owner command for server `serverId` -> the database writes.
@@ -171,7 +176,16 @@ export function ownerDeliveries(server, base, playerId, isHost, updates, now) {
 // A gift for a Player ID who may not be in a server (the owner's tools,
 // Player card). The newest GIFTS_KEPT wait for them.
 export async function giveToPid(db, pid, g, skinIds, now = Date.now()) {
-  const gift = cleanGift(g, skinIds)
+  return leaveForPid(db, pid, cleanGift(g, skinIds), now)
+}
+
+// Takes currency away (never skins): their page subtracts it, stopping at 0.
+export async function takeFromPid(db, pid, g, now = Date.now()) {
+  const take = cleanGift({ ...g, skins: [] }, new Set())
+  return leaveForPid(db, pid, take && { ...take, take: true }, now)
+}
+
+async function leaveForPid(db, pid, gift, now) {
   if (!validSlot(pid) || !gift) throw new OwnerError('bad-request')
   const all = (await db.get(`playerGifts/${pid}`)) || {}
   const updates = { [`playerGifts/${pid}/${now}${newKey().slice(0, 4)}`]: { ...gift, at: now } }
@@ -181,9 +195,11 @@ export async function giveToPid(db, pid, g, skinIds, now = Date.now()) {
   return { ok: true }
 }
 
-// The gifts waiting for a player (api/live.js publicConfig): [{ id, ... }].
-export function waitingGifts(all, skinIds) {
+// The gifts (or, with `takes`, the amounts to take away) waiting for a
+// player (api/live.js publicConfig): [{ id, ... }].
+export function waitingGifts(all, skinIds, takes = false) {
   return Object.entries(all && typeof all === 'object' ? all : {})
+    .filter(([, g]) => (g?.take === true) === takes)
     .map(([id, g]) => ({ id, ...cleanGift(g, skinIds) }))
     .filter((g) => g.coins !== undefined && /^[A-Za-z0-9]{4,40}$/.test(g.id))
     .slice(0, 10)
@@ -202,5 +218,5 @@ export async function claimPidGift(db, { pid, id } = {}, skinIds) {
   })
   if (!res.committed || !got) return { error: 'gone' }
   const gift = cleanGift(got, skinIds)
-  return gift ? { ok: true, ...gift } : { error: 'gone' }
+  return gift ? { ok: true, ...gift, ...(got.take === true ? { take: true } : {}) } : { error: 'gone' }
 }

@@ -5,7 +5,8 @@ import { recordStats } from '../api/_lib/playStats.js'
 import { PROVIDERS, isCallback, missingKeys, firebaseUid, cleanProfile, sameState, resultPage, siteOrigin } from '../api/_lib/oauth.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer, MAX_PLAYERS, STALE_MS, JOIN_GRACE_MS, RAFFLE_MS, TICKET_MS, MAX_TICKETS } from '../api/_lib/servers.js'
 import { setVoiceLookupForTests } from '../api/_lib/voice.js'
-import { publicConfig, reportPlayer, adminState, setBanner, setEvents, kickPlayer, unban, hideContent, dismissContentReport, dismissPlayerReport, seenWarning, redeemCode, CODE_TRIES_PER_HOUR, REPORT_GAP_MS, ADMIN_ACTIONS, publicHallOfFame, claimGiftFor, ipBan, ipUnban, changeId, warnPlayer, playerCard, setMotd, activePlayers } from '../api/_lib/admin.js'
+import { publicConfig, reportPlayer, adminState, setBanner, setEvents, kickPlayer, unban, hideContent, dismissContentReport, dismissPlayerReport, seenWarning, redeemCode, CODE_TRIES_PER_HOUR, REPORT_GAP_MS, ADMIN_ACTIONS, publicHallOfFame, claimGiftFor, ipBan, ipUnban, changeId, warnPlayer, playerCard, changeName, ownName, setMotd, activePlayers } from '../api/_lib/admin.js'
+import { CURRENCIES, CURRENCY_MAX } from '../src/game/Currencies.js'
 
 // The owner dropping in (OwnerDropIn.js): a pass from the owner's tools
 // lets them in visible (gold tag) or invisible (sent to nobody, changes
@@ -2935,6 +2936,127 @@ test('live config: a Player ID change from the team switches the page', async ({
   expect(r.saved).toBe('NEWID7')
   expect(r.tag).toBe('#NEWID7')
   expect(r.toast).toContain('#NEWID7')
+})
+
+// Staff give or take any currency, and rename players (2026-12-18).
+test('servers: every currency can be given or taken, up to the limit', async () => {
+  const db = fakeServerDb()
+  const all = Object.fromEntries(CURRENCIES.map((c) => [c.id, 7]))
+  await ADMIN_ACTIONS.giveTo(db, { pid: 'MONEY1', ...all, gems: 5_000_000 })
+  await ADMIN_ACTIONS.takeFrom(db, { pid: 'MONEY1', nick: 'Mo', coins: 30, text: 'cheating' })
+  for (const bad of [{}, { coins: -5 }, { coins: CURRENCY_MAX + 1 }, { skins: ['gaygarx'] }]) {
+    await expect(ADMIN_ACTIONS.takeFrom(db, { pid: 'MONEY1', ...bad })).rejects.toMatchObject({ status: 400 })
+  }
+  // A take never shows up as a gift (an old page would add it).
+  const cfg = await publicConfig(db, { pid: 'MONEY1' })
+  expect(cfg.myGifts).toHaveLength(1)
+  expect(cfg.myGifts[0]).toMatchObject({ ...all, gems: CURRENCY_MAX })
+  expect(cfg.myTakes).toHaveLength(1)
+  expect(await claimGiftFor(db, { pid: 'MONEY1', id: cfg.myTakes[0].id })).toMatchObject({ ok: true, take: true, coins: 30, text: 'cheating' })
+  expect(await claimGiftFor(db, { pid: 'MONEY1', id: cfg.myTakes[0].id })).toEqual({ error: 'gone' })
+  expect(Object.values(db.root.adminLog).some((e) => e.text === 'Removed currency from Mo #MONEY1: 30 coins ("cheating")')).toBe(true)
+  // The gift for everyone takes them all too.
+  await ADMIN_ACTIONS.gift(db, { points: 9, cash: 4, minutes: 15 })
+  expect((await publicConfig(db, { pid: 'ANYONE' })).gift).toMatchObject({ coins: 0, gems: 0, points: 9, cash: 4 })
+  expect((await adminState(db, null)).currencies.map((c) => c.id)).toEqual(CURRENCIES.map((c) => c.id))
+})
+
+test('servers: staff change a name, lock it, unlock it', async () => {
+  const db = fakeServerDb()
+  const now = Date.now()
+  const a = await createServer(db, { nickname: 'Rude', pid: 'NAME01' }, now)
+  const boards = {}
+  const fs = { accountsByPid: async () => [{ uid: 'uidname', nickname: 'Rude' }], setLeaderboardName: async (uid, n) => { boards[uid] = n } }
+  await expect(changeName(db, fs, { pid: 'NAME01', name: ' \u00e9<> ' })).rejects.toMatchObject({ code: 'bad-name' })
+  expect(await changeName(db, fs, { pid: 'NAME01', name: ' Nice <b>Person With Long', lock: true }, now)).toMatchObject({ ok: true, name: 'Nice bPerson Wit', error: null })
+  expect(boards.uidname).toBe('Nice bPerson Wit')
+  expect(db.root.servers[a.serverId].players[a.playerId].nick).toBe('Nice bPerson Wit')
+  // Locked: lasts past 30 days, blocks the custom ID, survives ownName.
+  const later = now + 60 * 86400000
+  await ownName(db, { pid: 'NAME01' })
+  expect(await publicConfig(db, { pid: 'NAME01' }, later)).toMatchObject({ newName: { name: 'Nice bPerson Wit', lock: true }, idShopBlocked: true })
+  const card = await playerCard(db, fs, 'NAME01', now + 1)
+  expect(card.nicks[0]).toBe('Nice bPerson Wit')
+  expect(card.newName.lock).toBe(true)
+  // It follows them to a new Player ID.
+  const idFs = { playerIdOwner: async () => null, accountsByPid: async () => [] }
+  await changeId(db, idFs, { pid: 'NAME01', newId: 'NAME02' }, now)
+  expect((await publicConfig(db, { pid: 'NAME01' }, now + 1)).newName).toBe(null)
+  expect((await publicConfig(db, { pid: 'NAME02' }, now + 1)).newName.lock).toBe(true)
+  // Unlocked: they can buy another, which ends it.
+  await ADMIN_ACTIONS.unlockName(db, { pid: 'NAME02' })
+  expect(await publicConfig(db, { pid: 'NAME02' }, now + 1)).toMatchObject({ newName: { lock: false }, idShopBlocked: false })
+  await ownName(db, { pid: 'NAME02' })
+  expect((await publicConfig(db, { pid: 'NAME02' }, now + 1)).newName).toBe(null)
+})
+
+// The real page: every currency in the list is really saved, takes stop at
+// 0, and a name from the team switches (and a locked one can't be bought over).
+test('live config: currencies and a name from the team reach the save', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.__sent = []
+    window.__cfg = {}
+    window.__liveConfigForTests = async (body) => {
+      window.__sent.push(body)
+      if (body.action === 'claimGift') return window.__claims[body.id]
+      if (body.action) return { ok: true }
+      return { banner: null, events: {}, hidden: { maps: [], builds: [] }, ...window.__cfg }
+    }
+  })
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async (list) => {
+    const g = window.__game
+    const wait = () => new Promise((res) => setTimeout(res, 200))
+    const read = () => Object.fromEntries(list.map((c) => {
+      const [key, field] = c.meta ? ['meta', c.meta] : ['shop', c.id]
+      const raw = Object.keys(localStorage).map((k) => { try { return JSON.parse(localStorage.getItem(k)) } catch { return null } }).find((v) => v && typeof v === 'object' && (key === 'meta' ? 'prestigeLevel' in v : 'crateStock' in v))
+      return [c.id, raw?.[field]]
+    }))
+    for (const c of list) (c.meta ? g.metaProgress : g)[c.meta || c.id] = 100
+    const amounts = (n) => Object.fromEntries(list.map((c) => [c.id, n]))
+    window.__claims = { gift1: { ok: true, ...amounts(50), skins: [], text: '' }, take1: { ok: true, take: true, ...amounts(30), skins: [], text: '' }, take2: { ok: true, take: true, ...amounts(9999), skins: [], text: '' } }
+    const out = {}
+    window.__cfg = { myGifts: [{ id: 'gift1' }] }
+    await g.__liveAsk(); await wait()
+    out.given = read()
+    window.__cfg = { myTakes: [{ id: 'take1' }] }
+    await g.__liveAsk(); await wait()
+    out.taken = read()
+    out.takenToast = g.loreToast.textContent
+    window.__cfg = { myTakes: [{ id: 'take2' }] }
+    await g.__liveAsk(); await wait()
+    out.empty = read()
+    // Locked name: switched, can't be bought over, put back if it drifts.
+    window.__cfg = { newName: { id: '1', name: 'StaffName', lock: true } }
+    await g.__liveAsk(); await wait()
+    out.name = JSON.parse(localStorage.getItem('gayz-settings')).nickname
+    out.nameToast = g.loreToast.textContent
+    g.gems = 500
+    window.confirm = () => true
+    g.nicknameInput.value = 'MyOwn'
+    g._confirmNicknameEdit()
+    out.lockedName = g.settings.nickname
+    out.gems = g.gems
+    g.settings.nickname = 'Drifted'
+    await g.__liveAsk()
+    out.putBack = g.settings.nickname
+    // Unlocked: they buy one, and the server is told.
+    window.__cfg = { newName: { id: '1', name: 'StaffName', lock: false } }
+    await g.__liveAsk()
+    g.nicknameInput.value = 'MyOwn'
+    g._confirmNicknameEdit()
+    await g.__liveAsk()
+    out.bought = g.settings.nickname
+    out.told = window.__sent.some((b) => b.action === 'ownName')
+    return out
+  }, CURRENCIES)
+  const every = (n) => Object.fromEntries(CURRENCIES.map((c) => [c.id, n]))
+  expect(r.given).toEqual(every(150))
+  expect(r.taken).toEqual(every(120))
+  expect(r.takenToast).toContain('30 coins')
+  expect(r.empty).toEqual(every(0))
+  expect(r).toMatchObject({ name: 'StaffName', lockedName: 'StaffName', gems: 500, putBack: 'StaffName', bought: 'MyOwn', told: true })
+  expect(r.nameToast).toContain('StaffName')
 })
 
 // 2026-11-16 (Gaymi: Play games show in Global, "all modes and future

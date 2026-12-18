@@ -12,7 +12,7 @@ import * as CloudSync from './CloudSync.js'
 import { PLAYER_ID_MAX, isValidPlayerId, saveSettings, saveShopProgress } from './Game.js'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { checkIdShopBlocked } from './LiveConfig.js'
+import { checkIdShopBlocked, nameLocked, tellOwnName } from './LiveConfig.js'
 
 export const NAME_CHANGE_PRICE = 100
 export const CUSTOM_ID_PRICE = 10000
@@ -40,6 +40,10 @@ export function buyNameChange(game, rawName) {
   const name = cleanName(rawName)
   const current = game.settings.nickname || ''
   if (!name || name === current) return false
+  if (nameLocked()) {
+    game._showHomepageToast(t('shopNameLocked'))
+    return false
+  }
   if (game.gems < NAME_CHANGE_PRICE) {
     game._showHomepageToast(t('shopNameNeedGems', { price: NAME_CHANGE_PRICE, need: NAME_CHANGE_PRICE - game.gems }))
     return false
@@ -48,6 +52,7 @@ export function buyNameChange(game, rawName) {
   spendGems(game, NAME_CHANGE_PRICE)
   game.settings.nickname = name
   saveSettings(game.settings)
+  tellOwnName(game)
   game._renderPlayerTag()
   game._pushOnlineStats?.()
   playBuy()

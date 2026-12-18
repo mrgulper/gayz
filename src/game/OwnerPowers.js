@@ -4,7 +4,7 @@
 // Owner menu -
 //   Players: Go to (fly right over them), Bring (pulls them to you),
 //            Freeze / Unfreeze (they can look round but not move)
-//   Give:    coins, gems and a skin to one player
+//   Give:    any currency (Currencies.js) and a skin to one player
 //   Zombies: a horde of 5 / 10 / 20 or a boss next to you, or clear them all
 //   Sky:     day or night, and the weather
 //   Announce: a big message on everyone's screen
@@ -16,6 +16,7 @@
 import { t } from './i18n.js'
 import { MARKET_SKINS } from './MarketSkins.js'
 import { receiveGift } from './LiveConfig.js'
+import { CURRENCIES, CURRENCY_MAX } from './Currencies.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -234,11 +235,10 @@ export class OwnerPanel {
       this._renderPlayers()
     } else if (act === 'give') {
       const to = q('owner-give-to').value
-      const coins = Math.max(0, Math.floor(Number(q('owner-give-coins').value) || 0))
-      const gems = Math.max(0, Math.floor(Number(q('owner-give-gems').value) || 0))
+      const amounts = Object.fromEntries(CURRENCIES.map(({ id }) => [id, Math.max(0, Math.floor(Number(q(`owner-give-${id}`).value) || 0))]))
       const skin = q('owner-give-skin').value
-      if (!to || (!coins && !gems && !skin)) return this.s._message(t('ownerGiveEmpty'), 2)
-      this._send({ k: 'give', to, coins, gems, skins: skin ? [skin] : [] })
+      if (!to || (!Object.values(amounts).some(Boolean) && !skin)) return this.s._message(t('ownerGiveEmpty'), 2)
+      this._send({ k: 'give', to, ...amounts, skins: skin ? [skin] : [] })
     } else if (act === 'horde') this._send({ k: 'horde', n: Number(b.dataset.n) }, true)
     else if (act === 'boss') this._send({ k: 'boss' }, true)
     else if (act === 'clear') this._send({ k: 'clear' })
@@ -273,8 +273,7 @@ export class OwnerPanel {
         <h3>${esc(t('ownerGive'))}</h3>
         <div class="owner-row">
           <select id="owner-give-to" aria-label="${esc(t('ownerGiveTo'))}"></select>
-          <input type="number" id="owner-give-coins" min="0" max="100000" placeholder="${esc(t('ownerCoins'))}" aria-label="${esc(t('ownerCoins'))}" />
-          <input type="number" id="owner-give-gems" min="0" max="1000" placeholder="${esc(t('ownerGems'))}" aria-label="${esc(t('ownerGems'))}" />
+          ${CURRENCIES.map((c) => `<input type="number" id="owner-give-${c.id}" min="0" max="${CURRENCY_MAX}" placeholder="${esc(t(c.label))}" aria-label="${esc(t(c.label))}" />`).join('')}
           <select id="owner-give-skin" aria-label="${esc(t('ownerSkin'))}"><option value="">${esc(t('ownerNoSkin'))}</option>${skins}</select>
           <button type="button" data-act="give">${esc(t('ownerSend'))}</button>
         </div>

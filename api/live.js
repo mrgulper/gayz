@@ -23,9 +23,11 @@
 //   { action: 'hof' }           -> the Hall of Fame cards (HallOfFame.js)
 //   { action: 'claimGift', pid, id } -> picks up a gift the team left for
 //                                  this Player ID (ownerPowers.js)
+//   { action: 'ownName', pid }  -> the player bought a new name, so a name
+//                                  the team gave them (unlocked) is done
 // One function for both (Vercel's free plan caps how many there are).
 import { handle } from './_lib/handle.js'
-import { publicConfig, reportPlayer, seenWarning, redeemCode, publicHallOfFame, claimGiftFor } from './_lib/admin.js'
+import { publicConfig, reportPlayer, seenWarning, redeemCode, publicHallOfFame, claimGiftFor, ownName } from './_lib/admin.js'
 import { recordStats } from './_lib/playStats.js'
 import { cheatScan } from './_lib/leaderboardAdmin.js'
 import { heartbeat } from './_lib/uptime.js'
@@ -54,5 +56,6 @@ export default handle((db, body) => {
   }
   if (body.action === 'hof') return publicHallOfFame(db)
   if (body.action === 'claimGift') return claimGiftFor(db, body)
+  if (body.action === 'ownName') return ownName(db, body)
   return publicConfig(db, body)
 })

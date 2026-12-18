@@ -45,6 +45,8 @@
 // the page asks every IN_GAME_EVERY_MS so a drop lands within a minute.
 import { t } from './i18n.js'
 import { saveShopProgress, saveSettings } from './Game.js'
+import { saveMetaProgress } from './MetaProgress.js'
+import { CURRENCIES, cleanAmounts, hasAmounts } from './Currencies.js'
 import { setDailyOverrides } from './DailyChallenge.js'
 import { WORLD_EVENT_KINDS, DISASTER_KINDS, TUNE_LIMITS } from './LiveLists.js'
 
@@ -65,6 +67,8 @@ const WARN_SEEN_KEY = 'gayz-warnings-seen'
 const STAFF_SEEN_KEY = 'gayz-staff-seen'
 const GIFTS_GOT_KEY = 'gayz-gifts-got'
 // World drops this device already ran.
+// Names from the team this device already switched to.
+const NAMES_GOT_KEY = 'gayz-names-got'
 const DROPS_SEEN_KEY = 'gayz-world-drops-seen'
 const IN_GAME_EVERY_MS = 60 * 1000
 // Global chat's sender id for a staff message (api/_lib/admin.js STAFF_UID).
@@ -73,7 +77,7 @@ export const STAFF_UID = 'gayzTeam'
 // Horde Night's extra zombies per wave.
 export const HORDE_MULT = 1.5
 
-const EMPTY = { myGifts: [], banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
+const EMPTY = { myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
 
 function readCache() {
   try {
@@ -356,6 +360,32 @@ export function showStaffMsg(game) {
   game._showHomepageToast?.(t('liveStaffMsg', { text: m.text }))
 }
 
+// Adds (sign 1) or takes (sign -1) every currency in `g`, never below 0,
+// and saves. Answers what really changed, in the player's words:
+// "500 coins + 3 gems" ('' = nothing).
+function moveCurrencies(game, g, sign) {
+  const amounts = cleanAmounts(g)
+  const words = []
+  let meta = false
+  for (const c of CURRENCIES) {
+    if (!amounts[c.id]) continue
+    const purse = c.meta ? game.metaProgress : game
+    if (!purse) continue
+    const key = c.meta || c.id
+    const had = Math.max(0, Number(purse[key]) || 0)
+    const now = Math.max(0, had + sign * amounts[c.id])
+    purse[key] = now
+    if (c.meta) meta = true
+    const n = Math.round(Math.abs(now - had))
+    if (n) words.push(t(c.amount, { n: n.toLocaleString() }))
+  }
+  if (sign > 0) game._playStats?.countCoins?.('bankIn', 'gifts', amounts.coins)
+  if (meta) saveMetaProgress(game.metaProgress)
+  saveShopProgress(game)
+  game._renderCurrencyBar?.()
+  return words.join(' + ')
+}
+
 // A surprise gift: added once per gift (this device's list), with
 // confetti. Not in the Console preview.
 export function claimGift(game) {
@@ -363,53 +393,51 @@ export function claimGift(game) {
   if (!g || !g.id || embedded() || !game) return
   if (Number(g.until) && Number(g.until) <= Date.now()) return
   if (readList(GIFTS_GOT_KEY).includes(g.id)) return
-  const coins = Math.max(0, Math.min(100000, Math.floor(Number(g.coins) || 0)))
-  const gems = Math.max(0, Math.min(1000, Math.floor(Number(g.gems) || 0)))
-  if (!coins && !gems) return
+  if (!hasAmounts(cleanAmounts(g))) return
   addToList(GIFTS_GOT_KEY, g.id)
-  game.coins = (game.coins || 0) + coins
-  game._playStats?.countCoins?.('bankIn', 'gifts', coins)
-  game.gems = (game.gems || 0) + gems
-  saveShopProgress(game)
-  game._renderCurrencyBar?.()
+  const what = moveCurrencies(game, g, 1)
   game._fireConfetti?.()
-  const what = [coins ? t('liveGiftCoins', { n: coins.toLocaleString() }) : '', gems ? t('liveGiftGems', { n: gems.toLocaleString() }) : ''].filter(Boolean).join(' + ')
   game._showHomepageToast?.(g.text ? t('liveGiftGotNote', { what, text: g.text }) : t('liveGiftGot', { what }))
 }
 
 // A gift from the owner for this player alone (OwnerPowers.js in a
-// server, or left for this Player ID): coins, gems and skins added to the
+// server, or left for this Player ID): currencies and skins added to the
 // save, with confetti. key: the toast's words.
 export function receiveGift(game, g, key = 'ownerGiftGot') {
   if (!game || !g) return
-  const coins = Math.max(0, Math.min(100000, Math.floor(Number(g.coins) || 0)))
-  const gems = Math.max(0, Math.min(1000, Math.floor(Number(g.gems) || 0)))
   const skins = (Array.isArray(g.skins) ? g.skins : []).filter((id) => typeof id === 'string').slice(0, 5)
-  if (!coins && !gems && !skins.length) return
-  game.coins = (game.coins || 0) + coins
-  game._playStats?.countCoins?.('bankIn', 'gifts', coins)
-  game.gems = (game.gems || 0) + gems
+  if (!hasAmounts(cleanAmounts(g)) && !skins.length) return
+  const money = moveCurrencies(game, g, 1)
   for (const id of skins) game._addSkinToInventory?.(id)
   if (game._afterTradeChange) game._afterTradeChange()
   else saveShopProgress(game)
-  game._renderCurrencyBar?.()
   game._fireConfetti?.()
-  const what = [coins ? t('liveGiftCoins', { n: coins.toLocaleString() }) : '', gems ? t('liveGiftGems', { n: gems.toLocaleString() }) : '', skins.length ? t('redeemCodeSkins', { n: skins.length }) : ''].filter(Boolean).join(' + ')
+  const what = [money, skins.length ? t('redeemCodeSkins', { n: skins.length }) : ''].filter(Boolean).join(' + ')
   const text = typeof g.text === 'string' ? g.text.slice(0, 120) : ''
   game._showHomepageToast?.(t(key, { what }) + (text ? ` ${text}` : ''))
 }
 
-// Gifts the team left for this Player ID: each picked up once (the server
+// The team took currency away (2026-12-18): says what really went.
+function loseCurrency(game, g) {
+  const what = moveCurrencies(game, g, -1)
+  if (game._afterTradeChange) game._afterTradeChange()
+  if (!what) return
+  const text = typeof g.text === 'string' ? g.text.slice(0, 120) : ''
+  game._showHomepageToast?.(t('liveTaken', { what }) + (text ? ` ${text}` : ''))
+}
+
+// Gifts (and takes) the team left for this Player ID: each picked up once (the server
 // takes it off the list as it hands it over). Not in the owner's preview.
 const claiming = new Set()
 function claimMyGifts(game) {
   if (embedded() || !game?.settings?.playerId) return
-  for (const g of config.myGifts || []) {
+  for (const g of [...(config.myGifts || []), ...(config.myTakes || [])]) {
     if (!g?.id || claiming.has(g.id)) continue
     claiming.add(g.id)
     liveApi()({ action: 'claimGift', pid: game.settings.playerId, id: g.id })
       .then((res) => {
-        if (res?.ok) receiveGift(game, res, 'ownerGiftGot')
+        if (res?.ok && res.take === true) loseCurrency(game, res)
+        else if (res?.ok) receiveGift(game, res, 'ownerGiftGot')
       })
       .catch(() => claiming.delete(g.id))
   }
@@ -487,10 +515,45 @@ function applyNewId(game) {
   setTimeout(() => ask(game), 0)
 }
 
+// The team gave this player a new name (2026-12-18). Each device switches
+// once; a locked name is also put back whenever it drifted (an old save
+// or imported settings), so this runs on every answer, not just new ones.
+function applyNewName(game) {
+  const n = config.newName
+  if (!n || typeof n.name !== 'string' || !n.name || !n.id || embedded() || !game?.settings) return
+  const first = !readList(NAMES_GOT_KEY).includes(n.id)
+  if (!first && !n.lock) return
+  if (first) addToList(NAMES_GOT_KEY, n.id)
+  if (game.settings.nickname === n.name) return
+  game.settings.nickname = n.name.slice(0, 16)
+  saveSettings(game.settings)
+  game._renderPlayerTag?.()
+  game._pushOnlineStats?.()
+  for (const id of ['nickname-input', 'shop-name-input']) {
+    const input = document.getElementById(id)
+    if (input) input.value = game.settings.nickname
+  }
+  if (first) game._showHomepageToast?.(t('liveNameChanged', { name: game.settings.nickname }))
+}
+
+// The team locked this player's name (ShopIdentity.buyNameChange asks).
+export function nameLocked() {
+  return config.newName?.lock === true
+}
+
+// The player bought another name: the team's (unlocked) one is done, so
+// their other devices don't put it back.
+export function tellOwnName(game) {
+  if (!config.newName || config.newName.lock || embedded()) return
+  config = { ...config, newName: null }
+  liveApi()({ action: 'ownName', pid: game.settings?.playerId }).catch(() => {})
+}
+
 async function ask(game) {
   lastAskAt = Date.now()
   try {
     apply(await liveApi()({ pid: game.settings?.playerId }), game)
+    applyNewName(game)
   } catch { /* offline or no server (local dev) - keep what we had */ }
 }
 
