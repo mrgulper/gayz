@@ -135,5 +135,6 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - `BuildSurvival._lootMessage`: loot news shows at once (first in line while the controls hint is up), never behind waiting messages.
 - `_spawnSpots` in the calm start: CALM_SPAWN_MIN 22 - CALM_SPAWN_MAX 34 blocks (PlayRules.js), else the usual spots. Skeletons also wait out the calm start (they still came from wave 3). Go-kart hint waits too. "Nice! Next up: ..." is not said during a first game's wave 1.
 - Same day, found by re-checking live: quicker waves let a Camp Siege (wave 4) start at 2:55. Camp Siege, the weekend Titan (and its message), Blood Moon and Blackout now check `_calmStart()` too. Any new big event should.
+- 2026-12-18: by the sea, a Drowned could come in a new player's first wave (`_realmAt` 'ocean' skipped the gentle rule, 1 in 40 test runs). `_spawnZombie` now keeps them plain while `gentle`; Heaven and the Demon Realm still use their own.
 - Robots (`navigator.webdriver`) never get the beginner homepage: set `gayz-home-ladder` = `on` before loading, or the Day 1 streak toast looks like a bug.
 - Guessed numbers: all of the NEW_* ones, 22, 34, 60.

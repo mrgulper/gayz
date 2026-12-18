@@ -591,6 +591,11 @@ test('Golden Runner, fishing, zombie radios and spray tags', async ({ page }) =>
     s._startWave(2)
     out.goldenStarted = s.events.start('golden')
     const run = s.events._run
+    // On a flat stone pad high up: in the random world it could turn up
+    // walled in and not get anywhere (CI flake 2026-12-18).
+    const runY = Math.floor(run.runner.y) + 60
+    for (let dx = -9; dx <= 9; dx++) for (let dz = -9; dz <= 9; dz++) bm.placeBlock(Math.floor(run.runner.x) + dx, runY - 1, Math.floor(run.runner.z) + dz, 'stone', true)
+    run.runner.y = runY
     const r0 = { x: run.runner.x, z: run.runner.z }
     for (let i = 0; i < 20; i++) s.events.update(0.05)
     out.goldenMoved = Math.hypot(run.runner.x - r0.x, run.runner.z - r0.z) > 0.2

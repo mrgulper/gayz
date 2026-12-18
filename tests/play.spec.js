@@ -1916,7 +1916,11 @@ test('first game: calm start, gentle wave 1, plain top bar, Next up steps', asyn
     out.stale = { shownLate: ['old news', 'moment passed'].includes(msg.textContent), waiting: s._msgQueue.filter((m) => ['old news', 'moment passed'].includes(m[0])).length }
     // Wave 1: plain, common zombies only.
     const old = new Set(s.zombies)
+    // Every spot counts as by the sea: the Drowned must wait too (one came
+    // in wave 1 now and then, 2026-12-18).
+    s._realmAt = () => 'ocean'
     for (let i = 0; i < 30; i++) s._spawnZombie(s._spawnSpots())
+    delete s._realmAt
     out.gentle = s.zombies.filter((z) => !old.has(z) && !z.boss).every((z) => !z.monster && (z.tier === undefined || z.tier === 'common'))
     // The lag popup waits during wave 1.
     out.lagWaits = g.lagWarning._shouldMeasure(performance.now() + 1e7) === false
