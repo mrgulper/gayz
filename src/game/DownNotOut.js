@@ -14,6 +14,7 @@
 //   and no-zombie games.
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { gunOk } from './GunRules.js'
 
 // Guessed numbers.
 export const DOWN_TIME = 10 // seconds
@@ -34,6 +35,7 @@ export class DownNotOut {
     this.left = 0
     this._usedWave = -1
     this._saved = null
+    this._gun = GUN
     this._shownSec = -1
     this._told = false
   }
@@ -61,7 +63,9 @@ export class DownNotOut {
     this._saved = { id: s.weaponId, mag: s.mag, reserve: s.reserve, holding: s.holding }
     s._reloadLeft = 0
     s._nextShotAt = 0
-    s.weaponId = GUN
+    // (A lobby without the pistol: your own gun stays - GunRules.js.)
+    this._gun = gunOk(s, GUN) ? GUN : s.weaponId
+    s.weaponId = this._gun
     s.holding = null
     s.mag = s.magSize()
     s.reserve = s._startReserve()
@@ -118,9 +122,9 @@ export class DownNotOut {
       return
     }
     // Something put a block or item in my hand: back to the pistol.
-    if (s.holding || s.weaponId !== GUN) {
+    if (s.holding || s.weaponId !== this._gun) {
       s.holding = null
-      s.weaponId = GUN
+      s.weaponId = this._gun
       s.bm.tryMode._showGun?.()
       if (s.bm.tryMode._gun) s.bm.tryMode._gun.visible = true
     }

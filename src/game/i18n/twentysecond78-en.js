@@ -1,0 +1,23 @@
+// Saved Lobby Rules + Gun Rules (SavedLobbyRules.js, GunRules.js, 2026-12-19), merged over en.js.
+export default {
+  lobbySavedTitle: "My saved rules",
+  lobbySavedHint: "Save the mode and rules below to use them again next time. The lobby's name and password are not saved.",
+  lobbySavedName: "Rules {n}",
+  lobbySavedRename: "Name of saved rules {n}",
+  lobbySavedAdd: "Save these rules",
+  lobbySavedFull: "All {n} places are full. Clear or replace one.",
+  lobbySavedUsed: "{name} is in the form. Press Create when you're ready.",
+  lobbySavedFail: "Your browser couldn't save this.",
+  gunRuleLabel: "Allowed weapons",
+  gunRule_all: "All weapons",
+  gunRule_noboom: "No rockets or fire",
+  gunRule_nosniper: "No sniper",
+  gunRule_noguns: "No guns",
+  gunRule_blades: "Blades only",
+  gunRule_pistol: "Pistol only",
+  gunRule_sniper: "Sniper only",
+  gunRuleCount: "{n} allowed",
+  gunRuleNote: "At least one has to be a free weapon that does damage.",
+  gunRuleTag: "Not allowed",
+  gunRuleBlocked: "{gun} isn't allowed in this lobby.",
+}

@@ -31,6 +31,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { gunOk } from './GunRules.js'
 
 // (New kinds go on the end: the sync sends a kind as its place here.)
 export const PU_TYPES = ['speed', 'damage', 'shield', 'health', 'jump', 'invis', 'boomerang']
@@ -86,7 +87,7 @@ export class DeathmatchPowerUps {
 
   // A random kind (the Boomerang only where no mode picks the guns).
   _randType() {
-    const kinds = this.dm.rules ? PU_TYPES.filter((k) => k !== 'boomerang') : PU_TYPES
+    const kinds = this.dm.rules || !gunOk(this.dm.s, 'boomerang') ? PU_TYPES.filter((k) => k !== 'boomerang') : PU_TYPES
     return kinds[Math.floor(Math.random() * kinds.length)]
   }
 

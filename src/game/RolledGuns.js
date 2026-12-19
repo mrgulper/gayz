@@ -18,6 +18,7 @@
 // Single player and servers' survival games; not party modes (Deathmatch
 // stays fair), spin ring, Tower Defense or training. Every number is a guess.
 import { PLAY_WEAPONS, canPlayWeapon } from './PlayWeapons.js'
+import { gunOk } from './GunRules.js'
 import { t } from './i18n.js'
 
 export const ROLL_CHEST_CHANCE = 0.05
@@ -89,7 +90,7 @@ export const droppableGuns = () => Object.keys(PLAY_WEAPONS).filter((id) => canP
 // gun's name (for the chest's list) or null.
 export function rollChestGun(s, chance = ROLL_CHEST_CHANCE) {
   if (!rollsAllowed(s) || !s.inv || Math.random() >= chance) return null
-  const ids = droppableGuns()
+  const ids = droppableGuns().filter((g) => gunOk(s, g))
   const id = ids[Math.floor(Math.random() * ids.length)]
   const r = id && rollFor(id)
   if (!r) return null
@@ -106,7 +107,7 @@ export function rollChestGun(s, chance = ROLL_CHEST_CHANCE) {
 // ...or a cursed one (CursedGuns.js). -> its name or null.
 export function cursedChestGun(s, chance = CURSED_CHEST_CHANCE) {
   if (!rollsAllowed(s) || !s.inv || Math.random() >= chance) return null
-  const ids = droppableGuns()
+  const ids = droppableGuns().filter((g) => gunOk(s, g))
   const id = ids[Math.floor(Math.random() * ids.length)]
   const fits = id ? Object.keys(CURSES).filter((k) => CURSES[k].fits(PLAY_WEAPONS[id])) : []
   if (!fits.length) return null

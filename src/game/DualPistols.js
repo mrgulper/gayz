@@ -16,6 +16,7 @@
 // - Player 1 only (Couch Co-op's Player 2 has their own shop). Party
 //   modes (Deathmatch and the rest) and spin ring games are left out.
 import { PLAY_WEAPONS } from './PlayWeapons.js'
+import { gunOk } from './GunRules.js'
 import { t } from './i18n.js'
 
 // Guessed numbers. The Scrapper alone: 42 damage, a shot every 0.22 s,
@@ -41,7 +42,7 @@ export class DualPistols {
   // Can this game have a second pistol at all?
   get allowed() {
     const s = this.s
-    return !!s.active && !s.party && !s.ring
+    return !!s.active && !s.party && !s.ring && gunOk(s, 'pistol')
   }
 
   // Two guns in your hands right now?

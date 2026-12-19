@@ -554,6 +554,66 @@ html.ui-theme-old .server-kind-btn.active {
   max-width: none;
   border-radius: revert-layer;
 }
+/* Saved Lobby Rules (SavedLobbyRules.js) and Gun Rules' ticks. */
+.lobby-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--menu-panel-border);
+}
+.lobby-saved-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--menu-panel-border);
+  border-radius: 10px;
+}
+.lobby-saved-name {
+  flex: 1 1 140px;
+  min-width: 0;
+  margin: 0;
+  border-radius: 999px;
+}
+.lobby-saved-row > .lobby-row-info {
+  order: 3;
+  flex: 1 1 100%;
+}
+.lobby-saved-row .lobby-chip {
+  white-space: normal;
+}
+.lobby-saved-btns {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.lobby-saved-btns button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lobby-note {
+  margin: 0;
+  font-size: 12px;
+  text-align: center;
+  opacity: 0.8;
+}
+.lobby-note:empty {
+  display: none;
+}
+.lobby-guns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));
+  gap: 6px 10px;
+}
+.lobby-gun {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
 .lobby-reward {
   margin: 4px 0 0;
   font-size: 13px;
@@ -566,6 +626,10 @@ html.ui-theme-old .server-kind-btn.active {
   justify-content: center;
 }
 @media (max-width: 520px) {
+  .lobby-saved-btns button {
+    min-height: 32px;
+    padding: 4px 14px;
+  }
   .server-row {
     flex-wrap: wrap;
   }

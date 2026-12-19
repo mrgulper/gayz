@@ -4,6 +4,7 @@
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { BEGINNER_WEAPON, BIG_HIT, CLEAVE_COS, CORPSE_BURN_S, HEAD_MULT, ZOMBIE_HALF, ZOMBIE_HEIGHT } from './BuildSurvival.js'
+import { gunOk } from './GunRules.js'
 import { shakeScale } from './GraphicsSettings.js'
 import { SHOT_NOISE as HEIST_SHOT } from './Heist.js'
 import { LEG_DAMAGE, isLegHit } from './LegShots.js'
@@ -54,7 +55,8 @@ export function _openWeaponPicker(surv, switching = surv._switching) {
   const thumbs = game?._weaponThumbCache || {}
   // Coming Soon guns go last, together (2026-10-18, Gaymi); Shop weapons
   // not bought yet just before them.
-  const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 2 : ownsWeapon(id) ? 0 : 1)
+  // ...and before those, guns the lobby's host doesn't allow (GunRules.js).
+  const rank = (id) => (COMING_SOON_WEAPONS.has(id) ? 3 : !gunOk(surv, id) ? 1 : ownsWeapon(id) ? 0 : 2)
   const ids = (game?.weapons?.getSummary?.() || []).filter((w) => PLAY_WEAPONS[w.id] && !(PLAY_WEAPONS[w.id].lasso && surv.party?.ext?.throwHit)).sort((a, b) => rank(a.id) - rank(b.id))
   const bar = (label, v) => `<span class="pwp-bar"><span class="pwp-bar-label">${label}</span><span class="pwp-bar-track"><span style="width:${Math.round(v * 100)}%"></span></span></span>`
   el.innerHTML = `<div class="pwp-card-box">
@@ -66,11 +68,12 @@ export function _openWeaponPicker(surv, switching = surv._switching) {
       const b = weaponBars(w.id)
       // Coming Soon, or a Shop weapon not bought yet (Shop > Weapons).
       const soon = COMING_SOON_WEAPONS.has(w.id)
-      if (soon || !ownsWeapon(w.id)) {
+      const banned = !gunOk(surv, w.id)
+      if (soon || banned || !ownsWeapon(w.id)) {
         return `<button type="button" class="pwp-weapon pwp-soon" disabled aria-disabled="true">
         <span class="pwp-name">${t(w.nameKey)}</span>
         ${thumbs[w.id] ? `<img alt="" draggable="false" src="${thumbs[w.id]}" />` : '<span class="pwp-noimg"></span>'}
-        <span class="weapon-soon-tag">${t(soon ? 'crateComingSoonTag' : 'weaponInShopTag')}</span>
+        <span class="weapon-soon-tag">${t(soon ? 'crateComingSoonTag' : banned ? 'gunRuleTag' : 'weaponInShopTag')}</span>
       </button>`
       }
       // One easy gun gets a "Good for beginners" tag (2026-11-27 playtest).
@@ -111,6 +114,12 @@ export function _pickWeapon(surv, id) {
   if (surv._switching && surv.party?.ext?.gunAllowed && !surv.party.ext.gunAllowed(id)) {
     surv._closeWeaponPicker()
     surv._message(t('ssOnlyMelee'))
+    return
+  }
+  // Gun Rules: the lobby's host didn't allow this one (GunRules.js).
+  if (!gunOk(surv, id)) {
+    if (surv._switching) surv._closeWeaponPicker()
+    surv._message(t('gunRuleBlocked', { gun: surv.gunName(id, 'weaponRifle') }))
     return
   }
   if (surv._spawnPicking) closeSpawnMap()

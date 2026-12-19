@@ -34,6 +34,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen, closeScreen, screenOpen } from './CampScreen.js'
 import { showPill, hidePill } from './PlayPills.js'
+import { gunsLeft } from './GunRules.js'
 
 export const VOTE_EVERY = 5
 export const VOTE_S = 8
@@ -234,7 +235,8 @@ export class CampMayor {
   allows(w) {
     const only = this.fx().weapons
     if (!only) return true
-    if (only === 'melee') return !!w?.melee
+    // (A lobby whose host allows no blade: the law can't be kept - GunRules.js.)
+    if (only === 'melee') return !!w?.melee || !gunsLeft(this.s, (g) => g.melee)
     return false
   }
 
