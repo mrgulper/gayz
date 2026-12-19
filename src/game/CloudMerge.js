@@ -77,7 +77,7 @@ const ADDITIVE_KEYS = new Set([
 // Settings-like keys: a conflicting field goes to whichever device changed
 // more recently. Their arrays are ordered, fixed-meaning lists (hotbar
 // slots, nav order) where combining two versions would produce nonsense.
-const NEWEST_WINS_KEYS = new Set(['gayz-settings', 'gayz-keybinds'])
+const NEWEST_WINS_KEYS = new Set(['gayz-settings', 'gayz-keybinds', 'gayz-ring-filter'])
 
 // Records, timestamps and "already granted" counters take the higher value.
 // Matched on whole camelCase words (2026-10-23): the old substring test saw

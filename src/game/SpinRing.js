@@ -29,7 +29,10 @@ import * as RingSalvageLib from './RingSalvage.js'
 import * as RingSetsLib from './RingSets.js'
 import * as RingPresetsLib from './RingPresets.js'
 import * as RingBookLib from './RingBook.js'
+import * as RingPairsLib from './RingPairs.js'
+import * as LootFilterLib from './LootFilter.js'
 import { activeSets, withSet } from './RingSets.js'
+import { activePairs, slotPairs, withPairs, pairNameKey } from './RingPairs.js'
 import { RING_SLOTS, ringSlots, ICONS, parseKey, itemStats, makeItemMesh, rarityBand, rarityColor, rarityNameKey, loadLoadout } from './RingItems.js'
 
 export { RING_SLOTS }
@@ -96,6 +99,10 @@ export class SpinRing {
     const sets = activeSets(this.keys)
     const had = this.sets || null
     this.sets = sets
+    // Ring Pairs (RingPairs.js): two items side by side that help each other.
+    const bySlot = slotPairs(this.keys)
+    const hadPairs = this.pairs || []
+    this.pairs = activePairs(this.keys)
     this.keys.forEach((key, slot) => {
       const p = parseKey(key)
       if (!p) return
@@ -104,13 +111,17 @@ export class SpinRing {
       band.position.y = -0.2 * this.B
       mesh.add(band)
       this.group.add(mesh)
-      this.items.push({ key, id: p.id, rarity: p.rarity, def: sets.includes(p.id) ? withSet(itemStats(p.id, p.rarity)) : itemStats(p.id, p.rarity), slot, mesh, cd: 0, pop: 1, r: this.radius, flying: false, bitAt: new Map(), wx: 0, wy: 0, wz: 0 })
+      this.items.push({ key, id: p.id, rarity: p.rarity, def: withPairs(sets.includes(p.id) ? withSet(itemStats(p.id, p.rarity)) : itemStats(p.id, p.rarity), bySlot[slot]), slot, mesh, cd: 0, pop: 1, r: this.radius, flying: false, bitAt: new Map(), wx: 0, wy: 0, wz: 0 })
     })
     this._buildBar()
-    // A set that just came together: say so (not on the first ring).
+    // A set or pair that just came together: say so (not on the first ring).
     const fresh = had ? sets.filter((id) => !had.includes(id)) : []
-    if (fresh.length) {
-      this.s._message?.(t('ringSetOn', { name: fresh.map((id) => t(RingSetsLib.SETS[id].nameKey)).join(', ') }), 2.5)
+    const freshPairs = had ? this.pairs.filter((id) => !hadPairs.includes(id)) : []
+    if (fresh.length || freshPairs.length) {
+      const say = []
+      if (fresh.length) say.push(t('ringSetOn', { name: fresh.map((id) => t(RingSetsLib.SETS[id].nameKey)).join(', ') }))
+      if (freshPairs.length) say.push(t('ringPairOn', { name: freshPairs.map((id) => t(pairNameKey(id))).join(', ') }))
+      this.s._message?.(say.join(' '), 2.5)
       try { audioEngine.playUi?.('unbox') } catch { /* no audio */ }
     }
   }
@@ -389,6 +400,10 @@ export class SpinRing {
           slot.classList.add('ring-set')
           slot.title += ` · ${t('ringSetTag', { name: t(RingSetsLib.SETS[it.id].nameKey) })}`
         }
+        if (it.def.pairs) {
+          slot.classList.add('ring-pair')
+          slot.title += ` · ${t('ringPairTag', { name: it.def.pairs.map((id) => t(pairNameKey(id))).join(', ') })}`
+        }
         slot.setAttribute('aria-label', slot.title)
       } else slot.classList.add('ring-slot-empty')
       const cd = document.createElement('span')
@@ -449,3 +464,5 @@ SpinRing.salvage = RingSalvageLib
 SpinRing.sets = RingSetsLib
 SpinRing.presets = RingPresetsLib
 SpinRing.book = RingBookLib
+SpinRing.pairs = RingPairsLib
+SpinRing.filter = LootFilterLib

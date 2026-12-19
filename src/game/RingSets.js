@@ -35,11 +35,17 @@ export function activeSets(keys = []) {
 export function withSet(st) {
   const set = SETS[st.id]
   if (!set) return st
-  const out = { ...st, set: true }
-  for (const [f, m] of Object.entries(set.mult || {})) {
+  return { ...boosted(st, set), set: true }
+}
+
+// Numbers with a bonus ({ mult, add }) on them - also Ring Pairs' (RingPairs.js).
+const DECIMALS = ['bite', 'blast', 'slow', 'pull', 'reload']
+export function boosted(st, { mult = {}, add = {} }) {
+  const out = { ...st }
+  for (const [f, m] of Object.entries(mult)) {
     if (!out[f]) continue
-    out[f] = f === 'bite' || f === 'blast' || f === 'slow' || f === 'pull' ? +(out[f] * m).toFixed(2) : Math.round(out[f] * m)
+    out[f] = DECIMALS.includes(f) ? +(out[f] * m).toFixed(2) : Math.round(out[f] * m)
   }
-  for (const [f, a] of Object.entries(set.add || {})) if (out[f]) out[f] += a
+  for (const [f, a] of Object.entries(add)) if (out[f]) out[f] += a
   return out
 }
