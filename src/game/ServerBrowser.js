@@ -329,7 +329,7 @@ async function joinServer(game, serverId, drop = null, password = '') {
   } catch (err) {
     if (err?.code === 'banned') game._showHomepageToast(banMessage() || t('serverBannedToast'))
     else if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
-    else game._showHomepageToast(t(err?.code === 'full' ? 'serverFullToast' : err?.code === 'gone' ? 'serverGoneToast' : err?.code === 'locked' ? 'serverLockedToast' : err?.code === 'password' ? 'lobbyWrongPassword' : 'serverJoinFailed'))
+    else game._showHomepageToast(t(err?.code === 'full' ? 'serverFullToast' : err?.code === 'gone' ? 'serverGoneToast' : err?.code === 'locked' ? 'serverLockedToast' : err?.code === 'kicked' ? 'kickYouToast' : err?.code === 'password' ? 'lobbyWrongPassword' : 'serverJoinFailed'))
     refreshServerList(game)
   } finally {
     setBusy(game, false)

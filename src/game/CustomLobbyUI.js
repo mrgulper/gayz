@@ -12,7 +12,7 @@ import { _escapeHtml } from './Game.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { lobbyCode, readLobbyCode, copyText } from './ShareCodes.js'
 import { renderSavedLobbies, savedLobbyClick, savedLobbyRename } from './SavedLobbyRules.js'
-import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_LIVES_MODES, LOBBY_ZOMBIES, ZOMBIE_PRESETS, zombiePresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
+import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_LIVES_MODES, LOBBY_SKY_MODES, LOBBY_WEATHERS, LOBBY_ZOMBIES, ZOMBIE_PRESETS, zombiePresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
 
 // A server mode -> the game mode it plays (BuildSurvival.start does the same).
 const PARTY_BY_SERVER = Object.fromEntries(Object.entries(PARTY_SERVER_MODES).map(([k, v]) => [v, k]))
@@ -30,6 +30,7 @@ export function pickText(k, v) {
   if (k === 'boss') return v ? t('lobbyBossEvery', { n: v }) : t('lobbyBossDefault')
   if (k === 'hp') return String(v)
   if (k === 'lives') return v ? String(v) : t('livesNoLimit')
+  if (k === 'hour') return { '-1': t('lobbySkyNormal'), 12: t('buildTime_day'), 18: t('buildTime_sunset'), 0: t('buildTime_night') }[v] || `${v}:00`
   if (k === 'cup') return v ? t('cupRounds', { n: v }) : t('cupOff')
   return `${v}x`
 }
@@ -40,6 +41,7 @@ export function ruleChip([k, v]) {
   if (k === 'ff') return t('lobbyFfChip')
   if (k === 'guns') return gunChip(v)
   if (k === 'zk') return zombieChip(v)
+  if (k === 'wx') return `${t('lobbySkyWeather')}: ${t(`buildWeather_${v}`)}`
   if (k === 'cap') return t('lobbyCapChip')
   if (k === 'raffle') return t('lobbyRaffleChip')
   if (k === 'wait') return t('waitTitle')
@@ -85,6 +87,14 @@ function zombiesHtml(zk, custom) {
     ${preset === 'all' ? '' : `<p class="lobby-note">${_escapeHtml(t('zombieRuleNote'))}</p>`}`
 }
 
+// Lobby Sky: the hour it's held at, and one weather (every kind is listed).
+function skyHtml(r) {
+  const opts = ['', ...LOBBY_WEATHERS].map((w) => `<option value="${w}"${w === r.wx ? ' selected' : ''}>${_escapeHtml(w ? t(`buildWeather_${w}`) : t('lobbySkyNormal'))}</option>`).join('')
+  return `<h4 class="lobby-sub">${_escapeHtml(t('lobbySkyHeading'))}</h4>${pickerHtml('hour', r.hour)}
+    <label class="lobby-field"><span>${_escapeHtml(t('lobbySkyWeather'))}</span><select class="nickname-input lobby-select" id="lobby-weather">${opts}</select></label>
+    <p class="lobby-note">${_escapeHtml(t('lobbySkyNote'))}</p>`
+}
+
 function pickerHtml(k, value) {
   const p = LOBBY_PICKS[k]
   const custom = !p.choices.includes(value)
@@ -93,7 +103,7 @@ function pickerHtml(k, value) {
     <span>${_escapeHtml(t(`lobbyRule_${k}`))}</span>
     <span class="lobby-pick">
       <select class="nickname-input lobby-select" data-pick="${k}">${opts}<option value="custom"${custom ? ' selected' : ''}>${_escapeHtml(t('lobbyCustomChoice'))}</option></select>
-      <input type="number" class="nickname-input lobby-number" data-pick-num="${k}" min="${p.min}" max="${p.max}" step="${p.step}" value="${value}" aria-label="${_escapeHtml(t(`lobbyRule_${k}`))}"${custom ? '' : ' hidden'} />
+      <input type="number" class="nickname-input lobby-number" data-pick-num="${k}" min="${p.low ?? p.min}" max="${p.max}" step="${p.step}" value="${value}" aria-label="${_escapeHtml(t(`lobbyRule_${k}`))}"${custom ? '' : ' hidden'} />
     </span>
   </label>`
 }
@@ -163,6 +173,7 @@ export function renderLobbyForm(game) {
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-raffle"${r.raffle ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyRaffle'))}</span></label>
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-wait"${r.wait ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyWait'))}</span></label>
     ${LOBBY_CUP_MODES.includes(mode) ? `${pickerHtml('cup', r.cup)}<div class="lobby-cup-modes" id="lobby-cup-modes" data-n="${r.cup}">${cupModesHtml(r)}</div>` : ''}
+    ${LOBBY_SKY_MODES.includes(mode) ? skyHtml(r) : ''}
     ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${zombiesHtml(r.zk, game._lobbyDraft?.zombiesCustom)}${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
     <h4 class="lobby-sub">${_escapeHtml(t('lobbyPlayersHeading'))}</h4>
     ${LOBBY_LIVES_MODES.includes(mode) ? `${pickerHtml('lives', r.lives)}<p class="lobby-note">${_escapeHtml(t('livesNote'))}</p>` : ''}
@@ -205,6 +216,7 @@ export function readLobbyForm() {
   rules.cap = LOBBY_TEAM_MODES.includes(mode) && !!document.getElementById('lobby-cap')?.checked
   rules.raffle = !!document.getElementById('lobby-raffle')?.checked
   rules.wait = !!document.getElementById('lobby-wait')?.checked
+  rules.wx = val('lobby-weather')
   rules.cupm = [...document.querySelectorAll('[data-cup-mode]')].map((s) => s.value).join()
   // Custom starts from the weapons ticked last (or the choice before it).
   const guns = document.getElementById('lobby-guns')
@@ -234,6 +246,9 @@ export function bindLobbyForm(game, create) {
       const num = form.querySelector(`[data-pick-num="${sel.dataset.pick}"]`)
       if (num) {
         num.hidden = sel.value !== 'custom'
+        // (Normal has no number of its own to start from.)
+        const pick = LOBBY_PICKS[sel.dataset.pick]
+        if (!num.hidden && pick.low !== undefined && Number(num.value) < pick.low) num.value = String(pick.start)
         if (!num.hidden) num.focus()
       }
     }

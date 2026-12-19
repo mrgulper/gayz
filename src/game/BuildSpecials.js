@@ -745,6 +745,11 @@ export class BuildSpecials {
     if (fx.kind === 'weather' || fx.kind === 'daynight') {
       const sky = this.bm.sky
       if (!sky) return false
+      // A custom lobby's held sky stays (BuildSky.lobbySky).
+      if (fx.kind === 'weather' ? sky._lobbySky?.wx : sky._lobbySky && sky._lobbySky.hour !== null) {
+        this._msg(t('lobbySkyHeld'))
+        return true
+      }
       // Put back as it was when the try ends (not saved as your pick).
       if (!this._skyWas) this._skyWas = { time: sky.time, weather: sky.weather }
       if (fx.kind === 'weather') {

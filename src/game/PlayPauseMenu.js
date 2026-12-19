@@ -29,6 +29,7 @@
 //                    the buttons make way for a drawing pad, a row of
 //                    paints (the first is the eraser), Clear and Done.
 //                    Done (or closing the pause screen) keeps it.
+//   Kick a Player  - a custom lobby's host only (HostKick.js, 2026-12-19)
 //   Handicaps      - a custom lobby's host only: each player's strength
 //                    (Handicaps.js, 2026-12-19); the buttons make way for
 //                    a row per player and Done.
@@ -46,6 +47,7 @@ import { SPRAY_SIZE, SPRAY_COLORS, loadSpray, saveSpray, sprayCanvas } from './S
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { clipsSupported, CLIP_LENGTHS, CLIP_LEN_MIN, CLIP_LEN_MAX, CLIP_SPEEDS, CLIP_SPEED_MIN, CLIP_SPEED_MAX, CAM_LIMITS, cleanClipOptions } from './ClipMaker.js'
 import { REPLAY_ANGLES } from './DeathReplay.js'
+import { canKick, renderKick } from './HostKick.js'
 import { canSetHandicaps, renderHandicaps } from './Handicaps.js'
 
 export class PlayPauseMenu {
@@ -68,6 +70,8 @@ export class PlayPauseMenu {
       bm.survival?.ringEditor?.open()
     })
     on('play-pause-hc-btn', () => this.openHandicaps())
+    on('play-pause-kick-btn', () => this.openKick())
+    on('play-kick-done', () => this.closeKick())
     on('play-hc-done', () => this.closeHandicaps())
     // More / Back: the rest of the buttons (2026-11-27 playtest).
     on('play-pause-more-btn', () => this.showMore(true))
@@ -110,6 +114,7 @@ export class PlayPauseMenu {
     if (!on && this._spray) this.closeSpray()
     if (!on && this._clipOpts) this.closeClipOptions()
     this.closeHandicaps()
+    this.closeKick()
     this.el.style.display = on ? 'flex' : 'none'
     // Every pause starts on the short list.
     if (on) this.showMore(false)
@@ -140,10 +145,15 @@ export class PlayPauseMenu {
     if (ringBtn) ringBtn.style.display = s?.ring ? '' : 'none'
     const hcBtn = document.getElementById('play-pause-hc-btn')
     if (hcBtn) hcBtn.style.display = canSetHandicaps(s) ? '' : 'none'
+    const kickBtn = document.getElementById('play-pause-kick-btn')
+    if (kickBtn) kickBtn.style.display = canKick(s) ? '' : 'none'
     const set = (id, text) => {
       const el = document.getElementById(id)
       if (el) el.textContent = text
     }
+    set('play-pause-kick-label', t('kickTitle'))
+    set('play-kick-hint', t('kickHint'))
+    set('play-kick-done', t('sprayDone'))
     set('play-pause-hc-label', t('handicapTitle'))
     set('play-hc-hint', t('handicapHint'))
     set('play-hc-done', t('sprayDone'))
@@ -210,6 +220,30 @@ export class PlayPauseMenu {
     clearInterval(this._hcTimer)
     // A number still being typed counts.
     document.activeElement?.closest?.('#play-hc') && document.activeElement.blur()
+    box.hidden = true
+    document.getElementById('play-pause-buttons')?.removeAttribute('hidden')
+    this._refresh()
+  }
+
+  // --- Kick a Player (HostKick.js) ---
+
+  openKick() {
+    const s = this.bm.survival
+    const box = document.getElementById('play-kick')
+    if (!box || !canKick(s)) return
+    document.getElementById('play-pause-buttons')?.setAttribute('hidden', '')
+    document.getElementById('play-invite')?.setAttribute('hidden', '')
+    box.hidden = false
+    const rows = document.getElementById('play-kick-rows')
+    renderKick(s, rows, true)
+    clearInterval(this._kickTimer)
+    this._kickTimer = setInterval(() => (canKick(s) ? renderKick(s, rows) : this.closeKick()), 300)
+  }
+
+  closeKick() {
+    const box = document.getElementById('play-kick')
+    if (!box || box.hidden) return
+    clearInterval(this._kickTimer)
     box.hidden = true
     document.getElementById('play-pause-buttons')?.removeAttribute('hidden')
     this._refresh()

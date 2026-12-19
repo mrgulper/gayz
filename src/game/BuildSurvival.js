@@ -680,6 +680,8 @@ export class BuildSurvival {
     this._drops.clear()
     // Day and night, and the weather, in games from the homepage.
     if (fromMenu) bm.sky?.forGame(true)
+    // Lobby Sky: the host's time of day and weather (BuildSky.lobbySky).
+    if (fromMenu && this.net) bm.sky?.lobbySky(this.lobbyRules, this.net.mode)
     this._nextShotAt = 0
     if (!this._fx) this._fx = new PlayFx(bm.scene, this.B)
     // Screamers, lurkers and slime puddles (ZombieTricks.js).

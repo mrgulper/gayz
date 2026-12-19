@@ -134,6 +134,13 @@ export class PlayNet {
     this.readyOf = {}
     this.goAsked = false
     this.hostId = info.host || ''
+    // Host Kick (HostKick.js): who I may let back in ([{ id, n }], null = I
+    // can't kick here), what to ask for next, and whose button was pressed once.
+    this.kicked = null
+    this._kick = []
+    this._unkick = []
+    this._kickedByMe = new Set()
+    this.kickArm = null
     // Lives Rule (LivesRule.js): lives I've used this round, which round it
     // is, is everyone out, and did I (the host) just press Play Again.
     this.livesUsed = Math.max(0, Number(info.lu) || 0)
@@ -360,6 +367,10 @@ export class PlayNet {
       if (!this.started) body.rdy = this.ready
       if (this.isHost && this.goAsked) body.go = true
     }
+    const kick = this._kick.splice(0)
+    const unkick = this._unkick.splice(0)
+    if (kick.length) body.kick = kick
+    if (unkick.length) body.unkick = unkick
     if (this.rules?.lives) {
       body.lu = { r: this.livesRound, n: this.livesUsed }
       if (this.isHost && this.livesAgain) body.lr = true
@@ -447,10 +458,14 @@ export class PlayNet {
       for (const pid of want) this._skinAsked.delete(pid)
       this._edits.unshift(...edits)
       if (hc) this.hcDirty = true
+      this._kick.unshift(...kick)
+      this._unkick.unshift(...unkick)
       this._oc.unshift(...oc)
       this._pvp.unshift(...pvp)
       // Closed by the owner (OwnerPowers.js): back to the homepage.
       if (err?.code === 'closed') return this._lost('serverClosedToast')
+      // The lobby's host removed me (HostKick.js).
+      if (err?.code === 'kicked') return this._lost('kickYouToast')
       if (err?.code === 'gone' || err?.code === 'not-in-server') await this._rejoin().catch((e) => (e?.code === 'banned' ? this._lost('serverBannedToast') : this._giveUpIfLong()))
       else this._giveUpIfLong()
     } finally {
@@ -477,6 +492,7 @@ export class PlayNet {
       s._onHostChange(this.isHost)
     }
     this.hostId = res.host || ''
+    this.kicked = Array.isArray(res.kicked) ? res.kicked : null
     if (this.rules?.wait) {
       if (res.go) this.started = true
       if (res.go || !this.isHost) this.goAsked = false
@@ -574,7 +590,7 @@ export class PlayNet {
     }
     for (const [pid, p] of this.players) {
       if (seen.has(pid)) continue
-      addChatSystemLine(this.game, t('serverPlayerLeft', { name: p.nick || 'Survivor' }))
+      addChatSystemLine(this.game, t(this._kickedByMe.delete(pid) ? 'kickDone' : 'serverPlayerLeft', { name: p.nick || 'Survivor' }))
       this._removePlayer(pid)
       explored.forgetOther(pid)
     }
@@ -677,6 +693,7 @@ export class PlayNet {
       if (err?.code === 'full') return this._lost('serverFullToast')
       // Kicked or banned from the Console (api/_lib/admin.js).
       if (err?.code === 'banned') return this._lost('serverBannedToast')
+      if (err?.code === 'kicked') return this._lost('kickYouToast')
       // Online servers switched off, or maintenance (Console).
       if (err?.code === 'switched-off') return this._lost('liveOnlineClosed')
       if (err?.code !== 'gone') throw err
@@ -739,7 +756,7 @@ export class PlayNet {
     if (p.own) group.add(ownerTag(shown, B), ownerCrown(B))
     else group.add(tag)
     this.survival.bm.scene.add(group)
-    const player = { pid, nick: p.nick, group, tag, nst, body: null, x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, walk: 0, seen: false, dead: false }
+    const player = { pid, nick: p.nick, own: !!p.own, group, tag, nst, body: null, x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, walk: 0, seen: false, dead: false }
     this.players.set(pid, player)
     return player
   }
