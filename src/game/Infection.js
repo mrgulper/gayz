@@ -211,12 +211,7 @@ export class Infection {
     }
     while (this.bots.size < want) {
       const me = this.s.bodyPos()
-      const a = Math.random() * Math.PI * 2
-      const r = 6 + Math.random() * 8
-      const x = me.x + Math.cos(a) * r
-      const z = me.z + Math.sin(a) * r
-      const y = this.s._groundUnder(x, me.y + 12, z)
-      this._addBot(`b${++this._botN}`, { x, y, z, n: this._botN })
+      this._addBot(`b${++this._botN}`, { ...this.s._botSpot(me, 6, 14), n: this._botN })
     }
   }
 
@@ -303,6 +298,11 @@ export class Infection {
         blocked = true
         // One block up and room above: jump it.
         if (onGround && !s._solid(cx, fy + 1, cz) && !s._solid(cx, fy + 2, cz)) b.vy = JUMP
+        continue
+      }
+      // Never off the map's edge.
+      if (!s._hasFloor(nx, b.y + 0.05, nz)) {
+        b.turnIn = 0
         continue
       }
       b.x = nx

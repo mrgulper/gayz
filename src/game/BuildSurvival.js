@@ -2137,6 +2137,30 @@ export class BuildSurvival {
     return y
   }
 
+  // Is there any floor below? (Past the map's edge there's none, and
+  // _groundUnder just gives y back: a bot out there floated up and up.)
+  _hasFloor(x, y, z) {
+    const cx = Math.floor(x)
+    const cz = Math.floor(z)
+    for (let cy = Math.floor(y + 0.01); cy > y - 64; cy--) {
+      const top = this.bm._cellSolidTop(cx, cy, cz)
+      if (top > 0 && cy + top <= y + 0.01) return true
+    }
+    return false
+  }
+
+  // A spot for a bot near (me), min to max blocks off, always over a floor.
+  _botSpot(me, min, max) {
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = min + Math.random() * (max - min)
+      const x = me.x + Math.cos(a) * r
+      const z = me.z + Math.sin(a) * r
+      if (this._hasFloor(x, me.y + 12, z)) return { x, y: this._groundUnder(x, me.y + 12, z), z }
+    }
+    return { x: me.x, y: me.y, z: me.z }
+  }
+
   _dropCorpse(c) { return SurvivalCorpses._dropCorpse(this, c) }
 
   _clearCorpses() { return SurvivalCorpses._clearCorpses(this) }

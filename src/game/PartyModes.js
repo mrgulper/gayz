@@ -1375,11 +1375,7 @@ export class PartyMode {
     while (this.bots.size > want) this._removeBot([...this.bots.keys()].pop())
     while (this.bots.size < want) {
       const me = this.s.bodyPos()
-      const a = Math.random() * Math.PI * 2
-      const r = 4 + Math.random() * 6
-      const x = me.x + Math.cos(a) * r
-      const z = me.z + Math.sin(a) * r
-      this._addBot(`b${++this._botN}`, { x, y: this.s._groundUnder(x, me.y + 12, z), z, n: this._botN })
+      this._addBot(`b${++this._botN}`, { ...this.s._botSpot(me, 4, 10), n: this._botN })
     }
   }
 
@@ -1552,6 +1548,11 @@ export class PartyMode {
       if (s._solid(cx, fy, cz) || s._solid(cx, fy + 1, cz)) {
         if ((onGround || swim) && !s._solid(cx, fy + 1, cz) && !s._solid(cx, fy + 2, cz)) b.vy = Math.max(b.vy, JUMP)
         else b.turnIn = 0
+        continue
+      }
+      // Never off the map's edge.
+      if (!this.ext && !s._hasFloor(nx, b.y + 0.05, nz)) {
+        b.turnIn = 0
         continue
       }
       b.x = nx
