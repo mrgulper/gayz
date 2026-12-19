@@ -32,20 +32,16 @@
 // you stop trying the map and are never saved.
 import { godHoldsMe, godThrowsMe } from './GodHand.js'
 import { lawMult } from './ServerLaws.js'
-import { myGunSkin, paintGun } from './GunSkins.js'
+import { myGunSkin } from './GunSkins.js'
 import * as THREE from 'three'
-import { handFov } from './GraphicsSettings.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { wearCosmetics, myWorn } from './Cosmetics.js'
 import { poseEmote, poseSit, sitDrop, endEmote, walkLegs } from './Emotes.js'
-import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL, clayBoxGeometry, CLAY_BODY_R } from './MenuAvatar3D.js'
+import { buildTexturedCharacter, clayBoxGeometry, CLAY_BODY_R } from './MenuAvatar3D.js'
 import { audioEngine } from './Audio.js'
-import { addGunLights, cloneViewmodel } from './Viewmodels.js'
 import { heldAction, FIXED_KEYS } from './Keybinds.js'
 import { aimSensScale, padRumble } from './ControlSettings.js'
-import { WORLD_LIMIT, sampleLand, biomeName, inCity, isEarthWorld, isFlatWorld } from './OpenWorld.js'
-import { EarthGlobe } from './EarthGlobe.js'
-import { explored, countryAtBlock, pctText, revealFor, packKeys, unpackKeys } from './ExploredMap.js'
+import { WORLD_LIMIT, isEarthWorld, isFlatWorld } from './OpenWorld.js'
+import { explored, revealFor, packKeys, unpackKeys } from './ExploredMap.js'
 import { passport } from './Passport.js'
 import { historyAtlas } from './HistoryAtlas.js'
 import { whereAmI } from './WhereAmI.js'
@@ -55,34 +51,30 @@ import { helloCollector } from './HelloCollector.js'
 import { townsfolk } from './Townsfolk.js'
 import { souvenirShop } from './SouvenirShop.js'
 import { journal } from './TravelJournal.js'
-import { travelButton, travelInfo, flyTo } from './FastTravel.js'
-import { CYCLE_SECONDS } from './BuildSky.js'
+import { travelInfo, flyTo } from './FastTravel.js'
 import { EARTH_DEG } from './EarthGrid.js'
-import { placeNameAt } from './EarthPlaces.js'
-import { featureAt } from './EarthFeatures.js'
-import { earthRiverNear } from './EarthTerrain.js'
-import { t } from './i18n.js'
 import { holdOffhand, holdWeapon, poseArms } from './HeldWeapon.js'
 import { GunFx } from './GunFx.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { BOTTOM } from './Underground.js'
-import { SkyMap } from './SkyMap.js'
 import { KART_EYE } from './GoKart.js'
 import { tickAmbientCues, resetAmbientCues } from './AmbientCues.js'
-import { HeldFood, isHeldFood } from './HeldFood.js'
 import { QUICKSAND, WALK as SAND_WALK, sandVel, smother } from './Quicksand.js'
+import * as TryArms from './TryArms.js'
+import * as TryDigging from './TryDigging.js'
+import * as TryMap from './TryMap.js'
 
 const HALF_WIDTH = 0.3
 // How bright the gun in your hands is lit, against its picture's light
 // (Viewmodels.addGunLights).
-const HAND_LIGHT = 0.85
+export const HAND_LIGHT = 0.85
 // Cells across the minimap out in Map 1's open world, per size (like
 // florr.io, 2026-10-16): the corner map shows just the part around you,
 // one M press pops up a much wider view, the next one is the big map in
 // the middle you can drag and zoom (MAP_WORLD_SPAN times its zoom).
-const MAP_WORLD_SPAN = 160
-const MAP_SPAN_FOR = { normal: 96, big: 640 }
+export const MAP_WORLD_SPAN = 160
+export const MAP_SPAN_FOR = { normal: 96, big: 640 }
 // Camera views (the camera key, P - like bloxd.io): first person, third
 // person from behind, third person from the front. The camera sits up to
 // VIEW_DIST blocks away, nearer when a wall is in the way.
@@ -101,43 +93,43 @@ const EMOTE_CAM_PITCH = 0.25
 const smoothStep = (k) => k * k * (3 - 2 * k)
 // Milliseconds per minimap draw spent on detailed open-world tiles (twice
 // that on the big map).
-const MAP_TILE_BUDGET_MS = 3
+export const MAP_TILE_BUDGET_MS = 3
 // ...and while the big map is being dragged or zoomed, so it never lags
 // (2026-10-19, Gaymi: "when moving the map a direction it will lag") - the
 // quick stand-in tiles fill the gaps until it stops.
-const MAP_MOVING_BUDGET_MS = 1
+export const MAP_MOVING_BUDGET_MS = 1
 // Villages/castles are only planned for the map when it shows this few
 // cells across or fewer (further out they're too small to see).
-const MAP_PLAN_MAX_SPAN = 2000
+export const MAP_PLAN_MAX_SPAN = 2000
 // The big map zooms in and out with no real limit (2026-10-19, Gaymi:
 // "no zoom limit you can zoom big in and out"); MAP_ZOOM_SAFE only keeps
 // the numbers from breaking (0.0001x to a million times).
-const MAP_ZOOM_SAFE = [1e-4, 1e6]
+export const MAP_ZOOM_SAFE = [1e-4, 1e6]
 // Time per draw for the quick stand-in tiles; past it a tile is one flat
 // colour until the next draw.
-const MAP_COARSE_BUDGET_MS = 3
+export const MAP_COARSE_BUDGET_MS = 3
 // The World Map mode's big map stays the block map at every zoom
 // (2026-10-24, Gaymi: "it goes from regular to map mode dont make it go to
 // map mode") - no flat atlas. Zoomed out past GLOBE_FROM blocks across it
 // turns into a globe (EarthGlobe.js; 2026-10-24, "when keep going too much
 // make it go to the circle world map"); zoom stops at GLOBE_MOST (200
 // degrees, the whole globe).
-const GLOBE_FROM = 70 * EARTH_DEG
+export const GLOBE_FROM = 70 * EARTH_DEG
 // Zooming out from here to GLOBE_FROM the globe fades in over the block
 // map and the block map fades away (2026-11-09, Gaymi: "the smooth world
 // map fade-in"), instead of one swapping for the other.
-const GLOBE_FADE_FROM = 48 * EARTH_DEG
-const GLOBE_MOST = 200 * EARTH_DEG
+export const GLOBE_FADE_FROM = 48 * EARTH_DEG
+export const GLOBE_MOST = 200 * EARTH_DEG
 // One wheel step zooms by at most this much (2026-10-24, "when scrolling
 // goes out and in slower") - smaller trackpad steps zoom less.
-const MAP_WHEEL_MAX = 1.1
-const MAP_WHEEL_RATE = 0.001
+export const MAP_WHEEL_MAX = 1.1
+export const MAP_WHEEL_RATE = 0.001
 // Big real places (EarthFeatures.js): the title stays this long, and the
 // same place doesn't title again within FEATURE_AGAIN_MS.
-const PLACE_TITLE_MS = 4000
+export const PLACE_TITLE_MS = 4000
 // A queued title waits this long after the last one starts fading.
-const PLACE_TITLE_GAP_MS = 1000
-const FEATURE_AGAIN_MS = 60000
+export const PLACE_TITLE_GAP_MS = 1000
+export const FEATURE_AGAIN_MS = 60000
 const HEIGHT = 1.8
 const EYE = 1.62
 const CROUCH_HEIGHT = 1.5
@@ -156,7 +148,7 @@ const BHOP_MULT = [1, 1.15, 1.225, 1.3]
 const GROUND_GRIP = 20
 const STOP_GRIP = 30
 const AIR_GRIP = 11 // ...and in the air (bloxd steers well mid-jump)
-const GRAVITY = 30
+export const GRAVITY = 30
 const JUMP = 8.8 // ~1.3 blocks high
 // Swimming: Space rises this fast, letting go sinks no faster than
 // SWIM_SINK, and pushing against a wall with your chest (SWIM_CHEST above
@@ -195,7 +187,7 @@ const LAND_DIP_EASE = 9
 // near edge of the view into a big flat yellow-green wedge at the bottom
 // of the screen. Now you see forearms coming up from below, with a fist
 // and a sleeve cuff (buildArms).
-const ARM_SHOULDERS = {
+export const ARM_SHOULDERS = {
   armR: [0.12, -0.42, 0.16],
   armL: [-0.4, -0.46, 0.1],
 }
@@ -204,39 +196,39 @@ const ARM_PX = 0.03
 // from the bottom of the screen to hold the selected block between them,
 // a little right of the middle (camera space). The hands sit right on the
 // block's sides (2026-10-03: "looks like not even touching").
-const HAND_BLOCK_POS = [0.12, -0.16, -0.64]
-const HAND_BLOCK_SIZE = 0.18
-const HAND_ARM = [
+export const HAND_BLOCK_POS = [0.12, -0.16, -0.64]
+export const HAND_BLOCK_SIZE = 0.18
+export const HAND_ARM = [
   { limb: 'armR', shoulder: [0.42, -0.72, -0.34], hand: [0.21, -0.2, -0.64] },
   { limb: 'armL', shoulder: [-0.18, -0.72, -0.34], hand: [0.03, -0.2, -0.64] },
 ]
-const SWING_TIME = 0.25 // seconds
+export const SWING_TIME = 0.25 // seconds
 // Map sizes M cycles through (Try Map's own minimap, top-right square):
 // normal, big, big in the middle of the screen (as big as the 2nd size).
 // The map held in both hands was taken out again (2026-10-19, Gaymi).
-const MAP_SIZES = ['normal', 'big', 'center']
+export const MAP_SIZES = ['normal', 'big', 'center']
 const NEAR = 0.012 // camera near plane while trying (world units; a block is 0.35)
 // Glass shards flying out of a broken window.
-const SHARDS_PER_WINDOW = 14
-const SHARD_LIFE = 1.4
+export const SHARDS_PER_WINDOW = 14
+export const SHARD_LIFE = 1.4
 // Every window cracks and breaks its own way (2026-10-12, "make more looks
 // for when the glass breaks"): one of CRACK_LOOKS crack pictures, and one
 // of these ways of falling apart. count is times SHARDS_PER_WINDOW; out/up
 // are the push away from you and upward, spread the random scatter, sizes
 // how big the pieces are, spin how fast they tumble.
-const CRACK_LOOKS = 5
+export const CRACK_LOOKS = 5
 // Breaking a block cracks it a different way each time (2026-10-18, Gaymi:
 // "making when breaking a block not always the same way to break like
 // windows ... the look when breaking should look different each time"):
 // one of DIG_LOOKS crack patterns, turned a random way, growing over
 // DIG_STAGES steps as it gets closer to breaking, then one of BREAK_LOOKS
 // ways of bursting apart.
-const DIG_LOOKS = 10
-const DIG_STAGES = 6
+export const DIG_LOOKS = 10
+export const DIG_STAGES = 6
 // Breaking blocks while playing (_updateDigging): how near (blocks) a block
 // has to be.
 export const DIG_REACH = 5
-const BREAK_LOOKS = [
+export const BREAK_LOOKS = [
   { name: 'burst', count: 1, out: 2, up: 2.5, spread: 2.5, sizes: [1, 1.3], spin: 12 },
   { name: 'collapse', count: 1.2, out: 0.5, up: 0.4, spread: 1, sizes: [0.9, 1.4], spin: 6 },
   { name: 'blast', count: 1.8, out: 3.6, up: 2, spread: 4, sizes: [0.5, 0.8], spin: 18 },
@@ -247,7 +239,7 @@ const GUN_OFFSET = new THREE.Vector3(0.26, -0.22, -0.5)
 // Dual Pistols (DualPistols.js): the second gun sits this far left of the
 // first (in the first gun's space), mirrored across the middle of the
 // screen; KICK2 is how far its own kick pushes it back.
-const DUAL_GAP = -GUN_OFFSET.x * 2
+export const DUAL_GAP = -GUN_OFFSET.x * 2
 const KICK2 = 0.06
 // Aiming down the sights (held right-click, 2026-10-10): the gun comes in
 // to the middle of the screen and the view zooms in by AIM_ZOOM degrees.
@@ -258,21 +250,21 @@ const KICK2 = 0.06
 // the angle below it). A fixed spot put every gun's back almost on the
 // camera, so it stretched from the bottom of the screen up to the crosshair.
 const AIM_OFFSET = new THREE.Vector3(0, -0.06, -0.45)
-const AIM_BACK = 0.22
-const AIM_BACK_PER_LEN = -0.3
-const AIM_DROP = 0.012
+export const AIM_BACK = 0.22
+export const AIM_BACK_PER_LEN = -0.3
+export const AIM_DROP = 0.012
 // ...and then the whole gun a little higher, so the crosshair sits inside
 // the sights / scope instead of on their top edge (2026-10-10, "move them a
 // bit higher to fully have the gun aim").
-const AIM_SIGHT_RISE = 0.02
+export const AIM_SIGHT_RISE = 0.02
 // Guns with no sights to look down - the Minigun's big back housing filled
 // the screen held up to the eye - are held this far out instead.
-const AIM_BACK_FOR = { minigun: 0.28 }
+export const AIM_BACK_FOR = { minigun: 0.28 }
 // Guns held a little lower when aiming (the M1911 sat a bit high,
 // 2026-10-13).
-const AIM_LOWER_FOR = { pistol: 0.01 }
+export const AIM_LOWER_FOR = { pistol: 0.01 }
 // The top share of a gun's height whose middle the crosshair lines up with.
-const TOP_BAND = 0.18
+export const TOP_BAND = 0.18
 const AIM_ZOOM = 22
 // Held V while playing (2026-10-17, Gaymi: "make it zoom inn further"): the
 // view narrows to this many degrees - deeper than the editor's ZOOM_FOV.
@@ -366,495 +358,49 @@ export class BuildTryMode {
     this._baseNear = null
   }
 
-  // --- Minimap (top-right square; M makes it big, then big in the middle) ---
-  _ensureMapEl() {
-    if (this._mapEl) return
-    this._mapEl = document.createElement('div')
-    this._mapEl.id = 'build-try-map'
-    this._mapEl.style.display = 'none'
-    this._mapCanvas = document.createElement('canvas')
-    this._mapEl.appendChild(this._mapCanvas)
-    this._mapHintEl = document.createElement('div')
-    this._mapHintEl.id = 'build-try-map-hint'
-    this._mapEl.appendChild(this._mapHintEl)
-    // Phones have no M key (2026-10-23): tapping the corner map makes it
-    // bigger, and the middle one has a close button.
-    this._mapCloseEl = document.createElement('button')
-    this._mapCloseEl.id = 'build-try-map-close'
-    this._mapCloseEl.type = 'button'
-    this._mapCloseEl.textContent = '✕'
-    this._mapCloseEl.addEventListener('click', (e) => {
-      e.stopPropagation()
-      if (this._mapInteractive()) this.cycleMap()
-    })
-    this._mapEl.appendChild(this._mapCloseEl)
-    this._mapEl.addEventListener('click', () => {
-      if (this.active && !this._mapInteractive() && document.body.classList.contains('touch-play-on')) this.cycleMap()
-    })
-    document.body.appendChild(this._mapEl)
-    window.addEventListener('resize', () => { if (this._mapEl.style.display !== 'none') this._applyMapMode() })
-    // The big map in the middle can be moved around (2026-10-12, Gaymi:
-    // "make it moveable so you can see further"): drag to look around,
-    // scroll to zoom out and in, double-click to come back to you.
-    // Two fingers pinch to zoom on a phone.
-    let drag = null
-    const fingers = new Map()
-    let pinch = 0
-    const spread = () => {
-      const [a, b] = [...fingers.values()]
-      return Math.hypot(a.x - b.x, a.y - b.y)
-    }
-    // A tap that didn't drag drops a map pin (MapPins.js) - a moment
-    // later, so a double-click still only brings the map back to you.
-    let press = null
-    let pinTimer = 0
-    this._mapCanvas.addEventListener('pointerdown', (e) => {
-      if (!this._mapInteractive()) return
-      this._closeGlobeTravel()
-      press = fingers.size ? null : { x: e.clientX, y: e.clientY, t: performance.now() }
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (fingers.size === 2) pinch = spread()
-      drag = { x: e.clientX, y: e.clientY }
-      this._mapCanvas.setPointerCapture?.(e.pointerId)
-      this._mapEl.classList.add('dragging')
-    })
-    this._mapCanvas.addEventListener('pointermove', (e) => {
-      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, { x: e.clientX, y: e.clientY })
-      if (fingers.size >= 2) {
-        const d = spread()
-        if (pinch > 0 && d > 0) this.zoomMap(pinch / d)
-        pinch = d
-        return
-      }
-      if (!drag) return
-      const cellsPerPx = this._mapSpan() / this._mapCanvas.clientWidth
-      this._mapPan.x -= (e.clientX - drag.x) * cellsPerPx
-      this._mapPan.z -= (e.clientY - drag.y) * cellsPerPx
-      this._clampMapPan()
-      drag = { x: e.clientX, y: e.clientY }
-      this._mapDrawAt = 0
-    })
-    const endDrag = (e) => {
-      if (press && e.type === 'pointerup' && fingers.size === 1 && Math.hypot(e.clientX - press.x, e.clientY - press.y) < 6 && performance.now() - press.t < 500) {
-        const at = { x: e.clientX, y: e.clientY }
-        clearTimeout(pinTimer)
-        pinTimer = setTimeout(() => this._tapMapPin(at), 260)
-      }
-      press = null
-      fingers.delete(e.pointerId)
-      pinch = 0
-      const left = [...fingers.values()][0]
-      drag = left ? { x: left.x, y: left.y } : null
-      if (!drag) this._mapEl.classList.remove('dragging')
-    }
-    this._mapCanvas.addEventListener('pointerup', endDrag)
-    this._mapCanvas.addEventListener('pointercancel', endDrag)
-    this._mapCanvas.addEventListener('dblclick', () => {
-      clearTimeout(pinTimer)
-      this._mapPan = { x: 0, z: 0 }
-      this._mapZoom = this._mapOpenZoom()
-      this._mapDrawAt = 0
-    })
-    this._mapEl.addEventListener('wheel', (e) => {
-      if (!this._mapInteractive()) return
-      e.preventDefault()
-      const step = Math.min(Math.log(MAP_WHEEL_MAX), Math.abs(e.deltaY) * MAP_WHEEL_RATE)
-      this.zoomMap(Math.exp(e.deltaY > 0 ? step : -step))
-    }, { passive: false })
-  }
+  _ensureMapEl() { return TryMap._ensureMapEl(this) }
 
-  // The big map in the middle opens showing as much as the 2nd size
-  // (2026-10-19, Gaymi: "should be like the second image") - in the World
-  // Map mode too, zooming out from there to the atlas and the globe.
-  _mapOpenZoom() {
-    if (!this.bm.world?.active) return 1
-    return MAP_SPAN_FOR.big / MAP_WORLD_SPAN
-  }
+  _mapOpenZoom() { return TryMap._mapOpenZoom(this) }
 
-  // A tap on the big map (screen spot `at`): a pin there while playing.
-  _tapMapPin(at) {
-    if (this._mapEl.classList.contains('globe') && this._mapInteractive()) return this._tapGlobe(at)
-    const pins = this.bm.survival?.active ? this.bm.survival.pins : null
-    const v = this._mapView
-    if (!pins || !v || !this._mapInteractive()) return
-    const rect = this._mapCanvas.getBoundingClientRect()
-    if (!rect.width) return
-    const cx = ((at.x - rect.left) / rect.width) * v.s
-    const cz = ((at.y - rect.top) / rect.height) * v.s
-    const cssPerPx = rect.width / v.s
-    // How far (CSS px) the tap is from a pin's head.
-    const near = (p) => Math.hypot((p.x - v.ox) * v.k - cx, (p.z - v.oz) * v.k - Math.max(5, v.s / 40) * 1.9 - cz) * cssPerPx
-    pins.tap(v.ox + cx / v.k, v.oz + cz / v.k, near)
-    this._mapDrawAt = 0
-  }
+  _tapMapPin(at) { return TryMap._tapMapPin(this, at) }
 
-  _mapInteractive() {
-    return this.active && MAP_SIZES[this._mapMode] === 'center'
-  }
+  _mapInteractive() { return TryMap._mapInteractive(this) }
 
-  // The big map always has the mouse free (2026-10-13, "when I press M the
-  // mouse should pop up") - let go of it again if anything caught it.
-  _freeMouseForMap() {
-    if (this._mapInteractive() && document.pointerLockElement) {
-      try { document.exitPointerLock() } catch { /* not available */ }
-    }
-  }
+  _freeMouseForMap() { return TryMap._freeMouseForMap(this) }
 
-  // Cells across the map right now (the open world's window, or the
-  // whole 128x128 map), times the zoom.
-  _mapSpan() {
-    if (this.bm.world?.active) {
-      const fixed = this.active ? MAP_SPAN_FOR[MAP_SIZES[this._mapMode]] : MAP_SPAN_FOR.normal
-      return fixed || MAP_WORLD_SPAN * this._mapZoom
-    }
-    return (this._mapImage?.width || 128) * this._mapZoom
-  }
+  _mapSpan() { return TryMap._mapSpan(this) }
 
-  zoomMap(factor) {
-    // The World Map mode stops once the whole globe is in view.
-    const most = this.bm.world?.active && isEarthWorld() ? GLOBE_MOST / MAP_WORLD_SPAN : MAP_ZOOM_SAFE[1]
-    this._mapZoom = Math.min(most, Math.max(MAP_ZOOM_SAFE[0], this._mapZoom * factor))
-    this._mapDrawAt = 0
-    this._mapMovedAt = performance.now()
-  }
+  zoomMap(factor) { return TryMap.zoomMap(this, factor) }
 
-  // The big map can be dragged as far as you like (2026-10-19, Gaymi: "no
-  // moving limit").
-  _clampMapPan() {
-    // The globe stops at 80 degrees north and south.
-    if (this.bm.world?.active && isEarthWorld()) this._mapPan.z = Math.max(-80 * EARTH_DEG - this.pos.z, Math.min(80 * EARTH_DEG - this.pos.z, this._mapPan.z))
-    this._mapDrawAt = 0
-    this._mapMovedAt = performance.now()
-  }
+  _clampMapPan() { return TryMap._clampMapPan(this) }
 
-  // The World Map mode's whole-Earth picture (OpenWorld.earthPicture) for
-  // the view starting at block (ox, oz), k canvas pixels a block - again
-  // past longitude 180, since the Earth goes round.
-  _drawEarthPicture(ctx, canvas, ox, oz, k, span) {
-    const per = canvas.width / (360 * EARTH_DEG) // picture pixels a block
-    const world = 360 * EARTH_DEG
-    const west = -180 * EARTH_DEG
-    const north = -90 * EARTH_DEG
-    for (let x0 = west + Math.floor((ox - west) / world) * world; x0 < ox + span; x0 += world) {
-      ctx.drawImage(canvas, (x0 - ox) * k, (north - oz) * k, world * k, (canvas.height / per) * k)
-    }
-  }
+  _drawEarthPicture(ctx, canvas, ox, oz, k, span) { return TryMap._drawEarthPicture(this, ctx, canvas, ox, oz, k, span) }
 
-  // Out in Map 1's open world, the biome you're in (and the place, in a
-  // village/castle/bridge) shows under the map.
-  // The big real place (EarthFeatures.js) at a cell, worked out again
-  // only when you step onto another cell. Arriving somewhere new shows its
-  // name as a title (not again for the same place within FEATURE_AGAIN_MS,
-  // so walking along an edge doesn't keep flashing it).
-  _featureName(cx, cz) {
-    const key = `${cx},${cz}`
-    if (this._featureKey !== key) {
-      this._featureKey = key
-      const lat = -cz / EARTH_DEG
-      const lon = cx / EARTH_DEG
-      const land = sampleLand(cx, cz)
-      const id = featureAt(lat, lon, { water: land.h < land.w, river: land.river || land.biome === 'river' || !!earthRiverNear(lat, lon) })
-      if (id !== this._featureId) {
-        this._featureId = id
-        const now = performance.now()
-        this._featureSeen ||= new Map()
-        if (id && now - (this._featureSeen.get(id) ?? -Infinity) > FEATURE_AGAIN_MS) this._showPlaceTitle(t(`feat_${id}`))
-        if (id) this._featureSeen.set(id, now)
-      }
-    }
-    return this._featureId ? t(`feat_${this._featureId}`) : ''
-  }
+  _featureName(cx, cz) { return TryMap._featureName(this, cx, cz) }
 
-  // A big title that fades in for a few seconds as you arrive somewhere.
-  // `sub` is a smaller line over it and `big` a bigger title (a new
-  // passport stamp, Passport.js). One arriving while another shows waits
-  // its turn, so a country's welcome and a mountain's name don't overwrite
-  // each other.
-  _showPlaceTitle(text, sub = '', big = false) {
-    this._titleQueue ||= []
-    this._titleQueue.push([text, sub, big])
-    if (this._titleQueue.length > 3) this._titleQueue.splice(0, this._titleQueue.length - 3)
-    if (!this._titleBusy) this._nextPlaceTitle()
-  }
+  _showPlaceTitle(text, sub, big) { return TryMap._showPlaceTitle(this, text, sub, big) }
 
-  _nextPlaceTitle() {
-    const next = this._titleQueue?.shift()
-    if (!next) {
-      this._titleBusy = false
-      return
-    }
-    this._titleBusy = true
-    const [text, sub, big] = next
-    let el = document.getElementById('build-place-title')
-    if (!el) {
-      el = document.createElement('div')
-      el.id = 'build-place-title'
-      el.setAttribute('aria-live', 'polite')
-      document.body.appendChild(el)
-    }
-    el.textContent = text
-    // The small line goes above the title, clear of the messages below it.
-    if (sub) {
-      const line = document.createElement('span')
-      line.className = 'place-sub'
-      line.textContent = sub
-      el.prepend(line)
-    }
-    el.classList.toggle('big', !!big)
-    el.classList.remove('show')
-    void el.offsetWidth
-    el.classList.add('show')
-    clearTimeout(this._placeTitleTimer)
-    this._placeTitleTimer = setTimeout(() => {
-      el.classList.remove('show')
-      // The next one once this one has faded.
-      this._placeTitleTimer = setTimeout(() => this._nextPlaceTitle(), this._titleQueue.length ? PLACE_TITLE_GAP_MS : 0)
-    }, big ? PLACE_TITLE_MS * 1.5 : PLACE_TITLE_MS)
-  }
+  _nextPlaceTitle() { return TryMap._nextPlaceTitle(this) }
 
-  // World Map mode, each frame (2026-11-09, Gaymi's world-map list 2):
-  // the fog clears round your body (wider the higher you stand), the
-  // passport notices new countries, the journal draws your trail. In
-  // Spectate it's where your body was, not the flying camera.
-  _worldTravel(dt) {
-    const s = this.bm.survival?.active ? this.bm.survival : null
-    const body = s?.bodyPos?.() || this.pos
-    // Where Am I? (WhereAmI.js): no fog clearing, stamps or landmark cards
-    // at the mystery spot - they'd give it away.
-    if (whereAmI.active) {
-      if (helloCollector.greeter) helloCollector.clear()
-      if (townsfolk.list.length) townsfolk.clear()
-      if (souvenirShop.stall) souvenirShop.clear()
-      whereAmI.update(s)
-      return
-    }
-    explored.visit(body.x, body.z, dt, body.y)
-    // Not before the spawn is picked (the camp's spot isn't on the Earth).
-    if (!s?._spawnPick || s._picking) return
-    passport.update(body.x, body.z, this, s)
-    // Landmark stories (LandmarkStories.js, 2026-12-07): reaching one opens its card.
-    landmarkStories.update(body.x, body.z, this.bm.world?._landmarks, s, this.bm.game)
-    // Hello Collector (HelloCollector.js): locals say hello in their language.
-    helloCollector.update(s, body, passport.here, dt, this.bm.game)
-    // Townspeople (Townsfolk.js): locals in their own clothes walk the
-    // town's streets, and run and hide from zombies.
-    townsfolk.update(s, body, passport.here, dt, this.bm.world)
-    // A souvenir shop's stall in town (SouvenirShop.js).
-    souvenirShop.update(s, body, passport.here, dt, townsfolk.town)
-    const sky = this.bm.sky
-    journal.update(body.x, body.z, sky?.time === 'cycle' ? Math.floor(sky._clock / CYCLE_SECONDS + 0.5) : null, dt)
-  }
+  _worldTravel(dt) { return TryMap._worldTravel(this, dt) }
 
-  // The "You've seen 4% of France · 0.01% of Earth" counter, in the map's
-  // corner (and under the big middle map, beside the Passport button).
-  // Worked out at most twice a second.
-  _showExplored(x, z, now) {
-    if (!this._exploredEl) {
-      this._exploredEl = document.createElement('div')
-      this._exploredEl.id = 'world-explored'
-      this._mapEl.appendChild(this._exploredEl)
-      this._worldBarEl = document.createElement('div')
-      this._worldBarEl.id = 'world-map-bar'
-      this._worldBarEl.innerHTML = '<span class="world-map-seen"></span><button type="button" class="world-where-btn"></button><button type="button" class="world-history-btn"></button><button type="button" class="world-passport-btn"></button>'
-      for (const ev of ['pointerdown', 'pointerup', 'dblclick', 'wheel']) this._worldBarEl.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' })
-      this._worldBarEl.querySelector('.world-passport-btn').addEventListener('click', (e) => {
-        e.stopPropagation()
-        if (passport.isOpen(this._mapEl)) passport.close(this._mapEl)
-        else passport.open(this._mapEl, this.bm.survival?.active ? this.bm.survival : null, this.bm.game)
-      })
-      // The History Atlas (HistoryAtlas.js, 2026-12-07): the timeline.
-      this._worldBarEl.querySelector('.world-history-btn').addEventListener('click', (e) => {
-        e.stopPropagation()
-        passport.close(this._mapEl)
-        historyAtlas.open(this.bm.survival?.active ? this.bm.survival : null, this.bm.game)
-      })
-      // Where Am I? (WhereAmI.js, 2026-12-07): the big map closes and off you go.
-      this._worldBarEl.querySelector('.world-where-btn').addEventListener('click', (e) => {
-        e.stopPropagation()
-        passport.close(this._mapEl)
-        const s = this.bm.survival?.active ? this.bm.survival : null
-        if (whereAmI.blocked(s)) {
-          s?._message?.(whereAmI.blocked(s), 3)
-          return
-        }
-        this._afterTravel()
-        whereAmI.start(s)
-      })
-      this._mapEl.appendChild(this._worldBarEl)
-    }
-    if (now - (this._exploredAt || 0) < 500) return
-    this._exploredAt = now
-    const country = countryAtBlock(x, z)
-    const st = explored.stats(country)
-    const text = country ? t('exploredCounter', { pct: pctText(st.country || 0), country, earth: pctText(st.earth) }) : t('exploredCounterSea', { earth: pctText(st.earth) })
-    // The small corner maps get the short version.
-    const short = country ? t('exploredCounterShort', { pct: pctText(st.country || 0), country, earth: pctText(st.earth) }) : t('exploredCounterShortSea', { earth: pctText(st.earth) })
-    if (this._exploredEl.textContent !== short) this._exploredEl.textContent = short
-    const seen = this._worldBarEl.firstChild
-    if (seen.textContent !== text) seen.textContent = text
-    const btn = this._worldBarEl.lastChild
-    const label = `${t('passportBtn')} · ${passport.count}`
-    if (btn.textContent !== label) btn.textContent = label
-    const hist = btn.previousSibling
-    const histLabel = `${t('histBtn')} · ${historyAtlas.readSet.size}/${historyAtlas.total}`
-    if (hist.textContent !== histLabel) hist.textContent = histLabel
-    const where = hist.previousSibling
-    const whereLabel = t('whereBtn', { n: whereAmI.left() })
-    if (where.textContent !== whereLabel) where.textContent = whereLabel
-  }
+  _showExplored(x, z, now) { return TryMap._showExplored(this, x, z, now) }
 
-  // A tap on the globe (World Map mode, zoomed far out): "Fly to <place>?"
-  // if it's a spot you've cleared (FastTravel.js).
-  _tapGlobe(at) {
-    const s = this.bm.survival?.active ? this.bm.survival : null
-    const globe = this._globe
-    if (!s || !globe) return
-    const rect = globe.gl.getBoundingClientRect()
-    if (!rect.width) return
-    const spot = globe.pick((at.x - rect.left) / rect.width, (at.y - rect.top) / rect.height)
-    this._closeGlobeTravel()
-    if (!spot) return
-    const x = spot.lon * EARTH_DEG
-    const z = -spot.lat * EARTH_DEG
-    const box = document.createElement('div')
-    box.id = 'globe-travel'
-    box.className = 'map-pin-menu-like'
-    for (const ev of ['pointerdown', 'pointerup', 'click', 'dblclick', 'wheel']) box.addEventListener(ev, (e) => e.stopPropagation(), { passive: ev !== 'wheel' })
-    const place = countryAtBlock(x, z) || t('travelSomewhere')
-    const btn = travelButton(s, x, z)
-    box.innerHTML = `<div class="map-pin-title"></div><div class="map-pin-row">${btn.html}<button type="button" data-close="1"></button></div>`
-    box.querySelector('.map-pin-title').textContent = t('travelTitle', { place })
-    box.querySelector('[data-close]').textContent = t('travelCancel')
-    box.addEventListener('click', (e) => {
-      const b = e.target.closest('button')
-      if (!b) return
-      if (b.dataset.travel && flyTo(s, x, z)) this._afterTravel()
-      this._closeGlobeTravel()
-    })
-    const mr = this._mapEl.getBoundingClientRect()
-    box.style.left = `${Math.max(4, Math.min(mr.width - 230, at.x - mr.left + 10))}px`
-    box.style.top = `${Math.max(4, Math.min(mr.height - 110, at.y - mr.top + 10))}px`
-    this._mapEl.appendChild(box)
-    this._globeTravelEl = box
-  }
+  _tapGlobe(at) { return TryMap._tapGlobe(this, at) }
 
-  _closeGlobeTravel() {
-    this._globeTravelEl?.remove()
-    this._globeTravelEl = null
-  }
+  _closeGlobeTravel() { return TryMap._closeGlobeTravel(this) }
 
-  // Just flew: the big map closes so you see where you landed.
-  _afterTravel() {
-    this._mapPan = { x: 0, z: 0 }
-    this._closeGlobeTravel()
-    if (this._mapInteractive()) {
-      this._mapMode = 0
-      this._applyMapMode()
-    }
-  }
+  _afterTravel() { return TryMap._afterTravel(this) }
 
-  _showBiome(x, z) {
-    if (!this._biomeEl) {
-      this._biomeEl = document.createElement('div')
-      this._biomeEl.id = 'build-try-biome'
-      this._mapEl.appendChild(this._biomeEl)
-    }
-    const cx = Math.floor(x)
-    const cz = Math.floor(z)
-    // The World Map mode: "Country · Province · City" (EarthPlaces.js).
-    const earth = x !== null && this.bm.world?.active && isEarthWorld() && !inCity(cx, cz) ? placeNameAt(-z / EARTH_DEG, x / EARTH_DEG) : ''
-    if (earth) {
-      // ...and the big real place you're in, on its own line (2026-10-23).
-      const feature = this._featureName(cx, cz)
-      const text = feature ? `${earth}\n${feature}` : earth
-      if (this._biomeEl.textContent !== text) this._biomeEl.textContent = text
-      this._biomeEl.style.display = ''
-      return
-    }
-    const biome = x === null || inCity(cx, cz) ? '' : biomeName(sampleLand(cx, cz).biome)
-    // Inside a village, castle or bridge (WorldStructures.js) it says so too.
-    const place = biome ? this.bm.world?.placeName(cx, cz) : ''
-    const name = place ? `${place} · ${biome}` : biome
-    if (this._biomeEl.textContent !== name) this._biomeEl.textContent = name
-    this._biomeEl.style.display = name ? '' : 'none'
-  }
+  _showBiome(x, z) { return TryMap._showBiome(this, x, z) }
 
-  cycleMap() {
-    // Where Am I?: the map is hidden - M opens the guess map instead.
-    if (whereAmI.active && this.active) {
-      whereAmI.openGuess()
-      return
-    }
-    this._mapMode = (this._mapMode + 1) % MAP_SIZES.length
-    this._applyMapMode()
-  }
+  cycleMap() { return TryMap.cycleMap(this) }
 
-  // While building the map is always the small corner one (M is Mirror
-  // there); Try Map brings back the size picked with M.
-  _applyMapMode() {
-    if (!this._mapEl) return
-    this._mapEl.dataset.size = this.active ? MAP_SIZES[this._mapMode] : 'normal'
-    // The big map frees the mouse so it can be dragged; closing it puts
-    // the view back on you and catches the mouse again.
-    const interactive = this._mapInteractive()
-    if (!interactive) {
-      passport.close(this._mapEl)
-      historyAtlas.close()
-      this._closeGlobeTravel()
-    }
-    if (interactive !== this._mapEl.classList.contains('interactive')) {
-      this._mapEl.classList.toggle('interactive', interactive)
-      this._mapPan = { x: 0, z: 0 }
-      // The World Map mode's big map opens as a real-world atlas.
-      this._mapZoom = interactive ? this._mapOpenZoom() : 1
-      const canvas = this.bm.renderer.domElement
-      try {
-        if (interactive) document.exitPointerLock()
-        else if (this.active && !this.bm.menuOpen) canvas.requestPointerLock()?.catch(() => {})
-      } catch {
-        // No pointer lock here (tests).
-      }
-    }
-    const touch = document.body.classList.contains('touch-play-on')
-    const pinHint = this.bm.survival?.active ? ` · ${t(touch ? 'mapPinHintTouch' : 'mapPinHint')}` : ''
-    this._mapHintEl.textContent = interactive ? t(touch ? 'mapDragHintTouch' : 'mapDragHint') + pinHint : ''
-    this._mapCloseEl.setAttribute('aria-label', t('mapCloseBtn'))
-    // Drawn at the size it's shown, so the blocks stay crisp.
-    const px = Math.max(1, Math.round(this._mapEl.clientWidth * Math.min(window.devicePixelRatio || 1, 2)))
-    this._mapCanvas.width = px
-    this._mapCanvas.height = px
-    this._mapDrawAt = 0
-    this._mapVersion = -1
-    this._mapBuiltAt = 0
-  }
+  _applyMapMode() { return TryMap._applyMapMode(this) }
 
-  // Building (not trying): the same minimap, following the flying camera.
-  // The picture is redrawn from the blocks at most every 1.5s after an
-  // edit (it reads every block, so not every frame).
-  drawBuildMap(now, visible) {
-    this._ensureMapEl()
-    if (!visible) {
-      this._mapEl.style.display = 'none'
-      return
-    }
-    if (this._mapEl.style.display === 'none') {
-      this._mapEl.style.display = 'block'
-      this._applyMapMode()
-    }
-    if (!this._mapImage || (this._mapVersion !== this.bm._mapVersion && now - this._mapBuiltAt > 1500)) {
-      this._mapImage = this.bm._buildTopDownMap()
-      this._mapVersion = this.bm._mapVersion
-      this._mapBuiltAt = now
-      this._mapDrawAt = 0
-    }
-    const cam = this.bm.camera.position
-    this._drawMap(now, cam.x / this.B, cam.z / this.B)
-  }
+  drawBuildMap(now, visible) { return TryMap.drawBuildMap(this, now, visible) }
 
-  // The World Map mode's unexplored fog (ExploredMap.js) over the map.
-  _drawExplored(ctx, ox, oz, span, k) {
-    explored.draw(ctx, ox, oz, span, k)
-  }
+  _drawExplored(ctx, ox, oz, span, k) { return TryMap._drawExplored(this, ctx, ox, oz, span, k) }
 
   // (Tests reach the fog through here.)
   get explored() {
@@ -866,247 +412,7 @@ export class BuildTryMode {
     return { passport, journal, travelInfo, flyTo, revealFor, packKeys, unpackKeys, historyAtlas, countryFacts, landmarkStories, whereAmI, helloCollector, townsfolk, souvenirShop }
   }
 
-  _drawMap(now, x = this.pos.x, z = this.pos.z) {
-    // Redrawn every frame while the big map is being dragged or zoomed (it
-    // used to keep to ~16 a second, which felt laggy), else ~16 a second.
-    const moving = this._mapInteractive() && (this._mapEl.classList.contains('dragging') || now - (this._mapMovedAt || 0) < 300)
-    if (!this._mapImage || (!moving && now - this._mapDrawAt < 60)) return
-    this._mapDrawAt = now
-    const c = this._mapCanvas
-    const ctx = c.getContext('2d')
-    const s = c.width
-    const cells = this._mapImage.width
-    ctx.imageSmoothingEnabled = false
-    // Map cell (cx, cz) -> canvas: the whole city, or - with Map 1's open
-    // world - a window of the land around you, you in the middle.
-    this._freeMouseForMap()
-    const world = this.bm.world?.active ? this.bm.world : null
-    // Up in a game mode's arena: that arena from above, not the land far
-    // below it (SkyMap.js).
-    if (!this._skyMap) this._skyMap = new SkyMap(this.bm)
-    const sky = world && this.active ? this._skyMap.layer(x, this.pos.y, z, now) : null
-    const moved = this._mapZoom !== 1 || this._mapPan.x || this._mapPan.z
-    const windowed = world || moved
-    let span = windowed ? this._mapSpan() : cells
-    let ox = windowed ? (world ? x : 0) + this._mapPan.x - span / 2 : -cells / 2
-    let oz = windowed ? (world ? z : 0) + this._mapPan.z - span / 2 : -cells / 2
-    // Up in an arena (a Deathmatch map is 121 wide - more than the corner
-    // map's 96): fit the whole arena, its middle in the middle, so every
-    // edge shows (2026-11-28). The big middle map can still zoom and drag.
-    if (sky) {
-      const free = this._mapInteractive()
-      span = (Math.max(sky.w, sky.h) + 4) * (free ? this._mapZoom : 1)
-      ox = sky.x0 + sky.w / 2 + (free ? this._mapPan.x : 0) - span / 2
-      oz = sky.z0 + sky.h / 2 + (free ? this._mapPan.z : 0) - span / 2
-    }
-    const k = s / span
-    // The World Map mode's big map zoomed far out: the globe.
-    const earth = !!world && !sky && isEarthWorld()
-    const pic = earth ? world.earthPicture() : null
-    const globeView = earth && this._mapInteractive() && span > GLOBE_FROM
-    // Between GLOBE_FADE_FROM and GLOBE_FROM: both, the globe fading in.
-    const fade = earth && this._mapInteractive() ? THREE.MathUtils.clamp((span - GLOBE_FADE_FROM) / (GLOBE_FROM - GLOBE_FADE_FROM), 0, 1) : 0
-    const globeShown = fade > 0
-    // Solid, not see-through: the world behind showed through as blocks.
-    if (earth !== this._mapEl.classList.contains('earth')) this._mapEl.classList.toggle('earth', earth)
-    if (globeView !== this._mapEl.classList.contains('globe')) this._mapEl.classList.toggle('globe', globeView)
-    if (globeShown !== !!this._globeShown) {
-      this._globeShown = globeShown
-      if (globeShown && !this._globe) this._globe = new EarthGlobe(this._mapEl)
-      this._globe?.show(globeShown)
-    }
-    if (this._globe) this._globe.setFade(globeView ? 1 : THREE.MathUtils.smoothstep(fade, 0, 0.7))
-    // The flat map fades out over the second half.
-    const flat = globeView ? '' : fade > 0.4 ? String(1 - THREE.MathUtils.smoothstep(fade, 0.4, 1)) : ''
-    if (c.style.opacity !== flat) c.style.opacity = flat
-    if (sky) {
-      ctx.fillStyle = '#16202c'
-      ctx.fillRect(0, 0, s, s)
-      ctx.drawImage(sky.canvas, (sky.x0 - ox) * k, (sky.z0 - oz) * k, sky.w * k, sky.h * k)
-      // The arena's name where the biome usually shows ("Small Town").
-      const name = this.bm.survival?.party?.ext?.mapName?.() || ''
-      if (!this._biomeEl) this._showBiome(null)
-      if (this._biomeEl.textContent !== name) this._biomeEl.textContent = name
-      this._biomeEl.style.display = name ? '' : 'none'
-    } else if (!world && windowed) {
-      ctx.fillStyle = '#1d2a1a'
-      ctx.fillRect(0, 0, s, s)
-      ctx.drawImage(this._mapImage, (-cells / 2 - ox) * k, (-cells / 2 - oz) * k, cells * k, cells * k)
-      this._showBiome(null)
-    } else if (globeView) {
-      this._mapView = null
-      this.bm.survival?.pins?.draw(null)
-      // The map's middle faces you; you're the arrow on it.
-      this._globe.setPicture(pic)
-      this._globe.setFog(explored.globeCanvas())
-      const yawNow = this.bm._yaw
-      this._globe.draw(s, -(oz + span / 2) / EARTH_DEG, (ox + span / 2) / EARTH_DEG, span / EARTH_DEG, { lat: -z / EARTH_DEG, lon: x / EARTH_DEG, ang: Math.atan2(-Math.cos(yawNow), -Math.sin(yawNow)) })
-      this._showBiome(x, z)
-      this._showExplored(x, z, now)
-      // Spinning/zooming: keep drawing every frame.
-      if (moving) this._mapDrawAt = 0
-      return
-    } else if (world) {
-      ctx.fillStyle = '#1d2a1a'
-      ctx.fillRect(0, 0, s, s)
-      // The World Map mode: the whole-Earth picture underneath, so tiles
-      // not drawn yet show the right land (just less sharp) instead of
-      // squares filling in.
-      if (pic) this._drawEarthPicture(ctx, pic.canvas, ox, oz, k, span)
-      // Tiles grow with the view (32 cells, 64, 128...), so a zoomed-out map
-      // still needs only about a hundred of them.
-      world.prewarmMap(x, z, earth ? GLOBE_FROM : GLOBE_MOST)
-      let T = 32
-      while (span / T > 10) T *= 2
-      // Detailed tiles (1024 noise reads each) are drawn a few milliseconds'
-      // worth per draw, nearest the middle first; until a tile's turn comes
-      // a quick coarse one stands in (made within its own small budget -
-      // past it, one flat colour), so nothing shows as a dark gap.
-      const until = performance.now() + (moving ? MAP_MOVING_BUDGET_MS : this._mapInteractive() ? MAP_TILE_BUDGET_MS * 2 : MAP_TILE_BUDGET_MS)
-      const coarseUntil = until + MAP_COARSE_BUDGET_MS
-      // The villages/castles/bridges in view get planned, one per draw -
-      // never mid-drag (one castle takes ~10ms) or zoomed far out.
-      if (MAP_SIZES[this._mapMode] !== 'normal' && !moving && span <= MAP_PLAN_MAX_SPAN) world.prefetchPlansAround(ox + span / 2, oz + span / 2, span / 2)
-      const tiles = []
-      for (let tx = Math.floor(ox / T); tx <= Math.floor((ox + span) / T); tx++) {
-        for (let tz = Math.floor(oz / T); tz <= Math.floor((oz + span) / T); tz++) {
-          tiles.push([((tx + 0.5) * T - ox - span / 2) ** 2 + ((tz + 0.5) * T - oz - span / 2) ** 2, tx, tz])
-        }
-      }
-      tiles.sort((a, b) => a[0] - b[0])
-      let missing = false
-      // Land drawn smooth, like a real map (OpenWorld._drawTile).
-      ctx.imageSmoothingEnabled = true
-      ctx.imageSmoothingQuality = 'high'
-      for (const [, tx, tz] of tiles) {
-        // A sharp tile is up to 128x128 samples (~15 ms): drawn by the
-        // map's tile workers (OpenWorld._requestTile), asked for at any
-        // time. Without them none is drawn here mid-drag/zoom - the
-        // stand-ins below are already sharp enough.
-        const tile = world.mapTile(tx, tz, world.tilesOffThread() || (performance.now() < until && (!moving || T <= 64)), T)
-        if (!tile) missing = true
-        // Not drawn yet: the smaller tiles inside it (zooming out), else a
-        // bigger, already drawn tile's piece (zooming in - the map is drawn
-        // ahead at every zoom when the game starts, OpenWorld.prewarmMap),
-        // so zooming never shows it loading.
-        const kids = tile ? null : world.mapTileChildren(tx, tz, T)
-        if (kids) {
-          for (const [cv, fx, fz, f] of kids) ctx.drawImage(cv, (tx * T + fx * T - ox) * k, (tz * T + fz * T - oz) * k, f * T * k + 0.5, f * T * k + 0.5)
-          continue
-        }
-        const part = tile ? null : world.mapTilePart(tx, tz, T)
-        // The Earth picture underneath is already as sharp as a stand-in.
-        if (!tile && !part && pic) continue
-        const img = tile ? tile.canvas : part ? null : world.mapTileCoarse(tx, tz, T, performance.now() < coarseUntil)
-        if (part) ctx.drawImage(part.canvas, part.sx, part.sy, part.sw, part.sw, (tx * T - ox) * k, (tz * T - oz) * k, T * k + 0.5, T * k + 0.5)
-        else if (img) ctx.drawImage(img, (tx * T - ox) * k, (tz * T - oz) * k, T * k + 0.5, T * k + 0.5)
-        else {
-          const color = world._cellColor(tx * T + T / 2, tz * T + T / 2)
-          ctx.fillStyle = `#${color.toString(16).padStart(6, '0')}`
-          ctx.fillRect((tx * T - ox) * k, (tz * T - oz) * k, T * k + 0.5, T * k + 0.5)
-        }
-      }
-      // Not all drawn yet: come back next frame instead of waiting out
-      // the usual redraw gap.
-      if (missing) this._mapDrawAt = 0
-      ctx.imageSmoothingEnabled = false
-      ctx.drawImage(this._mapImage, (-cells / 2 - ox) * k, (-cells / 2 - oz) * k, cells * k, cells * k)
-      if (earth) {
-        // Highways and the real cities' names (Highways.js), under the fog.
-        world.drawRealMap(ctx, ox, oz, span, k)
-        this._drawExplored(ctx, ox, oz, span, k)
-        // The travel journal (TravelJournal.js) over the fog.
-        if (this.bm.survival?.active) journal.draw(ctx, ox, oz, span, k, s)
-        this._showExplored(x, z, now)
-      }
-      this._showBiome(x, z)
-      if (globeShown) {
-        this._globe.setPicture(pic)
-        this._globe.setFog(explored.globeCanvas())
-        const yawNow = this.bm._yaw
-        this._globe.draw(s, -(oz + span / 2) / EARTH_DEG, (ox + span / 2) / EARTH_DEG, span / EARTH_DEG, { lat: -z / EARTH_DEG, lon: x / EARTH_DEG, ang: Math.atan2(-Math.cos(yawNow), -Math.sin(yawNow)) })
-        if (moving) this._mapDrawAt = 0
-      }
-    } else {
-      ctx.drawImage(this._mapImage, 0, 0, s, s)
-      this._showBiome(null)
-    }
-    this._mapView = { ox, oz, k, s }
-    // Zombie Extraction's helicopter: a pulsing red ring.
-    // Helicopter Escape's fuel cans still out there: yellow dots.
-    for (const c of this.bm.survival?.fuel?.cans || []) {
-      ctx.beginPath()
-      ctx.arc((c.x - ox) * k, (c.z - oz) * k, Math.max(3, s / 55), 0, Math.PI * 2)
-      ctx.fillStyle = '#ffd23a'
-      ctx.strokeStyle = '#3a1010'
-      ctx.lineWidth = Math.max(1, s / 160)
-      ctx.fill()
-      ctx.stroke()
-    }
-    // Shrinking Zone (ShrinkZone.js): the safe zone in green, the next one in white.
-    for (const ring of this.bm.survival?.zone?.mapRings() || []) {
-      ctx.beginPath()
-      ctx.arc((ring.x - ox) * k, (ring.z - oz) * k, ring.r * k, 0, Math.PI * 2)
-      ctx.strokeStyle = ring.next ? 'rgba(255, 255, 255, 0.85)' : '#7dff4a'
-      ctx.lineWidth = Math.max(1.5, s / (ring.next ? 160 : 90))
-      ctx.setLineDash(ring.next ? [4, 4] : [])
-      ctx.stroke()
-      ctx.setLineDash([])
-    }
-    const ex = this.bm.survival?._extract
-    if (ex) {
-      const pulse = 0.5 + 0.5 * Math.sin(now / 180)
-      ctx.beginPath()
-      ctx.arc((ex.x - ox) * k, (ex.z - oz) * k, Math.max(4, s / 40) * (1 + pulse * 0.5), 0, Math.PI * 2)
-      ctx.fillStyle = 'rgba(230, 60, 40, 0.85)'
-      ctx.strokeStyle = '#fff'
-      ctx.lineWidth = Math.max(1.5, s / 120)
-      ctx.fill()
-      ctx.stroke()
-    }
-    // Map pins, yours and the ones shared with you (MapPins.js).
-    if (this.bm.survival?.active) this.bm.survival.pins?.draw(ctx, ox, oz, k, s, this._mapEl)
-    // A game mode's own dots (Team Deathmatch: your teammates; Hardpoint:
-    // the zone, bigger - d.r; Domination: A B C - d.label).
-    for (const d of this.bm.survival?.party?.ext?.mapDots?.() || []) {
-      ctx.beginPath()
-      ctx.arc((d.x - ox) * k, (d.z - oz) * k, Math.max(3, s / 45) * (d.r || 1), 0, Math.PI * 2)
-      ctx.fillStyle = `#${d.color.toString(16).padStart(6, '0')}`
-      ctx.strokeStyle = '#fff'
-      ctx.lineWidth = Math.max(1, s / 160)
-      ctx.fill()
-      ctx.stroke()
-      // (Domination: the zone's letter on its dot.)
-      if (d.label) {
-        ctx.font = `bold ${Math.max(8, Math.round(s / 30))}px sans-serif`
-        ctx.textAlign = 'center'
-        ctx.textBaseline = 'middle'
-        ctx.fillStyle = '#111'
-        ctx.fillText(d.label, (d.x - ox) * k, (d.z - oz) * k + 0.5)
-      }
-    }
-    // Where you are, and which way you're looking.
-    const px = (x - ox) * k
-    const pz = (z - oz) * k
-    const yaw = this.bm._yaw
-    const ang = Math.atan2(-Math.cos(yaw), -Math.sin(yaw))
-    const r = Math.max(5, s / 34)
-    ctx.save()
-    ctx.translate(px, pz)
-    ctx.rotate(ang)
-    ctx.beginPath()
-    ctx.moveTo(r * 1.4, 0)
-    ctx.lineTo(-r, r * 0.85)
-    ctx.lineTo(-r * 0.45, 0)
-    ctx.lineTo(-r, -r * 0.85)
-    ctx.closePath()
-    ctx.fillStyle = '#ffde5c'
-    ctx.strokeStyle = '#1a1408'
-    ctx.lineWidth = Math.max(1.5, r / 4)
-    ctx.fill()
-    ctx.stroke()
-    ctx.restore()
-  }
+  _drawMap(now, x, z) { return TryMap._drawMap(this, now, x, z) }
 
   // --- Collision, in block units ---
   // Every block cell the body's box overlaps, checked against how much of
@@ -2239,478 +1545,45 @@ export class BuildTryMode {
     return 0
   }
 
-  // --- Windows: the first shot cracks a glass block, the second breaks it,
-  // and after that shots go through the hole. Only for this try - exit()
-  // puts every broken window back, and saves always count them as there
-  // (BuildMode._snapshot reads brokenWindows()). ---
-  _shootWindow() {
-    const bm = this.bm
-    bm.camera.updateMatrixWorld()
-    bm._raycaster.setFromCamera({ x: 0, y: 0 }, bm.camera)
-    const hit = bm._raycastGridAligned()
-    if (!hit) return
-    const [x, y, z] = hit.existingBlock
-    const type = bm.getBlockAt(x, y, z)
-    if (!bm._isWindowType(type)) return
-    const key = bm._key(x, y, z)
-    if (!this._cracked.has(key)) {
-      this._cracked.set(key, { x, y, z, look: Math.floor(Math.random() * CRACK_LOOKS) })
-      this._rebuildCracks()
-      audioEngine.playGlassCrack()
-      return
-    }
-    this._cracked.delete(key)
-    this._rebuildCracks()
-    this._broken.set(key, { x, y, z, type })
-    bm._suppressUndoRecording = true
-    bm.removeBlock(x, y, z)
-    bm._suppressUndoRecording = false
-    this._spawnShards(x, y, z, type)
-    audioEngine.playGlassBreak()
-    // On a server the others see it broken too.
-    if (bm.survival?.active) bm.survival._recordEdit(x, y, z, '')
-  }
+  _shootWindow() { return TryDigging._shootWindow(this) }
 
-  // Everything broken this try except the open world's land (saves never
-  // hold that - it grows back from its seed).
-  brokenWindows() {
-    return [...this._broken.values()].filter((b) => !b.terrain)
-  }
+  brokenWindows() { return TryDigging.brokenWindows(this) }
 
-  // The scene was cleared (another slot loaded, map reset): nothing to
-  // put back any more.
-  forgetWindows() {
-    this._stopDig()
-    this._broken.clear()
-    this._cracked.clear()
-    this._rebuildCracks()
-    this._clearShards()
-  }
+  forgetWindows() { return TryDigging.forgetWindows(this) }
 
-  _restoreWindows() {
-    const bm = this.bm
-    bm._suppressUndoRecording = true
-    for (const [key, b] of this._broken) {
-      if (bm.getBlockAt(b.x, b.y, b.z)) continue
-      bm.placeBlock(b.x, b.y, b.z, b.type, false, b.state)
-      // The open world's own land goes back to being land.
-      if (b.terrain && bm.world) {
-        bm.world.removed.delete(key)
-        bm.world.terrainKeys.add(key)
-      }
-    }
-    bm._suppressUndoRecording = false
-    this.forgetWindows()
-  }
+  _restoreWindows() { return TryDigging._restoreWindows(this) }
 
-  // --- Breaking blocks while playing (2026-10-17, Gaymi: "make them all
-  // breakable but with speed like how long the blocks should break like
-  // stone should take longer to break compared to wood"): hold the fire
-  // button on a block within DIG_REACH and it cracks, then breaks after
-  // BuildMode.breakSeconds of holding. Looking at another block starts
-  // over. Like the windows, only for this try: exit() puts them back. ---
-  _updateDigging(dt) {
-    const bm = this.bm
-    const play = bm.survival
-    const busy = !this.active || !bm._fireHeld || bm.menuOpen || bm.gameMenuOpen || (play?.active && (play.dead || play._picking))
-    let hit = busy ? null : this._digTarget()
-    // Tower Defense's map can't be broken (TowerDefense.js); Deathmatch's
-    // can (true: asking about breaking, not building).
-    if (hit && play?.active && play._protects(hit.x, hit.y, hit.z, true)) hit = null
-    if (!hit) {
-      this._stopDig()
-      return
-    }
-    if (this._dig?.key !== hit.key || this._dig.type !== hit.type) this._dig = { ...hit, t: 0 }
-    this._dig.t += dt
-    if (this._dig.t >= this._dig.need) {
-      // Deathmatch breaks its own blocks (they grow back, DeathmatchBlocks.js).
-      if (play?.active && play.party?.mineBlock(hit.x, hit.y, hit.z)) {
-        this._stopDig()
-        return
-      }
-      // A 2-wide block (Train Track) breaks as one piece: one comes back.
-      const mate = bm.twoWideMate(hit.x, hit.y, hit.z)
-      this.breakBlock(hit.x, hit.y, hit.z)
-      if (mate) this.breakQuietly(...mate)
-      // In a game, what you break goes into your inventory.
-      if (play?.active) play.onBlockMined(hit.type, hit.x, hit.y, hit.z)
-      if (mate && play?.active) play.onMateMined(...mate)
-      this._stopDig()
-      return
-    }
-    this._showDigCrack(this._dig, this._dig.t / this._dig.need)
-  }
+  _updateDigging(dt) { return TryDigging._updateDigging(this, dt) }
 
-  // The block under the crosshair, if it's near enough and can break.
-  _digTarget() {
-    const bm = this.bm
-    bm.camera.updateMatrixWorld()
-    bm._raycaster.setFromCamera({ x: 0, y: 0 }, bm.camera)
-    const hit = bm._raycastGridAligned()
-    if (!hit) return null
-    let [x, y, z] = hit.existingBlock
-    const B = this.B
-    const c = bm.camera.position
-    if (Math.hypot((x + 0.5) * B - c.x, (y + 0.5) * B - c.y, (z + 0.5) * B - c.z) > DIG_REACH * B) return null
-    // A door's top half breaks the whole door, from its bottom half.
-    if (bm.shapeOf(bm.getBlockAt(x, y, z)) === 'doortop') y -= 1
-    const type = bm.getBlockAt(x, y, z)
-    const need = bm.breakSeconds(type)
-    if (!Number.isFinite(need)) return null
-    return { key: bm._key(x, y, z), x, y, z, type, need }
-  }
+  _digTarget() { return TryDigging._digTarget(this) }
 
-  breakBlock(x, y, z) {
-    const bm = this.bm
-    const type = bm.getBlockAt(x, y, z)
-    if (!type) return
-    const key = bm._key(x, y, z)
-    if (this._cracked.delete(key)) this._rebuildCracks()
-    this._broken.set(key, { x, y, z, type, state: bm._blockStateOf(x, y, z), terrain: !!bm.world?.isTerrain(key) })
-    bm._suppressUndoRecording = true
-    bm.removeBlock(x, y, z)
-    bm._suppressUndoRecording = false
-    this.breakEffects(x, y, z, type)
-  }
+  breakBlock(x, y, z) { return TryDigging.breakBlock(this, x, y, z) }
 
-  // The bits flying and the sound of block `type` breaking at (x, y, z)
-  // (breakBlock; Deathmatch's breakable maps, DeathmatchBlocks.js).
-  breakEffects(x, y, z, type) {
-    const bm = this.bm
-    const glass = bm._isWindowType(type)
-    this._spawnShards(x, y, z, type, glass ? null : Math.floor(Math.random() * BREAK_LOOKS.length))
-    if (glass) audioEngine.playGlassBreak()
-    else if (!audioEngine.playBlockBreak?.(bm.breakSeconds(type) < 1)) audioEngine.playFootstep(false, bm.breakSeconds(type) < 1 ? 'grass' : 'default')
-  }
+  breakEffects(x, y, z, type) { return TryDigging.breakEffects(this, x, y, z, type) }
 
-  // A crack picture on block (x, y, z) (Deathmatch: a block shot but not
-  // broken yet), or none (on false). Same pictures as a cracked window.
-  markCracked(x, y, z, on = true) {
-    const key = this.bm._key(x, y, z)
-    if (on && !this._cracked.has(key)) this._cracked.set(key, { x, y, z, look: Math.floor(Math.random() * CRACK_LOOKS) })
-    else if (!on && this._cracked.has(key)) this._cracked.delete(key)
-    else return
-    this._rebuildCracks()
-  }
+  markCracked(x, y, z, on) { return TryDigging.markCracked(this, x, y, z, on) }
 
-  // Another player broke it (a server's shared blocks): gone here too, and
-  // put back at the end like my own - no sound or bits flying.
-  breakQuietly(x, y, z) {
-    const bm = this.bm
-    const type = bm.getBlockAt(x, y, z)
-    if (!type) return
-    const key = bm._key(x, y, z)
-    if (this._cracked.delete(key)) this._rebuildCracks()
-    if (!this._broken.has(key)) this._broken.set(key, { x, y, z, type, state: bm._blockStateOf(x, y, z), terrain: !!bm.world?.isTerrain(key) })
-    const was = bm._suppressUndoRecording
-    bm._suppressUndoRecording = true
-    bm.removeBlock(x, y, z)
-    bm._suppressUndoRecording = was
-  }
+  breakQuietly(x, y, z) { return TryDigging.breakQuietly(this, x, y, z) }
 
-  // The crack on the block being broken: this dig's own pattern (picked
-  // when it starts), spreading out from its impact point as it gets closer.
-  _showDigCrack(dig, progress) {
-    const bm = this.bm
-    const B = this.B
-    if (!this._digMesh) {
-      const mat = new THREE.MeshBasicMaterial({ transparent: true, alphaTest: 0.01, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-      this._digMesh = new THREE.Mesh(new THREE.BufferGeometry(), mat)
-      this._digMesh.renderOrder = 2
-    }
-    if (dig.look === undefined) {
-      dig.look = Math.floor(Math.random() * DIG_LOOKS)
-      this._digMesh.geometry.dispose()
-      this._digMesh.geometry = this._digCrackShape(dig)
-    }
-    const stage = Math.min(DIG_STAGES, 1 + Math.floor(progress * DIG_STAGES))
-    const map = this._digCrackTexture(dig.look, stage, bm._isWindowType(dig.type))
-    if (this._digMesh.material.map !== map) {
-      this._digMesh.material.map = map
-      this._digMesh.material.needsUpdate = true
-    }
-    if (!this._digMesh.parent) bm.scene.add(this._digMesh)
-    this._digMesh.position.set((dig.x + 0.5) * B, (dig.y + 0.5) * B, (dig.z + 0.5) * B)
-    this._digMesh.material.opacity = 0.55 + 0.45 * progress
-    this._digMesh.visible = true
-  }
+  _showDigCrack(dig, progress) { return TryDigging._showDigCrack(this, dig, progress) }
 
-  // The crack's shape: the block's 6 faces a hair outside it, each with
-  // the picture turned a random way. On the bumpy graphics levels the top
-  // follows the block's lumps - a flat box top sat under them, so only
-  // the sides showed the crack (2026-10-26, Gaymi: "only 1 side breaks
-  // not all sides").
-  _digCrackShape(dig) {
-    const B = this.B
-    const e = 0.006
-    const lumps = this.bm._chunks?.lumpyTopPoints?.(dig.x, dig.y, dig.z)
-    const pos = []
-    const uv = []
-    const idx = []
-    const turnUv = (u, v, t) => (t === 0 ? [u, v] : t === 1 ? [1 - v, u] : t === 2 ? [1 - u, 1 - v] : [v, 1 - u])
-    // Each face: a grid of (n+1)^2 points from point(i/n, j/n).
-    const face = (n, point) => {
-      const t = Math.floor(Math.random() * 4)
-      const base = pos.length / 3
-      for (let j = 0; j <= n; j++) {
-        for (let i = 0; i <= n; i++) {
-          const [x, y, z, u, v] = point(i, j)
-          pos.push((x - 0.5) * B, (y - 0.5) * B, (z - 0.5) * B)
-          uv.push(...turnUv(u, v, t))
-        }
-      }
-      for (let j = 0; j < n; j++) {
-        for (let i = 0; i < n; i++) {
-          const a = base + j * (n + 1) + i
-          idx.push(a, a + 1, a + n + 2, a, a + n + 2, a + n + 1)
-        }
-      }
-    }
-    const lo = -e
-    const hi = 1 + e
-    // Real-life ground (RealGround.js): the crack follows its rounded,
-    // lumpy faces, a hair outside each.
-    const real = this.bm._chunks?.realFaceGrids?.(dig.x, dig.y, dig.z)
-    const REAL_N = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-    if (real) {
-      real.forEach((g, fi) => face(3, (i, j) => {
-        const p = g[j * 4 + i]
-        const n = REAL_N[fi]
-        return [p[0] + n[0] * e, p[1] + n[1] * e, p[2] + n[2] * e, i / 3, j / 3]
-      }))
-    }
-    // Outward-facing winding: for each, (i, j) runs so a x b points out.
-    else {
-      face(1, (i, j) => [hi, lo + j * (hi - lo), hi - i * (hi - lo), i, j]) // +x
-      face(1, (i, j) => [lo, lo + j * (hi - lo), lo + i * (hi - lo), i, j]) // -x
-      face(1, (i, j) => [lo + i * (hi - lo), lo, lo + j * (hi - lo), i, j]) // -y
-      face(1, (i, j) => [lo + i * (hi - lo), lo + j * (hi - lo), hi, i, j]) // +z
-      face(1, (i, j) => [hi - i * (hi - lo), lo + j * (hi - lo), lo, i, j]) // -z
-      if (lumps) face(3, (i, j) => { const [u, v, h] = lumps[(3 - j) * 4 + i]; return [u, h + e, v, i / 3, j / 3] }) // +y, lumpy
-      else face(1, (i, j) => [lo + i * (hi - lo), hi, hi - j * (hi - lo), i, j]) // +y
-    }
-    const geo = new THREE.BufferGeometry()
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-    geo.setIndex(idx)
-    return geo
-  }
+  _digCrackShape(dig) { return TryDigging._digCrackShape(this, dig) }
 
-  // Dig cracks: look (pattern), stage (how far grown), dark lines on solid
-  // blocks or white on glass. Tiny pictures, made once each.
-  _digCrackTexture(look, stage, glass) {
-    this._digTextures = this._digTextures || new Map()
-    const key = `${look}:${stage}:${glass ? 1 : 0}`
-    if (!this._digTextures.has(key)) this._digTextures.set(key, this._crackTexture(100 + look, stage / DIG_STAGES, glass ? null : ['rgba(18,14,10,0.9)', 'rgba(255,255,255,0.18)']))
-    return this._digTextures.get(key)
-  }
+  _digCrackTexture(look, stage, glass) { return TryDigging._digCrackTexture(this, look, stage, glass) }
 
-  _stopDig() {
-    this._dig = null
-    if (this._digMesh) this._digMesh.visible = false
-  }
+  _stopDig() { return TryDigging._stopDig(this) }
 
-  // Pixel-art cracks, drawn once each: CRACK_LOOKS different ones - an
-  // impact point somewhere near the middle, 4-7 cracks running out from
-  // it with kinks and branches, and on some a spider web of rings.
-  // amount (0-1): how much of it is drawn, nearest the impact point first;
-  // colors: [line, edge] (white lines with a dark edge for glass).
-  _crackTexture(look, amount = 1, colors = null) {
-    const [lineColor, edgeColor] = colors || ['rgba(255,255,255,0.95)', 'rgba(40,50,60,0.45)']
-    const c = document.createElement('canvas')
-    c.width = c.height = 16
-    const ctx = c.getContext('2d')
-    let seed = 1013 + look * 7919
-    const rand = () => {
-      seed = (seed * 16807) % 2147483647
-      return (seed - 1) / 2147483646
-    }
-    const dot = (px, py, color) => {
-      if (px < 0 || py < 0 || px > 15 || py > 15) return
-      ctx.fillStyle = color
-      ctx.fillRect(px, py, 1, 1)
-    }
-    // Lines are collected first, then drawn nearest the impact point first.
-    const segs = []
-    const line = (x0, y0, x1, y1) => segs.push([x0, y0, x1, y1])
-    const cx = 5 + rand() * 6
-    const cy = 5 + rand() * 6
-    const arms = 4 + Math.floor(rand() * 4)
-    const armPoints = []
-    for (let i = 0; i < arms; i++) {
-      let ang = (i / arms) * Math.PI * 2 + (rand() - 0.5) * 0.8
-      let x = cx
-      let y = cy
-      const pts = []
-      while (x >= 0 && x <= 15 && y >= 0 && y <= 15) {
-        const step = 1.5 + rand() * 2
-        const nx = x + Math.cos(ang) * step
-        const ny = y + Math.sin(ang) * step
-        line(x, y, nx, ny)
-        pts.push([nx, ny])
-        // A side branch now and then.
-        if (rand() < 0.22) {
-          const ba = ang + (rand() < 0.5 ? -1 : 1) * (0.6 + rand() * 0.5)
-          line(nx, ny, nx + Math.cos(ba) * (2 + rand() * 2), ny + Math.sin(ba) * (2 + rand() * 2))
-        }
-        x = nx
-        y = ny
-        ang += (rand() - 0.5) * 0.6
-      }
-      armPoints.push(pts)
-    }
-    // A spider web: rings joining neighbouring cracks.
-    if (look % 2 === 1) {
-      for (const ring of [1, 2]) {
-        for (let i = 0; i < arms; i++) {
-          const p = armPoints[i][ring]
-          const q = armPoints[(i + 1) % arms][ring]
-          if (p && q && rand() < 0.8) line(p[0], p[1], q[0], q[1])
-        }
-      }
-    }
-    segs.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy))
-    for (const [x0, y0, x1, y1] of segs.slice(0, Math.ceil(segs.length * amount))) {
-      const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))))
-      for (let j = 0; j <= n; j++) {
-        const px = Math.round(x0 + ((x1 - x0) * j) / n)
-        const py = Math.round(y0 + ((y1 - y0) * j) / n)
-        dot(px + 1, py, edgeColor)
-        dot(px, py, lineColor)
-      }
-    }
-    dot(Math.round(cx), Math.round(cy), lineColor)
-    const tex = new THREE.CanvasTexture(c)
-    tex.magFilter = THREE.NearestFilter
-    tex.minFilter = THREE.NearestFilter
-    tex.colorSpace = THREE.SRGBColorSpace
-    return tex
-  }
+  _crackTexture(look, amount, colors) { return TryDigging._crackTexture(this, look, amount, colors) }
 
-  // Cracked windows get a crack drawn on every face (one InstancedMesh,
-  // a hair bigger than the block so it shows on top).
-  _rebuildCracks() {
-    const bm = this.bm
-    for (const mesh of this._crackMeshes || []) {
-      bm.scene.remove(mesh)
-      mesh.geometry.dispose()
-      mesh.dispose()
-    }
-    this._crackMeshes = []
-    if (!this._cracked.size) return
-    this._crackMaterials = this._crackMaterials || []
-    const B = this.B
-    const size = B * 1.01
-    const byLook = new Map()
-    for (const c of this._cracked.values()) {
-      const look = c.look || 0
-      if (!byLook.has(look)) byLook.set(look, [])
-      byLook.get(look).push(c)
-    }
-    const m = new THREE.Matrix4()
-    for (const [look, cells] of byLook) {
-      if (!this._crackMaterials[look]) {
-        this._crackMaterials[look] = new THREE.MeshBasicMaterial({ map: this._crackTexture(look), transparent: true, alphaTest: 0.1, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })
-      }
-      const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(size, size, size), this._crackMaterials[look], cells.length)
-      cells.forEach(({ x, y, z }, i) => {
-        m.makeTranslation((x + 0.5) * B, (y + 0.5) * B, (z + 0.5) * B)
-        mesh.setMatrixAt(i, m)
-      })
-      mesh.renderOrder = 2
-      bm.scene.add(mesh)
-      this._crackMeshes.push(mesh)
-    }
-  }
+  _rebuildCracks() { return TryDigging._rebuildCracks(this) }
 
-  // Shard shapes: a square, a thin sliver, a triangle and a small chip.
-  _shardShapes() {
-    if (this._shardGeometries) return this._shardGeometries
-    const B = this.B
-    const tri = new THREE.CylinderGeometry(B * 0.1, B * 0.1, B * 0.02, 3)
-    tri.rotateX(Math.PI / 2)
-    this._shardGeometries = [
-      new THREE.BoxGeometry(B * 0.14, B * 0.14, B * 0.02),
-      new THREE.BoxGeometry(B * 0.05, B * 0.24, B * 0.02),
-      tri,
-      new THREE.BoxGeometry(B * 0.07, B * 0.06, B * 0.02),
-    ]
-    return this._shardGeometries
-  }
+  _shardShapes() { return TryDigging._shardShapes(this) }
 
-  // lookIndex: which BREAK_LOOKS (random when left out).
-  _spawnShards(x, y, z, type, lookIndex = null) {
-    const B = this.B
-    const scene = this.bm.scene
-    const shapes = this._shardShapes()
-    let mats = this._shardMaterials.get(type)
-    if (!mats) {
-      const color = this.bm._blockColor(type)
-      // The glass's own colour, plus a paler glint for a few pieces (solid
-      // blocks broken while playing: their colour and a darker one).
-      const glass = this.bm._isWindowType(type)
-      mats = glass ? [
-        new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.75 }),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(color).lerp(new THREE.Color(0xffffff), 0.6), transparent: true, opacity: 0.9 }),
-      ] : [
-        new THREE.MeshBasicMaterial({ color }),
-        new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(0.7) }),
-      ]
-      this._shardMaterials.set(type, mats)
-    }
-    const look = BREAK_LOOKS[lookIndex ?? Math.floor(Math.random() * BREAK_LOOKS.length)]
-    this._lastBreakLook = look.name
-    // Flying away from the shooter.
-    const cam = this.bm.camera.position
-    const cx = (x + 0.5) * B
-    const cy = (y + 0.5) * B
-    const cz = (z + 0.5) * B
-    const away = new THREE.Vector3(cx - cam.x, 0, cz - cam.z).normalize()
-    const n = Math.round(SHARDS_PER_WINDOW * look.count)
-    for (let i = 0; i < n; i++) {
-      const shard = new THREE.Mesh(shapes[Math.floor(Math.random() * shapes.length)], mats[Math.random() < 0.2 ? 1 : 0])
-      shard.position.set(cx + (Math.random() - 0.5) * B * 0.8, cy + (Math.random() - 0.5) * B * 0.8, cz + (Math.random() - 0.5) * B * 0.8)
-      shard.rotation.set(Math.random() * 6, Math.random() * 6, Math.random() * 6)
-      const size = look.sizes[0] + Math.random() * (look.sizes[1] - look.sizes[0])
-      scene.add(shard)
-      this._shards.push({
-        mesh: shard,
-        size,
-        vel: new THREE.Vector3(
-          away.x * look.out + (Math.random() - 0.5) * look.spread,
-          Math.random() * look.up,
-          away.z * look.out + (Math.random() - 0.5) * look.spread,
-        ).multiplyScalar(B),
-        spin: new THREE.Vector3(Math.random() * look.spin, Math.random() * look.spin, Math.random() * look.spin),
-        life: SHARD_LIFE * (0.7 + Math.random() * 0.3),
-      })
-      shard.scale.setScalar(size)
-    }
-  }
+  _spawnShards(x, y, z, type, lookIndex) { return TryDigging._spawnShards(this, x, y, z, type, lookIndex) }
 
-  _updateShards(dt) {
-    if (!this._shards.length) return
-    const g = GRAVITY * 0.6 * this.B
-    this._shards = this._shards.filter((s) => {
-      s.life -= dt
-      if (s.life <= 0) {
-        this.bm.scene.remove(s.mesh)
-        return false
-      }
-      s.vel.y -= g * dt
-      s.mesh.position.addScaledVector(s.vel, dt)
-      s.mesh.rotation.x += s.spin.x * dt
-      s.mesh.rotation.y += s.spin.y * dt
-      s.mesh.scale.setScalar((s.size || 1) * Math.min(1, s.life * 3))
-      return true
-    })
-  }
+  _updateShards(dt) { return TryDigging._updateShards(this, dt) }
 
-  _clearShards() {
-    for (const s of this._shards) this.bm.scene.remove(s.mesh)
-    this._shards = []
-  }
+  _clearShards() { return TryDigging._clearShards(this) }
 
   // Whether the body overlaps a solid cell right now (BuildMode checks
   // this so a door never swings shut onto the player).
@@ -2718,383 +1591,49 @@ export class BuildTryMode {
     return this._hits(this.pos.x, this.pos.y, this.pos.z)
   }
 
-  // --- The gun, drawn on top of the world in its own little scene, so it
-  // never pokes into a wall you're standing against. ---
-  _ensureGunScene() {
-    if (this._gunScene) return
-    this._gunScene = new THREE.Scene()
-    const pmrem = new THREE.PMREMGenerator(this.bm.renderer)
-    this._gunScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-    pmrem.dispose()
-    // The same light as the guns' pictures (Viewmodels.addGunLights).
-    addGunLights(this._gunScene, [1, 2, 1], [-1.5, 1, -2], HAND_LIGHT)
-    this._gunCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10)
-  }
+  _ensureGunScene() { return TryArms._ensureGunScene(this) }
 
-  _showGun() {
-    const weapons = this.bm.game?.weapons
-    if (!weapons?.viewmodels) return
-    // Playing: the gun picked for this run (BuildSurvival's picker).
-    // Otherwise the first gun in the player's hotbar (not the knife), else
-    // the rifle.
-    const play = this.bm.survival
-    // Spin ring games (SpinRing.js): no gun in your hands at all.
-    if (play?.active && play.ring) {
-      if (this._gun) this._gun.visible = false
-      return
-    }
-    const hotbar = this.bm.game?.settings?.hotbar || []
-    const gunIds = hotbar.filter((wid) => wid && weapons.viewmodels[wid] && !/melee|knife|tomahawk|boomerang/i.test(wid))
-    const picked = play?.active && weapons.viewmodels[play.weaponId] ? play.weaponId : null
-    const id = picked || gunIds[0] || (weapons.viewmodels.rifle ? 'rifle' : weapons.current?.id)
-    const source = id && weapons.viewmodels[id]
-    if (!source) return
-    this._ensureGunScene()
-    if (this._gunId !== id) {
-      if (this._gun) this._gunScene.remove(this._gun)
-      // A copy of the game's own gun model (geometry/materials shared).
-      const gun = cloneViewmodel(source)
-      gun.visible = true
-      this._gun = new THREE.Group()
-      this._gun.add(gun)
-      this._gunScene.add(this._gun)
-      this._gunId = id
-      this._gunModel = gun
-      this._gunSkin = ''
-      // (A second pistol went with the old gun group - _syncDual.)
-      this._gun2 = null
-      this._gun2Model = null
-      this._armSpots = this._findHandSpots(gun)
-      this._rebuildArms()
-    }
-    // My gun skin (GunSkins.js) - repainted when it changes.
-    const skin = myGunSkin(this.bm.game)
-    if (this._gunSkin !== skin) {
-      paintGun(this._gunModel, skin)
-      if (this._gun2Model) paintGun(this._gun2Model, skin)
-      this._gunSkin = skin
-    }
-    this._gun.visible = true
-    this._loadArms()
-  }
+  _showGun() { return TryArms._showGun(this) }
 
-  // Dual Pistols (DualPistols.js): a second copy of the pistol in the left
-  // hand while you own the Second Scrapper and hold the Scrapper; gone
-  // again when you don't. The left arm moves from the first gun's barrel
-  // to the second gun's grip. Checked every frame (cheap).
-  _syncDual() {
-    const play = this.bm.survival
-    const want = !!(this._gun && this._gunId === 'pistol' && play?.active && play.dual?.on)
-    if (want === !!this._gun2) return
-    if (this._gun2) {
-      this._gun2.parent?.remove(this._gun2)
-      this._gun2 = null
-      this._gun2Model = null
-      if (this._oneGunSpots) this._armSpots = this._oneGunSpots
-      this._rebuildArms()
-      return
-    }
-    const source = this.bm.game?.weapons?.viewmodels?.[this._gunId]
-    if (!source || !this._armSpots) return
-    const gun = cloneViewmodel(source)
-    gun.visible = true
-    paintGun(gun, this._gunSkin)
-    this._gun2 = new THREE.Group()
-    this._gun2.add(gun)
-    this._gun2.position.set(DUAL_GAP, 0, 0)
-    this._gun.add(this._gun2)
-    this._gun2Model = gun
-    this._kick2 = 0
-    this.aiming = false
-    this._oneGunSpots = this._armSpots
-    const right = this._armSpots[0]
-    const grip = right.hand
-    // The right arm mirrored across the middle of the two guns.
-    this._armSpots = [right, { limb: 'armL', shoulder: [DUAL_GAP + 2 * grip[0] - right.shoulder[0], right.shoulder[1], right.shoulder[2]], hand: [DUAL_GAP + grip[0], grip[1], grip[2]] }]
-    this._rebuildArms()
-  }
+  _syncDual() { return TryArms._syncDual(this) }
 
-  // The middle of the barrel's tip, in the gun group's space: the centre of
-  // the vertices in the front 4% of the gun (every gun points along -z).
-  _findMuzzle(gun, exact) {
-    const front = exact.min.z + (exact.max.z - exact.min.z) * 0.04
-    const tip = new THREE.Box3()
-    const v = new THREE.Vector3()
-    gun.traverse((o) => {
-      const pos = o.isMesh && o.geometry.attributes.position
-      if (!pos) return
-      for (let i = 0; i < pos.count; i++) {
-        v.fromBufferAttribute(pos, i)
-        if (o.isSkinnedMesh) o.applyBoneTransform(i, v)
-        v.applyMatrix4(o.matrixWorld)
-        if (v.z <= front) tip.expandByPoint(v)
-      }
-    })
-    if (tip.isEmpty()) return new THREE.Vector3((exact.min.x + exact.max.x) / 2, exact.max.y - (exact.max.y - exact.min.y) * 0.3, exact.min.z)
-    return tip.getCenter(new THREE.Vector3()).setZ(exact.min.z)
-  }
+  _findMuzzle(gun, exact) { return TryArms._findMuzzle(this, gun, exact) }
 
-  // Where the two hands go on this gun, in the gun group's space, from the
-  // gun's own size (every gun points along -z): the right hand on the grip
-  // near the back, the left hand under the barrel halfway along.
-  _findHandSpots(gun) {
-    const g = this._gun
-    g.position.set(0, 0, 0)
-    g.rotation.set(0, 0, 0)
-    g.updateMatrixWorld(true)
-    const box = new THREE.Box3()
-    const corner = new THREE.Vector3()
-    gun.traverse((o) => {
-      if (!o.isMesh) return
-      o.geometry.computeBoundingBox()
-      const bb = o.geometry.boundingBox
-      for (const x of [bb.min.x, bb.max.x]) for (const y of [bb.min.y, bb.max.y]) for (const z of [bb.min.z, bb.max.z]) {
-        box.expandByPoint(corner.set(x, y, z).applyMatrix4(o.matrixWorld))
-      }
-    })
-    if (box.isEmpty()) box.set(new THREE.Vector3(-0.03, -0.1, -0.6), new THREE.Vector3(0.03, 0.1, 0.05))
-    const size = box.getSize(new THREE.Vector3())
-    const cx = (box.min.x + box.max.x) / 2
-    const grip = new THREE.Vector3(cx, box.min.y + size.y * 0.25, box.max.z - size.z * 0.12)
-    const fore = new THREE.Vector3(cx, box.min.y + size.y * 0.35, box.max.z - size.z * 0.5)
-    // Aiming needs the gun's real top, measured from its vertices - the
-    // corners of a turned part's own box (above) can sit well above it.
-    const exact = new THREE.Box3().setFromObject(gun, true)
-    const len = exact.max.z - exact.min.z
-    const back = AIM_BACK_FOR[this._gunId] ?? AIM_BACK + AIM_BACK_PER_LEN * len
-    // Centred on the gun's top line (its sights), not its whole box - a
-    // charging handle or a magazine sticking out to one side used to pull
-    // the AK off the middle (2026-10-13, "the aim feels wrong, not in the
-    // middle").
-    const sightX = this._topLineX(gun, exact) ?? (exact.min.x + exact.max.x) / 2
-    this._muzzle = this._findMuzzle(gun, exact)
-    this._aimOffset = new THREE.Vector3(-sightX, -exact.max.y - (back + len) * AIM_DROP + AIM_SIGHT_RISE - (AIM_LOWER_FOR[this._gunId] || 0), -back - exact.max.z)
-    return [
-      { limb: 'armR', shoulder: ARM_SHOULDERS.armR, hand: grip.toArray() },
-      { limb: 'armL', shoulder: ARM_SHOULDERS.armL, hand: fore.toArray() },
-    ]
-  }
+  _findHandSpots(gun) { return TryArms._findHandSpots(this, gun) }
 
-  // Middle (x) of the gun's top band - the top TOP_BAND of its height,
-  // where the sights and top rib are - in the gun group's space.
-  _topLineX(gun, exact) {
-    const cut = exact.max.y - (exact.max.y - exact.min.y) * TOP_BAND
-    let lo = Infinity
-    let hi = -Infinity
-    const v = new THREE.Vector3()
-    gun.updateMatrixWorld(true)
-    gun.traverse((o) => {
-      const pos = o.isMesh && o.geometry?.attributes?.position
-      if (!pos) return
-      const step = Math.max(1, Math.floor(pos.count / 4000))
-      for (let i = 0; i < pos.count; i += step) {
-        v.fromBufferAttribute(pos, i).applyMatrix4(o.matrixWorld)
-        if (v.y < cut) continue
-        if (v.x < lo) lo = v.x
-        if (v.x > hi) hi = v.x
-      }
-    })
-    return lo <= hi ? (lo + hi) / 2 : null
-  }
+  _topLineX(gun, exact) { return TryArms._topLineX(this, gun, exact) }
 
-  // Loads the equipped skin (once per skin) and builds the arms from it.
-  _loadArms() {
-    const url = this.bm.game?.settings?.customSkinDataUrl || DEFAULT_SKIN_DATA_URL
-    if (this._armsUrl === url) return
-    this._armsUrl = url
-    loadSkinTexture(url).then((skin) => {
-      if (this._armsUrl !== url) return
-      this._armSkin = skin
-      this._rebuildArms()
-    }).catch(() => {
-      // Unreadable skin - the gun is shown without arms.
-    })
-  }
+  _loadArms() { return TryArms._loadArms(this) }
 
-  // Arms reaching from the bottom of the screen to this gun's hand spots.
-  _rebuildArms() {
-    if (!this._armSkin || !this._gun || !this._armSpots) return
-    this._disposeArms()
-    this._arms = buildArms(this._armSkin, this._armSpots)
-    this._gun.add(this._arms)
-  }
+  _rebuildArms() { return TryArms._rebuildArms(this) }
 
-  _disposeArms() {
-    if (!this._arms) return
-    disposeArms(this._arms)
-    this._arms = null
-  }
+  _disposeArms() { return TryArms._disposeArms(this) }
 
-  // --- Building (not trying): the right arm holding the selected block in
-  // the corner, swinging on every place/break.
-  // Drawn in the same on-top scene as Try Map's gun. ---
-  swingHand() {
-    this._swingT = 0
-  }
+  swingHand() { return TryArms.swingHand(this) }
 
-  // inPlay: a block held from a game's inventory (2026-10-18, Gaymi: "I'm
-  // holding a leaf but I can't see it") - without it this returned while
-  // playing, so no held block was ever drawn.
-  // foodId: an animal drop held instead of a block (drawFood).
-  drawHand(renderer, type, inPlay = false, foodId = null) {
-    if (this.active && !inPlay) return
-    this._ensureGunScene()
-    if (this._gun) this._gun.visible = false
-    if (!this._hand) {
-      this._hand = new THREE.Group()
-      this._handHeld = new THREE.Group()
-      this._handHeld.position.set(...HAND_BLOCK_POS)
-      this._handHeld.rotation.set(0.12, 0.72, 0)
-      this._hand.add(this._handHeld)
-      this._gunScene.add(this._hand)
-    }
-    this._loadHandArm()
-    if (type !== this._handType) {
-      this._handType = type
-      this._setHeldBlock(type)
-    }
-    // Swing: down and in toward the middle of the screen, then back.
-    const now = performance.now()
-    const dt = Math.min(0.05, (now - (this._handAt || now)) / 1000)
-    this._handAt = now
-    let swing = 0
-    if (this._swingT !== null && this._swingT !== undefined) {
-      this._swingT += dt / SWING_TIME
-      if (this._swingT >= 1) this._swingT = null
-      else swing = Math.sin(this._swingT * Math.PI)
-    }
-    if (foodId) {
-      this._ensureFood()
-      const food = this._food.group
-      if (food.parent !== this._hand) {
-        // A little higher than a block, so the hands don't hide it.
-        food.position.set(HAND_BLOCK_POS[0], HAND_BLOCK_POS[1] + 0.07, HAND_BLOCK_POS[2])
-        food.scale.setScalar(1.15)
-        this._hand.add(food)
-      }
-      food.visible = true
-      this._handHeld.visible = false
-      this._food.update(dt, foodId, this._hand, this._gunScene)
-    } else {
-      if (this._food) this._food.group.visible = false
-      this._handHeld.visible = true
-      this._hand.rotation.set(-swing * 0.55, swing * 0.35, 0)
-      this._hand.position.set(-swing * 0.06, -swing * 0.03, 0)
-    }
-    this._hand.visible = true
-    this._renderOnTop(renderer)
-    this._hand.visible = false
-  }
+  drawHand(renderer, type, inPlay, foodId) { return TryArms.drawHand(this, renderer, type, inPlay, foodId) }
 
-  // Playing and holding an animal's body-part drop (HeldFood.js): its
-  // little 3D model between the hands, and the bites while one's being
-  // eaten. -> true if it drew (BuildMode.render then skips the gun/block).
-  drawFood(renderer, heldId) {
-    if (!this.active || this.view) return false
-    const id = this._food ? this._food.showing(heldId) : isHeldFood(heldId) ? heldId : null
-    if (!id) {
-      this._food?.clearCrumbs(this._gunScene)
-      return false
-    }
-    // (drawHand hides the gun; a gun picked mid-bite comes back after.)
-    const gunShown = this._gun?.visible
-    this.drawHand(renderer, null, true, id)
-    if (this._gun) this._gun.visible = !!gunShown
-    return true
-  }
+  drawFood(renderer, heldId) { return TryArms.drawFood(this, renderer, heldId) }
 
-  // Eating one (PlayInventory.useHeld).
-  eatFood(id) {
-    if (!isHeldFood(id)) return
-    this._ensureFood().eat(id)
-  }
+  eatFood(id) { return TryArms.eatFood(this, id) }
 
-  _ensureFood() {
-    if (!this._food) {
-      this._food = new HeldFood()
-      this._food.onBite = () => {
-        try { audioEngine.playSpecial?.('crumble') } catch { /* no audio */ }
-      }
-    }
-    return this._food
-  }
+  _ensureFood() { return TryArms._ensureFood(this) }
 
-  _setHeldBlock(type) {
-    for (const child of [...this._handHeld.children]) {
-      this._handHeld.remove(child)
-      for (const m of [].concat(child.material)) m.dispose()
-    }
-    const parts = type && this.bm._heldBlockParts(type)
-    if (!parts) return
-    // Own copies of the block's materials, toned for the bright scene
-    // (the textures themselves are shared, never disposed here).
-    const toned = [].concat(parts.material).map((m) => {
-      const c = m.clone()
-      c.color?.multiplyScalar(0.62)
-      if (c.emissive && c.emissiveIntensity) c.emissiveIntensity *= 0.7
-      return c
-    })
-    const mesh = new THREE.Mesh(parts.geometry, Array.isArray(parts.material) ? toned : toned[0])
-    mesh.scale.setScalar(HAND_BLOCK_SIZE / this.B)
-    if (parts.turn) mesh.rotation.y = parts.turn
-    mesh.frustumCulled = false
-    this._handHeld.add(mesh)
-  }
+  _setHeldBlock(type) { return TryArms._setHeldBlock(this, type) }
 
 
-  _loadHandArm() {
-    const url = this.bm.game?.settings?.customSkinDataUrl || DEFAULT_SKIN_DATA_URL
-    if (this._handArmUrl === url) return
-    this._handArmUrl = url
-    loadSkinTexture(url).then((skin) => {
-      if (this._handArmUrl !== url || !this._hand) return
-      if (this._handArm) disposeArms(this._handArm)
-      this._handArm = buildArms(skin, HAND_ARM)
-      this._hand.add(this._handArm)
-    }).catch(() => {
-      // Unreadable skin - the block is shown without the arm.
-    })
-  }
+  _loadHandArm() { return TryArms._loadHandArm(this) }
 
-  _renderOnTop(renderer) {
-    // Deathmatch's kill cam (PartyDeathmatch.js) watches someone else.
-    // The emote camera is out in front of you: no gun in your eyes.
-    // Looking through the camp Telescope (CampTelescope.js): no gun in the eyepiece.
-    if (this.hideGun || (this._emoteCam || 0) > 0.05 || this.bm.survival?.camp?.telescope?.looking) return
-    const cam = this.bm.camera
-    this._gunCamera.aspect = cam.aspect
-    // Portrait phones (2026-10-27): at 70 degrees tall the view is only a
-    // sliver wide, so the gun sat off the right edge and the arm filled
-    // the corner as a big wedge - keep it at least as wide as a square
-    // screen's view instead.
-    // Settings > Graphics > Hand / Weapon FOV (70 = the old look).
-    const fov = handFov()
-    this._gunCamera.fov = cam.aspect >= 1 ? fov : THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fov / 2)) / cam.aspect))
-    this._gunCamera.updateProjectionMatrix()
-    const autoClear = renderer.autoClear
-    renderer.autoClear = false
-    renderer.clearDepth()
-    // Drawn without the world's film-like tone mapping, like the gun's own
-    // picture (InventoryUI._weaponThumbnails) - ACES greyed its colours.
-    const toneMapping = renderer.toneMapping
-    renderer.toneMapping = THREE.NoToneMapping
-    renderer.render(this._gunScene, this._gunCamera)
-    renderer.toneMapping = toneMapping
-    renderer.autoClear = autoClear
-  }
+  _renderOnTop(renderer) { return TryArms._renderOnTop(this, renderer) }
 
-  drawGun(renderer) {
-    if (!this.active || this.view || !this._gun?.visible) return
-    if (this._hand) this._hand.visible = false
-    this._renderOnTop(renderer)
-  }
+  drawGun(renderer) { return TryArms.drawGun(this, renderer) }
 }
 
 // Blocky arms from a skin: each limb stretched from its shoulder (off the
 // bottom of the screen) to its hand, matte and toned down for the on-top
 // scene's bright lights (made for shiny metal) - otherwise the skin washes
 // out to near white.
-function buildArms(skin, list) {
+export function buildArms(skin, list) {
   const character = buildTexturedCharacter(skin)
   const arms = new THREE.Group()
   const up = new THREE.Vector3(0, -1, 0)
@@ -3195,7 +1734,7 @@ function armDetails(skin, limb, from, dir) {
   return g
 }
 
-function disposeArms(arms) {
+export function disposeArms(arms) {
   arms.parent?.remove(arms)
   arms.traverse((o) => {
     if (!o.isMesh) return

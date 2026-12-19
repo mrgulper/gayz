@@ -12,6 +12,8 @@
 @import './styles/09-quests-clans-chat.css';
 @import './styles/10-scrollbar-and-settings-pages.css';
 @import './styles/11-in-game-hud-weapons-market.css';
+@import './styles/11b-play-hud.css';
+@import './styles/11c-shop-and-party-modes.css';
 @import './styles/12-gallery-and-later.css';
 @import './styles/13-weather-and-disasters.css';
 @import './styles/14-team-battle.css';
