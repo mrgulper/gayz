@@ -10,7 +10,7 @@
 // Meshes only, never a light.
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { rollDrop, parseKey, makeItemMesh, rarityBand, addToBag, rarityIndex } from './RingItems.js'
+import { rollDrop, parseKey, makeItemMesh, rarityBand, addToBag, rarityIndex, loadBook } from './RingItems.js'
 import { itemLabel } from './SpinRing.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 
@@ -125,6 +125,7 @@ export class RingLoot {
 
   _collect(d) {
     this._remove(d)
+    const isNew = !loadBook()[d.key]
     addToBag(d.key)
     this.s.ringTutorial?.did('pickup')
     const rare = rarityIndex(parseKey(d.key).rarity) >= 2
@@ -135,7 +136,7 @@ export class RingLoot {
       this.s._message(touch ? t('ringLootFirstTouch') : t('ringLootFirst', { key: keyLabel(getKeyFor('ringBag')) }), 5)
     } else {
       // Common ones only get a short note; Rare and up get the big one.
-      this.s._message(t(rare ? 'ringLootRare' : 'ringLootGot', { name: itemLabel(d.key) }), rare ? 3 : 1.5)
+      this.s._message(t(isNew ? 'ringBookNew' : rare ? 'ringLootRare' : 'ringLootGot', { name: itemLabel(d.key) }), rare ? 3 : isNew ? 2.5 : 1.5)
     }
     try { audioEngine.playUi?.(rare ? 'unbox' : 'tab') } catch { /* no audio */ }
     this.s.ringEditor?.refresh()

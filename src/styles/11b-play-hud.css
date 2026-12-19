@@ -1003,6 +1003,7 @@ body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 34px; height: 34
    Bench); each page scrolls inside it. Ring Item Sets glow gold. */
 #play-ring-editor .build-share-box { height: min(720px, calc(100dvh - 32px)); }
 .ring-ed-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.ring-ed-page > * { flex-shrink: 0; }
 .ring-ed-page[hidden] { display: none; }
 .ring-ed-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .ring-ed-sets { margin: 8px 0 0; font-size: 12px; text-align: center; opacity: 0.75; }
@@ -1020,6 +1021,34 @@ body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 34px; height: 34
 .ring-bench-rarity.picked { outline: 2px solid #fff; outline-offset: 2px; }
 .ring-bench-build button:disabled { opacity: 0.45; cursor: default; }
 @media (max-width: 420px) { .ring-bench-ids { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* 2026-12-19: the Ring Bag's Presets page (and one-tap row) and Item Book. */
+.ring-ed-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 0 0 8px; }
+.ring-ed-chips[hidden] { display: none; }
+.ring-ed-chip { max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ring-ed-chip, .ring-preset-btns button, .ring-book-reward button { padding: 5px 12px; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; }
+.ring-ed-chip.on { outline: 2px solid #ffd75e; outline-offset: 1px; }
+.ring-ed-preset-note { margin: 0 0 8px; font-size: 12px; text-align: center; color: #ffd75e; }
+.ring-ed-preset-note:empty { display: none; }
+.ring-preset-list { display: flex; flex-direction: column; gap: 8px; }
+.ring-preset { display: flex; flex-direction: column; gap: 6px; padding: 8px 12px; background: rgba(0, 0, 0, 0.35); border-radius: 8px; }
+.ring-preset.empty { flex-direction: row; align-items: center; justify-content: space-between; }
+.ring-preset-name { width: 100%; box-sizing: border-box; margin: 0; }
+body.touch-play-on .ring-preset-name { font-size: 16px; }
+.ring-preset-items { display: flex; flex-wrap: wrap; gap: 4px; }
+.ring-preset-items span { width: 26px; height: 26px; padding: 2px; box-sizing: border-box; border: 2px solid; border-radius: 50%; background: rgba(0, 0, 0, 0.45); }
+.ring-preset-items svg { display: block; width: 100%; height: 100%; }
+.ring-preset-btns { display: flex; flex-wrap: wrap; gap: 6px; }
+.ring-preset-btns button:disabled, .ring-book-reward button:disabled { opacity: 0.45; cursor: default; }
+.ring-ed-book-btn.ready { outline: 2px solid #ffd75e; outline-offset: 1px; }
+.ring-book-bar { flex: none; height: 8px; margin: 0 0 10px; border-radius: 999px; background: rgba(0, 0, 0, 0.45); overflow: hidden; }
+.ring-book-bar i { display: block; height: 100%; border-radius: inherit; background: #ffd75e; }
+.ring-book-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 4px; }
+.ring-book-slot { aspect-ratio: auto; height: 44px; }
+.ring-book-slot.missing { border-style: dashed; opacity: 0.55; }
+.ring-book-slot.missing svg { filter: brightness(0) invert(0.75); }
+.ring-book-info { flex: none; }
+.ring-book-rewards { display: flex; flex-direction: column; gap: 6px; }
+.ring-book-reward { display: grid; grid-template-columns: 1fr auto minmax(120px, auto); align-items: center; gap: 10px; font-size: 13px; }
 /* The Shop's Ring tab: item picker, amount picker, one row per rarity. */
 .ring-shop-note, .ring-shop-about { margin: 0; font-size: 13px; text-align: center; opacity: 0.85; }
 .ring-shop-got { color: #ffd75e; font-weight: 700; }

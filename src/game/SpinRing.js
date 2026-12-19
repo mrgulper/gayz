@@ -27,6 +27,8 @@ import { audioEngine } from './Audio.js'
 import * as RingItemsLib from './RingItems.js'
 import * as RingSalvageLib from './RingSalvage.js'
 import * as RingSetsLib from './RingSets.js'
+import * as RingPresetsLib from './RingPresets.js'
+import * as RingBookLib from './RingBook.js'
 import { activeSets, withSet } from './RingSets.js'
 import { RING_SLOTS, ringSlots, ICONS, parseKey, itemStats, makeItemMesh, rarityBand, rarityColor, rarityNameKey, loadLoadout } from './RingItems.js'
 
@@ -445,3 +447,5 @@ export class SpinRing {
 SpinRing.lib = RingItemsLib
 SpinRing.salvage = RingSalvageLib
 SpinRing.sets = RingSetsLib
+SpinRing.presets = RingPresetsLib
+SpinRing.book = RingBookLib
