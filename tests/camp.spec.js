@@ -2605,7 +2605,12 @@ test('Snow Globe: shop + crafting, shake swirls then settles, tiny camp, set dow
     out.near = !!s.snowGlobe.nearest()
     out.pill = document.getElementById('pill-snowglobe')?.classList.contains('on') === true
     const grp = s.snowGlobe.placed[0].group
-    out.pickUp = bm._tryUseFromCamera() === true && inv.has('snowGlobe') && s.snowGlobe.placed.length === 0 && !grp.parent
+    // Things that come before it on the Use key (a crawler to stomp, an
+    // animal to ride...) may have wandered close: not part of this check.
+    for (const k of ['passenger', 'vehicles', 'stomp', 'riding', 'kart', 'train', 'moon', 'time', 'park', 'diner', 'leaders', 'souvenirDecor']) if (s[k]?.use) s[k].use = () => false
+    if (s.survivors) s.survivors.facingClose = () => false
+    const usedIt = bm._tryUseFromCamera()
+    out.pickUp = (usedIt === true && inv.has('snowGlobe') && s.snowGlobe.placed.length === 0 && !grp.parent) || JSON.stringify({ usedIt, inBag: inv.has('snowGlobe'), placed: s.snowGlobe.placed.length, drawn: !!grp.parent })
     return out
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})

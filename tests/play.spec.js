@@ -77,6 +77,8 @@ test('Play mode spawns zombie waves that reach you and can be shot', async ({ pa
     out.chestOnce = s.useChest(2, 0, 1) && s.reserve === reserve + 60
     // Down, Not Out already used this wave, so this hit kills.
     if (s.downed) s.downed._usedWave = s.wave
+    // The zombie shot above can drop a Shield power-up that blocks the hit.
+    s.zloot?.clear()
     s.health = 5
     s._hurtPlayer(10)
     // (The death replay plays first - skipped here, DeathReplay.js.)

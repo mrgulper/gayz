@@ -39,7 +39,7 @@ test('Map Editor weather falls in the world and fits the biome', async ({ page }
       sky._pickWeather()
       rolls.add(sky._now)
     }
-    out.dryRolls = [...rolls].every((k) => ['clear', 'sandstorm', 'duststorm', 'heatwave'].includes(k))
+    out.dryRolls = [...rolls].every((k) => ['clear', 'sandstorm', 'duststorm', 'heatwave', 'eclipse'].includes(k)) // (a rare eclipse can come anywhere)
     return out
   })
 
