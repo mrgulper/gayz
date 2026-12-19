@@ -45,6 +45,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   amount *= surv.coop?.hurtMult() ?? 1
   // Car Garage armor while driving the go-kart (CarGarage.js).
   amount *= surv.kart?.hurtMult() ?? 1
+  // A cursed Glass gun in my hand (CursedGuns.js).
+  amount *= surv.curse?.hurtMult() ?? 1
   // Worn armor (the inventory's armor slots) takes its share first.
   amount *= 1 - (surv.inv?.damageCut() || 0)
   const p = surv.bm.tryMode.pos
@@ -166,6 +168,8 @@ export function _die(surv, won = false) {
   surv.onboard?.onDeath()
   surv.zloot?.onDeath()
   surv.combo?.clear()
+  surv.guard?.hide()
+  surv.curse?.clear()
   const career = surv.bm.game?.careerStats
   const careerBefore = career ? { ...career } : null
   // What this game hands over to keep (first-5-minutes batch): its coins

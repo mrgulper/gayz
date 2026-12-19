@@ -34,6 +34,20 @@ export const ROLLS = {
   range: { tiers: [0.2, 0.4, 0.7], fits: (w) => Number.isFinite(w.range) },
   spread: { tiers: [0.2, 0.35, 0.5], fits: (w) => w.spread > 0 },
 }
+// Cursed Guns (2026-12-19, CursedGuns.js has each one's catch): much
+// stronger, shown as the tier over Legendary. Never merged.
+export const CURSED_TIER = MAX_TIER + 1
+export const CURSED_CHEST_CHANCE = 0.03
+export const CURSED_LOCKED_CHANCE = 0.2 // a Locked Chest (LootKeys.js)
+export const CURSES = {
+  blood: { key: 'curseBlood', stat: 'damage', v: 1, fits: (w) => w.damage > 0 },
+  glass: { key: 'curseGlass', stat: 'damage', v: 0.8, fits: (w) => w.damage > 0 },
+  // (Not the guns that already slow you down.)
+  lead: { key: 'curseLead', stat: 'damage', v: 0.8, fits: (w) => w.damage > 0 && !w.heavy },
+  // (Only guns with a real magazine can jam.)
+  jam: { key: 'curseJam', stat: 'rate', v: 0.6, fits: (w) => w.rate > 0 && !w.melee && Number.isFinite(w.mag) && w.mag > 1 },
+}
+export const isCursed = (r) => !!r && r.t === CURSED_TIER && Object.hasOwn(CURSES, r.s)
 const LINE_KEY = { damage: 'rollDamage', rate: 'rollRate', reload: 'rollReload', mag: 'rollMag', range: 'rollRange', spread: 'rollSpread' }
 
 // Can this game have rolled guns at all?
@@ -43,15 +57,16 @@ export function rollsAllowed(s) {
 
 const pct = (r) => Math.round((ROLLS[r.s]?.tiers[r.t - 1] || 0) * 100)
 // "+18% damage"
-export const rollLine = (r) => (r && ROLLS[r.s] ? t(LINE_KEY[r.s], { n: pct(r) }) : '')
+export const rollLine = (r) => (isCursed(r) ? t(CURSES[r.s].key, { n: Math.round(CURSES[r.s].v * 100) }) : r && ROLLS[r.s] ? t(LINE_KEY[r.s], { n: pct(r) }) : '')
 // "Epic"
-export const tierName = (tier) => t(`rollTier${Math.max(1, Math.min(MAX_TIER, tier))}`)
+export const tierName = (tier) => (tier === CURSED_TIER ? t('curseTier') : t(`rollTier${Math.max(1, Math.min(MAX_TIER, tier))}`))
 
 // A saved roll (untrusted): a known bonus the gun can have, tier 1-3.
 export function cleanRoll(id, v) {
   const [s, tier] = Array.isArray(v) ? v : []
   const w = PLAY_WEAPONS[id]
-  if (!w || !ROLLS[s] || !ROLLS[s].fits(w)) return null
+  if (w && Number(tier) === CURSED_TIER && Object.hasOwn(CURSES, s)) return CURSES[s].fits(w) ? { s, t: CURSED_TIER } : null
+  if (!w || !Object.hasOwn(ROLLS, s) || !ROLLS[s].fits(w)) return null
   const n = Math.floor(Number(tier))
   return n >= 1 && n <= MAX_TIER ? { s, t: n } : null
 }
@@ -88,17 +103,43 @@ export function rollChestGun(s, chance = ROLL_CHEST_CHANCE) {
   return name
 }
 
+// ...or a cursed one (CursedGuns.js). -> its name or null.
+export function cursedChestGun(s, chance = CURSED_CHEST_CHANCE) {
+  if (!rollsAllowed(s) || !s.inv || Math.random() >= chance) return null
+  const ids = droppableGuns()
+  const id = ids[Math.floor(Math.random() * ids.length)]
+  const fits = id ? Object.keys(CURSES).filter((k) => CURSES[k].fits(PLAY_WEAPONS[id])) : []
+  if (!fits.length) return null
+  const item = { kind: 'gun', id, n: 1, r: { s: fits[Math.floor(Math.random() * fits.length)], t: CURSED_TIER } }
+  if (s.inv.add(item) > 0) {
+    s._message(t('invFull'))
+    return null
+  }
+  const name = s.inv._label(item)
+  setTimeout(() => s.active && s._message(t('curseFound', { gun: s.inv._label({ kind: 'gun', id }), line: rollLine(item.r) }), 6), 2600)
+  return name
+}
+
+// The roll on the gun in my hand, if it has one that works here.
+export function heldRoll(s) {
+  const it = s.inv?.selected?.()
+  return it?.kind === 'gun' && it.r && it.id === s.weaponId && !s.holding && !s.dual?.on && rollsAllowed(s) ? it.r : null
+}
+
 // The gun in hand's stats with its bonus (a copy, cached per roll).
 const cache = new WeakMap()
 export function boost(s, base) {
-  const it = s.inv?.selected?.()
-  const r = it?.kind === 'gun' && it.r && PLAY_WEAPONS[it.id] === base && !s.holding && rollsAllowed(s) ? it.r : null
+  const r = heldRoll(s)
   if (!r) return base
   const hit = cache.get(r)
   if (hit && hit.base === base) return hit.w
-  const v = ROLLS[r.s]?.tiers[r.t - 1] || 0
+  const curse = isCursed(r) ? CURSES[r.s] : null
+  const v = curse ? curse.v : ROLLS[r.s]?.tiers[r.t - 1] || 0
   const w = { ...base }
-  if (r.s === 'damage') w.damage = base.damage * (1 + v)
+  if (curse?.stat === 'damage') w.damage = base.damage * (1 + v)
+  // (+60% fire rate really is 60% more shots.)
+  else if (curse) w.rate = base.rate / (1 + v)
+  else if (r.s === 'damage') w.damage = base.damage * (1 + v)
   else if (r.s === 'rate') w.rate = base.rate * (1 - v)
   else if (r.s === 'reload') w.reload = base.reload * (1 - v)
   else if (r.s === 'mag') w.mag = Math.max(base.mag + 1, Math.round(base.mag * (1 + v)))
@@ -115,7 +156,7 @@ function rolledById(inv) {
   const by = new Map()
   for (const list of [inv.hotbar, inv.grid]) {
     list.forEach((it, i) => {
-      if (it?.kind !== 'gun' || !it.r) return
+      if (it?.kind !== 'gun' || !it.r || isCursed(it.r)) return
       if (!by.has(it.id)) by.set(it.id, [])
       by.get(it.id).push({ list, i, it })
     })

@@ -33,6 +33,7 @@ export function saveRun(surv) {
     dual: !!surv.dual?.owned,
     fr: surv.fireRounds?.left || 0,
     keys: surv.keys?.held || 0,
+    guard: surv.guard?.dry || 0,
     mag: surv.mag,
     reserve: surv.reserve,
     ammoByWeapon: surv._ammoByWeapon,
@@ -87,6 +88,7 @@ export function savedRun(_surv) {
     dual: d.dual === true,
     fr: Math.round(num(d.fr, 0, 1000)),
     keys: Math.round(num(d.keys, 0, 99)),
+    guard: num(d.guard, 0, 99),
     // Things set down in the world; each one's restore() cleans its list.
     globes: Array.isArray(d.globes) ? d.globes : [],
     souvenirs: Array.isArray(d.souvenirs) ? d.souvenirs : [],
@@ -123,6 +125,7 @@ export function _resumeRun(surv, r) {
   if (surv.dual) surv.dual.owned = !!r.dual && surv.dual.allowed
   if (surv.fireRounds) surv.fireRounds.left = surv.fireRounds.allowed ? r.fr || 0 : 0
   surv.keys?.restore(r.keys)
+  surv.guard?.restore(r.guard)
   surv._ammoByWeapon = r.ammoByWeapon || {}
   if (r.inv && surv.inv.restore(r.inv)) {
     surv._invRestored = true

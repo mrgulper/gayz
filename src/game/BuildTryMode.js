@@ -871,6 +871,8 @@ export class BuildTryMode {
     // Lugging one of the biggest guns (PlayWeapons `heavy`) slows you a bit.
     const play = this.bm.survival
     if (play?.active && !play.holding) speed *= PLAY_WEAPONS[play.weaponId]?.heavy ?? 1
+    // A cursed Lead gun in your hand (CursedGuns.js).
+    speed *= play?.active ? play.curse?.speed() ?? 1 : 1
     // Slower in water - unless you took a boat from a Boat Dock.
     if (inLiquid) speed *= 0.7 * (this.bm.specials._buff('boat') || 1)
     if (inSand) speed *= SAND_WALK
