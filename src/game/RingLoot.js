@@ -12,6 +12,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { rollDrop, parseKey, makeItemMesh, rarityBand, addToBag, rarityIndex, loadBook } from './RingItems.js'
 import { itemLabel } from './SpinRing.js'
+import { filterPickup } from './LootFilter.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 
 const LIFE_S = 90
@@ -125,6 +126,15 @@ export class RingLoot {
 
   _collect(d) {
     this._remove(d)
+    // The Loot Filter (LootFilter.js): broken into Parts straight away.
+    const parts = filterPickup(d.key)
+    if (parts) {
+      this.s.ringTutorial?.did('pickup')
+      this.s._message(t('ringFilterBroke', { name: itemLabel(d.key), n: parts }), 1.5)
+      try { audioEngine.playUi?.('tab') } catch { /* no audio */ }
+      this.s.ringEditor?.refresh()
+      return
+    }
     const isNew = !loadBook()[d.key]
     addToBag(d.key)
     this.s.ringTutorial?.did('pickup')

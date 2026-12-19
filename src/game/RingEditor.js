@@ -21,7 +21,9 @@
 // page (same box, same size): break extras into Parts, build a picked item.
 //
 // 2026-12-19: two more pages - Presets (RingPresets.js: saved rings, also a
-// one-tap row over the slots) and the Item Book (RingBook.js).
+// one-tap row over the slots) and the Item Book (RingBook.js). Ring Pairs
+// (RingPairs.js) get a line under the sets; the Loot Filter (LootFilter.js)
+// sits on the Salvage Bench page.
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { ICONS, parseKey, itemStats, owned, ownedList, loadBag, saveLoadout, fitLoadout, rarityColor, rarityNameKey, mergesAvailable, mergeItem, nextRarity, MERGE_N, MAX_SLOTS } from './RingItems.js'
@@ -29,6 +31,8 @@ import { itemLabel } from './SpinRing.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { ringCode, readRingCode, copyText } from './ShareCodes.js'
 import { SETS, SET_N, activeSets, withSet } from './RingSets.js'
+import { activePairs, pairsOf, partnerOf, pairNameKey, pairAboutKey } from './RingPairs.js'
+import { toggleFilter, renderFilter } from './LootFilter.js'
 import { loadParts, partsFor, buildCost, extrasOf, extrasList, salvage, buildItem, BUILD_RARITIES } from './RingSalvage.js'
 import { ITEM_IDS } from './RingItems.js'
 import { loadPresets, savePreset, renamePreset, clearPreset, presetName, presetRing, renderPresetChips, renderPresetRows } from './RingPresets.js'
@@ -135,6 +139,7 @@ export class RingEditor {
         <p class="ring-ed-preset-note" aria-live="polite"></p>
         <div class="ring-ed-slots"></div>
         <p class="ring-ed-sets"></p>
+        <p class="ring-ed-sets ring-ed-pairs"></p>
         <div class="ring-ed-info"></div>
         <div class="ring-ed-merge"></div>
         <h3 class="ring-ed-bag-title"></h3>
@@ -160,9 +165,12 @@ export class RingEditor {
           <h3 class="ring-bench-break-title"></h3>
           <div class="ring-ed-bag ring-bench-extras"></div>
           <div class="ring-ed-merge ring-bench-break"></div>
-          <h3 class="ring-bench-build-title"></h3>
+          <h3 class="ring-bench-build-title ring-filter-title"></h3>
+          <p class="ring-ed-merge-note ring-filter-note"></p>
+          <div class="ring-bench-rarities ring-filter-rarities"></div>
+          <h3 class="ring-bench-build-title ring-build-title"></h3>
           <div class="ring-bench-ids"></div>
-          <div class="ring-bench-rarities"></div>
+          <div class="ring-bench-rarities ring-build-rarities"></div>
           <div class="ring-ed-merge ring-bench-build"></div>
           <button type="button" class="ring-ed-shop" data-ring="back"></button>
         </div>
@@ -208,6 +216,7 @@ export class RingEditor {
       else if (act === 'build-id') this.pickBuild(btn.dataset.id, this.buildRarity)
       else if (act === 'build-rarity') this.pickBuild(this.buildId, btn.dataset.r)
       else if (act === 'build') this.build()
+      else if (act === 'filter') this.pickFilter(btn.dataset.r)
       else if (act === 'code-copy') this.copyCode()
       else if (act === 'code-use') this.useCode()
       else if (act === 'shop') {
@@ -387,6 +396,12 @@ export class RingEditor {
     this.render()
   }
 
+  pickFilter(rarity) {
+    toggleFilter(rarity)
+    try { audioEngine.playUi?.('tab') } catch { /* no audio */ }
+    this.render()
+  }
+
   pickBuild(id, rarity) {
     if (ITEM_IDS.includes(id)) this.buildId = id
     if (BUILD_RARITIES.includes(rarity)) this.buildRarity = rarity
@@ -410,7 +425,7 @@ export class RingEditor {
     q('.ring-ed-hint').textContent = t('ringBenchHint')
     q('.ring-bench-parts').textContent = t('ringBenchParts', { n: parts.toLocaleString() })
     q('.ring-bench-break-title').textContent = t('ringBenchBreakTitle')
-    q('.ring-bench-build-title').textContent = t('ringBenchBuildTitle')
+    q('.ring-build-title').textContent = t('ringBenchBuildTitle')
     // Break: every item with extras.
     const list = extrasList(ring.keys, bag)
     if (!list.includes(this.benchKey)) this.benchKey = list[0] || ''
@@ -458,6 +473,10 @@ export class RingEditor {
         brk.appendChild(all)
       }
     }
+    // The Loot Filter.
+    q('.ring-filter-title').textContent = t('ringFilterTitle')
+    q('.ring-filter-note').textContent = t('ringFilterNote')
+    renderFilter(q('.ring-filter-rarities'))
     // Build: pick an item and a rarity.
     const ids = q('.ring-bench-ids')
     ids.textContent = ''
@@ -473,7 +492,7 @@ export class RingEditor {
       b.setAttribute('aria-label', b.title)
       ids.appendChild(b)
     }
-    const rars = q('.ring-bench-rarities')
+    const rars = q('.ring-build-rarities')
     rars.textContent = ''
     for (const r of BUILD_RARITIES) {
       const b = document.createElement('button')
@@ -599,13 +618,22 @@ export class RingEditor {
       ? t('ringSetsOn', { list: sets.map((id) => t(SETS[id].nameKey)).join(', ') })
       : t('ringSetsHint', { n: SET_N })
     q('.ring-ed-sets').classList.toggle('on', sets.length > 0)
+    // Ring Pairs.
+    const pairs = activePairs(ring.keys)
+    q('.ring-ed-pairs').textContent = pairs.length
+      ? t('ringPairsOn', { list: pairs.map((id) => t(pairNameKey(id))).join(', ') })
+      : t('ringPairsHint')
+    q('.ring-ed-pairs').classList.toggle('on', pairs.length > 0)
     // What the last tapped item does.
     const info = q('.ring-ed-info')
     info.textContent = ''
     const sp = parseKey(this.shown)
     if (sp) {
       const inSet = activeSets(ring.keys).includes(sp.id)
-      const st = inSet ? withSet(itemStats(sp.id, sp.rarity)) : itemStats(sp.id, sp.rarity)
+      // In the ring: the numbers it has there, with its pairs.
+      const worn = ring.items.filter((it) => it.key === this.shown)
+      const here = worn.find((it) => it.slot === this.pick) || worn[0]
+      const st = here ? here.def : inSet ? withSet(itemStats(sp.id, sp.rarity)) : itemStats(sp.id, sp.rarity)
       const name = document.createElement('b')
       name.textContent = t(st.nameKey)
       const rar = document.createElement('span')
@@ -623,6 +651,13 @@ export class RingEditor {
       set.className = 'ring-ed-set-line' + (inSet ? ' on' : '')
       set.textContent = `${t(inSet ? 'ringSetActive' : 'ringSetIdle', { name: t(SETS[sp.id].nameKey), n: SET_N })} ${t(SETS[sp.id].aboutKey)}`
       info.append(head, about, nums, set)
+      for (const id of pairsOf(sp.id)) {
+        const on = !!st.pairs?.includes(id)
+        const line = document.createElement('span')
+        line.className = 'ring-ed-set-line ring-ed-pair-line' + (on ? ' on' : '')
+        line.textContent = `${t(on ? 'ringPairActive' : 'ringPairIdle', { name: t(pairNameKey(id)), item: t(itemStats(partnerOf(id, sp.id), 'common').nameKey) })} ${t(pairAboutKey(id))}`
+        info.append(line)
+      }
     } else info.textContent = t('ringEditorPickInfo')
     // Merge (Batch 3).
     const merge = q('.ring-ed-merge')

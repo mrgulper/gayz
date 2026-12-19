@@ -169,8 +169,9 @@ test('Spin ring items: drops for every zombie, the bag, the ring editor, item tr
     for (let i = 0; i < 20; i++) s.ringLoot.update(1 / 30)
     out.picked = !s.ringLoot.list.includes(d) && RI.owned(key) >= 1
     out.saved = JSON.parse(localStorage.getItem('gayz-ring-bag'))[key] >= 1
-    // The editor: open with the key, put a Rare Ice Cube in slot 2.
-    RI.addToBag('icecube:rare', 1)
+    // The editor: open with the key, put a Rare Ice Cube in slot 2. (Exactly
+    // one: the drop above can be a Rare Ice Cube too.)
+    RI.saveBag({ 'icecube:rare': 1 })
     s.onKeyDown('KeyI')
     const ed = s.ringEditor
     out.open = ed.isOpen && getComputedStyle(document.getElementById('play-ring-editor')).display === 'flex'

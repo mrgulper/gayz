@@ -1011,6 +1011,13 @@ body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 34px; height: 34
 .ring-ed-set-line { font-size: 12px; opacity: 0.7; }
 .ring-ed-set-line.on { opacity: 1; color: #ffd75e; }
 #play-ring-bar .ring-slot.ring-set { box-shadow: 0 0 0 2px #ffd75e, 0 0 8px rgba(255, 215, 94, 0.7); }
+/* 2026-12-19: Ring Pairs (blue, sets are gold) and the Loot Filter. */
+.build-share-box .ring-ed-sets { margin: 10px 0 0; font-size: 12px; }
+.build-share-box .ring-ed-pairs { margin: 2px 0 8px; }
+.ring-ed-pairs.on, .ring-ed-pair-line.on { color: #7fd4ff; }
+#play-ring-bar .ring-slot.ring-pair { box-shadow: 0 0 0 2px #7fd4ff, 0 0 8px rgba(127, 212, 255, 0.7); }
+#play-ring-bar .ring-slot.ring-set.ring-pair { box-shadow: 0 0 0 2px #ffd75e, 0 0 0 4px #7fd4ff; }
+.build-share-box .ring-filter-note { margin: 0 0 10px; font-size: 12px; }
 .ring-bench-parts { margin: 0 0 6px; text-align: center; font-size: 15px; font-weight: 700; color: #ffd75e; }
 .ring-bench-break-title, .ring-bench-build-title { margin: 6px 0; font-size: 15px; }
 .ring-bench-extras { min-height: 62px; max-height: 24dvh; flex: none; }
