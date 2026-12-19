@@ -19,6 +19,9 @@
 // every set in the ring; a set item's info shows its bonus. Salvage Bench
 // (RingSalvage.js) - the "Salvage Bench" button swaps the box to its own
 // page (same box, same size): break extras into Parts, build a picked item.
+//
+// 2026-12-19: two more pages - Presets (RingPresets.js: saved rings, also a
+// one-tap row over the slots) and the Item Book (RingBook.js).
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { ICONS, parseKey, itemStats, owned, ownedList, loadBag, saveLoadout, fitLoadout, rarityColor, rarityNameKey, mergesAvailable, mergeItem, nextRarity, MERGE_N, MAX_SLOTS } from './RingItems.js'
@@ -28,6 +31,10 @@ import { ringCode, readRingCode, copyText } from './ShareCodes.js'
 import { SETS, SET_N, activeSets, withSet } from './RingSets.js'
 import { loadParts, partsFor, buildCost, extrasOf, extrasList, salvage, buildItem, BUILD_RARITIES } from './RingSalvage.js'
 import { ITEM_IDS } from './RingItems.js'
+import { loadPresets, savePreset, renamePreset, clearPreset, presetName, presetRing, renderPresetChips, renderPresetRows } from './RingPresets.js'
+import { BOOK_TOTAL, bookCount, anyToClaim, claimReward, renderBook } from './RingBook.js'
+
+const VIEWS = ['ring', 'bench', 'presets', 'book']
 
 // Numbers shown for an item, as i18n keys with their value.
 function statLines(st) {
@@ -51,11 +58,14 @@ export class RingEditor {
     this.isOpen = false
     this.pick = 0
     this.shown = ''
-    // 'ring' or 'bench' (the Salvage Bench page).
+    // Which page (VIEWS).
     this.view = 'ring'
     this.benchKey = ''
     this.buildId = ITEM_IDS[0]
     this.buildRarity = 'common'
+    this.bookKey = ''
+    this._sure = '' // a preset button waiting for its second tap
+    this._presetSaid = ''
   }
 
   get bm() {
@@ -80,6 +90,7 @@ export class RingEditor {
     this.pick = empty >= 0 ? empty : 0
     this.shown = s.ring.keys[this.pick] || ''
     this.view = 'ring'
+    this._sure = this._presetSaid = ''
     this.el.style.display = 'flex'
     this.render()
     s.ringTutorial?.did('bag')
@@ -98,7 +109,8 @@ export class RingEditor {
 
   // A new item reached the bag while the editor is open.
   refresh() {
-    if (this.isOpen) this.render()
+    // (Not on the Presets page: you may be typing a name.)
+    if (this.isOpen && this.view !== 'presets') this.render()
   }
 
   // Every frame (BuildSurvival.update): closes itself when the game ends.
@@ -119,6 +131,8 @@ export class RingEditor {
         <h2 id="ring-ed-title"></h2>
         <p class="ring-ed-hint"></p>
         <div class="ring-ed-page ring-ed-page-ring">
+        <div class="ring-ed-chips" hidden></div>
+        <p class="ring-ed-preset-note" aria-live="polite"></p>
         <div class="ring-ed-slots"></div>
         <p class="ring-ed-sets"></p>
         <div class="ring-ed-info"></div>
@@ -128,6 +142,8 @@ export class RingEditor {
         <div class="ring-ed-btns">
           <button type="button" class="ring-ed-shop" data-ring="shop"></button>
           <button type="button" class="ring-ed-shop ring-ed-bench-btn" data-ring="bench"></button>
+          <button type="button" class="ring-ed-shop" data-ring="presets"></button>
+          <button type="button" class="ring-ed-shop ring-ed-book-btn" data-ring="book"></button>
         </div>
         <div class="share-code-box ring-ed-share">
           <h3 class="ring-ed-share-title"></h3>
@@ -150,6 +166,20 @@ export class RingEditor {
           <div class="ring-ed-merge ring-bench-build"></div>
           <button type="button" class="ring-ed-shop" data-ring="back"></button>
         </div>
+        <div class="ring-ed-page ring-ed-page-presets" hidden>
+          <p class="ring-ed-preset-note" aria-live="polite"></p>
+          <div class="ring-preset-list"></div>
+          <button type="button" class="ring-ed-shop" data-ring="back"></button>
+        </div>
+        <div class="ring-ed-page ring-ed-page-book" hidden>
+          <p class="ring-bench-parts ring-book-count"></p>
+          <div class="ring-book-bar"><i></i></div>
+          <div class="ring-book-grid"></div>
+          <div class="ring-ed-info ring-book-info"></div>
+          <h3 class="ring-bench-build-title ring-book-rewards-title"></h3>
+          <div class="ring-book-rewards"></div>
+          <button type="button" class="ring-ed-shop" data-ring="back"></button>
+        </div>
       </div>`
       document.body.appendChild(this.el)
     }
@@ -158,12 +188,20 @@ export class RingEditor {
       const btn = e.target.closest('[data-ring]')
       if (!btn) return
       const act = btn.dataset.ring
+      const i = Number(btn.dataset.i)
+      const sure = this._sure
+      this._sure = ''
       if (act === 'close') this.close()
       else if (act === 'slot') this.pickSlot(Number(btn.dataset.i))
       else if (act === 'bag') this.putIn(btn.dataset.key)
       else if (act === 'out') this.takeOut()
       else if (act === 'merge') this.merge(btn.dataset.all === '1' ? Infinity : 1)
-      else if (act === 'bench') this.showView('bench')
+      else if (VIEWS.includes(act)) this.showView(act)
+      else if (act === 'preset-use') this.usePreset(i)
+      else if (act === 'preset-save') this.savePreset(i, sure)
+      else if (act === 'preset-clear') this.clearPreset(i, sure)
+      else if (act === 'book-slot') this.pickBook(btn.dataset.key)
+      else if (act === 'book-claim') this.claimBook(btn.dataset.r)
       else if (act === 'back') this.showView('ring')
       else if (act === 'extra') this.pickExtra(btn.dataset.key)
       else if (act === 'break') this.breakItem(btn.dataset.all === '1' ? Infinity : 1)
@@ -176,6 +214,21 @@ export class RingEditor {
         this.close(false)
         this.s.shop?.openPanel('', 'ring')
       }
+    }
+    // A preset's name: kept when you leave the box. No redraw here, or the
+    // button you tapped next would be gone before its click.
+    const nameOf = (e) => (e.target.classList?.contains('ring-preset-name') ? e.target : null)
+    this.el.onchange = (e) => {
+      const name = nameOf(e)
+      if (name) renamePreset(Number(name.dataset.i), name.value)
+    }
+    this.el.onkeydown = this.el.onkeyup = (e) => {
+      const name = nameOf(e)
+      if (!name) return
+      e.stopPropagation()
+      if (e.type !== 'keydown' || (e.key !== 'Enter' && e.key !== 'Escape')) return
+      name.blur()
+      if (e.key === 'Escape') this.close()
     }
     // Clicks and taps here never reach the game behind it.
     for (const ev of ['pointerdown', 'mousedown', 'touchstart', 'wheel']) this.el.addEventListener(ev, (e) => e.stopPropagation())
@@ -249,9 +302,76 @@ export class RingEditor {
   // --- Salvage Bench (RingSalvage.js) ---
 
   showView(view) {
-    this.view = view === 'bench' ? 'bench' : 'ring'
+    this.view = VIEWS.includes(view) ? view : 'ring'
+    this._presetSaid = ''
     try { audioEngine.playUi?.('tab') } catch { /* no audio */ }
     this.render()
+    this.el.querySelector(`.ring-ed-page-${this.view}`).scrollTop = 0
+  }
+
+  // --- Presets (RingPresets.js) ---
+
+  usePreset(i) {
+    const p = loadPresets()[i]
+    if (!p) return
+    const res = presetRing(p.keys)
+    const name = presetName(p, i)
+    // Nothing of it left: keep the ring you have.
+    if (!res.keys.some(Boolean)) this._presetSaid = t('ringPresetNone', { name })
+    else {
+      this._apply(res.keys)
+      this.pick = Math.max(0, res.keys.indexOf(''))
+      this._presetSaid = t(res.missing ? 'ringPresetSome' : res.swapped ? 'ringPresetSwapped' : 'ringPresetOn', { name, n: res.missing || res.swapped })
+    }
+    this.render()
+  }
+
+  // A filled preset asks once more before it's replaced or cleared.
+  savePreset(i, sure) {
+    const had = loadPresets()[i]
+    if (had && sure !== `preset-save:${i}`) this._sure = `preset-save:${i}`
+    else if (savePreset(i, this.s.ring.keys)) {
+      this._presetSaid = t('ringPresetSaved', { name: presetName(had, i) })
+      try { audioEngine.playUi?.('confirm') } catch { /* no audio */ }
+    }
+    this.render()
+  }
+
+  clearPreset(i, sure) {
+    if (sure !== `preset-clear:${i}`) this._sure = `preset-clear:${i}`
+    else {
+      this._presetSaid = t('ringPresetCleared', { name: presetName(loadPresets()[i], i) })
+      clearPreset(i)
+    }
+    this.render()
+  }
+
+  _renderPresets(q) {
+    q('#ring-ed-title').textContent = t('ringPresetsTitle')
+    q('.ring-ed-hint').textContent = t('ringPresetsHint')
+    renderPresetRows(q('.ring-preset-list'), this.s.ring.keys, this._sure)
+  }
+
+  // --- Item Book (RingBook.js) ---
+
+  pickBook(key) {
+    this.bookKey = parseKey(key) ? key : ''
+    this.render()
+  }
+
+  claimBook(rarity) {
+    const n = claimReward(rarity)
+    if (!n) return
+    this.s._message(t('ringBookGot', { n: n.toLocaleString() }), 2.5)
+    try { audioEngine.playUi?.('unbox') } catch { /* no audio */ }
+    this.render()
+  }
+
+  _renderBook(q) {
+    q('#ring-ed-title').textContent = t('ringBookTitle')
+    q('.ring-ed-hint').textContent = t('ringBookHint')
+    q('.ring-book-rewards-title').textContent = t('ringBookRewards')
+    renderBook(q, this.bookKey)
   }
 
   pickExtra(key) {
@@ -291,7 +411,6 @@ export class RingEditor {
     q('.ring-bench-parts').textContent = t('ringBenchParts', { n: parts.toLocaleString() })
     q('.ring-bench-break-title').textContent = t('ringBenchBreakTitle')
     q('.ring-bench-build-title').textContent = t('ringBenchBuildTitle')
-    q('[data-ring="back"]').textContent = t('ringBenchBack')
     // Break: every item with extras.
     const list = extrasList(ring.keys, bag)
     if (!list.includes(this.benchKey)) this.benchKey = list[0] || ''
@@ -432,11 +551,13 @@ export class RingEditor {
     if (!ring) return
     const bag = loadBag()
     const q = (sel) => this.el.querySelector(sel)
-    const bench = this.view === 'bench'
-    q('.ring-ed-page-ring').hidden = bench
-    q('.ring-ed-page-bench').hidden = !bench
+    for (const v of VIEWS) q(`.ring-ed-page-${v}`).hidden = v !== this.view
+    for (const b of this.el.querySelectorAll('[data-ring="back"]')) b.textContent = t('ringBenchBack')
+    for (const p of this.el.querySelectorAll('.ring-ed-preset-note')) p.textContent = this._presetSaid
     q('.panel-close-btn').setAttribute('aria-label', t('ringEditorClose'))
-    if (bench) return this._renderBench(q)
+    if (this.view === 'bench') return this._renderBench(q)
+    if (this.view === 'presets') return this._renderPresets(q)
+    if (this.view === 'book') return this._renderBook(q)
     q('#ring-ed-title').textContent = t('ringEditorTitle')
     q('.ring-ed-hint').textContent = this.bm.touch?.enabled ? t('ringEditorHintTouch') : t('ringEditorHint', { key: keyLabel(getKeyFor('ringBag')) })
     q('.panel-close-btn').setAttribute('aria-label', t('ringEditorClose'))
@@ -445,6 +566,7 @@ export class RingEditor {
     q('.share-code-input').setAttribute('aria-label', t('shareCodePaste'))
     q('[data-ring="code-use"]').textContent = t('shareCodeUse')
     q('[data-ring="code-copy"]').textContent = t('shareCodeCopy')
+    renderPresetChips(q('.ring-ed-chips'), ring.keys)
     // The ring's slots.
     const slots = q('.ring-ed-slots')
     slots.textContent = ''
@@ -534,6 +656,10 @@ export class RingEditor {
     shop.textContent = t('ringEditorShop', { n: ring.keys.length, max: MAX_SLOTS })
     shop.hidden = !this.s.shop
     q('.ring-ed-bench-btn').textContent = t('ringBenchOpen', { n: loadParts().toLocaleString() })
+    q('[data-ring="presets"]').textContent = t('ringPresetsTitle')
+    const book = q('.ring-ed-book-btn')
+    book.textContent = t('ringBookOpen', { n: bookCount(), total: BOOK_TOTAL })
+    book.classList.toggle('ready', anyToClaim())
     // The bag.
     q('.ring-ed-bag-title').textContent = t('ringEditorBag')
     const grid = q('.ring-ed-bag')

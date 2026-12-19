@@ -25,6 +25,7 @@ export const SLOT_COSTS = [250, 600, 1200, 2200, 3600, 5500, 8000]
 export const RARITIES = Object.keys(SKIN_RARITIES) // common ... mythic
 export const BAG_KEY = 'gayz-ring-bag'
 export const LOADOUT_KEY = 'gayz-ring-loadout'
+export const BOOK_KEY = 'gayz-ring-book'
 
 // Base (common) numbers. damage = per touch; reload = seconds to grow back
 // (bite = seconds between bites on the same zombie, for items that never
@@ -114,7 +115,44 @@ export function loadBag() {
 }
 
 export function saveBag(bag) {
+  // The old bag too: an item from before the book that's leaving now counts.
+  noteInBook([...Object.keys(loadBag()), ...Object.keys(bag)])
   try { localStorage.setItem(BAG_KEY, JSON.stringify(bag)) } catch { /* storage full or blocked */ }
+}
+
+// --- the Item Book (RingBook.js): every "id:rarity" you ever had, as
+// { key: 1 }, plus "got:<rarity>" for rewards taken ---
+
+function storedBook() {
+  const book = {}
+  try {
+    const raw = JSON.parse(localStorage.getItem(BOOK_KEY) || '{}')
+    for (const k of Object.keys(raw || {})) if (raw[k] && (parseKey(k) || (k.startsWith('got:') && RARITIES.includes(k.slice(4))))) book[k] = 1
+  } catch { /* broken save: starts from the bag */ }
+  return book
+}
+
+// With the starters and whatever is in the bag right now.
+export function loadBook() {
+  const book = storedBook()
+  for (const k of [...STARTERS, ...Object.keys(loadBag())]) book[k] = 1
+  return book
+}
+
+// -> true if it was kept.
+export function saveBook(book) {
+  try {
+    localStorage.setItem(BOOK_KEY, JSON.stringify(book))
+    return true
+  } catch { return false }
+}
+
+function noteInBook(keys) {
+  const book = storedBook()
+  const fresh = keys.filter((k) => parseKey(k) && !book[k])
+  if (!fresh.length) return
+  for (const k of fresh) book[k] = 1
+  saveBook(book)
 }
 
 export function addToBag(key, n = 1) {
