@@ -105,7 +105,12 @@ test('Infection: bots, tags, stuns and the round ending', async ({ page }) => {
     // Bots move and stay on the ground (not NaN, not falling forever).
     for (let i = 0; i < 40; i++) inf.update(0.05)
     out.botsMoved = [...inf.bots.values()].some((b, i) => Math.hypot(b.x - start[i][0], b.z - start[i][1]) > 0.5)
-    out.botsOk = [...inf.bots.values()].every((b) => Number.isFinite(b.y) && Math.abs(b.y - s._groundUnder(b.x, b.y + 0.05, b.z)) < 1.5)
+    // One can be mid-drop off a ledge right now: each must land within 5 game seconds.
+    const onGround = (b) => Math.abs(b.y - s._groundUnder(b.x, b.y + 0.05, b.z)) < 0.05
+    out.botsOk = [...inf.bots.values()].every((b) => {
+      for (let i = 0; i < 100 && !onGround(b); i++) inf._moveBot(b, 0.05)
+      return Number.isFinite(b.y) && onGround(b)
+    })
     // Make one bot the only zombie, right on top of me: I'm tagged.
     const [first] = inf.bots.values()
     inf.infected = new Set([first.id])

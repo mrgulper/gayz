@@ -2668,9 +2668,12 @@ test('Minigames playground: 3D Seesaw and Tire Swing play with your character an
     out.avg = total / N
     out.goodRate = goodN / N
     // Play: pump (Space), let go (Enter), fly, land, next jump.
+    // (A frame may have run since it opened, so the swing can already be a
+    // hair smaller than START_AMP: measure the pump from where it is now.)
     T.sw.phase = Math.PI / 2
+    const amp0 = T.sw.amp
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ' }))
-    out.tsPumpKey = Math.abs(T.sw.amp - (TL.START_AMP + TL.PUMP_ADD)) < 1e-6
+    out.tsPumpKey = amp0 > 0 && amp0 <= TL.START_AMP && Math.abs(T.sw.amp - (amp0 + TL.PUMP_ADD)) < 1e-6
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'Enter', key: 'Enter' }))
     out.tsLetGo = T.phase === 'fly' && T.pumpMe() === -1
     for (let i = 0; i < 200 && T.phase === 'fly'; i++) T.update(0.02)
