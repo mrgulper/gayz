@@ -23,6 +23,9 @@ export const LOBBY_PICKS = {
   spd: { def: 1, min: 0.5, max: 2, step: 0.05, choices: [0.75, 1, 1.25, 1.5] },
   // Lives Rule (2026-12-19, LivesRule.js): lives per player, 0 = no limit.
   lives: { def: 0, min: 0, max: 20, step: 1, choices: [0, 1, 3, 5] },
+  // Lobby Sky (2026-12-19): the hour the sky is held at, -1 = normal. `low`
+  // is the lowest number to type under Custom.
+  hour: { def: -1, min: -1, max: 23, step: 1, choices: [-1, 12, 18, 0], low: 0, start: 8 },
   // Lobby Cup (2026-12-19, LobbyCup.js): how many rounds, 0 = no cup.
   cup: { def: 0, min: 0, max: 10, step: 1, choices: [0, 3, 5, 7] },
 }
@@ -53,6 +56,13 @@ export const LOBBY_RING_MODES = ['main', 'zone', 'td']
 // Modes where you die and respawn: Lives Rule (2026-12-19). (In Tower
 // Defense the base has the lives; zombies there never bite.)
 export const LOBBY_LIVES_MODES = ['main', 'zone']
+
+// Modes where Lobby Sky works: all but the two Deathmatches, which have their
+// own Time and Weather rows (DeathmatchNight.js).
+export const LOBBY_SKY_MODES = [...LOBBY_ZOMBIE_MODES, ...LOBBY_PARTY_MODES].filter((m) => !['dm', 'tdm'].includes(m))
+// The weathers it can hold: BuildSky's SKY_WEATHERS but Random. Typed out
+// because the server can't import BuildSky.js (lobby-sky-kick.spec.js checks).
+export const LOBBY_WEATHERS = ['clear', 'drizzle', 'veryLightRain', 'lightRain', 'mediumRain', 'hardRain', 'thunderstorm', 'freezingRain', 'iceStorm', 'veryLightSnow', 'lightSnow', 'mediumSnow', 'hardSnow', 'snowstorm', 'blizzard', 'sleet', 'hail', 'frost', 'coldSnap', 'fog', 'heatwave', 'duststorm', 'sandstorm', 'eclipse']
 
 // Modes with a Red and a Blue team: Captain Pick (2026-12-15) works in these.
 export const LOBBY_TEAM_MODES = ['ctf', 'soccer', 'paint', 'laser', 'dodge', 'bomb', 'tdm', 'relay', 'volley', 'tug', 'leapfrog']
@@ -149,8 +159,9 @@ export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
   // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
   // (free tickets, a coin prize every few minutes) - both 2026-12-15.
+  // wx: Lobby Sky's weather ('' = normal).
   // wait: Waiting Room (the host starts the game, WaitingRoom.js, 2026-12-19).
-  const out = { ring: false, ff: false, cap: false, raffle: false, wait: false, guns: '', zk: '', cupm: '' }
+  const out = { ring: false, ff: false, cap: false, raffle: false, wait: false, guns: '', zk: '', wx: '', cupm: '' }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
@@ -169,7 +180,7 @@ function clampTo(p, v) {
 // Anything sent in (the form, the server, a stored lobby) -> safe rules.
 export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
-  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, wait: r.wait === true, guns: r.ring === true ? '' : cleanGuns(r.guns), zk: cleanZombieKinds(r.zk) }
+  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, wait: r.wait === true, guns: r.ring === true ? '' : cleanGuns(r.guns), zk: cleanZombieKinds(r.zk), wx: LOBBY_WEATHERS.includes(r.wx) ? r.wx : '' }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
   // One round isn't a cup.
   if (out.cup === 1) out.cup = 2
@@ -201,6 +212,8 @@ export function changedRules(r) {
   if (r.raffle) out.push(['raffle', true])
   if (r.wait) out.push(['wait', true])
   if (r.cup) out.push(['cup', r.cup])
+  if (r.hour >= 0) out.push(['hour', r.hour])
+  if (r.wx) out.push(['wx', r.wx])
   for (const k of ['zh', 'zc', 'boss', 'hp', 'dmg', 'spd']) if (r[k] !== d[k]) out.push([k, r[k]])
   return out
 }

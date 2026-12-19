@@ -16,6 +16,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { changedRules } from './LobbyRules.js'
 import { modeName, ruleChip } from './CustomLobbyUI.js'
+import { canKick, kickLabel, pressKick } from './HostKick.js'
 import { streamerName } from './SocialSettings.js'
 import { copyText } from './ShareCodes.js'
 
@@ -66,6 +67,7 @@ export class WaitingRoom {
     if (!what || !net) return
     if (what === 'ready') net.ready = !net.ready
     else if (what === 'start' && net.isHost) net.goAsked = true
+    else if (what === 'kick') pressKick(net, e.target.closest('[data-pid]').dataset.pid)
     else if (what === 'leave') return this.s.bm.gameMenu._leave()
     else if (what === 'invite') {
       const link = `${location.origin}/?join=${encodeURIComponent(net.serverId)}`
@@ -77,7 +79,7 @@ export class WaitingRoom {
   _people() {
     const { net, bm } = this.s
     const out = [{ name: t('partyYou'), host: net.isHost, ready: net.ready }]
-    for (const [pid, p] of net.players) out.push({ name: streamerName(bm.game?.settings, String(p.nick || 'Survivor').slice(0, 20)), host: pid === net.hostId, ready: !!net.readyOf[pid] })
+    for (const [pid, p] of net.players) out.push({ pid, kick: canKick(this.s) && !p.own ? kickLabel(net, pid) : '', name: streamerName(bm.game?.settings, String(p.nick || 'Survivor').slice(0, 20)), host: pid === net.hostId, ready: !!net.readyOf[pid] })
     return out
   }
 
@@ -99,7 +101,8 @@ export class WaitingRoom {
     this._drawn = key
     el.onclick = (e) => this._click(e)
     // Drawn again whenever someone changes: the button in use stays in use.
-    const focused = el.contains(document.activeElement) ? document.activeElement.dataset.wait : ''
+    const on = el.contains(document.activeElement) ? document.activeElement.dataset : {}
+    const focused = on.wait ? `[data-wait="${on.wait}"]${on.pid ? `[data-pid="${on.pid}"]` : ''}` : ''
     const make = (tag, cls, text = '') => Object.assign(document.createElement(tag), { className: cls, textContent: text })
     const button = (what, text, main = false) => {
       const b = make('button', main ? 'pwp-weapon active' : 'pwp-weapon', text)
@@ -117,6 +120,13 @@ export class WaitingRoom {
     for (const p of people) {
       const row = make('div', p.ready || p.host ? 'wait-row ready' : 'wait-row')
       row.append(make('span', 'wait-name', p.name), make('span', 'wait-state', p.host ? t('waitHost') : p.ready ? `✓ ${t('waitReady')}` : t('waitNotReady')))
+      if (p.kick) {
+        const b = button('kick', p.kick)
+        b.className = 'wait-kick'
+        b.dataset.pid = p.pid
+        b.setAttribute('aria-label', `${p.kick} ${p.name}`)
+        row.append(b)
+      }
       rows.append(row)
     }
     const main = net.isHost
@@ -130,7 +140,7 @@ export class WaitingRoom {
     box.append(make('h2', '', t('waitTitle')), make('p', 'pwp-hint', hint), chips, rows, buttons, note)
     el.replaceChildren(box)
     el.style.display = 'flex'
-    if (focused) el.querySelector(`[data-wait="${focused}"]`)?.focus()
+    if (focused) el.querySelector(focused)?.focus()
   }
 
   _hide() {

@@ -134,20 +134,25 @@ html.ui-theme-old #play-spray #play-spray-done { color: #f6e9c8; }
 html.ui-theme-old #play-spray-pad { background-color: rgba(255, 248, 230, 0.5); }
 /* Clip Options (PlayPauseMenu.openClipOptions, ClipMaker.js): rows of
    choices, the picked one filled in gold, and Done. */
-/* Handicaps (Handicaps.js): a row per player. */
-#play-hc { text-align: center; }
-#play-hc[hidden] { display: none; }
-#play-hc-hint, #play-hc .hc-note { margin: 0 0 12px; font-size: 13px; opacity: 0.85; }
-#play-hc-rows { display: grid; gap: 8px; max-height: 45vh; overflow-y: auto; }
-#play-hc .hc-row { display: flex; align-items: center; gap: 8px; }
-#play-hc .hc-name { flex: 1 1 0; min-width: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Handicaps (Handicaps.js): a row per player. Kick a Player
+   (HostKick.js) is the same page with buttons. */
+:is(#play-hc, #play-kick) { text-align: center; }
+:is(#play-hc, #play-kick)[hidden] { display: none; }
+:is(#play-hc-hint, #play-kick-hint), :is(#play-hc, #play-kick) .hc-note { margin: 0 0 12px; font-size: 13px; opacity: 0.85; }
+:is(#play-hc-rows, #play-kick-rows) { display: grid; gap: 8px; max-height: 45vh; overflow-y: auto; }
+:is(#play-hc, #play-kick) .hc-row { display: flex; align-items: center; gap: 8px; }
+:is(#play-hc, #play-kick) .hc-name { flex: 1 1 0; min-width: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #play-hc :is(.hc-select, .hc-number) { flex: 0 0 auto; width: 110px; min-height: 36px; margin: 0; padding: 6px 12px; box-sizing: border-box; font: inherit; font-size: 15px; color: inherit; background: rgba(0, 0, 0, 0.35); border: 1px solid rgba(var(--pp-gold-rgb), 0.5); border-radius: 999px; }
 #play-hc .hc-select option { color: #111; background: #fff; }
 #play-hc .hc-number { width: 80px; text-align: center; }
 #play-hc .hc-number[hidden] { display: none; }
-#play-hc #play-hc-done { margin-top: 14px; padding: 8px 20px; font: inherit; font-size: 15px; font-weight: 700; color: #1a1206; background: var(--pp-gold); border: 1px solid var(--pp-gold); border-radius: 999px; cursor: pointer; }
-html.ui-theme-old #play-hc #play-hc-done { font-family: 'Rye', Georgia, serif; color: #f6e9c8; background: #6b3f17; border-color: #6b3f17; }
+:is(#play-hc #play-hc-done, #play-kick #play-kick-done) { margin-top: 14px; padding: 8px 20px; font: inherit; font-size: 15px; font-weight: 700; color: #1a1206; background: var(--pp-gold); border: 1px solid var(--pp-gold); border-radius: 999px; cursor: pointer; }
+html.ui-theme-old :is(#play-hc #play-hc-done, #play-kick #play-kick-done) { font-family: 'Rye', Georgia, serif; color: #f6e9c8; background: #6b3f17; border-color: #6b3f17; }
 html.ui-theme-old #play-hc :is(.hc-select, .hc-number) { background: rgba(255, 248, 230, 0.6); border-color: rgba(107, 63, 23, 0.6); }
+#play-kick .kick-sub { margin: 8px 0 0; font-size: 13px; font-weight: 700; text-align: left; opacity: 0.85; }
+#play-kick .kick-btn { flex: 0 0 auto; min-width: 110px; min-height: 36px; padding: 6px 16px; font: inherit; font-size: 15px; font-weight: 700; color: var(--pp-text); background: rgba(var(--pp-gold-rgb), 0.08); border: 1px solid rgba(var(--pp-gold-rgb), 0.5); border-radius: 999px; cursor: pointer; }
+#play-kick .kick-btn:disabled { opacity: 0.5; cursor: default; }
+html.ui-theme-old #play-kick .kick-btn { font-family: 'Rye', Georgia, serif; border-color: rgba(107, 63, 23, 0.6); }
 #play-clip { text-align: center; }
 #play-clip[hidden] { display: none; }
 #play-clip-hint { margin: 0 0 12px; font-size: 13px; opacity: 0.85; }
@@ -1590,6 +1595,7 @@ body.touch-play-on :is(#play-perk-pick, #play-bounty-pick) .perk-key { display: 
 #play-wait-room .wait-name { flex: 1 1 0; min-width: 0; text-align: left; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #play-wait-room .wait-state { font-size: 13px; opacity: 0.65; }
 #play-wait-room .wait-row.ready .wait-state { font-weight: 700; opacity: 1; }
+#play-wait-room .wait-kick { min-height: 32px; padding: 4px 14px; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: none; border: 1px solid currentColor; border-radius: 999px; cursor: pointer; }
 #play-wait-room .pick-buttons button:disabled { opacity: 0.5; cursor: default; }
 #play-wait-room .wait-note { min-height: 1.3em; margin: 12px 0 0; overflow-wrap: anywhere; }
 #play-perk-row {

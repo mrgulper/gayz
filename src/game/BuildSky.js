@@ -56,6 +56,7 @@ import { sampleLand, inCity } from './OpenWorld.js'
 import { SkyLightning } from './SkyLightning.js'
 import { WeatherScreen } from './WeatherScreen.js'
 import { Disasters, DISASTERS, IMPACTS } from './Disasters.js'
+import { LOBBY_SKY_MODES } from './LobbyRules.js'
 import { luck } from './Luck.js'
 import { nightVisionK, NV_LIGHT, NV_GLARE, NV_CUT_OUT } from './NightVision.js'
 
@@ -335,6 +336,9 @@ export class BuildSky {
     this._flashColor = new THREE.Color(0xe6e4ff)
     this._disasterPick = 'none'
     this._editorChoice = null
+    // Lobby Sky (lobbySky): what's held, and the time of day (0 = noon).
+    this._lobbySky = null
+    this._heldPhase = 0
     // Photo Mode's Sky picker (photoSky): the real sky, kept while the
     // picked one shows; and seconds left of quick (not slow) changes.
     this._photo = null
@@ -540,10 +544,31 @@ export class BuildSky {
       if (c < this._clock) c += CYCLE_SECONDS
       this._clock = c
     }
-    if (typeof weather === 'string' && weather !== 'random' && SKY_WEATHERS.includes(weather)) {
+    if (typeof weather === 'string' && weather !== 'random' && !this._lobbySky?.wx && SKY_WEATHERS.includes(weather)) {
       this._now = this._goal = weather
       this._rerollIn = OWNER_WEATHER_S
     }
+    this.apply()
+  }
+
+  // Lobby Sky (2026-12-19, a custom lobby's `hour` and `wx` rules): the time
+  // of day and / or the weather stay as the host set them. Every screen holds
+  // them by itself (everyone has the rules). Time 'held' isn't the cycle, so
+  // no Blood Moon or Blackout is rolled - a held night would never end them;
+  // a held weather isn't Random, so nothing is rolled or stepped either.
+  // mode: the server's mode id.
+  lobbySky(rules, mode) {
+    if (!rules || !LOBBY_SKY_MODES.includes(mode)) return
+    const hour = rules.hour >= 0 ? rules.hour : null
+    if (hour === null && !rules.wx) return
+    this._lobbySky = { hour, wx: rules.wx }
+    if (hour !== null) {
+      this.time = 'held'
+      this._heldPhase = ((hour - 12) / 24 + 1) % 1
+    }
+    if (rules.wx) this.weather = rules.wx
+    this._pickWeather()
+    this._fastFor = 3
     this.apply()
   }
 
@@ -587,6 +612,7 @@ export class BuildSky {
   // random weather, then back to the editor's own choice.
   forGame(on) {
     this._arena = null
+    this._lobbySky = null
     this.arenaDark = 0
     this.blackout = false
     this.powerOut = 0
@@ -766,7 +792,7 @@ export class BuildSky {
       const el = document.getElementById(id)
       if (el) el.textContent = text
     }
-    set('build-mode-time-btn-label', t('buildTimeBtn', { time: t(`buildTime_${this.time}`) }))
+    if (this.time !== 'held') set('build-mode-time-btn-label', t('buildTimeBtn', { time: t(`buildTime_${this.time}`) }))
     set('build-mode-weather-btn-label', t('buildWeatherBtn', { weather: t(`buildWeather_${this.weather}`) }))
     set('build-mode-disaster-btn-label', t('buildDisasterBtn', { name: this._disasterPick === 'none' ? t('disasterNone') : t(`disaster_${this._disasterPick}`) }))
   }
@@ -774,6 +800,7 @@ export class BuildSky {
   // 0 = noon ... 0.5 = midnight, for Cycle; fixed for the others.
   _phase() {
     if (this.time === 'cycle') return (this._clock / CYCLE_SECONDS) % 1
+    if (this.time === 'held') return this._heldPhase
     return this.time === 'night' ? 0.5 : this.time === 'sunset' ? 0.25 : 0
   }
 

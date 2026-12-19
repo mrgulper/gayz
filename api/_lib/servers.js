@@ -18,6 +18,9 @@
 //                       hc: { pid: strength } (Handicaps, custom lobbies),
 //                       go: true once the host started it (Waiting Room,
 //                       custom lobbies; players/{pid}/rdy = ready),
+//                       maker / makerPid: who made it (slot, Player ID) and
+//                       kicked: { slot: { n: nick, p: Player ID } } (Host
+//                       Kick, custom lobbies; never sent to other players),
 //                       lr: which round it is, lv: { Player ID: lives used }
 //                       (Lives Rule, custom lobbies; players/{pid}/lu too),
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
@@ -135,7 +138,8 @@ function skinOf(v) {
 }
 
 function livePlayers(server, now) {
-  return Object.entries(server?.players || {}).filter(([, p]) => p && now - (p.t || 0) < STALE_MS)
+  // (A kicked player's last sync may still land after the kick.)
+  return Object.entries(server?.players || {}).filter(([pid, p]) => p && !server.kicked?.[pid] && now - (p.t || 0) < STALE_MS)
 }
 
 // The live players everyone can see (an invisible owner isn't one).
@@ -268,7 +272,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
       ...(cleanWorld(world) ? { world: cleanWorld(world) } : {}),
       ...(hidden === true ? { hidden: true } : {}),
       ...(cleanAccess(access) ? { access: cleanAccess(access) } : {}),
-      ...(custom === true ? { custom: true, rules: cleanLobbyRules(rules) || defaultLobbyRules(), ...(cleanPassword(password) ? { passHash: passHash(cleanPassword(password)) } : {}) } : {}),
+      ...(custom === true ? { custom: true, maker: pid, ...(validId(playerPid) ? { makerPid: playerPid } : {}), rules: cleanLobbyRules(rules) || defaultLobbyRules(), ...(cleanPassword(password) ? { passHash: passHash(cleanPassword(password)) } : {}) } : {}),
     },
     // Whole, so an old server's players and skins under this id go too.
     [`serverSecrets/${id}`]: { [pid]: token },
@@ -302,6 +306,8 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   const real = live.filter(([, p]) => !p.ghost)
   if (!owner && real.length >= maxOf(server)) throw new ServerError(409, 'full')
   if (!owner && server.access === 'nobody') throw new ServerError(403, 'locked')
+  // Removed by the host (Host Kick): not back into this lobby.
+  if (!owner && wasKicked(server, playerPid)) throw new ServerError(403, 'kicked')
   // A custom lobby with a password (the owner's pass gets in without one).
   if (!owner && server.passHash && !passMatches(server.passHash, cleanPassword(password))) throw new ServerError(403, 'password')
   const pid = newId(10)
@@ -317,6 +323,8 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
     [`serverSecrets/${serverId}/${pid}`]: token,
   }
   if (validId(playerPid) && owner !== 'ghost') updates[`serverPids/${serverId}/${pid}`] = playerPid
+  // Whoever made the lobby is back after a drop: still theirs.
+  if (!owner && server.maker && validId(playerPid) && playerPid === server.makerPid && !live.some(([p]) => p === server.maker)) updates[`servers/${serverId}/maker`] = pid
   // A host that went quiet hands over to whoever is still here (a real
   // player first).
   const hostLive = live.some(([p]) => p === server.host)
@@ -326,6 +334,59 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   if (s && owner !== 'ghost') updates[`serverSkins/${serverId}/${pid}`] = s
   await db.update(updates)
   return { serverId, playerId: pid, token, host: hostLive ? server.host : newHost, name: server.name, mode: server.mode, world: server.world || null, owner, ...lobbyInfo(server), ...(lu ? { lu } : {}) }
+}
+
+// Host Kick (2026-12-19, src/game/HostKick.js): a custom lobby's host
+// removes a player, who can't come back until they're let in again or the
+// lobby ends. Whoever made the lobby decides while they're in it; the host
+// role can move to anyone (a hidden tab), so a host who didn't make it only
+// gets this once the maker has left - nobody can kick the maker out.
+function wasKicked(server, playerPid) {
+  return !!server.custom && validId(playerPid) && Object.values(server.kicked || {}).some((k) => k?.p === playerPid)
+}
+
+function mayKick(server, playerId, isHost, live) {
+  if (!server.custom || !server.players?.[playerId] || server.players[playerId].ghost) return false
+  return live.has(server.maker) ? server.maker === playerId : isHost
+}
+
+// Takes the kicked out of `live` and puts everything to forget in `updates`.
+async function kickSync(db, { server, serverId, base, playerId, live, updates, body, now }) {
+  const ask = (v) => [...new Set([].concat(v || []).filter(validId))].slice(0, MAX_PLAYERS)
+  const kicked = { ...(server.kicked || {}) }
+  for (const slot of ask(body.unkick)) {
+    if (!kicked[slot]) continue
+    // Every slot that player was in goes.
+    const p = kicked[slot].p
+    for (const [k, v] of Object.entries(kicked)) {
+      if (k !== slot && !(p && v?.p === p)) continue
+      delete kicked[k]
+      updates[`${base}/kicked/${k}`] = null
+    }
+  }
+  const targets = ask(body.kick).filter((slot) => slot !== playerId && live.has(slot) && !server.players[slot]?.own && !server.players[slot]?.ghost)
+  if (targets.length) {
+    const pids = (await db.get(`serverPids/${serverId}`)) || {}
+    for (const target of targets) {
+      // Their other tabs in here go too. (Never by my own Player ID: that
+      // would keep me out as well.)
+      const p = validId(pids[target]) && pids[target] !== pids[playerId] && pids[target] !== server.makerPid ? pids[target] : null
+      for (const slot of [...live]) {
+        if (slot !== target && !(p && pids[slot] === p)) continue
+        if (slot === playerId) continue
+        live.delete(slot)
+        for (const path of [`${base}/players`, `serverSecrets/${serverId}`, `serverSkins/${serverId}`, `serverPids/${serverId}`, `serverVoice/${serverId}`]) updates[`${path}/${slot}`] = null
+        kicked[slot] = { n: cleanText(server.players[slot]?.nick, NICK_MAX) || 'Survivor', at: now, ...(p ? { p } : {}) }
+        updates[`${base}/kicked/${slot}`] = kicked[slot]
+      }
+    }
+  }
+  // The list to let someone back in from: one row per player, newest first.
+  const seen = new Set()
+  return Object.entries(kicked).sort((a, b) => (b[1]?.at || 0) - (a[1]?.at || 0)).filter(([slot, k]) => {
+    const key = k?.p || slot
+    return !seen.has(key) && seen.add(key)
+  }).slice(0, 20).map(([id, k]) => ({ id, n: k?.n || 'Survivor' }))
 }
 
 async function checkToken(db, serverId, playerId, token) {
@@ -998,11 +1059,18 @@ async function livesSync(db, { server, serverId, base, playerId, me, ghost, isHo
 
 export async function syncServer(db, body = {}, now = Date.now()) {
   const { serverId, playerId, token } = body
-  await checkToken(db, serverId, playerId, token)
+  try {
+    await checkToken(db, serverId, playerId, token)
+  } catch (err) {
+    // Not in it any more because the host removed them: no way back in.
+    if (err?.code === 'not-in-server' && (await db.get(`servers/${serverId}/kicked/${playerId}`))) throw new ServerError(403, 'kicked')
+    throw err
+  }
   const server = await db.get(`servers/${serverId}`)
   if (!server) throw new ServerError(404, 'gone')
   if (server.closed) throw new ServerError(410, 'closed')
   const me = server.players?.[playerId]
+  if (server.kicked?.[playerId]) throw new ServerError(403, 'kicked')
   if (!me) throw new ServerError(403, 'not-in-server')
   const base = `servers/${serverId}`
   // An invisible owner (see the header) changes nothing anyone can see.
@@ -1105,10 +1173,17 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     host = playerId
     updates[`${base}/host`] = host
   }
-  const isHost = host === playerId
+  let isHost = host === playerId
+  const kickList = mayKick(server, playerId, isHost, live) ? await kickSync(db, { server, serverId, base, playerId, live, updates, body, now }) : null
+  // I removed whoever was the host just now: it's me again.
+  if (kickList && !live.has(host)) {
+    host = playerId
+    isHost = true
+    updates[`${base}/host`] = host
+  }
   // The host's Who Can Join setting, changed mid-game.
   if (isHost && 'access' in body && cleanAccess(body.access) !== (server.access || null)) updates[`${base}/access`] = cleanAccess(body.access)
-  const out = { host, isHost, wave: server.wave || 0, players: {}, zombies: {}, hurt: [], credits: [], caught: [], hits: [], edits: [], editSeq: server.editSeq || 0 }
+  const out = { host, isHost, wave: server.wave || 0, players: {}, zombies: {}, hurt: [], credits: [], caught: [], hits: [], edits: [], editSeq: server.editSeq || 0, ...(kickList ? { kicked: kickList } : {}) }
 
   // Owner powers (ownerPowers.js): only a player the server itself marked
   // as the owner may send commands; a bad one is skipped, never fatal.
