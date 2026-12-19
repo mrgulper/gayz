@@ -41,6 +41,19 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     s.mag = 10
     s.reserve = 30
     out.lowAmmo = kindsOf(2)
+    // Still at 150 career kills; a veteran (300+) gets none.
+    const ammoAt = (kills) => {
+      const all = [...L.list]
+      for (const x of all) if (x.item.kind === 'ammo') L.list.splice(L.list.indexOf(x), 1)
+      const was = L.list.length
+      g.careerStats.totalKills = kills
+      const got = L.dropFrom({ x: 0, y: 0, z: 0 }, roll9)[0]
+      g.careerStats.totalKills = 0
+      if (L.list.length > was) L._remove(L.list[L.list.length - 1])
+      L.list = all
+      return got?.item.kind === 'ammo'
+    }
+    out.ammoKills = [ammoAt(150), ammoAt(500)].join()
     const box = L.list.find((x) => x.item.kind === 'ammo')
     // It flies over by itself from 20 blocks away.
     const here = s.bodyPos()
@@ -136,6 +149,17 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.vetEvents = bigEvents()
     out.veteran = ['winter', 'wheel', 'bingo', 'story'].every((id) => s._calmLeft(id) === 0)
     out.vetCalm = s._calmStart()
+    // After the calm start things come in one at a time (EASE): at 301 s
+    // the Titan, thief and mayor still wait, few zombies; much later all in.
+    const started = s._startedAt
+    g.careerStats.totalKills = 0
+    const at = (secs) => { s._startedAt = performance.now() - secs * 1000; return ['shine', 'mayor', 'thief', 'titan'].map((id) => (s._calmStart(id) ? 0 : 1)).join('') }
+    out.ease = [at(301), at(340), at(475), at(495), at(900), s._calmStart()].join()
+    g.careerStats.totalKills = 150 // past 100 kills: a short wait from the start
+    out.ease2 = [at(1), at(900), s._calmStart()].join()
+    g.careerStats.totalKills = 500
+    out.ease3 = at(1)
+    s._startedAt = started
     g.careerStats.totalKills = 0
     // Side events wait during the calm start: their timers don't run.
     const gnomeNext = s.gnomes?.wait
@@ -156,6 +180,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', calmEvents: '', vetEvents: 'siege,moon,dark,titan', gnomesPaused: true, cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoKills: 'true,false', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', calmEvents: '', vetEvents: 'siege,moon,dark,titan', gnomesPaused: true, ease: '0000,1000,1100,1110,1111,false', ease2: '0000,1111,false', ease3: '1111', cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })

@@ -292,7 +292,7 @@ export class NemesisZombie {
   onDeath(biter) {
     if (!biter || !this.allowed) return ''
     // Not from a death in a new player's calm first 5 minutes (4th check, 2026-12-16).
-    if (this.s._calmStart?.()) return ''
+    if (this.s._calmStart?.('nemesis')) return ''
     const now = loadNemesis()
     if (biter.nemesis || (now && now.name === biter.nameIdx)) {
       const level = Math.min(MAX_LEVEL, (now?.level || biter.nemesis || 1) + 1)

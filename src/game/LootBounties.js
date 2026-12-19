@@ -114,7 +114,7 @@ export class LootBounties {
   // A wave was cleared (BuildSurvival._updateWorld).
   onWaveCleared(wave) {
     if (this.hunt && wave >= this.hunt.until) this._getAway()
-    this.due = this.allowed && !this.hunt && !this.s._calmStart() && wave >= FIRST_WAVE && (wave - FIRST_WAVE) % EVERY === 0
+    this.due = this.allowed && !this.hunt && !this.s._calmStart('bounty') && wave >= FIRST_WAVE && (wave - FIRST_WAVE) % EVERY === 0
   }
 
   // Three cards: easy, harder, hardest.

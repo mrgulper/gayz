@@ -64,7 +64,7 @@ export class BloodMoon {
     } else if (night >= NIGHT_ON && !this._rolled) {
       this._rolled = true
       // Not in a new player's calm first 5 minutes (_calmStart).
-      if (s.wave >= FROM_WAVE && !s._calmStart?.() && Math.random() < CHANCE) this.start()
+      if (s.wave >= FROM_WAVE && !s._calmStart?.('night') && Math.random() < CHANCE) this.start()
     }
   }
 

@@ -69,7 +69,7 @@ export function _hurtPlayer(surv, amount, from, cause) {
   surv.health = Math.max(0, surv.health - (amount - soaked))
   surv.pace?.onHurt(amount - soaked)
   // A hard hit can start you bleeding (BloodTrail.js).
-  if (surv.health > 0 && !surv._calmStart()) surv.trail?.onHurt(amount - soaked)
+  if (surv.health > 0 && !surv._calmStart('bleed')) surv.trail?.onHurt(amount - soaked)
   audioEngine.playPlayerHurt?.()
   // Settings > Graphics > Blood: red drops just in front of you.
   if (amount - soaked > 0) {

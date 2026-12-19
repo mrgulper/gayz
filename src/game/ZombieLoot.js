@@ -20,7 +20,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
-import { NEW_PLAYER_KILLS, CHEST_LOOT } from './BuildSurvival.js'
+import { NEW_PLAYER_KILLS, EASE_KILLS, CHEST_LOOT } from './BuildSurvival.js'
 import { ammoFor } from './PlayWeapons.js'
 import { GEM_SHARE as GUARD_GEM } from './LuckyGuard.js'
 
@@ -100,12 +100,14 @@ export class ZombieLoot {
       this.s._lootMessage(t('zlootFirstDrop'), 3, () => this._gotOne)
       return power()
     }
+    // Bullets when nearly out go on until EASE_KILLS (they stopped dead at
+    // 100 kills and the gun ran dry - minutes 5-15 check, 2026-12-19).
+    if (!z.boss && this._newPlayer(EASE_KILLS) && this._lowAmmo()) {
+      this._dry = 0
+      return [this.spawn({ kind: 'ammo', n: ammoFor(this.s.weaponId, CHEST_LOOT.ammo) }, ...at)]
+    }
     if (fresh) {
       this._noPower++
-      if (this._lowAmmo()) {
-        this._dry = 0
-        return [this.spawn({ kind: 'ammo', n: ammoFor(this.s.weaponId, CHEST_LOOT.ammo) }, ...at)]
-      }
       if (this._noPower >= NEW_POWER_EVERY) return power()
     }
     // A Loot Combo (LootCombo.js): more drops, more gems, bigger coin piles.
@@ -143,10 +145,10 @@ export class ZombieLoot {
     return [this.spawn({ kind: 'coins', n: this._coins(roll, wild?.coinMult(z)) }, ...at)]
   }
 
-  // Under NEW_PLAYER_KILLS career kills, in a solo game from the homepage.
-  _newPlayer() {
+  // Under `under` career kills, in a solo game from the homepage.
+  _newPlayer(under = NEW_PLAYER_KILLS) {
     const kills = Number(this.s.bm.game?.careerStats?.totalKills) || 0
-    return !!this.s.fromMenu && !this.s.net && kills < NEW_PLAYER_KILLS
+    return !!this.s.fromMenu && !this.s.net && kills < under
   }
 
   // Nearly out of bullets (magazine + spare), and none waiting on the
