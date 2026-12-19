@@ -29,6 +29,8 @@ import { SpinRing, RING_MODES } from './SpinRing.js'
 const LOBBY_RING_GAME_MODES = ['classic', 'shrinkingZone', 'towerDefense']
 import { RingLoot } from './RingLoot.js'
 import { ZombieLoot } from './ZombieLoot.js'
+import { LootCombo } from './LootCombo.js'
+import { LootKeys } from './LootKeys.js'
 import { rewardMult } from './LobbyRules.js'
 import { addWarPoints, zombiePts } from './ClanWar.js'
 import { RingEditor } from './RingEditor.js'
@@ -612,6 +614,12 @@ export class BuildSurvival {
     // power-up (ZombieLoot.js, the first-5-minutes batch).
     this.zloot?.clear()
     this.zloot = this.ring ? null : new ZombieLoot(this)
+    // Quick kills in a row = better drops (LootCombo.js); keys from zombies
+    // for a Locked Chest nearby (LootKeys.js).
+    if (!this.combo) this.combo = new LootCombo(this)
+    this.combo.clear()
+    if (!this.keys) this.keys = new LootKeys(this)
+    this.keys.clear()
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1259,6 +1267,8 @@ export class BuildSurvival {
     this.learn?.clear()
     this.nemesis?.clear()
     this.thief?.clear()
+    this.combo?.clear()
+    this.keys?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -1735,6 +1745,7 @@ export class BuildSurvival {
     if (this.weapon.melee && !this.weapon.boomerang) this.stats.meleeKills++
     this.streak++
     this.bestStreak = Math.max(this.bestStreak, this.streak)
+    this.combo?.onKill()
     // Zombie Bingo (ZombieBingo.js).
     this.learn?.onKill()
     const bingo = this.bingo
@@ -2293,6 +2304,8 @@ export class BuildSurvival {
     if (!net && (this.dead || this.bm.menuOpen)) return
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
+    this.combo?.update(Math.min(dt, 0.1))
+    if (!calm) this.keys?.update(Math.min(dt, 0.1))
     // Nothing happens until a weapon has been picked (the calm queue's
     // clock, _calmLeft, starts after that too).
     if (this._picking) this._calmFrom = performance.now()

@@ -104,7 +104,9 @@ export class ZombieLoot {
       }
       if (this._noPower >= NEW_POWER_EVERY) return power()
     }
-    const mult = (this.s.rewardMult ?? 1) * tune('drops')
+    // A Loot Combo (LootCombo.js): more drops, more gems, bigger coin piles.
+    const combo = this.s.combo
+    const mult = (this.s.rewardMult ?? 1) * tune('drops') * (combo?.dropMult() ?? 1)
     const sure = z.boss || (fresh && this._dry >= NEW_DRY_MAX)
     if (!sure && roll() >= (fresh ? NEW_DROP_CHANCE : DROP_CHANCE) * mult) {
       this._dry++
@@ -119,8 +121,9 @@ export class ZombieLoot {
       ]
     }
     const r = roll()
-    if (r < GEM_SHARE) return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
-    if (r < GEM_SHARE + POWER_SHARE) return power()
+    const gems = GEM_SHARE * (combo?.gemMult() ?? 1)
+    if (r < gems) return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
+    if (r < gems + POWER_SHARE) return power()
     return [this.spawn({ kind: 'coins', n: this._coins(roll) }, ...at)]
   }
 
@@ -139,7 +142,12 @@ export class ZombieLoot {
   }
 
   _coins(roll) {
-    return COIN_PER_KILL * (COINS_MIN + Math.floor(roll() * (COINS_MAX - COINS_MIN + 1)))
+    return Math.round(COIN_PER_KILL * (COINS_MIN + Math.floor(roll() * (COINS_MAX - COINS_MIN + 1))) * (this.s.combo?.coinMult() ?? 1))
+  }
+
+  // Any power-up (the Locked Chest's, LootKeys.js).
+  spawnPower(x, y, z) {
+    return this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(Math.random() * POWER_IDS.length)] }, x, y, z)
   }
 
   spawn(item, x, y, z) {
@@ -155,6 +163,7 @@ export class ZombieLoot {
 
   // Coins: a short gold stack. Gem: a cyan diamond. Power-up: a glowing
   // cube in its colour. Bullets: a green box with three brass tips.
+  // Key (LootKeys.js): a big gold key standing up.
   _mesh(item) {
     const B = this.s.B
     const g = new THREE.Group()
@@ -173,6 +182,16 @@ export class ZombieLoot {
         b.position.set((i - 1) * 0.12 * B, 0.18 * B, 0)
         g.add(b)
       }
+    } else if (item.kind === 'key') {
+      const bit = (geo, x, y) => {
+        const m = new THREE.Mesh(geo, mat(0xffc531, 0.6))
+        m.position.set(x * B, y * B, 0)
+        g.add(m)
+      }
+      bit(new THREE.TorusGeometry(0.13 * B, 0.045 * B, 8, 16), 0, 0.26)
+      bit(new THREE.BoxGeometry(0.08 * B, 0.42 * B, 0.08 * B), 0, -0.07)
+      bit(new THREE.BoxGeometry(0.14 * B, 0.07 * B, 0.07 * B), 0.09, -0.12)
+      bit(new THREE.BoxGeometry(0.14 * B, 0.07 * B, 0.07 * B), 0.09, -0.24)
     } else if (item.kind === 'gem') {
       g.add(new THREE.Mesh(new THREE.OctahedronGeometry(0.26 * B), mat(0x35f0d8, 0.7)))
     } else {
@@ -263,6 +282,9 @@ export class ZombieLoot {
     } else if (it.kind === 'gem') {
       this.gems += it.n
       s._lootMessage(t('zlootGem', { n: it.n }), 3)
+      sound = 'unbox'
+    } else if (it.kind === 'key') {
+      s.keys?.add()
       sound = 'unbox'
     } else if (it.kind === 'ammo') {
       // For the gun in hand now (it may have been swapped since the drop).
