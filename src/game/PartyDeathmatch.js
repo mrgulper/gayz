@@ -74,6 +74,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { addWarPoints, botPts, PLAYER_PTS } from './ClanWar.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { gunOk } from './GunRules.js'
 import { DM_MAPS, DEFAULT_DM_MAP, dmMapId, buildEdge } from './DeathmatchMaps.js'
 import { thumbFor } from './PlayDamageNumbers.js'
 import { faceIconURL } from './FaceIcons.js'
@@ -606,6 +607,21 @@ export class PartyDeathmatch {
     this.rules?.begin?.(people)
   }
 
+  // The guns bots pick from: the usual ones the lobby allows, else any
+  // allowed one a bot can use, else the usual ones (GunRules.js).
+  _botGunIds() {
+    const ok = (ids) => ids.filter((id) => gunOk(this.s, id))
+    const usual = ok(BOT_GUN_IDS)
+    if (usual.length) return usual
+    const any = ok(Object.keys(BOT_GUNS)).filter((id) => id !== 'boomerang')
+    return any.length ? any : BOT_GUN_IDS
+  }
+
+  _botGunId() {
+    const ids = this._botGunIds()
+    return ids[Math.floor(Math.random() * ids.length)]
+  }
+
   placeBot(b) {
     const at = this._spawnFor(b.id)
     b.x = b.tx = at.x
@@ -616,7 +632,7 @@ export class PartyDeathmatch {
     const want = this.rules?.weaponFor?.(b.id)
     if (want && BOT_GUNS[want]) b.w = want
     // (A picked-up Boomerang goes when it dies.)
-    else if (!BOT_GUNS[b.w] || b.w === 'boomerang' || (!this.rules && !BOT_GUN_IDS.includes(b.w))) b.w = BOT_GUN_IDS[Math.floor(Math.random() * BOT_GUN_IDS.length)]
+    else if (!BOT_GUNS[b.w] || b.w === 'boomerang' || !gunOk(this.s, b.w) || (!this.rules && !this._botGunIds().includes(b.w))) b.w = this._botGunId()
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null

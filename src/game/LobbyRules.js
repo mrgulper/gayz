@@ -35,11 +35,48 @@ export const LOBBY_TEAM_MODES = ['ctf', 'soccer', 'paint', 'laser', 'dodge', 'bo
 
 export const PASSWORD_MAX = 24
 
+// Gun Rules (2026-12-19, twenty-second idea list #8): which weapons the
+// lobby allows, as ids joined with commas in this order ('' = all of them).
+// The ids are typed out because the server can't import PlayWeapons.js; a
+// new weapon goes in here too (lobby-rules-guns.spec.js checks the list).
+export const LOBBY_GUNS = ['rifle', 'pistol', 'shotgun', 'awp', 'gpmg', 'voidripper', 'flamethrower', 'rocket', 'bow', 'slingshot', 'melee', 'tomahawk', 'boomerang', 'chainsaw', 'lasso']
+// Not enough on their own: bought in the Shop, or no damage. With only
+// these allowed, the knife is let in too, so nobody is left without a weapon.
+const NOT_ENOUGH = ['boomerang', 'chainsaw', 'lasso']
+// The modes where you bring your own gun (the server's mode ids).
+export const LOBBY_GUN_MODES = ['main', 'zone', 'td', 'infection', 'zboss', 'dm', 'tdm']
+const without = (...ids) => LOBBY_GUNS.filter((id) => !ids.includes(id)).join()
+// The ready choices (plus Custom: tick your own).
+export const GUN_PRESETS = {
+  all: '',
+  noboom: without('rocket', 'flamethrower'),
+  nosniper: without('awp'),
+  noguns: 'bow,slingshot,melee,tomahawk,boomerang,chainsaw,lasso',
+  blades: 'melee,tomahawk',
+  pistol: 'pistol',
+  sniper: 'awp',
+}
+
+// Any text -> a safe list of allowed weapons ('' = all).
+export function cleanGuns(v) {
+  if (typeof v !== 'string' || v.length > 400) return ''
+  const asked = v.split(',')
+  const ids = LOBBY_GUNS.filter((id) => asked.includes(id))
+  if (!ids.length || ids.length === LOBBY_GUNS.length) return ''
+  if (ids.every((id) => NOT_ENOUGH.includes(id))) return cleanGuns(`${ids.join()},melee`)
+  return ids.join()
+}
+
+// The ready choice a list is, or 'custom'.
+export function gunPresetOf(guns) {
+  return Object.keys(GUN_PRESETS).find((k) => GUN_PRESETS[k] === guns) || 'custom'
+}
+
 export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
   // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
   // (free tickets, a coin prize every few minutes) - both 2026-12-15.
-  const out = { ring: false, ff: false, cap: false, raffle: false }
+  const out = { ring: false, ff: false, cap: false, raffle: false, guns: '' }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
@@ -55,7 +92,7 @@ function clampPick(k, v) {
 // Anything sent in (the form, the server, a stored lobby) -> safe rules.
 export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
-  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true }
+  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, guns: r.ring === true ? '' : cleanGuns(r.guns) }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
   return out
 }
@@ -77,6 +114,7 @@ export function changedRules(r) {
   const out = []
   if (r.ring) out.push(['ring', true])
   if (r.ff) out.push(['ff', true])
+  if (r.guns) out.push(['guns', r.guns])
   if (r.cap) out.push(['cap', true])
   if (r.raffle) out.push(['raffle', true])
   for (const k of ['zh', 'zc', 'boss', 'hp', 'dmg', 'spd']) if (r[k] !== d[k]) out.push([k, r[k]])

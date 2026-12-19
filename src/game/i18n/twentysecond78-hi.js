@@ -1,0 +1,23 @@
+// Saved Lobby Rules + Gun Rules (SavedLobbyRules.js, GunRules.js, 2026-12-19), merged over hi.js.
+export default {
+  lobbySavedTitle: "मेरे सेव किए नियम",
+  lobbySavedHint: "नीचे का मोड और नियम सेव करें और अगली बार फिर इस्तेमाल करें। लॉबी का नाम और पासवर्ड सेव नहीं होते।",
+  lobbySavedName: "नियम {n}",
+  lobbySavedRename: "सेव किए नियम {n} का नाम",
+  lobbySavedAdd: "ये नियम सेव करें",
+  lobbySavedFull: "सभी {n} जगहें भर गई हैं। एक हटाएँ या बदलें।",
+  lobbySavedUsed: "{name} फ़ॉर्म में भर दिए गए। तैयार हों तो बनाएँ दबाएँ।",
+  lobbySavedFail: "आपका ब्राउज़र इसे सेव नहीं कर सका।",
+  gunRuleLabel: "अनुमत हथियार",
+  gunRule_all: "सभी हथियार",
+  gunRule_noboom: "रॉकेट और आग नहीं",
+  gunRule_nosniper: "स्नाइपर नहीं",
+  gunRule_noguns: "बंदूकें नहीं",
+  gunRule_blades: "सिर्फ़ चाकू-कुल्हाड़ी",
+  gunRule_pistol: "सिर्फ़ पिस्तौल",
+  gunRule_sniper: "सिर्फ़ स्नाइपर",
+  gunRuleCount: "{n} की अनुमति",
+  gunRuleNote: "कम से कम एक मुफ़्त हथियार होना चाहिए जो नुकसान करे।",
+  gunRuleTag: "अनुमति नहीं",
+  gunRuleBlocked: "इस लॉबी में {gun} की अनुमति नहीं है।",
+}

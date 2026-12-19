@@ -1,0 +1,23 @@
+// Saved Lobby Rules + Gun Rules (SavedLobbyRules.js, GunRules.js, 2026-12-19), merged over zh.js.
+export default {
+  lobbySavedTitle: "我保存的规则",
+  lobbySavedHint: "保存下面的模式和规则，下次可以再用。房间的名称和密码不会保存。",
+  lobbySavedName: "规则 {n}",
+  lobbySavedRename: "已保存规则 {n} 的名称",
+  lobbySavedAdd: "保存这些规则",
+  lobbySavedFull: "{n} 个位置都满了。请清除或替换一个。",
+  lobbySavedUsed: "{name} 已填入表单。准备好后点击创建。",
+  lobbySavedFail: "你的浏览器无法保存。",
+  gunRuleLabel: "允许的武器",
+  gunRule_all: "所有武器",
+  gunRule_noboom: "禁用火箭和火焰",
+  gunRule_nosniper: "禁用狙击枪",
+  gunRule_noguns: "禁用枪械",
+  gunRule_blades: "仅限刀斧",
+  gunRule_pistol: "仅限手枪",
+  gunRule_sniper: "仅限狙击枪",
+  gunRuleCount: "允许 {n} 种",
+  gunRuleNote: "至少要有一种能造成伤害的免费武器。",
+  gunRuleTag: "不允许",
+  gunRuleBlocked: "这个房间不允许使用{gun}。",
+}

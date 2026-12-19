@@ -34,6 +34,7 @@ import { LootKeys } from './LootKeys.js'
 import { LuckyGuard } from './LuckyGuard.js'
 import { CursedGuns } from './CursedGuns.js'
 import { rewardMult } from './LobbyRules.js'
+import { allowedGun, gunOk } from './GunRules.js'
 import { addWarPoints, zombiePts } from './ClanWar.js'
 import { RingEditor } from './RingEditor.js'
 import { RingTutorial, wantsRingTutorial } from './RingTutorial.js'
@@ -601,6 +602,8 @@ export class BuildSurvival {
     // uses the rifle.
     const saved = bm.game?.settings?.playWeapon
     this.weaponId = fromMenu && canPlayWeapon(saved) && !this.trainingRun ? saved : DEFAULT_PLAY_WEAPON
+    // (One the lobby's host allows - GunRules.js.)
+    this.weaponId = allowedGun(this, this.weaponId)
     // The spin ring (SpinRing.js), in testing since 2026-11-22: only the
     // Spin Ring mode from the homepage (Game Mode > Testing), or a custom
     // lobby whose host picked "Spin Ring (Testing)", has no guns (no knife
@@ -2097,6 +2100,8 @@ export class BuildSurvival {
       this.bm.camera.position.set(x * this.B, (tm.pos.y + 1.62) * this.B, z * this.B)
     }
     this.party.stage()
+    // Into a mode where the lobby's Gun Rules count (GunRules.js).
+    if (!gunOk(this, this.weaponId)) this.forceWeapon(allowedGun(this, this.weaponId))
   }
 
   _groundUnder(x, y, z) {

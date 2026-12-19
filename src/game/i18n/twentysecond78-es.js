@@ -1,0 +1,23 @@
+// Saved Lobby Rules + Gun Rules (SavedLobbyRules.js, GunRules.js, 2026-12-19), merged over es.js.
+export default {
+  lobbySavedTitle: "Mis reglas guardadas",
+  lobbySavedHint: "Guarda el modo y las reglas de abajo para usarlos la próxima vez. El nombre y la contraseña de la sala no se guardan.",
+  lobbySavedName: "Reglas {n}",
+  lobbySavedRename: "Nombre de las reglas guardadas {n}",
+  lobbySavedAdd: "Guardar estas reglas",
+  lobbySavedFull: "Los {n} espacios están llenos. Borra o reemplaza uno.",
+  lobbySavedUsed: "{name} ya está en el formulario. Pulsa Crear cuando quieras.",
+  lobbySavedFail: "Tu navegador no pudo guardarlo.",
+  gunRuleLabel: "Armas permitidas",
+  gunRule_all: "Todas las armas",
+  gunRule_noboom: "Sin cohetes ni fuego",
+  gunRule_nosniper: "Sin francotirador",
+  gunRule_noguns: "Sin armas de fuego",
+  gunRule_blades: "Solo cuchillas",
+  gunRule_pistol: "Solo pistola",
+  gunRule_sniper: "Solo francotirador",
+  gunRuleCount: "{n} permitidas",
+  gunRuleNote: "Al menos una debe ser un arma gratis que haga daño.",
+  gunRuleTag: "No permitida",
+  gunRuleBlocked: "{gun} no se permite en esta sala.",
+}
