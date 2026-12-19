@@ -35,6 +35,7 @@ import { LuckyGuard } from './LuckyGuard.js'
 import { CursedGuns } from './CursedGuns.js'
 import { rewardMult } from './LobbyRules.js'
 import { allowedGun, gunOk } from './GunRules.js'
+import { makeCup } from './LobbyCup.js'
 import { addWarPoints, zombiePts } from './ClanWar.js'
 import { RingEditor } from './RingEditor.js'
 import { RingTutorial, wantsRingTutorial } from './RingTutorial.js'
@@ -593,7 +594,11 @@ export class BuildSurvival {
     this.speedrun = this.cfg.mode === 'speedrun' && !net ? new Speedrun(this) : null
     // Hide and Seek, Capture the Flag, King of the Hill, Zombie Soccer (PartyModes.js).
     this.party?.dispose()
+    this.cup?.dispose()
+    this.cup = null
     this.party = PARTY_MODES.includes(this.cfg.mode) ? new PartyMode(this, this.cfg.mode) : null
+    // Lobby Cup (LobbyCup.js): a custom lobby's modes in a row.
+    this.cup = makeCup(this)
     // Shrinking Zone mode (ShrinkZone.js): the waves, inside a closing ring.
     this.zone?.dispose()
     this.zone = this.cfg.mode === 'shrinkingZone' ? new ShrinkZone(this) : null
@@ -1165,6 +1170,8 @@ export class BuildSurvival {
     this.speedrun = null
     this.party?.dispose()
     this.party = null
+    this.cup?.dispose()
+    this.cup = null
     this.zone?.dispose()
     this.zone = null
     this.td?.dispose()
@@ -1576,6 +1583,7 @@ export class BuildSurvival {
   _applyLobbyRules(rules) {
     this.lobbyRules = rules
     this.rewardMult = rewardMult(rules)
+    this._handicap = 1 // (mine goes on with the next sync: Handicaps.js)
     if (!rules) return
     this.cfg = { ...PLAY_DEFAULTS, mode: this.cfg.mode, noZombies: this.cfg.noZombies }
     this.cfg.zombieHealthMult = rules.zh

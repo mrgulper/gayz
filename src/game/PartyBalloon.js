@@ -362,9 +362,9 @@ export class PartyBalloon {
   }
 
   // The winner is a pair (by its first member).
-  won() {
+  won(me = this.pm.myId) {
     const w = this.pm.winner
-    const i = this.pairOf(this.pm.myId)
+    const i = this.pairOf(me)
     return i >= 0 && w === this.pairs[i].a
   }
 

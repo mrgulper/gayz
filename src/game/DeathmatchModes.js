@@ -664,7 +664,7 @@ class Juggernaut {
 
   _become(id) {
     this.jug = id
-    this.d.hp.set(id, this.d.maxHp)
+    this.d.hp.set(id, this.d.plainHpFor(id))
   }
 
   onKill(id, by) {

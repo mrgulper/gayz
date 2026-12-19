@@ -165,9 +165,9 @@ export class PartyWerewolf {
     this.pm._end('s')
   }
 
-  won() {
+  won(id = this.pm.myId) {
     const pm = this.pm
-    const me = pm.seekers.has(pm.myId)
+    const me = pm.seekers.has(id)
     return (pm.winner === 's' && me) || (pm.winner === 'h' && !me)
   }
 

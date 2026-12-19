@@ -15,6 +15,7 @@
 //                                         say } },
 //                       hits: { key: { id, dmg, by, tame, catch, freeze, boo, shrink, stun, lasso, leg, fire, ab, hd } },
 //                       edits: { "x,y,z": { b, s, by } } }
+//                       hc: { pid: strength } (Handicaps, custom lobbies),
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
 //   serverSkins/{id}/{pid}    the player's skin picture (sent once on ask)
 //   serverBuilds/{id}, serverRewind/{id}  the owner's changes to the city
@@ -54,7 +55,7 @@
 // (one per cell, the latest wins, numbered so each player only gets the
 // ones they haven't had yet).
 import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX } from '../../src/game/LobbyRules.js'
+import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
 import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedShows, showNow } from './ownerPowers.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
@@ -650,7 +651,18 @@ function cleanParty(v, kind) {
     // Mode voting: three PARTY_MODES indexes, then three vote counts.
     nv: Array.isArray(v.nv) && v.nv.length === 6 ? v.nv.map((n) => Math.round(num(n, 0, 99))) : [],
     cp: cleanCap(v.cp),
+    cu: cleanCup(v.cu),
   }
+}
+
+// Lobby Cup in a custom lobby (src/game/LobbyCup.js snap()): which cup and
+// round, the modes (PARTY_MODES indexes), everyone's points, rounds won and
+// points just now, scored / final, and the cup's winner.
+function cleanCup(v) {
+  if (!v || typeof v !== 'object' || !Array.isArray(v.m)) return null
+  const id = (s) => typeof s === 'string' && INF_ID_RE.test(s)
+  const nums = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => id(k)).slice(0, 40).map(([k, n]) => [k, Math.round(num(n, 0, 1000))]))
+  return { n: Math.round(num(v.n, 1, 1e6)), i: Math.round(num(v.i, 0, 9)), m: v.m.slice(0, 10).map((n) => Math.round(num(n, 0, 99))), p: nums(v.p), v: nums(v.v), g: nums(v.g), s: v.s ? 1 : 0, f: v.f ? 1 : 0, w: id(v.w) ? v.w : '' }
 }
 
 // Captain Pick in a custom lobby (src/game/CaptainPick.js snap()): the two
@@ -1118,6 +1130,13 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.edits.push({ x, y, z, b: e.b || '' })
   }
   out.editSeq = seq
+
+  // Handicaps in a custom lobby (src/game/Handicaps.js): the host's list.
+  if (server.custom) {
+    const hc = isHost && body.hc && typeof body.hc === 'object' ? cleanHandicaps(body.hc) : null
+    if (hc) updates[`${base}/hc`] = hc
+    out.hc = hc || cleanHandicaps(server.hc)
+  }
 
   if (isHost) {
     // The zombies and the wave, straight from the host's game.

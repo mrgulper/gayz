@@ -603,6 +603,15 @@ html.ui-theme-old .server-kind-btn.active {
 .lobby-note:empty {
   display: none;
 }
+/* Lobby Cup: a row per round (LobbyCup.js). */
+.lobby-cup-modes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lobby-cup-modes:empty {
+  display: none;
+}
 .lobby-guns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(135px, 1fr));

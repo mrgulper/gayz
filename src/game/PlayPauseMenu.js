@@ -29,6 +29,9 @@
 //                    the buttons make way for a drawing pad, a row of
 //                    paints (the first is the eraser), Clear and Done.
 //                    Done (or closing the pause screen) keeps it.
+//   Handicaps      - a custom lobby's host only: each player's strength
+//                    (Handicaps.js, 2026-12-19); the buttons make way for
+//                    a row per player and Done.
 //   Invite Friends - a link friends open to join you (2026-10-18). A solo
 //                    game becomes a server first, keeping its world
 //                    (ServerBrowser.makeGameJoinable).
@@ -43,6 +46,7 @@ import { SPRAY_SIZE, SPRAY_COLORS, loadSpray, saveSpray, sprayCanvas } from './S
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { clipsSupported, CLIP_LENGTHS, CLIP_LEN_MIN, CLIP_LEN_MAX, CLIP_SPEEDS, CLIP_SPEED_MIN, CLIP_SPEED_MAX, CAM_LIMITS, cleanClipOptions } from './ClipMaker.js'
 import { REPLAY_ANGLES } from './DeathReplay.js'
+import { canSetHandicaps, renderHandicaps } from './Handicaps.js'
 
 export class PlayPauseMenu {
   constructor(bm) {
@@ -63,6 +67,8 @@ export class PlayPauseMenu {
       if (bm.menuOpen) bm.toggleMenu()
       bm.survival?.ringEditor?.open()
     })
+    on('play-pause-hc-btn', () => this.openHandicaps())
+    on('play-hc-done', () => this.closeHandicaps())
     // More / Back: the rest of the buttons (2026-11-27 playtest).
     on('play-pause-more-btn', () => this.showMore(true))
     on('play-pause-less-btn', () => this.showMore(false))
@@ -103,6 +109,7 @@ export class PlayPauseMenu {
     if (!this.el) return
     if (!on && this._spray) this.closeSpray()
     if (!on && this._clipOpts) this.closeClipOptions()
+    this.closeHandicaps()
     this.el.style.display = on ? 'flex' : 'none'
     // Every pause starts on the short list.
     if (on) this.showMore(false)
@@ -131,10 +138,15 @@ export class PlayPauseMenu {
     if (weaponBtn) weaponBtn.style.display = s?.ring ? 'none' : ''
     const ringBtn = document.getElementById('play-pause-ring-btn')
     if (ringBtn) ringBtn.style.display = s?.ring ? '' : 'none'
+    const hcBtn = document.getElementById('play-pause-hc-btn')
+    if (hcBtn) hcBtn.style.display = canSetHandicaps(s) ? '' : 'none'
     const set = (id, text) => {
       const el = document.getElementById(id)
       if (el) el.textContent = text
     }
+    set('play-pause-hc-label', t('handicapTitle'))
+    set('play-hc-hint', t('handicapHint'))
+    set('play-hc-done', t('sprayDone'))
     set('play-pause-title', t('playPauseTitle'))
     set('play-pause-info', t('playPauseInfo', { wave: Math.max(1, s.wave), kills: s.kills }))
     set('play-pause-back-label', t('playPauseBack'))
@@ -174,6 +186,33 @@ export class PlayPauseMenu {
     const save = document.getElementById('play-pause-save-btn')
     if (save) save.style.display = s.net ? 'none' : ''
     this._showInvite()
+  }
+
+  // --- Handicaps (Handicaps.js) ---
+
+  openHandicaps() {
+    const s = this.bm.survival
+    const box = document.getElementById('play-hc')
+    if (!box || !canSetHandicaps(s)) return
+    document.getElementById('play-pause-buttons')?.setAttribute('hidden', '')
+    document.getElementById('play-invite')?.setAttribute('hidden', '')
+    box.hidden = false
+    const rows = document.getElementById('play-hc-rows')
+    renderHandicaps(s, rows, true)
+    // Who comes and goes while it's open (and I may stop being the host).
+    clearInterval(this._hcTimer)
+    this._hcTimer = setInterval(() => (canSetHandicaps(s) ? renderHandicaps(s, rows) : this.closeHandicaps()), 500)
+  }
+
+  closeHandicaps() {
+    const box = document.getElementById('play-hc')
+    if (!box || box.hidden) return
+    clearInterval(this._hcTimer)
+    // A number still being typed counts.
+    document.activeElement?.closest?.('#play-hc') && document.activeElement.blur()
+    box.hidden = true
+    document.getElementById('play-pause-buttons')?.removeAttribute('hidden')
+    this._refresh()
   }
 
   // --- Clip Options ---

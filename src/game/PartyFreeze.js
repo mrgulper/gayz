@@ -79,9 +79,9 @@ export class PartyFreeze {
     this.pm._end('h')
   }
 
-  won() {
+  won(me = this.pm.myId) {
     const pm = this.pm
-    const tagger = pm.seekers.has(pm.myId)
+    const tagger = pm.seekers.has(me)
     return (pm.winner === 's' && tagger) || (pm.winner === 'h' && !tagger)
   }
 

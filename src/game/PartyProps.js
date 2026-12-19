@@ -194,10 +194,10 @@ export class PartyProps {
     this.pm._end('h')
   }
 
-  won() {
+  won(me = this.pm.myId) {
     const pm = this.pm
-    if (pm.winner === 's') return this.first.has(pm.myId)
-    return pm.winner === 'h' && this.isHiderAtEnd(pm.myId)
+    if (pm.winner === 's') return this.first.has(me)
+    return pm.winner === 'h' && this.isHiderAtEnd(me)
   }
 
   isHiderAtEnd(id) {

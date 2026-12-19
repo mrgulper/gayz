@@ -661,6 +661,16 @@ html.ui-theme-clean #play-spray-colors button.on {
   border-color: var(--clean-fg);
   box-shadow: 0 0 0 2px var(--clean-fg);
 }
+html.ui-theme-clean #play-hc :is(.hc-select, .hc-number) {
+  color: var(--clean-fg);
+  background: var(--clean-surface);
+  border-color: var(--clean-line);
+}
+html.ui-theme-clean #play-hc #play-hc-done {
+  color: var(--clean-bg);
+  background: var(--clean-fg);
+  border-color: var(--clean-fg);
+}
 html.ui-theme-clean #play-clip :is(.play-clip-row, .play-clip-done-row) button {
   color: var(--clean-fg);
   background: var(--clean-surface);

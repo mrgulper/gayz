@@ -21,6 +21,25 @@ export const LOBBY_PICKS = {
   hp: { def: 100, min: 25, max: 500, step: 5, choices: [50, 100, 150, 200, 300] },
   dmg: { def: 1, min: 0.25, max: 5, step: 0.05, choices: [0.5, 1, 1.5, 2, 3] },
   spd: { def: 1, min: 0.5, max: 2, step: 0.05, choices: [0.75, 1, 1.25, 1.5] },
+  // Lobby Cup (2026-12-19, LobbyCup.js): how many rounds, 0 = no cup.
+  cup: { def: 0, min: 0, max: 10, step: 1, choices: [0, 3, 5, 7] },
+}
+
+// Handicaps (2026-12-19, Handicaps.js): the host's strength for one player,
+// picked in the game, not in the form (1 = normal).
+export const HANDICAP_PICK = { def: 1, min: 0.25, max: 3, step: 0.05, choices: [0.5, 0.75, 1, 1.25, 1.5, 2] }
+export function cleanHandicap(v) {
+  return clampTo(HANDICAP_PICK, v)
+}
+// { player id: strength }, only the ones that aren't normal.
+export function cleanHandicaps(o) {
+  const out = {}
+  if (!o || typeof o !== 'object' || Array.isArray(o)) return out
+  for (const [pid, v] of Object.entries(o).slice(0, 24)) {
+    const n = cleanHandicap(v)
+    if (/^[A-Za-z0-9]{4,40}$/.test(pid) && n !== 1) out[pid] = n
+  }
+  return out
 }
 
 // The modes a custom lobby can be (the server's own mode ids). Zombie
@@ -32,6 +51,19 @@ export const LOBBY_RING_MODES = ['main', 'zone', 'td']
 
 // Modes with a Red and a Blue team: Captain Pick (2026-12-15) works in these.
 export const LOBBY_TEAM_MODES = ['ctf', 'soccer', 'paint', 'laser', 'dodge', 'bomb', 'tdm', 'relay', 'volley', 'tug', 'leapfrog']
+
+// The modes a Lobby Cup can have: party games that can swap in the middle
+// of a game (PartyVote.js's) and have a winner - not the just-for-fun ones
+// or Road Trip, where everyone wins or loses together.
+export const LOBBY_CUP_MODES = LOBBY_PARTY_MODES.filter((m) => !['dm', 'tdm', 'duel', 'parkour', 'fashion', 'draw', 'road'].includes(m))
+
+// The cup's modes after the first, as ids joined with commas ('?' = a
+// surprise; '' = all surprises).
+export function cleanCupModes(v, rounds) {
+  if (typeof v !== 'string' || v.length > 200 || !(rounds > 1)) return ''
+  const ids = v.split(',').slice(0, rounds - 1).map((m) => (LOBBY_CUP_MODES.includes(m) ? m : '?'))
+  return ids.every((m) => m === '?') ? '' : ids.join()
+}
 
 export const PASSWORD_MAX = 24
 
@@ -76,13 +108,16 @@ export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
   // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
   // (free tickets, a coin prize every few minutes) - both 2026-12-15.
-  const out = { ring: false, ff: false, cap: false, raffle: false, guns: '' }
+  const out = { ring: false, ff: false, cap: false, raffle: false, guns: '', cupm: '' }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
 
 function clampPick(k, v) {
-  const p = LOBBY_PICKS[k]
+  return clampTo(LOBBY_PICKS[k], v)
+}
+
+function clampTo(p, v) {
   const n = Number(v)
   if (!Number.isFinite(n)) return p.def
   const c = Math.max(p.min, Math.min(p.max, n))
@@ -94,6 +129,9 @@ export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
   const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, guns: r.ring === true ? '' : cleanGuns(r.guns) }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
+  // One round isn't a cup.
+  if (out.cup === 1) out.cup = 2
+  out.cupm = cleanCupModes(r.cupm, out.cup)
   return out
 }
 
@@ -117,6 +155,7 @@ export function changedRules(r) {
   if (r.guns) out.push(['guns', r.guns])
   if (r.cap) out.push(['cap', true])
   if (r.raffle) out.push(['raffle', true])
+  if (r.cup) out.push(['cup', r.cup])
   for (const k of ['zh', 'zc', 'boss', 'hp', 'dmg', 'spd']) if (r[k] !== d[k]) out.push([k, r[k]])
   return out
 }

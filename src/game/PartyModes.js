@@ -173,6 +173,7 @@ import { PartyDunk, ROUND as DUNK_ROUND } from './PartyDunk.js'
 import { PartyHamster, ROUND as HAMSTER_ROUND } from './PartyHamster.js'
 import { CaptainPick } from './CaptainPick.js'
 import { PartyVote, VOTE_S as NEXT_VOTE_S, modeName } from './PartyVote.js'
+import { CUP_END_S, CUP_FINAL_S } from './LobbyCup.js'
 
 // The modes that live in their own files (see `this.ext` above).
 const PARTY_EXT = { floorLava: PartyLava, laserTag: PartyLaser, kartRace: PartyKart, obstacleCourse: PartyParkour, duelArena: PartyDuel, deathmatch: PartyDeathmatch, teamDeathmatch: PartyTeamDeathmatch, miniGolf: PartyGolf, freezeTag: PartyFreeze, bombDefuse: PartyBomb, werewolfNight: PartyWerewolf, dodgeball: PartyDodge, musicalChairs: PartyChairs, simonSays: PartySimon, propHunt: PartyProps, tugOfWar: PartyTug, quizShow: PartyQuiz, hordeBoss: PartyHorde, fashionShow: PartyFashion, roadTrip: PartyRoadTrip, drawGuess: PartyDraw, sumoPush: PartySumo, rodeo: PartyRodeo, paperPlanes: PartyPlanes, bridgeBuilder: PartyBridge, dominoChain: PartyDomino, campfireStories: PartyCampfire, towerStack: PartyTower, memoryMatch: PartyMemory, spotChange: PartySpot, hairSalon: PartySalon, potteryWheel: PartyPottery, limbo: PartyLimbo, zombieCurling: PartyCurling, climbingWall: PartyClimb, lawnMowing: PartyMow, zombieVolleyball: PartyVolley, tightropeWalk: PartyTightrope, cookingContest: PartyCooking, relayRace: PartyRelay, fishingDerby: PartyDerby, hotDogContest: PartyHotDog, pieFight: PartyPie, wordScramble: PartyScramble, jumpRope: PartyJumpRope, rpsShowdown: PartyRps, sackRace: PartySackRace, logRolling: PartyLogRoll, eggSpoonRace: PartyEggSpoon, paperBoatRace: PartyPaperBoat, redLightGreenLight: PartyRedLight, hulaHoop: PartyHula, waterBalloonToss: PartyBalloon, stiltRace: PartyStilts, leapfrogRelay: PartyLeapfrog, hotAirRace: PartyHotAir, congaLine: PartyConga, dunkTank: PartyDunk, hamsterBall: PartyHamster }
@@ -438,6 +439,7 @@ export class PartyMode {
     this._events()
     this.nextVote.render()
     this.capPick?.render()
+    this.s.cup?.update()
     this._clearMsg()
     const me = this.myId
     if (this.bb) {
@@ -486,14 +488,17 @@ export class PartyMode {
     }
     if (this.phase === 'end') {
       // A new end screen with a vote: long enough to vote.
-      const fresh = this.nextVote._for !== this.round
-      this.nextVote.run(dt)
+      // (A Lobby Cup has its own order and no vote: LobbyCup.js.)
+      const cup = this.s.cup
+      const fresh = cup ? cup.score(people) : this.nextVote._for !== this.round
+      if (!cup) this.nextVote.run(dt)
       // (Deathmatch's map vote: DeathmatchMapVote.js.)
       this.ext?.endRun?.(dt)
-      if (fresh && (this.nextVote.on || this.ext?.voteOn)) this.left = Math.max(this.left, NEXT_VOTE_S)
+      if (cup && fresh) this.left = cup.final ? CUP_FINAL_S : CUP_END_S
+      else if (fresh && (this.nextVote.on || this.ext?.voteOn)) this.left = Math.max(this.left, NEXT_VOTE_S)
       this.left -= dt
       if (this.left <= 0) {
-        const next = this.nextVote.winner()
+        const next = cup ? cup.next() : this.nextVote.winner()
         if (next !== this.kind) {
           this.switchTo = next
           this.left = 0
@@ -1934,13 +1939,18 @@ export class PartyMode {
     return t('partySoccerStart', { team, n: GOALS_TO_WIN })
   }
 
-  _won() {
+  // Everyone for themselves, with a score each.
+  get ownScores() {
+    return ID_SCORE_MODES.has(this.kind) || (!!this.ext && !this.ext.teams && !this.ext.won)
+  }
+
+  // Did I win this round (or someone else, for the Lobby Cup's points)?
+  _won(me = this.myId) {
     const w = this.winner
-    const me = this.myId
-    if (this.ext?.won) return this.ext.won()
+    if (this.ext?.won) return this.ext.won(me)
     if (this.kind === 'hideSeek') return (w === 'h' && !this.seekers.has(me)) || (w === 's' && this.seekers.has(me))
     if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) return w === me
-    return !!w && w === this.myTeam
+    return !!w && w === this.teams.get(me)
   }
 
   _roundOver() {
@@ -1959,8 +1969,8 @@ export class PartyMode {
     if (w === 'tie') who = t('partyTie')
     else if (this.ext?.winText) who = this.ext.winText(w)
     else if (this.kind === 'hideSeek') who = t(w === 's' ? 'partySeekersWin' : 'partyHidersWin')
-    else if (this.kind === 'kingHill') who = t('partyKingWins', { name: this._name(w) })
-    else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = t('partyPlayerWins', { name: this._name(w) })
+    else if (this.kind === 'kingHill') who = w === this.myId ? t('partyKingWinsYou') : t('partyKingWins', { name: this._name(w) })
+    else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = w === this.myId ? t('partyPlayerWinsYou') : t('partyPlayerWins', { name: this._name(w) })
     else who = t('partyTeamWins', { team: t(w === 'r' ? 'partyRed' : 'partyBlue') })
     this.s._message(`${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`, END_S - 1)
   }
@@ -1976,7 +1986,7 @@ export class PartyMode {
   // The line at the top of the screen.
   hudText() {
     const time = `${Math.floor(this.left / 60)}:${String(Math.floor(this.left % 60)).padStart(2, '0')}`
-    const name = this._modeName()
+    const name = `${this.s.cup ? `${this.s.cup.hud()} · ` : ''}${this._modeName()}`
     if (this.phase === 'wait' && this.capPick?.on) return `${name} · ${t('capTitle')} · ${this.capPick.hud()}`
     if (this.phase === 'wait') return `${name} · ${t('infectionStartsIn', { n: Math.ceil(this.left) })}`
     let mid
@@ -2144,6 +2154,7 @@ export class PartyMode {
       x: this.ext?.snap?.() ?? null,
       nv: this.nextVote.snap(),
       cp: this.capPick?.snap() ?? null,
+      cu: this.s.cup?.snap() ?? null,
     }
   }
 
@@ -2185,6 +2196,7 @@ export class PartyMode {
     if (this.ext?.apply && d.x && typeof d.x === 'object') this.ext.apply(d.x)
     this.nextVote.apply(d.nv)
     this.capPick?.apply(d.cp)
+    this.s.cup?.apply(d.cu)
     // A guest's first look at the host's sky arena (or a new one): in at once.
     if (this.sky && this.home && this.phase === 'wait' && this._enteredFor !== `${this.home.x},${this.home.z}`) this._enter()
     const pd = Number(d.pd) || 0
@@ -2289,7 +2301,7 @@ function sandShape(theme, n = 0) {
   return out.filter((b) => b[3])
 }
 
-const PARTY_CARDS = ['quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card']
+const PARTY_CARDS = ['cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card']
 
 function disposeTree(root) {
   root.traverse((o) => {
