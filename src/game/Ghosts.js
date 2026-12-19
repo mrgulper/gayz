@@ -181,6 +181,7 @@ export class Ghosts {
   _revived(helper) {
     const s = this.s
     const g = this.grave
+    s.lives?.onRevived()
     s._respawn()
     const tm = s.bm.tryMode
     tm.pos.set(g.x, g.y, g.z)

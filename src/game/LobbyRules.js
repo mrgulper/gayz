@@ -21,6 +21,8 @@ export const LOBBY_PICKS = {
   hp: { def: 100, min: 25, max: 500, step: 5, choices: [50, 100, 150, 200, 300] },
   dmg: { def: 1, min: 0.25, max: 5, step: 0.05, choices: [0.5, 1, 1.5, 2, 3] },
   spd: { def: 1, min: 0.5, max: 2, step: 0.05, choices: [0.75, 1, 1.25, 1.5] },
+  // Lives Rule (2026-12-19, LivesRule.js): lives per player, 0 = no limit.
+  lives: { def: 0, min: 0, max: 20, step: 1, choices: [0, 1, 3, 5] },
   // Lobby Cup (2026-12-19, LobbyCup.js): how many rounds, 0 = no cup.
   cup: { def: 0, min: 0, max: 10, step: 1, choices: [0, 3, 5, 7] },
 }
@@ -48,6 +50,9 @@ export const LOBBY_ZOMBIE_MODES = ['main', 'zone', 'td', 'infection', 'zboss']
 export const LOBBY_PARTY_MODES = ['hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk']
 // Modes where the ring (instead of guns) is a choice: the ones with waves.
 export const LOBBY_RING_MODES = ['main', 'zone', 'td']
+// Modes where you die and respawn: Lives Rule (2026-12-19). (In Tower
+// Defense the base has the lives; zombies there never bite.)
+export const LOBBY_LIVES_MODES = ['main', 'zone']
 
 // Modes with a Red and a Blue team: Captain Pick (2026-12-15) works in these.
 export const LOBBY_TEAM_MODES = ['ctf', 'soccer', 'paint', 'laser', 'dodge', 'bomb', 'tdm', 'relay', 'volley', 'tug', 'leapfrog']
@@ -104,12 +109,48 @@ export function gunPresetOf(guns) {
   return Object.keys(GUN_PRESETS).find((k) => GUN_PRESETS[k] === guns) || 'custom'
 }
 
+// Zombie Picker (2026-12-19, ZombiePicker.js): the kinds the waves bring, as
+// ids joined with commas in this order ('' = the normal mix). Typed out
+// because the server can't import ZombieKinds.js; a new kind goes in here
+// too (zombie-picker-lives.spec.js checks). The number is how hard it is next
+// to a plain zombie: health x bite x the square root of its speed.
+export const LOBBY_ZOMBIES = { zombie: 1, minion: 0.6, rogue: 0.84, warrior: 2.32, mage: 1.32, hunched: 1.66, blob: 1.66, beast: 0.65, crawler: 0.62, brute: 4.65, bloater: 1.04, skinny: 0.61, screamer: 0.56, lurker: 1.16, spitter: 0.66, burrower: 0.97, armored: 1.12 }
+// The ready choices (plus Custom: tick your own).
+export const ZOMBIE_PRESETS = {
+  all: '',
+  plain: 'zombie',
+  skeletons: 'minion,rogue,warrior,mage',
+  fast: 'rogue,beast,skinny',
+  tough: 'warrior,hunched,blob,brute,armored',
+  tricky: 'bloater,screamer,lurker,spitter,burrower',
+}
+
+// Any text -> a safe list of kinds ('' = the normal mix).
+export function cleanZombieKinds(v) {
+  if (typeof v !== 'string' || v.length > 400) return ''
+  const asked = v.split(',')
+  return Object.keys(LOBBY_ZOMBIES).filter((id) => asked.includes(id)).join()
+}
+
+// The ready choice a list is, or 'custom'.
+export function zombiePresetOf(zk) {
+  return Object.keys(ZOMBIE_PRESETS).find((k) => ZOMBIE_PRESETS[k] === zk) || 'custom'
+}
+
+// How hard the picked kinds are on average, never over 1 (picking hard
+// kinds doesn't make up for other easy rules).
+function zombieEase(zk) {
+  if (!zk) return 1
+  const ids = zk.split(',')
+  return Math.min(1, ids.reduce((sum, id) => sum + LOBBY_ZOMBIES[id], 0) / ids.length)
+}
+
 export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
   // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
   // (free tickets, a coin prize every few minutes) - both 2026-12-15.
   // wait: Waiting Room (the host starts the game, WaitingRoom.js, 2026-12-19).
-  const out = { ring: false, ff: false, cap: false, raffle: false, wait: false, guns: '', cupm: '' }
+  const out = { ring: false, ff: false, cap: false, raffle: false, wait: false, guns: '', zk: '', cupm: '' }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
@@ -128,7 +169,7 @@ function clampTo(p, v) {
 // Anything sent in (the form, the server, a stored lobby) -> safe rules.
 export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
-  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, wait: r.wait === true, guns: r.ring === true ? '' : cleanGuns(r.guns) }
+  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, wait: r.wait === true, guns: r.ring === true ? '' : cleanGuns(r.guns), zk: cleanZombieKinds(r.zk) }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
   // One round isn't a cup.
   if (out.cup === 1) out.cup = 2
@@ -140,7 +181,7 @@ export function cleanLobbyRules(r) {
 // rules, less the easier they are (never under 0.1).
 export function rewardMult(r) {
   if (!r) return 1
-  const easy = (r.dmg * (r.hp / 100) * Math.sqrt(r.spd)) / (r.zh * Math.sqrt(r.zc))
+  const easy = (r.dmg * (r.hp / 100) * Math.sqrt(r.spd)) / (r.zh * Math.sqrt(r.zc) * zombieEase(r.zk))
   if (!(easy > 1)) return 1
   return Math.max(0.1, Math.round((1 / easy) * 20) / 20)
 }
@@ -154,6 +195,8 @@ export function changedRules(r) {
   if (r.ring) out.push(['ring', true])
   if (r.ff) out.push(['ff', true])
   if (r.guns) out.push(['guns', r.guns])
+  if (r.zk) out.push(['zk', r.zk])
+  if (r.lives) out.push(['lives', r.lives])
   if (r.cap) out.push(['cap', true])
   if (r.raffle) out.push(['raffle', true])
   if (r.wait) out.push(['wait', true])

@@ -102,6 +102,10 @@ html.caption-background #build-play-msg { background: rgba(0, 0, 0, 0.6); paddin
 }
 #build-play-over-title { margin: 0 0 10px; font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 44px; color: #e8483a; }
 #build-play-over-text, #build-play-over-best { margin: 6px 0; font-size: 17px; }
+/* Lives left in a custom lobby (LivesRule.js). */
+#build-play-over-lives { margin: 8px auto; max-width: 400px; font-size: 18px; font-weight: 700; line-height: 1.35; }
+#build-play-over-lives:empty { display: none; }
+.build-play-over-btns button:disabled { opacity: 0.55; cursor: default; }
 /* The silly line about who got you (DeathJokes.js) - the card's own colour. */
 #build-play-over-joke { margin: 10px auto 6px; max-width: 380px; font-size: 16px; font-style: italic; line-height: 1.35; opacity: 0.92; }
 #build-play-over-joke:empty { display: none; }

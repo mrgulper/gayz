@@ -56,7 +56,7 @@ export function lobbyCode(mode, rules) {
 // A lobby code -> { mode, rules }, or null.
 export function readLobbyCode(code) {
   const s = String(code || '').trim()
-  if (!s.toUpperCase().startsWith(LOBBY_PREFIX) || s.length > 600) return null
+  if (!s.toUpperCase().startsWith(LOBBY_PREFIX) || s.length > 1200) return null
   try {
     const d = JSON.parse(fromB64url(s.slice(LOBBY_PREFIX.length)))
     const rules = cleanLobbyRules(d?.r)

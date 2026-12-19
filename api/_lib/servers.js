@@ -18,6 +18,8 @@
 //                       hc: { pid: strength } (Handicaps, custom lobbies),
 //                       go: true once the host started it (Waiting Room,
 //                       custom lobbies; players/{pid}/rdy = ready),
+//                       lr: which round it is, lv: { Player ID: lives used }
+//                       (Lives Rule, custom lobbies; players/{pid}/lu too),
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
 //   serverSkins/{id}/{pid}    the player's skin picture (sent once on ask)
 //   serverBuilds/{id}, serverRewind/{id}  the owner's changes to the city
@@ -57,7 +59,7 @@
 // (one per cell, the latest wins, numbered so each player only gets the
 // ones they haven't had yet).
 import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
-import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX } from '../../src/game/LobbyRules.js'
+import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX, LOBBY_LIVES_MODES } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
 import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedShows, showNow } from './ownerPowers.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
@@ -283,7 +285,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
 
 // What a player in a custom lobby needs to know: its rules.
 function lobbyInfo(server) {
-  return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), ...(server.go ? { go: true } : {}) } : {}
+  return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), ...(server.go ? { go: true } : {}), ...(server.lr ? { lr: server.lr } : {}) } : {}
 }
 
 export async function joinServer(db, { serverId, nickname, skin, pid: playerPid, drop, password, _ip } = {}, now = Date.now()) {
@@ -307,6 +309,9 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   const player = newPlayer(nickname, now)
   if (owner === 'ghost') player.ghost = true
   if (owner === 'own') player.own = true
+  // Back in a lobby with lives: the ones used stay used (livesSync).
+  const lu = !owner && server.custom && validId(playerPid) ? Number(server.lv?.[playerPid]) || 0 : 0
+  if (lu) player.lu = lu
   const updates = {
     [`servers/${serverId}/players/${pid}`]: player,
     [`serverSecrets/${serverId}/${pid}`]: token,
@@ -320,7 +325,7 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   const s = skinOf(skin)
   if (s && owner !== 'ghost') updates[`serverSkins/${serverId}/${pid}`] = s
   await db.update(updates)
-  return { serverId, playerId: pid, token, host: hostLive ? server.host : newHost, name: server.name, mode: server.mode, world: server.world || null, owner, ...lobbyInfo(server) }
+  return { serverId, playerId: pid, token, host: hostLive ? server.host : newHost, name: server.name, mode: server.mode, world: server.world || null, owner, ...lobbyInfo(server), ...(lu ? { lu } : {}) }
 }
 
 async function checkToken(db, serverId, playerId, token) {
@@ -961,6 +966,36 @@ function raffleSync(server, base, playerId, isHost, live, updates, now) {
   }
 }
 
+// Lives Rule (src/game/LivesRule.js): how many lives each player has used
+// (kept by Player ID too, for whoever leaves and comes back), whether
+// everyone is out, and the host's new round once they are.
+async function livesSync(db, { server, serverId, base, playerId, me, ghost, isHost, live, updates, body }) {
+  const { lives } = cleanLobbyRules(server.rules)
+  const round = Math.max(0, Math.floor(Number(server.lr) || 0))
+  const current = Number(body.lu?.r) === round
+  const used = new Map()
+  for (const pid of live) {
+    const p = server.players?.[pid]
+    if (p && !p.ghost && !p.own) used.set(pid, Number(p.lu) || 0)
+  }
+  if (!ghost && !me.own && current) {
+    const n = Math.round(num(body.lu.n, 0, 99))
+    if (n !== used.get(playerId)) {
+      updates[`${base}/players/${playerId}/lu`] = n
+      const key = await db.get(`serverPids/${serverId}/${playerId}`)
+      if (validId(key)) updates[`${base}/lv/${key}`] = n
+    }
+    used.set(playerId, n)
+  }
+  const over = used.size > 0 && [...used.values()].every((n) => n >= lives)
+  if (!over || !isHost || !current || body.lr !== true) return { lr: round, ...(over ? { lo: 1 } : {}) }
+  for (const path of Object.keys(updates)) if (path.startsWith(`${base}/lv/`)) delete updates[path]
+  updates[`${base}/lv`] = null
+  updates[`${base}/lr`] = round + 1
+  for (const pid of used.keys()) updates[`${base}/players/${pid}/lu`] = 0
+  return { lr: round + 1 }
+}
+
 export async function syncServer(db, body = {}, now = Date.now()) {
   const { serverId, playerId, token } = body
   await checkToken(db, serverId, playerId, token)
@@ -1159,6 +1194,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       for (const pid of live) if (pid !== playerId && server.players?.[pid]?.rdy && !server.players[pid].ghost) out.rdy[pid] = 1
     }
   }
+
+  if (server.custom && server.rules?.lives > 0 && LOBBY_LIVES_MODES.includes(server.mode)) Object.assign(out, await livesSync(db, { server, serverId, base, playerId, me, ghost, isHost, live, updates, body }))
 
   if (isHost) {
     // The zombies and the wave, straight from the host's game.

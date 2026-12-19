@@ -150,6 +150,8 @@ export function _die(surv, won = false) {
   // A Bed you slept in brings you back once (BuildSpecials.js).
   if (!won && surv.bm.specials.tryRevive(surv)) return
   surv.dead = true
+  // One life less in a lobby with lives (LivesRule.js).
+  if (!won) surv.lives?.onDie()
   surv.ankle?.clear()
   // My death effect where I fall (JumpDeathEffects.js).
   if (!won) {
@@ -240,6 +242,7 @@ export function _die(surv, won = false) {
   surv._lastHurt = null
   set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
   set('build-play-back-btn', t(!surv.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
+  surv.lives?.card()
   surv._showUnlock(surv.fromMenu && careerBefore ? careerBefore : null, career)
   const show = () => {
     if (!surv.active || !surv.dead) return

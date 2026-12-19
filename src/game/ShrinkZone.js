@@ -73,6 +73,17 @@ export class ShrinkZone {
     this._makeWall()
   }
 
+  // A new round (LivesRule.js): the host starts a new zone, the others get
+  // it with the host's next snapshot.
+  restart() {
+    this.t = 0
+    this.started = false
+    this._now = null
+    this._won = false
+    this._stageSeen = -1
+    this._shrinkSeen = -1
+  }
+
   // Where the zone is now: { x, z, r, stage, shrinking, left (seconds
   // until the next change), next ({ x, z, r } it's heading to, or null) }.
   now() {

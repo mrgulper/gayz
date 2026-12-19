@@ -33,6 +33,7 @@ import { LootCombo } from './LootCombo.js'
 import { WildZones } from './WildZones.js'
 import { LootBounties } from './LootBounties.js'
 import { WaitingRoom } from './WaitingRoom.js'
+import { LivesRule } from './LivesRule.js'
 import { LootKeys } from './LootKeys.js'
 import { LuckyGuard } from './LuckyGuard.js'
 import { CursedGuns } from './CursedGuns.js'
@@ -648,6 +649,9 @@ export class BuildSurvival {
     // A custom lobby held until its host starts it (WaitingRoom.js).
     if (!this.waitRoom) this.waitRoom = new WaitingRoom(this)
     this.waitRoom.clear()
+    // A custom lobby's lives per player (LivesRule.js).
+    if (!this.lives) this.lives = new LivesRule(this)
+    this.lives.clear()
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1304,6 +1308,7 @@ export class BuildSurvival {
     this.wild?.clear()
     this.bounty?.clear()
     this.waitRoom?.clear()
+    this.lives?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -2336,6 +2341,7 @@ export class BuildSurvival {
     this.story?.update(Math.min(dt, 0.1))
     if (!calm) this.finds?.update(Math.min(dt, 0.1))
     this.ghosts?.update(Math.min(dt, 0.1))
+    this.lives?.update()
     this.sled?.update(Math.min(dt, 0.1))
     this.springs?.update(Math.min(dt, 0.1))
     this.carts?.update(Math.min(dt, 0.1))
