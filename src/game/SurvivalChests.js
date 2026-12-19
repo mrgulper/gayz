@@ -13,7 +13,7 @@ import { eggName, eggNeed, rollChestEgg } from './PetEggs.js'
 import { ARMOR_SLOTS, itemName } from './PlayInventory.js'
 import { ammoFor } from './PlayWeapons.js'
 import { CHEST_POTION_CHANCE, POTION_IDS } from './Potions.js'
-import { cursedChestGun, rollChestGun } from './RolledGuns.js'
+import { CURSED_CHEST_CHANCE, ROLL_CHEST_CHANCE, cursedChestGun, rollChestGun } from './RolledGuns.js'
 import { CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { journal } from './TravelJournal.js'
 import { WINDUP_CHEST_CHANCE } from './WindUpToy.js'
@@ -142,7 +142,9 @@ export function _rollChestItems(surv, bag) {
   // Now and then a rolled gun with a bonus line (RolledGuns.js) - Player 1's only.
   if (bag === surv.inv) {
     // ...or a cursed one: stronger, with a catch (CursedGuns.js).
-    const gun = rollChestGun(surv) || cursedChestGun(surv)
+    // Both more often out in a Wild Zone (WildZones.js).
+    const wild = surv.wild?.gunMult() ?? 1
+    const gun = rollChestGun(surv, ROLL_CHEST_CHANCE * wild) || cursedChestGun(surv, CURSED_CHEST_CHANCE * wild)
     if (gun) got.push(gun)
     // Now and then a torn Blueprint Page (BlueprintPages.js).
     const page = surv.pages?.fromChest()

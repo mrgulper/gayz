@@ -110,7 +110,9 @@ export class ZombieLoot {
     }
     // A Loot Combo (LootCombo.js): more drops, more gems, bigger coin piles.
     const combo = this.s.combo
-    const mult = (this.s.rewardMult ?? 1) * tune('drops') * (combo?.dropMult() ?? 1)
+    // A zombie from a Wild Zone (WildZones.js) drops more too.
+    const wild = this.s.wild
+    const mult = (this.s.rewardMult ?? 1) * tune('drops') * (combo?.dropMult() ?? 1) * (wild?.dropMult(z) ?? 1)
     if (!fresh && !z.boss && guard?.due(mult)) {
       const drop = roll() < GUARD_GEM ? [this.spawn({ kind: 'gem', n: 1 }, ...at)] : power()
       this._dry = 0
@@ -127,7 +129,7 @@ export class ZombieLoot {
       guard?.good()
       return [
         this.spawn({ kind: 'gem', n: BOSS_GEMS }, ...at),
-        this.spawn({ kind: 'coins', n: this._coins(roll) * BOSS_COINS_X }, ...at),
+        this.spawn({ kind: 'coins', n: this._coins(roll, wild?.coinMult(z)) * BOSS_COINS_X }, ...at),
         this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at),
       ]
     }
@@ -138,7 +140,7 @@ export class ZombieLoot {
       return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
     }
     if (r < gems + POWER_SHARE) return power()
-    return [this.spawn({ kind: 'coins', n: this._coins(roll) }, ...at)]
+    return [this.spawn({ kind: 'coins', n: this._coins(roll, wild?.coinMult(z)) }, ...at)]
   }
 
   // Under NEW_PLAYER_KILLS career kills, in a solo game from the homepage.
@@ -155,8 +157,8 @@ export class ZombieLoot {
     return low > 0 && Number.isFinite(reserve) && (mag || 0) + reserve <= low && !this.list.some((d) => d.item.kind === 'ammo')
   }
 
-  _coins(roll) {
-    return Math.round(COIN_PER_KILL * (COINS_MIN + Math.floor(roll() * (COINS_MAX - COINS_MIN + 1))) * (this.s.combo?.coinMult() ?? 1))
+  _coins(roll, wild = 1) {
+    return Math.round(COIN_PER_KILL * (COINS_MIN + Math.floor(roll() * (COINS_MAX - COINS_MIN + 1))) * (this.s.combo?.coinMult() ?? 1) * wild)
   }
 
   // Any power-up (the Locked Chest's, LootKeys.js).

@@ -30,6 +30,7 @@ const LOBBY_RING_GAME_MODES = ['classic', 'shrinkingZone', 'towerDefense']
 import { RingLoot } from './RingLoot.js'
 import { ZombieLoot } from './ZombieLoot.js'
 import { LootCombo } from './LootCombo.js'
+import { WildZones } from './WildZones.js'
 import { LootKeys } from './LootKeys.js'
 import { LuckyGuard } from './LuckyGuard.js'
 import { CursedGuns } from './CursedGuns.js'
@@ -636,6 +637,9 @@ export class BuildSurvival {
     this.guard.clear()
     if (!this.curse) this.curse = new CursedGuns(this)
     this.curse.clear()
+    // Farther from the start = tougher zombies, better loot (WildZones.js).
+    if (!this.wild) this.wild = new WildZones(this)
+    this.wild.clear()
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1289,6 +1293,7 @@ export class BuildSurvival {
     this.keys?.clear()
     this.guard?.clear()
     this.curse?.clear()
+    this.wild?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -2329,6 +2334,7 @@ export class BuildSurvival {
     this.zloot?.update(Math.min(dt, 0.1))
     this.combo?.update(Math.min(dt, 0.1))
     this.curse?.update()
+    this.wild?.update()
     if (!calm) this.keys?.update(Math.min(dt, 0.1))
     // Nothing happens until a weapon has been picked (the calm queue's
     // clock, _calmLeft, starts after that too).

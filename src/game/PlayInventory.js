@@ -45,6 +45,7 @@ import { MIN_DROP as BUNGEE_MIN_DROP } from './Bungee.js'
 import { noteItem as noteMuseumItem } from './CampMuseum.js'
 import { hintOk } from './GameplayAssist.js'
 import { cleanRoll, mergeGun, rollLine, tierName } from './RolledGuns.js'
+import { rerollGun } from './GunReroll.js'
 import { COCOA, COCOA_S } from './ColdNights.js'
 
 // How long the item card stays after a finger lets go (phones).
@@ -1126,6 +1127,11 @@ export class PlayInventory {
       // A Gun Bench row: merge 3 rolled copies (RolledGuns.js).
       if (craftBtn.dataset.merge) {
         if (mergeGun(this, craftBtn.dataset.merge)) this.render()
+        return
+      }
+      // ...or swap a rolled gun's bonus (GunReroll.js).
+      if (craftBtn.dataset.reroll) {
+        if (rerollGun(this, craftBtn.dataset.reroll)) this.render()
         return
       }
       if (this.crafting.craft(craftBtn.dataset.craft)) this.render()

@@ -306,6 +306,8 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   const zb = surv._makeZombie(++surv._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine, custom })
   if (shine) surv._announceShine(zb)
   surv.camp?.mayor?.toughen(zb)
+  // Far from the start: tougher, with better loot (WildZones.js).
+  surv.wild?.toughen(zb)
   surv.learn?.dress(zb)
   surv.pace?.apply(zb)
   if (cave) {
@@ -325,6 +327,8 @@ export function _extraZombie(surv, x, y, z, forced = undefined) {
   const health = zombieHealth(surv.wave, surv.cfg.escalation) * surv.cfg.zombieHealthMult * (kindOf(kind)?.hp ?? 1)
   const zb = surv._makeZombie(++surv._zid, x, y, z, health, false, kind)
   zb.extra = true
+  // Far from the start: tougher, with better loot (WildZones.js).
+  surv.wild?.toughen(zb)
   surv.learn?.dress(zb)
   surv.pace?.apply(zb)
   return zb
