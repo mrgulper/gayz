@@ -74,6 +74,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { addWarPoints, botPts, PLAYER_PTS } from './ClanWar.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { handicapOf } from './Handicaps.js'
 import { gunOk } from './GunRules.js'
 import { DM_MAPS, DEFAULT_DM_MAP, dmMapId, buildEdge } from './DeathmatchMaps.js'
 import { thumbFor } from './PlayDamageNumbers.js'
@@ -293,7 +294,12 @@ export class PartyDeathmatch {
 
   // Full health for `id` (a Tough perk has more - DeathmatchLoadout).
   maxHpFor(id) {
-    return this.loadout ? this.loadout.maxHpFor(id, DM_HP) : DM_HP
+    return Math.round((this.loadout ? this.loadout.maxHpFor(id, DM_HP) : DM_HP) * handicapOf(this.s, this.pm._out(id)))
+  }
+
+  // The same without a perk's extra.
+  plainHpFor(id) {
+    return Math.round(DM_HP * handicapOf(this.s, this.pm._out(id)))
   }
 
   // My health bar's full (BuildSurvival._renderHud).

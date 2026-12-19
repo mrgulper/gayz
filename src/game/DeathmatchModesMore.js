@@ -86,7 +86,7 @@ export class Infected {
 
   _turn(id) {
     this.z.add(id)
-    this.d.hp.set(id, this.d.maxHp)
+    this.d.hp.set(id, this.d.plainHpFor(id))
     const b = this.d.pm.bots.get(id)
     if (b) b.w = 'melee'
   }
@@ -272,7 +272,7 @@ export class Vip {
     const pool = team.filter((p) => p.id !== not)
     const list = pool.length ? pool : team
     this.vip[tm] = list.length ? list[Math.floor(Math.random() * list.length)].id : ''
-    if (this.vip[tm]) d.hp.set(this.vip[tm], d.maxHp)
+    if (this.vip[tm]) d.hp.set(this.vip[tm], d.plainHpFor(this.vip[tm]))
   }
 
   hitAmount(amount, by, id) {

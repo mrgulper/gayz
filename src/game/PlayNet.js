@@ -65,6 +65,7 @@ import { applyCity } from './CityBuilder.js'
 import { setTarget, ahead } from './NetSmooth.js'
 import { cleanLobbyRules } from './LobbyRules.js'
 import { rulesMessage } from './CustomLobbyUI.js'
+import { syncHandicaps } from './Handicaps.js'
 import { drawRemoteRing, disposeRemoteRing, cleanRemoteRing } from './RemoteRings.js'
 import { cleanHook } from './DeathmatchHook.js'
 import { cleanFw } from './CampFireworks.js'
@@ -123,6 +124,9 @@ export class PlayNet {
     this.rules = this.custom ? cleanLobbyRules(info.rules) : null
     this.password = typeof info.password === 'string' ? info.password : ''
     this._pvp = []
+    // Handicaps (Handicaps.js): { player id: strength }, from the host.
+    this.hc = {}
+    this.hcDirty = false
     this.wave = 0
     this.players = new Map()
     this.survival = null
@@ -333,6 +337,12 @@ export class PlayNet {
     }
     // Who Can Join My Server (Settings > Social): the host's choice.
     if (this.isHost) body.access = serverAccess(this.game.settings)
+    // Handicaps picked since the last sync.
+    const hc = this.isHost && this.custom && this.hcDirty ? this.hc : null
+    if (hc) {
+      body.hc = hc
+      this.hcDirty = false
+    }
     const edits = this._edits.splice(0, EDITS_PER_SYNC)
     if (edits.length) body.edits = edits
     const said = this._say
@@ -415,6 +425,7 @@ export class PlayNet {
       // blocks go again.
       for (const pid of want) this._skinAsked.delete(pid)
       this._edits.unshift(...edits)
+      if (hc) this.hcDirty = true
       this._oc.unshift(...oc)
       this._pvp.unshift(...pvp)
       // Closed by the owner (OwnerPowers.js): back to the homepage.
@@ -531,6 +542,7 @@ export class PlayNet {
     }
     // A custom lobby says its rules once, in the chat.
     if (this._firstSync && this.rules) addChatSystemLine(this.game, rulesMessage(this.rules))
+    syncHandicaps(this, res.hc)
     this._firstSync = false
     // The owner dropping in: powers on once the game is running.
     if (this.owner && !this._ownerStarted) {
@@ -645,6 +657,12 @@ export class PlayNet {
       this.api.leave(info).catch(() => { /* it'll time out on its own */ })
       return
     }
+    // My own handicap comes along to my new id.
+    if (this.isHost && this.hc[this.playerId]) {
+      this.hc = { ...this.hc, [info.playerId]: this.hc[this.playerId] }
+      delete this.hc[this.playerId]
+    }
+    if (Object.keys(this.hc).length) this.hcDirty = true
     this.playerId = info.playerId
     this.token = info.token
     this._lastOk = performance.now()

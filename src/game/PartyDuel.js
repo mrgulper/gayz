@@ -22,6 +22,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { handicapOf } from './Handicaps.js'
 
 export const DUEL_Y = 170
 export const DUEL_HP = 100
@@ -103,7 +104,12 @@ export class PartyDuel {
     const keep = this._lastWinner && real.includes(this._lastWinner) ? [this._lastWinner] : []
     const queue = [...keep, ...real.filter((id) => !keep.includes(id)), ...bots]
     this.fighters = queue.slice(0, 2)
-    this.hp = new Map(this.fighters.map((id) => [id, DUEL_HP]))
+    this.hp = new Map(this.fighters.map((id) => [id, this.maxHpFor(id)]))
+  }
+
+  // Full health (the host's Handicaps, Handicaps.js).
+  maxHpFor(id) {
+    return Math.round(DUEL_HP * handicapOf(this.s, this.pm._out(id)))
   }
 
   placeBot(b) {
@@ -242,17 +248,18 @@ export class PartyDuel {
     const s = this.s
     if (pm.phase === 'play' && (was.phase !== 'play' || was.round !== pm.round)) {
       this.enter()
-      this._myHp = DUEL_HP
+      this._myHp = this.maxHpFor(pm.myId)
     }
     // Hit: a thump.
     const mine = this.hp.get(pm.myId)
-    if (pm.phase === 'play' && mine !== undefined && mine < (this._myHp ?? DUEL_HP)) {
+    if (pm.phase === 'play' && mine !== undefined && mine < (this._myHp ?? this.maxHpFor(pm.myId))) {
       try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
     }
     this._myHp = mine
     if (pm.phase === 'end') this._lastWinner = pm.winner
-    // A duel I fought is over: my rating moves.
-    if (pm.phase === 'end' && was.phase === 'play' && this.fighters.includes(pm.myId) && pm.winner !== 'tie') {
+    // A duel I fought is over: my rating moves (not with a handicap).
+    const even = this.fighters.every((id) => handicapOf(s, pm._out(id)) === 1)
+    if (even && pm.phase === 'end' && was.phase === 'play' && this.fighters.includes(pm.myId) && pm.winner !== 'tie') {
       const won = pm.winner === pm.myId
       const d = loadDuel()
       if (won) {
@@ -280,7 +287,7 @@ export class PartyDuel {
   startText() {
     const pm = this.pm
     if (!this.fighters.includes(pm.myId)) return t('duelWatch', { a: pm._name(this.fighters[0] || ''), b: pm._name(this.fighters[1] || '') })
-    return t('duelStart', { name: pm._name(this._other(pm.myId)), n: DUEL_HP })
+    return t('duelStart', { name: pm._name(this._other(pm.myId)), n: this.maxHpFor(pm.myId) })
   }
 
   hud() {

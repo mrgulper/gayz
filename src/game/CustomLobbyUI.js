@@ -12,7 +12,7 @@ import { _escapeHtml } from './Game.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { lobbyCode, readLobbyCode, copyText } from './ShareCodes.js'
 import { renderSavedLobbies, savedLobbyClick, savedLobbyRename } from './SavedLobbyRules.js'
-import { LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
+import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
 
 // A server mode -> the game mode it plays (BuildSurvival.start does the same).
 const PARTY_BY_SERVER = Object.fromEntries(Object.entries(PARTY_SERVER_MODES).map(([k, v]) => [v, k]))
@@ -29,6 +29,7 @@ export function pickText(k, v) {
   if (k === 'max') return t('lobbyPlayersN', { n: v })
   if (k === 'boss') return v ? t('lobbyBossEvery', { n: v }) : t('lobbyBossDefault')
   if (k === 'hp') return String(v)
+  if (k === 'cup') return v ? t('cupRounds', { n: v }) : t('cupOff')
   return `${v}x`
 }
 
@@ -75,6 +76,27 @@ function pickerHtml(k, value) {
   </label>`
 }
 
+// Lobby Cup: the mode of every round after the first (the lobby's own).
+function cupModesHtml(r) {
+  const picks = r.cupm ? r.cupm.split(',') : []
+  let out = ''
+  for (let i = 1; i < r.cup; i++) {
+    const opts = ['?', ...LOBBY_CUP_MODES].map((m) => `<option value="${m}"${m === (picks[i - 1] || '?') ? ' selected' : ''}>${_escapeHtml(m === '?' ? t('cupSurprise') : modeName(m))}</option>`).join('')
+    out += `<label class="lobby-field"><span>${_escapeHtml(t('cupRoundN', { n: i + 1 }))}</span><select class="nickname-input lobby-select" data-cup-mode="${i}">${opts}</select></label>`
+  }
+  return r.cup ? `${out}<p class="lobby-note">${_escapeHtml(t('cupNote'))}</p>` : ''
+}
+
+// Another number of rounds: only these rows are made again, so a click on
+// Create right after typing a number still lands.
+function drawCupModes(game) {
+  const box = document.getElementById('lobby-cup-modes')
+  const r = game._lobbyDraft?.rules
+  if (!box || !r || box.dataset.n === String(r.cup)) return
+  box.dataset.n = String(r.cup)
+  box.innerHTML = cupModesHtml(r)
+}
+
 function modeOptions(selected) {
   const opt = (m) => `<option value="${m}"${m === selected ? ' selected' : ''}>${_escapeHtml(modeName(m))}</option>`
   return `<optgroup label="${_escapeHtml(t('lobbyZombieModes'))}">${LOBBY_ZOMBIE_MODES.map(opt).join('')}</optgroup><optgroup label="${_escapeHtml(t('lobbyPartyModes'))}">${LOBBY_PARTY_MODES.map(opt).join('')}</optgroup>`
@@ -117,6 +139,7 @@ export function renderLobbyForm(game) {
     ${ringMode && r.ring ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-ff"${r.ff ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyFf'))}</span></label>` : ''}
     ${LOBBY_TEAM_MODES.includes(mode) ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-cap"${r.cap ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyCap'))}</span></label>` : ''}
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-raffle"${r.raffle ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyRaffle'))}</span></label>
+    ${LOBBY_CUP_MODES.includes(mode) ? `${pickerHtml('cup', r.cup)}<div class="lobby-cup-modes" id="lobby-cup-modes" data-n="${r.cup}">${cupModesHtml(r)}</div>` : ''}
     ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
     <h4 class="lobby-sub">${_escapeHtml(t('lobbyPlayersHeading'))}</h4>
     ${pickerHtml('hp', r.hp)}${pickerHtml('dmg', r.dmg)}${pickerHtml('spd', r.spd)}
@@ -157,6 +180,7 @@ export function readLobbyForm() {
   const mode = val('lobby-mode') || 'main'
   rules.cap = LOBBY_TEAM_MODES.includes(mode) && !!document.getElementById('lobby-cap')?.checked
   rules.raffle = !!document.getElementById('lobby-raffle')?.checked
+  rules.cupm = [...document.querySelectorAll('[data-cup-mode]')].map((s) => s.value).join()
   // Custom starts from the weapons ticked last (or the choice before it).
   const guns = document.getElementById('lobby-guns')
   const ticks = [...document.querySelectorAll('#lobby-gun-list [data-gun]')]
@@ -185,6 +209,7 @@ export function bindLobbyForm(game, create) {
     }
     const was = game._lobbyDraft?.rules.guns || ''
     game._lobbyDraft = readLobbyForm()
+    drawCupModes(game)
     // Just switched to Custom: the ticks start as the choice before it.
     if (e.target.id === 'lobby-guns' && game._lobbyDraft.gunsCustom) game._lobbyDraft.rules.guns = was
     // A weapon everyone has stays ticked (LobbyRules.cleanGuns).
@@ -205,6 +230,7 @@ export function bindLobbyForm(game, create) {
   form.addEventListener('input', (e) => {
     if (!e.target.matches('[data-pick-num]')) return
     game._lobbyDraft = readLobbyForm()
+    drawCupModes(game)
     document.getElementById('lobby-reward').textContent = rewardLine(game._lobbyDraft.rules)
   })
   form.addEventListener('click', (e) => {

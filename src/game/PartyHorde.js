@@ -969,10 +969,10 @@ export class PartyHorde {
     return mid
   }
 
-  won() {
+  won(me = this.pm.myId) {
     const w = this.pm.winner
-    if (w === 's') return !this.iAmBoss
-    return !!w && w === this.pm.myId
+    if (w === 's') return this.boss !== me
+    return !!w && w === me
   }
 
   winText(w) {
