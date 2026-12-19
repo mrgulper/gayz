@@ -42,6 +42,8 @@ export class RingLoot {
       const other = rollDrop(!!z.boss, z.tier || 'common')
       if (rarityIndex(parseKey(other).rarity) > rarityIndex(parseKey(key).rarity)) key = other
     }
+    // Lucky Guard (LuckyGuard.js): too long without a Rare = this one is.
+    key = this.s.guard?.ring(key) ?? key
     return this.spawn(key, z.x, (z.y || 0) + 1, z.z)
   }
 

@@ -22,6 +22,7 @@ import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
 import { NEW_PLAYER_KILLS, CHEST_LOOT } from './BuildSurvival.js'
 import { ammoFor } from './PlayWeapons.js'
+import { GEM_SHARE as GUARD_GEM } from './LuckyGuard.js'
 
 // Guessed numbers (tune after playing).
 export const DROP_CHANCE = 0.25
@@ -86,7 +87,10 @@ export class ZombieLoot {
     // A new player's first kill of a game always drops a power-up, with a
     // label (2nd first-5-minutes check, 2026-12-15: loot never seen).
     const fresh = !z.boss && this._newPlayer()
+    // Lucky Guard (LuckyGuard.js): a long spell without a good drop ends.
+    const guard = this.s.guard
     const power = () => {
+      guard?.good()
       this._dry = 0
       this._noPower = 0
       return [this.spawn({ kind: 'power', id: POWER_IDS[Math.floor(roll() * POWER_IDS.length) % POWER_IDS.length] }, ...at)]
@@ -107,6 +111,12 @@ export class ZombieLoot {
     // A Loot Combo (LootCombo.js): more drops, more gems, bigger coin piles.
     const combo = this.s.combo
     const mult = (this.s.rewardMult ?? 1) * tune('drops') * (combo?.dropMult() ?? 1)
+    if (!fresh && !z.boss && guard?.due(mult)) {
+      const drop = roll() < GUARD_GEM ? [this.spawn({ kind: 'gem', n: 1 }, ...at)] : power()
+      this._dry = 0
+      guard.good(true)
+      return drop
+    }
     const sure = z.boss || (fresh && this._dry >= NEW_DRY_MAX)
     if (!sure && roll() >= (fresh ? NEW_DROP_CHANCE : DROP_CHANCE) * mult) {
       this._dry++
@@ -114,6 +124,7 @@ export class ZombieLoot {
     }
     this._dry = 0
     if (z.boss) {
+      guard?.good()
       return [
         this.spawn({ kind: 'gem', n: BOSS_GEMS }, ...at),
         this.spawn({ kind: 'coins', n: this._coins(roll) * BOSS_COINS_X }, ...at),
@@ -122,7 +133,10 @@ export class ZombieLoot {
     }
     const r = roll()
     const gems = GEM_SHARE * (combo?.gemMult() ?? 1)
-    if (r < gems) return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
+    if (r < gems) {
+      guard?.good()
+      return [this.spawn({ kind: 'gem', n: 1 }, ...at)]
+    }
     if (r < gems + POWER_SHARE) return power()
     return [this.spawn({ kind: 'coins', n: this._coins(roll) }, ...at)]
   }

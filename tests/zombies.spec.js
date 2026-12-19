@@ -2997,6 +2997,9 @@ test('Loud Guns: zombies hear shots, quiet vs loud guns, noise ring', async ({ p
     // Same pace for both, so only the rush differs (a random speed boost
     // on one of them made this fail now and then).
     for (const k of ['speedMult', 'paceMult', 'thief', 'monster']) { delete a[k]; delete b[k] }
+    // ...and the same brain: a flanker comes in from the side (slower), a
+    // lunger leaps (faster).
+    for (const z of [a, b]) Object.assign(z, { role: 'rusher', side: 1, flankAmt: 0, think: 99, flank: 0, stuck: 0, lunge: 0, lungeCd: 99 })
     a.heard = 10
     const target = { x: p.x, y: p.y, z: p.z, remote: null }
     for (let i = 0; i < 20; i++) {

@@ -210,13 +210,19 @@ export function tryFire(surv) {
   const now = performance.now()
   if (now < surv._nextShotAt) return false
   surv._nextShotAt = now + surv.weapon.rate * 1000
-  if (!Number.isFinite(surv.mag)) return true
+  if (!Number.isFinite(surv.mag)) {
+    surv.curse?.onShot()
+    return true
+  }
   if (surv.mag <= 0) {
     audioEngine.playLowAmmoTick?.()
     if (surv.reserve > 0) surv.reload()
     else surv._message(t('buildPlayNoAmmo'))
     return false
   }
+  // A cursed gun: it may jam, or a shot may cost health (CursedGuns.js).
+  if (surv.curse?.jams()) return false
+  surv.curse?.onShot()
   // Ammo Recycler (skill tree): now and then a free bullet.
   if (!surv.skills?.saveBullet()) surv.mag--
   // Settings > Gameplay > Auto-Reload: the last bullet starts a reload.

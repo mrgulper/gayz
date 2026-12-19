@@ -27,6 +27,7 @@ import { makeLabel } from './CampTrophies.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
+import { CURSED_LOCKED_CHANCE, cursedChestGun } from './RolledGuns.js'
 
 export const KEY_CHANCE = 0.06
 export const KEY_DRY_MAX = 25
@@ -186,6 +187,9 @@ export class LootKeys {
     if (roll < GEM_CHANCE) s.zloot.spawn({ kind: 'gem', n: CHEST_GEMS }, ...at)
     const got = []
     for (let i = 0; i < ITEM_ROLLS; i++) got.push(...s._rollChestItems(s.inv))
+    // A good chance of a Cursed Gun (CursedGuns.js).
+    const cursed = cursedChestGun(s, CURSED_LOCKED_CHANCE)
+    if (cursed) got.push(cursed)
     s._lootMessage(t('lkeyOpened'), 3)
     if (got.length) setTimeout(() => s.active && s._message(t('invChestItems', { items: got.join(', ') })), 2500)
     s.stats.chests++

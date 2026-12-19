@@ -31,6 +31,8 @@ import { RingLoot } from './RingLoot.js'
 import { ZombieLoot } from './ZombieLoot.js'
 import { LootCombo } from './LootCombo.js'
 import { LootKeys } from './LootKeys.js'
+import { LuckyGuard } from './LuckyGuard.js'
+import { CursedGuns } from './CursedGuns.js'
 import { rewardMult } from './LobbyRules.js'
 import { addWarPoints, zombiePts } from './ClanWar.js'
 import { RingEditor } from './RingEditor.js'
@@ -620,6 +622,12 @@ export class BuildSurvival {
     this.combo.clear()
     if (!this.keys) this.keys = new LootKeys(this)
     this.keys.clear()
+    // A long spell without a good drop ends (LuckyGuard.js); a cursed
+    // gun's catch (CursedGuns.js).
+    if (!this.guard) this.guard = new LuckyGuard(this)
+    this.guard.clear()
+    if (!this.curse) this.curse = new CursedGuns(this)
+    this.curse.clear()
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1269,6 +1277,8 @@ export class BuildSurvival {
     this.thief?.clear()
     this.combo?.clear()
     this.keys?.clear()
+    this.guard?.clear()
+    this.curse?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -2305,6 +2315,7 @@ export class BuildSurvival {
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
     this.combo?.update(Math.min(dt, 0.1))
+    this.curse?.update()
     if (!calm) this.keys?.update(Math.min(dt, 0.1))
     // Nothing happens until a weapon has been picked (the calm queue's
     // clock, _calmLeft, starts after that too).
