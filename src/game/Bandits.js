@@ -101,7 +101,7 @@ export class Bandits {
     }
     if (!this.allowed || this._rolled || s.wave < FROM_WAVE) return
     // Not in a new player's calm first 5 minutes; the wait starts after.
-    if (s._calmStart?.()) return
+    if (s._calmStart?.('bandits')) return
     this.wait -= dt
     if (this.wait > 0) return
     this._rolled = true

@@ -437,7 +437,30 @@ const CAMP_NUDGE_S = 12
 // One at a time (2026-12-15): in a new player's calm start the "Next up"
 // tip shows first and the other extras wait their turn - seconds into the
 // game each one may show. Their goals and buttons still work meanwhile.
-export const CALM_QUEUE = { winter: CALM_START_S, wheel: CALM_START_S + 15, bingo: CALM_START_S + 30, story: CALM_START_S + 45 }
+export const CALM_QUEUE = { winter: CALM_START_S + 60, wheel: CALM_START_S + 15, bingo: CALM_START_S + 150, story: CALM_START_S + 285 }
+// After the calm start the rest comes in one at a time (minutes 5-15
+// check, 2026-12-19: a dozen events, 8 new zombie kinds and 20 zombies at
+// once all landed inside 50 seconds, and the player died). Seconds after
+// the calm start ends, for _calmStart(id). Under EASE_KILLS career kills;
+// from NEW_PLAYER_KILLS up there's no calm start, so it counts from the
+// start of the game. Loot first, the big fights last. All guesses.
+export const EASE_KILLS = 300
+export const EASE = {
+  shine: 30, bleed: 45, bounty: 60, kinds: 20, worn: 90, kart: 90, finds: 110, skeletons: 130, train: 150, mayor: 170, thief: 190,
+  diner: 220, alarms: 230, learn: 250, nemesis: 250, events: 270, gnomes: 300, titan: 320, pages: 340, lostPet: 360,
+  bandits: 390, sniffer: 400, siege: 420, night: 420, conga: 430,
+}
+// One more kind of special zombie every EASE_KIND_S seconds, and one more
+// zombie out at once every EASE_ALIVE_S (up to the wave's aliveCap).
+export const EASE_KIND_S = 30
+export const EASE_ALIVE_S = 30
+// The special kinds a player may meet so far (t: _easeIn()).
+export function easeKinds(ids, t) {
+  return ids.slice(0, Math.max(1, 1 + Math.floor((t - EASE.kinds) / EASE_KIND_S)))
+}
+export function easeAlive(t) {
+  return CALM_ALIVE + 1 + Math.floor(Math.max(0, t) / EASE_ALIVE_S)
+}
 
 // Wave 1 is a little smaller (7, not 9) so a new player can learn first.
 export function waveSize(wave) {
@@ -1731,10 +1754,19 @@ export class BuildSurvival {
   // CALM_START_S seconds of a game skip the extras that crowded the first
   // minute - the Diner opening, "a zombie wore a locked hat" and bleeding
   // - so the shooting and the loot come first.
-  _calmStart() {
-    if (!this.fromMenu || this.net) return false
+  // id: one of EASE - still held back a while after the calm start too.
+  _calmStart(id) {
+    return this._easeIn() < (EASE[id] || 0)
+  }
+
+  // Seconds since the calm start ended: below 0 while it's on, Infinity
+  // for anyone past EASE_KILLS (nothing is held back).
+  _easeIn() {
+    if (!this.fromMenu || this.net) return Infinity
     const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
-    return kills < NEW_PLAYER_KILLS && (performance.now() - (this._startedAt || 0)) / 1000 < CALM_START_S
+    if (kills >= EASE_KILLS) return Infinity
+    const t = (performance.now() - (this._startedAt || 0)) / 1000
+    return kills < NEW_PLAYER_KILLS ? t - CALM_START_S : t
   }
 
   // Calm start: zombies can't come into the camp, so a new player waiting
@@ -1752,17 +1784,18 @@ export class BuildSurvival {
   _calmLeft(id) {
     if (!this.fromMenu || this.net || !(id in CALM_QUEUE)) return 0
     const kills = Number(this.bm.game?.careerStats?.totalKills) || 0
-    if (kills >= NEW_PLAYER_KILLS) return 0
+    if (kills >= EASE_KILLS) return 0
+    const wait = CALM_QUEUE[id] - (kills >= NEW_PLAYER_KILLS ? CALM_START_S : 0)
     // "Next up" goes first: count from when its pill showed.
     const fs = this.firstSteps
-    if (this._picking || (fs?.on && fs._waiting())) return CALM_QUEUE[id]
+    if (this._picking || (fs?.on && fs._waiting())) return wait
     const from = Math.max(this._startedAt || 0, this._calmFrom || 0, (fs?.on && fs.readyAt) || 0)
-    return Math.max(0, CALM_QUEUE[id] - (performance.now() - from) / 1000)
+    return Math.max(0, wait - (performance.now() - from) / 1000)
   }
 
   _wornByZombie(z) {
     const career = this.bm.game?.careerStats
-    if (!career || !this.fromMenu || this._calmStart()) return
+    if (!career || !this.fromMenu || this._calmStart('worn')) return
     const seen = this._wornSeen || (this._wornSeen = new Set())
     for (const id of [z.capeKind, z.hatKind]) {
       if (!COSMETICS[id] || seen.has(id) || isUnlocked(id, career)) continue
@@ -2315,10 +2348,10 @@ export class BuildSurvival {
     this.skate?.update(Math.min(dt, 0.1))
     this.rides?.update(Math.min(dt, 0.1))
     this.pizza?.update(Math.min(dt, 0.1))
-    if (!calm) this.lostPet?.update(Math.min(dt, 0.1))
-    if (!calm) this.gnomes?.update(Math.min(dt, 0.1))
-    if (!calm) this.conga?.update(Math.min(dt, 0.1))
-    if (!calm) this.sniffer?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('lostPet')) this.lostPet?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('gnomes')) this.gnomes?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('conga')) this.conga?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('sniffer')) this.sniffer?.update(Math.min(dt, 0.1))
     this.frisbee?.update(Math.min(dt, 0.1))
     this.snowGlobe?.update(Math.min(dt, 0.1))
     this.souvenirDecor?.update()
@@ -2327,13 +2360,13 @@ export class BuildSurvival {
     this.bath?.update(Math.min(dt, 0.1))
     this.bungee?.update(Math.min(dt, 0.1))
     this.diner?.update(Math.min(dt, 0.1))
-    if (!calm) this.learn?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('learn')) this.learn?.update(Math.min(dt, 0.1))
     this.nemesis?.update(Math.min(dt, 0.1))
-    if (!calm) this.thief?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('thief')) this.thief?.update(Math.min(dt, 0.1))
     this.mimic?.update(Math.min(dt, 0.1))
     this.fear?.update(Math.min(dt, 0.1))
     this.cold?.update(Math.min(dt, 0.1))
-    if (!calm) this.pages?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('pages')) this.pages?.update(Math.min(dt, 0.1))
     this.couch?.update(Math.min(dt, 0.1))
     this.clips?.update()
     // A new run's Bingo card, once the run is set up (ZombieBingo.js).
@@ -2341,7 +2374,7 @@ export class BuildSurvival {
     if (this.mapQuests && !this.mapQuests.started && !this.dead) this.mapQuests.begin()
     this.mapQuests?.update(Math.min(dt, 0.1))
     this.story?.update(Math.min(dt, 0.1))
-    if (!calm) this.finds?.update(Math.min(dt, 0.1))
+    if (!this._calmStart('finds')) this.finds?.update(Math.min(dt, 0.1))
     this.ghosts?.update(Math.min(dt, 0.1))
     this.lives?.update()
     this.sled?.update(Math.min(dt, 0.1))
@@ -2555,7 +2588,7 @@ export class BuildSurvival {
       } else {
         const rush = this.cfg.mode === 'zombieRush' || !!this.speedrun
         // Every VOTE_EVERY waves the camp votes for a mayor: a longer break (CampMayor.js).
-        const vote = !rush && !this.td && !!this.camp?.mayor?.due(this.wave)
+        const vote = !rush && !this.td && !this._calmStart('mayor') && !!this.camp?.mayor?.due(this.wave)
         this._breakTimer = this.td ? TD_BREAK : rush ? RUSH_WAVE_BREAK : vote ? MAYOR_BREAK : WAVE_BREAK
         if (vote) this.camp.mayor.startVote()
         if (this.wave > 0) {
@@ -2590,7 +2623,9 @@ export class BuildSurvival {
     const blood = this.bloodMoon?.mult ?? 1
     // A new player's calm start: a few at a time (CALM_ALIVE), every wave
     // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
-    const cap = this._calmStart() ? CALM_ALIVE : aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
+    // After it, one more at a time - not in Zombie Rush or Tower Defense.
+    const full = aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
+    const cap = this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
       if (this._spawnTimer <= 0 && this._skin !== undefined) {
@@ -2605,7 +2640,7 @@ export class BuildSurvival {
       this.fuel.update(dt)
     }
     if (this._extract && this._updateExtraction(dt)) return
-    if (!this.td && !this._calmStart()) this.events?.update(dt)
+    if (!this.td && !this._calmStart('events')) this.events?.update(dt)
     this.titan?.update(dt)
     this.bandits?.update(dt)
     this.siege?.update(dt)
@@ -2650,7 +2685,7 @@ export class BuildSurvival {
     // After the zombies moved, so the ones dancing strike their pose
     // and the ones on the train stay on it.
     this.dance?.update(dt)
-    if (!this._trainTried && this.train && !this.dead && !this._calmStart()) {
+    if (!this._trainTried && this.train && !this.dead && !this._calmStart('train')) {
       this._trainTried = true
       if (this.train.setup(this.bodyPos()) && hintOk('train')) this._message(t('trainIntro'), 5)
     }

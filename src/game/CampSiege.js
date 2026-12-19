@@ -67,7 +67,7 @@ export class CampSiege {
     const s = this.s
     if (this.active || !this.camp || s.net || s.td || s.cfg.noZombies || n < FROM_WAVE || n - this.lastWave < GAP_WAVES) return false
     // Not in a new player's calm first 5 minutes (BuildSurvival._calmStart).
-    if (s._calmStart?.()) return false
+    if (s._calmStart?.('siege')) return false
     const me = s.bodyPos()
     const c = this.center()
     if (Math.hypot(me.x - c.x, me.z - c.z) > NEAR_CAMP) return false

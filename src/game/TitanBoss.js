@@ -106,14 +106,14 @@ export class TitanBoss {
   possible() {
     const s = this.s
     const net = s.net
-    return !!this.weekend() && !this.d && !this.beaten && !s._calmStart?.() && s.wave >= FROM_WAVE && !s.cfg?.noZombies && !s.td && !s.escape && !s.party && !s.moon?.on && !s.training && !s.speedrun && !s.dragon?.d && (!net || net.isHost)
+    return !!this.weekend() && !this.d && !this.beaten && !s._calmStart?.('titan') && s.wave >= FROM_WAVE && !s.cfg?.noZombies && !s.td && !s.escape && !s.party && !s.moon?.on && !s.training && !s.speedrun && !s.dragon?.d && (!net || net.isHost)
   }
 
   // Alone or the host, every frame (BuildSurvival._updateWorld).
   update(dt) {
     const s = this.s
     if (this.mirror) return
-    if (!this.announced && !s._calmStart?.() && this.weekend() && s.wave >= 1 && !s.cfg?.noZombies && !s.party && !s.td && !s.escape && !s.training) {
+    if (!this.announced && !s._calmStart?.('titan') && this.weekend() && s.wave >= 1 && !s.cfg?.noZombies && !s.party && !s.td && !s.escape && !s.training) {
       this.announced = true
       s._message(t('titanWeekendOn'), 6)
     }

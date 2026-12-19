@@ -121,7 +121,7 @@ export class CarAlarms {
   trigger(car) {
     if (!this.active || this.done.has(car.key) || this.alarms.length >= MAX_ALARMS) return false
     // A new player's calm first 5 minutes: no alarm hordes yet (4th check, 2026-12-16).
-    if (this.s._calmStart?.()) return false
+    if (this.s._calmStart?.('alarms')) return false
     const s = this.s
     this.done.add(car.key)
     this.total++

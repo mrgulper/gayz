@@ -128,6 +128,14 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
   - Not gated (judged useful or situational): wave/boss/hazard messages, Next up pill, prompts near things (calendar, NPCs), weather forecast. The homepage "New here?" Training popup is unchanged.
   - Guessed: 20, 300, 3, 12 s.
 
+## 2026-12-19: one thing at a time after the calm start (minutes 5-15 check)
+- A 15-minute robot run: the moment the calm start ended, the alive cap went 3 -> 20, ~10 new zombie kinds and the Titan, bandits, thief, Diner, mayor and Bingo landed within 50 s (42 messages), and the player died a minute later.
+- `_calmStart(id)` with an id from `EASE` (BuildSurvival.js) stays true that many seconds after the calm start. A new big event gets its own line in `EASE` and asks `_calmStart('itsId')`. `_easeIn()` = seconds since the calm start ended (from 100 kills: since the game started); Infinity from EASE_KILLS 300, on servers and outside menu games. A respawn starts the clock again.
+- Alive cap: 4, then +1 every EASE_ALIVE_S 30 s up to `aliveCap` (not Zombie Rush or Tower Defense). Special kinds: one more every EASE_KIND_S 30 s (`easeKinds`, in MONSTER_KIND_IDS order). The mayor vote is skipped until its turn (next one 5 waves on).
+- Bullet boxes go on until 300 kills (they stopped at 100 and the gun ran dry).
+- After: busiest 50 s = 12 messages, never out of bullets. Still 4 deaths in 15 minutes (3 before) - the robot hardly moves; one run each, so rough.
+- Guessed numbers: every one in `EASE`, 300, 30, 30.
+
 ## 2026-12-18: more loot for new players (5th first-5-minutes check)
 - Measured on the live game with a robot player at 60 fps: 5 drops in the first 2 minutes (50 s gaps, 3.5 minutes between power-ups), zombies starting 35-57 blocks off, "Fire Bullets! 10 seconds" shown 7 s late (queued behind "Wave 1!"), out of bullets at 4:33 and dead at 4:49. After: 17 drops in 2 minutes; with the bullet boxes 32 drops in 5 minutes, never out, no deaths (one run each, so treat as rough).
 - `ZombieLoot` while `_newPlayer()`: NEW_DROP_CHANCE 0.4, at most NEW_DRY_MAX 2 empty kills in a row, a power-up at least every NEW_POWER_EVERY 6 kills, drops last 60 s and fly in from 4 blocks.

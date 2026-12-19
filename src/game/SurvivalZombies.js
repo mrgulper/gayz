@@ -7,7 +7,7 @@ import * as THREE from 'three'
 import * as ZombieBook from './ZombieBook.js'
 import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
-import { ATTACK_COOLDOWN, ATTACK_RANGE, BRAIN_ROLES, BRAIN_THINK, BURN_DPS, CAVE_DAMAGE_MULT, CAVE_HP_MULT, CAVE_SPAWN_CHANCE, CLIMB, DOOR_BASH_TIME, FLANK_FAR, FLANK_NEAR, FLANK_STUCK, GRAVITY, JUMP, KNOCK_BASE, KNOCK_MAX, LUNGE_EVERY, LUNGE_MULT, LUNGE_RANGE, LUNGE_TIME, MAX_ALIVE, MONSTER_KIND_IDS, SKELETON_KIND_IDS, SKELETON_RISE, SPAWNER_RANGE, SPAWN_MAX_STEPS, SUN_BURN_DPS, VOID_SLOW, ZOMBIE_FIT_HEIGHT, ZOMBIE_HALF, ZOMBIE_HEIGHT, ZOMBIE_TAG_NEAR, ZOMBIE_TAG_SIZE, cellKey, cellOf, kindOf, zombieDamage, zombieHealth } from './BuildSurvival.js'
+import { ATTACK_COOLDOWN, ATTACK_RANGE, BRAIN_ROLES, BRAIN_THINK, BURN_DPS, CAVE_DAMAGE_MULT, CAVE_HP_MULT, CAVE_SPAWN_CHANCE, CLIMB, DOOR_BASH_TIME, FLANK_FAR, FLANK_NEAR, FLANK_STUCK, GRAVITY, JUMP, KNOCK_BASE, KNOCK_MAX, LUNGE_EVERY, LUNGE_MULT, LUNGE_RANGE, LUNGE_TIME, MAX_ALIVE, MONSTER_KIND_IDS, SKELETON_KIND_IDS, SKELETON_RISE, SPAWNER_RANGE, SPAWN_MAX_STEPS, SUN_BURN_DPS, VOID_SLOW, ZOMBIE_FIT_HEIGHT, ZOMBIE_HALF, ZOMBIE_HEIGHT, ZOMBIE_TAG_NEAR, ZOMBIE_TAG_SIZE, cellKey, cellOf, easeKinds, kindOf, zombieDamage, zombieHealth } from './BuildSurvival.js'
 import { noteBoss } from './CampMuseum.js'
 import { makeCape } from './Cosmetics.js'
 import { GOOF_CHANCE, disposeHat, makeHat, poseZombieLimbs, zombieCape, zombieHat } from './FunnyZombies.js'
@@ -289,9 +289,11 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   // ends in about a minute (4th check, 2026-12-16).
   const gentle = !boss && ((surv.onboard?.active && surv.wave <= 1) || !!surv._calmStart?.())
   // Skeletons wait too (they still came from wave 3 - 5th check, 2026-12-18).
-  let kind = !boss && !gentle && surv.wave >= SKELETON_FROM_WAVE && skeletonsReady() && Math.random() < SKELETON_CHANCE
+  let kind = !boss && !gentle && !surv._calmStart?.('skeletons') && surv.wave >= SKELETON_FROM_WAVE && skeletonsReady() && Math.random() < SKELETON_CHANCE
     ? SKELETON_KIND_IDS[Math.floor(Math.random() * SKELETON_KIND_IDS.length)] : null
-  if (!kind && !boss && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)]
+  // (A new player meets the special kinds one at a time: EASE_KIND_S.)
+  const kinds = easeKinds(MONSTER_KIND_IDS, surv._easeIn?.() ?? Infinity)
+  if (!kind && !boss && !gentle && !surv._calmStart?.('kinds') && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = kinds[Math.floor(Math.random() * kinds.length)]
   if (realm && !boss && !(gentle && realm === 'ocean')) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
   // A custom lobby's picked kinds instead (ZombiePicker.js).
   const asked = boss || realm === 'heaven' || realm === 'demon' ? undefined : pickedKind(surv)
@@ -308,7 +310,7 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   // Now and then a Golden or Diamond one: worth far more coins.
   // Not in a new player's calm first 5 minutes (_calmStart): the Disco and
   // Pinata parties crowded out the loot (3rd first-5-min check, 2026-12-15).
-  const shine = custom || surv._calmStart?.() ? null : rollZombieShine()
+  const shine = custom || surv._calmStart?.('shine') ? null : rollZombieShine()
   const zb = surv._makeZombie(++surv._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine, custom })
   if (shine) surv._announceShine(zb)
   surv.camp?.mayor?.toughen(zb)

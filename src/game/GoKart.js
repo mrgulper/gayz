@@ -244,7 +244,7 @@ export class GoKart {
       this._move(dt, 0, 0)
       const me = this.s.bodyPos()
       // (Not in a new player's calm first 5 minutes, BuildSurvival._calmStart.)
-      if (!this._hinted && !this.s.dead && !this.s._calmStart?.() && Math.hypot(me.x - this.x, me.z - this.z) < HINT_REACH && Math.abs(me.y - this.y) < 3) {
+      if (!this._hinted && !this.s.dead && !this.s._calmStart?.('kart') && Math.hypot(me.x - this.x, me.z - this.z) < HINT_REACH && Math.abs(me.y - this.y) < 3) {
         this._hinted = true
         if (hintOk('kart')) this.s._message(t('buildPlayKartHint'), 4)
       }

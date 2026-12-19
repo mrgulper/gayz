@@ -104,7 +104,7 @@ export class ZombieLearning {
   // A kill of mine (BuildSurvival._countKill).
   onKill() {
     // Not in a new player's calm first 5 minutes (BuildSurvival._calmStart).
-    if (!this.allowed || this.s._calmStart?.()) return
+    if (!this.allowed || this.s._calmStart?.('learn')) return
     this.recent.push(weaponKind(this.s.weapon))
     // Was it a headshot? (BuildSurvival.hitZombieWith sets _hitHead.)
     this.recentHead.push(!!this.s._hitHead)
