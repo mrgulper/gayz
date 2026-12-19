@@ -1221,6 +1221,11 @@ test('far grass, cracks on bumpy tops, puffy and falling leaves, dinosaurs', asy
     // Each tree its own leaf shape.
     out.leafShapes = Object.keys(fl.meshes).length
     const first = fl.leaves[0]
+    // It can come from any tree within 22 blocks, or drift onto another
+    // one: start it in open air, just over the grass.
+    first.x = -19.5
+    first.y = 4
+    first.z = -19.5
     // Wide enough that a leaf drifting sideways still lands on it.
     for (let x = -30; x <= -10; x++) for (let z = -30; z <= -10; z++) bm._placeBlockInner(x, 1, z, 'grass')
     for (let i = 0; i < 300 && !first.down; i++) fl.update(1 / 30)
