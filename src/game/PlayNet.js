@@ -127,6 +127,13 @@ export class PlayNet {
     // Handicaps (Handicaps.js): { player id: strength }, from the host.
     this.hc = {}
     this.hcDirty = false
+    // Waiting Room (WaitingRoom.js): has the host started the game, am I
+    // ready, who else is, and did I (the host) just press Start.
+    this.started = !this.rules?.wait || !!info.go
+    this.ready = false
+    this.readyOf = {}
+    this.goAsked = false
+    this.hostId = info.host || ''
     this.wave = 0
     this.players = new Map()
     this.survival = null
@@ -343,6 +350,10 @@ export class PlayNet {
       body.hc = hc
       this.hcDirty = false
     }
+    if (this.rules?.wait) {
+      if (!this.started) body.rdy = this.ready
+      if (this.isHost && this.goAsked) body.go = true
+    }
     const edits = this._edits.splice(0, EDITS_PER_SYNC)
     if (edits.length) body.edits = edits
     const said = this._say
@@ -454,6 +465,12 @@ export class PlayNet {
     if (res.isHost !== this.isHost) {
       this.isHost = !!res.isHost
       s._onHostChange(this.isHost)
+    }
+    this.hostId = res.host || ''
+    if (this.rules?.wait) {
+      if (res.go) this.started = true
+      if (res.go || !this.isHost) this.goAsked = false
+      this.readyOf = res.rdy || {}
     }
     this.wave = res.wave || 0
     // Other players come and go.
@@ -663,6 +680,8 @@ export class PlayNet {
       delete this.hc[this.playerId]
     }
     if (Object.keys(this.hc).length) this.hcDirty = true
+    // Opened again after its game began: no second Waiting Room.
+    if (reopened && this.started && this.rules?.wait) this.goAsked = true
     this.playerId = info.playerId
     this.token = info.token
     this._lastOk = performance.now()

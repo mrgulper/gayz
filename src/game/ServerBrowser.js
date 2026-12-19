@@ -247,7 +247,7 @@ export function renderServerList(game) {
 // password box if it's locked.
 function lobbyBits(s) {
   const chips = changedRules(s.rules).map((r) => `<span class="lobby-chip">${_escapeHtml(ruleChip(r))}</span>`).join('')
-  return `<span class="lobby-row-info"><span class="lobby-chip lobby-mode-chip">${_escapeHtml(modeName(s.mode))}</span>${chips}</span>${s.locked ? `<input type="password" class="nickname-input server-pass" maxlength="24" autocomplete="off" placeholder="${_escapeHtml(t('lobbyPassword'))}" aria-label="${_escapeHtml(t('lobbyPassword'))}" />` : ''}`
+  return `<span class="lobby-row-info"><span class="lobby-chip lobby-mode-chip">${_escapeHtml(modeName(s.mode))}</span>${s.waiting ? `<span class="lobby-chip lobby-mode-chip">${_escapeHtml(t('waitListChip'))}</span>` : ''}${chips}</span>${s.locked ? `<input type="password" class="nickname-input server-pass" maxlength="24" autocomplete="off" placeholder="${_escapeHtml(t('lobbyPassword'))}" aria-label="${_escapeHtml(t('lobbyPassword'))}" />` : ''}`
 }
 
 function setBusy(game, busy) {

@@ -31,6 +31,8 @@ import { RingLoot } from './RingLoot.js'
 import { ZombieLoot } from './ZombieLoot.js'
 import { LootCombo } from './LootCombo.js'
 import { WildZones } from './WildZones.js'
+import { LootBounties } from './LootBounties.js'
+import { WaitingRoom } from './WaitingRoom.js'
 import { LootKeys } from './LootKeys.js'
 import { LuckyGuard } from './LuckyGuard.js'
 import { CursedGuns } from './CursedGuns.js'
@@ -640,6 +642,12 @@ export class BuildSurvival {
     // Farther from the start = tougher zombies, better loot (WildZones.js).
     if (!this.wild) this.wild = new WildZones(this)
     this.wild.clear()
+    // Pick a wanted zombie, hunt it for its prize (LootBounties.js).
+    if (!this.bounty) this.bounty = new LootBounties(this)
+    this.bounty.clear()
+    // A custom lobby held until its host starts it (WaitingRoom.js).
+    if (!this.waitRoom) this.waitRoom = new WaitingRoom(this)
+    this.waitRoom.clear()
     if (!this.ringEditor) this.ringEditor = new RingEditor(this)
     // Batch 5: your first ring game teaches it step by step (RingTutorial.js).
     this.ringTutorial?.end()
@@ -1294,6 +1302,8 @@ export class BuildSurvival {
     this.guard?.clear()
     this.curse?.clear()
     this.wild?.clear()
+    this.bounty?.clear()
+    this.waitRoom?.clear()
     this.pace?.clear()
     this.graveyard?.clear()
     this.lighthouse?.clear()
@@ -2127,6 +2137,30 @@ export class BuildSurvival {
     return y
   }
 
+  // Is there any floor below? (Past the map's edge there's none, and
+  // _groundUnder just gives y back: a bot out there floated up and up.)
+  _hasFloor(x, y, z) {
+    const cx = Math.floor(x)
+    const cz = Math.floor(z)
+    for (let cy = Math.floor(y + 0.01); cy > y - 64; cy--) {
+      const top = this.bm._cellSolidTop(cx, cy, cz)
+      if (top > 0 && cy + top <= y + 0.01) return true
+    }
+    return false
+  }
+
+  // A spot for a bot near (me), min to max blocks off, always over a floor.
+  _botSpot(me, min, max) {
+    for (let i = 0; i < 20; i++) {
+      const a = Math.random() * Math.PI * 2
+      const r = min + Math.random() * (max - min)
+      const x = me.x + Math.cos(a) * r
+      const z = me.z + Math.sin(a) * r
+      if (this._hasFloor(x, me.y + 12, z)) return { x, y: this._groundUnder(x, me.y + 12, z), z }
+    }
+    return { x: me.x, y: me.y, z: me.z }
+  }
+
   _dropCorpse(c) { return SurvivalCorpses._dropCorpse(this, c) }
 
   _clearCorpses() { return SurvivalCorpses._clearCorpses(this) }
@@ -2236,6 +2270,8 @@ export class BuildSurvival {
     if (!this.active) return
     survivalAudioTick(this, Math.min(dt, 0.1))
     hudTick(this, Math.min(dt, 0.1))
+    // The lobby's host hasn't started the game yet (WaitingRoom.js).
+    if (this.waitRoom?.hold(dt)) return
     afkTick(this)
     // A new player's first 5 minutes (_calmStart): side events wait -
     // their timers don't run, so each starts after (2026-12-15, "hide all extras").
@@ -2335,6 +2371,7 @@ export class BuildSurvival {
     this.combo?.update(Math.min(dt, 0.1))
     this.curse?.update()
     this.wild?.update()
+    this.bounty?.update(Math.min(dt, 0.1))
     if (!calm) this.keys?.update(Math.min(dt, 0.1))
     // Nothing happens until a weapon has been picked (the calm queue's
     // clock, _calmLeft, starts after that too).
@@ -2502,8 +2539,9 @@ export class BuildSurvival {
     } else if (this._toSpawn === 0) {
       if (this._breakTimer > 0) {
         const shown = Math.ceil(this._breakTimer)
-        // Alone, the break waits while you pick a perk card (RunPerks.js).
-        if (!(this.perks?.open && !this.net)) this._breakTimer -= dt
+        // Alone, the break waits while you pick a perk card (RunPerks.js)
+        // or a bounty (LootBounties.js).
+        if (this.net || !(this.perks?.open || this.bounty?.open)) this._breakTimer -= dt
         if (this._breakTimer <= 0) this._startWave(this.wave + 1)
         else if (Math.ceil(this._breakTimer) !== shown) this._renderHud()
       } else {
@@ -2534,6 +2572,7 @@ export class BuildSurvival {
           // Traps are bought in the Shop now (PlayShop.js), not handed out.
           if (!rush) this._message(t('buildPlayWaveClear', { n: this.wave, s: Math.round(this._breakTimer) }), 4)
           this.perks?.offerCards()
+          this.bounty?.onWaveCleared(this.wave)
           // A cleared wave: maybe a Zombie Card (ZombieCards.js).
           if (!rush && !this.td) this._cardFound(rollCardDrop(CARD_WAVE), 4500)
         }
