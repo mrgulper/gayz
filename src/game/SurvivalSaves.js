@@ -32,6 +32,7 @@ export function saveRun(surv) {
     weaponId: surv.weaponId,
     dual: !!surv.dual?.owned,
     fr: surv.fireRounds?.left || 0,
+    keys: surv.keys?.held || 0,
     mag: surv.mag,
     reserve: surv.reserve,
     ammoByWeapon: surv._ammoByWeapon,
@@ -85,6 +86,11 @@ export function savedRun(_surv) {
     inv: d.inv && typeof d.inv === 'object' ? d.inv : null,
     dual: d.dual === true,
     fr: Math.round(num(d.fr, 0, 1000)),
+    keys: Math.round(num(d.keys, 0, 99)),
+    // Things set down in the world; each one's restore() cleans its list.
+    globes: Array.isArray(d.globes) ? d.globes : [],
+    souvenirs: Array.isArray(d.souvenirs) ? d.souvenirs : [],
+    origami: Array.isArray(d.origami) ? d.origami : [],
     mag: Math.round(num(d.mag, 0, 1e5)),
     reserve: Math.round(num(d.reserve, 0, 1e7)),
     ammoByWeapon: Object.fromEntries(Object.keys(PLAY_WEAPONS).filter((id) => d.ammoByWeapon?.[id]).map((id) => [id, {
@@ -116,6 +122,7 @@ export function _resumeRun(surv, r) {
   // The Second Scrapper (DualPistols.js) comes back too.
   if (surv.dual) surv.dual.owned = !!r.dual && surv.dual.allowed
   if (surv.fireRounds) surv.fireRounds.left = surv.fireRounds.allowed ? r.fr || 0 : 0
+  surv.keys?.restore(r.keys)
   surv._ammoByWeapon = r.ammoByWeapon || {}
   if (r.inv && surv.inv.restore(r.inv)) {
     surv._invRestored = true

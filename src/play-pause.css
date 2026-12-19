@@ -1022,6 +1022,10 @@ body.play-photo #zone-fog, body.play-photo #vehicle-fuel { display: none; }
 }
 .play-pill.on { display: block; }
 .play-pill.low { color: #ffd0c8; background: rgba(120, 25, 15, 0.78); }
+/* The Loot Combo pill (LootCombo.js): a bar behind the text drains with --combo. */
+#pill-combo { position: relative; overflow: hidden; isolation: isolate; }
+#pill-combo::before { content: ''; position: absolute; z-index: -1; inset: 0 auto 0 0; width: var(--combo, 100%); background: rgba(255, 176, 32, 0.35); }
+#pill-combo.hot::before { background: rgba(255, 130, 20, 0.6); }
 body.play-photo #play-pills { display: none; }
 
 /* Hide and Seek's blindfold (PartyModes.js, 2026-11-01): a seeker sees

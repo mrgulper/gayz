@@ -29,6 +29,8 @@ export function useChest(surv, x, y, z) {
   if (surv.bm._blocks.get(key) !== 'lootchest') return false
   // The Greedy Vault opens again and again (GreedyVault.js).
   if (surv.greedy?.onOpen(key)) return true
+  // The Locked Chest needs a key (LootKeys.js).
+  if (surv.keys?.onOpen(key)) return true
   if (surv._chestsUsed.has(key)) {
     surv._message(t('buildPlayChestEmpty'))
     return true
@@ -86,6 +88,8 @@ export function useChestP2(surv, x, y, z, couch) {
   if (!surv.active || surv.dead || !gear) return false
   const key = surv.bm._key(x, y, z)
   if (surv.bm._blocks.get(key) !== 'lootchest') return false
+  // The Locked Chest takes a key the two of you share (LootKeys.js).
+  if (surv.keys?.onOpen(key)) return true
   if (gear.chestsUsed.has(key)) {
     couch.p2Message(t('buildPlayChestEmpty'))
     return true

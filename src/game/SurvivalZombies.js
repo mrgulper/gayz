@@ -138,6 +138,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     surv.ringLoot?.dropFrom(z)
     // Other games: about 1 in 4 drops coins, a gem or a power-up (ZombieLoot.js).
     if (!surv.training) surv.zloot?.dropFrom(z)
+    // ...and now and then a key for the Locked Chest (LootKeys.js).
+    surv.keys?.onKill(z)
     // A torn Map Piece now and then (TreasureMaps.js).
     if (Math.random() < PIECE_CHANCE * tune('drops')) surv._drops?.spawnItem('mapPiece', z.x, z.y + 1.2, z.z)
     surv.damageNumbers?.coinsAt(z, surv._coinsEarned - coins, ZOMBIE_HEIGHT)

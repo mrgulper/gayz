@@ -165,6 +165,7 @@ export function _die(surv, won = false) {
   }
   surv.onboard?.onDeath()
   surv.zloot?.onDeath()
+  surv.combo?.clear()
   const career = surv.bm.game?.careerStats
   const careerBefore = career ? { ...career } : null
   // What this game hands over to keep (first-5-minutes batch): its coins

@@ -275,7 +275,7 @@ export class Bandits {
         for (let z = cz - LOOT_R; z <= cz + LOOT_R; z++) {
           for (let y = cy - 3; y <= cy + 4; y++) {
             const key = `${x},${y},${z}`
-            if (bm._blocks.get(key) !== 'lootchest' || s._chestsUsed?.has(key)) continue
+            if (bm._blocks.get(key) !== 'lootchest' || s._chestsUsed?.has(key) || s.keys?.chest === key) continue
             s._chestsUsed?.add(key)
             this.chests++
             s._message(t(this._toldLoot ? 'banditsLootedMore' : 'banditsLooted', { n: this.chests }), 3)

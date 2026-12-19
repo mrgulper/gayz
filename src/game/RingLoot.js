@@ -36,7 +36,13 @@ export class RingLoot {
   dropFrom(z) {
     // A custom lobby with easy rules drops less often (LobbyRules.rewardMult).
     if (Math.random() >= (this.s.rewardMult ?? 1)) return null
-    return this.spawn(rollDrop(!!z.boss, z.tier || 'common'), z.x, (z.y || 0) + 1, z.z)
+    let key = rollDrop(!!z.boss, z.tier || 'common')
+    // A Loot Combo (LootCombo.js): now and then the better of two rolls.
+    if (this.s.combo?.twice()) {
+      const other = rollDrop(!!z.boss, z.tier || 'common')
+      if (rarityIndex(parseKey(other).rarity) > rarityIndex(parseKey(key).rarity)) key = other
+    }
+    return this.spawn(key, z.x, (z.y || 0) + 1, z.z)
   }
 
   spawn(key, x, y, z) {
