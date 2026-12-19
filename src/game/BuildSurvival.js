@@ -16,13 +16,11 @@
 // PATH_REFRESH seconds; each zombie walks to whichever neighboring cell is
 // one step closer to you.
 import { updateGodCar } from './GodHand.js'
-import { lawOn } from './ServerLaws.js'
 import { digForBone } from './Fossils.js'
 import { digForGeode } from './Geodes.js'
 import { BugNet } from './BugNet.js'
 import * as THREE from 'three'
 import { coinMult as liveCoinMult, hordeMult } from './LiveConfig.js'
-import { bleed } from './GraphicsSettings.js'
 import { loadSkinTexture } from './MenuAvatar3D.js'
 import { SKELETON_KINDS, loadSkeletons, makeSkeleton } from './SkeletonModels.js'
 import { audioEngine } from './Audio.js'
@@ -38,48 +36,43 @@ import { RingTutorial, wantsRingTutorial } from './RingTutorial.js'
 import { CouchCoop } from './CouchCoop.js'
 import { survivalAudioTick } from './MoreSettings.js'
 import { hudTick } from './HudSettings.js'
-import { xpToNextLevel } from './Xp.js'
 import { getKeyFor } from './Keybinds.js'
-import { padRumble, phoneBuzz } from './ControlSettings.js'
-import { showHitDirection } from './HitDirection.js'
 import { t } from './i18n.js'
 import { BuildCamp, COIN_PER_KILL, COIN_PER_WAVE } from './BuildCamp.js'
 import { PlayShop } from './PlayShop.js'
-import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, ammoFor, canPlayWeapon } from './PlayWeapons.js'
+import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
 import { PlayFx } from './PlayFx.js'
 import { TrailMaker, myTrail, clearTrails } from './WalkTrails.js'
-import { myJumpEffect, myDeathEffect, playJumpEffect, playDeathEffect, updateDeathProps } from './JumpDeathEffects.js'
+import { myJumpEffect, playJumpEffect, updateDeathProps } from './JumpDeathEffects.js'
 import { myChatBubble } from './NameChatStyles.js'
 import { playMyJumpSound, playMyStepSound, stepSurface, preloadMySoundPacks } from './SoundPacks.js'
 import { openSpawnMap, closeSpawnMap, findSpawn } from './SpawnMap.js'
 import { LANDMARKS, LANDMARK_REACH } from './Landmarks.js'
 import { CITIES, TOWN_R, TOWN_SPAWN, townStyleAt, townStyleFor } from './Towns.js'
-import { PlayInventory, ARMOR_SLOTS, itemName } from './PlayInventory.js'
+import { PlayInventory } from './PlayInventory.js'
 import { PlayDrops } from './PlayDrops.js'
 import { PlayThrow } from './PlayThrow.js'
 import { PlayCatch } from './PlayCatch.js'
-import { EggWalker, rollChestEgg, eggName, eggNeed } from './PetEggs.js'
-import { rollDrop as rollCardDrop, CHEST_CHANCE as CARD_CHEST, WAVE_CHANCE as CARD_WAVE } from './ZombieCards.js'
+import { EggWalker } from './PetEggs.js'
+import { rollDrop as rollCardDrop, WAVE_CHANCE as CARD_WAVE } from './ZombieCards.js'
 import { MobHealthBars } from './MobHealthBars.js'
 import { Bandits } from './Bandits.js'
 import { TownRebuild } from './TownRebuild.js'
 import { PlayAnimals } from './PlayAnimals.js'
-import { worldSeed, isEarthWorld } from './OpenWorld.js'
+import { isEarthWorld } from './OpenWorld.js'
 import { loadEarthTerrain } from './EarthTerrain.js'
 import { BOTTOM, DEMON_TOP } from './Underground.js'
-import { deathJoke } from './DeathJokes.js'
-import { deathCauseOf, deathTipText } from './DeathTips.js'
 import { BloodMoon } from './BloodMoon.js'
 import { Fishing } from './Fishing.js'
 import { Snowballs } from './Snowballs.js'
-import { Molotov, MOLOTOV_CHEST_CHANCE } from './Molotov.js'
-import { Flashbang, FLASH_CHEST_CHANCE } from './Flashbang.js'
-import { FireRounds, FIRE_ROUNDS_CHEST_CHANCE } from './FireRounds.js'
+import { Molotov } from './Molotov.js'
+import { Flashbang } from './Flashbang.js'
+import { FireRounds } from './FireRounds.js'
 import { Ricochet } from './Ricochet.js'
 import { CarAlarms } from './CarAlarms.js'
 import { BoardUp } from './BoardUp.js'
-import { FlareGun, FLARE_CHEST_CHANCE } from './FlareGun.js'
-import { WindUpToy, WINDUP_CHEST_CHANCE } from './WindUpToy.js'
+import { FlareGun } from './FlareGun.js'
+import { WindUpToy } from './WindUpToy.js'
 import { SprainedAnkle } from './SprainedAnkle.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
@@ -138,7 +131,7 @@ import { PirateShip } from './PirateShip.js'
 import { ZombieTrain } from './ZombieTrain.js'
 import { MoonTrip } from './MoonTrip.js'
 import { AnimalRiding } from './AnimalRiding.js'
-import { Potions, POTION_IDS, CHEST_POTION_CHANCE } from './Potions.js'
+import { Potions } from './Potions.js'
 import { Jetpack } from './Jetpack.js'
 import { MapPins } from './MapPins.js'
 import { ZombieRadio } from './ZombieRadio.js'
@@ -150,8 +143,8 @@ import { gameTip, afkTick, hintOk } from './GameplayAssist.js'
 import { LootMarks } from './LootMarks.js'
 import { JokeSigns } from './JokeSigns.js'
 import { Emotes } from './Emotes.js'
-import { PINATA_CANDY, PINATA_COINS, ZOMBIE_TIERS, rollZombieTier, rollZombieName, zombieName, ZOMBIE_SHINES, shineCoins } from './ZombieNames.js'
-import { LEAF_DROP_CHANCE, PLAY_DEFAULTS, FUEL_CANS, EXTRACTION_HOLD, DEFENSE_WAVES, BOSS_HEALTH_MULT, BOSS_COINS, ASSIST_SHARE, ASSIST_MIN_HURT, RUSH_WAVE_BREAK, RUSH_SPAWN_GAP_MULT, REGEN_DELAY, REGEN_PER_SECOND, MOB_HEIGHT } from './PlayRules.js'
+import { ZOMBIE_TIERS, rollZombieTier, rollZombieName, zombieName, ZOMBIE_SHINES, shineCoins } from './ZombieNames.js'
+import { LEAF_DROP_CHANCE, PLAY_DEFAULTS, DEFENSE_WAVES, BOSS_HEALTH_MULT, BOSS_COINS, ASSIST_SHARE, ASSIST_MIN_HURT, RUSH_WAVE_BREAK, RUSH_SPAWN_GAP_MULT, REGEN_DELAY, REGEN_PER_SECOND, MOB_HEIGHT } from './PlayRules.js'
 import { MONSTER_KINDS } from './ZombieKinds.js'
 import { Infection } from './Infection.js'
 import { ZombieTricks } from './ZombieTricks.js'
@@ -182,9 +175,9 @@ import { GooDisguise } from './GooDisguise.js'
 import { LegShots } from './LegShots.js'
 import { LoudGuns } from './LoudGuns.js'
 import { Blackout } from './Blackout.js'
-import { NightVision, GOGGLES_CHEST_CHANCE } from './NightVision.js'
+import { NightVision } from './NightVision.js'
 import { BloodTrail } from './BloodTrail.js'
-import { DUAL, DUAL_CHEST_CHANCE, DualPistols } from './DualPistols.js'
+import { DUAL, DualPistols } from './DualPistols.js'
 import { CampFarm } from './CampFarm.js'
 import { CampSiege } from './CampSiege.js'
 import { TowerDefense, TD_WAVES, START_COINS as TD_START_COINS, FIRST_BREAK as TD_FIRST_BREAK, BREAK as TD_BREAK } from './TowerDefense.js'
@@ -193,14 +186,14 @@ import { PetZombie } from './PetZombie.js'
 import { Wingsuit } from './Wingsuit.js'
 import { Hunger } from './Hunger.js'
 import { WaterGun } from './WaterGun.js'
-import { ShrinkRay, CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
-import { BubbleGun, CHEST_CHANCE as BUBBLE_CHEST_CHANCE } from './BubbleGun.js'
+import { ShrinkRay } from './ShrinkRay.js'
+import { BubbleGun } from './BubbleGun.js'
 import { MimicChest } from './MimicChest.js'
 import { GreedyVault } from './GreedyVault.js'
 import { NightFear } from './NightFear.js'
 import { ColdNights } from './ColdNights.js'
 import { BlueprintPages } from './BlueprintPages.js'
-import { boost as rolledBoost, rollChestGun } from './RolledGuns.js'
+import { boost as rolledBoost } from './RolledGuns.js'
 import { Grapple } from './Grapple.js'
 import { RiotShield } from './RiotShield.js'
 import { Origami } from './Origami.js'
@@ -209,8 +202,7 @@ import { RunPerks, perksFor } from './RunPerks.js'
 import { CoopClasses } from './CoopClasses.js'
 import { ZombieBoss } from './ZombieBoss.js'
 import { TreeSkills } from './TreeSkills.js'
-import { money } from './SocialSettings.js'
-import { nextUnlock, nextUnlockText, newlyUnlocked, cosmeticName, COSMETICS, isUnlocked, needText } from './Cosmetics.js'
+import { cosmeticName, COSMETICS, isUnlocked, needText } from './Cosmetics.js'
 import * as SurvivalZombies from './SurvivalZombies.js'
 import * as SurvivalCorpses from './SurvivalCorpses.js'
 import * as SurvivalGuns from './SurvivalGuns.js'
@@ -218,21 +210,25 @@ import * as SurvivalFire from './SurvivalFire.js'
 import * as SurvivalPaths from './SurvivalPaths.js'
 import * as SurvivalNet from './SurvivalNet.js'
 import * as SurvivalExtraction from './SurvivalExtraction.js'
+import * as SurvivalHud from './SurvivalHud.js'
+import * as SurvivalChests from './SurvivalChests.js'
+import * as SurvivalSaves from './SurvivalSaves.js'
+import * as SurvivalDeath from './SurvivalDeath.js'
 
 export const CHEST_LOOT = { ammo: 60, health: 35 }
 // How often a Loot Chest has a Catch Trap or two (PlayCatch.js).
-const CATCH_TRAP_CHANCE = 0.35
+export const CATCH_TRAP_CHANCE = 0.35
 // Big messages waiting their turn in a first game (_message); more are dropped.
-const MSG_QUEUE_MAX = 4
+export const MSG_QUEUE_MAX = 4
 // A waiting message older than this (game seconds) is old news and is
 // dropped instead of shown late (e.g. "Get ready" after the zombies came).
-const MSG_QUEUE_STALE = 8
-const CHEST_ROD_CHANCE = 0.1
-const CHEST_DETECTOR_CHANCE = 0.06
-const CHEST_JETPACK_CHANCE = 0.04
-const CHEST_JET_FUEL_CHANCE = 0.15
+export const MSG_QUEUE_STALE = 8
+export const CHEST_ROD_CHANCE = 0.1
+export const CHEST_DETECTOR_CHANCE = 0.06
+export const CHEST_JETPACK_CHANCE = 0.04
+export const CHEST_JET_FUEL_CHANCE = 0.15
 // A Bike, Hoverboard or Bungee Cord you don't have yet (WorldFinds.js).
-const CHEST_FIND_CHANCE = 0.12
+export const CHEST_FIND_CHANCE = 0.12
 // Zombies that wake with a dungeon's boss (_checkDungeon).
 const DUNGEON_GUARDS = 2
 // A zombie's name tag: blocks wide up close, then the same size on screen
@@ -249,7 +245,7 @@ export const ZOMBIE_HALF = 0.3
 // big magazine and lots of spare ammo (Havoc).
 export const BEGINNER_WEAPON = 'rifle'
 // A bite this recent counts as what got you (the You Died joke).
-const DEATH_JOKE_BITE_MS = 4000
+export const DEATH_JOKE_BITE_MS = 4000
 // Special guns (PlayWeapons.js): Flamethrower burn damage per second,
 // Void Ripper slow (zombies move at this share of their speed), and the
 // Tomahawk's swing width (cos of the half-angle in front of you).
@@ -334,14 +330,14 @@ const PLACE_REACH = 6
 // flies in from / climbs to, and sitting on the ground.
 export const HELI_HIGH = 40
 export const HELI_LANDED = 0.35
-const CHEST_BLOCKS = ['cobblestone', 'oakplanks', 'oaklog', 'glass', 'stonebricks', 'dirt']
+export const CHEST_BLOCKS = ['cobblestone', 'oakplanks', 'oaklog', 'glass', 'stonebricks', 'dirt']
 // Traps (2026-10-31, Gaymi's "traps ... mix well with waves"): a loot
 // chest has a TRAP_CHEST_CHANCE of one of these (and some rewards give
 // one, _trapSupplies) ([block, how many] -
 // SpecialBlocks.js). Since 2026-11-01 cleared waves no longer hand them
 // out: they're bought in the Shop (PlayShop.js SHOP_TRAPS).
-const TRAP_SUPPLIES = [['spikeblock', 4], ['baitblock', 1], ['landmine', 2], ['beartrap', 2], ['explosivebarrel', 3]]
-const TRAP_CHEST_CHANCE = 0.35
+export const TRAP_SUPPLIES = [['spikeblock', 4], ['baitblock', 1], ['landmine', 2], ['beartrap', 2], ['explosivebarrel', 3]]
+export const TRAP_CHEST_CHANCE = 0.35
 // Skeletons (2026-10-16, real animated 3D models - SkeletonModels.js) join
 // the waves from SKELETON_FROM_WAVE with SKELETON_CHANCE per spawn
 // (PlayRules.js; never a boss). They rise out of the ground (can't move or hit for
@@ -415,7 +411,7 @@ export const PATH_MAX_NODES = 9000
 export const GRAVITY = 30
 export const JUMP = 8.8
 export const CLIMB = 3
-const BEST_KEY = 'buildmode-play-best'
+export const BEST_KEY = 'buildmode-play-best'
 // Calm start (_calmStart): who counts as new, and for how long.
 export const NEW_PLAYER_KILLS = 100
 // 5 minutes (2nd first-5-minutes check, 2026-12-15: "hide all extras"):
@@ -470,7 +466,7 @@ function zombieSkin() {
 // A homepage run saved from the pause menu (Save Progress / Back to Menu,
 // 2026-10-17) - the next Play carries on from it (BuildSurvival.savedRun).
 export const SAVED_RUN_KEY = 'gayz-play-saved-run'
-const num = (v, lo, hi, d = lo) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d)
+export const num = (v, lo, hi, d = lo) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d)
 
 export class BuildSurvival {
   constructor(buildMode, blockSize) {
@@ -1513,156 +1509,13 @@ export class BuildSurvival {
 
   _equipWeapon(id) { return SurvivalGuns._equipWeapon(this, id) }
 
-  // --- Saved runs: the pause menu's Save Progress keeps where you are -
-  // wave, kills, coins, health, upgrades, your gun and ammo, where you
-  // stand and the land around the city - and the next Play from the
-  // homepage carries on from there (the wave you were on starts again).
-  // Never on a server. Counted (stats, quests) once, when the run ends. ---
-  saveRun() {
-    // (Not Tower Defense: its towers go when the game stops.)
-    if (!this.active || !this.fromMenu || this.net || this.dead || this.td || this.training) return false
-    const tm = this.bm.tryMode
-    const run = {
-      v: 1,
-      at: Date.now(),
-      mode: String(this.cfg.mode || ''),
-      difficulty: String(this.cfg.difficulty || 'normal'),
-      wave: Math.max(1, this.wave),
-      kills: this.kills,
-      coins: this.coins,
-      coinsEarned: this._coinsEarned,
-      health: this.health,
-      armor: this.armor,
-      upgrades: { ...this.upgrades },
-      stats: { ...this.stats },
-      bestStreak: this.bestStreak,
-      bosses: this.bosses,
-      weaponId: this.weaponId,
-      dual: !!this.dual?.owned,
-      fr: this.fireRounds?.left || 0,
-      mag: this.mag,
-      reserve: this.reserve,
-      ammoByWeapon: this._ammoByWeapon,
-      inv: this.inv?.serialize(),
-      globes: this.snowGlobe?.serialize() || [],
-      souvenirs: this.souvenirDecor?.serialize() || [],
-      origami: this.origami?.serialize() || [],
-      seconds: (performance.now() - this._startedAt) / 1000,
-      claimed: (this.shop?.quests || []).filter((q) => q.claimed).map((q) => q.id),
-      perks: this.perks?.serialize() || {},
-      coop: this.coop?.serialize() || null,
-      // (Mid pet race or Fossil Hall visit: where you'll be back at, not the sky.)
-      pos: this.camp?.race?.home() || this.camp?.fossils?.home() || this.camp?.boats?.homeSpot() || { x: tm.pos.x, y: tm.pos.y, z: tm.pos.z },
-      yaw: this.camp?.race?.home()?.yaw ?? this.camp?.fossils?.home()?.yaw ?? this.camp?.boats?.homeSpot()?.yaw ?? this.bm._yaw,
-      seed: this.bm.world?.active ? worldSeed() : null,
-    }
-    try {
-      localStorage.setItem(SAVED_RUN_KEY, JSON.stringify(run))
-      return true
-    } catch {
-      return false
-    }
-  }
+  saveRun() { return SurvivalSaves.saveRun(this) }
 
-  // The saved run, checked over (it's from storage, so anything could be
-  // in it), or null.
-  static savedRun() {
-    let d
-    try {
-      d = JSON.parse(localStorage.getItem(SAVED_RUN_KEY) || 'null')
-    } catch {
-      return null
-    }
-    if (!d || typeof d !== 'object' || d.v !== 1) return null
-    const ints = (o) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).filter(([k]) => /^\w{1,32}$/.test(k)).map(([k, v]) => [k, Math.round(num(v, 0, 1e6))]))
-    const pos = d.pos && typeof d.pos === 'object' && [d.pos.x, d.pos.y, d.pos.z].every((v) => Number.isFinite(v) && Math.abs(v) < 1e5) ? { x: d.pos.x, y: d.pos.y, z: d.pos.z } : null
-    return {
-      mode: String(d.mode || '').slice(0, 40),
-      difficulty: String(d.difficulty || 'normal').slice(0, 20),
-      wave: Math.round(num(d.wave, 1, 9999, 1)),
-      kills: Math.round(num(d.kills, 0, 1e7)),
-      coins: Math.round(num(d.coins, 0, 1e9)),
-      coinsEarned: Math.round(num(d.coinsEarned, 0, 1e9)),
-      health: num(d.health, 1, 1e6, 100),
-      armor: num(d.armor, 0, 100),
-      upgrades: ints(d.upgrades),
-      stats: ints(d.stats),
-      bestStreak: Math.round(num(d.bestStreak, 0, 1e7)),
-      bosses: Math.round(num(d.bosses, 0, 1e6)),
-      weaponId: canPlayWeapon(d.weaponId) ? d.weaponId : DEFAULT_PLAY_WEAPON,
-      inv: d.inv && typeof d.inv === 'object' ? d.inv : null,
-      dual: d.dual === true,
-      fr: Math.round(num(d.fr, 0, 1000)),
-      mag: Math.round(num(d.mag, 0, 1e5)),
-      reserve: Math.round(num(d.reserve, 0, 1e7)),
-      ammoByWeapon: Object.fromEntries(Object.keys(PLAY_WEAPONS).filter((id) => d.ammoByWeapon?.[id]).map((id) => [id, {
-        mag: Math.round(num(d.ammoByWeapon[id].mag, 0, 1e5)),
-        reserve: Math.round(num(d.ammoByWeapon[id].reserve, 0, 1e7)),
-      }])),
-      seconds: num(d.seconds, 0, 1e7),
-      claimed: Array.isArray(d.claimed) ? d.claimed.filter((id) => typeof id === 'string').slice(0, 50) : [],
-      perks: ints(d.perks),
-      coop: d.coop && typeof d.coop === 'object' ? d.coop : null,
-      pos,
-      yaw: num(d.yaw, -1e3, 1e3, 0),
-      seed: Number.isFinite(d.seed) ? d.seed : null,
-    }
-  }
+  static savedRun() { return SurvivalSaves.savedRun(this) }
 
-  static clearSavedRun() {
-    try {
-      localStorage.removeItem(SAVED_RUN_KEY)
-    } catch {
-      // Nothing saved to clear.
-    }
-  }
+  static clearSavedRun() { return SurvivalSaves.clearSavedRun(this) }
 
-  _resumeRun(r) {
-    // (Its inventory comes back as it was - no Packed Lunch again.)
-    this._skillStart = false
-    this.weaponId = r.weaponId
-    // The Second Scrapper (DualPistols.js) comes back too.
-    if (this.dual) this.dual.owned = !!r.dual && this.dual.allowed
-    if (this.fireRounds) this.fireRounds.left = this.fireRounds.allowed ? r.fr || 0 : 0
-    this._ammoByWeapon = r.ammoByWeapon || {}
-    if (r.inv && this.inv.restore(r.inv)) {
-      this._invRestored = true
-      this.inv.apply()
-      this.inv.renderHotbar()
-    } else this.inv.reset(this.ring ? null : r.weaponId)
-    if (this.ring) {
-      this.inv.stripGuns()
-      this.inv.apply()
-    }
-    this.bm.tryMode._showGun()
-    this.wave = r.wave - 1
-    this.kills = r.kills
-    this.coins = r.coins
-    this._coinsEarned = r.coinsEarned
-    this.upgrades = r.upgrades
-    this.coop?.restore(r.coop)
-    this.perks?.restore(r.perks)
-    // Snow Globes set down (SnowGlobe.js; untrusted, cleaned there).
-    this.snowGlobe?.restore(r.globes)
-    this.souvenirDecor?.restore(r.souvenirs)
-    // Origami models set down (Origami.js; untrusted, cleaned there).
-    this.origami?.restore(r.origami)
-    this.stats = { ...this.stats, ...r.stats }
-    this.bestStreak = r.bestStreak
-    this.bosses = r.bosses
-    this.health = Math.min(this.maxHealth, r.health)
-    this.armor = r.armor
-    this.mag = Math.min(r.mag, this.magSize())
-    this.reserve = r.reserve
-    this._startedAt = performance.now() - r.seconds * 1000
-    for (const q of this.shop?.quests || []) q.claimed = r.claimed.includes(q.id)
-    if (r.pos) {
-      this.bm.tryMode.pos.set(r.pos.x, r.pos.y, r.pos.z)
-      this.bm._yaw = r.yaw
-    }
-    this._message(t('playResumed', { n: r.wave }))
-    this._renderHud()
-  }
+  _resumeRun(r) { return SurvivalSaves._resumeRun(this, r) }
 
   _damageMult() {
     // x a Strength Totem's boost (BuildSpecials.js).
@@ -1745,200 +1598,21 @@ export class BuildSurvival {
 
   // --- HUD ---
 
-  _ensureHud() {
-    if (this._hud) return
-    const hud = document.createElement('div')
-    hud.id = 'build-play-hud'
-    hud.innerHTML = `
-      <div id="build-play-wave"><span class="top-bar-ground" aria-hidden="true"></span><span class="top-bar-ground" aria-hidden="true"></span><span id="build-play-wave-text"></span></div>
-      <div id="build-play-msg"></div>
-      <div id="build-play-health"><div id="build-play-health-fill"></div><span id="build-play-health-text"></span></div>
-      <div id="build-play-ammo"></div>
-      <div id="build-play-hurt"></div>
-      <div id="build-play-hitdir" aria-hidden="true"></div>
-      <div id="build-play-downed"></div>`
-    document.body.appendChild(hud)
-    this._hud = hud
-    const over = document.createElement('div')
-    over.id = 'build-play-over'
-    over.innerHTML = `
-      <div class="build-play-over-card">
-        <h2 id="build-play-over-title"></h2>
-        <p id="build-play-over-text"></p>
-        <p id="build-play-over-joke"></p>
-        <p id="build-play-over-tip"></p>
-        <p id="build-play-over-best"></p>
-        <p id="build-play-over-p2" hidden></p>
-        <p id="build-play-over-speedrun" hidden></p>
-        <p id="build-play-over-unlock"></p>
-        <div id="build-play-xp" style="display: none">
-          <div class="build-play-xp-row"><b id="build-play-xp-level"></b><span id="build-play-xp-num"></span></div>
-          <div class="build-play-xp-track"><i id="build-play-xp-fill"></i></div>
-        </div>
-        <div class="build-play-over-btns">
-          <button type="button" id="build-play-again-btn"></button>
-          <button type="button" id="build-play-back-btn"></button>
-        </div>
-      </div>
-      <div id="build-play-levelup" role="dialog" aria-modal="true" style="display: none">
-        <div class="build-play-levelup-card">
-          <p id="build-play-levelup-title"></p>
-          <div id="build-play-levelup-num"></div>
-          <p id="build-play-levelup-reward"></p>
-          <button type="button" id="build-play-levelup-ok"></button>
-        </div>
-      </div>`
-    document.body.appendChild(over)
-    this._overEl = over
-    over.querySelector('#build-play-levelup-ok').addEventListener('click', () => {
-      over.querySelector('#build-play-levelup').style.display = 'none'
-    })
-    over.querySelector('#build-play-again-btn').addEventListener('click', () => {
-      // On a server: back on your feet in the same game.
-      if (this.net && !this.net.closed) {
-        this._respawn()
-        try { this.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
-        return
-      }
-      const fromMenu = this.fromMenu
-      // Couch Co-op carries on: same kind, same controller (stop() drops it).
-      const couch = this.couch ? { padIndex: this.couch.padIndex, equal: this.couch.equal, skinId: this.couch.gear?.skinId } : null
-      // Raid Again: the same friend's camp (CampRaid.js).
-      const raid = this.raid?.info || null
-      this.stop()
-      if (raid) this.bm._raidNext = raid
-      this._couchAgain = couch
-      this.start({ fromMenu })
-      try { this.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
-    })
-    over.querySelector('#build-play-back-btn').addEventListener('click', () => {
-      const fromMenu = this.fromMenu
-      this.stop()
-      if (fromMenu && this.bm.game?._exitBuildMode) this.bm.game._exitBuildMode()
-    })
-  }
+  _ensureHud() { return SurvivalHud._ensureHud(this) }
 
-  // Clears the big message at once (a panel opening over the middle).
-  _hideMessage() {
-    const el = document.getElementById('build-play-msg')
-    if (el) el.style.opacity = '0'
-    this._msgLeft = 0
-  }
+  _hideMessage() { return SurvivalHud._hideMessage(this) }
 
-  // In a first game the big messages wait while the controls hint is up,
-  // then the ones that waited take turns (2026-11-27 check-up: the hint,
-  // the Zombie Train news and four Zombie Book lines all landed at once -
-  // on phones on top of each other). Otherwise a new message replaces the
-  // old one, as before.
-  // A Zombie Card came in (ZombieCards.giveCard's result or null): say so after `ms`.
-  _cardFound(got, ms = 0) {
-    if (!got) return
-    const key = got.isNew ? 'zcFoundNew' : 'zcFound'
-    setTimeout(() => this.active && this._message(t(key, { card: t(`zcName_${got.id}`) }), 4), ms)
-  }
+  _cardFound(got, ms) { return SurvivalHud._cardFound(this, got, ms) }
 
-  // `stale` (optional): returns true once a waiting message no longer fits.
-  _message(text, seconds = 2.5, stale = null) {
-    if (this.onboard?.hintBusy() || this._msgQueue?.length) {
-      const q = (this._msgQueue ||= [])
-      if (q.length < MSG_QUEUE_MAX && !q.some((m) => m[0] === text)) q.push([text, seconds, this._msgClock || 0, stale])
-      return
-    }
-    this._showMessage(text, seconds)
-  }
+  _message(text, seconds, stale) { return SurvivalHud._message(this, text, seconds, stale) }
 
-  // Loot news (ZombieLoot.js) is about right now: it shows at once instead
-  // of behind the waiting messages ("Fire Bullets! 10 seconds" came 7 s
-  // late, as it ran out - 5th first-5-minutes check, 2026-12-18). While the
-  // controls hint is up it goes first in the line.
-  _lootMessage(text, seconds = 2.5, stale = null) {
-    if (this.onboard?.hintBusy()) {
-      const q = (this._msgQueue ||= [])
-      q.unshift([text, seconds, this._msgClock || 0, stale])
-      if (q.length > MSG_QUEUE_MAX) q.pop()
-      return
-    }
-    this._showMessage(text, seconds)
-  }
+  _lootMessage(text, seconds, stale) { return SurvivalHud._lootMessage(this, text, seconds, stale) }
 
-  _showMessage(text, seconds) {
-    const el = document.getElementById('build-play-msg')
-    if (!el) return
-    el.textContent = text
-    el.style.opacity = '1'
-    this._msgLeft = seconds
-  }
+  _showMessage(text, seconds) { return SurvivalHud._showMessage(this, text, seconds) }
 
-  // Each frame: the next waiting message once the screen is clear.
-  // Old or no-longer-true ones are dropped, never shown late.
-  _nextMessage(dt = 0) {
-    this._msgClock = (this._msgClock || 0) + dt
-    const q = this._msgQueue
-    if (!q?.length) return
-    for (let i = q.length - 1; i >= 0; i--) {
-      const [, , at, stale] = q[i]
-      if (this._msgClock - at > MSG_QUEUE_STALE || stale?.()) q.splice(i, 1)
-    }
-    if (!q.length || this._msgLeft > 0 || this.onboard?.hintBusy()) return
-    const [text, seconds] = q.shift()
-    this._showMessage(text, seconds)
-  }
+  _nextMessage(dt) { return SurvivalHud._nextMessage(this, dt) }
 
-  _renderHud() {
-    const set = (id, text) => {
-      const el = document.getElementById(id)
-      if (el) el.textContent = text
-    }
-    // The kills this wave still needs.
-    const alive = this._toSpawn
-    const mode = this.cfg?.mode
-    // World Map: no waves - where you are and how long you've explored.
-    if (this.cfg?.noZombies) {
-      const s = Math.floor((performance.now() - (this._startedAt || 0)) / 1000)
-      set('build-play-wave-text', this.zboss ? this.zboss.hudText() : this.infection ? this.infection.hudText() : this.party ? this.party.hudText() : this.training ? this.training.hudText() : this.escape ? `${this.escape.hudText()} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
-    }
-    const waveText = mode === 'zombieDefense' || this.speedrun || this.td ? t('buildPlayWaveOf', { n: Math.max(1, this.wave), max: this.speedrun ? SPEEDRUN_WAVES : this.td ? TD_WAVES : DEFENSE_WAVES }) : t('buildPlayWave', { n: Math.max(1, this.wave) })
-    const secs = Math.floor((performance.now() - (this._startedAt || 0)) / 1000)
-    const timeText = mode === 'zombieRush' ? ` · ${t('buildPlayTime', { t: `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, '0')}` })}` : ''
-    let extractText = ''
-    if (mode === 'zombieExtraction') {
-      const ex = this._extract
-      const fuel = this.fuel
-      if (!ex && !fuel?.placed) extractText = ` · ${t('fuelLooking')}`
-      else if (!ex) extractText = ` · ${t('fuelHud', { n: fuel.got, m: FUEL_CANS, d: Math.round(fuel.nearest() ?? 0) })}`
-      else if (ex.takeoff != null) extractText = ` · ${t('extractionTakeOff')}`
-      else if (!ex.landed) extractText = ` · ${t('extractionComing')}`
-      else if (ex.hold > 0) extractText = ` · ${t('extractionHolding', { s: Math.ceil(EXTRACTION_HOLD - ex.hold) })}`
-      else extractText = ` · ${t('extractionDistance', { n: Math.round(ex.dist ?? 0) })}`
-    }
-    if (this.zone) extractText = ` · ${this.zone.hudText()}`
-    if (this.td) extractText = ` · ${this.td.hudText()}`
-    const serverText = this.net && !this.net.closed ? ` · ${t('serverHudLine', { name: this.net.name, n: this.net.players.size + 1 })}` : ''
-    // Between waves: when the next one comes, not "0 left" (that read as
-    // a wave over with nothing killed).
-    const leftText = alive === 0 && this._breakTimer > 0 ? t('buildPlayNextWaveIn', { n: Math.ceil(this._breakTimer) }) : t('buildPlayZombiesLeft', { n: alive })
-    if (!this.cfg?.noZombies) set('build-play-wave-text', `${waveText} · ${leftText} · ${t('buildPlayKills', { n: this.kills })}${this.camp || this.td ? ` · ${t('campCoins', { n: money(this.bm.game?.settings, this.coins) })}` : ''}${timeText}${extractText}${serverText}`)
-    // A mode's own health (Deathmatch, PartyDeathmatch.myHp) shows instead.
-    const modeHp = this.party?.ext?.myHp?.() ?? null
-    const hpNow = modeHp ?? this.health
-    // (Deathmatch's Tough perk: more than 100.)
-    const hpMax = modeHp !== null ? this.party?.ext?.myMaxHp?.() || 100 : this.maxHealth || 100
-    const fill = document.getElementById('build-play-health-fill')
-    if (fill) fill.style.width = `${Math.max(0, Math.min(100, (hpNow / hpMax) * 100))}%`
-    set('build-play-health-text', `${Math.max(0, Math.ceil(hpNow))}${modeHp === null && this.armor > 0 ? ` + ${Math.ceil(this.armor)}` : ''}`)
-    // The Flamethrower burns fuel, not bullets (2026-10-17): a fuel tank
-    // bar and how many spare tanks are left instead of "99 / 300".
-    const ammoEl = document.getElementById('build-play-ammo')
-    if (this.weapon.fuel && ammoEl) {
-      const pct = Math.max(0, Math.min(100, (this.mag / (this.magSize() || 1)) * 100))
-      const tanks = Number.isFinite(this.reserve) ? Math.floor(this.reserve / (this.weapon.mag || 1)) : '∞'
-      const label = this._reloadLeft > 0 ? t('buildPlayRefueling') : t('buildPlayFuel')
-      ammoEl.innerHTML = `<span class="fuel-tank"><span class="fuel-label">${label}</span><span class="fuel-bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="fuel-spare">${t('buildPlayFuelSpare', { n: tanks })}</span></span>`
-      return
-    }
-    const ammo = Number.isFinite(this.mag) ? `${this.mag} / ${Number.isFinite(this.reserve) ? this.reserve : '∞'}` : this.gunName(this.weaponId, 'weaponMelee')
-    set('build-play-ammo', this._reloadLeft > 0 ? t('buildPlayReloading') : `${ammo}${this.fireRounds?.hudText() || ''}`)
-  }
+  _renderHud() { return SurvivalHud._renderHud(this) }
 
   gunName(id, fallbackKey) { return SurvivalGuns.gunName(this, id, fallbackKey) }
 
@@ -2124,148 +1798,11 @@ export class BuildSurvival {
 
   reload() { return SurvivalGuns.reload(this) }
 
-  // E / right-click on a Loot Chest while playing: ammo and health, once
-  // per chest per wave. Also used (as a no-op) while just trying the map.
-  useChest(x, y, z) {
-    if (!this.active || this.dead) return false
-    const key = this.bm._key(x, y, z)
-    if (this.bm._blocks.get(key) !== 'lootchest') return false
-    // The Greedy Vault opens again and again (GreedyVault.js).
-    if (this.greedy?.onOpen(key)) return true
-    if (this._chestsUsed.has(key)) {
-      this._message(t('buildPlayChestEmpty'))
-      return true
-    }
-    this._chestsUsed.add(key)
-    // Now and then it's a Mimic - it bites! (MimicChest.js)
-    if (this.mimic?.spring(x, y, z, key)) return true
-    // The ghost pirate ship's captain's chest has more (PirateShip.js).
-    this.pirate?.onChest(key)
-    // So does the haunted house's attic chest (HauntedHouse.js).
-    this.haunted?.onChest(key)
-    // ...and the hedge maze's middle (HedgeMaze.js).
-    this.maze?.onChest(key)
-    // ...and the graveyard's coffin (Graveyard.js).
-    this.graveyard?.onChest(key)
-    // ...and the bank vault's (Heist.js).
-    this.heist?.onChest(key)
-    // A friend's camp: this is the prize (CampRaid.js).
-    this.raid?.onChest(key)
-    this.stats.chests++
-    this.bingo?.note('chest')
-    this.mapQuests?.note('chest')
-    this.firstSteps?.done('chest')
-    // World Map: a chest on the map's travel journal.
-    if (this.bm.world?.active && isEarthWorld()) journal.loot(x, z)
-    // Ammo in this gun's own amounts (PlayWeapons.ammoFor).
-    // (More with Scrounger; Lucky Chest adds coins - TreeSkills.js.)
-    const ammo = this.skills ? this.skills.chestAmmo(ammoFor(this.weaponId, CHEST_LOOT.ammo)) : ammoFor(this.weaponId, CHEST_LOOT.ammo)
-    this.reserve += ammo
-    this.health = Math.min(this.maxHealth, this.health + CHEST_LOOT.health)
-    this._message(t('buildPlayChestLoot', { ammo, health: CHEST_LOOT.health }))
-    // Items for the inventory too: health packs, ammo boxes, armor, blocks.
-    const got = this._rollChestItems(this.inv)
-    if (got.length) setTimeout(() => this.active && this._message(t('invChestItems', { items: got.join(', ') })), 1800)
-    // Now and then a pet egg (PetEggs.js, Batch F) - kept with the creatures.
-    const egg = rollChestEgg()
-    if (egg) {
-      this.eggs?.onEgg()
-      setTimeout(() => this.active && this._message(t('eggFound', { egg: eggName(egg.r), n: eggNeed(egg.r) }), 5), 3600)
-    }
-    // Now and then a Zombie Card (ZombieCards.js) for the camp's card table.
-    this._cardFound(rollCardDrop(CARD_CHEST), 5200)
-    this._renderHud()
-    return true
-  }
+  useChest(x, y, z) { return SurvivalChests.useChest(this, x, y, z) }
 
-  // Couch Co-op's equal Player 2 opening a Loot Chest (CouchHands.js,
-  // 2026-11-14 Batch 4c-2c). Gaymi's pick: each player gets their own - a
-  // chest Player 1 emptied still has loot for Player 2, and the other way
-  // round, once per wave each. Player 2's gun gets ammo, their health and
-  // Backpack the rest. (The pirate ship's, haunted house's... extra prizes
-  // stay Player 1's.)
-  useChestP2(x, y, z, couch) {
-    const gear = couch?.gear
-    if (!this.active || this.dead || !gear) return false
-    const key = this.bm._key(x, y, z)
-    if (this.bm._blocks.get(key) !== 'lootchest') return false
-    if (gear.chestsUsed.has(key)) {
-      couch.p2Message(t('buildPlayChestEmpty'))
-      return true
-    }
-    gear.chestsUsed.add(key)
-    gear.onChest()
-    const ammo = ammoFor(couch._weaponId(), CHEST_LOOT.ammo)
-    couch._ammo().reserve += ammo
-    couch.p2.health = Math.min(couch.maxHealth, couch.p2.health + CHEST_LOOT.health)
-    couch.p2Message(t('buildPlayChestLoot', { ammo, health: CHEST_LOOT.health }), 3)
-    const got = this._rollChestItems(gear)
-    if (got.length) setTimeout(() => this.active && couch.joined && couch.p2Message(t('invChestItems', { items: got.join(', ') }), 3), 1800)
-    return true
-  }
+  useChestP2(x, y, z, couch) { return SurvivalChests.useChestP2(this, x, y, z, couch) }
 
-  // A Loot Chest's items, put in `bag` (Player 1's inventory, or Player
-  // 2's CouchGear - both have add() -> left over, and has(id)). -> the
-  // names of what fitted.
-  _rollChestItems(bag) {
-    const got = []
-    const give = (item) => {
-      if (bag.add(item) < item.n) got.push(item.kind === 'block' ? this.bm.blockName(item.id) : itemName(item.id))
-    }
-    if (Math.random() < 0.6) give({ kind: 'item', id: 'healthpack', n: 1 })
-    // A Bandage stops a Blood Trail (BloodTrail.js).
-    if (Math.random() < 0.4) give({ kind: 'item', id: 'bandage', n: 1 })
-    if (Math.random() < 0.4) give({ kind: 'item', id: 'ammobox', n: 1 })
-    // A Molotov Cocktail or two (Molotov.js).
-    if (Math.random() < MOLOTOV_CHEST_CHANCE) give({ kind: 'item', id: 'molotov', n: 1 + Math.floor(Math.random() * 2) })
-    // A Flashbang or two (Flashbang.js).
-    if (Math.random() < FLASH_CHEST_CHANCE) give({ kind: 'item', id: 'flashbang', n: 1 + Math.floor(Math.random() * 2) })
-    // A Flare Gun (FlareGun.js), and planks to board doors up with (BoardUp.js).
-    if (Math.random() < FLARE_CHEST_CHANCE) give({ kind: 'item', id: 'flareGun', n: 1 })
-    // A Wind-Up Toy (WindUpToy.js).
-    if (Math.random() < WINDUP_CHEST_CHANCE) give({ kind: 'item', id: 'windUpToy', n: 1 })
-    if (Math.random() < 0.3) give({ kind: 'block', id: 'oakplanks', n: 2 + Math.floor(Math.random() * 3) })
-    // A box of Incendiary Rounds (FireRounds.js).
-    if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
-    // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
-    if (bag === this.inv && this.dual && !this.dual.owned && this.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && this.dual.give()) got.push(t('campItem_dualPistol'))
-    if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })
-    // Now and then a Fishing Rod, for worlds without the camp's Trader (Fishing.js).
-    if (Math.random() < CHEST_ROD_CHANCE && !bag.has('fishingRod')) give({ kind: 'item', id: 'fishingRod', n: 1 })
-    if (Math.random() < CHEST_DETECTOR_CHANCE && !bag.has('metalDetector')) give({ kind: 'item', id: 'metalDetector', n: 1 })
-    // Potions, the jetpack and its fuel (Potions.js, Jetpack.js).
-    if (Math.random() < CHEST_POTION_CHANCE) give({ kind: 'item', id: POTION_IDS[Math.floor(Math.random() * POTION_IDS.length)], n: 1 })
-    if (Math.random() < CHEST_JETPACK_CHANCE && !bag.has('jetpack')) give({ kind: 'item', id: 'jetpack', n: 1 })
-    if (Math.random() < CHEST_JET_FUEL_CHANCE && bag.has('jetpack')) give({ kind: 'item', id: 'jetFuel', n: 1 })
-    // Now and then Night Vision Goggles (NightVision.js) - Player 1's only.
-    // Now and then a rolled gun with a bonus line (RolledGuns.js) - Player 1's only.
-    if (bag === this.inv) {
-      const gun = rollChestGun(this)
-      if (gun) got.push(gun)
-      // Now and then a torn Blueprint Page (BlueprintPages.js).
-      const page = this.pages?.fromChest()
-      if (page) got.push(page)
-    }
-    if (bag === this.inv && Math.random() < GOGGLES_CHEST_CHANCE && !bag.has('nightGoggles')) give({ kind: 'item', id: 'nightGoggles', n: 1 })
-    // Rarely the Shrink Ray (ShrinkRay.js) - Player 1's only.
-    if (bag === this.inv && this.shrinkRay?.roll(bag, SHRINK_CHEST_CHANCE)) give({ kind: 'item', id: 'shrinkRay', n: 1 })
-    // Now and then a Bubble Gun (BubbleGun.js) - Player 1's only.
-    if (bag === this.inv && !bag.has('bubbleGun') && Math.random() < BUBBLE_CHEST_CHANCE) give({ kind: 'item', id: 'bubbleGun', n: 1 })
-    if (Math.random() < CHEST_FIND_CHANCE) {
-      const id = this.finds?.pick()
-      if (id) give({ kind: 'item', id, n: 1 })
-    }
-    // Snowballs in winter (Snowballs.js).
-    const snow = this.snowballs?.chestCount() || 0
-    if (snow) give({ kind: 'item', id: 'snowball', n: snow })
-    if (Math.random() < 0.25) give({ kind: 'item', id: ARMOR_SLOTS[Math.floor(Math.random() * ARMOR_SLOTS.length)], n: 1 })
-    if (Math.random() < 0.3) give({ kind: 'block', id: CHEST_BLOCKS[Math.floor(Math.random() * CHEST_BLOCKS.length)], n: 8 + Math.floor(Math.random() * 9) })
-    if (Math.random() < TRAP_CHEST_CHANCE) {
-      const [id, n] = TRAP_SUPPLIES[Math.floor(Math.random() * TRAP_SUPPLIES.length)]
-      give({ kind: 'block', id, n })
-    }
-    return got
-  }
+  _rollChestItems(bag) { return SurvivalChests._rollChestItems(this, bag) }
 
   // A block broken by hand in a game goes into the inventory.
   // gear: Couch Co-op's equal Player 2 broke it (CouchHands.js) - if it
@@ -2466,10 +2003,7 @@ export class BuildSurvival {
     this.zombies = []
   }
 
-  // Ammo for this gun from a loot chest (or a supply crate, WorldEvents.js).
-  _chestAmmo() {
-    return ammoFor(this.weaponId, CHEST_LOOT.ammo)
-  }
+  _chestAmmo() { return SurvivalChests._chestAmmo(this) }
 
   // Which realm's zombies come at a spot: 'heaven', 'demon', 'ocean' (a
   // roll, by the sea) or null for the usual ones.
@@ -2496,36 +2030,9 @@ export class BuildSurvival {
     try { audioEngine.playSpecial?.(`${z.shine}Zombie`) } catch { /* no audio */ }
   }
 
-  // The Disco Zombie's prize for whoever got it: like a loot chest's -
-  // ammo, health and a couple of handy items.
-  _discoLoot() {
-    if (!this.inv) return
-    const ammo = ammoFor(this.weaponId, CHEST_LOOT.ammo)
-    this.reserve += ammo
-    this.health = Math.min(this.maxHealth, this.health + CHEST_LOOT.health)
-    const got = []
-    const give = (item) => {
-      if (this.inv.add(item) < item.n) got.push(itemName(item.id))
-    }
-    give({ kind: 'item', id: 'healthpack', n: 1 })
-    give({ kind: 'item', id: 'ammobox', n: 1 })
-    if (Math.random() < 0.5) give({ kind: 'item', id: ARMOR_SLOTS[Math.floor(Math.random() * ARMOR_SLOTS.length)], n: 1 })
-    setTimeout(() => this.active && this._message(t('zombieShineDiscoLoot', { ammo, health: CHEST_LOOT.health, items: got.join(', ') || '-' }), 4), 1800)
-    this._renderHud()
-  }
+  _discoLoot() { return SurvivalChests._discoLoot(this) }
 
-  // The Pinata Zombie's prize for whoever got it: PINATA_CANDY candy
-  // (heals a little each) and PINATA_COINS extra coins.
-  _pinataLoot() {
-    if (!this.inv) return
-    const [lo, hi] = PINATA_CANDY
-    const n = lo + Math.floor(Math.random() * (hi - lo + 1))
-    const kept = n - this.inv.add({ kind: 'item', id: 'candy', n })
-    const before = this._coinsEarned
-    this._earn(PINATA_COINS, 'chests')
-    setTimeout(() => this.active && this._message(t('zombieShinePinataLoot', { n: kept, coins: this._coinsEarned - before }), 4), 1800)
-    this._renderHud()
-  }
+  _pinataLoot() { return SurvivalChests._pinataLoot(this) }
 
   _zombieBatch() { return SurvivalZombies._zombieBatch(this) }
 
@@ -2602,126 +2109,9 @@ export class BuildSurvival {
 
   _doorBottomY(x, y, z) { return SurvivalZombies._doorBottomY(this, x, y, z) }
 
-  // from: the attacker's {x, z}, for the hit-direction mark (HitDirection.js).
-  // cause: what it was, for the You Died card's tip (DeathTips.js) - a
-  // zombie passed as `from` needs none.
-  _hurtPlayer(amount, from, cause) {
-    // Spectating: flying about, nothing can hurt you. Nor on board the
-    // escape helicopter (_updateExtraction). In the camp Hammock you can
-    // be hit (it tumbles you out, CampHammock.js).
-    if (this.dead || this.spectating || (this._ride && !this._ride.hammock)) return
-    // Down, Not Out: knocked down, hits only run the clock (DownNotOut.js).
-    if (this.downed?.hit()) return
-    // The Training Ground is totally safe (TrainingGround.js).
-    if (this.training) return
-    // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
-    if (this.couch?.p1Down) return
-    // The owner dropping in (OwnerDropIn.js) can't be hurt.
-    if (this.ownerMode) return
-    // The owner's God Hand has me (or threw me), or the server's law is
-    // that nobody gets hurt (GodHand.js, ServerLaws.js).
-    if (this.godHeld || this.godFling || lawOn(this, 'safe')) return
-    // In a Pack Leader's battle (PackLeaderWorld.js).
-    if (this.leaders?.battling) return
-    // Protected by an Infection Cleanser; less behind sandbags (BuildSpecials.js).
-    if (this.bm.specials.shielded()) return
-    // A Shield power-up from a zombie's drop (ZombieLoot.js).
-    if (this.zloot?.shielded()) return
-    amount *= this.bm.specials.hurtMult()
-    // A Tank's tough skin and Ground Stomp guard (CoopClasses.js).
-    amount *= this.coop?.hurtMult() ?? 1
-    // Car Garage armor while driving the go-kart (CarGarage.js).
-    amount *= this.kart?.hurtMult() ?? 1
-    // Worn armor (the inventory's armor slots) takes its share first.
-    amount *= 1 - (this.inv?.damageCut() || 0)
-    const p = this.bm.tryMode.pos
-    // Nothing reaches you inside the camp (except in a siege).
-    if (this._campSafe(p.x, p.z)) return
-    // Skill tree: Untouchable's moment after a hit, Shrug It Off's free bite.
-    if (this.skills?.blocksHit()) return
-    // A Shield Plate in the spin ring soaks up the hit (SpinRing.absorb).
-    if (this.ring) {
-      amount = this.ring.absorb(amount)
-      if (amount <= 0) return
-    }
-    this.streak = 0
-    this._hurtAt = performance.now()
-    const what = cause || deathCauseOf(from)
-    if (what) this._lastHurt = { cause: what, at: this._hurtAt }
-    // Armor (from the camp's Trader) takes the hit first.
-    const soaked = Math.min(this.armor || 0, amount)
-    this.armor = (this.armor || 0) - soaked
-    this.health = Math.max(0, this.health - (amount - soaked))
-    this.pace?.onHurt(amount - soaked)
-    // A hard hit can start you bleeding (BloodTrail.js).
-    if (this.health > 0 && !this._calmStart()) this.trail?.onHurt(amount - soaked)
-    audioEngine.playPlayerHurt?.()
-    // Settings > Graphics > Blood: red drops just in front of you.
-    if (amount - soaked > 0) {
-      const dir = this.bm.camera.getWorldDirection(new THREE.Vector3())
-      bleed(this._fx, this, 'red', p.x + dir.x * 0.7, p.y + 1.25, p.z + dir.z * 0.7, 0.8)
-    }
-    // Settings > Controls > Controller Vibration: harder hits shake more.
-    padRumble(this.bm, Math.min(1, 0.35 + (amount - soaked) / 40), 180)
-    phoneBuzz(this.bm.game, 'hurt')
-    showHitDirection(this, from)
-    const flash = document.getElementById('build-play-hurt')
-    if (flash) {
-      flash.classList.remove('show')
-      void flash.offsetWidth
-      flash.classList.add('show')
-    }
-    // Skill tree: Not Today, once a game.
-    if (this.health <= 0) this.skills?.cheatDeath()
-    if (this.health > 0) this.skills?.onHurt()
-    // Couch Co-op: knocked down for Player 2 to revive, not the end.
-    if (this.health <= 0 && this.couch?.p1Fall()) {
-      this._renderHud()
-      return
-    }
-    // Down, Not Out: once a wave, a deadly hit knocks you down instead.
-    if (this.health <= 0 && this.downed?.fall()) return
-    this._renderHud()
-    if (this.health <= 0) this._die()
-  }
+  _hurtPlayer(amount, from, cause) { return SurvivalDeath._hurtPlayer(this, amount, from, cause) }
 
-  // Counts the run once (stats, quests, Legacy Points) - on death, on a
-  // win, or when you leave mid-run. Returns what Game.js gave for it.
-  _endRun(won) {
-    if (this._ended || !this.active) return null
-    this._ended = true
-    // Counted now, so there's nothing left to carry on.
-    if (this.fromMenu && !this.net) BuildSurvival.clearSavedRun()
-    // After a respawn on a server only this life's waves count.
-    const waves = Math.max(0, (won ? this.wave : this.wave - 1) - (this._lifeStartWave || 0))
-    const data = {
-      waves,
-      kills: this.kills,
-      bestStreak: this.bestStreak,
-      headshots: this.stats.headshots,
-      chests: this.stats.chests,
-      meleeKills: this.stats.meleeKills,
-      upgrades: Object.values(this.upgrades || {}).reduce((sum, n) => sum + n, 0),
-      bosses: this.bosses,
-      skeletonKills: this.stats.skeletonKills || 0,
-      assists: this.stats.assists || 0,
-      won,
-      died: this.dead,
-      mode: this.cfg.mode,
-      difficulty: this.cfg.difficulty || 'normal',
-      seconds: (performance.now() - this._startedAt) / 1000,
-      coins: this._coinsEarned,
-      // Gems from zombie drops (ZombieLoot.js) - paid once, then reset.
-      gems: this.zloot?.gems || 0,
-      bonusXp: this._bonusXp || 0,
-      rewardMult: this.rewardMult ?? 1,
-    }
-    const got = this._report('end', data)
-    if (this.zloot) this.zloot.gems = 0
-    // The homepage's game recap card (SessionRecap.js).
-    if (this.fromMenu) this.bm.game?.sessionRecap?.add(data, got)
-    return got
-  }
+  _endRun(won) { return SurvivalDeath._endRun(this, won) }
 
   // A path-field key -> [x, y, z] (HeliFuel.js).
   _cellOf(key) {
@@ -2792,197 +2182,15 @@ export class BuildSurvival {
     playMyStepSound(this.bm.game, stepSurface(this.bm.getBlockAt(Math.floor(x), Math.floor(y - 0.1), Math.floor(z))))
   }
 
-  _win() {
-    this._won = true
-    this._die(true)
-  }
+  _win() { return SurvivalDeath._win(this) }
 
-  _die(won = false) {
-    this.drone?.land('quiet')
-    this.kart?.leave()
-    this.vehicles?.leave(true)
-    // A Bed you slept in brings you back once (BuildSpecials.js).
-    if (!won && this.bm.specials.tryRevive(this)) return
-    this.dead = true
-    this.ankle?.clear()
-    // My death effect where I fall (JumpDeathEffects.js).
-    if (!won) {
-      const at = this.bm.tryMode.pos
-      if (at) playDeathEffect(this, myDeathEffect(this.bm.game), at.x, at.y, at.z)
-      // Death Heatmap (PlayStats.js): where on the city map, anonymous.
-      if (at && this.fromMenu && this.bm.activeSlot === 'map3') this.bm.game?._playStats?.countDeath?.(at.x, at.z)
-      // Quit Funnel: a new player's first death.
-      if (this.fromMenu) this.bm.game?._playStats?.funnelStep?.('death')
-    }
-    // World Map: a skull on the map's travel journal (TravelJournal.js).
-    if (!won && this.bm.world?.active && isEarthWorld()) {
-      const at = this.bodyPos()
-      journal.died(at.x, at.z)
-    }
-    this.onboard?.onDeath()
-    this.zloot?.onDeath()
-    const career = this.bm.game?.careerStats
-    const careerBefore = career ? { ...career } : null
-    // What this game hands over to keep (first-5-minutes batch): its coins
-    // and the gems picked up from zombie drops (ZombieLoot.js).
-    const keptCoins = this._coinsEarned || 0
-    const keptGems = this.zloot?.gems || 0
-    const reward = this._endRun(won)
-    // A camp raid is over either way: the friend hears how it went.
-    this.raid?.ended(won)
-    this.titan?.onDeath()
-    this.bandits?.onDeath()
-    const waves = won ? this.wave : Math.max(0, this.wave - 1)
-    let best
-    try {
-      const all = JSON.parse(localStorage.getItem(BEST_KEY) || '{}')
-      const slot = String(this.bm.activeSlot)
-      best = Math.max(all[slot] || 0, waves)
-      all[slot] = best
-      localStorage.setItem(BEST_KEY, JSON.stringify(all))
-    } catch {
-      best = waves
-    }
-    const set = (id, text) => {
-      const el = document.getElementById(id)
-      if (el) el.textContent = text
-    }
-    const extracted = won && this.cfg.mode === 'zombieExtraction'
-    const zoned = won && this.cfg.mode === 'shrinkingZone'
-    // Tower Defense: held every wave, or the base fell.
-    const td = this.td ? (won ? 'tdWin' : 'tdLost') : this.escape && won ? 'escapeWin' : this.training && won ? (this.training.firstFinish ? 'trainingWin' : 'trainingAgain') : ''
-    this._showSpeedrunResult()
-    set('build-play-over-title', t(extracted ? 'extractionWinTitle' : zoned ? 'zoneWinTitle' : td ? `${td}Title` : won ? 'buildPlayOverWinTitle' : 'buildPlayOverTitle'))
-    // Training: the coins its steps paid, plus what skipped ones still hold.
-    const trainLeft = this.training && won && this.training.coinsLeft > 0 ? ` ${t('trainingCoinsLeft', { n: this.training.coinsLeft })}` : ''
-    set('build-play-over-text', t(extracted ? 'extractionWinText' : zoned ? 'zoneWinText' : td ? `${td}Text` : won ? 'buildPlayOverWinText' : 'buildPlayOverText', { waves: td === 'tdLost' ? Math.max(1, this.wave) : waves, kills: this.kills, n: this.training?.coinsEarned || 0 }) + trainLeft)
-    const raidEnd = this.raid?.endText(won)
-    if (raidEnd) {
-      set('build-play-over-title', raidEnd.title)
-      set('build-play-over-text', raidEnd.text)
-    }
-    // Couch Co-op's equal Player 2 (a guest): their game, shown not saved.
-    const p2Line = document.getElementById('build-play-over-p2')
-    if (p2Line) {
-      p2Line.hidden = !this.couch?.gear
-      p2Line.textContent = this.couch?.gear?.resultsLine() || ''
-    }
-    // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
-    // ...nor in a camp raid (CampRaid.js).
-    const kept = reward && this.fromMenu && !this.training && !this.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
-    set('build-play-over-best', [kept, this.training || this.raid ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
-    // Dying: the run goes on from a fresh spawn or you leave, so say that
-    // A silly line about who got you (DeathJokes.js) - a zombie that bit
-    // you in the last few seconds, or a "nobody did it" one.
-    const bitBy = this._lastBiter && performance.now() - this._lastBiter.at < DEATH_JOKE_BITE_MS ? this._lastBiter : null
-    const biter = bitBy ? zombieName(bitBy.nameIdx) : null
-    // ...and whether it's now your Nemesis (NemesisZombie.js).
-    // A camp raid that ran out of time isn't a death: no joke, no grudge.
-    const timeUp = !won && this.raid && this.raid.left <= 0
-    const grudge = won || timeUp ? '' : this.nemesis?.onDeath(bitBy) || ''
-    // A new player's first few games (under 5 finished) skip the silly
-    // joke (a shorter card); a new Nemesis is still named.
-    const newbie = this.fromMenu && (Number(career?.totalRuns) || 0) < 5
-    const joke = won || timeUp ? '' : [newbie ? '' : deathJoke(biter), grudge].filter(Boolean).join(' ')
-    set('build-play-over-joke', joke)
-    this._lastBiter = null
-    // What got you + how to beat it (DeathTips.js).
-    set('build-play-over-tip', won || timeUp ? '' : deathTipText(this._lastHurt))
-    this._lastHurt = null
-    set('build-play-again-btn', t(this.raid ? 'campRaidAgainBtn' : this.training && won ? 'trainingPlayReal' : won || this.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
-    set('build-play-back-btn', t(!this.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
-    this._showUnlock(this.fromMenu && careerBefore ? careerBefore : null, career)
-    const show = () => {
-      if (!this.active || !this.dead) return
-      this._overEl.style.display = 'flex'
-      if (document.pointerLockElement) document.exitPointerLock()
-      this._showXpBar(reward)
-    }
-    this._showOver = show
-    // On a server with friends still up: a ghost first (Ghosts.js) - the
-    // card shows later if nobody comes to revive you.
-    if (!won && this.ghosts?.start()) return
-    // Alone, a slow look back at how it happened first (DeathReplay.js).
-    if (won || this.net || !this.replay?.start(show, joke)) show()
-  }
+  _die(won) { return SurvivalDeath._die(this, won) }
 
-  // Reasons to come back (2026-10-31): a hat or cape this game unlocked
-  // pops up on the card ("New hat unlocked!"); otherwise the one you're
-  // closest to ("3 more games for the Red Cape!"). Homepage games only
-  // (the ones that count toward them).
-  _showUnlock(before, after) {
-    const el = document.getElementById('build-play-over-unlock')
-    if (!el) return
-    el.classList.remove('new')
-    const fresh = before && after ? newlyUnlocked(before, after) : []
-    if (fresh.length) {
-      const id = fresh[0]
-      el.textContent = `${t(COSMETICS[id].slot === 'hat' ? 'unlockNewHat' : 'unlockNewCape', { name: cosmeticName(id) })} ${t('unlockWearHint')}`
-      void el.offsetWidth
-      el.classList.add('new')
-      try { audioEngine.playLevelUp?.() } catch { /* no audio */ }
-    } else el.textContent = before && after ? nextUnlockText(nextUnlock(after)) : ''
-    el.style.display = el.textContent ? '' : 'none'
-  }
+  _showUnlock(before, after) { return SurvivalHud._showUnlock(this, before, after) }
 
-  // Kirka-style XP bar on the You Died card (2026-10-26, Gaymi): it fills
-  // from where your level was to where it is now; each time it reaches
-  // the end it starts again, and once it's done a LEVEL UP card pops up
-  // with the new level and the coins it gave (ProgressUI 'end').
-  _showXpBar(reward) {
-    const box = document.getElementById('build-play-xp')
-    if (!box) return
-    cancelAnimationFrame(this._xpAnim || 0)
-    document.getElementById('build-play-levelup').style.display = 'none'
-    const from = reward?.levelBefore
-    const to = reward?.levelAfter
-    if (!from || !to || !reward.xp) { box.style.display = 'none'; return }
-    box.style.display = ''
-    const levelEl = document.getElementById('build-play-xp-level')
-    const numEl = document.getElementById('build-play-xp-num')
-    const fill = document.getElementById('build-play-xp-fill')
-    const fmt = (n) => Math.round(n).toLocaleString()
-    // One stretch per level the bar passes through: from a to b XP into it.
-    const legs = []
-    for (let lv = from.level; lv <= to.level; lv++) {
-      legs.push({ lv, a: lv === from.level ? from.into : 0, b: lv === to.level ? to.into : xpToNextLevel(lv) })
-    }
-    const draw = (lv, into) => {
-      const need = xpToNextLevel(lv)
-      levelEl.textContent = t('levelsLevel', { n: lv })
-      numEl.textContent = t('levelsProgress', { into: fmt(into), need: fmt(need), next: lv + 1 })
-      fill.style.width = `${Math.min(100, (into / need) * 100)}%`
-    }
-    let leg = 0
-    let start = performance.now()
-    const LEG_MS = 900
-    const step = (now) => {
-      const L = legs[leg]
-      const k = Math.min(1, (now - start) / LEG_MS)
-      draw(L.lv, L.a + (L.b - L.a) * (1 - (1 - k) * (1 - k)))
-      if (k < 1) { this._xpAnim = requestAnimationFrame(step); return }
-      if (leg < legs.length - 1) {
-        leg++
-        start = now
-        this._xpAnim = requestAnimationFrame(step)
-        return
-      }
-      if (to.level > from.level) this._showLevelUp(to.level, reward.levelCoins)
-    }
-    draw(from.level, from.into)
-    this._xpAnim = requestAnimationFrame(step)
-  }
+  _showXpBar(reward) { return SurvivalHud._showXpBar(this, reward) }
 
-  _showLevelUp(level, coins) {
-    const pop = document.getElementById('build-play-levelup')
-    if (!pop) return
-    document.getElementById('build-play-levelup-title').textContent = t('levelUpTitle')
-    document.getElementById('build-play-levelup-num').textContent = String(level)
-    document.getElementById('build-play-levelup-reward').textContent = coins ? t('levelUpReward', { n: coins.toLocaleString() }) : ''
-    document.getElementById('build-play-levelup-ok').textContent = t('levelUpOk')
-    pop.style.display = 'flex'
-    try { audioEngine.playLevelUp?.() } catch { /* no audio */ }
-  }
+  _showLevelUp(level, coins) { return SurvivalHud._showLevelUp(this, level, coins) }
 
   // Each frame while playing (after Try Map has moved you).
   update(dt) {
@@ -3434,34 +2642,5 @@ export class BuildSurvival {
     this._ownBubble = null
   }
 
-  // On a server, Play Again after dying: up again at the start, same game.
-  _respawn() {
-    const start = this._findBlocks('playerstart')[0] || this._defaultStart()
-    if (start) {
-      const [x, y, z] = start
-      this.bm.tryMode.pos.set(x + 0.5, y, z + 0.5)
-      this.bm.tryMode.vel.set(0, 0, 0)
-    }
-    journal.jumped()
-    // Escape Rooms: back in the room you were in.
-    this.escape?.placePlayer()
-    this.replay?.clear()
-    this.dead = false
-    // A new life: the run already counted at death starts over from here.
-    this._ended = false
-    this._lifeStartWave = Math.max(0, this.wave - 1)
-    this._startedAt = performance.now()
-    this.kills = 0
-    this.stats = { kills: 0, chests: 0, headshots: 0, meleeKills: 0, skeletonKills: 0, assists: 0 }
-    this.bestStreak = 0
-    this.bosses = 0
-    this._coinsEarned = 0
-    this.health = this.maxHealth
-    this.mag = this.magSize()
-    this.reserve = this._startReserve()
-    this._reloadLeft = 0
-    this.streak = 0
-    this._overEl.style.display = 'none'
-    this._renderHud()
-  }
+  _respawn() { return SurvivalDeath._respawn(this) }
 }

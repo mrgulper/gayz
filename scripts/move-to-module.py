@@ -100,7 +100,8 @@ for c, s, e, is_async, args, _n in found:
         print(f'WARNING {names}: non-arrow function and this in method at line {s+1}', file=sys.stderr)
     if re.search(r'(?<![\w$.])' + NAME + r'\b', strip(text)):
         sys.exit(f'{NAME} already used in method at line {s+1}')
-    text = re.sub(r'\bthis\b', NAME, text)
+    # In a comment, only `this.x` is code; "this gun" stays as it is.
+    text = '\n'.join(re.sub(r'\bthis\b(?=\.\w)' if l.lstrip().startswith('//') else r'\bthis\b', NAME, l) for l in text.split('\n'))
     if re.search(r'\bsuper\b', strip(text)):
         sys.exit(f'super in method at {s+1}')
     body2 = [l[2:] if l.startswith('  ') else l for l in text.split('\n')]
@@ -135,18 +136,20 @@ for n in sorted(used):
         by_src.setdefault(src, []).append(orig if orig == n else f'{orig} as {n}')
 imports = stars + [f"import {{ {', '.join(v)} }} from '{k}'" for k, v in sorted(by_src.items())]
 
+# Export first, while the line numbers still match (a name can sit below the class).
+for li in sorted(set(need_export)):
+    if not lines[li].startswith('export '):
+        lines[li] = 'export ' + lines[li]
 # Rewrite Game.js: stand-ins in place of the moved methods.
 for c, s, e, is_async, args, _n in sorted(found, reverse=True):
     name = re.match(r'^  (?:static )?(?:async )?(\w+)\(', lines[s]).group(1)
     plain = ', '.join(a.split('=')[0].strip() for a in args.split(',') if a.strip()) if args.strip() else ''
+    static = 'static ' if re.match(r'^  static ', lines[s]) else ''
     if '{' in args or '[' in args:
-        stand = f'  {name}(...args) {{ return {mod_name}.{name}(this, ...args) }}'
+        stand = f'  {static}{name}(...args) {{ return {mod_name}.{name}(this, ...args) }}'
     else:
-        stand = f'  {name}({plain}) {{ return {mod_name}.{name}(this{", " + plain if plain else ""}) }}'
+        stand = f'  {static}{name}({plain}) {{ return {mod_name}.{name}(this{", " + plain if plain else ""}) }}'
     lines[c:e + 1] = [stand]
-for li in sorted(set(need_export)):
-    if not lines[li].startswith('export '):
-        lines[li] = 'export ' + lines[li]
 # Drop Game.js imports nothing in it uses any more.
 code_wo_imports = strip('\n'.join(l for l in lines if not l.startswith('import ')))
 for idx, l in enumerate(lines):

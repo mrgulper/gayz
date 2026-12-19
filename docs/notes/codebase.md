@@ -16,6 +16,8 @@ Browser Three.js zombie-survival FPS. Vite build, no framework. Verification is 
 
 **`docs/PERFORMANCE.md`** holds the measured diagnosis of the FPS bottleneck that `QualitySettings.js` was written around while it was "still unresolved" — it is resolved: the game is CPU-bound on scene-graph traversal (14,792 objects, 470 draw calls for 35k triangles), not GPU-bound, which is why lowering resolution and quality settings never helped. Self-contained, includes a reproducible measurement script and a full A/B/C implementation plan. **Read it before touching anything performance-related, and before flipping `LOW_QUALITY_MODE`.**
 
+**Third split (2026-12-18, pure moves, same tool).** `BuildTryMode.js` 3.2k -> 1.7k (functions take it as `tm`): `TryArms.js` (arms, held gun/food/block), `TryDigging.js` (digging, cracks, shards, shot windows), `TryMap.js` (minimap, big map, globe, place names). `BuildSurvival.js` 3.5k -> 2.6k (`surv`): `SurvivalHud.js` (HUD, messages, XP bar), `SurvivalChests.js` (Loot Chests, party loot), `SurvivalSaves.js` (save and resume a run), `SurvivalDeath.js` (hurt, die, respawn, end of run). The tool now keeps `static` methods static and leaves "this gun" in comments alone.
+
 **`style.css` and `i18n.js` split (2026-10-30, Gaymi asked, to save usage).** Both were cut up as pure moves; the built CSS came out byte-identical. `src/style.css` is now only `@import`s, in order (order matters - later files win ties). Find a rule with `grep -n <selector> src/styles/*.css`. Paths inside `src/styles/` are relative to that folder (`../menu-art/...`). Files, by what they mostly hold (each also has leftovers from other areas - grep, don't assume):
 - `01-base-and-map-editor` - base text/fonts, Map Editor pause menu, Community Maps, hotbar, save slots
 - `02-profile-friends-online` - Profile account/bio, Cloud Save, Online Features, Friend List, leaderboards
@@ -27,6 +29,8 @@ Browser Three.js zombie-survival FPS. Vite build, no framework. Verification is 
 - `09-quests-clans-chat` - panel layouts, Quests, leaderboards, Global chat, Clans, Hub, Achievements
 - `10-scrollbar-and-settings-pages` - gold scrollbar, Settings pages/toggles, warnings, graphics-lost, safety nets
 - `11-in-game-hud-weapons-market` - in-game HUD, chat, emoji picker, weapon cards, trade dialog, Market, Try Map crosshair/minimap, World Map, top bar, You Died
+- `11b-play-hud` - Play HUD (waves, health, ammo), touch controls, pings, spin ring
+- `11c-shop-and-party-modes` - Shop skins/effects/deals, Crate Spin, party mode cards, Cold Nights frost
 - `12-gallery-and-later` - Gallery, weapon picker, menu water, nameplate, pin-a-stat, clan invite, Player ID chip, quest mode row
 
 Translations: `src/game/i18n.js` keeps `LANGUAGES`, `t()`, `tHtml()`; each language's strings are in `src/game/i18n/<code>.js` (`en`, `zh`, `hi`, `es` full; the rest small) plus per-feature files (`<feature>-<lang>.js`). Since 2026-12-01 each full language is merged in `i18n/lang-<code>.js` - **a new feature file must be added to all four `lang-*.js`** (not i18n.js). `lang-en` is built in; `lang-zh/hi/es` are fetched only when used (`loadLanguage`; main.js loads the saved one before `new Game()`, Settings/quick toggle load before switching, Game.js re-applies text if one arrives late). Code or tests that need every language call `await loadAllLanguages()` first (`check-docs.mjs`, world/zombies specs, `PlayAnimals.loadAllLanguages`).

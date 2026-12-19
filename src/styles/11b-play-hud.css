@@ -1,0 +1,1046 @@
+/* Map Editor Play (BuildSurvival.js): wave line top-left, health bar
+   above the hotbar, ammo bottom-right, a red flash when hit. */
+#build-play-hud { display: none; position: fixed; inset: 0; z-index: 16; pointer-events: none; font-family: 'Bebas Neue', sans-serif; }
+#build-play-wave {
+  /* Its look is the top bar's (play-pause.css). */
+  position: absolute; top: 44px; left: 8px;
+}
+/* A big real place's name as you arrive (BuildTryMode._showPlaceTitle). */
+#build-place-title {
+  position: fixed; top: 13%; left: 50%; transform: translate(-50%, 6px); z-index: 12;
+  max-width: 90vw; text-align: center; pointer-events: none;
+  font-size: clamp(26px, 5vw, 46px); letter-spacing: 2px; color: #fff;
+  text-shadow: 0 2px 10px #000, 0 0 3px #000; opacity: 0;
+  transition: opacity 1.2s ease, transform 1.2s ease;
+}
+#build-place-title.show { opacity: 1; transform: translate(-50%, 0); }
+html.caption-background #build-place-title { background: rgba(0, 0, 0, 0.6); padding: 4px 16px; border-radius: 8px; }
+/* A new passport stamp (Passport.js): a bigger title, a little higher,
+   with a gold line over it (kept clear of #build-play-msg at 22%). */
+#build-place-title.big { top: 8%; font-size: clamp(28px, 5.4vw, 52px); }
+#build-place-title .place-sub { display: block; margin-bottom: 2px; font-size: clamp(13px, 2vw, 19px); letter-spacing: 1px; color: #ffde5c; }
+#build-play-msg {
+  position: absolute; top: 22%; left: 50%; transform: translateX(-50%);
+  font-size: 40px; letter-spacing: 2px; color: #fff; text-shadow: 0 2px 8px #000, 0 0 3px #000;
+  white-space: nowrap; transition: opacity 0.5s; text-align: center;
+  /* Long lines ("You arrived in the Jungle. The city camp is ... blocks
+     away.") ran under the corner map (2026-10-30) - wrap them in the space
+     between the map and the same gap on the left. */
+  width: max-content;
+  max-width: max(60vw, calc(100vw - 424px));
+}
+body:not(.touch-play-on) #build-play-msg { white-space: normal; }
+#build-play-health {
+  position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+  width: 260px; height: 18px; background: rgba(10, 10, 10, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; overflow: hidden;
+}
+#build-play-health-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #b8261c, #e8483a); transition: width 0.2s; }
+#build-play-health-text { position: absolute; inset: 0; text-align: center; font-size: 16px; line-height: 18px; color: #fff; text-shadow: 0 1px 2px #000; }
+#build-play-ammo {
+  position: absolute; bottom: 28px; right: 24px; font-size: 38px; color: #fff;
+  text-shadow: 0 2px 6px #000;
+}
+/* Flamethrower fuel tank (2026-10-17) in place of the bullet count. */
+#build-play-ammo .fuel-tank { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; font-size: 18px; letter-spacing: 1px; text-transform: uppercase; }
+#build-play-ammo .fuel-bar { display: block; width: 180px; height: 16px; background: rgba(10, 10, 10, 0.7); border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; overflow: hidden; }
+#build-play-ammo .fuel-bar > span { display: block; height: 100%; background: linear-gradient(90deg, #d9480f, #ffb020); transition: width 0.1s; }
+#build-play-ammo .fuel-spare { font-size: 14px; opacity: 0.85; }
+#build-play-hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(200, 0, 0, 0.55)); opacity: 0; }
+#build-play-hurt.show { animation: build-play-hurt 0.45s ease-out; }
+@keyframes build-play-hurt { from { opacity: 1; } to { opacity: 0; } }
+/* Down, Not Out (DownNotOut.js): a dark red edge while knocked down. */
+#build-play-downed { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, transparent 35%, rgba(90, 0, 0, 0.7)); opacity: 0; transition: opacity 0.3s; }
+#build-play-downed.show { opacity: 1; }
+html[data-colorblind] #build-play-downed { background: radial-gradient(ellipse at center, transparent 35%, rgba(40, 20, 60, 0.7)); }
+/* Settings that reach Map 1 (2026-10-17 settings check): Colorblind Mode
+   recolours the health bar and the hurt flash (Okabe-Ito colours), Reduce
+   Flashing softens the hurt flash and the hit mark, and Caption Background
+   puts a dark backing behind the big centre messages. */
+html[data-colorblind="redgreen"] #build-play-health-fill { background: linear-gradient(90deg, #0b5f99, #2b9be0); }
+html[data-colorblind="redgreen"] #build-play-hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(230, 159, 0, 0.6)); }
+html[data-colorblind="blueyellow"] #build-play-health-fill { background: linear-gradient(90deg, #a8306f, #d86aa6); }
+html[data-colorblind="blueyellow"] #build-play-hurt { background: radial-gradient(ellipse at center, transparent 45%, rgba(204, 121, 167, 0.6)); }
+body.reduce-flashing #build-play-hurt.show { animation-duration: 0.9s; }
+body.reduce-flashing #build-play-hurt { background: radial-gradient(ellipse at center, transparent 55%, rgba(200, 0, 0, 0.22)); }
+/* Hit direction (HitDirection.js): a red curved mark near the screen edge
+   on the side the hit came from. --a: 0 = ahead (top), clockwise. vmin so
+   it sits the same on tall phones and wide screens. */
+#build-play-hitdir { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hitdir-mark {
+  --hitdir: rgba(235, 25, 25, 0.95);
+  position: absolute; left: 50%; top: 50%;
+  width: 28vmin; height: 8vmin;
+  margin: -4vmin 0 0 -14vmin;
+  border-top: 2.2vmin solid var(--hitdir);
+  border-radius: 50% 50% 0 0 / 100% 100% 0 0;
+  filter: drop-shadow(0 0 0.35vmin rgba(0, 0, 0, 0.85)) drop-shadow(0 0 1.4vmin var(--hitdir));
+  transform: rotate(var(--a)) translateY(-34vmin);
+  animation: hitdir-fade 1.05s ease-out forwards;
+}
+@keyframes hitdir-fade { 0% { opacity: 0; } 8% { opacity: 1; } 55% { opacity: 0.9; } 100% { opacity: 0; } }
+html[data-colorblind="redgreen"] .hitdir-mark { --hitdir: rgba(230, 159, 0, 0.95); }
+html[data-colorblind="blueyellow"] .hitdir-mark { --hitdir: rgba(204, 121, 167, 0.95); }
+body.reduce-flashing .hitdir-mark { animation-name: hitdir-fade-soft; filter: drop-shadow(0 0 0.35vmin rgba(0, 0, 0, 0.85)); }
+@keyframes hitdir-fade-soft { 0% { opacity: 0; } 20% { opacity: 0.7; } 100% { opacity: 0; } }
+body.reduce-flashing #build-try-crosshair.hit,
+body.reduce-flashing #build-try-crosshair.hit::before,
+body.reduce-flashing #build-try-crosshair.hit::after { animation: none; }
+html.caption-background #build-play-msg { background: rgba(0, 0, 0, 0.6); padding: 4px 16px; border-radius: 8px; }
+#build-try-crosshair.hit { animation: build-play-hitmark 0.18s ease-out; }
+#build-try-crosshair.hit::before,
+#build-try-crosshair.hit::after { animation: build-play-hitmark-bar 0.18s ease-out; }
+@keyframes build-play-hitmark { from { transform: scale(1.6); } }
+@keyframes build-play-hitmark-bar { from { background: #ff3b30; } }
+#build-play-over {
+  display: none; position: fixed; inset: 0; z-index: 25; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(60, 0, 0, 0.55), rgba(5, 0, 0, 0.9));
+}
+.build-play-over-card {
+  min-width: 320px; padding: 28px 36px; text-align: center; color: #f1e6c8;
+  background: rgba(18, 15, 10, 0.92); border: 1px solid rgba(232, 194, 90, 0.5); border-radius: 10px;
+}
+#build-play-over-title { margin: 0 0 10px; font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 44px; color: #e8483a; }
+#build-play-over-text, #build-play-over-best { margin: 6px 0; font-size: 17px; }
+/* The silly line about who got you (DeathJokes.js) - the card's own colour. */
+#build-play-over-joke { margin: 10px auto 6px; max-width: 380px; font-size: 16px; font-style: italic; line-height: 1.35; opacity: 0.92; }
+#build-play-over-joke:empty { display: none; }
+/* Death Tip (DeathTips.js): what got you + how to beat it, in a thin
+   gold-edged box in the card's own colours. */
+#build-play-over-tip { margin: 8px auto 6px; max-width: 400px; padding: 8px 12px; font-size: 15px; line-height: 1.4; border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 8px; background: rgba(232, 194, 90, 0.08); }
+#build-play-over-tip:empty { display: none; }
+/* The next hat/cape to unlock, or a new one popping up (BuildSurvival
+   _showUnlock, 2026-10-31). The card's own colours; a new one is a
+   bordered badge that pops in. */
+#build-play-over-unlock { margin: 10px auto 4px; max-width: 400px; font-size: 16px; font-weight: 700; line-height: 1.35; }
+#build-play-over-unlock:empty { display: none; }
+#build-play-over-unlock.new {
+  padding: 8px 14px; border: 2px solid currentColor; border-radius: 12px;
+  animation: build-play-unlock-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes build-play-unlock-pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+body.reduce-flashing #build-play-over-unlock.new { animation: none; }
+.build-play-over-btns { display: flex; gap: 12px; justify-content: center; margin-top: 18px; }
+.build-play-over-btns button {
+  padding: 10px 18px; font-size: 15px; font-weight: 700; color: #f1e6c8; cursor: pointer;
+  background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(232, 194, 90, 0.5); border-radius: 999px;
+}
+.build-play-over-btns button:hover { border-color: #e8c25a; background: rgba(232, 194, 90, 0.18); }
+/* XP bar and LEVEL UP card on the You Died screen (2026-10-26, Gaymi:
+   like kirka.io). Colours follow the card's theme below. */
+#build-play-xp { margin: 14px auto 0; width: min(340px, 100%); text-align: left; }
+.build-play-xp-row { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 6px; font-size: 14px; }
+.build-play-xp-track { height: 14px; border-radius: 999px; overflow: hidden; background: rgba(255, 255, 255, 0.14); border: 1px solid rgba(232, 194, 90, 0.5); }
+#build-play-xp-fill { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #c98a2b, #f2cf5b); }
+#build-play-levelup {
+  position: absolute; inset: 0; z-index: 2; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, 0.55);
+}
+.build-play-levelup-card {
+  min-width: 280px; padding: 26px 40px 28px; text-align: center; color: #f1e6c8;
+  background: rgba(18, 15, 10, 0.95); border: 2px solid #e8c25a; border-radius: 12px;
+  animation: build-play-levelup-pop 0.45s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+@keyframes build-play-levelup-pop { from { transform: scale(0.4); opacity: 0; } }
+#build-play-levelup-title { margin: 0; font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 34px; letter-spacing: 1px; color: #f2cf5b; }
+#build-play-levelup-num {
+  margin: 8px auto; width: 96px; height: 96px; line-height: 96px; border-radius: 50%;
+  font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 52px; color: #1b1206;
+  background: radial-gradient(circle at 35% 30%, #fff2b0, #e8b93c 55%, #a8701a);
+  box-shadow: 0 0 0 4px rgba(232, 194, 90, 0.35), 0 0 30px rgba(242, 207, 91, 0.6);
+}
+#build-play-levelup-reward { margin: 6px 0 16px; font-size: 18px; font-weight: 700; }
+#build-play-levelup-ok {
+  padding: 10px 26px; font-size: 16px; font-weight: 700; color: #1b1206; cursor: pointer;
+  background: #f2cf5b; border: none; border-radius: 999px;
+}
+#build-play-levelup-ok:hover { background: #ffe07a; }
+html.ui-theme-old .build-play-levelup-card {
+  color: var(--old-ink, #2e1d0e); font-family: 'Rye', Georgia, serif;
+  background: url('/images/old-panel-paper-v3.webp') center / 100% 100% no-repeat;
+  border: none; border-radius: 0; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65)); padding: 40px 60px 44px;
+}
+html.ui-theme-old #build-play-levelup-title { font-family: 'Rye', Georgia, serif; color: #8b1a10; }
+html.ui-theme-old #build-play-levelup-ok { font-family: 'Rye', Georgia, serif; color: #2e1d0e; background: rgba(107, 63, 23, 0.12); border: 1px solid rgba(74, 44, 16, 0.55); }
+html.ui-theme-old #build-play-levelup-ok:hover { background: rgba(107, 63, 23, 0.24); }
+html.ui-theme-old .build-play-xp-track { background: rgba(74, 44, 16, 0.15); border-color: rgba(74, 44, 16, 0.55); }
+html.ui-theme-old #build-play-xp-fill { background: linear-gradient(90deg, #6b3f17, #a8701a); }
+/* The You Died card follows the theme (2026-10-25): Old's paper and Rye
+   here, Clean's flat card in theme-clean.css. Same size in both. */
+html.ui-theme-old .build-play-over-card {
+  color: var(--old-ink, #2e1d0e); font-family: 'Rye', Georgia, serif;
+  background: url('/images/old-panel-paper-v3.webp') center / 100% 100% no-repeat;
+  border: none; border-radius: 0; filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.65));
+}
+html.ui-theme-old #build-play-over-title { font-family: 'Rye', Georgia, serif; color: #8b1a10; }
+html.ui-theme-old .build-play-over-btns button { font-family: 'Rye', Georgia, serif; color: #2e1d0e; background: rgba(107, 63, 23, 0.08); border-color: rgba(74, 44, 16, 0.55); }
+html.ui-theme-old .build-play-over-btns button:hover { background: rgba(107, 63, 23, 0.18); border-color: #4a2c10; }
+/* An open panel (Settings, Inventory...) covers the game: the health bar
+   in the middle of the screen would sit on top of it (2026-10-25). */
+html.menu-panel-open #build-play-health { display: none; }
+/* An explosion close by shakes the view (BuildSurvival shoot(), --boom =
+   how far). Off with Reduce Flashing. */
+.boom-shake { animation: boom-shake 0.45s ease-out; }
+@keyframes boom-shake {
+  0% { transform: translate(0, 0); }
+  12% { transform: translate(calc(var(--boom) * -1), var(--boom)); }
+  28% { transform: translate(var(--boom), calc(var(--boom) * -0.6)); }
+  46% { transform: translate(calc(var(--boom) * -0.5), calc(var(--boom) * -0.4)); }
+  66% { transform: translate(calc(var(--boom) * 0.3), calc(var(--boom) * 0.2)); }
+  100% { transform: translate(0, 0); }
+}
+
+/* Graphics connection lost (Game.js webglcontextlost): a small note at the
+   top while the game waits for it to come back, instead of a full-screen
+   message - that only appears if it doesn't come back (GL_LOST_PANEL_MS). */
+#graphics-reconnecting {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 18px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffe9a8;
+  background: rgba(10, 10, 10, 0.85);
+  border: 1px solid rgba(255, 207, 92, 0.55);
+  border-radius: 999px;
+  pointer-events: none;
+}
+.graphics-reconnecting-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 233, 168, 0.3);
+  border-top-color: #ffe9a8;
+  border-radius: 50%;
+  animation: graphics-reconnecting-spin 0.9s linear infinite;
+}
+@keyframes graphics-reconnecting-spin { to { transform: rotate(360deg); } }
+
+/* Map 3 camp NPCs in Play (BuildCamp.js): the "talk" prompt under the
+   crosshair and the shop/quest panel (same box as Community Maps). */
+#play-npc-prompt,
+#play-survivor-prompt {
+  position: fixed;
+  top: calc(50% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 17;
+  padding: 6px 16px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #ffe9a8;
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid rgba(255, 207, 92, 0.5);
+  border-radius: 999px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* Stone Skipping (StoneSkipping.js): the prompt + a swinging power bar.
+   Same spot and look as the survivor prompt; the bar keeps its size while
+   a stone flies (only hidden), so the pill never changes size. */
+#play-skip-prompt,
+#play-rope-prompt {
+  position: fixed;
+  top: calc(50% + 34px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 17;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  max-width: calc(100vw - 32px);
+  box-sizing: border-box;
+  padding: 6px 16px 8px;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  color: #ffe9a8;
+  background: rgba(10, 10, 10, 0.72);
+  border: 1px solid rgba(255, 207, 92, 0.5);
+  border-radius: 18px;
+  pointer-events: none;
+}
+#play-skip-prompt .sk-bar {
+  display: block;
+  width: 140px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.18);
+  overflow: hidden;
+}
+#play-skip-prompt .sk-fill {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ffcf5c, #7fe3a0);
+}
+#play-skip-prompt.flying .sk-bar { visibility: hidden; }
+#play-npc-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 21;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at center, rgba(10, 8, 5, 0.45), rgba(5, 4, 2, 0.8));
+  color: #f1e6c8;
+}
+#play-npc-panel .build-share-box { position: relative; }
+#play-npc-panel .build-share-box h2 { padding: 0 34px; }
+/* The same red X as every GayZ panel (.panel-close-btn), not the box's
+   pill buttons. */
+#play-npc-panel .panel-close-btn {
+  top: 10px; right: 12px; padding: 0; min-width: 0;
+  background: none; border: none; border-radius: 0; box-shadow: none;
+  color: #e05252; font-size: 26px; font-weight: 700;
+}
+#play-npc-panel .panel-close-btn:hover { color: #ff6b6b; background: none; }
+#play-npc-list { display: flex; flex-direction: column; gap: 8px; }
+.play-npc-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 10px 12px; background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(232, 194, 90, 0.22); border-radius: 8px;
+}
+.play-npc-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; font-size: 13px; color: rgba(241, 230, 200, 0.75); }
+.play-npc-info b { font-size: 16px; color: #fff; }
+.play-npc-row button { flex: none; }
+/* Settings > Gameplay > Confirm Buying Over: "Sure?" waits for a 2nd click. */
+.play-npc-row button.buy-sure {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  animation: buy-sure-pulse 0.7s ease-in-out infinite alternate;
+}
+@keyframes buy-sure-pulse { to { outline-offset: 4px; } }
+@media (prefers-reduced-motion: reduce) { .play-npc-row button.buy-sure { animation: none; } }
+.play-npc-empty { text-align: center; }
+/* The Shop's tabs (PlayShop.js, 2026-11-01): Items, Traps, Upgrades, Ammo,
+   Quests. The list keeps one height so switching tabs never resizes it. */
+#play-npc-panel .build-share-box { width: min(500px, 100%); box-sizing: border-box; }
+#play-shop-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 12px; }
+#play-shop-tabs .play-shop-tab { padding: 5px 14px; min-width: 0; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(232, 194, 90, 0.35); border-radius: 999px; box-shadow: none; cursor: pointer; }
+#play-shop-tabs .play-shop-tab.active { color: #1a1408; background: #ffd75e; border-color: #ffd75e; }
+#play-npc-list { min-height: min(330px, 50dvh); max-height: 55dvh; overflow-y: auto; }
+html.ui-theme-old #play-shop-tabs .play-shop-tab { background: rgba(107, 63, 23, 0.1); border-color: rgba(107, 63, 23, 0.45); }
+html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; background: #6b3f17; border-color: #6b3f17; }
+
+/* Old Map 1 parts kept for later but hidden since the old city was deleted
+   (2026-10-05) - each comes back once it works with the block-city Map 1. */
+
+/* Touch controls for playing on a phone (BuildTouch.js): a floating stick
+   on the left, look by dragging anywhere else, round icon buttons on the
+   right. Hidden on mouse/keyboard devices. */
+#touch-play { display: none; position: fixed; inset: 0; z-index: 17; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#touch-play .tp-look { position: absolute; inset: 0; }
+#touch-play .tp-stick {
+  position: absolute; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%;
+  background: rgba(10, 10, 10, 0.28); border: 2px solid rgba(255, 255, 255, 0.35);
+  opacity: 0; transition: opacity 0.12s; pointer-events: none;
+}
+#touch-play .tp-stick.on { opacity: 1; }
+#touch-play .tp-stick-knob {
+  position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.55); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+}
+#touch-play .tp-btn {
+  position: absolute; display: flex; align-items: center; justify-content: center; padding: 0;
+  border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.4); background: rgba(10, 10, 10, 0.42);
+  color: #fff; -webkit-tap-highlight-color: transparent; touch-action: none;
+}
+#touch-play .tp-btn svg { width: 55%; height: 55%; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+#touch-play .tp-btn.down { background: rgba(255, 207, 92, 0.45); border-color: #ffcf5c; }
+#touch-play .tp-crouch.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }
+#touch-play .tp-fire { right: max(24px, env(safe-area-inset-right)); bottom: 36px; width: 86px; height: 86px; border-color: rgba(255, 120, 100, 0.7); }
+#touch-play .tp-jump { right: calc(max(24px, env(safe-area-inset-right)) + 104px); bottom: 24px; width: 64px; height: 64px; }
+#touch-play .tp-crouch { right: calc(max(24px, env(safe-area-inset-right)) + 186px); bottom: 20px; width: 52px; height: 52px; }
+#touch-play .tp-reload { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 140px; width: 56px; height: 56px; }
+#touch-play .tp-use { right: calc(max(24px, env(safe-area-inset-right)) + 90px); bottom: 110px; width: 56px; height: 56px; }
+#touch-play .tp-pause { top: 10px; left: 50%; margin-left: -22px; width: 44px; height: 44px; }
+#touch-play .tp-bag { top: 10px; left: 50%; margin-left: 30px; width: 44px; height: 44px; }
+#touch-play .tp-drop { top: 10px; left: 50%; margin-left: 82px; width: 44px; height: 44px; }
+#touch-play .tp-spray { top: 10px; left: 50%; margin-left: -74px; width: 44px; height: 44px; }
+#touch-play .tp-shop { top: 10px; left: 50%; margin-left: -126px; width: 44px; height: 44px; }
+/* The top bar (FPS, mode...) and this row of buttons never overlap
+   (2026-11-09 visual check: the bar ran under Shop and Spray). Sideways the
+   bar stops short of the row and wraps; on a narrow upright phone the row
+   moves down under the bar and the wave line. */
+@media (orientation: landscape) {
+  body.touch-play-on #top-bar { max-width: calc(50% - 136px); }
+}
+@media (orientation: portrait) and (max-width: 700px) {
+  #touch-play .tp-pause, #touch-play .tp-bag, #touch-play .tp-drop, #touch-play .tp-spray, #touch-play .tp-shop { top: 156px; }
+  /* ...and the wave line stops before the ammo count on the right. */
+  body.touch-play-on #build-play-wave { max-width: calc(100% - 118px); }
+  /* The big message starts under that row of buttons, and the pills
+     (Bingo, Next up...) wrap between the Emote and Reload buttons
+     (2026-11-27 phone check-up: both overlapped). */
+  body.touch-play-on #build-play-msg { top: max(22%, 212px); }
+  /* The boss bars and the raid clock (2026-12-01 looks check): at the
+     desktop's 64px they sat on the wave line and the corner map. Here
+     they go in the gap under the wave line, narrow enough to miss the
+     map and the ammo count, and short enough to end above the buttons. */
+  body.touch-play-on :is(#titan-bar, #dragon-bar, #camp-raid-hud) { top: 82px; max-width: calc(100vw - 216px); }
+  body.touch-play-on :is(#titan-bar .titan-track, #dragon-bar .dragon-track) { width: calc(100vw - 216px); }
+  body.touch-play-on #camp-raid-hud { font-size: 12px; }
+  body.touch-play-on #play-pills { max-width: min(176px, calc(100vw - 190px)); }
+  body.touch-play-on .play-pill { white-space: normal; text-align: center; }
+}
+/* Emote (Emotes.js): left edge, above the health bar in portrait. */
+#touch-play .tp-emote { left: max(16px, env(safe-area-inset-left)); bottom: 176px; width: 48px; height: 48px; }
+/* Ping (Pings.js): right above Emote. */
+#touch-play .tp-pingwheel { left: max(16px, env(safe-area-inset-left)); bottom: 236px; width: 48px; height: 48px; }
+#touch-play .tp-scope { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 186px; width: 56px; height: 56px; }
+#touch-play .tp-scope.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }
+/* Grappling hook (Deathmatch only, DeathmatchHook.js): left of Use when
+   sideways; upright, above Reload (the health bar sits left of Use there).
+   While it cools down a ring fills round it (--p, 0-1). */
+#touch-play .tp-hook { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-hook.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-hook { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
+/* Ping (Team Deathmatch only, DeathmatchPing.js): just above the hook. */
+#touch-play .tp-ping { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+@media (orientation: portrait) {
+  #touch-play .tp-ping { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+/* Blackout flashlight (Blackout.js): the ping's spot (the ping is Team
+   Deathmatch only, blackouts never are). Lit while on; a ring fills as it charges. */
+#touch-play .tp-torch { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 48px; height: 48px; }
+#touch-play .tp-torch.on { background: rgba(255, 233, 160, 0.35); border-color: #ffe9a0; }
+#touch-play .tp-torch.cooling { background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-torch { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+body.tp-lefty #touch-play .tp-torch { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-torch { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* Scout Drone (ScoutDrone.js): the hook's spot (the hook is Deathmatch
+   only, the drone never is). Lit while flying; a ring fills as it charges. */
+#touch-play .tp-drone { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-drone.on { background: rgba(120, 220, 255, 0.32); border-color: #78dcff; }
+#touch-play .tp-drone.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-drone { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 214px; }
+}
+body.tp-lefty #touch-play .tp-drone { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-drone { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* Class Power (CoopClasses.js) and the Zombie Boss's roar (ZombieBoss.js):
+   sideways, left of the drone's spot (clear of the pills and the message
+   band above); upright, above the flashlight's. A ring fills as it cools down. */
+#touch-play .tp-power { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 238px); bottom: 100px; width: 52px; height: 52px; }
+#touch-play .tp-power.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-power { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 334px; }
+}
+body.tp-lefty #touch-play .tp-power { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 238px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-power { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* The Scout Drone's view: camera corners, a top bar (battery, hits left,
+   distance from your body) and the way back. Clicks go through. */
+#drone-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; --dr-ink: #e8fbff; --dr-bg: rgba(8, 20, 28, 0.62); --dr-line: rgba(120, 220, 255, 0.8); --dr-accent: #78dcff; }
+html.ui-theme-biome #drone-hud { --dr-ink: var(--biome-ink); --dr-bg: var(--biome-surface); --dr-line: var(--biome-edge); --dr-accent: var(--biome-accent); }
+#drone-hud .drone-corner { position: absolute; width: 44px; height: 44px; border: 3px solid var(--dr-line); }
+#drone-hud .tl { top: 18px; left: 18px; border-right: 0; border-bottom: 0; }
+#drone-hud .tr { top: 18px; right: 18px; border-left: 0; border-bottom: 0; }
+#drone-hud .bl { bottom: 18px; left: 18px; border-right: 0; border-top: 0; }
+#drone-hud .br { bottom: 18px; right: 18px; border-left: 0; border-top: 0; }
+#drone-hud .drone-bar { position: absolute; top: 18px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; padding: 6px 14px; border-radius: 999px; background: var(--dr-bg); border: 2px solid var(--dr-line); color: var(--dr-ink); font: 700 14px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud .drone-title { color: var(--dr-accent); letter-spacing: 0.04em; }
+#drone-hud .drone-batt { position: relative; width: 70px; height: 12px; border-radius: 3px; border: 2px solid var(--dr-ink); overflow: hidden; }
+#drone-hud .drone-batt i { position: absolute; inset: 0 auto 0 0; background: #5be37a; }
+#drone-hud .drone-batt.low i { background: #ff5a4f; }
+#drone-hud .drone-hp { color: #ff6b6b; letter-spacing: 2px; }
+#drone-hud .drone-hint { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); padding: 5px 14px; border-radius: 999px; background: var(--dr-bg); color: var(--dr-ink); font: 600 13px/1.2 system-ui, sans-serif; white-space: nowrap; }
+#drone-hud.hit { animation: drone-hit 0.45s ease-out; }
+@keyframes drone-hit { 0% { background: rgba(255, 60, 60, 0.35); } 100% { background: transparent; } }
+/* Phones: the bar sits under the top HUD row and the hint above the thumbs. */
+#drone-hud.paused { display: none; }
+/* (sideways: just above the health bar, which matters while you fly) */
+body.touch-play-on #drone-hud .drone-bar { top: auto; bottom: 62px; font-size: 12px; gap: 8px; }
+body.touch-play-on #drone-hud .drone-title { display: none; }
+@media (orientation: portrait) {
+  body.touch-play-on #drone-hud .drone-bar { top: 112px; bottom: auto; }
+}
+body.touch-play-on #drone-hud .drone-hint { display: none; }
+/* Flying, E does nothing: no "Press E to..." prompt. */
+body.play-drone #play-npc-prompt, body.play-drone #build-play-ammo { display: none !important; }
+body.hud-hidden #drone-hud .drone-bar, body.hud-hidden #drone-hud .drone-hint { display: none; }
+
+/* Keep the rest of the screen clear for thumbs while playing on a phone. */
+body.touch-play-on #build-hotbar,
+body.touch-play-on #chat-panel,
+body.touch-play-on #build-tool-hint { display: none !important; }
+body.touch-play-on #build-play-health { bottom: 20px; width: 200px; }
+/* Portrait phones (2026-10-27): the buttons span almost the whole bottom
+   edge, so crouch/jump/fire covered the bar - lift it above them. */
+@media (orientation: portrait) {
+  body.touch-play-on #build-play-health { bottom: 132px; left: max(16px, env(safe-area-inset-left)); transform: none; width: min(180px, 46vw); }
+}
+body.touch-play-on #build-play-ammo { bottom: auto; top: 112px; right: max(20px, env(safe-area-inset-right)); font-size: 26px; }
+body.touch-play-on #build-try-map { top: 8px; right: max(12px, env(safe-area-inset-right)); width: 96px; height: 96px; pointer-events: auto; }
+/* Tapping it grows it like M (BuildTryMode); the bigger sizes really are
+   bigger on a phone, and the middle one fills most of the screen. */
+body.touch-play-on #build-try-map[data-size='big'] { top: 64px; width: min(200px, 52vmin); height: min(200px, 52vmin); }
+body.touch-play-on #build-try-map[data-size='center'] { top: 0; right: 0; width: 92vmin; height: 92vmin; }
+/* The fps readout moves to a small line at the bottom-left corner. */
+body.touch-play-on #fps-counter { top: auto !important; bottom: 4px !important; left: 8px !important; right: auto !important; transform: none !important; max-width: 42vw; font-size: 10px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* max-width too (2026-12-01): the desktop rule's room for the corner map
+   (100vw - 424px) squeezed it to 225px on a 375px phone, so a party
+   mode's how-to-play line became a 468px-tall column over its card. The
+   phone's map is a small square in the corner, above this line. */
+body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 88vw; max-width: 92vw; }
+body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8px; }
+
+
+/* Hit marker (BuildSurvival._hitFeedback, 2026-10-31): an X round the
+   crosshair for a moment when a shot lands - white for a hit, gold for a
+   headshot, red and bigger for a kill. Same in every theme and biome
+   (part of the 3D view). Hidden between hits. */
+#play-hitmark {
+  position: fixed; left: 50%; top: 50%; z-index: 19;
+  width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  pointer-events: none; opacity: 0; --hm: #fff;
+}
+#play-hitmark::before,
+#play-hitmark::after {
+  content: ''; position: absolute; left: 50%; top: 50%; width: 100%; height: 3px;
+  background: linear-gradient(90deg, var(--hm) 0 32%, transparent 32% 68%, var(--hm) 68%);
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 0 1px #000);
+}
+#play-hitmark::before { transform: translate(-50%, -50%) rotate(45deg); }
+#play-hitmark::after { transform: translate(-50%, -50%) rotate(-45deg); }
+#play-hitmark.hit { animation: play-hitmark 0.22s ease-out; }
+#play-hitmark.head { --hm: #ffd23f; animation: play-hitmark 0.3s ease-out; }
+#play-hitmark.kill { --hm: #ff3b30; animation: play-hitmark-kill 0.42s ease-out; }
+@keyframes play-hitmark { 0% { opacity: 1; transform: scale(0.7); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes play-hitmark-kill { 0% { opacity: 1; transform: scale(0.8); } 30% { opacity: 1; transform: scale(1.35); } 100% { opacity: 0; transform: scale(1.5); } }
+body.scope-on #play-hitmark { width: 44px; height: 44px; margin: -22px 0 0 -22px; }
+
+/* Deathmatch grappling hook (DeathmatchHook.js): a small icon down-right of
+   the crosshair; a ring fills round it while it cools down (--p), and it
+   lights up gold while you're on the rope. Part of the 3D view like the hit
+   marker, so the same in every theme and biome. Phones have the button. */
+#dm-hook-ring {
+  position: fixed; left: 50%; top: 50%; z-index: 19; display: none;
+  width: 22px; height: 22px; margin: 16px 0 0 16px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(rgba(255, 255, 255, 0.85) calc(var(--p, 1) * 360deg), rgba(255, 255, 255, 0.15) 0);
+  -webkit-mask: radial-gradient(circle, transparent 8px, #000 8.5px); mask: radial-gradient(circle, transparent 8px, #000 8.5px);
+  opacity: 0.55; filter: drop-shadow(0 0 1px #000);
+}
+#dm-hook-ring.ready { opacity: 0.9; }
+#dm-hook-ring.on { opacity: 1; background: #ffcf5c; }
+body.touch-play-on #dm-hook-ring { display: none !important; }
+
+/* Settings > Controls > Left-Handed Layout (2026-11-11, BuildTouch adds
+   body.tp-lefty): the thumb buttons mirror to the left, Emote and (upright)
+   the health bar to the right; the stick side swaps in BuildTouch. */
+body.tp-lefty #touch-play .tp-fire { right: auto; left: max(24px, env(safe-area-inset-left)); }
+body.tp-lefty #touch-play .tp-jump { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 104px); }
+body.tp-lefty #touch-play .tp-crouch { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 186px); }
+body.tp-lefty #touch-play .tp-reload { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+body.tp-lefty #touch-play .tp-use { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 90px); }
+body.tp-lefty #touch-play .tp-scope { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 96px); }
+body.tp-lefty #touch-play .tp-hook { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+body.tp-lefty #touch-play .tp-ping { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-hook { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+  body.tp-lefty #touch-play .tp-ping { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+body.tp-lefty #touch-play .tp-emote { left: auto; right: max(16px, env(safe-area-inset-right)); }
+body.tp-lefty #touch-play .tp-pingwheel { left: auto; right: max(16px, env(safe-area-inset-right)); }
+@media (orientation: portrait) {
+  body.tp-lefty.touch-play-on #build-play-health { left: auto; right: max(16px, env(safe-area-inset-right)); }
+}
+
+/* Settings > Controls > Hold to Interact: a ring that fills round the
+   crosshair while Use is held (ControlSettings.js sets --p). Part of the
+   3D view, so the same in every theme, like the crosshair. */
+#use-hold-ring {
+  position: fixed; left: 50%; top: 50%; z-index: 19; display: none;
+  width: 40px; height: 40px; margin: -20px 0 0 -20px; border-radius: 50%; pointer-events: none;
+  background: conic-gradient(#ffcf5c var(--p, 0%), rgba(255, 255, 255, 0.18) 0);
+  -webkit-mask: radial-gradient(circle, transparent 15px, #000 16px);
+  mask: radial-gradient(circle, transparent 15px, #000 16px);
+  filter: drop-shadow(0 0 2px rgba(0, 0, 0, 0.7));
+}
+
+/* ---------- Settings > Controls > HUD (ideas 25-38, HudSettings.js) ---------- */
+/* HUD Size: every HUD piece grows/shrinks from its own corner (the
+   `scale` property, so their own transforms - centring - still work). */
+body.build-mode-on :is(#build-play-wave, #top-bar) { scale: var(--hud-scale, 1); transform-origin: top left; }
+body.build-mode-on :is(#build-play-health, #build-hotbar, #play-pills) { scale: var(--hud-scale, 1); transform-origin: bottom center; }
+body.build-mode-on #build-play-ammo { scale: var(--hud-scale, 1); transform-origin: bottom right; }
+body.touch-play-on #build-play-ammo { transform-origin: top right; }
+body.build-mode-on #left-hud-stack { scale: var(--hud-scale, 1); transform-origin: bottom left; }
+body.build-mode-on #build-try-map:not(.interactive):not([data-size='center']) { scale: var(--hud-scale, 1); transform-origin: top right; }
+body.build-mode-on :is(#play-hud-info, #play-kill-feed) { scale: var(--hud-scale, 1); transform-origin: top right; }
+body.build-mode-on #play-compass { scale: var(--hud-scale, 1); transform-origin: top center; }
+/* Small minimap (Minimap Size: Small). */
+html.minimap-small #build-try-map[data-size='normal'] { width: 124px; height: 124px; }
+
+/* Hide HUD (F1): only what's needed to play stays - the middle messages,
+   the hurt flash, menus and phone buttons. visibility, not display, so
+   nothing re-measures itself while hidden. */
+body.hud-hidden :is(#build-play-wave, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar, #left-hud-stack, #top-bar,
+  #build-try-crosshair, #play-pills, #play-hitmark, #fps-counter, #play-hud-info, #play-kill-feed, #play-compass, #play-npc-prompt),
+body.hud-hidden #build-try-map:not(.interactive) { visibility: hidden !important; }
+
+/* Hit Marker off: no X at the crosshair, no crosshair pulse (the hit sound stays). */
+html.no-hitmarker #play-hitmark { display: none !important; }
+html.no-hitmarker #build-try-crosshair.hit,
+html.no-hitmarker #build-try-crosshair.hit::before,
+html.no-hitmarker #build-try-crosshair.hit::after { animation: none; }
+
+/* Low-Ammo Warning: red, gently pulsing, with "Low ammo" under it. */
+#build-play-ammo.low-ammo { color: #ff5a4a; animation: hud-low-ammo 0.9s ease-in-out infinite alternate; }
+#build-play-ammo.low-ammo::after { content: attr(data-low); display: block; text-align: right; font-size: 16px; letter-spacing: 1px; }
+@keyframes hud-low-ammo { to { opacity: 0.6; } }
+body.reduce-flashing #build-play-ammo.low-ammo { animation: none; }
+
+/* Health Display: bar only, or a big number only. */
+html[data-health-display='bar'] #build-play-health-text { display: none; }
+html[data-health-display='number'] #build-play-health { width: auto; min-width: 80px; height: auto; background: none; border: none; overflow: visible; }
+html[data-health-display='number'] #build-play-health-fill { display: none; }
+html[data-health-display='number'] #build-play-health-text { position: static; display: block; font-size: 30px; line-height: 1; }
+
+/* Chat Opacity and Chat Fade. */
+#chat-panel :is(#chat-messages, #chat-channel-tabs) { opacity: var(--chat-opacity, 1); transition: opacity 0.8s; }
+#chat-panel.chat-faded :is(#chat-messages, #chat-channel-tabs) { opacity: 0; }
+
+/* Clock / coordinates / ping box and the kill feed: a column under the
+   corner map (HudSettings.place sets `top`). */
+#play-hud-info, #play-kill-feed {
+  position: fixed; right: 16px; z-index: 18; pointer-events: none;
+  font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.6px; color: #fff;
+}
+#play-hud-info {
+  padding: 4px 10px; font-size: 16px; line-height: 1.25; white-space: pre; text-align: right;
+  background: rgba(8, 8, 7, 0.72); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 6px;
+}
+#play-kill-feed { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.kill-feed-line {
+  padding: 2px 10px; font-size: 15px; white-space: nowrap;
+  background: rgba(8, 8, 7, 0.68); border-radius: 999px; text-shadow: 0 1px 2px #000;
+  transition: opacity 0.6s;
+}
+.kill-feed-line.mine { box-shadow: inset 3px 0 0 #e8483a; }
+.kill-feed-line.fading { opacity: 0; }
+
+/* Compass bar: top middle. */
+#play-compass {
+  /* z-index under #build-play-hud (16), so a big middle message shows over it. */
+  position: fixed; top: 8px; left: 50%; translate: -50% 0; z-index: 15; pointer-events: none;
+  width: min(300px, 70vw); height: 26px; overflow: hidden;
+  font-family: 'Bebas Neue', sans-serif; color: #fff;
+  background: rgba(8, 8, 7, 0.72); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 6px;
+}
+.compass-strip { position: absolute; inset: 0; }
+.compass-dir, .compass-tick { position: absolute; top: 0; }
+.compass-dir { translate: -50% 0; font-size: 15px; line-height: 26px; opacity: 0.8; }
+.compass-dir.main { font-size: 19px; opacity: 1; }
+.compass-tick { top: 9px; width: 1px; height: 8px; background: currentColor; opacity: 0.5; }
+.compass-mark { position: absolute; left: 50%; bottom: 0; translate: -50% 0; border: 5px solid transparent; border-bottom-color: #ffde5c; }
+
+/* Minimap that turns with you: a round map, north marked on its edge. */
+#build-try-map.map-turning { border-radius: 50%; }
+#build-try-map.map-turning canvas { border-radius: 50%; clip-path: circle(50%); }
+#map-north {
+  position: absolute; translate: -50% -50%; z-index: 1; pointer-events: none;
+  min-width: 18px; padding: 0 3px; text-align: center;
+  font: 700 12px/18px system-ui, sans-serif; color: #fff; background: #c0392b; border-radius: 999px;
+}
+
+/* Hidden with the pause menu, like the health bar. */
+html.menu-panel-open :is(#play-hud-info, #play-kill-feed, #play-compass) { display: none !important; }
+/* Market sale (Console): the old price struck through before the new one. */
+.inv-skin-card-price .market-card-was { opacity: 0.6; font-weight: 400; margin-right: 2px; }
+.inv-skin-card.on-sale .inv-skin-card-price { box-shadow: 0 0 0 1px #6fdc8c inset; }
+
+/* Couch Co-op (CouchCoop.js, 2026-11-14): the screen split down the
+   middle. Player 1's HUD keeps to the left half, Player 2's (#couch-p2)
+   is the right half, with a dark line between them. */
+body.couch-split #build-play-hud { right: 50%; }
+body.couch-split #build-try-crosshair { left: 25%; }
+body.couch-split #play-pause-invite-btn { display: none; }
+/* Player 1's other bits move into the left half too (sizes unchanged
+   except the hotbar, a little smaller so it fits). */
+body.couch-split #build-hotbar { left: 25%; transform: translateX(-50%) scale(0.8); transform-origin: bottom center; }
+body.couch-split #build-try-map { top: 50px; right: calc(50% + 12px); }
+body.couch-split #build-play-msg { max-width: 46vw; white-space: normal; }
+body.couch-split #play-pills,
+body.couch-split #play-first-hint,
+body.couch-split #lore-toast { left: 25%; max-width: 46vw; white-space: normal; }
+#couch-hud { position: fixed; inset: 0; z-index: 16; pointer-events: none; font-family: 'Bebas Neue', sans-serif; color: #fff; }
+#couch-p2 { position: absolute; top: 0; bottom: 0; left: 50%; right: 0; border-left: 3px solid rgba(0, 0, 0, 0.8); }
+.couch-msg {
+  position: absolute; top: 38%; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 90%; text-align: center; white-space: pre-line;
+  font-size: 30px; letter-spacing: 1px; text-shadow: 0 2px 8px #000, 0 0 3px #000;
+}
+#couch-p1-msg { left: 25%; max-width: 45vw; }
+html.caption-background .couch-msg:not(:empty) { background: rgba(0, 0, 0, 0.6); padding: 4px 16px; border-radius: 8px; }
+#couch-p2-crosshair {
+  position: absolute; left: 50%; top: 50%;
+  width: calc(18px * var(--crosshair-size, 1)); height: calc(18px * var(--crosshair-size, 1));
+  transform: translate(-50%, -50%); transition: width 0.15s, height 0.15s;
+}
+#couch-p2-crosshair::before,
+#couch-p2-crosshair::after {
+  content: ''; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  background: var(--crosshair-color, rgba(255, 255, 255, 0.92)); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+#couch-p2-crosshair::before { width: 100%; height: 2px; }
+#couch-p2-crosshair::after { width: 2px; height: 100%; }
+#couch-p2-crosshair.aim { width: calc(10px * var(--crosshair-size, 1)); height: calc(10px * var(--crosshair-size, 1)); }
+#couch-p2-crosshair.hit::before,
+#couch-p2-crosshair.hit::after { background: #ff4a3a; }
+#couch-p2-name { position: absolute; bottom: 156px; left: 50%; transform: translateX(-50%); font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+#couch-p2-health {
+  position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
+  width: 220px; height: 18px; background: rgba(10, 10, 10, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 999px; overflow: hidden;
+}
+#couch-p2-health-fill { height: 100%; width: 100%; background: linear-gradient(90deg, #b8261c, #e8483a); transition: width 0.2s; }
+html[data-colorblind="redgreen"] #couch-p2-health-fill { background: linear-gradient(90deg, #0b5f99, #2b9be0); }
+html[data-colorblind="blueyellow"] #couch-p2-health-fill { background: linear-gradient(90deg, #a8306f, #d86aa6); }
+#couch-p2-health-text { position: absolute; inset: 0; text-align: center; font-size: 16px; line-height: 18px; text-shadow: 0 1px 2px #000; }
+#couch-p2-ammo { position: absolute; bottom: 28px; right: 24px; display: flex; flex-direction: column; align-items: flex-end; text-shadow: 0 2px 6px #000; }
+#couch-p2-weapon { font-size: 18px; letter-spacing: 1px; opacity: 0.9; }
+#couch-p2-count { font-size: 34px; }
+#couch-p2-hurt { position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 45%, rgba(200, 0, 0, 0.55)); opacity: 0; transition: opacity 0.4s; }
+#couch-p2-hurt.show { opacity: 1; transition: none; }
+body.reduce-flashing #couch-p2-hurt.show { opacity: 0.45; }
+#couch-hud:not(.joined) #couch-p2-crosshair,
+#couch-hud:not(.joined) #couch-p2-name,
+#couch-hud:not(.joined) #couch-p2-health,
+#couch-hud:not(.joined) #couch-p2-ammo,
+#couch-hud.p2-down #couch-p2-crosshair { display: none; }
+html.menu-panel-open #couch-hud { display: none; }
+/* Couch Co-op equal Player 2 (CouchGear.js, 2026-11-14): coins under the
+   top edge of their half, and their own menu (Backpack / Shop / Skin) -
+   the Shop panel's look, centred in their half, driven by the controller
+   only (so no pointer events). */
+#couch-p2-coins { position: absolute; top: 48px; left: 50%; transform: translateX(-50%); text-align: center; white-space: pre-line; font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+#couch-hud:not(.joined) #couch-p2-coins,
+#couch-hud.p2-menu #couch-p2-crosshair { display: none; }
+#couch-menu { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 56px 16px 16px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(10, 8, 5, 0.35), rgba(5, 4, 2, 0.7)); color: #f1e6c8; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#couch-menu .build-share-box { width: min(440px, 100%); max-height: 100%; }
+#couch-menu h2 { margin: 0; text-align: center; font-family: 'Bebas Neue', sans-serif; letter-spacing: 1px; }
+.couch-menu-coins { margin: 0; text-align: center; }
+.couch-menu-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.couch-menu-tabs .play-shop-tab { padding: 4px 12px; font-size: 13px; font-weight: 700; border: 1px solid rgba(232, 194, 90, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.06); }
+.couch-menu-tabs .play-shop-tab.active { color: #1a1408; background: #ffd75e; border-color: #ffd75e; }
+.couch-menu-list { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow-y: auto; }
+.couch-row { border-width: 2px; }
+.couch-row.focus { border-color: #ffd75e; box-shadow: 0 0 0 2px rgba(255, 215, 94, 0.35); }
+.couch-row.off .couch-row-btn { opacity: 0.45; }
+.couch-row-btn { flex: none; padding: 4px 12px; font-weight: 700; font-size: 13px; border: 1px solid rgba(232, 194, 90, 0.35); border-radius: 999px; background: rgba(255, 255, 255, 0.08); }
+.couch-skin-icon { flex: none; width: 32px; height: 32px; image-rendering: pixelated; }
+.couch-menu-hint { margin: 0; text-align: center; font-size: 12px; opacity: 0.75; }
+html.ui-theme-biome #couch-menu { color: var(--biome-ink); }
+html.ui-theme-biome #couch-menu .build-share-box { color: var(--biome-ink); background: var(--biome-surface); border: 2px solid var(--biome-edge); text-shadow: none; }
+html.ui-theme-biome #couch-menu h2 { color: var(--biome-accent); }
+html.ui-theme-biome #couch-menu .play-npc-row { background: rgba(var(--biome-ink-rgb), 0.06); border-color: var(--biome-line); }
+html.ui-theme-biome #couch-menu .play-npc-row.focus { border-color: var(--biome-accent); box-shadow: 0 0 0 2px rgba(var(--biome-accent-rgb), 0.35); }
+html.ui-theme-biome #couch-menu .play-npc-info { color: rgba(var(--biome-ink-rgb), 0.75); }
+html.ui-theme-biome #couch-menu .play-npc-info b { color: var(--biome-ink); }
+html.ui-theme-biome #couch-menu :is(.couch-row-btn, .play-shop-tab) { color: var(--biome-ink); background: rgba(var(--biome-ink-rgb), 0.08); border-color: var(--biome-line); }
+html.ui-theme-biome #couch-menu .play-shop-tab.active { color: rgb(var(--biome-bg-rgb)); background: var(--biome-ink); border-color: var(--biome-ink); }
+/* Equal Player 2's hotbar, dig bar and fuel (CouchGear / CouchHands,
+   Batch 4c-2b): the same look as Player 1's hotbar (#build-hotbar, scaled
+   like it is in split screen), along the bottom of their half. The gun
+   name and ammo move up out of its way. */
+#couch-p2-hotbar { position: absolute; bottom: 24px; left: 50%; transform: translateX(-50%); display: flex; gap: 5px; padding: 5px; }
+.couch-hot-slot { position: relative; width: 37px; height: 37px; box-sizing: border-box; border-radius: 4px; border: 2px solid transparent; image-rendering: pixelated; }
+.couch-hot-slot img { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); object-fit: contain; image-rendering: pixelated; }
+.couch-hot-slot.selected { border-color: #000; }
+.couch-hot-slot .inv-slot-count { right: 3px; bottom: 1px; }
+html.ui-theme-biome .couch-hot-slot.selected { border-color: var(--biome-ink); }
+#couch-hud.p2-equal #couch-p2-ammo { bottom: 84px; }
+#couch-p2-dig { display: none; position: absolute; top: calc(50% + 18px); left: 50%; transform: translateX(-50%); width: 60px; height: 5px; background: rgba(0, 0, 0, 0.55); border-radius: 999px; overflow: hidden; }
+#couch-p2-dig.show { display: block; }
+#couch-p2-dig-fill { height: 100%; width: 0; background: #f1e6c8; }
+html.ui-theme-biome #couch-p2-dig-fill { background: var(--biome-accent); }
+#couch-p2-ride { position: absolute; bottom: 160px; right: 24px; font-size: 20px; letter-spacing: 1px; text-shadow: 0 1px 3px #000; }
+#couch-hud:not(.joined) #couch-p2-hotbar,
+#couch-hud:not(.joined) #couch-p2-ride,
+#couch-hud:not(.joined) #couch-p2-dig,
+#couch-hud.p2-down #couch-p2-dig { display: none; }
+/* Couch Co-op (Batch 5c): the Time Machine's white flash only on the
+   traveller's half - Player 2's inside #couch-p2, Player 1's on the left. */
+.couch-time-flash { position: absolute; inset: 0; pointer-events: none; background: #fff; opacity: 0; }
+.couch-time-flash.on { animation: time-flash 0.9s ease-out; }
+#time-flash.couch-left { right: 50%; }
+
+/* Owner powers (OwnerPowers.js): the gold crown button, the Owner menu
+   (the dark-and-gold pause look; biome-themed in the Biome theme) and the
+   big announcement everyone sees. */
+#owner-powers-btn { position: fixed; top: 50%; right: 10px; z-index: 20; width: 46px; height: 46px; padding: 9px; transform: translateY(-50%); color: #1a1408; background: #ffd23a; border: 2px solid #8a6300; border-radius: 50%; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.45); cursor: pointer; }
+#owner-powers-btn svg { display: block; width: 100%; height: 100%; }
+#owner-powers-btn:hover { filter: brightness(1.08); }
+#owner-panel { position: fixed; inset: 0; z-index: 22; display: flex; align-items: center; justify-content: center; padding: 16px; box-sizing: border-box; background: radial-gradient(ellipse at center, rgba(10, 8, 5, 0.45), rgba(5, 4, 2, 0.8)); color: #f1e6c8; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#owner-panel .owner-box { width: min(560px, 100%); max-height: 100%; overflow-y: auto; gap: 8px; }
+#owner-panel h3 { margin: 6px 0 0; font-size: 13px; letter-spacing: 1px; text-transform: uppercase; color: #e8c25a; }
+.owner-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.owner-row input, .owner-row select { margin: 0; min-width: 0; height: 34px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 999px; }
+.owner-row select option { color: #111; }
+.owner-row input[type='number'] { width: 92px; }
+.owner-row input[type='text'] { flex: 1 1 180px; }
+.owner-list { flex-shrink: 0; display: flex; flex-direction: column; gap: 6px; max-height: 190px; overflow-y: auto; }
+.owner-player { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; padding: 6px 8px; background: rgba(255, 255, 255, 0.05); border-radius: 8px; }
+.owner-player span { display: flex; flex-wrap: wrap; gap: 6px; }
+.owner-list p, .owner-hint { margin: 0; text-align: left; font-size: 12px; opacity: 0.75; }
+.owner-bottom { justify-content: space-between; margin-top: 6px; }
+#owner-panel .owner-danger { border-color: #d0393b; color: #ffb3b3; }
+#owner-panel .owner-danger:hover { background: rgba(208, 57, 59, 0.25); border-color: #ff5a5c; }
+#owner-announcement { position: fixed; top: 18%; left: 50%; z-index: 23; display: flex; flex-direction: column; align-items: center; gap: 4px; width: min(720px, calc(100% - 32px)); padding: 14px 20px; box-sizing: border-box; transform: translateX(-50%); text-align: center; color: #fff; background: rgba(12, 10, 6, 0.82); border: 2px solid #ffd23a; border-radius: 12px; pointer-events: none; }
+#owner-announcement[hidden] { display: none; }
+#owner-announcement small { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: #ffd23a; }
+#owner-announcement b { font-size: clamp(20px, 4vw, 34px); line-height: 1.2; overflow-wrap: anywhere; }
+html.ui-theme-biome #owner-panel { color: var(--biome-ink); }
+html.ui-theme-biome #owner-panel .build-share-box { color: var(--biome-ink); background: var(--biome-surface); border: 2px solid var(--biome-edge); }
+html.ui-theme-biome #owner-panel .build-share-box button, html.ui-theme-biome .owner-row :is(input, select) { color: var(--biome-ink); border-color: var(--biome-edge); }
+html.ui-theme-biome #owner-panel :is(h2, h3) { color: var(--biome-ink); }
+html.ui-theme-biome #owner-announcement { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #owner-announcement small { color: var(--biome-ink); }
+@media (max-width: 600px) {
+  #owner-powers-btn { top: 38%; width: 40px; height: 40px; padding: 7px; }
+  #owner-panel .owner-box { padding: 14px; }
+}
+#owner-panel .owner-row :is(input, select) { width: auto; flex: 0 1 auto; }
+#owner-panel .owner-row input[type='number'] { width: 92px; }
+#owner-panel .owner-row input[type='text'] { flex: 1 1 180px; }
+#owner-panel .owner-row input::placeholder { color: inherit; opacity: 0.6; }
+html.ui-theme-biome #owner-panel p { color: var(--biome-ink); }
+/* Server laws: one picker per row (ServerLaws.js). */
+.owner-laws { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px 12px; }
+.owner-laws label { display: flex; align-items: center; gap: 6px; min-height: 34px; font-size: 13px; }
+.owner-laws select, .owner-laws input[type='number'] { margin: 0 0 0 auto; width: auto; min-width: 0; max-width: 130px; height: 34px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 999px; }
+.owner-laws input[type='number'] { width: 84px; margin-left: 0; }
+.owner-laws [hidden] { display: none; }
+.owner-laws select option { color: #111; }
+.owner-laws input[type='checkbox'] { width: 18px; height: 18px; margin: 0; accent-color: #e8c25a; }
+.owner-laws input[type='text'] { margin: 0 0 0 auto; width: auto; min-width: 0; flex: 0 1 150px; height: 34px; box-sizing: border-box; padding: 0 12px; font-size: 13px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.4); border-radius: 999px; }
+.owner-city-sides { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+.owner-check { display: inline-flex; align-items: center; gap: 6px; min-height: 34px; font-size: 13px; }
+.owner-row .owner-check input { width: 18px; height: 18px; margin: 0; padding: 0; accent-color: #e8c25a; }
+.owner-row [hidden] { display: none; }
+html.ui-theme-biome .owner-laws :is(select, input) { color: var(--biome-ink); border-color: var(--biome-edge); }
+/* The God Hand's dot and bar (GodHand.js): keys on a computer, buttons on a phone. */
+#god-hand, .owner-aim { position: fixed; inset: 0; z-index: 21; pointer-events: none; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+#god-hand[hidden], .owner-aim[hidden] { display: none; }
+#god-hand-dot, .owner-aim-dot { position: absolute; top: 50%; left: 50%; width: 22px; height: 22px; box-sizing: border-box; transform: translate(-50%, -50%); border: 3px solid #ffd23a; border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#god-hand-bar, .owner-aim-bar { position: absolute; left: 50%; bottom: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; width: max-content; max-width: calc(100% - 24px); box-sizing: border-box; padding: 8px 14px; transform: translateX(-50%); color: #f1e6c8; text-align: center; background: rgba(12, 10, 6, 0.82); border: 2px solid #ffd23a; border-radius: 12px; pointer-events: auto; }
+#god-hand-what, #city-builder-what { font-size: 15px; overflow-wrap: anywhere; }
+.god-hand-keys { font-size: 12px; opacity: 0.85; }
+.god-hand-btns { display: none; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.god-hand-btns button { min-width: 44px; min-height: 44px; padding: 0 14px; font-size: 14px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.6); border-radius: 999px; }
+.god-hand-btns button:disabled { opacity: 0.4; }
+body.touch-play-on .god-hand-btns { display: flex; }
+body.touch-play-on .god-hand-keys { display: none; }
+/* Phones: under the top info and the map when upright, at the very top on its side. */
+body.touch-play-on :is(#god-hand-bar, .owner-aim-bar) { top: 204px; bottom: auto; padding: 6px 8px; }
+body.touch-play-on .owner-aim-bar .god-hand-btns { gap: 4px; }
+body.touch-play-on .owner-aim-bar button { padding: 0 9px; font-size: 13px; }
+@media (orientation: landscape) { body.touch-play-on :is(#god-hand-bar, .owner-aim-bar) { top: 8px; padding: 6px 12px; } }
+html.ui-theme-biome :is(#god-hand-bar, .owner-aim-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome .god-hand-btns button { border-color: var(--biome-edge); }
+html.ui-theme-biome #owner-panel .build-share-box button.owner-danger { border-color: #d0393b; color: #b3191c; }
+
+/* The spin ring's bar (SpinRing.js, 2026-11-15): its own 3 slots, just right
+   of the hotbar, the same slot look as the hotbar (so every theme styles it
+   alike); a dark wash drains down while an item grows back. No guns in
+   these games, so no ammo readout. */
+#play-ring-bar {
+  position: fixed; bottom: 24px; left: 50%; z-index: 15;
+  display: none; gap: 6px; padding: 6px;
+  transform: translateX(calc(263px * var(--hud-scale, 1) + 18px));
+}
+#play-ring-bar .ring-slot { cursor: pointer; overflow: hidden; border-color: rgba(255, 255, 255, 0.45); border-radius: 50%; }
+#play-ring-bar .ring-slot svg { position: absolute; inset: 5px; width: calc(100% - 10px); height: calc(100% - 10px); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); }
+#play-ring-bar .ring-cd { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(0, 0, 0, 0.55); pointer-events: none; }
+body.play-ring-on #build-play-ammo { display: none; }
+html.menu-panel-open #play-ring-bar { display: none !important; }
+/* Phones: the hotbar is hidden, so the ring bar sits where the ammo was
+   (under the minimap, clear of the thumbs). */
+body.touch-play-on #play-ring-bar { bottom: auto; top: 112px; left: auto; right: max(16px, env(safe-area-inset-right)); transform: none; gap: 4px; padding: 0; }
+body.touch-play-on #play-ring-bar .ring-slot { width: 38px; height: 38px; }
+/* Upright phones: the wave line and the top button row fill the width, so
+   the bar stands as a column down the right edge under the minimap. */
+@media (orientation: portrait) {
+  body.touch-play-on #play-ring-bar { flex-direction: column; }
+}
+#touch-play .tp-btn.tp-ring.tp-fire { border-color: rgba(255, 170, 80, 0.8); }
+#touch-play .tp-btn.tp-ring.tp-reload { width: 64px; height: 64px; border-color: rgba(120, 190, 255, 0.8); }
+
+/* The ring editor and item bag (RingEditor.js, 2026-11-15): the Shop's
+   overlay look; ring slots on top, what the item does, then the bag grid.
+   Each item's border is its rarity colour (inline style). The game keeps
+   running behind it. */
+#play-ring-bar { pointer-events: auto; }
+/* Phones: above the touch layer (#touch-play, z 17) so a tap reaches it. */
+body.touch-play-on #play-ring-bar { z-index: 18; }
+#play-ring-bar .ring-slot-empty { border-style: dashed; opacity: 0.7; }
+/* The ring tutorial (RingTutorial.js): one tip at a time at the top, above
+   the Ring Bag so the "pick an item" step still reads while it's open. */
+/* No chat box in the Training Ground: it read as part of the lesson (2026-11-27). */
+body.training-on #chat-panel { display: none !important; }
+#play-ring-tutorial, #play-training-tip {
+  position: fixed; left: 50%; top: 86px; transform: translateX(-50%);
+  z-index: 22; pointer-events: none; display: flex; align-items: center; gap: 12px;
+  width: max-content; max-width: min(720px, calc(100vw - 32px)); box-sizing: border-box;
+  padding: 8px 10px 8px 18px; border-radius: 999px;
+  font: 20px 'Bebas Neue', sans-serif; letter-spacing: 1px; color: #fff;
+  background: rgba(10, 12, 16, 0.82); border: 2px solid rgba(255, 255, 255, 0.3);
+  transition: border-color 0.2s, background 0.2s;
+}
+#play-ring-tutorial .ring-tut-step, #play-training-tip .ring-tut-step { opacity: 0.7; font-size: 16px; }
+#play-ring-tutorial .ring-tut-step:empty, #play-training-tip .ring-tut-step:empty { display: none; }
+#play-ring-tutorial .ring-tut-text, #play-training-tip .ring-tut-text { flex: 1 1 auto; text-align: center; }
+#play-ring-tutorial .ring-tut-skip, #play-training-tip .ring-tut-skip {
+  pointer-events: auto; cursor: pointer; flex: none; min-height: 32px; padding: 2px 14px;
+  font: inherit; font-size: 16px; color: inherit; background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px;
+}
+#play-ring-tutorial .ring-tut-skip:hover, #play-training-tip .ring-tut-skip:hover { background: rgba(255, 255, 255, 0.24); }
+#play-ring-tutorial.ring-tut-ticked, #play-training-tip.ring-tut-ticked { border-color: #6fdc6f; background: rgba(30, 90, 40, 0.88); }
+/* Phones: under the wave counter, left of the minimap and ring bar. */
+body.touch-play-on #play-ring-tutorial, body.touch-play-on #play-training-tip {
+  top: 108px; left: max(16px, env(safe-area-inset-left)); right: calc(max(12px, env(safe-area-inset-right)) + 108px);
+  transform: none; width: auto; max-width: 520px; margin: 0 auto;
+  font-size: 16px; border-radius: 18px; padding: 6px 8px 6px 14px;
+}
+/* Upright phones: under the row of top buttons, left of the ring bar's column. */
+@media (orientation: portrait) {
+  body.touch-play-on #play-ring-tutorial, body.touch-play-on #play-training-tip { top: 210px; right: calc(max(12px, env(safe-area-inset-right)) + 92px); }
+}
+body.couch-split #play-ring-tutorial, body.couch-split #play-training-tip { left: 25%; max-width: 46vw; }
+body.hud-hidden #play-ring-tutorial, body.hud-hidden #play-training-tip { display: none !important; }
+#play-ring-editor {
+  position: fixed; inset: 0; z-index: 21;
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px; box-sizing: border-box;
+  background: radial-gradient(ellipse at center, rgba(10, 8, 5, 0.35), rgba(5, 4, 2, 0.7));
+  color: #f1e6c8;
+}
+#play-ring-editor .build-share-box { position: relative; width: min(480px, 100%); max-height: calc(100dvh - 32px); box-sizing: border-box; display: flex; flex-direction: column; }
+#play-ring-editor .build-share-box h2 { padding: 0 34px; margin-bottom: 4px; }
+#play-ring-editor .panel-close-btn {
+  top: 10px; right: 12px; padding: 0; min-width: 0;
+  background: none; border: none; border-radius: 0; box-shadow: none;
+  color: #e05252; font-size: 26px; font-weight: 700;
+}
+#play-ring-editor .panel-close-btn:hover { color: #ff6b6b; background: none; }
+.ring-ed-hint { margin: 0 0 10px; font-size: 13px; opacity: 0.8; text-align: center; }
+.ring-ed-slots { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.ring-ed-slot, .ring-ed-item {
+  position: relative; flex: none; padding: 0; min-width: 0;
+  background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.35); box-shadow: none; cursor: pointer;
+}
+.ring-ed-slot { width: 58px; height: 58px; border-radius: 50%; }
+.ring-ed-slot:not([style*="border-color"]) { border-style: dashed; }
+.ring-ed-slot.picked { outline: 3px solid #ffd75e; outline-offset: 3px; }
+.ring-ed-slot svg, .ring-ed-item svg { position: absolute; inset: 7px; width: calc(100% - 14px); height: calc(100% - 14px); filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6)); pointer-events: none; }
+.ring-ed-out { padding: 6px 14px; min-width: 0; font: inherit; font-size: 13px; font-weight: 700; border-radius: 999px; }
+.ring-ed-out:disabled { opacity: 0.45; cursor: default; }
+.ring-ed-info {
+  display: flex; flex-direction: column; gap: 3px; margin: 12px 0 6px; padding: 8px 12px; min-height: 64px; box-sizing: border-box;
+  background: rgba(0, 0, 0, 0.35); border-radius: 8px; font-size: 13px; color: rgba(241, 230, 200, 0.85);
+}
+.ring-ed-info b { font-size: 16px; color: #fff; }
+.ring-ed-rarity { font-weight: 700; }
+.ring-ed-nums { opacity: 0.85; }
+.ring-ed-bag-title { margin: 6px 0; font-size: 15px; }
+.ring-ed-bag { display: grid; grid-template-columns: repeat(auto-fill, minmax(54px, 1fr)); gap: 8px; overflow-y: auto; min-height: 120px; max-height: 40dvh; padding: 2px; }
+.ring-ed-item { width: 100%; aspect-ratio: 1; border-radius: 10px; }
+.ring-ed-item.shown { outline: 2px solid #fff; outline-offset: 2px; }
+.ring-ed-item.in-ring::after { content: ''; position: absolute; top: 4px; left: 4px; width: 8px; height: 8px; border-radius: 50%; background: #ffd75e; }
+.ring-ed-count { position: absolute; right: 4px; bottom: 2px; font-size: 11px; font-weight: 700; color: #fff; text-shadow: 0 1px 2px #000; pointer-events: none; }
+@media (orientation: portrait) {
+  .ring-ed-slot { width: 52px; height: 52px; }
+  .ring-ed-bag { max-height: 36dvh; }
+}
+
+/* Spin ring Batch 3 (2026-11-15): up to 10 ring slots. Over 5, the bar
+   wraps into rows of 5 with smaller slots (desktop, sideways phones), so
+   it never runs off the
+   screen or over the thumbs. Upright phones keep one column (the top
+   button row is right beside it) with smaller slots - it still ends well
+   above the attack buttons. */
+#play-ring-bar.ring-many { flex-wrap: wrap; width: 260px; box-sizing: border-box; }
+#play-ring-bar.ring-many .ring-slot { width: 40px; height: 40px; }
+body.touch-play-on #play-ring-bar.ring-many { width: 206px; }
+body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 34px; height: 34px; }
+@media (orientation: portrait) {
+  body.touch-play-on #play-ring-bar.ring-many { flex-direction: column; flex-wrap: nowrap; width: auto; gap: 3px; }
+  body.touch-play-on #play-ring-bar.ring-many .ring-slot { width: 30px; height: 30px; }
+}
+/* The Ring Bag's Merge row and Shop button. */
+.ring-ed-merge { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; min-height: 34px; margin: 0 0 6px; }
+.ring-ed-merge button, .ring-ed-shop { padding: 6px 14px; min-width: 0; font: inherit; font-size: 13px; font-weight: 700; border-radius: 999px; }
+.ring-ed-merge-note { font-size: 12px; opacity: 0.75; text-align: center; }
+.ring-ed-shop { align-self: center; margin-top: 10px; }
+/* 2026-12-15: the Ring Bag keeps one size on both pages (ring + Salvage
+   Bench); each page scrolls inside it. Ring Item Sets glow gold. */
+#play-ring-editor .build-share-box { height: min(720px, calc(100dvh - 32px)); }
+.ring-ed-page { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+.ring-ed-page[hidden] { display: none; }
+.ring-ed-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ring-ed-sets { margin: 8px 0 0; font-size: 12px; text-align: center; opacity: 0.75; }
+.ring-ed-sets.on { opacity: 1; color: #ffd75e; font-weight: 700; }
+.ring-ed-set-line { font-size: 12px; opacity: 0.7; }
+.ring-ed-set-line.on { opacity: 1; color: #ffd75e; }
+#play-ring-bar .ring-slot.ring-set { box-shadow: 0 0 0 2px #ffd75e, 0 0 8px rgba(255, 215, 94, 0.7); }
+.ring-bench-parts { margin: 0 0 6px; text-align: center; font-size: 15px; font-weight: 700; color: #ffd75e; }
+.ring-bench-break-title, .ring-bench-build-title { margin: 6px 0; font-size: 15px; }
+.ring-bench-extras { min-height: 62px; max-height: 24dvh; flex: none; }
+.ring-bench-ids { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; margin-bottom: 8px; }
+.ring-bench-ids .ring-ed-item { border-radius: 8px; }
+.ring-bench-rarities { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 8px; }
+.ring-bench-rarity { padding: 5px 12px; min-width: 0; font: inherit; font-size: 12px; font-weight: 700; border-radius: 999px; border: 2px solid; }
+.ring-bench-rarity.picked { outline: 2px solid #fff; outline-offset: 2px; }
+.ring-bench-build button:disabled { opacity: 0.45; cursor: default; }
+@media (max-width: 420px) { .ring-bench-ids { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+/* The Shop's Ring tab: item picker, amount picker, one row per rarity. */
+.ring-shop-note, .ring-shop-about { margin: 0; font-size: 13px; text-align: center; opacity: 0.85; }
+.ring-shop-got { color: #ffd75e; font-weight: 700; }
+.ring-shop-items { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 5px; }
+/* Narrow phones: 5 + 4. */
+@media (max-width: 420px) { .ring-shop-items { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+.ring-shop-item {
+  position: relative; aspect-ratio: 1; padding: 0; min-width: 0;
+  background: rgba(0, 0, 0, 0.45); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 10px; box-shadow: none; cursor: pointer;
+}
+.ring-shop-item svg { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); pointer-events: none; }
+.ring-shop-item.picked { border-color: #ffd75e; outline: 2px solid #ffd75e; outline-offset: 1px; }
+.ring-shop-qty { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; font-size: 13px; }
+.ring-shop-qty .play-shop-tab { padding: 4px 12px; min-width: 0; font: inherit; font-size: 13px; font-weight: 700; color: inherit; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(232, 194, 90, 0.35); border-radius: 999px; box-shadow: none; cursor: pointer; }
+.ring-shop-qty .play-shop-tab.active { color: #1a1408; background: #ffd75e; border-color: #ffd75e; }
+.ring-shop-qty input { width: 64px; padding: 4px 10px; font: inherit; font-size: 13px; border-radius: 999px; border: 1px solid rgba(232, 194, 90, 0.5); background: rgba(0, 0, 0, 0.4); color: inherit; }
+.ring-shop-row b span { font-weight: 700; }
+html.ui-theme-old .ring-shop-qty .play-shop-tab { background: rgba(107, 63, 23, 0.1); border-color: rgba(107, 63, 23, 0.45); }
+html.ui-theme-old .ring-shop-qty .play-shop-tab.active { color: #f6e7c4; background: #6b3f17; border-color: #6b3f17; }
+
+/* Nemesis Zombie (NemesisZombie._pointAt): a red arrow at the screen edge
+   pointing to it while it's off-screen. Moved by transform each frame. */
+#nemesis-arrow { position: absolute; left: 0; top: 0; width: 46px; height: 46px; display: none; pointer-events: none; }
+#nemesis-arrow .nemesis-arrow-head { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ff3b3b; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
+#nemesis-arrow .nemesis-arrow-skull { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; color: #fff; text-shadow: 0 0 3px #000; }
+/* Zombie Thief (ZombieThief.js): a gold arrow to the thief carrying your item. */
+#thief-arrow { position: absolute; left: 0; top: 0; width: 46px; height: 46px; display: none; pointer-events: none; }
+#thief-arrow .thief-arrow-head { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ffd23f; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
+#thief-arrow .thief-arrow-bag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; text-shadow: 0 0 3px #000; }
+
