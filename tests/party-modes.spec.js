@@ -5585,6 +5585,8 @@ test('Pie Fight', async ({ page }) => {
     P.pies = []
     pm.stunned.clear()
     pm.score[me] = 0
+    // (The other bots have wandered: out of the pie's way.)
+    for (const b of pm.bots.values()) b.z = h.z + 10.5
     bot.x = h.x + 3.5
     bot.z = h.z - 10.5
     bot.y = Y + 1
