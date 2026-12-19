@@ -7,5 +7,5 @@ export default {
   rerollSure: "Sure?",
   rerollDone: "New bonus! {gun}: {line}",
   wildPill: "Wild Zone {n}: tougher zombies, better loot",
-  wildEnter: "Wild Zone {n}! The zombies are tougher here, but they drop more.",
+  wildEnter: "Wild Zone {n}!",
 }

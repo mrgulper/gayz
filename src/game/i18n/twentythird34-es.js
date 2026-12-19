@@ -7,5 +7,5 @@ export default {
   rerollSure: "¿Seguro?",
   rerollDone: "¡Nuevo bonus! {gun}: {line}",
   wildPill: "Zona salvaje {n}: zombis más duros, mejor botín",
-  wildEnter: "¡Zona salvaje {n}! Aquí los zombis son más duros, pero sueltan más botín.",
+  wildEnter: "¡Zona salvaje {n}!",
 }

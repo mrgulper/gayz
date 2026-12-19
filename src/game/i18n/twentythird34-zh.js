@@ -7,5 +7,5 @@ export default {
   rerollSure: "确定？",
   rerollDone: "新属性！{gun}：{line}",
   wildPill: "荒野区 {n}：僵尸更强，战利品更好",
-  wildEnter: "荒野区 {n}！这里的僵尸更强，但掉落更多。",
+  wildEnter: "荒野区 {n}！",
 }
