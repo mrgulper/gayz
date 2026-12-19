@@ -1547,6 +1547,9 @@ test('homepage unlock ladder: a new player\'s Day 1 streak message waits for the
       localStorage.setItem('gayz-home-ladder', 'on')
     }
   })
+  // The last evening of the week: the "weekly challenge ends soon" message
+  // has to wait for the first game too.
+  await page.clock.setFixedTime(new Date(2026, 11, 18, 21, 0))
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game

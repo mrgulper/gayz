@@ -433,6 +433,9 @@ test('God Hand and Server Laws in a real solo game', async ({ browser }) => {
     const s = window.__game.buildMode.survival
     document.querySelector('#play-weapon-pick button[data-weapon], #play-weapon-pick .play-weapon-card')?.click()
     s._picking = false
+    // No wave zombies: one climbing onto the stage bit the player on slow
+    // machines, which looked like the God Hand hurting them.
+    s._spawnTimer = Infinity
     // A safe, flat stage high up: a floor, and a car like the city's.
     const p = s.bm.tryMode.pos
     const X = Math.floor(p.x)

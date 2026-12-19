@@ -2734,6 +2734,9 @@ export class Game {
   // precision just for this one toast.
   _checkWeeklyResetImminent() {
     if (!this.weeklyDef) return
+    // Not before a brand-new player's first game (2026-12-18) - same as the
+    // Day 1 streak toast (ProgressUI._checkLoginStreak).
+    if (HomeUnlocks.currentTier(this) === 0) return
     if (_daysUntilWeekReset() === 1 && new Date().getHours() >= 20) {
       this._showHomepageToast(t('weeklyResetImminentToast', { title: t(this.weeklyDef.titleKey) }))
     }

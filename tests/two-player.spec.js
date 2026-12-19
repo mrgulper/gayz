@@ -200,8 +200,15 @@ test('Road Trip: a real guest rides, shoots, then drives the bus after the gas s
   // A zombie comes at the bus: the guest sees it and shoots it down.
   const zid = await a.evaluate(() => {
     const R = window.__game.buildMode.survival.party.ext
+    // Only this zombie, and it waits: on a slow machine the bus left it
+    // behind (or a bot shot it) before the guest ever saw it.
+    R.zombies.forEach((z) => R._dropMesh(z))
+    R.zombies = []
+    R._moveZombies = () => {}
+    R._botsShoot = () => {}
     R._spawnIn = 0
     R._spawn(0.01)
+    R._spawn = () => {}
     const z = R.zombies[R.zombies.length - 1]
     z.x = R.ox + 8
     z.z = R.oz + 15
@@ -223,6 +230,7 @@ test('Road Trip: a real guest rides, shoots, then drives the bus after the gas s
   await a.evaluate(() => {
     const pm = window.__game.buildMode.survival.party
     const R = pm.ext
+    for (const k of ['_moveZombies', '_botsShoot', '_spawn']) delete R[k]
     R.dist = R.nextStop() - 0.5
     R.vel = 10
     for (let i = 0; i < 20 && R.sub !== 'stop'; i++) pm.update(0.05)
