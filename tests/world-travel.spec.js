@@ -247,6 +247,16 @@ test('world travel: a friend on the server clears my fog and gets mine', async (
     window.__game.buildMode.tryMode._worldTravel(0.1)
   })
   await page.waitForFunction(() => !!window.__game.buildMode.survival.lobby, null, { timeout: 60000 })
+  // Hold the lobby's own check-ins: on a slow machine one landed right after
+  // Bo joined, and the lobby was a server before the checks below.
+  await page.evaluate(async () => {
+    const lobby = window.__game.buildMode.survival.lobby
+    const sync = lobby._sync
+    lobby._sync = async () => {}
+    window.__lobbySync = () => { lobby._sync = sync; return lobby._sync() }
+    // One already on its way finishes first.
+    while (lobby._busy) await new Promise((res) => setTimeout(res, 20))
+  })
   const serverId = Object.keys(db.root.servers || {})[0]
   const b = await joinServer(db, { serverId, nickname: 'Bo' })
   // A cell far away that only Bo has seen, and Bo standing somewhere else.
@@ -259,7 +269,7 @@ test('world travel: a friend on the server clears my fog and gets mine', async (
     const explored = window.__game.buildMode.tryMode.explored
     const before = [explored.seenAt(...seenByBo), explored.seenAt(...boAt)]
     s.lobby._lastLobbySync = 0
-    await s.lobby._sync()
+    await window.__lobbySync()
     const net = s.net || s.lobby
     net._lastLobbySync = 0
     const after = [explored.seenAt(...seenByBo), explored.seenAt(...boAt)]
