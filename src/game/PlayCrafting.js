@@ -17,6 +17,7 @@ import { loadStory, CHAPTERS } from './Campaign.js'
 import { ITEMS, itemName } from './PlayInventory.js'
 import { winterOn } from './Snowballs.js'
 import { mergeHtml } from './RolledGuns.js'
+import { rerollHtml } from './GunReroll.js'
 
 // A killed zombie (mine) drops Zombie Goo this often (BuildSurvival.damageZombie).
 export const GOO_CHANCE = 0.45
@@ -232,7 +233,7 @@ export class PlayCrafting {
       </div>`
     }).join('')
     // The Gun Bench: merge 3 rolled copies of a gun (RolledGuns.js) - only
-    // while you carry a rolled gun.
-    return `<div class="craft-list">${mergeHtml(this.inv)}${rows}</div>`
+    // while you carry a rolled gun - and swap its bonus (GunReroll.js).
+    return `<div class="craft-list">${mergeHtml(this.inv)}${rerollHtml(this.inv)}${rows}</div>`
   }
 }

@@ -39,7 +39,9 @@ export class RingLoot {
     if (Math.random() >= (this.s.rewardMult ?? 1)) return null
     let key = rollDrop(!!z.boss, z.tier || 'common')
     // A Loot Combo (LootCombo.js): now and then the better of two rolls.
-    if (this.s.combo?.twice()) {
+    // ...and so does a zombie from a Wild Zone (WildZones.js).
+    for (const again of [this.s.combo?.twice(), this.s.wild?.twice(z)]) {
+      if (!again) continue
       const other = rollDrop(!!z.boss, z.tier || 'common')
       if (rarityIndex(parseKey(other).rarity) > rarityIndex(parseKey(key).rarity)) key = other
     }
