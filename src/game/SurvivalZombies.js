@@ -25,6 +25,7 @@ import { SOAK_SLOW } from './WaterGun.js'
 import { MUTANT_COINS } from './WorldEvents.js'
 import { MONSTER_KINDS, REALM_KINDS, makeMonster } from './ZombieKinds.js'
 import { CUSTOM_CHANCE, customLook, customTagMaterial, makeCustomMonster, pickWaveDesign, traitsOf } from './ZombieMaker.js'
+import { pickedKind } from './ZombiePicker.js'
 import { NAME_COUNT, TAG_H, TAG_W, ZOMBIE_SHINES, ZOMBIE_TIERS, animateShineFx, glowShineBody, pulseShines, pulseZombieGlows, rollZombieName, rollZombieShine, rollZombieTier, shineBody, shineCoins, shineTagMaterial, zombieGlow, zombieShineFx, zombieTagMaterial } from './ZombieNames.js'
 import { t } from './i18n.js'
 import { CRAWL_SPEED, poseCrawl } from './LegShots.js'
@@ -292,9 +293,12 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
     ? SKELETON_KIND_IDS[Math.floor(Math.random() * SKELETON_KIND_IDS.length)] : null
   if (!kind && !boss && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)]
   if (realm && !boss && !(gentle && realm === 'ocean')) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
+  // A custom lobby's picked kinds instead (ZombiePicker.js).
+  const asked = boss || realm === 'heaven' || realm === 'demon' ? undefined : pickedKind(surv)
+  if (asked !== undefined) kind = asked
   // Now and then one of my homemade zombies (ZombieMaker.js) - not in a
   // realm, a first wave or as the boss. Plain rarity, no shine.
-  const design = !boss && !realm && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < CUSTOM_CHANCE ? pickWaveDesign() : null
+  const design = asked === undefined && !boss && !realm && !gentle && surv.wave >= MONSTER_FROM_WAVE && Math.random() < CUSTOM_CHANCE ? pickWaveDesign() : null
   const custom = design ? customLook(design) : null
   if (custom) kind = design.body
   // Its rarity and silly name (ZombieNames.js): rarer = tougher.
@@ -325,7 +329,8 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
 // forced: this kind (a sea zombie for a sunken ruin, a skeleton pirate).
 export function _extraZombie(surv, x, y, z, forced = undefined) {
   if (!Number.isFinite(y)) return null
-  const kind = forced !== undefined ? forced : Math.random() < MONSTER_CHANCE ? MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)] : null
+  const asked = forced === undefined ? pickedKind(surv) : undefined
+  const kind = forced !== undefined ? forced : asked !== undefined ? asked : Math.random() < MONSTER_CHANCE ? MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)] : null
   const health = zombieHealth(surv.wave, surv.cfg.escalation) * surv.cfg.zombieHealthMult * (kindOf(kind)?.hp ?? 1)
   const zb = surv._makeZombie(++surv._zid, x, y, z, health, false, kind)
   zb.extra = true

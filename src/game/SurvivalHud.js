@@ -30,6 +30,7 @@ export function _ensureHud(surv) {
     <div class="build-play-over-card">
       <h2 id="build-play-over-title"></h2>
       <p id="build-play-over-text"></p>
+      <p id="build-play-over-lives"></p>
       <p id="build-play-over-joke"></p>
       <p id="build-play-over-tip"></p>
       <p id="build-play-over-best"></p>
@@ -61,6 +62,8 @@ export function _ensureHud(surv) {
   over.querySelector('#build-play-again-btn').addEventListener('click', () => {
     // On a server: back on your feet in the same game.
     if (surv.net && !surv.net.closed) {
+      // Out of lives (LivesRule.js): watch, or the host's new round.
+      if (surv.lives?.onAgain()) return
       surv._respawn()
       try { surv.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
       return

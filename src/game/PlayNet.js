@@ -134,6 +134,12 @@ export class PlayNet {
     this.readyOf = {}
     this.goAsked = false
     this.hostId = info.host || ''
+    // Lives Rule (LivesRule.js): lives I've used this round, which round it
+    // is, is everyone out, and did I (the host) just press Play Again.
+    this.livesUsed = Math.max(0, Number(info.lu) || 0)
+    this.livesRound = Math.max(0, Number(info.lr) || 0)
+    this.livesOver = false
+    this.livesAgain = false
     this.wave = 0
     this.players = new Map()
     this.survival = null
@@ -354,6 +360,10 @@ export class PlayNet {
       if (!this.started) body.rdy = this.ready
       if (this.isHost && this.goAsked) body.go = true
     }
+    if (this.rules?.lives) {
+      body.lu = { r: this.livesRound, n: this.livesUsed }
+      if (this.isHost && this.livesAgain) body.lr = true
+    }
     const edits = this._edits.splice(0, EDITS_PER_SYNC)
     if (edits.length) body.edits = edits
     const said = this._say
@@ -471,6 +481,17 @@ export class PlayNet {
       if (res.go) this.started = true
       if (res.go || !this.isHost) this.goAsked = false
       this.readyOf = res.rdy || {}
+    }
+    if (this.rules?.lives && res.lr !== undefined) {
+      this.livesOver = !!res.lo
+      if (!res.lo || !this.isHost) this.livesAgain = false
+      const newer = res.lr > this.livesRound
+      // (Lower: the server was opened again. My lives go on.)
+      this.livesRound = res.lr
+      if (newer) {
+        this.livesUsed = 0
+        s.lives?.newRound()
+      }
     }
     this.wave = res.wave || 0
     // Other players come and go.

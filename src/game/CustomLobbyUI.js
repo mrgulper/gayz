@@ -12,7 +12,7 @@ import { _escapeHtml } from './Game.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { lobbyCode, readLobbyCode, copyText } from './ShareCodes.js'
 import { renderSavedLobbies, savedLobbyClick, savedLobbyRename } from './SavedLobbyRules.js'
-import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
+import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_LIVES_MODES, LOBBY_ZOMBIES, ZOMBIE_PRESETS, zombiePresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
 
 // A server mode -> the game mode it plays (BuildSurvival.start does the same).
 const PARTY_BY_SERVER = Object.fromEntries(Object.entries(PARTY_SERVER_MODES).map(([k, v]) => [v, k]))
@@ -29,6 +29,7 @@ export function pickText(k, v) {
   if (k === 'max') return t('lobbyPlayersN', { n: v })
   if (k === 'boss') return v ? t('lobbyBossEvery', { n: v }) : t('lobbyBossDefault')
   if (k === 'hp') return String(v)
+  if (k === 'lives') return v ? String(v) : t('livesNoLimit')
   if (k === 'cup') return v ? t('cupRounds', { n: v }) : t('cupOff')
   return `${v}x`
 }
@@ -38,6 +39,7 @@ export function ruleChip([k, v]) {
   if (k === 'ring') return t('lobbyRingChip')
   if (k === 'ff') return t('lobbyFfChip')
   if (k === 'guns') return gunChip(v)
+  if (k === 'zk') return zombieChip(v)
   if (k === 'cap') return t('lobbyCapChip')
   if (k === 'raffle') return t('lobbyRaffleChip')
   if (k === 'wait') return t('waitTitle')
@@ -62,6 +64,25 @@ function gunsHtml(guns, custom) {
   return `<label class="lobby-field"><span>${_escapeHtml(t('gunRuleLabel'))}</span><select class="nickname-input lobby-select" id="lobby-guns">${opts}</select></label>
     ${preset === 'custom' ? `<div class="lobby-guns" id="lobby-gun-list" role="group" aria-label="${_escapeHtml(t('gunRuleLabel'))}">${LOBBY_GUNS.map((id) => `<label class="lobby-gun"><input type="checkbox" class="audio-checkbox" data-gun="${id}"${on.includes(id) ? ' checked' : ''} /><span>${_escapeHtml(weaponName(id))}</span></label>`).join('')}</div>
     <p class="lobby-note">${_escapeHtml(t('gunRuleNote'))}</p>` : ''}`
+}
+
+// "Zombies: Skeletons", "Zombies: Brute, Crawler", "Zombies: 7 kinds".
+function zombieChip(zk) {
+  const preset = zombiePresetOf(zk)
+  const ids = zk.split(',')
+  const what = preset !== 'custom' ? t(`zombieRule_${preset}`) : ids.length <= 3 ? ids.map((id) => t(`book_${id}`)).join(', ') : t('zombieRuleCount', { n: ids.length })
+  return `${t('lobbyZombiesHeading')}: ${what}`
+}
+
+// Zombie Picker: the ready choices, and a tick for every kind under Custom.
+function zombiesHtml(zk, custom) {
+  const preset = custom ? 'custom' : zombiePresetOf(zk)
+  const ids = Object.keys(LOBBY_ZOMBIES)
+  const on = zk ? zk.split(',') : ids
+  const opts = [...Object.keys(ZOMBIE_PRESETS), 'custom'].map((k) => `<option value="${k}"${k === preset ? ' selected' : ''}>${_escapeHtml(k === 'custom' ? t('lobbyCustomChoice') : t(`zombieRule_${k}`))}</option>`).join('')
+  return `<label class="lobby-field"><span>${_escapeHtml(t('zombieRuleLabel'))}</span><select class="nickname-input lobby-select" id="lobby-zombies">${opts}</select></label>
+    ${preset === 'custom' ? `<div class="lobby-guns" id="lobby-zombie-list" role="group" aria-label="${_escapeHtml(t('zombieRuleLabel'))}">${ids.map((id) => `<label class="lobby-gun"><input type="checkbox" class="audio-checkbox" data-zombie="${id}"${on.includes(id) ? ' checked' : ''} /><span>${_escapeHtml(t(`book_${id}`))}</span></label>`).join('')}</div>` : ''}
+    ${preset === 'all' ? '' : `<p class="lobby-note">${_escapeHtml(t('zombieRuleNote'))}</p>`}`
 }
 
 function pickerHtml(k, value) {
@@ -142,14 +163,15 @@ export function renderLobbyForm(game) {
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-raffle"${r.raffle ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyRaffle'))}</span></label>
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-wait"${r.wait ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyWait'))}</span></label>
     ${LOBBY_CUP_MODES.includes(mode) ? `${pickerHtml('cup', r.cup)}<div class="lobby-cup-modes" id="lobby-cup-modes" data-n="${r.cup}">${cupModesHtml(r)}</div>` : ''}
-    ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
+    ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${zombiesHtml(r.zk, game._lobbyDraft?.zombiesCustom)}${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
     <h4 class="lobby-sub">${_escapeHtml(t('lobbyPlayersHeading'))}</h4>
+    ${LOBBY_LIVES_MODES.includes(mode) ? `${pickerHtml('lives', r.lives)}<p class="lobby-note">${_escapeHtml(t('livesNote'))}</p>` : ''}
     ${pickerHtml('hp', r.hp)}${pickerHtml('dmg', r.dmg)}${pickerHtml('spd', r.spd)}
     <p class="lobby-reward" id="lobby-reward">${_escapeHtml(rewardLine(r))}</p>
     <div class="share-code-box lobby-share">
       <h4 class="lobby-sub">${_escapeHtml(t('shareCodeLobbyTitle'))}</h4>
       <div class="share-code-row">
-        <input type="text" class="nickname-input share-code-input" id="lobby-code-input" maxlength="600" autocomplete="off" spellcheck="false" placeholder="${_escapeHtml(t('shareCodePaste'))}" aria-label="${_escapeHtml(t('shareCodePaste'))}" />
+        <input type="text" class="nickname-input share-code-input" id="lobby-code-input" maxlength="1200" autocomplete="off" spellcheck="false" placeholder="${_escapeHtml(t('shareCodePaste'))}" aria-label="${_escapeHtml(t('shareCodePaste'))}" />
         <button type="button" class="mini-action-btn" id="lobby-code-use">${_escapeHtml(t('shareCodeUse'))}</button>
         <button type="button" class="mini-action-btn" id="lobby-code-copy">${_escapeHtml(t('shareCodeCopy'))}</button>
       </div>
@@ -190,7 +212,12 @@ export function readLobbyForm() {
   const gunsCustom = guns?.value === 'custom'
   if (gunsCustom && ticks.length) rules.guns = ticks.filter((b) => b.checked).map((b) => b.dataset.gun).join() || 'melee'
   else if (guns && !gunsCustom) rules.guns = GUN_PRESETS[guns.value] || ''
-  return { gunsCustom, name: val('lobby-name').trim(), mode, password: val('lobby-password'), rules: cleanLobbyRules(rules) }
+  const zombies = document.getElementById('lobby-zombies')
+  const kinds = [...document.querySelectorAll('#lobby-zombie-list [data-zombie]')]
+  const zombiesCustom = zombies?.value === 'custom'
+  if (zombiesCustom && kinds.length) rules.zk = kinds.filter((b) => b.checked).map((b) => b.dataset.zombie).join() || 'zombie'
+  else if (zombies && !zombiesCustom) rules.zk = ZOMBIE_PRESETS[zombies.value] || ''
+  return { gunsCustom, zombiesCustom, name: val('lobby-name').trim(), mode, password: val('lobby-password'), rules: cleanLobbyRules(rules) }
 }
 
 // The form's own clicks and changes (ServerBrowser.bindServerBrowser calls
@@ -211,17 +238,24 @@ export function bindLobbyForm(game, create) {
       }
     }
     const was = game._lobbyDraft?.rules.guns || ''
+    const wasKinds = game._lobbyDraft?.rules.zk || ''
     game._lobbyDraft = readLobbyForm()
     drawCupModes(game)
     // Just switched to Custom: the ticks start as the choice before it.
     if (e.target.id === 'lobby-guns' && game._lobbyDraft.gunsCustom) game._lobbyDraft.rules.guns = was
+    if (e.target.id === 'lobby-zombies' && game._lobbyDraft.zombiesCustom) game._lobbyDraft.rules.zk = wasKinds
+    // The last kind can't be unticked: the plain zombie comes in.
+    if (e.target.matches('[data-zombie]')) {
+      const on = game._lobbyDraft.rules.zk.split(',')
+      for (const b of form.querySelectorAll('[data-zombie]')) b.checked = on.includes(b.dataset.zombie)
+    }
     // A weapon everyone has stays ticked (LobbyRules.cleanGuns).
     if (e.target.matches('[data-gun]')) {
       const on = game._lobbyDraft.rules.guns
       for (const b of form.querySelectorAll('[data-gun]')) b.checked = !on || on.split(',').includes(b.dataset.gun)
     }
     // A new mode, ring/guns or Gun Rules choice shows or hides some rows.
-    if (['lobby-mode', 'lobby-ring', 'lobby-guns'].includes(e.target.id)) {
+    if (['lobby-mode', 'lobby-ring', 'lobby-guns', 'lobby-zombies'].includes(e.target.id)) {
       renderLobbyForm(game)
       document.getElementById(e.target.id)?.focus({ preventScroll: true })
     }
@@ -285,5 +319,5 @@ function useLobbyCode(game) {
 
 // Puts a mode and rules into the form; the name and password stay as typed.
 export function fillLobbyForm(game, { mode, rules }) {
-  game._lobbyDraft = { ...readLobbyForm(), gunsCustom: false, mode, rules }
+  game._lobbyDraft = { ...readLobbyForm(), gunsCustom: false, zombiesCustom: false, mode, rules }
 }
