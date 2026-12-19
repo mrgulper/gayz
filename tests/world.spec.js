@@ -1555,7 +1555,8 @@ test('drop key and item lock, Heaven, Heaven\'s Peaks, the Demon Realm and realm
     out.peak = !!peak
     if (peak) {
       const h = (dx) => sampleLand(peak.x + dx, peak.z).h
-      out.peakTall = h(0) > HEAVEN_FLOOR && h(0) < 380
+      // (The tallest of 80,000 peaks in 3,000 random worlds was 396.)
+      out.peakTall = h(0) > HEAVEN_FLOOR && h(0) < 420
       // Climbable: roughly a block up per cell on at least one side (the
       // world's seed is random and one side of about 1 peak in 8 has
       // cliffs - checked over 120 worlds, the best side never had more

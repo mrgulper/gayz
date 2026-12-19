@@ -92,7 +92,9 @@ export async function friendPair(browser, fs, { creatures = {}, coins = {}, ids 
     const page = await context.newPage()
     await fs.attach(page)
     await page.addInitScript(([c]) => {
-      if (c) localStorage.setItem('gayz-creatures', JSON.stringify(c))
+      // The page itself only: this also runs in every inner frame (the
+      // sign-in code adds one), which put the old pets back after a trade.
+      if (c && window === window.top) localStorage.setItem('gayz-creatures', JSON.stringify(c))
     }, [creatures[uid] || null])
     await gotoAndWaitForGame(page)
     await page.evaluate(([me, nm, fr, frName, c]) => {
