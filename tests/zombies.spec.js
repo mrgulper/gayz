@@ -3409,6 +3409,10 @@ test('Bandits: a gang loots chests, pay to make them leave, or fight and take th
     out.hurtsMe = s.health < hp0 || fired > 0
     // A shot at one: health bar data, and kill them all for the bag.
     const target = Bd.list[0]
+    // The fight moved them about: the other two must not stand in the line.
+    target.x = me.x + 8
+    target.z = me.z
+    Bd.list.slice(1).forEach((b, i) => { b.x = me.x + 8; b.z = me.z + 6 * (i ? 1 : -1) })
     const ray = bm._raycaster.ray.clone()
     const eye = { x: me.x, y: target.y + 1, z: me.z }
     ray.origin.set(eye.x * s.B, eye.y * s.B, eye.z * s.B)
