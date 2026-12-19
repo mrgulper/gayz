@@ -108,7 +108,8 @@ export function defaultLobbyRules() {
   // Guns by default since 2026-11-22 (the ring is in testing).
   // cap: Captain Pick (two captains pick the teams), raffle: Lobby Raffle
   // (free tickets, a coin prize every few minutes) - both 2026-12-15.
-  const out = { ring: false, ff: false, cap: false, raffle: false, guns: '', cupm: '' }
+  // wait: Waiting Room (the host starts the game, WaitingRoom.js, 2026-12-19).
+  const out = { ring: false, ff: false, cap: false, raffle: false, wait: false, guns: '', cupm: '' }
   for (const [k, p] of Object.entries(LOBBY_PICKS)) out[k] = p.def
   return out
 }
@@ -127,7 +128,7 @@ function clampTo(p, v) {
 // Anything sent in (the form, the server, a stored lobby) -> safe rules.
 export function cleanLobbyRules(r) {
   if (!r || typeof r !== 'object') return null
-  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, guns: r.ring === true ? '' : cleanGuns(r.guns) }
+  const out = { ring: r.ring === true, ff: r.ring === true && r.ff === true, cap: r.cap === true, raffle: r.raffle === true, wait: r.wait === true, guns: r.ring === true ? '' : cleanGuns(r.guns) }
   for (const k of Object.keys(LOBBY_PICKS)) out[k] = clampPick(k, r[k])
   // One round isn't a cup.
   if (out.cup === 1) out.cup = 2
@@ -155,6 +156,7 @@ export function changedRules(r) {
   if (r.guns) out.push(['guns', r.guns])
   if (r.cap) out.push(['cap', true])
   if (r.raffle) out.push(['raffle', true])
+  if (r.wait) out.push(['wait', true])
   if (r.cup) out.push(['cup', r.cup])
   for (const k of ['zh', 'zc', 'boss', 'hp', 'dmg', 'spd']) if (r[k] !== d[k]) out.push([k, r[k]])
   return out

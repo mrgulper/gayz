@@ -40,6 +40,7 @@ export function ruleChip([k, v]) {
   if (k === 'guns') return gunChip(v)
   if (k === 'cap') return t('lobbyCapChip')
   if (k === 'raffle') return t('lobbyRaffleChip')
+  if (k === 'wait') return t('waitTitle')
   return `${t(`lobbyRule_${k}`)} ${pickText(k, v)}`
 }
 
@@ -139,6 +140,7 @@ export function renderLobbyForm(game) {
     ${ringMode && r.ring ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-ff"${r.ff ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyFf'))}</span></label>` : ''}
     ${LOBBY_TEAM_MODES.includes(mode) ? `<label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-cap"${r.cap ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyCap'))}</span></label>` : ''}
     <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-raffle"${r.raffle ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyRaffle'))}</span></label>
+    <label class="lobby-field lobby-check"><input type="checkbox" class="audio-checkbox" id="lobby-wait"${r.wait ? ' checked' : ''} /><span>${_escapeHtml(t('lobbyWait'))}</span></label>
     ${LOBBY_CUP_MODES.includes(mode) ? `${pickerHtml('cup', r.cup)}<div class="lobby-cup-modes" id="lobby-cup-modes" data-n="${r.cup}">${cupModesHtml(r)}</div>` : ''}
     ${zombies ? `<h4 class="lobby-sub">${_escapeHtml(t('lobbyZombiesHeading'))}</h4>${pickerHtml('zh', r.zh)}${pickerHtml('zc', r.zc)}${pickerHtml('boss', r.boss)}` : ''}
     <h4 class="lobby-sub">${_escapeHtml(t('lobbyPlayersHeading'))}</h4>
@@ -180,6 +182,7 @@ export function readLobbyForm() {
   const mode = val('lobby-mode') || 'main'
   rules.cap = LOBBY_TEAM_MODES.includes(mode) && !!document.getElementById('lobby-cap')?.checked
   rules.raffle = !!document.getElementById('lobby-raffle')?.checked
+  rules.wait = !!document.getElementById('lobby-wait')?.checked
   rules.cupm = [...document.querySelectorAll('[data-cup-mode]')].map((s) => s.value).join()
   // Custom starts from the weapons ticked last (or the choice before it).
   const guns = document.getElementById('lobby-guns')

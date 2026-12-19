@@ -16,6 +16,8 @@
 //                       hits: { key: { id, dmg, by, tame, catch, freeze, boo, shrink, stun, lasso, leg, fire, ab, hd } },
 //                       edits: { "x,y,z": { b, s, by } } }
 //                       hc: { pid: strength } (Handicaps, custom lobbies),
+//                       go: true once the host started it (Waiting Room,
+//                       custom lobbies; players/{pid}/rdy = ready),
 //   serverSecrets/{id}/{pid}  the player's token (never sent to others)
 //   serverSkins/{id}/{pid}    the player's skin picture (sent once on ask)
 //   serverBuilds/{id}, serverRewind/{id}  the owner's changes to the city
@@ -151,8 +153,14 @@ export function summary(id, server, now) {
     createdAt: server.createdAt || 0,
     // A custom lobby (src/game/LobbyRules.js): its rules, and whether it
     // needs a password (never the password itself).
-    ...(server.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), locked: !!server.passHash } : {}),
+    ...(server.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), locked: !!server.passHash, ...(isWaiting(server) ? { waiting: true } : {}) } : {}),
   }
+}
+
+// A custom lobby with a Waiting Room whose host hasn't started the game
+// (src/game/WaitingRoom.js).
+function isWaiting(server) {
+  return !!server?.custom && server.rules?.wait === true && !server.go
 }
 
 // A custom lobby's own player limit (2 up to MAX_PLAYERS).
@@ -275,7 +283,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
 
 // What a player in a custom lobby needs to know: its rules.
 function lobbyInfo(server) {
-  return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules() } : {}
+  return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), ...(server.go ? { go: true } : {}) } : {}
 }
 
 export async function joinServer(db, { serverId, nickname, skin, pid: playerPid, drop, password, _ip } = {}, now = Date.now()) {
@@ -1051,12 +1059,13 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   // anyone who is actually playing takes the zombies over.
   // An invisible owner only takes over when no real player is left, and
   // hands back to the first real player who syncs.
+  // (In a Waiting Room nothing runs yet: a hidden tab is fine there.)
   let host = server.host
   const hostP = server.players?.[host]
   const realLeft = [...live].some((pid) => pid !== playerId && !server.players?.[pid]?.ghost)
   const takeOver = ghost
     ? !live.has(host) && !realLeft
-    : !live.has(host) || (host !== playerId && ((hostP?.away && !s.away) || hostP?.ghost))
+    : !live.has(host) || (host !== playerId && ((hostP?.away && !s.away && !isWaiting(server)) || hostP?.ghost))
   if (takeOver) {
     host = playerId
     updates[`${base}/host`] = host
@@ -1136,6 +1145,19 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     const hc = isHost && body.hc && typeof body.hc === 'object' ? cleanHandicaps(body.hc) : null
     if (hc) updates[`${base}/hc`] = hc
     out.hc = hc || cleanHandicaps(server.hc)
+  }
+
+  // Waiting Room (src/game/WaitingRoom.js): who's ready, and the host's Start.
+  if (server.custom && server.rules?.wait) {
+    const go = !!server.go || (isHost && body.go === true)
+    if (go && !server.go) updates[`${base}/go`] = true
+    if (go) out.go = 1
+    else {
+      const rdy = body.rdy === true
+      if (!ghost && rdy !== !!me.rdy) updates[`${base}/players/${playerId}/rdy`] = rdy
+      out.rdy = {}
+      for (const pid of live) if (pid !== playerId && server.players?.[pid]?.rdy && !server.players[pid].ghost) out.rdy[pid] = 1
+    }
   }
 
   if (isHost) {

@@ -149,6 +149,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (!sunOnly) surv._creditAssists(z, by || '')
   // My Nemesis: beaten by me, or it got away (NemesisZombie.js).
   if (z.nemesis) surv.nemesis?.onKilled(z, !by && !sunOnly && !p2Gear)
+  // My bounty drops its prize (LootBounties.js).
+  if (z.bounty) surv.bounty?.onKilled(z)
   // A Zombie Thief drops what it stole (ZombieThief.js).
   if (z.thief) surv.thief?.onKilled(z)
   // A Mimic Chest drops its loot (MimicChest.js).
