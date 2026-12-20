@@ -315,7 +315,7 @@ async function createLobby(game, form) {
   }
 }
 
-async function joinServer(game, serverId, drop = null, password = '') {
+export async function joinServer(game, serverId, drop = null, password = '') {
   if (game._serverBusy) return
   setBusy(game, true)
   try {

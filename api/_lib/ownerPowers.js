@@ -268,7 +268,7 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
       break
     default:
       if (!EXTRA_COMMANDS.includes(cmd.k)) throw new OwnerError('bad-request')
-      extraCommand(serverId, server, cmd, updates, { skinIds, now, live })
+      await extraCommand(db, serverId, server, cmd, updates, { skinIds, now, live })
   }
   await db.update(updates)
   return { ok: true }

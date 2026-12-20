@@ -280,8 +280,7 @@ export function makeCustomMonster(d, height) {
 
 // Its name tag: the name, and "Homemade" under it.
 const tagCache = new Map()
-export function customTagMaterial(name) {
-  const label = t('makerTagLabel')
+export function customTagMaterial(name, label = t('makerTagLabel')) {
   const key = `${name}|${label}`
   if (tagCache.has(key)) return tagCache.get(key)
   const c = document.createElement('canvas')

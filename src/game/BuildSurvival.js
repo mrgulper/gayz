@@ -866,6 +866,7 @@ export class BuildSurvival {
     // Titan Weekend (TitanBoss.js): a giant boss on Saturdays and Sundays.
     if (!this.titan) this.titan = new TitanBoss(this)
     this.titan.clear()
+    this.madeBosses?.clear()
     // Bandits (Bandits.js): an armed gang that loots chests - pay or fight.
     if (!this.bandits) this.bandits = new Bandits(this)
     this.bandits.clear()
@@ -1313,6 +1314,7 @@ export class BuildSurvival {
     this.ufo?.clear()
     this.dragon?.clear()
     this.titan?.clear()
+    this.madeBosses?.clear()
     this.bandits?.clear()
     this.town?.clear()
     this.blimp?.clear()
@@ -2438,6 +2440,7 @@ export class BuildSurvival {
     // The owner's zones, characters and votes (LiveExtras.js).
     this.extras?.update(Math.min(dt, 0.25))
     if (!net && (this.dead || this.bm.menuOpen)) return
+    this.madeBosses?.update(Math.min(dt, 0.1))
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
     this.combo?.update(Math.min(dt, 0.1))
@@ -2706,7 +2709,11 @@ export class BuildSurvival {
       // comes from near you instead. (Not the aliens in another player's
       // UFO ship: the host may still see them down on the ground, and the
       // ship clears its own aliens - Ufo.js.)
-      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling && !zb.mon) {
+      // (The owner's boss waits, or catches up: BossMoves.js.)
+      if (zb.made && this.madeBosses && !this.madeBosses.hostStep(zb, dt, target, best)) {
+        zb.group.position.set(zb.x * this.B, zb.y * this.B, zb.z * this.B)
+        if (zb.flash > 0) zb.flash -= dt
+      } else if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling && !zb.mon) {
         zb.lost = true
         zb.health = 0
       } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)

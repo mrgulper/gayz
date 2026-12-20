@@ -114,6 +114,10 @@ import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkR
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
+import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
+import { BOSS_BODIES, BOSS_COLORS, BOSS_HATS, BOSS_NAME_MAX, BOSS_NUMBERS, BOSS_PLANS_MAX, BOSS_THROWS, BOSSES_MAX, READY_BOSSES } from '../../src/game/BossPlans.js'
+import { PORTAL_KINDS, PORTAL_MINUTES, PORTAL_MINUTES_MAX, PORTAL_WORLDS, PORTALS_MAX } from '../../src/game/Portals.js'
+import { MISSION_HOW, MISSION_KINDS, MISSION_MINUTES, MISSION_MINUTES_MAX, MISSION_NUMBERS, MISSION_TARGETS, MISSION_TITLE_MAX, MISSIONS_MAX, READY_MISSIONS } from '../../src/game/Missions.js'
 import { cleanTalker, deleteCharacter, extrasNow, saveCharacter, savedCharacters } from './liveExtras.js'
 import { ZONE_KINDS, ZONE_MINUTES, ZONE_MINUTES_MAX, ZONE_SIDE_MAX, ZONE_SIDE_MIN, ZONE_SIZES, ZONES_MAX, cleanZone } from '../../src/game/Zones.js'
 import { CHARACTERS_MAX, READY_TALKERS, TALKER_LINE_MAX, TALKER_LINES_MAX, TALKER_LOOKS, TALKER_NAME_MAX, TALKERS_MAX } from '../../src/game/Talkers.js'
@@ -154,7 +158,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'autopilot']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'autopilot']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -1454,7 +1458,7 @@ export async function liveMap(db, now = Date.now()) {
 }
 
 // Owner powers from the owner's tools (ownerPowers.js).
-const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', laws: 'Changed the laws in', close: 'Closed', build: 'City Builder in', rewind: 'Rewound', show: 'Started a show in', showStop: 'Stopped the show in', waves: 'Started waves in', monster: 'Sent a monster into', zone: 'Painted a zone in', zoneOff: 'Removed a zone in', talker: 'Put a character in', talkerOff: 'Removed a character in', say: 'A character spoke in', vote: 'Started a vote in', voteAuto: 'Votes every few minutes in', voteStop: 'Stopped the votes in' }
+const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', laws: 'Changed the laws in', close: 'Closed', build: 'City Builder in', rewind: 'Rewound', show: 'Started a show in', showStop: 'Stopped the show in', waves: 'Started waves in', monster: 'Sent a monster into', zone: 'Painted a zone in', zoneOff: 'Removed a zone in', talker: 'Put a character in', talkerOff: 'Removed a character in', say: 'A character spoke in', vote: 'Started a vote in', voteAuto: 'Votes every few minutes in', voteStop: 'Stopped the votes in', bigboss: 'Sent a made boss into', bossOff: 'Took the bosses out of', portal: 'Put a portal in', portalOff: 'Removed a portal in', mission: 'Started a mission in', missionStop: 'Stopped the mission in' }
 export async function serverCmd(db, { serverId, cmd } = {}, now = Date.now()) {
   try {
     return await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now })
@@ -1525,6 +1529,15 @@ function extraWords(c) {
   if (c.k === 'talker') {
     const t = cleanTalker(c.talker, GIFT_SKIN_IDS)
     return t ? `: ${t.name}${t.gift ? `, gift ${giftWords(t.gift)}` : ''}` : ''
+  }
+  if (c.k === 'bigboss') {
+    const b = cleanBoss(c.boss)
+    return b ? `: ${b.name}, ${b.hp} health${b.prize ? `, prize ${giftWords(b.prize)}` : ''}` : ''
+  }
+  if (c.k === 'portal') return c.portal?.k === 'world' ? `: to ${PORTAL_WORLDS[c.portal.w] || '?'}` : c.portal?.k === 'game' ? `: to server ${cleanText(c.portal.to, 40)}` : ': two doors'
+  if (c.k === 'mission') {
+    const m = cleanMission(c.mission)
+    return m ? `: ${m.title} (${MISSION_KINDS[m.kind]}, ${MISSION_HOW[m.how]})${m.prize ? `, prize ${giftWords(m.prize)}` : ''}` : ''
   }
   if (c.k === 'say') return `: "${cleanText(c.text, 80)}"`
   if (c.k === 'vote') return c.surprise ? ' (surprise)' : `: ${(cleanOpts(c.opts) || []).map((o) => o.id + (o.n ? ` ${o.n}` : '')).join(', ')}`
@@ -1725,6 +1738,10 @@ const LOG_TEXT = {
   showDelete: (b) => `Show deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   waveSave: (b) => `Waves saved: ${cleanText(b.plan?.name, 30) || 'My waves'}`,
   characterSave: (b) => `Character saved: ${cleanText(b.talker?.name, 24)}`,
+  bossSave: (b) => `Boss saved: ${cleanText(b.item?.name, 24)}`,
+  bossDelete: (b) => `Boss deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
+  missionSave: (b) => `Mission saved: ${cleanText(b.item?.title, 40)}`,
+  missionDelete: (b) => `Mission deleted${cleanText(b.name, 40) ? `: ${cleanText(b.name, 40)}` : ''}`,
   characterDelete: (b) => `Character deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   waveDelete: (b) => `Waves deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   giveTo: (b) => `${b.giveaway ? 'Giveaway prize' : 'Gift'} for ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)}: ${giftWords(b)}`,
@@ -1825,10 +1842,18 @@ const ACTION_FNS = {
   extrasKit: () => ({
     zones: { kinds: ZONE_KINDS, sizes: ZONE_SIZES, min: ZONE_SIDE_MIN, max: ZONE_SIDE_MAX, most: ZONES_MAX, minutes: ZONE_MINUTES, minutesMax: ZONE_MINUTES_MAX },
     votes: { choices: Object.fromEntries(Object.entries(VOTE_CHOICES).map(([id, c]) => [id, c.amount || null])), min: VOTE_MIN, max: VOTE_MAX, secs: VOTE_SECONDS, secsLo: VOTE_SECONDS_LO, secsHi: VOTE_SECONDS_HI, every: VOTE_EVERY, everyLo: VOTE_EVERY_LO, everyHi: VOTE_EVERY_HI },
+    portals: { kinds: PORTAL_KINDS, worlds: PORTAL_WORLDS, minutes: PORTAL_MINUTES, minutesMax: PORTAL_MINUTES_MAX, most: PORTALS_MAX },
   }),
   characters: async (db) => ({ characters: await savedCharacters(db, GIFT_SKIN_IDS), ready: READY_TALKERS, looks: [...Object.entries(TALKER_LOOKS).map(([id, name]) => ({ id, name })), ...GIFT_SKINS.filter((k) => k.id !== 'gaygarx').map(({ id, name }) => ({ id, name }))], currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX, max: CHARACTERS_MAX, gameMax: TALKERS_MAX, nameMax: TALKER_NAME_MAX, linesMax: TALKER_LINES_MAX, lineMax: TALKER_LINE_MAX }),
   characterSave: (db, body) => orFail(saveCharacter(db, body, GIFT_SKIN_IDS)),
   characterDelete: (db, body) => orFail(deleteCharacter(db, body)),
+  // Boss Maker and Live Missions (2026-12-20).
+  bosses: async (db) => ({ bosses: await savedEvents(db, 'bossPlans'), ready: READY_BOSSES, bodies: BOSS_BODIES, colors: BOSS_COLORS, hats: BOSS_HATS, throws: BOSS_THROWS, numbers: BOSS_NUMBERS, nameMax: BOSS_NAME_MAX, max: BOSS_PLANS_MAX, gameMax: BOSSES_MAX, currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX }),
+  bossSave: (db, body) => orFail(saveEvent(db, 'bossPlans', body)),
+  bossDelete: (db, body) => orFail(deleteEvent(db, 'bossPlans', body)),
+  missions: async (db) => ({ missions: await savedEvents(db, 'missions'), ready: READY_MISSIONS, kinds: MISSION_KINDS, how: MISSION_HOW, targets: MISSION_TARGETS, numbers: MISSION_NUMBERS, titleMax: MISSION_TITLE_MAX, minutes: MISSION_MINUTES, minutesMax: MISSION_MINUTES_MAX, max: MISSIONS_MAX, currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX }),
+  missionSave: (db, body) => orFail(saveEvent(db, 'missions', body)),
+  missionDelete: (db, body) => orFail(deleteEvent(db, 'missions', body)),
   showSave: (db, body) => orFail(saveShow(db, body)),
   showDelete: (db, body) => orFail(deleteShow(db, body)),
   // Autopilot and the Player Time Machine (2026-12-18).
