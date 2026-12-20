@@ -74,3 +74,10 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 - Pop-up only when ticked: `rewindNotes/{pid}`, `publicConfig.rewinds`, LiveConfig `renderWarning` kind `rewind`.
 - Not covered: guests, Map Editor builds, leaderboard scores; sold or traded items come back while the other player keeps theirs; someone away 14+ days has no copy until the day after they're back.
 - Actions: `timeTravel`, `rewindPlayer`. Test: `tests/autopilot-time-machine.spec.js`.
+
+**Be the Monster + Wave Maker (2026-12-20):**
+- `src/game/BeMonster.js` (both halves). The owner's page moves the body itself (same walls as zombies, `_moveZombieAxis`) and sends `oc` `mon` { id, x, y, z, r } with every sync -> RTDB `servers/{id}/mon` (stale after 2.5 s = its brain comes back), handed only to the host, where `zb.mon` replaces `_updateZombie`'s brain. `monster` asks the host for a new one (`tok` comes back as the zombie's `monTok`, snapshot field `mn`, so the owner's page knows which is theirs); `bite` = the nearest player in reach gets that zombie's normal bite (`_biteWith`). The owner is always in Spectate meanwhile (a visible owner's body waits). Link: `?join=..&drop=..&monster=brute-3` (kind, times health).
+- `src/game/WavePlans.js` (no browser imports, shared). RTDB `servers/{id}/waves` { n, name, loop, waves, now, from }; the host gets the list once (it says which it has in `wp`), answers `wv` { n, from } when it begins and { n, over } at the end. `_startWave` -> `planWave` sets `s._mix` (how many of each kind are left to kill); `_spawnZombie` -> `nextKind`. **Anything that takes a wave's zombie away for good must call `countDown(s, z)`**, not `_toSpawn--`.
+- Saved ones: `wavePlans/{id}` (in backups). Actions: `waves`, `waveSave`, `waveDelete`; `serverCmd` k `waves` { plan or id, now } (neither = normal waves).
+- Not covered: modes without normal waves (Deathmatch, party modes, Infection, Zombie Boss) ignore plans; a monster can't climb, and its special tricks (spit, burrow, scream) are off while the owner is it.
+- Test: `tests/monster-and-waves.spec.js`.

@@ -348,6 +348,8 @@ export function _loadHandArm(tm) {
 }
 
 export function _renderOnTop(tm, renderer) {
+  // The owner playing as a zombie has no gun or hands (BeMonster.js).
+  if (tm.bm.survival?.ownerPanel?.monster.z) return
   // Deathmatch's kill cam (PartyDeathmatch.js) watches someone else.
   // The emote camera is out in front of you: no gun in your eyes.
   // Looking through the camp Telescope (CampTelescope.js): no gun in the eyepiece.

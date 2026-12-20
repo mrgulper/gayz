@@ -15,6 +15,7 @@
 // zombie can stand in, started from your feet and redone every
 // PATH_REFRESH seconds; each zombie walks to whichever neighboring cell is
 // one step closer to you.
+import { PLAN_ALIVE, planWave } from './WavePlans.js'
 import { updateGodCar } from './GodHand.js'
 import { digForBone } from './Fossils.js'
 import { digForGeode } from './Geodes.js'
@@ -1071,6 +1072,8 @@ export class BuildSurvival {
     this.wave = 0
     this.kills = 0
     this._toSpawn = 0
+    this._mix = null
+    this.wavePlan = null
     this._spawnTimer = 0
     this._breakTimer = this.td ? TD_FIRST_BREAK : 2
     this._reloadLeft = 0
@@ -2230,6 +2233,10 @@ export class BuildSurvival {
 
   _moveZombieAxis(zb, axis, amount) { return SurvivalZombies._moveZombieAxis(this, zb, axis, amount) }
 
+  _biteWith(zb, player) { return SurvivalZombies._biteWith(this, zb, player) }
+
+  _drawZombie(zb, dt, moveLen) { return SurvivalZombies._drawZombie(this, zb, dt, moveLen) }
+
   _updateZombie(zb, dt, player, speed) { return SurvivalZombies._updateZombie(this, zb, dt, player, speed) }
 
   _skeletonGait(zb, dt, moveLen) { return SurvivalZombies._skeletonGait(this, zb, dt, moveLen) }
@@ -2639,7 +2646,7 @@ export class BuildSurvival {
     // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
     // After it, one more at a time - not in Zombie Rush or Tower Defense.
     const full = aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
-    const cap = this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
+    const cap = this._mix ? Math.max(PLAN_ALIVE, full) : this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
       if (this._spawnTimer <= 0 && this._skin !== undefined) {
@@ -2689,7 +2696,7 @@ export class BuildSurvival {
       // comes from near you instead. (Not the aliens in another player's
       // UFO ship: the host may still see them down on the ground, and the
       // ship clears its own aliens - Ufo.js.)
-      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling) {
+      if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling && !zb.mon) {
         zb.lost = true
         zb.health = 0
       } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
@@ -2722,6 +2729,8 @@ export class BuildSurvival {
     // x the Console's Horde Night switch (LiveConfig.js).
     this._toSpawn = Math.max(1, Math.round(waveSize(this.wave) * this.cfg.zombieCountMult * (this.bloodMoon?.mult ?? 1) * hordeMult()))
     this._bossPending = this.cfg.bossEvery && this.wave % this.cfg.bossEvery === 0 ? 1 : 0
+    // The owner wrote this wave (WavePlans.js).
+    planWave(this, this.net || this.lobby)
     this._chestsUsed.clear()
     this.couch?.gear?.chestsUsed.clear()
     this._message(t('buildPlayWaveStart', { n: this.wave }))

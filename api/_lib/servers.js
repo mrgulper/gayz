@@ -64,7 +64,7 @@
 import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto'
 import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX, LOBBY_LIVES_MODES } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
-import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedShows, showNow } from './ownerPowers.js'
+import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedPlans, savedShows, showNow, wavesNow, wavesWord } from './ownerPowers.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 
@@ -567,6 +567,8 @@ function cleanZombie(z) {
     // An armored zombie's armor pieces left, as bits (src/game/ArmoredZombies.js).
     ...(Number.isInteger(z.ar) && z.ar >= 0 && z.ar < 15 ? { ar: z.ar } : {}),
     ...(z.mu ? { mu: 1 } : {}),
+    // The one the owner asked for, to play as (src/game/BeMonster.js).
+    ...(Number.isInteger(z.mn) && z.mn > 0 && z.mn <= 1e9 ? { mn: z.mn } : {}),
     ...(z.sk ? { sk: 1 } : {}),
     // Riding the Zombie Train: its spot on the train (src/game/ZombieTrain.js).
     ...(Number(z.to) > 0 ? { to: num(z.to, 0, 40), ts: num(z.ts, -1, 1) } : {}),
@@ -1189,7 +1191,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   // as the owner may send commands; a bad one is skipped, never fatal.
   if ((me.own || me.ghost) && Array.isArray(body.oc)) {
     out.ocDone = 0
-    for (const cmd of body.oc.slice(0, 6)) {
+    for (const cmd of body.oc.slice(0, 7)) {
       try {
         await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now, server, by: playerId })
         out.ocDone++
@@ -1200,7 +1202,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   // A show playing here (ownerPowers.js): its next steps, when they're due.
   if (isHost && server.show) await runShow(db, serverId, server, now)
-  Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now))
+  if (isHost && body.wv) wavesWord(server, base, body.wv, updates)
+  Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now, body.wp))
   // The owner's changes to the city this page hasn't had (cityBuild.js),
   // and a snapshot a minute for Server Rewind.
   if (body.buildsAfter !== undefined) {
@@ -1210,6 +1213,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   if (!ghost) takeSnapshot(server, serverId, live, updates, now)
   if (me.own || me.ghost) {
     out.show = showNow(server, now)
+    out.plan = wavesNow(server)
+    if (body.wantShows) out.plans = (await savedPlans(db)).map(({ id, name }) => ({ id, name }))
     if (body.wantShows) out.shows = (await savedShows(db)).map(({ id, name }) => ({ id, name }))
   }
   // A solo game an invisible owner is in (nobody in it can tell): it has to

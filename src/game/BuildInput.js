@@ -83,6 +83,8 @@ export function setupBuildInput(bm) {
     // that works regularly in game should work in spectating"): reload,
     // Use (doors, chests - or the next player on a server), inspect and
     // the map key all still work while flying.
+    // Being a monster: no guns, shop or watching the next player.
+    if (ownerPanel?.monster.on && e.code !== 'Escape' && !/^(Key[WASD]|Space|Arrow)/.test(e.code) && e.code !== getKeyFor('jump')) return
     if (bm.spectate.active) {
       // The Shop (PlayShop.js) is open: only its own key closes it here.
       if (bm.survival.shop?.panelOpen) {
@@ -247,6 +249,8 @@ export function setupBuildInput(bm) {
     }
     // The owner's God Hand is on (GodHand.js): clicks grab and throw.
     if (bm.survival?.ownerPanel?.hand.click(e.button)) return
+    // Being a monster (BeMonster.js): a click bites.
+    if (bm.survival?.ownerPanel?.monster.click(e.button)) return
     // ...or the City Builder (CityBuilder.js): clicks build and turn.
     if (bm.survival?.ownerPanel?.city.click(e.button)) return
     // Trying the map: clicks shoot (and, held on a block, break it -

@@ -1,7 +1,9 @@
 // Survival zombies (moved out of BuildSurvival.js, 2026-12-01): spawning, making,
 // moving, thinking, hurting and removing zombies.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
+import { monsterZombie } from './BeMonster.js'
 import { godZombie } from './GodHand.js'
+import { countDown, nextKind } from './WavePlans.js'
 import { lawMult, lawOn } from './ServerLaws.js'
 import * as THREE from 'three'
 import * as ZombieBook from './ZombieBook.js'
@@ -107,7 +109,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   }
   // Every kill counts toward the wave's target (see SPAWN_GAP).
   // (Not the extra ones a world event brought - WorldEvents.js.)
-  if (surv._toSpawn > 0 && !z.extra) surv._toSpawn--
+  countDown(surv, z)
   // Burned up in the sun without anyone ever hitting it: nobody's kill,
   // no coins (2026-10-31 check-up: a new player read "Kills: 7" before
   // firing a shot).
@@ -279,8 +281,11 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   const cave = surv._inCave(x + 0.5, y, z + 0.5)
   // (The Demon Realm is all cave - its demons always come.)
   if (cave && realm !== 'demon' && Math.random() > CAVE_SPAWN_CHANCE) return false
-  const boss = surv._bossPending > 0
-  if (boss) surv._bossPending--
+  // The owner's own waves (WavePlans.js): exactly the kinds they asked for.
+  const planned = nextKind(surv)
+  if (planned === null) return false
+  const boss = planned === undefined ? surv._bossPending > 0 : planned === 'boss'
+  if (boss && planned === undefined) surv._bossPending--
   // A first game's first wave is plain zombies only - no Brutes, Blobs
   // or tough rare ones yet (2026-11-27 first-5-minutes check-up). Heaven
   // and the Demon Realm keep their own zombies; by the sea they're plain
@@ -296,7 +301,8 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   if (!kind && !boss && !gentle && !surv._calmStart?.('kinds') && surv.wave >= MONSTER_FROM_WAVE && Math.random() < MONSTER_CHANCE) kind = kinds[Math.floor(Math.random() * kinds.length)]
   if (realm && !boss && !(gentle && realm === 'ocean')) kind = REALM_KINDS[realm][Math.floor(Math.random() * REALM_KINDS[realm].length)]
   // A custom lobby's picked kinds instead (ZombiePicker.js).
-  const asked = boss || realm === 'heaven' || realm === 'demon' ? undefined : pickedKind(surv)
+  const asked = planned !== undefined && !boss ? (planned === 'zombie' || (SKELETON_KINDS[planned] && !skeletonsReady()) ? null : planned)
+    : boss || realm === 'heaven' || realm === 'demon' ? undefined : pickedKind(surv)
   if (asked !== undefined) kind = asked
   // Now and then one of my homemade zombies (ZombieMaker.js) - not in a
   // realm, a first wave or as the boss. Plain rarity, no shine.
@@ -312,6 +318,7 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   // Pinata parties crowded out the loot (3rd first-5-min check, 2026-12-15).
   const shine = custom || surv._calmStart?.('shine') ? null : rollZombieShine()
   const zb = surv._makeZombie(++surv._zid, x + 0.5, y, z + 0.5, health, boss, kind, { tier, name: rollZombieName(), shine, custom })
+  if (planned) zb.mixKind = planned
   if (shine) surv._announceShine(zb)
   surv.camp?.mayor?.toughen(zb)
   // Far from the start: tougher, with better loot (WildZones.js).
@@ -601,6 +608,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   if (zb.bubble && surv.bubbles?.float(zb, dt)) return
   // In the owner's God Hand, or thrown by it (GodHand.js).
   if (godZombie(surv, zb, dt)) return
+  // The owner is this one (BeMonster.js).
+  if (monsterZombie(surv, zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.
@@ -799,32 +808,51 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   const pz = player.z - zb.z
   if (!player.idle && !zb.thief && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
     zb.attackCd = ATTACK_COOLDOWN
-    const bite = zombieDamage(surv.wave) * surv.cfg.zombieDamageMult * (zb.boss ? BOSS_DAMAGE_MULT : 1) * (zb.damageMult || 1) * shrunkBite(zb)
-    if (zb.skel) zb.attackAnim = zb.skel.play('attack', { once: true, fade: 0.08, timeScale: 1.4 })
-    // Another player on the server: the bite travels to them (nothing
-    // reaches anyone inside the camp).
-    // An escort mission's survivor or bus (EscortMission.js).
-    if (player.hurt) player.hurt(bite)
-    else if (player.remote) {
-      if (!surv._campSafe(player.x, player.z)) surv.net?.queueHurt(player.remote, bite)
-    } else if (surv.riot?.block(zb)) {
-      // A Riot Shield held up took it from the front (RiotShield.js).
-    } else {
-      surv._lastBiter = { nameIdx: zb.nameIdx, tier: zb.tier, nemesis: zb.nemesis || 0, at: performance.now() }
-      audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z))
-      surv._hurtPlayer(bite, zb)
-      // A Cactus in the spin ring pricks it back (SpinRing.onBitten).
-      surv.ring?.onBitten(zb)
-      // A Mirror Block nearby bounces some of it back (BuildSpecials.js).
-      surv.bm.specials.onBitten(zb, bite)
-      surv.perks?.onBitten(zb)
-    }
+    _biteWith(surv, zb, player)
   }
 
+  _drawZombie(surv, zb, dt, Math.hypot(zb.vx, zb.vz))
+  zb.moan -= dt
+  if (zb.moan <= 0) {
+    zb.moan = 6 + Math.random() * 10
+    // Sometimes a burp or a hiccup instead (FunnyZombies.js).
+    // (A tiny one squeaks instead, ShrinkRay.js.)
+    if (Math.hypot(px, pz) < 14 && !(zb.shrunk > 0)) {
+      if (Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(Math.random() < 0.5 ? 'burp' : 'hiccup', surv._panTo(zb.x, zb.z))
+      else audioEngine.playZombieMoan?.(1, surv._panTo(zb.x, zb.z))
+    }
+  }
+}
+
+// One bite: someone in reach (_updateZombie, or the owner playing as this
+// one - BeMonster.js).
+export function _biteWith(surv, zb, player) {
+  const bite = zombieDamage(surv.wave) * surv.cfg.zombieDamageMult * (zb.boss ? BOSS_DAMAGE_MULT : 1) * (zb.damageMult || 1) * shrunkBite(zb)
+  if (zb.skel) zb.attackAnim = zb.skel.play('attack', { once: true, fade: 0.08, timeScale: 1.4 })
+  // Another player on the server: the bite travels to them (nothing
+  // reaches anyone inside the camp).
+  // An escort mission's survivor or bus (EscortMission.js).
+  if (player.hurt) player.hurt(bite)
+  else if (player.remote) {
+    if (!surv._campSafe(player.x, player.z)) surv.net?.queueHurt(player.remote, bite)
+  } else if (surv.riot?.block(zb)) {
+    // A Riot Shield held up took it from the front (RiotShield.js).
+  } else {
+    surv._lastBiter = { nameIdx: zb.nameIdx, tier: zb.tier, nemesis: zb.nemesis || 0, at: performance.now() }
+    audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z))
+    surv._hurtPlayer(bite, zb)
+    // A Cactus in the spin ring pricks it back (SpinRing.onBitten).
+    surv.ring?.onBitten(zb)
+    // A Mirror Block nearby bounces some of it back (BuildSpecials.js).
+    surv.bm.specials.onBitten(zb, bite)
+    surv.perks?.onBitten(zb)
+  }
+}
+
+export function _drawZombie(surv, zb, dt, moveLen) {
   // Draw it: facing where it walks, legs and arms swinging.
   const B = surv.B
   zb.group.position.set(zb.x * B, zb.y * B, zb.z * B)
-  const moveLen = Math.hypot(zb.vx, zb.vz)
   if (moveLen > 0.2) zb.group.rotation.y = Math.atan2(zb.vx, zb.vz)
   zb.walk += dt * moveLen * 3.2
   const swing = Math.sin(zb.walk) * Math.min(1, moveLen / 2) * 0.7
@@ -846,16 +874,6 @@ export function _updateZombie(surv, zb, dt, player, speed) {
       zb.group.traverse((o) => {
         if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(red, 0, 0)
       })
-    }
-  }
-  zb.moan -= dt
-  if (zb.moan <= 0) {
-    zb.moan = 6 + Math.random() * 10
-    // Sometimes a burp or a hiccup instead (FunnyZombies.js).
-    // (A tiny one squeaks instead, ShrinkRay.js.)
-    if (Math.hypot(px, pz) < 14 && !(zb.shrunk > 0)) {
-      if (Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(Math.random() < 0.5 ? 'burp' : 'hiccup', surv._panTo(zb.x, zb.z))
-      else audioEngine.playZombieMoan?.(1, surv._panTo(zb.x, zb.z))
     }
   }
 }

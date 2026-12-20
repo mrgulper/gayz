@@ -21,6 +21,7 @@
 // on their own every `cd` seconds at the zombie furthest along within
 // range. You can shoot too. Coins: START_COINS, plus kills and waves.
 // The breaks between waves are longer (FIRST_BREAK, BREAK) to build.
+import { countDown } from './WavePlans.js'
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -201,7 +202,7 @@ export class TowerDefense {
     zb.health = 0
     if (!this.runs || this.over) return
     // It still counts toward the wave being over (a lost zombie isn't a kill).
-    if (this.s._toSpawn > 0 && !zb.extra) this.s._toSpawn--
+    countDown(this.s, zb)
     this.lives = Math.max(0, this.lives - (zb.boss ? LEAK_BOSS : 1))
     try { audioEngine.playPlayerHurt?.() } catch { /* no audio */ }
     this.s._message(t('tdLeak', { n: this.lives }), 2)

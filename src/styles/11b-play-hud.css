@@ -870,6 +870,9 @@ html.ui-theme-biome :is(#god-hand-bar, .owner-aim-bar) { color: var(--biome-ink)
 html.ui-theme-biome .god-hand-btns button { border-color: var(--biome-edge); }
 html.ui-theme-biome #owner-panel .build-share-box button.owner-danger { border-color: #d0393b; color: #b3191c; }
 
+/* The owner playing as a zombie (BeMonster.js): no gun, so no ammo, items or crosshair. */
+body.being-monster :is(#build-play-ammo, #build-hotbar, #build-play-health, #build-try-crosshair, #play-ring-bar) { visibility: hidden !important; }
+
 /* The spin ring's bar (SpinRing.js, 2026-11-15): its own 3 slots, just right
    of the hotbar, the same slot look as the hotbar (so every theme styles it
    alike); a dark wash drains down while an item grows back. No guns in

@@ -418,6 +418,9 @@ export function joinFromLink(game) {
     const q = new URLSearchParams(location.search)
     code = q.get('join')
     drop = q.get('drop')
+    // &monster=brute-3: straight into being one, 3x as tough (BeMonster.js).
+    const mon = /^([a-z]{1,20})-(\d{1,2})$/.exec(drop && q.get('monster') || '')
+    game._dropMonster = mon ? { kind: mon[1], hp: Number(mon[2]) } : null
   } catch { /* no URL */ }
   if (!code || !/^[A-Za-z0-9]{4,40}$/.test(code)) return
   if (drop && !/^[A-Za-z0-9_-]{32}$/.test(drop)) drop = null
@@ -425,6 +428,7 @@ export function joinFromLink(game) {
     const url = new URL(location.href)
     url.searchParams.delete('join')
     url.searchParams.delete('drop')
+    url.searchParams.delete('monster')
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch { /* leave the address alone */ }
   joinServer(game, code, drop)

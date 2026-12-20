@@ -384,7 +384,13 @@ export class PlayNet {
     const oc = this.owner ? this._oc.splice(0, 5) : []
     // What my God Hand holds goes last (it isn't sent again if this fails).
     const hold = this.ownerPanel?.hand.command()
-    if (oc.length || hold) body.oc = hold ? [...oc, hold] : oc
+    // ...and where the monster I am is (BeMonster.js).
+    const mon = this.ownerPanel?.monster.command()
+    if (oc.length || hold || mon) body.oc = [...oc, ...(hold ? [hold] : []), ...(mon ? [mon] : [])]
+    // The owner's waves (WavePlans.js): which plan this page has, and where it's at.
+    body.wp = this._planN || 0
+    const wavesSay = this.isHost ? this.wavesSay : null
+    if (wavesSay) body.wv = wavesSay
     // The owner's menu is open and asks for the saved shows.
     if (this.ownerPanel?.wantShows) body.wantShows = true
     // Where the host spawned (World Map mode picks it after the game began).
@@ -444,6 +450,7 @@ export class PlayNet {
       this.ping = Number.isFinite(this.ping) ? this.ping * 0.7 + rtt * 0.3 : rtt
       this._lastOk = performance.now()
       if (this._say === said) this._say = null
+      if (this.wavesSay === wavesSay) this.wavesSay = null
       if (body.world) {
         this._worldSent = worldKey
         this.world = body.world

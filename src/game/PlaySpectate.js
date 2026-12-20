@@ -717,6 +717,8 @@ export class PlaySpectate {
 
   update(dt, keys) {
     const bm = this.bm
+    // The owner playing as a zombie (BeMonster.js): its own camera.
+    if (bm.survival?.ownerPanel?.monster.update(dt, keys)) return
     const cam = bm.camera
     const B = this.B
     const players = this._players()
