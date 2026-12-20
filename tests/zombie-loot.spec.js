@@ -169,6 +169,35 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.cap = s.zombies.length <= 3
     // The first Next up step is picking up loot.
     out.firstStep = s.firstSteps.next()?.id
+    // A new player's safe moment: after a bite, other zombies can't hurt me
+    // for half a second; other dangers still do, and a veteran gets none.
+    const z1 = { x: p.x + 1, y: p.y, z: p.z }
+    const z2 = { x: p.x - 1, y: p.y, z: p.z }
+    const realZombies = s.zombies
+    const bites = (kills, gap = 0, cause) => {
+      g.careerStats.totalKills = kills
+      s.zombies = [z1, z2]
+      s._biteSafeUntil = 0
+      s.armor = 0
+      s.health = 100
+      s._hurtPlayer(10, z1)
+      const first = s.health
+      s._biteSafeUntil -= gap
+      s._hurtPlayer(10, z2, cause)
+      return `${first < 100 ? 1 : 0}${s.health < first ? 1 : 0}`
+    }
+    const campSafe = s._campSafe
+    s._campSafe = () => false
+    L.active = {}
+    out.biteSafe = [bites(0), bites(0, 501), bites(0, 0, 'bandit'), bites(500)].join()
+    s.fromMenu = false
+    out.biteEditor = bites(0)
+    s.fromMenu = true
+    s._campSafe = campSafe
+    s.zombies = realZombies
+    g.careerStats.totalKills = 200
+    out.biteHalf = s._biteSafeS()
+    g.careerStats.totalKills = 0
     // Dying: power-ups end; gems are paid to my gems.
     for (const x of [...L.list]) L._remove(x)
     const gemsBefore = g.gems
@@ -180,6 +209,6 @@ test('Zombie loot: Classic drops coins, gems and power-ups; kept on death; calm 
     out.joke = document.getElementById('build-play-over-joke').textContent
     return out
   })
-  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoKills: 'true,false', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', calmEvents: '', vetEvents: 'siege,moon,dark,titan', gnomesPaused: true, ease: '0000,1000,1100,1110,1111,false', ease2: '0000,1111,false', ease3: '1111', cap: true, firstStep: 'loot', powersGone: true, gemsPaid: 1, joke: '' })
+  expect(r).toMatchObject({ has: true, ring: false, none: 0, kinds: 'coins,gem,power,gem+coins+power', noCosmetics: true, coins: true, gems: 1, shield: true, blocked: true, fire: true, speed: true, walked: true, calm: true, held: true, bingoHidden: true, veteran: true, vetCalm: false, autoGun: true, firstDrop: 'power', pity: '-,-,coins,-,-,power', lowAmmo: 'ammo,-', ammoKills: 'true,false', ammoGot: 90, nearSpawns: true, lootFirst: 'loot now', calmEvents: '', vetEvents: 'siege,moon,dark,titan', gnomesPaused: true, ease: '0000,1000,1100,1110,1111,false', ease2: '0000,1111,false', ease3: '1111', cap: true, firstStep: 'loot', biteSafe: '10,11,11,11', biteEditor: '11', biteHalf: 0.25, powersGone: true, gemsPaid: 1, joke: '' })
   expect(r.kept).toContain('You keep')
 })
