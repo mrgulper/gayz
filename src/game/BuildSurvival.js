@@ -454,6 +454,13 @@ export const EASE = {
 // zombie out at once every EASE_ALIVE_S (up to the wave's aliveCap).
 export const EASE_KIND_S = 30
 export const EASE_ALIVE_S = 30
+// After a zombie's bite no other zombie can hurt a new player for this long
+// (robot check, 2026-12-19: every death was a group biting within 1-2 s).
+// Full up to NEW_PLAYER_KILLS, then shorter, gone at EASE_KILLS. A guess.
+export const BITE_SAFE_S = 0.5
+export function biteSafeS(kills) {
+  return BITE_SAFE_S * Math.max(0, Math.min(1, (EASE_KILLS - kills) / (EASE_KILLS - NEW_PLAYER_KILLS)))
+}
 // The special kinds a player may meet so far (t: _easeIn()).
 export function easeKinds(ids, t) {
   return ids.slice(0, Math.max(1, 1 + Math.floor((t - EASE.kinds) / EASE_KIND_S)))
@@ -1767,6 +1774,13 @@ export class BuildSurvival {
     if (kills >= EASE_KILLS) return Infinity
     const t = (performance.now() - (this._startedAt || 0)) / 1000
     return kills < NEW_PLAYER_KILLS ? t - CALM_START_S : t
+  }
+
+  // Seconds other zombies can't hurt me after a bite (biteSafeS); none on
+  // servers, in the Map Editor or in a Speedrun (its times are compared).
+  _biteSafeS() {
+    if (!this.fromMenu || this.net || this.speedrun) return 0
+    return biteSafeS(Number(this.bm.game?.careerStats?.totalKills) || 0)
   }
 
   // Calm start: zombies can't come into the camp, so a new player waiting

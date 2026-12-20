@@ -52,6 +52,9 @@ export function _hurtPlayer(surv, amount, from, cause) {
   const p = surv.bm.tryMode.pos
   // Nothing reaches you inside the camp (except in a siege).
   if (surv._campSafe(p.x, p.z)) return
+  // A new player's short safe moment after a zombie's bite (_biteSafeS).
+  const bite = !cause && surv.zombies.includes(from)
+  if (bite && performance.now() < (surv._biteSafeUntil || 0)) return
   // Skill tree: Untouchable's moment after a hit, Shrug It Off's free bite.
   if (surv.skills?.blocksHit()) return
   // A Shield Plate in the spin ring soaks up the hit (SpinRing.absorb).
@@ -61,6 +64,7 @@ export function _hurtPlayer(surv, amount, from, cause) {
   }
   surv.streak = 0
   surv._hurtAt = performance.now()
+  if (bite) surv._biteSafeUntil = surv._hurtAt + surv._biteSafeS() * 1000
   const what = cause || deathCauseOf(from)
   if (what) surv._lastHurt = { cause: what, at: surv._hurtAt }
   // Armor (from the camp's Trader) takes the hit first.
