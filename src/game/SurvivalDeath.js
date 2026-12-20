@@ -11,6 +11,7 @@ import { showHitDirection } from './HitDirection.js'
 import { myDeathEffect, playDeathEffect } from './JumpDeathEffects.js'
 import { isEarthWorld } from './OpenWorld.js'
 import { lawOn } from './ServerLaws.js'
+import { zoneAt } from './Zones.js'
 import { journal } from './TravelJournal.js'
 import { zombieName } from './ZombieNames.js'
 import { t } from './i18n.js'
@@ -50,8 +51,9 @@ export function _hurtPlayer(surv, amount, from, cause) {
   // Worn armor (the inventory's armor slots) takes its share first.
   amount *= 1 - (surv.inv?.damageCut() || 0)
   const p = surv.bm.tryMode.pos
-  // Nothing reaches you inside the camp (except in a siege).
-  if (surv._campSafe(p.x, p.z)) return
+  // Nothing reaches you inside the camp (except in a siege), or in a safe
+  // zone the owner painted (Zones.js).
+  if (surv._campSafe(p.x, p.z) || zoneAt(surv, 'safe', p.x, p.z)) return
   // A new player's short safe moment after a zombie's bite (_biteSafeS).
   const bite = !cause && surv.zombies.includes(from)
   if (bite && performance.now() < (surv._biteSafeUntil || 0)) return

@@ -12,16 +12,17 @@ const skins = () => Object.values(NPC_SKINS)
 
 // -> { group, body (null until it loads), x, y, z }. onBody(body) runs once
 // the body is in (for extra bits like a zombie's green hands).
-export function makePerson(s, at, name, onBody = null) {
+// skin: its picture's address (none = one of the camp people's).
+export function makePerson(s, at, name, onBody = null, skin = '') {
   const B = s.B
   const group = new THREE.Group()
   group.position.set(at.x * B, at.y * B, at.z * B)
   if (name) group.add(nameTag(name, B))
   s.bm.scene.add(group)
   const p = { x: at.x, y: at.y, z: at.z, group, body: null }
-  loadSkinTexture(skins()[Math.floor(Math.random() * skins().length)]).then((skin) => {
+  loadSkinTexture(skin || skins()[Math.floor(Math.random() * skins().length)]).then((look) => {
     if (!group.parent) return
-    const body = buildTexturedCharacter(skin)
+    const body = buildTexturedCharacter(look)
     const sc = (MOB_HEIGHT * B) / 32
     body.scale.setScalar(sc)
     body.position.y = 2 * sc

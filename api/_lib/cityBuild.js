@@ -74,7 +74,7 @@ const isCity = (server, x, z) => !server.world?.earth && Math.abs(x) < CITY_HALF
 
 // No height given (the owner's tools): the street in the city, else level
 // with the nearest player.
-function floorAt(server, x, z) {
+export function floorAt(server, x, z) {
   if (isCity(server, x, z)) return CITY_FLOOR
   let best = null
   for (const p of Object.values(server.players || {})) {

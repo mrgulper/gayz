@@ -65,6 +65,7 @@ import { randomUUID, randomInt, randomBytes, scryptSync, timingSafeEqual } from 
 import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX, LOBBY_LIVES_MODES } from '../../src/game/LobbyRules.js'
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
 import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedPlans, savedShows, showNow, wavesNow, wavesWord } from './ownerPowers.js'
+import { extraDeliveries, extrasNow, runVote, savedCharacters } from './liveExtras.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 
@@ -1203,7 +1204,15 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   // A show playing here (ownerPowers.js): its next steps, when they're due.
   if (isHost && server.show) await runShow(db, serverId, server, now)
   if (isHost && body.wv) wavesWord(server, base, body.wv, updates)
+  // A vote that's up, or the next one (liveExtras.js).
+  const isLive = (pid) => live.has(pid)
+  if (isHost && (server.vote || server.voteAuto)) {
+    await runVote(db, serverId, server, now, isLive, (cmd) => ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now, server }).catch((err) => {
+      if (!(err instanceof OwnerError)) throw err
+    }))
+  }
   Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now, body.wp))
+  await extraDeliveries(db, { serverId, server, playerId, plays: !ghost && !me.own, live: isLive, body, updates, out, now })
   // The owner's changes to the city this page hasn't had (cityBuild.js),
   // and a snapshot a minute for Server Rewind.
   if (body.buildsAfter !== undefined) {
@@ -1214,12 +1223,14 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   if (me.own || me.ghost) {
     out.show = showNow(server, now)
     out.plan = wavesNow(server)
+    out.extras = extrasNow(server, now)
+    if (body.wantShows) out.characters = (await savedCharacters(db, GIFT_SKIN_IDS)).map(({ at: _at, ...c }) => c)
     if (body.wantShows) out.plans = (await savedPlans(db)).map(({ id, name }) => ({ id, name }))
     if (body.wantShows) out.shows = (await savedShows(db)).map(({ id, name }) => ({ id, name }))
   }
   // A solo game an invisible owner is in (nobody in it can tell): it has to
   // share its zombies and check in at full speed (PlayNet `watched`).
-  if (!ghost && (server.show || [...live].some((pid) => server.players?.[pid]?.ghost))) out.w = 1
+  if (!ghost && (server.show || (server.vote && !server.vote.done) || [...live].some((pid) => server.players?.[pid]?.ghost))) out.w = 1
 
   // Something I said in chat: a bubble over my head for the others.
   // Chat-muted from the Console: the bubble is stored empty (nobody sees

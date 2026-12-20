@@ -81,3 +81,12 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 - Saved ones: `wavePlans/{id}` (in backups). Actions: `waves`, `waveSave`, `waveDelete`; `serverCmd` k `waves` { plan or id, now } (neither = normal waves).
 - Not covered: modes without normal waves (Deathmatch, party modes, Infection, Zombie Boss) ignore plans; a monster can't climb, and its special tricks (spit, burrow, scream) are off while the owner is it.
 - Test: `tests/monster-and-waves.spec.js`.
+
+**Zones, talking characters, crowd votes (2026-12-20):**
+- Shared lists and limits (no browser imports): `src/game/Zones.js`, `Talkers.js`, `CrowdVote.js` (headers = the data layout). Server: `api/_lib/liveExtras.js` (`extraCommand` for the orders, `extraDeliveries` + `runVote` in every sync). In the game: `src/game/LiveExtras.js` (ZoneWalls, TalkerPeople, VoteBox).
+- Sync: the page sends `zh` / `th` (the newest zones / characters it has), `vt` (its vote), `tg` (the character whose gift it takes); the answer's `extras` only holds what it doesn't have yet. A solo game syncs fast (`w: 1`) while a vote runs.
+- Zones: safe beats deadly; the newest of two of the same kind counts; a deadly one waits 2 s before it hurts; the camp stays safe. `survival.zones`, read with `zoneUnder` / `zoneMult`.
+- Characters: each stands on the floor under its spot. A gift goes once per Player ID (slot number for a player without one) in `talkerGot`, until that character leaves; putting the same one in again is a new one.
+- Votes: the host's sync counts them, so no tool has to stay open. Law choices last 2 minutes and replace the laws that were on. A tie = random, nobody voted = nothing happens. A watching owner has no vote. Keys 1-4 vote once, then they're gun keys again.
+- Saved characters: `characters/{id}` (in backups). Actions: `extrasKit`, `characters`, `characterSave`, `characterDelete`; `serverCmd` k `zone`, `zoneOff`, `talker`, `talkerOff`, `say`, `vote`, `voteAuto`, `voteStop`.
+- Test: `tests/zones-talkers-votes.spec.js` (`EXTRAS_SHOT=file.png` saves pictures).

@@ -61,6 +61,7 @@ import { ownerTag, ownerCrown, startOwnerMode } from './OwnerDropIn.js'
 import { OwnerPanel, applyOwnerDeliveries } from './OwnerPowers.js'
 import { carSnapshot, applyCar, endGod } from './GodHand.js'
 import { lawMult } from './ServerLaws.js'
+import { extrasBody } from './LiveExtras.js'
 import { applyCity } from './CityBuilder.js'
 import { setTarget, ahead } from './NetSmooth.js'
 import { cleanLobbyRules } from './LobbyRules.js'
@@ -391,6 +392,8 @@ export class PlayNet {
     body.wp = this._planN || 0
     const wavesSay = this.isHost ? this.wavesSay : null
     if (wavesSay) body.wv = wavesSay
+    // Zones, characters and votes (LiveExtras.js).
+    Object.assign(body, extrasBody(this, s))
     // The owner's menu is open and asks for the saved shows.
     if (this.ownerPanel?.wantShows) body.wantShows = true
     // Where the host spawned (World Map mode picks it after the game began).
@@ -920,6 +923,8 @@ export class PlayNet {
     if (this.survival) {
       this.survival.adminFrozen = false
       this.survival.laws = null
+      this.survival.extras?.dispose()
+      this.survival.extras = null
       endGod(this.survival)
     }
     for (const pid of [...this.players.keys()]) this._removePlayer(pid)

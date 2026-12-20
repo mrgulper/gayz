@@ -114,6 +114,10 @@ import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkR
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
+import { cleanTalker, deleteCharacter, extrasNow, saveCharacter, savedCharacters } from './liveExtras.js'
+import { ZONE_KINDS, ZONE_MINUTES, ZONE_MINUTES_MAX, ZONE_SIDE_MAX, ZONE_SIDE_MIN, ZONE_SIZES, ZONES_MAX, cleanZone } from '../../src/game/Zones.js'
+import { CHARACTERS_MAX, READY_TALKERS, TALKER_LINE_MAX, TALKER_LINES_MAX, TALKER_LOOKS, TALKER_NAME_MAX, TALKERS_MAX } from '../../src/game/Talkers.js'
+import { VOTE_CHOICES, VOTE_EVERY, VOTE_EVERY_HI, VOTE_EVERY_LO, VOTE_MAX, VOTE_MIN, VOTE_SECONDS, VOTE_SECONDS_HI, VOTE_SECONDS_LO, cleanOpts } from '../../src/game/CrowdVote.js'
 import { cleanLaws, LAW_LIMITS, LAW_PICKS, LAW_MINUTES, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
 import { cityState, CityError } from './cityBuild.js'
 import { BUILDINGS, AREA_SIZES, BLOCK_SIZES, SIDE_MAX, FILL_MAX, REWIND_MINUTES, REWIND_MAX } from '../../src/game/CityOps.js'
@@ -150,7 +154,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'autopilot']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'autopilot']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -1441,6 +1445,7 @@ export async function liveMap(db, now = Date.now()) {
       laws: liveLaws(s, now),
       show: showNow(s, now),
       waves: wavesNow(s),
+      ...extrasNow(s, now),
       zombies: Object.values(s.zombies || {}).slice(0, MAP_ZOMBIES).filter((z) => z && typeof z === 'object').map((z) => [Math.round(Number(z.x) || 0), Math.round(Number(z.z) || 0), z.boss ? 1 : 0]),
     })
   }
@@ -1449,7 +1454,7 @@ export async function liveMap(db, now = Date.now()) {
 }
 
 // Owner powers from the owner's tools (ownerPowers.js).
-const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', laws: 'Changed the laws in', close: 'Closed', build: 'City Builder in', rewind: 'Rewound', show: 'Started a show in', showStop: 'Stopped the show in', waves: 'Started waves in', monster: 'Sent a monster into' }
+const POWER_NAMES = { pull: 'Brought a player over', freeze: 'Froze', give: 'Gave', horde: 'Sent a horde into', boss: 'Sent a boss into', clear: 'Cleared the zombies in', sky: 'Changed the sky in', ann: 'Announced in', laws: 'Changed the laws in', close: 'Closed', build: 'City Builder in', rewind: 'Rewound', show: 'Started a show in', showStop: 'Stopped the show in', waves: 'Started waves in', monster: 'Sent a monster into', zone: 'Painted a zone in', zoneOff: 'Removed a zone in', talker: 'Put a character in', talkerOff: 'Removed a character in', say: 'A character spoke in', vote: 'Started a vote in', voteAuto: 'Votes every few minutes in', voteStop: 'Stopped the votes in' }
 export async function serverCmd(db, { serverId, cmd } = {}, now = Date.now()) {
   try {
     return await ownerCommand(db, serverId, cmd, { skinIds: GIFT_SKIN_IDS, now })
@@ -1511,8 +1516,19 @@ const LAW_WORDS = { g: 'gravity', j: 'jump', ps: 'player speed', zs: 'zombie spe
 function powerLog(b) {
   const c = b.cmd || {}
   const what = c.k === 'waves' && !c.plan && !c.id ? 'Normal waves again in' : POWER_NAMES[c.k] || 'Owner power on'
-  const extra = c.k === 'freeze' && c.on === false ? ' (unfroze)' : c.k === 'horde' ? ` (${Number(c.n) || 5} zombies)` : c.k === 'laws' ? (cleanLaws(c.laws) ? ` (${Object.entries(cleanLaws(c.laws)).map(([k, v]) => `${LAW_WORDS[k]}${LAW_LIMITS[k] ? ` x${v}` : ''}`).join(', ')}${Number(c.mins) > 0 ? `, for ${minutesText(Number(c.mins))}` : ''})` : ' (back to normal)') : c.k === 'sky' ? ` (${[c.time, c.weather].filter(Boolean).join(', ')})` : c.k === 'ann' ? `: "${cleanText(c.text, 80)}"` : c.k === 'give' ? `: ${giftWords(c)}` : c.k === 'build' ? `: ${cityWords(c)}` : c.k === 'rewind' ? ` by ${Number(c.mins) || 1} min` : c.k === 'show' && READY_SHOWS[c.id] ? `: ${READY_SHOWS[c.id].name}` : c.k === 'show' && cleanShow(c.show) ? `: ${cleanShow(c.show).name}` : ''
+  const extra = c.k === 'freeze' && c.on === false ? ' (unfroze)' : c.k === 'horde' ? ` (${Number(c.n) || 5} zombies)` : c.k === 'laws' ? (cleanLaws(c.laws) ? ` (${Object.entries(cleanLaws(c.laws)).map(([k, v]) => `${LAW_WORDS[k]}${LAW_LIMITS[k] ? ` x${v}` : ''}`).join(', ')}${Number(c.mins) > 0 ? `, for ${minutesText(Number(c.mins))}` : ''})` : ' (back to normal)') : c.k === 'sky' ? ` (${[c.time, c.weather].filter(Boolean).join(', ')})` : c.k === 'ann' ? `: "${cleanText(c.text, 80)}"` : c.k === 'give' ? `: ${giftWords(c)}` : c.k === 'build' ? `: ${cityWords(c)}` : c.k === 'rewind' ? ` by ${Number(c.mins) || 1} min` : c.k === 'show' && READY_SHOWS[c.id] ? `: ${READY_SHOWS[c.id].name}` : c.k === 'show' && cleanShow(c.show) ? `: ${cleanShow(c.show).name}` : extraWords(c)
   return `${what} server ${cleanText(b.serverId, 40)}${extra}`
+}
+function extraWords(c) {
+  const zone = c.k === 'zone' && cleanZone(c.zone)
+  if (zone) return `: ${zone.k}, ${zone.w} x ${zone.d} blocks`
+  if (c.k === 'talker') {
+    const t = cleanTalker(c.talker, GIFT_SKIN_IDS)
+    return t ? `: ${t.name}${t.gift ? `, gift ${giftWords(t.gift)}` : ''}` : ''
+  }
+  if (c.k === 'say') return `: "${cleanText(c.text, 80)}"`
+  if (c.k === 'vote') return c.surprise ? ' (surprise)' : `: ${(cleanOpts(c.opts) || []).map((o) => o.id + (o.n ? ` ${o.n}` : '')).join(', ')}`
+  return ''
 }
 function cityWords(c) {
   if (c.op === 'undo') return 'undid the last change'
@@ -1708,6 +1724,8 @@ const LOG_TEXT = {
   showSave: (b) => `Show saved: ${cleanText(b.show?.name, 30) || 'Show'}`,
   showDelete: (b) => `Show deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   waveSave: (b) => `Waves saved: ${cleanText(b.plan?.name, 30) || 'My waves'}`,
+  characterSave: (b) => `Character saved: ${cleanText(b.talker?.name, 24)}`,
+  characterDelete: (b) => `Character deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   waveDelete: (b) => `Waves deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   giveTo: (b) => `${b.giveaway ? 'Giveaway prize' : 'Gift'} for ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)}: ${giftWords(b)}`,
   takeFrom: (b) => `Removed currency from ${cleanText(b.nick, 24) ? `${cleanText(b.nick, 24)} ` : ''}#${cleanText(b.pid, 40)}: ${amountWords(b).join(' + ')}${cleanText(b.text, 60) ? ` ("${cleanText(b.text, 60)}")` : ''}`,
@@ -1803,6 +1821,14 @@ const ACTION_FNS = {
   waves: async (db) => ({ plans: await savedPlans(db), ready: READY_WAVES, kinds: WAVE_KINDS, max: PLANS_MAX, wavesMax: PLAN_WAVES_MAX, zombiesMax: WAVE_ZOMBIES_MAX, bossesMax: WAVE_BOSSES_MAX }),
   waveSave: (db, body) => orFail(savePlan(db, body)),
   waveDelete: (db, body) => orFail(deletePlan(db, body)),
+  // Zones, characters and votes (2026-12-20).
+  extrasKit: () => ({
+    zones: { kinds: ZONE_KINDS, sizes: ZONE_SIZES, min: ZONE_SIDE_MIN, max: ZONE_SIDE_MAX, most: ZONES_MAX, minutes: ZONE_MINUTES, minutesMax: ZONE_MINUTES_MAX },
+    votes: { choices: Object.fromEntries(Object.entries(VOTE_CHOICES).map(([id, c]) => [id, c.amount || null])), min: VOTE_MIN, max: VOTE_MAX, secs: VOTE_SECONDS, secsLo: VOTE_SECONDS_LO, secsHi: VOTE_SECONDS_HI, every: VOTE_EVERY, everyLo: VOTE_EVERY_LO, everyHi: VOTE_EVERY_HI },
+  }),
+  characters: async (db) => ({ characters: await savedCharacters(db, GIFT_SKIN_IDS), ready: READY_TALKERS, looks: [...Object.entries(TALKER_LOOKS).map(([id, name]) => ({ id, name })), ...GIFT_SKINS.filter((k) => k.id !== 'gaygarx').map(({ id, name }) => ({ id, name }))], currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX, max: CHARACTERS_MAX, gameMax: TALKERS_MAX, nameMax: TALKER_NAME_MAX, linesMax: TALKER_LINES_MAX, lineMax: TALKER_LINE_MAX }),
+  characterSave: (db, body) => orFail(saveCharacter(db, body, GIFT_SKIN_IDS)),
+  characterDelete: (db, body) => orFail(deleteCharacter(db, body)),
   showSave: (db, body) => orFail(saveShow(db, body)),
   showDelete: (db, body) => orFail(deleteShow(db, body)),
   // Autopilot and the Player Time Machine (2026-12-18).

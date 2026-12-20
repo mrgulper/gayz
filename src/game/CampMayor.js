@@ -502,6 +502,8 @@ export class CampMayor {
       this._el = el
       this._key = (e) => {
         if (screenOpen() || e.target?.closest?.('input, textarea')) return
+        // (The owner's vote first, if I haven't voted in it - LiveExtras.js.)
+        if (document.getElementById('crowd-vote')?.dataset.voted === '') return
         const m = /^(?:Digit|Numpad)([1-9])$/.exec(e.code)
         const list = this._buttons()
         if (!m || !list.length) return
