@@ -663,6 +663,7 @@ export class PlayNet {
     for (const c of res.credits || []) {
       if (c.assist) s._countAssist(!!c.boss, c.tier, c.shine)
       else {
+        s._killKind = c.kd || null
         s._countKill(!!c.boss, c.skeleton || null, c.tier, c.shine, c.hp || 100)
         s.extras?.mission.onKill(c.kd || null, !!c.boss)
         // My kill on the host's zombie: my ring-item drop, where it fell.

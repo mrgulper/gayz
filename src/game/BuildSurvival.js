@@ -17,6 +17,7 @@
 // one step closer to you.
 import { PLAN_ALIVE, planWave } from './WavePlans.js'
 import { updateGodCar } from './GodHand.js'
+import { ReplayTheater } from './ReplayTheater.js'
 import { zoneMult } from './Zones.js'
 import { digForBone } from './Fossils.js'
 import { digForGeode } from './Geodes.js'
@@ -532,7 +533,8 @@ export class BuildSurvival {
   // net: a PlayNet when playing on a server with others (PlayNet.js) -
   // then the waves are endless Zombie Survival and only the host runs
   // the zombies.
-  start({ fromMenu = false, net = null } = {}) {
+  // theater: a Game Replay to watch (ReplayTheater.js) - no zombies of its own.
+  start({ fromMenu = false, net = null, theater = null } = {}) {
     const bm = this.bm
     this.cfg = { ...PLAY_DEFAULTS, ...(fromMenu ? bm.game?._playConfig?.() : null) }
     // The Training Ground (TrainingGround.js): a homepage game alone, started
@@ -541,6 +543,7 @@ export class BuildSurvival {
     this.trainingRun = !!(fromMenu && !net && bm.game?._trainingNext)
     if (bm.game) bm.game._trainingNext = false
     if (this.trainingRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'training', noZombies: true, difficulty: 'normal' }
+    if (theater) this.cfg = { ...PLAY_DEFAULTS, mode: 'classic', noZombies: true, difficulty: 'normal' }
     // A game still connected to a server leaves it first (see PlayNet's
     // one-connection rule).
     if (this.net && this.net !== net) this.net.leave()
@@ -1153,6 +1156,7 @@ export class BuildSurvival {
     this.couch = fromMenu && !net && (couchKind || lastCouch) ? new CouchCoop(this, { padIndex: lastCouch?.padIndex, equal: couchKind ? couchKind === 'equal' : !!lastCouch?.equal, skinId: couchKind ? null : lastCouch?.skinId }) : null
     if (bm.game) bm.game._couchNext = false
     if (fromMenu && !net && !this.couch && !this.training) openLobby(bm.game, this).catch(() => { /* offline: just solo */ })
+    this.theater = theater ? new ReplayTheater(this, theater) : null
   }
 
   // Gets the graphics card ready to draw zombies (and skeletons) while the
@@ -1259,6 +1263,8 @@ export class BuildSurvival {
     this.blackout?.reset()
     this.goggles?.reset()
     this.replay?.clear()
+    this.theater?.dispose()
+    this.theater = null
     this.survivors?.clear()
     this.disguise?.clear()
     this.loud?.clear()
@@ -1617,6 +1623,8 @@ export class BuildSurvival {
     const got = Math.round(n * this._coinMult())
     this.coins += got
     this._coinsEarned += got
+    // (The owner's own achievements count them: MadeAchievements.js.)
+    if (got > 0) this._report('coins', { n: got })
     this.bingo?.note('coins', got)
     this._coinStat('campIn', why, got)
   }
@@ -1661,7 +1669,8 @@ export class BuildSurvival {
   }
 
   _report(type, data) {
-    if (!this.fromMenu) return null
+    // (Watching a Game Replay counts for nothing: ReplayTheater.js.)
+    if (!this.fromMenu || this.theater) return null
     return this.bm.game?._onPlayEvent?.(type, data) || null
   }
 
@@ -1882,7 +1891,8 @@ export class BuildSurvival {
     this.skills?.onKill({ shine: ZOMBIE_SHINES[shine] ? shine : null, paid, boss: !!boss, bossCoins: BOSS_COINS })
     // Down, Not Out: a kill gets you back up.
     this.downed?.onKill()
-    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal' })
+    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal', kind: this._killKind || null })
+    this._killKind = null
     this._renderHud()
   }
 
@@ -2515,6 +2525,11 @@ export class BuildSurvival {
     this.goggles?.frame(dt)
     this.trail?.frame(playing ? dt : 0)
     if (!this.bm.menuOpen) this._updateFires(dt)
+    if (this.theater) {
+      this.theater.update(dt)
+      this._updateMirroredZombies(dt)
+      return
+    }
     if (net && !net.isHost) {
       this._updateMirroredZombies(dt)
       return

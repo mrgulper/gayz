@@ -583,7 +583,7 @@ const SELECT_OPTION_I18N_KEYS = {
   'layout-density-select': { 'cozy': 'optLayoutCozy', 'compact': 'optLayoutCompact' },
   'home-extras-layout-select': { 'cards': 'optHomeExtrasCards', 'panel': 'optHomeExtrasPanel' },
   'bg-mood-select': { 'auto': 'optBgMoodAutoSeasonal', 'timeofday': 'optBgMoodAutoLocal', 'sunny': 'optBgMoodSunny', 'none': 'optBgMoodNight', 'bloodmoon': 'optBgMoodBloodMoon', 'foggy': 'optBgMoodFoggy', 'amber': 'optBgMoodAmber' },
-  'achievements-category-select': { 'all': 'optAchCatAll', 'combat': 'optAchCatCombat', 'survival': 'optAchCatSurvival', 'story': 'optAchCatStory' },
+  'achievements-category-select': { 'all': 'optAchCatAll', 'combat': 'optAchCatCombat', 'survival': 'optAchCatSurvival', 'story': 'optAchCatStory', 'special': 'optAchCatSpecial' },
   'achievements-sort-select': { 'default': 'optAchSortDefault', 'achieved': 'optAchSortAchieved', 'incomplete': 'optAchSortIncomplete' },
   'pinned-stat-select': { '': 'optPinnedStatNone' },
   'cloudsave-region-select': { 'global': 'optRegionGlobal', 'na': 'optRegionNa', 'eu': 'optRegionEu', 'asia': 'optRegionAsia', 'sa': 'optRegionSa', 'oceania': 'optRegionOceania', 'africa': 'optRegionAfrica' },

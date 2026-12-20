@@ -136,6 +136,9 @@ export class PlaySpectate {
   }
 
   _players() {
+    // Watching a Game Replay: its players (ReplayTheater.js).
+    const th = this.bm.survival?.theater
+    if (th) return th.watchList()
     const net = this.bm.survival?.net
     if (!net || net.closed) return []
     return [...net.players.values()].filter((p) => p.seen && !p.dead)

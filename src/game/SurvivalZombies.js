@@ -135,6 +135,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     const coins = surv._coinsEarned
     // A boss beaten goes in the Museum's Hall of Bosses (CampMuseum.js).
     if (z.boss && surv.active) noteBoss(z.cave ? 'dungeonBoss' : 'waveBoss')
+    surv._killKind = z.kind || null
     surv._countKill(z.boss, skeleton, z.tier, z.shine, z.maxHealth)
     surv._wornByZombie(z)
     surv.onboard?.onKill()
@@ -370,7 +371,8 @@ export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look =
   const monster = custom ? custom.traits : MONSTER_KINDS[kind]
   const batch = monster || (kind && skeletonsReady()) ? null : surv._zombieBatch()
   // The first of its kind in my game goes in the Zombie Book (ZombieBook.js).
-  if (surv.active && !custom && !look?.mimic) ZombieBook.meet(surv.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => { if (!surv._calmStart()) surv._message(text, 4) })
+  // (Not a Game Replay's zombies: ReplayTheater.js.)
+  if (surv.active && !custom && !look?.mimic && !surv.theater) ZombieBook.meet(surv.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => { if (!surv._calmStart()) surv._message(text, 4) })
   if (monster) {
     const m = custom ? makeCustomMonster(custom.design, ZOMBIE_HEIGHT * surv.B * (look.size || 1)) : makeMonster(kind, ZOMBIE_HEIGHT * surv.B)
     group.add(m.root)

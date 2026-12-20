@@ -31,6 +31,7 @@
 // (2026-10-30, Gaymi: "make the ammo based on how much ammo they would
 // actually have irl") - the comment above each gun says which real gun.
 import { ownsShopCosmetic } from './Cosmetics.js'
+import { COMING_SOON_WEAPON_IDS } from './ComingSoonWeapons.js'
 
 export const HEAVY = 0.85
 export const PLAY_WEAPONS = {
@@ -105,7 +106,7 @@ export const DEFAULT_PLAY_WEAPON = 'rifle'
 // lancher, minigun, mp5-sd and revoler as coming soon"): greyed out with a
 // Coming Soon tag in the weapon picker and Inventory > Weapons, and can't
 // be picked, switched to or brought back by a saved game.
-export const COMING_SOON_WEAPONS = new Set(['crossbow', 'launcher', 'minigun', 'suppressedsmg', 'revolver'])
+export const COMING_SOON_WEAPONS = new Set(COMING_SOON_WEAPON_IDS)
 // Weapons bought in Shop > Weapons (ShopWeapons.js) with coins: id ->
 // price (a guess). Owned ones live in game.shopCosmetics like every other
 // Shop buy (so Cloud Save carries them). Until bought they show locked

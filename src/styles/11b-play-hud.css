@@ -871,6 +871,7 @@ html.ui-theme-biome .god-hand-btns button { border-color: var(--biome-edge); }
 html.ui-theme-biome #owner-panel .build-share-box button.owner-danger { border-color: #d0393b; color: #b3191c; }
 
 /* The owner playing as a zombie (BeMonster.js): no gun, so no ammo, items or crosshair. */
+body.watching-replay :is(#build-play-ammo, #build-hotbar, #build-play-health, #build-try-crosshair, #play-ring-bar) { visibility: hidden !important; }
 body.being-monster :is(#build-play-ammo, #build-hotbar, #build-play-health, #build-try-crosshair, #play-ring-bar) { visibility: hidden !important; }
 
 /* The spin ring's bar (SpinRing.js, 2026-11-15): its own 3 slots, just right
@@ -1093,3 +1094,13 @@ html.ui-theme-old .ring-shop-qty .play-shop-tab.active { color: #f6e7c4; backgro
 #thief-arrow .thief-arrow-head { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 34px; color: #ffd23f; text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 2px #000; }
 #thief-arrow .thief-arrow-bag { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; text-shadow: 0 0 3px #000; }
 
+
+/* Game Replay in 3D (ReplayTheater.js): the owner-aim bar, its buttons always shown. */
+.replay-bar { gap: 8px; width: min(560px, calc(100% - 24px)); }
+.replay-what { font-size: 14px; overflow-wrap: anywhere; }
+.replay-slider { width: 100%; min-height: 28px; accent-color: #ffd23a; }
+.replay-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.replay-btns button { min-width: 44px; min-height: 44px; padding: 0 14px; font-size: 14px; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(232, 194, 90, 0.6); border-radius: 999px; cursor: pointer; }
+body.touch-play-on .replay-btns button { min-height: 40px; padding: 0 10px; font-size: 13px; }
+html.ui-theme-biome .replay-btns button { border-color: var(--biome-edge); }
+html.ui-theme-biome .replay-slider { accent-color: var(--biome-edge); }

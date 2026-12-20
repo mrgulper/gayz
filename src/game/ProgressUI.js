@@ -8,6 +8,8 @@
 // stand-in for each, so callers are unchanged.
 import * as CloudSaveUI from './CloudSaveUI.js'
 import { ACHIEVEMENTS } from './Achievements.js'
+import { achState } from './AchievementMaker.js'
+import { madeAchHint } from './MadeAchievements.js'
 import { ACHIEVEMENTS_SEEN_IDS_KEY, ACHIEVEMENT_CHAINS, ACHIEVEMENT_TOAST_GAP_MS, APEX_PREDATOR_WAVES, BONE_COLLECTOR_SKELETONS, BOSS_HUNTER_BOSSES, DEEP_POCKETS_COINS, ENDGAME_ACHIEVEMENT, EXTERMINATOR_CAREER_KILLS, FORTUNE_HUNTER_COINS, FULLY_LOADED_UPGRADES, HARDENED_WAVES, HEADHUNTER_HEADSHOTS, LEADERBOARD_MAX_ENTRIES, LOGIN_CALENDAR_DAYS, LOGIN_STREAK_COIN_PER_DAY, LOGIN_STREAK_MAX_BONUS_DAYS, LOGIN_STREAK_MAX_FREEZES, MARATHON_SECONDS, MASSACRE_KILLS, MEAT_GRINDER_STREAK, MUTATOR_CHALLENGE_WAVES, PLAYTIME_MILESTONES, PLAY_META_UPGRADES, PRESTIGE_BONUS_PERCENT, PRESTIGE_COST_STEP, QUESTS_SEEN_IDS_KEY, RATTLED_SKELETONS, REGULAR_CAREER_RUNS, RUN_HISTORY_MAX, SHARPSHOOTER_HEADSHOTS, SURVIVOR_20_WAVES, SURVIVOR_30_WAVES, TREASURE_HUNTER_CHESTS, UNTOUCHABLE_STREAK, UPGRADES_SEEN_IDS_KEY, UP_CLOSE_KNIFE_KILLS, VETERAN_PERKS, WEEKLY_FEATURED_MUTATOR_BONUS_COINS, _escapeHtml, _formatDurationShort, _loadSeenIds, _safeStatNumber, _saveSeenIds, _thisWeekStr, _weeklyFeaturedMutatorKey, careerRankTitleKey, formatTime, saveBestRunPace, saveBestStats, saveCareerStats, saveLeaderboard, saveLoginStreak, saveRunHistory, saveSettings, saveShopProgress, todayDateString, yesterdayDateString } from './Game.js'
 import { DEATH_POINTS_CONVERSION, LEGACY_BOOST, META_UPGRADES, maxOwnable, saveMetaProgress, upgradeState } from './MetaProgress.js'
 import { renderSkillTree } from './SkillTreeUI.js'
@@ -121,6 +123,9 @@ export function _checkLoginStreak(game) {
 // 'end' returns what the run earned, for the game-over card.
 export function _onPlayEvent(game, type, data) {
   if (game.settings.guestMode) return null
+  // The owner's own achievements count kills, waves and coins too.
+  game._madeAch?.onEvent(type, data)
+  if (type === 'coins') return null
   if (type === 'kill') {
     game.rollingQuests.recordKill()
     _recordDaily(game, type, data)
@@ -797,6 +802,46 @@ export function _renderAchievementsPanel(game) {
     `
     game.achievementsOptions.appendChild(btn)
   }
+  if (mode === 'survival' && (category === 'all' || category === 'special')) _renderMadeAchievements(game, filter, sortMode)
+}
+
+// The owner's own achievements (MadeAchievements.js), after the built-in
+// ones: name, how to earn it (and how far along), its badge, when it ends.
+// The words come from the server, so they're only ever set as text.
+function _renderMadeAchievements(game, filter, sortMode) {
+  const made = game._madeAch
+  if (!made) return
+  for (const a of made.list()) {
+    const got = made.has(a.id)
+    const over = achState(a) === 'over'
+    // An ended one nobody here earned isn't shown.
+    if (over && !got) continue
+    if ((sortMode === 'achieved' && !got) || (sortMode === 'incomplete' && got)) continue
+    if (filter && !a.name.toLowerCase().includes(filter)) continue
+    const btn = document.createElement('button')
+    btn.className = got ? 'perk-option achievement-card made-ach unlocked' : 'perk-option achievement-card made-ach'
+    btn.disabled = true
+    const tag = document.createElement('span')
+    tag.className = 'made-ach-tag'
+    tag.style.background = a.color
+    tag.textContent = a.tag
+    const name = document.createElement('span')
+    name.className = 'perk-name'
+    name.append(tag, document.createTextNode(` ${a.name}`))
+    const [have, goal] = made.progress(a)
+    const how = document.createElement('span')
+    how.className = 'perk-cost'
+    how.textContent = got ? t('achievementUnlockedShort') : `${madeAchHint(a)}${goal > 1 ? ` (${t('madeAchProgress', { have: have.toLocaleString(), goal: goal.toLocaleString() })})` : ''}`
+    btn.append(name, how)
+    const extra = [a.text, a.prize ? t('madeAchHasPrize') : '', a.until && !over ? t('madeAchEnds', { date: new Date(a.until).toLocaleDateString() }) : '', over ? t('madeAchEnded') : ''].filter(Boolean).join(' · ')
+    if (extra) {
+      const lore = document.createElement('span')
+      lore.className = 'perk-lore'
+      lore.textContent = extra
+      btn.append(lore)
+    }
+    game.achievementsOptions.appendChild(btn)
+  }
 }
 
 export function _closeAchievementsPanel(game) {
@@ -987,7 +1032,8 @@ export function _recordLeaderboardEntry(game) {
 export function _showAchievementToast(game, def) {
   // The bell's history (NotifyHistory.js) keeps every unlock, even the
   // ones whose pop-up is skipped below.
-  logNotice(`${t('achievementUnlocked')}: ${t(def.titleKey)}`)
+  // (The owner's own achievements carry their name: MadeAchievements.js.)
+  logNotice(`${t('achievementUnlocked')}: ${def.title || t(def.titleKey)}`)
   // State changes (skin unlock, trophy wall) happen immediately, same as
   // before - only the visual toast display itself is queued below, so an
   // unlock is never delayed, just its notification.
@@ -1014,7 +1060,7 @@ export function _drainAchievementToastQueue(game) {
   game._achievementToastShowing = true
   const def = game._achievementToastQueue.shift()
   game.achievementLabel.textContent = t('achievementUnlocked')
-  game.achievementTitle.textContent = t(def.titleKey)
+  game.achievementTitle.textContent = def.title || t(def.titleKey)
   game.achievementToast.classList.remove('show')
   void game.achievementToast.offsetWidth
   game.achievementToast.classList.add('show')

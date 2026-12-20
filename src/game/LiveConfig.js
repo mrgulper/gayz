@@ -78,7 +78,7 @@ export const STAFF_UID = 'gayzTeam'
 // Horde Night's extra zombies per wave.
 export const HORDE_MULT = 1.5
 
-const EMPTY = { rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
+const EMPTY = { madeAch: [], myAch: [], rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
 
 function readCache() {
   try {
@@ -416,6 +416,25 @@ export function receiveGift(game, g, key = 'ownerGiftGot') {
   const what = [money, skins.length ? t('redeemCodeSkins', { n: skins.length }) : ''].filter(Boolean).join(' + ')
   const text = typeof g.text === 'string' ? g.text.slice(0, 120) : ''
   game._showHomepageToast?.(t(key, { what }) + (text ? ` ${text}` : ''))
+}
+
+// The owner's own achievements (MadeAchievements.js): the list, and the
+// ones given to me.
+export function liveMadeAch() {
+  return { list: Array.isArray(config.madeAch) ? config.madeAch : [], mine: Array.isArray(config.myAch) ? config.myAch : [] }
+}
+
+// One of them was earned: its prize from the server (once per Player ID).
+// Resolves true when it needn't be asked for again.
+export async function claimMadeAchPrize(game, id) {
+  if (embedded() || !game?.settings?.playerId) return false
+  try {
+    const res = await liveApi()({ action: 'claimAch', pid: game.settings.playerId, id })
+    if (res?.ok) receiveGift(game, res, 'madeAchPrize')
+    return !!res?.ok || ['already', 'none', 'over'].includes(res?.error)
+  } catch {
+    return false
+  }
 }
 
 // The team took currency away (2026-12-18): says what really went.

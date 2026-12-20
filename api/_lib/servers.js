@@ -70,6 +70,7 @@ import { eventsBusy, savedEvents } from './liveEvents.js'
 import { cleanBossSnap } from '../../src/game/BossPlans.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
+import { recordFrame } from './replays.js'
 
 export const MAX_PLAYERS = 8
 // No sync for this long = gone (closed the tab, lost connection).
@@ -207,6 +208,7 @@ export async function listServers(db, now = Date.now()) {
       gone[`serverVoice/${id}`] = null
       gone[`serverBuilds/${id}`] = null
       gone[`serverRewind/${id}`] = null
+      gone[`replayLive/${id}`] = null
       continue
     }
     // A solo game ready for friends (PlayNet lobby): joined by its link only.
@@ -282,6 +284,8 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
     // (Opened again under an old id: nothing left of the last game.)
     [`serverBuilds/${id}`]: null,
     [`serverRewind/${id}`]: null,
+    // Game Replay's last 10 minutes (replays.js).
+    [`replayLive/${id}`]: null,
     [`serverPids/${id}`]: typeof playerPid === 'string' && /^[A-Za-z0-9]{4,40}$/.test(playerPid) ? { [pid]: playerPid } : null,
   }
   const s = skinOf(skin)
@@ -427,6 +431,7 @@ export async function leaveServer(db, { serverId, playerId, token } = {}, now = 
     updates[`serverVoice/${serverId}`] = null
     updates[`serverBuilds/${serverId}`] = null
     updates[`serverRewind/${serverId}`] = null
+    updates[`replayLive/${serverId}`] = null
     delete updates[`serverVoice/${serverId}/${playerId}`]
     delete updates[`servers/${serverId}/players/${playerId}`]
     delete updates[`serverSecrets/${serverId}/${playerId}`]
@@ -1325,6 +1330,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
       updates[`${base}/wave`] = Math.round(num(body.wave, 0, 9999))
       out.wave = updates[`${base}/wave`]
     }
+    // Game Replay (replays.js): this moment, for the last 10 minutes.
+    if (!ghost) recordFrame({ server, serverId, me, playerId, state: s, zombies: updates[`${base}/zombies`] || server.zombies, wave: out.wave, live }, updates, now)
     const sky = cleanSky(body.sky)
     if (sky) updates[`${base}/sky`] = sky
     const inf = server.mode === 'infection' ? cleanInf(body.inf) : null
