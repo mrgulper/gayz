@@ -15,8 +15,10 @@ import { AS_MAP } from './CityOps.js'
 // What the host sends: every zombie, keyed "z<id>".
 export function zombieSnapshot(surv) {
   const out = {}
-  for (const z of surv.zombies) {
-    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}), ...(z.trainOff > 0 && surv.train?.riders?.includes(z) ? { to: +z.trainOff.toFixed(2), ts: +(z.trainSide || 0).toFixed(2) } : {}) }
+  // (The owner's monster first: the server keeps only so many.)
+  const list = surv.zombies.some((z) => z.monTok || z.mon) ? [...surv.zombies].sort((a, b) => (b.monTok || b.mon ? 1 : 0) - (a.monTok || a.mon ? 1 : 0)) : surv.zombies
+  for (const z of list) {
+    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.monTok ? { mn: z.monTok } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}), ...(z.trainOff > 0 && surv.train?.riders?.includes(z) ? { to: +z.trainOff.toFixed(2), ts: +(z.trainSide || 0).toFixed(2) } : {}) }
   }
   return out
 }
@@ -45,6 +47,8 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     }
     z.health = d.hp
     z.maxHealth = d.max
+    // The one the owner asked for (BeMonster.js).
+    z.monTok = d.mn || 0
     // A hiding lurker, a screaming screamer (ZombieTricks.js).
     z.hidden = !!d.hd
     z.yell = d.ys ? 1 : 0
@@ -254,6 +258,7 @@ export function _onHostChange(surv, isHost) {
       z.vy = 0
     }
     surv._toSpawn = 0
+    surv._mix = null
     surv._breakTimer = surv.zombies.length ? 0 : WAVE_BREAK
     surv._message(t('serverYouHost'))
   }
@@ -268,6 +273,8 @@ export function _onServerLost(surv, text) {
   for (const z of [...surv.zombies]) surv._removeZombie(z)
   surv.zombies = []
   surv._toSpawn = 0
+  surv._mix = null
+  surv.wavePlan = null
   surv._breakTimer = WAVE_BREAK
 }
 

@@ -2756,6 +2756,7 @@ export class BuildMode {
   render() {
     this.survival?.ownerPanel?.hand.place()
     this.survival?.ownerPanel?.city.place()
+    this.survival?.ownerPanel?.monster.place()
     const couch = this.survival?.active && !this.survival.dead && this.tryMode.active && !this.game?.__testNoDraw ? this.survival.couch : null
     if (couch?.active) couch.drawFrame(this.renderer, () => this._renderFrame())
     else this._renderFrame()

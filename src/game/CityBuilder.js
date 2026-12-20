@@ -101,6 +101,7 @@ export function backToWave(s, n) {
   s._ownerClearZombies()
   s.wave = n - 1
   s._toSpawn = 0
+  s._mix = null
   s._bossPending = 0
   s._breakTimer = 3
   s._renderHud()

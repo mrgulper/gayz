@@ -12,6 +12,7 @@
 // queueCatch). The host rolls it against that one's real health, takes it
 // out of the game if caught (hostCatch), and the answer comes back to the
 // thrower (remoteResult), who keeps the creature.
+import { countDown } from './WavePlans.js'
 import * as THREE from 'three'
 import { addCreature, creatureCount, creatureName, MAX_CREATURES, SHINY_ODDS } from './Creatures.js'
 import { animalRarity } from './PlayAnimals.js'
@@ -200,7 +201,7 @@ export class PlayCatch {
     if (z.custom) return false
     const c = this._zombieCreature(z)
     if (Math.random() >= catchChance(c.r, c.b)) return false
-    if (s._toSpawn > 0 && !z.extra) s._toSpawn--
+    countDown(s, z)
     s._removeZombie(z)
     s.zombies = s.zombies.filter((o) => o !== z)
     s._renderHud()

@@ -21,6 +21,7 @@
 // Golden/Diamond/Disco shine, its rarity glow and a meteor mutant's purple.
 // All of that is saved with it (LOOK_FIELDS), so it comes back the same
 // next game. Old saves ({ name } only) stay a plain zombie.
+import { countDown } from './WavePlans.js'
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -146,7 +147,7 @@ export class PetZombie {
     const at = { x: z.x, y: z.y, z: z.z }
     const name = Number.isInteger(z.nameIdx) ? z.nameIdx : rollZombieName()
     // It leaves the horde (no kill, no coins).
-    if (s._toSpawn > 0 && !z.extra) s._toSpawn--
+    countDown(s, z)
     s._removeZombie(z)
     s.zombies = s.zombies.filter((o) => o !== z)
     s._renderHud?.()

@@ -14,6 +14,8 @@
 //   City Builder: buildings, blocks, knock down, copy, undo (CityBuilder.js)
 //   Rewind:  the city, the wave and where everyone was, minutes ago
 //   Shows:   plays a show made in the owner's tools (Shows.js)
+//   Be the Monster: plays as one of the zombies or bosses (BeMonster.js)
+//   Waves:   the zombies of each wave, written by the owner (WavePlans.js)
 //   Close the server: everyone in it is sent back to the homepage
 // The server only takes these from a player it marked as the owner
 // (api/_lib/ownerPowers.js); this file also does what lands on everyone
@@ -29,6 +31,8 @@ import { addChatSystemLine } from './ChatUI.js'
 import { CityBuilder, CITY_BLOCKS, backToWave, citySide, goBack } from './CityBuilder.js'
 import { AREA_SIZES, BLOCK_SIZES, BUILDINGS, FILL_MAX, REWIND_MAX, REWIND_MINUTES, SIDE_MAX } from './CityOps.js'
 import { READY_SHOWS } from './Shows.js'
+import { BeMonster, MONSTER_HP, MONSTER_HP_MAX, MONSTER_PICKS, applyMonster, monsterBite, newMonster } from './BeMonster.js'
+import { READY_WAVES, playsWaves, setPlan } from './WavePlans.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -67,7 +71,25 @@ export function applyOwnerDeliveries(net, res) {
   }
   if (net.isHost) for (const c of res.hq || []) hostOrder(net, s, c)
   applyGod(s, res.god || null)
+  if (net.isHost) applyMonster(s, res.mon || null)
+  applyWaves(net, s, res.waves || null)
   applyLaws(net, s, res.laws || null)
+}
+
+// The owner's waves began or stopped: everyone is told, the host plays them.
+function applyWaves(net, s, waves) {
+  const n = waves?.n || 0
+  if (n !== (net._wavesN || 0)) {
+    net._wavesN = n
+    if (playsWaves(s)) s._message(waves ? t('wavesNew', { name: String(waves.name || '') }) : t('wavesOver'), 5)
+  }
+  if (!net.isHost) return
+  if (!waves) {
+    if (s.wavePlan) setPlan(s, net, null)
+  } else if (waves.waves) {
+    net._planN = n
+    setPlan(s, net, waves)
+  }
 }
 
 // "Gravity x0.2 · One-hit zombies"
@@ -114,6 +136,8 @@ function hostOrder(net, s, c) {
     spot = { x: p.x, y: p.y, z: p.z }
   }
   if (c.k === 'fly') godDrop(s, c)
+  else if (c.k === 'monster') newMonster(s, c, spot || s.bodyPos())
+  else if (c.k === 'bite') monsterBite(s, c.id)
   else if (c.k === 'horde') {
     const n = HORDE_SIZES.includes(Number(c.n)) ? Number(c.n) : 5
     for (let i = 0; i < n; i++) {
@@ -165,7 +189,10 @@ export class OwnerPanel {
     this._frozen = new Set()
     this.hand = new GodHand(survival, net)
     this.city = new CityBuilder(survival, net)
+    this.monster = new BeMonster(survival, net)
     this.shows = []
+    this.plans = []
+    this.waves = null
     this.playing = null
     this.wantShows = false
     this._confirmClose = 0
@@ -188,11 +215,27 @@ export class OwnerPanel {
     this._el.addEventListener('pointerdown', (e) => e.stopPropagation())
     document.body.appendChild(this._el)
     this._refresh = setInterval(() => {
+      this._dropAsMonster()
+      if (this.open) this._renderWavesNow()
       if (this.open) this._renderPlayers()
       if (this.open) this._renderLawsNow()
       if (this.open) this._renderShowNow()
       if (this.open && (!this.s.active || this.net.closed)) this.close(false)
     }, 1000)
+  }
+
+  // Dropped in to be a monster: near a player, once everything's running.
+  _dropAsMonster() {
+    const want = this.game._dropMonster
+    const s = this.s
+    if (!want || !s.active || s.dead || (this.net.owner === 'ghost' && !s.spectating)) return
+    const people = [...this.net.players.values()].filter((p) => p.seen && !p.dead)
+    if (!people.length) return
+    this.game._dropMonster = null
+    if (!MONSTER_PICKS.includes(want.kind)) return
+    const p = people[Math.floor(Math.random() * people.length)]
+    const a = Math.random() * Math.PI * 2
+    this.monster.become(want.kind, Math.max(1, want.hp), { x: p.x + Math.cos(a) * 8, y: p.y + 2, z: p.z + Math.sin(a) * 8 })
   }
 
   toggle() {
@@ -224,6 +267,7 @@ export class OwnerPanel {
     clearInterval(this._refresh)
     this.hand.dispose()
     this.city.dispose()
+    this.monster.dispose()
     this._btn.remove()
     this._el.remove()
   }
@@ -313,8 +357,30 @@ export class OwnerPanel {
       this._send({ k: 'rewind', mins, city: on('city'), wave: on('wave'), spots: on('spots') })
     } else if (act === 'show') this._send({ k: 'show', id: q('owner-show').value })
     else if (act === 'showstop') this._send({ k: 'showStop' })
+    else if (act === 'waves' || act === 'wavesnext') this._send({ k: 'waves', id: q('owner-waves').value, now: act === 'waves' })
+    else if (act === 'wavesoff') this._send({ k: 'waves', id: null })
+    else if (act === 'monster') {
+      const pick = q('owner-mon-hp')
+      const n = q('owner-mon-hp-n')
+      const hp = pick.value === 'custom' ? Number(n.value) : Number(pick.value)
+      if (!(hp >= 1 && hp <= MONSTER_HP_MAX)) {
+        n.focus()
+        return this.s._message(t('lawsBadNumber', { lo: 1, hi: MONSTER_HP_MAX }), 3)
+      }
+      this._toolsOff()
+      this.monster.become(q('owner-mon-kind').value, hp)
+      this.close()
+    } else if (act === 'monaim') {
+      this._toolsOff()
+      this.monster.takeOver(this.hand)
+      this.close()
+    } else if (act === 'monstop') {
+      this.monster.stop()
+      this.close()
+    }
     else if (act === 'hand') {
       this.city.toggle(false)
+      this.monster.stop(true)
       this.hand.toggle()
       this.close()
     } else if (act === 'laws') this._setLaws()
@@ -345,6 +411,23 @@ export class OwnerPanel {
         <div class="owner-row">
           <button type="button" data-act="hand" aria-pressed="${this.hand.on}">${esc(t(this.hand.on ? 'godStop' : 'godStart'))}</button>
           <p class="owner-hint">${esc(t('godHint'))}</p>
+        </div>
+        <h3>${esc(t('monTitle'))}</h3>
+        <div class="owner-row">
+          ${this.monster.on ? `<button type="button" data-act="monstop">${esc(t('monStop'))}</button>` : `<select id="owner-mon-kind" aria-label="${esc(t('monTitle'))}">${MONSTER_PICKS.map((id) => `<option value="${id}">${esc(t(`book_${id}`))}</option>`).join('')}</select>
+          <select id="owner-mon-hp" aria-label="${esc(t('monTough'))}">${MONSTER_HP.map((n) => `<option value="${n}">${esc(t('monHp', { n }))}</option>`).join('')}<option value="custom">${esc(t('lawCustom'))}</option></select>
+          <input type="number" id="owner-mon-hp-n" min="1" max="${MONSTER_HP_MAX}" step="1" placeholder="1-${MONSTER_HP_MAX}" aria-label="${esc(t('monTough'))}: ${esc(t('lawCustom'))}" hidden />
+          <button type="button" data-act="monster">${esc(t('monGo'))}</button>
+          <button type="button" data-act="monaim">${esc(t('monAim'))}</button>`}
+        </div>
+        <p class="owner-hint">${esc(t('monHint'))}</p>
+        <h3>${esc(t('wavesTitle'))}</h3>
+        <p id="owner-waves-now" class="owner-hint"></p>
+        <div class="owner-row">
+          <select id="owner-waves" aria-label="${esc(t('wavesTitle'))}"></select>
+          <button type="button" data-act="waves">${esc(t('wavesStart'))}</button>
+          <button type="button" data-act="wavesnext">${esc(t('wavesNext'))}</button>
+          <button type="button" data-act="wavesoff">${esc(t('wavesNormal'))}</button>
         </div>
         <h3>${esc(t('cityTitle'))}</h3>
         <div id="owner-city" class="owner-laws"></div>
@@ -415,6 +498,10 @@ export class OwnerPanel {
     this._renderCity()
     this._renderShows()
     this._renderShowNow()
+    this._renderWaves()
+    this._renderWavesNow()
+    const hp = this._el.querySelector('#owner-mon-hp')
+    hp?.addEventListener('change', () => { this._el.querySelector('#owner-mon-hp-n').hidden = hp.value !== 'custom' })
     const pick = this._el.querySelector('#owner-rewind')
     pick.addEventListener('change', () => { this._el.querySelector('#owner-rewind-n').hidden = pick.value !== 'custom' })
   }
@@ -480,10 +567,16 @@ export class OwnerPanel {
     return ''
   }
 
+  _toolsOff() {
+    this.city.toggle(false)
+    this.hand.toggle(false)
+  }
+
   _startCity() {
     const bad = this._readCity()
     if (bad) return this.s._message(bad, 3)
     this.hand.toggle(false)
+    this.monster.stop(true)
     this.city.turn = 0
     this.city.toggle(true)
     this.close()
@@ -493,6 +586,11 @@ export class OwnerPanel {
 
   // With a sync: the saved shows I asked for, and what's playing.
   gotShows(res) {
+    if (Array.isArray(res.plans)) {
+      this.plans = res.plans.filter((p) => p?.id)
+      if (this.open) this._renderWaves()
+    }
+    this.waves = res.plan || null
     if (Array.isArray(res.shows)) {
       this.shows = res.shows.filter((s) => s?.id)
       this.wantShows = false
@@ -501,11 +599,27 @@ export class OwnerPanel {
     this.playing = res.show || null
   }
 
+  _renderWaves() {
+    this._fill('#owner-waves', this.plans, READY_WAVES)
+  }
+
+  _renderWavesNow() {
+    const el = this._el.querySelector('#owner-waves-now')
+    const p = this.waves
+    const text = !p ? t('wavesNone') : p.i ? t('wavesAt', { name: p.name, i: p.i, n: p.n }) : t('wavesSoon', { name: p.name })
+    if (el && el.textContent !== text) el.textContent = text
+  }
+
   _renderShows() {
-    const pick = this._el.querySelector('#owner-show')
+    this._fill('#owner-show', this.shows, READY_SHOWS)
+  }
+
+  // A pick list: the saved ones, then the ready-made.
+  _fill(sel, saved, ready) {
+    const pick = this._el.querySelector(sel)
     if (!pick) return
     const was = pick.value
-    const list = [...this.shows.map((s) => [s.id, s.name]), ...Object.entries(READY_SHOWS).map(([id, s]) => [id, s.name])]
+    const list = [...saved.map((s) => [s.id, s.name]), ...Object.entries(ready).map(([id, s]) => [id, s.name])]
     pick.innerHTML = list.map(([id, name]) => `<option value="${esc(id)}">${esc(name)}</option>`).join('')
     if (list.some(([id]) => id === was)) pick.value = was
   }

@@ -39,10 +39,21 @@
 // 'rewind' are cityBuild.js. A show playing is servers/{id}/show { name,
 // start, i (the next step), steps } - the host's syncs run what's due
 // (runShow), so no tool has to stay open. Saved shows: shows/{id}.
+//
+// Be the Monster and Wave Maker (2026-12-20, src/game/BeMonster.js,
+// WavePlans.js):
+//   servers/{id}/mon { id, x, y, z, r, at } - the zombie the owner is and
+//                  where, with every sync (like `god`), for the host.
+//                  'monster' asks the host for a new one, 'bite' to bite.
+//   servers/{id}/waves { n, name, loop, waves, now, from } - the waves the
+//                  owner wrote; the host gets them once and says which wave
+//                  number they begin at (`from`) or that they're over
+//                  (wavesWord). Saved ones: wavePlans/{id}.
 import { randomInt } from 'node:crypto'
 import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts } from '../../src/game/Currencies.js'
 import { cleanLaws, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
 import { READY_SHOWS, SHOW_NAME_MAX, SHOW_SECONDS_MAX, SHOW_STEPS_MAX, SHOWS_MAX } from '../../src/game/Shows.js'
+import { cleanPlan, planIndex, PLAN_NAME_MAX, PLANS_MAX, READY_WAVES } from '../../src/game/WavePlans.js'
 import { cityBuild, cityRewind, CityError } from './cityBuild.js'
 
 export const OWNER_TIMES = ['day', 'night']
@@ -226,6 +237,30 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
       updates[`${base}/show`] = null
       delete server.show
       break
+    case 'monster': {
+      if (!spot) throw new OwnerError('bad-request')
+      updates[`${base}/hq/${newKey()}`] = { k: 'monster', kind: typeof cmd.kind === 'string' && /^[a-z]{1,20}$/.test(cmd.kind) ? cmd.kind : 'zombie', hp: num(cmd.hp, 1, 50) || 1, tok: Math.round(num(cmd.tok, 0, 1e9) || 0), ...spot, at: now }
+      break
+    }
+    case 'mon':
+      if (!spot || !/^\d{1,9}$/.test(String(cmd.id))) throw new OwnerError('bad-request')
+      updates[`${base}/mon`] = { id: String(cmd.id), ...spot, r: num(cmd.r, -10, 10) || 0, at: now }
+      break
+    case 'bite':
+      if (!/^\d{1,9}$/.test(String(cmd.id))) throw new OwnerError('bad-request')
+      updates[`${base}/hq/${newKey()}`] = { k: 'bite', id: String(cmd.id), at: now }
+      break
+    case 'waves': {
+      // (Neither a plan nor one's id = the normal waves again.)
+      if (!cmd.plan && !cmd.id) {
+        server.waves = updates[`${base}/waves`] = null
+        break
+      }
+      const plan = safePlan(cmd.plan || (Object.hasOwn(READY_WAVES, cmd.id) ? READY_WAVES[cmd.id] : SHOW_ID_RE.test(cmd.id) ? await db.get(`wavePlans/${cmd.id}`) : null))
+      if (!plan) throw new OwnerError('bad-request')
+      server.waves = updates[`${base}/waves`] = { ...plan, n: now, now: cmd.now === false ? 0 : 1 }
+      break
+    }
     case 'close':
       updates[`${base}/closed`] = now
       break
@@ -324,6 +359,57 @@ export async function runShow(db, serverId, server, now) {
   }
 }
 
+// --- Wave Maker ---
+
+function safePlan(v) {
+  const plan = cleanPlan(v)
+  return plan && { ...plan, name: cleanText(plan.name, PLAN_NAME_MAX) || 'My waves' }
+}
+
+// The saved ones: [{ id, name, loop, waves }], newest first.
+export async function savedPlans(db) {
+  return Object.entries((await db.get('wavePlans')) || {})
+    .map(([id, p]) => ({ id, at: Number(p?.at) || 0, ...safePlan(p) }))
+    .filter((p) => p.waves && SHOW_ID_RE.test(p.id))
+    .sort((a, b) => b.at - a.at)
+}
+
+export async function savePlan(db, { id, plan } = {}, now = Date.now()) {
+  const clean = safePlan(plan)
+  if (!clean || (id && !SHOW_ID_RE.test(id))) throw new OwnerError('bad-request')
+  const all = (await db.get('wavePlans')) || {}
+  if (id && !all[id]) throw new OwnerError('gone')
+  if (!id && Object.keys(all).length >= PLANS_MAX) throw new OwnerError('full')
+  const key = id || newKey().toLowerCase()
+  await db.update({ [`wavePlans/${key}`]: { ...clean, at: now } })
+  return { ok: true, id: key }
+}
+
+export async function deletePlan(db, { id } = {}) {
+  if (!SHOW_ID_RE.test(id)) throw new OwnerError('bad-request')
+  await db.update({ [`wavePlans/${id}`]: null })
+  return { ok: true }
+}
+
+// The host's word on the waves it's playing: where they began, or that
+// the last one is done.
+export function wavesWord(server, base, word, updates) {
+  const w = server.waves
+  if (!w || !word || typeof word !== 'object' || Number(word.n) !== Number(w.n)) return
+  if (word.over) server.waves = updates[`${base}/waves`] = null
+  else if (Number.isFinite(Number(word.from)) && w.from === undefined) w.from = updates[`${base}/waves/from`] = Math.round(num(word.from, 0, 1e5))
+}
+
+// What's on, for the owner's tools: { name, loop, i (0 = not begun), n }
+// or null.
+export function wavesNow(server) {
+  const plan = safePlan(server?.waves)
+  if (!plan) return null
+  const from = Number(server.waves.from)
+  const i = Number.isFinite(from) ? planIndex({ ...plan, from }, Number(server.wave) || 0) : -1
+  return { name: plan.name, loop: plan.loop, i: i === null ? plan.waves.length : i + 1, n: plan.waves.length }
+}
+
 // What's playing, for the owner's tools: { name, i, n, left } or null.
 export function showNow(server, now) {
   const steps = Object.values(server?.show?.steps || {})
@@ -334,9 +420,14 @@ export function showNow(server, now) {
 // What a sync hands out (servers.js): this player's own queue, whether
 // they're frozen, the announcement, and (for the host) the host's queue.
 // Adds the clearing writes to `updates`.
-export function ownerDeliveries(server, base, playerId, isHost, updates, now) {
+// hasPlan: the `n` of the waves this page already has.
+export function ownerDeliveries(server, base, playerId, isHost, updates, now, hasPlan = 0) {
   const me = server.players?.[playerId] || {}
-  const out = { oq: [], frz: me.frz ? 1 : 0, hq: [], ann: null, god: null, laws: liveLaws(server, now) }
+  const out = { oq: [], frz: me.frz ? 1 : 0, hq: [], ann: null, god: null, laws: liveLaws(server, now), mon: null, waves: null }
+  const m = server.mon
+  if (isHost && m && typeof m === 'object' && now - (Number(m.at) || 0) < GOD_KEEP_MS) out.mon = { id: m.id, x: m.x, y: m.y, z: m.z, r: m.r }
+  const w = server.waves && safePlan(server.waves)
+  if (w) out.waves = { n: Number(server.waves.n) || 0, name: w.name, ...(isHost && Number(hasPlan) !== Number(server.waves.n) ? { loop: w.loop, waves: w.waves, now: server.waves.now ? 1 : 0, ...(server.waves.from === undefined ? {} : { from: Number(server.waves.from) }) } : {}) }
   const g = server.god
   if (g && typeof g === 'object' && now - (Number(g.at) || 0) < GOD_KEEP_MS && (g.t === 'p' || g.t === 'v' ? g.id === playerId : isHost)) out.god = { t: g.t, id: g.id, i: g.i || 0, x: g.x, y: g.y, z: g.z }
   for (const [key, c] of Object.entries(me.oq || {})) {
