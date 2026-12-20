@@ -1617,6 +1617,8 @@ export class BuildSurvival {
     const got = Math.round(n * this._coinMult())
     this.coins += got
     this._coinsEarned += got
+    // (The owner's own achievements count them: MadeAchievements.js.)
+    if (got > 0) this._report('coins', { n: got })
     this.bingo?.note('coins', got)
     this._coinStat('campIn', why, got)
   }
@@ -1661,7 +1663,8 @@ export class BuildSurvival {
   }
 
   _report(type, data) {
-    if (!this.fromMenu) return null
+    // (Watching a Game Replay counts for nothing: ReplayTheater.js.)
+    if (!this.fromMenu || this.replay) return null
     return this.bm.game?._onPlayEvent?.(type, data) || null
   }
 
@@ -1882,7 +1885,8 @@ export class BuildSurvival {
     this.skills?.onKill({ shine: ZOMBIE_SHINES[shine] ? shine : null, paid, boss: !!boss, bossCoins: BOSS_COINS })
     // Down, Not Out: a kill gets you back up.
     this.downed?.onKill()
-    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal' })
+    this._report('kill', { boss: !!boss, streak: this.streak, weapon: this.ring ? '' : this.weaponId, skeleton, melee: !this.ring && !!this.weapon.melee && !this.weapon.boomerang, tier, shine, runKills: this.kills, difficulty: this.cfg.difficulty || 'normal', kind: this._killKind || null })
+    this._killKind = null
     this._renderHud()
   }
 

@@ -115,6 +115,8 @@ import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
+import { ACH_GIVE_MOST, claimAch, deleteAch, giveAch, publicAch, saveAch, savedAch } from './madeAch.js'
+import { ACH_COLORS, ACH_GOALS, ACH_KINDS, ACH_MAX, ACH_NAME_MAX, ACH_SPOT_MAX, ACH_TAG_MAX, ACH_TEXT_MAX, ACH_WEAPONS } from '../../src/game/AchievementMaker.js'
 import { BOSS_BODIES, BOSS_COLORS, BOSS_HATS, BOSS_NAME_MAX, BOSS_NUMBERS, BOSS_PLANS_MAX, BOSS_THROWS, BOSSES_MAX, READY_BOSSES } from '../../src/game/BossPlans.js'
 import { PORTAL_KINDS, PORTAL_MINUTES, PORTAL_MINUTES_MAX, PORTAL_WORLDS, PORTALS_MAX } from '../../src/game/Portals.js'
 import { MISSION_HOW, MISSION_KINDS, MISSION_MINUTES, MISSION_MINUTES_MAX, MISSION_NUMBERS, MISSION_TARGETS, MISSION_TITLE_MAX, MISSIONS_MAX, READY_MISSIONS } from '../../src/game/Missions.js'
@@ -158,7 +160,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'autopilot']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -446,7 +448,7 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
   const okIp = validIp(_ip)
-  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds] = await Promise.all([
+  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
@@ -460,6 +462,9 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     ok ? db.get(`watchList/${pid}`) : null,
     ok ? db.get(`nameChanges/${pid}`) : null,
     ok ? db.get(`rewindNotes/${pid}`) : null,
+    // The owner's own achievements (madeAch.js), and the ones given to this player.
+    db.get('madeAch'),
+    ok ? db.get(`achGiven/${pid}`) : null,
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
@@ -504,6 +509,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     worldDrop: liveWorldDrop(cfg?.worldDrop, now),
     myGifts: waitingGifts(gifts, GIFT_SKIN_IDS),
     myTakes: waitingGifts(gifts, GIFT_SKIN_IDS, true),
+    ...publicAch(madeAch, achGiven, now),
   }
 }
 
@@ -1508,6 +1514,15 @@ export async function activePlayers(db, { days } = {}, now = Date.now()) {
 }
 
 // A player's page picking up a gift (api/live.js).
+// A player earned one of the owner's achievements: its prize (madeAch.js).
+export async function claimAchFor(db, body = {}) {
+  try {
+    return await claimAch(db, body)
+  } catch (err) {
+    if (err instanceof OwnerError) throw new ServerError(400, err.code)
+    throw err
+  }
+}
 export async function claimGiftFor(db, body = {}) {
   try {
     return await claimPidGift(db, body, GIFT_SKIN_IDS)
@@ -1741,6 +1756,9 @@ const LOG_TEXT = {
   bossSave: (b) => `Boss saved: ${cleanText(b.item?.name, 24)}`,
   bossDelete: (b) => `Boss deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   missionSave: (b) => `Mission saved: ${cleanText(b.item?.title, 40)}`,
+  achSave: (b) => `Achievement saved: ${cleanText(b.item?.name, 30)}`,
+  achDelete: (b) => `Achievement deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
+  achGive: (b) => `Achievement given${cleanText(b.name, 30) ? ` (${cleanText(b.name, 30)})` : ''} to ${b.everyone === true ? 'everyone playing' : `#${cleanText(b.pid, 40)}`}`,
   missionDelete: (b) => `Mission deleted${cleanText(b.name, 40) ? `: ${cleanText(b.name, 40)}` : ''}`,
   characterDelete: (b) => `Character deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   waveDelete: (b) => `Waves deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
@@ -1854,6 +1872,11 @@ const ACTION_FNS = {
   missions: async (db) => ({ missions: await savedEvents(db, 'missions'), ready: READY_MISSIONS, kinds: MISSION_KINDS, how: MISSION_HOW, targets: MISSION_TARGETS, numbers: MISSION_NUMBERS, titleMax: MISSION_TITLE_MAX, minutes: MISSION_MINUTES, minutesMax: MISSION_MINUTES_MAX, max: MISSIONS_MAX, currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX }),
   missionSave: (db, body) => orFail(saveEvent(db, 'missions', body)),
   missionDelete: (db, body) => orFail(deleteEvent(db, 'missions', body)),
+  // Achievement Maker (2026-12-20, madeAch.js).
+  achievements: async (db) => ({ list: await savedAch(db), goals: Object.fromEntries(Object.entries(ACH_GOALS).map(([k, g]) => [k, { name: g.name, ...(g.n ? { n: g.n } : {}), ...(g.r ? { r: g.r } : {}) }])), weapons: ACH_WEAPONS, kinds: ACH_KINDS, colors: ACH_COLORS, max: ACH_MAX, nameMax: ACH_NAME_MAX, textMax: ACH_TEXT_MAX, tagMax: ACH_TAG_MAX, spotMax: ACH_SPOT_MAX, giveMost: ACH_GIVE_MOST, currencies: CURRENCIES.map(({ id, name }) => ({ id, name })), currencyMax: CURRENCY_MAX }),
+  achSave: (db, body) => orFail(saveAch(db, body)),
+  achDelete: (db, body) => orFail(deleteAch(db, body)),
+  achGive: (db, body) => orFail(giveAch(db, body)),
   showSave: (db, body) => orFail(saveShow(db, body)),
   showDelete: (db, body) => orFail(deleteShow(db, body)),
   // Autopilot and the Player Time Machine (2026-12-18).

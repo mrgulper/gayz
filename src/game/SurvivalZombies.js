@@ -135,6 +135,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     const coins = surv._coinsEarned
     // A boss beaten goes in the Museum's Hall of Bosses (CampMuseum.js).
     if (z.boss && surv.active) noteBoss(z.cave ? 'dungeonBoss' : 'waveBoss')
+    surv._killKind = z.kind || null
     surv._countKill(z.boss, skeleton, z.tier, z.shine, z.maxHealth)
     surv._wornByZombie(z)
     surv.onboard?.onKill()
