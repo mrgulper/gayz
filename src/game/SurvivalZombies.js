@@ -2,6 +2,7 @@
 // moving, thinking, hurting and removing zombies.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
 import { monsterZombie } from './BeMonster.js'
+import { bossDown } from './BossMoves.js'
 import { godZombie } from './GodHand.js'
 import { countDown, nextKind } from './WavePlans.js'
 import { lawMult, lawOn } from './ServerLaws.js'
@@ -111,6 +112,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   // Every kill counts toward the wave's target (see SPAWN_GAP).
   // (Not the extra ones a world event brought - WorldEvents.js.)
   countDown(surv, z)
+  // The owner's boss: its prize (BossMoves.js).
+  if (z.made) bossDown(surv, z, by)
   // Burned up in the sun without anyone ever hitting it: nobody's kill,
   // no coins (2026-10-31 check-up: a new player read "Kills: 7" before
   // firing a shot).
@@ -122,7 +125,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (z.mutant && !by && !sunOnly && !p2Gear) surv._earn(MUTANT_COINS, 'kills')
   audioEngine.playZombieDeath?.(1, surv._panTo(z.x, z.z))
   const skeleton = SKELETON_KINDS[z.kind] ? z.kind : null
-  if (by) surv.net?.queueCredit(by, z.boss, skeleton, z.tier, false, z.shine, [z.x, z.y, z.z], z.maxHealth)
+  if (by) surv.net?.queueCredit(by, z.boss, skeleton, z.tier, false, z.shine, [z.x, z.y, z.z], z.maxHealth, z.kind)
   else if (p2Gear) {
     const paid = COIN_PER_KILL * (ZOMBIE_TIERS[z.tier]?.coins ?? 1) * shineCoins(z.shine) + (z.boss ? BOSS_COINS : 0) + (z.mutant ? MUTANT_COINS : 0)
     const got = p2Gear.earn(paid)
@@ -148,6 +151,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     if (Math.random() < PIECE_CHANCE * tune('drops')) surv._drops?.spawnItem('mapPiece', z.x, z.y + 1.2, z.z)
     surv.damageNumbers?.coinsAt(z, surv._coinsEarned - coins, ZOMBIE_HEIGHT)
   }
+  // The mission that's on (LiveMission.js).
+  if (!by && !sunOnly) surv.extras?.mission.onKill(z.kind, z.boss)
   surv.bm.specials.onKill(z)
   if (!by && !sunOnly && !p2Gear) surv.perks?.onKillAt(z)
   if (!sunOnly) surv._creditAssists(z, by || '')
@@ -358,7 +363,7 @@ export function _extraZombie(surv, x, y, z, forced = undefined) {
 // one with a random name when missing.
 export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look = null) {
   const group = new THREE.Group()
-  const zombie = { id, x, y, z, vx: 0, vy: 0, vz: 0, onGround: false, health, maxHealth: health, attackCd: 0.6, bash: 0, flash: 0, walk: Math.random() * 6, moan: 2 + Math.random() * 8, group, body: null, boss, size: boss ? BOSS_SIZE : 1 }
+  const zombie = { id, x, y, z, vx: 0, vy: 0, vz: 0, onGround: false, health, maxHealth: health, attackCd: 0.6, bash: 0, flash: 0, walk: Math.random() * 6, moan: 2 + Math.random() * 8, group, body: null, boss, size: look?.size || (boss ? BOSS_SIZE : 1) }
   // A homemade one (ZombieMaker.js): its body, its own numbers.
   const custom = look?.custom && MONSTER_KINDS[look.custom.design?.body] ? look.custom : null
   if (custom) kind = custom.design.body
@@ -367,7 +372,7 @@ export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look =
   // The first of its kind in my game goes in the Zombie Book (ZombieBook.js).
   if (surv.active && !custom && !look?.mimic) ZombieBook.meet(surv.bm.game, ZombieBook.bookIdFor(boss, monster || skeletonsReady() ? kind : null), (text) => { if (!surv._calmStart()) surv._message(text, 4) })
   if (monster) {
-    const m = custom ? makeCustomMonster(custom.design, ZOMBIE_HEIGHT * surv.B) : makeMonster(kind, ZOMBIE_HEIGHT * surv.B)
+    const m = custom ? makeCustomMonster(custom.design, ZOMBIE_HEIGHT * surv.B * (look.size || 1)) : makeMonster(kind, ZOMBIE_HEIGHT * surv.B)
     group.add(m.root)
     zombie.monster = m
     zombie.kind = kind
@@ -439,7 +444,7 @@ export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look =
   zombie.damageMult = (zombie.damageMult || 1) * ZOMBIE_TIERS[tier].damage
   zombie.shine = ZOMBIE_SHINES[look?.shine] ? look.shine : null
   // Name tag just over its head, and a glow round rare and rarer ones.
-  const tag = new THREE.Sprite(custom ? customTagMaterial(custom.design.name) : zombie.shine ? shineTagMaterial(zombie.nameIdx, zombie.shine) : zombieTagMaterial(zombie.nameIdx, tier, surv.zombies.length))
+  const tag = new THREE.Sprite(custom ? look.boss ? customTagMaterial(look.boss, t('bossTag')) : customTagMaterial(custom.design.name) : zombie.shine ? shineTagMaterial(zombie.nameIdx, zombie.shine) : zombieTagMaterial(zombie.nameIdx, tier, surv.zombies.length))
   tag.center.set(0.5, 0)
   tag.position.y = (ZOMBIE_HEIGHT * zombie.size * (zombie.tall || 1) + 0.3) * surv.B
   tag.renderOrder = 5
@@ -807,7 +812,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   zb.attackCd -= dt
   const px = player.x - zb.x
   const pz = player.z - zb.z
-  if (!player.idle && !zb.thief && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
+  if (!player.idle && !zb.thief && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) + (zb.made ? (zb.size - 1) * 0.5 : 0) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
     zb.attackCd = ATTACK_COOLDOWN
     _biteWith(surv, zb, player)
   }

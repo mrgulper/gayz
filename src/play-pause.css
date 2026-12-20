@@ -2558,43 +2558,85 @@ body.play-photo #dm-finalcam { display: none; }
 
 /* The Camp Mayor vote (CampMayor.js): like the party vote (#party-vote),
    3 across - names in the vote, the nine rules in the pick. */
-:is(#mayor-vote, #crowd-vote) {
+:is(#mayor-vote, #crowd-vote, #portal-ask) {
   position: fixed; left: 50%; bottom: 150px; z-index: 18; transform: translateX(-50%);
   display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 14px;
   width: min(560px, calc(100vw - 32px)); box-sizing: border-box;
   font: 600 14px/1.3 system-ui, sans-serif; color: #f4ead2; text-align: center;
   background: rgba(8, 8, 7, 0.85); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 10px;
 }
-:is(#mayor-vote, #crowd-vote) .mayor-vote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
-:is(#mayor-vote, #crowd-vote) .mayor-vote-row:empty { display: none; }
-:is(#mayor-vote, #crowd-vote) button {
+:is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; }
+:is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-row:empty { display: none; }
+:is(#mayor-vote, #crowd-vote, #portal-ask) button {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   min-height: 52px; padding: 5px; font: 700 13px/1.2 system-ui, sans-serif; color: inherit;
   background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.2); border-radius: 8px;
   cursor: pointer; touch-action: none; overflow-wrap: anywhere;
 }
-:is(#mayor-vote, #crowd-vote) .mayor-vote-key { font-size: 11px; opacity: 0.6; }
-:is(#mayor-vote, #crowd-vote) .mayor-vote-note { font-weight: 500; font-size: 11px; opacity: 0.8; }
-:is(#mayor-vote, #crowd-vote) button.on { border-color: #ffd23f; box-shadow: inset 0 0 0 1px #ffd23f; }
-body.play-photo :is(#mayor-vote, #crowd-vote) { display: none; }
-html.ui-theme-biome :is(#mayor-vote, #crowd-vote) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-biome :is(#mayor-vote, #crowd-vote) button { background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-biome :is(#mayor-vote, #crowd-vote) button.on { border-color: var(--biome-accent); box-shadow: inset 0 0 0 1px var(--biome-accent); }
-html.ui-theme-clean :is(#mayor-vote, #crowd-vote) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
-html.ui-theme-clean :is(#mayor-vote, #crowd-vote) button { border-color: var(--clean-bg); }
-html.ui-theme-clean :is(#mayor-vote, #crowd-vote) button.on { box-shadow: inset 0 0 0 2px var(--clean-bg); }
+:is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-key { font-size: 11px; opacity: 0.6; }
+:is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-note { font-weight: 500; font-size: 11px; opacity: 0.8; }
+:is(#mayor-vote, #crowd-vote, #portal-ask) button.on { border-color: #ffd23f; box-shadow: inset 0 0 0 1px #ffd23f; }
+body.play-photo :is(#mayor-vote, #crowd-vote, #portal-ask) { display: none; }
+html.ui-theme-biome :is(#mayor-vote, #crowd-vote, #portal-ask) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome :is(#mayor-vote, #crowd-vote, #portal-ask) button { background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome :is(#mayor-vote, #crowd-vote, #portal-ask) button.on { border-color: var(--biome-accent); box-shadow: inset 0 0 0 1px var(--biome-accent); }
+html.ui-theme-clean :is(#mayor-vote, #crowd-vote, #portal-ask) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+html.ui-theme-clean :is(#mayor-vote, #crowd-vote, #portal-ask) button { border-color: var(--clean-bg); }
+html.ui-theme-clean :is(#mayor-vote, #crowd-vote, #portal-ask) button.on { box-shadow: inset 0 0 0 2px var(--clean-bg); }
 @media (pointer: coarse) {
-  :is(#mayor-vote, #crowd-vote) { bottom: auto; top: clamp(90px, 22vh, 220px); }
-  :is(#mayor-vote, #crowd-vote) .mayor-vote-key { display: none; }
+  :is(#mayor-vote, #crowd-vote, #portal-ask) { bottom: auto; top: clamp(90px, 22vh, 220px); }
+  :is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-key { display: none; }
 }
 @media (pointer: coarse) and (max-height: 500px) {
-  :is(#mayor-vote, #crowd-vote) { width: min(420px, calc(100vw - 32px)); top: 60px; padding: 6px 10px; gap: 4px; }
-  :is(#mayor-vote, #crowd-vote) button { min-height: 38px; padding: 3px; }
-  :is(#mayor-vote, #crowd-vote) .mayor-vote-note { display: none; }
+  :is(#mayor-vote, #crowd-vote, #portal-ask) { width: min(420px, calc(100vw - 32px)); top: 60px; padding: 6px 10px; gap: 4px; }
+  :is(#mayor-vote, #crowd-vote, #portal-ask) button { min-height: 38px; padding: 3px; }
+  :is(#mayor-vote, #crowd-vote, #portal-ask) .mayor-vote-note { display: none; }
 }
 /* The owner's vote (LiveExtras.js): the same box, over the mayor's. */
-#crowd-vote { z-index: 19; }
+:is(#crowd-vote, #portal-ask) { z-index: 19; }
 #crowd-vote button:disabled { cursor: default; }
+/* The owner's mission (LiveMission.js): what to do, a bar, how far. Under
+   the top-left info; on phones it's narrower. */
+#live-mission {
+  position: fixed; left: 12px; top: 210px; z-index: 16; width: 230px; box-sizing: border-box; padding: 8px 10px; pointer-events: none;
+  display: flex; flex-direction: column; gap: 4px; font: 600 12px/1.3 system-ui, sans-serif; color: #f4ead2;
+  background: rgba(8, 8, 7, 0.72); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55); border-radius: 10px;
+}
+#live-mission .live-mission-title { font-size: 14px; overflow-wrap: anywhere; }
+#live-mission .live-mission-what { font-weight: 500; opacity: 0.9; }
+#live-mission .live-mission-track { position: relative; height: 16px; border-radius: 8px; overflow: hidden; background: rgba(128, 128, 128, 0.35); }
+#live-mission .live-mission-track i { position: absolute; inset: 0 auto 0 0; width: 0; background: #3f9ad0; }
+#live-mission .live-mission-track span { position: relative; display: block; text-align: center; line-height: 16px; color: #fff; text-shadow: 0 1px 2px #000; }
+#live-mission .live-mission-row { display: flex; align-items: center; gap: 6px; min-height: 18px; }
+#live-mission .live-mission-arrow { width: 18px; height: 18px; flex: none; }
+#live-mission .live-mission-left { margin-left: auto; font-variant-numeric: tabular-nums; }
+#live-mission .live-mission-lead { font-weight: 500; overflow-wrap: anywhere; }
+#live-mission .live-mission-lead:empty { display: none; }
+body.play-photo :is(#live-mission, #made-boss-bar) { display: none !important; }
+html.ui-theme-biome #live-mission { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+html.ui-theme-biome #live-mission .live-mission-track i { background: var(--biome-accent); }
+html.ui-theme-clean #live-mission { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
+@media (pointer: coarse) {
+  #live-mission { width: 170px; top: 190px; padding: 6px 8px; font-size: 11px; }
+  #live-mission .live-mission-title { font-size: 12px; }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  #live-mission { top: 120px; }
+  #live-mission .live-mission-what { display: none; }
+}
+/* The owner's own boss (BossMoves.js): its name and health, like the Titan's. */
+#made-boss-bar {
+  position: fixed; top: 64px; left: 50%; transform: translateX(-50%); z-index: 30;
+  display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
+  font: bold 14px sans-serif; color: #ffe0d6; text-shadow: 0 1px 2px #000;
+}
+#made-boss-bar.lower { top: 104px; }
+#made-boss-bar .made-boss-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(255, 160, 140, 0.55); }
+#made-boss-bar .made-boss-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #7a4ab3, #d05ab0); }
+#made-boss-bar.angry .made-boss-track i { background: linear-gradient(90deg, #8a1f1f, #ff4a2a); }
+body.touch-play-on #made-boss-bar { top: 82px; max-width: calc(100vw - 216px); }
+body.touch-play-on #made-boss-bar.lower { top: 122px; }
+body.touch-play-on #made-boss-bar .made-boss-track { width: calc(100vw - 216px); }
 /* The mayor's Custom mix (CampMayor.openCustom). */
 #camp-screen .my-custom-note { margin: 0 0 8px; font-size: 13px; opacity: 0.85; }
 #camp-screen .my-custom-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 6px; }

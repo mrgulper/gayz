@@ -1,4 +1,5 @@
-// Zones, characters and votes in one live game (2026-12-20). The lists and
+// Zones, characters and votes in one live game (2026-12-20; bosses, portals
+// and missions: liveEvents.js). The lists and
 // limits are shared with the game: src/game/Zones.js, Talkers.js,
 // CrowdVote.js (their headers say what is kept where). ownerPowers.js hands
 // its commands here; servers.js calls extraDeliveries with every sync.
@@ -14,8 +15,9 @@ import { CHARACTERS_MAX, GIFT_NEAR, SAY_MS, TALKER_LINE_MAX, TALKER_LINES_MAX, T
 import { cleanOpts, countVotes, surpriseOpts, VOTE_CHOICES, VOTE_DONE_MS, VOTE_EVERY_HI, VOTE_EVERY_LO, VOTE_MAX, VOTE_MIN, VOTE_SECONDS_HI, VOTE_SECONDS_LO, voteWinner } from '../../src/game/CrowdVote.js'
 import { floorAt } from './cityBuild.js'
 import { cleanGift, cleanText, newKey, num, OwnerError } from './ownerPowers.js'
+import { eventCommand, eventDeliveries, eventsNow } from './liveEvents.js'
 
-export const EXTRA_COMMANDS = ['zone', 'zoneOff', 'talker', 'talkerOff', 'say', 'vote', 'voteAuto', 'voteStop']
+export const EXTRA_COMMANDS = ['zone', 'zoneOff', 'talker', 'talkerOff', 'say', 'vote', 'voteAuto', 'voteStop', 'bigboss', 'bossOff', 'portal', 'portalOff', 'mission', 'missionStop']
 const ID_RE = /^[a-z0-9]{8}$/
 const bad = () => new OwnerError('bad-request')
 const newId = () => newKey().toLowerCase()
@@ -71,6 +73,7 @@ export function extrasNow(server, now) {
     talkers: liveTalkers(server, now).map(({ id, name, gift, x, z }) => ({ id, name, gift, x, z })),
     vote: voteNow(server, now, live),
     voteAuto: server?.voteAuto ? { every: server.voteAuto.every } : null,
+    ...eventsNow(server, now, live),
   }
 }
 
@@ -84,7 +87,7 @@ function startVote(base, server, opts, secs, updates, now) {
 const voteSecs = (v) => Math.round(num(v ?? 30, VOTE_SECONDS_LO, VOTE_SECONDS_HI) ?? 30)
 
 // Adds the command's database writes to `updates`; `server` is kept in step.
-export function extraCommand(serverId, server, cmd, updates, { skinIds, now, live }) {
+export async function extraCommand(db, serverId, server, cmd, updates, { skinIds, now, live }) {
   const base = `servers/${serverId}`
   const zonesChanged = () => { server.zn = updates[`${base}/zn`] = bump(server.zn, now) }
   const talkersChanged = () => { server.tn = updates[`${base}/tn`] = bump(server.tn, now) }
@@ -172,7 +175,7 @@ export function extraCommand(serverId, server, cmd, updates, { skinIds, now, liv
       server.voteAuto = updates[`${base}/voteAuto`] = null
       return
     default:
-      throw bad()
+      return eventCommand(db, serverId, server, cmd, updates, { now })
   }
 }
 
@@ -206,7 +209,9 @@ export async function runVote(db, serverId, server, now, live, command) {
 
 // Puts zones, characters and the vote into `out` for this page; takes its
 // vote (body.vt { n, i }) and hands it a character's gift (body.tg = which).
-export async function extraDeliveries(db, { serverId, server, playerId, plays, live, body, updates, out, now }) {
+export async function extraDeliveries(db, ctx) {
+  const { serverId, server, playerId, plays, live, body, updates, out, now } = ctx
+  await eventDeliveries(db, ctx)
   const base = `servers/${serverId}`
   if (server.zn) out.zones = { n: server.zn, ...(Number(body.zh) === server.zn ? {} : { list: liveZones(server, now) }) }
   if (server.tn) out.talkers = { n: server.tn, ...(Number(body.th) === server.tn ? {} : { list: liveTalkers(server, now) }) }

@@ -7,6 +7,8 @@
 //                way in, and the harm a deadly one does
 //   TalkerPeople the bodies, what they say, asking for their gift
 //   VoteBox      the choices (keys 1-4 or a tap) and who won
+//   PortalDoors  the owner's doors (LivePortals.js)
+//   MissionBox   the mission that's on (LiveMission.js)
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { addChatSystemLine } from './ChatUI.js'
@@ -16,6 +18,8 @@ import { disposeGroup, disposePerson, makePerson } from './NpcPeople.js'
 import { bubbleSeconds, disposeBubble, fadeBubble, speechBubble } from './SpeechBubble.js'
 import { DEADLY_GRACE_S, ZONE_COLORS, ZONE_KINDS, insideZone, zoneAt } from './Zones.js'
 import { GIFT_NEAR, TALK_NEAR } from './Talkers.js'
+import { PortalDoors } from './LivePortals.js'
+import { MissionBox } from './LiveMission.js'
 
 const WALL_H = 80 // blocks, half of it under you
 const BAND = 8 // a bright band every so many
@@ -27,7 +31,7 @@ const STAND_EVERY = 1
 const LIFT_MAX = 90
 
 // Where I am, flying about or not.
-function eye(s) {
+export function eye(s) {
   if (!s.spectating) return s.bodyPos()
   const p = s.bm.camera.position
   return { x: p.x / s.B, y: p.y / s.B, z: p.z / s.B }
@@ -377,24 +381,36 @@ export class LiveExtras {
     this.zones = new ZoneWalls(survival)
     this.people = new TalkerPeople(survival, net)
     this.vote = new VoteBox(survival, net)
+    this.portals = new PortalDoors(survival, net)
+    this.mission = new MissionBox(survival, net)
   }
 
   update(dt) {
     this.zones.update(dt)
     this.people.update(dt)
     this.vote.update()
+    this.portals.update(dt)
+    this.mission.update(dt)
   }
 
   dispose() {
     this.zones.dispose()
     this.people.dispose()
     this.vote.dispose()
+    this.portals.dispose()
+    this.mission.dispose()
   }
 }
 
 // With every sync (OwnerPowers.applyOwnerDeliveries).
 export function applyExtras(net, s, res) {
-  if (!res.zones && !res.talkers && !res.vote && !s.extras) return
+  if (res.bd && res.bd.n !== net._bossNews) {
+    net._bossNews = res.bd.n
+    const text = t('bossBeaten', { name: String(res.bd.name || '') })
+    s._message(text, 6)
+    addChatSystemLine(net.game, text)
+  }
+  if (!res.zones && !res.talkers && !res.vote && !res.portals && !res.mission && !s.extras) return
   s.extras ||= new LiveExtras(s, net)
   const x = s.extras
   if (res.zones?.list) {
@@ -413,12 +429,21 @@ export function applyExtras(net, s, res) {
   }
   if (res.tgot) x.people.gotGift(res.tgot)
   x.vote.set(res.vote || null)
+  if (res.portals?.list) {
+    net._portalsN = res.portals.n
+    x.portals.set(res.portals.list)
+  } else if (!res.portals && x.portals.list.length) {
+    net._portalsN = 0
+    x.portals.set([])
+  }
+  if (res.pgo) x.portals.go(res.pgo)
+  x.mission.set(res.mission || null)
 }
 
 // What a sync says for them.
 export function extrasBody(net, s) {
   const vt = s.extras?.vote.say()
-  return { zh: net._zonesN || 0, th: net._talkersN || 0, ...(vt ? { vt } : {}), ...(net.giftFrom ? { tg: net.giftFrom } : {}) }
+  return { zh: net._zonesN || 0, th: net._talkersN || 0, ph: net._portalsN || 0, ...(s.extras?.mission.say() || {}), ...(vt ? { vt } : {}), ...(net.giftFrom ? { tg: net.giftFrom } : {}), ...(net.portalGo ? { pg: net.portalGo } : {}) }
 }
 
 // Is this spot in a zone? (for the Owner menu: the one I'm standing in)

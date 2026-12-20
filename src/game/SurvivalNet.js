@@ -1,6 +1,8 @@
 // Survival online sync (moved out of BuildSurvival.js, 2026-12-01): zombie
 // snapshots, remote hits and edits, host changes.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
+import { bossLook, bossSnap, wearBoss } from './BossMoves.js'
+import { cleanBossSnap } from './BossPlans.js'
 import { adoptCar } from './GodHand.js'
 import { COIN_PER_WAVE } from './BuildCamp.js'
 import { WAVE_BREAK, ZOMBIE_HEIGHT, kindOf } from './BuildSurvival.js'
@@ -15,10 +17,10 @@ import { AS_MAP } from './CityOps.js'
 // What the host sends: every zombie, keyed "z<id>".
 export function zombieSnapshot(surv) {
   const out = {}
-  // (The owner's monster first: the server keeps only so many.)
-  const list = surv.zombies.some((z) => z.monTok || z.mon) ? [...surv.zombies].sort((a, b) => (b.monTok || b.mon ? 1 : 0) - (a.monTok || a.mon ? 1 : 0)) : surv.zombies
+  // (The owner's monster and bosses first: the server keeps only so many.)
+  const list = surv.zombies.some((z) => z.monTok || z.mon || z.made) ? [...surv.zombies].sort((a, b) => (b.monTok || b.mon || b.made ? 1 : 0) - (a.monTok || a.mon || a.made ? 1 : 0)) : surv.zombies
   for (const z of list) {
-    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.monTok ? { mn: z.monTok } : {}), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}), ...(z.trainOff > 0 && surv.train?.riders?.includes(z) ? { to: +z.trainOff.toFixed(2), ts: +(z.trainSide || 0).toFixed(2) } : {}) }
+    out[`z${z.id}`] = { x: +z.x.toFixed(2), y: +z.y.toFixed(2), z: +z.z.toFixed(2), r: +z.group.rotation.y.toFixed(2), hp: Math.round(z.health), max: Math.round(z.maxHealth || z.health), boss: !!z.boss, ...(z.kind ? { k: z.kind } : {}), ...(z.custom ? { cz: z.custom.code, cn: z.custom.design.name } : {}), rt: z.tier || 'common', nm: z.nameIdx ?? 0, ...(z.shine ? { sh: z.shine } : {}), ...(z.hidden ? { hd: 1 } : {}), ...(z.yell > 0 ? { ys: 1 } : {}), ...(z.spitWind > 0 ? { sp: +z.spitWind.toFixed(2) } : {}), ...(z.under ? { bu: 1 } : {}), ...(z.armorBits !== undefined && z.armorBits !== 15 ? { ar: z.armorBits } : {}), ...(z.mutant ? { mu: 1 } : {}), ...(z.monTok ? { mn: z.monTok } : {}), ...bossSnap(z), ...(z.shrunk > 0 ? { sk: 1 } : {}), ...(z.kfx ? { fx: z.kfx } : {}), ...(z.crawl ? { cr: 1 } : {}), ...(z.trainOff > 0 && surv.train?.riders?.includes(z) ? { to: +z.trainOff.toFixed(2), ts: +(z.trainSide || 0).toFixed(2) } : {}) }
   }
   return out
 }
@@ -34,7 +36,12 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     if (!z) {
       // A homemade one from the host's Zombie Maker: its code and name.
       const made = d.cz ? fromCode(d.cz, d.cn) : null
-      z = surv._makeZombie(id, d.x, d.y, d.z, d.hp, d.boss, kindOf(d.k) ? d.k : null, { tier: d.rt, name: d.nm, shine: d.sh, custom: made ? customLook(made) : null })
+      const boss = cleanBossSnap(d.bo)
+      z = surv._makeZombie(id, d.x, d.y, d.z, d.hp, d.boss, kindOf(d.k) ? d.k : null, boss ? bossLook(boss) : { tier: d.rt, name: d.nm, shine: d.sh, custom: made ? customLook(made) : null })
+      if (boss) {
+        wearBoss(surv, z, boss)
+        surv.madeBosses.hello(z)
+      }
       if (z.shine) surv._announceShine(z)
       z.group.position.set(d.x * surv.B, d.y * surv.B, d.z * surv.B)
     }
@@ -47,6 +54,7 @@ export function _applyZombieSnapshot(surv, zs, wave) {
     }
     z.health = d.hp
     z.maxHealth = d.max
+    if (d.bo && z.made) wearBoss(surv, z, d.bo)
     // The one the owner asked for (BeMonster.js).
     z.monTok = d.mn || 0
     // A hiding lurker, a screaming screamer (ZombieTricks.js).

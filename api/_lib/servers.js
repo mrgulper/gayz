@@ -66,6 +66,8 @@ import { cleanHandicaps, cleanLobbyRules, defaultLobbyRules, PASSWORD_MAX, LOBBY
 import { isBanned, isMuted, onlineClosed, dropTicket, GIFT_SKIN_IDS } from './admin.js'
 import { ownerCommand, ownerDeliveries, OwnerError, runShow, savedPlans, savedShows, showNow, wavesNow, wavesWord } from './ownerPowers.js'
 import { extraDeliveries, extrasNow, runVote, savedCharacters } from './liveExtras.js'
+import { eventsBusy, savedEvents } from './liveEvents.js'
+import { cleanBossSnap } from '../../src/game/BossPlans.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 
@@ -337,6 +339,16 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   return { serverId, playerId: pid, token, host: hostLive ? server.host : newHost, name: server.name, mode: server.mode, world: server.world || null, owner, ...lobbyInfo(server), ...(lu ? { lu } : {}) }
 }
 
+// A door into another live game (src/game/Portals.js): '' when this player
+// could join it now, or why not - so nobody leaves their game for nothing.
+async function whyNotJoin(db, serverId, playerPid, now) {
+  const server = validId(serverId) ? await db.get(`servers/${serverId}`) : null
+  if (!server || server.closed || !livePlayers(server, now).length) return 'gone'
+  if (realPlayers(server, now).length >= maxOf(server)) return 'full'
+  if (server.access === 'nobody' || server.passHash || wasKicked(server, playerPid)) return 'locked'
+  return (await onlineClosed(db)) ? 'gone' : ''
+}
+
 // Host Kick (2026-12-19, src/game/HostKick.js): a custom lobby's host
 // removes a player, who can't come back until they're let in again or the
 // lobby ends. Whoever made the lobby decides while they're in it; the host
@@ -441,6 +453,8 @@ function cleanCredit(c) {
     ...(SKELETON_KIND_IDS.has(c?.skeleton) ? { skeleton: c.skeleton } : {}),
     ...(ZOMBIE_TIER_IDS.has(c?.tier) ? { tier: c.tier } : {}),
     ...(c?.assist ? { assist: true } : {}),
+    // What kind it was, for a mission (src/game/Missions.js).
+    ...(typeof c?.kd === 'string' && KIND_RE.test(c.kd) ? { kd: c.kd } : {}),
     ...(ZOMBIE_SHINE_IDS.has(c?.shine) ? { shine: c.shine } : {}),
     // Where it went down, for the killer's ring-item drop (RingLoot.js).
     // Its full health, for the killer's Clan War points (ClanWar.js).
@@ -571,6 +585,8 @@ function cleanZombie(z) {
     // The one the owner asked for, to play as (src/game/BeMonster.js).
     ...(Number.isInteger(z.mn) && z.mn > 0 && z.mn <= 1e9 ? { mn: z.mn } : {}),
     ...(z.sk ? { sk: 1 } : {}),
+    // A boss from the owner's Boss Maker (src/game/BossPlans.js).
+    ...(z.bo && cleanBossSnap(z.bo) ? { bo: cleanBossSnap(z.bo) } : {}),
     // Riding the Zombie Train: its spot on the train (src/game/ZombieTrain.js).
     ...(Number(z.to) > 0 ? { to: num(z.to, 0, 40), ts: num(z.ts, -1, 1) } : {}),
   }
@@ -1212,7 +1228,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     }))
   }
   Object.assign(out, ownerDeliveries(server, base, playerId, isHost, updates, now, body.wp))
-  await extraDeliveries(db, { serverId, server, playerId, plays: !ghost && !me.own, live: isLive, body, updates, out, now })
+  await extraDeliveries(db, { serverId, server, playerId, isHost, plays: !ghost && !me.own, live: isLive, body, updates, out, now, canJoin: (id, pid) => whyNotJoin(db, id, pid, now) })
   // The owner's changes to the city this page hasn't had (cityBuild.js),
   // and a snapshot a minute for Server Rewind.
   if (body.buildsAfter !== undefined) {
@@ -1224,13 +1240,18 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.show = showNow(server, now)
     out.plan = wavesNow(server)
     out.extras = extrasNow(server, now)
+    if (body.wantShows) {
+      out.bossPlans = (await savedEvents(db, 'bossPlans')).map(({ at: _at, ...b }) => b)
+      out.missions = (await savedEvents(db, 'missions')).map(({ at: _at, ...m }) => m)
+      out.games = (await listServers(db, now)).filter((g) => g.id !== serverId).slice(0, 30).map((g) => ({ id: g.id, name: g.name, players: g.players }))
+    }
     if (body.wantShows) out.characters = (await savedCharacters(db, GIFT_SKIN_IDS)).map(({ at: _at, ...c }) => c)
     if (body.wantShows) out.plans = (await savedPlans(db)).map(({ id, name }) => ({ id, name }))
     if (body.wantShows) out.shows = (await savedShows(db)).map(({ id, name }) => ({ id, name }))
   }
   // A solo game an invisible owner is in (nobody in it can tell): it has to
   // share its zombies and check in at full speed (PlayNet `watched`).
-  if (!ghost && (server.show || (server.vote && !server.vote.done) || [...live].some((pid) => server.players?.[pid]?.ghost))) out.w = 1
+  if (!ghost && (server.show || (server.vote && !server.vote.done) || eventsBusy(server) || [...live].some((pid) => server.players?.[pid]?.ghost))) out.w = 1
 
   // Something I said in chat: a bubble over my head for the others.
   // Chat-muted from the Console: the bubble is stored empty (nobody sees

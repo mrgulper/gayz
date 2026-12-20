@@ -17,6 +17,7 @@
 //   Be the Monster: plays as one of the zombies or bosses (BeMonster.js)
 //   Waves:   the zombies of each wave, written by the owner (WavePlans.js)
 //   Zones, characters, votes: Zones.js, Talkers.js, CrowdVote.js
+//   Bosses, portals, missions: BossPlans.js, Portals.js, Missions.js
 //   Close the server: everyone in it is sent back to the homepage
 // The server only takes these from a player it marked as the owner
 // (api/_lib/ownerPowers.js); this file also does what lands on everyone
@@ -38,6 +39,11 @@ import { applyExtras, zoneUnder } from './LiveExtras.js'
 import { ZONE_KINDS, ZONE_MINUTES, ZONE_MINUTES_MAX, ZONE_SIDE_MAX, ZONE_SIDE_MIN, ZONE_SIZES } from './Zones.js'
 import { READY_TALKERS, TALKER_LINE_MAX } from './Talkers.js'
 import { VOTE_EVERY, VOTE_EVERY_HI, VOTE_EVERY_LO } from './CrowdVote.js'
+import { READY_BOSSES } from './BossPlans.js'
+import { dropBosses, spawnBoss } from './BossMoves.js'
+import { PORTAL_MINUTES, PORTAL_MINUTES_MAX, PORTAL_WORLDS } from './Portals.js'
+import { worldWorks } from './LivePortals.js'
+import { READY_MISSIONS } from './Missions.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -57,7 +63,7 @@ export function applyOwnerDeliveries(net, res) {
   if (!s?.active) return
   for (const c of res.oq || []) {
     if (c.k === 'tp') pullHere(s, c)
-    else if (c.k === 'give') receiveGift(net.game, c, c.talker ? 'talkerGiftGot' : 'ownerGiftGot')
+    else if (c.k === 'give') receiveGift(net.game, c, c.boss ? 'bossPrize' : c.mission ? 'missionPrize' : c.talker ? 'talkerGiftGot' : 'ownerGiftGot')
     else if (c.k === 'fly') godDrop(s, c)
     else if (c.k === 'back') goBack(s, c)
   }
@@ -136,7 +142,7 @@ function pullHere(s, c) {
 function hostOrder(net, s, c) {
   // No spot (sent from the owner's tools): next to a random player.
   let spot = Number.isFinite(Number(c.x)) ? { x: Number(c.x), y: Number(c.y), z: Number(c.z) } : null
-  if (!spot && (c.k === 'horde' || c.k === 'boss')) {
+  if (!spot && (c.k === 'horde' || c.k === 'boss' || c.k === 'bigboss')) {
     const people = [s.bodyPos(), ...net.targets()]
     const p = people[Math.floor(Math.random() * people.length)]
     spot = { x: p.x, y: p.y, z: p.z }
@@ -157,7 +163,9 @@ function hostOrder(net, s, c) {
   } else if (c.k === 'boss') {
     const x = spot.x + 5
     s._ownerBoss(x, s._groundUnder(x, spot.y + 4, spot.z), spot.z)
-  } else if (c.k === 'clear') {
+  } else if (c.k === 'bigboss') spawnBoss(s, c, spot)
+  else if (c.k === 'bossOff') dropBosses(s, c.id)
+  else if (c.k === 'clear') {
     s._ownerClearZombies()
   } else if (c.k === 'wave') {
     backToWave(s, Number(c.n))
@@ -200,6 +208,10 @@ export class OwnerPanel {
     this.plans = []
     this.waves = null
     this.characters = []
+    this.bossPlans = []
+    this.missions = []
+    this.games = []
+    this.door1 = null // Portals: where the first of two doors goes
     this.extras = null
     this.playing = null
     this.wantShows = false
@@ -403,6 +415,25 @@ export class OwnerPanel {
       const every = this._number('owner-vote-every', VOTE_EVERY_LO, VOTE_EVERY_HI)
       if (every !== null) this._send({ k: 'voteAuto', every })
     } else if (act === 'votestop') this._send({ k: 'voteStop' })
+    else if (act === 'bigboss') {
+      const id = q('owner-bigboss').value
+      const at = this._spot()
+      const b = this.bossPlans.find((x) => x.id === id) || READY_BOSSES[id]
+      if (b) this._send({ k: 'bigboss', boss: b, x: at.x + 6, y: at.y, z: at.z })
+    } else if (act === 'bossoff') this._send({ k: 'bossOff' })
+    else if (act === 'portal') this._portal(q('owner-portal').value)
+    else if (act === 'portaloff') {
+      const at = this._spot()
+      const near = (this.extras?.portals || []).map((p) => ({ id: p.id, d: Math.min(...[p.a, p.b].filter(Boolean).map((d) => Math.hypot(d.x - at.x, d.z - at.z))) })).sort((a, b) => a.d - b.d)[0]
+      if (!near || near.d > 8) return this.s._message(t('portalNotNear'), 3)
+      this._send({ k: 'portalOff', id: near.id })
+    } else if (act === 'portalsoff') this._send({ k: 'portalOff' })
+    else if (act === 'mission' || act === 'missionat') {
+      const id = q('owner-mission').value
+      const m = this.missions.find((x) => x.id === id) || READY_MISSIONS[id]
+      if (this.extras?.mission && !this.extras.mission.done) return this.s._message(t('missionOn'), 3)
+      if (m) this._send({ k: 'mission', mission: m }, act === 'missionat')
+    } else if (act === 'missionstop') this._send({ k: 'missionStop' })
     else if (act === 'monster') {
       const pick = q('owner-mon-hp')
       const n = q('owner-mon-hp-n')
@@ -503,6 +534,29 @@ export class OwnerPanel {
           <button type="button" data-act="voteauto">${esc(t('crowdAuto'))}</button>
           <button type="button" data-act="votestop">${esc(t('crowdStop'))}</button>
         </div>
+        <h3>${esc(t('bossMakerTitle'))}</h3>
+        <div class="owner-row">
+          <select id="owner-bigboss" aria-label="${esc(t('bossMakerTitle'))}"></select>
+          <button type="button" data-act="bigboss">${esc(t('bossMakerGo'))}</button>
+          <button type="button" data-act="bossoff">${esc(t('bossMakerOff'))}</button>
+        </div>
+        <h3>${esc(t('portalTitle'))}</h3>
+        <div class="owner-row">
+          <select id="owner-portal" aria-label="${esc(t('portalTitle'))}"></select>
+          ${this._picker('owner-portal-mins', t('zoneTime'), [[0, t('zoneStay')], ...PORTAL_MINUTES.map((n) => [n, t('lawsMins', { n })])], 1, PORTAL_MINUTES_MAX, 1)}
+          <button type="button" data-act="portal">${esc(t('portalGo'))}</button>
+          <button type="button" data-act="portaloff">${esc(t('portalOff'))}</button>
+          <button type="button" data-act="portalsoff">${esc(t('portalsOff'))}</button>
+        </div>
+        <p class="owner-hint">${esc(t('portalHint'))}</p>
+        <h3>${esc(t('missionTitle'))}</h3>
+        <p id="owner-mission-now" class="owner-hint"></p>
+        <div class="owner-row">
+          <select id="owner-mission" aria-label="${esc(t('missionTitle'))}"></select>
+          <button type="button" data-act="mission">${esc(t('missionGo'))}</button>
+          <button type="button" data-act="missionat">${esc(t('missionGoHere'))}</button>
+          <button type="button" data-act="missionstop">${esc(t('missionStop'))}</button>
+        </div>
         <h3>${esc(t('cityTitle'))}</h3>
         <div id="owner-city" class="owner-laws"></div>
         <div class="owner-row">
@@ -575,6 +629,7 @@ export class OwnerPanel {
     this._renderWaves()
     this._renderWavesNow()
     this._renderCharacters()
+    this._renderEvents()
     this._renderExtras()
     const kind = this._el.querySelector('#owner-zone-kind')
     const how = () => {
@@ -690,6 +745,39 @@ export class OwnerPanel {
     this._fill('#owner-talker', this.characters, READY_TALKERS)
   }
 
+  // The lists of bosses, places a door can go, and missions.
+  _renderEvents() {
+    this._fill('#owner-bigboss', this.bossPlans, READY_BOSSES)
+    this._fill('#owner-mission', this.missions.map((m) => ({ id: m.id, name: m.title })), Object.fromEntries(Object.entries(READY_MISSIONS).map(([id, m]) => [id, { name: m.title }])))
+    this._fill('#owner-portal', [
+      ...(this.door1 ? [{ id: 'door2', name: t('portalDoor2') }] : []), { id: 'door1', name: t('portalDoor1') },
+      ...Object.keys(PORTAL_WORLDS).filter((w) => worldWorks(this.s, w)).map((w) => ({ id: `w:${w}`, name: t(`portalWorld_${w}`) })),
+      ...this.games.map((g) => ({ id: `g:${g.id}`, name: `${t('portalTo', { name: g.name })} (${g.players})` })),
+    ], {})
+  }
+
+  // A door where I am. Two doors: the first spot is kept till the second.
+  _portal(what) {
+    const a = this._spot()
+    if (what === 'door1') {
+      this.door1 = a
+      this._renderEvents()
+      this._el.querySelector('#owner-portal').value = 'door2'
+      return this.s._message(t('portalDoor1Set'), 5)
+    }
+    const mins = this._number('owner-portal-mins', 0, PORTAL_MINUTES_MAX)
+    if (mins === null) return
+    const [kind, id] = what.split(':')
+    if (kind === 'door2') {
+      if (!this.door1) return
+      if (Math.hypot(a.x - this.door1.x, a.z - this.door1.z) < 3) return this.s._message(t('portalTooClose'), 4)
+      this._send({ k: 'portal', portal: { k: 'here', a: this.door1, b: a }, mins })
+      this.door1 = null
+      this._renderEvents()
+    } else if (kind === 'w') this._send({ k: 'portal', portal: { k: 'world', a, w: id }, mins })
+    else if (kind === 'g') this._send({ k: 'portal', portal: { k: 'game', a, to: id }, mins })
+  }
+
   // Who's standing about, and how the vote goes.
   _renderExtras() {
     const pick = this._el.querySelector('#owner-talker-on')
@@ -707,6 +795,10 @@ export class OwnerPanel {
     const text = [v && v.done === undefined ? t('crowdOn', { n: Math.ceil(v.left) }) : t('crowdNone'), auto ? t('crowdAutoOn', { n: auto.every }) : ''].filter(Boolean).join(' ')
     const el = this._el.querySelector('#owner-vote-now')
     if (el.textContent !== text) el.textContent = text
+    const m = this.extras?.mission
+    const job = !m ? t('missionNone') : m.done || m.wait ? m.title : t('missionNow', { title: m.title, n: m.have, goal: m.goal })
+    const now = this._el.querySelector('#owner-mission-now')
+    if (now.textContent !== job) now.textContent = job
   }
 
   // With a sync: the saved shows I asked for, and what's playing.
@@ -717,6 +809,12 @@ export class OwnerPanel {
     }
     this.waves = res.plan || null
     this.extras = res.extras || null
+    if (Array.isArray(res.bossPlans)) {
+      this.bossPlans = res.bossPlans.filter((b) => b?.id && b.name)
+      this.missions = (res.missions || []).filter((m) => m?.id && m.title)
+      this.games = (res.games || []).filter((g) => g?.id)
+      if (this.open) this._renderEvents()
+    }
     if (Array.isArray(res.characters)) {
       this.characters = res.characters.filter((c) => c?.id && c.name)
       if (this.open) this._renderCharacters()

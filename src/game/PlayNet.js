@@ -287,8 +287,8 @@ export class PlayNet {
     return this.players.get(pid)?.kfx || ''
   }
 
-  queueCredit(to, boss, skeleton = null, tier = 'common', assist = false, shine = null, at = null, hp = null) {
-    this._credits.push({ to, boss: !!boss, skeleton, tier, ...(assist ? { assist: true } : {}), ...(shine ? { shine } : {}), ...(at ? { at: at.map((n) => Math.round(n * 10) / 10) } : {}), ...(Number.isFinite(hp) ? { hp: Math.round(hp) } : {}) })
+  queueCredit(to, boss, skeleton = null, tier = 'common', assist = false, shine = null, at = null, hp = null, kd = null) {
+    this._credits.push({ to, boss: !!boss, skeleton, tier, ...(assist ? { assist: true } : {}), ...(shine ? { shine } : {}), ...(at ? { at: at.map((n) => Math.round(n * 10) / 10) } : {}), ...(Number.isFinite(hp) ? { hp: Math.round(hp) } : {}), ...(kd ? { kd } : {}) })
   }
 
   // A guest's shot on one of the host's animals (a<id>), or taming it.
@@ -392,6 +392,9 @@ export class PlayNet {
     body.wp = this._planN || 0
     const wavesSay = this.isHost ? this.wavesSay : null
     if (wavesSay) body.wv = wavesSay
+    // The owner's bosses beaten here (BossMoves.js).
+    const beaten = this.isHost ? this.bossSay : null
+    if (beaten) body.bk = beaten
     // Zones, characters and votes (LiveExtras.js).
     Object.assign(body, extrasBody(this, s))
     // The owner's menu is open and asks for the saved shows.
@@ -454,6 +457,7 @@ export class PlayNet {
       this._lastOk = performance.now()
       if (this._say === said) this._say = null
       if (this.wavesSay === wavesSay) this.wavesSay = null
+      if (beaten && this.bossSay) this.bossSay = this.bossSay.length > beaten.length ? this.bossSay.slice(beaten.length) : null
       if (body.world) {
         this._worldSent = worldKey
         this.world = body.world
@@ -660,6 +664,7 @@ export class PlayNet {
       if (c.assist) s._countAssist(!!c.boss, c.tier, c.shine)
       else {
         s._countKill(!!c.boss, c.skeleton || null, c.tier, c.shine, c.hp || 100)
+        s.extras?.mission.onKill(c.kd || null, !!c.boss)
         // My kill on the host's zombie: my ring-item drop, where it fell.
         if (Array.isArray(c.at)) s.ringLoot?.dropFrom({ x: c.at[0], y: c.at[1], z: c.at[2], boss: !!c.boss, tier: c.tier })
       }
