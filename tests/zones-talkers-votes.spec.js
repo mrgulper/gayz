@@ -226,6 +226,7 @@ test('zones, a character and a vote in a real solo game', async ({ browser }) =>
   await a.waitForFunction(() => !window.__game.buildMode.survival.zones.length && !window.__game.buildMode.survival.extras.zones._shown.size, null, { timeout: 20000 })
 
   // --- a character: stands on the floor, talks, gives once ---
+  if (process.env.EXTRAS_SHOT) await a.evaluate(() => { window.__game.buildMode.survival._hurtPlayer = () => {} })
   const coins = await a.evaluate(() => window.__game.coins)
   await cmd(db, serverId, { k: 'talker', talker: { name: 'Lou', look: 'trader', lines: ['Hi there'], gift: { coins: 50 } }, x: X + 2.5, y: 95, z: Z + 0.5 })
   await expect.poll(() => a.evaluate(() => window.__game.coins), { timeout: 30000 }).toBe(coins + 50)
@@ -251,7 +252,6 @@ test('zones, a character and a vote in a real solo game', async ({ browser }) =>
   await expect.poll(() => a.evaluate(() => window.__game.buildMode.survival.laws?.g), { timeout: 20000 }).toBe(0.2)
 
   // --- the owner's menu does all three ---
-  if (process.env.EXTRAS_SHOT) await a.evaluate(() => { window.__game.buildMode.survival._hurtPlayer = () => {} })
   const g = await open((await ADMIN_ACTIONS.dropIn(db, { serverId })).path)
   await g.waitForFunction(() => window.__game.buildMode?.survival?.spectating && window.__game.buildMode.survival.ownerPanel, null, { timeout: 60000 })
   await g.evaluate(() => window.__game.buildMode.survival.ownerPanel.toggle())
@@ -277,7 +277,7 @@ test('zones, a character and a vote in a real solo game', async ({ browser }) =>
     await g.evaluate(() => window.__game.buildMode.survival.ownerPanel.close())
     await zone('safe', { w: 16, round: 1 })
     await zone('deadly', { x: X + 20, w: 12 })
-    await a.evaluate(() => { window.__game.__testNoDraw = false; window.__game.buildMode._yaw = -Math.PI / 2 })
+    await a.evaluate((x) => { window.__game.__testNoDraw = false; window.__game.buildMode.tryMode.pos.x = x; window.__game.buildMode._yaw = -Math.PI / 2 }, X - 4)
     await a.waitForTimeout(6000)
     await a.screenshot({ path: process.env.EXTRAS_SHOT })
     await a.setViewportSize({ width: 390, height: 844 })
