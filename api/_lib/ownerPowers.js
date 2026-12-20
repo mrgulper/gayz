@@ -49,12 +49,14 @@
 //                  owner wrote; the host gets them once and says which wave
 //                  number they begin at (`from`) or that they're over
 //                  (wavesWord). Saved ones: wavePlans/{id}.
+// Zones, characters and votes: liveExtras.js.
 import { randomInt } from 'node:crypto'
 import { CURRENCIES, CURRENCY_MAX, cleanAmounts, hasAmounts } from '../../src/game/Currencies.js'
 import { cleanLaws, LAW_MINUTES_MAX } from '../../src/game/ServerLaws.js'
 import { READY_SHOWS, SHOW_NAME_MAX, SHOW_SECONDS_MAX, SHOW_STEPS_MAX, SHOWS_MAX } from '../../src/game/Shows.js'
 import { cleanPlan, planIndex, PLAN_NAME_MAX, PLANS_MAX, READY_WAVES } from '../../src/game/WavePlans.js'
 import { cityBuild, cityRewind, CityError } from './cityBuild.js'
+import { EXTRA_COMMANDS, extraCommand } from './liveExtras.js'
 
 export const OWNER_TIMES = ['day', 'night']
 // Weather the owner can set (BuildSky SKY_WEATHERS ids).
@@ -80,7 +82,7 @@ export class OwnerError extends Error {
   }
 }
 
-function newKey() {
+export function newKey() {
   let k = ''
   for (let i = 0; i < 8; i++) k += KEY_CHARS[randomInt(KEY_CHARS.length)]
   return k
@@ -88,13 +90,13 @@ function newKey() {
 
 const validSlot = (v) => typeof v === 'string' && /^[A-Za-z0-9]{4,40}$/.test(v)
 
-function cleanText(v, max) {
+export function cleanText(v, max) {
   if (typeof v !== 'string') return ''
   // eslint-disable-next-line no-control-regex -- stripping control characters is the point
   return v.replace(/[\u0000-\u001f<>]/g, '').trim().slice(0, max)
 }
 
-function num(v, lo, hi) {
+export function num(v, lo, hi) {
   const n = Number(v)
   if (!Number.isFinite(n)) return null
   return Math.max(lo, Math.min(hi, n))
@@ -265,7 +267,8 @@ export async function ownerCommand(db, serverId, cmd, { skinIds, now = Date.now(
       updates[`${base}/closed`] = now
       break
     default:
-      throw new OwnerError('bad-request')
+      if (!EXTRA_COMMANDS.includes(cmd.k)) throw new OwnerError('bad-request')
+      extraCommand(serverId, server, cmd, updates, { skinIds, now, live })
   }
   await db.update(updates)
   return { ok: true }

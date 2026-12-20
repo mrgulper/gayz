@@ -16,6 +16,7 @@
 //   Shows:   plays a show made in the owner's tools (Shows.js)
 //   Be the Monster: plays as one of the zombies or bosses (BeMonster.js)
 //   Waves:   the zombies of each wave, written by the owner (WavePlans.js)
+//   Zones, characters, votes: Zones.js, Talkers.js, CrowdVote.js
 //   Close the server: everyone in it is sent back to the homepage
 // The server only takes these from a player it marked as the owner
 // (api/_lib/ownerPowers.js); this file also does what lands on everyone
@@ -33,6 +34,10 @@ import { AREA_SIZES, BLOCK_SIZES, BUILDINGS, FILL_MAX, REWIND_MAX, REWIND_MINUTE
 import { READY_SHOWS } from './Shows.js'
 import { BeMonster, MONSTER_HP, MONSTER_HP_MAX, MONSTER_PICKS, applyMonster, monsterBite, newMonster } from './BeMonster.js'
 import { READY_WAVES, playsWaves, setPlan } from './WavePlans.js'
+import { applyExtras, zoneUnder } from './LiveExtras.js'
+import { ZONE_KINDS, ZONE_MINUTES, ZONE_MINUTES_MAX, ZONE_SIDE_MAX, ZONE_SIDE_MIN, ZONE_SIZES } from './Zones.js'
+import { READY_TALKERS, TALKER_LINE_MAX } from './Talkers.js'
+import { VOTE_EVERY, VOTE_EVERY_HI, VOTE_EVERY_LO } from './CrowdVote.js'
 
 // The same lists the server checks (api/_lib/ownerPowers.js).
 export const HORDE_SIZES = [5, 10, 20]
@@ -52,7 +57,7 @@ export function applyOwnerDeliveries(net, res) {
   if (!s?.active) return
   for (const c of res.oq || []) {
     if (c.k === 'tp') pullHere(s, c)
-    else if (c.k === 'give') receiveGift(net.game, c, 'ownerGiftGot')
+    else if (c.k === 'give') receiveGift(net.game, c, c.talker ? 'talkerGiftGot' : 'ownerGiftGot')
     else if (c.k === 'fly') godDrop(s, c)
     else if (c.k === 'back') goBack(s, c)
   }
@@ -74,6 +79,7 @@ export function applyOwnerDeliveries(net, res) {
   if (net.isHost) applyMonster(s, res.mon || null)
   applyWaves(net, s, res.waves || null)
   applyLaws(net, s, res.laws || null)
+  applyExtras(net, s, res)
 }
 
 // The owner's waves began or stopped: everyone is told, the host plays them.
@@ -193,6 +199,8 @@ export class OwnerPanel {
     this.shows = []
     this.plans = []
     this.waves = null
+    this.characters = []
+    this.extras = null
     this.playing = null
     this.wantShows = false
     this._confirmClose = 0
@@ -211,12 +219,17 @@ export class OwnerPanel {
     this._el.id = 'owner-panel'
     this._el.style.display = 'none'
     this._el.addEventListener('click', (e) => this._onClick(e))
+    // Custom picked in a list made by _picker: its number box shows.
+    this._el.addEventListener('change', (e) => {
+      if (e.target.dataset.custom !== undefined) this._el.querySelector(`#${e.target.id}-n`).hidden = e.target.value !== 'custom'
+    })
     // Clicks in the menu never reach the game (no shots, no relock).
     this._el.addEventListener('pointerdown', (e) => e.stopPropagation())
     document.body.appendChild(this._el)
     this._refresh = setInterval(() => {
       this._dropAsMonster()
       if (this.open) this._renderWavesNow()
+      if (this.open) this._renderExtras()
       if (this.open) this._renderPlayers()
       if (this.open) this._renderLawsNow()
       if (this.open) this._renderShowNow()
@@ -359,6 +372,37 @@ export class OwnerPanel {
     else if (act === 'showstop') this._send({ k: 'showStop' })
     else if (act === 'waves' || act === 'wavesnext') this._send({ k: 'waves', id: q('owner-waves').value, now: act === 'waves' })
     else if (act === 'wavesoff') this._send({ k: 'waves', id: null })
+    else if (act === 'zone') {
+      const k = q('owner-zone-kind').value
+      const w = this._number('owner-zone-size', ZONE_SIDE_MIN, ZONE_SIDE_MAX)
+      const how = ZONE_KINDS[k]
+      const n = how ? this._number('owner-zone-n', how.lo, how.hi) : 1
+      const mins = this._number('owner-zone-mins', 0, ZONE_MINUTES_MAX)
+      if (w === null || n === null || mins === null) return
+      this._send({ k: 'zone', zone: { ...this._spot(), k, w, d: w, n, round: q('owner-zone-round').checked ? 1 : 0 }, mins })
+    } else if (act === 'zoneoff') {
+      const at = this._spot()
+      const z = zoneUnder(this.s, at.x, at.z)
+      if (!z) return this.s._message(t('zoneNotIn'), 3)
+      this._send({ k: 'zoneOff', id: z.id })
+    } else if (act === 'zonesoff') this._send({ k: 'zoneOff' })
+    else if (act === 'talker') {
+      const id = q('owner-talker').value
+      const c = this.characters.find((x) => x.id === id) || READY_TALKERS[id]
+      if (c) this._send({ k: 'talker', talker: c }, true)
+    } else if (act === 'say' || act === 'talkeroff') {
+      const id = q('owner-talker-on').value
+      if (!id) return this.s._message(t('talkerNone'), 3)
+      if (act === 'talkeroff') return this._send({ k: 'talkerOff', id })
+      const text = q('owner-say').value.trim()
+      if (!text) return
+      this._send({ k: 'say', id, text })
+      q('owner-say').value = ''
+    } else if (act === 'vote') this._send({ k: 'vote', surprise: 3 })
+    else if (act === 'voteauto') {
+      const every = this._number('owner-vote-every', VOTE_EVERY_LO, VOTE_EVERY_HI)
+      if (every !== null) this._send({ k: 'voteAuto', every })
+    } else if (act === 'votestop') this._send({ k: 'voteStop' })
     else if (act === 'monster') {
       const pick = q('owner-mon-hp')
       const n = q('owner-mon-hp-n')
@@ -428,6 +472,36 @@ export class OwnerPanel {
           <button type="button" data-act="waves">${esc(t('wavesStart'))}</button>
           <button type="button" data-act="wavesnext">${esc(t('wavesNext'))}</button>
           <button type="button" data-act="wavesoff">${esc(t('wavesNormal'))}</button>
+        </div>
+        <h3>${esc(t('zoneTitle'))}</h3>
+        <div class="owner-row">
+          <select id="owner-zone-kind" aria-label="${esc(t('zoneTitle'))}">${Object.keys(ZONE_KINDS).map((k) => `<option value="${k}">${esc(t(`zoneName_${k}`))}</option>`).join('')}</select>
+          ${this._picker('owner-zone-size', t('zoneSize'), ZONE_SIZES.map((n) => [n, t('zoneBlocks', { n })]), ZONE_SIDE_MIN, ZONE_SIDE_MAX, 1, 20)}
+          <span id="owner-zone-how" class="owner-row"></span>
+          ${this._picker('owner-zone-mins', t('zoneTime'), [[0, t('zoneStay')], ...ZONE_MINUTES.map((n) => [n, t('lawsMins', { n })])], 1, ZONE_MINUTES_MAX, 1)}
+          <label class="owner-check"><input type="checkbox" id="owner-zone-round" /> ${esc(t('zoneRound'))}</label>
+          <button type="button" data-act="zone">${esc(t('zoneGo'))}</button>
+          <button type="button" data-act="zoneoff">${esc(t('zoneOff'))}</button>
+          <button type="button" data-act="zonesoff">${esc(t('zonesOff'))}</button>
+        </div>
+        <h3>${esc(t('talkerTitle'))}</h3>
+        <div class="owner-row">
+          <select id="owner-talker" aria-label="${esc(t('talkerTitle'))}"></select>
+          <button type="button" data-act="talker">${esc(t('talkerGo'))}</button>
+        </div>
+        <div class="owner-row">
+          <select id="owner-talker-on" aria-label="${esc(t('talkerWho'))}"></select>
+          <input type="text" id="owner-say" maxlength="${TALKER_LINE_MAX}" placeholder="${esc(t('talkerSayHint'))}" aria-label="${esc(t('talkerSayHint'))}" />
+          <button type="button" data-act="say">${esc(t('talkerSay'))}</button>
+          <button type="button" data-act="talkeroff">${esc(t('talkerOff'))}</button>
+        </div>
+        <h3>${esc(t('crowdTitle'))}</h3>
+        <p id="owner-vote-now" class="owner-hint"></p>
+        <div class="owner-row">
+          <button type="button" data-act="vote">${esc(t('crowdGo'))}</button>
+          ${this._picker('owner-vote-every', t('crowdEvery'), VOTE_EVERY.map((n) => [n, t('crowdMins', { n })]), VOTE_EVERY_LO, VOTE_EVERY_HI, 1, 5)}
+          <button type="button" data-act="voteauto">${esc(t('crowdAuto'))}</button>
+          <button type="button" data-act="votestop">${esc(t('crowdStop'))}</button>
         </div>
         <h3>${esc(t('cityTitle'))}</h3>
         <div id="owner-city" class="owner-laws"></div>
@@ -500,6 +574,16 @@ export class OwnerPanel {
     this._renderShowNow()
     this._renderWaves()
     this._renderWavesNow()
+    this._renderCharacters()
+    this._renderExtras()
+    const kind = this._el.querySelector('#owner-zone-kind')
+    const how = () => {
+      const z = ZONE_KINDS[kind.value]
+      const word = { deadly: 'zoneHurt', low: 'zoneGravity', coins: 'zoneCoins' }[kind.value]
+      this._el.querySelector('#owner-zone-how').innerHTML = z ? this._picker('owner-zone-n', t(word, { n: '' }), z.picks.map((n) => [n, t(word, { n })]), z.lo, z.hi, 'any', z.n) : ''
+    }
+    kind.addEventListener('change', how)
+    how()
     const hp = this._el.querySelector('#owner-mon-hp')
     hp?.addEventListener('change', () => { this._el.querySelector('#owner-mon-hp-n').hidden = hp.value !== 'custom' })
     const pick = this._el.querySelector('#owner-rewind')
@@ -584,6 +668,47 @@ export class OwnerPanel {
 
   // --- Shows ---
 
+  // A pick list with Custom, and its number box (shown by the change listener).
+  _picker(id, label, rows, lo, hi, step, now = rows[0][0]) {
+    return `<select id="${id}" data-custom aria-label="${esc(label)}">${rows.map(([v, text]) => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(text)}</option>`).join('')}<option value="custom">${esc(t('lawCustom'))}</option></select>
+      <input type="number" id="${id}-n" min="${lo}" max="${hi}" step="${step}" placeholder="${lo}-${hi}" aria-label="${esc(label)}: ${esc(t('lawCustom'))}" hidden />`
+  }
+
+  // What's picked, or null (and says so) when the custom one is off limits.
+  _number(id, lo, hi) {
+    const pick = this._el.querySelector(`#${id}`)
+    if (pick.value !== 'custom') return Number(pick.value)
+    const box = this._el.querySelector(`#${id}-n`)
+    const n = Number(box.value)
+    if (box.value !== '' && n >= lo && n <= hi) return n
+    box.focus()
+    this.s._message(t('lawsBadNumber', { lo, hi }), 3)
+    return null
+  }
+
+  _renderCharacters() {
+    this._fill('#owner-talker', this.characters, READY_TALKERS)
+  }
+
+  // Who's standing about, and how the vote goes.
+  _renderExtras() {
+    const pick = this._el.querySelector('#owner-talker-on')
+    if (!pick) return
+    const list = this.extras?.talkers || []
+    const html = list.length ? list.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('') : `<option value="">${esc(t('talkerNone'))}</option>`
+    if (this._talkersHtml !== html || !pick.options.length) {
+      const was = pick.value
+      this._talkersHtml = html
+      pick.innerHTML = html
+      if (list.some((c) => c.id === was)) pick.value = was
+    }
+    const v = this.extras?.vote
+    const auto = this.extras?.voteAuto
+    const text = [v && v.done === undefined ? t('crowdOn', { n: Math.ceil(v.left) }) : t('crowdNone'), auto ? t('crowdAutoOn', { n: auto.every }) : ''].filter(Boolean).join(' ')
+    const el = this._el.querySelector('#owner-vote-now')
+    if (el.textContent !== text) el.textContent = text
+  }
+
   // With a sync: the saved shows I asked for, and what's playing.
   gotShows(res) {
     if (Array.isArray(res.plans)) {
@@ -591,6 +716,11 @@ export class OwnerPanel {
       if (this.open) this._renderWaves()
     }
     this.waves = res.plan || null
+    this.extras = res.extras || null
+    if (Array.isArray(res.characters)) {
+      this.characters = res.characters.filter((c) => c?.id && c.name)
+      if (this.open) this._renderCharacters()
+    }
     if (Array.isArray(res.shows)) {
       this.shows = res.shows.filter((s) => s?.id)
       this.wantShows = false

@@ -15,6 +15,7 @@
 // it turns into Cooked Meat or Cooked Fish, which heal more too. Hardcore
 // games start with a Campfire block in your bag to put down anywhere.
 import { lawOn } from './ServerLaws.js'
+import { zoneAt } from './Zones.js'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
@@ -112,7 +113,7 @@ export class Hunger {
         this._hurtT += dt
         while (this._hurtT >= 1 && s.health > 0) {
           this._hurtT -= 1
-          if (lawOn(s, 'safe')) continue
+          if (lawOn(s, 'safe') || (s.zones?.length && zoneAt(s, 'safe', s.bodyPos().x, s.bodyPos().z))) continue
           s.health = Math.max(0, s.health - STARVE_DPS)
           s._renderHud?.()
           if (s.health <= 0) {

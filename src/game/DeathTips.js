@@ -17,7 +17,7 @@ import { SKELETON_KINDS } from './SkeletonModels.js'
 // Only a hurt this recent counts as what got you.
 export const DEATH_TIP_MS = 6000
 
-export const OTHER_CAUSES = ['bandit', 'animal', 'dragon', 'titan', 'mimic', 'meteor', 'disaster', 'blast', 'flame', 'spikes', 'turret', 'tumble', 'hunger', 'quicksand', 'cold']
+export const OTHER_CAUSES = ['bandit', 'animal', 'dragon', 'titan', 'mimic', 'meteor', 'disaster', 'blast', 'flame', 'spikes', 'turret', 'tumble', 'hunger', 'quicksand', 'cold', 'zone']
 
 const ZOMBIE_KINDS = new Set(['zombie', 'boss', 'nemesis', ...Object.keys(SKELETON_KINDS), ...Object.keys(MONSTER_KINDS).filter((k) => k !== 'spider')])
 

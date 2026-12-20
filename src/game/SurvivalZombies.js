@@ -5,6 +5,7 @@ import { monsterZombie } from './BeMonster.js'
 import { godZombie } from './GodHand.js'
 import { countDown, nextKind } from './WavePlans.js'
 import { lawMult, lawOn } from './ServerLaws.js'
+import { zoneMult } from './Zones.js'
 import * as THREE from 'three'
 import * as ZombieBook from './ZombieBook.js'
 import { audioEngine } from './Audio.js'
@@ -745,7 +746,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   const onLadder = surv._isLadder(cx, cy, cz) || surv._isLadder(cx, cy + 1, cz)
   if (onLadder && ty > zb.y - 0.2) zb.vy = CLIMB
-  else zb.vy = Math.max(zb.vy - GRAVITY * lawMult(surv, 'g') * dt, -40)
+  else zb.vy = Math.max(zb.vy - GRAVITY * lawMult(surv, 'g') * zoneMult(surv, 'low', zb.x, zb.z) * dt, -40)
   let blocked = false
   let wall = false
   for (const axis of ['x', 'z']) {

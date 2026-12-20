@@ -32,6 +32,7 @@
 // you stop trying the map and are never saved.
 import { godHoldsMe, godThrowsMe } from './GodHand.js'
 import { lawMult } from './ServerLaws.js'
+import { zoneMult } from './Zones.js'
 import { myGunSkin } from './GunSkins.js'
 import * as THREE from 'three'
 import { wearCosmetics, myWorn } from './Cosmetics.js'
@@ -997,7 +998,7 @@ export class BuildTryMode {
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.
-      const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g')
+      const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g') * zoneMult(this.bm.survival, 'low', this.pos.x, this.pos.z)
       this.vel.y = Math.max(this.vel.y - GRAVITY * g * dt, -MAX_FALL * (g < 1 ? 0.5 : 1))
       // A jetpack in the bag (Jetpack.js): Jump held in the air flies up.
       const jet = this.bm.survival?.active ? this.bm.survival.jetpack : null

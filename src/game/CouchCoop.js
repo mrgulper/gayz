@@ -22,6 +22,7 @@
 // Player 2's view is over the shoulder (their own body in front of the
 // camera), so there's no first-person gun picture to draw twice.
 import { lawOn } from './ServerLaws.js'
+import { zoneAt } from './Zones.js'
 import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { holdWeapon, poseArms } from './HeldWeapon.js'
@@ -202,7 +203,7 @@ export class CouchCoop {
   hurtP2(amount) {
     const p = this.p2
     if (!this.joined || p.isDown || this.s.dead) return
-    if (this.s._campSafe(p.x, p.z) || lawOn(this.s, 'safe')) return
+    if (this.s._campSafe(p.x, p.z) || lawOn(this.s, 'safe') || zoneAt(this.s, 'safe', p.x, p.z)) return
     // Equal Player 2's own armor takes its share first.
     if (this.gear) amount = this.gear.soak(amount)
     this.gear?.stopEmote()

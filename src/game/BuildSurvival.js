@@ -17,6 +17,7 @@
 // one step closer to you.
 import { PLAN_ALIVE, planWave } from './WavePlans.js'
 import { updateGodCar } from './GodHand.js'
+import { zoneMult } from './Zones.js'
 import { digForBone } from './Fossils.js'
 import { digForGeode } from './Geodes.js'
 import { BugNet } from './BugNet.js'
@@ -1628,7 +1629,14 @@ export class BuildSurvival {
   // run perks (Couch Co-op's equal Player 2, CouchGear.earn).
   _coinMult(perks = true) {
     // (x the Camp Mayor's rule of the day, CampMayor.js.)
-    return (this.cfg?.coinMult ?? 1) * (this.bloodMoon?.mult ?? 1) * (perks ? (this.perks?.coinMult() ?? 1) : 1) * liveCoinMult() * (this.camp?.mayor?.coinMult() ?? 1)
+    return (this.cfg?.coinMult ?? 1) * (this.bloodMoon?.mult ?? 1) * (perks ? (this.perks?.coinMult() ?? 1) : 1) * liveCoinMult() * (this.camp?.mayor?.coinMult() ?? 1) * this._zoneCoins()
+  }
+
+  // In a coin zone the owner painted (Zones.js).
+  _zoneCoins() {
+    if (!this.zones?.length) return 1
+    const p = this.bodyPos()
+    return zoneMult(this, 'coins', p.x, p.z)
   }
 
   // Tells Game.js about a homepage run (stats, quests, achievements).
@@ -2427,6 +2435,8 @@ export class BuildSurvival {
     // On a server the world goes on while you're dead or in the menu.
     const net = this.net && !this.net.closed ? this.net : null
     if (net) net.update(Math.min(dt, 0.25))
+    // The owner's zones, characters and votes (LiveExtras.js).
+    this.extras?.update(Math.min(dt, 0.25))
     if (!net && (this.dead || this.bm.menuOpen)) return
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
