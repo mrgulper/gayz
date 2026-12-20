@@ -25,6 +25,8 @@
 //                                  Autopilot's rules (autopilot.js) and makes
 //                                  the day's save copies (timeMachine.js)
 //   { action: 'hof' }           -> the Hall of Fame cards (HallOfFame.js)
+//   { action: 'replay', ticket } -> a Game Replay to watch in 3D, once
+//                                  (the Console's pass, replays.js)
 //   { action: 'claimGift', pid, id } -> picks up a gift the team left for
 //                                  this Player ID (ownerPowers.js)
 //   { action: 'ownName', pid }  -> the player bought a new name, so a name
@@ -33,6 +35,7 @@
 import { handle } from './_lib/handle.js'
 import { publicConfig, reportPlayer, seenWarning, redeemCode, publicHallOfFame, claimGiftFor, claimAchFor, ownName } from './_lib/admin.js'
 import { recordStats } from './_lib/playStats.js'
+import { replayByTicket } from './_lib/replays.js'
 import { cheatScan } from './_lib/leaderboardAdmin.js'
 import { heartbeat } from './_lib/uptime.js'
 import { weeklyReport } from './_lib/weekly.js'
@@ -66,6 +69,8 @@ export default handle((db, body) => {
   if (body.action === 'hof') return publicHallOfFame(db)
   if (body.action === 'claimGift') return claimGiftFor(db, body)
   if (body.action === 'claimAch') return claimAchFor(db, body)
+  // Game Replay in 3D: a one-time pass from the Console (replays.js).
+  if (body.action === 'replay') return replayByTicket(db, body)
   if (body.action === 'ownName') return ownName(db, body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
   // every 2 minutes). Trouble there never touches the player's answer.

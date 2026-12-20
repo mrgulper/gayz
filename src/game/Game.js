@@ -5,6 +5,7 @@ import { LOW_QUALITY_MODE } from './QualitySettings.js'
 import { WeaponCatalog } from './WeaponCatalog.js'
 import { Achievements } from './Achievements.js'
 import { MadeAchievements } from './MadeAchievements.js'
+import { replayFromLink } from './ReplayTheater.js'
 import { Quests } from './Quests.js'
 import { RollingQuests } from './RollingQuests.js'
 import { DailyChallenge } from './DailyChallenge.js'
@@ -1235,6 +1236,8 @@ export class Game {
     document.documentElement.classList.add('game-ready')
     // Opened from an Invite Friends link: straight into that game.
     setTimeout(() => ServerBrowser.joinFromLink(this), 0)
+    // Opened from the owner's Game Replay (?replay=...): watch it in 3D.
+    setTimeout(() => replayFromLink(this), 0)
     // Fetch the Map 1 / Map Editor code while the player looks at the
     // homepage, so Play opens the map straight away.
     // With a deadline: the homepage's rain and water redraw every frame, so

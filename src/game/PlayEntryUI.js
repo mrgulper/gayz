@@ -485,7 +485,8 @@ export function _preloadBuildMode(game) {
 // Game Mode's Map 3 + the Play button.
 // server: a server joined or made from the Global panel (ServerBrowser.js)
 // - the run is played with the others on it (PlayNet.js).
-export async function _enterBuildMode(game, { map, play = false, server = null } = {}) {
+// replay: a Game Replay to watch (ReplayTheater.js): its land, no zombies.
+export async function _enterBuildMode(game, { map, play = false, server = null, replay = null } = {}) {
   // A second click while the code is still downloading does nothing.
   if (game._enteringBuildMode) return
   // A Shop buy can't be undone once a game starts (BuyUndo.js); the
@@ -514,7 +515,7 @@ export async function _enterBuildMode(game, { map, play = false, server = null }
     // The World Map mode's real land (EarthTerrain.js) loads while the
     // screen is dark, so you (and friends joining) are never placed on
     // land that changes once it arrives.
-    if (play && (server?.world?.earth || (!server && game._playConfig?.()?.mode === 'worldMap'))) await loadEarthTerrain()
+    if (play && (server?.world?.earth || replay?.world?.earth || (!server && game._playConfig?.()?.mode === 'worldMap'))) await loadEarthTerrain()
   } catch (e) {
     game._fadeScreen(0)
     throw e
@@ -591,14 +592,15 @@ export async function _enterBuildMode(game, { map, play = false, server = null }
   // same land for everyone on a server, made from its id, and the same land
   // again for a run saved from the pause menu (BuildSurvival.saveRun).
   // (BuildSurvival through the loaded editor - BuildMode.js loads lazily.)
-  const savedSeed = play && !server ? game.buildMode.survival?.constructor.savedRun?.()?.seed : null
+  const savedSeed = play && !server && !replay ? game.buildMode.survival?.constructor.savedRun?.()?.seed : null
   // A game made joinable with Invite Friends carries its own world (seed,
   // and the World Map mode's Earth) - see api/_lib/servers.js cleanWorld.
-  if (server?.world?.earth) game.buildMode.world?.setEarth(true)
-  game.buildMode.world?.reseed(server?.world ? server.world.seed : server?.serverId ? seedFromText(server.serverId) : savedSeed ?? undefined)
+  if (server?.world?.earth || replay?.world?.earth) game.buildMode.world?.setEarth(true)
+  game.buildMode.world?.reseed(replay?.world ? replay.world.seed : replay?.sid ? seedFromText(replay.sid) : server?.world ? server.world.seed : server?.serverId ? seedFromText(server.serverId) : savedSeed ?? undefined)
   // The 3D canvas isn't resized on the homepage (_onResize) - catch up now.
   if (game._sizeDirty) game._onResize()
-  if (play) game.buildMode.survival.start({ fromMenu: true, net: server ? new PlayNet(game, server) : null })
+  if (play && replay) game.buildMode.survival.start({ theater: replay })
+  else if (play) game.buildMode.survival.start({ fromMenu: true, net: server ? new PlayNet(game, server) : null })
   game._applyRenderScale()
   game._fadeScreen(0)
   // A boss bar left over from a run would otherwise sit over the editor.

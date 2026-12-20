@@ -113,7 +113,7 @@ export class MadeAchievements {
   // Minutes played and places reached, in a game started from the homepage.
   _everySecond() {
     const s = this.game.buildMode?.active && this.game.buildMode.survival
-    if (!s?.active || !s.fromMenu || s.replay || this.game.settings?.guestMode || document.hidden) return
+    if (!s?.active || !s.fromMenu || s.theater || this.game.settings?.guestMode || document.hidden) return
     this._add((g) => g.k === 'minutes', 1)
     if (s.dead || s.spectating) return
     const reach = this.list().filter((a) => a.goal.k === 'reach' && !this.has(a.id) && achState(a) === 'on')

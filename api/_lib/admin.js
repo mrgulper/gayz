@@ -115,6 +115,7 @@ import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
+import { REPLAYS_MAX, REPLAY_NAME_MAX, ReplayError, replayDelete, replayGet, replayList, replaySave, replayTicket } from './replays.js'
 import { ACH_GIVE_MOST, claimAch, deleteAch, giveAch, publicAch, saveAch, savedAch } from './madeAch.js'
 import { ACH_COLORS, ACH_GOALS, ACH_KINDS, ACH_MAX, ACH_NAME_MAX, ACH_SPOT_MAX, ACH_TAG_MAX, ACH_TEXT_MAX, ACH_WEAPONS } from '../../src/game/AchievementMaker.js'
 import { BOSS_BODIES, BOSS_COLORS, BOSS_HATS, BOSS_NAME_MAX, BOSS_NUMBERS, BOSS_PLANS_MAX, BOSS_THROWS, BOSSES_MAX, READY_BOSSES } from '../../src/game/BossPlans.js'
@@ -1473,7 +1474,7 @@ export async function serverCmd(db, { serverId, cmd } = {}, now = Date.now()) {
   }
 }
 function ownerFail(err) {
-  return err instanceof OwnerError || err instanceof CityError ? new ServerError(err.code === 'gone' ? 404 : 400, err.code) : err
+  return err instanceof OwnerError || err instanceof CityError || err instanceof ReplayError ? new ServerError(err.code === 'gone' ? 404 : 400, err.code) : err
 }
 const orFail = (p) => p.catch((err) => { throw ownerFail(err) })
 
@@ -1756,6 +1757,8 @@ const LOG_TEXT = {
   bossSave: (b) => `Boss saved: ${cleanText(b.item?.name, 24)}`,
   bossDelete: (b) => `Boss deleted${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   missionSave: (b) => `Mission saved: ${cleanText(b.item?.title, 40)}`,
+  replaySave: (b) => `Replay saved: ${cleanText(b.name, 30) || 'no name'}`,
+  replayDelete: (b) => `Replay deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   achSave: (b) => `Achievement saved: ${cleanText(b.item?.name, 30)}`,
   achDelete: (b) => `Achievement deleted${cleanText(b.name, 30) ? `: ${cleanText(b.name, 30)}` : ''}`,
   achGive: (b) => `Achievement given${cleanText(b.name, 30) ? ` (${cleanText(b.name, 30)})` : ''} to ${b.everyone === true ? 'everyone playing' : `#${cleanText(b.pid, 40)}`}`,
@@ -1877,6 +1880,12 @@ const ACTION_FNS = {
   achSave: (db, body) => orFail(saveAch(db, body)),
   achDelete: (db, body) => orFail(deleteAch(db, body)),
   achGive: (db, body) => orFail(giveAch(db, body)),
+  // Game Replay (2026-12-20, replays.js).
+  replays: async (db) => ({ list: await replayList(db), max: REPLAYS_MAX, nameMax: REPLAY_NAME_MAX }),
+  replayGet: (db, body) => orFail(replayGet(db, body)),
+  replaySave: (db, body) => orFail(replaySave(db, body)),
+  replayDelete: (db, body) => orFail(replayDelete(db, body)),
+  replayTicket: (db, body) => orFail(replayTicket(db, body)),
   showSave: (db, body) => orFail(saveShow(db, body)),
   showDelete: (db, body) => orFail(deleteShow(db, body)),
   // Autopilot and the Player Time Machine (2026-12-18).
