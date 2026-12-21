@@ -21,6 +21,8 @@ import { startLiveConfig } from './game/LiveConfig.js'
 import { startPlayStats } from './game/PlayStats.js'
 import { startPlayerVoice } from './game/PlayerVoice.js'
 import { bindHallOfFame } from './game/HallOfFame.js'
+import { bindRoles } from './game/Roles.js'
+import { bindStaffPage } from './game/StaffPage.js'
 import { loadLanguage } from './game/i18n.js'
 
 // The saved language (Mandarin/Hindi/Spanish are their own files now - see
@@ -76,6 +78,9 @@ Promise.all([
   startPlayerVoice(game)
   // The Hall of Fame (homepage link + General tab).
   bindHallOfFame(game)
+  // Role badges beside names, and the Staff page (Roles.js, StaffPage.js).
+  bindRoles(game)
+  bindStaffPage(game)
 })
 
 // Keeps the whole game on the device so it plays with no internet

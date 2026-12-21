@@ -19,6 +19,7 @@ import { clanMonthKey, currentClanXp } from './Xp.js'
 import { applyPublicPrivacy } from './SocialSettings.js'
 import { flushWarPoints, entryFields as clanWarFields } from './ClanWar.js'
 import { myNameStyle, nameStyleClass } from './NameChatStyles.js'
+import { badgesHtmlFor } from './Roles.js'
 
 // Cloud Save panel open/close - a normal modal, same shared z-index/
 // display:flex rule every other panel uses.
@@ -152,7 +153,8 @@ function lbRow(game, { rank, row, stats, me, tag }) {
   const podium = rank >= 1 && rank <= 3 ? ` podium-${rank}` : ''
   const name = _escapeHtml(row.name || '???')
   // Their bought name style (NameChatStyles.js), on the name text only.
-  const shown = `<span class="lb-name-text${nameStyleClass(row.ns)}">${name}</span>`
+  // Role badges (Roles.js) right after it.
+  const shown = `<span class="lb-name-text${nameStyleClass(row.ns)}">${name}</span>${uid ? badgesHtmlFor({ uid }) : ''}`
   const nameEl = uid
     ? `<button type="button" class="lb-name lb-name-link" data-uid="${_escapeHtml(uid)}" data-name="${name}" title="${_escapeHtml(t('lbViewProfile'))}">${shown}</button>`
     : `<span class="lb-name">${shown}</span>`

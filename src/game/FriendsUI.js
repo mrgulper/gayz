@@ -13,6 +13,7 @@ import { MONEY_HIDDEN } from './SocialSettings.js'
 import { showFriendMailActions } from './FriendMail.js'
 import { showGuestbook } from './SocialNotes.js'
 import { setNameStyleOn } from './NameChatStyles.js'
+import { setBadgesBeside } from './Roles.js'
 
 // "Your Friends" list - now populated only by accepting an incoming
 // friend request (see _respondToFriendRequest), not by manually typing a
@@ -88,6 +89,7 @@ export function _showOtherProfileLoading(game, fallbackName) {
   game.otherProfilePanel.style.display = 'flex'
   game.otherProfileName.textContent = fallbackName || '???'
   setNameStyleOn(game.otherProfileName, '')
+  setBadgesBeside(game.otherProfileName, {})
   game._otherProfileIdText = null
   game._otherProfileCurrentPlayerId = null
   game.otherProfileId.textContent = ''
@@ -115,6 +117,7 @@ export function _renderOtherProfileEntry(game, entry, fallbackName) {
   }
   game.otherProfileName.textContent = entry.name || fallbackName || '???'
   setNameStyleOn(game.otherProfileName, entry.ns) // their bought name style (NameChatStyles.js)
+  setBadgesBeside(game.otherProfileName, { uid: entry.uid, pid: entry.playerId }) // role badges (Roles.js)
   // Notes needs a stable key to save under - no playerId, no Notes
   // section (matches _showOtherProfileLoading's own default-hidden
   // state, just never un-hidden in game rare case).

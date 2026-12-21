@@ -866,6 +866,8 @@
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.37a19.791 19.791 0 0 0-4.885-1.515.074.074 0 0 0-.079.037c-.21.375-.444.864-.608 1.25a18.27 18.27 0 0 0-5.487 0 12.64 12.64 0 0 0-.617-1.25.077.077 0 0 0-.079-.037A19.736 19.736 0 0 0 3.677 4.37a.07.07 0 0 0-.032.027C.533 9.046-.32 13.58.099 18.057a.082.082 0 0 0 .031.057 19.9 19.9 0 0 0 5.993 3.03.078.078 0 0 0 .084-.028c.462-.63.874-1.295 1.226-1.994a.076.076 0 0 0-.041-.106 13.107 13.107 0 0 1-1.872-.892.077.077 0 0 1-.008-.128 10.2 10.2 0 0 0 .372-.292.074.074 0 0 1 .077-.01c3.928 1.793 8.18 1.793 12.062 0a.074.074 0 0 1 .078.01c.12.098.246.198.373.292a.077.077 0 0 1-.006.127 12.299 12.299 0 0 1-1.873.892.077.077 0 0 0-.041.107c.36.698.772 1.362 1.225 1.993a.076.076 0 0 0 .084.028 19.839 19.839 0 0 0 6.002-3.03.077.077 0 0 0 .032-.054c.5-5.177-.838-9.674-3.549-13.66a.061.061 0 0 0-.031-.03zM8.02 15.33c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.956-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.956 2.418-2.157 2.418zm7.975 0c-1.183 0-2.157-1.085-2.157-2.419 0-1.333.955-2.419 2.157-2.419 1.21 0 2.176 1.096 2.157 2.42 0 1.333-.946 2.418-2.157 2.418z"/></svg>
             <span>Discord</span>
           </a>
+          <!-- Staff Page / My Badges (StaffPage.js): only for players with a role. -->
+          <button id="nav-staff-link" type="button" hidden><span id="nav-staff-label">Staff Page</span></button>
         </nav>
       <script>
         // The homepage's final layout, decided while the page is still being
@@ -3584,6 +3586,7 @@
             <p>Access to online features (Cloud Save, leaderboards, chat, friend lists, clans, the Market, the Gallery, servers, shared maps, Team Battle ghost teams and Gauntlet teams, and similar) may be suspended or terminated, without notice, for violating Section 5, or for any other reason at the developer's discretion, including discontinuing the game entirely. Any online feature, or the whole game during maintenance, may also be paused for everyone for a while to fix a problem. The core offline game itself isn't something an account can be "banned" from, since it runs in your own browser.</p>
             <p>Players can report each other from chat. The developer reads reports and can send a player a warning, mute their chat, remove them from a server, or ban them from chat and servers, for a set time or for good, by their Player ID or by the internet connection (IP address) they play from - which can also block other people sharing that connection while the ban lasts. The developer can also change a player's nickname or Player ID, lock a nickname so it can't be changed, or take away in-game currency (for example after cheating or a mistake). Players who are banned, have a locked nickname, or got a warning in the last 30 days, can't buy a custom Player ID.</p>
 
+            <p>The developer can give players roles (for example Moderator, Helper or VIP), shown as small badges beside their name. Players with a team role can read reports and, depending on their role, warn, mute, kick or ban other players, for a set time or for good; every action they take is recorded with who did it, and the developer can undo it. A role, and anything that comes with it, can be changed or taken away at any time. Pretending to be on the team is not allowed.</p>
             <h3>10. No warranty, no guarantees</h3>
             <p>GayZ is provided "as is" and "as available," built and maintained in spare time. It can have bugs, go down, change significantly, or be discontinued entirely, at any time, without notice. To the maximum extent permitted by law, GayZ is offered with no warranties of any kind, express or implied, including no warranty that it will be uninterrupted, error-free, or fit for any particular purpose.</p>
 
@@ -3702,6 +3705,7 @@
               <li>In a server, the developer can start a mission for everyone, put doors to other servers, or send a boss with a prize. The server counts how far each player is in the mission until the next one starts or the server closes, so it knows who gets the prize. In a race, the other players see the leader's nickname and count. A door to another server only moves you after you say yes.</li>
               <li>Buying a custom Player ID in the Shop (you need to be signed in) stores that ID with your account, so no one else can take it. Anyone can see that the ID is in use, but not which account owns it. When you buy a different ID later, your old one is freed.</li>
               <li>When something in the game crashes, the error message, where in the game's code it happened, the game version and whether it was a phone or computer are sent and added to a count. No Player ID, nickname, account or IP address is stored with it. "Share Anonymous Usage Stats" in Settings turns this off too.</li>
+               <li>Roles: if the developer gives you a role (or you earn VIP by collecting gems while signed in, which checks the gems in your cloud save), your Player ID, nickname, account and roles are stored, and your role badges are shown to everyone beside your name. You can hide the badges that may be hidden from My Badges on the homepage. If you have a team role, the reports you send and the actions you take (warnings, mutes, kicks, bans, closing a report or sending it to the developer) are stored with your nickname, role and when, and other players with a team role can see them.</li>
                <li>The Hall of Fame (homepage and General) shows players the developer chooses to honor: the nickname, a short title, a date and the player's skin. Want your card changed or removed? Send a message with Make a Report.</li>
             </ul>
 
@@ -4353,6 +4357,23 @@
           <button type="button" class="panel-close-btn" aria-label="Close">&times;</button>
           <h2 id="today-panel-title">Today</h2>
           <div id="today-panel-list"></div>
+        </div>
+      </div>
+
+      <!-- Staff Page (StaffPage.js, 2026-12-20): reports and powers for the
+           team's roles, and hiding your own badges. Same size on every tab. -->
+      <div id="staff-panel">
+        <div class="panel-box">
+          <button type="button" class="panel-close-btn" aria-label="Close">&times;</button>
+          <h2 id="staff-title">Staff Page</h2>
+          <p id="staff-who" class="staff-who"></p>
+          <div class="quest-tabs" id="staff-tabs">
+            <button type="button" class="quest-tab active" data-staff-tab="reports" id="staff-tab-reports">Reports</button>
+            <button type="button" class="quest-tab" data-staff-tab="report" id="staff-tab-report">Report a Player</button>
+            <button type="button" class="quest-tab" data-staff-tab="badges" id="staff-tab-badges">My Badges</button>
+            <button type="button" class="quest-tab" data-staff-tab="log" id="staff-tab-log">Staff Log</button>
+          </div>
+          <div id="staff-page" class="quest-tab-page"></div>
         </div>
       </div>
 

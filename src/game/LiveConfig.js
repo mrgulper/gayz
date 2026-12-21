@@ -78,7 +78,7 @@ export const STAFF_UID = 'gayzTeam'
 // Horde Night's extra zombies per wave.
 export const HORDE_MULT = 1.5
 
-const EMPTY = { madeAch: [], myAch: [], rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
+const EMPTY = { roles: [], myRoles: null, madeAch: [], myAch: [], rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
 
 function readCache() {
   try {
@@ -274,6 +274,18 @@ function liveApi() {
     if (!res.ok || !data) throw new Error(data?.error || `http-${res.status}`)
     return data
   }
+}
+
+// Player roles (Roles.js): everyone's shown badges, and my own record.
+export function liveRoles() {
+  return Array.isArray(config.roles) ? config.roles : []
+}
+export function myLiveRoles() {
+  return config.myRoles && typeof config.myRoles === 'object' ? config.myRoles : null
+}
+// Any other /api/live call (the Staff page, badges).
+export function liveCall(body) {
+  return liveApi()(body)
 }
 
 // A Report from chat's name popup (ChatUI.showPlayerIdPopup).
