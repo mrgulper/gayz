@@ -293,6 +293,13 @@ export class MoonTrip {
     this.built = true
     const cx = Math.floor(this.cx)
     const cz = Math.floor(this.cz)
+    // Heaven's clouds already grown here go (they grow back round the Moon).
+    const heaven = this.s.bm.world?.heaven
+    if (heaven) {
+      const lo = (v) => Math.floor((v - MOON_R - 2) / 16)
+      const hi = (v) => Math.floor((v + MOON_R + 2) / 16)
+      for (let x = lo(cx); x <= hi(cx); x++) for (let z = lo(cz); z <= hi(cz); z++) if (heaven.cols.has(`${x},${z}`)) heaven._drop(`${x},${z}`)
+    }
     // A few craters, away from the base in the middle.
     const rnd = mulberry(1234)
     this._craters = []

@@ -18,6 +18,7 @@
 // down below HIDE_Y - so the ground game never pays for it. Broken blocks
 // (`world.removed`) stay broken if it grows again.
 import { hash2, fbm, peakLift } from './OpenWorld.js'
+import { MOON_R } from './MoonTrip.js'
 
 const CHUNK = 16
 export const HEAVEN_FLOOR = 300
@@ -110,9 +111,13 @@ export class HeavenRealm {
     const bm = this.bm
     const world = this.world
     const touched = new Set()
+    // The Moon sits at Heaven's height over the middle of the world: no
+    // clouds or steps on it, or they'd block (and trap) people up there.
+    const moon = bm.survival?.moon?.built ? bm.survival.moon : null
     const put = (x, y, z, type) => {
       const k = `${x},${y},${z}`
       if (world.removed.has(k) || bm._blocks.has(k)) return
+      if (moon && Math.hypot(x + 0.5 - moon.cx, z + 0.5 - moon.cz) <= MOON_R + 2) return
       bm._setTerrainBlock(k, x, y, z, type)
       world.terrainKeys.add(k)
       rec.keys.push(k)
