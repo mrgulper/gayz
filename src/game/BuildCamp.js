@@ -20,8 +20,9 @@
 //   (CampTreehouse.js, 2026-11-06).
 // - The Plaza: the Zombie Newspaper and the Lost & Found box (CampPlaza.js,
 //   2026-11-06).
-// - The Zombie Museum (CampMuseum.js) and Dr. Goo's lab, where the Story
-//   Campaign is told (Campaign.js), 2026-11-06.
+// - The Zombie Museum (CampMuseum.js), 2026-11-06. (Dr. Goo's lab and
+//   the old Story Campaign went on 2026-12-21 - the story is now the Gold
+//   Fog, GoldFog.js.)
 // - Pet Races (CampRace.js) and the Shop Stand (CampStand.js), 2026-11-27.
 import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
@@ -34,7 +35,6 @@ import { CampWheel } from './CampWheel.js'
 import { CampTreehouse } from './CampTreehouse.js'
 import { CampPlaza, WIDE as PLAZA_WIDE } from './CampPlaza.js'
 import { CampMuseum, WIDE as MUSEUM_WIDE } from './CampMuseum.js'
-import { Campaign, WIDE as LAB_WIDE } from './Campaign.js'
 import { CampRace } from './CampRace.js'
 import { CampFossils } from './CampFossils.js'
 import { CampStand } from './CampStand.js'
@@ -172,7 +172,6 @@ export class BuildCamp {
     this.plaza = null
     this.museum?.dispose()
     this.museum = null
-    this.lab?.dispose()
     this.race?.dispose()
     this.race = null
     this.fossils?.dispose()
@@ -209,7 +208,6 @@ export class BuildCamp {
     this.geodes = null
     this.ants?.dispose()
     this.ants = null
-    this.lab = null
     this.s?.pizza?.disposeCounter()
     if (this._prompt) this._prompt.style.display = 'none'
   }
@@ -290,9 +288,8 @@ export class BuildCamp {
     if (this.treehouse?.use()) return true
     // The Plaza's stations (CampPlaza.js).
     if (this.plaza?.use()) return true
-    // The Museum and Dr. Goo's lab (CampMuseum.js, Campaign.js).
+    // The Museum (CampMuseum.js).
     if (this.museum?.use()) return true
-    if (this.lab?.use()) return true
     // The Pizza counter (PizzaDelivery.js).
     if (this.s?.pizza?.use()) return true
     const npc = this._facingNpc()
@@ -346,14 +343,11 @@ export class BuildCamp {
       this.plaza = new CampPlaza(this)
       this.plaza.build(taken)
       if (this.plaza.spot) taken.push({ ...this.plaza.spot, wide: PLAZA_WIDE })
-      // The Museum and Dr. Goo's lab (CampMuseum.js, Campaign.js).
+      // The Museum (CampMuseum.js).
       this.museum = new CampMuseum(this)
       this.museum.build(taken)
       if (this.museum.spot) taken.push({ ...this.museum.spot, wide: MUSEUM_WIDE })
-      this.lab = new Campaign(this)
-      this.lab.build(taken)
       // The Pizza counter (PizzaDelivery.js, 2026-11-09).
-      if (this.lab.spot) taken.push({ ...this.lab.spot, wide: LAB_WIDE })
       const pz = this.s?.pizza?.buildCounter(this, taken)
       if (pz) taken.push({ ...pz, wide: 3 })
       // The Pet Races post, on open ground (CampRace.js, 2026-11-27).
@@ -431,7 +425,6 @@ export class BuildCamp {
       this.taken = taken
     }
     this.museum?.update()
-    this.lab?.update(dt)
     this.trophies.update(p)
     this.aquarium?.update(dt)
     this.zoo?.update(dt)
@@ -583,17 +576,16 @@ export class BuildCamp {
     const tree = !npc && !wheel && !this.s.shop?.panelOpen && !!this.treehouse?.near()
     const st = !npc && !wheel && !tree && !this.s.shop?.panelOpen ? this.plaza?.near() : null
     const mus = !npc && !wheel && !tree && !st && !this.s.shop?.panelOpen && !!this.museum?.near()
-    const lab = !npc && !wheel && !tree && !st && !mus && !this.s.shop?.panelOpen && !!this.lab?.near()
-    const pz = !npc && !wheel && !tree && !st && !mus && !lab && !this.s.shop?.panelOpen && !!this.s?.pizza?.near()
-    const rc = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !this.s.shop?.panelOpen && !!this.race?.near()
-    const sd = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !this.s.shop?.panelOpen && !!this.stand?.near()
-    const fw = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !this.s.shop?.panelOpen && !!this.fireworks?.near()
-    const cal = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !this.s.shop?.panelOpen && !!this.calendar?.near()
-    const sl = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !this.s.shop?.panelOpen && !!this.lanterns?.near()
-    const bb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.boats?.near()
-    const jb = !npc && !wheel && !tree && !st && !mus && !lab && !pz && !rc && !sd && !fw && !cal && !sl && !bb && !this.s.shop?.panelOpen && !!this.jukebox?.near()
+    const pz = !npc && !wheel && !tree && !st && !mus && !this.s.shop?.panelOpen && !!this.s?.pizza?.near()
+    const rc = !npc && !wheel && !tree && !st && !mus && !pz && !this.s.shop?.panelOpen && !!this.race?.near()
+    const sd = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !this.s.shop?.panelOpen && !!this.stand?.near()
+    const fw = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !sd && !this.s.shop?.panelOpen && !!this.fireworks?.near()
+    const cal = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !sd && !fw && !this.s.shop?.panelOpen && !!this.calendar?.near()
+    const sl = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !sd && !fw && !cal && !this.s.shop?.panelOpen && !!this.lanterns?.near()
+    const bb = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !sd && !fw && !cal && !sl && !this.s.shop?.panelOpen && !!this.boats?.near()
+    const jb = !npc && !wheel && !tree && !st && !mus && !pz && !rc && !sd && !fw && !cal && !sl && !bb && !this.s.shop?.panelOpen && !!this.jukebox?.near()
     if (this._prompt) {
-      this._prompt.style.display = npc || wheel || tree || st || mus || lab || pz || rc || sd || fw || cal || sl || bb || jb ? 'block' : 'none'
+      this._prompt.style.display = npc || wheel || tree || st || mus || pz || rc || sd || fw || cal || sl || bb || jb ? 'block' : 'none'
       if (npc && this._promptFor !== npc.id) {
         this._promptFor = npc.id
         this._prompt.textContent = t('campTalk', { name: t(`campNpc_${npc.id}`) })
@@ -609,9 +601,6 @@ export class BuildCamp {
       } else if (mus && this._promptFor !== 'museum') {
         this._promptFor = 'museum'
         this._prompt.textContent = t('museumPrompt')
-      } else if (lab && this._promptFor !== `lab${this.lab.story.ch}${this.lab.story.started}${this.lab.story.done}`) {
-        this._promptFor = `lab${this.lab.story.ch}${this.lab.story.started}${this.lab.story.done}`
-        this._prompt.textContent = this.lab.prompt()
       } else if (pz && this._promptFor !== `pizza${!!this.s.pizza.job}`) {
         this._promptFor = `pizza${!!this.s.pizza.job}`
         this._prompt.textContent = this.s.pizza.prompt()

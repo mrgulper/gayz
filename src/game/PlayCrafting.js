@@ -13,7 +13,6 @@
 //   A Crop Plot is a block too: placed in the camp it stays there between
 //   games and keeps growing (CampFarm.js).
 import { t } from './i18n.js'
-import { loadStory, CHAPTERS } from './Campaign.js'
 import { ITEMS, itemName } from './PlayInventory.js'
 import { winterOn } from './Snowballs.js'
 import { mergeHtml } from './RolledGuns.js'
@@ -108,8 +107,6 @@ export const RECIPES = [
   // Water Gun and Brain Snack (WaterGun.js, PetZombie.js, 2026-11-06).
   { id: 'waterGun', kind: 'item', n: 1, needs: [{ group: 'planks', n: 2 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },
   { id: 'brainSnack', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 4 }, { item: 'plantFiber', n: 1 }] },
-  // The Cure (Campaign.js, 2026-11-06): the story's last chapter.
-  { id: 'theCure', kind: 'item', n: 1, needs: [{ item: 'zombieGoo', n: 6 }, { item: 'veggies', n: 2 }, { item: 'plantFiber', n: 3 }, { block: 'glass', n: 1 }] },
   // Wingsuit (Wingsuit.js, 2026-11-06).
   { id: 'wingsuit', kind: 'item', n: 1, needs: [{ item: 'plantFiber', n: 6 }, { item: 'zombieGoo', n: 2 }, { group: 'log', n: 1 }] },
   { id: 'boombox', kind: 'item', n: 1, needs: [{ group: 'planks', n: 2 }, { block: 'glass', n: 1 }, { item: 'zombieGoo', n: 1 }] },
@@ -196,19 +193,10 @@ export class PlayCrafting {
     return t(GROUPS[need.group].key)
   }
 
-  // The recipes shown: not winter ones out of winter, not The Cure while
-  // it's a spoiler. (Also Couch Co-op's Player 2's Crafting list.)
+  // The recipes shown: not winter ones out of winter. (Also Couch Co-op's Player 2's Crafting list.)
   shown() {
     const winter = winterOn(this.bm.game?.settings)
-    // Settings > Gameplay > Spoiler-Free Story: The Cure stays hidden until
-    // its chapter starts.
-    let spoiler = false
-    if (this.bm.game?.settings?.spoilerFreeStory) {
-      const st = loadStory()
-      const cure = CHAPTERS.indexOf('cure')
-      spoiler = st.ch < cure || (st.ch === cure && !st.started)
-    }
-    return RECIPES.filter((r) => (r.kind === 'item' ? ITEMS[r.id] : this.bm.isBlockType(r.id)) && (!r.winter || winter) && !(spoiler && r.id === 'theCure'))
+    return RECIPES.filter((r) => (r.kind === 'item' ? ITEMS[r.id] : this.bm.isBlockType(r.id)) && (!r.winter || winter))
   }
 
   // "2/3 Zombie Goo · 1/1 Glass" (Player 2's Crafting list).

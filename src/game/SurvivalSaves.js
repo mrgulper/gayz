@@ -12,7 +12,7 @@ import { t } from './i18n.js'
 // Never on a server. Counted (stats, quests) once, when the run ends. ---
 export function saveRun(surv) {
   // (Not Tower Defense: its towers go when the game stops.)
-  if (!surv.active || !surv.fromMenu || surv.net || surv.dead || surv.td || surv.training) return false
+  if (!surv.active || !surv.fromMenu || surv.net || surv.dead || surv.td || surv.training || surv.goldFog) return false
   const tm = surv.bm.tryMode
   const run = {
     v: 1,

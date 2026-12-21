@@ -72,7 +72,7 @@ export class ColdNights {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.ownerMode && s.bm.game?.settings?.coldNights !== false
+    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.ownerMode && s.bm.game?.settings?.coldNights !== false
   }
 
   // Standing in a snowy biome (open world only; checked once a second).

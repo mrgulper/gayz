@@ -226,8 +226,6 @@ export default {
   afkPauseOpt_2: "Tras 2 minutos",
   afkPauseOpt_5: "Tras 5 minutos",
   afkPauseOpt_10: "Tras 10 minutos",
-  spoilerFreeStoryLabel: "Historia sin spoilers",
-  spoilerFreeStoryInfoText: "Mantiene la Campaña de historia como sorpresa: la receta de La Cura queda oculta hasta su capítulo.",
   replayTutorialLabel: "Repetir tutorial",
   replayTutorialInfoText: "Tu próxima partida en solitario desde Jugar empieza como la primera: sin elegir arma, empiezas en la puerta del campamento, se acerca un zombi y sale la ayuda de controles. También vuelven todas las pistas.",
   replayTutorialBtn: "Repetir",

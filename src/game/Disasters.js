@@ -86,7 +86,7 @@ export class Disasters {
   // Nor the Training Ground (2026-11-27): it's the safe place to learn.
   inGame() {
     const play = this.bm.survival
-    return !!play?.active && !play.party && !play.training
+    return !!play?.active && !play.party && !play.training && !play.goldFog
   }
 
   breakAll() {

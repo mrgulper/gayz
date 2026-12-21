@@ -747,7 +747,7 @@ test('couch co-op: equal Player 2 drinks potions, flies and rides', async ({ pag
   })
 })
 
-test('couch co-op: equal Player 2 throws, squirts, tames, digs, dances and hands in the Cure', async ({ page }) => {
+test('couch co-op: equal Player 2 throws, squirts, tames, digs and dances', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -874,22 +874,6 @@ test('couch co-op: equal Player 2 throws, squirts, tames, digs, dances and hands
     toys.dance.stop(false)
     out.danceOff = !document.querySelector('#dance-off') && toys.speedMult() === 1
 
-    // The Cure: RT says where to take it; Y at Dr. Goo's lab finishes Player 1's story.
-    holdItem('theCure')
-    press(7)
-    out.cureHint = p2Has('theCure') === 1 && msg().length > 0
-    const lab = s.camp?.lab
-    if (lab) {
-      const story = lab.story
-      const { near, _finish } = lab
-      let finished = -1
-      lab.story = { ch: 4, started: true, done: false }
-      lab.near = () => true
-      lab._finish = (ch) => { finished = ch; return true }
-      press(3)
-      out.cure = finished === 4 && p2Has('theCure') === 0
-      Object.assign(lab, { story, near, _finish })
-    } else out.cure = 'no lab'
 
     // Winter: snowballs for Player 2 on a new wave too.
     const allYear = g.settings.snowballsAllYear
@@ -908,7 +892,7 @@ test('couch co-op: equal Player 2 throws, squirts, tames, digs, dances and hands
   expect(r).toEqual({
     snowball: true, trap: true, water: true, goo: true, gooBroken: true, detectorPill: true, dug: true,
     treasureX: true, treasureDug: true, pet: true, bungeeNoEdge: true, bungee: true,
-    dance: true, danceDpad: true, danceOff: true, cureHint: true, cure: true, winter: true, cleaned: true,
+    dance: true, danceDpad: true, danceOff: true, winter: true, cleaned: true,
   })
 })
 

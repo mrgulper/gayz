@@ -1980,13 +1980,13 @@ test('the Wingsuit, Dodgeball, Musical Chairs and Simon Says', async ({ page }) 
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
-test('Hardcore Survival and cooking, the Zombie Museum and the Story Campaign', async ({ page }) => {
+test('Hardcore Survival and cooking, and the Zombie Museum', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     const out = {}
-    for (const k of ['gayz-play-saved-run', 'gayz-museum', 'gayz-campaign']) localStorage.removeItem(k)
+    for (const k of ['gayz-play-saved-run', 'gayz-museum']) localStorage.removeItem(k)
     g.settings.selectedGameMode = 'classic'
     g.settings.mutators.hardcore = true
     await g._enterBuildMode({ map: 'map3', play: true })
@@ -2044,30 +2044,9 @@ test('Hardcore Survival and cooking, the Zombie Museum and the Story Campaign', 
     tm.pos.set(M.door.x, 0, M.door.z)
     out.museumOpens = M.use() && document.querySelectorAll('#camp-screen .museum-list div').length > 10
     document.querySelector('#camp-screen .camp-screen-x').click()
-    // The Story Campaign.
-    const L = s.camp.lab
-    out.labBuilt = !!L?.spot
-    tm.pos.set(L.door.x, 0, L.door.z)
-    out.storyStarts = L.use() && L.story.ch === 0 && L.story.started && !!document.querySelector('#camp-screen .story-line')
-    const next = () => [...document.querySelectorAll('#camp-screen button')].find((b) => b.className === 'camp-screen-btn')
-    for (let i = 0; i < 6 && document.getElementById('camp-screen'); i++) next().click()
-    out.storySceneEnds = !document.getElementById('camp-screen')
-    let coins = s.coins
-    out.storyMoon = !L.reached(0) && L._finish(0) && L.story.done && s.coins >= coins + 100
-    L.use()
-    out.storyNextChapter = L.story.ch === 1 && L.story.started && !L.story.done
-    document.querySelector('#camp-screen .camp-screen-x').click()
-    tm.pos.y = 302
-    out.storyHeaven = L.reached(1)
-    tm.pos.set(L.door.x, 0, L.door.z)
-    L.story = { ch: 4, started: true, done: false }
-    coins = s.coins
-    s.inv.add({ kind: 'item', id: 'theCure', n: 1 })
-    out.storyCure = L.use() && L.story.ch === 5 && s.coins >= coins + 500 && !s.inv.has('theCure') && JSON.parse(localStorage.getItem('gayz-campaign')).ch === 5
-    document.querySelector('#camp-screen .camp-screen-x')?.click()
     s.stop?.()
     g._exitBuildMode?.()
-    for (const k of ['gayz-museum', 'gayz-campaign']) localStorage.removeItem(k)
+    localStorage.removeItem('gayz-museum')
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

@@ -35,7 +35,7 @@ const BESIDE = [[0, 2], [2, 0], [0, -2], [-2, 0]]
 
 // Does this special world work in the game being played?
 export function worldWorks(s, w) {
-  if (s.party || s.escape || s.training || s.td || s.time?.away || s.ufo?.aboard) return false
+  if (s.party || s.escape || s.training || s.goldFog || s.td || s.time?.away || s.ufo?.aboard) return false
   return w === 'moon' ? !!s.moon : !!s.bm.world?.active
 }
 

@@ -73,8 +73,11 @@ export function _ensureHud(surv) {
     const couch = surv.couch ? { padIndex: surv.couch.padIndex, equal: surv.couch.equal, skinId: surv.couch.gear?.skinId } : null
     // Raid Again: the same friend's camp (CampRaid.js).
     const raid = surv.raid?.info || null
+    // The Gold Fog story: the next mission, or this one again (GoldFog.js).
+    const fog = surv.goldFog ? surv.goldFog.againMission() : null
     surv.stop()
     if (raid) surv.bm._raidNext = raid
+    if (fog !== null && surv.bm.game) surv.bm.game._goldFogNext = { mission: fog }
     surv._couchAgain = couch
     surv.start({ fromMenu })
     try { surv.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
@@ -163,7 +166,7 @@ export function _renderHud(surv) {
   // World Map: no waves - where you are and how long you've explored.
   if (surv.cfg?.noZombies) {
     const s = Math.floor((performance.now() - (surv._startedAt || 0)) / 1000)
-    set('build-play-wave-text', surv.zboss ? surv.zboss.hudText() : surv.infection ? surv.infection.hudText() : surv.party ? surv.party.hudText() : surv.training ? surv.training.hudText() : surv.escape ? `${surv.escape.hudText()} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
+    set('build-play-wave-text', surv.zboss ? surv.zboss.hudText() : surv.infection ? surv.infection.hudText() : surv.party ? surv.party.hudText() : surv.training ? surv.training.hudText() : surv.goldFog ? surv.goldFog.hudText() : surv.escape ? `${surv.escape.hudText()} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
   }
   const waveText = mode === 'zombieDefense' || surv.speedrun || surv.td ? t('buildPlayWaveOf', { n: Math.max(1, surv.wave), max: surv.speedrun ? SPEEDRUN_WAVES : surv.td ? TD_WAVES : DEFENSE_WAVES }) : t('buildPlayWave', { n: Math.max(1, surv.wave) })
   const secs = Math.floor((performance.now() - (surv._startedAt || 0)) / 1000)

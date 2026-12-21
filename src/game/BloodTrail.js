@@ -55,7 +55,7 @@ export class BloodTrail {
   // Can you bleed in this game at all?
   get allowed() {
     const s = this.s
-    return !!s.active && !s.party && !s.td && !s.training && !s.cfg?.noZombies && !s.spectating && !s.dead
+    return !!s.active && !s.party && !s.td && !s.training && !s.goldFog && !s.cfg?.noZombies && !s.spectating && !s.dead
   }
 
   // A hit landed on you (BuildSurvival._hurtPlayer, after armor).

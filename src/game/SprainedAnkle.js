@@ -43,7 +43,7 @@ export class SprainedAnkle {
   get allowed() {
     const s = this.s
     const set = s.bm?.game?.settings
-    return !!s.active && !s.party && !s.ring && !s.training && set?.sprainedAnkles !== false
+    return !!s.active && !s.party && !s.ring && !s.training && !s.goldFog && set?.sprainedAnkles !== false
   }
 
   // A landing (BuildTryMode): fallSpeed in blocks a second.

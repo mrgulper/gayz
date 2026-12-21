@@ -58,7 +58,7 @@ export class GardenGnomes {
 
   possible() {
     const s = this.s
-    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.moon?.on
+    return !!s.active && !s.dead && !!s.bm.world && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.speedrun && !s.moon?.on
   }
 
   get left() {

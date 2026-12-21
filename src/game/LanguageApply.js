@@ -633,6 +633,8 @@ export function _applyLanguage(game) {
   document.getElementById('menu-subhint').textContent = t('menuSubhint')
   game.playBtn.textContent = t('playBtn')
   if (game.gamemodeBtn) game.gamemodeBtn.textContent = t('gamemodeBtn')
+  const storyBtn = document.getElementById('story-btn')
+  if (storyBtn) storyBtn.textContent = t('gfStoryBtn')
   const languageMissingHintEl = document.getElementById('language-missing-hint')
   if (languageMissingHintEl) {
     languageMissingHintEl.innerHTML = t('languageMissingHint', {

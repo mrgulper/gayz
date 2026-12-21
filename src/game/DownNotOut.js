@@ -43,7 +43,7 @@ export class DownNotOut {
   // Can a knock-down happen in this game right now?
   _allowed() {
     const s = this.s
-    return !s.party && !s.td && !s.training && !s.ring && !s.couch && !s.cfg?.noZombies && s.active
+    return !s.party && !s.td && !s.training && !s.goldFog && !s.ring && !s.couch && !s.cfg?.noZombies && s.active
   }
 
   // A hit is about to kill me (BuildSurvival._hurtPlayer). true: I'm down

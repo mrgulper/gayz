@@ -47,12 +47,11 @@ import { MetalDetector } from './MetalDetector.js'
 import { TreasureMaps } from './TreasureMaps.js'
 import { Bungee } from './Bungee.js'
 import { DanceOff } from './DanceOff.js'
-import { CHAPTERS } from './Campaign.js'
 
 const B_A = 0
 // Items held and used with RT (the rest work from the backpack).
 const HELD = ['kite', 'skate', 'sled', 'ride', 'snowball', 'water', 'trap', 'petTreat', 'detector', 'treasure', 'bungee', 'boombox']
-const KINDS = ['potion', 'jet', 'refill', 'wing', 'disguise', 'cure', ...HELD]
+const KINDS = ['potion', 'jet', 'refill', 'wing', 'disguise', ...HELD]
 // D-pad (standard controller): the Dance-Off's four lanes.
 const DPAD_LANE = { 14: 0, 13: 1, 12: 2, 15: 3 }
 
@@ -253,10 +252,6 @@ export class CouchToys {
       return 'take'
     }
     if (k === 'disguise') return this.putGoo(ITEMS[id].disguise) ? 'take' : false
-    if (k === 'cure') {
-      this.c.p2Message(t('couchCureHint'), 3)
-      return false
-    }
     if (k === 'snowball') return this.snow.throw() ? 'take' : false
     if (k === 'trap') return this.catcher.throw() ? 'take' : false
     if (k === 'petTreat') return this.tame() ? 'take' : false
@@ -309,23 +304,6 @@ export class CouchToys {
 
   get disguised() {
     return this.goo > 0
-  }
-
-  // Y at Dr. Goo's lab with The Cure: Player 1's story is finished
-  // (Campaign.js). true if handed in.
-  handInCure() {
-    const lab = this.s.camp?.lab
-    const st = lab?.story
-    const p = this.c.p2
-    if (!lab || !st || !this.gear?.has('theCure') || !lab.near(p)) return false
-    if (CHAPTERS[st.ch] !== 'cure' || !st.started) return false
-    this.gear.takeItem('theCure')
-    if (!lab._finish(st.ch)) {
-      this.gear.add({ kind: 'item', id: 'theCure', n: 1 })
-      return false
-    }
-    this.c.p2Message(t('couchCureGiven'), 4)
-    return true
   }
 
   // A D-pad press while dancing: a lane. true if it was one.
