@@ -25,13 +25,22 @@
 //   chase  - the golden zombie runs away over the rooftops; catch it
 //            (touch it or take it down) before CHASE_S runs out or it
 //            gets over the wall into the hills
-//   pickup - walk into what it dropped
+//   pickup - walk into what it dropped (the map, the captain's log)
+//   parts  - like batteries: zombies with an orange gear drop train parts
+//   ride   - ride the train to the harbor; zombies jump on, `hunt` ones
+//            hit the engine (the train's health bar), RIDE_S long
+//   burst  - a pile of loot bursts out (a ship's room searched)
 //   done   - mission complete: coins, saved, then the next mission
 //
 // Batch 1 (2026-12-21): Missions 1 (Wake-Up Call) and 2 (Light the Camp).
 // Batch 2 (2026-12-21): Missions 3 (The Bank Job) and 4 (Follow the Shine).
 // Gaymi picked: Gaymi has a health bar and can fail the mission; the chase
 // has a timer, then retry; some rooftops (stairs and plank bridges).
+// Batch 3 (2026-12-21): Missions 5 (Back on Track) and 6 (Fog Harbor),
+// their places in GoldFogPlaces.js. Gaymi picked: the train stands still
+// and the scenery slides past; the train has health and can fail the
+// mission; the ship is searched room by room (crew, cargo, captain).
+// `zone` says where you are: the town, on the train, or the harbor.
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -44,8 +53,12 @@ import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { nameTag, NPC_SKINS } from './BuildCamp.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { MISSION_IDS, PLAYABLE, storyDone, saveStoryDone } from './GoldFogEntry.js'
+import {
+  STORY_Y, TRAIN_START, ENGINE_DOOR, TESS_TRAIN, HARBOR_START, TESS_HARBOR, PIER_END, DECK_Y, ROOMS, TESS_TUNNEL, TUNNEL_TRAIN,
+  buildTunnelTrain, buildRideTrain, buildRideScenery, buildHarbor,
+} from './GoldFogPlaces.js'
 
-export const STORY_Y = 240
+export { STORY_Y }
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
 const HX = 36
 const HZ = 24
@@ -81,6 +94,20 @@ const RUNNER_SPEED = 5.5
 const RUNNER_SCARE_R = 12
 const RUNNER_GRAB_R = 1.3
 const RUNNER_GEMS = 5
+// Mission 5 (guesses): train parts to find, the train's health, how long
+// the ride is, extra coins each zombie on the train spits out.
+export const PARTS = 4
+export const TRAIN_HP = 120
+export const RIDE_S = 70
+const RIDE_COINS = 6
+// Mission 6 (guesses): how far you see in the harbor (the fog is thickest
+// there), the captain's health (times a plain zombie's), what each room's
+// loot pile bursts into.
+const FOG_HARBOR = 18
+const CAPTAIN_HP = 4
+const CREW_COINS = 30
+const CARGO_GEMS = 4
+const CAPTAIN_COINS = 25
 
 // Where things are (blocks, at STORY_Y).
 const START = { x: -33.5, z: 0.5, yaw: -Math.PI / 2 }
@@ -114,7 +141,12 @@ const RUN_PATH = [
 const RUN_ROOF = 6
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess' }
+// Where Tess stands in the camp in Mission 5 (by Gaymi).
+const TESS_CAMP = [30.5, 0.5]
+// The ship's deck: a zombie standing on it (height above the street).
+const ON_DECK = DECK_Y + 1 - STORY_Y
+const room = (r, dx, dz) => [r.x0 + dx, r.z0 + dz, ON_DECK]
 
 // The missions playable so far (the rest say Coming Soon, GoldFogEntry.js).
 export const MISSIONS = [
@@ -166,6 +198,46 @@ export const MISSIONS = [
     { do: 'scene', lines: [['you', 'gfM4b0'], ['nana', 'gfM4b1'], ['gaymi', 'gfM4b2']] },
     { do: 'done' },
   ],
+  // 5. Back on Track
+  [
+    { do: 'scene', lines: [['nana', 'gfM5a0'], ['tess', 'gfM5a1'], ['tess', 'gfM5a2'], ['tess', 'gfM5a3']] },
+    { do: 'parts', at: [[-12, 2], [-2, -2], [8, 3], [15, -1]], plain: [[-18, -1], [-6, 3], [3, -3], [11, 1], [17, 2]], goal: 'gfGoalParts' },
+    { do: 'radio', key: 'gfR5Parts' },
+    { do: 'goto', at: TUNNEL_TRAIN, r: 2.5, goal: 'gfGoalTrain' },
+    { do: 'scene', lines: [['tess', 'gfM5b0'], ['tess', 'gfM5b1'], ['you', 'gfM5b2']] },
+    // Zombies jump on at these seconds into the ride: [x, z from the
+    // train's middle line, goes for the engine]. They land from up high.
+    { do: 'ride', goal: 'gfGoalRide', waves: [
+      [3, [[-8, -2], [-6, 2, true]]],
+      [12, [[-9, 2], [-2, -2, true], [-4, 2]]],
+      [22, [[-9, -1, true], [0, 2], [-6, -2]]],
+      [33, [[-3, 2, true], [-8, 2], [-1, -2, true], [-9, 0]]],
+      [45, [[-7, -2], [-2, 2, true], [-5, 2], [0, -2]]],
+      [56, [[-9, 1, true], [-4, -2, true], [-1, 2]]],
+    ] },
+    { do: 'scene', lines: [['tess', 'gfM5c0'], ['nana', 'gfM5c1'], ['tess', 'gfM5c2']] },
+    { do: 'done' },
+  ],
+  // 6. Fog Harbor
+  [
+    { do: 'scene', lines: [['tess', 'gfM6a0'], ['nana', 'gfM6a1'], ['you', 'gfM6a2']] },
+    { do: 'goto', at: PIER_END, r: 2.5, goal: 'gfGoalPier' },
+    { do: 'radio', key: 'gfR6Board' },
+    { do: 'kill', at: [[-12, 163, ON_DECK], [-4, 164, ON_DECK], [6, 163, ON_DECK], [12, 164, ON_DECK]], goal: 'gfGoalDeck' },
+    { do: 'goto', at: ROOMS.crew.door, r: 1.8, goal: 'gfGoalCrew' },
+    { do: 'kill', at: [room(ROOMS.crew, 0, 0), room(ROOMS.crew, 3, 1), room(ROOMS.crew, 2, 2)], goal: 'gfGoalCrewClear' },
+    { do: 'burst', at: room(ROOMS.crew, 2, 1), kind: 'coins', n: CREW_COINS, radio: 'gfR6Crew' },
+    { do: 'goto', at: ROOMS.cargo.door, r: 1.8, goal: 'gfGoalCargo' },
+    { do: 'kill', at: [room(ROOMS.cargo, 0, 0), room(ROOMS.cargo, 6, 0), room(ROOMS.cargo, 2, 2), room(ROOMS.cargo, 4, 1)], goal: 'gfGoalCargoClear' },
+    { do: 'burst', at: room(ROOMS.cargo, 3, 1), kind: 'gem', n: CARGO_GEMS, radio: 'gfR6Cargo' },
+    { do: 'goto', at: ROOMS.captain.door, r: 1.8, goal: 'gfGoalCaptain' },
+    { do: 'radio', key: 'gfR6Captain' },
+    { do: 'kill', at: [room(ROOMS.captain, 1, 1)], captain: true, goal: 'gfGoalCaptainDown' },
+    { do: 'burst', at: room(ROOMS.captain, 2, 0), kind: 'coins', n: CAPTAIN_COINS, radio: 'gfR6Log' },
+    { do: 'pickup', goal: 'gfGoalLog' },
+    { do: 'scene', lines: [['you', 'gfM6b0'], ['you', 'gfM6b1'], ['you', 'gfM6b2'], ['you', 'gfM6b3'], ['nana', 'gfM6b4'], ['nana', 'gfM6b5'], ['tess', 'gfM6b6']] },
+    { do: 'done' },
+  ],
 ]
 
 export class GoldFog {
@@ -195,6 +267,12 @@ export class GoldFog {
     this._gotMap = false
     this._failKey = ''
     this._bar = null
+    // Tess the mechanic (Missions 5+), the ride, where you are, what's built.
+    this.tess = null
+    this._ride = null
+    this._scenery = null
+    this.zone = 'town'
+    this._built = new Set()
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -386,51 +464,98 @@ export class GoldFog {
     }).catch(() => { /* no skin: the name tag still shows */ })
   }
 
-  // Gaymi the vault keeper: a navy vest, a flat cap, a gold key on the
-  // chest. A name tag, and red for a moment when bitten.
-  _buildKeeper([x, z]) {
+  // Someone standing in the story: a skin, a name tag, a few boxes on top
+  // (their clothes: [w, h, d, color, x, y, z] in blocks), red for a moment
+  // when hurt (`mats`). `alive()` says if they're still the one wanted.
+  _person([x, z], nameKey, skinUrl, clothes, alive, y = STORY_Y + 1) {
     const B = this.B
-    this._dropKeeper()
     const g = new THREE.Group()
-    g.position.set(x * B, (STORY_Y + 1) * B, z * B)
-    g.add(nameTag(t('gfGaymi'), B))
+    g.position.set(x * B, y * B, z * B)
+    g.add(nameTag(t(nameKey), B))
     this.s.bm.scene.add(g)
-    const k = { g, x, z, hp: KEEPER_HP, flash: 0, heading: Math.PI, mats: [] }
-    this.keeper = k
-    const box = (w, h, d, color, px, py, pz) => {
-      const mat = new THREE.MeshLambertMaterial({ color })
-      k.mats.push(mat)
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), mat)
-      m.position.set(px * B, py * B, pz * B)
-      g.add(m)
-    }
-    loadSkinTexture(NPC_SKINS.upgrader).then((skin) => {
-      if (this.keeper !== k) return
+    const p = { g, x, z, flash: 0, heading: Math.PI, mats: [] }
+    loadSkinTexture(skinUrl).then((skin) => {
+      if (!alive(p)) return
       const body = buildTexturedCharacter(skin)
       const sc = (MOB_HEIGHT * B) / 32
       body.scale.setScalar(sc)
       body.position.y = 2 * sc
-      body.traverse((o) => { if (o.isMesh && o.material?.emissive) k.mats.push(o.material) })
+      body.traverse((o) => { if (o.isMesh && o.material?.emissive) p.mats.push(o.material) })
       g.add(body)
-      box(0.56, 0.62, 0.32, 0x23305a, 0, 1.12, 0)
-      box(0.12, 0.16, 0.04, 0xffd84a, 0.1, 1.3, 0.17)
-      box(0.56, 0.1, 0.56, 0x23305a, 0, 2.0, 0.04)
+      for (const [w, h, d, color, px, py, pz] of clothes) {
+        const mat = new THREE.MeshLambertMaterial({ color })
+        p.mats.push(mat)
+        const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), mat)
+        m.position.set(px * B, py * B, pz * B)
+        g.add(m)
+      }
     }).catch(() => { /* no skin: the name tag still shows */ })
+    return p
+  }
+
+  _dropPerson(p) {
+    if (!p) return
+    p.g.removeFromParent()
+    p.g.traverse((o) => {
+      // (A sprite's geometry is shared by every sprite: left alone.)
+      if (o.isMesh) o.geometry.dispose()
+      if (o.isMesh || o.isSprite) {
+        o.material.map?.dispose()
+        o.material.dispose?.()
+      }
+    })
+  }
+
+  // Gaymi the vault keeper: a navy vest, a flat cap, a gold key on the
+  // chest. A name tag, and red for a moment when bitten.
+  _buildKeeper(at) {
+    this._dropKeeper()
+    const k = this._person(at, 'gfGaymi', NPC_SKINS.upgrader, [
+      [0.56, 0.62, 0.32, 0x23305a, 0, 1.12, 0],
+      [0.12, 0.16, 0.04, 0xffd84a, 0.1, 1.3, 0.17],
+      [0.56, 0.1, 0.56, 0x23305a, 0, 2.0, 0.04],
+    ], (o) => this.keeper === o)
+    k.hp = KEEPER_HP
+    this.keeper = k
     return k
   }
 
-  _dropKeeper() {
-    const k = this.keeper
-    if (!k) return
-    this.keeper = null
-    k.g.removeFromParent()
-    k.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.() } })
+  // Tess the mechanic (Missions 5+): orange overalls, a blue bandana, a
+  // wrench on her belt. Moved round with _moveTess.
+  _buildTess(at) {
+    this._dropTess()
+    this.tess = this._person(at, 'gfTess', NPC_SKINS.ammo, [
+      [0.58, 0.5, 0.34, 0xe07a1f, 0, 0.98, 0],
+      [0.5, 0.1, 0.5, 0x2f6fd0, 0, 1.98, 0.02],
+      [0.08, 0.32, 0.06, 0x9aa0a6, 0.3, 0.86, 0.18],
+    ], (o) => this.tess === o)
+    this.tess.g.rotation.y = -Math.PI / 2
   }
 
-  // Gaymi's health at the top of the screen (the escort bar's look).
+  _moveTess([x, z], heading = -Math.PI / 2) {
+    if (!this.tess) return
+    this.tess.x = x
+    this.tess.z = z
+    this.tess.g.position.set(x * this.B, (STORY_Y + 1) * this.B, z * this.B)
+    this.tess.g.rotation.y = heading
+  }
+
+  _dropTess() {
+    this._dropPerson(this.tess)
+    this.tess = null
+  }
+
+  _dropKeeper() {
+    this._dropPerson(this.keeper)
+    this.keeper = null
+  }
+
+  // Gaymi's (or the train's) health at the top of the screen (the escort
+  // bar's look).
   _renderBar() {
     const k = this.keeper
-    if (!this._esc || !k) {
+    const r = this._ride
+    if (!r && (!this._esc || !k)) {
       this._bar?.remove()
       this._bar = null
       return
@@ -442,9 +567,9 @@ export class GoldFog {
       document.body.appendChild(bar)
       this._bar = bar
     }
-    this._bar.querySelector('.escort-name').textContent = t('gfGaymi')
-    this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, (k.hp / KEEPER_HP) * 100)}%`
-    this._bar.querySelector('.escort-left').textContent = t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
+    this._bar.querySelector('.escort-name').textContent = t(r ? 'gfTrain' : 'gfGaymi')
+    this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, r ? (r.hp / TRAIN_HP) * 100 : (k.hp / KEEPER_HP) * 100)}%`
+    this._bar.querySelector('.escort-left').textContent = r ? t('gfTrainLeft', { n: Math.max(0, Math.ceil(r.left)) }) : t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
   }
 
   // Opens the bank's front doors or the vault's door.
@@ -461,11 +586,12 @@ export class GoldFog {
   }
 
   // Where you start (and come back to after falling): the tunnel for
-  // Mission 1, inside the camp after that.
+  // Mission 1, inside the camp after that; on the train during the ride,
+  // by the end of the line at the harbor.
   placePlayer() {
     const bm = this.s.bm
     const B = this.B
-    const at = this.mission === 0 ? START : CAMP_START
+    const at = this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.mission === 0 ? START : CAMP_START
     bm.camera.position.set(at.x * B, (STORY_Y + 1 + 1.62) * B, at.z * B)
     bm._yaw = at.yaw
     bm._pitch = 0
@@ -495,7 +621,31 @@ export class GoldFog {
     else if (this.mission > 2) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
+    // Missions 5+: Tess's train in the tunnel, the ride and the harbor
+    // (built once). Mission 6 starts at the harbor.
+    this._ride = null
+    if (this.mission >= 4) this._buildPlaces()
+    const zone = this.mission >= 5 ? 'harbor' : 'town'
+    if (zone !== this.zone) {
+      this.zone = zone
+      this.placePlayer()
+    }
+    if (this.mission === 4) this._buildTess(TESS_CAMP)
+    else if (this.mission >= 5) this._buildTess(TESS_HARBOR)
+    else this._dropTess()
     this._next()
+  }
+
+  _buildPlaces() {
+    if (this._built.has('far')) return
+    this._built.add('far')
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    buildTunnelTrain(this)
+    buildRideTrain(this)
+    buildHarbor(this)
+    bm._suppressUndoRecording = false
+    this._scenery = buildRideScenery(this)
   }
 
   _next() {
@@ -513,17 +663,34 @@ export class GoldFog {
         return
       case 'goto':
         this._beamAt(st.at)
+        // Tess waits by her train in the tunnel.
+        if (st.at === TUNNEL_TRAIN) this._moveTess(TESS_TUNNEL, Math.PI)
         break
       case 'kill':
         this._list = []
-        this._queue(st.at.map((p) => ({ p, battery: false })))
+        this._queue(st.at.map((p) => ({ p, item: null, captain: !!st.captain })))
         break
       case 'batteries':
+      case 'parts': {
         this._list = []
         this._got = 0
-        // Plain zombies come mixed in with the battery ones.
-        this._queue(st.plain.flatMap((p, i) => [{ p, battery: false }, ...(st.at[i] ? [{ p: st.at[i], battery: true }] : [])]))
+        // Plain zombies come mixed in with the ones carrying something.
+        const item = st.do === 'parts' ? 'part' : 'battery'
+        this._queue(st.plain.flatMap((p, i) => [{ p, item: null }, ...(st.at[i] ? [{ p: st.at[i], item }] : [])]))
         break
+      }
+      case 'ride':
+        this._list = []
+        this._startRide()
+        break
+      case 'burst': {
+        const [x, z, dy = 1] = st.at
+        this.s.zloot?.spawn({ kind: st.kind, n: st.n }, x + 0.5, STORY_Y + dy + 1, z + 0.5)
+        if (st.radio) this._radio(t(st.radio))
+        try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+        this._next()
+        return
+      }
       case 'open':
         this._open(st.what)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
@@ -538,9 +705,11 @@ export class GoldFog {
         this._list = []
         this._startChase(st)
         break
-      case 'pickup':
-        if (this._battery[0]) this._beamAt([this._battery[0].x, this._battery[0].z])
+      case 'pickup': {
+        const paper = this._battery.find((b) => b.map) || this._battery[0]
+        if (paper) this._beamAt([paper.x, paper.z])
         break
+      }
       case 'lights':
         this._setLights(true)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
@@ -559,7 +728,8 @@ export class GoldFog {
       hidePill('gfgoal')
       return
     }
-    showPill('gfgoal', t(st.goal, st.do === 'chase' ? { n: Math.ceil(this._run?.left ?? CHASE_S) } : { n: this._got, max: BATTERIES }))
+    const n = st.do === 'chase' ? Math.ceil(this._run?.left ?? CHASE_S) : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S)) : this._got
+    showPill('gfgoal', t(st.goal, { n, max: st.do === 'parts' ? PARTS : BATTERIES }))
   }
 
   _beamAt([x, z]) {
@@ -615,20 +785,39 @@ export class GoldFog {
     this._spawnT = 0
   }
 
-  // p: [x, z, height above the street (1), goes for Gaymi].
-  _spawnOne({ p: [x, z, dy = 1, hunt = false], battery }) {
+  // p: [x, z, height above the street (1), goes for Gaymi / the train].
+  // item: 'battery' or 'part' it carries (and drops), or null.
+  _spawnOne({ p: [x, z, dy = 1, hunt = false], item = null, captain = false }) {
     const s = this.s
-    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1), false)
+    const B = this.B
+    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return
     zb.extra = true
     zb.noSun = true
-    zb.gfBattery = battery
+    zb.gfItem = item
     zb.gfHunt = hunt
-    if (battery) {
-      // A battery glowing blue in its hands.
-      const m = new THREE.Mesh(new THREE.BoxGeometry(0.35 * this.B, 0.5 * this.B, 0.25 * this.B), new THREE.MeshBasicMaterial({ color: 0x4ac8ff }))
-      m.position.set(0, 1.1 * this.B, 0.35 * this.B)
+    // What its step asked for, kept on it: the step can move on in the
+    // same frame it goes down, before the kill is counted (onKill).
+    zb.gfStory = true
+    zb.gfFirst = !!this.cur?.first
+    zb.gfCoins = this.cur?.coins || 0
+    zb.gfRide = this.cur?.do === 'ride'
+    const box = (w, h, d, color, px, py, pz) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
+      m.position.set(px * B, py * B, pz * B)
       zb.group.add(m)
+    }
+    // A battery glowing blue, or an orange train part, in its hands.
+    if (item === 'battery') box(0.35, 0.5, 0.25, 0x4ac8ff, 0, 1.1, 0.35)
+    if (item === 'part') {
+      box(0.45, 0.15, 0.15, 0xff8a2a, 0, 1.1, 0.35)
+      box(0.15, 0.45, 0.15, 0xff8a2a, 0, 1.1, 0.35)
+    }
+    // The ship's captain: a navy hat with a gold band.
+    if (captain) {
+      box(0.62, 0.18, 0.62, 0x1d2a4a, 0, 2.05, 0)
+      box(0.64, 0.06, 0.64, 0xffd84a, 0, 1.98, 0)
+      zb.gfCaptain = true
     }
     this._list.push(zb)
   }
@@ -640,42 +829,50 @@ export class GoldFog {
   // A zombie down (SurvivalZombies._onZombieKilled).
   onKill(z) {
     const s = this.s
-    if (!this._list.includes(z)) return
+    if (!z.gfStory && z !== this._runner) return
     const at = [z.x, (z.y || STORY_Y + 1) + 1, z.z]
     // The very first one spits out coins (the story's loot moment).
-    if (this.cur?.first && !this._firstKill) {
+    if (z.gfFirst && !this._firstKill) {
       this._firstKill = true
       s.zloot?.spawn({ kind: 'coins', n: FIRST_COINS }, ...at)
     }
-    // A battery zombie drops its battery.
-    if (z.gfBattery) this._dropBattery(at)
+    // A battery (or train part) zombie drops what it swallowed.
+    if (z.gfItem) this._dropBattery(at, z.gfItem)
+    // Knocked off the train: coins spill out (the loot along the tracks).
+    if (z.gfRide) s.zloot?.spawn({ kind: 'coins', n: RIDE_COINS }, ...at)
+    // The captain drops the captain's log.
+    if (z.gfCaptain) this._dropMap(at, true)
     // Bank zombies spit out extra coins (the "golden street").
-    if (this.cur?.coins) s.zloot?.spawn({ kind: 'coins', n: this.cur.coins }, ...at)
+    if (z.gfCoins) s.zloot?.spawn({ kind: 'coins', n: z.gfCoins }, ...at)
     // The golden runner caught: the torn map and a burst of gems.
     if (z === this._runner) this._caught(at)
     // Running dry: a bullet box (story zombies are few).
     if (s.zloot?._lowAmmo?.()) s.zloot.spawn({ kind: 'ammo', n: ammoFor(s.weaponId, CHEST_LOOT.ammo) }, ...at)
   }
 
-  _dropBattery([x, , z]) {
+  // What a zombie swallowed, bobbing where it fell: a blue battery
+  // (Mission 2) or an orange gear, a train part (Mission 5).
+  _dropBattery([x, y, z], item = 'battery') {
     const B = this.B
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.4 * B, 0.6 * B, 0.3 * B), new THREE.MeshBasicMaterial({ color: 0x4ac8ff, fog: false }))
-    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.18 * B, 0.12 * B, 0.14 * B), new THREE.MeshBasicMaterial({ color: 0xe8e8e8, fog: false }))
-    cap.position.y = 0.36 * B
+    const part = item === 'part'
+    const m = new THREE.Mesh(part ? new THREE.BoxGeometry(0.6 * B, 0.2 * B, 0.2 * B) : new THREE.BoxGeometry(0.4 * B, 0.6 * B, 0.3 * B), new THREE.MeshBasicMaterial({ color: part ? 0xff8a2a : 0x4ac8ff, fog: false }))
+    const cap = new THREE.Mesh(part ? new THREE.BoxGeometry(0.2 * B, 0.6 * B, 0.2 * B) : new THREE.BoxGeometry(0.18 * B, 0.12 * B, 0.14 * B), new THREE.MeshBasicMaterial({ color: part ? 0xff8a2a : 0xe8e8e8, fog: false }))
+    if (!part) cap.position.y = 0.36 * B
     m.add(cap)
-    m.name = 'gf-battery'
+    m.name = part ? 'gf-part' : 'gf-battery'
     this._group.add(m)
-    this._battery.push({ m, x, y: STORY_Y + 1.5, z, age: 0 })
+    this._battery.push({ m, x, y: (y ?? STORY_Y + 2) - 0.5, z, age: 0 })
   }
 
-  // The torn map (Mission 4): old paper with a red Goldmouth stamp.
-  _dropMap([x, y, z]) {
+  // The torn map (Mission 4): old paper with a red Goldmouth stamp. The
+  // captain's log (Mission 6, `log`): a brown book with a gold mark.
+  _dropMap([x, y, z], log = false) {
     const B = this.B
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.7 * B, 0.5 * B, 0.05 * B), new THREE.MeshBasicMaterial({ color: 0xe8d6a0, fog: false }))
-    const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.2 * B, 0.2 * B, 0.07 * B), new THREE.MeshBasicMaterial({ color: 0xb02a2a, fog: false }))
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.7 * B, 0.5 * B, (log ? 0.16 : 0.05) * B), new THREE.MeshBasicMaterial({ color: log ? 0x6b3f1f : 0xe8d6a0, fog: false }))
+    const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.2 * B, 0.2 * B, (log ? 0.18 : 0.07) * B), new THREE.MeshBasicMaterial({ color: log ? 0xffd84a : 0xb02a2a, fog: false }))
     stamp.position.set(0.17 * B, -0.08 * B, 0)
     m.add(stamp)
-    m.name = 'gf-map'
+    m.name = log ? 'gf-log' : 'gf-map'
     this._group.add(m)
     this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
   }
@@ -684,8 +881,13 @@ export class GoldFog {
 
   // Where a zombie heads (BuildSurvival's zombie loop): at Gaymi, if it's
   // one sent for Gaymi or it's close to Gaymi.
+  // On the ride: at the engine's door, if it's one sent for the train.
   target(zb) {
     const k = this.keeper
+    if (this._ride && !this.over) {
+      if (!zb.gfHunt) return null
+      return { x: ENGINE_DOOR[0], y: STORY_Y + 1, z: ENGINE_DOOR[1], lure: true, reach: 1.2, hurt: (n) => this._trainHurt(n) }
+    }
     if (!this._esc || !k || this.over) return null
     if (!zb.gfHunt && Math.hypot(zb.x - k.x, zb.z - k.z) > KEEPER_PULL_R) return null
     return { x: k.x, y: STORY_Y + 1, z: k.z, lure: true, reach: 1.1, hurt: (n) => this._keeperHurt(n) }
@@ -730,12 +932,66 @@ export class GoldFog {
       if (step >= d) {
         // Reached a point: the zombies waiting for that bit come.
         const wave = this.cur?.waves?.[e.i]
-        if (wave) this._spawnQ.push(...wave.map((q) => ({ p: [q[0], q[1], q[2] ?? 1, !!q[3]], battery: false })))
+        if (wave) this._spawnQ.push(...wave.map((q) => ({ p: [q[0], q[1], q[2] ?? 1, !!q[3]], item: null })))
         e.i++
       }
     }
     k.g.position.set(k.x * this.B, (STORY_Y + 1) * this.B, k.z * this.B)
     k.g.rotation.y = k.heading
+  }
+
+  // ---- Mission 5: the ride to the harbor ----
+
+  _startRide() {
+    this.zone = 'train'
+    this.placePlayer()
+    this._moveTess(TESS_TRAIN, Math.PI)
+    this._ride = { left: RIDE_S, shown: RIDE_S, hp: TRAIN_HP, w: 0, hit: false }
+    if (this._scenery) this._scenery.group.visible = true
+    this._renderBar()
+    this._radio(t('gfR5Jump'))
+    try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
+  }
+
+  _trainHurt(n) {
+    const r = this._ride
+    if (!r || this.over) return
+    r.hp -= n
+    if (!r.hit) {
+      r.hit = true
+      this._radio(t('gfR5Hit'))
+    }
+    this._renderBar()
+    if (r.hp <= 0) this._fail('gfFailTrain')
+  }
+
+  _rideStep(dt) {
+    const r = this._ride
+    const st = this.cur
+    r.left -= dt
+    this._scenery?.step(dt)
+    // Zombies jump on: they land from above the car's sides.
+    const into = RIDE_S - r.left
+    while (st.waves[r.w] && into >= st.waves[r.w][0]) {
+      for (const [x, dz, hunt] of st.waves[r.w][1]) this._spawnQ.push({ p: [x, TRAIN_START.z - 0.5 + dz, 3, !!hunt], item: null })
+      r.w++
+    }
+    if (Math.ceil(r.left) !== r.shown) {
+      r.shown = Math.ceil(r.left)
+      this._goal()
+      this._renderBar()
+    }
+    if (r.left > 0) return
+    // The harbor: off the train, the rest of them left behind.
+    this._clearLeft()
+    this._ride = null
+    this._renderBar()
+    if (this._scenery) this._scenery.group.visible = false
+    this.zone = 'harbor'
+    this.placePlayer()
+    this._moveTess(TESS_HARBOR, Math.PI)
+    try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
+    this._next()
   }
 
   // ---- Mission 4: the golden runner ----
@@ -755,7 +1011,7 @@ export class GoldFog {
     this._runner = zb
     this._list.push(zb)
     this._run = { i: 1, left: CHASE_S, shown: CHASE_S, roof: false }
-    this._queue(st.block.map((p) => ({ p, battery: false })))
+    this._queue(st.block.map((p) => ({ p, item: null })))
     try { audioEngine.playSpecial?.('goldZombie') } catch { /* no audio */ }
   }
 
@@ -837,6 +1093,7 @@ export class GoldFog {
     hidePill('gfradio')
     this._esc = null
     this._run = null
+    this._ride = null
     this._renderBar()
     this.s._die(false)
   }
@@ -887,8 +1144,8 @@ export class GoldFog {
     if (sky) {
       sky.goldFog = 1
       const p = s.bodyPos()
-      const inCamp = p.x >= CAMP.x0 - 2
-      const want = this.lit && inCamp ? FOG_LIT : FOG_FAR
+      const inCamp = this.zone === 'town' && p.x >= CAMP.x0 - 2
+      const want = this.zone === 'harbor' ? FOG_HARBOR : this.lit && inCamp ? FOG_LIT : FOG_FAR
       sky.goldFogFar += (want - sky.goldFogFar) * Math.min(1, dt * 1.5)
       this._dome.scale.setScalar(sky.goldFogFar * 1.05 * this.B)
     }
@@ -913,6 +1170,7 @@ export class GoldFog {
         b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
         if (b.map) this._gotMap = true
         else this._got++
+        if (this.cur?.do === 'parts' && this._got === 1) this._radio(t('gfR5First'))
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._goal()
       }
@@ -948,14 +1206,16 @@ export class GoldFog {
         this._goal()
       }
       if (r.left <= 0) this._fail('gfFailRunner')
+    } else if (st.do === 'ride' && this._ride) {
+      this._rideStep(dt)
     } else if (st.do === 'pickup') {
       if (this._gotMap) this._next()
     } else if (st.do === 'goto') {
       if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) this._next()
     } else if (st.do === 'kill') {
       if (!this._spawnQ.length && this._list.every((zb) => this._gone(zb))) this._next()
-    } else if (st.do === 'batteries') {
-      if (this._got >= BATTERIES) {
+    } else if (st.do === 'batteries' || st.do === 'parts') {
+      if (this._got >= (st.do === 'parts' ? PARTS : BATTERIES)) {
         // Any left over wander off into the fog.
         this._clearLeft()
         this._next()
@@ -1003,8 +1263,10 @@ export class GoldFog {
     hidePill('gfradio')
     this._esc = null
     this._run = null
+    this._ride = null
     this._renderBar()
     this._dropKeeper()
+    this._dropTess()
     if (this._waitScene) {
       this._waitScene = false
       closeScreen(false)
@@ -1012,13 +1274,13 @@ export class GoldFog {
     const sky = this.s.bm.sky
     if (sky) sky.goldFog = 0
     if (this._held && sky?._arena === this._held) sky.arenaSkyEnd()
-    this.nana?.removeFromParent()
-    this.nana?.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.() } })
+    if (this.nana) this._dropPerson({ g: this.nana })
     this.nana = null
     this._group.removeFromParent()
     this._group.traverse((o) => {
-      if (!o.isMesh) return
-      o.geometry.dispose()
+      if (!o.isMesh && !o.isSprite) return
+      if (o.isMesh) o.geometry.dispose()
+      o.material.map?.dispose()
       o.material.dispose()
     })
   }
