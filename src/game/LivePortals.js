@@ -79,6 +79,9 @@ const LANDINGS = {
     })
     if (!spot) return null
     world.update([{ x: spot.x, z: spot.z }])
+    // The cave walls only grow under land that's there, and world.update
+    // can run out of time first: make that land now, or you fall through.
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) world._ensure(Math.floor(spot.x / CHUNK) + dx, Math.floor(spot.z / CHUNK) + dz)
     for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) {
       world.under._grow(Math.floor(spot.x / CHUNK) + dx, Math.floor(spot.y / CHUNK) + dy, Math.floor(spot.z / CHUNK) + dz)
     }
