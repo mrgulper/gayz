@@ -5,7 +5,7 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
 
-test('Story: the mission list, Missions 1 and 2, the end card', async ({ page }) => {
+test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
   test.setTimeout(240000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
@@ -87,18 +87,197 @@ test('Story: the mission list, Missions 1 and 2, the end card', async ({ page })
     out.lightsOn = F.lit
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    await until(() => s.dead && s._won, 15000)
-    out.endCard = /Mission 2 complete/.test(document.getElementById('build-play-over-title').textContent)
-    out.againBtn = document.getElementById('build-play-again-btn').textContent === 'Play Again'
+    // Mission 2 done: on to Mission 3 (Missions 3 and 4: their own test).
+    await until(() => F.mission === 2, 15000)
     out.saved2 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 2
+    out.keeperInVault = !!F.keeper
     s.stop()
     out.cleaned = !s.goldFog && s.bm.sky.goldFog === 0
     g._exitBuildMode?.()
     // Both missions open in the list now.
     document.getElementById('story-btn').click()
     const after = [...document.querySelectorAll('#story-list li button')]
-    out.bothOpen = !after[0].disabled && !after[1].disabled && after[2].disabled
+    out.bothOpen = !after[0].disabled && !after[1].disabled && !after[2].disabled && after[3].disabled
     document.getElementById('story-close-btn').click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Batch 2 (2026-12-21): Mission 3 (the bank, the vault, walking Gaymi to
+// camp - Gaymi can be bitten and the mission fails at 0 health) and
+// Mission 4 (the golden runner over the rooftops, the timer, the map).
+// Game time is stepped by hand where it matters (CI draws 2-3 fps).
+test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ page }) => {
+  test.setTimeout(240000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 2 }))
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const talk = async () => {
+      for (let i = 0; i < 8 && document.getElementById('camp-screen'); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    const start = async (i) => {
+      document.getElementById('story-btn').click()
+      const btn = document.querySelectorAll('#story-list li button')[i]
+      out[`open${i}`] = !btn.disabled
+      btn.click()
+      await until(() => g.buildMode?.survival?.goldFog?.mission === i)
+      return g.buildMode.survival
+    }
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    // ---- Mission 3 ----
+    let s = await start(2)
+    let F = s.goldFog
+    out.keeperInVault = Math.hypot(F.keeper.x - 4.5, F.keeper.z + 16.5) < 0.1
+    out.bankShut = !!s.bm.getBlockAt(4, 241, -8)
+    await until(() => document.getElementById('camp-screen'))
+    out.knockScene = /bank/i.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    go(4, -5.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    out.bankOpen = !s.bm.getBlockAt(4, 241, -8) && !s.bm.getBlockAt(3, 242, -8)
+    const coins = () => s.zloot.list.filter((d) => d.item.kind === 'coins').reduce((a, d) => a + d.item.n, 0)
+    const before = coins()
+    for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
+      for (const z of s.zombies) z.health = 0
+      await wait(150)
+    }
+    out.bankCoins = coins() - before >= 6 * 12
+    await until(() => F.cur?.do === 'goto')
+    go(4.5, -12.5)
+    await until(() => document.getElementById('camp-screen'))
+    out.vaultOpen = !s.bm.getBlockAt(4, 241, -14)
+    out.keeperScene = /Gaymi/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => F.cur?.do === 'escort')
+    out.bar = /Gaymi/.test(document.getElementById('escort-bar')?.textContent || '')
+    // A zombie sent for Gaymi goes for Gaymi, and its bite hurts.
+    const aim = F.target({ x: 0, z: 0, gfHunt: true })
+    out.aimsAtKeeper = !!aim && aim.lure && Math.abs(aim.x - F.keeper.x) < 0.01
+    const hp0 = F.keeper.hp
+    aim.hurt(10)
+    out.bitten = F.keeper.hp === hp0 - 10 && Math.abs(parseFloat(document.querySelector('#escort-bar .escort-track span').style.width) - (F.keeper.hp / 150) * 100) < 0.01
+    // Too far away: Gaymi waits.
+    go(30, 0)
+    const kx = F.keeper.x
+    const kz = F.keeper.z
+    for (let i = 0; i < 10; i++) F._escortStep(0.1, s.bodyPos())
+    out.waits = F.keeper.x === kx && F.keeper.z === kz && F._esc.waiting
+    // Walk along with Gaymi (zombies taken down as they come).
+    let waved = 0
+    for (let i = 0; i < 400 && F.cur?.do === 'escort'; i++) {
+      go(F.keeper.x + 1, F.keeper.z)
+      F._escortStep(0.25, s.bodyPos())
+      if (F._spawnQ.length) waved = Math.max(waved, F._spawnQ.length)
+      if (i % 20 === 0) {
+        for (const z of s.zombies) z.health = 0
+        await wait(50)
+      }
+      if (F._esc?.i >= 8) await until(() => F.cur?.do !== 'escort', 5000)
+    }
+    out.wavesCame = waved > 0
+    await until(() => document.getElementById('camp-screen'))
+    out.keysScene = /KEYS/.test(document.getElementById('camp-screen').textContent)
+    out.barGone = !document.getElementById('escort-bar')
+    await talk()
+    await until(() => F.mission === 3, 15000)
+    out.saved3 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 3
+    // ---- Mission 4 (straight on from 3) ----
+    out.keeperInCamp = Math.hypot(F.keeper.x - 30.5, F.keeper.z + 1.5) < 0.1
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    go(14.5, 3.5)
+    await until(() => F.cur?.do === 'chase' && F._runner)
+    const run = F._runner
+    out.golden = run.shine === 'gold' && run.gfRun
+    out.timer = /9\ds left/.test(document.body.textContent)
+    // Close by: it runs up the stairs and onto the roofs.
+    const i0 = F._run.i
+    for (let i = 0; i < 20; i++) {
+      go(run.x + 4, run.z - 4, run.y)
+      F.runStep(run, 0.1)
+    }
+    out.runsAway = F._run.i > i0
+    for (let i = 0; i < 40 && !F._run.roof; i++) {
+      go(run.x + 4, run.z, run.y)
+      F.runStep(run, 0.1)
+    }
+    out.onRoof = F._run.roof && run.y > 245
+    // Far away: it waits.
+    go(30, 0)
+    const ri = F._run.i
+    const rx = run.x
+    for (let i = 0; i < 10; i++) F.runStep(run, 0.1)
+    out.runnerWaits = F._run.i === ri && run.x === rx
+    // Grab it.
+    go(run.x, run.z, run.y)
+    F.runStep(run, 0.1)
+    await until(() => F.cur?.do === 'pickup')
+    // (Standing where it fell, the gems may already be picked up.)
+    out.gems = s.zloot.list.some((d) => d.item.kind === 'gem' && d.item.n === 5) || s.zloot.gems >= 5
+    // (Standing where it fell, the map may already be picked up.)
+    const map = F._battery.find((b) => b.map)
+    out.mapDropped = !!map || F._gotMap
+    if (map) go(map.x, map.z, map.y - 0.5)
+    await until(() => document.getElementById('camp-screen'))
+    out.mapScene = /Goldmouth/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.endCard = /Mission 4 complete/.test(document.getElementById('build-play-over-title').textContent)
+    out.saved4 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 4
+    s.stop()
+    g._exitBuildMode?.()
+    // ---- Losing: Gaymi bitten too much ----
+    s = await start(2)
+    F = s.goldFog
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    // Skip to the walk home.
+    F._open('vault')
+    F.step = F.steps.findIndex((st) => st.do === 'escort') - 1
+    F._next()
+    F.target({ x: 0, z: 0, gfHunt: true }).hurt(1000)
+    await until(() => s.dead)
+    out.keeperLost = !s._won && /Gaymi/.test(document.getElementById('build-play-over-title').textContent)
+    out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 2
+    s.stop()
+    g._exitBuildMode?.()
+    // ---- Losing: the runner gets away when time runs out ----
+    s = await start(3)
+    F = s.goldFog
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    go(14.5, 3.5)
+    await until(() => F.cur?.do === 'chase' && F._run)
+    F._run.left = 0.01
+    await until(() => s.dead)
+    out.runnerLost = !s._won && /got away/.test(document.getElementById('build-play-over-title').textContent)
+    s.stop()
+    out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
     delete document.pointerLockElement
     localStorage.removeItem('gayz-goldfog')
     return out
