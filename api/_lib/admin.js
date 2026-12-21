@@ -133,6 +133,7 @@ import { PLAN_WAVES_MAX, PLANS_MAX, READY_WAVES, WAVE_BOSSES_MAX, WAVE_KINDS, WA
 import { BLOCK_TYPES } from '../../src/game/BlockTypes.js'
 import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
+import { updateListState, askUpdatePost } from './discordUpdates.js'
 import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
@@ -1756,6 +1757,7 @@ const LOG_TEXT = {
   hofRemove: (b) => `Hall of Fame: removed a card${cleanText(b.name, HOF_NAME_MAX) ? ` (${cleanText(b.name, HOF_NAME_MAX)})` : ''}`,
   roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
   roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
+  discordUpdatesPost: (b) => `Discord update list ${cleanText(b.version, 20)} sent to the bot (${Array.isArray(b.lines) ? b.lines.length : 0} lines)`,
   roleSettings: (b) => `VIP by gems ${b.vipOn === false ? 'off' : `on at ${Math.floor(Number(b.vipGems)) || 0} gems`}`,
   helperRemove: (b) => `Helper account removed${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   serverCmd: (b) => powerLog(b),
@@ -1863,6 +1865,9 @@ const ACTION_FNS = {
   roleRemove: (db, body) => removeRoles(db, body),
   roleSettings: (db, body) => setRoleSettings(db, body),
   staffLog: async (db) => ({ log: await staffLogList(db) }),
+  // Discord update list (discordUpdates.js, 2026-12-20).
+  discordUpdates: (db) => updateListState(db),
+  discordUpdatesPost: (db, body) => askUpdatePost(db, body),
   languages: () => languageReport(),
   liveMap: (db) => liveMap(db),
   dropIn: (db, body) => dropIn(db, body),
