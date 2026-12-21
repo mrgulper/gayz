@@ -7,8 +7,8 @@ import { t } from './i18n.js'
 
 // All 10 missions of the story, in order (their names: gfMission_<id>).
 export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector']
-// How many are built so far (batch 1: 2, batch 2: 4, batch 3: 6).
-export const PLAYABLE = 6
+// How many are built so far (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8).
+export const PLAYABLE = 8
 // How many missions are done (0-10), this device only.
 const KEY = 'gayz-goldfog'
 

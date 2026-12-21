@@ -7,6 +7,10 @@
 //   - Fog Harbor: a pier, sheds, Goldmouth crates, and the wrecked ship
 //     Goldmouth Seeker on the rocks (a deck and 3 rooms: crew room, cargo
 //     hold, captain's room).
+// Batch 4 (2026-12-21): Mission 7 (Under the Hills).
+//   - The old mines: a timber-held tunnel going down under the hills, a
+//     bend, and the big cave with the Collector's treasure mountain. A hole
+//     at the back where he gets away (it caves in behind him).
 // Each is far from the town (no one sees between them in the fog) and
 // built only when a mission that needs it starts, with GoldFog._put (map
 // blocks: can't be broken, gone when the game ends). No train rail block
@@ -265,4 +269,172 @@ function buildShip(fog) {
   tag.scale.multiplyScalar(2.5)
   tag.position.set(0.5 * B, (D + 7) * B, 170.5 * B)
   fog._group.add(tag)
+}
+
+// ---- The old mines under the hills (Mission 7) ----
+// North of the town (z -70 to -142). Open spaces: [x0, x1, z0, z1, floor
+// (blocks below the street), height inside].
+const MINE = [
+  [-2, 2, -90, -70, 0, 4], // the way in
+  [-2, 2, -92, -91, -1, 4], [-2, 2, -94, -93, -2, 4], [-2, 2, -96, -95, -3, 4], [-2, 2, -98, -97, -4, 4], // steps down
+  [-2, 14, -103, -99, -4, 4], // east
+  [10, 14, -114, -104, -4, 4], // north again
+  [2, 24, -136, -115, -4, 12], // the big cave
+  [12, 14, -141, -137, -4, 4], // the hole he gets away down
+]
+export const MINE_START = { x: 0.5, z: -71.5, yaw: 0 }
+// The way out (the escape ends here).
+export const MINE_EXIT = [0.5, -73.5]
+// Where the tunnel opens into the cave, and in front of the treasure.
+export const CAVE_DOOR = [12.5, -114.5]
+export const HOARD_FRONT = [13, -120]
+// The treasure mountain's top (where the Collector stands) and the hole.
+export const HOARD = [13, -128]
+export const HOLE = [13.5, -139]
+export const CAVE_FLOOR = Y - 4
+// The way the zombie line walks: [x, height above the street, z] (they
+// stand one above the floor). The last point is the foot of the mountain.
+export const LINE_PATH = [
+  [0.5, 1, -80], [0.5, 1, -90.5], [0.5, 0, -91.8], [0.5, -1, -93.8], [0.5, -2, -95.8], [0.5, -3, -97.8],
+  [0.5, -3, -101], [12.5, -3, -101], [12.5, -3, -116], [13.5, -3, -123.5],
+]
+// Treasure piles round the cave's edges and on the way out: [x, z, floor].
+export const PILES = [
+  [3.5, -117.5, -4], [23.5, -118.5, -4], [3.5, -126.5, -4], [23.5, -127.5, -4], [4.5, -134.5, -4], [22.5, -134.5, -4],
+  [8.5, -116.5, -4], [18.5, -135.5, -4], [8.5, -100.5, -4], [0.5, -87.5, 0],
+]
+
+function mineOpen() {
+  const open = new Map()
+  for (const [x0, x1, z0, z1, f, h] of MINE) {
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+      const k = `${x},${z}`
+      if (!open.has(k)) open.set(k, [f, h])
+    }
+  }
+  return open
+}
+
+export function buildMine(fog) {
+  const put = (x, y, z, type) => fog._put(x, y, z, type)
+  const open = mineOpen()
+  const rock = (x, y, z) => {
+    const n = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0
+    if (n % 11 === 0) return 'goldore'
+    if (n % 13 === 0) return 'coalore'
+    if (y < Y - 2) return n % 3 ? 'deepslate' : 'tuff'
+    return n % 3 ? 'stone' : 'cobblestone'
+  }
+  for (const [k, [f, h]] of open) {
+    const [x, z] = k.split(',').map(Number)
+    const fy = Y + f
+    // The floor (old wooden sleepers down the way in), the roof (a timber
+    // beam every 6 blocks, a glowing lamp here and there).
+    const sleeper = f === 0 && Math.abs(x) <= 1 && z % 2 === 0
+    put(x, fy, z, sleeper ? 'darkoakplanks' : f < 0 ? 'gravel' : 'cobblestone')
+    const lamp = ((x + 100) % 5 === 0) && ((z + 200) % 7 === 0)
+    put(x, fy + h + 1, z, lamp ? 'glowstone' : h < 6 && z % 6 === 0 ? 'oaklog' : rock(x, fy + h + 1, z))
+    // Rock all round: any spot next to the open space that isn't open.
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      const nk = `${x + dx},${z + dz}`
+      const n = open.get(nk)
+      if (!n) {
+        for (let y = fy; y <= fy + h + 1; y++) put(x + dx, y, z + dz, rock(x + dx, y, z + dz))
+        continue
+      }
+      // Open next door but lower-roofed (a tunnel into the cave) or
+      // higher-floored: rock above its roof and under its floor.
+      for (let y = Y + n[0] + n[1] + 2; y <= fy + h + 1; y++) put(x + dx, y, z + dz, rock(x + dx, y, z + dz))
+      for (let y = fy; y < Y + n[0]; y++) put(x + dx, y, z + dz, rock(x + dx, y, z + dz))
+    }
+    // Timber posts by the walls where the beams are.
+    if (h < 6 && z % 6 === 0 && (!open.has(`${x - 1},${z}`) || !open.has(`${x + 1},${z}`))) {
+      for (let y = fy + 1; y <= fy + h; y++) put(x, y, z, 'oaklog')
+    }
+  }
+  // The treasure mountain in the cave: gold and gold ore, step by step up.
+  const [hx, hz] = HOARD
+  for (let r = 3; r >= 0; r--) {
+    const y = CAVE_FLOOR + 4 - r
+    for (let x = hx - r; x <= hx + r; x++) for (let z = hz - r; z <= hz + r; z++) put(x, y, z, (x + z + r) % 3 ? 'gold' : 'goldore')
+  }
+  // Goldmouth crates and gold lying about the cave floor.
+  for (const [x, z, type] of [[6, -120, 'crate'], [7, -120, 'gold'], [20, -121, 'crate'], [20, -122, 'crate'], [8, -132, 'gold'], [19, -131, 'gold'], [17, -124, 'gold']]) {
+    put(x, CAVE_FLOOR + 1, z, type)
+  }
+  // The way in: a wooden frame round the mouth.
+  for (let y = Y + 1; y <= Y + 4; y++) for (const x of [-2, 2]) put(x, y, -70, 'oaklog')
+  openHole(fog)
+}
+
+// The hole at the back of the cave: open, or caved in behind the Collector.
+export function openHole(fog) {
+  const bm = fog.s.bm
+  for (let x = 12; x <= 14; x++) for (let y = CAVE_FLOOR + 1; y <= CAVE_FLOOR + 4; y++) if (bm.getBlockAt(x, y, -137)) bm.removeBlock(x, y, -137)
+}
+
+export function caveIn(fog) {
+  for (let x = 12; x <= 14; x++) for (let y = CAVE_FLOOR + 1; y <= CAVE_FLOOR + 4; y++) fog._put(x, y, -137, (x + y) % 2 ? 'cobblestone' : 'gravel')
+}
+
+// The Collector (first look, Mission 7): a giant zombie in a torn dark
+// suit with gold buttons, glowing gold eyes, a crown of melted coins. Just
+// a figure here (not the fight yet). Returns { g, arms }.
+export function buildCollector(fog) {
+  const B = fog.B
+  const g = new THREE.Group()
+  const lam = (color) => new THREE.MeshLambertMaterial({ color })
+  const glow = (color) => new THREE.MeshBasicMaterial({ color })
+  const box = (w, h, d, m, x, y, z, parent = g) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
+    o.position.set(x * B, y * B, z * B)
+    parent.add(o)
+    return o
+  }
+  const skin = lam(0x7fae5a)
+  const suit = lam(0x2a2f45)
+  const gold = glow(0xffd84a)
+  const melt = glow(0xe8b923)
+  box(0.9, 2, 0.9, suit, -0.55, 1, 0)
+  box(0.9, 2, 0.9, suit, 0.55, 1, 0)
+  box(2.4, 2.2, 1.3, suit, 0, 3.1, 0)
+  for (const y of [2.5, 3.1, 3.7]) box(0.18, 0.18, 0.08, gold, 0, y, 0.66)
+  const arms = []
+  for (const side of [-1, 1]) {
+    const arm = new THREE.Group()
+    arm.position.set(side * 1.55 * B, 4.1 * B, 0)
+    box(0.7, 2.2, 0.7, suit, 0, -1, 0, arm)
+    box(0.72, 0.5, 0.72, skin, 0, -2.25, 0, arm)
+    g.add(arm)
+    arms.push(arm)
+  }
+  box(1.6, 1.6, 1.6, skin, 0, 5, 0)
+  box(0.32, 0.2, 0.06, gold, -0.4, 5.15, 0.81)
+  box(0.32, 0.2, 0.06, gold, 0.4, 5.15, 0.81)
+  box(0.7, 0.14, 0.06, lam(0x2d3a22), 0, 4.6, 0.81)
+  // The crown: a gold band, points on top, melted drips down the sides.
+  box(1.7, 0.45, 1.7, gold, 0, 6, 0)
+  for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [0, 0.75], [0, -0.75]]) box(0.25, 0.35, 0.25, gold, x, 6.4, z)
+  for (const [x, z, h] of [[-0.5, 0.86, 0.5], [0.2, 0.86, 0.35], [0.86, 0.3, 0.45], [-0.86, -0.2, 0.3]]) box(0.14, h, 0.06, melt, x, 5.78 - h / 2, z)
+  const tag = nameTag(t('gfCollector'), B)
+  tag.position.y = 7.3 * B
+  g.add(tag)
+  fog._group.add(g)
+  return { g, arms }
+}
+
+// A treasure pile (a mesh; walk into it and it bursts): stacked gold, a gem.
+export function buildPile(fog, [x, z, f]) {
+  const B = fog.B
+  const g = new THREE.Group()
+  const m = (color) => new THREE.MeshBasicMaterial({ color, fog: false })
+  for (const [w, h, y, color] of [[0.9, 0.35, 0.17, 0xe8b923], [0.6, 0.3, 0.5, 0xffd84a], [0.25, 0.25, 0.78, 0x5ee8ff]]) {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, w * B), m(color))
+    o.position.y = y * B
+    g.add(o)
+  }
+  g.position.set(x * B, (Y + f + 1) * B, z * B)
+  g.name = 'gf-pile'
+  fog._group.add(g)
+  return { g, x, z, y: Y + f + 1 }
 }

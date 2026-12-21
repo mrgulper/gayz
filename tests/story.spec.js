@@ -426,8 +426,9 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     out.reveal = /PEOPLE/.test(document.getElementById('camp-screen').textContent) || /log/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    await until(() => s.dead && s._won, 15000)
-    out.endCard = /Mission 6 complete/.test(document.getElementById('build-play-over-title').textContent)
+    // On into Mission 7, in the mine (batch 4).
+    await until(() => F.mission === 6, 15000)
+    out.onToMine = F.zone === 'mine'
     out.saved6 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 6
     s.stop()
     g._exitBuildMode?.()
@@ -442,6 +443,154 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => s.dead)
     out.trainLost = !s._won && /broke down/.test(document.getElementById('build-play-over-title').textContent)
     out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 4
+    s.stop()
+    out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Batch 4 (2026-12-21): Mission 7 (the treasure line followed into the
+// mine - get close and one turns round - the Collector's roar, the cave
+// falling in, the treasure piles on the way out) and Mission 8 (night at
+// the camp: waves hit the gate till sunrise). Then losing both ways.
+test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
+  test.setTimeout(300000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 6 }))
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const talk = async () => {
+      for (let i = 0; i < 10 && document.getElementById('camp-screen'); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    const start = async (i) => {
+      document.getElementById('story-btn').click()
+      const btn = document.querySelectorAll('#story-list li button')[i]
+      out[`open${i}`] = !btn.disabled
+      btn.click()
+      await until(() => g.buildMode?.survival?.goldFog?.mission === i)
+      return g.buildMode.survival
+    }
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    // ---- Mission 7 ----
+    let s = await start(6)
+    let F = s.goldFog
+    const bm = s.bm
+    out.inMine = F.zone === 'mine' && Math.hypot(s.bodyPos().x - 0.5, s.bodyPos().z + 71.5) < 2
+    out.mineBuilt = bm.getBlockAt(0, 240, -80) === 'darkoakplanks' && bm.getBlockAt(13, 240, -128) === 'gold' && !!bm.getBlockAt(3, 241, -80)
+    out.collector = !!F._boss?.g.visible && F._piles.length === 10
+    await until(() => document.getElementById('camp-screen'))
+    out.mineScene = /mines/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => F.cur?.do === 'sneak' && F._list.filter((z) => z.gfLine).length >= 2, 60000)
+    const lead = F._list.find((z) => z.gfLine)
+    const z0 = lead.z
+    await until(() => lead.z < z0 - 0.5, 20000)
+    out.lineWalks = lead.z < z0 - 0.5 && !!lead.gfLine
+    // Too close: it turns round (and the usual zombie moves it).
+    const back = F._list.filter((z) => z.gfLine).at(-1)
+    go(back.x, back.z + 1, back.y)
+    await until(() => !back.gfLine)
+    out.woke = !back.gfLine && back.gfCoins === 10
+    go(12.5, -114.5, 237)
+    await until(() => F.cur?.do === 'goto')
+    go(13, -120, 237)
+    await until(() => document.getElementById('camp-screen'))
+    out.collectorScene = /MOUNTAIN/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => F.cur?.do === 'roar')
+    for (let i = 0; i < 12 && F.cur?.do === 'roar'; i++) F._roarStep(0.5)
+    out.caveIn = !!bm.getBlockAt(13, 237, -137) && !F._boss.g.visible
+    out.escape = F.cur?.do === 'escape' && F._flee?.left > 50 && /Get out/.test(document.body.textContent)
+    // A treasure pile on the way out bursts into loot.
+    const loot = () => s.zloot.list.filter((d) => d.item.kind === 'coins' || d.item.kind === 'gem').length
+    const l0 = loot()
+    go(3.5, -117.5, 237)
+    await until(() => F._piles.length === 9)
+    out.pileBurst = F._piles.length === 9 && loot() > l0
+    go(0.5, -73.5)
+    await until(() => document.getElementById('camp-screen'))
+    out.outScene = /deeper/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => F.mission === 7, 15000)
+    out.saved7 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 7
+    // ---- Mission 8 (straight on from 7) ----
+    await until(() => document.getElementById('camp-screen'))
+    out.backInCamp = F.zone === 'town' && s.bodyPos().x > 22
+    out.night = bm.sky._arena?.time === 'night'
+    out.gateShut = bm.getBlockAt(22, 241, 0) === 'oakfence'
+    out.secret = /eyes/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => F.cur?.do === 'siege' && F._siege)
+    out.gateBar = /Camp gate/.test(document.getElementById('escort-bar')?.textContent || '')
+    const aim = F.target({ x: 10, z: 0.5, gfHunt: true })
+    out.aimsAtGate = !!aim && aim.lure && aim.x === 21 && F.target({ x: 10, z: 0.5, gfHunt: false }) === null
+    aim.hurt(10)
+    out.gateHit = F._siege.hp === 290
+    for (let i = 0; i < 12; i++) F._siegeStep(0.5)
+    await until(() => s.zombies.length > 0, 30000)
+    out.wave1 = F._siege.w === 1 && s.zombies.every((z) => z.gfStorm && z.gfHunt)
+    const coins = () => s.zloot.list.filter((d) => d.item.kind === 'coins').reduce((a, d) => a + d.item.n, 0)
+    const c0 = coins()
+    for (const z of s.zombies) z.health = 0
+    await until(() => coins() > c0, 5000)
+    out.stormCoins = coins() > c0
+    F._siege.left = 0.01
+    await until(() => document.getElementById('camp-screen'))
+    out.sunrise = !F._night && !F._siege && /whole night/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.endCard = /Mission 8 complete/.test(document.getElementById('build-play-over-title').textContent)
+    out.saved8 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 8
+    s.stop()
+    g._exitBuildMode?.()
+    // ---- Losing: trapped in the cave ----
+    s = await start(6)
+    F = s.goldFog
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    go(13, -120, 237)
+    F.step = F.steps.findIndex((st) => st.do === 'escape') - 1
+    F._next()
+    F._flee.left = 0.01
+    await until(() => s.dead)
+    out.caveLost = !s._won && /Trapped/.test(document.getElementById('build-play-over-title').textContent)
+    s.stop()
+    g._exitBuildMode?.()
+    // ---- Losing: the gate breaks ----
+    s = await start(7)
+    F = s.goldFog
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    F.step = F.steps.findIndex((st) => st.do === 'siege') - 1
+    F._next()
+    F.target({ x: 10, z: 0.5, gfHunt: true }).hurt(1000)
+    await until(() => s.dead)
+    out.gateLost = !s._won && /gate broke/.test(document.getElementById('build-play-over-title').textContent)
+    out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 7
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

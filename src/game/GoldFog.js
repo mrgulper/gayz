@@ -30,6 +30,12 @@
 //   ride   - ride the train to the harbor; zombies jump on, `hunt` ones
 //            hit the engine (the train's health bar), RIDE_S long
 //   burst  - a pile of loot bursts out (a ship's room searched)
+//   sneak  - follow the line of treasure zombies into the mine; get too
+//            close (or hit one) and it turns round and fights
+//   roar   - the Collector roars, the cave shakes, he gets away
+//   escape - the cave is falling in: get out before ESCAPE_S runs out
+//   siege  - hold the camp's gate till sunrise (SIEGE_S); zombies come in
+//            waves and hit the gate (its health bar)
 //   done   - mission complete: coins, saved, then the next mission
 //
 // Batch 1 (2026-12-21): Missions 1 (Wake-Up Call) and 2 (Light the Camp).
@@ -40,7 +46,11 @@
 // their places in GoldFogPlaces.js. Gaymi picked: the train stands still
 // and the scenery slides past; the train has health and can fail the
 // mission; the ship is searched room by room (crew, cargo, captain).
-// `zone` says where you are: the town, on the train, or the harbor.
+// `zone` says where you are: the town, on the train, the harbor, the mine.
+// Batch 4 (2026-12-21): Missions 7 (Under the Hills) and 8 (Nana's
+// Secret). Gaymi picked: sneak behind the zombie line (too close and they
+// turn round); a timed run out of the falling cave; the camp gate has
+// health and can fail the night; about 3 minutes, 5 waves.
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -55,7 +65,8 @@ import { MOB_HEIGHT } from './PlayRules.js'
 import { MISSION_IDS, PLAYABLE, storyDone, saveStoryDone } from './GoldFogEntry.js'
 import {
   STORY_Y, TRAIN_START, ENGINE_DOOR, TESS_TRAIN, HARBOR_START, TESS_HARBOR, PIER_END, DECK_Y, ROOMS, TESS_TUNNEL, TUNNEL_TRAIN,
-  buildTunnelTrain, buildRideTrain, buildRideScenery, buildHarbor,
+  MINE_START, MINE_EXIT, CAVE_DOOR, HOARD_FRONT, HOARD, HOLE, CAVE_FLOOR, LINE_PATH, PILES,
+  buildTunnelTrain, buildRideTrain, buildRideScenery, buildHarbor, buildMine, openHole, caveIn, buildCollector, buildPile,
 } from './GoldFogPlaces.js'
 
 export { STORY_Y }
@@ -108,6 +119,33 @@ const CAPTAIN_HP = 4
 const CREW_COINS = 30
 const CARGO_GEMS = 4
 const CAPTAIN_COINS = 25
+// Mission 7 (guesses): how far you see in the mine, the zombie line (how
+// many, how fast - you walk 4 - how close before one turns round, how far
+// behind before they wait for you, coins a turned one spits out), how long
+// the Collector's roar takes, the run out, the treasure piles.
+const FOG_MINE = 16
+// How dark the fog is in the mine (night is 1).
+const MINE_DARK = 0.45
+const DOME_GOLD = new THREE.Color(0xc9a64a)
+const DOME_DARK = new THREE.Color(0x2e2614)
+const LINE_N = 6
+const LINE_SPEED = 2
+const LINE_WAKE_R = 3
+const LINE_WAIT_R = 16
+const LINE_COINS = 10
+const ROAR_S = 4
+export const ESCAPE_S = 60
+const PILE_COINS = 8
+const PILE_GEMS = 2
+const PILE_R = 1.4
+// Mission 8 (guesses): the gate's health, how long the night is, extra
+// coins each zombie spits out (the loot storm), the chance of a gem too,
+// how close you get before a zombie fights you instead of the gate.
+export const GATE_HP = 300
+export const SIEGE_S = 180
+const SIEGE_COINS = 3
+const STORM_GEM = 0.2
+const GATE_NEAR = 4
 
 // Where things are (blocks, at STORY_Y).
 const START = { x: -33.5, z: 0.5, yaw: -Math.PI / 2 }
@@ -115,6 +153,8 @@ const CAMP_START = { x: 26.5, z: 0.5, yaw: Math.PI / 2 }
 const TUNNEL_END = -28
 const CAMP = { x0: 22, x1: 34, z0: -12, z1: 12 }
 const GATE = [21.5, 0.5]
+// Where zombies hit the camp's gate in Mission 8 (just outside it).
+const GATE_AT = 21
 const SWITCH = [28, 5]
 const NANA = [30.5, -3.5]
 const TOWERS = [[23, -11], [33, -11], [23, 11], [33, 11]]
@@ -141,7 +181,7 @@ const RUN_PATH = [
 const RUN_ROOF = 6
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [30.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -238,6 +278,27 @@ export const MISSIONS = [
     { do: 'scene', lines: [['you', 'gfM6b0'], ['you', 'gfM6b1'], ['you', 'gfM6b2'], ['you', 'gfM6b3'], ['nana', 'gfM6b4'], ['nana', 'gfM6b5'], ['tess', 'gfM6b6']] },
     { do: 'done' },
   ],
+  // 7. Under the Hills
+  [
+    { do: 'scene', lines: [['nana', 'gfM7a0'], ['gaymi', 'gfM7a1'], ['nana', 'gfM7a2'], ['you', 'gfM7a3']] },
+    // Two guards in the deep tunnels come for you anyway ([x, z, height]).
+    { do: 'sneak', at: CAVE_DOOR, r: 3, goal: 'gfGoalSneak', block: [[10, -101, -3], [11, -109, -3]] },
+    { do: 'radio', key: 'gfR7Cave' },
+    { do: 'goto', at: HOARD_FRONT, r: 3, goal: 'gfGoalHoard' },
+    { do: 'scene', lines: [['you', 'gfM7b0'], ['you', 'gfM7b1'], ['nana', 'gfM7b2'], ['collector', 'gfM7b3']] },
+    { do: 'roar' },
+    { do: 'escape', at: MINE_EXIT, r: 2.5, goal: 'gfGoalEscape', block: [[-0.5, -100, -3], [8, -102, -3], [11.5, -110, -3], [0.5, -84, 1]] },
+    { do: 'scene', lines: [['you', 'gfM7c0'], ['nana', 'gfM7c1']] },
+    { do: 'done' },
+  ],
+  // 8. Nana's Secret
+  [
+    { do: 'scene', lines: [['gaymi', 'gfM8a0'], ['tess', 'gfM8a1'], ['nana', 'gfM8a2'], ['nana', 'gfM8a3'], ['you', 'gfM8a4'], ['nana', 'gfM8a5'], ['nana', 'gfM8a6']] },
+    // Waves: [seconds into the night, how many].
+    { do: 'siege', goal: 'gfGoalSiege', coins: SIEGE_COINS, waves: [[4, 4], [38, 6], [72, 8], [106, 10], [140, 12]] },
+    { do: 'scene', lines: [['tess', 'gfM8b0'], ['gaymi', 'gfM8b1'], ['nana', 'gfM8b2']] },
+    { do: 'done' },
+  ],
 ]
 
 export class GoldFog {
@@ -273,6 +334,16 @@ export class GoldFog {
     this._scenery = null
     this.zone = 'town'
     this._built = new Set()
+    // The mine (Mission 7): the Collector, the treasure piles, the zombie
+    // line waiting for you, the run out. The night (Mission 8).
+    this._boss = null
+    this._piles = []
+    this._lineWait = false
+    this._said = {}
+    this._flee = null
+    this._siege = null
+    this._night = false
+    this._heldTime = ''
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -555,7 +626,8 @@ export class GoldFog {
   _renderBar() {
     const k = this.keeper
     const r = this._ride
-    if (!r && (!this._esc || !k)) {
+    const g = this._siege
+    if (!r && !g && (!this._esc || !k)) {
       this._bar?.remove()
       this._bar = null
       return
@@ -567,9 +639,9 @@ export class GoldFog {
       document.body.appendChild(bar)
       this._bar = bar
     }
-    this._bar.querySelector('.escort-name').textContent = t(r ? 'gfTrain' : 'gfGaymi')
-    this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, r ? (r.hp / TRAIN_HP) * 100 : (k.hp / KEEPER_HP) * 100)}%`
-    this._bar.querySelector('.escort-left').textContent = r ? t('gfTrainLeft', { n: Math.max(0, Math.ceil(r.left)) }) : t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
+    this._bar.querySelector('.escort-name').textContent = t(r ? 'gfTrain' : g ? 'gfGate' : 'gfGaymi')
+    this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, r ? (r.hp / TRAIN_HP) * 100 : g ? (g.hp / GATE_HP) * 100 : (k.hp / KEEPER_HP) * 100)}%`
+    this._bar.querySelector('.escort-left').textContent = r ? t('gfTrainLeft', { n: Math.max(0, Math.ceil(r.left)) }) : g ? t('gfSunrise', { n: Math.max(0, Math.ceil(g.left)) }) : t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
   }
 
   // Opens the bank's front doors or the vault's door.
@@ -587,11 +659,11 @@ export class GoldFog {
 
   // Where you start (and come back to after falling): the tunnel for
   // Mission 1, inside the camp after that; on the train during the ride,
-  // by the end of the line at the harbor.
+  // by the end of the line at the harbor, in the mine's mouth.
   placePlayer() {
     const bm = this.s.bm
     const B = this.B
-    const at = this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.mission === 0 ? START : CAMP_START
+    const at = this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.zone === 'mine' ? MINE_START : this.mission === 0 ? START : CAMP_START
     bm.camera.position.set(at.x * B, (STORY_Y + 1 + 1.62) * B, at.z * B)
     bm._yaw = at.yaw
     bm._pitch = 0
@@ -621,17 +693,25 @@ export class GoldFog {
     else if (this.mission > 2) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
-    // Missions 5+: Tess's train in the tunnel, the ride and the harbor
-    // (built once). Mission 6 starts at the harbor.
+    // Missions 5 and 6: Tess's train in the tunnel, the ride and the harbor
+    // (built once). Mission 6 starts at the harbor, 7 in the mine.
     this._ride = null
-    if (this.mission >= 4) this._buildPlaces()
-    const zone = this.mission >= 5 ? 'harbor' : 'town'
+    this._flee = null
+    this._siege = null
+    this._said = {}
+    if (this.mission === 4 || this.mission === 5) this._buildPlaces()
+    if (this.mission === 6) this._buildMine()
+    else this._dropMine()
+    // Mission 8: night at the camp, the gate shut.
+    this._night = this.mission === 7
+    this._setGate(this.mission === 7)
+    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : 'town'
     if (zone !== this.zone) {
       this.zone = zone
       this.placePlayer()
     }
-    if (this.mission === 4) this._buildTess(TESS_CAMP)
-    else if (this.mission >= 5) this._buildTess(TESS_HARBOR)
+    if (this.mission === 4 || this.mission === 7) this._buildTess(TESS_CAMP)
+    else if (this.mission === 5) this._buildTess(TESS_HARBOR)
     else this._dropTess()
     this._next()
   }
@@ -648,9 +728,55 @@ export class GoldFog {
     this._scenery = buildRideScenery(this)
   }
 
+  // The old mines (built once), the Collector on his treasure, the piles.
+  _buildMine() {
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    if (!this._built.has('mine')) {
+      this._built.add('mine')
+      buildMine(this)
+    } else openHole(this)
+    bm._suppressUndoRecording = false
+    this._dropMine()
+    this._boss = { ...buildCollector(this), t: 0, q: 0 }
+    this._boss.g.position.set((HOARD[0] + 0.5) * this.B, (STORY_Y + 1) * this.B, (HOARD[1] + 0.5) * this.B)
+    this._piles = PILES.map((at) => buildPile(this, at))
+    this._pileN = 0
+  }
+
+  _dropMesh(g) {
+    g.removeFromParent()
+    g.traverse((o) => {
+      if (o.isMesh) o.geometry.dispose()
+      if (o.isMesh || o.isSprite) {
+        o.material.map?.dispose()
+        o.material.dispose?.()
+      }
+    })
+  }
+
+  _dropMine() {
+    if (this._boss) this._dropMesh(this._boss.g)
+    this._boss = null
+    for (const pl of this._piles) this._dropMesh(pl.g)
+    this._piles = []
+  }
+
+  // The camp's gate: a fence across the way in (Mission 8), else open.
+  _setGate(shut) {
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    for (let z = -2; z <= 2; z++) {
+      if (shut) this._put(CAMP.x0, STORY_Y + 1, z, 'oakfence')
+      else if (bm.getBlockAt(CAMP.x0, STORY_Y + 1, z)) bm.removeBlock(CAMP.x0, STORY_Y + 1, z)
+    }
+    bm._suppressUndoRecording = false
+  }
+
   _next() {
     this.step++
     this._beam.visible = false
+    this._lineWait = false
     const st = this.cur
     if (!st) return
     switch (st.do) {
@@ -682,6 +808,34 @@ export class GoldFog {
       case 'ride':
         this._list = []
         this._startRide()
+        break
+      case 'sneak': {
+        this._list = []
+        // The line comes out of the dark ahead of you, one at a time.
+        const [lx, ly, lz] = LINE_PATH[0]
+        this._queue([...Array.from({ length: LINE_N }, () => ({ p: [lx, lz, ly], line: true })), ...st.block.map((p) => ({ p, item: null }))])
+        this._beamAt(st.at)
+        break
+      }
+      case 'roar':
+        if (!this._boss) {
+          this._next()
+          return
+        }
+        this._boss.t = 0
+        this._radio(t('gfR7Roar'))
+        this.s._shake?.(10)
+        try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
+        break
+      case 'escape':
+        this._startEscape(st)
+        break
+      case 'siege':
+        this._list = []
+        this._siege = { left: SIEGE_S, shown: SIEGE_S, hp: GATE_HP, w: 0, hit: false }
+        this._renderBar()
+        this._radio(t('gfR8Come'))
+        try { audioEngine.playSpecial?.('warn') } catch { /* no audio */ }
         break
       case 'burst': {
         const [x, z, dy = 1] = st.at
@@ -728,8 +882,12 @@ export class GoldFog {
       hidePill('gfgoal')
       return
     }
-    const n = st.do === 'chase' ? Math.ceil(this._run?.left ?? CHASE_S) : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S)) : this._got
-    showPill('gfgoal', t(st.goal, { n, max: st.do === 'parts' ? PARTS : BATTERIES }))
+    const n = st.do === 'chase' ? Math.ceil(this._run?.left ?? CHASE_S)
+      : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
+        : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
+          : st.do === 'siege' ? Math.max(1, this._siege?.w || 0) : this._got
+    const max = st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : BATTERIES
+    showPill('gfgoal', t(st.goal, { n, max }))
   }
 
   _beamAt([x, z]) {
@@ -787,7 +945,8 @@ export class GoldFog {
 
   // p: [x, z, height above the street (1), goes for Gaymi / the train].
   // item: 'battery' or 'part' it carries (and drops), or null.
-  _spawnOne({ p: [x, z, dy = 1, hunt = false], item = null, captain = false }) {
+  // line: one of Mission 7's treasure line (GoldFog.runStep walks it).
+  _spawnOne({ p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false }) {
     const s = this.s
     const B = this.B
     const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * (captain ? CAPTAIN_HP : 1), false)
@@ -802,6 +961,7 @@ export class GoldFog {
     zb.gfFirst = !!this.cur?.first
     zb.gfCoins = this.cur?.coins || 0
     zb.gfRide = this.cur?.do === 'ride'
+    zb.gfStorm = this.cur?.do === 'siege'
     const box = (w, h, d, color, px, py, pz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
       m.position.set(px * B, py * B, pz * B)
@@ -818,6 +978,12 @@ export class GoldFog {
       box(0.62, 0.18, 0.62, 0x1d2a4a, 0, 2.05, 0)
       box(0.64, 0.06, 0.64, 0xffd84a, 0, 1.98, 0)
       zb.gfCaptain = true
+    }
+    // The treasure line: a pile of gold and a gem carried over its head.
+    if (line) {
+      box(0.45, 0.25, 0.4, 0xffd84a, 0, 2.25, 0)
+      box(0.2, 0.2, 0.2, 0x5ee8ff, 0, 2.47, 0)
+      zb.gfLine = { i: 1, hp0: zb.health, home: false }
     }
     this._list.push(zb)
   }
@@ -842,7 +1008,10 @@ export class GoldFog {
     if (z.gfRide) s.zloot?.spawn({ kind: 'coins', n: RIDE_COINS }, ...at)
     // The captain drops the captain's log.
     if (z.gfCaptain) this._dropMap(at, true)
-    // Bank zombies spit out extra coins (the "golden street").
+    // The night's loot storm: now and then a gem as well.
+    if (z.gfStorm && Math.random() < STORM_GEM) s.zloot?.spawn({ kind: 'gem', n: 1 }, ...at)
+    // Bank zombies spit out extra coins (the "golden street"; the night's
+    // zombies and the turned-round treasure line too).
     if (z.gfCoins) s.zloot?.spawn({ kind: 'coins', n: z.gfCoins }, ...at)
     // The golden runner caught: the torn map and a burst of gems.
     if (z === this._runner) this._caught(at)
@@ -882,8 +1051,15 @@ export class GoldFog {
   // Where a zombie heads (BuildSurvival's zombie loop): at Gaymi, if it's
   // one sent for Gaymi or it's close to Gaymi.
   // On the ride: at the engine's door, if it's one sent for the train.
+  // In the night: at the camp's gate, unless you're close by.
   target(zb) {
     const k = this.keeper
+    if (this._siege && !this.over) {
+      if (!zb.gfHunt) return null
+      const p = this.s.bodyPos()
+      if (!this.s.dead && Math.hypot(p.x - zb.x, p.z - zb.z) < GATE_NEAR) return null
+      return { x: GATE_AT, y: STORY_Y + 1, z: Math.max(-2, Math.min(2, Math.floor(zb.z))) + 0.5, lure: true, reach: 1.3, hurt: (n) => this._gateHurt(n) }
+    }
     if (this._ride && !this.over) {
       if (!zb.gfHunt) return null
       return { x: ENGINE_DOOR[0], y: STORY_Y + 1, z: ENGINE_DOOR[1], lure: true, reach: 1.2, hurt: (n) => this._trainHurt(n) }
@@ -994,6 +1170,207 @@ export class GoldFog {
     this._next()
   }
 
+  // ---- Mission 7: the treasure line, the Collector, the run out ----
+
+  // Walks one of the line along LINE_PATH into the cave. Hit it, or get
+  // close, and it turns round (false: the usual zombie moves it after).
+  _lineStep(zb, dt) {
+    const L = zb.gfLine
+    const s = this.s
+    if (this.over) return false
+    if (L.home) return true
+    const p = s.bodyPos()
+    const near = Math.hypot(p.x - zb.x, p.z - zb.z)
+    if (zb.health < L.hp0 || this._flee || (!s.dead && near < LINE_WAKE_R && Math.abs(p.y - zb.y) < 2)) {
+      this._wake(zb)
+      return false
+    }
+    let move = this._lineWait ? 0 : LINE_SPEED * dt
+    let vx = 0
+    let vz = 0
+    while (move > 0 && L.i < LINE_PATH.length) {
+      const [tx, ty, tz] = LINE_PATH[L.i]
+      const dx = tx - zb.x
+      const dy = STORY_Y + ty - zb.y
+      const dz = tz - zb.z
+      const d = Math.hypot(dx, dy, dz)
+      const step = Math.min(d, move)
+      zb.x += (dx / (d || 1)) * step
+      zb.y += (dy / (d || 1)) * step
+      zb.z += (dz / (d || 1)) * step
+      vx = dx
+      vz = dz
+      move -= step
+      if (step >= d) L.i++
+    }
+    const len = Math.hypot(vx, vz)
+    zb.vx = len ? (vx / len) * LINE_SPEED : 0
+    zb.vz = len ? (vz / len) * LINE_SPEED : 0
+    s._drawZombie(zb, dt, Math.hypot(zb.vx, zb.vz))
+    // At the foot of the treasure mountain: it leaves its treasure there.
+    if (L.i >= LINE_PATH.length) L.home = true
+    return true
+  }
+
+  _wake(zb) {
+    zb.gfLine = null
+    zb.gfCoins = LINE_COINS
+    if (this._said.woke) return
+    this._said.woke = true
+    this._radio(t('gfR7Woke'))
+  }
+
+  // Each frame while sneaking: the beam on the line's nearest one; they
+  // wait for you if you fall far behind.
+  _sneakStep(p) {
+    let best = null
+    let bestD = Infinity
+    for (const zb of this._list) {
+      if (!zb.gfLine || zb.gfLine.home || this._gone(zb)) continue
+      const d = Math.hypot(p.x - zb.x, p.z - zb.z)
+      if (d < bestD) {
+        bestD = d
+        best = zb
+      }
+    }
+    if (best) this._beamAt([best.x, best.z])
+    else this._beamAt(this.cur.at)
+    this._lineWait = !!best && bestD > LINE_WAIT_R
+    if (this._lineWait && !this._said.wait) {
+      this._said.wait = true
+      this._radio(t('gfR7Wait'))
+    }
+  }
+
+  // Ones that reached the treasure: gone into the pile.
+  _lineHome() {
+    const s = this.s
+    for (const zb of this._list) {
+      if (!zb.gfLine?.home || this._gone(zb)) continue
+      s._removeZombie(zb)
+      s.zombies = s.zombies.filter((o) => o !== zb)
+    }
+  }
+
+  // The Collector raises his arms and roars, then goes down the hole at
+  // the back and it caves in behind him.
+  _roarStep(dt) {
+    const b = this._boss
+    const B = this.B
+    b.t += dt
+    const up = b.t < 1 ? b.t : Math.max(0, 1 - (b.t - 1) * 2)
+    b.arms.forEach((arm, i) => { arm.rotation.z = (i ? 1 : -1) * 2.4 * up })
+    if (Math.floor(b.t * 2) !== b.q) {
+      b.q = Math.floor(b.t * 2)
+      this.s._shake?.(6)
+    }
+    if (b.t > 1) {
+      const k = Math.min(1, (b.t - 1) / (ROAR_S - 1))
+      const x = HOARD[0] + 0.5 + (HOLE[0] - HOARD[0] - 0.5) * k
+      const z = HOARD[1] + 0.5 + (HOLE[1] - HOARD[1] - 0.5) * k
+      const y = STORY_Y + 1 + (CAVE_FLOOR + 1 - STORY_Y - 1) * Math.min(1, k * 2)
+      b.g.position.set(x * B, (y + Math.abs(Math.sin(b.t * 8)) * 0.3) * B, z * B)
+      b.g.rotation.y = Math.PI
+    }
+    if (b.t < ROAR_S) return
+    b.g.visible = false
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    caveIn(this)
+    bm._suppressUndoRecording = false
+    this.s._shake?.(14)
+    try { audioEngine.playSpecial?.('crumble') } catch { /* no audio */ }
+    this._next()
+  }
+
+  _startEscape(st) {
+    this._flee = { left: ESCAPE_S, shown: ESCAPE_S }
+    // The rest of the line turns round too.
+    this._said.woke = true
+    for (const zb of this._list) if (zb.gfLine && !zb.gfLine.home && !this._gone(zb)) this._wake(zb)
+    this._queue(st.block.map((p) => ({ p, item: null })))
+    this._beamAt(st.at)
+    this._radio(t('gfR7Run'))
+  }
+
+  _escapeStep(dt, p) {
+    const f = this._flee
+    const st = this.cur
+    f.left -= dt
+    if (Math.ceil(f.left) !== f.shown) {
+      f.shown = Math.ceil(f.left)
+      this._goal()
+      if (f.shown % 6 === 0) this.s._shake?.(5)
+    }
+    if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) {
+      this._flee = null
+      this._clearLeft()
+      this._next()
+    } else if (f.left <= 0) this._fail('gfFailCave')
+  }
+
+  // Walk into a treasure pile and it bursts: coins, every third one gems.
+  _pileStep(p) {
+    const s = this.s
+    for (const pl of [...this._piles]) {
+      if (s.dead || Math.hypot(p.x - pl.x, p.z - pl.z) > PILE_R || Math.abs(p.y - pl.y) > 2) continue
+      this._piles = this._piles.filter((o) => o !== pl)
+      this._dropMesh(pl.g)
+      this._pileN++
+      s.zloot?.spawn(this._pileN % 3 === 0 ? { kind: 'gem', n: PILE_GEMS } : { kind: 'coins', n: PILE_COINS }, pl.x, pl.y + 1, pl.z)
+      try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+      if (!this._said.pile) {
+        this._said.pile = true
+        this._radio(t('gfR7Piles'))
+      }
+    }
+  }
+
+  // ---- Mission 8: the night at the camp ----
+
+  _gateHurt(n) {
+    const g = this._siege
+    if (!g || this.over) return
+    g.hp -= n
+    if (!g.hit) {
+      g.hit = true
+      this._radio(t('gfR8Gate'))
+    }
+    this._renderBar()
+    if (g.hp <= 0) this._fail('gfFailGate')
+  }
+
+  _siegeStep(dt) {
+    const g = this._siege
+    const st = this.cur
+    g.left -= dt
+    // The waves come down the street, from both ends of town's middle.
+    const into = SIEGE_S - g.left
+    while (st.waves[g.w] && into >= st.waves[g.w][0]) {
+      const w = g.w
+      for (let k = 0; k < st.waves[w][1]; k++) {
+        const x = k % 2 ? 10 + ((k * 3 + w) % 8) : -2 + ((k * 5 + w) % 7)
+        this._spawnQ.push({ p: [x, ((k * 5 + w) % 7) - 3, 1, true], item: null })
+      }
+      g.w++
+      if (g.w > 1) this._radio(t(g.w === 3 ? 'gfR8Storm' : 'gfR8Wave'))
+      this._goal()
+    }
+    if (Math.ceil(g.left) !== g.shown) {
+      g.shown = Math.ceil(g.left)
+      this._renderBar()
+    }
+    if (g.left > 0) return
+    // Sunrise: the rest of them run from the light.
+    this._clearLeft()
+    this._siege = null
+    this._night = false
+    this._renderBar()
+    this._radio(t('gfR8Sun'))
+    try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
+    this._next()
+  }
+
   // ---- Mission 4: the golden runner ----
 
   _startChase(st) {
@@ -1017,7 +1394,9 @@ export class GoldFog {
 
   // Moves the runner (SurvivalZombies._updateZombie hands it over): away
   // along RUN_PATH while you're close, catching its breath when you're not.
+  // The treasure line (Mission 7) goes through _lineStep.
   runStep(zb, dt) {
+    if (zb.gfLine) return this._lineStep(zb, dt)
     const r = this._run
     if (!r || zb !== this._runner || this.over) return false
     const s = this.s
@@ -1094,6 +1473,8 @@ export class GoldFog {
     this._esc = null
     this._run = null
     this._ride = null
+    this._flee = null
+    this._siege = null
     this._renderBar()
     this.s._die(false)
   }
@@ -1140,14 +1521,23 @@ export class GoldFog {
     const sky = s.bm.sky
     // A still, clear day under the fog (held like Deathmatch's sky; a
     // new game or Photo Mode can drop it, so it's held again).
-    if (sky?.arenaSky && sky._arena !== this._held) this._held = sky.arenaSky('day', 'clear')
+    // Mission 8 is night till sunrise.
+    const time = this._night ? 'night' : 'day'
+    if (sky?.arenaSky && (sky._arena !== this._held || this._heldTime !== time)) {
+      this._held = sky.arenaSky(time, 'clear')
+      this._heldTime = time
+    }
     if (sky) {
       sky.goldFog = 1
       const p = s.bodyPos()
       const inCamp = this.zone === 'town' && p.x >= CAMP.x0 - 2
-      const want = this.zone === 'harbor' ? FOG_HARBOR : this.lit && inCamp ? FOG_LIT : FOG_FAR
+      const want = this.zone === 'harbor' ? FOG_HARBOR : this.zone === 'mine' ? FOG_MINE : this.lit && inCamp ? FOG_LIT : FOG_FAR
       sky.goldFogFar += (want - sky.goldFogFar) * Math.min(1, dt * 1.5)
       this._dome.scale.setScalar(sky.goldFogFar * 1.05 * this.B)
+      // Darker at night (Mission 8) and down in the mine; sunrise lifts it.
+      const dark = this._night ? 1 : this.zone === 'mine' ? MINE_DARK : 0
+      sky.goldFogDark = (sky.goldFogDark || 0) + (dark - (sky.goldFogDark || 0)) * Math.min(1, dt * 0.8)
+      this._dome.material.color.copy(DOME_GOLD).lerp(DOME_DARK, sky.goldFogDark)
     }
     const cam = s.bm.camera.position
     this._dome.position.copy(cam)
@@ -1187,6 +1577,8 @@ export class GoldFog {
         this._spawnT = SPAWN_GAP_S
       }
     }
+    if (this._piles.length) this._pileStep(p)
+    if (this.mission === 6) this._lineHome()
     const st = this.cur
     if (!st || s.dead || screenOpen()) return
     if (st.do === 'escort') {
@@ -1208,6 +1600,15 @@ export class GoldFog {
       if (r.left <= 0) this._fail('gfFailRunner')
     } else if (st.do === 'ride' && this._ride) {
       this._rideStep(dt)
+    } else if (st.do === 'sneak') {
+      this._sneakStep(p)
+      if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) this._next()
+    } else if (st.do === 'roar' && this._boss) {
+      this._roarStep(dt)
+    } else if (st.do === 'escape' && this._flee) {
+      this._escapeStep(dt, p)
+    } else if (st.do === 'siege' && this._siege) {
+      this._siegeStep(dt)
     } else if (st.do === 'pickup') {
       if (this._gotMap) this._next()
     } else if (st.do === 'goto') {
@@ -1264,6 +1665,8 @@ export class GoldFog {
     this._esc = null
     this._run = null
     this._ride = null
+    this._siege = null
+    this._flee = null
     this._renderBar()
     this._dropKeeper()
     this._dropTess()
@@ -1272,7 +1675,10 @@ export class GoldFog {
       closeScreen(false)
     }
     const sky = this.s.bm.sky
-    if (sky) sky.goldFog = 0
+    if (sky) {
+      sky.goldFog = 0
+      sky.goldFogDark = 0
+    }
     if (this._held && sky?._arena === this._held) sky.arenaSkyEnd()
     if (this.nana) this._dropPerson({ g: this.nana })
     this.nana = null
