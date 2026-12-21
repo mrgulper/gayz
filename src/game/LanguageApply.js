@@ -5,6 +5,7 @@ import * as HomeUnlocks from './HomeUnlocks.js'
 import { applyConsoleChanges } from './ConsoleChanges.js'
 import { applyMoreText } from './MoreSettings.js'
 import { t } from './i18n.js'
+import { updateStaffButton } from './StaffPage.js'
 
 // Mega i18n sweep (2026-09-05): hundreds of settings labels, dropdown options,
 // panel buttons/headings, and placeholders across the whole app had never been
@@ -665,6 +666,7 @@ export function _applyLanguage(game) {
   if (navFeedbackEl) navFeedbackEl.querySelector('span').textContent = t('navLinkFeedback')
   const navHofEl = document.getElementById('nav-halloffame-link')
   if (navHofEl) navHofEl.querySelector('span').textContent = t('hofTitle')
+  updateStaffButton()
   if (game.friendsBtn) game.friendsBtn.querySelector('span').textContent = t('friendsBtn')
   if (game.friendsSignedOutDesc) game.friendsSignedOutDesc.textContent = t('friendsSignedOutDesc')
   if (game.friendsSigninBtn) game.friendsSigninBtn.textContent = t('signInToUseFriends')

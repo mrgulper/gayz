@@ -71,6 +71,7 @@ import { cleanBossSnap } from '../../src/game/BossPlans.js'
 import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 import { recordFrame } from './replays.js'
+import { serverBadges } from './roles.js'
 
 export const MAX_PLAYERS = 8
 // No sync for this long = gone (closed the tab, lost connection).
@@ -266,6 +267,8 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
   const id = okWanted ? wanted : newId(6)
   const pid = newId(10)
   const token = randomUUID().replace(/-/g, '')
+  // Role badges beside the name tag (roles.js), read once here.
+  const badges = validId(playerPid) ? await serverBadges(db, playerPid).catch(() => null) : null
   const updates = {
     [`servers/${id}`]: {
       name: cleanText(name, NAME_MAX) || `${cleanText(nickname, NICK_MAX) || 'Survivor'}'s server`,
@@ -273,7 +276,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
       host: pid,
       createdAt: now,
       wave: 0,
-      players: { [pid]: newPlayer(nickname, now) },
+      players: { [pid]: { ...newPlayer(nickname, now), ...(badges || {}) } },
       ...(cleanWorld(world) ? { world: cleanWorld(world) } : {}),
       ...(hidden === true ? { hidden: true } : {}),
       ...(cleanAccess(access) ? { access: cleanAccess(access) } : {}),
@@ -322,6 +325,8 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   const player = newPlayer(nickname, now)
   if (owner === 'ghost') player.ghost = true
   if (owner === 'own') player.own = true
+  // Role badges beside the name tag (roles.js), read once here.
+  if (!owner && validId(playerPid)) Object.assign(player, (await serverBadges(db, playerPid).catch(() => null)) || {})
   // Back in a lobby with lives: the ones used stay used (livesSync).
   const lu = !owner && server.custom && validId(playerPid) ? Number(server.lv?.[playerPid]) || 0 : 0
   if (lu) player.lu = lu
@@ -1474,7 +1479,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '' }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

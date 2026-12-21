@@ -133,6 +133,7 @@ import { PLAN_WAVES_MAX, PLANS_MAX, READY_WAVES, WAVE_BOSSES_MAX, WAVE_KINDS, WA
 import { BLOCK_TYPES } from '../../src/game/BlockTypes.js'
 import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
+import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
 export const HOLIDAYS = ['halloween', 'christmas']
@@ -161,7 +162,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot', 'roles', 'roleUids', 'roleSettings', 'reportStaff']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -449,7 +450,7 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
   const okIp = validIp(_ip)
-  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven] = await Promise.all([
+  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven, roles] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
@@ -466,6 +467,8 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     // The owner's own achievements (madeAch.js), and the ones given to this player.
     db.get('madeAch'),
     ok ? db.get(`achGiven/${pid}`) : null,
+    // Everyone's role badges (roles.js): only the shown ones go out.
+    db.get('roles'),
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
@@ -511,6 +514,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     myGifts: waitingGifts(gifts, GIFT_SKIN_IDS),
     myTakes: waitingGifts(gifts, GIFT_SKIN_IDS, true),
     ...publicAch(madeAch, achGiven, now),
+    ...publicRoles(roles, ok ? pid : null),
   }
 }
 
@@ -673,6 +677,8 @@ export async function adminState(db, fs, now = Date.now()) {
     daily: dailyDays(cfg?.daily, now),
     dailyTypes: DAILY_TEMPLATES.map((d) => ({ type: d.type, targets: d.targets })),
     checks: await reportChecks(db),
+    // How the Staff page handled each report (roles.js).
+    staffMarks: await reportStaffMarks(db),
     helpers: await helperList(db),
     // How many players Autopilot wants an answer about (the tab's number).
     autopilotAsks: askList(await db.get('autopilotAsks'), now).length,
@@ -864,7 +870,7 @@ export async function unban(db, { pid } = {}) {
 
 export async function dismissPlayerReport(db, { id } = {}) {
   if (!validCode(id)) throw new ServerError(400, 'bad-request')
-  await db.update({ [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null })
+  await db.update({ [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null })
   return { ok: true }
 }
 
@@ -1748,6 +1754,9 @@ const LOG_TEXT = {
   dropIn: (b) => `Dropped in to server ${cleanText(b.serverId, 40)} ${b.visible === true ? 'as the Owner' : 'invisible'}`,
   hofSave: (b) => `Hall of Fame: ${b.id ? 'edited' : 'added'} ${cleanText(b.name, HOF_NAME_MAX) || '?'}${cleanText(b.title, 60) ? ` - "${cleanText(b.title, 60)}"` : ''}`,
   hofRemove: (b) => `Hall of Fame: removed a card${cleanText(b.name, HOF_NAME_MAX) ? ` (${cleanText(b.name, HOF_NAME_MAX)})` : ''}`,
+  roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
+  roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
+  roleSettings: (b) => `VIP by gems ${b.vipOn === false ? 'off' : `on at ${Math.floor(Number(b.vipGems)) || 0} gems`}`,
   helperRemove: (b) => `Helper account removed${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   serverCmd: (b) => powerLog(b),
   showSave: (b) => `Show saved: ${cleanText(b.show?.name, 30) || 'Show'}`,
@@ -1848,6 +1857,12 @@ const ACTION_FNS = {
   tuning: (db, body) => setTuning(db, body),
   worldDrop: (db, body) => worldDrop(db, body),
   helperRemove: (db, body) => removeHelper(db, body),
+  // Player roles and the Staff page (roles.js, 2026-12-20).
+  roles: (db) => rolesState(db),
+  roleSet: (db, body, fs) => setRoles(db, fs, body),
+  roleRemove: (db, body) => removeRoles(db, body),
+  roleSettings: (db, body) => setRoleSettings(db, body),
+  staffLog: async (db) => ({ log: await staffLogList(db) }),
   languages: () => languageReport(),
   liveMap: (db) => liveMap(db),
   dropIn: (db, body) => dropIn(db, body),

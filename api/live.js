@@ -31,6 +31,9 @@
 //                                  this Player ID (ownerPowers.js)
 //   { action: 'ownName', pid }  -> the player bought a new name, so a name
 //                                  the team gave them (unlocked) is done
+//   { action: 'staff', tok, do, ... } -> the Staff page (roles.js)
+//   { action: 'roleHide', tok, hidden } -> hide/show my own badges
+//   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
 // One function for both (Vercel's free plan caps how many there are).
 import { handle } from './_lib/handle.js'
 import { publicConfig, reportPlayer, seenWarning, redeemCode, publicHallOfFame, claimGiftFor, claimAchFor, ownName } from './_lib/admin.js'
@@ -42,6 +45,7 @@ import { weeklyReport } from './_lib/weekly.js'
 import { runPlanner } from './_lib/planner.js'
 import { runAutopilot } from './_lib/autopilot.js'
 import { copySaves, seenRewind } from './_lib/timeMachine.js'
+import { staffCall, hideRoles, claimVip } from './_lib/roles.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, dailySummary } from './_lib/inbox.js'
 
@@ -72,6 +76,10 @@ export default handle((db, body) => {
   // Game Replay in 3D: a one-time pass from the Console (replays.js).
   if (body.action === 'replay') return replayByTicket(db, body)
   if (body.action === 'ownName') return ownName(db, body)
+  // Player roles: the Staff page, hiding badges, VIP by gems (roles.js).
+  if (body.action === 'staff') return staffCall(db, firestore(), body)
+  if (body.action === 'roleHide') return hideRoles(db, firestore(), body)
+  if (body.action === 'vip') return claimVip(db, firestore(), body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
   // every 2 minutes). Trouble there never touches the player's answer.
   return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null)]).then(([config]) => config)

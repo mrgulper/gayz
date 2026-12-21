@@ -1865,6 +1865,8 @@ export class Game {
     if (newsPanel) newsPanel.style.display = 'none'
     const hofPanel = document.getElementById('hof-panel')
     if (hofPanel) hofPanel.style.display = 'none'
+    const staffPanel = document.getElementById('staff-panel')
+    if (staffPanel) staffPanel.style.display = 'none'
     const feedbackPanel = document.getElementById('feedback-panel')
     if (feedbackPanel) feedbackPanel.style.display = 'none'
     if (this.settingsPanel && this.settingsOpen) {

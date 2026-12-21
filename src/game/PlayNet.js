@@ -58,6 +58,7 @@ import { cleanPins } from './MapPins.js'
 import { cleanPing } from './Pings.js'
 import { explored, unpackKeys } from './ExploredMap.js'
 import { ownerTag, ownerCrown, startOwnerMode } from './OwnerDropIn.js'
+import { badgeSprite, showsOwner } from './Roles.js'
 import { OwnerPanel, applyOwnerDeliveries } from './OwnerPowers.js'
 import { carSnapshot, applyCar, endGod } from './GodHand.js'
 import { lawMult } from './ServerLaws.js'
@@ -771,6 +772,11 @@ export class PlayNet {
     const tag = p.own ? null : nameTag(shown, B, nst)
     if (p.own) group.add(ownerTag(shown, B), ownerCrown(B))
     else group.add(tag)
+    // Role badges (Roles.js, from the server) over the name; an Owner
+    // badge also wears the crown.
+    const badges = p.own ? null : badgeSprite(p.rl, p.rc, B)
+    if (badges) group.add(badges)
+    if (!p.own && showsOwner(p.rl)) group.add(ownerCrown(B))
     this.survival.bm.scene.add(group)
     const player = { pid, nick: p.nick, own: !!p.own, group, tag, nst, body: null, x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, walk: 0, seen: false, dead: false }
     this.players.set(pid, player)
