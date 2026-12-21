@@ -379,8 +379,10 @@ export function caveIn(fog) {
 
 // The Collector (first look, Mission 7): a giant zombie in a torn dark
 // suit with gold buttons, glowing gold eyes, a crown of melted coins. Just
-// a figure here (not the fight yet). Returns { g, arms }.
-export function buildCollector(fog) {
+// a figure here (not the fight yet). Returns { g, arms, eyes, crown }.
+// Mission 10 wears it on the boss zombie, and after the fight a Victor
+// one (`nameKey`) sits by Gaymi.
+export function buildCollector(fog, nameKey = 'gfCollector') {
   const B = fog.B
   const g = new THREE.Group()
   const lam = (color) => new THREE.MeshLambertMaterial({ color })
@@ -409,18 +411,21 @@ export function buildCollector(fog) {
     arms.push(arm)
   }
   box(1.6, 1.6, 1.6, skin, 0, 5, 0)
-  box(0.32, 0.2, 0.06, gold, -0.4, 5.15, 0.81)
-  box(0.32, 0.2, 0.06, gold, 0.4, 5.15, 0.81)
+  const eyes = glow(0xffd84a)
+  box(0.32, 0.2, 0.06, eyes, -0.4, 5.15, 0.81)
+  box(0.32, 0.2, 0.06, eyes, 0.4, 5.15, 0.81)
   box(0.7, 0.14, 0.06, lam(0x2d3a22), 0, 4.6, 0.81)
   // The crown: a gold band, points on top, melted drips down the sides.
-  box(1.7, 0.45, 1.7, gold, 0, 6, 0)
-  for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [0, 0.75], [0, -0.75]]) box(0.25, 0.35, 0.25, gold, x, 6.4, z)
-  for (const [x, z, h] of [[-0.5, 0.86, 0.5], [0.2, 0.86, 0.35], [0.86, 0.3, 0.45], [-0.86, -0.2, 0.3]]) box(0.14, h, 0.06, melt, x, 5.78 - h / 2, z)
-  const tag = nameTag(t('gfCollector'), B)
+  const crown = new THREE.Group()
+  g.add(crown)
+  box(1.7, 0.45, 1.7, gold, 0, 6, 0, crown)
+  for (const [x, z] of [[-0.7, -0.7], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [0, 0.75], [0, -0.75]]) box(0.25, 0.35, 0.25, gold, x, 6.4, z, crown)
+  for (const [x, z, h] of [[-0.5, 0.86, 0.5], [0.2, 0.86, 0.35], [0.86, 0.3, 0.45], [-0.86, -0.2, 0.3]]) box(0.14, h, 0.06, melt, x, 5.78 - h / 2, z, crown)
+  const tag = nameTag(t(nameKey), B)
   tag.position.y = 7.3 * B
   g.add(tag)
   fog._group.add(g)
-  return { g, arms }
+  return { g, arms, eyes, crown }
 }
 
 // A treasure pile (a mesh; walk into it and it bursts): stacked gold, a gem.
@@ -437,4 +442,154 @@ export function buildPile(fog, [x, z, f]) {
   g.name = 'gf-pile'
   fog._group.add(g)
   return { g, x, z, y: Y + f + 1 }
+}
+
+// ---- Goldmouth Tower on the cliff (Mission 9), batch 5 (2026-12-21) ----
+// Far east of the town (x 76-108). Three floors (Gaymi's pick): the street
+// level, +6 and +12; stairs along the walls go up through a gap in the
+// floor above. The fog machine is in the room at the top, with an old
+// photo on the wall and a melted coin on the floor. White stone inside
+// with lamps in the ceilings (black walls were too dark to see by).
+const TW = { x0: 90, x1: 102, z0: -6, z1: 6 }
+export const FLOOR_H = 6
+export const TOWER_START = { x: 80.5, z: 0.5, yaw: -Math.PI / 2 }
+export const TOWER_DOOR = [89.5, 0.5]
+// The top of each stair: on floor 2 and on floor 3.
+export const TOWER_UP = [[98.5, -4.5], [94.5, 4.5]]
+// In front of the machine, and in front of the photo (floor 3).
+export const MACHINE_SWITCH = [95.5, 0.5]
+export const PHOTO_SPOT = [92.5, -3.5]
+const MACHINE = { x0: 97, x1: 99, z0: -1, z1: 1 }
+
+export function buildTower(fog) {
+  const put = (x, y, z, type) => fog._put(x, y, z, type)
+  const hash = (x, z) => ((x * 73856093) ^ (z * 19349663)) >>> 0
+  // The cliff top: grass and rock, a low stone edge, a gravel path in.
+  for (let x = 76; x <= 108; x++) for (let z = -14; z <= 14; z++) {
+    const path = z >= -1 && z <= 1 && x < TW.x0
+    put(x, Y, z, path ? 'gravel' : hash(x, z) % 4 ? 'grass' : 'stone')
+    if (x === 76 || x === 108 || z === -14 || z === 14) put(x, Y + 1, z, 'cobblestone')
+  }
+  const top = Y + 3 * FLOOR_H
+  for (let x = TW.x0; x <= TW.x1; x++) for (let z = TW.z0; z <= TW.z1; z++) {
+    const wall = x === TW.x0 || x === TW.x1 || z === TW.z0 || z === TW.z1
+    if (wall) {
+      for (let y = Y + 1; y <= top + 1; y++) {
+        const door = x === TW.x0 && Math.abs(z) <= 1 && y <= Y + 3
+        if (door) continue
+        const level = (y - Y) % FLOOR_H
+        const corner = (x === TW.x0 || x === TW.x1) && (z === TW.z0 || z === TW.z1)
+        // Windows on the east, west and south sides (the photo's wall is north).
+        const win = !corner && z !== TW.z0 && (level === 2 || level === 3) && (x === TW.x0 || x === TW.x1 ? z % 3 === 0 : x % 3 === 0)
+        put(x, y, z, y === top + 1 && (x + z) % 2 ? 'gold' : level === 0 ? 'gold' : win ? 'glass' : 'quartz')
+      }
+      continue
+    }
+    // The floors (with a gap over each stair) and the roof.
+    put(x, Y, z, 'polishedblackstone')
+    const gap1 = x >= 92 && x <= 96 && z <= -4
+    const gap2 = x >= 96 && x <= 100 && z >= 4
+    // A lamp in each ceiling every few blocks (the floors are the ceilings).
+    const lamp = (x - TW.x0) % 4 === 2 && (z - TW.z0) % 4 === 2
+    if (!gap1) put(x, Y + FLOOR_H, z, lamp ? 'glowstone' : 'smoothstone')
+    if (!gap2) put(x, Y + 2 * FLOOR_H, z, lamp ? 'glowstone' : 'polishedblackstone')
+    put(x, top, z, lamp ? 'glowstone' : 'blackconcrete')
+  }
+  // A gold frame round the door.
+  for (let z = -1; z <= 1; z++) put(TW.x0, Y + 4, z, 'gold')
+  // Stair 1 (floor 1 up to 2) along the north wall, stair 2 (2 up to 3)
+  // along the south wall; solid underneath.
+  for (let i = 1; i <= FLOOR_H; i++) for (const z of [-5, -4]) for (let y = Y + 1; y <= Y + i; y++) put(91 + i, y, z, 'stonebricks')
+  for (let i = 1; i <= FLOOR_H; i++) for (const z of [4, 5]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + i; y++) put(101 - i, y, z, 'stonebricks')
+  // Goldmouth's things: desks on floor 1, the pay safe on floor 2.
+  for (const [x, z] of [[94, 2], [95, 2], [99, -2], [100, -2]]) put(x, Y + 1, z, 'darkoakplanks')
+  for (const [x, z] of [[101, -1], [101, 0], [101, 1]]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + 2; y++) put(x, y, z, 'iron')
+  // The fog machine: a metal block, gold pipes up into the roof.
+  const F3 = Y + 2 * FLOOR_H
+  for (let x = MACHINE.x0; x <= MACHINE.x1; x++) for (let z = MACHINE.z0; z <= MACHINE.z1; z++) for (let y = F3 + 1; y <= F3 + 3; y++) put(x, y, z, 'metal')
+  for (const z of [MACHINE.z0, MACHINE.z1]) for (let y = F3 + 4; y < top; y++) put(MACHINE.x1, y, z, 'gold')
+  return buildMachineParts(fog, F3)
+}
+
+// The machine's meshes: a glowing gold window that hums, an empty glass box
+// where the Heart Gem sat, the photo on the wall, the melted coin.
+function buildMachineParts(fog, F3) {
+  const B = fog.B
+  const g = fog._group
+  const box = (w, h, d, mat, x, y, z) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), mat)
+    m.position.set(x * B, y * B, z * B)
+    g.add(m)
+    return m
+  }
+  const flat = (color, extra = {}) => new THREE.MeshBasicMaterial({ color, ...extra })
+  const glow = box(0.1, 1.4, 2.2, flat(0xffd84a), MACHINE.x0 - 0.05, F3 + 2.5, 0.5)
+  box(0.9, 0.9, 0.9, flat(0xbfe8ff, { transparent: true, opacity: 0.35, depthWrite: false }), MACHINE.x0 + 1.5, F3 + 4.5, 0.5)
+  // The photo: a brown frame, a man in a dark suit with a gold tie.
+  const PZ = TW.z0 + 1.03
+  box(1.3, 1.5, 0.06, flat(0x5a3a1c), PHOTO_SPOT[0], F3 + 2.6, PZ)
+  box(1.1, 1.3, 0.07, flat(0xe8dcc0), PHOTO_SPOT[0], F3 + 2.6, PZ)
+  box(0.5, 0.55, 0.08, flat(0x2a2f45), PHOTO_SPOT[0], F3 + 2.25, PZ)
+  box(0.1, 0.35, 0.09, flat(0xffd84a), PHOTO_SPOT[0], F3 + 2.3, PZ)
+  box(0.34, 0.34, 0.08, flat(0xe0b48c), PHOTO_SPOT[0], F3 + 2.75, PZ)
+  box(0.36, 0.1, 0.09, flat(0x1a1a1a), PHOTO_SPOT[0], F3 + 2.95, PZ)
+  // The melted coin (the Collector was here).
+  const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * B, 0.38 * B, 0.05 * B, 14), flat(0xe8b923))
+  coin.position.set(96.4 * B, (F3 + 1.03) * B, 1.8 * B)
+  coin.scale.z = 0.7
+  g.add(coin)
+  return { glow }
+}
+
+// ---- The Hoard (Mission 10): the deepest cave, where the Collector waits ----
+// West of everything (round x -100). A short tunnel in from the east, then
+// one big round cave with gold all over the floor.
+export const DEN = [-100, 0]
+export const DEN_R = 15
+const DEN_H = 10
+export const DEN_START = { x: -81.5, z: 0.5, yaw: Math.PI / 2 }
+export const DEN_FRONT = [-92.5, 0.5]
+export const DEN_BOSS = [-109.5, 0.5]
+export const DEN_GAYMI = [-87.5, 3.5]
+export const DEN_ROOF = Y + DEN_H + 1
+
+export function buildHoard(fog) {
+  const put = (x, y, z, type) => fog._put(x, y, z, type)
+  const [cx, cz] = DEN
+  const rock = (x, y, z) => {
+    const n = ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) >>> 0
+    if (n % 9 === 0) return 'goldore'
+    return n % 3 ? 'deepslate' : 'blackstone'
+  }
+  const inCave = (x, z) => Math.hypot(x - cx, z - cz) <= DEN_R
+  const inTunnel = (x, z) => x >= cx + DEN_R - 1 && x <= -79 && Math.abs(z) <= 1
+  for (let x = cx - DEN_R - 2; x <= -77; x++) for (let z = cz - DEN_R - 2; z <= cz + DEN_R + 2; z++) {
+    const cave = inCave(x, z)
+    const tunnel = inTunnel(x, z)
+    if (cave || tunnel) {
+      const n = ((x * 31) ^ (z * 17)) >>> 0
+      put(x, Y, z, cave && n % 7 === 0 ? 'gold' : n % 3 ? 'gravel' : 'deepslate')
+      put(x, cave ? DEN_ROOF : Y + 5, z, cave && n % 23 === 0 ? 'glowstone' : rock(x, cave ? DEN_ROOF : Y + 5, z))
+      continue
+    }
+    // Rock round the open space (only next to it).
+    let near = false
+    let nearCave = false
+    for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+      if (inCave(x + dx, z + dz)) nearCave = near = true
+      else if (inTunnel(x + dx, z + dz)) near = true
+    }
+    if (!near) continue
+    for (let y = Y; y <= (nearCave ? DEN_ROOF : Y + 5); y++) put(x, y, z, rock(x, y, z))
+  }
+  // The tunnel's lamps and its back wall.
+  for (const x of [-82, -88]) put(x, Y + 5, 0, 'glowstone')
+  // The Collector's treasure mountain behind where he stands.
+  const [bx, bz] = DEN_BOSS
+  for (let r = 3; r >= 0; r--) {
+    const y = Y + 3 - r
+    for (let x = Math.floor(bx) - 5 - r; x <= Math.floor(bx) - 5 + r; x++) for (let z = Math.floor(bz) - r; z <= Math.floor(bz) + r; z++) put(x, y, z, (x + z + r) % 3 ? 'gold' : 'goldore')
+  }
+  // Goldmouth crates and gold lying about.
+  for (const [x, z, type] of [[-95, -9, 'crate'], [-96, -9, 'gold'], [-94, 9, 'crate'], [-103, 11, 'gold'], [-104, -11, 'crate'], [-90, -5, 'gold'], [-91, 6, 'crate']]) put(x, Y + 1, z, type)
 }

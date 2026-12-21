@@ -166,13 +166,20 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     go(4, -5.5)
     await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
     out.bankOpen = !s.bm.getBlockAt(4, 241, -8) && !s.bm.getBlockAt(3, 242, -8)
-    const coins = () => s.zloot.list.filter((d) => d.item.kind === 'coins').reduce((a, d) => a + d.item.n, 0)
-    const before = coins()
+    // Counted as they spill out (you'd pick some up straight away, and the
+    // ground only holds 40 piles at once).
+    let spilled = 0
+    const spawn = s.zloot.spawn.bind(s.zloot)
+    s.zloot.spawn = (item, ...at) => {
+      if (item.kind === 'coins') spilled += item.n
+      return spawn(item, ...at)
+    }
     for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
-    out.bankCoins = coins() - before >= 6 * 12
+    s.zloot.spawn = spawn
+    out.bankCoins = spilled >= 6 * 12
     await until(() => F.cur?.do === 'goto')
     go(4.5, -12.5)
     await until(() => document.getElementById('camp-screen'))
@@ -562,8 +569,9 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     out.sunrise = !F._night && !F._siege && /whole night/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    await until(() => s.dead && s._won, 15000)
-    out.endCard = /Mission 8 complete/.test(document.getElementById('build-play-over-title').textContent)
+    // Straight on to Mission 9 (all 10 are built now).
+    await until(() => F.mission === 8, 15000)
+    out.onToTower = F.mission === 8 && F.zone === 'tower'
     out.saved8 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 8
     s.stop()
     g._exitBuildMode?.()
@@ -593,6 +601,167 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 7
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ page }) => {
+  test.setTimeout(300000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 8 }))
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const talk = async () => {
+      for (let i = 0; i < 10 && document.getElementById('camp-screen'); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    document.getElementById('story-btn').click()
+    const rows = [...document.querySelectorAll('#story-list li button')]
+    out.allBuilt = !rows[8].disabled && rows[9].disabled && !/soon/i.test(rows[9].textContent)
+    rows[8].click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 8)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const bm = s.bm
+    // ---- Mission 9: Goldmouth Tower ----
+    out.inTower = F.zone === 'tower' && Math.hypot(s.bodyPos().x - 80.5, s.bodyPos().z - 0.5) < 2
+    out.towerBuilt = !bm.getBlockAt(90, 241, 0) && bm.getBlockAt(90, 241, 3) === 'quartz' && bm.getBlockAt(97, 246, -5) === 'stonebricks' && bm.getBlockAt(98, 253, 0) === 'metal'
+    out.noKeeper = !F.keeper
+    await until(() => document.getElementById('camp-screen'))
+    out.towerScene = /Goldmouth Tower/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    const killAll = async () => {
+      for (let i = 0; i < 60; i++) {
+        for (const z of s.zombies) z.health = 0
+        await wait(150)
+        if (F.cur?.do !== 'kill') return
+      }
+    }
+    go(89.5, 0.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    out.guards = s.zombies.every((z) => z.gfStory && z.y < 243)
+    await killAll()
+    // The stair's top: standing under it on floor 1 isn't enough.
+    go(98.5, -4.5)
+    await wait(400)
+    out.needsFloor = F.cur?.goal === 'gfGoalUp2'
+    go(98.5, -4.5, 247)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    out.floor2 = s.zombies.every((z) => z.y > 245)
+    const loot = () => s.zloot.list.filter((d) => d.item.kind === 'coins' || d.item.kind === 'gem').length
+    await killAll()
+    out.payBurst = loot() > 0 && F.cur?.goal === 'gfGoalUp3'
+    go(94.5, 4.5, 253)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    await killAll()
+    go(95.5, 0.5, 253)
+    await until(() => document.getElementById('camp-screen'))
+    out.machineOff = F._machine.on === false && /empty/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    go(92.5, -3.5, 253)
+    await until(() => document.getElementById('camp-screen'))
+    out.photo = /old photo/.test(document.getElementById('camp-screen').textContent)
+    // Click through to the twist.
+    let said = ''
+    for (let i = 0; i < 10 && document.getElementById('camp-screen'); i++) {
+      said += document.getElementById('camp-screen').textContent
+      document.querySelector('#camp-screen .camp-screen-btn')?.click()
+      await wait(50)
+    }
+    out.twist = /That's Victor/.test(said)
+    await until(() => F.mission === 9, 15000)
+    out.saved9 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 9
+    // ---- Mission 10: the Collector ----
+    out.inDen = F.zone === 'den' && !!F.keeper && Math.hypot(s.bodyPos().x + 81.5, s.bodyPos().z - 0.5) < 2
+    out.denBuilt = bm.getBlockAt(-115, 241, 0) === 'gold' || !!bm.getBlockAt(-100, 251, 0)
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    go(-92.5, 0.5)
+    await until(() => document.getElementById('camp-screen') && /MINE/.test(document.getElementById('camp-screen').textContent))
+    await talk()
+    await until(() => F._fight?.zb)
+    const fight = F._fight
+    const zb = fight.zb
+    out.boss = zb.gfBoss && zb.size === 3 && fight.part === 1 && /Collector/.test(document.getElementById('escort-bar')?.textContent || '') && /Part 1\/3/.test(document.body.textContent)
+    // Part 1: a coin bag lands where you stand.
+    // (Counted as it's sent: armor and such can soak up the hit itself.)
+    let hit = 0
+    const hurt = s._hurtPlayer.bind(s)
+    s._hurtPlayer = (n, ...more) => {
+      hit += n
+      return hurt(n, ...more)
+    }
+    fight._throwT = 99
+    fight._throw(zb, s.bodyPos())
+    await until(() => !fight._flying.length, 5000)
+    s._hurtPlayer = hurt
+    out.coinHurts = hit >= 10
+    // Part 2: his zombies come and the shield is up.
+    zb.health = zb.maxHealth * 0.6
+    await until(() => fight.part === 2 && fight.shield)
+    const hp2 = zb.health
+    s.damageZombie(zb, 50)
+    out.shield = zb.health === hp2 && /Shielded/.test(document.getElementById('escort-bar')?.textContent || '')
+    await until(() => s.zombies.some((z) => z.gfCalled), 20000)
+    for (let i = 0; i < 80 && fight.shield; i++) {
+      for (const z of s.zombies) if (z.gfCalled) z.health = 0
+      await wait(150)
+    }
+    out.shieldDown = !fight.shield
+    // Part 3: angry, rocks fall.
+    zb.health = zb.maxHealth * 0.3
+    await until(() => fight.part === 3)
+    out.angry = fight.part === 3 && fight.look.eyes.color.getHex() === 0xff3030
+    await until(() => fight._rocks.length > 0, 5000)
+    out.rocks = fight._rocks.length > 0
+    // Down: the big burst and the Heart Gem.
+    const l0 = loot()
+    zb.health = 0
+    await until(() => F.cur?.do === 'pickup', 15000)
+    out.bigBurst = loot() - l0 >= 20 && !document.getElementById('escort-bar')
+    const heart = F._battery.find((b) => b.m.name === 'gf-heart')
+    out.heart = !!heart && !!F._victor
+    go(heart.x, heart.z)
+    await until(() => document.getElementById('camp-screen'))
+    await talk()
+    await until(() => F.cur?.do === 'sunlight')
+    out.home = F.zone === 'town' && s.bodyPos().x > 22 && !F.keeper
+    await until(() => document.getElementById('camp-screen'), 15000)
+    out.sunny = bm.sky.goldFog < 0.1 && /sky/.test(document.getElementById('camp-screen').textContent)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.theEnd = /The End/.test(document.getElementById('build-play-over-title').textContent)
+    out.survivalBtn = document.getElementById('build-play-again-btn').textContent === 'Play Survival' && F.againMission() === null
+    out.saved10 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 10
+    // Play Survival: a plain game, no story.
+    document.getElementById('build-play-again-btn').click()
+    await until(() => s.active && !s.dead, 15000)
+    out.survival = s.active && !s.goldFog && s.cfg.mode !== 'goldFog' && !document.getElementById('escort-bar')
+    s.stop()
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
     delete document.pointerLockElement

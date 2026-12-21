@@ -42,7 +42,7 @@ export class PackLeaderWorld {
 
   _allowed() {
     const s = this.s
-    return !!s.bm.world?.active && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !!s.bm.world?.active && !s.td && !s.escape && !s.party && !s.moon?.on && !s.training && !s.goldFog
   }
 
   update(dt) {

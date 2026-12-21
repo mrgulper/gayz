@@ -86,6 +86,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (amount > 0) amount *= shrunkHurt(z)
   // One-Hit Zombies (ServerLaws.js).
   if (amount > 0 && lawOn(surv, 'hit')) amount = Math.max(amount, z.health)
+  // The Collector's gold shield, while his zombies are up (GoldFogBoss.js).
+  if (z.gfShield) amount = 0
   z.health -= amount
   z.flash = 0.12
   // Hit by something (not just sunburn) - a hiding lurker leaps out.
@@ -619,8 +621,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   if (godZombie(surv, zb, dt)) return
   // The owner is this one (BeMonster.js).
   if (monsterZombie(surv, zb, dt)) return
-  // The story's golden runner and treasure line go their own way (GoldFog.runStep).
-  if ((zb.gfRun || zb.gfLine) && surv.goldFog?.runStep(zb, dt)) return
+  // The story's golden runner, treasure line and the Collector go their own way (GoldFog.runStep).
+  if ((zb.gfRun || zb.gfLine || zb.gfBoss) && surv.goldFog?.runStep(zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.
