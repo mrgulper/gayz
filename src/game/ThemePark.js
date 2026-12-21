@@ -90,7 +90,7 @@ export class ThemePark {
 
   _allowed() {
     const s = this.s
-    return !!s.bm.world?.active && !(s.net && !s.net.isHost) && !s.td && !s.escape && !s.party && !s.moon?.on && !s.time?.away
+    return !!s.bm.world?.active && !(s.net && !s.net.isHost) && !s.td && !s.escape && !s.party && !s.moon?.on && !s.time?.away && !s.training && !s.goldFog
   }
 
   // This world's park spot: { x, z } (whole blocks), or null.
