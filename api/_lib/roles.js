@@ -275,7 +275,13 @@ export async function claimVip(db, fs, { tok, pid, nick } = {}, now = Date.now()
   const old = await db.get(`roles/${pid}`)
   if (old?.r?.vip) return { ok: true, already: true }
   if (keysOf(old?.uids).length && !old.uids[uid]) return { ok: false, why: 'other-account' }
-  if (!fs?.readSave) return { ok: false, why: 'no-save' }
+  if (!fs?.readSave || !fs?.accountsByPid) return { ok: false, why: 'no-save' }
+  // This account must really have that Player ID (its leaderboard record
+  // says so), or anyone could tie their account to someone else's role.
+  const accounts = await fs.accountsByPid(pid).catch(() => [])
+  if (!accounts.some((a) => a?.uid === uid)) return { ok: false, why: 'other-account' }
+  // A team role is only ever linked by the owner or the Staff page check.
+  if (old && staffRoleOf(keysOf(old.r))) return { ok: false, why: 'team' }
   const save = await fs.readSave(uid).catch(() => null)
   const gems = savedGems(save)
   if (gems < settings.vipGems) return { ok: false, why: 'not-yet', gems, need: settings.vipGems }
