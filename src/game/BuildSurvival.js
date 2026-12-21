@@ -2743,7 +2743,7 @@ export class BuildSurvival {
       } else if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling && !zb.mon) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.goldFog?.target(zb) || this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }

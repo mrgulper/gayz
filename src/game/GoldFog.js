@@ -19,9 +19,19 @@
 //   kill   - zombies come; wait till they're all down
 //   batteries - battery zombies (blue glow) drop batteries; pick up `n`
 //   lights - the camp's floodlights come on and the fog pulls back
+//   open   - the bank's front doors or its vault door open
+//   escort - walk Gaymi the vault keeper to camp; zombies go for Gaymi,
+//            and the mission fails if Gaymi's health runs out
+//   chase  - the golden zombie runs away over the rooftops; catch it
+//            (touch it or take it down) before CHASE_S runs out or it
+//            gets over the wall into the hills
+//   pickup - walk into what it dropped
 //   done   - mission complete: coins, saved, then the next mission
 //
 // Batch 1 (2026-12-21): Missions 1 (Wake-Up Call) and 2 (Light the Camp).
+// Batch 2 (2026-12-21): Missions 3 (The Bank Job) and 4 (Follow the Shine).
+// Gaymi picked: Gaymi has a health bar and can fail the mission; the chase
+// has a timer, then retry; some rooftops (stairs and plank bridges).
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -53,6 +63,24 @@ const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
 const SPAWN_GAP_S = 1.2
 const RADIO_S = 6
+// Mission 3 (guesses): extra coins each bank zombie spits out (the
+// "golden street"), Gaymi's health and walking speed, how far you can get
+// before Gaymi waits for you, and how close a zombie gets before it goes
+// for Gaymi instead of you.
+const BANK_COINS = 12
+const KEEPER_HP = 150
+const KEEPER_SPEED = 2.2
+const KEEPER_WAIT_R = 10
+const KEEPER_PULL_R = 6
+// Mission 4 (guesses): the chase's time, the golden zombie's health (times
+// a plain one's), how fast it runs (you walk 4, sprint 7), how close you
+// get before it runs, how close to grab it, the gems it drops.
+export const CHASE_S = 90
+const RUNNER_HP = 4
+const RUNNER_SPEED = 5.5
+const RUNNER_SCARE_R = 12
+const RUNNER_GRAB_R = 1.3
+const RUNNER_GEMS = 5
 
 // Where things are (blocks, at STORY_Y).
 const START = { x: -33.5, z: 0.5, yaw: -Math.PI / 2 }
@@ -63,9 +91,30 @@ const GATE = [21.5, 0.5]
 const SWITCH = [28, 5]
 const NANA = [30.5, -3.5]
 const TOWERS = [[23, -11], [33, -11], [23, 11], [33, 11]]
+// The bank: its front doors (x, z), the vault inside (walls x V.x0..V.x1,
+// z V.z0..V.z1, its door on the z1 side) and Gaymi's spot in it.
+const BANK_DOOR = [[3, -8], [4, -8]]
+const V = { x0: 1, x1: 7, z0: -18, z1: -14 }
+const VAULT_DOOR = [3, 4, 5]
+const KEEPER_VAULT = [4.5, -16.5]
+// Where Gaymi stands in the camp from Mission 4 on (next to Nana).
+const KEEPER_CAMP = [30.5, -1.5]
+// Gaymi's walk from the vault to the camp (x, z).
+const ESCORT_PATH = [[4.5, -16.5], [4.5, -11], [4, -6.5], [4.5, -4], [11, -4], [18, -4], [21, -0.5], [26.5, -0.5]]
+// Where the golden zombie runs (x, height above the street, z): up the
+// stairs by the last south house, west over the roofs and plank bridges,
+// down the stairs at the far end, along the back alley and up the hill to
+// the town wall. The last point is where it gets away.
+const RUN_PATH = [
+  [17.5, 1, 6.5], [18.9, 1, 8], [18.9, 2, 9.5], [18.9, 3, 10.5], [18.9, 4, 11.5], [18.9, 5, 12.5], [16.5, 6, 12.5],
+  [-23.5, 6, 12.5], [-25.5, 5, 12.5], [-25.5, 4, 13.5], [-25.5, 3, 14.5], [-25.5, 2, 15.5], [-25.5, 1, 16.6],
+  [-20, 1, 19.5], [-0.5, 1, 19.5], [-0.5, 2, 20.5], [-0.5, 3, 21.5], [-0.5, 4, 22.5], [-0.5, 5, 23.4],
+]
+// The point on RUN_PATH where it's up on the roofs (Nana says so).
+const RUN_ROOF = 6
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi' }
 
 // The missions playable so far (the rest say Coming Soon, GoldFogEntry.js).
 export const MISSIONS = [
@@ -91,6 +140,32 @@ export const MISSIONS = [
     { do: 'scene', lines: [['nana', 'gfM2b0'], ['nana', 'gfM2b1'], ['nana', 'gfM2b2']] },
     { do: 'done' },
   ],
+  // 3. The Bank Job
+  [
+    { do: 'scene', lines: [['nana', 'gfM3a0'], ['nana', 'gfM3a1'], ['you', 'gfM3a2']] },
+    { do: 'goto', at: [4, -5.5], r: 2.5, goal: 'gfGoalBank' },
+    { do: 'open', what: 'bank' },
+    { do: 'radio', key: 'gfR3Doors' },
+    { do: 'kill', at: [[1, -12], [7, -11], [4, -10], [0, -4], [8, -3], [-3, -1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
+    { do: 'goto', at: [4.5, -12.5], r: 2, goal: 'gfGoalVault' },
+    { do: 'open', what: 'vault' },
+    { do: 'scene', lines: [['gaymi', 'gfM3b0'], ['gaymi', 'gfM3b1'], ['you', 'gfM3b2']] },
+    // Zombies come as Gaymi reaches points on the way (ESCORT_PATH index);
+    // `hunt` ones go straight for Gaymi.
+    { do: 'escort', goal: 'gfGoalEscort', waves: { 3: [[-5, -3], [-9, 2, 1, true], [-4, 3]], 4: [[14, 2, 1, true], [16, -1], [12, 4, 1, true], [0, 3]], 5: [[17, 3, 1, true], [19, -3]] } },
+    { do: 'scene', lines: [['gaymi', 'gfM3c0'], ['gaymi', 'gfM3c1'], ['nana', 'gfM3c2']] },
+    { do: 'done' },
+  ],
+  // 4. Follow the Shine
+  [
+    { do: 'scene', lines: [['gaymi', 'gfM4a0'], ['gaymi', 'gfM4a1'], ['nana', 'gfM4a2']] },
+    { do: 'goto', at: [14.5, 3.5], r: 3, goal: 'gfGoalShine' },
+    // Plain zombies in the way: two up on the roofs, two in the back alley.
+    { do: 'chase', goal: 'gfGoalChase', block: [[3, 12, 6], [-8, 13, 6], [-14, 19], [-6, 20]] },
+    { do: 'pickup', goal: 'gfGoalMap' },
+    { do: 'scene', lines: [['you', 'gfM4b0'], ['nana', 'gfM4b1'], ['gaymi', 'gfM4b2']] },
+    { do: 'done' },
+  ],
 ]
 
 export class GoldFog {
@@ -112,6 +187,14 @@ export class GoldFog {
     this._spawnQ = []
     this._spawnT = 0
     this._firstKill = false
+    // Gaymi the vault keeper (Missions 3+), the escort, the golden runner.
+    this.keeper = null
+    this._esc = null
+    this._runner = null
+    this._run = null
+    this._gotMap = false
+    this._failKey = ''
+    this._bar = null
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -196,6 +279,25 @@ export class GoldFog {
     // Brightwell Bank (Mission 3 opens it): stone with gold trim, doors shut.
     this._house(-1, -19, 11, 12, 5, 'stonebricks', 'gold', true)
     for (const x of [3, 4, 5]) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, -8, 'iron')
+    // Inside: the vault at the back (iron, a gold door) and piles of gold.
+    for (let x = V.x0; x <= V.x1; x++) for (let z = V.z0; z <= V.z1; z++) {
+      const wall = x === V.x0 || x === V.x1 || z === V.z1
+      if (wall) for (let y = Y + 1; y <= Y + 3; y++) this._put(x, y, z, z === V.z1 && VAULT_DOOR.includes(x) && y <= Y + 2 ? 'gold' : 'iron')
+      this._put(x, Y + 4, z, 'iron')
+    }
+    for (const [x, z] of [[0, -13], [8, -13], [8, -9]]) this._put(x, Y + 1, z, 'gold')
+    // Mission 4's way over the roofs: stairs up by the last south house,
+    // plank bridges over the alleys, stairs down at the far end...
+    for (let z = 9; z <= 12; z++) for (const x of [18, 19]) for (let y = Y + 1; y <= Y + z - 8; y++) this._put(x, y, z, 'oakplanks')
+    for (const [x0, x1] of [[8, 10], [-3, -1], [-16, -13]]) for (let x = x0; x <= x1; x++) for (let z = 11; z <= 13; z++) this._put(x, Y + 5, z, 'spruceplanks')
+    for (let z = 12; z <= 15; z++) for (const x of [-26, -25]) for (let y = Y + 1; y <= Y + 16 - z; y++) this._put(x, y, z, 'oakplanks')
+    // ...and the hill up against the town wall, where it gets away (the
+    // wall is taller there so you can't follow it off the edge).
+    for (let x = -3; x <= 2; x++) for (let z = 20; z <= 23; z++) {
+      for (let y = Y + 1; y <= Y + z - 19; y++) this._put(x, y, z, y === Y + z - 19 ? 'grass' : 'dirt')
+    }
+    for (let x = -5; x <= 4; x++) for (let y = Y + WALL_H + 1; y <= Y + WALL_H + 4; y++) this._put(x, y, HZ, 'brick')
+    for (const [x, z] of [[-4, 21], [3, 22]]) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, z, 'leaves')
     // Two crashed cars to hide behind.
     for (const [cx, cz, c] of [[-9, -2, 'redwool'], [6, 1, 'bluewool']]) {
       for (let x = cx; x < cx + 4; x++) for (let z = cz; z < cz + 2; z++) {
@@ -284,6 +386,76 @@ export class GoldFog {
     }).catch(() => { /* no skin: the name tag still shows */ })
   }
 
+  // Gaymi the vault keeper: a navy vest, a flat cap, a gold key on the
+  // chest. A name tag, and red for a moment when bitten.
+  _buildKeeper([x, z]) {
+    const B = this.B
+    this._dropKeeper()
+    const g = new THREE.Group()
+    g.position.set(x * B, (STORY_Y + 1) * B, z * B)
+    g.add(nameTag(t('gfGaymi'), B))
+    this.s.bm.scene.add(g)
+    const k = { g, x, z, hp: KEEPER_HP, flash: 0, heading: Math.PI, mats: [] }
+    this.keeper = k
+    const box = (w, h, d, color, px, py, pz) => {
+      const mat = new THREE.MeshLambertMaterial({ color })
+      k.mats.push(mat)
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), mat)
+      m.position.set(px * B, py * B, pz * B)
+      g.add(m)
+    }
+    loadSkinTexture(NPC_SKINS.upgrader).then((skin) => {
+      if (this.keeper !== k) return
+      const body = buildTexturedCharacter(skin)
+      const sc = (MOB_HEIGHT * B) / 32
+      body.scale.setScalar(sc)
+      body.position.y = 2 * sc
+      body.traverse((o) => { if (o.isMesh && o.material?.emissive) k.mats.push(o.material) })
+      g.add(body)
+      box(0.56, 0.62, 0.32, 0x23305a, 0, 1.12, 0)
+      box(0.12, 0.16, 0.04, 0xffd84a, 0.1, 1.3, 0.17)
+      box(0.56, 0.1, 0.56, 0x23305a, 0, 2.0, 0.04)
+    }).catch(() => { /* no skin: the name tag still shows */ })
+    return k
+  }
+
+  _dropKeeper() {
+    const k = this.keeper
+    if (!k) return
+    this.keeper = null
+    k.g.removeFromParent()
+    k.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose?.() } })
+  }
+
+  // Gaymi's health at the top of the screen (the escort bar's look).
+  _renderBar() {
+    const k = this.keeper
+    if (!this._esc || !k) {
+      this._bar?.remove()
+      this._bar = null
+      return
+    }
+    if (!this._bar) {
+      const bar = document.createElement('div')
+      bar.id = 'escort-bar'
+      bar.innerHTML = '<span class="escort-name"></span><span class="escort-track"><span></span></span><span class="escort-left"></span>'
+      document.body.appendChild(bar)
+      this._bar = bar
+    }
+    this._bar.querySelector('.escort-name').textContent = t('gfGaymi')
+    this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, (k.hp / KEEPER_HP) * 100)}%`
+    this._bar.querySelector('.escort-left').textContent = t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
+  }
+
+  // Opens the bank's front doors or the vault's door.
+  _open(what) {
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    const cells = what === 'vault' ? VAULT_DOOR.map((x) => [x, V.z1]) : BANK_DOOR
+    for (const [x, z] of cells) for (let y = STORY_Y + 1; y <= STORY_Y + 2; y++) if (bm.getBlockAt(x, y, z)) bm.removeBlock(x, y, z)
+    bm._suppressUndoRecording = false
+  }
+
   protects(x, y, z) {
     return this._map.has(this.s.bm._key(x, y, z))
   }
@@ -308,11 +480,21 @@ export class GoldFog {
   _startMission() {
     this.step = -1
     this._got = 0
+    this._gotMap = false
+    this._run = null
+    this._runner = null
     // Mission 2 on: the lights are still off when it starts.
     this._setLights(this.mission > 1)
     hidePill('gfradio')
     this._radioLeft = 0
     this.s._message?.(t('gfMissionTitle', { n: this.mission + 1, name: t(`gfMission_${MISSION_IDS[this.mission]}`) }), 3)
+    // Gaymi: locked in the vault for Mission 3, at the camp after that.
+    this._esc = null
+    this._renderBar()
+    if (this.mission === 2) this._buildKeeper(KEEPER_VAULT)
+    else if (this.mission > 2) this._buildKeeper(KEEPER_CAMP)
+    else this._dropKeeper()
+    if (this.mission > 2) this._open('bank')
     this._next()
   }
 
@@ -342,6 +524,23 @@ export class GoldFog {
         // Plain zombies come mixed in with the battery ones.
         this._queue(st.plain.flatMap((p, i) => [{ p, battery: false }, ...(st.at[i] ? [{ p: st.at[i], battery: true }] : [])]))
         break
+      case 'open':
+        this._open(st.what)
+        try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+        this._next()
+        return
+      case 'escort':
+        this._list = []
+        this._esc = { i: 0, waiting: false, bitten: false }
+        this._renderBar()
+        break
+      case 'chase':
+        this._list = []
+        this._startChase(st)
+        break
+      case 'pickup':
+        if (this._battery[0]) this._beamAt([this._battery[0].x, this._battery[0].z])
+        break
       case 'lights':
         this._setLights(true)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
@@ -360,7 +559,7 @@ export class GoldFog {
       hidePill('gfgoal')
       return
     }
-    showPill('gfgoal', t(st.goal, { n: this._got, max: BATTERIES }))
+    showPill('gfgoal', t(st.goal, st.do === 'chase' ? { n: Math.ceil(this._run?.left ?? CHASE_S) } : { n: this._got, max: BATTERIES }))
   }
 
   _beamAt([x, z]) {
@@ -416,13 +615,15 @@ export class GoldFog {
     this._spawnT = 0
   }
 
-  _spawnOne({ p: [x, z], battery }) {
+  // p: [x, z, height above the street (1), goes for Gaymi].
+  _spawnOne({ p: [x, z, dy = 1, hunt = false], battery }) {
     const s = this.s
-    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + 1, z + 0.5, zombieHealth(1), false)
+    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1), false)
     if (!zb) return
     zb.extra = true
     zb.noSun = true
     zb.gfBattery = battery
+    zb.gfHunt = hunt
     if (battery) {
       // A battery glowing blue in its hands.
       const m = new THREE.Mesh(new THREE.BoxGeometry(0.35 * this.B, 0.5 * this.B, 0.25 * this.B), new THREE.MeshBasicMaterial({ color: 0x4ac8ff }))
@@ -448,6 +649,10 @@ export class GoldFog {
     }
     // A battery zombie drops its battery.
     if (z.gfBattery) this._dropBattery(at)
+    // Bank zombies spit out extra coins (the "golden street").
+    if (this.cur?.coins) s.zloot?.spawn({ kind: 'coins', n: this.cur.coins }, ...at)
+    // The golden runner caught: the torn map and a burst of gems.
+    if (z === this._runner) this._caught(at)
     // Running dry: a bullet box (story zombies are few).
     if (s.zloot?._lowAmmo?.()) s.zloot.spawn({ kind: 'ammo', n: ammoFor(s.weaponId, CHEST_LOOT.ammo) }, ...at)
   }
@@ -461,6 +666,179 @@ export class GoldFog {
     m.name = 'gf-battery'
     this._group.add(m)
     this._battery.push({ m, x, y: STORY_Y + 1.5, z, age: 0 })
+  }
+
+  // The torn map (Mission 4): old paper with a red Goldmouth stamp.
+  _dropMap([x, y, z]) {
+    const B = this.B
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.7 * B, 0.5 * B, 0.05 * B), new THREE.MeshBasicMaterial({ color: 0xe8d6a0, fog: false }))
+    const stamp = new THREE.Mesh(new THREE.BoxGeometry(0.2 * B, 0.2 * B, 0.07 * B), new THREE.MeshBasicMaterial({ color: 0xb02a2a, fog: false }))
+    stamp.position.set(0.17 * B, -0.08 * B, 0)
+    m.add(stamp)
+    m.name = 'gf-map'
+    this._group.add(m)
+    this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
+  }
+
+  // ---- Mission 3: walking Gaymi to camp ----
+
+  // Where a zombie heads (BuildSurvival's zombie loop): at Gaymi, if it's
+  // one sent for Gaymi or it's close to Gaymi.
+  target(zb) {
+    const k = this.keeper
+    if (!this._esc || !k || this.over) return null
+    if (!zb.gfHunt && Math.hypot(zb.x - k.x, zb.z - k.z) > KEEPER_PULL_R) return null
+    return { x: k.x, y: STORY_Y + 1, z: k.z, lure: true, reach: 1.1, hurt: (n) => this._keeperHurt(n) }
+  }
+
+  _keeperHurt(n) {
+    const k = this.keeper
+    if (!k || !this._esc || this.over) return
+    k.hp -= n
+    k.flash = 0.15
+    for (const m of k.mats) m.emissive?.setRGB(0.5, 0, 0)
+    if (!this._esc.bitten) {
+      this._esc.bitten = true
+      this._radio(t('gfR3Bite'))
+    }
+    this._renderBar()
+    if (k.hp <= 0) this._fail('gfFailKeeper')
+  }
+
+  _escortStep(dt, p) {
+    const k = this.keeper
+    const e = this._esc
+    if (!k || !e) return
+    if (k.flash > 0 && (k.flash -= dt) <= 0) for (const m of k.mats) m.emissive?.setRGB(0, 0, 0)
+    const waiting = this.s.dead || Math.hypot(p.x - k.x, p.z - k.z) > KEEPER_WAIT_R
+    if (waiting !== e.waiting) {
+      e.waiting = waiting
+      this._renderBar()
+    }
+    if (waiting) return
+    let move = KEEPER_SPEED * dt
+    while (move > 0 && e.i < ESCORT_PATH.length) {
+      const [tx, tz] = ESCORT_PATH[e.i]
+      const dx = tx - k.x
+      const dz = tz - k.z
+      const d = Math.hypot(dx, dz)
+      if (d > 0.01) k.heading = Math.atan2(dx, dz)
+      const step = Math.min(d, move)
+      k.x += (dx / (d || 1)) * step
+      k.z += (dz / (d || 1)) * step
+      move -= step
+      if (step >= d) {
+        // Reached a point: the zombies waiting for that bit come.
+        const wave = this.cur?.waves?.[e.i]
+        if (wave) this._spawnQ.push(...wave.map((q) => ({ p: [q[0], q[1], q[2] ?? 1, !!q[3]], battery: false })))
+        e.i++
+      }
+    }
+    k.g.position.set(k.x * this.B, (STORY_Y + 1) * this.B, k.z * this.B)
+    k.g.rotation.y = k.heading
+  }
+
+  // ---- Mission 4: the golden runner ----
+
+  _startChase(st) {
+    const s = this.s
+    const [x, dy, z] = RUN_PATH[0]
+    const zb = s._makeZombie(++s._zid, x, STORY_Y + dy, z, zombieHealth(1) * RUNNER_HP, false, null, { shine: 'gold' })
+    if (!zb) return
+    zb.extra = true
+    zb.noSun = true
+    zb.gfRun = true
+    // A shiny bundle held over its head.
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.45 * this.B, 0.3 * this.B, 0.3 * this.B), new THREE.MeshBasicMaterial({ color: 0xe8d6a0 }))
+    m.position.set(0, 2.25 * this.B, 0)
+    zb.group.add(m)
+    this._runner = zb
+    this._list.push(zb)
+    this._run = { i: 1, left: CHASE_S, shown: CHASE_S, roof: false }
+    this._queue(st.block.map((p) => ({ p, battery: false })))
+    try { audioEngine.playSpecial?.('goldZombie') } catch { /* no audio */ }
+  }
+
+  // Moves the runner (SurvivalZombies._updateZombie hands it over): away
+  // along RUN_PATH while you're close, catching its breath when you're not.
+  runStep(zb, dt) {
+    const r = this._run
+    if (!r || zb !== this._runner || this.over) return false
+    const s = this.s
+    const p = s.bodyPos()
+    const near = Math.hypot(p.x - zb.x, p.z - zb.z)
+    // Grabbed: close enough and about level with it.
+    if (!s.dead && near < RUNNER_GRAB_R && Math.abs(p.y - zb.y) < 1.6) {
+      zb.health = 0
+      return true
+    }
+    let move = !s.dead && near < RUNNER_SCARE_R ? RUNNER_SPEED * dt : 0
+    let vx = 0
+    let vz = 0
+    while (move > 0 && r.i < RUN_PATH.length) {
+      const [tx, ty, tz] = RUN_PATH[r.i]
+      const dx = tx - zb.x
+      const dy = STORY_Y + ty - zb.y
+      const dz = tz - zb.z
+      const d = Math.hypot(dx, dy, dz)
+      const step = Math.min(d, move)
+      zb.x += (dx / (d || 1)) * step
+      zb.y += (dy / (d || 1)) * step
+      zb.z += (dz / (d || 1)) * step
+      vx = dx
+      vz = dz
+      move -= step
+      if (step >= d) r.i++
+    }
+    const len = Math.hypot(vx, vz) || 1
+    zb.vx = move === 0 && vx + vz !== 0 ? (vx / len) * RUNNER_SPEED : 0
+    zb.vz = move === 0 && vx + vz !== 0 ? (vz / len) * RUNNER_SPEED : 0
+    if (zb.vx === 0 && zb.vz === 0) zb.group.rotation.y = Math.atan2(p.x - zb.x, p.z - zb.z)
+    s._drawZombie(zb, dt, Math.hypot(zb.vx, zb.vz))
+    if (!r.roof && r.i > RUN_ROOF) {
+      r.roof = true
+      this._radio(t('gfR4Roof'))
+    }
+    // Over the wall and into the hills.
+    if (r.i >= RUN_PATH.length) this._fail('gfFailRunner')
+    return true
+  }
+
+  _caught(at) {
+    const s = this.s
+    this._run = null
+    this._runner = null
+    s.zloot?.spawn({ kind: 'gem', n: RUNNER_GEMS }, ...at)
+    this._dropMap(at)
+    this._radio(t('gfR4Caught'))
+    try { audioEngine.playSpecial?.('diamondZombie') } catch { /* no audio */ }
+    // The zombies in the way wander off.
+    this._clearLeft()
+    this._next()
+  }
+
+  // Zombies of this step still about wander off into the fog.
+  _clearLeft() {
+    const s = this.s
+    for (const zb of this._list) {
+      if (this._gone(zb)) continue
+      s._removeZombie(zb)
+      s.zombies = s.zombies.filter((o) => o !== zb)
+    }
+    this._spawnQ = []
+  }
+
+  // The mission is lost (Gaymi down, the runner got away): the end card.
+  _fail(key) {
+    if (this.over) return
+    this._failKey = key
+    this.over = true
+    hidePill('gfgoal')
+    hidePill('gfradio')
+    this._esc = null
+    this._run = null
+    this._renderBar()
+    this.s._die(false)
   }
 
   _setLights(on) {
@@ -529,11 +907,12 @@ export class GoldFog {
       b.age += dt
       b.m.position.set(b.x * this.B, (b.y + Math.sin(b.age * 3) * 0.15) * this.B, b.z * this.B)
       b.m.rotation.y += dt * 2
-      if (!s.dead && Math.hypot(p.x - b.x, p.z - b.z) < PICK_R && Math.abs(p.y - STORY_Y - 1) < 2.5) {
+      if (!s.dead && Math.hypot(p.x - b.x, p.z - b.z) < PICK_R && Math.abs(p.y - (b.y - 0.5)) < 2.5) {
         this._battery = this._battery.filter((o) => o !== b)
         b.m.removeFromParent()
         b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
-        this._got++
+        if (b.map) this._gotMap = true
+        else this._got++
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._goal()
       }
@@ -552,19 +931,33 @@ export class GoldFog {
     }
     const st = this.cur
     if (!st || s.dead || screenOpen()) return
-    if (st.do === 'goto') {
+    if (st.do === 'escort') {
+      this._escortStep(dt, p)
+      if (this._esc && this._esc.i >= ESCORT_PATH.length) {
+        this._esc = null
+        this._renderBar()
+        this._clearLeft()
+        this._next()
+      }
+    } else if (st.do === 'chase' && this._run) {
+      const r = this._run
+      r.left -= dt
+      this._beamAt([this._runner.x, this._runner.z])
+      if (Math.ceil(r.left) !== r.shown) {
+        r.shown = Math.ceil(r.left)
+        this._goal()
+      }
+      if (r.left <= 0) this._fail('gfFailRunner')
+    } else if (st.do === 'pickup') {
+      if (this._gotMap) this._next()
+    } else if (st.do === 'goto') {
       if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) this._next()
     } else if (st.do === 'kill') {
       if (!this._spawnQ.length && this._list.every((zb) => this._gone(zb))) this._next()
     } else if (st.do === 'batteries') {
       if (this._got >= BATTERIES) {
         // Any left over wander off into the fog.
-        for (const zb of this._list) {
-          if (this._gone(zb)) continue
-          s._removeZombie(zb)
-          s.zombies = s.zombies.filter((o) => o !== zb)
-        }
-        this._spawnQ = []
+        this._clearLeft()
         this._next()
       }
     }
@@ -590,6 +983,7 @@ export class GoldFog {
   // The end card's words (SurvivalDeath._die).
   endText(won) {
     if (won) return { title: t('gfEndWinTitle', { n: this.mission + 1 }), text: t('gfEndWinText', { n: this.paid }) }
+    if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.mission + 1 }) }
     return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.mission + 1 }) }
   }
 
@@ -607,6 +1001,10 @@ export class GoldFog {
     document.body.classList.remove('goldfog-on')
     hidePill('gfgoal')
     hidePill('gfradio')
+    this._esc = null
+    this._run = null
+    this._renderBar()
+    this._dropKeeper()
     if (this._waitScene) {
       this._waitScene = false
       closeScreen(false)
