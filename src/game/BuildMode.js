@@ -87,6 +87,9 @@ const LIGHTS_OUT_FAR = 30
 // The Gold Fog story (GoldFog.js, BuildSky.goldFog): a gold haze this
 // close round you; BuildSky.goldFogFar is how far you see (blocks).
 const GOLD_FOG = new THREE.Color(0xc9a64a)
+// ...at night (BuildSky.goldFogDark 1): a dark gold-brown.
+const GOLD_FOG_DARK = new THREE.Color(0x2e2614)
+const _goldFogNow = new THREE.Color()
 const GOLD_FOG_NEAR = 3
 const CAVE_FOG_DEPTH = 6
 const CAVE_FOG_NEAR = 6
@@ -397,11 +400,12 @@ export class BuildMode {
     }
     const gf = this.sky?.goldFog || 0
     if (gf > 0) {
-      fog.color.lerp(GOLD_FOG, gf)
+      const gold = _goldFogNow.copy(GOLD_FOG).lerp(GOLD_FOG_DARK, this.sky.goldFogDark || 0)
+      fog.color.lerp(gold, gf)
       fog.near += (GOLD_FOG_NEAR * BLOCK_SIZE - fog.near) * gf
       fog.far += (Math.min(fog.far, (this.sky.goldFogFar || 30) * BLOCK_SIZE) - fog.far) * gf
-      if (this.scene.background?.isColor) this.scene.background.lerp(GOLD_FOG, gf)
-      this._chunks?.fx?.sky?.value.lerp(GOLD_FOG, gf)
+      if (this.scene.background?.isColor) this.scene.background.lerp(gold, gf)
+      this._chunks?.fx?.sky?.value.lerp(gold, gf)
     }
     // The renderer's exposure is shared with the homepage, so it goes back
     // the moment you're out of the dark (or the setting is off).

@@ -50,6 +50,8 @@ export function maybeInviteToTraining(game, hasSavedRun) {
     // Only on the homepage itself, with nothing open over it.
     const menu = document.getElementById('menu')
     if (!menu || getComputedStyle(menu).display === 'none' || document.body.classList.contains('build-mode-on')) return
+    // A game starting or running (the Story button clicked fast): not over it.
+    if (game.gameStarted || game._goldFogNext || game._trainingNext || game.buildMode?.survival?.active) return
     // A panel open (its address isn't "/"): ask on a later homepage visit.
     if (location.pathname !== '/' || document.querySelector('#reset-confirm-modal.open')) return
     openInvite(game)
