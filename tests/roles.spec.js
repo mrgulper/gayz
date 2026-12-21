@@ -130,13 +130,19 @@ test('roles: give, public badges, hiding, staff powers, reports, VIP by gems', a
   await expect(staffCall(db, Late, { tok: 'token-for-uOther', do: 'list', pid: 'LATE1' })).rejects.toMatchObject({ code: 'no-role' })
 
   // VIP by gems: the saved gems decide, not what the page says.
-  expect(await claimVip(db, F, { tok: 'token-for-uPoor', pid: 'POOR1' })).toMatchObject({ ok: false, why: 'not-yet' })
+  // Nobody ties their account to another Player ID's role (a staff role
+  // given before that player signed in).
+  await A.roleSet(db, { pid: 'WAIT1', roles: ['admin'] }, fs({}))
+  expect(await claimVip(db, fs({}, { uRich: 9999 }), { tok: 'token-for-uRich', pid: 'WAIT1' })).toMatchObject({ ok: false, why: 'other-account' })
+  expect(await claimVip(db, fs({ WAIT1: ['uRich'] }, { uRich: 9999 }), { tok: 'token-for-uRich', pid: 'WAIT1' })).toMatchObject({ ok: false, why: 'team' })
+  expect((await A.roles(db)).list.find((r) => r.pid === 'WAIT1').uids).toEqual([])
+  expect(await claimVip(db, fs({ POOR1: ['uPoor'] }, { uPoor: 10 }), { tok: 'token-for-uPoor', pid: 'POOR1' })).toMatchObject({ ok: false, why: 'not-yet' })
   await A.roleRemove(db, { pid: 'VIPP1' })
   expect(await claimVip(db, F, { tok: 'token-for-uVip', pid: 'VIPP1', nick: 'Rich' })).toMatchObject({ ok: true, vip: true })
   expect((await publicConfig(db, { pid: 'VIPP1' })).myRoles.roles).toEqual(['vip'])
   expect(await claimVip(db, F, { tok: 'token-for-uVip', pid: 'VIPP1' })).toMatchObject({ already: true })
   await A.roleSettings(db, { vipOn: false, vipGems: 100 })
-  expect(await claimVip(db, F, { tok: 'token-for-uPoor', pid: 'POOR1' })).toMatchObject({ why: 'off' })
+  expect(await claimVip(db, fs({ POOR1: ['uPoor'] }, { uPoor: 10 }), { tok: 'token-for-uPoor', pid: 'POOR1' })).toMatchObject({ why: 'off' })
   await expect(A.roleSettings(db, { vipGems: 0 })).rejects.toThrow()
 
   // Taking roles away unlinks the account.
@@ -175,7 +181,6 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
     await new Promise((res) => setTimeout(res, 200))
     document.getElementById('staff-tab-badges').click()
     const box2 = panel.querySelector('.panel-box').getBoundingClientRect()
-    const boxes = [...panel.querySelectorAll('[data-staff-show]')].map((b) => [b.dataset.staffShow, b.disabled])
     const vip = panel.querySelector('[data-staff-show="vip"]')
     vip.checked = false
     vip.dispatchEvent(new Event('change', { bubbles: true }))
