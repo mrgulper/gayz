@@ -140,6 +140,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     surv._wornByZombie(z)
     surv.onboard?.onKill()
     surv.training?.onKill()
+    surv.goldFog?.onKill(z)
     // Zombie Goo for crafting (PlayCrafting.js).
     if (Math.random() < GOO_CHANCE * tune('drops')) surv._drops?.spawnItem('zombieGoo', z.x, z.y + 1, z.z)
     // Spin ring games: every zombie drops a ring item (RingLoot.js).

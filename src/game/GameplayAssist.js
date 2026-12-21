@@ -14,8 +14,7 @@
 //   - Loot Glow / Beams: LootMarks.js, run from BuildSurvival.update.
 // Kept light (no game code): the homepage's Settings loads it.
 // Auto-Reload is in BuildSurvival.tryFire, Auto-Sort in PlayInventory,
-// Confirm Before Selling in InventoryUI, Spoiler-Free Story in
-// PlayCrafting.
+// Confirm Before Selling in InventoryUI.
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { sillyTip } from './SillyTips.js'

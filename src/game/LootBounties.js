@@ -102,7 +102,7 @@ export class LootBounties {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.net && !s.party && !s.raid && !s.training && !!s.bm.world?.active && WILD_MODES.includes(s.cfg?.mode) && !s.cfg.noZombies && !!(s.zloot || s.ringLoot)
+    return s.active && !s.net && !s.party && !s.raid && !s.training && !s.goldFog && !!s.bm.world?.active && WILD_MODES.includes(s.cfg?.mode) && !s.cfg.noZombies && !!(s.zloot || s.ringLoot)
   }
 
   get open() {

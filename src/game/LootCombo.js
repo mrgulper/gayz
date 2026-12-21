@@ -34,7 +34,7 @@ export class LootCombo {
 
   get allowed() {
     const s = this.s
-    if (!s.active || s.party || s.td || s.training || s.raid || s.cfg?.noZombies) return false
+    if (!s.active || s.party || s.td || s.training || s.goldFog || s.raid || s.cfg?.noZombies) return false
     return !!s.ringLoot || (!!s.zloot && (!s.net || !!s.net.isHost))
   }
 

@@ -46,7 +46,7 @@ export class CarAlarms {
 
   get active() {
     const s = this.s
-    return !s.party && !s.td && !s.training && !s.cfg?.noZombies && (!s.net || s.net.isHost)
+    return !s.party && !s.td && !s.training && !s.goldFog && !s.cfg?.noZombies && (!s.net || s.net.isHost)
   }
 
   // A cabin block: black glass on a concrete body, open sky right above.

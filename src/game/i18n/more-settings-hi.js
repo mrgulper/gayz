@@ -226,8 +226,6 @@ export default {
   afkPauseOpt_2: "2 मिनट बाद",
   afkPauseOpt_5: "5 मिनट बाद",
   afkPauseOpt_10: "10 मिनट बाद",
-  spoilerFreeStoryLabel: "स्पॉइलर-मुक्त कहानी",
-  spoilerFreeStoryInfoText: "स्टोरी कैंपेन को सरप्राइज़ रखता है: इलाज की रेसिपी उसके चैप्टर तक छिपी रहती है।",
   replayTutorialLabel: "ट्यूटोरियल फिर से",
   replayTutorialInfoText: "प्ले से आपका अगला अकेला गेम पहले गेम जैसा शुरू होगा: हथियार चुनने की स्क्रीन नहीं, आप कैंप के गेट पर शुरू करेंगे, एक ज़ॉम्बी पास आएगा और कंट्रोल्स का टिप दिखेगा। सारे हिंट भी वापस आ जाते हैं।",
   replayTutorialBtn: "फिर से",

@@ -103,7 +103,7 @@ export class LagWarning {
     // ...nor in a new player's calm first 5 minutes (4th check, 2026-12-16).
     if (bm.survival._calmStart?.()) return false
     // Nor over the Training Ground's tips (2026-11-27 playtest).
-    if (bm.survival.training) return false
+    if (bm.survival.training || bm.survival.goldFog) return false
     return true
   }
 

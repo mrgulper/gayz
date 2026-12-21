@@ -56,7 +56,7 @@ export class FlareGun {
   // Does this flare call crates and pull zombies? (Alone or the host.)
   get _host() {
     const s = this.s
-    return !s.td && !s.training && !s.cfg?.noZombies && (!s.net || s.net.isHost)
+    return !s.td && !s.training && !s.goldFog && !s.cfg?.noZombies && (!s.net || s.net.isHost)
   }
 
   // Fired from the camera. -> true if fired (one Flare Gun used).

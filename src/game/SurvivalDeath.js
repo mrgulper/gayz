@@ -213,6 +213,12 @@ export function _die(surv, won = false) {
   // Training: the coins its steps paid, plus what skipped ones still hold.
   const trainLeft = surv.training && won && surv.training.coinsLeft > 0 ? ` ${t('trainingCoinsLeft', { n: surv.training.coinsLeft })}` : ''
   set('build-play-over-text', t(extracted ? 'extractionWinText' : zoned ? 'zoneWinText' : td ? `${td}Text` : won ? 'buildPlayOverWinText' : 'buildPlayOverText', { waves: td === 'tdLost' ? Math.max(1, surv.wave) : waves, kills: surv.kills, n: surv.training?.coinsEarned || 0 }) + trainLeft)
+  // The Gold Fog story (GoldFog.js): the mission's own words.
+  const fogEnd = surv.goldFog?.endText(won)
+  if (fogEnd) {
+    set('build-play-over-title', fogEnd.title)
+    set('build-play-over-text', fogEnd.text)
+  }
   const raidEnd = surv.raid?.endText(won)
   if (raidEnd) {
     set('build-play-over-title', raidEnd.title)
@@ -227,7 +233,7 @@ export function _die(surv, won = false) {
   // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
   // ...nor in a camp raid (CampRaid.js).
   const kept = reward && surv.fromMenu && !surv.training && !surv.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
-  set('build-play-over-best', [kept, surv.training || surv.raid ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
   // Dying: the run goes on from a fresh spawn or you leave, so say that
   // A silly line about who got you (DeathJokes.js) - a zombie that bit
   // you in the last few seconds, or a "nobody did it" one.
@@ -246,7 +252,7 @@ export function _die(surv, won = false) {
   // What got you + how to beat it (DeathTips.js).
   set('build-play-over-tip', won || timeUp ? '' : deathTipText(surv._lastHurt))
   surv._lastHurt = null
-  set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
+  set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.goldFog ? surv.goldFog.againKey(won) : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
   set('build-play-back-btn', t(!surv.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
   surv.lives?.card()
   surv._showUnlock(surv.fromMenu && careerBefore ? careerBefore : null, career)

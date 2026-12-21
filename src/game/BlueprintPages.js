@@ -146,7 +146,7 @@ export class BlueprintPages {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.dead && !s.spectating
+    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.dead && !s.spectating
   }
 
   update(dt) {

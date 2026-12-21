@@ -1,0 +1,102 @@
+// The way into the Gold Fog story (GoldFog.js), 2026-12-21: the homepage's
+// Story button opens a small pop-up with the 10 missions. Done ones are
+// ticked and can be played again, the next one is open, the rest wait;
+// missions not built yet say Coming Soon. Kept apart from GoldFog.js so the
+// homepage never loads the 3D parts just to show a button.
+import { t } from './i18n.js'
+
+// All 10 missions of the story, in order (their names: gfMission_<id>).
+export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector']
+// How many are built so far (batch 1: 2).
+export const PLAYABLE = 2
+// How many missions are done (0-10), this device only.
+const KEY = 'gayz-goldfog'
+
+export function storyDone() {
+  try {
+    const n = Math.floor(Number(JSON.parse(localStorage.getItem(KEY) || '{}')?.done) || 0)
+    return Math.max(0, Math.min(MISSION_IDS.length, n))
+  } catch {
+    return 0
+  }
+}
+
+export function saveStoryDone(n) {
+  try {
+    localStorage.setItem(KEY, JSON.stringify({ done: Math.max(storyDone(), n) }))
+  } catch { /* storage blocked: progress not kept */ }
+}
+
+// Starts a Story game at mission i (BuildSurvival.start reads _goldFogNext).
+export function startStory(game, i) {
+  closeStoryPanel()
+  // The first-visit "New here?" popup (TrainingEntry.js) mustn't pop up over the story.
+  clearTimeout(game._trainingInviteTimer)
+  game._trainingInviteTimer = null
+  game._closeAllMenuPanels?.()
+  game._couchNext = false
+  game._trainingNext = false
+  game._goldFogNext = { mission: i }
+  Promise.resolve(game._enterBuildMode({ map: 'map3', play: true })).catch(() => { game._goldFogNext = null })
+}
+
+export function openStoryPanel(game) {
+  let modal = document.getElementById('story-modal')
+  if (!modal) {
+    modal = document.createElement('div')
+    modal.id = 'story-modal'
+    modal.setAttribute('role', 'dialog')
+    modal.setAttribute('aria-modal', 'true')
+    modal.setAttribute('aria-labelledby', 'story-title')
+    modal.innerHTML = `<div class="panel-box" id="story-box">
+        <h3 id="story-title"></h3>
+        <p id="story-text"></p>
+        <ol id="story-list"></ol>
+        <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
+      </div>`
+    document.getElementById('app')?.appendChild(modal) || document.body.appendChild(modal)
+    modal.querySelector('#story-close-btn').addEventListener('click', closeStoryPanel)
+    modal.addEventListener('click', (e) => { if (e.target === modal) closeStoryPanel() })
+    modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStoryPanel() })
+    modal.querySelector('#story-list').addEventListener('click', (e) => {
+      const btn = e.target.closest?.('button[data-mission]')
+      if (btn && !btn.disabled) startStory(game, Number(btn.dataset.mission))
+    })
+  }
+  modal.querySelector('#story-title').textContent = t('gfStoryTitle')
+  modal.querySelector('#story-text').textContent = t('gfStoryText')
+  modal.querySelector('#story-close-btn').textContent = t('gfClose')
+  const done = storyDone()
+  const list = modal.querySelector('#story-list')
+  list.replaceChildren()
+  MISSION_IDS.forEach((id, i) => {
+    const li = document.createElement('li')
+    li.className = 'story-mission'
+    const name = document.createElement('span')
+    name.className = 'story-mission-name'
+    name.textContent = t('gfMissionTitle', { n: i + 1, name: t(`gfMission_${id}`) })
+    const btn = document.createElement('button')
+    btn.type = 'button'
+    btn.className = 'settings-reset-btn story-mission-btn'
+    btn.dataset.mission = String(i)
+    const built = i < PLAYABLE
+    const open = built && i <= done
+    btn.disabled = !open
+    btn.textContent = !built ? t('gfSoon') : i < done ? t('gfReplay') : open ? t('gfPlay') : t('gfLocked')
+    li.classList.toggle('done', i < done)
+    li.classList.toggle('next', open && i === done)
+    li.append(name, btn)
+    list.append(li)
+  })
+  modal.classList.add('open')
+  ;(list.querySelector('li.next button') || modal.querySelector('#story-close-btn')).focus()
+}
+
+export function closeStoryPanel() {
+  document.getElementById('story-modal')?.classList.remove('open')
+}
+
+// The homepage's Story button (SettingsUI binds the homepage buttons).
+export function bindStoryButton(game) {
+  document.getElementById('story-btn')?.addEventListener('click', () => openStoryPanel(game))
+}

@@ -451,7 +451,7 @@ html.ui-theme-old #settings-info-text {
   margin: 18px auto 4px;
 }
 
-#reset-confirm-modal, #training-invite-modal, #away-modal {
+#reset-confirm-modal, #training-invite-modal, #away-modal, #story-modal {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -460,10 +460,10 @@ html.ui-theme-old #settings-info-text {
   justify-content: center;
   background: rgba(6, 8, 6, 0.75);
 }
-#reset-confirm-modal.open, #training-invite-modal.open, #away-modal.open {
+#reset-confirm-modal.open, #training-invite-modal.open, #away-modal.open, #story-modal.open {
   display: flex;
 }
-#reset-confirm-box, #training-invite-box, #away-box {
+#reset-confirm-box, #training-invite-box, #away-box, #story-box {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -473,23 +473,23 @@ html.ui-theme-old #settings-info-text {
   padding: 26px 22px 20px;
   text-align: center;
 }
-#reset-confirm-title, #training-invite-title, #away-title {
+#reset-confirm-title, #training-invite-title, #away-title, #story-title {
   margin: 0;
   font-size: 18px;
 }
-#reset-confirm-text, #training-invite-text {
+#reset-confirm-text, #training-invite-text, #story-text {
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
-#reset-confirm-actions, #training-invite-actions, #away-actions {
+#reset-confirm-actions, #training-invite-actions, #away-actions, #story-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   width: 100%;
 }
-#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn {
+#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn, #story-actions .settings-reset-btn {
   width: 130px;
   margin: 8px 0 0;
 }
@@ -497,6 +497,14 @@ html.ui-theme-old #settings-info-text {
   background: rgba(200, 60, 60, 0.22);
   border-color: rgba(200, 60, 60, 0.8);
 }
+/* The Story pop-up (GoldFogEntry.js): a wider box and the 10 missions. */
+#story-box { width: min(420px, 92vw); max-height: 86vh; overflow-y: auto; }
+#story-list { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
+.story-mission { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); text-align: left; font-size: 14px; }
+.story-mission.done .story-mission-name::after { content: ' \2713'; color: #4ad04a; }
+.story-mission.next { outline: 2px solid var(--menu-gold, #d9bc4a); }
+.story-mission .story-mission-btn { width: 116px; margin: 0; flex: none; white-space: nowrap; font-size: 13px; }
+.story-mission .story-mission-btn:disabled { opacity: 0.5; cursor: default; }
 /* While You Were Away (WhileAway.js): a list, the gift and OK in green. */
 #away-box {
   width: min(380px, 90vw);

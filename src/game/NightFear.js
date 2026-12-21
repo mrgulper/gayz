@@ -72,7 +72,7 @@ export class NightFear {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.cfg?.noZombies
+    return s.active && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.cfg?.noZombies
   }
 
   // How dark it is round me, 0-1.

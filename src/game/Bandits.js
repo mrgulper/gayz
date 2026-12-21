@@ -78,7 +78,7 @@ export class Bandits {
   // Can bandits come in this game at all?
   get allowed() {
     const s = this.s
-    return !!s.fromMenu && !s.party && !s.td && !s.escape && !s.training && !s.speedrun && !s.cfg?.noZombies && !s.moon?.on && (!s.net || s.net.isHost)
+    return !!s.fromMenu && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.speedrun && !s.cfg?.noZombies && !s.moon?.on && (!s.net || s.net.isHost)
   }
 
   get alive() {

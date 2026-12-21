@@ -30,6 +30,7 @@ const MODE_KEYS = {
   escapeRoom: 'topBarModeEscapeRoom',
   escapeRace: 'topBarModeEscapeRace',
   training: 'topBarModeTraining',
+  goldFog: 'gfStoryBtn',
   floorLava: 'topBarModeFloorLava',
   laserTag: 'topBarModeLaserTag',
   kartRace: 'topBarModeKartRace',

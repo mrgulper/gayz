@@ -56,7 +56,7 @@ export class LootKeys {
 
   get allowed() {
     const s = this.s
-    return s.active && !!s.zloot && !s.net && !s.party && !s.td && !s.escape && !s.training && !s.raid && !s.cfg?.noZombies
+    return s.active && !!s.zloot && !s.net && !s.party && !s.td && !s.escape && !s.training && !s.goldFog && !s.raid && !s.cfg?.noZombies
   }
 
   // A zombie I took down: maybe a key. roll: for tests. -> the drop or null.

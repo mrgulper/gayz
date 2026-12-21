@@ -152,8 +152,6 @@ export const ITEMS = {
   // Cooked on a Campfire (Hunger.js, 2026-11-06): heal and fill you more.
   cookedMeat: { key: 'invCookedMeat', heal: 40 },
   cookedFish: { key: 'invCookedFish', heal: 35 },
-  // The Story Campaign's last chapter (Campaign.js): handed to Dr. Goo.
-  theCure: { key: 'invTheCure', cure: true },
   // Wingsuit (Wingsuit.js): works from the bag, never used up.
   wingsuit: { key: 'invWingsuit', wing: true },
   // Potions (Potions.js): drunk for 30 seconds of an effect.
@@ -287,7 +285,6 @@ export const ICON_PIXELS = {
   brainSnack: ['................', '.....pppppp.....', '...ppfppfpppp...', '..pfpppfppfppp..', '..ppfpppfpppfp..', '..pppfpppfpppp..', '...pppppppppp...', '.....pppppp.....', '.......kk.......', '.......kk.......', '.......kk.......'],
   cookedMeat: ['................', '..........ww....', '.........wwww...', '........wwww....', '.....kkkkww.....', '....kmkkmk......', '...kkkmkkkkk....', '...kmkkkkmkk....', '...kkkkmkkkk....', '....kkkkkk......'],
   cookedFish: ['................', '................', '..........k.....', '.....kkkkkk...kk', '...kkokkkkokkkk.', '..kkwkkkokkkkk..', '..kkkokkkkkokk..', '...kkkkkokkkkkk.', '.....kkkkkk...kk', '..........k.....'],
-  theCure: ['.......##.......', '.......ww.......', '......#ww#......', '.....#llll#.....', '....#llllll#....', '....#lwlrll#....', '....#lrrrll#....', '....#llrlll#....', '.....#llll#.....', '......####......'],
   wingsuit: ['................', '.......dd.......', '......dddd......', 'r....dddddd....r', 'rr..dddddddd..rr', 'rrrrddddddddrrrr', '.rrrrddddddrrrr.', '..rrrddddddrrr..', '...rr.dddd.rr...', '......d..d......', '......d..d......', '.....dd..dd.....'],
   boombox: ['................', '....dddddddd....', '....d......d....', '.dddddddddddddd.', '.d############d.', '.d#iii#cc#iii#d.', '.d#i#i#cc#i#i#d.', '.d#iii####iii#d.', '.d############d.', '.dddddddddddddd.'],
   kite: ['.......r........', '......rry.......', '.....rrryy......', '....rrrryyy.....', '...rrrrryyyy....', '..yyyyyyrrrrr...', '...yyyyyrrrr....', '....yyyyrrr.....', '.....yyyrr......', '......yyr.......', '.......w........', '......b.w.......', '.........w......', '........b.w.....'],
@@ -667,9 +664,6 @@ export class PlayInventory {
       // Only a trip uses it (TimeMachine.go).
       s._message(t('timePassHint'), 3)
       return false
-    } else if (def?.cure) {
-      s._message(t('cureHint'), 3)
-      return false
     } else if (def?.wing) {
       s._message(t('wingHint', { n: WING_OPEN_H }), 3)
       return false
@@ -929,7 +923,6 @@ export class PlayInventory {
     if (item.bubble) return t('invTipBubbleGun', { s: BUBBLE_FLOAT_S })
     if (item.petTreat) return t('invTipBrainSnack')
     if (item.wing) return t('invTipWingsuit', { n: WING_OPEN_H })
-    if (item.cure) return t('invTipTheCure')
     if (item.timeMachine) return t('invTipTimeMachine')
     if (item.timePass) return t('invTipTimePass')
     if (item.fuel) return t('invTipHeliFuel', { s: HELI_FUEL_S })

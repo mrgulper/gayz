@@ -53,7 +53,7 @@ const LINE_KEY = { damage: 'rollDamage', rate: 'rollRate', reload: 'rollReload',
 
 // Can this game have rolled guns at all?
 export function rollsAllowed(s) {
-  return !!s?.active && !s.party && !s.ring && !s.td && !s.training
+  return !!s?.active && !s.party && !s.ring && !s.td && !s.training && !s.goldFog
 }
 
 const pct = (r) => Math.round((ROLLS[r.s]?.tiers[r.t - 1] || 0) * 100)

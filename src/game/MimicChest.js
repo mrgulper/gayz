@@ -47,7 +47,7 @@ export class MimicChest {
   // Can the chest at key be a Mimic right now?
   _allowed(key) {
     const s = this.s
-    if (s.net || s.cfg?.noZombies || s.party || s.td || s.raid || s.training || (s.wave || 0) < FROM_WAVE) return false
+    if (s.net || s.cfg?.noZombies || s.party || s.td || s.raid || s.training || s.goldFog || (s.wave || 0) < FROM_WAVE) return false
     if (s._placed?.has(key)) return false
     for (const m of [s.pirate, s.haunted, s.maze, s.graveyard, s.heist, s.greedy]) if (m?.chest === key) return false
     return !this.list.some((o) => o.key === key)

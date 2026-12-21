@@ -758,13 +758,9 @@ test('the Gameplay settings (ideas 51-62) work in a game', async ({ page }) => {
       if (el.type === 'checkbox') { el.checked = v; el.dispatchEvent(new Event('change')) } else { el.value = v; el.dispatchEvent(new Event('change')) }
     }
     out.rows = ['ms-auto-reload', 'ms-auto-sort-inventory', 'ms-confirm-sell', 'ms-confirm-buy-over', 'ms-loot-highlight', 'ms-game-tips',
-      'ms-pause-when-hidden', 'ms-afk-pause', 'ms-spoiler-free-story', 'ms-replay-tutorial', 'ms-reset-hints']
+      'ms-pause-when-hidden', 'ms-afk-pause', 'ms-replay-tutorial', 'ms-reset-hints']
       .filter((id) => document.getElementById(id)?.closest('#settings-page-gameplay')).length
     out.btnText = document.getElementById('ms-reset-hints').textContent
-    // Spoiler-Free: the toggle saves (PlayCrafting reads it in a game).
-    set('ms-spoiler-free-story', true)
-    out.spoilerSaved = window.__game.settings.spoilerFreeStory === true
-    set('ms-spoiler-free-story', false)
     // Replay Tutorial / Reset Hints buttons.
     localStorage.setItem('gayz-hint-counts', JSON.stringify({ kart: 3 }))
     document.getElementById('ms-replay-tutorial').click()
@@ -860,7 +856,7 @@ test('the Gameplay settings (ideas 51-62) work in a game', async ({ page }) => {
     return out
   })
   expect(r).toMatchObject({
-    rows: 11, btnText: 'Reset', spoilerSaved: true, replayFlag: '1', hintsCleared: null, notSaved: true,
+    rows: 10, btnText: 'Reset', replayFlag: '1', hintsCleared: null, notSaved: true,
     autoReloadOn: true, autoReloadOff: false, sorted: ['helmet', 'dirt', null],
     afterOneClick: 1000, sureShown: true, afterTwoClicks: 880, afterNever: 840,
     beamVisible: true, marksOff: 0, tipOff: '', pausedHidden: true, pauseNote: 'Paused while you were in another tab.',
