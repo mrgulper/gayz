@@ -180,7 +180,8 @@ export function startWhileAway(game) {
     const now = Date.now()
     if (!since || since > now || now - since < AWAY_MIN_MS || !allowed()) return
     setTimeout(() => {
-      if (onHomepage()) openAwayCard(game, since)
+      // Not over a game that's starting (it showed over the story, 2026-12-21).
+      if (onHomepage() && !game.gameStarted && !document.body.classList.contains('goldfog-on')) openAwayCard(game, since)
     }, SHOW_DELAY_MS)
   }
   const since = readSeen()

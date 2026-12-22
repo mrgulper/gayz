@@ -58,6 +58,9 @@
 // Collector), the last two. Gaymi picked: 3 floors; Gaymi only cheers in
 // the fight (can't get hurt); dodge falling rocks in part 3; the end card
 // offers Survival. A `goto` with `up` also needs you that high (a floor).
+// Scares, arrows and tips (2026-12-21): Gaymi asked for "very scary" (no
+// gore), arrows (on the ground and on the screen), tips when stuck, and
+// smoother scenes - GoldFogFear.js and GoldFogGuide.js. The fog is darker.
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -78,6 +81,8 @@ import {
   DEN_START, DEN_FRONT, DEN_GAYMI, buildHoard,
 } from './GoldFogPlaces.js'
 import { CollectorFight } from './GoldFogBoss.js'
+import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
+import { GoldFogFear } from './GoldFogFear.js'
 
 export { STORY_Y }
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
@@ -91,12 +96,14 @@ const FIRST_COINS = 25
 export const BATTERIES = 3
 const PICK_R = 1.6
 // How far you see in the fog, before and after the floodlights (blocks).
-const FOG_FAR = 26
+const FOG_FAR = 22
 const FOG_LIT = 60
 const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
 const SPAWN_GAP_S = 1.2
 const RADIO_S = 6
+// Story words type out this fast (letters a second).
+const TYPE_CPS = 55
 // Mission 3 (guesses): extra coins each bank zombie spits out (the
 // "golden street"), Gaymi's health and walking speed, how far you can get
 // before Gaymi waits for you, and how close a zombie gets before it goes
@@ -136,6 +143,9 @@ const CAPTAIN_COINS = 25
 const FOG_MINE = 16
 // How dark the fog is in the mine (night is 1).
 const MINE_DARK = 0.45
+// How dark the town's fog is (scarier; lit camp a little less).
+const TOWN_DARK = 0.22
+const CAMP_DARK = 0.1
 const DOME_GOLD = new THREE.Color(0xc9a64a)
 const DOME_DARK = new THREE.Color(0x2e2614)
 const LINE_N = 6
@@ -407,6 +417,8 @@ export class GoldFog {
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
+    this.guide = new GoldFogGuide(this)
+    this.fear = new GoldFogFear(this)
     this.placePlayer()
     document.body.classList.add('goldfog-on')
     this._startMission()
@@ -754,6 +766,8 @@ export class GoldFog {
     this.step = -1
     this._got = 0
     this._gotMap = false
+    this.guide.fadeIn()
+    this.fear.mission()
     this._run = null
     this._runner = null
     // Mission 2 on: the lights are still off when it starts.
@@ -919,7 +933,12 @@ export class GoldFog {
   }
 
   _next() {
+    // A goal done: a small "got it" sound (the goal pill pops for the next).
+    if (this.cur?.goal && !this.over) {
+      try { audioEngine.playSpecial?.('detectorFound') } catch { /* no audio */ }
+    }
     this.step++
+    this.guide.step()
     this._beam.visible = false
     this._lineWait = false
     const st = this.cur
@@ -1037,6 +1056,7 @@ export class GoldFog {
         this._fight = null
         this.zone = 'town'
         this.placePlayer()
+        this.guide.fadeIn()
         this._buildTess(TESS_CAMP)
         this._sunny = true
         this._sunLeft = SUN_S
@@ -1061,6 +1081,63 @@ export class GoldFog {
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0) : this._got
     const max = st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
+    this.guide.goal(st.goal)
+  }
+
+  // Where the arrows point now (blocks: x, feet height y, z), or null.
+  guideTarget(p) {
+    const st = this.cur
+    if (!st) return null
+    const at = ([x, z], up = 0) => ({ x, y: STORY_Y + Math.max(1, up), z })
+    // The nearest of a list of things with x, z (y: feet height).
+    const nearest = (list) => {
+      let best = null
+      let bd = Infinity
+      for (const o of list) {
+        const d = Math.hypot(o.x - p.x, o.z - p.z)
+        if (d < bd) {
+          bd = d
+          best = o
+        }
+      }
+      return best && { x: best.x, y: best.y ?? STORY_Y + 1, z: best.z }
+    }
+    const live = () => nearest(this._list.filter((zb) => !this._gone(zb)))
+    switch (st.do) {
+      case 'goto':
+      case 'sneak':
+      case 'escape':
+        return at(st.at, st.up)
+      case 'chase':
+        return this._runner && !this._gone(this._runner) ? { x: this._runner.x, y: this._runner.y ?? STORY_Y + 1, z: this._runner.z } : null
+      case 'pickup': {
+        const paper = this._battery.find((b) => b.map) || this._battery[0]
+        return paper ? { x: paper.x, y: paper.y - 0.5, z: paper.z } : null
+      }
+      case 'batteries':
+      case 'parts': {
+        // Something dropped first, then a zombie carrying one, then any.
+        if (this._battery.length) {
+          const b = nearest(this._battery)
+          return { ...b, y: b.y - 0.5 }
+        }
+        return nearest(this._list.filter((zb) => !this._gone(zb) && zb.gfItem)) || live()
+      }
+      case 'escort': {
+        // Stay with Gaymi; once close, point on to the camp.
+        const k = this.keeper
+        if (k && Math.hypot(k.x - p.x, k.z - p.z) > KEEPER_PULL_R) return { x: k.x, y: STORY_Y + 1, z: k.z }
+        return at(ESCORT_PATH[ESCORT_PATH.length - 1])
+      }
+      case 'boss':
+        return this._fight?.zb && !this._gone(this._fight.zb) ? { x: this._fight.zb.x, y: STORY_Y + 1, z: this._fight.zb.z } : live()
+      case 'kill':
+      case 'ride':
+      case 'siege':
+        return live()
+      default:
+        return null
+    }
   }
 
   // (up: on a floor that high, Goldmouth Tower.)
@@ -1083,14 +1160,34 @@ export class GoldFog {
         const p = document.createElement('p')
         p.className = 'story-line'
         const who = document.createElement('b')
+        // The words type out (smoother, 2026-12-21): the rest of the line
+        // is there but hidden, so the box never changes size.
         const line = document.createElement('span')
+        const said = document.createElement('span')
+        const rest = document.createElement('span')
+        rest.className = 'story-rest'
+        line.append(said, rest)
         p.append(who, line)
         const next = document.createElement('button')
         next.type = 'button'
         next.className = 'camp-screen-btn'
+        let typing = 0
         const show = () => {
           who.textContent = t(WHO[lines[i][0]])
-          line.textContent = t(lines[i][1])
+          const full = t(lines[i][1])
+          const t0 = performance.now()
+          cancelAnimationFrame(typing)
+          const tick = () => {
+            if (!p.isConnected) return
+            const k = Math.min(full.length, Math.floor(((performance.now() - t0) / 1000) * TYPE_CPS))
+            said.textContent = full.slice(0, k)
+            rest.textContent = full.slice(k)
+            if (k < full.length) typing = requestAnimationFrame(tick)
+          }
+          tick()
+          p.classList.remove('story-in')
+          void p.offsetWidth
+          p.classList.add('story-in')
           next.textContent = i < lines.length - 1 ? t('gfNext') : t('gfGo')
         }
         next.addEventListener('click', () => {
@@ -1101,7 +1198,14 @@ export class GoldFog {
         })
         body.append(p, next)
         show()
+        body.closest('#camp-screen')?.classList.add('gf-story')
         setTimeout(() => next.focus(), 0)
+      },
+      // Enter or Space: next line.
+      onKey: (e, down) => {
+        if (!down || e.repeat || (e.code !== 'Enter' && e.code !== 'Space' && e.code !== 'NumpadEnter')) return false
+        document.querySelector('#camp-screen.gf-story .camp-screen-btn')?.click()
+        return true
       },
       onClose: () => {
         if (!this._waitScene) return
@@ -1730,8 +1834,10 @@ export class GoldFog {
       sky.goldFogFar += (want - sky.goldFogFar) * Math.min(1, dt * 1.5)
       this._dome.scale.setScalar(sky.goldFogFar * 1.05 * this.B)
       // Darker at night (Mission 8) and down in the mine; sunrise lifts it.
-      const dark = this._night ? 1 : this.zone === 'mine' ? MINE_DARK : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : 0
-      sky.goldFogDark = (sky.goldFogDark || 0) + (dark - (sky.goldFogDark || 0)) * Math.min(1, dt * 0.8)
+      const dark = this._sunny ? 0 : this._night ? 1 : this.zone === 'mine' ? MINE_DARK : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : this.lit && inCamp ? CAMP_DARK : TOWN_DARK
+      // The fear's flicker goes on top, right away (GoldFogFear.js).
+      this._darkBase = (this._darkBase ?? 0) + (dark - (this._darkBase ?? 0)) * Math.min(1, dt * 0.8)
+      sky.goldFogDark = Math.min(1, this._darkBase + this.fear.dark)
       this._dome.material.color.copy(DOME_GOLD).lerp(DOME_DARK, sky.goldFogDark)
     }
     const cam = s.bm.camera.position
@@ -1760,8 +1866,12 @@ export class GoldFog {
         this._goal()
       }
     }
+    this.guide.update(dt, p)
+    this.fear.update(dt, p)
     if (this._doneLeft > 0) {
       this._doneLeft -= dt
+      // To black as the mission ends (from black as the next starts).
+      if (this.mission + 1 < PLAYABLE && this._doneLeft < FADE_OUT_S) this.guide.fadeOut(1 - this._doneLeft / FADE_OUT_S)
       if (this._doneLeft <= 0) this._afterDone()
       return
     }
@@ -1866,6 +1976,8 @@ export class GoldFog {
 
   dispose() {
     document.body.classList.remove('goldfog-on')
+    this.guide.dispose()
+    this.fear.dispose()
     hidePill('gfgoal')
     hidePill('gfradio')
     this._esc = null
