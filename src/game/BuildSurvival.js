@@ -158,7 +158,7 @@ import { LootMarks } from './LootMarks.js'
 import { JokeSigns } from './JokeSigns.js'
 import { Emotes } from './Emotes.js'
 import { ZOMBIE_TIERS, rollZombieTier, rollZombieName, zombieName, ZOMBIE_SHINES, shineCoins } from './ZombieNames.js'
-import { LEAF_DROP_CHANCE, PLAY_DEFAULTS, DEFENSE_WAVES, BOSS_HEALTH_MULT, BOSS_COINS, ASSIST_SHARE, ASSIST_MIN_HURT, RUSH_WAVE_BREAK, RUSH_SPAWN_GAP_MULT, REGEN_DELAY, REGEN_PER_SECOND, MOB_HEIGHT } from './PlayRules.js'
+import { HARD_ALIVE, HARD_COUNT, LEAF_DROP_CHANCE, PLAY_DEFAULTS, DEFENSE_WAVES, BOSS_HEALTH_MULT, BOSS_COINS, ASSIST_SHARE, ASSIST_MIN_HURT, RUSH_WAVE_BREAK, RUSH_SPAWN_GAP_MULT, REGEN_DELAY, REGEN_PER_SECOND, MOB_HEIGHT } from './PlayRules.js'
 import { MONSTER_KINDS } from './ZombieKinds.js'
 import { Infection } from './Infection.js'
 import { ZombieTricks } from './ZombieTricks.js'
@@ -334,7 +334,8 @@ export const BIG_HIT = 60
 export const KNOCK_BASE = 3
 export const KNOCK_MAX = 5
 export const SPAWN_MAX_STEPS = 70
-export const MAX_ALIVE = 28
+// (28 until 2026-12-22's harder waves - 36 is a guess for slow computers.)
+export const MAX_ALIVE = 36
 export const SPAWNER_RANGE = 48
 // Zombies further than this from every player vanish (no kill).
 const DESPAWN_DIST = 96
@@ -1795,6 +1796,12 @@ export class BuildSurvival {
   // minute - the Diner opening, "a zombie wore a locked hat" and bleeding
   // - so the shooting and the loot come first.
   // id: one of EASE - still held back a while after the calm start too.
+  // Harder Survival (HARD_* in PlayRules.js): x mult, or 1 in a new
+  // player's calm start, Tower Defense, party modes and Escape Rooms.
+  _hardMult(mult) {
+    return this.td || this.party || this.escape || this._calmStart() ? 1 : mult
+  }
+
   _calmStart(id) {
     return this._easeIn() < (EASE[id] || 0)
   }
@@ -2685,7 +2692,7 @@ export class BuildSurvival {
     // A new player's calm start: a few at a time (CALM_ALIVE), every wave
     // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
     // After it, one more at a time - not in Zombie Rush or Tower Defense.
-    const full = aliveCap(this.wave) * Math.max(1, this.cfg.zombieCountMult) * blood
+    const full = Math.min(MAX_ALIVE, aliveCap(this.wave) * this._hardMult(HARD_ALIVE)) * Math.max(1, this.cfg.zombieCountMult) * blood
     const cap = this._mix ? Math.max(PLAN_ALIVE, full) : this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
@@ -2771,7 +2778,7 @@ export class BuildSurvival {
     // Quit Funnel: a new player reached wave 3.
     if (n >= 3 && this.fromMenu) this.bm.game?._playStats?.funnelStep?.('wave3')
     // x the Console's Horde Night switch (LiveConfig.js).
-    this._toSpawn = Math.max(1, Math.round(waveSize(this.wave) * this.cfg.zombieCountMult * (this.bloodMoon?.mult ?? 1) * hordeMult()))
+    this._toSpawn = Math.max(1, Math.round(waveSize(this.wave) * this.cfg.zombieCountMult * (this.bloodMoon?.mult ?? 1) * hordeMult() * this._hardMult(HARD_COUNT)))
     this._bossPending = this.cfg.bossEvery && this.wave % this.cfg.bossEvery === 0 ? 1 : 0
     // The owner wrote this wave (WavePlans.js).
     planWave(this, this.net || this.lobby)

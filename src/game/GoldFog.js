@@ -79,6 +79,7 @@ import { showPill, hidePill } from './PlayPills.js'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { nameTag, NPC_SKINS } from './BuildCamp.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { inView } from './SurvivalZombies.js'
 import { MISSION_IDS, PLAYABLE, storyDone, saveStoryDone } from './GoldFogEntry.js'
 import {
   STORY_Y, TRAIN_START, ENGINE_DOOR, TESS_TRAIN, HARBOR_START, TESS_HARBOR, PIER_END, DECK_Y, ROOMS, TESS_TUNNEL, TUNNEL_TRAIN,
@@ -110,6 +111,14 @@ const FOG_LIT = 60
 const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
 const SPAWN_GAP_S = 1.2
+// Harder story (2026-12-22, Gaymi: "the stories its way too simple",
+// picked "a lot harder"): every plain zombie brings a second one, and
+// all of them have STORY_HP x health and STORY_SPEED x speed (guesses).
+const STORY_HP = 1.4
+const STORY_SPEED = 1.1
+// ...and they don't pop up in front of you: a zombie waits in the queue
+// while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
+const HIDE_WAIT_S = 4
 const RADIO_S = 6
 // Story words type out this fast (letters a second).
 const TYPE_CPS = 55
@@ -401,6 +410,10 @@ export const MISSIONS = [
 ]
 
 export class GoldFog {
+  // Tests of other things turn the harder story off (buddies + waiting
+  // out of sight), so their timings stay as they were. Never in play.
+  static testEasy = false
+
   constructor(survival, mission = 0) {
     this.s = survival
     this.mission = Math.max(0, Math.min(PLAYABLE - 1, mission | 0))
@@ -1287,15 +1300,30 @@ export class GoldFog {
   // line: one of Mission 7's treasure line (GoldFog.runStep walks it).
   // guard: a Goldmouth guard (a yellow hard hat), Mission 9.
   // called: one the Collector called (his shield stays up), Mission 10.
+  // Would I see this queued zombie appear? (Not the treasure line: it's
+  // there from the start, asleep, for you to sneak past.)
+  _seen(spec) {
+    if (spec.line) return false
+    const [x, z, dy = 1] = spec.p
+    return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4)
+  }
+
   _spawnOne(spec) {
     const { p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false } = spec
     const s = this.s
     const B = this.B
-    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * (captain ? CAPTAIN_HP : 1), false)
+    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * STORY_HP * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return
+    zb.paceMult = (zb.paceMult || 1) * STORY_SPEED
     // Couch Co-op: tougher, and every other plain one brings a twin.
     const twin = coop.afterSpawn(this, zb, spec)
     if (twin) this._spawnQ.unshift(twin)
+    // Harder story: every plain one brings a buddy, a step to the side
+    // (not item carriers, the captain, the treasure line, guards, ones the
+    // Collector called, or twins themselves).
+    else if (!GoldFog.testEasy && !spec.twin && !spec.buddy && !item && !captain && !line && !guard && !called) {
+      this._spawnQ.unshift({ ...spec, p: [x + (this._zid % 2 ? 1 : -1), z - 1, dy, hunt], buddy: true })
+    }
     zb.extra = true
     zb.noSun = true
     zb.gfItem = item
@@ -2002,8 +2030,13 @@ export class GoldFog {
     if (this._spawnQ.length) {
       this._spawnT -= dt
       if (this._spawnT <= 0) {
-        this._spawnOne(this._spawnQ.shift())
-        this._spawnT = SPAWN_GAP_S
+        // The first one I can't see; else wait (but not for ever).
+        const i = GoldFog.testEasy ? 0 : this._spawnQ.findIndex((q) => !this._seen(q))
+        if (i >= 0 || (this._hideT || 0) >= HIDE_WAIT_S) {
+          this._spawnOne(this._spawnQ.splice(Math.max(0, i), 1)[0])
+          this._spawnT = SPAWN_GAP_S
+          this._hideT = 0
+        } else this._hideT = (this._hideT || 0) + dt
       }
     }
     if (this._piles.length) this._pileStep()
