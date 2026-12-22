@@ -3901,3 +3901,68 @@ test('Bubble Gun: a bubble catches the zombie ahead, it floats up and away, pops
   })
   expect(r, JSON.stringify(r)).toEqual({ blown: true, kept: true, soap: true, caught: true, rose: true, drifted: true, popped: true, hurt: true, share: true, bossShort: true, empty: true, refill: true, recipe: true, cleared: true })
 })
+
+// Harder Survival (2026-12-22): after the calm start, twice the zombies a
+// wave, tougher and faster; and they appear out of sight, not in front.
+test('harder waves: more and faster zombies, spawning out of sight', async ({ page }) => {
+  test.setTimeout(120000)
+  await gotoAndWaitForGame(page)
+  await page.evaluate(async () => { await window.__game._enterBuildMode({ map: 'map3', play: true }) })
+  const r = await page.evaluate(async () => {
+    const s = window.__game.buildMode.survival
+    if (document.getElementById('play-weapon-pick')?.style.display !== 'none') s._pickWeapon('rifle')
+    const out = {}
+    const calm = s._calmStart.bind(s)
+    // A new player's calm start keeps the old numbers.
+    s._calmStart = () => true
+    out.calmEasy = s._hardMult(2) === 1
+    s._startWave(3)
+    const easy = s._toSpawn
+    s._calmStart = () => false
+    out.hard = s._hardMult(2) === 2
+    s._startWave(3)
+    out.doubled = Math.abs(s._toSpawn - easy * 2) <= 1
+    // Spots out of sight: look one way, then the other.
+    const cam = s.bm.camera
+    const B = s.B
+    const look = (dx, dz) => {
+      const p = s.bodyPos()
+      cam.position.set(p.x * B, (p.y + 1.6) * B, p.z * B)
+      cam.lookAt((p.x + dx) * B, (p.y + 1.6) * B, (p.z + dz) * B)
+      cam.updateMatrixWorld()
+    }
+    const seen = (c) => {
+      const d = new window.__game.buildMode.camera.position.constructor()
+      cam.getWorldDirection(d)
+      const vx = c[0] + 0.5 - cam.position.x / B
+      const vy = c[1] + 1 - cam.position.y / B
+      const vz = c[2] + 0.5 - cam.position.z / B
+      const n = Math.hypot(vx, vy, vz)
+      return n <= 80 && (d.x * vx + d.y * vy + d.z * vz) / n > Math.cos((65 * Math.PI) / 180)
+    }
+    for (let i = 0; i < 200 && !s._flow?.size; i++) {
+      s.update(1 / 30)
+      await new Promise((res) => setTimeout(res, 20))
+    }
+    let checked = 0
+    out.outOfSight = true
+    for (const [dx, dz] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+      look(dx, dz)
+      const spots = s._spawnSpots()
+      if (!spots.length || spots.every(seen)) continue
+      checked++
+      if (spots.some(seen)) out.outOfSight = false
+    }
+    out.checked = checked > 0
+    // A new zombie is a bit faster.
+    s.wave = 3
+    s._toSpawn = 5
+    const before = s.zombies.length
+    for (let i = 0; i < 20 && s.zombies.length === before; i++) s._spawnZombie()
+    const zb = s.zombies[s.zombies.length - 1]
+    out.faster = s.zombies.length > before && Math.abs((zb.paceMult || 1) / (1 + (s.pace?.level || 0) * 0.5) - 1.1) < 0.01
+    s._calmStart = calm
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

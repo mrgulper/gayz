@@ -20,7 +20,7 @@ import { myKillEffect, playKillEffect } from './KillEffects.js'
 import { tune } from './LiveConfig.js'
 import { buildTexturedCharacter } from './MenuAvatar3D.js'
 import { GOO_CHANCE } from './PlayCrafting.js'
-import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, CALM_SPAWN_MAX, CALM_SPAWN_MIN, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST } from './PlayRules.js'
+import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, CALM_SPAWN_MAX, CALM_SPAWN_MIN, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST, HARD_HP, HARD_SPEED, VIEW_HALF_DEG, VIEW_FAR } from './PlayRules.js'
 import { shrunkBite, shrunkHurt } from './ShrinkRay.js'
 import { SKELETON_KINDS, makeSkeleton, skeletonsReady } from './SkeletonModels.js'
 import { PIECE_CHANCE } from './TreasureMaps.js'
@@ -214,6 +214,29 @@ export function _burst(surv, z) {
   }
 }
 
+// Could I see a zombie appear here (block x, y, z)? Inside the camera's
+// view cone (VIEW_HALF_DEG either side), within `far` blocks. Walls
+// aren't checked - a cone is cheap and good enough (2026-12-22).
+const _look = new THREE.Vector3()
+export function inView(surv, x, y, z, far = VIEW_FAR) {
+  const cam = surv.bm?.camera
+  if (!cam?.position) return false
+  const B = surv.B
+  const dx = x - cam.position.x / B
+  const dy = y + 1 - cam.position.y / B
+  const dz = z - cam.position.z / B
+  const d = Math.hypot(dx, dy, dz)
+  if (d > far) return false
+  if (d < 0.5) return true
+  cam.getWorldDirection(_look)
+  return (_look.x * dx + _look.y * dy + _look.z * dz) / d > Math.cos((VIEW_HALF_DEG * Math.PI) / 180)
+}
+// Only the spots out of sight - or all of them when every one is in view.
+function unseen(surv, list) {
+  const out = list.filter((c) => !inView(surv, c[0] + 0.5, c[1], c[2] + 0.5))
+  return out.length ? out : list
+}
+
 export function _spawnSpots(surv) {
   // Tower Defense: out of the portal at the start of the path.
   if (surv.td) return surv.td.spawnSpots()
@@ -264,11 +287,11 @@ export function _spawnSpots(surv) {
   }
   // Split up: the path map reaches the Moon / an era too - home spots only.
   const atHome = (list) => (split ? list.filter((c) => surv._placeOf({ x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 }) === 'home') : list)
-  if (calm?.length) return calm
+  if (calm?.length) return unseen(surv, calm)
   const goodHome = atHome(good)
-  if (goodHome.length) return goodHome
+  if (goodHome.length) return unseen(surv, goodHome)
   const farHome = atHome(far)
-  if (farHome.length) return farHome
+  if (farHome.length) return unseen(surv, farHome)
   // A small space: the furthest reachable spot.
   return best ? atHome([best]) : []
 }
@@ -335,6 +358,12 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   surv.wild?.toughen(zb)
   surv.learn?.dress(zb)
   surv.pace?.apply(zb)
+  // Harder Survival (HARD_HP / HARD_SPEED): not in the calm start.
+  if (!gentle && surv._hardMult?.(2) === 2) {
+    zb.health *= HARD_HP
+    zb.maxHealth *= HARD_HP
+    zb.paceMult = (zb.paceMult || 1) * HARD_SPEED
+  }
   if (cave) {
     zb.cave = true
     zb.damageMult *= CAVE_DAMAGE_MULT

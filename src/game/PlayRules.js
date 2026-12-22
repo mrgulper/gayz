@@ -126,6 +126,19 @@ export const SPAWN_MIN_DIST = 30
 // 2026-12-18). Still never under 20, the owner's rule above.
 export const CALM_SPAWN_MIN = 22
 export const CALM_SPAWN_MAX = 34
+// Harder Survival (2026-12-22, Gaymi: "add more zombies make it harder",
+// picked "a lot harder"): after a new player's calm start, each wave has
+// HARD_COUNT x the zombies, HARD_ALIVE x as many out at once, and every
+// one has HARD_HP x health and HARD_SPEED x speed. All guesses.
+export const HARD_COUNT = 2
+export const HARD_ALIVE = 1.5
+export const HARD_HP = 1.25
+export const HARD_SPEED = 1.1
+// Zombies appear out of sight (same day, "they just spawn in front of
+// you"): not inside VIEW_HALF_DEG of where the camera looks, within
+// VIEW_FAR blocks - unless there's nowhere else.
+export const VIEW_HALF_DEG = 65
+export const VIEW_FAR = 80
 export const SKELETON_CHANCE = 0.3
 // The pixel-art monster zombies (ZombieKinds.js: hunched, blob, beast,
 // crawler, brute, bloater, skinny - not the spider since 2026-10-26) join from this wave on, each

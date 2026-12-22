@@ -31,6 +31,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await until(() => g.buildMode?.survival?.goldFog)
     const s = g.buildMode.survival
     const F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     out.mode = s.cfg.mode === 'goldFog' && s.cfg.noZombies === true && s._noAnimals === true
     Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
     const tm = g.buildMode.tryMode
@@ -158,6 +159,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     // ---- Mission 3 ----
     let s = await start(2)
     let F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     out.keeperInVault = Math.hypot(F.keeper.x - 4.5, F.keeper.z + 16.5) < 0.1
     out.bankShut = !!s.bm.getBlockAt(4, 241, -8)
     await until(() => document.getElementById('camp-screen'))
@@ -353,6 +355,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     // ---- Mission 5 ----
     let s = await start(4)
     let F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     out.sixOpen = document.querySelectorAll('#story-list li button')[6]?.disabled !== false
     out.tessInCamp = !!F.tess && Math.hypot(F.tess.x - 30.5, F.tess.z - 0.5) < 0.1
     out.tunnelTrain = s.bm.getBlockAt(-32, 241, 0) === 'blackconcrete'
@@ -505,6 +508,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     // ---- Mission 7 ----
     let s = await start(6)
     let F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     const bm = s.bm
     out.inMine = F.zone === 'mine' && Math.hypot(s.bodyPos().x - 0.5, s.bodyPos().z + 71.5) < 2
     out.mineBuilt = bm.getBlockAt(0, 240, -80) === 'darkoakplanks' && bm.getBlockAt(13, 240, -128) === 'gold' && !!bm.getBlockAt(3, 241, -80)
@@ -648,6 +652,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     await until(() => g.buildMode?.survival?.goldFog?.mission === 8)
     const s = g.buildMode.survival
     const F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     const bm = s.bm
     // ---- Mission 9: Goldmouth Tower ----
     out.inTower = F.zone === 'tower' && Math.hypot(s.bodyPos().x - 80.5, s.bodyPos().z - 0.5) < 2
@@ -809,6 +814,7 @@ test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
     await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
     const s = g.buildMode.survival
     const F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     const c = s.couch
     out.buddy = !!c && !c.equal && document.body.classList.contains('couch-split')
     // Player 2 joins: any button.
@@ -885,6 +891,7 @@ test('Story: team jobs need both players', async ({ page }) => {
     await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
     const s = g.buildMode.survival
     const F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     const c = s.couch
     buttons[0].pressed = true
     buttons[0].value = 1
@@ -983,6 +990,7 @@ test('Story: team jobs in Missions 6-10', async ({ page }) => {
     await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
     const s = g.buildMode.survival
     const F = s.goldFog
+    F.constructor.testEasy = true // (the harder story has its own test)
     const c = s.couch
     buttons[0].pressed = true
     buttons[0].value = 1
@@ -1066,6 +1074,81 @@ test('Story: team jobs in Missions 6-10', async ({ page }) => {
     delete document.pointerLockElement
     localStorage.removeItem('gayz-goldfog')
     localStorage.removeItem('gayz-goldfog-coop')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Harder story (2026-12-22): every plain zombie brings a buddy, all are
+// tougher and faster, and one waits to appear while its spot is in view.
+test('Story: harder zombies, and none popping up in front of you', async ({ page }) => {
+  test.setTimeout(120000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.removeItem('gayz-goldfog')
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list li button').click()
+    await until(() => g.buildMode?.survival?.goldFog)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    F.constructor.testEasy = false
+    // A plain one brings a buddy; the buddy and item carriers don't.
+    F._spawnQ = []
+    F._spawnOne({ p: [10, -2], item: null })
+    const zb = F._list[F._list.length - 1]
+    out.buddy = F._spawnQ.length === 1 && F._spawnQ[0].buddy === true
+    out.tougher = Math.abs(zb.maxHealth - 140) < 0.01 && Math.abs(zb.paceMult - 1.1) < 0.01
+    F._spawnOne(F._spawnQ.shift())
+    out.noChain = F._spawnQ.length === 0
+    F._spawnOne({ p: [12, 2], item: 'battery' })
+    out.carrierAlone = F._spawnQ.length === 0
+    // In view or not.
+    const cam = s.bm.camera
+    const B = s.B
+    const p = s.bodyPos()
+    const look = (x, z) => {
+      cam.position.set(p.x * B, (p.y + 1.6) * B, p.z * B)
+      cam.lookAt(x * B, (p.y + 1.6) * B, z * B)
+      cam.updateMatrixWorld()
+    }
+    const spot = [Math.round(p.x) + 8, Math.round(p.z)]
+    look(spot[0] + 0.5, spot[1] + 0.5)
+    out.seen = F._seen({ p: spot }) === true
+    look(p.x - 8, p.z)
+    out.unseen = F._seen({ p: spot }) === false
+    // Looking at it: it waits (up to 4 s), then comes anyway.
+    look(spot[0] + 0.5, spot[1] + 0.5)
+    const n = F._list.length
+    F._spawnQ = [{ p: spot, item: null }]
+    F._spawnT = 0
+    F._hideT = 0
+    for (let i = 0; i < 4; i++) { look(spot[0] + 0.5, spot[1] + 0.5); F.update(0.25) }
+    out.waits = F._list.length === n && F._spawnQ.length === 1
+    for (let i = 0; i < 16; i++) { look(spot[0] + 0.5, spot[1] + 0.5); F.update(0.25) }
+    out.comesAnyway = F._list.length === n + 1
+    // Looking away: straight in.
+    F._spawnQ = [{ p: spot, item: null, buddy: true }]
+    F._spawnT = 0
+    look(p.x - 8, p.z)
+    F.update(0.05)
+    out.awayNow = F._list.length === n + 2
+    F.constructor.testEasy = true
+    s.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    localStorage.removeItem('gayz-goldfog')
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
