@@ -112,10 +112,14 @@ const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
 const SPAWN_GAP_S = 1.2
 // Harder story (2026-12-22, Gaymi: "the stories its way too simple",
-// picked "a lot harder"): every plain zombie brings a second one, and
-// all of them have STORY_HP x health and STORY_SPEED x speed (guesses).
-const STORY_HP = 1.4
-const STORY_SPEED = 1.1
+// picked "a lot harder"): every STORY_BUDDY_EVERY-th plain zombie brings
+// a second one, and all of them have STORY_HP x health, STORY_SPEED x
+// speed and STORY_DAMAGE x bite (guesses). Retuned same day (Gaymi played
+// it: "too easy" and "laggy"): fewer buddies (less lag), each one tougher.
+const STORY_HP = 1.8
+const STORY_SPEED = 1.2
+const STORY_DAMAGE = 1.35
+const STORY_BUDDY_EVERY = 2
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
 const HIDE_WAIT_S = 4
@@ -1315,13 +1319,14 @@ export class GoldFog {
     const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * STORY_HP * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return
     zb.paceMult = (zb.paceMult || 1) * STORY_SPEED
+    zb.damageMult = (zb.damageMult || 1) * STORY_DAMAGE
     // Couch Co-op: tougher, and every other plain one brings a twin.
     const twin = coop.afterSpawn(this, zb, spec)
     if (twin) this._spawnQ.unshift(twin)
-    // Harder story: every plain one brings a buddy, a step to the side
-    // (not item carriers, the captain, the treasure line, guards, ones the
-    // Collector called, or twins themselves).
-    else if (!GoldFog.testEasy && !spec.twin && !spec.buddy && !item && !captain && !line && !guard && !called) {
+    // Harder story: every STORY_BUDDY_EVERY-th plain one brings a buddy, a
+    // step to the side (not item carriers, the captain, the treasure line,
+    // guards, ones the Collector called, or twins themselves).
+    else if (!GoldFog.testEasy && !spec.twin && !spec.buddy && !item && !captain && !line && !guard && !called && (this._plainN = (this._plainN || 0) + 1) % STORY_BUDDY_EVERY === 0) {
       this._spawnQ.unshift({ ...spec, p: [x + (this._zid % 2 ? 1 : -1), z - 1, dy, hunt], buddy: true })
     }
     zb.extra = true
