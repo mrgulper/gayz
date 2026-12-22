@@ -770,3 +770,84 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Co-op batch 1 (2026-12-21, GoldFogCoop.js): the pop-up's Two players
+// switch starts a story mission in Couch Co-op (Buddy); Player 2 joins with
+// a (fake) controller, comes along when Player 1 is moved, picks Player 1
+// back up, and two players make the mission push back.
+test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
+  test.setTimeout(240000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 2 }))
+    localStorage.removeItem('gayz-goldfog-coop')
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    const pad = { index: 0, connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons, mapping: 'standard' }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true })
+    // The switch: off at first, on after a click (and kept).
+    document.getElementById('story-btn').click()
+    const sw = document.getElementById('story-coop-btn')
+    out.switchOff = sw.getAttribute('aria-pressed') === 'false' && sw.textContent.length > 0 && document.getElementById('story-coop-hint').textContent.length > 0
+    sw.click()
+    out.switchOn = sw.getAttribute('aria-pressed') === 'true' && localStorage.getItem('gayz-goldfog-coop') === '1'
+    document.querySelectorAll('#story-list li button')[2].click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const c = s.couch
+    out.buddy = !!c && !c.equal && document.body.classList.contains('couch-split')
+    // Player 2 joins: any button.
+    buttons[0].pressed = true
+    buttons[0].value = 1
+    await until(() => c.joined, 10000)
+    buttons[0].pressed = false
+    buttons[0].value = 0
+    out.joined = c.joined
+    // Gaymi lasts longer with two of you.
+    const k = F.keeper
+    const hp0 = k.hp
+    const esc = F._esc
+    F._esc = esc || { waiting: true, i: 0, bitten: true }
+    F._keeperHurt(30)
+    out.guard = Math.abs(hp0 - k.hp - 20) < 0.01
+    k.hp = hp0
+    F._esc = esc
+    // Every other plain zombie brings a twin.
+    const q0 = F._spawnQ.length
+    F._spawnOne({ p: [0, 0], item: null })
+    F._spawnOne({ p: [2, 0], item: null })
+    out.twin = F._spawnQ.length === q0 + 1 && F._spawnQ[0].twin === true
+    // Player 1 moved far: Player 2 comes along.
+    c.p2.x += 40
+    F.placePlayer()
+    const p1 = s.bodyPos()
+    out.cameAlong = Math.hypot(c.p2.x - p1.x, c.p2.z - p1.z) < 3
+    // Out of health: knocked down (not the end), Player 2 picks you up.
+    s.health = 1
+    s._hurtPlayer(50)
+    out.knocked = c.p1Down && !s.dead
+    await until(() => !c.p1Down, 15000)
+    out.revived = !c.p1Down && s.health > 0 && !s.dead
+    s.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    localStorage.removeItem('gayz-goldfog-coop')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

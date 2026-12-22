@@ -158,7 +158,8 @@ export class GoldFogGuide {
     }
     // ---- The screen arrow ----
     const cam = s.bm.camera
-    const w = window.innerWidth
+    // (Couch Co-op: Player 1's view is the left half of the screen.)
+    const w = document.body.classList.contains('couch-split') ? window.innerWidth / 2 : window.innerWidth
     const h = window.innerHeight
     const v = this._v.set(tg.x * B, (tg.y + 1.6) * B, tg.z * B)
     cam.getWorldDirection(this._dir)
