@@ -506,3 +506,5 @@ html.ui-theme-biome :is(#world-history .wh-tool, #where-am-i-card) {
   text-shadow: none;
 }
 html.ui-theme-biome :is(#world-history .wt-ask, #world-history .wh-tool.won .wt-sub, #where-am-i-card b) { color: var(--biome-accent); }
+/* The Gold Fog's tip pill and screen arrow's distance in the biome's colours. */
+html.ui-theme-biome #pill-gftip, html.ui-theme-biome #gf-guide .gf-guide-dist { color: var(--biome-ink); background: var(--biome-surface); border: 1px solid var(--biome-edge); }

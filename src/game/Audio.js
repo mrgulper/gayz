@@ -92,6 +92,14 @@ const SPECIAL_SOUNDS = {
   windUp: { noise: [0.06, 2400, 5200, 0.12], notes: [[1400, 0, 0.03, 'square', 0.05], [1500, 0.07, 0.03, 'square', 0.05], [1600, 0.14, 0.03, 'square', 0.05], [1700, 0.21, 0.03, 'square', 0.05]] },
   windUpClack: { notes: [[1900, 0, 0.025, 'square', 0.035, 1200], [700, 0.01, 0.04, 'triangle', 0.04, 500]] },
   whoosh: { noise: [0.45, 300, 3200, 0.3], notes: [[220, 0, 0.4, 'sine', 0.1, 880]] },
+  // The Gold Fog's scares (GoldFogFear.js, 2026-12-21): a heartbeat (two
+  // deep thumps), a whisper (soft hiss), a breath behind you, a creak, and
+  // the jump-scare scream (clashing high notes over a low growl).
+  heartbeat: { notes: [[62, 0, 0.14, 'sine', 0.4, 40], [56, 0.2, 0.17, 'sine', 0.32, 36]] },
+  whisper: { noise: [1.4, 1500, 3400, 0.09], notes: [[330, 0, 1.2, 'sine', 0.015, 300]] },
+  breath: { noise: [1, 520, 240, 0.2] },
+  creak: { notes: [[170, 0, 0.7, 'sawtooth', 0.035, 118], [186, 0.12, 0.55, 'sawtooth', 0.025, 140]] },
+  stinger: { noise: [0.7, 3600, 500, 0.32], notes: [[740, 0, 0.8, 'sawtooth', 0.1, 690], [784, 0, 0.8, 'sawtooth', 0.1, 740], [831, 0, 0.8, 'sawtooth', 0.09, 790], [92, 0, 1, 'square', 0.12, 55]] },
   // A garden gnome giggling (GardenGnomes.js): three quick high 'hee's.
   gnomeGiggle: { notes: [[1180, 0, 0.09, 'triangle', 0.08, 1480], [1240, 0.12, 0.09, 'triangle', 0.07, 1560], [1320, 0.24, 0.12, 'triangle', 0.06, 1700]] },
   // The Conga Line's drum (CongaLine.js): a low conga tap on 1-3, a higher

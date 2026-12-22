@@ -2941,3 +2941,57 @@ html.ui-theme-clean #where-am-i-card b { color: inherit; }
 #camp-screen .orrery-scale { margin: 0; opacity: 0.6; font-size: 11px; text-align: center; }
 #camp-screen .orrery-row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
 #camp-screen .orrery-row .camp-screen-btn { min-width: 130px; min-height: 44px; font-variant-numeric: tabular-nums; }
+
+/* The Gold Fog's scares, arrows and tips (GoldFogFear.js, GoldFogGuide.js,
+   2026-12-21). All pointer-events off; nothing here moves other HUD. */
+#gf-fear {
+  position: fixed; inset: 0; z-index: 4; pointer-events: none;
+  --fear: 0.45;
+  background: radial-gradient(ellipse at center, transparent 32%, rgba(5, 3, 0, var(--fear)) 88%);
+  transition: background 0.4s;
+}
+#gf-fear::after { content: ''; position: absolute; inset: 0; opacity: 0; background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px); }
+#gf-fear.beat { animation: gf-beat 0.35s ease-out; }
+#gf-fear.glitch::after { animation: gf-static 0.6s steps(6); }
+#gf-fear.scare { animation: gf-scare 0.9s ease-out; }
+#gf-fear.scare::after { animation: gf-static 0.9s steps(9); }
+@keyframes gf-beat { 0% { filter: brightness(1.6); } 100% { filter: none; } }
+@keyframes gf-static { 0%, 100% { opacity: 0; transform: none; } 20% { opacity: 1; transform: translateY(2px); } 60% { opacity: 0.6; transform: translateY(-3px); } }
+@keyframes gf-scare { 0% { background: rgba(255, 245, 220, 0.85); } 12% { background: rgba(0, 0, 0, 0.9); } 100% { background: radial-gradient(ellipse at center, transparent 32%, rgba(5, 3, 0, 0.9) 88%); } }
+#gf-whisper {
+  position: fixed; z-index: 5; pointer-events: none; opacity: 0;
+  font: italic 600 18px/1.2 Georgia, serif; color: rgba(255, 226, 150, 0.85); letter-spacing: 2px;
+  text-shadow: 0 0 8px rgba(0, 0, 0, 0.9), 0 0 18px rgba(255, 200, 80, 0.35);
+}
+#gf-whisper.on { animation: gf-whisper 3.2s ease-in-out; }
+@keyframes gf-whisper { 0% { opacity: 0; filter: blur(4px); transform: translateX(-10px); } 30% { opacity: 1; filter: none; } 70% { opacity: 0.8; } 100% { opacity: 0; filter: blur(3px); transform: translateX(10px); } }
+#gf-guide {
+  position: fixed; left: 0; top: 0; z-index: 5; pointer-events: none; display: none;
+  width: 0; height: 0; flex-direction: column; align-items: center; justify-content: center;
+}
+#gf-guide.on { display: flex; }
+#gf-guide .gf-guide-arrow {
+  display: block; font: 700 26px/1 system-ui, sans-serif; color: #ffd84a;
+  text-shadow: 0 0 6px rgba(0, 0, 0, 0.9), 0 0 14px rgba(255, 200, 60, 0.7);
+  animation: gf-arrow-pulse 1.1s ease-in-out infinite;
+}
+#gf-guide .gf-guide-dist {
+  margin-top: 2px; padding: 1px 8px; white-space: nowrap; border-radius: 999px;
+  font: 700 12px/1.4 system-ui, sans-serif; color: #fff4d2; background: rgba(20, 14, 4, 0.75);
+}
+@keyframes gf-arrow-pulse { 50% { opacity: 0.6; } }
+#gf-fade { position: fixed; inset: 0; z-index: 39; pointer-events: none; background: #000; opacity: 0; }
+body.play-photo :is(#gf-fear, #gf-whisper, #gf-guide, #gf-fade) { display: none; }
+/* Smoother story: pills fade in, the goal pops when it changes, the talk
+   box slides in, the words type out (the rest held invisible). */
+:is(#pill-gfgoal, #pill-gfradio, #pill-gftip).on { animation: gf-pill-in 0.35s ease-out; }
+#pill-gfgoal.gf-new { animation: gf-pill-pop 0.5s ease-out; }
+#pill-gftip { color: #fff4d2; background: rgba(70, 52, 8, 0.85); white-space: normal; max-width: min(460px, calc(100vw - 32px)); text-align: center; }
+@keyframes gf-pill-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
+@keyframes gf-pill-pop { 0% { opacity: 0; scale: 0.8; } 60% { opacity: 1; scale: 1.08; } 100% { scale: 1; } }
+#camp-screen.gf-story { animation: gf-box-in 0.4s ease-out; }
+#camp-screen .story-line.story-in { animation: gf-line-in 0.3s ease-out; }
+#camp-screen .story-rest { visibility: hidden; }
+@keyframes gf-box-in { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+@keyframes gf-line-in { from { opacity: 0.4; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #gf-fear.scare, #gf-fear.beat, #gf-fear::after { animation: none !important; } }
