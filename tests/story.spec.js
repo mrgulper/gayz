@@ -953,3 +953,118 @@ test('Story: team jobs need both players', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+test('Story: team jobs in Missions 6-10', async ({ page }) => {
+  test.setTimeout(240000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 4 }))
+    localStorage.setItem('gayz-goldfog-coop', '1')
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    const pad = { index: 0, connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons, mapping: 'standard' }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true })
+    document.getElementById('story-btn').click()
+    document.querySelectorAll('#story-list li button')[2].click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const c = s.couch
+    buttons[0].pressed = true
+    buttons[0].value = 1
+    await until(() => c.joined, 10000)
+    buttons[0].pressed = false
+    buttons[0].value = 0
+    const P = s.bodyPos()
+    const Y = P.y - 1
+    const put1 = (x, z, dy = 1) => { P.x = x; P.z = z; P.y = Y + dy }
+    const put2 = (x, z, dy = 1) => Object.assign(c.p2, { x, z, y: Y + dy })
+    const stepTo = (mission, pick) => {
+      F._team?.dispose()
+      F._team = null
+      F._dropLamp()
+      F.mission = mission
+      const i = F.steps.findIndex(pick)
+      F.step = i - 1
+      F._next()
+      return F.steps[i]
+    }
+    // M6: one at the cargo door, one at the captain's desk (on the deck).
+    const hold = stepTo(5, (st) => st.job === 'hold')
+    const job = F._team
+    const [dx, dz, dy] = hold.spots[0]
+    const [cx, cz] = hold.spots[1]
+    put1(dx, dz)
+    put2(cx, cz)
+    job.update(1)
+    out.holdHeight = !job.filled
+    put1(dx, dz, dy)
+    put2(cx, cz, dy)
+    job.update(1)
+    out.holdGo = job.filled && job.done === 1 && F._spawnQ.length > 0
+    out.holdDone = job.update(20) === true
+    // M7: the lantern - close is lighter, apart is dark, both at the cave.
+    const sneak = stepTo(6, (st) => st.do === 'sneak')
+    out.lamp = !!F._lamp
+    put1(0, -90)
+    put2(1, -90)
+    F._lamp.update()
+    const near = F._lamp.dark()
+    put2(20, -90)
+    F._lamp.update()
+    out.lampDark = F._lamp.dark() > near && /Lantern/.test(document.querySelector('.gf-team-bar')?.textContent || '')
+    put1(sneak.at[0], sneak.at[1])
+    out.lampBoth = !F._lamp.bothAt(sneak.at, sneak.r)
+    put2(sneak.at[0] + 0.5, sneak.at[1])
+    out.lampBoth = out.lampBoth && F._lamp.bothAt(sneak.at, sneak.r)
+    // M8: halfway through the night the gate can be mended.
+    stepTo(7, (st) => st.do === 'siege')
+    F._siege.left = 100
+    F._siege.hp = 100
+    F._siegeStep(0.01)
+    const fix = F._team
+    out.fixStarts = !!fix && fix.st.job === 'gatefix' && /gf-team-low/.test(fix.bar?.className || '')
+    put1(...fix.st.spots[0])
+    F._siegeStep(11)
+    out.gateMended = !F._team && F._siege.fixed && F._siege.hp > 200
+    // M9: the lift takes the rider to the top floor.
+    const lift = stepTo(8, (st) => st.job === 'lift')
+    put1(lift.spots[0][0], lift.spots[0][1], 7)
+    put2(lift.spots[1][0], lift.spots[1][1], 7)
+    out.liftDone = F._team.update(9) === true
+    F._team.finish()
+    F._team = null
+    out.lifted = Math.abs(c.p2.y - (Y + 13)) < 0.01 && Math.abs(c.p2.x - lift.to[0]) < 0.01 && Math.abs(P.y - (Y + 7)) < 0.01
+    // M10: both on the gold spots breaks the Collector's shield.
+    stepTo(9, (st) => st.do === 'boss')
+    const fight = F._fight
+    fight._toPart2()
+    fight._callStep(0.01)
+    const sj = fight._team
+    out.shieldJob = fight.shield && !!sj && sj._rings.length === 2
+    put1(...sj.st.spots[0])
+    put2(...sj.st.spots[1])
+    fight._callStep(4)
+    out.shieldBroke = !fight.shield && fight.zb.gfShield === false && !fight._team
+    s.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    localStorage.removeItem('gayz-goldfog-coop')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
