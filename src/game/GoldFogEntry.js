@@ -12,6 +12,17 @@ export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor'
 export const PLAYABLE = 10
 // How many missions are done (0-10), this device only.
 const KEY = 'gayz-goldfog'
+// Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
+// the pop-up's switch, kept for next time ('1' = on).
+const COOP_KEY = 'gayz-goldfog-coop'
+
+export function storyCoop() {
+  try { return localStorage.getItem(COOP_KEY) === '1' } catch { return false }
+}
+
+function setStoryCoop(on) {
+  try { localStorage.setItem(COOP_KEY, on ? '1' : '0') } catch { /* storage blocked */ }
+}
 
 export function storyDone() {
   try {
@@ -35,7 +46,8 @@ export function startStory(game, i) {
   clearTimeout(game._trainingInviteTimer)
   game._trainingInviteTimer = null
   game._closeAllMenuPanels?.()
-  game._couchNext = false
+  // Two players: Couch Co-op's Buddy kind (Player 1's story progress counts).
+  game._couchNext = storyCoop() ? 'buddy' : false
   game._trainingNext = false
   game._goldFogNext = { mission: i }
   Promise.resolve(game._enterBuildMode({ map: 'map3', play: true })).catch(() => { game._goldFogNext = null })
@@ -52,11 +64,16 @@ export function openStoryPanel(game) {
     modal.innerHTML = `<div class="panel-box" id="story-box">
         <h3 id="story-title"></h3>
         <p id="story-text"></p>
+        <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
       </div>`
     document.getElementById('app')?.appendChild(modal) || document.body.appendChild(modal)
     modal.querySelector('#story-close-btn').addEventListener('click', closeStoryPanel)
+    modal.querySelector('#story-coop-btn').addEventListener('click', () => {
+      setStoryCoop(!storyCoop())
+      renderCoop(modal)
+    })
     modal.addEventListener('click', (e) => { if (e.target === modal) closeStoryPanel() })
     modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStoryPanel() })
     modal.querySelector('#story-list').addEventListener('click', (e) => {
@@ -67,6 +84,7 @@ export function openStoryPanel(game) {
   modal.querySelector('#story-title').textContent = t('gfStoryTitle')
   modal.querySelector('#story-text').textContent = t('gfStoryText')
   modal.querySelector('#story-close-btn').textContent = t('gfClose')
+  renderCoop(modal)
   const done = storyDone()
   const list = modal.querySelector('#story-list')
   list.replaceChildren()
@@ -91,6 +109,15 @@ export function openStoryPanel(game) {
   })
   modal.classList.add('open')
   ;(list.querySelector('li.next button') || modal.querySelector('#story-close-btn')).focus()
+}
+
+function renderCoop(modal) {
+  const on = storyCoop()
+  const btn = modal.querySelector('#story-coop-btn')
+  btn.textContent = t(on ? 'gfCoopOn' : 'gfCoopOff')
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+  btn.classList.toggle('on', on)
+  modal.querySelector('#story-coop-hint').textContent = t('gfCoopHint')
 }
 
 export function closeStoryPanel() {

@@ -14,6 +14,7 @@
 // The numbers are first guesses, to tune after playing.
 import * as THREE from 'three'
 import { t } from './i18n.js'
+import { bossHealth } from './GoldFogCoop.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth } from './BuildSurvival.js'
 import { MOB_HEIGHT } from './PlayRules.js'
@@ -76,6 +77,8 @@ export class CollectorFight {
     zb.noSun = true
     zb.gfStory = true
     zb.gfBoss = true
+    // Couch Co-op: more health with two of you (GoldFogCoop.js).
+    bossHealth(this.fog, zb)
     // His own look over the zombie's: hide the zombie's body and glow, and
     // take its name tag off (the zombie loop shows tags again each frame).
     if (zb.body) zb.body.visible = false

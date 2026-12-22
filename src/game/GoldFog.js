@@ -83,6 +83,7 @@ import {
 import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
+import * as coop from './GoldFogCoop.js'
 
 export { STORY_Y }
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
@@ -758,6 +759,8 @@ export class GoldFog {
       bm.tryMode.pos.set(at.x, STORY_Y + 1, at.z)
       bm.tryMode.vel?.set(0, 0, 0)
     }
+    // Couch Co-op: Player 2 comes along (GoldFogCoop.js).
+    coop.bringP2(this)
   }
 
   // ---- Missions ----
@@ -795,6 +798,8 @@ export class GoldFog {
     this._sunny = false
     this._sunLeft = 0
     this._dropVictor()
+    // Couch Co-op: Player 2 up again, full health.
+    coop.missionStart(this)
     if (this.mission === 8) this._buildTower()
     if (this.mission === 9) this._buildHoard()
     if (this.mission === 4 || this.mission === 5) this._buildPlaces()
@@ -1226,11 +1231,15 @@ export class GoldFog {
   // line: one of Mission 7's treasure line (GoldFog.runStep walks it).
   // guard: a Goldmouth guard (a yellow hard hat), Mission 9.
   // called: one the Collector called (his shield stays up), Mission 10.
-  _spawnOne({ p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false }) {
+  _spawnOne(spec) {
+    const { p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false } = spec
     const s = this.s
     const B = this.B
     const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return
+    // Couch Co-op: tougher, and every other plain one brings a twin.
+    const twin = coop.afterSpawn(this, zb, spec)
+    if (twin) this._spawnQ.unshift(twin)
     zb.extra = true
     zb.noSun = true
     zb.gfItem = item
@@ -1343,8 +1352,9 @@ export class GoldFog {
     const k = this.keeper
     if (this._siege && !this.over) {
       if (!zb.gfHunt) return null
-      const p = this.s.bodyPos()
-      if (!this.s.dead && Math.hypot(p.x - zb.x, p.z - zb.z) < GATE_NEAR) return null
+      // (Near either player up: it fights you instead.)
+      const near = coop.nearest(this, zb.x, zb.z)
+      if (near && near.d < GATE_NEAR) return null
       return { x: GATE_AT, y: STORY_Y + 1, z: Math.max(-2, Math.min(2, Math.floor(zb.z))) + 0.5, lure: true, reach: 1.3, hurt: (n) => this._gateHurt(n) }
     }
     if (this._ride && !this.over) {
@@ -1359,7 +1369,7 @@ export class GoldFog {
   _keeperHurt(n) {
     const k = this.keeper
     if (!k || !this._esc || this.over) return
-    k.hp -= n
+    k.hp -= coop.guardHurt(this, n)
     k.flash = 0.15
     for (const m of k.mats) m.emissive?.setRGB(0.5, 0, 0)
     if (!this._esc.bitten) {
@@ -1370,12 +1380,14 @@ export class GoldFog {
     if (k.hp <= 0) this._fail('gfFailKeeper')
   }
 
-  _escortStep(dt, p) {
+  _escortStep(dt) {
     const k = this.keeper
     const e = this._esc
     if (!k || !e) return
     if (k.flash > 0 && (k.flash -= dt) <= 0) for (const m of k.mats) m.emissive?.setRGB(0, 0, 0)
-    const waiting = this.s.dead || Math.hypot(p.x - k.x, p.z - k.z) > KEEPER_WAIT_R
+    // (Either player close by will do.)
+    const near = coop.nearest(this, k.x, k.z)
+    const waiting = this.s.dead || !near || near.d > KEEPER_WAIT_R
     if (waiting !== e.waiting) {
       e.waiting = waiting
       this._renderBar()
@@ -1419,7 +1431,7 @@ export class GoldFog {
   _trainHurt(n) {
     const r = this._ride
     if (!r || this.over) return
-    r.hp -= n
+    r.hp -= coop.guardHurt(this, n)
     if (!r.hit) {
       r.hit = true
       this._radio(t('gfR5Hit'))
@@ -1466,9 +1478,9 @@ export class GoldFog {
     const s = this.s
     if (this.over) return false
     if (L.home) return true
-    const p = s.bodyPos()
-    const near = Math.hypot(p.x - zb.x, p.z - zb.z)
-    if (zb.health < L.hp0 || this._flee || (!s.dead && near < LINE_WAKE_R && Math.abs(p.y - zb.y) < 2)) {
+    // (Either player sneaking too close wakes it.)
+    const woke = coop.standing(this).some((p) => Math.hypot(p.x - zb.x, p.z - zb.z) < LINE_WAKE_R && Math.abs(p.y - zb.y) < 2)
+    if (zb.health < L.hp0 || this._flee || (!s.dead && woke)) {
       this._wake(zb)
       return false
     }
@@ -1597,10 +1609,10 @@ export class GoldFog {
   }
 
   // Walk into a treasure pile and it bursts: coins, every third one gems.
-  _pileStep(p) {
+  _pileStep() {
     const s = this.s
     for (const pl of [...this._piles]) {
-      if (s.dead || Math.hypot(p.x - pl.x, p.z - pl.z) > PILE_R || Math.abs(p.y - pl.y) > 2) continue
+      if (s.dead || !coop.standing(this).some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) <= PILE_R && Math.abs(q.y - pl.y) <= 2)) continue
       this._piles = this._piles.filter((o) => o !== pl)
       this._dropMesh(pl.g)
       this._pileN++
@@ -1618,7 +1630,7 @@ export class GoldFog {
   _gateHurt(n) {
     const g = this._siege
     if (!g || this.over) return
-    g.hp -= n
+    g.hp -= coop.guardHurt(this, n)
     if (!g.hit) {
       g.hit = true
       this._radio(t('gfR8Gate'))
@@ -1845,6 +1857,7 @@ export class GoldFog {
     const p = s.bodyPos()
     // Fell off somehow: back to the start of the mission's place.
     if (p.y < STORY_Y - 6) this.placePlayer()
+    coop.update(this, STORY_Y)
     if (this._radioLeft > 0) {
       this._radioLeft -= dt
       if (this._radioLeft <= 0) hidePill('gfradio')
@@ -1855,7 +1868,8 @@ export class GoldFog {
       b.age += dt
       b.m.position.set(b.x * this.B, (b.y + Math.sin(b.age * 3) * 0.15) * this.B, b.z * this.B)
       b.m.rotation.y += dt * 2
-      if (!s.dead && Math.hypot(p.x - b.x, p.z - b.z) < PICK_R && Math.abs(p.y - (b.y - 0.5)) < 2.5) {
+      // (Either player can pick it up.)
+      if (!s.dead && coop.standing(this).some((q) => Math.hypot(q.x - b.x, q.z - b.z) < PICK_R && Math.abs(q.y - (b.y - 0.5)) < 2.5)) {
         this._battery = this._battery.filter((o) => o !== b)
         b.m.removeFromParent()
         b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
@@ -1882,12 +1896,12 @@ export class GoldFog {
         this._spawnT = SPAWN_GAP_S
       }
     }
-    if (this._piles.length) this._pileStep(p)
+    if (this._piles.length) this._pileStep()
     if (this.mission === 6) this._lineHome()
     const st = this.cur
     if (!st || s.dead || screenOpen()) return
     if (st.do === 'escort') {
-      this._escortStep(dt, p)
+      this._escortStep(dt)
       if (this._esc && this._esc.i >= ESCORT_PATH.length) {
         this._esc = null
         this._renderBar()
