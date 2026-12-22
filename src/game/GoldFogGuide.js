@@ -133,7 +133,7 @@ export class GoldFogGuide {
       this._stuck = 0
     } else this._stuck += dt
     if (this._stuck >= STUCK_S && st.goal) {
-      const key = st.do === 'goto' && st.up ? 'up' : st.do
+      const key = st.do === 'goto' && st.up ? 'up' : st.do === 'team' ? `team_${st.job}` : st.do
       showPill('gftip', t('gfTipLead', { text: t(`gfTip_${key}`) }))
       this._tipLeft = TIP_S
       this._stuck = STUCK_S - STUCK_AGAIN_S

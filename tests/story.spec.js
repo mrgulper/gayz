@@ -851,3 +851,105 @@ test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// Co-op batch 2 (2026-12-21, GoldFogTeam.js): team jobs. With two players
+// the vault's two wheels need one player on each, a player knocked down
+// pauses the job (progress kept), solo skips the job, and the golden
+// runner can only be hurt once it's trapped between the two players.
+test('Story: team jobs need both players', async ({ page }) => {
+  test.setTimeout(240000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 4 }))
+    localStorage.setItem('gayz-goldfog-coop', '1')
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const buttons = Array.from({ length: 17 }, () => ({ pressed: false, value: 0 }))
+    const pad = { index: 0, connected: true, id: 'test pad', axes: [0, 0, 0, 0], buttons, mapping: 'standard' }
+    Object.defineProperty(navigator, 'getGamepads', { value: () => [pad], configurable: true })
+    document.getElementById('story-btn').click()
+    document.querySelectorAll('#story-list li button')[2].click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 2 && g.buildMode.survival.couch)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const c = s.couch
+    buttons[0].pressed = true
+    buttons[0].value = 1
+    await until(() => c.joined, 10000)
+    buttons[0].pressed = false
+    buttons[0].value = 0
+    const P = s.bodyPos()
+    const put1 = (x, z) => { P.x = x; P.z = z }
+    const put2 = (x, z) => Object.assign(c.p2, { x, z, y: P.y })
+    // The vault wheels: the step starts with two rings and two wheels.
+    const idx = F.steps.findIndex((st) => st.do === 'team')
+    F.step = idx - 1
+    F._next()
+    const job = F._team
+    out.started = !!job && job._rings.length === 2 && job._wheels.length === 2 && !!document.querySelector('.gf-team-bar')
+    // Both players on one wheel: nothing happens.
+    put1(1.5, -12.5)
+    put2(1.8, -12.3)
+    job.update(1)
+    out.oneSpot = job.done === 0 && !job.filled
+    // One on each: it turns.
+    put2(7.5, -12.5)
+    job.update(1)
+    out.turning = job.filled && job.done === 1
+    // Player 2 knocked down: paused, progress kept.
+    c.p2.isDown = true
+    job.update(1)
+    out.paused = job.paused && job.done === 1
+    c.p2.isDown = false
+    out.done = job.update(5) === true
+    // Solo (Player 2 gone): the team step is skipped.
+    job.dispose()
+    F._team = null
+    c.joined = false
+    F.step = idx - 1
+    F._next()
+    out.soloSkips = !F._team && F.cur?.do !== 'team'
+    c.joined = true
+    // The golden runner with two: shielded until trapped.
+    F.mission = 3
+    const chase = F.steps.findIndex((st) => st.do === 'chase')
+    F.step = chase - 1
+    F._next()
+    const zb = F._runner
+    out.moreTime = F._run.left === 120
+    // Chaser 6 blocks behind it, Player 2 far away: shielded.
+    put1(zb.x + 6, zb.z)
+    put2(zb.x + 40, zb.z + 40)
+    F.runStep(zb, 0.016)
+    out.shielded = zb.gfShield === true
+    // Player 2 just ahead of it (the way it runs: west along the roofs, its
+    // next point is toward -x from the start stairs): trapped.
+    const [nx, , nz] = [[18.9, 1, 8]][0]
+    const dx = nx - zb.x
+    const dz = nz - zb.z
+    const len = Math.hypot(dx, dz) || 1
+    put1(zb.x - (dx / len) * 6, zb.z - (dz / len) * 6)
+    put2(zb.x + (dx / len) * 2, zb.z + (dz / len) * 2)
+    F.runStep(zb, 0.016)
+    out.trapped = zb.gfShield === false && F._run?.trapped === true
+    s.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    localStorage.removeItem('gayz-goldfog-coop')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})

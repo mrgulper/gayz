@@ -40,6 +40,8 @@
 //   boss   - the Collector fight, three parts (GoldFogBoss.js)
 //   sunlight - back at the camp, the fog fades and the sun comes out
 //   done   - mission complete: coins, saved, then the next mission
+//   team   - a team job, only with Two players on (solo skips it):
+//            both players needed (GoldFogTeam.js)
 //
 // Batch 1 (2026-12-21): Missions 1 (Wake-Up Call) and 2 (Light the Camp).
 // Batch 2 (2026-12-21): Missions 3 (The Bank Job) and 4 (Follow the Shine).
@@ -61,6 +63,8 @@
 // Scares, arrows and tips (2026-12-21): Gaymi asked for "very scary" (no
 // gore), arrows (on the ground and on the screen), tips when stuck, and
 // smoother scenes - GoldFogFear.js and GoldFogGuide.js. The fog is darker.
+// Team jobs (2026-12-21, co-op batch 2): Missions 1-5 each get one moment
+// that needs both players (GoldFogTeam.js); skipped when playing alone.
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -84,6 +88,7 @@ import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
+import { TeamJob, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
@@ -218,6 +223,8 @@ const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', co
 const TESS_CAMP = [30.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
 const ON_DECK = DECK_Y + 1 - STORY_Y
+// The back of the ride's car: with two of you, some zombies hit it.
+const BACK_DOOR = [-10.4, TRAIN_START.z]
 const room = (r, dx, dz) => [r.x0 + dx, r.z0 + dz, ON_DECK]
 
 // The missions playable so far (the rest say Coming Soon, GoldFogEntry.js).
@@ -225,6 +232,8 @@ export const MISSIONS = [
   // 1. Wake-Up Call
   [
     { do: 'scene', lines: [['nana', 'gfM1a0'], ['nana', 'gfM1a1'], ['you', 'gfM1a2'], ['nana', 'gfM1a3']] },
+    // Team job (two players only): a stuck door in the tunnel, push together.
+    { do: 'team', job: 'door', spots: [[-30.5, 0.5]], r: 2, each: 2, secs: 3, goal: 'gfGoalTeam_door', radio: 'gfRTeam_door' },
     { do: 'goto', at: [TUNNEL_END + 1, 0.5], r: 2.5, goal: 'gfGoalExit' },
     { do: 'kill', at: [[-18, 1]], goal: 'gfGoalFirst', first: true },
     { do: 'radio', key: 'gfR1Money' },
@@ -240,6 +249,10 @@ export const MISSIONS = [
     { do: 'batteries', at: [[-10, -2], [1, 3], [12, -1]], plain: [[-16, 2], [-4, -1], [6, 2], [14, 1]], goal: 'gfGoalBatteries' },
     { do: 'radio', key: 'gfR2Back' },
     { do: 'goto', at: [SWITCH[0] + 0.5, SWITCH[1] - 1], r: 1.8, goal: 'gfGoalSwitch' },
+    // Team job: the old switch has to be held down while it warms up; the
+    // other player keeps the zombies off.
+    { do: 'team', job: 'switch', spots: [[SWITCH[0] + 0.5, SWITCH[1] - 1]], r: 1.8, secs: 15, goal: 'gfGoalTeam_switch', radio: 'gfRTeam_switch',
+      zombies: [[10, -2], [12, 2], [8, 1], [14, -1], [6, -1], [11, 3]] },
     { do: 'lights' },
     { do: 'scene', lines: [['nana', 'gfM2b0'], ['nana', 'gfM2b1'], ['nana', 'gfM2b2']] },
     { do: 'done' },
@@ -252,6 +265,9 @@ export const MISSIONS = [
     { do: 'radio', key: 'gfR3Doors' },
     { do: 'kill', at: [[1, -12], [7, -11], [4, -10], [0, -4], [8, -3], [-3, -1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
     { do: 'goto', at: [4.5, -12.5], r: 2, goal: 'gfGoalVault' },
+    // Team job: two wheels, one each side of the vault door, turned together.
+    { do: 'team', job: 'wheels', spots: [[1.5, -12.5], [7.5, -12.5]], r: 1.3, secs: 4, goal: 'gfGoalTeam_wheels', radio: 'gfRTeam_wheels',
+      zombies: [[0, -4], [8, -3]] },
     { do: 'open', what: 'vault' },
     { do: 'scene', lines: [['gaymi', 'gfM3b0'], ['gaymi', 'gfM3b1'], ['you', 'gfM3b2']] },
     // Zombies come as Gaymi reaches points on the way (ESCORT_PATH index);
@@ -277,6 +293,9 @@ export const MISSIONS = [
     { do: 'radio', key: 'gfR5Parts' },
     { do: 'goto', at: TUNNEL_TRAIN, r: 2.5, goal: 'gfGoalTrain' },
     { do: 'scene', lines: [['tess', 'gfM5b0'], ['tess', 'gfM5b1'], ['you', 'gfM5b2']] },
+    // Team job: one fixes the engine with Tess, the other guards.
+    { do: 'team', job: 'fix', spots: [[-27.5, 1.5]], r: 1.6, secs: 15, goal: 'gfGoalTeam_fix', radio: 'gfRTeam_fix',
+      zombies: [[-14, -2], [-10, 2], [-6, 0], [-12, 1], [-8, -2], [-4, 2]] },
     // Zombies jump on at these seconds into the ride: [x, z from the
     // train's middle line, goes for the engine]. They land from up high.
     { do: 'ride', goal: 'gfGoalRide', waves: [
@@ -415,6 +434,8 @@ export class GoldFog {
     this._sunny = false
     this._sunLeft = 0
     this._victor = null
+    // A team job going on (GoldFogTeam.js), two players only.
+    this._team = null
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -795,6 +816,8 @@ export class GoldFog {
     this._said = {}
     this._fight?.dispose()
     this._fight = null
+    this._team?.dispose()
+    this._team = null
     this._sunny = false
     this._sunLeft = 0
     this._dropVictor()
@@ -948,7 +971,16 @@ export class GoldFog {
     this._lineWait = false
     const st = this.cur
     if (!st) return
+    // Team jobs only with two of you (Gaymi: solo skips them).
+    if (st.do === 'team' && !coop.two(this)) {
+      this._next()
+      return
+    }
     switch (st.do) {
+      case 'team':
+        this._list = []
+        this._team = new TeamJob(this, st)
+        break
       case 'scene':
         this._scene(st.lines)
         break
@@ -1136,6 +1168,8 @@ export class GoldFog {
       }
       case 'boss':
         return this._fight?.zb && !this._gone(this._fight.zb) ? { x: this._fight.zb.x, y: STORY_Y + 1, z: this._fight.zb.z } : live()
+      case 'team':
+        return this._team?.target(p) || null
       case 'kill':
       case 'ride':
       case 'siege':
@@ -1252,6 +1286,7 @@ export class GoldFog {
     zb.gfRide = this.cur?.do === 'ride'
     zb.gfStorm = this.cur?.do === 'siege'
     zb.gfCalled = called
+    zb.gfBack = !!spec.back
     const box = (w, h, d, color, px, py, pz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
       m.position.set(px * B, py * B, pz * B)
@@ -1359,6 +1394,7 @@ export class GoldFog {
     }
     if (this._ride && !this.over) {
       if (!zb.gfHunt) return null
+      if (zb.gfBack) return { x: BACK_DOOR[0], y: STORY_Y + 1, z: BACK_DOOR[1], lure: true, reach: 1.2, hurt: (n) => this._trainHurt(n) }
       return { x: ENGINE_DOOR[0], y: STORY_Y + 1, z: ENGINE_DOOR[1], lure: true, reach: 1.2, hurt: (n) => this._trainHurt(n) }
     }
     if (!this._esc || !k || this.over) return null
@@ -1424,7 +1460,7 @@ export class GoldFog {
     this._ride = { left: RIDE_S, shown: RIDE_S, hp: TRAIN_HP, w: 0, hit: false }
     if (this._scenery) this._scenery.group.visible = true
     this._renderBar()
-    this._radio(t('gfR5Jump'))
+    this._radio(t(coop.two(this) ? 'gfRTeam_ends' : 'gfR5Jump'))
     try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
   }
 
@@ -1448,7 +1484,12 @@ export class GoldFog {
     // Zombies jump on: they land from above the car's sides.
     const into = RIDE_S - r.left
     while (st.waves[r.w] && into >= st.waves[r.w][0]) {
-      for (const [x, dz, hunt] of st.waves[r.w][1]) this._spawnQ.push({ p: [x, TRAIN_START.z - 0.5 + dz, 3, !!hunt], item: null })
+      for (const [x, dz, hunt] of st.waves[r.w][1]) {
+        // Two of you: every other one sent for the train goes for the back
+        // of the car instead (one of you guards each end).
+        const back = !!hunt && coop.two(this) && (r.backN = (r.backN || 0) + 1) % 2 === 0
+        this._spawnQ.push({ p: [back ? Math.max(-10, x - 2) : x, TRAIN_START.z - 0.5 + dz, 3, !!hunt], item: null, back })
+      }
       r.w++
     }
     if (Math.ceil(r.left) !== r.shown) {
@@ -1686,7 +1727,11 @@ export class GoldFog {
     zb.group.add(m)
     this._runner = zb
     this._list.push(zb)
-    this._run = { i: 1, left: CHASE_S, shown: CHASE_S, roof: false }
+    // Two of you: more time, and it's too slippery to catch alone (one of
+    // you has to get ahead of it - the team job, GoldFogTeam.js).
+    const left = CHASE_S + (coop.two(this) ? CHASE_EXTRA_S : 0)
+    this._run = { i: 1, left, shown: left, roof: false, trapped: false, slipped: false }
+    if (coop.two(this)) this._radio(t('gfRTeam_trap'))
     this._queue(st.block.map((p) => ({ p, item: null })))
     try { audioEngine.playSpecial?.('goldZombie') } catch { /* no audio */ }
   }
@@ -1701,13 +1746,32 @@ export class GoldFog {
     if (!r || zb !== this._runner || this.over) return false
     const s = this.s
     const p = s.bodyPos()
-    const near = Math.hypot(p.x - zb.x, p.z - zb.z)
-    // Grabbed: close enough and about level with it.
-    if (!s.dead && near < RUNNER_GRAB_R && Math.abs(p.y - zb.y) < 1.6) {
+    const two = coop.two(this)
+    const [ntx, , ntz] = RUN_PATH[Math.min(r.i, RUN_PATH.length - 1)]
+    const side = runnerSides(this, zb, [ntx, ntz], RUNNER_SCARE_R)
+    // Two of you: it can't be hurt or caught till it's trapped.
+    zb.gfShield = two && !side.trapped
+    if (two && side.trapped !== r.trapped) {
+      r.trapped = side.trapped
+      if (side.trapped) {
+        this._radio(t('gfRTeam_trapped'))
+        try { audioEngine.playSpecial?.('warn') } catch { /* no audio */ }
+      }
+    }
+    // Grabbed: close enough and about level with it (anyone, when two of
+    // you have it trapped).
+    const grab = coop.standing(this).some((q) => Math.hypot(q.x - zb.x, q.z - zb.z) < RUNNER_GRAB_R && Math.abs(q.y - zb.y) < 1.6)
+    if (grab && (!two || side.trapped)) {
+      zb.gfShield = false
       zb.health = 0
       return true
     }
-    let move = !s.dead && near < RUNNER_SCARE_R ? RUNNER_SPEED * dt : 0
+    if (grab && !r.slipped) {
+      r.slipped = true
+      this._radio(t('gfRTeam_slip'))
+    }
+    // Runs from whoever's chasing (alone: anyone close); trapped, it stays.
+    let move = !side.trapped && (two ? side.chaser : side.scared) ? RUNNER_SPEED * dt : 0
     let vx = 0
     let vz = 0
     while (move > 0 && r.i < RUN_PATH.length) {
@@ -1728,7 +1792,7 @@ export class GoldFog {
     const len = Math.hypot(vx, vz) || 1
     zb.vx = move === 0 && vx + vz !== 0 ? (vx / len) * RUNNER_SPEED : 0
     zb.vz = move === 0 && vx + vz !== 0 ? (vz / len) * RUNNER_SPEED : 0
-    if (zb.vx === 0 && zb.vz === 0) zb.group.rotation.y = Math.atan2(p.x - zb.x, p.z - zb.z)
+    if (zb.vx === 0 && zb.vz === 0) zb.group.rotation.y = Math.atan2(p.x - zb.x, p.z - zb.z) + (side.trapped ? Math.sin(performance.now() / 50) * 0.4 : 0)
     s._drawZombie(zb, dt, Math.hypot(zb.vx, zb.vz))
     if (!r.roof && r.i > RUN_ROOF) {
       r.roof = true
@@ -1768,6 +1832,8 @@ export class GoldFog {
     if (this.over) return
     this._failKey = key
     this.over = true
+    this._team?.dispose()
+    this._team = null
     hidePill('gfgoal')
     hidePill('gfradio')
     this._esc = null
@@ -1900,7 +1966,15 @@ export class GoldFog {
     if (this.mission === 6) this._lineHome()
     const st = this.cur
     if (!st || s.dead || screenOpen()) return
-    if (st.do === 'escort') {
+    if (st.do === 'team' && this._team) {
+      // Player 2 left: the job's skipped. Done: the zombies wander off.
+      if (!coop.two(this) || this._team.update(dt)) {
+        this._team.finish()
+        this._team = null
+        this._clearLeft()
+        this._next()
+      }
+    } else if (st.do === 'escort') {
       this._escortStep(dt)
       if (this._esc && this._esc.i >= ESCORT_PATH.length) {
         this._esc = null
@@ -2001,6 +2075,8 @@ export class GoldFog {
     this._flee = null
     this._fight?.dispose()
     this._fight = null
+    this._team?.dispose()
+    this._team = null
     this._renderBar()
     this._dropKeeper()
     this._dropTess()
