@@ -3954,13 +3954,14 @@ test('harder waves: more and faster zombies, spawning out of sight', async ({ pa
       if (spots.some(seen)) out.outOfSight = false
     }
     out.checked = checked > 0
-    // A new zombie is a bit faster.
+    // A new zombie is faster and bites harder.
     s.wave = 3
     s._toSpawn = 5
     const before = s.zombies.length
     for (let i = 0; i < 20 && s.zombies.length === before; i++) s._spawnZombie()
     const zb = s.zombies[s.zombies.length - 1]
-    out.faster = s.zombies.length > before && Math.abs((zb.paceMult || 1) / (1 + (s.pace?.level || 0) * 0.5) - 1.1) < 0.01
+    out.faster = s.zombies.length > before && Math.abs((zb.paceMult || 1) / (1 + (s.pace?.level || 0) * 0.5) - 1.2) < 0.01
+    out.bitesHarder = (zb.damageMult || 1) >= 1.35 - 0.01
     s._calmStart = calm
     return out
   })

@@ -129,11 +129,14 @@ export const CALM_SPAWN_MAX = 34
 // Harder Survival (2026-12-22, Gaymi: "add more zombies make it harder",
 // picked "a lot harder"): after a new player's calm start, each wave has
 // HARD_COUNT x the zombies, HARD_ALIVE x as many out at once, and every
-// one has HARD_HP x health and HARD_SPEED x speed. All guesses.
+// one has HARD_HP x health, HARD_SPEED x speed and HARD_DAMAGE x bite.
+// All guesses. Retuned same day (Gaymi played it: "too easy" and
+// "laggy"): fewer out at once (less lag), each one much tougher.
 export const HARD_COUNT = 2
-export const HARD_ALIVE = 1.5
-export const HARD_HP = 1.25
-export const HARD_SPEED = 1.1
+export const HARD_ALIVE = 1.15
+export const HARD_HP = 1.6
+export const HARD_SPEED = 1.2
+export const HARD_DAMAGE = 1.35
 // Zombies appear out of sight (same day, "they just spawn in front of
 // you"): not inside VIEW_HALF_DEG of where the camera looks, within
 // VIEW_FAR blocks - unless there's nowhere else.

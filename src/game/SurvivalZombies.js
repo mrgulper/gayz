@@ -20,7 +20,7 @@ import { myKillEffect, playKillEffect } from './KillEffects.js'
 import { tune } from './LiveConfig.js'
 import { buildTexturedCharacter } from './MenuAvatar3D.js'
 import { GOO_CHANCE } from './PlayCrafting.js'
-import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, CALM_SPAWN_MAX, CALM_SPAWN_MIN, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST, HARD_HP, HARD_SPEED, VIEW_HALF_DEG, VIEW_FAR } from './PlayRules.js'
+import { BOSS_COINS, BOSS_DAMAGE_MULT, BOSS_HEALTH_MULT, BOSS_SIZE, CALM_SPAWN_MAX, CALM_SPAWN_MIN, MONSTER_CHANCE, MONSTER_FROM_WAVE, SKELETON_CHANCE, SKELETON_FROM_WAVE, SPAWN_MIN_DIST, HARD_HP, HARD_SPEED, HARD_DAMAGE, VIEW_HALF_DEG, VIEW_FAR } from './PlayRules.js'
 import { shrunkBite, shrunkHurt } from './ShrinkRay.js'
 import { SKELETON_KINDS, makeSkeleton, skeletonsReady } from './SkeletonModels.js'
 import { PIECE_CHANCE } from './TreasureMaps.js'
@@ -358,11 +358,12 @@ export function _spawnZombie(surv, spots = surv._spawnSpots()) {
   surv.wild?.toughen(zb)
   surv.learn?.dress(zb)
   surv.pace?.apply(zb)
-  // Harder Survival (HARD_HP / HARD_SPEED): not in the calm start.
+  // Harder Survival (HARD_HP / HARD_SPEED / HARD_DAMAGE): not in the calm start.
   if (!gentle && surv._hardMult?.(2) === 2) {
     zb.health *= HARD_HP
     zb.maxHealth *= HARD_HP
     zb.paceMult = (zb.paceMult || 1) * HARD_SPEED
+    zb.damageMult = (zb.damageMult || 1) * HARD_DAMAGE
   }
   if (cave) {
     zb.cave = true

@@ -1079,7 +1079,7 @@ test('Story: team jobs in Missions 6-10', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
-// Harder story (2026-12-22): every plain zombie brings a buddy, all are
+// Harder story (2026-12-22): every 2nd plain zombie brings a buddy, all are
 // tougher and faster, and one waits to appear while its spot is in view.
 test('Story: harder zombies, and none popping up in front of you', async ({ page }) => {
   test.setTimeout(120000)
@@ -1104,12 +1104,15 @@ test('Story: harder zombies, and none popping up in front of you', async ({ page
     const s = g.buildMode.survival
     const F = s.goldFog
     F.constructor.testEasy = false
-    // A plain one brings a buddy; the buddy and item carriers don't.
+    // Every 2nd plain one brings a buddy; the buddy and item carriers don't.
     F._spawnQ = []
+    F._plainN = 0
+    F._spawnOne({ p: [8, -2], item: null })
+    out.firstAlone = F._spawnQ.length === 0
     F._spawnOne({ p: [10, -2], item: null })
     const zb = F._list[F._list.length - 1]
     out.buddy = F._spawnQ.length === 1 && F._spawnQ[0].buddy === true
-    out.tougher = Math.abs(zb.maxHealth - 140) < 0.01 && Math.abs(zb.paceMult - 1.1) < 0.01
+    out.tougher = Math.abs(zb.maxHealth - 180) < 0.01 && Math.abs(zb.paceMult - 1.2) < 0.01 && Math.abs(zb.damageMult - 1.35) < 0.01
     F._spawnOne(F._spawnQ.shift())
     out.noChain = F._spawnQ.length === 0
     F._spawnOne({ p: [12, 2], item: 'battery' })
