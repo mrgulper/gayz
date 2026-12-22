@@ -10,8 +10,24 @@
 // (M4's team job is in the chase itself: the golden runner is too slippery
 // to catch alone, one of you has to get ahead of it - GoldFog.runStep.)
 //
+// Co-op batch 3 (2026-12-21), Missions 6-10:
+//   hold     - M6: one holds the cargo-room door, the other searches the
+//              captain's desk for the log
+//   (M7: the Lantern below - stay close to it in the mine, both reach
+//    the cave)
+//   gatefix  - M8: halfway through the night one mends the gate (it gets
+//              health back), the other guards (GoldFog._siegeStep)
+//   lift     - M9: one turns the crank on floor 2, the other rides the
+//              lift up to the top floor
+//   shield   - M10: both stand on the two gold spots at once to break the
+//              Collector's shield (GoldFogBoss)
+//
 // Gaymi picked (2026-12-21): one job per mission; a player knocked down
 // pauses the job (progress kept) till they're revived; solo skips them.
+//
+// A spot is [x, z] on the street, or [x, z, height] (feet height above
+// STORY_Y, like the kill spots) on a deck or a floor: then you have to be
+// at that height too.
 //
 // Each spot is a ring on the ground: gold when it needs someone, green
 // when it has them. The bar fills while every spot is filled.
@@ -25,6 +41,8 @@ import { STORY_Y } from './GoldFogPlaces.js'
 const DOOR_X = -29
 const DOOR_Z = [-2, -1, 0, 1, 2]
 const DOOR_H = 4
+// How far up or down from a spot's height still counts (blocks).
+const SPOT_DY = 2.5
 
 export class TeamJob {
   // st: the step ({ job, spots, r, each, secs, zombies }).
@@ -42,10 +60,12 @@ export class TeamJob {
     this.bar = null
     const B = fog.B
     const Y = STORY_Y
-    for (const [x, z] of st.spots) {
+    this._who = []
+    this._cage = null
+    for (const [x, z, dy = 1] of st.spots) {
       const m = new THREE.Mesh(new THREE.RingGeometry((st.r - 0.25) * B, st.r * B, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false, side: THREE.DoubleSide }))
       m.rotation.x = -Math.PI / 2
-      m.position.set(x * B, (Y + 1.03) * B, z * B)
+      m.position.set(x * B, (Y + dy + 0.03) * B, z * B)
       fog._group.add(m)
       this._rings.push(m)
     }
@@ -63,6 +83,26 @@ export class TeamJob {
         fog._group.add(g)
         this._wheels.push(g)
       }
+    }
+    // The tower's lift (M9): a gold cage round the second spot, a chain up.
+    if (st.job === 'lift') {
+      const [x, z, dy] = st.spots[1]
+      const g = new THREE.Group()
+      const mat = new THREE.MeshBasicMaterial({ color: 0xc9a64a })
+      for (const [ox, oz] of [[-0.9, -0.9], [0.9, -0.9], [-0.9, 0.9], [0.9, 0.9]]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1 * B, 2.6 * B, 0.1 * B), mat)
+        post.position.set(ox * B, 1.3 * B, oz * B)
+        g.add(post)
+      }
+      const roof = new THREE.Mesh(new THREE.BoxGeometry(1.9 * B, 0.1 * B, 1.9 * B), mat)
+      roof.position.y = 2.6 * B
+      const chain = new THREE.Mesh(new THREE.BoxGeometry(0.08 * B, 3 * B, 0.08 * B), mat)
+      chain.position.y = 4.1 * B
+      g.add(roof, chain)
+      g.position.set(x * B, (Y + dy) * B, z * B)
+      fog._group.add(g)
+      this._cage = g
+      this._cageY = (Y + dy) * B
     }
     if (st.zombies?.length) fog._queue(st.zombies.map((p) => ({ p, item: null })))
     if (st.radio) fog._radio(t(st.radio))
@@ -95,12 +135,14 @@ export class TeamJob {
     const st = this.st
     const ups = coop.standing(this.F)
     const used = new Set()
-    return st.spots.map(([x, z]) => {
+    this._who = []
+    return st.spots.map(([x, z, dy], si) => {
       let n = 0
       ups.forEach((q, i) => {
         if (n >= (st.each || 1) || used.has(i)) return
-        if (Math.hypot(q.x - x, q.z - z) < st.r) {
+        if (Math.hypot(q.x - x, q.z - z) < st.r && (dy == null || Math.abs(q.y - (STORY_Y + dy)) < SPOT_DY)) {
           used.add(i)
+          this._who[si] = q
           n++
         }
       })
@@ -119,6 +161,8 @@ export class TeamJob {
     if (this.filled && !this.paused) this.done = Math.min(this.secs, this.done + dt)
     fill.forEach((on, i) => this._rings[i].material.color.set(on ? 0x4ad04a : 0xffd84a))
     if (this.filled && !this.paused) for (const w of this._wheels) w.rotation.z += dt * 2.5
+    // The lift's cage shakes while the crank turns.
+    if (this._cage) this._cage.position.y = this._cageY + (this.filled && !this.paused ? Math.sin(this.done * 30) * 0.04 * F.B : 0)
     this._render()
     return this.done >= this.secs
   }
@@ -128,12 +172,12 @@ export class TeamJob {
     const fill = this._fill()
     let best = null
     let bd = Infinity
-    this.st.spots.forEach(([x, z], i) => {
+    this.st.spots.forEach(([x, z, dy = 1], i) => {
       if (fill[i] && this.st.spots.length > 1) return
       const d = Math.hypot(x - p.x, z - p.z)
       if (d < bd) {
         bd = d
-        best = { x, y: STORY_Y + 1, z }
+        best = { x, y: STORY_Y + dy, z }
       }
     })
     return best
@@ -143,41 +187,52 @@ export class TeamJob {
     const st = this.st
     const pct = Math.round((this.done / this.secs) * 100)
     const word = this.paused ? 'gfTeamPaused' : this.filled ? `gfTeamGo_${st.job}` : `gfTeamNeed_${st.job}`
-    const show = `${pct}:${word}`
+    // Under the gate's or the Collector's bar when that one's up too.
+    const low = !!this.F._bar
+    const show = `${pct}:${word}:${low}`
     if (show === this._shown) return
     this._shown = show
     if (!this.bar) {
       const bar = document.createElement('div')
-      bar.id = 'escort-bar'
       bar.className = 'gf-team-bar'
       bar.innerHTML = '<span class="escort-name"></span><span class="escort-track"><span></span></span><span class="escort-left"></span>'
       document.body.appendChild(bar)
       this.bar = bar
     }
+    this.bar.classList.toggle('gf-team-low', low)
     this.bar.querySelector('.escort-name').textContent = t(`gfTeam_${st.job}`)
     this.bar.querySelector('.escort-track span').style.width = `${pct}%`
     this.bar.querySelector('.escort-left').textContent = t(word)
   }
 
-  // The job done: the door swings open (M1); everything else is the next
-  // step's (the lights, the vault, the ride).
+  // The job done: the door swings open (M1), the lift goes up (M9);
+  // everything else is the next step's (the lights, the vault, the ride,
+  // the log) or its owner's (the gate, the shield).
   finish() {
     if (this._doorUp) {
       this._door(false)
       this.F.s._shake?.(4)
       try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
     }
+    if (this.st.job === 'lift' && this.st.to) {
+      this._fill()
+      const rider = this._who[1]
+      if (rider) movePlayer(this.F, rider, this.st.to)
+      this.F.s._shake?.(3)
+      try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
+    }
     this.dispose()
   }
 
   dispose() {
     if (this._doorUp) this._door(false)
-    for (const m of [...this._rings, ...this._wheels]) {
+    for (const m of [...this._rings, ...this._wheels, ...(this._cage ? [this._cage] : [])]) {
       m.removeFromParent()
       m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
     }
     this._rings = []
     this._wheels = []
+    this._cage = null
     this.bar?.remove()
     this.bar = null
   }
@@ -210,4 +265,111 @@ export function runnerSides(fog, zb, [tx, tz], scareR) {
     else if (d < scareR) chaser = q
   }
   return { ahead, chaser, scared, trapped: coop.two(fog) && !!ahead && !!chaser }
+}
+
+// Puts a player (Player 1's body spot, or Player 2) at [x, z, height].
+export function movePlayer(fog, q, [x, z, dy]) {
+  const s = fog.s
+  const c = s.couch
+  const y = STORY_Y + dy
+  if (c?.p2 && q === c.p2) {
+    Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0 })
+    return
+  }
+  const bm = s.bm
+  const B = fog.B
+  bm.camera.position.set(x * B, (y + 1.62) * B, z * B)
+  if (bm.tryMode.active) {
+    bm.tryMode.pos.set(x, y, z)
+    bm.tryMode.vel?.set(0, 0, 0)
+  }
+}
+
+// ---- M7: the lantern in the mine ----
+// Player 1 carries it (a glowing box by their shoulder - a mesh, never a
+// light). Stay within LANTERN_R of each other and the mine's a bit lighter;
+// split up and it goes nearly black. The sneak's done only when you're
+// both at the cave. Numbers are guesses.
+export const LANTERN_R = 5
+export const LANTERN_NEAR_DARK = 0.25
+export const LANTERN_FAR_DARK = 0.9
+
+export class Lantern {
+  constructor(fog) {
+    this.F = fog
+    this.near = true
+    this._shown = ''
+    const B = fog.B
+    const g = new THREE.Group()
+    const glow = new THREE.Mesh(new THREE.BoxGeometry(0.25 * B, 0.3 * B, 0.25 * B), new THREE.MeshBasicMaterial({ color: 0xffe27a, fog: false }))
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.3 * B, 0.06 * B, 0.3 * B), new THREE.MeshBasicMaterial({ color: 0x3a2a14 }))
+    cap.position.y = 0.18 * B
+    g.add(glow, cap)
+    fog._group.add(g)
+    this.g = g
+    this.bar = null
+    if (!fog._said.lantern) {
+      fog._said.lantern = true
+      fog._radio(t('gfRTeam_lantern'))
+    }
+    this._render()
+  }
+
+  // Every frame: where the lantern is, and are you close?
+  update() {
+    const F = this.F
+    const B = F.B
+    const c = F.s.couch
+    const p1 = F.s.bodyPos()
+    const p2 = c?.p2
+    // (Someone knocked down: their buddy has to come back for them anyway.)
+    const d = p2 ? Math.hypot(p1.x - p2.x, p1.z - p2.z) : 0
+    const near = d < LANTERN_R
+    if (near !== this.near) {
+      this.near = near
+      if (!near && !F._said.lanternFar) {
+        F._said.lanternFar = true
+        F._radio(t('gfRTeam_lanternFar'))
+      }
+    }
+    const yaw = F.s.bm._yaw || 0
+    this.g.position.set((p1.x + Math.cos(yaw) * 0.45) * B, (p1.y + 1.1 + Math.sin(performance.now() / 300) * 0.03) * B, (p1.z - Math.sin(yaw) * 0.45) * B)
+    this._render()
+  }
+
+  // How dark the mine is with the lantern.
+  dark() {
+    return this.near ? LANTERN_NEAR_DARK : LANTERN_FAR_DARK
+  }
+
+  // Both players at (x, z) within r (the cave's mouth).
+  bothAt([x, z], r) {
+    const F = this.F
+    const c = F.s.couch
+    const p1 = F.s.bodyPos()
+    return Math.hypot(p1.x - x, p1.z - z) < r && !!c?.p2 && Math.hypot(c.p2.x - x, c.p2.z - z) < r
+  }
+
+  _render() {
+    const word = this.near ? 'gfTeamGo_lantern' : 'gfTeamNeed_lantern'
+    if (word === this._shown) return
+    this._shown = word
+    if (!this.bar) {
+      const bar = document.createElement('div')
+      bar.className = 'gf-team-bar'
+      bar.innerHTML = '<span class="escort-name"></span><span class="escort-track"><span></span></span><span class="escort-left"></span>'
+      document.body.appendChild(bar)
+      this.bar = bar
+    }
+    this.bar.querySelector('.escort-name').textContent = t('gfTeam_lantern')
+    this.bar.querySelector('.escort-track span').style.width = this.near ? '100%' : '15%'
+    this.bar.querySelector('.escort-left').textContent = t(word)
+  }
+
+  dispose() {
+    this.g.removeFromParent()
+    this.g.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
+    this.bar?.remove()
+    this.bar = null
+  }
 }

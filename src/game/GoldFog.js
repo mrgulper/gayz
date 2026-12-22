@@ -65,6 +65,9 @@
 // smoother scenes - GoldFogFear.js and GoldFogGuide.js. The fog is darker.
 // Team jobs (2026-12-21, co-op batch 2): Missions 1-5 each get one moment
 // that needs both players (GoldFogTeam.js); skipped when playing alone.
+// Team jobs for Missions 6-10 (2026-12-21, co-op batch 3): hold the cargo
+// door, the lantern in the mine, mend the gate, the tower's lift, break
+// the Collector's shield (GoldFogTeam.js).
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -88,7 +91,7 @@ import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
-import { TeamJob, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
+import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
@@ -169,6 +172,10 @@ const PILE_R = 1.4
 // how close you get before a zombie fights you instead of the gate.
 export const GATE_HP = 300
 export const SIEGE_S = 180
+// The gate's team job (two of you): from this many seconds in; gives back
+// this much of the gate's health. Guesses.
+const GATE_FIX_AT = 70
+const GATE_FIX_HP = 0.4
 const SIEGE_COINS = 3
 const STORM_GEM = 0.2
 const GATE_NEAR = 4
@@ -190,6 +197,7 @@ const CAMP_START = { x: 26.5, z: 0.5, yaw: Math.PI / 2 }
 const TUNNEL_END = -28
 const CAMP = { x0: 22, x1: 34, z0: -12, z1: 12 }
 const GATE = [21.5, 0.5]
+const GATE_FIX = { job: 'gatefix', spots: [[23.5, 2.5]], r: 1.6, secs: 10, radio: 'gfRTeam_gatefix' }
 // Where zombies hit the camp's gate in Mission 8 (just outside it).
 const GATE_AT = 21
 const SWITCH = [28, 5]
@@ -324,6 +332,10 @@ export const MISSIONS = [
     { do: 'goto', at: ROOMS.captain.door, r: 1.8, goal: 'gfGoalCaptain' },
     { do: 'radio', key: 'gfR6Captain' },
     { do: 'kill', at: [room(ROOMS.captain, 1, 1)], captain: true, goal: 'gfGoalCaptainDown' },
+    // Team job: one holds the cargo-room door (more come up from the hold),
+    // the other searches the captain's desk.
+    { do: 'team', job: 'hold', spots: [[...ROOMS.cargo.door, ON_DECK], [ROOMS.captain.x0 + 2.5, ROOMS.captain.z0 + 1.5, ON_DECK]], r: 1.5, secs: 15, goal: 'gfGoalTeam_hold', radio: 'gfRTeam_hold',
+      zombies: [room(ROOMS.cargo, 0, 0), room(ROOMS.cargo, 6, 1), room(ROOMS.cargo, 3, 2), room(ROOMS.cargo, 1, 2), room(ROOMS.cargo, 5, 0)] },
     { do: 'burst', at: room(ROOMS.captain, 2, 0), kind: 'coins', n: CAPTAIN_COINS, radio: 'gfR6Log' },
     { do: 'pickup', goal: 'gfGoalLog' },
     { do: 'scene', lines: [['you', 'gfM6b0'], ['you', 'gfM6b1'], ['you', 'gfM6b2'], ['you', 'gfM6b3'], ['nana', 'gfM6b4'], ['nana', 'gfM6b5'], ['tess', 'gfM6b6']] },
@@ -360,6 +372,9 @@ export const MISSIONS = [
     { do: 'goto', at: TOWER_UP[0], up: 6.5, r: 2, goal: 'gfGoalUp2' },
     { do: 'kill', at: [[93, 0, 7], [99, -1, 7], [96, 2, 7], [100, 3, 7], [94, -3, 7], [97, -2, 7]], guard: true, goal: 'gfGoalFloor2' },
     { do: 'burst', at: [100, 0, 7], kind: 'coins', n: PAY_COINS, radio: 'gfR9Pay' },
+    // Team job: one turns the crank, the other rides the lift to the top
+    // floor (out by the top of the stairs).
+    { do: 'team', job: 'lift', spots: [[92.5, 2.5, 7], [92.5, -1.5, 7]], r: 1.3, secs: 8, to: [TOWER_UP[1][0], TOWER_UP[1][1], 13], goal: 'gfGoalTeam_lift', radio: 'gfRTeam_lift' },
     { do: 'goto', at: TOWER_UP[1], up: 12.5, r: 2, goal: 'gfGoalUp3' },
     { do: 'radio', key: 'gfR9Top' },
     { do: 'kill', at: [[93, -3, 13], [94, 1, 13], [100, -4, 13], [92, 3, 13]], guard: true, goal: 'gfGoalFloor3' },
@@ -436,6 +451,8 @@ export class GoldFog {
     this._victor = null
     // A team job going on (GoldFogTeam.js), two players only.
     this._team = null
+    // The lantern in the mine (Mission 7 with two, GoldFogTeam.js).
+    this._lamp = null
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -818,6 +835,7 @@ export class GoldFog {
     this._fight = null
     this._team?.dispose()
     this._team = null
+    this._dropLamp()
     this._sunny = false
     this._sunLeft = 0
     this._dropVictor()
@@ -1016,6 +1034,8 @@ export class GoldFog {
         const [lx, ly, lz] = LINE_PATH[0]
         this._queue([...Array.from({ length: LINE_N }, () => ({ p: [lx, lz, ly], line: true })), ...st.block.map((p) => ({ p, item: null }))])
         this._beamAt(st.at)
+        // With two: Player 1 carries the lantern, stay close (GoldFogTeam).
+        if (coop.two(this)) this._lamp = new Lantern(this)
         break
       }
       case 'roar':
@@ -1170,9 +1190,11 @@ export class GoldFog {
         return this._fight?.zb && !this._gone(this._fight.zb) ? { x: this._fight.zb.x, y: STORY_Y + 1, z: this._fight.zb.z } : live()
       case 'team':
         return this._team?.target(p) || null
+      case 'siege':
+        // The gate's mending spot while nobody's on it.
+        return this._team && !this._team.filled ? this._team.target(p) : live()
       case 'kill':
       case 'ride':
-      case 'siege':
         return live()
       default:
         return null
@@ -1666,6 +1688,11 @@ export class GoldFog {
     }
   }
 
+  _dropLamp() {
+    this._lamp?.dispose()
+    this._lamp = null
+  }
+
   // ---- Mission 8: the night at the camp ----
 
   _gateHurt(n) {
@@ -1700,7 +1727,23 @@ export class GoldFog {
       g.shown = Math.ceil(g.left)
       this._renderBar()
     }
+    // Team job (two of you): halfway through the night the gate can be
+    // mended, one fixes while the other guards. Done: health back.
+    if (!g.fixed && !this._team && coop.two(this) && into >= GATE_FIX_AT && g.left > 0) this._team = new TeamJob(this, GATE_FIX)
+    if (this._team && (!coop.two(this) || this._team.update(dt))) {
+      if (coop.two(this)) {
+        g.fixed = true
+        g.hp = Math.min(GATE_HP, g.hp + GATE_HP * GATE_FIX_HP)
+        this._radio(t('gfRTeam_gatefixed'))
+        try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+        this._renderBar()
+      }
+      this._team.finish()
+      this._team = null
+    }
     if (g.left > 0) return
+    this._team?.dispose()
+    this._team = null
     // Sunrise: the rest of them run from the light.
     this._clearLeft()
     this._siege = null
@@ -1834,6 +1877,7 @@ export class GoldFog {
     this.over = true
     this._team?.dispose()
     this._team = null
+    this._dropLamp()
     hidePill('gfgoal')
     hidePill('gfradio')
     this._esc = null
@@ -1912,7 +1956,7 @@ export class GoldFog {
       sky.goldFogFar += (want - sky.goldFogFar) * Math.min(1, dt * 1.5)
       this._dome.scale.setScalar(sky.goldFogFar * 1.05 * this.B)
       // Darker at night (Mission 8) and down in the mine; sunrise lifts it.
-      const dark = this._sunny ? 0 : this._night ? 1 : this.zone === 'mine' ? MINE_DARK : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : this.lit && inCamp ? CAMP_DARK : TOWN_DARK
+      const dark = this._sunny ? 0 : this._night ? 1 : this.zone === 'mine' ? (this._lamp ? this._lamp.dark() : MINE_DARK) : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : this.lit && inCamp ? CAMP_DARK : TOWN_DARK
       // The fear's flicker goes on top, right away (GoldFogFear.js).
       this._darkBase = (this._darkBase ?? 0) + (dark - (this._darkBase ?? 0)) * Math.min(1, dt * 0.8)
       sky.goldFogDark = Math.min(1, this._darkBase + this.fear.dark)
@@ -1995,7 +2039,13 @@ export class GoldFog {
       this._rideStep(dt)
     } else if (st.do === 'sneak') {
       this._sneakStep(p)
-      if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) this._next()
+      if (this._lamp && !coop.two(this)) this._dropLamp()
+      this._lamp?.update()
+      // With the lantern you both have to get to the cave.
+      if (this._lamp ? this._lamp.bothAt(st.at, st.r) : Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) {
+        this._dropLamp()
+        this._next()
+      }
     } else if (st.do === 'roar' && this._boss) {
       this._roarStep(dt)
     } else if (st.do === 'escape' && this._flee) {
@@ -2077,6 +2127,7 @@ export class GoldFog {
     this._fight = null
     this._team?.dispose()
     this._team = null
+    this._dropLamp()
     this._renderBar()
     this._dropKeeper()
     this._dropTess()

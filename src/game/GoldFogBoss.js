@@ -6,6 +6,8 @@
 //      shows where one lands; coins spill out where it hits.
 //   2. He calls his zombies. A gold shield covers him (no hits get
 //      through) until they're all down; then he calls more a bit later.
+//      With two of you (co-op batch 3): both stand on the two gold spots
+//      at once and the shield breaks sooner (GoldFogTeam's TeamJob).
 //   3. He gets angry (red eyes), comes down after you, and the cave falls
 //      apart: rocks drop where red rings show (Gaymi's pick: dodge them).
 // Gaymi only cheers and talks (Gaymi's pick: can't get hurt).
@@ -14,7 +16,8 @@
 // The numbers are first guesses, to tune after playing.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { bossHealth } from './GoldFogCoop.js'
+import { bossHealth, two } from './GoldFogCoop.js'
+import { TeamJob } from './GoldFogTeam.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth } from './BuildSurvival.js'
 import { MOB_HEIGHT } from './PlayRules.js'
@@ -43,6 +46,8 @@ const BURST_GEM_N = 2
 const BURST_PER = 3
 // Where his zombies come from: round the cave's edge.
 const CALL_AT = [[-100, -12], [-100, 12], [-91, -9], [-91, 9], [-108, -10], [-108, 10]]
+// The shield's team job (two of you): two spots either side of the cave.
+const SHIELD_JOB = { job: 'shield', spots: [[-98.5, -5.5], [-98.5, 6.5]], r: 1.4, secs: 3, radio: 'gfRTeam_shield' }
 
 export class CollectorFight {
   constructor(fog) {
@@ -56,6 +61,7 @@ export class CollectorFight {
     this._flying = []
     this._rocks = []
     this._burst = null
+    this._team = null
     this.zb = this._make()
   }
 
@@ -158,6 +164,7 @@ export class CollectorFight {
 
   _toPart3() {
     const zb = this.zb
+    this._dropTeam()
     this.part = 3
     zb.speedMult = (zb.speedMult || 1) * RAGE
     zb.damageMult = (zb.damageMult || 1) * RAGE
@@ -183,18 +190,28 @@ export class CollectorFight {
   _callStep(dt) {
     const fog = this.fog
     const up = fog._spawnQ.some((q) => q.called) || fog._list.some((z) => z.gfCalled && !fog._gone(z))
-    if (this.shield && !up) {
+    // Two of you: the shield's spots (broken = down even with zombies up).
+    if (this.shield && two(fog) && !this._team) this._team = new TeamJob(fog, SHIELD_JOB)
+    let broke = false
+    if (this._team && (!this.shield || !two(fog) || (broke = this._team.update(dt)))) this._dropTeam()
+    if (this.shield && (!up || broke)) {
       this._setShield(false)
       this._callT = CALL_AGAIN_S
-      fog._radio(t('gfR10Shield'))
+      fog._radio(t(broke ? 'gfRTeam_shieldBroke' : 'gfR10Shield'))
       try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
-    } else if (!this.shield) {
+      if (broke) this.s._shake?.(6)
+    } else if (!this.shield && !up) {
       this._callT -= dt
       if (this._callT <= 0) {
         this._call()
         fog._radio(t('gfR10Again'))
       }
     }
+  }
+
+  _dropTeam() {
+    this._team?.dispose()
+    this._team = null
   }
 
   _setShield(on) {
@@ -353,6 +370,7 @@ export class CollectorFight {
   }
 
   dispose() {
+    this._dropTeam()
     this._clearShots()
     this._burst = null
     const zb = this.zb

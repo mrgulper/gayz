@@ -1618,22 +1618,25 @@ html.ui-theme-clean #play-perk-row .perk-badge { color: var(--clean-bg); backgro
 
 /* Escort missions (EscortMission.js): who you're walking to the exit, their
    health and how far is left, at the top of the screen. */
-:is(#escort-bar, #siege-bar) {
+:is(#escort-bar, #siege-bar, .gf-team-bar) {
   position: fixed; top: 44px; left: 50%; z-index: 17; transform: translateX(-50%);
   display: flex; align-items: center; gap: 8px; padding: 4px 10px; pointer-events: none;
   font: 400 17px/1 'Bebas Neue', sans-serif; letter-spacing: 0.5px; color: #fff;
   background: rgba(24, 30, 20, 0.85); border: 2px solid rgba(0, 0, 0, 0.45); border-radius: 8px;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9); transition: opacity 0.3s;
 }
-#escort-bar .escort-track { width: 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
-#escort-bar .escort-track span { display: block; height: 100%; background: #55dd77; transition: width 0.2s; }
-#escort-bar .escort-left { opacity: 0.85; }
-body.touch-play-on :is(#escort-bar, #siege-bar) { top: 40px; font-size: 14px; }
-body.touch-play-on #escort-bar .escort-track { width: 70px; }
-body.play-photo :is(#escort-bar, #siege-bar) { display: none; }
-html.ui-theme-biome :is(#escort-bar, #siege-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
-html.ui-theme-biome #escort-bar .escort-track { background: var(--biome-line); }
-html.ui-theme-clean :is(#escort-bar, #siege-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+:is(#escort-bar, .gf-team-bar) .escort-track { width: 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+:is(#escort-bar, .gf-team-bar) .escort-track span { display: block; height: 100%; background: #55dd77; transition: width 0.2s; }
+:is(#escort-bar, .gf-team-bar) .escort-left { opacity: 0.85; }
+body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 40px; font-size: 14px; }
+body.touch-play-on :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
+/* The Gold Fog's team job bar under the gate's or the Collector's bar. */
+:is(#escort-bar, .gf-team-bar).gf-team-low { top: 80px; }
+body.touch-play-on :is(#escort-bar, .gf-team-bar).gf-team-low { top: 70px; }
+body.play-photo :is(#escort-bar, #siege-bar, .gf-team-bar) { display: none; }
+html.ui-theme-biome :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
+html.ui-theme-biome :is(#escort-bar, .gf-team-bar) .escort-track { background: var(--biome-line); }
+html.ui-theme-clean :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
 /* A camp siege's bar sits just under an escort's when both are on. */
 #siege-bar { top: 74px; color: #ffd6d0; }
 body.touch-play-on #siege-bar { top: 66px; }
@@ -1641,9 +1644,9 @@ body.touch-play-on #siege-bar { top: 66px; }
    the perk badges, then the escort and siege bars, go below the map. */
 @media (max-width: 560px) {
   #play-perk-row, body.touch-play-on #play-perk-row { top: 240px; left: 8px; max-width: calc(100vw - 16px); }
-  :is(#escort-bar, #siege-bar), body.touch-play-on :is(#escort-bar, #siege-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
+  :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
-  #escort-bar .escort-track { width: 70px; }
+  :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
 }
 
 /* Escape Rooms (EscapeRooms.js, 2026-11-02): the room and how long the
