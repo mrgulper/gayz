@@ -547,7 +547,9 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     // ---- Mission 8 (straight on from 7) ----
     await until(() => document.getElementById('camp-screen'))
     out.backInCamp = F.zone === 'town' && s.bodyPos().x > 22
-    out.night = bm.sky._arena?.time === 'night'
+    // The night sky goes on the frame after the talk box opens (a slow
+    // machine can look in between).
+    out.night = await until(() => bm.sky._arena?.time === 'night')
     out.gateShut = bm.getBlockAt(22, 241, 0) === 'oakfence'
     out.secret = /eyes/.test(document.getElementById('camp-screen').textContent)
     await talk()
