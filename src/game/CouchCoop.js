@@ -406,6 +406,8 @@ export class CouchCoop {
       return
     }
     if (p.isDown) return
+    // The Gold Fog story's Big Lamp (GoldLine.js).
+    if (i === B_Y && this.s.goldFog?.use(p)) return
     // Equal Player 2's hotbar, building, items and vehicles (CouchHands.js).
     if (this.hands?.onPress(i)) return
     if (i === B_A) this._jumpPressed = true

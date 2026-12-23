@@ -1,16 +1,20 @@
 // The way into the Gold Fog story (GoldFog.js), 2026-12-21: the homepage's
-// Story button opens a small pop-up with the 10 missions. Done ones are
+// Story button opens a small pop-up with a chapter's 10 missions (two tabs
+// since Chapter 2, 2026-12-22). Done ones are
 // ticked and can be played again, the next one is open, the rest wait;
 // missions not built yet say Coming Soon. Kept apart from GoldFog.js so the
 // homepage never loads the 3D parts just to show a button.
 import { t } from './i18n.js'
 
-// All 10 missions of the story, in order (their names: gfMission_<id>).
-export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector']
+// All the story's missions, in order (their names: gfMission_<id>): ten a
+// chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1.
+export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector',
+  'aboard', 'ghost', 'creek', 'noon', 'frozen', 'knew', 'lost', 'voice', 'trap', 'laststop']
+export const CHAPTER_LEN = 10
 // How many are built (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8,
-// batch 5: all 10).
-export const PLAYABLE = 10
-// How many missions are done (0-10), this device only.
+// batch 5: all 10; Chapter 2 batch 1: 12).
+export const PLAYABLE = 12
+// How many missions are done (0-20), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
 // the pop-up's switch, kept for next time ('1' = on).
@@ -65,6 +69,7 @@ export function openStoryPanel(game) {
         <h3 id="story-title"></h3>
         <p id="story-text"></p>
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
+        <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
       </div>`
@@ -74,6 +79,10 @@ export function openStoryPanel(game) {
       setStoryCoop(!storyCoop())
       renderCoop(modal)
     })
+    modal.querySelector('#story-chapters').addEventListener('click', (e) => {
+      const btn = e.target.closest?.('button[data-chapter]')
+      if (btn) renderChapter(modal, Number(btn.dataset.chapter))
+    })
     modal.addEventListener('click', (e) => { if (e.target === modal) closeStoryPanel() })
     modal.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeStoryPanel() })
     modal.querySelector('#story-list').addEventListener('click', (e) => {
@@ -82,18 +91,32 @@ export function openStoryPanel(game) {
     })
   }
   modal.querySelector('#story-title').textContent = t('gfStoryTitle')
-  modal.querySelector('#story-text').textContent = t('gfStoryText')
   modal.querySelector('#story-close-btn').textContent = t('gfClose')
   renderCoop(modal)
+  // Opens on the chapter you're in.
+  renderChapter(modal, storyDone() >= CHAPTER_LEN ? 1 : 0)
+  modal.classList.add('open')
+  ;(modal.querySelector('#story-list li.next button') || modal.querySelector('#story-close-btn')).focus()
+}
+
+function renderChapter(modal, chapter) {
+  modal.querySelector('#story-text').textContent = t(chapter ? 'gfStoryText2' : 'gfStoryText')
+  for (const btn of modal.querySelectorAll('.story-chapter-btn')) {
+    const on = Number(btn.dataset.chapter) === chapter
+    btn.textContent = t(btn.dataset.chapter === '1' ? 'gfChapter2' : 'gfChapter1')
+    btn.classList.toggle('on', on)
+    btn.setAttribute('aria-selected', on ? 'true' : 'false')
+  }
   const done = storyDone()
   const list = modal.querySelector('#story-list')
   list.replaceChildren()
-  MISSION_IDS.forEach((id, i) => {
+  MISSION_IDS.slice(chapter * CHAPTER_LEN, (chapter + 1) * CHAPTER_LEN).forEach((id, k) => {
+    const i = chapter * CHAPTER_LEN + k
     const li = document.createElement('li')
     li.className = 'story-mission'
     const name = document.createElement('span')
     name.className = 'story-mission-name'
-    name.textContent = t('gfMissionTitle', { n: i + 1, name: t(`gfMission_${id}`) })
+    name.textContent = t('gfMissionTitle', { n: k + 1, name: t(`gfMission_${id}`) })
     const btn = document.createElement('button')
     btn.type = 'button'
     btn.className = 'settings-reset-btn story-mission-btn'
@@ -107,8 +130,6 @@ export function openStoryPanel(game) {
     li.append(name, btn)
     list.append(li)
   })
-  modal.classList.add('open')
-  ;(list.querySelector('li.next button') || modal.querySelector('#story-close-btn')).focus()
 }
 
 function renderCoop(modal) {

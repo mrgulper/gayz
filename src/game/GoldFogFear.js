@@ -176,7 +176,7 @@ export class GoldFogFear {
       if (d < near) near = d
     }
     const close = calm ? 0 : Math.max(0, 1 - near / HEART_R)
-    this._hum(calm ? 0 : 0.035 + close * 0.03)
+    this._hum(calm || F.line?.hush ? 0 : 0.035 + close * 0.03)
     if (close > 0 && !screenOpen()) {
       this._beat -= dt
       if (this._beat <= 0) {

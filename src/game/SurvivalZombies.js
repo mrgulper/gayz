@@ -659,7 +659,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   // The owner is this one (BeMonster.js).
   if (monsterZombie(surv, zb, dt)) return
   // The story's golden runner, treasure line, the Collector and ones breaking out go their own way (GoldFog.runStep).
-  if ((zb.gfRun || zb.gfLine || zb.gfBoss || zb.gfOut) && surv.goldFog?.runStep(zb, dt)) return
+  if ((zb.gfRun || zb.gfLine || zb.gfBoss || zb.gfOut || zb.gfLeap) && surv.goldFog?.runStep(zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.
