@@ -2073,6 +2073,8 @@ export class BuildSurvival {
     else if (code === getKeyFor('saveClip')) this.clips?.save()
     else if (code === getKeyFor('ringBag') && this.ring) this.ringEditor?.toggle()
     else if (code === getKeyFor('drone')) this.drone?.toggle()
+    // The story's Gem Blast (GemPowers.js); in a Deathmatch it's the hook.
+    else if (code === getKeyFor('grapple') && this.goldFog) this.goldFog.blast()
     // Class Power: a class's power, or the Zombie Boss's roar.
     else if (code === getKeyFor('classPower')) {
       if (!this.zboss?.power()) this.coop?.use()

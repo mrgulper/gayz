@@ -1,12 +1,14 @@
 // The Gold Fog, Chapter 3 (2026-12-23): what every place on Goldmouth
-// Island shares (IslandShore.js, PerfectStreet.js, Payday.js). Nana comes in
+// Island shares (the places in IslandMap.js). Nana comes in
 // person and Victor's there, the gem powers (GemPowers.js), and little
 // helpers for boxes and moving people about. One of these is GoldFog's
 // `F.line` for a mission.
 import * as THREE from 'three'
 import { NPC_SKINS } from './BuildCamp.js'
+import { t } from './i18n.js'
 import * as coop from './GoldFogCoop.js'
 import { GemPowers } from './GemPowers.js'
+import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
@@ -18,6 +20,7 @@ export class IslandPart {
     this.magnetR = 0 // (the Loot Magnet stayed on the train)
     this.hush = false
     this._meshes = []
+    this._said = {}
     this.gems = new GemPowers(fog)
     // Nana comes in person this time (back to her radio after).
     const nana = fog.nana
@@ -83,6 +86,21 @@ export class IslandPart {
   // Someone up at p is standing on the street within r of [x, z].
   _by(p, [x, z], r) {
     return Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - (Y + 1)) < 2
+  }
+
+  // Super Jump is no way out: everyone's held between these walls.
+  _hold(x0, x1, z0, z1) {
+    for (const p of coop.standing(this.F)) {
+      if (p.y < Y - 4 || (p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1)) continue
+      movePlayer(this.F, p, [Math.max(x0, Math.min(x1, p.x)), Math.max(z0, Math.min(z1, p.z)), Math.max(1, p.y - Y)])
+    }
+  }
+
+  // Said once a mission.
+  _tell(what, key) {
+    if (this._said[what]) return
+    this._said[what] = true
+    this.F._radio(t(key))
   }
 
   // A stolen Heart Gem, where the zombie that swallowed it fell.

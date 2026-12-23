@@ -6,9 +6,13 @@ import { IslandShore, buildFerry, buildBeach, islandTess, islandGaymi, ISLAND_MI
 import { buildTown, buildRoofWays } from './CompanyTown.js'
 import { PerfectStreet, STREET_STEPS, STREET_TESS, STREET_GAYMI } from './PerfectStreet.js'
 import { Payday, PAYDAY_STEPS, PAYDAY_TESS, PAYDAY_GAYMI } from './Payday.js'
+import { buildJungle, GoldenJungle, JUNGLE_STEPS, JUNGLE_TESS, JUNGLE_GAYMI } from './GoldenJungle.js'
+import { buildWorks, FirstMachine, WORKS_STEPS, WORKS_TESS, WORKS_GAYMI } from './FirstMachine.js'
 
 export const ISLE_STREET = 22
 export const ISLE_PAYDAY = 23
+export const ISLE_JUNGLE = 24
+export const ISLE_MACHINE = 25
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -16,7 +20,9 @@ const PLACES = {
   [ISLE_STREET]: { zone: 'street', built: ['company', buildTown], make: PerfectStreet, tess: STREET_TESS, gaymi: STREET_GAYMI },
   // (The same town, with the ways up to the roofs.)
   [ISLE_PAYDAY]: { zone: 'street', built: ['company', buildTown], extra: ['roofways', buildRoofWays], make: Payday, tess: PAYDAY_TESS, gaymi: PAYDAY_GAYMI },
+  [ISLE_JUNGLE]: { zone: 'jungle', built: ['jungle', buildJungle], make: GoldenJungle, tess: JUNGLE_TESS, gaymi: JUNGLE_GAYMI },
+  [ISLE_MACHINE]: { zone: 'works', built: ['works', buildWorks], make: FirstMachine, tess: WORKS_TESS, gaymi: WORKS_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS]

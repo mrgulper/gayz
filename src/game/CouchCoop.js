@@ -410,6 +410,8 @@ export class CouchCoop {
     if (p.isDown) return
     // The Gold Fog story's Big Lamp (GoldLine.js).
     if (i === B_Y && this.s.goldFog?.use(p)) return
+    // ...and its Gem Blast (GemPowers.js): LB, or / on the number pad.
+    if ((i === B_LB || (i === 1 && this.padIndex === -2)) && this.s.goldFog?.blast(p)) return
     // Equal Player 2's hotbar, building, items and vehicles (CouchHands.js).
     if (this.hands?.onPress(i)) return
     if (i === B_A) this._jumpPressed = true
@@ -749,6 +751,8 @@ export class CouchCoop {
     const eye = camAt.addScaledVector(dir, Math.max(0, head.sub(camAt).dot(dir)))
     const range = Math.min(Number.isFinite(w.range) ? w.range : MAX_RANGE, MAX_RANGE)
     const reach = this._wallDistance(eye, dir, range)
+    // (The story's golden fruit, GoldenJungle.js.)
+    s.goldFog?.shoot({ origin: eye.clone().multiplyScalar(B), direction: dir }, reach * B)
     // Equal Player 2 hits with their own Damage upgrade, not Player 1's.
     const damage = w.damage * (this.gear ? this.gear.damageMult() : (s._damageMult?.() ?? 1))
     const hits = new Map()

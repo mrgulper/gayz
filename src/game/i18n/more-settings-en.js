@@ -153,7 +153,7 @@ export default {
   compassDirs: "N,NE,E,SE,S,SW,W,NW",
   actionHideHud: "Hide HUD",
   actionSaveClip: "Save Clip (last 30 s)",
-  actionGrapple: "Grappling Hook (Deathmatch)",
+  actionGrapple: "Grappling Hook (Deathmatch) / Gem Blast (Story)",
   actionPing: "Ping",
   settingsSectionEffects: "Effects",
   screenShakeLabel: "Screen Shake",

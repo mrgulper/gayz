@@ -212,7 +212,7 @@ test('Story: Chapter 3, Mission 4, Payday and the Super Jump', async ({ page }) 
     await until(scene, 8000)
     out.victor = /know her/.test(scene()?.textContent || '')
     await talk()
-    out.won = await until(() => F.won, 15000) && F.againMission() === 20 && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 24
+    out.won = await until(() => F.mission === 24, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 24
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfjump')?.classList.contains('on')
     g._exitBuildMode?.()

@@ -153,7 +153,7 @@ export default {
   compassDirs: "N,NE,E,SE,S,SO,O,NO",
   actionHideHud: "Ocultar HUD",
   actionSaveClip: "Guardar clip (últimos 30 s)",
-  actionGrapple: "Gancho (Deathmatch)",
+  actionGrapple: "Gancho (Deathmatch) / Explosión de Gema (Historia)",
   actionPing: "Marcar",
   settingsSectionEffects: "Efectos",
   screenShakeLabel: "Temblor de pantalla",

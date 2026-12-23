@@ -6,14 +6,17 @@
 //            jumps back while it's up.
 //   jump   - green, the Super Jump: press Jump again in the air (the owner's
 //            pick, 2026-12-23) for a huge leap. A clock of its own.
-// (Gem Blast and Freeze come with later missions.)
+//   blast  - red, the Gem Blast: a key of its own (the owner's pick: G,
+//            the hook's key; LB on a controller, its own button on a
+//            phone). Everything close bursts and it rains loot.
+// (Freeze comes with a later mission.)
 // One gem between two players. Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
-import { getKeyFor, keyLabel } from './Keybinds.js'
+import { getKeyFor, keyLabel, padHints } from './Keybinds.js'
 
 export const SHIELD_S = 5
 export const RECHARGE_S = 20
@@ -24,6 +27,13 @@ export const JUMP_RECHARGE_S = 6
 export const SUPER_V = 17 // up (a plain jump is 8.8): about 5 blocks more
 export const SUPER_PUSH = 15 // and a shove the way you're going: a quick double tap still makes the roof
 const RING_S = 0.45
+export const BLAST_R = 8
+export const BLAST_RECHARGE_S = 25
+const BLAST_UP = 4 // this far above or below you still counts
+const BLAST_BOSS = 0.08 // the share of a boss's health it takes
+const BLAST_SHOW_S = 0.7
+const RAIN_MAX = 28 // things it rains at most (ZombieLoot keeps 40)
+const RAIN_COINS = 6
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -31,6 +41,12 @@ const play = (kind) => {
 
 export function useKey() {
   return document.body.classList.contains('touch-play-on') ? t('mgUse') : keyLabel(getKeyFor('use'))
+}
+
+// Gem Blast's button, as it's written on what you're playing with.
+export function blastKey() {
+  const pad = padHints()
+  return pad ? (pad === 'ps' ? 'L1' : 'LB') : keyLabel(getKeyFor('grapple'))
 }
 
 export class GemPowers {
@@ -54,6 +70,25 @@ export class GemPowers {
     this.ring.rotation.x = -Math.PI / 2
     this.ring.visible = false
     fog._group.add(this.ring)
+    this.red = false // you have the red gem
+    this.blastCharge = 1
+    this.blasts = 0
+    this._blastT = 0
+    this._buildBlast()
+  }
+
+  // Made with the rest, so the first blast doesn't freeze the game.
+  _buildBlast() {
+    const B = this.F.B
+    const mat = (opacity) => new THREE.MeshBasicMaterial({ color: 0xff4a3a, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    this.ball = new THREE.Mesh(new THREE.SphereGeometry(B, 24, 16), mat(0.4))
+    this.wave = new THREE.Mesh(new THREE.RingGeometry(0.86 * B, B, 48), mat(0.9))
+    this.wave.rotation.x = -Math.PI / 2
+    this.ball.name = 'gf-blast'
+    for (const m of [this.ball, this.wave]) {
+      m.visible = false
+      this.F._group.add(m)
+    }
   }
 
   give() {
@@ -64,6 +99,62 @@ export class GemPowers {
   giveJump() {
     this.jump = true
     this.jumpCharge = 1
+  }
+
+  giveBlast() {
+    this.red = true
+    this.blastCharge = 1
+  }
+
+  // The Gem Blast, from someone at p. -> true if it went off.
+  blast(p) {
+    if (!this.red || this.blastCharge < 1 || this.F.over) return false
+    const { s, B } = this.F
+    this.blastCharge = 0
+    this.blasts++
+    this._blastT = BLAST_SHOW_S
+    for (const m of [this.ball, this.wave]) m.position.set(p.x * B, (p.y + (m === this.wave ? 0.1 : 0.6)) * B, p.z * B)
+    let rain = 0
+    for (const zb of [...s.zombies]) {
+      if (!(zb.health > 0) || zb.gfShield || Math.abs(zb.y - p.y) > BLAST_UP) continue
+      const dx = zb.x - p.x
+      const dz = zb.z - p.z
+      const d = Math.hypot(dx, dz)
+      if (d > BLAST_R) continue
+      const { x, y, z } = zb
+      s.damageZombie(zb, zb.gfBoss ? zb.maxHealth * BLAST_BOSS : zb.health + 1, { x: dx / (d || 1), y: 0, z: dz / (d || 1) })
+      if (zb.health > 0) continue
+      // It rains: coins from high up, a gem now and then.
+      for (let i = 0; i < 2 && rain < RAIN_MAX; i++, rain++) {
+        s.zloot?.spawn(rain % 6 === 5 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: RAIN_COINS }, x + (Math.random() - 0.5) * 3, y + 5 + Math.random() * 3, z + (Math.random() - 0.5) * 3)
+      }
+    }
+    s._shake?.(14)
+    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    play('diamondZombie')
+    if (rain) play('firework')
+    return true
+  }
+
+  _blastStep(dt) {
+    if (!this.red) return
+    if (this._blastT > 0) {
+      this._blastT = Math.max(0, this._blastT - dt)
+      const k = 1 - this._blastT / BLAST_SHOW_S
+      const r = BLAST_R * (1 - (1 - k) ** 3)
+      this.ball.visible = this.wave.visible = this._blastT > 0
+      this.ball.scale.setScalar(Math.max(0.01, r))
+      this.wave.scale.setScalar(Math.max(0.01, r))
+      this.ball.material.opacity = 0.4 * (1 - k)
+      this.wave.material.opacity = 0.9 * (1 - k)
+    }
+    if (this.blastCharge < 1) {
+      this.blastCharge = Math.min(1, this.blastCharge + dt / BLAST_RECHARGE_S)
+      if (this.blastCharge >= 1) play('chime')
+    }
+    // (A phone has the red button, with a ring that fills.)
+    if (this.F.over || document.body.classList.contains('touch-play-on')) hidePill('gfblast')
+    else showPill('gfblast', this.blastCharge < 1 ? t('gfBlastCharge', { n: Math.ceil((1 - this.blastCharge) * BLAST_RECHARGE_S) }) : t('gfBlastReady', { key: blastKey() }))
   }
 
   // Jump pressed in the air (BuildTryMode, CouchCoop) by someone at p.
@@ -151,6 +242,7 @@ export class GemPowers {
   // Each frame; dt is 0 while someone's talking.
   update(dt) {
     this._jumpStep(dt)
+    this._blastStep(dt)
     if (!this.shield) return
     if (this.on) {
       this.left = Math.max(0, this.left - dt)
@@ -175,9 +267,13 @@ export class GemPowers {
   dispose() {
     hidePill('gfgem')
     hidePill('gfjump')
+    hidePill('gfblast')
     this.left = 0
     this.jump = false
+    this.red = false
     this.F._dropMesh(this.bubble)
     this.F._dropMesh(this.ring)
+    this.F._dropMesh(this.ball)
+    this.F._dropMesh(this.wave)
   }
 }
