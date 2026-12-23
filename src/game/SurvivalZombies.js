@@ -89,6 +89,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (amount > 0 && lawOn(surv, 'hit')) amount = Math.max(amount, z.health)
   // The Collector's gold shield, while his zombies are up (GoldFogBoss.js).
   if (z.gfShield) amount = 0
+  // Frozen in Frostpine's ice: the ice takes the hit (Frostpine.js).
+  if (z.gfIce) amount = surv.goldFog?.line?.iceHit?.(z, amount) ?? 0
   z.health -= amount
   z.flash = 0.12
   // Hit by something (not just sunburn) - a hiding lurker leaps out.
@@ -659,7 +661,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   // The owner is this one (BeMonster.js).
   if (monsterZombie(surv, zb, dt)) return
   // The story's golden runner, treasure line, the Collector and ones breaking out go their own way (GoldFog.runStep).
-  if ((zb.gfRun || zb.gfLine || zb.gfBoss || zb.gfOut || zb.gfLeap) && surv.goldFog?.runStep(zb, dt)) return
+  if ((zb.gfRun || zb.gfLine || zb.gfBoss || zb.gfOut || zb.gfLeap || zb.gfIce) && surv.goldFog?.runStep(zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.

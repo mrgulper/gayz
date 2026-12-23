@@ -55,7 +55,7 @@ export class Minecarts {
   // Before the zombies move (BuildSurvival.update): find tracks, hop in.
   update(dt) {
     const s = this.s
-    if (!s.active || s.td || s.escape || s.party || s.spectating) return
+    if (!s.active || s.td || s.goldFog || s.escape || s.party || s.spectating) return
     if (this.riding) return
     const me = s.bodyPos()
     // Hop in: walk into a cart.

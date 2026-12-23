@@ -46,7 +46,7 @@ export class HauntedHouse {
   // Night, and no house yet?
   possible() {
     const s = this.s
-    if (this.house || s.td || s.escape || s.party || s.moon?.on) return false
+    if (this.house || s.td || s.goldFog || s.escape || s.party || s.moon?.on) return false
     return (s.bm.sky?.nightAmount?.() ?? 0) > NIGHT
   }
 

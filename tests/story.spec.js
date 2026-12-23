@@ -1301,7 +1301,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     document.getElementById('story-btn').click()
     out.opensOn2 = tab(1).getAttribute('aria-selected') === 'true' && tab(1).textContent === 'Chapter 2'
     out.names = /Mission 1: All Aboard/.test(document.getElementById('story-list').textContent)
-    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[4].textContent)
+    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[6].textContent)
     buttons()[0].click()
     // ---- Mission 1 ----
     await until(() => g.buildMode?.survival?.goldFog?.mission === 10)
@@ -1597,9 +1597,10 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     await until(scene)
     out.machineScene = /fog machine/.test(scene().textContent)
     await talk()
-    await until(() => s.dead && s._won, 15000)
+    // Straight on to Frostpine (its own test, below).
+    await until(() => F.mission === 14, 15000)
     out.saved14 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 14
-    out.endCard = /Mission 4 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    out.onToFrost = F.zone === 'frost' && F.line !== L4
     s.stop()
     out.cleaned = !s.goldFog && !bm.sky.goldFogColor && !document.getElementById('pill-gfcannon')?.classList.contains('on')
     // ---- Two players: digging it out, loading it ----
@@ -1645,6 +1646,273 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     delete document.pointerLockElement
     localStorage.removeItem('gayz-goldfog')
     localStorage.removeItem('gayz-goldfog-coop')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Chapter 2, batch 3 (2026-12-22, Frostpine.js): Mission 5 (zombies in ice,
+// the plow parts, the Snow Plow's ride through the snow wall), Mission 6
+// (the mountain path, the radio dishes, the way down before the ice melts,
+// too slow = down again, the whole street breaking) and the two team jobs.
+test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
+  test.setTimeout(300000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    const scene = () => document.getElementById('camp-screen')
+    const talk = async () => {
+      for (let i = 0; i < 12 && scene(); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    const killAll = async (F, s) => {
+      for (let i = 0; i < 100 && F.cur?.do === 'kill'; i++) {
+        for (const z of s.zombies) if (!z.gfIce) z.health = 0
+        await wait(150)
+      }
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 14 }))
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list button[data-mission="14"]').click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 14)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const L = F.line
+    F.constructor.testEasy = true
+    s._hurtPlayer = () => {}
+    const bm = s.bm
+    const spilled = []
+    const spawn = s.zloot.spawn
+    s.zloot.spawn = function (item, ...at) {
+      spilled.push(item)
+      return spawn.call(this, item, ...at)
+    }
+    // ---- Mission 5 ----
+    out.town = F.zone === 'frost' && !!L.vic && !!F.tess && !!F.keeper && !!bm.getBlockAt(0, 242, 317) && L.plow.visible === false
+    await until(scene)
+    out.scene5 = /Frostpine/.test(scene().textContent)
+    await talk()
+    await until(() => F.cur?.do === 'ice' && L.ice.length === 16)
+    out.frozen = L.ice.filter((o) => o.shine).length === 10 && L.ice.every((o) => o.zb.gfIce === o) && !F._list.length
+    out.goal = /plow parts \(0\/8\)/.test(document.getElementById('pill-gfgoal')?.textContent || '')
+    // The world's own surprises stay out of the story (they grew in the street).
+    out.noLandmark = !s.story?.landmark && !s.ropes.ready()
+    // It stands still, and the ice takes the hits.
+    const one = L.ice.find((o) => o.shine === 3)
+    const at0 = [one.zb.x, one.zb.z]
+    const hp0 = one.zb.health
+    s.damageZombie(one.zb, 40, { x: 1, z: 0 })
+    await wait(300)
+    out.iceTakesIt = one.zb.health === hp0 && one.hp < 70 && one.cracks.some((c) => c.visible) && one.zb.x === at0[0] && one.zb.z === at0[1] && L.ice.includes(one)
+    s.damageZombie(one.zb, 40, { x: 1, z: 0 })
+    out.burst = !L.ice.includes(one) && !one.zb.gfIce && one.zb.health === hp0 && F._list.includes(one.zb)
+    // The snow wall's zombies are only for the plow.
+    const stuck = L.ice.find((o) => o.wall)
+    s.damageZombie(stuck.zb, 500, null)
+    out.wallSafe = L.ice.includes(stuck) && stuck.zb.health > 0
+    // You can't walk through ice, or the train.
+    const near = L.ice.find((o) => o.shine === 1)
+    go(near.x + 0.1, near.z)
+    L._solid()
+    out.solidIce = Math.hypot(bm.tryMode.pos.x - near.x, bm.tryMode.pos.z - near.z) > 0.8
+    go(-26, 317.5)
+    L._solid()
+    out.solidTrain = Math.abs(bm.tryMode.pos.z - 317.5) > 1.9
+    // Down: 3 parts, coins and gems.
+    go(-33, 336)
+    spilled.length = 0
+    one.zb.health = 0
+    await until(() => F._battery.length === 3, 5000)
+    out.richLoot = F._battery.length === 3 && spilled.some((it) => it.kind === 'coins' && it.n === 35) && spilled.some((it) => it.kind === 'gem' && it.n === 3)
+    // Stronger the more it shines.
+    const hp = (n) => L.ice.find((o) => o.shine === n).zb.health
+    out.stronger = hp(3) > hp(2) && hp(2) > hp(1)
+    for (const o of L.ice.filter((q) => q.shine).slice(0, 5)) {
+      L.free(o)
+      o.zb.health = 0
+    }
+    await until(() => {
+      const b = F._battery[0]
+      if (b) go(b.x, b.z)
+      return F.cur?.do !== 'ice'
+    })
+    // Solo: past the team job; more climb out of the snow.
+    out.toKill = F.cur?.do === 'kill' && !F._battery.length && !L.big
+    await killAll(F, s)
+    await until(() => F.cur?.goal === 'gfGoalPlowFit')
+    go(-25.5, 320.5)
+    await until(scene)
+    out.plowOn = L.plow.visible === true
+    await talk()
+    await until(() => F.cur?.do === 'plow')
+    go(-10, 330)
+    out.plowFar = !F.use() && !L.ride
+    go(-25.5, 320.5)
+    out.plowGo = F.use() === true && !!L.ride
+    const kills = () => s.zombies.filter((z) => L.ice.some((o) => o.wall && o.zb === z)).length
+    out.wallFull = kills() === 6
+    spilled.length = 0
+    await until(() => L.ride?.t > 1, 8000)
+    out.riding = bm.tryMode.pos.y > 245 && Math.abs(bm.tryMode.pos.x - (L.nose - 6.6)) < 1.5
+    await until(() => !L.ride, 40000)
+    out.smashed = !bm.getBlockAt(0, 242, 317) && !bm.getBlockAt(0, 244, 317) && kills() === 0 && spilled.filter((it) => it.kind === 'coins' && it.n === 12).length === 6 && L.nose > 11
+    await until(scene)
+    out.nanaGone = /nine seconds/.test(scene().textContent) && bm.tryMode.pos.y < 243
+    await talk()
+    // ---- Mission 6 ----
+    await until(() => F.mission === 15, 15000)
+    const L6 = F.line
+    out.saved15 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 15
+    await until(() => L6.ice.length === 22)
+    out.night = L6 !== L && L6.hour === 'night' && L6.plow.visible && L6.nose === 12 && !!L6.aurora && s.bodyPos().x > -5
+    // The way up: one real way, about as long as the path is (steps of at
+    // most a block up; dropping down is allowed, so a short cut would show).
+    const open = (x, y, z) => !bm.getBlockAt(x, y, z) && !bm.getBlockAt(x, y + 1, z)
+    const walk = (from, done) => {
+      const seen = new Map([[from.join(), 0]])
+      const q = [from]
+      while (q.length) {
+        const [x, y, z] = q.shift()
+        const d = seen.get([x, y, z].join())
+        if (done(x, y, z)) return d
+        for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const nx = x + dx
+          const nz = z + dz
+          let ny = null
+          if (open(nx, y, nz)) {
+            ny = y
+            while (ny > 236 && !bm.getBlockAt(nx, ny - 1, nz)) ny--
+          } else if (open(nx, y + 1, nz) && !bm.getBlockAt(x, y + 2, z)) ny = y + 1
+          if (ny == null || ny <= 236) continue
+          const k = [nx, ny, nz].join()
+          if (seen.has(k)) continue
+          seen.set(k, d + 1)
+          q.push([nx, ny, nz])
+        }
+      }
+      return -1
+    }
+    const upLen = walk([0, 241, 322], (x, y, z) => x === 45 && y === 259 && z === 325)
+    const downLen = walk([45, 259, 325], (x, y, z) => x === 2 && y === 241 && z === 321)
+    out.wayUp = upLen > 100 && upLen < 190
+    out.noShortCut = downLen > 100 && downLen < 190
+    await until(scene)
+    await talk()
+    await until(() => F.cur?.goal === 'gfGoalFoot')
+    go(21.5, 344.5)
+    await until(() => F.cur?.goal === 'gfGoalClimb')
+    // Under the spot isn't there yet: it has to be up on the path.
+    const leg = F.step
+    go(27, 315.5, 247)
+    await until(() => F.step > leg)
+    await until(() => F.cur?.goal === 'gfGoalClimb')
+    const leg2 = F.step
+    go(35, 345.5, 253)
+    await until(() => F.step > leg2 && F.cur?.goal === 'gfGoalStation')
+    out.climbed = L6.storm > 0.4
+    go(45.5, 325, 259)
+    await until(() => F.cur?.do === 'signal')
+    out.dishFar = !F.use()
+    for (const d of L6.dishes) {
+      go(d.x + 1, d.z, 259)
+      for (let i = 0; i < 4 && F.cur?.do === 'signal'; i++) F.use()
+    }
+    await until(scene)
+    out.reveal = L6.dishes.every((d) => d.n === 4) && /Runner/.test(scene().textContent)
+    await talk()
+    await until(() => F.cur?.do === 'melt')
+    out.timer = L6.left > 85 && /ice melts/.test(document.getElementById('pill-gfgoal')?.textContent || '') && L6.ice.filter((o) => o.path).length === 12
+    // The arrow follows the path's bends, not straight over the edge.
+    const top = F.guideTarget({ x: 45.5, y: 259, z: 325 })
+    const mid = F.guideTarget({ x: 31.5, y: 249, z: 330 })
+    out.arrowBends = top.y === 259 && top.z < 320 && mid.y === 247 && mid.z < 320
+    // Close by: it wakes up.
+    const first = L6.ice.find((o) => o.path)
+    go(first.x + 1.5, first.z, 240 + first.dy)
+    out.wakes = await until(() => !L6.ice.includes(first), 5000)
+    // Too slow: the way down again, not the whole mission.
+    go(39.5, 335, 254)
+    const same = F.step
+    L6.left = 0.01
+    out.again = await until(() => L6.tries === 1, 5000) && F.step === same && !F.over && s.bodyPos().y > 257 && L6.left > 80 && L6.ice.filter((o) => o.path).length === 12
+    await until(() => L6.storm < 0.3, 15000)
+    out.stormOver = L6.fogFar() > 34
+    // Down in time: the whole street breaks at once.
+    spilled.length = 0
+    go(2, 321)
+    await until(() => F.cur?.do === 'kill')
+    out.shatter = !L6.ice.length && F._list.length === 10 && spilled.filter((it) => it.kind === 'coins' && it.n === 10).length === 10
+    await killAll(F, s)
+    await until(scene)
+    out.lastScene = /All aboard/.test(scene().textContent)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.saved16 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 16
+    out.endCard = /Mission 6 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    s.stop()
+    out.cleaned = !s.goldFog && !bm.sky.goldFogColor && !['gfice', 'gfplow', 'gfdish'].some((id) => document.getElementById(`pill-${id}`)?.classList.contains('on'))
+    // ---- Two players: the big block of ice, the two dishes ----
+    localStorage.setItem('gayz-goldfog-coop', '1')
+    g._exitBuildMode?.()
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list button[data-mission="14"]').click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 14 && g.buildMode.survival.couch)
+    const s2 = g.buildMode.survival
+    const F2 = s2.goldFog
+    const c = s2.couch
+    s2._hurtPlayer = () => {}
+    if (!c.joined) c._join?.()
+    c.joined = true
+    await until(scene)
+    F2._waitScene = false
+    document.getElementById('camp-screen')?.remove()
+    const put2 = (x, z, y) => Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0, isDown: false })
+    const M = F2.line
+    F2.step = F2.steps.findIndex((q) => q.do === 'team') - 1
+    F2._next()
+    go(-10.6, 329.5)
+    put2(0, 335, 241)
+    F2._team.update(1)
+    out.bigNeedsTwo = F2._team.st.job === 'bigice' && !F2._team.filled && !!M.big
+    put2(-5.4, 329.5, 241)
+    out.bigDone = F2._team.update(10) === true
+    F2._team.finish()
+    F2._team = null
+    M._bigStep()
+    out.bigGone = !M.big
+    // Both ride the plow.
+    F2.step = F2.steps.findIndex((q) => q.do === 'plow') - 1
+    F2._next()
+    go(-25.5, 320.5)
+    F2.use()
+    M._plowStep(0.1)
+    out.bothRide = c.p2.y > 245 && bm.tryMode.pos.y > 245 && Math.abs(c.p2.z - bm.tryMode.pos.z) > 1
+    s2.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    localStorage.removeItem('gayz-goldfog-coop')
+    out.lens = upLen > 0 ? true : `${upLen}/${downLen}`
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

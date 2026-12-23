@@ -46,7 +46,7 @@ export class HotSprings {
 
   update(dt) {
     const s = this.s
-    if (!s.active || s.td || s.escape || s.party) return
+    if (!s.active || s.td || s.goldFog || s.escape || s.party) return
     const me = s.bodyPos()
     // Healing in the water.
     const inIt = !s.dead && this.inSpring(me)

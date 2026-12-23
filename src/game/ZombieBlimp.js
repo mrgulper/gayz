@@ -51,7 +51,7 @@ export class ZombieBlimp {
 
   possible() {
     const s = this.s
-    return !this.b && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !this.b && !s.td && !s.goldFog && !s.escape && !s.party && !s.moon?.on
   }
 
   // --- on a server ---

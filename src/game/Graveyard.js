@@ -45,7 +45,7 @@ export class Graveyard {
 
   possible() {
     const s = this.s
-    if (this.yard || s.td || s.escape || s.party || s.moon?.on) return false
+    if (this.yard || s.td || s.goldFog || s.escape || s.party || s.moon?.on) return false
     return (s.bm.sky?.nightAmount?.() ?? 0) > NIGHT
   }
 

@@ -220,7 +220,7 @@ export class RopeSwing {
 
   ready() {
     const s = this.s
-    if (!s.active || s.party || s.dead || s.spectating || s._ride || s.downed?.active) return false
+    if (!s.active || s.party || s.goldFog || s.dead || s.spectating || s._ride || s.downed?.active) return false
     if (s.vehicles?.riding || s.passenger?.on || s.riding?.on) return false
     if (s.shop?.panelOpen || this.bm.menuOpen) return false
     return true
