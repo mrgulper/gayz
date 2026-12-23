@@ -53,7 +53,7 @@ export function maybeInviteToTraining(game, hasSavedRun) {
     // A game starting or running (the Story button clicked fast): not over it.
     if (game.gameStarted || game._goldFogNext || game._trainingNext || game.buildMode?.survival?.active) return
     // A panel open (its address isn't "/"): ask on a later homepage visit.
-    if (location.pathname !== '/' || document.querySelector('#reset-confirm-modal.open')) return
+    if (location.pathname !== '/' || document.querySelector('#reset-confirm-modal.open, #story-modal.open')) return
     openInvite(game)
   }, ASK_DELAY_MS)
 }
