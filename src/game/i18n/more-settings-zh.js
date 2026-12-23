@@ -153,7 +153,7 @@ export default {
   compassDirs: "北,东北,东,东南,南,西南,西,西北",
   actionHideHud: "隐藏界面",
   actionSaveClip: "保存片段(最近 30 秒)",
-  actionGrapple: "抓钩（死亡竞赛）",
+  actionGrapple: "抓钩（死亡竞赛）/ 宝石爆破（剧情）",
   actionPing: "标记",
   settingsSectionEffects: "效果",
   screenShakeLabel: "屏幕震动",

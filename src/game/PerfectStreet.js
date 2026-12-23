@@ -106,7 +106,6 @@ export class PerfectStreet extends IslandPart {
     this._beat = 0
     this._note = 0
     this._still = new Map()
-    this._said = {}
     this.vic = this._victor([-36, S - 0.8])
     this._moveNana([-36, S + 1.6], Math.PI / 2)
     this._buildThings()
@@ -266,12 +265,6 @@ export class PerfectStreet extends IslandPart {
     F._list.push(zb)
     play('shout', F.s._panTo?.(zb.x, zb.z) ?? 0)
     this._tell('seen', 'gfRI3Seen')
-  }
-
-  _tell(what, key) {
-    if (this._said[what]) return
-    this._said[what] = true
-    this.F._radio(t(key))
   }
 
   // The whistle: fresh workers for the jobs nobody's doing, out of sight.

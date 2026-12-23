@@ -82,7 +82,6 @@ export class Payday extends IslandPart {
     this._shown = PAY_S
     this.runner = null
     this.inside = false
-    this._said = {}
     this._t = 0
     this.vic = this._victor([36, S - 0.8])
     this._moveNana([36, S + 1.4], -Math.PI / 2)
@@ -93,12 +92,6 @@ export class Payday extends IslandPart {
 
   get startAt() {
     return this.inside ? { x: OFFICE_MID[0], z: OFFICE_MID[1], yaw: Math.PI } : PAYDAY_START
-  }
-
-  _tell(what, key) {
-    if (this._said[what]) return
-    this._said[what] = true
-    this.F._radio(t(key))
   }
 
   // ---- The runner ----
@@ -310,14 +303,9 @@ export class Payday extends IslandPart {
     this._moveNana([23.4, S + 12.6], Math.PI / 2)
   }
 
-  // Super Jump is no way out of town: held inside the walls.
+  // Super Jump is no way out of town.
   _keepIn() {
-    const F = this.F
-    const X = HX - 0.5
-    const Z = HZ - 0.5
-    const out = (p) => p.x < -X || p.x > X + 1 || p.z < S - Z || p.z > S + Z + 1
-    const held = (p) => [Math.max(-X, Math.min(X + 1, p.x)), Math.max(S - Z, Math.min(S + Z + 1, p.z)), Math.max(1, p.y - Y)]
-    for (const p of coop.standing(F)) if (p.y > Y - 4 && out(p)) movePlayer(F, p, held(p))
+    this._hold(0.5 - HX, HX + 0.5, S + 0.5 - HZ, S + HZ + 0.5)
   }
 
   // ---- Its steps ----

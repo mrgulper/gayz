@@ -1,0 +1,274 @@
+// The Gold Fog, Chapter 3 Mission 6 (2026-12-23): the giant that swallowed
+// the red Heart Gem. It stomps after you, then its belly swells up and lets
+// out rings of red fire along the ground: jump over them, or stand in the
+// Fog Shield. Then it's out of breath for a moment: shoot.
+//   - Part 1: one ring. Part 2: two, and it calls zombies. Part 3: three,
+//     and it's faster.
+// One big real zombie, same shape as GemHunterFight (GoldFog's `_fight`).
+// Numbers are guesses.
+import * as THREE from 'three'
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+import { zombieHealth } from './BuildSurvival.js'
+import { bossHealth } from './GoldFogCoop.js'
+import { STORY_Y } from './GoldFogPlaces.js'
+
+export const BRUTE_HP = 26 // times a plain zombie's health
+const SIZE = 2.2
+const WALK_S = [5, 4.4, 3.6]
+const SPEED = [2.6, 3, 3.7]
+const SWELL_S = 1.4
+const RING_GAP_S = 0.95
+export const RING_V = 8.5 // blocks a second
+const RING_FAR = 24
+const RING_THICK = 0.45
+export const RING_H = 0.6 // feet higher than this off the ground: it goes under you
+const RING_DMG = 16
+const TIRED_S = 2.8
+const HIT_R = 2.3
+const HIT_DMG = 14
+const HIT_GAP_S = 1.5
+const CALL_N = 4
+const COIN_DROPS = 12
+const GEM_DROPS = 5
+const RED = 0xff4a3a
+
+const play = (kind) => {
+  try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
+}
+
+export class GemBruteFight {
+  // area: { x0, x1, z0, z1 } it stays in; at: [x, z] it comes in.
+  constructor(fog, line, area, at) {
+    this.fog = fog
+    this.L = line
+    this.area = area
+    this.nameKey = 'gfBrute'
+    this.part = 1
+    this.shield = false
+    this.state = 'walk'
+    this._t = 0
+    this._left = WALK_S[0]
+    this._hitCd = 1
+    this._toGo = 0 // rings still to come
+    this._ringT = 0
+    this.rings = []
+    this.zb = this._make(at)
+    this._pool = [0, 1, 2, 3].map(() => this._ringMesh())
+  }
+
+  get s() {
+    return this.fog.s
+  }
+
+  get hp() {
+    const zb = this.zb
+    return zb && zb.health > 0 ? zb.health / zb.maxHealth : 0
+  }
+
+  _make([x, z]) {
+    const s = this.s
+    const B = this.fog.B
+    const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * BRUTE_HP, true, null, { size: SIZE })
+    if (!zb) return null
+    zb.extra = true
+    zb.noSun = true
+    zb.gfStory = true
+    zb.gfBoss = true
+    bossHealth(this.fog, zb)
+    zb.maxHealth ||= zb.health
+    zb.tag?.removeFromParent()
+    // The red gem, shining through its belly.
+    this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * B), new THREE.MeshBasicMaterial({ color: RED, fog: false }))
+    this.halo = new THREE.Mesh(new THREE.SphereGeometry(0.85 * B, 16, 12), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0.3, depthWrite: false, fog: false }))
+    this.gem.add(this.halo)
+    this.gem.position.set(0, 2 * B, 0.62 * B)
+    zb.group.add(this.gem)
+    this.fog._list.push(zb)
+    return zb
+  }
+
+  // A low wall of red light, 1 block across till it's scaled up.
+  _ringMesh() {
+    const B = this.fog.B
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(B, B, 0.55 * B, 56, 1, true), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0.7, side: THREE.DoubleSide, depthWrite: false, fog: false }))
+    m.name = 'gf-fire-ring'
+    m.visible = false
+    this.fog._group.add(m)
+    return m
+  }
+
+  _closest() {
+    const zb = this.zb
+    let best = null
+    let bd = Infinity
+    for (const o of this.L.players()) {
+      const d = Math.hypot(o.p.x - zb.x, o.p.z - zb.z)
+      if (d < bd) {
+        bd = d
+        best = o
+      }
+    }
+    return best && { ...best, d: bd }
+  }
+
+  _set(state, left) {
+    this.state = state
+    this._left = left
+  }
+
+  // Moves it (GoldFog.runStep), all the time.
+  move(zb, dt) {
+    if (zb !== this.zb || this.fog.over) return false
+    zb.y = STORY_Y + 1
+    zb.vx = 0
+    zb.vy = 0
+    zb.vz = 0
+    const near = this._closest()
+    let v = 0
+    if (near && !this.fog._waitScene) {
+      const dx = near.p.x - zb.x
+      const dz = near.p.z - zb.z
+      if (this.state !== 'tired') zb.group.rotation.y = Math.atan2(dx, dz)
+      if (this.state === 'walk' && near.d > HIT_R * 0.7) {
+        v = SPEED[this.part - 1]
+        zb.vx = (dx / near.d) * v
+        zb.vz = (dz / near.d) * v
+        const { x0, x1, z0, z1 } = this.area
+        zb.x = Math.max(x0, Math.min(x1, zb.x + zb.vx * dt))
+        zb.z = Math.max(z0, Math.min(z1, zb.z + zb.vz * dt))
+      }
+    }
+    this.s._drawZombie(zb, dt, v)
+    return true
+  }
+
+  // Each frame of the fight (GoldFog.update).
+  update(dt) {
+    const zb = this.zb
+    if (!zb || this.fog._gone(zb)) return
+    this._t += dt
+    this._left -= dt
+    this._parts()
+    this._ringStep(dt)
+    this.gem.rotation.y += dt * 3
+    const swell = this.state === 'swell' ? 1 + (1 - Math.max(0, this._left) / SWELL_S) * 1.3 + Math.sin(this._t * 22) * 0.12 : this.state === 'tired' ? 0.6 : 1
+    this.gem.scale.setScalar(swell)
+    this.halo.material.opacity = this.state === 'tired' ? 0.1 : 0.3
+    if (this.state === 'walk') {
+      this._hitCd -= dt
+      const near = this._closest()
+      if (near && near.d < HIT_R && this._hitCd <= 0 && Math.abs(near.p.y - zb.y) < 3) {
+        this._hitCd = HIT_GAP_S
+        near.hurt(HIT_DMG)
+        this.s._shake?.(6)
+        play('thud')
+      }
+      if (this._left > 0) return
+      this._set('swell', SWELL_S)
+      play('warn')
+    } else if (this.state === 'swell') {
+      if (this._left > 0) return
+      this._toGo = this.part
+      this._ringT = 0
+      this._set('burst', 0)
+    } else if (this.state === 'burst') {
+      this._ringT -= dt
+      if (this._toGo && this._ringT <= 0) {
+        this._toGo--
+        this._ringT = RING_GAP_S
+        this._fire()
+      }
+      if (this._toGo || this._ringT > 0) return
+      this._set('tired', TIRED_S)
+      play('breath')
+      if (!this.fog._said.tired) this.fog._radio(t('gfRI6Tired'))
+      this.fog._said.tired = true
+    } else if (this._left <= 0) this._set('walk', WALK_S[this.part - 1])
+  }
+
+  // ---- The rings ----
+
+  _fire() {
+    const m = this._pool.find((o) => !o.visible)
+    if (!m) return
+    const B = this.fog.B
+    const { x, z } = this.zb
+    m.position.set(x * B, (STORY_Y + 1.28) * B, z * B)
+    m.scale.set(0.5, 1, 0.5)
+    m.material.opacity = 0.7
+    m.visible = true
+    this.rings.push({ m, x, z, r: 0.5, hit: new Set() })
+    this.s._shake?.(8)
+    try { audioEngine.playBoom?.(0.8) } catch { /* no audio */ }
+  }
+
+  _ringStep(dt) {
+    for (const g of [...this.rings]) {
+      const r0 = g.r
+      g.r += RING_V * dt
+      for (const o of this.L.players()) {
+        const d = Math.hypot(o.p.x - g.x, o.p.z - g.z)
+        // (All it passed this frame: a slow one can't skip you.)
+        if (g.hit.has(o.p2) || d < r0 - RING_THICK || d > g.r + RING_THICK || o.p.y > STORY_Y + 1 + RING_H) continue
+        g.hit.add(o.p2)
+        o.hurt(RING_DMG)
+        this.s._shake?.(7)
+      }
+      g.m.scale.set(g.r, 1, g.r)
+      g.m.material.opacity = 0.7 * Math.max(0.25, 1 - g.r / RING_FAR)
+      if (g.r < RING_FAR) continue
+      g.m.visible = false
+      this.rings = this.rings.filter((o) => o !== g)
+    }
+  }
+
+  _parts() {
+    const part = this.hp > 2 / 3 ? 1 : this.hp > 1 / 3 ? 2 : 3
+    if (part <= this.part) return
+    this.part = part
+    this.fog._renderBar()
+    this.s._shake?.(6)
+    this.fog._radio(t(part === 2 ? 'gfRI6Calls' : 'gfRI6Fast'))
+    const { x0, x1, z0, z1 } = this.area
+    const all = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]
+    for (let i = 0; i < CALL_N; i++) this.fog._spawnQ.push({ p: all[i].map(Math.round), item: null, called: true })
+  }
+
+  _dropRings() {
+    for (const m of this._pool) this.fog._dropMesh(m)
+    this._pool = []
+    this.rings = []
+  }
+
+  // It's down (GoldFog.onKill): a big burst, and the red gem.
+  down(z) {
+    const fog = this.fog
+    const s = this.s
+    this.zb = null
+    this._dropRings()
+    fog._clearLeft()
+    const n = COIN_DROPS + GEM_DROPS
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
+      const r = 1 + (i % 3)
+      s.zloot?.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
+    }
+    s._shake?.(12)
+    play('firework')
+    this.L.dropGem([z.x, STORY_Y + 1, z.z], RED, 'gf-red-gem')
+    fog._renderBar()
+    fog._radio(t('gfRI6Down'))
+    fog._next()
+  }
+
+  dispose() {
+    this._dropRings()
+    const zb = this.zb
+    if (zb && !this.fog._gone(zb)) {
+      this.s._removeZombie(zb)
+      this.s.zombies = this.s.zombies.filter((o) => o !== zb)
+    }
+    this.zb = null
+  }
+}

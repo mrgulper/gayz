@@ -458,6 +458,16 @@ body.tp-lefty #touch-play .tp-power { right: auto; left: calc(max(24px, env(safe
 @media (orientation: portrait) {
   body.tp-lefty #touch-play .tp-power { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 }
+/* The story's Gem Blast (GemPowers.js): Class Power's spot (the story has no classes). */
+#touch-play .tp-blast { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 238px); bottom: 100px; width: 52px; height: 52px; color: #ff8a7a; border-color: #ff5a4a; }
+#touch-play .tp-blast.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-blast { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 334px; }
+}
+body.tp-lefty #touch-play .tp-blast { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 238px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-blast { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
 /* The Scout Drone's view: camera corners, a top bar (battery, hits left,
    distance from your body) and the way back. Clicks go through. */
 #drone-hud { position: fixed; inset: 0; pointer-events: none; z-index: 40; --dr-ink: #e8fbff; --dr-bg: rgba(8, 20, 28, 0.62); --dr-line: rgba(120, 220, 255, 0.8); --dr-accent: #78dcff; }

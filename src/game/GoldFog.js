@@ -249,6 +249,10 @@ const RUN_PATH = [
 // The point on RUN_PATH where it's up on the roofs (Nana says so).
 const RUN_ROOF = 6
 
+// Places where every zombie climbs out of the ground (sand, snow, moss),
+// seen or not.
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works'])
+
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
@@ -1030,6 +1034,21 @@ export class GoldFog {
     return this.line?.gems?.leap(p) || 0
   }
 
+  // The Gem Blast (Chapter 3's red gem, GemPowers.js), from someone at p.
+  blast(p = this.s.bodyPos()) {
+    const s = this.s
+    if (s.dead || screenOpen() || (s.couch?.p1Down && p !== s.couch.p2)) return false
+    return !!this.line?.gems?.blast(p)
+  }
+
+  // A shot, for things in the story that aren't zombies (the jungle's
+  // fruit): a ray in the world, reaching that far. -> true: it hit one.
+  shoot(ray, reach) {
+    if (!this.line?.shoot || this.over) return false
+    const B = this.B
+    return this.line.shoot({ x: ray.origin.x / B, y: ray.origin.y / B, z: ray.origin.z / B }, ray.direction, reach / B) > 0
+  }
+
   // Tess's Loot Magnet (from Chapter 2's Mission 7 on): how far away loot
   // flies to you from (ZombieLoot.update), 0 without it.
   get magnetR() {
@@ -1318,7 +1337,7 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' || st.do === 'openshop' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
@@ -1477,10 +1496,9 @@ export class GoldFog {
   // Would I see this queued zombie appear? (Not the treasure line: it's
   // there from the start, asleep, for you to sneak past.)
   _seen(spec) {
-    // (Nor Dry Creek's and Frostpine's: they climb out of the sand or the
-    // snow, seen or not.)
+    // (Nor in RISE_ZONES: they climb out of the ground, seen or not.)
     // (On the last trains they jump on from above, too.)
-    if (spec.line || spec.leap || this.zone === 'chase' || this.zone === 'creek' || this.zone === 'frost' || this.zone === 'beach') return false
+    if (spec.line || spec.leap || this.zone === 'chase' || RISE_ZONES.has(this.zone)) return false
     const [x, z, dy = 1] = spec.p
     return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4) && clearView(this.s, x + 0.5, STORY_Y + dy + 1.5, z + 0.5)
   }
@@ -2247,8 +2265,8 @@ export class GoldFog {
           const q = hid || rest[0]
           this._spawnQ.splice(this._spawnQ.indexOf(q), 1)
           const zb = this._spawnOne(q)
-          // (Dry Creek's all come up out of the sand, Frostpine's the snow.)
-          if (zb && (!hid || this.zone === 'creek' || this.zone === 'frost' || this.zone === 'beach') && !zb.gfRide) this.breakout.rise(zb)
+          // (Some places' all come up out of the ground.)
+          if (zb && (!hid || RISE_ZONES.has(this.zone)) && !zb.gfRide) this.breakout.rise(zb)
           this._spawnT = SPAWN_GAP_S
           this._hideT = 0
         } else this._hideT = (this._hideT || 0) + dt

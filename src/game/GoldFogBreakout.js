@@ -60,9 +60,10 @@ const say = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
 }
 
-// Can I see from the camera to here (blocks)? Glass doesn't hide anything.
-export function clearView(s, x, y, z) {
-  const cam = s.bm.camera.position
+// Can I see from the camera (Player 1's, or another) to here (blocks)?
+// Glass doesn't hide anything.
+export function clearView(s, x, y, z, camera = s.bm.camera) {
+  const cam = camera.position
   const B = s.B
   const cx = cam.x / B
   const cy = cam.y / B

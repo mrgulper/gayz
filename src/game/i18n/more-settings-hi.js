@@ -153,7 +153,7 @@ export default {
   compassDirs: "उ,उपू,पू,दपू,द,दप,प,उप",
   actionHideHud: "HUD छिपाएँ",
   actionSaveClip: "क्लिप सेव करें (आख़िरी 30 सेकंड)",
-  actionGrapple: "ग्रैपलिंग हुक (डेथमैच)",
+  actionGrapple: "ग्रैपलिंग हुक (डेथमैच) / जेम ब्लास्ट (कहानी)",
   actionPing: "पिंग",
   settingsSectionEffects: "इफ़ेक्ट्स",
   screenShakeLabel: "स्क्रीन हिलना",

@@ -315,6 +315,8 @@ export function shoot(surv) {
     surv._hitFeedback({ amount: 0 })
     return true
   }
+  // Golden fruit in the story's jungle (GoldenJungle.js); the shot goes on.
+  if (surv.goldFog?.shoot(center, reach)) surv._hitFeedback({ amount: 0 })
   // The dragon (DragonBoss.js) is shot like a big zombie.
   if (surv.dragon?.shoot(center, reach, damage)) {
     surv._hitFeedback({ amount: damage, boss: true })

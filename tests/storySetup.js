@@ -52,12 +52,14 @@ export const setup = () => {
     return { s, F, L: F.line, spilled, bm: s.bm }
   }
   // Two players: Player 2 joined, the talking skipped.
-  const joined = async (S) => {
+  // (close: the talking screen is really closed, so the game runs on.)
+  const joined = async (S, close = false) => {
     const c = S.s.couch
     if (!c.joined) c._join?.()
     c.joined = true
     await until(scene)
     S.F._waitScene = false
+    if (close) await talk()
     document.getElementById('camp-screen')?.remove()
     const put2 = (x, z, y = 241) => Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0, isDown: false })
     const to = (is) => {

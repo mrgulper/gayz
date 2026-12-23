@@ -58,6 +58,8 @@ const ICONS = {
   // The Blackout Night flashlight (Blackout.js).
   // Class Power (CoopClasses.js) / the Zombie Boss's roar (ZombieBoss.js): a star burst.
   power: '<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg>',
+  // The story's Gem Blast (GemPowers.js): a gem.
+  blast: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7-7 11L5 10z"/><path d="M5 10h14M12 3l-3 7 3 11 3-11z"/></svg>',
   torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v3"/></svg>',
   hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
   // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
@@ -123,7 +125,8 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-ping" data-tp="ping" aria-label="Ping">${ICONS.ping}</button>
       <button type="button" class="tp-btn tp-drone" data-tp="drone" aria-label="Scout Drone">${ICONS.drone}</button>
       <button type="button" class="tp-btn tp-torch" data-tp="torch" aria-label="Flashlight">${ICONS.torch}</button>
-      <button type="button" class="tp-btn tp-power" data-tp="power" aria-label="Class Power">${ICONS.power}</button>`
+      <button type="button" class="tp-btn tp-power" data-tp="power" aria-label="Class Power">${ICONS.power}</button>
+      <button type="button" class="tp-btn tp-blast" data-tp="blast" aria-label="Gem Blast">${ICONS.blast}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
@@ -136,6 +139,7 @@ export class BuildTouch {
     this._droneEl = el.querySelector('.tp-drone')
     this._torchEl = el.querySelector('.tp-torch')
     this._powerEl = el.querySelector('.tp-power')
+    this._blastEl = el.querySelector('.tp-blast')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -307,6 +311,9 @@ export class BuildTouch {
       // The Class Power key (`) for phones: a class's power, or the Zombie Boss's roar.
       const sv = bm.survival
       if (!sv?.zboss?.power()) sv?.coop?.use()
+    } else if (action === 'blast') {
+      // The Gem Blast key (G) for phones: only shown once you have the red gem.
+      bm.survival?.goldFog?.blast()
     } else if (action === 'drone') {
       // The Scout Drone key (L) for phones (ScoutDrone.js).
       bm.survival?.drone?.toggle()
@@ -447,6 +454,17 @@ export class BuildTouch {
       const left = zb?.meBoss ? zb.roarCoolShare() : sv.coop.cool / (sv.coop.coolMax() || 1)
       this._powerEl.classList.toggle('cooling', left > 0)
       if (left > 0) this._powerEl.style.setProperty('--p', (1 - left).toFixed(2))
+    }
+    // The Gem Blast button: with the story's red gem; a ring fills.
+    const gems = sv?.active && !sv.dead ? sv.goldFog?.line?.gems : null
+    const blast = !!gems?.red
+    if (blast !== this._blastShown) {
+      this._blastShown = blast
+      this._blastEl.style.display = blast ? 'flex' : 'none'
+    }
+    if (blast) {
+      this._blastEl.classList.toggle('cooling', gems.blastCharge < 1)
+      if (gems.blastCharge < 1) this._blastEl.style.setProperty('--p', gems.blastCharge.toFixed(2))
     }
     // The flashlight button: only in a Blackout Night (Spectate too); lit
     // while on, the battery as a ring while off.

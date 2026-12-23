@@ -21,7 +21,7 @@ test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
     out.tab = tab.textContent === 'Chapter 3'
     tab.click()
     const rows = [...document.querySelectorAll('#story-list li button')]
-    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && /soon/i.test(rows[4].textContent) && !/soon/i.test(rows[3].textContent)
+    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && /soon/i.test(rows[6].textContent) && !/soon/i.test(rows[5].textContent)
     document.getElementById('story-close-btn').click()
 
     let { s, F, L, spilled, bm } = await start(20)
