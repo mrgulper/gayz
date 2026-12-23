@@ -123,6 +123,7 @@ import { PetBath } from './PetBath.js'
 import { MarshmallowRoast } from './MarshmallowRoast.js'
 import { Bungee } from './Bungee.js'
 import { ZombieDiner } from './ZombieDiner.js'
+import { makeWarmKit } from './WarmKit.js'
 import { ZombieLearning } from './ZombieLearning.js'
 import { NemesisZombie } from './NemesisZombie.js'
 import { ZombieThief } from './ZombieThief.js'
@@ -1181,6 +1182,11 @@ export class BuildSurvival {
       skel = makeSkeleton(Object.keys(SKELETON_KINDS)[0], ZOMBIE_HEIGHT * this.B)
       this.bm.scene.add(skel.root)
     } else if (!this._zombieBatch()) return
+    // Loot, hats, bodies lying there: ready before the first fight.
+    if (!this._warmKit) {
+      this._warmKit = makeWarmKit(this)
+      this.bm.scene.add(this._warmKit)
+    }
     const finish = () => {
       if (!skel) return
       this.bm.scene.remove(skel.root)

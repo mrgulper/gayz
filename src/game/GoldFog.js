@@ -68,6 +68,10 @@
 // Team jobs for Missions 6-10 (2026-12-21, co-op batch 3): hold the cargo
 // door, the lantern in the mine, mend the gate, the tower's lift, break
 // the Collector's shield (GoldFogTeam.js).
+// Break-outs (2026-12-22): street zombies burst out of the boarded-up empty
+// houses, one of them a wrecked diner (GoldFogBreakout.js). Anywhere else
+// they climb up out of the floor if you're looking. The bank's zombies are
+// already inside when its doors open (`pre`).
 // Meshes only, never a light. Map blocks can't be broken or built on.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -92,6 +96,7 @@ import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
+import { Breakout, HOUSES, buildDiner, clearView } from './GoldFogBreakout.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
@@ -110,7 +115,7 @@ const FOG_FAR = 22
 const FOG_LIT = 60
 const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
-const SPAWN_GAP_S = 1.2
+const SPAWN_GAP_S = 0.8
 // Harder story (2026-12-22, Gaymi: "the stories its way too simple",
 // picked "a lot harder"): every STORY_BUDDY_EVERY-th plain zombie brings
 // a second one, and all of them have STORY_HP x health, STORY_SPEED x
@@ -122,7 +127,7 @@ const STORY_DAMAGE = 1.35
 const STORY_BUDDY_EVERY = 2
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
-const HIDE_WAIT_S = 4
+const HIDE_WAIT_S = 1
 const RADIO_S = 6
 // Story words type out this fast (letters a second).
 const TYPE_CPS = 55
@@ -281,10 +286,11 @@ export const MISSIONS = [
   // 3. The Bank Job
   [
     { do: 'scene', lines: [['nana', 'gfM3a0'], ['nana', 'gfM3a1'], ['you', 'gfM3a2']] },
-    { do: 'goto', at: [4, -5.5], r: 2.5, goal: 'gfGoalBank' },
+    // `pre`: already in the bank when its doors open.
+    { do: 'goto', at: [4, -5.5], r: 2.5, goal: 'gfGoalBank', pre: [[1, -12], [7, -11], [4, -10]], coins: BANK_COINS },
     { do: 'open', what: 'bank' },
     { do: 'radio', key: 'gfR3Doors' },
-    { do: 'kill', at: [[1, -12], [7, -11], [4, -10], [0, -4], [8, -3], [-3, -1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
+    { do: 'kill', at: [[0, -4], [8, -3], [-3, -1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
     { do: 'goto', at: [4.5, -12.5], r: 2, goal: 'gfGoalVault' },
     // Team job: two wheels, one each side of the vault door, turned together.
     { do: 'team', job: 'wheels', spots: [[1.5, -12.5], [7.5, -12.5]], r: 1.3, secs: 4, goal: 'gfGoalTeam_wheels', radio: 'gfRTeam_wheels',
@@ -473,6 +479,7 @@ export class GoldFog {
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
+    this.breakout = new Breakout(this)
     this.guide = new GoldFogGuide(this)
     this.fear = new GoldFogFear(this)
     this.placePlayer()
@@ -549,10 +556,11 @@ export class GoldFog {
     }
     for (let z = -HZ; z <= HZ; z++) if (Math.abs(z) > 3) for (let y = Y + 1; y <= Y + 5; y++) this._put(TUNNEL_END, y, z, 'stonebricks')
     // Houses along the street (north side doors face +z, south side -z).
-    const N = [[-24, -16, 8, 9, 4, 'brick'], [-13, -17, 9, 10, 4, 'oakplanks'], [12, -15, 7, 8, 4, 'sandstone']]
-    for (const [x, z, w, d, h, mat] of N) this._house(x, z, w, d, h, mat, 'darkoakplanks', true)
-    const S = [[-24, 8, 8, 8, 4, 'sandstone'], [-12, 8, 9, 8, 4, 'brick'], [0, 8, 8, 9, 4, 'oakplanks'], [11, 8, 7, 8, 4, 'brick']]
-    for (const [x, z, w, d, h, mat] of S) this._house(x, z, w, d, h, mat, 'spruceplanks', false)
+    // Empty, their doors boarded up till zombies break out (GoldFogBreakout.js).
+    for (const H of HOUSES) {
+      if (H.diner) buildDiner(this, H)
+      else this._house(H.x, H.z, H.w, H.d, H.h, H.mat, H.roof, H.north)
+    }
     // Brightwell Bank (Mission 3 opens it): stone with gold trim, doors shut.
     this._house(-1, -19, 11, 12, 5, 'stonebricks', 'gold', true)
     for (const x of [3, 4, 5]) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, -8, 'iron')
@@ -871,6 +879,7 @@ export class GoldFog {
       this.zone = zone
       this.placePlayer()
     }
+    if (zone === 'town') this.breakout.reset()
     if (this.mission === 4 || this.mission === 7) this._buildTess(TESS_CAMP)
     else if (this.mission === 5) this._buildTess(TESS_HARBOR)
     else this._dropTess()
@@ -1025,12 +1034,17 @@ export class GoldFog {
         return
       case 'goto':
         this._beamAt(st.at, st.up)
+        if (st.pre) {
+          this._list = []
+          this._queue(st.pre.map((p) => ({ p, item: null, pre: true })))
+        }
         // Tess waits by her train in the tunnel.
         if (st.at === TUNNEL_TRAIN) this._moveTess(TESS_TUNNEL, Math.PI)
         break
       case 'kill':
-        this._list = []
-        this._queue(st.at.map((p) => ({ p, item: null, captain: !!st.captain, guard: !!st.guard })))
+        // (The ones already waiting there count too, here or still to come.)
+        this._list = this._list.filter((zb) => zb.gfPre && !this._gone(zb))
+        this._queue([...this._spawnQ.filter((q) => q.pre), ...st.at.map((p) => ({ p, item: null, captain: !!st.captain, guard: !!st.guard }))])
         break
       case 'batteries':
       case 'parts': {
@@ -1176,7 +1190,7 @@ export class GoldFog {
       }
       return best && { x: best.x, y: best.y ?? STORY_Y + 1, z: best.z }
     }
-    const live = () => nearest(this._list.filter((zb) => !this._gone(zb)))
+    const live = () => nearest(this._list.filter((zb) => !this._gone(zb))) || this.breakout.target(p)
     switch (st.do) {
       case 'goto':
       case 'sneak':
@@ -1309,15 +1323,17 @@ export class GoldFog {
   _seen(spec) {
     if (spec.line) return false
     const [x, z, dy = 1] = spec.p
-    return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4)
+    return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4) && clearView(this.s, x + 0.5, STORY_Y + dy + 1.5, z + 0.5)
   }
 
-  _spawnOne(spec) {
+  // from: [x, z] it really starts at (inside a house, GoldFogBreakout.js).
+  // Returns the zombie.
+  _spawnOne(spec, from = null) {
     const { p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false } = spec
     const s = this.s
     const B = this.B
-    const zb = s._makeZombie(++s._zid, x + 0.5, STORY_Y + dy, z + 0.5, zombieHealth(1) * STORY_HP * (captain ? CAPTAIN_HP : 1), false)
-    if (!zb) return
+    const zb = s._makeZombie(++s._zid, from ? from[0] : x + 0.5, STORY_Y + dy, from ? from[1] : z + 0.5, zombieHealth(1) * STORY_HP * (captain ? CAPTAIN_HP : 1), false)
+    if (!zb) return null
     zb.paceMult = (zb.paceMult || 1) * STORY_SPEED
     zb.damageMult = (zb.damageMult || 1) * STORY_DAMAGE
     // Couch Co-op: tougher, and every other plain one brings a twin.
@@ -1342,6 +1358,7 @@ export class GoldFog {
     zb.gfStorm = this.cur?.do === 'siege'
     zb.gfCalled = called
     zb.gfBack = !!spec.back
+    zb.gfPre = !!spec.pre
     const box = (w, h, d, color, px, py, pz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
       m.position.set(px * B, py * B, pz * B)
@@ -1370,6 +1387,7 @@ export class GoldFog {
       zb.gfLine = { i: 1, hp0: zb.health, home: false }
     }
     this._list.push(zb)
+    return zb
   }
 
   _gone(zb) {
@@ -1818,6 +1836,7 @@ export class GoldFog {
   runStep(zb, dt) {
     if (zb.gfBoss) return this._fight ? this._fight.move(zb, dt) : false
     if (zb.gfLine) return this._lineStep(zb, dt)
+    if (zb.gfOut) return this.breakout.step(zb, dt)
     const r = this._run
     if (!r || zb !== this._runner || this.over) return false
     const s = this.s
@@ -2032,13 +2051,20 @@ export class GoldFog {
       if (this._doneLeft <= 0) this._afterDone()
       return
     }
-    if (this._spawnQ.length) {
+    // Street zombies: out of the empty houses. The rest, below.
+    this.breakout.update(dt)
+    const rest = this._spawnQ.filter((q) => !q.door)
+    if (rest.length) {
       this._spawnT -= dt
       if (this._spawnT <= 0) {
-        // The first one I can't see; else wait (but not for ever).
-        const i = GoldFog.testEasy ? 0 : this._spawnQ.findIndex((q) => !this._seen(q))
-        if (i >= 0 || (this._hideT || 0) >= HIDE_WAIT_S) {
-          this._spawnOne(this._spawnQ.splice(Math.max(0, i), 1)[0])
+        // The first one I can't see; else, after a moment, one climbs up
+        // out of the floor (on the train they jump on from above).
+        const hid = GoldFog.testEasy ? rest[0] : rest.find((q) => !this._seen(q))
+        if (hid || (this._hideT || 0) >= HIDE_WAIT_S) {
+          const q = hid || rest[0]
+          this._spawnQ.splice(this._spawnQ.indexOf(q), 1)
+          const zb = this._spawnOne(q)
+          if (zb && !hid && !zb.gfRide) this.breakout.rise(zb)
           this._spawnT = SPAWN_GAP_S
           this._hideT = 0
         } else this._hideT = (this._hideT || 0) + dt
@@ -2153,6 +2179,7 @@ export class GoldFog {
   dispose() {
     document.body.classList.remove('goldfog-on')
     this.guide.dispose()
+    this.breakout.dispose()
     this.fear.dispose()
     hidePill('gfgoal')
     hidePill('gfradio')

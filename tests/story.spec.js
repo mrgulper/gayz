@@ -1126,21 +1126,22 @@ test('Story: harder zombies, and none popping up in front of you', async ({ page
       cam.lookAt(x * B, (p.y + 1.6) * B, z * B)
       cam.updateMatrixWorld()
     }
-    const spot = [Math.round(p.x) + 8, Math.round(p.z)]
+    const spot = [Math.round(p.x) + 5, Math.round(p.z)] // (in the tunnel: no house to come out of)
     look(spot[0] + 0.5, spot[1] + 0.5)
     out.seen = F._seen({ p: spot }) === true
     look(p.x - 8, p.z)
     out.unseen = F._seen({ p: spot }) === false
-    // Looking at it: it waits (up to 4 s), then comes anyway.
+    // Looking at it: it waits a moment, then climbs up out of the floor.
     look(spot[0] + 0.5, spot[1] + 0.5)
     const n = F._list.length
     F._spawnQ = [{ p: spot, item: null }]
     F._spawnT = 0
     F._hideT = 0
-    for (let i = 0; i < 4; i++) { look(spot[0] + 0.5, spot[1] + 0.5); F.update(0.25) }
+    for (let i = 0; i < 3; i++) { look(spot[0] + 0.5, spot[1] + 0.5); F.update(0.25) }
     out.waits = F._list.length === n && F._spawnQ.length === 1
     for (let i = 0; i < 16; i++) { look(spot[0] + 0.5, spot[1] + 0.5); F.update(0.25) }
     out.comesAnyway = F._list.length === n + 1
+    out.climbsUp = F._list.at(-1).gfOut?.rise === 241
     // Looking away: straight in.
     F._spawnQ = [{ p: spot, item: null, buddy: true }]
     F._spawnT = 0
@@ -1149,6 +1150,86 @@ test('Story: harder zombies, and none popping up in front of you', async ({ page
     out.awayNow = F._list.length === n + 2
     F.constructor.testEasy = true
     s.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+test('Story: zombies burst out of the empty houses, the wrecked diner', async ({ page }) => {
+  test.setTimeout(120000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    localStorage.removeItem('gayz-goldfog')
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(50)
+      }
+      return false
+    }
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list li button').click()
+    await until(() => g.buildMode?.survival?.goldFog)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const K = F.breakout
+    F.constructor.testEasy = true
+    const bm = s.bm
+    const at = (x, y, z) => bm.getBlockAt(x, y, z)
+    // All seven boarded up; the diner's floor, counter and sign.
+    const shut = (d) => d.xs.every((x) => at(x, 241, d.z) && at(x, 242, d.z))
+    out.allShut = K.doors.length === 7 && K.doors.every((d) => d.state === 'shut' && shut(d))
+    out.diner = at(3, 241, 13) === 'smoothstone' && at(3, 241, 15) === 'furnace' && !!K.sign
+    out.roofKept = at(3, 245, 12) === 'spruceplanks'
+    // Driven by hand from here: the game's own loop stands still.
+    const real = F.update
+    F.update = () => {}
+    bm.tryMode.pos.set(4, 241, 0.5)
+    const tick = (secs) => { for (let i = 0; i < secs * 20; i++) { K.update(0.05); for (const z of s.zombies) if (z.gfOut) F.runStep(z, 0.05) } }
+    F._list = []
+    F._spawnQ = [0, 1, 2].map(() => ({ p: [4, 3], item: null }))
+    tick(1)
+    const d = F._spawnQ[0].door
+    out.dinerDoor = d.H.diner === true && d.state === 'bang' && shut(d)
+    out.nobodyYet = F._list.length === 0 && F._spawnQ.length === 3
+    tick(1)
+    out.burst = d.state === 'open' && !shut(d) && F._list.length === 1
+    const first = F._list[0]
+    out.inTheHouse = first.z > 7
+    tick(1.5)
+    out.walkedOut = !first.gfOut && first.z < 7.5 && first.z > 6
+    tick(10)
+    out.allOut = F._spawnQ.length === 0 && F._list.length === 3 && F._list.every((z) => !z.gfOut)
+    // A corner I can see isn't used: they go out of another house.
+    const cam = bm.camera
+    cam.position.set(4 * s.B, 242.6 * s.B, 11 * s.B)
+    F._spawnQ = [{ p: [4, 3], item: null }]
+    tick(0.2)
+    out.anotherWay = F._spawnQ[0]?.door !== d
+    F._spawnQ = []
+    // Nobody's walled in: a door with a player in the house stays open.
+    bm.tryMode.pos.set(4, 241, 11)
+    for (const z of [...s.zombies]) { s._removeZombie(z) }
+    s.zombies = []
+    F._list = []
+    K.reset()
+    out.notWalledIn = d.state === 'open' && !shut(d) && K.doors.filter((o) => o.state === 'shut').length === 6
+    bm.tryMode.pos.set(30, 241, 0.5)
+    K.reset()
+    out.boardedAgain = K.doors.every((o) => o.state === 'shut' && shut(o))
+    // The warm-up kit (WarmKit.js): there for the run, gone after.
+    out.warm = await until(() => s._warmKit)
+    F.update = real
+    s.stop()
+    out.warmGone = !s._warmKit
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
     localStorage.removeItem('gayz-goldfog')

@@ -41,6 +41,8 @@ export default {
   gfM2b1: "Now we've got a safe home. Well done, Runner.",
   gfM2b2: "Rest up. Tomorrow we check the bank. Something's been knocking inside that vault.",
   gfR1Money: "Nana: Did that thing just... spit out money?",
+  gfRBurst: "Nana: They're in the empty buildings! If a door bangs, get back!",
+  gfDinerSign: "DINER",
   gfR1Swallow: "Nana: They swallow anything shiny. Grab it - coins are coins!",
   gfR2Back: "Nana: That's all three! Now hit the big switch by the generator.",
   gfGoalExit: "Climb out of the tunnel",
