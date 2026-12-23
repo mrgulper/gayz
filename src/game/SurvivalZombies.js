@@ -89,6 +89,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (amount > 0 && lawOn(surv, 'hit')) amount = Math.max(amount, z.health)
   // The Collector's gold shield, while his zombies are up (GoldFogBoss.js).
   if (z.gfShield) amount = 0
+  // Madam Goldmouth's gold coat stops most of it (GoldmouthFight.js).
+  if (z.gfTough) amount *= z.gfTough
   // The Conductor's share of health for the wagon he's on (ConductorFight.js).
   if (z.gfFloor != null) amount = Math.min(amount, Math.max(0, z.health - z.gfFloor))
   // Frozen in Frostpine's ice: the ice takes the hit (Frostpine.js).

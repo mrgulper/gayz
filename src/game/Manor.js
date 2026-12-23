@@ -6,14 +6,17 @@
 //     Only inside the Fog Shield can you walk through.
 //   - The dining room: her guests are solid gold and nothing hurts them.
 //     Frozen, one hit smashes them (and any frozen one right next to it).
-//   - The ballroom: a Gem Blast under the giant chandelier brings it down
-//     on the dancers. Get out of the red ring.
+//     They get up a few at a time: keep away till Freeze is ready again.
+//   - The ballroom: a Gem Blast under the giant chandelier breaks one of its
+//     three chains; the last brings it down on whoever's there. Get out of the red ring.
 //   - Two players: two floor plates at once open the way to the roof.
 //   - The roof: Madam Goldmouth turns her machine up too far, and the fog
 //     takes her too.
 //
-// GoldFog's `F.line` for the mission; the house is ManorPlace.js. The gems
-// recharge faster in here. Numbers are guesses.
+// Knocked out: you start again at the same room (`checkpoint`, the owner's
+// pick, like the last boss's parts). GoldFog's `F.line` for the mission; the house is ManorPlace.js. The gems
+// recharge faster in here. Numbers were set with a robot that gets hurt
+// (2026-12-23), aiming for hard: a normal player needs 3 or more tries.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -30,18 +33,28 @@ const MID = Z + 0.5
 const EAST = Math.PI / 2
 export const MANOR_TESS = [-14, Z - 3]
 export const MANOR_GAYMI = [-14, Z + 4]
-export const GEM_RATE = 2 // the gems recharge this much faster
+export const GEM_RATE = 1.5 // the gems recharge this much faster
 
 const BLOW = 11 // the corridor's fog throws you back this fast
-const BLOW_DMG = 3
+const BLOW_DMG = 8
 const BLOW_TICK_S = 0.5
 const PUFFS = 90
+// Zombies in the hall, and ones that walk out of the corridor's fog at you.
+const HALL_ZOMBIES = [[14, -5], [14, 5], [9, -5], [9, 5], [16, 0]]
+const FOG_ZOMBIES = [[41, 0], [40, 1], [41, -1], [39, 0]]
 
 export const GUESTS = 8
 const GUEST_HP = 1.4 // times a plain zombie's (never used up unless frozen)
-const GUEST_PACE = 1.15
+const GUEST_PACE = 1.3
+const GUEST_BITE = 1.6
+const COURSE = 3 // they get up this many at a time
+// Her house's zombies are quicker and bite harder than most.
+const HOUSE_PACE = 1.2
+const HOUSE_BITE = 1.3
+const GUEST_ICE_S = 3.2 // they thaw sooner than most
+const WAITERS = [[65, -6], [65, 6], [50, 6]] // plain zombies that come with them
 const TURN_S = 1.6 // they all look at you this long first
-const CRACK_R = 2.4 // a smashed one takes frozen ones this close with it
+const CRACK_R = 1.6 // a smashed one takes frozen ones this close with it
 const CRACK_S = 0.12
 const GUEST_COINS = 8
 
@@ -50,6 +63,8 @@ const DANCE_R = 6.2
 const DANCE_V = 0.28
 const NOTICE_R = 3.2
 export const DROP_R = 7 // a blast this close to the middle shakes it loose
+export const CHAINS = 3 // blasts it takes: one a chain
+const CHAIN_ZOMBIES = [[82, -9], [98, 9], [82, 9], [98, -9], [90, -10], [90, 10]] // more come after each
 const SHAKE_S = 1.8
 const FALL_S = 0.5
 export const CRUSH_R = 5
@@ -65,11 +80,11 @@ const OVER_S = 7
 const G = (x, dz) => [x, Z + dz, 1]
 export const MANOR_STEPS = [
   { do: 'scene', lines: [['tess', 'gfI9a0'], ['gaymi', 'gfI9a1'], ['goldmouth', 'gfI9a2'], ['nana', 'gfI9a3'], ['victor', 'gfI9a4']] },
-  { do: 'kill', at: [G(-7, -4), G(-5, 3), G(-4, -2), G(-8, 5)], goal: 'gfGoalGarden', coins: 3 },
+  { do: 'kill', at: [G(-7, -4), G(-5, 3), G(-4, -2), G(-8, 5), G(-5, 6), G(-4, -5), G(-10, -6)], goal: 'gfGoalGarden', coins: 3 },
   { do: 'hop', goal: 'gfGoalHop', radio: 'gfRI9Hall' },
   { do: 'foghall', goal: 'gfGoalFoghall', radio: 'gfRI9Fog' },
   { do: 'guests', goal: 'gfGoalGuests', need: GUESTS, radio: 'gfRI9Dinner' },
-  { do: 'chandelier', goal: 'gfGoalChandelier', radio: 'gfRI9Ball' },
+  { do: 'chandelier', goal: 'gfGoalChandelier', need: CHAINS, radio: 'gfRI9Ball' },
   // Team job: a plate in each far corner of the ballroom.
   { do: 'team', job: 'plates', spots: [[98.5, Z - 7.5, BALL + 1], [98.5, Z + 8.5, BALL + 1]], r: 1.5, secs: 5, goal: 'gfGoalTeam_plates', radio: 'gfRTeam_plates' },
   { do: 'goto', at: [ROOF_X - 11, MID], up: ROOF + 0.5, r: 3, goal: 'gfGoalRoof', radio: 'gfRI9Up' },
@@ -78,6 +93,9 @@ export const MANOR_STEPS = [
   { do: 'scene', lines: [['gaymi', 'gfI9c0'], ['nana', 'gfI9c1'], ['goldmouth', 'gfI9c2'], ['tess', 'gfI9c3'], ['nana', 'gfI9c4']] },
   { do: 'done' },
 ]
+
+// Which step each room starts with (checkpoints 1-4; 0 is the garden).
+const ROOM_STEPS = [null, 'hop', 'foghall', 'guests', 'chandelier']
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -94,7 +112,6 @@ export class Manor extends IslandPart {
     this.gems.rate = GEM_RATE
     this._t = 0
     this._in = new Map()
-    this._blowing = true
     this.guests = null
     this._cracks = []
     this.dancers = null
@@ -102,13 +119,18 @@ export class Manor extends IslandPart {
     this._note = 0
     this._beat = 0
     this._over = 0
-    this._room = 0
+    // (Knocked out: the same room again, no talking.)
+    this._room = this.checkpoint = Math.max(0, Math.min(ROOM_STEPS.length - 1, fog.from | 0))
+    this.firstStep = this._room ? MANOR_STEPS.findIndex((st) => st.do === ROOM_STEPS[this._room]) : 0
+    this._blowing = this._room < 3
     this.vic = this._victor([-12.5, Z - 4.5])
     tintGold(this.vic, 0.25)
     this._moveNana([-12.5, Z + 2.5], EAST)
     this._move(fog.keeper, MANOR_GAYMI, EAST)
     this._move(this.vic, [-12.5, Z - 4.5], EAST)
     for (const name of ['front', 'landing', 'dining', 'stairs', 'roof']) this.setDoor(name, true, true)
+    // (The way into the room you start in is open.)
+    if (this._room > 1) this.setDoor(['landing', 'dining', 'stairs'][this._room - 2], false, true)
     this._puffs = makePuffs(this, PUFFS, 'gf-foghall')
     this.lamp = this._buildLamp()
     this.machine = buildMachine(this, ROOF_X, Z, ROOF)
@@ -117,7 +139,7 @@ export class Manor extends IslandPart {
 
   // Where you'd come back to after a fall.
   get startAt() {
-    const [x, dy] = [[-13.5, 1], [2, 1], [21, UP + 1], [49, UP + 1], [80.5, BALL + 1], [ROOF_X - 13, ROOF + 1]][this._room]
+    const [x, dy] = [[-13.5, 1], [2, 1], [21, UP + 1], [this._stare ? 49 : 44.5, UP + 1], [80.5, BALL + 1], [ROOF_X - 13, ROOF + 1]][this._room]
     return { x, z: MID, dy, yaw: -Math.PI / 2 }
   }
 
@@ -127,6 +149,11 @@ export class Manor extends IslandPart {
     this.F.s._shake?.(4)
     play('creak')
     play('bell')
+  }
+
+  // Zombies for a room, [x, dz] each, floor: their feet's height.
+  _send(at, floor) {
+    for (const [x, dz] of at) this.F._spawnQ.push({ p: [x, Z + dz, floor], item: null, called: true })
   }
 
   // Nobody's left behind when the next room starts.
@@ -142,6 +169,7 @@ export class Manor extends IslandPart {
     if (!coop.standing(this.F).some((p) => p.x > LANDING_X && p.y > Y + UP + 0.9)) return
     this.setDoor('landing', false)
     this._room = 2
+    this.F._clearLeft()
     this.F._next()
   }
 
@@ -164,6 +192,7 @@ export class Manor extends IslandPart {
     }
     if (!coop.standing(F).some((p) => p.x > FOG_OUT + 1 && p.y > Y + UP)) return
     this._blowing = false
+    F._clearLeft()
     this._along(FOG_OUT, [FOG_OUT + 2, MID - 0.6, UP + 1])
     this.setDoor('dining', false)
     this._room = 3
@@ -200,6 +229,7 @@ export class Manor extends IslandPart {
       zb.gfShield = true
       zb.gfCoins = GUEST_COINS
       zb.paceMult = (zb.paceMult || 1) * GUEST_PACE
+      zb.damageMult = (zb.damageMult || 1) * GUEST_BITE
       zb.gfWander = { seat: side }
       zb.tag?.removeFromParent()
       if (zb.shineFx) zb.shineFx.visible = false
@@ -224,17 +254,15 @@ export class Manor extends IslandPart {
       this._along(DOORS.dining[0], [48.5, MID, UP + 1])
       this.setDoor('dining', true)
       play('shout')
-      for (const zb of this.guests) if (!F._gone(zb)) {
-        zb.gfWander = null
-        zb.y = Y + UP + 1
-      }
+      this._getUp()
     }
     // Solid gold, till they're frozen: then one hit does it.
     let left = 0
     for (const zb of this.guests) {
       if (F._gone(zb)) continue
       left++
-      const ice = zb.frozen > 0
+      if (zb.frozen > GUEST_ICE_S) zb.frozen = GUEST_ICE_S
+      const ice = zb.frozen > 0 && !zb.gfWander
       zb.gfShield = !ice
       zb.health = ice ? Math.min(zb.health, 1) : zb.maxHealth
       if (ice) this._tell('brittle', 'gfRI9Brittle')
@@ -248,9 +276,26 @@ export class Manor extends IslandPart {
       F._got = GUESTS - left
       F._goal()
     }
-    if (left) return
+    if (left) {
+      // That lot's smashed: the next ones get up.
+      if (this._stare === -1 && this.guests.every((zb) => zb.gfWander || F._gone(zb))) {
+        this._getUp()
+        F._radio(t('gfRI9Course'))
+        play('shout')
+      }
+      return
+    }
+    F._clearLeft()
     this.setDoor('stairs', false)
     F._next()
+  }
+
+  _getUp() {
+    for (const zb of this.guests.filter((o) => o.gfWander && !this.F._gone(o)).slice(0, COURSE)) {
+      zb.gfWander = null
+      zb.y = Y + UP + 1
+    }
+    this._send(WAITERS, UP + 1)
   }
 
   onKill(z) {
@@ -270,7 +315,7 @@ export class Manor extends IslandPart {
     const s = F.s
     if (W.dance != null) {
       const near = coop.nearest(F, zb.x, zb.z)
-      if (!F._waitScene && !F.over && (zb.health < W.hp0 || this._lampState !== 'up' || W.pair.some((o) => !o.gfWander) || (near && near.d < NOTICE_R && Math.abs(near.p.y - zb.y) < 2))) {
+      if (!F._waitScene && !F.over && (zb.health < W.hp0 || this._lampState !== 'up' || F._got || W.pair.some((o) => !o.gfWander) || (near && near.d < NOTICE_R && Math.abs(near.p.y - zb.y) < 2))) {
         zb.gfWander = null
         return false
       }
@@ -287,7 +332,7 @@ export class Manor extends IslandPart {
       return true
     }
     if (!W.seat) return false
-    if (zb.frozen > 0) zb.frozen -= dt
+    zb.frozen = 0 // (no freezing them before they get up)
     zb.y = Y + UP + 0.55
     s._drawZombie(zb, dt, 0)
     for (const leg of ['legL', 'legR']) if (zb.body?.limbPivots) zb.body.limbPivots[leg].rotation.x = -1.45
@@ -363,6 +408,18 @@ export class Manor extends IslandPart {
     if (F.cur?.do !== 'chandelier' || this._lampState !== 'up') return
     if (Math.hypot(p.x - CHANDELIER[0], p.z - CHANDELIER[1]) > DROP_R || Math.abs(p.y - (Y + BALL + 1)) > 5) {
       F._radio(t('gfRI9Closer'))
+      return
+    }
+    // Three chains hold it: more zombies come after each.
+    F._got++
+    F._goal()
+    if (F._got < CHAINS) {
+      this.lamp.rotation.z = F._got % 2 ? 0.14 : -0.14
+      F._radio(t(F._got === 1 ? 'gfRI9Chain1' : 'gfRI9Chain2'))
+      F.s._shake?.(10)
+      play('creak')
+      play('clank')
+      this._send(CHAIN_ZOMBIES, BALL + 1)
       return
     }
     this._lampState = 'shake'
@@ -487,15 +544,21 @@ export class Manor extends IslandPart {
   step(st) {
     const F = this.F
     if (st.radio && st.do !== 'team') F._radio(t(st.radio))
+    const room = ROOM_STEPS.indexOf(st.do)
+    if (room > 0) this.checkpoint = this._room = room
     if (st.do === 'hop') {
       this.setDoor('front', false)
-      this._room = 1
+      F._list = []
+      this._send(HALL_ZOMBIES, 1)
+    } else if (st.do === 'foghall') {
+      F._list = []
+      this._send(FOG_ZOMBIES, UP + 1)
     } else if (st.do === 'guests') {
       F._list = []
       F._got = 0
     } else if (st.do === 'chandelier') {
       F._list = []
-      this._room = 4
+      F._got = 0
     } else if (st.do === 'goto') this.setDoor('roof', false)
     else if (st.do === 'overload') play('siren')
     else if (st.do === 'scene' && F.step > 3) {
@@ -522,6 +585,13 @@ export class Manor extends IslandPart {
       }
     }
     if (!on || !st || F.over) return
+    this._feedAmmo()
+    for (const zb of F._list) {
+      if (zb.gfHouse || zb.gfGuest) continue
+      zb.gfHouse = true
+      zb.paceMult *= HOUSE_PACE
+      zb.damageMult *= HOUSE_BITE
+    }
     if (st.do === 'hop') this._hopStep()
     else if (st.do === 'foghall') this._fogStep(dt)
     else if (st.do === 'guests') this._guestStep(dt)

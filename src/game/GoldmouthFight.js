@@ -3,14 +3,18 @@
 //   - Part 1: she keeps her distance, throws gold with her cane and slams it:
 //     where it lands the floor turns to gold. Gold floor slows you and hurts
 //     till you step off (the owner's pick); jump over it or use the shield.
+//     After a slam her cane's stuck: shoot. The rest of the time her gold
+//     coat stops most of it (TOUGH), in part 2 too, till she's out of breath.
 //   - Part 2: she breathes in the fog and grows. She stomps after you, lets
 //     out rings (jump), and breathes in so hard it pulls you to her. Your old
 //     friends cheer on the radio: bullets, a power-up, some health.
 //   - Part 3: she's part of the machine and nothing hurts her. Four gems open
-//     on it, one at a time; the same gem's power breaks each. With two
+//     on it, one at a time; the same gem's power breaks each. They grow
+//     back once, faster. With two
 //     players two open at once and both have to break close together.
 // A part can't be skipped (gfFloor). Knocked out: you start again at the
-// same part (LastFog.checkpoint). Numbers are guesses.
+// same part (LastFog.checkpoint). Numbers were set with a robot that gets
+// hurt (2026-12-23): 4-5 minutes, 1-3 knock-outs for a normal player.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -22,7 +26,8 @@ import { GemBruteFight } from './GemBruteFight.js'
 import { LAST_Z, FRONT_DZ, CORES, MACHINE_H, shove } from './ManorPlace.js'
 
 const Y = STORY_Y
-export const LADY_HP = 48 // times a plain zombie's health
+export const LADY_HP = 235 // times a plain zombie's health
+export const TOUGH = 0.2 // her gold coat lets this share through, till she's stuck or out of breath
 const R = 13.5 // how far from the roof's middle she goes
 const FRONT = [0.5, LAST_Z + FRONT_DZ]
 // Part 1.
@@ -34,7 +39,9 @@ const CANE_DMG = 10
 const THROW_S = 2.2
 const FLY_S = 1
 const GLOB_R = 1.5
-const GLOB_DMG = 10
+const GLOB_DMG = 14
+const LEAD_S = 0.8 // the second one lands where you'll be this soon
+const STUCK_S = 3 // her cane's stuck in the floor after a slam
 const SLAM_S = 8
 const SLAM_N = 6
 const POOLS = 16
@@ -42,31 +49,37 @@ export const POOL_R = 1.9
 const POOL_S = 11
 const POOL_WARN_S = 1
 export const POOL_SLOW = 0.5
-const POOL_DMG = 3
+const POOL_DMG = 4
 const TICK_S = 0.5
 // Part 2.
 const GROW_S = 3
 const BIG = 2.4
-const STOMP_V = 2.9
+const STOMP_V = 3.6
 const STOMP_R = 2.4
-const STOMP_DMG = 14
+const STOMP_DMG = 18
 const WALK_S = 4.4
 const SWELL_S = 1.3
-const RINGS = 2
-const RING_GAP_S = 1
+const RINGS = 3
+const RING_GAP_S = 0.9
 const TIRED_S = 2.8
 const INHALE_S = 2.4
 const INHALE_V = 4.6
 const INHALE_R = 3.2
 const INHALE_DMG = 16
 const CHEERS = ['conductor', 'gaymi', 'tess', 'victor', 'nana']
-const CHEER_S = 8
-const CHEER_HEAL = 15
+const CHEER_S = 12
+const CHEER_HEAL = 10
+const PART_HEAL = 25 // when the next part starts
+const HELPERS = 2 // zombies she calls each time she's out of breath
+const HELPERS_MAX = 5
 const CALL_AT = [[-11, 5], [11, 5], [-6, 12], [7, 12]]
 // Part 3.
 const ORDER = ['blue', 'red', 'white', 'green']
 const JOIN_S = 2.2
 const REST_S = 3
+const ROUNDS = 2 // the gems grow back once
+const MACHINE_THROW_S = [3.2, 2.6]
+const CORE_HELPERS = 3 // zombies with each gem (the red one has GUARDS)
 const PAIR_S = 9
 export const BLOW_R = 10
 const BLOW_V = 9
@@ -75,7 +88,7 @@ export const NEAR_R = 6.5
 const NEAR_S = 0.9
 const GUARDS = 8
 export const CORE_BLAST_R = 9
-export const CORE_FREEZE_R = 11
+export const CORE_FREEZE_R = 7.5 // (inside the arms' reach: over them first)
 const ARM_LEN = 10.5
 const ARM_V = 1.15
 const ARM_DMG = 12
@@ -98,6 +111,7 @@ export class GoldmouthFight extends GemBruteFight {
     this._side = 1
     this._sideT = 3
     this._in = new Map()
+    this._was = new Map() // where everyone was, for throwing ahead of them
     this._cheer = 0
     this._cheerT = CHEER_S * 0.6
     this._inhale = false
@@ -207,14 +221,28 @@ export class GoldmouthFight extends GemBruteFight {
     })
   }
 
-  _throw(o) {
+  // Everyone's speed, smoothed: [x, z] blocks a second.
+  _track(dt) {
+    for (const o of this.L.players()) {
+      const w = this._was.get(o.p2) || { x: o.p.x, z: o.p.z, v: [0, 0] }
+      const k = Math.min(1, dt * 5)
+      if (dt > 0) w.v = [w.v[0] + ((o.p.x - w.x) / dt - w.v[0]) * k, w.v[1] + ((o.p.z - w.z) / dt - w.v[1]) * k]
+      w.x = o.p.x
+      w.z = o.p.z
+      this._was.set(o.p2, w)
+    }
+  }
+
+  // ahead: it lands where they'll be this many seconds on.
+  _throw(o, ahead = 0) {
     const g = this.globs.find((q) => !(q.t > 0))
     if (!g || !o) return
     const B = this.fog.B
     const zb = this.zb
     g.t = FLY_S
     g.from = [zb.x, zb.y + 1.6 * zb.size, zb.z]
-    g.to = [o.p.x, o.p.z]
+    const v = this._was.get(o.p2)?.v || [0, 0]
+    g.to = [o.p.x + v[0] * ahead, o.p.z + v[1] * ahead]
     g.ring.position.x = g.to[0] * B
     g.ring.position.z = g.to[1] * B
     g.ring.visible = g.m.visible = true
@@ -246,6 +274,7 @@ export class GoldmouthFight extends GemBruteFight {
     this.L.checkpoint = part
     zb.gfShield = true
     zb.frozen = 0
+    if (part > 1) this._heal(PART_HEAL)
     this._grow = 0
     this.s._shake?.(10)
     play('stinger')
@@ -333,6 +362,9 @@ export class GoldmouthFight extends GemBruteFight {
     this._poolStep(dt)
     this._globStep(dt)
     this._ringStep(dt)
+    this._track(dt)
+    this.L._feedAmmo()
+    zb.gfTough = this.state === 'tired' ? 1 : TOUGH
     if (this.state === 'grow') return this._growStep()
     if (this.state === 'join') return this._joinStep()
     if (this.state === 'machine') return this._machineStep(dt)
@@ -360,6 +392,10 @@ export class GoldmouthFight extends GemBruteFight {
   }
 
   _oneStep(dt) {
+    if (this.state === 'tired') {
+      if (this._left <= 0) this._set('walk', WALK_S)
+      return
+    }
     this._cane1(dt, CANE_R, CANE_DMG)
     this._sideT -= dt
     if (this._sideT <= 0) {
@@ -371,6 +407,7 @@ export class GoldmouthFight extends GemBruteFight {
     if (this._throwT <= 0) {
       this._throwT = THROW_S
       this._throw(this._closest())
+      this._throw(this._closest(), LEAD_S)
     }
     if (this._slamT > 0) return
     this._slamT = SLAM_S
@@ -388,6 +425,9 @@ export class GoldmouthFight extends GemBruteFight {
     this._throwT = Math.max(this._throwT, 1.4)
     this.s._shake?.(7)
     play('warn')
+    // It's stuck in the floor: now's the time.
+    this._set('tired', STUCK_S)
+    this.L._tell('stuck', 'gfRI10Stuck')
   }
 
   _growStep() {
@@ -453,6 +493,24 @@ export class GoldmouthFight extends GemBruteFight {
   _rested() {
     this._set('tired', TIRED_S)
     this.L._tell('tired', 'gfRI10Tired')
+    this._helpers(HELPERS)
+  }
+
+  _helpers(n) {
+    const F = this.fog
+    const up = F._list.filter((zb) => zb !== this.zb && !F._gone(zb)).length + F._spawnQ.length
+    for (let i = 0; i < Math.min(n, HELPERS_MAX - up); i++) {
+      const [x, dz] = CALL_AT[(this._called = (this._called || 0) + 1) % CALL_AT.length]
+      F._spawnQ.push({ p: [x, LAST_Z + dz], item: null, called: true })
+    }
+  }
+
+  _heal(n) {
+    const s = this.s
+    if (!s.dead && s.health > 0) s.health = Math.min(s.maxHealth || 100, s.health + n)
+    const c = s.couch
+    if (c?.p2 && !c.p2.isDown && c.p2.health > 0) c.p2.health = Math.min(c.maxHealth || 100, c.p2.health + n)
+    s._renderHud?.()
   }
 
   // An old friend on the radio, and something to help.
@@ -464,12 +522,9 @@ export class GoldmouthFight extends GemBruteFight {
     const o = this.L.players()[i % Math.max(1, this.L.players().length)]
     if (o) {
       s.zloot?.spawn({ kind: 'ammo', n: 40 }, o.p.x + 1, Y + 3, o.p.z)
-      s.zloot?.spawn({ kind: 'power', id: ['fire', 'speed', 'shield'][i % 3] }, o.p.x - 1, Y + 3, o.p.z)
+      s.zloot?.spawn({ kind: 'power', id: ['fire', 'speed'][i % 2] }, o.p.x - 1, Y + 3, o.p.z)
     }
-    if (!s.dead && s.health > 0) s.health = Math.min(s.maxHealth || 100, s.health + CHEER_HEAL)
-    const c = s.couch
-    if (c?.p2 && !c.p2.isDown && c.p2.health > 0) c.p2.health = Math.min(c.maxHealth || 100, c.p2.health + CHEER_HEAL)
-    s._renderHud?.()
+    this._heal(CHEER_HEAL)
   }
 
   // ---- Part 3: the machine ----
@@ -512,13 +567,18 @@ export class GoldmouthFight extends GemBruteFight {
     return this.L.machine.cores.find((c) => c.id === id)
   }
 
+  // The gems' first time (0) or their second, faster (1).
+  get round() {
+    return Math.min(ROUNDS - 1, Math.floor(this._next / ORDER.length))
+  }
+
   has(id) {
     return this.state === 'machine' && this._open.includes(id)
   }
 
   _opens() {
     const n = coop.two(this.fog) ? 2 : 1
-    this._open = ORDER.slice(this._next, this._next + n).filter((id) => !this.core(id).done)
+    this._open = ORDER.slice(this._next % ORDER.length, (this._next % ORDER.length) + n)
     this._pairT = 0
     for (const id of this._open) this._openOne(id)
   }
@@ -540,6 +600,7 @@ export class GoldmouthFight extends GemBruteFight {
       const a = (i / (GUARDS - 1)) * Math.PI
       this.fog._spawnQ.push({ p: [Math.round(Math.cos(a) * 5), Math.round(FRONT[1] + 2 + Math.sin(a) * 3)], item: null, called: true })
     }
+    else this._helpers(CORE_HELPERS)
     this._nearT = 0
     this.arms.visible = this._open.includes('white')
     play('bell')
@@ -579,14 +640,16 @@ export class GoldmouthFight extends GemBruteFight {
     this._open = []
     this._pill()
     const zb = this.zb
-    if (this._next >= ORDER.length) {
+    if (this._next >= ORDER.length * ROUNDS) {
       zb.gfShield = false
+      zb.gfTough = 1 // (or her coat would stop the last blow)
       s.damageZombie(zb, zb.health + 1)
       return
     }
-    zb.health = (zb.maxHealth / 3) * (1 - this._next / ORDER.length)
+    zb.health = (zb.maxHealth / 3) * (1 - this._next / (ORDER.length * ROUNDS))
     this.fog._renderBar()
     this._rest = REST_S
+    if (this._next === ORDER.length) this.fog._radio(t('gfRI10Mend'))
   }
 
   // The gem powers, from the line (LastFog.js).
@@ -620,8 +683,8 @@ export class GoldmouthFight extends GemBruteFight {
     }
     this._throwT -= dt
     if (this._throwT <= 0) {
-      this._throwT = 4.5
-      this._throw(this._closest())
+      this._throwT = MACHINE_THROW_S[this.round]
+      this._throw(this._closest(), Math.random() < 0.5 ? LEAD_S : 0)
     }
     const live = (id) => this.has(id) && !this.core(id).done
     const players = this.L.players()
@@ -643,7 +706,8 @@ export class GoldmouthFight extends GemBruteFight {
     } else this.L.blow(false)
     if (live('white')) {
       const a0 = this._armA
-      this._armA += ARM_V * dt
+      const armV = ARM_V * (1 + this.round * 0.35)
+      this._armA += armV * dt
       this.arms.rotation.y = -this._armA
       for (const o of players) {
         const cd = (this._armHit.get(o.p2) || 0) - dt
@@ -655,7 +719,7 @@ export class GoldmouthFight extends GemBruteFight {
         const pad = 0.35 / d
         if (![0, Math.PI].some((s) => {
           const w = wrap(a - a0 - s)
-          return w > -pad && w < ARM_V * dt + pad
+          return w > -pad && w < armV * dt + pad
         })) continue
         this._armHit.set(o.p2, 1.2)
         o.hurt(ARM_DMG)

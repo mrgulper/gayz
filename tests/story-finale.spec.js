@@ -50,7 +50,8 @@ test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
     out.solid = a.health > 0
     go(49.5, M, 247)
     out.stare = await until(() => L._stare > 0, 5000)
-    out.rise = await until(() => L.guests.every((z) => !z.gfWander), 8000) && shut(46, 7)
+    // Three at a time.
+    out.rise = await until(() => L.guests.filter((z) => !z.gfWander).length === 3, 8000) && shut(46, 7)
     F._waitScene = true
     s.damageZombie(a, 9999)
     out.still = a.health > 0
@@ -59,7 +60,15 @@ test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
     L._guestStep(0.01)
     s.damageZombie(a, 1)
     out.smash = !(a.health > 0)
-    for (const z of L.guests) if (z.health > 0) s.damageZombie(z, 1)
+    const seat = L.guests.find((z) => z.gfWander)
+    s.damageZombie(seat, 9999)
+    out.seatedSafe = seat.health > 0
+    for (let n = 0; n < 4 && F.cur?.do === 'guests'; n++) {
+      for (const z of L.guests) if (z.health > 0 && !z.gfWander) z.frozen = 5
+      L._guestStep(0.01)
+      for (const z of L.guests) if (z.health > 0 && !z.gfWander) s.damageZombie(z, 1)
+      if (F.cur?.do === 'guests') L._guestStep(0.01)
+    }
     out.dinner = await until(() => F.cur?.do === 'chandelier', 5000) && !shut(69, 7)
     F._waitScene = false
 
@@ -71,12 +80,20 @@ test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
     L.gems.blastCharge = 1
     go(90.5, M, 251)
     F.blast()
+    out.chain = L._lampState === 'up' && F._got === 1 && F._spawnQ.length > 0
+    L.gems.blastCharge = 1
+    F.blast()
+    L.gems.blastCharge = 1
+    F.blast()
     out.shakes = L._lampState === 'shake'
     L.gems.left = 0
     const n = spilled.length
     hurt = 0
     out.crash = await until(() => L._lampState === 'down', 15000) && hurt >= 24
     out.rain = await until(() => F.cur?.do === 'goto', 15000) && spilled.length - n >= 32 && !shut(102, 11)
+
+    // Knocked out in the ballroom: back to the ballroom, no talking.
+    out.room = F.againPart() === 4
 
     // ---- The roof ----
     go(117.5, M, 255)
@@ -136,7 +153,18 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
     f._slamT = 0
     run(0.1)
     out.slam = f.pools.filter((o) => o.t > 0).length >= 4
-    s.damageZombie(f.zb, 1e6)
+    // Her cane's stuck: bullets hurt. After that, her coat stops most.
+    const hit = () => {
+      const h = f.zb.health
+      s.damageZombie(f.zb, 100)
+      return Math.round(h - f.zb.health)
+    }
+    run(0.1)
+    out.stuck = f.state === 'tired' && hit() === 100
+    f._slamT = 99
+    run(3.2)
+    out.coat = f.state === 'walk' && hit() === 20
+    s.damageZombie(f.zb, 1e7)
     out.floorHp = f.zb.health > 0
     run(0.1)
 
@@ -164,12 +192,12 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
       return spawn.call(this, item, ...at)
     }
     run(3.2)
-    s.damageZombie(f.zb, 1e6)
+    s.damageZombie(f.zb, 1e7)
     run(2.6)
 
     // ---- Part 3: a gem power for each gem ----
     out.three = f.part === 3 && f.state === 'machine' && f.has('blue') && /Use your gem powers/.test(document.getElementById('escort-bar').textContent)
-    s.damageZombie(f.zb, 1e6)
+    s.damageZombie(f.zb, 1e7)
     out.safe = f.zb.health > 0
     go(0.5, Z - 6)
     hurt = 0
@@ -203,6 +231,17 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
     F.freeze()
     out.white = f.core('white').done
     run(3.2)
+    go(0.5, Z - 12, 245)
+    run(0.1)
+    // They grow back once.
+    out.mend = f.core('green').done && !!f.zb
+    go(0.5, Z + 8)
+    run(3.2)
+    out.round = f.round === 1 && f.has('blue') && !f.core('blue').done
+    for (const id of ['blue', 'red', 'white']) {
+      f.crack(id)
+      run(3.2)
+    }
     const n1 = spilled.length
     go(0.5, Z - 12, 245)
     run(0.1)
