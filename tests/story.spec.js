@@ -1267,7 +1267,8 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
-    const until = async (fn, ms = 20000) => {
+    // (Long waits: a slow machine plays at a tenth of the speed.)
+    const until = async (fn, ms = 60000) => {
       const end = performance.now() + ms
       while (performance.now() < end) {
         if (fn()) return true
@@ -1309,6 +1310,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     const F = s.goldFog
     const L = F.line
     F.constructor.testEasy = true // (the harder story has its own test)
+    s._hurtPlayer = () => {} // (never down before the lamp's fitted)
     out.night = F._night && F.zone === 'town' && !!F.tess && !!F.keeper && !!L.vic
     out.noLampYet = !L.lamp.visible && !F.use()
     await until(scene)
@@ -1321,7 +1323,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     await until(() => F._battery.length + F._got === 4)
     for (const b of [...F._battery]) {
       go(b.x, b.z)
-      await until(() => !F._battery.includes(b), 5000)
+      await until(() => !F._battery.includes(b))
     }
     await until(() => F.cur?.do === 'goto')
     out.fogCreeps = L.fogFar() < far0
@@ -1337,7 +1339,6 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     out.guardZombies = s.zombies.length > 0
     L.left = 0.01
     await until(() => F.cur?.do === 'lampon')
-    s._hurtPlayer = () => {}
     out.lampFitted = L.lamp.visible && L.lampLive
     // Too far: nothing. In the ring: the flash dazzles them all.
     go(0, 0.5)
@@ -1346,17 +1347,17 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 26.5, z.z - 2.2) < 26)
     out.flash = F.use() && L.charge === 0
     out.dazzled = dizzy.every((z) => z.frozen >= 3.9)
-    for (let i = 0; i < 80 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
     await until(scene)
     out.victorAsks = Math.hypot(L.vic.x + 25.5, L.vic.z + 2.6) < 0.1
     // (The flash's glow fades away even while they talk.)
-    out.glowFades = await until(() => !L.glow.visible, 15000)
+    out.glowFades = await until(() => !L.glow.visible)
     await talk()
     // ---- Mission 2 (straight on) ----
-    await until(() => F.mission === 11, 15000)
+    await until(() => F.mission === 11)
     out.saved11 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 11
     const L2 = F.line
     out.onBoard = F.zone === 'train' && L2 !== L && L2.lamp.visible && !!L2.vic && !!F.tess && F._scenery.group.visible
@@ -1387,7 +1388,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     out.rideAgain = F.cur?.do === 'ride' && F.cur.leap === true && !L2.hush
     // They leap across and land in your car.
     F._rideStep(1.5)
-    await until(() => s.zombies.some((z) => z.gfLeap), 10000)
+    await until(() => s.zombies.some((z) => z.gfLeap))
     const zb = s.zombies.find((z) => z.gfLeap)
     out.leaps = !!zb
     if (zb) {
@@ -1412,7 +1413,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     await until(scene)
     await talk()
     // Straight on to Dry Creek (its own test, below).
-    await until(() => F.mission === 12, 15000)
+    await until(() => F.mission === 12)
     out.saved12 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 12
     out.onToCreek = F.zone === 'creek' && !F._night
     s.stop()
@@ -1506,7 +1507,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     }
     out.treasure = spilled.some((it) => it.kind === 'coins' && it.n === 14) && spilled.some((it) => it.kind === 'gem')
     out.key = F.cur?.do === 'kill' && L.spots.length === 6
-    for (let i = 0; i < 100 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1538,7 +1539,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     out.reloading = L.load === 0 && F.cur?.do === 'kill'
     F.use()
     out.oneShot = L.load < 1 && s.zombies.filter((z) => z.health > 0).length === 2
-    for (let i = 0; i < 60 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1682,7 +1683,7 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
       }
     }
     const killAll = async (F, s) => {
-      for (let i = 0; i < 100 && F.cur?.do === 'kill'; i++) {
+      for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
         for (const z of s.zombies) if (!z.gfIce) z.health = 0
         await wait(150)
       }

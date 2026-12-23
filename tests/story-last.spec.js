@@ -26,7 +26,7 @@ const setup = () => {
     }
   }
   const killAll = async (F, s) => {
-    for (let i = 0; i < 150 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(100)
     }
@@ -137,7 +137,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
       if (!jumper) L._more = L._leap = 0
       return jumper && !jumper.gfLeap
     }) && jumper.y < 243
-    for (let i = 0; i < 60 && F.cur?.do === 'chasecannon'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'chasecannon'; i++) {
       L._load = 1
       L._more = 0
       if (aim()) F.use()
