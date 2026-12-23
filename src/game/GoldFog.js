@@ -97,6 +97,7 @@ import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
 import { Breakout, HOUSES, buildDiner, clearView } from './GoldFogBreakout.js'
+import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
@@ -244,7 +245,7 @@ const RUN_PATH = [
 const RUN_ROOF = 6
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [30.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -417,6 +418,8 @@ export const MISSIONS = [
     { do: 'scene', lines: [['nana', 'gfM10d0'], ['tess', 'gfM10d1'], ['nana', 'gfM10d2'], ['nana', 'gfM10d3'], ['you', 'gfM10d4']] },
     { do: 'done' },
   ],
+  // Chapter 2, The Gold Line (GoldLine.js).
+  ...LINE_MISSIONS,
 ]
 
 export class GoldFog {
@@ -476,6 +479,8 @@ export class GoldFog {
     this._team = null
     // The lantern in the mine (Mission 7 with two, GoldFogTeam.js).
     this._lamp = null
+    // Chapter 2's own things, in its missions (GoldLine.js).
+    this.line = null
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
     this._build()
@@ -493,6 +498,16 @@ export class GoldFog {
 
   get steps() {
     return MISSIONS[this.mission]
+  }
+
+  // The mission's number in its chapter (1-10).
+  get no() {
+    return (this.mission % CHAPTER_LEN) + 1
+  }
+
+  // Chapter 1's last mission: the story stops for its end card.
+  get chapterEnd() {
+    return this.mission === CHAPTER_LEN - 1
   }
 
   get cur() {
@@ -785,7 +800,7 @@ export class GoldFog {
     }
     this._bar.querySelector('.escort-name').textContent = t(r ? 'gfTrain' : g ? 'gfGate' : 'gfGaymi')
     this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, r ? (r.hp / TRAIN_HP) * 100 : g ? (g.hp / GATE_HP) * 100 : (k.hp / KEEPER_HP) * 100)}%`
-    this._bar.querySelector('.escort-left').textContent = r ? t('gfTrainLeft', { n: Math.max(0, Math.ceil(r.left)) }) : g ? t('gfSunrise', { n: Math.max(0, Math.ceil(g.left)) }) : t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
+    this._bar.querySelector('.escort-left').textContent = r ? t(this.cur?.left || 'gfTrainLeft', { n: Math.max(0, Math.ceil(r.left)) }) : g ? t('gfSunrise', { n: Math.max(0, Math.ceil(g.left)) }) : t(this._esc.waiting ? 'gfKeeperWaits' : 'gfKeeperWalks')
   }
 
   // The Collector's bar follows his health (only when it shows a change).
@@ -840,13 +855,14 @@ export class GoldFog {
     this._setLights(this.mission > 1)
     hidePill('gfradio')
     this._radioLeft = 0
-    this.s._message?.(t('gfMissionTitle', { n: this.mission + 1, name: t(`gfMission_${MISSION_IDS[this.mission]}`) }), 3)
+    this.s._message?.(t('gfMissionTitle', { n: this.no, name: t(`gfMission_${MISSION_IDS[this.mission]}`) }), 3)
     // Gaymi: locked in the vault for Mission 3, at the camp after that.
     this._esc = null
     this._renderBar()
     // Mission 9 he's on the radio; Mission 10 he comes with you.
     if (this.mission === 2) this._buildKeeper(KEEPER_VAULT)
     else if (this.mission === 9) this._buildKeeper(DEN_GAYMI)
+    else if (this.mission === LINE_GHOST) this._buildKeeper(GAYMI_TRAIN)
     else if (this.mission > 2 && this.mission !== 8) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
@@ -869,18 +885,23 @@ export class GoldFog {
     if (this.mission === 8) this._buildTower()
     if (this.mission === 9) this._buildHoard()
     if (this.mission === 4 || this.mission === 5) this._buildPlaces()
+    if (this.mission >= CHAPTER_LEN) this._buildTrain()
     if (this.mission === 6) this._buildMine()
     else this._dropMine()
-    // Mission 8: night at the camp, the gate shut.
-    this._night = this.mission === 7
+    // Mission 8: night at the camp, the gate shut. Chapter 2: night too.
+    this._night = this.mission === 7 || this.mission >= CHAPTER_LEN
+    this.line?.dispose()
+    this.line = this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
+    if (this._scenery) this._scenery.group.visible = this.mission === LINE_GHOST
     this._setGate(this.mission === 7)
-    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : 'town'
+    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : 'town'
     if (zone !== this.zone) {
       this.zone = zone
       this.placePlayer()
     }
     if (zone === 'town') this.breakout.reset()
-    if (this.mission === 4 || this.mission === 7) this._buildTess(TESS_CAMP)
+    if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
+    else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
     else if (this.mission === 5) this._buildTess(TESS_HARBOR)
     else this._dropTess()
     this._next()
@@ -889,11 +910,21 @@ export class GoldFog {
   _buildPlaces() {
     if (this._built.has('far')) return
     this._built.add('far')
+    this._buildTrain()
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    buildHarbor(this)
+    bm._suppressUndoRecording = false
+  }
+
+  // Tess's train, in the tunnel and on the ride (built once).
+  _buildTrain() {
+    if (this._built.has('train')) return
+    this._built.add('train')
     const bm = this.s.bm
     bm._suppressUndoRecording = true
     buildTunnelTrain(this)
     buildRideTrain(this)
-    buildHarbor(this)
     bm._suppressUndoRecording = false
     this._scenery = buildRideScenery(this)
   }
@@ -1020,6 +1051,7 @@ export class GoldFog {
       this._next()
       return
     }
+    this.line?.step(st)
     switch (st.do) {
       case 'team':
         this._list = []
@@ -1166,7 +1198,8 @@ export class GoldFog {
     const n = st.do === 'chase' ? Math.ceil(this._run?.left ?? CHASE_S)
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
-          : st.do === 'siege' ? Math.max(1, this._siege?.w || 0) : this._got
+          : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
+            : st.do === 'guard' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
@@ -1226,9 +1259,10 @@ export class GoldFog {
         return this._team && !this._team.filled ? this._team.target(p) : live()
       case 'kill':
       case 'ride':
+      case 'guard':
         return live()
       default:
-        return null
+        return this.line?.guideTarget(st) || null
     }
   }
 
@@ -1247,7 +1281,7 @@ export class GoldFog {
     this._waitScene = true
     let i = 0
     openScreen(this.s, {
-      title: t('gfMissionTitle', { n: this.mission + 1, name: t(`gfMission_${MISSION_IDS[this.mission]}`) }),
+      title: t('gfMissionTitle', { n: this.no, name: t(`gfMission_${MISSION_IDS[this.mission]}`) }),
       build: (body, close) => {
         const p = document.createElement('p')
         p.className = 'story-line'
@@ -1321,7 +1355,7 @@ export class GoldFog {
   // Would I see this queued zombie appear? (Not the treasure line: it's
   // there from the start, asleep, for you to sneak past.)
   _seen(spec) {
-    if (spec.line) return false
+    if (spec.line || spec.leap) return false
     const [x, z, dy = 1] = spec.p
     return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4) && clearView(this.s, x + 0.5, STORY_Y + dy + 1.5, z + 0.5)
   }
@@ -1359,6 +1393,8 @@ export class GoldFog {
     zb.gfCalled = called
     zb.gfBack = !!spec.back
     zb.gfPre = !!spec.pre
+    // Off the ghost train (Chapter 2): it jumps across.
+    if (spec.leap) this.line?.startLeap(zb)
     const box = (w, h, d, color, px, py, pz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
       m.position.set(px * B, py * B, pz * B)
@@ -1527,13 +1563,18 @@ export class GoldFog {
   // ---- Mission 5: the ride to the harbor ----
 
   _startRide() {
-    this.zone = 'train'
-    this.placePlayer()
+    const st = this.cur
+    const secs = st.secs || RIDE_S
+    // (Chapter 2's night ride: you're on board already.)
+    if (this.zone !== 'train') {
+      this.zone = 'train'
+      this.placePlayer()
+    }
     this._moveTess(TESS_TRAIN, Math.PI)
-    this._ride = { left: RIDE_S, shown: RIDE_S, hp: TRAIN_HP, w: 0, hit: false }
+    this._ride = { left: secs, shown: secs, hp: TRAIN_HP, w: 0, hit: false }
     if (this._scenery) this._scenery.group.visible = true
     this._renderBar()
-    this._radio(t(coop.two(this) ? 'gfRTeam_ends' : 'gfR5Jump'))
+    this._radio(t(st.radio || (coop.two(this) ? 'gfRTeam_ends' : 'gfR5Jump')))
     try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
   }
 
@@ -1555,13 +1596,13 @@ export class GoldFog {
     r.left -= dt
     this._scenery?.step(dt)
     // Zombies jump on: they land from above the car's sides.
-    const into = RIDE_S - r.left
+    const into = (st.secs || RIDE_S) - r.left
     while (st.waves[r.w] && into >= st.waves[r.w][0]) {
       for (const [x, dz, hunt] of st.waves[r.w][1]) {
         // Two of you: every other one sent for the train goes for the back
         // of the car instead (one of you guards each end).
         const back = !!hunt && coop.two(this) && (r.backN = (r.backN || 0) + 1) % 2 === 0
-        this._spawnQ.push({ p: [back ? Math.max(-10, x - 2) : x, TRAIN_START.z - 0.5 + dz, 3, !!hunt], item: null, back })
+        this._spawnQ.push({ p: [back ? Math.max(-10, x - 2) : x, TRAIN_START.z - 0.5 + dz, st.leap ? 1 : 3, !!hunt], item: null, back, leap: !!st.leap })
       }
       r.w++
     }
@@ -1575,6 +1616,11 @@ export class GoldFog {
     this._clearLeft()
     this._ride = null
     this._renderBar()
+    // (The night ride goes on.)
+    if (st.stay) {
+      this._next()
+      return
+    }
     if (this._scenery) this._scenery.group.visible = false
     this.zone = 'harbor'
     this.placePlayer()
@@ -1837,6 +1883,7 @@ export class GoldFog {
     if (zb.gfBoss) return this._fight ? this._fight.move(zb, dt) : false
     if (zb.gfLine) return this._lineStep(zb, dt)
     if (zb.gfOut) return this.breakout.step(zb, dt)
+    if (zb.gfLeap) return this.line ? this.line.leapStep(zb, dt) : false
     const r = this._run
     if (!r || zb !== this._runner || this.over) return false
     const s = this.s
@@ -1970,7 +2017,7 @@ export class GoldFog {
       this.paid += MISSION_COINS
     }
     try { audioEngine.playSpecial?.('firework') } catch { /* no audio */ }
-    s._message?.(t('gfMissionDone', { n }), DONE_S)
+    s._message?.(t('gfMissionDone', { n: this.no }), DONE_S)
     this._doneLeft = DONE_S
   }
 
@@ -2004,11 +2051,11 @@ export class GoldFog {
       }
       const p = s.bodyPos()
       const inCamp = this.zone === 'town' && p.x >= CAMP.x0 - 2
-      const want = this.zone === 'harbor' ? FOG_HARBOR : this.zone === 'mine' ? FOG_MINE : this.zone === 'tower' ? FOG_TOWER : this.zone === 'den' ? FOG_DEN : this.lit && inCamp ? FOG_LIT : FOG_FAR
+      const want = this.line ? this.line.fogFar() : this.zone === 'harbor' ? FOG_HARBOR : this.zone === 'mine' ? FOG_MINE : this.zone === 'tower' ? FOG_TOWER : this.zone === 'den' ? FOG_DEN : this.lit && inCamp ? FOG_LIT : FOG_FAR
       sky.goldFogFar += (want - sky.goldFogFar) * Math.min(1, dt * 1.5)
       this._dome.scale.setScalar(sky.goldFogFar * 1.05 * this.B)
       // Darker at night (Mission 8) and down in the mine; sunrise lifts it.
-      const dark = this._sunny ? 0 : this._night ? 1 : this.zone === 'mine' ? (this._lamp ? this._lamp.dark() : MINE_DARK) : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : this.lit && inCamp ? CAMP_DARK : TOWN_DARK
+      const dark = this._sunny ? 0 : this.line ? this.line.dark() : this._night ? 1 : this.zone === 'mine' ? (this._lamp ? this._lamp.dark() : MINE_DARK) : this.zone === 'den' ? DEN_DARK : this.zone === 'tower' ? TOWER_DARK : this.lit && inCamp ? CAMP_DARK : TOWN_DARK
       // The fear's flicker goes on top, right away (GoldFogFear.js).
       this._darkBase = (this._darkBase ?? 0) + (dark - (this._darkBase ?? 0)) * Math.min(1, dt * 0.8)
       sky.goldFogDark = Math.min(1, this._darkBase + this.fear.dark)
@@ -2037,17 +2084,18 @@ export class GoldFog {
         b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
         if (b.map) this._gotMap = true
         else this._got++
-        if (this.cur?.do === 'parts' && this._got === 1) this._radio(t('gfR5First'))
+        if (this.cur?.do === 'parts' && this._got === 1) this._radio(t(this.cur.first || 'gfR5First'))
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._goal()
       }
     }
+    this.line?.update(dt, !s.dead && !screenOpen() && this._doneLeft <= 0)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
     if (this._doneLeft > 0) {
       this._doneLeft -= dt
       // To black as the mission ends (from black as the next starts).
-      if (this.mission + 1 < PLAYABLE && this._doneLeft < FADE_OUT_S) this.guide.fadeOut(1 - this._doneLeft / FADE_OUT_S)
+      if (this.mission + 1 < PLAYABLE && !this.chapterEnd && this._doneLeft < FADE_OUT_S) this.guide.fadeOut(1 - this._doneLeft / FADE_OUT_S)
       if (this._doneLeft <= 0) this._afterDone()
       return
     }
@@ -2139,7 +2187,7 @@ export class GoldFog {
 
   // Mission done: on to the next one, or the end card if that's all for now.
   _afterDone() {
-    if (this.mission + 1 < PLAYABLE) {
+    if (this.mission + 1 < PLAYABLE && !this.chapterEnd) {
       this.mission++
       this._startMission()
       return
@@ -2151,33 +2199,41 @@ export class GoldFog {
   }
 
   hudText() {
-    return t('gfHud', { n: this.mission + 1, max: MISSION_IDS.length })
+    return t('gfHud', { n: this.no, max: CHAPTER_LEN })
   }
 
   // The end card's words (SurvivalDeath._die).
   endText(won) {
     // The whole story done: the end... for now.
-    if (won && this.mission === MISSION_IDS.length - 1) return { title: t('gfEndStoryTitle'), text: t('gfEndStoryText', { n: this.paid }) }
-    if (won) return { title: t('gfEndWinTitle', { n: this.mission + 1 }), text: t('gfEndWinText', { n: this.paid }) }
-    if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.mission + 1 }) }
-    return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.mission + 1 }) }
+    if (won && this.chapterEnd) return { title: t('gfEndStoryTitle'), text: t('gfEndStoryText', { n: this.paid }) }
+    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
+    if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
+    return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.no }) }
   }
 
   // The Play Again button's words, and the mission it starts.
-  // After the last mission: Play Survival (no mission: a plain game).
+  // After Chapter 1's last mission: on to Chapter 2.
   againKey(won) {
-    if (won && this.mission === MISSION_IDS.length - 1) return 'gfSurvivalBtn'
+    if (won && this.chapterEnd) return 'gfChapter2Btn'
     return won ? 'gfAgainBtn' : 'gfRetryBtn'
   }
 
   againMission() {
-    if (this.won && this.mission === MISSION_IDS.length - 1) return null
-    if (this.won) return this.mission + 1 < PLAYABLE ? this.mission + 1 : 0
+    // (All that's built is done: that chapter's first mission again.)
+    if (this.won) return this.mission + 1 < PLAYABLE ? this.mission + 1 : this.mission - (this.mission % CHAPTER_LEN)
     return this.mission
+  }
+
+  // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it
+  // was something of the story's (Chapter 2's Big Lamp).
+  use(p = this.s.bodyPos()) {
+    return !this.s.dead && !!this.line?.use(p)
   }
 
   dispose() {
     document.body.classList.remove('goldfog-on')
+    this.line?.dispose()
+    this.line = null
     this.guide.dispose()
     this.breakout.dispose()
     this.fear.dispose()

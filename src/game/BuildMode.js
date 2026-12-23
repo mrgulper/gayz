@@ -874,6 +874,8 @@ export class BuildMode {
   // Trying the map: right-click or E opens/closes the door you're looking
   // at, within arm's reach - and never swings one shut onto yourself.
   _tryUseFromCamera() {
+    // The Gold Fog story's Big Lamp (GoldLine.js).
+    if (this.survival?.active && this.survival.goldFog?.use()) return true
     // Off someone else's vehicle (RemoteRides.js).
     if (this.survival?.active && this.survival.passenger?.on && this.survival.passenger.use()) return true
     // Hop in or out of the go-kart (GoKart.js).

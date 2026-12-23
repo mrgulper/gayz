@@ -142,6 +142,8 @@ export function buildRideScenery(fog) {
     pole.position.set(0, (Y - 2) * B, (RZ - 7) * B)
     add(pole, x)
   }
+  // The trees on the +z side: out of the way when another train's there.
+  const sideTrees = []
   const trunkMat = mat(0x6b4a2f)
   const leafMat = mat(0x3f7f3a)
   for (let i = 0; i < 12; i++) {
@@ -152,6 +154,7 @@ export function buildRideScenery(fog) {
     leaves.position.y = 4 * B
     tree.add(trunk, leaves)
     const side = i % 2 ? 1 : -1
+    if (side > 0) sideTrees.push(tree)
     tree.position.set(0, (Y - 2) * B, (RZ + 0.5 + side * (10 + (i * 7) % 5)) * B)
     add(tree, -LOOP / 2 + i * (LOOP / 12) + 3)
   }
@@ -163,6 +166,9 @@ export function buildRideScenery(fog) {
   fog._group.add(g)
   return {
     group: g,
+    clearSide(on) {
+      for (const o of sideTrees) o.visible = !on
+    },
     step(dt) {
       off = (off + RIDE_SPEED * dt) % LOOP
       place()

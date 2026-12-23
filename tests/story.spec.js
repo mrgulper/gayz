@@ -762,12 +762,12 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     await talk()
     await until(() => s.dead && s._won, 15000)
     out.theEnd = /The End/.test(document.getElementById('build-play-over-title').textContent)
-    out.survivalBtn = document.getElementById('build-play-again-btn').textContent === 'Play Survival' && F.againMission() === null
+    out.chapter2Btn = document.getElementById('build-play-again-btn').textContent === 'Play Chapter 2' && F.againMission() === 10
     out.saved10 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 10
-    // Play Survival: a plain game, no story.
+    // Play Chapter 2: straight into its first mission.
     document.getElementById('build-play-again-btn').click()
-    await until(() => s.active && !s.dead, 15000)
-    out.survival = s.active && !s.goldFog && s.cfg.mode !== 'goldFog' && !document.getElementById('escort-bar')
+    await until(() => s.active && !s.dead && s.goldFog?.mission === 10, 15000)
+    out.chapter2 = s.goldFog?.mission === 10 && !!s.goldFog.line && !document.getElementById('escort-bar')
     s.stop()
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
@@ -952,6 +952,23 @@ test('Story: team jobs need both players', async ({ page }) => {
     put2(zb.x + (dx / len) * 2, zb.z + (dz / len) * 2)
     F.runStep(zb, 0.016)
     out.trapped = zb.gfShield === false && F._run?.trapped === true
+    // Chapter 2, Mission 1: both carry the Big Lamp; Player 2 can set it off.
+    F.mission = 10
+    F._startMission()
+    F.step = F.steps.findIndex((st) => st.do === 'team') - 1
+    F._next()
+    const lampJob = F._team
+    put1(-26.5, 2.2)
+    put2(20, 0.5)
+    lampJob.update(1)
+    out.lampNeedsTwo = lampJob.st.job === 'lamp' && !lampJob.filled
+    put2(-26, 2)
+    out.lampCarried = lampJob.update(5) === true && lampJob.filled
+    lampJob.dispose()
+    F._team = null
+    F.step = F.steps.findIndex((st) => st.do === 'lampon') - 1
+    F._next()
+    out.p2Lamp = F.use(c.p2) === true && F.line.charge === 0
     s.stop()
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
@@ -1232,6 +1249,173 @@ test('Story: zombies burst out of the empty houses, the wrecked diner', async ({
     out.warmGone = !s._warmKit
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Chapter 2, The Gold Line, batch 1 (2026-12-22, GoldLine.js): the chapter
+// tabs, Mission 1 (parts, guarding Tess, the Big Lamp's flash) and Mission 2
+// (the night ride, the ghost train, zombies leaping across, its coins).
+// Game time is stepped by hand where it matters (CI draws 2-3 fps).
+test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
+  test.setTimeout(300000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    const scene = () => document.getElementById('camp-screen')
+    const talk = async () => {
+      for (let i = 0; i < 10 && scene(); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    const buttons = () => [...document.querySelectorAll('#story-list li button')]
+    // ---- The chapters: Chapter 2 waits for the end of Chapter 1 ----
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 9 }))
+    document.getElementById('story-btn').click()
+    const tab = (n) => document.querySelector(`.story-chapter-btn[data-chapter="${n}"]`)
+    out.opensOn1 = tab(0).getAttribute('aria-selected') === 'true'
+    tab(1).click()
+    out.waits = buttons().length === 10 && buttons().every((b) => b.disabled)
+    document.getElementById('story-close-btn').click()
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 10 }))
+    document.getElementById('story-btn').click()
+    out.opensOn2 = tab(1).getAttribute('aria-selected') === 'true' && tab(1).textContent === 'Chapter 2'
+    out.names = /Mission 1: All Aboard/.test(document.getElementById('story-list').textContent)
+    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[2].textContent)
+    buttons()[0].click()
+    // ---- Mission 1 ----
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 10)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const L = F.line
+    F.constructor.testEasy = true // (the harder story has its own test)
+    out.night = F._night && F.zone === 'town' && !!F.tess && !!F.keeper && !!L.vic
+    out.noLampYet = !L.lamp.visible && !F.use()
+    await until(scene)
+    out.callScene = /three towns/.test(scene().textContent)
+    await talk()
+    await until(() => F.cur?.do === 'parts')
+    const far0 = L.fogFar()
+    await until(() => F._list.filter((z) => z.gfItem === 'part').length === 4, 90000)
+    for (const z of F._list) if (z.gfItem === 'part') z.health = 0
+    await until(() => F._battery.length + F._got === 4)
+    for (const b of [...F._battery]) {
+      go(b.x, b.z)
+      await until(() => !F._battery.includes(b), 5000)
+    }
+    await until(() => F.cur?.do === 'goto')
+    out.fogCreeps = L.fogFar() < far0
+    go(-26.5, 0.5)
+    await until(scene)
+    out.lampScene = /Big Lamp|Gear/.test(scene().textContent)
+    await talk()
+    // Solo: straight past the team job, on to guarding Tess.
+    await until(() => F.cur?.do === 'guard')
+    out.guardGoal = /Protect Tess/.test(document.body.textContent)
+    L._guardStep(2, F.cur)
+    await until(() => s.zombies.length > 0)
+    out.guardZombies = s.zombies.length > 0
+    L.left = 0.01
+    await until(() => F.cur?.do === 'lampon')
+    s._hurtPlayer = () => {}
+    out.lampFitted = L.lamp.visible && L.lampLive
+    // Too far: nothing. In the ring: the flash dazzles them all.
+    go(0, 0.5)
+    out.tooFar = !F.use() && F.cur?.do === 'lampon'
+    go(-26.5, 2.2)
+    const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 26.5, z.z - 2.2) < 26)
+    out.flash = F.use() && L.charge === 0
+    out.dazzled = dizzy.every((z) => z.frozen >= 3.9)
+    for (let i = 0; i < 80 && F.cur?.do === 'kill'; i++) {
+      for (const z of s.zombies) z.health = 0
+      await wait(150)
+    }
+    await until(scene)
+    out.victorAsks = Math.hypot(L.vic.x + 25.5, L.vic.z + 2.6) < 0.1
+    // (The flash's glow fades away even while they talk.)
+    out.glowFades = await until(() => !L.glow.visible, 15000)
+    await talk()
+    // ---- Mission 2 (straight on) ----
+    await until(() => F.mission === 11, 15000)
+    out.saved11 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 11
+    const L2 = F.line
+    out.onBoard = F.zone === 'train' && L2 !== L && L2.lamp.visible && !!L2.vic && !!F.tess && F._scenery.group.visible
+    await until(scene)
+    await talk()
+    await until(() => F.cur?.do === 'ride' && F._ride)
+    out.nightBar = /to go/.test(document.getElementById('escort-bar')?.textContent || '')
+    F._rideStep(4)
+    await until(() => s.zombies.length > 0)
+    go(-3.5, 88.6)
+    out.rideFlash = F.use() && s.zombies.every((z) => z.frozen > 3.9)
+    // Not again till it's charged.
+    const c0 = L2.charge
+    F.use()
+    out.charging = c0 < 1 && L2.charge >= c0 && L2.charge < 1
+    L2._lampStep(18)
+    out.charged = L2.charge === 1
+    F._ride.left = 0.01
+    // The ghost train: alongside, no hum, the zombies gone.
+    await until(() => F.cur?.do === 'ghost')
+    out.ghostComes = !!L2.ghost && L2.hush && !F._ride
+    L2._ghostStep(5)
+    out.alongside = Math.abs(L2.ghostX - 2) < 0.01
+    L2._ghostStep(5.1)
+    out.rideAgain = F.cur?.do === 'ride' && F.cur.leap === true && !L2.hush
+    // They leap across and land in your car.
+    F._rideStep(1.5)
+    await until(() => s.zombies.some((z) => z.gfLeap), 10000)
+    const zb = s.zombies.find((z) => z.gfLeap)
+    out.leaps = !!zb
+    if (zb) {
+      L2.leapStep(zb, 0.45)
+      out.inAir = zb.y > 241.5 || !zb.gfLeap
+      for (let i = 0; i < 3 && zb.gfLeap; i++) L2.leapStep(zb, 0.5)
+      out.landed = !zb.gfLeap && zb.y === 241 && Math.abs(zb.z - 90.5) < 2.5
+    }
+    F._ride.left = 0.01
+    // It races off, coins spilling onto the train.
+    await until(() => F.cur?.do === 'ghostgo')
+    let spilled = 0
+    const spawn = s.zloot.spawn
+    s.zloot.spawn = function (item, ...at) {
+      if (item.kind === 'coins') spilled += item.n
+      return spawn.call(this, item, ...at)
+    }
+    for (let i = 0; i < 8 && F.cur?.do === 'ghostgo'; i++) L2._ghostGoStep(1)
+    s.zloot.spawn = spawn
+    out.coinTrail = spilled >= 40
+    out.ghostGone = !L2.ghost
+    await until(scene)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.saved12 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 12
+    out.endCard = /Mission 2 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    s.stop()
+    out.cleaned = !s.goldFog && !document.getElementById('pill-gflamp')?.offsetParent && !document.getElementById('escort-bar')
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
     localStorage.removeItem('gayz-goldfog')
     return out
   })
