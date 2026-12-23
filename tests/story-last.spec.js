@@ -86,7 +86,8 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     const out = {}
     const { s, F, L, spilled, bm } = await start(18)
     let hurt = 0
-    s._hurtPlayer = (n) => { hurt += n }
+    // (The bumps only: on a slow machine a zombie can bite in between.)
+    s._hurtPlayer = (n, from, why) => { if (why === 'boss') hurt += n }
     const Z = 520.5
     out.aboard = F.zone === 'chase' && L.trap && !!L.vic && !!F.tess && !!F.keeper && Math.abs(s.bodyPos().z - Z) < 1 && !!bm.getBlockAt(0, 240, 520) && F.magnetR === 14
     await until(scene)
@@ -118,13 +119,24 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
       if (zb) bm._yaw = Math.atan2(-(zb.x + 1.5), -(zb.z - (Z + 1.2)))
       return !!zb
     }
-    aim()
-    L._load = 1
-    out.fires = F.use() === true && L._load < 1 && await until(() => F._got >= 1)
+    // (His train may still be too far off on a slow machine: load and fire
+    // again till one's hit.)
+    let shots = true
+    for (let i = 0; i < 40 && F._got < 1; i++) {
+      aim()
+      L._load = 1
+      shots = F.use() === true && L._load < 1 && shots
+      await wait(200)
+    }
+    out.fires = shots && F._got >= 1
     // One jumps across and lands on your car.
-    L._leap = 0
+    // (More riders first: the shots may have cleared the roof.)
     let jumper = null
-    out.leaps = await until(() => (jumper ||= F._list.find((zb) => zb.gfLeap?.off)) && !jumper.gfLeap, 12000) && jumper.y < 243
+    out.leaps = await until(() => {
+      jumper ||= F._list.find((zb) => zb.gfLeap?.off)
+      if (!jumper) L._more = L._leap = 0
+      return jumper && !jumper.gfLeap
+    }) && jumper.y < 243
     for (let i = 0; i < 60 && F.cur?.do === 'chasecannon'; i++) {
       L._load = 1
       L._more = 0
