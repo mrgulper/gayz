@@ -1,21 +1,24 @@
 // The way into the Gold Fog story (GoldFog.js), 2026-12-21: the homepage's
-// Story button opens a small pop-up with a chapter's 10 missions (two tabs
-// since Chapter 2, 2026-12-22). Done ones are
+// Story button opens a small pop-up with a chapter's 10 missions (a tab
+// for each chapter). Done ones are
 // ticked and can be played again, the next one is open, the rest wait;
 // missions not built yet say Coming Soon. Kept apart from GoldFog.js so the
 // homepage never loads the 3D parts just to show a button.
 import { t } from './i18n.js'
 
 // All the story's missions, in order (their names: gfMission_<id>): ten a
-// chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1.
+// chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1, then Chapter 3
+// (Goldmouth Island, IslandShore.js).
 export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector',
-  'aboard', 'ghost', 'creek', 'noon', 'frozen', 'knew', 'lost', 'voice', 'trap', 'laststop']
+  'aboard', 'ghost', 'creek', 'noon', 'frozen', 'knew', 'lost', 'voice', 'trap', 'laststop',
+  'crossing', 'beach', 'street', 'payday', 'jungle', 'machine', 'vault', 'breathe', 'manor', 'lastfog']
 export const CHAPTER_LEN = 10
+const CHAPTERS = MISSION_IDS.length / CHAPTER_LEN
 // How many are built (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8,
 // batch 5: all 10; Chapter 2 batch 1: 12, batch 2: 14, batch 3: 16, batch 4: 18,
-// batch 5: all 20).
-export const PLAYABLE = 20
-// How many missions are done (0-20), this device only.
+// batch 5: all 20; Chapter 3 batch 1: 22).
+export const PLAYABLE = 22
+// How many missions are done (0-30), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
 // the pop-up's switch, kept for next time ('1' = on).
@@ -70,7 +73,7 @@ export function openStoryPanel(game) {
         <h3 id="story-title"></h3>
         <p id="story-text"></p>
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
-        <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button></div>
+        <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
       </div>`
@@ -95,16 +98,16 @@ export function openStoryPanel(game) {
   modal.querySelector('#story-close-btn').textContent = t('gfClose')
   renderCoop(modal)
   // Opens on the chapter you're in.
-  renderChapter(modal, storyDone() >= CHAPTER_LEN ? 1 : 0)
+  renderChapter(modal, Math.min(CHAPTERS - 1, Math.floor(storyDone() / CHAPTER_LEN)))
   modal.classList.add('open')
   ;(modal.querySelector('#story-list li.next button') || modal.querySelector('#story-close-btn')).focus()
 }
 
 function renderChapter(modal, chapter) {
-  modal.querySelector('#story-text').textContent = t(chapter ? 'gfStoryText2' : 'gfStoryText')
+  modal.querySelector('#story-text').textContent = t(['gfStoryText', 'gfStoryText2', 'gfStoryText3'][chapter])
   for (const btn of modal.querySelectorAll('.story-chapter-btn')) {
     const on = Number(btn.dataset.chapter) === chapter
-    btn.textContent = t(btn.dataset.chapter === '1' ? 'gfChapter2' : 'gfChapter1')
+    btn.textContent = t(`gfChapter${Number(btn.dataset.chapter) + 1}`)
     btn.classList.toggle('on', on)
     btn.setAttribute('aria-selected', on ? 'true' : 'false')
   }
@@ -152,15 +155,17 @@ export function bindStoryButton(game) {
   openChapterLink(game)
 }
 
-// A link straight to Chapter 2 (?chapter=2), 2026-12-22: counts Chapter 1 as
+// A link straight to a chapter (?chapter=2 or 3): counts the ones before as
 // done on this device and opens the Story pop-up there. Never lowers progress.
 function openChapterLink(game) {
+  let n
   try {
     const url = new URL(location.href)
-    if (url.searchParams.get('chapter') !== '2') return
+    n = Number(url.searchParams.get('chapter'))
+    if (n !== 2 && n !== 3) return
     url.searchParams.delete('chapter')
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch { return }
-  saveStoryDone(CHAPTER_LEN)
+  saveStoryDone((n - 1) * CHAPTER_LEN)
   openStoryPanel(game)
 }

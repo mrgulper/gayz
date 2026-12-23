@@ -203,6 +203,7 @@ export class CouchCoop {
   hurtP2(amount) {
     const p = this.p2
     if (!this.joined || p.isDown || this.s.dead) return
+    if (this.s.goldFog?.shields(p)) return
     if (this.s._campSafe(p.x, p.z) || lawOn(this.s, 'safe') || zoneAt(this.s, 'safe', p.x, p.z)) return
     // Equal Player 2's own armor takes its share first.
     if (this.gear) amount = this.gear.soak(amount)
