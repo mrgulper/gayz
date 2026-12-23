@@ -2993,10 +2993,15 @@ body.play-photo :is(#gf-fear, #gf-whisper, #gf-guide, #gf-fade) { display: none;
 /* Smoother story: pills fade in, the goal pops when it changes, the talk
    box slides in, the words type out (the rest held invisible). */
 :is(#pill-gfgoal, #pill-gfradio, #pill-gftip).on { animation: gf-pill-in 0.35s ease-out; }
+/* Perfect Street's "DON'T MOVE": red in every theme and biome. */
+body #pill-gfmusic.on.low { font-size: 18px; color: #fff; background: rgba(176, 28, 18, 0.92); border-color: #ff8a7a; }
 #pill-gfgoal.gf-new { animation: gf-pill-pop 0.5s ease-out; }
 /* Phones: long story lines wrap instead of running off both sides. */
 @media (max-width: 560px) {
-  :is(#pill-gfgoal, #pill-gfradio, #pill-gfcase, #pill-gfmagnet, #pill-gfdoor) { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  :is(#pill-gfgoal, #pill-gfradio, #pill-gfcase, #pill-gfmagnet, #pill-gfdoor, #pill-gfmusic, #pill-gfstreet, #pill-gfjump) { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+  /* Between the round buttons on both sides, never under them. */
+  body.touch-play-on #play-pills > .play-pill { max-width: calc(100vw - 190px); padding: 4px 10px; font-size: 12.5px; line-height: 1.25; border-radius: 16px; }
+  body.touch-play-on #play-pills > #pill-gfmusic.on.low { font-size: 16px; }
 }
 #pill-gftip { color: #fff4d2; background: rgba(70, 52, 8, 0.85); white-space: normal; max-width: min(460px, calc(100vw - 32px)); text-align: center; }
 @keyframes gf-pill-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }

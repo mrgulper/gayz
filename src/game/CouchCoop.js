@@ -24,6 +24,7 @@
 import { lawOn } from './ServerLaws.js'
 import { zoneAt } from './Zones.js'
 import * as THREE from 'three'
+import { SUPER_PUSH } from './GemPowers.js'
 import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { holdWeapon, poseArms } from './HeldWeapon.js'
 import { poseEmote } from './Emotes.js'
@@ -515,8 +516,9 @@ export class CouchCoop {
     const want = len ? (speed * Math.min(1, move.m)) / len : 0
     const grip = (p.onGround ? GRIP : AIR_GRIP) * (glide?.grip ?? 1)
     const kite = toys && !inLiquid ? toys.kite.pull() : null
-    p.vx = THREE.MathUtils.damp(p.vx, mx * want + (kite?.x || 0), grip, dt)
-    p.vz = THREE.MathUtils.damp(p.vz, mz * want + (kite?.z || 0), grip, dt)
+    p.vx = THREE.MathUtils.damp(p.vx, mx * want + (kite?.x || 0) + (p.shove?.x || 0), grip, dt)
+    p.vz = THREE.MathUtils.damp(p.vz, mz * want + (kite?.z || 0) + (p.shove?.y || 0), grip, dt)
+    if (p.shove && (p.shove.multiplyScalar(Math.exp(-3 * dt)).lengthSq() < 0.1 || p.isDown)) p.shove = null
     const jumpHeld = this.down.has(B_A)
     if (inLiquid) {
       p.vy = jumpHeld ? SWIM_UP : Math.max(p.vy - GRAVITY * 0.2 * dt, -2)
@@ -528,6 +530,14 @@ export class CouchCoop {
         p.vy = pogoV
         p.onGround = false
       } else if (this._jumpPressed && p.onGround) p.vy = JUMP
+      // (In the air: the story's Super Jump, GemPowers.js.)
+      else if (this._jumpPressed) {
+        const up = this.s.goldFog?.superJump(p)
+        if (up) {
+          p.vy = up
+          if (len) p.shove = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
+        }
+      }
       // On the Moon its low gravity (MoonTrip.js, Batch 5c).
       p.vy = Math.max(p.vy - GRAVITY * (this.s.moon?.gravityAt(p) ?? 1) * dt, -MAX_FALL)
       // Jetpack, kite and wingsuit in the air.

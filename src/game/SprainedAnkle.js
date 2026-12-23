@@ -51,6 +51,8 @@ export class SprainedAnkle {
     const s = this.s
     if (!(fallSpeed >= SPRAIN_SPEED) || !this.allowed || s.dead || s.spectating) return false
     if (s.downed?.active) return false
+    // (The story's Super Jump lands softly, GemPowers.js.)
+    if (s.goldFog?.line?.gems?.jump) return false
     const secs = Math.min(MAX_S, SPRAIN_S + (fallSpeed - SPRAIN_SPEED) * PER_SPEED)
     const fresh = !this.on
     this.left = Math.max(this.left, secs)

@@ -1,81 +1,11 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
+import { setup, bad } from './storySetup.js'
 
 // The Gold Fog, Chapter 3, batch 1 (2026-12-23, IslandShore.js, GemPowers.js
 // and GemHunterFight.js): the ferry, and the beach with the blue gem. One
 // test a mission, so they can run side by side. Game time is stepped by
 // hand where it matters (CI draws 2-3 fps).
-
-// In the page: the little helpers every part uses (window.__gf).
-const setup = () => {
-  const g = window.__game
-  g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
-  const wait = (ms) => new Promise((res) => setTimeout(res, ms))
-  const until = async (fn, ms = 20000) => {
-    const end = performance.now() + ms
-    while (performance.now() < end) {
-      if (fn()) return true
-      await wait(50)
-    }
-    return false
-  }
-  const scene = () => document.getElementById('camp-screen')
-  const talk = async () => {
-    for (let i = 0; i < 14 && scene(); i++) {
-      document.querySelector('#camp-screen .camp-screen-btn')?.click()
-      await wait(50)
-    }
-  }
-  const killAll = async (F, s) => {
-    for (let i = 0; i < 150 && F.cur?.do === 'kill'; i++) {
-      for (const z of s.zombies) z.health = 0
-      await wait(100)
-    }
-  }
-  Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
-  const go = (x, z, y = 241) => {
-    const tm = g.buildMode.tryMode
-    tm.pos.set(x, y, z)
-    tm.vel?.set(0, 0, 0)
-  }
-  const start = async (mission, coop = false) => {
-    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: mission }))
-    localStorage.setItem('gayz-goldfog-coop', coop ? '1' : '0')
-    document.getElementById('story-btn').click()
-    document.querySelector('[data-chapter="2"]')?.click()
-    document.querySelector(`#story-list button[data-mission="${mission}"]`).click()
-    await until(() => g.buildMode?.survival?.goldFog?.mission === mission && (!coop || g.buildMode.survival.couch))
-    const s = g.buildMode.survival
-    const F = s.goldFog
-    F.constructor.testEasy = true
-    s._hurtPlayer = () => {}
-    const spilled = []
-    const spawn = s.zloot.spawn
-    s.zloot.spawn = function (item, ...at) {
-      spilled.push(item)
-      return spawn.call(this, item, ...at)
-    }
-    return { s, F, L: F.line, spilled, bm: s.bm }
-  }
-  // Two players: Player 2 joined, the talking skipped.
-  const joined = async (S) => {
-    const c = S.s.couch
-    if (!c.joined) c._join?.()
-    c.joined = true
-    await until(scene)
-    S.F._waitScene = false
-    document.getElementById('camp-screen')?.remove()
-    const put2 = (x, z, y = 241) => Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0, isDown: false })
-    const to = (is) => {
-      S.F.step = S.F.steps.findIndex(is) - 1
-      S.F._next()
-    }
-    return { c, put2, to }
-  }
-  window.__gf = { g, wait, until, scene, talk, killAll, go, start, joined }
-}
-
-const bad = (r) => Object.keys(r).filter((k) => r[k] !== true)
 
 test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
   test.setTimeout(240000)
@@ -91,7 +21,7 @@ test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
     out.tab = tab.textContent === 'Chapter 3'
     tab.click()
     const rows = [...document.querySelectorAll('#story-list li button')]
-    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && /soon/i.test(rows[2].textContent) && !/soon/i.test(rows[1].textContent)
+    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && /soon/i.test(rows[4].textContent) && !/soon/i.test(rows[3].textContent)
     document.getElementById('story-close-btn').click()
 
     let { s, F, L, spilled, bm } = await start(20)
@@ -276,8 +206,8 @@ test('Story: Chapter 3, Mission 2, Wreck Beach and the Fog Shield', async ({ pag
     await until(scene)
     out.madam = /Fog|fog/.test(scene().textContent)
     await talk()
-    // The end of what's built: the end card.
-    out.won = await until(() => F.won, 15000) && F.againMission() === 20 && /island/.test(F.endText(true).text)
+    // Through the gate, into the company town.
+    out.next = await until(() => F.mission === 22, 15000) && F.zone === 'street'
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfgem')?.classList.contains('on')
     g._exitBuildMode?.()

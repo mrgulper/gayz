@@ -65,6 +65,7 @@ import { QUICKSAND, WALK as SAND_WALK, sandVel, smother } from './Quicksand.js'
 import * as TryArms from './TryArms.js'
 import * as TryDigging from './TryDigging.js'
 import * as TryMap from './TryMap.js'
+import { SUPER_PUSH } from './GemPowers.js'
 
 const HALF_WIDTH = 0.3
 // How bright the gun in your hands is lit, against its picture's light
@@ -996,6 +997,17 @@ export class BuildTryMode {
         this.vel.y = JUMP * (this.jumpMult ?? 1) * lawMult(this.bm.survival, 'j')
         this._jumpBuffer = 0
         if (this.bm.survival?.active) this.bm.survival.onJump?.()
+      } else if (this._jumpBuffer > 0 && !this.onGround && this.bm.survival?.active && this.bm.survival.goldFog && !(this.vel.y < 0 && this._hits(p.x, p.y - 0.7, p.z))) {
+        // The story's Super Jump (GemPowers.js). Not just before landing:
+        // that press is for the next plain jump.
+        const up = this.bm.survival.goldFog.superJump(p)
+        if (up) {
+          this._jumpedAt = true
+          this.vel.y = up
+          this._jumpBuffer = 0
+          if (len) this.knock = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
+          this.bm.survival.onJump?.()
+        }
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.
       const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g') * zoneMult(this.bm.survival, 'low', this.pos.x, this.pos.z)

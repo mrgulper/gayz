@@ -19,17 +19,16 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
-import { NPC_SKINS } from './BuildCamp.js'
 import * as coop from './GoldFogCoop.js'
 import { lampMesh } from './GoldLine.js'
-import { GemPowers, useKey } from './GemPowers.js'
+import { IslandPart } from './IslandPart.js'
+import { useKey } from './GemPowers.js'
 import { GemHunterFight } from './GemHunterFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
 export const ISLE_CROSSING = 20
 export const ISLE_BEACH = 21
-export const isIsland = (mission) => mission === ISLE_CROSSING || mission === ISLE_BEACH
 
 // ---- The ferry ----
 export const SEA_Z = 700
@@ -187,12 +186,9 @@ export function buildBeach(fog) {
   }
 }
 
-export class IslandShore {
+export class IslandShore extends IslandPart {
   constructor(fog) {
-    this.F = fog
-    this.mission = fog.mission
-    this.magnetR = 0 // (the Loot Magnet stayed on the train)
-    this.hush = false
+    super(fog)
     this.left = 0
     this.hp = FERRY_HP
     this.lit = false
@@ -202,12 +198,6 @@ export class IslandShore {
     this._shown = -1
     this._hit = false
     this._speed = 1
-    this._meshes = []
-    this.gems = new GemPowers(fog)
-    // Nana comes in person this time (back to her radio after).
-    const nana = fog.nana
-    this._nanaWas = nana && { p: nana.position.clone(), r: nana.rotation.y }
-    this.vic = null
     if (this.crossing) {
       this.vic = this._victor([4.8, SEA_Z - 2.8])
       this._moveNana([6, SEA_Z + 3.2], Math.PI)
@@ -226,52 +216,6 @@ export class IslandShore {
   get startAt() {
     // (Fell in the sea once the camp's lit: back by the light.)
     return this.lit ? { x: 11.5, z: BEACH_Z + 0.5, yaw: -Math.PI / 2 } : islandStart(this.mission)
-  }
-
-  _victor(at) {
-    return this.F._person(at, 'gfVictor', NPC_SKINS.trader, [
-      [0.58, 0.62, 0.34, 0x2a2f45, 0, 1.12, 0],
-      [0.1, 0.4, 0.04, 0xffd84a, 0, 1.2, 0.18],
-    ], (o) => this.vic === o)
-  }
-
-  _moveNana([x, z], heading) {
-    const n = this.F.nana
-    if (!n) return
-    n.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
-    n.rotation.y = heading
-  }
-
-  _move(p, [x, z], heading) {
-    if (!p) return
-    p.x = x
-    p.z = z
-    p.g.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
-    p.g.rotation.y = heading
-  }
-
-  _add(g, name) {
-    if (name) g.name = name
-    this.F._group.add(g)
-    this._meshes.push(g)
-    return g
-  }
-
-  _box(parent, w, h, d, m, x, y, z) {
-    const B = this.F.B
-    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
-    o.position.set(x * B, y * B, z * B)
-    parent.add(o)
-    return o
-  }
-
-  // The players who are up, and how to hurt each.
-  players() {
-    const s = this.F.s
-    const c = s.couch
-    return coop.standing(this.F).map((p) => (c?.p2 && p === c.p2
-      ? { p, p2: true, hurt: (n) => c.hurtP2(n) }
-      : { p, p2: false, hurt: (n) => s._hurtPlayer(n, null, 'boss') }))
   }
 
   // ---- The sea ----
@@ -474,16 +418,6 @@ export class IslandShore {
     return new GemHunterFight(this.F, this, HUNT, LIGHT)
   }
 
-  // The blue Heart Gem, where the big zombie fell.
-  dropGem([x, y, z]) {
-    const F = this.F
-    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * F.B), new THREE.MeshBasicMaterial({ color: 0x3aa8ff, fog: false }))
-    m.scale.y = 1.3
-    m.name = 'gf-blue-gem'
-    F._group.add(m)
-    F._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
-  }
-
   // ---- Its steps ----
 
   step(st) {
@@ -652,14 +586,6 @@ export class IslandShore {
 
   dispose() {
     hidePill('gfbeacon')
-    this.gems.dispose()
-    this.F._dropPerson(this.vic)
-    this.vic = null
-    if (this._nanaWas && this.F.nana) {
-      this.F.nana.position.copy(this._nanaWas.p)
-      this.F.nana.rotation.y = this._nanaWas.r
-    }
-    for (const g of this._meshes) this.F._dropMesh(g)
-    this._meshes = []
+    super.dispose()
   }
 }

@@ -4,9 +4,11 @@
 //   shield - blue, the Fog Shield: a bubble round whoever set it off. It
 //            pushes zombies out, nothing can hurt you inside, and the fog
 //            jumps back while it's up.
-// (Super Jump, Gem Blast and Freeze come with later missions.)
+//   jump   - green, the Super Jump: press Jump again in the air (the owner's
+//            pick, 2026-12-23) for a huge leap. A clock of its own.
+// (Gem Blast and Freeze come with later missions.)
 // One gem between two players. Meshes only, never a light. Owned by a
-// Chapter 3 mission (IslandShore.js). Numbers are guesses.
+// Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -18,6 +20,10 @@ export const RECHARGE_S = 20
 export const SHIELD_R = 3.6
 const PUSH = 9 // how fast it shoves them out (blocks a second)
 const STUN_S = 1
+export const JUMP_RECHARGE_S = 6
+export const SUPER_V = 17 // up (a plain jump is 8.8): about 5 blocks more
+export const SUPER_PUSH = 15 // and a shove the way you're going: a quick double tap still makes the roof
+const RING_S = 0.45
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -39,11 +45,54 @@ export class GemPowers {
     this.bubble.name = 'gf-shield'
     this.bubble.visible = false
     fog._group.add(this.bubble)
+    this.jump = false // you have the green gem
+    this.jumpCharge = 1
+    this._ringT = 0
+    // The green ring it leaves in the air.
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.5 * B, 0.75 * B, 32), new THREE.MeshBasicMaterial({ color: 0x3aff8a, transparent: true, opacity: 0.8, side: THREE.DoubleSide, depthWrite: false, fog: false }))
+    this.ring.name = 'gf-jump-ring'
+    this.ring.rotation.x = -Math.PI / 2
+    this.ring.visible = false
+    fog._group.add(this.ring)
   }
 
   give() {
     this.shield = true
     this.charge = 1
+  }
+
+  giveJump() {
+    this.jump = true
+    this.jumpCharge = 1
+  }
+
+  // Jump pressed in the air (BuildTryMode, CouchCoop) by someone at p.
+  // -> how fast up, 0 if it isn't ready.
+  leap(p) {
+    if (!this.jump || this.jumpCharge < 1 || this.F.over) return 0
+    this.jumpCharge = 0
+    this._ringT = RING_S
+    const B = this.F.B
+    this.ring.position.set(p.x * B, (p.y + 0.05) * B, p.z * B)
+    play('boingBig')
+    play('chime')
+    return SUPER_V
+  }
+
+  _jumpStep(dt) {
+    if (!this.jump) return
+    if (this._ringT > 0) {
+      this._ringT = Math.max(0, this._ringT - dt)
+      this.ring.visible = this._ringT > 0
+      this.ring.scale.setScalar(1 + (1 - this._ringT / RING_S) * 2.5)
+      this.ring.material.opacity = 0.8 * (this._ringT / RING_S)
+    }
+    if (this.jumpCharge < 1) {
+      this.jumpCharge = Math.min(1, this.jumpCharge + dt / JUMP_RECHARGE_S)
+      if (this.jumpCharge >= 1) play('chime')
+    }
+    if (this.F.over) hidePill('gfjump')
+    else showPill('gfjump', this.jumpCharge < 1 ? t('gfJumpCharge', { n: Math.ceil((1 - this.jumpCharge) * JUMP_RECHARGE_S) }) : t('gfJumpReady'))
   }
 
   get on() {
@@ -101,6 +150,7 @@ export class GemPowers {
 
   // Each frame; dt is 0 while someone's talking.
   update(dt) {
+    this._jumpStep(dt)
     if (!this.shield) return
     if (this.on) {
       this.left = Math.max(0, this.left - dt)
@@ -124,7 +174,10 @@ export class GemPowers {
 
   dispose() {
     hidePill('gfgem')
+    hidePill('gfjump')
     this.left = 0
+    this.jump = false
     this.F._dropMesh(this.bubble)
+    this.F._dropMesh(this.ring)
   }
 }
