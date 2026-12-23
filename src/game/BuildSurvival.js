@@ -2079,6 +2079,8 @@ export class BuildSurvival {
     else if (code === getKeyFor('classPower')) {
       if (!this.zboss?.power()) this.coop?.use()
     }
+    // (The story has no blackouts: there it's Freeze, GemPowers.js.)
+    else if (code === getKeyFor('flashlight') && this.goldFog) this.goldFog.freeze()
     else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
     else if (code === getKeyFor('nightVision')) this.goggles?.toggle()
     else if (code === getKeyFor('bandage')) this.trail?.bandage()

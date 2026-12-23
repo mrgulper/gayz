@@ -251,7 +251,7 @@ const RUN_ROOF = 6
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth' }
@@ -1041,6 +1041,13 @@ export class GoldFog {
     return !!this.line?.gems?.blast(p)
   }
 
+  // Freeze (its white gem), from someone at p.
+  freeze(p = this.s.bodyPos()) {
+    const s = this.s
+    if (s.dead || screenOpen() || (s.couch?.p1Down && p !== s.couch.p2)) return false
+    return !!this.line?.gems?.freeze(p)
+  }
+
   // A shot, for things in the story that aren't zombies (the jungle's
   // fruit): a ray in the world, reaching that far. -> true: it hit one.
   shoot(ray, reach) {
@@ -1337,7 +1344,7 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' || st.do === 'openshop' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' || st.do === 'openshop' || st.do === 'vaultlock' || st.do === 'freezevic' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)

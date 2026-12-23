@@ -48,7 +48,7 @@ export default {
   banditsBeaten: "¡Bandidos vencidos! Su bolsa: +{c} monedas, +{ammo} munición, +{hp} de vida.",
   banditsBeatenGuest: "¡Los bandidos fueron vencidos!",
   banditsGone: "Los bandidos se fueron.",
-  actionFlashlight: 'Linterna (Noches de Apagón)',
+  actionFlashlight: 'Linterna (Noches de Apagón) / Congelar (Historia)',
   blackoutStart: '¡APAGÓN! El pueblo se quedó sin luz. {key:flashlight} para tu linterna, pero los zombis siguen el haz.',
   blackoutEnd: 'Amanece: vuelve la luz.',
   blackoutBatteryDead: 'La batería de la linterna se agotó. Apágala un rato para cargarla.',

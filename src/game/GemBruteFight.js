@@ -32,6 +32,8 @@ const CALL_N = 4
 const COIN_DROPS = 12
 const GEM_DROPS = 5
 const RED = 0xff4a3a
+// What it says and drops (FrostGiantFight.js, the same fight in ice, has its own).
+const LOOK = { name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -43,7 +45,7 @@ export class GemBruteFight {
     this.fog = fog
     this.L = line
     this.area = area
-    this.nameKey = 'gfBrute'
+    this.nameKey = this.look.name
     this.part = 1
     this.shield = false
     this.state = 'walk'
@@ -55,6 +57,10 @@ export class GemBruteFight {
     this.rings = []
     this.zb = this._make(at)
     this._pool = [0, 1, 2, 3].map(() => this._ringMesh())
+  }
+
+  get look() {
+    return LOOK
   }
 
   get s() {
@@ -78,9 +84,10 @@ export class GemBruteFight {
     bossHealth(this.fog, zb)
     zb.maxHealth ||= zb.health
     zb.tag?.removeFromParent()
-    // The red gem, shining through its belly.
-    this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * B), new THREE.MeshBasicMaterial({ color: RED, fog: false }))
-    this.halo = new THREE.Mesh(new THREE.SphereGeometry(0.85 * B, 16, 12), new THREE.MeshBasicMaterial({ color: RED, transparent: true, opacity: 0.3, depthWrite: false, fog: false }))
+    // The gem, shining through its belly.
+    const color = this.look.color
+    this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * B), new THREE.MeshBasicMaterial({ color, fog: false }))
+    this.halo = new THREE.Mesh(new THREE.SphereGeometry(0.85 * B, 16, 12), new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false, fog: false }))
     this.gem.add(this.halo)
     this.gem.position.set(0, 2 * B, 0.62 * B)
     zb.group.add(this.gem)
@@ -182,7 +189,7 @@ export class GemBruteFight {
       if (this._toGo || this._ringT > 0) return
       this._set('tired', TIRED_S)
       play('breath')
-      if (!this.fog._said.tired) this.fog._radio(t('gfRI6Tired'))
+      if (!this.fog._said.tired) this.fog._radio(t(this.look.tired))
       this.fog._said.tired = true
     } else if (this._left <= 0) this._set('walk', WALK_S[this.part - 1])
   }
@@ -229,7 +236,7 @@ export class GemBruteFight {
     this.part = part
     this.fog._renderBar()
     this.s._shake?.(6)
-    this.fog._radio(t(part === 2 ? 'gfRI6Calls' : 'gfRI6Fast'))
+    this.fog._radio(t(part === 2 ? this.look.calls : this.look.fast))
     const { x0, x1, z0, z1 } = this.area
     const all = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]
     for (let i = 0; i < CALL_N; i++) this.fog._spawnQ.push({ p: all[i].map(Math.round), item: null, called: true })
@@ -241,7 +248,7 @@ export class GemBruteFight {
     this.rings = []
   }
 
-  // It's down (GoldFog.onKill): a big burst, and the red gem.
+  // It's down (GoldFog.onKill): a big burst, and its gem.
   down(z) {
     const fog = this.fog
     const s = this.s
@@ -256,9 +263,9 @@ export class GemBruteFight {
     }
     s._shake?.(12)
     play('firework')
-    this.L.dropGem([z.x, STORY_Y + 1, z.z], RED, 'gf-red-gem')
+    this.L.dropGem([z.x, STORY_Y + 1, z.z], this.look.color, this.look.gem)
     fog._renderBar()
-    fog._radio(t('gfRI6Down'))
+    fog._radio(t(this.look.down))
     fog._next()
   }
 

@@ -255,7 +255,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     await until(scene, 8000)
     out.rained = /RAINED/.test(scene()?.textContent || '') && !bm.getBlockAt(0, 241, 1102)
     await talk()
-    out.won = await until(() => F.won, 15000) && F.againMission() === 20 && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 26
+    out.won = await until(() => F.mission === 26, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 26
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfblast')?.classList.contains('on')
     g._exitBuildMode?.()

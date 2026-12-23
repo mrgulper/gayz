@@ -1042,6 +1042,9 @@ body.play-photo #zone-fog, body.play-photo #vehicle-fuel { display: none; }
   white-space: nowrap;
 }
 .play-pill.on { display: block; }
+/* The story's gem powers share one line (it folds in two on a phone). */
+.play-pill-row { display: none; flex-flow: row wrap; justify-content: center; gap: 6px; width: max-content; max-width: calc(100vw - 32px); }
+.play-pill-row:has(> .on) { display: flex; }
 .play-pill.low { color: #ffd0c8; background: rgba(120, 25, 15, 0.78); }
 #pill-curse { color: #ffd3dc; background: rgba(90, 12, 34, 0.8); }
 /* The Loot Combo pill (LootCombo.js): a bar behind the text drains with --combo. */
@@ -3001,6 +3004,8 @@ body #pill-gfmusic.on.low { font-size: 18px; color: #fff; background: rgba(176, 
   :is(#pill-gfgoal, #pill-gfradio, #pill-gfcase, #pill-gfmagnet, #pill-gfdoor, #pill-gfmusic, #pill-gfstreet, #pill-gfjump) { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
   /* Between the round buttons on both sides, never under them. */
   body.touch-play-on #play-pills > .play-pill { max-width: calc(100vw - 190px); padding: 4px 10px; font-size: 12.5px; line-height: 1.25; border-radius: 16px; }
+  body.touch-play-on .play-pill-row { max-width: calc(100vw - 190px); }
+  body.touch-play-on .play-pill-row > .play-pill { padding: 3px 9px; font-size: 12px; }
   body.touch-play-on #play-pills > #pill-gfmusic.on.low { font-size: 16px; }
 }
 #pill-gftip { color: #fff4d2; background: rgba(70, 52, 8, 0.85); white-space: normal; max-width: min(460px, calc(100vw - 32px)); text-align: center; }
