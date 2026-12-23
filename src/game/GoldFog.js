@@ -251,10 +251,10 @@ const RUN_ROOF = 6
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog'])
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [30.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -446,8 +446,10 @@ export class GoldFog {
   // out of sight), so their timings stay as they were. Never in play.
   static testEasy = false
 
-  constructor(survival, mission = 0) {
+  // part: a last boss's part to start again at (LastFog.js), 0 = the start.
+  constructor(survival, mission = 0, part = 0) {
     this.s = survival
+    this.from = part | 0
     this.mission = Math.max(0, Math.min(PLAYABLE - 1, mission | 0))
     this.step = -1
     this.over = false
@@ -865,11 +867,11 @@ export class GoldFog {
     const B = this.B
     const at = this.line?.startAt ? this.line.startAt : this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.zone === 'mine' ? MINE_START
       : this.zone === 'creek' ? CREEK_START : this.zone === 'frost' ? frostStart(this.mission) : this.zone === 'junction' ? junctionStart(this.mission) : this.zone === 'tower' ? TOWER_START : this.zone === 'den' ? DEN_START : this.mission === 0 ? START : CAMP_START
-    bm.camera.position.set(at.x * B, (STORY_Y + 1 + 1.62) * B, at.z * B)
+    bm.camera.position.set(at.x * B, (STORY_Y + (at.dy ?? 1) + 1.62) * B, at.z * B)
     bm._yaw = at.yaw
     bm._pitch = 0
     if (bm.tryMode.active) {
-      bm.tryMode.pos.set(at.x, STORY_Y + 1, at.z)
+      bm.tryMode.pos.set(at.x, STORY_Y + (at.dy ?? 1), at.z)
       bm.tryMode.vel?.set(0, 0, 0)
     }
     // Couch Co-op: Player 2 comes along (GoldFogCoop.js).
@@ -968,6 +970,8 @@ export class GoldFog {
     }
     else if (this.mission === 5) this._buildTess(TESS_HARBOR)
     else this._dropTess()
+    // (Knocked out by the last boss: no talking again, back to that part.)
+    if (this.line?.firstStep) this.step = this.line.firstStep - 1
     this._next()
   }
 
@@ -1425,7 +1429,8 @@ export class GoldFog {
     this._radioLeft = RADIO_S
   }
 
-  _scene(lines) {
+  // then: what happens after (the next step, if there's none).
+  _scene(lines, then = null) {
     this._waitScene = true
     let i = 0
     openScreen(this.s, {
@@ -1484,7 +1489,8 @@ export class GoldFog {
       onClose: () => {
         if (!this._waitScene) return
         this._waitScene = false
-        this._next()
+        if (then) then()
+        else this._next()
       },
     })
   }
@@ -2350,6 +2356,7 @@ export class GoldFog {
   _afterDone() {
     if (this.mission + 1 < PLAYABLE && !this.chapterEnd) {
       this.mission++
+      this.from = 0
       this._startMission()
       return
     }
@@ -2359,6 +2366,11 @@ export class GoldFog {
     this.s._win()
   }
 
+  // How fast someone at p walks (the last boss's gold floor), 1 = as usual.
+  slowAt(p) {
+    return this._fight?.slowAt?.(p) ?? 1
+  }
+
   hudText() {
     return t('gfHud', { n: this.no, max: CHAPTER_LEN })
   }
@@ -2366,6 +2378,7 @@ export class GoldFog {
   // The end card's words (SurvivalDeath._die).
   endText(won) {
     // The whole story done: the end... for now.
+    if (won && this.mission + 1 >= PLAYABLE) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
     if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
     if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
@@ -2383,6 +2396,11 @@ export class GoldFog {
     // (All that's built is done: that chapter's first mission again.)
     if (this.won) return this.mission + 1 < PLAYABLE ? this.mission + 1 : this.mission - (this.mission % CHAPTER_LEN)
     return this.mission
+  }
+
+  // The boss's part to start again at (0: from the start).
+  againPart() {
+    return this.won ? 0 : this.line?.checkpoint || 0
   }
 
   // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it

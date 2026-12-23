@@ -10,6 +10,9 @@ import { buildJungle, GoldenJungle, JUNGLE_STEPS, JUNGLE_TESS, JUNGLE_GAYMI } fr
 import { buildWorks, FirstMachine, WORKS_STEPS, WORKS_TESS, WORKS_GAYMI } from './FirstMachine.js'
 import { buildGreatVault, buildVaultHalls, buildVaultRun } from './VaultPlace.js'
 import { TheVault, VAULT_STEPS, VAULT_TESS, VAULT_GAYMI } from './TheVault.js'
+import { buildManor, buildLastRoof } from './ManorPlace.js'
+import { Manor, MANOR_STEPS, MANOR_TESS, MANOR_GAYMI } from './Manor.js'
+import { LastFog, LASTFOG_STEPS, LASTFOG_TESS, LASTFOG_GAYMI } from './LastFog.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -18,6 +21,8 @@ export const ISLE_JUNGLE = 24
 export const ISLE_MACHINE = 25
 export const ISLE_VAULT = 26
 export const ISLE_BREATHE = 27
+export const ISLE_MANOR = 28
+export const ISLE_LASTFOG = 29
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -30,7 +35,10 @@ const PLACES = {
   [ISLE_VAULT]: { zone: 'vault', built: ['vault', buildGreatVault], extra: ['vaulthalls', buildVaultHalls], make: TheVault, tess: VAULT_TESS, gaymi: VAULT_GAYMI },
   // (The same great vault, and the way out of it.)
   [ISLE_BREATHE]: { zone: 'vault', built: ['vault', buildGreatVault], extra: ['vaultrun', buildVaultRun], make: Breathe, tess: BREATHE_TESS, gaymi: BREATHE_GAYMI },
+  [ISLE_MANOR]: { zone: 'manor', built: ['manor', buildManor], make: Manor, tess: MANOR_TESS, gaymi: MANOR_GAYMI },
+  // (Her roof on its own, then Nana's clearing, then Brightwell.)
+  [ISLE_LASTFOG]: { zone: 'lastfog', built: ['lastroof', buildLastRoof], extra: ['works', buildWorks], make: LastFog, tess: LASTFOG_TESS, gaymi: LASTFOG_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS]

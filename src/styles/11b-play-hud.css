@@ -710,6 +710,8 @@ body.couch-split #play-pause-invite-btn { display: none; }
 body.couch-split #build-hotbar { left: 25%; transform: translateX(-50%) scale(0.8); transform-origin: bottom center; }
 body.couch-split #build-try-map { top: 50px; right: calc(50% + 12px); }
 body.couch-split #build-play-msg { max-width: 46vw; white-space: normal; }
+/* (A story boss's bar: on the right half, the map's over the middle.) */
+body.couch-split #escort-bar { left: 75%; max-width: 46vw; }
 body.couch-split #play-pills,
 body.couch-split #play-first-hint,
 body.couch-split #lore-toast { left: 25%; max-width: 46vw; white-space: normal; }

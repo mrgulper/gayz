@@ -294,7 +294,7 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
     out.out = await until(() => /AGAIN/.test(scene()?.textContent || ''), 30000) && s.bodyPos().x > 195
     out.loot = spilled.length - n >= 20
     await talk()
-    out.won = await until(() => F.won, 15000) && F.againMission() === 20 && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 28
+    out.won = await until(() => F.mission === 28, 15000) && !F.won && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 28
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gffreeze')?.classList.contains('on')
     g._exitBuildMode?.()

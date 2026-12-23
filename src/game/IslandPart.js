@@ -35,18 +35,19 @@ export class IslandPart {
     ], (o) => this.vic === o)
   }
 
-  _moveNana([x, z], heading) {
+  // (dy: their feet's height above STORY_Y, on a floor higher up.)
+  _moveNana([x, z, dy = 1], heading) {
     const n = this.F.nana
     if (!n) return
-    n.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
+    n.position.set(x * this.F.B, (Y + dy) * this.F.B, z * this.F.B)
     n.rotation.y = heading
   }
 
-  _move(p, [x, z], heading) {
+  _move(p, [x, z, dy = 1], heading) {
     if (!p) return
     p.x = x
     p.z = z
-    p.g.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
+    p.g.position.set(x * this.F.B, (Y + dy) * this.F.B, z * this.F.B)
     p.g.rotation.y = heading
   }
 

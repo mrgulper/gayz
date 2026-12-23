@@ -75,9 +75,10 @@ export function _ensureHud(surv) {
     const raid = surv.raid?.info || null
     // The Gold Fog story: the next mission, or this one again (GoldFog.js).
     const fog = surv.goldFog ? surv.goldFog.againMission() : null
+    const part = surv.goldFog?.againPart() || 0
     surv.stop()
     if (raid) surv.bm._raidNext = raid
-    if (fog !== null && surv.bm.game) surv.bm.game._goldFogNext = { mission: fog }
+    if (fog !== null && surv.bm.game) surv.bm.game._goldFogNext = { mission: fog, part }
     surv._couchAgain = couch
     surv.start({ fromMenu })
     try { surv.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
