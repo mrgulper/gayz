@@ -306,6 +306,7 @@ export class BuildSky {
     this.arenaDark = 0 // Deathmatch Lights Out, 0-1 (DeathmatchNight.js)
     this.goldFog = 0 // the Gold Fog story's haze, 0-1 (GoldFog.js)
     this.goldFogFar = 30 // ...and how far you see in it (blocks)
+    this.goldFogColor = null // ...and its colour, if not gold (Dry Creek)
     this.goldFogDark = 0 // ...and how dark it is, 0-1 (night, the mine)
     this.rainbow = 0 // how much is showing (0..1)
     // A Blood Moon tonight (set by BloodMoon.js, or the host's sky), and how
@@ -619,6 +620,7 @@ export class BuildSky {
     this.arenaDark = 0
     this.goldFog = 0
     this.goldFogDark = 0
+    this.goldFogColor = null
     this.blackout = false
     this.powerOut = 0
     this._photoRestore()
