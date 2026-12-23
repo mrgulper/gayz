@@ -1301,7 +1301,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     document.getElementById('story-btn').click()
     out.opensOn2 = tab(1).getAttribute('aria-selected') === 'true' && tab(1).textContent === 'Chapter 2'
     out.names = /Mission 1: All Aboard/.test(document.getElementById('story-list').textContent)
-    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[2].textContent)
+    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[4].textContent)
     buttons()[0].click()
     // ---- Mission 1 ----
     await until(() => g.buildMode?.survival?.goldFog?.mission === 10)
@@ -1408,15 +1408,243 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     out.ghostGone = !L2.ghost
     await until(scene)
     await talk()
-    await until(() => s.dead && s._won, 15000)
+    // Straight on to Dry Creek (its own test, below).
+    await until(() => F.mission === 12, 15000)
     out.saved12 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 12
-    out.endCard = /Mission 2 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    out.onToCreek = F.zone === 'creek' && !F._night
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gflamp')?.offsetParent && !document.getElementById('escort-bar')
     g._exitBuildMode?.()
     document.getElementById('story-close-btn')?.click()
     delete document.pointerLockElement
     localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Chapter 2, batch 2 (2026-12-22, DryCreek.js): Mission 3 (digging up shiny
+// things, the key, the workshop, the Coin Cannon's first blast), Mission 4
+// (the water tank leaks, the sandstorm, the cannon's reload, the empty fog
+// machine) and the two team jobs.
+test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
+  test.setTimeout(300000)
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    const until = async (fn, ms = 20000) => {
+      const end = performance.now() + ms
+      while (performance.now() < end) {
+        if (fn()) return true
+        await wait(100)
+      }
+      return false
+    }
+    const scene = () => document.getElementById('camp-screen')
+    const talk = async () => {
+      for (let i = 0; i < 10 && scene(); i++) {
+        document.querySelector('#camp-screen .camp-screen-btn')?.click()
+        await wait(50)
+      }
+    }
+    Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => g.buildMode.renderer.domElement })
+    const go = (x, z, y = 241) => {
+      const tm = g.buildMode.tryMode
+      tm.pos.set(x, y, z)
+      tm.vel?.set(0, 0, 0)
+    }
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 12 }))
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list button[data-mission="12"]').click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 12)
+    const s = g.buildMode.survival
+    const F = s.goldFog
+    const L = F.line
+    F.constructor.testEasy = true
+    s._hurtPlayer = () => {}
+    const bm = s.bm
+    const spilled = []
+    const spawn = s.zloot.spawn
+    s.zloot.spawn = function (item, ...at) {
+      spilled.push(item)
+      return spawn.call(this, item, ...at)
+    }
+    // ---- Mission 3 ----
+    out.town = F.zone === 'creek' && !F._night && !!L.vic && !!F.tess && !!F.keeper && bm.getBlockAt(0, 240, 250) !== undefined
+    out.doorShut = !!bm.getBlockAt(31, 241, 240)
+    await until(scene)
+    out.scene3 = /Dry Creek/.test(scene().textContent)
+    await talk()
+    await until(() => F.cur?.do === 'dig')
+    out.spots = L.spots.length === 10 && L.spots.filter((o) => o.held).length === 4 && !L.spots[0].held
+    out.ownHaze = bm.sky.goldFogColor === L.fogColor
+    // Too far from any: nothing to dig.
+    go(-27.5, 240.5)
+    out.digFar = !F.use() && L.spots.length === 10
+    // Held ones wiggle, still ones don't.
+    const held = L.spots.find((o) => o.held)
+    const still = L.spots.find((o) => !o.held)
+    held.t = still.t = 0
+    L._digStep(0.05)
+    out.wiggles = Math.abs(held.shiny.rotation.z - 0.35) > 0.01 && Math.abs(still.shiny.rotation.z - 0.35) < 1e-6
+    // One with a zombie on the end: it comes up, no treasure counted.
+    const n0 = F._list.length
+    go(held.x, held.z)
+    out.grabbed = F.use() && F._list.length === n0 + 1 && F._list[n0].gfCoins === 20 && L.dug === 0
+    // Three treasures: coins, gems, and the key.
+    spilled.length = 0
+    for (let i = 0; i < 3; i++) {
+      const o = L.spots.find((q) => !q.held)
+      go(o.x, o.z)
+      F.use()
+    }
+    out.treasure = spilled.some((it) => it.kind === 'coins' && it.n === 14) && spilled.some((it) => it.kind === 'gem')
+    out.key = F.cur?.do === 'kill' && L.spots.length === 6
+    for (let i = 0; i < 100 && F.cur?.do === 'kill'; i++) {
+      for (const z of s.zombies) z.health = 0
+      await wait(150)
+    }
+    await until(() => F.cur?.do === 'goto')
+    go(29.5, 240.5)
+    await until(() => F.cur?.goal === 'gfGoalShopIn')
+    out.doorOpen = !bm.getBlockAt(31, 241, 240) && !L.spots.length
+    go(35.5, 240.5)
+    await until(scene)
+    out.cannonScene = /cannon/.test(scene().textContent)
+    out.notYet = !L.cannonLive
+    await talk()
+    // Solo: past the team job, on to the first blast.
+    await until(() => F.cur?.do === 'blast')
+    await until(() => !F._spawnQ.length && F._list.length === 8, 30000)
+    for (const z of F._list) Object.assign(z, { gfOut: null, x: 16, z: 240.5, y: 241 })
+    // One off to the side, one behind: not hit.
+    F._list[0].z = 248
+    F._list[1].x = 38
+    go(20, 240.5)
+    out.cannonFar = !F.use() && F.cur?.do === 'blast'
+    go(35.5, 240.5)
+    bm._yaw = Math.PI / 2
+    spilled.length = 0
+    const crowd = [...F._list]
+    F.use()
+    out.blast = crowd.filter((z) => !(z.health > 0)).length === 6 && s.zombies.filter((z) => z.health > 0).length === 2
+    out.coinRain = spilled.filter((it) => it.kind === 'coins' && it.n === 5).length === 6 && spilled.some((it) => it.kind === 'gem')
+    out.reloading = L.load === 0 && F.cur?.do === 'kill'
+    F.use()
+    out.oneShot = L.load < 1 && s.zombies.filter((z) => z.health > 0).length === 2
+    for (let i = 0; i < 60 && F.cur?.do === 'kill'; i++) {
+      for (const z of s.zombies) z.health = 0
+      await wait(150)
+    }
+    await until(scene)
+    await talk()
+    // ---- Mission 4 (straight on, back at the station) ----
+    await until(() => F.mission === 13, 15000)
+    out.saved13 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 13
+    const L4 = F.line
+    out.station = s.bodyPos().x < -20 && L4 !== L && L4.cannonAt[0] === -36.5 && !!L4.water
+    await until(scene)
+    await talk()
+    await until(() => F.cur?.do === 'goto')
+    go(-31.5, 249.5)
+    await until(() => F.cur?.do === 'tank' && L4.tank)
+    out.tankBar = /Water tank/.test(document.getElementById('escort-bar')?.textContent || '')
+    const T = L4.tank
+    const st = F.cur
+    L4._tankStep(30, st)
+    out.fills = Math.abs(T.fill - 30 / 165) < 0.05
+    await until(() => F._list.length > 1, 20000)
+    const hunter = F._list.find((z) => z.gfHunt)
+    go(-36.5, 240.5, 242)
+    Object.assign(hunter, { x: 0, z: 240.5 })
+    const aim = F.target(hunter)
+    out.atPump = aim?.x === -31.5 && aim.lure === true
+    // (Nine at once leak no faster than one.)
+    T.wet = -1
+    const f0 = T.fill
+    for (let i = 0; i < 9; i++) aim.hurt(10)
+    out.leaks = Math.abs(f0 - T.fill - 0.004) < 1e-6
+    T.fill = 0
+    T.wet = -1
+    aim.hurt(10)
+    out.neverBreaks = T.fill === 0 && !F.over
+    // Close to you, it fights you instead.
+    Object.assign(hunter, { x: -34, z: 240.5 })
+    out.fightsYou = F.target(hunter) === null
+    // The storm closes in as it fills; a blast blows a hole in it.
+    T.fill = 0.7
+    L4._stormStep(3)
+    L4._stormStep(3)
+    const thick = L4.fogFar()
+    out.storm = thick < 25 && L4.sand.material.opacity > 0.4
+    Object.assign(hunter, { gfOut: null, x: -10, z: 240.5, y: 241 })
+    bm._yaw = -Math.PI / 2
+    out.trainBlast = F.use() && !(hunter.health > 0)
+    out.hole = L4.fogFar() > thick + 10
+    const l0 = L4.load
+    L4._cannonStep(4, 0)
+    out.halfway = l0 < 0.2 && L4.load >= 0.5 && L4.load < 0.7
+    L4._cannonStep(4, 0)
+    out.reloaded = L4.load === 1
+    // Full: they run, coins burst, the machine by the station.
+    T.fill = 0.9999
+    await until(() => F.cur?.goal === 'gfGoalFogMachine')
+    out.full = !L4.tank && !s.zombies.length && !document.getElementById('escort-bar')
+    go(-19.5, 233.5)
+    await until(scene)
+    out.machineScene = /fog machine/.test(scene().textContent)
+    await talk()
+    await until(() => s.dead && s._won, 15000)
+    out.saved14 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 14
+    out.endCard = /Mission 4 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    s.stop()
+    out.cleaned = !s.goldFog && !bm.sky.goldFogColor && !document.getElementById('pill-gfcannon')?.classList.contains('on')
+    // ---- Two players: digging it out, loading it ----
+    localStorage.setItem('gayz-goldfog-coop', '1')
+    g._exitBuildMode?.()
+    document.getElementById('story-btn').click()
+    document.querySelector('#story-list button[data-mission="13"]').click()
+    await until(() => g.buildMode?.survival?.goldFog?.mission === 13 && g.buildMode.survival.couch)
+    const s2 = g.buildMode.survival
+    const F2 = s2.goldFog
+    const c = s2.couch
+    s2._hurtPlayer = () => {}
+    if (!c.joined) c._join?.()
+    c.joined = true
+    await until(scene)
+    F2._waitScene = false
+    document.getElementById('camp-screen')?.remove()
+    const put2 = (x, z, y) => Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0, isDown: false })
+    F2.step = F2.steps.findIndex((q) => q.do === 'team') - 1
+    F2._next()
+    const job = F2._team
+    go(-36.5, 240.5, 242)
+    put2(0, 240.5, 241)
+    job.update(1)
+    out.loadNeedsTwo = job.st.job === 'load' && !job.filled
+    put2(-33.5, 236.5, 242)
+    out.loadDone = job.update(6) === true
+    job.dispose()
+    F2._team = null
+    F2._next()
+    const M = F2.line
+    put2(-33.5, 236.5, 242)
+    M.load = 0
+    M._cannonStep(4, 0)
+    out.twiceAsFast = M.load === 1
+    // Player 2 aims with their own view.
+    put2(-36.5, 240.5, 242)
+    c.p2.yaw = -1.2
+    out.p2Fires = F2.use(c.p2) === true && M.load === 0 && M.aim === -1.2
+    s2.stop()
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    delete document.pointerLockElement
+    localStorage.removeItem('gayz-goldfog')
+    localStorage.removeItem('gayz-goldfog-coop')
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

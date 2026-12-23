@@ -400,7 +400,7 @@ export class BuildMode {
     }
     const gf = this.sky?.goldFog || 0
     if (gf > 0) {
-      const gold = _goldFogNow.copy(GOLD_FOG).lerp(GOLD_FOG_DARK, this.sky.goldFogDark || 0)
+      const gold = _goldFogNow.copy(this.sky.goldFogColor || GOLD_FOG).lerp(GOLD_FOG_DARK, this.sky.goldFogDark || 0)
       fog.color.lerp(gold, gf)
       fog.near += (GOLD_FOG_NEAR * BLOCK_SIZE - fog.near) * gf
       fog.far += (Math.min(fog.far, (this.sky.goldFogFar || 30) * BLOCK_SIZE) - fog.far) * gf
