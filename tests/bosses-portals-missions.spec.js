@@ -299,6 +299,9 @@ test('a boss, doors and missions in a real solo game', async ({ browser }) => {
       const s = window.__game.buildMode.survival
       const p = s.bm.tryMode.pos
       const back = s.extras.portals.back
+      // (Doors held still till the walk home below: on a slow machine you
+      // can sink away from this one, bob up into it and be home already.)
+      s.extras.portals.update = () => {}
       return { y: p.y, floor: s._hasFloor(p.x, p.y + 0.1, p.z), stuck: s.bm.tryMode._hits(p.x, p.y, p.z), gap: back && Math.hypot(p.x - back.door.x, p.z - back.door.z) }
     })
     expect(there.stuck, w).toBe(false)
@@ -314,6 +317,7 @@ test('a boss, doors and missions in a real solo game', async ({ browser }) => {
     await S(() => {
       const s = window.__game.buildMode.survival
       const po = s.extras.portals
+      delete po.update
       po.wait = false
       const d = po.back.door
       s.bm.tryMode.pos.set(d.x, d.y, d.z)

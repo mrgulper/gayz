@@ -175,6 +175,11 @@ test('zones, a character and a vote in a real solo game', async ({ browser }) =>
     document.querySelector('#play-weapon-pick button[data-weapon], #play-weapon-pick .play-weapon-card')?.click()
     s._picking = false
     s._spawnTimer = Infinity
+    // No starter zombie either (PlayOnboarding.js): on a slow machine it had
+    // time to take the player down, and a player who's down gets no gift.
+    if (s.onboard) s.onboard.starter = false
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s.zombies = []
     // Away from the camp, where nothing can hurt anybody.
     const p = s.bm.tryMode.pos
     let [X, Z] = [Math.floor(p.x), Math.floor(p.z)]

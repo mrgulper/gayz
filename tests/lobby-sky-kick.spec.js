@@ -250,5 +250,6 @@ test('Host Kick: from the Waiting Room and the pause menu, and what the kicked p
   const me = await page.evaluate(() => { const { net } = window.__game.buildMode.survival; window.__said = []; const s = window.__game.buildMode.survival; const m = s._message; s._message = function (text, ...a) { window.__said.push(text); return m.call(this, text, ...a) }; return net.playerId })
   db.root.servers[id].kicked[me] = { n: 'Ann', at: 1 }
   delete db.root.serverSecrets[id][me]
-  await expect.poll(() => page.evaluate(() => [!!window.__game.buildMode.survival.net, window.__said.join()]), { timeout: 60000 }).toEqual([false, en.kickYouToast])
+  // (Told once. The game goes on meanwhile, so "Wave 1!" or a world event may be said too.)
+  await expect.poll(() => page.evaluate((toast) => [!!window.__game.buildMode.survival.net, window.__said.filter((text) => text === toast)], en.kickYouToast), { timeout: 60000 }).toEqual([false, [en.kickYouToast]])
 })
