@@ -100,6 +100,10 @@ const SPECIAL_SOUNDS = {
   breath: { noise: [1, 520, 240, 0.2] },
   creak: { notes: [[170, 0, 0.7, 'sawtooth', 0.035, 118], [186, 0.12, 0.55, 'sawtooth', 0.025, 140]] },
   stinger: { noise: [0.7, 3600, 500, 0.32], notes: [[740, 0, 0.8, 'sawtooth', 0.1, 690], [784, 0, 0.8, 'sawtooth', 0.1, 740], [831, 0, 0.8, 'sawtooth', 0.09, 790], [92, 0, 1, 'square', 0.12, 55]] },
+  // Victor's old train song hummed on the station's speakers, and the
+  // Conductor humming it back, low and a little off (GrandJunction.js).
+  songVictor: { notes: [[262, 0, 0.5, 'triangle', 0.13], [330, 0.45, 0.5, 'triangle', 0.13], [392, 0.9, 0.7, 'triangle', 0.13], [330, 1.6, 0.4, 'triangle', 0.12], [294, 2, 0.4, 'triangle', 0.12], [262, 2.4, 1.1, 'triangle', 0.13]] },
+  songConductor: { notes: [[98, 0, 0.8, 'triangle', 0.2], [123, 0.7, 0.8, 'triangle', 0.2], [146, 1.4, 1.1, 'triangle', 0.2], [123, 2.5, 0.6, 'triangle', 0.18], [109, 3.1, 0.6, 'triangle', 0.18], [97, 3.7, 1.8, 'triangle', 0.2, 92], [99.5, 0, 5.4, 'sine', 0.06, 94]] },
   // A garden gnome giggling (GardenGnomes.js): three quick high 'hee's.
   gnomeGiggle: { notes: [[1180, 0, 0.09, 'triangle', 0.08, 1480], [1240, 0.12, 0.09, 'triangle', 0.07, 1560], [1320, 0.24, 0.12, 'triangle', 0.06, 1700]] },
   // The Conga Line's drum (CongaLine.js): a low conga tap on 1-3, a higher

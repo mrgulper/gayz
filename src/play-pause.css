@@ -1630,6 +1630,11 @@ html.ui-theme-clean #play-perk-row .perk-badge { color: var(--clean-bg); backgro
 :is(#escort-bar, .gf-team-bar) .escort-left { opacity: 0.85; }
 body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 40px; font-size: 14px; }
 body.touch-play-on :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
+/* Grand Junction's two doors, side by side (GrandJunction.js). */
+.gf-doors-bar { white-space: nowrap; }
+.gf-doors-bar .escort-track { width: 80px; }
+.gf-doors-bar .escort-track span.low { background: #ff5a4a; }
+.gf-doors-bar .escort-left { min-width: 40px; text-align: right; }
 /* The Gold Fog's team job bar under the gate's or the Collector's bar. */
 :is(#escort-bar, .gf-team-bar).gf-team-low { top: 80px; }
 body.touch-play-on :is(#escort-bar, .gf-team-bar).gf-team-low { top: 70px; }
@@ -2989,6 +2994,10 @@ body.play-photo :is(#gf-fear, #gf-whisper, #gf-guide, #gf-fade) { display: none;
    box slides in, the words type out (the rest held invisible). */
 :is(#pill-gfgoal, #pill-gfradio, #pill-gftip).on { animation: gf-pill-in 0.35s ease-out; }
 #pill-gfgoal.gf-new { animation: gf-pill-pop 0.5s ease-out; }
+/* Phones: long story lines wrap instead of running off both sides. */
+@media (max-width: 560px) {
+  :is(#pill-gfgoal, #pill-gfradio, #pill-gfcase, #pill-gfmagnet, #pill-gfdoor) { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; }
+}
 #pill-gftip { color: #fff4d2; background: rgba(70, 52, 8, 0.85); white-space: normal; max-width: min(460px, calc(100vw - 32px)); text-align: center; }
 @keyframes gf-pill-in { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @keyframes gf-pill-pop { 0% { opacity: 0; scale: 0.8; } 60% { opacity: 1; scale: 1.08; } 100% { scale: 1; } }

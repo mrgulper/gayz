@@ -116,6 +116,34 @@ const play = (kind) => {
 }
 const smooth = (k) => k * k * (3 - 2 * k)
 
+// The Conductor: a tall golden uniform, a cap, pale eyes, a glowing pocket
+// watch in his hand (`arm`). He faces -z.
+export function buildConductor(B) {
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2210 })
+  const pale = new THREE.MeshBasicMaterial({ color: 0xa8ffd8 })
+  const box = (w, h, d, m, x, y, z, parent) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
+    o.position.set(x * B, y * B, z * B)
+    parent.add(o)
+  }
+  const c = new THREE.Group()
+  const skin = new THREE.MeshLambertMaterial({ color: 0x7fae5a })
+  const coat = new THREE.MeshLambertMaterial({ color: 0xb8860b, emissive: 0x2a1c00 })
+  box(0.7, 1.1, 0.45, dark, 0, 0.55, 0, c)
+  box(0.95, 1.3, 0.55, coat, 0, 1.7, 0, c)
+  box(0.62, 0.62, 0.62, skin, 0, 2.7, 0, c)
+  for (const x of [-0.16, 0.16]) box(0.13, 0.1, 0.04, pale, x, 2.76, -0.33, c)
+  box(0.72, 0.28, 0.72, coat, 0, 3.12, 0, c)
+  box(0.72, 0.06, 0.3, dark, 0, 3, -0.45, c)
+  box(0.25, 1.1, 0.3, coat, 0.6, 1.7, 0, c)
+  const arm = new THREE.Group()
+  arm.position.set(-0.6 * B, 2.2 * B, 0)
+  box(0.25, 1.1, 0.3, coat, 0, -0.5, 0, arm)
+  box(0.32, 0.32, 0.1, new THREE.MeshBasicMaterial({ color: 0xffe14a }), 0, -1.15, -0.1, arm)
+  c.add(arm)
+  return { c, arm }
+}
+
 export class GoldLine {
   constructor(fog) {
     this.F = fog
@@ -311,23 +339,8 @@ export class GoldLine {
     const track = new THREE.Group()
     for (const z of [-1.2, 1.2]) box(100, 0.15, 0.15, dark, 0, -1, z, track)
     track.position.set(0, STORY_Y * B, GHOST_Z * B)
-    // The Conductor at the middle wagon's open side: a tall golden uniform,
-    // a cap, pale eyes, a glowing pocket watch.
-    const c = new THREE.Group()
-    const skin = new THREE.MeshLambertMaterial({ color: 0x7fae5a })
-    const coat = new THREE.MeshLambertMaterial({ color: 0xb8860b, emissive: 0x2a1c00 })
-    box(0.7, 1.1, 0.45, dark, 0, 0.55, 0, c)
-    box(0.95, 1.3, 0.55, coat, 0, 1.7, 0, c)
-    box(0.62, 0.62, 0.62, skin, 0, 2.7, 0, c)
-    for (const x of [-0.16, 0.16]) box(0.13, 0.1, 0.04, pale, x, 2.76, -0.33, c)
-    box(0.72, 0.28, 0.72, coat, 0, 3.12, 0, c)
-    box(0.72, 0.06, 0.3, dark, 0, 3, -0.45, c)
-    box(0.25, 1.1, 0.3, coat, 0.6, 1.7, 0, c)
-    const arm = new THREE.Group()
-    arm.position.set(-0.6 * B, 2.2 * B, 0)
-    box(0.25, 1.1, 0.3, coat, 0, -0.5, 0, arm)
-    box(0.32, 0.32, 0.1, new THREE.MeshBasicMaterial({ color: 0xffe14a }), 0, -1.15, -0.1, arm)
-    c.add(arm)
+    // At the middle wagon's open side.
+    const { c, arm } = buildConductor(B)
     c.position.set(0, 0.5 * B, -1.2 * B)
     c.scale.setScalar(0.95)
     g.add(c)
