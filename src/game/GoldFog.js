@@ -102,6 +102,7 @@ import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
 import { GrandJunction, buildJunction, isJunction, junctionStart, junctionGaymi, junctionTess, JUNCTION_MISSIONS, MAGNET_R, LINE_VOICE } from './GrandJunction.js'
 import { LastTrain, isLastTrain, lastTess, lastGaymi, LAST_MISSIONS, LINE_TRAP } from './LastTrain.js'
+import { IslandShore, buildFerry, buildBeach, isIsland, islandTess, islandGaymi, ISLAND_MISSIONS, ISLE_CROSSING } from './IslandShore.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
@@ -249,7 +250,7 @@ const RUN_PATH = [
 const RUN_ROOF = 6
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [30.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -432,6 +433,8 @@ export const MISSIONS = [
   ...JUNCTION_MISSIONS,
   // ...and the chase and the Conductor (LastTrain.js).
   ...LAST_MISSIONS,
+  // Chapter 3, Goldmouth Island (IslandShore.js).
+  ...ISLAND_MISSIONS,
 ]
 
 export class GoldFog {
@@ -793,7 +796,9 @@ export class GoldFog {
     const b = this._fight?.zb ? this._fight : null
     // (Dry Creek's water tank.)
     const w = this.line?.tank
-    if (!r && !g && !b && !w && (!this._esc || !k)) {
+    // (Chapter 3's ferry.)
+    const own = b ? null : this.line?.bar
+    if (!r && !g && !b && !w && !own && (!this._esc || !k)) {
       this._bar?.remove()
       this._bar = null
       return
@@ -816,6 +821,12 @@ export class GoldFog {
       this._bar.querySelector('.escort-name').textContent = t('gfTank')
       this._bar.querySelector('.escort-track span').style.width = `${w.fill * 100}%`
       this._bar.querySelector('.escort-left').textContent = t('gfTankFull', { n: Math.floor(w.fill * 100) })
+      return
+    }
+    if (own) {
+      this._bar.querySelector('.escort-name').textContent = own.name
+      this._bar.querySelector('.escort-track span').style.width = `${Math.max(0, own.k * 100)}%`
+      this._bar.querySelector('.escort-left').textContent = own.left
       return
     }
     this._bar.querySelector('.escort-name').textContent = t(r ? 'gfTrain' : g ? 'gfGate' : 'gfGaymi')
@@ -883,6 +894,7 @@ export class GoldFog {
     const frost = isFrost(this.mission)
     const junction = isJunction(this.mission)
     const last = isLastTrain(this.mission)
+    const island = isIsland(this.mission)
     // Mission 9 he's on the radio; Mission 10 he comes with you.
     if (this.mission === 2) this._buildKeeper(KEEPER_VAULT)
     else if (this.mission === 9) this._buildKeeper(DEN_GAYMI)
@@ -893,6 +905,7 @@ export class GoldFog {
     // (On board for the chase, on the radio for the fight.)
     else if (last && this.mission === LINE_TRAP) this._buildKeeper(lastGaymi())
     else if (last) this._dropKeeper()
+    else if (island) this._buildKeeper(islandGaymi(this.mission))
     else if (this.mission > 2 && this.mission !== 8) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
@@ -918,6 +931,7 @@ export class GoldFog {
     if (creek) this._buildCreek()
     else if (frost) this._buildFrost()
     else if (junction) this._buildJunction()
+    else if (island) this._buildIsland()
     else if (this.mission >= CHAPTER_LEN && !last) this._buildTrain()
     if (this.mission === 6) this._buildMine()
     else this._dropMine()
@@ -925,13 +939,13 @@ export class GoldFog {
     // but Dry Creek's in the hot sun.
     this._night = this.mission === 7 || (this.mission >= CHAPTER_LEN && !creek)
     this.line?.dispose()
-    this.line = creek ? new DryCreek(this) : frost ? new Frostpine(this) : junction ? new GrandJunction(this) : last ? new LastTrain(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
+    this.line = creek ? new DryCreek(this) : frost ? new Frostpine(this) : junction ? new GrandJunction(this) : last ? new LastTrain(this) : island ? new IslandShore(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
     if (this._scenery) this._scenery.group.visible = this.mission === LINE_GHOST
     this._setGate(this.mission === 7)
-    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : frost ? 'frost' : junction ? 'junction' : last ? 'chase' : 'town'
+    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : frost ? 'frost' : junction ? 'junction' : last ? 'chase' : island ? (this.mission === ISLE_CROSSING ? 'sea' : 'beach') : 'town'
     // (Dry Creek's missions start at the station, Frostpine's by the train;
     // Grand Junction's have a place each.)
-    if (zone !== this.zone || creek || frost || junction || last) {
+    if (zone !== this.zone || creek || frost || junction || last || island) {
       this.zone = zone
       this.placePlayer()
     }
@@ -941,6 +955,7 @@ export class GoldFog {
     else if (creek) this._buildTess(CREEK_TESS)
     else if (frost) this._buildTess(FROST_TESS)
     else if (junction) this._buildTess(junctionTess(this.mission))
+    else if (island) this._buildTess(islandTess(this.mission))
     else if (last && this.mission === LINE_TRAP) {
       // Up on the lookout, driving.
       this._buildTess(lastTess())
@@ -990,6 +1005,23 @@ export class GoldFog {
     bm._suppressUndoRecording = true
     buildJunction(this)
     bm._suppressUndoRecording = false
+  }
+
+  // Chapter 3's ferry, and Wreck Beach (each built once).
+  _buildIsland() {
+    const what = this.mission === ISLE_CROSSING ? 'ferry' : 'beach'
+    if (this._built.has(what)) return
+    this._built.add(what)
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    if (what === 'ferry') buildFerry(this)
+    else buildBeach(this)
+    bm._suppressUndoRecording = false
+  }
+
+  // Safe inside Chapter 3's Fog Shield (GemPowers.js)?
+  shields(p) {
+    return !!this.line?.gems?.covers(p)
   }
 
   // Tess's Loot Magnet (from Chapter 2's Mission 7 on): how far away loot
@@ -1280,7 +1312,7 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
@@ -1442,7 +1474,7 @@ export class GoldFog {
     // (Nor Dry Creek's and Frostpine's: they climb out of the sand or the
     // snow, seen or not.)
     // (On the last trains they jump on from above, too.)
-    if (spec.line || spec.leap || this.zone === 'chase' || this.zone === 'creek' || this.zone === 'frost') return false
+    if (spec.line || spec.leap || this.zone === 'chase' || this.zone === 'creek' || this.zone === 'frost' || this.zone === 'beach') return false
     const [x, z, dy = 1] = spec.p
     return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4) && clearView(this.s, x + 0.5, STORY_Y + dy + 1.5, z + 0.5)
   }
@@ -1585,7 +1617,7 @@ export class GoldFog {
   // Junction: at the control room's doors (GrandJunction.js).
   target(zb) {
     const k = this.keeper
-    if (this.line?.tank || this.line?.doors) return this.line.target(zb)
+    if (this.line?.tank || this.line?.doors || this.line?.bar) return this.line.target(zb)
     if (this._siege && !this.over) {
       if (!zb.gfHunt) return null
       // (Near either player up: it fights you instead.)
@@ -2210,7 +2242,7 @@ export class GoldFog {
           this._spawnQ.splice(this._spawnQ.indexOf(q), 1)
           const zb = this._spawnOne(q)
           // (Dry Creek's all come up out of the sand, Frostpine's the snow.)
-          if (zb && (!hid || this.zone === 'creek' || this.zone === 'frost') && !zb.gfRide) this.breakout.rise(zb)
+          if (zb && (!hid || this.zone === 'creek' || this.zone === 'frost' || this.zone === 'beach') && !zb.gfRide) this.breakout.rise(zb)
           this._spawnT = SPAWN_GAP_S
           this._hideT = 0
         } else this._hideT = (this._hideT || 0) + dt
@@ -2304,15 +2336,15 @@ export class GoldFog {
   endText(won) {
     // The whole story done: the end... for now.
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
-    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
+    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(isIsland(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
     if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
     return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.no }) }
   }
 
   // The Play Again button's words, and the mission it starts.
-  // After Chapter 1's last mission: on to Chapter 2.
+  // After a chapter's last mission: on to the next chapter.
   againKey(won) {
-    if (won && this.chapterEnd && !this.line) return 'gfChapter2Btn'
+    if (won && this.chapterEnd && this.mission + 1 < PLAYABLE) return this.line ? 'gfChapter3Btn' : 'gfChapter2Btn'
     return won ? 'gfAgainBtn' : 'gfRetryBtn'
   }
 
@@ -2325,7 +2357,8 @@ export class GoldFog {
   // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it
   // was something of the story's (Chapter 2's Big Lamp, the Coin Cannon,
   // a shiny thing in the sand, the Snow Plow, a radio dish, a suitcase, the
-  // Loot Magnet, a door to mend, the chase's four tools, the jump).
+  // Loot Magnet, a door to mend, the chase's four tools, the jump, Chapter
+  // 3's camp light and gem powers).
   use(p = this.s.bodyPos()) {
     return !this.s.dead && !!this.line?.use(p)
   }
