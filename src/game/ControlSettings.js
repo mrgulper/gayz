@@ -70,6 +70,7 @@ const PAD_RT = 7
 const PAD_BACK = 8
 const PAD_START = 9
 const PAD_L3 = 10
+const PAD_R3 = 11
 const TRIGGER_AT = 0.4
 // Right stick look speed at 100% sensitivity, radians per second.
 const PAD_LOOK = 3.4
@@ -151,7 +152,9 @@ function onPress(bm, i) {
     return
   }
   if (bm.menuOpen || bm.pickerOpen) return
-  if (PAD_KEYS[i]) keyDown(bm, PAD_KEYS[i])
+  // The story's Freeze (GemPowers.js) takes the right stick's click.
+  if (i === PAD_R3 && play?.active && play.goldFog?.line?.gems?.white) play.goldFog.freeze()
+  else if (PAD_KEYS[i]) keyDown(bm, PAD_KEYS[i])
   else if (i === PAD_RT) {
     if (play?.active && play.holding?.kind === 'block') play.placeHeldBlock()
     else {

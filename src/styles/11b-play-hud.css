@@ -400,7 +400,7 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 /* A phone on its side: the pills sit side by side above the crosshair
    (stacked up, they covered it). */
 @media (orientation: landscape) and (max-height: 500px) {
-  body.touch-play-on #play-pills { bottom: calc(50% + 14px); flex-flow: row wrap-reverse; justify-content: center; width: min(430px, calc(100vw - 380px)); }
+  body.touch-play-on #play-pills { bottom: calc(50% + 28px); flex-flow: row wrap-reverse; justify-content: center; width: min(430px, calc(100vw - 380px)); }
   body.touch-play-on .play-pill { padding: 4px 10px; font-size: 12px; }
 }
 /* Emote (Emotes.js): left edge, above the health bar in portrait. */
@@ -467,6 +467,16 @@ body.tp-lefty #touch-play .tp-power { right: auto; left: calc(max(24px, env(safe
 body.tp-lefty #touch-play .tp-blast { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 238px); }
 @media (orientation: portrait) {
   body.tp-lefty #touch-play .tp-blast { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
+}
+/* ...and its Freeze: the flashlight's spot (the story has no blackouts). */
+#touch-play .tp-freeze { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 164px); bottom: 160px; width: 52px; height: 52px; color: #c8f2ff; border-color: #8adfff; }
+#touch-play .tp-freeze.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+@media (orientation: portrait) {
+  #touch-play .tp-freeze { right: calc(max(24px, env(safe-area-inset-right)) + 14px); bottom: 274px; }
+}
+body.tp-lefty #touch-play .tp-freeze { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 164px); }
+@media (orientation: portrait) {
+  body.tp-lefty #touch-play .tp-freeze { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 }
 /* The Scout Drone's view: camera corners, a top bar (battery, hits left,
    distance from your body) and the way back. Clicks go through. */

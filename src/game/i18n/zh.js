@@ -51,7 +51,7 @@ export default {
   banditsBeaten: "打败了强盗！他们的包：+{c} 金币，+{ammo} 弹药，+{hp} 生命。",
   banditsBeatenGuest: "强盗被打败了！",
   banditsGone: "强盗走了。",
-  actionFlashlight: '手电筒（停电之夜）',
+  actionFlashlight: '手电筒（停电之夜）/ 冰冻（故事）',
   blackoutStart: '停电了！小镇断电。按 {key:flashlight} 打开手电筒——但僵尸会追着光束来。',
   blackoutEnd: '天亮了，电来了。',
   blackoutBatteryDead: '手电筒没电了。关一会儿让它充电。',

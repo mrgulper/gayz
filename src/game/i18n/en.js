@@ -409,7 +409,7 @@ export default {
   banditsBeaten: "Bandits beaten! Their bag: +{c} coins, +{ammo} ammo, +{hp} health.",
   banditsBeatenGuest: "The bandits are beaten!",
   banditsGone: "The bandits are gone.",
-  actionFlashlight: 'Flashlight (Blackout Nights)',
+  actionFlashlight: 'Flashlight (Blackout Nights) / Freeze (Story)',
   blackoutStart: "BLACKOUT! The town's power is out. {key:flashlight} for your flashlight - but zombies follow the beam.",
   blackoutEnd: 'Sunrise - the power is back on.',
   blackoutBatteryDead: 'Flashlight battery is flat. Keep it off a while to charge it.',

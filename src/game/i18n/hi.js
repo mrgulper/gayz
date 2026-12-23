@@ -48,7 +48,7 @@ export default {
   banditsBeaten: "डाकू हार गए! उनका थैला: +{c} सिक्के, +{ammo} गोलियाँ, +{hp} हेल्थ।",
   banditsBeatenGuest: "डाकू हार गए!",
   banditsGone: "डाकू चले गए।",
-  actionFlashlight: 'टॉर्च (ब्लैकआउट रातें)',
+  actionFlashlight: 'टॉर्च (ब्लैकआउट रातें) / फ़्रीज़ (कहानी)',
   blackoutStart: 'ब्लैकआउट! शहर की बिजली चली गई। टॉर्च के लिए {key:flashlight} - पर ज़ॉम्बी रोशनी के पीछे आते हैं।',
   blackoutEnd: 'सुबह हो गई - बिजली वापस आ गई।',
   blackoutBatteryDead: 'टॉर्च की बैटरी खत्म। चार्ज होने के लिए थोड़ी देर बंद रखें।',

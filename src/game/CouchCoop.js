@@ -90,6 +90,8 @@ const B_LT = 6
 const B_RT = 7
 const B_START = 9
 const B_L3 = 10
+const B_R3 = 11
+const B_DOWN = 13
 
 // (Not the Lasso: it only works on Player 1's own aim - PlayLasso.js.)
 const playable = () => Object.keys(PLAY_WEAPONS).filter((id) => canPlayWeapon(id) && !PLAY_WEAPONS[id].lasso)
@@ -412,6 +414,8 @@ export class CouchCoop {
     if (i === B_Y && this.s.goldFog?.use(p)) return
     // ...and its Gem Blast (GemPowers.js): LB, or / on the number pad.
     if ((i === B_LB || (i === 1 && this.padIndex === -2)) && this.s.goldFog?.blast(p)) return
+    // ...and Freeze: the right stick's click, or End.
+    if ((i === B_R3 || (i === B_DOWN && this.padIndex === -2)) && this.s.goldFog?.freeze(p)) return
     // Equal Player 2's hotbar, building, items and vehicles (CouchHands.js).
     if (this.hands?.onPress(i)) return
     if (i === B_A) this._jumpPressed = true
@@ -513,7 +517,8 @@ export class CouchCoop {
     // Equal Player 2's potions and rides (CouchToys.js), like BuildTryMode's.
     const toys = this.toys
     if (toys) speed *= toys.speedMult()
-    const glide = toys && !inLiquid ? toys.glide(p.onGround) : null
+    // (A Buddy has no toys, but the story's ice cave is slippery for both.)
+    const glide = inLiquid ? null : toys ? toys.glide(p.onGround) : this.s.goldFog && p.onGround ? this.s.skate?.iceAt(p) : null
     if (glide) speed *= glide.speed
     const want = len ? (speed * Math.min(1, move.m)) / len : 0
     const grip = (p.onGround ? GRIP : AIR_GRIP) * (glide?.grip ?? 1)

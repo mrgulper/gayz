@@ -83,12 +83,16 @@ export class Skateboards {
     return this.s.bm.getBlockAt(Math.floor(p.x), Math.floor(p.y - 0.05), Math.floor(p.z))
   }
 
+  // Standing on ice at p: how it moves you, else null.
+  iceAt(p) {
+    return ICE.has(this._under(p)) ? { speed: ICE_SPEED, grip: ICE_GRIP } : null
+  }
+
   // BuildTryMode._walk: how much faster you go and how much grip you have.
   mods(onGround, p) {
-    const ice = onGround && ICE.has(this._under(p))
+    const ice = onGround ? this.iceAt(p) : null
     if (this.on && onGround) return ice ? { speed: BOARD_SPEED * 1.1, grip: ICE_GRIP } : { speed: BOARD_SPEED, grip: BOARD_GRIP }
-    if (ice) return { speed: ICE_SPEED, grip: ICE_GRIP }
-    return null
+    return ice
   }
 
   // BuildTryMode._walk: you just stepped up a stair or slab on the ground.

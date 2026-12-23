@@ -9,7 +9,9 @@
 //   blast  - red, the Gem Blast: a key of its own (the owner's pick: G,
 //            the hook's key; LB on a controller, its own button on a
 //            phone). Everything close bursts and it rains loot.
-// (Freeze comes with a later mission.)
+//   freeze - white, Freeze: a key of its own too (F, the flashlight's key;
+//            the right stick's click on a controller, its own button on a
+//            phone). Every zombie near you stands still in ice.
 // One gem between two players. Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
@@ -34,6 +36,14 @@ const BLAST_BOSS = 0.08 // the share of a boss's health it takes
 const BLAST_SHOW_S = 0.7
 const RAIN_MAX = 28 // things it rains at most (ZombieLoot keeps 40)
 const RAIN_COINS = 6
+export const FREEZE_R = 10
+export const FREEZE_S = 5
+export const FREEZE_RECHARGE_S = 25
+const FREEZE_BOSS_S = 1.5
+const FREEZE_UP = 4
+const FREEZE_SHOW_S = 0.8
+const SHELLS = 32 // blocks of ice you can see at once
+const _shell = new THREE.Object3D()
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -47,6 +57,12 @@ export function useKey() {
 export function blastKey() {
   const pad = padHints()
   return pad ? (pad === 'ps' ? 'L1' : 'LB') : keyLabel(getKeyFor('grapple'))
+}
+
+// Freeze's.
+export function freezeKey() {
+  const pad = padHints()
+  return pad ? (pad === 'ps' ? 'R3' : 'RS') : keyLabel(getKeyFor('flashlight'))
 }
 
 export class GemPowers {
@@ -75,6 +91,27 @@ export class GemPowers {
     this.blasts = 0
     this._blastT = 0
     this._buildBlast()
+    this.white = false // you have the white gem
+    this.iceCharge = 1
+    this.freezes = 0
+    this._iceT = 0
+    this._iced = []
+    this._buildIce()
+  }
+
+  _buildIce() {
+    const B = this.F.B
+    const mat = (opacity) => new THREE.MeshBasicMaterial({ color: 0xbfeeff, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    this.frost = new THREE.Mesh(new THREE.RingGeometry(0.8 * B, B, 48), mat(0.9))
+    this.frost.rotation.x = -Math.PI / 2
+    this.frost.name = 'gf-freeze'
+    this.frost.visible = false
+    // The ice round each one it caught.
+    this.shells = new THREE.InstancedMesh(new THREE.BoxGeometry(1.1 * B, 2.15 * B, 1.1 * B), mat(0.45), SHELLS)
+    this.shells.name = 'gf-ice-shells'
+    this.shells.count = 0
+    this.shells.frustumCulled = false
+    this.F._group.add(this.frost, this.shells)
   }
 
   // Made with the rest, so the first blast doesn't freeze the game.
@@ -104,6 +141,65 @@ export class GemPowers {
   giveBlast() {
     this.red = true
     this.blastCharge = 1
+  }
+
+  giveFreeze() {
+    this.white = true
+    this.iceCharge = 1
+  }
+
+  // Freeze, from someone at p. -> true if it went off.
+  freeze(p) {
+    if (!this.white || this.iceCharge < 1 || this.F.over) return false
+    const { s, B } = this.F
+    this.iceCharge = 0
+    this.freezes++
+    this._iceT = FREEZE_SHOW_S
+    this.frost.position.set(p.x * B, (p.y + 0.12) * B, p.z * B)
+    for (const zb of s.zombies) {
+      // (Not one still climbing out: it would hang there.)
+      if (!(zb.health > 0) || zb.gfOut || zb.gfLeap || Math.abs(zb.y - p.y) > FREEZE_UP || Math.hypot(zb.x - p.x, zb.z - p.z) > FREEZE_R) continue
+      zb.frozen = Math.max(zb.frozen || 0, zb.gfBoss ? FREEZE_BOSS_S : FREEZE_S)
+      if (!zb.gfBoss && !this._iced.includes(zb)) this._iced.push(zb)
+    }
+    s._shake?.(5)
+    play('snowSplat')
+    play('chime')
+    play('whoosh')
+    this.F.line?.froze?.(p)
+    return true
+  }
+
+  _iceStep(dt) {
+    if (!this.white) return
+    const B = this.F.B
+    if (this._iceT > 0) {
+      this._iceT = Math.max(0, this._iceT - dt)
+      const k = 1 - this._iceT / FREEZE_SHOW_S
+      this.frost.visible = this._iceT > 0
+      this.frost.scale.setScalar(Math.max(0.01, FREEZE_R * (1 - (1 - k) ** 3)))
+      this.frost.material.opacity = 0.9 * (1 - k)
+    }
+    if (this._iced.length || this.shells.count) {
+      this._iced = this._iced.filter((zb) => zb.frozen > 0 && !this.F._gone(zb))
+      this.shells.count = Math.min(SHELLS, this._iced.length)
+      for (let i = 0; i < this.shells.count; i++) {
+        const zb = this._iced[i]
+        _shell.position.set(zb.x * B, (zb.y + 1.05) * B, zb.z * B)
+        _shell.rotation.y = zb.group.rotation.y
+        _shell.scale.setScalar(zb.size || 1)
+        _shell.updateMatrix()
+        this.shells.setMatrixAt(i, _shell.matrix)
+      }
+      this.shells.instanceMatrix.needsUpdate = true
+    }
+    if (this.iceCharge < 1) {
+      this.iceCharge = Math.min(1, this.iceCharge + dt / FREEZE_RECHARGE_S)
+      if (this.iceCharge >= 1) play('chime')
+    }
+    // (A phone has the ice button, with a ring that fills.)
+    if (this.F.over || document.body.classList.contains('touch-play-on')) hidePill('gffreeze')
+    else showPill('gffreeze', this.iceCharge < 1 ? t('gfFreezeCharge', { n: Math.ceil((1 - this.iceCharge) * FREEZE_RECHARGE_S) }) : t('gfFreezeReady', { key: freezeKey() }))
   }
 
   // The Gem Blast, from someone at p. -> true if it went off.
@@ -243,6 +339,7 @@ export class GemPowers {
   update(dt) {
     this._jumpStep(dt)
     this._blastStep(dt)
+    this._iceStep(dt)
     if (!this.shield) return
     if (this.on) {
       this.left = Math.max(0, this.left - dt)
@@ -268,9 +365,14 @@ export class GemPowers {
     hidePill('gfgem')
     hidePill('gfjump')
     hidePill('gfblast')
+    hidePill('gffreeze')
     this.left = 0
     this.jump = false
     this.red = false
+    this.white = false
+    this._iced = []
+    this.F._dropMesh(this.frost)
+    this.F._dropMesh(this.shells)
     this.F._dropMesh(this.bubble)
     this.F._dropMesh(this.ring)
     this.F._dropMesh(this.ball)

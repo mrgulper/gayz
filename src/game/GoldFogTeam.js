@@ -25,7 +25,7 @@
 //   bardoors - Chapter 2 M8: hold both control room doors (GrandJunction.js)
 //   drive    - Chapter 2 M9: one at the wheel, one ready to jump
 //   brakes   - Chapter 2 M10: pull both brakes at once (LastTrain.js)
-//   (Chapter 3: steer, drag, watch, pumps, feed - its places' own files)
+//   (Chapter 3: steer, drag, watch, pumps, feed, vaultwheels, holddoor - its places' own files)
 //   shield   - M10: both stand on the two gold spots at once to break the
 //              Collector's shield (GoldFogBoss)
 //

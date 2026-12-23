@@ -1,0 +1,510 @@
+// The Gold Fog, Chapter 3 Mission 7 (2026-12-23): The Vault. Under the
+// mountain is the biggest vault in the world, behind three huge locks. The
+// owner's picks: every lock is different, and all four traps.
+//
+//   1. Gaymi picks the first lock while you guard them (a health bar; it
+//      can run out: retry). Then light beams: jump the low ones, crouch
+//      under the high ones.
+//   2. The strongroom: three parts of the second lock are hidden in six
+//      boxes. Each one found rings the alarm and two of the guard statues
+//      come alive. (See one coming? Shoot it first: it's only gold.)
+//   3. Crushing walls and a falling floor, then a code: the lamps over the
+//      door light up, press the plates in the same order. Wrong: zombies.
+//   - The great vault, full of gold. The door slams: it was a trap.
+//   - Two players: turn the second lock's two wheels at the same time.
+//
+// GoldFog's `F.line` for the mission. Numbers are guesses.
+import * as THREE from 'three'
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+import { showPill, hidePill } from './PlayPills.js'
+import * as coop from './GoldFogCoop.js'
+import { zombieHealth } from './BuildSurvival.js'
+import { useKey } from './GemPowers.js'
+import { LivingStatues } from './LivingStatues.js'
+import { movePlayer } from './GoldFogTeam.js'
+import { STORY_Y, buildPile } from './GoldFogPlaces.js'
+import { VaultPart, VAULT_Z, MID, DOORS, BOXES, PIT_FOOT, PIT_TOP } from './VaultPlace.js'
+import { Beams, Crushers, FallFloor } from './VaultTraps.js'
+
+const Y = STORY_Y
+const V = VAULT_Z
+const EAST = Math.PI / 2 // how a person is turned to look east
+export const VAULT_START = { x: -53, z: MID, yaw: -Math.PI / 2 }
+export const VAULT_TESS = [-47, V - 3.5]
+export const VAULT_GAYMI = [-45, MID]
+
+export const LOCK_S = 50
+const PINS = 5
+export const GAYMI_HP = 160
+const NEAR = 3.5 // this close to one after Gaymi and it fights you instead
+// Where they come from: [seconds in, [[x, dz, after Gaymi?], ...]].
+const WAVES = [
+  [1, [[-60, -3, 1], [-60, 3, 0]]],
+  [9, [[-61, 0, 1], [-56, 4, 0]]],
+  [18, [[-60, -4, 1], [-60, 4, 1], [-55, -4, 0]]],
+  [28, [[-61, 1, 1], [-57, -4, 0], [-57, 4, 1]]],
+  [38, [[-60, -3, 1], [-61, 0, 1], [-60, 3, 1], [-54, 4, 0]]],
+]
+const ALARM_GAP_S = 6
+const ALARMS = 4 // times the beams call zombies
+export const PARTS_N = 3
+const BOX_R = 2.4
+const BOX_COINS = 8
+const GUARD_HP = 2.2 // times a plain zombie's health, once it's awake
+const GUARDS = [[-16, -8], [-10.5, -8], [-6, -6], [-16, 9], [-10.5, 9], [-6, 7]]
+// The code: what's lit is one of four, in the order they stand.
+const COLORS = [0x3aa8ff, 0x3aff8a, 0xff4a3a, 0xffffff]
+export const PLATES = [-4.2, -1.4, 1.4, 4.2].map((dz) => [28.5, MID + dz])
+export const ROUNDS = [3, 4]
+const PLATE_R = 1.35
+const LIT_S = 0.75
+const LEAD_S = 1.2
+const IDLE_S = 10
+const WRONG_MAX = 4 // times a wrong plate calls zombies
+export const HOARD_S = 9
+const RAIN = 36
+const HOARD_AT = [48.5, MID]
+const HOARD_PILES = [[41, -6], [41, 7], [46, -8], [46, 8], [51, -6], [51, 7], [56, -8], [56, 8], [58, 0.5], [53, 0.5]].map(([x, dz]) => [x, V + dz])
+
+export const VAULT_STEPS = [
+  { do: 'scene', lines: [['gaymi', 'gfI7a0'], ['victor', 'gfI7a1'], ['goldmouth', 'gfI7a2'], ['gaymi', 'gfI7a3'], ['nana', 'gfI7a4']] },
+  { do: 'vaultlock', goal: 'gfGoalLock1', radio: 'gfRI7Lock', waves: WAVES, coins: 3 },
+  { do: 'goto', open: 'one', at: [-19, MID], r: 3.5, goal: 'gfGoalBeams', radio: 'gfRI7Beams', tip: 'beams' },
+  { do: 'lockparts', need: PARTS_N, goal: 'gfGoalLockParts', radio: 'gfRI7Parts', coins: 4 },
+  // Team job: the second lock's two wheels, together.
+  { do: 'team', job: 'vaultwheels', spots: [[-5.6, V - 2.4], [-5.6, V + 3.4]], r: 1.4, secs: 9, zombies: [[-20, V - 6], [-20, V + 7], [-14, V]], goal: 'gfGoalTeam_vaultwheels', radio: 'gfRTeam_vaultwheels' },
+  { do: 'goto', open: 'two', at: [25, MID], r: 3, goal: 'gfGoalCrush', radio: 'gfRI7Crush', tip: 'crush' },
+  { do: 'vaultcode', need: ROUNDS.length, goal: 'gfGoalCode', radio: 'gfRI7Code', coins: 3 },
+  { do: 'hoard', open: 'three', goal: 'gfGoalGreatVault', radio: 'gfRI7Open' },
+  { do: 'scene', lines: [['gaymi', 'gfI7b0'], ['tess', 'gfI7b1'], ['goldmouth', 'gfI7b2'], ['nana', 'gfI7b3'], ['victor', 'gfI7b4']] },
+  { do: 'done' },
+]
+
+const play = (kind) => {
+  try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
+}
+
+export class TheVault extends VaultPart {
+  constructor(fog) {
+    super(fog, ['one', 'two', 'three', 'back'])
+    this.left = LOCK_S
+    this.hp = GAYMI_HP
+    this._shown = -1
+    this._w = 0
+    this._pin = 0
+    this._alarmT = 0
+    this._alarms = 0
+    this._stage = 0 // doors that are open
+    this._rain = 0
+    this._hoardT = 0
+    this.vic = this._victor([-46, V + 4])
+    this._moveNana([-49, V - 3.5], -EAST)
+    const across = { z0: V - 5, z1: V + 6 }
+    this.beams = new Beams(this, [
+      { x: -39.5, kind: 'low', ...across },
+      { x: -36, kind: 'high', ...across },
+      { x: -33, kind: 'sweep', ...across },
+      { x: -29.8, kind: 'low', move: 0.8, ...across },
+      { x: -26.6, kind: 'high', move: 0.8, t: 2, ...across },
+      { x: -23.6, kind: 'sweep', t: 1.5, ...across },
+    ], () => this._alarm())
+    this.crushers = new Crushers(this, [
+      { x: 0, z: MID, half: 5.5, t: 0 }, { x: 3.8, z: MID, half: 5.5, t: 1.1 }, { x: 7.6, z: MID, half: 5.5, t: 2.2 },
+    ])
+    this.floor = new FallFloor(this)
+    this.guards = new LivingStatues(fog, GUARDS.map(([x, dz]) => ({ x, z: V + dz, live: false, k: 0, face: [x, MID] })))
+    this._buildBoxes()
+    this._buildCode()
+    fog._piles = [...HOARD_PILES.map(([x, z]) => buildPile(fog, [x, z, 0])), buildPile(fog, [14.5, V - 3.5, -4])]
+    fog._said.pile = true // (the mine's words, not here)
+  }
+
+  get startAt() {
+    const x = [VAULT_START.x, -41, -2, 36][this._stage]
+    return { x: x + (this._stage ? 0.5 : 0), z: MID, yaw: VAULT_START.yaw }
+  }
+
+  // Everybody by the next lock ([x of its door]).
+  _team(x) {
+    const F = this.F
+    this._move(F.keeper, [x - 1.6, V + 1.8], EAST)
+    F._moveTess([x - 2, V - 3.6], EAST)
+    this._move(this.vic, [x - 2, V + 4.4], EAST)
+    this._moveNana([x - 4, V - 3.8], EAST)
+  }
+
+  // ---- 1. Gaymi and the first lock ----
+
+  get bar() {
+    if (this.F.cur?.do !== 'vaultlock' || this.F.over) return null
+    return { name: t('gfGaymi'), k: this.hp / GAYMI_HP, left: t('gfPinsLeft', { n: PINS - this._pin }) }
+  }
+
+  target(zb) {
+    if (!zb.gfHunt || !this.bar) return null
+    const near = coop.nearest(this.F, zb.x, zb.z)
+    if (near && near.d < NEAR) return null
+    return { x: VAULT_GAYMI[0], y: Y + 1, z: VAULT_GAYMI[1], lure: true, reach: 1.2, hurt: (n) => this.hurtGaymi(n) }
+  }
+
+  hurtGaymi(n) {
+    const F = this.F
+    if (!this.bar) return
+    this.hp -= coop.guardHurt(F, n)
+    this._tell('bite', 'gfRI7Bite')
+    F._renderBar()
+    if (this.hp <= 0) F._fail('gfFailLock')
+  }
+
+  _lockStep(dt, st) {
+    const F = this.F
+    this.left -= dt
+    const into = LOCK_S - this.left
+    while (st.waves[this._w] && into >= st.waves[this._w][0]) {
+      for (const [x, dz, hunt] of st.waves[this._w][1]) F._spawnQ.push({ p: [x, V + dz, 1, !!hunt], item: null })
+      this._w++
+    }
+    const pin = Math.min(PINS, Math.floor((into / LOCK_S) * PINS + 1e-6))
+    if (pin > this._pin) {
+      this._pin = pin
+      play('windUpClack')
+      if (pin === 3) F._radio(t('gfRI7Pin'))
+      F._renderBar()
+    }
+    if (Math.ceil(this.left) !== this._shown) {
+      this._shown = Math.ceil(this.left)
+      F._goal()
+    }
+    if (this.left > 0) return
+    F._clearLeft()
+    F._next()
+    F._renderBar()
+  }
+
+  // A beam was touched: the bells ring.
+  _alarm() {
+    const F = this.F
+    this._tell('beam', 'gfRI7Alarm')
+    if (this._alarmT > 0 || this._alarms >= ALARMS || F.cur?.do !== 'goto') return
+    this._alarmT = ALARM_GAP_S
+    this._alarms++
+    play('siren')
+    F._spawnQ.push({ p: [-41, V - 3], item: null }, { p: [-41, V + 3], item: null })
+  }
+
+  // ---- 2. The strongroom ----
+
+  _buildBoxes() {
+    const B = this.F.B
+    // Three of the six have a part.
+    const has = BOXES.map((_, i) => i).sort(() => Math.random() - 0.5).slice(0, PARTS_N)
+    this.boxes = BOXES.map(([x, dz], i) => {
+      const lamp = new THREE.Mesh(new THREE.BoxGeometry(0.5 * B, 0.2 * B, 0.5 * B), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false }))
+      lamp.position.set((x + 0.5) * B, (Y + 3.15) * B, (V + dz + 0.5) * B)
+      this._add(lamp, 'gf-lockbox')
+      return { x: x + 0.5, z: V + dz + 0.5, lamp, part: has.includes(i), open: false }
+    })
+  }
+
+  _boxNear(p) {
+    return this.boxes.find((b) => !b.open && this._by(p, [b.x, b.z], BOX_R))
+  }
+
+  _openBox(b) {
+    const F = this.F
+    const s = F.s
+    b.open = true
+    b.lamp.material.color.set(b.part ? 0x3aff8a : 0x4a4030)
+    const z = b.z + (b.z < V ? 1.4 : -1.4)
+    play('creak')
+    if (!b.part) {
+      s.zloot?.spawn({ kind: 'coins', n: BOX_COINS }, b.x, Y + 3, z)
+      this._tell('empty', 'gfRI7Empty')
+      return
+    }
+    s.zloot?.spawn({ kind: 'gem', n: 1 }, b.x, Y + 3, z)
+    F._got++
+    play('detectorFound')
+    this._wakeGuards(b)
+    F._goal()
+    if (F._got < PARTS_N) return
+    F._radio(t('gfRI7AllParts'))
+    F._next()
+  }
+
+  // The alarm: the two closest statues aren't statues any more.
+  _wakeGuards(b) {
+    const F = this.F
+    const asleep = this.guards.list.filter((zb) => zb.gfWander && !F._gone(zb)).sort((a, c) => Math.hypot(a.x - b.x, a.z - b.z) - Math.hypot(c.x - b.x, c.z - b.z))
+    for (const zb of asleep.slice(0, 2)) {
+      zb.gfWander = null
+      zb.health = zb.maxHealth = zombieHealth(1) * GUARD_HP
+      zb.attackCd = 1
+      zb.frozen = 0.8 // (a moment to see it shake off the dust)
+      F.s._fx?.smoke(zb.x * F.B, (zb.y + 1.5) * F.B, zb.z * F.B)
+    }
+    play('siren')
+    play('crumble')
+    F.s._shake?.(5)
+    this._tell('guards', 'gfRI7Guards')
+  }
+
+  wanderStep(zb, dt) {
+    return this.guards.step(zb, dt, 0)
+  }
+
+  // ---- 3. The code ----
+
+  _buildCode() {
+    const B = this.F.B
+    this.plates = PLATES.map(([x, z], i) => {
+      const m = new THREE.MeshBasicMaterial({ color: COLORS[i], fog: false })
+      const g = this._add(new THREE.Group(), 'gf-plate')
+      this._box(g, 2.2, 0.1, 2.2, new THREE.MeshBasicMaterial({ color: 0x3a2f14 }), 0, 0, 0)
+      this._box(g, 1.8, 0.16, 1.8, m, 0, 0, 0)
+      g.position.set(x * B, (Y + 1.06) * B, z * B)
+      const lamp = this._add(new THREE.Group(), 'gf-codelamp')
+      const m2 = new THREE.MeshBasicMaterial({ color: COLORS[i], fog: false })
+      this._box(lamp, 0.12, 1.2, 1.2, new THREE.MeshBasicMaterial({ color: 0x2a2210 }), 0.02, 0, 0)
+      this._box(lamp, 0.2, 0.9, 0.9, m2, 0, 0, 0)
+      // (The middle two over the door, the others beside it.)
+      lamp.position.set((DOORS.three - 0.1) * B, (Y + 5.3) * B, z * B)
+      return { x, z, mats: [m, m2], lit: 0 }
+    })
+    this._glow(0)
+    this.code = null
+  }
+
+  _glow(dt) {
+    this.plates.forEach((p, i) => {
+      p.lit = Math.max(0, p.lit - dt)
+      for (const m of p.mats) m.color.set(COLORS[i]).multiplyScalar(p.lit > 0 ? 1 : 0.22)
+    })
+  }
+
+  _newCode(round) {
+    const seq = []
+    for (let i = 0; i < ROUNDS[round]; i++) {
+      let n
+      do n = Math.floor(Math.random() * 4)
+      while (n === seq[i - 1])
+      seq.push(n)
+    }
+    this.code = { round, seq, i: 0, t: -LEAD_S, at: -1, showing: true, idle: 0, wrong: this.code?.wrong || 0 }
+  }
+
+  _again() {
+    Object.assign(this.code, { i: 0, t: -LEAD_S, at: -1, showing: true, idle: 0 })
+  }
+
+  _codeStep(dt) {
+    const c = this.code
+    if (!c) return
+    if (c.showing) {
+      c.t += dt
+      const at = Math.floor(c.t / LIT_S)
+      if (at !== c.at && at >= 0 && at < c.seq.length) {
+        c.at = at
+        this.plates[c.seq[at]].lit = LIT_S * 0.65
+        play('point')
+      }
+      if (at >= c.seq.length) c.showing = false
+    } else {
+      c.idle += dt
+      if (c.idle > IDLE_S) this._again()
+    }
+    const by = coop.standing(this.F).some((p) => this._plateNear(p))
+    showPill('gfvault', c.showing ? t('gfCodeWatch') : t(by ? 'gfCodePress' : 'gfCodeTurn', { key: useKey(), n: c.i, max: c.seq.length }))
+  }
+
+  _plateNear(p) {
+    return this.plates.find((o) => this._by(p, [o.x, o.z], PLATE_R))
+  }
+
+  _press(plate) {
+    const F = this.F
+    const c = this.code
+    if (c.showing) return
+    c.idle = 0
+    plate.lit = 0.4
+    if (this.plates.indexOf(plate) === c.seq[c.i]) {
+      play('chime')
+      if (++c.i < c.seq.length) return
+      F._got = c.round + 1
+      if (F._got < ROUNDS.length) {
+        F._radio(t('gfRI7Round'))
+        this._newCode(F._got)
+        F._goal()
+        return
+      }
+      this.code = null
+      hidePill('gfvault')
+      F._clearLeft()
+      F._next()
+      return
+    }
+    // Wrong: the same one again, and company.
+    play('warn')
+    F.s._shake?.(4)
+    F._radio(t('gfRI7Wrong'))
+    if (c.wrong++ < WRONG_MAX) F._spawnQ.push({ p: [24, V - 4], item: null }, { p: [24, V + 4], item: null })
+    this._again()
+  }
+
+  // ---- The Use key (GoldFog.use) ----
+
+  use(p) {
+    const F = this.F
+    if (F.over) return false
+    if (F.cur?.do === 'lockparts') {
+      const b = this._boxNear(p)
+      if (b) {
+        this._openBox(b)
+        return true
+      }
+    }
+    if (F.cur?.do === 'vaultcode' && this.code) {
+      const plate = this._plateNear(p)
+      if (plate) {
+        this._press(plate)
+        return true
+      }
+    }
+    return this.gems.use(p)
+  }
+
+  // ---- The great vault ----
+
+  _hoardStep(dt) {
+    const F = this.F
+    if (!this._hoardT && !coop.standing(F).some((p) => p.x > 42)) return
+    if (!this._hoardT) {
+      play('firework')
+      F.s._shake?.(5)
+      F._radio(t('gfRI7Rich'))
+    }
+    this._hoardT += dt
+    while (this._rain < RAIN && this._rain < this._hoardT * 8) {
+      const i = this._rain++
+      const a = i * 2.4
+      const r = 1.5 + (i % 6)
+      F.s.zloot?.spawn(i % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, HOARD_AT[0] + Math.cos(a) * r, Y + 6 + (i % 3), HOARD_AT[1] + Math.sin(a) * r)
+    }
+    if (this._hoardT < HOARD_S) return
+    // It was a trap: the door slams, everybody's in.
+    coop.standing(F).forEach((p, i) => {
+      if (p.x < DOORS.three + 1.5) movePlayer(F, p, [38 + i, MID, 1])
+    })
+    this.setDoor('three', true)
+    F.s._shake?.(14)
+    F._next()
+  }
+
+  // ---- Its steps ----
+
+  step(st) {
+    const F = this.F
+    if (st.radio && st.do !== 'team') F._radio(t(st.radio))
+    if (st.do === 'vaultlock') {
+      F._list = []
+      F._renderBar()
+      this.doors.one.turn = true
+    } else if (st.do === 'lockparts') {
+      F._got = 0
+      F._list = []
+      this.beams.off()
+    } else if (st.do === 'team') this.doors.two.turn = true
+    else if (st.do === 'vaultcode') {
+      F._got = 0
+      F._list = []
+      this._newCode(0)
+    } else if (st.do === 'scene' && this._hoardT) {
+      F._moveTess([44, V - 2.5], EAST)
+      this._move(F.keeper, [46, V + 3], -EAST)
+      this._move(this.vic, [43, V + 3.5], EAST)
+      this._moveNana([47, V - 2], -EAST)
+    }
+    if (!st.open) return
+    this.setDoor(st.open, false)
+    this._stage = { one: 1, two: 2, three: 3 }[st.open]
+    // On to the next lock (Gaymi's always there first).
+    this._team([DOORS.two, DOORS.three, 48][this._stage - 1])
+    if (st.do === 'goto') F._list = []
+  }
+
+  update(dt, on) {
+    const F = this.F
+    const st = F.cur
+    this.gems.update(on ? dt : 0)
+    this._doorStep(dt)
+    this._glow(dt)
+    const live = on && !F.over
+    this.beams.update(dt, live && this._stage === 1)
+    this.crushers.update(dt, live)
+    this.floor.update(dt, live)
+    if (this.guards.ready()) this.guards.look()
+    if (this._alarmT > 0) this._alarmT -= dt
+    if (!F.over) this._hold(-61.5, 61.5, V - 10.5, V + 11.5)
+    if (!live || !st) return
+    if (st.do === 'vaultlock') this._lockStep(dt, st)
+    else if (st.do === 'lockparts') {
+      if (coop.standing(F).some((p) => this._boxNear(p))) showPill('gfvault', t('gfPressBox', { key: useKey() }))
+      else hidePill('gfvault')
+    } else if (st.do === 'vaultcode') this._codeStep(dt)
+    else if (st.do === 'hoard') this._hoardStep(dt)
+    if (st.do !== 'lockparts' && st.do !== 'vaultcode') hidePill('gfvault')
+  }
+
+  // Somebody's tile fell (VaultTraps).
+  fell() {
+    this._tell('fell', 'gfRI7Fell')
+  }
+
+  fogFar() {
+    return this.gems.on ? 44 : this._stage === 3 ? 40 : 32
+  }
+
+  dark() {
+    return this._stage === 3 ? 0 : this.gems.on ? 0.1 : 0.25
+  }
+
+  // Out of the pit first, then door by door.
+  route(st, p) {
+    if (st.do !== 'goto' && st.do !== 'hoard') return null
+    if (p.y < Y + 0.9 && p.x > 9 && p.x < 22) {
+      const at = p.z > V + 4.4 && p.x < 18.7 ? PIT_TOP : PIT_FOOT
+      return { x: at[0], y: at === PIT_TOP ? Y + 1 : Y - 3, z: at[1] }
+    }
+    return this._viaDoors(p, st.at || HOARD_AT)
+  }
+
+  guideTarget(st, p) {
+    if (st.do === 'vaultlock') {
+      let best = null
+      let bd = Infinity
+      for (const zb of this.F._list) {
+        if (this.F._gone(zb)) continue
+        const d = Math.hypot(zb.x - VAULT_GAYMI[0], zb.z - VAULT_GAYMI[1]) - (zb.gfHunt ? 6 : 0)
+        if (d < bd) {
+          bd = d
+          best = zb
+        }
+      }
+      return best ? { x: best.x, y: Y + 1, z: best.z } : { x: VAULT_GAYMI[0], y: Y + 1, z: VAULT_GAYMI[1] }
+    }
+    if (st.do === 'lockparts') {
+      const b = this.boxes.filter((o) => !o.open).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0]
+      return b ? { x: b.x, y: Y + 1, z: b.z + (b.z < V ? 1.2 : -1.2) } : null
+    }
+    // (Never which plate: that's the puzzle.)
+    if (st.do === 'vaultcode') return { x: 26, y: Y + 1, z: MID }
+    return null
+  }
+
+  dispose() {
+    hidePill('gfvault')
+    this.guards.dispose()
+    super.dispose()
+  }
+}

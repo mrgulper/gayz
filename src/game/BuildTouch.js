@@ -60,6 +60,8 @@ const ICONS = {
   power: '<svg viewBox="0 0 24 24"><path d="M12 3l2.2 5.6L20 9l-4.5 3.8L17 19l-5-3.2L7 19l1.5-6.2L4 9l5.8-.4z"/></svg>',
   // The story's Gem Blast (GemPowers.js): a gem.
   blast: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7-7 11L5 10z"/><path d="M5 10h14M12 3l-3 7 3 11 3-11z"/></svg>',
+  // ...and its Freeze: a snowflake.
+  freeze: '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>',
   torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v3"/></svg>',
   hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
   // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
@@ -126,7 +128,8 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-drone" data-tp="drone" aria-label="Scout Drone">${ICONS.drone}</button>
       <button type="button" class="tp-btn tp-torch" data-tp="torch" aria-label="Flashlight">${ICONS.torch}</button>
       <button type="button" class="tp-btn tp-power" data-tp="power" aria-label="Class Power">${ICONS.power}</button>
-      <button type="button" class="tp-btn tp-blast" data-tp="blast" aria-label="Gem Blast">${ICONS.blast}</button>`
+      <button type="button" class="tp-btn tp-blast" data-tp="blast" aria-label="Gem Blast">${ICONS.blast}</button>
+      <button type="button" class="tp-btn tp-freeze" data-tp="freeze" aria-label="Freeze">${ICONS.freeze}</button>`
     document.body.appendChild(el)
     this._el = el
     this._stickEl = el.querySelector('.tp-stick')
@@ -140,6 +143,7 @@ export class BuildTouch {
     this._torchEl = el.querySelector('.tp-torch')
     this._powerEl = el.querySelector('.tp-power')
     this._blastEl = el.querySelector('.tp-blast')
+    this._freezeEl = el.querySelector('.tp-freeze')
     const opts = { passive: false }
     el.addEventListener('touchstart', (e) => this._onStart(e), opts)
     el.addEventListener('touchmove', (e) => this._onMove(e), opts)
@@ -314,6 +318,9 @@ export class BuildTouch {
     } else if (action === 'blast') {
       // The Gem Blast key (G) for phones: only shown once you have the red gem.
       bm.survival?.goldFog?.blast()
+    } else if (action === 'freeze') {
+      // Freeze (F) for phones: only shown once you have the white gem.
+      bm.survival?.goldFog?.freeze()
     } else if (action === 'drone') {
       // The Scout Drone key (L) for phones (ScoutDrone.js).
       bm.survival?.drone?.toggle()
@@ -465,6 +472,15 @@ export class BuildTouch {
     if (blast) {
       this._blastEl.classList.toggle('cooling', gems.blastCharge < 1)
       if (gems.blastCharge < 1) this._blastEl.style.setProperty('--p', gems.blastCharge.toFixed(2))
+    }
+    const ice = !!gems?.white
+    if (ice !== this._freezeShown) {
+      this._freezeShown = ice
+      this._freezeEl.style.display = ice ? 'flex' : 'none'
+    }
+    if (ice) {
+      this._freezeEl.classList.toggle('cooling', gems.iceCharge < 1)
+      if (gems.iceCharge < 1) this._freezeEl.style.setProperty('--p', gems.iceCharge.toFixed(2))
     }
     // The flashlight button: only in a Blackout Night (Spectate too); lit
     // while on, the battery as a ring while off.
