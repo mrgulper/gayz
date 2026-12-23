@@ -8,6 +8,7 @@ import { countDown, nextKind } from './WavePlans.js'
 import { lawMult, lawOn } from './ServerLaws.js'
 import { zoneMult } from './Zones.js'
 import * as THREE from 'three'
+import { dropWarmKit } from './WarmKit.js'
 import * as ZombieBook from './ZombieBook.js'
 import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
@@ -553,6 +554,7 @@ export function _zombieBatch(surv) {
   return surv._zBatch
 }
 
+const NOTHING = new THREE.Matrix4().makeScale(0, 0, 0)
 // Called by BuildMode.render() just before drawing.
 export function drawZombies(surv) {
   surv._sizeZombieTags()
@@ -568,7 +570,10 @@ export function drawZombies(surv) {
       else if (z.mutant) mesh.instanceColor.setXYZ(i, 0.85, 0.6, 1)
       else mesh.instanceColor.setXYZ(i, 1, 1, 1)
     })
-    mesh.count = list.length
+    // None yet: one squashed to nothing while the warm-up kit is drawn, so
+    // the first real zombie doesn't freeze the game (WarmKit.js).
+    mesh.count = list.length || (surv._warmKit?.visible ? 1 : 0)
+    if (!list.length && mesh.count) mesh.setMatrixAt(0, NOTHING)
     mesh.instanceMatrix.needsUpdate = true
     mesh.instanceColor.needsUpdate = true
   })
@@ -577,6 +582,8 @@ export function drawZombies(surv) {
 export function _disposeZombieBatch(surv) {
   surv._warmSkel?.dispose()
   surv._warmSkel = null
+  dropWarmKit(surv._warmKit)
+  surv._warmKit = null
   const batch = surv._zBatch
   if (!batch) return
   for (const mesh of batch.meshes) {
@@ -651,8 +658,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   if (godZombie(surv, zb, dt)) return
   // The owner is this one (BeMonster.js).
   if (monsterZombie(surv, zb, dt)) return
-  // The story's golden runner, treasure line and the Collector go their own way (GoldFog.runStep).
-  if ((zb.gfRun || zb.gfLine || zb.gfBoss) && surv.goldFog?.runStep(zb, dt)) return
+  // The story's golden runner, treasure line, the Collector and ones breaking out go their own way (GoldFog.runStep).
+  if ((zb.gfRun || zb.gfLine || zb.gfBoss || zb.gfOut) && surv.goldFog?.runStep(zb, dt)) return
   if (zb.skel) {
     zb.skel.update(dt)
     // Still climbing out of the ground: no moving or hitting yet.

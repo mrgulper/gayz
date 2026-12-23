@@ -41,6 +41,8 @@ export default {
   gfM2b1: "Ahora tenemos un hogar seguro. Bien hecho, Runner.",
   gfM2b2: "Descansa. Mañana vamos al banco. Algo lleva tiempo golpeando dentro de la cámara.",
   gfR1Money: "Nana: ¿Esa cosa acaba de... escupir dinero?",
+  gfRBurst: "Nana: ¡Están en los edificios vacíos! Si una puerta da golpes, ¡atrás!",
+  gfDinerSign: "CAFETERÍA",
   gfR1Swallow: "Nana: Se tragan todo lo que brilla. ¡Cógelo, las monedas son monedas!",
   gfR2Back: "Nana: ¡Ya están las tres! Ahora baja la palanca junto al generador.",
   gfGoalExit: "Sal del túnel",
