@@ -1301,7 +1301,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     document.getElementById('story-btn').click()
     out.opensOn2 = tab(1).getAttribute('aria-selected') === 'true' && tab(1).textContent === 'Chapter 2'
     out.names = /Mission 1: All Aboard/.test(document.getElementById('story-list').textContent)
-    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[6].textContent)
+    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[8].textContent)
     buttons()[0].click()
     // ---- Mission 1 ----
     await until(() => g.buildMode?.survival?.goldFog?.mission === 10)
@@ -1865,9 +1865,10 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
     await until(scene)
     out.lastScene = /All aboard/.test(scene().textContent)
     await talk()
-    await until(() => s.dead && s._won, 15000)
+    // Straight on to Grand Junction (its own tests, story-junction.spec.js).
+    await until(() => F.mission === 16, 15000)
     out.saved16 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 16
-    out.endCard = /Mission 6 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    out.onToStation = F.zone === 'junction' && F.line !== L6
     s.stop()
     out.cleaned = !s.goldFog && !bm.sky.goldFogColor && !['gfice', 'gfplow', 'gfdish'].some((id) => document.getElementById(`pill-${id}`)?.classList.contains('on'))
     // ---- Two players: the big block of ice, the two dishes ----

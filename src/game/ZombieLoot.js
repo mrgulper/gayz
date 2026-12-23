@@ -246,7 +246,8 @@ export class ZombieLoot {
     const p = s.bodyPos()
     const fresh = this._newPlayer()
     const life = fresh ? NEW_LIFE_S : LIFE_S
-    const reach = fresh ? NEW_PICKUP_R : PICKUP_R
+    // (The story's Loot Magnet pulls it in from further, GrandJunction.js.)
+    const reach = Math.max(fresh ? NEW_PICKUP_R : PICKUP_R, s.goldFog?.magnetR || 0)
     for (const d of [...this.list]) {
       d.age += dt
       if (d.age > life) {

@@ -21,6 +21,8 @@
 //              lift up to the top floor
 //   bigice   - Chapter 2 M5: hit the big block of ice from both sides
 //   dishes   - Chapter 2 M6: turn both radio dishes at once (Frostpine.js)
+//   search   - Chapter 2 M7: one holds the light, one searches
+//   bardoors - Chapter 2 M8: hold both control room doors (GrandJunction.js)
 //   shield   - M10: both stand on the two gold spots at once to break the
 //              Collector's shield (GoldFogBoss)
 //

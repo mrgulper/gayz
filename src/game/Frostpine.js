@@ -298,6 +298,51 @@ function wallColumn(fog, x, on) {
   return n
 }
 
+// Tess's train as a mesh, with everything she's bolted on (Grand Junction's
+// too, GrandJunction.js). `box`: the caller's _box; x 0 is the train's nose.
+export function tessTrain(box, plowOn) {
+  const g = new THREE.Group()
+  const red = new THREE.MeshLambertMaterial({ color: 0xb8322a })
+  const black = new THREE.MeshLambertMaterial({ color: 0x26262c })
+  const wood = new THREE.MeshLambertMaterial({ color: 0x7a5433 })
+  const brass = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x3a2a05 })
+  const steel = new THREE.MeshLambertMaterial({ color: 0x9aa4b0 })
+  const glow = new THREE.MeshBasicMaterial({ color: 0xfff3c0 })
+  const snow = new THREE.MeshLambertMaterial({ color: 0xf4f8ff })
+  // The engine: x 0 is its nose, everything else behind it.
+  box(g, 8, 0.5, 2.6, black, -4, 0.75, 0)
+  box(g, 5, 2, 2.2, black, -2.6, 2, 0)
+  box(g, 0.25, 2.2, 2.4, brass, -0.15, 2, 0)
+  box(g, 0.8, 1.2, 0.8, black, -1.3, 3.5, 0)
+  box(g, 1, 0.25, 1, brass, -1.3, 4.15, 0)
+  box(g, 2.9, 3.4, 2.8, red, -6.5, 2.7, 0)
+  box(g, 3.1, 0.3, 3.1, black, -6.5, 4.5, 0)
+  for (const z of [-1.42, 1.42]) box(g, 1.5, 1, 0.06, glow, -6.5, 3.2, z)
+  // The Big Lamp on its nose.
+  box(g, 0.7, 0.8, 0.8, brass, -0.5, 3.4, 0)
+  box(g, 0.08, 0.6, 0.6, glow, -0.12, 3.4, 0)
+  // The flat car: the Coin Cannon at the back.
+  box(g, 8, 0.4, 2.8, wood, -12.6, 0.8, 0)
+  for (const z of [-1.35, 1.35]) box(g, 8, 0.35, 0.12, red, -12.6, 1.15, z)
+  box(g, 0.9, 0.7, 0.9, red, -15.6, 1.3, 0)
+  box(g, 1.6, 0.55, 0.55, brass, -15.8, 1.9, 0)
+  box(g, 0.6, 0.15, 0.4, snow, -11, 1.05, 0.8)
+  for (const x of [-1.5, -3.2, -5, -6.8, -10, -11.2, -14, -15.2]) for (const z of [-1.2, 1.2]) box(g, 1.1, 1.1, 0.25, steel, x, 0.55, z)
+  // The Snow Plow: a big gold-edged wedge.
+  const plow = new THREE.Group()
+  for (const s of [-1, 1]) {
+    const blade = box(plow, 0.3, 2.3, 2.6, steel, 0.55, 1.25, s * 0.95)
+    blade.rotation.y = s * 0.7
+    const edge = box(plow, 0.36, 0.25, 2.65, brass, 0.6, 0.2, s * 0.95)
+    edge.rotation.y = s * 0.7
+    const top = box(plow, 0.36, 0.18, 2.65, brass, 0.6, 2.4, s * 0.95)
+    top.rotation.y = s * 0.7
+  }
+  plow.visible = plowOn
+  g.add(plow)
+  return { g, plow }
+}
+
 const DUSK = new THREE.Color(0x7f93c4)
 const STORM = new THREE.Color(0x3d4c70)
 const CLEAR = new THREE.Color(0x182443)
@@ -551,45 +596,7 @@ export class Frostpine {
   // ---- Tess's train, with everything she's bolted on ----
 
   _buildTrain() {
-    const g = new THREE.Group()
-    const red = new THREE.MeshLambertMaterial({ color: 0xb8322a })
-    const black = new THREE.MeshLambertMaterial({ color: 0x26262c })
-    const wood = new THREE.MeshLambertMaterial({ color: 0x7a5433 })
-    const brass = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x3a2a05 })
-    const steel = new THREE.MeshLambertMaterial({ color: 0x9aa4b0 })
-    const glow = new THREE.MeshBasicMaterial({ color: 0xfff3c0 })
-    const snow = new THREE.MeshLambertMaterial({ color: 0xf4f8ff })
-    // The engine: x 0 is its nose, everything else behind it.
-    this._box(g, 8, 0.5, 2.6, black, -4, 0.75, 0)
-    this._box(g, 5, 2, 2.2, black, -2.6, 2, 0)
-    this._box(g, 0.25, 2.2, 2.4, brass, -0.15, 2, 0)
-    this._box(g, 0.8, 1.2, 0.8, black, -1.3, 3.5, 0)
-    this._box(g, 1, 0.25, 1, brass, -1.3, 4.15, 0)
-    this._box(g, 2.9, 3.4, 2.8, red, -6.5, 2.7, 0)
-    this._box(g, 3.1, 0.3, 3.1, black, -6.5, 4.5, 0)
-    for (const z of [-1.42, 1.42]) this._box(g, 1.5, 1, 0.06, glow, -6.5, 3.2, z)
-    // The Big Lamp on its nose.
-    this._box(g, 0.7, 0.8, 0.8, brass, -0.5, 3.4, 0)
-    this._box(g, 0.08, 0.6, 0.6, glow, -0.12, 3.4, 0)
-    // The flat car: the Coin Cannon at the back.
-    this._box(g, 8, 0.4, 2.8, wood, -12.6, 0.8, 0)
-    for (const z of [-1.35, 1.35]) this._box(g, 8, 0.35, 0.12, red, -12.6, 1.15, z)
-    this._box(g, 0.9, 0.7, 0.9, red, -15.6, 1.3, 0)
-    this._box(g, 1.6, 0.55, 0.55, brass, -15.8, 1.9, 0)
-    this._box(g, 0.6, 0.15, 0.4, snow, -11, 1.05, 0.8)
-    for (const x of [-1.5, -3.2, -5, -6.8, -10, -11.2, -14, -15.2]) for (const z of [-1.2, 1.2]) this._box(g, 1.1, 1.1, 0.25, steel, x, 0.55, z)
-    // The Snow Plow: a big gold-edged wedge.
-    const plow = new THREE.Group()
-    for (const s of [-1, 1]) {
-      const blade = this._box(plow, 0.3, 2.3, 2.6, steel, 0.55, 1.25, s * 0.95)
-      blade.rotation.y = s * 0.7
-      const edge = this._box(plow, 0.36, 0.25, 2.65, brass, 0.6, 0.2, s * 0.95)
-      edge.rotation.y = s * 0.7
-      const top = this._box(plow, 0.36, 0.18, 2.65, brass, 0.6, 2.4, s * 0.95)
-      top.rotation.y = s * 0.7
-    }
-    plow.visible = this.knew
-    g.add(plow)
+    const { g, plow } = tessTrain((...a) => this._box(...a), this.knew)
     this.plow = plow
     g.name = 'gf-frost-train'
     this.F._group.add(g)
