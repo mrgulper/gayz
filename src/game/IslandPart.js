@@ -97,6 +97,14 @@ export class IslandPart {
     }
   }
 
+  // Never stuck with an empty gun: a box of bullets when you're nearly out.
+  _feedAmmo() {
+    const s = this.F.s
+    if (s.dead || !s.zloot?._lowAmmo()) return
+    const p = s.bodyPos()
+    s.zloot.spawn({ kind: 'ammo', n: 60 }, p.x + 1, p.y + 2, p.z)
+  }
+
   // Said once a mission.
   _tell(what, key) {
     if (this._said[what]) return

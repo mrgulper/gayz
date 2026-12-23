@@ -501,7 +501,7 @@ export function shoot(surv) {
     // Flamethrower sets them on fire; Void Ripper slows them.
     if (w.burn) z.burn = w.burn
     if (w.slow) z.slow = w.slow
-    surv.damageNumbers?.atZombie(z, amount, surv.weaponId, ZOMBIE_HEIGHT)
+    surv.damageNumbers?.atZombie(z, amount * (z.gfTough || 1), surv.weaponId, ZOMBIE_HEIGHT)
     // On a server and not the host: the host's zombie takes the hit
     // (and tells me if I killed it); here it just flashes.
     if (surv.net && !surv.net.isHost) {
