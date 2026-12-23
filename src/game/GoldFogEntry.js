@@ -149,4 +149,18 @@ export function closeStoryPanel() {
 // The homepage's Story button (SettingsUI binds the homepage buttons).
 export function bindStoryButton(game) {
   document.getElementById('story-btn')?.addEventListener('click', () => openStoryPanel(game))
+  openChapterLink(game)
+}
+
+// A link straight to Chapter 2 (?chapter=2), 2026-12-22: counts Chapter 1 as
+// done on this device and opens the Story pop-up there. Never lowers progress.
+function openChapterLink(game) {
+  try {
+    const url = new URL(location.href)
+    if (url.searchParams.get('chapter') !== '2') return
+    url.searchParams.delete('chapter')
+    history.replaceState(history.state, '', url.pathname + url.search + url.hash)
+  } catch { return }
+  saveStoryDone(CHAPTER_LEN)
+  openStoryPanel(game)
 }

@@ -1378,6 +1378,9 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     // The ghost train: alongside, no hum, the zombies gone.
     await until(() => F.cur?.do === 'ghost')
     out.ghostComes = !!L2.ghost && L2.hush && !F._ride
+    // (From the start: a slow machine's first frames could already have moved it on,
+    // and the second push below then skipped the next ride.)
+    L2._t = 0
     L2._ghostStep(5)
     out.alongside = Math.abs(L2.ghostX - 2) < 0.01
     L2._ghostStep(5.1)

@@ -319,3 +319,25 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
   })
   expect(bad(r)).toEqual([])
 })
+
+test('The ?chapter=2 link opens the Story pop-up on Chapter 2, and never lowers progress', async ({ page }) => {
+  const look = () => page.evaluate(() => ({
+    open: !!document.getElementById('story-modal')?.classList.contains('open'),
+    chapter: document.querySelector('.story-chapter-btn.on')?.dataset.chapter,
+    ready: [...document.querySelectorAll('#story-list button[data-mission]:not(:disabled)')].map((b) => Number(b.dataset.mission)),
+    done: JSON.parse(localStorage.getItem('gayz-goldfog') || '{}').done,
+    url: location.search,
+  }))
+  await page.addInitScript(() => { window.__trainingInviteForTests = true })
+  await gotoAndWaitForGame(page, '/?chapter=2')
+  // Long enough for the first-visit "New here?" pop-up to have had its turn.
+  await page.waitForTimeout(4000)
+  expect(await look()).toEqual({ open: true, chapter: '1', ready: [10], done: 10, url: '' })
+  expect(await page.evaluate(() => {
+    const r = document.querySelector('#story-list button[data-mission="10"]').getBoundingClientRect()
+    return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest('#story-modal')
+  })).toBe(true)
+  await page.evaluate(() => localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 13 })))
+  await gotoAndWaitForGame(page, '/?chapter=2')
+  expect(await look()).toMatchObject({ open: true, ready: [10, 11, 12, 13], done: 13 })
+})
