@@ -306,7 +306,7 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     out.island = /Deliver all gems to the Island/.test(said) && /hoped that place was gone/.test(said)
     await until(() => s.dead && s._won, 15000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 20
-    out.endCard = /End of the Line/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10 && F.againKey(true) === 'gfAgainBtn'
+    out.endCard = /End of the Line/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 20 && F.againKey(true) === 'gfChapter3Btn'
     s.stop()
     out.cleaned = !s.goldFog && !['gfhook', 'gfdodge'].some((id) => document.getElementById(`pill-${id}`)?.classList.contains('on'))
     // ---- Two players: both are pulled forward, both brakes ----

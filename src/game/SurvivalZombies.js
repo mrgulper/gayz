@@ -566,7 +566,8 @@ export function drawZombies(surv) {
   surv._sizeZombieTags()
   const batch = surv._zBatch
   if (!batch) return
-  const list = surv.zombies.filter((z) => z.parts)
+  // (gfHidden: the story's gem zombie, only its glow shows, GemHunterFight.js.)
+  const list = surv.zombies.filter((z) => z.parts && !z.gfHidden)
   for (const z of list) z.group.updateMatrixWorld(true)
   batch.meshes.forEach((mesh, p) => {
     list.forEach((z, i) => {

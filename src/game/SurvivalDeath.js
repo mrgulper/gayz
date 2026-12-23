@@ -28,6 +28,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   if (surv.downed?.hit()) return
   // The Training Ground is totally safe (TrainingGround.js).
   if (surv.training) return
+  // Inside the story's Fog Shield (GemPowers.js).
+  if (surv.goldFog?.shields(surv.bodyPos())) return
   // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
   if (surv.couch?.p1Down) return
   // The owner dropping in (OwnerDropIn.js) can't be hurt.
