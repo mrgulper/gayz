@@ -113,6 +113,42 @@ export function buildWorks(fog) {
   put(6, 2, W - 13, 'crate')
 }
 
+// The first fog machine: a round copper boiler, a horn, four empty places
+// for gems (blue, green, red, white). part: an IslandPart. Mission 10 has
+// it too, out in the clearing.
+export const FIRST_GEMS = [{ id: 'blue', dark: 0x2a5a8a }, { id: 'green', dark: 0x2a7a4a }, { id: 'red', dark: 0x8a2a22 }, { id: 'white', dark: 0x8a8a8a }]
+
+export function buildFirstMachine(part, at) {
+  const B = part.F.B
+  const g = new THREE.Group()
+  const m = (color, fog = true) => new THREE.MeshBasicMaterial({ color, fog })
+  const tube = (r0, r1, h, color, x, y, z) => {
+    const o = new THREE.Mesh(new THREE.CylinderGeometry(r0 * B, r1 * B, h * B, 18), m(color))
+    o.position.set(x * B, y * B, z * B)
+    g.add(o)
+    return o
+  }
+  part._box(g, 4.4, 0.3, 2.6, m(0x5a3a1c), 0, 0.15, 0)
+  tube(1.1, 1.2, 2.2, 0xb0703a, 0, 1.4, -0.1)
+  tube(0.5, 1.1, 0.6, 0x8a5228, 0, 2.8, -0.1)
+  tube(0.8, 0.3, 0.9, 0xd9a92e, 0, 3.5, -0.1)
+  for (const y of [0.7, 2.1]) tube(1.22, 1.24, 0.14, 0xffd84a, 0, y, -0.1)
+  tube(0.45, 0.45, 1.6, 0x8a5228, 1.7, 1.1, 0)
+  part._box(g, 0.9, 0.9, 0.9, m(0x4a3020), -1.7, 0.75, 0)
+  const fire = part._box(g, 0.55, 0.5, 0.1, m(0x3a1a0c, false), -1.7, 0.75, 0.47)
+  // Blue, green, red, white: a dark place for each.
+  const places = FIRST_GEMS.map(({ dark: color }, i) => {
+    const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 * B), m(color, false))
+    const a = (i - 1.5) * 0.5
+    o.position.set(Math.sin(a) * 1.2 * B, 1.45 * B, (Math.cos(a) * 1.2 - 0.1) * B)
+    g.add(o)
+    return o
+  })
+  g.position.set(at[0] * B, (Y + 1) * B, at[1] * B)
+  part._add(g, 'gf-first-machine')
+  return { g, fire, places }
+}
+
 export class FirstMachine extends IslandPart {
   constructor(fog) {
     super(fog)
@@ -131,7 +167,9 @@ export class FirstMachine extends IslandPart {
     this.vic = this._victor([6, W - 5.8])
     this._moveNana(NANA_AT, Math.PI)
     this._door(true)
-    this._buildMachine()
+    const { fire, places } = buildFirstMachine(this, MACHINE)
+    this.fire = fire
+    this.places = places
     this._buildLocks()
   }
 
@@ -158,38 +196,6 @@ export class FirstMachine extends IslandPart {
     const g = this._add(new THREE.Group(), 'gf-locks')
     this.locks = Array.from({ length: LOCKS }, (_, i) => this._box(g, 0.24, 0.28, 0.12, m.clone(), -0.7 + i * 0.35, Y + 1.7 + (i % 2) * 0.5, DOOR_Z + 1.07))
     m.dispose()
-  }
-
-  // The first fog machine: a round copper boiler, a horn, four empty
-  // places for gems.
-  _buildMachine() {
-    const B = this.F.B
-    const g = new THREE.Group()
-    const m = (color, fog = true) => new THREE.MeshBasicMaterial({ color, fog })
-    const tube = (r0, r1, h, color, x, y, z) => {
-      const o = new THREE.Mesh(new THREE.CylinderGeometry(r0 * B, r1 * B, h * B, 18), m(color))
-      o.position.set(x * B, y * B, z * B)
-      g.add(o)
-      return o
-    }
-    this._box(g, 4.4, 0.3, 2.6, m(0x5a3a1c), 0, 0.15, 0)
-    tube(1.1, 1.2, 2.2, 0xb0703a, 0, 1.4, -0.1)
-    tube(0.5, 1.1, 0.6, 0x8a5228, 0, 2.8, -0.1)
-    tube(0.8, 0.3, 0.9, 0xd9a92e, 0, 3.5, -0.1)
-    for (const y of [0.7, 2.1]) tube(1.22, 1.24, 0.14, 0xffd84a, 0, y, -0.1)
-    tube(0.45, 0.45, 1.6, 0x8a5228, 1.7, 1.1, 0)
-    this._box(g, 0.9, 0.9, 0.9, m(0x4a3020), -1.7, 0.75, 0)
-    this.fire = this._box(g, 0.55, 0.5, 0.1, m(0x3a1a0c, false), -1.7, 0.75, 0.47)
-    // Blue, green, red, white: a dark place for each.
-    this.places = [0x2a5a8a, 0x2a7a4a, 0x8a2a22, 0x8a8a8a].map((color, i) => {
-      const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.2 * B), m(color, false))
-      const a = (i - 1.5) * 0.5
-      o.position.set(Math.sin(a) * 1.2 * B, 1.45 * B, (Math.cos(a) * 1.2 - 0.1) * B)
-      g.add(o)
-      return o
-    })
-    g.position.set(MACHINE[0] * B, (Y + 1) * B, MACHINE[1] * B)
-    this.machine = this._add(g, 'gf-first-machine')
   }
 
   // Everyone in by the machine, to look at it.

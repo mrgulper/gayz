@@ -68,6 +68,7 @@ export function freezeKey() {
 export class GemPowers {
   constructor(fog) {
     this.F = fog
+    this.rate = 1 // they recharge this many times faster
     this.shield = false // you have the blue gem
     this.charge = 1
     this.left = 0 // the bubble's seconds
@@ -148,6 +149,29 @@ export class GemPowers {
     this.iceCharge = 1
   }
 
+  // A gem goes back in the machine (LastFog.js): its power's gone.
+  take(id) {
+    if (id === 'blue') {
+      this.shield = false
+      this.left = 0
+      this.bubble.visible = false
+      hidePill('gfgem')
+    } else if (id === 'green') {
+      this.jump = false
+      this.ring.visible = false
+      hidePill('gfjump')
+    } else if (id === 'red') {
+      this.red = false
+      this.ball.visible = this.wave.visible = false
+      hidePill('gfblast')
+    } else {
+      this.white = false
+      this.frost.visible = false
+      this.shells.count = 0
+      hidePill('gffreeze')
+    }
+  }
+
   // Freeze, from someone at p. -> true if it went off.
   freeze(p) {
     if (!this.white || this.iceCharge < 1 || this.F.over) return false
@@ -194,12 +218,12 @@ export class GemPowers {
       this.shells.instanceMatrix.needsUpdate = true
     }
     if (this.iceCharge < 1) {
-      this.iceCharge = Math.min(1, this.iceCharge + dt / FREEZE_RECHARGE_S)
+      this.iceCharge = Math.min(1, this.iceCharge + (dt * this.rate) / FREEZE_RECHARGE_S)
       if (this.iceCharge >= 1) play('chime')
     }
     // (A phone has the ice button, with a ring that fills.)
     if (this.F.over || document.body.classList.contains('touch-play-on')) hidePill('gffreeze')
-    else showPill('gffreeze', this.iceCharge < 1 ? t('gfFreezeCharge', { n: Math.ceil((1 - this.iceCharge) * FREEZE_RECHARGE_S) }) : t('gfFreezeReady', { key: freezeKey() }))
+    else showPill('gffreeze', this.iceCharge < 1 ? t('gfFreezeCharge', { n: Math.ceil(((1 - this.iceCharge) * FREEZE_RECHARGE_S) / this.rate) }) : t('gfFreezeReady', { key: freezeKey() }))
   }
 
   // The Gem Blast, from someone at p. -> true if it went off.
@@ -229,6 +253,7 @@ export class GemPowers {
     try { audioEngine.playExplosion?.() } catch { /* no audio */ }
     play('diamondZombie')
     if (rain) play('firework')
+    this.F.line?.blasted?.(p)
     return true
   }
 
@@ -245,12 +270,12 @@ export class GemPowers {
       this.wave.material.opacity = 0.9 * (1 - k)
     }
     if (this.blastCharge < 1) {
-      this.blastCharge = Math.min(1, this.blastCharge + dt / BLAST_RECHARGE_S)
+      this.blastCharge = Math.min(1, this.blastCharge + (dt * this.rate) / BLAST_RECHARGE_S)
       if (this.blastCharge >= 1) play('chime')
     }
     // (A phone has the red button, with a ring that fills.)
     if (this.F.over || document.body.classList.contains('touch-play-on')) hidePill('gfblast')
-    else showPill('gfblast', this.blastCharge < 1 ? t('gfBlastCharge', { n: Math.ceil((1 - this.blastCharge) * BLAST_RECHARGE_S) }) : t('gfBlastReady', { key: blastKey() }))
+    else showPill('gfblast', this.blastCharge < 1 ? t('gfBlastCharge', { n: Math.ceil(((1 - this.blastCharge) * BLAST_RECHARGE_S) / this.rate) }) : t('gfBlastReady', { key: blastKey() }))
   }
 
   // Jump pressed in the air (BuildTryMode, CouchCoop) by someone at p.
@@ -275,11 +300,11 @@ export class GemPowers {
       this.ring.material.opacity = 0.8 * (this._ringT / RING_S)
     }
     if (this.jumpCharge < 1) {
-      this.jumpCharge = Math.min(1, this.jumpCharge + dt / JUMP_RECHARGE_S)
+      this.jumpCharge = Math.min(1, this.jumpCharge + (dt * this.rate) / JUMP_RECHARGE_S)
       if (this.jumpCharge >= 1) play('chime')
     }
     if (this.F.over) hidePill('gfjump')
-    else showPill('gfjump', this.jumpCharge < 1 ? t('gfJumpCharge', { n: Math.ceil((1 - this.jumpCharge) * JUMP_RECHARGE_S) }) : t('gfJumpReady'))
+    else showPill('gfjump', this.jumpCharge < 1 ? t('gfJumpCharge', { n: Math.ceil(((1 - this.jumpCharge) * JUMP_RECHARGE_S) / this.rate) }) : t('gfJumpReady'))
   }
 
   get on() {
@@ -354,11 +379,11 @@ export class GemPowers {
       this._push(dt)
       if (!this.on) play('pop')
     } else if (this.charge < 1) {
-      this.charge = Math.min(1, this.charge + dt / RECHARGE_S)
+      this.charge = Math.min(1, this.charge + (dt * this.rate) / RECHARGE_S)
       if (this.charge >= 1) play('chime')
     }
     if (this.F.over) hidePill('gfgem')
-    else showPill('gfgem', this.on ? t('gfShieldOn', { n: Math.ceil(this.left) }) : this.charge < 1 ? t('gfShieldCharge', { n: Math.ceil((1 - this.charge) * RECHARGE_S) }) : t('gfShieldReady', { key: useKey() }))
+    else showPill('gfgem', this.on ? t('gfShieldOn', { n: Math.ceil(this.left) }) : this.charge < 1 ? t('gfShieldCharge', { n: Math.ceil(((1 - this.charge) * RECHARGE_S) / this.rate) }) : t('gfShieldReady', { key: useKey() }))
   }
 
   dispose() {

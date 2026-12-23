@@ -882,6 +882,8 @@ export class BuildTryMode {
     speed *= this.bm.sky?.disasters?.slow ?? 1
     // Standing in a bloater's slime puddle (ZombieTricks.js).
     speed *= this.bm.survival?.tricks?.slow ?? 1
+    // On the last story boss's gold floor (GoldmouthFight.js).
+    speed *= this.bm.survival?.goldFog?.slowAt(p) ?? 1
     // On a skateboard, or on ice: faster and slippery (Skateboards.js);
     // on a bike or hoverboard (Rides.js).
     const glide = this.bm.survival?.active && !inLiquid ? (this.bm.survival.sled?.mods(this.onGround, p) || this.bm.survival.rides?.mods(this.onGround) || this.bm.survival.skate?.mods(this.onGround, p)) : null

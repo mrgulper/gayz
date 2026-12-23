@@ -520,6 +520,7 @@ export class CouchCoop {
     // (A Buddy has no toys, but the story's ice cave is slippery for both.)
     const glide = inLiquid ? null : toys ? toys.glide(p.onGround) : this.s.goldFog && p.onGround ? this.s.skate?.iceAt(p) : null
     if (glide) speed *= glide.speed
+    speed *= this.s.goldFog?.slowAt(p) ?? 1
     const want = len ? (speed * Math.min(1, move.m)) / len : 0
     const grip = (p.onGround ? GRIP : AIR_GRIP) * (glide?.grip ?? 1)
     const kite = toys && !inLiquid ? toys.kite.pull() : null

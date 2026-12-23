@@ -548,7 +548,7 @@ export class BuildSurvival {
     if (this.trainingRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'training', noZombies: true, difficulty: 'normal' }
     // The Gold Fog story (GoldFog.js): a homepage game alone, started from
     // the Story button (GoldFogEntry.js) - its own town, its own zombies.
-    this.goldFogRun = fromMenu && !net && !this.trainingRun && bm.game?._goldFogNext ? { mission: bm.game._goldFogNext.mission | 0 } : null
+    this.goldFogRun = fromMenu && !net && !this.trainingRun && bm.game?._goldFogNext ? { mission: bm.game._goldFogNext.mission | 0, part: bm.game._goldFogNext.part | 0 } : null
     if (bm.game) bm.game._goldFogNext = null
     if (this.goldFogRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'goldFog', noZombies: true, difficulty: 'normal' }
     if (theater) this.cfg = { ...PLAY_DEFAULTS, mode: 'classic', noZombies: true, difficulty: 'normal' }
@@ -720,7 +720,7 @@ export class BuildSurvival {
     this.training = this.trainingRun ? new TrainingGround(this) : null
     // The Gold Fog story (GoldFog.js): its town in the sky.
     this.goldFog?.dispose()
-    this.goldFog = this.goldFogRun ? new GoldFog(this, this.goldFogRun.mission) : null
+    this.goldFog = this.goldFogRun ? new GoldFog(this, this.goldFogRun.mission, this.goldFogRun.part) : null
     if (this.td) this.coins = Math.max(this.coins, TD_START_COINS)
     if (!this._drops) this._drops = new PlayDrops(this)
     this._drops.clear()
