@@ -144,6 +144,74 @@ export function buildConductor(B) {
   return { c, arm }
 }
 
+// The golden ghost train: three wagons, then the engine at the front (+x),
+// the Conductor at the middle wagon's open side. The Trap's too (LastTrain.js).
+export function ghostTrain(B) {
+  const g = new THREE.Group()
+  const gold = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x4a3405 })
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2210 })
+  const pale = new THREE.MeshBasicMaterial({ color: 0xa8ffd8 })
+  const box = (w, h, d, m, x, y, z, parent = g) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
+    o.position.set(x * B, y * B, z * B)
+    parent.add(o)
+    return o
+  }
+  // Three wagons, then the engine at the front (+x).
+  for (const x of [-22, -11, 0]) {
+    box(10, 0.5, 3.6, dark, x, 0.25, 0)
+    box(10, 1.1, 3.6, gold, x, 1, 0)
+    box(10, 0.4, 3.8, gold, x, 3.6, 0)
+    for (const px of [-4.8, -1.6, 1.6, 4.8]) box(0.4, 1.9, 3.6, gold, x + px, 2.5, 0)
+    box(9.4, 1.7, 0.1, pale, x, 2.5, 1.4)
+    for (const wx of [-3, 3]) for (const z of [-1.7, 1.7]) box(1.1, 1.1, 0.3, dark, x + wx, -0.4, z)
+  }
+  box(8, 0.5, 3.4, dark, 9.5, 0.25, 0)
+  box(2.6, 3.2, 3.6, gold, 7.2, 2.1, 0)
+  box(5, 2, 2.4, gold, 11, 1.5, 0)
+  box(0.8, 1.5, 0.8, dark, 12.3, 3.2, 0)
+  box(0.2, 1, 1, pale, 13.6, 1.5, 0)
+  box(1.4, 1, 0.1, pale, 7.2, 2.8, -1.82)
+  const { c, arm } = buildConductor(B)
+  c.position.set(0, 0.5 * B, -1.2 * B)
+  c.scale.setScalar(0.95)
+  g.add(c)
+  return { g, c, arm }
+}
+
+// Its rails.
+export function ghostTrack(B) {
+  const track = new THREE.Group()
+  const dark = new THREE.MeshLambertMaterial({ color: 0x2b2210 })
+  for (const z of [-1.2, 1.2]) {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(100 * B, 0.15 * B, 0.15 * B), dark)
+    o.position.set(0, -B, z * B)
+    track.add(o)
+  }
+  return track
+}
+
+// The Big Lamp on its stand; `lens`: its glass, bright when it's ready.
+export function lampMesh(B) {
+  const g = new THREE.Group()
+  const metal = new THREE.MeshLambertMaterial({ color: 0x6b7078 })
+  const brass = new THREE.MeshLambertMaterial({ color: 0xc9a64a })
+  const box = (w, h, d, m, x, y, z) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
+    o.position.set(x * B, y * B, z * B)
+    g.add(o)
+    return o
+  }
+  box(0.7, 0.15, 0.7, metal, 0, 0.08, 0)
+  box(0.2, 1.3, 0.2, metal, 0, 0.75, 0)
+  box(0.9, 0.9, 0.6, brass, 0, 1.75, 0)
+  box(1.05, 0.12, 0.75, metal, 0, 2.25, 0)
+  // The glass, both sides: bright when it's ready, dull while it charges.
+  const lens = new THREE.MeshBasicMaterial({ color: 0xfff3c0, fog: false })
+  for (const z of [-0.32, 0.32]) box(0.66, 0.66, 0.06, lens, 0, 1.75, z)
+  return { g, lens }
+}
+
 export class GoldLine {
   constructor(fog) {
     this.F = fog
@@ -193,22 +261,8 @@ export class GoldLine {
 
   _buildLamp() {
     const B = this.F.B
-    const g = new THREE.Group()
-    const metal = new THREE.MeshLambertMaterial({ color: 0x6b7078 })
-    const brass = new THREE.MeshLambertMaterial({ color: 0xc9a64a })
-    const box = (w, h, d, m, x, y, z) => {
-      const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
-      o.position.set(x * B, y * B, z * B)
-      g.add(o)
-      return o
-    }
-    box(0.7, 0.15, 0.7, metal, 0, 0.08, 0)
-    box(0.2, 1.3, 0.2, metal, 0, 0.75, 0)
-    box(0.9, 0.9, 0.6, brass, 0, 1.75, 0)
-    box(1.05, 0.12, 0.75, metal, 0, 2.25, 0)
-    // The glass, both sides: bright when it's ready, dull while it charges.
-    this.lens = new THREE.MeshBasicMaterial({ color: 0xfff3c0, fog: false })
-    for (const z of [-0.32, 0.32]) box(0.66, 0.66, 0.06, this.lens, 0, 1.75, z)
+    const { g, lens } = lampMesh(B)
+    this.lens = lens
     // The ring you stand in.
     this.ring = new THREE.Mesh(new THREE.RingGeometry((LAMP_R - 0.2) * B, LAMP_R * B, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.6, depthWrite: false }))
     this.ring.rotation.x = -Math.PI / 2
@@ -310,40 +364,10 @@ export class GoldLine {
 
   _buildGhost() {
     const B = this.F.B
-    const g = new THREE.Group()
-    const gold = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x4a3405 })
-    const dark = new THREE.MeshLambertMaterial({ color: 0x2b2210 })
-    const pale = new THREE.MeshBasicMaterial({ color: 0xa8ffd8 })
-    const box = (w, h, d, m, x, y, z, parent = g) => {
-      const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
-      o.position.set(x * B, y * B, z * B)
-      parent.add(o)
-      return o
-    }
-    // Three wagons, then the engine at the front (+x).
-    for (const x of [-22, -11, 0]) {
-      box(10, 0.5, 3.6, dark, x, 0.25, 0)
-      box(10, 1.1, 3.6, gold, x, 1, 0)
-      box(10, 0.4, 3.8, gold, x, 3.6, 0)
-      for (const px of [-4.8, -1.6, 1.6, 4.8]) box(0.4, 1.9, 3.6, gold, x + px, 2.5, 0)
-      box(9.4, 1.7, 0.1, pale, x, 2.5, 1.4)
-      for (const wx of [-3, 3]) for (const z of [-1.7, 1.7]) box(1.1, 1.1, 0.3, dark, x + wx, -0.4, z)
-    }
-    box(8, 0.5, 3.4, dark, 9.5, 0.25, 0)
-    box(2.6, 3.2, 3.6, gold, 7.2, 2.1, 0)
-    box(5, 2, 2.4, gold, 11, 1.5, 0)
-    box(0.8, 1.5, 0.8, dark, 12.3, 3.2, 0)
-    box(0.2, 1, 1, pale, 13.6, 1.5, 0)
-    box(1.4, 1, 0.1, pale, 7.2, 2.8, -1.82)
+    const { g, c, arm } = ghostTrain(B)
     // The rails it runs on stay put while it comes and goes.
-    const track = new THREE.Group()
-    for (const z of [-1.2, 1.2]) box(100, 0.15, 0.15, dark, 0, -1, z, track)
+    const track = ghostTrack(B)
     track.position.set(0, STORY_Y * B, GHOST_Z * B)
-    // At the middle wagon's open side.
-    const { c, arm } = buildConductor(B)
-    c.position.set(0, 0.5 * B, -1.2 * B)
-    c.scale.setScalar(0.95)
-    g.add(c)
     g.name = 'gf-ghost-train'
     this.F._group.add(g, track)
     this.ghost = { g, track, c, arm }
