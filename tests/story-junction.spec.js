@@ -287,9 +287,9 @@ test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
       await wait(50)
     }
     out.staying = /You're my brother\. You're staying\./.test(said)
-    await until(() => s.dead && s._won, 15000)
+    await until(() => F.mission === 18, 15000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 18
-    out.endCard = /Mission 8 complete/.test(document.getElementById('build-play-over-title').textContent) && F.againMission() === 10
+    out.next = F.zone === 'chase' && F.line !== L && F.line.trap
     s.stop()
     out.cleaned = !s.goldFog && !bm.sky.goldFogColor && !document.getElementById('pill-gfdoor')?.classList.contains('on')
     // ---- Two players: a door each ----

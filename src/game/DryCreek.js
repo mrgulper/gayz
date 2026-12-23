@@ -240,6 +240,69 @@ function shopDoors(fog, shut) {
 const DAY_COLOR = new THREE.Color(0xe0a866)
 const STORM_COLOR = new THREE.Color(0xb9782c)
 
+// The Coin Cannon: it turns as one (`turn`), the barrel kicks back; the
+// hopper's gold when it's loaded. The Trap's too (LastTrain.js).
+export function cannonMesh(box) {
+  const g = new THREE.Group()
+  const brass = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x3a2a05 })
+  const dark = new THREE.MeshLambertMaterial({ color: 0x3a2f28 })
+  const red = new THREE.MeshLambertMaterial({ color: 0xb8322a })
+  // It turns as one (`turn`); the barrel kicks back (`barrel`). Points -z.
+  const turn = new THREE.Group()
+  const barrel = new THREE.Group()
+  box(turn, 0.9, 0.5, 1.1, red, 0, 0.45, 0.1)
+  for (const x of [-0.55, 0.55]) {
+    box(turn, 0.16, 0.8, 0.8, dark, x, 0.4, 0.1)
+    box(turn, 0.18, 0.3, 0.3, brass, x, 0.4, 0.1)
+  }
+  box(barrel, 0.6, 0.6, 1.7, brass, 0, 1, -0.4)
+  box(barrel, 0.78, 0.78, 0.25, brass, 0, 1, -1.25)
+  box(barrel, 0.5, 0.5, 0.06, dark, 0, 1, -1.39)
+  // The coin hopper on top: gold when it's loaded, dull when it's not.
+  const hopper = new THREE.MeshBasicMaterial({ color: 0xffd84a })
+  box(barrel, 0.5, 0.3, 0.5, dark, 0, 1.45, 0.1)
+  box(barrel, 0.38, 0.1, 0.38, hopper, 0, 1.64, 0.1)
+  turn.add(barrel)
+  g.add(turn)
+  return { g, turn, barrel, hopper }
+}
+
+// One huge blast of coins from [x, z, dy] the way `yaw` looks: every zombie
+// in the way goes. -> how many it hit.
+export function cannonBlast(F, [x, z, dy], yaw) {
+  const s = F.s
+  const B = F.B
+  const dx = -Math.sin(yaw)
+  const dz = -Math.cos(yaw)
+  const hit = s.zombies.filter((zb) => {
+    if (!(zb.health > 0)) return false
+    const along = (zb.x - x) * dx + (zb.z - z) * dz
+    const off = Math.abs((zb.x - x) * dz - (zb.z - z) * dx)
+    return along > 0 && along < BLAST_LEN && off < BLAST_W
+  })
+  for (const zb of hit) {
+    zb.gfCoins = (zb.gfCoins || 0) + CANNON_COINS
+    s.damageZombie(zb, zb.health + 1, { x: dx, z: dz })
+  }
+  if (hit.length >= GROUP) {
+    const m = hit[Math.floor(hit.length / 2)]
+    s.zloot?.spawn({ kind: 'gem', n: 1 }, m.x, m.y + 2, m.z)
+  }
+  // Coins flying out, smoke, a big kick.
+  const my = (Y + dy + 1) * B
+  for (let i = 0; i < 34; i++) {
+    const sp = 14 + Math.random() * 22
+    const side = (Math.random() - 0.5) * 6
+    s._fx?.spark((x + dx * 1.5) * B, my, (z + dz * 1.5) * B, { life: 0.7 + Math.random() * 0.5, from: 0.16, to: 0.08, gravity: 5, color: i % 4 ? 0xffd84a : 0xfff3c0, vel: new THREE.Vector3((dx * sp + dz * side) * B, (1 + Math.random() * 3) * B, (dz * sp - dx * side) * B) })
+  }
+  for (let i = 0; i < 4; i++) s._fx?.smoke((x + dx * (1.6 + i * 0.5)) * B, my, (z + dz * (1.6 + i * 0.5)) * B)
+  s._shake?.(10)
+  play('thud')
+  play('crumble')
+  play('chime')
+  return hit.length
+}
+
 export class DryCreek {
   constructor(fog) {
     this.F = fog
@@ -300,27 +363,8 @@ export class DryCreek {
   // ---- The Coin Cannon ----
 
   _buildCannon() {
-    const g = new THREE.Group()
-    const brass = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x3a2a05 })
-    const dark = new THREE.MeshLambertMaterial({ color: 0x3a2f28 })
-    const red = new THREE.MeshLambertMaterial({ color: 0xb8322a })
-    // It turns as one (`turn`); the barrel kicks back (`barrel`). Points -z.
-    const turn = new THREE.Group()
-    const barrel = new THREE.Group()
-    this._box(turn, 0.9, 0.5, 1.1, red, 0, 0.45, 0.1)
-    for (const x of [-0.55, 0.55]) {
-      this._box(turn, 0.16, 0.8, 0.8, dark, x, 0.4, 0.1)
-      this._box(turn, 0.18, 0.3, 0.3, brass, x, 0.4, 0.1)
-    }
-    this._box(barrel, 0.6, 0.6, 1.7, brass, 0, 1, -0.4)
-    this._box(barrel, 0.78, 0.78, 0.25, brass, 0, 1, -1.25)
-    this._box(barrel, 0.5, 0.5, 0.06, dark, 0, 1, -1.39)
-    // The coin hopper on top: gold when it's loaded, dull when it's not.
-    this.hopper = new THREE.MeshBasicMaterial({ color: 0xffd84a })
-    this._box(barrel, 0.5, 0.3, 0.5, dark, 0, 1.45, 0.1)
-    this._box(barrel, 0.38, 0.1, 0.38, this.hopper, 0, 1.64, 0.1)
-    turn.add(barrel)
-    g.add(turn)
+    const { g, turn, barrel, hopper } = cannonMesh((...a) => this._box(...a))
+    this.hopper = hopper
     this.ring = this._ring(CANNON_R, 0xffd84a)
     this.ring.visible = false
     g.add(this.ring)
@@ -371,43 +415,13 @@ export class DryCreek {
   // -> how many it hit.
   fire(yaw) {
     const F = this.F
-    const s = F.s
-    const B = F.B
-    const [x, z, dy] = this.cannonAt
-    const dx = -Math.sin(yaw)
-    const dz = -Math.cos(yaw)
     this.load = 0
     this.aim = yaw
     this._kick = 1
     this._clear = 1
-    const hit = s.zombies.filter((zb) => {
-      if (!(zb.health > 0)) return false
-      const along = (zb.x - x) * dx + (zb.z - z) * dz
-      const off = Math.abs((zb.x - x) * dz - (zb.z - z) * dx)
-      return along > 0 && along < BLAST_LEN && off < BLAST_W
-    })
-    for (const zb of hit) {
-      zb.gfCoins = (zb.gfCoins || 0) + CANNON_COINS
-      s.damageZombie(zb, zb.health + 1, { x: dx, z: dz })
-    }
-    if (hit.length >= GROUP) {
-      const m = hit[Math.floor(hit.length / 2)]
-      s.zloot?.spawn({ kind: 'gem', n: 1 }, m.x, m.y + 2, m.z)
-    }
-    // Coins flying out, smoke, a big kick.
-    const my = (Y + dy + 1) * B
-    for (let i = 0; i < 34; i++) {
-      const sp = 14 + Math.random() * 22
-      const side = (Math.random() - 0.5) * 6
-      s._fx?.spark((x + dx * 1.5) * B, my, (z + dz * 1.5) * B, { life: 0.7 + Math.random() * 0.5, from: 0.16, to: 0.08, gravity: 5, color: i % 4 ? 0xffd84a : 0xfff3c0, vel: new THREE.Vector3((dx * sp + dz * side) * B, (1 + Math.random() * 3) * B, (dz * sp - dx * side) * B) })
-    }
-    for (let i = 0; i < 4; i++) s._fx?.smoke((x + dx * (1.6 + i * 0.5)) * B, my, (z + dz * (1.6 + i * 0.5)) * B)
-    s._shake?.(10)
-    play('thud')
-    play('crumble')
-    play('chime')
+    const n = cannonBlast(F, this.cannonAt, yaw)
     if (F.cur?.do === 'blast') this._blasted()
-    return hit.length
+    return n
   }
 
   // Someone's feeding it coins (two of you).

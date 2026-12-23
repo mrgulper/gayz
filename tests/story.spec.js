@@ -1301,7 +1301,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     document.getElementById('story-btn').click()
     out.opensOn2 = tab(1).getAttribute('aria-selected') === 'true' && tab(1).textContent === 'Chapter 2'
     out.names = /Mission 1: All Aboard/.test(document.getElementById('story-list').textContent)
-    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && /soon/i.test(buttons()[8].textContent)
+    out.oneOpen = !buttons()[0].disabled && buttons()[1].disabled && buttons()[9].disabled && !/soon/i.test(buttons()[9].textContent)
     buttons()[0].click()
     // ---- Mission 1 ----
     await until(() => g.buildMode?.survival?.goldFog?.mission === 10)

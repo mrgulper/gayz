@@ -229,6 +229,21 @@ function setDoors(fog, shut) {
   bm._suppressUndoRecording = false
 }
 
+// The Loot Magnet: a big red horseshoe, its two ends up. The Trap's too
+// (LastTrain.js).
+export function magnetMesh(box) {
+  const red = new THREE.MeshLambertMaterial({ color: 0xd8342c, emissive: 0x2a0503 })
+  const steel = new THREE.MeshLambertMaterial({ color: 0xdfe6ee })
+  const m = new THREE.Group()
+  box(m, 0.3, 0.6, 0.3, new THREE.MeshLambertMaterial({ color: 0x26262c }), 0, 0.3, 0)
+  box(m, 2, 0.6, 0.6, red, 0, 0.9, 0)
+  for (const x of [-0.7, 0.7]) {
+    box(m, 0.6, 1, 0.6, red, x, 1.6, 0)
+    box(m, 0.62, 0.4, 0.62, steel, x, 2.25, 0)
+  }
+  return m
+}
+
 export class GrandJunction {
   constructor(fog) {
     this.F = fog
@@ -299,16 +314,7 @@ export class GrandJunction {
   _buildTrain() {
     const B = this.F.B
     const { g } = tessTrain((...a) => this._box(...a), true)
-    const red = new THREE.MeshLambertMaterial({ color: 0xd8342c, emissive: 0x2a0503 })
-    const steel = new THREE.MeshLambertMaterial({ color: 0xdfe6ee })
-    // A big red horseshoe, its two ends up, turning slowly.
-    const m = new THREE.Group()
-    this._box(m, 0.3, 0.6, 0.3, new THREE.MeshLambertMaterial({ color: 0x26262c }), 0, 0.3, 0)
-    this._box(m, 2, 0.6, 0.6, red, 0, 0.9, 0)
-    for (const x of [-0.7, 0.7]) {
-      this._box(m, 0.6, 1, 0.6, red, x, 1.6, 0)
-      this._box(m, 0.62, 0.4, 0.62, steel, x, 2.25, 0)
-    }
+    const m = magnetMesh((...a) => this._box(...a))
     m.position.set(-6.5 * B, 4.65 * B, 0)
     m.visible = this.voice
     g.add(m)
