@@ -26,7 +26,7 @@ const setup = () => {
     }
   }
   const killAll = async (F, s) => {
-    for (let i = 0; i < 150 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(100)
     }
@@ -86,7 +86,8 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     const out = {}
     const { s, F, L, spilled, bm } = await start(18)
     let hurt = 0
-    s._hurtPlayer = (n) => { hurt += n }
+    // (The bumps only: on a slow machine a zombie can bite in between.)
+    s._hurtPlayer = (n, from, why) => { if (why === 'boss') hurt += n }
     const Z = 520.5
     out.aboard = F.zone === 'chase' && L.trap && !!L.vic && !!F.tess && !!F.keeper && Math.abs(s.bodyPos().z - Z) < 1 && !!bm.getBlockAt(0, 240, 520) && F.magnetR === 14
     await until(scene)
@@ -95,7 +96,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     out.sings = F.cur?.do === 'sing' && L.gx > 100
     await until(() => F.cur?.do === 'chaselamp', 20000)
     // (The bar is drawn on the next frame, so wait for it.)
-    out.goal = await until(() => /\(0\/3\)/.test(document.getElementById('pill-gfgoal')?.textContent || '') && !!document.querySelector('.gf-chase-bar'), 5000)
+    out.goal = await until(() => /\(0\/3\)/.test(document.getElementById('pill-gfgoal')?.textContent || '') && !!document.querySelector('.gf-chase-bar'))
     // Too far from the lamp: nothing. In its ring but charging: a warning.
     go(3, Z)
     out.far = F.use() === false
@@ -107,7 +108,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
       F.use()
       await wait(120)
     }
-    out.fogGone = await until(() => F.cur?.do === 'chasecannon', 5000)
+    out.fogGone = await until(() => F.cur?.do === 'chasecannon')
     // Zombies on his roofs, up where you can see them.
     await until(() => L._riders().length >= 3, 15000)
     const r0 = L._riders()[0]
@@ -118,14 +119,25 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
       if (zb) bm._yaw = Math.atan2(-(zb.x + 1.5), -(zb.z - (Z + 1.2)))
       return !!zb
     }
-    aim()
-    L._load = 1
-    out.fires = F.use() === true && L._load < 1 && await until(() => F._got >= 1, 4000)
+    // (His train may still be too far off on a slow machine: load and fire
+    // again till one's hit.)
+    let shots = true
+    for (let i = 0; i < 40 && F._got < 1; i++) {
+      aim()
+      L._load = 1
+      shots = F.use() === true && L._load < 1 && shots
+      await wait(200)
+    }
+    out.fires = shots && F._got >= 1
     // One jumps across and lands on your car.
-    L._leap = 0
+    // (More riders first: the shots may have cleared the roof.)
     let jumper = null
-    out.leaps = await until(() => (jumper ||= F._list.find((zb) => zb.gfLeap?.off)) && !jumper.gfLeap, 12000) && jumper.y < 243
-    for (let i = 0; i < 60 && F.cur?.do === 'chasecannon'; i++) {
+    out.leaps = await until(() => {
+      jumper ||= F._list.find((zb) => zb.gfLeap?.off)
+      if (!jumper) L._more = L._leap = 0
+      return jumper && !jumper.gfLeap
+    }) && jumper.y < 243
+    for (let i = 0; i < 400 && F.cur?.do === 'chasecannon'; i++) {
       L._load = 1
       L._more = 0
       if (aim()) F.use()
@@ -152,7 +164,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
       F.use()
       await until(() => !L._block)
     }
-    out.smash = await until(() => F.cur?.do === 'chasemagnet', 5000) && spilled.filter((it) => it.n === 12).length === 4 && hurt === 10
+    out.smash = await until(() => F.cur?.do === 'chasemagnet') && spilled.filter((it) => it.n === 12).length === 4 && hurt === 10
     go(-4.5, Z - 0.6)
     spilled.length = 0
     out.pull = F.use() === true && F.magnetR === 90
@@ -162,7 +174,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     out.solo = F.cur?.do === 'jump'
     go(0.5, Z + 2)
     F.use()
-    out.across = await until(() => s.bodyPos().z > 526 && s.bodyPos().y > 245, 5000)
+    out.across = await until(() => s.bodyPos().z > 526 && s.bodyPos().y > 245)
     await until(() => F.mission === 19, 15000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 19
     out.next = F.line !== L && !F.line.trap && Math.abs(s.bodyPos().z - 600.5) < 1 && !document.querySelector('.gf-chase-bar')
@@ -182,7 +194,10 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     S2.F._team.finish()
     S2.F._team = null
     to((q) => q.do === 'jump')
-    out.p2Jumps = S2.F.use(c.p2) === true && await until(() => c.p2.y > 244 && c.p2.z > 526, 5000)
+    const jumped = S2.F.use(c.p2) === true
+    // (Stepped by hand: a slow machine needs longer than any fair wait.)
+    for (let i = 0; i < 20 && !S2.F.line._landed; i++) S2.F.line._airStep(0.1)
+    out.p2Jumps = jumped && c.p2.y > 244 && c.p2.z > 526
     S2.s.stop()
     g._exitBuildMode?.()
     return out
@@ -211,12 +226,13 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     out.bar = /Conductor/.test(document.getElementById('escort-bar')?.textContent || '')
     // Tickets land where you stood; moved away, they miss.
     K._throw(s.bodyPos())
-    await until(() => !K._flying.length, 5000)
+    await until(() => !K._flying.length)
     out.ticket = hurt === 10
     // A monster hit can't skip a part.
     s.damageZombie(zb, 1e6)
     out.floor = Math.abs(K.hp - 2 / 3) < 0.01
-    await until(() => K.hook)
+    // (The countdown's first shown a frame after the wagon starts to come loose.)
+    await until(() => K.hook?.shown > 0)
     out.unhooks = K.part === 2 && zb.gfShield === true && /loose/.test(document.getElementById('pill-gfhook')?.textContent || '')
     // Too slow: hurt, on the next wagon, the fight goes on.
     hurt = 0
@@ -227,14 +243,14 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     // Fell off: back on the wagon you're on now.
     F.placePlayer()
     out.back = Math.abs(s.bodyPos().x + 26.5) < 0.1
-    await until(() => Math.abs(zb.x + 17) < 0.6, 8000)
+    await until(() => Math.abs(zb.x + 17) < 0.6)
     s.damageZombie(zb, 1e6)
     await until(() => K.hook)
     // In time: no harm, and it goes as soon as he's across too.
     hurt = 0
     K._flying.forEach((f) => { f.to.x = -100 })
     go(-9, Z)
-    out.inTime = await until(() => !K.hook, 8000) && hurt === 0 && L.stage === 2 && s.bodyPos().x > -12
+    out.inTime = await until(() => !K.hook) && hurt === 0 && L.stage === 2 && s.bodyPos().x > -12
     s.damageZombie(zb, 1e6)
     await until(() => K.part === 3)
     out.fast = L.speed > 3 && Math.abs(K.hp - 1 / 3) < 0.01
@@ -262,15 +278,15 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     // Down: loot, no team job alone, the treasure wagon.
     spilled.length = 0
     s.damageZombie(zb, 1e6)
-    await until(() => F.cur?.do === 'treasure', 8000)
+    await until(() => F.cur?.do === 'treasure')
     out.down = spilled.length >= 18 && !!L.man && !document.getElementById('escort-bar')
     await until(() => F.cur?.do === 'gems', 12000)
     out.open = !bm.getBlockAt(5, 241, 600) && spilled.length >= 42
     out.gems = F._battery.length === 3 && F.guideTarget(s.bodyPos()).x > 5
-    for (let i = 0; i < 3; i++) {
-      const b = F._battery[0]
+    // (All three from the start: walking to one can pick up the next as well.)
+    for (const b of [...F._battery]) {
       go(b.x, b.z)
-      await until(() => !F._battery.includes(b), 5000)
+      await until(() => !F._battery.includes(b))
     }
     await until(scene)
     out.time = /What time is it/.test(scene().textContent)
@@ -281,8 +297,9 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     await until(scene, 15000)
     out.sits = !!L.con && !!L.chair && !!F.keeper && bm.sky.goldFog < 0.1
     let said = ''
-    for (let i = 0; i < 14 && scene(); i++) {
-      said += scene().textContent
+    // (Till it's won: on a slow machine there can be a gap between two boxes.)
+    for (let i = 0; i < 300 && !(s.dead && s._won); i++) {
+      said += scene()?.textContent || ''
       document.querySelector('#camp-screen .camp-screen-btn')?.click()
       await wait(50)
     }

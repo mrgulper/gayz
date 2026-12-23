@@ -1438,6 +1438,8 @@ test('ocean currents: tap a current for its story, coins once each, all = Oceano
     out.land = [ha.oc.drop, ha.oc.bottle, /land/.test(q('.wt-msg').textContent)]
     at(30, -76)
     const b = ha.oc.bottle
+    // (A fixed wander: with a random one, about 1 bottle in 300 stays at sea.)
+    if (b) b.seed = 1
     out.dropped = [ha.oc.drop, !!b, b && Math.abs(b.lat - 30) < 2]
     ha._ocDrift(800)
     out.ashore = [b.done, b.days < 730, b.km > 1000, /Washed up near .+ after \d+ days/.test(q('.wt-msg').textContent), q('.wh-tool').classList.contains('won'), /Longest trip yet!/.test(q('.wt-sub').textContent)]

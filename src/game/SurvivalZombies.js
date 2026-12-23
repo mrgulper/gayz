@@ -285,7 +285,9 @@ export function _spawnSpots(surv) {
     const g = gap(cell)
     if (calm && g >= CALM_SPAWN_MIN && g <= CALM_SPAWN_MAX && d <= SPAWN_MAX_STEPS) calm.push(cell)
     if (g >= SPAWN_MIN_DIST) (d <= SPAWN_MAX_STEPS ? good : far).push(cell)
-    else if (g > bestGap) {
+    // (Never one in the camp: _spawnZombie turns those down, so on a small
+    // platform beside it no zombie could ever come and the wave was stuck.)
+    else if (g > bestGap && !surv.camp?.inside(cell[0] + 0.5, cell[2] + 0.5, 1)) {
       bestGap = g
       best = cell
     }
