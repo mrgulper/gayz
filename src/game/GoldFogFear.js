@@ -240,7 +240,7 @@ export class GoldFogFear {
       return
     }
     const st = F.cur
-    if (!st || !SCARE_STEPS.has(st.do) || navigator.webdriver) return
+    if (!st || !SCARE_STEPS.has(st.do) || F.line?.noScares || navigator.webdriver) return
     if (F.mission === 0 && !F._firstKill) return
     this._scareT -= dt
     if (this._scareT <= 0) {

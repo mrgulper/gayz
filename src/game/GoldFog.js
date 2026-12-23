@@ -102,7 +102,7 @@ import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
 import { GrandJunction, buildJunction, isJunction, junctionStart, junctionGaymi, junctionTess, JUNCTION_MISSIONS, MAGNET_R, LINE_VOICE } from './GrandJunction.js'
 import { LastTrain, isLastTrain, lastTess, lastGaymi, LAST_MISSIONS, LINE_TRAP } from './LastTrain.js'
-import { IslandShore, buildFerry, buildBeach, isIsland, islandTess, islandGaymi, ISLAND_MISSIONS, ISLE_CROSSING } from './IslandShore.js'
+import { islandPlace, ISLE_MISSIONS } from './IslandMap.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
@@ -433,8 +433,8 @@ export const MISSIONS = [
   ...JUNCTION_MISSIONS,
   // ...and the chase and the Conductor (LastTrain.js).
   ...LAST_MISSIONS,
-  // Chapter 3, Goldmouth Island (IslandShore.js).
-  ...ISLAND_MISSIONS,
+  // Chapter 3, Goldmouth Island (IslandMap.js).
+  ...ISLE_MISSIONS,
 ]
 
 export class GoldFog {
@@ -894,7 +894,7 @@ export class GoldFog {
     const frost = isFrost(this.mission)
     const junction = isJunction(this.mission)
     const last = isLastTrain(this.mission)
-    const island = isIsland(this.mission)
+    const island = islandPlace(this.mission)
     // Mission 9 he's on the radio; Mission 10 he comes with you.
     if (this.mission === 2) this._buildKeeper(KEEPER_VAULT)
     else if (this.mission === 9) this._buildKeeper(DEN_GAYMI)
@@ -905,7 +905,7 @@ export class GoldFog {
     // (On board for the chase, on the radio for the fight.)
     else if (last && this.mission === LINE_TRAP) this._buildKeeper(lastGaymi())
     else if (last) this._dropKeeper()
-    else if (island) this._buildKeeper(islandGaymi(this.mission))
+    else if (island) this._buildKeeper(island.gaymi)
     else if (this.mission > 2 && this.mission !== 8) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
@@ -931,7 +931,7 @@ export class GoldFog {
     if (creek) this._buildCreek()
     else if (frost) this._buildFrost()
     else if (junction) this._buildJunction()
-    else if (island) this._buildIsland()
+    else if (island) this._buildIsland(island)
     else if (this.mission >= CHAPTER_LEN && !last) this._buildTrain()
     if (this.mission === 6) this._buildMine()
     else this._dropMine()
@@ -939,10 +939,10 @@ export class GoldFog {
     // but Dry Creek's in the hot sun.
     this._night = this.mission === 7 || (this.mission >= CHAPTER_LEN && !creek)
     this.line?.dispose()
-    this.line = creek ? new DryCreek(this) : frost ? new Frostpine(this) : junction ? new GrandJunction(this) : last ? new LastTrain(this) : island ? new IslandShore(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
+    this.line = creek ? new DryCreek(this) : frost ? new Frostpine(this) : junction ? new GrandJunction(this) : last ? new LastTrain(this) : island ? new island.make(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
     if (this._scenery) this._scenery.group.visible = this.mission === LINE_GHOST
     this._setGate(this.mission === 7)
-    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : frost ? 'frost' : junction ? 'junction' : last ? 'chase' : island ? (this.mission === ISLE_CROSSING ? 'sea' : 'beach') : 'town'
+    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : frost ? 'frost' : junction ? 'junction' : last ? 'chase' : island ? island.zone : 'town'
     // (Dry Creek's missions start at the station, Frostpine's by the train;
     // Grand Junction's have a place each.)
     if (zone !== this.zone || creek || frost || junction || last || island) {
@@ -955,7 +955,7 @@ export class GoldFog {
     else if (creek) this._buildTess(CREEK_TESS)
     else if (frost) this._buildTess(FROST_TESS)
     else if (junction) this._buildTess(junctionTess(this.mission))
-    else if (island) this._buildTess(islandTess(this.mission))
+    else if (island) this._buildTess(island.tess)
     else if (last && this.mission === LINE_TRAP) {
       // Up on the lookout, driving.
       this._buildTess(lastTess())
@@ -1007,21 +1007,27 @@ export class GoldFog {
     bm._suppressUndoRecording = false
   }
 
-  // Chapter 3's ferry, and Wreck Beach (each built once).
-  _buildIsland() {
-    const what = this.mission === ISLE_CROSSING ? 'ferry' : 'beach'
-    if (this._built.has(what)) return
-    this._built.add(what)
+  // Chapter 3's places (IslandMap.js), each built once.
+  _buildIsland(place) {
     const bm = this.s.bm
-    bm._suppressUndoRecording = true
-    if (what === 'ferry') buildFerry(this)
-    else buildBeach(this)
-    bm._suppressUndoRecording = false
+    for (const [what, build] of [place.built, place.extra].filter(Boolean)) {
+      if (this._built.has(what)) continue
+      this._built.add(what)
+      bm._suppressUndoRecording = true
+      build(this)
+      bm._suppressUndoRecording = false
+    }
   }
 
   // Safe inside Chapter 3's Fog Shield (GemPowers.js)?
   shields(p) {
     return !!this.line?.gems?.covers(p)
+  }
+
+  // Jump pressed in the air by someone at p: Chapter 3's Super Jump. -> how
+  // fast up, 0 if there's none.
+  superJump(p) {
+    return this.line?.gems?.leap(p) || 0
   }
 
   // Tess's Loot Magnet (from Chapter 2's Mission 7 on): how far away loot
@@ -1312,7 +1318,7 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
@@ -2336,7 +2342,7 @@ export class GoldFog {
   endText(won) {
     // The whole story done: the end... for now.
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
-    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(isIsland(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
+    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
     if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
     return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.no }) }
   }

@@ -1,0 +1,109 @@
+// The Gold Fog, Chapter 3 (2026-12-23): what every place on Goldmouth
+// Island shares (IslandShore.js, PerfectStreet.js, Payday.js). Nana comes in
+// person and Victor's there, the gem powers (GemPowers.js), and little
+// helpers for boxes and moving people about. One of these is GoldFog's
+// `F.line` for a mission.
+import * as THREE from 'three'
+import { NPC_SKINS } from './BuildCamp.js'
+import * as coop from './GoldFogCoop.js'
+import { GemPowers } from './GemPowers.js'
+import { STORY_Y } from './GoldFogPlaces.js'
+
+const Y = STORY_Y
+
+export class IslandPart {
+  constructor(fog) {
+    this.F = fog
+    this.mission = fog.mission
+    this.magnetR = 0 // (the Loot Magnet stayed on the train)
+    this.hush = false
+    this._meshes = []
+    this.gems = new GemPowers(fog)
+    // Nana comes in person this time (back to her radio after).
+    const nana = fog.nana
+    this._nanaWas = nana && { p: nana.position.clone(), r: nana.rotation.y }
+    this.vic = null
+  }
+
+  _victor(at) {
+    return this.F._person(at, 'gfVictor', NPC_SKINS.trader, [
+      [0.58, 0.62, 0.34, 0x2a2f45, 0, 1.12, 0],
+      [0.1, 0.4, 0.04, 0xffd84a, 0, 1.2, 0.18],
+    ], (o) => this.vic === o)
+  }
+
+  _moveNana([x, z], heading) {
+    const n = this.F.nana
+    if (!n) return
+    n.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
+    n.rotation.y = heading
+  }
+
+  _move(p, [x, z], heading) {
+    if (!p) return
+    p.x = x
+    p.z = z
+    p.g.position.set(x * this.F.B, (Y + 1) * this.F.B, z * this.F.B)
+    p.g.rotation.y = heading
+  }
+
+  _add(g, name) {
+    if (name) g.name = name
+    this.F._group.add(g)
+    this._meshes.push(g)
+    return g
+  }
+
+  _box(parent, w, h, d, m, x, y, z) {
+    const B = this.F.B
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), m)
+    o.position.set(x * B, y * B, z * B)
+    parent.add(o)
+    return o
+  }
+
+  // A flat gold ring on the ground: stand here (r blocks wide).
+  _ring([x, z], r) {
+    const B = this.F.B
+    const m = new THREE.Mesh(new THREE.RingGeometry((r - 0.2) * B, r * B, 40), new THREE.MeshBasicMaterial({ color: 0xffe9a0, fog: false, side: THREE.DoubleSide, transparent: true, opacity: 0.7, depthWrite: false }))
+    m.rotation.x = -Math.PI / 2
+    m.position.set(x * B, (Y + 1.04) * B, z * B)
+    return this._add(m)
+  }
+
+  // The players who are up, and how to hurt each.
+  players() {
+    const s = this.F.s
+    const c = s.couch
+    return coop.standing(this.F).map((p) => (c?.p2 && p === c.p2
+      ? { p, p2: true, hurt: (n) => c.hurtP2(n) }
+      : { p, p2: false, hurt: (n) => s._hurtPlayer(n, null, 'boss') }))
+  }
+
+  // Someone up at p is standing on the street within r of [x, z].
+  _by(p, [x, z], r) {
+    return Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - (Y + 1)) < 2
+  }
+
+  // A stolen Heart Gem, where the zombie that swallowed it fell.
+  dropGem([x, y, z], color = 0x3aa8ff, name = 'gf-blue-gem') {
+    const F = this.F
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * F.B), new THREE.MeshBasicMaterial({ color, fog: false }))
+    m.scale.y = 1.3
+    m.name = name
+    F._group.add(m)
+    F._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
+  }
+
+  dispose() {
+    this.gems.dispose()
+    this.F._dropPerson(this.vic)
+    this.vic = null
+    if (this._nanaWas && this.F.nana) {
+      this.F.nana.position.copy(this._nanaWas.p)
+      this.F.nana.rotation.y = this._nanaWas.r
+    }
+    for (const g of this._meshes) this.F._dropMesh(g)
+    this._meshes = []
+  }
+}

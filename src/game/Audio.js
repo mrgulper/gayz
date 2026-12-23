@@ -1750,8 +1750,9 @@ class AudioEngine {
     }
   }
 
-  // One soft piano-ish note (the Piano Block).
-  playNote(hz) {
+  // One soft piano-ish note (the Piano Block). out: where it plays (the
+  // music slider unless said), vol: 0..1.
+  playNote(hz, out = this.musicGain || this.sfxGain, vol = 1) {
     if (!this.ctx) return
     const ctx = this.ctx
     const now = ctx.currentTime
@@ -1760,9 +1761,9 @@ class AudioEngine {
       osc.type = 'triangle'
       osc.frequency.setValueAtTime(hz * mult, now)
       const g = ctx.createGain()
-      g.gain.setValueAtTime(gain, now)
+      g.gain.setValueAtTime(gain * vol, now)
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.9)
-      osc.connect(g).connect(this.musicGain || this.sfxGain)
+      osc.connect(g).connect(out)
       osc.start(now)
       osc.stop(now + 0.92)
     }

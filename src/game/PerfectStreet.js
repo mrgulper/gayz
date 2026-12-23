@@ -1,0 +1,536 @@
+// The Gold Fog, Chapter 3 Mission 3 (2026-12-23): Perfect Street. Goldmouth's
+// workers are zombies who never stopped working. Music plays, they sweep
+// and carry and post letters; you sneak round finding the key to the gate.
+//
+//   - The music stops now and then and everyone turns to look (the owner's
+//     pick: a freeze game). It slows down first. Move while it's off and
+//     the closest few who can see you come for you - only those (his pick).
+//   - Get too close, hit one or fire a gun near them: they notice too.
+//   - It never stops while someone's already chasing you.
+//   - Search three cabinets (the third has a note), then the company shop:
+//     full shelves that burst as you walk by, and the key in the till. The
+//     whistle blows, a new shift comes out, and you take it to the gate.
+//
+// GoldFog's `F.line` for the mission. Numbers are guesses.
+import * as THREE from 'three'
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+import { showPill, hidePill } from './PlayPills.js'
+import * as coop from './GoldFogCoop.js'
+import { clearView } from './GoldFogBreakout.js'
+import { IslandPart } from './IslandPart.js'
+import { useKey } from './GemPowers.js'
+import { STORY_Y } from './GoldFogPlaces.js'
+import { TOWN_Z, CABINETS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, openTownGate } from './CompanyTown.js'
+
+const Y = STORY_Y
+const S = TOWN_Z
+export const STREET_START = { x: -34.5, z: S + 0.5, yaw: -Math.PI / 2 }
+export const STREET_TESS = [-36, S + 3.5]
+export const STREET_GAYMI = [-36, S - 2.5]
+
+// The music: on this long (the first time, then between these two), slowing
+// down for the last SLOW_S, then off for STOP_S. GRACE_S to stand still.
+const FIRST_S = 15
+const ON_S = [9, 14]
+const ON_GATE_S = [6, 9] // on the way to the gate
+const SLOW_S = 1.6
+export const STOP_S = 3.6
+export const GRACE_S = 0.7
+const MOVED = 0.4 // blocks: further than this is moving
+export const CAUGHT_R = 14
+export const CAUGHT_N = 3
+const AGAIN_S = 8 // after a chase it plays at least this long
+const CHASE_R = 18
+// Workers.
+const WALK = 1.1
+const NOTICE_R = 3.2
+const NOTICE_LOW_R = 2 // while you crouch
+const HEAR_R = 12
+const WORKER_COINS = 4
+// Where each one works (x, dz: there and back; the same twice: stays put).
+const JOBS = [
+  { a: [-28, -5], b: [-16, -5], tool: 'broom' },
+  { a: [-24, 5], b: [-20.5, 5], tool: 'can' },
+  { a: [-15, 1.5], b: [-3, 1.5], tool: 'crate' },
+  { a: [-12, -4.6], b: [-1, -4.6], tool: 'bag' },
+  { a: [-6, 5], b: [4, 5], tool: 'broom' },
+  { a: [3, -1.5], b: [15, -1.5], tool: 'crate' },
+  { a: [7, -5], b: [14, -5], tool: 'can' },
+  { a: [10, 4.5], b: [21, 4.5], tool: 'bag' },
+  { a: [18, 1.5], b: [30, 1.5], tool: 'broom' },
+  { a: [27, -5], b: [34, -3], tool: 'crate' },
+  { a: [33, 4], b: [33, -1], tool: 'broom' },
+  // At home with the paper, and in the shop.
+  { a: [-6.2, -13], b: [-6.2, -13], tool: 'paper' },
+  { a: [20.8, -8.6], b: [20.8, -12.8], tool: 'bag' },
+]
+const CABINET_R = 1.7
+const CABINET_COINS = 12
+const SHELF_R = 1.9
+const TILL_R = 2
+const TILL_COINS = 30
+const GATE_R = 2.6
+// A little waltz (Hz; 0: a rest), one note a beat.
+const TUNE = [392, 494, 587, 523, 587, 494, 440, 523, 659, 587, 494, 392, 330, 392, 494, 440, 494, 523, 587, 440, 370, 392, 0, 0]
+const BEAT_S = 0.3
+
+export const STREET_STEPS = [
+  { do: 'scene', lines: [['gaymi', 'gfI3a0'], ['victor', 'gfI3a1'], ['tess', 'gfI3a2'], ['goldmouth', 'gfI3a3'], ['nana', 'gfI3a4'], ['nana', 'gfI3a5']] },
+  { do: 'search', need: CABINETS.length, goal: 'gfGoalSearch', radio: 'gfRI3Search' },
+  { do: 'scene', lines: [['you', 'gfI3b0'], ['gaymi', 'gfI3b1'], ['nana', 'gfI3b2']] },
+  { do: 'goto', at: SHOP_DOOR, r: 2.6, goal: 'gfGoalIsleShop' },
+  // Team job: one watches the street, one searches.
+  { do: 'team', job: 'watch', spots: [[24, S - 5.2], TILL_SPOT], r: 1.6, secs: 12, zombies: [[12, S], [14, S - 2], [33, S + 2], [31, S], [10, S + 2]], goal: 'gfGoalTeam_watch', radio: 'gfRTeam_watch' },
+  { do: 'till', goal: 'gfGoalTill', radio: 'gfRI3Shop' },
+  { do: 'gate', goal: 'gfGoalIsleGate', radio: 'gfRI3Shift' },
+  { do: 'scene', lines: [['gaymi', 'gfI3c0'], ['goldmouth', 'gfI3c1'], ['victor', 'gfI3c2'], ['nana', 'gfI3c3']] },
+  { do: 'done' },
+]
+
+const play = (kind, pan = 0) => {
+  try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
+}
+const between = ([a, b]) => a + Math.random() * (b - a)
+
+export class PerfectStreet extends IslandPart {
+  constructor(fog) {
+    super(fog)
+    this.noScares = true // (a jump-scare zombie would spoil the sneaking)
+    this.hour = 'day'
+    this.gems.give()
+    this.key = false
+    this.workers = []
+    this.on = true // the music
+    this.left = FIRST_S
+    this._beat = 0
+    this._note = 0
+    this._still = new Map()
+    this._said = {}
+    this.vic = this._victor([-36, S - 0.8])
+    this._moveNana([-36, S + 1.6], Math.PI / 2)
+    this._buildThings()
+    this._hired = false
+  }
+
+  get startAt() {
+    return this.key ? { x: 24, z: S - 4.5, yaw: Math.PI } : STREET_START
+  }
+
+  // ---- The things in it ----
+
+  _buildThings() {
+    const B = this.F.B
+    const g = this._add(new THREE.Group(), 'gf-street-things')
+    const m = (color, fog = true) => new THREE.MeshBasicMaterial({ color, fog })
+    const white = m(0xf2efe6)
+    const food = m(0xd98a4a)
+    // Plates and dinner on the tables.
+    for (const c of CABINETS) for (const dx of [2.3, 3.7]) for (const oz of [-0.25, 0.25]) {
+      const z = c.z0 + 4.5 + oz
+      this._box(g, 0.36, 0.05, 0.36, white, c.x0 + dx, Y + 1.53, z)
+      this._box(g, 0.16, 0.1, 0.16, food, c.x0 + dx, Y + 1.6, z)
+    }
+    // Each cabinet: a gold mark over it, and its ring.
+    this.cabinets = CABINETS.map((c) => {
+      const tag = this._box(g, 0.24, 0.24, 0.24, m(0xffd84a, false), c.box[0], Y + 3.4, c.box[1])
+      return { ...c, tag, ring: this._ring(c.at, 1), open: false }
+    })
+    // The shop's shelves: goods piled up on each.
+    const goods = [0xd94a4a, 0x4a8ad9, 0x5ac06a, 0xe8b923, 0xb06ad9]
+    this.shelves = SHELVES.map(([x, z], i) => {
+      const o = new THREE.Group()
+      for (let k = 0; k < 5; k++) this._box(o, 0.26, 0.22 + (k % 3) * 0.1, 0.26, m(goods[(i + k) % goods.length]), -0.3 + (k % 3) * 0.3, 0.16 + (k > 2 ? 0.34 : 0), k > 2 ? 0 : (k % 2) * 0.24 - 0.12)
+      o.position.set((x + 0.5) * B, (Y + 2) * B, (z + 0.5) * B)
+      this._add(o, 'gf-shelf')
+      return { x: x + 0.5, z: z + 0.5, g: o, full: true }
+    })
+    // The till, and the rings by it and by the gate.
+    this.till = new THREE.Group()
+    this._box(this.till, 0.8, 0.45, 0.6, m(0x8a5a2a), 0, 0.23, 0)
+    this._box(this.till, 0.5, 0.3, 0.1, m(0xffd84a), 0, 0.6, 0.1)
+    this.till.position.set(TILL[0] * B, (Y + 2) * B, TILL[1] * B)
+    this._add(this.till, 'gf-till')
+    this.tillRing = this._ring(TILL_SPOT, 1)
+    this.gateRing = this._ring(GATE, 1.4)
+    this.tillRing.visible = false
+    this.gateRing.visible = false
+  }
+
+  // ---- The workers ----
+
+  _hire(j) {
+    const F = this.F
+    const zb = F._spawnOne({ p: [j.a[0] - 0.5, S + j.a[1] - 0.5], item: null, buddy: true, twin: true })
+    if (!zb) return
+    // Not in the mission's list till it's noticed you.
+    F._list = F._list.filter((o) => o !== zb)
+    const at = (p) => [p[0], S + p[1]]
+    zb.gfFirst = false
+    zb.gfCoins = WORKER_COINS
+    const a = at(j.a)
+    zb.gfWander = { a, b: at(j.b), to: at(j.b), hp0: zb.health, rest: Math.random() * 2, stays: j.a === j.b || (j.a[0] === j.b[0] && j.a[1] === j.b[1]) }
+    this._tool(zb, j.tool)
+    this.workers.push(zb)
+  }
+
+  // What it carries, and a yellow Goldmouth cap.
+  _tool(zb, tool) {
+    const m = (color) => new THREE.MeshBasicMaterial({ color })
+    const box = (...a) => this._box(zb.group, ...a)
+    box(0.6, 0.14, 0.6, m(0xe8b923), 0, 2.05, 0)
+    if (tool === 'broom') {
+      box(0.07, 1.5, 0.07, m(0x9a6a3a), 0.25, 0.95, 0.42)
+      box(0.4, 0.22, 0.16, m(0xd9b45a), 0.25, 0.13, 0.42)
+    } else if (tool === 'can') {
+      box(0.32, 0.32, 0.26, m(0x4a9a6a), 0.1, 1.0, 0.42)
+      box(0.07, 0.07, 0.35, m(0x4a9a6a), 0.1, 1.06, 0.68)
+    } else if (tool === 'crate') box(0.6, 0.5, 0.5, m(0xa9793f), 0, 1.15, 0.5)
+    else if (tool === 'bag') box(0.4, 0.4, 0.2, m(0x8a4a2a), 0.36, 0.95, 0.1)
+    else box(0.6, 0.45, 0.04, m(0xf2efe6), 0, 1.3, 0.45)
+  }
+
+  // Every frame, instead of the usual zombie (GoldFog.runStep).
+  // -> false once it's after you.
+  wanderStep(zb, dt) {
+    const F = this.F
+    const s = F.s
+    const W = zb.gfWander
+    if (F.over || F._waitScene || F._doneLeft > 0) {
+      s._drawZombie(zb, dt, 0)
+      return true
+    }
+    const ups = coop.standing(F)
+    const low = s.bm.tryMode._crouch
+    const me = s.bodyPos()
+    let near = null
+    let nd = Infinity
+    let seen = false
+    for (const p of ups) {
+      const d = Math.hypot(p.x - zb.x, p.z - zb.z)
+      if (d < nd) {
+        nd = d
+        near = p
+      }
+      if (d < (low && p !== s.couch?.p2 ? NOTICE_LOW_R : NOTICE_R) && Math.abs(p.y - zb.y) < 2.5 && !this._wall(zb, p)) seen = true
+    }
+    // (LoudGuns marks the ones that heard your shot.)
+    const heard = zb.heard > 0 && Math.hypot(me.x - zb.x, me.z - zb.z) < HEAR_R
+    if (seen || heard || zb.health < W.hp0) {
+      this.notice(zb)
+      return false
+    }
+    zb.heard = 0
+    zb.vx = 0
+    zb.vz = 0
+    let go = 0
+    if (!this.on) {
+      // The music's off: it stares at you.
+      if (near) zb.group.rotation.y = Math.atan2(near.x - zb.x, near.z - zb.z)
+    } else if (!W.stays) {
+      const dx = W.to[0] - zb.x
+      const dz = W.to[1] - zb.z
+      const d = Math.hypot(dx, dz)
+      if (W.rest > 0) W.rest -= dt
+      else if (d < 0.2) {
+        W.to = W.to === W.a ? W.b : W.a
+        W.rest = 1 + Math.random() * 2
+      } else {
+        go = WALK
+        zb.vx = (dx / d) * go
+        zb.vz = (dz / d) * go
+        zb.x += zb.vx * dt
+        zb.z += zb.vz * dt
+      }
+    }
+    s._drawZombie(zb, dt, go)
+    return true
+  }
+
+  // A house wall between them (blocks at head height)?
+  _wall(zb, p) {
+    const bm = this.F.s.bm
+    const n = Math.ceil(Math.hypot(p.x - zb.x, p.z - zb.z) / 0.4)
+    for (let i = 1; i < n; i++) {
+      const id = bm.getBlockAt(Math.floor(zb.x + ((p.x - zb.x) * i) / n), Y + 3, Math.floor(zb.z + ((p.z - zb.z) * i) / n))
+      if (id && id !== 'glass') return true
+    }
+    return false
+  }
+
+  notice(zb) {
+    const F = this.F
+    zb.gfWander = null
+    zb.gfPre = true
+    this.workers = this.workers.filter((o) => o !== zb)
+    F._list.push(zb)
+    play('shout', F.s._panTo?.(zb.x, zb.z) ?? 0)
+    this._tell('seen', 'gfRI3Seen')
+  }
+
+  _tell(what, key) {
+    if (this._said[what]) return
+    this._said[what] = true
+    this.F._radio(t(key))
+  }
+
+  // The whistle: fresh workers for the jobs nobody's doing, out of sight.
+  shift() {
+    this.workers = this.workers.filter((zb) => !this.F._gone(zb))
+    const ups = coop.standing(this.F)
+    const busy = (j) => this.workers.some((zb) => zb.gfWander && Math.hypot(zb.gfWander.a[0] - j.a[0], zb.gfWander.a[1] - S - j.a[1]) < 0.1)
+    for (const j of JOBS) if (j.tool !== 'paper' && !busy(j) && !ups.some((p) => Math.hypot(p.x - j.a[0], p.z - S - j.a[1]) < 9)) this._hire(j)
+  }
+
+  // ---- The music ----
+
+  // Someone's after you, close by.
+  _chased() {
+    const ups = coop.standing(this.F)
+    return this.F._list.some((zb) => !this.F._gone(zb) && ups.some((p) => Math.hypot(p.x - zb.x, p.z - zb.z) < CHASE_R))
+  }
+
+  _musicStep(dt, st) {
+    const quiet = st.do === 'team' || this._chased()
+    if (this.on) {
+      if (quiet) this.left = Math.max(this.left, SLOW_S + 1.5)
+      else this.left -= dt
+      const slow = Math.max(0, 1 - this.left / SLOW_S)
+      this._beat -= dt
+      if (this._beat <= 0) {
+        const hz = TUNE[this._note++ % TUNE.length]
+        // (Slower and lower as it runs down.)
+        this._beat = BEAT_S * (1 + slow * 1.6)
+        try { if (hz) audioEngine.playNote?.(hz * (1 - slow * 0.25), audioEngine.sfxGain, 0.45) } catch { /* no audio */ }
+      }
+      if (quiet) hidePill('gfmusic')
+      else if (slow) showPill('gfmusic', t('gfMusicSlow'), true)
+      else showPill('gfmusic', t('gfMusicOn'))
+      if (this.left <= 0) this.stopMusic()
+      return
+    }
+    this.left -= dt
+    showPill('gfmusic', t('gfMusicOff', { n: Math.max(1, Math.ceil(this.left)) }), true)
+    if (STOP_S - this.left > GRACE_S) for (const p of coop.standing(this.F)) {
+      const who = p === this.F.s.couch?.p2 ? 2 : 1
+      const was = this._still.get(who)
+      if (!was) this._still.set(who, { x: p.x, y: p.y, z: p.z })
+      else if (!was.seen && Math.hypot(p.x - was.x, p.y - was.y, p.z - was.z) > MOVED) {
+        was.seen = true
+        if (this.caught(p)) return
+      }
+    }
+    if (this.left <= 0) this.startMusic()
+  }
+
+  stopMusic() {
+    this.on = false
+    this.left = STOP_S
+    this.hush = true
+    this._still.clear()
+    this.F.s._shake?.(this._said.stop ? 2 : 6)
+    play(this._said.stop ? 'creak' : 'stinger')
+    this._tell('stop', 'gfRI3Stop')
+  }
+
+  startMusic(least = 0) {
+    this.on = true
+    this.hush = false
+    this._beat = 0
+    this.left = Math.max(least, between(this.key ? ON_GATE_S : ON_S))
+  }
+
+  // Moved while they were looking: the closest few that can see you come.
+  // -> how many.
+  caught(p) {
+    const s = this.F.s
+    const second = p === s.couch?.p2
+    const who = this.workers
+      .filter((zb) => zb.gfWander && !this.F._gone(zb) && Math.hypot(p.x - zb.x, p.z - zb.z) < CAUGHT_R && (second ? !this._wall(zb, p) : clearView(s, zb.x, zb.y + 1.6, zb.z)))
+      .sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z))
+      .slice(0, CAUGHT_N)
+    if (!who.length) return 0
+    this._said.seen = true
+    for (const zb of who) this.notice(zb)
+    this.F._radio(t('gfRI3Caught'))
+    s._shake?.(7)
+    play('stinger')
+    this.startMusic(AGAIN_S)
+    return who.length
+  }
+
+  // ---- The Use key ----
+
+  _cabinetBy(p) {
+    return this.cabinets.find((c) => !c.open && this._by(p, c.at, CABINET_R)) || null
+  }
+
+  use(p) {
+    const F = this.F
+    if (F.over) return false
+    const what = F.cur?.do
+    if (what === 'search') {
+      const c = this._cabinetBy(p)
+      if (c) {
+        this.openCabinet(c)
+        return true
+      }
+    }
+    if (what === 'till' && this._by(p, TILL_SPOT, TILL_R)) {
+      this.key = true
+      this.till.children[1].visible = false
+      F.s.zloot?.spawn({ kind: 'coins', n: TILL_COINS }, TILL_SPOT[0], Y + 3, TILL_SPOT[1])
+      play('chime')
+      F._next()
+      return true
+    }
+    if (what === 'gate' && this._by(p, GATE, GATE_R)) {
+      this.openGate()
+      F._next()
+      return true
+    }
+    return this.gems.use(p)
+  }
+
+  openCabinet(c) {
+    const F = this.F
+    c.open = true
+    c.tag.visible = false
+    c.ring.visible = false
+    F._got++
+    F.s.zloot?.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + 2.5, c.at[1])
+    play('creak')
+    play('chime')
+    if (F._got >= CABINETS.length) {
+      F._next()
+      return
+    }
+    F._radio(t(F._got === 1 ? 'gfRI3Napkins' : 'gfRI3Spoons'))
+    F._goal()
+  }
+
+  openGate() {
+    openTownGate(this.F)
+    // The ones still after you stay behind; everyone comes up to the gate.
+    this.F._clearLeft()
+    this.startMusic(60)
+    this.F._moveTess([34.5, S + 4], Math.PI)
+    this._move(this.F.keeper, [34.5, S - 2.6], 0)
+    this._move(this.vic, [36.3, S - 1.8], -Math.PI / 2)
+    this._moveNana([36.3, S + 2.6], -Math.PI / 2)
+    this.F.s._shake?.(8)
+    play('clank')
+    play('thud')
+  }
+
+  // Walk past a shelf in the shop and it all comes down.
+  _shelfStep() {
+    const F = this.F
+    const ups = coop.standing(F)
+    for (const o of this.shelves) {
+      if (!o.full || !ups.some((p) => this._by(p, [o.x, o.z], SHELF_R) && p.z < SHOP.z0 + SHOP.d)) continue
+      o.full = false
+      o.g.visible = false
+      const n = this.shelves.filter((k) => !k.full).length
+      F.s.zloot?.spawn(n % 3 === 0 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 8 }, o.x + (o.x < 24 ? 1.2 : -1.2), Y + 2.6, o.z + (o.z < S - 13 ? 1.2 : 0))
+      play(n % 2 ? 'pop' : 'chime')
+    }
+  }
+
+  // ---- Its steps ----
+
+  step(st) {
+    hidePill('gfstreet')
+    this.tillRing.visible = st.do === 'till'
+    this.gateRing.visible = st.do === 'gate'
+    if (st.radio && st.do !== 'team') this.F._radio(t(st.radio))
+    if (st.do === 'scene') {
+      hidePill('gfmusic')
+      if (!this.on) this.startMusic()
+    } else if (st.do === 'till') this.F._beamAt(TILL_SPOT)
+    else if (st.do === 'gate') {
+      this.F._beamAt(GATE)
+      this.shift()
+      play('honk')
+      this.left = Math.max(this.left, 5)
+    }
+  }
+
+  update(dt, on) {
+    const F = this.F
+    const st = F.cur
+    this.gems.update(on ? dt : 0)
+    // (Once their skin's loaded: before that a zombie's only a green box.)
+    if (!this._hired && F.s._skin !== undefined && !F.over) {
+      this._hired = true
+      for (const j of JOBS) this._hire(j)
+    }
+    for (const c of this.cabinets) if (!c.open) {
+      c.tag.rotation.y += dt * 2
+      c.ring.visible = st?.do === 'search'
+    }
+    if (F.over) hidePill('gfmusic')
+    if (!on || !st || F.over || st.do === 'scene' || st.do === 'done') return
+    this._musicStep(dt, st)
+    this._shelfStep()
+    // What the Use key does here.
+    const ups = coop.standing(F)
+    const near = (st.do === 'search' && ups.some((p) => this._cabinetBy(p)) && 'gfPressSearch')
+      || (st.do === 'till' && ups.some((p) => this._by(p, TILL_SPOT, TILL_R)) && 'gfPressTill')
+      || (st.do === 'gate' && ups.some((p) => this._by(p, GATE, GATE_R)) && 'gfPressGate')
+    if (near) showPill('gfstreet', t(near, { key: useKey() }))
+    else hidePill('gfstreet')
+  }
+
+  fogFar() {
+    return (this.on ? 32 : 20) + (this.gems.on ? 14 : 0)
+  }
+
+  dark() {
+    return this.gems.on ? 0 : this.on ? 0.12 : 0.55
+  }
+
+  // Into a house: its door first.
+  _way(c, p) {
+    const inside = p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1
+    const door = Math.hypot(p.x - c.door[0], p.z - c.door[1]) < 1.4
+    const [x, z] = inside || door ? c.at : c.door
+    return { x, y: Y + 1, z }
+  }
+
+  guideTarget(st, p) {
+    if (st.do === 'search') {
+      let best = null
+      let bd = Infinity
+      for (const c of this.cabinets) {
+        const d = Math.hypot(c.at[0] - p.x, c.at[1] - p.z)
+        if (!c.open && d < bd) {
+          bd = d
+          best = c
+        }
+      }
+      return best && this._way(best, p)
+    }
+    if (st.do === 'till') return this._way({ x0: SHOP.x0, x1: SHOP.x0 + SHOP.w, z0: SHOP.z0, z1: SHOP.z0 + SHOP.d, at: TILL_SPOT, door: SHOP_DOOR }, p)
+    if (st.do === 'gate') {
+      // (Out of the shop first.)
+      if (p.z < SHOP.z0 + SHOP.d && p.x > SHOP.x0 && p.x < SHOP.x0 + SHOP.w) return { x: SHOP_DOOR[0], y: Y + 1, z: SHOP_DOOR[1] }
+      return { x: GATE[0], y: Y + 1, z: GATE[1] }
+    }
+    return null
+  }
+
+  dispose() {
+    hidePill('gfstreet')
+    hidePill('gfmusic')
+    const s = this.F.s
+    for (const zb of this.workers) {
+      zb.gfWander = null
+      if (this.F._gone(zb)) continue
+      s._removeZombie(zb)
+      s.zombies = s.zombies.filter((o) => o !== zb)
+    }
+    this.workers = []
+    super.dispose()
+  }
+}
