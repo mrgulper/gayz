@@ -67,7 +67,7 @@ export class ZombieDiner {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.party && !s.td && !s.escape && !s.moon?.on && !s.time?.away && !!s.bm.world?.active
+    return s.active && !s.party && !s.td && !s.goldFog && !s.escape && !s.moon?.on && !s.time?.away && !!s.bm.world?.active
   }
 
   update(dt) {

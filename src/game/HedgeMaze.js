@@ -143,7 +143,7 @@ export class HedgeMaze {
 
   possible() {
     const s = this.s
-    return !this.maze && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !this.maze && !s.td && !s.goldFog && !s.escape && !s.party && !s.moon?.on
   }
 
   // The world event: the maze grows. -> a run, or null.

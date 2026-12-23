@@ -99,6 +99,7 @@ import * as coop from './GoldFogCoop.js'
 import { Breakout, HOUSES, buildDiner, clearView } from './GoldFogBreakout.js'
 import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI, CREEK_TESS } from './DryCreek.js'
+import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
@@ -423,6 +424,8 @@ export const MISSIONS = [
   ...LINE_MISSIONS,
   // ...and its desert town (DryCreek.js).
   ...CREEK_MISSIONS,
+  // ...and the snowy mountain town (Frostpine.js).
+  ...FROST_MISSIONS,
 ]
 
 export class GoldFog {
@@ -840,7 +843,7 @@ export class GoldFog {
     const bm = this.s.bm
     const B = this.B
     const at = this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.zone === 'mine' ? MINE_START
-      : this.zone === 'creek' ? CREEK_START : this.zone === 'tower' ? TOWER_START : this.zone === 'den' ? DEN_START : this.mission === 0 ? START : CAMP_START
+      : this.zone === 'creek' ? CREEK_START : this.zone === 'frost' ? frostStart(this.mission) : this.zone === 'tower' ? TOWER_START : this.zone === 'den' ? DEN_START : this.mission === 0 ? START : CAMP_START
     bm.camera.position.set(at.x * B, (STORY_Y + 1 + 1.62) * B, at.z * B)
     bm._yaw = at.yaw
     bm._pitch = 0
@@ -871,11 +874,13 @@ export class GoldFog {
     this._esc = null
     this._renderBar()
     const creek = isCreek(this.mission)
+    const frost = isFrost(this.mission)
     // Mission 9 he's on the radio; Mission 10 he comes with you.
     if (this.mission === 2) this._buildKeeper(KEEPER_VAULT)
     else if (this.mission === 9) this._buildKeeper(DEN_GAYMI)
     else if (this.mission === LINE_GHOST) this._buildKeeper(GAYMI_TRAIN)
     else if (creek) this._buildKeeper(CREEK_GAYMI)
+    else if (frost) this._buildKeeper(FROST_GAYMI)
     else if (this.mission > 2 && this.mission !== 8) this._buildKeeper(KEEPER_CAMP)
     else this._dropKeeper()
     if (this.mission > 2) this._open('bank')
@@ -899,6 +904,7 @@ export class GoldFog {
     if (this.mission === 9) this._buildHoard()
     if (this.mission === 4 || this.mission === 5) this._buildPlaces()
     if (creek) this._buildCreek()
+    else if (frost) this._buildFrost()
     else if (this.mission >= CHAPTER_LEN) this._buildTrain()
     if (this.mission === 6) this._buildMine()
     else this._dropMine()
@@ -906,12 +912,12 @@ export class GoldFog {
     // but Dry Creek's in the hot sun.
     this._night = this.mission === 7 || (this.mission >= CHAPTER_LEN && !creek)
     this.line?.dispose()
-    this.line = creek ? new DryCreek(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
+    this.line = creek ? new DryCreek(this) : frost ? new Frostpine(this) : this.mission >= CHAPTER_LEN ? new GoldLine(this) : null
     if (this._scenery) this._scenery.group.visible = this.mission === LINE_GHOST
     this._setGate(this.mission === 7)
-    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : 'town'
-    // (Both Dry Creek missions start at the station.)
-    if (zone !== this.zone || creek) {
+    const zone = this.mission === 5 ? 'harbor' : this.mission === 6 ? 'mine' : this.mission === 8 ? 'tower' : this.mission === 9 ? 'den' : this.mission === LINE_GHOST ? 'train' : creek ? 'creek' : frost ? 'frost' : 'town'
+    // (Dry Creek's missions start at the station, Frostpine's by the train.)
+    if (zone !== this.zone || creek || frost) {
       this.zone = zone
       this.placePlayer()
     }
@@ -919,6 +925,7 @@ export class GoldFog {
     if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
     else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
     else if (creek) this._buildTess(CREEK_TESS)
+    else if (frost) this._buildTess(FROST_TESS)
     else if (this.mission === 5) this._buildTess(TESS_HARBOR)
     else this._dropTess()
     this._next()
@@ -941,6 +948,16 @@ export class GoldFog {
     const bm = this.s.bm
     bm._suppressUndoRecording = true
     buildCreek(this)
+    bm._suppressUndoRecording = false
+  }
+
+  // Frostpine and its mountain (built once).
+  _buildFrost() {
+    if (this._built.has('frost')) return
+    this._built.add('frost')
+    const bm = this.s.bm
+    bm._suppressUndoRecording = true
+    buildFrost(this)
     bm._suppressUndoRecording = false
   }
 
@@ -1226,8 +1243,8 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
-    const max = st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
+            : st.do === 'guard' || st.do === 'melt' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+    const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
   }
@@ -1236,6 +1253,9 @@ export class GoldFog {
   guideTarget(p) {
     const st = this.cur
     if (!st) return null
+    // (Frostpine's mountain path has bends of its own.)
+    const way = this.line?.route?.(st, p)
+    if (way) return way
     const at = ([x, z], up = 0) => ({ x, y: STORY_Y + Math.max(1, up), z })
     // The nearest of a list of things with x, z (y: feet height).
     const nearest = (list) => {
@@ -1382,8 +1402,9 @@ export class GoldFog {
   // Would I see this queued zombie appear? (Not the treasure line: it's
   // there from the start, asleep, for you to sneak past.)
   _seen(spec) {
-    // (Nor Dry Creek's: they climb out of the sand, seen or not.)
-    if (spec.line || spec.leap || this.zone === 'creek') return false
+    // (Nor Dry Creek's and Frostpine's: they climb out of the sand or the
+    // snow, seen or not.)
+    if (spec.line || spec.leap || this.zone === 'creek' || this.zone === 'frost') return false
     const [x, z, dy = 1] = spec.p
     return inView(this.s, x + 0.5, STORY_Y + dy, z + 0.5, FOG_FAR + 4) && clearView(this.s, x + 0.5, STORY_Y + dy + 1.5, z + 0.5)
   }
@@ -1470,6 +1491,8 @@ export class GoldFog {
     }
     // A battery (or train part) zombie drops what it swallowed.
     if (z.gfItem) this._dropBattery(at, z.gfItem)
+    // Out of the ice: plow parts and gems (Frostpine.js).
+    this.line?.onKill?.(z, at)
     // Knocked off the train: coins spill out (the loot along the tracks).
     if (z.gfRide) s.zloot?.spawn({ kind: 'coins', n: RIDE_COINS }, ...at)
     // The captain drops the captain's log.
@@ -1910,6 +1933,7 @@ export class GoldFog {
   // along RUN_PATH while you're close, catching its breath when you're not.
   // The treasure line (Mission 7) goes through _lineStep.
   runStep(zb, dt) {
+    if (zb.gfIce) return this.line?.iceStep ? this.line.iceStep(zb) : false
     if (zb.gfBoss) return this._fight ? this._fight.move(zb, dt) : false
     if (zb.gfLine) return this._lineStep(zb, dt)
     if (zb.gfOut) return this.breakout.step(zb, dt)
@@ -2061,7 +2085,8 @@ export class GoldFog {
     // A still, clear day under the fog (held like Deathmatch's sky; a
     // new game or Photo Mode can drop it, so it's held again).
     // Mission 8 is night till sunrise.
-    const time = this._night ? 'night' : 'day'
+    // Frostpine has an hour of its own.
+    const time = this.line?.hour ?? (this._night ? 'night' : 'day')
     if (sky?.arenaSky && (sky._arena !== this._held || this._heldTime !== time)) {
       this._held = sky.arenaSky(time, 'clear')
       this._heldTime = time
@@ -2144,8 +2169,8 @@ export class GoldFog {
           const q = hid || rest[0]
           this._spawnQ.splice(this._spawnQ.indexOf(q), 1)
           const zb = this._spawnOne(q)
-          // (Dry Creek's all come up out of the sand.)
-          if (zb && (!hid || this.zone === 'creek') && !zb.gfRide) this.breakout.rise(zb)
+          // (Dry Creek's all come up out of the sand, Frostpine's the snow.)
+          if (zb && (!hid || this.zone === 'creek' || this.zone === 'frost') && !zb.gfRide) this.breakout.rise(zb)
           this._spawnT = SPAWN_GAP_S
           this._hideT = 0
         } else this._hideT = (this._hideT || 0) + dt
@@ -2259,7 +2284,7 @@ export class GoldFog {
 
   // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it
   // was something of the story's (Chapter 2's Big Lamp, the Coin Cannon,
-  // a shiny thing in the sand).
+  // a shiny thing in the sand, the Snow Plow, a radio dish).
   use(p = this.s.bodyPos()) {
     return !this.s.dead && !!this.line?.use(p)
   }

@@ -19,6 +19,8 @@
 //              health back), the other guards (GoldFog._siegeStep)
 //   lift     - M9: one turns the crank on floor 2, the other rides the
 //              lift up to the top floor
+//   bigice   - Chapter 2 M5: hit the big block of ice from both sides
+//   dishes   - Chapter 2 M6: turn both radio dishes at once (Frostpine.js)
 //   shield   - M10: both stand on the two gold spots at once to break the
 //              Collector's shield (GoldFogBoss)
 //

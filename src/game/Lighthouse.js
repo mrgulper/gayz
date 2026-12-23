@@ -50,7 +50,7 @@ export class Lighthouse {
 
   _allowed() {
     const s = this.s
-    return !!s.bm.world?.active && !(s.net && !s.net.isHost) && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !!s.bm.world?.active && !(s.net && !s.net.isHost) && !s.td && !s.goldFog && !s.escape && !s.party && !s.moon?.on
   }
 
   update(dt) {

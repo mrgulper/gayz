@@ -61,7 +61,7 @@ export class Ufo {
 
   possible() {
     const s = this.s
-    return !this.ufo && !this.aboard && !s.td && !s.escape && !s.party && !s.moon?.on
+    return !this.ufo && !this.aboard && !s.td && !s.goldFog && !s.escape && !s.party && !s.moon?.on
   }
 
   // --- on a server (2026-11-09) ---

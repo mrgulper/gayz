@@ -50,7 +50,7 @@ export class GreedyVault {
   // Not in Tower Defense, the escape or a party mode.
   possible() {
     const s = this.s
-    return !this.vault && !s.td && !s.escape && !s.party
+    return !this.vault && !s.td && !s.goldFog && !s.escape && !s.party
   }
 
   // The world event: the vault appears near me. -> a run, or null.

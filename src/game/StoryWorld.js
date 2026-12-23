@@ -45,7 +45,7 @@ export class StoryWorld {
   begin() {
     this.clear()
     const s = this.s
-    const ok = s.fromMenu && !s.net && !s.td && !s.escape && !s.trainingRun && !s.party && !!s.bm.world?.active
+    const ok = s.fromMenu && !s.net && !s.td && !s.escape && !s.trainingRun && !s.goldFogRun && !s.party && !!s.bm.world?.active
     if (!ok) return
     const week = _thisWeekStr()
     const lastWeek = _thisWeekStr(new Date(Date.now() - WEEK_MS))

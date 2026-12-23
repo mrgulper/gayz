@@ -52,7 +52,7 @@ export class Heist {
 
   possible() {
     const s = this.s
-    return !this.bank && !s.td && !s.escape && !s.party && !s.moon?.on && !(s.net && !s.net.isHost)
+    return !this.bank && !s.td && !s.goldFog && !s.escape && !s.party && !s.moon?.on && !(s.net && !s.net.isHost)
   }
 
   event(me) {
