@@ -1,0 +1,27 @@
+/* The test site's lock and Test Panel (TestSite.js). Loaded only there.
+   Orange on dark, on purpose: nobody should mix it up with the real game. */
+#test-lock, #test-panel, #test-tab { font: 16px/1.45 system-ui, sans-serif; color: #fff; box-sizing: border-box; }
+#test-lock *, #test-panel * { box-sizing: border-box; }
+#test-lock { position: fixed; inset: 0; z-index: 2147483000; display: grid; place-items: center; padding: 16px; background: #1b1410; }
+.test-lock-card { max-width: 460px; padding: 24px; border: 2px solid #ff8a1f; border-radius: 16px; background: #2a1e17; text-align: center; }
+.test-lock-card h1 { margin: 0 0 8px; font-size: 24px; }
+.test-lock-card .test-row { justify-content: center; margin-top: 16px; }
+#test-tab { position: fixed; top: 50%; left: 0; z-index: 2147482000; padding: 12px 6px; border: 0; border-radius: 0 10px 10px 0; background: #ff8a1f; color: #1b1410; font-weight: 700; letter-spacing: 1px; writing-mode: vertical-rl; transform: translateY(-50%); cursor: pointer; }
+#test-panel { position: fixed; top: 0; bottom: 0; left: 0; z-index: 2147482500; width: min(380px, 100vw); padding: 16px; overflow-y: auto; overscroll-behavior: contain; background: #1b1410; border-right: 2px solid #ff8a1f; user-select: text; cursor: auto; }
+#test-panel[hidden] { display: none; }
+#test-panel h2 { margin: 0; font-size: 20px; }
+#test-panel h3 { margin: 18px 0 8px; font-size: 16px; color: #ffb066; }
+#test-panel p { margin: 6px 0; }
+#test-status { min-height: 23px; color: #ffb066; font-weight: 600; }
+.test-head, .test-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.test-head { justify-content: space-between; }
+.test-small { color: #d8c8bc; font-size: 14px; }
+.test-card { display: grid; gap: 10px; margin-bottom: 10px; padding: 12px; border: 1px solid #5b4638; border-radius: 12px; background: #2a1e17; overflow-wrap: anywhere; }
+.test-input { flex: 1 1 110px; width: 100%; min-width: 0; padding: 9px 12px; border: 1px solid #7a6150; border-radius: 10px; background: #1b1410; color: #fff; font: inherit; }
+.test-btn { min-height: 42px; padding: 8px 16px; border: 2px solid #ff8a1f; border-radius: 999px; background: transparent; color: #fff; font: 600 15px system-ui, sans-serif; text-decoration: none; cursor: pointer; }
+.test-btn.on { background: #ff8a1f; color: #1b1410; }
+.test-btn.bad { border-color: #ff6b5e; }
+.test-btn.bad.on { background: #ff6b5e; }
+.test-link { color: #ffb066; }
+.test-pic { width: 100%; border-radius: 8px; }
+#test-panel :focus-visible, #test-tab:focus-visible, #test-lock :focus-visible { outline: 3px solid #fff; outline-offset: 2px; }

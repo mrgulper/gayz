@@ -1,10 +1,11 @@
 name: CI
 
 on:
+  # test = the test copy, where updates go first once the game is public.
   push:
-    branches: [main]
+    branches: [main, test]
   pull_request:
-    branches: [main]
+    branches: [main, test]
 
 jobs:
   checks:

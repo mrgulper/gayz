@@ -33,6 +33,8 @@
 //                                  the team gave them (unlocked) is done
 //   { action: 'staff', tok, do, ... } -> the Staff page (roles.js)
 //   { action: 'roleHide', tok, hidden } -> hide/show my own badges
+//   { action: 'testPass', tok, pid } -> a one-time link to the test site
+//                                  (testSite.js; team and picked players)
 //   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
 // One function for both (Vercel's free plan caps how many there are).
 import { handle } from './_lib/handle.js'
@@ -45,11 +47,13 @@ import { weeklyReport } from './_lib/weekly.js'
 import { runPlanner } from './_lib/planner.js'
 import { runAutopilot } from './_lib/autopilot.js'
 import { copySaves, seenRewind } from './_lib/timeMachine.js'
-import { staffCall, hideRoles, claimVip } from './_lib/roles.js'
+import { staffCall, hideRoles, claimVip, accountUid } from './_lib/roles.js'
+import { ON_TEST_SITE, playerPass } from './_lib/testSite.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, dailySummary } from './_lib/inbox.js'
 
-const firestore = () => (process.env.FIREBASE_SERVICE_ACCOUNT_KEY ? firestoreRest : null)
+// Never on the test site: that's the real game's Firestore.
+const firestore = () => (process.env.FIREBASE_SERVICE_ACCOUNT_KEY && !ON_TEST_SITE ? firestoreRest : null)
 
 export default handle((db, body) => {
   if (body.action === 'report') return reportPlayer(db, body)
@@ -77,6 +81,7 @@ export default handle((db, body) => {
   if (body.action === 'replay') return replayByTicket(db, body)
   if (body.action === 'ownName') return ownName(db, body)
   // Player roles: the Staff page, hiding badges, VIP by gems (roles.js).
+  if (body.action === 'testPass') return accountUid(body.tok).then((uid) => playerPass(db, firestore(), { uid, pid: body.pid }))
   if (body.action === 'staff') return staffCall(db, firestore(), body)
   if (body.action === 'roleHide') return hideRoles(db, firestore(), body)
   if (body.action === 'vip') return claimVip(db, firestore(), body)
