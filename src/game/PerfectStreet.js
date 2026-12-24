@@ -142,6 +142,12 @@ const ARENA = { x0: PLAZA.x0 + 1, x1: PLAZA.x1, z0: PLAZA.z0 + 1, z1: PLAZA.z1 }
 const play = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
 }
+const TOOLS = ['broom', 'crate', 'can', 'bag', 'paper']
+const MAD = 8 // (added to its tool's number: one with red eyes, dress)
+// Online: fewer of them, so there's room for the ones you call, and how
+// many can be about at once (a server shows 40).
+const JOBS_ONLINE = JOBS.filter((j, i) => j.a[2] || i % 3)
+const ALIVE_ONLINE = 36
 const between = ([a, b]) => a + Math.random() * (b - a)
 
 export class PerfectStreet extends IslandPart {
@@ -165,6 +171,68 @@ export class PerfectStreet extends IslandPart {
     this._buildThings()
     this.finds = new TownFinds(this, STREET_FINDS, this.mem)
     this._hired = false
+    this._quiet = false
+    this.aliveMax = ALIVE_ONLINE
+  }
+
+  // ---- Online (GoldFogNet.js): workers, the music, what's searched ----
+
+  net() {
+    return [this.on ? 1 : 0, this.left, this._quiet ? 1 : 0, this.cabinets.map((c) => (c.open ? 1 : 0)).join(''), this.shelves.map((o) => (o.full ? 0 : 1)).join(''), ...this.finds.net()]
+  }
+
+  follow([on, left, quiet, cabinets, shelves, ...finds]) {
+    if (!!on !== this.on) {
+      if (on) this.startMusic()
+      else this.stopMusic()
+    }
+    this.left = left
+    this._quiet = !!quiet
+    this.cabinets.forEach((c, i) => {
+      if (!c.open && String(cabinets)[i] === '1') this._opened(c)
+    })
+    this.shelves.forEach((o, i) => {
+      if (o.full && String(shelves)[i] === '1') this._fall(o)
+    })
+    this.finds.follow(finds)
+  }
+
+  // A friend moved while the music was off (their game saw it).
+  act(kind, nums, who) {
+    if (kind === 'caught') {
+      if (!this.on) this.caught(who)
+    } else super.act(kind, nums, who)
+  }
+
+  ask(p) {
+    const what = this.F.cur?.do
+    if ((what === 'search' && this._cabinetBy(p)) || (what === 'till' && this._by(p, TILL_SPOT, TILL_R)) || (what === 'gate' && this._by(p, GATE, GATE_R)) || this.finds.boxBy(p)) return this.F.online.askUse()
+    return super.ask(p)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'till') this._gotKey()
+    else if (st.do === 'gate') this.openGate()
+  }
+
+  // A new host: new workers, the music on. (All searched already, just as
+  // they left: the last one again.)
+  again(st) {
+    this._hired = false
+    this.workers = []
+    if (!this.on) this.startMusic()
+    if (st.do !== 'search' || this.cabinets.some((c) => !c.open)) return
+    const c = this.cabinets[this.cabinets.length - 1]
+    c.open = false
+    c.tag.visible = true
+  }
+
+  // The host's worker (GoldFogNet's marks): what it carries, red eyes.
+  dress(zb, n) {
+    if (!zb.gfTool) this._tool(zb, TOOLS[n % MAD] || TOOLS[0])
+    zb.gfTool = true
+    if (n >= MAD) this._redEyes(zb)
   }
 
   get startAt() {
@@ -233,6 +301,7 @@ export class PerfectStreet extends IslandPart {
     const a = at(j.a)
     zb.gfWander = { a, b: at(j.b), to: at(j.b), hp0: zb.health, rest: Math.random() * 2, stays: j.a === j.b || (j.a[0] === j.b[0] && j.a[1] === j.b[1]) }
     this._tool(zb, j.tool)
+    zb.gfDress = TOOLS.indexOf(j.tool)
     this.workers.push(zb)
   }
 
@@ -263,7 +332,8 @@ export class PerfectStreet extends IslandPart {
       return true
     }
     const ups = coop.standing(F)
-    const low = s.bm.tryMode._crouch
+    const on = F.online
+    const low = (p) => (on ? on.low(p) : s.bm.tryMode._crouch && p !== s.couch?.p2)
     const me = s.bodyPos()
     let near = null
     let nd = Infinity
@@ -274,7 +344,7 @@ export class PerfectStreet extends IslandPart {
         nd = d
         near = p
       }
-      if (d < (low && p !== s.couch?.p2 ? NOTICE_LOW_R : NOTICE_R) && Math.abs(p.y - zb.y) < 2.5 && !this._wall(zb, p)) seen = true
+      if (d < (low(p) ? NOTICE_LOW_R : NOTICE_R) && Math.abs(p.y - zb.y) < 2.5 && !this._wall(zb, p)) seen = true
     }
     // (LoudGuns marks the ones that heard your shot.)
     const heard = zb.heard > 0 && Math.hypot(me.x - zb.x, me.z - zb.z) < HEAR_R
@@ -327,8 +397,10 @@ export class PerfectStreet extends IslandPart {
     zb.gfHurry = true
     zb.paceMult *= pace
     zb.damageMult *= bite
-    // Red eyes.
-    if (mad) for (const x of [-0.13, 0.13]) this._box(zb.group, 0.12, 0.08, 0.05, new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), x, 1.72, 0.27)
+    if (mad) {
+      this._redEyes(zb)
+      zb.gfDress += MAD
+    }
     zb.gfWander = null
     zb.gfPre = true
     this.workers = this.workers.filter((o) => o !== zb)
@@ -337,12 +409,21 @@ export class PerfectStreet extends IslandPart {
     this._tell('seen', 'gfRI3Seen')
   }
 
+  _redEyes(zb) {
+    for (const x of [-0.13, 0.13]) this._box(zb.group, 0.12, 0.08, 0.05, new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), x, 1.72, 0.27)
+  }
+
+  get _jobs() {
+    return this.F.online ? JOBS_ONLINE : JOBS
+  }
+
   // The whistle: fresh workers for the jobs nobody's doing, out of sight.
   shift() {
+    if (this.mirror) return
     this.workers = this.workers.filter((zb) => !this.F._gone(zb))
     const ups = coop.standing(this.F)
     const busy = (j) => this.workers.some((zb) => zb.gfWander && Math.hypot(zb.gfWander.a[0] - j.a[0], zb.gfWander.a[1] - S - j.a[1]) < 0.1)
-    for (const j of JOBS) if (j.a[0] > 10 && !j.a[2] && !busy(j) && !ups.some((p) => Math.hypot(p.x - j.a[0], p.z - S - j.a[1]) < 14)) this._hire(j)
+    for (const j of this._jobs) if (j.a[0] > 10 && !j.a[2] && !busy(j) && !ups.some((p) => Math.hypot(p.x - j.a[0], p.z - S - j.a[1]) < 14)) this._hire(j)
   }
 
   // ---- The music ----
@@ -354,7 +435,8 @@ export class PerfectStreet extends IslandPart {
   }
 
   _musicStep(dt, st) {
-    const quiet = st.do === 'team' || st.do === 'boss' || st.do === 'gate' || this._chased()
+    const quiet = this.mirror ? this._quiet : st.do === 'team' || st.do === 'boss' || st.do === 'gate' || this._chased()
+    this._quiet = quiet
     if (this.on) {
       if (quiet) this.left = Math.max(this.left, SLOW_S + 1.5)
       else this.left -= dt
@@ -369,21 +451,23 @@ export class PerfectStreet extends IslandPart {
       if (quiet) hidePill('gfmusic')
       else if (slow) showPill('gfmusic', t('gfMusicSlow'), true)
       else showPill('gfmusic', t('gfMusicOn'))
-      if (this.left <= 0) this.stopMusic()
+      if (this.left <= 0 && !this.mirror) this.stopMusic()
       return
     }
     this.left -= dt
     showPill('gfmusic', t('gfMusicOff', { n: Math.max(1, Math.ceil(this.left)) }), true)
-    if (STOP_S - this.left > GRACE_S) for (const p of coop.standing(this.F)) {
+    // (Online each game watches its own player.)
+    if (STOP_S - this.left > GRACE_S) for (const { p } of this.mine()) {
       const who = p === this.F.s.couch?.p2 ? 2 : 1
       const was = this._still.get(who)
       if (!was) this._still.set(who, { x: p.x, y: p.y, z: p.z })
       else if (!was.seen && Math.hypot(p.x - was.x, p.y - was.y, p.z - was.z) > MOVED) {
         was.seen = true
-        if (this.caught(p)) return
+        if (this.mirror) this.F.online.act('caught')
+        else if (this.caught(p)) return
       }
     }
-    if (this.left <= 0) this.startMusic()
+    if (this.left <= 0 && !this.mirror) this.startMusic()
   }
 
   stopMusic() {
@@ -393,7 +477,7 @@ export class PerfectStreet extends IslandPart {
     this._still.clear()
     this.F.s._shake?.(this._said.stop ? 2 : 6)
     play(this._said.stop ? 'creak' : 'stinger')
-    this._tell('stop', 'gfRI3Stop')
+    this._tell('stop', 'gfRI3Stop', true)
   }
 
   startMusic(least = 0) {
@@ -407,7 +491,7 @@ export class PerfectStreet extends IslandPart {
   // -> how many.
   caught(p) {
     const s = this.F.s
-    const second = p === s.couch?.p2
+    const second = p === s.couch?.p2 || (this.F.online && !this.F.online.isMe(p))
     const who = this.workers
       .filter((zb) => zb.gfWander && !this.F._gone(zb) && Math.hypot(p.x - zb.x, p.z - zb.z) < CAUGHT_R && (second ? !this._wall(zb, p) : clearView(s, zb.x, zb.y + 1.6, zb.z)))
       .sort((a, b) => Math.hypot(p.x - a.x, p.z - a.z) - Math.hypot(p.x - b.x, p.z - b.z))
@@ -415,7 +499,7 @@ export class PerfectStreet extends IslandPart {
     if (!who.length) return 0
     this._said.seen = true
     for (const zb of who) this.notice(zb, true)
-    this.F._radio(t('gfRI3Caught'))
+    this._cast('gfRI3Caught')
     s._shake?.(7)
     play('stinger')
     this.startMusic(AGAIN_S)
@@ -440,10 +524,8 @@ export class PerfectStreet extends IslandPart {
       }
     }
     if (what === 'till' && this._by(p, TILL_SPOT, TILL_R)) {
-      this.key = true
-      this.till.children[1].visible = false
-      F.s.zloot?.spawn({ kind: 'coins', n: TILL_COINS }, TILL_SPOT[0], Y + 3, TILL_SPOT[1])
-      play('chime')
+      this._gotKey()
+      F.loot.spawn({ kind: 'coins', n: TILL_COINS }, TILL_SPOT[0], Y + 3, TILL_SPOT[1])
       F._next()
       return true
     }
@@ -456,17 +538,27 @@ export class PerfectStreet extends IslandPart {
     return this.gems.use(p)
   }
 
-  openCabinet(c) {
-    const F = this.F
+  _gotKey() {
+    this.key = true
+    this.till.children[1].visible = false
+    play('chime')
+  }
+
+  _opened(c) {
     c.open = true
     c.tag.visible = false
     c.ring.visible = false
     this.mem.cabinets.add(c.i)
     this.mem.last = c.i
-    F._got++
-    F.s.zloot?.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + c.dy + 1.5, c.at[1])
     play('creak')
     play('chime')
+  }
+
+  openCabinet(c) {
+    const F = this.F
+    this._opened(c)
+    F._got++
+    F.loot.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + c.dy + 1.5, c.at[1])
     for (const zb of this.workers.filter((o) => o.gfWander && isIn(c.h, o))) this.notice(zb, true)
     F._spawnQ.push(...OUTSIDE.map(([u, v]) => {
       const [x, z] = at(c.h, u, v)
@@ -476,14 +568,14 @@ export class PerfectStreet extends IslandPart {
       F._next()
       return
     }
-    F._radio(t(F._got === 1 ? 'gfRI3Napkins' : 'gfRI3Spoons'))
+    this._cast(F._got === 1 ? 'gfRI3Napkins' : 'gfRI3Spoons')
     F._goal()
   }
 
   openGate() {
     openTownGate(this.F)
     // The ones still after you stay behind; everyone comes up to the gate.
-    this.F._clearLeft()
+    if (!this.mirror) this.F._clearLeft()
     this.startMusic(60)
     this.F._moveTess([107.5, S + 5], Math.PI)
     this._move(this.F.keeper, [107.5, S - 3.6], 0)
@@ -519,12 +611,18 @@ export class PerfectStreet extends IslandPart {
     const ups = coop.standing(F)
     for (const o of this.shelves) {
       if (!o.full || !ups.some((p) => this._by(p, [o.x, o.z], SHELF_R) && isIn(SHOP, p))) continue
-      o.full = false
-      o.g.visible = false
-      const n = this.shelves.filter((k) => !k.full).length
-      F.s.zloot?.spawn(n % 3 === 0 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 6 }, o.x, Y + 2.6, o.z + 1.4)
-      play(n % 2 ? 'pop' : 'chime')
+      const n = this._fall(o)
+      F.loot.spawn(n % 3 === 0 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 6 }, o.x, Y + 2.6, o.z + 1.4)
     }
+  }
+
+  // -> how many are empty now.
+  _fall(o) {
+    o.full = false
+    o.g.visible = false
+    const n = this.shelves.filter((k) => !k.full).length
+    play(n % 2 ? 'pop' : 'chime')
+    return n
   }
 
   // ---- Its steps ----
@@ -559,9 +657,11 @@ export class PerfectStreet extends IslandPart {
     const st = F.cur
     this.gems.update(on ? dt : 0)
     // (Once their skin's loaded: before that a zombie's only a green box.)
-    if (!this._hired && F.s._skin !== undefined && !F.over) {
+    if (!this._hired && F.s._skin !== undefined && !F.over && !this.mirror) {
       this._hired = true
-      for (const j of JOBS) this._hire(j)
+      // (None by the Foreman.)
+      const late = st?.do === 'boss' || st?.do === 'gate'
+      for (const j of this._jobs) if (!late || j.a[0] < PLAZA.x0 - 30) this._hire(j)
     }
     for (const c of this.cabinets) if (!c.open) {
       c.tag.rotation.y += dt * 2
@@ -570,17 +670,15 @@ export class PerfectStreet extends IslandPart {
     if (F.over) hidePill('gfmusic')
     if (!on || !st || F.over || st.do === 'scene' || st.do === 'done') return
     this._musicStep(dt, st)
-    this._shelfStep()
+    if (!this.mirror) this._shelfStep()
     this.finds.update(dt)
-    if (st.do === 'boss') this._hurry(...CALLED_HURRY)
-    else this._hurry(...OUTSIDE_HURRY)
+    if (!this.mirror) this._hurry(...(st.do === 'boss' ? CALLED_HURRY : OUTSIDE_HURRY))
     this._feedAmmo()
     // What the Use key does here.
-    const ups = coop.standing(F)
-    const near = (st.do === 'search' && ups.some((p) => this._cabinetBy(p)) && 'gfPressSearch')
-      || (st.do === 'till' && ups.some((p) => this._by(p, TILL_SPOT, TILL_R)) && 'gfPressTill')
-      || (ups.some((p) => this.finds.boxBy(p)) && 'gfPressBox')
-      || (st.do === 'gate' && ups.some((p) => this._by(p, GATE, GATE_R)) && 'gfPressGate')
+    const near = (st.do === 'search' && this._here((p) => this._cabinetBy(p)) && 'gfPressSearch')
+      || (st.do === 'till' && this._here((p) => this._by(p, TILL_SPOT, TILL_R)) && 'gfPressTill')
+      || (this._here((p) => this.finds.boxBy(p)) && 'gfPressBox')
+      || (st.do === 'gate' && this._here((p) => this._by(p, GATE, GATE_R)) && 'gfPressGate')
     if (near) showPill('gfstreet', t(near, { key: useKey() }))
     else hidePill('gfstreet')
   }

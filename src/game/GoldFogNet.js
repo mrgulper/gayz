@@ -45,6 +45,7 @@ const POWERS = ['fire', 'speed', 'shield']
 const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5, captain: 6, guard: 7, line: 8, boss: 9 }
 const ITEM = { battery: 0, part: 1, map: 2, log: 3, heart: 4 }
 const OWN = 10 // ...and from here on, a place's own things (F.line.item)
+const DRESS = 20 // a zombie a place dressed up (F.line.dress), from here on
 const LOOT = 30 // how many of the last loot drops a snapshot carries (ten a list)
 const EVENTS = 16 // how many of the last events a snapshot carries
 const ACTS = 8 // ...and of the things a friend did
@@ -149,6 +150,11 @@ export class FogNet {
     return !this.down && (!!bm._keys?.has(getKeyFor('use')) || (bm.touch?._useId ?? null) !== null)
   }
 
+  // Is this player crouching?
+  low(q) {
+    return this.isMe(q) ? !!this.F.s.bm.tryMode._crouch : !!q.gf?.c
+  }
+
   // Me, if I'm up (each game hurts and moves only its own player).
   mine() {
     return this.down || this.F.s.dead ? [] : [this.F.s.bodyPos()]
@@ -197,7 +203,7 @@ export class FogNet {
 
   // What the others need to know about me (PlayNet state `gf`).
   me() {
-    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again, ...(this.holding(null) ? { h: 1 } : {}), ...(this._acts.length ? { u: this._acts } : {}) }
+    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again, ...(this.holding(null) ? { h: 1 } : {}), ...(this.F.line?.gems?.on ? { b: 1 } : {}), ...(this.F.s.bm.tryMode._crouch ? { c: 1 } : {}), ...(this._acts.length ? { u: this._acts } : {}) }
   }
 
   // ---- The host ----
@@ -209,7 +215,7 @@ export class FogNet {
     out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), b.own != null ? OWN + b.own : ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
     ;['l', 'la', 'lb'].forEach((k, i) => { if (!i || this._loot.length > i * 10) out[k] = this._loot.slice(i * 10, i * 10 + 10).flat() })
     out.z = F.s.zombies.flatMap((z) => {
-      const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
+      const k = z.gfDress != null ? DRESS + z.gfDress : z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
       return k ? [z.id, k] : []
     }).slice(0, 64)
     out.d = F.breakout.doors.map((d) => (d.state === 'open' ? 1 : 0)).join('')
@@ -632,6 +638,7 @@ export class FogNet {
       else if (k === MARK.guard) F._hardHat(z)
       else if (k === MARK.line) F._treasure(z)
       else if (k === MARK.boss) F._fight?.adopt?.(z)
+      else if (k >= DRESS) F.line?.dress?.(z, k - DRESS)
       else {
         z.gfSide = true
         if (k === MARK.mini) F.extras?.big(z)

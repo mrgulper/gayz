@@ -14,6 +14,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { GemBruteFight } from './GemBruteFight.js'
+import { passed } from './IslandPart.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
@@ -47,7 +48,8 @@ export class ForemanFight extends GemBruteFight {
     this.gone = 0
     this._again = 0
     this._ran = new Set()
-    this._dress()
+    this._from = null // where the charge was last frame
+    this._wear()
     this._lane()
   }
 
@@ -56,7 +58,7 @@ export class ForemanFight extends GemBruteFight {
   }
 
   // Hard hat, orange work vest, a whistle, a clipboard.
-  _dress() {
+  _wear() {
     if (!this.zb) return
     this.gem.visible = false
     const B = this.fog.B
@@ -71,6 +73,61 @@ export class ForemanFight extends GemBruteFight {
     for (const y of [2.15, 2.7]) box(1.34, 0.14, 0.76, 0xf2f2c0, 0, y, 0)
     box(0.18, 0.14, 0.2, 0xd8d8d8, 0, 3, 0.45)
     box(0.5, 0.7, 0.08, 0x9a6a3a, 0.95, 1.9, 0.5)
+  }
+
+  // ---- Online: the strip and the charge, the same on every screen ----
+
+  get states() {
+    return ['walk', 'aim', 'charge', 'tired']
+  }
+
+  net() {
+    return [...super.net(), ...this.dir, this.lane?.scale.z || 1]
+  }
+
+  follow(v) {
+    this.dir = [v[3], v[4]]
+    this._len = v[5]
+    super.follow(v)
+  }
+
+  _turned() {
+    if (this.lane) this.lane.visible = this.state === 'aim'
+    if (this.state === 'aim') play('warn')
+    else if (this.state === 'charge') {
+      this._ran.clear()
+      this._from = null
+    } else if (this.state === 'tired' && this._left > PUFF_S + 0.4) this._crashLook()
+  }
+
+  // On a friend's screen.
+  _look(dt) {
+    const zb = this.zb
+    if (this.state === 'walk') this._slap(dt, HIT_R, HIT_GAP_S)
+    else if (this.state === 'aim') {
+      this._stripTo(this._len)
+      this._blink()
+    } else if (this.state === 'charge') {
+      const [x, z] = this._from || [zb.x, zb.z]
+      if (Math.hypot(zb.x - x, zb.z - z) < 6) this._runOver(x, z)
+      this._from = [zb.x, zb.z]
+    }
+  }
+
+  // Who's in the way of his charge, from (x, z) to where he is now.
+  _runOver(x, z) {
+    const zb = this.zb
+    for (const o of this.L.mine()) {
+      if (this._ran.has(o.p2) || passed(o.p, x, z, zb.x, zb.z) > CHARGE_R || Math.abs(o.p.y - zb.y) > 2.2) continue
+      this._ran.add(o.p2)
+      o.hurt(CHARGE_DMG)
+      this.s._shake?.(12)
+      play('thud')
+    }
+  }
+
+  _blink() {
+    this.lane.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(this._t * 12))
   }
 
   // (The Red Giant's fire rings: none here.)
@@ -169,13 +226,7 @@ export class ForemanFight extends GemBruteFight {
       zb.x = x
       zb.z = z
       this.gone += step
-      for (const o of this.L.players()) {
-        if (this._ran.has(o.p2) || Math.hypot(o.p.x - x, o.p.z - z) > CHARGE_R || Math.abs(o.p.y - zb.y) > 2.2) continue
-        this._ran.add(o.p2)
-        o.hurt(CHARGE_DMG)
-        this.s._shake?.(12)
-        play('thud')
-      }
+      this._runOver(x, z)
       if (this.gone >= CHARGE_FAR) this._stop(false)
     }
   }
@@ -193,10 +244,16 @@ export class ForemanFight extends GemBruteFight {
     const near = this._closest()
     if (!near) return
     this.dir = [(near.p.x - zb.x) / (near.d || 1), (near.p.z - zb.z) / (near.d || 1)]
+    this._stripTo(this._reach(this.dir))
+  }
+
+  _stripTo(len) {
+    const { zb, lane } = this
+    if (!lane) return
     const B = this.fog.B
-    this.lane.position.set(zb.x * B, (Y + 1.06) * B, zb.z * B)
-    this.lane.rotation.y = Math.atan2(this.dir[0], this.dir[1])
-    this.lane.scale.set(1, 1, Math.max(1, this._reach(this.dir)))
+    lane.position.set(zb.x * B, (Y + 1.06) * B, zb.z * B)
+    lane.rotation.y = Math.atan2(this.dir[0], this.dir[1])
+    lane.scale.set(1, 1, Math.max(1, len))
   }
 
   // crash: into something hard, so he's dazed.
@@ -207,7 +264,11 @@ export class ForemanFight extends GemBruteFight {
       return
     }
     this._set('tired', crash ? DAZED_S : PUFF_S)
-    if (!crash) return
+    if (crash) this._crashLook()
+  }
+
+  _crashLook() {
+    if (!this.zb) return
     const { x, z } = this.zb
     const B = this.fog.B
     for (let i = 0; i < 5; i++) this.s._fx?.smoke((x + Math.random() - 0.5) * B, (Y + 2 + Math.random() * 2) * B, (z + Math.random() - 0.5) * B)
@@ -221,26 +282,23 @@ export class ForemanFight extends GemBruteFight {
   update(dt) {
     const zb = this.zb
     if (!zb || this.fog._gone(zb)) return
+    if (this.mirror) {
+      super.update(dt)
+      return
+    }
     zb.gfTough = this.state === 'tired' ? 1 : LOOK.tough
     this._t += dt
     this._left -= dt
     this._parts()
     const n = this.part - 1
     if (this.state === 'walk') {
-      this._hitCd -= dt
-      const near = this._closest()
-      if (near && near.d < HIT_R && this._hitCd <= 0 && Math.abs(near.p.y - zb.y) < 3) {
-        this._hitCd = HIT_GAP_S
-        near.hurt(LOOK.hit)
-        this.s._shake?.(6)
-        play('thud')
-      }
+      this._slap(dt, HIT_R, HIT_GAP_S)
       if (this._left > 0) return
       this._again = this.part === 3 ? 1 : 0
       this._aim(AIM_S[n])
     } else if (this.state === 'aim') {
       if (this._left > LOCK_S) this._point()
-      this.lane.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(this._t * 12))
+      this._blink()
       if (this._left > 0) return
       this.lane.visible = false
       this.gone = 0
@@ -259,20 +317,15 @@ export class ForemanFight extends GemBruteFight {
   // He's down (GoldFog.onKill).
   down(z) {
     const fog = this.fog
-    const s = this.s
-    this.zb = null
-    this._dropRings()
     fog._clearLeft()
     for (let i = 0; i < COINS_N + GEMS_N; i++) {
       const a = i * 2.4
       const r = 1 + (i % 4)
-      s.zloot?.spawn(i % 4 === 3 && i / 4 < GEMS_N ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, Y + 3, z.z + Math.sin(a) * r)
+      fog.loot.spawn(i % 4 === 3 && i / 4 < GEMS_N ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, Y + 3, z.z + Math.sin(a) * r)
     }
-    s.zloot?.spawnPower?.(z.x, Y + 3, z.z)
-    s._shake?.(14)
-    play('firework')
-    fog._renderBar()
-    fog._radio(t(LOOK.down))
+    fog.loot.spawnPower(z.x, Y + 3, z.z)
+    fog.online?.event('burst')
+    this._downLook()
     fog._next()
   }
 }

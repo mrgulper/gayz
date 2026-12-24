@@ -4,7 +4,8 @@
 // you look back, only closer.
 //
 //   - "Looking" is really on a player's screen, with no tree in the way.
-//     With two players either one's look holds it.
+//     With two players either one's look holds it (friends online too:
+//     the way they're facing).
 //   - Unseen it's an ordinary zombie, a fast one: it finds its way to you
 //     and bites (GoldenJungle.wanderStep hands it back to the usual code).
 //   - All of them can be shot to bits, for coins; living ones are tougher.
@@ -29,6 +30,7 @@ export const BLINK_S = 0.25 // unseen this long before it dares to move
 const PACE = 2.2 // times a plain zombie's speed
 const BITE = 1.5
 const SEE_FAR = 26
+const LOOK_COS = Math.cos(0.85) // a friend online: this far to the side is on their screen
 
 const play = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
@@ -47,7 +49,7 @@ export class LivingStatues {
 
   // Once the zombies' look has loaded (else they'd be plain boxes).
   ready() {
-    if (this.spots && this.F.s._skin) {
+    if (this.spots && this.F.s._skin && !this.F.online?.mirror) {
       for (const at of this.spots) this._make(at)
       this.spots = null
     }
@@ -64,30 +66,47 @@ export class LivingStatues {
     zb.gfCoins = live ? LIVE_COINS : DEAD_COINS
     zb.paceMult = (zb.paceMult || 1) * PACE
     zb.damageMult = (zb.damageMult || 1) * BITE
+    zb.gfDress = 0
     zb.gfWander = { statue: true, live, k, awake: false, unseen: 0, from: null }
-    // Nothing that gives it away: no name, no sparkle, no silly hat.
-    zb.tag?.removeFromParent()
-    if (zb.shineFx) zb.shineFx.visible = false
-    if (zb.hat) zb.hat.visible = false
-    if (zb.cape) zb.cape.visible = false
+    this.plain(zb)
     // Caught in the middle of a step.
     s._drawZombie(zb, 0, 2)
     zb.group.rotation.y = Math.atan2(face[0] - x, face[1] - z)
     this.list.push(zb)
   }
 
+  // Nothing that gives it away: no name, no sparkle, no silly hat.
+  plain(zb) {
+    zb.tag?.removeFromParent()
+    if (zb.shineFx) zb.shineFx.visible = false
+    if (zb.hat) zb.hat.visible = false
+    if (zb.cape) zb.cape.visible = false
+  }
+
   // Who's looking, this frame.
   look() {
     const s = this.F.s
     this._cams = [s.bm.camera]
-    if (coop.two(this.F) && !s.couch.p2.isDown && s.couch.camera) this._cams.push(s.couch.camera)
+    if (!this.F.online && coop.two(this.F) && !s.couch.p2.isDown && s.couch.camera) this._cams.push(s.couch.camera)
     for (const c of this._cams) c.updateMatrixWorld()
     this.list = this.list.filter((zb) => !this.F._gone(zb))
+  }
+
+  // Is a friend (online) facing it, with nothing in between?
+  _faced(q, zb) {
+    const { s, B } = this.F
+    const dx = zb.x - q.x
+    const dz = zb.z - q.z
+    const d = Math.hypot(dx, dz)
+    if (d > SEE_FAR || (-Math.sin(q.yaw || 0) * dx - Math.cos(q.yaw || 0) * dz) / (d || 1) < LOOK_COS) return false
+    const eye = { position: { x: q.x * B, y: (q.y + 1.62) * B, z: q.z * B } }
+    return [0.3, 1.1, 1.8].some((up) => clearView(s, zb.x, zb.y + up, zb.z, eye))
   }
 
   // On somebody's screen, with nothing in between?
   seen(zb) {
     const { s, B } = this.F
+    if (this.F.online?.standing().some((q) => this._faced(q, zb))) return true
     return this._cams.some((cam) => {
       if (Math.hypot(zb.x - cam.position.x / B, zb.z - cam.position.z / B) > SEE_FAR) return false
       return [0.3, 1.1, 1.8].some((up) => {

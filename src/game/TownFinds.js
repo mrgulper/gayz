@@ -5,6 +5,7 @@
 //   - Gold swans (somebody folds everything into swans there): walk into
 //     one, it bursts into coins. All of a mission's: a shower of gems.
 //   - Strongboxes: the Use key. Coins, and a power-up, gems or bullets.
+// (Online whoever runs the story sees who found what, everyone gets it.)
 //
 // `townMemory` keeps what's been found or opened when you're knocked out
 // and start again at the same part (GoldFog is made new then), so nothing
@@ -89,6 +90,25 @@ export class TownFinds {
     for (const o of this.swans) o.g.visible = !o.got
   }
 
+  // ---- Online: what's found and open, as text ----
+
+  net() {
+    return [this.swans.map((o) => (o.got ? 1 : 0)).join(''), this.boxes.map((o) => (o.open ? 1 : 0)).join('')]
+  }
+
+  follow([swans, boxes]) {
+    this.swans.forEach((o, i) => {
+      if (o.got || String(swans)[i] !== '1') return
+      this._take(o)
+    })
+    this.boxes.forEach((o, i) => {
+      if (o.open || String(boxes)[i] !== '1') return
+      this._lift(o)
+      this.mem.boxes.add(o.i)
+      play('creak')
+    })
+  }
+
   _near(p, [x, z, dy], r) {
     return Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - Y - dy) < 1.6
   }
@@ -116,11 +136,11 @@ export class TownFinds {
     this._lift(o)
     this.mem.boxes.add(o.i)
     const [x, z, dy] = o.p
-    const L = this.F.s.zloot
-    L?.spawn({ kind: 'coins', n: BOX_COINS }, x, Y + dy + 1.2, z)
-    if (o.i % 3 === 0) L?.spawnPower?.(x, Y + dy + 1.2, z)
-    else if (o.i % 3 === 1) L?.spawn({ kind: 'gem', n: BOX_GEMS }, x, Y + dy + 1.2, z)
-    else L?.spawn({ kind: 'ammo', n: 90 }, x, Y + dy + 1.2, z)
+    const L = this.F.loot
+    L.spawn({ kind: 'coins', n: BOX_COINS }, x, Y + dy + 1.2, z)
+    if (o.i % 3 === 0) L.spawnPower(x, Y + dy + 1.2, z)
+    else if (o.i % 3 === 1) L.spawn({ kind: 'gem', n: BOX_GEMS }, x, Y + dy + 1.2, z)
+    else L.spawn({ kind: 'ammo', n: 90 }, x, Y + dy + 1.2, z)
     this.F.s._shake?.(3)
     play('creak')
     play('firework')
@@ -134,21 +154,26 @@ export class TownFinds {
     for (const o of this.swans) {
       if (o.got) continue
       o.g.rotation.y = this._t * 1.5 + o.i
-      if (!ups.some((p) => this._near(p, o.p, SWAN_R))) continue
-      o.got = true
-      o.g.visible = false
-      this.mem.swans.add(o.i)
+      if (this.L.mirror || !ups.some((p) => this._near(p, o.p, SWAN_R))) continue
+      this._take(o)
       const [x, z, dy] = o.p
-      const n = this.found
-      const all = n === this.swans.length
-      this.F.s.zloot?.spawn({ kind: 'coins', n: SWAN_COINS }, x, Y + dy + 1, z)
-      if (all) for (let k = 0; k < ALL_GEMS / 2; k++) this.F.s.zloot?.spawn({ kind: 'gem', n: 2 }, x + Math.cos(k) * 0.8, Y + dy + 1.4, z + Math.sin(k) * 0.8)
-      showPill('gfswans', t('gfSwans', { n, max: this.swans.length }))
-      this._pill = PILL_S
-      if (all) this.F._radio(t('gfRI3SwansAll'))
-      else this.L._tell('swan', 'gfRI3Swan')
-      play(all ? 'firework' : 'chime')
+      this.F.loot.spawn({ kind: 'coins', n: SWAN_COINS }, x, Y + dy + 1, z)
+      if (this.found === this.swans.length) for (let k = 0; k < ALL_GEMS / 2; k++) this.F.loot.spawn({ kind: 'gem', n: 2 }, x + Math.cos(k) * 0.8, Y + dy + 1.4, z + Math.sin(k) * 0.8)
     }
+  }
+
+  // One swan found.
+  _take(o) {
+    o.got = true
+    o.g.visible = false
+    this.mem.swans.add(o.i)
+    const n = this.found
+    const all = n === this.swans.length
+    showPill('gfswans', t('gfSwans', { n, max: this.swans.length }))
+    this._pill = PILL_S
+    if (all) this.F._radio(t('gfRI3SwansAll'))
+    else this.L._tell('swan', 'gfRI3Swan', true)
+    play(all ? 'firework' : 'chime')
   }
 
   dispose() {

@@ -57,7 +57,7 @@ export class GemBruteFight {
     this._toGo = 0 // rings still to come
     this._ringT = 0
     this.rings = []
-    this.zb = this._make(at)
+    this.zb = this.mirror ? null : this._make(at)
     this._pool = [0, 1, 2, 3].map(() => this._ringMesh())
   }
 
@@ -69,6 +69,60 @@ export class GemBruteFight {
     return this.fog.s
   }
 
+  // ---- Online (GoldFogNet.js): the host's fight, on everyone's screen.
+  // Each game hurts only its own player. ----
+
+  get mirror() {
+    return !!this.fog.online?.mirror
+  }
+
+  get states() {
+    return ['walk', 'swell', 'burst', 'tired']
+  }
+
+  net() {
+    return [this.part, this.states.indexOf(this.state), this._left]
+  }
+
+  adopt(zb) {
+    zb.size = SIZE
+    zb.gfBoss = true
+    zb.tag?.removeFromParent()
+    this.zb = zb
+    this._gemOn(zb)
+    this._wear()
+    this.fog._renderBar()
+  }
+
+  follow([part, state, left]) {
+    if (part !== this.part) this._partLook(part)
+    const now = this.states[state] || this.state
+    this._left = left
+    if (now === this.state) return
+    this.state = now
+    this._turned()
+  }
+
+  // It just went from one thing to another.
+  _turned() {
+    if (this.state === 'swell') play('warn')
+    else if (this.state === 'tired') this._tiredLook()
+  }
+
+  on(kind, v) {
+    if (kind === 'ring') this._ringAt(...v)
+    else if (kind === 'burst') this._downLook()
+    else return false
+    return true
+  }
+
+  // Gone, one way or another.
+  over() {
+    this.zb = null
+    this._dropRings()
+    this.fog._renderBar()
+  }
+
   get hp() {
     const zb = this.zb
     return zb && zb.health > 0 ? zb.health / zb.maxHealth : 0
@@ -76,7 +130,6 @@ export class GemBruteFight {
 
   _make([x, z]) {
     const s = this.s
-    const B = this.fog.B
     const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * (this.look.hp || BRUTE_HP), true, null, { size: SIZE })
     if (!zb) return null
     zb.extra = true
@@ -86,6 +139,16 @@ export class GemBruteFight {
     bossHealth(this.fog, zb)
     zb.maxHealth ||= zb.health
     zb.tag?.removeFromParent()
+    this._gemOn(zb)
+    this.fog._list.push(zb)
+    return zb
+  }
+
+  // (What else it has on.)
+  _wear() {}
+
+  _gemOn(zb) {
+    const B = this.fog.B
     // The gem, shining through its belly.
     const color = this.look.color
     this.gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.42 * B), new THREE.MeshBasicMaterial({ color, fog: false }))
@@ -93,8 +156,6 @@ export class GemBruteFight {
     this.gem.add(this.halo)
     this.gem.position.set(0, 2 * B, 0.62 * B)
     zb.group.add(this.gem)
-    this.fog._list.push(zb)
-    return zb
   }
 
   // A low wall of red light, 1 block across till it's scaled up.
@@ -156,24 +217,18 @@ export class GemBruteFight {
   update(dt) {
     const zb = this.zb
     if (!zb || this.fog._gone(zb)) return
+    if (this.mirror) {
+      this._t += dt
+      this._left -= dt
+      this._look(dt)
+      return
+    }
     if (this.look.tough) zb.gfTough = this.state === 'tired' ? 1 : this.look.tough
     this._t += dt
     this._left -= dt
     this._parts()
-    this._ringStep(dt)
-    this.gem.rotation.y += dt * 3
-    const swell = this.state === 'swell' ? 1 + (1 - Math.max(0, this._left) / SWELL_S) * 1.3 + Math.sin(this._t * 22) * 0.12 : this.state === 'tired' ? 0.6 : 1
-    this.gem.scale.setScalar(swell)
-    this.halo.material.opacity = this.state === 'tired' ? 0.1 : 0.3
+    this._look(dt)
     if (this.state === 'walk') {
-      this._hitCd -= dt
-      const near = this._closest()
-      if (near && near.d < HIT_R && this._hitCd <= 0 && Math.abs(near.p.y - zb.y) < 3) {
-        this._hitCd = HIT_GAP_S
-        near.hurt(this.look.hit || HIT_DMG)
-        this.s._shake?.(6)
-        play('thud')
-      }
       if (this._left > 0) return
       this._set('swell', SWELL_S)
       play('warn')
@@ -191,19 +246,51 @@ export class GemBruteFight {
       }
       if (this._toGo || this._ringT > 0) return
       this._set('tired', TIRED_S)
-      play('breath')
-      if (!this.fog._said.tired) this.fog._radio(t(this.look.tired))
-      this.fog._said.tired = true
+      this._tiredLook()
     } else if (this._left <= 0) this._set('walk', WALK_S[this.part - 1])
+  }
+
+  // What it does on everyone's screen.
+  _look(dt) {
+    this._ringStep(dt)
+    this.gem.rotation.y += dt * 3
+    const swell = this.state === 'swell' ? 1 + (1 - Math.max(0, this._left) / SWELL_S) * 1.3 + Math.sin(this._t * 22) * 0.12 : this.state === 'tired' ? 0.6 : 1
+    this.gem.scale.setScalar(swell)
+    this.halo.material.opacity = this.state === 'tired' ? 0.1 : 0.3
+    if (this.state === 'walk') this._slap(dt)
+  }
+
+  // Too close to it as it stomps along.
+  _slap(dt, r = HIT_R, gap = HIT_GAP_S) {
+    this._hitCd -= dt
+    if (this._hitCd > 0) return
+    const { x, y, z } = this.zb
+    const o = this.L.mine().find(({ p }) => Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - y) < 3)
+    if (!o) return
+    this._hitCd = gap
+    o.hurt(this.look.hit || HIT_DMG)
+    this.s._shake?.(6)
+    play('thud')
+  }
+
+  _tiredLook() {
+    play('breath')
+    if (!this.fog._said.tired) this.fog._radio(t(this.look.tired))
+    this.fog._said.tired = true
   }
 
   // ---- The rings ----
 
   _fire() {
+    const { x, z } = this.zb
+    this.fog.online?.event('ring', x, z)
+    this._ringAt(x, z)
+  }
+
+  _ringAt(x, z) {
     const m = this._pool.find((o) => !o.visible)
     if (!m) return
     const B = this.fog.B
-    const { x, z } = this.zb
     m.position.set(x * B, (STORY_Y + 1.28) * B, z * B)
     m.scale.set(0.5, 1, 0.5)
     m.material.opacity = 0.7
@@ -217,7 +304,7 @@ export class GemBruteFight {
     for (const g of [...this.rings]) {
       const r0 = g.r
       g.r += RING_V * dt
-      for (const o of this.L.players()) {
+      for (const o of this.L.mine()) {
         const d = Math.hypot(o.p.x - g.x, o.p.z - g.z)
         // (All it passed this frame: a slow one can't skip you.)
         if (g.hit.has(o.p2) || d < r0 - RING_THICK || d > g.r + RING_THICK || o.p.y > STORY_Y + 1 + RING_H) continue
@@ -236,13 +323,17 @@ export class GemBruteFight {
   _parts() {
     const part = this.hp > 2 / 3 ? 1 : this.hp > 1 / 3 ? 2 : 3
     if (part <= this.part) return
-    this.part = part
-    this.fog._renderBar()
-    this.s._shake?.(6)
-    this.fog._radio(t(part === 2 ? this.look.calls : this.look.fast))
+    this._partLook(part)
     const { x0, x1, z0, z1 } = this.area
     const all = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]
     for (let i = 0; i < CALL_N; i++) this.fog._spawnQ.push({ p: all[i].map(Math.round), item: null, called: true })
+  }
+
+  _partLook(part) {
+    this.part = part
+    this.fog._renderBar()
+    this.s._shake?.(6)
+    if (part > 1) this.fog._radio(t(part === 2 ? this.look.calls : this.look.fast))
   }
 
   _dropRings() {
@@ -254,22 +345,24 @@ export class GemBruteFight {
   // It's down (GoldFog.onKill): a big burst, and its gem.
   down(z) {
     const fog = this.fog
-    const s = this.s
-    this.zb = null
-    this._dropRings()
     fog._clearLeft()
     const n = COIN_DROPS + GEM_DROPS
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2
       const r = 1 + (i % 3)
-      s.zloot?.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
+      fog.loot.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
     }
-    s._shake?.(12)
-    play('firework')
     this.L.dropGem([z.x, STORY_Y + 1, z.z], this.look.color, this.look.gem)
-    fog._renderBar()
-    fog._radio(t(this.look.down))
+    fog.online?.event('burst')
+    this._downLook()
     fog._next()
+  }
+
+  _downLook() {
+    this.over()
+    this.s._shake?.(12)
+    play('firework')
+    this.fog._radio(t(this.look.down))
   }
 
   dispose() {
