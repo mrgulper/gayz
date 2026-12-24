@@ -13,4 +13,10 @@ export default {
   zlootPower_shield: 'ढाल',
   zlootKept: 'आपके पास {n} सिक्के रहेंगे',
   zlootKeptGems: 'आपके पास {n} सिक्के + {g} रत्न रहेंगे',
+  // Rare drops' banners (LootFx.js, 2026-12-24).
+  lootBigGem: 'रत्न गिरा!',
+  lootBigJackpot: 'जैकपॉट!',
+  lootBigBoss: 'बॉस की लूट!',
+  lootBigItem: '{name}!',
+  lootBigFound: 'मिला: {name}!',
 }

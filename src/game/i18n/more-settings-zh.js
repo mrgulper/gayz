@@ -49,6 +49,7 @@ export default {
   soundCaption_burp: '僵尸打嗝',
   soundCaption_hiccup: '僵尸打嗝儿',
   soundCaption_explosion: '爆炸',
+  soundCaption_rareLoot: '稀有战利品',
   soundCaption_thunder: '雷声',
   soundCaption_heartbeat: '心跳',
   soundCaption_glass: '玻璃碎了',

@@ -30,6 +30,21 @@ html.caption-background #build-place-title { background: rgba(0, 0, 0, 0.6); pad
   max-width: max(60vw, calc(100vw - 424px));
 }
 body:not(.touch-play-on) #build-play-msg { white-space: normal; }
+/* A rare drop (LootFx.js, 2026-12-24): the middle message on a ribbon in
+   the drop's own colour (--loot-rgb), popping in, and a glow in that
+   colour round the screen's edge. The colour is the rarity's, so it's the
+   same in every theme and biome. */
+#build-play-msg.loot-big {
+  font-size: 54px; padding: 10px 72px 6px; transition: none;
+  text-shadow: 0 0 18px rgba(var(--loot-rgb), 0.95), 0 3px 6px #000, 0 0 3px #000;
+  background: linear-gradient(90deg, rgba(var(--loot-rgb), 0), rgba(var(--loot-rgb), 0.5) 22%, rgba(var(--loot-rgb), 0.5) 78%, rgba(var(--loot-rgb), 0));
+  animation: loot-banner 0.42s cubic-bezier(0.2, 1.5, 0.4, 1);
+}
+@keyframes loot-banner { from { scale: 0.3; opacity: 0; } }
+#loot-flash { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 52%, rgba(var(--loot-rgb, 255, 197, 49), 0.6)); }
+#loot-flash.show { animation: loot-flash 0.8s ease-out; }
+@keyframes loot-flash { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+body.reduce-flashing #loot-flash.show, body.reduce-flashing #build-play-msg.loot-big { animation: none; }
 #build-play-health {
   position: absolute; bottom: 132px; left: 50%; transform: translateX(-50%);
   width: 260px; height: 18px; background: rgba(10, 10, 10, 0.7);
@@ -532,6 +547,7 @@ body.touch-play-on #fps-counter { top: auto !important; bottom: 4px !important; 
    mode's how-to-play line became a 468px-tall column over its card. The
    phone's map is a small square in the corner, above this line. */
 body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 88vw; max-width: 92vw; }
+body.touch-play-on #build-play-msg.loot-big { font-size: 34px; padding: 8px 12px 4px; }
 body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8px; }
 
 

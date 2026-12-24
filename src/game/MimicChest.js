@@ -172,7 +172,9 @@ export class MimicChest {
     const s = this.s
     if (mine) {
       s._earn(COINS, 'kills')
+      s.lootFx?.newChest()
       const got = [...s._rollChestItems(s.inv), ...s._rollChestItems(s.inv)]
+      s.lootFx?.chest(zb.x - 0.5, zb.y || 0, zb.z - 0.5, { least: 2 })
       s._message(t('mimicLoot', { n: COINS }), 4)
       if (got.length) setTimeout(() => s.active && s._message(t('invChestItems', { items: got.join(', ') })), 1800)
     }

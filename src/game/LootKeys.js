@@ -186,17 +186,19 @@ export class LootKeys {
     s.zloot.spawnPower(...at)
     if (roll < GEM_CHANCE) s.zloot.spawn({ kind: 'gem', n: CHEST_GEMS }, ...at)
     const got = []
+    s.lootFx?.newChest()
     for (let i = 0; i < ITEM_ROLLS; i++) got.push(...s._rollChestItems(s.inv))
     // A good chance of a Cursed Gun (CursedGuns.js).
     const cursed = cursedChestGun(s, CURSED_LOCKED_CHANCE)
     if (cursed) got.push(cursed)
     s._lootMessage(t('lkeyOpened'), 3)
+    // Never a plain flash: it cost a key (LootFx.js).
+    s.lootFx?.chest(x, y, z, { least: 4 })
     if (got.length) setTimeout(() => s.active && s._message(t('invChestItems', { items: got.join(', ') })), 2500)
     s.stats.chests++
     s.bingo?.note('chest')
     s.mapQuests?.note('chest')
     s.firstSteps?.done('chest')
-    try { audioEngine.playUi?.('unbox') } catch { /* no audio */ }
     this._pill()
     s._renderHud()
     return true

@@ -100,6 +100,7 @@ export function rollChestGun(s, chance = ROLL_CHEST_CHANCE) {
     return null
   }
   const name = s.inv._label(item)
+  s.lootFx?.saw(r.t + 1, name) // Rare, Epic or Legendary (LootFx.js)
   setTimeout(() => s.active && s._message(t('rollFound', { gun: name, line: rollLine(r), n: MERGE_NEED }), 5), 2600)
   return name
 }
@@ -117,6 +118,7 @@ export function cursedChestGun(s, chance = CURSED_CHEST_CHANCE) {
     return null
   }
   const name = s.inv._label(item)
+  s.lootFx?.saw(5, name)
   setTimeout(() => s.active && s._message(t('curseFound', { gun: s.inv._label({ kind: 'gun', id }), line: rollLine(item.r) }), 6), 2600)
   return name
 }
