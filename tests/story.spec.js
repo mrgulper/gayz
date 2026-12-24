@@ -770,10 +770,18 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     await until(() => fight._rocks.length > 0, 5000)
     out.rocks = fight._rocks.length > 0
     // Down: the big burst and the Heart Gem.
-    const l0 = loot()
+    // (Counted as it drops: only the newest 40 stay on the ground, and the
+    // fight before can have left nearly that many.)
+    let burst = 0
+    const drop = s.zloot.spawn
+    s.zloot.spawn = function (item, ...at) {
+      if (item.kind === 'coins' || item.kind === 'gem') burst++
+      return drop.call(this, item, ...at)
+    }
     zb.health = 0
     await until(() => F.cur?.do === 'pickup', 15000)
-    out.bigBurst = loot() - l0 >= 20 && !document.getElementById('escort-bar')
+    s.zloot.spawn = drop
+    out.bigBurst = burst >= 20 && !document.getElementById('escort-bar')
     const heart = F._battery.find((b) => b.m.name === 'gf-heart')
     out.heart = !!heart && !!F._victor
     go(heart.x, heart.z)
