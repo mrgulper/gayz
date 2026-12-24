@@ -62,7 +62,7 @@ export function afterSpawn(fog, zb, spec) {
   fog._twinN = (fog._twinN || 0) + 1
   if (fog._twinN % TWIN_EVERY) return null
   const [x, z, dy = 1, hunt = false] = spec.p
-  return { ...spec, p: [x + (fog._twinN % 4 < 2 ? 1 : -1), z + 1, dy, hunt], twin: true }
+  return { ...spec, p: [x + (fog._twinN % 4 < 2 ? 1 : -1), z + 1, dy, hunt], twin: true, of: [x, z] }
 }
 
 // The Collector with two of you (GoldFogBoss makes him).

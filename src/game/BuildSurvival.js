@@ -2273,8 +2273,9 @@ export class BuildSurvival {
   _removeZombie(z) { return SurvivalZombies._removeZombie(this, z) }
 
   // Inside the camp and safe there (not during a siege, CampSiege.js).
+  // (Not in the story: its places are up in the sky, right over the camp.)
   _campSafe(x, z, margin = 0) {
-    return !!this.camp && !this.camp.siege && this.camp.inside(x, z, margin)
+    return !!this.camp && !this.goldFog && !this.camp.siege && this.camp.inside(x, z, margin)
   }
 
   _zombieHits(x, y, z) { return SurvivalZombies._zombieHits(this, x, y, z) }

@@ -53,7 +53,7 @@ const FOG_RIDE = 26
 const NIGHT_DARK = 0.7
 
 // The lamp: at the tunnel's mouth (1), on board (2). [x, z]
-const LAMP_TUNNEL = [-26.5, 2.2]
+const LAMP_TUNNEL = [-62.5, 2.2]
 const LAMP_TRAIN = [-3.5, RZ - 1.4]
 // The ghost train's own track, next to yours.
 const GHOST_Z = RZ + 9
@@ -63,9 +63,9 @@ const GHOST_UP = 1.4
 export const GHOST_X = 2
 
 // Where Victor and Gaymi stand.
-const VICTOR_CAMP = [30.5, 2.5]
-const VICTOR_TUNNEL = [-25.5, -2.6]
-const GAYMI_TUNNEL = [-24, -2.6]
+const VICTOR_CAMP = [66.5, 2.5]
+const VICTOR_TUNNEL = [-61.5, -2.6]
+const GAYMI_TUNNEL = [-60, -2.6]
 const VICTOR_TRAIN = [3.2, RZ + 2.2]
 export const GAYMI_TRAIN = [5, RZ + 2.2]
 
@@ -74,7 +74,7 @@ export const LINE_MISSIONS = [
   [
     { do: 'scene', lines: [['nana', 'gfL1a0'], ['nana', 'gfL1a1'], ['tess', 'gfL1a2'], ['you', 'gfL1a3']] },
     { do: 'radio', key: 'gfRL1Fog' },
-    { do: 'parts', at: [[-14, 2], [-4, -2], [7, 3], [15, -1]], plain: [[-18, -1], [-8, 3], [1, -3], [10, 1], [17, 2], [-11, -2]], goal: 'gfGoalParts', first: 'gfRL1First' },
+    { do: 'parts', at: [[40, 2], [16, -2], [-12, 3], [-40, -1]], plain: [[48, -1], [30, 3], [22, -3], [6, 1], [-4, 2], [-22, -2], [-32, 2], [-48, 1]], goal: 'gfGoalParts', first: 'gfRL1First' },
     { do: 'radio', key: 'gfRL1Parts' },
     { do: 'goto', at: TUNNEL_TRAIN, r: 2.5, goal: 'gfGoalTrain' },
     { do: 'scene', lines: [['tess', 'gfL1b0'], ['tess', 'gfL1b1'], ['you', 'gfL1b2']] },
@@ -458,7 +458,7 @@ export class GoldLine {
     const into = st.secs - this.left
     while (st.waves[this._w] && into >= st.waves[this._w][0]) {
       const n = st.waves[this._w][1]
-      for (let i = 0; i < n; i++) F._spawnQ.push({ p: [-15 + (i % 3) * 4, ((i * 3) % 5) - 2], item: null })
+      for (let i = 0; i < n; i++) F._spawnQ.push({ p: [-51 + (i % 3) * 4, ((i * 3) % 5) - 2], item: null })
       this._w++
     }
     if (Math.ceil(this.left) !== this._shown) {

@@ -270,7 +270,7 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
     // ---- Home ----
     out.home = await until(() => F.cur?.do === 'hometalk', 8000) && F.zone === 'town' && L.hour === 8 && !!bm.getBlockAt(0, 241, 0)
     out.clear = await until(() => s.bm.sky.goldFog === 0, 15000)
-    for (const [x, z] of [[13.5, -1], [4, -4], [-11, 3.5], [-25, 0.5]]) {
+    for (const [x, z] of [[13.5, -1], [4, -4], [-11, 3.5], [-61, 0.5]]) {
       const got = F._got
       go(x, z)
       await until(scene, 8000)

@@ -4,6 +4,7 @@
 // taking zombies down, not by calling the story's own methods).
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
+import { setup, bad } from './storySetup.js'
 
 test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
   test.setTimeout(240000)
@@ -57,7 +58,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await talk()
     out.goalExit = F.cur.do === 'goto'
     out.fogOn = s.bm.sky.goldFog === 1
-    go(-27, 0.5)
+    go(-63, 0.5)
     await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
     // (Counted as they spill out: lying on the ground they can be picked
     // up, or merge, before they're counted.)
@@ -70,10 +71,15 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await killAll()
     s.zloot.spawn = spawn
     out.firstCoins = spilled.some((it) => it.kind === 'coins' && it.n === 25)
-    await until(() => F.cur?.do === 'kill' && F.step > 3)
-    await killAll()
-    await until(() => F.cur?.do === 'goto')
-    go(21.5, 0.5)
+    // Two fights along the street, then the camp's gate.
+    for (const x of [-36, 10]) {
+      await until(() => F.cur?.do === 'goto' && F.cur.at[0] === x)
+      go(x, 0.5)
+      await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+      await killAll()
+    }
+    await until(() => F.cur?.do === 'goto' && F.cur.at[0] === 57.5)
+    go(57.5, 0.5)
     await until(() => document.getElementById('camp-screen'))
     await talk()
     await until(() => F.mission === 1, 15000)
@@ -91,7 +97,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     }
     out.batteries = F._got === 3
     await until(() => F.cur?.do === 'goto')
-    go(28.5, 4)
+    go(64.5, 4)
     await until(() => F.lit)
     out.lightsOn = F.lit
     await until(() => document.getElementById('camp-screen'))
@@ -160,7 +166,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     let s = await start(2)
     let F = s.goldFog
     F.constructor.testEasy = true // (the harder story has its own test)
-    out.keeperInVault = Math.hypot(F.keeper.x - 4.5, F.keeper.z + 16.5) < 0.1
+    out.keeperInVault = Math.hypot(F.keeper.x - 4.5, F.keeper.z + 23.5) < 0.1
     out.bankShut = !!s.bm.getBlockAt(4, 241, -8)
     await until(() => document.getElementById('camp-screen'))
     out.knockScene = /bank/i.test(document.getElementById('camp-screen').textContent)
@@ -183,9 +189,9 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     s.zloot.spawn = spawn
     out.bankCoins = spilled >= 6 * 12
     await until(() => F.cur?.do === 'goto')
-    go(4.5, -12.5)
+    go(4.5, -18)
     await until(() => document.getElementById('camp-screen'))
-    out.vaultOpen = !s.bm.getBlockAt(4, 241, -14)
+    out.vaultOpen = !s.bm.getBlockAt(4, 241, -20)
     out.keeperScene = /Gaymi/.test(document.getElementById('camp-screen').textContent)
     await talk()
     await until(() => F.cur?.do === 'escort')
@@ -197,7 +203,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     aim.hurt(10)
     out.bitten = F.keeper.hp === hp0 - 10 && Math.abs(parseFloat(document.querySelector('#escort-bar .escort-track span').style.width) - (F.keeper.hp / 150) * 100) < 0.01
     // Too far away: Gaymi waits.
-    go(30, 0)
+    go(66, 0)
     const kx = F.keeper.x
     const kz = F.keeper.z
     for (let i = 0; i < 10; i++) F._escortStep(0.1, s.bodyPos())
@@ -222,14 +228,14 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     await until(() => F.mission === 3, 15000)
     out.saved3 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 3
     // ---- Mission 4 (straight on from 3) ----
-    out.keeperInCamp = Math.hypot(F.keeper.x - 30.5, F.keeper.z + 1.5) < 0.1
+    out.keeperInCamp = Math.hypot(F.keeper.x - 66.5, F.keeper.z + 1.5) < 0.1
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    go(14.5, 3.5)
+    go(48, 3.5)
     await until(() => F.cur?.do === 'chase' && F._runner)
     const run = F._runner
     out.golden = run.shine === 'gold' && run.gfRun
-    out.timer = /9\ds left/.test(document.body.textContent)
+    out.timer = /1[12]\ds left/.test(document.body.textContent)
     // Close by: it runs up the stairs and onto the roofs.
     const i0 = F._run.i
     for (let i = 0; i < 20; i++) {
@@ -237,13 +243,13 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
       F.runStep(run, 0.1)
     }
     out.runsAway = F._run.i > i0
-    for (let i = 0; i < 40 && !F._run.roof; i++) {
+    for (let i = 0; i < 120 && !F._run.roof; i++) {
       go(run.x + 4, run.z, run.y)
       F.runStep(run, 0.1)
     }
-    out.onRoof = F._run.roof && run.y > 245
+    out.onRoof = F._run.roof && run.y > 250
     // Far away: it waits.
-    go(30, 0)
+    go(66, 0)
     const ri = F._run.i
     const rx = run.x
     for (let i = 0; i < 10; i++) F.runStep(run, 0.1)
@@ -287,7 +293,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     F = s.goldFog
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    go(14.5, 3.5)
+    go(48, 3.5)
     await until(() => F.cur?.do === 'chase' && F._run)
     F._run.left = 0.01
     await until(() => s.dead)
@@ -357,8 +363,8 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     let F = s.goldFog
     F.constructor.testEasy = true // (the harder story has its own test)
     out.sixOpen = document.querySelectorAll('#story-list li button')[6]?.disabled !== false
-    out.tessInCamp = !!F.tess && Math.hypot(F.tess.x - 30.5, F.tess.z - 0.5) < 0.1
-    out.tunnelTrain = s.bm.getBlockAt(-32, 241, 0) === 'blackconcrete'
+    out.tessInCamp = !!F.tess && Math.hypot(F.tess.x - 66.5, F.tess.z - 0.5) < 0.1
+    out.tunnelTrain = s.bm.getBlockAt(-68, 241, 0) === 'blackconcrete'
     out.harborBuilt = s.bm.getBlockAt(0, 240, 154) === 'oakplanks' && s.bm.getBlockAt(0, 243, 166) === 'spruceplanks'
     await until(() => document.getElementById('camp-screen'))
     out.tessScene = /harbor/.test(document.getElementById('camp-screen').textContent)
@@ -370,8 +376,8 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await pickAll()
     await until(() => F.cur?.do === 'goto')
     out.partsGot = F._got === 4
-    out.tessAtTunnel = Math.hypot(F.tess.x + 27.5, F.tess.z + 2.5) < 0.1
-    go(-26.5, 0.5)
+    out.tessAtTunnel = Math.hypot(F.tess.x + 63.5, F.tess.z + 2.5) < 0.1
+    go(-62.5, 0.5)
     await until(() => document.getElementById('camp-screen'))
     await talk()
     await until(() => F.cur?.do === 'ride' && F._ride)
@@ -550,19 +556,19 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     out.saved7 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 7
     // ---- Mission 8 (straight on from 7) ----
     await until(() => document.getElementById('camp-screen'))
-    out.backInCamp = F.zone === 'town' && s.bodyPos().x > 22
+    out.backInCamp = F.zone === 'town' && s.bodyPos().x > 58
     // The night sky goes on the frame after the talk box opens (a slow
     // machine can look in between).
     out.night = await until(() => bm.sky._arena?.time === 'night')
-    out.gateShut = bm.getBlockAt(22, 241, 0) === 'oakfence'
+    out.gateShut = bm.getBlockAt(58, 241, 0) === 'oakfence'
     out.secret = /eyes/.test(document.getElementById('camp-screen').textContent)
     await talk()
     await until(() => F.cur?.do === 'siege' && F._siege)
     out.gateBar = /Camp gate/.test(document.getElementById('escort-bar')?.textContent || '')
-    const aim = F.target({ x: 10, z: 0.5, gfHunt: true })
-    out.aimsAtGate = !!aim && aim.lure && aim.x === 21 && F.target({ x: 10, z: 0.5, gfHunt: false }) === null
+    const aim = F.target({ x: 46, z: 0.5, gfHunt: true })
+    out.aimsAtGate = !!aim && aim.lure && aim.x === 57 && F.target({ x: 46, z: 0.5, gfHunt: false }) === null
     aim.hurt(10)
-    out.gateHit = F._siege.hp === 290
+    out.gateHit = F._siege.hp === 640
     for (let i = 0; i < 12; i++) F._siegeStep(0.5)
     await until(() => s.zombies.length > 0, 30000)
     out.wave1 = F._siege.w === 1 && s.zombies.every((z) => z.gfStorm && z.gfHunt)
@@ -601,7 +607,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     await talk()
     F.step = F.steps.findIndex((st) => st.do === 'siege') - 1
     F._next()
-    F.target({ x: 10, z: 0.5, gfHunt: true }).hurt(1000)
+    F.target({ x: 46, z: 0.5, gfHunt: true }).hurt(1000)
     await until(() => s.dead)
     out.gateLost = !s._won && /gate broke/.test(document.getElementById('build-play-over-title').textContent)
     out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 7
@@ -756,7 +762,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     await until(() => document.getElementById('camp-screen'))
     await talk()
     await until(() => F.cur?.do === 'sunlight')
-    out.home = F.zone === 'town' && s.bodyPos().x > 22 && !F.keeper
+    out.home = F.zone === 'town' && s.bodyPos().x > 58 && !F.keeper
     await until(() => document.getElementById('camp-screen'), 15000)
     out.sunny = bm.sky.goldFog < 0.1 && /sky/.test(document.getElementById('camp-screen').textContent)
     await talk()
@@ -908,12 +914,12 @@ test('Story: team jobs need both players', async ({ page }) => {
     const job = F._team
     out.started = !!job && job._rings.length === 2 && job._wheels.length === 2 && !!document.querySelector('.gf-team-bar')
     // Both players on one wheel: nothing happens.
-    put1(1.5, -12.5)
-    put2(1.8, -12.3)
+    put1(1.5, -18.5)
+    put2(1.8, -18.3)
     job.update(1)
     out.oneSpot = job.done === 0 && !job.filled
     // One on each: it turns.
-    put2(7.5, -12.5)
+    put2(7.5, -18.5)
     job.update(1)
     out.turning = job.filled && job.done === 1
     // Player 2 knocked down: paused, progress kept.
@@ -936,7 +942,7 @@ test('Story: team jobs need both players', async ({ page }) => {
     F.step = chase - 1
     F._next()
     const zb = F._runner
-    out.moreTime = F._run.left === 120
+    out.moreTime = F._run.left === 150
     // Chaser 6 blocks behind it, Player 2 far away: shielded.
     put1(zb.x + 6, zb.z)
     put2(zb.x + 40, zb.z + 40)
@@ -944,7 +950,7 @@ test('Story: team jobs need both players', async ({ page }) => {
     out.shielded = zb.gfShield === true
     // Player 2 just ahead of it (the way it runs: west along the roofs, its
     // next point is toward -x from the start stairs): trapped.
-    const [nx, , nz] = [[18.9, 1, 8]][0]
+    const [nx, , nz] = [[55, 1, 6.5]][0]
     const dx = nx - zb.x
     const dz = nz - zb.z
     const len = Math.hypot(dx, dz) || 1
@@ -958,11 +964,11 @@ test('Story: team jobs need both players', async ({ page }) => {
     F.step = F.steps.findIndex((st) => st.do === 'team') - 1
     F._next()
     const lampJob = F._team
-    put1(-26.5, 2.2)
+    put1(-62.5, 2.2)
     put2(20, 0.5)
     lampJob.update(1)
     out.lampNeedsTwo = lampJob.st.job === 'lamp' && !lampJob.filled
-    put2(-26, 2)
+    put2(-62, 2)
     out.lampCarried = lampJob.update(5) === true && lampJob.filled
     lampJob.dispose()
     F._team = null
@@ -1129,7 +1135,7 @@ test('Story: harder zombies, and none popping up in front of you', async ({ page
     F._spawnOne({ p: [10, -2], item: null })
     const zb = F._list[F._list.length - 1]
     out.buddy = F._spawnQ.length === 1 && F._spawnQ[0].buddy === true
-    out.tougher = Math.abs(zb.maxHealth - 180) < 0.01 && Math.abs(zb.paceMult - 1.2) < 0.01 && Math.abs(zb.damageMult - 1.35) < 0.01
+    out.tougher = Math.abs(zb.maxHealth - 135) < 0.01 && Math.abs(zb.paceMult - 1.2) < 0.01 && Math.abs(zb.damageMult - 0.81) < 0.01
     F._spawnOne(F._spawnQ.shift())
     out.noChain = F._spawnQ.length === 0
     F._spawnOne({ p: [12, 2], item: 'battery' })
@@ -1201,45 +1207,45 @@ test('Story: zombies burst out of the empty houses, the wrecked diner', async ({
     F.constructor.testEasy = true
     const bm = s.bm
     const at = (x, y, z) => bm.getBlockAt(x, y, z)
-    // All seven boarded up; the diner's floor, counter and sign.
+    // All the shut ones boarded up; the diner's floor, counter and sign.
     const shut = (d) => d.xs.every((x) => at(x, 241, d.z) && at(x, 242, d.z))
     out.allShut = K.doors.length === 7 && K.doors.every((d) => d.state === 'shut' && shut(d))
-    out.diner = at(3, 241, 13) === 'smoothstone' && at(3, 241, 15) === 'furnace' && !!K.sign
-    out.roofKept = at(3, 245, 12) === 'spruceplanks'
+    out.diner = at(-10, 241, 15) === 'smoothstone' && at(-10, 241, 20) === 'furnace' && !!K.sign
+    out.roofKept = at(-10, 250, 14) === 'spruceplanks'
     // Driven by hand from here: the game's own loop stands still.
     const real = F.update
     F.update = () => {}
-    bm.tryMode.pos.set(4, 241, 0.5)
+    bm.tryMode.pos.set(-9, 241, 0.5)
     const tick = (secs) => { for (let i = 0; i < secs * 20; i++) { K.update(0.05); for (const z of s.zombies) if (z.gfOut) F.runStep(z, 0.05) } }
     F._list = []
-    F._spawnQ = [0, 1, 2].map(() => ({ p: [4, 3], item: null }))
+    F._spawnQ = [0, 1, 2].map(() => ({ p: [-9, 3], item: null }))
     tick(1)
     const d = F._spawnQ[0].door
     out.dinerDoor = d.H.diner === true && d.state === 'bang' && shut(d)
     out.nobodyYet = F._list.length === 0 && F._spawnQ.length === 3
-    tick(1)
-    out.burst = d.state === 'open' && !shut(d) && F._list.length === 1
-    const first = F._list[0]
-    out.inTheHouse = first.z > 7
+    tick(1.9) // (another house can burst first)
+    out.burst = d.state === 'open' && !shut(d)
+    const first = F._list.find((z) => Math.abs(z.x - d.cx) < 0.1 && z.z > 7)
+    out.inTheHouse = !!first && !!first.gfOut
     tick(1.5)
     out.walkedOut = !first.gfOut && first.z < 7.5 && first.z > 6
     tick(10)
     out.allOut = F._spawnQ.length === 0 && F._list.length === 3 && F._list.every((z) => !z.gfOut)
     // A corner I can see isn't used: they go out of another house.
     const cam = bm.camera
-    cam.position.set(4 * s.B, 242.6 * s.B, 11 * s.B)
-    F._spawnQ = [{ p: [4, 3], item: null }]
+    cam.position.set(-13 * s.B, 242.6 * s.B, 10 * s.B)
+    F._spawnQ = [{ p: [-9, 3], item: null }]
     tick(0.2)
     out.anotherWay = F._spawnQ[0]?.door !== d
     F._spawnQ = []
     // Nobody's walled in: a door with a player in the house stays open.
-    bm.tryMode.pos.set(4, 241, 11)
+    bm.tryMode.pos.set(-9, 241, 11)
     for (const z of [...s.zombies]) { s._removeZombie(z) }
     s.zombies = []
     F._list = []
     K.reset()
     out.notWalledIn = d.state === 'open' && !shut(d) && K.doors.filter((o) => o.state === 'shut').length === 6
-    bm.tryMode.pos.set(30, 241, 0.5)
+    bm.tryMode.pos.set(66, 241, 0.5)
     K.reset()
     out.boardedAgain = K.doors.every((o) => o.state === 'shut' && shut(o))
     // The warm-up kit (WarmKit.js): there for the run, gone after.
@@ -1253,6 +1259,68 @@ test('Story: zombies burst out of the empty houses, the wrecked diner', async ({
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
+})
+
+// Bigger Brightwell (2026-12-23, Brightwell.js, StoryExtras.js): lucky
+// coins, strongboxes, an ambush and a mini-boss, all off the main way and
+// none of them counted by the mission; what's found stays found on a retry.
+test('Story: hidden things, an ambush and a mini-boss in the bigger town', async ({ page }) => {
+  test.setTimeout(120000)
+  await gotoAndWaitForGame(page)
+  await page.evaluate(setup)
+  const r = await page.evaluate(async () => {
+    const { until, talk, go, scene } = window.__gf
+    const g = window.__game
+    localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 2 }))
+    const out = {}
+    const start = async () => {
+      document.getElementById('story-btn').click()
+      document.querySelector('#story-list button[data-mission="2"]').click()
+      await until(() => g.buildMode?.survival?.goldFog?.mission === 2)
+      const s = g.buildMode.survival
+      s.goldFog.constructor.testEasy = true
+      s._hurtPlayer = () => {}
+      await until(scene)
+      await talk()
+      return s
+    }
+    let s = await start()
+    let F = s.goldFog
+    let E = F.extras
+    // (Survival's camp, far below, is no safe zone up here.)
+    out.noSafeZone = !!s.camp && !s._campSafe((s.camp.zone.x0 + s.camp.zone.x1) / 2, (s.camp.zone.z0 + s.camp.zone.z1) / 2)
+    out.there = E.coins.length === 8 && E.boxes.length === 3 && E.minis.length === 1
+    const at = ([x, z, dy]) => go(x, z, 240 + dy)
+    at(E.coins[3].p)
+    out.coin = await until(() => !E.coins[3].g.visible && /1\/8/.test(document.getElementById('pill-gflucky')?.textContent || ''))
+    at(E.boxes[2].p)
+    out.box = await until(() => E.boxes[2].open)
+    go(E.traps[0].x, E.traps[0].z)
+    out.ambush = await until(() => s.zombies.filter((z) => z.gfSide).length >= 3)
+    out.notCounted = !F._list.some((z) => z.gfSide)
+    for (const z of s.zombies) if (z.gfSide) z.health = 0
+    await until(() => !s.zombies.some((z) => z.gfSide))
+    at(E.minis[0].p)
+    out.mini = await until(() => s.zombies.some((z) => z.gfMini))
+    const big = s.zombies.find((z) => z.gfMini)
+    out.big = big.size === 1.5 && big.shine === 'gold' && !F._list.includes(big)
+    big.health = 0
+    out.miniDown = await until(() => E.minis[0].done)
+    // Another go at the same mission: nothing pays twice.
+    s.stop()
+    g._exitBuildMode?.()
+    s = await start()
+    F = s.goldFog
+    E = F.extras
+    out.kept = !E.coins[3].g.visible && E.coins[0].g.visible && E.boxes[2].open && !E.boxes[0].open && E.minis[0].done
+    s.stop()
+    out.cleaned = !document.getElementById('pill-gflucky')?.classList.contains('on')
+    g._exitBuildMode?.()
+    document.getElementById('story-close-btn')?.click()
+    localStorage.removeItem('gayz-goldfog')
+    return out
+  })
+  expect(bad(r)).toEqual([])
 })
 
 // Chapter 2, The Gold Line, batch 1 (2026-12-22, GoldLine.js): the chapter
@@ -1327,7 +1395,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     }
     await until(() => F.cur?.do === 'goto')
     out.fogCreeps = L.fogFar() < far0
-    go(-26.5, 0.5)
+    go(-62.5, 0.5)
     await until(scene)
     out.lampScene = /Big Lamp|Gear/.test(scene().textContent)
     await talk()
@@ -1343,8 +1411,8 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     // Too far: nothing. In the ring: the flash dazzles them all.
     go(0, 0.5)
     out.tooFar = !F.use() && F.cur?.do === 'lampon'
-    go(-26.5, 2.2)
-    const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 26.5, z.z - 2.2) < 26)
+    go(-62.5, 2.2)
+    const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 62.5, z.z - 2.2) < 26)
     out.flash = F.use() && L.charge === 0
     out.dazzled = dizzy.every((z) => z.frozen >= 3.9)
     for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
@@ -1352,7 +1420,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
       await wait(150)
     }
     await until(scene)
-    out.victorAsks = Math.hypot(L.vic.x + 25.5, L.vic.z + 2.6) < 0.1
+    out.victorAsks = Math.hypot(L.vic.x + 61.5, L.vic.z + 2.6) < 0.1
     // (The flash's glow fades away even while they talk.)
     out.glowFades = await until(() => !L.glow.visible)
     await talk()
