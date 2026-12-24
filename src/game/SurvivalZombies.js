@@ -660,6 +660,38 @@ export function _moveZombieAxis(surv, zb, axis, amount) {
   return true
 }
 
+// Close enough to bite, it stops here (blocks from your middle) instead of
+// walking on into you: there every step turned it right round, so a crowd on
+// someone standing still shook and spun (2026-12-23). Nearer than BODY_R it
+// backs off. Both are inside ATTACK_RANGE, so it bites the same.
+export const STAND_R = 0.85
+const BODY_R = 0.7
+const BACK_SPEED = 3
+// How fast it turns to where it's going (a second).
+const TURN = 14
+
+// Stands at arm's length from whoever it's after? Sets its way back out if
+// it's inside them.
+function _standOff(zb, player, dt) {
+  if (player.idle || player.lure || zb.thief || zb.flee || zb.roped || zb.frozen > 0 || zb.under) return false
+  let x = zb.x - player.x
+  let z = zb.z - player.z
+  let d = Math.hypot(x, z)
+  if (d > STAND_R || Math.abs(player.y - zb.y) > 1.9) return false
+  // Right in the middle of you: each one out its own way.
+  if (d < 0.02) {
+    x = Math.cos(zb.id * 2.4)
+    z = Math.sin(zb.id * 2.4)
+    d = 1
+  }
+  const out = d < BODY_R || Math.hypot(zb.x - player.x, zb.z - player.z) < BODY_R ? BACK_SPEED : 0
+  zb.vx = THREE.MathUtils.damp(zb.vx, (x / d) * out, 14, dt)
+  zb.vz = THREE.MathUtils.damp(zb.vz, (z / d) * out, 14, dt)
+  return true
+}
+
+const _turnTo = (from, to, k) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * k
+
 export function _updateZombie(surv, zb, dt, player, speed) {
   // Caught in a Bubble Gun's bubble: it floats, nothing else (BubbleGun.js).
   if (zb.bubble && surv.bubbles?.float(zb, dt)) return
@@ -787,8 +819,11 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   const dist = Math.hypot(dx, dz) || 1
   const want = speed * pace
-  zb.vx = THREE.MathUtils.damp(zb.vx, (dx / dist) * want, 10, dt)
-  zb.vz = THREE.MathUtils.damp(zb.vz, (dz / dist) * want, 10, dt)
+  const near = _standOff(zb, player, dt)
+  if (!near) {
+    zb.vx = THREE.MathUtils.damp(zb.vx, (dx / dist) * want, 10, dt)
+    zb.vz = THREE.MathUtils.damp(zb.vz, (dz / dist) * want, 10, dt)
+  }
   // On someone's Lasso: slowed, dragged or yanked (PlayLasso.steer).
   if (zb.roped) surv.lasso?.steer(zb, dt)
   // Keep a little apart from each other.
@@ -832,7 +867,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   const climbing = zb.climbs && wall
   if (climbing) zb.vy = CLIMB * 1.3
   // Jump up a block when it's in the way, or the path goes up.
-  if (zb.onGround && (blocked || ty > zb.y + 0.6) && !onLadder && !climbing) {
+  if (zb.onGround && !near && (blocked || ty > zb.y + 0.6) && !onLadder && !climbing) {
     zb.vy = JUMP
     zb.onGround = false
   }
@@ -870,7 +905,9 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     _biteWith(surv, zb, player)
   }
 
-  _drawZombie(surv, zb, dt, Math.hypot(zb.vx, zb.vz))
+  // At arm's length: it looks at you, whatever the crowd shoves it about.
+  if (near) zb.group.rotation.y = _turnTo(zb.group.rotation.y, Math.atan2(px, pz), Math.min(1, dt * TURN))
+  _drawZombie(surv, zb, dt, near ? 0 : Math.hypot(zb.vx, zb.vz))
   zb.moan -= dt
   if (zb.moan <= 0) {
     zb.moan = 6 + Math.random() * 10
@@ -912,7 +949,7 @@ export function _drawZombie(surv, zb, dt, moveLen) {
   // Draw it: facing where it walks, legs and arms swinging.
   const B = surv.B
   zb.group.position.set(zb.x * B, zb.y * B, zb.z * B)
-  if (moveLen > 0.2) zb.group.rotation.y = Math.atan2(zb.vx, zb.vz)
+  if (moveLen > 0.2) zb.group.rotation.y = _turnTo(zb.group.rotation.y, Math.atan2(zb.vx, zb.vz), Math.min(1, dt * TURN))
   zb.walk += dt * moveLen * 3.2
   const swing = Math.sin(zb.walk) * Math.min(1, moveLen / 2) * 0.7
   if (zb.skel) surv._skeletonGait(zb, dt, moveLen)
