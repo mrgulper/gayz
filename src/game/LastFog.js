@@ -19,6 +19,7 @@ import { STORY_Y } from './GoldFogPlaces.js'
 import { WORKS_Z, FIRST_GEMS, buildFirstMachine } from './FirstMachine.js'
 import { GoldmouthFight } from './GoldmouthFight.js'
 import { WORKS_BOX } from './FarIsland.js'
+import { onTerrace } from './FarVault.js'
 import { LAST_Z, ROOF_R, FRONT_DZ, CORES, MACHINE_H, buildMachine, makeGoldmouth, tintGold, makePuffs, setCells } from './ManorPlace.js'
 
 const Y = STORY_Y
@@ -48,15 +49,15 @@ export const FOLK = [
 ]
 
 export const LASTFOG_STEPS = [
-  { do: 'scene', lines: [['goldmouth', 'gfI10a0'], ['nana', 'gfI10a1'], ['goldmouth', 'gfI10a2'], ['victor', 'gfI10a3'], ['nana', 'gfI10a4']] },
+  { do: 'scene', lines: [['goldmouth', 'gfI10a0'], ['goldmouth', 'gfI10a2'], ['nana', 'gfI10a4']] },
   { do: 'boss', goal: 'gfGoalLady', radio: 'gfRI10Start', tip: 'goldmouth' },
-  { do: 'scene', lines: [['gaymi', 'gfI10b0'], ['nana', 'gfI10b1'], ['tess', 'gfI10b2'], ['nana', 'gfI10b3']] },
+  { do: 'scene', lines: [['gaymi', 'gfI10b0'], ['nana', 'gfI10b1']] },
   { do: 'gemsin', goal: 'gfGoalGemsin', need: 4, radio: 'gfRI10Gems' },
   { do: 'lastfog', goal: 'gfGoalLastfog', radio: 'gfRI10Last' },
-  { do: 'scene', lines: [['victor', 'gfI10c0'], ['goldmouth', 'gfI10c1'], ['nana', 'gfI10c2'], ['goldmouth', 'gfI10c3'], ['nana', 'gfI10c4'], ['gaymi', 'gfI10c5']] },
+  { do: 'scene', lines: [['victor', 'gfI10c0'], ['goldmouth', 'gfI10c3'], ['nana', 'gfI10c4']] },
   { do: 'hometalk', goal: 'gfGoalHometalk', need: 4, radio: 'gfRI10Home' },
   { do: 'sitdown', goal: 'gfGoalSitdown', radio: 'gfRI10Sit' },
-  { do: 'scene', lines: [['conductor', 'gfI10d0'], ['goldmouth', 'gfI10d1'], ['nana', 'gfI10d2'], ['gaymi', 'gfI10d3'], ['nana', 'gfI10d4'], ['nana', 'gfI10d5']] },
+  { do: 'scene', lines: [['conductor', 'gfI10d0'], ['goldmouth', 'gfI10d1'], ['nana', 'gfI10d2'], ['nana', 'gfI10d5']] },
   { do: 'done' },
 ]
 
@@ -476,7 +477,7 @@ export class LastFog extends IslandPart {
         const dx = p.x - 0.5
         const dz = p.z - LAST_Z - 0.5
         const d = Math.hypot(dx, dz)
-        if (d > ROOF_R - 0.3) movePlayer(F, p, [0.5 + (dx / d) * (ROOF_R - 0.6), LAST_Z + 0.5 + (dz / d) * (ROOF_R - 0.6), Math.max(1, p.y - Y)])
+        if (d > ROOF_R - 0.3 && !onTerrace(dx, dz)) movePlayer(F, p, [0.5 + (dx / d) * (ROOF_R - 0.6), LAST_Z + 0.5 + (dz / d) * (ROOF_R - 0.6), Math.max(1, p.y - Y)])
       }
     } else if (this.where === 'works') {
       if (!F.over) this._hold(1.5 - WORKS_BOX.x, WORKS_BOX.x - 0.5, W + WORKS_BOX.z0 + 1.5, W + WORKS_BOX.z1 - 0.5)

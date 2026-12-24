@@ -14,6 +14,7 @@ import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { IslandPart } from './IslandPart.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growVault, growHalls, growRun } from './FarVault.js'
 
 const Y = STORY_Y
 export const VAULT_Z = 1240
@@ -21,10 +22,19 @@ const V = VAULT_Z
 export const MID = V + 0.5
 
 // Open rooms: [x0, x1, dz0, dz1, height, no roof?].
+// side: one on the north (-1) or south (1), from the middle out.
+const side = (s, x0, x1, near, far, h, sky) => (s < 0 ? [x0, x1, -far, -near, h, sky] : [x0, x1, near, far, h, sky])
 const HALLS = [
   [-62, -44, -5, 5, 5], [-42, -22, -5, 5, 5], [-21, -5, -9, 9, 5], [-3, 33, -5, 5, 5],
+  // To explore (2026-12-24; what's in them: FarVault.js). None beside the
+  // beams, the walls or the pit: those go by how far along you are.
+  ...[-1, 1].flatMap((s) => [
+    side(s, -61, -45, 9, 28, 6), side(s, -54, -52, 6, 8, 3), // the guards' rooms
+    side(s, -21, -6, 13, 32, 7), side(s, -16, -15, 10, 12, 3), // the money rooms
+    side(s, 23, 32, 9, 28, 6), side(s, 27, 29, 6, 8, 3), // the offices
+  ]),
 ]
-const MAIN = [[35, 61, -11, 11, 9]]
+const MAIN = [[35, 61, -11, 11, 9], ...[-1, 1].flatMap((s) => [side(s, 37, 59, 14, 32, 8), side(s, 48, 49, 12, 13, 3)])]
 // The service tunnel, from the great vault's back door ([x, dz]).
 const TUNNEL = [[62, 0], [70, 0], [70, -10], [86, -10], [86, 8], [102, 8], [102, 0], [118, 0]]
 const HALF = 2
@@ -38,7 +48,12 @@ const RUN = [
     return [Math.max(63, Math.min(ax, bx) - HALF), Math.min(118, Math.max(ax, bx) + HALF), Math.min(az, bz) - HALF, Math.max(az, bz) + HALF, 4]
   }),
   CAVE, STORE, CHUTE, OUTSIDE,
+  // Two stores off the tunnel (quick!), two more caves, the mountainside.
+  [74, 82, -24, -14, 4], [77, 79, -13, -13, 3], [90, 98, 12, 22, 4], [93, 95, 11, 11, 3],
+  ...[-1, 1].flatMap((s) => [side(s, 122, 143, 15, 34, 7), side(s, 131, 133, 12, 14, 4), side(s, 196, 221, 13, 32, 7, true)]),
+  [222, 252, -32, 32, 7, true],
 ]
+export const RUN_HOLD = [35.5, 251.5, V - 33.5, V + 34.5]
 export const CAVE_BOX = { x0: CAVE[0] + 1.5, x1: CAVE[1] - 0.5, z0: V + CAVE[2] + 1.5, z1: V + CAVE[3] - 0.5 }
 
 // The doors, by name: the wall each is in.
@@ -144,6 +159,7 @@ export function buildGreatVault(fog) {
   for (let x = 38; x <= 58; x += 4) for (const side of [-1, 1]) {
     for (let y = 1; y <= 3; y++) for (const ox of [0, 1]) fog._put(x + ox, Y + y, V + side * 11, noise(x + ox, y) > 0.35 ? 'gold' : 'rawgoldblock')
   }
+  growVault(fog, V)
 }
 
 // The strongroom's boxes ([x, dz]).
@@ -166,6 +182,7 @@ export function buildVaultHalls(fog) {
       if (h % 1) put(17 - i, Math.floor(h) + 1 - PIT.deep, dz, 'stoneslab')
     }
   }
+  growHalls(fog, V)
 }
 
 export const caveFloor = (x, z) => (noise(x, z) > 0.6 ? 'calcite' : 'snow')
@@ -174,7 +191,7 @@ export function buildVaultRun(fog) {
   const put = (x, y, dz, id) => fog._put(x, Y + y, V + dz, id)
   const cave = (x) => x >= DOORS.cave && x < DOORS.out
   const out = (x) => x >= OUTSIDE[0] - 1
-  carve(fog, RUN, 63, 222, {
+  carve(fog, RUN, 63, 253, {
     floor: (x, dz) => (cave(x) ? caveFloor(x, V + dz) : out(x) ? (Math.abs(dz) <= 3 ? 'gold' : noise(x, dz) > 0.5 ? 'moss' : 'grass') : x > DOORS.out ? 'gold' : noise(x, dz) > 0.5 ? 'cobblestone' : 'stone'),
     roof: (x, dz) => (cave(x) ? (noise(x, dz) > 0.5 ? 'blueice' : 'snow') : 'stone'),
     wall: (x, y, dz) => {
@@ -190,6 +207,7 @@ export function buildVaultRun(fog) {
     for (let y = 1; y <= h; y++) put(x, y, dz, 'rawgoldblock')
     for (let ox = -2; ox <= 2; ox++) for (let oz = -2; oz <= 2; oz++) if (Math.abs(ox) + Math.abs(oz) <= 3) put(x + ox, h + 1, dz + oz, noise(x + ox, dz + oz) > 0.35 ? 'gold' : 'yellowterracotta')
   }
+  growRun(fog, V)
 }
 
 const play = (kind) => {
