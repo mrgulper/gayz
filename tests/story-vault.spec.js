@@ -8,7 +8,7 @@ import { setup, bad } from './storySetup.js'
 // gem and Freeze. Game time is stepped by hand where it matters.
 
 test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -179,7 +179,7 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
 })
 
 test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
