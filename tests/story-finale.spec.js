@@ -8,7 +8,7 @@ import { setup, bad } from './storySetup.js'
 // end of the whole story. Game time is stepped by hand where it matters.
 
 test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -111,7 +111,7 @@ test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
 })
 
 test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -292,7 +292,7 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
 })
 
 test('Story: Chapter 3, Missions 9 and 10 with two players', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

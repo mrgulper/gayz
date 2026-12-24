@@ -3473,6 +3473,8 @@ test('Domino Chain', async ({ page }) => {
     const bot = [...pm.bots.values()][0]
     const bt = P.table(P.laneOf(bot.id))
     const spare = [...Array(117).keys()].find((c) => !bt.has(c) && !pil.has(c))
+    // (The bot may have stood all 40 of its own.)
+    if (bt.size >= 40) bt.delete([...bt.keys()].at(-1))
     P.remoteHit({ id: `m${spare}1`, by: bot.id })
     out.remote = bt.get(spare) === 1
     // No more dominoes after the build time; the push knocks them over bit by bit.
