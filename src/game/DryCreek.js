@@ -23,16 +23,17 @@ import { getKeyFor, keyLabel } from './Keybinds.js'
 import { NPC_SKINS } from './BuildCamp.js'
 import * as coop from './GoldFogCoop.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { CREEK_SIZE, growCreek } from './FarLine.js'
 
 const Y = STORY_Y
 export const LINE_CREEK = 12
 export const LINE_NOON = 13
 export const isCreek = (mission) => mission === LINE_CREEK || mission === LINE_NOON
 
-// The town's middle line (z); x from -HX to HX, z CZ-HZ to CZ+HZ.
+// The town's middle line (z). How big it is: FarLine.js (2026-12-24, four
+// times the ground; what's added is there too).
 export const CZ = 240
-const HX = 42
-const HZ = 19
+const HZ = CREEK_SIZE.z
 
 // Guesses, all of them (tune by feel).
 const KEY_AT = 3 // the key's under this many-th treasure
@@ -84,7 +85,7 @@ const MACHINE = [-20, CZ - 10]
 const MACHINE_AT = [-19.5, CZ - 6.5]
 // Shiny spots, west to east along the town (which ones a zombie's holding
 // is mixed up each time; KIND says how many of each).
-const SPOTS = [[-20, 3], [-14, -3.5], [-9, 4], [-5, -6.5], [1, 2.5], [5, -4], [11, 4.5], [15, -6], [20, 2], [25, -3.5]]
+const SPOTS = [[-20, 3], [-16, -16.5], [-9, 4], [-24, 20.5], [1, 2.5], [4, -20], [11, 4.5], [22, 20.5], [20, 2], [28, -20]]
 const ZOMBIE_SPOTS = 4
 
 const at = (x, dz, dy) => (dy == null ? [x, CZ + dz] : [x, CZ + dz, dy])
@@ -92,14 +93,14 @@ const at = (x, dz, dy) => (dy == null ? [x, CZ + dz] : [x, CZ + dz, dy])
 export const CREEK_MISSIONS = [
   // 3. Dry Creek
   [
-    { do: 'scene', lines: [['tess', 'gfL3a0'], ['nana', 'gfL3a1'], ['victor', 'gfL3a2'], ['gaymi', 'gfL3a3'], ['you', 'gfL3a4']] },
+    { do: 'scene', lines: [['tess', 'gfL3a0'], ['nana', 'gfL3a1'], ['victor', 'gfL3a2']] },
     { do: 'dig', goal: 'gfGoalDig', radio: 'gfRL3Dig', at: [at(-4, 1), at(10, -1), at(18, 1)] },
     { do: 'radio', key: 'gfRL3Key' },
     { do: 'kill', at: [at(6, -2), at(9, 2), at(13, 0), at(17, -2), at(20, 2)], goal: 'gfGoalSand' },
     { do: 'goto', at: DOOR_AT, r: 2.2, goal: 'gfGoalShop' },
     { do: 'unlock' },
     { do: 'goto', at: [CANNON_SHOP[0], CANNON_SHOP[1]], r: 2.6, goal: 'gfGoalShopIn' },
-    { do: 'scene', lines: [['you', 'gfL3b0'], ['tess', 'gfL3b1'], ['tess', 'gfL3b2'], ['gaymi', 'gfL3b3']] },
+    { do: 'scene', lines: [['you', 'gfL3b0'], ['tess', 'gfL3b2']] },
     // Team job: one digs the cannon out, the other watches the street.
     { do: 'team', job: 'digout', spots: [CANNON_SHOP], r: 1.8, secs: 15, goal: 'gfGoalTeam_digout', radio: 'gfRTeam_digout',
       zombies: [at(18, -2), at(14, 2), at(20, 1), at(10, -1), at(16, 0), at(12, 2)] },
@@ -107,12 +108,12 @@ export const CREEK_MISSIONS = [
     { do: 'blast', goal: 'gfGoalBlast', radio: 'gfRL3Wake', at: [at(16, 0), at(18, 1), at(14, -1), at(20, 0), at(17, -2), at(21, 2), at(15, 1), at(19, -1)] },
     { do: 'kill', at: [], goal: 'gfGoalRest' },
     { do: 'burst', at: [33, CZ], kind: 'coins', n: 30, radio: 'gfRL3Rain' },
-    { do: 'scene', lines: [['tess', 'gfL3c0'], ['gaymi', 'gfL3c1'], ['victor', 'gfL3c2'], ['tess', 'gfL3c3']] },
+    { do: 'scene', lines: [['tess', 'gfL3c0'], ['tess', 'gfL3c3']] },
     { do: 'done' },
   ],
   // 4. High Noon
   [
-    { do: 'scene', lines: [['tess', 'gfL4a0'], ['tess', 'gfL4a1'], ['nana', 'gfL4a2'], ['victor', 'gfL4a3']] },
+    { do: 'scene', lines: [['tess', 'gfL4a1'], ['nana', 'gfL4a2']] },
     { do: 'goto', at: PUMP, r: 2.2, goal: 'gfGoalPump' },
     // Team job: one at the coin crate, one at the cannon.
     { do: 'team', job: 'load', spots: [LOAD_AT, CANNON_TRAIN], r: 1.6, secs: 6, goal: 'gfGoalTeam_load', radio: 'gfRTeam_load' },
@@ -120,7 +121,7 @@ export const CREEK_MISSIONS = [
     { do: 'tank', goal: 'gfGoalTank', radio: 'gfRL4Pump', waves: [[3, 4], [24, 5], [46, 6], [68, 7], [92, 8], [116, 9], [140, 10]] },
     { do: 'burst', at: [PUMP[0], PUMP[1] - 1], kind: 'coins', n: TANK_COINS, radio: 'gfRL4Full' },
     { do: 'goto', at: MACHINE_AT, r: 2.6, goal: 'gfGoalFogMachine' },
-    { do: 'scene', lines: [['you', 'gfL4b0'], ['tess', 'gfL4b1'], ['gaymi', 'gfL4b2'], ['victor', 'gfL4b3'], ['nana', 'gfL4b4']] },
+    { do: 'scene', lines: [['you', 'gfL4b0'], ['gaymi', 'gfL4b2'], ['victor', 'gfL4b3']] },
     { do: 'done' },
   ],
 ]
@@ -136,11 +137,11 @@ export function buildCreek(fog) {
   const put = (x, y, z, id) => fog._put(x, y, z, id)
   const z = (dz) => CZ + dz
   // Sand, a worn street down the middle, red cliffs all round.
-  for (let x = -HX; x <= HX; x++) for (let dz = -HZ; dz <= HZ; dz++) {
+  for (let x = CREEK_SIZE.x0; x <= CREEK_SIZE.x1; x++) for (let dz = -HZ; dz <= HZ; dz++) {
     const n = noise(x, dz)
     const street = Math.abs(dz) <= 3 && x > -30 && x < SHOP.x0
     put(x, Y, z(dz), street && n > 0.35 ? 'dirtpath' : n > 0.93 ? 'coarsedirt' : 'sand')
-    const edge = Math.max(Math.abs(x) - HX, Math.abs(dz) - HZ)
+    const edge = Math.max(CREEK_SIZE.x0 - x, x - CREEK_SIZE.x1, Math.abs(dz) - HZ)
     if (edge < 0) continue
     const top = 5 + Math.floor(noise(x >> 1, dz >> 1) * 4)
     for (let y = 1; y <= top; y++) put(x, Y + y, z(dz), (y + Math.floor(n * 1.4)) % 3 === 0 ? 'terracotta' : 'redsandstone')
@@ -221,6 +222,7 @@ export function buildCreek(fog) {
   put(-33, Y + 2, z(9), 'metal')
   // The fog machine's stone base.
   for (let x = MACHINE[0] - 2; x <= MACHINE[0] + 1; x++) for (let k = -2; k <= 1; k++) put(x, Y, MACHINE[1] + k, 'stonebricks')
+  growCreek(fog)
 }
 
 // The workshop's doors: planks across, or open.

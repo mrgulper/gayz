@@ -27,17 +27,20 @@ import * as coop from './GoldFogCoop.js'
 import { movePlayer } from './GoldFogTeam.js'
 import { Aurora } from './DisasterFx.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { FROST_SIZE, growFrost } from './FarLine.js'
 
 const Y = STORY_Y
 export const LINE_FROZEN = 14
 export const LINE_KNEW = 15
 export const isFrost = (mission) => mission === LINE_FROZEN || mission === LINE_KNEW
 
-// The street's middle line (z). The town: x -X0 to 18; the mountain: x 19
-// to X1. Everything is z CZ-HZ to CZ+HZ.
+// The street's middle line (z). The town: x X0 to 18, z CZ-HZ to CZ+SOUTH;
+// the mountain: x 19 to X1, z CZ-HZ to CZ+HZ. What was added all round them
+// (2026-12-24): FarLine.js.
 export const CZ = 330
 const HZ = 18
-const X0 = -40
+const SOUTH = FROST_SIZE.z1
+const X0 = FROST_SIZE.x0
 const X1 = 57
 const TRACK = -13 // the railway's middle (from CZ)
 
@@ -82,7 +85,10 @@ const TOP = 18 // the mountain's top, blocks above the street
 const SUMMIT = [45.5, CZ - 5]
 
 // Ice in the street: [x, from CZ, shine]. The mountain path's: [x, from CZ].
-const STREET_ICE = [[-23, 2, 1], [-18, -2.5, 2], [-14, 3, 1], [-9, 4.5, 3], [-3, -3, 1], [1, 3.5, 2], [5, -2, 3], [9, 2.5, 1], [13, -3, 2], [15, 3, 3]]
+const STREET_ICE = [[-23, 2, 1], [-18, -2.5, 2], [-14, 3, 1], [-9, 4.5, 3], [-3, -3, 1], [1, 3.5, 2], [5, -2, 3], [9, 2.5, 1], [13, -3, 2], [15, 3, 3],
+  // (Only Mission 5: farther out.)
+  [-1, 32, 2], [-40, 41, 3], [20, 30, 2], [-46, 0, 3], [-12, 50, 2]]
+const STREET_N = 10
 const PATH_ICE = [[42.5, -13.5], [40.5, -6], [38.5, 3], [39.5, 13.5], [31.5, 15.5], [30.5, 6], [32.5, -4], [31.5, -14.5], [23.5, -15.5], [22.5, -6], [24.5, 3], [22.5, 11]]
 const WALL_ICE = [[-4, -14.5], [-3, -11.5], [-1, -13], [1, -14.5], [2, -11.5], [4, -13]]
 
@@ -151,7 +157,7 @@ const TOWN = [[8, 1], [11, -2], [14, 2], [6, -1], [16, 0]]
 export const FROST_MISSIONS = [
   // 5. Frozen Loot
   [
-    { do: 'scene', lines: [['tess', 'gfL5a0'], ['victor', 'gfL5a1'], ['gaymi', 'gfL5a2'], ['nana', 'gfL5a3'], ['tess', 'gfL5a4']] },
+    { do: 'scene', lines: [['tess', 'gfL5a0'], ['nana', 'gfL5a3'], ['tess', 'gfL5a4']] },
     { do: 'ice', goal: 'gfGoalIce', radio: 'gfRL5Ice', need: NEED },
     // Team job: the blade itself, in one big block. Hit it from both sides.
     { do: 'team', job: 'bigice', spots: [[BIG_ICE[0] - 2.6, BIG_ICE[1]], [BIG_ICE[0] + 2.6, BIG_ICE[1]]], r: 1.5, secs: 10, goal: 'gfGoalTeam_bigice', radio: 'gfRTeam_bigice',
@@ -159,16 +165,16 @@ export const FROST_MISSIONS = [
     { do: 'radio', key: 'gfRL5Woke' },
     { do: 'kill', at: TOWN.map(([x, dz]) => [x - 14, CZ + dz]), goal: 'gfGoalSnow' },
     { do: 'goto', at: LEVER, r: 2.4, goal: 'gfGoalPlowFit' },
-    { do: 'scene', lines: [['tess', 'gfL5b0'], ['you', 'gfL5b1'], ['tess', 'gfL5b2'], ['gaymi', 'gfL5b3']] },
+    { do: 'scene', lines: [['tess', 'gfL5b0'], ['tess', 'gfL5b2']] },
     { do: 'plow', goal: 'gfGoalPlow' },
     { do: 'burst', at: [BY_TRAIN[0], BY_TRAIN[1]], kind: 'coins', n: 40, radio: 'gfRL5Through' },
     { do: 'burst', at: [BY_TRAIN[0] + 2, BY_TRAIN[1]], kind: 'gem', n: 4 },
-    { do: 'scene', lines: [['tess', 'gfL5c0'], ['gaymi', 'gfL5c1'], ['nana', 'gfL5c2'], ['victor', 'gfL5c3'], ['tess', 'gfL5c4']] },
+    { do: 'scene', lines: [['tess', 'gfL5c0'], ['nana', 'gfL5c2'], ['tess', 'gfL5c4']] },
     { do: 'done' },
   ],
   // 6. What Nana Knew
   [
-    { do: 'scene', lines: [['tess', 'gfL6a0'], ['gaymi', 'gfL6a1'], ['victor', 'gfL6a2'], ['you', 'gfL6a3']] },
+    { do: 'scene', lines: [['tess', 'gfL6a0'], ['victor', 'gfL6a2']] },
     { do: 'goto', at: [21.5, CZ + 14.5], r: 2.6, way: 1, goal: 'gfGoalFoot', pre: TOWN.slice(0, 3).map(([x, dz]) => [x, CZ + dz]) },
     { do: 'radio', key: 'gfRL6Climb' },
     { do: 'goto', at: [27, CZ - 14.5], r: 2.6, way: 4, up: 6.5, goal: 'gfGoalClimb', pre: [up(23, 2), up(24, -8)] },
@@ -179,12 +185,12 @@ export const FROST_MISSIONS = [
     { do: 'team', job: 'dishes', spots: DISHES.map(([x, dz]) => [x, CZ + dz, TOP + 1]), r: DISH_R, secs: 8, goal: 'gfGoalTeam_dishes', radio: 'gfRTeam_dishes',
       zombies: [up(52, -12), up(53, 2), up(50, 5), up(44, -14)] },
     { do: 'signal', goal: 'gfGoalSignal', radio: 'gfRL6Dishes', need: 2, at: [up(52, -12), up(53, 2), up(50, 5), up(44, -14)] },
-    { do: 'scene', lines: [['nana', 'gfL6b0'], ['you', 'gfL6b1'], ['nana', 'gfL6b2'], ['nana', 'gfL6b3'], ['nana', 'gfL6b4'], ['victor', 'gfL6b5'], ['tess', 'gfL6b6']] },
+    { do: 'scene', lines: [['nana', 'gfL6b0'], ['nana', 'gfL6b2'], ['nana', 'gfL6b3'], ['nana', 'gfL6b4'], ['tess', 'gfL6b6']] },
     { do: 'melt', goal: 'gfGoalMelt', radio: 'gfRL6Melt', at: BY_TRAIN, r: 3 },
     { do: 'shatter' },
     { do: 'kill', at: [], goal: 'gfGoalRest' },
     { do: 'burst', at: [BY_TRAIN[0], BY_TRAIN[1]], kind: 'gem', n: 5, radio: 'gfRL6Rain' },
-    { do: 'scene', lines: [['tess', 'gfL6c0'], ['gaymi', 'gfL6c1'], ['nana', 'gfL6c2'], ['victor', 'gfL6c3'], ['tess', 'gfL6c4']] },
+    { do: 'scene', lines: [['tess', 'gfL6c0'], ['victor', 'gfL6c3'], ['tess', 'gfL6c4']] },
     { do: 'done' },
   ],
 ]
@@ -194,12 +200,11 @@ export const FROST_MISSIONS = [
 export function buildFrost(fog) {
   const put = (x, y, dz, id) => fog._put(x, Y + y, CZ + dz, id)
   // Snow, a worn street, white cliffs round three sides.
-  for (let x = X0; x <= 18; x++) for (let dz = -HZ; dz <= HZ; dz++) {
+  for (let x = X0; x <= X1; x++) for (let dz = x < 19 ? -HZ : HZ + 1; dz <= SOUTH; dz++) {
     const n = noise(x, dz)
     const street = Math.abs(dz) <= 2 && x > -32
     put(x, 0, dz, street && n > 0.45 ? 'gravel' : 'snow')
-    if (Math.max(X0 + 1 - x, Math.abs(dz) - HZ + 1) < 0) continue
-    if (x < X0 + 2 || Math.abs(dz) >= HZ) {
+    if (x < X0 + 2 || x === X1 || dz === -HZ || dz >= SOUTH) {
       const top = 5 + Math.floor(noise(x >> 1, dz >> 1) * 4)
       for (let y = 1; y <= top; y++) put(x, y, dz, y >= top - 1 ? 'snow' : 'stone')
     }
@@ -209,7 +214,7 @@ export function buildFrost(fog) {
     const p = pathAt(x, dz)
     return p == null ? cliffAt(x, dz) : { h: p >> 1, half: p % 2 === 1, path: true }
   }
-  const height = (x, dz) => (x < 19 ? 0 : x > X1 || Math.abs(dz) > HZ ? 99 : cell(x, dz).h)
+  const height = (x, dz) => (x < 19 ? 0 : dz > HZ ? 0 : x > X1 || dz < -HZ ? 99 : cell(x, dz).h)
   for (let x = 19; x <= X1; x++) for (let dz = -HZ; dz <= HZ; dz++) {
     const c = cell(x, dz)
     const low = Math.min(c.h, height(x - 1, dz), height(x + 1, dz), height(x, dz - 1), height(x, dz + 1))
@@ -273,6 +278,7 @@ export function buildFrost(fog) {
   }
   for (let y = 5; y <= 13; y++) put(51, TOP + y, -5, y % 3 === 0 ? 'redconcrete' : 'whiteconcrete')
   put(51, TOP + 14, -5, 'glowstone')
+  growFrost(fog)
 }
 
 // The giant snow wall over the railway: up, or gone.
@@ -1119,7 +1125,7 @@ export class Frostpine {
     // (one made sooner stays a plain green box).
     if (!this._iced && F.s._skin !== undefined && F.cur) {
       this._iced = true
-      STREET_ICE.forEach(([x, dz, shine], i) => this._freeze(x, CZ + dz, 1, { shine: this.knew ? 0 : shine, code: i }))
+      STREET_ICE.slice(0, this.knew ? STREET_N : undefined).forEach(([x, dz, shine], i) => this._freeze(x, CZ + dz, 1, { shine: this.knew ? 0 : shine, code: i }))
       if (this.knew) {
         if (F.cur.do !== 'melt') this._icePath(false)
       } else if (this.nose <= NOSE_0) WALL_ICE.forEach(([x, dz], i) => this._freeze(x, CZ + dz, 1, { wall: true, code: 50 + i }))
@@ -1167,7 +1173,7 @@ export class Frostpine {
     // Where you are on it: the closest stretch, minding the height.
     let u = -1
     let best = Infinity
-    if (p.x > 17 || p.y > Y + 2) for (let i = 0; i < WAY.length - 1; i++) {
+    if ((p.x > 17 && p.z < CZ + HZ + 1) || p.y > Y + 2) for (let i = 0; i < WAY.length - 1; i++) {
       const [ax, az, ah] = WAY[i]
       const [bx, bz, bh] = WAY[i + 1]
       const dx = bx - ax

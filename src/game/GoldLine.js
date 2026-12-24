@@ -72,12 +72,12 @@ export const GAYMI_TRAIN = [5, RZ + 2.2]
 export const LINE_MISSIONS = [
   // 1. All Aboard
   [
-    { do: 'scene', lines: [['nana', 'gfL1a0'], ['nana', 'gfL1a1'], ['tess', 'gfL1a2'], ['you', 'gfL1a3']] },
+    { do: 'scene', lines: [['nana', 'gfL1a0'], ['tess', 'gfL1a2']] },
     { do: 'radio', key: 'gfRL1Fog' },
     { do: 'parts', at: [[40, 2], [16, -2], [-12, 3], [-40, -1]], plain: [[48, -1], [30, 3], [22, -3], [6, 1], [-4, 2], [-22, -2], [-32, 2], [-48, 1]], goal: 'gfGoalParts', first: 'gfRL1First' },
     { do: 'radio', key: 'gfRL1Parts' },
     { do: 'goto', at: TUNNEL_TRAIN, r: 2.5, goal: 'gfGoalTrain' },
-    { do: 'scene', lines: [['tess', 'gfL1b0'], ['tess', 'gfL1b1'], ['you', 'gfL1b2']] },
+    { do: 'scene', lines: [['tess', 'gfL1b0'], ['tess', 'gfL1b1']] },
     // Team job: the lamp's too heavy for one.
     { do: 'team', job: 'lamp', spots: [LAMP_TUNNEL], r: 2, each: 2, secs: 5, goal: 'gfGoalTeam_lamp', radio: 'gfRTeam_lamp' },
     // [seconds in, how many]; the last ones are there for the flash.
@@ -85,12 +85,12 @@ export const LINE_MISSIONS = [
     { do: 'lampon', goal: 'gfGoalLamp', radio: 'gfRL1Ready' },
     { do: 'kill', at: [], goal: 'gfGoalDizzy' },
     { do: 'burst', at: [LAMP_TUNNEL[0], 0], kind: 'coins', n: LAMP_COINS, radio: 'gfRL1Done' },
-    { do: 'scene', lines: [['tess', 'gfL1c0'], ['victor', 'gfL1c1'], ['gaymi', 'gfL1c2'], ['victor', 'gfL1c3'], ['tess', 'gfL1c4']] },
+    { do: 'scene', lines: [['victor', 'gfL1c1'], ['gaymi', 'gfL1c2'], ['tess', 'gfL1c4']] },
     { do: 'done' },
   ],
   // 2. The Ghost Train
   [
-    { do: 'scene', lines: [['tess', 'gfL2a0'], ['victor', 'gfL2a1'], ['gaymi', 'gfL2a2'], ['tess', 'gfL2a3']] },
+    { do: 'scene', lines: [['tess', 'gfL2a0'], ['victor', 'gfL2a1'], ['tess', 'gfL2a3']] },
     { do: 'ride', secs: RIDE1_S, stay: true, lamp: true, goal: 'gfGoalNight', left: 'gfNightLeft', radio: 'gfRL2Ride', waves: [
       [3, [[-8, -2], [-6, 2, true]]],
       [12, [[-9, 2], [-1, -2, true], [-4, 2]]],
@@ -106,7 +106,7 @@ export const LINE_MISSIONS = [
       [34, [[-9, 1, true], [-7, 1], [-5, 1, true], [-2, 1], [0, 1]]],
     ] },
     { do: 'ghostgo' },
-    { do: 'scene', lines: [['tess', 'gfL2b0'], ['you', 'gfL2b1'], ['victor', 'gfL2b2'], ['gaymi', 'gfL2b3'], ['nana', 'gfL2b4']] },
+    { do: 'scene', lines: [['tess', 'gfL2b0'], ['victor', 'gfL2b2'], ['nana', 'gfL2b4']] },
     { do: 'done' },
   ],
 ]

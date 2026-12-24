@@ -1801,8 +1801,8 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
     await until(scene)
     out.scene5 = /Frostpine/.test(scene().textContent)
     await talk()
-    await until(() => F.cur?.do === 'ice' && L.ice.length === 16)
-    out.frozen = L.ice.filter((o) => o.shine).length === 10 && L.ice.every((o) => o.zb.gfIce === o) && !F._list.length
+    await until(() => F.cur?.do === 'ice' && L.ice.length === 21)
+    out.frozen = L.ice.filter((o) => o.shine).length === 15 && L.ice.every((o) => o.zb.gfIce === o) && !F._list.length
     out.goal = /plow parts \(0\/8\)/.test(document.getElementById('pill-gfgoal')?.textContent || '')
     // The world's own surprises stay out of the story (they grew in the street).
     out.noLandmark = !s.story?.landmark && !s.ropes.ready()
