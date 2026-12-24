@@ -1197,7 +1197,6 @@ export default {
   gfNetRetry: "Otra vez...",
   gfNetTakeOver: "Alguien se fue: esta parte empieza de nuevo.",
   gfNetSpots: "{n} / {max} en los anillos dorados",
-  gfNetEndText: "Esas son todas las misiones en línea por ahora. ¡Habrá más! Monedas ganadas: {n}.",
   gfNetAgainBtn: "Desde la misión 1",
   gfFailDownTitle: "¡Han caído todos!",
   gfFailDownText: "Misión {n} fallida. ¡Levantaos unos a otros e intentadlo de nuevo!",

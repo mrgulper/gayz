@@ -1197,7 +1197,6 @@ export default {
   gfNetRetry: "फिर से कोशिश...",
   gfNetTakeOver: "कोई चला गया - यह हिस्सा फिर से शुरू।",
   gfNetSpots: "सुनहरे घेरों में {n} / {max}",
-  gfNetEndText: "अभी ऑनलाइन इतने ही मिशन हैं। और आ रहे हैं! कमाए सिक्के: {n}।",
   gfNetAgainBtn: "मिशन 1 से",
   gfFailDownTitle: "सब गिर गए!",
   gfFailDownText: "मिशन {n} नाकाम। एक-दूसरे को उठाओ और फिर कोशिश करो!",

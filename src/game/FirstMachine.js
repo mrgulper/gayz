@@ -19,7 +19,6 @@ import { audioEngine } from './Audio.js'
 import * as coop from './GoldFogCoop.js'
 import { IslandPart } from './IslandPart.js'
 import { GemBruteFight } from './GemBruteFight.js'
-import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
@@ -173,7 +172,6 @@ export class FirstMachine extends IslandPart {
     this._w = 0
     this._gun = NANA_GAP_S
     this._lock = 0
-    this._bitten = false
     this._again = 0
     this._heat = 0
     this.vic = this._victor([6, W - 5.8])
@@ -199,6 +197,50 @@ export class FirstMachine extends IslandPart {
 
   get startAt() {
     return this.checkpoint > 1 ? FIGHT_START : WORKS_START
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.left, this.hp]
+  }
+
+  follow([left, hp]) {
+    if (this.F.cur?.do !== 'openshop') return
+    this.left = left
+    if (hp === this.hp) return
+    this.hp = hp
+    this.F._renderBar()
+  }
+
+  on(kind, v) {
+    if (kind !== 'nana') return super.on(kind, v)
+    this._nanaShot(v[0])
+    return true
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'openshop') this._opened()
+  }
+
+  gotGem() {
+    this.gems.giveBlast()
+  }
+
+  // A new host: all five locks again.
+  again(st) {
+    if (st.do !== 'openshop') return
+    this.left = SHOP_S
+    this.hp = NANA_HP
+    this._w = 0
+    this._lock = 0
+    for (const o of this.locks) o.visible = true
+  }
+
+  // Room for the whole crowd.
+  get aliveMax() {
+    return this.F.cur?.do === 'crowd' ? 36 : 28
   }
 
   // Its big old door, shut or gone.
@@ -250,10 +292,7 @@ export class FirstMachine extends IslandPart {
     const F = this.F
     if (!this.bar) return
     this.hp -= coop.guardHurt(F, n)
-    if (!this._bitten) {
-      this._bitten = true
-      F._radio(t('gfRI6Bite'))
-    }
+    this._tell('bite', 'gfRI6Bite')
     F._renderBar()
     if (this.hp <= 0) F._fail('gfFailNana')
   }
@@ -281,8 +320,13 @@ export class FirstMachine extends IslandPart {
     this._gun = NANA_GAP_S
     const dx = best.x - NANA_AT[0]
     const dz = best.z - NANA_AT[1]
-    n.rotation.y = Math.atan2(dx, dz)
+    this._nanaShot(Math.atan2(dx, dz))
+    this.F.online?.event('nana', n.rotation.y)
     s.damageZombie(best, NANA_DMG, { x: dx / (bd || 1), y: 0, z: dz / (bd || 1) })
+  }
+
+  _nanaShot(yaw) {
+    if (this.F.nana) this.F.nana.rotation.y = yaw
     try { audioEngine.playShot?.('shotgun') } catch { /* no audio */ }
   }
 
@@ -290,12 +334,14 @@ export class FirstMachine extends IslandPart {
     const F = this.F
     this.left -= dt
     const into = SHOP_S - this.left
-    while (st.waves[this._w] && into >= st.waves[this._w][0]) {
+    while (!this.mirror && st.waves[this._w] && into >= st.waves[this._w][0]) {
       for (const [x, dz, hunt] of st.waves[this._w][1]) F._spawnQ.push({ p: [x, W + dz, 1, !!hunt], item: null })
       this._w++
     }
-    this._hurry(SHOP_PACE, SHOP_BITE)
-    this._nanaShoots(dt)
+    if (!this.mirror) {
+      this._hurry(SHOP_PACE, SHOP_BITE)
+      this._nanaShoots(dt)
+    }
     const lock = Math.min(LOCKS, Math.floor((into / SHOP_S) * LOCKS + 1e-6))
     if (lock > this._lock) {
       for (let i = this._lock; i < lock; i++) this.locks[i].visible = false
@@ -308,16 +354,20 @@ export class FirstMachine extends IslandPart {
       this._shown = Math.ceil(this.left)
       F._goal()
     }
-    if (this.left > 0) return
+    if (this.left > 0 || this.mirror) return
     F._clearLeft()
+    this._opened()
+    F._next()
+    F._renderBar()
+  }
+
+  _opened() {
     for (const o of this.locks) o.visible = false
     this._door(false)
     this._gather()
-    F.s._shake?.(4)
+    this.F.s._shake?.(4)
     play('creak')
     play('bell')
-    F._next()
-    F._renderBar()
   }
 
   // ---- The fight, the crowd ----
@@ -329,16 +379,16 @@ export class FirstMachine extends IslandPart {
   // The door slams: everybody out in the clearing with it.
   _shutOut() {
     const F = this.F
-    coop.standing(F).forEach((p, i) => {
-      if (p.z < DOOR_Z + 1.4) movePlayer(F, p, [OUTSIDE[0] + i * 1.5, OUTSIDE[1], 1])
-    })
+    this._bring((p) => p.z < DOOR_Z + 1.4, (i, j) => [OUTSIDE[0] + i * 1.5, OUTSIDE[1] + j * 1.5, 1])
     this._door(true)
     F.s._shake?.(6)
     play('thud')
   }
 
-  _crowd(n = CROWD_N) {
+  // (Online a bigger one with every friend.)
+  _crowd(want = CROWD_N) {
     const F = this.F
+    const n = Math.round(want * (1 + 0.15 * Math.max(0, (F.online?.count || 0) - 2)))
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2
       const p = [Math.round(Math.cos(a) * 17), Math.round(W + 6 + Math.sin(a) * 10)]
@@ -391,7 +441,7 @@ export class FirstMachine extends IslandPart {
   update(dt, on) {
     const F = this.F
     const st = F.cur
-    if (F._gotMap && !this.gems.red) this.gems.giveBlast()
+    if (F._gotMap && !this.gems.red) this.gotGem()
     this.gems.update(on ? dt : 0)
     if (!F.over) this._hold(1.5 - HX, HX - 0.5, W - HZ + 1.5, W + HZ - 0.5)
     // Being fed, its fire comes up.
@@ -401,11 +451,12 @@ export class FirstMachine extends IslandPart {
     if (!on || !st || F.over) return
     this._feedAmmo()
     if (st.do === 'openshop') this._shopStep(dt, st)
-    if (st.do === 'crowd') this._crowdStep(dt)
-    if (st.do === 'crowd' && !this._more && !F._spawnQ.length && F._list.every((zb) => F._gone(zb))) {
+    if (st.do !== 'crowd' || this.mirror) return
+    this._crowdStep(dt)
+    if (!this._more && !F._spawnQ.length && F._list.every((zb) => F._gone(zb))) {
       if (!this.gems.blasts && this._again < CROWD_AGAIN) {
         this._again++
-        F._radio(t('gfRI6Again'))
+        this._cast('gfRI6Again')
         this._crowd()
       } else F._next()
     }

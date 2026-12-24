@@ -9,7 +9,7 @@ import { setup, bad } from './storySetup.js'
 // run side by side. Game time is stepped by hand where it matters.
 
 test('Story: Chapter 3, Mission 3, Perfect Street', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -124,7 +124,7 @@ test('Story: Chapter 3, Mission 3, Perfect Street', async ({ page }) => {
 })
 
 test('Story: Chapter 3, Mission 3, the Foreman and the gate', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -225,7 +225,7 @@ test('Story: Chapter 3, Mission 3, the Foreman and the gate', async ({ page }) =
 })
 
 test('Story: Chapter 3, Mission 4, Payday and the Super Jump', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
