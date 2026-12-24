@@ -22,6 +22,7 @@ import { IslandPart } from './IslandPart.js'
 import { useKey } from './GemPowers.js'
 import { LivingStatues } from './LivingStatues.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growJungle, JUNGLE_BOX } from './FarIsland.js'
 
 const Y = STORY_Y
 export const JUNGLE_Z = 1010
@@ -76,7 +77,7 @@ export const SAFE_R = 2.6 // this close to the way is safe
 export const CLEAR_R = 5.6 // round a pump, and where you start
 // Thick fog at [x, z], with `off` pumps off?
 export function inFog(x, z, off) {
-  if (off >= PUMPS.length) return false
+  if (off >= PUMPS.length || Math.abs(z - J - 0.5) > HZ) return false
   if (Math.hypot(x + 36.5, z - J - 0.5) < CLEAR_R) return false
   for (let j = 0; j <= off; j++) if (Math.hypot(x - PUMPS[j][0], z - PUMPS[j][1]) < CLEAR_R) return false
   if (nearPath(x, z, off).d < SAFE_R) return false
@@ -126,14 +127,14 @@ const FRUIT = [
 }))
 
 export const JUNGLE_STEPS = [
-  { do: 'scene', lines: [['gaymi', 'gfI5a0'], ['victor', 'gfI5a1'], ['tess', 'gfI5a2'], ['nana', 'gfI5a3'], ['goldmouth', 'gfI5a4']] },
+  { do: 'scene', lines: [['tess', 'gfI5a2'], ['nana', 'gfI5a3'], ['goldmouth', 'gfI5a4']] },
   { do: 'pump', k: 0, need: 3, goal: 'gfGoalPumps', radio: 'gfRI5Pump' },
   { do: 'pump', k: 1, need: 3, goal: 'gfGoalPumps', radio: 'gfRI5Off1' },
   // Team job: the last one's two switches, both at once.
   { do: 'team', job: 'pumps', spots: SWITCHES, r: 1.6, secs: 9, zombies: NOISE[2].map(([x, dz]) => [x, J + dz]), goal: 'gfGoalTeam_pumps', radio: 'gfRTeam_pumps' },
   { do: 'pump', k: 2, need: 3, goal: 'gfGoalPumps', radio: 'gfRI5Off2' },
   { do: 'goto', at: DOOR, r: 3, goal: 'gfGoalJungleOut' },
-  { do: 'scene', lines: [['gaymi', 'gfI5b0'], ['you', 'gfI5b1'], ['nana', 'gfI5b2'], ['victor', 'gfI5b3'], ['nana', 'gfI5b4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI5b0'], ['nana', 'gfI5b2'], ['nana', 'gfI5b4']] },
   { do: 'done' },
 ]
 
@@ -185,6 +186,7 @@ export function buildJungle(fog) {
   // The pumps' middles (what you bump into), and Nana's old door.
   for (const [x, z] of PUMPS) for (const y of [1, 2]) put(Math.floor(x), y, Math.floor(z), 'copperblock')
   for (let dz = 0; dz <= 4; dz++) for (let y = 1; y <= 4; y++) put(HX - 2, y, J + dz, dz === 0 || dz === 4 || y === 4 ? 'darkoaklog' : 'spruceplanks')
+  growJungle(fog)
 }
 
 export class GoldenJungle extends IslandPart {
@@ -526,7 +528,7 @@ export class GoldenJungle extends IslandPart {
     const F = this.F
     const st = F.cur
     this.gems.update(on ? dt : 0)
-    if (!F.over) this._hold(1.5 - HX, HX - 0.5, J - HZ + 1.5, J + HZ - 0.5)
+    if (!F.over) this._hold(1.5 - HX, HX - 0.5, J + JUNGLE_BOX.z0 + 1.5, J + JUNGLE_BOX.z1 - 0.5)
     // The wheels turn till they're off, slower while you're stopping one.
     this._spin += dt
     for (const p of this.pumps) {

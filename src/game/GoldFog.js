@@ -102,6 +102,7 @@ import { TUNNEL_END, CAMP, SWITCH, TOWERS, BANK_DOOR, V, VAULT_DOOR, RUN_PATH, R
 import { StoryExtras, forgetExtras } from './StoryExtras.js'
 import { FAR_EXTRAS } from './FarPlaces.js'
 import { LINE_EXTRAS } from './FarLine.js'
+import { ISLE_EXTRAS } from './FarIsland.js'
 import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI, CREEK_TESS } from './DryCreek.js'
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
@@ -159,6 +160,7 @@ const TOUGH = {
   16: { hp: 1.4, bite: 2.4, pace: 1.4, more: 2 },
   17: { hp: 1.15, bite: 1.6, pace: 1.15 },
   18: { hp: 1, bite: 1.1, pace: 1.05 },
+  21: { hp: 1.3, bite: 2.2, pace: 1.35, more: 2 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -950,7 +952,7 @@ export class GoldFog {
     if (zone === 'town') this.breakout.reset()
     // What's hidden about (Mission 5 has some in the town and on the train).
     const far = FAR_EXTRAS[this.mission]
-    const extras = far && this.mission === 4 ? { ...BRIGHTWELL_EXTRAS[4], boxes: [...BRIGHTWELL_EXTRAS[4].boxes, ...far.boxes] } : far || LINE_EXTRAS[this.mission] || BRIGHTWELL_EXTRAS[this.mission]
+    const extras = far && this.mission === 4 ? { ...BRIGHTWELL_EXTRAS[4], boxes: [...BRIGHTWELL_EXTRAS[4].boxes, ...far.boxes] } : far || LINE_EXTRAS[this.mission] || ISLE_EXTRAS[this.mission] || BRIGHTWELL_EXTRAS[this.mission]
     if (extras) this.extras = new StoryExtras(this, extras)
     if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
     else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
