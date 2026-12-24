@@ -221,6 +221,52 @@ export class GoldenJungle extends IslandPart {
     return { x: x + 2, z, yaw: -Math.PI / 2 }
   }
 
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.off, this.turning ? 1 : 0, this.left, FRUIT.map((_, i) => (this.fruit.some((f) => f.i === i) ? 0 : 1)).join('')]
+  }
+
+  follow([, turning, left, fruit]) {
+    if (!!turning !== this.turning) {
+      if (turning) this._turnLook()
+      this.turning = !!turning
+    }
+    this.left = left
+    for (const f of [...this.fruit]) if (String(fruit)[f.i] === '1') this._pop(f)
+  }
+
+  // A friend shot a fruit down.
+  act(kind, nums, who) {
+    const f = kind === 'fruit' && this.fruit.find((o) => o.i === nums[0])
+    if (f) this._burst(f)
+    else super.act(kind, nums, who)
+  }
+
+  ask(p) {
+    const at = this.pump
+    if (at && !this.turning && this._by(p, [at.x, at.z], PUMP_R)) return this.F.online.askUse()
+    return super.ask(p)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'pump') this._offLook()
+  }
+
+  // A new host: this pump from its start, new statues.
+  again() {
+    this.turning = false
+    this.left = PUMP_S[Math.min(2, this.off)]
+    this.statues.dispose()
+    this.statues = new LivingStatues(this.F, STATUES.filter((o) => !o.live || o.k >= this.off))
+  }
+
+  // One of the statues, on a friend's screen.
+  dress(zb) {
+    this.statues.plain(zb)
+  }
+
   // ---- The things in it ----
 
   _buildPumps() {
@@ -306,7 +352,7 @@ export class GoldenJungle extends IslandPart {
 
   _buildFruit() {
     const B = this.F.B
-    this.fruit = FRUIT.map(({ at: [x, z] }) => {
+    this.fruit = FRUIT.map(({ at: [x, z] }, i) => {
       const g = new THREE.Group()
       const ball = new THREE.Mesh(new THREE.SphereGeometry(0.36 * B, 12, 9), new THREE.MeshBasicMaterial({ color: 0xffe25a, fog: false }))
       const halo = new THREE.Mesh(new THREE.SphereGeometry(0.58 * B, 12, 9), new THREE.MeshBasicMaterial({ color: 0xfff0a0, transparent: true, opacity: 0.25, depthWrite: false, fog: false }))
@@ -314,7 +360,7 @@ export class GoldenJungle extends IslandPart {
       this._box(g, 0.05, 1.1, 0.05, new THREE.MeshBasicMaterial({ color: 0x6a4a1c }), 0, 0.85, 0)
       g.position.set(x * B, (Y + 4.6) * B, z * B)
       this._add(g, 'gf-fruit')
-      return { x, y: Y + 4.6, z, g, ball: true }
+      return { x, y: Y + 4.6, z, g, i }
     })
   }
 
@@ -338,46 +384,54 @@ export class GoldenJungle extends IslandPart {
     this.turning = true
     this.left = PUMP_S[this.off]
     this._more = 0
-    play('clank')
-    F.s._shake?.(3)
+    this._turnLook()
     F._spawnQ.push(...NOISE[this.off].map(([x, dz]) => ({ p: [x, J + dz], item: null })))
-    F._radio(t(['gfRI5Noise', 'gfRI5Noise2', 'gfRI5Noise'][this.off]))
+  }
+
+  _turnLook() {
+    play('clank')
+    this.F.s._shake?.(3)
+    this.F._radio(t(['gfRI5Noise', 'gfRI5Noise2', 'gfRI5Noise'][Math.min(2, this.off)]))
   }
 
   pumpOff() {
     const F = this.F
     const { x, z } = this.pumps[this.off]
+    this.statues.crumble(this.off)
+    this._offLook()
+    for (let i = 0; i < 3; i++) F.loot.spawn({ kind: 'coins', n: PUMP_COINS / 2 }, x + Math.cos(i * 2.1) * 1.5, Y + 3, z + Math.sin(i * 2.1) * 1.5)
+    F._next()
+  }
+
+  _offLook() {
+    if (this.off >= PUMPS.length) return
     this.turning = false
     hidePill('gfpump')
-    this.statues.crumble(this.off)
     this.fading.push(this.puffs[this.off], this.plugs[this.off])
     this.off++
-    F._got = this.off
+    this.F._got = this.off
     this._open()
-    const s = F.s
-    for (let i = 0; i < 3; i++) s.zloot?.spawn({ kind: 'coins', n: PUMP_COINS / 2 }, x + Math.cos(i * 2.1) * 1.5, Y + 3, z + Math.sin(i * 2.1) * 1.5)
-    s._shake?.(7)
+    this.F.s._shake?.(7)
     play('thud')
     play('bell')
-    F._next()
   }
 
   _pumpStep(dt) {
     const p = this.pump
     const by = coop.standing(this.F).some((q) => this._by(q, [p.x, p.z], PUMP_R))
     if (!this.turning) {
-      if (by) showPill('gfpump', t('gfPressPump', { key: useKey() }))
+      if (this._here((q) => this._by(q, [p.x, p.z], PUMP_R))) showPill('gfpump', t('gfPressPump', { key: useKey() }))
       else hidePill('gfpump')
       return
     }
     if (by) this.left -= dt
-    this._hurry(NOISE_PACE, NOISE_BITE)
-    if (this.left <= NOISE_MORE[this.off][this._more]) {
+    if (!this.mirror) this._hurry(NOISE_PACE, NOISE_BITE)
+    if (!this.mirror && this.left <= NOISE_MORE[this.off][this._more]) {
       this._more++
       this.F._spawnQ.push(...NOISE[this.off].map(([x, dz]) => ({ p: [x, J + dz], item: null, called: true })))
     }
     showPill('gfpump', by ? t('gfPumpOff', { n: Math.max(1, Math.ceil(this.left)) }) : t('gfPumpBack'), !by)
-    if (this.left <= 0) this.pumpOff()
+    if (this.left <= 0 && !this.mirror) this.pumpOff()
   }
 
   // The Use key (GoldFog.use): the pump, else the Fog Shield.
@@ -401,29 +455,39 @@ export class GoldenJungle extends IslandPart {
       const u = (f.x - from.x) * dir.x + (f.y - from.y) * dir.y + (f.z - from.z) * dir.z
       if (u < 0 || u > reach + FRUIT_R) continue
       if (Math.hypot(from.x + dir.x * u - f.x, from.y + dir.y * u - f.y, from.z + dir.z * u - f.z) > FRUIT_R) continue
-      this.fruit = this.fruit.filter((o) => o !== f)
-      f.g.visible = false
-      const s = this.F.s
-      s.zloot?.spawn({ kind: 'gem', n: 1 }, f.x, f.y - 0.5, f.z)
-      s.zloot?.spawn({ kind: 'coins', n: FRUIT_COINS }, f.x, f.y - 0.5, f.z)
-      s._fx?.confetti(f.x * this.F.B, f.y * this.F.B, f.z * this.F.B)
-      play('pop')
-      play('chime')
+      if (this.mirror) {
+        this._pop(f)
+        this.F.online.act('fruit', f.i)
+      } else this._burst(f)
       n++
     }
     return n
+  }
+
+  _burst(f) {
+    this._pop(f)
+    this.F.loot.spawn({ kind: 'gem', n: 1 }, f.x, f.y - 0.5, f.z)
+    this.F.loot.spawn({ kind: 'coins', n: FRUIT_COINS }, f.x, f.y - 0.5, f.z)
+  }
+
+  _pop(f) {
+    this.fruit = this.fruit.filter((o) => o !== f)
+    f.g.visible = false
+    this.F.s._fx?.confetti(f.x * this.F.B, f.y * this.F.B, f.z * this.F.B)
+    play('pop')
+    play('chime')
   }
 
   // ---- The fog ----
 
   _fogStep(dt) {
     let any = false
-    for (const o of this.players()) {
+    for (const o of this.mine()) {
       const bad = inFog(o.p.x, o.p.z, this.off) && !this.gems.covers(o.p)
       let time = bad ? (this._in.get(o.p2) || 0) + dt : 0
       if (bad) {
         any = true
-        this._tell('fog', 'gfRI5Fog')
+        this._tell('fog', 'gfRI5Fog', true)
         if (time > FOG_GRACE_S + FOG_TICK_S) {
           time -= FOG_TICK_S
           o.hurt(FOG_DMG)
@@ -485,10 +549,10 @@ export class GoldenJungle extends IslandPart {
     this._fogStep(dt)
     if (this.statues.moved) this._tell('moved', 'gfRI5Moved')
     const p = F.s.bodyPos()
-    if (this.fruit.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 9)) this._tell('fruit', 'gfRI5Fruit')
+    if (this.fruit.some((f) => Math.hypot(f.x - p.x, f.z - p.z) < 9)) this._tell('fruit', 'gfRI5Fruit', true)
     if (st.do === 'pump') {
-      if (this._teamed) this.pumpOff()
-      else this._pumpStep(dt)
+      if (!this._teamed) this._pumpStep(dt)
+      else if (!this.mirror) this.pumpOff()
     }
   }
 

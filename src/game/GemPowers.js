@@ -12,7 +12,7 @@
 //   freeze - white, Freeze: a key of its own too (F, the flashlight's key;
 //            the right stick's click on a controller, its own button on a
 //            phone). Every zombie near you stands still in ice.
-// One gem between two players. Meshes only, never a light. Owned by a
+// One gem between two players (online: one each). Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -78,6 +78,7 @@ export class GemPowers {
     this.bubble.name = 'gf-shield'
     this.bubble.visible = false
     fog._group.add(this.bubble)
+    this._theirs = new Map() // friends' bubbles, online
     this.jump = false // you have the green gem
     this.jumpCharge = 1
     this._ringT = 0
@@ -172,31 +173,73 @@ export class GemPowers {
     }
   }
 
+  // ---- Online: the zombies are the host's, so a friend's blast and freeze
+  // are done there; what they look like goes to everyone. ----
+
+  act(kind, who) {
+    if (kind === 'blast') this._blastFrom(who, who.pid)
+    else if (kind === 'freeze') this._freezeFrom(who)
+  }
+
+  // -> true if that was one of these.
+  show(kind, [x, y, z]) {
+    if (kind !== 'blast' && kind !== 'freeze') return false
+    const p = { x, y, z }
+    const me = this.F.s.bodyPos()
+    const own = Math.hypot(me.x - x, me.z - z) < 8 && (kind === 'blast' ? this.red && this.blastCharge < 0.1 : this.white && this.iceCharge < 0.1)
+    if (kind === 'blast') {
+      if (!own) this._blastLook(p)
+    } else {
+      if (!own) this._freezeLook(p)
+      for (const zb of this._freezable(p)) {
+        zb.frozen = FREEZE_S
+        if (!zb.gfBoss && !this._iced.includes(zb)) this._iced.push(zb)
+      }
+    }
+    return true
+  }
+
   // Freeze, from someone at p. -> true if it went off.
   freeze(p) {
     if (!this.white || this.iceCharge < 1 || this.F.over) return false
-    const { s, B } = this.F
     this.iceCharge = 0
-    this.freezes++
+    if (this.F.online?.mirror) {
+      this._freezeLook(p)
+      this.F.online.act('freeze')
+    } else this._freezeFrom(p)
+    return true
+  }
+
+  // (Not one still climbing out: it would hang there.)
+  _freezable(p) {
+    return this.F.s.zombies.filter((zb) => zb.health > 0 && !zb.gfOut && !zb.gfLeap && Math.abs(zb.y - p.y) <= FREEZE_UP && Math.hypot(zb.x - p.x, zb.z - p.z) <= FREEZE_R)
+  }
+
+  _freezeLook(p) {
+    const { s, B } = this.F
     this._iceT = FREEZE_SHOW_S
     this.frost.position.set(p.x * B, (p.y + 0.12) * B, p.z * B)
-    for (const zb of s.zombies) {
-      // (Not one still climbing out: it would hang there.)
-      if (!(zb.health > 0) || zb.gfOut || zb.gfLeap || Math.abs(zb.y - p.y) > FREEZE_UP || Math.hypot(zb.x - p.x, zb.z - p.z) > FREEZE_R) continue
-      zb.frozen = Math.max(zb.frozen || 0, zb.gfBoss ? FREEZE_BOSS_S : FREEZE_S)
-      if (!zb.gfBoss && !this._iced.includes(zb)) this._iced.push(zb)
-    }
     s._shake?.(5)
     play('snowSplat')
     play('chime')
     play('whoosh')
+  }
+
+  _freezeFrom(p) {
+    this.freezes++
+    this._freezeLook(p)
+    this.F.online?.event('freeze', p.x, p.y, p.z)
+    for (const zb of this._freezable(p)) {
+      zb.frozen = Math.max(zb.frozen || 0, zb.gfBoss ? FREEZE_BOSS_S : FREEZE_S)
+      if (!zb.gfBoss && !this._iced.includes(zb)) this._iced.push(zb)
+    }
     this.F.line?.froze?.(p)
-    return true
   }
 
   _iceStep(dt) {
-    if (!this.white) return
+    if (!this.white && !(this._iceT > 0) && !this._iced.length && !this.shells.count) return
     const B = this.F.B
+    if (this.F.online?.mirror) for (const zb of this._iced) zb.frozen -= dt
     if (this._iceT > 0) {
       this._iceT = Math.max(0, this._iceT - dt)
       const k = 1 - this._iceT / FREEZE_SHOW_S
@@ -217,6 +260,7 @@ export class GemPowers {
       }
       this.shells.instanceMatrix.needsUpdate = true
     }
+    if (!this.white) return
     if (this.iceCharge < 1) {
       this.iceCharge = Math.min(1, this.iceCharge + (dt * this.rate) / FREEZE_RECHARGE_S)
       if (this.iceCharge >= 1) play('chime')
@@ -229,11 +273,29 @@ export class GemPowers {
   // The Gem Blast, from someone at p. -> true if it went off.
   blast(p) {
     if (!this.red || this.blastCharge < 1 || this.F.over) return false
-    const { s, B } = this.F
     this.blastCharge = 0
-    this.blasts++
+    if (this.F.online?.mirror) {
+      this._blastLook(p)
+      this.F.online.act('blast')
+    } else this._blastFrom(p)
+    return true
+  }
+
+  _blastLook(p) {
+    const { s, B } = this.F
     this._blastT = BLAST_SHOW_S
     for (const m of [this.ball, this.wave]) m.position.set(p.x * B, (p.y + (m === this.wave ? 0.1 : 0.6)) * B, p.z * B)
+    s._shake?.(14)
+    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    play('diamondZombie')
+  }
+
+  // by: the friend whose blast it is.
+  _blastFrom(p, by = null) {
+    const { s } = this.F
+    this.blasts++
+    this._blastLook(p)
+    this.F.online?.event('blast', p.x, p.y, p.z)
     let rain = 0
     for (const zb of [...s.zombies]) {
       if (!(zb.health > 0) || zb.gfShield || Math.abs(zb.y - p.y) > BLAST_UP) continue
@@ -242,23 +304,18 @@ export class GemPowers {
       const d = Math.hypot(dx, dz)
       if (d > BLAST_R) continue
       const { x, y, z } = zb
-      s.damageZombie(zb, zb.gfBoss ? zb.maxHealth * BLAST_BOSS : zb.health + 1, { x: dx / (d || 1), y: 0, z: dz / (d || 1) })
+      s.damageZombie(zb, zb.gfBoss ? zb.maxHealth * BLAST_BOSS : zb.health + 1, { x: dx / (d || 1), y: 0, z: dz / (d || 1) }, by)
       if (zb.health > 0) continue
       // It rains: coins from high up, a gem now and then.
       for (let i = 0; i < 2 && rain < RAIN_MAX; i++, rain++) {
-        s.zloot?.spawn(rain % 6 === 5 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: RAIN_COINS }, x + (Math.random() - 0.5) * 3, y + 5 + Math.random() * 3, z + (Math.random() - 0.5) * 3)
+        this.F.loot.spawn(rain % 6 === 5 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: RAIN_COINS }, x + (Math.random() - 0.5) * 3, y + 5 + Math.random() * 3, z + (Math.random() - 0.5) * 3)
       }
     }
-    s._shake?.(14)
-    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
-    play('diamondZombie')
     if (rain) play('firework')
     this.F.line?.blasted?.(p)
-    return true
   }
 
   _blastStep(dt) {
-    if (!this.red) return
     if (this._blastT > 0) {
       this._blastT = Math.max(0, this._blastT - dt)
       const k = 1 - this._blastT / BLAST_SHOW_S
@@ -269,6 +326,7 @@ export class GemPowers {
       this.ball.material.opacity = 0.4 * (1 - k)
       this.wave.material.opacity = 0.9 * (1 - k)
     }
+    if (!this.red) return
     if (this.blastCharge < 1) {
       this.blastCharge = Math.min(1, this.blastCharge + (dt * this.rate) / BLAST_RECHARGE_S)
       if (this.blastCharge >= 1) play('chime')
@@ -317,32 +375,72 @@ export class GemPowers {
     return this._p2 && s.couch?.p2 ? s.couch.p2 : s.bodyPos()
   }
 
-  // Is someone standing at p safe inside it?
+  // The friends whose bubble is up (online).
+  _friends() {
+    return this.F.online?.standing().filter((q) => q.gf?.b) || []
+  }
+
+  // Somebody's bubble is up.
+  get anyOn() {
+    return this.on || this._friends().length > 0
+  }
+
+  // Is someone standing at p safe inside one?
   covers(p) {
-    if (!this.on) return false
-    const c = this._at()
-    return Math.hypot(p.x - c.x, p.z - c.z) < SHIELD_R && Math.abs(p.y - c.y) < SHIELD_R
+    return [...(this.on ? [this._at()] : []), ...this._friends()].some((c) => Math.hypot(p.x - c.x, p.z - c.z) < SHIELD_R && Math.abs(p.y - c.y) < SHIELD_R)
   }
 
   // The Use key, when nothing closer wanted it. -> true if it went off.
   use(p) {
-    if (!this.shield || this.on || this.charge < 1 || this.F.over) return false
+    if (!this.shield || this.on || this.charge < 1 || this.F.over || (this.F.online && !this.F.online.isMe(p))) return false
     const s = this.F.s
     this._p2 = !!s.couch?.p2 && p === s.couch.p2
     this.left = SHIELD_S
     this.charge = 0
-    for (const zb of s.zombies) {
-      if (zb.health > 0 && !zb.gfBoss && !zb.gfLeap && Math.hypot(zb.x - p.x, zb.z - p.z) < SHIELD_R + 1) zb.frozen = Math.max(zb.frozen || 0, STUN_S)
-    }
+    this._stun(p)
     s._shake?.(4)
     play('bubbleBlow')
     play('chime')
     return true
   }
 
-  _push(dt) {
+  _stun(p) {
+    if (this.F.online?.mirror) return
+    for (const zb of this.F.s.zombies) {
+      if (zb.health > 0 && !zb.gfBoss && !zb.gfLeap && Math.hypot(zb.x - p.x, zb.z - p.z) < SHIELD_R + 1) zb.frozen = Math.max(zb.frozen || 0, STUN_S)
+    }
+  }
+
+  // Friends' bubbles; the host's game keeps the zombies out of them.
+  _friendStep(dt) {
+    const B = this.F.B
+    const up = this._friends()
+    for (const [pid, o] of this._theirs) if (!up.some((q) => q.pid === pid)) {
+      o.m.removeFromParent()
+      o.m.material.dispose()
+      this._theirs.delete(pid)
+    }
+    for (const q of up) {
+      let o = this._theirs.get(q.pid)
+      if (!o) {
+        o = { m: this.bubble.clone(), age: 0 }
+        o.m.material = this.bubble.material.clone()
+        o.m.material.opacity = 0.2
+        o.m.visible = true
+        this.F._group.add(o.m)
+        this._theirs.set(q.pid, o)
+        this._stun(q)
+        play('bubbleBlow')
+      }
+      o.age += dt
+      o.m.position.set(q.x * B, (q.y + 0.9) * B, q.z * B)
+      o.m.scale.setScalar(Math.min(1, 0.15 + o.age * 4))
+      if (!this.F.online.mirror) this._push(dt, q)
+    }
+  }
+
+  _push(dt, c = this._at()) {
     const s = this.F.s
-    const c = this._at()
     for (const zb of s.zombies) {
       if (!(zb.health > 0) || zb.gfBoss || zb.gfLeap || Math.abs(zb.y - c.y) > SHIELD_R) continue
       const dx = zb.x - c.x
@@ -365,6 +463,7 @@ export class GemPowers {
     this._jumpStep(dt)
     this._blastStep(dt)
     this._iceStep(dt)
+    if (this.F.online) this._friendStep(dt)
     if (!this.shield) return
     if (this.on) {
       this.left = Math.max(0, this.left - dt)
@@ -376,7 +475,7 @@ export class GemPowers {
       this.bubble.scale.setScalar(Math.min(1, 0.15 + age * 4))
       // Thinner as it runs out.
       this.bubble.material.opacity = 0.08 + 0.16 * Math.min(1, this.left)
-      this._push(dt)
+      if (!this.F.online?.mirror) this._push(dt, c)
       if (!this.on) play('pop')
     } else if (this.charge < 1) {
       this.charge = Math.min(1, this.charge + (dt * this.rate) / RECHARGE_S)
@@ -396,6 +495,8 @@ export class GemPowers {
     this.red = false
     this.white = false
     this._iced = []
+    for (const o of this._theirs.values()) o.m.removeFromParent()
+    this._theirs.clear()
     this.F._dropMesh(this.frost)
     this.F._dropMesh(this.shells)
     this.F._dropMesh(this.bubble)

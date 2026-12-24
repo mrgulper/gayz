@@ -12,6 +12,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth } from './BuildSurvival.js'
 import { bossHealth } from './GoldFogCoop.js'
+import { passed } from './IslandPart.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 export const HUNTER_HP = 22 // times a plain zombie's health
@@ -30,6 +31,8 @@ export const DAZE_LIGHT_S = 5
 const CALL_N = 4
 const COIN_DROPS = 12
 const GEM_DROPS = 5
+
+const STATES = ['dark', 'stalk', 'warn', 'charge', 'dazed']
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -53,13 +56,95 @@ export class GemHunterFight {
     this._a = 0
     this._go = null
     this._fakes = []
-    this._told = false
-    this.zb = this._make()
+    this._from = null // where the charge was last frame (online)
+    this._hit = new Set()
+    this.zb = this.mirror ? null : this._make()
     if (this.zb) this._show(false, false)
   }
 
   get s() {
     return this.fog.s
+  }
+
+  // ---- Online (GoldFogNet.js): the host's fight, on everyone's screen ----
+
+  get mirror() {
+    return !!this.fog.online?.mirror
+  }
+
+  net() {
+    const B = this.fog.B
+    return [this.part, STATES.indexOf(this.state), ...this._fakes.flatMap((m) => [m.position.x / B, m.position.z / B])]
+  }
+
+  adopt(zb) {
+    zb.size = SIZE
+    zb.gfBoss = true
+    zb.tag?.removeFromParent()
+    this.zb = zb
+    this._gemOn(zb)
+    this._show(false, false)
+    this.fog._renderBar()
+  }
+
+  follow([part, state, ...fakes]) {
+    if (part !== this.part) this._partLook(part)
+    const now = STATES[state] || this.state
+    if (now !== this.state) {
+      this.state = now
+      if (now === 'stalk') play('mirrorGhost')
+      else if (now === 'warn') play('warn')
+      else if (now === 'charge') {
+        play('stinger')
+        this._hit.clear()
+        this._from = null
+      } else if (now === 'dazed') play('thud')
+    }
+    while (this._fakes.length > fakes.length / 2) this.fog._dropMesh(this._fakes.pop())
+    for (let i = 0; i * 2 + 1 < fakes.length; i++) {
+      if (!this._fakes[i]) this.fog._group.add(this._fakes[i] = this._glow(0.34))
+      this._putFake(this._fakes[i], fakes[i * 2], fakes[i * 2 + 1])
+    }
+  }
+
+  on(kind) {
+    if (kind !== 'burst') return false
+    this._downLook()
+    return true
+  }
+
+  // Gone, one way or another.
+  over() {
+    this._dropFakes()
+    this.zb = null
+    this.fog._renderBar()
+  }
+
+  // On a friend's screen: what it looks like, and does it run into me?
+  _mirrorStep(dt) {
+    const zb = this.zb
+    this._t += dt
+    this._gemSpin(dt)
+    this._show(this.state !== 'dark', this.state === 'charge' || this.state === 'dazed')
+    if (this.state !== 'charge') return
+    const [x, z] = this._from || [zb.x, zb.z]
+    if (Math.hypot(zb.x - x, zb.z - z) < 5) this._runInto(x, z)
+    this._from = [zb.x, zb.z]
+  }
+
+  _runInto(x, z) {
+    const zb = this.zb
+    for (const o of this.L.mine()) {
+      if (this._hit.has(o.p2) || passed(o.p, x, z, zb.x, zb.z) > HIT_R || Math.abs(o.p.y - zb.y) > 2) continue
+      this._hit.add(o.p2)
+      o.hurt(HIT_DMG)
+      this.s._shake?.(8)
+    }
+  }
+
+  _gemSpin(dt) {
+    this.gem.rotation.y += dt * 3
+    this.gem.scale.setScalar(this.state === 'warn' ? 1.3 + Math.sin(this._t * 9) * 0.35 : 1)
   }
 
   get hp() {
@@ -86,11 +171,15 @@ export class GemHunterFight {
     bossHealth(this.fog, zb)
     zb.maxHealth ||= zb.health
     zb.tag?.removeFromParent()
+    this._gemOn(zb)
+    this.fog._list.push(zb)
+    return zb
+  }
+
+  _gemOn(zb) {
     this.gem = this._glow(0.34)
     this.gem.position.set(0, 1.9 * this.fog.B, 0.75 * this.fog.B)
     zb.group.add(this.gem)
-    this.fog._list.push(zb)
-    return zb
   }
 
   // What you see of it: the glow, and (close up) all of it.
@@ -149,14 +238,17 @@ export class GemHunterFight {
   update(dt) {
     const zb = this.zb
     if (!zb || this.fog._gone(zb)) return
+    if (this.mirror) {
+      this._mirrorStep(dt)
+      return
+    }
     this._t += dt
     this._left -= dt
     this._parts()
     const p = this._closest()
     if (!p) return
     const k = this.part - 1
-    this.gem.rotation.y += dt * 3
-    this.gem.scale.setScalar(this.state === 'warn' ? 1.3 + Math.sin(this._t * 9) * 0.35 : 1)
+    this._gemSpin(dt)
     if (this.state === 'dark') {
       this._show(false, false)
       if (this._left > 0) return
@@ -189,7 +281,8 @@ export class GemHunterFight {
       const dx = p.x - zb.x
       const dz = p.z - zb.z
       const d = Math.hypot(dx, dz) || 1
-      this._go = { dx: dx / d, dz: dz / d, left: d + PAST, hit: new Set() }
+      this._go = { dx: dx / d, dz: dz / d, left: d + PAST }
+      this._hit.clear()
       this._set('charge', 0)
       play('stinger')
     } else if (this.state === 'charge') this._charge(zb, dt, k)
@@ -210,20 +303,15 @@ export class GemHunterFight {
       const step = Math.min(0.5, move)
       move -= step
       g.left -= step
+      const { x, z } = zb
       zb.x += g.dx * step
       zb.z += g.dz * step
-      for (const o of this.L.players()) {
-        if (g.hit.has(o.p2) || Math.hypot(o.p.x - zb.x, o.p.z - zb.z) > HIT_R || Math.abs(o.p.y - zb.y) > 2) continue
-        g.hit.add(o.p2)
-        o.hurt(HIT_DMG)
-        this.s._shake?.(8)
-      }
+      this._runInto(x, z)
       if (Math.hypot(zb.x - this.light[0], zb.z - this.light[1]) < LIGHT_R) {
         // Straight into the light.
         this._set('dazed', DAZE_LIGHT_S)
         play('zap')
-        if (!this._told) this.fog._radio(t('gfRI2Dazzled'))
-        this._told = true
+        this.L._tell('dazzled', 'gfRI2Dazzled')
         return
       }
       if (zb.x < x0 || zb.x > x1 || zb.z < z0 || zb.z > z1) g.left = 0
@@ -241,19 +329,20 @@ export class GemHunterFight {
   _parts() {
     const part = this.hp > 2 / 3 ? 1 : this.hp > 1 / 3 ? 2 : 3
     if (part <= this.part) return
-    this.part = part
-    this.fog._renderBar()
-    this.s._shake?.(6)
-    if (part === 3) {
-      this.fog._radio(t('gfRI2Fakes'))
-      return
-    }
-    this.fog._radio(t('gfRI2Calls'))
+    this._partLook(part)
+    if (part === 3) return
     const [lx, lz] = this.light
     for (let i = 0; i < CALL_N; i++) {
       const a = (i / CALL_N) * Math.PI * 2 + 0.6
       this.fog._spawnQ.push({ p: [Math.round(lx + Math.cos(a) * 9), Math.round(lz + Math.sin(a) * 9)], item: null, called: true })
     }
+  }
+
+  _partLook(part) {
+    this.part = part
+    this.fog._renderBar()
+    this.s._shake?.(6)
+    if (part > 1) this.fog._radio(t(part === 3 ? 'gfRI2Fakes' : 'gfRI2Calls'))
   }
 
   _setFakes(p) {
@@ -268,8 +357,11 @@ export class GemHunterFight {
   }
 
   _placeFake(m, p, a) {
+    this._putFake(m, ...this._spot(p, a))
+  }
+
+  _putFake(m, x, z) {
     const B = this.fog.B
-    const [x, z] = this._spot(p, a)
     m.position.set(x * B, (STORY_Y + 2.9) * B, z * B)
   }
 
@@ -281,21 +373,23 @@ export class GemHunterFight {
   // It's down (GoldFog.onKill): a big burst, and the blue gem.
   down(z) {
     const fog = this.fog
-    const s = this.s
-    this._dropFakes()
-    this.zb = null
     fog._clearLeft()
     for (let i = 0; i < COIN_DROPS + GEM_DROPS; i++) {
       const a = (i / (COIN_DROPS + GEM_DROPS)) * Math.PI * 2
       const r = 1 + (i % 3)
-      s.zloot?.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
+      fog.loot.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
     }
-    s._shake?.(10)
-    play('firework')
     this.L.dropGem([z.x, STORY_Y + 1, z.z])
-    fog._renderBar()
-    fog._radio(t('gfRI2Down'))
+    fog.online?.event('burst')
+    this._downLook()
     fog._next()
+  }
+
+  _downLook() {
+    this.over()
+    this.s._shake?.(10)
+    play('firework')
+    this.fog._radio(t('gfRI2Down'))
   }
 
   dispose() {

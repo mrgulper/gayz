@@ -37,7 +37,7 @@ export class FrostGiantFight extends GemBruteFight {
     this.patches = []
     this._iced = new Map() // floor cell -> how many patches cover it
     this._spikes = Array.from({ length: POOL }, () => this._icicleMesh())
-    this._frost()
+    this._wear()
   }
 
   get look() {
@@ -50,7 +50,7 @@ export class FrostGiantFight extends GemBruteFight {
   }
 
   // Ice on its shoulders, a crown of icicles, a frozen beard.
-  _frost() {
+  _wear() {
     if (!this.zb) return
     const B = this.fog.B
     const ice = new THREE.MeshBasicMaterial({ color: 0xa8e4ff, transparent: true, opacity: 0.85 })
@@ -82,19 +82,37 @@ export class FrostGiantFight extends GemBruteFight {
 
   // ---- A stamp ----
 
+  // (Online every spot of it goes to everyone.)
   _fire() {
     const { x0, x1, z0, z1 } = this.area
+    const on = this.fog.online
     for (const { p } of this.L.players()) {
+      on?.event('ice', p.x, p.z)
       this._freeze(p.x, p.z)
       for (let i = 0; i < ICICLES; i++) {
         const a = Math.random() * Math.PI * 2
         const r = i ? 1.8 + Math.random() * 2.6 : 0
-        this._icicle(Math.max(x0, Math.min(x1, p.x + Math.cos(a) * r)), Math.max(z0, Math.min(z1, p.z + Math.sin(a) * r)), i * 0.12)
+        const at = [Math.max(x0, Math.min(x1, p.x + Math.cos(a) * r)), Math.max(z0, Math.min(z1, p.z + Math.sin(a) * r)), i * 0.12]
+        on?.event('spike', ...at)
+        this._icicle(...at)
       }
     }
+    this._stampLook()
+  }
+
+  _stampLook() {
     this.s._shake?.(8)
     play('thud')
     play('snowSplat')
+  }
+
+  on(kind, v) {
+    if (kind === 'ice') {
+      this._freeze(...v)
+      this._stampLook()
+    } else if (kind === 'spike') this._icicle(...v)
+    else return super.on(kind, v)
+    return true
   }
 
   _icicle(x, z, wait) {
@@ -119,7 +137,7 @@ export class FrostGiantFight extends GemBruteFight {
       if (f.t < WARN_S) continue
       f.m.spike.position.y = (Y + 8 - 5.8 * Math.min(1, (f.t - WARN_S) / FALL_S)) * B
       if (f.t < WARN_S + FALL_S) continue
-      for (const o of this.L.players()) {
+      for (const o of this.L.mine()) {
         if (Math.hypot(o.p.x - f.x, o.p.z - f.z) > ICICLE_R || o.p.y > Y + 4) continue
         o.hurt(ICICLE_DMG)
         this.s._shake?.(7)

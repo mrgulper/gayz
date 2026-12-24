@@ -196,7 +196,6 @@ export class IslandShore extends IslandPart {
     this._t = 0
     this._n = 0
     this._shown = -1
-    this._hit = false
     this._speed = 1
     if (this.crossing) {
       this.vic = this._victor([4.8, SEA_Z - 2.8])
@@ -216,6 +215,43 @@ export class IslandShore extends IslandPart {
   get startAt() {
     // (Fell in the sea once the camp's lit: back by the light.)
     return this.lit ? { x: 11.5, z: BEACH_Z + 0.5, yaw: -Math.PI / 2 } : islandStart(this.mission)
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return this.crossing ? [this.hp, this.left, this._t] : [this.lit ? 1 : 0]
+  }
+
+  follow([hp, left]) {
+    if (!this.crossing) return
+    if (this.F.cur?.do === 'sail') this.left = left
+    if (hp === this.hp) return
+    this.hp = hp
+    this.F._renderBar()
+  }
+
+  ask(p) {
+    if (this.F.cur?.do === 'beacon' && this._nearLight(p)) return this.F.online.askUse()
+    return super.ask(p)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'beacon') this.lightUp()
+    else if (st.do === 'stall') this.hush = false
+    else if (st.do === 'wreckpass' && this.wreck) this.wreck.visible = false
+    else if (st.do === 'sail' && st.still) this._goingLook()
+  }
+
+  gotGem() {
+    this.gems.give()
+  }
+
+  // A new host: this part from its start, the ferry good as new.
+  again() {
+    this.hp = FERRY_HP
+    this.hush = false
   }
 
   // ---- The sea ----
@@ -247,6 +283,11 @@ export class IslandShore extends IslandPart {
 
   // A wrecked Goldmouth ship, broken in two, treasure in its side.
   _buildWreck() {
+    if (this.wreck) {
+      this.wreck.visible = true
+      this._placeWreck(60)
+      return
+    }
     const g = this._add(new THREE.Group(), 'gf-wreck')
     const wood = new THREE.MeshLambertMaterial({ color: 0x3a2a1c })
     const gold = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x5a4005 })
@@ -270,6 +311,7 @@ export class IslandShore extends IslandPart {
 
   // The island, all lit up in gold (nothing to walk on: it's far off).
   _buildIsle() {
+    if (this.isle) return
     const B = this.F.B
     const g = this._add(new THREE.Group(), 'gf-isle')
     const mat = (color) => new THREE.MeshBasicMaterial({ color, fog: false })
@@ -342,10 +384,7 @@ export class IslandShore extends IslandPart {
     const F = this.F
     if (F.over || !this.bar) return
     this.hp -= coop.guardHurt(F, n)
-    if (!this._hit) {
-      this._hit = true
-      F._radio(t('gfRI1Hit'))
-    }
+    this._tell('hit', 'gfRI1Hit')
     F._renderBar()
     if (this.hp <= 0) F._fail('gfFailFerry')
   }
@@ -379,6 +418,7 @@ export class IslandShore extends IslandPart {
   }
 
   lightUp() {
+    if (this.lit) return
     this.lit = true
     this.lens.color.set(0xfff3c0)
     this.pool.visible = true
@@ -410,6 +450,7 @@ export class IslandShore extends IslandPart {
       return true
     }
     if (!this.gems.use(p)) return false
+    // (A friend's, online: update sees their bubble.)
     if (what === 'gemtry') F._next()
     return true
   }
@@ -455,22 +496,24 @@ export class IslandShore extends IslandPart {
       this.gems.give()
       F._list = []
       F._radio(t(st.radio))
+      play('diamondZombie')
+      if (this.mirror) return
       const p = F.s.bodyPos()
       const near = (v, lo, hi) => Math.round(Math.max(lo, Math.min(hi, v)))
       for (let i = 0; i < 6; i++) {
         const a = (i / 6) * Math.PI * 2
         F._spawnQ.push({ p: [near(p.x + Math.cos(a) * 7, HUNT.x0, HUNT.x1), near(p.z + Math.sin(a) * 7, HUNT.z0, HUNT.z1)], item: null, pre: true })
       }
-      play('diamondZombie')
     }
     F._renderBar()
   }
 
   _sailStep(dt, st) {
     const F = this.F
+    const mirror = this.mirror
     this.left -= dt
     const into = st.secs - this.left
-    while (st.waves[this._w] && into >= st.waves[this._w][0]) {
+    while (!mirror && st.waves[this._w] && into >= st.waves[this._w][0]) {
       for (const [x, side, hunt] of st.waves[this._w][1]) F._spawnQ.push({ p: [x, SEA_Z + side * 3, 1, !!hunt], item: null, leap: true })
       this._w++
     }
@@ -479,13 +522,16 @@ export class IslandShore extends IslandPart {
       F._goal()
       F._renderBar()
     }
-    if (this.left > 0) return
+    if (this.left > 0 || mirror) return
     F._clearLeft()
-    if (st.still) {
-      F._radio(t('gfRI1Going'))
-      play('honk')
-    }
+    if (st.still) this._goingLook()
     F._next()
+  }
+
+  // The engine's running again.
+  _goingLook() {
+    this.F._radio(t('gfRI1Going'))
+    play('honk')
   }
 
   // Quiet. Then something knocks on the bottom of the boat.
@@ -513,7 +559,7 @@ export class IslandShore extends IslandPart {
     this._placeWreck(34 - 68 * k)
     while (this._n < WRECK_DROPS && k >= 0.25 + this._n * 0.045) {
       const x = -5 + ((this._n * 5) % 12)
-      F.s.zloot?.spawn(this._n % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, x + 0.5, Y + 4, SEA_Z + (this._n % 3) + 1)
+      F.loot.spawn(this._n % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, x + 0.5, Y + 4, SEA_Z + (this._n % 3) + 1)
       if (this._n % 4 === 0) play('clank')
       this._n++
     }
@@ -543,9 +589,11 @@ export class IslandShore extends IslandPart {
     else if (st.do === 'isle') {
       this._t += dt
       if (this._t >= ISLE_S) F._next()
+    } else if (st.do === 'gemtry') {
+      if (this.gems.anyOn && !this.mirror) F._next()
     } else if (st.do === 'beacon') {
       this.ring.material.opacity = 0.5 + 0.3 * smooth(0.5 + 0.5 * Math.sin(performance.now() / 300))
-      if (coop.standing(F).some((p) => this._nearLight(p))) showPill('gfbeacon', t('gfBeaconPress', { key: useKey() }))
+      if (this._here((p) => this._nearLight(p))) showPill('gfbeacon', t('gfBeaconPress', { key: useKey() }))
       else hidePill('gfbeacon')
     }
   }

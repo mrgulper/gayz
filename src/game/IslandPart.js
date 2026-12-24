@@ -12,6 +12,16 @@ import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
+// The Heart Gems as they lie on the ground: blue, green, red, white.
+const GEMS = [[0x3aa8ff, 'gf-blue-gem'], [0x3aff8a, 'gf-green-gem'], [0xff4a3a, 'gf-red-gem'], [0xf4fbff, 'gf-white-gem']]
+
+// How close p was to something that went from (x0, z0) to (x1, z1).
+export function passed(p, x0, z0, x1, z1) {
+  const dx = x1 - x0
+  const dz = z1 - z0
+  const k = Math.max(0, Math.min(1, ((p.x - x0) * dx + (p.z - z0) * dz) / (dx * dx + dz * dz || 1)))
+  return Math.hypot(x0 + dx * k - p.x, z0 + dz * k - p.z)
+}
 
 export class IslandPart {
   constructor(fog) {
@@ -75,13 +85,70 @@ export class IslandPart {
     return this._add(m)
   }
 
-  // The players who are up, and how to hurt each.
+  // The players who are up, and how to hurt each. (Online a friend's own
+  // game does that, for its own player: use mine() to hurt.)
   players() {
     const s = this.F.s
     const c = s.couch
-    return coop.standing(this.F).map((p) => (c?.p2 && p === c.p2
-      ? { p, p2: true, hurt: (n) => c.hurtP2(n) }
-      : { p, p2: false, hurt: (n) => s._hurtPlayer(n, null, 'boss') }))
+    const on = this.F.online
+    return coop.standing(this.F).map((p) => (on && !on.isMe(p)
+      ? { p, p2: false, hurt: () => {} }
+      : c?.p2 && p === c.p2
+        ? { p, p2: true, hurt: (n) => c.hurtP2(n) }
+        : { p, p2: false, hurt: (n) => s._hurtPlayer(n, null, 'boss') }))
+  }
+
+  // The ones playing on this screen.
+  mine() {
+    const on = this.F.online
+    return on ? this.players().filter((o) => on.isMe(o.p)) : this.players()
+  }
+
+  // Is one of them where `test` says (what the Use key would do)?
+  _here(test) {
+    return this.mine().some((o) => test(o.p))
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  get mirror() {
+    return !!this.F.online?.mirror
+  }
+
+  // Said on everyone's radio.
+  _cast(key) {
+    this.F._radio(t(key))
+    this.F.online?.event(key)
+  }
+
+  // From the host's game: its radio (1: said once a mission), a gem's look.
+  on(kind, v) {
+    if (!kind.startsWith('gf')) return this.gems.show(kind, v)
+    if (v[0] && this._said[kind]) return true
+    if (v[0]) this._said[kind] = true
+    this.F._radio(t(kind))
+    return true
+  }
+
+  // A friend used a gem.
+  act(kind, nums, who) {
+    this.gems.act(kind, who)
+  }
+
+  // Pressed Use while following the host: only what's mine, so far.
+  ask(p) {
+    return this.gems.use(p)
+  }
+
+  // A step's done, in the host's game.
+  leave(st) {
+    if (st.do === 'boss') this.F._fight?.over?.()
+    if (st.do === 'pickup') this.gotGem?.()
+  }
+
+  // A Heart Gem the host's game dropped.
+  item(i, [x, y, z]) {
+    if (GEMS[i]) this.dropGem([x, y - 0.5, z], ...GEMS[i])
   }
 
   // Someone up at p is standing on the street within r of [x, z].
@@ -91,7 +158,8 @@ export class IslandPart {
 
   // Super Jump is no way out: everyone's held between these walls.
   _hold(x0, x1, z0, z1) {
-    for (const p of coop.standing(this.F)) {
+    const s = this.F.s
+    for (const p of this.F.online ? (s.dead ? [] : [s.bodyPos()]) : coop.standing(this.F)) {
       if (p.y < Y - 4 || (p.x >= x0 && p.x <= x1 && p.z >= z0 && p.z <= z1)) continue
       movePlayer(this.F, p, [Math.max(x0, Math.min(x1, p.x)), Math.max(z0, Math.min(z1, p.z)), Math.max(1, p.y - Y)])
     }
@@ -115,21 +183,22 @@ export class IslandPart {
     s.zloot.spawn({ kind: 'ammo', n: 60 }, p.x + 1, p.y + 2, p.z)
   }
 
-  // Said once a mission.
-  _tell(what, key) {
-    if (this._said[what]) return
-    this._said[what] = true
+  // Said once a mission (mine: only here, not on the friends' radios).
+  _tell(what, key, mine = false) {
+    if (this._said[what] || this._said[key]) return
+    this._said[what] = this._said[key] = true
     this.F._radio(t(key))
+    if (!mine) this.F.online?.event(key, 1)
   }
 
   // A stolen Heart Gem, where the zombie that swallowed it fell.
-  dropGem([x, y, z], color = 0x3aa8ff, name = 'gf-blue-gem') {
+  dropGem([x, y, z], color = GEMS[0][0], name = GEMS[0][1]) {
     const F = this.F
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * F.B), new THREE.MeshBasicMaterial({ color, fog: false }))
     m.scale.y = 1.3
     m.name = name
     F._group.add(m)
-    F._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
+    F._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true, own: GEMS.findIndex((g) => g[1] === name) })
   }
 
   dispose() {

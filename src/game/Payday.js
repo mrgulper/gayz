@@ -59,6 +59,7 @@ const HOP_H = 1.3 // over a gap
 const HOP_M = 0.8 // it takes off this far before the edge
 const GEMS_N = 6
 const PAY_DROPS = 36
+const PHASES = ['look', 'up', 'north', 'over', 'south', 'corner']
 const LINE_WAIT_S = 3 // time to look round before they come
 const PILES = [[25, LANE_N], [-3, LANE_N], [-31, LANE_N], [-59, LANE_N], [-87, LANE_N], [-59, LANE_S], [-31, LANE_S], [-3, LANE_S], [25, LANE_S]]
 const ROOM_PILES = [[47.5, S + 18], [47.5, S + 27], [54, S + 29.5], [63, S + 16], [70, S + 17.5], [70.5, S + 26]]
@@ -119,8 +120,51 @@ export class Payday extends IslandPart {
     this._moveNana([75, S + 1.4], -Math.PI / 2)
     this.finds = new TownFinds(this, PAYDAY_FINDS, townMemory(fog.mission, !this.checkpoint))
     this.portrait = buildPortrait(this)
-    fog._piles = PILES.map(([x, z]) => buildPile(fog, [x, z, ROOF - 1]))
+    fog._piles = PILES.map(([x, z], i) => Object.assign(buildPile(fog, [x, z, ROOF - 1]), { i }))
     fog._said.pile = true // (the mine's words, not here)
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.left, PHASES.indexOf(this._phase), this.runner?.gfWander.trapped ? 1 : 0, ...this.finds.net()]
+  }
+
+  follow([left, phase, trapped, ...finds]) {
+    if (this.F.cur?.do === 'gemrun') this.left = left
+    this._phaseSeen = PHASES[phase] || 'look'
+    this.trapped = !!trapped
+    this.finds.follow(finds)
+  }
+
+  // Where it is on its way (the host's, if I'm following).
+  get _phase() {
+    return this.mirror ? this._phaseSeen : this.runner?.gfWander.phase
+  }
+
+  // The runner, on a friend's screen.
+  dress(zb) {
+    this._shine(zb)
+    this.runner = zb
+  }
+
+  ask(p) {
+    return this.finds.boxBy(p) ? this.F.online.askUse() : super.ask(p)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'gemrun') this.runner = null
+  }
+
+  gotGem() {
+    this.gems.giveJump()
+  }
+
+  // A new host: this part from its start.
+  again() {
+    this.runner = null
+    this._groups = 0
   }
 
   get startAt() {
@@ -132,10 +176,11 @@ export class Payday extends IslandPart {
   _startRun() {
     const F = this.F
     const s = F.s
-    const B = F.B
     const two = coop.two(F)
     this.left = PAY_S + (two ? PAY_TWO_S : 0)
     F._list = []
+    this._phaseSeen = 'look'
+    if (this.mirror) return
     F._spawnQ = CROWD.map((p) => ({ p, item: null }))
     const zb = s._makeZombie(++s._zid, UP_FROM, Y + 1, S + 0.5, zombieHealth(1) * HP, false)
     if (!zb) return
@@ -146,16 +191,22 @@ export class Payday extends IslandPart {
     zb.maxHealth ||= zb.health
     zb.gfFloor = zb.maxHealth * FLOOR
     zb.gfWander = { run: true, phase: 'look', t: 0, dir: 1, slip: null, trapped: false }
-    // The green gem, shining over its head.
+    zb.gfDress = 0
+    this._shine(zb)
+    this.runner = zb
+    F._list.push(zb)
+    play('goldZombie')
+  }
+
+  // The green gem, shining over its head.
+  _shine(zb) {
+    const B = this.F.B
     const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.3 * B), new THREE.MeshBasicMaterial({ color: 0x3aff8a, fog: false }))
     const halo = new THREE.Mesh(new THREE.SphereGeometry(0.65 * B, 14, 10), new THREE.MeshBasicMaterial({ color: 0x3aff8a, transparent: true, opacity: 0.28, depthWrite: false, fog: false }))
     gem.add(halo)
     gem.position.y = 2.45 * B
     zb.group.add(gem)
     this.gem = gem
-    this.runner = zb
-    F._list.push(zb)
-    play('goldZombie')
   }
 
   // Moves it, every frame (GoldFog.runStep).
@@ -224,7 +275,7 @@ export class Payday extends IslandPart {
     } else if (R.phase === 'over') {
       if (this._arc(zb, R, dt, [WEST, LANE_N, ROOF], [WEST, LANE_S, ROOF], 7, 2)) {
         R.phase = 'south'
-        if (two) F._radio(t('gfRTeam_roof'))
+        if (two) this._cast('gfRTeam_roof')
       }
     } else if (R.phase === 'south') {
       if (two) this._dodge(zb, R, dt, near, speed)
@@ -234,7 +285,7 @@ export class Payday extends IslandPart {
         if (zb.x >= EAST) {
           R.phase = 'corner'
           zb.gfFloor = undefined
-          F._radio(t('gfRI4Corner'))
+          this._cast('gfRI4Corner')
           play('warn')
         }
       }
@@ -265,7 +316,7 @@ export class Payday extends IslandPart {
     if (trapped !== R.trapped) {
       R.trapped = trapped
       if (trapped) {
-        F._radio(t('gfRTeam_roofTrap'))
+        this._cast('gfRTeam_roofTrap')
         play('warn')
       }
     }
@@ -290,11 +341,11 @@ export class Payday extends IslandPart {
     this.runner = null
     // (Never over a gap: on the nearest roof.)
     for (const [a, b] of GAPS) if (x > a - 0.5 && x < b + 0.5) x = x < (a + b) / 2 ? a - 1 : b + 1
-    for (let i = 0; i < GEMS_N; i++) F.s.zloot?.spawn({ kind: 'gem', n: 1 }, x + Math.cos(i) * 0.9, y + 1, zz + Math.sin(i) * 0.9)
+    for (let i = 0; i < GEMS_N; i++) F.loot.spawn({ kind: 'gem', n: 1 }, x + Math.cos(i) * 0.9, y + 1, zz + Math.sin(i) * 0.9)
     this.dropGem([x, y - 1, zz], 0x3aff8a, 'gf-green-gem')
     F.s._shake?.(6)
     play('diamondZombie')
-    F._radio(t('gfRI4Caught'))
+    this._cast('gfRI4Caught')
     F._next()
   }
 
@@ -309,18 +360,23 @@ export class Payday extends IslandPart {
     const F = this.F
     const s = F.s
     const B = F.B
+    const was = this.inside // (a new host: they're in there already)
     this.inside = true
     breakRoof(F)
-    F._clearLeft()
+    if (!this.mirror) F._clearLeft()
     // Everybody comes down into the room, not left on the edge or outside.
-    coop.standing(F).forEach((p, i) => {
+    // (Online each game brings its own player.)
+    this.mine().forEach(({ p }, k) => {
+      const i = F.online ? (F.online.place % 4) * 1.2 : k
       if (!overHole(p) || p.y < Y + OFFICE_ROOF - 0.5) movePlayer(F, p, [OFFICE_MID[0] + i, OFFICE_MID[1], this._onOffice(p) ? OFFICE_ROOF : 1])
     })
-    F._piles = ROOM_PILES.map(([x, z]) => buildPile(F, [x, z, 0]))
+    for (const pl of F._piles) F._dropMesh(pl.g)
+    F._piles = was ? [] : ROOM_PILES.map(([x, z], i) => Object.assign(buildPile(F, [x, z, 0]), { i: 100 + i }))
+    if (was) return
     for (let i = 0; i < PAY_DROPS; i++) {
       const a = i * 2.4
       const r = 1.5 + (i % 5) * 1.3
-      s.zloot?.spawn(i % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, OFFICE_MID[0] + Math.cos(a) * r, Y + 2.5 + (i % 4) * 0.8, OFFICE_MID[1] + Math.sin(a) * r)
+      F.loot.spawn(i % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, OFFICE_MID[0] + Math.cos(a) * r, Y + 2.5 + (i % 4) * 0.8, OFFICE_MID[1] + Math.sin(a) * r)
     }
     for (let i = 0; i < 6; i++) s._fx?.smoke((OFFICE_MID[0] - 6 + i * 2.4) * B, (Y + 9) * B, (OFFICE_MID[1] - 1 + (i % 3)) * B)
     s._shake?.(14)
@@ -365,27 +421,28 @@ export class Payday extends IslandPart {
   update(dt, on) {
     const F = this.F
     const st = F.cur
-    if (F._gotMap && !this.gems.jump) this.gems.giveJump()
+    if (F._gotMap && !this.gems.jump) this.gotGem()
     this.gems.update(on ? dt : 0)
     if (this.gems.jump && !F.over) this._keepIn()
     if (!on || !st || F.over || st.do === 'scene' || st.do === 'done') return
     this._t += dt
     this.finds.update(dt)
-    if (coop.standing(F).some((p) => this.finds.boxBy(p))) showPill('gfstreet', t('gfPressBox', { key: useKey() }))
+    if (this._here((p) => this.finds.boxBy(p))) showPill('gfstreet', t('gfPressBox', { key: useKey() }))
     else hidePill('gfstreet')
     if (st.do === 'gemrun') {
-      this._hurry(...CROWD_HURRY)
+      if (!this.mirror) this._hurry(...CROWD_HURRY)
       this.left -= dt
       if (this.runner) F._beamAt([this.runner.x, this.runner.z], this.runner.y - Y)
       if (Math.ceil(this.left) !== this._shown) {
         this._shown = Math.ceil(this.left)
         F._goal()
       }
-      if (this.left <= 0) F._fail('gfFailGreen')
+      if (this.left <= 0 && !this.mirror) F._fail('gfFailGreen')
     } else if (st.do === 'leap') {
-      if (coop.standing(F).some((p) => this._onOffice(p))) F._next()
+      if (!this.mirror && coop.standing(F).some((p) => this._onOffice(p))) F._next()
     } else if (st.do === 'payroom') {
       this._feedAmmo()
+      if (this.mirror) return
       this._hurry(LINE_PACE, LINE_BITE)
       if (this._t < LINE_WAIT_S || F._spawnQ.length) return
       const up = F._list.filter((zb) => !F._gone(zb)).length
@@ -414,9 +471,9 @@ export class Payday extends IslandPart {
     const run = st.do === 'gemrun'
     if (!run && st.do !== 'leap') return null
     const y = p.y - Y
-    const R = this.runner?.gfWander
-    if (run && (!this.runner || R.phase === 'look')) return null
-    const south = !run || R.phase === 'over' || R.phase === 'south' || R.phase === 'corner'
+    const phase = this._phase
+    if (run && (!this.runner || phase === 'look')) return null
+    const south = !run || phase === 'over' || phase === 'south' || phase === 'corner'
     if (y < ROOF - 0.6) {
       // On one already: up to the top.
       const on = RAMPS.find((r) => onRamp(r, p) && (y > 1.3 || r.south === south))
@@ -449,7 +506,7 @@ export class Payday extends IslandPart {
     hidePill('gfstreet')
     const zb = this.runner
     this.runner = null
-    if (zb && !this.F._gone(zb)) {
+    if (zb && !this.mirror && !this.F._gone(zb)) {
       this.F.s._removeZombie(zb)
       this.F.s.zombies = this.F.s.zombies.filter((o) => o !== zb)
     }

@@ -2380,7 +2380,7 @@ export class GoldFog {
       return
     }
     const rest = this._spawnQ.filter((q) => !q.door)
-    if (rest.length && !(this.online && s.zombies.length >= ONLINE_ALIVE)) {
+    if (rest.length && !(this.online && s.zombies.length >= (this.line?.aliveMax ?? ONLINE_ALIVE))) {
       this._spawnT -= dt
       if (this._spawnT <= 0) {
         // The first one I can't see; else, after a moment, one climbs up
