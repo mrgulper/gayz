@@ -68,7 +68,7 @@ const CROWD = [
   [18, S - 25, ROOF], [-8, S - 22, ROOF], [-36, S - 24, ROOF], [-52, S - 22, ROOF], [-64, S - 20, ROOF], [-82, S - 23, ROOF],
   [-84, S + 21, ROOF], [-62, S + 23, ROOF], [-38, S + 21, ROOF], [-26, S + 23, ROOF], [-8, S + 21, ROOF], [8, S + 23, ROOF], [20, S + 21, ROOF], [28, S + 25, ROOF],
 ]
-const CROWD_HURRY = [1.3, 1.6]
+const CROWD_HURRY = [1.3, 1.45]
 const CROWD_2 = [[30, S + 20, ROOF], [16, S + 26, ROOF], [30, S - 1], [36, S + 2], [4, S], [24, S - 3]]
 // The payday crowd: in the pay office after you, a few at a time.
 const LINE = [
@@ -77,8 +77,8 @@ const LINE = [
   [[47, S + 16], [47, S + 29], [70, S + 15], [70, S + 29], [58, S + 15], [58, S + 30]],
 ]
 const LINE_COINS = 6
-const LINE_PACE = 1.5
-const LINE_BITE = 1.9
+const LINE_PACE = 1.4
+const LINE_BITE = 1.6
 // What each part starts with (checkpoints 1-3; 0 is the talk before): the
 // chase, the leap (you have the gem), the pay office.
 const PART_STEPS = [0, 1, 3, 4]
