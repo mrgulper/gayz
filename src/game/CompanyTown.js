@@ -78,7 +78,7 @@ export const PORTRAIT = [OFFICE.x0 + 22, S + 30]
 
 // The plaza, and the statue and pillars in it (cells, half size).
 export const PLAZA = { x0: 77, x1: 109, z0: S - 16, z1: S + 17 }
-export const PLAZA_IN = [80, S + 0.5]
+export const PLAZA_IN = [82, S + 0.5]
 export const STATUE = [94, S]
 const PILLARS = [[84, -10], [84, 9], [103, -10], [103, 9]]
 
@@ -104,7 +104,7 @@ const roomOf = (u) => (u < 8.5 ? -1 : u > 17.5 ? 1 : 0)
 export function houseWay(h, p, to) {
   const { u, v } = inOf(h, p)
   // (Through the gap in the hedge, then the door.)
-  if (!isIn(h, p)) return v < -3.4 && Math.abs(u - 13) > 0.8 ? at(h, 13, -5.6) : Math.abs(u - 13) < 0.8 && v > -4.6 ? at(h, 13, 2.5) : at(h, 13, -2)
+  if (!isIn(h, p)) return v < -3.4 && Math.abs(u - 13) > 0.8 ? at(h, 13, -5.6) : Math.abs(u - 13) < 0.8 && v > -4.6 ? at(h, 13, 2.5) : at(h, 13, -1.5)
   const goal = to ? inOf(h, { x: to[0], z: to[1] }) : { u: 13, v: -2 }
   const wantUp = !!to && to[2] > 3
   const up = upIn(p)
@@ -120,7 +120,7 @@ export function houseWay(h, p, to) {
   }
   const dy = up ? UPSTAIRS : 1
   const want = roomOf(goal.u)
-  if (room === want) return room || !to ? (to ? [to[0], to[1], dy] : at(h, 13, v > 3 && Math.abs(u - 13) > 0.7 ? 3 : -2.5)) : [to[0], to[1], dy]
+  if (room === want) return room || !to ? (to ? [to[0], to[1], dy] : at(h, 13, v > 3 && Math.abs(u - 13) > 0.7 ? 3 : -1.6)) : [to[0], to[1], dy]
   // Upstairs, off the landing first.
   if (up && !room && v > 16.4 && Math.abs(u - 13) < 2.2) return at(h, 13 + want * 2.7, 17.8, dy)
   // Through the opening, not past it.
@@ -142,7 +142,7 @@ export function townWay(p, to, h = null) {
   const side = p.z < S ? -1 : 1
   // In somebody's front garden: the gap in the hedge.
   const garden = dz > 8.6 && dz < FRONT && HOUSES.find((o) => o.north === side < 0 && p.x > o.x0 && p.x < o.x0 + HOUSE_W)
-  if (garden) return at(garden, 13, Math.abs(p.x - garden.x0 - 13) > 0.8 ? -2 : -5.8)
+  if (garden) return at(garden, 13, Math.abs(p.x - garden.x0 - 13) > 0.8 ? -1.5 : -5.8)
   // Behind the houses: the closest alley, then up it.
   if (dz > FRONT && p.x < 77 && !(isIn(SHOP, p) || isIn(OFFICE, p))) {
     const a = ALLEYS.reduce((m, x) => (Math.abs(x - p.x) < Math.abs(m - p.x) ? x : m))
@@ -509,6 +509,23 @@ export function openTownGate(fog) {
   const bm = fog.s.bm
   bm._suppressUndoRecording = true
   for (let dz = -3; dz <= 3; dz++) for (let y = 1; y < WALL_H; y++) if (bm.getBlockAt(HX, Y + y, S + dz)) bm.removeBlock(HX, Y + y, S + dz)
+  bm._suppressUndoRecording = false
+}
+
+// Gold railings all round the plaza while the Foreman's in it, or none.
+export function shutPlaza(fog, shut) {
+  const bm = fog.s.bm
+  const { x0, z0, z1 } = PLAZA
+  bm._suppressUndoRecording = true
+  const rail = (x, z) => {
+    for (let y = Y + 1; y <= Y + 4; y++) {
+      const id = bm.getBlockAt(x, y, z)
+      if (shut && !id) fog._put(x, y, z, y === Y + 4 ? 'gold' : 'iron')
+      else if (!shut && (id === 'iron' || id === 'gold')) bm.removeBlock(x, y, z)
+    }
+  }
+  for (let z = z0 - 1; z <= z1 + 1; z++) rail(x0 - 1, z)
+  for (let x = x0; x < HX; x++) for (const z of [z0 - 1, z1 + 1]) rail(x, z)
   bm._suppressUndoRecording = false
 }
 

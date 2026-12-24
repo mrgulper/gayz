@@ -27,7 +27,7 @@ import { clearView } from './GoldFogBreakout.js'
 import { IslandPart } from './IslandPart.js'
 import { useKey } from './GemPowers.js'
 import { STORY_Y } from './GoldFogPlaces.js'
-import { TOWN_Z, CABINETS, UPSTAIRS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, PLAZA, PLAZA_IN, openTownGate, townWay, house, at, isIn } from './CompanyTown.js'
+import { TOWN_Z, CABINETS, UPSTAIRS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, PLAZA, PLAZA_IN, HX, openTownGate, shutPlaza, townWay, house, at, isIn } from './CompanyTown.js'
 import { TownFinds, townMemory, STREET_FINDS } from './TownFinds.js'
 import { ForemanFight } from './ForemanFight.js'
 
@@ -40,11 +40,11 @@ export const STREET_GAYMI = [-109.5, S - 2.5]
 // The music: on this long (the first time, then between these two), slowing
 // down for the last SLOW_S, then off for STOP_S. GRACE_S to stand still.
 const FIRST_S = 15
-const ON_S = [9, 14]
+const ON_S = [7, 12]
 const ON_GATE_S = [6, 9] // on the way to the gate
 const SLOW_S = 1.6
 export const STOP_S = 3.6
-export const GRACE_S = 0.7
+export const GRACE_S = 0.6
 const MOVED = 0.4 // blocks: further than this is moving
 export const CAUGHT_R = 14
 export const CAUGHT_N = 3
@@ -52,12 +52,12 @@ const AGAIN_S = 8 // after a chase it plays at least this long
 const CHASE_R = 18
 // Workers.
 const WALK = 1.1
-const NOTICE_R = 3.2
+const NOTICE_R = 3.6
 const NOTICE_LOW_R = 2 // while you crouch
 const HEAR_R = 12
 const WORKER_COINS = 4
 // Ones that saw you move, and ones you woke some other way: pace, bite.
-const FURIOUS = [1.35, 2]
+const FURIOUS = [1.5, 1.8]
 const WOKEN = [1.1, 1.3]
 // Where each one works (x, dz, feet height: there and back; the same twice:
 // stays put).
@@ -104,6 +104,13 @@ const JOBS = [
 ]
 const CABINET_R = 1.7
 const CABINET_COINS = 12
+// A cabinet's hinges squeal: whoever's in the house comes for you, and
+// these come in from the rooms downstairs and the garden (u, v), quicker
+// and with a harder bite.
+const OUTSIDE = [[20, 5], [15, 2.5], [6, 6], [13, -6], [16, -6]]
+const OUTSIDE_HURRY = [1.45, 1.45]
+// The workers the Foreman whistles for.
+const CALLED_HURRY = [1.25, 1.6]
 const SHELF_R = 1.9
 const TILL_R = 2
 const TILL_COINS = 30
@@ -119,7 +126,7 @@ export const STREET_STEPS = [
   // Team job: one watches the street, one searches.
   { do: 'team', job: 'watch', spots: [[59, S - 9.4], TILL_SPOT], r: 1.6, secs: 12, zombies: [[42, S], [44, S - 3], [74, S + 3], [72, S], [40, S + 3]], goal: 'gfGoalTeam_watch', radio: 'gfRTeam_watch' },
   { do: 'till', goal: 'gfGoalTill', radio: 'gfRI3Shop' },
-  { do: 'goto', at: PLAZA_IN, r: 5, goal: 'gfGoalIsleGate', radio: 'gfRI3Shift' },
+  { do: 'goto', at: PLAZA_IN, r: 4, goal: 'gfGoalIsleGate', radio: 'gfRI3Shift' },
   { do: 'boss', goal: 'gfGoalForeman', radio: 'gfRI3Foreman', tip: 'foreman' },
   { do: 'gate', goal: 'gfGoalIsleGate' },
   { do: 'scene', lines: [['goldmouth', 'gfI3c1'], ['nana', 'gfI3c3']] },
@@ -317,6 +324,7 @@ export class PerfectStreet extends IslandPart {
   notice(zb, mad = false) {
     const F = this.F
     const [pace, bite] = mad ? FURIOUS : WOKEN
+    zb.gfHurry = true
     zb.paceMult *= pace
     zb.damageMult *= bite
     // Red eyes.
@@ -459,6 +467,11 @@ export class PerfectStreet extends IslandPart {
     F.s.zloot?.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + c.dy + 1.5, c.at[1])
     play('creak')
     play('chime')
+    for (const zb of this.workers.filter((o) => o.gfWander && isIn(c.h, o))) this.notice(zb, true)
+    F._spawnQ.push(...OUTSIDE.map(([u, v]) => {
+      const [x, z] = at(c.h, u, v)
+      return { p: [x - 0.5, z - 0.5], item: null, buddy: true }
+    }))
     if (F._got >= CABINETS.length) {
       F._next()
       return
@@ -481,10 +494,14 @@ export class PerfectStreet extends IslandPart {
     play('thud')
   }
 
-  // The Foreman, in front of the gate. Nobody else is about.
+  // The Foreman, in front of the gate. Nobody else is about, and gold
+  // railings shut the plaza (from outside you could shoot him for free).
   makeFight() {
     for (const zb of this.workers) if (zb.x > PLAZA.x0 - 30) this._sendHome(zb)
     this.workers = this.workers.filter((zb) => !this.F._gone(zb))
+    shutPlaza(this.F, true)
+    // (Everyone's in here with him.)
+    this._hold(PLAZA.x0 + 0.5, HX, PLAZA.z0 + 0.5, PLAZA.z1 + 0.5)
     return new ForemanFight(this.F, this, ARENA, [105, S + 0.5])
   }
 
@@ -524,7 +541,10 @@ export class PerfectStreet extends IslandPart {
       this.checkpoint = 1
       this.F._got = this.cabinets.filter((c) => c.open).length
     } else if (st.do === 'till') this.F._beamAt(TILL_SPOT)
-    else if (st.do === 'gate') this.F._beamAt(GATE)
+    else if (st.do === 'gate') {
+      shutPlaza(this.F, false)
+      this.F._beamAt(GATE)
+    }
     else if (st.do === 'goto') {
       this.checkpoint = this.F.step >= PLAZA_STEP ? 3 : 2
       if (this.checkpoint < 3) return
@@ -552,7 +572,9 @@ export class PerfectStreet extends IslandPart {
     this._musicStep(dt, st)
     this._shelfStep()
     this.finds.update(dt)
-    if (st.do === 'boss') this._feedAmmo()
+    if (st.do === 'boss') this._hurry(...CALLED_HURRY)
+    else this._hurry(...OUTSIDE_HURRY)
+    this._feedAmmo()
     // What the Use key does here.
     const ups = coop.standing(F)
     const near = (st.do === 'search' && ups.some((p) => this._cabinetBy(p)) && 'gfPressSearch')
@@ -580,7 +602,7 @@ export class PerfectStreet extends IslandPart {
       if (!c) return null
       to = c.at
       h = c.h
-    } else if (st.do === 'till') to = isIn(SHOP, p) || Math.hypot(p.x - SHOP_DOOR[0], p.z - SHOP_DOOR[1]) < 1.4 ? TILL_SPOT : SHOP_DOOR
+    } else if (st.do === 'till') to = isIn(SHOP, p) || (Math.abs(p.x - SHOP_DOOR[0]) < 1.6 && p.z < S - 6.5) ? TILL_SPOT : SHOP_DOOR
     else if (st.do === 'goto' || st.do === 'gate') to = isIn(SHOP, p) ? SHOP_DOOR : st.do === 'gate' ? GATE : st.at
     else return null
     const [x, z, dy = 1] = townWay(p, to, h)
@@ -592,6 +614,7 @@ export class PerfectStreet extends IslandPart {
   }
 
   dispose() {
+    shutPlaza(this.F, false)
     this.finds.dispose()
     hidePill('gfstreet')
     hidePill('gfmusic')

@@ -32,9 +32,19 @@ export function _isLadder(surv, x, y, z) {
 // are open, and there's ground (or a ladder) under it.
 export function _standable(surv, x, y, z) {
   if (surv._solid(x, y, z) || surv._solid(x, y + 1, z)) return false
-  const below = surv._cellCode(x, y - 1, z)
-  return below > 0 || surv._isLadder(x, y, z)
+  // On a slab or a stair your feet are in its own cell, not the one above
+  // (and your head's half a block higher).
+  const own = surv._cellCode(x, y, z)
+  if (own > 0) return !surv._solid(x, y + 2, z)
+  return surv._cellCode(x, y - 1, z) > 0.5 || own === -1
 }
+
+// Too high to jump: from a full floor onto a slab in the cell above (a
+// block and a half - the side of a staircase).
+const tooHigh = (surv, x, y, z, nx, nz) => surv._cellCode(nx, y + 1, nz) > 0 && !(surv._cellCode(x, y, z) > 0)
+
+// Standing on a slab, your head bumps the ceiling over there.
+const bumps = (surv, x, y, z, nx, nz) => surv._cellCode(x, y, z) > 0 && surv._solid(nx, y + 2, nz)
 
 // Closed doors count as a way through (zombies bash them open), just a
 // longer one.
@@ -56,10 +66,11 @@ export function _neighbors(surv, x, y, z, out) {
       out.push([nx, y, nz, 4 + planks * PLANK_PATH_EXTRA])
       continue
     }
+    if (bumps(surv, x, y, z, nx, nz)) continue
     // Same level, one up (a jump, needs head room), or down a drop of up
     // to three.
     if (surv._standable(nx, y, nz)) out.push([nx, y, nz, 1])
-    else if (surv._standable(nx, y + 1, nz) && !surv._solid(x, y + 2, z)) out.push([nx, y + 1, nz, 1.5])
+    else if (surv._standable(nx, y + 1, nz) && !surv._solid(x, y + 2, z) && !tooHigh(surv, x, y, z, nx, nz)) out.push([nx, y + 1, nz, 1.5])
     else if (!surv._solid(nx, y, nz) && !surv._solid(nx, y + 1, nz)) {
       for (let d = 1; d <= 3; d++) {
         if (surv._solid(nx, y - d, nz)) break
@@ -75,6 +86,35 @@ export function _neighbors(surv, x, y, z, out) {
     if (!surv._solid(x, y + 2, z) && !surv._solid(x, y + 1, z)) out.push([x, y + 1, z, 1])
   }
   if (surv._isLadder(x, y - 1, z) && !surv._solid(x, y - 1, z)) out.push([x, y - 1, z, 1])
+  return out
+}
+
+// The other way round: the cells a zombie can step into this one from
+// (_neighbors backwards - it drops up to three but only climbs one). The
+// flow map grows with these, so it goes down a staircase to the zombies
+// under you (it stopped at the first step down before - 2026-12-23).
+export function _cameFrom(surv, x, y, z, out) {
+  out.length = 0
+  for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const nx = x + dx
+    const nz = z + dz
+    if (surv._doorAt(nx, y, nz) && surv._solid(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
+      const planks = surv.boards?.doors.size ? surv.boards.planksAt(nx, surv._doorBottomY(nx, y, nz), nz) : 0
+      out.push([nx, y, nz, 4 + planks * PLANK_PATH_EXTRA])
+      continue
+    }
+    if (surv._standable(nx, y, nz)) {
+      if (!bumps(surv, nx, y, nz, x, z)) out.push([nx, y, nz, 1])
+    // From one below: a jump, with head room over there.
+    } else if (surv._standable(nx, y - 1, nz) && !surv._solid(nx, y + 1, nz) && !tooHigh(surv, nx, y - 1, nz, x, z)) out.push([nx, y - 1, nz, 1.5])
+    // From up to three above: a drop, open all the way down.
+    for (let d = 1; d <= 3 && !surv._solid(x, y + d + 1, z); d++) {
+      if (surv._standable(nx, y + d, nz) && !bumps(surv, nx, y + d, nz, x, z)) out.push([nx, y + d, nz, 1 + d * 0.2])
+    }
+  }
+  // Up and down ladders.
+  if ((surv._isLadder(x, y, z) || surv._isLadder(x, y - 1, z)) && !surv._solid(x, y - 1, z) && !surv._solid(x, y + 1, z)) out.push([x, y - 1, z, 1])
+  if (surv._isLadder(x, y, z) && !surv._solid(x, y + 1, z)) out.push([x, y + 1, z, 1])
   return out
 }
 
@@ -112,9 +152,9 @@ export function _stepFlow(surv, budgetMs) {
         if ((++n & 63) === 0 && performance.now() > until) return false
         const [x, y, z] = list[job.i]
         const here = flow.get(cellKey(x, y, z))
-        if (here * 2 !== job.b) continue
+        if (Math.round(here * 2) !== job.b) continue
         job.visited++
-        for (const [nx, ny, nz, cost] of surv._neighbors(x, y, z, nb)) {
+        for (const [nx, ny, nz, cost] of _cameFrom(surv, x, y, z, nb)) {
           const key = cellKey(nx, ny, nz)
           const d = here + cost
           const old = flow.get(key)

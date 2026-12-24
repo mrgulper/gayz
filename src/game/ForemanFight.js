@@ -2,7 +2,7 @@
 // yellow hard hat who guards the gold gate. (The owner played the story and
 // found the fights weak and the missions too easy.)
 //   - He walks at you, then stops and stamps: a red strip on the ground
-//     shows where he's about to run. Get out of it.
+//     follows you, then stops: that's where he's about to run. Get out of it.
 //   - He charges in a straight line and can't turn. If he hits the statue,
 //     a pillar or the hedge he's dazed: shoot. His work coat stops most
 //     bullets the rest of the time.
@@ -17,15 +17,16 @@ import { GemBruteFight } from './GemBruteFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
-const LOOK = { hp: 40, tough: 0.25, hit: 12, name: 'gfForeman', color: 0xffc400, tired: 'gfRI3Dazed', calls: 'gfRI3Whistle', fast: 'gfRI3Twice', down: 'gfRI3Down' }
-const SPEED = [2.8, 3.2, 3.6]
+const LOOK = { hp: 54, tough: 0.25, hit: 17, name: 'gfForeman', color: 0xffc400, tired: 'gfRI3Dazed', calls: 'gfRI3Whistle', fast: 'gfRI3Twice', down: 'gfRI3Down' }
+const SPEED = [3.2, 3.7, 4.2]
 const WALK_S = [3.2, 2.8, 2.4]
-const AIM_S = [1.15, 1, 0.85]
-const AGAIN_AIM_S = 0.6 // the second charge in a row
-const CHARGE_V = 15
+const AIM_S = [1, 0.85, 0.7]
+const LOCK_S = 0.5 // the strip follows you till this long before he goes
+const AGAIN_AIM_S = 0.8 // the second charge in a row
+const CHARGE_V = 17
 const CHARGE_FAR = 26
 const CHARGE_R = 1.7 // how close is run over
-export const CHARGE_DMG = 26
+export const CHARGE_DMG = 30
 export const DAZED_S = 3.4
 const PUFF_S = 1.1 // ran past everything: only catching his breath
 const HIT_R = 2.4
@@ -180,6 +181,14 @@ export class ForemanFight extends GemBruteFight {
   }
 
   _aim(secs) {
+    this._point()
+    this.lane.visible = true
+    this._set('aim', secs)
+    play('warn')
+  }
+
+  // The strip, from him to whoever's closest.
+  _point() {
     const zb = this.zb
     const near = this._closest()
     if (!near) return
@@ -188,9 +197,6 @@ export class ForemanFight extends GemBruteFight {
     this.lane.position.set(zb.x * B, (Y + 1.06) * B, zb.z * B)
     this.lane.rotation.y = Math.atan2(this.dir[0], this.dir[1])
     this.lane.scale.set(1, 1, Math.max(1, this._reach(this.dir)))
-    this.lane.visible = true
-    this._set('aim', secs)
-    play('warn')
   }
 
   // crash: into something hard, so he's dazed.
@@ -233,6 +239,7 @@ export class ForemanFight extends GemBruteFight {
       this._again = this.part === 3 ? 1 : 0
       this._aim(AIM_S[n])
     } else if (this.state === 'aim') {
+      if (this._left > LOCK_S) this._point()
       this.lane.material.opacity = 0.3 + 0.25 * Math.abs(Math.sin(this._t * 12))
       if (this._left > 0) return
       this.lane.visible = false

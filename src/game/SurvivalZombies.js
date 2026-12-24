@@ -786,10 +786,17 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   let tz = player.z
   let ty = player.y
   // Lured to a block (a bell, bait...): straight there, not by your path.
-  const here = player.lure ? undefined : surv._flow.get(cellKey(cx, cy, cz))
+  // In the air, or on the rim of a ledge or a banister: the way goes on
+  // from the floor under it (it balanced there for good - 2026-12-23).
+  let py = cy
+  let here = player.lure ? undefined : surv._flow.get(cellKey(cx, cy, cz))
+  for (let d = 1; d <= 3 && here === undefined && !player.lure && !surv._solid(cx, cy - d, cz); d++) {
+    here = surv._flow.get(cellKey(cx, cy - d, cz))
+    py = cy - d
+  }
   if (here !== undefined) {
     let bestD = here
-    for (const [nx, ny, nz] of surv._neighbors(cx, cy, cz, surv._nb || (surv._nb = []))) {
+    for (const [nx, ny, nz] of surv._neighbors(cx, py, cz, surv._nb || (surv._nb = []))) {
       const d = surv._flow.get(cellKey(nx, ny, nz))
       if (d !== undefined && d < bestD) {
         bestD = d
@@ -797,6 +804,13 @@ export function _updateZombie(surv, zb, dt, player, speed) {
         ty = ny
         tz = nz + 0.5
       }
+    }
+    // Off the rim first: the middle of the cell it hangs over (not on its
+    // way up some stairs).
+    if (py < cy && zb.onGround && bestD < here && ty < cy) {
+      tx = cx + 0.5
+      ty = py
+      tz = cz + 0.5
     }
   }
   let dx = tx - zb.x

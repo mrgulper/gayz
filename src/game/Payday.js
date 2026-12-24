@@ -39,7 +39,7 @@ export const PAYDAY_START = { x: 72, z: S + 0.5, yaw: Math.PI / 2 }
 export const PAYDAY_TESS = [75, S + 3]
 export const PAYDAY_GAYMI = [75, S - 2.5]
 
-export const PAY_S = 100
+export const PAY_S = 90
 const PAY_TWO_S = 30 // more time with two
 const HP = 5 // times a plain zombie's health
 const FLOOR = 0.35 // the share it keeps till it's cornered
@@ -65,19 +65,20 @@ const ROOM_PILES = [[47.5, S + 18], [47.5, S + 27], [54, S + 29.5], [63, S + 16]
 // [x, z, feet height]: in the street, and on the roofs.
 const CROWD = [
   [30, S - 1], [22, S + 2], [4, S - 2], [-10, S + 1], [-30, S - 1], [-50, S + 2], [-70, S - 2], [-88, S + 1],
-  [18, S - 25, ROOF], [-8, S - 19, ROOF], [-36, S - 25, ROOF], [-64, S - 20, ROOF], [-82, S - 24, ROOF],
-  [-84, S + 20, ROOF], [-62, S + 26, ROOF], [-38, S + 21, ROOF], [-26, S + 26, ROOF], [-8, S + 20, ROOF], [8, S + 26, ROOF], [20, S + 20, ROOF],
+  [18, S - 25, ROOF], [-8, S - 22, ROOF], [-36, S - 24, ROOF], [-52, S - 22, ROOF], [-64, S - 20, ROOF], [-82, S - 23, ROOF],
+  [-84, S + 21, ROOF], [-62, S + 23, ROOF], [-38, S + 21, ROOF], [-26, S + 23, ROOF], [-8, S + 21, ROOF], [8, S + 23, ROOF], [20, S + 21, ROOF], [28, S + 25, ROOF],
 ]
+const CROWD_HURRY = [1.3, 1.6]
 const CROWD_2 = [[30, S + 20, ROOF], [16, S + 26, ROOF], [30, S - 1], [36, S + 2], [4, S], [24, S - 3]]
 // The payday crowd: in the pay office after you, a few at a time.
 const LINE = [
-  [[47, S + 16], [47, S + 29], [70, S + 15], [66, S + 29]],
-  [[46, S + 22], [71, S + 22], [58, S + 15], [58, S + 30], [70, S + 29]],
+  [[47, S + 16], [47, S + 29], [70, S + 15], [66, S + 29], [58, S + 30]],
+  [[46, S + 22], [71, S + 22], [58, S + 15], [58, S + 30], [70, S + 29], [47, S + 16]],
   [[47, S + 16], [47, S + 29], [70, S + 15], [70, S + 29], [58, S + 15], [58, S + 30]],
 ]
 const LINE_COINS = 6
-const LINE_PACE = 1.1
-const LINE_BITE = 1.2
+const LINE_PACE = 1.5
+const LINE_BITE = 1.9
 // What each part starts with (checkpoints 1-3; 0 is the talk before): the
 // chase, the leap (you have the gem), the pay office.
 const PART_STEPS = [0, 1, 3, 4]
@@ -141,6 +142,7 @@ export class Payday extends IslandPart {
     zb.extra = true
     zb.noSun = true
     zb.gfStory = true
+    zb.gfHurry = true // (it has a pace of its own)
     zb.maxHealth ||= zb.health
     zb.gfFloor = zb.maxHealth * FLOOR
     zb.gfWander = { run: true, phase: 'look', t: 0, dir: 1, slip: null, trapped: false }
@@ -372,6 +374,7 @@ export class Payday extends IslandPart {
     if (coop.standing(F).some((p) => this.finds.boxBy(p))) showPill('gfstreet', t('gfPressBox', { key: useKey() }))
     else hidePill('gfstreet')
     if (st.do === 'gemrun') {
+      this._hurry(...CROWD_HURRY)
       this.left -= dt
       if (this.runner) F._beamAt([this.runner.x, this.runner.z], this.runner.y - Y)
       if (Math.ceil(this.left) !== this._shown) {
@@ -388,7 +391,7 @@ export class Payday extends IslandPart {
       const up = F._list.filter((zb) => !F._gone(zb)).length
       if (this._groups < LINE.length) {
         // (The next few when there's hardly anyone left.)
-        if (up <= 1) F._spawnQ.push(...LINE[this._groups++].map((p) => ({ p, item: null, twin: true })))
+        if (up <= 3) F._spawnQ.push(...LINE[this._groups++].map((p) => ({ p, item: null, twin: true })))
       } else if (!up && coop.standing(F).some((p) => this._by(p, PORTRAIT, 2.2))) F._next()
     }
   }
@@ -422,7 +425,7 @@ export class Payday extends IslandPart {
       // Through the gap in the hedge first.
       const gate = r.foot[0] + 2.4
       const near = (south ? p.z > S + 7 : p.z < S - 6) && Math.abs(p.x - gate) < 3
-      const [x, z] = townWay(p, near ? r.foot : [gate, south ? S + 8 : S - 7])
+      const [x, z] = !near ? townWay(p, [gate, south ? S + 8 : S - 7]) : Math.abs(p.z - r.foot[1]) > 0.6 && p.x > gate - 1 ? [gate, r.foot[1]] : r.foot
       return { x, y: Y + 1, z }
     }
     // Up on the north roofs, it's on the south ones: over the bridge.
