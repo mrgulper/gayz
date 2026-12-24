@@ -648,7 +648,7 @@ export class Frostpine {
 
   _iceStep(dt) {
     const F = this.F
-    const ups = coop.standing(F)
+    const ups = F.online ? F.online.mine() : coop.standing(F)
     let read = null
     let rd = READ_R
     for (const o of [...this.ice]) {
@@ -927,7 +927,7 @@ export class Frostpine {
       hidePill('gfdish')
       return
     }
-    if (coop.standing(this.F).some((p) => this._dishBy(p))) showPill('gfdish', t('gfDishPress', { key: this._key() }))
+    if ((this.F.online ? this.F.online.mine() : coop.standing(this.F)).some((p) => this._dishBy(p))) showPill('gfdish', t('gfDishPress', { key: this._key() }))
     else hidePill('gfdish')
   }
 

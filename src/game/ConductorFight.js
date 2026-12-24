@@ -16,7 +16,7 @@ import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { zombieHealth } from './BuildSurvival.js'
 import { MOB_HEIGHT } from './PlayRules.js'
-import { bossHealth, two } from './GoldFogCoop.js'
+import { bossHealth, two, team } from './GoldFogCoop.js'
 import { movePlayer } from './GoldFogTeam.js'
 import { buildConductor } from './GoldLine.js'
 import { STORY_Y } from './GoldFogPlaces.js'
@@ -54,6 +54,7 @@ const HAZ_SPEED = 26
 const HAZ_DMG = 14
 const KINDS = ['duck', 'left', 'right']
 const BURST = 18
+const MORE = 0.25 // online: how much faster he throws with each friend
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -79,7 +80,9 @@ export class ConductorFight {
     this._hazN = 0
     this._burst = null
     this._kinds = [...KINDS].sort(() => Math.random() - 0.5)
-    this.zb = this._make()
+    // Where he fell, once he has (online).
+    this.wonAt = null
+    this.zb = fog.online?.mirror ? null : this._make()
   }
 
   get s() {
@@ -92,8 +95,7 @@ export class ConductorFight {
 
   _make() {
     const s = this.s
-    const B = this.fog.B
-    const zb = s._makeZombie(++s._zid, STAND[0], Y + 1, MID, zombieHealth(1) * BOSS_HP, true, null, { shine: 'gold', size: SIZE })
+    const zb = s._makeZombie(++s._zid, STAND[this.stage], Y + 1, MID, zombieHealth(1) * BOSS_HP, true, null, { shine: 'gold', size: SIZE })
     if (!zb) return null
     zb.extra = true
     zb.noSun = true
@@ -101,7 +103,19 @@ export class ConductorFight {
     zb.gfBoss = true
     bossHealth(this.fog, zb)
     zb.maxHealth ||= zb.health
-    zb.gfFloor = zb.maxHealth * FLOORS[0]
+    // (A new host may start further up the train.)
+    if (this.stage) {
+      zb.health = zb.maxHealth * FLOORS[this.stage - 1]
+      this.part = 2
+    }
+    zb.gfFloor = zb.maxHealth * FLOORS[this.stage]
+    this._dress(zb)
+    this.fog._list.push(zb)
+    return zb
+  }
+
+  _dress(zb) {
+    const B = this.fog.B
     // His own look over the zombie's.
     if (zb.body) zb.body.visible = false
     zb.tag?.removeFromParent()
@@ -127,8 +141,45 @@ export class ConductorFight {
     this._dome.position.y = 1.7 * B
     this._dome.visible = false
     zb.group.add(this._dome)
-    this.fog._list.push(zb)
-    return zb
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.part, this.shield ? 1 : 0, this.hook ? this.hook.left : -1]
+  }
+
+  // The host's boss on my screen.
+  adopt(zb) {
+    zb.size = SIZE
+    zb.gfBoss = true
+    this._dress(zb)
+    this.zb = zb
+    this._dome.visible = this.shield
+    this.fog._renderBar()
+  }
+
+  follow([part, shield, hook]) {
+    if (part !== this.part) {
+      if (part === 3) this._tooFast()
+      this.part = part
+      this.fog._renderBar()
+    }
+    if (hook >= 0 && !this.hook) this._startHook(hook)
+    else if (hook >= 0) this.hook.left = hook
+    else if (this.hook) this._endHook()
+    if (!!shield === this.shield) return
+    if (this.zb) this._setShield(!!shield)
+    else this.shield = !!shield
+  }
+
+  on(kind, v) {
+    if (kind === 'toss') this._toss(...v)
+    else if (kind === 'swing') this._startSwing(...v)
+    else if (kind === 'haz') this._newHaz(KINDS[v[0]])
+    else if (kind === 'burst') this._bursts(...v)
+    else return false
+    return true
   }
 
   get hp() {
@@ -175,8 +226,15 @@ export class ConductorFight {
     this._t += dt
     this._flyStep(dt)
     if (this._burst) this._burstStep()
+    const mirror = !!this.fog.online?.mirror
+    if (mirror && this.hook) this._hookPill(dt)
     if (!zb || this.fog._gone(zb)) return
     this.look.arm.rotation.x += (0 - this.look.arm.rotation.x) * Math.min(1, dt * 4)
+    if (mirror) {
+      if (this._swing) this._swingStep(dt)
+      if (this.part === 3 && this._haz) this._hazStep(dt)
+      return
+    }
     if (this.hook) {
       this._hookStep(dt)
       return
@@ -186,7 +244,7 @@ export class ConductorFight {
       else this._tooFast()
       return
     }
-    this._throwT -= dt
+    this._throwT -= dt * (this.fog.online ? 1 + MORE * (team(this.fog) - 1) : 1)
     if (this._throwT <= 0) {
       this._throwT = THROW_EVERY[this.part - 1]
       const list = this.L.players()
@@ -214,9 +272,16 @@ export class ConductorFight {
   }
 
   _throw(p) {
+    const z = Math.max(MID - HALF, Math.min(MID + HALF, p.z))
+    this.fog.online?.event('toss', p.x, z)
+    this._toss(p.x, z)
+  }
+
+  _toss(x, z) {
     const B = this.fog.B
     const zb = this.zb
-    const to = { x: p.x, y: Y + 1, z: Math.max(MID - HALF, Math.min(MID + HALF, p.z)) }
+    if (!zb) return
+    const to = { x, y: Y + 1, z }
     const m = new THREE.Mesh(new THREE.BoxGeometry(0.9 * B, 0.06 * B, 0.45 * B), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false }))
     this.fog._group.add(m)
     this._flying.push({ m, ring: this._ring(to.x, to.y, to.z, TICKET_R, 0xffd84a), from: { x: zb.x, y: zb.y + 2.6, z: zb.z }, to, t: 0 })
@@ -235,8 +300,8 @@ export class ConductorFight {
       this._flying = this._flying.filter((o) => o !== f)
       this.fog._dropMesh(f.m)
       this.fog._dropMesh(f.ring)
-      for (const o of this.L.players()) if (Math.hypot(o.p.x - f.to.x, o.p.z - f.to.z) < TICKET_R && Math.abs(o.p.y - f.to.y) < 2) o.hurt(TICKET_DMG)
-      if (Math.random() < SPILL) this.s.zloot?.spawn({ kind: 'coins', n: 2 }, f.to.x, f.to.y + 0.5, f.to.z)
+      for (const o of this.L.mine()) if (Math.hypot(o.p.x - f.to.x, o.p.z - f.to.z) < TICKET_R && Math.abs(o.p.y - f.to.y) < 2) o.hurt(TICKET_DMG)
+      if (Math.random() < SPILL) this.fog.loot.spawn({ kind: 'coins', n: 2 }, f.to.x, f.to.y + 0.5, f.to.z)
       play('thud')
     }
   }
@@ -251,19 +316,25 @@ export class ConductorFight {
       this._swingT -= dt
       const p = this._closest()
       if (this._swingT > 0 || !p || Math.hypot(p.x - zb.x, p.z - zb.z) > SWING_NEAR) return
-      this._swing = { t: 0, x: zb.x, z: zb.z, ring: this._ring(zb.x, Y + 1, zb.z, SWING_R, 0xff4040) }
-      play('warn')
+      this.fog.online?.event('swing', zb.x, zb.z)
+      this._startSwing(zb.x, zb.z)
       return
     }
     w.t += dt
     // Up over his shoulder, then round.
     this.look.lamp.rotation.x = w.t < SWING_WARN ? 2.4 * (w.t / SWING_WARN) : 0.4
     if (w.t < SWING_WARN) return
-    for (const o of this.L.players()) if (Math.hypot(o.p.x - w.x, o.p.z - w.z) < SWING_R && Math.abs(o.p.y - (Y + 1)) < 2) o.hurt(SWING_DMG)
+    for (const o of this.L.mine()) if (Math.hypot(o.p.x - w.x, o.p.z - w.z) < SWING_R && Math.abs(o.p.y - (Y + 1)) < 2) o.hurt(SWING_DMG)
     this.s._shake?.(5)
     play('whoosh')
     play('clank')
     this._endSwing()
+  }
+
+  _startSwing(x, z) {
+    if (this._swing) this._endSwing()
+    this._swing = { t: 0, x, z, ring: this._ring(x, Y + 1, z, SWING_R, 0xff4040) }
+    play('warn')
   }
 
   _endSwing() {
@@ -276,9 +347,13 @@ export class ConductorFight {
 
   _unhook() {
     this.part = 2
-    this._endSwing()
-    this.hook = { left: HOOK_S, shown: -1 }
+    this._startHook(HOOK_S)
     this._setShield(true)
+  }
+
+  _startHook(left) {
+    this._endSwing()
+    this.hook = { left, shown: -1 }
     const next = WAGONS[this.stage + 1]
     this.fog._beamAt([next.x0 + 2.5, MID])
     this.fog._radio(t(this.stage ? 'gfRL10Hook2' : 'gfRL10Hook'))
@@ -287,41 +362,57 @@ export class ConductorFight {
     play('warn')
   }
 
+  _hookPill(dt) {
+    const h = this.hook
+    h.left -= dt
+    if (Math.ceil(h.left) === h.shown) return
+    h.shown = Math.ceil(h.left)
+    showPill('gfhook', t('gfHookLeft', { n: Math.max(0, h.shown) }))
+    play('clank')
+  }
+
+  _endHook() {
+    this.hook = null
+    hidePill('gfhook')
+    this.fog._beam.visible = false
+  }
+
+  // Too slow (it never knocks you out by itself: the fight goes on).
+  _tooSlow() {
+    const { health, hurt } = this.L.mine()[0] || {}
+    hurt?.(Math.max(0, Math.min(HOOK_DMG, (health ?? 100) - 5)))
+    this.fog._radio(t('gfRL10Slow'))
+  }
+
   _hookStep(dt) {
     const h = this.hook
     const next = WAGONS[this.stage + 1]
     const s = this.s
-    h.left -= dt
-    if (Math.ceil(h.left) !== h.shown) {
-      h.shown = Math.ceil(h.left)
-      showPill('gfhook', t('gfHookLeft', { n: Math.max(0, h.shown) }))
-      play('clank')
-    }
+    const on = this.fog.online
+    this._hookPill(dt)
     const c = s.couch
-    const all = [...(s.dead ? [] : [s.bodyPos()]), ...(two(this.fog) ? [c.p2] : [])]
+    const all = [...(s.dead ? [] : [s.bodyPos()]), ...(on ? on.others : two(this.fog) ? [c.p2] : [])]
     const behind = all.filter((p) => p.x < next.x0)
     // Everyone's over, and so is he: it goes at once.
     if (h.left > 0 && (behind.length || Math.abs(this.zb.x - STAND[this.stage + 1]) > 0.5)) return
     const up = this.L.players()
-    for (const p of behind) {
+    // (Online each game pulls its own player on: LastTrain.nextWagon.)
+    for (const p of on ? [] : behind) {
       const o = up.find((q) => q.p === p)
       movePlayer(this.fog, p, [next.x0 + 2.5, MID + (p === c?.p2 ? 1.2 : 0), 1])
       // (It never knocks you out by itself: the fight goes on.)
       if (o) o.hurt(Math.max(0, Math.min(HOOK_DMG, (o.health ?? 100) - 5)))
     }
-    if (behind.length) this.fog._radio(t('gfRL10Slow'))
+    if (behind.length && !on) this.fog._radio(t('gfRL10Slow'))
     // Anyone of his still on it goes with it.
     for (const zb of this.fog._list) {
       if (zb === this.zb || this.fog._gone(zb) || zb.x > next.x0) continue
       s._removeZombie(zb)
       s.zombies = s.zombies.filter((o) => o !== zb)
     }
-    this.L.dropWagon(this.stage)
-    this.L.stage++
+    if (this.L.nextWagon()) this._tooSlow()
     this.L.speed += 0.4
-    this.hook = null
-    hidePill('gfhook')
-    this.fog._beam.visible = false
+    this._endHook()
     this.zb.gfFloor = this.zb.maxHealth * FLOORS[this.stage]
     this._setShield(false)
     this._throwT = 2
@@ -349,10 +440,16 @@ export class ConductorFight {
     this.fog._renderBar()
   }
 
-  _newHaz() {
-    const B = this.fog.B
+  _nextHaz() {
     const kind = this._kinds[this._hazN % 3]
     if (++this._hazN % 3 === 0) this._kinds.sort(() => Math.random() - 0.5)
+    this.fog.online?.event('haz', KINDS.indexOf(kind))
+    this._newHaz(kind)
+  }
+
+  _newHaz(kind) {
+    if (this._haz) this._endHaz()
+    const B = this.fog.B
     const { x0, x1 } = WAGONS[2]
     // The red floor: where it'll hit you (all of it for a low beam).
     const wide = kind === 'duck' ? HALF * 2 + 1 : HALF + 0.5
@@ -395,7 +492,7 @@ export class ConductorFight {
     const h = this._haz
     if (!h) {
       this._hazT -= dt
-      if (this._hazT <= 0) this._newHaz()
+      if (this._hazT <= 0) this._nextHaz()
       return
     }
     const B = this.fog.B
@@ -411,7 +508,7 @@ export class ConductorFight {
     const full = (MOB_HEIGHT * SIZE) / 3.26
     this.look.c.scale.y += ((duck ? full * 0.45 : full) - this.look.c.scale.y) * Math.min(1, dt * 14)
     this.gloom = h.kind === 'duck' && h.x < 8 && h.x > -14 ? 0.9 : 0.5
-    for (const o of this.L.players()) {
+    for (const o of this.L.mine()) {
       if (!(o.p.x <= was && o.p.x > h.x)) continue
       const dz = o.p.z - MID
       const hit = h.kind === 'duck' ? !o.low || o.p.y > Y + 1.4 : h.kind === 'left' ? dz < -0.1 : dz > 0.1
@@ -440,11 +537,18 @@ export class ConductorFight {
   // ---- He's down (GoldFog.onKill) ----
 
   down(z) {
+    const y = (z.y || Y + 1) + 1
+    this.fog._clearLeft()
+    this.fog.online?.event('burst', z.x, y, z.z)
+    this._bursts(z.x, y, z.z)
+  }
+
+  _bursts(x, y, z) {
     this._clear()
     this.shield = false
     this.zb = null
-    this.fog._clearLeft()
-    this._burst = { x: z.x, y: (z.y || Y + 1) + 1, z: z.z, n: 0 }
+    this.wonAt = [x, y, z]
+    this._burst = { x, y, z, n: 0 }
     this.s._shake?.(10)
     play('firework')
     this.fog._renderBar()
@@ -458,7 +562,7 @@ export class ConductorFight {
     const b = this._burst
     for (let i = 0; i < 2 && b.n < BURST; i++, b.n++) {
       const a = Math.random() * Math.PI * 2
-      this.s.zloot?.spawn(b.n % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, b.x + Math.cos(a) * 1.5, b.y, b.z + Math.sin(a) * 1.5)
+      this.fog.loot.spawn(b.n % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, b.x + Math.cos(a) * 1.5, b.y, b.z + Math.sin(a) * 1.5)
     }
     if (b.n < BURST) return
     this._burst = null

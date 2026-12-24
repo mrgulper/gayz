@@ -264,7 +264,7 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     const run = (kind, low, dz) => {
       K._endHaz()
       K._kinds = [kind, kind, kind]
-      K._newHaz()
+      K._nextHaz()
       me = { low, z: Z + dz }
       hurt = 0
       for (let i = 0; i < 300 && K._haz; i++) K._hazStep(0.03)
