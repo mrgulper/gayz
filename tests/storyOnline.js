@@ -4,6 +4,11 @@ import { fakeServerDb } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, leaveServer, listServers, syncServer } from '../api/_lib/servers.js'
 
+// How long to wait for something in the game: the test machines run it at 2
+// or 3 frames a second (each at most 0.05 game seconds), so three times as
+// long there.
+export const slow = (ms) => (process.env.CI ? ms * 3 : ms)
+
 export function storyServer(browser) {
   const db = fakeServerDb()
   const errors = []
@@ -50,7 +55,7 @@ export function storyServer(browser) {
     })
     return page
   }
-  const ready = (page) => page.waitForFunction(() => window.__game.buildMode?.survival?.active && window.F()?.online?.net && window.F().cur, null, { timeout: 60000 })
+  const ready = (page) => page.waitForFunction(() => window.__game.buildMode?.survival?.active && window.F()?.online?.net && window.F().cur, null, { timeout: slow(60000) })
   // The first player: through the real Story pop-up.
   const host = async (mission = 0, size = 4) => {
     const page = await open('/', mission)
@@ -79,6 +84,6 @@ export function storyServer(browser) {
     f.step = f.steps.findIndex((st) => st.do === kind || st.job === kind) - 1
     f._next()
   }, kind)
-  const at = (page, kind, ms = 20000) => page.waitForFunction((k) => window.F().cur && (window.F().cur.do === k || window.F().cur.job === k), kind, { timeout: ms })
+  const at = (page, kind, ms = 20000) => page.waitForFunction((k) => window.F().cur && (window.F().cur.do === k || window.F().cur.job === k), kind, { timeout: slow(ms) })
   return { db, errors, open, host, guest, to, at }
 }
