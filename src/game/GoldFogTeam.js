@@ -53,7 +53,7 @@ const DOOR_H = 4
 const SPOT_DY = 2.5
 
 // Jobs for all of you at once (online); in the others half of you guard.
-const ALL_JOBS = new Set(['door', 'wheels'])
+const ALL_JOBS = new Set(['door', 'wheels', 'lamp'])
 
 export class TeamJob {
   // st: the step ({ job, spots, r, each, secs, zombies }).

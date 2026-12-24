@@ -1965,8 +1965,7 @@ export class GoldFog {
     this._fleeClock(dt)
     // (Online: all of you, past the way out or by it.)
     const out = (q) => Math.hypot(q.x - st.at[0], q.z - st.at[1]) < st.r
-    if (this.online) for (const q of coop.standing(this)) if (out(q)) (f.out ||= new Set()).add(q.pid || 'me')
-    if (this.online ? (f.out?.size || 0) >= Math.min(this.online.jobPeople(), this.online.count) : out(p)) {
+    if (this.online ? this.online.allBeen(f.out ||= new Set(), out) : out(p)) {
       this._flee = null
       this._clearLeft()
       this._next()
@@ -2357,7 +2356,7 @@ export class GoldFog {
         this._goal()
       }
     }
-    this.line?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
+    this.line?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0 && !this.online?.stuck)
     this.extras?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
@@ -2370,6 +2369,7 @@ export class GoldFog {
       else if (this._doneLeft <= 0) this._afterDone()
       return
     }
+    if (this.online?.mirror) this._spawnQ = []
     // Street zombies: out of the empty houses. The rest, below.
     this.breakout.update(dt)
     if (this.online?.mirror) {
@@ -2523,7 +2523,10 @@ export class GoldFog {
   // Loot Magnet, a door to mend, the chase's four tools, the jump, Chapter
   // 3's camp light and gem powers).
   use(p = this.s.bodyPos()) {
-    return !this.s.dead && !!this.line?.use(p)
+    if (this.s.dead || this.online?.down) return false
+    // (Online, following: the host's game does it, GoldFogNet.askUse.)
+    if (this.online?.mirror) return !this.over && !!this.line?.ask?.(p)
+    return !!this.line?.use(p)
   }
 
   dispose() {

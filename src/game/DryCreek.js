@@ -269,12 +269,13 @@ export function cannonMesh(box) {
 
 // One huge blast of coins from [x, z, dy] the way `yaw` looks: every zombie
 // in the way goes. -> how many it hit.
-export function cannonBlast(F, [x, z, dy], yaw) {
+export function cannonBlast(F, [x, z, dy], yaw, by = null) {
   const s = F.s
   const B = F.B
   const dx = -Math.sin(yaw)
   const dz = -Math.cos(yaw)
-  const hit = s.zombies.filter((zb) => {
+  // (Online: the host's game counts the hits, everyone sees the coins.)
+  const hit = F.online?.mirror ? [] : s.zombies.filter((zb) => {
     if (!(zb.health > 0)) return false
     const along = (zb.x - x) * dx + (zb.z - z) * dz
     const off = Math.abs((zb.x - x) * dz - (zb.z - z) * dx)
@@ -282,11 +283,11 @@ export function cannonBlast(F, [x, z, dy], yaw) {
   })
   for (const zb of hit) {
     zb.gfCoins = (zb.gfCoins || 0) + CANNON_COINS
-    s.damageZombie(zb, zb.health + 1, { x: dx, z: dz })
+    s.damageZombie(zb, zb.health + 1, { x: dx, z: dz }, by)
   }
   if (hit.length >= GROUP) {
     const m = hit[Math.floor(hit.length / 2)]
-    s.zloot?.spawn({ kind: 'gem', n: 1 }, m.x, m.y + 2, m.z)
+    F.loot.spawn({ kind: 'gem', n: 1 }, m.x, m.y + 2, m.z)
   }
   // Coins flying out, smoke, a big kick.
   const my = (Y + dy + 1) * B
@@ -395,7 +396,7 @@ export class DryCreek {
   // The way a player's looking (Player 2 has a view of their own).
   _yaw(p) {
     const s = this.F.s
-    return s.couch?.p2 && p === s.couch.p2 ? s.couch.p2.yaw : s.bm._yaw
+    return s.couch?.p2 && p === s.couch.p2 ? s.couch.p2.yaw : p.pid ? p.yaw || 0 : s.bm._yaw
   }
 
   // The Use key or button. -> true if it was ours.
@@ -407,20 +408,66 @@ export class DryCreek {
     }
     if (!this.cannonLive || !this._near(p)) return false
     if (this.load < 1) play('warn')
-    else this.fire(this._yaw(p))
+    else this.fire(p.pid ? p.useYaw : this._yaw(p), p.pid || null)
     return true
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  // Loaded, the way it points, the tank, the shiny spots (as bits: still
+  // there, held by a zombie), treasures dug.
+  net() {
+    const bits = (list) => list.reduce((n, o) => n + 2 ** o.i, 0)
+    return [this.load, this.aim, this.tank ? this.tank.fill : -1, bits(this.spots), bits(this.spots.filter((o) => o.held)), this.dug]
+  }
+
+  follow([load, aim, fill, there, held, dug]) {
+    this.load = load
+    if (!coop.standing(this.F).some((p) => this._near(p))) this.aim = aim
+    if (this.tank && fill >= 0) this.tank.fill = fill
+    this.dug = dug
+    for (const o of [...this.spots]) {
+      if (there & (2 ** o.i)) o.held = !!(held & (2 ** o.i))
+      else {
+        if (o.held) {
+          play('stinger')
+          this.F.s._shake?.(8)
+        } else play('chime')
+        this._dugUp(o)
+      }
+    }
+  }
+
+  on(kind, [yaw]) {
+    if (kind === 'fire') this.fire(yaw)
+  }
+
+  ask(p) {
+    if (this._spotBy(p)) return this.F.online.askUse()
+    if (!this.cannonLive || !this._near(p)) return false
+    if (this.load >= 1) return this.F.online.askUse()
+    play('warn')
+    return true
+  }
+
+  leave(st) {
+    if (st.do !== 'tank') return
+    this.tank = null
+    this.F._renderBar()
+    play('bell')
   }
 
   // One huge blast of coins the way you look: everything in the way goes.
   // -> how many it hit.
-  fire(yaw) {
+  fire(yaw, by = null) {
     const F = this.F
+    F.online?.event('fire', yaw)
     this.load = 0
     this.aim = yaw
     this._kick = 1
     this._clear = 1
-    const n = cannonBlast(F, this.cannonAt, yaw)
-    if (F.cur?.do === 'blast') this._blasted()
+    const n = cannonBlast(F, this.cannonAt, yaw, by)
+    if (F.cur?.do === 'blast' && !F.online?.mirror) this._blasted()
     return n
   }
 
@@ -489,7 +536,7 @@ export class DryCreek {
       g.name = 'gf-shiny'
       g.rotation.y = i * 1.7
       this._put(g, [x + 0.5, CZ + dz])
-      return { g, shiny, x: x + 0.5, z: CZ + dz, held: held.has(i), t: i * 0.7, seen: false, skip: false }
+      return { i, g, shiny, x: x + 0.5, z: CZ + dz, held: held.has(i), t: i * 0.7, seen: false, skip: false }
     })
     this.dug = 0
   }
@@ -507,7 +554,8 @@ export class DryCreek {
     return best
   }
 
-  dig(spot) {
+  // Out of the sand: it flies about.
+  _dugUp(spot) {
     const F = this.F
     const s = F.s
     const B = F.B
@@ -518,6 +566,12 @@ export class DryCreek {
       s._fx?.spark(spot.x * B, (Y + 1.2) * B, spot.z * B, { life: 0.7, from: 0.14, to: 0.05, gravity: 7, color: 0xd9c48f, vel: new THREE.Vector3(Math.cos(a) * 1.6 * B, 3 * B, Math.sin(a) * 1.6 * B) })
     }
     s._fx?.smoke(spot.x * B, (Y + 1.3) * B, spot.z * B)
+  }
+
+  dig(spot) {
+    const F = this.F
+    const s = F.s
+    this._dugUp(spot)
     if (spot.held) {
       // It was holding on: up it comes, with what it swallowed.
       const zb = F._spawnOne({ p: [spot.x - 0.5, spot.z - 0.5], item: null, buddy: true })
@@ -536,7 +590,7 @@ export class DryCreek {
       return
     }
     this.dug++
-    s.zloot?.spawn(this.dug % 3 === 2 ? { kind: 'gem', n: DIG_GEMS } : { kind: 'coins', n: DIG_COINS }, spot.x, Y + 2, spot.z)
+    F.loot.spawn(this.dug % 3 === 2 ? { kind: 'gem', n: DIG_GEMS } : { kind: 'coins', n: DIG_COINS }, spot.x, Y + 2, spot.z)
     play('chime')
     // (Got the key already: the rest are just loot.)
     if (F.cur?.do !== 'dig') return
@@ -646,7 +700,7 @@ export class DryCreek {
       T.shown = pct
       F._renderBar()
     }
-    if (T.fill < 1) return
+    if (T.fill < 1 || F.online?.mirror) return
     // Full: the whistle blows, the storm blows over and they run.
     F._clearLeft()
     this.tank = null
