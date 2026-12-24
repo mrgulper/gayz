@@ -306,7 +306,7 @@ export const MISSIONS = [
     // Team job: the old switch has to be held down while it warms up; the
     // other player keeps the zombies off.
     { do: 'team', job: 'switch', spots: [[SWITCH[0] + 0.5, SWITCH[1] - 1]], r: 1.8, secs: 15, goal: 'gfGoalTeam_switch', radio: 'gfRTeam_switch',
-      zombies: [[46, -2], [48, 2], [44, 1], [50, -1], [42, -1], [47, 3]] },
+      zombies: [[46, -2], [48, 2], [44, 3], [50, -1], [42, -1], [47, 3]] },
     { do: 'lights' },
     { do: 'scene', lines: [['nana', 'gfM2b0'], ['nana', 'gfM2b2']] },
     { do: 'done' },
