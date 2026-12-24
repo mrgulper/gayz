@@ -208,7 +208,7 @@ export const SIEGE_S = 180
 // The gate's team job (two of you): from this many seconds in; gives back
 // this much of the gate's health. Guesses.
 // Between waves the others patch it up by this much.
-const GATE_PATCH = 0.23
+const GATE_PATCH = 0.3
 const GATE_FIX_AT = 70
 const GATE_FIX_HP = 0.4
 const SIEGE_COINS = 3
