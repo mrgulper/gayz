@@ -21,7 +21,7 @@ import * as coop from './GoldFogCoop.js'
 import { FREEZE_R } from './GemPowers.js'
 import { FrostGiantFight } from './FrostGiantFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
-import { VaultPart, VAULT_Z, MID, DOORS, CAVE_BOX, TUNNEL_END, pathAt, alongAt, halfAt } from './VaultPlace.js'
+import { VaultPart, VAULT_Z, MID, DOORS, CAVE_BOX, TUNNEL_END, pathAt, alongAt, halfAt, RUN_HOLD } from './VaultPlace.js'
 import { Beams, Crushers } from './VaultTraps.js'
 
 const Y = STORY_Y
@@ -63,18 +63,18 @@ const GOLD = new THREE.Color(0xffc93a)
 const ICY = new THREE.Color(0xbfeeff)
 
 export const BREATHE_STEPS = [
-  { do: 'scene', lines: [['goldmouth', 'gfI8a0'], ['tess', 'gfI8a1'], ['gaymi', 'gfI8a2'], ['victor', 'gfI8a3'], ['nana', 'gfI8a4']] },
+  { do: 'scene', lines: [['goldmouth', 'gfI8a0'], ['tess', 'gfI8a1'], ['nana', 'gfI8a4']] },
   { do: 'fogrun', goal: 'gfGoalFogrun', radio: 'gfRI8Run', coins: 3 },
   // Team job: the cave's door, one of you on each side.
   { do: 'team', job: 'holddoor', spots: [[116.8, MID], [122.4, MID]], r: 1.6, secs: 9, zombies: [[128, V - 5], [128, V + 6], [134, V]], goal: 'gfGoalTeam_holddoor', radio: 'gfRTeam_holddoor' },
   { do: 'boss', goal: 'gfGoalFrost', radio: 'gfRI8Frost', tip: 'frost' },
   { do: 'pickup', goal: 'gfGoalWhite' },
-  { do: 'scene', lines: [['gaymi', 'gfI8b0'], ['tess', 'gfI8b1'], ['victor', 'gfI8b2'], ['nana', 'gfI8b3'], ['victor', 'gfI8b4']] },
+  { do: 'scene', lines: [['tess', 'gfI8b1'], ['victor', 'gfI8b2'], ['nana', 'gfI8b3'], ['victor', 'gfI8b4']] },
   { do: 'freezevic', goal: 'gfGoalFreeze', radio: 'gfRI8Turn', coins: 4 },
   { do: 'goto', at: STORE_AT, r: 2.6, goal: 'gfGoalStore', radio: 'gfRI8Saved' },
-  { do: 'scene', lines: [['victor', 'gfI8c0'], ['nana', 'gfI8c1'], ['gaymi', 'gfI8c2'], ['tess', 'gfI8c3']] },
+  { do: 'scene', lines: [['victor', 'gfI8c0'], ['gaymi', 'gfI8c2'], ['tess', 'gfI8c3']] },
   { do: 'river', goal: 'gfGoalRiver', radio: 'gfRI8River' },
-  { do: 'scene', lines: [['gaymi', 'gfI8d0'], ['victor', 'gfI8d1'], ['nana', 'gfI8d2'], ['goldmouth', 'gfI8d3'], ['nana', 'gfI8d4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI8d0'], ['victor', 'gfI8d1'], ['goldmouth', 'gfI8d3']] },
   { do: 'done' },
 ]
 
@@ -494,7 +494,7 @@ export class Breathe extends VaultPart {
     this.crushers.update(dt, live && st.do === 'fogrun')
     this.beams.update(dt, live && st.do === 'fogrun')
     if (this.river.visible) this._flow(dt)
-    if (!F.over) this._hold(35.5, 220.5, V - 11.5, V + 12.5)
+    if (!F.over) this._hold(...RUN_HOLD)
     if (!live) return
     this._feedAmmo()
     if (st.do === 'fogrun') this._runStep(dt)

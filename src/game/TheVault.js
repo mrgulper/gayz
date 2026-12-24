@@ -79,7 +79,7 @@ const HOARD_AT = [48.5, MID]
 const HOARD_PILES = [[41, -6], [41, 7], [46, -8], [46, 8], [51, -6], [51, 7], [56, -8], [56, 8], [58, 0.5], [53, 0.5]].map(([x, dz]) => [x, V + dz])
 
 export const VAULT_STEPS = [
-  { do: 'scene', lines: [['gaymi', 'gfI7a0'], ['victor', 'gfI7a1'], ['goldmouth', 'gfI7a2'], ['gaymi', 'gfI7a3'], ['nana', 'gfI7a4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI7a0'], ['goldmouth', 'gfI7a2'], ['nana', 'gfI7a4']] },
   { do: 'vaultlock', goal: 'gfGoalLock1', radio: 'gfRI7Lock', waves: WAVES, coins: 3 },
   { do: 'goto', open: 'one', at: [-19, MID], r: 3.5, goal: 'gfGoalBeams', radio: 'gfRI7Beams', tip: 'beams' },
   { do: 'lockparts', need: PARTS_N, goal: 'gfGoalLockParts', radio: 'gfRI7Parts', coins: 4 },
@@ -88,7 +88,7 @@ export const VAULT_STEPS = [
   { do: 'goto', open: 'two', at: [25, MID], r: 3, goal: 'gfGoalCrush', radio: 'gfRI7Crush', tip: 'crush' },
   { do: 'vaultcode', need: ROUNDS.length, goal: 'gfGoalCode', radio: 'gfRI7Code', coins: 3 },
   { do: 'hoard', open: 'three', goal: 'gfGoalGreatVault', radio: 'gfRI7Open' },
-  { do: 'scene', lines: [['gaymi', 'gfI7b0'], ['tess', 'gfI7b1'], ['goldmouth', 'gfI7b2'], ['nana', 'gfI7b3'], ['victor', 'gfI7b4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI7b0'], ['tess', 'gfI7b1'], ['goldmouth', 'gfI7b2']] },
   { do: 'done' },
 ]
 
@@ -617,7 +617,7 @@ export class TheVault extends VaultPart {
     this.floor.update(dt, live)
     if (this.guards.ready()) this.guards.look()
     if (this._alarmT > 0) this._alarmT -= dt
-    if (!F.over) this._hold(-61.5, 61.5, V - 10.5, V + 11.5)
+    if (!F.over) this._hold(-61.5, 61.5, V - 31.5, V + 32.5)
     if (!live || !st) return
     this._feedAmmo()
     if (st.do === 'vaultlock') this._lockStep(dt, st)

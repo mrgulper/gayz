@@ -14,6 +14,7 @@ import * as THREE from 'three'
 import { NPC_SKINS } from './BuildCamp.js'
 import { clayBoxGeometry } from './MenuAvatar3D.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growManor, growTerraces } from './FarVault.js'
 
 const Y = STORY_Y
 export const MANOR_Z = 1370
@@ -33,6 +34,11 @@ const ROOMS = [
   [70, 77, -1, 1, UP, 9],
   [79, 101, -11, 11, BALL, 11],
   [103, 110, -1, 1, BALL, 9],
+  // To explore (2026-12-24; what's in them: FarVault.js): bigger gardens,
+  // the library and the kitchen, two parlours, two music rooms.
+  [-42, -17, -28, 28, 0, 5, true],
+  ...[-1, 1].flatMap((s) => [[1, 17, 10, 28, 0, 6], [2, 4, 8, 9, 0, 3], [49, 66, 11, 28, UP, 6], [49, 51, 9, 10, UP, 3], [81, 99, 14, 32, BALL, 7], [83, 85, 12, 13, BALL, 3]]
+    .map(([x0, x1, a, b, f, h]) => (s < 0 ? [x0, x1, -b, -a, f, h] : [x0, x1, a, b, f, h]))),
 ]
 // The doors, by name: the wall each is in, its floor.
 export const DOORS = { front: [-1, 0], landing: [23, UP], dining: [46, UP], stairs: [69, UP], ball: [78, BALL], roof: [102, BALL] }
@@ -129,6 +135,7 @@ export function buildManor(fog) {
       if (h % 1) put(x0 + i, f + Math.floor(h) + 1, dz, 'quartzslab')
     }
   }
+  growManor(fog, Z, UP, BALL)
   buildRoof(fog, ROOF_X, Z, ROOF, true)
 }
 
@@ -154,6 +161,7 @@ export function buildRoof(fog, cx, cz, f, way = false) {
 
 export function buildLastRoof(fog) {
   buildRoof(fog, 0, LAST_Z, 0)
+  growTerraces(fog, LAST_Z)
 }
 
 // ---- Her giant machine ----

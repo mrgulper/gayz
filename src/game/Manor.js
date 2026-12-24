@@ -79,7 +79,7 @@ const OVER_S = 7
 
 const G = (x, dz) => [x, Z + dz, 1]
 export const MANOR_STEPS = [
-  { do: 'scene', lines: [['tess', 'gfI9a0'], ['gaymi', 'gfI9a1'], ['goldmouth', 'gfI9a2'], ['nana', 'gfI9a3'], ['victor', 'gfI9a4']] },
+  { do: 'scene', lines: [['goldmouth', 'gfI9a2'], ['nana', 'gfI9a3']] },
   { do: 'kill', at: [G(-7, -4), G(-5, 3), G(-4, -2), G(-8, 5), G(-5, 6), G(-4, -5), G(-10, -6)], goal: 'gfGoalGarden', coins: 3 },
   { do: 'hop', goal: 'gfGoalHop', radio: 'gfRI9Hall' },
   { do: 'foghall', goal: 'gfGoalFoghall', radio: 'gfRI9Fog' },
@@ -88,9 +88,9 @@ export const MANOR_STEPS = [
   // Team job: a plate in each far corner of the ballroom.
   { do: 'team', job: 'plates', spots: [[98.5, Z - 7.5, BALL + 1], [98.5, Z + 8.5, BALL + 1]], r: 1.5, secs: 5, goal: 'gfGoalTeam_plates', radio: 'gfRTeam_plates' },
   { do: 'goto', at: [ROOF_X - 11, MID], up: ROOF + 0.5, r: 3, goal: 'gfGoalRoof', radio: 'gfRI9Up' },
-  { do: 'scene', lines: [['goldmouth', 'gfI9b0'], ['victor', 'gfI9b1'], ['goldmouth', 'gfI9b2'], ['nana', 'gfI9b3'], ['goldmouth', 'gfI9b4']] },
+  { do: 'scene', lines: [['goldmouth', 'gfI9b0'], ['victor', 'gfI9b1'], ['goldmouth', 'gfI9b2']] },
   { do: 'overload', goal: 'gfGoalOverload', radio: 'gfRI9Over' },
-  { do: 'scene', lines: [['gaymi', 'gfI9c0'], ['nana', 'gfI9c1'], ['goldmouth', 'gfI9c2'], ['tess', 'gfI9c3'], ['nana', 'gfI9c4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI9c0'], ['goldmouth', 'gfI9c2'], ['nana', 'gfI9c4']] },
   { do: 'done' },
 ]
 
@@ -680,7 +680,7 @@ export class Manor extends IslandPart {
     this.machine.step(dt)
     if (this._over < 1 && !(st?.do === 'overload')) this._showFog()
     if (!F.over) {
-      this._hold(-15.5, 145.5, Z - ROOF_R, Z + ROOF_R + 1)
+      this._hold(-41.5, 145.5, Z - 31.5, Z + 32.5)
       // (The roof's round.)
       for (const { p } of this.mine()) {
         const dx = p.x - ROOF_X - 0.5
