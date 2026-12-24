@@ -97,6 +97,16 @@ export class IslandPart {
     }
   }
 
+  // This step's zombies hurry and bite harder (each one once).
+  _hurry(pace, bite) {
+    for (const zb of this.F._list) {
+      if (zb.gfHurry) continue
+      zb.gfHurry = true
+      zb.paceMult *= pace
+      zb.damageMult *= bite
+    }
+  }
+
   // Never stuck with an empty gun: a box of bullets when you're nearly out.
   _feedAmmo() {
     const s = this.F.s

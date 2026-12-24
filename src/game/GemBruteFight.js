@@ -4,8 +4,10 @@
 // Fog Shield. Then it's out of breath for a moment: shoot.
 //   - Part 1: one ring. Part 2: two, and it calls zombies. Part 3: three,
 //     and it's faster.
+// Its red-hot skin stops most bullets till it's out of breath.
 // One big real zombie, same shape as GemHunterFight (GoldFog's `_fight`).
-// Numbers are guesses.
+// Numbers were set with a robot that gets hurt (about a minute and a half,
+// the owner's pick).
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -33,7 +35,7 @@ const COIN_DROPS = 12
 const GEM_DROPS = 5
 const RED = 0xff4a3a
 // What it says and drops (FrostGiantFight.js, the same fight in ice, has its own).
-const LOOK = { name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
+const LOOK = { hp: 54, tough: 0.22, hit: 12, ring: 14, name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -154,6 +156,7 @@ export class GemBruteFight {
   update(dt) {
     const zb = this.zb
     if (!zb || this.fog._gone(zb)) return
+    if (this.look.tough) zb.gfTough = this.state === 'tired' ? 1 : this.look.tough
     this._t += dt
     this._left -= dt
     this._parts()
@@ -219,7 +222,7 @@ export class GemBruteFight {
         // (All it passed this frame: a slow one can't skip you.)
         if (g.hit.has(o.p2) || d < r0 - RING_THICK || d > g.r + RING_THICK || o.p.y > STORY_Y + 1 + RING_H) continue
         g.hit.add(o.p2)
-        o.hurt(RING_DMG)
+        o.hurt(this.look.ring || RING_DMG)
         this.s._shake?.(7)
       }
       g.m.scale.set(g.r, 1, g.r)

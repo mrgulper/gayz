@@ -10,7 +10,9 @@
 //   - The giant with the red gem (GemBruteFight.js), then the biggest crowd
 //     so far, for the first Gem Blast (GemPowers.js).
 //
-// GoldFog's `F.line` for the mission. Numbers are guesses.
+// Knocked out: you start again at the same part (`checkpoint`, the owner's
+// pick). GoldFog's `F.line` for the mission. Numbers were set with a robot
+// that gets hurt.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -41,22 +43,28 @@ export const WORKS_GAYMI = [4, W - 5.6]
 
 export const SHOP_S = 75
 const LOCKS = 5
-export const NANA_HP = 170
+export const NANA_HP = 200
 const NANA_REACH = 9
 const NANA_GAP_S = 3
 const NANA_DMG = 95
 const NEAR = 3.5 // this close to one after Nana and it fights you instead
-export const CROWD_N = 18
+export const CROWD_N = 22
+const CROWD_MORE = [[10, 9], [22, 9]] // seconds in, how many more
+const CROWD_PACE = 1.3
+const CROWD_BITE = 1.2
 const CROWD_AGAIN = 2 // more crowds, if you shot them all without a blast
 // Where they come from: [seconds in, [[x, dz, after Nana?], ...]].
-const W_ = 19
+const W_ = 14
+const SHOP_PACE = 1.15 // they hurry
+const SHOP_BITE = 1
 const WAVES = [
   [1, [[-W_, -4, 1], [W_, -4, 0]]],
   [10, [[W_, 2, 1], [-W_, 8, 0], [0, 15, 0]]],
   [21, [[-W_, -2, 1], [-12, 14, 0], [W_, -4, 1]]],
-  [33, [[W_, 10, 1], [-W_, 2, 1], [6, 16, 0], [-6, 16, 0]]],
-  [46, [[-W_, -4, 1], [W_, -4, 1], [0, 16, 1], [W_, 8, 0]]],
-  [58, [[-W_, 4, 1], [W_, 4, 1], [-9, 16, 1], [9, 16, 0], [0, 17, 0]]],
+  [31, [[W_, 6, 1], [-W_, 2, 1], [6, 12, 0], [-6, 12, 0]]],
+  [41, [[-W_, -4, 1], [W_, -4, 1], [0, 13, 1], [W_, 8, 0], [-11, 2, 0]]],
+  [51, [[-W_, 4, 1], [W_, 4, 1], [-9, 10, 1], [9, 13, 0], [0, 14, 0]]],
+  [61, [[-12, -3, 1], [12, -3, 1], [0, 13, 0], [5, 14, 0]]],
 ]
 
 export const WORKS_STEPS = [
@@ -71,6 +79,10 @@ export const WORKS_STEPS = [
   { do: 'scene', lines: [['gaymi', 'gfI6c0'], ['nana', 'gfI6c1'], ['tess', 'gfI6c2'], ['goldmouth', 'gfI6c3'], ['victor', 'gfI6c4'], ['nana', 'gfI6c5']] },
   { do: 'done' },
 ]
+
+// What each part starts with (checkpoints 1-4; 0 is the talk before).
+const PART_STEPS = [0, ...['openshop', 'team', 'boss', 'crowd'].map((id) => WORKS_STEPS.findIndex((st) => st.do === id))]
+const FIGHT_START = { x: 0, z: W - 3, yaw: Math.PI }
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -171,10 +183,22 @@ export class FirstMachine extends IslandPart {
     this.fire = fire
     this.places = places
     this._buildLocks()
+    // (Knocked out: the same part again, no talking.)
+    this.checkpoint = Math.max(0, Math.min(PART_STEPS.length - 1, fog.from | 0))
+    this.firstStep = PART_STEPS[this.checkpoint]
+    if (this.checkpoint > 1) {
+      for (const o of this.locks) o.visible = false
+      this._door(false)
+      this._gatherSoon = true
+    }
+    if (this.checkpoint > 3) {
+      this.gems.giveBlast()
+      this._door(true)
+    }
   }
 
   get startAt() {
-    return WORKS_START
+    return this.checkpoint > 1 ? FIGHT_START : WORKS_START
   }
 
   // Its big old door, shut or gone.
@@ -270,6 +294,7 @@ export class FirstMachine extends IslandPart {
       for (const [x, dz, hunt] of st.waves[this._w][1]) F._spawnQ.push({ p: [x, W + dz, 1, !!hunt], item: null })
       this._w++
     }
+    this._hurry(SHOP_PACE, SHOP_BITE)
     this._nanaShoots(dt)
     const lock = Math.min(LOCKS, Math.floor((into / SHOP_S) * LOCKS + 1e-6))
     if (lock > this._lock) {
@@ -312,15 +337,25 @@ export class FirstMachine extends IslandPart {
     play('thud')
   }
 
-  _crowd() {
+  _crowd(n = CROWD_N) {
     const F = this.F
-    for (let i = 0; i < CROWD_N; i++) {
-      const a = (i / CROWD_N) * Math.PI * 2
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2
       const p = [Math.round(Math.cos(a) * 17), Math.round(W + 6 + Math.sin(a) * 10)]
       // (No twins or buddies: it's a crowd already.)
       F._spawnQ.push({ p, item: null, buddy: true, twin: true })
     }
     play('shout')
+  }
+
+  // More of them come while you fight, blast or no blast.
+  _crowdStep(dt) {
+    this._crowdT += dt
+    this._hurry(CROWD_PACE, CROWD_BITE)
+    const i = CROWD_MORE.length - this._more
+    if (!this._more || this._crowdT < CROWD_MORE[i][0]) return
+    this._more--
+    this._crowd(CROWD_MORE[i][1])
   }
 
   use(p) {
@@ -331,6 +366,11 @@ export class FirstMachine extends IslandPart {
 
   step(st) {
     const F = this.F
+    const part = PART_STEPS.indexOf(WORKS_STEPS.indexOf(st))
+    if (part > 0) this.checkpoint = part
+    // (Back at a later part: Tess and Gaymi are there by now.)
+    if (this._gatherSoon) this._gather()
+    this._gatherSoon = false
     if (st.do === 'openshop') {
       F._list = []
       F._radio(t(st.radio))
@@ -339,6 +379,8 @@ export class FirstMachine extends IslandPart {
     else if (st.do === 'crowd') {
       F._list = []
       F._radio(t(st.radio))
+      this._crowdT = 0
+      this._more = CROWD_MORE.length
       this._crowd()
     } else if (st.do === 'scene' && this.gems.red) {
       this._door(false)
@@ -357,8 +399,10 @@ export class FirstMachine extends IslandPart {
     this._heat += (feed - this._heat) * Math.min(1, dt)
     this.fire.material.color.setRGB(0.23 + 0.77 * this._heat, 0.1 + 0.35 * this._heat, 0.05)
     if (!on || !st || F.over) return
+    this._feedAmmo()
     if (st.do === 'openshop') this._shopStep(dt, st)
-    else if (st.do === 'crowd' && !F._spawnQ.length && F._list.every((zb) => F._gone(zb))) {
+    if (st.do === 'crowd') this._crowdStep(dt)
+    if (st.do === 'crowd' && !this._more && !F._spawnQ.length && F._list.every((zb) => F._gone(zb))) {
       if (!this.gems.blasts && this._again < CROWD_AGAIN) {
         this._again++
         F._radio(t('gfRI6Again'))

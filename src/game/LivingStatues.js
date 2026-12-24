@@ -11,7 +11,8 @@
 //   - They're drawn as they stood: never re-posed while still.
 //
 // All real zombies (golden ones) with a `gfWander`. Not in GoldFog's
-// `_list`: no step waits for them. Numbers are guesses.
+// `_list`: no step waits for them. Numbers were set
+// with a robot that gets hurt.
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import * as coop from './GoldFogCoop.js'
@@ -19,14 +20,14 @@ import { zombieHealth } from './BuildSurvival.js'
 import { clearView } from './GoldFogBreakout.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
-const LIVE_HP = 1.8 // times a plain zombie's health
+const LIVE_HP = 2.6 // times a plain zombie's health
 const DEAD_HP = 0.5
 const LIVE_COINS = 8
 const DEAD_COINS = 3
 export const WAKE_R = 13 // it takes notice this close
 export const BLINK_S = 0.25 // unseen this long before it dares to move
-const PACE = 1.9 // times a plain zombie's speed
-const BITE = 1.4
+const PACE = 2.2 // times a plain zombie's speed
+const BITE = 1.5
 const SEE_FAR = 26
 
 const play = (kind, pan = 0) => {

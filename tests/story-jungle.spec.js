@@ -106,8 +106,9 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
       const waits = L.left === left
       go(at.x + 1.8, at.z)
       L._pumpStep(3)
-      L._pumpStep(4)
-      return used && waits
+      const turns = L.left === left - 3 && L.turning
+      L._pumpStep(left)
+      return used && waits && turns
     }
     // (Not the second one before the first.)
     go(L.pumps[1].x + 1.8, L.pumps[1].z)
@@ -118,6 +119,7 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
     out.crumbles = !L.statues.list.some((z) => z.gfWander.live && z.gfWander.k === 0 && z.health > 0)
     out.two = off(1) && L.off === 2
     // Solo: straight past the team job.
+    out.mark = F.againPart() === 3
     out.three = F.cur?.do === 'pump' && F.cur.k === 2 && off(2) && L.off === 3 && F.cur?.do === 'goto'
     go(37.5, 1012.5)
     await until(scene, 8000)
@@ -125,6 +127,19 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
     await talk()
     out.next = await until(() => F.mission === 25, 15000) && !s.zombies.some((z) => z.gfWander) && !document.getElementById('pill-gffog').classList.contains('on')
     s.stop()
+    g._exitBuildMode?.()
+    await wait(300)
+
+    // Knocked out at the last pump: there again, two pumps off, no talking.
+    g._goldFogNext = { mission: 24, part: 3 }
+    await g._enterBuildMode({ map: 'map3', play: true })
+    await until(() => g.buildMode?.survival?.goldFog?.cur?.do === 'pump')
+    const sv = g.buildMode.survival
+    const LV = sv.goldFog.line
+    await until(() => LV.statues.list.length > 0, 15000)
+    out.again = LV.off === 2 && LV.checkpoint === 3 && Math.hypot(sv.bodyPos().x - LV.pumps[1].x, sv.bodyPos().z - LV.pumps[1].z) < 4 && !scene()
+      && !LV.puffs[0].visible && !LV.plugs[1].visible && LV.puffs[2].visible && LV.statues.list.every((z) => !z.gfWander.live || z.gfWander.k === 2)
+    sv.stop()
     g._exitBuildMode?.()
     await wait(300)
 
@@ -167,7 +182,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     const aim = F.target({ gfHunt: true, x: 10, z: 1104 })
     out.after = !!aim && Math.hypot(aim.x, aim.z - 1103.6) < 0.1 && F.target({ gfHunt: false, x: 10, z: 1104 }) === null && F.target({ gfHunt: true, x: 1, z: 1119 }) === null
     aim.hurt(20)
-    out.hurt = L.hp === 150
+    out.hurt = L.hp === 180
     // She shoots back.
     L._shopStep(2, F.cur)
     out.come = await until(() => F._list.length > 0, 15000)
@@ -205,7 +220,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
       for (let i = 0; i < 40; i++) f._ringStep(0.05)
       return hurt
     }
-    out.ring = ring(241) === 16
+    out.ring = ring(241) === 14
     out.jumped = ring(242) === 0
     f._dropRings()
     f._pool = [0, 1, 2].map(() => f._ringMesh())
@@ -215,7 +230,11 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     real(0.05)
     const swells = f.state === 'swell'
     for (let i = 0; i < 40 && f.state !== 'tired'; i++) real(0.1)
-    out.turns = swells && f.state === 'tired'
+    real(0.01)
+    out.turns = swells && f.state === 'tired' && f.zb.gfTough === 1
+    f._set('walk', 5)
+    real(0.01)
+    out.skin = f.zb.gfTough < 0.5
     f.zb.health = f.zb.maxHealth * 0.3
     const q0 = F._spawnQ.length
     real(0.05)
@@ -248,7 +267,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     out.boom = alive.every((z) => F._gone(z)) && L.gems.blasts === 1
     out.rain = spilled.length - n >= 20 && spilled.slice(n).some((i) => i.kind === 'gem')
     out.charging = L.gems.blastCharge < 1 && F.blast() === false
-    for (let i = 0; i < 200 && F.cur?.do === 'crowd'; i++) {
+    for (let i = 0; i < 450 && F.cur?.do === 'crowd'; i++) {
       for (const z of F._list) z.health = 0
       await wait(100)
     }
@@ -267,10 +286,23 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     await talk()
     await until(() => F.cur?.do === 'openshop')
     L.hurtNana(999)
-    out.fails = await until(() => F.over, 5000) && /Nana/.test(F.endText(false).title) && F.againMission() === 25
+    out.fails = await until(() => F.over, 5000) && /Nana/.test(F.endText(false).title) && F.againMission() === 25 && F.againPart() === 1
     s.stop()
     g._exitBuildMode?.()
     await wait(300)
+
+    // Knocked out by the giant, or by the crowd: there again.
+    for (const [part, what] of [[3, 'boss'], [4, 'crowd']]) {
+      g._goldFogNext = { mission: 25, part }
+      await g._enterBuildMode({ map: 'map3', play: true })
+      await until(() => g.buildMode?.survival?.goldFog?.cur?.do === what)
+      const sv = g.buildMode.survival
+      const LV = sv.goldFog.line
+      out['again' + part] = LV.checkpoint === part && !!LV.gems.red === (part === 4) && !!sv.bm.getBlockAt(0, 241, 1102) && sv.bodyPos().z > 1103 && !LV.locks[0].visible && !scene()
+      sv.stop()
+      g._exitBuildMode?.()
+      await wait(300)
+    }
 
     // Two players: one feeds the machine; Player 2 can Gem Blast too.
     const S2 = await start(25, true)
