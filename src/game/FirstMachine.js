@@ -20,6 +20,7 @@ import * as coop from './GoldFogCoop.js'
 import { IslandPart } from './IslandPart.js'
 import { GemBruteFight } from './GemBruteFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growWorks, WORKS_BOX } from './FarIsland.js'
 
 const Y = STORY_Y
 export const WORKS_Z = 1110
@@ -67,15 +68,15 @@ const WAVES = [
 ]
 
 export const WORKS_STEPS = [
-  { do: 'scene', lines: [['gaymi', 'gfI6a0'], ['nana', 'gfI6a1'], ['gaymi', 'gfI6a2'], ['nana', 'gfI6a3'], ['tess', 'gfI6a4']] },
+  { do: 'scene', lines: [['gaymi', 'gfI6a0'], ['nana', 'gfI6a1']] },
   { do: 'openshop', goal: 'gfGoalWorks', radio: 'gfRI6Locks', waves: WAVES, coins: 3 },
-  { do: 'scene', lines: [['tess', 'gfI6b0'], ['nana', 'gfI6b1'], ['nana', 'gfI6b2'], ['nana', 'gfI6b3'], ['nana', 'gfI6b4']] },
+  { do: 'scene', lines: [['tess', 'gfI6b0'], ['nana', 'gfI6b1'], ['nana', 'gfI6b3'], ['nana', 'gfI6b4']] },
   // Team job: one feeds the machine, one guards.
   { do: 'team', job: 'feed', spots: [[3.4, W - 14.5]], r: 1.5, secs: 14, zombies: [[-15, W], [15, W + 1], [-8, W + 13], [8, W + 13], [0, W + 15]], goal: 'gfGoalTeam_feed', radio: 'gfRTeam_feed' },
   { do: 'boss', goal: 'gfGoalBrute', radio: 'gfRI6Brute', tip: 'brute' },
   { do: 'pickup', goal: 'gfGoalRed' },
   { do: 'crowd', goal: 'gfGoalCrowd', radio: 'gfRI6Crowd' },
-  { do: 'scene', lines: [['gaymi', 'gfI6c0'], ['nana', 'gfI6c1'], ['tess', 'gfI6c2'], ['goldmouth', 'gfI6c3'], ['victor', 'gfI6c4'], ['nana', 'gfI6c5']] },
+  { do: 'scene', lines: [['nana', 'gfI6c1'], ['goldmouth', 'gfI6c3'], ['victor', 'gfI6c4']] },
   { do: 'done' },
 ]
 
@@ -122,6 +123,7 @@ export function buildWorks(fog) {
   put(6, 1, W - 13, 'crate')
   put(6, 1, W - 12, 'crate')
   put(6, 2, W - 13, 'crate')
+  growWorks(fog)
 }
 
 // The first fog machine: a round copper boiler, a horn, four empty places
@@ -443,7 +445,7 @@ export class FirstMachine extends IslandPart {
     const st = F.cur
     if (F._gotMap && !this.gems.red) this.gotGem()
     this.gems.update(on ? dt : 0)
-    if (!F.over) this._hold(1.5 - HX, HX - 0.5, W - HZ + 1.5, W + HZ - 0.5)
+    if (!F.over) this._hold(1.5 - WORKS_BOX.x, WORKS_BOX.x - 0.5, W + WORKS_BOX.z0 + 1.5, W + WORKS_BOX.z1 - 0.5)
     // Being fed, its fire comes up.
     const feed = st?.do === 'team' && F._team?.filled ? 1 : this.gems.red ? 0.7 : 0
     this._heat += (feed - this._heat) * Math.min(1, dt)

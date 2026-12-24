@@ -20,7 +20,7 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
     out.jungle = F.zone === 'jungle' && !!bm.getBlockAt(0, 240, 1010) && L.gems.shield && L.gems.jump && !L.gems.red
     out.statues = await until(() => L.statues.list.length === 21, 15000) && L.statues.list.every((z) => !!z.shineMats && z.gfWander)
     await until(scene)
-    out.scene = /gold/i.test(scene().textContent)
+    out.scene = /pumps/i.test(scene().textContent)
     await talk()
     out.pump = await until(() => F.cur?.do === 'pump', 5000)
 
@@ -272,7 +272,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
       await wait(100)
     }
     await until(scene, 8000)
-    out.rained = /RAINED/.test(scene()?.textContent || '') && !bm.getBlockAt(0, 241, 1102)
+    out.rained = /machine/.test(scene()?.textContent || '') && !bm.getBlockAt(0, 241, 1102)
     await talk()
     out.won = await until(() => F.mission === 26, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 26
     s.stop()

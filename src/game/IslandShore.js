@@ -25,6 +25,7 @@ import { IslandPart } from './IslandPart.js'
 import { useKey } from './GemPowers.js'
 import { GemHunterFight } from './GemHunterFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growFerry, growBeach } from './FarIsland.js'
 
 const Y = STORY_Y
 export const ISLE_CROSSING = 20
@@ -34,8 +35,9 @@ export const ISLE_BEACH = 21
 export const SEA_Z = 700
 const HALF = 4 // the deck's half width; the sides stand one further out
 const BOW = 13
-export const FERRY_HP = 130
-const PATCH_HP = 45 // Tess mends a bit while the engine's off
+export const FERRY_HP = 280
+const HIT_GAP_MS = 1200 // no more than one hit on it this often
+const PATCH_HP = 110 // Tess mends a bit while the engine's off
 const CLIMB_S = 1.7
 const SEA_SPEED = 7
 const SEA_LOOP = 120
@@ -57,7 +59,7 @@ const sail = (secs, waves, extra) => ({ do: 'sail', secs, waves, coins: COINS_EA
 export const ISLAND_MISSIONS = [
   // 1. The Crossing. waves: [seconds in, [[x, side, after the engine?]...]]
   [
-    { do: 'scene', lines: [['tess', 'gfI1a0'], ['gaymi', 'gfI1a1'], ['nana', 'gfI1a2'], ['victor', 'gfI1a3'], ['nana', 'gfI1a4']] },
+    { do: 'scene', lines: [['tess', 'gfI1a0'], ['nana', 'gfI1a2'], ['victor', 'gfI1a3']] },
     sail(55, [
       [3, [[-3, 1], [1, -1]]],
       [12, [[-5, -1, true], [2, 1], [5, -1]]],
@@ -76,24 +78,24 @@ export const ISLAND_MISSIONS = [
     { do: 'team', job: 'steer', spots: [[9, SEA_Z + 1.5]], r: 1.5, secs: 12, zombies: [[-3, SEA_Z - 2], [0, SEA_Z + 2], [3, SEA_Z - 2], [-5, SEA_Z + 2], [2, SEA_Z + 1]], goal: 'gfGoalTeam_steer', radio: 'gfRTeam_steer' },
     { do: 'wreckpass', goal: 'gfGoalWreck', radio: 'gfRI1Wreck' },
     { do: 'isle' },
-    { do: 'scene', lines: [['gaymi', 'gfI1b0'], ['tess', 'gfI1b1'], ['victor', 'gfI1b2'], ['nana', 'gfI1b3']] },
+    { do: 'scene', lines: [['victor', 'gfI1b2'], ['nana', 'gfI1b3']] },
     { do: 'done' },
   ],
   // 2. Wreck Beach
   [
-    { do: 'scene', lines: [['nana', 'gfI2a0'], ['gaymi', 'gfI2a1'], ['tess', 'gfI2a2']] },
+    { do: 'scene', lines: [['nana', 'gfI2a0'], ['tess', 'gfI2a2']] },
     { do: 'kill', coins: 5, at: [[-10, BEACH_Z + 2], [-7, BEACH_Z - 4], [-4, BEACH_Z + 6], [-1, BEACH_Z], [2, BEACH_Z - 5], [5, BEACH_Z + 4], [8, BEACH_Z - 1]], goal: 'gfGoalBeach' },
     { do: 'goto', at: LIGHT, r: 4, goal: 'gfGoalIsleCamp' },
     // Team job: the light's too heavy for one.
     { do: 'team', job: 'drag', spots: [[14.5, BEACH_Z + 3]], r: 2, each: 2, secs: 5, goal: 'gfGoalTeam_drag', radio: 'gfRTeam_drag' },
     { do: 'beacon', goal: 'gfGoalBeacon', radio: 'gfRI2Light' },
     { do: 'kill', coins: 5, at: [[4, BEACH_Z + 8], [5, BEACH_Z - 9], [24, BEACH_Z + 8], [25, BEACH_Z - 7], [3, BEACH_Z], [27, BEACH_Z + 1]], goal: 'gfGoalLit' },
-    { do: 'scene', lines: [['victor', 'gfI2b0'], ['gaymi', 'gfI2b1'], ['nana', 'gfI2b2'], ['nana', 'gfI2b3']] },
+    { do: 'scene', lines: [['victor', 'gfI2b0'], ['nana', 'gfI2b2'], ['nana', 'gfI2b3']] },
     { do: 'boss', goal: 'gfGoalHunter', radio: 'gfRI2Hunt', tip: 'hunter' },
     { do: 'pickup', goal: 'gfGoalBlue' },
     { do: 'gemtry', goal: 'gfGoalShield', radio: 'gfRI2Gem' },
     { do: 'kill', coins: 5, at: [], goal: 'gfGoalLit' },
-    { do: 'scene', lines: [['nana', 'gfI2c0'], ['goldmouth', 'gfI2c1'], ['goldmouth', 'gfI2c2'], ['gaymi', 'gfI2c3'], ['nana', 'gfI2c4']] },
+    { do: 'scene', lines: [['goldmouth', 'gfI2c1'], ['goldmouth', 'gfI2c2'], ['nana', 'gfI2c4']] },
     { do: 'done' },
   ],
 ]
@@ -142,6 +144,7 @@ export function buildFerry(fog) {
   put(9, Y + 4, S, 'sealantern')
   // Crates to get behind.
   for (const [x, dz, h] of [[-2, -4, 1], [-1, -4, 1], [3, 4, 2], [4, 4, 1], [-11, 3, 1], [-11, -3, 1]]) for (let y = 1; y <= h; y++) put(x, Y + y, S + dz, 'crate')
+  growFerry(fog)
 }
 
 // Wreck Beach: the sea to the west, a broken ship on the sand, the camp's
@@ -184,6 +187,7 @@ export function buildBeach(fog) {
     for (let y = 1; y <= 4; y++) put(31, Y + y, S + dz, 'metal')
     put(31, Y + 5, S + dz, 'blackconcrete')
   }
+  growBeach(fog)
 }
 
 export class IslandShore extends IslandPart {
@@ -382,7 +386,9 @@ export class IslandShore extends IslandPart {
 
   hurtFerry(n) {
     const F = this.F
-    if (F.over || !this.bar) return
+    // (A crowd can't sink it in a blink.)
+    if (F.over || !this.bar || performance.now() < (this._hitAt || 0)) return
+    this._hitAt = performance.now() + HIT_GAP_MS
     this.hp -= coop.guardHurt(F, n)
     this._tell('hit', 'gfRI1Hit')
     F._renderBar()

@@ -18,6 +18,7 @@ import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 import { WORKS_Z, FIRST_GEMS, buildFirstMachine } from './FirstMachine.js'
 import { GoldmouthFight } from './GoldmouthFight.js'
+import { WORKS_BOX } from './FarIsland.js'
 import { LAST_Z, ROOF_R, FRONT_DZ, CORES, MACHINE_H, buildMachine, makeGoldmouth, tintGold, makePuffs, setCells } from './ManorPlace.js'
 
 const Y = STORY_Y
@@ -478,7 +479,7 @@ export class LastFog extends IslandPart {
         if (d > ROOF_R - 0.3) movePlayer(F, p, [0.5 + (dx / d) * (ROOF_R - 0.6), LAST_Z + 0.5 + (dz / d) * (ROOF_R - 0.6), Math.max(1, p.y - Y)])
       }
     } else if (this.where === 'works') {
-      if (!F.over) this._hold(-22, 23, W - 18, W + 19)
+      if (!F.over) this._hold(1.5 - WORKS_BOX.x, WORKS_BOX.x - 0.5, W + WORKS_BOX.z0 + 1.5, W + WORKS_BOX.z1 - 0.5)
     } else {
       this.marks.forEach((o, i) => {
         o.rotation.y += dt * 2

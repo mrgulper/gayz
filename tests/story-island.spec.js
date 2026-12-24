@@ -45,7 +45,7 @@ test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
     const aim = F.target({ gfHunt: true, x: 0, z: 701 })
     out.engine = !!aim && aim.x === -5.5 && F.target({ gfHunt: false, x: 0, z: 701 }) === null
     aim.hurt(20)
-    out.hurt = L.hp === 110
+    out.hurt = L.hp === 260
     L.left = 0.01
     await until(() => F.cur?.do === 'stall')
     out.quiet = L.hush && !F._list.some((z) => !F._gone(z))
@@ -53,7 +53,7 @@ test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
     L._stallStep(6)
     out.knock = L._n === 3
     L._stallStep(4)
-    out.still = F.cur?.do === 'sail' && F.cur.still === true && L.hp === 130 && !L.hush
+    out.still = F.cur?.do === 'sail' && F.cur.still === true && L.hp === 280 && !L.hush
     L.left = 0.01
     // Solo: straight past the steering, on to the wreck.
     await until(() => F.cur?.do === 'wreckpass')
@@ -204,7 +204,7 @@ test('Story: Chapter 3, Mission 2, Wreck Beach and the Fog Shield', async ({ pag
     s._hurtPlayer = () => {}
     await killAll(F, s)
     await until(scene)
-    out.madam = /Fog|fog/.test(scene().textContent)
+    out.madam = /Visitors/.test(scene().textContent)
     await talk()
     // Through the gate, into the company town.
     out.next = await until(() => F.mission === 22, 15000) && F.zone === 'street'
