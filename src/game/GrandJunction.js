@@ -29,6 +29,7 @@ import { clearView } from './GoldFogBreakout.js'
 import { tessTrain } from './Frostpine.js'
 import { buildConductor } from './GoldLine.js'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { growJunction } from './FarLine.js'
 
 const Y = STORY_Y
 export const LINE_LOST = 16
@@ -36,7 +37,7 @@ export const LINE_VOICE = 17
 export const isJunction = (mission) => mission === LINE_LOST || mission === LINE_VOICE
 
 // The hall: x -X0 to WALL_X, z CZ-HZ to CZ+HZ. The control room's behind
-// the wall at WALL_X.
+// the wall at WALL_X. Everything round it (2026-12-24): FarLine.js.
 export const CZ = 430
 const HZ = 19
 const X0 = -34
@@ -96,17 +97,18 @@ const DOORS = [-8, 8]
 const doorSpot = (dz) => at(WALL_X - 1.6, dz + 0.5)
 
 // Lost suitcases: [x, from CZ].
-const CASES = [[-23.5, -8], [-9.5, -9.5], [1.5, -8], [-28.5, 1.5], [-17.5, -1], [-5.5, 1.5], [5.5, -1.5], [-24.5, 9.5], [-12.5, 8], [0.5, 10], [13.5, 4], [16.5, -10]]
+const CASES = [[-23.5, -8], [-9.5, -9.5], [1.5, -8], [-46.5, 9], [-20.5, 37], [-5.5, 1.5], [5.5, -1.5], [-22.5, -28], [6.5, -26], [1.5, 24.5], [13.5, 4], [16.5, -10]]
 // Where each zombie wanders: there and back.
 const WALKS = [
   [[-16, -8.5], [6, -8.5]], [[7, -7.5], [-6, -7.5]], [[-10, 0.5], [7, 0.5]], [[-13, 0.5], [-29, 0.5]],
   [[-29, 8.5], [-10, 8.5]], [[7, 9.5], [-9, 9.5]], [[12.5, -15], [12.5, 15]], [[18.5, 14], [18.5, -14]],
+  [[-30, 23], [10, 23]], [[-70, 9], [-40, 9]], [[-26, -21], [0, -21]], [[-37.5, 20], [-37.5, 44]],
 ]
 
 export const JUNCTION_MISSIONS = [
   // 7. Lost and Found
   [
-    { do: 'scene', lines: [['tess', 'gfL7a0'], ['gaymi', 'gfL7a1'], ['tess', 'gfL7a2'], ['victor', 'gfL7a3'], ['you', 'gfL7a4']] },
+    { do: 'scene', lines: [['tess', 'gfL7a0'], ['tess', 'gfL7a2'], ['victor', 'gfL7a3']] },
     { do: 'luggage', goal: 'gfGoalLuggage', radio: 'gfRL7Search', need: PIECES },
     { do: 'speaker' },
     // Team job: one holds the light, one searches the dark lost property.
@@ -114,14 +116,14 @@ export const JUNCTION_MISSIONS = [
       zombies: [at(12, -4), at(18, -2), at(9, -9), at(15, 3), at(19, -6)] },
     { do: 'kill', at: [at(12, -3), at(15, 2), at(9, 0), at(17, -6), at(11, 7), at(18, 6), at(8, -9)], goal: 'gfGoalPlatform' },
     { do: 'goto', at: SWITCH, r: 2.4, goal: 'gfGoalMagnetFit' },
-    { do: 'scene', lines: [['tess', 'gfL7b0'], ['gaymi', 'gfL7b1'], ['tess', 'gfL7b2']] },
+    { do: 'scene', lines: [['tess', 'gfL7b0'], ['tess', 'gfL7b2']] },
     { do: 'magnet', goal: 'gfGoalMagnet' },
-    { do: 'scene', lines: [['gaymi', 'gfL7c0'], ['tess', 'gfL7c1'], ['victor', 'gfL7c2'], ['nana', 'gfL7c3'], ['tess', 'gfL7c4']] },
+    { do: 'scene', lines: [['tess', 'gfL7c1'], ['victor', 'gfL7c2'], ['nana', 'gfL7c3']] },
     { do: 'done' },
   ],
   // 8. The Voice
   [
-    { do: 'scene', lines: [['tess', 'gfL8a0'], ['nana', 'gfL8a1'], ['gaymi', 'gfL8a2'], ['you', 'gfL8a3']] },
+    { do: 'scene', lines: [['tess', 'gfL8a0'], ['nana', 'gfL8a1']] },
     { do: 'goto', at: at(18.5, 0.5), r: 2.6, goal: 'gfGoalControl', pre: [at(11, -4), at(12, 4), at(14, 0)] },
     // Team job: both doors held shut while Tess bars them.
     { do: 'team', job: 'bardoors', spots: DOORS.map(doorSpot), r: DOOR_R, secs: 8, goal: 'gfGoalTeam_bardoors', radio: 'gfRTeam_bardoors' },
@@ -129,7 +131,7 @@ export const JUNCTION_MISSIONS = [
     { do: 'doors', goal: 'gfGoalHold', radio: 'gfRL8Hold', waves: [[2, 4], [18, 5], [38, 6], [58, 7], [80, 8], [102, 9], [124, 10], [146, 10]] },
     { do: 'rush' },
     { do: 'goto', at: at(26.5, 0.5), r: 2.6, goal: 'gfGoalInside' },
-    { do: 'scene', lines: [['tess', 'gfL8b0'], ['victor', 'gfL8b1'], ['nana', 'gfL8b2'], ['victor', 'gfL8b3'], ['victor', 'gfL8b4'], ['gaymi', 'gfL8b5'], ['victor', 'gfL8b6'], ['gaymi', 'gfL8b7']] },
+    { do: 'scene', lines: [['tess', 'gfL8b0'], ['nana', 'gfL8b2'], ['victor', 'gfL8b3'], ['victor', 'gfL8b4'], ['gaymi', 'gfL8b7']] },
     { do: 'done' },
   ],
 ]
@@ -159,11 +161,12 @@ export function buildJunction(fog) {
     const pillar = along % 6 === 0
     for (let y = 1; y <= HIGH; y++) {
       const win = !pillar && y >= 4 && y <= 6 && (((along % 6) + 6) % 6 === 2 || ((along % 6) + 6) % 6 === 4)
+      if (hole === 2 && y <= 4) continue // (a way out)
       put(x, y, dz, hole && y <= 5 ? 'blackconcrete' : pillar ? 'quartzpillar' : y === HIGH ? 'quartz' : win ? 'bluestainedglass' : 'stonebricks')
     }
   }
-  for (let dz = -HZ; dz <= HZ; dz++) wall(X0, dz, dz, TRACKS.some((d) => Math.abs(dz - d) <= 1))
-  for (let x = X0 + 1; x < WALL_X; x++) for (const dz of [-HZ, HZ]) wall(x, dz, x, x >= 15 && x <= 17)
+  for (let dz = -HZ; dz <= HZ; dz++) wall(X0, dz, dz, TRACKS.some((d) => Math.abs(dz - d) <= 1) && (dz < -11 ? 1 : 2))
+  for (let x = X0 + 1; x < WALL_X; x++) for (const dz of [-HZ, HZ]) wall(x, dz, x, (dz > 0 ? [-13, 16] : [-11, 5]).some((d) => Math.abs(x - d) <= 1) ? 2 : dz < 0 && x >= 15 && x <= 17)
   // The control room's wall: windows in the middle, a door either side.
   for (let dz = -HZ; dz <= HZ; dz++) for (let y = 1; y <= HIGH; y++) {
     if (DOORS.some((d) => Math.abs(dz - d) <= 1) && y <= 3) continue // (setDoors)
@@ -213,6 +216,7 @@ export function buildJunction(fog) {
   // A ticket stand, benches.
   for (const [x, dz] of [[14, 12], [15, 12], [14, 13], [15, 13]]) for (let y = 1; y <= 3; y++) put(x, y, dz, y === 2 ? 'glass' : 'redconcrete')
   for (const [x, dz] of [[-20, -10], [-19, -10], [-7, -10], [-6, -10], [-20, 10], [-19, 10], [-4, 10]]) put(x, 1, dz, 'oakslab')
+  growJunction(fog)
 }
 
 // Both control room doors: shut, or open.

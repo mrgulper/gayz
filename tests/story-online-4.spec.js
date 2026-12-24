@@ -162,17 +162,17 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   // He unhooks the wagon: the host gets over, the friend's too slow.
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([a, b], () => window.F()._fight.hook && window.F()._fight.shield)
-  await goTo(a, -26, 600.5)
-  await a.waitForFunction(() => Math.abs(window.F()._fight.zb.x + 17) < 1, null, { timeout: slow(15000) })
+  await goTo(a, -42, 600.5)
+  await a.waitForFunction(() => Math.abs(window.F()._fight.zb.x + 25) < 1, null, { timeout: slow(15000) })
   expect(await a.evaluate(() => !!window.F()._fight.hook)).toBe(true)
   await b.evaluate(() => { window.__hurt = 0 })
   await a.evaluate(() => { window.F()._fight.hook.left = 0.05 })
-  await both([a, b], () => window.F().line.stage === 1 && !window.F()._fight.hook && !window.F()._fight.shield && window.S().bodyPos().x > -29)
+  await both([a, b], () => window.F().line.stage === 1 && !window.F()._fight.hook && !window.F()._fight.shield && window.S().bodyPos().x > -45)
   expect(await b.evaluate(() => window.__hurt)).toBe(20)
-  expect(await b.evaluate(() => window.S().bm.getBlockAt(-40, 240, 600) || null)).toBe(null)
+  expect(await b.evaluate(() => window.S().bm.getBlockAt(-60, 240, 600) || null)).toBe(null)
   // The starter leaves: the fight goes on from this wagon.
   const c = await G.guest(a, 19)
-  await both([c], () => window.F().line.stage === 1 && window.F()._fight?.zb && window.S().bodyPos().x > -30)
+  await both([c], () => window.F().line.stage === 1 && window.F()._fight?.zb && window.S().bodyPos().x > -46)
   await a.evaluate(() => window.S().net.leave())
   const h = await newHost([b, c])
   const g = h === b ? c : b
