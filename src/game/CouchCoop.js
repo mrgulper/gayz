@@ -724,6 +724,7 @@ export class CouchCoop {
     p.recoil = 1
     try { audioEngine.playShot(this._weaponId()) } catch { /* no audio */ }
     this._rumble(0.25, 70)
+    this.s.goldFog?.line?.shotHeard?.(p, this._weaponId())
     this._shoot(w)
   }
 

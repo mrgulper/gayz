@@ -168,6 +168,10 @@ const TOUGH = {
   31: { hp: 1.15, bite: 1.7, pace: 1.22 },
   32: { hp: 1.12, bite: 1.45, pace: 1.2 },
   33: { hp: 1.1, bite: 1.3, pace: 1.16 },
+  34: { hp: 1.05, bite: 1.35, pace: 1.15 },
+  35: { hp: 1.1, bite: 1.35, pace: 1.16 },
+  36: { hp: 1.12, bite: 1.35, pace: 1.18 },
+  37: { hp: 1.1, bite: 1.35, pace: 1.16 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -272,7 +276,7 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',

@@ -23,6 +23,11 @@ const SACK_COINS = 8
 const SACK_GEMS = 3
 // Gone off a roof or a floor: this far below the street.
 const FELL = 8
+// Sniff: how far off she smells treasure, how often, how long the trail stays.
+const SNIFF_R = 34
+const SNIFF_S = 9
+const TRAIL_S = 5
+const TRAIL_N = 16
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -44,6 +49,7 @@ export class CityPart extends IslandPart {
   bringPenny(x, z, dy = 1) {
     this.penny ||= new Penny(this.F, x, Y + dy, z)
     if (this.fetchKnown) this.penny.tricks.fetch = true
+    if (this.F.mission > 34) this.penny.tricks.sniff = true
     return this.penny
   }
 
@@ -169,6 +175,58 @@ export class CityPart extends IslandPart {
     return this._send(p)
   }
 
+  // ---- Penny, sniff! (from Mission 5 on) ----
+
+  // The nearest hidden thing nobody has found yet.
+  _smells(p) {
+    const ex = this.F.extras
+    if (!ex) return null
+    let best = null
+    let bd = SNIFF_R
+    const see = ([x, z, dy = 1]) => {
+      const d = Math.hypot(x - p.x, z - p.z)
+      if (d >= bd || Math.abs(Y + dy - p.y) > 6) return
+      bd = d
+      best = { x, y: Y + dy, z }
+    }
+    for (const o of ex.coins) if (o.g.visible) see(o.p)
+    for (const o of ex.boxes) if (!o.open) see(o.p)
+    return best
+  }
+
+  // Now and then she smells something: gold dots lead the way to it.
+  _sniffStep(dt) {
+    const penny = this.penny
+    const B = this.F.B
+    if (!penny?.tricks.sniff) return
+    if (this._trailT > 0) {
+      this._trailT -= dt
+      const { from, to } = this._trailAt
+      this._trail.forEach((m, i) => {
+        const k = (i + (this._t * 1.4) % 1) / TRAIL_N
+        m.visible = this._trailT > 0
+        m.position.set((from.x + (to.x - from.x) * k) * B, (from.y + 0.35 + (to.y - from.y) * k + Math.sin(k * Math.PI) * 0.5) * B, (from.z + (to.z - from.z) * k) * B)
+        m.scale.setScalar(0.6 + 0.4 * Math.sin(k * Math.PI))
+      })
+    }
+    this._sniffT = (this._sniffT ?? 3) - dt
+    if (this._sniffT > 0 || this.F.over || this.F._waitScene || penny.state !== 'follow' || penny.job) return
+    this._sniffT = 1
+    const to = this._smells(penny)
+    if (!to) return
+    this._sniffT = SNIFF_S
+    this._trailT = TRAIL_S
+    this._trailAt = { from: { x: penny.x, y: penny.y, z: penny.z }, to }
+    play('petSniff')
+    penny._hop = 0.35
+    if (!this._trail) {
+      const gold = new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false })
+      const geo = new THREE.SphereGeometry(0.13 * B, 8, 6)
+      this._trail = Array.from({ length: TRAIL_N }, () => this._add(new THREE.Mesh(geo.clone(), gold.clone()), 'gf-sniff'))
+    }
+    this._tell('sniffs', 'gfRC5Smell', true)
+  }
+
   _fetchPill() {
     const on = !this.F.over && !this.F._waitScene && !this._pressed && this.mine().some((o) => this._aim(o.p))
     if (on === this._canSend) return
@@ -263,6 +321,7 @@ export class CityPart extends IslandPart {
     this.penny?.update(dt, !on || !!this.F._waitScene || this.F.over)
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
     if (this.sacks.length || this.penny?.tricks.fetch) this._fetchPill()
+    this._sniffStep(dt)
     if (!this.mirror) this._dropFallen()
   }
 
