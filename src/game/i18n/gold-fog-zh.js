@@ -1197,7 +1197,6 @@ export default {
   gfNetRetry: "再试一次……",
   gfNetTakeOver: "有人离开了——这一段重新开始。",
   gfNetSpots: "金圈里 {n} / {max} 人",
-  gfNetEndText: "目前能联机的任务就这些。更多任务即将到来！获得金币：{n}。",
   gfNetAgainBtn: "从任务 1 开始",
   gfFailDownTitle: "大家都倒下了！",
   gfFailDownText: "任务 {n} 失败。互相扶起来，再试一次！",

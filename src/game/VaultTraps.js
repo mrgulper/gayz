@@ -27,6 +27,7 @@ const CRUSH_W = 1.8
 export const CRUSH_DMG = 30
 const SHAKE_S = 0.75
 const GONE_S = 4.5
+const CLOCK_OFF = 0.3 // online: this far off the host's clock and it's set again
 
 const play = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
@@ -78,12 +79,18 @@ export class Beams {
     return y < h && y + tall > h
   }
 
+  // Online: the host's clock.
+  follow(t) {
+    if (Math.abs(t - this._t) > CLOCK_OFF) this._t = t
+  }
+
+  // (Each game hurts its own players.)
   update(dt, live) {
     this._t += dt
     this._move()
     if (!this.on) return
     const F = this.P.F
-    for (const q of this.P.players()) {
+    for (const q of this.P.mine()) {
       const was = this._was.get(q.p2) ?? q.p.x
       this._was.set(q.p2, q.p.x)
       const safe = Math.max(0, (this._safe.get(q.p2) || 0) - dt)
@@ -138,6 +145,10 @@ export class Crushers {
     return 1 - (t - 2.95) / (CRUSH_S - 2.95)
   }
 
+  follow(t) {
+    if (Math.abs(t - this._t) > CLOCK_OFF) this._t = t
+  }
+
   _place(dt) {
     const B = this.P.F.B
     this._t += dt
@@ -157,7 +168,7 @@ export class Crushers {
   update(dt, live) {
     this._place(dt)
     const F = this.P.F
-    const all = this.P.players()
+    const all = this.P.mine()
     for (const c of this.list) {
       if (c.k < 0.95) continue
       if (!c.boom) {
@@ -201,6 +212,16 @@ export class FallFloor {
     part._blocks([[10, 0, 4], [10, 0, 5]], 'gold')
   }
 
+  // This tile's going (online the host says which).
+  shake(i) {
+    const o = this.tiles[i]
+    if (!o || o.st !== 'ok') return
+    o.st = 'shake'
+    o.t = SHAKE_S
+    o.g.visible = true
+    play('crumble')
+  }
+
   _over(o, p, y0, y1) {
     return p.x > o.x0 - 0.3 && p.x < o.x1 + 0.3 && p.z > o.z0 - 0.3 && p.z < o.z1 + 0.3 && p.y > Y + y0 && p.y < Y + y1
   }
@@ -208,13 +229,11 @@ export class FallFloor {
   update(dt, live) {
     const B = this.P.F.B
     const all = this.P.players()
-    for (const o of this.tiles) {
+    for (const [i, o] of this.tiles.entries()) {
       if (o.st === 'ok') {
-        if (!live || !all.some((q) => q.p.x > o.x0 && q.p.x < o.x1 && q.p.z > o.z0 && q.p.z < o.z1 && Math.abs(q.p.y - Y - 1) < 0.15)) continue
-        o.st = 'shake'
-        o.t = SHAKE_S
-        o.g.visible = true
-        play('crumble')
+        if (!live || this.P.mirror || !all.some((q) => q.p.x > o.x0 && q.p.x < o.x1 && q.p.z > o.z0 && q.p.z < o.z1 && Math.abs(q.p.y - Y - 1) < 0.15)) continue
+        this.shake(i)
+        this.P.F.online?.event('tile', i)
       }
       o.t -= dt
       if (o.st === 'shake') {

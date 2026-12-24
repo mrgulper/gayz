@@ -81,6 +81,9 @@ export class LastFog extends IslandPart {
     this._at = null
     this._folk = []
     this.table = null
+    this._inN = 0 // gems back in the machine
+    this.heard = new Set() // who I've talked to
+    this.talked = new Set() // ...and who anybody has
     // (Knocked out: the same part again, no talking.)
     this.firstStep = fog.from ? 1 : 0
     this.vic = this._victor(VIC_AT)
@@ -99,10 +102,61 @@ export class LastFog extends IslandPart {
     return { x: 0.5, z: LAST_Z + 9, yaw: 0 }
   }
 
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this._inN, FOLK.map((f) => (this.talked.has(f.id) ? 1 : 0)).join('')]
+  }
+
+  follow([gems, talked]) {
+    if (this.F.cur?.do === 'gemsin') this._gemsTo(gems)
+    FOLK.forEach((f, i) => { if (String(talked)[i] === '1') this.talked.add(f.id) })
+  }
+
+  // A friend's done talking to one of them.
+  act(kind, nums, who) {
+    if (kind === 'talked') this._talkedTo(nums[0])
+    else super.act(kind, nums, who)
+  }
+
+  ask(p) {
+    if (this.F.cur?.do === 'gemsin' && this._by(p, MACHINE, USE_R)) return this.F.online.askUse()
+    return this.where !== 'town' && super.ask(p)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'gemsin') this._gemsTo(FIRST_GEMS.length)
+    if (st.do === 'lastfog') {
+      this._last = 1
+      this.F._sunny = true
+      tintGold(this.her, 0)
+      tintGold(this.vic, 0)
+    }
+  }
+
+  // A new host: what I was told counts.
+  again(st) {
+    if (st.do === 'hometalk') this._told = 0
+  }
+
+  // (Someone I talked to that nobody counted: the host left just then.)
+  _tellAgain(dt) {
+    this._told = (this._told ?? 4) - dt
+    if (this._told > 0) return
+    this._told = 4
+    FOLK.forEach((f, i) => {
+      if (!this.heard.has(f.id) || this.talked.has(f.id)) return
+      if (this.mirror) this.F.online.act('talked', i)
+      else this._talkedTo(i)
+    })
+  }
+
   // ---- The fight ----
 
   makeFight() {
-    this.fight = new GoldmouthFight(this.F, this, Math.max(1, Math.min(3, this.F.from || 1)))
+    // (Online a new host goes on with the part you were on.)
+    this.fight = new GoldmouthFight(this.F, this, Math.max(1, Math.min(3, (this.F.online ? this.checkpoint : this.F.from) || 1)))
     return this.fight
   }
 
@@ -188,24 +242,37 @@ export class LastFog extends IslandPart {
     tintGold(this.vic, 0.7)
   }
 
+  _gemsTo(n) {
+    while (this._inN < n) this._gemLook()
+  }
+
   _gemIn() {
     const F = this.F
-    const { id } = FIRST_GEMS[F._got]
-    const o = this.first.places[F._got]
+    this._gemLook()
+    F._got = this._inN
+    F._goal()
+    if (F._got >= FIRST_GEMS.length) F._next()
+  }
+
+  _gemLook() {
+    const { id } = FIRST_GEMS[this._inN]
+    const o = this.first.places[this._inN]
     o.material.color.set(CORES.find((c) => c.id === id).color)
     o.scale.setScalar(1.7)
     this.gems.take(id)
-    F._got++
-    F.s._shake?.(3)
+    this._inN++
+    this.F.s._shake?.(3)
     play('clank')
     play('chime')
-    F._goal()
-    if (F._got >= FIRST_GEMS.length) F._next()
   }
 
   _lastStep(dt) {
     const F = this.F
     const was = this._last
+    if (was >= 1) {
+      F._next()
+      return
+    }
     const k = (this._last = Math.min(1, this._last + dt / LAST_S))
     this.first.g.rotation.z = Math.sin(this._t * 40) * 0.012 * (1 - k)
     this.first.fire.material.color.setRGB(1, 0.45 + Math.sin(this._t * 20) * 0.15, 0.05)
@@ -225,7 +292,7 @@ export class LastFog extends IslandPart {
     play('bell')
     play('firework')
     F.s._fx?.confetti(MACHINE[0] * F.B, (Y + 6) * F.B, MACHINE[1] * F.B)
-    for (let i = 0; i < 10; i++) F.s.zloot?.spawn({ kind: 'gem', n: 1 }, MACHINE[0] + Math.cos(i) * 3, Y + 6, MACHINE[1] + 3 + Math.sin(i) * 2)
+    for (let i = 0; i < 10; i++) F.loot.spawn({ kind: 'gem', n: 1 }, MACHINE[0] + Math.cos(i) * 3, Y + 6, MACHINE[1] + 3 + Math.sin(i) * 2)
     F._next()
   }
 
@@ -237,7 +304,7 @@ export class LastFog extends IslandPart {
     this.hour = 8
     F.zone = 'town'
     F._sunny = true
-    F._clearLeft()
+    if (!this.mirror) F._clearLeft()
     F._buildTrain()
     if (F._scenery) F._scenery.group.visible = false
     for (const o of FIRST_GEMS) this.gems.take(o.id)
@@ -261,7 +328,6 @@ export class LastFog extends IslandPart {
     this._someone([-11, 5.4], 'gfTeacher', NPC_SKINS.ammo, suit(0x3f7a4a, 0xffd84a), Math.PI)
     this.seat = this._ring(SEAT, SEAT_R)
     this.seat.visible = false
-    this.talked = new Set()
     this.marks = FOLK.map((f) => {
       const o = new THREE.Mesh(new THREE.OctahedronGeometry(0.22 * F.B), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false }))
       o.position.set(f.at[0] * F.B, (Y + 4) * F.B, f.at[1] * F.B)
@@ -334,7 +400,7 @@ export class LastFog extends IslandPart {
     this._move(this.her, [x(3) + 0.3, mid + 2.2], Math.PI)
     this.seat.visible = false
     const bm = F.s.bm
-    coop.standing(F).forEach((p, i) => movePlayer(F, p, [SEAT[0] + 0.7, SEAT[1] + i * 1.3, 1]))
+    this._bring(() => true, (i, j) => [SEAT[0] + 0.7 + j * 1.3, SEAT[1] + i * 1.3, 1])
     bm._yaw = Math.PI / 2
     bm._pitch = -0.12
   }
@@ -342,18 +408,26 @@ export class LastFog extends IslandPart {
   _talkNear() {
     const F = this.F
     for (const f of FOLK) {
-      if (this.talked.has(f.id) || !coop.standing(F).some((p) => this._by(p, f.at, TALK_R))) continue
-      this.talked.add(f.id)
-      this.marks[FOLK.indexOf(f)].visible = false
-      F._scene(f.lines, () => {
-        for (let i = 0; i < 3; i++) F.s.zloot?.spawn({ kind: 'gem', n: 1 }, f.at[0] + i - 1, Y + 4, f.at[1] + (f.at[1] > 0 ? -1.5 : 1.5))
-        play('chime')
-        F._got++
-        F._goal()
-        if (F._got >= FOLK.length) F._next()
-      })
+      if (this.heard.has(f.id) || !this._here((p) => this._by(p, f.at, TALK_R))) continue
+      this.heard.add(f.id)
+      const i = FOLK.indexOf(f)
+      this.marks[i].visible = false
+      F._scene(f.lines, () => (this.mirror ? F.online.act('talked', i) : this._talkedTo(i)))
       return
     }
+  }
+
+  // (Online each of you can talk to them; one of you is enough.)
+  _talkedTo(i) {
+    const F = this.F
+    const f = FOLK[i]
+    if (!f || F.cur?.do !== 'hometalk' || this.talked.has(f.id)) return
+    this.talked.add(f.id)
+    for (let k = 0; k < 3; k++) F.loot.spawn({ kind: 'gem', n: 1 }, f.at[0] + k - 1, Y + 4, f.at[1] + (f.at[1] > 0 ? -1.5 : 1.5))
+    play('chime')
+    F._got = this.talked.size
+    F._goal()
+    if (F._got >= FOLK.length) F._next()
   }
 
   // ---- Its steps ----
@@ -374,12 +448,13 @@ export class LastFog extends IslandPart {
       if (n === 2) this.gems.rate = 1
       else if (n === 8) this._allSit()
     } else if (st.do === 'gemsin') {
-      F._got = 0
-      this._toWorks()
+      F._got = this._inN
+      // (A new host: they're there already.)
+      if (this.where !== 'works') this._toWorks()
     } else if (st.do === 'lastfog') play('siren')
     else if (st.do === 'hometalk') {
-      F._got = 0
-      this._toHome()
+      F._got = this.talked.size
+      if (this.where !== 'town') this._toHome()
     } else if (st.do === 'sitdown') this.seat.visible = true
     else if (st.do === 'done') {
       // She turns her radio off.
@@ -396,7 +471,7 @@ export class LastFog extends IslandPart {
     this._showPuffs()
     if (this.where === 'roof') {
       this.machine.step(dt)
-      if (!F.over) for (const p of coop.standing(F)) {
+      if (!F.over) for (const { p } of this.mine()) {
         const dx = p.x - 0.5
         const dz = p.z - LAST_Z - 0.5
         const d = Math.hypot(dx, dz)
@@ -414,8 +489,11 @@ export class LastFog extends IslandPart {
     }
     if (!on || !st || F.over) return
     if (st.do === 'lastfog') this._lastStep(dt)
-    else if (st.do === 'hometalk' && !F._waitScene) this._talkNear()
-    else if (st.do === 'sitdown' && coop.standing(F).some((p) => this._by(p, SEAT, SEAT_R + 0.3))) F._next()
+    else if (st.do === 'hometalk' && !F._waitScene) {
+      if (F.online) this._tellAgain(dt)
+      this._talkNear()
+    }
+    else if (st.do === 'sitdown' && !this.mirror && coop.standing(F).some((p) => this._by(p, SEAT, SEAT_R + 0.3))) F._next()
   }
 
   fogFar() {
@@ -442,7 +520,7 @@ export class LastFog extends IslandPart {
     let best = null
     for (const f of FOLK) {
       const d = Math.hypot(f.at[0] - p.x, f.at[1] - p.z)
-      if (!this.talked.has(f.id) && (!best || d < best.d)) best = { d, x: f.at[0], y: Y + 1, z: f.at[1] }
+      if (!this.talked.has(f.id) && !this.heard.has(f.id) && (!best || d < best.d)) best = { d, x: f.at[0], y: Y + 1, z: f.at[1] }
     }
     return best && { x: best.x, y: best.y, z: best.z }
   }

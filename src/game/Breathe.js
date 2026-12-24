@@ -18,7 +18,6 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
 import * as coop from './GoldFogCoop.js'
-import { movePlayer } from './GoldFogTeam.js'
 import { FREEZE_R } from './GemPowers.js'
 import { FrostGiantFight } from './FrostGiantFight.js'
 import { STORY_Y } from './GoldFogPlaces.js'
@@ -126,6 +125,43 @@ export class Breathe extends VaultPart {
     return { x, z, yaw: BREATHE_START.yaw }
   }
 
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.front, this.turn, this._river, this.beams._t, this.crushers._t]
+  }
+
+  follow([front, turn, river, beams, crush]) {
+    const st = this.F.cur?.do
+    this._frontTo = front
+    if (st === 'freezevic') this.turn = turn
+    if (st === 'river') this._drops = Math.max(this._drops, Math.min(RIVER_DROPS, Math.floor(river * 3)))
+    this.beams.follow(beams)
+    this.crushers.follow(crush)
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'freezevic') this._savedLook()
+    if (st.do === 'river') this._riverOver()
+  }
+
+  gotGem() {
+    this.gems.giveFreeze()
+  }
+
+  // A new host: this part from its start.
+  again(st) {
+    if (st.do === 'fogrun') {
+      this.front = Math.max(FOG_FROM, this._back - 14)
+      this._wait = 1
+    }
+    if (st.do === 'freezevic') {
+      this.turn = 0
+      this._crowd = 0
+    }
+  }
+
   // ---- The fog behind you ----
 
   // Big soft puffs all the way along, in order: the fog shows the first ones.
@@ -167,12 +203,12 @@ export class Breathe extends VaultPart {
 
   _fogHurts(dt) {
     let any = false
-    for (const o of this.players()) {
+    for (const o of this.mine()) {
       const bad = this.inFog(o.p) && !this.gems.covers(o.p)
       let time = bad ? (this._in.get(o.p2) || 0) + dt : 0
       if (bad) {
         any = true
-        this._tell('fog', 'gfRI8Fog')
+        this._tell('fog', 'gfRI8Fog', true)
         if (time > FOG_GRACE_S + FOG_TICK_S) {
           time -= FOG_TICK_S
           o.hurt(FOG_DMG)
@@ -188,12 +224,28 @@ export class Breathe extends VaultPart {
     return Math.max(0, ...coop.standing(this.F).map((p) => alongAt(p.x, p.z)))
   }
 
+  // The last one of you.
+  get _back() {
+    const all = coop.standing(this.F).map((p) => alongAt(p.x, p.z))
+    return all.length ? Math.min(...all) : 0
+  }
+
+  // (Online it goes by the middle of the group: nobody runs so far ahead
+  // that the rest are swallowed.)
+  get _pace() {
+    return this.F.online ? (this.lead + this._back) / 2 : this.lead
+  }
+
   _runStep(dt) {
     const F = this.F
     const lead = this.lead
+    if (this.mirror) {
+      this._friendsRun(dt, lead)
+      return
+    }
     if (this._wait > 0) this._wait -= dt
     else {
-      const gap = lead - this.front
+      const gap = this._pace - this.front
       const v = gap > 22 ? FOG_V_LOST : gap > 11 ? FOG_V_FAR : FOG_V
       this.front = Math.min(TUNNEL_END - 2, this.front + v * dt)
     }
@@ -239,9 +291,7 @@ export class Breathe extends VaultPart {
 
   _shutIn() {
     const F = this.F
-    coop.standing(F).forEach((p, i) => {
-      if (p.x < DOORS.cave + 1.5) movePlayer(F, p, [122 + i, MID, 1])
-    })
+    this._bring((p) => p.x < DOORS.cave + 1.5, (i, j) => [122 + i, MID + j * 1.5, 1])
     this.setDoor('cave', true)
     this._place = 'cave'
     this.front = TUNNEL_END - 2
@@ -291,33 +341,38 @@ export class Breathe extends VaultPart {
     const F = this.F
     if (F.cur?.do !== 'freezevic' || this.saved) return
     if (Math.hypot(p.x - VIC_AT[0], p.z - VIC_AT[1]) > FREEZE_R) {
-      F._radio(t('gfRI8Closer'))
+      this._cast('gfRI8Closer')
       return
     }
+    this._savedLook()
+    F._next()
+    F._renderBar()
+  }
+
+  _savedLook() {
+    const F = this.F
     this.saved = true
     this._flash = 1.6
     F.s._fx?.confetti(VIC_AT[0] * F.B, (Y + 3) * F.B, VIC_AT[1] * F.B)
     play('detectorFound')
-    F._next()
-    F._renderBar()
   }
 
   _turnStep(dt) {
     const F = this.F
     this.turn = Math.min(1, this.turn + dt / TURN_S)
-    this.front = TUNNEL_END - 2 + this.turn * 16
-    const more = VIC_MORE[this._crowd]
+    if (!this.mirror) this.front = TUNNEL_END - 2 + this.turn * 16
+    const more = !this.mirror && VIC_MORE[this._crowd]
     if (more && this.turn * TURN_S >= more[0]) {
       this._crowd++
       this._send(more[1])
     }
-    if (this.turn > 0.55) this._tell('half', 'gfRI8Half')
+    if (this.turn > 0.55) this._tell('half', 'gfRI8Half', true)
     if (Math.ceil(this.left) !== this._shown) {
       this._shown = Math.ceil(this.left)
       F._goal()
       F._renderBar()
     }
-    if (this.turn >= 1) F._fail('gfFailVictor')
+    if (this.turn >= 1 && !this.mirror) F._fail('gfFailVictor')
   }
 
   // ---- The river of coins ----
@@ -350,9 +405,7 @@ export class Breathe extends VaultPart {
     this._river = 0
     this._burstWall(false)
     this.river.visible = true
-    coop.standing(F).forEach((p, i) => {
-      if (p.x < DOORS.out + 1) movePlayer(F, p, [150 + i, MID, 1])
-    })
+    this._bring((p) => p.x < DOORS.out + 1, (i, j) => [150 + i, MID + j * 1.5, 1])
     for (let i = 0; i < 6; i++) F.s._fx?.smoke(154.5 * F.B, (Y + 1 + (i % 3)) * F.B, (V - 2 + i) * F.B)
     F.s._shake?.(16)
     play('crumble')
@@ -366,22 +419,26 @@ export class Breathe extends VaultPart {
     const s = F.s
     this._river += dt
     const all = coop.standing(F)
-    for (const p of all) {
+    for (const { p } of this.mine()) {
       if (p.x > RIVER_OUT) continue
       if (s.couch?.p2 && p === s.couch.p2) p.shove = new THREE.Vector2(RIVER_V, 0)
       else if (s.bm.tryMode.active) s.bm.tryMode.knock = new THREE.Vector2(RIVER_V, 0)
     }
+    if (this.mirror) return
     const lead = Math.max(0, ...all.map((p) => p.x))
     while (this._drops < RIVER_DROPS && lead > 153 + this._drops * 1.5) {
       const i = this._drops++
-      s.zloot?.spawn(i % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 7 }, 158 + i * 1.5, Y + 3, MID + Math.sin(i * 1.9) * 2.4)
+      F.loot.spawn(i % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 7 }, 158 + i * 1.5, Y + 3, MID + Math.sin(i * 1.9) * 2.4)
     }
     if (lead < RIVER_OUT && this._river < RIVER_MAX_S) return
-    all.forEach((p, i) => {
-      if (p.x < 198) movePlayer(F, p, [202 + i, MID, 1])
-    })
-    this._place = 'out'
+    this._riverOver()
     F._next()
+  }
+
+  _riverOver() {
+    this._river ||= 1
+    this._bring((p) => p.x < 198, (i, j) => [202 + i, MID + j * 1.5, 1])
+    this._place = 'out'
   }
 
   // ---- Its steps ----
@@ -413,10 +470,8 @@ export class Breathe extends VaultPart {
       this._move(this.vic, [208, V + 0.5], -EAST)
       this._moveNana([206.5, V + 4.5], -EAST)
     } else if (st.do === 'scene' && this.saved) {
-      F._clearLeft()
-      coop.standing(F).forEach((p, i) => {
-        if (p.x < DOORS.out + 1) movePlayer(F, p, [149 + i, MID, 1])
-      })
+      if (!this.mirror) F._clearLeft()
+      this._bring((p) => p.x < DOORS.out + 1, (i, j) => [149 + i, MID + j * 1.5, 1])
       this.setDoor('out', true)
       this._place = 'store'
       this._move(this.vic, [148.4, V + 3], EAST)
@@ -426,7 +481,9 @@ export class Breathe extends VaultPart {
   update(dt, on) {
     const F = this.F
     const st = F.cur
-    if (F._gotMap && !this.gems.white) this.gems.giveFreeze()
+    if (F._gotMap && !this.gems.white) this.gotGem()
+    // (Following: where the host's fog is.)
+    if (this.mirror) this.front += ((this._frontTo ?? this.front) - this.front) * Math.min(1, dt * 6)
     this._t += dt
     this.gems.update(on ? dt : 0)
     this._doorStep(dt)

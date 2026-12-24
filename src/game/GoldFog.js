@@ -1469,8 +1469,8 @@ export class GoldFog {
       onClose: () => {
         if (!this._waitScene) return
         this._waitScene = false
-        if (this.online) this.online.sceneRead()
-        else if (then) then()
+        if (then) then()
+        else if (this.online) this.online.sceneRead()
         else this._next()
       },
     })
@@ -2492,7 +2492,6 @@ export class GoldFog {
 
   // The end card's words (SurvivalDeath._die).
   endText(won) {
-    if (won && this.online) return { title: t('gfEndWinTitle', { n: this.no }), text: t('gfNetEndText', { n: this.paid }) }
     // The whole story done: the end... for now.
     if (won && this.mission + 1 >= PLAYABLE) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }

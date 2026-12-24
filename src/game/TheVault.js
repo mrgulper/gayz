@@ -23,7 +23,6 @@ import * as coop from './GoldFogCoop.js'
 import { zombieHealth } from './BuildSurvival.js'
 import { useKey } from './GemPowers.js'
 import { LivingStatues } from './LivingStatues.js'
-import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y, buildPile } from './GoldFogPlaces.js'
 import { VaultPart, VAULT_Z, MID, DOORS, BOXES, PIT_FOOT, PIT_TOP } from './VaultPlace.js'
 import { Beams, Crushers, FallFloor } from './VaultTraps.js'
@@ -133,15 +132,105 @@ export class TheVault extends VaultPart {
       { x: 0, z: MID, half: 5.5, t: 0 }, { x: 3.8, z: MID, half: 5.5, t: 1.1 }, { x: 7.6, z: MID, half: 5.5, t: 2.2 },
     ])
     this.floor = new FallFloor(this)
-    this.guards = new LivingStatues(fog, GUARDS.map(([x, dz]) => ({ x, z: V + dz, live: false, k: 0, face: [x, MID] })))
+    this.guards = this._guards()
     this._buildBoxes()
     this._buildCode()
-    fog._piles = [...HOARD_PILES.map(([x, z]) => buildPile(fog, [x, z, 0])), buildPile(fog, [14.5, V - 3.5, -4])]
+    fog._piles = [...HOARD_PILES.map(([x, z]) => [x, z, 0]), [14.5, V - 3.5, -4]].map((at, i) => Object.assign(buildPile(fog, at), { i }))
     fog._said.pile = true // (the mine's words, not here)
   }
 
   get startAt() {
     return { x: this._stage > 2 ? 36.5 : PART_X[this._part], z: MID, yaw: VAULT_START.yaw }
+  }
+
+  _guards() {
+    return new LivingStatues(this.F, GUARDS.map(([x, dz]) => ({ x, z: V + dz, live: false, k: 0, face: [x, MID] })))
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  // (The boxes: open or not, a part or not.)
+  net() {
+    const c = this.code
+    return [this.left, this.hp, this.beams._t, this.crushers._t, this._hoardT, this.boxes.map((b) => (b.open ? 2 : 0) + (b.part ? 1 : 0)).join(''), ...(c ? [c.showing ? 1 : 0, c.i, c.seq.length] : [])]
+  }
+
+  follow([left, hp, beams, crush, hoard, boxes, showing, i, n]) {
+    if (this.F.cur?.do === 'vaultlock') {
+      this.left = left
+      if (hp !== this.hp) {
+        this.hp = hp
+        this.F._renderBar()
+      }
+    }
+    this.beams.follow(beams)
+    this.crushers.follow(crush)
+    if (hoard) {
+      this._hoardT = hoard
+      this._rain = Math.min(RAIN, Math.ceil(hoard * 8))
+    }
+    this.boxes.forEach((b, k) => {
+      const v = Number(String(boxes)[k])
+      b.part = v % 2 === 1
+      if (v > 1 && !b.open) this._boxLook(b)
+    })
+    this.code = n ? { showing: !!showing, i, seq: { length: n } } : null
+  }
+
+  on(kind, v) {
+    if (kind === 'tile') this.floor.shake(v[0])
+    else if (kind === 'lit') this._light(v[0])
+    else if (kind === 'press') {
+      this._pressLook(v[0], !!v[1])
+      // (My plate, and it was the wrong one.)
+      if (!v[1] && this._asked === v[0]) for (const o of this.mine()) o.hurt(SHOCK)
+      this._asked = -1
+    } else if (kind === 'alarm') play('siren')
+    else if (kind === 'rich') this._richLook()
+    else return super.on(kind, v)
+    return true
+  }
+
+  // A friend walked into a beam.
+  act(kind, nums, who) {
+    if (kind === 'alarm') this._alarm()
+    else super.act(kind, nums, who)
+  }
+
+  ask(p) {
+    const st = this.F.cur?.do
+    if (st === 'lockparts' && this._boxNear(p)) return this.F.online.askUse()
+    const plate = st === 'vaultcode' && this.code && this._plateNear(p)
+    if (!plate) return super.ask(p)
+    this._asked = this.plates.indexOf(plate)
+    return this.F.online.askUse()
+  }
+
+  leave(st) {
+    super.leave(st)
+    if (st.do === 'vaultcode') this._codeOver()
+    if (st.do === 'hoard') this._trapped()
+  }
+
+  // One of the statues, on a friend's screen.
+  dress(zb) {
+    this.guards.plain(zb)
+  }
+
+  // A new host: this part from its start.
+  again(st) {
+    if (st.do === 'vaultlock') {
+      this.left = LOCK_S
+      this.hp = GAYMI_HP
+      this._w = 0
+      this._pin = 0
+    }
+    if (st.do === 'lockparts') for (const b of this.boxes) {
+      b.open = false
+      b.lamp.material.color.set(0xffd84a)
+    }
+    this.guards.dispose()
+    if (this._stage < 2) this.guards = this._guards()
   }
 
   // Everybody by the next lock ([x of its door]).
@@ -180,7 +269,7 @@ export class TheVault extends VaultPart {
     const F = this.F
     this.left -= dt
     const into = LOCK_S - this.left
-    while (st.waves[this._w] && into >= st.waves[this._w][0]) {
+    while (!this.mirror && st.waves[this._w] && into >= st.waves[this._w][0]) {
       for (const [x, dz, hunt] of st.waves[this._w][1]) F._spawnQ.push({ p: [x, V + dz, 1, !!hunt], item: null })
       this._w++
     }
@@ -195,7 +284,7 @@ export class TheVault extends VaultPart {
       this._shown = Math.ceil(this.left)
       F._goal()
     }
-    if (this.left > 0) return
+    if (this.left > 0 || this.mirror) return
     F._clearLeft()
     F._next()
     F._renderBar()
@@ -205,10 +294,15 @@ export class TheVault extends VaultPart {
   _alarm() {
     const F = this.F
     this._tell('beam', 'gfRI7Alarm')
+    if (this.mirror) {
+      F.online.act('alarm')
+      return
+    }
     if (this._alarmT > 0 || this._alarms >= ALARMS || F.cur?.do !== 'goto') return
     this._alarmT = ALARM_GAP_S
     this._alarms++
     play('siren')
+    F.online?.event('alarm')
     F._spawnQ.push({ p: [-41, V - 3], item: null }, { p: [-24, V + 3], item: null })
   }
 
@@ -230,25 +324,31 @@ export class TheVault extends VaultPart {
     return this.boxes.find((b) => !b.open && this._by(p, [b.x, b.z], BOX_R))
   }
 
-  _openBox(b) {
-    const F = this.F
-    const s = F.s
+  _boxLook(b) {
     b.open = true
     b.lamp.material.color.set(b.part ? 0x3aff8a : 0x4a4030)
+    play(b.part ? 'detectorFound' : 'creak')
+    if (!b.part) return
+    play('siren')
+    play('crumble')
+    this.F.s._shake?.(5)
+  }
+
+  _openBox(b) {
+    const F = this.F
+    this._boxLook(b)
     const z = b.z + (b.z < V ? 1.4 : -1.4)
-    play('creak')
     if (!b.part) {
-      s.zloot?.spawn({ kind: 'coins', n: BOX_COINS }, b.x, Y + 3, z)
+      F.loot.spawn({ kind: 'coins', n: BOX_COINS }, b.x, Y + 3, z)
       this._tell('empty', 'gfRI7Empty')
       return
     }
-    s.zloot?.spawn({ kind: 'gem', n: 1 }, b.x, Y + 3, z)
+    F.loot.spawn({ kind: 'gem', n: 1 }, b.x, Y + 3, z)
     F._got++
-    play('detectorFound')
     this._wakeGuards(b)
     F._goal()
     if (F._got < PARTS_N) return
-    F._radio(t('gfRI7AllParts'))
+    this._cast('gfRI7AllParts')
     F._next()
   }
 
@@ -265,9 +365,6 @@ export class TheVault extends VaultPart {
       F.s._fx?.smoke(zb.x * F.B, (zb.y + 1.5) * F.B, zb.z * F.B)
     }
     this._send(ALARM_ZOMBIES.slice(0, F._got + 2))
-    play('siren')
-    play('crumble')
-    F.s._shake?.(5)
     this._tell('guards', 'gfRI7Guards')
   }
 
@@ -304,6 +401,24 @@ export class TheVault extends VaultPart {
     })
   }
 
+  _light(i) {
+    this.plates[i].lit = LIT_S * 0.65
+    play('point')
+  }
+
+  _pressLook(i, right) {
+    this.plates[i].lit = 0.4
+    play(right ? 'chime' : 'warn')
+    if (right) return
+    play('zap')
+    this.F.s._shake?.(4)
+  }
+
+  _codeOver() {
+    this.code = null
+    hidePill('gfvault')
+  }
+
   _newCode(round) {
     const seq = []
     for (let i = 0; i < ROUNDS[round]; i++) {
@@ -320,9 +435,14 @@ export class TheVault extends VaultPart {
   }
 
   _codeStep(dt) {
-    const F = this.F
     const c = this.code
     if (!c) return
+    if (!this.mirror) this._codeTurn(dt, c)
+    showPill('gfvault', c.showing ? t('gfCodeWatch') : t(this._here((p) => this._plateNear(p)) ? 'gfCodePress' : 'gfCodeTurn', { key: useKey(), n: c.i, max: c.seq.length }))
+  }
+
+  _codeTurn(dt, c) {
+    const F = this.F
     this._codeT -= dt
     if (this._codeT <= 0 && this._codeN < CODE_MAX) {
       this._codeT = CODE_GAP_S
@@ -340,16 +460,14 @@ export class TheVault extends VaultPart {
       const at = Math.floor(c.t / LIT_S)
       if (at !== c.at && at >= 0 && at < c.seq.length) {
         c.at = at
-        this.plates[c.seq[at]].lit = LIT_S * 0.65
-        play('point')
+        this._light(c.seq[at])
+        F.online?.event('lit', c.seq[at])
       }
       if (at >= c.seq.length) c.showing = false
     } else {
       c.idle += dt
       if (c.idle > IDLE_S) this._again()
     }
-    const by = coop.standing(F).some((p) => this._plateNear(p))
-    showPill('gfvault', c.showing ? t('gfCodeWatch') : t(by ? 'gfCodePress' : 'gfCodeTurn', { key: useKey(), n: c.i, max: c.seq.length }))
   }
 
   _plateNear(p) {
@@ -361,29 +479,28 @@ export class TheVault extends VaultPart {
     const c = this.code
     if (c.showing) return
     c.idle = 0
-    plate.lit = 0.4
-    if (this.plates.indexOf(plate) === c.seq[c.i]) {
-      play('chime')
+    const which = this.plates.indexOf(plate)
+    const right = which === c.seq[c.i]
+    this._pressLook(which, right)
+    F.online?.event('press', which, right ? 1 : 0)
+    if (right) {
       if (++c.i < c.seq.length) return
       F._got = c.round + 1
       if (F._got < ROUNDS.length) {
-        F._radio(t('gfRI7Round'))
+        this._cast('gfRI7Round')
         this._newCode(F._got)
         F._goal()
         return
       }
-      this.code = null
-      hidePill('gfvault')
+      this._codeOver()
       F._clearLeft()
       F._next()
       return
     }
     // Wrong: the same one again, and company.
-    play('warn')
-    play('zap')
-    this.players().find((o) => o.p2 === (p === F.s.couch?.p2))?.hurt(SHOCK)
-    F.s._shake?.(4)
-    F._radio(t('gfRI7Wrong'))
+    // (A friend's own game stings them.)
+    if (!F.online || F.online.isMe(p)) this.mine().find((o) => o.p2 === (!!F.s.couch?.p2 && p === F.s.couch.p2))?.hurt(SHOCK)
+    this._cast('gfRI7Wrong')
     if (c.wrong++ < WRONG_MAX) F._spawnQ.push({ p: [24, V - 4], item: null }, { p: [24, V + 4], item: null })
     this._again()
   }
@@ -414,27 +531,36 @@ export class TheVault extends VaultPart {
 
   _hoardStep(dt) {
     const F = this.F
+    if (this.mirror) return
     if (!this._hoardT && !coop.standing(F).some((p) => p.x > 42)) return
     if (!this._hoardT) {
-      play('firework')
-      F.s._shake?.(5)
-      F._radio(t('gfRI7Rich'))
+      this._richLook()
+      F.online?.event('rich')
     }
     this._hoardT += dt
     while (this._rain < RAIN && this._rain < this._hoardT * 8) {
       const i = this._rain++
       const a = i * 2.4
       const r = 1.5 + (i % 6)
-      F.s.zloot?.spawn(i % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, HOARD_AT[0] + Math.cos(a) * r, Y + 6 + (i % 3), HOARD_AT[1] + Math.sin(a) * r)
+      F.loot.spawn(i % 4 === 3 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, HOARD_AT[0] + Math.cos(a) * r, Y + 6 + (i % 3), HOARD_AT[1] + Math.sin(a) * r)
     }
     if (this._hoardT < HOARD_S) return
-    // It was a trap: the door slams, everybody's in.
-    coop.standing(F).forEach((p, i) => {
-      if (p.x < DOORS.three + 1.5) movePlayer(F, p, [38 + i, MID, 1])
-    })
-    this.setDoor('three', true)
-    F.s._shake?.(14)
+    this._trapped()
     F._next()
+  }
+
+  _richLook() {
+    play('firework')
+    this.F.s._shake?.(5)
+    this.F._radio(t('gfRI7Rich'))
+  }
+
+  // It was a trap: the door slams, everybody's in.
+  _trapped() {
+    this._hoardT ||= HOARD_S
+    this._bring((p) => p.x < DOORS.three + 1.5, (i, j) => [38 + i, MID + j * 1.5, 1])
+    this.setDoor('three', true)
+    this.F.s._shake?.(14)
   }
 
   // ---- Its steps ----
@@ -496,7 +622,7 @@ export class TheVault extends VaultPart {
     this._feedAmmo()
     if (st.do === 'vaultlock') this._lockStep(dt, st)
     else if (st.do === 'lockparts') {
-      if (coop.standing(F).some((p) => this._boxNear(p))) showPill('gfvault', t('gfPressBox', { key: useKey() }))
+      if (this._here((p) => this._boxNear(p))) showPill('gfvault', t('gfPressBox', { key: useKey() }))
       else hidePill('gfvault')
     } else if (st.do === 'vaultcode') this._codeStep(dt)
     else if (st.do === 'hoard') this._hoardStep(dt)

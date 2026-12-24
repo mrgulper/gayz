@@ -1197,7 +1197,6 @@ export default {
   gfNetRetry: "Trying again...",
   gfNetTakeOver: "Someone left - this part starts again.",
   gfNetSpots: "{n} / {max} in the gold rings",
-  gfNetEndText: "That's every mission you can play online so far. More are coming! Coins earned: {n}.",
   gfNetAgainBtn: "From Mission 1",
   gfFailDownTitle: "Everybody is down!",
   gfFailDownText: "Mission {n} failed. Pick each other up and try again!",
