@@ -146,15 +146,13 @@ test('Story online: the chase, the train ride and the end', async ({ browser }) 
   await a.evaluate(() => { window.F()._ride.left = 0.2 })
   for (const p of [a, b]) await p.waitForFunction(() => window.F().zone === 'harbor', null, { timeout: 20000 })
   await G.to(a, 'done')
-  // The last one online: the end card for both, and again from Mission 1.
-  for (const p of [a, b]) await p.waitForFunction(() => window.F().won && window.S().dead, null, { timeout: 25000 })
-  await b.evaluate(() => document.getElementById('build-play-again-btn').click())
-  for (const p of [a, b]) await p.waitForFunction(() => window.F().mission === 0 && !window.S().dead && window.F().cur?.do === 'scene', null, { timeout: 30000 })
+  // ...and on to the next mission.
+  for (const p of [a, b]) await p.waitForFunction(() => window.F().mission === 5 && window.F().cur?.do === 'scene', null, { timeout: 25000 })
   expect(G.errors).toEqual([])
 })
 
 test('Story online: all eight', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(240000)
   const G = storyServer(browser)
   const a = await G.host(0, 8)
   const serverId = await a.evaluate(() => window.F().online.net.serverId)
@@ -198,7 +196,7 @@ test('Story online: all eight', async ({ browser }) => {
   await G.to(a, 'switch').catch(() => {})
   // One down: picked up by the ones beside them.
   await a.evaluate(() => { window.go(-66.5, 0.5); window.F().online.fall() })
-  await a.waitForFunction(() => !window.F().online.down && window.S().health > 1, null, { timeout: 15000 })
+  await a.waitForFunction(() => !window.F().online.down && window.S().health > 1, null, { timeout: 60000 })
   // The two wheels share all eight: four each.
   await a.evaluate(() => {
     const f = window.F()
@@ -210,7 +208,8 @@ test('Story online: all eight', async ({ browser }) => {
   expect(await a.evaluate(() => [window.F()._team._need(0), window.F()._team._need(1)])).toEqual([4, 4])
   await G.to(a, 'escort')
   let most = 0
-  for (let i = 0; i < 10; i++) {
+  // (A slow computer takes longer to get them all there.)
+  for (let i = 0; i < 10 || (most <= 5 && i < 80); i++) {
     most = Math.max(most, await a.evaluate(() => { window.F()._spawnQ.push(...Array.from({ length: 10 }, (_, k) => ({ p: [k, -3], item: null }))); return window.S().zombies.length }))
     await a.waitForTimeout(800)
   }

@@ -251,8 +251,16 @@ export class TeamJob {
     }
     if (this.st.job === 'lift' && this.st.to) {
       this._fill()
-      const rider = this._who[1]
-      if (rider) movePlayer(this.F, rider, this.st.to)
+      const on = this.F.online
+      if (on) {
+        // (Everyone's own game moves its own player.)
+        const [x, z, dy] = this.st.spots[1]
+        const me = this.F.s.bodyPos()
+        if (!on.down && Math.hypot(me.x - x, me.z - z) < this.r && Math.abs(me.y - (STORY_Y + dy)) < SPOT_DY) movePlayer(this.F, null, this.st.to)
+      } else {
+        const rider = this._who[1]
+        if (rider) movePlayer(this.F, rider, this.st.to)
+      }
       this.F.s._shake?.(3)
       try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
     }
@@ -333,7 +341,8 @@ export function movePlayer(fog, q, [x, z, dy]) {
 // Player 1 carries it (a glowing box by their shoulder - a mesh, never a
 // light). Stay within LANTERN_R of each other and the mine's a bit lighter;
 // split up and it goes nearly black. The sneak's done only when you're
-// both at the cave. Numbers are guesses.
+// both at the cave. Numbers are guesses. Online whoever runs the story
+// carries it, and everyone has to stay close (a bit further with more).
 export const LANTERN_R = 5
 export const LANTERN_NEAR_DARK = 0.25
 export const LANTERN_FAR_DARK = 0.9
@@ -364,11 +373,12 @@ export class Lantern {
     const F = this.F
     const B = F.B
     const c = F.s.couch
-    const p1 = F.s.bodyPos()
+    const p1 = this._carrier()
     const p2 = c?.p2
     // (Someone knocked down: their buddy has to come back for them anyway.)
+    const on = F.online
     const d = p2 ? Math.hypot(p1.x - p2.x, p1.z - p2.z) : 0
-    const near = d < LANTERN_R
+    const near = on ? this._close(p1, LANTERN_R + 0.5 * Math.max(0, on.count - 2)) >= Math.min(on.jobPeople(), coop.standing(F).length) : d < LANTERN_R
     if (near !== this.near) {
       this.near = near
       if (!near && !F._said.lanternFar) {
@@ -376,9 +386,25 @@ export class Lantern {
         F._radio(t('gfRTeam_lanternFar'))
       }
     }
-    const yaw = F.s.bm._yaw || 0
+    const yaw = (on && !on.isMe(p1) ? p1.yaw : F.s.bm._yaw) || 0
     this.g.position.set((p1.x + Math.cos(yaw) * 0.45) * B, (p1.y + 1.1 + Math.sin(performance.now() / 300) * 0.03) * B, (p1.z - Math.sin(yaw) * 0.45) * B)
     this._render()
+  }
+
+  // Who has it: Player 1; online the one running the story, or the next
+  // one up while they're knocked down.
+  _carrier() {
+    const F = this.F
+    const on = F.online
+    if (!on) return F.s.bodyPos()
+    const up = coop.standing(F)
+    if (!on.mirror) return on.down && up.length ? up[0] : F.s.bodyPos()
+    return up.find((q) => q.pid === on.net?.hostId) || up[0] || F.s.bodyPos()
+  }
+
+  // How many of you are within r of (x, z).
+  _close({ x, z }, r) {
+    return coop.standing(this.F).filter((q) => Math.hypot(q.x - x, q.z - z) < r).length
   }
 
   // How dark the mine is with the lantern.
@@ -389,6 +415,7 @@ export class Lantern {
   // Both players at (x, z) within r (the cave's mouth).
   bothAt([x, z], r) {
     const F = this.F
+    if (F.online) return this._close({ x, z }, r + 1.5) >= F.online.jobPeople()
     const c = F.s.couch
     const p1 = F.s.bodyPos()
     return Math.hypot(p1.x - x, p1.z - z) < r && !!c?.p2 && Math.hypot(c.p2.x - x, c.p2.z - z) < r

@@ -16,7 +16,7 @@
 // The numbers are first guesses, to tune after playing.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { bossHealth, two } from './GoldFogCoop.js'
+import { bossHealth, nearest, standing, team, two } from './GoldFogCoop.js'
 import { TeamJob } from './GoldFogTeam.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth } from './BuildSurvival.js'
@@ -47,6 +47,10 @@ const BURST_PER = 3
 // Where his zombies come from: round the cave's edge.
 const CALL_AT = [[-100, -12], [-100, 12], [-91, -9], [-91, 9], [-108, -10], [-108, 10]]
 // The shield's team job (two of you): two spots either side of the cave.
+// Online (GoldFogNet.js): the host's fight says what he does (`net`, and
+// events for each throw, rock and the burst); everyone else's shows it, and
+// each game hurts only its own player.
+const MORE_SHOTS = 0.35 // more throws and rocks for each friend
 const SHIELD_JOB = { job: 'shield', spots: [[-98.5, -5.5], [-98.5, 6.5]], r: 1.4, secs: 3, radio: 'gfRTeam_shield' }
 
 export class CollectorFight {
@@ -62,7 +66,65 @@ export class CollectorFight {
     this._rocks = []
     this._burst = null
     this._team = null
-    this.zb = this._make()
+    // Where he fell, once he has (online).
+    this.wonAt = null
+    this.zb = fog.online?.mirror ? null : this._make()
+  }
+
+  get _busy() {
+    return this.fog.online ? 1 + MORE_SHOTS * (team(this.fog) - 1) : 1
+  }
+
+  // Online: someone up, to throw at.
+  _someone(p) {
+    if (!this.fog.online) return p
+    const up = standing(this.fog)
+    return up[Math.floor(Math.random() * up.length)] || p
+  }
+
+  net() {
+    return [this.part, this.shield ? 1 : 0]
+  }
+
+  // The host's boss on my screen.
+  adopt(zb) {
+    zb.size = SIZE
+    zb.gfBoss = true
+    this._dress(zb)
+    this.zb = zb
+    this._look()
+    this.fog._renderBar()
+  }
+
+  // How the part he's in looks.
+  _look() {
+    if (!this.zb) return
+    this._dome.visible = this.shield
+    this.look.eyes.color.set(this.part === 3 ? 0xff3030 : this._eyes)
+  }
+
+  follow([part, shield], job) {
+    const fog = this.fog
+    if (part !== this.part || !!shield !== this.shield) {
+      if (part !== this.part) {
+        fog._radio(t(part === 3 ? 'gfR10Angry' : 'gfR10Call'))
+        this.s._shake?.(part === 3 ? 12 : 8)
+      } else fog._radio(t(shield ? 'gfR10Again' : 'gfR10Shield'))
+      this.part = part
+      this.shield = !!shield
+      this._look()
+      fog._renderBar()
+    }
+    if (job && !this._team) this._team = new TeamJob(fog, SHIELD_JOB)
+    else if (!job && this._team) this._dropTeam()
+  }
+
+  on(kind, v) {
+    if (kind === 'bag') this._throwAt(...v)
+    else if (kind === 'rock') this._rockAt(...v)
+    else if (kind === 'burst') this._bursts(...v)
+    else return false
+    return true
   }
 
   get s() {
@@ -75,7 +137,6 @@ export class CollectorFight {
 
   _make() {
     const s = this.s
-    const B = this.B
     const [x, z] = DEN_BOSS
     const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * BOSS_HP, true, null, { shine: 'gold', size: SIZE })
     if (!zb) return null
@@ -85,6 +146,13 @@ export class CollectorFight {
     zb.gfBoss = true
     // Couch Co-op: more health with two of you (GoldFogCoop.js).
     bossHealth(this.fog, zb)
+    this._dress(zb)
+    this.fog._list.push(zb)
+    return zb
+  }
+
+  _dress(zb) {
+    const B = this.B
     // His own look over the zombie's: hide the zombie's body and glow, and
     // take its name tag off (the zombie loop shows tags again each frame).
     if (zb.body) zb.body.visible = false
@@ -96,13 +164,12 @@ export class CollectorFight {
     look.g.scale.setScalar((MOB_HEIGHT * SIZE) / 6.6)
     zb.group.add(look.g)
     this.look = look
+    this._eyes = look.eyes.color.getHex()
     // The gold shield (part 2).
     this._dome = new THREE.Mesh(new THREE.SphereGeometry(2.6 * B, 20, 14), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, opacity: 0.25, depthWrite: false }))
     this._dome.position.y = 3 * B
     this._dome.visible = false
     zb.group.add(this._dome)
-    this.fog._list.push(zb)
-    return zb
   }
 
   get hp() {
@@ -116,7 +183,7 @@ export class CollectorFight {
     if (zb !== this.zb || this.fog.over) return false
     if (this.part === 3) return false
     const s = this.s
-    const p = s.bodyPos()
+    const p = (this.fog.online && nearest(this.fog, zb.x, zb.z)?.p) || s.bodyPos()
     zb.vx = 0
     zb.vz = 0
     zb.group.rotation.y = Math.atan2(p.x - zb.x, p.z - zb.z)
@@ -133,22 +200,26 @@ export class CollectorFight {
     if (!zb || this.fog._gone(zb)) return
     // Arms back down after a throw.
     for (const arm of this.look.arms) arm.rotation.x += (0 - arm.rotation.x) * Math.min(1, dt * 4)
+    if (this.fog.online?.mirror) {
+      this._team?.update(dt)
+      return
+    }
     const f = this.hp
     if (this.part === 1 && f <= 2 / 3) this._toPart2()
     else if (this.part === 2 && !this.shield && f <= 1 / 3) this._toPart3()
     if (this.part < 3) {
-      this._throwT -= dt
+      this._throwT -= dt * this._busy
       if (this._throwT <= 0) {
         this._throwT = THROW_EVERY[this.part - 1]
-        this._throw(zb, p)
+        this._throw(this._someone(p))
       }
     }
     if (this.part === 2) this._callStep(dt)
     if (this.part === 3) {
-      this._rockT -= dt
+      this._rockT -= dt * this._busy
       if (this._rockT <= 0) {
         this._rockT = ROCK_EVERY
-        this._dropRock(p)
+        this._dropRock(this._someone(p))
       }
     }
   }
@@ -232,8 +303,15 @@ export class CollectorFight {
   }
 
   // Parts 1 and 2: a coin bag flies at where you are now.
-  _throw(zb, p) {
+  _throw(p) {
     if (this.s.dead) return
+    this.fog.online?.event('bag', p.x, p.y, p.z)
+    this._throwAt(p.x, p.y, p.z)
+  }
+
+  _throwAt(px, py, pz) {
+    const zb = this.zb
+    if (!zb) return
     const B = this.B
     const m = new THREE.Group()
     for (let i = 0; i < 3; i++) {
@@ -242,7 +320,7 @@ export class CollectorFight {
       m.add(c)
     }
     this.fog._group.add(m)
-    const to = { x: p.x, y: p.y, z: p.z }
+    const to = { x: px, y: py, z: pz }
     this._flying.push({ m, ring: this._ring(to.x, to.y, to.z, 0xffd84a), from: { x: zb.x, y: zb.y + 4.5, z: zb.z }, to, t: 0 })
     this.look.arms[1].rotation.x = -2
   }
@@ -260,7 +338,7 @@ export class CollectorFight {
       this._drop(f.m)
       this._drop(f.ring)
       if (!s.dead && Math.hypot(p.x - f.to.x, p.z - f.to.z) < THROW_R && Math.abs(p.y - f.to.y) < 2) s._hurtPlayer(THROW_DMG, this.zb, 'boss')
-      if (Math.random() < SPILL) s.zloot?.spawn({ kind: 'coins', n: 2 }, f.to.x, f.to.y + 0.5, f.to.z)
+      if (Math.random() < SPILL) this.fog.loot.spawn({ kind: 'coins', n: 2 }, f.to.x, f.to.y + 0.5, f.to.z)
       try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
     }
   }
@@ -268,7 +346,6 @@ export class CollectorFight {
   // Part 3: a rock falls from the roof, near you or right on you.
   _dropRock(p) {
     if (this.s.dead) return
-    const B = this.B
     let x = p.x
     let z = p.z
     if (Math.random() < 0.5) {
@@ -285,6 +362,12 @@ export class CollectorFight {
       x = DEN[0] + (dx / d) * (DEN_R - 1)
       z = DEN[1] + (dz / d) * (DEN_R - 1)
     }
+    this.fog.online?.event('rock', x, z)
+    this._rockAt(x, z)
+  }
+
+  _rockAt(x, z) {
+    const B = this.B
     const y = STORY_Y + 1
     const m = new THREE.Mesh(new THREE.BoxGeometry(1.1 * B, 1.1 * B, 1.1 * B), new THREE.MeshLambertMaterial({ color: 0x5a5560 }))
     m.visible = false
@@ -315,12 +398,20 @@ export class CollectorFight {
 
   // He's down (GoldFog.onKill): everything stops, the treasure bursts out.
   down(z) {
-    const fog = this.fog
-    this._clearShots()
+    const y = (z.y || STORY_Y + 1) + 1
     this._setShield(false)
+    this.fog._clearLeft()
+    this.fog.online?.event('burst', z.x, y, z.z)
+    this._bursts(z.x, y, z.z)
+  }
+
+  _bursts(x, y, z) {
+    this._clearShots()
+    this._dropTeam()
     this.zb = null
-    fog._clearLeft()
-    this._burst = { x: z.x, y: (z.y || STORY_Y + 1) + 1, z: z.z, coins: BURST_COINS, gems: BURST_GEMS }
+    this.wonAt = [x, y, z]
+    this.fog._renderBar()
+    this._burst = { x, y, z, coins: BURST_COINS, gems: BURST_GEMS }
     this.s._shake?.(10)
     try { audioEngine.playSpecial?.('firework') } catch { /* no audio */ }
   }
@@ -344,7 +435,7 @@ export class CollectorFight {
     if (b.coins > 0 || b.gems > 0) return
     this._burst = null
     try { audioEngine.playSpecial?.('diamondZombie') } catch { /* no audio */ }
-    this.fog._fightWon([b.x, b.y, b.z])
+    if (!this.fog.online?.mirror) this.fog._fightWon([b.x, b.y, b.z])
   }
 
   _drop(m) {

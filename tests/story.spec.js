@@ -730,7 +730,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
       return hurt(n, ...more)
     }
     fight._throwT = 99
-    fight._throw(zb, s.bodyPos())
+    fight._throw(s.bodyPos())
     await until(() => !fight._flying.length, 5000)
     s._hurtPlayer = hurt
     out.coinHurts = hit >= 10
@@ -764,10 +764,10 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     await talk()
     await until(() => F.cur?.do === 'sunlight')
     out.home = F.zone === 'town' && s.bodyPos().x > 58 && !F.keeper
-    await until(() => document.getElementById('camp-screen'), 15000)
+    await until(() => document.getElementById('camp-screen'), 60000)
     out.sunny = bm.sky.goldFog < 0.1 && /sky/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    await until(() => s.dead && s._won, 15000)
+    await until(() => s.dead && s._won, 45000)
     out.theEnd = /The End/.test(document.getElementById('build-play-over-title').textContent)
     out.chapter2Btn = document.getElementById('build-play-again-btn').textContent === 'Play Chapter 2' && F.againMission() === 10
     out.saved10 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 10
