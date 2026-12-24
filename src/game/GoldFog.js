@@ -2530,9 +2530,10 @@ export class GoldFog {
     else this.s._win()
   }
 
-  // How fast someone at p walks (the last boss's gold floor), 1 = as usual.
+  // How fast someone at p walks (the last boss's gold floor; a bumper car,
+  // ClosedPark.js), 1 = as usual.
   slowAt(p) {
-    return this._fight?.slowAt?.(p) ?? 1
+    return (this._fight?.slowAt?.(p) ?? 1) * (this.line?.speedAt?.(p) ?? 1)
   }
 
   hudText() {

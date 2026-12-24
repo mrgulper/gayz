@@ -8,6 +8,7 @@ import { parkCar } from './StoryCars.js'
 import { BRIGHTWELL_EXTRAS } from './Brightwell.js'
 import { MALL_EXTRAS } from './MallPlace.js'
 import { SKY_EXTRAS } from './SkylinePlace.js'
+import { PARK_EXTRAS } from './ParkPlace.js'
 import { POW_EXTRAS } from './PowerPlace.js'
 import { SUB_EXTRAS } from './SubwayPlace.js'
 
@@ -174,4 +175,5 @@ export const CITY_EXTRAS = {
   33: SKY_EXTRAS,
   34: SUB_EXTRAS,
   35: POW_EXTRAS,
+  36: PARK_EXTRAS,
 }

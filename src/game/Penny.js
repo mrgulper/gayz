@@ -400,6 +400,11 @@ export class Penny {
     armL.rotation.set(-swing * 0.8, 0, -0.18)
     armR.rotation.set(swing * 0.8, 0, 0.18)
     head.rotation.set(Math.sin(this._t * 1.3) * 0.04 - hop * 0.3, Math.sin(this._t * 0.7) * 0.15, 0)
+    // Through a gap (Squeeze, Mission 7 on): flat as a pancake.
+    const gap = this.job?.gap
+    const thin = gap ? Math.max(0, 1 - Math.hypot(this.x - gap[0], this.z - gap[1]) / 1.6) : 0
+    body.scale.x = 1 + thin * 0.35
+    if (thin) body.scale.y = 1 - thin * 0.5
     if (this.state === 'hide') {
       // Hands over her eyes, all of her shaking.
       armL.rotation.set(-2.55, 0, 0.5)
