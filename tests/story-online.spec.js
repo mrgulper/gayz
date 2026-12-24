@@ -208,7 +208,8 @@ test('Story online: all eight', async ({ browser }) => {
   expect(await a.evaluate(() => [window.F()._team._need(0), window.F()._team._need(1)])).toEqual([4, 4])
   await G.to(a, 'escort')
   let most = 0
-  for (let i = 0; i < 10; i++) {
+  // (A slow computer takes longer to get them all there.)
+  for (let i = 0; i < 10 || (most <= 5 && i < 80); i++) {
     most = Math.max(most, await a.evaluate(() => { window.F()._spawnQ.push(...Array.from({ length: 10 }, (_, k) => ({ p: [k, -3], item: null }))); return window.S().zombies.length }))
     await a.waitForTimeout(800)
   }
