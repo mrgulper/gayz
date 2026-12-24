@@ -35,8 +35,9 @@ export const ISLE_BEACH = 21
 export const SEA_Z = 700
 const HALF = 4 // the deck's half width; the sides stand one further out
 const BOW = 13
-export const FERRY_HP = 380
-const PATCH_HP = 150 // Tess mends a bit while the engine's off
+export const FERRY_HP = 280
+const HIT_GAP_MS = 1200 // no more than one hit on it this often
+const PATCH_HP = 110 // Tess mends a bit while the engine's off
 const CLIMB_S = 1.7
 const SEA_SPEED = 7
 const SEA_LOOP = 120
@@ -385,7 +386,9 @@ export class IslandShore extends IslandPart {
 
   hurtFerry(n) {
     const F = this.F
-    if (F.over || !this.bar) return
+    // (A crowd can't sink it in a blink.)
+    if (F.over || !this.bar || performance.now() < (this._hitAt || 0)) return
+    this._hitAt = performance.now() + HIT_GAP_MS
     this.hp -= coop.guardHurt(F, n)
     this._tell('hit', 'gfRI1Hit')
     F._renderBar()
