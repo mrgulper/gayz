@@ -115,6 +115,8 @@ test('Story online: Frostpine, the ice and the Snow Plow', async ({ browser }) =
   await g.waitForTimeout(700)
   expect(await use(g)).toBe(true)
   for (const p of [h, g]) await p.waitForFunction(() => window.F().line.ride && window.S().bodyPos().y > 244, null, { timeout: slow(10000) })
+  // (The friend's game is a bit slower: off with the others all the same.)
+  await g.evaluate(() => { window.F().line.ride.t -= 3 })
   for (const p of [h, g]) await p.waitForFunction(() => window.F().cur.do === 'scene' && !window.F().line.ride && window.S().bodyPos().x > 0 && window.F().line.ice.every((o) => !o.wall), null, { timeout: slow(40000) })
   expect(await g.evaluate(() => window.S().bm.getBlockAt(0, 241, 317) || null)).toBe(null)
   expect(G.errors).toEqual([])

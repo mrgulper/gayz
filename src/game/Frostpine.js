@@ -541,6 +541,8 @@ export class Frostpine {
     if (st.do === 'team' && this.big) this._bigStep()
     if (st.do !== 'plow') return
     hidePill('gfplow')
+    // (My game's a bit behind the host's: down with the others.)
+    if (this.ride) this._getOff()
     this.ride = null
     this.ring.visible = false
     this.nose = NOSE_1
@@ -775,6 +777,13 @@ export class Frostpine {
     play('bell')
   }
 
+  // Down you get, by the train.
+  _getOff() {
+    const F = this.F
+    movePlayer(F, F.s.bodyPos(), [BY_TRAIN[0] + (F.online ? (F.online.place % 4) * 0.8 : 0), BY_TRAIN[1] + 1 + (F.online ? Math.floor(F.online.place / 4) * 0.8 : 0), 1])
+    coop.bringP2(F)
+  }
+
   _plowStep(dt) {
     const F = this.F
     const s = F.s
@@ -818,11 +827,10 @@ export class Frostpine {
       if (!F.online?.mirror) s.damageZombie(o.zb, o.zb.health + 1, { x: 0.6, z: side })
     }
     if (k < 1) return
-    // Through! Down you get, by the train.
+    // Through!
     this.ride = null
     this._dropIce(this.ice.filter((o) => o.wall))
-    movePlayer(F, s.bodyPos(), [BY_TRAIN[0] + (F.online ? (F.online.place % 4) * 0.8 : 0), BY_TRAIN[1] + 1 + (F.online ? Math.floor(F.online.place / 4) * 0.8 : 0), 1])
-    coop.bringP2(F)
+    this._getOff()
     play('bell')
     F._next()
   }
