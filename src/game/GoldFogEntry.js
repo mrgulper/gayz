@@ -5,6 +5,7 @@
 // missions not built yet say Coming Soon. Kept apart from GoldFog.js so the
 // homepage never loads the 3D parts just to show a button.
 import { t } from './i18n.js'
+import { createStoryGame } from './ServerBrowser.js'
 
 // All the story's missions, in order (their names: gfMission_<id>): ten a
 // chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1, then Chapter 3
@@ -18,6 +19,8 @@ const CHAPTERS = MISSION_IDS.length / CHAPTER_LEN
 // batch 5: all 10; Chapter 2 batch 1: 12, batch 2: 14, batch 3: 16, batch 4: 18,
 // batch 5: all 20; Chapter 3 batch 1: 22, batch 2: 24, batch 3: 26, batch 4: 28).
 export const PLAYABLE = 30
+// How many can be played online with friends (GoldFogNet.js; batch 1: 5).
+export const ONLINE_MISSIONS = 5
 // How many missions are done (0-30), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
@@ -30,6 +33,20 @@ export function storyCoop() {
 
 function setStoryCoop(on) {
   try { localStorage.setItem(COOP_KEY, on ? '1' : '0') } catch { /* storage blocked */ }
+}
+
+// Online with friends: on or off, for how many, and who can join ('link' =
+// only with the invite link, '' = anyone, from Global's list too).
+const ONLINE_KEY = 'gayz-goldfog-online'
+
+export function storyOnline() {
+  let v = null
+  try { v = JSON.parse(localStorage.getItem(ONLINE_KEY) || 'null') } catch { /* storage blocked */ }
+  return { on: v?.on === true, size: v?.size === 8 ? 8 : 4, access: v?.access === '' ? '' : 'link' }
+}
+
+function setStoryOnline(change) {
+  try { localStorage.setItem(ONLINE_KEY, JSON.stringify({ ...storyOnline(), ...change })) } catch { /* storage blocked */ }
 }
 
 export function storyDone() {
@@ -54,6 +71,13 @@ export function startStory(game, i) {
   clearTimeout(game._trainingInviteTimer)
   game._trainingInviteTimer = null
   game._closeAllMenuPanels?.()
+  const online = storyOnline()
+  if (online.on) {
+    game._couchNext = false
+    game._trainingNext = false
+    createStoryGame(game, { mission: i, size: online.size, access: online.access })
+    return
+  }
   // Two players: Couch Co-op's Buddy kind (Player 1's story progress counts).
   game._couchNext = storyCoop() ? 'buddy' : false
   game._trainingNext = false
@@ -73,6 +97,8 @@ export function openStoryPanel(game) {
         <h3 id="story-title"></h3>
         <p id="story-text"></p>
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
+        <div id="story-online"><button type="button" id="story-online-btn" class="settings-reset-btn"></button><span id="story-online-hint"></span></div>
+        <div id="story-online-picks"><button type="button" class="settings-reset-btn" data-size="4"></button><button type="button" class="settings-reset-btn" data-size="8"></button><button type="button" class="settings-reset-btn" data-access="link"></button><button type="button" class="settings-reset-btn" data-access=""></button></div>
         <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
@@ -81,6 +107,22 @@ export function openStoryPanel(game) {
     modal.querySelector('#story-close-btn').addEventListener('click', closeStoryPanel)
     modal.querySelector('#story-coop-btn').addEventListener('click', () => {
       setStoryCoop(!storyCoop())
+      if (storyCoop()) setStoryOnline({ on: false })
+      renderCoop(modal)
+      renderChapter(modal, modal._chapter)
+    })
+    modal.querySelector('#story-online-btn').addEventListener('click', () => {
+      const on = !storyOnline().on
+      setStoryOnline({ on })
+      if (on) setStoryCoop(false)
+      renderCoop(modal)
+      // (Turned on: the chapter that's online.)
+      renderChapter(modal, on ? Math.min(modal._chapter, Math.floor((ONLINE_MISSIONS - 1) / CHAPTER_LEN)) : modal._chapter)
+    })
+    modal.querySelector('#story-online-picks').addEventListener('click', (e) => {
+      const btn = e.target.closest?.('button')
+      if (!btn) return
+      setStoryOnline(btn.dataset.size ? { size: Number(btn.dataset.size) } : { access: btn.dataset.access })
       renderCoop(modal)
     })
     modal.querySelector('#story-chapters').addEventListener('click', (e) => {
@@ -104,6 +146,8 @@ export function openStoryPanel(game) {
 }
 
 function renderChapter(modal, chapter) {
+  modal._chapter = chapter
+  const online = storyOnline().on
   modal.querySelector('#story-text').textContent = t(['gfStoryText', 'gfStoryText2', 'gfStoryText3'][chapter])
   for (const btn of modal.querySelectorAll('.story-chapter-btn')) {
     const on = Number(btn.dataset.chapter) === chapter
@@ -125,10 +169,10 @@ function renderChapter(modal, chapter) {
     btn.type = 'button'
     btn.className = 'settings-reset-btn story-mission-btn'
     btn.dataset.mission = String(i)
-    const built = i < PLAYABLE
+    const built = i < (online ? ONLINE_MISSIONS : PLAYABLE)
     const open = built && i <= done
     btn.disabled = !open
-    btn.textContent = !built ? t('gfSoon') : i < done ? t('gfReplay') : open ? t('gfPlay') : t('gfLocked')
+    btn.textContent = !built ? t(online ? 'gfNetNotYet' : 'gfSoon') : i < done ? t('gfReplay') : open ? t('gfPlay') : t('gfLocked')
     li.classList.toggle('done', i < done)
     li.classList.toggle('next', open && i === done)
     li.append(name, btn)
@@ -143,6 +187,19 @@ function renderCoop(modal) {
   btn.setAttribute('aria-pressed', on ? 'true' : 'false')
   btn.classList.toggle('on', on)
   modal.querySelector('#story-coop-hint').textContent = t('gfCoopHint')
+  const o = storyOnline()
+  const net = modal.querySelector('#story-online-btn')
+  net.textContent = t(o.on ? 'gfNetOn' : 'gfNetOff')
+  net.setAttribute('aria-pressed', o.on ? 'true' : 'false')
+  net.classList.toggle('on', o.on)
+  modal.querySelector('#story-online-hint').textContent = t('gfNetHint')
+  for (const b of modal.querySelectorAll('#story-online-picks button')) {
+    const mine = b.dataset.size ? Number(b.dataset.size) === o.size : b.dataset.access === o.access
+    b.textContent = b.dataset.size ? t('gfNetSize', { n: b.dataset.size }) : t(b.dataset.access ? 'gfNetLink' : 'gfNetAnyone')
+    b.disabled = !o.on
+    b.classList.toggle('on', mine)
+    b.setAttribute('aria-pressed', mine ? 'true' : 'false')
+  }
 }
 
 export function closeStoryPanel() {

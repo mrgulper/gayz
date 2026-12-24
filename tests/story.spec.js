@@ -371,8 +371,9 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await talk()
     await until(() => F._list.filter((z) => z.gfItem === 'part').length === 4, 90000)
     for (const z of F._list) if (z.gfItem === 'part') z.health = 0
-    await until(() => F._battery.length === 4)
-    out.partsDropped = F._battery.length === 4 && F._battery.every((b) => b.m.name === 'gf-part')
+    // (One may land on you: that's picked up at once.)
+    await until(() => F._battery.length + F._got === 4)
+    out.partsDropped = F._battery.length + F._got === 4 && F._battery.every((b) => b.m.name === 'gf-part')
     await pickAll()
     await until(() => F.cur?.do === 'goto')
     out.partsGot = F._got === 4

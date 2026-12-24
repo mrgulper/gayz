@@ -196,7 +196,7 @@ export function gunName(surv, id, fallbackKey) {
 // false when the gun is empty or reloading (no shot happens).
 export function tryFire(surv) {
   if (!surv.active || surv.dead) return true
-  if (surv._picking || surv.couch?.p1Down) return false
+  if (surv._picking || surv.couch?.p1Down || surv.goldFog?.online?.down) return false
   // Flying the Scout Drone: no shooting (ScoutDrone.js).
   if (surv.drone?.active) return false
   // Horde Boss: the Boss's click drops a zombie instead (PartyHorde.js).

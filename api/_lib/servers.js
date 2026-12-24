@@ -86,7 +86,7 @@ export const JOIN_GRACE_MS = 90000
 // td: Tower Defense (src/game/TowerDefense.js).
 // hide / ctf / koth / soccer / potato / bowling / paint / build / lava / laser / kart / parkour / duel / dm / golf / freeze / bomb / werewolf / dodge / chairs / simon / prop / tug / quiz / horde / fashion / road / draw / sumo / rodeo / planes / bridge / domino / campfire / stack / memory / spot / hamster / sand / salon / pottery / limbo / curling / climb / mow / volley / rope / cook / relay / derby / hotdog / pie / scramble / jumprope / rps / sack / logroll / egg / boat / redlight / hula / balloon / stilts / leapfrog / hotair / conga / dunk: the party modes (src/game/PartyModes.js).
 // escape / escapeSolo: Escape Rooms as a team, and Escape Race (src/game/EscapeRooms.js).
-export const MODES = ['main', 'infection', 'zboss', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk', 'td']
+export const MODES = ['main', 'story', 'infection', 'zboss', 'zone', 'escape', 'escapeSolo', 'hide', 'ctf', 'koth', 'soccer', 'potato', 'bowling', 'paint', 'build', 'lava', 'laser', 'kart', 'parkour', 'duel', 'dm', 'tdm', 'golf', 'freeze', 'bomb', 'werewolf', 'dodge', 'chairs', 'simon', 'prop', 'tug', 'quiz', 'horde', 'fashion', 'road', 'draw', 'sumo', 'rodeo', 'planes', 'bridge', 'domino', 'campfire', 'stack', 'memory', 'spot', 'hamster', 'sand', 'salon', 'pottery', 'limbo', 'curling', 'climb', 'mow', 'volley', 'rope', 'cook', 'relay', 'derby', 'hotdog', 'pie', 'scramble', 'jumprope', 'rps', 'sack', 'logroll', 'egg', 'boat', 'redlight', 'hula', 'balloon', 'stilts', 'leapfrog', 'hotair', 'conga', 'dunk', 'td']
 const PARTY_KINDS = { hide: 'hideSeek', ctf: 'captureFlag', koth: 'kingHill', soccer: 'zombieSoccer', potato: 'hotPotato', bowling: 'zombieBowling', paint: 'paintWars', build: 'buildBattle', lava: 'floorLava', laser: 'laserTag', kart: 'kartRace', parkour: 'obstacleCourse', duel: 'duelArena', dm: 'deathmatch', tdm: 'teamDeathmatch', golf: 'miniGolf', freeze: 'freezeTag', bomb: 'bombDefuse', werewolf: 'werewolfNight', dodge: 'dodgeball', chairs: 'musicalChairs', simon: 'simonSays', prop: 'propHunt', tug: 'tugOfWar', quiz: 'quizShow', horde: 'hordeBoss', fashion: 'fashionShow', road: 'roadTrip', draw: 'drawGuess', sumo: 'sumoPush', rodeo: 'rodeo', planes: 'paperPlanes', bridge: 'bridgeBuilder', domino: 'dominoChain', campfire: 'campfireStories', stack: 'towerStack', memory: 'memoryMatch', spot: 'spotChange', hamster: 'hamsterBall', sand: 'sandcastleContest', salon: 'hairSalon', pottery: 'potteryWheel', limbo: 'limbo', curling: 'zombieCurling', climb: 'climbingWall', mow: 'lawnMowing', volley: 'zombieVolleyball', rope: 'tightropeWalk', cook: 'cookingContest', relay: 'relayRace', derby: 'fishingDerby', hotdog: 'hotDogContest', pie: 'pieFight', scramble: 'wordScramble', jumprope: 'jumpRope', rps: 'rpsShowdown', sack: 'sackRace', logroll: 'logRolling', egg: 'eggSpoonRace', boat: 'paperBoatRace', redlight: 'redLightGreenLight', hula: 'hulaHoop', balloon: 'waterBalloonToss', stilts: 'stiltRace', leapfrog: 'leapfrogRelay', hotair: 'hotAirRace', conga: 'congaLine', dunk: 'dunkTank' }
 const ESCAPE_MODES = ['escape', 'escapeSolo']
 // Mode voting (src/game/PartyVote.js): a party server whose host's round
@@ -174,8 +174,15 @@ function isWaiting(server) {
   return !!server?.custom && server.rules?.wait === true && !server.go
 }
 
+// The story with friends (src/game/GoldFogNet.js): a game for 4 or for 8.
+const STORY_SIZES = [4, 8]
+const storySize = (v) => (STORY_SIZES.includes(Number(v)) ? Number(v) : 4)
+// Which missions can be started online (0-29); the host's game says the rest.
+const storyMission = (v) => Math.floor(num(v, 0, 29))
+
 // A custom lobby's own player limit (2 up to MAX_PLAYERS).
 function maxOf(server) {
+  if (server?.mode === 'story') return storySize(server.size)
   const m = Math.floor(Number(server?.rules?.max))
   return server?.custom && m >= 2 && m <= MAX_PLAYERS ? m : MAX_PLAYERS
 }
@@ -255,7 +262,7 @@ const cleanAccess = (v) => (ACCESS.includes(v) ? v : null)
 // address is the invite link) - left out of the Global list.
 // custom: a custom lobby (Global > Custom) - `rules` from its host and an
 // optional `password`.
-export async function createServer(db, { name, mode, nickname, skin, world, id: wanted, hidden, access, pid: playerPid, custom, rules, password, _ip } = {}, now = Date.now()) {
+export async function createServer(db, { name, mode, nickname, skin, world, id: wanted, hidden, access, pid: playerPid, custom, rules, password, size, mission, _ip } = {}, now = Date.now()) {
   if (await isBanned(db, playerPid, now, _ip)) throw new ServerError(403, 'banned')
   if (await onlineClosed(db)) throw new ServerError(503, 'switched-off')
   const m = MODES.includes(mode) ? mode : 'main'
@@ -280,7 +287,8 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
       ...(cleanWorld(world) ? { world: cleanWorld(world) } : {}),
       ...(hidden === true ? { hidden: true } : {}),
       ...(cleanAccess(access) ? { access: cleanAccess(access) } : {}),
-      ...(custom === true ? { custom: true, maker: pid, ...(validId(playerPid) ? { makerPid: playerPid } : {}), rules: cleanLobbyRules(rules) || defaultLobbyRules(), ...(cleanPassword(password) ? { passHash: passHash(cleanPassword(password)) } : {}) } : {}),
+      ...(m === 'story' ? { size: storySize(size), story: { m: storyMission(mission) } } : {}),
+      ...(custom === true && m !== 'story' ? { custom: true, maker: pid, ...(validId(playerPid) ? { makerPid: playerPid } : {}), rules: cleanLobbyRules(rules) || defaultLobbyRules(), ...(cleanPassword(password) ? { passHash: passHash(cleanPassword(password)) } : {}) } : {}),
     },
     // Whole, so an old server's players and skins under this id go too.
     [`serverSecrets/${id}`]: { [pid]: token },
@@ -298,7 +306,9 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
 }
 
 // What a player in a custom lobby needs to know: its rules.
+// ...and in a story game: its size, who can join and the mission it's on.
 function lobbyInfo(server) {
+  if (server?.mode === 'story') return { size: storySize(server.size), access: server.access || null, story: { m: storyMission(server.story?.m) } }
   return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), ...(server.go ? { go: true } : {}), ...(server.lr ? { lr: server.lr } : {}) } : {}
 }
 
@@ -794,6 +804,12 @@ export function cleanPartyExt(v) {
   return JSON.stringify(out).length > 30000 ? null : out
 }
 
+// The story with friends: what a player says about themselves.
+function cleanStoryMe(v) {
+  if (!v || typeof v !== 'object') return null
+  return { d: v.d ? 1 : 0, n: Math.round(num(v.n, 0, 1e6)), s: Math.round(num(v.s, -1, 200)), a: Math.round(num(v.a, 0, 1e6)) }
+}
+
 const EXT_TEXT = /^[A-Za-z0-9_.,:;|-]{0,1200}$/
 const EXT_ID = /^[A-Za-z0-9_.:-]{1,40}$/
 const EXT_KEY = /^(?:b\d{1,4}|[A-Za-z0-9]{1,40})$/
@@ -1174,6 +1190,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/bb`]: cleanBb(s.bb),
     // A Song Maker song played for everyone at camp (src/game/CampJukebox.js).
     [`${base}/players/${playerId}/sm`]: cleanSm(s.sm),
+    // The story with friends: knocked down, talking read, ready to go again.
+    ...(server.mode === 'story' ? { [`${base}/players/${playerId}/gf`]: cleanStoryMe(s.gf) } : {}),
     [`${base}/players/${playerId}/t`]: now,
   }
   // Drop players who went quiet; take over as host if the host did.
@@ -1211,7 +1229,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     updates[`${base}/host`] = host
   }
   // The host's Who Can Join setting, changed mid-game.
-  if (isHost && 'access' in body && cleanAccess(body.access) !== (server.access || null)) updates[`${base}/access`] = cleanAccess(body.access)
+  // (A story game keeps what its starter picked, whoever runs it now.)
+  if (isHost && server.mode !== 'story' && 'access' in body && cleanAccess(body.access) !== (server.access || null)) updates[`${base}/access`] = cleanAccess(body.access)
   const out = { host, isHost, wave: server.wave || 0, players: {}, zombies: {}, hurt: [], credits: [], caught: [], hits: [], edits: [], editSeq: server.editSeq || 0, ...(kickList ? { kicked: kickList } : {}) }
 
   // Owner powers (ownerPowers.js): only a player the server itself marked
@@ -1357,6 +1376,9 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     if (body.acid !== undefined) updates[`${base}/acid`] = cleanAcid(body.acid)
     if (body.ufo !== undefined) updates[`${base}/ufo`] = cleanUfo(body.ufo)
     if (body.blimp !== undefined) updates[`${base}/blimp`] = cleanBlimp(body.blimp)
+    // The story, as the host's game has it (src/game/GoldFogNet.js).
+    const story = server.mode === 'story' ? cleanPartyExt(body.story) : null
+    if (story) updates[`${base}/story`] = story
     const esc = ESCAPE_MODES.includes(server.mode) ? cleanEsc(body.esc) : null
     if (esc) updates[`${base}/esc`] = esc
     const voted = VOTE_CODES.has(server.mode) && body.party && typeof body.party === 'object' ? PARTY_CODES[body.party.k] : null
@@ -1414,6 +1436,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     out.ufo = server.ufo || null
     out.blimp = server.blimp || null
     if (server.esc) out.esc = server.esc
+    if (server.mode === 'story' && server.story) out.story = server.story
     // Shots on the host's zombies (z...) and animals (a..., or taming one).
     for (const h of ghost ? [] : [].concat(body.hits || []).slice(0, MAX_HITS_PER_SYNC)) {
       // z/a: a zombie or animal; s: a stun shot in Infection (s + who).
@@ -1479,7 +1502,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(p.gf ? { gf: p.gf } : {}), ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

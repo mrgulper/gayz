@@ -15,18 +15,33 @@ export const ZOMBIE_HP_MUL = 1.25 // story zombies' health with two (a guess)
 export const GUARD_MUL = 1.5 // Gaymi / train / gate last this much longer (a guess)
 export const BOSS_MUL = 1.5 // the Collector's health with two (a guess)
 
-// Player 2 is playing (joined, in a couch game).
+// Online with friends (GoldFogNet.js, 2026-12-24) the same numbers grow
+// with every player (Gaymi's pick). All guesses.
+const MORE_HP = 0.1 // each player past the second
+const GUARD_MAX = 3
+const TWINS_MAX = 2.5
+// Where twins stand round the first one.
+const TWIN_AT = [[1, 1], [-1, 1], [1, 0], [-1, 0]]
+
+// How many are playing.
+export function team(fog) {
+  if (fog.online) return fog.online.count
+  return fog.s.couch?.active && fog.s.couch.joined ? 2 : 1
+}
+
+// More than one of you.
 export function two(fog) {
-  return !!fog.s.couch?.active && !!fog.s.couch.joined
+  return team(fog) > 1
 }
 
 // Where the players are who are up (not knocked down): Player 1 first.
 export function standing(fog) {
   const s = fog.s
   const out = []
-  if (!s.dead && !s.couch?.p1Down) out.push(s.bodyPos())
+  if (!s.dead && !s.couch?.p1Down && !fog.online?.down) out.push(s.bodyPos())
   const c = s.couch
   if (c?.active && c.joined && !c.p2.isDown) out.push(c.p2)
+  if (fog.online) out.push(...fog.online.standing())
   return out
 }
 
@@ -46,30 +61,38 @@ export function nearest(fog, x, z) {
 
 // Damage to Gaymi, the train or the gate: a bit less with two of you.
 export function guardHurt(fog, n) {
-  return two(fog) ? n / GUARD_MUL : n
+  return n / Math.min(GUARD_MAX, 1 + (GUARD_MUL - 1) * (team(fog) - 1))
 }
 
-// A zombie the story just made: more health with two, and maybe a twin.
-// spec: what _spawnOne was given. Returns the twin's spec, or null.
+// A zombie the story just made: more health with more of you, and maybe
+// twins (one for every 2nd zombie with two of you, more with more).
+// spec: what _spawnOne was given. Returns the twins' specs.
 export function afterSpawn(fog, zb, spec) {
-  if (!two(fog) || !zb) return null
-  if (spec.boss) return null
-  zb.health *= ZOMBIE_HP_MUL
-  if (zb.maxHealth) zb.maxHealth *= ZOMBIE_HP_MUL
+  if (!two(fog) || !zb) return []
+  if (spec.boss) return []
+  const n = team(fog)
+  const mul = ZOMBIE_HP_MUL + MORE_HP * (n - 2)
+  zb.health *= mul
+  if (zb.maxHealth) zb.maxHealth *= mul
   // Only plain ones get twins: not item carriers, the captain, the treasure
   // line, guards, ones the Collector called, or twins themselves.
-  if (spec.twin || spec.item || spec.captain || spec.line || spec.guard || spec.called) return null
+  if (spec.twin || spec.item || spec.captain || spec.line || spec.guard || spec.called) return []
   fog._twinN = (fog._twinN || 0) + 1
-  if (fog._twinN % TWIN_EVERY) return null
   const [x, z, dy = 1, hunt = false] = spec.p
-  return { ...spec, p: [x + (fog._twinN % 4 < 2 ? 1 : -1), z + 1, dy, hunt], twin: true, of: [x, z] }
+  const each = Math.min(TWINS_MAX, (n - 1) / TWIN_EVERY)
+  const many = Math.floor(fog._twinN * each) - Math.floor((fog._twinN - 1) * each)
+  return Array.from({ length: many }, (_, k) => {
+    const [ox, oz] = many === 1 ? [fog._twinN % 4 < 2 ? 1 : -1, 1] : TWIN_AT[k % TWIN_AT.length]
+    return { ...spec, p: [x + ox, z + oz, dy, hunt], twin: true, of: [x, z] }
+  })
 }
 
 // The Collector with two of you (GoldFogBoss makes him).
 export function bossHealth(fog, zb) {
   if (!two(fog) || !zb) return
-  zb.health *= BOSS_MUL
-  if (zb.maxHealth) zb.maxHealth *= BOSS_MUL
+  const mul = 1 + (BOSS_MUL - 1) * (team(fog) - 1)
+  zb.health *= mul
+  if (zb.maxHealth) zb.maxHealth *= mul
 }
 
 // Player 1 was moved (a new mission, the train, the harbor, a fall):

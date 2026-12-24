@@ -200,6 +200,11 @@ export class Breakout {
     this._fill(d, false)
   }
 
+  // Online, not running the story: the host's open doors ('0101').
+  follow(open) {
+    for (const d of this.doors) if (open[d.i] === '1' && d.state !== 'open') this._burst(d)
+  }
+
   // Does this waiting zombie belong on the street (so: through a door)?
   wants(q) {
     const [x, z, dy = 1] = q.p
@@ -270,7 +275,7 @@ export class Breakout {
     const near = this._dist(d)
     if (near < 14) s._shake?.(near < 7 ? 6 : 3)
     // The first time: Nana says what's going on.
-    if (!this._said && F._radioLeft <= 0) {
+    if (!this._said && !F.online?.quiet && F._radioLeft <= 0) {
       this._said = true
       F._radio(t('gfRBurst'))
     }

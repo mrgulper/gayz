@@ -98,7 +98,7 @@ export class StoryExtras {
   }
 
   _coin(o) {
-    const loot = this.F.s.zloot
+    const loot = this.F.loot
     o.g.visible = false
     this.mem.coins.add(o.i)
     const [x, z, dy] = o.p
@@ -115,7 +115,7 @@ export class StoryExtras {
   }
 
   _box(o) {
-    const loot = this.F.s.zloot
+    const loot = this.F.loot
     this._lift(o)
     this.mem.boxes.add(o.i)
     const [x, z, dy] = o.p
@@ -178,12 +178,29 @@ export class StoryExtras {
     if (o.done) return
     o.done = true
     this.mem.mini.add(o.i)
-    const loot = this.F.s.zloot
+    const loot = this.F.loot
     for (let k = 0; k < 4; k++) loot?.spawn({ kind: 'coins', n: 15 }, x, y, z)
     for (let k = 0; k < 3; k++) loot?.spawn({ kind: 'gem', n: 2 }, x, y, z)
     loot?.spawnPower?.(x, y, z)
     this.F._radio(t('gfRMiniDown'))
     play('firework')
+  }
+
+  // Online (GoldFogNet.js): what's been found, '0110|01' (coins, boxes), and
+  // the same on everyone else's screen.
+  found() {
+    return `${this.coins.map((o) => (o.g.visible ? 0 : 1)).join('')}|${this.boxes.map((o) => (o.open ? 1 : 0)).join('')}`
+  }
+
+  follow(text) {
+    const [coins = '', boxes = ''] = text.split('|')
+    for (const o of this.coins) if (coins[o.i] === '1' && o.g.visible) this._coin(o)
+    for (const o of this.boxes) if (boxes[o.i] === '1' && !o.open) this._box(o)
+  }
+
+  big(zb) {
+    zb.size = MINI_SIZE
+    zb.group.scale.setScalar(MINI_SIZE)
   }
 
   // on: the game's running, nobody's talking.
@@ -194,6 +211,7 @@ export class StoryExtras {
     this.group.visible = F.zone === this.zone
     if (!on || !this.group.visible) return
     for (const o of this.coins) o.g.rotation.y = this._t * 2 + o.i
+    if (F.online?.mirror) return
     const ups = coop.standing(F)
     for (const o of this.coins) if (o.g.visible && ups.some((p) => this._near(p, o.p, COIN_R))) this._coin(o)
     for (const o of this.boxes) if (!o.open && ups.some((p) => this._near(p, o.p, BOX_R))) this._box(o)

@@ -134,8 +134,11 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
   if (z.mutant && !by && !sunOnly && !p2Gear) surv._earn(MUTANT_COINS, 'kills')
   audioEngine.playZombieDeath?.(1, surv._panTo(z.x, z.z))
   const skeleton = SKELETON_KINDS[z.kind] ? z.kind : null
-  if (by) surv.net?.queueCredit(by, z.boss, skeleton, z.tier, false, z.shine, [z.x, z.y, z.z], z.maxHealth, z.kind)
-  else if (p2Gear) {
+  if (by) {
+    surv.net?.queueCredit(by, z.boss, skeleton, z.tier, false, z.shine, [z.x, z.y, z.z], z.maxHealth, z.kind)
+    // A friend's kill counts for the story too (GoldFogNet.js).
+    surv.goldFog?.onKill(z)
+  } else if (p2Gear) {
     const paid = COIN_PER_KILL * (ZOMBIE_TIERS[z.tier]?.coins ?? 1) * shineCoins(z.shine) + (z.boss ? BOSS_COINS : 0) + (z.mutant ? MUTANT_COINS : 0)
     const got = p2Gear.earn(paid)
     p2Gear.onKill()
