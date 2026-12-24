@@ -148,12 +148,13 @@ const TOUGH = {
   7: { hp: 1, bite: 1.5, pace: 1.08 },
   8: { hp: 1.4, bite: 2, pace: 1.3 },
   9: { hp: 1, bite: 1.3, pace: 1.15 },
-  // Chapter 2 (guesses: no robot has played it).
-  10: { hp: 1.15, bite: 1.5, pace: 1.12 },
-  11: { hp: 1.15, bite: 1.5, pace: 1.12 },
-  12: { hp: 1.15, bite: 1.5, pace: 1.12 },
-  13: { hp: 1.15, bite: 1.5, pace: 1.12 },
-  14: { hp: 1.15, bite: 1.5, pace: 1.12 },
+  // Chapter 2 (set with a robot of average skill). more: times as many in
+  // each 'clear them out' fight.
+  10: { hp: 1.3, bite: 2.3, pace: 1.35, more: 2 },
+  11: { hp: 1.2, bite: 1.8, pace: 1.2 },
+  12: { hp: 1.4, bite: 2.5, pace: 1.42, more: 2 },
+  13: { hp: 1.3, bite: 2, pace: 1.3 },
+  14: { hp: 1.4, bite: 2.5, pace: 1.42, more: 3 },
   15: { hp: 1.15, bite: 1.5, pace: 1.12 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
@@ -1230,7 +1231,7 @@ export class GoldFog {
       case 'kill':
         // (The ones already waiting there count too, here or still to come.)
         this._list = this._list.filter((zb) => zb.gfPre && !this._gone(zb))
-        this._queue([...this._spawnQ.filter((q) => q.pre), ...st.at.map((p) => ({ p, item: null, captain: !!st.captain, guard: !!st.guard }))])
+        this._queue([...this._spawnQ.filter((q) => q.pre), ...Array(this.tough.more || 1).fill(st.at).flat().map((p) => ({ p, item: null, captain: !!st.captain, guard: !!st.guard }))])
         break
       case 'batteries':
       case 'parts': {
