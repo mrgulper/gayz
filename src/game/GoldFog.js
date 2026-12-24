@@ -166,6 +166,8 @@ const TOUGH = {
   // Chapter 4.
   30: { hp: 1.12, bite: 1.6, pace: 1.22 },
   31: { hp: 1.15, bite: 1.7, pace: 1.22 },
+  32: { hp: 1.12, bite: 1.45, pace: 1.2 },
+  33: { hp: 1.1, bite: 1.3, pace: 1.16 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -270,12 +272,12 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
   // (Chapter 4: the fog itself, first in Nana's voice.)
-  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper' }
+  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -1313,7 +1315,7 @@ export class GoldFog {
         break
       case 'pickup': {
         const paper = this._battery.find((b) => b.map) || this._battery[0]
-        if (paper) this._beamAt([paper.x, paper.z])
+        if (paper) this._beamAt([paper.x, paper.z], paper.y - STORY_Y)
         break
       }
       case 'lights':
@@ -1423,7 +1425,7 @@ export class GoldFog {
         return at(ESCORT_PATH[ESCORT_PATH.length - 1])
       }
       case 'boss':
-        return this._fight?.zb && !this._gone(this._fight.zb) ? { x: this._fight.zb.x, y: STORY_Y + 1, z: this._fight.zb.z } : live()
+        return this._fight?.zb && !this._gone(this._fight.zb) ? { x: this._fight.zb.x, y: Math.max(STORY_Y + 1, this._fight.zb.y), z: this._fight.zb.z } : live()
       case 'team':
         return this._team?.target(p) || null
       case 'siege':
@@ -2379,7 +2381,8 @@ export class GoldFog {
     this._dome.position.copy(cam)
     const p = s.bodyPos()
     // Fell off somehow: back to the start of the mission's place.
-    if (p.y < STORY_Y - 6 && !this.online?.beside()) this.placePlayer()
+    // (Off a skyscraper: back on its roof, SkylineRun.fell.)
+    if (p.y < STORY_Y - 6 && !this.line?.fell?.(p) && !this.online?.beside()) this.placePlayer()
     coop.update(this, STORY_Y)
     if (this._radioLeft > 0) {
       this._radioLeft -= dt

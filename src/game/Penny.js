@@ -3,6 +3,10 @@
 // hurt: a zombie close by and she covers her eyes for a few seconds, then
 // runs back to you (the owner's picks). Rides on the roof when you drive.
 //
+// Fetch (Mission 3 on, the owner's pick: both ways): she brings back loot
+// lying near you by herself, and you can send her to something far off
+// (CityPart.js asks). Nothing scares her while she's fetching.
+//
 // Every screen walks its own Penny after the same player (the host's); the
 // host's game drops the coins. No zombie goes for her.
 import * as THREE from 'three'
@@ -23,6 +27,14 @@ const BRAVE_S = 5 // after hiding, before she's scared again
 export const HIC_S = [8, 14]
 const HIC_COINS = 4
 const STEP_UP = 1.1
+// Fetch. How far from you loot has to lie for her to go (nearer: you'll walk
+// into it yourself), and how long it has to have been there.
+export const FETCH_NEAR = 3
+export const FETCH_FAR = 13
+const FETCH_AGE = 2
+const FETCH_V = 11
+const FETCH_LONG_V = 17
+const FETCH_REST_S = 0.8
 
 const SKIN = 0x9ccf8a
 // (You can always find her in the dark.)
@@ -100,7 +112,11 @@ export class Penny {
     this.m = makePenny(fog.B)
     fog._group.add(this.m.g)
     Object.assign(this, { x, y, z, heading: 0, vy: 0 })
-    this.state = 'follow' // follow, hide, offer (holding out her coin)
+    this.state = 'follow' // follow, hide, offer (holding out her coin), fetch
+    this.tricks = { fetch: false }
+    this.job = null
+    this._rest = 0
+    this.fetched = 0
     this._t = 0
     this._hide = 0
     this._brave = 0
@@ -154,6 +170,115 @@ export class Penny {
     this.F.loot.spawn({ kind: 'coins', n: HIC_COINS }, this.x, this.y + 1, this.z)
   }
 
+  // ---- Fetch ----
+
+  // job: to { x, y, z } (or a function that says), back() where she brings
+  // it, mesh she carries (`up` blocks above her head, or `drag`ged behind
+  // her), long (a big jump there and back), has(): still there?, got(), done().
+  fetch(job) {
+    if (this.state === 'offer' || this.job) return false
+    this.state = 'fetch'
+    this.m.coin.visible = false
+    this.job = { ...job, leg: 'out', from: { x: this.x, y: this.y, z: this.z }, k: 0 }
+    play('squeak')
+    return true
+  }
+
+  // Somebody's loot, dropped by a zombie: into their pocket.
+  fetchLoot(d, back, long = false) {
+    const loot = this.F.s.zloot
+    const drop = () => { d.held = false }
+    return this.fetch({
+      to: () => d, back, long, mesh: d.mesh, up: 1.15, loot: d,
+      has: () => loot.list.includes(d),
+      got: () => { d.held = true },
+      done: () => {
+        drop()
+        if (loot.list.includes(d)) loot.collect(d)
+      },
+      drop,
+    })
+  }
+
+  _endJob() {
+    this.job?.drop?.()
+    this.job = null
+    if (this.state === 'fetch') this.state = 'follow'
+    this._rest = FETCH_REST_S
+    this._brave = BRAVE_S
+    this._stuck = 0
+    this.vy = 0
+  }
+
+  _fetchStep(dt) {
+    const j = this.job
+    const out = j.leg === 'out'
+    if (out && j.has && !j.has()) return this._endJob()
+    const to = out ? (typeof j.to === 'function' ? j.to() : j.to) : j.back()
+    if (!to) return this._endJob()
+    const dx = to.x - j.from.x
+    const dy = to.y - j.from.y
+    const dz = to.z - j.from.z
+    const d = Math.max(0.5, Math.hypot(dx, dy, dz))
+    j.k = Math.min(1, j.k + ((j.long ? FETCH_LONG_V : FETCH_V) * (j.slow || 1) * dt) / d)
+    const k = j.k
+    if (Math.hypot(dx, dz) > 0.2) this.heading = Math.atan2(dx, dz)
+    this.x = j.from.x + dx * k
+    this.z = j.from.z + dz * k
+    // One big jump, or little ones along the floor.
+    const arc = j.long ? Math.sin(k * Math.PI) * (1.5 + d * 0.14) : Math.abs(Math.sin(this._t * 11)) * 0.35
+    this.y = j.from.y + dy * k + arc
+    if (!out && j.mesh) this._bring(j)
+    if (k < 1) return
+    if (out) {
+      Object.assign(j, { leg: 'back', k: 0, from: { x: to.x, y: to.y, z: to.z } })
+      play('boing')
+      j.got?.()
+      return
+    }
+    this.y = to.y
+    this.fetched++
+    this._hop = 0.35
+    const done = j.done
+    j.drop = null
+    this._endJob()
+    play('pop')
+    done?.()
+  }
+
+  // What she's bringing, over her head or dragged behind her.
+  _bring(j) {
+    const B = this.F.B
+    const s = Math.sin(this.heading)
+    const c = Math.cos(this.heading)
+    const back = j.drag || 0
+    const at = [this.x - s * back, this.y + (j.up || 0), this.z - c * back]
+    if (j.loot) Object.assign(j.loot, { x: at[0], y: at[1], z: at[2] })
+    j.mesh.position.set(at[0] * B, at[1] * B, at[2] * B)
+    if (j.drag) j.mesh.rotation.y = this.heading + Math.sin(this._t * 9) * 0.12
+  }
+
+  // Loot lying about near me that I'd have to walk to.
+  _lookAbout() {
+    const s = this.F.s
+    if (!s.zloot || s.dead || s.kart?.driving) return
+    const me = s.bodyPos()
+    if (Math.abs(this.y - me.y) > 2) return
+    const d = s.zloot.list.find((o) => {
+      if (o.held || !o.onGround || o.age < FETCH_AGE || Math.abs(o.y - me.y) > 1.6) return false
+      const far = Math.hypot(o.x - me.x, o.z - me.z)
+      return far > FETCH_NEAR && far < FETCH_FAR && this._clear(o)
+    })
+    if (d) this.fetchLoot(d, () => this.F.s.bodyPos())
+  }
+
+  // Nothing solid between her and it?
+  _clear(o) {
+    const n = Math.ceil(Math.hypot(o.x - this.x, o.z - this.z) / 0.5)
+    for (let i = 1; i < n; i++) if (this._solid(this.x + ((o.x - this.x) * i) / n, this.y + 0.6, this.z + ((o.z - this.z) * i) / n)) return false
+    return true
+  }
+
   _solid(x, y, z) {
     const s = this.F.s
     return !!s._solid(Math.floor(x), Math.floor(y), Math.floor(z))
@@ -176,8 +301,16 @@ export class Penny {
     this._t += dt
     this._hop = Math.max(0, this._hop - dt)
     let moved = 0
-    const car = this.state === 'offer' ? null : this._car(lead)
-    if (car) {
+    const car = this.state === 'offer' || this.job ? null : this._car(lead)
+    // (On the crane, the lift, the zip line: Skyline.js.)
+    const seat = this.job || car ? null : F.line?.pennySeat?.(lead)
+    if (this.job) {
+      this._fetchStep(dt)
+      moved = RUN
+    } else if (seat) {
+      this.state = 'follow'
+      Object.assign(this, { x: seat.x, y: seat.y, z: seat.z, heading: seat.h, vy: 0 })
+    } else if (car) {
       this.state = 'follow'
       Object.assign(this, { x: car.x, y: car.y + 1.72, z: car.z, heading: car.h, vy: 0 })
     } else if (this.state === 'hide') {
@@ -187,9 +320,16 @@ export class Penny {
         this._brave = BRAVE_S
       }
     } else if (this.state === 'follow') moved = this._follow(dt, lead)
-    if (this.state === 'follow' && !car && !quiet) {
+    if (this.state === 'follow' && !car && !seat && !quiet) {
       this._brave -= dt
       if (this._brave <= 0 && this._scaredBy()) this.hide()
+    }
+    if (!quiet && !F.over && this.state === 'follow' && !car && !seat && this.tricks.fetch) {
+      this._rest -= dt
+      if (this._rest <= 0) {
+        this._rest = 0.25
+        this._lookAbout()
+      }
     }
     if (!quiet && !F.over && this.state === 'follow' && !F.online?.mirror) {
       this._hic -= dt
@@ -267,6 +407,11 @@ export class Penny {
       head.rotation.set(0.3, 0, 0)
       body.position.x = Math.sin(this._t * 38) * 0.014 * B
       body.position.y = -0.03 * B
+    } else if (this.job?.leg === 'back') {
+      // Both hands up under it, or back on its strap.
+      const a = this.job.drag ? 1.1 : -2.9
+      armL.rotation.set(a, 0, 0.12)
+      armR.rotation.set(a, 0, -0.12)
     } else if (this.state === 'offer') {
       armL.rotation.set(-1.45, 0, 0.35)
       armR.rotation.set(-1.45, 0, -0.35)
@@ -275,6 +420,7 @@ export class Penny {
   }
 
   dispose() {
+    if (this.job) this._endJob()
     const g = this.m.g
     g.removeFromParent()
     g.traverse((o) => {

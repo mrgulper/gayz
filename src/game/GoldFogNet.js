@@ -616,7 +616,7 @@ export class FogNet {
         o = F._battery.find((q) => q.id === undefined)
         if (!o) continue
         o.id = id
-        if (F.cur?.do === 'pickup') F._beamAt([x, z])
+        if (F.cur?.do === 'pickup') F._beamAt([x, z], y - STORY_Y)
       }
     }
     for (const o of [...F._battery]) if (!seen.has(o.id)) F._dropItem(o)

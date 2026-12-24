@@ -21,7 +21,7 @@ test('Story: Chapter 4, Mission 1, The Crack', async ({ page }) => {
     out.tab = tab.textContent === 'Chapter 4'
     tab.click()
     const rows = [...document.querySelectorAll('#story-list li button')]
-    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && rows.slice(0, 2).every((b) => !/soon/i.test(b.textContent)) && rows.slice(2).every((b) => /soon/i.test(b.textContent))
+    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && rows.slice(0, 4).every((b) => !/soon/i.test(b.textContent)) && rows.slice(4).every((b) => /soon/i.test(b.textContent))
     document.getElementById('story-close-btn').click()
 
     let { s, F, L, spilled, bm } = await start(30)
@@ -262,7 +262,8 @@ test('Story: Chapter 4, Mission 2, Dead Stop Bridge', async ({ page }) => {
     await until(scene)
     out.hunger = /little snack/.test(scene().textContent)
     await talk()
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 32 && /Lumen City/.test(F.endText(true).text)
+    // Straight on to the mall.
+    out.next = await until(() => s.goldFog?.mission === 32, 60000) && s.goldFog.zone === 'mall' && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 32
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

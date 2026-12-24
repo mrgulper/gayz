@@ -4,8 +4,10 @@
 // the Inventory page, lobbies or random guns (STORY_GUNS).
 //   - Loot charges it (the owner's pick): every coin pile and gem you pick
 //     up is more shots. That's its spare ammo.
-//   - It grows: the barrel (Mission 2), then a scope, a battery, a crown.
+//   - It grows: the barrel (Mission 2), the scope (Mission 4: see which
+//     zombies carry the best loot), then a battery, a crown.
 // Owned by a CityPart (`line.sparkle`). Numbers are guesses.
+import * as THREE from 'three'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -18,12 +20,20 @@ export const SPARKLE_MAX = 60 // spare shots it can hold
 export const SPARKLE_START = 12
 export const COIN_SHOTS = 1
 export const GEM_SHOTS = 3
+export const SCOPE = 2.5 // how many times closer
+const MARKS = 12
+const MARK_FAR = 90
+// With the scope on it, some zombies carry something (the same ones on
+// every screen: it goes by their number).
+export const prizeOf = (zb) => (!zb.gfStory || zb.gfBoss || zb.gfMini || !(zb.id > 0) ? null : zb.id % 7 === 3 ? 'gem' : zb.id % 7 === 1 || zb.id % 7 === 5 ? 'coins' : null)
 
 export class OldSparkle {
   constructor(fog) {
     this.F = fog
     this.on = false
     this._told = false
+    this.scope = false
+    this._marks = []
   }
 
   // Yours from now on. show: into your hands.
@@ -64,8 +74,73 @@ export class OldSparkle {
     }
   }
 
+  // The scope's on it from now on.
+  addScope() {
+    this.scope = true
+    PLAY_WEAPONS[SPARKLE].scope = SCOPE
+    this._showScope(true)
+  }
+
+  _showScope(on) {
+    const tm = this.F.s.bm.tryMode
+    for (const m of [this.F.s.bm.game?.weapons?.viewmodels?.[SPARKLE], tm._gunId === SPARKLE ? tm._gun : null]) {
+      m?.traverse?.((o) => { if (o.name === 'sparkle-scope') o.visible = on })
+    }
+  }
+
   update() {
     if (this.on) this._keep()
+    if (this.scope) this._glow()
+  }
+
+  // Looking through it: a sign over every zombie with something on it.
+  _glow() {
+    const { F } = this
+    const { s, B } = F
+    const tm = s.bm.tryMode
+    if (tm._gun !== this._held) {
+      this._held = tm._gun
+      this._showScope(true)
+    }
+    const on = !!tm._scoped && s.weaponId === SPARKLE
+    if (!on && !this._lit) return
+    this._lit = on
+    if (on && !this._marks.length) this._makeMarks()
+    const p = s.bodyPos()
+    const list = on ? s.zombies.filter((zb) => zb.health > 0 && prizeOf(zb) && Math.hypot(zb.x - p.x, zb.z - p.z) < MARK_FAR) : []
+    this._marks.forEach((m, i) => {
+      const zb = list[i]
+      m.visible = !!zb
+      if (!zb) return
+      m.position.set(zb.x * B, (zb.y + 2.75) * B, zb.z * B)
+      m.rotation.y = performance.now() / 400
+      const gem = prizeOf(zb) === 'gem'
+      m.children[0].visible = gem
+      m.children[1].visible = !gem
+    })
+  }
+
+  _makeMarks() {
+    const B = this.F.B
+    const mat = (color) => new THREE.MeshBasicMaterial({ color, fog: false, depthTest: false, transparent: true })
+    for (let i = 0; i < MARKS; i++) {
+      const g = new THREE.Group()
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.34 * B), mat(0x35f0d8))
+      const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.28 * B, 0.28 * B, 0.09 * B, 16).rotateX(Math.PI / 2), mat(0xffc531))
+      gem.renderOrder = coin.renderOrder = 20
+      g.add(gem, coin)
+      g.visible = false
+      g.name = 'gf-scope-mark'
+      this.F._group.add(g)
+      this._marks.push(g)
+    }
+  }
+
+  // One of those is down (host's game: everyone gets it).
+  prize(zb, [x, y, z]) {
+    const what = this.scope && prizeOf(zb)
+    if (what === 'gem') this.F.loot.spawn({ kind: 'gem', n: 1 }, x, y, z)
+    else if (what) for (let i = 0; i < 2; i++) this.F.loot.spawn({ kind: 'coins', n: 7 }, x, y + i * 0.3, z)
   }
 
   // I picked something up (ZombieLoot.collect).
@@ -86,6 +161,13 @@ export class OldSparkle {
 
   dispose() {
     this.on = false
+    if (this.scope) {
+      this.scope = false
+      delete PLAY_WEAPONS[SPARKLE].scope
+      this._showScope(false)
+    }
+    for (const m of this._marks) this.F._dropMesh(m)
+    this._marks = []
     const c = this.F.s.couch
     const i = c ? c.weapons.indexOf(SPARKLE) : -1
     if (i < 0) return

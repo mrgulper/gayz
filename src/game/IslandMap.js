@@ -16,6 +16,10 @@ import { LastFog, LASTFOG_STEPS, LASTFOG_TESS, LASTFOG_GAYMI } from './LastFog.j
 import { TheCrack, CRACK_STEPS, CRACK_TESS, CRACK_GAYMI } from './TheCrack.js'
 import { DeadStopBridge, BRIDGE_STEPS, BRIDGE_TESS, BRIDGE_GAYMI } from './DeadStopBridge.js'
 import { buildBridge } from './CityPlaces.js'
+import { ClosingTime, MALL_STEPS, MALL_TESS, MALL_GAYMI } from './ClosingTime.js'
+import { buildMall } from './MallPlace.js'
+import { Skyline, SKY_STEPS, SKY_TESS, SKY_GAYMI } from './Skyline.js'
+import { buildSkyline } from './SkylinePlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -29,6 +33,8 @@ export const ISLE_LASTFOG = 29
 // Chapter 4, The City That Never Sleeps.
 export const CITY_CRACK = 30
 export const CITY_BRIDGE = 31
+export const CITY_MALL = 32
+export const CITY_SKYLINE = 33
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -47,7 +53,9 @@ const PLACES = {
   // (Nana's clearing, then Brightwell.)
   [CITY_CRACK]: { zone: 'crack', built: ['works', buildWorks], make: TheCrack, tess: CRACK_TESS, gaymi: CRACK_GAYMI },
   [CITY_BRIDGE]: { zone: 'bridge', built: ['bridge', buildBridge], make: DeadStopBridge, tess: BRIDGE_TESS, gaymi: BRIDGE_GAYMI },
+  [CITY_MALL]: { zone: 'mall', built: ['mall', buildMall], make: ClosingTime, tess: MALL_TESS, gaymi: MALL_GAYMI },
+  [CITY_SKYLINE]: { zone: 'skyline', built: ['skyline', buildSkyline], make: Skyline, tess: SKY_TESS, gaymi: SKY_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS]

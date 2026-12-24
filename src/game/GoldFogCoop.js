@@ -118,5 +118,5 @@ export function missionStart(fog) {
 export function update(fog, storyY) {
   const c = fog.s.couch
   if (!c?.active || !c.joined) return
-  if (c.p2.y < storyY - 6) bringP2(fog)
+  if (c.p2.y < storyY - 6 && !fog.line?.fell?.(c.p2)) bringP2(fog)
 }

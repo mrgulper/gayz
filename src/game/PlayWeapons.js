@@ -97,7 +97,7 @@ export const PLAY_WEAPONS = {
   chainsaw: { damage: 16, rate: 0.1, auto: true, mag: 100, reserve: 300, reload: 2.5, range: 2.4, melee: true, saw: true, cleave: 4, fuel: true },
   // Old Sparkle - the story's golden gun (OldSparkle.js, 2026-12-24): strong,
   // slow shots. Only in the story's Chapters 4 and 5, and only picking up loot
-  // gives it more shots. Guesses.
+  // gives it more shots. Guesses. (Its `scope` comes and goes: OldSparkle.js.)
   sparkle: { damage: 240, rate: 0.8, mag: 6, reserve: 18, reload: 1.7, pierce: 2 },
   lasso: { damage: 0, rate: 0.5, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 16, lasso: true },
 }
