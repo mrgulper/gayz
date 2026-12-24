@@ -313,9 +313,39 @@ export class GoldLine {
     return true
   }
 
+  // Online (GoldFogNet.js): what everyone's screen needs, and a friend at
+  // the lamp.
+  net() {
+    return [this.left, this.charge]
+  }
+
+  follow([left, charge]) {
+    this.left = left
+    this.charge = charge
+  }
+
+  on(kind) {
+    if (kind === 'flash') this.flash()
+  }
+
+  ask(p) {
+    if (!this.lampLive || !this._near(p)) return false
+    if (this.charge >= 1) return this.F.online.askUse()
+    play('warn')
+    return true
+  }
+
+  leave(st) {
+    if (st.do === 'ghost') {
+      this.hush = false
+      this._placeGhost(GHOST_X)
+    } else if (st.do === 'ghostgo') this._dropGhost()
+  }
+
   // Every zombie near enough is dazzled: it can't move or bite.
   flash() {
     const F = this.F
+    F.online?.event('flash')
     const s = F.s
     const [x, z] = this.lampAt
     this.charge = 0
@@ -363,6 +393,7 @@ export class GoldLine {
   // ---- The ghost train ----
 
   _buildGhost() {
+    this._dropGhost()
     const B = this.F.B
     const { g, c, arm } = ghostTrain(B)
     // The rails it runs on stay put while it comes and goes.
@@ -446,6 +477,7 @@ export class GoldLine {
     } else if (st.do === 'ghostgo') {
       this._drops = 0
       this.hush = false
+      if (!this.ghost) this._buildGhost()
       this.F._radio(t('gfRL2Go'))
       play('bell')
     }
@@ -499,7 +531,7 @@ export class GoldLine {
     const k = Math.min(1, this._t / (GHOST_OUT_S * 0.6))
     this._placeGhost(GHOST_X + 110 * k * k)
     while (this._drops < TRAIL && this._t >= this._drops * 0.4) {
-      F.s.zloot?.spawn({ kind: 'coins', n: TRAIL_COINS }, -9 + this._drops * 1.7 + 0.5, STORY_Y + 3, RZ + (this._drops % 2 ? 1.5 : -0.5))
+      F.loot.spawn({ kind: 'coins', n: TRAIL_COINS }, -9 + this._drops * 1.7 + 0.5, STORY_Y + 3, RZ + (this._drops % 2 ? 1.5 : -0.5))
       this._drops++
     }
     if (this._t < GHOST_OUT_S) return

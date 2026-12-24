@@ -23,6 +23,7 @@ import { showPill, hidePill } from './PlayPills.js'
 import { ONLINE_MISSIONS } from './GoldFogEntry.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 import { movePlayer } from './GoldFogTeam.js'
+import { standing } from './GoldFogCoop.js'
 
 // Guesses, all of them.
 const REVIVE_S = 3
@@ -42,6 +43,7 @@ const POWERS = ['fire', 'speed', 'shield']
 // What a zombie is or carries (snapshot `z`).
 const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5, captain: 6, guard: 7, line: 8, boss: 9 }
 const ITEM = { battery: 0, part: 1, map: 2, log: 3, heart: 4 }
+const LOOT = 30 // how many of the last loot drops a snapshot carries (ten a list)
 const EVENTS = 16 // how many of the last events a snapshot carries
 const ACTS = 8 // ...and of the things a friend did
 const r2 = (n) => Math.round(n * 100) / 100
@@ -111,9 +113,31 @@ export class FogNet {
         const [n, kind, ...nums] = String(a).split(':')
         if (!(Number(n) > (this._actSeen.get(p.pid) || 0))) continue
         this._actSeen.set(p.pid, Number(n))
-        if (!this.mirror && !this.F.over && !p.gf.d) this.F.line?.act?.(kind, nums.map(Number), p)
+        if (this.mirror || this.F.over || p.gf.d) continue
+        if (kind === 'use') {
+          p.useYaw = Number(nums[0]) || 0
+          this.F.line?.use(p)
+        } else this.F.line?.act?.(kind, nums.map(Number), p)
       }
     }
+  }
+
+  // I pressed Use on something of the story's (the place's ask(p) knows what).
+  askUse() {
+    this.act('use', this.F.s.bm._yaw)
+    return true
+  }
+
+  // Everybody (who isn't away) has been where `test` says, this step.
+  allBeen(been, test) {
+    for (const q of standing(this.F)) if (test(q)) been.add(q.pid || 'me')
+    return been.size >= Math.min(this.jobPeople(), this.count)
+  }
+
+  // Where I stand among you: 0, 1, 2...
+  get place() {
+    const me = this.net?.playerId || ''
+    return this.others.filter((p) => p.pid < me).length
   }
 
   // Is that where I'm standing (not a friend)?
@@ -169,7 +193,7 @@ export class FogNet {
     if (this.mirror) return null
     const out = { m: F.mission, n: this.run, s: F.step, e: this.state, f: Math.max(0, FAILS.indexOf(F._failKey)), g: F._got }
     out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
-    out.l = this._loot.flat()
+    ;['l', 'la', 'lb'].forEach((k, i) => { if (!i || this._loot.length > i * 10) out[k] = this._loot.slice(i * 10, i * 10 + 10).flat() })
     out.z = F.s.zombies.flatMap((z) => {
       const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
       return k ? [z.id, k] : []
@@ -196,12 +220,13 @@ export class FogNet {
   spill(item, x, y, z) {
     if (this.mirror) return
     this._loot.push([++this._lootN, KINDS.indexOf(item.kind), item.kind === 'power' ? POWERS.indexOf(item.id) : item.n, r2(x), r2(y), r2(z)])
-    if (this._loot.length > 10) this._loot.shift()
+    if (this._loot.length > LOOT) this._loot.shift()
   }
 
   // A mission starts (GoldFog._startMission).
   missionStart() {
     this.read = -1
+    this._stuckAt = -1
     this._sceneT = 0
     this.state = PLAYING
     hidePill('gfnet')
@@ -391,7 +416,14 @@ export class FogNet {
 
   // GoldFog._next asks: may I go on?
   holds() {
-    return this.mirror && this.F.step + 1 > this.target
+    const wait = this.mirror && this.F.step + 1 > this.target
+    if (wait) this._stuckAt = this.F.step
+    return wait
+  }
+
+  // Done with this step before the host is (it waits, its clock too).
+  get stuck() {
+    return this.mirror && this._stuckAt === this.F.step
   }
 
   // On a step the host is already past?
@@ -410,7 +442,10 @@ export class FogNet {
     }
     if (st.do === 'escort') F._esc = null
     if (st.do === 'chase') F._run = F._runner = null
-    if (st.do === 'ride') F._rideOver()
+    if (st.do === 'ride') {
+      if (st.stay) F._ride = null
+      else F._rideOver()
+    }
     if (st.do === 'sneak') F._dropLamp()
     if (st.do === 'roar') F._bossGone()
     if (st.do === 'escape') F._flee = null
@@ -421,6 +456,7 @@ export class FogNet {
 
   _catchUp() {
     const F = this.F
+    this._stuckAt = -1
     for (let i = 0; i < 80 && F.step < this.target; i++) {
       const was = F.step
       this._leave(F.cur)
@@ -453,7 +489,8 @@ export class FogNet {
       const quiet = this.quiet
       this.quiet = false
       if (first) {
-        this._lootSeen = Number(v.l?.[Math.max(0, (v.l.length || 0) - 6)]) || 0
+        const l = v.lb || v.la || v.l || []
+        this._lootSeen = Number(l[Math.max(0, l.length - 6)]) || 0
         this._evSeen = Number(String(v.h?.[v.h.length - 1] || '0').split(':')[0]) || 0
       }
       if (!quiet || !this.beside()) F.placePlayer()
@@ -467,7 +504,7 @@ export class FogNet {
     }
     this._items(v.b || [])
     this._marks(v.z || [])
-    this._spilled(v.l || [])
+    this._spilled([...(v.l || []), ...(v.la || []), ...(v.lb || [])])
     F.breakout.follow(String(v.d || ''))
     F.extras?.follow(String(v.x || ''))
     if (v.k && F.keeper && F._esc) {
@@ -662,6 +699,9 @@ export class FogNet {
     }
     const st = F.cur
     this._clear(st.do !== 'pickup')
+    this._stuckAt = -1
+    // (What a place had standing about: its ice...)
+    F.line?.again?.(st)
     if (F._doneLeft > 0 || st.do === 'scene' || st.do === 'done') return
     F._partAgain()
     F.s._message?.(t('gfNetTakeOver'), 4)

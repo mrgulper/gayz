@@ -86,6 +86,10 @@ const STREET_ICE = [[-23, 2, 1], [-18, -2.5, 2], [-14, 3, 1], [-9, 4.5, 3], [-3,
 const PATH_ICE = [[42.5, -13.5], [40.5, -6], [38.5, 3], [39.5, 13.5], [31.5, 15.5], [30.5, 6], [32.5, -4], [31.5, -14.5], [23.5, -15.5], [22.5, -6], [24.5, 3], [22.5, 11]]
 const WALL_ICE = [[-4, -14.5], [-3, -11.5], [-1, -13], [1, -14.5], [2, -11.5], [4, -13]]
 
+// Which block of ice a friend's screen is told about (0-49 the street's,
+// 50-99 the snow wall's, 100+ the path's): [x, from CZ, shine].
+const iceSpot = (code) => [STREET_ICE, WALL_ICE, PATH_ICE][Math.floor(code / 50)]?.[code % 50]
+
 const noise = (x, z) => ((((x * 73856093) ^ (z * 19349663)) >>> 0) % 1000) / 1000
 const smooth = (k) => k * k * (3 - 2 * k)
 const play = (kind, pan = 0) => {
@@ -404,9 +408,11 @@ export class Frostpine {
   // ---- Zombies in ice ----
 
   // One frozen zombie. It isn't in the mission's list till it's out.
-  _freeze(x, z, dy, { shine = 0, wall = false, thaw = Infinity } = {}) {
+  // code: which one it is, for friends' screens (GoldFogNet.js).
+  _freeze(x, z, dy, { shine = 0, wall = false, thaw = Infinity, code = 0 } = {}) {
     const F = this.F
-    const B = F.B
+    // (Online, following: the host's zombies, _followIce.)
+    if (F.online?.mirror) return null
     const zb = F._spawnOne({ p: [x - 0.5, z - 0.5, dy], item: null, buddy: true, twin: true })
     if (!zb) return null
     F._list = F._list.filter((o) => o !== zb)
@@ -420,6 +426,17 @@ export class Frostpine {
       zb.gfCoins = S.coins
       zb.gfParts = S.parts
       zb.gfGems = S.gems
+    }
+    if (wall) zb.gfCoins = PLOW_COINS
+    const o = this._iceRound(zb, x, z, dy, { shine, wall, thaw, code })
+    zb.gfIce = o
+    return o
+  }
+
+  // The block of ice round a zombie.
+  _iceRound(zb, x, z, dy, { shine, wall, thaw, code }) {
+    const B = this.F.B
+    if (shine) {
       // What it swallowed, shining in its belly.
       for (let i = 0; i < shine; i++) {
         const g = new THREE.Mesh(new THREE.BoxGeometry(0.17 * B, 0.17 * B, 0.12 * B), new THREE.MeshBasicMaterial({ color: i === 2 ? 0x5ee8ff : 0xffd84a, fog: false }))
@@ -428,7 +445,6 @@ export class Frostpine {
         zb.group.add(g)
       }
     }
-    if (wall) zb.gfCoins = PLOW_COINS
     const m = new THREE.Group()
     const mat = new THREE.MeshLambertMaterial({ color: shine === 3 ? 0xffe9a8 : 0x9fdcff, emissive: 0x16384c, transparent: true, opacity: 0.48, depthWrite: false })
     this._box(m, 1.1, 2.2, 1.1, mat, 0, 1.1, 0)
@@ -448,10 +464,106 @@ export class Frostpine {
     })
     m.name = 'gf-ice'
     this._put(m, x, dy, z)
-    const o = { zb, m, mat, cracks, hp: ICE_HP, shine, x, z, dy, wall, thaw, shake: 0 }
-    zb.gfIce = o
+    const o = { zb, m, mat, cracks, hp: ICE_HP, shine, x, z, dy, wall, thaw, code, shake: 0 }
     this.ice.push(o)
     return o
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  // Each block of ice: its zombie, which one it is and how whole; then the
+  // melting, the plow, the dishes.
+  net() {
+    return {
+      i: this.ice.flatMap((o) => [o.zb.id, o.code * 100 + Math.max(1, Math.ceil(o.hp))]),
+      l: this.left,
+      t: this.ride ? this.ride.t : -1,
+      d: this.dishes.map((d) => d.n),
+    }
+  }
+
+  follow(v) {
+    this.left = v.l
+    // (Joined in the middle of the plow's ride.)
+    if (v.t >= 0 && !this.ride && this.F.cur?.do === 'plow' && !this.F.online.stuck) {
+      this._startPlow()
+      this.ride.t = v.t
+    }
+    this.dishes.forEach((d, i) => {
+      if (v.d?.[i] > d.n) this.crank(d, v.d[i])
+    })
+    this._followIce(v.i || [])
+  }
+
+  _followIce(list) {
+    const F = this.F
+    const there = new Set()
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const id = list[i]
+      const code = Math.floor(list[i + 1] / 100)
+      const hp = list[i + 1] % 100
+      there.add(id)
+      let o = this.ice.find((q) => q.zb.id === id)
+      if (!o) {
+        const zb = F.s.zombies.find((z) => z.id === id)
+        const at = zb && iceSpot(code)
+        if (!at) continue
+        const [x, dz, shine] = at
+        const kind = Math.floor(code / 50)
+        o = this._iceRound(zb, x, CZ + dz, kind === 2 ? feet(x, dz) : 1, { shine: kind === 0 && !this.knew ? shine : 0, wall: kind === 1, thaw: Infinity, code })
+        o.path = kind === 2
+        o.hp = hp
+      } else if (hp < o.hp) this._crack(o, hp)
+    }
+    for (const o of [...this.ice]) if (!there.has(o.zb.id)) this.free(o, o.wall)
+  }
+
+  ask(p) {
+    const st = this.F.cur
+    if (st?.do === 'plow' && !this.ride && Math.hypot(p.x - LEVER[0], p.z - LEVER[1]) < 2.4) return this.F.online.askUse()
+    return st?.do === 'signal' && this._dishBy(p) ? this.F.online.askUse() : false
+  }
+
+  on(kind) {
+    if (kind === 'plow' && this.F.cur?.do === 'plow' && !this.ride) this._startPlow()
+    else if (kind === 'again') this._fromTheTop()
+  }
+
+  // The step's over (or it was, before I came).
+  leave(st) {
+    const F = this.F
+    if (st.do === 'team' && this.big) this._bigStep()
+    if (st.do !== 'plow') return
+    hidePill('gfplow')
+    this.ride = null
+    this.ring.visible = false
+    this.nose = NOSE_1
+    this._placeTrain()
+    snowWall(F, false)
+    this._dropIce(this.ice.filter((o) => o.wall))
+  }
+
+  // A new host: every zombie went, the ones in the ice too.
+  again(st) {
+    for (const o of [...this.ice]) this.F._dropMesh(o.m)
+    this.ice = []
+    this._iced = this.knew && this.F.step > this.F.steps.findIndex((q) => q.do === 'shatter')
+    this.ride = null
+    if (st.do === 'plow') {
+      this.nose = NOSE_0
+      snowWall(this.F, true)
+    }
+    if (this.big) this.F._dropMesh(this.big.g)
+    this.big = null
+  }
+
+  _crack(o, hp) {
+    o.hp = hp
+    o.shake = 1
+    const k = 1 - o.hp / ICE_HP
+    o.cracks.forEach((c, i) => { c.visible = k > i * 0.22 })
+    this._chips(o, 4)
+    play('clank', this.F.s._panTo?.(o.x, o.z) ?? 0)
   }
 
   // Hit (SurvivalZombies.damageZombie): the ice takes it all. -> damage
@@ -461,12 +573,7 @@ export class Frostpine {
     if (!o || !(amount > 0)) return 0
     // (The snow wall's are the plow's.)
     if (o.wall || this.F.over) return 0
-    o.hp -= amount
-    o.shake = 1
-    const k = 1 - o.hp / ICE_HP
-    o.cracks.forEach((c, i) => { c.visible = k > i * 0.22 })
-    this._chips(o, 4)
-    play('clank', this.F.s._panTo?.(o.x, o.z) ?? 0)
+    this._crack(o, o.hp - amount)
     if (o.hp <= 0) this.free(o)
     return 0
   }
@@ -513,8 +620,10 @@ export class Frostpine {
   // Frozen: it stands dead still (GoldFog.runStep)... except that it's
   // always turned to you when you look back at it.
   iceStep(zb) {
-    const p = this.F.s.bodyPos()
-    const yaw = this.F.s.bm._yaw
+    // (Online: at whoever's closest.)
+    const near = this.F.online ? coop.nearest(this.F, zb.x, zb.z)?.p : null
+    const p = near || this.F.s.bodyPos()
+    const yaw = near?.pid ? near.yaw || 0 : this.F.s.bm._yaw
     const dx = zb.x - p.x
     const dz = zb.z - p.z
     const d = Math.hypot(dx, dz) || 1
@@ -531,7 +640,7 @@ export class Frostpine {
   // A zombie down (GoldFog.onKill): the plow parts and gems it swallowed.
   onKill(z, [x, y, zz]) {
     const F = this.F
-    if (z.gfGems) F.s.zloot?.spawn({ kind: 'gem', n: z.gfGems }, x, y, zz)
+    if (z.gfGems) F.loot.spawn({ kind: 'gem', n: z.gfGems }, x, y, zz)
     // (Got them all already: just the loot.)
     if (F.cur?.do !== 'ice') return
     for (let i = 0; i < (z.gfParts || 0); i++) F._dropBattery([x + Math.sin(i * 2.1) * 0.9 * Math.min(1, i), y, zz + Math.cos(i * 2.1) * 0.9 * Math.min(1, i)], 'part')
@@ -589,7 +698,7 @@ export class Frostpine {
     }
     const tm = s.bm.tryMode
     if (tm.active && tm.pos) out(tm.pos, 0.3)
-    if (coop.two(F)) out(s.couch.p2, 0.3)
+    if (!F.online && coop.two(F)) out(s.couch.p2, 0.3)
     for (const zb of s.zombies) if (!zb.gfIce) out(zb, 0.3)
   }
 
@@ -632,6 +741,13 @@ export class Frostpine {
     const F = this.F
     const s = F.s
     const spot = (z) => [this.nose + ROOF.x, CZ + TRACK + 0.5 + z, ROOF.dy + 1]
+    if (F.online) {
+      // (Each game puts its own player up there, side by side.)
+      const n = F.online.place
+      const [x, z, dy] = spot([0, -0.8, 0.8][n % 3])
+      movePlayer(F, null, [x - Math.floor(n / 3) * 0.8, z, dy])
+      return
+    }
     const two = coop.two(F)
     movePlayer(F, s.bodyPos(), spot(two ? -0.7 : 0))
     if (two) movePlayer(F, s.couch.p2, spot(0.7))
@@ -639,6 +755,7 @@ export class Frostpine {
 
   _startPlow() {
     const F = this.F
+    F.online?.event('plow')
     F._clearLeft()
     this.ride = { t: 0, col: WALL.x0, hit: false }
     this.ring.visible = false
@@ -692,13 +809,13 @@ export class Frostpine {
     for (const o of this.ice.filter((q) => q.wall && this.nose + 1.2 >= q.x)) {
       const side = o.z < CZ + TRACK + 0.5 ? -1 : 1
       this.free(o, true)
-      s.damageZombie(o.zb, o.zb.health + 1, { x: 0.6, z: side })
+      if (!F.online?.mirror) s.damageZombie(o.zb, o.zb.health + 1, { x: 0.6, z: side })
     }
     if (k < 1) return
     // Through! Down you get, by the train.
     this.ride = null
     this._dropIce(this.ice.filter((o) => o.wall))
-    movePlayer(F, s.bodyPos(), [BY_TRAIN[0], BY_TRAIN[1] + 1, 1])
+    movePlayer(F, s.bodyPos(), [BY_TRAIN[0] + (F.online ? (F.online.place % 4) * 0.8 : 0), BY_TRAIN[1] + 1 + (F.online ? Math.floor(F.online.place / 4) * 0.8 : 0), 1])
     coop.bringP2(F)
     play('bell')
     F._next()
@@ -707,6 +824,7 @@ export class Frostpine {
   // ---- The big block of ice (two of you) ----
 
   _buildBig() {
+    if (this.big) this.F._dropMesh(this.big.g)
     const g = new THREE.Group()
     const steel = new THREE.MeshLambertMaterial({ color: 0x9aa4b0 })
     this._box(g, 0.3, 1.8, 2.2, steel, 0, 1.3, 0)
@@ -771,13 +889,14 @@ export class Frostpine {
     return this.dishes.find((d) => d.n < CRANKS && Math.hypot(p.x - d.x, p.z - d.z) < DISH_R && Math.abs(p.y - (Y + TOP + 1)) < 2.5) || null
   }
 
-  crank(d) {
+  crank(d, n = d.n + 1) {
     const F = this.F
-    d.n++
+    d.n = n
     play('windUp')
     if (d.n < CRANKS) return
     d.lamp.color.set(0x5dff7a)
     play('chime')
+    if (F.online?.mirror) return
     F._got = this.dishes.filter((o) => o.n >= CRANKS).length
     if (F._got >= this.dishes.length) this._signalOn()
     else F._goal()
@@ -818,10 +937,11 @@ export class Frostpine {
     const F = this.F
     F._list = []
     F._spawnQ = []
+    this._down = new Set()
     this.left = MELT_S
     this._shown = -1
     // Fresh ice down the path; each one lets go a bit later than the last.
-    this._dropIce(this.ice.filter((o) => o.path))
+    if (!F.online?.mirror) this._dropIce(this.ice.filter((o) => o.path))
     this._icePath(true)
     F._beamAt(BY_TRAIN)
     play('warn')
@@ -829,7 +949,7 @@ export class Frostpine {
 
   _icePath(melting) {
     PATH_ICE.forEach(([x, dz], i) => {
-      const o = this._freeze(x, CZ + dz, feet(x, dz), { thaw: melting ? 4 + i * 5 : Infinity })
+      const o = this._freeze(x, CZ + dz, feet(x, dz), { thaw: melting ? 4 + i * 5 : Infinity, code: 100 + i })
       if (o) o.path = true
     })
   }
@@ -844,7 +964,7 @@ export class Frostpine {
       // Dripping, thinner and thinner.
       o.mat.opacity = 0.48 - 0.25 * Math.min(1, into / MELT_S)
       if (Math.random() < dt * 1.2) this.F.s._fx?.spark((o.x + (Math.random() - 0.5)) * F.B, (Y + o.dy + 0.6 + Math.random() * 1.4) * F.B, (o.z + 0.6 * (Math.random() < 0.5 ? 1 : -1)) * F.B, { life: 0.5, from: 0.07, to: 0.05, gravity: 9, color: 0x9fdcff, vel: new THREE.Vector3() })
-      if (o.path && (into > o.thaw || ups.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < THAW_R && Math.abs(q.y - (Y + o.dy)) < 2))) this.free(o)
+      if (!F.online?.mirror && o.path && (into > o.thaw || ups.some((q) => Math.hypot(q.x - o.x, q.z - o.z) < THAW_R && Math.abs(q.y - (Y + o.dy)) < 2))) this.free(o)
     }
     if (Math.ceil(this.left) !== this._shown) {
       this._shown = Math.ceil(this.left)
@@ -852,18 +972,27 @@ export class Frostpine {
       if (this._shown === 30) F._radio(t('gfRL6Half'))
       if (this._shown <= 10) play('warn')
     }
-    if (p.y < Y + 3 && Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) {
+    // (Online: everybody.)
+    const there = (q) => q.y < Y + 3 && Math.hypot(q.x - st.at[0], q.z - st.at[1]) < st.r + (F.online ? 1 : 0)
+    if (F.online?.mirror) return
+    if (F.online ? F.online.allBeen(this._down, there) : there(p)) {
       F._clearLeft()
       F._next()
       return
     }
     if (this.left > 0) return
     // Too slow: the way down again, from the top (the owner's pick).
-    this.tries++
     F._clearLeft()
+    F.online?.event('again')
+    this._fromTheTop()
+  }
+
+  _fromTheTop() {
+    const F = this.F
+    this.tries++
     F.guide.fadeIn()
     F.guide.step()
-    movePlayer(F, p, [SUMMIT[0], SUMMIT[1], TOP + 1])
+    movePlayer(F, F.s.bodyPos(), [SUMMIT[0], SUMMIT[1] + (F.online ? F.online.place * 0.7 - 2 : 0), TOP + 1])
     coop.bringP2(F)
     this._startMelt()
     F._radio(t('gfRL6Again'))
@@ -877,7 +1006,7 @@ export class Frostpine {
     for (const o of [...this.ice]) {
       if (o.path) continue
       this.free(o, true)
-      F.s.zloot?.spawn({ kind: 'coins', n: STREET_COINS }, o.x, Y + 3, o.z)
+      F.loot.spawn({ kind: 'coins', n: STREET_COINS }, o.x, Y + 3, o.z)
       o.zb.frozen = Math.max(o.zb.frozen || 0, DAZED_S)
     }
     this._dropIce()
@@ -990,9 +1119,10 @@ export class Frostpine {
     // (one made sooner stays a plain green box).
     if (!this._iced && F.s._skin !== undefined && F.cur) {
       this._iced = true
-      for (const [x, dz, shine] of STREET_ICE) this._freeze(x, CZ + dz, 1, { shine: this.knew ? 0 : shine })
-      if (this.knew) this._icePath(false)
-      else for (const [x, dz] of WALL_ICE) this._freeze(x, CZ + dz, 1, { wall: true })
+      STREET_ICE.forEach(([x, dz, shine], i) => this._freeze(x, CZ + dz, 1, { shine: this.knew ? 0 : shine, code: i }))
+      if (this.knew) {
+        if (F.cur.do !== 'melt') this._icePath(false)
+      } else if (this.nose <= NOSE_0) WALL_ICE.forEach(([x, dz], i) => this._freeze(x, CZ + dz, 1, { wall: true, code: 50 + i }))
       this._placeTrain()
     }
     this._iceStep(dt)
