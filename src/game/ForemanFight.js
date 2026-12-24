@@ -18,11 +18,11 @@ import { STORY_Y } from './GoldFogPlaces.js'
 
 const Y = STORY_Y
 const LOOK = { hp: 54, tough: 0.25, hit: 17, name: 'gfForeman', color: 0xffc400, tired: 'gfRI3Dazed', calls: 'gfRI3Whistle', fast: 'gfRI3Twice', down: 'gfRI3Down' }
-const SPEED = [3.2, 3.7, 4.2]
+const SPEED = [3.2, 3.6, 3.9]
 const WALK_S = [3.2, 2.8, 2.4]
 const AIM_S = [1, 0.85, 0.7]
 const LOCK_S = 0.5 // the strip follows you till this long before he goes
-const AGAIN_AIM_S = 0.8 // the second charge in a row
+const AGAIN_AIM_S = 0.95 // the second charge in a row
 const CHARGE_V = 17
 const CHARGE_FAR = 26
 const CHARGE_R = 1.7 // how close is run over

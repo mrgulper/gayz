@@ -27,7 +27,7 @@ import { clearView } from './GoldFogBreakout.js'
 import { IslandPart } from './IslandPart.js'
 import { useKey } from './GemPowers.js'
 import { STORY_Y } from './GoldFogPlaces.js'
-import { TOWN_Z, CABINETS, UPSTAIRS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, PLAZA, PLAZA_IN, HX, openTownGate, shutPlaza, townWay, house, at, isIn } from './CompanyTown.js'
+import { TOWN_Z, CABINETS, UPSTAIRS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, STATUE, PLAZA, PLAZA_IN, HX, openTownGate, shutPlaza, townWay, house, at, isIn } from './CompanyTown.js'
 import { TownFinds, townMemory, STREET_FINDS } from './TownFinds.js'
 import { ForemanFight } from './ForemanFight.js'
 
@@ -107,8 +107,8 @@ const CABINET_COINS = 12
 // A cabinet's hinges squeal: whoever's in the house comes for you, and
 // these come in from the rooms downstairs and the garden (u, v), quicker
 // and with a harder bite.
-const OUTSIDE = [[20, 5], [15, 2.5], [6, 6], [13, -6], [16, -6]]
-const OUTSIDE_HURRY = [1.45, 1.45]
+const OUTSIDE = [[20, 5], [15, 2.5], [6, 6], [13, -6]]
+const OUTSIDE_HURRY = [1.3, 1.4]
 // The workers the Foreman whistles for.
 const CALLED_HURRY = [1.25, 1.6]
 const SHELF_R = 1.9
@@ -606,6 +606,12 @@ export class PerfectStreet extends IslandPart {
     else if (st.do === 'goto' || st.do === 'gate') to = isIn(SHOP, p) ? SHOP_DOOR : st.do === 'gate' ? GATE : st.at
     else return null
     const [x, z, dy = 1] = townWay(p, to, h)
+    // Round the statue on the plaza, not into it.
+    const [sx, sz] = STATUE
+    if (st.do === 'gate' && p.x > PLAZA.x0 && p.x < sx + 3 && Math.abs(p.z - sz - 0.5) < 4.5) {
+      const side = p.z < sz + 0.5 ? -1 : 1
+      return { x: Math.abs(p.z - sz - 0.5) < 3.6 && p.x < sx - 3 ? p.x + 1 : sx + 4, y: Y + 1, z: sz + 0.5 + side * 5 }
+    }
     return { x, y: Y + dy, z }
   }
 
