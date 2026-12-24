@@ -11,7 +11,8 @@
 //     turn to gold. Freeze him in time, or the mission's lost.
 //   - The coin store's wall breaks and a river of coins carries you out.
 //
-// GoldFog's `F.line` for the mission. Numbers are guesses.
+// Knocked out: you start again at the same part (`checkpoint`, the owner's
+// pick). GoldFog's `F.line` for the mission.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -50,7 +51,9 @@ const FRIEND_GAP = [4.5, 6.5, 8.5, 10.5]
 const FRIEND_SIDE = [-0.9, 0.9, -0.7, 0.8]
 export const TURN_S = 50 // Victor turns all the way to gold
 const VIC_AT = [144.2, MID]
-const VIC_CROWD = [[124, -6], [124, 7], [130, -9], [130, 9], [136, -8], [136, 8], [127, 0], [140, -6]]
+const VIC_CROWD = [[124, -6], [124, 7], [130, -9], [130, 9], [136, -8], [136, 8]]
+const VIC_MORE = [[12, [[126, -7], [126, 7]]], [22, [[134, -9], [134, 9], [128, 0], [140, 7]]], [33, [[128, -6], [128, 6], [139, -7]]]] // seconds in, who comes
+const GEM_COLD = 0.2 // how charged the white gem is when he starts to turn
 const STORE_AT = [150.5, MID]
 const RIVER_V = 9
 const RIVER_OUT = 201
@@ -76,6 +79,9 @@ export const BREATHE_STEPS = [
   { do: 'done' },
 ]
 
+// What each part starts with (checkpoints 1-3; 0 is the talk before).
+const PART_STEPS = [0, ...['fogrun', 'boss', 'freezevic'].map((id) => BREATHE_STEPS.findIndex((st) => st.do === id))]
+
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
 }
@@ -88,13 +94,19 @@ export class Breathe extends VaultPart {
     this._in = new Map()
     this._sent = 0
     this._t = 0
+    this._crowd = 0
     this.turn = 0 // Victor: 0 himself, 1 all gold
     this._flash = 0
     this._shown = -1
     this.saved = false
     this._river = 0
     this._drops = 0
-    this._place = 'vault' // where you'd start again after a fall
+    // (Knocked out: the same part again, no talking.)
+    this.checkpoint = Math.max(0, Math.min(PART_STEPS.length - 1, fog.from | 0))
+    this.firstStep = PART_STEPS[this.checkpoint]
+    this._place = this.checkpoint > 1 ? 'cave' : 'vault' // where you'd come back to after a fall
+    if (this.checkpoint > 1) this.front = TUNNEL_END - 2
+    if (this.checkpoint > 2) this.gems.giveFreeze()
     this.vic = this._victor([54, V + 4])
     this._moveNana([50, V + 3], EAST)
     this.friends = FRIEND_GAP.map((_, i) => 14 + i * 2)
@@ -294,6 +306,11 @@ export class Breathe extends VaultPart {
     const F = this.F
     this.turn = Math.min(1, this.turn + dt / TURN_S)
     this.front = TUNNEL_END - 2 + this.turn * 16
+    const more = VIC_MORE[this._crowd]
+    if (more && this.turn * TURN_S >= more[0]) {
+      this._crowd++
+      this._send(more[1])
+    }
     if (this.turn > 0.55) this._tell('half', 'gfRI8Half')
     if (Math.ceil(this.left) !== this._shown) {
       this._shown = Math.ceil(this.left)
@@ -372,6 +389,8 @@ export class Breathe extends VaultPart {
   step(st) {
     const F = this.F
     if (st.radio && st.do !== 'team' && st.do !== 'boss') F._radio(t(st.radio))
+    const part = PART_STEPS.indexOf(BREATHE_STEPS.indexOf(st))
+    if (part > 0) this.checkpoint = part
     if (st.do === 'fogrun') {
       F._list = []
       this.setDoor('back', false)
@@ -381,7 +400,9 @@ export class Breathe extends VaultPart {
     else if (st.do === 'boss') this._shutIn()
     else if (st.do === 'scene' && this.gems.white && !this.saved) this._holdDoor()
     else if (st.do === 'freezevic') {
+      this._holdDoor()
       F._list = []
+      this.gems.iceCharge = Math.min(this.gems.iceCharge, GEM_COLD)
       F._spawnQ = VIC_CROWD.map(([x, dz]) => ({ p: [x, V + dz], item: null }))
       this.setDoor('cave', false)
       F._renderBar()
@@ -418,6 +439,7 @@ export class Breathe extends VaultPart {
     if (this.river.visible) this._flow(dt)
     if (!F.over) this._hold(35.5, 220.5, V - 11.5, V + 12.5)
     if (!live) return
+    this._feedAmmo()
     if (st.do === 'fogrun') this._runStep(dt)
     if (st.do === 'freezevic') this._turnStep(dt)
     if (st.do === 'fogrun' || st.do === 'freezevic' || (st.do === 'goto' && this.saved)) this._fogHurts(dt)

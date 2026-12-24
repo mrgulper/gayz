@@ -8,7 +8,8 @@
 //   FallFloor - tiles that shake under your feet, then drop into a pit
 //               with steps back up. They come back after a while.
 // (The guard statues are LivingStatues.js, woken in TheVault.js.)
-// Meshes, but the floor's tiles are real blocks. Numbers are guesses.
+// Meshes, but the floor's tiles are real blocks. Numbers were set with a
+// robot that gets hurt.
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { movePlayer } from './GoldFogTeam.js'
@@ -18,12 +19,12 @@ import { VAULT_Z, PIT, isStair } from './VaultPlace.js'
 const Y = STORY_Y
 const LOW_Y = 0.45
 const HIGH_Y = 1.65 // standing you're 1.8 tall, crouching 1.5
-export const BEAM_DMG = 10
+export const BEAM_DMG = 20
 const BEAM_SAFE_S = 1.2
 const BEAM_R = 0.3
 const CRUSH_S = 3.4
 const CRUSH_W = 1.8
-export const CRUSH_DMG = 18
+export const CRUSH_DMG = 30
 const SHAKE_S = 0.75
 const GONE_S = 4.5
 

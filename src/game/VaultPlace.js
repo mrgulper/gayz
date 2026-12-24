@@ -209,6 +209,16 @@ export class VaultPart extends IslandPart {
     for (const name of doors) this._buildDoor(name)
   }
 
+  // The Use key (GoldFog.use): the Fog Shield.
+  use(p) {
+    return this.gems.use(p)
+  }
+
+  // Zombies up out of the floor, [x, dz, floor] each.
+  _send(at) {
+    for (const [x, dz, dy = 1] of at) this.F._spawnQ.push({ p: [x, V + dz, dy], item: null, called: true })
+  }
+
   // Blocks from a list of [x, y, dz], put in (id) or taken out (null).
   _blocks(cells, id) {
     const bm = this.F.s.bm
@@ -263,12 +273,14 @@ export class VaultPart extends IslandPart {
   }
 
   // Opens or shuts a door: the way's free (or not) at once, the disc rolls.
-  setDoor(name, shut) {
+  // (quiet: it was like that already when you came.)
+  setDoor(name, shut, quiet = false) {
     const d = this.doors[name]
     if (!d || d.shut === shut) return
     d.shut = shut
     d.turn = false
     this._cells(name, shut)
+    if (quiet) return
     this.F.s._shake?.(shut ? 9 : 4)
     play(shut ? 'thud' : 'bell')
     play('creak')
