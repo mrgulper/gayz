@@ -10,7 +10,9 @@
 //   - Golden fruit in the trees: shoot it and it bursts into gems.
 //   - Two players: the last pump has two switches, one each.
 //
-// GoldFog's `F.line` for the mission. Numbers are guesses.
+// Knocked out: you start again from the last pump you stopped
+// (`checkpoint`, the owner's pick). GoldFog's `F.line` for the mission.
+// Numbers were set with a robot that gets hurt.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -85,7 +87,7 @@ export const JUNGLE_START = { x: -36.5, z: J + 0.5, yaw: -Math.PI / 2 }
 export const JUNGLE_TESS = [-39, J + 3]
 export const JUNGLE_GAYMI = [-39, J - 2.5]
 
-export const PUMP_S = 6
+export const PUMP_S = [10, 13, 16] // each pump takes longer
 const PUMP_R = 2.6
 const FOG_GRACE_S = 0.8
 const FOG_TICK_S = 0.5
@@ -93,6 +95,9 @@ export const FOG_DMG = 3 // each tick
 const FRUIT_R = 0.75 // how close a shot has to pass
 const FRUIT_COINS = 5
 const PUMP_COINS = 20
+const NOISE_MORE = [[], [], [8]] // seconds left when more come
+const NOISE_PACE = 1.2 // they hurry to the noise
+const NOISE_BITE = 1.1
 // Zombies each pump's noise brings ([x, dz]).
 const NOISE = [
   [[-19, -9], [-8, -17], [-7, -6]],
@@ -103,9 +108,9 @@ const SWITCHES = [[PUMPS[2][0] - 3.5, PUMPS[2][1]], [PUMPS[2][0] + 3.5, PUMPS[2]
 
 // Statues along the way: how far through its part (0-1), which side, alive?
 const STATUES = [
-  [[0.18, 1, 0], [0.34, -1, 0], [0.48, 1, 1], [0.66, -1, 0], [0.8, 1, 0], [0.86, -1, 1]],
-  [[0.2, -1, 0], [0.3, 1, 1], [0.44, -1, 0], [0.56, 1, 0], [0.64, -1, 1], [0.78, 1, 0], [0.84, -1, 1]],
-  [[0.16, 1, 0], [0.24, -1, 1], [0.36, 1, 0], [0.46, -1, 0], [0.54, 1, 1], [0.66, -1, 1], [0.74, 1, 0], [0.86, -1, 1]],
+  [[0.18, 1, 0], [0.34, -1, 1], [0.48, 1, 1], [0.66, -1, 0], [0.8, 1, 1], [0.86, -1, 1]],
+  [[0.2, -1, 0], [0.3, 1, 1], [0.44, -1, 1], [0.56, 1, 0], [0.64, -1, 1], [0.78, 1, 1], [0.84, -1, 1]],
+  [[0.16, 1, 0], [0.24, -1, 1], [0.36, 1, 0], [0.46, -1, 0], [0.54, 1, 1], [0.66, -1, 1], [0.74, 1, 1], [0.86, -1, 1]],
 ].flatMap((list, k) => list.map(([f, side, live]) => {
   const s = STARTS[k] + (ENDS[k] - STARTS[k]) * f
   const [x, z] = pathAt(s, side * 2.9)
@@ -131,6 +136,10 @@ export const JUNGLE_STEPS = [
   { do: 'scene', lines: [['gaymi', 'gfI5b0'], ['you', 'gfI5b1'], ['nana', 'gfI5b2'], ['victor', 'gfI5b3'], ['nana', 'gfI5b4']] },
   { do: 'done' },
 ]
+
+// What each pump's part starts with (checkpoints 1-3; 0 is the talk before).
+// (3: the team job, which one player skips.)
+const PART_STEPS = [0, 1, 2, 3]
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -187,18 +196,22 @@ export class GoldenJungle extends IslandPart {
     this.noScares = true // (the statues do that)
     this.gems.give()
     this.gems.giveJump()
-    this.off = 0 // pumps that are off
+    // (Knocked out: from the last pump you stopped again, no talking.)
+    this.checkpoint = Math.max(0, Math.min(PART_STEPS.length - 1, fog.from | 0))
+    this.firstStep = PART_STEPS[this.checkpoint]
+    this.off = Math.max(0, this.checkpoint - 1) // pumps that are off
     this.turning = false
-    this.left = PUMP_S
+    this.left = PUMP_S[Math.min(2, this.off)]
     this._in = new Map() // how long each player's been in the fog
     this._spin = 0
     this.vic = this._victor([-39, J - 0.6])
     this._moveNana([-39, J + 1.2], Math.PI / 2)
-    this.statues = new LivingStatues(fog, STATUES)
+    this.statues = new LivingStatues(fog, STATUES.filter((o) => !o.live || o.k >= this.off))
     this._buildPumps()
     this._buildFlowers()
     this._buildFog()
     this._buildFruit()
+    for (const m of [...this.puffs.slice(0, this.off), ...this.plugs.slice(0, this.off)]) m.visible = false
     this._open()
   }
 
@@ -323,7 +336,8 @@ export class GoldenJungle extends IslandPart {
   _startPump() {
     const F = this.F
     this.turning = true
-    this.left = PUMP_S
+    this.left = PUMP_S[this.off]
+    this._more = 0
     play('clank')
     F.s._shake?.(3)
     F._spawnQ.push(...NOISE[this.off].map(([x, dz]) => ({ p: [x, J + dz], item: null })))
@@ -357,6 +371,11 @@ export class GoldenJungle extends IslandPart {
       return
     }
     if (by) this.left -= dt
+    this._hurry(NOISE_PACE, NOISE_BITE)
+    if (this.left <= NOISE_MORE[this.off][this._more]) {
+      this._more++
+      this.F._spawnQ.push(...NOISE[this.off].map(([x, dz]) => ({ p: [x, J + dz], item: null, called: true })))
+    }
     showPill('gfpump', by ? t('gfPumpOff', { n: Math.max(1, Math.ceil(this.left)) }) : t('gfPumpBack'), !by)
     if (this.left <= 0) this.pumpOff()
   }
@@ -425,6 +444,7 @@ export class GoldenJungle extends IslandPart {
   step(st) {
     const F = this.F
     F._got = this.off
+    if (st.do === 'pump' || st.do === 'team') this.checkpoint = this.off + 1
     this._teamed = st.do === 'pump' && this._was === 'team' && coop.two(F)
     this._was = st.do
     if (st.radio && st.do === 'pump' && !this._teamed) F._radio(t(st.radio))
@@ -447,7 +467,7 @@ export class GoldenJungle extends IslandPart {
     this._spin += dt
     for (const p of this.pumps) {
       if (p.k < this.off) continue
-      const v = p.k === this.off && this.turning ? 0.6 + (this.left / PUMP_S) * 3 : 4
+      const v = p.k === this.off && this.turning ? 0.6 + (this.left / PUMP_S[this.off]) * 3 : 4
       for (const w of p.wheels) w.rotation.z += dt * v
       p.ring.material.opacity = 0.5 + 0.25 * Math.sin(this._spin * 4)
     }
@@ -461,6 +481,7 @@ export class GoldenJungle extends IslandPart {
     }
     if (this.statues.ready()) this.statues.look()
     if (!on || !st || F.over) return
+    this._feedAmmo()
     this._fogStep(dt)
     if (this.statues.moved) this._tell('moved', 'gfRI5Moved')
     const p = F.s.bodyPos()
