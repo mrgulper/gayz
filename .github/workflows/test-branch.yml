@@ -1,0 +1,32 @@
+# Keeps the test copy (the `test` branch, api/_lib/testSite.js) up to date:
+# whatever reaches players on main is merged into it too. Things that are
+# only on `test` stay there until they are sent to main.
+name: Update the test copy
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: test-branch
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: |
+          git config user.name "GayZ robots"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin refs/heads/test > /dev/null; then
+            git checkout -q -B test origin/test
+            git merge --no-edit origin/main
+          else
+            git checkout -q -B test origin/main
+          fi
+          git push origin test

@@ -283,6 +283,10 @@ export function liveRoles() {
 export function myLiveRoles() {
   return config.myRoles && typeof config.myRoles === 'object' ? config.myRoles : null
 }
+// Picked by the team to try the test site (StaffPage.js)?
+export function testPicked() {
+  return config.testPick === true
+}
 // Any other /api/live call (the Staff page, badges).
 export function liveCall(body) {
   return liveApi()(body)

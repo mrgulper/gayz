@@ -64,7 +64,8 @@ export function setRoleLookupForTests(fn) {
   lookup = fn
 }
 
-async function uidOf(tok) {
+// The account a sign-in token proves (testSite.js uses it too).
+export async function accountUid(tok) {
   if (typeof tok !== 'string' || tok.length < 10 || tok.length > 5000) return null
   const uid = await lookup(tok).catch(() => null)
   return validUid(uid) ? uid : null
@@ -235,7 +236,7 @@ export async function reportStaffMarks(db) {
 // Who is asking: their account, Player ID and role record. Throws 401
 // when the token isn't a signed-in account with a role.
 async function staffMember(db, tok, fs = null, askPid = null) {
-  const uid = await uidOf(tok)
+  const uid = await accountUid(tok)
   if (!uid) throw new ServerError(401, 'signin')
   let pid = await db.get(`roleUids/${uid}`)
   // Given the role before signing in: linked now, if this account really
@@ -265,7 +266,7 @@ export async function hideRoles(db, fs, { tok, pid: askPid, hidden } = {}) {
 // the server, and once its gems reach the team's amount, VIP is theirs to
 // keep (spending the gems later doesn't take it away).
 export async function claimVip(db, fs, { tok, pid, nick } = {}, now = Date.now()) {
-  const uid = await uidOf(tok)
+  const uid = await accountUid(tok)
   if (!uid) throw new ServerError(401, 'signin')
   if (!validPid(pid)) throw new ServerError(400, 'bad-request')
   const settings = await roleSettings(db)

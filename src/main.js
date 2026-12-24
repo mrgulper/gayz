@@ -42,11 +42,15 @@ startMenuWater(document.getElementById('menu-bg-water'))
 // kept the homepage unclickable for seconds on a phone connection) -
 // WeaponCatalog swaps them in when they arrive.
 preloadWeaponModels()
+// The test site (TestSite.js) lets people in first. `__TEST_SITE__` is false
+// in the real game, so none of it is even in that build.
+const testSite = __TEST_SITE__ ? import('./game/TestSite.js') : null
+const letIn = testSite ? testSite.then((m) => m.enterTestSite()) : Promise.resolve()
 Promise.all([
   // Pulls this account's cloud save into localStorage before anything
   // reads it, so another device's progress never needs a reload to show
   // up (see CloudPreBoot.js). Never rejects; capped at a few seconds.
-  preBootCloudSync().then(() => loadLanguage(savedLanguage())),
+  letIn.then(preBootCloudSync).then(() => loadLanguage(savedLanguage())),
   loadLanguage(savedLanguage()),
 ]).finally(() => {
   // No blocking full-page loading screen anymore (there used to be one
@@ -81,6 +85,7 @@ Promise.all([
   // Role badges beside names, and the Staff page (Roles.js, StaffPage.js).
   bindRoles(game)
   bindStaffPage(game)
+  testSite?.then((m) => m.startTestSite(game))
 })
 
 // Keeps the whole game on the device so it plays with no internet

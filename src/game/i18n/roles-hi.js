@@ -125,4 +125,8 @@ export default {
   roleDesc_friend: "टीम के दोस्त।",
   roleName_custom: "कस्टम",
   roleDesc_custom: "टीम का खास बैज।",
+  // The test site's button (testSite.js).
+  testLink: "टेस्ट लिंक",
+  testLinkOpening: "टेस्ट कॉपी खुल रही है…",
+  testLinkFail: "टेस्ट कॉपी नहीं खुली। देखें कि आप साइन इन हैं, फिर कोशिश करें।",
 }
