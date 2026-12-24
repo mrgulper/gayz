@@ -55,6 +55,7 @@ export default [
         __BUILD_HASH__: 'readonly',
         __BUILD_DATE__: 'readonly',
         __BUILD_ID__: 'readonly',
+        __TEST_SITE__: 'readonly',
       },
     },
     rules: {

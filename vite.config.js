@@ -120,5 +120,7 @@ export default {
     __BUILD_HASH__: JSON.stringify(buildHash),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
     __BUILD_ID__: JSON.stringify(buildId),
+    // The test site (src/game/TestSite.js): only the `test` branch's build.
+    __TEST_SITE__: JSON.stringify(process.env.GAYZ_TEST_SITE === '1' || (process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_GIT_COMMIT_REF === 'test')),
   },
 }

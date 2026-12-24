@@ -125,4 +125,8 @@ export default {
   roleDesc_friend: "团队的朋友。",
   roleName_custom: "自定义",
   roleDesc_custom: "来自团队的特别徽章。",
+  // The test site's button (testSite.js).
+  testLink: "测试链接",
+  testLinkOpening: "正在打开测试版…",
+  testLinkFail: "无法打开测试版。请确认已登录后再试。",
 }
