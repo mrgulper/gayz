@@ -281,7 +281,7 @@ test('Story: Chapter 3, Mission 10, the last boss and The End', async ({ page })
     go(5.1, 0.5)
     out.sit = await until(scene, 8000) && /eight/i.test(scene().textContent)
     await talk()
-    out.end = await until(() => F.won, 15000) && F.endText(true).title === 'The End' && F.againMission() === 20 && F.againPart() === 0
+    out.end = await until(() => F.won, 15000) && F.endText(true).title === 'The End' && F.againMission() === 30 && F.againKey(true) === 'gfChapter4Btn' && F.againPart() === 0
     out.card = await until(() => /The End/i.test(document.body.innerText), 5000)
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar') && !document.getElementById('pill-gfcore')?.classList.contains('on')

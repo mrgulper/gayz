@@ -27,6 +27,8 @@
 //   brakes   - Chapter 2 M10: pull both brakes at once (LastTrain.js)
 //   (Chapter 3: steer, drag, watch, pumps, feed, vaultwheels, holddoor, plates - its places' own files;
 //    the last boss's gems are two at a time, GoldmouthFight.js)
+//   (Chapter 4: clamp; gunner: one drives, one shoots from the back - its
+//    place says who's in the car, `own`, DeadStopBridge.jobFill)
 //   shield   - M10: both stand on the two gold spots at once to break the
 //              Collector's shield (GoldFogBoss)
 //
@@ -158,6 +160,12 @@ export class TeamJob {
   // for one spot only).
   _fill() {
     const st = this.st
+    if (st.own) {
+      const fill = this.F.line.jobFill()
+      this._have = fill.filter(Boolean).length
+      this._want = fill.length
+      return fill
+    }
     const ups = coop.standing(this.F)
     const used = new Set()
     this._who = []
@@ -191,7 +199,8 @@ export class TeamJob {
     const mirror = !!F.online?.mirror
     if (!mirror) this.paused = !!(c?.p1Down || c?.p2?.isDown || F.s.dead || F.online?.anyDown())
     if (!mirror && this.filled && !this.paused) this.done = Math.min(this.secs, this.done + dt)
-    fill.forEach((on, i) => this._rings[i].material.color.set(on ? 0x4ad04a : 0xffd84a))
+    fill.forEach((on, i) => this._rings[i]?.material.color.set(on ? 0x4ad04a : 0xffd84a))
+    if (this.st.own) this._rings[0].visible = !fill[0]
     if (this.filled && !this.paused) for (const w of this._wheels) w.rotation.z += dt * 2.5
     // The lift's cage shakes while the crank turns.
     if (this._cage) this._cage.position.y = this._cageY + (this.filled && !this.paused ? Math.sin(this.done * 30) * 0.04 * F.B : 0)
@@ -201,11 +210,13 @@ export class TeamJob {
 
   // Where the arrow points: the closest spot still needing someone.
   target(p) {
+    const own = this.st.own && this.F.line.jobTarget()
+    if (own) return own
     const fill = this._fill()
     let best = null
     let bd = Infinity
     this.st.spots.forEach(([x, z, dy = 1], i) => {
-      if (fill[i] && this.st.spots.length > 1) return
+      if (fill[i] && (this.st.spots.length > 1 || this.st.own)) return
       const d = Math.hypot(x - p.x, z - p.z)
       if (d < bd) {
         bd = d

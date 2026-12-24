@@ -38,7 +38,7 @@ const FOLLOW = 10
 const PLAYING = 0
 const FAILED = 2
 const WON = 3
-const FAILS = ['gfFailDown', 'gfFailKeeper', 'gfFailRunner', 'gfFailTrain', 'gfFailCave', 'gfFailGate', 'gfFailFerry', 'gfFailGreen', 'gfFailNana', 'gfFailLock', 'gfFailVictor']
+const FAILS = ['gfFailDown', 'gfFailKeeper', 'gfFailRunner', 'gfFailTrain', 'gfFailCave', 'gfFailGate', 'gfFailFerry', 'gfFailGreen', 'gfFailNana', 'gfFailLock', 'gfFailVictor', 'gfFailCrack']
 const KINDS = ['coins', 'gem', 'ammo', 'power']
 const POWERS = ['fire', 'speed', 'shield']
 // What a zombie is or carries (snapshot `z`).

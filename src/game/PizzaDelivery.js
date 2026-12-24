@@ -112,7 +112,8 @@ export class PizzaDelivery {
   near() {
     if (!this.front) return false
     const p = this.s.bodyPos()
-    return Math.hypot(p.x - this.front.x, p.z - this.front.z) < USE_R
+    // (The story's towns are high above the counter.)
+    return !this.s.goldFog && Math.hypot(p.x - this.front.x, p.z - this.front.z) < USE_R
   }
 
   prompt() {

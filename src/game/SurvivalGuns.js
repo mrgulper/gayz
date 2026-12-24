@@ -10,7 +10,7 @@ import { SHOT_NOISE as HEIST_SHOT } from './Heist.js'
 import { LEG_DAMAGE, isLegHit } from './LegShots.js'
 import { shotSplit } from './ArmoredZombies.js'
 import { noiseBar } from './LoudGuns.js'
-import { COMING_SOON_WEAPONS, PLAY_WEAPONS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
+import { COMING_SOON_WEAPONS, PLAY_WEAPONS, STORY_GUNS, canPlayWeapon, ownsWeapon, weaponBars } from './PlayWeapons.js'
 import { playMyHitSound } from './SoundPacks.js'
 import { phoneBuzz } from './ControlSettings.js'
 import { closeSpawnMap } from './SpawnMap.js'
@@ -98,7 +98,9 @@ export function _closeWeaponPicker(surv) {
 }
 
 export function _pickWeapon(surv, id) {
-  if (!canPlayWeapon(id) || !surv.active || surv.ring) return
+  // (The story's golden gun: only while the story has given it to you.)
+  const story = id in STORY_GUNS
+  if (!(story ? surv.goldFog?.line?.sparkle?.on : canPlayWeapon(id)) || !surv.active || surv.ring) return
   // Knocked down (DownNotOut.js): pistol only until you get up.
   if (surv._switching && surv.downed?.locked()) {
     surv._closeWeaponPicker()
@@ -127,8 +129,8 @@ export function _pickWeapon(surv, id) {
   const oldId = surv.weaponId
   if (switching) surv._ammoByWeapon[surv.weaponId] = { mag: surv.mag, reserve: surv.reserve }
   surv.weaponId = id
-  surv.bm.game?._setPlayWeapon?.(id)
-  if (surv.fromMenu) surv.bm.game?._playStats?.countWeapon(id)
+  if (!story) surv.bm.game?._setPlayWeapon?.(id)
+  if (surv.fromMenu && !story) surv.bm.game?._playStats?.countWeapon(id)
   surv._nextShotAt = 0
   surv._reloadLeft = 0
   // Knives never run out, so there's nothing to keep for them.
@@ -145,7 +147,8 @@ export function _pickWeapon(surv, id) {
   surv.bm.tryMode._showGun()
   if (surv.bm.tryMode._gun) surv.bm.tryMode._gun.visible = true
   const name = surv.gunName(id, 'weaponRifle')
-  if (switching) surv._message(t('playWeaponSwitched', { name }))
+  if (switching && story) surv._message(name)
+  else if (switching) surv._message(t('playWeaponSwitched', { name }))
   else if (!surv._spawnedFar && !surv.cfg.noZombies) surv._message(t('buildPlayGetReady'))
   surv._spawnedFar = false
   surv._renderHud()
@@ -190,6 +193,7 @@ export function _equipWeapon(surv, id) {
 export function gunName(surv, id, fallbackKey) {
   const own = surv.party?.ext?.gunName?.(id)
   if (own) return own
+  if (STORY_GUNS[id]) return t(STORY_GUNS[id])
   return t(surv.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey || fallbackKey)
 }
 

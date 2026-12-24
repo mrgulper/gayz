@@ -1,7 +1,7 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js'
-import { makeBoomerang, makeBow, makeChainsaw, makeLasso, makeSlingshot } from './BuiltWeapons.js'
+import { makeBoomerang, makeBow, makeChainsaw, makeLasso, makeSlingshot, makeSparkle } from './BuiltWeapons.js'
 import { gunGlow, polishGun } from './GunPolish.js'
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js'
 
@@ -58,7 +58,7 @@ const WEAPON_MODELS = {
 }
 
 // Weapons with no model file: built from shapes instead (BuiltWeapons.js).
-const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso, bow: makeBow, chainsaw: makeChainsaw }
+const BUILT_MODELS = { boomerang: makeBoomerang, slingshot: makeSlingshot, lasso: makeLasso, bow: makeBow, chainsaw: makeChainsaw, sparkle: makeSparkle }
 
 const MODEL_CACHE = {}
 

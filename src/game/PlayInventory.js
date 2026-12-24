@@ -33,6 +33,7 @@ import { Origami } from './Origami.js'
 import { t } from './i18n.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
+import { STORY_GUN_PICS } from './OldSparkle.js'
 import { PlayCrafting } from './PlayCrafting.js'
 import { HELI_FUEL_S } from './Vehicles.js'
 import { TANK as WATER_TANK } from './WaterGun.js'
@@ -880,7 +881,7 @@ export class PlayInventory {
 
   _icon(it) {
     if (!it) return ''
-    if (it.kind === 'gun') return this.bm.game?._weaponThumbCache?.[it.id] || ''
+    if (it.kind === 'gun') return this.bm.game?._weaponThumbCache?.[it.id] || STORY_GUN_PICS[it.id] || ''
     if (it.kind === 'block') return this.bm.blockIcon(it.id)
     return itemIcon(it.id)
   }

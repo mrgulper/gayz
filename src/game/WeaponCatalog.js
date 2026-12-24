@@ -1,3 +1,4 @@
+import { STORY_GUNS } from './PlayWeapons.js'
 import { buildViewmodel, preloadWeaponModels } from './Viewmodels.js'
 
 // Every gun's id and name, in hotbar/Inventory order. GayZ's own names
@@ -45,6 +46,13 @@ export class WeaponCatalog {
       const vm = buildViewmodel(w.id)
       vm.visible = false
       this.viewmodels[w.id] = vm
+    }
+    // The story's own guns: there to be held, but in no list (not even this
+    // one's: the Inventory draws every gun it finds here).
+    for (const id of Object.keys(STORY_GUNS)) {
+      const vm = buildViewmodel(id)
+      vm.visible = false
+      Object.defineProperty(this.viewmodels, id, { value: vm, enumerable: false, configurable: true })
     }
   }
 

@@ -1,4 +1,4 @@
-// Chapter 3's missions and which place each one happens in (2026-12-23).
+// Chapter 3's and 4's missions and which place each one happens in (2026-12-23).
 // GoldFog.js asks here, so a new mission only needs a line in PLACES.
 //   build(fog)  - its blocks; `built`: a name, so a place is built once
 //   make(fog)   - its `F.line` (an IslandPart)
@@ -13,6 +13,9 @@ import { TheVault, VAULT_STEPS, VAULT_TESS, VAULT_GAYMI } from './TheVault.js'
 import { buildManor, buildLastRoof } from './ManorPlace.js'
 import { Manor, MANOR_STEPS, MANOR_TESS, MANOR_GAYMI } from './Manor.js'
 import { LastFog, LASTFOG_STEPS, LASTFOG_TESS, LASTFOG_GAYMI } from './LastFog.js'
+import { TheCrack, CRACK_STEPS, CRACK_TESS, CRACK_GAYMI } from './TheCrack.js'
+import { DeadStopBridge, BRIDGE_STEPS, BRIDGE_TESS, BRIDGE_GAYMI } from './DeadStopBridge.js'
+import { buildBridge } from './CityPlaces.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -23,6 +26,9 @@ export const ISLE_VAULT = 26
 export const ISLE_BREATHE = 27
 export const ISLE_MANOR = 28
 export const ISLE_LASTFOG = 29
+// Chapter 4, The City That Never Sleeps.
+export const CITY_CRACK = 30
+export const CITY_BRIDGE = 31
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -38,7 +44,10 @@ const PLACES = {
   [ISLE_MANOR]: { zone: 'manor', built: ['manor', buildManor], make: Manor, tess: MANOR_TESS, gaymi: MANOR_GAYMI },
   // (Her roof on its own, then Nana's clearing, then Brightwell.)
   [ISLE_LASTFOG]: { zone: 'lastfog', built: ['lastroof', buildLastRoof], extra: ['works', buildWorks], make: LastFog, tess: LASTFOG_TESS, gaymi: LASTFOG_GAYMI },
+  // (Nana's clearing, then Brightwell.)
+  [CITY_CRACK]: { zone: 'crack', built: ['works', buildWorks], make: TheCrack, tess: CRACK_TESS, gaymi: CRACK_GAYMI },
+  [CITY_BRIDGE]: { zone: 'bridge', built: ['bridge', buildBridge], make: DeadStopBridge, tess: BRIDGE_TESS, gaymi: BRIDGE_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS]

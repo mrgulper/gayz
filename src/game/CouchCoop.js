@@ -34,7 +34,7 @@ import { CouchHands } from './CouchHands.js'
 import { CouchToys } from './CouchToys.js'
 import { CouchKeys, P2_KEYS } from './CouchKeys.js'
 import { setBlockedKeys } from './Keybinds.js'
-import { PLAY_WEAPONS, canPlayWeapon, DEFAULT_PLAY_WEAPON } from './PlayWeapons.js'
+import { PLAY_WEAPONS, STORY_GUNS, canPlayWeapon, DEFAULT_PLAY_WEAPON } from './PlayWeapons.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { applyDeadzone, setCouchPad } from './ControlSettings.js'
 import { audioEngine } from './Audio.js'
@@ -1010,7 +1010,7 @@ export class CouchCoop {
     const p = this.p2
     const a = this.joined ? this._ammo() : null
     const id = this._weaponId()
-    const nameKey = this.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey
+    const nameKey = this.bm.game?.weapons?.getSummary?.().find((w) => w.id === id)?.nameKey || STORY_GUNS[id]
     const p2Msg = !this.joined
       ? `${t('couchPressToJoin')}\n\n${t('couchSlowWarning')}`
       : p.isDown
