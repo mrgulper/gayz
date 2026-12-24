@@ -18,4 +18,5 @@
 - A new step kind or mission: check what it needs in `snapshot` / `apply` / `_leave`, and what `_partAgain` does with it (the host left: the part starts again).
 - Per player `gf: { d: down, n: which try, s: talking read, a: Play Again pressed on try }`. The one who's down works out their own pick-up from where friends stand. Everybody down -> `failed` -> the mission starts again.
 - Loot: always `fog.loot.spawn` (not `zloot.spawn`), so everyone gets their own copy.
-- Tests: `tests/story-online.spec.js`, helpers in `tests/storyOnline.js` (several pages on one pretend server).
+- **Batch 2 (Missions 6-10):** `online.event(kind, ...nums)` = something that happens once in the host's game (a boss's throw), everyone's gets it in the fight's or `F.line`'s `on(kind, nums)`; each game hurts only its own player. `online.act(kind, ...nums)` = what a friend did, for the host's `F.line.act(kind, nums, who)`. A place (`F.line`) can have `net()` / `follow(v)` (its state), `leave(step)` (what a finished step leaves behind). Fights: `net`, `follow(v, job)`, `adopt(zb)` (the host's boss on my screen). Lantern: the starter carries it; cave and way out: everybody.
+- Tests: `tests/story-online*.spec.js`, helpers in `tests/storyOnline.js` (several pages on one pretend server).

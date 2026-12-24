@@ -730,7 +730,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
       return hurt(n, ...more)
     }
     fight._throwT = 99
-    fight._throw(zb, s.bodyPos())
+    fight._throw(s.bodyPos())
     await until(() => !fight._flying.length, 5000)
     s._hurtPlayer = hurt
     out.coinHurts = hit >= 10

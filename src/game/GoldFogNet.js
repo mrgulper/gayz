@@ -36,12 +36,14 @@ const FOLLOW = 10
 const PLAYING = 0
 const FAILED = 2
 const WON = 3
-const FAILS = ['gfFailDown', 'gfFailKeeper', 'gfFailRunner', 'gfFailTrain']
+const FAILS = ['gfFailDown', 'gfFailKeeper', 'gfFailRunner', 'gfFailTrain', 'gfFailCave', 'gfFailGate', 'gfFailFerry', 'gfFailGreen', 'gfFailNana', 'gfFailLock', 'gfFailVictor']
 const KINDS = ['coins', 'gem', 'ammo', 'power']
 const POWERS = ['fire', 'speed', 'shield']
 // What a zombie is or carries (snapshot `z`).
-const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5 }
-const ITEM = { battery: 0, part: 1, map: 2, log: 3 }
+const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5, captain: 6, guard: 7, line: 8, boss: 9 }
+const ITEM = { battery: 0, part: 1, map: 2, log: 3, heart: 4 }
+const EVENTS = 16 // how many of the last events a snapshot carries
+const ACTS = 8 // ...and of the things a friend did
 const r2 = (n) => Math.round(n * 100) / 100
 
 export class FogNet {
@@ -68,6 +70,55 @@ export class FogNet {
     this._itemN = 0
     this._t = 0
     this._moved = new Map()
+    // Things that happen once (a boss's throw...), host to everyone; and
+    // what a friend did (pressed Use on something...), to the host.
+    this._ev = []
+    this._evN = 0
+    this._evSeen = -1
+    this._acts = []
+    this._actN = 0
+    this._actSeen = new Map()
+  }
+
+  // Something happened once in the host's game: everyone's gets it, in
+  // F.line's or the fight's on(kind, nums).
+  event(kind, ...nums) {
+    if (this.mirror) return
+    this._ev.push([++this._evN, kind, ...nums.map(r2)].join(':'))
+    if (this._ev.length > EVENTS) this._ev.shift()
+  }
+
+  _events(list) {
+    for (const e of list) {
+      const [n, kind, ...nums] = String(e).split(':')
+      if (!(Number(n) > this._evSeen)) continue
+      this._evSeen = Number(n)
+      const v = nums.map(Number)
+      if (!this.F._fight?.on?.(kind, v)) this.F.line?.on?.(kind, v)
+    }
+  }
+
+  // I did something the host's game has to do: its F.line.act(kind, nums, who).
+  act(kind, ...nums) {
+    this._acts.push([++this._actN, kind, ...nums.map(r2)].join(':'))
+    if (this._acts.length > ACTS) this._acts.shift()
+  }
+
+  // (Whoever follows only counts them, so a new host does none twice.)
+  _friendsActs() {
+    for (const p of this.others) {
+      for (const a of p.gf?.u || []) {
+        const [n, kind, ...nums] = String(a).split(':')
+        if (!(Number(n) > (this._actSeen.get(p.pid) || 0))) continue
+        this._actSeen.set(p.pid, Number(n))
+        if (!this.mirror && !this.F.over && !p.gf.d) this.F.line?.act?.(kind, nums.map(Number), p)
+      }
+    }
+  }
+
+  // Is that where I'm standing (not a friend)?
+  isMe(q) {
+    return !this.others.includes(q)
   }
 
   get net() {
@@ -108,7 +159,7 @@ export class FogNet {
 
   // What the others need to know about me (PlayNet state `gf`).
   me() {
-    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again }
+    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again, ...(this._acts.length ? { u: this._acts } : {}) }
   }
 
   // ---- The host ----
@@ -120,7 +171,7 @@ export class FogNet {
     out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
     out.l = this._loot.flat()
     out.z = F.s.zombies.flatMap((z) => {
-      const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : MARK[z.gfItem]
+      const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
       return k ? [z.id, k] : []
     }).slice(0, 64)
     out.d = F.breakout.doors.map((d) => (d.state === 'open' ? 1 : 0)).join('')
@@ -128,7 +179,16 @@ export class FogNet {
     if (F._esc && F.keeper) out.k = [r2(F.keeper.x), r2(F.keeper.z), r2(F.keeper.heading), r2(F.keeper.hp), F._esc.waiting ? 1 : 0]
     if (F._run && F._runner) out.r = [F._runner.id, r2(F._run.left), F._run.trapped ? 1 : 0]
     if (F._ride) out.q = [r2(F._ride.left), r2(F._ride.hp)]
-    if (F._team) out.j = [r2(F._team.done), F._team.paused ? 1 : 0]
+    const job = F._team || F._fight?._team
+    if (job) out.j = [r2(job.done), job.paused ? 1 : 0]
+    if (F._siege) out.u = [r2(F._siege.left), r2(F._siege.hp), F._siege.w]
+    if (F._flee) out.c = r2(F._flee.left)
+    if (F._piles.length) out.p = F._piles.map((pl) => pl.i)
+    if (F._fight?.net) out.v = F._fight.net()
+    if (F._victorAt) out.w = F._victorAt.map(r2)
+    if (this._ev.length) out.h = [...this._ev]
+    const line = F.line?.net?.()
+    if (line) out.y = line
     return out
   }
 
@@ -276,6 +336,7 @@ export class FogNet {
     if (alone) showPill('gfinvite', t('gfNetInvite', { n: 1, max: this.net.size || 4 }))
     else hidePill('gfinvite')
     if (this.state === PLAYING && !F.over) this._pickUp(dt)
+    this._friendsActs()
     if (this.mirror) return
     if (this.state === FAILED) {
       this.left -= dt
@@ -350,6 +411,11 @@ export class FogNet {
     if (st.do === 'escort') F._esc = null
     if (st.do === 'chase') F._run = F._runner = null
     if (st.do === 'ride') F._rideOver()
+    if (st.do === 'sneak') F._dropLamp()
+    if (st.do === 'roar') F._bossGone()
+    if (st.do === 'escape') F._flee = null
+    if (st.do === 'siege') F._sunrise()
+    F.line?.leave?.(st)
     F._renderBar()
   }
 
@@ -386,7 +452,10 @@ export class FogNet {
       this._catchUp()
       const quiet = this.quiet
       this.quiet = false
-      if (first) this._lootSeen = Number(v.l?.[Math.max(0, (v.l.length || 0) - 6)]) || 0
+      if (first) {
+        this._lootSeen = Number(v.l?.[Math.max(0, (v.l.length || 0) - 6)]) || 0
+        this._evSeen = Number(String(v.h?.[v.h.length - 1] || '0').split(':')[0]) || 0
+      }
       if (!quiet || !this.beside()) F.placePlayer()
       F._goal()
     } else if (this.target > F.step) this._catchUp()
@@ -423,9 +492,39 @@ export class FogNet {
         F._renderBar()
       }
     }
-    if (v.j && F._team) {
-      F._team.done = v.j[0]
-      F._team.paused = !!v.j[1]
+    if (v.u && F._siege) {
+      const g = F._siege
+      g.left = v.u[0]
+      if (g.w !== v.u[2]) {
+        if (v.u[2] > 1) F._radio(t(v.u[2] === 3 ? 'gfR8Storm' : 'gfR8Wave'))
+        g.w = v.u[2]
+        F._goal()
+      }
+      if (g.hp !== v.u[1] || Math.ceil(g.left) !== g.shown) {
+        g.hp = v.u[1]
+        g.shown = Math.ceil(g.left)
+        F._renderBar()
+      }
+      // The gate's job halfway through the night.
+      if (v.j && !F._team) F._gateJob()
+      if (!v.j && F._team) {
+        F._team.finish()
+        F._team = null
+        F._radio(t('gfRTeam_gatefixed'))
+      }
+    }
+    if (v.c !== undefined && F._flee) F._flee.left = v.c
+    if (F._piles.length) {
+      for (const pl of [...F._piles]) if (!(v.p || []).includes(pl.i)) F._takePile(pl)
+    }
+    if (v.v && F._fight?.follow) F._fight.follow(v.v, v.j)
+    if (v.w && !F._victorAt) F._victorSits(v.w)
+    this._events(v.h || [])
+    if (v.y) F.line?.follow?.(v.y)
+    const job = F._team || F._fight?._team
+    if (v.j && job) {
+      job.done = v.j[0]
+      job.paused = !!v.j[1]
     }
     this._end(v)
   }
@@ -453,7 +552,8 @@ export class FogNet {
       seen.add(id)
       let o = F._battery.find((q) => q.id === id)
       if (!o) {
-        if (what === ITEM.map || what === ITEM.log) F._dropMap([x, y - 0.5, z], what === ITEM.log)
+        if (what === ITEM.heart) F._dropHeart([x, y - 0.5, z])
+        else if (what === ITEM.map || what === ITEM.log) F._dropMap([x, y - 0.5, z], what === ITEM.log)
         else F._dropBattery([x, y + 0.5, z], what === ITEM.part ? 'part' : 'battery')
         o = F._battery[F._battery.length - 1]
         o.id = id
@@ -465,6 +565,8 @@ export class FogNet {
 
   _marks(list) {
     const F = this.F
+    // Turned round (the treasure line): one like the others now.
+    for (const z of F.s.zombies) if (z.gfLine && !list.some((id, i) => i % 2 === 0 && id === z.id)) z.gfLine = z.gfMark = null
     for (let i = 0; i + 1 < list.length; i += 2) {
       const z = F.s.zombies.find((o) => o.id === list[i])
       const k = list[i + 1]
@@ -473,6 +575,10 @@ export class FogNet {
       if (k === MARK.battery) F._carry(z, 'battery')
       else if (k === MARK.part) F._carry(z, 'part')
       else if (k === MARK.run) F._bundle(z)
+      else if (k === MARK.captain) F._captainHat(z)
+      else if (k === MARK.guard) F._hardHat(z)
+      else if (k === MARK.line) F._treasure(z)
+      else if (k === MARK.boss) F._fight?.adopt?.(z)
       else {
         z.gfSide = true
         if (k === MARK.mini) F.extras?.big(z)
@@ -511,6 +617,14 @@ export class FogNet {
       k.g.rotation.y = k.heading
     }
     F._team?.update(dt)
+    const do_ = F.cur?.do
+    if (do_ === 'sneak') F._sneakStep(F.s.bodyPos())
+    else if (do_ === 'roar' && F._boss) F._roarStep(dt)
+    else if (do_ === 'boss' && F._fight?.zb) {
+      F._fight.update(dt, F.s.bodyPos())
+      F._bossBar()
+    } else if (F._fight) F._fight.update(dt, F.s.bodyPos())
+    else if (F._flee) F._fleeClock(dt)
     const r = F._run
     if (r && F._runner) F._beamAt([F._runner.x, F._runner.z])
     if (r && Math.ceil(r.left) !== r.shown) {
@@ -533,6 +647,8 @@ export class FogNet {
     const F = this.F
     this._loot = []
     this._lootN = Math.max(this._lootN, this._lootSeen)
+    this._ev = []
+    this._evN = Math.max(this._evN, this._evSeen)
     this._itemN = Math.max(this._itemN, ...F._battery.map((b) => b.id || 0))
     if (this.state === WON) return
     if (this.state === FAILED) {

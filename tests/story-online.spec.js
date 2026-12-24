@@ -146,10 +146,8 @@ test('Story online: the chase, the train ride and the end', async ({ browser }) 
   await a.evaluate(() => { window.F()._ride.left = 0.2 })
   for (const p of [a, b]) await p.waitForFunction(() => window.F().zone === 'harbor', null, { timeout: 20000 })
   await G.to(a, 'done')
-  // The last one online: the end card for both, and again from Mission 1.
-  for (const p of [a, b]) await p.waitForFunction(() => window.F().won && window.S().dead, null, { timeout: 25000 })
-  await b.evaluate(() => document.getElementById('build-play-again-btn').click())
-  for (const p of [a, b]) await p.waitForFunction(() => window.F().mission === 0 && !window.S().dead && window.F().cur?.do === 'scene', null, { timeout: 30000 })
+  // ...and on to the next mission.
+  for (const p of [a, b]) await p.waitForFunction(() => window.F().mission === 5 && window.F().cur?.do === 'scene', null, { timeout: 25000 })
   expect(G.errors).toEqual([])
 })
 

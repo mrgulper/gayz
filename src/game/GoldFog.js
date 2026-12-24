@@ -1054,7 +1054,7 @@ export class GoldFog {
     this._dropMine()
     this._boss = { ...buildCollector(this), t: 0, q: 0 }
     this._boss.g.position.set((HOARD[0] + 0.5) * this.B, (STORY_Y + 1) * this.B, (HOARD[1] + 0.5) * this.B)
-    this._piles = PILES.map((at) => buildPile(this, at))
+    this._piles = PILES.map((at, i) => Object.assign(buildPile(this, at), { i }))
     this._pileN = 0
   }
 
@@ -1085,10 +1085,18 @@ export class GoldFog {
   // there, a bit smaller, his crown off; Gaymi goes to him.
   _fightWon([x, y, z]) {
     this._dropHeart([x, y, z])
+    this._victorSits([x, y, z])
+    this._renderBar()
+    this._radio(t('gfR10Down'))
+    this._next()
+  }
+
+  _victorSits([x, y, z]) {
     this._dropVictor()
     const v = buildCollector(this, 'gfVictor')
     v.crown.visible = false
     v.g.scale.setScalar(0.6)
+    this._victorAt = [x, y, z]
     v.g.position.set((x + 1.5) * this.B, (STORY_Y + 1) * this.B, z * this.B)
     v.g.rotation.y = Math.PI / 2
     for (const arm of v.arms) arm.rotation.x = -0.4
@@ -1099,14 +1107,12 @@ export class GoldFog {
       this.keeper.g.position.set((x + 3) * this.B, (STORY_Y + 1) * this.B, (z + 1) * this.B)
       this.keeper.g.rotation.y = -Math.PI / 2
     }
-    this._renderBar()
-    this._radio(t('gfR10Down'))
-    this._next()
   }
 
   _dropVictor() {
     if (this._victor) this._dropMesh(this._victor.g)
     this._victor = null
+    this._victorAt = null
   }
 
   // The Heart Gem: a big red gem, glowing.
@@ -1116,7 +1122,7 @@ export class GoldFog {
     m.scale.y = 1.3
     m.name = 'gf-heart'
     this._group.add(m)
-    this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
+    this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true, what: 'heart' })
   }
 
   _dropMesh(g) {
@@ -1218,11 +1224,12 @@ export class GoldFog {
         this._queue([...Array.from({ length: LINE_N }, () => ({ p: [lx, lz, ly], line: true })), ...st.block.map((p) => ({ p, item: null }))])
         this._beamAt(st.at)
         // With two: Player 1 carries the lantern, stay close (GoldFogTeam).
+        this._dropLamp()
         if (coop.two(this)) this._lamp = new Lantern(this)
         break
       }
       case 'roar':
-        if (!this._boss) {
+        if (!this._boss || this._boss.gone) {
           this._next()
           return
         }
@@ -1530,24 +1537,12 @@ export class GoldFog {
     zb.gfPre = !!spec.pre
     // Off the ghost train (Chapter 2): it jumps across.
     if (spec.leap) this.line?.startLeap(zb)
-    const box = (...a) => this._box(zb, ...a)
     this._carry(zb, item)
     // The ship's captain: a navy hat with a gold band.
-    if (captain) {
-      box(0.62, 0.18, 0.62, 0x1d2a4a, 0, 2.05, 0)
-      box(0.64, 0.06, 0.64, 0xffd84a, 0, 1.98, 0)
-      zb.gfCaptain = true
-    }
-    if (guard) {
-      box(0.64, 0.2, 0.64, 0xf2c21b, 0, 2.08, 0)
-      box(0.7, 0.05, 0.74, 0xf2c21b, 0, 1.98, 0.04)
-    }
+    if (captain) this._captainHat(zb)
+    if (guard) this._hardHat(zb)
     // The treasure line: a pile of gold and a gem carried over its head.
-    if (line) {
-      box(0.45, 0.25, 0.4, 0xffd84a, 0, 2.25, 0)
-      box(0.2, 0.2, 0.2, 0x5ee8ff, 0, 2.47, 0)
-      zb.gfLine = { i: 1, hp0: zb.health, home: false }
-    }
+    if (line) this._treasure(zb)
     this._list.push(zb)
     return zb
   }
@@ -1567,6 +1562,24 @@ export class GoldFog {
       this._box(zb, 0.45, 0.15, 0.15, 0xff8a2a, 0, 1.1, 0.35)
       this._box(zb, 0.15, 0.45, 0.15, 0xff8a2a, 0, 1.1, 0.35)
     }
+  }
+
+  _captainHat(zb) {
+    this._box(zb, 0.62, 0.18, 0.62, 0x1d2a4a, 0, 2.05, 0)
+    this._box(zb, 0.64, 0.06, 0.64, 0xffd84a, 0, 1.98, 0)
+    zb.gfCaptain = true
+  }
+
+  _hardHat(zb) {
+    this._box(zb, 0.64, 0.2, 0.64, 0xf2c21b, 0, 2.08, 0)
+    this._box(zb, 0.7, 0.05, 0.74, 0xf2c21b, 0, 1.98, 0.04)
+    zb.gfGuard = true
+  }
+
+  _treasure(zb) {
+    this._box(zb, 0.45, 0.25, 0.4, 0xffd84a, 0, 2.25, 0)
+    this._box(zb, 0.2, 0.2, 0.2, 0x5ee8ff, 0, 2.47, 0)
+    zb.gfLine = { i: 1, hp0: zb.health, home: false }
   }
 
   // The golden runner's shiny bundle, held over its head.
@@ -1853,6 +1866,12 @@ export class GoldFog {
   // Each frame while sneaking: the beam on the line's nearest one; they
   // wait for you if you fall far behind.
   _sneakStep(p) {
+    // (Online: a friend came, or the last one left.)
+    if (this.online && coop.two(this) !== !!this._lamp) {
+      if (this._lamp) this._dropLamp()
+      else this._lamp = new Lantern(this)
+    }
+    if (this.online?.mirror) this._lamp?.update()
     let best = null
     let bestD = Infinity
     for (const zb of this._list) {
@@ -1903,6 +1922,15 @@ export class GoldFog {
       b.g.rotation.y = Math.PI
     }
     if (b.t < ROAR_S) return
+    this._bossGone()
+    this._next()
+  }
+
+  // Down his hole, caved in behind him (once).
+  _bossGone() {
+    const b = this._boss
+    if (!b || b.gone) return
+    b.gone = true
     b.g.visible = false
     const bm = this.s.bm
     bm._suppressUndoRecording = true
@@ -1910,7 +1938,6 @@ export class GoldFog {
     bm._suppressUndoRecording = false
     this.s._shake?.(14)
     try { audioEngine.playSpecial?.('crumble') } catch { /* no audio */ }
-    this._next()
   }
 
   _startEscape(st) {
@@ -1923,16 +1950,23 @@ export class GoldFog {
     this._radio(t('gfR7Run'))
   }
 
+  _fleeClock(dt) {
+    const f = this._flee
+    f.left -= dt
+    if (Math.ceil(f.left) === f.shown) return
+    f.shown = Math.ceil(f.left)
+    this._goal()
+    if (f.shown % 6 === 0) this.s._shake?.(5)
+  }
+
   _escapeStep(dt, p) {
     const f = this._flee
     const st = this.cur
-    f.left -= dt
-    if (Math.ceil(f.left) !== f.shown) {
-      f.shown = Math.ceil(f.left)
-      this._goal()
-      if (f.shown % 6 === 0) this.s._shake?.(5)
-    }
-    if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r) {
+    this._fleeClock(dt)
+    // (Online: all of you, past the way out or by it.)
+    const out = (q) => Math.hypot(q.x - st.at[0], q.z - st.at[1]) < st.r
+    if (this.online) for (const q of coop.standing(this)) if (out(q)) (f.out ||= new Set()).add(q.pid || 'me')
+    if (this.online ? (f.out?.size || 0) >= Math.min(this.online.jobPeople(), this.online.count) : out(p)) {
       this._flee = null
       this._clearLeft()
       this._next()
@@ -1944,16 +1978,20 @@ export class GoldFog {
     const s = this.s
     for (const pl of [...this._piles]) {
       if (s.dead || !coop.standing(this).some((q) => Math.hypot(q.x - pl.x, q.z - pl.z) <= PILE_R && Math.abs(q.y - pl.y) <= 2)) continue
-      this._piles = this._piles.filter((o) => o !== pl)
-      this._dropMesh(pl.g)
-      this._pileN++
-      s.zloot?.spawn(this._pileN % 3 === 0 ? { kind: 'gem', n: PILE_GEMS } : { kind: 'coins', n: PILE_COINS }, pl.x, pl.y + 1, pl.z)
-      try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+      this._takePile(pl)
+      this.loot.spawn(this._pileN % 3 === 0 ? { kind: 'gem', n: PILE_GEMS } : { kind: 'coins', n: PILE_COINS }, pl.x, pl.y + 1, pl.z)
       if (!this._said.pile) {
         this._said.pile = true
         this._radio(t('gfR7Piles'))
       }
     }
+  }
+
+  _takePile(pl) {
+    this._piles = this._piles.filter((o) => o !== pl)
+    this._dropMesh(pl.g)
+    this._pileN++
+    try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
   }
 
   _dropLamp() {
@@ -2002,7 +2040,7 @@ export class GoldFog {
     }
     // Team job (two of you): halfway through the night the gate can be
     // mended, one fixes while the other guards. Done: health back.
-    if (!g.fixed && !this._team && coop.two(this) && into >= GATE_FIX_AT && g.left > 0) this._team = new TeamJob(this, GATE_FIX)
+    if (!g.fixed && !this._team && coop.two(this) && into >= GATE_FIX_AT && g.left > 0) this._gateJob()
     if (this._team && (!coop.two(this) || this._team.update(dt))) {
       if (coop.two(this)) {
         g.fixed = true
@@ -2015,16 +2053,24 @@ export class GoldFog {
       this._team = null
     }
     if (g.left > 0) return
-    this._team?.dispose()
-    this._team = null
     // Sunrise: the rest of them run from the light.
     this._clearLeft()
+    this._sunrise()
+    this._next()
+  }
+
+  _gateJob() {
+    this._team = new TeamJob(this, GATE_FIX)
+  }
+
+  _sunrise() {
+    this._team?.dispose()
+    this._team = null
     this._siege = null
     this._night = false
     this._renderBar()
     this._radio(t('gfR8Sun'))
     try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
-    this._next()
   }
 
   // ---- Mission 4: the golden runner ----
@@ -2187,7 +2233,17 @@ export class GoldFog {
     this._run = null
     this._runner = null
     this._ride = null
+    this._siege = null
+    this._flee = null
+    // (He fell just as they left: that counts.)
+    const won = st.do === 'boss' && this._fight?.wonAt
+    this._fight?.dispose()
+    this._fight = null
     this._renderBar()
+    if (won) {
+      this._fightWon(won)
+      return
+    }
     if (st.do === 'escort') this._buildKeeper(KEEPER_VAULT)
     // (Already picked up as they left.)
     if (st.do === 'pickup' && !this._battery.length) this._gotMap = true

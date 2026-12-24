@@ -807,7 +807,9 @@ export function cleanPartyExt(v) {
 // The story with friends: what a player says about themselves.
 function cleanStoryMe(v) {
   if (!v || typeof v !== 'object') return null
-  return { d: v.d ? 1 : 0, n: Math.round(num(v.n, 0, 1e6)), s: Math.round(num(v.s, -1, 200)), a: Math.round(num(v.a, 0, 1e6)) }
+  // `u`: the last things they did that the host's game has to know of.
+  const u = Array.isArray(v.u) ? v.u.slice(-8).filter((x) => typeof x === 'string' && EXT_ID.test(x)) : []
+  return { d: v.d ? 1 : 0, n: Math.round(num(v.n, 0, 1e6)), s: Math.round(num(v.s, -1, 200)), a: Math.round(num(v.a, 0, 1e6)), ...(u.length ? { u } : {}) }
 }
 
 const EXT_TEXT = /^[A-Za-z0-9_.,:;|-]{0,1200}$/
