@@ -407,7 +407,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     out.rideCoins = coins() > c0
     F._ride.left = 0.01
     await until(() => document.getElementById('camp-screen'))
-    out.atHarbor = F.zone === 'harbor' && Math.hypot(s.bodyPos().x + 3.5, s.bodyPos().z - 143.5) < 2 && !F._scenery.group.visible
+    out.atHarbor = F.zone === 'harbor' && Math.hypot(s.bodyPos().x + 23.5, s.bodyPos().z - 142.5) < 2 && !F._scenery.group.visible
     out.harborScene = /Fog Harbor/.test(document.getElementById('camp-screen').textContent)
     await talk()
     await until(() => F.mission === 5, 15000)
@@ -415,15 +415,21 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     // ---- Mission 6 (straight on from 5) ----
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    go(0.5, 156.5)
-    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
-    out.deckZombies = s.zombies.every((z) => z.y > 243.5)
     const clear = async () => {
       for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
         for (const z of s.zombies) z.health = 0
         await wait(150)
       }
     }
+    // Across the big harbor first (its street has zombies), then the pier.
+    out.bigHarbor = !!s.bm.getBlockAt(-34, 251, 160) && F.extras?.boxes.length === 4
+    go(-9.5, 140.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    await clear()
+    await until(() => F.cur?.goal === 'gfGoalPier')
+    go(0.5, 156.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    out.deckZombies = s.zombies.every((z) => z.y > 243.5)
     const rooms = [[-8.5, 165.5], [0.5, 165.5], [9.5, 165.5]]
     const gems0 = () => s.zloot.list.filter((d) => d.item.kind === 'gem').reduce((a, d) => a + d.item.n, 0) + (s.zloot.gems || 0)
     for (const [i, [x, z]] of rooms.entries()) {
@@ -441,7 +447,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     out.logDropped = !!log || F._gotMap
     if (log) go(log.x, log.z, log.y - 0.5)
     await until(() => document.getElementById('camp-screen'))
-    out.reveal = /PEOPLE/.test(document.getElementById('camp-screen').textContent) || /log/.test(document.getElementById('camp-screen').textContent)
+    out.reveal = /machine/.test(document.getElementById('camp-screen').textContent)
     await talk()
     // On into Mission 7, in the mine (batch 4).
     await until(() => F.mission === 6, 15000)
@@ -663,7 +669,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     const bm = s.bm
     // ---- Mission 9: Goldmouth Tower ----
     out.inTower = F.zone === 'tower' && Math.hypot(s.bodyPos().x - 80.5, s.bodyPos().z - 0.5) < 2
-    out.towerBuilt = !bm.getBlockAt(90, 241, 0) && bm.getBlockAt(90, 241, 3) === 'quartz' && bm.getBlockAt(97, 246, -5) === 'stonebricks' && bm.getBlockAt(98, 253, 0) === 'metal'
+    out.towerBuilt = !bm.getBlockAt(124, 241, 0) && bm.getBlockAt(124, 241, 3) === 'quartz' && bm.getBlockAt(131, 246, -5) === 'stonebricks' && bm.getBlockAt(132, 253, 0) === 'metal'
     out.noKeeper = !F.keeper
     await until(() => document.getElementById('camp-screen'))
     out.towerScene = /Goldmouth Tower/.test(document.getElementById('camp-screen').textContent)
@@ -675,28 +681,36 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
         if (F.cur?.do !== 'kill') return
       }
     }
-    go(89.5, 0.5)
+    // The gate's guards, the yard's, then the tower.
+    go(90.5, 0.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    await killAll()
+    go(108.5, 0.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    out.yard = F.cur?.guard && s.zombies.every((z) => z.gfStory)
+    await killAll()
+    go(123.5, 0.5)
     await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
     out.guards = s.zombies.every((z) => z.gfStory && z.y < 243)
     await killAll()
     // The stair's top: standing under it on floor 1 isn't enough.
-    go(98.5, -4.5)
+    go(132.5, -4.5)
     await wait(400)
     out.needsFloor = F.cur?.goal === 'gfGoalUp2'
-    go(98.5, -4.5, 247)
+    go(132.5, -4.5, 247)
     await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
     out.floor2 = s.zombies.every((z) => z.y > 245)
     const loot = () => s.zloot.list.filter((d) => d.item.kind === 'coins' || d.item.kind === 'gem').length
     await killAll()
     out.payBurst = loot() > 0 && F.cur?.goal === 'gfGoalUp3'
-    go(94.5, 4.5, 253)
+    go(128.5, 4.5, 253)
     await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
     await killAll()
-    go(95.5, 0.5, 253)
+    go(129.5, 0.5, 253)
     await until(() => document.getElementById('camp-screen'))
     out.machineOff = F._machine.on === false && /empty/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    go(92.5, -3.5, 253)
+    go(126.5, -3.5, 253)
     await until(() => document.getElementById('camp-screen'))
     out.photo = /old photo/.test(document.getElementById('camp-screen').textContent)
     // Click through to the twist.
@@ -711,10 +725,13 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     out.saved9 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 9
     // ---- Mission 10: the Collector ----
     out.inDen = F.zone === 'den' && !!F.keeper && Math.hypot(s.bodyPos().x + 81.5, s.bodyPos().z - 0.5) < 2
-    out.denBuilt = bm.getBlockAt(-115, 241, 0) === 'gold' || !!bm.getBlockAt(-100, 251, 0)
+    out.denBuilt = !!bm.getBlockAt(-155, 241, 0) && !!bm.getBlockAt(-132, 253, 0)
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    go(-92.5, 0.5)
+    go(-93.5, 0.5)
+    await until(() => F.cur?.do === 'kill' && s.zombies.length > 0)
+    await killAll()
+    go(-115.5, 0.5)
     await until(() => document.getElementById('camp-screen') && /MINE/.test(document.getElementById('camp-screen').textContent))
     await talk()
     await until(() => F._fight?.zb)

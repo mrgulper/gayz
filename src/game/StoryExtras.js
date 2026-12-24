@@ -4,8 +4,12 @@
 //   coins  - lucky coins: walk into one. All of a mission's: a gem shower.
 //   boxes  - strongboxes: walk up to one and it springs open (no key, so
 //            it's the same on a phone).
-//   ambush - [x, z, how close, how many]: zombies climb out of the ground.
+//   ambush - [x, z, how close, how many, feet height]: zombies climb out
+//            of the ground.
 //   mini   - a big golden one that wakes when you come close; lots of loot.
+//
+// Coins and boxes can be in another zone than the one it starts in: [x, z,
+// feet height, zone] (the train ride's).
 //
 // None of these zombies count for the mission's own steps (`gfSide`).
 // `memory` keeps what's been found when you retry, so nothing pays twice.
@@ -59,10 +63,12 @@ export class StoryExtras {
     const body = new THREE.BoxGeometry(B, 0.62 * B, 0.7 * B)
     const top = new THREE.BoxGeometry(1.04 * B, 0.16 * B, 0.74 * B)
     this.geos = [disc, mark, body, top]
-    const at = ([x, z, dy], up) => {
+    this.places = {}
+    const at = ([x, z, dy, zone = this.zone], up) => {
       const g = new THREE.Group()
       g.position.set(x * B, (Y + dy + up) * B, z * B)
-      this.group.add(g)
+      if (!this.places[zone]) this.group.add(this.places[zone] = new THREE.Group())
+      this.places[zone].add(g)
       return g
     }
     this.coins = coins.map((p, i) => {
@@ -82,12 +88,12 @@ export class StoryExtras {
       if (this.mem.boxes.has(i)) this._lift(o)
       return o
     })
-    this.traps = ambush.map(([x, z, r, n]) => ({ x, z, r, n, done: false }))
+    this.traps = ambush.map(([x, z, r, n, dy = 1]) => ({ x, z, r, n, dy, done: false }))
     this.minis = mini.map((p, i) => ({ p, i, zb: null, done: this.mem.mini.has(i) }))
   }
 
-  _near(p, [x, z, dy], r) {
-    return Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - Y - dy) < 1.7
+  _near(p, [x, z, dy, zone = this.zone], r) {
+    return zone === this.F.zone && Math.hypot(p.x - x, p.z - z) < r && Math.abs(p.y - Y - dy) < 1.7
   }
 
   _lift(o) {
@@ -129,9 +135,9 @@ export class StoryExtras {
   }
 
   // One extra zombie: up out of the ground, not one of the mission's.
-  _side(x, z) {
+  _side(x, z, dy) {
     const F = this.F
-    const zb = F._spawnOne({ p: [x - 0.5, z - 0.5], item: null, buddy: true, twin: true })
+    const zb = F._spawnOne({ p: [x - 0.5, z - 0.5, dy], item: null, buddy: true, twin: true })
     if (!zb) return
     F._list = F._list.filter((o) => o !== zb)
     Object.assign(zb, { gfSide: true, gfFirst: false, gfPre: false, gfStorm: false, gfRide: false, gfCoins: 4 })
@@ -146,10 +152,10 @@ export class StoryExtras {
       const a = (k / 12) * Math.PI * 2 + (k % 2) * 0.4
       const x = Math.floor(o.x + Math.cos(a) * (3 + (k % 3))) + 0.5
       const z = Math.floor(o.z + Math.sin(a) * (3 + (k % 3))) + 0.5
-      const free = (y) => !bm.getBlockAt(Math.floor(x), y, Math.floor(z))
-      if (!free(Y + 1) || !free(Y + 2) || free(Y)) continue
+      const free = (y) => !bm.getBlockAt(Math.floor(x), Y + o.dy + y, Math.floor(z))
+      if (!free(0) || !free(1) || free(-1)) continue
       if (coop.standing(this.F).some((p) => Math.hypot(p.x - x, p.z - z) < 2)) continue
-      this._side(x, z)
+      this._side(x, z, o.dy)
       left--
     }
     this.F._radio(t('gfRAmbush'))
@@ -160,8 +166,8 @@ export class StoryExtras {
   _wake(o) {
     const F = this.F
     const s = F.s
-    const [x, z] = o.p
-    const zb = s._makeZombie(++s._zid, x, Y + 1, z, zombieHealth(1) * MINI_HP * F.tough.hp, false, null, { shine: 'gold', size: MINI_SIZE })
+    const [x, z, dy] = o.p
+    const zb = s._makeZombie(++s._zid, x, Y + dy, z, zombieHealth(1) * MINI_HP * F.tough.hp, false, null, { shine: 'gold', size: MINI_SIZE })
     if (!zb) return
     Object.assign(zb, { extra: true, noSun: true, gfStory: true, gfSide: true, gfMini: o })
     zb.damageMult = (zb.damageMult || 1) * MINI_BITE * F.tough.bite
@@ -208,8 +214,8 @@ export class StoryExtras {
     const F = this.F
     this._t += dt
     if (this._pill > 0 && (this._pill -= dt) <= 0) hidePill('gflucky')
-    this.group.visible = F.zone === this.zone
-    if (!on || !this.group.visible) return
+    for (const zone in this.places) this.places[zone].visible = F.zone === zone
+    if (!on) return
     for (const o of this.coins) o.g.rotation.y = this._t * 2 + o.i
     if (F.online?.mirror) return
     const ups = coop.standing(F)
@@ -217,7 +223,7 @@ export class StoryExtras {
     for (const o of this.boxes) if (!o.open && ups.some((p) => this._near(p, o.p, BOX_R))) this._box(o)
     for (const o of this.minis) if (!o.done && !o.zb && ups.some((p) => this._near(p, o.p, MINI_R))) this._wake(o)
     if (F.s.zombies.length >= MAX_ABOUT) return
-    for (const o of this.traps) if (!o.done && ups.some((p) => this._near(p, [o.x, o.z, 1], o.r))) this._spring(o)
+    for (const o of this.traps) if (!o.done && ups.some((p) => this._near(p, [o.x, o.z, o.dy], o.r))) this._spring(o)
   }
 
   dispose() {
