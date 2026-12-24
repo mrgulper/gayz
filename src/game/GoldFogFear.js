@@ -130,6 +130,8 @@ export class GoldFogFear {
   // A zombie behind you, on open ground (feet and head in air, floor under).
   _startScare(p) {
     const F = this.F
+    // (Online only the host's game makes zombies.)
+    if (F.online?.mirror) return
     const s = F.s
     const bm = s.bm
     const dir = s.bm.camera.getWorldDirection(this._d)

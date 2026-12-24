@@ -4,8 +4,8 @@
 // swallow anything shiny - that's why every zombie drops loot.
 //
 // Owned by BuildSurvival (`s.goldFog`) when cfg.mode is 'goldFog' - started
-// from the homepage's Story button (GoldFogEntry.js), never on a server.
-// Solo for now (co-op missions later, Gaymi 2026-12-21).
+// from the homepage's Story button (GoldFogEntry.js). Alone, two on one
+// computer (GoldFogCoop.js), or 4 or 8 online (GoldFogNet.js, `online`).
 //
 // The town is built high in the sky (STORY_Y), put in when the game starts
 // and gone when it ends (BuildSurvival `_placed`), like the Training
@@ -84,7 +84,7 @@ import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { nameTag, NPC_SKINS } from './BuildCamp.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { inView } from './SurvivalZombies.js'
-import { MISSION_IDS, PLAYABLE, storyDone, saveStoryDone } from './GoldFogEntry.js'
+import { MISSION_IDS, PLAYABLE, ONLINE_MISSIONS, storyDone, saveStoryDone } from './GoldFogEntry.js'
 import {
   STORY_Y, TRAIN_START, ENGINE_DOOR, TESS_TRAIN, HARBOR_START, TESS_HARBOR, PIER_END, DECK_Y, ROOMS, TESS_TUNNEL, TUNNEL_TRAIN,
   MINE_START, MINE_EXIT, CAVE_DOOR, HOARD_FRONT, HOARD, HOLE, CAVE_FLOOR, LINE_PATH, PILES,
@@ -96,6 +96,7 @@ import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
+import { FogNet } from './GoldFogNet.js'
 import { Breakout, clearView } from './GoldFogBreakout.js'
 import { TUNNEL_END, CAMP, SWITCH, TOWERS, BANK_DOOR, V, VAULT_DOOR, RUN_PATH, RUN_ROOF, BRIGHTWELL_EXTRAS, buildBrightwell } from './Brightwell.js'
 import { StoryExtras, forgetExtras } from './StoryExtras.js'
@@ -120,6 +121,8 @@ const FOG_LIT = 60
 const DONE_S = 3.5
 // Seconds between zombies of one group arriving.
 const SPAWN_GAP_S = 0.8
+// With friends online: no more than this many about at once (the rest wait).
+const ONLINE_ALIVE = 28
 // Harder story (2026-12-22, Gaymi: "the stories its way too simple",
 // picked "a lot harder"): every STORY_BUDDY_EVERY-th plain zombie brings
 // a second one, and all of them have STORY_HP x health, STORY_SPEED x
@@ -506,6 +509,17 @@ export class GoldFog {
     this._buildMeshes()
     this._buildNana()
     this.extras = null
+    // With friends, each on their own device (GoldFogNet.js).
+    this.online = survival.net?.mode === 'story' ? new FogNet(this) : null
+    // The story's own loot: online everyone gets a copy.
+    this.loot = {
+      spawn: (item, ...at) => {
+        if (this.online?.mirror) return null
+        this.online?.spill(item, ...at)
+        return this.s.zloot?.spawn(item, ...at)
+      },
+      spawnPower: (...at) => this.loot.spawn({ kind: 'power', id: ['fire', 'speed', 'shield'][Math.floor(Math.random() * 3)] }, ...at),
+    }
     this.breakout = new Breakout(this)
     this.guide = new GoldFogGuide(this)
     this.fear = new GoldFogFear(this)
@@ -530,6 +544,17 @@ export class GoldFog {
   // A chapter's last mission: the story stops for its end card.
   get chapterEnd() {
     return this.no === CHAPTER_LEN
+  }
+
+  // The story stops after this mission (a chapter's end, or what's built,
+  // or what can be played online).
+  get stops() {
+    return this.online ? this.mission + 1 >= ONLINE_MISSIONS : this.mission + 1 >= PLAYABLE || this.chapterEnd
+  }
+
+  // Someone's reading: the story waits (not online: the others play on).
+  get talking() {
+    return screenOpen() && !this.online
   }
 
   get cur() {
@@ -798,11 +823,13 @@ export class GoldFog {
     const B = this.B
     const at = this.line?.startAt ? this.line.startAt : this.zone === 'train' ? TRAIN_START : this.zone === 'harbor' ? HARBOR_START : this.zone === 'mine' ? MINE_START
       : this.zone === 'creek' ? CREEK_START : this.zone === 'frost' ? frostStart(this.mission) : this.zone === 'junction' ? junctionStart(this.mission) : this.zone === 'tower' ? TOWER_START : this.zone === 'den' ? DEN_START : this.mission === 0 ? START : CAMP_START
-    bm.camera.position.set(at.x * B, (STORY_Y + (at.dy ?? 1) + 1.62) * B, at.z * B)
+    // (Online: side by side, not inside each other.)
+    const side = this.online?.net ? ((this.online.net.playerId.charCodeAt(0) % 3) - 1) * 0.8 : 0
+    bm.camera.position.set(at.x * B, (STORY_Y + (at.dy ?? 1) + 1.62) * B, (at.z + side) * B)
     bm._yaw = at.yaw
     bm._pitch = 0
     if (bm.tryMode.active) {
-      bm.tryMode.pos.set(at.x, STORY_Y + (at.dy ?? 1), at.z)
+      bm.tryMode.pos.set(at.x, STORY_Y + (at.dy ?? 1), at.z + side)
       bm.tryMode.vel?.set(0, 0, 0)
     }
     // Couch Co-op: Player 2 comes along (GoldFogCoop.js).
@@ -819,6 +846,7 @@ export class GoldFog {
     this.fear.mission()
     this._run = null
     this._runner = null
+    this.online?.missionStart()
     this.extras?.dispose()
     this.extras = null
     if (HOME_MISSIONS.has(this.mission)) this._buildHomeTown()
@@ -1121,6 +1149,8 @@ export class GoldFog {
   }
 
   _next() {
+    // (Online, following: not past where the host is.)
+    if (this.online?.holds()) return
     // A goal done: a small "got it" sound (the goal pill pops for the next).
     if (this.cur?.goal && !this.over) {
       try { audioEngine.playSpecial?.('detectorFound') } catch { /* no audio */ }
@@ -1132,7 +1162,7 @@ export class GoldFog {
     const st = this.cur
     if (!st) return
     // Team jobs only with two of you (Gaymi: solo skips them).
-    if (st.do === 'team' && !coop.two(this)) {
+    if (st.do === 'team' && (this.online?.mirror ? this.online.behind : !coop.two(this))) {
       this._next()
       return
     }
@@ -1143,6 +1173,11 @@ export class GoldFog {
         this._team = new TeamJob(this, st)
         break
       case 'scene':
+        // (The host is past it already.)
+        if (this.online?.behind) {
+          this._next()
+          return
+        }
         this._scene(st.lines)
         break
       case 'radio':
@@ -1208,7 +1243,7 @@ export class GoldFog {
         break
       case 'burst': {
         const [x, z, dy = 1] = st.at
-        this.s.zloot?.spawn({ kind: st.kind, n: st.n }, x + 0.5, STORY_Y + dy + 1, z + 0.5)
+        this.loot.spawn({ kind: st.kind, n: st.n }, x + 0.5, STORY_Y + dy + 1, z + 0.5)
         if (st.radio) this._radio(t(st.radio))
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._next()
@@ -1268,7 +1303,8 @@ export class GoldFog {
         try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
         break
       case 'done':
-        this._complete()
+        if (this.online?.mirror && this.online.quiet) this._doneLeft = DONE_S
+        else this._complete()
         return
     }
     this._goal()
@@ -1361,6 +1397,7 @@ export class GoldFog {
   }
 
   _radio(text) {
+    if (this.online?.quiet) return
     showPill('gfradio', text)
     this._radioLeft = RADIO_S
   }
@@ -1425,7 +1462,8 @@ export class GoldFog {
       onClose: () => {
         if (!this._waitScene) return
         this._waitScene = false
-        if (then) then()
+        if (this.online) this.online.sceneRead()
+        else if (then) then()
         else this._next()
       },
     })
@@ -1433,6 +1471,8 @@ export class GoldFog {
 
   // Zombies arrive one at a time, SPAWN_GAP_S apart.
   _queue(list) {
+    // (Online, following: the host's game sends them.)
+    if (this.online?.mirror) return
     this._spawnQ = list
     this._spawnT = 0
   }
@@ -1461,14 +1501,13 @@ export class GoldFog {
     // staircase, where nobody could ever get at it.
     const by = (spec.buddy || spec.twin) && spec.of && (s.bm.getBlockAt(x0, STORY_Y + dy, z0) || s.bm.getBlockAt(x0, STORY_Y + dy + 1, z0)) ? spec.of : [x0, z0]
     const [x, z] = by
-    const B = this.B
     const zb = s._makeZombie(++s._zid, from ? from[0] : x + 0.5, STORY_Y + dy, from ? from[1] : z + 0.5, zombieHealth(1) * STORY_HP * this.tough.hp * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return null
     zb.paceMult = (zb.paceMult || 1) * STORY_SPEED * this.tough.pace
     zb.damageMult = (zb.damageMult || 1) * STORY_DAMAGE * this.tough.bite
     // Couch Co-op: tougher, and every other plain one brings a twin.
-    const twin = coop.afterSpawn(this, zb, spec)
-    if (twin) this._spawnQ.unshift(twin)
+    const twins = coop.afterSpawn(this, zb, spec)
+    if (twins.length) this._spawnQ.unshift(...twins)
     // Harder story: every STORY_BUDDY_EVERY-th plain one brings a buddy, a
     // step to the side (not item carriers, the captain, the treasure line,
     // guards, ones the Collector called, or twins themselves).
@@ -1491,17 +1530,8 @@ export class GoldFog {
     zb.gfPre = !!spec.pre
     // Off the ghost train (Chapter 2): it jumps across.
     if (spec.leap) this.line?.startLeap(zb)
-    const box = (w, h, d, color, px, py, pz) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
-      m.position.set(px * B, py * B, pz * B)
-      zb.group.add(m)
-    }
-    // A battery glowing blue, or an orange train part, in its hands.
-    if (item === 'battery') box(0.35, 0.5, 0.25, 0x4ac8ff, 0, 1.1, 0.35)
-    if (item === 'part') {
-      box(0.45, 0.15, 0.15, 0xff8a2a, 0, 1.1, 0.35)
-      box(0.15, 0.45, 0.15, 0xff8a2a, 0, 1.1, 0.35)
-    }
+    const box = (...a) => this._box(zb, ...a)
+    this._carry(zb, item)
     // The ship's captain: a navy hat with a gold band.
     if (captain) {
       box(0.62, 0.18, 0.62, 0x1d2a4a, 0, 2.05, 0)
@@ -1522,6 +1552,28 @@ export class GoldFog {
     return zb
   }
 
+  _box(zb, w, h, d, color, px, py, pz) {
+    const B = this.B
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w * B, h * B, d * B), new THREE.MeshBasicMaterial({ color }))
+    m.position.set(px * B, py * B, pz * B)
+    zb.group.add(m)
+  }
+
+  // A battery glowing blue, or an orange train part, in its hands.
+  _carry(zb, item) {
+    zb.gfItem = item
+    if (item === 'battery') this._box(zb, 0.35, 0.5, 0.25, 0x4ac8ff, 0, 1.1, 0.35)
+    if (item === 'part') {
+      this._box(zb, 0.45, 0.15, 0.15, 0xff8a2a, 0, 1.1, 0.35)
+      this._box(zb, 0.15, 0.45, 0.15, 0xff8a2a, 0, 1.1, 0.35)
+    }
+  }
+
+  // The golden runner's shiny bundle, held over its head.
+  _bundle(zb) {
+    this._box(zb, 0.45, 0.3, 0.3, 0xe8d6a0, 0, 2.25, 0)
+  }
+
   _gone(zb) {
     return !(zb.health > 0) || !this.s.zombies.includes(zb)
   }
@@ -1534,7 +1586,7 @@ export class GoldFog {
     // The very first one spits out coins (the story's loot moment).
     if (z.gfFirst && !this._firstKill) {
       this._firstKill = true
-      s.zloot?.spawn({ kind: 'coins', n: FIRST_COINS }, ...at)
+      this.loot.spawn({ kind: 'coins', n: FIRST_COINS }, ...at)
     }
     if (z.gfMini) this.extras?.down(z, at)
     // A battery (or train part) zombie drops what it swallowed.
@@ -1542,20 +1594,25 @@ export class GoldFog {
     // Out of the ice: plow parts and gems (Frostpine.js).
     this.line?.onKill?.(z, at)
     // Knocked off the train: coins spill out (the loot along the tracks).
-    if (z.gfRide) s.zloot?.spawn({ kind: 'coins', n: RIDE_COINS }, ...at)
+    if (z.gfRide) this.loot.spawn({ kind: 'coins', n: RIDE_COINS }, ...at)
     // The captain drops the captain's log.
     if (z.gfCaptain) this._dropMap(at, true)
     // The night's loot storm: now and then a gem as well.
-    if (z.gfStorm && Math.random() < STORM_GEM) s.zloot?.spawn({ kind: 'gem', n: 1 }, ...at)
+    if (z.gfStorm && Math.random() < STORM_GEM) this.loot.spawn({ kind: 'gem', n: 1 }, ...at)
     // Bank zombies spit out extra coins (the "golden street"; the night's
     // zombies and the turned-round treasure line too).
-    if (z.gfCoins) s.zloot?.spawn({ kind: 'coins', n: z.gfCoins }, ...at)
+    if (z.gfCoins) this.loot.spawn({ kind: 'coins', n: z.gfCoins }, ...at)
     // The golden runner caught: the torn map and a burst of gems.
     if (z === this._runner) this._caught(at)
     // The Collector down: everything he hoarded (GoldFogBoss.js).
     if (z.gfBoss) this._fight?.down(z)
     // Running dry: a bullet box (story zombies are few).
-    if (s.zloot?._lowAmmo?.()) s.zloot.spawn({ kind: 'ammo', n: ammoFor(s.weaponId, CHEST_LOOT.ammo) }, ...at)
+    if (s.zloot?._lowAmmo?.()) this._ammoBox(at)
+  }
+
+  // Bullets for me only.
+  _ammoBox(at) {
+    this.s.zloot.spawn({ kind: 'ammo', n: ammoFor(this.s.weaponId, CHEST_LOOT.ammo) }, ...at)
   }
 
   // What a zombie swallowed, bobbing where it fell: a blue battery
@@ -1569,7 +1626,7 @@ export class GoldFog {
     m.add(cap)
     m.name = part ? 'gf-part' : 'gf-battery'
     this._group.add(m)
-    this._battery.push({ m, x, y: (y ?? STORY_Y + 2) - 0.5, z, age: 0 })
+    this._battery.push({ m, x, y: (y ?? STORY_Y + 2) - 0.5, z, age: 0, what: item })
   }
 
   // The torn map (Mission 4): old paper with a red Goldmouth stamp. The
@@ -1582,7 +1639,13 @@ export class GoldFog {
     m.add(stamp)
     m.name = log ? 'gf-log' : 'gf-map'
     this._group.add(m)
-    this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true })
+    this._battery.push({ m, x, y: y + 0.5, z, age: 0, map: true, what: log ? 'log' : 'map' })
+  }
+
+  _dropItem(b) {
+    this._battery = this._battery.filter((o) => o !== b)
+    b.m.removeFromParent()
+    b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
   }
 
   // ---- Mission 3: walking Gaymi to camp ----
@@ -1723,12 +1786,18 @@ export class GoldFog {
       this._next()
       return
     }
+    this._rideOver()
+    this._next()
+  }
+
+  // Off the train, at the harbor.
+  _rideOver() {
+    this._ride = null
     if (this._scenery) this._scenery.group.visible = false
     this.zone = 'harbor'
     this.placePlayer()
     this._moveTess(TESS_HARBOR, Math.PI)
     try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
-    this._next()
   }
 
   // ---- Mission 7: the treasure line, the Collector, the run out ----
@@ -1962,16 +2031,19 @@ export class GoldFog {
 
   _startChase(st) {
     const s = this.s
+    // (Online, following: it's one of the host's zombies, GoldFogNet.js.)
+    if (this.online?.mirror) {
+      this._run = { i: 1, left: CHASE_S, shown: 0, trapped: false }
+      this._radio(t('gfRTeam_trap'))
+      return
+    }
     const [x, dy, z] = RUN_PATH[0]
     const zb = s._makeZombie(++s._zid, x, STORY_Y + dy, z, zombieHealth(1) * RUNNER_HP, false, null, { shine: 'gold' })
     if (!zb) return
     zb.extra = true
     zb.noSun = true
     zb.gfRun = true
-    // A shiny bundle held over its head.
-    const m = new THREE.Mesh(new THREE.BoxGeometry(0.45 * this.B, 0.3 * this.B, 0.3 * this.B), new THREE.MeshBasicMaterial({ color: 0xe8d6a0 }))
-    m.position.set(0, 2.25 * this.B, 0)
-    zb.group.add(m)
+    this._bundle(zb)
     this._runner = zb
     this._list.push(zb)
     // Two of you: more time, and it's too slippery to catch alone (one of
@@ -2055,10 +2127,9 @@ export class GoldFog {
   }
 
   _caught(at) {
-    const s = this.s
     this._run = null
     this._runner = null
-    s.zloot?.spawn({ kind: 'gem', n: RUNNER_GEMS }, ...at)
+    this.loot.spawn({ kind: 'gem', n: RUNNER_GEMS }, ...at)
     this._dropMap(at)
     this._radio(t('gfR4Caught'))
     try { audioEngine.playSpecial?.('diamondZombie') } catch { /* no audio */ }
@@ -2081,6 +2152,13 @@ export class GoldFog {
   // The mission is lost (Gaymi down, the runner got away): the end card.
   _fail(key) {
     if (this.over) return
+    this._stopAll(key)
+    // (With friends online: no card, you all try again.)
+    if (this.online) this.online.failed(key)
+    else this.s._die(false)
+  }
+
+  _stopAll(key) {
     this._failKey = key
     this.over = true
     this._team?.dispose()
@@ -2093,8 +2171,28 @@ export class GoldFog {
     this._ride = null
     this._flee = null
     this._siege = null
+    if (this._waitScene) {
+      this._waitScene = false
+      closeScreen()
+    }
     this._renderBar()
-    this.s._die(false)
+  }
+
+  // Online, a new host: the part of the mission you're on, from its start.
+  _partAgain() {
+    const st = this.cur
+    this._team?.dispose()
+    this._team = null
+    this._esc = null
+    this._run = null
+    this._runner = null
+    this._ride = null
+    this._renderBar()
+    if (st.do === 'escort') this._buildKeeper(KEEPER_VAULT)
+    // (Already picked up as they left.)
+    if (st.do === 'pickup' && !this._battery.length) this._gotMap = true
+    this.step--
+    this._next()
   }
 
   _setLights(on) {
@@ -2121,7 +2219,8 @@ export class GoldFog {
     hidePill('gfgoal')
     const done = storyDone()
     const n = this.mission + 1
-    if (n > done) {
+    // (Online only your next one counts: no skipping ahead, Gaymi's pick.)
+    if (this.online ? n === done + 1 : n > done) {
       saveStoryDone(n)
       s._earn(MISSION_COINS, 'quests')
       this.paid += MISSION_COINS
@@ -2136,6 +2235,7 @@ export class GoldFog {
 
   update(dt) {
     const s = this.s
+    if (s.active) this.online?.update(dt)
     if (!s.active || this.over) return
     // The gold fog: thick until the floodlights are on, thinner in the camp.
     const sky = s.bm.sky
@@ -2179,7 +2279,7 @@ export class GoldFog {
     this._dome.position.copy(cam)
     const p = s.bodyPos()
     // Fell off somehow: back to the start of the mission's place.
-    if (p.y < STORY_Y - 6) this.placePlayer()
+    if (p.y < STORY_Y - 6 && !this.online?.beside()) this.placePlayer()
     coop.update(this, STORY_Y)
     if (this._radioLeft > 0) {
       this._radioLeft -= dt
@@ -2192,10 +2292,8 @@ export class GoldFog {
       b.m.position.set(b.x * this.B, (b.y + Math.sin(b.age * 3) * 0.15) * this.B, b.z * this.B)
       b.m.rotation.y += dt * 2
       // (Either player can pick it up.)
-      if (!s.dead && coop.standing(this).some((q) => Math.hypot(q.x - b.x, q.z - b.z) < PICK_R && Math.abs(q.y - (b.y - 0.5)) < 2.5)) {
-        this._battery = this._battery.filter((o) => o !== b)
-        b.m.removeFromParent()
-        b.m.traverse((o) => { if (o.isMesh) { o.geometry.dispose(); o.material.dispose() } })
+      if (!s.dead && !this.online?.mirror && coop.standing(this).some((q) => Math.hypot(q.x - b.x, q.z - b.z) < PICK_R && Math.abs(q.y - (b.y - 0.5)) < 2.5)) {
+        this._dropItem(b)
         if (b.map) this._gotMap = true
         else this._got++
         if (this.cur?.do === 'parts' && this._got === 1) this._radio(t(this.cur.first || 'gfR5First'))
@@ -2203,21 +2301,27 @@ export class GoldFog {
         this._goal()
       }
     }
-    this.line?.update(dt, !s.dead && !screenOpen() && this._doneLeft <= 0)
-    this.extras?.update(dt, !s.dead && !screenOpen() && this._doneLeft <= 0)
+    this.line?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
+    this.extras?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
     if (this._doneLeft > 0) {
       this._doneLeft -= dt
       // To black as the mission ends (from black as the next starts).
-      if (this.mission + 1 < PLAYABLE && !this.chapterEnd && this._doneLeft < FADE_OUT_S) this.guide.fadeOut(1 - this._doneLeft / FADE_OUT_S)
-      if (this._doneLeft <= 0) this._afterDone()
+      if (!this.stops && this._doneLeft < FADE_OUT_S) this.guide.fadeOut(1 - this._doneLeft / FADE_OUT_S)
+      // (Online, following: till the host's next mission.)
+      if (this.online?.mirror) this._doneLeft = Math.max(0.01, this._doneLeft)
+      else if (this._doneLeft <= 0) this._afterDone()
       return
     }
     // Street zombies: out of the empty houses. The rest, below.
     this.breakout.update(dt)
+    if (this.online?.mirror) {
+      this.online.look(dt)
+      return
+    }
     const rest = this._spawnQ.filter((q) => !q.door)
-    if (rest.length) {
+    if (rest.length && !(this.online && s.zombies.length >= ONLINE_ALIVE)) {
       this._spawnT -= dt
       if (this._spawnT <= 0) {
         // The first one I can't see; else, after a moment, one climbs up
@@ -2229,7 +2333,7 @@ export class GoldFog {
           const zb = this._spawnOne(q)
           // (Some places' all come up out of the ground.)
           if (zb && (!hid || RISE_ZONES.has(this.zone)) && !zb.gfRide) this.breakout.rise(zb)
-          this._spawnT = SPAWN_GAP_S
+          this._spawnT = SPAWN_GAP_S / (this.online ? 1 + 0.3 * (this.online.count - 1) : 1)
           this._hideT = 0
         } else this._hideT = (this._hideT || 0) + dt
       }
@@ -2237,7 +2341,7 @@ export class GoldFog {
     if (this._piles.length) this._pileStep()
     if (this.mission === 6) this._lineHome()
     const st = this.cur
-    if (!st || s.dead || screenOpen()) return
+    if (!st || s.dead || this.talking) return
     if (st.do === 'team' && this._team) {
       // Player 2 left: the job's skipped. Done: the zombies wander off.
       if (!coop.two(this) || this._team.update(dt)) {
@@ -2289,7 +2393,9 @@ export class GoldFog {
     } else if (st.do === 'pickup') {
       if (this._gotMap) this._next()
     } else if (st.do === 'goto') {
-      if (Math.hypot(p.x - st.at[0], p.z - st.at[1]) < st.r && (st.up == null || p.y >= STORY_Y + st.up)) this._next()
+      const there = (q) => Math.hypot(q.x - st.at[0], q.z - st.at[1]) < st.r && (st.up == null || q.y >= STORY_Y + st.up)
+      // (Online: whoever gets there first.)
+      if (this.online ? coop.standing(this).some(there) : there(p)) this._next()
     } else if (st.do === 'kill') {
       if (!this._spawnQ.length && this._list.every((zb) => this._gone(zb))) this._next()
     } else if (st.do === 'batteries' || st.do === 'parts') {
@@ -2303,7 +2409,7 @@ export class GoldFog {
 
   // Mission done: on to the next one, or the end card if that's all for now.
   _afterDone() {
-    if (this.mission + 1 < PLAYABLE && !this.chapterEnd) {
+    if (!this.stops) {
       this.mission++
       this.from = 0
       this._startMission()
@@ -2312,7 +2418,8 @@ export class GoldFog {
     this.over = true
     this.won = true
     hidePill('gfradio')
-    this.s._win()
+    if (this.online) this.online.wonAll()
+    else this.s._win()
   }
 
   // How fast someone at p walks (the last boss's gold floor), 1 = as usual.
@@ -2326,6 +2433,7 @@ export class GoldFog {
 
   // The end card's words (SurvivalDeath._die).
   endText(won) {
+    if (won && this.online) return { title: t('gfEndWinTitle', { n: this.no }), text: t('gfNetEndText', { n: this.paid }) }
     // The whole story done: the end... for now.
     if (won && this.mission + 1 >= PLAYABLE) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
@@ -2337,6 +2445,7 @@ export class GoldFog {
   // The Play Again button's words, and the mission it starts.
   // After a chapter's last mission: on to the next chapter.
   againKey(won) {
+    if (this.online) return 'gfNetAgainBtn'
     if (won && this.chapterEnd && this.mission + 1 < PLAYABLE) return this.line ? 'gfChapter3Btn' : 'gfChapter2Btn'
     return won ? 'gfAgainBtn' : 'gfRetryBtn'
   }
@@ -2363,6 +2472,7 @@ export class GoldFog {
 
   dispose() {
     document.body.classList.remove('goldfog-on')
+    this.online?.dispose()
     this.line?.dispose()
     this.line = null
     this.extras?.dispose()

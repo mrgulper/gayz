@@ -20,6 +20,7 @@ export function gameModeOf(serverMode) {
   return { main: 'classic', zone: 'shrinkingZone', td: 'towerDefense', infection: 'infection', zboss: 'zombieBoss', escape: 'escapeRoom', escapeSolo: 'escapeRace' }[serverMode] || PARTY_BY_SERVER[serverMode] || 'classic'
 }
 export function modeName(serverMode) {
+  if (serverMode === 'story') return t('gfStoryBtn')
   const m = gameModeOf(serverMode)
   return t(`topBarMode${m[0].toUpperCase()}${m.slice(1)}`)
 }

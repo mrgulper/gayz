@@ -125,6 +125,11 @@ export class PlayNet {
     this.custom = !!info.custom
     this.rules = this.custom ? cleanLobbyRules(info.rules) : null
     this.password = typeof info.password === 'string' ? info.password : ''
+    // The story with friends (GoldFogNet.js): how many can play, who can
+    // join, and the mission it's on.
+    this.size = info.size || 0
+    this.access = info.access || null
+    this.story = info.story || null
     this._pvp = []
     // Handicaps (Handicaps.js): { player id: strength }, from the host.
     this.hc = {}
@@ -327,7 +332,7 @@ export class PlayNet {
   // Living players other than me, for the host's zombies to chase.
   targets() {
     const out = []
-    for (const [pid, p] of this.players) if (!p.dead && p.seen) out.push({ x: p.x, y: p.y, z: p.z, remote: pid })
+    for (const [pid, p] of this.players) if (!p.dead && p.seen && !p.gf?.d) out.push({ x: p.x, y: p.y, z: p.z, remote: pid })
     return out
   }
 
@@ -353,7 +358,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '' },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '', gf: s.goldFog?.online?.me() || null },
       editsAfter: this._editSeq,
       buildsAfter: this._buildN,
     }
@@ -418,6 +423,8 @@ export class PlayNet {
       if (s.infection) body.inf = s.infection.snapshot()
       if (s.zboss) body.zb = s.zboss.snapshot()
       if (s.party) body.party = s.party.snapshot()
+      const story = s.goldFog?.online?.snapshot()
+      if (story) body.story = story
       const zone = s.zone?.snapshot()
       if (zone) body.zone = zone
       const td = s.td?.snapshot()
@@ -582,7 +589,7 @@ export class PlayNet {
       }
       mine.nst = nst
       mine.cbub = cleanChatBubble(p.cbub)
-      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
+      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, gf: p.gf || null, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
       if (sharedFog) {
         if (p.fog && typeof p.fog.c === 'string' && p.fog.n !== mine.fogN) {
           mine.fogN = p.fog.n
@@ -647,6 +654,7 @@ export class PlayNet {
         if (s.party && res.party.k && res.party.k !== s.party.kind) s.switchPartyMode?.(res.party.k)
         s.party?.applySnapshot(res.party)
       }
+      if (res.story) s.goldFog?.online?.apply(res.story)
       if (res.zone) s.zone?.applySnapshot(res.zone)
       if (res.td) s.td?.applySnapshot(res.td)
       s.train?.applySnapshot(res.train || null)
@@ -668,6 +676,7 @@ export class PlayNet {
         s._countKill(!!c.boss, c.skeleton || null, c.tier, c.shine, c.hp || 100)
         s.extras?.mission.onKill(c.kd || null, !!c.boss)
         // My kill on the host's zombie: my ring-item drop, where it fell.
+        if (Array.isArray(c.at)) s.goldFog?.online?.onMyKill({ x: c.at[0], y: c.at[1], z: c.at[2], boss: !!c.boss, tier: c.tier, shine: c.shine })
         if (Array.isArray(c.at)) s.ringLoot?.dropFrom({ x: c.at[0], y: c.at[1], z: c.at[2], boss: !!c.boss, tier: c.tier })
       }
     }
@@ -716,7 +725,7 @@ export class PlayNet {
       if (err?.code !== 'gone') throw err
       // Nobody left in it: open it again under the same id, so the invite
       // link still works and the others get back into it too.
-      info = await this.api.create({ ...me, name: this.name, mode: this.mode, world: this.world, id: this.serverId, access: serverAccess(this.game.settings), ...(this.custom ? { custom: true, rules: this.rules, password: this.password } : {}) })
+      info = await this.api.create({ ...me, name: this.name, mode: this.mode, world: this.world, id: this.serverId, access: this.mode === 'story' ? this.access : serverAccess(this.game.settings), ...(this.mode === 'story' ? { size: this.size, mission: this.survival?.goldFog?.mission ?? 0 } : {}), ...(this.custom ? { custom: true, rules: this.rules, password: this.password } : {}) })
       reopened = true
       if (info.serverId !== this.serverId) {
         // Someone else opened it again first: into theirs.
@@ -869,7 +878,7 @@ export class PlayNet {
     } else if (p.bubble) fadeBubble(p.bubble, p.bubbleLeft)
     // Lying down when dead, legs swinging when walking.
     if (p.body) {
-      p.body.rotation.x = p.dead ? -Math.PI / 2 : 0
+      p.body.rotation.x = p.dead || p.gf?.d ? -Math.PI / 2 : 0
       const speed = dt > 0 ? Math.hypot(p.x - ox, p.z - oz) / dt : 0
       p.walk += dt * speed * 3.2
       const swing = Math.sin(p.walk) * Math.min(1, speed / 2) * 0.7

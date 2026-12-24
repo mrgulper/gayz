@@ -548,7 +548,8 @@ export class BuildSurvival {
     if (this.trainingRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'training', noZombies: true, difficulty: 'normal' }
     // The Gold Fog story (GoldFog.js): a homepage game alone, started from
     // the Story button (GoldFogEntry.js) - its own town, its own zombies.
-    this.goldFogRun = fromMenu && !net && !this.trainingRun && bm.game?._goldFogNext ? { mission: bm.game._goldFogNext.mission | 0, part: bm.game._goldFogNext.part | 0 } : null
+    // With friends online (GoldFogNet.js): the server's mission.
+    this.goldFogRun = fromMenu && net?.mode === 'story' ? { mission: net.story?.m | 0, part: 0 } : fromMenu && !net && !this.trainingRun && bm.game?._goldFogNext ? { mission: bm.game._goldFogNext.mission | 0, part: bm.game._goldFogNext.part | 0 } : null
     if (bm.game) bm.game._goldFogNext = null
     if (this.goldFogRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'goldFog', noZombies: true, difficulty: 'normal' }
     if (theater) this.cfg = { ...PLAY_DEFAULTS, mode: 'classic', noZombies: true, difficulty: 'normal' }
@@ -571,8 +572,8 @@ export class BuildSurvival {
       // A server plays its own mode: Zombie Survival, Infection or
       // Shrinking Zone.
       const party = PARTY_MODES.find((m) => PARTY_SERVER_MODES[m] === net.mode)
-      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zboss' ? 'zombieBoss' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : party || 'classic'
-      this.cfg.noZombies = this.cfg.mode === 'infection' || this.cfg.mode === 'zombieBoss' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace'
+      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zboss' ? 'zombieBoss' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : net.mode === 'story' ? 'goldFog' : party || 'classic'
+      this.cfg.noZombies = this.cfg.mode === 'infection' || this.cfg.mode === 'zombieBoss' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace' || this.cfg.mode === 'goldFog'
     }
     this._applyLobbyRules(net?.rules || null)
     this._zid = 0
@@ -2624,7 +2625,7 @@ export class BuildSurvival {
   _targets() {
     const out = []
     // Wearing the goo disguise: zombies don't see you (GooDisguise.js).
-    if (!this.dead && !this._picking && !this.disguise?.active && !this.couch?.p1Down) {
+    if (!this.dead && !this._picking && !this.disguise?.active && !this.couch?.p1Down && !this.goldFog?.online?.down) {
       const p = this.bodyPos()
       out.push({ x: p.x, y: p.y, z: p.z, remote: null })
     }

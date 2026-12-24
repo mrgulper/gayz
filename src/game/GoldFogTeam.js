@@ -52,6 +52,9 @@ const DOOR_H = 4
 // How far up or down from a spot's height still counts (blocks).
 const SPOT_DY = 2.5
 
+// Jobs for all of you at once (online); in the others half of you guard.
+const ALL_JOBS = new Set(['door', 'wheels'])
+
 export class TeamJob {
   // st: the step ({ job, spots, r, each, secs, zombies }).
   constructor(fog, st) {
@@ -70,8 +73,10 @@ export class TeamJob {
     const Y = STORY_Y
     this._who = []
     this._cage = null
+    // (Room for everyone who has to stand in it.)
+    this.r = st.r + Math.min(0.9, 0.2 * (Math.max(...st.spots.map((_, i) => this._need(i))) - (st.each || 1)))
     for (const [x, z, dy = 1] of st.spots) {
-      const m = new THREE.Mesh(new THREE.RingGeometry((st.r - 0.25) * B, st.r * B, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false, side: THREE.DoubleSide }))
+      const m = new THREE.Mesh(new THREE.RingGeometry((this.r - 0.25) * B, this.r * B, 32), new THREE.MeshBasicMaterial({ color: 0xffd84a, fog: false, side: THREE.DoubleSide }))
       m.rotation.x = -Math.PI / 2
       m.position.set(x * B, (Y + dy + 0.03) * B, z * B)
       fog._group.add(m)
@@ -137,6 +142,18 @@ export class TeamJob {
     this._doorUp = up
   }
 
+  // How many have to stand on spot i. Online everyone has a job (Gaymi's
+  // pick, 2026-12-24): all of you on the door or shared between the two
+  // wheels; half of you holding, the other half guarding, for the rest.
+  _need(i) {
+    const st = this.st
+    const on = this.F.online
+    if (!on) return st.each || 1
+    const n = ALL_JOBS.has(st.job) ? on.jobPeople() : Math.ceil(on.jobPeople() / 2)
+    const spots = st.spots.length
+    return Math.max(1, Math.floor(n / spots) + (i < n % spots ? 1 : 0))
+  }
+
   // Which spots have enough players on them right now (one player counts
   // for one spot only).
   _fill() {
@@ -144,17 +161,22 @@ export class TeamJob {
     const ups = coop.standing(this.F)
     const used = new Set()
     this._who = []
+    this._have = 0
+    this._want = 0
     return st.spots.map(([x, z, dy], si) => {
       let n = 0
+      const need = this._need(si)
       ups.forEach((q, i) => {
-        if (n >= (st.each || 1) || used.has(i)) return
-        if (Math.hypot(q.x - x, q.z - z) < st.r && (dy == null || Math.abs(q.y - (STORY_Y + dy)) < SPOT_DY)) {
+        if (n >= need || used.has(i)) return
+        if (Math.hypot(q.x - x, q.z - z) < this.r && (dy == null || Math.abs(q.y - (STORY_Y + dy)) < SPOT_DY)) {
           used.add(i)
           this._who[si] = q
           n++
         }
       })
-      return n >= (st.each || 1)
+      this._have += n
+      this._want += need
+      return n >= need
     })
   }
 
@@ -165,14 +187,16 @@ export class TeamJob {
     const fill = this._fill()
     this.filled = fill.every(Boolean)
     // Someone knocked down: the job waits (progress kept, Gaymi's pick).
-    this.paused = !!(c?.p1Down || c?.p2?.isDown || F.s.dead)
-    if (this.filled && !this.paused) this.done = Math.min(this.secs, this.done + dt)
+    // (Online, not running the story: the host says how far it is.)
+    const mirror = !!F.online?.mirror
+    if (!mirror) this.paused = !!(c?.p1Down || c?.p2?.isDown || F.s.dead || F.online?.anyDown())
+    if (!mirror && this.filled && !this.paused) this.done = Math.min(this.secs, this.done + dt)
     fill.forEach((on, i) => this._rings[i].material.color.set(on ? 0x4ad04a : 0xffd84a))
     if (this.filled && !this.paused) for (const w of this._wheels) w.rotation.z += dt * 2.5
     // The lift's cage shakes while the crank turns.
     if (this._cage) this._cage.position.y = this._cageY + (this.filled && !this.paused ? Math.sin(this.done * 30) * 0.04 * F.B : 0)
     this._render()
-    return this.done >= this.secs
+    return !mirror && this.done >= this.secs
   }
 
   // Where the arrow points: the closest spot still needing someone.
@@ -197,7 +221,10 @@ export class TeamJob {
     const word = this.paused ? 'gfTeamPaused' : this.filled ? `gfTeamGo_${st.job}` : `gfTeamNeed_${st.job}`
     // Under the gate's or the Collector's bar when that one's up too.
     const low = !!this.F._bar
-    const show = `${pct}:${word}:${low}`
+    // Online: how many are in the rings.
+    const some = !!this.F.online && !this.paused && !this.filled
+    const text = some ? t('gfNetSpots', { n: this._have || 0, max: this._want || 0 }) : t(word)
+    const show = `${pct}:${text}:${low}`
     if (show === this._shown) return
     this._shown = show
     if (!this.bar) {
@@ -210,7 +237,7 @@ export class TeamJob {
     this.bar.classList.toggle('gf-team-low', low)
     this.bar.querySelector('.escort-name').textContent = t(`gfTeam_${st.job}`)
     this.bar.querySelector('.escort-track span').style.width = `${pct}%`
-    this.bar.querySelector('.escort-left').textContent = t(word)
+    this.bar.querySelector('.escort-left').textContent = text
   }
 
   // The job done: the door swings open (M1), the lift goes up (M9);
@@ -264,15 +291,24 @@ export function runnerSides(fog, zb, [tx, tz], scareR) {
   let ahead = null
   let chaser = null
   let scared = false
+  let front = 0
+  let back = 0
+  // (Online it takes more of you: two behind it with 4, two in front with 6.)
+  const people = fog.online ? Math.min(fog.online.jobPeople(), coop.standing(fog).length) : 2
   for (const q of coop.standing(fog)) {
     const qx = q.x - zb.x
     const qz = q.z - zb.z
     const d = Math.hypot(qx, qz)
     if (d < scareR) scared = true
-    if (d < TRAP_R && (qx * dx + qz * dz) / len > 0) ahead = q
-    else if (d < scareR) chaser = q
+    if (d < TRAP_R && (qx * dx + qz * dz) / len > 0) {
+      ahead = q
+      front++
+    } else if (d < scareR) {
+      chaser = q
+      back++
+    }
   }
-  return { ahead, chaser, scared, trapped: coop.two(fog) && !!ahead && !!chaser }
+  return { ahead, chaser, scared, trapped: coop.two(fog) && front >= (people >= 6 ? 2 : 1) && back >= (people >= 4 ? 2 : 1) }
 }
 
 // Puts a player (Player 1's body spot, or Player 2) at [x, z, height].

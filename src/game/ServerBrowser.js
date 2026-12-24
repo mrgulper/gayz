@@ -298,6 +298,22 @@ async function createServer(game) {
   }
 }
 
+// The story with friends (GoldFogEntry.js): a game for `size` (4 or 8), found
+// by its link only (access 'link') or by anyone in Global's list too.
+export async function createStoryGame(game, { mission, size, access }) {
+  if (game._serverBusy) return
+  setBusy(game, true)
+  try {
+    const info = await serverApi(game).create({ ...(await myDetails(game)), name: '', mode: 'story', mission, size, access })
+    enterServer(game, info)
+  } catch (err) {
+    if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
+  } finally {
+    setBusy(game, false)
+  }
+}
+
 // The Create Custom Lobby form's Create button (CustomLobbyUI.js).
 async function createLobby(game, form) {
   if (game._serverBusy) return

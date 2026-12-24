@@ -1,0 +1,557 @@
+// The Gold Fog story with friends online (2026-12-24, batch 1: Missions
+// 1-5): a game for 4 or for 8, each on their own device. Owned by GoldFog
+// (`fog.online`), only on a 'story' server (PlayNet.js, api/_lib/servers.js).
+//
+// The host's game runs the story as always; a few times a second it sends
+// where it is (snapshot) and everyone else's follows it (apply): the same
+// steps, but no zombies, damage or goals of their own (`mirror`). Zombies
+// themselves travel as on any server (SurvivalNet.js).
+//
+// Gaymi's picks (2026-12-24):
+// - Everyone's progress goes up, only if it was their next mission.
+// - Out of health = knocked down; a friend next to you picks you up.
+//   Everybody down = the mission starts again.
+// - Harder with each player (GoldFogCoop.js); everyone has a job in the
+//   team jobs (GoldFogTeam.js).
+// - Join any time, next to the group.
+// - The starter leaves: someone else takes over, and the group starts the
+//   part of the mission they were on again (takeOver).
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+import { closeScreen } from './CampScreen.js'
+import { showPill, hidePill } from './PlayPills.js'
+import { ONLINE_MISSIONS } from './GoldFogEntry.js'
+import { STORY_Y } from './GoldFogPlaces.js'
+import { movePlayer } from './GoldFogTeam.js'
+
+// Guesses, all of them.
+const REVIVE_S = 3
+const REVIVE_R = 2.4
+const REVIVE_HEALTH = 0.4
+const RETRY_S = 6 // from "mission failed" to trying again
+const SCENE_MAX_S = 30 // once someone's done reading, the talking waits this long for the rest
+const AFK_S = 30 // standing still this long: team jobs don't wait for you
+const FOLLOW = 10
+
+const PLAYING = 0
+const FAILED = 2
+const WON = 3
+const FAILS = ['gfFailDown', 'gfFailKeeper', 'gfFailRunner', 'gfFailTrain']
+const KINDS = ['coins', 'gem', 'ammo', 'power']
+const POWERS = ['fire', 'speed', 'shield']
+// What a zombie is or carries (snapshot `z`).
+const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5 }
+const ITEM = { battery: 0, part: 1, map: 2, log: 3 }
+const r2 = (n) => Math.round(n * 100) / 100
+
+export class FogNet {
+  constructor(fog) {
+    this.F = fog
+    // Which try this is (goes up each time a mission starts), and the step
+    // a mirror may go to.
+    this.run = 0
+    this.target = -1
+    this.quiet = false
+    this.synced = false
+    this.state = PLAYING
+    this.left = 0
+    // Me: knocked down, how far I'm picked up, the talking I've read, the
+    // run I pressed Play Again on.
+    this.down = false
+    this.up = 0
+    this.read = -1
+    this.again = 0
+    this._sceneT = 0
+    this._loot = []
+    this._lootN = 0
+    this._lootSeen = -1
+    this._itemN = 0
+    this._t = 0
+    this._moved = new Map()
+  }
+
+  get net() {
+    const n = this.F.s.net
+    return n && !n.closed ? n : null
+  }
+
+  // Someone else's game runs the story; mine follows.
+  get mirror() {
+    return !!this.net && !this.net.isHost
+  }
+
+  get others() {
+    return this.net ? [...this.net.players.values()].filter((p) => p.seen) : []
+  }
+
+  // How many are playing.
+  get count() {
+    return 1 + this.others.length
+  }
+
+  // Friends who are up.
+  standing() {
+    return this.others.filter((p) => !p.dead && !p.gf?.d)
+  }
+
+  anyDown() {
+    return this.down || this.others.some((p) => p.gf?.d)
+  }
+
+  // How many the team jobs wait for: not someone who walked away from the
+  // computer (at least two, or it's no team job).
+  jobPeople() {
+    const now = this._t
+    const busy = this.others.filter((p) => now - (this._moved.get(p.pid)?.t ?? now) < AFK_S).length
+    return Math.max(2, 1 + busy)
+  }
+
+  // What the others need to know about me (PlayNet state `gf`).
+  me() {
+    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again }
+  }
+
+  // ---- The host ----
+
+  snapshot() {
+    const F = this.F
+    if (this.mirror) return null
+    const out = { m: F.mission, n: this.run, s: F.step, e: this.state, f: Math.max(0, FAILS.indexOf(F._failKey)), g: F._got }
+    out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
+    out.l = this._loot.flat()
+    out.z = F.s.zombies.flatMap((z) => {
+      const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : MARK[z.gfItem]
+      return k ? [z.id, k] : []
+    }).slice(0, 64)
+    out.d = F.breakout.doors.map((d) => (d.state === 'open' ? 1 : 0)).join('')
+    if (F.extras) out.x = F.extras.found()
+    if (F._esc && F.keeper) out.k = [r2(F.keeper.x), r2(F.keeper.z), r2(F.keeper.heading), r2(F.keeper.hp), F._esc.waiting ? 1 : 0]
+    if (F._run && F._runner) out.r = [F._runner.id, r2(F._run.left), F._run.trapped ? 1 : 0]
+    if (F._ride) out.q = [r2(F._ride.left), r2(F._ride.hp)]
+    if (F._team) out.j = [r2(F._team.done), F._team.paused ? 1 : 0]
+    return out
+  }
+
+  // Loot the story spills out: everyone gets their own copy.
+  spill(item, x, y, z) {
+    if (this.mirror) return
+    this._loot.push([++this._lootN, KINDS.indexOf(item.kind), item.kind === 'power' ? POWERS.indexOf(item.id) : item.n, r2(x), r2(y), r2(z)])
+    if (this._loot.length > 10) this._loot.shift()
+  }
+
+  // A mission starts (GoldFog._startMission).
+  missionStart() {
+    this.read = -1
+    this._sceneT = 0
+    this.state = PLAYING
+    hidePill('gfnet')
+    this.restore()
+    if (this.mirror) return
+    this.run++
+    this._clear()
+  }
+
+  _clear(items = true) {
+    const F = this.F
+    const s = F.s
+    for (const zb of s.zombies) s._removeZombie(zb)
+    s.zombies = []
+    F._list = []
+    F._spawnQ = []
+    if (items) for (const b of [...F._battery]) F._dropItem(b)
+  }
+
+  // Up, healthy, bullets in the gun.
+  restore() {
+    const s = this.F.s
+    this.down = false
+    this.up = 0
+    hidePill('gfdown')
+    if (s.dead) s._respawn()
+    s.health = s.maxHealth
+    s.reserve = Math.max(s.reserve || 0, s._startReserve())
+    s._renderHud?.()
+  }
+
+  failed(key) {
+    this.state = FAILED
+    this.left = RETRY_S
+    this._sayFailed(key)
+  }
+
+  _sayFailed(key) {
+    this.down = false
+    hidePill('gfdown')
+    hidePill('gfnet')
+    this.F.s._message?.(`${t(`${key}Title`)} ${t('gfNetRetry')}`, RETRY_S)
+    try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
+  }
+
+  // The last mission that's online is done.
+  wonAll() {
+    this.state = WON
+    hidePill('gfnet')
+    this.F.s._win()
+  }
+
+  // Play Again on the end card.
+  pressAgain() {
+    const s = this.F.s
+    this.again = this.run
+    s._respawn()
+    this.F.placePlayer()
+    if (this.mirror) showPill('gfnet', t('gfNetSoon'))
+  }
+
+  // ---- Everybody ----
+
+  // Out of health (SurvivalDeath._hurtPlayer): never dead here.
+  fall() {
+    const s = this.F.s
+    if (this.F.over || this.state !== PLAYING) {
+      s.health = 1
+      return true
+    }
+    this.down = true
+    this.up = 0
+    s.health = 1
+    s._reloadLeft = 0
+    s._message?.(t('gfNetYouDown'), 3)
+    s._renderHud?.()
+    return true
+  }
+
+  // My talking screen is closed.
+  sceneRead() {
+    this.read = this.F.step
+    if (this.count > 1) showPill('gfnet', t('gfNetWait'))
+  }
+
+  _allRead() {
+    if (this._sceneT > SCENE_MAX_S) return true
+    if (this.read < this.F.step) return false
+    // (No `gf` yet: still loading in.)
+    return this.others.every((p) => !p.gf || (p.gf.n === this.run && p.gf.s >= this.F.step))
+  }
+
+  // Next to a friend who's up. False if there's nobody.
+  beside() {
+    const at = this.standing().filter((p) => p.y > STORY_Y - 2).sort((a, b) => (b.pid === this.net.hostId ? 1 : 0) - (a.pid === this.net.hostId ? 1 : 0))[0]
+    if (!at) return false
+    movePlayer(this.F, null, [at.x, at.z, at.y - STORY_Y + 0.05])
+    return true
+  }
+
+  _pickUp(dt) {
+    const s = this.F.s
+    const me = s.bodyPos()
+    if (!this.down) {
+      const p = this.others.find((o) => o.gf?.d)
+      if (p) showPill('gfdown', t('gfNetFriendDown', { name: p.nick || 'Survivor' }), true)
+      else hidePill('gfdown')
+      return
+    }
+    const near = this.standing().some((p) => Math.hypot(p.x - me.x, p.z - me.z) < REVIVE_R && Math.abs(p.y - me.y) < 1.8)
+    this.up = Math.max(0, this.up + (near ? dt : -dt))
+    showPill('gfdown', `${t('couchYouAreDown')} ${t('couchReviveHint', { n: Math.round(Math.min(1, this.up / REVIVE_S) * 100) })}`, true)
+    if (this.up < REVIVE_S) return
+    this.down = false
+    this.up = 0
+    hidePill('gfdown')
+    s.health = Math.round((s.maxHealth || 100) * REVIVE_HEALTH)
+    s._message?.(t('couchRevived'), 2)
+    s._renderHud?.()
+  }
+
+  // Each frame, before the story's own (GoldFog.update), the end included.
+  update(dt) {
+    const F = this.F
+    this._t += dt
+    for (const p of this.others) {
+      const m = this._moved.get(p.pid)
+      if (!m || Math.hypot(p.x - m.x, p.z - m.z) > 0.5 || p.firing) this._moved.set(p.pid, { x: p.x, z: p.z, t: this._t })
+    }
+    // Alone so far: how to bring friends.
+    const alone = !!this.net && !this.net.players.size && !F.s.dead
+    if (alone) showPill('gfinvite', t('gfNetInvite', { n: 1, max: this.net.size || 4 }))
+    else hidePill('gfinvite')
+    if (this.state === PLAYING && !F.over) this._pickUp(dt)
+    if (this.mirror) return
+    if (this.state === FAILED) {
+      this.left -= dt
+      if (this.left <= 0) this._restart()
+      return
+    }
+    if (this.state === WON) {
+      if (this.again === this.run || this.others.some((p) => p.gf?.a === this.run)) {
+        F.mission = 0
+        this._restart()
+      }
+      return
+    }
+    if (F.over) return
+    if (this.down && !this.standing().length) {
+      F._fail('gfFailDown')
+      return
+    }
+    if (F.cur?.do === 'scene') {
+      // (Counts from the first one who's done reading: nobody's hurried
+      // while they're all still at it.)
+      if (this.read >= F.step || this.others.some((p) => p.gf?.n === this.run && p.gf.s >= F.step)) this._sceneT += dt
+      if (this._allRead()) this.nextScene()
+    }
+  }
+
+  nextScene() {
+    this._sceneT = 0
+    this._leaveScene()
+    this.F._next()
+  }
+
+  _leaveScene() {
+    const F = this.F
+    hidePill('gfnet')
+    if (!F._waitScene) return
+    F._waitScene = false
+    closeScreen()
+  }
+
+  _restart() {
+    const F = this.F
+    F.over = false
+    F.won = false
+    F._failKey = ''
+    F._doneLeft = 0
+    F._startMission()
+    F.placePlayer()
+  }
+
+  // ---- Following the host ----
+
+  // GoldFog._next asks: may I go on?
+  holds() {
+    return this.mirror && this.F.step + 1 > this.target
+  }
+
+  // On a step the host is already past?
+  get behind() {
+    return this.mirror && this.F.step < this.target
+  }
+
+  // What a step leaves behind, as the host's own code does when it's done.
+  _leave(st) {
+    const F = this.F
+    if (!st) return
+    if (st.do === 'scene') this._leaveScene()
+    if (st.do === 'team') {
+      F._team?.finish()
+      F._team = null
+    }
+    if (st.do === 'escort') F._esc = null
+    if (st.do === 'chase') F._run = F._runner = null
+    if (st.do === 'ride') F._rideOver()
+    F._renderBar()
+  }
+
+  _catchUp() {
+    const F = this.F
+    for (let i = 0; i < 80 && F.step < this.target; i++) {
+      const was = F.step
+      this._leave(F.cur)
+      F._next()
+      if (F.step === was) break
+    }
+  }
+
+  apply(v) {
+    const F = this.F
+    const s = F.s
+    if (!this.mirror || !v || !Number.isFinite(v.n)) return
+    F._spawnQ = []
+    const mission = Math.max(0, Math.min(ONLINE_MISSIONS - 1, v.m | 0))
+    const first = !this.synced
+    this.target = v.s | 0
+    if (first || v.n !== this.run || mission !== F.mission || this.target < F.step) {
+      this.synced = true
+      this.run = v.n
+      F.mission = mission
+      F.over = false
+      F.won = false
+      F._failKey = ''
+      F._doneLeft = 0
+      for (const b of [...F._battery]) F._dropItem(b)
+      // Joined in the middle: straight to where they are, no old talking.
+      this.quiet = this.target > 0
+      F._startMission()
+      this._catchUp()
+      const quiet = this.quiet
+      this.quiet = false
+      if (first) this._lootSeen = Number(v.l?.[Math.max(0, (v.l.length || 0) - 6)]) || 0
+      if (!quiet || !this.beside()) F.placePlayer()
+      F._goal()
+    } else if (this.target > F.step) this._catchUp()
+    F._list = s.zombies.filter((z) => !z.gfSide)
+    if (v.g !== F._got) {
+      if (v.g > F._got && !first) try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+      F._got = v.g | 0
+      F._goal()
+    }
+    this._items(v.b || [])
+    this._marks(v.z || [])
+    this._spilled(v.l || [])
+    F.breakout.follow(String(v.d || ''))
+    F.extras?.follow(String(v.x || ''))
+    if (v.k && F.keeper && F._esc) {
+      const k = F.keeper
+      Object.assign(k, { tx: v.k[0], tz: v.k[1], heading: v.k[2] })
+      if (k.hp !== v.k[3] || F._esc.waiting !== !!v.k[4]) {
+        k.hp = v.k[3]
+        F._esc.waiting = !!v.k[4]
+        F._renderBar()
+      }
+    }
+    if (v.r && F._run) {
+      F._runner = s.zombies.find((z) => z.id === v.r[0]) || null
+      F._run.left = v.r[1]
+      if (v.r[2] && !F._run.trapped) F._radio(t('gfRTeam_trapped'))
+      F._run.trapped = !!v.r[2]
+    }
+    if (v.q && F._ride) {
+      F._ride.left = v.q[0]
+      if (F._ride.hp !== v.q[1]) {
+        F._ride.hp = v.q[1]
+        F._renderBar()
+      }
+    }
+    if (v.j && F._team) {
+      F._team.done = v.j[0]
+      F._team.paused = !!v.j[1]
+    }
+    this._end(v)
+  }
+
+  _end(v) {
+    const F = this.F
+    if (v.e === this.state) return
+    this.state = v.e | 0
+    if (this.state === FAILED) {
+      const key = FAILS[v.f] || FAILS[0]
+      F._stopAll(key)
+      this._sayFailed(key)
+    } else if (this.state === WON) {
+      F.over = true
+      F.won = true
+      this.wonAll()
+    }
+  }
+
+  _items(b) {
+    const F = this.F
+    const seen = new Set()
+    for (let i = 0; i + 4 < b.length; i += 5) {
+      const [id, what, x, y, z] = b.slice(i, i + 5)
+      seen.add(id)
+      let o = F._battery.find((q) => q.id === id)
+      if (!o) {
+        if (what === ITEM.map || what === ITEM.log) F._dropMap([x, y - 0.5, z], what === ITEM.log)
+        else F._dropBattery([x, y + 0.5, z], what === ITEM.part ? 'part' : 'battery')
+        o = F._battery[F._battery.length - 1]
+        o.id = id
+        if (F.cur?.do === 'pickup') F._beamAt([x, z])
+      }
+    }
+    for (const o of [...F._battery]) if (!seen.has(o.id)) F._dropItem(o)
+  }
+
+  _marks(list) {
+    const F = this.F
+    for (let i = 0; i + 1 < list.length; i += 2) {
+      const z = F.s.zombies.find((o) => o.id === list[i])
+      const k = list[i + 1]
+      if (!z || z.gfMark === k) continue
+      z.gfMark = k
+      if (k === MARK.battery) F._carry(z, 'battery')
+      else if (k === MARK.part) F._carry(z, 'part')
+      else if (k === MARK.run) F._bundle(z)
+      else {
+        z.gfSide = true
+        if (k === MARK.mini) F.extras?.big(z)
+      }
+    }
+  }
+
+  _spilled(l) {
+    const loot = this.F.s.zloot
+    for (let i = 0; i + 5 < l.length; i += 6) {
+      const [id, kind, n, x, y, z] = l.slice(i, i + 6)
+      if (id <= this._lootSeen) continue
+      this._lootSeen = id
+      const k = KINDS[kind]
+      if (k) loot?.spawn(k === 'power' ? { kind: k, id: POWERS[n] || POWERS[0] } : { kind: k, n }, x, y, z)
+    }
+  }
+
+  // My shot finished one of the host's zombies: my own loot (the host's
+  // game only rolls for its own kills).
+  onMyKill(z) {
+    const loot = this.F.s.zloot
+    if (loot?._lowAmmo()) this.F._ammoBox([z.x, z.y + 1, z.z])
+    else loot?.dropFrom(z)
+  }
+
+  // Each frame on a mirror: things slide between two updates.
+  look(dt) {
+    const F = this.F
+    const k = F.keeper
+    if (k && k.tx !== undefined && F._esc) {
+      const a = 1 - Math.exp(-FOLLOW * dt)
+      k.x += (k.tx - k.x) * a
+      k.z += (k.tz - k.z) * a
+      k.g.position.set(k.x * F.B, (STORY_Y + 1) * F.B, k.z * F.B)
+      k.g.rotation.y = k.heading
+    }
+    F._team?.update(dt)
+    const r = F._run
+    if (r && F._runner) F._beamAt([F._runner.x, F._runner.z])
+    if (r && Math.ceil(r.left) !== r.shown) {
+      r.shown = Math.ceil(r.left)
+      F._goal()
+    }
+    const d = F._ride
+    if (!d) return
+    F._scenery?.step(dt)
+    if (Math.ceil(d.left) !== d.shown) {
+      d.shown = Math.ceil(d.left)
+      F._goal()
+      F._renderBar()
+    }
+  }
+
+  // The one who ran the story left (or the server's gone): it's mine now.
+  // The part we were on starts again.
+  takeOver() {
+    const F = this.F
+    this._loot = []
+    this._lootN = Math.max(this._lootN, this._lootSeen)
+    this._itemN = Math.max(this._itemN, ...F._battery.map((b) => b.id || 0))
+    if (this.state === WON) return
+    if (this.state === FAILED) {
+      this.left = 1
+      return
+    }
+    if (!F.cur) {
+      this.synced = true
+      F._startMission()
+      return
+    }
+    const st = F.cur
+    this._clear(st.do !== 'pickup')
+    if (F._doneLeft > 0 || st.do === 'scene' || st.do === 'done') return
+    F._partAgain()
+    F.s._message?.(t('gfNetTakeOver'), 4)
+  }
+
+  dispose() {
+    for (const id of ['gfnet', 'gfdown', 'gfinvite']) hidePill(id)
+  }
+}

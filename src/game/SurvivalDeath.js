@@ -32,6 +32,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   if (surv.goldFog?.shields(surv.bodyPos())) return
   // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
   if (surv.couch?.p1Down) return
+  // ...or in the story with friends (GoldFogNet.js).
+  if (surv.goldFog?.online?.down) return
   // The owner dropping in (OwnerDropIn.js) can't be hurt.
   if (surv.ownerMode) return
   // The owner's God Hand has me (or threw me), or the server's law is
@@ -102,6 +104,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
     surv._renderHud()
     return
   }
+  // The story with friends: knocked down till one of them picks you up.
+  if (surv.health <= 0 && surv.goldFog?.online?.fall()) return
   // Down, Not Out: once a wave, a deadly hit knocks you down instead.
   if (surv.health <= 0 && surv.downed?.fall()) return
   surv._renderHud()

@@ -60,6 +60,12 @@ export function _ensureHud(surv) {
     over.querySelector('#build-play-levelup').style.display = 'none'
   })
   over.querySelector('#build-play-again-btn').addEventListener('click', () => {
+    // The story with friends: again from Mission 1 (GoldFogNet.js).
+    if (surv.goldFog?.online) {
+      surv.goldFog.online.pressAgain()
+      try { surv.bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available */ }
+      return
+    }
     // On a server: back on your feet in the same game.
     if (surv.net && !surv.net.closed) {
       // Out of lives (LivesRule.js): watch, or the host's new round.
