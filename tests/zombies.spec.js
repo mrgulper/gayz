@@ -3776,6 +3776,8 @@ test('Zombie Thief: grabs an unlocked loot item, runs, killing it gives it back'
     const s = bm.survival
     for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
     s._pickWeapon('rifle')
+    // (The mask needs the zombie model, which loads on its own.)
+    for (let i = 0; i < 100 && !s._zBatch; i++) await new Promise((res) => setTimeout(res, 100))
     const out = {}
     const p = bm.tryMode.pos
     const inv = s.inv

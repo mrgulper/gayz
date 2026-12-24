@@ -10,9 +10,10 @@ import { MOLOTOV_CHEST_CHANCE } from './Molotov.js'
 import { GOGGLES_CHEST_CHANCE } from './NightVision.js'
 import { isEarthWorld } from './OpenWorld.js'
 import { eggName, eggNeed, rollChestEgg } from './PetEggs.js'
-import { ARMOR_SLOTS, itemName } from './PlayInventory.js'
+import { ARMOR_SLOTS, isRareItem, itemName } from './PlayInventory.js'
 import { ammoFor } from './PlayWeapons.js'
 import { CHEST_POTION_CHANCE, POTION_IDS } from './Potions.js'
+import { rarityIndex } from './RingItems.js'
 import { CURSED_CHEST_CHANCE, ROLL_CHEST_CHANCE, cursedChestGun, rollChestGun } from './RolledGuns.js'
 import { CHEST_CHANCE as SHRINK_CHEST_CHANCE } from './ShrinkRay.js'
 import { journal } from './TravelJournal.js'
@@ -20,6 +21,10 @@ import { WINDUP_CHEST_CHANCE } from './WindUpToy.js'
 import { CHEST_CHANCE as CARD_CHEST, rollDrop as rollCardDrop } from './ZombieCards.js'
 import { PINATA_CANDY, PINATA_COINS } from './ZombieNames.js'
 import { t } from './i18n.js'
+
+// Chest finds that get the big moment (the rolled and cursed guns say so
+// themselves, RolledGuns.js).
+const TOP_FINDS = ['jetpack', 'shrinkRay', 'bubbleGun']
 
 // E / right-click on a Loot Chest while playing: ammo and health, once
 // per chest per wave. Also used (as a no-op) while just trying the map.
@@ -63,14 +68,18 @@ export function useChest(surv, x, y, z) {
   surv.health = Math.min(surv.maxHealth, surv.health + CHEST_LOOT.health)
   surv._message(t('buildPlayChestLoot', { ammo, health: CHEST_LOOT.health }))
   // Items for the inventory too: health packs, ammo boxes, armor, blocks.
+  surv.lootFx?.newChest()
   const got = surv._rollChestItems(surv.inv)
   if (got.length) setTimeout(() => surv.active && surv._message(t('invChestItems', { items: got.join(', ') })), 1800)
   // Now and then a pet egg (PetEggs.js, Batch F) - kept with the creatures.
   const egg = rollChestEgg()
   if (egg) {
+    surv.lootFx?.saw(rarityIndex(egg.r), eggName(egg.r))
     surv.eggs?.onEgg()
     setTimeout(() => surv.active && surv._message(t('eggFound', { egg: eggName(egg.r), n: eggNeed(egg.r) }), 5), 3600)
   }
+  // The flash, in the colour of the best thing inside (LootFx.js).
+  surv.lootFx?.chest(x, y, z)
   // Now and then a Zombie Card (ZombieCards.js) for the camp's card table.
   surv._cardFound(rollCardDrop(CARD_CHEST), 5200)
   surv._renderHud()
@@ -100,7 +109,9 @@ export function useChestP2(surv, x, y, z, couch) {
   couch._ammo().reserve += ammo
   couch.p2.health = Math.min(couch.maxHealth, couch.p2.health + CHEST_LOOT.health)
   couch.p2Message(t('buildPlayChestLoot', { ammo, health: CHEST_LOOT.health }), 3)
+  surv.lootFx?.newChest()
   const got = surv._rollChestItems(gear)
+  surv.lootFx?.chest(x, y, z, { own: false })
   if (got.length) setTimeout(() => surv.active && couch.joined && couch.p2Message(t('invChestItems', { items: got.join(', ') }), 3), 1800)
   return true
 }
@@ -111,7 +122,11 @@ export function useChestP2(surv, x, y, z, couch) {
 export function _rollChestItems(surv, bag) {
   const got = []
   const give = (item) => {
-    if (bag.add(item) < item.n) got.push(item.kind === 'block' ? surv.bm.blockName(item.id) : itemName(item.id))
+    if (bag.add(item) >= item.n) return
+    const name = item.kind === 'block' ? surv.bm.blockName(item.id) : itemName(item.id)
+    got.push(name)
+    // How good it is, for the chest's flash (LootFx.js).
+    if (item.kind === 'item') surv.lootFx?.saw(TOP_FINDS.includes(item.id) ? 3 : isRareItem(item) ? 2 : 1, name)
   }
   if (Math.random() < 0.6) give({ kind: 'item', id: 'healthpack', n: 1 })
   // A Bandage stops a Blood Trail (BloodTrail.js).
@@ -129,7 +144,10 @@ export function _rollChestItems(surv, bag) {
   // A box of Incendiary Rounds (FireRounds.js).
   if (Math.random() < FIRE_ROUNDS_CHEST_CHANCE) give({ kind: 'item', id: 'fireRounds', n: 1 })
   // Now and then a Second Scrapper - one gun per hand (DualPistols.js), Player 1's only.
-  if (bag === surv.inv && surv.dual && !surv.dual.owned && surv.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && surv.dual.give()) got.push(t('campItem_dualPistol'))
+  if (bag === surv.inv && surv.dual && !surv.dual.owned && surv.dual.allowed && Math.random() < DUAL_CHEST_CHANCE && surv.dual.give()) {
+    got.push(t('campItem_dualPistol'))
+    surv.lootFx?.saw(3, t('campItem_dualPistol'))
+  }
   if (Math.random() < CATCH_TRAP_CHANCE) give({ kind: 'item', id: 'catchTrap', n: 1 + Math.floor(Math.random() * 2) })
   // Now and then a Fishing Rod, for worlds without the camp's Trader (Fishing.js).
   if (Math.random() < CHEST_ROD_CHANCE && !bag.has('fishingRod')) give({ kind: 'item', id: 'fishingRod', n: 1 })

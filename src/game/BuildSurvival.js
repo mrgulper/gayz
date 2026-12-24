@@ -33,6 +33,7 @@ const LOBBY_RING_GAME_MODES = ['classic', 'shrinkingZone', 'towerDefense']
 import { RingLoot } from './RingLoot.js'
 import { ZombieLoot } from './ZombieLoot.js'
 import { LootCombo } from './LootCombo.js'
+import { LootFx } from './LootFx.js'
 import { WildZones } from './WildZones.js'
 import { LootBounties } from './LootBounties.js'
 import { WaitingRoom } from './WaitingRoom.js'
@@ -674,6 +675,11 @@ export class BuildSurvival {
     // power-up (ZombieLoot.js, the first-5-minutes batch).
     this.zloot?.clear()
     this.zloot = this.ring ? null : new ZombieLoot(this)
+    // How drops and chests look and sound (LootFx.js).
+    if (!this.lootFx) this.lootFx = new LootFx(this)
+    this.lootFx.clear()
+    this._bannerLeft = 0
+    this._justSaid = null
     // Quick kills in a row = better drops (LootCombo.js); keys from zombies
     // for a Locked Chest nearby (LootKeys.js).
     if (!this.combo) this.combo = new LootCombo(this)
@@ -1421,6 +1427,7 @@ export class BuildSurvival {
     this.inv?.show(false)
     this._drops?.clear()
     this.lootMarks?.dispose()
+    this.lootFx?.clear()
     this.holding = null
     this.bm.sky?.forGame(false)
     this.bm.world?.setEarth?.(false)
@@ -1734,7 +1741,9 @@ export class BuildSurvival {
 
   _lootMessage(text, seconds, stale) { return SurvivalHud._lootMessage(this, text, seconds, stale) }
 
-  _showMessage(text, seconds) { return SurvivalHud._showMessage(this, text, seconds) }
+  _lootBanner(text, rgb, seconds) { return SurvivalHud._lootBanner(this, text, rgb, seconds) }
+
+  _showMessage(text, seconds, rgb) { return SurvivalHud._showMessage(this, text, seconds, rgb) }
 
   _nextMessage(dt) { return SurvivalHud._nextMessage(this, dt) }
 
@@ -2485,6 +2494,7 @@ export class BuildSurvival {
     this.madeBosses?.update(Math.min(dt, 0.1))
     this.ringLoot?.update(Math.min(dt, 0.1))
     this.zloot?.update(Math.min(dt, 0.1))
+    this.lootFx?.update(Math.min(dt, 0.1))
     this.combo?.update(Math.min(dt, 0.1))
     this.curse?.update()
     this.wild?.update()
@@ -2592,6 +2602,7 @@ export class BuildSurvival {
       this._lastSecond = Math.floor(nowMs / 1000)
       this._renderHud()
     }
+    if (this._bannerLeft > 0) this._bannerLeft -= dt
     if (this._msgLeft > 0) {
       this._msgLeft -= dt
       if (this._msgLeft <= 0) {

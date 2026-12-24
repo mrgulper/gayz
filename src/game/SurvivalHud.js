@@ -20,6 +20,7 @@ export function _ensureHud(surv) {
     <div id="build-play-health"><div id="build-play-health-fill"></div><span id="build-play-health-text"></span></div>
     <div id="build-play-ammo"></div>
     <div id="build-play-hurt"></div>
+    <div id="loot-flash" aria-hidden="true"></div>
     <div id="build-play-hitdir" aria-hidden="true"></div>
     <div id="build-play-downed"></div>`
   document.body.appendChild(hud)
@@ -101,6 +102,7 @@ export function _hideMessage(surv) {
   const el = document.getElementById('build-play-msg')
   if (el) el.style.opacity = '0'
   surv._msgLeft = 0
+  surv._bannerLeft = 0
 }
 
 // In a first game the big messages wait while the controls hint is up,
@@ -117,7 +119,7 @@ export function _cardFound(surv, got, ms = 0) {
 
 // `stale` (optional): returns true once a waiting message no longer fits.
 export function _message(surv, text, seconds = 2.5, stale = null) {
-  if (surv.onboard?.hintBusy() || surv._msgQueue?.length) {
+  if (surv.onboard?.hintBusy() || surv._msgQueue?.length || surv._bannerLeft > 0) {
     const q = (surv._msgQueue ||= [])
     if (q.length < MSG_QUEUE_MAX && !q.some((m) => m[0] === text)) q.push([text, seconds, surv._msgClock || 0, stale])
     return
@@ -130,18 +132,42 @@ export function _message(surv, text, seconds = 2.5, stale = null) {
 // late, as it ran out - 5th first-5-minutes check, 2026-12-18). While the
 // controls hint is up it goes first in the line.
 export function _lootMessage(surv, text, seconds = 2.5, stale = null) {
-  if (surv.onboard?.hintBusy()) {
-    const q = (surv._msgQueue ||= [])
-    q.unshift([text, seconds, surv._msgClock || 0, stale])
-    if (q.length > MSG_QUEUE_MAX) q.pop()
-    return
-  }
+  // (A rare drop's banner is up: right after it.)
+  if (surv.onboard?.hintBusy() || surv._bannerLeft > 0) return _nextUp(surv, [text, seconds, surv._msgClock || 0, stale])
   surv._showMessage(text, seconds)
+  surv._justSaid = [text, seconds, surv._msgClock || 0, stale]
 }
 
-export function _showMessage(surv, text, seconds) {
+// First in the line of waiting messages.
+function _nextUp(surv, msg) {
+  const q = (surv._msgQueue ||= [])
+  for (let i = q.length - 1; i >= 0; i--) if (q[i][3]?.()) q.splice(i, 1)
+  q.unshift(msg)
+  if (q.length > MSG_QUEUE_MAX) q.pop()
+}
+
+// A rare drop's banner (LootFx.js): the middle message in its rarity's
+// colour, on a ribbon. Nothing takes its place until it has been read;
+// what was said in the same moment ("Lucky Guard...") comes right after.
+export function _lootBanner(surv, text, rgb, seconds = 2.4) {
+  if (surv.onboard?.hintBusy()) return _nextUp(surv, [text, seconds, surv._msgClock || 0, null, rgb])
+  const said = surv._justSaid
+  if (said && surv._msgLeft > 0 && (surv._msgClock || 0) - said[2] < 0.3) _nextUp(surv, said)
+  surv._showMessage(text, seconds, rgb)
+}
+
+// rgb ("r, g, b"): a rare drop's banner.
+export function _showMessage(surv, text, seconds, rgb = '') {
   const el = document.getElementById('build-play-msg')
   if (!el) return
+  el.classList.remove('loot-big')
+  if (rgb) {
+    el.style.setProperty('--loot-rgb', rgb)
+    void el.offsetWidth
+    el.classList.add('loot-big')
+  }
+  surv._bannerLeft = rgb ? seconds : 0
+  surv._justSaid = rgb ? null : [text, seconds, surv._msgClock || 0, null]
   el.textContent = text
   el.style.opacity = '1'
   surv._msgLeft = seconds
@@ -158,8 +184,8 @@ export function _nextMessage(surv, dt = 0) {
     if (surv._msgClock - at > MSG_QUEUE_STALE || stale?.()) q.splice(i, 1)
   }
   if (!q.length || surv._msgLeft > 0 || surv.onboard?.hintBusy()) return
-  const [text, seconds] = q.shift()
-  surv._showMessage(text, seconds)
+  const [text, seconds, , , rgb] = q.shift()
+  surv._showMessage(text, seconds, rgb)
 }
 
 export function _renderHud(surv) {

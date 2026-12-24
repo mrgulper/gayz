@@ -13,4 +13,10 @@ export default {
   zlootPower_shield: 'Escudo',
   zlootKept: 'Te quedas {n} monedas',
   zlootKeptGems: 'Te quedas {n} monedas + {g} gemas',
+  // Rare drops' banners (LootFx.js, 2026-12-24).
+  lootBigGem: '¡Cayó una gema!',
+  lootBigJackpot: '¡PREMIO GORDO!',
+  lootBigBoss: '¡Botín del jefe!',
+  lootBigItem: '¡{name}!',
+  lootBigFound: '¡Encontraste: {name}!',
 }

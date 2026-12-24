@@ -25,6 +25,7 @@ import { rollsAllowed, droppableGuns, ROLLS, rollLine } from './RolledGuns.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { ITEM_IDS } from './RingItems.js'
 import { itemLabel } from './SpinRing.js'
+import { levelColor } from './LootFx.js'
 
 export const FIRST_WAVE = 2
 export const EVERY = 3
@@ -287,6 +288,10 @@ export class LootBounties {
   // Straight into the inventory; a full one gets it as soon as there's room.
   _giveGun(item) {
     this.owed = this.s.inv.add(item) > 0 ? item : null
+    // Its moment (LootFx.js), where I stand: it goes straight in the bag.
+    const p = this.s.bodyPos()
+    const level = (item.r?.t || 0) + 1
+    this.s.lootFx?.moment(level, levelColor(level), t('lootBigFound', { name: this.s.inv._label(item) }), [p.x, p.y + 1, p.z])
     if (this.owed) this.s._message(t('bountyFull'), 5)
   }
 

@@ -49,6 +49,7 @@ export default {
   soundCaption_burp: 'zombie burps',
   soundCaption_hiccup: 'zombie hiccups',
   soundCaption_explosion: 'explosion',
+  soundCaption_rareLoot: 'rare loot',
   soundCaption_thunder: 'thunder',
   soundCaption_heartbeat: 'heartbeat',
   soundCaption_glass: 'glass breaks',

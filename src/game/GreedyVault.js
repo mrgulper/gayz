@@ -155,8 +155,12 @@ export class GreedyVault {
     if (v.coins > 0 && !s.dead) {
       s._earn(v.coins, 'places')
       const got = []
+      s.lootFx?.newChest()
       for (let i = 0; i < v.rolls; i++) got.push(...s._rollChestItems(s.inv))
       s._message(t('greedyKeep', { n: v.coins }), 5)
+      // (You've walked away from it: the flash is where you are.)
+      const p = s.bodyPos()
+      s.lootFx?.chest(p.x - 0.5, p.y - 0.5, p.z - 0.5, { least: 2 })
       if (got.length) setTimeout(() => s.active && s._message(t('invChestItems', { items: got.join(', ') })), 1800)
       s._renderHud?.()
     }

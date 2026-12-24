@@ -9,6 +9,7 @@
 // really drawn for its first DRAW_FRAMES frames, far below the world.
 import * as THREE from 'three'
 import { makeHat } from './FunnyZombies.js'
+import { beamMaterial } from './LootFx.js'
 
 const DRAW_FRAMES = 5
 
@@ -20,6 +21,8 @@ export function makeWarmKit(surv) {
   const add = (mat) => g.add(new THREE.Mesh(box, mat))
   // Loot: coins, gems, bullets, power-ups (ZombieLoot._mesh).
   add(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.35, metalness: 0.4 }))
+  // A rare drop's beam of light (LootFx.js).
+  add(beamMaterial())
   // A hat (a cape's the same kind), and the same see-through (as it fades).
   const hat = makeHat('party')
   if (hat) g.add(hat)

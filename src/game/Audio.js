@@ -1652,8 +1652,13 @@ class AudioEngine {
     if (!this.ctx) return
     const sample = SPECIAL_SAMPLES[kind]
     if (sample && this._playSfx(sample[0], { out, rate: sample[1], gain: sample[2], len: sample[3] || 0, pan })) return
-    const recipe = SPECIAL_SOUNDS[kind]
-    if (!recipe) return
+    this.playRecipe(SPECIAL_SOUNDS[kind], out, pan)
+  }
+
+  // One made-up sound (see SPECIAL_SOUNDS; LootSounds.js has its own).
+  // wait: seconds from now.
+  playRecipe(recipe, out = this.sfxGain, pan = 0, wait = 0) {
+    if (!this.ctx || !recipe) return
     const ctx = this.ctx
     let dest = out
     if (pan && ctx.createStereoPanner) {
@@ -1661,7 +1666,7 @@ class AudioEngine {
       dest.pan.value = Math.max(-1, Math.min(1, pan))
       dest.connect(out)
     }
-    const now = ctx.currentTime
+    const now = ctx.currentTime + wait
     for (const [hz, at, len, type = 'sine', gain = 0.2, endHz = hz] of recipe.notes || []) {
       const osc = ctx.createOscillator()
       osc.type = type

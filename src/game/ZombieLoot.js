@@ -13,16 +13,21 @@
 // and out of bullets at 4.5 minutes): see the NEW_* numbers below.
 // Skins, hats and other looks are never dropped - they're shop only.
 //
-// Drops hop out, spin and glow, and fly into you when you walk near.
+// The Jackpot (2026-12-24, owner's yes): any normal zombie, about 1 in 300,
+// bursts into a rain of coins and a few gems that fly to you by themselves.
+// Not in the story, party modes, Tower Defense or raids.
+//
+// Drops hop out, spin and glow, and fly into you when you walk near. The
+// beams, sparks, sounds and banners are LootFx.js's.
 // Meshes only, never a light (CLAUDE.md).
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { audioEngine } from './Audio.js'
 import { COIN_PER_KILL } from './BuildCamp.js'
 import { tune } from './LiveConfig.js'
 import { NEW_PLAYER_KILLS, EASE_KILLS, CHEST_LOOT } from './BuildSurvival.js'
 import { ammoFor } from './PlayWeapons.js'
 import { GEM_SHARE as GUARD_GEM } from './LuckyGuard.js'
+import { popScale } from './LootFx.js'
 
 // Guessed numbers (tune after playing).
 export const DROP_CHANCE = 0.25
@@ -48,6 +53,16 @@ const NEW_PICKUP_R = 4
 // meant an empty gun (and no second box).
 const AMMO_PICKUP_R = 60
 
+// The Jackpot: one in this many zombies, its piles (each worth JACKPOT_KILLS
+// kills of coins) and gems. They come to you after JACKPOT_LIE_S.
+export const JACKPOT_CHANCE = 1 / 300
+export const JACKPOT_PILES = 12
+export const JACKPOT_KILLS = 3
+export const JACKPOT_GEMS = 3
+const JACKPOT_PULL = 40
+const JACKPOT_LIE_S = 1.5
+const JACKPOT_UP = 4 // blocks, less under a roof
+
 const LIFE_S = 30
 const MAX = 40
 const PICKUP_R = 2.4
@@ -61,6 +76,11 @@ export const POWERS = {
   shield: { color: 0xb37bff, shield: true },
 }
 const POWER_IDS = Object.keys(POWERS)
+const GEM_COLOR = 0x35f0d8
+const GOLD = 0xffc531
+// Each kind's level (LootFx.js) and colour.
+export const lootLevel = (item) => (item.kind === 'gem' ? 3 : item.kind === 'power' || item.kind === 'key' ? 1 : 0)
+export const lootColor = (item) => (item.kind === 'gem' ? GEM_COLOR : item.kind === 'power' ? POWERS[item.id]?.color : item.kind === 'ammo' ? 0x7fe05a : GOLD)
 
 export class ZombieLoot {
   constructor(survival) {
@@ -81,8 +101,9 @@ export class ZombieLoot {
     return this.s.bm
   }
 
-  // A zombie I took down: maybe a drop. roll is for tests.
-  dropFrom(z, roll = Math.random) {
+  // A zombie I took down: maybe a drop. roll and lucky (the Jackpot's) are
+  // for tests: with a roll of their own there's no surprise Jackpot.
+  dropFrom(z, roll = Math.random, lucky = roll === Math.random ? Math.random : () => 1) {
     const at = [z.x, (z.y || 0) + 1, z.z]
     // A new player's first kill of a game always drops a power-up, with a
     // label (2nd first-5-minutes check, 2026-12-15: loot never seen).
@@ -115,6 +136,11 @@ export class ZombieLoot {
     // A zombie from a Wild Zone (WildZones.js) drops more too.
     const wild = this.s.wild
     const mult = (this.s.rewardMult ?? 1) * tune('drops') * (combo?.dropMult() ?? 1) * (wild?.dropMult(z) ?? 1)
+    if (!z.boss && this.jackpotOk && lucky() < JACKPOT_CHANCE * mult) {
+      this._dry = 0
+      guard?.good()
+      return this.jackpot(...at)
+    }
     if (!fresh && !z.boss && guard?.due(mult)) {
       const drop = roll() < GUARD_GEM ? [this.spawn({ kind: 'gem', n: 1 }, ...at)] : power()
       this._dry = 0
@@ -129,6 +155,7 @@ export class ZombieLoot {
     this._dry = 0
     if (z.boss) {
       guard?.good()
+      this.s.lootFx?.moment(4, GOLD, t('lootBigBoss'), at)
       return [
         this.spawn({ kind: 'gem', n: BOSS_GEMS }, ...at),
         this.spawn({ kind: 'coins', n: this._coins(roll, wild?.coinMult(z)) * BOSS_COINS_X }, ...at),
@@ -143,6 +170,32 @@ export class ZombieLoot {
     }
     if (r < gems + POWER_SHARE) return power()
     return [this.spawn({ kind: 'coins', n: this._coins(roll, wild?.coinMult(z)) }, ...at)]
+  }
+
+  get jackpotOk() {
+    const s = this.s
+    return !s.goldFog && !s.party && !s.td && !s.raid && !s.training
+  }
+
+  // Coins shoot up out of the zombie and rain down, gems last. -> the drops.
+  jackpot(x, y, z) {
+    const s = this.s
+    // Never through a roof: they'd land on top of it.
+    let up = 0
+    while (up < JACKPOT_UP && !s.bm.getBlockAt?.(Math.floor(x), Math.floor(y) + up + 1, Math.floor(z))) up++
+    const drops = []
+    for (let i = 0; i <= JACKPOT_PILES; i++) {
+      const gems = i === JACKPOT_PILES
+      const d = this.spawn(gems ? { kind: 'gem', n: JACKPOT_GEMS } : { kind: 'coins', n: COIN_PER_KILL * JACKPOT_KILLS }, x, y, z)
+      const a = (i / JACKPOT_PILES) * Math.PI * 4
+      const out = gems ? 0 : 1.5 + Math.random() * 3
+      Object.assign(d, { vx: Math.cos(a) * out, vz: Math.sin(a) * out, vy: Math.sqrt(2 * GRAVITY * Math.max(0.3, up - Math.random() * 0.8)), age: -i * 0.07, pull: JACKPOT_PULL })
+      d.mesh.visible = false
+      drops.push(d)
+    }
+    s.lootFx?.moment(5, GOLD, t('lootBigJackpot'), [x, y, z])
+    s.lootFx?.pillar(x, y - 1, z, 5, GOLD, 2.8)
+    return drops
   }
 
   // Under `under` career kills, in a solo game from the homepage.
@@ -175,6 +228,7 @@ export class ZombieLoot {
     const a = Math.random() * Math.PI * 2
     const d = { item, mesh, x, y, z, vx: Math.cos(a) * 1.6, vy: 5.5, vz: Math.sin(a) * 1.6, age: 0, spin: a, onGround: false }
     this.list.push(d)
+    this.s.lootFx?.dropped(d, lootLevel(item), lootColor(item), item.kind === 'gem' ? t('lootBigGem') : '')
     while (this.list.length > MAX) this._remove(this.list[0])
     return d
   }
@@ -250,13 +304,17 @@ export class ZombieLoot {
     const reach = Math.max(fresh ? NEW_PICKUP_R : PICKUP_R, s.goldFog?.magnetR || 0)
     for (const d of [...this.list]) {
       d.age += dt
+      // (A Jackpot's coins come out one after another.)
+      if (d.age < 0) continue
+      d.mesh.visible = true
       if (d.age > life) {
         this._remove(d)
         continue
       }
       const py = p.y + 0.8
       const dist = Math.hypot(p.x - d.x, py - d.y, p.z - d.z)
-      if (dist < (d.item.kind === 'ammo' ? AMMO_PICKUP_R : reach) && d.age > WAIT_S && !s.dead) {
+      const far = d.item.kind === 'ammo' ? AMMO_PICKUP_R : d.pull && d.age > JACKPOT_LIE_S ? d.pull : reach
+      if (dist < far && d.age > WAIT_S && !s.dead) {
         const k = Math.min(1, dt * 10)
         d.x += (p.x - d.x) * k
         d.y += (py - d.y) * k
@@ -285,6 +343,7 @@ export class ZombieLoot {
       const bob = d.onGround ? 0.12 + Math.sin(d.age * 3) * 0.08 : 0
       d.mesh.position.set(d.x * B, (d.y + bob) * B, d.z * B)
       d.mesh.rotation.y = d.spin
+      d.mesh.scale.setScalar(popScale(d.age))
     }
   }
 
@@ -293,18 +352,21 @@ export class ZombieLoot {
     const s = this.s
     const it = d.item
     this._gotOne = true
-    let sound = 'tab'
+    const fx = s.lootFx
+    const p = s.bodyPos()
+    const at = [d.x, Math.min(d.y, p.y + 0.9), d.z]
     if (it.kind === 'coins') {
       const before = s._coinsEarned
       s._earn(it.n, 'kills')
-      s._lootMessage(t('zlootCoins', { n: s._coinsEarned - before }), 1.5)
+      // Several quickly: one line counting up.
+      const n = s._coinsEarned - before
+      const total = fx ? fx.coins(n, at) : n
+      s._lootMessage(t('zlootCoins', { n: total }), 1.5, () => !!fx && fx.coinTotal !== total)
     } else if (it.kind === 'gem') {
       this.gems += it.n
       s._lootMessage(t('zlootGem', { n: it.n }), 3)
-      sound = 'unbox'
     } else if (it.kind === 'key') {
       s.keys?.add()
-      sound = 'unbox'
     } else if (it.kind === 'ammo') {
       // For the gun in hand now (it may have been swapped since the drop).
       const n = ammoFor(s.weaponId, CHEST_LOOT.ammo)
@@ -313,8 +375,8 @@ export class ZombieLoot {
     } else {
       this.active[it.id] = POWER_S
       s._lootMessage(t('zlootPower', { name: t(`zlootPower_${it.id}`), n: POWER_S }), 2.5, () => !(this.active[it.id] > 0))
-      sound = 'unbox'
     }
+    if (it.kind !== 'coins') fx?.took(lootLevel(it), lootColor(it), at, it.kind === 'power' ? it.id : '')
     // The very first drop of a brand-new player's first game says what it is.
     let tell = false
     // Skipped when the first-kill drop already said it (zlootFirstDrop).
@@ -326,7 +388,6 @@ export class ZombieLoot {
     if (s.firstSteps?.on && !s.firstSteps.doneIds.includes('loot')) {
       setTimeout(() => s.active && !s.dead && s.firstSteps?.done('loot'), tell ? 6000 : 2000)
     }
-    try { audioEngine.playUi?.(sound) } catch { /* no audio */ }
     s._renderHud?.()
   }
 

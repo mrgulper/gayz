@@ -152,3 +152,14 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - `SillyVoices.js`: made-up moans, bites, deaths and goofs (`GOOFS`: burp, hiccup, raspberry, giggle, snore, yawn). `Audio.js` picks them unless `audioEngine.scary()` - true in the story, which keeps the real scary recordings.
 - Goofs come more often (GOOF_CHANCE 0.45 in `FunnyZombies.js`), never in the story. New sound captions `soundCaption_*` in `more-settings-*`.
 - Nobody has listened to them: they were only measured for loudness and length. Test: zombies "silly zombie sounds".
+
+## 2026-12-24: looting feels good (`LootFx.js`, `LootSounds.js`)
+- Owner's picks: big rare moments but the game never slows or stops; arcade sounds; a new Jackpot; all chests too.
+- `s.lootFx` (every game). A drop has a level = the item rarities: 0 coins/bullets, 1 power-up/key, 2 Rare, 3 Epic + gem, 4 Legendary + boss loot, 5 Mythic + cursed gun + Jackpot. `dropped(d, level, color, text)` from `ZombieLoot.spawn` / `RingLoot.spawn`; level 1+ gets a beam and glow (pool of 12), 3+ (`BIG_LEVEL`) a tune, edge glow (`#loot-flash`) and banner. `moment()` keeps only the best of one frame, so a boss's three drops are one moment.
+- Banner = the middle message with class `loot-big` and `--loot-rgb` (`SurvivalHud._lootBanner`). While `_bannerLeft > 0` every `_message` / `_lootMessage` waits in line; what was said in the last 0.3 s comes back right after it.
+- Chests: `newChest()` before rolling, `saw(level, name)` for each find (also in `RolledGuns`), `chest(x, y, z, { least, own })` after. Used by Loot Chests, the Locked Chest, Mimic and Greedy Vault. Player 2's chests: no banner.
+- Coins: `coins(n, at)` = each quick one dings a step higher, one line counts up (COIN_STREAK_S 2.5).
+- Jackpot (`ZombieLoot.jackpot`): JACKPOT_CHANCE 1/300 x the drop bonuses, 12 piles (360 coins) + 3 gems, they fly to you. Not in Spin Ring, the story, party modes, Tower Defense, raids or Training. `dropFrom` with a test's own `roll` never gives one.
+- Story: `quiet` = beams, sparks and pick-up sounds only. Reduce Flashing: no edge glow or pop-in. Particle Amount thins the sparks.
+- Sounds are made-up notes on the effects slider (`Audio.playRecipe`), checked for loudness and length only - nobody has listened to them.
+- Guessed numbers: all of the above. Test: `tests/loot-feel.spec.js`.

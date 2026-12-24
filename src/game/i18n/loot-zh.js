@@ -13,4 +13,10 @@ export default {
   zlootPower_shield: '护盾',
   zlootKept: '你保留了 {n} 金币',
   zlootKeptGems: '你保留了 {n} 金币 + {g} 宝石',
+  // Rare drops' banners (LootFx.js, 2026-12-24).
+  lootBigGem: '掉落宝石！',
+  lootBigJackpot: '大奖！',
+  lootBigBoss: '首领战利品！',
+  lootBigItem: '{name}！',
+  lootBigFound: '找到：{name}！',
 }

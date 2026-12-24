@@ -49,6 +49,7 @@ export default {
   soundCaption_burp: 'un zombi eructa',
   soundCaption_hiccup: 'un zombi tiene hipo',
   soundCaption_explosion: 'explosión',
+  soundCaption_rareLoot: 'botín raro',
   soundCaption_thunder: 'trueno',
   soundCaption_heartbeat: 'latido',
   soundCaption_glass: 'se rompe un cristal',

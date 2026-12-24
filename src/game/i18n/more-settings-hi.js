@@ -49,6 +49,7 @@ export default {
   soundCaption_burp: 'ज़ॉम्बी ने डकार ली',
   soundCaption_hiccup: 'ज़ॉम्बी को हिचकी',
   soundCaption_explosion: 'धमाका',
+  soundCaption_rareLoot: 'दुर्लभ लूट',
   soundCaption_thunder: 'बादल की गरज',
   soundCaption_heartbeat: 'धड़कन',
   soundCaption_glass: 'काँच टूटा',

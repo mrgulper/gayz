@@ -12,7 +12,8 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { rollDrop, parseKey, makeItemMesh, rarityBand, addToBag, rarityIndex, loadBook } from './RingItems.js'
 import { itemLabel } from './SpinRing.js'
-import { filterPickup } from './LootFilter.js'
+import { filterPickup, loadFilter } from './LootFilter.js'
+import { popScale, levelColor } from './LootFx.js'
 import { getKeyFor, keyLabel } from './Keybinds.js'
 
 const LIFE_S = 90
@@ -64,6 +65,10 @@ export class RingLoot {
     const a = Math.random() * Math.PI * 2
     const d = { key, mesh, x, y, z, vx: Math.cos(a) * 1.4, vy: 5, vz: Math.sin(a) * 1.4, age: 0, spin: a, onGround: false }
     this.list.push(d)
+    // Its beam, sparks and tune (LootFx.js) - not for one the Loot Filter
+    // is going to break up anyway.
+    const level = rarityIndex(p.rarity)
+    if (level >= 2 && !(loadFilter().includes(p.rarity) && loadBook()[key])) this.s.lootFx?.dropped(d, level, levelColor(level), t('lootBigItem', { name: itemLabel(key) }))
     while (this.list.length > MAX) this._remove(this.list[0])
     return d
   }
@@ -123,6 +128,7 @@ export class RingLoot {
       const bob = d.onGround ? 0.1 + Math.sin(d.age * 2.6) * 0.06 : 0
       d.mesh.position.set(d.x * B, (d.y + bob) * B, d.z * B)
       d.mesh.rotation.y = d.spin
+      d.mesh.scale.setScalar(SCALE * popScale(d.age))
     }
   }
 
@@ -150,7 +156,8 @@ export class RingLoot {
       // Common ones only get a short note; Rare and up get the big one.
       this.s._message(t(isNew ? 'ringBookNew' : rare ? 'ringLootRare' : 'ringLootGot', { name: itemLabel(d.key) }), rare ? 3 : isNew ? 2.5 : 1.5)
     }
-    try { audioEngine.playUi?.(rare ? 'unbox' : 'tab') } catch { /* no audio */ }
+    const level = rarityIndex(parseKey(d.key).rarity)
+    this.s.lootFx?.took(rare ? level : 0, levelColor(level), [d.x, d.y, d.z])
     this.s.ringEditor?.refresh()
   }
 
