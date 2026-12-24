@@ -90,6 +90,8 @@ import { WindUpToy } from './WindUpToy.js'
 import { SprainedAnkle } from './SprainedAnkle.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
+import { LedgeClimb } from './LedgeClimb.js'
+import { HitReact } from './HitReact.js'
 import { StompCrawlers } from './StompCrawlers.js'
 import { StoneSkipping } from './StoneSkipping.js'
 import { RopeSwing } from './RopeSwing.js'
@@ -840,6 +842,10 @@ export class BuildSurvival {
     // Slide: run + Crouch, and kick zombies on the way (SurvivalSlide.js).
     if (!this.slide) this.slide = new SurvivalSlide(this)
     this.slide.clear()
+    // Climb and Vault, and zombies that feel hits.
+    if (!this.climb) this.climb = new LedgeClimb(this)
+    this.climb.clear()
+    if (!this.react) this.react = new HitReact(this)
     // Stomp Crawlers: Use on a leg-shot crawler = free kill (StompCrawlers.js).
     if (!this.stomp) this.stomp = new StompCrawlers(this)
     this.stomp.clear()
@@ -1330,6 +1336,7 @@ export class BuildSurvival {
     this.ankle?.clear()
     this.downed?.clear()
     this.slide?.clear()
+    this.climb?.clear()
     this.skipping?.clear()
     this.ropes?.clear()
     this.detector?.clear()
@@ -1789,7 +1796,7 @@ export class BuildSurvival {
 
   _updateFires(dt) { return SurvivalFire._updateFires(this, dt) }
 
-  damageZombie(z, amount, dir, by) { return SurvivalZombies.damageZombie(this, z, amount, dir, by) }
+  damageZombie(z, amount, dir, by, at) { return SurvivalZombies.damageZombie(this, z, amount, dir, by, at) }
 
   _killEffect(z) { return SurvivalZombies._killEffect(this, z) }
 
@@ -2575,9 +2582,12 @@ export class BuildSurvival {
     }
     if (net && !net.isHost) {
       this._updateMirroredZombies(dt)
+      this.react?.update(dt)
       return
     }
     this._updateWorld(dt, playing)
+    // After they were posed: the parts that were hit swing (HitReact.js).
+    this.react?.update(dt)
   }
 
   // My own things: firing held, the camp, healing, messages, reloading.
@@ -2653,6 +2663,7 @@ export class BuildSurvival {
   _updateWorld(dt) {
     const targets = this._targets()
     const now = performance.now() / 1000
+    this.climb?.watch(targets)
     const sources = targets.map((p) => this._playerCell(p))
     const key = sources.map((c) => c.join(',')).join(';')
     if (this._flowJob) {
