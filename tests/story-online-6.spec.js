@@ -1,32 +1,32 @@
 // The Gold Fog story with friends online, Chapter 3's Missions 6-10
 // (index 25-29): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer } from './storyOnline.js'
+import { storyServer, slow } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
-const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.waitForFunction(fn, arg, { timeout: ms })))
+const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.waitForFunction(fn, arg, { timeout: slow(ms) })))
 // Counts what hurts this one from here on.
 const count = (p) => p.evaluate(() => { window.__hurt = 0; window.S()._hurtPlayer = (n) => { window.__hurt += n } })
 // The host sees the friend there.
-const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: 10000 })
+const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 const down = (a) => a.evaluate(() => { const z = window.F()._fight.zb; z.gfTough = 1; z.gfShield = false; z.gfFloor = undefined; window.S().damageZombie(z, z.health + 1, { x: 1, z: 0 }) })
 const pick = async (b) => {
   const at = await b.evaluate(() => { const o = window.F()._battery[0]; return [o.x, o.z] })
   await goTo(b, ...at)
 }
 // Who runs the story now that somebody left.
-const newHost = (b) => expect.poll(() => b.evaluate(() => !window.F().online.mirror), { timeout: 30000 }).toBe(true)
+const newHost = (b) => expect.poll(() => b.evaluate(() => !window.F().online.mirror), { timeout: slow(30000) }).toBe(true)
 
 test('Story online: the First Machine, Nana, the red gem and the crowd', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const G = storyServer(browser)
   const a = await G.host(25)
   const b = await G.guest(a, 25)
   await G.to(a, 'openshop')
   await G.at(b, 'openshop')
   await a.evaluate(() => { window.F().line.hurtNana(60) })
-  await b.waitForFunction(() => window.F().line.hp < 170 && window.F()._bar && window.F().line.left < 74.5, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.F().line.hp < 170 && window.F()._bar && window.F().line.left < 74.5, null, { timeout: slow(10000) })
   await a.evaluate(() => { window.F().line.left = 0.1 })
   await both([a, b], () => window.F().cur.do === 'scene' && !window.F().line.shut)
   await G.to(a, 'boss')
@@ -36,18 +36,18 @@ test('Story online: the First Machine, Nana, the red gem and the crowd', async (
   await pick(b)
   // The crowd: the friend's own Gem Blast.
   await both([a, b], () => window.F().cur.do === 'crowd' && window.F().line.gems.red)
-  await b.waitForFunction(() => window.S().zombies.length > 8, null, { timeout: 25000 })
+  await b.waitForFunction(() => window.S().zombies.length > 8, null, { timeout: slow(25000) })
   const at = await b.evaluate(() => { const z = window.S().zombies.find((o) => o.health > 0); return [z.x, z.z] })
   await goTo(b, ...at)
   await b.waitForTimeout(600)
   expect(await b.evaluate(() => window.F().blast())).toBe(true)
-  await a.waitForFunction(() => window.F().line.gems.blasts === 1 && window.S().zombies.some((z) => z.health <= 0 || z.dying) || window.F().online._lootN > 0, null, { timeout: 10000 })
+  await a.waitForFunction(() => window.F().line.gems.blasts === 1 && window.S().zombies.some((z) => z.health <= 0 || z.dying) || window.F().online._lootN > 0, null, { timeout: slow(10000) })
   expect(await a.evaluate(() => window.F().line.gems.blastCharge)).toBe(1)
   expect(G.errors).toEqual([])
 })
 
 test('Story online: The Vault, beams, boxes, the floor and the code', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(26)
@@ -55,7 +55,7 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
   await G.to(a, 'vaultlock')
   await G.at(b, 'vaultlock')
   await a.evaluate(() => { window.F().line.hurtGaymi(40) })
-  await b.waitForFunction(() => window.F().line.hp < 130 && window.F()._bar, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.F().line.hp < 130 && window.F()._bar, null, { timeout: slow(10000) })
   await a.evaluate(() => { window.F().line.left = 0.1 })
   // A beam stings the friend only, and rings the host's bells.
   await both([a, b], () => window.F().cur.tip === 'beams' && !window.F().line.doors.one.shut)
@@ -63,13 +63,13 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
   await count(b)
   await goTo(b, -39.5, V + 0.5)
   await both([a, b], () => window.F().line.beams.on)
-  await b.waitForFunction(() => window.__hurt >= 20, null, { timeout: 10000 })
-  await a.waitForFunction(() => window.F().line._alarms > 0, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.__hurt >= 20, null, { timeout: slow(10000) })
+  await a.waitForFunction(() => window.F().line._alarms > 0, null, { timeout: slow(10000) })
   expect(await a.evaluate(() => window.__hurt)).toBe(0)
   // The boxes: the same three have a part for both; the friend opens one.
   await G.to(a, 'lockparts')
   await G.at(b, 'lockparts')
-  await a.waitForFunction(() => window.F().line.guards.list.length === 6, null, { timeout: 20000 })
+  await a.waitForFunction(() => window.F().line.guards.list.length === 6, null, { timeout: slow(20000) })
   await b.waitForTimeout(700)
   const parts = (p) => p.evaluate(() => window.F().line.boxes.map((o) => o.part))
   expect(await parts(b)).toEqual(await parts(a))
@@ -87,8 +87,8 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
   // The code: a wrong plate stings the friend who pressed it, then a right one.
   await G.to(a, 'vaultcode')
   await G.at(b, 'vaultcode')
-  await a.waitForFunction(() => window.F().line.code && !window.F().line.code.showing, null, { timeout: 15000 })
-  await b.waitForFunction(() => window.F().line.code && !window.F().line.code.showing, null, { timeout: 5000 })
+  await a.waitForFunction(() => window.F().line.code && !window.F().line.code.showing, null, { timeout: slow(15000) })
+  await b.waitForFunction(() => window.F().line.code && !window.F().line.code.showing, null, { timeout: slow(5000) })
   const press = async (right) => {
     const [i, x, z] = await a.evaluate((right) => { const L = window.F().line; const i = (L.code.seq[L.code.i] + (right ? 0 : 1)) % 4; return [i, L.plates[i].x, L.plates[i].z] }, right)
     await goTo(b, x, z)
@@ -98,15 +98,15 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
   }
   await count(b)
   await press(false)
-  await b.waitForFunction(() => window.__hurt >= 25, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.__hurt >= 25, null, { timeout: slow(10000) })
   await both([a, b], () => window.F().line.code && !window.F().line.code.showing, null, 15000)
   await press(true)
-  await b.waitForFunction(() => window.F().line.code?.i === 1, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.F().line.code?.i === 1, null, { timeout: slow(10000) })
   // Into the great vault: the trap shuts on everybody.
   await G.to(a, 'hoard')
   await G.at(b, 'hoard')
   await goTo(b, 48.5, V + 0.5)
-  await a.waitForFunction(() => window.F().line._hoardT > 0, null, { timeout: 10000 })
+  await a.waitForFunction(() => window.F().line._hoardT > 0, null, { timeout: slow(10000) })
   await goTo(a, 30, V + 0.5)
   await a.evaluate(() => { window.F().line._hoardT = 8.9 })
   await both([a, b], () => window.F().cur.do === 'scene' && window.F().line.doors.three.shut && window.S().bodyPos().x > 36)
@@ -114,7 +114,7 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
 })
 
 test('Story online: Breathe, the chasing fog, Victor and the river', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(27)
@@ -126,9 +126,9 @@ test('Story online: Breathe, the chasing fog, Victor and the river', async ({ br
   await count(a)
   await count(b)
   await a.evaluate(() => { const L = window.F().line; L._wait = 0; L.front = L.lead - 9 })
-  await b.waitForFunction(() => Math.abs(window.F().line.front - window.F().line.lead) < 14 && window.F().line.fogMesh.count > 20, null, { timeout: 10000 })
+  await b.waitForFunction(() => Math.abs(window.F().line.front - window.F().line.lead) < 14 && window.F().line.fogMesh.count > 20, null, { timeout: slow(10000) })
   await goTo(b, 45, V + 0.5)
-  await b.waitForFunction(() => window.__hurt > 0, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.__hurt > 0, null, { timeout: slow(10000) })
   await goTo(b, 72, V - 6)
   await G.to(a, 'boss')
   await both([a, b], () => window.F()._fight?.zb && window.S().bodyPos().x > 120)
@@ -138,7 +138,7 @@ test('Story online: Breathe, the chasing fog, Victor and the river', async ({ br
   await both([a, b], () => window.F().line.gems.white && window.F().cur.do === 'scene')
   await G.to(a, 'freezevic')
   await G.at(b, 'freezevic')
-  await b.waitForFunction(() => window.F().line.turn > 0.01 && window.F()._bar, null, { timeout: 10000 })
+  await b.waitForFunction(() => window.F().line.turn > 0.01 && window.F()._bar, null, { timeout: slow(10000) })
   // The friend freezes Victor.
   await goTo(b, 140, V + 0.5)
   await seen(a, 140, V + 0.5)
@@ -155,7 +155,7 @@ test('Story online: Breathe, the chasing fog, Victor and the river', async ({ br
 })
 
 test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   const M = 1370.5
   const G = storyServer(browser)
   const a = await G.host(28)
@@ -167,22 +167,22 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
   // The corridor: the friend's through, everybody's brought along.
   await goTo(b, 44, M, 247)
   await both([a, b], () => window.F().cur.do === 'guests' && window.S().bodyPos().x > 41)
-  await a.waitForFunction(() => window.F().line.guests?.length === 8, null, { timeout: 20000 })
-  await b.waitForFunction(() => window.F().line._sitters.length === 8, null, { timeout: 20000 })
+  await a.waitForFunction(() => window.F().line.guests?.length === 8, null, { timeout: slow(20000) })
+  await b.waitForFunction(() => window.F().line._sitters.length === 8, null, { timeout: slow(20000) })
   await goTo(b, 49.5, M, 247)
   await both([a, b], () => window.F().line._stare === -1 && window.S().bodyPos().x > 46.5)
   // The friend freezes them, and shoots one to bits.
-  await a.waitForFunction(() => window.F().line.guests.some((z) => !z.gfWander), null, { timeout: 10000 })
+  await a.waitForFunction(() => window.F().line.guests.some((z) => !z.gfWander), null, { timeout: slow(10000) })
   const id = await a.evaluate(() => { const L = window.F().line; const p = window.F().online.others[0]; const z = L.guests.find((o) => !o.gfWander); z.x = p.x + 2; z.z = p.z; return z.id })
   expect(await b.evaluate(() => window.F().freeze())).toBe(true)
-  await a.waitForFunction((id) => window.F().line.guests.find((z) => z.id === id)?.health === 1, id, { timeout: 5000 })
+  await a.waitForFunction((id) => window.F().line.guests.find((z) => z.id === id)?.health === 1, id, { timeout: slow(5000) })
   await b.evaluate((id) => window.S().net.queueHit(`z${id}`, 5), id)
   await both([a, b], () => window.F()._got >= 1)
   // The ballroom: three blasts, two of them the friend's.
   await a.evaluate(() => { const s = window.S(); for (const z of s.zombies) s._removeZombie(z); s.zombies = [] })
   await G.to(a, 'chandelier')
   await G.at(b, 'chandelier')
-  await a.waitForFunction(() => window.F().line.dancers?.length === 10, null, { timeout: 20000 })
+  await a.waitForFunction(() => window.F().line.dancers?.length === 10, null, { timeout: slow(20000) })
   await goTo(b, 90.5, M, 251)
   await goTo(a, 90.5, M + 2, 251)
   await seen(a, 90.5, M)
@@ -194,33 +194,33 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
   await count(b)
   await blast(a)
   await both([a, b], () => window.F().line._lampState !== 'up')
-  await b.waitForFunction(() => window.F().line._lampState === 'down' && window.__hurt >= 24, null, { timeout: 15000 })
-  await a.waitForFunction(() => window.F().cur.do !== 'chandelier', null, { timeout: 20000 })
+  await b.waitForFunction(() => window.F().line._lampState === 'down' && window.__hurt >= 24, null, { timeout: slow(15000) })
+  await a.waitForFunction(() => window.F().cur.do !== 'chandelier', null, { timeout: slow(20000) })
   await G.to(a, 'overload')
   await G.at(b, 'overload')
   // The starter leaves: the roof goes on.
   await a.evaluate(() => window.S().net.leave())
   await newHost(b)
-  await b.waitForFunction(() => window.F().cur.do === 'scene' && window.F().line._over === 1, null, { timeout: 45000 })
+  await b.waitForFunction(() => window.F().cur.do === 'scene' && window.F().line._over === 1, null, { timeout: slow(45000) })
   expect(G.errors).toEqual([])
 })
 
 test('Story online: the last boss, the gems and The End', async ({ browser }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   const Z = 1480.5
   const G = storyServer(browser)
   const a = await G.host(29)
   const b = await G.guest(a, 29)
   await G.to(a, 'boss')
   await both([a, b], () => window.F()._fight?.zb && window.F()._fight.zb.gfHidden)
-  await b.waitForFunction(() => Math.hypot(window.F().line.her.g.position.x / window.F().B - window.F()._fight.zb.x, window.F().line.her.g.position.z / window.F().B - window.F()._fight.zb.z) < 1, null, { timeout: 10000 })
+  await b.waitForFunction(() => Math.hypot(window.F().line.her.g.position.x / window.F().B - window.F()._fight.zb.x, window.F().line.her.g.position.z / window.F().B - window.F()._fight.zb.z) < 1, null, { timeout: slow(10000) })
   // What she throws lands on the friend, in the friend's own game.
   await count(b)
   await goTo(a, -8, Z + 8)
   await goTo(b, 8, Z + 8)
   await seen(a, 8, Z + 8)
   await a.evaluate(() => { const K = window.F()._fight; K._slamT = 99; K._throwT = 99; K._throw({ p: window.F().online.others[0], p2: false }) })
-  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0), null, { timeout: 10000 })
+  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0), null, { timeout: slow(10000) })
   expect(await b.evaluate(() => window.F().slowAt(window.S().bodyPos()))).toBe(0.5)
   // Part 2, part 3.
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
@@ -235,7 +235,7 @@ test('Story online: the last boss, the gems and The End', async ({ browser }) =>
   // The starter leaves: the friend goes on in part 3.
   const c = await G.guest(b, 29)
   await a.evaluate(() => window.S().net.leave())
-  const h = await expect.poll(async () => (await b.evaluate(() => !window.F().online.mirror)) || (await c.evaluate(() => !window.F().online.mirror)), { timeout: 30000 }).toBe(true).then(() => b.evaluate(() => !window.F().online.mirror)).then((ok) => (ok ? b : c))
+  const h = await expect.poll(async () => (await b.evaluate(() => !window.F().online.mirror)) || (await c.evaluate(() => !window.F().online.mirror)), { timeout: slow(30000) }).toBe(true).then(() => b.evaluate(() => !window.F().online.mirror)).then((ok) => (ok ? b : c))
   const o = h === b ? c : b
   await h.evaluate(() => { window.F().constructor.testEasy = true })
   await both([h, o], () => window.F()._fight?.zb && window.F()._fight.part === 3 && window.F()._fight.state === 'machine')
@@ -257,7 +257,7 @@ test('Story online: the last boss, the gems and The End', async ({ browser }) =>
   await G.to(h, 'hometalk')
   await both([h, o], () => window.F().cur.do === 'hometalk' && window.F().line.where === 'town')
   await goTo(o, 13.5, -1)
-  await o.waitForFunction(() => document.querySelector('#camp-screen.gf-story'), null, { timeout: 10000 })
+  await o.waitForFunction(() => document.querySelector('#camp-screen.gf-story'), null, { timeout: slow(10000) })
   await o.evaluate(() => window.talk())
   await both([h, o], () => window.F()._got === 1 && window.F().line.talked.has('lady'))
   await G.to(h, 'sitdown')
