@@ -1255,6 +1255,9 @@ test('far grass, cracks on bumpy tops, puffy and falling leaves, dinosaurs', asy
     // The spider: an animal, not a wave zombie.
     out.spiderAnimal = !!K.spider && K.spider.body[0] > 0.5
     s.wave = 3
+    // (They come from the path map, made in the game's first frame: on a slow
+    // machine there may not have been one yet.)
+    if (!s._flow.size) s._rebuildFlow([s._playerCell(s.bodyPos())])
     for (let i = 0; i < 200; i++) s._spawnZombie()
     out.zombiesMade = s.zombies.length
     out.waveSpiders = s.zombies.filter((z) => z.kind === 'spider').length

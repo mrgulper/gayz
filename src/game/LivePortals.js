@@ -71,9 +71,12 @@ const LANDINGS = {
   },
   demon(s, x, z) {
     const { world } = s.bm
+    // (Cave tunnels cut through the Demon world's floors too: without a real
+    // floor under it you fell down one the moment you came in.)
+    const floor = (X, y, Z) => world.under.implicitSolid(X, y, Z, `${X},${y},${Z}`)
     const spot = around(60, 2, (dx, dz) => {
       for (let y = DEMON_TOP - 24; y > BOTTOM + 14; y--) {
-        if (demonOpen(x + dx, y, z + dz) && demonOpen(x + dx, y + 1, z + dz) && demonOpen(x + dx, y + 2, z + dz) && !demonOpen(x + dx, y - 1, z + dz)) return { x: x + dx + 0.5, y, z: z + dz + 0.5 }
+        if (demonOpen(x + dx, y, z + dz) && demonOpen(x + dx, y + 1, z + dz) && demonOpen(x + dx, y + 2, z + dz) && !demonOpen(x + dx, y - 1, z + dz) && floor(x + dx, y - 1, z + dz)) return { x: x + dx + 0.5, y, z: z + dz + 0.5 }
       }
       return null
     })

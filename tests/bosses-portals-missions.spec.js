@@ -328,6 +328,35 @@ test('a boss, doors and missions in a real solo game', async ({ browser }) => {
     expect(await S(() => window.__game.buildMode.survival.extras.portals.doors.size)).toBe(0)
   }
 
+  // A cave tunnel can cut through a Demon world floor: the door never lets
+  // you out over one (you fell down it, and the way back was gone).
+  const hole = await S(([X, Z]) => {
+    const s = window.__game.buildMode.survival
+    const { under } = s.bm.world
+    const { DEMON_TOP, BOTTOM, demonOpen } = under.constructor
+    const holeUnder = (x, z) => {
+      for (let y = DEMON_TOP - 24; y > BOTTOM + 14; y--) {
+        if ([0, 1, 2].every((h) => demonOpen(x, y + h, z)) && !demonOpen(x, y - 1, z)) return !under.implicitSolid(x, y - 1, z, `${x},${y - 1},${z}`)
+      }
+      return false
+    }
+    let at = null
+    for (let i = 0; i < 4000 && !at; i++) {
+      const [x, z] = [X + (i % 64) * 3, Z + Math.floor(i / 64) * 3]
+      if (holeUnder(x, z)) at = [x, z]
+    }
+    if (!at) return null
+    const po = s.extras.portals
+    po._enter({ side: 'a', p: { k: 'world', w: 'demon' }, x: at[0] + 0.5, y: 91, z: at[1] + 0.5 })
+    const d = po.back.door
+    const floor = !!s.bm.getBlockAt(Math.floor(d.x), d.y - 1, Math.floor(d.z))
+    // ...and home again.
+    po._enter({ side: 'back' })
+    s.bm.tryMode.pos.set(X + 0.5, 91, Z + 0.5)
+    return { floor, deep: d.y < DEMON_TOP }
+  }, [X, Z])
+  expect(hole).toEqual({ floor: true, deep: true })
+
   // --- a mission: the box, the kills, the prize ---
   await walk(X + 0.5, Z + 0.5)
   await cmd(db, serverId, { k: 'mission', mission: { title: 'Clean Up', kind: 'kill', n: 2, zk: 'any', prize: { gems: 4 } } })

@@ -17,6 +17,15 @@ const setup = () => {
     }
     return false
   }
+  // The same in game time: stepped by hand, not this machine's speed.
+  const steps = async (fn, secs) => {
+    for (let i = 0; i < secs * 20; i++) {
+      if (fn()) return true
+      g.buildMode.update(0.05)
+      if (i % 10 === 9) await wait(0)
+    }
+    return fn()
+  }
   const scene = () => document.getElementById('camp-screen')
   const talk = async () => {
     for (let i = 0; i < 14 && scene(); i++) {
@@ -70,7 +79,7 @@ const setup = () => {
     }
     return { c, put2, to }
   }
-  window.__gf = { g, wait, until, scene, talk, killAll, go, start, joined }
+  window.__gf = { g, wait, until, steps, scene, talk, killAll, go, start, joined }
 }
 
 const bad = (r) => Object.keys(r).filter((k) => r[k] !== true)
@@ -203,7 +212,7 @@ test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
-    const { g, wait, until, scene, talk, killAll, go, start, joined } = window.__gf
+    const { g, wait, until, steps, scene, talk, killAll, go, start, joined } = window.__gf
     const out = {}
     const { s, F, L, spilled, bm } = await start(17)
     const shut = (dz) => !!bm.getBlockAt(22, 241, 430 + dz) && !!bm.getBlockAt(22, 243, 430 + dz)
@@ -238,7 +247,7 @@ test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
     out.clearWays = ways.every(Boolean)
     // One really gets there and hits it (nobody near).
     go(14, 445)
-    out.hits = await until(() => L.doors.some((d) => d.hp < 200), 30000)
+    out.hits = await steps(() => L.doors.some((d) => d.hp < 200), 30)
     // A crowd can't take it down in a blink.
     const d0 = L.doors[0]
     d0.hp = 100
@@ -252,7 +261,7 @@ test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
     await until(() => /mend/.test(document.getElementById('pill-gfdoor')?.textContent || ''), 5000)
     const hp = d0.hp
     window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyE', bubbles: true }))
-    await wait(1200)
+    await steps(() => false, 1.2)
     out.hold = d0.hp > hp + 14
     window.dispatchEvent(new KeyboardEvent('keyup', { code: 'KeyE', bubbles: true }))
     out.letGo = !L._holding(s.bodyPos())
