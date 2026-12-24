@@ -75,7 +75,7 @@ export class GemBruteFight {
   _make([x, z]) {
     const s = this.s
     const B = this.fog.B
-    const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * BRUTE_HP, true, null, { size: SIZE })
+    const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * (this.look.hp || BRUTE_HP), true, null, { size: SIZE })
     if (!zb) return null
     zb.extra = true
     zb.noSun = true
@@ -167,7 +167,7 @@ export class GemBruteFight {
       const near = this._closest()
       if (near && near.d < HIT_R && this._hitCd <= 0 && Math.abs(near.p.y - zb.y) < 3) {
         this._hitCd = HIT_GAP_S
-        near.hurt(HIT_DMG)
+        near.hurt(this.look.hit || HIT_DMG)
         this.s._shake?.(6)
         play('thud')
       }

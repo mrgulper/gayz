@@ -29,7 +29,7 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     const aim = F.target({ gfHunt: true, x: -47, z: V })
     out.after = Math.abs(aim.x + 45) < 0.1 && F.target({ gfHunt: false, x: -47, z: V }) === null
     aim.hurt(20)
-    out.hurt = L.hp === 140
+    out.hurt = L.hp === 125
     out.come = await until(() => F._list.length > 0, 15000)
     L._lockStep(20, F.cur)
     out.pins = L._pin >= 2 && /Pins left/.test(document.getElementById('escort-bar').textContent)
@@ -82,7 +82,7 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     out.waits = hurt === 0 && c.k === 0
     c.t = 2.6 - C._t // shut
     C.update(0, true)
-    out.crush = hurt === 18 && s.bodyPos().x < c.x - 1.5
+    out.crush = hurt === 30 && s.bodyPos().x < c.x - 1.5
     c.t = 1 - C._t
     s._hurtPlayer = () => {}
     const tile = L.floor.tiles.find((o) => o.x0 === 13 && o.z0 === V - 1)
@@ -124,6 +124,7 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     await solve()
     out.round = F._got === 1 && L.code.seq.length === 4
     await solve()
+    await solve()
     out.open = F.cur?.do === 'hoard' && !shut(34)
 
     // ---- The great vault ----
@@ -144,8 +145,18 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     await talk()
     await until(() => S1.F.cur?.do === 'vaultlock')
     S1.L.hurtGaymi(999)
-    out.fails = await until(() => S1.F.over, 5000) && /Gaymi/.test(S1.F.endText(false).title) && S1.F.againMission() === 26
+    out.fails = await until(() => S1.F.over, 5000) && /Gaymi/.test(S1.F.endText(false).title) && S1.F.againMission() === 26 && S1.F.againPart() === 1
     S1.s.stop()
+    g._exitBuildMode?.()
+    await wait(300)
+
+    // Knocked out by the lights: there again, the first two doors open.
+    g._goldFogNext = { mission: 26, part: 5 }
+    await g._enterBuildMode({ map: 'map3', play: true })
+    await until(() => g.buildMode?.survival?.goldFog?.cur?.do === 'vaultcode')
+    const sv = g.buildMode.survival
+    out.again = sv.goldFog.line.checkpoint === 5 && !shut(-43) && !shut(-4) && shut(34) && sv.bodyPos().x > 22 && !scene()
+    sv.stop()
     g._exitBuildMode?.()
     await wait(300)
 
@@ -214,7 +225,7 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
     out.fog = hurt >= 12 && /fog/i.test(document.getElementById('pill-gffog').textContent)
     L._showFog()
     out.seen = L.fogMesh.count > 100 && L.fogMesh.count < L._puffs.length
-    L.gems.use(s.bodyPos())
+    out.useKey = F.use() === true && L.gems.on
     hurt = 0
     for (let i = 0; i < 6; i++) L._fogHurts(0.5)
     out.shield = hurt === 0
@@ -233,7 +244,7 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
     hurt = 0
     go(130.5, V + 0.5)
     f._fire()
-    out.ice = bm.getBlockAt(130, 240, V) === 'packedice' && s.skate.iceAt(s.bodyPos())?.grip < 0.5 && f.falling.length === 4
+    out.ice = bm.getBlockAt(130, 240, V) === 'packedice' && s.skate.iceAt(s.bodyPos())?.grip < 0.5 && f.falling.length === 5
     for (let i = 0; i < 40; i++) f._ringStep(0.05)
     out.icicle = hurt >= 14 && !f.falling.length
     hurt = 0
@@ -248,6 +259,11 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
     const swells = f.state === 'swell'
     for (let i = 0; i < 40 && f.state !== 'tired'; i++) real(0.1)
     out.turns = swells && f.state === 'tired'
+    real(0.01)
+    out.softer = f.zb.gfTough === 1
+    f._set('walk', 5)
+    real(0.01)
+    out.skin = f.zb.gfTough < 0.5
     f.zb.health = f.zb.maxHealth * 0.3
     real(0.05)
     out.parts = f.part === 3
@@ -263,6 +279,8 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
 
     // ---- Freeze: the F key, for real ----
     await until(() => F.cur?.do === 'freezevic')
+    out.cold = L.gems.iceCharge < 0.5 && F.againPart() === 3
+    L.gems.iceCharge = 1
     out.pill = await until(() => /Freeze: press F/.test(document.getElementById('pill-gffreeze')?.textContent || ''), 5000)
     out.turning = await until(() => L.turn > 0.01 && /Victor/.test(document.getElementById('escort-bar')?.textContent || ''), 8000)
     const key = () => {

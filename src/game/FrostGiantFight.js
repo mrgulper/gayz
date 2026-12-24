@@ -5,7 +5,8 @@
 // it's out of breath. But each stamp freezes the floor round you (real ice,
 // so you slide) and brings icicles down from the roof: a ring on the ground
 // shows where. One stamp in part 1, two in part 2, three in part 3.
-// Numbers are guesses.
+// Its ice skin stops most bullets till it's out of breath. Numbers were
+// set with a robot that gets hurt (about 2 minutes, the owner's pick).
 import * as THREE from 'three'
 import { audioEngine } from './Audio.js'
 import { GemBruteFight } from './GemBruteFight.js'
@@ -14,14 +15,15 @@ import { caveFloor } from './VaultPlace.js'
 
 const Y = STORY_Y
 const WHITE = 0xf4fbff
-const LOOK = { name: 'gfFrostGiant', color: WHITE, gem: 'gf-white-gem', tired: 'gfRI8Tired', calls: 'gfRI8Calls', fast: 'gfRI8Fast', down: 'gfRI8Down' }
+export const TOUGH = 0.22 // its ice skin lets this share through, till it's out of breath
+const LOOK = { hp: 92, hit: 12, name: 'gfFrostGiant', color: WHITE, gem: 'gf-white-gem', tired: 'gfRI8Tired', calls: 'gfRI8Calls', fast: 'gfRI8Fast', down: 'gfRI8Down' }
 const ICE_R = 3.4
 const PATCHES = 4 // the oldest one thaws after that
-export const ICICLES = 4 // each stamp: one where you are, the rest near you
+export const ICICLES = 5 // each stamp: one where you are, the rest near you
 const WARN_S = 1
 const FALL_S = 0.22
 export const ICICLE_R = 1.2
-export const ICICLE_DMG = 14
+export const ICICLE_DMG = 18
 const POOL = 14
 
 const play = (kind) => {
@@ -40,6 +42,11 @@ export class FrostGiantFight extends GemBruteFight {
 
   get look() {
     return LOOK
+  }
+
+  update(dt) {
+    if (this.zb) this.zb.gfTough = this.state === 'tired' ? 1 : TOUGH
+    super.update(dt)
   }
 
   // Ice on its shoulders, a crown of icicles, a frozen beard.

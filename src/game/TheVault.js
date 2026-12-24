@@ -13,7 +13,8 @@
 //   - The great vault, full of gold. The door slams: it was a trap.
 //   - Two players: turn the second lock's two wheels at the same time.
 //
-// GoldFog's `F.line` for the mission. Numbers are guesses.
+// Knocked out: you start again at the same part (`checkpoint`, the owner's
+// pick). GoldFog's `F.line` for the mission.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -36,27 +37,38 @@ export const VAULT_GAYMI = [-45, MID]
 
 export const LOCK_S = 50
 const PINS = 5
-export const GAYMI_HP = 160
+export const GAYMI_HP = 145
 const NEAR = 3.5 // this close to one after Gaymi and it fights you instead
 // Where they come from: [seconds in, [[x, dz, after Gaymi?], ...]].
 const WAVES = [
   [1, [[-60, -3, 1], [-60, 3, 0]]],
   [9, [[-61, 0, 1], [-56, 4, 0]]],
-  [18, [[-60, -4, 1], [-60, 4, 1], [-55, -4, 0]]],
-  [28, [[-61, 1, 1], [-57, -4, 0], [-57, 4, 1]]],
-  [38, [[-60, -3, 1], [-61, 0, 1], [-60, 3, 1], [-54, 4, 0]]],
+  [17, [[-60, -4, 1], [-60, 4, 1], [-55, -4, 0]]],
+  [25, [[-61, 1, 1], [-52, -4, 1], [-52, 4, 1], [-57, 0, 0]]],
+  [33, [[-54, -3, 1], [-61, 0, 1], [-54, 3, 1], [-56, 4, 0]]],
+  [40, [[-51, -4, 1], [-51, 4, 1], [-58, 0, 1], [-56, -3, 0], [-56, 3, 0]]],
 ]
+const BEAM_ZOMBIES = [[-34, -3], [-34, 4], [-27, 0]] // among the beams from the start
 const ALARM_GAP_S = 6
 const ALARMS = 4 // times the beams call zombies
 export const PARTS_N = 3
 const BOX_R = 2.4
 const BOX_COINS = 8
-const GUARD_HP = 2.2 // times a plain zombie's health, once it's awake
+const GUARD_HP = 4 // times a plain zombie's health, once it's awake
+const ALARM_ZOMBIES = [[-19, 0], [-7, -6], [-7, 7], [-19, -4], [-14, 0]] // ...and these come along (two more than parts found)
+const CRUSH_ZOMBIES = [[2, -3], [6, 3], [23, -3], [24, 3], [14, -3, -3], [19, 0, -3]] // between the walls, past the pit and down in it
+const CODE_ZOMBIES = [[24, -4], [31, 4], [24, 4], [31, -4]]
+const GUARD_PACE = 1.45 // they're after you, not sleepwalking
+const SHOCK = 25 // a wrong plate stings
+const CODE_PACE = 1.55 // these ones hurry
+const CODE_BITE = 1.4 // ...and bite harder
+const CODE_GAP_S = 7 // three more every so often
+const CODE_MAX = 24
 const GUARDS = [[-16, -8], [-10.5, -8], [-6, -6], [-16, 9], [-10.5, 9], [-6, 7]]
 // The code: what's lit is one of four, in the order they stand.
 const COLORS = [0x3aa8ff, 0x3aff8a, 0xff4a3a, 0xffffff]
 export const PLATES = [-4.2, -1.4, 1.4, 4.2].map((dz) => [28.5, MID + dz])
-export const ROUNDS = [3, 4]
+export const ROUNDS = [3, 4, 5]
 const PLATE_R = 1.35
 const LIT_S = 0.75
 const LEAD_S = 1.2
@@ -81,6 +93,10 @@ export const VAULT_STEPS = [
   { do: 'done' },
 ]
 
+// What each part starts with (checkpoints 1-5; 0 is the talk before).
+const PART_STEPS = [0, ...['vaultlock', 'beams', 'lockparts', 'crush', 'vaultcode'].map((id) => VAULT_STEPS.findIndex((st) => st.do === id || st.tip === id))]
+const PART_X = [VAULT_START.x, VAULT_START.x, -46, -19, -8, 25.5]
+
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
 }
@@ -95,9 +111,13 @@ export class TheVault extends VaultPart {
     this._pin = 0
     this._alarmT = 0
     this._alarms = 0
-    this._stage = 0 // doors that are open
+    // (Knocked out: the same part again, no talking.)
+    this._part = this.checkpoint = Math.max(0, Math.min(PART_STEPS.length - 1, fog.from | 0))
+    this.firstStep = PART_STEPS[this._part]
+    this._stage = this._part > 4 ? 2 : this._part > 2 ? 1 : 0 // doors that are open
     this._rain = 0
     this._hoardT = 0
+    for (const name of ['one', 'two'].slice(0, this._stage)) this.setDoor(name, false, true)
     this.vic = this._victor([-46, V + 4])
     this._moveNana([-49, V - 3.5], -EAST)
     const across = { z0: V - 5, z1: V + 6 }
@@ -121,8 +141,7 @@ export class TheVault extends VaultPart {
   }
 
   get startAt() {
-    const x = [VAULT_START.x, -41, -2, 36][this._stage]
-    return { x: x + (this._stage ? 0.5 : 0), z: MID, yaw: VAULT_START.yaw }
+    return { x: this._stage > 2 ? 36.5 : PART_X[this._part], z: MID, yaw: VAULT_START.yaw }
   }
 
   // Everybody by the next lock ([x of its door]).
@@ -190,7 +209,7 @@ export class TheVault extends VaultPart {
     this._alarmT = ALARM_GAP_S
     this._alarms++
     play('siren')
-    F._spawnQ.push({ p: [-41, V - 3], item: null }, { p: [-41, V + 3], item: null })
+    F._spawnQ.push({ p: [-41, V - 3], item: null }, { p: [-24, V + 3], item: null })
   }
 
   // ---- 2. The strongroom ----
@@ -241,9 +260,11 @@ export class TheVault extends VaultPart {
       zb.gfWander = null
       zb.health = zb.maxHealth = zombieHealth(1) * GUARD_HP
       zb.attackCd = 1
+      zb.paceMult *= GUARD_PACE
       zb.frozen = 0.8 // (a moment to see it shake off the dust)
       F.s._fx?.smoke(zb.x * F.B, (zb.y + 1.5) * F.B, zb.z * F.B)
     }
+    this._send(ALARM_ZOMBIES.slice(0, F._got + 2))
     play('siren')
     play('crumble')
     F.s._shake?.(5)
@@ -299,8 +320,21 @@ export class TheVault extends VaultPart {
   }
 
   _codeStep(dt) {
+    const F = this.F
     const c = this.code
     if (!c) return
+    this._codeT -= dt
+    if (this._codeT <= 0 && this._codeN < CODE_MAX) {
+      this._codeT = CODE_GAP_S
+      this._send([0, 1, 2].map((i) => CODE_ZOMBIES[(this._codeN + i) % 4]))
+      this._codeN += 3
+    }
+    for (const zb of F._list) {
+      if (zb.gfHurry) continue
+      zb.gfHurry = true
+      zb.paceMult *= CODE_PACE
+      zb.damageMult *= CODE_BITE
+    }
     if (c.showing) {
       c.t += dt
       const at = Math.floor(c.t / LIT_S)
@@ -314,7 +348,7 @@ export class TheVault extends VaultPart {
       c.idle += dt
       if (c.idle > IDLE_S) this._again()
     }
-    const by = coop.standing(this.F).some((p) => this._plateNear(p))
+    const by = coop.standing(F).some((p) => this._plateNear(p))
     showPill('gfvault', c.showing ? t('gfCodeWatch') : t(by ? 'gfCodePress' : 'gfCodeTurn', { key: useKey(), n: c.i, max: c.seq.length }))
   }
 
@@ -322,7 +356,7 @@ export class TheVault extends VaultPart {
     return this.plates.find((o) => this._by(p, [o.x, o.z], PLATE_R))
   }
 
-  _press(plate) {
+  _press(plate, p) {
     const F = this.F
     const c = this.code
     if (c.showing) return
@@ -346,6 +380,8 @@ export class TheVault extends VaultPart {
     }
     // Wrong: the same one again, and company.
     play('warn')
+    play('zap')
+    this.players().find((o) => o.p2 === (p === F.s.couch?.p2))?.hurt(SHOCK)
     F.s._shake?.(4)
     F._radio(t('gfRI7Wrong'))
     if (c.wrong++ < WRONG_MAX) F._spawnQ.push({ p: [24, V - 4], item: null }, { p: [24, V + 4], item: null })
@@ -367,7 +403,7 @@ export class TheVault extends VaultPart {
     if (F.cur?.do === 'vaultcode' && this.code) {
       const plate = this._plateNear(p)
       if (plate) {
-        this._press(plate)
+        this._press(plate, p)
         return true
       }
     }
@@ -406,6 +442,11 @@ export class TheVault extends VaultPart {
   step(st) {
     const F = this.F
     if (st.radio && st.do !== 'team') F._radio(t(st.radio))
+    const part = PART_STEPS.indexOf(VAULT_STEPS.indexOf(st))
+    if (part > 0) {
+      this.checkpoint = this._part = part
+      if (this._stage) this._team([DOORS.two, DOORS.three][this._stage - 1])
+    }
     if (st.do === 'vaultlock') {
       F._list = []
       F._renderBar()
@@ -418,6 +459,8 @@ export class TheVault extends VaultPart {
     else if (st.do === 'vaultcode') {
       F._got = 0
       F._list = []
+      this._codeT = 4
+      this._codeN = 0
       this._newCode(0)
     } else if (st.do === 'scene' && this._hoardT) {
       F._moveTess([44, V - 2.5], EAST)
@@ -430,7 +473,10 @@ export class TheVault extends VaultPart {
     this._stage = { one: 1, two: 2, three: 3 }[st.open]
     // On to the next lock (Gaymi's always there first).
     this._team([DOORS.two, DOORS.three, 48][this._stage - 1])
-    if (st.do === 'goto') F._list = []
+    if (st.do === 'goto') {
+      F._list = []
+      this._send(st.open === 'one' ? BEAM_ZOMBIES : CRUSH_ZOMBIES)
+    }
   }
 
   update(dt, on) {
@@ -447,6 +493,7 @@ export class TheVault extends VaultPart {
     if (this._alarmT > 0) this._alarmT -= dt
     if (!F.over) this._hold(-61.5, 61.5, V - 10.5, V + 11.5)
     if (!live || !st) return
+    this._feedAmmo()
     if (st.do === 'vaultlock') this._lockStep(dt, st)
     else if (st.do === 'lockparts') {
       if (coop.standing(F).some((p) => this._boxNear(p))) showPill('gfvault', t('gfPressBox', { key: useKey() }))
@@ -471,11 +518,13 @@ export class TheVault extends VaultPart {
 
   // Out of the pit first, then door by door.
   route(st, p) {
-    if (st.do !== 'goto' && st.do !== 'hoard') return null
     if (p.y < Y + 0.9 && p.x > 9 && p.x < 22) {
       const at = p.z > V + 4.4 && p.x < 18.7 ? PIT_TOP : PIT_FOOT
       return { x: at[0], y: at === PIT_TOP ? Y + 1 : Y - 3, z: at[1] }
     }
+    // (Backed into the pit from the lights: over the floor again.)
+    if (st.do === 'vaultcode' && p.x < 22) return { x: 26, y: Y + 1, z: MID }
+    if (st.do !== 'goto' && st.do !== 'hoard') return null
     return this._viaDoors(p, st.at || HOARD_AT)
   }
 
