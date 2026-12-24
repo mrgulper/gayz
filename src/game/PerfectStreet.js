@@ -9,9 +9,15 @@
 //   - It never stops while someone's already chasing you.
 //   - Search three cabinets (the third has a note), then the company shop:
 //     full shelves that burst as you walk by, and the key in the till. The
-//     whistle blows, a new shift comes out, and you take it to the gate.
+//     whistle blows, a new shift comes out, and at the gate waits the
+//     Foreman (ForemanFight.js).
+//   - Ones that saw you move are furious: quicker, and they bite harder
+//     (the owner's pick).
+//   - Hidden swans and strongboxes all over town (TownFinds.js).
 //
-// GoldFog's `F.line` for the mission. Numbers are guesses.
+// Knocked out: you start again at the same part (`checkpoint`, the owner's
+// pick), with the cabinets you searched still open. GoldFog's `F.line` for
+// the mission. Numbers were set with a robot that gets hurt.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -21,22 +27,24 @@ import { clearView } from './GoldFogBreakout.js'
 import { IslandPart } from './IslandPart.js'
 import { useKey } from './GemPowers.js'
 import { STORY_Y } from './GoldFogPlaces.js'
-import { TOWN_Z, CABINETS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, openTownGate } from './CompanyTown.js'
+import { TOWN_Z, CABINETS, UPSTAIRS, SHOP, SHOP_DOOR, SHELVES, TILL, TILL_SPOT, GATE, STATUE, PLAZA, PLAZA_IN, HX, openTownGate, shutPlaza, townWay, house, at, isIn } from './CompanyTown.js'
+import { TownFinds, townMemory, STREET_FINDS } from './TownFinds.js'
+import { ForemanFight } from './ForemanFight.js'
 
 const Y = STORY_Y
 const S = TOWN_Z
-export const STREET_START = { x: -34.5, z: S + 0.5, yaw: -Math.PI / 2 }
-export const STREET_TESS = [-36, S + 3.5]
-export const STREET_GAYMI = [-36, S - 2.5]
+export const STREET_START = { x: -107.5, z: S + 0.5, yaw: -Math.PI / 2 }
+export const STREET_TESS = [-109.5, S + 3.5]
+export const STREET_GAYMI = [-109.5, S - 2.5]
 
 // The music: on this long (the first time, then between these two), slowing
 // down for the last SLOW_S, then off for STOP_S. GRACE_S to stand still.
 const FIRST_S = 15
-const ON_S = [9, 14]
+const ON_S = [7, 12]
 const ON_GATE_S = [6, 9] // on the way to the gate
 const SLOW_S = 1.6
 export const STOP_S = 3.6
-export const GRACE_S = 0.7
+export const GRACE_S = 0.6
 const MOVED = 0.4 // blocks: further than this is moving
 export const CAUGHT_R = 14
 export const CAUGHT_N = 3
@@ -44,29 +52,65 @@ const AGAIN_S = 8 // after a chase it plays at least this long
 const CHASE_R = 18
 // Workers.
 const WALK = 1.1
-const NOTICE_R = 3.2
+const NOTICE_R = 3.6
 const NOTICE_LOW_R = 2 // while you crouch
 const HEAR_R = 12
 const WORKER_COINS = 4
-// Where each one works (x, dz: there and back; the same twice: stays put).
+// Ones that saw you move, and ones you woke some other way: pace, bite.
+const FURIOUS = [1.5, 1.8]
+const WOKEN = [1.1, 1.3]
+// Where each one works (x, dz, feet height: there and back; the same twice:
+// stays put).
+const inHouse = (i, north, u0, u1, v, dy = 1) => [u0, u1].map((u) => {
+  const [x, z] = at(house(i, north), u, v, dy)
+  return [x, z - S, dy]
+})
+const inShop = (u, v0, v1) => [v0, v1].map((v) => [at(SHOP, u, v)[0], at(SHOP, u, v)[1] - S])
+const job = ([a, b], tool) => ({ a, b, tool })
 const JOBS = [
-  { a: [-28, -5], b: [-16, -5], tool: 'broom' },
-  { a: [-24, 5], b: [-20.5, 5], tool: 'can' },
-  { a: [-15, 1.5], b: [-3, 1.5], tool: 'crate' },
-  { a: [-12, -4.6], b: [-1, -4.6], tool: 'bag' },
-  { a: [-6, 5], b: [4, 5], tool: 'broom' },
-  { a: [3, -1.5], b: [15, -1.5], tool: 'crate' },
-  { a: [7, -5], b: [14, -5], tool: 'can' },
-  { a: [10, 4.5], b: [21, 4.5], tool: 'bag' },
-  { a: [18, 1.5], b: [30, 1.5], tool: 'broom' },
-  { a: [27, -5], b: [34, -3], tool: 'crate' },
-  { a: [33, 4], b: [33, -1], tool: 'broom' },
-  // At home with the paper, and in the shop.
-  { a: [-6.2, -13], b: [-6.2, -13], tool: 'paper' },
-  { a: [20.8, -8.6], b: [20.8, -12.8], tool: 'bag' },
+  // Down the street.
+  { a: [-92, -6.5], b: [-76, -6.5], tool: 'broom' },
+  { a: [-96, 3], b: [-82, 3], tool: 'crate' },
+  { a: [-84, 7], b: [-77, 7], tool: 'can' },
+  { a: [-70, 1.5], b: [-52, 1.5], tool: 'crate' },
+  { a: [-68, -6.5], b: [-56, -6.5], tool: 'bag' },
+  { a: [-58, 7], b: [-48, 7], tool: 'broom' },
+  { a: [-43, -2], b: [-24, -2], tool: 'crate' },
+  { a: [-40, 7], b: [-35, 7], tool: 'can' },
+  { a: [-28, 6.5], b: [-19, 6.5], tool: 'broom' },
+  { a: [-14, -6.5], b: [-7, -6.5], tool: 'can' },
+  { a: [-12, 3], b: [6, 3], tool: 'crate' },
+  { a: [0, -6.5], b: [9, -6.5], tool: 'broom' },
+  { a: [14, 0.5], b: [32, 0.5], tool: 'crate' },
+  { a: [20, -6.5], b: [36, -6.5], tool: 'bag' },
+  { a: [22, 7], b: [34, 7], tool: 'broom' },
+  { a: [44, -6], b: [54, -6], tool: 'can' },
+  { a: [64, -6], b: [74, -6], tool: 'broom' },
+  { a: [44, 4], b: [70, 4], tool: 'crate' },
+  // At home: from the kitchen to the living room and back, right past the
+  // front door, and one upstairs with the paper.
+  job(inHouse(0, true, 3, 22, 4.8), 'bag'),
+  job(inHouse(2, false, 22, 4, 4.8), 'can'),
+  job(inHouse(2, false, 6.6, 6.6, 14, UPSTAIRS), 'paper'),
+  job(inHouse(3, true, 4, 22, 4.8), 'broom'),
+  job(inHouse(3, true, 20, 6, 4.8, UPSTAIRS), 'bag'),
+  // In the shop.
+  job(inShop(6.5, 2.5, 13.5), 'bag'),
+  job(inShop(24.5, 13.5, 2.5), 'bag'),
+  // Behind the houses.
+  { a: [-90, -42.5], b: [-60, -42.5], tool: 'crate' },
+  { a: [20.5, -47.5], b: [20.5, -41], tool: 'crate' },
+  { a: [-40, 35], b: [-14, 35], tool: 'can' },
 ]
 const CABINET_R = 1.7
 const CABINET_COINS = 12
+// A cabinet's hinges squeal: whoever's in the house comes for you, and
+// these come in from the rooms downstairs and the garden (u, v), quicker
+// and with a harder bite.
+const OUTSIDE = [[20, 5], [15, 2.5], [6, 6], [13, -6]]
+const OUTSIDE_HURRY = [1.3, 1.4]
+// The workers the Foreman whistles for.
+const CALLED_HURRY = [1.25, 1.6]
 const SHELF_R = 1.9
 const TILL_R = 2
 const TILL_COINS = 30
@@ -76,17 +120,24 @@ const TUNE = [392, 494, 587, 523, 587, 494, 440, 523, 659, 587, 494, 392, 330, 3
 const BEAT_S = 0.3
 
 export const STREET_STEPS = [
-  { do: 'scene', lines: [['gaymi', 'gfI3a0'], ['victor', 'gfI3a1'], ['tess', 'gfI3a2'], ['goldmouth', 'gfI3a3'], ['nana', 'gfI3a4'], ['nana', 'gfI3a5']] },
+  { do: 'scene', lines: [['victor', 'gfI3a1'], ['tess', 'gfI3a2'], ['nana', 'gfI3a5']] },
   { do: 'search', need: CABINETS.length, goal: 'gfGoalSearch', radio: 'gfRI3Search' },
-  { do: 'scene', lines: [['you', 'gfI3b0'], ['gaymi', 'gfI3b1'], ['nana', 'gfI3b2']] },
-  { do: 'goto', at: SHOP_DOOR, r: 2.6, goal: 'gfGoalIsleShop' },
+  { do: 'goto', at: SHOP_DOOR, r: 2.6, goal: 'gfGoalIsleShop', radio: 'gfRI3Note' },
   // Team job: one watches the street, one searches.
-  { do: 'team', job: 'watch', spots: [[24, S - 5.2], TILL_SPOT], r: 1.6, secs: 12, zombies: [[12, S], [14, S - 2], [33, S + 2], [31, S], [10, S + 2]], goal: 'gfGoalTeam_watch', radio: 'gfRTeam_watch' },
+  { do: 'team', job: 'watch', spots: [[59, S - 9.4], TILL_SPOT], r: 1.6, secs: 12, zombies: [[42, S], [44, S - 3], [74, S + 3], [72, S], [40, S + 3]], goal: 'gfGoalTeam_watch', radio: 'gfRTeam_watch' },
   { do: 'till', goal: 'gfGoalTill', radio: 'gfRI3Shop' },
-  { do: 'gate', goal: 'gfGoalIsleGate', radio: 'gfRI3Shift' },
-  { do: 'scene', lines: [['gaymi', 'gfI3c0'], ['goldmouth', 'gfI3c1'], ['victor', 'gfI3c2'], ['nana', 'gfI3c3']] },
+  { do: 'goto', at: PLAZA_IN, r: 4, goal: 'gfGoalIsleGate', radio: 'gfRI3Shift' },
+  { do: 'boss', goal: 'gfGoalForeman', radio: 'gfRI3Foreman', tip: 'foreman' },
+  { do: 'gate', goal: 'gfGoalIsleGate' },
+  { do: 'scene', lines: [['goldmouth', 'gfI3c1'], ['nana', 'gfI3c3']] },
   { do: 'done' },
 ]
+// What each part starts with (checkpoints 1-3; 0 is the talk before):
+// the cabinets, the shop, the way to the Foreman.
+const PART_STEPS = [0, 1, 2, 5]
+const PLAZA_STEP = 5
+// Where he can go (x, z).
+const ARENA = { x0: PLAZA.x0 + 1, x1: PLAZA.x1, z0: PLAZA.z0 + 1, z1: PLAZA.z1 }
 
 const play = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, audioEngine.sfxGain, pan) } catch { /* no audio */ }
@@ -99,21 +150,28 @@ export class PerfectStreet extends IslandPart {
     this.noScares = true // (a jump-scare zombie would spoil the sneaking)
     this.hour = 'day'
     this.gems.give()
-    this.key = false
+    this.checkpoint = Math.max(0, Math.min(PART_STEPS.length - 1, fog.from | 0))
+    this.firstStep = PART_STEPS[this.checkpoint]
+    this.mem = townMemory(fog.mission, !this.checkpoint)
+    this.key = this.checkpoint > 2
     this.workers = []
     this.on = true // the music
     this.left = FIRST_S
     this._beat = 0
     this._note = 0
     this._still = new Map()
-    this.vic = this._victor([-36, S - 0.8])
-    this._moveNana([-36, S + 1.6], Math.PI / 2)
+    this.vic = this._victor([-109.5, S - 0.8])
+    this._moveNana([-109.5, S + 1.6], Math.PI / 2)
     this._buildThings()
+    this.finds = new TownFinds(this, STREET_FINDS, this.mem)
     this._hired = false
   }
 
   get startAt() {
-    return this.key ? { x: 24, z: S - 4.5, yaw: Math.PI } : STREET_START
+    if (this.key) return { x: SHOP_DOOR[0], z: S - 7.5, yaw: Math.PI }
+    // (The house you searched last.)
+    const c = this.checkpoint > 1 ? CABINETS[CABINETS.length - 1] : CABINETS[this.mem.last ?? -1]
+    return c ? { x: c.door[0], z: c.h.north ? S - 7 : S + 8, yaw: -Math.PI / 2 } : STREET_START
   }
 
   // ---- The things in it ----
@@ -124,25 +182,30 @@ export class PerfectStreet extends IslandPart {
     const m = (color, fog = true) => new THREE.MeshBasicMaterial({ color, fog })
     const white = m(0xf2efe6)
     const food = m(0xd98a4a)
-    // Plates and dinner on the tables.
-    for (const c of CABINETS) for (const dx of [2.3, 3.7]) for (const oz of [-0.25, 0.25]) {
-      const z = c.z0 + 4.5 + oz
-      this._box(g, 0.36, 0.05, 0.36, white, c.x0 + dx, Y + 1.53, z)
-      this._box(g, 0.16, 0.1, 0.16, food, c.x0 + dx, Y + 1.6, z)
+    // Plates and dinner on the tables (the kitchens' long ones).
+    for (const c of CABINETS) for (const u of [4.5, 5.5]) for (const v of [9.6, 11.5, 13.4]) {
+      const [x, z] = at(c.h, u, v)
+      this._box(g, 0.36, 0.05, 0.36, white, x, Y + 1.53, z)
+      this._box(g, 0.16, 0.1, 0.16, food, x, Y + 1.6, z)
     }
     // Each cabinet: a gold mark over it, and its ring.
-    this.cabinets = CABINETS.map((c) => {
-      const tag = this._box(g, 0.24, 0.24, 0.24, m(0xffd84a, false), c.box[0], Y + 3.4, c.box[1])
-      return { ...c, tag, ring: this._ring(c.at, 1), open: false }
+    this.cabinets = CABINETS.map((c, i) => {
+      const open = this.checkpoint > 1 || this.mem.cabinets.has(i)
+      const tag = this._box(g, 0.24, 0.24, 0.24, m(0xffd84a, false), c.box[0], Y + c.dy + 2.4, c.box[1])
+      const ring = this._ring(c.at, 1)
+      ring.position.y = (Y + c.dy + 0.04) * B
+      tag.visible = !open
+      return { ...c, i, tag, ring, open }
     })
     // The shop's shelves: goods piled up on each.
     const goods = [0xd94a4a, 0x4a8ad9, 0x5ac06a, 0xe8b923, 0xb06ad9]
     this.shelves = SHELVES.map(([x, z], i) => {
       const o = new THREE.Group()
       for (let k = 0; k < 5; k++) this._box(o, 0.26, 0.22 + (k % 3) * 0.1, 0.26, m(goods[(i + k) % goods.length]), -0.3 + (k % 3) * 0.3, 0.16 + (k > 2 ? 0.34 : 0), k > 2 ? 0 : (k % 2) * 0.24 - 0.12)
-      o.position.set((x + 0.5) * B, (Y + 2) * B, (z + 0.5) * B)
+      o.scale.set(1.9, 1.7, 1.4)
+      o.position.set((x + 1) * B, (Y + 2) * B, (z + 0.5) * B)
       this._add(o, 'gf-shelf')
-      return { x: x + 0.5, z: z + 0.5, g: o, full: true }
+      return { x: x + 1, z: z + 0.5, g: o, full: true }
     })
     // The till, and the rings by it and by the gate.
     this.till = new THREE.Group()
@@ -151,7 +214,7 @@ export class PerfectStreet extends IslandPart {
     this.till.position.set(TILL[0] * B, (Y + 2) * B, TILL[1] * B)
     this._add(this.till, 'gf-till')
     this.tillRing = this._ring(TILL_SPOT, 1)
-    this.gateRing = this._ring(GATE, 1.4)
+    this.gateRing = this._ring(GATE, 1.8)
     this.tillRing.visible = false
     this.gateRing.visible = false
   }
@@ -160,7 +223,7 @@ export class PerfectStreet extends IslandPart {
 
   _hire(j) {
     const F = this.F
-    const zb = F._spawnOne({ p: [j.a[0] - 0.5, S + j.a[1] - 0.5], item: null, buddy: true, twin: true })
+    const zb = F._spawnOne({ p: [j.a[0] - 0.5, S + j.a[1] - 0.5, j.a[2] || 1], item: null, buddy: true, twin: true })
     if (!zb) return
     // Not in the mission's list till it's noticed you.
     F._list = F._list.filter((o) => o !== zb)
@@ -251,14 +314,21 @@ export class PerfectStreet extends IslandPart {
     const bm = this.F.s.bm
     const n = Math.ceil(Math.hypot(p.x - zb.x, p.z - zb.z) / 0.4)
     for (let i = 1; i < n; i++) {
-      const id = bm.getBlockAt(Math.floor(zb.x + ((p.x - zb.x) * i) / n), Y + 3, Math.floor(zb.z + ((p.z - zb.z) * i) / n))
+      const id = bm.getBlockAt(Math.floor(zb.x + ((p.x - zb.x) * i) / n), Math.floor(zb.y + 1.6), Math.floor(zb.z + ((p.z - zb.z) * i) / n))
       if (id && id !== 'glass') return true
     }
     return false
   }
 
-  notice(zb) {
+  // mad: it saw you move.
+  notice(zb, mad = false) {
     const F = this.F
+    const [pace, bite] = mad ? FURIOUS : WOKEN
+    zb.gfHurry = true
+    zb.paceMult *= pace
+    zb.damageMult *= bite
+    // Red eyes.
+    if (mad) for (const x of [-0.13, 0.13]) this._box(zb.group, 0.12, 0.08, 0.05, new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false }), x, 1.72, 0.27)
     zb.gfWander = null
     zb.gfPre = true
     this.workers = this.workers.filter((o) => o !== zb)
@@ -272,7 +342,7 @@ export class PerfectStreet extends IslandPart {
     this.workers = this.workers.filter((zb) => !this.F._gone(zb))
     const ups = coop.standing(this.F)
     const busy = (j) => this.workers.some((zb) => zb.gfWander && Math.hypot(zb.gfWander.a[0] - j.a[0], zb.gfWander.a[1] - S - j.a[1]) < 0.1)
-    for (const j of JOBS) if (j.tool !== 'paper' && !busy(j) && !ups.some((p) => Math.hypot(p.x - j.a[0], p.z - S - j.a[1]) < 9)) this._hire(j)
+    for (const j of JOBS) if (j.a[0] > 10 && !j.a[2] && !busy(j) && !ups.some((p) => Math.hypot(p.x - j.a[0], p.z - S - j.a[1]) < 14)) this._hire(j)
   }
 
   // ---- The music ----
@@ -284,7 +354,7 @@ export class PerfectStreet extends IslandPart {
   }
 
   _musicStep(dt, st) {
-    const quiet = st.do === 'team' || this._chased()
+    const quiet = st.do === 'team' || st.do === 'boss' || st.do === 'gate' || this._chased()
     if (this.on) {
       if (quiet) this.left = Math.max(this.left, SLOW_S + 1.5)
       else this.left -= dt
@@ -344,7 +414,7 @@ export class PerfectStreet extends IslandPart {
       .slice(0, CAUGHT_N)
     if (!who.length) return 0
     this._said.seen = true
-    for (const zb of who) this.notice(zb)
+    for (const zb of who) this.notice(zb, true)
     this.F._radio(t('gfRI3Caught'))
     s._shake?.(7)
     play('stinger')
@@ -355,7 +425,7 @@ export class PerfectStreet extends IslandPart {
   // ---- The Use key ----
 
   _cabinetBy(p) {
-    return this.cabinets.find((c) => !c.open && this._by(p, c.at, CABINET_R)) || null
+    return this.cabinets.find((c) => !c.open && Math.hypot(p.x - c.at[0], p.z - c.at[1]) < CABINET_R && Math.abs(p.y - Y - c.dy) < 2) || null
   }
 
   use(p) {
@@ -382,6 +452,7 @@ export class PerfectStreet extends IslandPart {
       F._next()
       return true
     }
+    if (this.finds.use(p)) return true
     return this.gems.use(p)
   }
 
@@ -390,10 +461,17 @@ export class PerfectStreet extends IslandPart {
     c.open = true
     c.tag.visible = false
     c.ring.visible = false
+    this.mem.cabinets.add(c.i)
+    this.mem.last = c.i
     F._got++
-    F.s.zloot?.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + 2.5, c.at[1])
+    F.s.zloot?.spawn({ kind: 'coins', n: CABINET_COINS }, c.at[0], Y + c.dy + 1.5, c.at[1])
     play('creak')
     play('chime')
+    for (const zb of this.workers.filter((o) => o.gfWander && isIn(c.h, o))) this.notice(zb, true)
+    F._spawnQ.push(...OUTSIDE.map(([u, v]) => {
+      const [x, z] = at(c.h, u, v)
+      return { p: [x - 0.5, z - 0.5], item: null, buddy: true }
+    }))
     if (F._got >= CABINETS.length) {
       F._next()
       return
@@ -407,13 +485,32 @@ export class PerfectStreet extends IslandPart {
     // The ones still after you stay behind; everyone comes up to the gate.
     this.F._clearLeft()
     this.startMusic(60)
-    this.F._moveTess([34.5, S + 4], Math.PI)
-    this._move(this.F.keeper, [34.5, S - 2.6], 0)
-    this._move(this.vic, [36.3, S - 1.8], -Math.PI / 2)
-    this._moveNana([36.3, S + 2.6], -Math.PI / 2)
+    this.F._moveTess([107.5, S + 5], Math.PI)
+    this._move(this.F.keeper, [107.5, S - 3.6], 0)
+    this._move(this.vic, [109.4, S - 2.4], -Math.PI / 2)
+    this._moveNana([109.4, S + 3.2], -Math.PI / 2)
     this.F.s._shake?.(8)
     play('clank')
     play('thud')
+  }
+
+  // The Foreman, in front of the gate. Nobody else is about, and gold
+  // railings shut the plaza (from outside you could shoot him for free).
+  makeFight() {
+    for (const zb of this.workers) if (zb.x > PLAZA.x0 - 30) this._sendHome(zb)
+    this.workers = this.workers.filter((zb) => !this.F._gone(zb))
+    shutPlaza(this.F, true)
+    // (Everyone's in here with him.)
+    this._hold(PLAZA.x0 + 0.5, HX, PLAZA.z0 + 0.5, PLAZA.z1 + 0.5)
+    return new ForemanFight(this.F, this, ARENA, [105, S + 0.5])
+  }
+
+  _sendHome(zb) {
+    const s = this.F.s
+    zb.gfWander = null
+    zb.health = 0
+    s._removeZombie(zb)
+    s.zombies = s.zombies.filter((o) => o !== zb)
   }
 
   // Walk past a shelf in the shop and it all comes down.
@@ -421,11 +518,11 @@ export class PerfectStreet extends IslandPart {
     const F = this.F
     const ups = coop.standing(F)
     for (const o of this.shelves) {
-      if (!o.full || !ups.some((p) => this._by(p, [o.x, o.z], SHELF_R) && p.z < SHOP.z0 + SHOP.d)) continue
+      if (!o.full || !ups.some((p) => this._by(p, [o.x, o.z], SHELF_R) && isIn(SHOP, p))) continue
       o.full = false
       o.g.visible = false
       const n = this.shelves.filter((k) => !k.full).length
-      F.s.zloot?.spawn(n % 3 === 0 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 8 }, o.x + (o.x < 24 ? 1.2 : -1.2), Y + 2.6, o.z + (o.z < S - 13 ? 1.2 : 0))
+      F.s.zloot?.spawn(n % 3 === 0 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 6 }, o.x, Y + 2.6, o.z + 1.4)
       play(n % 2 ? 'pop' : 'chime')
     }
   }
@@ -436,13 +533,21 @@ export class PerfectStreet extends IslandPart {
     hidePill('gfstreet')
     this.tillRing.visible = st.do === 'till'
     this.gateRing.visible = st.do === 'gate'
-    if (st.radio && st.do !== 'team') this.F._radio(t(st.radio))
+    if (st.radio && st.do !== 'team' && st.do !== 'boss') this.F._radio(t(st.radio))
     if (st.do === 'scene') {
       hidePill('gfmusic')
       if (!this.on) this.startMusic()
+    } else if (st.do === 'search') {
+      this.checkpoint = 1
+      this.F._got = this.cabinets.filter((c) => c.open).length
     } else if (st.do === 'till') this.F._beamAt(TILL_SPOT)
     else if (st.do === 'gate') {
+      shutPlaza(this.F, false)
       this.F._beamAt(GATE)
+    }
+    else if (st.do === 'goto') {
+      this.checkpoint = this.F.step >= PLAZA_STEP ? 3 : 2
+      if (this.checkpoint < 3) return
       this.shift()
       play('honk')
       this.left = Math.max(this.left, 5)
@@ -466,54 +571,57 @@ export class PerfectStreet extends IslandPart {
     if (!on || !st || F.over || st.do === 'scene' || st.do === 'done') return
     this._musicStep(dt, st)
     this._shelfStep()
+    this.finds.update(dt)
+    if (st.do === 'boss') this._hurry(...CALLED_HURRY)
+    else this._hurry(...OUTSIDE_HURRY)
+    this._feedAmmo()
     // What the Use key does here.
     const ups = coop.standing(F)
     const near = (st.do === 'search' && ups.some((p) => this._cabinetBy(p)) && 'gfPressSearch')
       || (st.do === 'till' && ups.some((p) => this._by(p, TILL_SPOT, TILL_R)) && 'gfPressTill')
+      || (ups.some((p) => this.finds.boxBy(p)) && 'gfPressBox')
       || (st.do === 'gate' && ups.some((p) => this._by(p, GATE, GATE_R)) && 'gfPressGate')
     if (near) showPill('gfstreet', t(near, { key: useKey() }))
     else hidePill('gfstreet')
   }
 
   fogFar() {
-    return (this.on ? 32 : 20) + (this.gems.on ? 14 : 0)
+    return (this.on ? 50 : 26) + (this.gems.on ? 14 : 0)
   }
 
   dark() {
     return this.gems.on ? 0 : this.on ? 0.12 : 0.55
   }
 
-  // Into a house: its door first.
-  _way(c, p) {
-    const inside = p.x > c.x0 && p.x < c.x1 && p.z > c.z0 && p.z < c.z1
-    const door = Math.hypot(p.x - c.door[0], p.z - c.door[1]) < 1.4
-    const [x, z] = inside || door ? c.at : c.door
-    return { x, y: Y + 1, z }
+  // Along the street, in at doors and up stairs (GoldFog.guideTarget).
+  route(st, p) {
+    let to
+    let h = null
+    if (st.do === 'search') {
+      const c = this.cabinets.filter((o) => !o.open).sort((a, b) => Math.hypot(a.at[0] - p.x, a.at[1] - p.z) - Math.hypot(b.at[0] - p.x, b.at[1] - p.z))[0]
+      if (!c) return null
+      to = c.at
+      h = c.h
+    } else if (st.do === 'till') to = isIn(SHOP, p) || (Math.abs(p.x - SHOP_DOOR[0]) < 1.6 && p.z < S - 6.5) ? TILL_SPOT : SHOP_DOOR
+    else if (st.do === 'goto' || st.do === 'gate') to = isIn(SHOP, p) ? SHOP_DOOR : st.do === 'gate' ? GATE : st.at
+    else return null
+    const [x, z, dy = 1] = townWay(p, to, h)
+    // Round the statue on the plaza, not into it.
+    const [sx, sz] = STATUE
+    if (st.do === 'gate' && p.x > PLAZA.x0 && p.x < sx + 3 && Math.abs(p.z - sz - 0.5) < 4.5) {
+      const side = p.z < sz + 0.5 ? -1 : 1
+      return { x: Math.abs(p.z - sz - 0.5) < 3.6 && p.x < sx - 3 ? p.x + 1 : sx + 4, y: Y + 1, z: sz + 0.5 + side * 5 }
+    }
+    return { x, y: Y + dy, z }
   }
 
-  guideTarget(st, p) {
-    if (st.do === 'search') {
-      let best = null
-      let bd = Infinity
-      for (const c of this.cabinets) {
-        const d = Math.hypot(c.at[0] - p.x, c.at[1] - p.z)
-        if (!c.open && d < bd) {
-          bd = d
-          best = c
-        }
-      }
-      return best && this._way(best, p)
-    }
-    if (st.do === 'till') return this._way({ x0: SHOP.x0, x1: SHOP.x0 + SHOP.w, z0: SHOP.z0, z1: SHOP.z0 + SHOP.d, at: TILL_SPOT, door: SHOP_DOOR }, p)
-    if (st.do === 'gate') {
-      // (Out of the shop first.)
-      if (p.z < SHOP.z0 + SHOP.d && p.x > SHOP.x0 && p.x < SHOP.x0 + SHOP.w) return { x: SHOP_DOOR[0], y: Y + 1, z: SHOP_DOOR[1] }
-      return { x: GATE[0], y: Y + 1, z: GATE[1] }
-    }
+  guideTarget() {
     return null
   }
 
   dispose() {
+    shutPlaza(this.F, false)
+    this.finds.dispose()
     hidePill('gfstreet')
     hidePill('gfmusic')
     const s = this.F.s
