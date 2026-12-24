@@ -104,6 +104,18 @@ export class IslandPart {
     return on ? this.players().filter((o) => on.isMe(o.p)) : this.players()
   }
 
+  // Nobody's left behind: the ones playing on this screen (knocked down
+  // too) who are where `test` says go to at(i, j, p), a spot each.
+  _bring(test, at) {
+    const s = this.F.s
+    const on = this.F.online
+    const who = on ? (s.dead ? [] : [s.bodyPos()]) : coop.standing(this.F)
+    who.forEach((p, k) => {
+      const i = on ? on.place : k
+      if (test(p)) movePlayer(this.F, p, at(i % 4, Math.floor(i / 4) % 2, p))
+    })
+  }
+
   // Is one of them where `test` says (what the Use key would do)?
   _here(test) {
     return this.mine().some((o) => test(o.p))

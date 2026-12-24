@@ -28,7 +28,6 @@ import { zombieHealth } from './BuildSurvival.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { useKey } from './GemPowers.js'
 import { IslandPart } from './IslandPart.js'
-import { movePlayer } from './GoldFogTeam.js'
 import { STORY_Y, buildPile } from './GoldFogPlaces.js'
 import { TOWN_Z, HX, HZ, ROOF, ROOFS, OFFICE_ROOF, GAPS, LANE_N, LANE_S, RAMPS, onRamp, BRIDGE, OFFICE, OFFICE_MID, PORTRAIT, breakRoof, buildPortrait, overHole, isIn, townWay } from './CompanyTown.js'
 import { TownFinds, townMemory, PAYDAY_FINDS } from './TownFinds.js'
@@ -366,10 +365,7 @@ export class Payday extends IslandPart {
     if (!this.mirror) F._clearLeft()
     // Everybody comes down into the room, not left on the edge or outside.
     // (Online each game brings its own player.)
-    this.mine().forEach(({ p }, k) => {
-      const i = F.online ? (F.online.place % 4) * 1.2 : k
-      if (!overHole(p) || p.y < Y + OFFICE_ROOF - 0.5) movePlayer(F, p, [OFFICE_MID[0] + i, OFFICE_MID[1], this._onOffice(p) ? OFFICE_ROOF : 1])
-    })
+    this._bring((p) => !overHole(p) || p.y < Y + OFFICE_ROOF - 0.5, (i, j, p) => [OFFICE_MID[0] + i * 1.2, OFFICE_MID[1] + j * 1.2, this._onOffice(p) ? OFFICE_ROOF : 1])
     for (const pl of F._piles) F._dropMesh(pl.g)
     F._piles = was ? [] : ROOM_PILES.map(([x, z], i) => Object.assign(buildPile(F, [x, z, 0]), { i: 100 + i }))
     if (was) return
