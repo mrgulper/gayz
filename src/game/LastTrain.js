@@ -756,7 +756,7 @@ export class LastTrain {
     const F = this.F
     this._homeBuilt = true
     // Human again: a navy uniform, his cap, a warm chair.
-    this.con = F._person([23.5, 3.4], 'gfConductor', NPC_SKINS.quest, [
+    this.con = F._person([59.5, 3.4], 'gfConductor', NPC_SKINS.quest, [
       [0.58, 0.62, 0.34, 0x23305a, 0, 1.12, 0],
       [0.1, 0.5, 0.04, 0xffd84a, 0, 1.12, 0.18],
       [0.58, 0.16, 0.58, 0x23305a, 0, 2.02, 0.02],
@@ -772,11 +772,11 @@ export class LastTrain {
     for (const x of [-0.5, 0.5]) this._box(chair, 0.14, 0.8, 0.95, wood, x, 0.4, 0.1)
     chair.rotation.y = this.con.g.rotation.y
     chair.name = 'gf-chair'
-    this._place(chair, [23.5, 3.4])
+    this._place(chair, [59.5, 3.4])
     this.chair = chair
-    this.vic = this._victor([23.6, -2.2])
+    this.vic = this._victor([59.6, -2.2])
     this.vic.g.rotation.y = Math.PI / 2
-    F._buildKeeper([23.9, -3.4])
+    F._buildKeeper([59.9, -3.4])
     F.keeper.g.rotation.y = Math.PI / 2
   }
 

@@ -96,7 +96,9 @@ import { CollectorFight } from './GoldFogBoss.js'
 import { GoldFogGuide, FADE_OUT_S } from './GoldFogGuide.js'
 import { GoldFogFear } from './GoldFogFear.js'
 import * as coop from './GoldFogCoop.js'
-import { Breakout, HOUSES, buildDiner, clearView } from './GoldFogBreakout.js'
+import { Breakout, clearView } from './GoldFogBreakout.js'
+import { TUNNEL_END, CAMP, SWITCH, TOWERS, BANK_DOOR, V, VAULT_DOOR, RUN_PATH, RUN_ROOF, BRIGHTWELL_EXTRAS, buildBrightwell } from './Brightwell.js'
+import { StoryExtras, forgetExtras } from './StoryExtras.js'
 import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI, CREEK_TESS } from './DryCreek.js'
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
@@ -106,10 +108,6 @@ import { islandPlace, ISLE_MISSIONS } from './IslandMap.js'
 import { TeamJob, Lantern, runnerSides, CHASE_EXTRA_S } from './GoldFogTeam.js'
 
 export { STORY_Y }
-// The town: x from -HX to HX, z from -HZ to HZ (blocks).
-const HX = 36
-const HZ = 24
-const WALL_H = 4
 // Coins for finishing a mission the first time (a guess).
 export const MISSION_COINS = 100
 // The first zombie you take down always spits out this many coins.
@@ -131,6 +129,17 @@ const STORY_HP = 1.8
 const STORY_SPEED = 1.2
 const STORY_DAMAGE = 1.35
 const STORY_BUDDY_EVERY = 2
+// Chapter 1 starts easy and gets harder (Gaymi picked, 2026-12-23): times
+// the above, by mission. The rest are 1.
+const EASY = { hp: 1, bite: 1, pace: 1 }
+const TOUGH = {
+  0: { hp: 0.75, bite: 0.6, pace: 1 },
+  1: { hp: 0.95, bite: 0.9, pace: 1.08 },
+  2: { hp: 1.1, bite: 1.3, pace: 1.15 },
+  3: { hp: 1.1, bite: 1.25, pace: 1.12 },
+  4: { hp: 1.3, bite: 1.4, pace: 1.25 },
+  7: { hp: 1, bite: 1.5, pace: 1.08 },
+}
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
 const HIDE_WAIT_S = 1
@@ -143,14 +152,14 @@ const TYPE_CPS = 55
 // for Gaymi instead of you.
 const BANK_COINS = 12
 const KEEPER_HP = 150
-const KEEPER_SPEED = 2.2
+const KEEPER_SPEED = 2.4
 const KEEPER_WAIT_R = 10
 const KEEPER_PULL_R = 6
 // Mission 4 (guesses): the chase's time, the golden zombie's health (times
 // a plain one's), how fast it runs (you walk 4, sprint 7), how close you
 // get before it runs, how close to grab it, the gems it drops.
-export const CHASE_S = 90
-const RUNNER_HP = 4
+export const CHASE_S = 120
+const RUNNER_HP = 11
 const RUNNER_SPEED = 5.5
 const RUNNER_SCARE_R = 12
 const RUNNER_GRAB_R = 1.3
@@ -194,10 +203,12 @@ const PILE_R = 1.4
 // Mission 8 (guesses): the gate's health, how long the night is, extra
 // coins each zombie spits out (the loot storm), the chance of a gem too,
 // how close you get before a zombie fights you instead of the gate.
-export const GATE_HP = 300
+export const GATE_HP = 650
 export const SIEGE_S = 180
 // The gate's team job (two of you): from this many seconds in; gives back
 // this much of the gate's health. Guesses.
+// Between waves the others patch it up by this much.
+const GATE_PATCH = 0.23
 const GATE_FIX_AT = 70
 const GATE_FIX_HP = 0.4
 const SIEGE_COINS = 3
@@ -215,39 +226,20 @@ const SUN_S = 5
 // Coins from each zombie the Collector calls.
 const CALL_COINS = 4
 
-// Where things are (blocks, at STORY_Y).
-const START = { x: -33.5, z: 0.5, yaw: -Math.PI / 2 }
-const CAMP_START = { x: 26.5, z: 0.5, yaw: Math.PI / 2 }
-const TUNNEL_END = -28
-const CAMP = { x0: 22, x1: 34, z0: -12, z1: 12 }
-const GATE = [21.5, 0.5]
-const GATE_FIX = { job: 'gatefix', spots: [[23.5, 2.5]], r: 1.6, secs: 10, radio: 'gfRTeam_gatefix' }
+// Where things are (blocks, at STORY_Y). The town itself: Brightwell.js.
+const START = { x: -69.5, z: 0.5, yaw: -Math.PI / 2 }
+const CAMP_START = { x: 62.5, z: 0.5, yaw: Math.PI / 2 }
+const GATE = [57.5, 0.5]
+const GATE_FIX = { job: 'gatefix', spots: [[59.5, 2.5]], r: 1.6, secs: 10, radio: 'gfRTeam_gatefix' }
 // Where zombies hit the camp's gate in Mission 8 (just outside it).
-const GATE_AT = 21
-const SWITCH = [28, 5]
-const NANA = [30.5, -3.5]
-const TOWERS = [[23, -11], [33, -11], [23, 11], [33, 11]]
-// The bank: its front doors (x, z), the vault inside (walls x V.x0..V.x1,
-// z V.z0..V.z1, its door on the z1 side) and Gaymi's spot in it.
-const BANK_DOOR = [[3, -8], [4, -8]]
-const V = { x0: 1, x1: 7, z0: -18, z1: -14 }
-const VAULT_DOOR = [3, 4, 5]
-const KEEPER_VAULT = [4.5, -16.5]
+const GATE_AT = 57
+const NANA = [66.5, -3.5]
+// Gaymi's spot in the bank's vault.
+const KEEPER_VAULT = [4.5, -23.5]
 // Where Gaymi stands in the camp from Mission 4 on (next to Nana).
-const KEEPER_CAMP = [30.5, -1.5]
+const KEEPER_CAMP = [66.5, -1.5]
 // Gaymi's walk from the vault to the camp (x, z).
-const ESCORT_PATH = [[4.5, -16.5], [4.5, -11], [4, -6.5], [4.5, -4], [11, -4], [18, -4], [21, -0.5], [26.5, -0.5]]
-// Where the golden zombie runs (x, height above the street, z): up the
-// stairs by the last south house, west over the roofs and plank bridges,
-// down the stairs at the far end, along the back alley and up the hill to
-// the town wall. The last point is where it gets away.
-const RUN_PATH = [
-  [17.5, 1, 6.5], [18.9, 1, 8], [18.9, 2, 9.5], [18.9, 3, 10.5], [18.9, 4, 11.5], [18.9, 5, 12.5], [16.5, 6, 12.5],
-  [-23.5, 6, 12.5], [-25.5, 5, 12.5], [-25.5, 4, 13.5], [-25.5, 3, 14.5], [-25.5, 2, 15.5], [-25.5, 1, 16.6],
-  [-20, 1, 19.5], [-0.5, 1, 19.5], [-0.5, 2, 20.5], [-0.5, 3, 21.5], [-0.5, 4, 22.5], [-0.5, 5, 23.4],
-]
-// The point on RUN_PATH where it's up on the roofs (Nana says so).
-const RUN_ROOF = 6
+const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [30, -3], [46, -3], [57, -0.5], [62.5, -0.5]]
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
@@ -256,7 +248,7 @@ const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
-const TESS_CAMP = [30.5, 0.5]
+const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
 const ON_DECK = DECK_Y + 1 - STORY_Y
 // The back of the ride's car: with two of you, some zombies hit it.
@@ -267,72 +259,75 @@ const room = (r, dx, dz) => [r.x0 + dx, r.z0 + dz, ON_DECK]
 export const MISSIONS = [
   // 1. Wake-Up Call
   [
-    { do: 'scene', lines: [['nana', 'gfM1a0'], ['nana', 'gfM1a1'], ['you', 'gfM1a2'], ['nana', 'gfM1a3']] },
+    { do: 'scene', lines: [['nana', 'gfM1a0'], ['nana', 'gfM1a3']] },
     // Team job (two players only): a stuck door in the tunnel, push together.
-    { do: 'team', job: 'door', spots: [[-30.5, 0.5]], r: 2, each: 2, secs: 3, goal: 'gfGoalTeam_door', radio: 'gfRTeam_door' },
+    { do: 'team', job: 'door', spots: [[-66.5, 0.5]], r: 2, each: 2, secs: 3, goal: 'gfGoalTeam_door', radio: 'gfRTeam_door' },
     { do: 'goto', at: [TUNNEL_END + 1, 0.5], r: 2.5, goal: 'gfGoalExit' },
-    { do: 'kill', at: [[-18, 1]], goal: 'gfGoalFirst', first: true },
+    { do: 'kill', at: [[-52, 1]], goal: 'gfGoalFirst', first: true },
     { do: 'radio', key: 'gfR1Money' },
-    { do: 'kill', at: [[-6, -2], [-2, 2], [4, 0], [9, -1]], goal: 'gfGoalStreet' },
+    { do: 'goto', at: [-36, 0.5], r: 5, goal: 'gfGoalCamp' },
+    { do: 'kill', at: [[-26, -2], [-22, 2], [-16, 0]], goal: 'gfGoalStreet' },
     { do: 'radio', key: 'gfR1Swallow' },
+    { do: 'goto', at: [10, 0.5], r: 5, goal: 'gfGoalCamp' },
+    { do: 'kill', at: [[14, 2], [20, -1], [30, -2], [34, 2]], goal: 'gfGoalStreet' },
     { do: 'goto', at: GATE, r: 2.5, goal: 'gfGoalCamp' },
-    { do: 'scene', lines: [['nana', 'gfM1b0'], ['nana', 'gfM1b1'], ['you', 'gfM1b2'], ['nana', 'gfM1b3']] },
+    { do: 'scene', lines: [['you', 'gfM1b2'], ['nana', 'gfM1b3']] },
     { do: 'done' },
   ],
   // 2. Light the Camp
   [
-    { do: 'scene', lines: [['nana', 'gfM2a0'], ['nana', 'gfM2a1'], ['nana', 'gfM2a2']] },
-    { do: 'batteries', at: [[-10, -2], [1, 3], [12, -1]], plain: [[-16, 2], [-4, -1], [6, 2], [14, 1]], goal: 'gfGoalBatteries' },
+    { do: 'scene', lines: [['nana', 'gfM2a1'], ['nana', 'gfM2a2']] },
+    { do: 'batteries', at: [[34, -2], [4, 3], [-28, -1]], plain: [[42, 2], [36, 1], [26, -1], [18, -2], [12, 2], [-4, 1], [-10, 2], [-16, -2], [-34, 2]], goal: 'gfGoalBatteries' },
     { do: 'radio', key: 'gfR2Back' },
     { do: 'goto', at: [SWITCH[0] + 0.5, SWITCH[1] - 1], r: 1.8, goal: 'gfGoalSwitch' },
     // Team job: the old switch has to be held down while it warms up; the
     // other player keeps the zombies off.
     { do: 'team', job: 'switch', spots: [[SWITCH[0] + 0.5, SWITCH[1] - 1]], r: 1.8, secs: 15, goal: 'gfGoalTeam_switch', radio: 'gfRTeam_switch',
-      zombies: [[10, -2], [12, 2], [8, 1], [14, -1], [6, -1], [11, 3]] },
+      zombies: [[46, -2], [48, 2], [44, 1], [50, -1], [42, -1], [47, 3]] },
     { do: 'lights' },
-    { do: 'scene', lines: [['nana', 'gfM2b0'], ['nana', 'gfM2b1'], ['nana', 'gfM2b2']] },
+    { do: 'scene', lines: [['nana', 'gfM2b0'], ['nana', 'gfM2b2']] },
     { do: 'done' },
   ],
   // 3. The Bank Job
   [
-    { do: 'scene', lines: [['nana', 'gfM3a0'], ['nana', 'gfM3a1'], ['you', 'gfM3a2']] },
+    { do: 'scene', lines: [['nana', 'gfM3a0']] },
     // `pre`: already in the bank when its doors open.
-    { do: 'goto', at: [4, -5.5], r: 2.5, goal: 'gfGoalBank', pre: [[1, -12], [7, -11], [4, -10]], coins: BANK_COINS },
+    { do: 'goto', at: [4, -5.5], r: 2.5, goal: 'gfGoalBank', pre: [[1, -12], [6, -11], [4, -10], [-3, -15], [11, -15]], coins: BANK_COINS },
     { do: 'open', what: 'bank' },
     { do: 'radio', key: 'gfR3Doors' },
-    { do: 'kill', at: [[0, -4], [8, -3], [-3, -1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
-    { do: 'goto', at: [4.5, -12.5], r: 2, goal: 'gfGoalVault' },
+    { do: 'kill', at: [[0, -4], [8, -3], [-3, -1], [14, 2], [-12, 1]], coins: BANK_COINS, goal: 'gfGoalBankClear' },
+    { do: 'goto', at: [4.5, -18], r: 2, goal: 'gfGoalVault' },
     // Team job: two wheels, one each side of the vault door, turned together.
-    { do: 'team', job: 'wheels', spots: [[1.5, -12.5], [7.5, -12.5]], r: 1.3, secs: 4, goal: 'gfGoalTeam_wheels', radio: 'gfRTeam_wheels',
+    { do: 'team', job: 'wheels', spots: [[1.5, -18.5], [7.5, -18.5]], r: 1.3, secs: 4, goal: 'gfGoalTeam_wheels', radio: 'gfRTeam_wheels',
       zombies: [[0, -4], [8, -3]] },
     { do: 'open', what: 'vault' },
-    { do: 'scene', lines: [['gaymi', 'gfM3b0'], ['gaymi', 'gfM3b1'], ['you', 'gfM3b2']] },
+    { do: 'scene', lines: [['gaymi', 'gfM3b0'], ['gaymi', 'gfM3b1']] },
     // Zombies come as Gaymi reaches points on the way (ESCORT_PATH index);
     // `hunt` ones go straight for Gaymi.
-    { do: 'escort', goal: 'gfGoalEscort', waves: { 3: [[-5, -3], [-9, 2, 1, true], [-4, 3]], 4: [[14, 2, 1, true], [16, -1], [12, 4, 1, true], [0, 3]], 5: [[17, 3, 1, true], [19, -3]] } },
-    { do: 'scene', lines: [['gaymi', 'gfM3c0'], ['gaymi', 'gfM3c1'], ['nana', 'gfM3c2']] },
+    { do: 'escort', goal: 'gfGoalEscort', waves: { 3: [[-5, -3], [-9, 2, 1, true], [-4, 3]], 4: [[24, 2, 1, true], [26, -1], [10, 4, 1, true]], 5: [[42, 2, 1, true], [44, -1, 1, true], [18, 3, 1, true], [40, 4], [16, -2, 1, true]], 6: [[54, 3, 1, true], [36, -2, 1, true], [52, -3]] } },
+    { do: 'scene', lines: [['gaymi', 'gfM3c0'], ['nana', 'gfM3c2']] },
     { do: 'done' },
   ],
   // 4. Follow the Shine
   [
-    { do: 'scene', lines: [['gaymi', 'gfM4a0'], ['gaymi', 'gfM4a1'], ['nana', 'gfM4a2']] },
-    { do: 'goto', at: [14.5, 3.5], r: 3, goal: 'gfGoalShine' },
+    { do: 'scene', lines: [['gaymi', 'gfM4a0'], ['nana', 'gfM4a2']] },
+    { do: 'goto', at: [48, 3.5], r: 3, goal: 'gfGoalShine' },
     // Plain zombies in the way: two up on the roofs, two in the back alley.
-    { do: 'chase', goal: 'gfGoalChase', block: [[3, 12, 6], [-8, 13, 6], [-14, 19], [-6, 20]] },
+    { do: 'chase', goal: 'gfGoalChase', block: [[14, 12, 11], [-8, 16, 11], [-28, 12, 11], [-34, 25], [-14, 26], [-2, 33]] },
     { do: 'pickup', goal: 'gfGoalMap' },
-    { do: 'scene', lines: [['you', 'gfM4b0'], ['nana', 'gfM4b1'], ['gaymi', 'gfM4b2']] },
+    { do: 'scene', lines: [['you', 'gfM4b0'], ['nana', 'gfM4b1']] },
     { do: 'done' },
   ],
   // 5. Back on Track
   [
-    { do: 'scene', lines: [['nana', 'gfM5a0'], ['tess', 'gfM5a1'], ['tess', 'gfM5a2'], ['tess', 'gfM5a3']] },
-    { do: 'parts', at: [[-12, 2], [-2, -2], [8, 3], [15, -1]], plain: [[-18, -1], [-6, 3], [3, -3], [11, 1], [17, 2]], goal: 'gfGoalParts' },
+    { do: 'scene', lines: [['nana', 'gfM5a0'], ['tess', 'gfM5a1'], ['tess', 'gfM5a2']] },
+    { do: 'parts', at: [[40, 2], [16, -2], [-12, 3], [-40, -1]], plain: [[48, -1], [38, -2], [32, 3], [28, -1], [24, -3], [12, 2], [6, 1], [-4, 2], [-10, -1], [-22, -2], [-28, 1], [-32, 2], [-40, 2], [-48, 1]], goal: 'gfGoalParts' },
     { do: 'radio', key: 'gfR5Parts' },
     { do: 'goto', at: TUNNEL_TRAIN, r: 2.5, goal: 'gfGoalTrain' },
-    { do: 'scene', lines: [['tess', 'gfM5b0'], ['tess', 'gfM5b1'], ['you', 'gfM5b2']] },
+    { do: 'scene', lines: [['tess', 'gfM5b1']] },
     // Team job: one fixes the engine with Tess, the other guards.
-    { do: 'team', job: 'fix', spots: [[-27.5, 1.5]], r: 1.6, secs: 15, goal: 'gfGoalTeam_fix', radio: 'gfRTeam_fix',
-      zombies: [[-14, -2], [-10, 2], [-6, 0], [-12, 1], [-8, -2], [-4, 2]] },
+    { do: 'team', job: 'fix', spots: [[-63.5, 1.5]], r: 1.6, secs: 15, goal: 'gfGoalTeam_fix', radio: 'gfRTeam_fix',
+      zombies: [[-50, -2], [-46, 2], [-42, 0], [-48, 1], [-44, -2], [-40, 2]] },
     // Zombies jump on at these seconds into the ride: [x, z from the
     // train's middle line, goes for the engine]. They land from up high.
     { do: 'ride', goal: 'gfGoalRide', waves: [
@@ -343,7 +338,7 @@ export const MISSIONS = [
       [45, [[-7, -2], [-2, 2, true], [-5, 2], [0, -2]]],
       [56, [[-9, 1, true], [-4, -2, true], [-1, 2]]],
     ] },
-    { do: 'scene', lines: [['tess', 'gfM5c0'], ['nana', 'gfM5c1'], ['tess', 'gfM5c2']] },
+    { do: 'scene', lines: [['tess', 'gfM5c0']] },
     { do: 'done' },
   ],
   // 6. Fog Harbor
@@ -385,10 +380,10 @@ export const MISSIONS = [
   ],
   // 8. Nana's Secret
   [
-    { do: 'scene', lines: [['gaymi', 'gfM8a0'], ['tess', 'gfM8a1'], ['nana', 'gfM8a2'], ['nana', 'gfM8a3'], ['you', 'gfM8a4'], ['nana', 'gfM8a5'], ['nana', 'gfM8a6']] },
+    { do: 'scene', lines: [['gaymi', 'gfM8a0'], ['nana', 'gfM8a3'], ['nana', 'gfM8a5'], ['nana', 'gfM8a6']] },
     // Waves: [seconds into the night, how many].
-    { do: 'siege', goal: 'gfGoalSiege', coins: SIEGE_COINS, waves: [[4, 4], [38, 6], [72, 8], [106, 10], [140, 12]] },
-    { do: 'scene', lines: [['tess', 'gfM8b0'], ['gaymi', 'gfM8b1'], ['nana', 'gfM8b2']] },
+    { do: 'siege', goal: 'gfGoalSiege', coins: SIEGE_COINS, waves: [[4, 4], [38, 6], [72, 7], [106, 8], [140, 10]] },
+    { do: 'scene', lines: [['tess', 'gfM8b0'], ['nana', 'gfM8b2']] },
     { do: 'done' },
   ],
   // 9. Goldmouth Tower: three floors of Goldmouth guards (hard hats), the
@@ -440,6 +435,10 @@ export const MISSIONS = [
   // Chapter 3, Goldmouth Island (IslandMap.js).
   ...ISLE_MISSIONS,
 ]
+
+// Missions in Brightwell, or that end there (Chapter 1's end, both later
+// chapters' ends).
+const HOME_MISSIONS = new Set([0, 1, 2, 3, 4, 7, 9, 10, 19, 29])
 
 export class GoldFog {
   // Tests of other things turn the harder story off (buddies + waiting
@@ -504,7 +503,9 @@ export class GoldFog {
     this.line = null
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
-    this._build()
+    this._buildMeshes()
+    this._buildNana()
+    this.extras = null
     this.breakout = new Breakout(this)
     this.guide = new GoldFogGuide(this)
     this.fear = new GoldFogFear(this)
@@ -547,7 +548,7 @@ export class GoldFog {
     this.s._placed.set(key, type)
   }
 
-  // A house: walls of `mat`, a door gap on the street side, glass windows,
+  // A small house (the harbor's): walls of `mat`, a door gap on the street side, glass windows,
   // a flat roof. (x0, z0) is a corner; door faces +z when `north`.
   _house(x0, z0, w, d, h, mat, roof, north) {
     const Y = STORY_Y
@@ -570,89 +571,19 @@ export class GoldFog {
     }
   }
 
-  _build() {
+  // Brightwell (built once, when a mission's there or ends there).
+  _buildHomeTown() {
+    if (this._built.has('town')) return
+    this._built.add('town')
     const bm = this.s.bm
-    const Y = STORY_Y
     bm._suppressUndoRecording = true
-    // Ground: the main street east-west, pavements, grass lots.
-    for (let x = -HX; x <= HX; x++) for (let z = -HZ; z <= HZ; z++) {
-      const road = Math.abs(z) <= 3 && x > TUNNEL_END
-      const walk = Math.abs(z) <= 5 && x > TUNNEL_END
-      const lineDash = z === 0 && ((x % 4) + 4) % 4 < 2 && x < CAMP.x0
-      this._put(x, Y, z, x <= TUNNEL_END ? 'gravel' : lineDash ? 'yellowconcrete' : road ? 'asphalt' : walk ? 'smoothstone' : 'grass')
-      // The town wall all round (you'd walk off the edge of the sky).
-      if (Math.abs(x) === HX || Math.abs(z) === HZ) for (let y = Y + 1; y <= Y + WALL_H; y++) this._put(x, y, z, 'brick')
-    }
-    // The train tunnel you wake up in (west end): stone walls, a roof,
-    // sleepers on the gravel.
-    for (let x = -HX; x <= TUNNEL_END; x++) {
-      for (const z of [-3, 3]) for (let y = Y + 1; y <= Y + 4; y++) this._put(x, y, z, 'stonebricks')
-      for (let z = -3; z <= 3; z++) this._put(x, Y + 5, z, 'stonebricks')
-      if (x % 2 === 0) for (let z = -1; z <= 1; z++) this._put(x, Y + 1, z, 'darkoakslab')
-    }
-    for (let z = -HZ; z <= HZ; z++) if (Math.abs(z) > 3) for (let y = Y + 1; y <= Y + 5; y++) this._put(TUNNEL_END, y, z, 'stonebricks')
-    // Houses along the street (north side doors face +z, south side -z).
-    // Empty, their doors boarded up till zombies break out (GoldFogBreakout.js).
-    for (const H of HOUSES) {
-      if (H.diner) buildDiner(this, H)
-      else this._house(H.x, H.z, H.w, H.d, H.h, H.mat, H.roof, H.north)
-    }
-    // Brightwell Bank (Mission 3 opens it): stone with gold trim, doors shut.
-    this._house(-1, -19, 11, 12, 5, 'stonebricks', 'gold', true)
-    for (const x of [3, 4, 5]) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, -8, 'iron')
-    // Inside: the vault at the back (iron, a gold door) and piles of gold.
-    for (let x = V.x0; x <= V.x1; x++) for (let z = V.z0; z <= V.z1; z++) {
-      const wall = x === V.x0 || x === V.x1 || z === V.z1
-      if (wall) for (let y = Y + 1; y <= Y + 3; y++) this._put(x, y, z, z === V.z1 && VAULT_DOOR.includes(x) && y <= Y + 2 ? 'gold' : 'iron')
-      this._put(x, Y + 4, z, 'iron')
-    }
-    for (const [x, z] of [[0, -13], [8, -13], [8, -9]]) this._put(x, Y + 1, z, 'gold')
-    // Mission 4's way over the roofs: stairs up by the last south house,
-    // plank bridges over the alleys, stairs down at the far end...
-    for (let z = 9; z <= 12; z++) for (const x of [18, 19]) for (let y = Y + 1; y <= Y + z - 8; y++) this._put(x, y, z, 'oakplanks')
-    for (const [x0, x1] of [[8, 10], [-3, -1], [-16, -13]]) for (let x = x0; x <= x1; x++) for (let z = 11; z <= 13; z++) this._put(x, Y + 5, z, 'spruceplanks')
-    for (let z = 12; z <= 15; z++) for (const x of [-26, -25]) for (let y = Y + 1; y <= Y + 16 - z; y++) this._put(x, y, z, 'oakplanks')
-    // ...and the hill up against the town wall, where it gets away (the
-    // wall is taller there so you can't follow it off the edge).
-    for (let x = -3; x <= 2; x++) for (let z = 20; z <= 23; z++) {
-      for (let y = Y + 1; y <= Y + z - 19; y++) this._put(x, y, z, y === Y + z - 19 ? 'grass' : 'dirt')
-    }
-    for (let x = -5; x <= 4; x++) for (let y = Y + WALL_H + 1; y <= Y + WALL_H + 4; y++) this._put(x, y, HZ, 'brick')
-    for (const [x, z] of [[-4, 21], [3, 22]]) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, z, 'leaves')
-    // Two crashed cars to hide behind.
-    for (const [cx, cz, c] of [[-9, -2, 'redwool'], [6, 1, 'bluewool']]) {
-      for (let x = cx; x < cx + 4; x++) for (let z = cz; z < cz + 2; z++) {
-        this._put(x, Y + 1, z, c)
-        if (x > cx && x < cx + 3) this._put(x, Y + 2, z, 'glass')
-      }
-    }
-    // Nana's camp (east end): a fence with a gate, tents, her radio table,
-    // the generator switch and four floodlight towers.
-    for (let x = CAMP.x0; x <= CAMP.x1; x++) for (let z = CAMP.z0; z <= CAMP.z1; z++) {
-      const edge = x === CAMP.x0 || z === CAMP.z0 || z === CAMP.z1
-      if (!(x > CAMP.x0 && Math.abs(z) <= 3)) this._put(x, Y, z, 'dirtpath')
-      if (edge && !(x === CAMP.x0 && Math.abs(z) <= 2)) this._put(x, Y + 1, z, 'oakfence')
-    }
-    for (const [tx, tz, c] of [[30, -10, 'redwool'], [30, 8, 'greenwool'], [25, -10, 'yellowwool']]) {
-      for (let x = tx; x < tx + 3; x++) for (let z = tz; z < tz + 3; z++) {
-        this._put(x, Y + 1, z, c)
-        if (x === tx + 1) this._put(x, Y + 2, z, c)
-      }
-    }
-    // Radio table by Nana.
-    this._put(31, Y + 1, -5, 'oakplanks')
-    this._put(32, Y + 1, -5, 'oakplanks')
-    this._put(31, Y + 2, -5, 'metal')
-    // The generator and its big switch.
-    for (let x = SWITCH[0]; x <= SWITCH[0] + 1; x++) for (let y = Y + 1; y <= Y + 2; y++) this._put(x, y, SWITCH[1], 'metal')
-    // Floodlight towers: a pole and a lamp head (dark until Mission 2).
-    for (const [x, z] of TOWERS) {
-      for (let y = Y + 1; y <= Y + 6; y++) this._put(x, y, z, 'metal')
-      this._put(x, Y + 7, z, 'redstonelamp')
-    }
+    buildBrightwell(this)
     bm._suppressUndoRecording = false
-    this._buildMeshes()
-    this._buildNana()
+  }
+
+  // How tough this mission's zombies are.
+  get tough() {
+    return (!GoldFog.testEasy && TOUGH[this.mission]) || EASY
   }
 
   _buildMeshes() {
@@ -888,6 +819,9 @@ export class GoldFog {
     this.fear.mission()
     this._run = null
     this._runner = null
+    this.extras?.dispose()
+    this.extras = null
+    if (HOME_MISSIONS.has(this.mission)) this._buildHomeTown()
     // Mission 2 on: the lights are still off when it starts.
     this._setLights(this.mission > 1)
     hidePill('gfradio')
@@ -956,6 +890,8 @@ export class GoldFog {
       this.placePlayer()
     }
     if (zone === 'town') this.breakout.reset()
+    const extras = BRIGHTWELL_EXTRAS[this.mission]
+    if (extras) this.extras = new StoryExtras(this, extras)
     if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
     else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
     else if (creek) this._buildTess(CREEK_TESS)
@@ -1519,13 +1455,17 @@ export class GoldFog {
   // from: [x, z] it really starts at (inside a house, GoldFogBreakout.js).
   // Returns the zombie.
   _spawnOne(spec, from = null) {
-    const { p: [x, z, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false } = spec
+    const { p: [x0, z0, dy = 1, hunt = false], item = null, captain = false, line = false, guard = false, called = false } = spec
     const s = this.s
+    // A buddy (or twin) stands a step to the side: not in a wall or a
+    // staircase, where nobody could ever get at it.
+    const by = (spec.buddy || spec.twin) && spec.of && (s.bm.getBlockAt(x0, STORY_Y + dy, z0) || s.bm.getBlockAt(x0, STORY_Y + dy + 1, z0)) ? spec.of : [x0, z0]
+    const [x, z] = by
     const B = this.B
-    const zb = s._makeZombie(++s._zid, from ? from[0] : x + 0.5, STORY_Y + dy, from ? from[1] : z + 0.5, zombieHealth(1) * STORY_HP * (captain ? CAPTAIN_HP : 1), false)
+    const zb = s._makeZombie(++s._zid, from ? from[0] : x + 0.5, STORY_Y + dy, from ? from[1] : z + 0.5, zombieHealth(1) * STORY_HP * this.tough.hp * (captain ? CAPTAIN_HP : 1), false)
     if (!zb) return null
-    zb.paceMult = (zb.paceMult || 1) * STORY_SPEED
-    zb.damageMult = (zb.damageMult || 1) * STORY_DAMAGE
+    zb.paceMult = (zb.paceMult || 1) * STORY_SPEED * this.tough.pace
+    zb.damageMult = (zb.damageMult || 1) * STORY_DAMAGE * this.tough.bite
     // Couch Co-op: tougher, and every other plain one brings a twin.
     const twin = coop.afterSpawn(this, zb, spec)
     if (twin) this._spawnQ.unshift(twin)
@@ -1533,7 +1473,7 @@ export class GoldFog {
     // step to the side (not item carriers, the captain, the treasure line,
     // guards, ones the Collector called, or twins themselves).
     else if (!GoldFog.testEasy && !spec.twin && !spec.buddy && !item && !captain && !line && !guard && !called && (this._plainN = (this._plainN || 0) + 1) % STORY_BUDDY_EVERY === 0) {
-      this._spawnQ.unshift({ ...spec, p: [x + (this._zid % 2 ? 1 : -1), z - 1, dy, hunt], buddy: true })
+      this._spawnQ.unshift({ ...spec, p: [x + (this._zid % 2 ? 1 : -1), z - 1, dy, hunt], buddy: true, of: [x, z] })
     }
     zb.extra = true
     zb.noSun = true
@@ -1596,6 +1536,7 @@ export class GoldFog {
       this._firstKill = true
       s.zloot?.spawn({ kind: 'coins', n: FIRST_COINS }, ...at)
     }
+    if (z.gfMini) this.extras?.down(z, at)
     // A battery (or train part) zombie drops what it swallowed.
     if (z.gfItem) this._dropBattery(at, z.gfItem)
     // Out of the ice: plow parts and gems (Frostpine.js).
@@ -1956,7 +1897,8 @@ export class GoldFog {
   _gateHurt(n) {
     const g = this._siege
     if (!g || this.over) return
-    g.hp -= coop.guardHurt(this, n)
+    // (Tougher bites are for you, not for the gate.)
+    g.hp -= coop.guardHurt(this, n) / this.tough.bite
     if (!g.hit) {
       g.hit = true
       this._radio(t('gfR8Gate'))
@@ -1974,10 +1916,14 @@ export class GoldFog {
     while (st.waves[g.w] && into >= st.waves[g.w][0]) {
       const w = g.w
       for (let k = 0; k < st.waves[w][1]; k++) {
-        const x = k % 2 ? 10 + ((k * 3 + w) % 8) : -2 + ((k * 5 + w) % 7)
-        this._spawnQ.push({ p: [x, ((k * 5 + w) % 7) - 3, 1, true], item: null })
+        const x = k % 2 ? 46 + ((k * 3 + w) % 8) : 34 + ((k * 5 + w) % 7)
+        this._spawnQ.push({ p: [x, ((k * 5 + w) % 7) - 3, 1, !(w && k % 4 === 3)], item: null }) // (from the second wave on, some come for you)
       }
       g.w++
+      if (g.w > 1) {
+        g.hp = Math.min(GATE_HP, g.hp + GATE_HP * GATE_PATCH)
+        this._renderBar()
+      }
       if (g.w > 1) this._radio(t(g.w === 3 ? 'gfR8Storm' : 'gfR8Wave'))
       this._goal()
     }
@@ -2153,6 +2099,7 @@ export class GoldFog {
 
   _setLights(on) {
     this.lit = on
+    if (!this._built.has('town')) return
     const bm = this.s.bm
     bm._suppressUndoRecording = true
     for (const [x, z] of TOWERS) {
@@ -2179,6 +2126,7 @@ export class GoldFog {
       s._earn(MISSION_COINS, 'quests')
       this.paid += MISSION_COINS
     }
+    forgetExtras()
     try { audioEngine.playSpecial?.('firework') } catch { /* no audio */ }
     s._message?.(t('gfMissionDone', { n: this.no }), DONE_S)
     this._doneLeft = DONE_S
@@ -2256,6 +2204,7 @@ export class GoldFog {
       }
     }
     this.line?.update(dt, !s.dead && !screenOpen() && this._doneLeft <= 0)
+    this.extras?.update(dt, !s.dead && !screenOpen() && this._doneLeft <= 0)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
     if (this._doneLeft > 0) {
@@ -2416,6 +2365,8 @@ export class GoldFog {
     document.body.classList.remove('goldfog-on')
     this.line?.dispose()
     this.line = null
+    this.extras?.dispose()
+    this.extras = null
     this.guide.dispose()
     this.breakout.dispose()
     this.fear.dispose()

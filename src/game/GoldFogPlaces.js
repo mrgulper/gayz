@@ -51,22 +51,22 @@ export const ROOMS = {
 }
 
 // ---- Tess's train in the tunnel (town) ----
-export const TESS_TUNNEL = [-27.5, -2.5]
-export const TUNNEL_TRAIN = [-26.5, 0.5]
+export const TESS_TUNNEL = [-63.5, -2.5]
+export const TUNNEL_TRAIN = [-62.5, 0.5]
 
 export function buildTunnelTrain(fog) {
   const put = (x, y, z, type) => fog._put(x, y, z, type)
   // An old engine facing out of the tunnel: a black body, a chimney, a
   // red cab at the back, a lamp at the front.
-  for (let x = -34; x <= -30; x++) for (let z = -1; z <= 1; z++) {
+  for (let x = -70; x <= -66; x++) for (let z = -1; z <= 1; z++) {
     for (let y = Y + 1; y <= Y + 3; y++) {
-      const cab = x <= -33
+      const cab = x <= -69
       put(x, y, z, cab ? (y === Y + 2 && z !== 0 ? 'glass' : 'redconcrete') : 'blackconcrete')
     }
   }
-  put(-31, Y + 4, 0, 'blackconcrete')
-  put(-29, Y + 2, 0, 'glowstone')
-  for (const z of [-1, 1]) put(-29, Y + 1, z, 'blackwool')
+  put(-67, Y + 4, 0, 'blackconcrete')
+  put(-65, Y + 2, 0, 'glowstone')
+  for (const z of [-1, 1]) put(-65, Y + 1, z, 'blackwool')
 }
 
 // ---- The ride: the train (blocks) and the sliding scenery (meshes) ----

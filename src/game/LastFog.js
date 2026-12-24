@@ -43,7 +43,7 @@ export const FOLK = [
   { id: 'lady', at: [13.5, -2], lines: [['goldmouth', 'gfI10lady0'], ['you', 'gfI10lady1'], ['goldmouth', 'gfI10lady2']] },
   { id: 'bank', at: [4, -5.4], lines: [['gaymi', 'gfI10bank0'], ['victor', 'gfI10bank1'], ['gaymi', 'gfI10bank2']] },
   { id: 'town', at: [-11, 4.6], lines: [['baker', 'gfI10town0'], ['postie', 'gfI10town1'], ['teacher', 'gfI10town2']] },
-  { id: 'train', at: [-25.6, 0.5], lines: [['tess', 'gfI10train0'], ['conductor', 'gfI10train1'], ['tess', 'gfI10train2']] },
+  { id: 'train', at: [-61.6, 0.5], lines: [['tess', 'gfI10train0'], ['conductor', 'gfI10train1'], ['tess', 'gfI10train2']] },
 ]
 
 export const LASTFOG_STEPS = [
@@ -94,7 +94,7 @@ export class LastFog extends IslandPart {
   }
 
   get startAt() {
-    if (this.where === 'town') return { x: 26.5, z: 0.5, yaw: Math.PI / 2 }
+    if (this.where === 'town') return { x: 62.5, z: 0.5, yaw: Math.PI / 2 }
     if (this.where === 'works') return { x: 0.5, z: W + 6, yaw: 0 }
     return { x: 0.5, z: LAST_Z + 9, yaw: 0 }
   }
@@ -252,10 +252,10 @@ export class LastFog extends IslandPart {
     this.broom = this._box(this.her.cane, 0.5, 0.26, 0.14, new THREE.MeshLambertMaterial({ color: 0xc9a05a }), 0, -1, 0)
     this._move(F.keeper, [3.2, -5.9], 0)
     this._move(this.vic, [5, -5.9], 0)
-    this._move(F.tess, [-26, 1.9], EAST)
+    this._move(F.tess, [-62, 1.9], EAST)
     this._moveNana([-5.6, 1.6], EAST)
     const suit = (color, trim) => [[0.58, 0.62, 0.34, color, 0, 1.12, 0], [0.1, 0.5, 0.04, trim, 0, 1.12, 0.18]]
-    this.con = this._someone([-26, -0.9], 'gfConductor', NPC_SKINS.quest, [...suit(0x23305a, 0xffd84a), [0.58, 0.16, 0.58, 0x23305a, 0, 2.02, 0.02], [0.58, 0.04, 0.24, 0x14161c, 0, 1.96, 0.36]], EAST)
+    this.con = this._someone([-62, -0.9], 'gfConductor', NPC_SKINS.quest, [...suit(0x23305a, 0xffd84a), [0.58, 0.16, 0.58, 0x23305a, 0, 2.02, 0.02], [0.58, 0.04, 0.24, 0x14161c, 0, 1.96, 0.36]], EAST)
     this._someone([-12.2, 4.9], 'gfBaker', NPC_SKINS.trader, [...suit(0xf4f0e6, 0xd9d2c0), [0.5, 0.34, 0.5, 0xffffff, 0, 2.12, 0]], EAST)
     this._someone([-9.8, 4.9], 'gfPostie', NPC_SKINS.upgrader, [...suit(0xa8323a, 0xf4f0e6), [0.4, 0.34, 0.16, 0x7a5433, 0.34, 0.86, 0.1]], WEST)
     this._someone([-11, 5.4], 'gfTeacher', NPC_SKINS.ammo, suit(0x3f7a4a, 0xffd84a), Math.PI)

@@ -46,7 +46,7 @@ import * as coop from './GoldFogCoop.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 // The tunnel's stuck door (M1): x, and the cells across the tunnel.
-const DOOR_X = -29
+const DOOR_X = -65
 const DOOR_Z = [-2, -1, 0, 1, 2]
 const DOOR_H = 4
 // How far up or down from a spot's height still counts (blocks).

@@ -1,6 +1,6 @@
 // Zombies breaking out of the empty buildings (2026-12-22, for The Gold
 // Fog, GoldFog.js). Zombies used to appear out of thin air on the main
-// street. Now the seven houses nobody uses have boarded-up doors: something
+// street. Now some of the houses (Brightwell.js, `shut`) have boarded-up doors: something
 // bangs on the boards for BANG_S, they shake, then they burst and the
 // zombies walk out. (Gaymi picked: bang first, then burst; one of the
 // houses is a wrecked diner; story only.)
@@ -22,33 +22,24 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import * as coop from './GoldFogCoop.js'
 import { STORY_Y } from './GoldFogPlaces.js'
-
-// The empty houses: corner x, z, width, depth, height, walls, roof, and
-// which side of the street (north: the door faces +z). GoldFog builds them.
-export const HOUSES = [
-  { x: -24, z: -16, w: 8, d: 9, h: 4, mat: 'brick', roof: 'darkoakplanks', north: true },
-  { x: -13, z: -17, w: 9, d: 10, h: 4, mat: 'oakplanks', roof: 'darkoakplanks', north: true },
-  { x: 12, z: -15, w: 7, d: 8, h: 4, mat: 'sandstone', roof: 'darkoakplanks', north: true },
-  { x: -24, z: 8, w: 8, d: 8, h: 4, mat: 'sandstone', roof: 'spruceplanks', north: false },
-  { x: -12, z: 8, w: 9, d: 8, h: 4, mat: 'brick', roof: 'spruceplanks', north: false },
-  { x: 0, z: 8, w: 8, d: 9, h: 4, roof: 'spruceplanks', north: false, diner: true },
-  { x: 11, z: 8, w: 7, d: 8, h: 4, mat: 'brick', roof: 'spruceplanks', north: false },
-]
+import { HOUSES, TUNNEL_END, CAMP } from './Brightwell.js'
 
 export const BANG_S = 1.8 // banging before the boards burst (a guess)
 const BANG_GAP_S = 0.7 // between two doors starting to bang
 const THUMP_S = 0.42 // between two bangs
 const OUT_GAP_S = 0.8 // between two zombies coming out, anywhere
 const OUT_SPEED = 3 // walking out
-const OUT_MAX_S = 6 // longer than this on the way out: it's on its own
+const OUT_MAX_S = 9 // longer than this on the way out: it's on its own
 const RISE_S = 0.9 // climbing up out of the floor
 const FAIR_R = 4 // a door this close to you is a last choice
 const FAR_R = 16 // ...and one further than this is a long wait
 const PLANKS = 3 // boards on each door
 const FLY_S = 3.5 // how long the broken boards lie about
 const G = 14
+// Anyone up to this high is in the house (blocks).
+const H_TOP = 10
 // Street zombies: this close to the street's middle, this far along it.
-const STREET = { z: 5.5, x0: -27, x1: 21 }
+const STREET = { z: 5.5, x0: TUNNEL_END + 1, x1: CAMP.x0 - 1 }
 
 const _m = new THREE.Matrix4()
 const _q = new THREE.Quaternion()
@@ -76,50 +67,6 @@ export function clearView(s, x, y, z, camera = s.bm.camera) {
     if (id && id !== 'glass') return false
   }
   return true
-}
-
-// The wrecked diner: red and white walls, a black and white floor, broken
-// windows, the counter, stools and a cold stove. (The roof is the same
-// height as the other houses': Mission 4 runs over it.)
-export function buildDiner(fog, H) {
-  const Y = STORY_Y
-  const put = (x, y, z, id) => fog._put(x, Y + y, z, id)
-  const x1 = H.x + H.w - 1
-  const z1 = H.z + H.d - 1
-  const mid = H.x + H.w / 2
-  for (let x = H.x; x <= x1; x++) for (let z = H.z; z <= z1; z++) {
-    put(x, H.h + 1, z, H.roof)
-    const edge = x === H.x || x === x1 || z === H.z || z === z1
-    if (!edge) {
-      put(x, 0, z, (x + z) % 2 ? 'whiteconcrete' : 'blackconcrete')
-      continue
-    }
-    const front = z === H.z
-    const door = front && (x === mid || x === mid - 1)
-    const corner = (x === H.x || x === x1) && (front || z === z1)
-    for (let y = 1; y <= H.h; y++) {
-      if (door && y <= 2) continue
-      // Big front windows, the top panes smashed out; one boarded up.
-      if (front && !corner && !door && (y === 2 || y === 3)) {
-        if (x === H.x + 1) put(x, y, z, 'oakplanks')
-        else if (y === 2 || x === x1 - 1) put(x, y, z, 'glass')
-        continue
-      }
-      if (!front && !corner && y === 2 && z === H.z + 3) {
-        put(x, y, z, 'glass')
-        continue
-      }
-      put(x, y, z, y === 1 ? 'redconcrete' : y === H.h ? 'redconcrete' : (x * 3 + z * 5 + y) % 7 === 0 ? 'lightgrayconcrete' : 'whiteconcrete')
-    }
-  }
-  // The counter with its stools, and the kitchen behind it.
-  for (let x = H.x + 2; x <= H.x + 5; x++) put(x, 1, H.z + 5, 'smoothstone')
-  for (const x of [H.x + 2, H.x + 4]) put(x, 1, H.z + 4, 'spruceslab')
-  put(H.x + 3, 1, z1 - 1, 'furnace')
-  put(H.x + 4, 1, z1 - 1, 'smoothstone')
-  // Two tables left by the windows.
-  put(H.x + 1, 1, H.z + 1, 'oakslab')
-  put(x1 - 1, 1, H.z + 1, 'oakslab')
 }
 
 export class Breakout {
@@ -150,7 +97,7 @@ export class Breakout {
       face: H.north ? z + 1 : z,
       street: (H.north ? z + 1 : z) + out * 0.9,
       inside: (H.north ? z : z + 1) - out * 0.6,
-      corners: [[H.x + 1.5, back], [H.x + H.w - 1.5, back]],
+      corners: [[H.x + 1.5, back], [H.x + 4.5, back]],
       state: 'shut', t: 0, thump: 0, shake: 0, planks: [],
     }
   }
@@ -204,7 +151,7 @@ export class Breakout {
     const map = new THREE.CanvasTexture(c)
     map.colorSpace = THREE.SRGBColorSpace
     const sign = new THREE.Mesh(new THREE.BoxGeometry(5 * B, 1.4 * B, 0.12 * B), new THREE.MeshBasicMaterial({ map }))
-    sign.position.set((H.x + H.w / 2) * B, (STORY_Y + H.h + 2.3) * B, (H.z - 0.1) * B)
+    sign.position.set((H.x + H.w / 2) * B, (STORY_Y + 6.4) * B, (H.z - 0.3) * B)
     sign.rotation.set(0, Math.PI, -0.13)
     sign.name = 'gf-diner-sign'
     this.F._group.add(sign)
@@ -233,7 +180,7 @@ export class Breakout {
     const who = [F.s.bodyPos(), ...coop.standing(F), ...F.s.zombies]
     for (const d of this.doors) {
       const { x, z, w, d: deep } = d.H
-      const busy = who.some((p) => p.y > STORY_Y - 1 && p.y < STORY_Y + 5 && p.x > x - 1 && p.x < x + w + 1 && p.z > z - 1 && p.z < z + deep + 1)
+      const busy = who.some((p) => p.y > STORY_Y - 1 && p.y < STORY_Y + H_TOP && p.x > x - 1 && p.x < x + w + 1 && p.z > z - 1 && p.z < z + deep + 1)
       if (busy) {
         if (d.state !== 'open') this._open(d)
         continue
