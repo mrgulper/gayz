@@ -281,7 +281,7 @@ const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
   // (Chapter 4: the fog itself, first in Nana's voice.)
-  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell' }
+  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell', livewire: 'gfLiveWire' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).

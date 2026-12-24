@@ -44,6 +44,8 @@ export class CityPart extends IslandPart {
     this.sacks = []
     // (The first missions' Penny doesn't know how yet; the scope's from 4.)
     if (fog.mission > 33) this.sparkle.addScope()
+    if (fog.mission > 35) this.sparkle.addBattery()
+    if (fog.mission > 37) this.sparkle.addCrown()
   }
 
   bringPenny(x, z, dy = 1) {
@@ -162,6 +164,10 @@ export class CityPart extends IslandPart {
   }
 
   on(kind, v) {
+    if (kind === 'bolt') {
+      this.sparkle.battery?.show(Array.from({ length: Math.floor(v.length / 3) }, (_, i) => v.slice(i * 3, i * 3 + 3)))
+      return true
+    }
     if (kind !== 'sack') return super.on(kind, v)
     this._sack(v[0], () => this.penny?.leader() || this.F.s.bodyPos())
     return true
@@ -317,7 +323,7 @@ export class CityPart extends IslandPart {
 
   update(dt, on) {
     this._t += dt
-    this.sparkle.update()
+    this.sparkle.update(dt)
     this.penny?.update(dt, !on || !!this.F._waitScene || this.F.over)
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
     if (this.sacks.length || this.penny?.tricks.fetch) this._fetchPill()

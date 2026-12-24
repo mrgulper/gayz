@@ -22,6 +22,8 @@ import { Skyline, SKY_STEPS, SKY_TESS, SKY_GAYMI } from './Skyline.js'
 import { buildSkyline } from './SkylinePlace.js'
 import { WrongLine, SUB_STEPS, SUB_TESS, SUB_GAYMI } from './WrongLine.js'
 import { buildSubway } from './SubwayPlace.js'
+import { PowerUp, POW_STEPS, POW_TESS, POW_GAYMI } from './PowerUp.js'
+import { buildPower } from './PowerPlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -38,6 +40,7 @@ export const CITY_BRIDGE = 31
 export const CITY_MALL = 32
 export const CITY_SKYLINE = 33
 export const CITY_SUBWAY = 34
+export const CITY_POWER = 35
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -59,7 +62,8 @@ const PLACES = {
   [CITY_MALL]: { zone: 'mall', built: ['mall', buildMall], make: ClosingTime, tess: MALL_TESS, gaymi: MALL_GAYMI },
   [CITY_SKYLINE]: { zone: 'skyline', built: ['skyline', buildSkyline], make: Skyline, tess: SKY_TESS, gaymi: SKY_GAYMI },
   [CITY_SUBWAY]: { zone: 'subway', built: ['subway', buildSubway], make: WrongLine, tess: SUB_TESS, gaymi: SUB_GAYMI },
+  [CITY_POWER]: { zone: 'power', built: ['power', buildPower], make: PowerUp, tess: POW_TESS, gaymi: POW_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS]

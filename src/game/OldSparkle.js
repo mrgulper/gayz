@@ -5,12 +5,14 @@
 //   - Loot charges it (the owner's pick): every coin pile and gem you pick
 //     up is more shots. That's its spare ammo.
 //   - It grows: the barrel (Mission 2), the scope (Mission 4: see which
-//     zombies carry the best loot), then a battery, a crown.
+//     zombies carry the best loot), then the battery (Mission 6) and the
+//     crown (Mission 8), both in SparkleParts.js.
 // Owned by a CityPart (`line.sparkle`). Numbers are guesses.
 import * as THREE from 'three'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
+import { Battery, CROWN_COINS } from './SparkleParts.js'
 
 export const SPARKLE = 'sparkle'
 // Its picture in the hotbar and the bag (the other guns' are files).
@@ -32,7 +34,10 @@ export class OldSparkle {
     this.F = fog
     this.on = false
     this._told = false
+    this.id = SPARKLE
     this.scope = false
+    this.battery = null
+    this.crown = false
     this._marks = []
   }
 
@@ -78,19 +83,33 @@ export class OldSparkle {
   addScope() {
     this.scope = true
     PLAY_WEAPONS[SPARKLE].scope = SCOPE
-    this._showScope(true)
+    this._showParts()
   }
 
-  _showScope(on) {
+  // Hold the trigger: a bolt that jumps.
+  addBattery() {
+    this.battery ||= new Battery(this)
+    this._showParts()
+  }
+
+  // Every zombie it beats bursts into coins.
+  addCrown() {
+    this.crown = true
+    this._showParts()
+  }
+
+  _showParts(off = false) {
+    const has = { 'sparkle-scope': !off && this.scope, 'sparkle-battery': !off && !!this.battery, 'sparkle-crown': !off && this.crown }
     const tm = this.F.s.bm.tryMode
     for (const m of [this.F.s.bm.game?.weapons?.viewmodels?.[SPARKLE], tm._gunId === SPARKLE ? tm._gun : null]) {
-      m?.traverse?.((o) => { if (o.name === 'sparkle-scope') o.visible = on })
+      m?.traverse?.((o) => { if (o.name in has) o.visible = has[o.name] })
     }
   }
 
-  update() {
+  update(dt = 0) {
     if (this.on) this._keep()
     if (this.scope) this._glow()
+    this.battery?.update(dt)
   }
 
   // Looking through it: a sign over every zombie with something on it.
@@ -100,7 +119,7 @@ export class OldSparkle {
     const tm = s.bm.tryMode
     if (tm._gun !== this._held) {
       this._held = tm._gun
-      this._showScope(true)
+      this._showParts()
     }
     const on = !!tm._scoped && s.weaponId === SPARKLE
     if (!on && !this._lit) return
@@ -138,9 +157,21 @@ export class OldSparkle {
 
   // One of those is down (host's game: everyone gets it).
   prize(zb, [x, y, z]) {
+    if (this.crown && !zb.gfBoss && this._mine(zb)) {
+      for (let i = 0; i < 3; i++) this.F.loot.spawn({ kind: 'coins', n: CROWN_COINS }, x + (i - 1) * 0.5, y + 0.4, z)
+      this.F.s._fx?.confetti(x * this.F.B, y * this.F.B, z * this.F.B)
+    }
     const what = this.scope && prizeOf(zb)
     if (what === 'gem') this.F.loot.spawn({ kind: 'gem', n: 1 }, x, y, z)
     else if (what) for (let i = 0; i < 2; i++) this.F.loot.spawn({ kind: 'coins', n: 7 }, x, y + i * 0.3, z)
+  }
+
+  // Was it Old Sparkle that got it?
+  _mine(zb) {
+    const s = this.F.s
+    if (zb.lastBy) return s.net?.players.get(zb.lastBy)?.weapon === SPARKLE
+    const c = s.couch
+    return s.weaponId === SPARKLE || (!!c?.active && c.weapons[c.p2.weaponIdx] === SPARKLE)
   }
 
   // I picked something up (ZombieLoot.collect).
@@ -161,11 +192,12 @@ export class OldSparkle {
 
   dispose() {
     this.on = false
-    if (this.scope) {
-      this.scope = false
-      delete PLAY_WEAPONS[SPARKLE].scope
-      this._showScope(false)
-    }
+    this.battery?.dispose()
+    this._showParts(true)
+    this.battery = null
+    this.crown = false
+    this.scope = false
+    delete PLAY_WEAPONS[SPARKLE].scope
     for (const m of this._marks) this.F._dropMesh(m)
     this._marks = []
     const c = this.F.s.couch

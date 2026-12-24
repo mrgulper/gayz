@@ -303,6 +303,7 @@ export class CouchCoop {
       this._reload(dt)
       this.toys?.update(dt)
       const trigger = !p.isDown && !!gp && !busy && this.down.has(B_RT)
+      p.trigger = trigger // (Old Sparkle's battery, SparkleParts.js)
       // Holding RT on a block breaks it (CouchHands.js).
       this.hands?.update(dt, trigger)
       if (trigger && this._weapon().auto && (!this.gear || this.gear.holdingGun())) this._fire()
