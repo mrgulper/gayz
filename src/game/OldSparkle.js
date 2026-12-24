@@ -1,0 +1,95 @@
+// The Gold Fog, Chapter 4 (2026-12-24): Old Sparkle, Tess's golden gun, for
+// Chapters 4 and 5 only (the owner's pick). A real gun in your hotbar
+// (PlayWeapons `sparkle`), but no other list has it: not the weapon picker,
+// the Inventory page, lobbies or random guns (STORY_GUNS).
+//   - Loot charges it (the owner's pick): every coin pile and gem you pick
+//     up is more shots. That's its spare ammo.
+//   - It grows: the barrel (Mission 2), then a scope, a battery, a crown.
+// Owned by a CityPart (`line.sparkle`). Numbers are guesses.
+import { PLAY_WEAPONS } from './PlayWeapons.js'
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+
+export const SPARKLE = 'sparkle'
+// Its picture in the hotbar and the bag (the other guns' are files).
+const PIC = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 140"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3b0"/><stop offset=".4" stop-color="#ffcf3a"/><stop offset="1" stop-color="#a86a0c"/></linearGradient><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8b929c"/><stop offset="1" stop-color="#3c4048"/></linearGradient></defs><path d="M148 72 176 66 214 112Q206 128 188 126L160 88Z" fill="#7a4522"/><path d="M128 84Q132 108 152 104L158 86" fill="none" stroke="#565b64" stroke-width="6"/><rect x="112" y="42" width="70" height="44" rx="9" fill="url(#s)"/><rect x="122" y="38" width="38" height="52" rx="10" fill="#6b717b"/><path d="M128 40v48M140 40v48M152 40v48" stroke="#3c4048" stroke-width="4"/><rect x="14" y="40" width="104" height="26" rx="5" fill="url(#g)"/><rect x="10" y="36" width="14" height="34" rx="5" fill="url(#g)"/><rect x="66" y="36" width="10" height="34" rx="4" fill="url(#g)"/><rect x="30" y="70" width="82" height="8" rx="4" fill="#565b64"/></svg>'
+export const STORY_GUN_PICS = { [SPARKLE]: `data:image/svg+xml;base64,${btoa(PIC)}` }
+export const SPARKLE_MAX = 60 // spare shots it can hold
+export const SPARKLE_START = 12
+export const COIN_SHOTS = 1
+export const GEM_SHOTS = 3
+
+export class OldSparkle {
+  constructor(fog) {
+    this.F = fog
+    this.on = false
+    this._told = false
+  }
+
+  // Yours from now on. show: into your hands.
+  give(show = false) {
+    this.on = true
+    this._keep()
+    if (!show) return
+    const { inv, dead } = this.F.s
+    const i = inv ? inv.hotbar.findIndex((it) => it?.kind === 'gun' && it.id === SPARKLE) : -1
+    if (i >= 0 && !dead) inv.select(i)
+    try { audioEngine.playSpecial?.('diamondZombie') } catch { /* no audio */ }
+  }
+
+  // Still there each frame (a new try starts with your usual things).
+  _keep() {
+    const s = this.F.s
+    if (!s.active || s._picking || !s.inv) return
+    const held = (it) => it?.kind === 'gun' && it.id === SPARKLE
+    if (!s.inv.hotbar.some(held) && !s.inv.grid.some(held)) {
+      s._ammoByWeapon[SPARKLE] = { mag: PLAY_WEAPONS[SPARKLE].mag, reserve: SPARKLE_START }
+      // (A full hotbar: the last slot's thing makes room, into the bag.)
+      const bar = s.inv.hotbar
+      if (!bar.includes(null) && !bar.includes(undefined)) {
+        const free = s.inv.grid.findIndex((it) => !it)
+        if (free >= 0) {
+          s.inv.grid[free] = bar[bar.length - 1]
+          bar[bar.length - 1] = null
+        }
+      }
+      s.inv.add({ kind: 'gun', id: SPARKLE, n: 1 })
+      s.inv.renderHotbar()
+    }
+    // Player 2 on the same computer has one as well.
+    const c = s.couch
+    if (c && !c.weapons.includes(SPARKLE)) {
+      c.weapons.push(SPARKLE)
+      c.p2.ammo[SPARKLE] = { mag: PLAY_WEAPONS[SPARKLE].mag, reserve: SPARKLE_START }
+    }
+  }
+
+  update() {
+    if (this.on) this._keep()
+  }
+
+  // I picked something up (ZombieLoot.collect).
+  loot(it) {
+    if (!this.on) return
+    const n = it.kind === 'gem' ? GEM_SHOTS : it.kind === 'coins' ? COIN_SHOTS : 0
+    if (!n) return
+    const s = this.F.s
+    const up = (a) => { a.reserve = Math.min(Math.max(SPARKLE_MAX, a.reserve), a.reserve + n) }
+    if (s.weaponId === SPARKLE) up(s)
+    else up((s._ammoByWeapon[SPARKLE] ||= { mag: PLAY_WEAPONS[SPARKLE].mag, reserve: SPARKLE_START }))
+    const p2 = s.couch?.p2.ammo[SPARKLE]
+    if (p2) up(p2)
+    if (this._told) return
+    this._told = true
+    s._message?.(t('gfSparkleCharged'), 4)
+  }
+
+  dispose() {
+    this.on = false
+    const c = this.F.s.couch
+    const i = c ? c.weapons.indexOf(SPARKLE) : -1
+    if (i < 0) return
+    c.weapons.splice(i, 1)
+    if (c.p2.weaponIdx >= c.weapons.length) c.p2.weaponIdx = 0
+  }
+}

@@ -205,7 +205,7 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
   expect(G.errors).toEqual([])
 })
 
-test('Story online: the last boss, the gems and The End', async ({ browser }) => {
+test('Story online: the last boss, the gems, breakfast and on to Chapter 4', async ({ browser }) => {
   test.setTimeout(480000)
   const Z = 1480.5
   const G = storyServer(browser)
@@ -265,6 +265,7 @@ test('Story online: the last boss, the gems and The End', async ({ browser }) =>
   await goTo(o, 5.1, 0.5)
   await both([h, o], () => window.F().cur.do === 'scene')
   await Promise.all([h, o].map((p) => p.evaluate(() => window.talk())))
-  await both([h, o], () => window.F().won && /The End/i.test(document.body.innerText), null, 40000)
+  // (Online it runs straight on, into Chapter 4: 2026-12-24.)
+  await both([h, o], () => window.F().mission === 30 && window.F().zone === 'crack' && window.S().bodyPos().z > 1100, null, 40000)
   expect(G.errors).toEqual([])
 })

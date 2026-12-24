@@ -291,12 +291,14 @@ const SCOPE_AT = 0.8
 const RECOIL_SPRING = 260
 const RECOIL_DAMP = 27
 const RECOIL_MAX = 1.4
-const RECOIL_KICK = { chainsaw: 5, bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3 }
+const RECOIL_KICK = { chainsaw: 5, bow: 12, pistol: 26, revolver: 34, rifle: 20, suppressedsmg: 14, minigun: 11, gpmg: 13, shotgun: 38, awp: 40, rocket: 42, launcher: 38, crossbow: 22, flamethrower: 6, voidripper: 22, slingshot: 8, lasso: 3, sparkle: 40 }
 const RECOIL_KICK_DEFAULT = 22
 // No flash or smoke from these (no gunpowder).
 const NO_MUZZLE_FX = new Set(['chainsaw', 'bow', 'crossbow', 'flamethrower', 'melee', 'tomahawk', 'slingshot', 'lasso'])
 // The Void Ripper's muzzle flash is purple.
 const VOID_FLASH = 0xc58bff
+// ...and Old Sparkle's gold.
+const GOLD_FLASH = 0xffd23a
 // Inspect Weapon (X by default): the gun turns to show its side at an
 // angle, holds there, and turns back - seconds for each part.
 const INSPECT_IN = 0.3
@@ -1276,7 +1278,7 @@ export class BuildTryMode {
     if (this._gun?.visible && this._gunScene && (id === 'flamethrower' || !NO_MUZZLE_FX.has(id))) {
       if (!this._fx) this._fx = new GunFx(this._gunScene)
       if (id === 'flamethrower') this._fx.flame(this._gun, this._muzzle)
-      else this._fx.fire(left ? this._gun2 : this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : null)
+      else this._fx.fire(left ? this._gun2 : this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : id === 'sparkle' ? GOLD_FLASH : null)
     }
   }
 

@@ -95,6 +95,10 @@ export const PLAY_WEAPONS = {
   // of cutting) and is LOUD (LoudGuns.js) - zombies hear it. Bought once
   // in Shop > Weapons. Numbers are guesses.
   chainsaw: { damage: 16, rate: 0.1, auto: true, mag: 100, reserve: 300, reload: 2.5, range: 2.4, melee: true, saw: true, cleave: 4, fuel: true },
+  // Old Sparkle - the story's golden gun (OldSparkle.js, 2026-12-24): strong,
+  // slow shots. Only in the story's Chapters 4 and 5, and only picking up loot
+  // gives it more shots. Guesses.
+  sparkle: { damage: 240, rate: 0.8, mag: 6, reserve: 18, reload: 1.7, pierce: 2 },
   lasso: { damage: 0, rate: 0.5, auto: false, mag: Infinity, reserve: Infinity, reload: 0, range: 16, lasso: true },
 }
 
@@ -113,7 +117,10 @@ export const COMING_SOON_WEAPONS = new Set(COMING_SOON_WEAPON_IDS)
 // with an "In the Shop" tag in the weapon picker and Inventory > Weapons.
 export const SHOP_WEAPONS = { boomerang: 15000, chainsaw: 8000 }
 export const ownsWeapon = (id) => !(id in SHOP_WEAPONS) || ownsShopCosmetic(id)
-export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !COMING_SOON_WEAPONS.has(id) && ownsWeapon(id)
+// Guns only the story hands out: in no list, never picked or saved. id ->
+// its name's key.
+export const STORY_GUNS = { sparkle: 'gfSparkle' }
+export const canPlayWeapon = (id) => !!PLAY_WEAPONS[id] && !(id in STORY_GUNS) && !COMING_SOON_WEAPONS.has(id) && ownsWeapon(id)
 
 // Ammo pickups (chests, the Trader's ammo box) are written for the rifle's
 // spare rounds; other guns get the same share of their own reserve.

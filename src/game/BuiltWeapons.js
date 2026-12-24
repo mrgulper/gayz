@@ -336,3 +336,53 @@ export function makeLasso() {
   group.userData.thumbYaw = 1.2
   return finish()
 }
+
+// Old Sparkle, the story's golden gun (OldSparkle.js): a big revolver Tess
+// put together from what she had - a scratched steel frame, tape round a
+// wooden grip - with one thing on it that's pure polished gold: the barrel.
+// (Scope, battery and crown come later in the story.)
+export function makeSparkle() {
+  const { add, block, rod, tube, finish } = kit()
+  const gold = mat(0xf2b524, 0.16, 1)
+  const rose = mat(0xffdf86, 0.2, 1)
+  const steel = mat(0x7d838c, 0.38, 1)
+  const dark = mat(0x34373d, 0.5, 0.8)
+  const grip = wood(0x7a4522, 0.4)
+  const tape = mat(0x3f6fae, 0.85)
+  const bore = mat(0x0c0a08, 0.95)
+  // The barrel: long, eight-sided, a ring at the mouth and one halfway.
+  const Y = 0.036
+  add(new THREE.CylinderGeometry(0.0245, 0.0245, 0.27, 8), gold, 0, Y, -0.235, Math.PI / 2, Math.PI / 8)
+  rod(0.0295, 0.022, rose, 0, Y, -0.366)
+  rod(0.0285, 0.012, rose, 0, Y, -0.235)
+  rod(0.0285, 0.014, rose, 0, Y, -0.112)
+  rod(0.0135, 0.004, bore, 0, Y, -0.3778)
+  // A rib along the top with the front sight; the rod under it.
+  block(0.011, 0.012, 0.25, gold, 0, Y + 0.0275, -0.235, 0.003)
+  block(0.006, 0.02, 0.022, rose, 0, Y + 0.04, -0.352, 0.002)
+  rod(0.0095, 0.17, steel, 0, Y - 0.037, -0.185)
+  rod(0.0125, 0.02, dark, 0, Y - 0.037, -0.275)
+  // The frame, open in the middle for the drum.
+  block(0.044, 0.02, 0.135, steel, 0, Y + 0.032, -0.042, 0.007)
+  block(0.044, 0.026, 0.13, steel, 0, Y - 0.052, -0.042, 0.008)
+  block(0.046, 0.1, 0.028, steel, 0, Y - 0.01, -0.098, 0.008)
+  block(0.046, 0.1, 0.04, steel, 0, Y - 0.01, 0.022, 0.01)
+  // The drum: six chambers cut along it.
+  rod(0.041, 0.074, dark, 0, Y - 0.008, -0.045)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + Math.PI / 6
+    rod(0.0085, 0.05, steel, Math.cos(a) * 0.0395, Y - 0.008 + Math.sin(a) * 0.0395, -0.052)
+    rod(0.0085, 0.003, gold, Math.cos(a) * 0.026, Y - 0.008 + Math.sin(a) * 0.026, -0.0065)
+  }
+  // Rear sight, hammer, trigger and its guard.
+  block(0.022, 0.01, 0.012, dark, 0, Y + 0.046, 0.016, 0.002)
+  block(0.012, 0.036, 0.016, dark, 0, Y + 0.036, 0.052, 0.004, 0.55)
+  tube([[0, Y - 0.062, -0.058], [0, Y - 0.1, -0.046], [0, Y - 0.106, -0.018], [0, Y - 0.086, 0.012]], 0.0042, steel)
+  tube([[0, Y - 0.062, -0.024], [0, Y - 0.082, -0.026], [0, Y - 0.094, -0.034]], 0.0038, dark, false, 12)
+  // The grip, bent back, blue tape wound round it.
+  add(cutOut([[0.0, 0.0], [0.05, 0.012], [0.072, -0.03], [0.1, -0.105], [0.086, -0.122], [0.048, -0.116], [0.03, -0.06], [0.008, -0.028]], 0.032, true, 0.006), grip, 0, Y - 0.05, 0.004)
+  for (let i = 0; i < 3; i++) block(0.047, 0.012, 0.05, tape, 0, Y - 0.105 - i * 0.0135, 0.05 + i * 0.0055, 0.004, -0.32)
+  // Tess's star on the side.
+  for (const x of [-0.0235, 0.0235]) add(new THREE.CylinderGeometry(0.011, 0.011, 0.003, 5), gold, x, Y - 0.026, 0.022, 0, 0, Math.PI / 2)
+  return finish()
+}

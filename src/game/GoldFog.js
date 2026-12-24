@@ -104,6 +104,7 @@ import { FAR_EXTRAS } from './FarPlaces.js'
 import { LINE_EXTRAS } from './FarLine.js'
 import { ISLE_EXTRAS } from './FarIsland.js'
 import { VAULT_EXTRAS } from './FarVault.js'
+import { CITY_EXTRAS } from './CityPlaces.js'
 import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI, CREEK_TESS } from './DryCreek.js'
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
@@ -162,6 +163,9 @@ const TOUGH = {
   17: { hp: 1.15, bite: 1.6, pace: 1.15 },
   18: { hp: 1, bite: 1.1, pace: 1.05 },
   21: { hp: 1.3, bite: 2.2, pace: 1.35, more: 2 },
+  // Chapter 4.
+  30: { hp: 1.12, bite: 1.6, pace: 1.22 },
+  31: { hp: 1.15, bite: 1.7, pace: 1.22 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -266,10 +270,12 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge'])
 
 // Speakers in scenes: their name's key.
-const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher' }
+const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
+  // (Chapter 4: the fog itself, first in Nana's voice.)
+  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -474,7 +480,7 @@ export const MISSIONS = [
 
 // Missions in Brightwell, or that end there (Chapter 1's end, both later
 // chapters' ends).
-const HOME_MISSIONS = new Set([0, 1, 2, 3, 4, 7, 9, 10, 19, 29])
+const HOME_MISSIONS = new Set([0, 1, 2, 3, 4, 7, 9, 10, 19, 29, 30])
 
 export class GoldFog {
   // Tests of other things turn the harder story off (buddies + waiting
@@ -953,7 +959,7 @@ export class GoldFog {
     if (zone === 'town') this.breakout.reset()
     // What's hidden about (Mission 5 has some in the town and on the train).
     const far = FAR_EXTRAS[this.mission]
-    const extras = far && this.mission === 4 ? { ...BRIGHTWELL_EXTRAS[4], boxes: [...BRIGHTWELL_EXTRAS[4].boxes, ...far.boxes] } : far || LINE_EXTRAS[this.mission] || ISLE_EXTRAS[this.mission] || VAULT_EXTRAS[this.mission] || BRIGHTWELL_EXTRAS[this.mission]
+    const extras = far && this.mission === 4 ? { ...BRIGHTWELL_EXTRAS[4], boxes: [...BRIGHTWELL_EXTRAS[4].boxes, ...far.boxes] } : far || LINE_EXTRAS[this.mission] || ISLE_EXTRAS[this.mission] || VAULT_EXTRAS[this.mission] || CITY_EXTRAS[this.mission] || BRIGHTWELL_EXTRAS[this.mission]
     if (extras) this.extras = new StoryExtras(this, extras)
     if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
     else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
@@ -1362,7 +1368,7 @@ export class GoldFog {
       : st.do === 'ride' ? Math.max(0, Math.ceil(this._ride?.left ?? RIDE_S))
         : st.do === 'escape' ? Math.max(0, Math.ceil(this._flee?.left ?? ESCAPE_S))
           : st.do === 'siege' ? Math.max(1, this._siege?.w || 0)
-            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' || st.do === 'openshop' || st.do === 'vaultlock' || st.do === 'freezevic' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
+            : st.do === 'guard' || st.do === 'melt' || st.do === 'doors' || st.do === 'sail' || st.do === 'gemrun' || st.do === 'openshop' || st.do === 'vaultlock' || st.do === 'freezevic' || st.do === 'holdit' ? Math.max(0, Math.ceil(this.line?.left ?? 0)) : this._got
     const max = st.need ? st.need : st.do === 'parts' ? PARTS : st.do === 'siege' ? st.waves.length : st.do === 'dig' ? 3 : BATTERIES
     showPill('gfgoal', t(st.goal, { n, max }))
     this.guide.goal(st.goal)
@@ -2528,10 +2534,10 @@ export class GoldFog {
 
   // The end card's words (SurvivalDeath._die).
   endText(won) {
-    // The whole story done: the end... for now.
-    if (won && this.mission + 1 >= PLAYABLE) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
+    // Chapter 3 done: the end... or so it says.
+    if (won && this.mission + 1 === 3 * CHAPTER_LEN) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
-    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
+    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(this.mission >= 3 * CHAPTER_LEN ? 'gfEndCityText' : islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
     if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
     return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.no }) }
   }
@@ -2540,7 +2546,7 @@ export class GoldFog {
   // After a chapter's last mission: on to the next chapter.
   againKey(won) {
     if (this.online) return 'gfNetAgainBtn'
-    if (won && this.chapterEnd && this.mission + 1 < PLAYABLE) return this.line ? 'gfChapter3Btn' : 'gfChapter2Btn'
+    if (won && this.chapterEnd && this.mission + 1 < PLAYABLE) return `gfChapter${(this.mission + 1) / CHAPTER_LEN + 1}Btn`
     return won ? 'gfAgainBtn' : 'gfRetryBtn'
   }
 

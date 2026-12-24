@@ -352,6 +352,8 @@ export class ZombieLoot {
     const s = this.s
     const it = d.item
     this._gotOne = true
+    // (The story's golden gun runs on loot, OldSparkle.js.)
+    s.goldFog?.line?.onLoot?.(it)
     const fx = s.lootFx
     const p = s.bodyPos()
     const at = [d.x, Math.min(d.y, p.y + 0.9), d.z]

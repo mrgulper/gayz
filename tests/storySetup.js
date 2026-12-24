@@ -1,4 +1,5 @@
-// Shared by the Chapter 3 story tests (story-island, story-town).
+// Shared by the Chapter 3 and 4 story tests (story-island, story-town,
+// story-city...).
 
 // In the page: the little helpers every part uses (window.__gf).
 export const setup = () => {
@@ -44,7 +45,7 @@ export const setup = () => {
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: mission }))
     localStorage.setItem('gayz-goldfog-coop', coop ? '1' : '0')
     document.getElementById('story-btn').click()
-    document.querySelector('[data-chapter="2"]')?.click()
+    document.querySelector(`[data-chapter="${Math.floor(mission / 10)}"]`)?.click()
     document.querySelector(`#story-list button[data-mission="${mission}"]`).click()
     await until(() => g.buildMode?.survival?.goldFog?.mission === mission && (!coop || g.buildMode.survival.couch))
     const s = g.buildMode.survival

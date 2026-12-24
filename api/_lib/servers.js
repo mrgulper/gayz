@@ -178,7 +178,7 @@ function isWaiting(server) {
 const STORY_SIZES = [4, 8]
 const storySize = (v) => (STORY_SIZES.includes(Number(v)) ? Number(v) : 4)
 // Which missions can be started online (0-29); the host's game says the rest.
-const storyMission = (v) => Math.floor(num(v, 0, 29))
+const storyMission = (v) => Math.floor(num(v, 0, 49))
 
 // A custom lobby's own player limit (2 up to MAX_PLAYERS).
 function maxOf(server) {
