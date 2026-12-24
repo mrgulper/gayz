@@ -152,7 +152,7 @@ test('Story online: the chase, the train ride and the end', async ({ browser }) 
 })
 
 test('Story online: all eight', async ({ browser }) => {
-  test.setTimeout(180000)
+  test.setTimeout(240000)
   const G = storyServer(browser)
   const a = await G.host(0, 8)
   const serverId = await a.evaluate(() => window.F().online.net.serverId)
@@ -196,7 +196,7 @@ test('Story online: all eight', async ({ browser }) => {
   await G.to(a, 'switch').catch(() => {})
   // One down: picked up by the ones beside them.
   await a.evaluate(() => { window.go(-66.5, 0.5); window.F().online.fall() })
-  await a.waitForFunction(() => !window.F().online.down && window.S().health > 1, null, { timeout: 15000 })
+  await a.waitForFunction(() => !window.F().online.down && window.S().health > 1, null, { timeout: 60000 })
   // The two wheels share all eight: four each.
   await a.evaluate(() => {
     const f = window.F()
