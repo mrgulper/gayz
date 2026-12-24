@@ -2527,6 +2527,8 @@ export default {
   buildPlaySurvivorQuestProgress: "Survivor quest: {n}/{m}",
   buildPlaySurvivorQuestDone: "Survivor quest done! +{n} coins.",
   buildPlaySurvivorQuestFailed: "Out of time - the survivor quest failed.",
+  buildPlayCarHint: "A car you can drive! Look at it and right-click (or press {key:use}) to get in.",
+  buildPlayCarIn: "Drive with your move keys. {key:jump} honks, right-click or {key:crouch} gets you out.",
   buildPlayKartHint: "A go-kart! Right-click it (or press {key:use} next to it) to hop in.",
   buildPlayKartIn: "Forward and back to drive, left and right to steer - run them over! Right-click, {key:use} or {key:crouch} hops out.",
   rideAlongOn: "You're riding with {name}. {key:use}, {key:jump} or {key:crouch} hops off.",

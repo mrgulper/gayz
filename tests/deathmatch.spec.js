@@ -3450,3 +3450,85 @@ test('Ranked Deathmatch: Match row, fixed rules, rank points, tiers, Profile', a
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-12-24: the maps' parked cars can be driven (Cars.js): Use takes one,
+// its blocks grow back later, it rams people for a kill in the feed, dying
+// wrecks it, and nobody can take one between rounds.
+test('Deathmatch: drive a parked car, ram a bot, wrecked when I die', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.settings.masterVolume = 0
+    const out = {}
+    document.getElementById('game-mode-deathmatch')?.click()
+    document.querySelector('#dm-mode-row [data-dm-mode="classic"]')?.click()
+    document.getElementById('dm-map-smallTown').click()
+    localStorage.removeItem('gayz-play-saved-run')
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    for (let i = 0; i < 200 && pm.phase === 'wait'; i++) pm.update(0.05)
+    pm.update(0.05)
+    const D = pm.ext
+    D.draw(0.016)
+    const bm = s.bm
+    const tm = bm.tryMode
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const Y = 186
+    const me = pm.myId
+    out.started = D.mapId === 'smallTown' && pm.phase === 'play' && !D.karts.on
+    for (const b of pm.bots.values()) { b.x = hx + 0.5; b.z = hz - 50.5; b.y = Y + 1 }
+    D.prot.clear()
+    // A parked car: its black glass on concrete.
+    let at = null
+    for (let x = -50; x <= 50 && !at; x++) for (let z = -50; z <= 50 && !at; z++) {
+      const f = s.carAlarms.findCar(hx + x, Y + 2, hz + z)
+      if (f && f.len === 2) at = f
+    }
+    out.found = !!at
+    const stand = () => {
+      const side = at.alongX ? [0, -2.3] : [-2.3, 0]
+      const x = at.x + side[0]
+      const z = at.z + side[1]
+      tm.pos.set(x, Y + 1, z)
+      bm.camera.position.set(x * s.B, (Y + 2.6) * s.B, z * s.B)
+      bm.camera.lookAt(at.x * s.B, (Y + 2.3) * s.B, at.z * s.B)
+      bm.camera.updateMatrixWorld(true)
+    }
+    const k = s.kart
+    const phase = pm.phase
+    pm.phase = 'end'
+    stand()
+    out.notBetween = !k.use()
+    pm.phase = phase
+    stand()
+    out.inIt = k.use() === true && k.driving && !!k.car && k.fromPad
+    const gone = D.blocks.broken.size
+    out.growsBack = gone === 12
+    // Ram a bot.
+    const b1 = [...pm.bots.values()].find((b) => D._foe(me, b.id) && D.hp.has(b.id))
+    b1.x = k.x
+    b1.z = k.z
+    b1.y = k.y
+    const hp = D.hp.get(b1.id)
+    k.speed = 19
+    D.karts.update(0.016)
+    out.hurt = D.hp.get(b1.id) < hp
+    D.hp.set(b1.id, 1)
+    D.karts._cd.clear()
+    k.speed = 19
+    D.karts.update(0.016)
+    const last = D.feed[D.feed.length - 1]
+    out.kill = last?.k === me && last.v === b1.id && last.w === 'kart'
+    // I die: it's gone.
+    D.karts.wreck()
+    out.wrecked = !k.group && !k.driving && !k.car
+    D.blocks.reset()
+    out.back = !!s.carAlarms.findCar(Math.floor(at.x), Math.floor(at.y), Math.floor(at.z))
+    return out
+  })
+  expect(r).toEqual({ started: true, found: true, notBetween: true, inIt: true, growsBack: true, hurt: true, kill: true, wrecked: true, back: true })
+})

@@ -31,7 +31,6 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { DIG_REACH } from './BuildTryMode.js'
-import { KART_EYE } from './GoKart.js'
 import { Fishing } from './Fishing.js'
 import { ITEMS } from './PlayInventory.js'
 
@@ -303,6 +302,11 @@ export class CouchHands {
       if (in2) got = { kind: 'veh', v: in2 }
     }
     if (!got && kartD > vD && tryKart()) got = { kind: 'kart' }
+    // A car: one left in the lot, or a parked block one in view (Cars.js).
+    if (!got && kart) {
+      this.c._placeCamera()
+      if (kart.enterP2(p, this.c.camera)) got = { kind: 'kart' }
+    }
     if (!got) return false
     this.ride = got
     this.dig = null
@@ -355,11 +359,12 @@ export class CouchHands {
       // Running zombies over pays Player 2 (BuildSurvival.damageZombie).
       s._p2Shot = true
       try {
-        kart.drive(dt, input)
+        // (In a car the view turns with it.)
+        p.yaw += kart.drive(dt, { ...input, honk: input.up }) || 0
       } finally {
         s._p2Shot = false
       }
-      seat = { x: kart.x, y: kart.y + (kart.lift || 0), z: kart.z, eye: KART_EYE }
+      seat = kart.seat()
     } else {
       s.vehicles.driveP2(dt, p.yaw, input, (text, secs) => this.c.p2Message(text, secs))
       seat = s.vehicles.seat(r.v)

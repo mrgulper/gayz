@@ -2475,6 +2475,8 @@ export default {
   buildPlaySurvivorQuestProgress: "幸存者任务：{n}/{m}",
   buildPlaySurvivorQuestDone: "幸存者任务完成！+{n} 金币。",
   buildPlaySurvivorQuestFailed: "时间到——幸存者任务失败。",
+  buildPlayCarHint: "一辆能开的车！看着它点右键（或按 {key:use}）上车。",
+  buildPlayCarIn: "用移动键驾驶。{key:jump} 按喇叭，右键或 {key:crouch} 下车。",
   buildPlayKartHint: "一辆卡丁车！右键点击它（或在旁边按 {key:use}）上车。",
   buildPlayKartIn: '前后键驾驶，左右键转向——撞飞它们！右键、{key:use} 或 {key:crouch} 下车。',
   rideAlongOn: '你正和 {name} 一起乘坐。{key:use}、{key:jump} 或 {key:crouch} 下车。',

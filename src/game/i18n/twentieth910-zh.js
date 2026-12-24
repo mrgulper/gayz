@@ -2,7 +2,7 @@
 export default {
   shopGroupGarage: "车库",
   garageHeading: "汽车车库",
-  garageIntro: "僵尸生存里卡丁车的零件。每种装一个：点一下装上，再点一下拆下。派对模式里所有卡丁车都一样，比赛才公平。",
+  garageIntro: "僵尸生存里卡丁车和汽车的零件。每种装一个：点一下装上，再点一下拆下。派对模式里所有卡丁车都一样，比赛才公平。",
   garageStatsLine: "你的卡丁车：速度 {speed} · 起步 {accel} · 转向 {turn} · 刹车 {brake} · 撞击 {ram} · 防咬 {armor}",
   garageEngineHeading: "引擎",
   garageTiresHeading: "轮胎",

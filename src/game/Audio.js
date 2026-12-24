@@ -2,6 +2,8 @@
 // external sound files. Must call init() from a user-gesture handler
 // (browsers block AudioContext creation before user interaction).
 
+import { sillyBite, sillyDeath, sillyGoof, sillyMoan } from './SillyVoices.js'
+
 const SHOT_PRESETS = {
   pistol: { toneFreq: 1900, toneQ: 0.7, duration: 0.14, gain: 0.55, thumpFreq: 90 },
   rifle: { toneFreq: 1500, toneQ: 0.6, duration: 0.09, gain: 0.42, thumpFreq: 110 },
@@ -334,7 +336,24 @@ class AudioEngine {
     const now = this.ctx.currentTime
     if (now - (this._lastBiteAt || 0) < 0.6) return
     this._lastBiteAt = now
+    if (!this.scary()) return sillyBite(this.ctx, this.zombieGain, this._pan(pan), this._pitchForScale(scale), this._takes('zattack'))
     this._playZombieSample('attack', 0.55, this._pitchForScale(scale), pan)
+  }
+
+  // Zombies sound silly (SillyVoices.js) unless this says so - the story
+  // (BuildSurvival sets it).
+  scary() {
+    return false
+  }
+
+  _pan(pan) {
+    return this.positionalAudioEnabled ? pan : 0
+  }
+
+  // A recorded sound's loaded takes (starts loading them if there are none).
+  _takes(name) {
+    if (!this._sfx[name]?.length) this._loadSfx(name)
+    return this._sfx[name]
   }
 
   resume() {
@@ -755,6 +774,7 @@ class AudioEngine {
   playZombieMoan(scale, pan = 0) {
     this._caption('growl', pan)
     if (!this.ctx) return
+    if (!this.scary()) return sillyMoan(this.ctx, this.zombieGain, this._pan(pan), this._pitchForScale(scale), this._takes('zmoan'))
     if (this._playZombieSample('moan', 0.45, this._pitchForScale(scale), pan)) return
     const ctx = this.ctx
     const now = ctx.currentTime
@@ -826,6 +846,7 @@ class AudioEngine {
   playZombieDeath(scale, pan = 0) {
     this._caption('zombieDeath', pan)
     if (!this.ctx) return
+    if (!this.scary()) return sillyDeath(this.ctx, this.zombieGain, this._pan(pan), this._pitchForScale(scale), this._takes('zdeath'))
     if (this._playZombieSample('death', 0.5, this._pitchForScale(scale), pan)) return
     const ctx = this.ctx
     const now = ctx.currentTime
@@ -1589,11 +1610,12 @@ class AudioEngine {
     })
   }
 
-  // A burp or a hiccup instead of a moan (FunnyZombies.js), on the
+  // A goof (SillyVoices.GOOFS) instead of a moan (FunnyZombies.js), on the
   // zombie sound slider like the moans, panned to where it came from.
   playZombieGoof(kind, pan = 0) {
-    this._caption(kind === 'burp' ? 'burp' : 'hiccup', pan)
+    this._caption(kind, pan)
     if (!this.ctx) return
+    if (sillyGoof(this.ctx, this.zombieGain, this._pan(pan), kind)) return
     this.playSpecial(kind, this.zombieGain, pan)
   }
 
@@ -1748,6 +1770,48 @@ class AudioEngine {
       osc.start(now)
       osc.stop(now + 0.34)
     }
+  }
+
+  // A car's engine while you drive (GoKart.drive, every frame). frac: 0-1 of
+  // its top speed, gas: 0-1. Fades out by itself when nobody calls it any
+  // more (you got out, paused, the game ended).
+  playEngine(frac, gas = 0) {
+    if (!this.ctx) return
+    const ctx = this.ctx
+    const now = ctx.currentTime
+    let e = this._engine
+    if (!e) {
+      const osc = ctx.createOscillator()
+      const sub = ctx.createOscillator()
+      const low = ctx.createBiquadFilter()
+      const gain = ctx.createGain()
+      osc.type = 'sawtooth'
+      sub.type = 'square'
+      low.type = 'lowpass'
+      gain.gain.value = 0.0001
+      osc.connect(low)
+      sub.connect(low)
+      low.connect(gain).connect(this.sfxGain)
+      osc.start()
+      sub.start()
+      e = this._engine = { osc, sub, low, gain }
+    }
+    clearTimeout(e.off)
+    // Four gears: the note climbs, drops, climbs again.
+    const gear = Math.min(3, Math.floor(frac * 4))
+    const hz = 42 + gear * 9 + (frac * 4 - gear) * 34
+    e.osc.frequency.setTargetAtTime(hz, now, 0.06)
+    e.sub.frequency.setTargetAtTime(hz / 2, now, 0.06)
+    e.low.frequency.setTargetAtTime(170 + frac * 330 + gas * 160, now, 0.08)
+    e.gain.gain.cancelScheduledValues(now)
+    e.gain.gain.setTargetAtTime(0.05 + frac * 0.03 + gas * 0.025, now, 0.08)
+    e.gain.gain.setTargetAtTime(0.0001, now + 0.25, 0.1)
+    e.off = setTimeout(() => {
+      e.osc.stop()
+      e.sub.stop()
+      e.gain.disconnect()
+      if (this._engine === e) this._engine = null
+    }, 1500)
   }
 
   // One soft piano-ish note (the Piano Block). out: where it plays (the

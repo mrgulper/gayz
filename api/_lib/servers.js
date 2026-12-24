@@ -956,8 +956,9 @@ function cleanBlimp(v) {
 
 function cleanVeh(v) {
   if (!Array.isArray(v)) return []
-  // b/h/a/s/j: boat, helicopter, balloon, submarine, jet ski (up to 4); k: the go-kart.
-  return v.slice(0, 5).filter((d) => d && ['b', 'h', 'a', 's', 'j', 'k'].includes(d.k)).map((d) => ({ k: d.k, x: num(d.x, -1e5, 1e5), y: num(d.y, -520, 520), z: num(d.z, -1e5, 1e5), h: num(d.h, -100, 100), r: d.r ? 1 : 0, ...(d.k === 'k' && typeof d.p === 'string' && /^[0-3]{4}$/.test(d.p) ? { p: d.p } : {}) }))
+  // b/h/a/s/j: boat, helicopter, balloon, submarine, jet ski (up to 4); k: the
+  // go-kart (p: its parts); c: cars (up to 3, p: the colour, src/game/Cars.js).
+  return v.slice(0, 7).filter((d) => d && ['b', 'h', 'a', 's', 'j', 'k', 'c'].includes(d.k)).map((d) => ({ k: d.k, x: num(d.x, -1e5, 1e5), y: num(d.y, -520, 520), z: num(d.z, -1e5, 1e5), h: num(d.h, -100, 100), r: d.r ? 1 : 0, ...(typeof d.p === 'string' && ((d.k === 'k' && /^[0-3]{4}$/.test(d.p)) || (d.k === 'c' && /^[0-9a-f]$/.test(d.p))) ? { p: d.p } : {}) }))
 }
 
 // A player's spray tags (src/game/Sprays.js): the 16 x 16 picture (hex

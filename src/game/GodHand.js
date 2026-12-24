@@ -324,7 +324,7 @@ export function carBlocks(s, id) {
 }
 
 // Puts blocks in (or takes them out, b '') here and for everyone.
-function editBlocks(s, list) {
+export function editBlocks(s, list) {
   s._applyRemoteEdits(list)
   for (const e of list) s._recordEdit(e.x, e.y, e.z, e.b)
 }

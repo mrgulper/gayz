@@ -3967,3 +3967,62 @@ test('harder waves: more and faster zombies, spawning out of sight', async ({ pa
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
+
+// 2026-12-24: zombies sound silly (SillyVoices.js) - moans, bites, deaths
+// and goofs all make a sound of a sane length and loudness; the story keeps
+// the recorded growls.
+test('silly zombie sounds, scary in the story', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const a = window.__audioEngine
+    a.init()
+    const out = {}
+    // Every kind drawn off-line: how loud and how long it is.
+    const live = { ctx: a.ctx, zombieGain: a.zombieGain, sfx: a._sfx }
+    const bad = []
+    const check = async (name, play) => {
+      const c = new OfflineAudioContext(1, 44100 * 4, 44100)
+      a.ctx = c
+      a.zombieGain = c.destination
+      a._sfx = {}
+      const load = a._loadSfx
+      a._loadSfx = () => {}
+      a._lastBiteAt = -9
+      try { play() } finally { Object.assign(a, { ctx: live.ctx, zombieGain: live.zombieGain, _sfx: live.sfx, _loadSfx: load }) }
+      const d = (await c.startRendering()).getChannelData(0)
+      let peak = 0
+      let end = 0
+      for (let i = 0; i < d.length; i++) {
+        const v = Math.abs(d[i])
+        if (v > peak) peak = v
+        if (v > 0.004) end = i / 44100
+      }
+      if (!(peak > 0.03 && peak < 0.9 && end > 0.1 && end < 3)) bad.push([name, +peak.toFixed(2), +end.toFixed(2)])
+    }
+    for (let i = 0; i < 6; i++) {
+      await check('moan', () => a.playZombieMoan(1))
+      await check('death', () => a.playZombieDeath(1))
+    }
+    await check('bite', () => a.playZombieAttack(1))
+    for (const k of ['raspberry', 'giggle', 'snore', 'yawn']) await check(k, () => a.playZombieGoof(k))
+    out.bad = bad
+    // The story: the recordings.
+    const s = window.__game.buildMode?.survival
+    const real = []
+    a._playZombieSample = (pool) => { real.push(pool); return true }
+    const was = a.scary
+    a.scary = () => true
+    a._lastBiteAt = -9
+    a.playZombieMoan(1)
+    a.playZombieAttack(1)
+    a.playZombieDeath(1)
+    a.scary = () => false
+    a.playZombieMoan(1)
+    a.scary = was
+    delete a._playZombieSample
+    out.story = real.join()
+    out.menu = a.scary() === false && !s?.active
+    return out
+  })
+  expect(r).toEqual({ bad: [], story: 'moan,attack,death', menu: true })
+})

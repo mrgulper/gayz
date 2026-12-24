@@ -15,6 +15,7 @@ import { COIN_PER_KILL } from './BuildCamp.js'
 import { ATTACK_COOLDOWN, ATTACK_RANGE, BRAIN_ROLES, BRAIN_THINK, BURN_DPS, CAVE_DAMAGE_MULT, CAVE_HP_MULT, CAVE_SPAWN_CHANCE, CLIMB, DOOR_BASH_TIME, FLANK_FAR, FLANK_NEAR, FLANK_STUCK, GRAVITY, JUMP, KNOCK_BASE, KNOCK_MAX, LUNGE_EVERY, LUNGE_MULT, LUNGE_RANGE, LUNGE_TIME, MAX_ALIVE, MONSTER_KIND_IDS, SKELETON_KIND_IDS, SKELETON_RISE, SPAWNER_RANGE, SPAWN_MAX_STEPS, SUN_BURN_DPS, VOID_SLOW, ZOMBIE_FIT_HEIGHT, ZOMBIE_HALF, ZOMBIE_HEIGHT, ZOMBIE_TAG_NEAR, ZOMBIE_TAG_SIZE, cellKey, cellOf, easeKinds, kindOf, zombieDamage, zombieHealth } from './BuildSurvival.js'
 import { noteBoss } from './CampMuseum.js'
 import { makeCape } from './Cosmetics.js'
+import { GOOFS } from './SillyVoices.js'
 import { GOOF_CHANCE, disposeHat, makeHat, poseZombieLimbs, zombieCape, zombieHat } from './FunnyZombies.js'
 import { bleed } from './GraphicsSettings.js'
 import { myKillEffect, playKillEffect } from './KillEffects.js'
@@ -928,10 +929,10 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   zb.moan -= dt
   if (zb.moan <= 0) {
     zb.moan = 6 + Math.random() * 10
-    // Sometimes a burp or a hiccup instead (FunnyZombies.js).
+    // Often a burp, a giggle... instead (FunnyZombies.js), never in the story.
     // (A tiny one squeaks instead, ShrinkRay.js.)
     if (Math.hypot(px, pz) < 14 && !(zb.shrunk > 0)) {
-      if (Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(Math.random() < 0.5 ? 'burp' : 'hiccup', surv._panTo(zb.x, zb.z))
+      if (!surv.goldFog && Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(GOOFS[Math.floor(Math.random() * GOOFS.length)], surv._panTo(zb.x, zb.z))
       else audioEngine.playZombieMoan?.(1, surv._panTo(zb.x, zb.z))
     }
   }

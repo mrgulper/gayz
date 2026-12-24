@@ -135,3 +135,14 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Off: party modes, dead, spectating (flying), `_ride`, knocked down.
 - Guessed: every number. Never tried online or on a phone by hand.
 - Test: zombies "Slide: run + Crouch slides, and sliding into a zombie kicks it".
+
+## Cars you can drive, nicer guns (2026-12-24)
+- **Cars** (`Cars.js`, driven by `GoKart.js`): a parked car stays a block car (concrete body 2 wide, black-glass cabin, found by shape: `CarAlarms.findCar`) until you look at it within CAR_REACH and press Use / right-click. `takeCar` lifts its blocks (`liftBlocks`) and puts a real model (`makeCar`) there in the same colour. New block cars anywhere just need that shape; `StoryCars.parkCar(put, x, z, color, alongX)` builds one.
+- `carAt` says no to roofs: wrong size, or concrete going on along BOTH long sides.
+- One `GoKart` runs both: `car` = null for the go-kart, `K` = its numbers, `lot` = the ones you left (LOT_MAX 2, oldest goes). The view turns with a car; Jump honks. Something else moving you (`pulledOut`) puts you out of the seat.
+- Where: Survival, story towns (Brightwell, tower, Dry Creek motel, Goldmouth), Deathmatch maps. Not the other party modes, Escape, training, eras, Moon.
+- Deathmatch: blocks go through `dm.blocks._break(..., quiet)`, so the car grows back; `DeathmatchKarts` does the rams on every map and `wreck()`s it on death. Bots don't drive.
+- Garage part stats count for cars in normal runs (not drawn on them; ride paint doesn't recolour them).
+- Online: `veh` kind `c`, `p` = colour index as one hex digit (`cleanVeh` in `api/_lib/servers.js`); others can only ride along.
+- **Guns**: `GunPolish.js` - `polishGun` (sharper pictures, contrast, shine per gun in LOOK) and `gunStudio` (what the metal reflects). `BuiltWeapons.js` has the code-built ones (bow, slingshot, boomerang, chainsaw, lasso), smooth instead of boxes.
+- Guessed: every number. Tests: camp "parked cars", deathmatch "drive a parked car", servers `cleanVeh`.

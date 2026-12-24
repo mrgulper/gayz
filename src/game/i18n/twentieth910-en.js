@@ -2,7 +2,7 @@
 export default {
   shopGroupGarage: "Garage",
   garageHeading: "Car Garage",
-  garageIntro: "Parts for your go-kart in Zombie Survival. Fit one of each kind: click to fit it, click again to take it off. Party modes keep every kart the same, so races stay fair.",
+  garageIntro: "Parts for your go-kart and cars in Zombie Survival. Fit one of each kind: click to fit it, click again to take it off. Party modes keep every kart the same, so races stay fair.",
   garageStatsLine: "Your kart: Speed {speed} · Pull {accel} · Turning {turn} · Brakes {brake} · Ram {ram} · Bite armor {armor}",
   garageEngineHeading: "Engines",
   garageTiresHeading: "Tires",

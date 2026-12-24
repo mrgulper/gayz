@@ -18,6 +18,9 @@
 //   drive faster (BOT_KART_SPEED) straight at enemies and ram them
 //   (BOT_RAM damage). They lose the kart when they die.
 //
+// The maps' parked cars (Cars.js) use the same ramming and are wrecked the
+// same way, on every map.
+//
 // The host keeps which pads are full and which bots drive (sync `ka`); a
 // guest taking a kart tells the host (`dka:<pad>`). Your own kart reaches
 // the others like everywhere else (GoKart.snapshot in `veh`).
@@ -25,6 +28,7 @@
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { makeKart } from './GoKart.js'
+import { CAR } from './Cars.js'
 
 export const KART_BACK = 15
 export const RAM_DMG = [15, 60]
@@ -215,14 +219,15 @@ export class DeathmatchKarts {
   // --- where it runs (the host) ---
 
   run(people, dt) {
-    if (!this.on) return
-    const dm = this.dm
-    const pm = this.pm
-    for (let i = 0; i < this.back.length; i++) this.back[i] = Math.max(0, this.back[i] - dt)
+    // (My car's rams on any map count these down too - Cars.js.)
     for (const [k, left] of this._cd) {
       if (left - dt <= 0) this._cd.delete(k)
       else this._cd.set(k, left - dt)
     }
+    if (!this.on) return
+    const dm = this.dm
+    const pm = this.pm
+    for (let i = 0; i < this.back.length; i++) this.back[i] = Math.max(0, this.back[i] - dt)
     if (pm.phase !== 'play') return
     for (const p of people) {
       const b = p.bot
@@ -266,7 +271,8 @@ export class DeathmatchKarts {
   // --- every screen ---
 
   update(dt) {
-    if (!this.on) return
+    // (A car taken off the street of any other map - Cars.js - counts too.)
+    if (!this.on && !this.s.kart?.fromPad) return
     const s = this.s
     const pm = this.pm
     const dm = this.dm
@@ -316,7 +322,7 @@ export class DeathmatchKarts {
     const amount = Math.round(RAM_DMG[0] + (RAM_DMG[1] - RAM_DMG[0]) * frac)
     for (const p of pm._people()) {
       if (p.id === pm.myId || !dm._foe(pm.myId, p.id) || !dm.hp.has(p.id)) continue
-      if (Math.hypot(p.x - k.x, p.z - k.z) > RAM_REACH || Math.abs(p.y - k.y) > 1.5) continue
+      if (Math.hypot(p.x - k.x, p.z - k.z) > (k.car ? CAR.reach : RAM_REACH) || Math.abs(p.y - k.y) > 1.5) continue
       if (pm.runs) {
         if (!this._ram(pm.myId, p.id, amount)) continue
         if (p.bot) p.bot.vy = 6

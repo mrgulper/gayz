@@ -15,7 +15,7 @@ import { addGunLights, cloneViewmodel } from './Viewmodels.js'
 import { COMING_SOON_WEAPONS, ownsWeapon } from './PlayWeapons.js'
 import { t } from './i18n.js'
 import { salePrice, shopSkinPrice } from './LiveConfig.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { gunStudio } from './GunPolish.js'
 import { audioEngine } from './Audio.js'
 import { renderShopIdentity } from './ShopIdentity.js'
 import { renderMoreSkins } from './ShopMoreSkins.js'
@@ -940,11 +940,9 @@ export async function _weaponThumbnails(game) {
     const scene = new THREE.Scene()
     // Most guns are fully metallic (metalness 1), which only shows what it
     // reflects - without an environment they render pure black.
-    const pmrem = new THREE.PMREMGenerator(renderer)
     // 64px is plenty for 240x140 pictures - the default 256 made game the
     // slowest step by far.
-    scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04, 0.1, 100, { size: 64 }).texture
-    pmrem.dispose()
+    scene.environment = gunStudio(renderer, 64)
     await pause()
     // Bright, even studio light - most guns are dark metal and would
     // otherwise read as black silhouettes on the dark cards.

@@ -2,7 +2,7 @@
 // others should see the karts and "hop on as passenger"). Owned by
 // BuildSurvival (`s.passenger`).
 //
-// Another player's go-kart, boat, helicopter, balloon or submarine (their
+// Another player's go-kart, car, boat, helicopter, balloon or submarine (their
 // `veh` list, drawn by Vehicles.drawRemote) can be boarded: walk up to it
 // (within REACH blocks) and press Use / right-click. You sit in its
 // passenger seat (SEATS) and go wherever its driver takes it - looking
@@ -17,6 +17,8 @@ const REACH = 3
 // model's middle (blocks), and the eye height above it.
 const SEATS = {
   k: { off: [0, 0.35, -0.95], eye: 1.15 },
+  // (A car: the seat next to the driver, Cars.js.)
+  c: { off: [-0.4, 0, -0.12], eye: 1.36 },
   b: { off: [0, 0.45, -1.2], eye: 1.3 },
   h: { off: [0.55, 0.6, 0], eye: 1.25 },
   a: { off: [0.5, 0.4, 0.3], eye: 1.4 },

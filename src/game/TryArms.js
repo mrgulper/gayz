@@ -8,16 +8,15 @@ import { myGunSkin, paintGun } from './GunSkins.js'
 import { HeldFood, isHeldFood } from './HeldFood.js'
 import { DEFAULT_SKIN_DATA_URL, loadSkinTexture } from './MenuAvatar3D.js'
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
+import { gunStudio } from './GunPolish.js'
 
 // --- The gun, drawn on top of the world in its own little scene, so it
 // never pokes into a wall you're standing against. ---
 export function _ensureGunScene(tm) {
   if (tm._gunScene) return
   tm._gunScene = new THREE.Scene()
-  const pmrem = new THREE.PMREMGenerator(tm.bm.renderer)
-  tm._gunScene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture
-  pmrem.dispose()
+  // What its metal mirrors (GunPolish.js).
+  tm._gunScene.environment = gunStudio(tm.bm.renderer)
   // The same light as the guns' pictures (Viewmodels.addGunLights).
   addGunLights(tm._gunScene, [1, 2, 1], [-1.5, 1, -2], HAND_LIGHT)
   tm._gunCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10)

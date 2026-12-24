@@ -2472,6 +2472,8 @@ export default {
   buildPlaySurvivorQuestProgress: "बचाए गए इंसान का काम: {n}/{m}",
   buildPlaySurvivorQuestDone: "काम पूरा! +{n} सिक्के।",
   buildPlaySurvivorQuestFailed: "समय खत्म - काम पूरा नहीं हुआ।",
+  buildPlayCarHint: "एक कार जिसे तुम चला सकते हो! उसे देखो और राइट-क्लिक करो (या {key:use} दबाओ) और बैठो।",
+  buildPlayCarIn: "चलने वाली कुंजियों से चलाओ। {key:jump} से हॉर्न, राइट-क्लिक या {key:crouch} से उतरो।",
   buildPlayKartHint: "एक गो-कार्ट! उस पर राइट-क्लिक करो (या उसके पास {key:use} दबाओ) और उसमें बैठो।",
   buildPlayKartIn: "आगे-पीछे चलाने के लिए, बाएँ-दाएँ मोड़ने के लिए - उन्हें कुचल दो! उतरने के लिए राइट-क्लिक, {key:use} या {key:crouch} दबाओ।",
   rideAlongOn: "आप {name} के साथ सवारी कर रहे हैं। उतरने के लिए {key:use}, {key:jump} या {key:crouch} दबाओ।",
