@@ -200,6 +200,6 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await G.to(h, 'sunlight')
   await both([h, g], () => window.F().line.home && window.F().line.chair, null, 20000)
   await G.to(h, 'done')
-  await both([h, g], () => window.F().won, null, 30000)
+  await both([h, g], () => window.F().mission === 20, null, 30000)
   expect(G.errors).toEqual([])
 })
