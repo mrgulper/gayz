@@ -12,6 +12,7 @@
 //   - The ghost train: the Conductor's own two carriages at the back.
 import { hall, buildBuilding } from './Brightwell.js'
 import { kit } from './FarPlaces.js'
+import { parkCar } from './StoryCars.js'
 
 // The same, with z counted from a place's middle line.
 const kitAt = (fog, CZ) => {
@@ -141,6 +142,9 @@ export function growCreek(fog) {
     put(x, 1, 23, 'redwool')
   }
   put(58, 6, 19, 'glowstone')
+  // Two guests' cars outside (you can drive them, Cars.js).
+  parkCar(put, 50, 9, 'orange')
+  parkCar(put, 62, 9, 'lightblue')
   // Rocks and cactuses all over the rest.
   for (const [x, z, h] of [[-50, -30, 3], [-48, 14, 2], [-52, 40, 4], [32, 12, 2], [66, -30, 4], [58, -36, 3], [68, 36, 3], [54, 38, 2], [-10, 45, 2], [48, -20, 2], [66, -12, 3], [-46, -44, 2]]) {
     fill(x, x + 1, 1, h, z, z + 1, 'redsandstone')

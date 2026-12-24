@@ -147,8 +147,9 @@ export class DeathmatchBlocks {
     return true
   }
 
-  // Takes block (x, y, z) out (mine: my own break - a guest tells the host).
-  _break(x, y, z, mine) {
+  // Takes block (x, y, z) out (mine: my own break - a guest tells the host;
+  // quiet: no bits flying - a car driving off, Cars.js).
+  _break(x, y, z, mine, quiet = false) {
     const bm = this.s.bm
     const type = bm.getBlockAt(x, y, z)
     if (!type) return
@@ -158,7 +159,7 @@ export class DeathmatchBlocks {
       this.dmg.delete(key)
       bm.tryMode.markCracked?.(x, y, z, false)
       this._unbuild(x, y, z, key, true)
-      bm.tryMode.breakEffects?.(x, y, z, type)
+      if (!quiet) bm.tryMode.breakEffects?.(x, y, z, type)
       this.ver++
       return
     }
@@ -171,7 +172,7 @@ export class DeathmatchBlocks {
     bm._suppressUndoRecording = true
     bm.removeBlock(x, y, z)
     bm._suppressUndoRecording = was
-    bm.tryMode.breakEffects?.(x, y, z, type)
+    if (!quiet) bm.tryMode.breakEffects?.(x, y, z, type)
     this.ver++
     if (mine && !this.d.pm.runs) {
       this._mine.set(cell, performance.now())

@@ -2472,6 +2472,8 @@ export default {
   buildPlaySurvivorQuestProgress: "Misión del superviviente: {n}/{m}",
   buildPlaySurvivorQuestDone: "¡Misión del superviviente completada! +{n} monedas.",
   buildPlaySurvivorQuestFailed: "Se acabó el tiempo: la misión del superviviente falló.",
+  buildPlayCarHint: "¡Un auto que puedes conducir! Míralo y haz clic derecho (o pulsa {key:use}) para subirte.",
+  buildPlayCarIn: "Conduce con tus teclas de moverte. {key:jump} toca la bocina; clic derecho o {key:crouch} para bajarte.",
   buildPlayKartHint: "¡Un kart! Haz clic derecho en él (o pulsa {key:use} a su lado) para subirte.",
   buildPlayKartIn: "Adelante y atrás para conducir, izquierda y derecha para girar: ¡atropéllalos! Clic derecho, {key:use} o {key:crouch} para bajarte.",
   rideAlongOn: 'Vas con {name}. {key:use}, {key:jump} o {key:crouch} para bajarte.',

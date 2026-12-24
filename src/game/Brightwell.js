@@ -12,6 +12,7 @@
 //   - Mission 4's chase: a ramp by the camp, over the south roofs and plank
 //     bridges, a ramp down by the tunnel, the back lane, up the hill.
 import { STORY_Y } from './GoldFogPlaces.js'
+import { parkCar } from './StoryCars.js'
 
 const Y = STORY_Y
 // The town: x from -HX to HX, z from -HZ to HZ (blocks).
@@ -143,11 +144,8 @@ function buildGround({ put, fill }) {
     // The town wall all round (you'd walk off the edge of the sky).
     if (Math.abs(x) === HX || a === HZ) for (let y = 1; y <= WALL_H; y++) put(x, y, z, y === WALL_H ? 'stonebricks' : 'brick')
   }
-  // Crashed cars to hide behind.
-  for (const [cx, cz, c] of [[-46, -2, 'yellowwool'], [-28, 1, 'whitewool'], [-9, -2, 'redwool'], [6, 1, 'bluewool'], [24, 1, 'greenwool'], [42, 1, 'orangewool']]) {
-    fill(cx, cx + 3, 1, 1, cz, cz + 1, c)
-    fill(cx + 1, cx + 2, 2, 2, cz, cz + 1, 'glass')
-  }
+  // Cars left in the street: to hide behind, or to drive (Cars.js).
+  for (const [cx, cz, c] of [[-46, -2, 'yellow'], [-28, 1, 'white'], [-9, -2, 'red'], [6, 1, 'blue'], [24, 1, 'green'], [42, 1, 'orange']]) parkCar(put, cx, cz, c)
   // Lamp posts and benches along the pavements.
   for (const x of [-60, -39, -20, 18, 36, 55]) for (const z of [-6, 6]) {
     fill(x, x, 1, 4, z, z, 'metal')

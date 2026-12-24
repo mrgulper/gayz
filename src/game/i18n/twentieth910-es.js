@@ -2,7 +2,7 @@
 export default {
   shopGroupGarage: "Taller",
   garageHeading: "Taller de coches",
-  garageIntro: "Piezas para tu kart en Supervivencia Zombi. Pon una de cada tipo: haz clic para ponerla y otra vez para quitarla. En los modos de fiesta todos los karts son iguales, así las carreras son justas.",
+  garageIntro: "Piezas para tu kart y tus autos en Supervivencia Zombi. Pon una de cada tipo: haz clic para ponerla y otra vez para quitarla. En los modos de fiesta todos los karts son iguales, así las carreras son justas.",
   garageStatsLine: "Tu kart: Velocidad {speed} · Arranque {accel} · Giro {turn} · Frenos {brake} · Embestida {ram} · Blindaje {armor}",
   garageEngineHeading: "Motores",
   garageTiresHeading: "Ruedas",

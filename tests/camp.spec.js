@@ -3101,3 +3101,128 @@ test('Ant Farm: squeezed in at camp, digs while away, sugar speeds it up, facts,
   })
   expect(Object.fromEntries(Object.entries(r).filter(([, v]) => v !== true))).toEqual({})
 })
+
+// 2026-12-24: parked block cars can be driven (Cars.js) - Use on one swaps
+// its blocks for a real car in the same colour; it drives, turns the view,
+// runs zombies over, climbs a step, stops at a wall; getting out leaves it
+// there; the go-kart waits in the lot; roofs with black glass aren't cars.
+test('parked cars: hop in, drive, ram, park, swap with the go-kart', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._enterBuildMode()
+    const bm = g.buildMode
+    const s = bm.survival
+    bm.placeBlock(0, 0, 0, 'playerstart', false, { facing: 0 })
+    bm.placeBlock(0, 0, 60, 'zombiespawner')
+    for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) if (x || z) bm.placeBlock(x, 0, z, 'grass', true)
+    const car = (x, z, c) => {
+      for (let i = 0; i < 5; i++) for (let k = 0; k < 2; k++) {
+        bm.placeBlock(x + k, 1, z + i, i === 0 || i === 4 ? 'blackconcrete' : c, true)
+        if (i > 0 && i < 4) bm.placeBlock(x + k, 2, z + i, 'blackstainedglass', true)
+      }
+    }
+    car(3, 4, 'blueconcrete')
+    car(-8, 4, 'yellowconcrete')
+    // Not a car: a wide flat roof.
+    for (let x = 12; x < 16; x++) for (let z = 4; z < 9; z++) {
+      bm.placeBlock(x, 1, z, 'redconcrete', true)
+      if (x > 12 && x < 15 && z > 4 && z < 8) bm.placeBlock(x, 2, z, 'blackstainedglass', true)
+    }
+    s.start()
+    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    if (s._picking) s._pickWeapon('rifle')
+    for (const z of [...s.zombies]) s._removeZombie(z)
+    s._toSpawn = 0
+    s._breakTimer = 1e9
+    s.health = 1e9
+    s.update(0.05)
+    const k = s.kart
+    const tm = bm.tryMode
+    const out = {}
+    k.park({ x: 0, y: 1, z: -10 })
+    const kart = k.group
+    // Stand at (x, z), looking along yaw (0 = -z).
+    const stand = (x, z, yaw, pitch = -0.35) => {
+      tm.pos.set(x, 1, z)
+      bm._yaw = yaw
+      bm._pitch = pitch
+      bm.camera.position.set(x * s.B, 2.6 * s.B, z * s.B)
+      bm.camera.rotation.set(pitch, yaw, 0, 'YXZ')
+      bm.camera.updateMatrixWorld(true)
+    }
+    // Looking away: nothing. At the roof: nothing.
+    stand(1.5, 6.5, Math.PI / 2, 0)
+    out.away = !k.use()
+    stand(11, 6.5, -Math.PI / 2)
+    out.roof = !k.use()
+    // The blue one, from its left side.
+    stand(1.5, 6.5, -Math.PI / 2)
+    out.inIt = k.use() === true && k.driving && !!k.car
+    const snap = k.snapshot()
+    out.color = snap[1].k + snap[1].p
+    out.blocksGone = !bm.getBlockAt(3, 1, 6) && !bm.getBlockAt(4, 2, 6)
+    out.kartWaits = k.lot.length === 1 && k.lot[0].group === kart && snap.length === 2 && snap[0].k === 'k'
+    out.faces = Math.abs(Math.sin(k.heading)) < 0.01
+    // Away from the spawner's side, with room on every side.
+    k.x = 0
+    k.z = -20
+    k.heading = 0
+    k._seat = null
+    const drive = (n, ...keys) => { for (let i = 0; i < n; i++) tm.update(1 / 30, new Set(keys)) }
+    drive(15, 'KeyW')
+    out.drives = k.z > -19 && k.speed > 4 && Math.abs(k.x) < 0.01
+    out.seat = tm._seatEye > 1.2 && Math.abs(tm.pos.x - (k.x + 0.4)) < 0.05
+    // Runs over the zombie in front of it.
+    const zb = s._extraZombie(k.x, 1, k.z + 2.6)
+    if (zb) {
+      const hp = zb.health
+      drive(6, 'KeyW')
+      out.ram = zb.health < hp
+      if (s.zombies.includes(zb)) s._removeZombie(zb)
+    }
+    const yaw = bm._yaw
+    const h = k.heading
+    drive(8, 'KeyW', 'KeyA')
+    out.viewTurns = k.heading > h + 0.1 && Math.abs((bm._yaw - yaw) - (k.heading - h)) < 1e-6
+    // A wall two high stops it; a step one high doesn't.
+    const run = (high) => {
+      for (let x = -3; x <= 3; x++) for (let y = 1; y <= 2; y++) {
+        bm.removeBlock(x, y, 0)
+        if (y <= high) bm.placeBlock(x, y, 0, 'stone', true)
+      }
+      Object.assign(k, { x: 0, y: 1, z: -8, heading: 0, speed: 0, _seat: null })
+      drive(45, 'KeyW')
+      return k.z
+    }
+    out.wall = run(2) < 0
+    out.step = run(1) > 2
+    // Out beside it; it stays; back in without its blocks.
+    k.speed = 0
+    out.gotOut = k.use() && !k.driving && Math.abs(tm.pos.x - k.x) > 1.2 && !!k.group
+    s.update(0.05)
+    out.backIn = k.use() && k.driving && !!k.car
+    // Something moves me: out of the seat, left there.
+    drive(1)
+    tm.pos.set(-20, 1, -20)
+    drive(1)
+    out.pulled = !k.driving && Math.hypot(tm.pos.x + 20, tm.pos.z + 20) < 1
+    // The other car (right-click), then the go-kart again.
+    stand(-9.5, 6.5, -Math.PI / 2)
+    out.second = k.rightClick() && k.car.c === 7 && k.lot.length === 2
+    k.leave()
+    const o = k.lot.find((l) => !l.car)
+    tm.pos.set(o.x + 0.8, o.y, o.z)
+    bm.camera.position.set((o.x + 0.8) * s.B, 2.6 * s.B, o.z * s.B)
+    bm.camera.rotation.set(1.2, 0, 0, 'YXZ')
+    bm.camera.updateMatrixWorld(true)
+    out.kartAgain = k.use() && !k.car && k.group === kart && k.lot.length === 2 && k.lot.every((l) => l.car)
+    k.dispose()
+    out.cleared = !k.lot.length && !k.group && !k.car
+    return out
+  })
+  expect(r).toEqual({
+    away: true, roof: true, inIt: true, color: 'c1', blocksGone: true, kartWaits: true, faces: true, drives: true, seat: true, ram: true,
+    viewTurns: true, wall: true, step: true, gotOut: true, backIn: true, pulled: true, second: true, kartAgain: true, cleared: true,
+  })
+})

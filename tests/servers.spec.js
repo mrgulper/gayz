@@ -1462,10 +1462,10 @@ test('servers: the zone and vehicles go through the server', async () => {
   const a = await createServer(db, { nickname: 'Ann', mode: 'zone' }, t0)
   expect(a.mode).toBe('zone')
   const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' }, t0 + 10)
-  await syncServer(db, { ...a, zone: { x: 1.5, z: -2, y: 4, s: 1234, t: 30.5 }, state: { x: 1, y: 1, z: 1, veh: [{ k: 'h', x: 1, y: 9, z: 2, h: 0.5, r: 1 }, { k: '<b>', x: 1 }, { k: 'b', x: 3, y: 1, z: 4, h: 0, r: 0 }] } }, t0 + 20)
+  await syncServer(db, { ...a, zone: { x: 1.5, z: -2, y: 4, s: 1234, t: 30.5 }, state: { x: 1, y: 1, z: 1, veh: [{ k: 'h', x: 1, y: 9, z: 2, h: 0.5, r: 1 }, { k: '<b>', x: 1 }, { k: 'b', x: 3, y: 1, z: 4, h: 0, r: 0 }, { k: 'c', x: 5, y: 1, z: 6, h: 1, r: 1, p: 'b' }, { k: 'c', x: 5, y: 1, z: 6, h: 1, r: 0, p: 'zz' }] } }, t0 + 20)
   const rb = await syncServer(db, { ...b }, t0 + 30)
   expect(rb.zone).toEqual({ x: 1.5, z: -2, y: 4, s: 1234, t: 30.5 })
-  expect(rb.players[a.playerId].veh).toEqual([{ k: 'h', x: 1, y: 9, z: 2, h: 0.5, r: 1 }, { k: 'b', x: 3, y: 1, z: 4, h: 0, r: 0 }])
+  expect(rb.players[a.playerId].veh).toEqual([{ k: 'h', x: 1, y: 9, z: 2, h: 0.5, r: 1 }, { k: 'b', x: 3, y: 1, z: 4, h: 0, r: 0 }, { k: 'c', x: 5, y: 1, z: 6, h: 1, r: 1, p: 'b' }, { k: 'c', x: 5, y: 1, z: 6, h: 1, r: 0 }])
   // A guest can't set the zone; a Zombie Survival server keeps none.
   await syncServer(db, { ...b, zone: { x: 99, z: 99, y: 0, s: 1, t: 0 } }, t0 + 40)
   expect((await syncServer(db, { ...b }, t0 + 50)).zone.s).toBe(1234)
@@ -1769,6 +1769,36 @@ test('servers: a friend sees my kart, train, dragon and UFO and rides in my kart
     return out
   })
   expect(ride).toEqual({ follows: true, off: true })
+  // Parked cars too (Cars.js): the host takes one and leaves it for a second
+  // one; the guest, in the first one's passenger seat, stays in it.
+  const take = (c) => a.evaluate((c) => {
+    const s = window.__game.buildMode.survival
+    const k = s.kart
+    if (k.driving) k.leave()
+    const ok = k.takeCar({ key: '', x: k.x + 8, y: k.y, z: k.z, w: 2, d: 5, c, world: [] })
+    return { ok, x: k.x, z: k.z }
+  }, c)
+  const settle = async () => {
+    await sync(a)
+    await sync(b)
+    await b.evaluate(() => { const n = window.__game.buildMode.survival.net; for (let i = 0; i < 40; i++) n.update(0.1) })
+  }
+  const first = await take(7)
+  await settle()
+  const inCar = await b.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const m = [...s.net.players.values()][0].vehicles.find((v) => v.k === 'c')
+    s.bm.tryMode.pos.set(m.x + 1.5, m.y, m.z)
+    return { seen: !!m.group.parent && m.parts === '7', on: s.passenger.use() && !!s.passenger.seat() }
+  })
+  const second = await take(4)
+  await settle()
+  const still = await b.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const seat = s.passenger.seat()
+    return { cars: [...s.net.players.values()][0].vehicles.filter((v) => v.k === 'c').map((v) => v.parts).join(), x: seat?.x, z: seat?.z }
+  })
+  expect({ ...inCar, ok: first.ok && second.ok, cars: still.cars, stays: Math.hypot(still.x - first.x, still.z - first.z) < 1.5 }).toEqual({ seen: true, on: true, ok: true, cars: '7,4', stays: true })
 })
 
 // Escape Rooms on a server: the team's rooms are the host's (same code),

@@ -147,3 +147,8 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - 2026-12-18: by the sea, a Drowned could come in a new player's first wave (`_realmAt` 'ocean' skipped the gentle rule, 1 in 40 test runs). `_spawnZombie` now keeps them plain while `gentle`; Heaven and the Demon Realm still use their own.
 - Robots (`navigator.webdriver`) never get the beginner homepage: set `gayz-home-ladder` = `on` before loading, or the Day 1 streak toast looks like a bug.
 - Guessed numbers: all of the NEW_* ones, 22, 34, 60.
+
+## Silly zombie voices (2026-12-24)
+- `SillyVoices.js`: made-up moans, bites, deaths and goofs (`GOOFS`: burp, hiccup, raspberry, giggle, snore, yawn). `Audio.js` picks them unless `audioEngine.scary()` - true in the story, which keeps the real scary recordings.
+- Goofs come more often (GOOF_CHANCE 0.45 in `FunnyZombies.js`), never in the story. New sound captions `soundCaption_*` in `more-settings-*`.
+- Nobody has listened to them: they were only measured for loudness and length. Test: zombies "silly zombie sounds".

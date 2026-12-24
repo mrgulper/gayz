@@ -525,6 +525,8 @@ export class BuildSurvival {
     this._flowAt = 0
     this._ray = new THREE.Ray()
     this._v = new THREE.Vector3()
+    // Zombies sound silly everywhere but in the story (SillyVoices.js).
+    audioEngine.scary = () => this.active && !!this.goldFog
   }
 
   // --- start / stop ---

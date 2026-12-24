@@ -17,6 +17,7 @@
 // from its front wall, the same for both sides of the street.
 import * as THREE from 'three'
 import { STORY_Y } from './GoldFogPlaces.js'
+import { parkCar } from './StoryCars.js'
 
 const Y = STORY_Y
 // (Far from the other places: it's wide.)
@@ -332,6 +333,8 @@ export function buildTown(fog) {
     put(x, 6, S + dz, 'blackconcrete')
     for (const o of [6, 7]) put(x + o, 1, S + dz, 'oakslab')
   }
+  // Neat company cars along the kerb (you can drive them, Cars.js).
+  for (const [x, dz, c] of [[-92, -4, 'pink'], [-64, -4, 'lightblue'], [-34, 3, 'yellow'], [-6, -4, 'lime'], [24, 3, 'white'], [35, -4, 'red']]) parkCar(put, x, S + dz, c)
   // The big gate, and a little of the path behind it.
   for (let x = HX + 1; x <= HX + 9; x++) for (let dz = -5; dz <= 5; dz++) {
     put(x, 0, S + dz, 'grass')

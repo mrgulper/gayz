@@ -10,8 +10,10 @@
 //   from boxes like everything else, in the body's own units (the head's
 //   top is at y = HEAD_TOP), so it rides along when the body is copied
 //   for its corpse and fades with it.
-// - goofs: now and then a moan comes out as a burp or a hiccup instead
-//   (GOOF_CHANCE; Audio.playZombieGoof).
+// - goofs: often a moan comes out as a burp, a hiccup, a raspberry, a
+//   giggle, a snore or a yawn instead (GOOF_CHANCE; Audio.playZombieGoof).
+//   The moans, bites and deaths are silly too (SillyVoices.js) - but not in
+//   the story, which stays scary.
 // - disco: the Disco Zombie (a shine, ZombieNames.js) dances instead of
 //   walking with its arms out - one arm points up, then the other, and it
 //   bobs to the beat (poseZombieLimbs).
@@ -21,7 +23,7 @@ export const HAT_EVERY = 7
 export const HAT_KINDS = ['party', 'cone', 'crown', 'propeller', 'chicken']
 export const CAPE_EVERY = 12
 export const CAPE_KINDS = ['redCape', 'rainbowCape', 'goldCape']
-export const GOOF_CHANCE = 0.2
+export const GOOF_CHANCE = 0.45
 const HEAD_TOP = 30
 
 // Which hat (or null) a zombie wears: the same answer for the same id on

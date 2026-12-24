@@ -145,6 +145,13 @@ export class CarAlarms {
     return true
   }
 
+  // The car at `key` is being driven off (Cars.js): no alarm, now or later.
+  silence(key) {
+    this.done.add(key)
+    for (const a of this.alarms) if (a.key === key) this._drop(a)
+    this.alarms = this.alarms.filter((a) => a.key !== key)
+  }
+
   // Two flashing lights, one at each end of the car (meshes, no THREE.Light).
   _lights(car) {
     const s = this.s

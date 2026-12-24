@@ -10,6 +10,7 @@
 //     power house and a gold garden.
 //   - The Hoard: two treasure rooms off the way in.
 import { hall, tree, buildBuilding } from './Brightwell.js'
+import { parkCar } from './StoryCars.js'
 
 const Y = 240 // STORY_Y (GoldFogPlaces.js imports this file)
 
@@ -228,10 +229,7 @@ export function growTower(fog) {
   const { x1, z: Z, wall } = CLIFF
   // Outside: a guard hut, black company cars, trees.
   hall(T3, 79, 86, -15, -9, 4, { wall: 'whiteconcrete', post: 'metal', roof: 'blackconcrete', floor: 'concrete', south: true, door: [82, 83, 2] })
-  for (const z of [6, 12]) {
-    fill(82, 86, 1, 1, z, z + 2, 'blackconcrete')
-    fill(83, 85, 2, 2, z, z + 2, 'glass')
-  }
+  for (const z of [6, 12]) parkCar(put, 82, z, 'black')
   for (const [x, z] of [[80, 22], [87, 21], [81, -23], [88, -24]]) tree(T3, x, z)
   // The company wall, its gate and two watch towers.
   for (let z = 1 - Z; z < Z; z++) if (Math.abs(z) > 2) fill(wall, wall, 1, 5, z, z, z % 6 ? 'quartz' : 'gold')

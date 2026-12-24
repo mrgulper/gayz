@@ -59,7 +59,6 @@ import { GunFx } from './GunFx.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { BOTTOM } from './Underground.js'
-import { KART_EYE } from './GoKart.js'
 import { tickAmbientCues, resetAmbientCues } from './AmbientCues.js'
 import { QUICKSAND, WALK as SAND_WALK, sandVel, smother } from './Quicksand.js'
 import * as TryArms from './TryArms.js'
@@ -740,13 +739,17 @@ export class BuildTryMode {
       return
     }
     const kart = this.bm.survival?.active ? this.bm.survival.kart : null
-    if (kart?.driving) {
-      kart.drive(dt, { fwd, back, left, right, stick })
+    if (kart?.driving && !kart.pulledOut(this.pos)) {
+      const turned = kart.drive(dt, { fwd, back, left, right, stick, honk: heldAction(keys, 'jump') })
+      // In a car your view turns with it (Cars.js).
+      if (turned) this.bm._yaw += turned
+      const seat = kart.seat()
       this.vel.set(0, 0, 0)
       this.onGround = true
-      this.pos.set(kart.x, kart.y + 0.01, kart.z)
-      cam.position.set(kart.x * B, (kart.y + (kart.lift || 0) + KART_EYE) * B, kart.z * B)
-      this._seatEye = (kart.lift || 0) + KART_EYE - 0.01
+      this.pos.set(seat.x, seat.y + 0.01, seat.z)
+      kart._seat = { x: seat.x, y: seat.y + 0.01, z: seat.z }
+      cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+      this._seatEye = seat.eye - 0.01
       this.updateHands(dt, keys, false, false)
       this.bm.specials.update(dt, this.pos)
       this._drawMap(performance.now())
