@@ -100,6 +100,7 @@ import { FogNet } from './GoldFogNet.js'
 import { Breakout, clearView } from './GoldFogBreakout.js'
 import { TUNNEL_END, CAMP, SWITCH, TOWERS, BANK_DOOR, V, VAULT_DOOR, RUN_PATH, RUN_ROOF, BRIGHTWELL_EXTRAS, buildBrightwell } from './Brightwell.js'
 import { StoryExtras, forgetExtras } from './StoryExtras.js'
+import { FAR_EXTRAS } from './FarPlaces.js'
 import { GoldLine, LINE_MISSIONS, LINE_ABOARD, LINE_GHOST, CHAPTER_LEN, GAYMI_TRAIN } from './GoldLine.js'
 import { DryCreek, buildCreek, isCreek, CREEK_MISSIONS, CREEK_START, CREEK_GAYMI, CREEK_TESS } from './DryCreek.js'
 import { Frostpine, buildFrost, isFrost, frostStart, FROST_MISSIONS, FROST_GAYMI, FROST_TESS } from './Frostpine.js'
@@ -141,7 +142,11 @@ const TOUGH = {
   2: { hp: 1.1, bite: 1.3, pace: 1.15 },
   3: { hp: 1.1, bite: 1.25, pace: 1.12 },
   4: { hp: 1.3, bite: 1.4, pace: 1.25 },
+  5: { hp: 1.4, bite: 2.1, pace: 1.32 },
+  6: { hp: 1.4, bite: 2.5, pace: 1.4 },
   7: { hp: 1, bite: 1.5, pace: 1.08 },
+  8: { hp: 1.4, bite: 2, pace: 1.3 },
+  9: { hp: 1, bite: 1.3, pace: 1.15 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -176,7 +181,7 @@ const RIDE_COINS = 6
 // Mission 6 (guesses): how far you see in the harbor (the fog is thickest
 // there), the captain's health (times a plain zombie's), what each room's
 // loot pile bursts into.
-const FOG_HARBOR = 18
+const FOG_HARBOR = 22
 const CAPTAIN_HP = 4
 const CREW_COINS = 30
 const CARGO_GEMS = 4
@@ -185,7 +190,7 @@ const CAPTAIN_COINS = 25
 // many, how fast - you walk 4 - how close before one turns round, how far
 // behind before they wait for you, coins a turned one spits out), how long
 // the Collector's roar takes, the run out, the treasure piles.
-const FOG_MINE = 16
+const FOG_MINE = 18
 // How dark the fog is in the mine (night is 1).
 const MINE_DARK = 0.45
 // How dark the town's fog is (scarier; lit camp a little less).
@@ -218,12 +223,12 @@ const SIEGE_COINS = 3
 const STORM_GEM = 0.2
 const GATE_NEAR = 4
 // Mission 9: Goldmouth Tower.
-const FOG_TOWER = 18
+const FOG_TOWER = 23
 const TOWER_DARK = 0.15
 const PAY_COINS = 30
 const MACHINE_GEMS = 5
 // Mission 10: the Hoard, then the sun.
-const FOG_DEN = 20
+const FOG_DEN = 27
 const DEN_DARK = 0.5
 const SUN_S = 5
 // Coins from each zombie the Collector calls.
@@ -336,9 +341,11 @@ export const MISSIONS = [
     { do: 'ride', goal: 'gfGoalRide', waves: [
       [3, [[-8, -2], [-6, 2, true]]],
       [12, [[-9, 2], [-2, -2, true], [-4, 2]]],
+      // (Some on the open wagon at the back, and through the train.)
+      [17, [[-36, 0], [-40, -1]]],
       [22, [[-9, -1, true], [0, 2], [-6, -2]]],
-      [33, [[-3, 2, true], [-8, 2], [-1, -2, true], [-9, 0]]],
-      [45, [[-7, -2], [-2, 2, true], [-5, 2], [0, -2]]],
+      [33, [[-3, 2, true], [-8, 2], [-1, -2, true], [-9, 0], [-37, 0]]],
+      [45, [[-7, -2], [-2, 2, true], [-5, 2], [0, -2], [-41, 0]]],
       [56, [[-9, 1, true], [-4, -2, true], [-1, 2]]],
     ] },
     { do: 'scene', lines: [['tess', 'gfM5c0']] },
@@ -346,17 +353,20 @@ export const MISSIONS = [
   ],
   // 6. Fog Harbor
   [
-    { do: 'scene', lines: [['tess', 'gfM6a0'], ['nana', 'gfM6a1'], ['you', 'gfM6a2']] },
+    { do: 'scene', lines: [['tess', 'gfM6a0'], ['nana', 'gfM6a1']] },
+    { do: 'goto', at: [-9.5, 140.5], r: 5, goal: 'gfGoalQuay' },
+    { do: 'kill', at: [[-2, 138], [3, 142], [7, 137], [-4, 147], [10, 141], [-14, 136]], goal: 'gfGoalClear' },
+    { do: 'radio', key: 'gfRLook' },
     { do: 'goto', at: PIER_END, r: 2.5, goal: 'gfGoalPier' },
     { do: 'radio', key: 'gfR6Board' },
     { do: 'kill', at: [[-12, 163, ON_DECK], [-4, 164, ON_DECK], [6, 163, ON_DECK], [12, 164, ON_DECK]], goal: 'gfGoalDeck' },
-    { do: 'goto', at: ROOMS.crew.door, r: 1.8, goal: 'gfGoalCrew' },
+    { do: 'goto', at: ROOMS.crew.door, up: 3.5, r: 1.8, goal: 'gfGoalCrew' },
     { do: 'kill', at: [room(ROOMS.crew, 0, 0), room(ROOMS.crew, 3, 1), room(ROOMS.crew, 2, 2)], goal: 'gfGoalCrewClear' },
     { do: 'burst', at: room(ROOMS.crew, 2, 1), kind: 'coins', n: CREW_COINS, radio: 'gfR6Crew' },
-    { do: 'goto', at: ROOMS.cargo.door, r: 1.8, goal: 'gfGoalCargo' },
+    { do: 'goto', at: ROOMS.cargo.door, up: 3.5, r: 1.8, goal: 'gfGoalCargo' },
     { do: 'kill', at: [room(ROOMS.cargo, 0, 0), room(ROOMS.cargo, 6, 0), room(ROOMS.cargo, 2, 2), room(ROOMS.cargo, 4, 1)], goal: 'gfGoalCargoClear' },
     { do: 'burst', at: room(ROOMS.cargo, 3, 1), kind: 'gem', n: CARGO_GEMS, radio: 'gfR6Cargo' },
-    { do: 'goto', at: ROOMS.captain.door, r: 1.8, goal: 'gfGoalCaptain' },
+    { do: 'goto', at: ROOMS.captain.door, up: 3.5, r: 1.8, goal: 'gfGoalCaptain' },
     { do: 'radio', key: 'gfR6Captain' },
     { do: 'kill', at: [room(ROOMS.captain, 1, 1)], captain: true, goal: 'gfGoalCaptainDown' },
     // Team job: one holds the cargo-room door (more come up from the hold),
@@ -365,19 +375,19 @@ export const MISSIONS = [
       zombies: [room(ROOMS.cargo, 0, 0), room(ROOMS.cargo, 6, 1), room(ROOMS.cargo, 3, 2), room(ROOMS.cargo, 1, 2), room(ROOMS.cargo, 5, 0)] },
     { do: 'burst', at: room(ROOMS.captain, 2, 0), kind: 'coins', n: CAPTAIN_COINS, radio: 'gfR6Log' },
     { do: 'pickup', goal: 'gfGoalLog' },
-    { do: 'scene', lines: [['you', 'gfM6b0'], ['you', 'gfM6b1'], ['you', 'gfM6b2'], ['you', 'gfM6b3'], ['nana', 'gfM6b4'], ['nana', 'gfM6b5'], ['tess', 'gfM6b6']] },
+    { do: 'scene', lines: [['you', 'gfM6b1'], ['you', 'gfM6b2'], ['you', 'gfM6b3'], ['nana', 'gfM6b5']] },
     { do: 'done' },
   ],
   // 7. Under the Hills
   [
-    { do: 'scene', lines: [['nana', 'gfM7a0'], ['gaymi', 'gfM7a1'], ['nana', 'gfM7a2'], ['you', 'gfM7a3']] },
-    // Two guards in the deep tunnels come for you anyway ([x, z, height]).
-    { do: 'sneak', at: CAVE_DOOR, r: 3, goal: 'gfGoalSneak', block: [[10, -101, -3], [11, -109, -3]] },
+    { do: 'scene', lines: [['nana', 'gfM7a0'], ['gaymi', 'gfM7a1'], ['nana', 'gfM7a2']] },
+    // Four guards in the deep tunnels come for you anyway ([x, z, height]).
+    { do: 'sneak', at: CAVE_DOOR, r: 3, goal: 'gfGoalSneak', block: [[10, -101, -3], [11, -109, -3], [4, -101, -3], [13, -106, -3]] },
     { do: 'radio', key: 'gfR7Cave' },
     { do: 'goto', at: HOARD_FRONT, r: 3, goal: 'gfGoalHoard' },
-    { do: 'scene', lines: [['you', 'gfM7b0'], ['you', 'gfM7b1'], ['nana', 'gfM7b2'], ['collector', 'gfM7b3']] },
+    { do: 'scene', lines: [['you', 'gfM7b0'], ['nana', 'gfM7b2'], ['collector', 'gfM7b3']] },
     { do: 'roar' },
-    { do: 'escape', at: MINE_EXIT, r: 2.5, goal: 'gfGoalEscape', block: [[-0.5, -100, -3], [8, -102, -3], [11.5, -110, -3], [0.5, -84, 1]] },
+    { do: 'escape', at: MINE_EXIT, r: 2.5, goal: 'gfGoalEscape', block: [[-1, -100, -3], [8, -102, -3], [5, -100, -3], [11, -110, -3], [13, -106, -3], [0, -84, 1], [1, -76, 1]] },
     { do: 'scene', lines: [['you', 'gfM7c0'], ['nana', 'gfM7c1']] },
     { do: 'done' },
   ],
@@ -392,37 +402,45 @@ export const MISSIONS = [
   // 9. Goldmouth Tower: three floors of Goldmouth guards (hard hats), the
   // fog machine at the top. Spots are [x, z, height above the street].
   [
-    { do: 'scene', lines: [['nana', 'gfM9a0'], ['nana', 'gfM9a1'], ['tess', 'gfM9a2'], ['you', 'gfM9a3']] },
+    { do: 'scene', lines: [['nana', 'gfM9a0'], ['tess', 'gfM9a2']] },
+    { do: 'goto', at: [90.5, 0.5], r: 3, goal: 'gfGoalGate9' },
+    { do: 'kill', at: [[96, -1], [97, 1], [95, 0], [99, 2], [100, -2]], guard: true, goal: 'gfGoalClear' },
+    { do: 'radio', key: 'gfRLook' },
+    { do: 'goto', at: [108.5, 0.5], r: 4, goal: 'gfGoalYard' },
+    { do: 'kill', at: [[118, -2], [119, 3], [116, 8], [117, -8], [121, 0], [102, 9]], guard: true, goal: 'gfGoalClear' },
     { do: 'goto', at: TOWER_DOOR, r: 2.5, goal: 'gfGoalTower' },
     { do: 'radio', key: 'gfR9In' },
-    { do: 'kill', at: [[94, -2], [99, 2], [96, 3], [100, -3], [93, 2]], guard: true, goal: 'gfGoalFloor1' },
+    { do: 'kill', at: [[128, -2], [133, 2], [130, 3], [134, -3], [127, 2], [131, 4]], guard: true, goal: 'gfGoalFloor1' },
     { do: 'goto', at: TOWER_UP[0], up: 6.5, r: 2, goal: 'gfGoalUp2' },
-    { do: 'kill', at: [[93, 0, 7], [99, -1, 7], [96, 2, 7], [100, 3, 7], [94, -3, 7], [97, -2, 7]], guard: true, goal: 'gfGoalFloor2' },
-    { do: 'burst', at: [100, 0, 7], kind: 'coins', n: PAY_COINS, radio: 'gfR9Pay' },
+    { do: 'kill', at: [[127, 0, 7], [133, -1, 7], [130, 2, 7], [134, 3, 7], [128, -3, 7], [131, -2, 7]], guard: true, goal: 'gfGoalFloor2' },
+    { do: 'burst', at: [134, 0, 7], kind: 'coins', n: PAY_COINS, radio: 'gfR9Pay' },
     // Team job: one turns the crank, the other rides the lift to the top
     // floor (out by the top of the stairs).
-    { do: 'team', job: 'lift', spots: [[92.5, 2.5, 7], [92.5, -1.5, 7]], r: 1.3, secs: 8, to: [TOWER_UP[1][0], TOWER_UP[1][1], 13], goal: 'gfGoalTeam_lift', radio: 'gfRTeam_lift' },
+    { do: 'team', job: 'lift', spots: [[126.5, 2.5, 7], [126.5, -1.5, 7]], r: 1.3, secs: 8, to: [TOWER_UP[1][0], TOWER_UP[1][1], 13], goal: 'gfGoalTeam_lift', radio: 'gfRTeam_lift' },
     { do: 'goto', at: TOWER_UP[1], up: 12.5, r: 2, goal: 'gfGoalUp3' },
     { do: 'radio', key: 'gfR9Top' },
-    { do: 'kill', at: [[93, -3, 13], [94, 1, 13], [100, -4, 13], [92, 3, 13]], guard: true, goal: 'gfGoalFloor3' },
+    { do: 'kill', at: [[127, -3, 13], [128, 1, 13], [134, -4, 13], [126, 3, 13]], guard: true, goal: 'gfGoalFloor3' },
     { do: 'goto', at: MACHINE_SWITCH, up: 12.5, r: 1.8, goal: 'gfGoalMachine' },
     { do: 'machine' },
     { do: 'burst', at: [MACHINE_SWITCH[0], MACHINE_SWITCH[1], 13], kind: 'gem', n: MACHINE_GEMS, radio: 'gfR9Off' },
-    { do: 'scene', lines: [['you', 'gfM9b0'], ['you', 'gfM9b1'], ['nana', 'gfM9b2']] },
+    { do: 'scene', lines: [['you', 'gfM9b0'], ['nana', 'gfM9b2']] },
     { do: 'goto', at: PHOTO_SPOT, up: 12.5, r: 1.8, goal: 'gfGoalPhoto' },
-    { do: 'scene', lines: [['you', 'gfM9c0'], ['gaymi', 'gfM9c1'], ['you', 'gfM9c2'], ['gaymi', 'gfM9c3'], ['gaymi', 'gfM9c4']] },
+    { do: 'scene', lines: [['you', 'gfM9c0'], ['gaymi', 'gfM9c3'], ['gaymi', 'gfM9c4']] },
     { do: 'done' },
   ],
   // 10. The Collector: the fight in the Hoard, the Heart Gem, the sun.
   [
-    { do: 'scene', lines: [['gaymi', 'gfM10a0'], ['gaymi', 'gfM10a1'], ['nana', 'gfM10a2'], ['you', 'gfM10a3']] },
+    { do: 'scene', lines: [['gaymi', 'gfM10a0'], ['nana', 'gfM10a2']] },
+    { do: 'goto', at: [-93.5, 0.5], r: 3, goal: 'gfGoalDenWay' },
+    { do: 'kill', at: [[-103, -1], [-105, 1], [-107, 0], [-104, 2], [-109, -1]], goal: 'gfGoalClear' },
+    { do: 'radio', key: 'gfRLook' },
     { do: 'goto', at: DEN_FRONT, r: 3, goal: 'gfGoalDen' },
-    { do: 'scene', lines: [['collector', 'gfM10b0'], ['gaymi', 'gfM10b1'], ['collector', 'gfM10b2'], ['you', 'gfM10b3']] },
+    { do: 'scene', lines: [['collector', 'gfM10b0'], ['gaymi', 'gfM10b1']] },
     { do: 'boss', goal: 'gfGoalBoss', coins: CALL_COINS },
     { do: 'pickup', goal: 'gfGoalHeart' },
-    { do: 'scene', lines: [['gaymi', 'gfM10c0'], ['gaymi', 'gfM10c1'], ['you', 'gfM10c2']] },
+    { do: 'scene', lines: [['gaymi', 'gfM10c0'], ['gaymi', 'gfM10c1']] },
     { do: 'sunlight' },
-    { do: 'scene', lines: [['nana', 'gfM10d0'], ['tess', 'gfM10d1'], ['nana', 'gfM10d2'], ['nana', 'gfM10d3'], ['you', 'gfM10d4']] },
+    { do: 'scene', lines: [['nana', 'gfM10d0'], ['nana', 'gfM10d2'], ['nana', 'gfM10d3']] },
     { do: 'done' },
   ],
   // Chapter 2, The Gold Line (GoldLine.js).
@@ -918,7 +936,9 @@ export class GoldFog {
       this.placePlayer()
     }
     if (zone === 'town') this.breakout.reset()
-    const extras = BRIGHTWELL_EXTRAS[this.mission]
+    // What's hidden about (Mission 5 has some in the town and on the train).
+    const far = FAR_EXTRAS[this.mission]
+    const extras = far && this.mission === 4 ? { ...BRIGHTWELL_EXTRAS[4], boxes: [...BRIGHTWELL_EXTRAS[4].boxes, ...far.boxes] } : far || BRIGHTWELL_EXTRAS[this.mission]
     if (extras) this.extras = new StoryExtras(this, extras)
     if (this.mission === 4 || this.mission === 7 || this.mission === LINE_ABOARD) this._buildTess(TESS_CAMP)
     else if (this.mission === LINE_GHOST) this._buildTess(TESS_TRAIN)
@@ -1759,7 +1779,8 @@ export class GoldFog {
   _trainHurt(n) {
     const r = this._ride
     if (!r || this.over) return
-    r.hp -= coop.guardHurt(this, n)
+    // (Tougher bites are for you, not for the train.)
+    r.hp -= coop.guardHurt(this, n) / this.tough.bite
     if (!r.hit) {
       r.hit = true
       this._radio(t('gfR5Hit'))

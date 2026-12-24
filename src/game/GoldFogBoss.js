@@ -45,13 +45,13 @@ const BURST_GEMS = 10
 const BURST_GEM_N = 2
 const BURST_PER = 3
 // Where his zombies come from: round the cave's edge.
-const CALL_AT = [[-100, -12], [-100, 12], [-91, -9], [-91, 9], [-108, -10], [-108, 10]]
+const CALL_AT = [[-132, -20], [-132, 20], [-117, -14], [-117, 14], [-145, -16], [-145, 16]]
 // The shield's team job (two of you): two spots either side of the cave.
 // Online (GoldFogNet.js): the host's fight says what he does (`net`, and
 // events for each throw, rock and the burst); everyone else's shows it, and
 // each game hurts only its own player.
 const MORE_SHOTS = 0.35 // more throws and rocks for each friend
-const SHIELD_JOB = { job: 'shield', spots: [[-98.5, -5.5], [-98.5, 6.5]], r: 1.4, secs: 3, radio: 'gfRTeam_shield' }
+const SHIELD_JOB = { job: 'shield', spots: [[-128.5, -7.5], [-128.5, 8.5]], r: 1.4, secs: 3, radio: 'gfRTeam_shield' }
 
 export class CollectorFight {
   constructor(fog) {

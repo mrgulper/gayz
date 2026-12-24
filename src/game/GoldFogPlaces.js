@@ -19,6 +19,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { nameTag } from './BuildCamp.js'
+import { HARBOR, MINE_MORE, CLIFF, DEN_ROOMS, growTrain, growHarbor, growMine, growTower, growDen } from './FarPlaces.js'
 
 export const STORY_Y = 240
 const Y = STORY_Y
@@ -34,11 +35,11 @@ export const TESS_TRAIN = [5.5, RZ - 1.5]
 // How fast the scenery slides past (blocks a second) - a guess.
 const RIDE_SPEED = 12
 // The scenery loops over this many blocks.
-const LOOP = 100
+const LOOP = 130
 
 // ---- The harbor ----
-export const HARBOR_START = { x: -3.5, z: 143.5, yaw: Math.PI }
-export const TESS_HARBOR = [-6.5, 144.5]
+export const HARBOR_START = { x: -23.5, z: 142.5, yaw: -Math.PI / 2 }
+export const TESS_HARBOR = [-26.5, 145]
 // The pier's end (the gangplank up to the ship starts here).
 export const PIER_END = [0.5, 156.5]
 // The ship's deck height (you stand one above it) and its rooms (inside,
@@ -81,10 +82,12 @@ export function buildRideTrain(fog) {
     put(x, Y + 1, z, 'redconcrete')
     put(x, Y + 2, z, x % 3 === 0 ? 'redconcrete' : 'glass')
   }
-  for (let z = RZ - 2; z <= RZ + 2; z++) {
+  // (The way through to the other wagons in the middle.)
+  for (const z of [RZ - 2, RZ + 2]) {
     put(-11, Y + 1, z, 'redconcrete')
     put(-11, Y + 2, z, 'glass')
   }
+  for (let z = RZ - 1; z <= RZ + 1; z++) put(-11, Y, z, 'spruceplanks')
   // The engine: the cab (red, windows, a roof), the black boiler in front,
   // the chimney and the lamp.
   for (let x = 7; x <= 8; x++) for (let z = RZ - 2; z <= RZ + 2; z++) {
@@ -99,6 +102,7 @@ export function buildRideTrain(fog) {
   put(13, Y + 1, RZ, 'glowstone')
   // Wheels under it all.
   for (let x = -9; x <= 12; x += 3) for (const z of [RZ - 2, RZ + 2]) put(x, Y - 1, z, 'blackwool')
+  growTrain(fog, RZ)
 }
 
 // The scenery that slides past: gravel, two rails, sleepers, telegraph
@@ -180,10 +184,11 @@ export function buildRideScenery(fog) {
 
 export function buildHarbor(fog) {
   const put = (x, y, z, type) => fog._put(x, y, z, type)
-  // Land (z 140-150), sea (151-175) with sand under it, a wall all round.
-  for (let x = -20; x <= 20; x++) for (let z = 140; z <= 176; z++) {
-    const edge = Math.abs(x) === 20 || z === 140 || z === 176
-    if (z <= 150) put(x, Y, z, z >= 141 && z <= 143 && x < -6 ? 'gravel' : 'smoothstone')
+  // Land, then sea with sand under it, a wall all round (FarPlaces.js).
+  const { x0, x1, z0, z1, sea } = HARBOR
+  for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
+    const edge = x === x0 || x === x1 || z === z0 || z === z1
+    if (z < sea) put(x, Y, z, z >= 141 && z <= 143 && x < -27 ? 'gravel' : z >= 137 && z <= 143 ? 'asphalt' : (x * 7 + z * 13) % 9 ? 'smoothstone' : 'cobblestone')
     else {
       put(x, Y - 1, z, 'sand')
       if (!edge) put(x, Y, z, 'water')
@@ -191,8 +196,8 @@ export function buildHarbor(fog) {
     if (edge) for (let y = Y; y <= Y + 4; y++) put(x, y, z, 'brick')
   }
   // The end of the line: sleepers and a red buffer.
-  for (let x = -19; x <= -7; x += 2) for (let z = 141; z <= 143; z++) put(x, Y + 1, z, 'darkoakslab')
-  for (let z = 141; z <= 143; z++) put(-6, Y + 1, z, 'redconcrete')
+  for (let x = -41; x <= -28; x += 2) for (let z = 141; z <= 143; z++) put(x, Y + 1, z, 'darkoakslab')
+  for (let z = 141; z <= 143; z++) put(-27, Y + 1, z, 'redconcrete')
   // Two sheds and a pile of Goldmouth crates (gold-topped).
   fog._house(-17, 145, 8, 5, 3, 'spruceplanks', 'darkoakplanks', false)
   fog._house(9, 145, 8, 5, 3, 'brick', 'spruceplanks', false)
@@ -215,6 +220,7 @@ export function buildHarbor(fog) {
     }
   }
   buildShip(fog)
+  growHarbor(fog)
 }
 
 function buildShip(fog) {
@@ -230,9 +236,10 @@ function buildShip(fog) {
   for (let y = Y + 1; y <= D; y++) put(16, y, 166, 'darkoakplanks')
   // A gold Goldmouth stripe along both sides.
   for (let x = -13; x <= 13; x++) for (const z of [162, 170]) put(x, Y + 1, z, 'gold')
-  // The rail round the deck (a gap where the gangplank comes up).
+  // The rail round the deck (a gap where the gangplank comes up, and by
+  // the planks over to the other wreck).
   for (let x = -14; x <= 14; x++) for (const z of [162, 170]) if (!(z === 162 && x >= -1 && x <= 1)) put(x, D + 1, z, 'darkoakplanks')
-  for (let z = 163; z <= 169; z++) for (const x of [-14, 14]) put(x, D + 1, z, 'darkoakplanks')
+  for (let z = 163; z <= 169; z++) for (const x of [-14, 14]) if (!(x > 0 && z >= 165 && z <= 166)) put(x, D + 1, z, 'darkoakplanks')
   // The gangplank: steps up from the end of the pier.
   for (let x = -1; x <= 1; x++) {
     for (const [z, top] of [[158, Y + 1], [159, Y + 2], [160, D], [161, D]]) for (let y = Y; y <= top; y++) put(x, y, z, 'oakplanks')
@@ -312,7 +319,7 @@ export const PILES = [
 
 function mineOpen() {
   const open = new Map()
-  for (const [x0, x1, z0, z1, f, h] of MINE) {
+  for (const [x0, x1, z0, z1, f, h] of [...MINE, ...MINE_MORE]) {
     for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
       const k = `${x},${z}`
       if (!open.has(k)) open.set(k, [f, h])
@@ -370,6 +377,7 @@ export function buildMine(fog) {
   }
   // The way in: a wooden frame round the mouth.
   for (let y = Y + 1; y <= Y + 4; y++) for (const x of [-2, 2]) put(x, y, -70, 'oaklog')
+  growMine(fog)
   openHole(fog)
 }
 
@@ -451,30 +459,30 @@ export function buildPile(fog, [x, z, f]) {
 }
 
 // ---- Goldmouth Tower on the cliff (Mission 9), batch 5 (2026-12-21) ----
-// Far east of the town (x 76-108). Three floors (Gaymi's pick): the street
+// Far east of the town (x 76-146, the yard in front of it: FarPlaces.js). Three floors (Gaymi's pick): the street
 // level, +6 and +12; stairs along the walls go up through a gap in the
 // floor above. The fog machine is in the room at the top, with an old
 // photo on the wall and a melted coin on the floor. White stone inside
 // with lamps in the ceilings (black walls were too dark to see by).
-const TW = { x0: 90, x1: 102, z0: -6, z1: 6 }
+const TW = { x0: 124, x1: 136, z0: -6, z1: 6 }
 export const FLOOR_H = 6
 export const TOWER_START = { x: 80.5, z: 0.5, yaw: -Math.PI / 2 }
-export const TOWER_DOOR = [89.5, 0.5]
+export const TOWER_DOOR = [123.5, 0.5]
 // The top of each stair: on floor 2 and on floor 3.
-export const TOWER_UP = [[98.5, -4.5], [94.5, 4.5]]
+export const TOWER_UP = [[132.5, -4.5], [128.5, 4.5]]
 // In front of the machine, and in front of the photo (floor 3).
-export const MACHINE_SWITCH = [95.5, 0.5]
-export const PHOTO_SPOT = [92.5, -3.5]
-const MACHINE = { x0: 97, x1: 99, z0: -1, z1: 1 }
+export const MACHINE_SWITCH = [129.5, 0.5]
+export const PHOTO_SPOT = [126.5, -3.5]
+const MACHINE = { x0: 131, x1: 133, z0: -1, z1: 1 }
 
 export function buildTower(fog) {
   const put = (x, y, z, type) => fog._put(x, y, z, type)
   const hash = (x, z) => ((x * 73856093) ^ (z * 19349663)) >>> 0
   // The cliff top: grass and rock, a low stone edge, a gravel path in.
-  for (let x = 76; x <= 108; x++) for (let z = -14; z <= 14; z++) {
+  for (let x = CLIFF.x0; x <= CLIFF.x1; x++) for (let z = -CLIFF.z; z <= CLIFF.z; z++) {
     const path = z >= -1 && z <= 1 && x < TW.x0
     put(x, Y, z, path ? 'gravel' : hash(x, z) % 4 ? 'grass' : 'stone')
-    if (x === 76 || x === 108 || z === -14 || z === 14) put(x, Y + 1, z, 'cobblestone')
+    if (x === CLIFF.x0 || x === CLIFF.x1 || Math.abs(z) === CLIFF.z) for (const y of [1, 2]) put(x, Y + y, z, y > 1 ? 'mossystonebricks' : 'cobblestone')
   }
   const top = Y + 3 * FLOOR_H
   for (let x = TW.x0; x <= TW.x1; x++) for (let z = TW.z0; z <= TW.z1; z++) {
@@ -493,8 +501,8 @@ export function buildTower(fog) {
     }
     // The floors (with a gap over each stair) and the roof.
     put(x, Y, z, 'polishedblackstone')
-    const gap1 = x >= 92 && x <= 96 && z <= -4
-    const gap2 = x >= 96 && x <= 100 && z >= 4
+    const gap1 = x >= 126 && x <= 130 && z <= -4
+    const gap2 = x >= 130 && x <= 134 && z >= 4
     // A lamp in each ceiling every few blocks (the floors are the ceilings).
     const lamp = (x - TW.x0) % 4 === 2 && (z - TW.z0) % 4 === 2
     if (!gap1) put(x, Y + FLOOR_H, z, lamp ? 'glowstone' : 'smoothstone')
@@ -505,15 +513,16 @@ export function buildTower(fog) {
   for (let z = -1; z <= 1; z++) put(TW.x0, Y + 4, z, 'gold')
   // Stair 1 (floor 1 up to 2) along the north wall, stair 2 (2 up to 3)
   // along the south wall; solid underneath.
-  for (let i = 1; i <= FLOOR_H; i++) for (const z of [-5, -4]) for (let y = Y + 1; y <= Y + i; y++) put(91 + i, y, z, 'stonebricks')
-  for (let i = 1; i <= FLOOR_H; i++) for (const z of [4, 5]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + i; y++) put(101 - i, y, z, 'stonebricks')
+  for (let i = 1; i <= FLOOR_H; i++) for (const z of [-5, -4]) for (let y = Y + 1; y <= Y + i; y++) put(125 + i, y, z, 'stonebricks')
+  for (let i = 1; i <= FLOOR_H; i++) for (const z of [4, 5]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + i; y++) put(135 - i, y, z, 'stonebricks')
   // Goldmouth's things: desks on floor 1, the pay safe on floor 2.
-  for (const [x, z] of [[94, 2], [95, 2], [99, -2], [100, -2]]) put(x, Y + 1, z, 'darkoakplanks')
-  for (const [x, z] of [[101, -1], [101, 0], [101, 1]]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + 2; y++) put(x, y, z, 'iron')
+  for (const [x, z] of [[128, 2], [129, 2], [133, -2], [134, -2]]) put(x, Y + 1, z, 'darkoakplanks')
+  for (const [x, z] of [[135, -1], [135, 0], [135, 1]]) for (let y = Y + FLOOR_H + 1; y <= Y + FLOOR_H + 2; y++) put(x, y, z, 'iron')
   // The fog machine: a metal block, gold pipes up into the roof.
   const F3 = Y + 2 * FLOOR_H
   for (let x = MACHINE.x0; x <= MACHINE.x1; x++) for (let z = MACHINE.z0; z <= MACHINE.z1; z++) for (let y = F3 + 1; y <= F3 + 3; y++) put(x, y, z, 'metal')
   for (const z of [MACHINE.z0, MACHINE.z1]) for (let y = F3 + 4; y < top; y++) put(MACHINE.x1, y, z, 'gold')
+  growTower(fog)
   return buildMachineParts(fog, F3)
 }
 
@@ -541,22 +550,23 @@ function buildMachineParts(fog, F3) {
   box(0.36, 0.1, 0.09, flat(0x1a1a1a), PHOTO_SPOT[0], F3 + 2.95, PZ)
   // The melted coin (the Collector was here).
   const coin = new THREE.Mesh(new THREE.CylinderGeometry(0.32 * B, 0.38 * B, 0.05 * B, 14), flat(0xe8b923))
-  coin.position.set(96.4 * B, (F3 + 1.03) * B, 1.8 * B)
+  coin.position.set(130.4 * B, (F3 + 1.03) * B, 1.8 * B)
   coin.scale.z = 0.7
   g.add(coin)
   return { glow }
 }
 
 // ---- The Hoard (Mission 10): the deepest cave, where the Collector waits ----
-// West of everything (round x -100). A short tunnel in from the east, then
-// one big round cave with gold all over the floor.
-export const DEN = [-100, 0]
-export const DEN_R = 15
-const DEN_H = 10
+// West of everything (round x -132). A tunnel in from the east with a
+// treasure room either side (FarPlaces.js), then one big round cave with
+// gold all over the floor.
+export const DEN = [-132, 0]
+export const DEN_R = 24
+const DEN_H = 12
 export const DEN_START = { x: -81.5, z: 0.5, yaw: Math.PI / 2 }
-export const DEN_FRONT = [-92.5, 0.5]
-export const DEN_BOSS = [-109.5, 0.5]
-export const DEN_GAYMI = [-87.5, 3.5]
+export const DEN_FRONT = [-115.5, 0.5]
+export const DEN_BOSS = [-149.5, 0.5]
+export const DEN_GAYMI = [-110.5, 3.5]
 export const DEN_ROOF = Y + DEN_H + 1
 
 export function buildHoard(fog) {
@@ -568,7 +578,7 @@ export function buildHoard(fog) {
     return n % 3 ? 'deepslate' : 'blackstone'
   }
   const inCave = (x, z) => Math.hypot(x - cx, z - cz) <= DEN_R
-  const inTunnel = (x, z) => x >= cx + DEN_R - 1 && x <= -79 && Math.abs(z) <= 1
+  const inTunnel = (x, z) => (x >= cx + DEN_R - 1 && x <= -79 && Math.abs(z) <= 2) || DEN_ROOMS.some(([x0, x1, z0, z1]) => x >= x0 && x <= x1 && z >= z0 && z <= z1)
   for (let x = cx - DEN_R - 2; x <= -77; x++) for (let z = cz - DEN_R - 2; z <= cz + DEN_R + 2; z++) {
     const cave = inCave(x, z)
     const tunnel = inTunnel(x, z)
@@ -589,7 +599,7 @@ export function buildHoard(fog) {
     for (let y = Y; y <= (nearCave ? DEN_ROOF : Y + 5); y++) put(x, y, z, rock(x, y, z))
   }
   // The tunnel's lamps and its back wall.
-  for (const x of [-82, -88]) put(x, Y + 5, 0, 'glowstone')
+  for (const x of [-82, -89, -96, -103]) put(x, Y + 5, 0, 'glowstone')
   // The Collector's treasure mountain behind where he stands.
   const [bx, bz] = DEN_BOSS
   for (let r = 3; r >= 0; r--) {
@@ -597,5 +607,6 @@ export function buildHoard(fog) {
     for (let x = Math.floor(bx) - 5 - r; x <= Math.floor(bx) - 5 + r; x++) for (let z = Math.floor(bz) - r; z <= Math.floor(bz) + r; z++) put(x, y, z, (x + z + r) % 3 ? 'gold' : 'goldore')
   }
   // Goldmouth crates and gold lying about.
-  for (const [x, z, type] of [[-95, -9, 'crate'], [-96, -9, 'gold'], [-94, 9, 'crate'], [-103, 11, 'gold'], [-104, -11, 'crate'], [-90, -5, 'gold'], [-91, 6, 'crate']]) put(x, Y + 1, z, type)
+  for (const [x, z, type] of [[-120, -14, 'crate'], [-121, -14, 'gold'], [-119, 15, 'crate'], [-137, 20, 'gold'], [-140, -19, 'crate'], [-113, -8, 'gold'], [-114, 9, 'crate'], [-126, 4, 'gold'], [-145, 12, 'crate']]) put(x, Y + 1, z, type)
+  growDen(fog, DEN)
 }

@@ -167,8 +167,9 @@ function buildTunnel({ put, fill }) {
 
 // One two-floor building, its rooms by `kind`. Down here the row behind the
 // front wall and the west side stay clear: that's how zombies get out.
-function buildBuilding({ put }, b) {
-  const P = (u, v, y, id) => put(b.x + u, y, b.north ? -8 - v : 8 + v, id)
+// (`front`: its front wall's z, for one somewhere else - FarPlaces.js.)
+export function buildBuilding({ put }, b) {
+  const P = (u, v, y, id) => put(b.x + u, y, b.north ? (b.front ?? -8) - v : (b.front ?? 8) + v, id)
   const W = b.w - 1
   const D = DEEP - 1
   const top = FLOOR * 2
@@ -326,7 +327,7 @@ function buildChase({ put, fill }) {
   for (const x of [-5, 4]) fill(x, x, 1, 3, 44, 47, 'leaves')
 }
 
-function tree({ put, fill }, x, z, leaves = 'leaves') {
+export function tree({ put, fill }, x, z, leaves = 'leaves') {
   fill(x, x, 1, 4, z, z, 'oaklog')
   for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let y = 4; y <= 6; y++) {
     if (Math.abs(dx) + Math.abs(dz) + (y - 4) > 3 || (!dx && !dz && y < 5)) continue
@@ -336,7 +337,7 @@ function tree({ put, fill }, x, z, leaves = 'leaves') {
 
 // A plain hall: walls with tall windows, a floor, a roof, a doorway
 // [from, to, height] in its z1 side (`south`) or its z0 side.
-function hall({ put }, x0, x1, z0, z1, h, { wall, post, roof, floor, south, door, glass = 'glass' }) {
+export function hall({ put }, x0, x1, z0, z1, h, { wall, post, roof, floor, south, door, glass = 'glass' }) {
   for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) {
     const sx = x === x0 || x === x1
     const sz = z === z0 || z === z1
