@@ -6,6 +6,10 @@
 //     of wagons (south); an oil tower and a motel past the workshop.
 //   - Frostpine: a ski lodge and cabins, a frozen lake with a boat in it, a
 //     sawmill, a pine wood with a camp, an ice cave (south), a church (west).
+//   - Grand Junction: a waiting hall, a diner, a toy shop and the baggage
+//     store (south), a post room and an engine museum (north), the train yard
+//     with an engine shed (west).
+//   - The ghost train: the Conductor's own two carriages at the back.
 import { hall, buildBuilding } from './Brightwell.js'
 import { kit } from './FarPlaces.js'
 
@@ -18,6 +22,7 @@ const kitAt = (fog, CZ) => {
 // ---- What's hidden, by mission ----
 const CREEK = 240
 const FROST = 330
+const JUNCTION = 430
 const from = (cz) => ([x, dz, ...more]) => [x, cz + dz, ...more]
 const hidden = (cz, { coins = [], boxes = [], ambush = [], mini = [] }) => ({ coins: coins.map(from(cz)), boxes: boxes.map(from(cz)), ambush: ambush.map(from(cz)), mini: mini.map(from(cz)) })
 export const LINE_EXTRAS = {
@@ -46,6 +51,18 @@ export const LINE_EXTRAS = {
     boxes: [[5.5, 28.5, 6], [-36.5, 46.5, 1], [-54.5, -8.5, 1]],
     ambush: [[-45, 48, 7, 4]],
   }),
+  16: hidden(JUNCTION, {
+    coins: [[-26.5, 41.5, 1], [-3.5, 38.5, 1], [3.5, 33.5, 6], [23.5, 33.5, 6], [20.5, 51.5, 1], [-28.5, -32.5, 1], [14.5, -33.5, 1], [-70.5, 38.5, 1], [-47.5, -4.5, 1]],
+    boxes: [[3.5, 38.5, 6], [24.5, 38.5, 1], [-17.5, -32.5, 1], [-62.5, 5.5, 1], [-57.5, 39.5, 1]],
+    ambush: [[-21, 33, 5, 5], [-64, 30, 6, 5], [16, 50, 5, 4]],
+    mini: [[-64.5, 26.5, 1]],
+  }),
+  17: hidden(JUNCTION, {
+    coins: [[-14.5, 41.5, 1], [23.5, 38.5, 6], [2.5, -33.5, 1], [-52.5, 13.5, 1]],
+    boxes: [[-5.5, 38.5, 1], [-28.5, 31.5, 1], [28.5, 51.5, 1], [9.5, -24.5, 1]],
+  }),
+  18: { boxes: [[-24.5, 522.5, 1], [-43.5, 518.5, 1], [-58.5, 520.5, 1]], coins: [[-20.5, 520.5, 1], [-38.5, 519.5, 1], [-54.5, 520.5, 1]] },
+  19: { boxes: [[-84.5, 602.5, 1], [-101.5, 598.5, 1], [-33.5, 604.5, 1], [-8.5, 596.5, 1]], coins: [[-78.5, 598.5, 1], [-94.5, 602.5, 1], [-103.5, 600.5, 1]] },
 }
 
 // ---- Dry Creek ----
@@ -206,4 +223,105 @@ export function growFrost(fog) {
     fill(x, x, 1, 2, z, z, 'snow')
     put(x, 3, z, 'pumpkin')
   }
+}
+
+// ---- Grand Junction (the hall itself: GrandJunction.js) ----
+export function growJunction(fog) {
+  const T = kitAt(fog, JUNCTION)
+  const { put, fill } = T
+  const hallAt = (x, z) => x >= -34 && x <= 22 && Math.abs(z) <= 19
+  const roomAt = (x, z) => x >= 22 && x <= 33 && Math.abs(z) <= 11
+  for (let x = -78; x <= 34; x++) for (let z = -36; z <= 56; z++) {
+    if (hallAt(x, z) || roomAt(x, z)) continue
+    if (x === -78 || x === 34 || z === -36 || z === 56) {
+      const pillar = (x + z) % 6 === 0
+      for (let y = 0; y <= 6; y++) put(x, y, z, pillar ? 'quartzpillar' : y === 6 ? 'quartz' : 'stonebricks')
+      continue
+    }
+    // The yard outside: gravel, the tracks going on.
+    const near = Math.min(...[-5, 5, 13].map((d) => Math.abs(z - d)))
+    if (x < -34) put(x, 0, z, near <= 1 ? (x % 2 ? 'darkoakplanks' : near ? 'metal' : 'gravel') : (x * 7 + z * 3) % 11 === 0 ? 'coarsedirt' : 'gravel')
+    else put(x, 0, z, (x + z) % 2 ? 'smoothstone' : 'polishedandesite')
+  }
+  // South: the great waiting hall, a diner, a toy shop, the baggage store.
+  hall(T, -31, -11, 28, 45, 8, { wall: 'stonebricks', post: 'quartzpillar', roof: 'quartz', floor: 'polisheddiorite', south: false, door: [-23, -19, 4], glass: 'bluestainedglass' })
+  for (const z of [32, 35, 39, 42]) for (const [a, b] of [[-29, -25], [-17, -13]]) fill(a, b, 1, 1, z, z, 'oakslab')
+  fill(-21, -21, 1, 4, 43, 43, 'gold')
+  put(-21, 5, 43, 'glowstone')
+  for (const x of [-26, -16]) put(x, 9, 36, 'glowstone')
+  buildBuilding(T, { x: 0, w: 16, d: 14, front: 28, north: false, kind: 'diner', mat: 'brick', up: 'whiteconcrete', roof: 'grayconcrete' })
+  buildBuilding(T, { x: 20, w: 16, d: 14, front: 28, north: false, kind: 'toys', mat: 'blueconcrete', up: 'whiteconcrete', roof: 'grayconcrete' })
+  for (const [x, z, h, id] of [[-6, 48, 2, 'crate'], [-2, 52, 3, 'crate'], [2, 48, 2, 'barrel'], [6, 52, 2, 'crate'], [10, 48, 3, 'crate'], [14, 53, 2, 'barrel'], [18, 48, 2, 'crate'], [24, 52, 3, 'crate'], [28, 48, 2, 'crate'], [-14, 50, 2, 'crate'], [-22, 52, 3, 'crate']]) fill(x, x + 2, 1, h, z, z + 1, id)
+  for (let x = -28; x <= 28; x += 14) {
+    fill(x, x, 1, 4, 25, 25, 'metal')
+    put(x, 5, 25, 'glowstone')
+  }
+  // North: the post room, and a museum with an old gold engine.
+  hall(T, -32, -13, -35, -24, 5, { wall: 'spruceplanks', post: 'stonebricks', roof: 'grayconcrete', floor: 'spruceplanks', south: true, door: [-24, -22, 3] })
+  for (const x of [-30, -26, -19, -15]) fill(x, x, 1, 2, -31, -28, 'bookshelf')
+  hall(T, -7, 18, -35, -23, 7, { wall: 'whiteconcrete', post: 'gold', roof: 'quartz', floor: 'polisheddiorite', south: true, door: [4, 7, 4] })
+  for (let x = -3; x <= 10; x++) for (let z = -31; z <= -29; z++) {
+    put(x, 1, z, 'blackconcrete')
+    if (x < 1 || z === -30) fill(x, x, 2, x < 1 ? 4 : 3, z, z, x < 1 ? 'redconcrete' : 'gold')
+  }
+  fill(8, 8, 4, 5, -30, -30, 'blackconcrete')
+  for (const x of [-22, 5]) put(x, x < 0 ? 6 : 8, -29, 'glowstone')
+  // West: wagons you can walk into.
+  const wagon = (x0, z, len, id) => {
+    for (let x = x0; x < x0 + len; x++) for (let k = -2; k <= 2; k++) {
+      put(x, 5, z + k, 'grayconcrete')
+      const way = Math.abs(x - x0 - Math.floor(len / 2)) <= 1
+      if ((Math.abs(k) === 2 && !way) || x === x0 || x === x0 + len - 1) for (let y = 1; y <= 4; y++) put(x, y, z + k, y === 3 && (x - x0) % 3 === 1 ? 'graystainedglass' : id)
+    }
+  }
+  wagon(-52, -5, 11, 'greenconcrete')
+  wagon(-68, 5, 12, 'blueconcrete')
+  wagon(-57, 13, 11, 'redconcrete')
+  // The engine shed, a black engine asleep in it; the turntable.
+  hall(T, -75, -54, 23, 42, 9, { wall: 'brick', post: 'stonebricks', roof: 'grayconcrete', floor: 'gravel', south: false, door: [-67, -61, 5] })
+  for (let z = 30; z <= 38; z++) for (let x = -65; x <= -63; x++) {
+    put(x, 1, z, 'metal')
+    if (z > 35 || x === -64) fill(x, x, 2, z > 35 ? 5 : 4, z, z, 'blackconcrete')
+  }
+  put(-64, 5, 31, 'blackconcrete')
+  for (const x of [-70, -59]) put(x, 10, 32, 'glowstone')
+  for (let x = -50; x <= -38; x++) for (let z = 27; z <= 39; z++) {
+    const r = Math.hypot(x + 44, z - 33)
+    if (r < 6.6) put(x, 0, z, Math.abs(z - 33) <= 1 ? 'darkoakplanks' : r > 5.4 ? 'metal' : 'smoothstone')
+  }
+  // The signal hut, the water tower, coal.
+  hall(T, -49, -38, -33, -23, 4, { wall: 'brick', post: 'stonebricks', roof: 'spruceplanks', floor: 'spruceplanks', south: true, door: [-45, -43, 3] })
+  fill(-48, -40, 1, 1, -31, -31, 'metal')
+  for (const [x, z] of [[-62, -30], [-57, -30], [-62, -25], [-57, -25]]) fill(x, x, 1, 5, z, z, 'oaklog')
+  fill(-63, -56, 6, 6, -31, -24, 'spruceplanks')
+  fill(-62, -57, 7, 9, -30, -25, 'metal')
+  for (let x = -76; x <= -68; x++) for (let z = -32; z <= -24; z++) {
+    const h = Math.round(3.4 - Math.hypot(x + 72, z + 28) * 0.8)
+    if (h > 0) fill(x, x, 1, h, z, z, 'blackconcrete')
+  }
+  for (const [x, z] of [[-36, -14], [-36, 22], [-60, 20], [-74, -8], [-54, -14]]) {
+    fill(x, x, 1, 4, z, z, 'metal')
+    put(x, 5, z, 'glowstone')
+  }
+}
+
+// ---- The ghost train's own two carriages, behind wagon 1 (from x0) ----
+// (put: LastTrain's, which takes them away with the wagon.)
+export function growLast(put, x0) {
+  for (const [a, b, id] of [[x0 - 18, x0 - 3, 'blackconcrete'], [x0 - 36, x0 - 21, 'gold']]) {
+    for (let x = a; x <= b + 2; x++) for (let z = -1; z <= 1; z++) if (x > b) put(x, 0, z, 'iron')
+    for (let x = a; x <= b; x++) for (let z = -4; z <= 4; z++) {
+      put(x, 0, z, 'darkoakplanks')
+      put(x, 5, z, x % 6 === 0 && !z ? 'glowstone' : 'blackconcrete')
+      const end = x === a || x === b
+      if (!end && Math.abs(z) < 4) continue
+      const way = end && Math.abs(z) <= 1 && !(x === a && a < x0 - 30)
+      for (let y = 1; y <= 4; y++) if (!way) put(x, y, z, (y === 2 || y === 3) && !end && (x - a) % 3 ? 'graystainedglass' : id)
+    }
+    for (let x = a + 2; x < b; x += 4) for (const z of [-3, 3]) put(x, -1, z, 'blackwool')
+  }
+  // His seats, his desk, his clock.
+  for (let x = x0 - 16; x <= x0 - 5; x += 3) for (const z of [-3, 3]) put(x, 1, z, 'redwool')
+  for (let z = -1; z <= 1; z++) put(x0 - 33, 1, z, 'darkoakplanks')
+  for (const z of [-3, 3]) for (let y = 1; y <= 3; y++) for (const x of [x0 - 29, x0 - 28]) put(x, y, z, 'bookshelf')
 }

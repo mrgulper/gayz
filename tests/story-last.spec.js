@@ -216,7 +216,7 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     let hurt = 0
     s._hurtPlayer = (n) => { hurt += n }
     const Z = 600.5
-    out.board = F.zone === 'chase' && !L.trap && !F.keeper && Math.abs(s.bodyPos().x + 43.5) < 0.1 && !!bm.getBlockAt(-40, 240, 600) && !!bm.getBlockAt(5, 241, 600)
+    out.board = F.zone === 'chase' && !L.trap && !F.keeper && Math.abs(s.bodyPos().x + 67.5) < 0.1 && !!bm.getBlockAt(-60, 240, 600) && !!bm.getBlockAt(5, 241, 600)
     await until(scene)
     out.scene = /Tickets, please/.test(scene().textContent)
     await talk()
@@ -238,19 +238,19 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     hurt = 0
     K.hook.left = 0.05
     await until(() => !K.hook)
-    out.slow = hurt === 20 && L.stage === 1 && s.bodyPos().x > -29 && !s.dead
-    out.gone = !bm.getBlockAt(-40, 240, 600) && !!bm.getBlockAt(-20, 240, 600) && L._drifting.length === 1
+    out.slow = hurt === 20 && L.stage === 1 && s.bodyPos().x > -45 && !s.dead
+    out.gone = !bm.getBlockAt(-60, 240, 600) && !!bm.getBlockAt(-40, 240, 600) && L._drifting.length === 1
     // Fell off: back on the wagon you're on now.
     F.placePlayer()
-    out.back = Math.abs(s.bodyPos().x + 26.5) < 0.1
-    await until(() => Math.abs(zb.x + 17) < 0.6)
+    out.back = Math.abs(s.bodyPos().x + 42.5) < 0.1
+    await until(() => Math.abs(zb.x + 25) < 0.6)
     s.damageZombie(zb, 1e6)
     await until(() => K.hook)
     // In time: no harm, and it goes as soon as he's across too.
     hurt = 0
     K._flying.forEach((f) => { f.to.x = -100 })
     go(-9, Z)
-    out.inTime = await until(() => !K.hook) && hurt === 0 && L.stage === 2 && s.bodyPos().x > -12
+    out.inTime = await until(() => !K.hook) && hurt === 0 && L.stage === 2 && s.bodyPos().x > -20
     s.damageZombie(zb, 1e6)
     await until(() => K.part === 3)
     out.fast = L.speed > 3 && Math.abs(K.hp - 1 / 3) < 0.01
@@ -315,14 +315,14 @@ test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
     const { c, put2, to } = await joined(S2)
     to((q) => q.do === 'boss')
     const K2 = S2.F._fight
-    put2(-40, Z)
+    put2(-60, Z)
     K2.zb.health = K2.zb.gfFloor
     // (The talking was skipped: the fight's stepped by hand.)
     K2.update(0.05)
     c.p2.health = 100
     K2.hook.left = 0.01
     K2.update(0.05)
-    out.p2Slow = c.p2.x > -29 && c.p2.health < 100 && !c.p2.isDown
+    out.p2Slow = c.p2.x > -45 && c.p2.health < 100 && !c.p2.isDown
     to((q) => q.do === 'team')
     go(-3, Z - 2.2)
     put2(-9, Z)

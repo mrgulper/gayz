@@ -156,6 +156,9 @@ const TOUGH = {
   13: { hp: 1.3, bite: 2, pace: 1.3 },
   14: { hp: 1.4, bite: 2.5, pace: 1.42, more: 3 },
   15: { hp: 1.15, bite: 1.5, pace: 1.12 },
+  16: { hp: 1.4, bite: 2.4, pace: 1.4, more: 2 },
+  17: { hp: 1.15, bite: 1.6, pace: 1.15 },
+  18: { hp: 1, bite: 1.1, pace: 1.05 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.

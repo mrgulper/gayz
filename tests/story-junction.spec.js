@@ -102,7 +102,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
     go(-32.5, 414)
     const w = L.walkers.map((zb) => [zb.x, zb.z])
     await wait(1500)
-    out.wander = L.walkers.length === 8 && L.walkers.filter((zb, i) => Math.hypot(zb.x - w[i][0], zb.z - w[i][1]) > 0.3).length >= 6
+    out.wander = L.walkers.length === 12 && L.walkers.filter((zb, i) => Math.hypot(zb.x - w[i][0], zb.z - w[i][1]) > 0.3).length >= 9
     // Crouched, you can get closer; standing up, it notices.
     const one = L.walkers[0]
     bm.tryMode._crouch = true
@@ -112,7 +112,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
     out.sneak = !!one.gfWander
     bm.tryMode._crouch = false
     L.wanderStep(one, 0.01)
-    out.notices = !one.gfWander && F._list.includes(one) && L.walkers.length === 7
+    out.notices = !one.gfWander && F._list.includes(one) && L.walkers.length === 11
     // A shot close by wakes one; one far off doesn't care.
     const two = L.walkers[0]
     s.bodyPos = () => ({ x: two.x + 20, y: 241, z: two.z })
@@ -169,7 +169,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
     out.rain = spilled.length === 16 && s._coinsEarned > coins + 40
     out.reach = F.magnetR === 14
     await until(scene)
-    out.humming = /belt buckle/.test(scene().textContent)
+    out.humming = /stays on for good/.test(scene().textContent)
     await talk()
     // Loot from 10 blocks off comes to you.
     go(-20, 430.5)

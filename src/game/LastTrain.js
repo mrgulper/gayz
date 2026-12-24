@@ -29,6 +29,8 @@ import { cannonMesh, cannonBlast } from './DryCreek.js'
 import { magnetMesh, MAGNET_R } from './GrandJunction.js'
 import { STORY_Y, RZ, buildRideScenery } from './GoldFogPlaces.js'
 import { ConductorFight, WAGONS, HALF, LAST_Z } from './ConductorFight.js'
+import { growTrain } from './FarPlaces.js'
+import { growLast } from './FarLine.js'
 
 const Y = STORY_Y
 export const LINE_TRAP = 18
@@ -95,7 +97,7 @@ const ROOF_SLOTS = [-25, -22, -19, -14, -11, -8, -3, 0, 3]
 // ---- The ghost train you fight on (Mission 10) ----
 // (Its three wagons: ConductorFight.js.) In front of them, his treasure.
 const BOX = { x0: 5, x1: 15 }
-const LAND_X = [-32, -18, -3]
+const LAND_X = [-59, -34, -9]
 const GEM_AT = [[9, -1.5], [11, 1.5], [13, -0.5]]
 const GEM_COLORS = [0xffa52a, 0x5ee8ff, 0xff3a6a]
 
@@ -104,13 +106,13 @@ const at = (cz, [x, dz, dy]) => [x, cz + 0.5 + dz, dy]
 export const LAST_MISSIONS = [
   // 9. The Trap
   [
-    { do: 'scene', lines: [['tess', 'gfL9a0'], ['victor', 'gfL9a1'], ['gaymi', 'gfL9a2'], ['victor', 'gfL9a3'], ['you', 'gfL9a4']] },
+    { do: 'scene', lines: [['tess', 'gfL9a0'], ['victor', 'gfL9a1']] },
     { do: 'sing' },
     { do: 'chaselamp', goal: 'gfGoalChaseLamp', radio: 'gfRL9Fog', need: FLASHES, coins: 6 },
     { do: 'chasecannon', goal: 'gfGoalChaseCannon', radio: 'gfRL9Roof', need: ROOF_NEED, coins: 6 },
     { do: 'chaseplow', goal: 'gfGoalChasePlow', radio: 'gfRL9Plow', need: SMASHES, coins: 6 },
     { do: 'chasemagnet', goal: 'gfGoalChaseMagnet', radio: 'gfRL9Magnet' },
-    { do: 'scene', lines: [['tess', 'gfL9b0'], ['gaymi', 'gfL9b1'], ['victor', 'gfL9b2'], ['you', 'gfL9b3']] },
+    { do: 'scene', lines: [['tess', 'gfL9b0'], ['you', 'gfL9b3']] },
     // Team job: one drives, one jumps... then both.
     { do: 'team', job: 'drive', spots: [at(TRAP_Z, [5.5, -0.2, 3]), at(TRAP_Z, SPOT.jump)], r: 1.7, secs: 5, goal: 'gfGoalTeam_drive', radio: 'gfRTeam_drive' },
     { do: 'jump', goal: 'gfGoalJump' },
@@ -118,15 +120,15 @@ export const LAST_MISSIONS = [
   ],
   // 10. Last Stop
   [
-    { do: 'scene', lines: [['conductor', 'gfL10a0'], ['you', 'gfL10a1'], ['conductor', 'gfL10a2'], ['tess', 'gfL10a3']] },
+    { do: 'scene', lines: [['conductor', 'gfL10a0'], ['you', 'gfL10a1'], ['conductor', 'gfL10a2']] },
     { do: 'boss', goal: 'gfGoalConductor', radio: 'gfRL10Start', tip: 'conductor', coins: 5 },
     // Team job: the runaway train's two brakes.
     { do: 'team', job: 'brakes', spots: [at(LAST_Z, [-3, -2.2, 1]), at(LAST_Z, [-3, 2.2, 1])], r: 1.4, secs: 5, goal: 'gfGoalTeam_brakes', radio: 'gfRTeam_brakes' },
     { do: 'treasure' },
     { do: 'gems', goal: 'gfGoalGems', need: GEMS },
-    { do: 'scene', lines: [['conductor', 'gfL10b0'], ['you', 'gfL10b1'], ['conductor', 'gfL10b2'], ['victor', 'gfL10b3'], ['tess', 'gfL10b4']] },
+    { do: 'scene', lines: [['conductor', 'gfL10b0'], ['you', 'gfL10b1'], ['conductor', 'gfL10b2'], ['tess', 'gfL10b4']] },
     { do: 'sunlight' },
-    { do: 'scene', lines: [['conductor', 'gfL10c0'], ['gaymi', 'gfL10c1'], ['conductor', 'gfL10c2'], ['you', 'gfL10c3'], ['nana', 'gfL10c4'], ['you', 'gfL10c5']] },
+    { do: 'scene', lines: [['gaymi', 'gfL10c1'], ['conductor', 'gfL10c2'], ['you', 'gfL10c3'], ['nana', 'gfL10c4']] },
     { do: 'done' },
   ],
 ]
@@ -144,7 +146,8 @@ function buildTrap(fog) {
   for (let x = -10; x <= 13; x++) for (let dz = -2; dz <= 2; dz++) put(x, 0, dz, x >= 8 ? 'iron' : 'spruceplanks')
   for (let x = -11; x <= 7; x++) for (const dz of [-3, 3]) for (let y = 1; y <= (x >= 3 ? 3 : 1); y++) put(x, y, dz, y === 3 ? 'glass' : y === 2 ? 'gold' : 'redconcrete') // (glass: see his roofs from the cannon)
   for (let dz = -2; dz <= 2; dz++) {
-    put(-11, 1, dz, 'redconcrete')
+    put(-11, 0, dz, 'spruceplanks')
+    if (Math.abs(dz) > 1) put(-11, 1, dz, 'redconcrete')
     put(2, 1, dz, 'darkoakplanks')
     for (let x = 3; x <= 7; x++) for (let y = 1; y <= 2; y++) put(x, y, dz, y === 2 ? 'spruceplanks' : 'redconcrete')
     put(8, 3, dz, 'glass')
@@ -153,6 +156,8 @@ function buildTrap(fog) {
   put(11, 3, 0, 'blackconcrete')
   put(13, 1, 0, 'glowstone')
   for (let x = -9; x <= 12; x += 3) for (const dz of [-2, 2]) put(x, -1, dz, 'blackwool')
+  // Three more wagons behind (2026-12-24), like on the first night ride.
+  growTrain(fog, TRAP_Z)
 }
 
 // The ghost train's wagon i: its floor, low gold sides, the bridge to the
@@ -171,12 +176,14 @@ function buildWagon(fog, i) {
     // Pale lamps at the corners.
     if (side && (x === x0 || x === x1)) put(x, 2, dz, 'glowstone')
   }
-  if (!i) for (let dz = -HALF; dz <= HALF; dz++) put(x0, 1, dz, 'gold')
+  if (!i) for (let dz = -HALF; dz <= HALF; dz++) if (Math.abs(dz) > 1) put(x0, 1, dz, 'gold')
   // A few crates to hide behind (none on the last: you need the room).
-  if (i === 0) for (const [x, dz] of [[-42, 2], [-38, -2]]) put(x, 1, dz, 'crate')
-  if (i === 1) for (const [x, dz] of [[-25, -2], [-21, 2]]) put(x, 1, dz, 'barrel')
+  if (i === 0) for (const [x, dz] of [[4, 3], [8, -3], [12, 1], [13, 1], [17, -4]]) put(x0 + x, 1, dz, 'crate')
+  if (i === 1) for (const [x, dz] of [[4, -3], [8, 3], [9, 3], [13, -1], [17, 4]]) put(x0 + x, 1, dz, 'barrel')
   for (let x = x1 + 1; x <= x1 + 2; x++) for (let dz = -1; dz <= 1; dz++) put(x, 0, dz, 'iron')
   for (let x = x0 + 2; x <= x1; x += 4) for (const dz of [-3, 3]) put(x, -1, dz, 'blackwool')
+  // His own carriages, behind the first (they go with it).
+  if (!i) growLast(put, x0)
   return cells
 }
 
@@ -718,8 +725,8 @@ export class LastTrain {
     const gold = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x4a3405 })
     const wood = new THREE.MeshLambertMaterial({ color: 0x4a3018 })
     const dark = new THREE.MeshLambertMaterial({ color: 0x1b1b20 })
-    this._box(g, len, 1, 7, wood, 0, 0.5, 0)
-    for (const z of [-4, 4]) this._box(g, len, 2, 1, gold, 0, 1, z)
+    this._box(g, len, 1, HALF * 2 + 1, wood, 0, 0.5, 0)
+    for (const z of [-HALF - 1, HALF + 1]) this._box(g, len, 2, 1, gold, 0, 1, z)
     for (const x of [-5, -1, 3]) for (const z of [-3, 3]) this._box(g, 1, 1, 1, dark, x, -0.5, z)
     g.name = 'gf-loose-wagon'
     this._place(g, [x0 + len / 2, LAST_Z + 0.5, 0])

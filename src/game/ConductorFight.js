@@ -25,13 +25,13 @@ const Y = STORY_Y
 // The train he fights on: its middle (z), each wagon's floor back to front
 // (LastTrain.js builds them), the floor's half width.
 export const LAST_Z = 600
-export const WAGONS = [{ x0: -46, x1: -32 }, { x0: -29, x1: -15 }, { x0: -12, x1: 2 }]
-export const HALF = 3
+export const WAGONS = [{ x0: -70, x1: -48 }, { x0: -45, x1: -23 }, { x0: -20, x1: 2 }]
+export const HALF = 5
 const MID = LAST_Z + 0.5
 const SIZE = 1.7
 export const BOSS_HP = 50 // times a plain zombie's health
 // Where he stands on each wagon, and how low his health goes there.
-const STAND = [-34, -17, 0]
+const STAND = [-50, -25, 0]
 const FLOORS = [2 / 3, 1 / 2, 1 / 3]
 const WALK = 6
 const THROW_EVERY = [2.6, 2.4, 4]
@@ -44,7 +44,7 @@ const SWING_R = 3.8
 const SWING_WARN = 0.8
 const SWING_EVERY = 4
 const SWING_DMG = 16
-export const HOOK_S = 9
+export const HOOK_S = 11
 const HOOK_DMG = 20
 const CALL_N = 3
 const HAZ_FIRST = 2.5
@@ -193,9 +193,9 @@ export class ConductorFight {
     if (zb !== this.zb || this.fog.over) return false
     const s = this.s
     const tx = STAND[this.hook ? this.stage + 1 : this.stage]
-    let tz = MID + Math.sin(this._t * 0.8) * 2
+    let tz = MID + Math.sin(this._t * 0.8) * 3.5
     // Out of the way of a sign himself.
-    if (this._haz && this._haz.kind !== 'duck') tz = MID + (this._haz.kind === 'left' ? 2 : -2)
+    if (this._haz && this._haz.kind !== 'duck') tz = MID + (this._haz.kind === 'left' ? 3 : -3)
     if (Math.abs(tx - zb.x) > 1) tz = MID // over the little bridge
     const dx = tx - zb.x
     const dz = tz - zb.z
@@ -469,14 +469,14 @@ export class ConductorFight {
       o.position.set(x * B, y * B, z * B)
       parent.add(o)
     }
-    for (const z of [-6, 6]) box(g, 0.8, 12, 0.8, dark, 0, 3, z)
-    box(g, 1, 1, 13, dark, 0, 9, 0)
+    for (const z of [-HALF - 3, HALF + 3]) box(g, 0.8, 12, 0.8, dark, 0, 3, z)
+    box(g, 1, 1, HALF * 2 + 7, dark, 0, 9, 0)
     const hang = new THREE.Group()
     if (kind === 'duck') {
-      for (let i = 0; i < 8; i++) box(hang, 0.7, 0.8, 1.2, i % 2 ? white : red, 0, 0.4, -4.2 + i * 1.2)
+      for (let i = 0; i < 12; i++) box(hang, 0.7, 0.8, 1.2, i % 2 ? white : red, 0, 0.4, -6.6 + i * 1.2)
       for (const z of [-3.5, 3.5]) box(hang, 0.2, 7, 0.2, dark, 0, 4, z)
     } else {
-      for (let i = 0; i < 4; i++) box(hang, 0.3, 0.7, 3.4, i % 2 ? white : red, 0, -1.2 + i * 0.7, off)
+      for (let i = 0; i < 4; i++) box(hang, 0.3, 0.7, HALF + 0.4, i % 2 ? white : red, 0, -1.2 + i * 0.7, off)
       box(hang, 0.2, 7, 0.2, dark, 0, 4.5, off)
     }
     g.add(hang)
