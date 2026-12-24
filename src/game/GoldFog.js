@@ -2240,7 +2240,10 @@ export class GoldFog {
     this._fight = null
     this._renderBar()
     if (won) {
-      this._fightWon(won)
+      if (this.line) {
+        this.line.beaten?.()
+        this._next()
+      } else this._fightWon(won)
       return
     }
     if (st.do === 'escort') this._buildKeeper(KEEPER_VAULT)

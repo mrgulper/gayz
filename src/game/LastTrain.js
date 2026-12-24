@@ -394,7 +394,7 @@ export class LastTrain {
       else this.flash()
     } else if (tool === 'cannon') {
       if (this._load < 1) play('warn')
-      else this.fire(this._yaw(p))
+      else this.fire(p.pid ? p.useYaw : this._yaw(p), p.pid || null)
     } else if (tool === 'plow') this.dropPlow()
     else if (tool === 'magnet') this._startPull()
     else this._startJump()
@@ -403,12 +403,13 @@ export class LastTrain {
 
   _yaw(p) {
     const s = this.F.s
-    return s.couch?.p2 && p === s.couch.p2 ? s.couch.p2.yaw : s.bm._yaw
+    return s.couch?.p2 && p === s.couch.p2 ? s.couch.p2.yaw : p.pid ? p.yaw || 0 : s.bm._yaw
   }
 
   // One more done of what this step counts.
   _count() {
     const F = this.F
+    if (F.online?.mirror) return false
     F._got++
     F._goal()
     if (F._got < F.cur.need) return false
@@ -419,19 +420,21 @@ export class LastTrain {
 
   // ---- 1. The Big Lamp: burn the fog away ----
 
-  flash() {
+  // (got: how many there were before this one.)
+  flash(got = this.F._got) {
     const F = this.F
     const s = F.s
+    F.online?.event('flash', got)
     this._charge = 0
     this._glow = GLOW_S
-    for (const zb of s.zombies) {
+    for (const zb of F.online?.mirror ? [] : s.zombies) {
       if (zb.health > 0 && Math.hypot(zb.x - SPOT.lamp[0], zb.z - TRAP_Z) < FLASH_R) zb.frozen = Math.max(zb.frozen || 0, STUN_S)
     }
     s._shake?.(4)
     play('zap')
     play('chime')
-    if (F._got === 0) F._radio(t('gfRL9Flash'))
-    this.want = GX.lamp[F._got + 1]
+    if (got === 0) F._radio(t('gfRL9Flash'))
+    this.want = GX.lamp[Math.min(got + 1, FLASHES)]
     this._count()
   }
 
@@ -461,12 +464,13 @@ export class LastTrain {
 
   // ---- 2. The Coin Cannon: his roofs ----
 
-  fire(yaw) {
+  fire(yaw, by = null) {
+    this.F.online?.event('fire', yaw)
     this._load = 0
     this._kick = 1
     this.cannon.turn.rotation.y = yaw
     // (A big blast can finish the step: onKill counts them.)
-    return cannonBlast(this.F, at(TRAP_Z, SPOT.cannon), yaw)
+    return cannonBlast(this.F, at(TRAP_Z, SPOT.cannon), yaw, by)
   }
 
   _addRider() {
@@ -535,11 +539,12 @@ export class LastTrain {
 
   dropPlow() {
     if (this._plow > -PLOW_UP_S) return
+    this.F.online?.event('plow')
     this._plow = PLOW_DOWN_S
     play('clank')
   }
 
-  _throwBlock() {
+  _throwBlock(x = BLOCK_FROM) {
     const g = new THREE.Group()
     const gold = new THREE.MeshLambertMaterial({ color: 0xd9a92e, emissive: 0x4a3405 })
     const red = new THREE.MeshBasicMaterial({ color: 0xd03a2a })
@@ -549,17 +554,17 @@ export class LastTrain {
     for (let i = 0; i < 5; i++) this._box(g, 0.15, 1, 1, i % 2 ? white : red, -0.75, 4.2, -2 + i)
     for (const z of [-1.6, 1.6]) this._box(g, 0.15, 1.4, 0.15, red, -0.6, 3.6, z)
     g.name = 'gf-barrier'
-    this._place(g, [BLOCK_FROM, TRAP_Z + 0.5, -0.6])
-    this._block = { g, x: BLOCK_FROM }
+    this._place(g, [x, TRAP_Z + 0.5, -0.6])
+    this._block = { g, x }
     play('warn')
     this._board(1)
   }
 
   _plowStep(dt) {
     const F = this.F
-    const s = F.s
     const B = F.B
     if (!this._block) {
+      if (F.online?.mirror) return // (follow)
       this._gap -= dt
       if (this._gap <= 0) this._throwBlock()
       return
@@ -567,10 +572,17 @@ export class LastTrain {
     const b = this._block
     b.x -= BLOCK_SPEED * dt
     b.g.position.x = b.x * B
-    if (b.x > PLOW_X + 1) return
-    // It's here: smashed, or a bump.
-    const down = this._plow > 0
-    F._dropMesh(b.g)
+    if (b.x > PLOW_X + 1 || F.online?.mirror) return
+    this._blockHits(this._plow > 0)
+  }
+
+  // It's here: smashed, or a bump.
+  _blockHits(down, got = this.F._got) {
+    const F = this.F
+    const s = F.s
+    const B = F.B
+    F.online?.event(down ? 'smash' : 'bump', got)
+    if (this._block) F._dropMesh(this._block.g)
     this._block = null
     this._gap = BLOCK_GAP_S
     for (let i = 0; i < 26; i++) {
@@ -582,20 +594,21 @@ export class LastTrain {
       s._shake?.(12)
       play('thud')
       F._radio(t('gfRL9Bump'))
-      for (const o of this.players()) o.hurt(BUMP)
+      for (const o of this.mine()) o.hurt(BUMP)
       return
     }
     s._shake?.(7)
     play('chime')
-    s.zloot?.spawn({ kind: 'coins', n: SMASH_COINS }, 6.5, Y + 5, TRAP_Z + 0.5)
-    if (F._got === 0) F._radio(t('gfRL9Smash'))
-    this.want = GX.plow[F._got + 1]
+    F.loot.spawn({ kind: 'coins', n: SMASH_COINS }, 6.5, Y + 5, TRAP_Z + 0.5)
+    if (got === 0) F._radio(t('gfRL9Smash'))
+    this.want = GX.plow[Math.min(got + 1, SMASHES)]
     this._count()
   }
 
   // ---- 4. The Loot Magnet: the two trains together ----
 
   _startPull() {
+    this.F.online?.event('pull')
     this.pull = { t: 0, n: 0 }
     this.want = GX.end
     hidePill('gfgoal')
@@ -615,7 +628,7 @@ export class LastTrain {
     // Treasure from both trains.
     while (P.n < PULL_PILES && P.t > 0.4 + P.n * 0.2) {
       const mine = P.n % 3 === 2
-      F.s.zloot?.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 7 }, mine ? -9 + (P.n % 9) : this.gx - 14 + ((P.n * 5) % 24), Y + (mine ? 2 : 4), mine ? TRAP_Z - 1 : this.ghostZ - 2)
+      F.loot.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 7 }, mine ? -9 + (P.n % 9) : this.gx - 14 + ((P.n * 5) % 24), Y + (mine ? 2 : 4), mine ? TRAP_Z - 1 : this.ghostZ - 2)
       P.n++
     }
     if (P.t < PULL_S) return
@@ -628,8 +641,10 @@ export class LastTrain {
 
   // ---- 5. Jump! ----
 
+  // (Online: all of you, when one does.)
   _startJump() {
     const s = this.F.s
+    this.F.online?.event('jump')
     const p = s.bodyPos()
     this._air = { t: 0, from: [p.x, p.y - Y, p.z] }
     s.bm._yaw = Math.PI
@@ -643,11 +658,12 @@ export class LastTrain {
     const F = this.F
     const A = this._air
     A.t = Math.min(1, A.t + dt / JUMP_S)
-    const to = [GX.end, ROOF_Y, this.ghostZ]
+    const n = F.online ? F.online.place : 0
+    const to = [GX.end - (n % 4) * 1.1, ROOF_Y, this.ghostZ + (n > 3 ? 0.8 : 0)]
     const y = A.from[1] + (to[1] - A.from[1]) * A.t + Math.sin(A.t * Math.PI) * 1.8
     const spot = [A.from[0] + (to[0] - A.from[0]) * A.t, A.from[2] + (to[2] - A.from[2]) * A.t, y]
     movePlayer(F, F.s.bodyPos(), spot)
-    if (coop.two(F)) movePlayer(F, F.s.couch.p2, [spot[0] - 1.2, spot[1], y])
+    if (!F.online && coop.two(F)) movePlayer(F, F.s.couch.p2, [spot[0] - 1.2, spot[1], y])
     if (A.t < 1 || this._landed) return
     this._landed = true
     F.s._shake?.(6)
@@ -660,15 +676,36 @@ export class LastTrain {
 
   // The players who are up, how to hurt each, and are they ducking?
   players() {
+    return this._who(coop.standing(this.F))
+  }
+
+  // Online each game hurts only its own.
+  mine() {
+    return this.F.online ? this._who(this.F.online.mine()) : this.players()
+  }
+
+  _who(list) {
     const s = this.F.s
     const c = s.couch
-    return coop.standing(this.F).map((p) => (c?.p2 && p === c.p2
+    return list.map((p) => (c?.p2 && p === c.p2
       ? { p, hurt: (n) => c.hurtP2(n), health: c.p2.health, low: !!c.hands?.sneaking() }
       : { p, hurt: (n) => s._hurtPlayer(n, null, 'boss'), health: s.health, low: !!s.bm.tryMode._crouch }))
   }
 
   makeFight() {
     return new ConductorFight(this.F, this)
+  }
+
+  // On to the next wagon: the one behind goes, with anyone of mine still
+  // on it pulled forward.
+  nextWagon() {
+    this.dropWagon(this.stage)
+    this.stage++
+    const x0 = WAGONS[this.stage].x0
+    const F = this.F
+    if (!F.online || F.s.dead || F.s.bodyPos().x >= x0) return false
+    movePlayer(F, null, [x0 + 2.5, LAST_Z + 0.5 + (F.online.place % 4) - 1.5, 1])
+    return true
   }
 
   // Wagon i's unhooked: its blocks go, and one like it drifts away behind.
@@ -704,6 +741,7 @@ export class LastTrain {
 
   // The Conductor beaten (ConductorFight): he sits down where he was.
   beaten() {
+    if (this.man) return
     const { c, arm } = buildConductor(this.F.B)
     c.name = 'gf-conductor'
     c.rotation.y = Math.PI / 2
@@ -721,16 +759,14 @@ export class LastTrain {
     const was = P.t
     P.t += dt
     if (was < 0.9 && P.t >= 0.9) {
-      const door = []
-      for (let dz = -1; dz <= 1; dz++) for (let y = 1; y <= 3; y++) door.push([BOX.x0, Y + y, LAST_Z + dz])
-      take(F, door)
+      this._openBox()
       F.s._shake?.(12)
       play('crumble')
       play('firework')
       F._radio(t('gfRL10Treasure'))
     }
     while (P.n < TREASURE_PILES && P.t > 1 + P.n * 0.13) {
-      F.s.zloot?.spawn(P.n % 4 === 3 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 10 }, BOX.x0 + 1.5 + (P.n % 8), Y + 2, LAST_Z + 0.5 + ((P.n * 3) % 5) - 2)
+      F.loot.spawn(P.n % 4 === 3 ? { kind: 'gem', n: 2 } : { kind: 'coins', n: 10 }, BOX.x0 + 1.5 + (P.n % 8), Y + 2, LAST_Z + 0.5 + ((P.n * 3) % 5) - 2)
       P.n++
     }
     if (P.t < TREASURE_S) return
@@ -738,16 +774,26 @@ export class LastTrain {
     F._next()
   }
 
+  _openBox() {
+    const door = []
+    for (let dz = -1; dz <= 1; dz++) for (let y = 1; y <= 3; y++) door.push([BOX.x0, Y + y, LAST_Z + dz])
+    take(this.F, door)
+  }
+
   _dropGems() {
+    if (this.F.online?.mirror) return
+    GEM_AT.forEach(([x, dz], i) => this.item(i, [x + 0.5, Y + 1.8, LAST_Z + 0.5 + dz]))
+  }
+
+  // One of the Island's gems (also the host's, on a friend's screen).
+  item(i, [x, y, z]) {
     const F = this.F
     const B = F.B
-    GEM_AT.forEach(([x, dz], i) => {
-      const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * B), new THREE.MeshBasicMaterial({ color: GEM_COLORS[i], fog: false }))
-      m.scale.y = 1.3
-      m.name = 'gf-heart'
-      F._group.add(m)
-      F._battery.push({ m, x: x + 0.5, y: Y + 1.8, z: LAST_Z + 0.5 + dz, age: 0 })
-    })
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.45 * B), new THREE.MeshBasicMaterial({ color: GEM_COLORS[i] ?? GEM_COLORS[0], fog: false }))
+    m.scale.y = 1.3
+    m.name = 'gf-heart'
+    F._group.add(m)
+    F._battery.push({ m, x, y, z, age: 0, own: i })
   }
 
   // ---- Home: Brightwell in the sun, and he finally sits down ----
@@ -812,7 +858,7 @@ export class LastTrain {
       hidePill('gfchase')
       return
     }
-    const near = coop.standing(this.F).some((p) => this._near(p, tool))
+    const near = (this.F.online ? this.F.online.mine() : coop.standing(this.F)).some((p) => this._near(p, tool))
     const key = this._key()
     let say = near ? t(`gfUse_${tool}`, { key }) : t(`gfGo_${tool}`)
     let ready = true
@@ -898,6 +944,7 @@ export class LastTrain {
   }
 
   onKill(z) {
+    if (this.F.online?.mirror) return
     // Off his roof, or off yours: they all count.
     if (this.F.cur?.do === 'chasecannon' && z.gfStory && !z.gfCounted) {
       z.gfCounted = true
@@ -945,11 +992,12 @@ export class LastTrain {
     if (st.do === 'sing') this._singStep(dt)
     else if (st.do === 'chaselamp') {
       this._boardT -= dt
-      if (this._boardT <= 0) {
+      if (this._boardT <= 0 && !F.online?.mirror) {
         this._boardT = WAVE_S
         this._board(3)
       }
     } else if (st.do === 'chasecannon') {
+      if (F.online?.mirror) return
       while (this._due > 0) {
         this._due--
         if (this._count()) this._due = 0
@@ -959,6 +1007,89 @@ export class LastTrain {
     else if (st.do === 'chasemagnet' && this.pull) this._pullStep(dt)
     else if (st.do === 'treasure') this._treasureStep(dt)
     else if (st.do === 'gems' && F._got >= st.need) F._next()
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  net() {
+    return [this.gx, this.want, this._charge, this._load, this._plow, this._block ? this._block.x : -1, this.stage, this.speed]
+  }
+
+  follow([gx, want, charge, load, plow, block, stage, speed]) {
+    const F = this.F
+    if (!this.trap) {
+      this.speed = this.home ? 0 : speed
+      while (this.stage < stage) if (this.nextWagon()) F._fight?._tooSlow?.()
+      return
+    }
+    if (!this.pull && F.cur?.do !== 'jump') {
+      this.want = want
+      if (Math.abs(this.gx - gx) > 4) this.gx = gx
+    }
+    this._charge = charge
+    this._load = load
+    this._plow = plow
+    if (F.cur?.do !== 'chaseplow') return
+    if (block > 0 && !this._block) this._throwBlock(block)
+    else if (block > 0) this._block.x += (block - this._block.x) * 0.3
+    else if (this._block) {
+      F._dropMesh(this._block.g)
+      this._block = null
+    }
+  }
+
+  on(kind, [v]) {
+    const d = this.F.cur?.do
+    if (kind === 'flash') this.flash(v)
+    else if (kind === 'fire') this.fire(v)
+    else if (kind === 'plow') this.dropPlow()
+    else if (kind === 'smash' || kind === 'bump') this._blockHits(kind === 'smash', v)
+    else if (kind === 'pull' && d === 'chasemagnet' && !this.pull) this._startPull()
+    else if (kind === 'jump' && d === 'jump' && !this._air) this._startJump()
+  }
+
+  ask(p) {
+    const tool = this.tool
+    if (!tool || !this._near(p, tool)) return false
+    if ((tool === 'lamp' && this._charge < 1) || (tool === 'cannon' && this._load < 1)) {
+      play('warn')
+      return true
+    }
+    return this.F.online.askUse()
+  }
+
+  // The step's over (or it was, before I came).
+  leave(st) {
+    const F = this.F
+    if (st.do === 'sing') {
+      this.hush = false
+      this.want = GX.start
+    } else if (st.do === 'chaseplow') this._dropBlock()
+    else if (st.do === 'chasemagnet') {
+      this.pull = null
+      this.gx = this.want = GX.end
+      this.side = SIDE_CLOSE
+    } else if (st.do === 'boss') this.beaten()
+    else if (st.do === 'treasure') {
+      this.pull = null
+      if (F.s.bm.getBlockAt(BOX.x0, Y + 1, LAST_Z)) this._openBox()
+    }
+  }
+
+  _dropBlock() {
+    if (this._block) this.F._dropMesh(this._block.g)
+    this._block = null
+  }
+
+  // A new host: this part from its start.
+  again(st) {
+    this.pull = null
+    this._air = null
+    this._landed = false
+    this._due = 0
+    this._dropBlock()
+    const from = { chaselamp: GX.start, chaseplow: GX.plow[0], chasemagnet: GX.plow[SMASHES] }[st.do]
+    if (from) this.want = from
   }
 
   // How far you see, and how dark it is (GoldFog.update eases to these).

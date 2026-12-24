@@ -341,7 +341,7 @@ export class GrandJunction {
     }
     const tm = s.bm.tryMode
     if (tm.active && tm.pos) out(tm.pos, 0.3)
-    if (coop.two(this.F)) out(s.couch.p2, 0.3)
+    if (!this.F.online && coop.two(this.F)) out(s.couch.p2, 0.3)
     for (const zb of s.zombies) out(zb, 0.3)
   }
 
@@ -430,6 +430,7 @@ export class GrandJunction {
       ;[order[i], order[j]] = [order[j], order[i]]
     }
     const held = new Set(order.slice(0, SHAKY))
+    this.opened = 0
     const colors = [0x8a4b2a, 0x2f5fa8, 0xa8323a, 0x3a7a4a, 0x6a4a9a]
     this.cases = CASES.map(([x, dz], i) => {
       const g = new THREE.Group()
@@ -466,12 +467,25 @@ export class GrandJunction {
     return best
   }
 
-  openCase(o) {
-    const F = this.F
-    const s = F.s
+  _lidUp(o) {
+    const s = this.F.s
     o.open = true
     o.tag.visible = false
     play('creak', s._panTo?.(o.x, o.z) ?? 0)
+    if (!o.held) {
+      play('chime')
+      return
+    }
+    play('stinger')
+    s._shake?.(9)
+    if (this._bit) return
+    this._bit = true
+    this.F._radio(t('gfRL7Bite'))
+  }
+
+  openCase(o) {
+    const F = this.F
+    this._lidUp(o)
     if (o.held) {
       // Something was in there, on top of the good stuff.
       const zb = F._spawnOne({ p: [o.x - 0.5, o.z - 0.5], item: null, buddy: true })
@@ -483,16 +497,9 @@ export class GrandJunction {
         zb.gfPre = true
         F.breakout.rise(zb)
       }
-      play('stinger')
-      s._shake?.(9)
-      if (!this._bit) {
-        this._bit = true
-        F._radio(t('gfRL7Bite'))
-      }
       return
     }
     this.opened++
-    play('chime')
     if (F.cur?.do === 'luggage' && PIECE_AT.has(this.opened)) {
       F._dropBattery([o.x, Y + 2, o.z], 'part')
       if (!this._first) {
@@ -501,11 +508,10 @@ export class GrandJunction {
       }
       return
     }
-    s.zloot?.spawn(this.opened % 3 === 0 ? { kind: 'gem', n: CASE_GEMS } : { kind: 'coins', n: CASE_COINS }, o.x, Y + 2, o.z)
+    F.loot.spawn(this.opened % 3 === 0 ? { kind: 'gem', n: CASE_GEMS } : { kind: 'coins', n: CASE_COINS }, o.x, Y + 2, o.z)
   }
 
   _caseStep(dt, on) {
-    const F = this.F
     for (const o of this.cases) {
       o.t += dt
       if (o.open) {
@@ -519,7 +525,7 @@ export class GrandJunction {
       o.g.rotation.y = o.turn + (o.held && k < 0.8 ? Math.sin(k * 40) * 0.12 : 0)
       o.lid.rotation.x = o.held && k < 0.8 ? -Math.abs(Math.sin(k * 20)) * 0.2 : 0
     }
-    const near = on ? coop.standing(F).map((p) => this._caseBy(p)).find(Boolean) : null
+    const near = on ? this._ups().map((p) => this._caseBy(p)).find(Boolean) : null
     if (near) showPill('gfcase', t(near.held ? 'gfCaseShaky' : 'gfCasePress', { key: this._key() }))
     else hidePill('gfcase')
   }
@@ -548,8 +554,9 @@ export class GrandJunction {
     const W = zb.gfWander
     const s = F.s
     const low = s.bm.tryMode._crouch
-    const me = s.bodyPos()
-    const seen = coop.standing(F).some((p) => Math.hypot(p.x - zb.x, p.z - zb.z) < (low && p !== s.couch?.p2 ? NOTICE_LOW_R : NOTICE_R))
+    const me = (F.online && coop.nearest(F, zb.x, zb.z)?.p) || s.bodyPos()
+    const quiet = (p) => low && (F.online ? F.online.isMe(p) : p !== s.couch?.p2)
+    const seen = coop.standing(F).some((p) => Math.hypot(p.x - zb.x, p.z - zb.z) < (quiet(p) ? NOTICE_LOW_R : NOTICE_R))
     // (LoudGuns marks the ones that heard your shot.)
     const heard = zb.heard > 0 && Math.hypot(me.x - zb.x, me.z - zb.z) < HEAR_R
     if (seen || heard || zb.health < W.hp0) {
@@ -599,7 +606,7 @@ export class GrandJunction {
 
   // A zombie down (GoldFog.onKill).
   onKill(z, [x, y, zz]) {
-    if (z.gfGems) this.F.s.zloot?.spawn({ kind: 'gem', n: z.gfGems }, x, y, zz)
+    if (z.gfGems) this.F.loot.spawn({ kind: 'gem', n: z.gfGems }, x, y, zz)
   }
 
   // ---- The Conductor ----
@@ -677,6 +684,7 @@ export class GrandJunction {
   // ---- Switching the magnet on: all the loot in the station ----
 
   _startPull() {
+    this.F.online?.event('pull')
     this.magnetOn = true
     this.pull = { t: 0, n: 0 }
     this.ring.visible = false
@@ -696,7 +704,7 @@ export class GrandJunction {
     this.magnet.rotation.y += dt * 9
     while (P.n < PULL_PILES && P.t > P.n * 0.18) {
       const [x, dz] = CASES[(P.n * 5) % CASES.length]
-      F.s.zloot?.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, x + (P.n % 3) - 1, Y + 2, CZ + dz)
+      F.loot.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, x + (P.n % 3) - 1, Y + 2, CZ + dz)
       P.n++
     }
     if (P.t < PULL_S) return
@@ -766,11 +774,12 @@ export class GrandJunction {
   _broke() {
     const F = this.F
     this.tries++
+    F.online?.event('broke')
     F._clearLeft()
     this._dropMan()
     F.guide.fadeIn()
     F.guide.step()
-    movePlayer(F, F.s.bodyPos(), [18.5, CZ + 0.5, 1])
+    movePlayer(F, F.s.bodyPos(), [18.5, CZ + 0.5 + (F.online ? F.online.place - 1.5 : 0), 1])
     coop.bringP2(F)
     F.s._shake?.(12)
     this._startDoors(F.cur)
@@ -786,6 +795,7 @@ export class GrandJunction {
   // Is this player holding the Use key or button down?
   _holding(p) {
     const s = this.F.s
+    if (this.F.online) return this.F.online.holding(p)
     if (s.couch?.p2 && p === s.couch.p2) return !!s.couch.down?.has(3) // (Y)
     return s.bm._keys.has(getKeyFor('use')) || (s.bm.touch?._useId ?? null) !== null
   }
@@ -825,12 +835,13 @@ export class GrandJunction {
 
   _doorsStep(dt, st) {
     const F = this.F
-    this.left -= dt
+    const mirror = !!F.online?.mirror
+    this.left = Math.max(mirror ? 0.1 : -1, this.left - dt)
     const into = HOLD_S - this.left
     // The crowd comes up the platforms; two in three go for a door.
     while (st.waves[this._w] && into >= st.waves[this._w][0]) {
       const up = F._list.filter((zb) => !F._gone(zb)).length + F._spawnQ.length
-      const n = Math.min(st.waves[this._w][1], MAX_UP - up)
+      const n = mirror ? 0 : Math.min(F.online ? Math.round(st.waves[this._w][1] * (1 + 0.15 * (F.online.count - 1))) : st.waves[this._w][1], MAX_UP - up)
       for (let i = 0; i < n; i++) {
         const k = this._n++
         const lane = [-9, 9, 0][k % 3]
@@ -843,6 +854,7 @@ export class GrandJunction {
     const song = SONGS[this._song]
     if (song && into >= song[0]) {
       this._song++
+      if (into > song[0] + 4) return // (joined later)
       F._radio(t(song[1]))
       play(song[2])
       if (this._song === 2) this._showMan(at(4.5, 0.5), 7)
@@ -852,7 +864,7 @@ export class GrandJunction {
     for (const p of coop.standing(F)) {
       const d = this._doorBy(p)
       if (!d) continue
-      by ||= d
+      if (!F.online || F.online.isMe(p)) by ||= d
       if (!this._holding(p) || d.hp >= DOOR_HP) continue
       this._mend(d, MEND * dt)
       if ((d.spark -= dt) <= 0) {
@@ -868,7 +880,7 @@ export class GrandJunction {
       F._goal()
     }
     this._doorBar()
-    if (this.left > 0) return
+    if (this.left > 0 || mirror) return
     F._clearLeft()
     this._endDoors()
     play('bell')
@@ -901,7 +913,7 @@ export class GrandJunction {
     P.t += dt
     while (P.n < RUSH_PILES && P.t > P.n * 0.16) {
       const d = DOORS[P.n % 2]
-      F.s.zloot?.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, WALL_X + 2 + (P.n % 4), Y + 2, CZ + d + 0.5)
+      F.loot.spawn(P.n % 5 === 4 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 8 }, WALL_X + 2 + (P.n % 4), Y + 2, CZ + d + 0.5)
       P.n++
     }
     if (P.t < RUSH_S) return
@@ -910,6 +922,85 @@ export class GrandJunction {
   }
 
   // ---- Its steps ----
+
+  // Whose words these are: online just mine.
+  _ups() {
+    return this.F.online ? this.F.online.mine() : coop.standing(this.F)
+  }
+
+  // ---- Online (GoldFogNet.js) ----
+
+  // The suitcases (as bits: shaking ones, open ones), the doors.
+  net() {
+    const bits = (test) => this.cases.reduce((n, o, i) => n + (test(o) ? 2 ** i : 0), 0)
+    return [bits((o) => o.held), bits((o) => o.open), this.left, ...(this.doors ? this.doors.map((d) => d.hp) : [])]
+  }
+
+  follow([held, open, left, ...hp]) {
+    this.cases.forEach((o, i) => {
+      const h = !!(held & (2 ** i))
+      if (h !== o.held) {
+        o.held = h
+        o.tag.material.color.set(h ? 0xff7a3a : 0xffd84a)
+      }
+      const up = !!(open & (2 ** i))
+      if (up && !o.open) this._lidUp(o)
+      else if (!up && o.open) this._shutCase(o)
+    })
+    if (!this.doors) return
+    this.left = left
+    this.doors.forEach((d, i) => {
+      if (hp[i] < d.hp - 1) play('thud', this.F.s._panTo?.(WALL_X, d.z) ?? 0)
+      d.hp = hp[i] ?? d.hp
+    })
+  }
+
+  _shutCase(o) {
+    o.open = false
+    o.lift = 0
+    o.tag.visible = true
+  }
+
+  on(kind) {
+    if (kind === 'pull' && this.F.cur?.do === 'magnet' && !this.pull) this._startPull()
+    else if (kind === 'broke' && this.F.cur?.do === 'doors') this._broke()
+  }
+
+  ask(p) {
+    const st = this.F.cur
+    if (!st) return false
+    if (st.do === 'magnet' && !this.pull && Math.hypot(p.x - SWITCH[0], p.z - SWITCH[1]) < 2.4) return this.F.online.askUse()
+    if (this._doorBy(p)) return this.F.online.askUse()
+    return st.do !== 'speaker' && this._caseBy(p) ? this.F.online.askUse() : false
+  }
+
+  // The step's over (or it was, before I came).
+  leave(st) {
+    if (st.do === 'speaker') {
+      this.black = 0
+      this.hush = false
+      this._dropMan()
+      this._writeBoard(true)
+    } else if (st.do === 'magnet') {
+      this.magnetOn = true
+      this.pull = null
+      this.ring.visible = false
+      hidePill('gfmagnet')
+    } else if (st.do === 'doors') {
+      if (this.doors) play('bell')
+      this._endDoors()
+    } else if (st.do === 'rush') this.pull = null
+  }
+
+  // A new host: every zombie went, the wandering ones too.
+  again(st) {
+    this.pull = null
+    this.walkers = []
+    this._walking = this.F.step > 1
+    if (st.do !== 'luggage') return
+    for (const o of this.cases) this._shutCase(o)
+    this.opened = 0
+  }
 
   // The Use key or button. -> true if it was ours.
   use(p) {
@@ -972,7 +1063,7 @@ export class GrandJunction {
     // (Zombies made before their looks have loaded stay plain green boxes.)
     if (!this._walking && !this.voice && F.s._skin !== undefined && F.cur) {
       this._walking = true
-      if (F.cur.do === 'scene' || F.cur.do === 'luggage') this._addWalkers()
+      if (!F.online?.mirror && F.cur.do === 'scene' || F.cur.do === 'luggage') this._addWalkers()
     }
     this.walkers = this.walkers.filter((zb) => !F._gone(zb))
     const st = F.cur
@@ -987,7 +1078,7 @@ export class GrandJunction {
     } else if (st.do === 'speaker') this._speakerStep(dt)
     else if (st.do === 'magnet') {
       if (this.pull) this._pullStep(dt)
-      else if (coop.standing(F).some((p) => Math.hypot(p.x - SWITCH[0], p.z - SWITCH[1]) < 2.4)) showPill('gfmagnet', t('gfMagnetPress', { key: this._key() }))
+      else if (this._ups().some((p) => Math.hypot(p.x - SWITCH[0], p.z - SWITCH[1]) < 2.4)) showPill('gfmagnet', t('gfMagnetPress', { key: this._key() }))
       else hidePill('gfmagnet')
     } else if (st.do === 'doors' && this.doors) this._doorsStep(dt, st)
     else if (st.do === 'rush' && this.pull) this._rushStep(dt)

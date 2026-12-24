@@ -23,6 +23,7 @@ import { showPill, hidePill } from './PlayPills.js'
 import { ONLINE_MISSIONS } from './GoldFogEntry.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 import { movePlayer } from './GoldFogTeam.js'
+import { getKeyFor } from './Keybinds.js'
 import { standing } from './GoldFogCoop.js'
 
 // Guesses, all of them.
@@ -43,6 +44,7 @@ const POWERS = ['fire', 'speed', 'shield']
 // What a zombie is or carries (snapshot `z`).
 const MARK = { battery: 1, part: 2, run: 3, side: 4, mini: 5, captain: 6, guard: 7, line: 8, boss: 9 }
 const ITEM = { battery: 0, part: 1, map: 2, log: 3, heart: 4 }
+const OWN = 10 // ...and from here on, a place's own things (F.line.item)
 const LOOT = 30 // how many of the last loot drops a snapshot carries (ten a list)
 const EVENTS = 16 // how many of the last events a snapshot carries
 const ACTS = 8 // ...and of the things a friend did
@@ -140,6 +142,18 @@ export class FogNet {
     return this.others.filter((p) => p.pid < me).length
   }
 
+  // Is this player holding the Use key or button down?
+  holding(q) {
+    if (!this.isMe(q)) return !!q.gf?.h
+    const bm = this.F.s.bm
+    return !this.down && (!!bm._keys?.has(getKeyFor('use')) || (bm.touch?._useId ?? null) !== null)
+  }
+
+  // Me, if I'm up (each game hurts and moves only its own player).
+  mine() {
+    return this.down || this.F.s.dead ? [] : [this.F.s.bodyPos()]
+  }
+
   // Is that where I'm standing (not a friend)?
   isMe(q) {
     return !this.others.includes(q)
@@ -183,7 +197,7 @@ export class FogNet {
 
   // What the others need to know about me (PlayNet state `gf`).
   me() {
-    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again, ...(this._acts.length ? { u: this._acts } : {}) }
+    return { d: this.down ? 1 : 0, n: this.run, s: this.read, a: this.again, ...(this.holding(null) ? { h: 1 } : {}), ...(this._acts.length ? { u: this._acts } : {}) }
   }
 
   // ---- The host ----
@@ -192,7 +206,7 @@ export class FogNet {
     const F = this.F
     if (this.mirror) return null
     const out = { m: F.mission, n: this.run, s: F.step, e: this.state, f: Math.max(0, FAILS.indexOf(F._failKey)), g: F._got }
-    out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
+    out.b = F._battery.slice(0, 12).flatMap((b) => [b.id ?? (b.id = ++this._itemN), b.own != null ? OWN + b.own : ITEM[b.what] ?? 0, r2(b.x), r2(b.y), r2(b.z)])
     ;['l', 'la', 'lb'].forEach((k, i) => { if (!i || this._loot.length > i * 10) out[k] = this._loot.slice(i * 10, i * 10 + 10).flat() })
     out.z = F.s.zombies.flatMap((z) => {
       const k = z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
@@ -589,10 +603,12 @@ export class FogNet {
       seen.add(id)
       let o = F._battery.find((q) => q.id === id)
       if (!o) {
-        if (what === ITEM.heart) F._dropHeart([x, y - 0.5, z])
+        if (what >= OWN) F.line?.item?.(what - OWN, [x, y, z])
+        else if (what === ITEM.heart) F._dropHeart([x, y - 0.5, z])
         else if (what === ITEM.map || what === ITEM.log) F._dropMap([x, y - 0.5, z], what === ITEM.log)
         else F._dropBattery([x, y + 0.5, z], what === ITEM.part ? 'part' : 'battery')
-        o = F._battery[F._battery.length - 1]
+        o = F._battery.find((q) => q.id === undefined)
+        if (!o) continue
         o.id = id
         if (F.cur?.do === 'pickup') F._beamAt([x, z])
       }
