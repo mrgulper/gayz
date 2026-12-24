@@ -49,6 +49,7 @@ export class ForemanFight extends GemBruteFight {
     this._again = 0
     this._ran = new Set()
     this._from = null // where the charge was last frame
+    this._at = null // where the charge starts (online)
     this._wear()
     this._lane()
   }
@@ -86,15 +87,34 @@ export class ForemanFight extends GemBruteFight {
   }
 
   follow(v) {
+    const next = this.states[v[1]]
+    const ends = next !== 'charge' && (this.state === 'charge' || (this.state === 'aim' && next !== 'aim'))
+    // (Before the strip turns, for the second charge in a row.)
+    if (ends && next === 'aim') this._lastBit()
     this.dir = [v[3], v[4]]
     this._len = v[5]
+    if (ends && next !== 'aim') this._lastBit()
     super.follow(v)
+  }
+
+  // On a slow screen a charge can be over before it was ever drawn: the part
+  // of the strip I didn't see him cross.
+  _lastBit() {
+    const at = this._at
+    if (!at) return
+    const [x, z] = this._from || at
+    this._runOver(x, z, at[0] + this.dir[0] * this._len, at[1] + this.dir[1] * this._len)
+    this._at = this._from = null
   }
 
   _turned() {
     if (this.lane) this.lane.visible = this.state === 'aim'
-    if (this.state === 'aim') play('warn')
-    else if (this.state === 'charge') {
+    if (this.state === 'aim') {
+      this._ran.clear()
+      this._from = null
+      this._at = [this.zb.x, this.zb.z]
+      play('warn')
+    } else if (this.state === 'charge' && !this._at) {
       this._ran.clear()
       this._from = null
     } else if (this.state === 'tired' && this._left > PUFF_S + 0.4) this._crashLook()
@@ -107,18 +127,19 @@ export class ForemanFight extends GemBruteFight {
     else if (this.state === 'aim') {
       this._stripTo(this._len)
       this._blink()
+      this._at = [zb.x, zb.z]
     } else if (this.state === 'charge') {
-      const [x, z] = this._from || [zb.x, zb.z]
-      if (Math.hypot(zb.x - x, zb.z - z) < 6) this._runOver(x, z)
+      const [x, z] = this._from || this._at || [zb.x, zb.z]
+      if (Math.hypot(zb.x - x, zb.z - z) < CHARGE_FAR) this._runOver(x, z)
       this._from = [zb.x, zb.z]
     }
   }
 
   // Who's in the way of his charge, from (x, z) to where he is now.
-  _runOver(x, z) {
+  _runOver(x, z, toX = this.zb.x, toZ = this.zb.z) {
     const zb = this.zb
     for (const o of this.L.mine()) {
-      if (this._ran.has(o.p2) || passed(o.p, x, z, zb.x, zb.z) > CHARGE_R || Math.abs(o.p.y - zb.y) > 2.2) continue
+      if (this._ran.has(o.p2) || passed(o.p, x, z, toX, toZ) > CHARGE_R || Math.abs(o.p.y - zb.y) > 2.2) continue
       this._ran.add(o.p2)
       o.hurt(CHARGE_DMG)
       this.s._shake?.(12)

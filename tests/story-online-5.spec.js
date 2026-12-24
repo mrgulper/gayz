@@ -113,6 +113,8 @@ test('Story online: Perfect Street, the music, the cabinets and the Foreman', as
   await goTo(a, m[0] + 3, m[1] + 14)
   await goTo(b, m[0], m[1] - 7)
   await a.waitForTimeout(700)
+  // (The friend's screen is so slow that it never sees the charge itself.)
+  await b.evaluate(() => { const K = window.F()._fight, f = K.follow.bind(K); K.follow = (v) => { if (K.states[v[1]] !== 'charge') f(v) } })
   await a.evaluate(() => { window.F()._fight._aim(0.9) })
   await b.waitForFunction(() => window.F()._fight.state === 'aim' && window.F()._fight.lane.visible, null, { timeout: slow(10000) })
   await b.waitForFunction(() => window.__hurt >= 30, null, { timeout: slow(10000) })
