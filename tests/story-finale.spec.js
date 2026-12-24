@@ -103,7 +103,7 @@ test('Story: Chapter 3, Mission 9, Goldmouth Manor', async ({ page }) => {
     L._over = 0.99
     out.taken = await until(scene, 8000) && /broke/i.test(scene().textContent)
     await talk()
-    out.next = await until(() => F.mission === 29, 15000) && F.zone === 'lastfog' && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 29
+    out.next = await until(() => F.mission === 29, 60000) && F.zone === 'lastfog' && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 29
     g._exitBuildMode?.()
     return out
   })

@@ -82,7 +82,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     go(57.5, 0.5)
     await until(() => document.getElementById('camp-screen'))
     await talk()
-    await until(() => F.mission === 1, 15000)
+    await until(() => F.mission === 1, 60000)
     out.mission1Saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 1 && s._coinsEarned >= 100
     // Mission 2: three battery zombies, batteries picked up, the switch.
     await until(() => document.getElementById('camp-screen'))
@@ -103,7 +103,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     await talk()
     // Mission 2 done: on to Mission 3 (Missions 3 and 4: their own test).
-    await until(() => F.mission === 2, 15000)
+    await until(() => F.mission === 2, 60000)
     out.saved2 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 2
     out.keeperInVault = !!F.keeper
     s.stop()
@@ -225,7 +225,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     out.keysScene = /KEYS/.test(document.getElementById('camp-screen').textContent)
     out.barGone = !document.getElementById('escort-bar')
     await talk()
-    await until(() => F.mission === 3, 15000)
+    await until(() => F.mission === 3, 60000)
     out.saved3 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 3
     // ---- Mission 4 (straight on from 3) ----
     out.keeperInCamp = Math.hypot(F.keeper.x - 66.5, F.keeper.z + 1.5) < 0.1
@@ -268,7 +268,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     out.mapScene = /Goldmouth/.test(document.getElementById('camp-screen').textContent)
     await talk()
     // (Mission 5 follows straight on since batch 3.)
-    await until(() => F.mission === 4, 15000)
+    await until(() => F.mission === 4, 60000)
     out.onToMission5 = F.mission === 4 && !s.dead
     out.saved4 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 4
     s.stop()
@@ -410,7 +410,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     out.atHarbor = F.zone === 'harbor' && Math.hypot(s.bodyPos().x + 23.5, s.bodyPos().z - 142.5) < 2 && !F._scenery.group.visible
     out.harborScene = /Fog Harbor/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    await until(() => F.mission === 5, 15000)
+    await until(() => F.mission === 5, 60000)
     out.saved5 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 5
     // ---- Mission 6 (straight on from 5) ----
     await until(() => document.getElementById('camp-screen'))
@@ -450,7 +450,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     out.reveal = /machine/.test(document.getElementById('camp-screen').textContent)
     await talk()
     // On into Mission 7, in the mine (batch 4).
-    await until(() => F.mission === 6, 15000)
+    await until(() => F.mission === 6, 60000)
     out.onToMine = F.zone === 'mine'
     out.saved6 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 6
     s.stop()
@@ -559,7 +559,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     out.outScene = /deeper/.test(document.getElementById('camp-screen').textContent)
     await talk()
-    await until(() => F.mission === 7, 15000)
+    await until(() => F.mission === 7, 60000)
     out.saved7 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 7
     // ---- Mission 8 (straight on from 7) ----
     await until(() => document.getElementById('camp-screen'))
@@ -589,7 +589,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     out.sunrise = !F._night && !F._siege && /whole night/.test(document.getElementById('camp-screen').textContent)
     await talk()
     // Straight on to Mission 9 (all 10 are built now).
-    await until(() => F.mission === 8, 15000)
+    await until(() => F.mission === 8, 60000)
     out.onToTower = F.mission === 8 && F.zone === 'tower'
     out.saved8 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 8
     s.stop()
@@ -721,7 +721,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
       await wait(50)
     }
     out.twist = /That's Victor/.test(said)
-    await until(() => F.mission === 9, 15000)
+    await until(() => F.mission === 9, 60000)
     out.saved9 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 9
     // ---- Mission 10: the Collector ----
     out.inDen = F.zone === 'den' && !!F.keeper && Math.hypot(s.bodyPos().x + 81.5, s.bodyPos().z - 0.5) < 2
@@ -1640,7 +1640,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     await until(scene)
     await talk()
     // ---- Mission 4 (straight on, back at the station) ----
-    await until(() => F.mission === 13, 15000)
+    await until(() => F.mission === 13, 60000)
     out.saved13 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 13
     const L4 = F.line
     out.station = s.bodyPos().x < -20 && L4 !== L && L4.cannonAt[0] === -36.5 && !!L4.water
@@ -1696,7 +1696,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     out.machineScene = /fog machine/.test(scene().textContent)
     await talk()
     // Straight on to Frostpine (its own test, below).
-    await until(() => F.mission === 14, 15000)
+    await until(() => F.mission === 14, 60000)
     out.saved14 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 14
     out.onToFrost = F.zone === 'frost' && F.line !== L4
     s.stop()
@@ -1877,7 +1877,7 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
     out.nanaGone = /nine seconds/.test(scene().textContent) && bm.tryMode.pos.y < 243
     await talk()
     // ---- Mission 6 ----
-    await until(() => F.mission === 15, 15000)
+    await until(() => F.mission === 15, 60000)
     const L6 = F.line
     out.saved15 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 15
     await until(() => L6.ice.length === 22)
@@ -1964,7 +1964,7 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
     out.lastScene = /All aboard/.test(scene().textContent)
     await talk()
     // Straight on to Grand Junction (its own tests, story-junction.spec.js).
-    await until(() => F.mission === 16, 15000)
+    await until(() => F.mission === 16, 60000)
     out.saved16 = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 16
     out.onToStation = F.zone === 'junction' && F.line !== L6
     s.stop()

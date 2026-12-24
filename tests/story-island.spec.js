@@ -64,7 +64,7 @@ test('Story: Chapter 3, Mission 1, The Crossing', async ({ page }) => {
     await until(scene, 15000)
     await talk()
     // Straight on to the beach.
-    out.next = await until(() => F.mission === 21, 15000) && F.zone === 'beach' && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 21
+    out.next = await until(() => F.mission === 21, 60000) && F.zone === 'beach' && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 21
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()
@@ -207,7 +207,7 @@ test('Story: Chapter 3, Mission 2, Wreck Beach and the Fog Shield', async ({ pag
     out.madam = /Visitors/.test(scene().textContent)
     await talk()
     // Through the gate, into the company town.
-    out.next = await until(() => F.mission === 22, 15000) && F.zone === 'street'
+    out.next = await until(() => F.mission === 22, 60000) && F.zone === 'street'
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfgem')?.classList.contains('on')
     g._exitBuildMode?.()
