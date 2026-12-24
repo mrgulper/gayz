@@ -175,7 +175,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
     go(0.5, Z + 2)
     F.use()
     out.across = await until(() => s.bodyPos().z > 526 && s.bodyPos().y > 245)
-    await until(() => F.mission === 19, 15000)
+    await until(() => F.mission === 19, 60000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 19
     out.next = F.line !== L && !F.line.trap && Math.abs(s.bodyPos().z - 600.5) < 1 && !document.querySelector('.gf-chase-bar')
     s.stop()

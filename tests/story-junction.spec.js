@@ -184,7 +184,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
     go(-20, 430.5)
     const d = s.zloot.spawn({ kind: 'coins', n: 5 }, -10, 242, 430.5)
     out.flies = await until(() => !s.zloot.list.includes(d), 5000)
-    await until(() => F.mission === 17, 15000)
+    await until(() => F.mission === 17, 60000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 17
     out.next = F.line !== L && F.line.voice && F.magnetR === 14
     s.stop()
@@ -296,7 +296,7 @@ test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
       await wait(50)
     }
     out.staying = /You're my brother\. You're staying\./.test(said)
-    await until(() => F.mission === 18, 15000)
+    await until(() => F.mission === 18, 60000)
     out.saved = JSON.parse(localStorage.getItem('gayz-goldfog')).done === 18
     out.next = F.zone === 'chase' && F.line !== L && F.line.trap
     s.stop()

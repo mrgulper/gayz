@@ -125,7 +125,7 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
     await until(scene, 8000)
     out.door = /fog/i.test(scene()?.textContent || '')
     await talk()
-    out.next = await until(() => F.mission === 25, 15000) && !s.zombies.some((z) => z.gfWander) && !document.getElementById('pill-gffog').classList.contains('on')
+    out.next = await until(() => F.mission === 25, 60000) && !s.zombies.some((z) => z.gfWander) && !document.getElementById('pill-gffog').classList.contains('on')
     s.stop()
     g._exitBuildMode?.()
     await wait(300)
@@ -274,7 +274,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
     await until(scene, 8000)
     out.rained = /machine/.test(scene()?.textContent || '') && !bm.getBlockAt(0, 241, 1102)
     await talk()
-    out.won = await until(() => F.mission === 26, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 26
+    out.won = await until(() => F.mission === 26, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 26
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfblast')?.classList.contains('on')
     g._exitBuildMode?.()

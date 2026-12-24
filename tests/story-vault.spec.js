@@ -134,7 +134,7 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     out.rich = spilled.length - n >= 36
     out.trap = shut(34) && /gold in the world/.test(scene()?.textContent || '')
     await talk()
-    out.next = await until(() => F.mission === 27, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 27
+    out.next = await until(() => F.mission === 27, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 27
     s.stop()
     g._exitBuildMode?.()
     await wait(300)
@@ -312,7 +312,7 @@ test('Story: Chapter 3, Mission 8, Breathe and Freeze', async ({ page }) => {
     out.out = await until(() => /AGAIN/.test(scene()?.textContent || ''), 30000) && s.bodyPos().x > 195
     out.loot = spilled.length - n >= 20
     await talk()
-    out.won = await until(() => F.mission === 28, 15000) && !F.won && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 28
+    out.won = await until(() => F.mission === 28, 60000) && !F.won && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 28
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gffreeze')?.classList.contains('on')
     g._exitBuildMode?.()

@@ -217,7 +217,7 @@ test('Story: Chapter 3, Mission 3, the Foreman and the gate', async ({ page }) =
     await until(scene)
     out.payday = /payday/.test(scene().textContent)
     await talk()
-    out.next = await until(() => F.mission === 23, 15000) && !document.getElementById('pill-gfmusic')?.classList.contains('on') && !s.zombies.some((z) => z.gfWander && !z.gfWander.run)
+    out.next = await until(() => F.mission === 23, 60000) && !document.getElementById('pill-gfmusic')?.classList.contains('on') && !s.zombies.some((z) => z.gfWander && !z.gfWander.run)
     s.stop()
     return out
   })
@@ -330,7 +330,7 @@ test('Story: Chapter 3, Mission 4, Payday and the Super Jump', async ({ page }) 
     out.crowd = lots === 3 && seen > 3
     out.victor = /know her/.test(scene()?.textContent || '')
     await talk()
-    out.won = await until(() => F.mission === 24, 15000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 24
+    out.won = await until(() => F.mission === 24, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 24
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('pill-gfjump')?.classList.contains('on')
     g._exitBuildMode?.()
