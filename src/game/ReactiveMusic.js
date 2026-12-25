@@ -161,7 +161,7 @@ export function dangerLevel(s, pos, now) {
 
 function wanted(s, set) {
   if (!set.reactiveMusic || s.dead) return false
-  if (s.cfg?.noZombies || NO_ZOMBIE_MODES.includes(s.cfg?.mode)) return false
+  if ((s.cfg?.noZombies && !s.takeBack) || NO_ZOMBIE_MODES.includes(s.cfg?.mode)) return false
   const ctx = audioEngine.ctx
   if (!ctx || ctx.state !== 'running' || !audioEngine.musicBus) return false
   return ctx.currentTime - (audioEngine.otherMusicAt ?? -99) > OTHER_MUSIC_S

@@ -613,6 +613,7 @@ export function _disposeZombieBatch(surv) {
 
 export function _removeZombie(surv, z) {
   if (z.siege) surv.siege?.onKilled(z)
+  if (z.tb) surv.takeBack?.onGone(z)
   // A dead skeleton's body is still lying there (_skeletonCorpse).
   if (z.corpseTaken) return
   surv.bm.scene.remove(z.group)
