@@ -58,6 +58,10 @@ export function _renderAuthCard(game) {
   set('auth-github-label', 'authContinueGithub')
   set('auth-discord-label', 'authContinueDiscord')
   set('auth-note', 'authNote')
+  // 13+ (2026-12-25): just a line, Gaymi didn't want an age question.
+  set('auth-age', 'authAge')
+  set('auth-terms-link', 'termsBtn')
+  set('auth-privacy-link', 'creditsPrivacyLink')
   // "Last used" on the site this browser last signed in with (saved by
   // _handleCloudSignIn), like vercel.com's login page.
   let last = null

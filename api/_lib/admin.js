@@ -114,6 +114,7 @@ import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
+import { galleryHide, galleryDelete, GALLERY_KINDS } from './galleryReports.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
 import { REPLAYS_MAX, REPLAY_NAME_MAX, ReplayError, replayDelete, replayGet, replayList, replaySave, replayTicket } from './replays.js'
@@ -626,8 +627,9 @@ export async function contentReports(db, fs, hidden) {
     return {
       error: null,
       list: rows
-        // A TV clip's own `hidden` flag (tvAdmin.js); maps/builds: liveConfig.hidden.
-        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: r.kind === 'tv' ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
+        // TV clips and Gallery posts/comments carry their own `hidden` flag
+        // (tvAdmin.js, galleryReports.js); maps/builds: liveConfig.hidden.
+        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: r.kind === 'tv' || GALLERY_KINDS.includes(r.kind) ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
         .filter((r) => r.count > (Number(seen?.[r.key]) || 0) || r.hidden)
         .map(flagContent(isRude))
         .sort((a, b) => b.latest - a.latest),
@@ -1720,6 +1722,8 @@ const LOG_TEXT = {
   tvDelete: (b) => `Deleted TV clip "${cleanText(b.title, 40) || b.id}" for good`,
   tvBan: (b) => `${b.full ? 'TV-banned + IP-banned' : 'TV-banned'} ${cleanText(b.nick, 24) || '?'} ${Number(b.minutes) ? `for ${minutesText(Number(b.minutes))}` : 'forever'}`,
   tvUnban: (b) => `Lifted the TV-ban on ${cleanText(b.nick, 24) || '?'}`,
+  galleryHide: (b) => `${b.hide === false ? 'Cleared the reports on' : 'Hid'} the Gallery ${b.kind === 'comment' ? 'comment' : 'post'} "${cleanText(b.title, 40) || b.id}"`,
+  galleryDelete: (b) => `Deleted the Gallery ${b.kind === 'comment' ? 'comment' : 'post'} "${cleanText(b.title, 40) || b.id}" for good`,
   hide: (b) => `${b.hide === false ? 'Unhid' : 'Hid'} ${b.kind} ${b.id}`,
   switches: (b) => {
     const off = SWITCH_IDS.filter((id) => Array.isArray(b.off) && b.off.includes(id))
@@ -1821,6 +1825,8 @@ const ACTION_FNS = {
   tvDelete: (db, body, fs) => tvDelete(db, fs, body),
   tvBan: (db, body, fs) => tvBan(db, fs, body),
   tvUnban: (db, body, fs) => tvUnban(db, fs, body),
+  galleryHide: (db, body, fs) => galleryHide(db, fs, body),
+  galleryDelete: (db, body, fs) => galleryDelete(db, fs, body),
   hide: (db, body) => hideContent(db, body),
   switches: (db, body) => setSwitches(db, body),
   maintenance: (db, body) => setMaintenance(db, body),

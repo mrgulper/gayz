@@ -18,9 +18,11 @@ import { t } from './i18n.js'
 import { _escapeHtml, _censorText, _formatRelativeTime, skinFrontIconURL } from './Game.js'
 import { bindPostcards, renderPostcardTexts, showPostcardButton, showInboxButton } from './Postcards.js'
 import { bindTv, renderTvTexts, showTv } from './GayzTV.js'
+import { shownChatText } from './SocialSettings.js'
 import { GUN_SKINS, GUN_SKIN_IDS, gunSkinName, gunSkinIcon, myGunSkin } from './GunSkins.js'
 import { blueprintLine } from './BlueprintPages.js'
 import { ownsShopCosmetic } from './Cosmetics.js'
+import { stopPrivate } from './PrivateStop.js'
 
 export const GALLERY_KINDS = ['character', 'weapon', 'map', 'photo', 'tv', 'movie']
 // Posts that are a picture shown as it is (not a skin).
@@ -33,6 +35,29 @@ const SKIN_POST_MAX = 150000
 const COMMENT_GAP_MS = 3000
 const IMAGE_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/
 const MAP_CODE_RE = /^[A-Z0-9]{6}$/
+// Reports (2026-12-25): this many different players hide a post or comment
+// for everyone until the team looks at it (Gaymi: 10, like GayZ TV). Whoever
+// reports it never sees it again, from the first tap. Counted on the server
+// (api/_lib/galleryReports.js), one per account.
+export const GALLERY_HIDE_AT = 10
+const REPORTED_KEY = 'gayz-gallery-reported'
+const REPORTED_MAX = 300
+
+function reportedIds() {
+  try {
+    const list = JSON.parse(localStorage.getItem(REPORTED_KEY) || '[]')
+    return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []
+  } catch {
+    return []
+  }
+}
+// The name of a post or a comment on this device's list.
+const reportId = (postId, commentId = '') => (commentId ? `${postId}_${commentId}` : postId)
+function noteReported(id) {
+  try { localStorage.setItem(REPORTED_KEY, JSON.stringify([...reportedIds().filter((x) => x !== id), id].slice(-REPORTED_MAX))) } catch { /* storage full or blocked */ }
+}
+// `mine`: the ids from reportedIds(), read once for a whole list.
+const allowed = (item, id, mine) => item.hidden !== true && (Number(item.reports) || 0) < GALLERY_HIDE_AT && !mine.includes(id)
 
 function api(game) {
   return game.__galleryBackendForTests || CloudSync
@@ -77,6 +102,7 @@ export function bindGallery(game) {
   $('gallery-use-btn')?.addEventListener('click', () => useOpenPost(game, true))
   $('gallery-edit-btn')?.addEventListener('click', () => useOpenPost(game, false))
   $('gallery-delete-btn')?.addEventListener('click', () => deleteOpenPost(game))
+  $('gallery-report-btn')?.addEventListener('click', () => reportOpenPost(game))
   $('gallery-comment-send')?.addEventListener('click', () => sendComment(game))
   $('gallery-comment-input')?.addEventListener('keydown', (e) => {
     e.stopPropagation()
@@ -85,6 +111,8 @@ export function bindGallery(game) {
   $('gallery-comments')?.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-delete-comment]')
     if (btn) deleteComment(game, btn.dataset.deleteComment)
+    const report = e.target.closest('[data-report-comment]')
+    if (report) reportComment(game, report.dataset.reportComment)
   })
   $('gallery-post-submit')?.addEventListener('click', () => submitPost(game))
   $('gallery-post-cancel')?.addEventListener('click', () => {
@@ -227,7 +255,8 @@ async function showList(game) {
     posts = null
   }
   if (game._galleryKind !== kind) return
-  game._galleryPosts = (posts || []).filter((p) => p && typeof p.id === 'string' && p.kind === kind)
+  const mine = reportedIds()
+  game._galleryPosts = (posts || []).filter((p) => p && typeof p.id === 'string' && p.kind === kind && allowed(p, p.id, mine))
   if (!posts && empty) {
     empty.textContent = t('galleryLoadFailed')
     return
@@ -298,6 +327,9 @@ async function openPost(game, post) {
   const del = $('gallery-delete-btn')
   del.textContent = t('galleryDeleteBtn')
   del.hidden = !mine
+  const report = $('gallery-report-btn')
+  report.textContent = t('galleryReportBtn')
+  report.hidden = mine
   showPostcardButton(game, post)
   renderVotes(game)
   if (game._cloudUid && !game._galleryVotes.has(post.id)) {
@@ -380,6 +412,39 @@ async function deleteOpenPost(game) {
   showList(game)
 }
 
+// Tells the team about a post or a comment. It's gone for this player
+// straight away, also when they're signed out or the report doesn't arrive.
+async function sendReport(game, postId, commentId = '') {
+  noteReported(reportId(postId, commentId))
+  if (!game._cloudUid) return game._showHomepageToast(t('galleryReportHidden'))
+  let key = 'galleryReported'
+  try {
+    await api(game).reportGallery(postId, commentId)
+  } catch (err) {
+    key = err?.code === 'too-many' ? 'galleryReportLimit' : 'galleryReportFailed'
+  }
+  game._showHomepageToast(t(key))
+}
+
+async function reportOpenPost(game) {
+  const post = game._galleryOpen
+  if (!post || (game._cloudUid && post.creatorUid === game._cloudUid)) return
+  if (!window.confirm(t('galleryReportConfirm'))) return
+  game._galleryPosts = game._galleryPosts.filter((p) => p.id !== post.id)
+  const sent = sendReport(game, post.id)
+  showList(game)
+  await sent
+}
+
+async function reportComment(game, commentId) {
+  const post = game._galleryOpen
+  if (!post || !(post._comments || []).some((c) => c.id === commentId)) return
+  if (!window.confirm(t('galleryReportCommentConfirm'))) return
+  post._comments = post._comments.filter((c) => c.id !== commentId)
+  renderComments(game)
+  await sendReport(game, post.id, commentId)
+}
+
 async function loadComments(game, post) {
   const box = $('gallery-comments')
   box.textContent = t('galleryLoading')
@@ -390,7 +455,8 @@ async function loadComments(game, post) {
     comments = []
   }
   if (game._galleryOpen !== post) return
-  post._comments = comments.filter((c) => c && typeof c.text === 'string')
+  const mine = reportedIds()
+  post._comments = comments.filter((c) => c && typeof c.text === 'string' && allowed(c, reportId(post.id, c.id), mine))
   renderComments(game)
 }
 
@@ -404,8 +470,9 @@ function renderComments(game) {
     ? list.map((c) => `
       <div class="gallery-comment">
         <span class="gallery-comment-name">${_escapeHtml(String(c.nickname || '').slice(0, 24))}</span>
-        <span class="gallery-comment-text">${_escapeHtml(String(c.text).slice(0, 200))}</span>
+        <span class="gallery-comment-text">${_escapeHtml(shownChatText(game.settings, String(c.text).slice(0, 200)))}</span>
         <span class="gallery-comment-time">${_escapeHtml(_formatRelativeTime(Math.max(0, Date.now() - (Number(c.createdAt) || 0))))}</span>
+        ${me && c.uid === me ? '' : `<button type="button" class="gallery-comment-report" data-report-comment="${_escapeHtml(c.id)}">${_escapeHtml(t('galleryReportBtn'))}</button>`}
         ${me && (c.uid === me || post.creatorUid === me) ? `<button type="button" class="gallery-comment-delete" data-delete-comment="${_escapeHtml(c.id)}" aria-label="${_escapeHtml(t('galleryDeleteBtn'))}">&times;</button>` : ''}
       </div>`).join('')
     : `<p class="gallery-no-comments">${_escapeHtml(t('galleryNoComments'))}</p>`
@@ -418,6 +485,7 @@ async function sendComment(game) {
   if (!game._cloudUid) return needSignIn(game)
   const text = _censorText(input.value.trim()).slice(0, 200)
   if (!text) return
+  if (stopPrivate(game, text)) return
   const now = Date.now()
   if (now - (game._galleryLastComment || 0) < COMMENT_GAP_MS) return
   game._galleryLastComment = now
@@ -485,6 +553,7 @@ async function submitPost(game) {
     if (status) status.textContent = t('galleryNeedTitle')
     return
   }
+  if (stopPrivate(game, title, (why) => { if (status) status.textContent = why })) return
   const btn = $('gallery-post-submit')
   btn.disabled = true
   try {
