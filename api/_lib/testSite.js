@@ -45,7 +45,7 @@ const live = (r, now) => !!r && Number(r.until) > now
 
 async function put(db, root, who, ms, now) {
   const key = newKey()
-  const updates = { [`${root}/${hashOf(key)}`]: { pid: who.pid || '', name: who.name || '', kind: who.kind, until: now + ms } }
+  const updates = { [`${root}/${hashOf(key)}`]: { pid: who.pid || '', name: who.name || '', kind: who.kind, uid: who.uid || '', until: now + ms } }
   const all = (await db.get(root)) || {}
   for (const [k, v] of Object.entries(all)) if (!live(v, now)) updates[`${root}/${k}`] = null
   await db.update(updates)
@@ -62,8 +62,12 @@ export async function makePass(db, who, { ms = PASS_MS, now = Date.now() } = {})
 async function stillAllowed(db, who) {
   if (who.kind === 'owner') return true
   if (who.kind === 'pick') return !!(await db.get(`testPicks/${who.pid}`))
-  return !!staffRoleOf(cleanRoleIds(Object.keys((await db.get(`roles/${who.pid}/r`)) || {})))
+  return teamAccount(await db.get(`roles/${who.pid}`), who.uid)
 }
+
+const teamRole = (rec) => !!staffRoleOf(cleanRoleIds(Object.keys(rec?.r || {})))
+// Whether uid is the account the owner linked to a team role (roles.js).
+const teamAccount = (rec, uid) => teamRole(rec) && !!uid && rec.acc?.uid === uid
 
 // The pass is taken in one step, so two tabs can't both use it.
 export async function enter(db, { pass } = {}, now = Date.now()) {
@@ -108,22 +112,26 @@ export const PIC_MAX = 260000
 export const VERDICTS = ['works', 'broken']
 
 // A signed-in player asks for a pass. uid = the account their sign-in token
-// proves (roles.js accountUid). Their Player ID must really be theirs: the
-// role is linked to the account, or their leaderboard record says so.
+// proves (roles.js accountUid). Team: only the account the owner linked to
+// the role. Picked players: the first account in keeps the place, and only
+// if no other account has the same Player ID (else they need an invite).
 export async function playerPass(db, fs, { uid, pid } = {}, now = Date.now()) {
   if (!uid) throw new ServerError(401, 'signin')
   const linked = await db.get(`roleUids/${uid}`)
-  let mine = validPid(linked) ? linked : null
-  if (!mine && validPid(pid) && fs?.accountsByPid) {
-    const accounts = await fs.accountsByPid(pid).catch(() => [])
-    if (accounts.some((a) => a?.uid === uid)) mine = pid
-  }
-  if (!mine) throw new ServerError(403, 'no-role')
+  const mine = validPid(linked) ? linked : pid
+  if (!validPid(mine)) throw new ServerError(403, 'no-role')
   const [pick, rec] = await Promise.all([db.get(`testPicks/${mine}`), db.get(`roles/${mine}`)])
-  const who = { pid: mine, name: clean(rec?.nick || pick?.nick, 24) || mine, kind: 'role' }
-  if (await stillAllowed(db, who)) return makePass(db, who, { now })
-  if (pick) return makePass(db, { ...who, kind: 'pick' }, { now })
-  throw new ServerError(403, 'no-role')
+  const who = { pid: mine, name: clean(rec?.nick || pick?.nick, 24) || mine, uid }
+  if (teamAccount(rec, uid)) return makePass(db, { ...who, kind: 'role' }, { now })
+  if (pick && !pick.uid && fs?.accountsByPid) {
+    const accounts = await fs.accountsByPid(mine).catch(() => [])
+    if (accounts.length === 1 && accounts[0]?.uid === uid) {
+      await db.update({ [`testPicks/${mine}/uid`]: uid })
+      pick.uid = uid
+    }
+  }
+  if (pick?.uid === uid) return makePass(db, { ...who, kind: 'pick' }, { now })
+  throw new ServerError(403, teamRole(rec) ? 'not-linked' : 'no-role')
 }
 
 // --- The owner's tools (admin.js) ---
