@@ -9,6 +9,7 @@ import { setBiomeTheme } from './CleanTheme.js'
 
 const MODE_KEYS = {
   classic: 'topBarModeClassic',
+  takeBack: 'tbMode',
   zombieDefense: 'topBarModeZombieDefense',
   bossHunt: 'topBarModeBossHunt',
   zombieRush: 'topBarModeZombieRush',
