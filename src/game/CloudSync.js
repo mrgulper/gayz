@@ -2384,16 +2384,24 @@ export async function fetchGlobalKills() {
   return snap.exists() ? snap.data().totalKills : null
 }
 
-// World Goal (WorldGoal.js). The game's server adds it (api/_lib/worldAdd.js)
-// and answers how much was counted.
-export async function addWorldGoalCount(week, n) {
-  return (await liveCall({ action: 'worldAdd', kind: 'goal', week, n })).added
+// The world's shared numbers are added by the game's server
+// (api/_lib/worldAdd.js), which answers how much was counted. No number in
+// the answer (a server from before this) = not counted, so it stays here.
+async function worldAdd(body) {
+  const { added } = await liveCall({ action: 'worldAdd', ...body })
+  if (!(added > 0)) throw new Error('not-counted')
+  return added
+}
+
+// World Goal (WorldGoal.js).
+export function addWorldGoalCount(week, n) {
+  return worldAdd({ kind: 'goal', week, n })
 }
 
 // Weekly Story (WeeklyStory.js): one vote = +1 on side 'a' or 'b'.
 export async function addStoryVote(week, side) {
   if (side !== 'a' && side !== 'b') throw new Error('bad side')
-  await liveCall({ action: 'worldAdd', kind: 'story', week, side })
+  await worldAdd({ kind: 'story', week, side })
 }
 
 export async function fetchStoryVotes(week) {
@@ -2403,8 +2411,8 @@ export async function fetchStoryVotes(week) {
 }
 
 // World Outbreak (WorldOutbreak.js): one country's kills, the same way.
-export async function addOutbreakKills(season, country, n) {
-  return (await liveCall({ action: 'worldAdd', kind: 'outbreak', season, country, n })).added
+export function addOutbreakKills(season, country, n) {
+  return worldAdd({ kind: 'outbreak', season, country, n })
 }
 
 export async function fetchOutbreak(season) {

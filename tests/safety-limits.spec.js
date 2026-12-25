@@ -115,6 +115,27 @@ test('chat: quick messages wait their turn, works before and after the new rules
   expect(r.quick[1].at - r.quick[0].at).toBeGreaterThan(1000)
   expect(r.quick[2].at - r.quick[1].at).toBeGreaterThan(1000)
   expect(r.old.map((m) => [m.how, m.text])).toEqual([['plain', 'old rules']])
+  // A finished game's kills: the server counts them, or they stay here.
+  const pile = await page.evaluate(async () => {
+    const g = window.__game
+    const { WorldOutbreak: Ob } = g.__worldNewsParts
+    localStorage.removeItem('gayz-outbreak-pending')
+    const asked = []
+    const left = () => Object.values(Ob.loadOutbreakPending().by)[0] || 0
+    const play = async (answer) => {
+      window.__liveConfigForTests = async (body) => { if (body.action === 'worldAdd' && body.kind === 'outbreak') asked.push(body.n); return answer(body) }
+      localStorage.removeItem('gayz-outbreak-last-send')
+      g._onPlayEvent('end', { waves: 2, kills: 40, headshots: 0, bosses: 0, coins: 0, meleeKills: 0, bestStreak: 1, won: false, died: true, mode: 'zombieRush', seconds: 60 })
+      await new Promise((res) => setTimeout(res, 300))
+      return left()
+    }
+    const out = { oldServer: await play(async () => ({ banner: null })) }
+    out.offline = await play(async () => { throw new Error('offline') })
+    out.partly = await play(async (b) => ({ ok: true, added: b.n - 5 }))
+    out.all = await play(async (b) => ({ ok: true, added: b.n }))
+    return { ...out, asked }
+  })
+  expect(pile).toEqual({ oldServer: 40, offline: 80, partly: 5, all: 0, asked: [40, 80, 120, 45] })
   // The Google checker is off until it has a key: nothing of it is loaded.
   expect(await page.locator('script[src*="recaptcha"]').count()).toBe(0)
 })
