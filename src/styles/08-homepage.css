@@ -2391,6 +2391,9 @@ html[data-home-tier] #menu-nav-buttons #menu-more-btn {
 /* The shared content height, scrolling inside: a bug's quick taps or My
    Reports never make the panel another size (2026-12-24). */
 #feedback-form { box-sizing: border-box; max-width: 740px; height: var(--panel-h); margin-left: auto; margin-right: auto; padding: 0 10px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; text-align: left; }
+/* Phones, Simple: --panel-chrome there leaves room for wrapped tab rows
+   this panel hasn't got. */
+@media (max-width: 700px) { html.ui-theme-clean #feedback-form { height: calc(var(--panel-h) + 84px); } }
 #feedback-form .voice-help { text-align: center; font-size: 12px; margin: 0 0 6px; }
 #feedback-form .settings-section-heading { margin: 14px 0 8px; }
 #feedback-form .voice-small { font-size: 12px; margin: 6px 0 0; text-align: right; }
