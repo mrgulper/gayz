@@ -6,6 +6,7 @@ import crypto from 'node:crypto'
 import { dbAdapter } from './_lib/firebaseAdmin.js'
 import { ServerError } from './_lib/servers.js'
 import { ADMIN_ACTIONS } from './_lib/admin.js'
+import { practice } from './_lib/practice.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 
 function secretOk(given) {
@@ -22,6 +23,8 @@ export default async function handler(req, res) {
   if (!secretOk(req.headers['x-admin-secret'])) return res.status(401).json({ error: 'wrong-secret' })
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}
+    // Practice Mode: a pretend game of its own, never the real accounts.
+    if (body.action === 'practice') return res.status(200).json(await practice(dbAdapter(), body))
     const fn = ADMIN_ACTIONS[body.action]
     if (!fn) return res.status(400).json({ error: 'bad-action' })
     res.status(200).json(await fn(dbAdapter(), body, firestoreRest))
