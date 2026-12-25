@@ -1959,6 +1959,7 @@ export class PartyMode {
     const won = this._won()
     // (Fashion Show is just for fun: no coins.)
     const paid = won && !this.ext?.noCoins
+    this.paid = paid && game ? WIN_COINS : 0 // (Deathmatch's end screen lists it.)
     if (paid && game) {
       game.coins = (game.coins || 0) + WIN_COINS
       game._playStats?.countCoins?.('bankIn', 'wins', WIN_COINS)

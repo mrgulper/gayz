@@ -3532,3 +3532,302 @@ test('Deathmatch: drive a parked car, ram a bot, wrecked when I die', async ({ p
   })
   expect(r).toEqual({ started: true, found: true, notBetween: true, inIt: true, growsBack: true, hurt: true, kill: true, wrecked: true, back: true })
 })
+
+// Better fights (2026-12-24): bots need a moment to react, don't see behind
+// themselves, turn on whoever shot them, side-step without walking off an
+// edge, reload, and run for cover when badly hurt.
+test('Deathmatch bots: react, look round, side-step, reload and hide', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmMap = 'smallTown'
+    g.settings.dmVariant = 'classic'
+    g.settings.dmBotSkill = 100
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const me = pm.myId
+    const h = pm.home
+    const Y = 187
+    const tm = s.bm.tryMode
+    // Everyone but one bot out of the way, on the open street.
+    const [b, ...rest] = [...pm.bots.values()]
+    const put = (o, x, z) => { o.x = o.tx = h.x + x; o.y = o.ty = Y; o.z = o.tz = h.z + z; o.vy = 0 }
+    const away = () => { for (const o of rest) { put(o, 50, 50); o.shotIn = 999 } }
+    const B = D.brain
+    D.power.items.forEach((it) => { it.in = 999; it.placed = false })
+    away()
+    put(b, 0, 14)
+    tm.pos.set(h.x, Y, h.z + 24)
+    D.prot.clear()
+    B.onPlaced(b)
+    B.of(b).style = 'steady'
+    b.w = 'rifle'
+    const people = () => pm._people()
+    const mine = () => people().find((p) => p.id === me)
+    // It looks the other way: it doesn't see me. Facing me it does.
+    b.yaw = b.tyaw = Math.PI
+    out.notBehind = D._sees(b, mine()) && D._target(b, people(), 40)?.id !== me
+    b.yaw = b.tyaw = 0
+    out.inFront = D._target(b, people(), 40)?.id === me
+    // Shot from behind: it knows who, and turns to them.
+    B.onPlaced(b)
+    b.yaw = b.tyaw = Math.PI
+    D._hit(b.id, 10, me)
+    out.turnsRound = Math.abs(b.tyaw) < 0.3 && D._target(b, people(), 40)?.id === me
+    // Its first shot waits a moment; then it fires, and after a magazine it
+    // reloads.
+    B.onPlaced(b)
+    out.reactsFirst = B.ready(b, mine(), false) === false && b.shotIn > 0.2 && b.shotIn < 0.6
+    D._clock += 0.6
+    out.thenFires = B.ready(b, mine(), false) === true
+    const early = B.aim(b)
+    D._clock += 1.2
+    out.aimSettles = early < 0.8 && B.aim(b) === 1
+    let n = 1
+    while (n < 40 && B.ready(b, mine(), false)) n++
+    out.reloads = n === 14 && b.shotIn > 1
+    D._clock += 2
+    out.reloaded = B.ready(b, mine(), false) === true
+    out.knivesDontWait = B.ready(b, { id: 'someone', x: 0, y: 0, z: 0 }, true) === true
+    // Side steps: it moves across my view, and stays on the map.
+    put(b, 0, 10)
+    b.yaw = b.tyaw = 0
+    B.onPlaced(b)
+    let across = 0
+    let last = b.x
+    let floor = true
+    for (let i = 0; i < 120; i++) {
+      away()
+      b.shotIn = 999
+      D.hp.set(b.id, 100)
+      tm.pos.set(h.x, Y, h.z + 24)
+      pm.update(0.05)
+      across += Math.abs(b.x - last)
+      last = b.x
+      if (b.y < Y - 1) floor = false
+    }
+    out.sideSteps = across > 3 || `moved ${across}`
+    out.staysOn = floor
+    // Careless or not, a side step never goes over an edge.
+    out.edgeKnown = B._open({ y: Y }, h.x + 500, h.z) === false
+    // Badly hurt and I'm in sight: it goes somewhere I can't see.
+    put(b, 0, 14)
+    b.yaw = b.tyaw = 0
+    B.onPlaced(b)
+    b.way = null
+    away()
+    D._target(b, people(), 40)
+    B._spot(B.of(b), mine(), D._clock)
+    D.hp.set(b.id, 20)
+    const goal = D.botGoal(b, people())
+    const hide = B.of(b).hide
+    out.hides = !!goal && !!hide && !D._sees(mine(), { x: hide.x, y: Y, z: hide.z })
+    // A Health pickup close by is better.
+    B.onPlaced(b)
+    B._spot(B.of(b), mine(), D._clock)
+    const it = D.power.items[0]
+    Object.assign(it, { type: 'health', in: 0, placed: true, x: h.x + 9, y: Y, z: h.z + 10 })
+    D.botGoal(b, people())
+    out.healthFirst = Math.abs((B.of(b).hide?.x ?? 0) - it.x) < 0.01
+    it.in = 999
+    it.placed = false
+    // A rusher never hides.
+    B.onPlaced(b)
+    B.of(b).style = 'rusher'
+    B._spot(B.of(b), mine(), D._clock)
+    D.botGoal(b, people())
+    out.rushers = !B.of(b).hide
+    // Nobody seen or heard: it still walks somewhere.
+    B.onPlaced(b)
+    B.of(b).eye = ''
+    D.hp.set(b.id, 100)
+    const roam = B.goal(b, people(), 0.05)
+    out.roams = !!roam && !!B.of(b).roam
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// Faster action + coins (2026-12-24): Jump skips the kill cam after a
+// second (a jump still held from the fight doesn't), with the normal spawn
+// shield; respawns are out of the enemies' sight; kills, assists and the
+// minutes played pay coins at the end, listed on the end screen; standing
+// still earns nothing.
+test('Deathmatch: skip the kill cam, safer respawns, coins for playing', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmMap = 'smallTown'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    s._pickWeapon('rifle')
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    const me = pm.myId
+    const bots = [...pm.bots.keys()]
+    const hold = () => { for (const b of pm.bots.values()) b.shotIn = 999 }
+    const jump = 'Space'
+    const keys = s.bm._keys
+    const die = () => {
+      hold()
+      D.prot.clear()
+      D.power.buff.delete(me)
+      D._hit(me, 300, bots[0])
+      pm.update(0.05)
+    }
+    // Held since the fight: no skip, however long.
+    keys.add(jump)
+    die()
+    const skip = document.querySelector('#dm-killcam .dm-kc-skip')
+    out.buttonWaits = !!skip && !skip.classList.contains('on')
+    D._cam.start -= 1500
+    pm.update(0.05)
+    out.heldDoesNothing = !!D._cam && skip.classList.contains('on') && skip.textContent.length > 5
+    // Let go and pressed again: straight back in, with the normal shield.
+    keys.delete(jump)
+    pm.update(0.05)
+    keys.add(jump)
+    pm.update(0.05)
+    out.skips = !D._cam && s.bm.tryMode.pos.y > 186 && D.hp.get(me) === 100
+    out.normalShield = D.prot.get(me) <= 2.01 && D.prot.get(me) > 1.5
+    keys.delete(jump)
+    // Too early: nothing.
+    die()
+    pm.update(0.05)
+    keys.add(jump)
+    pm.update(0.05)
+    out.notTooEarly = !!D._cam
+    keys.delete(jump)
+    // A tap on the button (phones).
+    D._cam.start -= 1500
+    pm.update(0.05)
+    skip.click()
+    pm.update(0.05)
+    out.tapSkips = !D._cam
+    // A guest who skips: only the normal shield is left.
+    D.hp.set('Guest1', 100)
+    D.prot.set('Guest1', 6)
+    D.remoteHit({ id: 'dback', by: 'Guest1' })
+    out.guestSkips = D.prot.get('Guest1') === 2
+    D.hp.delete('Guest1')
+    D.prot.delete('Guest1')
+    // Respawns: out of everyone's sight whenever there's such a spot.
+    hold()
+    let seen = 0
+    for (let i = 0; i < 20; i++) {
+      const at = D._spawnFor(me)
+      if (pm._people().some((p) => p.id !== me && D._sees(p, at))) seen++
+    }
+    out.unseenSpawns = seen === 0 || D._spawnList(me).every(([x, z, y]) => { const a = D._abs(x, z); return pm._people().some((p) => p.id !== me && D._sees(p, { x: a.x + 0.5, y: 187 + y, z: a.z + 0.5 })) }) || `${seen} of 20 seen`
+    // Coins: 3 kills, 1 assist, 5 minutes, and no win.
+    D.pay.reset()
+    for (let i = 0; i < 3; i++) {
+      D.prot.clear()
+      D._hit(bots[i], 300, me)
+      hold()
+      pm.update(0.05)
+    }
+    D.prot.clear()
+    D._hit(bots[4], 60, me)
+    D._hit(bots[4], 300, bots[5])
+    hold()
+    pm.update(0.05)
+    out.counted = D.pay.kills === 3 && D.pay.assists === 1 || `${D.pay.kills} kills ${D.pay.assists} assists`
+    D.pay.played = 300
+    pm.score[bots[5]] = 50
+    const coins0 = g.coins
+    pm.left = 0.01
+    pm.update(0.05)
+    out.paid = g.coins - coins0 === 5 * 2 + 3 * 2 + 1 || `paid ${g.coins - coins0}`
+    D.finalCam.end(false)
+    pm.update(0.05)
+    const list = document.querySelector('#dm-board .dm-pay')
+    out.list = !!list && list.querySelectorAll('.dm-pay-row').length === 4 && list.textContent.includes('+17')
+    for (let i = 0; i < 5; i++) pm.update(0.05)
+    out.paidOnce = g.coins - coins0 === 17
+    // Standing still the whole round: nothing.
+    D.pay.reset()
+    D.pay.played = 600
+    D.pay.roundOver(0)
+    out.idleGetsNothing = g.coins - coins0 === 17 && D.pay.boardEl() === null
+    s.stop?.()
+    g._exitBuildMode?.()
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
+
+// The Wild West map (2026-12-24): in the picker, every block in place,
+// every spawn has room, its places where they should be.
+test('Deathmatch: Wild West map', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const btn = document.getElementById('dm-map-wildWest')
+    btn.click()
+    out.picked = g.settings.dmMap === 'wildWest' && btn.classList.contains('active') && btn.textContent === 'Wild West'
+    localStorage.removeItem('gayz-play-saved-run')
+    g.settings.selectedGameMode = 'deathmatch'
+    g.settings.dmVariant = 'classic'
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const s = g.buildMode.survival
+    for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+    const pm = s.party
+    const D = pm.ext
+    pm.update(0.05)
+    pm.update(0.05)
+    out.started = D.mapId === 'wildWest' && D.mapName() === 'Wild West' && pm.phase === 'play'
+    const hx = Math.floor(pm.home.x)
+    const hz = Math.floor(pm.home.z)
+    const at = (x, y, z) => s.bm.getBlockAt(hx + x, 186 + y, hz + z)
+    let missing = 0
+    for (const key of D._arenaKeys) {
+      const [x, y, z] = key.split(',').map(Number)
+      if (s.bm.getBlockAt(x, y, z) !== s._placed.get(key)) missing++
+    }
+    out.allPlaced = missing === 0 && D._arenaKeys.size > 15000
+    const bad = D.map.spawns.filter(([x, z, y]) => !at(x, y, z) || at(x, y + 1, z) || at(x, y + 2, z))
+    out.spawns = bad.length === 0 || JSON.stringify(bad)
+    out.teams = D.map.teamSpawns.r.length >= 8 && D.map.teamSpawns.b.length >= 8
+    // The vault's gold, the saloon's upper floor, the bell tower's ladder,
+    // the boxcar you walk through, the mine through the mesa.
+    out.places = at(16, 1, -18) === 'gold' && at(-20, 4, -12) === 'spruceplanks' && at(-34, 12, 10) === 'ladder' && !at(0, 1, -33) && at(0, 5, -31) === 'darkoakplanks' && !at(31, 1, -45) && !!at(31, 5, -45)
+    // The bots can walk it: ways from the street to every waypoint.
+    const b = [...pm.bots.values()][0]
+    b.x = hx + 6.5
+    b.y = 187
+    b.z = hz + 3.5
+    out.bots = D.map.waypoints.every(([x, z]) => {
+      if (Math.hypot(x - 6, z - 3) < 4) return true
+      b.nav = null
+      return !!D._navStep(b, { id: `w${x},${z}`, x: hx + x + 0.5, z: hz + z + 0.5 }, 0.05)
+    })
+    s.stop?.()
+    g._exitBuildMode?.()
+    g.settings.dmMap = 'smallTown'
+    return out
+  })
+  for (const [k, v] of Object.entries(r)) expect(v, k).toBe(true)
+})
