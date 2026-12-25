@@ -626,7 +626,10 @@ test('block chunks free their copy once drawn and come back after a lost graphic
     const lose = g.renderer.getContext().getExtension('WEBGL_lose_context')
     lose.loseContext()
     await new Promise((done) => setTimeout(done, 300))
+    // (Until it's really back: a slow machine takes longer than a fixed wait.)
+    const back = new Promise((done) => g.renderer.domElement.addEventListener('webglcontextrestored', done, { once: true }))
     lose.restoreContext()
+    await back
     await new Promise((done) => setTimeout(done, 300))
     // three.js's own reconnect leaves one error behind before anything
     // is drawn - cleared here, so only drawing the rebuilt chunks counts.

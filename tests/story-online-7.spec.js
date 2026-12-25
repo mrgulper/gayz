@@ -27,6 +27,12 @@ test('Story online: The Crack, patched by a friend, the town and the cloud', asy
   await both([a, b], () => window.F().cur.job === 'clamp')
   await goTo(a, -2.7, 1108.5)
   await goTo(b, 3.7, 1108.5)
+  // (Both there: the rest of its 8 seconds needn't be waited for.)
+  await a.waitForFunction(() => {
+    const T = window.F()._team
+    if (window.F().cur.job === 'clamp' && T?.filled) T.done = Math.max(T.done, T.secs - 0.5)
+    return window.F().cur.do === 'blow'
+  }, null, { timeout: slow(40000) })
   await both([a, b], () => window.F().cur.do === 'blow', null, 40000)
   await both([a, b], () => window.F().zone === 'town' && window.S().bodyPos().z < 60 && window.F().line.people?.length === 3, null, 40000)
   await G.to(a, 'rescue')
