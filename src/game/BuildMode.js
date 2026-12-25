@@ -991,7 +991,12 @@ export class BuildMode {
   // The top bar's biome picture where you are (BiomeBar.js).
   biomeBarLook() {
     const p = this.tryMode?.active ? this.tryMode.pos : null
-    return p ? biomeBarLook(this, p.x, p.z) : null
+    if (!p) return null
+    // (A story mission is all one place: no new colors halfway through it,
+    // from whatever land is far below.)
+    const story = this.survival?.goldFog
+    const at = story ? (story.lookAt ||= { x: p.x, z: p.z }) : p
+    return biomeBarLook(this, at.x, at.z)
   }
 
   // Leaves and logs - fire races through a tree (BuildSurvival's fires).

@@ -60,7 +60,9 @@ export class SkyMap {
     if (!placed || !placed.size) return null
     // A story up on the roofs: its own floor, over the gaps between them too.
     const fixed = this.bm.survival.goldFog?.line?.mapFloor ?? null
-    this._reach = fixed === null ? REACH : ROOFS.reach
+    // (`mapReach`: more of it at once, for a ride all round it.)
+    const wide = this.bm.survival.goldFog?.line?.mapReach ?? null
+    this._reach = fixed === null ? REACH : wide ?? ROOFS.reach
     this._band = fixed === null ? BAND : ROOFS.band
     if (fixed !== null) this._floor = fixed
     else if (now - this._checkAt > CHECK_MS) {
@@ -74,7 +76,7 @@ export class SkyMap {
     }
     if (this._floor === null) return null
     const key = `${placed.size}|${this._floor}`
-    if (key !== this._key || (this._layer && Math.hypot(x - (this._layer.x0 + this._layer.w / 2), z - (this._layer.z0 + this._layer.h / 2)) > (fixed === null ? REACH : ROOFS.move))) {
+    if (key !== this._key || (this._layer && Math.hypot(x - (this._layer.x0 + this._layer.w / 2), z - (this._layer.z0 + this._layer.h / 2)) > (fixed === null || wide ? REACH : ROOFS.move))) {
       this._key = key
       this._layer = this._build(placed, x, z)
     }
