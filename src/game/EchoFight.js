@@ -27,7 +27,7 @@ import { ECHO_Z, TOP, R, onTop } from './EchoPlace.js'
 const Y = STORY_Y
 const S = ECHO_Z
 const MID = [0.5, S + 0.5]
-const LOOK = { hp: 30, ring: 14, n: 3, name: 'gfEcho', tired: 'gfRC10Tired', down: 'gfRC10Down' }
+const LOOK = { hp: 30, ring: 20, n: 3, name: 'gfEcho', tired: 'gfRC10Tired', down: 'gfRC10Down' }
 // How much of a hit gets through, by what it's doing.
 const TOUGH = { walk: 0.3, many: 0.8, charge: 0.6, tired: 1 }
 // Its health where each part (and each part of its gun) ends.
@@ -38,13 +38,13 @@ const TIRED_S = [2.8, 3, 2.6]
 const SPEED = 6
 const NEAR = 7 // it keeps at least this far off
 // Its shots: how long the line shows, how fast they fly, how hard they hit.
-const AIM_S = 0.6
-const BOLT_V = 19
+const AIM_S = 0.5
+const BOLT_V = 23
 const BOLT_R = 0.62
-const BOLT_DMG = 11
+const BOLT_DMG = 17
 const BOLT_FAR = 46
-const GAP_S = [1.7, 0, 1.6] // between shots
-const BACK_S = 0.75 // ...when you've just shot
+const GAP_S = [1.25, 0, 1.15] // between shots
+const BACK_S = 0.6 // ...when you've just shot
 const HEARD_S = 0.5
 // Part 2.
 export const COPIES = 5
@@ -52,7 +52,7 @@ const RING = 11
 const TURN_V = 0.32
 const SWAP_S = 15 // not found by then: they swap round
 const HINT_S = 3 // Penny's on her way
-const MANY_GAP_S = 1.5
+const MANY_GAP_S = 1.1
 const FOUND = 0.085 // this much of its health gone: found
 // Part 3.
 const CHARGE_S = 1.9
@@ -60,7 +60,7 @@ const FAN = [-0.42, -0.21, 0, 0.21, 0.42]
 const FANS = 3
 const FAN_GAP_S = 0.55
 const SNIPE_LOCK_S = 0.45
-const SNIPE_DMG = 24
+const SNIPE_DMG = 34
 const SNIPE_R = 0.7
 const AIM = 0
 const BOLT = 1

@@ -203,3 +203,7 @@ Gaymi: "make gayz more funny based instead of looking so cold" - did all 13 idea
 - `_bring(test, at)` needs all three numbers `[x, z, feet]`: without the third the player's height is NaN. A boss only appears with a player near its place, so bring everybody.
 - `coop.standing()` can hold a friend who is still loading (at 0, 0): check z as well before "somebody is far enough".
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-online-7.spec`, `story-online-8.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+- **Mission 9** `DontListen.js` + `TowerPlace.js` (z 3300, five floors, 8 blocks each, the way through turns round on each) + `PrizeWheel.js`: `voices` steps (two doors, `right` = the friend's; the fog's one is a trap, nothing is lost), `spin` (three spins, never the same prize), `call` (a tug of war: `pull` 0 to 1). `mapFloor` only on the roof (it's too thin to be found).
+- **Mission 10** `TheEcho.js` + `EchoPlace.js` (z 3500) + `EchoFight.js` (on `GemBruteFight`) + `EchoFigure.js` (a golden you, in place of the zombie's body: `gfHidden`). Three parts, each a checkpoint; `gfFloor` stops a hit going past a part's end. The hole in the park is only seen from the glass balcony (x 23.5). Lit windows need `colorSpace = SRGB`, or far away they blur to white. Difficulty (12-25): robots win on the first try with 9 to 29 health left.
+- `StoryHeight.js` holds `STORY_Y` alone: the places' files import each other in a ring, and the dev server crashed on it.
+- Tests: `story-city-4`, `story-online-10`.
