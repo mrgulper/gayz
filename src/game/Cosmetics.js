@@ -200,11 +200,20 @@ export function makeCape(id) {
   return cape
 }
 
+// A hat, cape or back item from the game goes in place of the skin's own
+// Closet one (DollClothes.js), so two hats never sit in each other.
+function _tuckCloset(char, hat, back) {
+  const ud = char.userData
+  if (!ud.closetTuck) ud.closetTuck = char.children.filter((c) => c.userData.closetPart === 'hat' || c.userData.closetPart === 'back')
+  for (const m of ud.closetTuck) m.visible = !(m.userData.closetPart === 'hat' ? hat : back)
+}
+
 // Puts `hat`, `cape` and `back` (ids, '' = none) on a blocky body,
 // swapping out what it wore. Remembers them on the body (userData.worn)
 // so calling it every frame with the same ones does nothing.
 export function wearCosmetics(char, hat, cape, back = '') {
   if (!char) return
+  _tuckCloset(char, !!cleanWorn(hat, 'hat'), !!cleanWorn(cape, 'cape') || !!cleanWorn(back, 'back'))
   const worn = char.userData.worn || (char.userData.worn = { hat: '', cape: '', back: '', hatObj: null, capeObj: null, backObj: null })
   hat = cleanWorn(hat, 'hat')
   cape = cleanWorn(cape, 'cape')
