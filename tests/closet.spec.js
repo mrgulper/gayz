@@ -126,6 +126,30 @@ test('Photo Booth: pose, background, stickers, save', async ({ page }) => {
   expect(colors.n).toBeGreaterThan(20)
 })
 
+// Servers and the Gallery get a copy with fewer pixels when a skin is too
+// big (serverSkin, smallerSkin): the clothes hidden in it must survive.
+test('the look survives a smaller copy, small enough for a server', async ({ page }) => {
+  await openCloset(page)
+  const out = await page.evaluate(async () => {
+    const { readLook } = await import('/skin-designer/shared/doll-clothes.js')
+    const all = []
+    for (const name of ['Princess', 'Pop Star', 'Mermaid', 'Unicorn']) {
+      window.__closet.wearLook(name)
+      const from = window.__skinAtlas, want = JSON.stringify(readLook(from.getContext('2d'), window.__skinRes()))
+      let fits = 0
+      for (const k of [4, 2, 1]) {
+        const c = document.createElement('canvas'); c.width = c.height = 64 * k
+        const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(from, 0, 0, c.width, c.height)
+        if (!fits && c.toDataURL('image/png').length < 50000) fits = k
+        all.push({ name, k, same: want.length > 100 && JSON.stringify(readLook(g, k)) === want })
+      }
+      all.push({ name, fits, same: fits > 0 })
+    }
+    return all
+  })
+  expect(out.filter((o) => !o.same)).toEqual([])
+})
+
 test('the game wears the 3D clothes', async ({ page }) => {
   await page.goto('/')
   await page.waitForFunction(() => !!window.__game && !!window.__game._menuAvatar3D, null, { timeout: 60000 })
