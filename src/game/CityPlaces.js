@@ -9,6 +9,8 @@ import { BRIGHTWELL_EXTRAS } from './Brightwell.js'
 import { MALL_EXTRAS } from './MallPlace.js'
 import { SKY_EXTRAS } from './SkylinePlace.js'
 import { COAST_EXTRAS } from './CoasterPlace.js'
+import { TVT_EXTRAS } from './TowerPlace.js'
+import { ECHO_EXTRAS } from './EchoPlace.js'
 import { PARK_EXTRAS } from './ParkPlace.js'
 import { POW_EXTRAS } from './PowerPlace.js'
 import { SUB_EXTRAS } from './SubwayPlace.js'
@@ -178,4 +180,6 @@ export const CITY_EXTRAS = {
   35: POW_EXTRAS,
   36: PARK_EXTRAS,
   37: COAST_EXTRAS,
+  38: TVT_EXTRAS,
+  39: ECHO_EXTRAS,
 }

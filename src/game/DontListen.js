@@ -60,13 +60,13 @@ export const TVT_STEPS = [
   { do: 'spin', goal: 'gfGoalSpin', radio: 'gfRC9Show', tip: 'spin', need: SPINS },
   { do: 'kill', coins: 7, show: true, at: on(2, [[-3, -9], [-3, 4], [-3, 9], [-6, -4], [-6, 8], [-9, -8], [-9, 3], [-6, -9], [-9, 9]]), goal: 'gfGoalAudience', radio: 'gfRC9Audience' },
   { do: 'goto', at: stairTop(2), r: 2.4, up: feet(3) - 0.6, goal: 'gfGoalUp', coins: 6, pre: on(3, [[-9, 6], [-7, -5]]) },
-  { do: 'kill', coins: 7, at: on(3, [[-3, -9], [-4, 9], [-8, -11], [-9, 11], [-4, 0], [-12, 3], [-12, -9]]), goal: 'gfGoalControl', radio: 'gfRC9Control' },
+  { do: 'kill', coins: 7, at: on(3, [[-3, -9], [-4, 9], [-8, -11], [-9, 11], [-4, 0], [-12, 3], [-12, -9]]), goal: 'gfGoalTvControl', radio: 'gfRC9Control' },
   { do: 'voices', i: 2, goal: 'gfGoalVoices', radio: 'gfRC9Gaymi', tip: 'voices' },
   { do: 'goto', at: stairTop(3), r: 2.4, up: feet(4) - 0.6, goal: 'gfGoalUp', radio: 'gfRC9Hic' },
   { do: 'call', goal: 'gfGoalCall', radio: 'gfRC9Penny', tip: 'call' },
   { do: 'scene', lines: [['penny', 'gfC9b0'], ['you', 'gfC9b1'], ['penny', 'gfC9b2'], ['hunger', 'gfC9b3']] },
   { do: 'kill', coins: 8, bonk: true, at: on(4, [[8, -9], [10, 9], [5, -11], [4, 11], [-2, -11], [-3, 11], [11, -3], [9, 4], [1, -9], [0, 10], [-12, -10], [-13, 10]]), goal: 'gfGoalBonk', radio: 'gfRC9Bonk' },
-  { do: 'goto', at: [ROOF_AT[0], ROOF_AT[1]], r: 3.4, up: ROOF_AT[2] - 0.6, goal: 'gfGoalRoof', radio: 'gfRC9Roof' },
+  { do: 'goto', at: [ROOF_AT[0], ROOF_AT[1]], r: 3.4, up: ROOF_AT[2] - 0.6, goal: 'gfGoalTvRoof', radio: 'gfRC9Roof' },
   { do: 'scene', lines: [['echo', 'gfC9c0'], ['gaymi', 'gfC9c1'], ['echo', 'gfC9c2'], ['nana', 'gfC9c3']] },
   { do: 'done' },
 ]
@@ -76,7 +76,7 @@ const PICK_NO = PICK_FLOORS.map((_, i) => no((st) => st.do === 'voices' && st.i 
 const SPIN_NO = no((st) => st.do === 'spin')
 const SHOW_NO = no((st) => st.show)
 const CALL_NO = no((st) => st.do === 'call')
-const LAST_GOTO = no((st) => st.goal === 'gfGoalRoof')
+const LAST_GOTO = no((st) => st.goal === 'gfGoalTvRoof')
 // Where you start each part again: the square, then a floor each.
 const PART_STEPS = [0, PICK_NO[0] + 2, SPIN_NO, SHOW_NO + 2, CALL_NO]
 

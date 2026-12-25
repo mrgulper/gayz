@@ -24,6 +24,8 @@ export const CABLES = [[-36.5, S - 6.5, 1], [-36.5, S + 7.5, 1]]
 export const LOW = 26
 export const HOLE = { x: 96, y: -STREET - LOW, r: 15 }
 const mastAt = (x, dz) => Math.abs(x) <= 1 && Math.abs(dz) <= 1
+// Shut while the fight's on: the top of the steps.
+export const GATE = [-2, -1, 0, 1, 2].flatMap((dz) => [0, 1, 2].map((y) => [-20, TOP + y, S + dz]))
 export const onTop = (x, z) => Math.hypot(x - 0.5, z - S - 0.5) < R - 1
 
 export function buildEchoRoof(fog) {
@@ -65,6 +67,11 @@ export function buildEchoRoof(fog) {
     if (d <= R - 1.2) continue
     put(x, TOP - 2, dz, 'metal')
     if (x < 0 && Math.abs(dz) <= 2) continue
+    // (Lower on the east side, over the park.)
+    if (x > 0 && Math.abs(dz) <= 4) {
+      put(x, TOP, dz, 'stonefence')
+      continue
+    }
     put(x, TOP, dz, 'stonebricks')
     put(x, TOP + 1, dz, 'stonefence')
     if ((x * 3 + dz * 5) % 11 === 0) put(x, TOP + 2, dz, 'redstonelamp')

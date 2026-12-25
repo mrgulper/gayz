@@ -139,6 +139,7 @@ export class EchoFight extends GemBruteFight {
     zb.tag = null
     for (const o of [zb.hat, zb.cape, zb.glow]) if (o) o.visible = false
     zb.echo = new EchoFigure(this.fog, zb.group, big)
+    zb.echo.zb = zb
     this.figs ||= new Set()
     this.figs.add(zb.echo)
     if (big) GUN_PARTS.slice(0, this.broken || 0).forEach((k) => zb.echo.drop(k))
@@ -345,7 +346,8 @@ export class EchoFight extends GemBruteFight {
         zb.health = zb.maxHealth
         const boss = this.zb
         if (boss) {
-          boss.health = Math.max(boss.gfFloor ?? 1, boss.health - lost * (boss.gfTough ?? 1))
+          zb.gfTough = boss.gfTough
+          boss.health = Math.max(boss.gfFloor ?? 1, boss.health - lost)
           boss.flash = 0.12
         }
       }
@@ -415,13 +417,14 @@ export class EchoFight extends GemBruteFight {
   fake(zb) {
     this._fakes = this._fakes.filter((o) => o !== zb)
     const near = coop.nearest(this.fog, zb.x, zb.z)
-    const at = [r1(zb.x), r1(zb.z - S)]
+    const at = [r1(zb.x), r1(zb.z - S), zb.id]
     this.fog.online?.event('fake', ...at)
     this._fakeLook(at)
     if (near) this._shootFrom(zb, near.p, BOLT)
   }
 
-  _fakeLook([x, dz]) {
+  _fakeLook([x, dz, id]) {
+    this._lastFake = { id, x, y: this.fy + 1.35, z: S + dz }
     const B = this.fog.B
     this.s._fx?.confetti(x * B, (this.fy + 1.3) * B, (S + dz) * B)
     play('pop')
@@ -456,8 +459,8 @@ export class EchoFight extends GemBruteFight {
   // On every screen: a thin line first (AIM, LONG), or it's off at once.
   _aimAt(id, x, dz, dy, kind) {
     const zb = this.s.zombies.find((o) => o.id === id)
-    // (A burst copy's gone already: from the middle of the ring's side.)
-    const from = zb ? { x: zb.x, y: zb.y + 1.35, z: zb.z } : null
+    // (On a friend's screen a burst copy's gone already.)
+    const from = zb ? { x: zb.x, y: zb.y + 1.35, z: zb.z } : this._lastFake?.id === id ? { ...this._lastFake } : null
     if (!from) return
     const o = { zb, from, to: { x, y: Y + dy + 0.95, z: S + dz }, kind, t: kind === LONG ? CHARGE_S : AIM_S }
     if (kind === BOLT) return this._bolt(o)
@@ -678,6 +681,11 @@ export class EchoFight extends GemBruteFight {
     this._shotStep(dt)
     this._flashT = Math.max(0, (this._flashT || 0) - dt)
     const glow = this.state === 'charge' ? 1 - Math.max(0, this._left) / CHARGE_S : 0
+    for (const f of this.figs) {
+      if (this.s.zombies.includes(f.zb)) continue
+      f.dispose()
+      this.figs.delete(f)
+    }
     for (const zb of this.s.zombies) {
       if (!zb.echo) continue
       if (zb.flash > 0) zb.echo.flash = 0.12

@@ -28,6 +28,10 @@ import { ClosedPark, PARK_STEPS, PARK_TESS, PARK_GAYMI } from './ClosedPark.js'
 import { buildPark } from './ParkPlace.js'
 import { LastRide, COAST_STEPS, COAST_TESS, COAST_GAYMI } from './LastRide.js'
 import { buildCoaster } from './CoasterPlace.js'
+import { DontListen, TVT_STEPS, TVT_TESS, TVT_GAYMI } from './DontListen.js'
+import { buildTower } from './TowerPlace.js'
+import { TheEcho, ECHO_STEPS, ECHO_TESS, ECHO_GAYMI } from './TheEcho.js'
+import { buildEchoRoof } from './EchoPlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -47,6 +51,8 @@ export const CITY_SUBWAY = 34
 export const CITY_POWER = 35
 export const CITY_PARK = 36
 export const CITY_COASTER = 37
+export const CITY_TOWER = 38
+export const CITY_ECHO = 39
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -71,7 +77,9 @@ const PLACES = {
   [CITY_POWER]: { zone: 'power', built: ['power', buildPower], make: PowerUp, tess: POW_TESS, gaymi: POW_GAYMI },
   [CITY_PARK]: { zone: 'park', built: ['park', buildPark], make: ClosedPark, tess: PARK_TESS, gaymi: PARK_GAYMI },
   [CITY_COASTER]: { zone: 'coaster', built: ['coaster', buildCoaster], make: LastRide, tess: COAST_TESS, gaymi: COAST_GAYMI },
+  [CITY_TOWER]: { zone: 'tvtower', built: ['tvtower', buildTower], make: DontListen, tess: TVT_TESS, gaymi: TVT_GAYMI },
+  [CITY_ECHO]: { zone: 'echoroof', built: ['echoroof', buildEchoRoof], make: TheEcho, tess: ECHO_TESS, gaymi: ECHO_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS, TVT_STEPS, ECHO_STEPS]
