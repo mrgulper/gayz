@@ -106,6 +106,9 @@ test('chat: quick messages wait their turn, works before and after the new rules
     await sent(3)
     const quick = made.splice(0)
     clockAllowed = false
+    // On a slow machine the real sign-in check answers about now, with
+    // "nobody" (CloudSaveUI.js), and nothing is sent without an account.
+    g._cloudUid = 'me'
     send('old rules')
     await sent(1)
     return { quick, old: made }
