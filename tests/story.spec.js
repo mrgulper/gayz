@@ -53,11 +53,11 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
       }
     }
     const killAll = async () => {
-      for (let i = 0; i < 60; i++) {
+      // (Until they're all out and gone, however slow the machine is.)
+      await until(() => {
         for (const z of s.zombies) z.health = 0
-        await wait(150)
-        if (!F._spawnQ.length && !s.zombies.length) return
-      }
+        return !F._spawnQ.length && !s.zombies.length
+      })
     }
     await until(() => document.getElementById('camp-screen'))
     out.introScene = /Nana Rook/.test(document.getElementById('camp-screen').textContent)
@@ -99,7 +99,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await until(() => F._battery.length === 3)
     for (const b of [...F._battery]) {
       go(b.x, b.z)
-      await wait(300)
+      await until(() => !F._battery.includes(b) || F._got === 3)
     }
     out.batteries = F._got === 3
     await until(() => F.cur?.do === 'goto')
