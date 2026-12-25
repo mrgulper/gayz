@@ -199,3 +199,13 @@ Gaymi: "make gayz more funny based instead of looking so cold" - did all 13 idea
 - `_bring(test, at)` needs all three numbers `[x, z, feet]`: without the third the player's height is NaN. A boss only appears with a player near its place, so bring everybody.
 - `coop.standing()` can hold a friend who is still loading (at 0, 0): check z as well before "somebody is far enough".
 - Tests: `story-city.spec`, `story-online-7.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+
+## Take Back the City (2026-12-24), batch 1
+- The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
+- **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.
+- **Its import is the last one in `BuildSurvival.js` on purpose:** earlier, it changes the order the story's files load in and the page dies with "Cannot access 'STORY_Y' before initialization". Lint doesn't see it; only opening the page does.
+- `STREETS` = ten power boxes; a cell belongs to the nearest one (`streetAt`, null = camp or outside the city). Moving Map 1's streets means checking the boxes still stand in the open (the spec does).
+- One job at a time: `wake` (charge `p`, needs someone inside `RING`, stops with a zombie within `BOX_R`, drains when you leave) or `attack` (box `hp`, `left` / `toSend`). `target()` sends about 6 in 10 of the job's zombies to the box; `onGone` (from `_removeZombie`) counts them, and one with `lost` comes again.
+- Lights: `lights` = each street's lamps + up to 36 windows with open air beside them. Changes go through `TempBlocks` a few a frame, nearest the box first, so leaving restores the city and nothing lands in the player's own map save. Gloom goes through `Blackout.frame` (`gloom()`), which owns `sky.powerOut`.
+- Save: `gayz-takeback` `{ own, paid, done }`, written only when a street changes hands, cleaned in `loadCity`; in Cloud Save's `NEWEST_WINS_KEYS` (merging would bring lost streets back). `paid` stops the Jackpot paying twice for one street.
+- All numbers are guesses. Tests: `take-back.spec`.

@@ -162,6 +162,7 @@ export function _resumeRun(surv, r) {
     surv.bm.tryMode.pos.set(r.pos.x, r.pos.y, r.pos.z)
     surv.bm._yaw = r.yaw
   }
-  surv._message(t('playResumed', { n: r.wave }))
+  // (No waves in Take Back the City: it says its own welcome back.)
+  if (!surv.takeBack) surv._message(t('playResumed', { n: r.wave }))
   surv._renderHud()
 }

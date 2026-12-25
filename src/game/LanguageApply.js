@@ -186,6 +186,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'game-mode-infection-label': 'topBarModeInfection',
   'game-mode-shrinking-zone-label': 'topBarModeShrinkingZone',
   'game-mode-speedrun-label': 'topBarModeSpeedrun',
+  'game-mode-take-back-label': 'tbMode',
   'game-mode-tower-defense-label': 'topBarModeTowerDefense',
   'game-mode-zombie-boss-label': 'topBarModeZombieBoss',
   'game-mode-hide-seek-label': 'topBarModeHideSeek',

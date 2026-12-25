@@ -1645,6 +1645,12 @@ body.play-photo :is(#escort-bar, #siege-bar, .gf-team-bar) { display: none; }
 html.ui-theme-biome :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
 html.ui-theme-biome :is(#escort-bar, .gf-team-bar) .escort-track { background: var(--biome-line); }
 html.ui-theme-clean :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+/* Take Back the City: the power box starting up, or under attack (TakeBack.js). */
+#takeback-bar { white-space: nowrap; }
+#takeback-bar b { font-weight: 400; }
+#takeback-bar em { font-style: normal; }
+#takeback-bar .escort-track span { background: #ffb020; }
+#takeback-bar.low .escort-track span { background: #ff5a4a; }
 /* A camp siege's bar sits just under an escort's when both are on. */
 #siege-bar { top: 74px; color: #ffd6d0; }
 body.touch-play-on #siege-bar { top: 66px; }
