@@ -12,6 +12,7 @@ import { _escapeHtml } from './Game.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { lobbyCode, readLobbyCode, copyText } from './ShareCodes.js'
 import { renderSavedLobbies, savedLobbyClick, savedLobbyRename } from './SavedLobbyRules.js'
+import { COMING_SOON_WEAPON_IDS } from './ComingSoonWeapons.js'
 import { LOBBY_CUP_MODES, LOBBY_GUNS, LOBBY_GUN_MODES, GUN_PRESETS, gunPresetOf, LOBBY_LIVES_MODES, LOBBY_SKY_MODES, LOBBY_WEATHERS, LOBBY_ZOMBIES, ZOMBIE_PRESETS, zombiePresetOf, LOBBY_PICKS, LOBBY_ZOMBIE_MODES, LOBBY_PARTY_MODES, LOBBY_RING_MODES, LOBBY_TEAM_MODES, PASSWORD_MAX, cleanLobbyRules, defaultLobbyRules, rewardMult, changedRules } from './LobbyRules.js'
 
 // A server mode -> the game mode it plays (BuildSurvival.start does the same).
@@ -59,13 +60,16 @@ function gunChip(guns) {
   return `${t('lobbyWeapons')}: ${what}`
 }
 
+// A gun nobody can use yet: shown, but no tick to give (and never sent).
+const soonGun = (id) => `<div class="lobby-gun lobby-gun-soon" data-soon-gun="${id}" aria-disabled="true"><span>${_escapeHtml(weaponName(id))}</span><span class="weapon-soon-tag">${_escapeHtml(t('crateComingSoonTag'))}</span></div>`
+
 // Gun Rules: the ready choices, and a tick for every weapon under Custom.
 function gunsHtml(guns, custom) {
   const preset = custom ? 'custom' : gunPresetOf(guns)
   const on = guns ? guns.split(',') : LOBBY_GUNS
   const opts = [...Object.keys(GUN_PRESETS), 'custom'].map((k) => `<option value="${k}"${k === preset ? ' selected' : ''}>${_escapeHtml(k === 'custom' ? t('lobbyCustomChoice') : t(`gunRule_${k}`))}</option>`).join('')
   return `<label class="lobby-field"><span>${_escapeHtml(t('gunRuleLabel'))}</span><select class="nickname-input lobby-select" id="lobby-guns">${opts}</select></label>
-    ${preset === 'custom' ? `<div class="lobby-guns" id="lobby-gun-list" role="group" aria-label="${_escapeHtml(t('gunRuleLabel'))}">${LOBBY_GUNS.map((id) => `<label class="lobby-gun"><input type="checkbox" class="audio-checkbox" data-gun="${id}"${on.includes(id) ? ' checked' : ''} /><span>${_escapeHtml(weaponName(id))}</span></label>`).join('')}</div>
+    ${preset === 'custom' ? `<div class="lobby-guns" id="lobby-gun-list" role="group" aria-label="${_escapeHtml(t('gunRuleLabel'))}">${LOBBY_GUNS.map((id) => `<label class="lobby-gun"><input type="checkbox" class="audio-checkbox" data-gun="${id}"${on.includes(id) ? ' checked' : ''} /><span>${_escapeHtml(weaponName(id))}</span></label>`).join('')}${COMING_SOON_WEAPON_IDS.map(soonGun).join('')}</div>
     <p class="lobby-note">${_escapeHtml(t('gunRuleNote'))}</p>` : ''}`
 }
 

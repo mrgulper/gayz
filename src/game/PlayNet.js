@@ -41,7 +41,7 @@ import { myJumpEffect, myDeathEffect, cleanJumpEffect, cleanDeathEffect, playJum
 import { myNameStyle, myChatBubble, cleanNameStyle, cleanChatBubble } from './NameChatStyles.js'
 import { myGunSkin, cleanGunSkin } from './GunSkins.js'
 import { poseEmote, poseSit, sitDrop, walkLegs, EMOTES, emoteSound } from './Emotes.js'
-import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
+import { bodyTall, buildTexturedCharacter, loadSkinTexture, standBody, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { nameTag } from './BuildCamp.js'
 import { serverApi, myDetails } from './ServerBrowser.js'
 import { t } from './i18n.js'
@@ -801,9 +801,11 @@ export class PlayNet {
       if (this.players.get(pid) !== player || player.body) return
       const B = this.survival.B
       const body = buildTexturedCharacter(skin)
-      const sc = (MOB_HEIGHT * B) / 32
-      body.scale.setScalar(sc)
-      body.position.y = 2 * sc
+      standBody(body, (MOB_HEIGHT * B) / 32, !!this.survival.party)
+      // A taller player's name, badges and bubble go up with their head.
+      const up = Math.max(0, bodyTall(body, !!this.survival.party) - 1) * MOB_HEIGHT * B
+      for (const o of player.group.children) if (o.isSprite) o.position.y += up
+      player.up = up
       player.group.add(body)
       player.body = body
     }).catch(() => { /* no picture: just the name tag */ })
@@ -814,6 +816,7 @@ export class PlayNet {
     if (!text) return
     if (player.bubble) disposeBubble(player.bubble)
     player.bubble = speechBubble(text, this.survival.B, player.cbub || '')
+    player.bubble.position.y += player.up || 0
     player.bubbleLeft = left
     player.group.add(player.bubble)
   }

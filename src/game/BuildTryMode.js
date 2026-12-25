@@ -37,7 +37,7 @@ import { myGunSkin } from './GunSkins.js'
 import * as THREE from 'three'
 import { wearCosmetics, myWorn } from './Cosmetics.js'
 import { poseEmote, poseSit, sitDrop, endEmote, walkLegs } from './Emotes.js'
-import { buildTexturedCharacter, clayBoxGeometry, CLAY_BODY_R } from './MenuAvatar3D.js'
+import { buildTexturedCharacter, clayBoxGeometry, standBody, CLAY_BODY_R } from './MenuAvatar3D.js'
 import { audioEngine } from './Audio.js'
 import { heldAction, FIXED_KEYS } from './Keybinds.js'
 import { aimSensScale, padRumble } from './ControlSettings.js'
@@ -1440,13 +1440,11 @@ export class BuildTryMode {
     this._disposeBody()
     const B = this.B
     const char = buildTexturedCharacter(this._armSkin)
-    const sc = (MOB_HEIGHT * B) / 32
-    char.scale.setScalar(sc)
-    char.position.y = 2 * sc
+    const lift = standBody(char, (MOB_HEIGHT * B) / 32, !!this.bm.survival?.party)
     const group = new THREE.Group()
     group.add(char)
     this.bm.scene.add(group)
-    this._body = { group, char, lift: 2 * sc, walk: 0, gun: null, gunId: null, melee: false }
+    this._body = { group, char, lift, walk: 0, gun: null, gunId: null, melee: false }
     this._bodySkin = this._armSkin
   }
 

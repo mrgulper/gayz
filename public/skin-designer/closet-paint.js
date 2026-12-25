@@ -336,6 +336,12 @@ const TOPS = {
   9: { neck: 'square', sleeve: 2.8, draw: (g, s) => { for (const d of [-1, 1]) curve(g, alpha(tone(s.c, -0.3), 0.6), 0.14, FRONT + d * 2.2, 2.2, FRONT + d * 1.5, 7, FRONT + d * 2.2, 12) } },
   10: { neck: 'straps', sleeve: 0, straps: true, draw: (g, s, w) => { sequins(g, s.c, w, 3, 12); line(g, s.c2, 0.4, [0, 2.6], [w, 2.6]) } },
   11: { neck: 'square', sleeve: 3, draw: (g, s, w) => rect(g, s.c2, 0, 8.6, w, 0.7) },
+  // Pajama top: piping, buttons, a pocket with a sleepy moon.
+  12: { neck: 'v', sleeve: 10.4, draw: (g, s, w) => { line(g, s.c2, 0.28, [FRONT, 3.2], [FRONT, 12]); buttons(g, s.c2, 4.8, 11.6, 2.1); round(g, tone(s.c, 0.2), 9.1, 4.4, 2.3, 2.4, 0.35); line(g, s.c2, 0.24, [9.1, 4.5], [11.4, 4.5]); if (!s.p) { oval(g, s.c2, 10.25, 5.75, 0.62, 0.62); oval(g, tone(s.c, 0.2), 10.55, 5.6, 0.52, 0.52) } line(g, s.c2, 0.28, [0, 11.8], [w, 11.8]) }, arm: (g, s, w) => { rect(g, tone(s.c, 0.15), 0, 9.3, w, 1.1); line(g, s.c2, 0.28, [0, 9.3], [w, 9.3]) } },
+  // Band tee: a made-up band's lightning star, a tour list on the back.
+  13: { neck: 'round', sleeve: 4.6, draw: (g, s) => { star(g, s.c2, FRONT, 6.2, 2.5, 5, 0.5); poly(g, '#ffffff', [8.7, 3.6], [6.7, 6.6], [7.9, 6.6], [7.3, 9], [9.4, 5.7], [8.2, 5.7]); for (let i = 0; i < 5; i++) line(g, alpha(s.c2, 0.85), 0.26, [BACK - 1.6 + (i % 2) * 0.4, 4 + i * 1.15], [BACK + 1.6 - (i % 3) * 0.4, 4 + i * 1.15]); for (const [x, y] of [[5, 11.4], [10.4, 11]]) line(g, alpha(tone(s.c, 0.35), 0.6), 0.14, [x, y], [x + 1, y + 0.4]) } },
+  // Track jacket: a zip, stripes down the sleeves.
+  14: { neck: '', sleeve: 11, draw: (g, s, w) => { rect(g, s.c2, 0, 2.6, w, 0.6); rect(g, s.c2, 0, 3.7, w, 0.6); line(g, '#e6e6ee', 0.36, [FRONT, 0], [FRONT, 11]); line(g, alpha(tone(s.c, -0.4), 0.8), 0.1, [FRONT, 0], [FRONT, 11]); for (const d of [-1, 1]) line(g, alpha(tone(s.c, -0.35), 0.8), 0.2, [FRONT + d * 1.6, 9.8], [FRONT + d * 2.9, 7.8]); rib(g, tone(s.c, -0.12), w, 11, 12) }, arm: (g, s, w) => { for (const x of w > 15 ? [1.2, 2.3, 9.2, 10.3] : [1.2, 2.3, 8.2, 9.3]) rect(g, s.c2, x, 0, 0.6, 9.9); rib(g, tone(s.c, -0.12), w, 9.9, 11) } },
 }
 const DRESSES = {
   1: { neck: 'sweet', sleeve: 2.4, draw: (g, s) => { lacing(g, s.c2, 4, 11.2); for (const d of [-1, 1]) curve(g, alpha(tone(s.c, -0.3), 0.6), 0.14, FRONT + d * 2.6, 2.6, FRONT + d * 1.7, 8, FRONT + d * 2.2, 12); for (let i = 0; i < 9; i++) oval(g, '#ffffff', 4.4 + i * 0.9, 3 - Math.abs(Math.sin(i * 0.8)) * 0.35, 0.22, 0.22) } },
@@ -441,7 +447,8 @@ function waist(P, s) {
     }
     rect(g, s.p ? P.cloth(s) : tone(s.c, -0.1), 0, 10.6, w, 1.4)
     line(g, alpha(tone(s.c, -0.4), 0.7), 0.14, [0, 10.6], [w, 10.6])
-    if ([1, 3, 11].includes(s.id)) oval(g, s.c2, FRONT, 11.3, 0.36, 0.36)
+    if (s.id === 12 || s.id === 14) for (const d of [-1, 1]) line(g, s.c2, 0.22, [FRONT, 11.2], [FRONT + d * 0.7, 12]) // a drawstring
+    if ([1, 3, 11, 13].includes(s.id)) oval(g, s.c2, FRONT, 11.3, 0.36, 0.36)
   })
 }
 const BOTTOMS = {
@@ -450,8 +457,18 @@ const BOTTOMS = {
   3: (g, s, w) => { rect(g, tone(s.c, 0.25), 0, 3.8, w, 0.8); curve(g, s.c2, 0.14, 4.3, 0.4, 5.2, 1.6, 7.6, 0.7) },
   9: (g, s, w) => { rect(g, tone(s.c, 0.25), 0, 10, w, 1); for (const x of [4, 8, 12]) line(g, alpha(tone(s.c, -0.35), 0.7), 0.14, [x, 0], [x, 10]) },
   11: (g, s, w) => { for (const x of [0.5, 8.6]) { round(g, tone(s.c, -0.12), x, 4.2, 3, 3, 0.3); rect(g, tone(s.c, -0.25), x, 4.2, 3, 0.8); oval(g, s.c2, x + 1.5, 4.7, 0.26, 0.26) } rib(g, tone(s.c, -0.15), w, 10.2, 11) },
+  12: (g, s, w) => { rect(g, tone(s.c, 0.15), 0, 10.3, w, 1.2); line(g, s.c2, 0.28, [0, 10.3], [w, 10.3]) }, // pajama pants
+  13: (g, s, w, skin) => { // ripped jeans: torn knees, threads across
+    BOTTOMS[1](g, s, w)
+    for (const [x, y, r] of [[6, 5.4, 1.35], [5.6, 2.9, 0.7], [6.6, 8.2, 0.75]]) {
+      oval(g, tone(s.c, 0.55), x, y, r + 0.28, r * 0.5 + 0.2)
+      oval(g, skin, x, y, r, r * 0.5)
+      for (const d of [-0.45, 0, 0.45]) line(g, tone(s.c, 0.7), 0.13, [x - r, y + d * r], [x + r, y + d * r * 0.8])
+    }
+  },
+  14: (g, s, w) => { for (const x of [0.7, 1.8, 9.3, 10.4]) rect(g, s.c2, x, 0, 0.6, 10.2); rib(g, tone(s.c, -0.12), w, 10.2, 11.2) }, // track pants
 }
-const BOTTOM_LENGTH = { 1: 11.3, 2: 11.2, 3: 4.6, 8: 12, 9: 11, 11: 11 }
+const BOTTOM_LENGTH = { 1: 11.3, 2: 11.2, 3: 4.6, 8: 12, 9: 11, 11: 11, 12: 11.5, 13: 11.3, 14: 11.2 }
 
 function paintLegs(P, s, skin) {
   for (const l of LEGS) {
@@ -481,11 +498,11 @@ function paintLegs(P, s, skin) {
         const len = BOTTOM_LENGTH[b.id]
         rect(g, P.cloth(b), 0, 0, w, len)
         softShade(g, w, 0, len, 0.12)
-        BOTTOMS[b.id]?.(g, b, w)
+        BOTTOMS[b.id]?.(g, b, w, skin)
       } else if (b || s.dress) { rect(g, tone((b || s.dress).c, -0.12), 0, 0, w, 2.6) }
       const sh = s.shoes
       if (sh) {
-        const from = { 1: 10.2, 2: 10.7, 3: 5.4, 4: 6.4, 5: 10.8, 6: 11.6, 7: 6.8, 8: 10.6, 9: 5.7 }[sh.id] || 10.5
+        const from = { 1: 10.2, 2: 10.7, 3: 5.4, 4: 6.4, 5: 10.8, 6: 11.6, 7: 6.8, 8: 10.6, 9: 5.7, 10: 6.1 }[sh.id] || 10.5
         if (sh.id === 5) for (const m of [6, 14, 2, 10]) { line(g, sh.c2, 0.3, [m - 2, 6.6], [m + 2, 8.8]); line(g, sh.c2, 0.3, [m + 2, 6.6], [m - 2, 8.8]); line(g, sh.c2, 0.3, [m - 2, 8.8], [m + 2, 10.8]); line(g, sh.c2, 0.3, [m + 2, 8.8], [m - 2, 10.8]) }
         rect(g, sh.id === 6 ? sh.c2 : sh.c, 0, from, w, 12 - from)
       }
