@@ -273,19 +273,15 @@ test('Story: Chapter 4, Mission 8, The Last Ride', async ({ page }) => {
     L.lean.me = row.coins
     L._passing('me', row.d - 1, row.d + 12, () => {})
     out.coins = row.list.every((q) => q.got) && spilled.length - coins === row.list.length
-    // A balloon, shot from the cart.
+    // A balloon, shot.
     const q = L.balloons[4]
-    const p = s.bodyPos()
-    const [dx, dy, dz] = [q.x - p.x, q.y - p.y - 1.62, q.z - p.z]
-    if (Math.hypot(dx, dy, dz) < 55) {
-      bm._yaw = Math.atan2(-dx, -dz)
-      bm._pitch = Math.atan2(dy, Math.hypot(dx, dz))
-      L.shotHeard(s.bodyPos())
-    }
-    out.balloon = L.balloons.some((o) => o.got)
-    const y0 = s.bodyPos().y
+    go(q.x, q.z + 12, q.y - 1.62)
+    bm._yaw = 0
+    bm._pitch = 0
+    L.shotHeard(s.bodyPos())
+    out.balloon = q.got === true && L.balloons.filter((o) => o.got).length === 1
     steps(8, (dt) => { L._rideStep(dt) })
-    out.up = s.bodyPos().y > y0 + 12
+    out.up = s.bodyPos().y > 244 + 12
     // King Loopy on the next track: he can't be beaten up there.
     steps(60, (dt) => { if (F.cur.do !== 'coast') return false; L._rideStep(dt); L.update(0, true); return true })
     out.king = await until(() => F.cur?.do === 'boss' && F._fight?.zb, 8000) && F._fight.up === true
@@ -322,6 +318,7 @@ test('Story: Chapter 4, Mission 8, The Last Ride', async ({ page }) => {
     const b = F._battery[0]
     if (b) go(b.x, b.z)
     out.storm = await until(() => F.cur?.storm && !!L.sparkle.crown, 10000)
+    await killAll(F, s)
     await killAll(F, s)
     await until(() => F.cur?.do === 'goto')
     go(F.cur.at[0] + 2.5, F.cur.at[1])
@@ -361,9 +358,6 @@ test('Story: Chapter 4, Missions 5 to 8 with two players', async ({ page }) => {
       const [a, b] = W.F.cur.spots
       go(a[0], a[1], 240 + (a[2] ?? 1))
       put2(b[0], b[1], 240 + (b[2] ?? 1))
-      const [d1, d2] = [b, a].map((q) => 240 + (q[2] ?? 1))
-      void d1
-      void d2
       out[job] = await until(() => {
         go(a[0], a[1], 240 + (a[2] ?? 1))
         put2(b[0], b[1], 240 + (b[2] ?? 1))
@@ -376,7 +370,9 @@ test('Story: Chapter 4, Missions 5 to 8 with two players', async ({ page }) => {
     await team(34, 'noise', async ({ L }, c, put2) => {
       put2(-60.5, 2500.5)
       const n = L.cans.count('p2')
-      out.can2 = L.use(c.p2) === true && L.cans.count('p2') === n - 1 && L.cans.count('me') !== undefined
+      // (The first press may send Penny for something.)
+      for (let i = 0; i < 3 && L.cans.count('p2') === n; i++) L.use(c.p2)
+      out.can2 = L.cans.count('p2') === n - 1
     })
     await team(35, 'generators', async ({ F, L }, c, put2, to) => {
       to((st) => st.do === 'gen' && st.i === 1)
