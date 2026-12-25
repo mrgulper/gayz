@@ -97,4 +97,13 @@ export default {
   dmTrapHint: "工厂：射击或敲击红色按钮来触发陷阱！",
   dmPuBoomerang: "回旋镖",
   dmPuBoomerangGot: "你拿到了回旋镖！点击扔出 - 它会飞回来。直到你死前都归你。",
+  // 更好的战斗（2026-12-24）：跳过击杀镜头、金币、狂野西部地图。
+  dmSkipCam: "按 {key:jump} 立即重生",
+  dmSkipCamTouch: "立即重生",
+  dmPayTitle: "你获得了",
+  dmPayFinish: "完成本局（{n} 分钟）",
+  dmPayKills: "击杀：{n}",
+  dmPayAssists: "助攻：{n}",
+  dmPayWin: "你赢了",
+  dmMapWildWest: "狂野西部",
 }

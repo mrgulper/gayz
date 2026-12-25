@@ -8,9 +8,10 @@
      saved skin slots are image data far too big to sync. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Paint, import, or send a blocky skin to your GayZ character - free.">
+<meta name="description" content="Dress up, paint or import a blocky skin for your GayZ character - free.">
 <title>GayZ Character Skin Designer</title>
 <link href="/fonts/fonts.css" rel="stylesheet">
+<link href="/skin-designer/closet.css" rel="stylesheet">
 <script>
   // No browser right-click menu anywhere on GayZ (2026-10-17, Gaymi). Text
   // boxes keep theirs so copy/paste still works. Game code that uses
@@ -265,7 +266,7 @@
   .weapon-soon { text-align: center; padding: 70px 20px; color: var(--text-dim); }
   .weapon-soon h2 { margin: 0 0 8px; color: var(--text); font-size: 1.3rem; }
   .weapon-soon p { margin: 0; }
-  body.weapon-tab .slot-bar, body.weapon-tab header, body.weapon-tab main { display: none !important; }
+  body.weapon-tab .slot-bar, body.weapon-tab .mode-tabs, body.weapon-tab header, body.weapon-tab main { display: none !important; }
   /* Undo/redo arrows, top-left of the 3D preview (like Google Slides). */
   .undo-redo { display: flex; gap: 4px; margin-right: auto; }
   .icon-btn { display: inline-flex; align-items: center; justify-content: center; padding: 4px 7px; }
@@ -485,6 +486,15 @@
   <p>Coming soon - you'll be able to paint your own weapon skins here.</p>
 </section>
 
+<!-- Dress Up is the first thing you see (2026-12-24, closet.js); the drawing
+     tools are all in Draw. -->
+<nav class="mode-tabs" role="tablist" aria-label="What to do">
+  <button class="active" type="button" role="tab" data-mode="closet"><i class="mode-pic hanger"></i>Dress Up</button>
+  <button type="button" role="tab" data-mode="draw"><i class="mode-pic brush"></i>Draw</button>
+  <button type="button" role="tab" data-mode="show"><i class="mode-pic star"></i>Fashion Show</button>
+  <button type="button" role="tab" data-mode="booth"><i class="mode-pic camera"></i>Photo Booth</button>
+</nav>
+
 <nav class="slot-bar" id="slotBar" aria-label="Skin slots">
   <span class="slot-bar-label">Slot</span>
 </nav>
@@ -516,11 +526,18 @@
       </span>
     </div>
     <div class="theme-note ai-edit-note" id="aiEditNote" style="display: none;" aria-live="polite"></div>
+    <div id="showHud" hidden></div>
     <div class="stage-canvas-wrap">
-      <canvas id="stage3d" aria-label="3D preview of the character - drag to rotate, scroll or pinch to zoom, click to paint with the current tool"></canvas>
+      <canvas id="stageBack" class="stage-layer" aria-hidden="true"></canvas>
+      <canvas id="stage3d" aria-label="3D preview of the character - drag to rotate, scroll or pinch to zoom"></canvas>
+      <div class="stage-layer" id="stickerLayer"></div>
+      <canvas id="stageFront" class="stage-layer" aria-hidden="true"></canvas>
+      <div class="stage-layer" id="sparkles" aria-hidden="true"></div>
+      <div class="stage-layer" id="stageFlash" aria-hidden="true"></div>
+      <div id="closetToast" role="status" aria-live="polite"></div>
       <div class="stage-loading" id="stageLoading">Loading 3D preview&hellip;</div>
     </div>
-    <div class="stage-caption">Drag to rotate &bull; scroll or pinch to zoom &bull; click to paint with the current tool</div>
+    <div class="stage-caption"><span class="for-draw">Drag to rotate &bull; scroll or pinch to zoom &bull; click to paint with the current tool</span><span class="for-closet">Drag to turn &bull; scroll or pinch to zoom &bull; tap a part to open its shelf</span><span class="for-booth">Drag to turn &bull; scroll or pinch to zoom &bull; drag the stickers</span></div>
     <!-- Under the character (2026-10-17): the arm
          shape. Download/Upload moved back to the bottom of the tools the
          same day ("kinda jammed"), and Reset to my skin was removed. -->
@@ -531,6 +548,10 @@
       </div>
     </div>
   </div>
+
+  <section class="closet" id="closetPanel" aria-label="Closet"></section>
+  <section class="closet one" id="showPanel" aria-label="Fashion Show"></section>
+  <section class="closet one" id="boothPanel" aria-label="Photo Booth"></section>
 
   <div class="editor">
     <div class="toolbar">
@@ -563,6 +584,8 @@
       <label class="small">Brush</label>
       <button class="tbtn active" id="brush1" data-size="1">1px</button>
       <button class="tbtn" id="brush3" data-size="3">3px</button>
+      <button class="tbtn" id="brush8" data-size="8">8px</button>
+      <input type="number" id="brushOwn" class="hex-input" style="width: 62px;" min="1" max="64" placeholder="Own" aria-label="Your own brush size in pixels">
       <div class="sep"></div>
       <label class="small" title="How many pixels the skin has - more pixels, more detail. Changing it keeps your skin.">Pixels</label>
       <button class="tbtn" id="res1Btn" data-res="1" title="64x64 - classic size">1x</button>
@@ -604,6 +627,7 @@
       <button class="tbtn active" id="part-armL" data-part="armL">Left Arm</button>
       <button class="tbtn active" id="part-legR" data-part="legR">Right Leg</button>
       <button class="tbtn active" id="part-legL" data-part="legL">Left Leg</button>
+      <button class="tbtn active" id="part-clothes" title="Hide the 3D clothes from Dress Up to paint what's under them">3D Clothes</button>
     </div>
 
     <div class="atlas-panel">
@@ -656,6 +680,19 @@
   </div>
 </main>
 
+<div id="patternOverlay" class="export-overlay" hidden>
+  <div class="export-card">
+    <h2>Draw your own pattern</h2>
+    <p>Tap or drag the squares. It repeats all over the cloth.</p>
+    <div id="patternGrid"></div>
+    <div class="export-actions">
+      <button class="btn" id="patternClear">Clear</button>
+      <button class="btn" id="patternCancel">Cancel</button>
+      <button class="btn primary" id="patternDone">Use it</button>
+    </div>
+  </div>
+</div>
+
 <div id="exportOverlay" class="export-overlay" hidden>
   <div class="export-card">
     <h2>Your edited skin</h2>
@@ -691,6 +728,10 @@
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { startCloset } from './closet.js';
+// Dress Up, Fashion Show and Photo Booth; started once the stage is ready.
+let closet = null;
+const drawing = () => !closet || closet.mode() === 'draw';
 
 // ---- GayZ Old/Clean theme sync ----
 // The initial ?theme= application now happens instantly in a tiny inline
@@ -834,7 +875,9 @@ function applyFaceRectsToBox(geometry, faceRects) {
   const order = [faceRects.left, faceRects.right, faceRects.top, faceRects.bottom, faceRects.front, faceRects.back];
   for (let face = 0; face < 6; face++) {
     const [u0, v0, u1, v1] = order[face];
-    const nu0 = u0/64, nu1 = u1/64, nv0 = v0/64, nv1 = v1/64;
+    // A hair inside the face: right on its edge the next face's pixels showed
+    // as little dots along the seams (2026-12-24, as MenuAvatar3D.js's UV_INSET).
+    const nu0 = (u0+0.06)/64, nu1 = (u1-0.06)/64, nv0 = (v0+0.06)/64, nv1 = (v1-0.06)/64;
     for (let k = face * per; k < (face + 1) * per; k++) {
       const fu = uvAttr.getX(k), fv = uvAttr.getY(k);
       uvAttr.setXY(k, nu0 + fu * (nu1 - nu0), nv0 + (1 - fv) * (nv1 - nv0));
@@ -903,6 +946,7 @@ function boxMesh(w, h, d, u, v, x, y, z, texture, boxKey, isOverlay, inflate = 0
   const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: texture, roughness: 0.9, transparent: true, alphaTest: 0.1 }));
   mesh.position.set(x, y, z);
   mesh.userData.boxKey = boxKey;
+  mesh.userData.rest = [x, y, z];
   mesh.userData.isOverlay = isOverlay;
   mesh.userData.inflate = inflate;
   return mesh;
@@ -911,7 +955,7 @@ const OVERLAY_DEPTH_RANK = { armR: 1, armL: 1, legR: 2, legL: 3 };
 function buildCharacter(texture) {
   const group = new THREE.Group();
   for (const box of BOXES) {
-    group.add(boxMesh(box.w, box.h, box.d, box.u, box.v, box.x, box.y, box.z, gridTexture, box.key, false));
+    group.add(boxMesh(box.w, box.h, box.d, box.u, box.v, box.x, box.y, box.z, texture, box.key, false));
     const [ou, ov] = OVERLAY_ORIGINS[box.key];
     // The standard puff sizes: the hat
     // 0.5 per side, the jacket/sleeves/pants 0.25 per side (2026-09-30 -
@@ -922,7 +966,7 @@ function buildCharacter(texture) {
     // the overlap always draw the same way (arms over the jacket, right leg
     // over the jacket, left leg over the right one). The game's own
     // character (src/game/MenuAvatar3D.js) uses the same values.
-    const shell = boxMesh(box.w, box.h, box.d, ou, ov, box.x, box.y, box.z, gridTexture, box.key, true, box.key === 'head' ? 1 : 0.5);
+    const shell = boxMesh(box.w, box.h, box.d, ou, ov, box.x, box.y, box.z, texture, box.key, true, box.key === 'head' ? 1 : 0.5);
     const rank = OVERLAY_DEPTH_RANK[box.key] || 0;
     if (rank) {
       shell.material.polygonOffset = true;
@@ -3624,7 +3668,12 @@ async function runSmartEdit(text) {
       await generateThemedSkin(parsed, variant, randomTheme, null, true)
       rememberGen({ parsed, variant, randomTheme, seedKey: JSON.stringify(parsed) })
       await editGenerated(actions.filter((a) => a.type !== 'theme'))
-    } else done = editPainted(actions)
+    } else {
+      // What came from the Closet is recoloured there, so its 3D part follows.
+      const mine = actions.filter((a) => closet.smartEdit(a))
+      const rest = actions.filter((a) => !mine.includes(a))
+      done = [...mine, ...(rest.length ? editPainted(rest) : [])]
+    }
     syncAfterEdit()
     scheduleSave()
     revealOuterLayerIfPainted()
@@ -3712,6 +3761,7 @@ function setRes(res, resample) {
 // Draws a loaded skin image into the atlas at the current resolution, or
 // the image's own if it has more pixels.
 function drawImageToAtlas(img) {
+  closet?.load();
   // The nearest level at or above the image's own (a 192-wide image is 4x).
   const ratio = img.width / 64;
   const imgRes = RES_LEVELS.find((n) => n >= ratio - 0.01) || RES_LEVELS[RES_LEVELS.length - 1];
@@ -3759,7 +3809,7 @@ function redrawGridTexture() {
   gridCtx.clearRect(0, 0, gridCanvas.width, gridCanvas.height);
   gridCtx.imageSmoothingEnabled = false;
   gridCtx.drawImage(atlasSrc, 0, 0, gridCanvas.width, gridCanvas.height);
-  if (gridOn) {
+  if (gridOn && drawing()) {
     const drawGrid = (u, v, b) => {
       const x0 = u * GRID_SCALE, y0 = v * GRID_SCALE;
       const w = (2*b.d + 2*b.w) * GRID_SCALE, h = (b.d + b.h) * GRID_SCALE;
@@ -3829,6 +3879,7 @@ function snapshot() {
   return d;
 }
 function restoreSnapshot(d) {
+  closet?.load();
   if (d.width !== SIZE) setRes(d.width / 64, false);
   atlasCtx.putImageData(d, 0, 0);
   if (d.slim !== undefined && d.slim !== SLIM) setArmShape(d.slim, false);
@@ -3842,10 +3893,11 @@ function pushUndo() {
   document.getElementById('redoBtn').disabled = true;
 }
 function syncAfterEdit() {
-  render2d();
   texture.needsUpdate = true;
   gridTextureDirty = true;
-  rebuildPalette();
+  closet?.synced();
+  // Only the Draw tab shows these.
+  if (drawing()) { render2d(); rebuildPalette(); }
 }
 
 // ---- Palette (unique colors found in the current texture) ----
@@ -3859,6 +3911,7 @@ function rebuildPalette() {
   for (let y = 0; y < SIZE; y += step) for (let x = 0; x < SIZE; x += step) {
     const i = (y * SIZE + x) * 4;
     if (data[i+3] === 0) continue;
+    if (x >= 56 * RES && y >= 16 * RES && y < 48 * RES) continue; // the Closet's note, not a colour
     const key = (data[i] << 16) | (data[i+1] << 8) | data[i+2];
     counts.set(key, (counts.get(key) || 0) + 1);
   }
@@ -4072,9 +4125,12 @@ function setBrush(n) {
   brushSize = n;
   document.getElementById('brush1').classList.toggle('active', n === 1);
   document.getElementById('brush3').classList.toggle('active', n === 3);
+  document.getElementById('brush8').classList.toggle('active', n === 8);
 }
 document.getElementById('brush1').addEventListener('click', () => setBrush(1));
 document.getElementById('brush3').addEventListener('click', () => setBrush(3));
+document.getElementById('brush8').addEventListener('click', () => setBrush(8));
+document.getElementById('brushOwn').addEventListener('input', (e) => { const n = Math.round(+e.target.value); if (n >= 1 && n <= 64) setBrush(n); });
 
 function applyToolAt(px, py) {
   if (currentTool === 'eraser') erasePixel(px, py); else paintPixel(px, py, currentColor);
@@ -4083,9 +4139,9 @@ function applyToolAt(px, py) {
   }
 }
 function applyBrush(px, py) {
-  const half = Math.floor(brushSize / 2);
-  for (let oy = -half; oy <= half; oy++) {
-    for (let ox = -half; ox <= half; ox++) applyToolAt(px + ox, py + oy);
+  const from = -Math.floor((brushSize - 1) / 2), to = Math.floor(brushSize / 2);
+  for (let oy = from; oy <= to; oy++) {
+    for (let ox = from; ox <= to; ox++) applyToolAt(px + ox, py + oy);
   }
 }
 function applyFillAt(px, py) {
@@ -4142,6 +4198,10 @@ function recolorWholeSkin(hueDeg, lightAmt) {
 function recolorStep(hueDeg, lightAmt) {
   pushUndo();
   recolorWholeSkin(hueDeg, lightAmt);
+  closet.shiftColors((hex) => {
+    const c = hexToRgb(hex), [h, s, l] = rgbToHsl(c.r, c.g, c.b);
+    return rgbToHex(...hslToRgb(h + hueDeg, s, Math.max(0, Math.min(1, l + lightAmt / 255))));
+  });
   syncAfterEdit();
   scheduleSave();
 }
@@ -4277,6 +4337,7 @@ function render2d() {
   ctx2d.clearRect(0, 0, canvas2d.width, canvas2d.height);
   const zp = pz(), unit = zp * RES;
   ctx2d.drawImage(atlasSrc, 0, 0, SIZE, SIZE, 0, 0, canvas2d.width, canvas2d.height);
+  ctx2d.clearRect(56 * unit, 16 * unit, 8 * unit, 32 * unit);
   ctx2d.fillStyle = 'rgba(0,0,0,0.55)';
   for (let uy = 0; uy < 64; uy++) {
     for (let ux = 0; ux < 64; ux++) {
@@ -4502,7 +4563,7 @@ controls.minPolarAngle = 0.05;
 controls.maxPolarAngle = Math.PI - 0.05;
 controls.update();
 
-const characterGroup = buildCharacter(texture);
+const characterGroup = buildCharacter(gridTexture);
 scene.add(characterGroup);
 characterGroupRef = characterGroup;
 updateArmButtons();
@@ -4511,6 +4572,7 @@ for (const [id, slim] of [['armClassicBtn', false], ['armSlimBtn', true]]) {
     if (slim === SLIM) return;
     pushUndo();
     setArmShape(slim, true);
+    if (closet.rearm()) return;
     syncAfterEdit();
     scheduleSave();
   });
@@ -4593,9 +4655,11 @@ stageBgWell.addEventListener('input', () => {
 // 3D preview; the flat 2D grid already shows both regions side by side
 // all the time, so it doesn't need a matching switch.
 function updateMeshVisibility() {
+  const all = !drawing();
   for (const mesh of characterGroup.children) {
+    if (!mesh.userData.boxKey) continue; // the Closet's 3D clothes
     const layerOn = mesh.userData.isOverlay ? showOverlayLayer : showBodyLayer;
-    mesh.visible = layerOn && !hiddenParts.has(mesh.userData.boxKey);
+    mesh.visible = all || (layerOn && !hiddenParts.has(mesh.userData.boxKey));
   }
 }
 updateMeshVisibility();
@@ -4657,15 +4721,33 @@ document.getElementById('idleAnimBtn').addEventListener('click', () => {
   if (!idleAnimOn) { characterGroup.rotation.y = 0; characterGroup.position.y = 0; }
 });
 
+closet = startCloset({
+  THREE, renderer, scene, camera, controls, characterGroup, ctx: mainCtx,
+  res: () => RES, size: () => SIZE, setRes, slim: () => SLIM, setSlim: (on) => setArmShape(on, false), convertArms,
+  syncAfterEdit, scheduleSave, showOuter: revealOuterLayerIfPainted, pushUndo, detectColors, saveFile, buildCharacter, clayBox,
+  skinTone: (i) => SKIN_TONES[i],
+  recolorSkin: (hex) => editPainted([{ type: 'color', part: 'skin', hex }]),
+  modeChanged() {
+    updateMeshVisibility();
+    gridTextureDirty = true;
+    if (drawing()) { render2d(); rebuildPalette(); }
+  },
+});
+updateMeshVisibility();
+
+let lastFrame = performance.now();
 function animate() {
   requestAnimationFrame(animate);
   // GayZ loads this page ahead of time in its hidden Design a Skin panel
   // (2026-10-16): nothing is drawn while the canvas has no size (hidden)
   // or the tab is in the background, so it costs the homepage nothing.
   if (canvas.clientWidth === 0 || document.hidden) return;
-  controls.update();
+  const now = performance.now(), dt = Math.min(0.25, (now - lastFrame) / 1000);
+  lastFrame = now;
+  if (controls.enabled) controls.update();
+  closet.tick(dt);
   if (gridTextureDirty) redrawGridTexture();
-  if (idleAnimOn) {
+  if (idleAnimOn && drawing()) {
     idleTime += 1/60;
     characterGroup.rotation.y = Math.sin(idleTime * 0.8) * 0.09;
     characterGroup.position.y = Math.sin(idleTime * 1.6) * 0.6;
@@ -4700,10 +4782,11 @@ canvas.addEventListener('pointerup', (e) => {
     -((e.clientY - rect.top) / rect.height) * 2 + 1
   );
   raycaster.setFromCamera(ndc, camera);
+  if (!drawing()) { closet.tapped(raycaster); return; }
   // Three's raycaster doesn't itself skip invisible objects, so filter to
   // only what Body/Outer Layer/per-part toggles currently show - matches
   // the old tool's rule that hidden geometry isn't clickable either.
-  const hits = raycaster.intersectObjects(characterGroup.children.filter((m) => m.visible), false);
+  const hits = raycaster.intersectObjects(characterGroup.children.filter((m) => m.visible && m.userData.boxKey), false);
   if (!hits.length) return;
   // Outer Layer on = you're editing the shell: paint the outer layer even
   // where it's still blank (its grid is what you're tapping). Off = the
@@ -4987,6 +5070,7 @@ function switchSlot(n) {
   document.getElementById('undoBtn').disabled = true;
   document.getElementById('redoBtn').disabled = true;
   renderSlotBar();
+  closet.load();
   let saved = null;
   try { saved = localStorage.getItem(slotStorageKey(n)); } catch (e) {}
   // Each slot opens at the chosen resolution (or its saved skin's own).
