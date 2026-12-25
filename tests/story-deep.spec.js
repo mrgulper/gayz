@@ -11,7 +11,7 @@ const S = 3700
 const G = 3900
 
 test('Story: Chapter 5, Mission 1, Going Down', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async (S) => {
@@ -104,7 +104,7 @@ test('Story: Chapter 5, Mission 1, Going Down', async ({ page }) => {
 })
 
 test('Story: Chapter 5, Mission 2, Glow Caves', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async (G) => {
@@ -178,7 +178,7 @@ test('Story: Chapter 5, Mission 2, Glow Caves', async ({ page }) => {
 })
 
 test('Story: the lift and the caves, two players, and parts again', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

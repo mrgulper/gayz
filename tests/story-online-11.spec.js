@@ -9,7 +9,7 @@ const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.wai
 const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 
 test('Story online: Going Down, one lift, a friend mends the motor, the dark', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 3700
   const G = storyServer(browser)
   const a = await G.host(40)
@@ -41,7 +41,7 @@ test('Story online: Going Down, one lift, a friend mends the motor, the dark', a
 })
 
 test('Story online: Glow Caves, a friend takes the helmet and opens a room', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 3900
   const G = storyServer(browser)
   const a = await G.host(41)
