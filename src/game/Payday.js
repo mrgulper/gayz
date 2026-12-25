@@ -470,7 +470,9 @@ export class Payday extends IslandPart {
     const phase = this._phase
     if (run && (!this.runner || phase === 'look')) return null
     const south = !run || phase === 'over' || phase === 'south' || phase === 'corner'
-    if (y < ROOF - 0.6) {
+    // (Hopping up its last steps: still on it.)
+    const hop = y < ROOF + 0.9 && RAMPS.some((r) => onRamp(r, p) && r.south === south)
+    if (y < ROOF - 0.6 || hop) {
       // On one already: up to the top.
       const on = RAMPS.find((r) => onRamp(r, p) && (y > 1.3 || r.south === south))
       if (on) return { x: on.top[0], y: Y + ROOF, z: p.x < on.top[0] + 1 ? on.top[1] : on.z + 0.5 }

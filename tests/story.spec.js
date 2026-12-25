@@ -484,6 +484,11 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => s.dead)
     out.trainLost = !s._won && /broke down/.test(document.getElementById('build-play-over-title').textContent)
     out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 4
+    // Again: straight back on the train, not the parts once more.
+    document.getElementById('build-play-again-btn').click()
+    await until(() => g.buildMode.survival?.goldFog?.cur?.do === 'ride')
+    s = g.buildMode.survival
+    out.rideNotParts = s.goldFog?.mission === 4 && s.goldFog._ride?.hp > 100 && s.goldFog.zone === 'train' && !s.dead
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

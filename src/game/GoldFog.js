@@ -986,6 +986,8 @@ export class GoldFog {
     else this._dropTess()
     // (Knocked out by the last boss: no talking again, back to that part.)
     if (this.line?.firstStep) this.step = this.line.firstStep - 1
+    // (Mission 5, lost on the train: you still have its parts, so the ride again.)
+    else if (this.mission === 4 && this.from) this.step = this.steps.findIndex((st) => st.do === 'ride') - 1
     this._next()
   }
 
@@ -1792,6 +1794,7 @@ export class GoldFog {
 
   _startRide() {
     const st = this.cur
+    if (this.mission === 4) this.from = 1
     const secs = st.secs || RIDE_S
     // (Chapter 2's night ride: you're on board already.)
     if (this.zone !== 'train') {
@@ -2572,7 +2575,8 @@ export class GoldFog {
 
   // The boss's part to start again at (0: from the start).
   againPart() {
-    return this.won ? 0 : this.line?.checkpoint || 0
+    if (this.won) return 0
+    return this.line ? this.line.checkpoint || 0 : this.from
   }
 
   // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it

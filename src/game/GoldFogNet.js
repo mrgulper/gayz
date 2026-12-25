@@ -498,6 +498,7 @@ export class FogNet {
     if (first || v.n !== this.run || mission !== F.mission || this.target < F.step) {
       this.synced = true
       this.run = v.n
+      if (F.mission !== mission) F.from = 0
       F.mission = mission
       F.over = false
       F.won = false
