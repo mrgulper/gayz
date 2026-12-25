@@ -163,3 +163,10 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Story: `quiet` = beams, sparks and pick-up sounds only. Reduce Flashing: no edge glow or pop-in. Particle Amount thins the sparks.
 - Sounds are made-up notes on the effects slider (`Audio.playRecipe`), checked for loudness and length only - nobody has listened to them.
 - Guessed numbers: all of the above. Test: `tests/loot-feel.spec.js`.
+
+## 2026-12-24: zombies feel hits
+
+- **`HitReact.js` (`s.react`)**: `damageZombie` got a 5th argument `at` (where it was struck, world units; `SurvivalGuns.shoot` knows it). `hit()` pushes springs for that part (head, arm + twist, leg, or the whole body leaning the way the shot flew), `update()` runs after the zombies were posed (host, alone and guests) and adds to the walk pose. Skeletons and monsters only lean.
+- It remembers each part's own pose and puts it back, also when something else holds the zombie still (bubble, story scenes). `_spawnCorpse` calls `clear()` first, so a body never falls mid-flinch.
+- **Stumble** (the one part that changes play): one hit of `STUMBLE_SHARE` of full health = `STUMBLE_S` at `STUMBLE_SLOW` speed and no bite, then `STUMBLE_REST` without. Never bosses, special story ones, Tower Defense or party modes. The host decides on a server; a guest sees parts move for their own hits.
+- Guessed: every number. Test: `tests/game-feel.spec.js`.

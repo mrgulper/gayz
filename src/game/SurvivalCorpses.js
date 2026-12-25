@@ -8,6 +8,8 @@ import { CORPSE_BOUNCE, CORPSE_BURN_S, CORPSE_FADE, CORPSE_FALL, CORPSE_GRAVITY,
 // geometry is the shared zombie body's (never disposed here); the
 // materials are its own copies, so fading one never fades another.
 export function _spawnCorpse(surv, z, dir) {
+  // Its body is copied standing straight, not mid-flinch.
+  surv.react?.clear(z)
   // A Disco Zombie goes out in a burst of confetti (everyone sees it).
   if (z.shine === 'disco' || z.shine === 'pinata') surv._fx?.confetti(z.x * surv.B, (z.y + 1.2) * surv.B, z.z * surv.B)
   if (z.skel) {

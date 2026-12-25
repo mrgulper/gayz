@@ -56,6 +56,7 @@ import { travelInfo, flyTo } from './FastTravel.js'
 import { EARTH_DEG } from './EarthGrid.js'
 import { holdOffhand, holdWeapon, poseArms } from './HeldWeapon.js'
 import { GunFx } from './GunFx.js'
+import { GunFeel } from './GunFeel.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { BOTTOM } from './Underground.js'
@@ -327,6 +328,7 @@ export class BuildTryMode {
     this._gunCamera = null
     this._gun = null
     this._gunId = null
+    this.feel = new GunFeel()
     this._coyote = 0
     this._jumpBuffer = 0
     this._spaceWasDown = false
@@ -810,6 +812,12 @@ export class BuildTryMode {
   // One step of walking, jumping, swimming and climbing (update runs it
   // once or more a frame): moves this.pos and tells how you're moving.
   _walk(dt, keys, { fwd, back, left, right, stick, mx, mz }) {
+    // Pulling yourself up a wall, or going over a low one (LedgeClimb.js).
+    const climb = this.bm.survival?.active ? this.bm.survival.climb : null
+    if (climb?.moving && climb.step(this, dt)) {
+      this._spaceWasDown = heldAction(keys, 'jump')
+      return { sprint: false, crouch: false, size: this.bm.specials.bodySize() }
+    }
     const p = { x: this.pos.x, y: this.pos.y, z: this.pos.z }
     const len = Math.hypot(mx, mz)
     // A stick pushed only part way walks slower (keys are all or nothing).
@@ -1059,6 +1067,7 @@ export class BuildTryMode {
     const stairs = (x, y, z) => this.bm._cellIsStairs(x, y, z)
     this._pushingWall = false
     const yBefore = p.y
+    const speedWas = { x: this.vel.x, z: this.vel.z }
     // Settings > Auto Jump: walking into a 1-block step jumps for you.
     const autoJump = this.bm.game?.settings?.autoJump && len > 0 && !crouch && !onLadder && !inLiquid && this.onGround
     for (const axis of ['x', 'z']) {
@@ -1106,6 +1115,12 @@ export class BuildTryMode {
         ropes?.blocked(axis)
         this._pushingWall = true
       }
+    }
+    if (this._pushingWall && len && climb?.push(this, p, dt, { dx: mx, dz: mz, vx: speedWas.x, vz: speedWas.z, sprint, crouch, busy: inLiquid || onLadder || inSand || !!glide || !!pull || !!ropes?.held || !!knock })) {
+      this.vel.set(0, 0, 0)
+      this.onGround = false
+      this.pos.set(p.x, p.y, p.z)
+      return { sprint, crouch, size }
     }
     const falling = this.vel.y <= 0
     const fallSpeed = -this.vel.y
@@ -1194,6 +1209,14 @@ export class BuildTryMode {
       if (this._scoped) this._gun.position.y -= 1
       // Inspecting turns the gun's side toward you and tips it a little.
       this._gun.rotation.set(this._recoil * 0.13 * (1 - a * 0.6) + inspect * 0.12, inspect * 0.75, inspect * 0.32 + this._kickRoll * (1 - a * 0.7))
+      // Reloading, coming up, lagging behind your view (GunFeel.js).
+      const f = this.feel.step(this, dt, { sprint, moving })
+      this._gun.position.x += f.x
+      this._gun.position.y += f.y
+      this._gun.position.z += f.z
+      this._gun.rotation.x += f.rx
+      this._gun.rotation.y += f.ry
+      this._gun.rotation.z += f.rz
     }
     this._syncDual()
     if (this._gun2) {

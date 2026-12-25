@@ -118,6 +118,7 @@ export function cleanImages(list) {
 
 // `files` ({ name, type, buf }) go along as Discord attachments.
 export async function sendAlert(db, text, now = Date.now(), files = []) {
+  if (db.practice) return false // Practice Mode (practice.js)
   if (!alertsSetUp()) return false
   const hour = Math.floor(now / HOUR)
   try {
