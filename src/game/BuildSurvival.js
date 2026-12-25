@@ -232,6 +232,7 @@ import * as SurvivalHud from './SurvivalHud.js'
 import * as SurvivalChests from './SurvivalChests.js'
 import * as SurvivalSaves from './SurvivalSaves.js'
 import * as SurvivalDeath from './SurvivalDeath.js'
+import { TakeBack } from './TakeBack.js'
 
 export const CHEST_LOOT = { ammo: 60, health: 35 }
 // How often a Loot Chest has a Catch Trap or two (PlayCatch.js).
@@ -558,6 +559,8 @@ export class BuildSurvival {
     if (bm.game) bm.game._goldFogNext = null
     if (this.goldFogRun) this.cfg = { ...PLAY_DEFAULTS, mode: 'goldFog', noZombies: true, difficulty: 'normal' }
     if (theater) this.cfg = { ...PLAY_DEFAULTS, mode: 'classic', noZombies: true, difficulty: 'normal' }
+    // Take Back the City (TakeBack.js) brings its own zombies: no waves.
+    if (this.cfg.mode === 'takeBack') this.cfg.noZombies = true
     // A game still connected to a server leaves it first (see PlayNet's
     // one-connection rule).
     if (this.net && this.net !== net) this.net.leave()
@@ -601,7 +604,7 @@ export class BuildSurvival {
     if (!this.onboard) this.onboard = new PlayOnboarding(this)
     this._msgQueue = []
     this._msgClock = 0
-    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'zombieBoss' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && !this.trainingRun && !this.goldFogRun && !PARTY_MODES.includes(this.cfg.mode)
+    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'zombieBoss' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && this.cfg.mode !== 'takeBack' && !this.trainingRun && !this.goldFogRun && !PARTY_MODES.includes(this.cfg.mode)
     if (soloCamp && isFirstGame(bm.game) && !BuildSurvival.savedRun()) {
       this.onboard.begin(bm.activeSlot === 'map3' ? bm._map3Base().map.safeZone : null)
     } else this.onboard.end()
@@ -723,6 +726,9 @@ export class BuildSurvival {
     // Tower Defense (TowerDefense.js): its own map, put in now.
     this.td?.dispose()
     this.td = this.cfg.mode === 'towerDefense' ? new TowerDefense(this) : null
+    // Take Back the City (TakeBack.js): alone only, Map 1's own streets.
+    this.takeBack?.dispose()
+    this.takeBack = this.cfg.mode === 'takeBack' && fromMenu && !net && bm.activeSlot === 'map3' ? new TakeBack(this) : null
     // Escape Rooms (EscapeRooms.js): alone only, its own rooms in the sky.
     this.escape?.dispose()
     this.escape = this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace' ? new EscapeRooms(this, { race: this.cfg.mode === 'escapeRace' }) : null
@@ -1181,7 +1187,7 @@ export class BuildSurvival {
     const couchKind = bm.game?._couchNext
     this.couch = fromMenu && !net && (couchKind || lastCouch) ? new CouchCoop(this, { padIndex: lastCouch?.padIndex, equal: couchKind ? couchKind === 'equal' : !!lastCouch?.equal, skinId: couchKind ? null : lastCouch?.skinId }) : null
     if (bm.game) bm.game._couchNext = false
-    if (fromMenu && !net && !this.couch && !this.training && !this.goldFog) openLobby(bm.game, this).catch(() => { /* offline: just solo */ })
+    if (fromMenu && !net && !this.couch && !this.training && !this.goldFog && !this.takeBack) openLobby(bm.game, this).catch(() => { /* offline: just solo */ })
     this.theater = theater ? new ReplayTheater(this, theater) : null
   }
 
@@ -1264,6 +1270,8 @@ export class BuildSurvival {
     this.zone = null
     this.td?.dispose()
     this.td = null
+    this.takeBack?.dispose()
+    this.takeBack = null
     this.escape?.dispose()
     this.escape = null
     this.training?.dispose()
@@ -2073,7 +2081,7 @@ export class BuildSurvival {
   // breaking: asked about breaking it (Deathmatch's maps break, but
   // nothing is built on them).
   _protects(x, y, z, breaking = false) {
-    return !!(this.raid?.protects(x, y, z, breaking) || this.td?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.goldFog?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
+    return !!(this.raid?.protects(x, y, z, breaking) || this.td?.protects(x, y, z) || this.takeBack?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.goldFog?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
   }
 
   // Cells zombies stand in, for pressure plates.
@@ -2519,6 +2527,7 @@ export class BuildSurvival {
     if (this.party?.switchTo) this.switchPartyMode(this.party.switchTo)
     this.zone?.update(dt)
     this.td?.update(dt)
+    this.takeBack?.update(dt)
     this.escape?.update(dt)
     this.training?.update(dt)
     this.goldFog?.update(dt)
@@ -2786,7 +2795,7 @@ export class BuildSurvival {
       } else if (targets.length && best > DESPAWN_DIST * DESPAWN_DIST && !zb.guestShip && !zb.god && !zb.fling && !zb.mon) {
         zb.lost = true
         zb.health = 0
-      } else this._updateZombie(zb, dt, this.goldFog?.target(zb) || this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
+      } else this._updateZombie(zb, dt, this.goldFog?.target(zb) || this.takeBack?.target(zb) || this.td?.target(zb) || this.bm.specials.zombieTarget(zb, target) || this.events?.target(zb, target) || this.siege?.target(zb, target) || this.windUp?.target(zb, target) || this.carAlarms?.target(zb, target) || this.flareGun?.target(zb, target) || this.blackout?.target(zb, target) || target || { x: zb.x, y: zb.y, z: zb.z, idle: true }, speed)
       if (zb.health <= 0 && this.zombies.includes(zb)) this.damageZombie(zb, 0)
       if (this.dead && !this.net) return
     }
