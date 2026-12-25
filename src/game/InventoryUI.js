@@ -629,7 +629,7 @@ export async function _openInspectDialog(game, kind, id) {
     try {
       const texture = await loadSkinTexture(skin.dataUrl)
       if (game._inspectViewer !== viewer) return
-      game._inspectCharacter = buildTexturedCharacter(texture)
+      game._inspectCharacter = buildTexturedCharacter(texture, { hand: true })
       viewer.setObject(game._inspectCharacter, { yaw: 0.5, lighting: 'character' })
     } catch {
       // Unreadable texture - the window just stays empty.

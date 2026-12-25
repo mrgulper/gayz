@@ -146,3 +146,12 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - Online: `veh` kind `c`, `p` = colour index as one hex digit (`cleanVeh` in `api/_lib/servers.js`); others can only ride along.
 - **Guns**: `GunPolish.js` - `polishGun` (sharper pictures, contrast, shine per gun in LOOK) and `gunStudio` (what the metal reflects). `BuiltWeapons.js` has the code-built ones (bow, slingshot, boomerang, chainsaw, lasso), smooth instead of boxes.
 - Guessed: every number. Tests: camp "parked cars", deathmatch "drive a parked car", servers `cleanVeh`.
+
+## 2026-12-24: Living Guns, Climb and Vault
+
+- **`GunFeel.js` (`tryMode.feel`)**: `step()` gives an extra move + turn each frame, added on top of the gun's usual place in `BuildTryMode.updateHands` (so Spectate has it). Reload follows `s._reloadLeft` (by kind: magazine, shells, revolver flick, fuel shake; the Bow keeps its own); the click lines up with `playReload`'s sound, which now gets the real `reloadTime`. The left arm is `tm._arms.children[2]` + `[3]`; its magazine lives in the arm, so `disposeArms` frees it. Swap = the new gun rises (`RAISE_S`), and it can shoot meanwhile. Turning lag, side lean and the running pose are off with View Bobbing off and nearly gone while aiming.
+- Nothing in it changes where shots go. Couch Co-op's Player 2 and the third-person body don't animate reloads.
+- **`LedgeClimb.js` (`s.climb`)**: `_walk` calls `push()` when a sideways move was blocked, and `step()` runs the pull-up instead of a normal step. Climb: in the air, walking forward, edge up to `REACH` above your feet, and only when the jump wouldn't get there by itself. Vault: running straight at something about 1 high (not `USED` blocks). `SLIPPERY` blocks (leaves, glass, ice) can't be climbed.
+- **Climbing only where `climbsHere()`**: homepage games on the big map. The story, party modes, Tower Defense, Escape Rooms, raids, training, Infection, Zombie Boss and players' own maps were built around walls nobody climbs. A new mode with walls that matter goes in that list.
+- **Zombies follow**: each climb adds a link foot -> top (`_addLink`, newest 16) that `SurvivalPaths._neighbors` / `_cameFrom` treat as a step (`CLIMB_COST`), and `_updateZombie` climbs it (`scramble`). On a server the host works out friends' climbs from where they stand (`watch`). A zombie can't use a link through the camp's safe zone.
+- Guessed: every number. Test: `tests/game-feel.spec.js` (keep test floors clear of the camp: zombies can't step in there at any height).

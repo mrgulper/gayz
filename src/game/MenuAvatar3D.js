@@ -14,6 +14,7 @@
 import * as THREE from 'three'
 import { LITE_HOME, onHomeFrame } from './LiteHome.js'
 import { EMOTE_S, poseEmote, endEmote } from './Emotes.js'
+import { buildClothes, readLook } from './DollClothes.js'
 
 // How often a preview that doesn't spin on its own redraws while nobody
 // drags it.
@@ -96,7 +97,7 @@ function _mirrorFaceRectsH(rects, u, w, h, d) {
 // BoxGeometry's 4, or _clayBoxGeometry's rounded grid): each vertex's own
 // 0..1 face position (u right, v up - BoxGeometry's default) is placed
 // inside that face's rect, so the old 4-corner result is unchanged.
-const UV_INSET = 0.02
+const UV_INSET = 0.06
 function _applyFaceRectsToBox(geometry, faceRects, texW, texH) {
   const uvAttr = geometry.attributes.uv
   const per = uvAttr.count / 6
@@ -381,7 +382,10 @@ export function loadSkinTexture(source) {
       texture.flipY = false
       texture.colorSpace = THREE.SRGBColorSpace
       texture.needsUpdate = true
-      resolve({ texture, width: w / scale, height: h / scale, scale, overlayParts, slim })
+      // The Closet's 3D clothes, hidden in the picture (DollClothes.js); null
+      // on any ordinary skin.
+      const look = legacy ? null : readLook(ctx, scale)
+      resolve({ texture, width: w / scale, height: h / scale, scale, overlayParts, slim, look })
     }
     img.onerror = () => {
       if (isBlob) URL.revokeObjectURL(url)
@@ -468,7 +472,10 @@ export const HEAD_BIG = 1
 export const HEAD_Y = 22 + 4 * HEAD_BIG
 export const HEAD_TOP_Y = 22 + 8 * HEAD_BIG
 
-export function buildTexturedCharacter(skin) {
+// opts.clothes false: only the painted body (first-person arms). opts.hand
+// true: also what the left hand holds (a bag, a wand...) - only where nobody
+// fights, since that hand helps hold the gun in a game.
+export function buildTexturedCharacter(skin, opts = {}) {
   const { texture, width, height } = skin
   const legacy = height <= 32
   // A skin object without overlayParts (built by hand rather than by
@@ -549,7 +556,33 @@ export function buildTexturedCharacter(skin) {
   // it directly swings the limb from its real joint. Ignored entirely by
   // a caller that doesn't touch it (the homepage preview).
   group.limbPivots = { armR, armL, legR, legL }
+  if (skin.look && opts.clothes !== false) _wearCloset(group, skin, !!opts.hand)
   return group
+}
+
+// The Closet's 3D clothes (long hair, skirts, wings...) on the body: head
+// pieces turn with the head (isHead, like the hat shell), sleeves and shoes
+// hang on their limb.
+function _wearCloset(group, skin, hand) {
+  for (const mesh of buildClothes(THREE, skin.look, { slim: !!skin.slim, hand })) {
+    const at = mesh.userData.closetAt
+    if (at === 'head') {
+      mesh.position.y = HEAD_Y
+      mesh.scale.setScalar(HEAD_BIG)
+      mesh.userData.isHead = true
+      group.add(mesh)
+    } else (group.limbPivots[at] || group).add(mesh)
+  }
+  // How far the widest piece reaches from the middle, for framing (the
+  // homepage picture backs up a little for big wings and ball gowns).
+  let reach = 0
+  for (const c of group.children) {
+    if (!c.userData.closet) continue
+    c.geometry.computeBoundingBox()
+    const b = c.geometry.boundingBox
+    reach = Math.max(reach, -b.min.x, b.max.x, -b.min.z * 0.8)
+  }
+  group.userData.closetReach = reach
 }
 
 // skin (optional) - {texture, width, height} from loadSkinTexture(), a
@@ -561,7 +594,7 @@ export function buildTexturedCharacter(skin) {
 // means an empty, invisible group until a real one (the bundled default,
 // an upload, or a shared link) loads in via setSkin().
 function buildCharacter(skin) {
-  if (skin) return buildTexturedCharacter(skin)
+  if (skin) return buildTexturedCharacter(skin, { hand: true })
   return new THREE.Group()
 }
 
@@ -692,6 +725,7 @@ export class MenuAvatar3D {
     this.character = buildCharacter(skin)
     this.character.rotation.y = oldRotation
     this.scene.add(this.character)
+    this._resize() // big wings or a ball gown need more room (closetReach)
     this.reveal()
   }
 
@@ -846,7 +880,7 @@ export class MenuAvatar3D {
     this.camera.aspect = aspect
     const halfVFov = THREE.MathUtils.degToRad(this.camera.fov) / 2
     const distForHeight = (CHAR_HALF_HEIGHT / CHAR_FIT_MARGIN) / Math.tan(halfVFov)
-    const halfW = this._pet ? PET_FRAME_HALF_WIDTH : CHAR_HALF_WIDTH
+    const halfW = Math.max(this._pet ? PET_FRAME_HALF_WIDTH : CHAR_HALF_WIDTH, (this.character?.userData.closetReach || 0) * CHAR_FIT_MARGIN)
     const cx = this._pet ? PET_FRAME_CENTER_X : 0
     const distForWidth = (halfW / CHAR_FIT_MARGIN) / (Math.tan(halfVFov) * aspect)
     this.camera.position.z = Math.max(distForHeight, distForWidth, 20)

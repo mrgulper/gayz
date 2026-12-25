@@ -22,6 +22,8 @@
 //   from the camp days: no coins in the Minigames tab).
 // Every number is a guess.
 
+import { keepUnknown, storedObject } from './KeepUnknown.js'
+
 export const CARD_KEY = 'gayz-cards-v1'
 export const DECK_SIZE = 8
 export const LANES = 3
@@ -98,7 +100,11 @@ export function loadCards() {
 }
 
 export function saveCards(data) {
-  try { localStorage.setItem(CARD_KEY, JSON.stringify({ c: data.c, d: data.d, w: data.w })) } catch { /* not kept */ }
+  try {
+    const old = storedObject(localStorage.getItem(CARD_KEY))
+    const next = { c: keepUnknown(old.c, data.c, isCard), d: data.d, w: keepUnknown(old.w, data.w, (b) => BOT_IDS.includes(b)) }
+    localStorage.setItem(CARD_KEY, JSON.stringify(keepUnknown(old, next)))
+  } catch { /* not kept */ }
 }
 
 export const owned = (data, id) => data.c[id] || 0
