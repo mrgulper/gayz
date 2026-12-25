@@ -51,5 +51,12 @@ Gaymi: "make it more like a dress up game where girls enjoy and like it". Picked
 - **Judging** (`judge` in closet-show.js): theme match, whole outfit, colours; never below 2 stars. The numbers are guesses. Best stars per theme: localStorage `skindesigner-show-v1`; saved outfits `skindesigner-outfits-v1`.
 - **`UV_INSET` 0.06** in both box builders (was 0.02): dark dots showed along the chin where the next area's pixels bled in. Keep the two the same.
 - **Check the look inside the game's own panel, not only the bare page**: there the designer has about 739 x 454 on a 1280 x 800 laptop and 314 x 516 on a phone. The compact layout is the `max-height: 720px` blocks at the end of `closet.css`; the "fits in the game's panel" tests hold it.
-- Not related to the party mode called Fashion Show (`PartyFashion.js`).
+- Not related to the party mode Style Battle (`PartyFashion.js`; it was also called Fashion Show until 2026-12-25; its id is still `fashionShow`).
+- **Body type, height and weight (2026-12-25):** the Body shelf. Gaymi's picks: Slim / Regular / Strong / Chubby / Big, 4'0"-7'0" and 70-400 lb (ft/lb or cm/kg), friends see it, looks only.
+  - `look.build = { t, h, w }` (type, cm, lb) sits in the hidden strip after the clothes, with its own marker and checksum, so older copies still read the clothes. Never renumber `BUILDS`. `cleanBuild` holds other players' values to the real range. The plain body (170 cm, 137 lb) isn't stored: old skins stay exactly as they were.
+  - `bodyShape` turns it into widths, `fitGeometry` bends the body and every 3D piece to them, so a new item needs nothing extra. Shop capes and back items move with the back (`placeBack`).
+  - Never changes play: hit boxes, speed and doors are the same for everyone, and `judge` never looks at it. In games only 60% of the height difference shows (25% where players shoot each other, so the drawn head stays where headshots land): `bodyTall`. The arms you see yourself holding a gun with stay the same.
+  - Draw shows everybody at the same height (`doll.full = false`). Tall or wide bodies move the camera back (`doll.view()`).
+  - The widths, 60% and 25% are guesses.
+- **Coming Soon guns** also show in Shop > Weapons and a custom lobby's gun list (greyed out, nothing to click). Not in `LOBBY_GUNS`: the server uses that list.
 - Tests: `tests/closet.spec.js`.

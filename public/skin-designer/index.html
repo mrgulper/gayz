@@ -888,17 +888,19 @@ function applyFaceRectsToBox(geometry, faceRects) {
 // The game's rounded "clay" body parts (2026-12-15) - copied 1:1 from
 // src/game/MenuAvatar3D.js's clayBoxGeometry, same radii, so a skin looks
 // the same here as in the game. The head (the only cube) rounds more.
-function clayBox(w, h, d, inflate) {
+// mid: extra grid lines across the flat middle, for a body that gets reshaped.
+function clayBox(w, h, d, inflate, mid = 0) {
   const head = w === h && h === d;
   const steps = head ? 3 : 2;
   w += inflate; h += inflate; d += inflate;
   const halves = [w / 2, h / 2, d / 2];
   const r = Math.min((head ? 2.8 : 1.8) + inflate / 2, ...halves.map((x) => x * 0.96));
-  const n = 2 * steps + 1;
+  const n = 2 * steps + 1 + mid;
   const geo = new THREE.BoxGeometry(w, h, d, n, n, n);
   const lines = halves.map((hh) => {
     const pts = [];
     for (let i = 0; i <= steps; i++) pts.push(-(hh - r) - r * Math.cos((Math.PI / 2) * (i / steps)));
+    for (let i = 1; i <= mid; i++) pts.push((hh - r) * ((2 * i) / (mid + 1) - 1));
     for (let i = steps; i >= 0; i--) pts.push(-pts[i]);
     return pts;
   });
@@ -934,7 +936,7 @@ function clayBox(w, h, d, inflate) {
 // in pixels from neighboring parts - the stray blocks reported on the 3D
 // preview (2026-09-28), on imported and generated skins alike.
 function boxMesh(w, h, d, u, v, x, y, z, texture, boxKey, isOverlay, inflate = 0) {
-  const geo = clayBox(w, h, d, inflate);
+  const geo = clayBox(w, h, d, inflate, boxKey === 'torso' ? 4 : 0);
   applyFaceRectsToBox(geo, partFaceRects(u, v, w, h, d));
   // transparent+alphaTest (not flattened-onto-base compositing) - a real
   // skin file can legitimately put its entire visible design on the

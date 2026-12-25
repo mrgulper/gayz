@@ -25,7 +25,7 @@ import { lawOn } from './ServerLaws.js'
 import { zoneAt } from './Zones.js'
 import * as THREE from 'three'
 import { SUPER_PUSH } from './GemPowers.js'
-import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
+import { bodyTall, buildTexturedCharacter, loadSkinTexture, standBody, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { holdWeapon, poseArms } from './HeldWeapon.js'
 import { poseEmote } from './Emotes.js'
 import { nameTag, COIN_PER_WAVE } from './BuildCamp.js'
@@ -157,9 +157,8 @@ export class CouchCoop {
       if (!this.active || ticket !== this._skinTicket) return
       const B = this.s.B
       const char = buildTexturedCharacter(skin)
-      const sc = (MOB_HEIGHT * B) / 32
-      char.scale.setScalar(sc)
-      char.position.y = 2 * sc
+      standBody(char, (MOB_HEIGHT * B) / 32, !!this.s.party)
+      this.tag.position.y = (MOB_HEIGHT * Math.max(1, bodyTall(char, !!this.s.party)) + 0.4) * B
       const old = this.body?.char
       if (old) {
         if (this.body.gun) this.body.gun.parent?.remove(this.body.gun)

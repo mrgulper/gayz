@@ -623,6 +623,10 @@ html.ui-theme-old .server-kind-btn.active {
   gap: 6px;
   min-width: 0;
 }
+/* Coming Soon guns: the name greyed out, the tag under it. */
+.lobby-gun-soon { flex-direction: column; align-items: flex-start; gap: 2px; }
+.lobby-gun-soon > span:first-child { opacity: 0.55; }
+.lobby-gun-soon .weapon-soon-tag { position: static; flex: none; padding: 1px 5px; font-size: 9px; letter-spacing: 0; }
 .lobby-reward {
   margin: 4px 0 0;
   font-size: 13px;
