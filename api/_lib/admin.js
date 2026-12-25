@@ -137,6 +137,8 @@ import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPla
 import { updateListState, askUpdatePost } from './discordUpdates.js'
 import { botState, botSave, botLog } from './botSettings.js'
 import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing, testSiteState, unpickTester } from './testSite.js'
+import { MODE_GROUPS, cleanModesOff, setModes, modesLog } from './modeSwitches.js'
+import { everythingOff, allOffLog } from './everythingOff.js'
 import { UNDO_ACTIONS, recorder, undoRecord, undoChange } from './historyUndo.js'
 import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
@@ -514,6 +516,8 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     // The team gave this player a new name (lock: they can't change it).
     newName,
     off: nowOff(cfg, now, planned),
+    // Paused game modes and minigames (modeSwitches.js).
+    modesOff: cleanModesOff(cfg?.modesOff),
     maintenance: nowMaintenance(cfg, now, planned),
     poll: livePoll(cfg?.poll, now),
     tuning: liveTuning(cfg?.tuning, now),
@@ -661,6 +665,8 @@ export async function adminState(db, fs, now = Date.now()) {
     players,
     mutes: await mutedList(db, now),
     off: cleanOff(cfg?.off),
+    modesOff: cleanModesOff(cfg?.modesOff),
+    modeGroups: MODE_GROUPS,
     maintenance: liveMaintenance(cfg?.maintenance),
     liveNow: liveEvents(cfg, now),
     // What the Event Planner has on right now (banner, line, off, maintenance).
@@ -1725,6 +1731,8 @@ const LOG_TEXT = {
     const off = SWITCH_IDS.filter((id) => Array.isArray(b.off) && b.off.includes(id))
     return off.length ? `Switched off: ${off.map((id) => FEATURE_NAMES[id]).join(', ')}` : 'Every feature switched on'
   },
+  modes: modesLog,
+  allOff: allOffLog,
   maintenance: (b) => (b.on === true ? `Maintenance ON${cleanText(b.text, 80) ? `: "${cleanText(b.text, 80)}"` : ''}` : 'Maintenance OFF'),
   backup: () => 'Downloaded a backup',
   warn: (b) => `Warned ${cleanText(b.nick, 24) || '?'} #${b.pid}: "${cleanText(b.text, 80)}"`,
@@ -1822,6 +1830,9 @@ const ACTION_FNS = {
   tvUnban: (db, body, fs) => tvUnban(db, fs, body),
   hide: (db, body) => hideContent(db, body),
   switches: (db, body) => setSwitches(db, body),
+  modes: (db, body) => setModes(db, body),
+  // Everything Off (everythingOff.js).
+  allOff: (db, body) => everythingOff(db, body),
   maintenance: (db, body) => setMaintenance(db, body),
   backup: (db) => backup(db),
   restore: (db, body, fs) => restore(db, body, fs),

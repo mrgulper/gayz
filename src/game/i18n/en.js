@@ -4565,6 +4565,8 @@ export default {
   liveGiftGotNote: "Surprise gift from the GayZ Team: {what}! {text}",
   liveWorldDrop: "The GayZ Team dropped a surprise event into your world!",
   chatStaffName: "GayZ Team",
+  modePausedOne: "This game mode",
+  modePausedTag: "Paused",
   livePausedNow: "Paused:",
   liveSwitchedOff: "{what} is paused for a moment while we fix something. Try again soon!",
   liveFeature_online: "Online servers",

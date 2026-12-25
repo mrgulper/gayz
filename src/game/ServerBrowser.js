@@ -14,6 +14,7 @@
 // `game`, all state on the game (game._serverList, game._serverTab...).
 import { serverAccess } from './SocialSettings.js'
 import { t } from './i18n.js'
+import { modePausedText } from './PausedModes.js'
 import { banMessage, switchedOffText } from './LiveConfig.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { _escapeHtml } from './Game.js'
@@ -292,6 +293,7 @@ async function createServer(game) {
     enterServer(game, { ...info, name: name || info.name })
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
@@ -308,6 +310,7 @@ export async function createStoryGame(game, { mission, size, access }) {
     enterServer(game, info)
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
@@ -325,6 +328,7 @@ async function createLobby(game, form) {
     enterServer(game, { ...info, name: form.name || info.name, password: form.password })
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
