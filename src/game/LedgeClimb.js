@@ -150,6 +150,12 @@ export class LedgeClimb {
       this.mv = null
       return false
     }
+    // Moved by something else meanwhile (a teleport, a respawn): stay there.
+    const was = m.at || m.from
+    if (Math.hypot(tm.pos.x - was.x, tm.pos.y - was.y, tm.pos.z - was.z) > 0.5) {
+      this.mv = null
+      return false
+    }
     m.t += dt
     const a = Math.min(1, m.t / m.rise)
     const b = Math.max(0, Math.min(1, (m.t - m.rise) / m.go))
@@ -160,6 +166,7 @@ export class LedgeClimb {
       return false
     }
     tm.pos.set(p.x, p.y, p.z)
+    m.at = p
     tm.vel.set(0, 0, 0)
     tm.onGround = false
     if (b >= 1) {

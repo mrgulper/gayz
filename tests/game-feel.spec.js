@@ -326,6 +326,20 @@ test('Climb and Vault: up a 2-block wall, not a 3-block one, over a low one at f
     out.walkVaults = s.climb.vaults - v1
     out.walkUp = tm.pos.y - H
     bm._keys.clear()
+    // Teleported in the middle of a climb: you stay where you were sent.
+    wall(2)
+    window.__stand(cx + 4.5)
+    step(3)
+    bm._keys.add('KeyW')
+    step(14)
+    bm._keys.add('Space')
+    for (let i = 0; i < 40 && !s.climb.moving; i++) step(1)
+    out.midClimb = s.climb.moving
+    bm._keys.clear()
+    tm.pos.set(cx - 1.5, H, cz + 0.5)
+    step(5)
+    out.sentTo = tm.pos.x - cx
+    out.letGo = !s.climb.moving
     // Never left inside a block.
     out.stuck = tm._hits(tm.pos.x, tm.pos.y, tm.pos.z)
     return out
@@ -345,6 +359,9 @@ test('Climb and Vault: up a 2-block wall, not a 3-block one, over a low one at f
   expect(r.past, j).toBeGreaterThan(11)
   expect(r.walkVaults, j).toBe(0)
   expect(r.walkUp, j).toBe(0)
+  expect(r.midClimb, j).toBe(true)
+  expect(r.sentTo, j).toBeCloseTo(-1.5, 1)
+  expect(r.letGo, j).toBe(true)
   expect(r.stuck, j).toBe(false)
 })
 
