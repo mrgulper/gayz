@@ -14,14 +14,14 @@ test('Story: Chapter 4, Mission 1, The Crack', async ({ page }) => {
   const r = await page.evaluate(async () => {
     const { g, wait, until, scene, talk, killAll, go, start, joined } = window.__gf
     const out = {}
-    // Chapter 4 waits for the end of Chapter 3; what isn't built says so.
+    // Chapter 4 waits for the end of Chapter 3; all of it is built.
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 29 }))
     document.getElementById('story-btn').click()
     const tab = document.querySelector('.story-chapter-btn[data-chapter="3"]')
     out.tab = tab.textContent === 'Chapter 4'
     tab.click()
     const rows = [...document.querySelectorAll('#story-list li button')]
-    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && rows.slice(0, 8).every((b) => !/soon/i.test(b.textContent)) && rows.slice(8).every((b) => /soon/i.test(b.textContent))
+    out.waits = rows.length === 10 && rows.every((b) => b.disabled) && rows.every((b) => !/soon/i.test(b.textContent))
     document.getElementById('story-close-btn').click()
 
     let { s, F, L, spilled, bm } = await start(30)
