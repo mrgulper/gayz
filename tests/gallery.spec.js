@@ -49,7 +49,8 @@ test('a skin posted from Design a Skin can be liked, commented on, worn and dele
   // Post to Gallery inside Design a Skin opens the post form.
   await page.evaluate(() => window.__game._openSkinDesignerPanel())
   const frame = page.frameLocator('#skindesigner-frame')
-  await frame.locator('#postToGalleryBtn').click({ timeout: 30000 })
+  // From Dress Up, the first tab (the Draw tab has its own button).
+  await frame.locator('.cl-foot button', { hasText: 'Post to Gallery' }).click({ timeout: 30000 })
   await expect(page.locator('#gallery-post-form')).toBeVisible()
   await page.fill('#gallery-post-title', '<b>My Skin</b>')
   await page.click('#gallery-post-submit')
