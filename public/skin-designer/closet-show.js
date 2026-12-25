@@ -340,9 +340,10 @@ export function startShow(app) {
     doll.pose(p)
     doll.group.position.z = z
     doll.group.rotation.y = turn
-    camera.position.set(Math.sin(t * 0.35) * 5, 22, 70)
-    controls.target.set(0, 15.2, 0)
-    camera.lookAt(0, 15.2, Math.min(0, z * 0.4))
+    const far = doll.view()
+    camera.position.set(Math.sin(t * 0.35) * 5, 22 * far, 70 * far)
+    controls.target.set(0, 15.2 * far, 0)
+    camera.lookAt(0, 15.2 * far, Math.min(0, z * 0.4))
     if (t > WALK && Math.floor(t * 3.1) !== Math.floor((t - dt) * 3.1)) flash()
     if (t > WALK + 3.4) finishWalk()
   }

@@ -810,6 +810,7 @@ html.ui-theme-old .inv-new-tag { background: #b8843a; color: #f3e3c2; box-shadow
 }
 html.ui-theme-old .weapon-soon-tag { background: #b8843a; color: #f3e3c2; }
 .inv-weapon-soon .inv-weapon-card-img,
+.inv-weapon-soon .shop-weapon-img,
 .inv-weapon-soon .inv-weapon-card-icon { filter: grayscale(1); opacity: 0.45; }
 .inv-weapon-soon .inv-skin-card-name { opacity: 0.6; }
 .inv-weapon-soon .inv-weapon-card-skin,
