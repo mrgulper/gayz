@@ -1,7 +1,7 @@
 // The Gold Fog story with friends online, Chapter 3's Missions 6-10
 // (index 25-29): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
@@ -39,7 +39,7 @@ test('Story online: the First Machine, Nana, the red gem and the crowd', async (
   await b.waitForFunction(() => window.S().zombies.length > 8, null, { timeout: slow(25000) })
   const at = await b.evaluate(() => { const z = window.S().zombies.find((o) => o.health > 0); return [z.x, z.z] })
   await goTo(b, ...at)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await b.evaluate(() => window.F().blast())).toBe(true)
   await a.waitForFunction(() => window.F().line.gems.blasts === 1 && window.S().zombies.some((z) => z.health <= 0 || z.dying) || window.F().online._lootN > 0, null, { timeout: slow(10000) })
   expect(await a.evaluate(() => window.F().line.gems.blastCharge)).toBe(1)

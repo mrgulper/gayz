@@ -9,12 +9,33 @@ import { createServer, joinServer, leaveServer, listServers, syncServer } from '
 // long there.
 export const slow = (ms) => (process.env.CI ? ms * 3 : ms)
 
+// Until everybody else's game sees this player where they stand now (a fixed
+// wait is too short on a slow machine: the host then says no to their Use).
+const everyone = new WeakMap()
+export const arrived = async (page) => {
+  const others = (everyone.get(page) || []).filter((o) => o !== page && !o.isClosed())
+  const until = Date.now() + slow(15000)
+  while (Date.now() < until) {
+    const me = await page.evaluate(() => { const p = window.S().bodyPos(); return [p.x, p.y, p.z] })
+    const seen = await Promise.all(others.map((o) => o.evaluate(([x, y, z]) => {
+      const on = window.S()?.goldFog?.online
+      return !on?.net || on.others.some((q) => Math.hypot(q.x - x, q.z - z) < 1 && Math.abs(q.y - y) < 2)
+    }, me)))
+    if (seen.every(Boolean)) return
+    await page.waitForTimeout(150)
+  }
+  throw new Error('the others never saw this player there')
+}
+
 export function storyServer(browser) {
+  const pages = []
   const db = fakeServerDb()
   const errors = []
   const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
   const open = async (path = '/', done = 0) => {
     const page = await (await browser.newContext()).newPage()
+    pages.push(page)
+    everyone.set(page, pages)
     page.on('pageerror', (e) => errors.push(String(e.stack || e)))
     await page.exposeFunction('__srv', async (name, body) => {
       try {
