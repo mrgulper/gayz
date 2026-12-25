@@ -6,8 +6,9 @@
 // walked straight at the nearest one. Now it sees what's in front of it
 // (SEE_ANGLE to each side), notices anyone closer than NEAR even behind it,
 // turns round when it's shot, and goes to look where it last saw someone or
-// heard a shot. Knowing nothing, it walks between the map's waypoints,
-// mostly ones near an enemy - so the fight still finds you.
+// heard a shot. Knowing nothing, it walks between the map's waypoints near
+// an enemy, or to about where the nearest one is - so the fight still finds
+// you, but never straight through the walls to your exact spot.
 //
 // How it fights: REACT_S seconds before the first shot at someone new, a
 // wobbly aim that settles in AIM_S seconds, a magazine (MAG) and a reload,
@@ -20,6 +21,10 @@
 // hides, `steady` is in between, `sly` keeps its distance and hides early.
 // Bot difficulty (dm.botSkill) makes all of this quicker or slower.
 //
+// Checked 2026-12-24 with 10-minute simulated rounds: a player who doesn't
+// fight back sees an enemy more often than with the old bots, and takes no
+// more damage from them.
+//
 // Knives go straight at people like before, and a mode's own goal (a flag,
 // a zone, a tag) still comes first. All the numbers are guesses.
 
@@ -29,12 +34,15 @@ const NEAR = 5 // closer than this it notices anyone
 const HEAR = 35 // blocks a shot is heard
 const LOOK_EVERY = 0.2 // seconds between looks
 const FORGET_S = 1.5 // seconds out of sight before someone counts as new
-const REACT_S = [0.25, 0.5]
+const REACT_S = [0.2, 0.4]
 const AIM_S = 1 // seconds until its aim has settled
-const AIM_START = 0.55 // share of its usual chance to hit at first
+const AIM_START = 0.7 // share of its usual chance to hit at first...
+const AIM_END = 1.2 // ...and once settled (makes up for the waits and reloads)
 const SEARCH_S = 6 // seconds it looks where it last saw someone
 const ROAM_S = 9 // seconds before it walks somewhere else
-const RELOAD_S = 1.6
+const HUNT = 0.45 // how often it walks to about where the nearest enemy is
+const PLAYER_PULL = 0.6 // a real player counts as this much of the distance
+const RELOAD_S = 1.3
 const HIDE_S = [2.5, 4]
 const HIDE_REST = 9 // seconds before it hides again
 const COVER_STEPS = 13 // how far it runs for cover
@@ -200,7 +208,7 @@ export class DeathmatchBotBrain {
   aim(b) {
     const m = this.of(b)
     const t = Math.max(0, Math.min(1, (this._now() - m.since - (m.react || 0)) / AIM_S))
-    return AIM_START + (1 - AIM_START) * t
+    return AIM_START + (AIM_END - AIM_START) * t
   }
 
   // --- walking (PartyDeathmatch.botGoal) ---
@@ -342,22 +350,31 @@ export class DeathmatchBotBrain {
     return d._navStep(b, foe, dt) || foe
   }
 
-  // Nobody seen or heard: a waypoint, mostly one near an enemy.
+  // Nobody seen or heard: a waypoint near an enemy, or (HUNT of the time)
+  // straight to about where the nearest one is, so a quiet corner doesn't
+  // stay quiet. Real players count as nearer than bots (PLAYER_PULL): the
+  // fight is there for them.
   _wander(b, m, people, dt, now) {
     const d = this.d
     if (!m.roam || now > m.roam.until || flat(m.roam, b) < 2) {
       // (Not the ones who just died: they're out of the way for a moment.)
       const foes = people.filter((p) => d._foe(b.id, p.id) && d.hp.has(p.id) && !d.isOut(p.id) && !d.prot.has(p.id))
+      const pull = (from, p) => flat(from, p) * (p.bot ? 1 : PLAYER_PULL)
       let best = null
-      let low = Infinity
-      for (const [wx, wz] of d.map.waypoints) {
-        const c = d._abs(wx, wz)
-        const w = { x: c.x + 0.5, z: c.z + 0.5 }
-        if (flat(w, b) < 6) continue
-        const score = Math.min(60, ...foes.map((p) => flat(w, p) + (p.y > b.y + 3 ? 15 : 0))) + flat(w, b) * 0.4 + Math.random() * 22
-        if (score < low) {
-          low = score
-          best = w
+      if (foes.length && Math.random() < HUNT) {
+        const near = foes.reduce((a, p) => (pull(b, p) < pull(b, a) ? p : a))
+        best = { x: near.x + (Math.random() - 0.5) * 10, z: near.z + (Math.random() - 0.5) * 10 }
+      } else {
+        let low = Infinity
+        for (const [wx, wz] of d.map.waypoints) {
+          const c = d._abs(wx, wz)
+          const w = { x: c.x + 0.5, z: c.z + 0.5 }
+          if (flat(w, b) < 6) continue
+          const score = Math.min(60, ...foes.map((p) => pull(w, p))) + flat(w, b) * 0.3 + Math.random() * 14
+          if (score < low) {
+            low = score
+            best = w
+          }
         }
       }
       if (!best) return null

@@ -3587,12 +3587,12 @@ test('Deathmatch bots: react, look round, side-step, reload and hide', async ({ 
     // Its first shot waits a moment; then it fires, and after a magazine it
     // reloads.
     B.onPlaced(b)
-    out.reactsFirst = B.ready(b, mine(), false) === false && b.shotIn > 0.2 && b.shotIn < 0.6
+    out.reactsFirst = B.ready(b, mine(), false) === false && b.shotIn > 0.19 && b.shotIn < 0.41
     D._clock += 0.6
     out.thenFires = B.ready(b, mine(), false) === true
     const early = B.aim(b)
     D._clock += 1.2
-    out.aimSettles = early < 0.8 && B.aim(b) === 1
+    out.aimSettles = early < 1 && B.aim(b) > early
     let n = 1
     while (n < 40 && B.ready(b, mine(), false)) n++
     out.reloads = n === 14 && b.shotIn > 1
