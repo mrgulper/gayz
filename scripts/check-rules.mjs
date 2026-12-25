@@ -1,7 +1,7 @@
 // Tries the Firestore rules (FIRESTORE_SECURITY_RULES in
 // src/game/CloudSync.js) on Google's own emulator: a pretend database on this
 // machine, never the real one. Runs in CI ("Database rules"); by hand it
-// needs Java 21: node scripts/check-rules.mjs
+// needs Java 25: node scripts/check-rules.mjs
 //
 // Started plain, it writes the rules to a temp folder and starts the
 // emulator, which starts this same file again with FIRESTORE_EMULATOR_HOST.

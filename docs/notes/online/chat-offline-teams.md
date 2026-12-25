@@ -17,6 +17,6 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 
 **Chat takes one message a second (2026-12-25).** Per account and per chat (`global`, `server`, `clan`), in the Firestore rules: `CloudSync.postChat` sends each message in a batch with `chatClock/{uid}_{room}` `{ at: serverTimestamp, msg: <message id> }`; the rule (`chatPaced`) wants the clock to say now and name that message, and the clock can't move twice in a second. Quick messages queue in the page, so a player never sees a refusal. Before the new rules are pasted the clock is refused and the message goes alone, so either order works. A message dated more than a day ahead is refused (it would stay at the bottom for good).
 
-**Database rules are tried in CI (2026-12-25).** `scripts/check-rules.mjs` runs the rules out of `CloudSync.js` on Google's emulator (Java 21, so not on every Mac). Changing a rule = add a line there.
+**Database rules are tried in CI (2026-12-25).** `scripts/check-rules.mjs` runs the rules out of `CloudSync.js` on Google's emulator (needs Java 25, so not on every Mac). Changing a rule = add a line there.
 
 **App Check is ready but off (2026-12-25).** `src/game/AppCheck.js` has the steps. It loads Google's script on the side first: Firebase's own loader never gives up when the script is blocked, and every read and write would wait with it.
