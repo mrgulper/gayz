@@ -14,7 +14,7 @@
 //   Any panel URL (/settings, /market...) falls back to the saved homepage,
 //   like vercel.json's catch-all rewrite.
 // - Everything else: the saved copy first, else the network (and saved).
-// - /api/* and version.json always go to the network.
+// - /api/*, version.json and undo.json always go to the network.
 // - The newest build takes over straight away; the build before it is kept,
 //   so a tab still running it can load its lazy parts (the Map Editor...).
 
@@ -84,6 +84,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url)
   // Other sites (Firebase...) are online-only - left alone.
   if (url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/api/') || url.pathname === '/version.json' || url.pathname === '/sw.js') return
+  if (url.pathname.startsWith('/api/') || url.pathname === '/version.json' || url.pathname === '/undo.json' || url.pathname === '/sw.js') return
   event.respondWith(request.mode === 'navigate' ? page(request) : asset(request))
 })
