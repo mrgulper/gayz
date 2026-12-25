@@ -12,6 +12,8 @@
 //                                  (PlayerVoice.js, api/_lib/inbox.js)
 //   { action: 'seenReply', pid, id } -> the player pressed OK on a
 //                                  "Staff replied" popup
+//   { action: 'myReports', list } -> how the messages this device sent are
+//                                  doing (each with its own key)
 //   { action: 'seenRewind', pid, id } -> the player pressed OK on "your
 //                                  save went back" (timeMachine.js)
 //   { action: 'dailySummary' }  -> the GayZ Bot's timer, every 10 minutes:
@@ -50,7 +52,7 @@ import { copySaves, seenRewind } from './_lib/timeMachine.js'
 import { staffCall, hideRoles, claimVip, accountUid } from './_lib/roles.js'
 import { ON_TEST_SITE, playerPass } from './_lib/testSite.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
-import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, dailySummary } from './_lib/inbox.js'
+import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, myReports, dailySummary } from './_lib/inbox.js'
 
 // Never on the test site: that's the real game's Firestore.
 const firestore = () => (process.env.FIREBASE_SERVICE_ACCOUNT_KEY && !ON_TEST_SITE ? firestoreRest : null)
@@ -65,6 +67,7 @@ export default handle((db, body) => {
   if (body.action === 'error') return recordError(db, body)
   if (body.action === 'contentReport') return contentReportAlert(db, body)
   if (body.action === 'seenReply') return seenReply(db, body)
+  if (body.action === 'myReports') return myReports(db, body)
   if (body.action === 'seenRewind') return seenRewind(db, body)
   if (body.action === 'dailySummary') {
     // The cheat scan reads Firestore; a hiccup there never stops the summary.

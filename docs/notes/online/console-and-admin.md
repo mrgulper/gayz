@@ -16,6 +16,13 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 ## Feedback, polls, error reports and alerts (2026-11-13)
 - Page: `src/game/PlayerVoice.js`. Server: `api/_lib/inbox.js` via `/api/live` (`feedback`, `vote`, `error`, `contentReport`) and `/api/admin` (`inbox`, `feedbackDone`, `feedbackDelete`, `errorsClear`, `pollStart`, `pollEnd`, `pollDelete`, `alertTest`).
 - Feedback = homepage bottom link `#nav-feedback-link` (replaced Settings' "Copy Bug Report"). Bug kind attaches `deviceInfo()`. 5 per Player ID per hour, newest 300 kept.
+- **Better bug reports (2026-12-24).** `src/game/BugReport.js` + `PlayerVoice.js`; tests `tests/bug-report.spec.js`.
+  - Pause menu > Report a Bug (`#play-pause-bug-btn`, `PlayPauseMenu.openReport`): `capturePicture()` draws one frame and reads the canvas (no buttons or bars in it), then the normal `#feedback-panel` opens over the game with `{ picture, closed }`. Escape goes through BuildInput (`gameMenu.reportOpen`), never through PlayerVoice's own listener, or the pause screen would close too.
+  - Quick taps `BUG_TYPES` / `BUG_OFTEN` (same ids in inbox.js, i18n `bugType_*` / `bugOften_*`, and the owner's tools). None is required; no type = `other`.
+  - `bugDetails()` = mode, map, wave, spot, weapon, health, players, minutes played, usual fps (middle of the last 8 looks, one every 4 s, not while paused), graphics, GPU, last 3 crashes. From the homepage it's the last game of the past 30 minutes. New detail: add it to `INFO_KEYS` in inbox.js or it's dropped, and to the Privacy Policy.
+  - Pictures are saved now: `feedbackPics/{id}` { p0.. }, newest 60 messages (`PICS_KEPT`), read only through admin action `feedbackPics`. `feedback/{id}/saved` = how many.
+  - My Reports: sending answers `{ id, key }`, kept in `gayz-my-reports` on that device; `/api/live` `myReports` needs the key, because Player IDs are public.
+  - `api/_lib/bugGroups.js`: open bugs that look the same share `group` in `inboxState` (shared words, or the same crash). A guess; `feedbackApart` takes one out.
 - Poll = `liveConfig.poll` -> `publicConfig().poll` -> popup once per poll on the homepage (`gayz-polls-seen`). Votes `pollVotes/{id}/{pid}`, once each.
 - Errors: window error / unhandled rejection from our own origin only, 5 per visit, off with `shareTelemetry`, never on localhost/webdriver. Grouped in `errors/{sha1(msg|where)}`, digits 4+ long become N.
 - Alerts: `DISCORD_ALERT_WEBHOOK` env on the Vercel `gayz` project (new player report, Gallery map report, feedback, new error, error spike at 25/100/500/2000). Max 20 an hour (`alertBudget`), never pings (`allowed_mentions`).

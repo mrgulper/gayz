@@ -6,11 +6,21 @@
 //
 // Layout in the Realtime Database (no daily read limit):
 //   feedback/{id}   { kind: idea|bug|other, text, pid, nick, info, pics, at, done }
-//                   `pics` = how many pictures went to Discord with it
+//                   `pics` = how many pictures went to Discord with it,
+//                   `saved` = how many are in feedbackPics
 //                   `info` (bugs only) = device, browser, screen, language,
-//                   build - what the old "Copy Bug Report" button gave
+//                   build, and since 2026-12-24 what they were playing
+//                   (INFO_KEYS) and the last crashes (`errors`)
+//                   `type` + `often` (bugs) = the form's quick taps
+//                   `key` = the sender's own pass to it (My Reports): a
+//                   Player ID is public, so the ID alone never opens one
+//                   `apart` = the owner took it out of its group of bugs
+//                   that look the same (bugGroups.js)
 //                   + `reply` { tpl, text, at } the team's last answer,
 //                   `stage` (bugs) new | working | fixed (2026-11-26)
+//   feedbackPics/{id} { p0, p1, p2 }  its pictures (data URLs), read only
+//                   when the owner opens them; the newest PICS_KEPT
+//                   messages with pictures keep theirs
 //   feedbackReplies/{pid}/{id} { tpl, text, orig, at, seen } - answers the
 //                   player sees once, in a "Staff replied" popup
 //                   (LiveConfig.js renderWarning). `tpl` = a ready-made
@@ -33,13 +43,23 @@ import crypto from 'node:crypto'
 import { ServerError } from './servers.js'
 import { loadRudeChecker, autoModWords, AUTOMOD_WORDS_MAX, AUTOMOD_WORD_MAX } from './autoMod.js'
 import { speedLine } from './playStats.js'
+import { groupBugs } from './bugGroups.js'
 
 export const FEEDBACK_KINDS = ['idea', 'bug', 'other']
 export const FEEDBACK_MAX = 10000
-// Pictures added to feedback or a report (2026-11-22): sent straight on to
-// the Discord alert channel as files, never saved in the database.
+// Pictures added to feedback or a report (2026-11-22): sent on to the
+// Discord alert channel as files. Feedback's are also saved (2026-12-24,
+// feedbackPics) so the owner sees them next to the message.
 export const IMAGES_MAX = 3
 export const IMAGE_BYTES_MAX = 700 * 1024
+export const PICS_KEPT = 60
+// The bug form's quick taps. Same ids in the game's i18n
+// (`bugType_<id>`, `bugOften_<id>`) and the owner's tools.
+export const BUG_TYPES = ['stuck', 'looks', 'lag', 'sound', 'lost', 'crash', 'other']
+export const BUG_OFTEN = ['once', 'sometimes', 'always']
+const BUG_TYPE_WORDS = { stuck: 'Stuck', looks: 'Looks wrong', lag: 'Lag', sound: 'Sound', lost: 'Lost my stuff', crash: 'Crash', other: 'Something else' }
+const BUG_OFTEN_WORDS = { once: 'once', sometimes: 'sometimes', always: 'every time' }
+export const MY_REPORTS_MAX = 20
 export const FEEDBACK_PER_HOUR = 5
 // Ready-made replies (2026-11-26). Same ids in the game's i18n
 // (`staffReplyTpl_<id>`) and the owner's tools.
@@ -167,14 +187,26 @@ export async function contentReportAlert(db, { kind, code } = {}, now = Date.now
 
 // --- Feedback ---
 
+// What a bug brings along by itself (BugReport.js bugDetails).
+const INFO_KEYS = ['where', 'mode', 'map', 'wave', 'spot', 'weapon', 'health', 'players', 'played', 'fps', 'graphics', 'gpu', 'device', 'browser', 'screen', 'lang', 'theme', 'build']
+const INFO_ERRORS = 3
+
 function cleanInfo(info) {
   if (!info || typeof info !== 'object') return null
   const out = {}
-  for (const k of ['device', 'browser', 'screen', 'lang', 'build', 'theme', 'where']) {
-    const v = oneLine(info[k], 80)
+  for (const k of INFO_KEYS) {
+    const v = oneLine(typeof info[k] === 'number' ? String(info[k]) : info[k], 80)
     if (v) out[k] = v
   }
+  const errors = (Array.isArray(info.errors) ? info.errors : []).slice(0, INFO_ERRORS).map((e) => oneLine(e, 240)).filter(Boolean)
+  if (errors.length) out.errors = errors
   return Object.keys(out).length ? out : null
+}
+
+// "Survival, wave 7, city" for the alert.
+function gameLine(info) {
+  const bits = info ? [info.mode, info.wave && `wave ${info.wave}`, info.map, info.fps && `${info.fps} fps`, info.device].filter(Boolean) : []
+  return bits.join(' · ')
 }
 
 export async function sendFeedback(db, body = {}, now = Date.now()) {
@@ -187,24 +219,75 @@ export async function sendFeedback(db, body = {}, now = Date.now()) {
   if (n >= FEEDBACK_PER_HOUR) throw new ServerError(429, 'too-many')
   const id = `${now}${pid}`.slice(0, 60)
   const nick = oneLine(body.nick, 24)
-  const info = kind === 'bug' ? cleanInfo(body.info) : null
-  await db.update({
-    [`feedback/${id}`]: { kind, text, pid, nick, info, pics: Array.isArray(body.images) ? Math.min(body.images.length, IMAGES_MAX) : 0, at: now, done: false },
+  const bug = kind === 'bug'
+  const info = bug ? cleanInfo(body.info) : null
+  const type = bug ? (BUG_TYPES.includes(body.type) ? body.type : 'other') : null
+  const often = bug && BUG_OFTEN.includes(body.often) ? body.often : null
+  const images = cleanImages(body.images)
+  const key = crypto.randomBytes(12).toString('base64url')
+  const updates = {
+    [`feedback/${id}`]: { kind, text, pid, nick, info, type, often, key, pics: images.length, saved: images.length, at: now, done: false },
     [`feedbackLimits/${pid}`]: { n: n + 1, at: n ? Number(lim.at) : now },
-  })
-  const all = (await db.get('feedback')) || {}
-  const ids = Object.keys(all).sort((a, b) => (all[a]?.at || 0) - (all[b]?.at || 0))
-  if (ids.length > FEEDBACK_KEPT) {
-    const drop = {}
-    for (const old of ids.slice(0, ids.length - FEEDBACK_KEPT)) drop[`feedback/${old}`] = null
-    await db.update(drop)
   }
+  if (images.length) updates[`feedbackPics/${id}`] = Object.fromEntries(images.map((f, i) => [`p${i}`, `data:${f.type};base64,${f.buf.toString('base64')}`]))
+  await db.update(updates)
+  await dropOldFeedback(db)
   const label = { idea: '💡 Idea', bug: '🐞 Bug', other: '💬 Feedback' }[kind]
   const isRude = await loadRudeChecker(db)
   const rude = isRude(text)
-  const files = rude ? spoilers(cleanImages(body.images)) : [...cleanImages(body.images), ...fullTextFile(text, 600)]
-  await sendAlert(db, `${label} from ${who(nick, pid, isRude(nick))}\n${rude ? HIDDEN_LINE : `> ${oneLine(text, 600)}`}`, now, files)
+  const files = rude ? spoilers(images) : [...images, ...fullTextFile(text, 600)]
+  const taps = bug ? ` (${[BUG_TYPE_WORDS[type], BUG_OFTEN_WORDS[often]].filter(Boolean).join(', ')})` : ''
+  const playing = gameLine(info)
+  await sendAlert(db, `${label}${taps} from ${who(nick, pid, isRude(nick))}\n${rude ? HIDDEN_LINE : `> ${oneLine(text, 600)}`}${playing && !isRude(playing) ? `\n🎮 ${playing}` : ''}`, now, files)
+  return { ok: true, id, key }
+}
+
+// Only the newest messages stay, and only the newest of those with
+// pictures keep them.
+async function dropOldFeedback(db) {
+  const all = (await db.get('feedback')) || {}
+  const ids = Object.keys(all).sort((a, b) => (all[a]?.at || 0) - (all[b]?.at || 0))
+  const drop = {}
+  const gone = new Set(ids.slice(0, Math.max(0, ids.length - FEEDBACK_KEPT)))
+  for (const old of gone) {
+    drop[`feedback/${old}`] = null
+    if (all[old]?.saved) drop[`feedbackPics/${old}`] = null
+  }
+  const withPics = ids.filter((i) => !gone.has(i) && all[i]?.saved)
+  for (const old of withPics.slice(0, Math.max(0, withPics.length - PICS_KEPT))) {
+    drop[`feedbackPics/${old}`] = null
+    drop[`feedback/${old}/saved`] = 0
+  }
+  await db.update(drop)
+}
+
+// The pictures of one message, when the owner opens them.
+export async function feedbackPics(db, { id } = {}) {
+  if (!validId(id)) throw new ServerError(400, 'bad-request')
+  const pics = Object.values((await db.get(`feedbackPics/${id}`)) || {}).filter((v) => typeof v === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/.test(v))
+  return { pics: pics.slice(0, IMAGES_MAX) }
+}
+
+// "Not the same bug": out of its group for good (or back in).
+export async function feedbackApart(db, { id, apart } = {}) {
+  if (!validId(id) || !(await db.get(`feedback/${id}`))) throw new ServerError(404, 'not-found')
+  await db.update({ [`feedback/${id}/apart`]: apart !== false })
   return { ok: true }
+}
+
+// My Reports (2026-12-24): how the messages sent from this device are doing.
+// Each needs the key its sender got back. One that's gone or whose key is
+// wrong answers the same, `closed`.
+export async function myReports(db, { list } = {}) {
+  const asked = (Array.isArray(list) ? list : []).slice(0, MY_REPORTS_MAX).filter((r) => r && validId(r.id) && typeof r.key === 'string' && r.key.length >= 10)
+  const found = await Promise.all(asked.map((r) => db.get(`feedback/${r.id}`)))
+  return {
+    reports: asked.map((r, i) => {
+      const f = found[i]
+      if (!f || typeof f.key !== 'string' || f.key !== r.key) return { id: r.id, closed: true }
+      return { id: r.id, stage: f.kind === 'bug' ? (BUG_STAGES.includes(f.stage) ? f.stage : 'new') : null, reply: cleanReply(f.reply) }
+    }),
+  }
 }
 
 // --- Polls ---
@@ -314,6 +397,13 @@ export async function recordError(db, body = {}, now = Date.now()) {
 
 // --- The owner's Inbox ---
 
+// The last crash a bug brought along, without when it happened - two bugs
+// with the same one are the same bug.
+function crashOf(info) {
+  const e = cleanInfo(info)?.errors?.[0]
+  return e ? e.replace(/ \([^()]*\)$/, '') : ''
+}
+
 export async function inboxState(db, now = Date.now()) {
   const [feedback, errors, polls, cur, isRude, words] = await Promise.all([db.get('feedback'), db.get('errors'), db.get('polls'), db.get('liveConfig/poll'), loadRudeChecker(db), autoModWords(db)])
   const live = livePoll(cur, now)
@@ -323,11 +413,15 @@ export async function inboxState(db, now = Date.now()) {
     .sort((a, b) => b.at - a.at)
     .slice(0, POLLS_SHOWN)
   const votes = await Promise.all(pollList.map((p) => db.get(`pollVotes/${p.id}`)))
+  // Bugs still open that look the same share a `group`.
+  const groups = groupBugs(Object.entries(feedback || {})
+    .filter(([, f]) => f?.kind === 'bug' && f.stage !== 'fixed')
+    .map(([id, f]) => ({ id, text: cleanText(f.text, 2000), type: BUG_TYPES.includes(f.type) && f.type !== 'other' ? f.type : '', at: Number(f.at) || 0, apart: f.apart === true, crash: crashOf(f.info) })))
   return {
     alertsSetUp: alertsSetUp(),
     autoMod: { words, max: AUTOMOD_WORDS_MAX, wordMax: AUTOMOD_WORD_MAX },
     feedback: Object.entries(feedback || {})
-      .map(([id, f]) => ({ id, kind: FEEDBACK_KINDS.includes(f?.kind) ? f.kind : 'other', text: cleanText(f?.text, FEEDBACK_MAX), pid: validPid(f?.pid) ? f.pid : '', nick: oneLine(f?.nick, 24), info: cleanInfo(f?.info), at: Number(f?.at) || 0, done: f?.done === true, reply: cleanReply(f?.reply), stage: f?.kind === 'bug' ? (BUG_STAGES.includes(f?.stage) ? f.stage : 'new') : null }))
+      .map(([id, f]) => ({ id, kind: FEEDBACK_KINDS.includes(f?.kind) ? f.kind : 'other', text: cleanText(f?.text, FEEDBACK_MAX), pid: validPid(f?.pid) ? f.pid : '', nick: oneLine(f?.nick, 24), info: cleanInfo(f?.info), at: Number(f?.at) || 0, done: f?.done === true, reply: cleanReply(f?.reply), stage: f?.kind === 'bug' ? (BUG_STAGES.includes(f?.stage) ? f.stage : 'new') : null, type: f?.kind === 'bug' && BUG_TYPES.includes(f?.type) ? f.type : null, often: BUG_OFTEN.includes(f?.often) ? f.often : null, pics: Number(f?.saved) || 0, group: groups[id] || null, apart: f?.apart === true }))
       .map((f) => (isRude(f.text, f.nick) ? { ...f, rude: true } : f))
       .sort((a, b) => b.at - a.at),
     errors: Object.entries(errors || {})
@@ -465,7 +559,7 @@ export async function dailySummary(db, now = Date.now()) {
 
 export async function deleteFeedback(db, { id } = {}) {
   if (!validId(id)) throw new ServerError(400, 'bad-request')
-  await db.update({ [`feedback/${id}`]: null })
+  await db.update({ [`feedback/${id}`]: null, [`feedbackPics/${id}`]: null })
   return { ok: true }
 }
 
