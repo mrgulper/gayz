@@ -18,17 +18,17 @@
 // - One Firestore doc per week: worldGoal/{week} = { count }. Nothing else.
 // - Players don't send after every kill. A finished game adds its amount to
 //   a "still to send" pile in localStorage (gayz-world-goal-pending, kept per
-//   week), and the pile is sent at most once every SEND_GAP_MS, in steps of
-//   at most WORLD_GOAL_STEP (the rules refuse a bigger jump in one write).
-//   A send that fails (offline, rules not pasted yet) leaves the pile for
-//   next time.
+//   week), and the pile is sent at most once every SEND_GAP_MS, at most
+//   WORLD_SEND_MAX at a time. A send that fails (offline) leaves the pile
+//   for next time.
 // - Reading the number (Batch 3's bar) is one doc read, cached for
 //   READ_CACHE_MS in localStorage.
-// - Everyone counts, signed in or not (Gaymi's pick). Each write is capped,
-//   so a cheater can only add a little per write.
+// - Everyone counts, signed in or not (Gaymi's pick). The number is added by
+//   the game's server (api/_lib/worldAdd.js, 2026-12-24), which lets one
+//   internet connection add only so much a day.
 
-export const WORLD_GOAL_STEP = 500
-const MAX_STEPS_PER_SEND = 40
+// The most one call may add (ADD_MAX in api/_lib/worldAdd.js).
+export const WORLD_SEND_MAX = 20000
 const SEND_GAP_MS = 5 * 60 * 1000
 const READ_CACHE_MS = 10 * 60 * 1000
 const PENDING_KEY = 'gayz-world-goal-pending'
@@ -60,18 +60,6 @@ export function worldGoalForWeek(weekStr) {
 export function worldGoalAmount(goal, endData) {
   const v = Math.floor(Number(endData?.[goal.stat]) || 0)
   return v > 0 ? v : 0
-}
-
-// Splits an amount into rule-sized steps (at most `maxSteps` of them).
-export function worldGoalSteps(amount, maxSteps = MAX_STEPS_PER_SEND) {
-  const out = []
-  let left = Math.floor(Number(amount) || 0)
-  while (left > 0 && out.length < maxSteps) {
-    const n = Math.min(left, WORLD_GOAL_STEP)
-    out.push(n)
-    left -= n
-  }
-  return out
 }
 
 function readJson(key, fallback) {
@@ -116,7 +104,8 @@ export function addToWorldGoal(weekStr, endData) {
 
 // Sends the pile if the last send was long enough ago (`force` skips that
 // wait). `send(week, n)` is CloudSync.addWorldGoalCount - passed in so this
-// file never loads Firebase and tests can use a fake. Returns how much went.
+// file never loads Firebase and tests can use a fake. It answers how much
+// was counted (less than n = today's share is used up). Returns how much went.
 export async function sendWorldGoalPending(send, { force = false, now = Date.now() } = {}) {
   const last = Number(readJson(LAST_SEND_KEY, {}).at) || 0
   if (!force && now - last < SEND_GAP_MS) return 0
@@ -126,18 +115,14 @@ export async function sendWorldGoalPending(send, { force = false, now = Date.now
   writeJson(LAST_SEND_KEY, { at: now })
   const sentByWeek = {}
   let sent = 0
-  let stepsLeft = MAX_STEPS_PER_SEND
   try {
     for (const week of weeks) {
-      for (const n of worldGoalSteps(pending[week], stepsLeft)) {
-        await send(week, n)
-        sentByWeek[week] = (sentByWeek[week] || 0) + n
-        sent += n
-        stepsLeft--
-      }
+      const n = await send(week, Math.min(pending[week], WORLD_SEND_MAX))
+      sentByWeek[week] = n
+      sent += n
     }
   } catch {
-    // Offline, or the rules refused it - what's left stays for next time.
+    // Offline, or the server said no - what's left stays for next time.
   }
   // Re-read: a game may have ended (and added to the pile) while sending.
   const now2 = loadWorldGoalPending()

@@ -30,7 +30,7 @@
 //    from the Firestore Security Rules (step 3), which is why those matter
 //    much more than keeping this object private.
 // switchedOff: the Console's feature off-switches (LiveConfig.js).
-import { isHidden, switchedOff, switchedOffError } from './LiveConfig.js'
+import { isHidden, liveCall, switchedOff, switchedOffError } from './LiveConfig.js'
 // Leaderboard functions live in Leaderboard.js; re-exported so CloudSync.xxx still works.
 import { fetchLeaderboardEntryByPlayerId } from './Leaderboard.js'
 export * from './Leaderboard.js'
@@ -2361,18 +2361,16 @@ export async function fetchGlobalKills() {
   return snap.exists() ? snap.data().totalKills : null
 }
 
-// World Goal (WorldGoal.js). setDoc + merge + increment: creates the
-// week's doc on its first write, adds to it after that, never a read.
+// World Goal (WorldGoal.js). The game's server adds it (api/_lib/worldAdd.js)
+// and answers how much was counted.
 export async function addWorldGoalCount(week, n) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'worldGoal', week), { count: fsMod.increment(n) }, { merge: true })
+  return (await liveCall({ action: 'worldAdd', kind: 'goal', week, n })).added
 }
 
 // Weekly Story (WeeklyStory.js): one vote = +1 on side 'a' or 'b'.
 export async function addStoryVote(week, side) {
   if (side !== 'a' && side !== 'b') throw new Error('bad side')
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'storyVotes', week), { [side]: fsMod.increment(1) }, { merge: true })
+  await liveCall({ action: 'worldAdd', kind: 'story', week, side })
 }
 
 export async function fetchStoryVotes(week) {
@@ -2381,10 +2379,9 @@ export async function fetchStoryVotes(week) {
   return snap.exists() ? snap.data() : { a: 0, b: 0 }
 }
 
-// World Outbreak (WorldOutbreak.js): one country's kills, up to 500 a write.
+// World Outbreak (WorldOutbreak.js): one country's kills, the same way.
 export async function addOutbreakKills(season, country, n) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'outbreak', season), { [`c${country}`]: fsMod.increment(n) }, { merge: true })
+  return (await liveCall({ action: 'worldAdd', kind: 'outbreak', season, country, n })).added
 }
 
 export async function fetchOutbreak(season) {
