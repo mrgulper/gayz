@@ -146,7 +146,7 @@ const TOUGH = {
   1: { hp: 0.95, bite: 0.9, pace: 1.08 },
   2: { hp: 1.1, bite: 1.3, pace: 1.15 },
   3: { hp: 1.1, bite: 1.25, pace: 1.12 },
-  4: { hp: 1.3, bite: 1.4, pace: 1.25 },
+  4: { hp: 1.25, bite: 1.2, pace: 1.2 },
   5: { hp: 1.4, bite: 2.1, pace: 1.32 },
   6: { hp: 1.4, bite: 2.5, pace: 1.4 },
   7: { hp: 1, bite: 1.5, pace: 1.08 },
