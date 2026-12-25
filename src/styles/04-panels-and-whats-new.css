@@ -526,6 +526,14 @@ html.ui-theme-old .panel-box :not(input, select, option, textarea, :is(.panel-cl
   font-size: 10px;
 }
 
+/* "We fixed a problem" (InfoPagesUI.js showUndoneCard). */
+#update-available-changelog .update-undone-text {
+  margin: 4px 0 6px;
+  font-size: 12.5px;
+  line-height: 1.4;
+  text-align: center;
+}
+
 #update-available-buttons {
   display: flex;
   justify-content: center;

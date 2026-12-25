@@ -15,7 +15,7 @@
 import { t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { _formatRelativeTime } from './GameHelpers.js'
-import { liveCall } from './LiveConfig.js'
+import { liveCall, testPicked } from './LiveConfig.js'
 import { ROLE_BY_ID, powersOf, staffRoleOf } from './RoleList.js'
 import { myRoles, myStaffRole, roleName, badgesHtml, signInToken, setMyHidden } from './Roles.js'
 
@@ -198,7 +198,7 @@ function render(game) {
   const staff = !!myStaffRole()
   if (!staff) tab = 'badges'
   $('staff-title').textContent = t(staff ? 'staffTitle' : 'staffBadgesTitle')
-  $('staff-who').innerHTML = whoLine()
+  $('staff-who').innerHTML = whoLine() + (canTest() ? ` <button type="button" class="settings-reset-btn staff-btn" data-test-link>${esc(t('testLink'))}</button>` : '')
   for (const b of document.querySelectorAll('#staff-tabs .quest-tab')) {
     b.textContent = t(`staffTab_${b.dataset.staffTab}`)
     b.hidden = !staff && b.dataset.staffTab !== 'badges'
@@ -229,6 +229,39 @@ export function openStaffPage(game) {
 export function closeStaffPage() {
   const el = panel()
   if (el) el.style.display = 'none'
+}
+
+// --- The test site (api/_lib/testSite.js) ---
+
+// Team members and picked players. Never shown on the test site itself.
+const canTest = () => !__TEST_SITE__ && (testPicked() || !!myStaffRole())
+
+// The tab opens inside the click (or the browser blocks it) and goes to the
+// test site once the server has made a one-time pass.
+async function openTestSite(game) {
+  if (busy) return
+  busy = true
+  const tab = window.open('', '_blank')
+  const say = (text) => {
+    if (panel()?.style.display === 'flex') setStatus(game, text)
+    else game._showHomepageToast?.(text)
+  }
+  say(t('testLinkOpening'))
+  try {
+    const tok = await signInToken()
+    if (!tok) throw new Error('signin')
+    const r = await liveCall({ action: 'testPass', tok, pid: game.settings.playerId })
+    if (tab) {
+      tab.opener = null
+      tab.location.replace(r.url)
+    } else location.href = r.url
+    say('')
+  } catch {
+    tab?.close()
+    say(t('testLinkFail'))
+  } finally {
+    busy = false
+  }
 }
 
 // --- Buttons ---
@@ -299,14 +332,14 @@ export function updateStaffButton() {
   const btn = $('nav-staff-link')
   if (!btn) return
   const mine = myRoles()
-  btn.hidden = !mine
+  btn.hidden = !mine && !canTest()
   const label = $('nav-staff-label')
-  if (label) label.textContent = t(staffRoleOf(mine?.roles) ? 'staffTitle' : 'staffBadgesTitle')
+  if (label) label.textContent = t(staffRoleOf(mine?.roles) ? 'staffTitle' : mine ? 'staffBadgesTitle' : 'testLink')
 }
 
 // Once, at startup.
 export function bindStaffPage(game) {
-  $('nav-staff-link')?.addEventListener('click', () => openStaffPage(game))
+  $('nav-staff-link')?.addEventListener('click', () => (myRoles() ? openStaffPage(game) : openTestSite(game)))
   const el = panel()
   if (!el) return
   el.addEventListener('click', (e) => {
@@ -317,6 +350,7 @@ export function bindStaffPage(game) {
       status = ''
       return render(game)
     }
+    if (e.target.closest('[data-test-link]')) return openTestSite(game)
     if (e.target.closest('[data-staff-refresh]')) return load(game)
     const d = e.target.closest('[data-staff-do]')
     if (d) return act(game, d.dataset.staffDo, d.dataset.staffId, d.closest('[data-staff-card]'))

@@ -1324,7 +1324,8 @@ service cloud.firestore {
 }`
 
 export function isConfigured() {
-  return !FIREBASE_CONFIG.apiKey.startsWith('REPLACE_WITH_')
+  // Off on the test site: those are the real game's accounts and saves.
+  return !__TEST_SITE__ && !FIREBASE_CONFIG.apiKey.startsWith('REPLACE_WITH_')
 }
 
 let appPromise = null
@@ -1336,6 +1337,7 @@ export async function ensureApp() {
   // Tests only: an in-memory Firestore shared by two pages
   // (tests/fakeFirestore.js) - never set in the real game.
   if (typeof window !== 'undefined' && window.__fsForTests) return window.__fsForTests
+  if (__TEST_SITE__) throw new Error('test-site')
   if (appPromise) return appPromise
   appPromise = (async () => {
     const [{ initializeApp }, authMod, fsMod] = await Promise.all([
@@ -1487,6 +1489,11 @@ export async function setAuthPersistence(staySignedIn) {
 // (IndexedDB), so unlike a raw OAuth access token this survives a page
 // reload without needing our own "cached profile + silent re-auth" logic.
 export async function onAuthChange(callback) {
+  // Nobody is ever signed in on the test site.
+  if (__TEST_SITE__) {
+    callback(null)
+    return () => {}
+  }
   const { auth, authMod } = await ensureApp()
   return authMod.onAuthStateChanged(auth, (user) => {
     callback(user ? { uid: user.uid, profile: profileOf(user) } : null)

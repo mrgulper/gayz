@@ -49,7 +49,7 @@ function writeVersionFilePlugin() {
 // images/month-*: the eleven Monthly theme pictures (~450 KB each) aren't
 // pre-saved for offline - only the month's own one is ever shown, and it's
 // saved the first time it loads like any other file.
-const SW_SKIP = [/^images\/month-/, /-legacy[-.]/, /^benchmark\.html$/, /^version\.json$/, /^sw\.js$/, /\.(txt|map)$/, /(^|\/)LICENSE/]
+const SW_SKIP = [/^images\/month-/, /-legacy[-.]/, /^benchmark\.html$/, /^version\.json$/, /^undo\.json$/, /^sw\.js$/, /\.(txt|map)$/, /(^|\/)LICENSE/]
 // Design a Skin (public/skin-designer/index.html, its own page) imports
 // three.js through an import map - from the game itself rather than a CDN,
 // so it works offline: these files are copied from node_modules into
@@ -120,5 +120,7 @@ export default {
     __BUILD_HASH__: JSON.stringify(buildHash),
     __BUILD_DATE__: JSON.stringify(new Date().toISOString().slice(0, 10)),
     __BUILD_ID__: JSON.stringify(buildId),
+    // The test site (src/game/TestSite.js): only the `test` branch's build.
+    __TEST_SITE__: JSON.stringify(process.env.GAYZ_TEST_SITE === '1' || (process.env.VERCEL_ENV !== 'production' && process.env.VERCEL_GIT_COMMIT_REF === 'test')),
   },
 }
