@@ -180,12 +180,99 @@ test('the game wears the 3D clothes', async ({ page }) => {
     await new Promise((r) => setTimeout(r, 1200))
     const count = () => { const n = {}; window.__game._menuAvatar3D.character.traverse((o) => { if (o.userData.closet) n[o.userData.closetPart || o.userData.closetAt] = (n[o.userData.closetPart || o.userData.closetAt] || 0) + 1 }); return n }
     const worn = count()
+    // The same look on a big, tall body (2026-12-25): wider, feet on the floor.
+    const fit = () => { const b = window.__game._menuAvatar3D.character; return { arm: b.limbPivots.armR.position.x, tall: b.scale.y, feet: b.position.y - 2 * b.scale.y } }
+    const before = fit()
+    stampLook(g, 8, { ...look, build: { t: 4, h: 200, w: 320 } })
+    await window.__game._applyImportedSkin(c.toDataURL('image/png'))
+    await new Promise((r) => setTimeout(r, 1200))
+    const after = fit(), stillWorn = count()
     const plain = document.createElement('canvas'); plain.width = plain.height = 64
     const h = plain.getContext('2d'); h.fillStyle = '#30a050'; h.fillRect(0, 0, 64, 64)
     await window.__game._applyImportedSkin(plain.toDataURL('image/png'))
     await new Promise((r) => setTimeout(r, 1200))
-    return { worn, plain: count() }
+    return { worn, stillWorn, before, after, plain: count() }
   })
   for (const part of ['head', 'torso', 'legR', 'legL', 'hat', 'back', 'hand']) expect(out.worn[part], part).toBeGreaterThan(0)
   expect(out.plain).toEqual({})
+  expect(out.stillWorn).toEqual(out.worn)
+  expect(out.before).toMatchObject({ arm: 5.5, tall: 1, feet: -2 })
+  expect(out.after.arm).toBeGreaterThan(6.5)
+  expect(out.after.tall).toBeCloseTo(200 / 170, 3)
+  expect(out.after.feet).toBeCloseTo(-2, 3)
+})
+
+// Body type, height and weight (2026-12-25).
+test('Body: types and sliders change the body, and it stays with the skin', async ({ page }) => {
+  await openCloset(page)
+  await page.evaluate(() => { localStorage.setItem('skindesigner-units-v1', 'us'); window.__closet.wearLook('Skater') })
+  await page.click('.cl-shelf[data-shelf="body"]')
+  await expect(page.locator('[data-build]')).toHaveCount(5)
+  const size = () => page.evaluate(() => {
+    const d = window.__closet.doll, wide = (k) => { const g = d.painted.find((m) => m.userData.boxKey === k).geometry; g.computeBoundingBox(); return g.boundingBox.max.x - g.boundingBox.min.x }
+    return { torso: wide('torso'), arm: wide('armR'), tall: d.group.scale.y }
+  })
+  const plain = await size()
+  await page.click('[data-build="4"]')
+  const big = await size()
+  await page.click('[data-build="1"]')
+  const slim = await size()
+  expect(big.torso).toBeGreaterThan(plain.torso * 1.2)
+  expect(slim.torso).toBeLessThan(plain.torso * 0.95)
+  // The sliders stop at 4'0" - 7'0" and 70 - 400 lb.
+  const slide = (key, v) => page.locator(`.cl-slide input[data-key="${key}"]`).evaluate((e, x) => { e.value = x; e.dispatchEvent(new Event('input')); e.dispatchEvent(new Event('change')) }, v)
+  const out = (key) => page.locator('.cl-slide', { has: page.locator(`input[data-key="${key}"]`) }).locator('output')
+  await slide('h', 999); await slide('w', 999)
+  await expect(out('h')).toHaveText("7'0\"")
+  await expect(out('w')).toHaveText('400 lb')
+  expect((await look(page)).build).toEqual({ t: 1, h: 213, w: 400 })
+  expect((await size()).tall).toBeCloseTo(213 / 170, 3)
+  await slide('h', 0); await slide('w', 0)
+  await expect(out('h')).toHaveText("4'0\"")
+  await expect(out('w')).toHaveText('70 lb')
+  // Changing the units shows the same body in other words.
+  await page.click('.cl-units button:has-text("cm / kg")')
+  await expect(out('h')).toHaveText('122 cm')
+  await expect(out('w')).toHaveText('32 kg')
+  expect((await look(page)).build).toEqual({ t: 1, h: 122, w: 70 })
+  // Other clothes, Take it all off and Surprise me keep the body.
+  await page.evaluate(() => window.__closet.wearLook('Princess'))
+  await page.click('.cl-foot button:has-text("Surprise me")')
+  await page.click('.cl-foot button:has-text("Take it all off")')
+  expect((await look(page)).build).toEqual({ t: 1, h: 122, w: 70 })
+  // Undo steps back over it; a reload keeps it; Reset takes it off.
+  await page.click('[data-build="2"]')
+  await page.click('#undoBtn')
+  expect((await look(page)).build).toEqual({ t: 1, h: 122, w: 70 })
+  await page.waitForTimeout(600)
+  await page.reload()
+  await page.waitForFunction(() => window.__closet?.look(), null, { timeout: 30000 })
+  expect((await look(page)).build).toEqual({ t: 1, h: 122, w: 70 })
+  await page.click('.cl-shelf[data-shelf="body"]')
+  await page.click('.cl-units button:has-text("Reset")')
+  expect((await look(page)).build).toBeUndefined()
+  expect((await size()).torso).toBeCloseTo(plain.torso, 3)
+})
+
+// The hidden strip: a body written into a picture reads back the same, one
+// made by hand can't leave the real range, and the judges never look at it.
+test('Body: safe to read from anybody, and never judged', async ({ page }) => {
+  await openCloset(page)
+  const r = await page.evaluate(async () => {
+    const D = await import('/skin-designer/shared/doll-clothes.js')
+    const base = { owned: {}, own: '0'.repeat(16), slots: { top: { id: 14, c: '#dd3355', c2: '#ffffff', p: 0 } } }
+    const back = (build) => D.decodeLook(D.encodeLook({ ...base, build }))
+    const n = D.encodeLook({ ...base, build: { t: 4, h: 200, w: 300 } })
+    const cut = [...n]; cut[cut.length - 3] ^= 5 // a damaged body: the clothes still read
+    const T = window.__closet.show.themes[0], l = window.__closet.look()
+    const shapes = []
+    for (let t = 0; t < 5; t++) for (let h = 122; h <= 213; h += 7) for (let w = 70; w <= 400; w += 10) shapes.push(D.bodyShape({ t, h, w }))
+    return {
+      same: back({ t: 4, h: 200, w: 300 }).build, wild: back({ t: 14, h: 9999, w: -5 }).build, none: back(undefined).build ?? null,
+      old: D.decodeLook(n.slice(0, 252)).slots.top.id, cut: D.decodeLook(cut).slots.top.id,
+      judged: JSON.stringify(window.__closet.show.judge({ ...l, build: { t: 4, h: 122, w: 400 } }, T)) === JSON.stringify(window.__closet.show.judge({ ...l, build: undefined }, T)),
+      sane: shapes.every((s) => !s || Object.values(s).every((v) => Number.isFinite(v) && v >= 0 && v < 3)),
+    }
+  })
+  expect(r).toEqual({ same: { t: 4, h: 200, w: 300 }, wild: { t: 0, h: 213, w: 70 }, none: null, old: 14, cut: 14, judged: true, sane: true })
 })

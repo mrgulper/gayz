@@ -3278,6 +3278,9 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     g._renderShopSkinState()
     const card = document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')
     out.card = !!card && /15,000|15000|15k/i.test(card.textContent)
+    // The locked guns are there too, as Coming Soon with nothing to buy.
+    const soon = [...document.querySelectorAll('#shop-weapons [data-soon-weapon]')]
+    out.soon = soon.length === 5 && soon.every((c) => /Coming Soon/i.test(c.textContent) && !c.matches('button, [data-shop-weapon]'))
     card?.click()
     out.bought = g.shopCosmetics?.boomerang === 1 && g.coins === 5000
     out.ownedLabel = /Owned/.test(document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')?.textContent || '')
@@ -3361,7 +3364,7 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     return out
   })
   expect(r).toEqual({
-    card: true, bought: true, ownedLabel: true, pickerLocked: true,
+    card: true, soon: true, bought: true, ownedLabel: true, pickerLocked: true,
     tookPickup: true, threw: true, handEmpty: true, hitOnTheWayOut: true, turned: true, caught: true, gunBack: true,
     botHasIt: true, botLostIt: true, noPickupInModes: true, pickupInClassic: true,
   })

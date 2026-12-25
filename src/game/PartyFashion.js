@@ -1,4 +1,4 @@
-// Fashion Show (2026-11-30, from the big-ideas list; Gaymi picked: every
+// Style Battle (called Fashion Show until 2026-12-25; 2026-11-30, from the big-ideas list; Gaymi picked: every
 // hat, cape and back item free to try just for the round, a theme + a
 // runway walk + 1-5 stars, no coins for the winner, bots dress up and vote
 // too). A party mode, servers + bots. Plugs into PartyMode (PartyModes.js)
