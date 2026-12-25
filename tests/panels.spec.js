@@ -865,6 +865,39 @@ test('Patch Notes follow the player\'s clock and the What\'s New card matches th
   expect(r.rightGap).toBeLessThan(30)
 })
 
+// An update was taken back: a copy of the game made before that says "we
+// fixed a problem" and stays up; one made after it gets the normal card.
+test('A taken-back update shows the refresh card, only to games that still have it', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    const banner = document.getElementById('update-available-banner')
+    const realFetch = window.fetch
+    const look = async (undo) => {
+      window.fetch = async (url) => {
+        if (String(url).includes('version.json')) return new Response(JSON.stringify({ id: 'test-build' }))
+        if (String(url).includes('undo.json')) return new Response(undo)
+        if (String(url).includes('index.html')) return new Response(document.documentElement.outerHTML)
+        return realFetch(url)
+      }
+      banner.style.display = 'none'
+      g.settings.lastSeenBuildId = ''
+      await g._checkForUpdate()
+      window.fetch = realFetch
+      const text = document.querySelector('#update-available-changelog .update-undone-text')
+      return { shown: banner.style.display, undone: !!text, title: document.getElementById('update-available-title').textContent, timer: banner._fades, fits: !text || text.scrollHeight <= document.getElementById('update-available-changelog').clientHeight + 8 }
+    }
+    return {
+      after: await look(JSON.stringify({ at: Date.now() + 60000 })),
+      old: await look(JSON.stringify({ at: 1000 })),
+      putBack: await look(JSON.stringify({ at: 0 })),
+      never: await look('<!doctype html><html></html>'),
+    }
+  })
+  expect(r.after).toMatchObject({ shown: 'flex', undone: true, title: 'We fixed a problem', timer: false, fits: true })
+  for (const k of ['old', 'putBack', 'never']) expect(r[k], k).toMatchObject({ shown: 'flex', undone: false, timer: true })
+})
+
 // Shop (2026-10-23): GaygarX costs 500 Gems and sells back for 250, so
 // buying and selling can't make Gems. Since 2026-10-24 its button is
 // Inspect (was Try On): GaygarX big in the Inspect window, even unowned.
