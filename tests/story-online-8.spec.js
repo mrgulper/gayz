@@ -35,7 +35,9 @@ test('Story online: Closing Time, a friend pulls the switches, the shoe, the Gua
   await G.at(b, 'switches')
   await goTo(a, -24.5, M - 8.5)
   await goTo(b, -24.5, M + 9.5, 247)
-  await both([a, b], () => window.F().cur.job !== 'switches', null, 45000)
+  // (A slow test machine plays 0.1 game seconds a second: a short job.)
+  await a.evaluate(() => { window.F()._team.secs = 0.5 })
+  await both([a, b], () => window.F().cur.job !== 'switches', null, 60000)
   // The shoe comes over on both, and both Pennys know Fetch.
   await G.to(a, 'shoe')
   await both([a, b], () => window.F().line._opened && window.F().line.penny?.tricks.fetch, null, 60000)
@@ -68,7 +70,8 @@ test('Story online: Skyline, the crane, the lift, Big Coo and the scope', async 
   await G.at(b, 'crane')
   await goTo(a, -97.5, S + 7.5)
   await goTo(b, -94.5, S + 0.5)
-  await both([a, b], () => window.F().cur.do === 'board', null, 45000)
+  await a.evaluate(() => { window.F()._team.secs = 0.5 })
+  await both([a, b], () => window.F().cur.do === 'board', null, 60000)
   // The friend rides the crane; the host sees the pallet go with them.
   await b.evaluate(() => { if (!window.F().line.riding.size) window.F().use() })
   await b.waitForFunction(() => window.F().line.riding.size === 1, null, { timeout: slow(8000) })

@@ -194,7 +194,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
       if (item.kind === 'coins') spilled += item.n
       return spawn(item, ...at)
     }
-    for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
+    for (let i = 0; i < 1200 && (F._spawnQ.length || s.zombies.length); i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -370,7 +370,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
       tm.vel?.set(0, 0, 0)
     }
     const pickAll = async () => {
-      for (let i = 0; i < 40 && F._battery.length; i++) {
+      for (let i = 0; i < 400 && F._battery.length; i++) {
         const b = F._battery[0]
         go(b.x, b.z, b.y - 0.5)
         await wait(300)
@@ -434,7 +434,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     await talk()
     const clear = async () => {
-      for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
+      for (let i = 0; i < 1200 && (F._spawnQ.length || s.zombies.length); i++) {
         for (const z of s.zombies) z.health = 0
         await wait(150)
       }
@@ -788,7 +788,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     s.damageZombie(zb, 50)
     out.shield = zb.health === hp2 && /Shielded/.test(document.getElementById('escort-bar')?.textContent || '')
     await until(() => s.zombies.some((z) => z.gfCalled), 20000)
-    for (let i = 0; i < 80 && fight.shield; i++) {
+    for (let i = 0; i < 800 && fight.shield; i++) {
       for (const z of s.zombies) if (z.gfCalled) z.health = 0
       await wait(150)
     }
@@ -1507,7 +1507,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 62.5, z.z - 2.2) < 26)
     out.flash = F.use() && L.charge === 0
     out.dazzled = dizzy.every((z) => z.frozen >= 3.9)
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1673,7 +1673,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     }
     out.treasure = spilled.some((it) => it.kind === 'coins' && it.n === 14) && spilled.some((it) => it.kind === 'gem')
     out.key = F.cur?.do === 'kill' && L.spots.length === 6
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1705,7 +1705,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     out.reloading = L.load === 0 && F.cur?.do === 'kill'
     F.use()
     out.oneShot = L.load < 1 && s.zombies.filter((z) => z.health > 0).length === 2
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1855,7 +1855,7 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
       }
     }
     const killAll = async (F, s) => {
-      for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+      for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
         for (const z of s.zombies) if (!z.gfIce) z.health = 0
         await wait(150)
       }

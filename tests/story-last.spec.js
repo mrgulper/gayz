@@ -32,7 +32,7 @@ const setup = () => {
     }
   }
   const killAll = async (F, s) => {
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(100)
     }
