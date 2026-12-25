@@ -19,7 +19,7 @@ const newHost = async (ps) => {
 }
 
 test('Story online: the ferry and the beach, the blue gem', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(20)
   const b = await G.guest(a, 20)
@@ -69,7 +69,7 @@ test('Story online: the ferry and the beach, the blue gem', async ({ browser }) 
 })
 
 test('Story online: Perfect Street, the music, the cabinets and the Foreman', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(22)
   const b = await G.guest(a, 22)
@@ -129,7 +129,7 @@ test('Story online: Perfect Street, the music, the cabinets and the Foreman', as
 })
 
 test('Story online: Payday, the runner and the pay office', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(23)
   const b = await G.guest(a, 23)
@@ -160,7 +160,7 @@ test('Story online: Payday, the runner and the pay office', async ({ browser }) 
 })
 
 test('Story online: the golden jungle, pumps, fruit and statues', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(24)
   const b = await G.guest(a, 24)

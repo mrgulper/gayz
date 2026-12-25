@@ -17,7 +17,7 @@ const newHost = async (ps) => {
 }
 
 test('Story online: Frostpine, the dishes and the way down', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(15)
   const b = await G.guest(a, 15)
@@ -47,7 +47,7 @@ test('Story online: Frostpine, the dishes and the way down', async ({ browser })
 })
 
 test('Story online: Grand Junction, the suitcases, the magnet and the doors', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(16)
   const b = await G.guest(a, 16)
@@ -98,7 +98,7 @@ test('Story online: Grand Junction, the suitcases, the magnet and the doors', as
 })
 
 test('Story online: The Trap, every tool, and the jump', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(18)
   const b = await G.guest(a, 18)

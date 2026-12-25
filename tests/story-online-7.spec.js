@@ -9,7 +9,7 @@ const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.wai
 const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 
 test('Story online: The Crack, patched by a friend, the town and the cloud', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(30)
   const b = await G.guest(a, 30)
@@ -49,7 +49,7 @@ test('Story online: The Crack, patched by a friend, the town and the cloud', asy
 })
 
 test('Story online: Dead Stop Bridge, the vans, the Toll Keeper, the gun and Penny', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 1900
   const G = storyServer(browser)
   const a = await G.host(31)

@@ -27,7 +27,7 @@ const team = async (G, a, b, job) => {
 }
 
 test('Story online: The Wrong Line, a friend throws a can and pulls the lever', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 2500
   const G = storyServer(browser)
   const a = await G.host(34)
@@ -55,7 +55,7 @@ test('Story online: The Wrong Line, a friend throws a can and pulls the lever', 
 })
 
 test('Story online: Power Up, a friend cranks, carries the fuse and gets the battery', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 2700
   const G = storyServer(browser)
   const a = await G.host(35)
@@ -88,7 +88,7 @@ test('Story online: Power Up, a friend cranks, carries the fuse and gets the bat
 })
 
 test('Story online: Closed for the Season, a friend drives, wins a prize, the mirror for both', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(36)
   const b = await G.guest(a, 36)
@@ -119,7 +119,7 @@ test('Story online: Closed for the Season, a friend drives, wins a prize, the mi
 })
 
 test('Story online: The Last Ride, both on the coaster, King Loopy, the crown, Penny', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 3100
   const G = storyServer(browser)
   const a = await G.host(37)

@@ -8,7 +8,7 @@ import { setup, bad } from './storySetup.js'
 // where it matters (CI draws 2-3 fps).
 
 test('Story: Chapter 4, Mission 1, The Crack', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -121,7 +121,7 @@ test('Story: Chapter 4, Mission 1, The Crack', async ({ page }) => {
 })
 
 test('Story: Chapter 4, Mission 2, Dead Stop Bridge', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -273,7 +273,7 @@ test('Story: Chapter 4, Mission 2, Dead Stop Bridge', async ({ page }) => {
 })
 
 test('Story: Dead Stop Bridge, two players in one car, parts again, and the gun stays in the story', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

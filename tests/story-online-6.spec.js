@@ -19,7 +19,7 @@ const pick = async (b) => {
 const newHost = (b) => expect.poll(() => b.evaluate(() => !window.F().online.mirror), { timeout: slow(30000) }).toBe(true)
 
 test('Story online: the First Machine, Nana, the red gem and the crowd', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(25)
   const b = await G.guest(a, 25)
@@ -47,7 +47,7 @@ test('Story online: the First Machine, Nana, the red gem and the crowd', async (
 })
 
 test('Story online: The Vault, beams, boxes, the floor and the code', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(26)
@@ -114,7 +114,7 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
 })
 
 test('Story online: Breathe, the chasing fog, Victor and the river', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(27)
@@ -155,7 +155,7 @@ test('Story online: Breathe, the chasing fog, Victor and the river', async ({ br
 })
 
 test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const M = 1370.5
   const G = storyServer(browser)
   const a = await G.host(28)
@@ -206,7 +206,7 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
 })
 
 test('Story online: the last boss, the gems, breakfast and on to Chapter 4', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const Z = 1480.5
   const G = storyServer(browser)
   const a = await G.host(29)

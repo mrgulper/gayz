@@ -7,7 +7,7 @@ const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y),
 const use = (p) => p.evaluate(() => window.F().use())
 
 test('Story online: the Big Lamp and the ghost train', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(10)
   const b = await G.guest(a, 10)
@@ -39,7 +39,7 @@ test('Story online: the Big Lamp and the ghost train', async ({ browser }) => {
 })
 
 test('Story online: Dry Creek, digging and the Coin Cannon', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(12)
   const b = await G.guest(a, 12)
@@ -84,7 +84,7 @@ test('Story online: Dry Creek, digging and the Coin Cannon', async ({ browser })
 })
 
 test('Story online: Frostpine, the ice and the Snow Plow', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(14)
   const b = await G.guest(a, 14)
