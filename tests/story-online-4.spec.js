@@ -187,6 +187,8 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await h.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([h, g], () => window.F()._fight.hook)
   for (const p of [h, g]) await goTo(p, -9, 600.5)
+  // (And there he goes again, by hand.)
+  await h.evaluate(() => { const K = window.F()._fight; for (let i = 0; i < 400 && Math.abs(K.zb.x) >= 0.4; i++) K.move(K.zb, 0.05) })
   await both([h, g], () => window.F().line.stage === 2 && !window.F()._fight.hook)
   await h.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([h, g], () => window.F()._fight.part === 3)
