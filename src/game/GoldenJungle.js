@@ -574,7 +574,10 @@ export class GoldenJungle extends IslandPart {
     const end = st.do === 'goto' ? ENDS[3] : ENDS[Math.min(2, this.off)]
     const n = nearPath(p.x, p.z, this.off)
     if (n.d < CLEAR_R && Math.abs(end - n.s) < 6) return null
-    const [x, z] = n.d > SAFE_R ? pathAt(n.s) : pathAt(n.s + Math.sign(end - n.s) * Math.min(4, Math.abs(end - n.s)))
+    // (Always a bit ahead, less so when you're off the path: it never swings
+    // back and forth.)
+    const ahead = Math.max(1.5, Math.min(4, 4 * (2 - n.d / SAFE_R)))
+    const [x, z] = pathAt(n.s + Math.sign(end - n.s) * Math.min(ahead, Math.abs(end - n.s)))
     return { x, y: Y + 1, z }
   }
 

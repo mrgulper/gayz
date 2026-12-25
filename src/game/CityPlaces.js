@@ -6,6 +6,12 @@
 // Blocks only (Mission 1 is in Nana's clearing and Brightwell).
 import { parkCar } from './StoryCars.js'
 import { BRIGHTWELL_EXTRAS } from './Brightwell.js'
+import { MALL_EXTRAS } from './MallPlace.js'
+import { SKY_EXTRAS } from './SkylinePlace.js'
+import { COAST_EXTRAS } from './CoasterPlace.js'
+import { PARK_EXTRAS } from './ParkPlace.js'
+import { POW_EXTRAS } from './PowerPlace.js'
+import { SUB_EXTRAS } from './SubwayPlace.js'
 
 const Y = 240 // STORY_Y (GoldFogPlaces.js)
 
@@ -166,4 +172,10 @@ export const CITY_EXTRAS = {
     ambush: [[-86, S + 3, 8, 4]],
     mini: [[45.5, S + 0.5, 1]],
   },
+  32: MALL_EXTRAS,
+  33: SKY_EXTRAS,
+  34: SUB_EXTRAS,
+  35: POW_EXTRAS,
+  36: PARK_EXTRAS,
+  37: COAST_EXTRAS,
 }

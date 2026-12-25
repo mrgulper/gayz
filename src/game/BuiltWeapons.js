@@ -340,9 +340,10 @@ export function makeLasso() {
 // Old Sparkle, the story's golden gun (OldSparkle.js): a big revolver Tess
 // put together from what she had - a scratched steel frame, tape round a
 // wooden grip - with one thing on it that's pure polished gold: the barrel.
-// (Scope, battery and crown come later in the story.)
+// (Its scope, battery and crown are there but hidden till you win them,
+// OldSparkle.js.)
 export function makeSparkle() {
-  const { add, block, rod, tube, finish } = kit()
+  const { group, add, block, rod, tube, finish } = kit()
   const gold = mat(0xf2b524, 0.16, 1)
   const rose = mat(0xffdf86, 0.2, 1)
   const steel = mat(0x7d838c, 0.38, 1)
@@ -374,6 +375,47 @@ export function makeSparkle() {
     rod(0.0085, 0.05, steel, Math.cos(a) * 0.0395, Y - 0.008 + Math.sin(a) * 0.0395, -0.052)
     rod(0.0085, 0.003, gold, Math.cos(a) * 0.026, Y - 0.008 + Math.sin(a) * 0.026, -0.0065)
   }
+  // The scope: gold, on two steel feet, a blue eye at the back.
+  const whole = [...group.children]
+  rod(0.0175, 0.12, gold, 0, Y + 0.078, -0.05)
+  rod(0.0235, 0.03, rose, 0, Y + 0.078, -0.118)
+  rod(0.022, 0.022, rose, 0, Y + 0.078, 0.014)
+  rod(0.0185, 0.004, mat(0x3aa8ff, 0.1, 0.2), 0, Y + 0.078, -0.1345)
+  rod(0.0175, 0.004, mat(0x3aa8ff, 0.1, 0.2), 0, Y + 0.078, 0.0265)
+  add(new THREE.CylinderGeometry(0.009, 0.009, 0.02, 12), rose, 0, Y + 0.1, -0.05)
+  for (const z of [-0.085, -0.015]) block(0.014, 0.024, 0.014, steel, 0, Y + 0.052, z, 0.002)
+  const scope = new THREE.Group()
+  scope.name = 'sparkle-scope'
+  scope.visible = false
+  for (const o of group.children.filter((c) => !whole.includes(c))) scope.add(o)
+  group.add(scope)
+  const later = (name, make) => {
+    const was = [...group.children]
+    make()
+    const g = new THREE.Group()
+    g.name = name
+    g.visible = false
+    for (const o of group.children.filter((c) => !was.includes(c))) g.add(o)
+    group.add(g)
+  }
+  // The battery: a blue cell in a gold cage under the barrel, two wires.
+  later('sparkle-battery', () => {
+    const cell = new THREE.MeshStandardMaterial({ color: 0x5ad4ff, emissive: 0x1c8cff, emissiveIntensity: 1.3, roughness: 0.25 })
+    rod(0.021, 0.085, cell, 0, Y - 0.062, -0.2)
+    for (const z of [-0.24, -0.2, -0.16]) rod(0.0245, 0.008, gold, 0, Y - 0.062, z)
+    rod(0.0125, 0.014, rose, 0, Y - 0.062, -0.25)
+    for (const x of [-0.016, 0.016]) tube([[x, Y - 0.06, -0.16], [x * 1.9, Y - 0.052, -0.12], [x * 1.6, Y - 0.03, -0.09]], 0.0036, tape)
+  })
+  // The crown, round the mouth of the barrel: five points, five gems.
+  later('sparkle-crown', () => {
+    const gem = [0xff4a6a, 0x3aa8ff, 0x3aff8a]
+    rod(0.0345, 0.016, gold, 0, Y, -0.352)
+    for (let i = 0; i < 8; i++) {
+      const a = (i / 8) * Math.PI * 2
+      add(new THREE.ConeGeometry(0.0085, 0.034, 6), gold, Math.cos(a) * 0.0335, Y + Math.sin(a) * 0.0335, -0.374, -Math.PI / 2)
+      add(new THREE.SphereGeometry(0.0055, 8, 6), new THREE.MeshStandardMaterial({ color: gem[i % 3], emissive: gem[i % 3], emissiveIntensity: 0.7, roughness: 0.2 }), Math.cos(a) * 0.037, Y + Math.sin(a) * 0.037, -0.35)
+    }
+  })
   // Rear sight, hammer, trigger and its guard.
   block(0.022, 0.01, 0.012, dark, 0, Y + 0.046, 0.016, 0.002)
   block(0.012, 0.036, 0.016, dark, 0, Y + 0.036, 0.052, 0.004, 0.55)

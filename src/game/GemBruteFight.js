@@ -35,7 +35,7 @@ const COIN_DROPS = 12
 const GEM_DROPS = 5
 const RED = 0xff4a3a
 // What it says and drops (FrostGiantFight.js, the same fight in ice, has its own).
-const LOOK = { hp: 54, tough: 0.22, hit: 12, ring: 14, name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
+const LOOK = { hp: 54, tough: 0.22, hit: 12, ring: 11, name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -47,6 +47,8 @@ export class GemBruteFight {
     this.fog = fog
     this.L = line
     this.area = area
+    // The height of the floor it's on.
+    this.fy = STORY_Y + (line.fightY ?? 1)
     this.nameKey = this.look.name
     this.part = 1
     this.shield = false
@@ -130,7 +132,7 @@ export class GemBruteFight {
 
   _make([x, z]) {
     const s = this.s
-    const zb = s._makeZombie(++s._zid, x, STORY_Y + 1, z, zombieHealth(1) * (this.look.hp || BRUTE_HP), true, null, { size: SIZE })
+    const zb = s._makeZombie(++s._zid, x, this.fy, z, zombieHealth(1) * (this.look.hp || BRUTE_HP), true, null, { size: SIZE })
     if (!zb) return null
     zb.extra = true
     zb.noSun = true
@@ -190,7 +192,7 @@ export class GemBruteFight {
   // Moves it (GoldFog.runStep), all the time.
   move(zb, dt) {
     if (zb !== this.zb || this.fog.over) return false
-    zb.y = STORY_Y + 1
+    zb.y = this.fy
     zb.vx = 0
     zb.vy = 0
     zb.vz = 0
@@ -291,7 +293,7 @@ export class GemBruteFight {
     const m = this._pool.find((o) => !o.visible)
     if (!m) return
     const B = this.fog.B
-    m.position.set(x * B, (STORY_Y + 1.28) * B, z * B)
+    m.position.set(x * B, (this.fy + 0.28) * B, z * B)
     m.scale.set(0.5, 1, 0.5)
     m.material.opacity = 0.7
     m.visible = true
@@ -307,7 +309,7 @@ export class GemBruteFight {
       for (const o of this.L.mine()) {
         const d = Math.hypot(o.p.x - g.x, o.p.z - g.z)
         // (All it passed this frame: a slow one can't skip you.)
-        if (g.hit.has(o.p2) || d < r0 - RING_THICK || d > g.r + RING_THICK || o.p.y > STORY_Y + 1 + RING_H) continue
+        if (g.hit.has(o.p2) || d < r0 - RING_THICK || d > g.r + RING_THICK || o.p.y > this.fy + RING_H) continue
         g.hit.add(o.p2)
         o.hurt(this.look.ring || RING_DMG)
         this.s._shake?.(7)
@@ -326,7 +328,7 @@ export class GemBruteFight {
     this._partLook(part)
     const { x0, x1, z0, z1 } = this.area
     const all = [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]
-    for (let i = 0; i < CALL_N; i++) this.fog._spawnQ.push({ p: all[i].map(Math.round), item: null, called: true })
+    for (let i = 0; i < (this.look.n || CALL_N); i++) this.fog._spawnQ.push({ p: [...all[i].map(Math.round), this.fy - STORY_Y], item: null, called: true })
   }
 
   _partLook(part) {
@@ -350,9 +352,9 @@ export class GemBruteFight {
     for (let i = 0; i < n; i++) {
       const a = (i / n) * Math.PI * 2
       const r = 1 + (i % 3)
-      fog.loot.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, STORY_Y + 3, z.z + Math.sin(a) * r)
+      fog.loot.spawn(i < GEM_DROPS ? { kind: 'gem', n: 1 } : { kind: 'coins', n: 6 }, z.x + Math.cos(a) * r, this.fy + 2, z.z + Math.sin(a) * r)
     }
-    this.L.dropGem([z.x, STORY_Y + 1, z.z], this.look.color, this.look.gem)
+    this.L.dropGem([z.x, this.fy, z.z], this.look.color, this.look.gem)
     fog.online?.event('burst')
     this._downLook()
     fog._next()
