@@ -98,4 +98,13 @@ export default {
   dmTrapHint: "Factory: shoot or hit a red button to spring its trap!",
   dmPuBoomerang: "Boomerang",
   dmPuBoomerangGot: "You grabbed a Boomerang! Click to throw it - it comes back. Yours until you die.",
+  // Better fights (2026-12-24): skip the kill cam, coins, the Wild West map.
+  dmSkipCam: "Press {key:jump} to jump back in",
+  dmSkipCamTouch: "Jump back in",
+  dmPayTitle: "You earned",
+  dmPayFinish: "Finished the round ({n} min)",
+  dmPayKills: "Kills: {n}",
+  dmPayAssists: "Assists: {n}",
+  dmPayWin: "You won",
+  dmMapWildWest: "Wild West",
 }

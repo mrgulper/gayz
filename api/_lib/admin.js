@@ -131,7 +131,7 @@ import { BUILDINGS, AREA_SIZES, BLOCK_SIZES, SIDE_MAX, FILL_MAX, REWIND_MINUTES,
 import { READY_SHOWS, SHOW_STEPS_MAX, SHOW_SECONDS_MAX, SHOWS_MAX } from '../../src/game/Shows.js'
 import { PLAN_WAVES_MAX, PLANS_MAX, READY_WAVES, WAVE_BOSSES_MAX, WAVE_KINDS, WAVE_ZOMBIES_MAX } from '../../src/game/WavePlans.js'
 import { BLOCK_TYPES } from '../../src/game/BlockTypes.js'
-import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
+import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, feedbackPics, feedbackApart, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 import { updateListState, askUpdatePost } from './discordUpdates.js'
 import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing, testSiteState, unpickTester } from './testSite.js'
@@ -1850,6 +1850,8 @@ const ACTION_FNS = {
   inbox: (db) => inboxState(db),
   feedbackDone: (db, body) => setFeedbackDone(db, body),
   feedbackDelete: (db, body) => deleteFeedback(db, body),
+  feedbackPics: (db, body) => feedbackPics(db, body),
+  feedbackApart: (db, body) => feedbackApart(db, body),
   autoModWords: (db, body) => setAutoModWords(db, body),
   launch: (db) => launchState(db),
   launchSave: (db, body) => saveLaunchItems(db, body),

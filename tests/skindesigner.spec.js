@@ -12,6 +12,8 @@ async function openDesigner(page) {
     const rel = route.request().url().replace(/^.*three@[^/]+\//, '')
     route.fulfill({ path: path.resolve('node_modules/three', rel), contentType: 'application/javascript' })
   })
+  // The drawing tools have their own tab since Dress Up (closet.spec.js).
+  await page.addInitScript(() => localStorage.setItem('skindesigner-mode-v1', 'draw'))
   await page.goto('/skin-designer/index.html')
   await page.waitForSelector('#generateBtn')
 }
@@ -286,7 +288,7 @@ test('Design a Skin is loaded ahead of time and idle while hidden', async ({ pag
   }, null, { timeout: 60000 })
   expect(await page.evaluate(() => document.getElementById('skindesigner-panel').style.display)).not.toBe('flex')
   const draws = await page.evaluate(() => new Promise((resolve) => {
-    const gl = document.getElementById('skindesigner-frame').contentDocument.querySelector('canvas').getContext('webgl2')
+    const gl = document.getElementById('skindesigner-frame').contentDocument.getElementById('stage3d').getContext('webgl2')
     let n = 0
     const orig = gl.drawElements.bind(gl)
     gl.drawElements = (...a) => { n++; return orig(...a) }
@@ -294,7 +296,7 @@ test('Design a Skin is loaded ahead of time and idle while hidden', async ({ pag
   }))
   expect(draws).toBe(0)
   await page.evaluate(() => window.__game._openSkinDesignerPanel())
-  await expect(page.frameLocator('#skindesigner-frame').locator('#generateBtn')).toBeVisible({ timeout: 3000 })
+  await expect(page.frameLocator('#skindesigner-frame').locator('#closetPanel .cl-card').first()).toBeVisible({ timeout: 3000 })
 })
 
 // 2026-10-17 ("make it when a player types any word thats an offical word

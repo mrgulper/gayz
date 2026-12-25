@@ -12,6 +12,7 @@
 // one of each, without being in the bag.
 import * as THREE from 'three'
 import { SKIN_RARITIES } from './InventorySkins.js'
+import { keepUnknown, storedObject } from './KeepUnknown.js'
 
 // Batch 3: everyone has 3 slots; more (up to 10) are bought with Points in
 // the Shop's Ring tab and kept forever (gayz-meta-progress ringSlotsBought).
@@ -117,7 +118,7 @@ export function loadBag() {
 export function saveBag(bag) {
   // The old bag too: an item from before the book that's leaving now counts.
   noteInBook([...Object.keys(loadBag()), ...Object.keys(bag)])
-  try { localStorage.setItem(BAG_KEY, JSON.stringify(bag)) } catch { /* storage full or blocked */ }
+  try { localStorage.setItem(BAG_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(BAG_KEY)), bag, parseKey))) } catch { /* storage full or blocked */ }
 }
 
 // --- the Item Book (RingBook.js): every "id:rarity" you ever had, as
@@ -142,7 +143,7 @@ export function loadBook() {
 // -> true if it was kept.
 export function saveBook(book) {
   try {
-    localStorage.setItem(BOOK_KEY, JSON.stringify(book))
+    localStorage.setItem(BOOK_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(BOOK_KEY)), book, parseKey)))
     return true
   } catch { return false }
 }
