@@ -125,4 +125,8 @@ export default {
   roleDesc_friend: "Un amigo del equipo.",
   roleName_custom: "Personalizada",
   roleDesc_custom: "Una insignia especial del equipo.",
+  // The test site's button (testSite.js).
+  testLink: "Enlace de prueba",
+  testLinkOpening: "Abriendo la copia de prueba…",
+  testLinkFail: "No se pudo abrir la copia de prueba. Comprueba que iniciaste sesión e inténtalo de nuevo.",
 }

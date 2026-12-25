@@ -16,6 +16,13 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 ## Feedback, polls, error reports and alerts (2026-11-13)
 - Page: `src/game/PlayerVoice.js`. Server: `api/_lib/inbox.js` via `/api/live` (`feedback`, `vote`, `error`, `contentReport`) and `/api/admin` (`inbox`, `feedbackDone`, `feedbackDelete`, `errorsClear`, `pollStart`, `pollEnd`, `pollDelete`, `alertTest`).
 - Feedback = homepage bottom link `#nav-feedback-link` (replaced Settings' "Copy Bug Report"). Bug kind attaches `deviceInfo()`. 5 per Player ID per hour, newest 300 kept.
+- **Better bug reports (2026-12-24).** `src/game/BugReport.js` + `PlayerVoice.js`; tests `tests/bug-report.spec.js`.
+  - Pause menu > Report a Bug (`#play-pause-bug-btn`, `PlayPauseMenu.openReport`): `capturePicture()` draws one frame and reads the canvas (no buttons or bars in it), then the normal `#feedback-panel` opens over the game with `{ picture, closed }`. Escape goes through BuildInput (`gameMenu.reportOpen`), never through PlayerVoice's own listener, or the pause screen would close too.
+  - Quick taps `BUG_TYPES` / `BUG_OFTEN` (same ids in inbox.js, i18n `bugType_*` / `bugOften_*`, and the owner's tools). None is required; no type = `other`.
+  - `bugDetails()` = mode, map, wave, spot, weapon, health, players, minutes played, usual fps (middle of the last 8 looks, one every 4 s, not while paused), graphics, GPU, last 3 crashes. From the homepage it's the last game of the past 30 minutes. New detail: add it to `INFO_KEYS` in inbox.js or it's dropped, and to the Privacy Policy.
+  - Pictures are saved now: `feedbackPics/{id}` { p0.. }, newest 60 messages (`PICS_KEPT`), read only through admin action `feedbackPics`. `feedback/{id}/saved` = how many.
+  - My Reports: sending answers `{ id, key }`, kept in `gayz-my-reports` on that device; `/api/live` `myReports` needs the key, because Player IDs are public.
+  - `api/_lib/bugGroups.js`: open bugs that look the same share `group` in `inboxState` (shared words, or the same crash). A guess; `feedbackApart` takes one out.
 - Poll = `liveConfig.poll` -> `publicConfig().poll` -> popup once per poll on the homepage (`gayz-polls-seen`). Votes `pollVotes/{id}/{pid}`, once each.
 - Errors: window error / unhandled rejection from our own origin only, 5 per visit, off with `shareTelemetry`, never on localhost/webdriver. Grouped in `errors/{sha1(msg|where)}`, digits 4+ long become N.
 - Alerts: `DISCORD_ALERT_WEBHOOK` env on the Vercel `gayz` project (new player report, Gallery map report, feedback, new error, error spike at 25/100/500/2000). Max 20 an hour (`alertBudget`), never pings (`allowed_mentions`).
@@ -111,3 +118,9 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 - The bot (`gayz-discord-bot/updatelist.js`) fills RTDB `discordUpdates/items/{pr}` from GitHub's closed-PR list every 10 min (starts from its first run, `meta.since`), with the old workflow's skips ([console] titles, `src/consoleBridge.js`) and scrubbing. Console asks go to `discordUpdates/ask/{id}`; the bot claims each with a transaction, posts, removes it; a failure lands in `meta.lastError`.
 - Actions: `discordUpdates`, `discordUpdatesPost` (`api/_lib/discordUpdates.js`). The old `discord-update-notify.yml` and its `DISCORD_UPDATES_WEBHOOK` secret are no longer used.
 - Guesses: #updates found by name `updates`; at most 25 updates in one Discord pick list (the rest show next time); GitHub's free 60 calls/hour without a token.
+
+**Going back to an earlier version (2026-12-24).** Gaymi's picks: rebuild the old version (a minute or two, no new key), last 10 versions, a small refresh card.
+- Going back = ONE new commit on `main` whose files are the old version's (message has `[back-to: <sha>]`), except `.github` (stays as it is now) and `public/undo.json` `{ at }`. Never a force push; nothing is erased. Putting the update back is the same thing the other way, with `at: 0`.
+- **After an undo the taken-out code is not on `main` any more**, and merging `main` into a branch takes it out there too. To repair an undone update: put it back on a branch first (`git checkout <its sha> -- .`, minus `.github` and `public/undo.json`), fix it, ship that.
+- The game: `InfoPagesUI.js` `undoInfo()` compares `undo.json`'s `at` with its own `__BUILD_ID__`. Newer = this copy still has the problem, so the What's New card says "We fixed a problem" and doesn't fade by itself. `undo.json` is never saved for offline (`src/sw.js`, `SW_SKIP`).
+- Not rolled back: saves, server data, Firestore rules. `loadShopProgress` only keeps fields it knows, so a brand-new currency is dropped by an older version.

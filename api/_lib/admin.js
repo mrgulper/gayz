@@ -131,9 +131,10 @@ import { BUILDINGS, AREA_SIZES, BLOCK_SIZES, SIDE_MAX, FILL_MAX, REWIND_MINUTES,
 import { READY_SHOWS, SHOW_STEPS_MAX, SHOW_SECONDS_MAX, SHOWS_MAX } from '../../src/game/Shows.js'
 import { PLAN_WAVES_MAX, PLANS_MAX, READY_WAVES, WAVE_BOSSES_MAX, WAVE_KINDS, WAVE_ZOMBIES_MAX } from '../../src/game/WavePlans.js'
 import { BLOCK_TYPES } from '../../src/game/BlockTypes.js'
-import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
+import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, feedbackPics, feedbackApart, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 import { updateListState, askUpdatePost } from './discordUpdates.js'
+import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing, testSiteState, unpickTester } from './testSite.js'
 import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
@@ -163,7 +164,7 @@ const LOG_KEPT = 300
 // they're left out).
 // Helper accounts are left out on purpose: restoring an old file must
 // never bring back a helper the owner removed.
-export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot', 'roles', 'roleUids', 'roleSettings', 'reportStaff']
+export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot', 'roles', 'roleUids', 'roleSettings', 'reportStaff', 'testPicks', 'testThings']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
 const RESTORE_PATHS = BACKUP_PATHS.filter((p) => p !== 'adminLog')
@@ -451,7 +452,7 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
   const okIp = validIp(_ip)
-  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven, roles] = await Promise.all([
+  const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven, roles, testPick] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
@@ -470,6 +471,8 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     ok ? db.get(`achGiven/${pid}`) : null,
     // Everyone's role badges (roles.js): only the shown ones go out.
     db.get('roles'),
+    // Picked to try the test site (testSite.js)?
+    ok ? db.get(`testPicks/${pid}`) : null,
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
@@ -516,6 +519,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     myTakes: waitingGifts(gifts, GIFT_SKIN_IDS, true),
     ...publicAch(madeAch, achGiven, now),
     ...publicRoles(roles, ok ? pid : null),
+    ...(testPick ? { testPick: true } : {}),
   }
 }
 
@@ -1755,6 +1759,8 @@ const LOG_TEXT = {
   dropIn: (b) => `Dropped in to server ${cleanText(b.serverId, 40)} ${b.visible === true ? 'as the Owner' : 'invisible'}`,
   hofSave: (b) => `Hall of Fame: ${b.id ? 'edited' : 'added'} ${cleanText(b.name, HOF_NAME_MAX) || '?'}${cleanText(b.title, 60) ? ` - "${cleanText(b.title, 60)}"` : ''}`,
   hofRemove: (b) => `Hall of Fame: removed a card${cleanText(b.name, HOF_NAME_MAX) ? ` (${cleanText(b.name, HOF_NAME_MAX)})` : ''}`,
+  testPick: (b) => `Test link: let in ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
+  testUnpick: (b) => `Test link: took away ${cleanText(b.pid, 40)}`,
   roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
   roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
   discordUpdatesPost: (b) => `Discord update list ${cleanText(b.version, 20)} sent to the bot (${Array.isArray(b.lines) ? b.lines.length : 0} lines)`,
@@ -1844,10 +1850,21 @@ const ACTION_FNS = {
   inbox: (db) => inboxState(db),
   feedbackDone: (db, body) => setFeedbackDone(db, body),
   feedbackDelete: (db, body) => deleteFeedback(db, body),
+  feedbackPics: (db, body) => feedbackPics(db, body),
+  feedbackApart: (db, body) => feedbackApart(db, body),
   autoModWords: (db, body) => setAutoModWords(db, body),
   launch: (db) => launchState(db),
   launchSave: (db, body) => saveLaunchItems(db, body),
   launchPublic: (db, body) => setLaunchPublic(db, body),
+  // The test site (testSite.js).
+  testSite: (db) => testSiteState(db),
+  testOpen: (db) => ownerPass(db),
+  testPick: (db, body) => pickTester(db, body),
+  testUnpick: (db, body) => unpickTester(db, body),
+  testInvite: (db, body) => inviteTester(db, body),
+  testThingAdd: (db, body) => addThing(db, body),
+  testThingRemove: (db, body) => removeThing(db, body),
+  testProblemDone: (db, body) => problemDone(db, body),
   feedbackReply: (db, body) => replyFeedback(db, body),
   bugStage: (db, body) => setBugStage(db, body),
   errorsClear: (db, body) => clearErrors(db, body),

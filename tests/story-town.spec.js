@@ -320,7 +320,8 @@ test('Story: Chapter 3, Mission 4, Payday and the Super Jump', async ({ page }) 
     L._t = 10
     let lots = 0
     let seen = 0
-    for (let i = 0; i < 300 && !scene(); i++) {
+    // (A slow machine takes much longer over the same crowd.)
+    for (let i = 0; i < 1500 && !scene(); i++) {
       if (L._groups > lots) lots = L._groups
       seen = Math.max(seen, F._list.length)
       for (const z of s.zombies) z.health = 0

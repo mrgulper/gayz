@@ -125,4 +125,8 @@ export default {
   roleDesc_friend: "A friend of the team.",
   roleName_custom: "Custom",
   roleDesc_custom: "A special badge from the team.",
+  // The test site's button (testSite.js).
+  testLink: "Test Link",
+  testLinkOpening: "Opening the test copy…",
+  testLinkFail: "Couldn't open the test copy. Make sure you're signed in, then try again.",
 }

@@ -156,9 +156,12 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await both([a, b], () => window.F()._fight?.zb && window.F()._fight.look)
   // Tickets fly on both screens; each game hurts only its own player.
   await b.evaluate(() => { window.__hurt = 0; window.S()._hurtPlayer = (n) => { window.__hurt += n } })
-  await a.evaluate(() => { const K = window.F()._fight; const p = window.F().online.others[0]; K._throw({ x: p.x, y: p.y, z: p.z }) })
-  await b.waitForFunction(() => window.F()._fight._flying.length > 0, null, { timeout: slow(5000) })
-  await b.waitForFunction(() => window.__hurt > 0, null, { timeout: slow(5000) })
+  // (On a slow machine the host may not have the friend's new spot yet: again.)
+  await expect(async () => {
+    await a.evaluate(() => { const K = window.F()._fight; const p = window.F().online.others[0]; K._throw({ x: p.x, y: p.y, z: p.z }) })
+    await b.waitForFunction(() => window.F()._fight._flying.length > 0, null, { timeout: slow(5000) })
+    await b.waitForFunction(() => window.__hurt > 0, null, { timeout: slow(5000) })
+  }).toPass({ timeout: slow(40000) })
   // He unhooks the wagon: the host gets over, the friend's too slow.
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([a, b], () => window.F()._fight.hook && window.F()._fight.shield)

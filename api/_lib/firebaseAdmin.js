@@ -7,6 +7,7 @@
 import crypto from 'node:crypto'
 import { initializeApp, cert, getApps, getApp } from 'firebase-admin/app'
 import { getDatabase, ServerValue } from 'firebase-admin/database'
+import { ON_TEST_SITE, TEST_ROOT } from './testSite.js'
 
 const DATABASE_URL = 'https://gayz-aa69c-default-rtdb.firebaseio.com'
 
@@ -45,8 +46,26 @@ export function createCustomToken(uid, claims = {}) {
 }
 
 // The small interface api/_lib/servers.js is written against.
-export function dbAdapter() {
+// On the test site (testSite.js) every path sits under testSite/, so
+// nothing done there can touch the real game's data. `real: true` = the real
+// data anyway, only for who may come in and what they found.
+export function dbAdapter({ real = false } = {}) {
   const db = adminDb()
+  return ON_TEST_SITE && !real ? underRoot(plainAdapter(db), TEST_ROOT) : plainAdapter(db)
+}
+
+export function underRoot(inner, root) {
+  const at = (path) => `${root}/${path}`
+  const all = (paths) => Object.fromEntries(Object.entries(paths).map(([k, v]) => [at(k), v]))
+  return {
+    get: (path) => inner.get(at(path)),
+    update: (paths) => inner.update(all(paths)),
+    increment: (paths) => inner.increment(all(paths)),
+    transaction: (path, fn) => inner.transaction(at(path), fn),
+  }
+}
+
+function plainAdapter(db) {
   return {
     async get(path) {
       return (await db.ref(path).once('value')).val()

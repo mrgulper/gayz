@@ -378,6 +378,8 @@
           <p id="play-pause-status"></p>
           <p id="play-pause-tip"></p>
           <p id="play-pause-hint">Press Escape to keep playing</p>
+          <!-- Report a Bug from inside a game (PlayPauseMenu.openReport). -->
+          <button type="button" id="play-pause-bug-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7.5" y="8" width="9" height="12" rx="4.5"/><path d="M9.5 8a2.5 2.5 0 0 1 5 0M12 12v8M7.5 12H4M7.5 16H4.5M16.5 12H20M16.5 16h3M8 9L5.5 6.5M16 9l2.5-2.5"/></svg><span id="play-pause-bug-label">Report a Bug</span></button>
         </div>
       </div>
       <!-- Share codes + Community Maps (BuildShare.js). -->
@@ -3699,7 +3701,8 @@
 
             <h3>Feedback, polls and error reports</h3>
             <ul>
-              <li>Feedback you send (the Make a Report link on the homepage) stores your message, whether it's an idea, bug or other, your nickname, Player ID and when you sent it, so the developer can read it and know who to follow up with. Pictures you add (up to 3) are shrunk on your device and sent only as a private notification to the developer - they are not stored by the game. Reporting a player the same way stores who you reported, your reason and your Player ID, like a report from chat. A Bug message also stores your device type, browser, screen size, language, theme and game version. Messages are kept until the developer deletes them (the newest few hundred), and a short copy may be sent as a private notification to the developer.</li>
+              <li>If you help test the game: the test copy (gayz-test.vercel.app) keeps its own saves and online data, apart from the real game. It uses one cookie to remember that you were let in (30 days), and stores your nickname, Player ID, what you marked as working or broken, and the problems you report with their pictures, so the developer can fix them.</li>
+              <li>Feedback you send (the Make a Report link on the homepage) stores your message, whether it's an idea, bug or other, your nickname, Player ID and when you sent it, so the developer can read it and know who to follow up with. Pictures you add (up to 3) are shrunk on your device, sent as a private notification to the developer and stored with your message, where only the developer can see them; they are deleted with it, and older ones sooner. Reporting a player the same way stores who you reported, your reason and your Player ID, like a report from chat. A Bug message also stores what kind of bug you picked and how often it happens, your device type, graphics card, browser, screen size, language, theme and game version, what you were playing (or last played in the last 30 minutes: mode, map, wave, where you were, weapon, health, how long, how many players and frames per second) and the last few crashes in the game's code - the page lists all of it before you send. Report a Bug in the pause menu adds a picture of the game, which can show other players and their names; you see it first and can remove it. My Reports keeps the list of what you sent on your own device only. Messages are kept until the developer deletes them (the newest few hundred), and a short copy may be sent as a private notification to the developer.</li>
               <li>The developer may reply to your feedback. The reply, the first part of your message and when you pressed OK are stored with your Player ID (your 10 newest replies), so the game can show it to you once in a "Staff replied" popup. The developer may also mark a bug as being worked on or fixed. A daily private summary sent to the developer only counts messages, reports and errors - it holds no names or words.</li>
               <li>Feedback, player reports and the names of reported maps, builds and clips are checked automatically for rude words. A message with rude words is still kept and read the same way; it's only covered until the developer chooses to read it, and its words are left out of private notifications. Nothing extra is stored about you for this.</li>
               <li>Voting in a quick poll stores your answer with your Player ID, so each player votes once. The developer only sees the totals for each answer.</li>
@@ -4320,6 +4323,13 @@
                panels' text box and buttons. -->
           <div id="feedback-form">
             <p class="voice-help" id="feedback-help"></p>
+            <!-- New Report / My Reports (2026-12-24, BugReport.js). -->
+            <div class="feedback-views" role="tablist">
+              <button type="button" class="feedback-view inv-tab" role="tab" data-view="new"></button>
+              <button type="button" class="feedback-view inv-tab" role="tab" data-view="mine"></button>
+            </div>
+            <div id="feedback-mine" hidden></div>
+            <div id="feedback-new">
             <h3 class="settings-section-heading" id="feedback-kind-heading"></h3>
             <div class="voice-kinds" role="radiogroup" aria-labelledby="feedback-kind-heading">
               <button type="button" class="voice-kind inv-tab" role="radio" data-kind="idea"></button>
@@ -4335,6 +4345,13 @@
               </div>
               <p class="voice-small" id="feedback-report-picked"></p>
             </div>
+            <!-- A bug's quick taps, filled in by PlayerVoice.fillChips. -->
+            <div id="feedback-bug-row" hidden>
+              <h3 class="settings-section-heading" id="feedback-type-heading"></h3>
+              <div class="feedback-chips" id="feedback-types" role="radiogroup" aria-labelledby="feedback-type-heading"></div>
+              <h3 class="settings-section-heading" id="feedback-often-heading"></h3>
+              <div class="feedback-chips" id="feedback-oftens" role="radiogroup" aria-labelledby="feedback-often-heading"></div>
+            </div>
             <h3 class="settings-section-heading" id="feedback-text-heading"></h3>
             <textarea id="feedback-text" class="nickname-input" maxlength="10000" rows="8" aria-labelledby="feedback-text-heading"></textarea>
             <p class="voice-small" id="feedback-note"></p>
@@ -4346,9 +4363,14 @@
               <div id="feedback-pics"></div>
             </div>
             <p class="voice-small" id="feedback-pics-note"></p>
+            <details id="feedback-details" hidden>
+              <summary id="feedback-details-title"></summary>
+              <p id="feedback-details-text"></p>
+            </details>
             <div class="voice-actions">
               <button type="button" class="settings-reset-btn" id="feedback-cancel"></button>
               <button type="button" class="settings-reset-btn" id="feedback-send"></button>
+            </div>
             </div>
           </div>
         </div>

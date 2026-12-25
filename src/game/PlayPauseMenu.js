@@ -37,6 +37,9 @@
 //                    game becomes a server first, keeping its world
 //                    (ServerBrowser.makeGameJoinable).
 //   Save Progress  - saves the run and keeps playing.
+//   Report a Bug   - a small button under the rest (2026-12-24): the Make a
+//                    Report page over the game with a picture of it, then
+//                    back here (PlayerVoice.js, BugReport.js).
 //   Leave Game     - ends the run for good (it's counted, nothing is kept)
 //                    and goes to the homepage.
 // On a server there's nothing to save: Save Progress is hidden.
@@ -48,6 +51,7 @@ import { getKeyFor, keyLabel } from './Keybinds.js'
 import { clipsSupported, CLIP_LENGTHS, CLIP_LEN_MIN, CLIP_LEN_MAX, CLIP_SPEEDS, CLIP_SPEED_MIN, CLIP_SPEED_MAX, CAM_LIMITS, cleanClipOptions } from './ClipMaker.js'
 import { REPLAY_ANGLES } from './DeathReplay.js'
 import { canKick, renderKick } from './HostKick.js'
+import { capturePicture } from './BugReport.js'
 import { canSetHandicaps, renderHandicaps } from './Handicaps.js'
 
 export class PlayPauseMenu {
@@ -96,6 +100,7 @@ export class PlayPauseMenu {
     on('play-invite-copy', () => this.copyInvite())
     on('play-pause-save-btn', () => this.saveProgress())
     on('play-pause-leave-btn', () => this._leave())
+    on('play-pause-bug-btn', () => this.openReport())
   }
 
   // A game from the homepage is being played, so Escape opens this
@@ -107,6 +112,10 @@ export class PlayPauseMenu {
 
   get settingsOpen() {
     return this._fromSettings
+  }
+
+  get reportOpen() {
+    return !!this._fromReport && !!this.bm.game?.__feedbackOpen?.()
   }
 
   show(on) {
@@ -190,6 +199,7 @@ export class PlayPauseMenu {
     set('play-pause-more-label', t('playPauseMore'))
     set('play-pause-less-label', t('playPauseLess'))
     set('play-pause-hint', t('playPauseHint'))
+    set('play-pause-bug-label', t('playPauseBug'))
     // A tip each time (Settings > Gameplay > Game Tips; GameplayAssist.js).
     set('play-pause-tip', gameTip(this.bm.game?.settings))
     set('play-pause-status', '')
@@ -532,6 +542,29 @@ export class PlayPauseMenu {
     this.show(false)
     this._fromSettings = true
     game._toggleSettings(true)
+  }
+
+  // Report a Bug: the page over the paused game, then back to this menu.
+  openReport() {
+    const game = this.bm.game
+    if (!game?.__openFeedback) return
+    const picture = capturePicture()
+    this.show(false)
+    this._fromReport = true
+    game.__openFeedback('bug', {
+      picture,
+      closed: (sent) => {
+        this._fromReport = false
+        if (!this.bm.menuOpen || !this.forGame) return
+        this.show(true)
+        const status = document.getElementById('play-pause-status')
+        if (sent && status) status.textContent = t('feedbackThanks')
+      },
+    })
+  }
+
+  closeReport() {
+    this.bm.game?.__closeFeedback?.()
   }
 
   closeSettings() {
