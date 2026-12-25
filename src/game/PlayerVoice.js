@@ -409,6 +409,8 @@ export function openFeedback(kind = 'idea', { picture = null, closed = null } = 
   fillDetails()
   fillPicked()
   renderPics()
+  // Over a game: above its buttons and bars, like the pause screen.
+  el.classList.toggle('over-game', !!onClosed)
   el.style.display = 'flex'
   // A phone's keyboard would cover the quick taps.
   if (kind !== 'bug' || deviceKind() === 'computer') $('feedback-text').focus({ preventScroll: true })
