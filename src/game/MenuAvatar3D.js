@@ -142,6 +142,8 @@ export const CLAY_BODY_R = 1.8 // torso and limbs (4 deep): limbs are nearly rou
 export const CLAY_WAIST = 0.86
 const CLAY_HEAD_STEPS = 3 // grid lines per rounded edge
 const CLAY_BODY_STEPS = 2
+// Fewer steps for a body in a big crowd (buildTexturedCharacter's `steps`), 0 = the usual.
+let _steps = 0
 
 // Returns a BoxGeometry rounded by radius r, with plain 0..1 UVs on each
 // face (ready for _applyFaceRectsToBox) and smooth normals.
@@ -250,7 +252,7 @@ function _texturedBoxMesh(w, h, d, u, v, texture, texW, texH, mirror, inflate = 
   // The head is the only cube (8x8x8); it rounds more than the body parts.
   const head = w === h && h === d
   const r = (head ? CLAY_HEAD_R : CLAY_BODY_R) + inflate / 2
-  const geo = clayBoxGeometry(w + inflate, h + inflate, d + inflate, r, head ? CLAY_HEAD_STEPS : CLAY_BODY_STEPS)
+  const geo = clayBoxGeometry(w + inflate, h + inflate, d + inflate, r, _steps || (head ? CLAY_HEAD_STEPS : CLAY_BODY_STEPS))
   if (w === 8 && h === 12) _taperWaist(geo, h + inflate)
   _applyFaceRectsToBox(geo, rects, texW, texH)
   const material = overlay
@@ -475,7 +477,17 @@ export const HEAD_TOP_Y = 22 + 8 * HEAD_BIG
 // opts.clothes false: only the painted body (first-person arms). opts.hand
 // true: also what the left hand holds (a bag, a wand...) - only where nobody
 // fights, since that hand helps hold the gun in a game.
+// opts.steps: a lighter body, this many steps round each edge (HordeCrowd.js).
 export function buildTexturedCharacter(skin, opts = {}) {
+  _steps = opts.steps || 0
+  try {
+    return _buildBody(skin, opts)
+  } finally {
+    _steps = 0
+  }
+}
+
+function _buildBody(skin, opts) {
   const { texture, width, height } = skin
   const legacy = height <= 32
   // A skin object without overlayParts (built by hand rather than by

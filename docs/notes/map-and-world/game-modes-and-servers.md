@@ -218,3 +218,14 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Lights: `lights` = each street's lamps + up to `WINDOWS` windows with open air beside them. Changes go through `TempBlocks` a few at a time, nearest the box first, and their chunks go in `BlockChunks.lazy`, not `dirty` (all in one frame was 4 fps), so leaving restores the city and nothing lands in the player's own map save. Gloom goes through `Blackout.frame` (`gloom()`), which owns `sky.powerOut`.
 - Save: `gayz-takeback` `{ own, paid, done }`, written only when a street changes hands, cleaned in `loadCity`; in Cloud Save's `NEWEST_WINS_KEYS` (merging would bring lost streets back). `paid` stops the Jackpot paying twice for one street.
 - All numbers are guesses. Tests: `take-back.spec`.
+
+## You Are the Horde (2026-12-25)
+- The owner's picks: take the city street by street with a last fight (10 to 15 minutes, a real ending), camera behind and above, and when you fall you jump into another zombie of yours. Alone only for now: no Couch Co-op, no servers.
+- **`HordeMode.js`** (`s.horde`, mode `horde`): from the homepage, Map 1 only. `cfg.noZombies`, no camp, no weapon picker, no saved run. The streets are Take Back the City's (`STREETS`, `streetAt`), so moving those moves these.
+- **Nobody in it is in `s.zombies`.** People, guards, the General and your zombies are plain things in `folk` / `list` / `turning`, so waves, loot, pets, guns and the Zombie Book never see them. They borrow `_moveZombieAxis`, `_zombieHits` and the path map `_flow` (which leads to you, so only your own zombies and the General use it).
+- **`HordeCrowd.js`** draws them: one InstancedMesh per body part and look, soft bodies with fewer steps (`buildTexturedCharacter(skin, { steps })` in `MenuAvatar3D.js`). The same look has a person skin and a zombie skin, so you know who you bit. Speed test: 100 cost about nothing, 200 a little, 400 far too much, so `CAP` is 100 (60 on touch).
+- Counts live in `streets` (people and guards left); only a few stand on the street at once and the rest are topped up out of sight. Anyone `FAR_AWAY` goes back in the count, so a street can always be finished.
+- Fire = `bite()` (`SurvivalGuns.tryFire` returns there), right click / Class Power key / the phone's star button = `howl()`. `SurvivalDeath` asks `jump()` before anything else when you're out of health.
+- Time inside is game time (`_t`), so tests can step it. Set difficulty with a robot that plays whole games, not by feel: the first numbers were won in 3 minutes without losing a body.
+- The party mode Horde Boss owns `#horde-bar`; this mode's bar is `#swarm-bar`.
+- Kept: `gayz-horde` `{ best, mostStreets, mostWins }`. All numbers are guesses. Tests: `horde.spec`.

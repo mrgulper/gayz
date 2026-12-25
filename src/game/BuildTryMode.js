@@ -86,6 +86,10 @@ const VIEW_DIST = 4
 const VIEW_GLIDE_FAST = 30
 const VIEW_GLIDE_SLOW = 4
 // ...and from behind, this much higher (blocks) - over your head.
+// ...and for You Are the Horde (_placeHordeCam).
+const HORDE_BACK = 7
+const HORDE_UP = 4.4
+const HORDE_TIP = 0.46
 const VIEW_RISE = 0.6
 // The emote camera: how fast it glides round (per second) and how far
 // above your face it looks down from (radians).
@@ -1349,7 +1353,8 @@ export class BuildTryMode {
   // The camera key: first person -> third person behind -> third person in
   // front -> first person (2026-10-13, Gaymi: "like how bloxd has it").
   cycleView() {
-    if (!this.active) return
+    // (You Are the Horde stays behind and above: HordeMode.js.)
+    if (!this.active || this.bm.survival?.horde) return
     this.view = ((this.view || 0) + 1) % VIEWS.length
     this._applyMapMode()
     if (this.view) {
@@ -1372,7 +1377,7 @@ export class BuildTryMode {
     if (this._emoteCam < 0.002) this._emoteCam = 0
     // (Flying the Scout Drone, you watch your body from it - ScoutDrone.js.)
     const show = this.active && (selfie || !!this.view || !!this.bm.survival?.drone?.active || this._emoteCam > 0.02 || !!this.bm.survival?.couch?.joined) && !!this._armSkin
-    if (show && (!this._body || this._bodySkin !== this._armSkin)) this._buildBody()
+    if (show && (!this._body || this._bodySkin !== (this.bm.survival?.horde?.mySkin || this._armSkin))) this._buildBody()
     if (!this._body) return
     this._body.group.visible = show
     if (!show) return
@@ -1412,7 +1417,8 @@ export class BuildTryMode {
     if (lp) {
       lp.legR.rotation.x = swing
       lp.legL.rotation.x = -swing
-      this._poseHeld(body, lp, swing)
+      if (playing && this.bm.survival.horde) this.bm.survival.horde.poseMe(lp, swing)
+      else this._poseHeld(body, lp, swing)
     }
   }
 
@@ -1439,7 +1445,10 @@ export class BuildTryMode {
   _buildBody() {
     this._disposeBody()
     const B = this.B
-    const char = buildTexturedCharacter(this._armSkin)
+    const horde = this.bm.survival?.horde
+    const skin = horde?.mySkin || this._armSkin
+    const char = buildTexturedCharacter(skin)
+    horde?.dress(char)
     const sc = (MOB_HEIGHT * B) / 32
     char.scale.setScalar(sc)
     char.position.y = 2 * sc
@@ -1447,7 +1456,7 @@ export class BuildTryMode {
     group.add(char)
     this.bm.scene.add(group)
     this._body = { group, char, lift: 2 * sc, walk: 0, gun: null, gunId: null, melee: false }
-    this._bodySkin = this._armSkin
+    this._bodySkin = skin
   }
 
   _disposeBody() {
@@ -1508,6 +1517,7 @@ export class BuildTryMode {
   _placeViewCam(cam, eye, quat, view) {
     const B = this.B
     const dir = new THREE.Vector3(0, 0, -1).applyQuaternion(quat)
+    if (view === 1 && this.bm.survival?.horde) return this._placeHordeCam(cam, eye, dir)
     const sign = view === 1 ? -1 : 1
     // Stop short of the first solid block between your head and the spot.
     let dist = VIEW_DIST
@@ -1523,6 +1533,26 @@ export class BuildTryMode {
     cam.position.copy(eye).addScaledVector(dir, dist * sign * B)
     // From behind, a little higher, so you look over your own head.
     if (view === 1) cam.position.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(quat), VIEW_RISE * Math.min(1, dist / VIEW_DIST) * B)
+  }
+
+  // You Are the Horde: further back and higher, tipped down a little, so
+  // your whole crowd shows (HordeMode.js). Never through a wall or a roof.
+  _placeHordeCam(cam, eye, dir) {
+    const B = this.B
+    const way = dir.clone().multiplyScalar(-HORDE_BACK)
+    way.y += HORDE_UP
+    let k = 1
+    for (let i = 1; i <= 24; i++) {
+      const f = i / 24
+      if (this.bm._cellSolidTop(Math.floor(eye.x / B + way.x * f), Math.floor(eye.y / B + way.y * f), Math.floor(eye.z / B + way.z * f)) > 0) {
+        k = Math.max(0.12, f - 0.06)
+        break
+      }
+    }
+    // Eased, so a lamp post you pass doesn't make it jump.
+    this._hordeK = Math.min(k, (this._hordeK ?? k) + 0.03)
+    cam.position.copy(eye).addScaledVector(way, this._hordeK * B)
+    cam.rotateX(-HORDE_TIP)
   }
 
   // Settings > Controls > Camera Smoothness: the third-person camera
