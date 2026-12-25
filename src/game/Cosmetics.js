@@ -239,7 +239,12 @@ export function wearCosmetics(char, hat, cape, back = '') {
       disposeHat(worn.capeObj)
     }
     worn.capeObj = cape ? makeCape(cape) : null
-    if (worn.capeObj) char.add(worn.capeObj)
+    if (worn.capeObj) {
+      // On a body of its own shape: as wide as its shoulders, behind its back.
+      const shape = char.userData.shape
+      if (shape) { worn.capeObj.scale.x = shape.top; worn.capeObj.position.z -= 2 * (shape.deep - 1) }
+      char.add(worn.capeObj)
+    }
     worn.cape = cape
   }
   if ((worn.back || '') !== back) {
@@ -249,11 +254,11 @@ export function wearCosmetics(char, hat, cape, back = '') {
     }
     worn.backObj = back ? makeBack(back) : null
     if (worn.backObj) {
-      placeBack(worn.backObj, back, !!cape)
+      placeBack(worn.backObj, back, !!cape, char.userData.shape?.deep)
       char.add(worn.backObj)
     }
     worn.back = back
-  } else if (worn.backObj && !!capeWas !== !!cape) placeBack(worn.backObj, back, !!cape)
+  } else if (worn.backObj && !!capeWas !== !!cape) placeBack(worn.backObj, back, !!cape, char.userData.shape?.deep)
 }
 
 // A small flat picture of one (Inventory card): its boxes seen from the

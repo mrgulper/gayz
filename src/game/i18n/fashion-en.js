@@ -1,7 +1,8 @@
-// Fashion Show (PartyFashion.js, 2026-11-30).
+// Style Battle (PartyFashion.js, 2026-11-30; called Fashion Show until
+// 2026-12-25, now that Design a Skin has one).
 export default {
-  topBarModeFashionShow: "Fashion Show",
-  fsStart: "Fashion Show! Today's theme: {theme}. Get ready to dress up!",
+  topBarModeFashionShow: "Style Battle",
+  fsStart: "Style Battle! Today's theme: {theme}. Get ready to dress up!",
   fsGetReady: "Get ready...",
   fsTheme: "Theme: {theme}",
   fsTheme_spooky: "Spooky Night",
