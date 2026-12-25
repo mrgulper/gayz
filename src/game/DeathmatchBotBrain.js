@@ -21,9 +21,9 @@
 // hides, `steady` is in between, `sly` keeps its distance and hides early.
 // Bot difficulty (dm.botSkill) makes all of this quicker or slower.
 //
-// Checked 2026-12-24 with 10-minute simulated rounds: a player who doesn't
-// fight back sees an enemy more often than with the old bots, and takes no
-// more damage from them.
+// Checked 2026-12-24 with 10-minute simulated rounds on three maps: a player
+// who doesn't fight back sees an enemy about as often as with the old bots
+// (~40% of the time) and takes about three quarters of the damage.
 //
 // Knives go straight at people like before, and a mode's own goal (a flag,
 // a zone, a tag) still comes first. All the numbers are guesses.

@@ -3596,7 +3596,8 @@ test('Deathmatch bots: react, look round, side-step, reload and hide', async ({ 
     let n = 1
     while (n < 40 && B.ready(b, mine(), false)) n++
     out.reloads = n === 14 && b.shotIn > 1
-    D._clock += 2
+    // (Under 1.5 s: longer out of sight and it would need to react again.)
+    D._clock += 1.4
     out.reloaded = B.ready(b, mine(), false) === true
     out.knivesDontWait = B.ready(b, { id: 'someone', x: 0, y: 0, z: 0 }, true) === true
     // Side steps: it moves across my view, and stays on the map.
