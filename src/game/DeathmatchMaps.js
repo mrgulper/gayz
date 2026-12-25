@@ -47,11 +47,13 @@
 // Pirate Cove, Space Station, Jungle Temple and Snowy Village (batch 10)
 // live in DeathmatchMapsMore.js (moreMaps(), spread into DM_MAPS); the
 // Factory (moving parts, traps) in DeathmatchFactory.js; the Kart Arena
-// (parked karts, a raised ring track) in DeathmatchKartArena.js.
+// (parked karts, a raised ring track) in DeathmatchKartArena.js; the Wild
+// West in DeathmatchWildWest.js.
 
 import { moreMaps } from './DeathmatchMapsMore.js'
 import { factoryMap } from './DeathmatchFactory.js'
 import { kartArenaMap } from './DeathmatchKartArena.js'
+import { wildWestMap } from './DeathmatchWildWest.js'
 
 // [x, z, height of the floor under them]
 const TOWN_SPAWNS = [
@@ -847,6 +849,8 @@ export const DM_MAPS = {
   ...factoryMap(),
   // Parked karts, a raised ring track (2026-11-29, DeathmatchKartArena.js).
   ...kartArenaMap(),
+  // A desert town, a train and a gold mine (2026-12-24, DeathmatchWildWest.js).
+  ...wildWestMap(),
 }
 
 export const DM_MAP_IDS = Object.keys(DM_MAPS)
