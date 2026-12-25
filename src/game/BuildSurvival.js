@@ -230,8 +230,7 @@ import * as SurvivalHud from './SurvivalHud.js'
 import * as SurvivalChests from './SurvivalChests.js'
 import * as SurvivalSaves from './SurvivalSaves.js'
 import * as SurvivalDeath from './SurvivalDeath.js'
-// Last on purpose: loading it earlier changes the order the story's files
-// load in, and they need each other in that order (the page wouldn't open).
+// Last, so it changes the order the story's files load in as little as it can.
 import { TakeBack } from './TakeBack.js'
 
 export const CHEST_LOOT = { ammo: 60, health: 35 }
