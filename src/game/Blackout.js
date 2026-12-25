@@ -131,10 +131,11 @@ export class Blackout {
     const sky = this.sky
     const on = this.on && s.active
     if (sky) {
-      const goal = on ? DEPTH : 0
+      // (Take Back the City: gloomy in a dark street, TakeBack.js.)
+      const goal = on ? DEPTH : (s.active && s.takeBack?.gloom()) || 0
       sky.powerOut += (goal - sky.powerOut) * Math.min(1, dt * 1.5)
-      if (!on && sky.powerOut < 0.01) sky.powerOut = 0
-      this._glow(sky.powerOut / DEPTH)
+      if (!goal && sky.powerOut < 0.01) sky.powerOut = 0
+      this._glow(s.takeBack ? 0 : sky.powerOut / DEPTH)
     }
     if (!on && this.torch) this.torch = false
     if (on && this.torch) {

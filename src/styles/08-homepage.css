@@ -2394,6 +2394,9 @@ html[data-home-tier] #menu-nav-buttons #menu-more-btn {
 /* Phones, Simple: --panel-chrome there leaves room for wrapped tab rows
    this panel hasn't got. */
 @media (max-width: 700px) { html.ui-theme-clean #feedback-form { height: calc(var(--panel-h) + 84px); } }
+/* Over a paused game (Report a Bug): the pause screen's layer and dark
+   backdrop, or the map, the tips and the crosshair draw on top. */
+#feedback-panel.over-game { z-index: 20; background: radial-gradient(ellipse at center, rgba(10, 8, 5, 0.5), rgba(5, 4, 2, 0.85)) !important; }
 #feedback-form .voice-help { text-align: center; font-size: 12px; margin: 0 0 6px; }
 #feedback-form .settings-section-heading { margin: 14px 0 8px; }
 #feedback-form .voice-small { font-size: 12px; margin: 6px 0 0; text-align: right; }

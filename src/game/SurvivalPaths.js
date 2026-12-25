@@ -54,6 +54,7 @@ export function _doorAt(surv, x, y, z) {
   return shape === 'door' || shape === 'doortop'
 }
 
+const CLIMB_COST = 3 // steps' worth: they take stairs when those are near
 export function _neighbors(surv, x, y, z, out) {
   out.length = 0
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -81,6 +82,9 @@ export function _neighbors(surv, x, y, z, out) {
       }
     }
   }
+  // Up where a player climbed (LedgeClimb.js).
+  const top = surv.climb?.linkUp(x, y, z)
+  if (top) out.push([top[0], top[1], top[2], CLIMB_COST])
   // Up and down ladders.
   if (surv._isLadder(x, y, z) || surv._isLadder(x, y + 1, z)) {
     if (!surv._solid(x, y + 2, z) && !surv._solid(x, y + 1, z)) out.push([x, y + 1, z, 1])
@@ -112,6 +116,8 @@ export function _cameFrom(surv, x, y, z, out) {
       if (surv._standable(nx, y + d, nz) && !bumps(surv, nx, y + d, nz, x, z)) out.push([nx, y + d, nz, 1 + d * 0.2])
     }
   }
+  // From the foot of a climb that ends here (LedgeClimb.js).
+  for (const f of surv.climb?.linksDown(x, y, z) || []) out.push([f[0], f[1], f[2], CLIMB_COST])
   // Up and down ladders.
   if ((surv._isLadder(x, y, z) || surv._isLadder(x, y - 1, z)) && !surv._solid(x, y - 1, z) && !surv._solid(x, y + 1, z)) out.push([x, y - 1, z, 1])
   if (surv._isLadder(x, y, z) && !surv._solid(x, y + 1, z)) out.push([x, y + 1, z, 1])
