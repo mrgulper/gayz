@@ -38,6 +38,8 @@
 //   { action: 'testPass', tok, pid } -> a one-time link to the test site
 //                                  (testSite.js; team and picked players)
 //   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
+//   { action: 'galleryReport', tok, post, comment? } -> report a Gallery
+//                                  picture or comment (galleryReports.js)
 //   { action: 'worldAdd', kind, ... } -> my part of the World Goal, the
 //                                  World Outbreak or a story vote (worldAdd.js)
 // One function for both (Vercel's free plan caps how many there are).
@@ -54,6 +56,7 @@ import { copySaves, seenRewind } from './_lib/timeMachine.js'
 import { staffCall, hideRoles, claimVip, accountUid } from './_lib/roles.js'
 import { ON_TEST_SITE, playerPass } from './_lib/testSite.js'
 import { worldAdd } from './_lib/worldAdd.js'
+import { galleryReport } from './_lib/galleryReports.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, myReports, dailySummary } from './_lib/inbox.js'
 
@@ -92,6 +95,7 @@ export default handle((db, body) => {
   if (body.action === 'roleHide') return hideRoles(db, firestore(), body)
   if (body.action === 'vip') return claimVip(db, firestore(), body)
   if (body.action === 'worldAdd') return worldAdd(db, firestore(), body)
+  if (body.action === 'galleryReport') return galleryReport(db, firestore(), body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
   // every 2 minutes). Trouble there never touches the player's answer.
   return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null)]).then(([config]) => config)
