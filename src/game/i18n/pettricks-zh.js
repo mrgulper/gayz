@@ -31,7 +31,7 @@ export default {
   pbComing: "{name}正走向浴盆",
   pbSoak: "扑通！按{key:use}给{name}搓洗",
   pbScrub: "搓搓搓……{name}已经{n}%干净",
-  pbDone: "{name}闪闪发亮！+{c}金币",
+  petBathDone: "{name}闪闪发亮！+{c}金币",
   pbDoneFree: "{name}闪闪发亮！",
   pbLeft: "你走开了——{name}跳出了浴盆",
 }

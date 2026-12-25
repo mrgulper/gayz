@@ -2926,7 +2926,6 @@ export default {
   optSprintHold: "Mantener para correr",
   optSprintToggle: "Pulsar para correr",
   zombieVolumeLabel: "Ruidos de zombis",
-  zombieVolumeInfoText: "El volumen de los gemidos, mordiscos y muertes de los zombis, además de Efectos de sonido. La música de fondo y el ambiente tienen su propio control Ambiente.",
   skinDesignerContrastLabel: "Alto contraste en Diseñar un aspecto",
   skinDesignerContrastInfoText: "Colores y bordes más fuertes en Diseñar un aspecto, para baja visión. Los botones mantienen su tamaño.",
   settingsLogSearch: "Buscar mis cambios...",

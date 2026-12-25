@@ -1926,11 +1926,11 @@ class LastBlock {
     const pm = this.d.pm
     const left = this._alive(pm._people()).length
     const edge = this.crumbling() ? t('lbEdge', { n: this.edge() }) : t('lbSoon', { s: Math.max(0, Math.ceil(LB_GRACE - this.t)) })
-    return `${t('dmModeLastBlock')} · ${t('lbHud', { a: left })} · ${edge}`
+    return `${t('dmModeLastBlock')} · ${t('dmLastBlockHud', { a: left })} · ${edge}`
   }
 
   startText() {
-    return mapLine(this.d, t('lbStart', { n: LB_GRACE }))
+    return mapLine(this.d, t('dmLastBlockStart', { n: LB_GRACE }))
   }
 
   snap(out) {

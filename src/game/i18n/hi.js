@@ -2926,7 +2926,6 @@ export default {
   optSprintHold: "दबाकर दौड़ें",
   optSprintToggle: "टैप करके दौड़ें",
   zombieVolumeLabel: "ज़ॉम्बी की आवाज़ें",
-  zombieVolumeInfoText: "ज़ॉम्बी की कराह, काटने और मरने की आवाज़ कितनी तेज़ हो, साउंड इफ़ेक्ट्स के ऊपर। बैकग्राउंड म्यूज़िक और माहौल का अपना एम्बिएंट स्लाइडर है।",
   skinDesignerContrastLabel: "स्किन डिज़ाइन हाई कॉन्ट्रास्ट",
   skinDesignerContrastInfoText: "कम दृष्टि के लिए स्किन डिज़ाइन में गहरे रंग और किनारे। बटन का आकार वही रहता है।",
   settingsLogSearch: "मेरे बदलाव खोजें...",

@@ -31,7 +31,7 @@ export default {
   pbComing: "{name} is heading to the tub",
   pbSoak: "Splash! Press {key:use} to scrub {name}",
   pbScrub: "Scrub scrub... {name} is {n}% clean",
-  pbDone: "{name} is sparkling clean! +{c} coins",
+  petBathDone: "{name} is sparkling clean! +{c} coins",
   pbDoneFree: "{name} is sparkling clean!",
   pbLeft: "You walked off - {name} hops out of the bath",
 }

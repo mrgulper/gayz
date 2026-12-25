@@ -1,6 +1,8 @@
 // Tiendas de recuerdos (SouvenirShop.js), 2026-12-11.
 export default {
   ssTag: "Recuerdos",
+  ssPrompt: "Pulsa {key:use} para comprar recuerdos de {country}",
+  ssTitle: "Tienda de recuerdos · {country}",
   ssAbout: "Un pequeño {thing} de {country}, hecho aquí mismo.",
   ssBuy: "Comprar · {n} monedas",
   ssBagBtn: "Bolsa de recuerdos ({n})",

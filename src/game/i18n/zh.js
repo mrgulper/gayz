@@ -2929,7 +2929,6 @@ export default {
   optSprintHold: "按住冲刺",
   optSprintToggle: "点按冲刺",
   zombieVolumeLabel: "僵尸声音",
-  zombieVolumeInfoText: "僵尸呻吟、撕咬和死亡声音的音量（在音效之上）。背景音乐和环境声由环境滑块控制。",
   skinDesignerContrastLabel: "设计皮肤高对比度",
   skinDesignerContrastInfoText: "在设计皮肤中使用更强的颜色和轮廓，方便视力较弱的玩家。按钮大小不变。",
   settingsLogSearch: "搜索我的更改...",

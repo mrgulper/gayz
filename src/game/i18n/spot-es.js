@@ -1,7 +1,7 @@
 // Spot the Change (PartySpot.js, 2026-12-01).
 export default {
   topBarModeSpotChange: "Encuentra el Cambio",
-  scStart: "¡Encuentra el Cambio! Memoriza la pared de dibujos. Las fichas se voltean y 3 cambian. Pulsa Disparar en cada una que cambió. Si fallas, tienes que esperar. Gana quien encuentre más cambios.",
+  spotStart: "¡Encuentra el Cambio! Memoriza la pared de dibujos. Las fichas se voltean y 3 cambian. Pulsa Disparar en cada una que cambió. Si fallas, tienes que esperar. Gana quien encuentre más cambios.",
   scFoundWord: "hallados",
   scTimeLeft: "Quedan {n}s",
   scScene: "Dibujo {n}",
