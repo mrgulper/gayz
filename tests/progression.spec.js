@@ -609,8 +609,8 @@ test('daily challenge is hard with run rules; a claimed quest fades away', async
 })
 
 // World Goal (WorldGoal.js): a finished game goes on a "still to send"
-// pile; sending goes in rule-sized steps and keeps what failed.
-test('World Goal: a finished game adds to the weekly pile, sent in small steps', async ({ page }) => {
+// pile; what the server didn't count stays on it for next time.
+test('World Goal: a finished game adds to the weekly pile, and what isn\'t counted stays', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const inGame = await page.evaluate(() => {
     const g = window.__game
@@ -629,20 +629,21 @@ test('World Goal: a finished game adds to the weekly pile, sent in small steps',
   const store = {}
   globalThis.localStorage = { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v) }, removeItem: (k) => { delete store[k] } }
   try {
-    store['gayz-world-goal-pending'] = JSON.stringify({ '2026-W47': 1234 })
-    const got = []
-    let calls = 0
-    // The first two steps land, the third fails (offline).
-    const sent = await WG.sendWorldGoalPending(async (w, n) => { if (++calls === 3) throw new Error('offline'); got.push(n) }, { force: true })
-    expect(sent).toBe(1000)
-    expect(got).toEqual([500, 500])
-    expect(WG.loadWorldGoalPending()['2026-W47']).toBe(234)
+    store['gayz-world-goal-pending'] = JSON.stringify({ '2026-W46': 50, '2026-W47': 1234 })
+    const asked = []
+    // Last week's goes, this week's only partly (the day's share is used up).
+    const sent = await WG.sendWorldGoalPending(async (w, n) => { asked.push([w, n]); return Math.min(n, 1000) }, { force: true })
+    expect(asked).toEqual([['2026-W46', 50], ['2026-W47', 1234]])
+    expect(sent).toBe(1050)
+    expect(WG.loadWorldGoalPending()).toEqual({ '2026-W47': 234 })
+    // Offline: nothing is lost.
+    expect(await WG.sendWorldGoalPending(async () => { throw new Error('offline') }, { force: true })).toBe(0)
+    expect(WG.loadWorldGoalPending()).toEqual({ '2026-W47': 234 })
     // Too soon after a send: nothing goes out.
     expect(await WG.sendWorldGoalPending(async () => { throw new Error('should not send') })).toBe(0)
   } finally {
     delete globalThis.localStorage
   }
-  expect(WG.worldGoalSteps(1234)).toEqual([500, 500, 234])
   expect(WG.worldGoalForWeek('2026-W47').id).not.toBe(WG.worldGoalForWeek('2026-W48').id)
 })
 

@@ -39,6 +39,16 @@ jobs:
       - name: Build
         run: npm run build
 
+      # Tries the database rules (who may read and write what) on a pretend
+      # database on this machine - never the real one.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Database rules
+        run: node scripts/check-rules.mjs
+
   # The tests are split across 19 machines that run side by side (each
   # still one test at a time - see workers in playwright.config.js).
   # One machine took ~1h for all of them. Free on a public repo; the free

@@ -33,6 +33,7 @@
 import { isHidden, liveCall, switchedOff, switchedOffError } from './LiveConfig.js'
 // Leaderboard functions live in Leaderboard.js; re-exported so CloudSync.xxx still works.
 import { fetchLeaderboardEntryByPlayerId } from './Leaderboard.js'
+import { startAppCheck } from './AppCheck.js'
 export * from './Leaderboard.js'
 // Clan functions live in Clans.js; re-exported the same way.
 export * from './Clans.js'
@@ -82,14 +83,12 @@ export const FIREBASE_CONFIG = {
 //   fetchPollResults), never by downloading every vote, so read access
 //   can stay public without leaking who voted for what beyond "a doc
 //   with their uid exists."
-// - storyVotes/{week}: the Weekly Story's vote (WeeklyStory.js) - { a, b },
-//   each write adds exactly 1 to one side, from anyone.
-// - outbreak/{YYYY-MM}: World Outbreak (WorldOutbreak.js) - { c<i>: kills },
-//   each write raises one country by at most 500, from anyone.
-// - worldGoal/{week}: the World Goal (WorldGoal.js) - one doc per week,
-//   only a `count` that can only go up, by at most 500 per write, from
-//   anyone (signed in or not). The first write of a week creates it, so no
-//   Console setup is needed.
+// - storyVotes/{week} (WeeklyStory.js, { a, b }), outbreak/{YYYY-MM}
+//   (WorldOutbreak.js, { c<i>: kills }) and worldGoal/{week} (WorldGoal.js,
+//   { count }): public read, no writes. Players add to them through the
+//   game's server, which limits each connection (api/_lib/worldAdd.js).
+// - chatClock/{uid}_{room}: when that account last sent a message in that
+//   chat, so chat can't be flooded (chatPaced).
 // - stats/telemetry: same increment-only shape as stats/global, but
 //   deliberately does NOT require request.auth != null - unlike the kill
 //   counter, this is meant to capture usage from every visitor, not just
@@ -137,6 +136,30 @@ service cloud.firestore {
     match /chatMutes/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
+    }
+
+    // Chat pacing (2026-12-24, postChat below): one message a second per
+    // account in each chat. A message has to come in one batch with the
+    // sender's clock, chatClock/{uid}_{room}, set to now and naming that
+    // very message (so one batch can't carry two), and the clock refuses
+    // to move twice in a second. createdAt is the sender's own clock, so a
+    // message dated far ahead (it would sit at the bottom of the chat for
+    // good) is refused.
+    function chatPaced(room, messageId) {
+      let clock = getAfter(/databases/$(database)/documents/chatClock/$(request.auth.uid + '_' + room)).data;
+      return clock.at == request.time
+        && clock.msg == messageId
+        && request.resource.data.createdAt < request.time.toMillis() + 86400000;
+    }
+
+    match /chatClock/{id} {
+      allow read, delete: if false;
+      allow create, update: if request.auth != null
+        && id in [request.auth.uid + '_global', request.auth.uid + '_server', request.auth.uid + '_clan']
+        && request.resource.data.keys().hasOnly(['at', 'msg'])
+        && request.resource.data.at == request.time
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 40
+        && (resource == null || request.time > resource.data.at + duration.value(1, 's'));
     }
 
     match /saves/{userId} {
@@ -345,6 +368,7 @@ service cloud.firestore {
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
         && request.resource.data.createdAt is int
+        && chatPaced('clan', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
@@ -359,6 +383,7 @@ service cloud.firestore {
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
         && request.resource.data.createdAt is int
+        && chatPaced('global', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
@@ -373,6 +398,7 @@ service cloud.firestore {
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
         && request.resource.data.createdAt is int
+        && chatPaced('server', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
@@ -940,50 +966,21 @@ service cloud.firestore {
         && request.resource.data.totalKills <= resource.data.totalKills + 500;
     }
 
+    // The world's shared numbers (2026-12-24): only the game's server adds
+    // to them (api/_lib/worldAdd.js), it isn't held to these rules.
     match /worldGoal/{week} {
       allow read: if true;
-      allow create: if week.matches('^20[0-9][0-9]-W[0-9]{1,2}$')
-        && request.resource.data.keys().hasOnly(['count'])
-        && request.resource.data.count is int
-        && request.resource.data.count > 0
-        && request.resource.data.count <= 500;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
-        && resource.data.count is int
-        && request.resource.data.count is int
-        && request.resource.data.count > resource.data.count
-        && request.resource.data.count <= resource.data.count + 500;
-      allow delete: if false;
+      allow write: if false;
     }
 
     match /storyVotes/{week} {
       allow read: if true;
-      allow create: if week.matches('^20[0-9][0-9]-W[0-9]{1,2}$')
-        && (request.resource.data.keys().hasOnly(['a']) || request.resource.data.keys().hasOnly(['b']))
-        && request.resource.data.get('a', 1) == 1
-        && request.resource.data.get('b', 1) == 1;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'b'])
-        && request.resource.data.get('a', 0) is int
-        && request.resource.data.get('b', 0) is int
-        && request.resource.data.get('a', 0) + request.resource.data.get('b', 0) == resource.data.get('a', 0) + resource.data.get('b', 0) + 1;
-      allow delete: if false;
-    }
-
-    function outbreakStep(k, before, after) {
-      return k.matches('^c[0-9]{1,3}$')
-        && after[k] is int
-        && after[k] > before.get(k, 0)
-        && after[k] <= before.get(k, 0) + 500;
+      allow write: if false;
     }
 
     match /outbreak/{season} {
       allow read: if true;
-      allow create: if season.matches('^20[0-9][0-9]-[01][0-9]$')
-        && request.resource.data.keys().size() == 1
-        && outbreakStep(request.resource.data.keys()[0], {}, request.resource.data);
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
-        && outbreakStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0], resource.data, request.resource.data);
-      allow delete: if false;
+      allow write: if false;
     }
 
     match /stats/telemetry {
@@ -1346,6 +1343,7 @@ export async function ensureApp() {
       import('firebase/firestore'),
     ])
     const app = initializeApp(FIREBASE_CONFIG)
+    startAppCheck(app)
     const auth = authMod.getAuth(app)
     const db = fsMod.getFirestore(app)
     return { app, auth, db, authMod, fsMod }
@@ -1679,9 +1677,36 @@ function chatLook() {
   }
 }
 
-export async function sendGlobalChatMessage(uid, nickname, text) {
+// The rules take one message a second per chat (chatPaced), so quick ones
+// wait their turn here instead of being refused. The gap counts from when
+// the last one was saved, a little over a second for slow connections.
+const CHAT_GAP_MS = 1100
+const chatTurns = {}
+
+function postChat(room, uid, path, message) {
+  const turn = (chatTurns[room] || Promise.resolve()).then(() => postChatNow(room, uid, path, message))
+  chatTurns[room] = turn.catch(() => {}).then(() => new Promise((r) => setTimeout(r, CHAT_GAP_MS)))
+  return turn
+}
+
+async function postChatNow(room, uid, path, message) {
   const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'globalChat'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  const ref = fsMod.doc(fsMod.collection(db, ...path))
+  const batch = fsMod.writeBatch(db)
+  batch.set(ref, message)
+  batch.set(fsMod.doc(db, 'chatClock', `${uid}_${room}`), { at: fsMod.serverTimestamp(), msg: ref.id })
+  try {
+    await batch.commit()
+  } catch (err) {
+    // Until the rules with chatClock are pasted, the clock is what gets
+    // refused; the message alone is still fine. After that this is too.
+    if (err?.code !== 'permission-denied') throw err
+    await fsMod.setDoc(ref, message)
+  }
+}
+
+export async function sendGlobalChatMessage(uid, nickname, text) {
+  await postChat('global', uid, ['globalChat'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 // callback fires with messages oldest-first (reversed from the
@@ -1708,8 +1733,7 @@ export function subscribeGlobalChat(callback) {
 // Global button in the homepage sidebar instead, with its own message
 // history. Same shape/limits as globalChat, just its own collection.
 export async function sendServerChatMessage(uid, nickname, text) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'serverChat'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  await postChat('server', uid, ['serverChat'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 export function subscribeServerChat(callback) {
@@ -1727,8 +1751,7 @@ export function subscribeServerChat(callback) {
 }
 
 export async function sendClanChatMessage(clanId, uid, nickname, text) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'clans', clanId, 'messages'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  await postChat('clan', uid, ['clans', clanId, 'messages'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 export function subscribeClanChat(clanId, callback) {
