@@ -10,23 +10,28 @@
 //
 // Two doors in:
 //   api/admin.js (owner's tools): roles, roleSet, roleRemove, roleSettings,
-//                staffLog
+//                roleLink, staffLog
 //   api/live.js  (every page):    { action: 'staff', tok, do, ... } and
 //                { action: 'roleHide', tok, hidden } and { action: 'vip', tok }
 // Every staff call carries the player's Firebase sign-in token (`tok`). The
-// account it proves is matched to the role, so nobody can act as someone
-// else's role by typing their Player ID.
+// account it proves is matched to the role. A team role works for one
+// account, the one the owner linked: the member's Staff page shows a
+// 6-digit code, they tell the owner, the owner types it in (roleLink).
+// A Player ID never proves who someone is, anyone can read it.
 //
 // Realtime Database:
 //   roles/{pid}      { r: { roleId: true }, c: { name, icon, color } | null,
 //                      hide: { roleId: true }, nick, uids: { uid: true },
-//                      by: 'team' | 'vip', at }
+//                      acc: { uid, name, at } (team roles: the account the
+//                      owner linked), by: 'team' | 'vip', at }
+//   roleAsks/{uid}   { pid, code, until } - codes waiting to be typed in
 //   roleUids/{uid}   the Player ID that account's role is on
 //   roleSettings     { vipOn, vipGems }
 //   reportStaff/{id} { s: 'done' | 'owner', what, note, by, byName, role, at }
 //                    how the team handled playerReports/{id}
 //   staffLog/{id}    { at, by, byName, role, what, target, targetName, note }
 //   staffRate/{pid}  { hour, n } - staff actions this hour
+import crypto from 'node:crypto'
 import { ServerError } from './servers.js'
 import { validPid, cleanText, logAction, warnPlayer, mutePlayer, kickPlayer, MUTE_MINUTES, BAN_MINUTES } from './admin.js'
 import { sendAlert } from './inbox.js'
@@ -42,6 +47,8 @@ export const STAFF_LIST_MAX = 60
 export const STAFF_PER_HOUR = 120
 const STAFF_LOG_KEPT = 300
 const HOUR = 60 * 60 * 1000
+export const LINK_CODE_MS = HOUR
+const CODE_RE = /^\d{6}$/
 const UID_RE = /^[A-Za-z0-9]{1,128}$/
 const validUid = (v) => typeof v === 'string' && UID_RE.test(v)
 const validReportId = (v) => typeof v === 'string' && /^[A-Za-z0-9_-]{1,60}$/.test(v)
@@ -80,6 +87,8 @@ function cleanCustom(c) {
   return { name, icon, color: cleanColor(c?.color) || '#ff2e88' }
 }
 
+const cleanAcc = (a) => (validUid(a?.uid) ? { uid: a.uid, name: cleanText(a.name, 24), at: Number(a.at) || 0 } : null)
+
 // One player's role record, checked.
 function cleanRecord(pid, rec) {
   if (!rec) return null
@@ -88,13 +97,16 @@ function cleanRecord(pid, rec) {
   const custom = ids.includes('custom') ? cleanCustom(rec.c) : null
   const list = custom ? ids : ids.filter((id) => id !== 'custom')
   if (!list.length) return null
+  const acc = cleanAcc(rec.acc)
   return {
     pid,
     roles: list,
     custom,
     hidden: keysOf(rec.hide).filter((id) => list.includes(id) && ROLE_BY_ID[id].canHide),
     nick: cleanText(rec.nick, 24),
-    uids: keysOf(rec.uids).filter(validUid),
+    // A team role counts for the linked account only.
+    uids: staffRoleOf(list) ? (acc ? [acc.uid] : []) : keysOf(rec.uids).filter(validUid),
+    acc,
     at: Number(rec.at) || 0,
   }
 }
@@ -168,17 +180,19 @@ export async function setRoles(db, fs, { pid, roles, custom, nick } = {}, now = 
     const count = keysOf(await db.get('roles')).length
     if (count >= ROLE_PLAYERS_MAX) throw new ServerError(400, 'too-many')
   }
-  // The signed-in accounts with this Player ID (staff powers need one).
-  let accounts = []
+  const acc = cleanAcc(old?.acc)
+  const team = !!staffRoleOf(ids)
+  let uids = acc ? [acc.uid] : team ? [] : keysOf(old?.uids).filter(validUid)
   let error = null
-  if (fs?.accountsByPid) {
+  // Badges only: linked by itself when just one account has this Player ID.
+  if (!team && !uids.length && fs?.accountsByPid) {
     try {
-      accounts = (await fs.accountsByPid(pid)).map((a) => a?.uid).filter(validUid)
+      const accounts = (await fs.accountsByPid(pid)).map((a) => a?.uid).filter(validUid)
+      if (accounts.length === 1) uids = accounts
     } catch (err) {
       error = String(err?.message || err).slice(0, 200)
     }
   }
-  const uids = [...new Set([...keysOf(old?.uids).filter(validUid), ...accounts])]
   const hide = Object.fromEntries(keysOf(old?.hide).filter((id) => ids.includes(id) && ROLE_BY_ID[id].canHide).map((id) => [id, true]))
   const updates = {
     [`roles/${pid}`]: {
@@ -187,13 +201,43 @@ export async function setRoles(db, fs, { pid, roles, custom, nick } = {}, now = 
       hide: Object.keys(hide).length ? hide : null,
       nick: cleanText(nick, 24) || cleanText(old?.nick, 24),
       uids: uids.length ? Object.fromEntries(uids.map((u) => [u, true])) : null,
+      acc,
       by: 'team',
       at: Number(old?.at) || now,
     },
   }
+  for (const u of keysOf(old?.uids)) if (validUid(u)) updates[`roleUids/${u}`] = null
   for (const u of uids) updates[`roleUids/${u}`] = pid
   await db.update(updates)
-  return { ok: true, roles: ids, accounts: uids.length, error }
+  return { ok: true, roles: ids, accounts: uids.length, needsCode: team && !acc, error }
+}
+
+// The owner types the code a team member's Staff page shows: that account
+// gets the role, and any account that had it before loses it.
+export async function linkAccount(db, fs, { pid, code } = {}, now = Date.now()) {
+  const rec = await recordOf(db, pid)
+  if (!rec || !staffRoleOf(rec.roles)) throw new ServerError(404, 'no-role')
+  const typed = String(code ?? '').replace(/\s/g, '')
+  const asks = Object.entries((await db.get('roleAsks')) || {}).filter(([u, a]) => validUid(u) && a?.pid === pid)
+  const hits = CODE_RE.test(typed) ? asks.filter(([, a]) => a.code === typed && Number(a.until) > now) : []
+  if (hits.length !== 1) throw new ServerError(404, 'bad-code')
+  const uid = hits[0][0]
+  const accounts = fs?.accountsByPid ? await fs.accountsByPid(pid).catch(() => []) : []
+  const name = cleanText(accounts.find((a) => a?.uid === uid)?.nickname, 24)
+  const [old, had] = await Promise.all([db.get(`roles/${pid}`), db.get(`roleUids/${uid}`)])
+  const updates = {}
+  for (const u of keysOf(old?.uids)) if (validUid(u)) updates[`roleUids/${u}`] = null
+  for (const [u] of asks) updates[`roleAsks/${u}`] = null
+  // One account, one role record.
+  if (validPid(had) && had !== pid) {
+    updates[`roles/${had}/uids/${uid}`] = null
+    if ((await db.get(`roles/${had}/acc/uid`)) === uid) updates[`roles/${had}/acc`] = null
+  }
+  updates[`roles/${pid}/acc`] = { uid, name, at: now }
+  updates[`roles/${pid}/uids`] = { [uid]: true }
+  updates[`roleUids/${uid}`] = pid
+  await db.update(updates)
+  return { ok: true, name }
 }
 
 export async function removeRoles(db, { pid } = {}) {
@@ -233,30 +277,44 @@ export async function reportStaffMarks(db) {
 
 // --- The player's side (api/live.js) ---
 
-// Who is asking: their account, Player ID and role record. Throws 401
-// when the token isn't a signed-in account with a role.
+// Who is asking: their account, Player ID and role record, and whether the
+// role is linked to this account. Throws 401 without a signed-in account,
+// 403 when there is no role.
 async function staffMember(db, tok, fs = null, askPid = null) {
   const uid = await accountUid(tok)
   if (!uid) throw new ServerError(401, 'signin')
-  let pid = await db.get(`roleUids/${uid}`)
-  // Given the role before signing in: linked now, if this account really
-  // has that Player ID (its leaderboard record says so).
-  if (typeof pid !== 'string' && validPid(askPid) && fs?.accountsByPid) {
-    const rec = await recordOf(db, askPid)
-    const accounts = rec ? await fs.accountsByPid(askPid).catch(() => []) : []
-    if (rec && accounts.some((a) => a?.uid === uid)) {
-      await db.update({ [`roles/${askPid}/uids/${uid}`]: true, [`roleUids/${uid}`]: askPid })
-      pid = askPid
+  const rec = (await recordOf(db, await db.get(`roleUids/${uid}`))) || (await recordOf(db, askPid))
+  if (!rec) throw new ServerError(403, 'no-role')
+  let linked = rec.uids.includes(uid)
+  // A badge-only role given before signing in: linked now, if this is the
+  // only account with that Player ID. Team roles need the owner's code.
+  if (!linked && !staffRoleOf(rec.roles) && !rec.uids.length && fs?.accountsByPid) {
+    const accounts = await fs.accountsByPid(rec.pid).catch(() => [])
+    if (accounts.length === 1 && accounts[0]?.uid === uid) {
+      await db.update({ [`roles/${rec.pid}/uids/${uid}`]: true, [`roleUids/${uid}`]: rec.pid })
+      linked = true
     }
   }
-  const rec = typeof pid === 'string' ? await recordOf(db, pid) : null
-  if (!rec || !rec.uids.includes(uid)) throw new ServerError(403, 'no-role')
-  return { uid, pid: rec.pid, rec }
+  return { uid, pid: rec.pid, rec, linked }
+}
+
+// The code a team member's Staff page shows until the owner links them.
+async function linkCode(db, uid, pid, now) {
+  const all = (await db.get('roleAsks')) || {}
+  const cur = all[uid]
+  if (cur?.pid === pid && CODE_RE.test(cur.code) && Number(cur.until) > now + LINK_CODE_MS / 4) return { code: cur.code, until: Number(cur.until) }
+  const ask = { pid, code: String(crypto.randomInt(100000, 1000000)), until: now + LINK_CODE_MS }
+  const updates = {}
+  for (const [u, a] of Object.entries(all)) if (!(Number(a?.until) > now)) updates[`roleAsks/${u}`] = null
+  updates[`roleAsks/${uid}`] = ask
+  await db.update(updates)
+  return { code: ask.code, until: ask.until }
 }
 
 // Hide or show the asker's own badges (only those that may hide).
 export async function hideRoles(db, fs, { tok, pid: askPid, hidden } = {}) {
-  const { pid, rec } = await staffMember(db, tok, fs, askPid)
+  const { pid, rec, linked } = await staffMember(db, tok, fs, askPid)
+  if (!linked) throw new ServerError(403, staffRoleOf(rec.roles) ? 'not-linked' : 'no-role')
   const want = (Array.isArray(hidden) ? hidden : []).filter((id) => rec.roles.includes(id) && ROLE_BY_ID[id].canHide)
   await db.update({ [`roles/${pid}/hide`]: want.length ? Object.fromEntries(want.map((id) => [id, true])) : null })
   return { ok: true, hidden: want }
@@ -281,7 +339,7 @@ export async function claimVip(db, fs, { tok, pid, nick } = {}, now = Date.now()
   // says so), or anyone could tie their account to someone else's role.
   const accounts = await fs.accountsByPid(pid).catch(() => [])
   if (!accounts.some((a) => a?.uid === uid)) return { ok: false, why: 'other-account' }
-  // A team role is only ever linked by the owner or the Staff page check.
+  // A team role is only ever linked by the owner (roleLink).
   if (old && staffRoleOf(keysOf(old.r))) return { ok: false, why: 'team' }
   const save = await fs.readSave(uid).catch(() => null)
   const gems = savedGems(save)
@@ -366,6 +424,10 @@ export async function staffCall(db, fs, body = {}, now = Date.now()) {
   if (!role) throw new ServerError(403, 'no-role')
   const powers = powersOf(me.rec.roles)
   const what = body.do
+  if (!me.linked) {
+    if (what !== 'me' && what !== 'list') throw new ServerError(403, 'not-linked')
+    return { ok: true, link: await linkCode(db, me.uid, me.pid, now), role: role.id, reports: [], log: [] }
+  }
   if (what === 'me' || what === 'list') {
     return { ok: true, pid: me.pid, roles: me.rec.roles, role: role.id, powers, reports: await staffReports(db), log: (await staffLogList(db)).slice(0, 30) }
   }
