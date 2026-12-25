@@ -204,6 +204,28 @@ html.ui-theme-old #play-invite-copy { color: #f6e9c8; background: #6b3f17; }
   opacity: 0.6;
 }
 
+/* Report a Bug: small and last, in the card's own words colour. */
+#play-pause-bug-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  margin: 8px 0 0;
+  padding: 6px 12px;
+  font: inherit;
+  font-size: 14px;
+  color: inherit;
+  background: none;
+  border: none;
+  border-radius: 999px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  opacity: 0.85;
+  cursor: pointer;
+}
+#play-pause-bug-btn:hover { opacity: 1; }
+#play-pause-bug-btn svg { width: 17px; height: 17px; flex: none; }
+
 /* Old theme: the panels' torn paper, dark ink, Rye. */
 html.ui-theme-old #play-pause-menu {
   --pp-gold: #6b3f17;

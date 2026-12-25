@@ -2430,6 +2430,38 @@ html.ui-theme-clean #feedback-form #feedback-text { font-family: var(--clean-fon
 #feedback-form .voice-actions > button { flex: 1 1 0; min-width: 0; margin: 0; }
 #feedback-form .settings-reset-btn:disabled { opacity: 0.6; cursor: default; }
 #feedback-report-row[hidden] { display: none; }
+/* New Report / My Reports, a bug's quick taps, and what it sends along
+   (2026-12-24): the same pills as the kinds above. */
+:is(#feedback-new, #feedback-mine, #feedback-bug-row, #feedback-details)[hidden] { display: none; }
+#feedback-form .feedback-views { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; max-width: 420px; margin: 10px auto 0; }
+#feedback-form .feedback-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+:where(#feedback-form) :is(.feedback-view, .feedback-chip) {
+  line-height: 1.3;
+  color: rgba(255, 255, 255, 0.6);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+#feedback-form :is(.feedback-view, .feedback-chip) {
+  min-width: 0;
+  min-height: 32px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+#feedback-details { margin-top: 12px; font-size: 12px; }
+#feedback-details summary { min-height: 28px; line-height: 28px; cursor: pointer; }
+#feedback-details-text { margin: 4px 0 0; white-space: pre-line; overflow-wrap: anywhere; opacity: 0.85; user-select: text; }
+#feedback-form .my-reports-note { text-align: center; margin: 14px 0 10px; }
+.my-report { padding: 10px 0; border-top: 1px solid color-mix(in srgb, currentColor 22%, transparent); font-size: 14px; }
+.my-report p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.my-report-top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.my-report-when { font-size: 12px; opacity: 0.75; }
+.my-report-stage { margin-left: auto; padding: 3px 12px; font-size: 12px; font-weight: 700; border: 1px solid currentColor; border-radius: 999px; }
+.my-report-stage[data-stage='closed'] { opacity: 0.6; }
+.my-report-reply { padding-left: 10px; border-left: 3px solid currentColor; white-space: pre-line; }
 #feedback-report-label { display: block; margin: 0 0 6px; font-size: 14px; }
 #feedback-report-search { position: relative; }
 /* The name search is the shared search bar (.nickname-input.search-bar). */
