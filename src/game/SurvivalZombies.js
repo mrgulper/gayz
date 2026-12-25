@@ -35,6 +35,7 @@ import { pickedKind } from './ZombiePicker.js'
 import { NAME_COUNT, TAG_H, TAG_W, ZOMBIE_SHINES, ZOMBIE_TIERS, animateShineFx, glowShineBody, pulseShines, pulseZombieGlows, rollZombieName, rollZombieShine, rollZombieTier, shineBody, shineCoins, shineTagMaterial, zombieGlow, zombieShineFx, zombieTagMaterial } from './ZombieNames.js'
 import { t } from './i18n.js'
 import { CRAWL_SPEED, poseCrawl } from './LegShots.js'
+import { STUMBLE_SLOW } from './HitReact.js'
 import { HEARD_RUSH } from './LoudGuns.js'
 import { Z_WALK, zombieSand, zombieSandAt } from './Quicksand.js'
 import { RUN_SPEED as THIEF_RUN, FLEE_SPEED as THIEF_FLEE } from './ZombieThief.js'
@@ -55,6 +56,7 @@ export function hitZombieWith(surv, z, amount, dir, head = false) {
   if (surv.net && !surv.net.isHost) {
     surv.net.queueHit(`z${z.id}`, amount)
     z.flash = 0.12
+    surv.react?.hit(z, amount, dir)
     surv._bleedZombie(z)
   } else {
     // A headshot, for visored zombies and their lesson (ZombieLearning.js).
@@ -70,7 +72,8 @@ export function hitZombieWith(surv, z, amount, dir, head = false) {
 
 // by: on a server, the other player whose shot this was (the kill is
 // theirs - it reaches them through PlayNet).
-export function damageZombie(surv, z, amount, dir = null, by = null) {
+// at: where it was struck (world units), when that's known.
+export function damageZombie(surv, z, amount, dir = null, by = null, at = null) {
   // Spectating, everyone's hits show (my own show where I fire).
   if (by && surv.spectating) surv.damageNumbers?.atZombie(z, amount, '', ZOMBIE_HEIGHT)
   // On a server, who did how much (for assists, _creditAssists). '' is me.
@@ -110,6 +113,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null) {
     const push = Math.min(KNOCK_MAX, KNOCK_BASE + amount / 40) / (z.boss ? 2 : 1)
     z.vx += dir.x * push
     z.vz += dir.z * push
+    // The part it hit swings back; a big hit makes it stumble (HitReact.js).
+    surv.react?.hit(z, amount, dir, at)
   }
   if (z.health > 0) return
   // Lost (fell out, or wandered far from everyone): just removed, no kill.
@@ -773,6 +778,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     zb.frozen -= dt
     speed = 0
   }
+  // Stumbling from a big hit (HitReact.js).
+  if (zb.stumble > 0) speed *= STUMBLE_SLOW
   // Soaked by a Water Gun: slowed for a while (WaterGun.js).
   if (zb.soaked > 0) {
     zb.soaked -= dt
@@ -818,6 +825,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
       tz = cz + 0.5
     }
   }
+  // Up a wall where a player climbed (LedgeClimb.js).
+  const scramble = here !== undefined && !!surv.climb?.isClimb(cx, py, cz, tx, ty, tz)
   let dx = tx - zb.x
   let dz = tz - zb.z
   // Running away: straight off from you.
@@ -838,7 +847,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   const dist = Math.hypot(dx, dz) || 1
   const want = speed * pace
-  const near = _standOff(zb, player, dt)
+  const near = !scramble && _standOff(zb, player, dt)
   if (!near) {
     zb.vx = THREE.MathUtils.damp(zb.vx, (dx / dist) * want, 10, dt)
     zb.vz = THREE.MathUtils.damp(zb.vz, (dz / dist) * want, 10, dt)
@@ -883,7 +892,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   }
   if (blocked) zb.stuck = FLANK_STUCK
   // Zombie spiders walk straight up a wall in the way (ZombieKinds.js).
-  const climbing = zb.climbs && wall
+  const climbing = (zb.climbs || scramble) && wall
   if (climbing) zb.vy = CLIMB * 1.3
   // Jump up a block when it's in the way, or the path goes up.
   if (zb.onGround && !near && (blocked || ty > zb.y + 0.6) && !onLadder && !climbing) {
@@ -919,7 +928,7 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   zb.attackCd -= dt
   const px = player.x - zb.x
   const pz = player.z - zb.z
-  if (!player.idle && !zb.thief && !(zb.frozen > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) + (zb.made ? (zb.size - 1) * 0.5 : 0) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
+  if (!player.idle && !zb.thief && !(zb.frozen > 0) && !(zb.stumble > 0) && !zb.roped && !zb.under && Math.hypot(px, pz) < (player.reach || ATTACK_RANGE) + (zb.made ? (zb.size - 1) * 0.5 : 0) && Math.abs(player.y - zb.y) < 1.5 && zb.attackCd <= 0) {
     zb.attackCd = ATTACK_COOLDOWN
     _biteWith(surv, zb, player)
   }
