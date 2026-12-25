@@ -24,7 +24,7 @@ import { setCells } from './ManorPlace.js'
 import { clayBoxGeometry } from './MenuAvatar3D.js'
 import { EchoFigure } from './EchoFigure.js'
 import { PrizeWheel, SLICES, SPINS } from './PrizeWheel.js'
-import { TVT_Z, TVT_START, PICK_FLOORS, DOOR_DZ, WHEEL_AT, SPIN_AT, STAGE, FOG_AT, CALL_AT, ROOF_AT, feet, dirOf, floorOf, doorCells, backCells, doorSpot, spot, stairFoot, stairTop } from './TowerPlace.js'
+import { TVT_Z, TVT_START, PICK_FLOORS, DOOR_DZ, WHEEL_AT, SPIN_AT, STAGE, FOG_AT, CALL_AT, ROOF_AT, feet, dirOf, floorOf, doorCells, backCells, doorSpot, spot, stairFoot, stairTop, FLOORS } from './TowerPlace.js'
 
 const Y = STORY_Y
 const S = TVT_Z
@@ -115,6 +115,11 @@ export class DontListen extends CityPart {
     this._studio(this.firstStep > SHOW_NO)
     this._buildThings()
     this.sparkle.give()
+  }
+
+  // The little map: up on the roof it's too thin to be found by itself.
+  get mapFloor() {
+    return this.F.s.bodyPos().y > Y + feet(FLOORS) - 1.5 ? Y + feet(FLOORS) - 1 : null
   }
 
   get startAt() {

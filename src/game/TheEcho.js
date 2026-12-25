@@ -2,7 +2,7 @@
 // last. On top of the TV tower in a storm (EchoPlace.js), a golden copy of
 // you (EchoFight.js). Then:
 //   - It bursts, and all the city's treasure rains down past the edges.
-//   - From the east edge: every light in the city comes back on, and the fog
+//   - From the glass balcony: every light in the city comes back on, and the fog
 //     drains away into a giant hole in the park.
 //   - The radio, small and scared. On to Chapter 5.
 // Knocked out in the fight: you start again at the part you'd got to (the
@@ -34,7 +34,7 @@ const DROP_H = 26
 const TREASURE = 170
 const NIGHT = new THREE.Color(0x1c2748)
 const FLASH = new THREE.Color(0xffeebb)
-const GOLD = new THREE.Color(0xc9a64a)
+const GOLD = new THREE.Color(0x6a5424) // the storm: dark gold
 
 const at = (list) => list.map(([x, dz, dy = 1]) => [x, S + dz, dy])
 export const ECHO_STEPS = [
@@ -48,7 +48,7 @@ export const ECHO_STEPS = [
   { do: 'boss', goal: 'gfGoalEcho', radio: 'gfRC10Start', tip: 'echo' },
   { do: 'windfall', goal: 'gfGoalWindfall', radio: 'gfRC10Rain' },
   { do: 'scene', lines: [['penny', 'gfC10c0'], ['tess', 'gfC10c1'], ['gaymi', 'gfC10c2']] },
-  { do: 'goto', at: EDGE, r: 2.6, up: TOP - 0.6, goal: 'gfGoalEchoEdge', radio: 'gfRC10Edge' },
+  { do: 'goto', at: EDGE, r: 1.7, up: TOP - 0.6, goal: 'gfGoalEchoEdge', radio: 'gfRC10Edge' },
   { do: 'drain', radio: 'gfRC10Drain' },
   { do: 'scene', lines: [['nana', 'gfC10d0'], ['hunger', 'gfC10d1'], ['gaymi', 'gfC10d2'], ['hunger', 'gfC10d3']] },
   { do: 'done' },
@@ -99,9 +99,9 @@ export class TheEcho extends CityPart {
   // The others come up to the top deck, after.
   _comeUp() {
     const F = this.F
-    this._move(F.tess, [EDGE[0] - 2.5, S + 4.5, TOP], EAST)
-    this._move(F.keeper, [EDGE[0] - 2.5, S - 4.5, TOP], EAST)
-    this._moveNana([EDGE[0] - 4.5, S + 7, TOP], EAST)
+    this._move(F.tess, [16.5, S + 5, TOP], EAST)
+    this._move(F.keeper, [16.5, S - 4.5, TOP], EAST)
+    this._moveNana([14, S + 7, TOP], EAST)
   }
 
   // ---- The storm, the city, what comes down ----
@@ -238,11 +238,13 @@ export class TheEcho extends CityPart {
     x.fillRect(0, 0, 64, 64)
     for (let i = 0; i < 8; i++) for (let k = 0; k < 8; k++) {
       if ((i * 3 + k * 5) % 7 === 0) continue
-      x.fillStyle = ['#ffd98a', '#ffc45a', '#fff0c8', '#a8d8ff'][(i * 5 + k * 3) % 11 === 0 ? 3 : (i + k) % 3]
+      x.fillStyle = ['#ffb72e', '#ff9d1c', '#ffd060', '#7ec4ff'][(i * 5 + k * 3) % 11 === 0 ? 3 : (i + k) % 3]
       x.fillRect(i * 8 + 2, k * 8 + 2, 4, 5)
     }
     const { mat } = this.below
     const map = new THREE.CanvasTexture(c)
+    map.colorSpace = THREE.SRGBColorSpace
+    map.anisotropy = 8
     map.magFilter = THREE.NearestFilter
     map.wrapS = map.wrapT = THREE.RepeatWrapping
     map.repeat.copy(mat.map.repeat)
@@ -308,7 +310,7 @@ export class TheEcho extends CityPart {
     for (const { p, p2 } of this.mine()) {
       const want = Math.atan2(p.x - HOLE.x, p.z - S - 0.5)
       const turn = (yaw) => yaw + Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)) * k
-      const pitch = -0.5
+      const pitch = -0.6
       if (p2) Object.assign(p, { yaw: turn(p.yaw), pitch: p.pitch + (pitch - p.pitch) * k })
       else {
         s.bm._yaw = turn(s.bm._yaw)
@@ -322,7 +324,7 @@ export class TheEcho extends CityPart {
     const past = this.F.step > DRAIN_NO ? 1 : this._drainT < 0 ? 0 : Math.max(0, Math.min(1, (this._drainT - 5) / 7))
     this._color ||= new THREE.Color()
     if (past > 0) this.fogColor = this._color.copy(GOLD).lerp(NIGHT, past)
-    else this.fogColor = this._flash > 0 ? this._color.copy(GOLD).lerp(FLASH, this._flash / 0.42) : null
+    else this.fogColor = this._flash > 0 ? this._color.copy(GOLD).lerp(FLASH, this._flash / 0.42) : GOLD
   }
 
   fogFar() {

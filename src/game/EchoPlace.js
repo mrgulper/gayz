@@ -1,8 +1,8 @@
 // The Gold Fog, Chapter 4 Mission 10 (2026-12-24): the very top of the TV
 // tower, in a storm (TheEcho.js plays on it). Along ECHO_Z:
 //   the low deck (feet 1) -> steps -> the round top deck (feet TOP), the
-//   mast in its middle, four boxes to get behind -> its east edge, over the
-//   park.
+//   mast in its middle, four boxes to get behind -> a glass balcony on its
+//   east side, right over the park.
 // Blocks; the city far below is meshes (SkylinePlace.makeCity).
 import * as THREE from 'three'
 import { STORY_Y } from './StoryHeight.js'
@@ -17,7 +17,7 @@ export const R = 21 // the top deck
 export const ECHO_START = [-54.5, S + 0.5]
 export const BOXES = [[-10, -10], [9, -10], [-10, 9], [9, 9]]
 export const STEPS_AT = [-31.5, S + 0.5]
-export const EDGE = [18.5, S + 0.5]
+export const EDGE = [23.5, S + 0.5] // out on the glass
 // Two cables to hold (a team job), at the foot of the steps.
 export const CABLES = [[-36.5, S - 6.5, 1], [-36.5, S + 7.5, 1]]
 // How far under the roof the city is, and the hole in the park.
@@ -67,14 +67,17 @@ export function buildEchoRoof(fog) {
     if (d <= R - 1.2) continue
     put(x, TOP - 2, dz, 'metal')
     if (x < 0 && Math.abs(dz) <= 2) continue
-    // (Lower on the east side, over the park.)
-    if (x > 0 && Math.abs(dz) <= 4) {
-      put(x, TOP, dz, 'stonefence')
-      continue
-    }
+    // (Open to the glass balcony.)
+    if (x > 0 && Math.abs(dz) <= 2) continue
     put(x, TOP, dz, 'stonebricks')
     put(x, TOP + 1, dz, 'stonefence')
     if ((x * 3 + dz * 5) % 11 === 0) put(x, TOP + 2, dz, 'redstonelamp')
+  }
+  for (let x = 21; x <= 25; x++) for (let dz = -3; dz <= 3; dz++) {
+    if (Math.hypot(x, dz) <= R) continue
+    const side = x === 25 || Math.abs(dz) === 3
+    put(x, TOP - 1, dz, Math.abs(dz) === 3 ? 'metal' : 'glass')
+    if (side) put(x, TOP, dz, 'glass')
   }
   for (const [x, dz] of BOXES) fill(x, x + 1, TOP, TOP + 1, dz, dz + 1, 'metal')
   // The mast, red and white.
@@ -90,6 +93,8 @@ export function makeBelow(B) {
   const c = makeCity(B, S, [])
   c.g.position.y = -LOW * B
   c.low.visible = true
+  // (Bigger windows: you see them from far away.)
+  c.mat.map.repeat.set(1, 3)
   const flat = (r, y, color) => {
     const m = new THREE.Mesh(new THREE.CircleGeometry(r * B, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, fog: false }))
     m.position.set(HOLE.x * B, (Y + HOLE.y + y) * B, (S + 0.5) * B)
