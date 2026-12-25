@@ -29,6 +29,7 @@ export async function _checkForUpdate(game) {
     const versionRes = await fetch('/version.json', { cache: 'no-store' })
     const { id } = await versionRes.json()
     if (!id || id === __BUILD_ID__ || id === game.settings.lastSeenBuildId) return
+    if (await undoInfo()) return showUndoneCard(game, id)
     const pageRes = await fetch('/index.html', { cache: 'no-store' })
     const freshDoc = new DOMParser().parseFromString(await pageRes.text(), 'text/html')
     const freshChangelogList = freshDoc.getElementById('changelog-list')
@@ -58,6 +59,36 @@ export async function _checkForUpdate(game) {
     // A failed check (offline, blocked request, etc.) just means no
     // banner game time - not a player-facing error worth surfacing.
   }
+}
+
+// Was an update taken back since this copy of the game was made? Going back
+// to an earlier version writes public/undo.json ({ at: when }) into that
+// version; an ordinary update never touches it, so an old one stays quiet.
+// Never there yet = the website answers with the homepage, which isn't JSON.
+async function undoInfo() {
+  try {
+    const res = await fetch('/undo.json', { cache: 'no-store' })
+    const { at } = await res.json()
+    return Number(at) > __BUILD_ID__
+  } catch {
+    return false
+  }
+}
+
+// The same card, saying "we fixed a problem" instead of What's New. It
+// doesn't fade by itself: this copy of the game has the problem in it.
+function showUndoneCard(game, id) {
+  const text = document.createElement('p')
+  text.className = 'update-undone-text'
+  text.textContent = t('updateUndoneText')
+  game.updateAvailableChangelog.replaceChildren(text)
+  game._pendingUpdateId = id
+  if (game.updateAvailableTitleEl) game.updateAvailableTitleEl.textContent = t('updateUndoneTitle')
+  if (game.updateAvailableRefreshBtn) game.updateAvailableRefreshBtn.textContent = t('updateUndoneBtn')
+  game.updateAvailableBanner.classList.remove('fading')
+  game.updateAvailableBanner.style.display = 'flex'
+  _fitUpdateBanner(game)
+  game._scheduleUpdateBannerFade(false)
 }
 
 // Patch Notes go live at 12am on each player's own clock (2026-10-12,
@@ -103,20 +134,22 @@ export function _fitUpdateBanner(game) {
 
 // Fades the What's New card out by itself after UPDATE_BANNER_SHOW_MS if
 // the player leaves it alone - the timer waits while the mouse is over it.
-export function _scheduleUpdateBannerFade(game) {
+// fades = false: it stays until closed (showUndoneCard).
+export function _scheduleUpdateBannerFade(game, fades = true) {
   const banner = game.updateAvailableBanner
   clearTimeout(game._updateBannerTimer)
+  banner._fades = fades
   if (!banner._fadeBound) {
     banner._fadeBound = true
     banner.addEventListener('mouseenter', () => clearTimeout(game._updateBannerTimer))
-    banner.addEventListener('mouseleave', () => game._scheduleUpdateBannerFade())
+    banner.addEventListener('mouseleave', () => game._scheduleUpdateBannerFade(banner._fades))
     // Clicking anywhere else fades it away too (2026-10-18).
     document.addEventListener('pointerdown', (e) => {
       if (banner.style.display !== 'none' && !banner.contains(e.target)) game._hideUpdateBanner()
     }, true)
     window.addEventListener('resize', () => _fitUpdateBanner(game))
   }
-  game._updateBannerTimer = setTimeout(() => game._hideUpdateBanner(), UPDATE_BANNER_SHOW_MS)
+  if (fades) game._updateBannerTimer = setTimeout(() => game._hideUpdateBanner(), UPDATE_BANNER_SHOW_MS)
 }
 
 // Closed with the X or faded away: remember this version was seen, so
