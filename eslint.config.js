@@ -64,6 +64,13 @@ export default [
     },
   },
   {
+    // Design a Skin's own page: its modules (Dress Up, Fashion Show...).
+    files: ['public/skin-designer/*.js'],
+    plugins: { local: noEmojiUi },
+    languageOptions: { ecmaVersion: 2022, sourceType: 'module', globals: globals.browser },
+    rules: { 'local/no-emoji': 'error', 'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }] },
+  },
+  {
     // The chat emoji picker's dataset IS the list of emoji players can type
     // into chat - user-generated content, not UI chrome, which is what the
     // no-emoji convention is about. Without this, its ~300 entries failed
@@ -103,6 +110,7 @@ export default [
     // (no bundler, no `type="module"`), so it's classic-script scope, not
     // a module.
     files: ['public/**/*.js'],
+    ignores: ['public/skin-designer/*.js'],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: 'script',

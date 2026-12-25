@@ -59,6 +59,9 @@ const DESIGNER_THREE = {
   'three.core.min.js': 'node_modules/three/build/three.core.min.js',
   'OrbitControls.js': 'node_modules/three/examples/jsm/controls/OrbitControls.js',
 }
+// Files the designer shares with the game: written once in src/game, served
+// to both as they are (they import nothing).
+const DESIGNER_SHARED = { 'doll-clothes.js': 'src/game/DollClothes.js' }
 function serviceWorkerPlugin() {
   let outDir = 'dist'
   return {
@@ -68,15 +71,18 @@ function serviceWorkerPlugin() {
     },
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const m = req.url?.match(/^\/skin-designer\/three\/([\w.]+)$/)
-        if (!m || !DESIGNER_THREE[m[1]]) return next()
+        const m = req.url?.match(/^\/skin-designer\/(three|shared)\/([\w.-]+)(?:\?.*)?$/)
+        const from = m && (m[1] === 'three' ? DESIGNER_THREE : DESIGNER_SHARED)[m[2]]
+        if (!from) return next()
         res.setHeader('Content-Type', 'text/javascript')
-        res.end(readFileSync(DESIGNER_THREE[m[1]]))
+        res.end(readFileSync(from))
       })
     },
     closeBundle() {
       mkdirSync(join(outDir, 'skin-designer', 'three'), { recursive: true })
       for (const [name, from] of Object.entries(DESIGNER_THREE)) copyFileSync(from, join(outDir, 'skin-designer', 'three', name))
+      mkdirSync(join(outDir, 'skin-designer', 'shared'), { recursive: true })
+      for (const [name, from] of Object.entries(DESIGNER_SHARED)) copyFileSync(from, join(outDir, 'skin-designer', 'shared', name))
       const files = []
       const walk = (dir) => {
         for (const name of readdirSync(dir)) {
