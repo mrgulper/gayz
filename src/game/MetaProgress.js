@@ -1,6 +1,8 @@
 // Permanent, cross-run progression: a fraction of each run's points converts
 // to "Legacy Points" when a Map 1 run ends (ProgressUI's _recordRunEnd), spent here on
 // one-time permanent upgrades applied at the start of every future run.
+import { keepUnknown, storedObject } from './KeepUnknown.js'
+
 const STORAGE_KEY = 'gayz-meta-progress'
 export const DEATH_POINTS_CONVERSION = 0.2
 // The skill tree's Legacy upgrade: this much more Points per game.
@@ -187,7 +189,13 @@ export function loadMetaProgress() {
 
 export function saveMetaProgress(meta) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({ legacyPoints: meta.legacyPoints, tree: [...meta.purchased], purchased: meta.oldPurchased || [], refunded: [...(meta.refunded || [])], prestigeLevel: meta.prestigeLevel, prestigeHistory: meta.prestigeHistory, ringSlotsBought: meta.ringSlotsBought || 0 }))
+    const old = storedObject(localStorage.getItem(STORAGE_KEY))
+    // Skills only a newer version has stay bought - until a prestige, which
+    // empties the whole tree.
+    const newer = Array.isArray(old.tree) && (old.prestigeLevel ?? 0) === meta.prestigeLevel ? old.tree.filter((id) => typeof id === 'string' && !BY_ID.has(id)) : []
+    const next = { legacyPoints: meta.legacyPoints, tree: [...new Set([...meta.purchased, ...newer])], purchased: meta.oldPurchased || [], refunded: [...(meta.refunded || [])], prestigeLevel: meta.prestigeLevel, prestigeHistory: meta.prestigeHistory, ringSlotsBought: meta.ringSlotsBought || 0 }
+    // (legacyScrap: legacyPoints' old name, already read into it.)
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(keepUnknown(old, next, (k) => k === 'legacyScrap')))
   } catch {
     // Storage unavailable (e.g. private browsing) - progress just won't persist.
   }
