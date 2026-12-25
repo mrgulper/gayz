@@ -24,7 +24,8 @@
 //                  feature off-switches (Console batch 5, "Safety")
 //   liveConfig.maintenance { on, text, at }  maintenance screen
 //   adminLog/{id}  { at, text } - the Console's action history, newest
-//                  LOG_KEPT kept
+//                  LOG_KEPT kept. `u`: 1 = has an Undo, 2 = undone
+//                  (historyUndo.js, which keeps adminUndo/{id})
 //   warnings/{pid}/{id}  { text, at, seen } - a message from the team the
 //                  player must press OK on (Console "Players" batch)
 //   mutes/{pid}    { until (0 = forever), reason, nick, at, uids }
@@ -134,7 +135,9 @@ import { BLOCK_TYPES } from '../../src/game/BlockTypes.js'
 import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, feedbackPics, feedbackApart, replyFeedback, setBugStage, unseenReplies, REPLY_TEMPLATES, clearErrors, startPoll, endPoll, deletePoll, testAlert, POLL_HOURS, cleanImages, IMAGES_MAX } from './inbox.js'
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 import { updateListState, askUpdatePost } from './discordUpdates.js'
+import { botState, botSave, botLog } from './botSettings.js'
 import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing, testSiteState, unpickTester } from './testSite.js'
+import { UNDO_ACTIONS, recorder, undoRecord, undoChange } from './historyUndo.js'
 import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
@@ -689,8 +692,8 @@ export async function adminState(db, fs, now = Date.now()) {
     autopilotAsks: askList(await db.get('autopilotAsks'), now).length,
     // The watch list and its alerts (watchList.js).
     watch: await watchState(db, now).catch(() => ({ list: [], alerts: [], days: [] })),
-    history: Object.values(log || {})
-      .map((e) => ({ at: Number(e?.at) || 0, text: cleanText(e?.text, 300) }))
+    history: Object.entries(log || {})
+      .map(([id, e]) => ({ at: Number(e?.at) || 0, text: cleanText(e?.text, 300), ...(e?.u === 1 ? { id, undo: true } : e?.u === 2 ? { undone: true } : {}) }))
       .sort((a, b) => b.at - a.at),
   }
 }
@@ -910,7 +913,8 @@ export async function setMaintenance(db, { on, text } = {}, now = Date.now()) {
 }
 
 // One line in the action history; the oldest drop off past LOG_KEPT.
-export async function logAction(db, text, now = Date.now()) {
+// `undo`: what historyUndo.js keeps so this line can be taken back.
+export async function logAction(db, text, now = Date.now(), undo = null) {
   const clean = cleanText(text, 300)
   if (!clean) return
   // Two actions in the same millisecond (a Console button that does two
@@ -920,12 +924,12 @@ export async function logAction(db, text, now = Date.now()) {
   let at = now
   for (const e of Object.values(all)) at = Math.max(at, (Number(e?.at) || 0) + 1)
   const id = `${at}${Math.random().toString(36).slice(2, 6)}`
-  all[id] = { at, text: clean }
-  await db.update({ [`adminLog/${id}`]: all[id] })
+  all[id] = { at, text: clean, ...(undo ? { u: 1 } : {}) }
+  await db.update({ [`adminLog/${id}`]: all[id], ...(undo ? { [`adminUndo/${id}`]: undo } : {}) })
   const ids = Object.keys(all).sort((a, b) => (all[a]?.at || 0) - (all[b]?.at || 0))
   if (ids.length > LOG_KEPT) {
     const drop = {}
-    for (const old of ids.slice(0, ids.length - LOG_KEPT)) drop[`adminLog/${old}`] = null
+    for (const old of ids.slice(0, ids.length - LOG_KEPT)) drop[`adminLog/${old}`] = drop[`adminUndo/${old}`] = null
     await db.update(drop)
   }
 }
@@ -1764,6 +1768,7 @@ const LOG_TEXT = {
   roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
   roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
   discordUpdatesPost: (b) => `Discord update list ${cleanText(b.version, 20)} sent to the bot (${Array.isArray(b.lines) ? b.lines.length : 0} lines)`,
+  botSave: (b) => botLog(b),
   roleSettings: (b) => `VIP by gems ${b.vipOn === false ? 'off' : `on at ${Math.floor(Number(b.vipGems)) || 0} gems`}`,
   helperRemove: (b) => `Helper account removed${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
   serverCmd: (b) => powerLog(b),
@@ -1884,6 +1889,9 @@ const ACTION_FNS = {
   staffLog: async (db) => ({ log: await staffLogList(db) }),
   // Discord update list (discordUpdates.js, 2026-12-20).
   discordUpdates: (db) => updateListState(db),
+  // The Discord bot's numbers (botSettings.js, 2026-12-25).
+  botState: (db) => botState(db),
+  botSave: (db, body) => botSave(db, body),
   discordUpdatesPost: (db, body) => askUpdatePost(db, body),
   languages: () => languageReport(),
   liveMap: (db) => liveMap(db),
@@ -1965,15 +1973,35 @@ const ACTION_FNS = {
   helperCheck: (db, body) => checkReport(db, body),
 }
 
+// Undo in History. The undo is a change like any other: it gets its own
+// line, and that line can be undone too ("put it back after all").
+async function historyUndo(db, body, fs) {
+  const now = Date.now()
+  const rec = recorder(db)
+  const done = await undoChange(rec.db, fs, body, now, syncChatMutes)
+  for (const p of rec.before.keys()) if (/^admin(Log|Undo)\//.test(p)) rec.before.delete(p)
+  const undo = await undoRecord(db, rec.before, now).catch(() => null)
+  const was = /^Undid: /.test(done.text) ? `Put back: ${done.text.slice(7)}` : `Undid: ${done.text.replace(/^Put back: /, '')}`
+  await logAction(db, was, now, undo).catch(() => {})
+  return { ok: true, error: done.error }
+}
+
 // Every change also adds its line to the history - after it worked, and
-// a history hiccup never undoes or fails the change itself.
+// a history hiccup never undoes or fails the change itself. The ones in
+// UNDO_ACTIONS also keep what was there before (historyUndo.js).
 export const ADMIN_ACTIONS = Object.fromEntries(
   Object.entries(ACTION_FNS).map(([name, fn]) => [
     name,
     async (db, body, fs) => {
-      const result = await fn(db, body, fs)
-      if (LOG_TEXT[name]) await logAction(db, LOG_TEXT[name](body || {})).catch(() => {})
+      if (!LOG_TEXT[name]) return fn(db, body, fs)
+      // (A plain kick is over in 2 minutes: nothing to take back.)
+      const rec = UNDO_ACTIONS.has(name) && !(name === 'kick' && Number(body?.minutes) === -1) ? recorder(db) : null
+      const result = await fn(rec ? rec.db : db, body, fs)
+      const now = Date.now()
+      const undo = rec ? await undoRecord(db, rec.before, now).catch(() => null) : null
+      await logAction(db, LOG_TEXT[name](body || {}), now, undo).catch(() => {})
       return result
     },
   ])
 )
+ADMIN_ACTIONS.historyUndo = historyUndo
