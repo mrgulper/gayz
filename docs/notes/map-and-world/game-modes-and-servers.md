@@ -225,6 +225,14 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `StoryHeight.js` holds `STORY_Y` alone: the places' files import each other in a ring, and the dev server crashed on it.
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-city-4.spec`, `story-online-7.spec` to `story-online-10.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
 
+## The Gold Fog story, Chapter 5 (2026-12-25, batch 1: missions index 40 and 41)
+- Same shape as Chapter 4 (`CityPart` line classes, `PLACES`, `CITY_EXTRAS`, `TOUGH`). All ten names are in `MISSION_IDS`; `PLAYABLE` says how many are built.
+- **Mission 1** `GoingDown.js` + `ShaftPlace.js` (z 3700). The lift never moves: `Shaft` (meshes) slides up past it. `line.down` (blocks, host only) says how deep; the rock, sky, colors and gold line all follow from it. `do: 'down'` rides to `to`, waves at depths, the next one waits while `CROWD` zombies are up. Hunters hit the motor (`target`); broken = stopped till it's clear (`crowded`) and mended with Use. `do: 'black'` = the light goes out (`#gf-black`), a still ring of zombies, then the lamp.
+- **Mission 2** `GlowCaves.js` + `CavePlace.js` (z 3900). `hollow(x, dz)` is the shape of the caves; walls, floor, mushrooms and secret walls all come from it. Caps are instanced meshes, each with its own brightness (`shrooms[i].v`). Under a cap: nothing, loot or a zombie.
+- `GoldArmor.js`: the gold helmet (`GoldHelmet`), for missions after this one too: `wear()`, then unfound coins/boxes and the secret doors you hand it glow through rock.
+- Spawn spots must not be a mushroom's stem: a zombie put in one gets stuck and the fight never ends.
+- Tests: `story-deep.spec.js`, `story-online-11.spec.js`.
+
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
 - **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.

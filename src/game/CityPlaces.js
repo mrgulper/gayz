@@ -11,6 +11,8 @@ import { SKY_EXTRAS } from './SkylinePlace.js'
 import { COAST_EXTRAS } from './CoasterPlace.js'
 import { TVT_EXTRAS } from './TowerPlace.js'
 import { ECHO_EXTRAS } from './EchoPlace.js'
+import { SHAFT_EXTRAS } from './ShaftPlace.js'
+import { GLOW_EXTRAS } from './CavePlace.js'
 import { PARK_EXTRAS } from './ParkPlace.js'
 import { POW_EXTRAS } from './PowerPlace.js'
 import { SUB_EXTRAS } from './SubwayPlace.js'
@@ -182,4 +184,6 @@ export const CITY_EXTRAS = {
   37: COAST_EXTRAS,
   38: TVT_EXTRAS,
   39: ECHO_EXTRAS,
+  40: SHAFT_EXTRAS,
+  41: GLOW_EXTRAS,
 }

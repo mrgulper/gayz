@@ -1,4 +1,4 @@
-// Chapter 3's and 4's missions and which place each one happens in (2026-12-23).
+// Chapter 3's, 4's and 5's missions and which place each one happens in (2026-12-23).
 // GoldFog.js asks here, so a new mission only needs a line in PLACES.
 //   build(fog)  - its blocks; `built`: a name, so a place is built once
 //   make(fog)   - its `F.line` (an IslandPart)
@@ -32,6 +32,10 @@ import { DontListen, TVT_STEPS, TVT_TESS, TVT_GAYMI } from './DontListen.js'
 import { buildTower } from './TowerPlace.js'
 import { TheEcho, ECHO_STEPS, ECHO_TESS, ECHO_GAYMI } from './TheEcho.js'
 import { buildEchoRoof } from './EchoPlace.js'
+import { GoingDown, LIFT_STEPS, LIFT_TESS, LIFT_GAYMI } from './GoingDown.js'
+import { buildShaft } from './ShaftPlace.js'
+import { GlowCaves, GLOW_STEPS, GLOW_TESS, GLOW_GAYMI } from './GlowCaves.js'
+import { buildCaves } from './CavePlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -53,6 +57,9 @@ export const CITY_PARK = 36
 export const CITY_COASTER = 37
 export const CITY_TOWER = 38
 export const CITY_ECHO = 39
+// Chapter 5, The Way Down.
+export const DEEP_LIFT = 40
+export const DEEP_GLOW = 41
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -79,7 +86,9 @@ const PLACES = {
   [CITY_COASTER]: { zone: 'coaster', built: ['coaster', buildCoaster], make: LastRide, tess: COAST_TESS, gaymi: COAST_GAYMI },
   [CITY_TOWER]: { zone: 'tvtower', built: ['tvtower', buildTower], make: DontListen, tess: TVT_TESS, gaymi: TVT_GAYMI },
   [CITY_ECHO]: { zone: 'echoroof', built: ['echoroof', buildEchoRoof], make: TheEcho, tess: ECHO_TESS, gaymi: ECHO_GAYMI },
+  [DEEP_LIFT]: { zone: 'shaft', built: ['shaft', buildShaft], make: GoingDown, tess: LIFT_TESS, gaymi: LIFT_GAYMI },
+  [DEEP_GLOW]: { zone: 'glow', built: ['glow', buildCaves], make: GlowCaves, tess: GLOW_TESS, gaymi: GLOW_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS, TVT_STEPS, ECHO_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS, TVT_STEPS, ECHO_STEPS, LIFT_STEPS, GLOW_STEPS]
