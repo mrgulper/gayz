@@ -427,7 +427,7 @@ export class Payday extends IslandPart {
     else hidePill('gfstreet')
     if (st.do === 'gemrun') {
       if (!this.mirror) this._hurry(...CROWD_HURRY)
-      this.left -= dt
+      this.left -= dt * F.mercy.hurt
       if (this.runner) F._beamAt([this.runner.x, this.runner.z], this.runner.y - Y)
       if (Math.ceil(this.left) !== this._shown) {
         this._shown = Math.ceil(this.left)

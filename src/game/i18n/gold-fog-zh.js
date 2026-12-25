@@ -1536,6 +1536,7 @@ export default {
   gfTip_crown: "现在用老闪光打败的每个僵尸都会爆出更多金币。一发充能射击就能打爆一大群。",
   gfSeatPress: "{key}：坐上车",
   gfShoePress: "{key}：捡起鞋子",
+  gfMercy: "你能行！这次僵尸会弱一点。",
   gfTip_penny: "跟着箭头找到粉色面包车，在它的后门按使用键。",
   // Online with friends (GoldFogNet.js).
   gfNetOff: "联机：关",

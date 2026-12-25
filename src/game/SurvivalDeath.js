@@ -52,6 +52,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   amount *= surv.kart?.hurtMult() ?? 1
   // A cursed Glass gun in my hand (CursedGuns.js).
   amount *= surv.curse?.hurtMult() ?? 1
+  // Lost this story mission before (StoryMercy.js).
+  amount *= surv.goldFog?.mercy.hurt ?? 1
   // Worn armor (the inventory's armor slots) takes its share first.
   amount *= 1 - (surv.inv?.damageCut() || 0)
   const p = surv.bm.tryMode.pos

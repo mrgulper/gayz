@@ -216,7 +216,7 @@ export class CityPart extends IslandPart {
       })
     }
     this._sniffT = (this._sniffT ?? 3) - dt
-    if (this._sniffT > 0 || this.F.over || this.F._waitScene || this.riding || penny.state !== 'follow' || penny.job) return
+    if (this._sniffT > 0 || this.F.over || this.F._waitScene || this.riding || this.F._radioLeft > 0 || penny.state !== 'follow' || penny.job) return
     this._sniffT = 1
     const to = this._smells(penny)
     if (!to) return
@@ -326,7 +326,7 @@ export class CityPart extends IslandPart {
     this.sparkle.update(dt)
     this.penny?.update(dt, !on || !!this.F._waitScene || this.F.over)
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
-    if (this.sacks.length || this.penny?.tricks.fetch) this._fetchPill()
+    if (this.sacks.length || this.penny?.tricks.fetch || this._canSend) this._fetchPill()
     this._sniffStep(dt)
     if (!this.mirror) this._dropFallen()
   }

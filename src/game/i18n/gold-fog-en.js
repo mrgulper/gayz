@@ -1536,6 +1536,7 @@ export default {
   gfTip_crown: "Every zombie you beat with Old Sparkle bursts into extra coins now. A charged shot can burst a whole crowd.",
   gfSeatPress: "{key}: get in the cart",
   gfShoePress: "{key}: pick up the shoe",
+  gfMercy: "You've got this! The zombies are a little weaker this time.",
   gfTip_penny: "Follow the arrow to the pink van and press the Use key at its back doors.",
   // Online with friends (GoldFogNet.js).
   gfNetOff: "Online: Off",

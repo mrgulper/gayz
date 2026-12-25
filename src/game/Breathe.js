@@ -359,7 +359,7 @@ export class Breathe extends VaultPart {
 
   _turnStep(dt) {
     const F = this.F
-    this.turn = Math.min(1, this.turn + dt / TURN_S)
+    this.turn = Math.min(1, this.turn + (dt * this.F.mercy.hurt) / TURN_S)
     if (!this.mirror) this.front = TUNNEL_END - 2 + this.turn * 16
     const more = !this.mirror && VIC_MORE[this._crowd]
     if (more && this.turn * TURN_S >= more[0]) {

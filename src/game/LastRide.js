@@ -122,6 +122,11 @@ export class LastRide extends CityPart {
     return 170
   }
 
+  // A friend who's down on the ride: picked up from any seat.
+  get reviveR() {
+    return this.riding ? ROWS_MAX * ROW : 0
+  }
+
   get riding() {
     return this.t >= 0 && this.t < this.track.total
   }
@@ -312,9 +317,9 @@ export class LastRide extends CityPart {
     this._was = d
     this._place(d)
     const q = this.track.at(d)
-    for (const { p, hurt } of this.mine()) {
+    for (const { p, hurt, down } of this.everyone()) {
       const key = this._key(p)
-      const want = key === 'p2' ? p._sideIn || 0 : s.bm.tryMode._sideIn || 0
+      const want = down ? 0 : key === 'p2' ? p._sideIn || 0 : s.bm.tryMode._sideIn || 0
       this.lean[key] += Math.max(-LEAN_V * dt, Math.min(LEAN_V * dt, want - this.lean[key]))
       const [row, side] = this._seat(key)
       const at = this.track.at(d - row * ROW, side + this.lean[key] * WIDE)

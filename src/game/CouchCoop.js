@@ -210,6 +210,7 @@ export class CouchCoop {
     if (this.s._campSafe(p.x, p.z) || lawOn(this.s, 'safe') || zoneAt(this.s, 'safe', p.x, p.z)) return
     // Equal Player 2's own armor takes its share first.
     if (this.gear) amount = this.gear.soak(amount)
+    amount *= this.s.goldFog?.mercy.hurt ?? 1
     this.gear?.stopEmote()
     p.health = Math.max(0, p.health - amount)
     p.hurtFlash = 0.45
@@ -634,7 +635,9 @@ export class CouchCoop {
   _revives(dt) {
     const p = this.p2
     const p1 = this.s.bodyPos()
-    const near = Math.hypot(p.x - p1.x, p.z - p1.z) < REVIVE_RANGE && Math.abs(p.y - p1.y) < 1.6
+    // (On a story ride: from any seat, LastRide.js.)
+    const far = this.s.goldFog?.line?.reviveR || 0
+    const near = Math.hypot(p.x - p1.x, p.z - p1.z) < Math.max(REVIVE_RANGE, far) && Math.abs(p.y - p1.y) < Math.max(1.6, far)
     if (this.p1Down) {
       this.reviveP1 = !p.isDown && near ? this.reviveP1 + dt : Math.max(0, this.reviveP1 - dt)
       if (this.reviveP1 >= REVIVE_TIME) {

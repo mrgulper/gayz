@@ -78,6 +78,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth, CHEST_LOOT } from './BuildSurvival.js'
 import { ammoFor } from './PlayWeapons.js'
+import { StoryMercy } from './StoryMercy.js'
 import { openScreen, closeScreen, screenOpen } from './CampScreen.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
@@ -200,7 +201,7 @@ const RUNNER_GEMS = 5
 // Mission 5 (guesses): train parts to find, the train's health, how long
 // the ride is, extra coins each zombie on the train spits out.
 export const PARTS = 4
-export const TRAIN_HP = 120
+export const TRAIN_HP = 140
 export const RIDE_S = 70
 const RIDE_COINS = 6
 // Mission 6 (guesses): how far you see in the harbor (the fog is thickest
@@ -236,7 +237,7 @@ const PILE_R = 1.4
 // Mission 8 (guesses): the gate's health, how long the night is, extra
 // coins each zombie spits out (the loot storm), the chance of a gem too,
 // how close you get before a zombie fights you instead of the gate.
-export const GATE_HP = 650
+export const GATE_HP = 780
 export const SIEGE_S = 180
 // The gate's team job (two of you): from this many seconds in; gives back
 // this much of the gate's health. Guesses.
@@ -497,6 +498,7 @@ export class GoldFog {
   constructor(survival, mission = 0, part = 0) {
     this.s = survival
     this.from = part | 0
+    this.mercy = new StoryMercy(this)
     this.mission = Math.max(0, Math.min(PLAYABLE - 1, mission | 0))
     this.step = -1
     this.over = false
@@ -928,6 +930,7 @@ export class GoldFog {
     this._flee = null
     this._siege = null
     this._said = {}
+    this.mercy.start()
     this._fight?.dispose()
     this._fight = null
     this._team?.dispose()
@@ -2000,7 +2003,7 @@ export class GoldFog {
 
   _fleeClock(dt) {
     const f = this._flee
-    f.left -= dt
+    f.left -= dt * this.mercy.hurt
     if (Math.ceil(f.left) === f.shown) return
     f.shown = Math.ceil(f.left)
     this._goal()
@@ -2253,6 +2256,7 @@ export class GoldFog {
 
   _stopAll(key) {
     this._failKey = key
+    this.mercy.lost()
     this.over = true
     this._team?.dispose()
     this._team = null
@@ -2410,6 +2414,7 @@ export class GoldFog {
     }
     this.line?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0 && !this.online?.stuck)
     this.extras?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
+    this.mercy.update(dt)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
     if (this._doneLeft > 0) {
@@ -2468,7 +2473,7 @@ export class GoldFog {
       }
     } else if (st.do === 'chase' && this._run) {
       const r = this._run
-      r.left -= dt
+      r.left -= dt * this.mercy.hurt
       this._beamAt([this._runner.x, this._runner.z])
       if (Math.ceil(r.left) !== r.shown) {
         r.shown = Math.ceil(r.left)
@@ -2525,6 +2530,7 @@ export class GoldFog {
     }
     this.over = true
     this.won = true
+    this.mercy.won()
     hidePill('gfradio')
     if (this.online) this.online.wonAll()
     else this.s._win()
