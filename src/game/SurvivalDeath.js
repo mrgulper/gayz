@@ -225,6 +225,12 @@ export function _die(surv, won = false) {
     set('build-play-over-title', fogEnd.title)
     set('build-play-over-text', fogEnd.text)
   }
+  // Take Back the City: your streets stay yours (TakeBack.js).
+  const cityEnd = surv.takeBack?.endText()
+  if (cityEnd) {
+    set('build-play-over-title', cityEnd.title)
+    set('build-play-over-text', cityEnd.text)
+  }
   const raidEnd = surv.raid?.endText(won)
   if (raidEnd) {
     set('build-play-over-title', raidEnd.title)
@@ -239,7 +245,7 @@ export function _die(surv, won = false) {
   // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
   // ...nor in a camp raid (CampRaid.js).
   const kept = reward && surv.fromMenu && !surv.training && !surv.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
-  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog || surv.takeBack ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
   // Dying: the run goes on from a fresh spawn or you leave, so say that
   // A silly line about who got you (DeathJokes.js) - a zombie that bit
   // you in the last few seconds, or a "nobody did it" one.

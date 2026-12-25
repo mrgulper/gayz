@@ -728,6 +728,8 @@ body.couch-split #build-try-map { top: 50px; right: calc(50% + 12px); }
 body.couch-split #build-play-msg { max-width: 46vw; white-space: normal; }
 /* (A story boss's bar: on the right half, the map's over the middle.) */
 body.couch-split #escort-bar { left: 75%; max-width: 46vw; }
+/* (Lower: Player 2's coins line sits above it. The left half's top is the map's.) */
+body.couch-split #takeback-bar { left: 75%; top: 96px; max-width: 46vw; }
 body.couch-split #play-pills,
 body.couch-split #play-first-hint,
 body.couch-split #lore-toast { left: 25%; max-width: 46vw; white-space: normal; }
