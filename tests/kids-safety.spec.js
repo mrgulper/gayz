@@ -205,6 +205,20 @@ test('Gallery: Report hides a post or comment at once, 10 reports hide it for al
   expect(await page.evaluate(() => window.__sent.filter((s) => s[0] === 'report').length)).toBe(3)
 })
 
+test('Map of the Week never shows a map that reports or the team hid', async ({ page }) => {
+  await page.addInitScript(() => {
+    const map = (id, mapCode, likes, more = {}) => ({ id, mapCode, title: id, creatorNickname: 'X', creatorUid: 'x', likes, createdAt: Date.now(), image: '', ...more })
+    localStorage.setItem('gayz-gallery-reported', JSON.stringify(['mine']))
+    localStorage.setItem('gayz-home-mapweek', JSON.stringify({ at: Date.now(), pin: '', list: [map('down', 'AAAAA1', 90, { hidden: true }), map('ten', 'AAAAA2', 80, { reports: 10 }), map('mine', 'AAAAA3', 70), map('fine', 'AAAAA4', 5, { reports: 9 })] }))
+  })
+  await gotoAndWaitForGame(page)
+  await expect.poll(() => page.evaluate(() => {
+    const g = window.__game
+    if (!g._homeMapWeek) g._renderHomeExtras()
+    return g._homeMapWeek?.code
+  })).toBe('AAAAA4')
+})
+
 test('chat stops private info and says why; the sign-in card says 13+', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const out = await page.evaluate(async () => {

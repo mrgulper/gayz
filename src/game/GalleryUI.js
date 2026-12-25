@@ -43,7 +43,7 @@ export const GALLERY_HIDE_AT = 10
 const REPORTED_KEY = 'gayz-gallery-reported'
 const REPORTED_MAX = 300
 
-function reportedIds() {
+export function reportedIds() {
   try {
     const list = JSON.parse(localStorage.getItem(REPORTED_KEY) || '[]')
     return Array.isArray(list) ? list.filter((id) => typeof id === 'string') : []
@@ -56,8 +56,10 @@ const reportId = (postId, commentId = '') => (commentId ? `${postId}_${commentId
 function noteReported(id) {
   try { localStorage.setItem(REPORTED_KEY, JSON.stringify([...reportedIds().filter((x) => x !== id), id].slice(-REPORTED_MAX))) } catch { /* storage full or blocked */ }
 }
-// `mine`: the ids from reportedIds(), read once for a whole list.
-const allowed = (item, id, mine) => item.hidden !== true && (Number(item.reports) || 0) < GALLERY_HIDE_AT && !mine.includes(id)
+// May everyone see it, and did this player not report it? (Also asked by
+// the homepage's Map of the Week.) `mine`: the ids from reportedIds(), read
+// once for a whole list.
+export const galleryShown = (item, id, mine) => item.hidden !== true && (Number(item.reports) || 0) < GALLERY_HIDE_AT && !mine.includes(id)
 
 function api(game) {
   return game.__galleryBackendForTests || CloudSync
@@ -256,7 +258,7 @@ async function showList(game) {
   }
   if (game._galleryKind !== kind) return
   const mine = reportedIds()
-  game._galleryPosts = (posts || []).filter((p) => p && typeof p.id === 'string' && p.kind === kind && allowed(p, p.id, mine))
+  game._galleryPosts = (posts || []).filter((p) => p && typeof p.id === 'string' && p.kind === kind && galleryShown(p, p.id, mine))
   if (!posts && empty) {
     empty.textContent = t('galleryLoadFailed')
     return
@@ -456,7 +458,7 @@ async function loadComments(game, post) {
   }
   if (game._galleryOpen !== post) return
   const mine = reportedIds()
-  post._comments = comments.filter((c) => c && typeof c.text === 'string' && allowed(c, reportId(post.id, c.id), mine))
+  post._comments = comments.filter((c) => c && typeof c.text === 'string' && galleryShown(c, reportId(post.id, c.id), mine))
   renderComments(game)
 }
 

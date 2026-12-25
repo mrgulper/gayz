@@ -310,7 +310,7 @@ export async function galleryMaps() {
     structuredQuery: {
       from: [{ collectionId: 'gallery' }],
       where: { fieldFilter: { field: { fieldPath: 'kind' }, op: 'EQUAL', value: { stringValue: 'map' } } },
-      select: { fields: ['mapCode', 'title', 'creatorNickname', 'likes', 'createdAt'].map((f) => ({ fieldPath: f })) },
+      select: { fields: ['mapCode', 'title', 'creatorNickname', 'likes', 'createdAt', 'hidden', 'reports'].map((f) => ({ fieldPath: f })) },
       limit: 80,
     },
   })
@@ -319,6 +319,8 @@ export async function galleryMaps() {
     const d = r.document
     if (!d?.name) continue
     const f = d.fields || {}
+    // Taken down, or hidden by 10 reports (GalleryUI.js GALLERY_HIDE_AT).
+    if (f.hidden?.booleanValue === true || int(f.reports) >= 10) continue
     out.push({ id: d.name.split('/').pop(), mapCode: str(f.mapCode), title: str(f.title), by: str(f.creatorNickname), likes: int(f.likes), createdAt: int(f.createdAt) })
   }
   return out.sort((a, b) => b.likes - a.likes || b.createdAt - a.createdAt)
