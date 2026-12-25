@@ -1612,7 +1612,7 @@ export class Game {
 
   _gateChangelog() { return InfoPagesUI._gateChangelog(this) }
 
-  _scheduleUpdateBannerFade() { return InfoPagesUI._scheduleUpdateBannerFade(this) }
+  _scheduleUpdateBannerFade(...a) { return InfoPagesUI._scheduleUpdateBannerFade(this, ...a) }
 
   _hideUpdateBanner() { return InfoPagesUI._hideUpdateBanner(this) }
 
