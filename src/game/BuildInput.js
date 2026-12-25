@@ -357,6 +357,11 @@ export function setupBuildInput(bm) {
       if (e.code === 'Escape' || e.code === getKeyFor('ringBag')) bm.survival.ringEditor.close()
       return
     }
+    // Report a Bug over the pause screen: back to the pause screen.
+    if (bm.gameMenu.reportOpen) {
+      if (e.code === 'Escape') bm.gameMenu.closeReport()
+      return
+    }
     if (e.code === 'Tab') {
       e.preventDefault()
       bm.togglePicker()
