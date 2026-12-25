@@ -1656,7 +1656,7 @@ export class BuildTryMode {
 // scene's bright lights (made for shiny metal) - otherwise the skin washes
 // out to near white.
 export function buildArms(skin, list) {
-  const character = buildTexturedCharacter(skin)
+  const character = buildTexturedCharacter(skin, { clothes: false })
   const arms = new THREE.Group()
   const up = new THREE.Vector3(0, -1, 0)
   for (const { limb, shoulder, hand } of list) {
