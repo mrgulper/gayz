@@ -1646,7 +1646,8 @@ html.ui-theme-biome :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--bi
 html.ui-theme-biome :is(#escort-bar, .gf-team-bar) .escort-track { background: var(--biome-line); }
 html.ui-theme-clean :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
 /* Take Back the City: the power box starting up, or under attack (TakeBack.js). */
-#takeback-bar { white-space: nowrap; }
+#takeback-bar { top: 84px; white-space: nowrap; }
+body.touch-play-on #takeback-bar { top: 74px; }
 #takeback-bar b { font-weight: 400; }
 #takeback-bar em { font-style: normal; }
 #takeback-bar .escort-track span { background: #ffb020; }
@@ -1660,6 +1661,7 @@ body.touch-play-on #siege-bar { top: 66px; }
   #play-perk-row, body.touch-play-on #play-perk-row { top: 240px; left: 8px; max-width: calc(100vw - 16px); }
   :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
+  #takeback-bar, body.touch-play-on #takeback-bar { top: 270px; }
   :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
 }
 

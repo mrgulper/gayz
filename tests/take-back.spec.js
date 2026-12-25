@@ -57,21 +57,33 @@ test('take back the city: win a street, it lights up, pays, and is kept', async 
     k._spawn = () => false
     for (let i = 0; i < 30; i++) k.step(0.5)
     out.charging = k.job.p > 0.3 && k.job.p < 0.45
-    // A zombie at the box: it stops. Nobody there: it drains.
+    // A zombie at the box: half as fast. Three: it stops. Nobody there: it drains.
     const b = k.boxes.get('camp')
-    const zb = s._extraZombie(b.q.x + 1.9, b.y, b.q.z + 0.5, null)
-    zb.tb = 'camp'
-    k.job.alive.add(zb)
+    const zbs = [1.9, -0.9, 1.7].map((off) => {
+      const zb = s._extraZombie(b.q.x + off, b.y, b.q.z + 0.5, null)
+      zb.tb = 'camp'
+      k.job.alive.add(zb)
+      return zb
+    })
+    const gone = (zb) => {
+      zb.lost = true
+      zb.health = 0
+      k.onGone(zb)
+      zb.tb = null
+    }
     const p0 = k.job.p
     k.step(0.5)
     out.stopped = k.job.p === p0 && document.getElementById('takeback-bar').classList.contains('low')
-    zb.lost = true
-    zb.health = 0
-    k.onGone(zb)
-    zb.tb = null
-    window.__stand('camp', 20)
+    gone(zbs[1])
+    gone(zbs[2])
+    const p1 = k.job.p
     k.step(0.5)
-    out.drains = k.job.p < p0
+    out.slowed = Math.abs((k.job.p - p1) * 40 - 0.25) < 0.01
+    gone(zbs[0])
+    window.__stand('camp', 20)
+    const p2 = k.job.p
+    k.step(0.5)
+    out.drains = k.job.p < p2
     window.__stand('camp')
     const coins = s._coinsEarned
     for (let i = 0; i < 80 && k.job; i++) k.step(0.5)
@@ -89,7 +101,7 @@ test('take back the city: win a street, it lights up, pays, and is kept', async 
   })
   expect(r).toEqual({
     mode: 'takeBack', noWaves: true, boxes: 10, hud: true, ownStreet: true, reachable: [], campIsHome: null, dark: [true, true], gloomy: true, pill: true,
-    started: true, again: true, charging: true, stopped: true, drains: true, won: true, lit: [true, true], bright: true,
+    started: true, again: true, charging: true, stopped: true, slowed: true, drains: true, won: true, lit: [true, true], bright: true,
     saved: { own: ['camp'], paid: ['camp'], done: false }, people: true, paid: true, end: '1 of 10 streets are yours, and they stay yours. Play again to win more!',
   })
   // Leaving puts the city back, and the street is still mine next time.

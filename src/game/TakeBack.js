@@ -8,8 +8,8 @@
 // - A dark street: its lamps are out, the world goes gloomy while you're in
 //   it, a red beam stands on its box and zombies roam (_roam).
 // - Use the box: the power starts up (a 'wake' job). It takes WAKE_S seconds
-//   with someone within RING blocks and no zombie at the box; it stops while
-//   one is at it, and drains while everyone's away. Zombies pour in.
+//   with someone within RING blocks; each zombie at the box slows it, JAM of
+//   them stop it, and it drains while everyone's away. Zombies pour in.
 // - Done: the lamps come back and windows light up from the box outwards,
 //   the zombies left there burst, the first time in this city pays a Jackpot,
 //   opened chests fill up again and two people move in.
@@ -59,6 +59,8 @@ export const WAKE_S = 40
 export const RING = 13
 export const USE_R = 3
 export const BOX_R = 2.1 // a zombie this close is at the box
+const BOX_SHARE = 0.4 // of the job's zombies go for the box, the rest for you
+export const JAM = 3 // this many at the box: the power stops
 export const KEEP = 2 // attacks start once you hold this many
 export const ATTACK_FIRST_S = 100
 export const ATTACK_GAP_S = [140, 220]
@@ -72,14 +74,15 @@ export const PAY_S = 60
 export const WIN_XP = 40
 export const CITY_GEMS = 10
 const COINS_AGAIN = 40 // winning a street again after losing it
-const WINDOWS = 36 // lit windows a street, at most
+const WINDOWS = 72 // lit windows a street, at most
 const LIT = ['ochrefroglight', 'glowstone', 'ochrefroglight']
 const LAMP_OFF = 'brownterracotta'
 const GLOOM = 0.5
 const PEOPLE = 2
 const SPAWN_MIN = 20 // never closer to a player than this
 const SPAWN_MAX = 42
-const LIGHTS_A_FRAME = 6
+const LIGHTS_AT_ONCE = 9 // the next few once those are drawn, or after
+const LIGHTS_GAP_S = 0.45
 const RED = 0xff3b30
 const AMBER = 0xffb020
 const GREEN = 0x6dff8a
@@ -178,7 +181,7 @@ export class TakeBack {
     }
     for (const q of STREETS) {
       // Every few of them, not a solid wall of light: the same ones each time.
-      const some = windows.get(q.id).filter((c) => Math.abs(Math.imul(c.x * 73 + c.y * 179 + c.z * 283, 2654435761) >> 8) % 5 < 2)
+      const some = windows.get(q.id).filter((c) => Math.abs(Math.imul(c.x * 73 + c.y * 179 + c.z * 283, 2654435761) >> 8) % 5 < 3)
       some.sort((a, b) => a.d - b.d)
       const list = this.lights.get(q.id).concat(some.slice(0, WINDOWS)).sort((a, b) => a.d - b.d)
       this.lights.set(q.id, list)
@@ -254,14 +257,25 @@ export class TakeBack {
     for (const c of this.lights.get(id) || []) this.queue.push({ ...c, id, on })
   }
 
+  // Each light redraws the chunks it shines on. All at once that froze the
+  // picture (4 fps while a street lit up, 2026-12-25), so they go in the
+  // world's own slow queue instead: a few ms a frame, nearest you first.
   _flushLights(n) {
     const bm = this.s.bm
+    const ch = bm._chunks
+    const before = new Set(ch?.dirty)
     for (let i = 0; i < n && this.queue.length; i++) {
       const c = this.queue.shift()
       const key = bm._key(c.x, c.y, c.z)
       // On: a lamp as it was, a window glowing. Off: the other way round.
       if (c.lamp === c.on) this.tb.back(key)
       else if (bm.getBlockAt(c.x, c.y, c.z)) this.tb.put(c.x, c.y, c.z, c.lamp ? LAMP_OFF : LIT[(c.x + c.y + c.z + 300) % LIT.length])
+    }
+    if (n === Infinity || !ch) return
+    for (const key of [...ch.dirty]) {
+      if (before.has(key)) continue
+      ch.dirty.delete(key)
+      ch.markLazy(key)
     }
   }
 
@@ -329,11 +343,12 @@ export class TakeBack {
     const s = this.s
     const j = this.job
     const b = this.boxes.get(j.id)
-    const near = this._players().some((p) => Math.hypot(p.x - b.q.x - 0.5, p.z - b.q.z - 0.5) < RING)
+    // (Not from inside the safe camp: Camp Road's box is close to it.)
+    const near = this._players().some((p) => Math.hypot(p.x - b.q.x - 0.5, p.z - b.q.z - 0.5) < RING && !this.s.camp?.inside(p.x, p.z))
     j.at = this._atBox(b)
     j.near = near
     if (!near) j.p -= dt / WAKE_S / 1.5
-    else if (!j.at) j.p += dt / WAKE_S
+    else if (j.at < JAM) j.p += dt / WAKE_S / (1 + j.at)
     if (j.p <= 0 && !near) {
       j.away += dt
       if (j.away > 4) {
@@ -347,10 +362,10 @@ export class TakeBack {
       j.boss = false
       if (this._spawn(b, true)) s._message(t('tbBoss'), 4)
     }
-    const cap = Math.min(12, 5 + BY_ID[j.id].tough + Math.floor(this.won / 2))
+    const cap = Math.min(10, 4 + BY_ID[j.id].tough + Math.floor(this.won / 3))
     this._spawnIn -= dt
     if (near && this._spawnIn <= 0 && j.alive.size < cap) {
-      this._spawnIn = Math.max(0.9, 2.3 - 0.1 * this.won - 0.2 * BY_ID[j.id].tough)
+      this._spawnIn = Math.max(1.5, 3.1 - 0.1 * this.won - 0.2 * BY_ID[j.id].tough)
       this._spawn(b)
     }
     if (j.p >= 1) this._win(j.id)
@@ -505,11 +520,11 @@ export class TakeBack {
   // One zombie; the more streets you hold, the tougher.
   _make([x, y, z], tough, boss = false) {
     const s = this.s
-    const special = !boss && this.won >= 2 && Math.random() < 0.12 + 0.02 * this.won
+    const special = !boss && this.won >= 2 && Math.random() < 0.1 + 0.015 * this.won
     const kind = special ? MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)] : null
     const zb = s._extraZombie(x + 0.5, y, z + 0.5, kind)
     if (!zb) return null
-    const k = (1 + 0.06 * this.won + 0.12 * (tough - 1)) * (boss ? 5 : 1)
+    const k = (1 + 0.04 * this.won + 0.08 * (tough - 1)) * (boss ? 5 : 1)
     zb.health *= k
     zb.maxHealth = zb.health
     zb.paceMult = (zb.paceMult || 1) * (1.05 + 0.03 * this.won)
@@ -529,7 +544,7 @@ export class TakeBack {
     const zb = c && this._make(c, b.q.tough, boss)
     if (!zb) return false
     zb.tb = this.job.id
-    zb.tbBox = !boss && Math.random() < 0.6
+    zb.tbBox = !boss && Math.random() < BOX_SHARE
     this.job.alive.add(zb)
     return true
   }
@@ -619,7 +634,11 @@ export class TakeBack {
       this.here = here
       s._renderHud()
     }
-    if (this.queue.length) this._flushLights(LIGHTS_A_FRAME)
+    this._lightIn = (this._lightIn || 0) - dt
+    if (this.queue.length && (this._lightIn <= 0 || !s.bm._chunks?.lazy.size)) {
+      this._lightIn = LIGHTS_GAP_S
+      this._flushLights(LIGHTS_AT_ONCE)
+    }
     if (this.doomed.length && (this._doomIn = (this._doomIn || 0) - dt) <= 0) {
       this._doomIn = 0.14
       const zb = this.doomed.shift()
@@ -711,7 +730,8 @@ export class TakeBack {
 
   hudText() {
     const s = this.s
-    const where = !this.here ? '' : ` · ${this.name(this.here)}${this.own.has(this.here) ? '' : ` (${t('tbDark')})`}`
+    // (Touch: shorter, the buttons sit beside it.)
+    const where = !this.here || s.bm.touch?.enabled ? '' : ` · ${this.name(this.here)}`
     return `${t('tbHud', { n: this.won, m: STREETS.length })}${where} · ${t('campCoins', { n: money(s.bm.game?.settings, s.coins) })}`
   }
 
@@ -733,7 +753,7 @@ export class TakeBack {
     for (const q of STREETS) {
       const busy = this.job?.id === q.id
       ctx.beginPath()
-      ctx.arc((q.x + 0.5 - ox) * k, (q.z + 0.5 - oz) * k, Math.max(3, s / 50) * (busy ? 1 + pulse * 0.6 : 1), 0, Math.PI * 2)
+      ctx.arc((q.x + 0.5 - ox) * k, (q.z + 0.5 - oz) * k, Math.max(2.5, s / 80, Math.min(k * 2.6, s / 50)) * (busy ? 1 + pulse * 0.6 : 1), 0, Math.PI * 2)
       ctx.fillStyle = busy ? '#ffb020' : this.own.has(q.id) ? '#6dff8a' : '#ff3b30'
       ctx.strokeStyle = '#10151a'
       ctx.lineWidth = Math.max(1, s / 160)
