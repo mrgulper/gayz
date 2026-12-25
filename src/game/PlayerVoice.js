@@ -5,6 +5,9 @@
 //   (Idea / Bug / Report a Player / Other + a message and pictures). A bug also sends this device's
 //   details (device, browser, screen, language, build) - what the old
 //   Settings "Copy Bug Report" button used to copy. A few per hour.
+//   Since 2026-12-24 also from the pause menu (Report a Bug), with quick
+//   taps for a bug, what was being played, a picture of the game and My
+//   Reports (BugReport.js).
 // - Polls: a quick poll from the team pops up once on the homepage (vote
 //   or "Not now"); LiveConfig's `poll`. Never over the maintenance screen
 //   or a warning, never in a running game.
@@ -14,6 +17,7 @@
 import { t } from './i18n.js'
 import { currentPoll } from './LiveConfig.js'
 import { deviceKind } from './PlayStats.js'
+import { BUG_TYPES, BUG_OFTEN, bugDetails, noteError, rememberReport, renderMyReports, startBugReport } from './BugReport.js'
 
 const POLLS_SEEN_KEY = 'gayz-polls-seen'
 const FEEDBACK_KIND_IDS = ['idea', 'bug', 'other']
@@ -56,16 +60,14 @@ function browserName() {
 }
 
 export function deviceInfo() {
-  let where = 'homepage'
-  if (game?.buildMode?.active) where = 'map editor'
   return {
+    ...bugDetails(),
     device: deviceKind(),
     browser: browserName(),
     screen: `${window.innerWidth}x${window.innerHeight}`,
     lang: game?.settings?.language || document.documentElement.lang || '',
     build: buildId(),
     theme: game?.settings?.uiTheme || '',
-    where,
   }
 }
 
@@ -84,6 +86,15 @@ const PIC_DATA_MAX = 900000
 const ID_RE = /^[A-Za-z0-9]{4,40}$/
 
 let pics = []
+// The picture the game added by itself (one of `pics`).
+let autoPic = null
+let bugType = null
+let bugOften = null
+// What a bug sends, worked out when the page opens: the player reads
+// exactly what goes along.
+let details = null
+// Opened over a game: called once when the page closes, with "was it sent".
+let onClosed = null
 let reportTarget = null
 let reportResults = []
 
@@ -97,6 +108,10 @@ function feedbackEl() {
     if (e.target === el || e.target.closest('.panel-close-btn')) return closeFeedback()
     const kind = e.target.closest?.('.voice-kind')
     if (kind) setKind(kind.dataset.kind)
+    const view = e.target.closest?.('.feedback-view')
+    if (view) setView(view.dataset.view)
+    const tap = e.target.closest?.('.feedback-chip')
+    if (tap) pickChip(tap)
     const rm = e.target.closest?.('.feedback-pic-remove')
     if (rm) {
       pics.splice(Number(rm.dataset.index), 1)
@@ -107,7 +122,13 @@ function feedbackEl() {
     if (!e.target.closest('#feedback-report-search')) showResults([])
   })
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && feedbackOpen()) closeFeedback()
+    // Over a game its own Escape (BuildInput.js) closes this and goes back
+    // to the pause screen.
+    if (e.key === 'Escape' && feedbackOpen() && !(onClosed && game?.buildMode?.active)) closeFeedback()
+  })
+  // Typing here never presses the game's keys underneath.
+  el.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') e.stopPropagation()
   })
   $('feedback-cancel').addEventListener('click', closeFeedback)
   $('feedback-send').addEventListener('click', sendFeedback)
@@ -154,7 +175,64 @@ function setKind(kind) {
   }
   $('feedback-text').placeholder = t(`feedbackPlaceholder_${el.dataset.kind}`)
   $('feedback-report-row').hidden = el.dataset.kind !== 'report'
+  $('feedback-bug-row').hidden = el.dataset.kind !== 'bug'
+  $('feedback-details').hidden = el.dataset.kind !== 'bug'
   fillNote()
+}
+
+// New Report / My Reports.
+function setView(view) {
+  const el = feedbackEl()
+  const list = view === 'mine'
+  for (const b of el.querySelectorAll('.feedback-view')) {
+    b.setAttribute('aria-selected', String((b.dataset.view === 'mine') === list))
+    b.classList.toggle('active', (b.dataset.view === 'mine') === list)
+  }
+  $('feedback-new').hidden = list
+  $('feedback-mine').hidden = !list
+  if (list) renderMyReports($('feedback-mine'), api)
+}
+
+// A bug's quick taps; tapping the picked one again takes it off.
+function pickChip(b) {
+  const { set, val } = b.dataset
+  if (set === 'type') bugType = bugType === val ? null : val
+  else bugOften = bugOften === val ? null : val
+  fillChips()
+}
+
+function fillChips() {
+  const fill = (id, set, ids, picked, word) => {
+    const box = $(id)
+    if (box.children.length !== ids.length) {
+      box.textContent = ''
+      for (const val of ids) {
+        const b = document.createElement('button')
+        b.type = 'button'
+        b.className = 'feedback-chip inv-tab'
+        b.setAttribute('role', 'radio')
+        b.dataset.set = set
+        b.dataset.val = val
+        box.appendChild(b)
+      }
+    }
+    for (const b of box.children) {
+      b.textContent = t(`${word}_${b.dataset.val}`)
+      b.setAttribute('aria-checked', String(b.dataset.val === picked))
+      b.classList.toggle('active', b.dataset.val === picked)
+    }
+  }
+  fill('feedback-types', 'type', BUG_TYPES, bugType, 'bugType')
+  fill('feedback-oftens', 'often', BUG_OFTEN, bugOften, 'bugOften')
+}
+
+// Everything a bug sends along, readable by the player.
+function fillDetails() {
+  $('feedback-details-title').textContent = t('feedbackDetailsTitle')
+  $('feedback-details-text').textContent = Object.entries(details || {})
+    .filter(([, v]) => (Array.isArray(v) ? v.length : v))
+    .map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(' | ') : v}`)
+    .join('\n')
 }
 
 function fillNote() {
@@ -288,10 +366,13 @@ function renderPics() {
     box.appendChild(wrap)
   })
   $('feedback-pic-btn').disabled = pics.length >= PICS_MAX
-  $('feedback-pics-note').textContent = t('feedbackPicHelp', { n: pics.length, max: PICS_MAX })
+  const added = autoPic && pics.includes(autoPic) ? `${t('feedbackPicAuto')} ` : ''
+  $('feedback-pics-note').textContent = `${added}${t('feedbackPicHelp', { n: pics.length, max: PICS_MAX })}`
 }
 
-export function openFeedback(kind = 'idea') {
+// `picture` = one the game took itself; `closed` = opened over a game's
+// pause screen (PlayPauseMenu.js), called when this closes.
+export function openFeedback(kind = 'idea', { picture = null, closed = null } = {}) {
   game?._closeAllMenuPanels?.()
   const el = feedbackEl()
   if (!el) return
@@ -309,17 +390,37 @@ export function openFeedback(kind = 'idea') {
   $('feedback-cancel').textContent = t('feedbackCancel')
   $('feedback-send').textContent = t('feedbackSend')
   $('feedback-send').disabled = false
+  $('feedback-type-heading').textContent = t('bugTypeHeading')
+  $('feedback-often-heading').textContent = t('bugOftenHeading')
+  for (const b of el.querySelectorAll('.feedback-view')) b.textContent = t(b.dataset.view === 'mine' ? 'myReportsTitle' : 'feedbackNewReport')
+  onClosed = closed
+  details = deviceInfo()
+  // An unfinished message keeps its pictures; the game's own is always the
+  // newest one.
+  if (!$('feedback-text').value.trim()) pics = []
+  if (picture) {
+    pics = pics.filter((d) => d !== autoPic)
+    autoPic = picture.length <= PIC_DATA_MAX && pics.length < PICS_MAX ? picture : null
+    if (autoPic) pics.unshift(autoPic)
+  }
+  setView('new')
   setKind(kind)
+  fillChips()
+  fillDetails()
   fillPicked()
   renderPics()
   el.style.display = 'flex'
-  $('feedback-text').focus()
+  // A phone's keyboard would cover the quick taps.
+  if (kind !== 'bug' || deviceKind() === 'computer') $('feedback-text').focus({ preventScroll: true })
 }
 
-export function closeFeedback() {
+export function closeFeedback(sent = false) {
   const el = $('feedback-panel')
   if (el) el.style.display = 'none'
   showResults([])
+  const back = onClosed
+  onClosed = null
+  back?.(sent === true)
 }
 
 const FEEDBACK_ERRORS = { 'too-many': 'feedbackTooMany', 'bad-request': 'feedbackTooShort' }
@@ -329,6 +430,9 @@ function resetForm() {
   $('feedback-report-input').value = ''
   reportTarget = null
   pics = []
+  autoPic = null
+  bugType = null
+  bugOften = null
   renderPics()
 }
 
@@ -363,9 +467,11 @@ async function sendFeedback() {
       closeFeedback()
       game?._showHomepageToast?.(t(r?.already ? 'feedbackReportAlready' : 'feedbackReportThanks'))
     } else {
-      await api({ action: 'feedback', kind, text, pid: game?.settings?.playerId, nick: game?.settings?.nickname || '', info: kind === 'bug' ? deviceInfo() : null, images })
+      const bug = kind === 'bug' ? { info: details, type: bugType, often: bugOften } : { info: null }
+      const r = await api({ action: 'feedback', kind, text, pid: game?.settings?.playerId, nick: game?.settings?.nickname || '', ...bug, images })
+      rememberReport({ id: r?.id, key: r?.key, kind, text })
       resetForm()
-      closeFeedback()
+      closeFeedback(true)
       game?._showHomepageToast?.(t('feedbackThanks'))
     }
   } catch (err) {
@@ -460,13 +566,15 @@ function errorsAllowed() {
 }
 
 export function reportError(message, filename, line) {
-  if (!errorsAllowed() || errorsSent >= ERRORS_PER_PAGE) return
   const msg = String(message || '').slice(0, 300)
   if (!msg || /ResizeObserver loop|^Script error\.?$/i.test(msg)) return
   // Only our own code: browser add-ons and other sites' scripts are not ours to fix.
   const file = String(filename || '')
   if (file && !file.startsWith(location.origin)) return
   const where = file ? `${file.split('/').pop().split('?')[0]}:${line || 0}` : ''
+  // Goes along with a bug the player sends; nothing leaves the page here.
+  noteError(msg, where)
+  if (!errorsAllowed() || errorsSent >= ERRORS_PER_PAGE) return
   const key = `${msg}|${where}`
   if (errorsSeen.has(key)) return
   errorsSeen.add(key)
@@ -483,6 +591,7 @@ function stackPlace(err) {
 
 export function startPlayerVoice(g) {
   game = g
+  startBugReport(g)
   document.getElementById('nav-feedback-link')?.addEventListener('click', () => openFeedback())
   window.addEventListener('error', (e) => {
     if (!e || !e.message) return
@@ -499,6 +608,8 @@ export function startPlayerVoice(g) {
   setInterval(renderPoll, 4000)
   setTimeout(renderPoll, 2500)
   g.__openFeedback = openFeedback
+  g.__closeFeedback = closeFeedback
+  g.__feedbackOpen = feedbackOpen
   g.__renderPoll = renderPoll
   g.__reportError = reportError
 }
