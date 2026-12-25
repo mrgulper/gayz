@@ -2901,6 +2901,8 @@ html.ui-theme-clean .outbreak-map { border-color: var(--clean-line); }
 .staff-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .staff-small { font-size: 12px; opacity: 0.75; overflow-wrap: anywhere; }
 .staff-empty { margin: 18px 0; text-align: center; opacity: 0.8; }
+.staff-link-title { margin: 14px 0 0; font-size: 18px; text-align: center; }
+.staff-link-code { margin: 6px 0; font-size: 40px; font-weight: 800; letter-spacing: 0.18em; text-indent: 0.18em; text-align: center; user-select: text; }
 .staff-status { margin: 0; min-height: 1.3em; font-size: 13px; font-weight: 700; text-align: center; }
 .staff-card {
   display: flex; flex-direction: column; gap: 6px; padding: 12px 14px; text-align: left;

@@ -135,7 +135,7 @@ import { livePoll, reportAlert, inboxState, setFeedbackDone, deleteFeedback, fee
 import { watchOnline, watchReport, watchState, watchFor, watchPlayer, unwatchPlayer, clearWatchAlerts, watchMoveUpdates } from './watchList.js'
 import { updateListState, askUpdatePost } from './discordUpdates.js'
 import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing, testSiteState, unpickTester } from './testSite.js'
-import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
+import { publicRoles, rolesState, setRoles, removeRoles, linkAccount, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
 export const HOLIDAYS = ['halloween', 'christmas']
@@ -1763,6 +1763,7 @@ const LOG_TEXT = {
   testUnpick: (b) => `Test link: took away ${cleanText(b.pid, 40)}`,
   roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
   roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
+  roleLink: (b) => `Team account linked for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
   discordUpdatesPost: (b) => `Discord update list ${cleanText(b.version, 20)} sent to the bot (${Array.isArray(b.lines) ? b.lines.length : 0} lines)`,
   roleSettings: (b) => `VIP by gems ${b.vipOn === false ? 'off' : `on at ${Math.floor(Number(b.vipGems)) || 0} gems`}`,
   helperRemove: (b) => `Helper account removed${cleanText(b.name, 24) ? `: ${cleanText(b.name, 24)}` : ''}`,
@@ -1880,6 +1881,7 @@ const ACTION_FNS = {
   roles: (db) => rolesState(db),
   roleSet: (db, body, fs) => setRoles(db, fs, body),
   roleRemove: (db, body) => removeRoles(db, body),
+  roleLink: (db, body, fs) => linkAccount(db, fs, body),
   roleSettings: (db, body) => setRoleSettings(db, body),
   staffLog: async (db) => ({ log: await staffLogList(db) }),
   // Discord update list (discordUpdates.js, 2026-12-20).
