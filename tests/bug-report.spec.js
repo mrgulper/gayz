@@ -112,6 +112,11 @@ test('Report a Bug from the pause menu: picture, details, taps, back to the game
   const box = page.locator('#feedback-panel')
   await expect(box).toBeVisible()
   await expect(page.locator('#play-pause-menu')).toBeHidden()
+  // On top of the game's own map, tips and crosshair, like the pause screen.
+  expect(await page.evaluate(() => {
+    const z = (id) => Number(getComputedStyle(document.getElementById(id)).zIndex)
+    return z('feedback-panel') >= z('play-pause-menu') && z('feedback-panel') > z('build-play-hud')
+  })).toBe(true)
   await expect(box.locator('.voice-kind.active')).toHaveAttribute('data-kind', 'bug')
   await expect(page.locator('#feedback-pics .feedback-pic')).toHaveCount(1)
   await expect(page.locator('#feedback-types .feedback-chip')).toHaveCount(7)
@@ -160,6 +165,7 @@ test('Report a Bug from the pause menu: picture, details, taps, back to the game
     await new Promise((res) => setTimeout(res, 300))
     g.__openFeedback('bug')
   })
+  await expect(box).not.toHaveClass(/over-game/)
   await expect(page.locator('#feedback-details-text')).toContainText('where: homepage, game ended')
   await expect(page.locator('#feedback-details-text')).toContainText('wave: 7')
   await expect(page.locator('#feedback-pics .feedback-pic')).toHaveCount(0)

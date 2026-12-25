@@ -414,6 +414,7 @@ export class CouchCoop {
     if (p.isDown) return
     // The Gold Fog story's Big Lamp (GoldLine.js).
     if (i === B_Y && this.s.goldFog?.use(p)) return
+    if (i === B_Y && this.s.takeBack?.use(p)) return
     // ...and its Gem Blast (GemPowers.js): LB, or / on the number pad.
     if ((i === B_LB || (i === 1 && this.padIndex === -2)) && this.s.goldFog?.blast(p)) return
     // ...and Freeze: the right stick's click, or End.
