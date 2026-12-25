@@ -47,7 +47,7 @@ const at = (list) => list.map(([x, dz, dy = 1]) => [x, S + dz, dy])
 export const COAST_STEPS = [
   { do: 'scene', lines: [['tess', 'gfC8a0'], ['gaymi', 'gfC8a1'], ['you', 'gfC8a2']] },
   { do: 'goto', at: [-81.5, S + 5.5], r: 3.5, goal: 'gfGoalCoastDock', radio: 'gfRC8Go', coins: 5, pre: at([[-91, 8], [-88, 11], [-86, 6], [-84, 12]]) },
-  { do: 'kill', coins: 6, at: at([[-72, -4, 4], [-64, -4, 4], [-60, 4, 4], [-68, 5, 4], [-78, -10], [-70, 11], [-60, 12], [-84, -8]]), goal: 'gfGoalStationFight', radio: 'gfRC8Station' },
+  { do: 'kill', coins: 6, at: at([[-72, -4, 4], [-64, -4, 4], [-60, 4, 4], [-68, 5, 4], [-78, -10], [-70, 11], [-60, 12]]), goal: 'gfGoalStationFight', radio: 'gfRC8Station' },
   // Team job: one in the front, one in the back, and the bar comes down.
   { do: 'team', job: 'seats', spots: FRONT_BACK, r: 1.7, secs: 6, goal: 'gfGoalTeam_seats', radio: 'gfRTeam_seats' },
   { do: 'seat', goal: 'gfGoalSeat', radio: 'gfRC8Seat', tip: 'lean' },
@@ -810,7 +810,8 @@ export class LastRide extends CityPart {
   // Up the steps to the platform.
   route(st, p) {
     if (st.do !== 'seat' || p.y > Y + 2.5) return null
-    return p.x < -79 && Math.abs(p.z - S + 3.5) < 2.5 ? null : { x: -81.5, y: Y + 1, z: S - 3.5 }
+    const up = Math.abs(p.z - S)
+    return p.x < -76 && up > 1 && up < 7 ? null : { x: -81.5, y: Y + 1, z: S - 3.5 }
   }
 
   guideTarget(st) {

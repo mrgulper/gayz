@@ -21,10 +21,10 @@ const PIE_EVERY = [3.4, 2.7] // the longer he's at it, the faster
 export const PIE_S = 1.25 // from the splat mark to the splat
 export const PIE_DMG = 8
 const LANE_WARN_S = 1.15
-const LANE_GAP_S = 1.35
+const LANE_GAP_S = 1.55
 const LANE_V = 34
 const LANE_R = 1.7
-const LANE_DMG = 16
+const LANE_DMG = 12
 
 export const play = (kind, pan = 0) => {
   try { audioEngine.playSpecial?.(kind, undefined, pan) } catch { /* no audio */ }
