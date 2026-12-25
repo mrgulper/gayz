@@ -1536,6 +1536,7 @@ export default {
   gfTip_crown: "Ahora cada zombi que vences con la Vieja Chispa estalla en más monedas. Un disparo cargado puede con toda una multitud.",
   gfSeatPress: "{key}: subir al vagón",
   gfShoePress: "{key}: recoger el zapato",
+  gfMercy: "¡Tú puedes! Esta vez los zombis son un poco más débiles.",
   gfTip_penny: "Sigue la flecha hasta la furgoneta rosa y pulsa la tecla Usar en sus puertas de atrás.",
   // Chapter 4, Missions 9 and 10 (DontListen.js, TheEcho.js).
   gfEcho: "El Eco",

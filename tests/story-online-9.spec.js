@@ -100,9 +100,8 @@ test('Story online: Closed for the Season, a friend drives, wins a prize, the mi
   // In a car: the host knows it's taken.
   await toStep(a, (st) => st.do === 'fun' && st.i === 2)
   await both([a, b], () => window.F().line.on3[1])
-  const car = await b.evaluate(() => { const c = window.F().line.cars.list[2]; return [c.x, c.z] })
-  await goTo(b, ...car)
-  expect(await use(b)).toBe(true)
+  // (Empty ones drive about: there and in at once.)
+  expect(await b.evaluate(() => { const c = window.F().line.cars.list[2]; window.go(c.x, c.z, 241); return window.F().use() })).toBe(true)
   expect(await b.evaluate(() => window.F().line.speedAt(window.S().bodyPos()))).toBeGreaterThan(1.5)
   await a.waitForFunction(() => window.F().line._drivers.size === 1, null, { timeout: slow(15000) })
   expect(await use(b)).toBe(true)

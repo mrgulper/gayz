@@ -79,7 +79,7 @@ test('Story online: the night and the tower', async ({ browser }) => {
   await G.to(a, 'siege')
   await b.waitForFunction(() => window.F()._siege && window.F()._siege.left < 179, null, { timeout: slow(20000) })
   await a.evaluate(() => { const f = window.F(); f._gateHurt(100); f._siege.left = 180 - 71; f._siege.w = 3 })
-  await b.waitForFunction(() => window.F()._siege.hp < 650 && window.F()._siege.w >= 3 && window.F()._team, null, { timeout: slow(15000) })
+  await b.waitForFunction(() => window.F()._siege.hp < 780 && window.F()._siege.w >= 3 && window.F()._team, null, { timeout: slow(15000) })
   // Mended: the job goes on both screens and the gate's better.
   const hp = await a.evaluate(() => { window.F()._siege.hp = 200; window.F()._team.done = 10; return 200 })
   await goTo(a, 59.5, 2.5)

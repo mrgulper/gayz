@@ -35,7 +35,7 @@ const COIN_DROPS = 12
 const GEM_DROPS = 5
 const RED = 0xff4a3a
 // What it says and drops (FrostGiantFight.js, the same fight in ice, has its own).
-const LOOK = { hp: 54, tough: 0.22, hit: 12, ring: 14, name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
+const LOOK = { hp: 54, tough: 0.22, hit: 12, ring: 11, name: 'gfBrute', color: RED, gem: 'gf-red-gem', tired: 'gfRI6Tired', calls: 'gfRI6Calls', fast: 'gfRI6Fast', down: 'gfRI6Down' }
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }

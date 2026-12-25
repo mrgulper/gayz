@@ -689,6 +689,8 @@ export function _drawMap(tm, now, x = tm.pos.x, z = tm.pos.z) {
     ctx.fill()
     ctx.stroke()
   }
+  // Take Back the City: your streets and the dark ones (TakeBack.js).
+  tm.bm.survival?.takeBack?.drawMap(ctx, ox, oz, k, s)
   // Shrinking Zone (ShrinkZone.js): the safe zone in green, the next one in white.
   for (const ring of tm.bm.survival?.zone?.mapRings() || []) {
     ctx.beginPath()

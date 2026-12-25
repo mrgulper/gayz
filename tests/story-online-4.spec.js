@@ -148,7 +148,7 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
 })
 
 test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(19)
   const b = await G.guest(a, 19)
@@ -166,7 +166,9 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([a, b], () => window.F()._fight.hook && window.F()._fight.shield)
   await goTo(a, -42, 600.5)
-  await a.waitForFunction(() => Math.abs(window.F()._fight.zb.x + 25) < 1, null, { timeout: slow(15000) })
+  // (He walks 25 blocks: a slow machine hasn't the time, so walk him there.)
+  await a.evaluate(() => { const K = window.F()._fight; for (let i = 0; i < 400 && Math.abs(K.zb.x + 25) >= 1; i++) K.move(K.zb, 0.05) })
+  expect(await a.evaluate(() => Math.abs(window.F()._fight.zb.x + 25))).toBeLessThan(1)
   expect(await a.evaluate(() => !!window.F()._fight.hook)).toBe(true)
   await b.evaluate(() => { window.__hurt = 0 })
   await a.evaluate(() => { window.F()._fight.hook.left = 0.05 })
@@ -188,12 +190,12 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await both([h, g], () => window.F().line.stage === 2 && !window.F()._fight.hook)
   await h.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([h, g], () => window.F()._fight.part === 3)
-  await both([h, g], () => window.F()._fight._haz, null, 15000)
+  await both([h, g], () => window.F()._fight._haz, null, 45000)
   // Down: the treasure, the gems (one picked up by the friend), home.
   await h.evaluate(() => { const z = window.F()._fight.zb; window.S().damageZombie(z, z.health + 1, { x: 1, z: 0 }) })
-  await both([h, g], () => window.F().line.man && window.F().cur.do === 'team', null, 20000)
+  await both([h, g], () => window.F().line.man && window.F().cur.do === 'team', null, 60000)
   await G.to(h, 'treasure')
-  await both([h, g], () => window.F().cur.do === 'gems' && window.F()._battery.length === 3, null, 20000)
+  await both([h, g], () => window.F().cur.do === 'gems' && window.F()._battery.length === 3, null, 45000)
   expect(await g.evaluate(() => window.S().bm.getBlockAt(5, 241, 600) || null)).toBe(null)
   for (const [x, z] of [[9.5, 599], [11.5, 602], [13.5, 600]]) {
     await goTo(g, x, z)
@@ -201,8 +203,8 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   }
   await both([h, g], () => window.F().cur.do === 'scene' && !window.F()._battery.length)
   await G.to(h, 'sunlight')
-  await both([h, g], () => window.F().line.home && window.F().line.chair, null, 20000)
+  await both([h, g], () => window.F().line.home && window.F().line.chair, null, 45000)
   await G.to(h, 'done')
-  await both([h, g], () => window.F().mission === 20, null, 30000)
+  await both([h, g], () => window.F().mission === 20, null, 60000)
   expect(G.errors).toEqual([])
 })

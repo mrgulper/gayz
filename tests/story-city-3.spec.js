@@ -394,6 +394,18 @@ test('Story: Chapter 4, Missions 5 to 8 with two players', async ({ page }) => {
       const me = s.bodyPos()
       const d = Math.hypot(me.x - c.p2.x, me.y - c.p2.y, me.z - c.p2.z)
       out.behind = d > 1.5 && d < 4.5
+      // Knocked down on the ride: still in the cart, picked up from the
+      // other seat, and out at the end with everyone.
+      c._p2Fall()
+      for (let i = 0; i < 120; i++) L._rideStep(0.05)
+      const q = s.bodyPos()
+      out.aboard = c.p2.isDown && Math.hypot(q.x - c.p2.x, q.y - c.p2.y, q.z - c.p2.z) < 4.5
+      for (let i = 0; i < 80 && c.p2.isDown; i++) c._revives(0.1)
+      out.revived = !c.p2.isDown
+      c._p2Fall()
+      L.t = L.track.total - 0.02
+      L._rideStep(0.05)
+      out.out2 = !L.riding && Math.hypot(s.bodyPos().x - c.p2.x, s.bodyPos().z - c.p2.z) < 6 && c.p2.y < 243
     })
     return out
   })

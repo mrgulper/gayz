@@ -78,6 +78,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { zombieHealth, CHEST_LOOT } from './BuildSurvival.js'
 import { ammoFor } from './PlayWeapons.js'
+import { StoryMercy } from './StoryMercy.js'
 import { openScreen, closeScreen, screenOpen } from './CampScreen.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
@@ -145,7 +146,7 @@ const TOUGH = {
   1: { hp: 0.95, bite: 0.9, pace: 1.08 },
   2: { hp: 1.1, bite: 1.3, pace: 1.15 },
   3: { hp: 1.1, bite: 1.25, pace: 1.12 },
-  4: { hp: 1.3, bite: 1.4, pace: 1.25 },
+  4: { hp: 1.2, bite: 1, pace: 1.12 },
   5: { hp: 1.4, bite: 2.1, pace: 1.32 },
   6: { hp: 1.4, bite: 2.5, pace: 1.4 },
   7: { hp: 1, bite: 1.5, pace: 1.08 },
@@ -202,7 +203,7 @@ const RUNNER_GEMS = 5
 // Mission 5 (guesses): train parts to find, the train's health, how long
 // the ride is, extra coins each zombie on the train spits out.
 export const PARTS = 4
-export const TRAIN_HP = 120
+export const TRAIN_HP = 140
 export const RIDE_S = 70
 const RIDE_COINS = 6
 // Mission 6 (guesses): how far you see in the harbor (the fog is thickest
@@ -238,7 +239,7 @@ const PILE_R = 1.4
 // Mission 8 (guesses): the gate's health, how long the night is, extra
 // coins each zombie spits out (the loot storm), the chance of a gem too,
 // how close you get before a zombie fights you instead of the gate.
-export const GATE_HP = 650
+export const GATE_HP = 780
 export const SIEGE_S = 180
 // The gate's team job (two of you): from this many seconds in; gives back
 // this much of the gate's health. Guesses.
@@ -373,8 +374,8 @@ export const MISSIONS = [
       // (Some on the open wagon at the back, and through the train.)
       [17, [[-36, 0], [-40, -1]]],
       [22, [[-9, -1, true], [0, 2], [-6, -2]]],
-      [33, [[-3, 2, true], [-8, 2], [-1, -2, true], [-9, 0], [-37, 0]]],
-      [45, [[-7, -2], [-2, 2, true], [-5, 2], [0, -2], [-41, 0]]],
+      [33, [[-3, 2, true], [-8, 2], [-1, -2, true], [-37, 0]]],
+      [45, [[-7, -2], [-2, 2, true], [0, -2], [-41, 0]]],
       [56, [[-9, 1, true], [-4, -2, true], [-1, 2]]],
     ] },
     { do: 'scene', lines: [['tess', 'gfM5c0']] },
@@ -499,6 +500,7 @@ export class GoldFog {
   constructor(survival, mission = 0, part = 0) {
     this.s = survival
     this.from = part | 0
+    this.mercy = new StoryMercy(this)
     this.mission = Math.max(0, Math.min(PLAYABLE - 1, mission | 0))
     this.step = -1
     this.over = false
@@ -930,6 +932,7 @@ export class GoldFog {
     this._flee = null
     this._siege = null
     this._said = {}
+    this.mercy.start()
     this._fight?.dispose()
     this._fight = null
     this._team?.dispose()
@@ -985,6 +988,8 @@ export class GoldFog {
     else this._dropTess()
     // (Knocked out by the last boss: no talking again, back to that part.)
     if (this.line?.firstStep) this.step = this.line.firstStep - 1
+    // (Mission 5, lost on the train: you still have its parts, so the ride again.)
+    else if (this.mission === 4 && this.from) this.step = this.steps.findIndex((st) => st.do === 'ride') - 1
     this._next()
   }
 
@@ -1791,6 +1796,7 @@ export class GoldFog {
 
   _startRide() {
     const st = this.cur
+    if (this.mission === 4) this.from = 1
     const secs = st.secs || RIDE_S
     // (Chapter 2's night ride: you're on board already.)
     if (this.zone !== 'train') {
@@ -2002,7 +2008,7 @@ export class GoldFog {
 
   _fleeClock(dt) {
     const f = this._flee
-    f.left -= dt
+    f.left -= dt * this.mercy.hurt
     if (Math.ceil(f.left) === f.shown) return
     f.shown = Math.ceil(f.left)
     this._goal()
@@ -2255,6 +2261,7 @@ export class GoldFog {
 
   _stopAll(key) {
     this._failKey = key
+    this.mercy.lost()
     this.over = true
     this._team?.dispose()
     this._team = null
@@ -2412,6 +2419,7 @@ export class GoldFog {
     }
     this.line?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0 && !this.online?.stuck)
     this.extras?.update(dt, !s.dead && !this.talking && this._doneLeft <= 0)
+    this.mercy.update(dt)
     this.guide.update(dt, p)
     this.fear.update(dt, p)
     if (this._doneLeft > 0) {
@@ -2470,7 +2478,7 @@ export class GoldFog {
       }
     } else if (st.do === 'chase' && this._run) {
       const r = this._run
-      r.left -= dt
+      r.left -= dt * this.mercy.hurt
       this._beamAt([this._runner.x, this._runner.z])
       if (Math.ceil(r.left) !== r.shown) {
         r.shown = Math.ceil(r.left)
@@ -2527,6 +2535,7 @@ export class GoldFog {
     }
     this.over = true
     this.won = true
+    this.mercy.won()
     hidePill('gfradio')
     if (this.online) this.online.wonAll()
     else this.s._win()
@@ -2569,7 +2578,8 @@ export class GoldFog {
 
   // The boss's part to start again at (0: from the start).
   againPart() {
-    return this.won ? 0 : this.line?.checkpoint || 0
+    if (this.won) return 0
+    return this.line ? this.line.checkpoint || 0 : this.from
   }
 
   // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if it
