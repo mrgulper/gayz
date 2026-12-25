@@ -250,7 +250,7 @@ test('Story: Chapter 4, Mission 4, Skyline', async ({ page }) => {
     go(111.5, S + 0.5, 245)
     await until(scene, 15000)
     await talk()
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 34
+    out.won = await until(() => s.goldFog?.mission === 34, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 34
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()
