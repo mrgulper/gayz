@@ -39,11 +39,12 @@ import { inView } from './SurvivalZombies.js'
 export const TB_KEY = 'gayz-takeback'
 
 // Each street's power box (block x, z on the pavement) and how tough it is
-// (1-3). Changing Map 1's streets means checking these.
+// (1-3). Changing Map 1's streets means checking these: in the open, inside
+// the city and off the camp's block (streetAt gives null there).
 export const STREETS = [
   { id: 'camp', x: 27, z: -16, tough: 1 },
   { id: 'fountain', x: 33, z: 15, tough: 1 },
-  { id: 'east', x: 49, z: 4, tough: 1 },
+  { id: 'east', x: 52, z: 9, tough: 1 },
   { id: 'main', x: -6, z: 11, tough: 2 },
   { id: 'south', x: 33, z: 36, tough: 2 },
   { id: 'north', x: -1, z: -36, tough: 2 },

@@ -6,6 +6,7 @@ import { gotoAndWaitForGame } from './helpers.js'
 async function startCity(page, save = null) {
   await page.evaluate(async (save) => {
     const g = window.__game
+    g.__testNoDraw = true // (the game runs, the picture doesn't: CI draws 2-3 a second)
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     localStorage.removeItem('gayz-play-saved-run')
     if (save !== null) localStorage.setItem('gayz-takeback', save)
@@ -22,7 +23,7 @@ async function startCity(page, save = null) {
     k.step = k.update.bind(k)
     k.update = () => {}
     window.__k = k
-    window.__stand = (id, off = 2) => {
+    window.__stand = (id, off = -2) => {
       const b = k.boxes.get(id)
       s.bm.tryMode.pos.set(b.q.x + 0.5 + off, b.y + 0.01, b.q.z + 0.5)
       s.bm.tryMode.vel.set(0, 0, 0)
@@ -80,7 +81,7 @@ test('take back the city: win a street, it lights up, pays, and is kept', async 
     k.step(0.5)
     out.slowed = Math.abs((k.job.p - p1) * 40 - 0.25) < 0.01
     gone(zbs[0])
-    window.__stand('camp', 20)
+    window.__stand('camp', -20)
     const p2 = k.job.p
     k.step(0.5)
     out.drains = k.job.p < p2
@@ -97,17 +98,19 @@ test('take back the city: win a street, it lights up, pays, and is kept', async 
     k.step(0.05)
     out.paid = s._coinsEarned > coins
     out.end = k.endText().text
+    // Leaving puts every lamp, window and box back; the street is still mine next time.
+    const cells = [...k.tb.cells.values()].map((c) => ({ ...c }))
+    k.dispose()
+    out.putBack = [cells.length > 80, cells.filter((c) => (bm.getBlockAt(c.x, c.y, c.z) || '') !== c.was).length]
+    out.nextTime = [...new k.constructor(s).own]
     return out
   })
   expect(r).toEqual({
     mode: 'takeBack', noWaves: true, boxes: 10, hud: true, ownStreet: true, reachable: [], campIsHome: null, dark: [true, true], gloomy: true, pill: true,
     started: true, again: true, charging: true, stopped: true, slowed: true, drains: true, won: true, lit: [true, true], bright: true,
     saved: { own: ['camp'], paid: ['camp'], done: false }, people: true, paid: true, end: '1 of 10 streets are yours, and they stay yours. Play again to win more!',
+    putBack: [true, 0], nextTime: ['camp'],
   })
-  // Leaving puts the city back, and the street is still mine next time.
-  await page.evaluate(() => window.__game._exitBuildMode())
-  await startCity(page)
-  expect(await page.evaluate(() => [...window.__k.own])).toEqual(['camp'])
 })
 
 test('take back the city: attacks, losing a street, a broken save, the whole city', async ({ page }) => {
