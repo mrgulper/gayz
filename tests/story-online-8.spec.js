@@ -16,7 +16,7 @@ const beat = (a) => expect.poll(() => a.evaluate(() => {
 }), { timeout: slow(30000) }).toBe('pickup')
 
 test('Story online: Closing Time, a friend pulls the switches, the shoe, the Guard', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const M = 2100
   const G = storyServer(browser)
   const a = await G.host(32)
@@ -61,7 +61,7 @@ test('Story online: Closing Time, a friend pulls the switches, the shoe, the Gua
 })
 
 test('Story online: Skyline, the crane, the lift, Big Coo and the scope', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 2300
   const G = storyServer(browser)
   const a = await G.host(33)

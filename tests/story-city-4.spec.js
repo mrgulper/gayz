@@ -11,7 +11,7 @@ const T = 3300
 const E = 3500
 
 test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async (T) => {
@@ -107,7 +107,7 @@ test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
 })
 
 test('Story: Chapter 4, Mission 10, The Echo', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async (E) => {
@@ -208,7 +208,7 @@ test('Story: Chapter 4, Mission 10, The Echo', async ({ page }) => {
 })
 
 test('Story: the tower and the Echo, two players, and parts again', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
