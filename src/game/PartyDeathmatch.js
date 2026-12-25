@@ -68,6 +68,12 @@
 // for show - no points (Gaymi's pick): "Assist" on their screen, "+ name"
 // in the kill feed, and an Assists column on the end board. The host
 // keeps them (`_dmgOn`, `assists`), sent as `as` and `ka` (per feed line).
+//
+// Better fights (2026-12-24, Gaymi's picks): smarter bots
+// (DeathmatchBotBrain.js); Jump (or a tap on the card) skips the kill cam
+// after SKIP_AFTER seconds (_skipCam; a guest tells the host with `dback`);
+// respawns out of the enemies' sight, not always at the far end of the map
+// (_spawnFor); coins for kills, assists and finishing (DeathmatchPay.js).
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -99,6 +105,10 @@ import { DeathmatchNight } from './DeathmatchNight.js'
 import { DeathmatchLoadout } from './DeathmatchLoadout.js'
 import { DeathmatchMachines } from './DeathmatchMachines.js'
 import { DeathmatchKarts } from './DeathmatchKarts.js'
+import { DeathmatchBotBrain } from './DeathmatchBotBrain.js'
+import { DeathmatchPay } from './DeathmatchPay.js'
+import { heldAction } from './Keybinds.js'
+import { isTouchDevice } from './BuildTouch.js'
 
 export const DM_Y = 186
 export const DM_HP = 100
@@ -109,6 +119,9 @@ export const DMG_MAX = 100
 export const HEAD_MULT = 1.5
 export const SPAWN_SAFE = 2
 export const RESPAWN_S = 5
+export const SKIP_AFTER = 1 // seconds of kill cam before you can skip it
+const SPAWN_FAR = 40 // blocks from every enemy that's far enough to respawn
+const SPAWN_SEEN = 25 // how many blocks worse a spot an enemy can see is
 export const SD_S = 30 // Sudden Death: seconds of overtime (guess)
 export const ASSIST_MIN = 20 // damage that counts for an assist (guess)
 const ASSIST_N = 2 // at most this many assists a kill
@@ -237,6 +250,10 @@ export class PartyDeathmatch {
     this._machineHint = false
     this.announce = new DeathmatchAnnouncer(this)
     this.botChat = new DeathmatchBotChat(this)
+    // Smarter bots: what they see, how they fight (DeathmatchBotBrain.js).
+    this.brain = new DeathmatchBotBrain(this)
+    // Coins for kills, assists and finishing (DeathmatchPay.js).
+    this.pay = new DeathmatchPay(this)
     this.waitS = 0
     this._cam = null
     this._streak = 0
@@ -273,7 +290,11 @@ export class PartyDeathmatch {
     // countdown.
     this._camEl = document.createElement('div')
     this._camEl.id = 'dm-killcam'
-    this._camEl.innerHTML = '<div class="dm-kc-by"></div><div class="dm-kc-name"></div><div class="dm-kc-hp"><i></i></div><div class="dm-kc-perk"></div><div class="dm-kc-time"></div>'
+    this._camEl.innerHTML = '<div class="dm-kc-by"></div><div class="dm-kc-name"></div><div class="dm-kc-hp"><i></i></div><div class="dm-kc-perk"></div><div class="dm-kc-time"></div><button type="button" class="dm-kc-skip"></button>'
+    // (Phones: a tap on the button; else Jump - _runCam.)
+    this._camEl.querySelector('.dm-kc-skip').addEventListener('click', () => {
+      if (this._cam) this._cam.tap = true
+    })
     document.body.appendChild(this._camEl)
     this._streakEl = document.createElement('div')
     this._streakEl.id = 'dm-streak'
@@ -566,19 +587,23 @@ export class PartyDeathmatch {
   // The spawn point furthest from everyone else (a little random so two
   // deaths at once don't land on the same spot).
   _spawnFor(id) {
-    const others = this.pm._people().filter((p) => this._foe(id, p.id) && this.hp.has(p.id))
+    // (Not the ones watching a kill cam: their bodies wait under the floor.)
+    const others = this.pm._people().filter((p) => this._foe(id, p.id) && this.hp.has(p.id) && p.y > DM_Y - VOID_DROP)
     // (Last Block Standing: somewhere the floor is still there.)
     const own = this.rules?.spawnFor?.(id, others)
     if (own) return own
     let best = null
-    let bestD = -1
+    let bestD = -Infinity
     for (const [sx, sz, sy] of this._spawnList(id)) {
       const a = this._abs(sx, sz)
-      const d = others.length ? Math.min(...others.map((p) => Math.hypot(p.x - a.x - 0.5, p.z - a.z - 0.5))) : Math.random() * 10
-      const score = d + Math.random() * 4
+      const at = { x: a.x + 0.5, y: DM_Y + 1 + sy, z: a.z + 0.5 }
+      const d = others.length ? Math.min(...others.map((p) => Math.hypot(p.x - at.x, p.z - at.z))) : Math.random() * 10
+      let score = Math.min(SPAWN_FAR, d) + Math.random() * 6
+      if (score <= bestD) continue
+      if (others.some((p) => this._sees(p, at))) score -= SPAWN_SEEN
       if (score > bestD) {
         bestD = score
-        best = { x: a.x + 0.5, y: DM_Y + 1 + sy, z: a.z + 0.5 }
+        best = at
       }
     }
     return best
@@ -642,6 +667,7 @@ export class PartyDeathmatch {
     b.shotIn = rand(BOT_GUNS[b.w].every) + 1
     b.dmIn = true
     b.nav = null
+    this.brain.onPlaced(b)
     this.karts.onPlaced(b)
     // Half the bots never walk off an edge (2026-11-28, Gaymi: "make 50%
     // bots fall too and 50% bots stay careful"); stays the same all game.
@@ -680,6 +706,8 @@ export class PartyDeathmatch {
     const before = this.hp.get(id)
     this.hp.set(id, Math.max(0, before - amount))
     this._stat(by).dmg += before - this.hp.get(id)
+    const hurtBot = pm.bots.get(id)
+    if (hurtBot) this.brain.hurt(hurtBot, by)
     // For assists: who hurt them this life.
     const on = this._dmgOn[id] || (this._dmgOn[id] = {})
     on[by] = (on[by] || 0) + before - this.hp.get(id)
@@ -916,6 +944,8 @@ export class PartyDeathmatch {
       // Turns to face them (and keeps facing them a moment, walking or not).
       b.tyaw = Math.atan2(foe.x - b.x, foe.z - b.z)
       b.faceT = 0.7
+      // (Just saw them, or reloading: not yet.)
+      if (!this.brain.ready(b, foe, gun.melee)) continue
       const d = Math.hypot(foe.x - b.x, foe.z - b.z)
       pm._botFired(b, me)
       this._endSafe(b.id)
@@ -925,6 +955,7 @@ export class PartyDeathmatch {
       // (Headshots Only: fewer hits, each one to the head.)
       const own = this.rules?.botShot?.(b, chance, dmg)
       if (own) ({ chance, dmg } = own)
+      if (!gun.melee) chance *= this.brain.aim(b)
       chance = Math.min(BOT_HIT_CAP, chance * (this.botSkill || 1))
       if (Math.random() < chance) this._hit(foe.id, dmg, b.id)
     }
@@ -959,7 +990,7 @@ export class PartyDeathmatch {
       // (Invisibility: not unless close, or they just fired.)
       if (this.power.hiddenFrom(b, p)) continue
       const d = Math.hypot(p.x - b.x, p.z - b.z)
-      if (d < bestD && this._sees(b, p)) {
+      if (d < bestD && this.brain.notices(b, p, d) && this._sees(b, p)) {
         bestD = d
         best = p
       }
@@ -967,8 +998,8 @@ export class PartyDeathmatch {
     return best
   }
 
-  // A bot heads for the nearest enemy, circles them up close, and walks
-  // somewhere else for a bit when it's stuck.
+  // Where a bot walks: out of trouble when it's stuck or badly hurt, the
+  // mode's own goal, a pickup, then a fight (DeathmatchBotBrain).
   botGoal(b, people) {
     const pm = this.pm
     if (pm.phase !== 'play' || !pm.home || !this.hp.has(b.id)) return null
@@ -996,8 +1027,13 @@ export class PartyDeathmatch {
     // (Kart Arena: a free kart close by; in one, straight at an enemy.)
     const kg = this.karts.botGoal(b, people)
     if (kg) return kg
+    // (Knives never hide, and go straight at people below.)
+    const melee = !!BOT_GUNS[b.w]?.melee
+    const hide = melee ? null : this.brain.hideGoal(b, people, dt)
+    if (hide) return hide
     const pu = this.power.botGoal(b)
     if (pu) return pu
+    if (!melee) return this.brain.goal(b, people, dt)
     // The nearest enemy - one on the ground first (bots don't climb up
     // to the roofs).
     let foe = null
@@ -1012,13 +1048,7 @@ export class PartyDeathmatch {
     }
     if (!foe) return null
     // A knife: straight at them.
-    const melee = !!BOT_GUNS[b.w]?.melee
-    if (melee && fd < 4) return foe
-    if (!melee && fd < 9 && this._sees(b, foe)) {
-      if (Math.random() < dt * 0.4) b.side = -(b.side || 1)
-      const a = Math.atan2(b.z - foe.z, b.x - foe.x) + 0.6 * (b.side || 1)
-      return { x: foe.x + Math.cos(a) * 7, z: foe.z + Math.sin(a) * 7 }
-    }
+    if (fd < 4) return foe
     return this._navStep(b, foe, dt) || foe
   }
 
@@ -1257,6 +1287,8 @@ export class PartyDeathmatch {
     if (id.startsWith('dlo:')) return this.loadout.remote(id.slice(4), String(h.by || ''))
     // A guest fired: their spawn shield ends.
     if (id === 'dsafe') return this._endSafe(String(h.by || ''))
+    // A guest skipped the kill cam.
+    if (id === 'dback') return this.hp.has(String(h.by || '')) ? this._backEarly(String(h.by)) : undefined
     if (id[0] !== 'd') return
     // A thrown hit comes THROWN_TAG higher (Sticks & Stones).
     let dmg = Number(h.dmg) || 0
@@ -1475,6 +1507,7 @@ export class PartyDeathmatch {
         this._toast(t('dmTrapHint'))
       }
       this.announce.reset()
+      this.pay.reset()
       this._goTo(this._spawnFor(me))
       this._myDeaths = deaths
       this._seenFeed = this.feedN
@@ -1482,6 +1515,7 @@ export class PartyDeathmatch {
       this._myHp = this.maxHpFor(me)
     }
     if (pm.phase === 'play') {
+      this.pay.tick()
       // I died: the kill cam, then back in at a spawn point.
       if (deaths > this._myDeaths) {
         const by = [...this.feed].reverse().find((f) => f.v === me)?.k
@@ -1534,18 +1568,24 @@ export class PartyDeathmatch {
       if (f.k === me) {
         // Clan War (ClanWar.js): a real player = 1 point, a bot by its gun.
         if (f.v !== me) addWarPoints(s.bm.game, this._isBot(f.v) ? botPts(BOT_GUNS[pm.bots.get(f.v)?.w]) : PLAYER_PTS)
-        if (f.v !== me) this._career('dmKills')
+        if (f.v !== me) {
+          this._career('dmKills')
+          this.pay.kills++
+        }
         s._message(t('dmYouKilled', { name: pm._name(f.v) }), 1.5)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._streak++
         if (this._streak >= 2) this._showStreak(this._streak)
       } else if (f.a?.includes(me) && f.v !== me) {
-        // An assist (just for show).
+        // An assist (no points, but a coin - DeathmatchPay).
+        this.pay.assists++
         s._message(t('dmAssist', { name: pm._name(f.v) }), 1.2)
         try { audioEngine.playSpecial?.('pop') } catch { /* no audio */ }
       }
     }
     this._seenFeed = Math.max(this._seenFeed, this.feedN)
+    // The round's coins, with its last kill counted.
+    if (pm.phase === 'end' && was.phase === 'play') this.pay.roundOver(pm.paid)
     this.streaks.events()
     this.power.events()
     this.rules?.events?.(was)
@@ -1596,6 +1636,13 @@ export class PartyDeathmatch {
     // someone still in.
     const out = this.isOut(pm.myId)
     if (gone >= RESPAWN_S && !out) return this._endCam(true)
+    // Jump (a new press, not one still held from the fight) or a tap on the
+    // button: straight back in.
+    const jump = !!this.s.bm._keys && heldAction(this.s.bm._keys, 'jump')
+    if (!jump) c.up = true
+    const canSkip = gone >= SKIP_AFTER && !out
+    if (canSkip && (c.tap || (c.up && jump))) return this._skipCam()
+    c.tap = false
     if (out && (!c.by || !this.hp.has(c.by))) {
       const next = pm._people().find((p) => p.id !== pm.myId && this.hp.has(p.id))
       if (next) {
@@ -1641,7 +1688,7 @@ export class PartyDeathmatch {
     const hp = this.hp.get(c.by) ?? this.maxHpFor(c.by)
     const left = Math.ceil(RESPAWN_S - gone)
     const perk = this.loadout.name(this.loadout.perkOf(c.by))
-    const key = `${c.by}|${hp}|${perk}|${out ? 'out' : left}`
+    const key = `${c.by}|${hp}|${perk}|${out ? 'out' : left}|${canSkip}`
     if (key === c.shown) return
     c.shown = key
     const name = this._camEl.querySelector('.dm-kc-name')
@@ -1650,6 +1697,26 @@ export class PartyDeathmatch {
     this._camEl.querySelector('.dm-kc-hp i').style.width = `${Math.max(0, Math.min(100, (hp / this.maxHpFor(c.by)) * 100))}%`
     this._camEl.querySelector('.dm-kc-perk').textContent = perk ? t('dmPerkTheirs', { name: perk }) : ''
     this._camEl.querySelector('.dm-kc-time').textContent = out ? t('oitcOut') : t('dmRespawnIn', { n: left })
+    const skip = this._camEl.querySelector('.dm-kc-skip')
+    skip.textContent = t(isTouchDevice() ? 'dmSkipCamTouch' : 'dmSkipCam')
+    skip.classList.toggle('on', canSkip)
+    skip.classList.toggle('gone', out)
+  }
+
+  // Back in before the kill cam is over: the spawn shield starts now.
+  _skipCam() {
+    const me = this.pm.myId
+    if (this.pm.runs) this._backEarly(me)
+    else this.s.net?.queueHit('dback', 0)
+    this._endCam(true)
+  }
+
+  // `id` skipped the kill cam (where the game runs): only the normal spawn
+  // shield is left of their safe time, and their new life starts now.
+  _backEarly(id) {
+    if ((this.prot.get(id) || 0) > SPAWN_SAFE) this.prot.set(id, SPAWN_SAFE)
+    const st = this._stat(id)
+    st.start = Math.min(st.start, this._clock)
   }
 
   _endCam(respawn) {
@@ -1837,7 +1904,7 @@ export class PartyDeathmatch {
     const vote = this.mapVote.render(show)
     const rows = show ? this._boardRows() : []
     const aw = show ? this._awardList() : []
-    const key = `${show ? this._boardTitle() : ''}|${show ? this.ranked.boardKey() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
+    const key = `${show ? this._boardTitle() : ''}|${show ? this.ranked.boardKey() : ''}|${show ? this.pay.boardKey() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
     if (key === this._boardKey) {
       if (vote && vote.parentNode !== this._boardEl) this._boardEl.appendChild(vote)
       return
@@ -1860,6 +1927,9 @@ export class PartyDeathmatch {
     // Ranked: tier, RP and this round's change, under the title.
     const rk = this.ranked.boardEl()
     if (rk) title.after(rk)
+    // What I earned this round.
+    const pay = this.pay.boardEl()
+    if (pay) this._boardEl.appendChild(pay)
     if (vote) this._boardEl.appendChild(vote)
     if (!aw.length) return
     // The award cards under the board.
@@ -1881,7 +1951,7 @@ export class PartyDeathmatch {
       }
       cards.appendChild(card)
     }
-    this._boardEl.insertBefore(cards, vote && vote.parentNode === this._boardEl ? vote : null)
+    this._boardEl.insertBefore(cards, pay || (vote && vote.parentNode === this._boardEl ? vote : null))
   }
 
   // The board's rows, best first.

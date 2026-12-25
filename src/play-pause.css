@@ -2258,6 +2258,12 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 .dm-award-title { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; }
 .dm-award-name, .dm-award-val { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dm-award-val { font-size: 11px; opacity: 0.8; font-weight: 600; }
+/* Coins earned this round (DeathmatchPay.js), under the awards. */
+.dm-pay { margin-top: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(255, 255, 255, 0.08); border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); font-size: 13px; }
+.dm-pay-row { display: flex; justify-content: space-between; gap: 10px; padding: 1px 0; opacity: 0.85; }
+.dm-pay-row span:last-child { font-variant-numeric: tabular-nums; }
+.dm-pay-total { font-size: 14px; font-weight: 800; opacity: 1; }
+.dm-pay-total span:last-child { padding: 0 8px; border-radius: 6px; background: #ffd23f; color: #111; }
 /* Team Deathmatch (PartyTeamDeathmatch.js): a red or blue edge on the
    left of each kill-feed line and board row - the killer's / player's team. */
 .dm-feed-row.team-r, .dm-board-row.team-r { box-shadow: inset 4px 0 0 #e8443a; }
@@ -2310,6 +2316,24 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 .dm-kc-time { margin-top: 8px; font-size: 13px; opacity: 0.85; }
 .dm-kc-perk { margin-top: 6px; font-size: 12px; font-weight: 700; color: #ffd23f; }
 .dm-kc-perk:empty { display: none; }
+/* Skip the kill cam: there from the start (so the card never jumps), lit
+   up once it works. */
+.dm-kc-skip {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18));
+  border-radius: 999px;
+  font: 700 13px/1.2 system-ui, sans-serif;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0.45;
+  pointer-events: none;
+  cursor: pointer;
+}
+.dm-kc-skip.on { opacity: 1; pointer-events: auto; background: #3ad46a; color: #06210f; }
+.dm-kc-skip.gone { display: none; }
 #dm-streak {
   position: fixed;
   left: 50%;

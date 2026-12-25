@@ -1,6 +1,7 @@
 // Season Pass numbers and save (SeasonPass.js has the page). Pure - only
 // Xp.js - so tests can load it directly.
 import { clanMonthKey } from './Xp.js'
+import { keepUnknown, storedObject } from './KeepUnknown.js'
 
 export const SEASON_KEY = 'gayz-season-pass'
 export const TIERS = 30
@@ -44,7 +45,9 @@ export function loadSeason() {
 
 export function saveSeason(d) {
   try {
-    localStorage.setItem(SEASON_KEY, JSON.stringify({ season: d.season, xp: d.xp, claimed: d.claimed, badges: d.badges }))
+    // A new month starts clean, so nothing unknown is carried into it.
+    const old = storedObject(localStorage.getItem(SEASON_KEY))
+    localStorage.setItem(SEASON_KEY, JSON.stringify(keepUnknown(old.season === d.season ? old : {}, { season: d.season, xp: d.xp, claimed: d.claimed, badges: d.badges })))
   } catch {
     // Full storage: not kept.
   }
