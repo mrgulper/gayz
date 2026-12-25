@@ -739,6 +739,12 @@ export function startCloset(app) {
     button('tbtn primary', 'Wear it in GayZ', () => $('sendToGayzBtn').click()),
   )
   if (window.parent === window) foot.children[3].hidden = true
+  // Little room (a phone, or the game's own panel): choosing something slides
+  // the tabs out of the way, so the character and the closet are both in view.
+  root.addEventListener('click', () => {
+    const page = document.documentElement, stage = document.querySelector('.stage').getBoundingClientRect()
+    if (page.scrollHeight - innerHeight > 40 && Math.abs(stage.top) > 24) scrollBy({ top: stage.top - 4, behavior: calm() ? 'auto' : 'smooth' })
+  })
   for (const b of document.querySelectorAll('.mode-tabs [data-mode]')) b.addEventListener('click', () => setMode(b.dataset.mode))
   $('part-clothes').addEventListener('click', (e) => { e.currentTarget.classList.toggle('active'); doll.clothes.visible = e.currentTarget.classList.contains('active') })
 

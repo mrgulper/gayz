@@ -50,5 +50,6 @@ Gaymi: "make it more like a dress up game where girls enjoy and like it". Picked
 - **Game side:** `buildCharacter` (MenuAvatar3D) hangs the pieces on the right pivots (`userData.closetAt`), tagged `closetPart`; `Cosmetics.js` hides closet hats/backs while a shop hat or cape is worn (`closetTuck`); `closetReach` widens the preview for wings and gowns.
 - **Judging** (`judge` in closet-show.js): theme match, whole outfit, colours; never below 2 stars. The numbers are guesses. Best stars per theme: localStorage `skindesigner-show-v1`; saved outfits `skindesigner-outfits-v1`.
 - **`UV_INSET` 0.06** in both box builders (was 0.02): dark dots showed along the chin where the next area's pixels bled in. Keep the two the same.
+- **Check the look inside the game's own panel, not only the bare page**: there the designer has about 739 x 454 on a 1280 x 800 laptop and 314 x 516 on a phone. The compact layout is the `max-height: 720px` blocks at the end of `closet.css`; the "fits in the game's panel" tests hold it.
 - Not related to the party mode called Fashion Show (`PartyFashion.js`).
 - Tests: `tests/closet.spec.js`.

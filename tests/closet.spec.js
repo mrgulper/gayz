@@ -53,6 +53,20 @@ test('Dress Up: tapping clothes wears them, and the look is kept', async ({ page
   }
 })
 
+// The room inside the game's own panel on a laptop (1280 x 800) and a phone:
+// the character, the closet and Wear it in GayZ are all in view.
+for (const [name, width, height] of [['laptop', 739, 454], ['phone', 314, 516]]) {
+  test(`Dress Up fits in the game's panel on a ${name}`, async ({ page }) => {
+    await page.setViewportSize({ width, height })
+    await openCloset(page)
+    // On a phone the first tap slides the tabs away.
+    await page.click('.cl-shelf[data-shelf="dresses"]')
+    const inView = () => page.evaluate(() => ['.stage', '#closetPanel', '.cl-foot .primary'].map((q) => { const r = document.querySelector(q).getBoundingClientRect(); return r.top > -30 && r.bottom < innerHeight + 4 && r.left >= 0 && r.right <= innerWidth }))
+    await expect.poll(inView).toEqual([true, true, true])
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  })
+}
+
 test('Dress Up never throws away a drawing', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('skindesigner-mode-v1', 'draw'))
   await page.goto('/skin-designer/index.html')
