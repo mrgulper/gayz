@@ -21,7 +21,7 @@ import { zombieHealth } from './BuildSurvival.js'
 import * as coop from './GoldFogCoop.js'
 import { GemBruteFight } from './GemBruteFight.js'
 import { EchoFigure, GUN_PARTS } from './EchoFigure.js'
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { ECHO_Z, TOP, R, onTop } from './EchoPlace.js'
 
 const Y = STORY_Y

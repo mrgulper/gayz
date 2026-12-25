@@ -8,7 +8,7 @@
 // (u < 0), a wall with a red and a blue door (0), a room behind each, a
 // back wall with a way out of each (13), the steps up (u 16-19).
 // Feet height on floor i: feet(i). dz: from TVT_Z.
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 
 const Y = STORY_Y
 export const TVT_Z = 3300

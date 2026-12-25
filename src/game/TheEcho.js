@@ -14,7 +14,7 @@ import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { CityPart } from './CityPart.js'
 import { movePlayer } from './GoldFogTeam.js'
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { setCells } from './ManorPlace.js'
 import { EchoFight } from './EchoFight.js'
 import { ECHO_Z, ECHO_START, TOP, R, CABLES, EDGE, HOLE, GATE, onTop, makeBelow } from './EchoPlace.js'
@@ -335,7 +335,7 @@ export class TheEcho extends CityPart {
   dark() {
     const n = this.F.step
     if (this._flash > 0.1) return 0.1
-    return n >= DRAIN_NO ? 0.2 : n > BOSS_NO ? 0.3 : 0.5
+    return n >= DRAIN_NO ? 0.2 : n > BOSS_NO ? 0.4 : 0.64
   }
 
   // ---- The fight ----
@@ -460,6 +460,8 @@ export class TheEcho extends CityPart {
 
   update(dt, on) {
     super.update(dt, on)
+    // (No sniffing about in the middle of a fight.)
+    if (this.F.cur?.do === 'boss') this._sniffT = 6
     this._pennyStep(dt)
     this._stormStep(dt)
     this._treasureStep(dt)

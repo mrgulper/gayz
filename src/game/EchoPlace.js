@@ -5,7 +5,7 @@
 //   park.
 // Blocks; the city far below is meshes (SkylinePlace.makeCity).
 import * as THREE from 'three'
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { makeCity, STREET } from './SkylinePlace.js'
 
 const Y = STORY_Y

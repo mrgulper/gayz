@@ -19,7 +19,7 @@ import { audioEngine } from './Audio.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { CityPart } from './CityPart.js'
 import { useKey } from './GemPowers.js'
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { setCells } from './ManorPlace.js'
 import { clayBoxGeometry } from './MenuAvatar3D.js'
 import { EchoFigure } from './EchoFigure.js'
@@ -160,7 +160,7 @@ export class DontListen extends CityPart {
   _buildFog() {
     const B = this.F.B
     const g = new THREE.Group()
-    const mat = new THREE.MeshLambertMaterial({ color: 0xc88a1c, emissive: 0x6a4208, transparent: true, opacity: 0.82, fog: false })
+    const mat = new THREE.MeshLambertMaterial({ color: 0xe0a02a, emissive: 0xa0680c, transparent: true, opacity: 0.82, fog: false })
     this._fogMat = mat
     this.puffs = [[0, 0.8, 0, 2.4], [0, 2.4, 0, 1.9], [0, 3.8, 0, 1.4], [0.4, 1.2, -1.7, 1.3], [0.4, 1.2, 1.7, 1.3], [0.9, 0.4, 0, 1.8]].map(([x, y, z, r]) => {
       const m = new THREE.Mesh(new THREE.SphereGeometry(r * B, 18, 12), mat)
@@ -477,7 +477,7 @@ export class DontListen extends CityPart {
     if (this._blackT > 0.25) return 0.94
     const n = this.F.step
     if (n >= SPIN_NO && n <= SHOW_NO) return 0.18
-    return n === CALL_NO ? 0.55 : 0.4
+    return n === CALL_NO || n === CALL_NO - 1 ? 0.8 : 0.4
   }
 
   // ---- Online (GoldFogNet.js) ----
