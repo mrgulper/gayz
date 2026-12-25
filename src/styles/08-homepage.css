@@ -2388,7 +2388,9 @@ html[data-home-tier] #menu-nav-buttons #menu-more-btn {
    buttons and the panels' own text box look (brand.css / theme-clean.css
    colour all of these in every theme). Only sizes and layout live here.
    The panel is the shared size; the form stays a readable width. */
-#feedback-form { max-width: 720px; margin-left: auto; margin-right: auto; text-align: left; }
+/* The shared content height, scrolling inside: a bug's quick taps or My
+   Reports never make the panel another size (2026-12-24). */
+#feedback-form { box-sizing: border-box; max-width: 740px; height: var(--panel-h); margin-left: auto; margin-right: auto; padding: 0 10px; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; text-align: left; }
 #feedback-form .voice-help { text-align: center; font-size: 12px; margin: 0 0 6px; }
 #feedback-form .settings-section-heading { margin: 14px 0 8px; }
 #feedback-form .voice-small { font-size: 12px; margin: 6px 0 0; text-align: right; }
