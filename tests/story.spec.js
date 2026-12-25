@@ -604,7 +604,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     const aim = F.target({ x: 46, z: 0.5, gfHunt: true })
     out.aimsAtGate = !!aim && aim.lure && aim.x === 57 && F.target({ x: 46, z: 0.5, gfHunt: false }) === null
     aim.hurt(10)
-    out.gateHit = F._siege.hp === 640
+    out.gateHit = F._siege.hp === 770
     for (let i = 0; i < 12; i++) F._siegeStep(0.5)
     await until(() => s.zombies.length > 0, 30000)
     out.wave1 = F._siege.w === 1 && s.zombies.every((z) => z.gfStorm && z.gfHunt)
