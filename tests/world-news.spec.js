@@ -20,6 +20,7 @@ test('World News: vote in the Weekly Story, World Outbreak map, kills and coins'
       addOutbreakKills: async (season, c, n) => {
         store.sent.push([season, c, n])
         store.outbreak[`c${c}`] = (store.outbreak[`c${c}`] || 0) + n
+        return n
       },
     }
     for (const k of ['gayz-story-cache', 'gayz-story-votes', 'gayz-outbreak-cache', 'gayz-outbreak-pending', 'gayz-outbreak-last-send']) localStorage.removeItem(k)
@@ -66,13 +67,13 @@ test('World News: vote in the Weekly Story, World Outbreak map, kills and coins'
     await wait(100)
     out.fighting = Ob.myOutbreakCountry() === brazil
 
-    // A finished game's kills go to Brazil, then out in steps of <= 500.
+    // A finished game's kills go to Brazil, then out in one go.
     const season = Ob.outbreakSeason()
     const target = Ob.outbreakTarget(brazil)
     const added = Ob.addOutbreakKills({ kills: target }, { season, country: brazil })
     Ob.noteMyOutbreakPart(g.careerStats, season, brazil, added)
     await Ob.sendOutbreakPending(g.__worldNewsBackendForTests.addOutbreakKills, { force: true, season })
-    out.sent = store.outbreak[`c${brazil}`] === target && store.sent.every(([, , n]) => n <= 500)
+    out.sent = store.outbreak[`c${brazil}`] === target && store.sent.length === 1 && Object.keys(Ob.loadOutbreakPending(season).by).length === 0
 
     // Cleared -> claim coins once.
     localStorage.removeItem('gayz-outbreak-cache')

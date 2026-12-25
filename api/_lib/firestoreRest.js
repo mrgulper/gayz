@@ -442,3 +442,10 @@ export async function pruneCopies(before, limit) {
   await commit(names.map((name) => ({ delete: name })))
   return names.length
 }
+
+// Adds n to one number of a doc (made if it isn't there yet), in one write
+// that can't lose somebody else's (worldAdd.js).
+export async function addToCount(path, field, n) {
+  const document = `projects/${PROJECT}/databases/(default)/documents/${path}`
+  await call(':commit', { writes: [{ transform: { document, fieldTransforms: [{ fieldPath: field, increment: { integerValue: String(n) } }] } }] })
+}
