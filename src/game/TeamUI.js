@@ -29,6 +29,7 @@ import { bindReorder } from './Reorder.js'
 import { saveShopProgress, saveSettings, _censorText } from './Game.js'
 import { zombieName } from './ZombieNames.js'
 import { t } from './i18n.js'
+import { privateInfoIn } from './PrivateInfo.js'
 import { audioEngine } from './Audio.js'
 import * as PetRaid from './PetRaid.js'
 
@@ -479,7 +480,8 @@ export function bindTeamUI(game) {
   const page = byId('team-page')
   if (!page) return
   // Nicknames other players typed go through the chat bad-word swap too.
-  setNickFilter(_censorText)
+  // One with a phone number or link in it (PrivateInfo.js) counts as none.
+  setNickFilter((s) => (privateInfoIn(s) ? '' : _censorText(s)))
   // For a battle started elsewhere (a Pack Leader met in a game).
   game._renderTeamPanel = () => renderTeamPanel(game)
   // The ladder, for the tests (tests/team.spec.js).

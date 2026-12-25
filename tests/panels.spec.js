@@ -366,7 +366,8 @@ test('the footer links never reach the right-side buttons', async ({ page }) => 
 // Signed-out Profile (2026-10-23): no Sign Up / Login choice any more -
 // one full-width "Login with ..." button per sign-in, each calling
 // _handleCloudSignIn with its site, the last one used tagged "Last used".
-// No "or" line or terms line.
+// No "or" line. One 13+ line with the Terms and Privacy links (2026-12-25,
+// tested in kids-safety.spec.js).
 test('signed-out Profile shows Google and the other sign-ins', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('gayz-last-sign-in', 'github'))
   await gotoAndWaitForGame(page)

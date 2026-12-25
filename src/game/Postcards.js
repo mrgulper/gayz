@@ -19,6 +19,7 @@
 // PNG/JPEG data URL.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText, _formatRelativeTime } from './Game.js'
 import { postcardShows, shownChatText } from './SocialSettings.js'
 
@@ -142,6 +143,7 @@ async function send(game, setView) {
   if (!image) return status(t('postcardFailed'))
   if (Date.now() - game._postcardSentAt < SEND_GAP_MS) return status(t('postcardWait'))
   const note = _censorText(String($('gallery-postcard-note')?.value || '').trim().slice(0, NOTE_MAX))
+  if (stopPrivate(game, note, status)) return
   const nick = String(game.settings?.nickname || 'Survivor').slice(0, 24)
   const btn = $('gallery-postcard-send')
   if (btn) btn.disabled = true
