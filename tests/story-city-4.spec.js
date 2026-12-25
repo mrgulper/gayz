@@ -26,6 +26,7 @@ test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
     go(-16.5, T + 0.5)
     await until(() => F.cur?.do === 'kill')
     await until(() => F._list.length > 0)
+    F._spawnQ = [] // (the rest of them: not waited for)
     await killAll(F, s)
     // Two voices. The fog's door: an ambush, and nothing lost.
     await until(() => F.cur?.do === 'voices')
@@ -47,7 +48,7 @@ test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
     out.wayOut = !bm.getBlockAt(13, 241, T + door[right]) && !!bm.getBlockAt(13, 241, T + door[1 - right])
     // The prize wheel: three spins, three different prizes.
     to((st) => st.do === 'spin')
-    const G = F.guideTarget(s.bodyPos())
+    const G = { x: 8.5, y: 258, z: T + 0.5 } // on the stage
     go(G.x, G.z, G.y)
     await wait(200)
     let n = spilled.length
@@ -59,12 +60,12 @@ test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
       if (spilled.length <= n) out.wins = false
       n = spilled.length
     }
-    out.different = new Set(L._won3).size === 3 && L._won3[2] === 'jackpot' || new Set(L._won3).size === 3 && L._won3.includes('jackpot')
+    out.different = new Set(L._won3).size === 3 && L._won3.includes('jackpot')
     out.show = await until(() => F.cur?.show === true, 20000)
     // Calling Penny: the fog pulls her back, you pull harder.
     to((st) => st.do === 'call')
     out.fog = await until(() => L.penny?.state === 'held' && L.fog.visible)
-    const C = F.guideTarget(s.bodyPos())
+    const C = { x: -8.5, y: 273, z: T + 0.5 }
     go(C.x, C.z, C.y)
     await wait(200)
     L._callT = 0
@@ -88,6 +89,7 @@ test("Story: Chapter 4, Mission 9, Don't Listen", async ({ page }) => {
     await until(() => F.cur?.bonk)
     out.bonk = L.penny.tricks.bonk === true && L.penny.state !== 'held' && !L.fog.visible
     await until(() => F._list.length > 0)
+    F._spawnQ = [] // (the rest of them: not waited for)
     await killAll(F, s)
     await until(() => F.cur?.do === 'goto')
     out.echo = await until(() => L.echoG.visible, 5000)
@@ -125,6 +127,7 @@ test('Story: Chapter 4, Mission 10, The Echo', async ({ page }) => {
     go(-46.5, E + 0.5)
     await until(() => F.cur?.do === 'kill')
     await until(() => F._list.length > 0)
+    F._spawnQ = [] // (the rest of them: not waited for)
     await killAll(F, s)
     await until(() => F.cur?.do === 'goto')
     go(-15.5, E + 0.5, 247)

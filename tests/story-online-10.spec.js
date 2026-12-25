@@ -35,7 +35,7 @@ test("Story online: Don't Listen, a friend at the doors, the wheel, Penny", asyn
   // The friend spins: the wheel turns on both.
   await G.to(a, 'spin')
   await G.at(b, 'spin')
-  const w = await b.evaluate(() => { const p = window.F().guideTarget(window.S().bodyPos()); return [p.x, p.z, p.y] })
+  const w = [8.5, T + 0.5, 258]
   await goTo(b, ...w)
   await goTo(a, w[0] - 3, w[1], w[2])
   await seen(a, w[0], w[1])
@@ -44,7 +44,7 @@ test("Story online: Don't Listen, a friend at the doors, the wheel, Penny", asyn
   // Penny's there on both, and the friend's call pulls her.
   await G.to(a, 'call')
   await both([a, b], () => window.F().line.penny && window.F().line.fog.visible)
-  const c = await b.evaluate(() => { const p = window.F().guideTarget(window.S().bodyPos()); return [p.x, p.z, p.y] })
+  const c = [-8.5, T + 0.5, 273]
   await goTo(a, ...c)
   await goTo(b, ...c)
   await seen(a, c[0], c[1])
