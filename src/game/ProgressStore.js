@@ -4,6 +4,7 @@
 // achievement goal numbers. Game.js re-exports all of it.
 import { MORE_SETTING_KEYS } from './MoreSettingsList.js'
 import { starterXp } from './Xp.js'
+import { keepUnknown, storedObject } from './KeepUnknown.js'
 import { LOGIN_CALENDAR_DAYS } from './GameHelpers.js'
 
 // Weekly Challenge - a rotating kill-count goal: a cumulative target
@@ -181,7 +182,8 @@ export function loadBestStats() {
 
 export function saveBestStats(stats) {
   try {
-    localStorage.setItem(BEST_STATS_KEY, JSON.stringify(stats))
+    // (bestNight: bestWave's old name, already read into it.)
+    localStorage.setItem(BEST_STATS_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(BEST_STATS_KEY)), stats, (k) => k === 'bestNight')))
   } catch {
     // Storage unavailable - best stats just won't persist across sessions.
   }
@@ -333,7 +335,7 @@ export function loadCareerStats() {
 
 export function saveCareerStats(stats) {
   try {
-    localStorage.setItem(CAREER_STATS_KEY, JSON.stringify(stats))
+    localStorage.setItem(CAREER_STATS_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(CAREER_STATS_KEY)), stats)))
   } catch {
     // Storage unavailable - career stats just won't persist across sessions.
   }
@@ -424,7 +426,7 @@ export function loadLoginStreak() {
 
 export function saveLoginStreak(state) {
   try {
-    localStorage.setItem(LOGIN_STREAK_KEY, JSON.stringify(state))
+    localStorage.setItem(LOGIN_STREAK_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(LOGIN_STREAK_KEY)), state)))
   } catch {
     // Storage unavailable - streak just won't persist across sessions.
   }
@@ -517,7 +519,8 @@ export function loadShopProgress() {
 
 export function saveShopProgress(game) {
   try {
-    const json = JSON.stringify({
+    const raw = localStorage.getItem(SHOP_PROGRESS_KEY)
+    const json = JSON.stringify(keepUnknown(storedObject(raw), {
       points: game.points,
       coins: game.coins,
       cash: game.cash,
@@ -526,14 +529,14 @@ export function saveShopProgress(game) {
       crateStock: game.crateStock,
       charSkins: game.charSkins,
       shopCosmetics: game.shopCosmetics,
-    })
+    }))
     // Skip identical writes - this runs after nearly every points/coins
     // change, and a localStorage write is synchronous on
     // the main thread. Compared against what's actually stored (not a
     // cached "last thing I wrote") so a write from elsewhere - a cloud
     // restore, an imported save - still gets overwritten exactly as it
     // always did; only a true no-op write is skipped.
-    if (localStorage.getItem(SHOP_PROGRESS_KEY) === json) return
+    if (raw === json) return
     localStorage.setItem(SHOP_PROGRESS_KEY, json)
   } catch {
     // Storage unavailable - shop progress just won't persist across sessions.

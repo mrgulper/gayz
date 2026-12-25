@@ -97,4 +97,13 @@ export default {
   dmTrapHint: "फ़ैक्टरी: जाल चलाने के लिए लाल बटन पर गोली चलाएँ या मारें!",
   dmPuBoomerang: "बूमरैंग",
   dmPuBoomerangGot: "आपको बूमरैंग मिला! फेंकने के लिए क्लिक करें - यह वापस आता है। मरने तक आपका।",
+  // बेहतर लड़ाई (2026-12-24): किल कैम छोड़ें, सिक्के, वाइल्ड वेस्ट मैप।
+  dmSkipCam: "तुरंत लौटने के लिए {key:jump} दबाएँ",
+  dmSkipCamTouch: "तुरंत लौटें",
+  dmPayTitle: "आपने कमाए",
+  dmPayFinish: "राउंड पूरा किया ({n} मिनट)",
+  dmPayKills: "किल: {n}",
+  dmPayAssists: "असिस्ट: {n}",
+  dmPayWin: "आप जीते",
+  dmMapWildWest: "वाइल्ड वेस्ट",
 }

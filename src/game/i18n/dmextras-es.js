@@ -97,4 +97,13 @@ export default {
   dmTrapHint: "Fábrica: ¡dispara o golpea un botón rojo para activar su trampa!",
   dmPuBoomerang: "Bumerán",
   dmPuBoomerangGot: "¡Tienes un bumerán! Haz clic para lanzarlo: vuelve solo. Es tuyo hasta que mueras.",
+  // Mejores peleas (2026-12-24): saltar la cámara, monedas, el mapa Salvaje Oeste.
+  dmSkipCam: "Pulsa {key:jump} para volver ya",
+  dmSkipCamTouch: "Volver ya",
+  dmPayTitle: "Has ganado",
+  dmPayFinish: "Ronda terminada ({n} min)",
+  dmPayKills: "Bajas: {n}",
+  dmPayAssists: "Asistencias: {n}",
+  dmPayWin: "Victoria",
+  dmMapWildWest: "Salvaje Oeste",
 }
