@@ -631,11 +631,15 @@ test('World Goal: a finished game adds to the weekly pile, and what isn\'t count
   try {
     store['gayz-world-goal-pending'] = JSON.stringify({ '2026-W46': 50, '2026-W47': 1234 })
     const asked = []
-    // Last week's goes, this week's only partly (the day's share is used up).
+    // This week's goes only partly (the day's share is used up), then last week's.
     const sent = await WG.sendWorldGoalPending(async (w, n) => { asked.push([w, n]); return Math.min(n, 1000) }, { force: true })
-    expect(asked).toEqual([['2026-W46', 50], ['2026-W47', 1234]])
+    expect(asked).toEqual([['2026-W47', 1234], ['2026-W46', 50]])
     expect(sent).toBe(1050)
     expect(WG.loadWorldGoalPending()).toEqual({ '2026-W47': 234 })
+    // A pile too old to count doesn't hold up this week's.
+    store['gayz-world-goal-pending'] = JSON.stringify({ '2026-W30': 9, '2026-W47': 234 })
+    expect(await WG.sendWorldGoalPending(async (w, n) => { if (w === '2026-W30') throw new Error('bad-request'); return n - 34 }, { force: true })).toBe(200)
+    store['gayz-world-goal-pending'] = JSON.stringify({ '2026-W47': 234 })
     // Offline: nothing is lost.
     expect(await WG.sendWorldGoalPending(async () => { throw new Error('offline') }, { force: true })).toBe(0)
     expect(WG.loadWorldGoalPending()).toEqual({ '2026-W47': 234 })

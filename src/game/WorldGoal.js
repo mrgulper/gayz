@@ -110,7 +110,8 @@ export async function sendWorldGoalPending(send, { force = false, now = Date.now
   const last = Number(readJson(LAST_SEND_KEY, {}).at) || 0
   if (!force && now - last < SEND_GAP_MS) return 0
   const pending = loadWorldGoalPending()
-  const weeks = Object.keys(pending).sort(byWeek)
+  // Newest first: a pile too old for the server mustn't hold up this week's.
+  const weeks = Object.keys(pending).sort(byWeek).reverse()
   if (!weeks.length) return 0
   writeJson(LAST_SEND_KEY, { at: now })
   const sentByWeek = {}
