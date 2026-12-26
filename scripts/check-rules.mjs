@@ -276,6 +276,7 @@ await no('voting twice', () => vote('next-feature-2026', {}))
 // boardEntry, in pairs of pairs because long chains are refused. Goes last, it
 // changes the emulator's rules.
 const STEPS = 5
+let tries = 0
 const LAST = "whole(d.get('cwPMP', 0), 100000000)"
 const pairs = (count) => (count === 1 ? 'd.bestNight < 1000' : `(${pairs(Math.ceil(count / 2))} && ${pairs(Math.floor(count / 2))})`)
 async function room(more) {
@@ -288,7 +289,9 @@ async function room(more) {
     console.log(`(${more * STEPS} steps more is too long to load: ${res.status} ${(await res.text()).slice(0, 200)})`)
     return false
   }
-  return row({ hideCoins: false, clanTag: 'CATS', favoriteClass: 'tank', lastActiveAt: now, doNotDisturb: false, manualIdle: false }).then(() => true, () => false)
+  // Another wave each time: an entry that changes nothing is let through by the
+  // "I am online" rule, without boardEntry.
+  return row({ bestNight: 100 + tries++, hideCoins: false, clanTag: 'CATS', favoriteClass: 'tank', lastActiveAt: now, doNotDisturb: false, manualIdle: false }).then(() => true, () => false)
 }
 if (rules.split(LAST).length !== 2) throw new Error('boardEntry does not end the way room() thinks')
 await seed('playerIds/CAT123', { uid: { stringValue: 'cat' }, at: { integerValue: '1' } })
