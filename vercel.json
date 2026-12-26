@@ -1,6 +1,9 @@
 {
   "installCommand": "npm install",
   "buildCommand": "npm run build",
+  "git": {
+    "deploymentEnabled": { "*": false, "**": false, "main": true, "test": true }
+  },
   "rewrites": [
     { "source": "/((?!api/).*)", "destination": "/index.html" }
   ],
