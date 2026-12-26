@@ -8,6 +8,13 @@ on:
     branches: [main, test]
   workflow_dispatch:
 
+# A newer version of the same PR stops the older version's run: both would
+# share the 20 machines, and only the newest one counts. Every other run
+# (main, test, by hand) is a group of its own, so it always finishes.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   checks:
     runs-on: ubuntu-latest
@@ -112,7 +119,9 @@ jobs:
     name: All checks passed
     runs-on: ubuntu-latest
     needs: [checks, tests]
-    if: always()
+    # Not always(): in a stopped run this job would still wait in line for a
+    # machine, and the newer run can't start before the old one has ended.
+    if: ${{ !cancelled() }}
     steps:
       - name: Every job passed
         run: |
