@@ -2391,7 +2391,8 @@ test('boss raid: weekly boss, helper bot, specials, prize once a day, live raid 
     b.meter.mine = 1
     b.friendCheer('heal', b.steps)
     b._step(1 / 60)
-    out.cheeredMine = b.meter.mine === 0
+    // (Not "the meter is 0": a hit in the same step already fills it a bit.)
+    out.cheeredMine = b.cheers?.mine === 1 && b.meter.mine < 1
     b.close()
     // An invite to me shows as a raid.
     g._friendBattle.watchPetDuels(g, 'uB')
