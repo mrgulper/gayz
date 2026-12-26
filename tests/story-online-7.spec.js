@@ -1,12 +1,11 @@
 // The Gold Fog story with friends online, Chapter 4's Missions 1 and 2
 // (index 30, 31): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { storyServer, slow, seen } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
 const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.waitForFunction(fn, arg, { timeout: slow(ms) })))
-const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 
 test('Story online: The Crack, patched by a friend, the town and the cloud', async ({ browser }) => {
   test.setTimeout(900000)

@@ -9,22 +9,28 @@ import { createServer, joinServer, leaveServer, listServers, syncServer } from '
 // six times as long there. (It only costs time when something's wrong.)
 export const slow = (ms) => (process.env.CI ? ms * 6 : ms)
 
-// Until everybody else's game sees this player where they stand now (a fixed
-// wait is too short on a slow machine: the host then says no to their Use).
+// Until `a`'s game sees a friend within `r` of here AND standing still: a
+// friend put somewhere else glides there on the others' screens, and can slide
+// past the place first (the host then says no to their Use).
+export const seen = (a, x, z, r = 1.5, y = null) => a.waitForFunction(([x, z, r, y]) => {
+  const on = window.S()?.goldFog?.online
+  if (!on?.net) return true
+  const was = window.__seenAt || {}
+  const now = (window.__seenAt = {})
+  return on.others.some((q, i) => {
+    const w = was[i]
+    const still = w && Math.hypot(q.x - w.x, q.y - w.y, q.z - w.z) < 0.03 ? w.still + 1 : 0
+    now[i] = { x: q.x, y: q.y, z: q.z, still }
+    return still >= 4 && Math.hypot(q.x - x, q.z - z) < r && (y === null || Math.abs(q.y - y) < 2)
+  })
+}, [x, z, r, y], { timeout: slow(15000) })
+
+// The same, for everybody else, where this player stands now.
 const everyone = new WeakMap()
 export const arrived = async (page) => {
   const others = (everyone.get(page) || []).filter((o) => o !== page && !o.isClosed())
-  const until = Date.now() + slow(15000)
-  while (Date.now() < until) {
-    const me = await page.evaluate(() => { const p = window.S().bodyPos(); return [p.x, p.y, p.z] })
-    const seen = await Promise.all(others.map((o) => o.evaluate(([x, y, z]) => {
-      const on = window.S()?.goldFog?.online
-      return !on?.net || on.others.some((q) => Math.hypot(q.x - x, q.z - z) < 1 && Math.abs(q.y - y) < 2)
-    }, me)))
-    if (seen.every(Boolean)) return
-    await page.waitForTimeout(150)
-  }
-  throw new Error('the others never saw this player there')
+  const [x, y, z] = await page.evaluate(() => { const p = window.S().bodyPos(); return [p.x, p.y, p.z] })
+  await Promise.all(others.map((o) => seen(o, x, z, 1, y)))
 }
 
 export function storyServer(browser) {
