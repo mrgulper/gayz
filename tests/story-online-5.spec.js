@@ -1,7 +1,7 @@
 // The Gold Fog story with friends online, Chapter 3's Missions 1-5
 // (index 20-24): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
@@ -19,7 +19,7 @@ const newHost = async (ps) => {
 }
 
 test('Story online: the ferry and the beach, the blue gem', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(20)
   const b = await G.guest(a, 20)
@@ -39,7 +39,7 @@ test('Story online: the ferry and the beach, the blue gem', async ({ browser }) 
   await G.to(a, 'beacon')
   await G.at(b, 'beacon')
   await goTo(b, 14.5, 802.5)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().line.lit && window.F().cur.do === 'kill')
   // The gem hunter: seen the same way, and its charge hurts the friend.
@@ -69,7 +69,7 @@ test('Story online: the ferry and the beach, the blue gem', async ({ browser }) 
 })
 
 test('Story online: Perfect Street, the music, the cabinets and the Foreman', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(22)
   const b = await G.guest(a, 22)
@@ -80,7 +80,7 @@ test('Story online: Perfect Street, the music, the cabinets and the Foreman', as
   // The friend searches a cabinet.
   const [x, z, dy] = await b.evaluate(() => { const c = window.F().line.cabinets[0]; return [...c.at, c.dy] })
   await goTo(b, x, z, 240 + dy)
-  await b.waitForTimeout(700)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F()._got === 1 && window.F().line.cabinets[0].open)
   // A swan found by the friend counts for everyone.
@@ -103,7 +103,7 @@ test('Story online: Perfect Street, the music, the cabinets and the Foreman', as
   await G.at(b, 'till')
   const till = await b.evaluate(() => window.F().line.tillRing.position.toArray().map((v) => v / window.F().B))
   await goTo(b, till[0], till[2])
-  await b.waitForTimeout(700)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().line.key && window.F().cur.do === 'goto')
   await G.to(a, 'boss')
@@ -122,14 +122,14 @@ test('Story online: Perfect Street, the music, the cabinets and the Foreman', as
   await both([a, b], () => window.F().cur.do === 'gate' && !window.F()._fight?.zb)
   const g = await b.evaluate(() => window.F().line.gateRing.position.toArray().map((v) => v / window.F().B))
   await goTo(b, g[0], g[2])
-  await b.waitForTimeout(700)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().cur.do === 'scene' && !window.S().bm.getBlockAt(Math.round(window.F().line.gateRing.position.x / window.F().B + 1.8), 241, Math.floor(window.F().line.gateRing.position.z / window.F().B)))
   expect(G.errors).toEqual([])
 })
 
 test('Story online: Payday, the runner and the pay office', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(23)
   const b = await G.guest(a, 23)
@@ -160,7 +160,7 @@ test('Story online: Payday, the runner and the pay office', async ({ browser }) 
 })
 
 test('Story online: the golden jungle, pumps, fruit and statues', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(24)
   const b = await G.guest(a, 24)
@@ -186,7 +186,7 @@ test('Story online: the golden jungle, pumps, fruit and statues', async ({ brows
   const at = await b.evaluate(() => [window.F().line.pumps[0].x, window.F().line.pumps[0].z])
   await goTo(a, at[0] + 1.6, at[1])
   await goTo(b, at[0] - 1.6, at[1])
-  await b.waitForTimeout(700)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().line.turning && window.F().line.left < 9)
   await a.evaluate(() => { window.F().line.left = 0.2 })

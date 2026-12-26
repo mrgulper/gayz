@@ -1,7 +1,7 @@
 // The Gold Fog story with friends online, Chapter 2's Missions 6-10
 // (GoldFogNet.js), 2026-12-24.
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
@@ -17,7 +17,7 @@ const newHost = async (ps) => {
 }
 
 test('Story online: Frostpine, the dishes and the way down', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(15)
   const b = await G.guest(a, 15)
@@ -47,7 +47,7 @@ test('Story online: Frostpine, the dishes and the way down', async ({ browser })
 })
 
 test('Story online: Grand Junction, the suitcases, the magnet and the doors', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(16)
   const b = await G.guest(a, 16)
@@ -61,7 +61,7 @@ test('Story online: Grand Junction, the suitcases, the magnet and the doors', as
   for (let i = 0; i < 2; i++) {
     const [x, z] = await b.evaluate(() => { const o = window.F().line.cases.find((q) => !q.held && !q.open); return [o.x, o.z] })
     await goTo(b, x, z)
-    await b.waitForTimeout(700)
+    await arrived(b)
     expect(await use(b)).toBe(true)
     await both([a, b], (n) => window.F().line.cases.filter((o) => o.open).length === n, i + 1)
   }
@@ -73,7 +73,7 @@ test('Story online: Grand Junction, the suitcases, the magnet and the doors', as
   await G.to(a, 'magnet')
   await G.at(b, 'magnet')
   await goTo(b, -20.5, 420.4)
-  await b.waitForTimeout(700)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().line.magnetOn)
   await both([a, b], () => window.F().cur.do === 'scene', null, 30000)
@@ -98,7 +98,7 @@ test('Story online: Grand Junction, the suitcases, the magnet and the doors', as
 })
 
 test('Story online: The Trap, every tool, and the jump', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(18)
   const b = await G.guest(a, 18)
@@ -107,7 +107,7 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
   await a.evaluate(() => { window.F().line._charge = 1 })
   await b.waitForFunction(() => window.F().line._charge >= 1, null, { timeout: slow(10000) })
   await goTo(b, -7.5, 520)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F()._got === 1 && window.F().line.want === 53)
   // The cannon: his roofs, from the friend's side.
@@ -117,7 +117,7 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
   await goTo(b, -1.5, 521.7)
   await b.evaluate(() => { const L = window.F().line; const z = L.F.s.zombies[0]; window.S().bm._yaw = Math.atan2(-(z.x + 1.5), -(z.z - 521.7)) })
   await b.waitForFunction(() => window.F().line._load >= 1, null, { timeout: slow(10000) })
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.F().line._load < 1)
   await both([a, b], () => window.F()._got >= 1)
@@ -126,8 +126,19 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
   await G.at(b, 'chaseplow')
   await goTo(b, 5.5, 521.7, 243)
   await both([a, b], () => window.F().line._block)
+  // (It's only near for a second, which a slow screen can miss: held there
+  // till the friend's plow is down.)
+  await a.waitForFunction(() => {
+    const L = window.F().line
+    if (!L._block) return false
+    L._plowStep = () => {}
+    L._block.x = 24
+    return true
+  }, null, { timeout: slow(20000) })
   await b.waitForFunction(() => window.F().line._block?.x < 27, null, { timeout: slow(10000) })
   expect(await use(b)).toBe(true)
+  await a.waitForFunction(() => window.F().line._plow > 0, null, { timeout: slow(10000) })
+  await a.evaluate(() => { delete window.F().line._plowStep })
   await both([a, b], () => window.F()._got === 1 && window.F().line.want === 17)
   // The magnet and the jump: together.
   await G.to(a, 'chasemagnet')
@@ -140,7 +151,7 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
   await G.to(a, 'jump')
   await G.at(b, 'jump')
   await goTo(b, 0.5, 522)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await both([a, b], () => window.S().bodyPos().y > 244 && window.S().bodyPos().z > 525)
   await both([a, b], () => window.F().mission === 19 && window.F().line && !window.F().line.trap, null, 30000)

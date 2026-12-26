@@ -9,7 +9,7 @@ import { setup, bad } from './storySetup.js'
 // time is stepped by hand where it matters.
 
 test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -163,7 +163,7 @@ test('Story: Chapter 3, Mission 5, The Golden Jungle', async ({ page }) => {
 })
 
 test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

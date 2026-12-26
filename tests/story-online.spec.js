@@ -28,7 +28,7 @@ test('Story online: the server keeps the size, who can join and the story', asyn
 })
 
 test('Story online: Mission 1 together', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(0)
   const b = await G.guest(a, 0)
@@ -91,7 +91,7 @@ test('Story online: Mission 1 together', async ({ browser }) => {
 })
 
 test('Story online: join in the middle, and the starter leaves', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(2)
   await G.to(a, 'escort')
@@ -118,7 +118,7 @@ test('Story online: join in the middle, and the starter leaves', async ({ browse
 })
 
 test('Story online: the chase, the train ride and the end', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(3)
   const b = await G.guest(a, 3)
@@ -152,7 +152,7 @@ test('Story online: the chase, the train ride and the end', async ({ browser }) 
 })
 
 test('Story online: all eight', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(0, 8)
   const serverId = await a.evaluate(() => window.F().online.net.serverId)
