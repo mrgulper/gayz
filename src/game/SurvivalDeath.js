@@ -32,8 +32,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   if (surv.goldFog?.shields(surv.bodyPos())) return
   // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
   if (surv.couch?.p1Down) return
-  // ...or in the story with friends (GoldFogNet.js).
-  if (surv.goldFog?.online?.down) return
+  // ...or with friends online (GoldFogNet.js, TakeBackNet.js).
+  if (surv.netDown) return
   // The owner dropping in (OwnerDropIn.js) can't be hurt.
   if (surv.ownerMode) return
   // The owner's God Hand has me (or threw me), or the server's law is
@@ -101,15 +101,17 @@ export function _hurtPlayer(surv, amount, from, cause) {
   // Skill tree: Not Today, once a game.
   if (surv.health <= 0) surv.skills?.cheatDeath()
   if (surv.health > 0) surv.skills?.onHurt()
+  // You Are the Horde: on in another zombie of yours (HordeMode.js).
+  if (surv.health <= 0 && surv.horde?.jump()) return
   // Couch Co-op: knocked down for Player 2 to revive, not the end.
   if (surv.health <= 0 && surv.couch?.p1Fall()) {
     surv._renderHud()
     return
   }
-  // The story with friends: knocked down till one of them picks you up.
-  if (surv.health <= 0 && surv.goldFog?.online?.fall()) return
+  // With friends online: knocked down till one of them picks you up.
+  if (surv.health <= 0 && (surv.goldFog?.online?.fall() || surv.takeBack?.net?.fall())) return
   // Down, Not Out: once a wave, a deadly hit knocks you down instead.
-  if (surv.health <= 0 && surv.downed?.fall()) return
+  if (surv.health <= 0 && !surv.horde && surv.downed?.fall()) return
   surv._renderHud()
   if (surv.health <= 0) surv._die()
 }
@@ -158,6 +160,7 @@ export function _win(surv) {
 }
 
 export function _die(surv, won = false) {
+  if (!won && surv.horde?.jump()) return
   surv.drone?.land('quiet')
   surv.kart?.leave()
   surv.vehicles?.leave(true)
@@ -197,6 +200,7 @@ export function _die(surv, won = false) {
   surv.raid?.ended(won)
   surv.titan?.onDeath()
   surv.bandits?.onDeath()
+  surv.takeBack?.onDeath()
   const waves = won ? surv.wave : Math.max(0, surv.wave - 1)
   let best
   try {
@@ -233,6 +237,12 @@ export function _die(surv, won = false) {
     set('build-play-over-title', cityEnd.title)
     set('build-play-over-text', cityEnd.text)
   }
+  // You Are the Horde: how big it got (HordeMode.js).
+  const hordeEnd = surv.horde?.endText(won)
+  if (hordeEnd) {
+    set('build-play-over-title', hordeEnd.title)
+    set('build-play-over-text', hordeEnd.text)
+  }
   const raidEnd = surv.raid?.endText(won)
   if (raidEnd) {
     set('build-play-over-title', raidEnd.title)
@@ -247,7 +257,7 @@ export function _die(surv, won = false) {
   // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
   // ...nor in a camp raid (CampRaid.js).
   const kept = reward && surv.fromMenu && !surv.training && !surv.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
-  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog || surv.takeBack ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog || surv.takeBack || surv.horde ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
   // Dying: the run goes on from a fresh spawn or you leave, so say that
   // A silly line about who got you (DeathJokes.js) - a zombie that bit
   // you in the last few seconds, or a "nobody did it" one.
@@ -260,13 +270,13 @@ export function _die(surv, won = false) {
   // A new player's first few games (under 5 finished) skip the silly
   // joke (a shorter card); a new Nemesis is still named.
   const newbie = surv.fromMenu && (Number(career?.totalRuns) || 0) < 5
-  const joke = won || timeUp ? '' : [newbie ? '' : deathJoke(biter), grudge].filter(Boolean).join(' ')
+  const joke = won || timeUp || surv.horde ? '' : [newbie ? '' : deathJoke(biter), grudge].filter(Boolean).join(' ')
   set('build-play-over-joke', joke)
   surv._lastBiter = null
   // What got you + how to beat it (DeathTips.js).
   set('build-play-over-tip', won || timeUp ? '' : deathTipText(surv._lastHurt))
   surv._lastHurt = null
-  set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.goldFog ? surv.goldFog.againKey(won) : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
+  set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.goldFog ? surv.goldFog.againKey(won) : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over || surv.horde ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
   set('build-play-back-btn', t(!surv.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
   surv.lives?.card()
   surv._showUnlock(surv.fromMenu && careerBefore ? careerBefore : null, career)
@@ -281,7 +291,8 @@ export function _die(surv, won = false) {
   // card shows later if nobody comes to revive you.
   if (!won && surv.ghosts?.start()) return
   // Alone, a slow look back at how it happened first (DeathReplay.js).
-  if (won || surv.net || !surv.replay?.start(show, joke)) show()
+  // (Its people and horde aren't in the replay's film: straight to the card.)
+  if (won || surv.net || surv.horde || !surv.replay?.start(show, joke)) show()
 }
 
 // On a server, Play Again after dying: up again at the start, same game.

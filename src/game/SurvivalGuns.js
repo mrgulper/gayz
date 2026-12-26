@@ -200,9 +200,14 @@ export function gunName(surv, id, fallbackKey) {
 // false when the gun is empty or reloading (no shot happens).
 export function tryFire(surv) {
   if (!surv.active || surv.dead) return true
-  if (surv._picking || surv.couch?.p1Down || surv.goldFog?.online?.down) return false
+  if (surv._picking || surv.couch?.p1Down || surv.netDown) return false
   // Flying the Scout Drone: no shooting (ScoutDrone.js).
   if (surv.drone?.active) return false
+  // You Are the Horde: a click is a bite (HordeMode.js).
+  if (surv.horde) {
+    surv.horde.bite()
+    return false
+  }
   // Horde Boss: the Boss's click drops a zombie instead (PartyHorde.js).
   if (surv.party?.ext?.click?.()) return false
   // Deathmatch's kill cam: no shooting until you respawn.
@@ -508,7 +513,7 @@ export function shoot(surv) {
     // Flamethrower sets them on fire; Void Ripper slows them.
     if (w.burn) z.burn = w.burn
     if (w.slow) z.slow = w.slow
-    surv.damageNumbers?.atZombie(z, amount * (z.gfTough || 1), surv.weaponId, ZOMBIE_HEIGHT)
+    surv.damageNumbers?.atZombie(z, amount * (z.gfTough || 1) * (z.tbWeak || 1), surv.weaponId, ZOMBIE_HEIGHT)
     // On a server and not the host: the host's zombie takes the hit
     // (and tells me if I killed it); here it just flashes.
     if (surv.net && !surv.net.isHost) {

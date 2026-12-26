@@ -31,7 +31,7 @@ export default {
   pbComing: "{name} टब की ओर जा रहा है",
   pbSoak: "छपाक! {name} को रगड़ने के लिए {key:use} दबाएँ",
   pbScrub: "रगड़ो रगड़ो... {name} {n}% साफ़ है",
-  pbDone: "{name} चमचमा रहा है! +{c} सिक्के",
+  petBathDone: "{name} चमचमा रहा है! +{c} सिक्के",
   pbDoneFree: "{name} चमचमा रहा है!",
   pbLeft: "आप दूर चले गए - {name} टब से कूद गया",
 }

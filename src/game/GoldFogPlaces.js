@@ -17,11 +17,12 @@
 // is used, so the rail rule (never through a building) can't be broken.
 // Meshes only, never a light.
 import * as THREE from 'three'
+import { STORY_Y } from './StoryHeight.js'
 import { t } from './i18n.js'
 import { nameTag } from './BuildCamp.js'
 import { HARBOR, MINE_MORE, CLIFF, DEN_ROOMS, growTrain, growHarbor, growMine, growTower, growDen } from './FarPlaces.js'
 
-export const STORY_Y = 240
+export { STORY_Y }
 const Y = STORY_Y
 
 // ---- The ride ----

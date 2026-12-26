@@ -4,6 +4,7 @@
 //   Let's go / Skip (Gaymi's pick: ask, don't force). It asks once.
 // Kept apart from TrainingGround.js so the homepage never loads the 3D
 // parts just to show a button.
+import { modeOff } from './PausedModes.js'
 import { t } from './i18n.js'
 import { _safeStatNumber } from './Game.js'
 
@@ -42,7 +43,7 @@ export function bindHowToPlayTraining(game, root) {
 // the popup once. Automated tests keep it off unless they ask for it
 // (__trainingInviteForTests).
 export function maybeInviteToTraining(game, hasSavedRun) {
-  if (game._trainingInviteTimer || asked() || hasSavedRun) return
+  if (game._trainingInviteTimer || asked() || hasSavedRun || modeOff('training')) return
   if (_safeStatNumber(game.careerStats?.totalRuns) !== 0) return
   if (typeof navigator !== 'undefined' && navigator.webdriver && !window.__trainingInviteForTests) return
   game._trainingInviteTimer = setTimeout(() => {

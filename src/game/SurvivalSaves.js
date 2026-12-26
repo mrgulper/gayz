@@ -11,8 +11,9 @@ import { t } from './i18n.js'
 // homepage carries on from there (the wave you were on starts again).
 // Never on a server. Counted (stats, quests) once, when the run ends. ---
 export function saveRun(surv) {
-  // (Not Tower Defense: its towers go when the game stops.)
-  if (!surv.active || !surv.fromMenu || surv.net || surv.dead || surv.td || surv.training || surv.goldFog) return false
+  // (Not Tower Defense: its towers go when the game stops. Nor You Are the
+  // Horde: one game of it is ten minutes or so.)
+  if (!surv.active || !surv.fromMenu || surv.net || surv.dead || surv.td || surv.training || surv.goldFog || surv.horde) return false
   const tm = surv.bm.tryMode
   const run = {
     v: 1,

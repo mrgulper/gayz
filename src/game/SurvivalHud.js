@@ -161,6 +161,8 @@ export function _showMessage(surv, text, seconds, rgb = '') {
   const el = document.getElementById('build-play-msg')
   if (!el) return
   el.classList.remove('loot-big')
+  // Chinese and Hindi fit fewer letters on a line.
+  el.classList.toggle('long', !rgb && text.length * (/[\u0900-\u097f\u3000-\u9fff]/.test(text) ? 1.6 : 1) > 90)
   if (rgb) {
     el.style.setProperty('--loot-rgb', rgb)
     void el.offsetWidth
@@ -199,7 +201,7 @@ export function _renderHud(surv) {
   // World Map: no waves - where you are and how long you've explored.
   if (surv.cfg?.noZombies) {
     const s = Math.floor((performance.now() - (surv._startedAt || 0)) / 1000)
-    set('build-play-wave-text', surv.takeBack ? surv.takeBack.hudText() : surv.zboss ? surv.zboss.hudText() : surv.infection ? surv.infection.hudText() : surv.party ? surv.party.hudText() : surv.training ? surv.training.hudText() : surv.goldFog ? surv.goldFog.hudText() : surv.escape ? `${surv.escape.hudText()} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
+    set('build-play-wave-text', surv.horde ? surv.horde.hudText() : surv.takeBack ? surv.takeBack.hudText() : surv.zboss ? surv.zboss.hudText() : surv.infection ? surv.infection.hudText() : surv.party ? surv.party.hudText() : surv.training ? surv.training.hudText() : surv.goldFog ? surv.goldFog.hudText() : surv.escape ? `${surv.escape.hudText()} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}` : `${t('topBarModeWorldMap')} · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })} · ${t('buildPlayTime', { t: `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` })}`)
   }
   const waveText = mode === 'zombieDefense' || surv.speedrun || surv.td ? t('buildPlayWaveOf', { n: Math.max(1, surv.wave), max: surv.speedrun ? SPEEDRUN_WAVES : surv.td ? TD_WAVES : DEFENSE_WAVES }) : t('buildPlayWave', { n: Math.max(1, surv.wave) })
   const secs = Math.floor((performance.now() - (surv._startedAt || 0)) / 1000)

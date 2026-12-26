@@ -12,8 +12,10 @@
 //
 // Same module shape as ChatUI.js / CloudSaveUI.js: plain functions taking
 // `game`, all state on the game (game._serverList, game._serverTab...).
+import { noteCityGame } from './TakeBackEntry.js'
 import { serverAccess } from './SocialSettings.js'
 import { t } from './i18n.js'
+import { modePausedText } from './PausedModes.js'
 import { stopPrivate } from './PrivateStop.js'
 import { banMessage, switchedOffText } from './LiveConfig.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
@@ -294,22 +296,27 @@ async function createServer(game) {
     enterServer(game, { ...info, name: name || info.name })
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
   }
 }
 
-// The story with friends (GoldFogEntry.js): a game for `size` (4 or 8), found
-// by its link only (access 'link') or by anyone in Global's list too.
-export async function createStoryGame(game, { mission, size, access }) {
+// The story or Take Back the City with friends (GoldFogEntry.js,
+// TakeBackEntry.js): a game for `size` (4 or 8), found by its link only
+// (access 'link') or by anyone in Global's list too. what: { mode, size,
+// access, mission? }
+export async function createFriendsGame(game, what) {
   if (game._serverBusy) return
   setBusy(game, true)
   try {
-    const info = await serverApi(game).create({ ...(await myDetails(game)), name: '', mode: 'story', mission, size, access })
+    const info = await serverApi(game).create({ ...(await myDetails(game)), name: '', ...what })
+    if (what.mode === 'city') noteCityGame(info.serverId)
     enterServer(game, info)
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
@@ -328,6 +335,7 @@ async function createLobby(game, form) {
     enterServer(game, { ...info, name: form.name || info.name, password: form.password })
   } catch (err) {
     if (err?.code === 'switched-off') game._showHomepageToast(switchedOffText('online'))
+    else if (err?.code === 'mode-off') game._showHomepageToast(modePausedText())
     else game._showHomepageToast(err?.code === 'banned' ? banMessage() || t('serverBannedToast') : t('serverCreateFailed'))
   } finally {
     setBusy(game, false)
@@ -385,7 +393,7 @@ export function newServerId() {
 
 // Infection games make Infection servers (Infection.js), Shrinking Zone
 // games Zone servers (ShrinkZone.js), party games their own (PartyModes.js).
-const serverMode = (survival) => (survival?.cfg?.mode === 'infection' ? 'infection' : survival?.cfg?.mode === 'zombieBoss' ? 'zboss' : survival?.cfg?.mode === 'shrinkingZone' ? 'zone' : survival?.cfg?.mode === 'towerDefense' ? 'td' : survival?.cfg?.mode === 'escapeRoom' ? 'escape' : survival?.cfg?.mode === 'escapeRace' ? 'escapeSolo' : PARTY_SERVER_MODES[survival?.cfg?.mode] || 'main')
+const serverMode = (survival) => (survival?.cfg?.mode === 'infection' ? 'infection' : survival?.cfg?.mode === 'zombieBoss' ? 'zboss' : survival?.cfg?.mode === 'shrinkingZone' ? 'zone' : survival?.cfg?.mode === 'towerDefense' ? 'td' : survival?.cfg?.mode === 'escapeRoom' ? 'escape' : survival?.cfg?.mode === 'escapeRace' ? 'escapeSolo' : PARTY_SERVER_MODES[survival?.cfg?.mode] || (survival?.takeBack ? 'city' : 'main'))
 
 export async function makeGameJoinable(game, survival, id = newServerId()) {
   if (survival.net && !survival.net.closed) return survival.net
@@ -396,10 +404,11 @@ export async function makeGameJoinable(game, survival, id = newServerId()) {
     return lobby
   }
   const world = game.buildMode?.world?.active ? { seed: worldSeed(), earth: isEarthWorld(), pick: survival._spawnPick || null } : null
-  const info = await serverApi(game).create({ ...(await myDetails(game)), name: '', mode: serverMode(survival), world, id, access: serverAccess(game.settings) })
+  const info = await serverApi(game).create({ ...(await myDetails(game)), name: '', mode: serverMode(survival), world, id, access: survival.takeBack ? 'link' : serverAccess(game.settings) })
   const net = new PlayNet(game, { ...info, world })
   survival.net = net
   net.attach(survival)
+  survival.takeBack?.goOnline()
   return net
 }
 

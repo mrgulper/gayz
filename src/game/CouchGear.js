@@ -393,7 +393,8 @@ export class CouchGear {
     } else if (i === B_B || i === B_BACK) {
       // Back up to the wheel, then closed. (The skin pick on joining just closes.)
       // (The Time Machine's picker was opened at the machine: it just closes.)
-      if (m.screen === 'wheel' || m.screen === 'time' || this._joinPick) this.close()
+      // (So was a building spot of Take Back the City.)
+      if (m.screen === 'wheel' || m.screen === 'time' || m.screen === 'city' || this._joinPick) this.close()
       else this.open('wheel')
       this._joinPick = false
       return
@@ -414,6 +415,7 @@ export class CouchGear {
     if (m.screen === 'emote') return this._emoteRows()
     if (m.screen === 'pack') return this._packRows()
     if (m.screen === 'time') return this._timeRows()
+    if (m.screen === 'city') return this._cityRows()
     return this._shopRows(m.tab)
   }
 
@@ -724,7 +726,7 @@ export class CouchGear {
   }
 
   _titleKey(screen) {
-    return { wheel: 'couchPlayer2', shop: 'shopTitle', pack: 'couchMenuPack', skin: 'couchPickSkin', craft: 'couchMenuCraft', emote: 'couchMenuEmote', time: 'couchTimePick' }[screen]
+    return { wheel: 'couchPlayer2', shop: 'shopTitle', pack: 'couchMenuPack', skin: 'couchPickSkin', craft: 'couchMenuCraft', emote: 'couchMenuEmote', time: 'couchTimePick', city: this.citySpot?.kind && !this.citySpot.broken ? 'tbUpTitle' : 'tbPickTitle' }[screen]
   }
 
   // The Time Machine's era picker on Player 2's half (Batch 5c): each era,
@@ -737,6 +739,14 @@ export class CouchGear {
       { name: t('couchTimePasses', { n: passes }), note: true, off: true, act: () => {} },
       ...tm.pickRows('p2').map((row) => ({ name: row.name, detail: row.desc, btn: t('couchTimeGo'), off: passes < 1, act: () => tm.go(row.era, 'p2') })),
     ]
+  }
+
+  // A building spot of Take Back the City (TakeBackBuild.js): what can go
+  // there, or its next level. Done = the menu shuts, so you see it go up.
+  _cityRows() {
+    return (this.s.takeBack?.build.rows(this.citySpot) || []).map((row) => ({ ...row, act: () => {
+      if (row.act()) this.close()
+    } }))
   }
 
   _buy(item) {
