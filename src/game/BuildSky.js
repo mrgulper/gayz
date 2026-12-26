@@ -204,6 +204,7 @@ const DAY_SKY = 0x6cb4f4
 // A Blood Moon night (BloodMoon.js): the sky, the light and the moon go red.
 const BLOOD_SKY = new THREE.Color(0x4a0508)
 const BLOOD_LIGHT = new THREE.Color(0xff3a2e)
+const RED_DAY = new THREE.Color(0xa81a12) // (redSky by day: the night's red looks blue-grey then)
 // A Flare Gun's red glow (FlareGun.js): the sky light this many times brighter at full glow.
 const FLARE_SKY = new THREE.Color(0xff5a40)
 const FLARE_LIGHT = 2.5
@@ -313,6 +314,7 @@ export class BuildSky {
     // red the sky is right now (eases in and out).
     this.bloodMoon = false
     this._blood = 0
+    this.redSky = 0 // the same red, day and night: only a look (TakeBackCity.js)
     // A Blackout Night (Blackout.js, or the host's sky), and how dark the
     // power cut makes it right now (0-1, eased by Blackout.frame).
     this.blackout = false
@@ -627,6 +629,7 @@ export class BuildSky {
     this._following = false
     this._inGame = !!on
     this.bloodMoon = false
+    this.redSky = 0
     this.disasters.end()
     luck.stop()
     if (on) {
@@ -875,7 +878,7 @@ export class BuildSky {
   // smoothly (k: 0 = jump straight there).
   _easeLook(dt) {
     const k = dt > 0 ? 1 - Math.exp(-(this.weather === 'random' ? SKY_EASE_SLOW : SKY_EASE) * dt) : 1
-    this._blood += ((this._photo ? (this._photo.blood ? 1 : 0) : this.bloodMoon ? 1 : 0) - this._blood) * (this._active ? 1 - Math.exp(-0.6 * Math.max(0, dt)) : 1)
+    this._blood += ((this._photo ? (this._photo.blood ? 1 : 0) : this.bloodMoon ? 1 : this.redSky) - this._blood) * (this._active ? 1 - Math.exp(-0.6 * Math.max(0, dt)) : 1)
     if (!this._active) {
       // Outside the editor/Play nothing is showing - no easing needed.
       this._tint.copy(this._tintGoal)
@@ -893,7 +896,7 @@ export class BuildSky {
     const d = this.disasters.look
     if (d.mix > 0.001) this._sky.lerp(d.tint, d.mix)
     const blood = this._blood
-    if (blood > 0.001) this._sky.lerp(BLOOD_SKY, blood * 0.8)
+    if (blood > 0.001) this._sky.lerp(this.redSky ? this._b.copy(RED_DAY).lerp(BLOOD_SKY, this.nightAmount()) : BLOOD_SKY, blood * (this.redSky ? 0.92 : 0.8))
     if (this.bodies?.moon) this.bodies.moon.material.color.setRGB(1, 1 - blood * 0.72, 1 - blood * 0.78)
     const flash = this.lightning.flash
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
