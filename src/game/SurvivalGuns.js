@@ -203,6 +203,11 @@ export function tryFire(surv) {
   if (surv._picking || surv.couch?.p1Down || surv.goldFog?.online?.down) return false
   // Flying the Scout Drone: no shooting (ScoutDrone.js).
   if (surv.drone?.active) return false
+  // You Are the Horde: a click is a bite (HordeMode.js).
+  if (surv.horde) {
+    surv.horde.bite()
+    return false
+  }
   // Horde Boss: the Boss's click drops a zombie instead (PartyHorde.js).
   if (surv.party?.ext?.click?.()) return false
   // Deathmatch's kill cam: no shooting until you respawn.

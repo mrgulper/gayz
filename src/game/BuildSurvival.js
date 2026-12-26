@@ -233,6 +233,7 @@ import * as SurvivalChests from './SurvivalChests.js'
 import * as SurvivalSaves from './SurvivalSaves.js'
 import * as SurvivalDeath from './SurvivalDeath.js'
 import { TakeBack } from './TakeBack.js'
+import { HordeMode } from './HordeMode.js'
 
 export const CHEST_LOOT = { ammo: 60, health: 35 }
 // How often a Loot Chest has a Catch Trap or two (PlayCatch.js).
@@ -561,6 +562,8 @@ export class BuildSurvival {
     if (theater) this.cfg = { ...PLAY_DEFAULTS, mode: 'classic', noZombies: true, difficulty: 'normal' }
     // Take Back the City (TakeBack.js) brings its own zombies: no waves.
     if (this.cfg.mode === 'takeBack') this.cfg.noZombies = true
+    // You Are the Horde (HordeMode.js): you're the zombies.
+    if (this.cfg.mode === 'horde') this.cfg.noZombies = true
     // A game still connected to a server leaves it first (see PlayNet's
     // one-connection rule).
     if (this.net && this.net !== net) this.net.leave()
@@ -604,7 +607,7 @@ export class BuildSurvival {
     if (!this.onboard) this.onboard = new PlayOnboarding(this)
     this._msgQueue = []
     this._msgClock = 0
-    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'zombieBoss' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && this.cfg.mode !== 'takeBack' && !this.trainingRun && !this.goldFogRun && !PARTY_MODES.includes(this.cfg.mode)
+    const soloCamp = fromMenu && !net && this.cfg.mode !== 'worldMap' && this.cfg.mode !== 'infection' && this.cfg.mode !== 'zombieBoss' && this.cfg.mode !== 'towerDefense' && this.cfg.mode !== 'escapeRoom' && this.cfg.mode !== 'escapeRace' && this.cfg.mode !== 'takeBack' && this.cfg.mode !== 'horde' && !this.trainingRun && !this.goldFogRun && !PARTY_MODES.includes(this.cfg.mode)
     if (soloCamp && isFirstGame(bm.game) && !BuildSurvival.savedRun()) {
       this.onboard.begin(bm.activeSlot === 'map3' ? bm._map3Base().map.safeZone : null)
     } else this.onboard.end()
@@ -729,6 +732,9 @@ export class BuildSurvival {
     // Take Back the City (TakeBack.js): alone only, Map 1's own streets.
     this.takeBack?.dispose()
     this.takeBack = this.cfg.mode === 'takeBack' && fromMenu && !net && bm.activeSlot === 'map3' ? new TakeBack(this) : null
+    // You Are the Horde (HordeMode.js): alone only, on Map 1.
+    this.horde?.dispose()
+    this.horde = this.cfg.mode === 'horde' && fromMenu && !net && bm.activeSlot === 'map3' ? new HordeMode(this) : null
     // Escape Rooms (EscapeRooms.js): alone only, its own rooms in the sky.
     this.escape?.dispose()
     this.escape = this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace' ? new EscapeRooms(this, { race: this.cfg.mode === 'escapeRace' }) : null
@@ -1125,7 +1131,8 @@ export class BuildSurvival {
     // Map 3's walled camp is a safe zone with NPCs (BuildCamp.js).
     this.camp?.dispose()
     const zone = bm.activeSlot === 'map3' ? bm._map3Base().map.safeZone : null
-    this.camp = zone ? new BuildCamp(this, zone, this.B) : null
+    // (No traders for a zombie: HordeMode.js.)
+    this.camp = zone && !this.horde ? new BuildCamp(this, zone, this.B) : null
     // Your camp farm's Crop Plots come back (CampFarm.js) - your own games
     // only, not on a server (the others wouldn't see them).
     if (!this.farm) this.farm = new CampFarm(this)
@@ -1163,8 +1170,8 @@ export class BuildSurvival {
         if (isEarthWorld()) loadEarthTerrain().then(() => { if (this.active) this._spawnAt(pick) })
         else this._spawnAt(pick)
       }
-      if (this.ring) this._startRing()
-      else if (this.onboard.active || this.training || this.goldFog) this._pickWeapon(this.weaponId)
+      if (this.ring && !this.horde) this._startRing()
+      else if (this.onboard.active || this.training || this.goldFog || this.horde) this._pickWeapon(this.weaponId)
       // Bare-hands party modes (Sumo Push, Rodeo): nothing to pick.
       else if (this.party?.ext?.handsOnly) this._pickWeapon('melee')
       // An invisible owner only watches (OwnerDropIn.js): no picker in the way.
@@ -1185,9 +1192,9 @@ export class BuildSurvival {
     this._couchAgain = null
     // _couchNext: 'buddy' or 'equal' (the tag's pick); Play Again keeps the last kind.
     const couchKind = bm.game?._couchNext
-    this.couch = fromMenu && !net && (couchKind || lastCouch) ? new CouchCoop(this, { padIndex: lastCouch?.padIndex, equal: couchKind ? couchKind === 'equal' : !!lastCouch?.equal, skinId: couchKind ? null : lastCouch?.skinId }) : null
+    this.couch = fromMenu && !net && !this.horde && (couchKind || lastCouch) ? new CouchCoop(this, { padIndex: lastCouch?.padIndex, equal: couchKind ? couchKind === 'equal' : !!lastCouch?.equal, skinId: couchKind ? null : lastCouch?.skinId }) : null
     if (bm.game) bm.game._couchNext = false
-    if (fromMenu && !net && !this.couch && !this.training && !this.goldFog && !this.takeBack) openLobby(bm.game, this).catch(() => { /* offline: just solo */ })
+    if (fromMenu && !net && !this.couch && !this.training && !this.goldFog && !this.takeBack && !this.horde) openLobby(bm.game, this).catch(() => { /* offline: just solo */ })
     this.theater = theater ? new ReplayTheater(this, theater) : null
   }
 
@@ -1272,6 +1279,8 @@ export class BuildSurvival {
     this.td = null
     this.takeBack?.dispose()
     this.takeBack = null
+    this.horde?.dispose()
+    this.horde = null
     this.escape?.dispose()
     this.escape = null
     this.training?.dispose()
@@ -2081,6 +2090,8 @@ export class BuildSurvival {
   // breaking: asked about breaking it (Deathmatch's maps break, but
   // nothing is built on them).
   _protects(x, y, z, breaking = false) {
+    // A zombie builds and digs nothing.
+    if (this.horde) return true
     return !!(this.raid?.protects(x, y, z, breaking) || this.td?.protects(x, y, z) || this.takeBack?.protects(x, y, z) || this.party?.protects(x, y, z, breaking) || this.escape?.protects(x, y, z) || this.training?.protects(x, y, z) || this.goldFog?.protects(x, y, z) || this.moon?.protects(x, y, z) || this.ufo?.protects(x, y, z) || this.time?.protects(x, y, z))
   }
 
@@ -2090,6 +2101,7 @@ export class BuildSurvival {
   }
 
   onKeyDown(code) {
+    if (this.horde?.ignores(code)) return
     if (code === getKeyFor('reload')) this.reload()
     else if (code === getKeyFor('dropItem')) this.inv?.drop()
     else if (code === getKeyFor('emote')) this.emotes?.toggleBar()
@@ -2104,7 +2116,8 @@ export class BuildSurvival {
     else if (code === getKeyFor('grapple') && this.goldFog) this.goldFog.blast()
     // Class Power: a class's power, or the Zombie Boss's roar.
     else if (code === getKeyFor('classPower')) {
-      if (!this.zboss?.power()) this.coop?.use()
+      if (this.horde) this.horde.howl()
+      else if (!this.zboss?.power()) this.coop?.use()
     }
     // (The story has no blackouts: there it's Freeze, GemPowers.js.)
     else if (code === getKeyFor('flashlight') && this.goldFog) this.goldFog.freeze()
@@ -2152,7 +2165,7 @@ export class BuildSurvival {
     // (Not while you're off in an era, on the Moon or in the UFO, nor in a
     // party mode's arena or Escape Rooms - it parked there, 2026-11-09
     // visual check. Kart Racing puts its own karts on the grid.)
-    const away = this.time?.away || this.moon?.on || this.ufo?.aboard || this.escape || this.training || this.goldFog || this.party
+    const away = this.time?.away || this.moon?.on || this.ufo?.aboard || this.escape || this.training || this.goldFog || this.party || this.horde
     if (!this._kartParked && !this.spectating && !this.td && !away) this._kartParked = this.kart.park(this.bm.tryMode.pos)
     this.kart.update(dt)
     this.vehicles?.update(dt)
@@ -2215,7 +2228,10 @@ export class BuildSurvival {
 
   _zombieBatch() { return SurvivalZombies._zombieBatch(this) }
 
-  drawZombies() { return SurvivalZombies.drawZombies(this) }
+  drawZombies() {
+    this.horde?.draw()
+    return SurvivalZombies.drawZombies(this)
+  }
 
   _disposeZombieBatch() { return SurvivalZombies._disposeZombieBatch(this) }
 
@@ -2528,6 +2544,7 @@ export class BuildSurvival {
     this.zone?.update(dt)
     this.td?.update(dt)
     this.takeBack?.update(dt)
+    this.horde?.update(dt)
     this.escape?.update(dt)
     this.training?.update(dt)
     this.goldFog?.update(dt)

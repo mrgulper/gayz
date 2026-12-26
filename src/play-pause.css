@@ -1697,6 +1697,20 @@ body.play-photo :is(#escort-bar, #siege-bar, .gf-team-bar) { display: none; }
 html.ui-theme-biome :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
 html.ui-theme-biome :is(#escort-bar, .gf-team-bar) .escort-track { background: var(--biome-line); }
 html.ui-theme-clean :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+/* You Are the Horde: the street's people left, or the General (HordeMode.js).
+   No gun, no bag: their bits of the screen go. */
+#swarm-bar { top: 84px; white-space: nowrap; }
+body.touch-play-on #swarm-bar { top: 74px; }
+/* A phone on its side: under the round buttons, over the message, which stays off the map. */
+@media (min-width: 561px) and (max-height: 500px) {
+  body.touch-play-on #swarm-bar { top: 57px; }
+  body.horde-on.touch-play-on #build-play-msg { max-width: calc(100vw - 260px); }
+  body.horde-on.touch-play-on #build-play-msg:not(.loot-big) { font-size: 22px; }
+}
+#swarm-bar b { font-weight: 400; }
+#swarm-bar em { font-style: normal; }
+#swarm-bar.low .escort-track span { background: #ff5a4a; }
+body.horde-on :is(#play-inventory, #build-play-ammo, #build-hotbar, .play-pill:not(#pill-horde), .tp-bag, .tp-drop, .tp-shop, .tp-reload, .tp-drone, .tp-use) { display: none !important; }
 /* Take Back the City: the power box starting up, or under attack (TakeBack.js). */
 #takeback-bar { top: 84px; white-space: nowrap; }
 body.touch-play-on #takeback-bar { top: 74px; }
@@ -1714,6 +1728,8 @@ body.touch-play-on #siege-bar { top: 66px; }
   :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
   #takeback-bar, body.touch-play-on #takeback-bar { top: 270px; }
+  /* (Between the map and the round buttons: its long messages need the room below them.) */
+  #swarm-bar, body.touch-play-on #swarm-bar { top: 113px; }
   :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
 }
 

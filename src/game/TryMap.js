@@ -691,6 +691,8 @@ export function _drawMap(tm, now, x = tm.pos.x, z = tm.pos.z) {
   }
   // Take Back the City: your streets and the dark ones (TakeBack.js).
   tm.bm.survival?.takeBack?.drawMap(ctx, ox, oz, k, s)
+  // You Are the Horde: people, guards and your horde (HordeMode.js).
+  tm.bm.survival?.horde?.drawMap(ctx, ox, oz, k, s)
   // Shrinking Zone (ShrinkZone.js): the safe zone in green, the next one in white.
   for (const ring of tm.bm.survival?.zone?.mapRings() || []) {
     ctx.beginPath()
