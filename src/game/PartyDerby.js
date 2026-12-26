@@ -820,7 +820,7 @@ export class PartyDerby {
     const sw = el.querySelector('.pw-swatch')
     sw.style.display = i < 0 ? 'none' : ''
     sw.style.background = '#3f8ef0'
-    el.querySelector('.pw-ask').textContent = i < 0 ? '' : t('fdCount', { n: this.countOf(pm.myId) })
+    el.querySelector('.pw-ask').textContent = i < 0 ? '' : t('derbyCount', { n: this.countOf(pm.myId) })
     el.querySelector('.pw-label').textContent = t('fdVsTop')
     el.querySelector('.pw-fill').style.width = `${top > 0 ? Math.round((mine / top) * 100) : 0}%`
     let tip

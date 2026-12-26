@@ -19,7 +19,7 @@ export default {
   campItem_marshmallow: "Marshmallows",
   campItem_marshmallow_about: "A bag to roast over a campfire",
   mrNoFire: "Find a campfire to roast it (or go to camp)",
-  mrTitle: "Marshmallow Roast",
+  marshTitle: "Marshmallow Roast",
   mrBoard: "Marshmallows: {n} · Golden streak: {s}",
   mrHold: "Hold over the fire",
   mrHolding: "Roasting...",
