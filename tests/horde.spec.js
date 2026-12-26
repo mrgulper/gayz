@@ -44,6 +44,12 @@ test('the horde: no gun, bite people, they get up as yours, a street is won', as
     out.bar = getComputedStyle(document.getElementById('build-hotbar')).display
     s.bm.togglePicker()
     out.bag = s.bm.pickerOpen
+    // ...nor the shop, the drone or a car.
+    for (const k of ['KeyB', 'KeyL', 'KeyR', 'KeyQ']) s.onKeyDown(k)
+    out.shop = !!s.shop?.panelOpen
+    out.drone = !!s.drone?.active
+    out.use = s.bm._tryUseFromCamera()
+    out.kart = s._kartParked
     // Every street has room for its people.
     out.small = S.STREETS.filter((q) => h._cells(q.id).length < 60).map((q) => q.id)
     // The fire button bites, and never shoots.
@@ -79,7 +85,7 @@ test('the horde: no gun, bite people, they get up as yours, a street is won', as
     out.saveRun = s.saveRun()
     return out
   })
-  expect(r).toMatchObject({ mode: 'horde', noWaves: true, view: 1, beams: 10, camp: false, wall: true, bar: 'none', bag: false, small: [], falling: 1, bitten: 1, missed: 1 })
+  expect(r).toMatchObject({ mode: 'horde', noWaves: true, view: 1, beams: 10, camp: false, wall: true, bar: 'none', bag: false, shop: false, drone: false, use: false, kart: false, small: [], falling: 1, bitten: 1, missed: 1 })
   expect(r.hud).toContain('Horde: 1')
   expect(r.hud2).toContain('Horde: 2')
   expect(r.mine).toEqual([1, 1, r.start[0] - 1])

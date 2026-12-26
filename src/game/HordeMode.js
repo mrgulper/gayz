@@ -76,6 +76,8 @@ const LOST_R = 34 // a zombie of yours this far back catches up out of sight
 const SWEEP_R = 13
 const SWEEP_HALF = 0.55 // half its angle
 const SWEEP_WARN = 1.4
+// Keys for things a zombie hasn't got (their phone buttons are hidden in play-pause.css).
+const NOT_MINE = ['reload', 'dropItem', 'shop', 'drone', 'bandage', 'nightVision', 'translator']
 const RED = 0xff3b30
 const GREEN = 0x6dff8a
 const BY_ID = Object.fromEntries(STREETS.map((q) => [q.id, q]))
@@ -351,6 +353,11 @@ export class HordeMode {
     audioEngine.playZombieScream?.(0)
     s._shake?.(5)
     return true
+  }
+
+  // A key that does nothing here (BuildSurvival.onKeyDown).
+  ignores(code) {
+    return code !== getKeyFor('classPower') && NOT_MINE.some((k) => getKeyFor(k) === code)
   }
 
   // The howl's wait left, 0-1 (the phone button's ring).

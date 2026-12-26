@@ -2094,6 +2094,7 @@ export class BuildSurvival {
   }
 
   onKeyDown(code) {
+    if (this.horde?.ignores(code)) return
     if (code === getKeyFor('reload')) this.reload()
     else if (code === getKeyFor('dropItem')) this.inv?.drop()
     else if (code === getKeyFor('emote')) this.emotes?.toggleBar()
@@ -2157,7 +2158,7 @@ export class BuildSurvival {
     // (Not while you're off in an era, on the Moon or in the UFO, nor in a
     // party mode's arena or Escape Rooms - it parked there, 2026-11-09
     // visual check. Kart Racing puts its own karts on the grid.)
-    const away = this.time?.away || this.moon?.on || this.ufo?.aboard || this.escape || this.training || this.goldFog || this.party
+    const away = this.time?.away || this.moon?.on || this.ufo?.aboard || this.escape || this.training || this.goldFog || this.party || this.horde
     if (!this._kartParked && !this.spectating && !this.td && !away) this._kartParked = this.kart.park(this.bm.tryMode.pos)
     this.kart.update(dt)
     this.vehicles?.update(dt)
