@@ -64,6 +64,7 @@ export const KINDS = {
   ammo: { cost: [150, 200, 300] },
 }
 export const KIND_IDS = Object.keys(KINDS)
+const ORDER_S = 6 // online: the host answers within this, or you get your coins back
 export const LEVELS = 3
 export const FIX = 0.5 // of what it cost so far: fixing a broken one
 export const BACK = 0.5 // of what it cost so far: taking one down
@@ -253,7 +254,7 @@ export class TakeBackBuild {
     this._ammoAt = new Map()
     this._geo = {}
     this._onKey = (e) => this._key(e)
-    const built = loadBuilt()
+    const built = loadBuilt(takeBack.starter ? undefined : '')
     for (const [id, list] of Object.entries(SPOTS)) {
       list.forEach((at, i) => this.spots.push({ id, i, at, x: at[0] + 0.5, z: at[1] + 0.5, ...built[id][i], pending: null, look: null, tag: null, head: null, who: null, cool: 0, aim: 0 }))
     }
@@ -264,6 +265,7 @@ export class TakeBackBuild {
   }
 
   _save() {
+    if (!this.k.starter) return
     const out = {}
     for (const q of this.spots) (out[q.id] ||= []).push(writeSpot(q))
     try {
@@ -354,21 +356,32 @@ export class TakeBackBuild {
     purse.coins -= cost
     Object.assign(q, { kind, lv, broken: false, other: '' })
     this._save()
-    this._clear(q)
-    q.pending = blocksOf(kind, lv).slice()
-    q.rate = q.pending.length / RISE_S
-    q.acc = 0
-    q.stuck = 0
+    this._start(q)
+    if (this.k.mirror) this._order(q, cost, 'make', KIND_IDS.indexOf(kind), lv)
     this.say(who, t('tbBuildStart', { kind: this.label(kind, lv) }), 2.5)
     try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
     this.s._renderHud()
     return true
   }
 
+  _start(q) {
+    this._clear(q)
+    q.pending = blocksOf(q.kind, q.lv).slice()
+    q.rate = q.pending.length / RISE_S
+    q.acc = 0
+    q.stuck = 0
+  }
+
+  // Only in the starter's own game, while it runs here: nobody else's page can
+  // ask for it, so a friend with a changed game can't tear the city down.
+  get mayTakeDown() {
+    return this.k.starter && !this.k.mirror
+  }
+
   // Half of what it cost comes back. (Not `_earn`: what you earn is kept
   // after the game, and building and taking down would make coins.)
   takeDown(q, who = 'p1') {
-    if (!q.kind || q.broken || q.pending) return false
+    if (!q.kind || q.broken || q.pending || !this.mayTakeDown) return false
     const n = this.back(q)
     const kind = t(`tbKind_${q.kind}`)
     q.kind = ''
@@ -379,6 +392,77 @@ export class TakeBackBuild {
     this.say(who, t('tbTakenDown', { kind, n }), 3)
     sfx('hit')
     this.s._renderHud()
+    return true
+  }
+
+  // --- with friends online (TakeBackNet.js) ---
+
+  // What stands on every spot, short.
+  codes() {
+    return this.spots.map((q) => (q.kind ? writeSpot(q).replace('!', '-') : '0'))
+  }
+
+  _read(code) {
+    const c = readSpot(String(code ?? '0').replace('-', '!'))
+    return { kind: c.kind, lv: c.lv, broken: c.broken }
+  }
+
+  // Before the city is up: just how it stands.
+  load(codes) {
+    this.spots.forEach((q, i) => Object.assign(q, this._read(codes[i])))
+  }
+
+  // I've put something up (or taken it down) and paid; the host's game has to
+  // do the same. Till it has, what it says about this spot is old news.
+  _order(q, cost, act, ...nums) {
+    q.wait = q.paid = { cost, until: this.time + ORDER_S }
+    this.k.net.act(act, this.spots.indexOf(q), ...nums)
+  }
+
+  // The host said no, or never answered.
+  refund(i) {
+    const q = this.spots[i]
+    const paid = q?.paid
+    if (!paid) return
+    q.wait = q.paid = null
+    if (!paid.cost) return
+    this.s.coins += paid.cost
+    this.s._message(t('tbNetNo', { n: paid.cost }), 5)
+    this.s._renderHud()
+  }
+
+  // What stands in the host's game. won: streets that got their light just
+  // now (what stands there is back at once). -> true if something changed.
+  follow(codes, won) {
+    let changed = false
+    this.spots.forEach((q, i) => {
+      const now = this._read(codes[i])
+      const same = now.kind === q.kind && (!now.kind || (now.lv === q.lv && now.broken === q.broken))
+      if (q.wait) {
+        if (same) q.wait = null
+        else if (this.time < q.wait.until) return
+        else this.refund(i)
+      }
+      if (same) return
+      changed = true
+      Object.assign(q, now)
+      if (now.kind && !now.broken && !won.includes(q.id)) this._start(q)
+      else this._draw(q)
+    })
+    return changed
+  }
+
+  // The host: a friend has paid for this one. -> may it stand there?
+  forFriend(i, no, lv) {
+    const q = this.spots[i]
+    const kind = KIND_IDS[no]
+    if (!q || !kind || q.pending || !this.mine(q)) return false
+    const free = !q.kind || q.broken
+    if (free && ((!KINDS[kind].many && this.has(q.id, kind)) || lv !== (q.kind === kind ? q.lv : 1))) return false
+    if (!free && (q.kind !== kind || lv !== q.lv + 1 || lv > LEVELS)) return false
+    Object.assign(q, { kind, lv, broken: false, other: '' })
+    this._save()
+    this._start(q)
     return true
   }
 
@@ -397,25 +481,27 @@ export class TakeBackBuild {
     const s = this.s
     const list = this.spots.filter((q) => q.id === id)
     for (const q of list) this._draw(q)
-    if (list.some((q) => q.kind)) s._message(t('tbFixHint'), 6)
+    if (list.some((q) => q.kind && q.broken)) s._message(t('tbFixHint'), 6)
     else if (this.count < 3) s._message(t('tbBuildHint'), 7, () => this.count >= 3)
   }
 
-  // TakeBack._lose: all of it breaks.
-  onLost(id) {
-    let broke = false
+  // TakeBack._lose: all of it breaks. -> which spots. quiet: the boss did it,
+  // that has its own words.
+  onLost(id, quiet = false) {
+    const broke = []
     for (const q of this.spots) {
       if (q.id !== id) continue
       if (q.kind && !q.broken) {
         q.broken = true
-        broke = true
+        broke.push(q)
         this.s.lootFx?.burst([q.x, 1.5, q.z], 3, 0x8a8a86)
       }
       this._draw(q)
     }
-    if (!broke) return
+    if (!broke.length) return broke
     this._save()
-    this.s._message(t('tbBroke', { name: this.k.name(id) }), 6)
+    if (!quiet) this.s._message(t('tbBroke', { name: this.k.name(id) }), 6)
+    return broke
   }
 
   _turrets(id, by) {
@@ -751,7 +837,7 @@ export class TakeBackBuild {
       <div class="pwp-grid perk-grid${built ? ' tbb-levels' : ''}">${built ? Array.from({ length: LEVELS }, levelCard).join('') : KIND_IDS.map(kindCard).join('')}</div>`
     const buttons = q.ask
       ? button('data-go', q.ask.yes) + button('data-close', t('tbPickClose'))
-      : (built ? button('data-down', t('tbTakeDown', { n: num(this.back(q)) })) : '') + button('data-close', t(built ? 'tbKeep' : 'tbPickClose'))
+      : (built && this.mayTakeDown ? button('data-down', t('tbTakeDown', { n: num(this.back(q)) })) : '') + button('data-close', t(built ? 'tbKeep' : 'tbPickClose'))
     el.innerHTML = `<div class="pwp-card-box" role="dialog" aria-modal="true" aria-labelledby="tb-build-title">
       <h2 id="tb-build-title">${esc(title)}</h2>
       ${body}
@@ -766,7 +852,7 @@ export class TakeBackBuild {
     const s = this.s
     this.time += dt
     if (this.open?.ask) {
-      if (!this.k.boxNear(me) || !this.k.allLit || this.k.job || s.bm.menuOpen) this.close()
+      if (!this.k.boxNear(me) || !this.k.allLit || this.k.job || this.k.boss.due || s.bm.menuOpen) this.close()
     } else if (this.open) {
       if (this.spotNear(me) !== this.open || this.open.pending || s.bm.menuOpen) this.close()
       else if (this._coins !== s.coins) this._render()
@@ -790,7 +876,7 @@ export class TakeBackBuild {
 
   // Someone minds each shop, not while the street is under attack.
   _folk(q, d, me) {
-    const on = q.kind && q.kind !== 'turret' && !q.broken && !q.pending && this.mine(q) && !this.k.jobAt(q.id) && d < FOLK_R
+    const on = q.kind && q.kind !== 'turret' && !q.broken && !q.pending && this.mine(q) && !this.k.busy(q.id) && d < FOLK_R
     if (!on) {
       if (q.who) disposePerson(q.who.p)
       q.who = null
@@ -820,7 +906,8 @@ export class TakeBackBuild {
         const zb = q.target
         if (d < SEE) s.bm.specials._trail(from, zb, lv > 1 ? 0xffb020 : 0xffe080)
         if (d < HEAR_R) sfx('turret')
-        s.damageZombie(zb, TURRET.dmg[lv])
+        // (Online every game shows it, only the host's hurts them.)
+        if (!this.k.mirror) s.damageZombie(zb, TURRET.dmg[lv])
       }
     }
     const zb = q.target
@@ -844,7 +931,7 @@ export class TakeBackBuild {
     const p2 = c?.joined && c.p2 && !c.p2.isDown ? c.p2 : null
     const heal = (p) => (CLINIC.heal[this._nearest(p, 'clinic', CLINIC.r)] || 0) * dt
     const shop = (p) => this._nearest(p, 'ammo', [AMMO_R, AMMO_R, AMMO_R])
-    if (!s.dead) {
+    if (!s.dead && !s.netDown) {
       const me = s.bodyPos()
       if (s.health < s.maxHealth) s.health = Math.min(s.maxHealth, s.health + heal(me))
       const lv = shop(me)

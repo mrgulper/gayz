@@ -29,6 +29,7 @@ import { initShopWishlist } from './ShopWishlist.js'
 import { bindPanelFit } from './PanelFit.js'
 import { bindSettingsLog, logSettingChange } from './SettingsLog.js'
 import { bindStoryButton } from './GoldFogEntry.js'
+import { bindCityCard } from './TakeBackEntry.js'
 import { bindGameplaySettings } from './GameplaySettings.js'
 import { checkOpenedCapsules } from './TimeCapsule.js'
 import { bindMoreSettings, buildMoreRows, quietHoursFactor } from './MoreSettings.js'
@@ -1350,6 +1351,7 @@ export function _bindSettings(game) {
   if (game.hubBtn) game.hubBtn.addEventListener('click', () => trackAndOpen(() => game._openClanPanel()))
   if (game.gamemodeBtn) game.gamemodeBtn.addEventListener('click', () => trackAndOpen(() => game._openHubPanel()))
   bindStoryButton(game)
+  bindCityCard(game)
   if (game.comingSoonCloseBtn) game.comingSoonCloseBtn.addEventListener('click', () => game._closeComingSoonPanel())
   if (game.howtoplayNavLink) game.howtoplayNavLink.addEventListener('click', () => game._openHowToPlayPanel())
   if (game.whatsNewLink) game.whatsNewLink.addEventListener('click', () => trackAndOpen(() => game._openWhatsNewPanel()))

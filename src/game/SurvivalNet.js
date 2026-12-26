@@ -268,8 +268,9 @@ export function _onHostChange(surv, isHost) {
     surv._toSpawn = 0
     surv._mix = null
     surv._breakTimer = surv.zombies.length ? 0 : WAVE_BREAK
-    if (!surv.goldFog) surv._message(t('serverYouHost'))
+    if (!surv.goldFog && !surv.takeBack) surv._message(t('serverYouHost'))
     surv.goldFog?.online?.takeOver()
+    surv.takeBack?.net?.takeOver()
   }
 }
 
@@ -287,6 +288,7 @@ export function _onServerLost(surv, text) {
   surv._breakTimer = WAVE_BREAK
   // The story goes on alone from the part it's on (GoldFogNet.js).
   surv.goldFog?.online?.takeOver()
+  surv.takeBack?.net?.takeOver()
 }
 
 // A block placed (b: its id) or broken (b: '') - shared on a server.

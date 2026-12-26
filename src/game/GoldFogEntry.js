@@ -5,7 +5,7 @@
 // missions not built yet say Coming Soon. Kept apart from GoldFog.js so the
 // homepage never loads the 3D parts just to show a button.
 import { t } from './i18n.js'
-import { createStoryGame } from './ServerBrowser.js'
+import { createFriendsGame } from './ServerBrowser.js'
 
 // All the story's missions, in order (their names: gfMission_<id>): ten a
 // chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1, then Chapter 3
@@ -80,7 +80,7 @@ export function startStory(game, i) {
   if (online.on) {
     game._couchNext = false
     game._trainingNext = false
-    createStoryGame(game, { mission: i, size: online.size, access: online.access })
+    createFriendsGame(game, { mode: 'story', mission: i, size: online.size, access: online.access })
     return
   }
   // Two players: Couch Co-op's Buddy kind (Player 1's story progress counts).

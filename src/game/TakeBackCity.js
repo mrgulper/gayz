@@ -63,7 +63,7 @@ export class TakeBackCity {
   constructor(takeBack) {
     this.k = takeBack
     this.s = takeBack.s
-    this.n = loadCityNumber()
+    this.n = takeBack.starter ? loadCityNumber() : 1
     this.look = null
   }
 
@@ -96,6 +96,12 @@ export class TakeBackCity {
 
   get attackers() {
     return Math.min(ATTACK_MAX, HARDER.attack * this.extra)
+  }
+
+  // The Blackout's (TakeBackBoss.js): by then you have good guns, so all of it.
+  get bossHp() {
+    const n = this.extra
+    return 1 + HARDER.hp * Math.min(n, HP_FAST) + HARDER.hpLate * Math.max(0, n - HP_FAST)
   }
 
   // The prize for all ten streets.
@@ -133,7 +139,7 @@ export class TakeBackCity {
 
   // -> true if the panel is up.
   ask() {
-    if (!this.k.allLit || this.k.job) return false
+    if (!this.k.allLit || this.k.job || this.k.boss.due) return false
     const next = this.n + 1
     this.k.build.ask({
       title: t('tbCityTitle', { n: next }),
@@ -145,20 +151,30 @@ export class TakeBackCity {
   }
 
   start() {
-    if (!this.k.allLit || this.k.job) return false
-    const s = this.s
+    if (!this.k.allLit || this.k.job || this.k.boss.due || this.k.mirror) return false
     this.n++
+    this.save()
+    this.k.goDark()
+    this.dress()
+    this.k.tell('city')
+    return true
+  }
+
+  save() {
+    if (!this.k.starter) return
     try {
       const old = storedObject(localStorage.getItem(BUILT_KEY))
       localStorage.setItem(BUILT_KEY, JSON.stringify(keepUnknown(old, { city: this.n })))
     } catch { /* storage full */ }
-    this.k.goDark()
-    this.dress()
+  }
+
+  // A new city has begun (TakeBack.show).
+  party() {
+    const s = this.s
     s._message(t('tbCityStart', { n: this.n }), 7)
     try { audioEngine.playSpecial?.('bloodMoon') } catch { /* no audio */ }
     s._shake?.(3)
     s._renderHud()
-    return true
   }
 
   dispose() {
