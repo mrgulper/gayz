@@ -862,7 +862,7 @@ export class BuildTryMode {
     this._fwdWas = fwd
     const sprint = !crouch && ((sprintWanted && fwd && !back) || !!stick?.run)
     const inLiquid = this._touching(p.x, p.y, p.z, (x, y, z) => this.bm._cellIsLiquid(x, y, z))
-    const onLadder = this._touching(p.x, p.y, p.z, (x, y, z) => this.bm._cellIsLadder(x, y, z))
+    const onLadder = this._touching(p.x, p.y, p.z, (x, y, z) => this.bm._cellIsLadder(x, y, z)) || !!this.bm.survival?.goldFog?.line?.gloves?.climbs(p)
     // Quicksand around you (Quicksand.js): slow, and you sink.
     const inSand = !inLiquid && this._touching(p.x, p.y, p.z, (x, y, z) => this.bm.getBlockAt(x, y, z) === QUICKSAND)
     this._inSand = inSand

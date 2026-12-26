@@ -414,7 +414,9 @@ export class BuildMode {
     // the moment you're out of the dark (or the setting is off).
     if (this._baseExposure === undefined) this._baseExposure = this.renderer.toneMappingExposure
     this.renderer.toneMappingExposure = this._baseExposure * (1 + DARK_BOOST_LIGHT * dark)
-    this._chunks.cullTo(p.x / BLOCK_SIZE, p.z / BLOCK_SIZE, blocks)
+    // (Split screen, Player 2 on the ceiling: that far off is drawn too.)
+    const sides = (this.survival?.couch?.joined && this.survival.goldFog?.line?.twoSides) || 0
+    this._chunks.cullTo(p.x / BLOCK_SIZE, p.z / BLOCK_SIZE, blocks + sides)
   }
 
   _normalFov() {
@@ -2579,6 +2581,9 @@ export class BuildMode {
     // ...and wall-running in Deathmatch leans it away from the wall
     // (DeathmatchWallRun.js).
     if (this.tryMode?.active && this.tryMode.wallRoll) this.camera.rotateZ(this.tryMode.wallRoll)
+    // The story's world turning over (UpsideDown.js).
+    const turn = this.survival?.goldFog?.line?.camRoll
+    if (turn) this.camera.rotateZ(turn)
     this.liquids.update(dt)
     this._updateWorld()
     this.sky.update(dt)

@@ -2,9 +2,9 @@
 // signal, jetpack fuel, potion timers. One shared stack (#play-pills,
 // play-pause.css), one pill per id, made when first needed.
 // show(id, text, low) puts it up (low = red); hide(id) takes it down.
-// The story's four gem powers (GemPowers.js), gold plate and boots sit side by side in one row, or
+// The story's four gem powers (GemPowers.js), gold plate, boots and gloves sit side by side in one row, or
 // they'd stack up over the crosshair.
-const ROW = new Set(['gfgem', 'gfjump', 'gfblast', 'gffreeze', 'gfplate', 'gfboots'])
+const ROW = new Set(['gfgem', 'gfjump', 'gfblast', 'gffreeze', 'gfplate', 'gfboots', 'gfrock'])
 let box = null
 const pills = new Map()
 

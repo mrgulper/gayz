@@ -62,6 +62,7 @@ const ICONS = {
   // The story's Gem Blast (GemPowers.js): a gem.
   blast: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7-7 11L5 10z"/><path d="M5 10h14M12 3l-3 7 3 11 3-11z"/></svg>',
   // ...and its Freeze: a snowflake.
+  rock: '<svg viewBox="0 0 24 24"><path d="M4 14l3-8 7-2 6 6-2 8-8 2z"/><path d="M7 6l5 5 8-1M12 11l-2 9M12 11l-8 3"/></svg>',
   freeze: '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>',
   // Dodge (DodgeShove.js): two arrows aside.
   dodge: '<svg viewBox="0 0 24 24"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>',
@@ -483,14 +484,22 @@ export class BuildTouch {
     }
     // The Gem Blast button: with the story's red gem; a ring fills.
     const gems = sv?.active && !sv.dead ? sv.goldFog?.line?.gems : null
-    const blast = !!gems?.red
+    // (A rock with the gold gloves on, GoldGloves.js.)
+    const gloves = gems && sv.goldFog.line.gloves?.on ? sv.goldFog.line.gloves : null
+    const blast = !!gems?.red || !!gloves
+    if (!!gloves !== !!this._rockShown) {
+      this._rockShown = !!gloves
+      this._blastEl.innerHTML = gloves ? ICONS.rock : ICONS.blast
+      this._blastEl.setAttribute('aria-label', gloves ? 'Rock' : 'Gem Blast')
+    }
     if (blast !== this._blastShown) {
       this._blastShown = blast
       this._blastEl.style.display = blast ? 'flex' : 'none'
     }
     if (blast) {
-      this._blastEl.classList.toggle('cooling', gems.blastCharge < 1)
-      if (gems.blastCharge < 1) this._blastEl.style.setProperty('--p', gems.blastCharge.toFixed(2))
+      const full = gloves ? gloves.charge : gems.blastCharge
+      this._blastEl.classList.toggle('cooling', full < 1)
+      if (full < 1) this._blastEl.style.setProperty('--p', full.toFixed(2))
     }
     const ice = !!gems?.white
     if (ice !== this._freezeShown) {
