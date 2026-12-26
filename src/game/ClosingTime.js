@@ -717,7 +717,8 @@ export class ClosingTime extends CityPart {
     const h = p.y - Y - 1 + 0.05
     const f = Math.max(0, Math.floor(h / FLOOR))
     const [x, z] = escalatorFoot(f)
-    const on = h % FLOOR > 0.4 || (Math.abs(p.z - z) < 1.6 && Math.abs(p.x - x) < 3)
+    // (Not when you only hop beside them.)
+    const on = Math.abs(p.z - z) < 1.6 && (h % FLOOR > 0.4 || Math.abs(p.x - x) < 3)
     const [tx, tz] = on ? escalatorTop(f) : [x, z]
     return { x: tx, y: Y + feet(on ? f + 1 : f), z: tz }
   }
