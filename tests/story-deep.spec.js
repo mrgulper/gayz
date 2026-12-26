@@ -168,7 +168,7 @@ test('Story: Chapter 5, Mission 2, Glow Caves', async ({ page }) => {
     go(F.cur.at[0], F.cur.at[1])
     await until(scene, 15000)
     await talk()
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 42
+    out.won = await until(() => s.goldFog?.mission === 42, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 42
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

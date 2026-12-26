@@ -215,7 +215,7 @@ export class CouchCoop {
     p.hurtFlash = 0.45
     this._rumble(Math.min(1, 0.35 + amount / 40), 180)
     try { audioEngine.playPlayerHurt?.() } catch { /* no audio */ }
-    if (p.health <= 0) this._p2Fall()
+    if (p.health <= 0 && !this.s.goldFog?.saves(true)) this._p2Fall()
     this._renderHud()
   }
 

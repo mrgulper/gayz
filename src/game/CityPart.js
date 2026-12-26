@@ -43,6 +43,7 @@ export class CityPart extends IslandPart {
     super(fog)
     this.sparkle = new OldSparkle(fog)
     this.penny = null
+    this.plate = null // the gold chest plate, from Chapter 5's Mission 4 on
     this._folk = []
     this._t = 0
     // Bags of treasure only Penny can get at (addSacks).
@@ -169,7 +170,20 @@ export class CityPart extends IslandPart {
     if (!this.penny?.fetch({ to: { x: o.x, y: o.y - 0.5, z: o.z }, back, long: true, mesh: o.g, up: 1.35, done: open })) open()
   }
 
+  // The gold chest plate saved a friend (GoldArmor.js): they're thrown back.
+  act(kind, nums, who) {
+    if (kind !== 'plate') return super.act(kind, nums, who)
+    this.F.online.event('plate', who.x, who.y, who.z)
+    this.plate?.show(who)
+    this.plate?.push(who)
+  }
+
   on(kind, v) {
+    if (kind === 'plate') {
+      const me = this.F.s.bodyPos()
+      if (Math.hypot(me.x - v[0], me.z - v[2]) > 1.5) this.plate?.show({ x: v[0], y: v[1], z: v[2] })
+      return true
+    }
     if (kind === 'bonk') {
       this._bonk(this.F.s.zombies.find((zb) => zb.id === v[0]))
       return true
@@ -393,6 +407,7 @@ export class CityPart extends IslandPart {
     this._t += dt
     this.sparkle.update(dt)
     this.penny?.update(dt, !on || !!this.F._waitScene || this.F.over)
+    this.plate?.update(dt)
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
     if (this.sacks.length || this.penny?.tricks.fetch || this._canSend) this._fetchPill()
     this._sniffStep(dt)
@@ -411,6 +426,7 @@ export class CityPart extends IslandPart {
 
   dispose() {
     hidePill('gfpenny')
+    this.plate?.dispose()
     const folk = this._folk
     this._folk = []
     for (const p of folk) this.F._dropPerson(p)
