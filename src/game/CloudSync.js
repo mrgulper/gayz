@@ -241,89 +241,79 @@ service cloud.firestore {
 
     // A whole leaderboard entry. Only the fields _pushOnlineStats
     // (OnlineUI.js) sends: a new one there needs a place in this list, with
-    // its own check. Firestore gives up after 1,000 steps of checking and then
-    // refuses, so the entry comes in as a short d (every request.resource.data
-    // costs 2 steps more) and scripts/check-rules.mjs measures what is left.
+    // its own check. Firestore refuses a save once checking it takes more
+    // than 1,000 steps (every name, number, dot and && is one), and an entry
+    // has about 50 fields. That's why they are checked in short ways here:
+    // d.get(field, one that is fine) instead of asking if it's there, and a
+    // few texts stuck together for one check (+ refuses anything that isn't
+    // text). scripts/check-rules.mjs measures how much room is left.
+    function whole(v, under) {
+      return v is int && v >= 0 && v < under;
+    }
     function boardEntry(d) {
       return d.keys().hasOnly(['name', 'ns', 'playerId', 'region', 'bio', 'updatedAt', 'lastActiveAt', 'doNotDisturb', 'manualIdle', 'hideCoins', 'hideClan',
-        'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
-        'clanId', 'clanTag', 'clanXp', 'clanXpClan', 'clanXpMonth', 'cwClan', 'cwW', 'cwPW', 'cwM', 'cwPM', 'cwWP', 'cwPWP', 'cwMP', 'cwPMP',
-        'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
-        'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
-      && (!('ns' in d) || (d.ns is string && d.ns.size() <= 20))
-      && (!('updatedAt' in d) || d.updatedAt is int)
-      && (!('hideCoins' in d) || d.hideCoins is bool)
-      && (!('hideClan' in d) || d.hideClan is bool)
-      && (!('totalKills' in d) || (d.totalKills is int && d.totalKills >= 0 && d.totalKills < 1000000000))
-      && d.bestNight is int && d.bestNight >= 0 && d.bestNight < 1000
-      && d.bestKills is int && d.bestKills >= 0 && d.bestKills < 1000000
-      && d.bestKillStreak is int && d.bestKillStreak >= 0 && d.bestKillStreak < 100000
-      && d.achievementCount is int && d.achievementCount >= 0 && d.achievementCount <= 1000
-      // The shown name (2026-11-19 Firebase check): was never checked, so
-      // anyone could write a huge one. Nicknames are 16 at most.
-      && (!('name' in d) || (d.name is string && d.name.size() <= 24))
-      && (!('region' in d) || d.region in ['na', 'eu', 'asia', 'sa', 'oceania', 'africa'])
-      && (!('playerId' in d) || (d.playerId is string && d.playerId.matches('[A-Z0-9]{5,10}')
-        && (!exists(/databases/$(database)/documents/playerIds/$(d.playerId))
-          || get(/databases/$(database)/documents/playerIds/$(d.playerId)).data.uid == request.auth.uid)))
-      && (!('lastActiveAt' in d) || d.lastActiveAt is int)
-      && (!('doNotDisturb' in d) || d.doNotDisturb is bool)
-      && (!('manualIdle' in d) || d.manualIdle is bool)
-      && (!('clanId' in d) || (d.clanId is string && d.clanId.size() > 0 && d.clanId.size() <= 40))
-      && (!('clanTag' in d) || (d.clanTag is string && d.clanTag.size() <= 4))
-      // Speedrun mode's best time in ms (Speedrun.js, 2026-11-01).
-      && (!('speedrunMs' in d) || (d.speedrunMs is int && d.speedrunMs >= 1000 && d.speedrunMs < 36000000))
-      // The Duel Arena's rating and wins (PartyDuel.js, 2026-11-02).
-      && (!('duelRating' in d) || (d.duelRating is int && d.duelRating >= 0 && d.duelRating < 100000))
-      && (!('duelWins' in d) || (d.duelWins is int && d.duelWins >= 0 && d.duelWins < 100000))
-      // The Obstacle Course's best time in ms (PartyParkour.js, 2026-11-02).
-      && (!('parkourMs' in d) || (d.parkourMs is int && d.parkourMs >= 1000 && d.parkourMs < 36000000))
-      // XP and this month's clan XP (Xp.js, 2026-10-23).
-      && (!('xp' in d) || (d.xp is int && d.xp >= 0 && d.xp < 1000000000))
-      && (!('clanXp' in d) || (d.clanXp is int && d.clanXp >= 0 && d.clanXp < 100000000))
-      && (!('clanXpClan' in d) || (d.clanXpClan is string && d.clanXpClan.size() > 0 && d.clanXpClan.size() <= 40))
-      && (!('clanXpMonth' in d) || (d.clanXpMonth is string && d.clanXpMonth.size() == 7))
-      // Clan War points in hundredths, this and last week / month (ClanWar.js, 2026-11-20).
-      && (!('cwClan' in d) || (d.cwClan is string && d.cwClan.size() > 0 && d.cwClan.size() <= 40))
-      && (!('cwW' in d) || (d.cwW is string && d.cwW.size() == 10))
-      && (!('cwPW' in d) || (d.cwPW is string && d.cwPW.size() == 10))
-      && (!('cwM' in d) || (d.cwM is string && d.cwM.size() == 7))
-      && (!('cwPM' in d) || (d.cwPM is string && d.cwPM.size() == 7))
-      && (!('cwWP' in d) || (d.cwWP is int && d.cwWP >= 0 && d.cwWP < 100000000))
-      && (!('cwPWP' in d) || (d.cwPWP is int && d.cwPWP >= 0 && d.cwPWP < 100000000))
-      && (!('cwMP' in d) || (d.cwMP is int && d.cwMP >= 0 && d.cwMP < 100000000))
-      && (!('cwPMP' in d) || (d.cwPMP is int && d.cwPMP >= 0 && d.cwPMP < 100000000))
-      // Bio/Motto/Your Stats (2026-09-22) - moved from a Hidden-only tab
-      // to Shown to Public, so these are now real public fields, not
-      // just a display-only tab label. bio/motto are the only genuinely
-      // freeform fields on this whole doc - bounded to their input's own
-      // 5000 (raised from 250, 2026-09-23 "no limit" request) - same
-      // number Game.js already slices to client-side, enforced here too
-      // since the client-side cap alone is not trustworthy. Motto's own
-      // rule removed the same day - the feature itself is gone, so the
-      // field is never sent anymore (an old already-synced doc keeping
-      // a stale motto value doesn't need a rule to reject it, nothing
-      // reads that field client-side anymore either).
-      && (!('bio' in d) || (d.bio is string && d.bio.size() <= 5000))
-      && (!('totalDeaths' in d) || (d.totalDeaths is int && d.totalDeaths >= 0 && d.totalDeaths < 1000000))
-      && (!('totalRuns' in d) || (d.totalRuns is int && d.totalRuns >= 0 && d.totalRuns < 1000000))
-      && (!('lifetimePlaytimeSeconds' in d) || (d.lifetimePlaytimeSeconds is int && d.lifetimePlaytimeSeconds >= 0 && d.lifetimePlaytimeSeconds < 315360000))
-      && (!('longestSurvivalMs' in d) || (d.longestSurvivalMs is int && d.longestSurvivalMs >= 0 && d.longestSurvivalMs < 999999999))
-      && (!('favoriteClass' in d) || d.favoriteClass in ['balanced', 'runner', 'tank'])
-      && (!('favoriteDifficulty' in d) || d.favoriteDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
-      && (!('lastRunSurvived' in d) || d.lastRunSurvived is bool)
-      && (!('lastRunNight' in d) || (d.lastRunNight is int && d.lastRunNight >= 0 && d.lastRunNight < 1000))
-      && (!('lastRunKills' in d) || (d.lastRunKills is int && d.lastRunKills >= 0 && d.lastRunKills < 1000000))
-      && (!('lastRunCoins' in d) || (d.lastRunCoins is int && d.lastRunCoins >= 0 && d.lastRunCoins < 100000000))
-      && (!('bestRunNight' in d) || (d.bestRunNight is int && d.bestRunNight >= 0 && d.bestRunNight < 1000))
-      && (!('bestRunKills' in d) || (d.bestRunKills is int && d.bestRunKills >= 0 && d.bestRunKills < 1000000))
-      && (!('bestRunCoins' in d) || (d.bestRunCoins is int && d.bestRunCoins >= 0 && d.bestRunCoins < 100000000))
-      && (!('bestRunDifficulty' in d) || d.bestRunDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
-      && (!('bestRunLoadout' in d) || d.bestRunLoadout in ['balanced', 'runner', 'tank'])
-      && (!('firstPlayedDate' in d) || (d.firstPlayedDate is string && d.firstPlayedDate.size() <= 10))
-      && (!('accountCreatedAt' in d) || d.accountCreatedAt is int)
-      && (!('todayKills' in d) || (d.todayKills is int && d.todayKills >= 0 && d.todayKills < 1000000))
-      && (!('todayMinutes' in d) || (d.todayMinutes is int && d.todayMinutes >= 0 && d.todayMinutes < 100000));
+          'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
+          'clanId', 'clanTag', 'clanXp', 'clanXpClan', 'clanXpMonth', 'cwClan', 'cwW', 'cwPW', 'cwM', 'cwPM', 'cwWP', 'cwPWP', 'cwMP', 'cwPMP',
+          'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
+          'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
+        // These four are always there.
+        && whole(d.bestNight, 1000)
+        && whole(d.bestKills, 1000000)
+        && whole(d.bestKillStreak, 100000)
+        && whole(d.achievementCount, 1001)
+        // The shown name and its style, the profile's bio (5000 is what the
+        // game cuts it to) and the first day played.
+        && d.get('name', '').matches('(?s).{0,24}')
+        && d.get('ns', '').matches('(?s).{0,20}')
+        && d.get('bio', '') is string && d.get('bio', '').size() <= 5000
+        && d.get('firstPlayedDate', '').matches('(?s).{0,10}')
+        && d.get('region', 'na') in ['na', 'eu', 'asia', 'sa', 'oceania', 'africa']
+        // Nobody else's Player ID.
+        && (!('playerId' in d) || (d.playerId.matches('[A-Z0-9]{5,10}')
+          && (!exists(/databases/$(database)/documents/playerIds/$(d.playerId))
+            || get(/databases/$(database)/documents/playerIds/$(d.playerId)).data.uid == request.auth.uid)))
+        && d.get('updatedAt', 0) is int
+        && d.get('lastActiveAt', 0) is int
+        && d.get('accountCreatedAt', 0) is int
+        && d.get('doNotDisturb', true) is bool
+        && d.get('manualIdle', true) is bool
+        && d.get('hideCoins', true) is bool
+        && d.get('hideClan', true) is bool
+        && d.get('lastRunSurvived', true) is bool
+        && whole(d.get('xp', 0), 1000000000)
+        && whole(d.get('totalKills', 0), 1000000000)
+        && whole(d.get('totalDeaths', 0), 1000000)
+        && whole(d.get('totalRuns', 0), 1000000)
+        && whole(d.get('lifetimePlaytimeSeconds', 0), 315360000)
+        && whole(d.get('longestSurvivalMs', 0), 999999999)
+        && whole(d.get('todayKills', 0), 1000000)
+        && whole(d.get('todayMinutes', 0), 100000)
+        && whole(d.get('lastRunNight', 0), 1000)
+        && whole(d.get('lastRunKills', 0), 1000000)
+        && whole(d.get('lastRunCoins', 0), 100000000)
+        && whole(d.get('bestRunNight', 0), 1000)
+        && whole(d.get('bestRunKills', 0), 1000000)
+        && whole(d.get('bestRunCoins', 0), 100000000)
+        // Best times in ms, from 1 second up to 10 hours: Speedrun
+        // (Speedrun.js) and the Obstacle Course (PartyParkour.js). The Duel
+        // Arena's rating and wins (PartyDuel.js).
+        && whole(d.get('speedrunMs', 1000) - 1000, 35999000)
+        && whole(d.get('parkourMs', 1000) - 1000, 35999000)
+        && whole(d.get('duelRating', 0), 100000)
+        && whole(d.get('duelWins', 0), 100000)
+        && (d.get('favoriteDifficulty', '') + d.get('bestRunDifficulty', '')).matches('(easy|normal|hard|nightmare|apex)?(easy|normal|hard|nightmare|apex)?')
+        && (d.get('favoriteClass', '') + d.get('bestRunLoadout', '')).matches('(balanced|runner|tank)?(balanced|runner|tank)?')
+        // This month's clan XP (Xp.js) and the Clan War points in
+        // hundredths, this and last week / month (ClanWar.js). Three clan ids
+        // of 40 at most, and five days or months ('2026-12-21', '2026-12').
+        && d.get('clanTag', '').matches('(?s).{0,4}')
+        && (d.get('clanId', '') + d.get('clanXpClan', '') + d.get('cwClan', '')).matches('(?s).{0,120}')
+        && (d.get('clanXpMonth', '') + d.get('cwW', '') + d.get('cwPW', '') + d.get('cwM', '') + d.get('cwPM', '')).matches('[0-9-]{0,41}')
+        && whole(d.get('clanXp', 0), 100000000)
+        && whole(d.get('cwWP', 0), 100000000)
+        && whole(d.get('cwPWP', 0), 100000000)
+        && whole(d.get('cwMP', 0), 100000000)
+        && whole(d.get('cwPMP', 0), 100000000);
     }
 
     match /leaderboard/{userId} {
