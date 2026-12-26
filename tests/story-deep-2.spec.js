@@ -178,7 +178,11 @@ test('Story: Chapter 5, Mission 4, The Digger', async ({ page }) => {
       const h = L.hatchAt
       go(...h)
       await wait(150)
+      // (Thrown by it just before: that's over once you're inside. It slid
+      // you on in there, away from the door.)
+      if (!i) L._throw(s.bodyPos(), false, 17, 0)
       out[`in${i}`] = L._can(s.bodyPos()) === 'in' && F.use() === true && s.bodyPos().z > D + 50
+      if (!i) out.still = !g.buildMode.tryMode.knock
       if (!i) {
         // A shot at the part.
         const o = s.bodyPos()
