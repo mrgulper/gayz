@@ -54,7 +54,7 @@ export const EXIT = [HX - 2.5, S - HZ + 3.5, feet(TOP)]
 export const MALL_START = [-HX - 9.5, S + 0.5]
 export const FRONT_GATE = [-2, -1, 0, 1, 2].flatMap((dz) => [1, 2, 3].map((y) => [-HX, y, S + dz]))
 // The Guard shuts the way back down, too.
-export const HATCH = [-1, 0, 1].flatMap((dz) => Array.from({ length: STEPS - 2 }, (_, i) => [-FOOT - 3 - i, TOP * FLOOR, S + dz]))
+export const HATCH = [-1, 0, 1].flatMap((dz) => Array.from({ length: STEPS - 3 }, (_, i) => [-FOOT - 3 - i, TOP * FLOOR, S + dz]))
 // The two switches of the team job, on two floors.
 export const TWIN_SWITCHES = [[-24.5, S - 8.5, feet(0)], [-24.5, S + 9.5, feet(1)]]
 // The shop dummies on floor 2, waiting in the hall.

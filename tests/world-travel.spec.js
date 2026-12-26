@@ -352,7 +352,8 @@ test('history atlas: timeline, dots, stories pay once, play, achievements', asyn
     sl.dispatchEvent(new Event('input'))
     el.querySelector('.wh-play').click()
     const p0 = ha.pos
-    await new Promise((res) => setTimeout(res, 1200))
+    // (It moves once a frame: a slow test machine may need a while.)
+    for (let i = 0; i < 300 && !(ha.pos > p0); i++) await new Promise((res) => setTimeout(res, 100))
     out.played = ha.pos > p0 && ha.playing
     // Achievements: 50 read, then every one.
     const ids = ha.eventIds
