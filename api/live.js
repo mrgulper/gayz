@@ -39,8 +39,9 @@
 //   { action: 'testPass', tok, pid } -> a one-time link to the test site
 //                                  (testSite.js; team and picked players)
 //   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
-//   { action: 'galleryReport', tok, post, comment? } -> report a Gallery
-//                                  picture or comment (galleryReports.js)
+//   { action: 'galleryReport', tok, ...which } -> report a Gallery picture
+//                                  or comment, a guestbook line or a bottle
+//                                  (galleryReports.js)
 //   { action: 'worldAdd', kind, ... } -> my part of the World Goal, the
 //                                  World Outbreak or a story vote (worldAdd.js)
 //   { action: 'account', tok, do } -> Delete My Account: ask, take it back,

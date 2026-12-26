@@ -1,48 +1,62 @@
-// Gallery reports (2026-12-25): a player reports a post (a picture) or a
-// comment under one. The game leaves out anything with GALLERY_HIDE_AT
-// (GalleryUI.js: 10) reports until the owner has looked at it.
+// Reports on what players wrote or posted: a Gallery post (a picture), a
+// comment under one, a guestbook line, a bottle (2026-12-25). The game
+// leaves out anything with GALLERY_HIDE_AT (GalleryUI.js: 10) reports until
+// the owner has looked at it.
 //
-// POST /api/live { action: 'galleryReport', tok, post, comment? }
+// POST /api/live { action: 'galleryReport', tok, ...which }
 //   tok = their Firebase sign-in, checked with Google, so a report belongs to
 //   a real account and each account counts once. Players can't touch the
 //   counts themselves (Firestore's rules don't allow it); this writes them.
+//   which: { post }, { post, comment }, { book (whose), entry } or { bottle }
 //
-// In Firestore, next to the post or the comment:
-//   gallery/{post}/reports/{uid}                      { reportedAt }
-//   gallery/{post}/comments/{comment}/reports/{uid}   { reportedAt }
-//   and on the post or comment itself: reports (the count), hidden (the
-//   owner took it down)
+// In Firestore, next to the thing itself (itemPath in firestoreRest.js):
+//   .../reports/{uid}   { reportedAt }
+//   and on it: reports (the count), hidden (the owner took it down)
 // In the Realtime Database: galleryReportDay/{uid} { d: 'YYYY-MM-DD', n }
 //
 // For the owner (admin.js): one list with the map, build and TV reports
-// (firestoreRest.reports, kinds 'gallery' and 'comment'; a comment's id is
-// post_comment). Hide, Unhide (clears its reports, so it doesn't vanish
-// again straight away) and Delete for good.
+// (firestoreRest.reports, kinds GALLERY_KINDS; ids: post, post_comment,
+// whose_writer_day, writer_day_n). Hide, Unhide (clears its reports, so it
+// doesn't vanish again straight away) and Delete for good.
 import { ServerError } from './servers.js'
 import { accountUid } from './roles.js'
 import { galleryReportAlert } from './inbox.js'
 
 // A guess: enough for a real clean-up, too few to bury everybody's posts.
 export const REPORTS_A_DAY = 30
-export const GALLERY_KINDS = ['gallery', 'comment']
+export const KIND_WORDS = { gallery: 'Gallery post', comment: 'Gallery comment', guestbook: 'guestbook line', bottle: 'bottle' }
+export const GALLERY_KINDS = Object.keys(KIND_WORDS)
 const ID_RE = /^[A-Za-z0-9]{1,40}$/
+const LINE_RE = /^[A-Za-z0-9]{1,40}_[0-9]{1,6}$/ // writer_day
+const BOTTLE_RE = /^[A-Za-z0-9]{1,40}_[0-9]{1,6}_[1-3]$/ // writer_day_n
+const matches = (re, v) => typeof v === 'string' && re.test(v)
 const needFs = (fs) => { if (!fs) throw new ServerError(503, 'no-firestore') }
 
-// { kind, id } from the owner's tools -> { post, comment ('' for a post) }.
+// { kind, id } from the owner's tools -> the item, as `which` above.
 export function galleryItem({ kind, id } = {}) {
-  const [post, comment = '', ...more] = String(id ?? '').split('_')
-  const ok = !more.length && ID_RE.test(post) && (kind === 'comment' ? ID_RE.test(comment) : kind === 'gallery' && !comment)
-  if (!ok) throw new ServerError(400, 'bad-request')
-  return { post, comment }
+  const [first, ...rest] = String(id ?? '').split('_')
+  const item = {
+    gallery: { post: String(id ?? ''), comment: '' },
+    comment: { post: first, comment: rest.join('_') },
+    guestbook: { book: first, entry: rest.join('_') },
+    bottle: { bottle: String(id ?? '') },
+  }[kind]
+  if (!item || !fits(item) || (kind === 'comment' && !item.comment)) throw new ServerError(400, 'bad-request')
+  return item
 }
 
-export async function galleryReport(db, fs, { tok, post, comment = '' } = {}, now = Date.now()) {
-  const idOk = (id) => typeof id === 'string' && ID_RE.test(id)
-  if (!idOk(post) || (comment !== '' && !idOk(comment))) throw new ServerError(400, 'bad-request')
+function fits({ post, comment, book, entry, bottle }) {
+  if (bottle !== undefined) return matches(BOTTLE_RE, bottle)
+  if (book !== undefined) return matches(ID_RE, book) && matches(LINE_RE, entry)
+  return matches(ID_RE, post) && (comment === '' || matches(ID_RE, comment))
+}
+
+export async function galleryReport(db, fs, { tok, post, comment = '', book, entry, bottle } = {}, now = Date.now()) {
+  const item = bottle !== undefined ? { bottle } : book !== undefined ? { book, entry } : { post, comment }
+  if (!fits(item)) throw new ServerError(400, 'bad-request')
   needFs(fs)
   const uid = await accountUid(tok)
   if (!uid) throw new ServerError(401, 'sign-in')
-  const item = { post, comment }
   const found = await fs.galleryGet(item, uid)
   if (!found) throw new ServerError(404, 'gone')
   if (found.by === uid) throw new ServerError(400, 'own')
@@ -57,7 +71,9 @@ export async function galleryReport(db, fs, { tok, post, comment = '' } = {}, no
   })
   if (!ok) throw new ServerError(429, 'too-many')
   if (!(await fs.galleryAddReport(item, uid, now))) return { ok: true, already: true }
-  await galleryReportAlert(db, { ...item, text: found.text, name: found.name, count: found.reports + 1 }, now).catch(() => {})
+  const kind = item.bottle ? 'bottle' : item.book ? 'guestbook' : item.comment ? 'comment' : 'gallery'
+  const id = Object.values(item).filter(Boolean).join('_')
+  await galleryReportAlert(db, { key: `${kind}_${id}`, what: KIND_WORDS[kind], text: found.text, name: found.name, count: found.reports + 1 }, now).catch(() => {})
   return { ok: true }
 }
 

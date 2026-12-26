@@ -11,11 +11,18 @@ test('Social Notes: sign, report and delete guestbook lines; throw and find bott
     Object.defineProperty(g, '_cloudUid', { get: () => 'me1234', set: () => {}, configurable: true })
     g.settings.nickname = 'Tester'
     localStorage.removeItem('gayz-bottles')
+    localStorage.removeItem('gayz-gallery-reported')
+    window.__toasts = []
+    const toast = g._showHomepageToast.bind(g)
+    g._showHomepageToast = (m) => { window.__toasts.push(m); toast(m) }
     const now = Date.now()
     const books = {
       other123: [
         { id: 'aaaaaa_1', fromUid: 'aaaaaa', fromNickname: '<i>Al</i>', text: 'Hi <b>there</b>', reported: false, sentAt: now - 1000 },
         { id: 'bbbbbb_1', fromUid: 'bbbbbb', fromNickname: 'Bo', text: 'hidden one', reported: true, sentAt: now - 2000 },
+        { id: 'dddddd_1', fromUid: 'dddddd', fromNickname: 'Di', text: 'nine reports', reported: false, reports: 9, sentAt: now - 3000 },
+        { id: 'eeeeee_1', fromUid: 'eeeeee', fromNickname: 'Ed', text: 'ten reports', reported: false, reports: 10, sentAt: now - 4000 },
+        { id: 'ffffff_1', fromUid: 'ffffff', fromNickname: 'Fi', text: 'taken down', reported: false, hidden: true, sentAt: now - 5000 },
       ],
       me1234: [{ id: 'cccccc_1', fromUid: 'cccccc', fromNickname: 'Cy', text: 'nice profile', reported: false, sentAt: now }],
     }
@@ -28,11 +35,11 @@ test('Social Notes: sign, report and delete guestbook lines; throw and find bott
     g.__socialNotesBackendForTests = {
       async fetchGuestbook(owner) { return (books[owner] || []).map((m) => ({ ...m })) },
       async signGuestbook(owner, e) { log.signed.push({ owner, ...e }) },
-      async reportGuestbookEntry(owner, id) { log.reported.push(id); books[owner].find((m) => m.id === id).reported = true },
+      async reportGuestbookEntry(owner, id) { log.reported.push(id) },
       async deleteGuestbookEntry(owner, id) { log.deleted.push(id); books[owner] = books[owner].filter((m) => m.id !== id) },
       async throwBottle(b) { if (b.n === 1) throw new Error('taken'); log.thrown.push(b) },
       async fetchBottles(r) { return bottles.filter((b) => b.rnd >= r).sort((a, b) => a.rnd - b.rnd).map((b) => ({ ...b })) },
-      async reportBottle(id) { log.reported.push(id); bottles.find((b) => b.id === id).reported = true },
+      async reportBottle(id) { log.reported.push(id); if (window.__reportsUp) throw Object.assign(new Error('x'), { code: 'too-many' }) },
       _log: log,
     }
     g._showOtherProfileLoading('Al')
@@ -43,21 +50,33 @@ test('Social Notes: sign, report and delete guestbook lines; throw and find bott
   await expect(page.locator('#guestbook-box')).toBeVisible()
   await expect(page.locator('#guestbook-body')).toBeHidden()
   await page.click('#guestbook-open-btn')
-  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(1)
+  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(2)
+  await expect(page.locator('#guestbook-list')).toContainText('nine reports')
   await expect(page.locator('#guestbook-list')).toContainText('<i>Al</i>')
   await expect(page.locator('#guestbook-list')).toContainText('Hi <b>there</b>')
   // Sign: swear filter on, capped at 100 letters.
   await page.fill('#guestbook-input', 'what the fuck ' + 'x'.repeat(200))
   await page.click('#guestbook-sign-btn')
-  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(2)
+  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(3)
   let log = await page.evaluate(() => window.__game.__socialNotesBackendForTests._log)
   expect(log.signed[0].owner).toBe('other123')
   expect(log.signed[0].text.startsWith('what the fudge')).toBe(true)
   expect(log.signed[0].text.length).toBeLessThanOrEqual(100)
   expect(log.signed[0].day).toBe(Math.floor(Date.now() / 86400000))
-  // Report hides it.
+  // Report hides it for this player, now and next time.
   await page.evaluate(() => document.querySelector('#guestbook-list [data-note-act="report"][data-note-id="aaaaaa_1"]').click())
-  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(1)
+  await expect(page.locator('#guestbook-list .social-note-row')).toHaveCount(2)
+  await expect.poll(() => page.evaluate(() => window.__toasts.at(-1))).toContain('Reported - thanks')
+  await page.evaluate(() => window.__game._renderOtherProfileEntry({ uid: 'other123', name: 'Al', playerId: 'ABCDE' }, 'Al'))
+  await page.click('#guestbook-open-btn')
+  await expect(page.locator('#guestbook-list')).toContainText('nine reports')
+  await expect(page.locator('#guestbook-list')).not.toContainText('there')
+  // The day's limit says so, and keeps the words.
+  await page.evaluate(() => { window.__game.__socialNotesBackendForTests.signGuestbook = async () => { throw Object.assign(new Error('post-limit'), { code: 'post-limit', limit: 20 }) } })
+  await page.fill('#guestbook-input', 'one more')
+  await page.click('#guestbook-sign-btn')
+  await expect(page.locator('#guestbook-status')).toContainText('the most you can do in one day (20)')
+  await expect(page.locator('#guestbook-input')).toHaveValue('one more')
 
   // Own profile: no guestbook box there.
   await page.evaluate(() => window.__game._renderOtherProfileEntry({ uid: 'me1234', name: 'Tester' }, 'Tester'))
@@ -96,9 +115,11 @@ test('Social Notes: sign, report and delete guestbook lines; throw and find bott
   await page.click('#bottle-find-btn')
   const state = await page.evaluate(() => JSON.parse(localStorage.getItem('gayz-bottles')))
   expect(state.found).toBe(1)
-  // Report removes it.
+  // Report removes it, also when today's reports are used up.
+  await page.evaluate(() => { window.__reportsUp = true })
   await page.evaluate(() => document.querySelector('#bottle-list [data-note-act="report"]').click())
   await expect(page.locator('#bottle-list .social-note-row')).toHaveCount(0)
   log = await page.evaluate(() => window.__game.__socialNotesBackendForTests._log)
-  expect(log.reported).toContain('zzzzzz_1_1')
+  expect(log.reported).toEqual(['aaaaaa_1', 'zzzzzz_1_1'])
+  expect(await page.evaluate(() => window.__toasts.at(-1))).toContain('a lot of reports')
 })

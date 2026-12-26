@@ -14,6 +14,7 @@ import { MenuAvatar3D, SHOP_SKIN_PREVIEW_DATA_URL, buildTexturedCharacter, loadS
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
 import { COMING_SOON_WEAPONS, ownsWeapon } from './PlayWeapons.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { salePrice, shopSkinPrice } from './LiveConfig.js'
 import { gunStudio } from './GunPolish.js'
 import { audioEngine } from './Audio.js'
@@ -317,7 +318,7 @@ export async function _listSkinOnMarket(game, id, price) {
     console.warn('Listing failed', err)
     game._addSkinToInventory(id)
     game._afterTradeChange()
-    game._showHomepageToast(t('marketError'))
+    game._showHomepageToast(limitWords(err, t) || t('marketError'))
   }
 }
 

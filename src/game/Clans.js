@@ -9,6 +9,7 @@
 import { ensureApp } from './CloudSync.js'
 import { clanMonthKey, entryClanXp } from './Xp.js'
 import { entryWar } from './ClanWar.js'
+import { postCounted } from './PostCounted.js'
 
 // Clans (lightweight "Crew" - see docs/superpowers/specs/2026-08-26-clan-system-design.md).
 // clanId is a Firestore auto-generated doc id, not a player-chosen slug -
@@ -23,7 +24,7 @@ export async function createClan(leaderUid, leaderNickname, name) {
   // "Fire", "FIRE", and "fire" are all the same taken name. Firestore has no
   // case-insensitive query operator, so this is the standard workaround:
   // store a normalized copy, query against that instead of the display name.
-  await fsMod.setDoc(clanRef, { name, nameLower: name.toLowerCase(), leaderId: leaderUid, leaderNickname, createdAt: Date.now() })
+  await postCounted('clan', leaderUid, clanRef, { name, nameLower: name.toLowerCase(), leaderId: leaderUid, leaderNickname, createdAt: Date.now() })
   try {
     await fsMod.setDoc(fsMod.doc(db, 'clans', clanRef.id, 'members', leaderUid), { nickname: leaderNickname, joinedAt: Date.now(), role: 'owner' })
   } catch (err) {
@@ -110,7 +111,7 @@ export const CLAN_MEMBER_CAP = 100
 // delete it) - see approveJoinRequest/denyJoinRequest.
 export async function sendJoinRequest(clanId, uid, nickname) {
   const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'clans', clanId, 'joinRequests', uid), { nickname, requestedAt: Date.now() })
+  await postCounted('join', uid, fsMod.doc(db, 'clans', clanId, 'joinRequests', uid), { nickname, requestedAt: Date.now() })
 }
 
 export async function fetchJoinRequests(clanId) {
@@ -140,9 +141,9 @@ export async function denyJoinRequest(clanId, uid) {
 // invite per clan per target). The invitee accepts (creates their own
 // member doc, which the security rule only allows because this invite
 // doc exists) or declines (just deletes it).
-export async function sendClanInvite(clanId, clanName, toUid) {
+export async function sendClanInvite(clanId, clanName, toUid, myUid) {
   const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'clanInvites', toUid, 'incoming', clanId), { clanName, invitedAt: Date.now() })
+  await postCounted('invite', myUid, fsMod.doc(db, 'clanInvites', toUid, 'incoming', clanId), { clanName, invitedAt: Date.now() })
 }
 
 export async function fetchIncomingClanInvites(uid) {

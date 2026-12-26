@@ -19,6 +19,7 @@
 // PNG/JPEG data URL.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText, _formatRelativeTime } from './Game.js'
 import { postcardShows, shownChatText } from './SocialSettings.js'
@@ -154,8 +155,8 @@ async function send(game, setView) {
     game._postcardPost = null
     setView('detail')
     game._showHomepageToast?.(t('postcardSent', { name: String(friend.name || '').slice(0, 24) }))
-  } catch {
-    status(t('postcardFailed'))
+  } catch (err) {
+    status(limitWords(err, t) || t('postcardFailed'))
   } finally {
     if (btn) btn.disabled = false
   }
