@@ -3865,7 +3865,7 @@ test('player story: one timeline of everything about a player', async () => {
   // Newest first, every source there.
   expect(s.events.map((e) => e.at)).toEqual([...s.events.map((e) => e.at)].sort((a, b) => b - a))
   expect(s.events[s.events.length - 1].text).toContain('#OLDONE1')
-  expect(texts).toContain('Reported by Other (server)')
+  expect(texts).toContain('Reported by Other (not signed in with that ID) (server)')
   expect(texts).toContain('Said in in-game chat')
   expect(texts).toContain('Last opened the game')
   expect(texts).toContain('Sent feedback (bug)')
