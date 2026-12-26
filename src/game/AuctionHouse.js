@@ -29,6 +29,7 @@
 // in-memory fake on game.__auctionBackendForTests.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { INVENTORY_SKINS, SKIN_RARITIES, _escapeHtml, _safeStatNumber, saveShopProgress, skinFrontIconURL } from './Game.js'
 import { MARKET_PRICES } from './MarketSkins.js'
 import { audioEngine } from './Audio.js'
@@ -342,7 +343,7 @@ export async function startAuction(game, id, price, hours) {
     console.warn('Starting the auction failed', err)
     game._addSkinToInventory(id)
     game._afterTradeChange()
-    game._showHomepageToast(t('marketError'))
+    game._showHomepageToast(limitWords(err, t) || t('marketError'))
   }
   loadAuctions(game)
 }

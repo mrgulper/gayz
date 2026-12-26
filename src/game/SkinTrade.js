@@ -32,6 +32,7 @@
 // draws it in their own language (renderTradeChatRow).
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { _escapeHtml } from './Game.js'
 import { MARKET_SKINS } from './MarketSkins.js'
 import { SKIN_RARITIES } from './InventorySkins.js'
@@ -164,7 +165,7 @@ export async function runTradeCommand(game, text, surface = 'hud') {
     return await postTrade(game, surface, args)
   } catch (err) {
     console.warn('Trade failed', err)
-    say(game, surface, t('tradeFailed'))
+    say(game, surface, limitWords(err, t) || t('tradeFailed'))
   }
 }
 

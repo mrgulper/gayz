@@ -2100,7 +2100,9 @@ test('Nemesis: the zombie that kills you comes back stronger, beat it for coins'
     window.__game.careerStats.totalKills = Math.max(window.__game.careerStats.totalKills || 0, 500) // a veteran: no calm start
     const bm = window.__game.buildMode
     const s = bm.survival
-    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    // The zombie body's picture too: the game sends nobody before it's there
+    // (a zombie made earlier is a plain box, with no legs or scars).
+    for (let i = 0; i < 240 && !(s.active && s._skin); i++) await new Promise((res) => setTimeout(res, 250))
     s._pickWeapon('rifle')
     localStorage.removeItem('gayz-nemesis')
     localStorage.removeItem('gayz-nemesis-log')
@@ -3263,7 +3265,9 @@ test('Leg Shots: shot legs make a zombie fall and crawl slowly', async ({ page }
     const g = window.__game
     const bm = g.buildMode
     const s = bm.survival
-    for (let i = 0; i < 40 && !s.active; i++) await new Promise((res) => setTimeout(res, 250))
+    // The zombie body's picture too: the game sends nobody before it's there
+    // (a zombie made earlier is a plain box, with no legs or scars).
+    for (let i = 0; i < 240 && !(s.active && s._skin); i++) await new Promise((res) => setTimeout(res, 250))
     s._pickWeapon('rifle')
     for (const z of [...s.zombies]) s._removeZombie(z)
     s.zombies = []

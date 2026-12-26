@@ -221,7 +221,18 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `leave()` before `step()`: a boss step first clears `riding`, else the ride puts a player back where it was.
 - `_bring(test, at)` needs all three numbers `[x, z, feet]`: without the third the player's height is NaN. A boss only appears with a player near its place, so bring everybody.
 - `coop.standing()` can hold a friend who is still loading (at 0, 0): check z as well before "somebody is far enough".
-- Tests: `story-city.spec`, `story-online-7.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+- **Mission 9** `DontListen.js` + `TowerPlace.js` (z 3300, five floors, 8 blocks each, the way through turns round on each) + `PrizeWheel.js`: `voices` steps (two doors, `right` = the friend's; the fog's one is a trap, nothing is lost), `spin` (three spins, never the same prize), `call` (a tug of war: `pull` 0 to 1). `mapFloor` only on the roof (it's too thin to be found).
+- **Mission 10** `TheEcho.js` + `EchoPlace.js` (z 3500) + `EchoFight.js` (on `GemBruteFight`) + `EchoFigure.js` (a golden you, in place of the zombie's body: `gfHidden`). Three parts, each a checkpoint; `gfFloor` stops a hit going past a part's end. The hole in the park is only seen from the glass balcony (x 23.5). Lit windows need `colorSpace = SRGB`, or far away they blur to white. Difficulty (12-25): robots win on the first try with 9 to 29 health left.
+- `StoryHeight.js` holds `STORY_Y` alone: the places' files import each other in a ring, and the dev server crashed on it.
+- Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-city-4.spec`, `story-online-7.spec` to `story-online-10.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+
+## The Gold Fog story, Chapter 5 (2026-12-25, batch 1: missions index 40 and 41)
+- Same shape as Chapter 4 (`CityPart` line classes, `PLACES`, `CITY_EXTRAS`, `TOUGH`). All ten names are in `MISSION_IDS`; `PLAYABLE` says how many are built.
+- **Mission 1** `GoingDown.js` + `ShaftPlace.js` (z 3700). The lift never moves: `Shaft` (meshes) slides up past it. `line.down` (blocks, host only) says how deep; the rock, sky, colors and gold line all follow from it. `do: 'down'` rides to `to`, waves at depths, the next one waits while `CROWD` zombies are up. Hunters hit the motor (`target`); broken = stopped till it's clear (`crowded`) and mended with Use. `do: 'black'` = the light goes out (`#gf-black`), a still ring of zombies, then the lamp.
+- **Mission 2** `GlowCaves.js` + `CavePlace.js` (z 3900). `hollow(x, dz)` is the shape of the caves; walls, floor, mushrooms and secret walls all come from it. Caps are instanced meshes, each with its own brightness (`shrooms[i].v`). Under a cap: nothing, loot or a zombie.
+- `GoldArmor.js`: the gold helmet (`GoldHelmet`), for missions after this one too: `wear()`, then unfound coins/boxes and the secret doors you hand it glow through rock.
+- Spawn spots must not be a mushroom's stem: a zombie put in one gets stuck and the fight never ends.
+- Tests: `story-deep.spec.js`, `story-online-11.spec.js`.
 
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
@@ -253,6 +264,17 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - **`jobs` is a list now** (`job` = the first): one `wake`, or one or two `attack`s, each with its own hp, spawns and bar (`#takeback-bar`, `#takeback-bar-2`). Use `jobAt(id)`, not `job`, for "is something going on in this street".
 - A street under attack with nobody near: its turrets take attackers down by themselves (`guards`, `_fallAlone`). One level 3 turret or two level 2 ones usually save it; one level 1 doesn't.
 - Robot with only the starter rifle: first street 51 s in City 1, 52 s in City 2. City 4's first one was a wall with the full numbers (stuck after 90 s), so health and crowd now ramp up over a city's first five streets (`ramp`), and health grows slower from City 6 on. Now City 4's first street is won in 47-62 s (4 robot runs of 5; in the fifth the robot wandered off), City 8's in 55 s (1 of 2). Two attacks at once: it saved one of two. City 2's last street beat it. All numbers are guesses.
+
+## Take Back the City, batch 4: The Blackout and friends online (2026-12-26)
+- The owner's picks: the boss comes at the end of every city, walks and puts the lights out; it's the starter's city; join like the story; lose and the streets stay dark; a friend picks you up; everybody builds with their own coins.
+- **`TakeBackBoss.js`** (`takeBack.boss`), numbers in `BOSS`. One of `BossMoves`' bosses (`made.i` = `BLACKOUT`), so slams, rocks, calls for help and its bar come from there; `step()` decides where it walks. `GiantMap` = cells with open air 3 wide and 6 high, `warm()`ed during the warning. It eats a street's light for `eat` seconds; hits count `weak` times then (`zb.tbWeak`); `letGo` of its health lost there and it goes on, the street is saved. Beaten: what it ate and broke comes back (`lightAgain`), and only then can the next city start (`due`).
+- `SKINS` = its look for each kind of city, found again by its colour on a friend's screen.
+- Save: `boss: { c, hp, won }` in `gayz-takeback-built`. A city that was already all lit before this version meets it too.
+- **`TakeBackNet.js`** (`takeBack.net`), server mode `city`, only there. Same shape as the story's (`GoldFogNet.js`): the host's snapshot goes in `story`, a friend's own things in `gf` (`u` = what they ask the host to do: `wake`, `make`; never add taking down: any page can claim to be the starter's, and the host saves it). `mirror` = somebody else runs it. **`starter` = whose city it is, and only that page may write a save.** Kept for the tab (`gayz-takeback-mine`), so a reload still knows.
+- Anything that happens once goes through `TakeBack.tell(kind, ...numbers)`: it shows here and is sent on; `show()` is the same on every page.
+- **`TakeBackEntry.js`**: the pop-up of the mode's card (`#city-modal`, only on a real press) and what the homepage's Play button does. `gayz-takeback-online` = the last pick. Invite Friends in a game alone turns that game into a server (`goOnline`).
+- Robots with only the starter rifle: 4 turrets in City 1 won in 111 s, 6 in City 3 in 119 s, one street lost each time; no turrets: after 200 s it had 19% left and 4 streets had light. (2600 health was over in 30 s, 6000 not in 200 s.) `_makeZombie` already puts a zombie in `s.zombies`: pushed again, it does everything twice as fast. Never played with real friends. All numbers are guesses.
+- Tests: `take-back-online.spec`.
 
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
 

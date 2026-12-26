@@ -371,6 +371,10 @@ test('take back the city: levels, a new harder city, two attacks at once', async
     // Any box asks for the next city; saying no changes nothing.
     window.__stand('camp')
     k.step(0.05)
+    // (Not before The Blackout is beaten: batch 4.)
+    k.use()
+    out.blackout = [k.boss.due, panel()?.textContent.includes('City 2') && getComputedStyle(panel()).display !== 'none', k.city.start(), k.city.n]
+    k.boss.won = true
     out.asked = [k.use(), panel().textContent.includes('City 2'), k.city.n]
     panel().querySelector('[data-close]').click()
     out.no = [k.own.size, k.city.n]
@@ -433,9 +437,91 @@ test('take back the city: levels, a new harder city, two attacks at once', async
     city: [1, 0, 1, null], read: ['turret 1 false ', 'market 3 true ', ' 1 false turret9'],
     cards: [[true, false, false], [false, false, true], [false, true, false]], lv2: [20, 2, true, 'turret2'], up2: [true, true], short: false,
     lv3: [0, 3, true, false], noMore: 0, alone: [2, 0.13, 0], fix: [425, 150], fixed: [true, 3, 0], pays: 80, down: [true, 425, ''],
-    all: [true, null], asked: [true, true, 1], no: [10, 1], next: [0, 0, false, 2, 2, 1, 2], broken: [['turret3!', '', 'turret9'], 'clinic2!', 0],
+    all: [true, null], blackout: [true, false, false, 1], asked: [true, true, 1], no: [10, 1], next: [0, 0, false, 2, 2, 1, 2], broken: [['turret3!', '', 'turret9'], 'clinic2!', 0],
     look: ['fog', 'fog', 'fog'], hud: true, harder: [true, true, true, true], boss: true,
     two: [true, 'camp,main', true], bars: ['flex', 'flex'], oneLeft: [true, 'main'], held: true, lost: true,
     looks: [null, 'fog', 'red', 'snow', 'night', 'dust', 'fog'], limits: [3, 4, 12, 50], gentle: [true, 1], red: ['red', 1], putBack: [true, 0, 0], again: 2, kinds: 4,
+  })
+})
+
+test('take back the city: The Blackout walks in, eats the light, lets go, comes back and is beaten', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startCity(page, JSON.stringify({ own: ['camp', 'fountain', 'east', 'main', 'south', 'north', 'park', 'mill', 'crooked', 'sunset'], paid: ['camp', 'fountain', 'east', 'main', 'south', 'north', 'park', 'mill', 'crooked', 'sunset'], done: true }))
+  const r = await page.evaluate(() => {
+    const k = window.__k
+    const s = k.s
+    const o = k.boss
+    const kept = () => JSON.parse(localStorage.getItem('gayz-takeback-built') || '{}').boss
+    const out = {}
+    s._extraZombie = () => null
+    k._spawn = () => false
+    window.__stand('camp', -4)
+    const spot = k.build.spots.find((q) => q.id === 'camp')
+    s.coins = 5000
+    k.build.make(spot, 'clinic')
+    // The warning, then it's there once, and not on top of you.
+    o.wait = 8.1
+    k.step(0.2)
+    out.warned = o.warned
+    o.wait = 0.01
+    k.step(0.05)
+    const z = o.zb
+    const me = s.bodyPos()
+    out.here = [o.on, s.zombies.filter((q) => q === z).length, Math.hypot(z.x - me.x, z.z - me.z) > 15, z.maxHealth === o.constructor.BOSS.hp]
+    // On foot, in the open all the way, to a power box, as fast as it should.
+    const step = (dt) => { o.step(z, dt, 100); k.step(dt) }
+    let t = 0
+    let far = 0
+    out.walls = 0
+    for (; o.part === 'walk' && t < 90; t += 0.05) {
+      const at = [z.x, z.z]
+      step(0.05)
+      far = Math.max(far, Math.hypot(z.x - at[0], z.z - at[1]))
+      if (s._solid(Math.floor(z.x), 1, Math.floor(z.z))) out.walls++
+    }
+    out.ate = [o.part, far < 0.05 * o.constructor.BOSS.speed + 0.01, s.zombies.filter((q) => q === z).length]
+    const box = k.boxes.get(o.at)
+    out.near = Math.hypot(z.x - box.q.x, z.z - box.q.z) < 6
+    // Hits count double then, and enough of them make it let go.
+    const h = z.health
+    s.damageZombie(z, 100)
+    out.double = h - z.health
+    const first = o.at
+    s.damageZombie(z, z.maxHealth * 0.06)
+    step(0.05)
+    out.letGo = [o.part, o.at !== first, k.own.size, z.tbWeak]
+    // It eats Camp Road: dark, and what's built there breaks.
+    const c = o.map.near(27, -16, 1.9)
+    Object.assign(o, { at: 'camp', path: [c], part: 'walk' })
+    Object.assign(z, { x: c[0] + 0.5, z: c[1] + 0.5 })
+    for (let i = 0; i < 400 && k.own.has('camp'); i++) step(0.05)
+    out.dark = [k.own.has('camp'), spot.broken, o.eaten.join(), k.city.start()]
+    // The whole city: it leaves, and keeps what health it had.
+    z.health = z.maxHealth / 2
+    for (const id of [...k.own]) { o.at = id; o.part = 'eat'; o.hpAt = z.health; o.p = 0.999; step(0.05); if (!o.on) break }
+    out.gone = [o.on, k.own.size, s.zombies.includes(z), o.won, Math.abs(kept().hp - 0.5) < 0.03]
+    // Won back: it comes again, a bit better, and this time it's beaten.
+    for (const b of k.boxes.keys()) { k.wake(b); k._win(b) }
+    for (const j of [...k.jobs]) k._endJob(j)
+    spot.broken = false
+    window.__stand('camp', -4)
+    o.wait = 0
+    o.warned = true
+    k.step(0.05)
+    out.again = [o.on, Math.abs(o.zb.health / o.zb.maxHealth - 0.6) < 0.04]
+    Object.assign(o, { at: 'camp', part: 'eat', p: 0.999, hpAt: o.zb.health })
+    o.step(o.zb, 0.05, 100)
+    out.broke = [k.own.size, spot.broken]
+    const coins = s._coinsEarned
+    s.damageZombie(o.zb, 1e6)
+    out.won = [o.on, o.won, k.own.size, spot.broken, s._coinsEarned - coins >= 400, kept()]
+    out.next = [o.due, k.city.start(), k.city.n, o.won]
+    return out
+  })
+  expect(r).toMatchObject({
+    warned: true, here: [true, 1, true, true], walls: 0, ate: ['eat', true, 1], near: true, double: 200,
+    letGo: ['walk', true, 10, 0], dark: [false, true, 'camp', false], gone: [false, 0, false, false, true],
+    again: [true, true], broke: [9, true], won: [false, true, 10, false, true, { c: 1, hp: 1, won: true }],
+    next: [false, true, 2, false],
   })
 })

@@ -97,6 +97,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null, at = null) 
   if (z.gfShield) amount = 0
   // Madam Goldmouth's gold coat stops most of it (GoldmouthFight.js).
   if (z.gfTough) amount *= z.gfTough
+  // The Blackout while it eats a street's light (TakeBackBoss.js).
+  if (z.tbWeak && amount > 0) amount *= z.tbWeak
   // The Conductor's share of health for the wagon he's on (ConductorFight.js).
   if (z.gfFloor != null) amount = Math.min(amount, Math.max(0, z.health - z.gfFloor))
   // Frozen in Frostpine's ice: the ice takes the hit (Frostpine.js).

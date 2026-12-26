@@ -192,7 +192,8 @@ export function buildSkyline(fog) {
 
 // Dark towers out in the fog, their windows, the streets. `low` is only
 // there while the fog thins (Skyline.js `look`).
-export function makeCity(B) {
+// (z, roofs: round somewhere else, Mission 10's tower.)
+export function makeCity(B, z = S, roofs = ROOFS) {
   const g = new THREE.Group()
   const low = new THREE.Group()
   const c = document.createElement('canvas')
@@ -228,25 +229,25 @@ export function makeCity(B) {
     const w = 11 + ((i * 7) % 5)
     const top = -6 + ((i * 13 + (s > 0 ? 5 : 0)) % 34)
     const h = top + STREET
-    near.push([-165 + i * 13.5, Y - STREET + h / 2, S + s * (44 + ((i * 11) % 17)), w, h, w])
+    near.push([-165 + i * 13.5, Y - STREET + h / 2, z + s * (44 + ((i * 11) % 17)), w, h, w])
   }
   // The rest of the buildings you're on, down to the street.
-  for (const r of ROOFS) {
+  for (const r of roofs) {
     const top = r.h - 1 - DEEP
-    near.push([(r.x0 + r.x1 + 1) / 2, Y - STREET + (top + STREET) / 2, S + 0.5, r.x1 - r.x0 + 0.9, top + STREET, r.half * 2 + 0.9])
+    near.push([(r.x0 + r.x1 + 1) / 2, Y - STREET + (top + STREET) / 2, z + 0.5, r.x1 - r.x0 + 0.9, top + STREET, r.half * 2 + 0.9])
   }
   at(near, g)
   const far = []
   for (let i = 0; i < 24; i++) for (let k = 0; k < 3; k++) for (const s of [-1, 1]) {
     const h = 8 + ((i * 5 + k * 11) % 16)
-    far.push([-170 + i * 15, Y - STREET + h / 2, S + s * (76 + k * 17), 10, h, 11])
+    far.push([-170 + i * 15, Y - STREET + h / 2, z + s * (76 + k * 17), 10, h, 11])
   }
   at(far, low)
   const road = new THREE.Mesh(new THREE.PlaneGeometry(420 * B, 260 * B).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ color: 0x1a1c22 }))
-  road.position.set(-5 * B, (Y - STREET) * B, S * B)
+  road.position.set(-5 * B, (Y - STREET) * B, z * B)
   low.add(road)
   const lamp = []
-  for (let i = 0; i < 46; i++) for (const s of [-1, 1]) lamp.push([-160 + i * 7, Y - STREET + 0.1, S + s * 27, 2, 0.1, 0.5])
+  for (let i = 0; i < 46; i++) for (const s of [-1, 1]) lamp.push([-160 + i * 7, Y - STREET + 0.1, z + s * 27, 2, 0.1, 0.5])
   const dash = new THREE.InstancedMesh(box, new THREE.MeshBasicMaterial({ color: 0xc9a030 }), lamp.length)
   const o = new THREE.Object3D()
   lamp.forEach(([px, py, pz, w, h, d], i) => {
@@ -259,7 +260,7 @@ export function makeCity(B) {
   low.add(dash)
   low.visible = false
   g.add(low)
-  return { g, low }
+  return { g, low, mat }
 }
 
 // ---- What's hidden ----

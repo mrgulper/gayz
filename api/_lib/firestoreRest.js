@@ -56,16 +56,26 @@ const enc = (id) => encodeURIComponent(id)
 const str = (f) => f?.stringValue || ''
 const int = (f) => Number(f?.integerValue ?? f?.doubleValue ?? 0)
 
-// Every report on a shared map, community build, GayZ TV clip, Gallery post
-// or Gallery comment (each in a `reports` sub-collection, one doc per
-// reporter), grouped per item:
-// [{ kind: 'map'|'build'|'tv'|'gallery'|'comment', id, name, by, count, latest }].
+// Every report on a shared map, community build, GayZ TV clip, Gallery post,
+// Gallery comment, guestbook line or bottle (each in a `reports`
+// sub-collection, one doc per reporter), grouped per item:
+// [{ kind: 'map'|'build'|'tv'|'gallery'|'comment'|'guestbook'|'bottle', id, name, by, count, latest }].
 // TV clips also carry creatorUid, clipKind, youtubeId, thumb, hidden
 // (owner-hidden), total (the clip's own counter) and reporters (uids).
 // Gallery ones: creatorUid, pid (its maker's Player ID, '' if none), hidden,
 // total, postKind (a post) or post (a comment; its id is post_comment).
+// Guestbook lines and bottles: the same without those last two.
 const TV_THUMB_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/
 const KINDS = { sharedMaps: 'map', communityBuilds: 'build', tvClips: 'tv' }
+// Reported in galleryReports.js: what it is and its id there, or null.
+function playerWords(name) {
+  const gal = name.match(/\/documents\/gallery\/([^/]+)(?:\/comments\/([^/]+))?\/reports\/[^/]+$/)
+  if (gal) return gal[2] ? { kind: 'comment', id: `${gal[1]}_${gal[2]}`, post: gal[1] } : { kind: 'gallery', id: gal[1] }
+  const line = name.match(/\/documents\/guestbook\/([^/]+)\/entries\/([^/]+)\/reports\/[^/]+$/)
+  if (line) return { kind: 'guestbook', id: `${line[1]}_${line[2]}` }
+  const bottle = name.match(/\/documents\/bottles\/([^/]+)\/reports\/[^/]+$/)
+  return bottle ? { kind: 'bottle', id: bottle[1] } : null
+}
 export async function reports() {
   const rows = await call(':runQuery', { structuredQuery: { from: [{ collectionId: 'reports', allDescendants: true }], limit: 500 } })
   const groups = new Map()
@@ -73,10 +83,9 @@ export async function reports() {
     const name = r.document?.name
     if (!name) continue
     const m = name.match(/\/documents\/(sharedMaps|communityBuilds|tvClips)\/([^/]+)\/reports\/([^/]+)$/)
-    const gal = m ? null : name.match(/\/documents\/gallery\/([^/]+)(?:\/comments\/([^/]+))?\/reports\/[^/]+$/)
-    if (!m && !gal) continue
     const parent = name.slice(0, name.indexOf('/reports/'))
-    const what = m ? { kind: KINDS[m[1]], id: m[2] } : gal[2] ? { kind: 'comment', id: `${gal[1]}_${gal[2]}`, post: gal[1] } : { kind: 'gallery', id: gal[1] }
+    const what = m ? { kind: KINDS[m[1]], id: m[2] } : playerWords(name)
+    if (!what) continue
     const g = groups.get(parent) || { ...what, parent, name: '', by: '', count: 0, latest: 0 }
     g.count++
     g.latest = Math.max(g.latest, int(r.document.fields?.reportedAt))
@@ -85,18 +94,18 @@ export async function reports() {
   }
   if (groups.size) {
     // Never a Gallery post's `image`: that's up to 400 KB each.
-    const fieldPaths = ['name', 'title', 'creatorNickname', 'creatorUid', 'kind', 'youtubeId', 'thumb', 'hidden', 'reports', 'text', 'nickname', 'uid']
+    const fieldPaths = ['name', 'title', 'creatorNickname', 'creatorUid', 'kind', 'youtubeId', 'thumb', 'hidden', 'reports', 'text', 'nickname', 'uid', 'fromUid', 'fromNickname']
     const got = await call(':batchGet', { documents: [...groups.keys()], mask: { fieldPaths } })
     for (const d of got || []) {
       const g = d.found && groups.get(d.found.name)
       if (!g) continue
       const f = d.found.fields || {}
       g.by = str(f.creatorNickname)
-      if (g.kind === 'gallery' || g.kind === 'comment') {
+      if (['gallery', 'comment', 'guestbook', 'bottle'].includes(g.kind)) {
         const post = g.kind === 'gallery'
         g.name = str(post ? f.title : f.text)
-        if (!post) g.by = str(f.nickname)
-        g.creatorUid = str(post ? f.creatorUid : f.uid)
+        if (!post) g.by = str(g.kind === 'comment' ? f.nickname : f.fromNickname)
+        g.creatorUid = str(post ? f.creatorUid : g.kind === 'comment' ? f.uid : f.fromUid)
         if (post) g.postKind = str(f.kind)
         g.hidden = f.hidden?.booleanValue === true
         g.total = int(f.reports)
@@ -118,7 +127,7 @@ export async function reports() {
       g.found = true
     }
   }
-  // Whose Gallery posts and comments these are, so the owner can open them.
+  // Whose posts and words these are, so the owner can open their card.
   const makers = [...groups.values()].filter((g) => g.found && g.kind !== 'tv' && /^[A-Za-z0-9]{1,128}$/.test(g.creatorUid))
   if (makers.length) {
     const documents = [...new Set(makers.map((g) => `${DOCS}/leaderboard/${g.creatorUid}`))]
@@ -127,9 +136,9 @@ export async function reports() {
     for (const g of makers) g.pid = pids.get(g.creatorUid) || ''
   }
   return [...groups.values()]
-    // A deleted clip, post or comment can leave its reports behind - not
+    // A deleted clip, post or line can leave its reports behind - not
     // worth listing.
-    .filter((g) => !['tv', 'gallery', 'comment'].includes(g.kind) || g.found)
+    .filter((g) => ['map', 'build'].includes(g.kind) || g.found)
     .map((g) => {
       const out = { ...g }
       delete out.parent
@@ -139,21 +148,26 @@ export async function reports() {
 }
 
 // --- Gallery reports (galleryReports.js) ---
-// item = { post, comment }; comment '' = the post itself.
-const galleryPath = ({ post, comment }) => `gallery/${enc(post)}${comment ? `/comments/${enc(comment)}` : ''}`
+// item = { post, comment } (comment '' = the post itself), { book, entry }
+// for a guestbook line, or { bottle }.
+function itemPath({ post, comment, book, entry, bottle }) {
+  if (bottle) return `bottles/${enc(bottle)}`
+  if (book) return `guestbook/${enc(book)}/entries/${enc(entry)}`
+  return `gallery/${enc(post)}${comment ? `/comments/${enc(comment)}` : ''}`
+}
 
 // { by (its maker's uid), name, text, reports, already (this account's
 // report is there) }, or null when it's gone.
 export async function galleryGet(item, uid) {
-  const where = `${DOCS}/${galleryPath(item)}`
-  const got = await call(':batchGet', { documents: [where, `${where}/reports/${uid}`], mask: { fieldPaths: ['title', 'text', 'creatorUid', 'uid', 'creatorNickname', 'nickname', 'reports'] } })
+  const where = `${DOCS}/${itemPath(item)}`
+  const got = await call(':batchGet', { documents: [where, `${where}/reports/${uid}`], mask: { fieldPaths: ['title', 'text', 'creatorUid', 'uid', 'fromUid', 'creatorNickname', 'nickname', 'fromNickname', 'reports'] } })
   const doc = (got || []).find((d) => d.found?.name === where)?.found
   if (!doc) return null
   const f = doc.fields || {}
   return {
-    by: str(item.comment ? f.uid : f.creatorUid),
-    name: str(item.comment ? f.nickname : f.creatorNickname),
-    text: str(item.comment ? f.text : f.title),
+    by: str(f.creatorUid || f.uid || f.fromUid),
+    name: str(f.creatorNickname || f.nickname || f.fromNickname),
+    text: str(f.title || f.text),
     reports: int(f.reports),
     already: (got || []).some((d) => d.found?.name === `${where}/reports/${uid}`),
   }
@@ -161,7 +175,7 @@ export async function galleryGet(item, uid) {
 // The report and the count go together or not at all. -> false if this
 // account's report was already there (two taps at once).
 export async function galleryAddReport(item, uid, now) {
-  const where = `${DOCS}/${galleryPath(item)}`
+  const where = `${DOCS}/${itemPath(item)}`
   try {
     await commit([
       { update: { name: `${where}/reports/${uid}`, fields: { reportedAt: { integerValue: String(now) } } }, currentDocument: { exists: false } },
@@ -175,23 +189,24 @@ export async function galleryAddReport(item, uid, now) {
 }
 // The full names of every doc in one of the item's lists (300 at most).
 async function galleryList(item, list) {
-  const data = await call(`/${galleryPath(item)}/${list}?pageSize=300&mask.fieldPaths=reportedAt`, undefined, 'GET')
+  const data = await call(`/${itemPath(item)}/${list}?pageSize=300&mask.fieldPaths=reportedAt`, undefined, 'GET')
   return (data?.documents || []).map((d) => d.name)
 }
 export async function galleryTakeDown(item) {
-  await commit([{ update: { name: `${DOCS}/${galleryPath(item)}`, fields: { hidden: { booleanValue: true } } }, updateMask: { fieldPaths: ['hidden'] }, currentDocument: { exists: true } }])
+  await commit([{ update: { name: `${DOCS}/${itemPath(item)}`, fields: { hidden: { booleanValue: true } } }, updateMask: { fieldPaths: ['hidden'] }, currentDocument: { exists: true } }])
 }
 // Every report on it gone, the count 0, shown to everyone again.
 export async function galleryClearReports(item) {
   await commit([
     ...(await galleryList(item, 'reports')).map((name) => ({ delete: name })),
-    { update: { name: `${DOCS}/${galleryPath(item)}`, fields: { reports: { integerValue: '0' }, hidden: { booleanValue: false } } }, updateMask: { fieldPaths: ['reports', 'hidden'] }, currentDocument: { exists: true } },
+    { update: { name: `${DOCS}/${itemPath(item)}`, fields: { reports: { integerValue: '0' }, hidden: { booleanValue: false } } }, updateMask: { fieldPaths: ['reports', 'hidden'] }, currentDocument: { exists: true } },
   ])
 }
 // For good: its reports, a post's comments, and the post or comment itself.
 export async function galleryRemove(item) {
-  const names = [...(await galleryList(item, 'reports')), ...(item.comment ? [] : (await galleryList(item, 'comments')).slice(0, 190))]
-  await commit([...names, `${DOCS}/${galleryPath(item)}`].map((name) => ({ delete: name })))
+  const isPost = item.post && !item.comment
+  const names = [...(await galleryList(item, 'reports')), ...(isPost ? (await galleryList(item, 'comments')).slice(0, 190) : [])]
+  await commit([...names, `${DOCS}/${itemPath(item)}`].map((name) => ({ delete: name })))
 }
 
 // --- GayZ TV (owner's TV reports) ---

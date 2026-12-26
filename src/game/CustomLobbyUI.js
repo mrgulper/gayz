@@ -22,6 +22,7 @@ export function gameModeOf(serverMode) {
 }
 export function modeName(serverMode) {
   if (serverMode === 'story') return t('gfStoryBtn')
+  if (serverMode === 'city') return t('tbMode')
   const m = gameModeOf(serverMode)
   return t(`topBarMode${m[0].toUpperCase()}${m.slice(1)}`)
 }

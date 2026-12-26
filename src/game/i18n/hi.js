@@ -339,6 +339,8 @@ export default {
   galleryReportHidden: "आपके लिए छिपा दिया गया। GayZ टीम को रिपोर्ट करने के लिए साइन इन करें।",
   galleryReportFailed: "आपके लिए छिपा दिया गया, लेकिन रिपोर्ट GayZ टीम तक नहीं पहुँची।",
   galleryReportLimit: "आपके लिए छिपा दिया गया। आपने आज बहुत सारी रिपोर्ट भेजी हैं, इसलिए यह नहीं गिनी गई।",
+  // Any daily posting limit (PostLimits.js).
+  postLimitReached: "एक दिन में इतना ही हो सकता है ({n})। कल फिर कोशिश करें।",
   galleryDeleteConfirm: 'इस पोस्ट को गैलरी से हटाएँ? इसकी पसंद और टिप्पणियाँ भी हट जाएँगी।',
   galleryBackBtn: 'वापस',
   galleryCommentsHeading: 'टिप्पणियाँ',
@@ -5066,7 +5068,6 @@ export default {
   guestbookFailed: "नहीं लिख पाए। हर गेस्टबुक में दिन में एक बार लिख सकते हो।",
   noteReport: "रिपोर्ट",
   noteDelete: "मिटाओ",
-  noteReported: "रिपोर्ट हो गया। अब यह छिपा है।",
   noteEmpty: "पहले कुछ लिखो।",
   bottleHeading: "बोतल में संदेश",
   bottleHint: "किसी अनजान के लिए समुद्र में चिट्ठी फेंको, या एक निकालो। दोनों दिन में {n} बार।",

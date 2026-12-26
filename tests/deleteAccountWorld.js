@@ -27,6 +27,7 @@ export function mineBefore() {
     [`friendRequests/${ME}/incoming/${FRIEND}`]: { nickname: 'Fred' },
     [`friendRequests/${ME}/accepted/${FRIEND}`]: { at: 1 },
     [`guestbook/${ME}/entries/a`]: mail(FRIEND, 'Fred'),
+    [`guestbook/${ME}/entries/a/reports/${ELDER}`]: { reportedAt: 1 },
     [`clanInvites/${ME}/incoming/c9`]: { clanName: 'Nine' },
     [`chatMutes/${ME}`]: { until: 5, at: 1 }, // long over
     'gallery/mine': { creatorUid: ME, creatorNickname: MY_NAME, title: 'My picture' },
@@ -47,6 +48,7 @@ export function mineBefore() {
     'tvClips/mine': { creatorUid: ME, creatorNickname: MY_NAME },
     'tvGifs/mine': { creatorUid: ME, gif: 'x' },
     [`bottles/${ME}_1_1`]: mail(ME, MY_NAME),
+    [`bottles/${ME}_1_1/reports/${FRIEND}`]: { reportedAt: 1 },
     [`gauntletTeams/${ME}_1`]: { nickname: MY_NAME },
     [`gauntletTeams/${ME}_12`]: { nickname: MY_NAME },
     'buildRooms/room1': { hostUid: ME, hostName: MY_NAME },
@@ -70,6 +72,8 @@ export function mineBefore() {
     [`postcards/${FRIEND}/inbox/m`]: mail(ME, MY_NAME),
     [`friendMail/${FRIEND}/inbox/m`]: mail(ME, MY_NAME),
     [`guestbook/${FRIEND}/entries/m`]: mail(ME, MY_NAME),
+    [`guestbook/${FRIEND}/entries/m/reports/${ELDER}`]: { reportedAt: 1 },
+    [`guestbook/${FRIEND}/entries/e/reports/${ME}`]: { reportedAt: 1 },
     [`weeklyLeaderboard/2026-W50/entries/${ME}`]: { nickname: MY_NAME },
     [`weeklyLeaderboard/2026-W51/entries/${ME}`]: { nickname: MY_NAME },
     [`petTrophyWeeks/2026-W51/entries/${ME}`]: { nickname: MY_NAME },
@@ -77,6 +81,7 @@ export function mineBefore() {
   }
   for (const c of ['ghostTeams', 'petTrophies', 'dmArenas', 'camps', 'songs', 'tvDaily']) d[`${c}/${ME}`] = { nickname: MY_NAME }
   for (const room of ['global', 'server', 'clan']) d[`chatClock/${ME}_${room}`] = { msg: 'x' }
+  for (const kind of ['gallery', 'comment', 'friend', 'tv']) d[`postDays/${ME}_${kind}`] = { kind, n: 1 }
   // More than one page of messages.
   for (let i = 0; i < 230; i++) d[`globalChat/m${i}`] = { uid: ME, nickname: MY_NAME, text: `line ${i}` }
   for (let i = 0; i < 120; i++) d[`clans/team/messages/m${i}`] = { uid: ME, nickname: MY_NAME, text: `line ${i}` }

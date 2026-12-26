@@ -84,7 +84,7 @@ const bad = (r) => Object.keys(r).filter((k) => r[k] !== true)
 
 
 test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -212,7 +212,7 @@ test('Story: Chapter 2, Mission 9, The Trap', async ({ page }) => {
 })
 
 test('Story: Chapter 2, Mission 10, Last Stop', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

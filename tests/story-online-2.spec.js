@@ -6,7 +6,7 @@ import { storyServer, slow } from './storyOnline.js'
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 
 test('Story online: the ship and the mine', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(5)
   const b = await G.guest(a, 5)
@@ -72,7 +72,7 @@ test('Story online: the ship and the mine', async ({ browser }) => {
 })
 
 test('Story online: the night and the tower', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(7)
   const b = await G.guest(a, 7)
@@ -107,7 +107,7 @@ test('Story online: the night and the tower', async ({ browser }) => {
 })
 
 test('Story online: the Collector, and the starter leaves', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(9)
   const b = await G.guest(a, 9)

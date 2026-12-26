@@ -32,8 +32,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   if (surv.goldFog?.shields(surv.bodyPos())) return
   // Knocked down in Couch Co-op: waiting for Player 2 (CouchCoop.js).
   if (surv.couch?.p1Down) return
-  // ...or in the story with friends (GoldFogNet.js).
-  if (surv.goldFog?.online?.down) return
+  // ...or with friends online (GoldFogNet.js, TakeBackNet.js).
+  if (surv.netDown) return
   // The owner dropping in (OwnerDropIn.js) can't be hurt.
   if (surv.ownerMode) return
   // The owner's God Hand has me (or threw me), or the server's law is
@@ -108,8 +108,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
     surv._renderHud()
     return
   }
-  // The story with friends: knocked down till one of them picks you up.
-  if (surv.health <= 0 && surv.goldFog?.online?.fall()) return
+  // With friends online: knocked down till one of them picks you up.
+  if (surv.health <= 0 && (surv.goldFog?.online?.fall() || surv.takeBack?.net?.fall())) return
   // Down, Not Out: once a wave, a deadly hit knocks you down instead.
   if (surv.health <= 0 && !surv.horde && surv.downed?.fall()) return
   surv._renderHud()
@@ -200,6 +200,7 @@ export function _die(surv, won = false) {
   surv.raid?.ended(won)
   surv.titan?.onDeath()
   surv.bandits?.onDeath()
+  surv.takeBack?.onDeath()
   const waves = won ? surv.wave : Math.max(0, surv.wave - 1)
   let best
   try {

@@ -11,7 +11,7 @@
 //     storage yard (south). What's hidden where: BRIGHTWELL_EXTRAS.
 //   - Mission 4's chase: a ramp by the camp, over the south roofs and plank
 //     bridges, a ramp down by the tunnel, the back lane, up the hill.
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { parkCar } from './StoryCars.js'
 
 const Y = STORY_Y

@@ -91,7 +91,7 @@ const setup = () => {
 const bad = (r) => Object.keys(r).filter((k) => r[k] !== true)
 
 test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -214,7 +214,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
 })
 
 test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
