@@ -856,7 +856,8 @@ export async function ownName(db, { pid } = {}) {
 
 // Out of every server they're in now (by Player ID, or just the one slot
 // when the old page didn't send its Player ID), and banned for `minutes`
-// (0 forever, -1 just a kick, see BAN_MINUTES).
+// (0 forever, -1 just a kick, see BAN_MINUTES). Someone already banned for
+// longer than a kick keeps that ban.
 export async function kickPlayer(db, { pid, serverId, slot, minutes, reason, nick } = {}, now = Date.now()) {
   const mins = Number(minutes)
   if (!BAN_MINUTES.includes(mins)) throw new ServerError(400, 'bad-minutes')
@@ -866,7 +867,9 @@ export async function kickPlayer(db, { pid, serverId, slot, minutes, reason, nic
   if (validPid(pid)) {
     await outOfServers(db, pid, updates)
     const len = mins === -1 ? KICK_MINUTES : mins
-    updates[`bans/${pid}`] = { until: len ? now + len * 60000 : 0, reason: cleanText(reason, 120) || (mins === -1 ? 'Kicked' : ''), nick: cleanText(nick, 24), at: now, ...(mins === -1 ? { kick: true } : {}) }
+    // A plain kick never makes a ban that lasts longer any shorter.
+    const old = mins === -1 ? activeBan(await db.get(`bans/${pid}`), now) : null
+    if (!old || (old.until && old.until < now + len * 60000)) updates[`bans/${pid}`] = { until: len ? now + len * 60000 : 0, reason: cleanText(reason, 120) || (mins === -1 ? 'Kicked' : ''), nick: cleanText(nick, 24), at: now, ...(mins === -1 ? { kick: true } : {}) }
   }
   await db.update(updates)
   return { ok: true, banned: validPid(pid) }

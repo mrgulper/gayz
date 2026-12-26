@@ -2215,6 +2215,18 @@ test('admin: banner, events, hide, reports, kick and ban', async () => {
   await expect(joinServer(db, { serverId: host.serverId, nickname: 'Rude', pid: 'BAD123' }, t0 + 90)).rejects.toMatchObject({ code: 'banned' })
   await joinServer(db, { serverId: host.serverId, nickname: 'Rude', pid: 'BAD123' }, t0 + 80 + 3 * 60000).catch((e) => expect(e.code).not.toBe('banned'))
   await expect(kickPlayer(db, { pid: 'BAD123', minutes: 7 })).rejects.toMatchObject({ status: 400 })
+  // A kick on somebody banned for longer (or forever) leaves that ban alone.
+  for (const minutes of [60, 0]) {
+    await kickPlayer(db, { pid: 'BAD123', minutes, reason: 'spam', nick: 'Rude' }, t0)
+    const ban = await db.get('bans/BAD123')
+    await kickPlayer(db, { pid: 'BAD123', minutes: -1 }, t0 + 1000)
+    expect(await db.get('bans/BAD123')).toEqual(ban)
+  }
+  // A new ban still replaces it, and once it has run out a kick counts again.
+  await kickPlayer(db, { pid: 'BAD123', minutes: 60 }, t0 + 2000)
+  expect((await db.get('bans/BAD123')).until).toBe(t0 + 2000 + 3600000)
+  await kickPlayer(db, { pid: 'BAD123', minutes: -1 }, t0 + 2000 + 3600001)
+  expect((await db.get('bans/BAD123')).kick).toBe(true)
   // Leaving clears the Player ID record too.
   await leaveServer(db, host, t0 + 100)
   expect(db.root.serverPids?.[host.serverId]?.[host.playerId]).toBeUndefined()
