@@ -113,5 +113,11 @@ export function storyServer(browser) {
     f._next()
   }, kind)
   const at = (page, kind, ms = 20000) => page.waitForFunction((k) => window.F().cur && (window.F().cur.do === k || window.F().cur.job === k), kind, { timeout: slow(ms) })
-  return { db, errors, open, host, guest, to, at }
+  // Somebody leaves, and closes the page (left open, their game runs on alone
+  // and takes a third of a slow test machine from the others).
+  const leave = async (page) => {
+    await page.evaluate(() => window.S().net.leave())
+    await page.context().close()
+  }
+  return { db, errors, open, host, guest, to, at, leave }
 }

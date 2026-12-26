@@ -198,7 +198,7 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
   await G.to(a, 'overload')
   await G.at(b, 'overload')
   // The starter leaves: the roof goes on.
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   await newHost(b)
   await b.waitForFunction(() => window.F().cur.do === 'scene' && window.F().line._over === 1, null, { timeout: slow(45000) })
   expect(G.errors).toEqual([])
@@ -232,10 +232,12 @@ test('Story online: the last boss, the gems, breakfast and on to Chapter 4', asy
   await both([a, b], () => window.F()._fight.core('red').done)
   // The starter leaves: the friend goes on in part 3.
   const c = await G.guest(b, 29)
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   const h = await expect.poll(async () => (await b.evaluate(() => !window.F().online.mirror)) || (await c.evaluate(() => !window.F().online.mirror)), { timeout: slow(30000) }).toBe(true).then(() => b.evaluate(() => !window.F().online.mirror)).then((ok) => (ok ? b : c))
   const o = h === b ? c : b
   await h.evaluate(() => { window.F().constructor.testEasy = true })
+  // (Her way into the machine takes 45 frames: a slow machine hasn't the time.)
+  await h.waitForFunction(() => { const K = window.F()._fight; if (K?.zb && K.state === 'join') K._left = 0; return K?.zb && K.part === 3 && K.state === 'machine' }, null, { timeout: slow(25000) })
   await both([h, o], () => window.F()._fight?.zb && window.F()._fight.part === 3 && window.F()._fight.state === 'machine')
   await h.evaluate(() => { const K = window.F()._fight; const z = K.zb; z.gfShield = false; z.gfTough = 1; z.gfFloor = undefined; window.S().damageZombie(z, z.health + 1) })
   await both([h, o], () => !window.F().line.machine.g.visible && !window.F()._fight?.zb)

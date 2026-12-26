@@ -199,11 +199,11 @@ test('Story: Chapter 5, Mission 4, The Digger', async ({ page }) => {
         hurt = 0
         L.t = 0.01
         await until(() => F.cur?.do === 'digger' && F.cur.round === 2)
-        out.late = await until(() => s.bodyPos().z < D + 30, 5000)
+        out.late = await until(() => s.bodyPos().z < D + 30)
       } else {
         go(102.5, D + 70.5)
         // (Up to the green door is enough.)
-        out[`out${i}`] = await until(() => s.bodyPos().z < D + 40, 5000)
+        out[`out${i}`] = await until(() => s.bodyPos().z < D + 40)
         L.t = Math.min(L.t, 0.01)
       }
     }
@@ -226,7 +226,7 @@ test('Story: Chapter 5, Mission 4, The Digger', async ({ page }) => {
     await until(() => F.cur?.do === 'goto')
     out.open = L.exit === true
     go(F.cur.at[0], F.cur.at[1])
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 44
+    out.next = await until(() => s.goldFog?.mission === 44, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 44
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

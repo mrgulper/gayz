@@ -12,6 +12,9 @@
 //   freeze - white, Freeze: a key of its own too (F, the flashlight's key;
 //            the right stick's click on a controller, its own button on a
 //            phone). Every zombie near you stands still in ice.
+// Chapter 5 mixes them: Shatter (freeze + blast) and Comet (shield + jump:
+// press Jump a third time, up there, and you come down with a crash; the
+// owner's pick, no button of its own).
 // One gem between two players (online: one each). Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
@@ -51,6 +54,16 @@ const SHATTER_MINI = 0.35 // a mini-boss only cracks: this much of its health
 const SHARDS = 90
 const SHARD_S = 0.8
 const SHELLS = 32 // blocks of ice you can see at once
+// Comet (Chapter 5): guesses.
+export const COMET_R = 7.5
+const COMET_V = 34 // how fast down
+const COMET_UP = 4
+const COMET_HURT = 0.72 // the share of a zombie's health it takes
+const COMET_BOSS = 0.06
+const COMET_THROW = 16
+const COMET_STUN_S = 1.6
+const COMET_SAFE_S = 0.9 // nothing bites you while you're still in the hole
+const COMET_SHOW_S = 0.65
 const _shell = new THREE.Object3D()
 
 const play = (kind) => {
@@ -112,6 +125,11 @@ export class GemPowers {
     this._shards = []
     this.bursts = 0
     this.best = 0 // the longest chain
+    this.comet = false // the green one crashes down too (GlassGarden.js)
+    this.comets = 0
+    this._air = [0, 0] // me, Player 2: 1 = up there, 2 = on the way down
+    this._airT = [0, 0]
+    this._cometT = 0
   }
 
   _buildIce() {
@@ -174,6 +192,24 @@ export class GemPowers {
     this.shards.count = 0
     this.shards.frustumCulled = false
     this.F._group.add(this.shards)
+  }
+
+  // The two gems on the garden's stone: Super Jump, and a crash.
+  giveComet() {
+    this.giveJump()
+    this.comet = true
+    if (this.crater) return
+    const B = this.F.B
+    const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    this.crater = new THREE.Mesh(new THREE.RingGeometry(0.82 * B, B, 48).rotateX(-Math.PI / 2), mat(0x7dfff0, 0.9))
+    this.dust = new THREE.Mesh(new THREE.SphereGeometry(B, 24, 10, 0, Math.PI * 2, 0, Math.PI / 2), mat(0x4ad8ff, 0.35))
+    this.tail = new THREE.Mesh(new THREE.ConeGeometry(0.75 * B, 5 * B, 18, 1, true), mat(0x7dfff0, 0.5))
+    for (const m of [this.crater, this.dust, this.tail]) {
+      m.name = 'gf-comet'
+      m.visible = false
+      m.frustumCulled = false
+      this.F._group.add(m)
+    }
   }
 
   _brittle(zb) {
@@ -276,6 +312,7 @@ export class GemPowers {
   act(kind, who) {
     if (kind === 'blast') this._blastFrom(who, who.pid)
     else if (kind === 'freeze') this._freezeFrom(who)
+    else if (kind === 'comet') this._cometFrom(who, who.pid)
   }
 
   // -> true if that was one of these.
@@ -284,9 +321,14 @@ export class GemPowers {
       this._burst(x, y, z, link || 1)
       return true
     }
+    const me = this.F.s.bodyPos()
+    if (kind === 'comet') {
+      // (Mine I've seen already.)
+      if (Math.hypot(me.x - x, me.z - z) > 3 || !(this._cometT > 0)) this._cometLook({ x, y, z })
+      return true
+    }
     if (kind !== 'blast' && kind !== 'freeze') return false
     const p = { x, y, z }
-    const me = this.F.s.bodyPos()
     const own = Math.hypot(me.x - x, me.z - z) < 8 && (kind === 'blast' ? this.red && this.blastCharge < 0.1 : this.white && this.iceCharge < 0.1)
     if (kind === 'blast') {
       if (!own) this._blastLook(p)
@@ -439,11 +481,23 @@ export class GemPowers {
   }
 
   // Jump pressed in the air (BuildTryMode, CouchCoop) by someone at p.
-  // -> how fast up, 0 if it isn't ready.
+  // -> how fast up, 0 if it isn't ready. Comet: once more, and it's down
+  // (less than 0).
   leap(p) {
+    const i = this.F.s.couch?.p2 === p ? 1 : 0
+    if (this.comet && this._air[i] === 1 && !this.F.over) {
+      this._air[i] = 2
+      play('whoosh')
+      play('whistle')
+      return -COMET_V
+    }
     if (!this.jump || this.jumpCharge < 1 || this.F.over) return 0
     this.jumpCharge = 0
     this._ringT = RING_S
+    if (this.comet) {
+      this._air[i] = 1
+      this._airT[i] = 0
+    }
     const B = this.F.B
     this.ring.position.set(p.x * B, (p.y + 0.05) * B, p.z * B)
     play('boingBig')
@@ -451,7 +505,81 @@ export class GemPowers {
     return SUPER_V
   }
 
+  // Up there, coming down, and there.
+  _cometStep(dt) {
+    if (!this.comet) return
+    const s = this.F.s
+    const B = this.F.B
+    this.tail.visible = false
+    for (const i of [0, 1]) {
+      if (!this._air[i]) continue
+      const p = i ? s.couch?.p2 : s.bm.tryMode.pos
+      if (!p) {
+        this._air[i] = 0
+        continue
+      }
+      this._airT[i] += dt
+      if (this._air[i] === 2) {
+        this.tail.visible = true
+        this.tail.position.set(p.x * B, (p.y + 3.4) * B, p.z * B)
+      }
+      if (!(i ? p.onGround : s.bm.tryMode.onGround) || (this._airT[i] < 0.12 && this._air[i] === 1)) continue
+      const down = this._air[i] === 2
+      this._air[i] = 0
+      if (down) this._land(p, i)
+    }
+    if (!(this._cometT > 0)) return
+    this._cometT = Math.max(0, this._cometT - dt)
+    const k = 1 - this._cometT / COMET_SHOW_S
+    const r = COMET_R * (1 - (1 - k) ** 3)
+    this.crater.visible = this.dust.visible = this._cometT > 0
+    this.crater.scale.setScalar(Math.max(0.01, r))
+    this.dust.scale.set(Math.max(0.01, r), Math.max(0.01, r * 0.4), Math.max(0.01, r))
+    this.crater.material.opacity = 0.9 * (1 - k)
+    this.dust.material.opacity = 0.35 * (1 - k)
+  }
+
+  _land(p, i) {
+    if (!i) this.F.s._biteSafeUntil = performance.now() + COMET_SAFE_S * 1000
+    if (this.F.online?.mirror) {
+      this._cometLook(p)
+      this.F.online.act('comet')
+    } else this._cometFrom(p)
+  }
+
+  _cometLook(p) {
+    const { s, B } = this.F
+    this.comets++
+    if (!this.crater) return
+    this._cometT = COMET_SHOW_S
+    for (const m of [this.crater, this.dust]) m.position.set(p.x * B, (p.y + 0.12) * B, p.z * B)
+    s._shake?.(15)
+    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    play('crumble')
+    play('thud')
+  }
+
+  // (host) Everything close is thrown back, hurt. by: the friend who did.
+  _cometFrom(p, by = null) {
+    const { s } = this.F
+    this._cometLook(p)
+    this.F.online?.event('comet', p.x, p.y, p.z)
+    for (const zb of [...s.zombies]) {
+      const dx = zb.x - p.x
+      const dz = zb.z - p.z
+      const d = Math.hypot(dx, dz) || 1
+      if (!(zb.health > 0) || zb.gfShield || d > COMET_R || Math.abs(zb.y - p.y) > COMET_UP) continue
+      s.damageZombie(zb, zb.maxHealth * (zb.gfBoss ? COMET_BOSS : zb.gfMini ? COMET_HURT / 3 : COMET_HURT), { x: dx / d, y: 0, z: dz / d }, by)
+      if (!(zb.health > 0) || zb.gfBoss || zb.gfLeap || zb.gfOut) continue
+      zb.vx += (dx / d) * COMET_THROW
+      zb.vz += (dz / d) * COMET_THROW
+      zb.frozen = Math.max(zb.frozen || 0, COMET_STUN_S)
+    }
+    this.F.line?.crashed?.(p)
+  }
+
   _jumpStep(dt) {
+    this._cometStep(dt)
     if (!this.jump) return
     if (this._ringT > 0) {
       this._ringT = Math.max(0, this._ringT - dt)
@@ -464,7 +592,8 @@ export class GemPowers {
       if (this.jumpCharge >= 1) play('chime')
     }
     if (this.F.over) hidePill('gfjump')
-    else showPill('gfjump', this.jumpCharge < 1 ? t('gfJumpCharge', { n: Math.ceil(((1 - this.jumpCharge) * JUMP_RECHARGE_S) / this.rate) }) : t('gfJumpReady'))
+    else if (this.comet && this._air[0] === 1) showPill('gfjump', t('gfCometNow'))
+    else showPill('gfjump', this.jumpCharge < 1 ? t(this.comet ? 'gfCometCharge' : 'gfJumpCharge', { n: Math.ceil(((1 - this.jumpCharge) * JUMP_RECHARGE_S) / this.rate) }) : t(this.comet ? 'gfCometReady' : 'gfJumpReady'))
   }
 
   get on() {
@@ -595,12 +724,14 @@ export class GemPowers {
     hidePill('gffreeze')
     this.left = 0
     this.jump = false
+    this.comet = false
     this.red = false
     this.white = false
     this._iced = []
     for (const o of this._theirs.values()) o.m.removeFromParent()
     this._theirs.clear()
     if (this.shards) this.F._dropMesh(this.shards)
+    if (this.crater) for (const m of [this.crater, this.dust, this.tail]) this.F._dropMesh(m)
     this.F._dropMesh(this.frost)
     this.F._dropMesh(this.shells)
     this.F._dropMesh(this.bubble)

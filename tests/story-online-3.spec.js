@@ -103,7 +103,7 @@ test('Story online: Frostpine, the ice and the Snow Plow', async ({ browser }) =
   // The starter leaves: there's ice again, and the parts from the start.
   const c = await G.guest(a, 14)
   await c.waitForFunction(() => window.F().line.ice.length === 20, null, { timeout: slow(30000) })
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   const next = (p) => p.evaluate(() => !window.F().online.mirror)
   await expect.poll(async () => (await next(b)) || (await next(c)), { timeout: slow(30000) }).toBe(true)
   const [h, g] = (await next(b)) ? [b, c] : [c, b]

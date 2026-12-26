@@ -4,6 +4,8 @@
 //     secret doors glow through the rock when you're near.
 //   - The chest plate (Mission 4, TheDigger.js): the hit that would knock
 //     you down doesn't, and throws them back. Then it has to charge again.
+//   - The boots (Mission 5, GoldRiver.js): walk on melted gold. They get hot:
+//     step off it now and then.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -23,6 +25,12 @@ const PLATE_HEALTH = 0.4
 const PLATE_R = 7
 const PLATE_STUN_S = 2.2
 const PLATE_SAFE_S = 1.5
+// The boots: this long on the gold and they're red-hot, this long off it and
+// they're cold again; what red-hot does to you. Guesses.
+export const BOOTS_HOT_S = 9
+const BOOTS_COOL_S = 2.2
+const BOOTS_HURT = 5
+const BOOTS_HURT_S = 0.9
 
 // The helmet itself, in a character's own steps (its head is 8 wide).
 export function makeHelmet() {
@@ -69,12 +77,64 @@ export function makePlate() {
   return g
 }
 
+// One boot; its foot's at the bottom of a leg, 12 under where that turns.
+export function makeBoot() {
+  const g = new THREE.Group()
+  const gold = new THREE.MeshLambertMaterial({ color: 0xffc531, emissive: 0x8a5c08 })
+  const deep = new THREE.MeshLambertMaterial({ color: 0xc98a12, emissive: 0x4a3006 })
+  const box = (w, h, d, m, y, z) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)
+    o.position.set(0, y, z)
+    g.add(o)
+  }
+  box(4.7, 5, 4.9, gold, 3.6, 0)
+  box(4.9, 1.1, 5.2, deep, 6, 0)
+  box(4.8, 2.2, 7, gold, 1.1, 1)
+  box(5, 0.7, 7.3, deep, 0, 1)
+  const wing = new THREE.Mesh(new THREE.OctahedronGeometry(1), new THREE.MeshBasicMaterial({ color: 0xff8a2a, fog: false }))
+  wing.position.set(0, 3.8, 2.6)
+  wing.name = 'gem'
+  g.add(wing)
+  g.name = 'gf-gold-boot'
+  return g
+}
+
+const LEG = 12
+// Two of them, one on each leg (they swing with it).
+class WornBoots {
+  constructor(fog) {
+    this.L = new Worn(fog, makeBoot, -LEG, (char) => char.limbPivots?.legL)
+    this.R = new Worn(fog, makeBoot, -LEG, (char) => char.limbPivots?.legR)
+  }
+
+  get size() {
+    return this.L.size
+  }
+
+  dress() {
+    this.L.dress()
+    this.R.dress()
+  }
+
+  // Red-hot, or not (k: 0-1).
+  glow(k) {
+    for (const w of [this.L, this.R]) for (const m of w.on.values()) m.traverse((o) => { if (o.isMesh && o.material.emissive) o.material.emissive.setRGB(0.54 + k * 0.46, 0.36 * (1 - k * 0.7), 0.03) })
+  }
+
+  dispose() {
+    this.L.dispose()
+    this.R.dispose()
+  }
+}
+
 // One piece, on everyone here with a body to put it on.
 class Worn {
-  constructor(fog, make, y) {
+  // where: the part of the body it hangs on (the whole of it, if there's none).
+  constructor(fog, make, y, where = null) {
     this.F = fog
     this.make = make
     this.y = y
+    this.where = where
     this.on = new Map() // whose body -> the piece on it
   }
 
@@ -96,7 +156,7 @@ class Worn {
       if (this.on.has(char)) continue
       const m = this.make()
       m.position.y = this.y
-      char.add(m)
+      ;(this.where?.(char) || char).add(m)
       this.on.set(char, m)
     }
   }
@@ -281,6 +341,60 @@ export class GoldPlate {
 
   dispose() {
     hidePill('gfplate')
+    this._worn.dispose()
+    this.on = false
+  }
+}
+
+export class GoldBoots {
+  // gold: is someone standing at p on melted gold?
+  constructor(line, gold = () => false) {
+    this.L = line
+    this.F = line.F
+    this.gold = gold
+    this.on = false
+    this.heat = [0, 0] // mine, Player 2's
+    this._ouch = [0, 0]
+    this._look = 0
+    this._worn = new WornBoots(this.F)
+  }
+
+  wear() {
+    this.on = true
+  }
+
+  update(dt, live = true) {
+    if (!this.on) return
+    this._look -= dt
+    if (this._look <= 0) {
+      this._look = 0.25
+      this._worn.dress()
+      this._worn.glow(Math.max(...this.heat))
+    }
+    let mine = false
+    if (live) for (const { p, p2, hurt } of this.L.mine()) {
+      const i = p2 ? 1 : 0
+      const on = this.gold(p)
+      if (on && !i) mine = true
+      const was = this.heat[i]
+      this.heat[i] = Math.max(0, Math.min(1, was + (on ? dt / BOOTS_HOT_S : -dt / BOOTS_COOL_S)))
+      if (was < 0.75 && this.heat[i] >= 0.75) try { audioEngine.playSpecial?.('warn') } catch { /* no audio */ }
+      this._ouch[i] -= dt
+      if (this.heat[i] < 1 || this._ouch[i] > 0) continue
+      this._ouch[i] = BOOTS_HURT_S
+      hurt(BOOTS_HURT)
+      this.L._tell('hotboots', 'gfBootsOuch', true)
+    }
+    const n = Math.round(this.heat[0] * 20) * 5
+    const text = this.F.over || (!mine && !n) ? '' : t(n >= 100 ? 'gfBootsHot' : 'gfBootsHeat', { n })
+    if (text === this._text) return
+    this._text = text
+    if (text) showPill('gfboots', text, n >= 75)
+    else hidePill('gfboots')
+  }
+
+  dispose() {
+    hidePill('gfboots')
     this._worn.dispose()
     this.on = false
   }

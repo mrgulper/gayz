@@ -152,7 +152,7 @@ test('Story online: Payday, the runner and the pay office', async ({ browser }) 
   const inRoom = () => { const p = window.S().bodyPos(); return p.x > 44 && p.x < 74 && p.y < 247 }
   await both([a, b], inRoom)
   // The starter leaves: the room goes on.
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   await newHost([b])
   await b.waitForFunction(() => window.F().cur.do === 'payroom' && window.F().line._groups > 0, null, { timeout: slow(20000) })
   expect(await b.evaluate(inRoom)).toBe(true)
@@ -199,7 +199,7 @@ test('Story online: the golden jungle, pumps, fruit and statues', async ({ brows
   expect(await a.evaluate(() => window.__hurt)).toBe(0)
   await goTo(b, at[0] - 1.6, at[1])
   // The starter leaves: new statues, the same pump.
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   await newHost([b])
   await b.waitForFunction(() => window.F().line.off === 1 && window.F().line.statues.list.length > 8 && window.F().cur.do === 'pump', null, { timeout: slow(20000) })
   expect(G.errors).toEqual([])
