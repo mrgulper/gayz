@@ -291,10 +291,14 @@ test('levels, evolution, level 5 trigger powers and types', async ({ page }) => 
     const mini = b.fighters[b.fighters.length - 1]
     out.spawned = b.fighters.length - before
     out.mini = { side: mini.side, mini: mini.mini, alive: mini.alive, hp: mini.s.hp, of: zom.s.hp, power: mini.power, trig: mini.trig }
+    // Only now and then a picture: the 3D arena at every step took GitHub's
+    // machines (no graphics card) up to the 2 minutes a test gets.
     for (let i = 0; i < 4000 && !b.over; i++) {
-      b._draw()
       b._step(0.05)
-      if (i % 40 === 0) await new Promise((r) => setTimeout(r, 0))
+      if (i % 40 === 0) {
+        b._draw()
+        await new Promise((r) => setTimeout(r, 0))
+      }
     }
     await new Promise((r) => setTimeout(r, 900))
     out.title = document.querySelector('#team-battle .tb-result-title').textContent
