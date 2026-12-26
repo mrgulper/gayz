@@ -85,7 +85,8 @@ test('Story: Chapter 5, Mission 5, The Gold River', async ({ page }) => {
     // Mouth open: a shot counts twice.
     fish._set('spit', 30)
     fish._spitT = 99
-    Object.assign(fish, { x: L.x + 9, z: L.z, a: Math.PI })
+    // (All the way up: it's still coming out of the gold after its dive.)
+    Object.assign(fish, { x: L.x + 9, z: L.z, a: Math.PI, y: 1 })
     const o = s.bodyPos()
     const hp = fish.hp
     const v = { x: fish.x - 2.8 - o.x, y: 241.8 - o.y - 1.6, z: fish.z - o.z }
