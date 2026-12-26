@@ -8,6 +8,7 @@
 import * as CloudSync from './CloudSync.js'
 import { FRIEND_OFFLINE_THRESHOLD_MS, FRIEND_ONLINE_THRESHOLD_MS, FRIEND_STATUS_LABEL_KEYS, _escapeHtml, _formatRelativeTime, _safeStatNumber, formatTime, saveSettings, todayDateString } from './Game.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { setNavBadge } from './NavBadges.js'
 import { MONEY_HIDDEN } from './SocialSettings.js'
 import { showFriendMailActions } from './FriendMail.js'
@@ -440,6 +441,11 @@ export async function _sendFriendRequestTo(game, entry) {
     // problem" (2026-10-10 report).
     if (e?.code === 'permission-denied') {
       game.cloudsaveFriendResult.textContent = t('friendRequestAlreadySent', { name })
+      return
+    }
+    const why = limitWords(e, t)
+    if (why) {
+      game.cloudsaveFriendResult.textContent = why
       return
     }
     throw e

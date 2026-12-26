@@ -234,6 +234,8 @@ export default {
   galleryReportHidden: "Hidden for you. Sign in to report it to the GayZ team too.",
   galleryReportFailed: "Hidden for you, but the report didn't reach the GayZ team.",
   galleryReportLimit: "Hidden for you. You've sent a lot of reports today, so this one wasn't counted.",
+  // Any daily posting limit (PostLimits.js).
+  postLimitReached: "That's the most you can do in one day ({n}). Try again tomorrow.",
   galleryDeleteConfirm: 'Delete this post from the Gallery? Its likes and comments go too.',
   galleryBackBtn: 'Back',
   galleryCommentsHeading: 'Comments',
@@ -5121,7 +5123,6 @@ export default {
   guestbookFailed: "Couldn't sign. You can sign each guestbook once a day.",
   noteReport: "Report",
   noteDelete: "Delete",
-  noteReported: "Reported. It's hidden now.",
   noteEmpty: "Write something first.",
   bottleHeading: "Message in a Bottle",
   bottleHint: "Throw a note into the sea for a stranger, or fish one out. {n} of each a day.",
