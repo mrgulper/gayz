@@ -19,7 +19,7 @@ export default {
   campItem_marshmallow: "मार्शमैलो",
   campItem_marshmallow_about: "अलाव पर भूनने के लिए एक थैली",
   mrNoFire: "भूनने के लिए अलाव ढूँढें (या कैंप जाएँ)",
-  mrTitle: "मार्शमैलो भूनना",
+  marshTitle: "मार्शमैलो भूनना",
   mrBoard: "मार्शमैलो: {n} · सुनहरी लड़ी: {s}",
   mrHold: "आग के ऊपर रखें",
   mrHolding: "भुन रहा है...",

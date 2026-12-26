@@ -1,7 +1,7 @@
 // Conga Line (CongaLine.js, 2026-12-02).
 export default {
-  cgStart: "¡Música! Una conga de zombis fiesteros empezó a bailar cerca. Ponte detrás del último para unirte, ¡y salta cada 4.º tiempo para patear!",
-  cgJoin: "¡Te uniste a la conga! No te quedes atrás y salta en el tiempo de PATADA.",
+  congaEventStart: "¡Música! Una conga de zombis fiesteros empezó a bailar cerca. Ponte detrás del último para unirte, ¡y salta cada 4.º tiempo para patear!",
+  congaEventJoin: "¡Te uniste a la conga! No te quedes atrás y salta en el tiempo de PATADA.",
   cgKick: "¡Patada! +{c} monedas",
   cgLap: "¡Vuelta de conga {n}! +{c} monedas",
   cgOut: "Te saliste de la conga. Vuelve al final para unirte otra vez.",

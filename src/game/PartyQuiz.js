@@ -367,7 +367,7 @@ export class PartyQuiz {
     const got = this.gain[pm.myId] || 0
     if (!reveal) res.textContent = t('quizStandOn')
     else if (got > 0) res.textContent = t('quizRight', { n: got })
-    else res.textContent = t('quizWrong', { a: right })
+    else res.textContent = t('quizShowWrong', { a: right })
     res.className = `quiz-result${reveal ? (got > 0 ? ' good' : ' bad') : ''}`
   }
 
