@@ -47,7 +47,10 @@ test('Story: Chapter 5, Mission 3, Lanternside', async ({ page }) => {
     // The light heals you, and keeps them out.
     s.health = 50
     out.heals = await until(() => s.health > 52)
-    const zb = await (async () => { await until(() => s.zombies.length > 0); return s.zombies[0] })()
+    // (One that's all the way out of the ground: the light skips the others.)
+    const up = () => s.zombies.find((z) => z.health > 0 && !z.gfOut && !z.gfMini)
+    await until(up)
+    const zb = up()
     Object.assign(zb, { x: a.x + 3, y: 241, z: S + 0.5 })
     L._keepOut(0.2)
     out.out = zb.x > a.x + 3
