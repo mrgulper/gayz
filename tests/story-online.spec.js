@@ -107,7 +107,7 @@ test('Story online: join in the middle, and the starter leaves', async ({ browse
   await b.waitForFunction(() => window.F().keeper.hp === 90 && window.F().keeper.tx !== undefined, null, { timeout: slow(10000) })
   // The starter closes the page: the guest runs it, this part from its start.
   await b.evaluate(() => { window.go(4.5, -20) })
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   await b.waitForFunction(() => !window.F().online.mirror && window.F().cur.do === 'escort' && window.F().keeper.hp > 140, null, { timeout: slow(30000) })
   await b.evaluate(() => window.go(4.5, -20))
   await b.waitForFunction(() => window.F()._esc?.i >= 1, null, { timeout: slow(20000) })

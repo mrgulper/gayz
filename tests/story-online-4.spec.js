@@ -189,7 +189,7 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   // The starter leaves: the fight goes on from this wagon.
   const c = await G.guest(a, 19)
   await both([c], () => window.F().line.stage === 1 && window.F()._fight?.zb && window.S().bodyPos().x > -46)
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   const h = await newHost([b, c])
   const g = h === b ? c : b
   await h.waitForFunction(() => { const K = window.F()._fight; return K?.zb && K.part === 2 && Math.abs(K.hp - 2 / 3) < 0.02 && window.F().line.stage === 1 }, null, { timeout: slow(20000) })
@@ -210,9 +210,10 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await G.to(h, 'treasure')
   await both([h, g], () => window.F().cur.do === 'gems' && window.F()._battery.length === 3, null, 45000)
   expect(await g.evaluate(() => window.S().bm.getBlockAt(5, 241, 600) || null)).toBe(null)
-  for (const [x, z] of [[9.5, 599], [11.5, 602], [13.5, 600]]) {
+  // (Each one gone before the next: a slow machine sees the friend late.)
+  for (const [i, [x, z]] of [[9.5, 599], [11.5, 602], [13.5, 600]].entries()) {
     await goTo(g, x, z)
-    await g.waitForTimeout(700)
+    await both([h], (left) => window.F()._battery.length <= left, 2 - i)
   }
   await both([h, g], () => window.F().cur.do === 'scene' && !window.F()._battery.length)
   await G.to(h, 'sunlight')

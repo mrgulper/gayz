@@ -131,7 +131,7 @@ test('Story online: the Collector, and the starter leaves', async ({ browser }) 
   await goTo(b, -128.5, 8.5)
   await b.waitForFunction(() => !window.F()._fight.shield && !window.F()._fight._team, null, { timeout: slow(30000) })
   // The starter leaves: the fight starts again.
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   await b.waitForFunction(() => !window.F().online.mirror && window.F()._fight?.part === 1 && window.F()._fight.zb && window.F()._fight.hp > 0.99, null, { timeout: slow(30000) })
   expect(await b.evaluate(() => window.S().zombies.filter((z) => z.gfBoss).length)).toBe(1)
   // A new friend, and he's beaten: the gem and Victor for both.
