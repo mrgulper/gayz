@@ -1987,7 +1987,8 @@ export class PartyDeathmatch {
   // breaking: the arena's blocks break (DeathmatchBlocks), but nothing
   // is ever built on it.
   protects(x, y, z, breaking = false) {
-    if (breaking && this.blocks.canBreak(x, y, z)) return false
+    // (With a gun in hand only its glass does.)
+    if (breaking && this.blocks.mayBreak(x, y, z)) return false
     // (A trap's button: hitting it presses it - mineBlock.)
     if (breaking && this.machines.isButton(x, y, z)) return false
     // Builder Wars: you may build in the air of the arena.
