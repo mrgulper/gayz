@@ -25,6 +25,10 @@
 // who doesn't fight back sees an enemy about as often as with the old bots
 // (~40% of the time) and takes about three quarters of the damage.
 //
+// 2026-12-25 (Gaymi played it: "good to too easy"): a bit sharper - quicker
+// to react (was 0.2-0.4 s) and a better aim (was 0.7 to 1.2). Simulated
+// again: about a fifth more damage while one can see you.
+//
 // Knives go straight at people like before, and a mode's own goal (a flag,
 // a zone, a tag) still comes first. All the numbers are guesses.
 
@@ -34,10 +38,10 @@ const NEAR = 5 // closer than this it notices anyone
 const HEAR = 35 // blocks a shot is heard
 const LOOK_EVERY = 0.2 // seconds between looks
 const FORGET_S = 1.5 // seconds out of sight before someone counts as new
-const REACT_S = [0.2, 0.4]
+const REACT_S = [0.15, 0.32]
 const AIM_S = 1 // seconds until its aim has settled
-const AIM_START = 0.7 // share of its usual chance to hit at first...
-const AIM_END = 1.2 // ...and once settled (makes up for the waits and reloads)
+const AIM_START = 0.8 // share of its usual chance to hit at first...
+const AIM_END = 1.4 // ...and once settled (makes up for the waits and reloads)
 const SEARCH_S = 6 // seconds it looks where it last saw someone
 const ROAM_S = 9 // seconds before it walks somewhere else
 const HUNT = 0.45 // how often it walks to about where the nearest enemy is
