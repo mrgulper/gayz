@@ -47,7 +47,10 @@ test('Story: Chapter 5, Mission 3, Lanternside', async ({ page }) => {
     // The light heals you, and keeps them out.
     s.health = 50
     out.heals = await until(() => s.health > 52)
-    const zb = await (async () => { await until(() => s.zombies.length > 0); return s.zombies[0] })()
+    // (One that's all the way out of the ground: the light skips the others.)
+    const up = () => s.zombies.find((z) => z.health > 0 && !z.gfOut && !z.gfMini)
+    await until(up)
+    const zb = up()
     Object.assign(zb, { x: a.x + 3, y: 241, z: S + 0.5 })
     L._keepOut(0.2)
     out.out = zb.x > a.x + 3
@@ -62,10 +65,11 @@ test('Story: Chapter 5, Mission 3, Lanternside', async ({ page }) => {
     // Old Pick's chip: Shatter. Hit one frozen one and they all go.
     jump((st) => st.crowd)
     out.chip = L.gems.shatter === true && L.checkpoint === 2
-    await until(() => s.zombies.filter((z) => z.health > 0).length >= 5, 30000)
+    // (All the way out of the ground: one still climbing out can't freeze.)
+    await until(() => s.zombies.filter((z) => z.health > 0 && !z.gfOut).length >= 5, 30000)
     F._spawnQ = []
     const near = s.bodyPos()
-    const list = s.zombies.filter((z) => z.health > 0).slice(0, 5)
+    const list = s.zombies.filter((z) => z.health > 0 && !z.gfOut).slice(0, 5)
     list.forEach((z, i) => Object.assign(z, { x: near.x - 2 + i, y: 241, z: near.z - 3, gfLeap: null }))
     L.gems.iceCharge = 1
     out.freeze = F.freeze() === true || list.some((z) => z.frozen > 0)
