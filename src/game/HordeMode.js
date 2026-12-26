@@ -9,7 +9,7 @@
 //   Howl (right click, the Class Power key, or the phone's star button)
 //   sends all of it forward, faster, for a few seconds.
 // - The city's ten streets are Take Back the City's (STREETS, streetAt). Each
-//   holds some people and guards (TOUGH). Turn them all and it's yours. Its
+//   holds some people and guards (TOUGH), more the more streets are yours (LEVEL). Turn them all and it's yours. Its
 //   guards come once the alarm goes (ALARM of its people turned); in tougher
 //   streets some already stand there.
 // - Guards shoot you and your horde. Out of health, you jump into another of
@@ -35,15 +35,19 @@ import { inView } from './SurvivalZombies.js'
 
 export const HORDE_KEY = 'gayz-horde'
 
-// Set with a robot that plays whole games: it wins in 5 to 5.5 minutes, loses
-// 3 or 4 bodies and has 80-100 zombies when the General comes.
+// Set with a robot that plays whole games: it won six out of six in 4 to 5
+// minutes, lost 0 to 4 bodies and had 48 to 101 zombies when the General came.
+// A step harder (13/10, 17/15) it loses half of them: change these with a robot.
 export const CAP = 100 // zombies behind you (the speed test: 100 is fine)
 export const CAP_TOUCH = 60
 export const TOUGH = {
   1: { people: 9, guards: 4, hp: 5, out: 3, dmg: 1 },
-  2: { people: 13, guards: 8, hp: 10, out: 5, dmg: 1 },
-  3: { people: 18, guards: 12, hp: 14, out: 7, dmg: 2 },
+  2: { people: 12, guards: 9, hp: 12, out: 6, dmg: 1 },
+  3: { people: 16, guards: 14, hp: 16, out: 8, dmg: 2 },
 } // (hp: a guard's; out: that many of them on the street at once; dmg: to a zombie of yours)
+// How tough the next street is, by how many are yours: whichever way you go,
+// the first three are easy (by place, new players died in the far west).
+export const LEVEL = [1, 1, 1, 2, 2, 2, 2, 3, 3, 3]
 export const ALARM = 0.35 // of a street's people turned: its guards come
 export const PEOPLE_OUT = 10 // of a street's people on the street at once
 export const BITE_R = 2.7
@@ -56,8 +60,7 @@ export const SHOT_DMG = 13 // to you
 export const SHOT_GAP = 1.2
 export const SHOT_R = 17
 export const SAFE_S = 1.6 // after jumping into another zombie
-export const BOSS_HP = 1700
-const ESCORT_HP = 11 // his guards'
+export const BOSS = { hp: 1700, guardHp: 11, guardDmg: 1, first: 6, more: 3 } // (first, more: his guards when he comes, and each time he calls)
 export const FINAL_WAIT = 7
 export const STREET_COINS = 15
 export const WIN_COINS = 100
@@ -73,6 +76,7 @@ const TIRED = 2.8
 const SCARED_R = 12
 const FAR_AWAY = 46 // people and guards of a street you've left
 const LOST_R = 34 // a zombie of yours this far back catches up out of sight
+const LONELY_S = 25
 const SWEEP_R = 13
 const SWEEP_HALF = 0.55 // half its angle
 const SWEEP_WARN = 1.4
@@ -99,6 +103,7 @@ export class HordeMode {
   // For tests (the page can't import a module by path on the built site).
   static STREETS = STREETS
   static TOUGH = TOUGH
+  static BOSS = BOSS
 
   constructor(survival) {
     this.s = survival
@@ -107,7 +112,7 @@ export class HordeMode {
     this.folk = [] // people, guards and the General: { kind, street, hp, ... }
     this.turning = []
     this.own = new Set()
-    this.streets = new Map(STREETS.map((q) => [q.id, this._fresh(q)]))
+    this.streets = new Map(STREETS.map((q) => [q.id, this._fresh()]))
     this.cur = null
     this.boss = null
     this.finalIn = 0
@@ -145,13 +150,18 @@ export class HordeMode {
     return this.list.length + 1
   }
 
+  // A street's numbers.
+  _k(id) {
+    return TOUGH[this.streets.get(id).tough]
+  }
+
   name(id) {
     return t(`tbStreet_${id}`)
   }
 
-  _fresh(q) {
-    const k = TOUGH[q.tough]
-    return { people: k.people, guards: k.guards, total: k.people + k.guards, alarm: false, met: false, cells: null }
+  _fresh(tough = 1) {
+    const k = TOUGH[tough]
+    return { tough, people: k.people, guards: k.guards, total: k.people + k.guards, alarm: false, met: false, cells: null }
   }
 
   // --- setting up ---
@@ -296,7 +306,7 @@ export class HordeMode {
   _addGuard(id, min = 14, max = 30) {
     const at = this._spot(id, min, max)
     if (!at) return null
-    const g = this._body('guard', at, { street: id, hp: TOUGH[BY_ID[id].tough].hp, gap: 1 + Math.random() * SHOT_GAP })
+    const g = this._body('guard', at, { street: id, hp: this._k(id).hp, gap: 1 + Math.random() * SHOT_GAP })
     this.folk.push(g)
     return g
   }
@@ -418,6 +428,7 @@ export class HordeMode {
     f.speed = 0
     this.turning.push(f)
     this.bitten++
+    this._lastBite = this._t
     if (mine) s.health = Math.min(s.maxHealth, s.health + EAT_HEAL)
     if (flat(f, s.bodyPos()) < 24) sfx('pop', s._panTo?.(f.x, f.z) || 0)
     const st = this.streets.get(f.street)
@@ -425,7 +436,7 @@ export class HordeMode {
     else if (st && !this.own.has(f.street)) {
       if (f.kind === 'guard') st.guards = Math.max(0, st.guards - 1)
       else st.people = Math.max(0, st.people - 1)
-      if (!st.alarm && st.guards > 0 && st.people <= TOUGH[BY_ID[f.street].tough].people * (1 - ALARM)) this._alarm(f.street)
+      if (!st.alarm && st.guards > 0 && st.people <= this._k(f.street).people * (1 - ALARM)) this._alarm(f.street)
       if (st.people + st.guards <= 0) this._winStreet(f.street, f)
     }
     s._renderHud()
@@ -479,9 +490,11 @@ export class HordeMode {
     if (this.boss || this.finalIn > 0) return
     if (here && !this.own.has(here) && here !== this.cur) {
       this.cur = here
+      this._cameAt = this._t
       const st = this.streets.get(here)
       if (!st.met) {
-        st.met = true
+        // (Its numbers are set now, its open ground may be looked up already.)
+        Object.assign(st, this._fresh(LEVEL[Math.min(this.own.size, LEVEL.length - 1)]), { met: true, cells: st.cells })
         s._message(t('hdStreet', { name: this.name(here), n: st.people, g: st.guards }), 4)
       }
     }
@@ -494,11 +507,17 @@ export class HordeMode {
     const out = this.folk.filter((f) => f.street === this.cur)
     // The last few who ran far away turn up closer again.
     for (const f of out) if (flat(f, me) > FAR_AWAY) this.folk.splice(this.folk.indexOf(f), 1)
+    // Nobody bitten for a good while: whoever is out of sight, or up where I
+    // can't get at them, turns up somewhere better.
+    if (this._t - Math.max(this._lastBite || 0, this._cameAt || 0) > LONELY_S) {
+      this._lastBite = this._t
+      for (const f of out) if (Math.abs(f.y - me.y) > 2 || !inView(s, f.x, f.y, f.z)) this.folk = this.folk.filter((o) => o !== f)
+    }
     const people = this.folk.filter((f) => f.street === this.cur && f.kind === 'person').length
     if (people < Math.min(PEOPLE_OUT, st.people)) this._addPerson(this.cur)
-    const posted = st.alarm || st.people <= 0 ? st.guards : BY_ID[this.cur].tough > 1 ? Math.min(st.guards, Math.floor(TOUGH[BY_ID[this.cur].tough].guards / 3)) : 0
+    const posted = st.alarm || st.people <= 0 ? st.guards : st.tough > 1 ? Math.min(st.guards, Math.floor(this._k(this.cur).guards / 3)) : 0
     const guards = this.folk.filter((f) => f.street === this.cur && f.kind === 'guard').length
-    if (guards < Math.min(posted, TOUGH[BY_ID[this.cur].tough].out)) this._addGuard(this.cur)
+    if (guards < Math.min(posted, this._k(this.cur).out)) this._addGuard(this.cur)
   }
 
   _winStreet(id, at) {
@@ -508,7 +527,7 @@ export class HordeMode {
     this._dropBeam(id)
     s.health = s.maxHealth
     s.lootFx?.moment(4, GREEN, t('hdWon', { name: this.name(id) }), [at.x, at.y + 1.5, at.z])
-    s._earn(STREET_COINS * BY_ID[id].tough, 'quests')
+    s._earn(STREET_COINS * this.streets.get(id).tough, 'quests')
     s._bonusXp = (s._bonusXp || 0) + 25
     sfx('firework')
     this._record()
@@ -554,9 +573,9 @@ export class HordeMode {
     const cells = this._cells(q.id).slice().sort((a, b) => Math.hypot(a[0] - q.x, a[2] - q.z) - Math.hypot(b[0] - q.x, b[2] - q.z))
     const me = s.bodyPos()
     const c = cells.find((k) => Math.hypot(k[0] - me.x, k[2] - me.z) > 10) || cells[0] || [q.x + 1, 0, q.z]
-    this.boss = this._body('boss', { x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 }, { street: '', hp: BOSS_HP, scale: 1.7, sweepIn: 4, sweep: 0, slamIn: 6, callIn: 15 })
+    this.boss = this._body('boss', { x: c[0] + 0.5, y: c[1], z: c[2] + 0.5 }, { street: '', hp: BOSS.hp, scale: 1.7, sweepIn: 4, sweep: 0, slamIn: 6, callIn: 15 })
     this.folk.push(this.boss)
-    this._escort(6)
+    this._escort(BOSS.first)
     this._makeBeam(q)
     s._message(t('hdBoss', { name: this.name(q.id) }), 6)
     sfx('bell')
@@ -569,7 +588,7 @@ export class HordeMode {
       const g = this._addGuard(this.final.id, 7, 40)
       if (g) {
         g.street = ''
-        g.hp = ESCORT_HP
+        g.hp = BOSS.guardHp
       }
     }
   }
@@ -583,7 +602,7 @@ export class HordeMode {
     b.callIn -= dt
     if (b.callIn <= 0) {
       b.callIn = 18
-      this._escort(3)
+      this._escort(BOSS.more)
       s._message(t('hdBossCall'), 3)
     }
     const all = [...this.list, me]
@@ -1042,7 +1061,7 @@ export class HordeMode {
     }
     if (Math.random() < 0.12 + d * 0.025) return // missed
     if (foe === me) this._hitMe(SHOT_DMG, g)
-    else this._hitZombie(foe, TOUGH[BY_ID[g.street]?.tough || 3].dmg)
+    else this._hitZombie(foe, g.street ? this._k(g.street).dmg : BOSS.guardDmg)
   }
 
   _tracer(a, b, high = 1.4) {
@@ -1178,7 +1197,7 @@ export class HordeMode {
     const [name, track, note] = this._barEl.children
     const set = (el, text) => { if (el.textContent !== text) el.textContent = text }
     const left = st ? st.people + st.guards : 0
-    const f = boss ? boss.hp / BOSS_HP : 1 - left / st.total
+    const f = boss ? boss.hp / BOSS.hp : 1 - left / st.total
     set(name, boss ? t('hdGeneral') : this.name(this.cur))
     set(note, boss ? `${Math.max(0, Math.ceil(f * 100))}%` : t('hdLeft', { n: left }))
     track.firstChild.style.width = `${(Math.max(0, f) * 100).toFixed(1)}%`

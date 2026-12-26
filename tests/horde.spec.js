@@ -95,6 +95,46 @@ test('the horde: no gun, bite people, they get up as yours, a street is won', as
   expect(r.saveRun).toBe(false)
 })
 
+test('the horde: streets get harder the more are yours, and nobody hides for ever', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  await startHorde(page)
+  const r = await page.evaluate(() => {
+    const h = window.__h
+    const s = h.s
+    const S = h.constructor
+    // Walk into the far west first, then again with seven streets taken.
+    const meet = (id, n) => {
+      const [x, y, z] = h._cells(id)[0]
+      s.bm.tryMode.pos.set(x + 0.5, y + 0.01, z + 0.5)
+      h.own = new Set(S.STREETS.filter((q) => q.id !== id).slice(0, n).map((q) => q.id))
+      h.cur = null
+      h.streets.get(id).met = false
+      h.folk = []
+      h._fillIn = 9
+      h._stepStreets(0.05)
+      const st = h.streets.get(id)
+      return [h.cur, st.tough, st.people, st.guards]
+    }
+    const out = { first: meet('sunset', 0), late: meet('sunset', 7), easy: S.TOUGH[1], hard: S.TOUGH[3] }
+    // Somebody up on a roof, and nobody bitten for a while: not there any more.
+    const me = s.bodyPos()
+    const f = h._body('person', { x: me.x, y: me.y + 6, z: me.z }, { street: 'sunset', hp: 1, look: 1 })
+    h.folk.push(f)
+    h._fillIn = 0
+    h._stepStreets(0.05)
+    out.still = h.folk.includes(f)
+    h._t += 30
+    h._fillIn = 0
+    h._stepStreets(0.05)
+    out.gone = !h.folk.includes(f)
+    return out
+  })
+  expect(r.first).toEqual(['sunset', 1, r.easy.people, r.easy.guards])
+  expect(r.late).toEqual(['sunset', 3, r.hard.people, r.hard.guards])
+  expect(r.still).toBe(true)
+  expect(r.gone).toBe(true)
+})
+
 test('the horde: you jump into another zombie, and only the last one ends it', async ({ page }) => {
   await gotoAndWaitForGame(page)
   await startHorde(page)
