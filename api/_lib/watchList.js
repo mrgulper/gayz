@@ -75,7 +75,7 @@ export async function watchReport(db, pid, r = {}, now = Date.now()) {
   const w = await db.get(`watchList/${pid}`)
   if (!watchActive(w, now)) return null
   const by = clean(r.byName, 24) || '?'
-  await addAlert(db, pid, w, 'report', `${who(w, pid)} was reported again by ${by}${r.by ? ` #${r.by}` : ''}${clean(r.text, 120) ? `: "${clean(r.text, 120)}"` : '.'}`, now)
+  await addAlert(db, pid, w, 'report', `${who(w, pid)} was reported again by ${by}${r.by ? ` #${r.by}` : ''}${r.unsure ? ' (not signed in with that ID)' : ''}${clean(r.text, 120) ? `: "${clean(r.text, 120)}"` : '.'}`, now)
   return w
 }
 

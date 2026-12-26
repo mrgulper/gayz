@@ -19,7 +19,8 @@ import { _escapeHtml } from './Game.js'
 import { _formatRelativeTime } from './GameHelpers.js'
 import { liveCall, testPicked } from './LiveConfig.js'
 import { ROLE_BY_ID, powersOf, staffRoleOf } from './RoleList.js'
-import { myRoles, myStaffRole, roleName, badgesHtml, signInToken, setMyHidden } from './Roles.js'
+import { myRoles, myStaffRole, roleName, badgesHtml, setMyHidden } from './Roles.js'
+import { signInToken } from './PlayerIdOwner.js'
 
 const NOTE_MAX = 300
 const REPORT_MAX = 1000

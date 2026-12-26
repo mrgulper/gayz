@@ -6,6 +6,7 @@
 //
 // Layout in the Realtime Database (no daily read limit):
 //   feedback/{id}   { kind: idea|bug|other, text, pid, nick, info, pics, at, done }
+//                   `unsure` = that Player ID was only typed (whoAsks.js)
 //                   `pics` = how many pictures went to Discord with it,
 //                   `saved` = how many are in feedbackPics
 //                   `info` (bugs only) = device, browser, screen, language,
@@ -25,13 +26,15 @@
 //                   player sees once, in a "Staff replied" popup
 //                   (LiveConfig.js renderWarning). `tpl` = a ready-made
 //                   reply (REPLY_TEMPLATES, translated in the game)
-//   feedbackLimits/{pid} { n, at }  messages sent this hour (spam limit)
+//   feedbackLimits/{pid} { n, at }  messages sent this hour (spam limit;
+//                   askerOf's tag, so nobody uses up somebody else's)
 //   alertLimits/dailySummary  the day (America/Los_Angeles) the daily
 //                   summary last went out
 //   liveConfig.poll { id, q, options: [..], until }  the poll running now
 //                   (players see it once, in a popup on the homepage)
 //   polls/{id}      { q, options, at, until, ended }  every poll, for results
-//   pollVotes/{id}/{pid}  the option number this player picked (once each)
+//   pollVotes/{id}/{uid, or a guest's pid}  the option number this player
+//                   picked (once each; a few guests per connection)
 //   errors/{key}    { msg, where, build, count, first, last, phone,
 //                   computer, alerted } - one row per kind of error
 //   alertBudget     { hour, n }  alerts sent this hour (at most ALERTS_PER_HOUR)
@@ -44,6 +47,7 @@ import { ServerError } from './servers.js'
 import { loadRudeChecker, autoModWords, AUTOMOD_WORDS_MAX, AUTOMOD_WORD_MAX } from './autoMod.js'
 import { speedLine } from './playStats.js'
 import { groupBugs } from './bugGroups.js'
+import { askerOf, takeShare, dayBox } from './whoAsks.js'
 
 export const FEEDBACK_KINDS = ['idea', 'bug', 'other']
 export const FEEDBACK_MAX = 10000
@@ -157,6 +161,9 @@ async function alertOnce(db, what, gapMs, text, now) {
 // `rude` (auto-mod): the name had a rude word, so it's left out.
 const who = (name, pid, rude = false) => `${rude ? '(name hidden)' : oneLine(name, 24) || '?'} #${pid}`
 
+// The Player ID was only typed (whoAsks.js).
+const UNSURE = ' (not signed in with that ID)'
+
 // Auto-mod: what an alert says instead of rude words. Pictures still go,
 // but as Discord spoilers (blurred until clicked).
 const HIDDEN_LINE = '> 🙈 Hidden by auto-mod (rude words). Open your owner tools to read it.'
@@ -167,7 +174,7 @@ export async function reportAlert(db, r, now = Date.now(), files = []) {
   const text = oneLine(r.text, 600)
   const isRude = await loadRudeChecker(db)
   const rude = isRude(text)
-  return sendAlert(db, `🚩 **Player report** (${oneLine(r.where, 20) || 'chat'}): ${who(r.targetName, r.target, isRude(r.targetName))} reported by ${who(r.byName, r.by, isRude(r.byName))}${r.watched ? `\n👀 **On your watch list**${typeof r.watched === 'string' && r.watched ? ` (${oneLine(r.watched, 120)})` : ''}` : ''}${rude ? `\n${HIDDEN_LINE}` : text ? `\n> ${text}` : ''}`, now, rude ? spoilers(files) : files)
+  return sendAlert(db, `🚩 **Player report** (${oneLine(r.where, 20) || 'chat'}): ${who(r.targetName, r.target, isRude(r.targetName))} reported by ${who(r.byName, r.by, isRude(r.byName))}${r.unsure ? UNSURE : ''}${r.watched ? `\n👀 **On your watch list**${typeof r.watched === 'string' && r.watched ? ` (${oneLine(r.watched, 120)})` : ''}` : ''}${rude ? `\n${HIDDEN_LINE}` : text ? `\n> ${text}` : ''}`, now, rude ? spoilers(files) : files)
 }
 
 // A long message's full words ride along as a text file (Discord shows
@@ -178,10 +185,11 @@ function fullTextFile(text, shown) {
 
 // A map reported in the Gallery (the report itself is saved in Firestore
 // by the page; this only says so). Once an hour per map.
-export async function contentReportAlert(db, { kind, code } = {}, now = Date.now()) {
+export async function contentReportAlert(db, { kind, code, _ip } = {}, now = Date.now()) {
   const k = kind === 'build' ? 'build' : 'map'
   const c = String(code || '').toUpperCase()
   if (!/^[A-Z0-9]{4,40}$/.test(c)) throw new ServerError(400, 'bad-request')
+  if (!(await takeShare(db, dayBox(now), (await askerOf(db, { _ip })).who, 'mapAlert', now))) throw new ServerError(429, 'too-many')
   await alertOnce(db, `${k}_${c}`, HOUR, `🚩 **${k === 'map' ? 'Map' : 'Build'} reported** in the Gallery: code ${c}`, now)
   return { ok: true }
 }
@@ -226,9 +234,11 @@ export async function sendFeedback(db, body = {}, now = Date.now()) {
   const kind = FEEDBACK_KINDS.includes(body.kind) ? body.kind : 'other'
   const text = cleanText(body.text, FEEDBACK_MAX)
   if (!validPid(pid) || text.length < 3) throw new ServerError(400, 'bad-request')
-  const lim = await db.get(`feedbackLimits/${pid}`)
+  const asker = await askerOf(db, body)
+  const limits = `feedbackLimits/${asker.tag}`
+  const lim = await db.get(limits)
   const n = lim && now - (Number(lim.at) || 0) < HOUR ? Number(lim.n) || 0 : 0
-  if (n >= FEEDBACK_PER_HOUR) throw new ServerError(429, 'too-many')
+  if (n >= FEEDBACK_PER_HOUR || !(await takeShare(db, dayBox(now), asker.who, 'feedback', now))) throw new ServerError(429, 'too-many')
   const id = `${now}${pid}`.slice(0, 60)
   const nick = oneLine(body.nick, 24)
   const bug = kind === 'bug'
@@ -238,8 +248,8 @@ export async function sendFeedback(db, body = {}, now = Date.now()) {
   const images = cleanImages(body.images)
   const key = crypto.randomBytes(12).toString('base64url')
   const updates = {
-    [`feedback/${id}`]: { kind, text, pid, nick, info, type, often, key, pics: images.length, saved: images.length, at: now, done: false },
-    [`feedbackLimits/${pid}`]: { n: n + 1, at: n ? Number(lim.at) : now },
+    [`feedback/${id}`]: { kind, text, pid, nick, info, type, often, key, pics: images.length, saved: images.length, at: now, done: false, unsure: !asker.proven || null },
+    [limits]: { n: n + 1, at: n ? Number(lim.at) : now },
   }
   if (images.length) updates[`feedbackPics/${id}`] = Object.fromEntries(images.map((f, i) => [`p${i}`, `data:${f.type};base64,${f.buf.toString('base64')}`]))
   await db.update(updates)
@@ -250,7 +260,7 @@ export async function sendFeedback(db, body = {}, now = Date.now()) {
   const files = rude ? spoilers(images) : [...images, ...fullTextFile(text, 600)]
   const taps = bug ? ` (${[BUG_TYPE_WORDS[type], BUG_OFTEN_WORDS[often]].filter(Boolean).join(', ')})` : ''
   const playing = gameLine(info)
-  await sendAlert(db, `${label}${taps} from ${who(nick, pid, isRude(nick))}\n${rude ? HIDDEN_LINE : `> ${oneLine(text, 600)}`}${playing && !isRude(playing) ? `\n🎮 ${playing}` : ''}`, now, files)
+  await sendAlert(db, `${label}${taps} from ${who(nick, pid, isRude(nick))}${asker.proven ? '' : UNSURE}\n${rude ? HIDDEN_LINE : `> ${oneLine(text, 600)}`}${playing && !isRude(playing) ? `\n🎮 ${playing}` : ''}`, now, files)
   return { ok: true, id, key }
 }
 
@@ -318,13 +328,17 @@ export function livePoll(p, now = Date.now()) {
   return poll && poll.until > now ? poll : null
 }
 
-export async function votePoll(db, { pid, id, choice } = {}, now = Date.now()) {
+export async function votePoll(db, { pid, id, choice, tok, _ip } = {}, now = Date.now()) {
   if (!validPid(pid) || !validId(id)) throw new ServerError(400, 'bad-request')
   const poll = livePoll(await db.get('liveConfig/poll'), now)
   if (!poll || poll.id !== id) throw new ServerError(409, 'poll-ended')
   const c = Number(choice)
   if (!Number.isInteger(c) || c < 0 || c >= poll.options.length) throw new ServerError(400, 'bad-request')
-  const r = await db.transaction(`pollVotes/${id}/${pid}`, (cur) => (cur == null ? c : undefined))
+  const asker = await askerOf(db, { pid, tok, _ip })
+  const vote = `pollVotes/${id}/${asker.uid || pid}`
+  if ((await db.get(vote)) != null) return { ok: true, already: true }
+  if (!asker.uid && !(await takeShare(db, `poll_${id}`, asker.who, 'vote', now))) throw new ServerError(429, 'too-many')
+  const r = await db.transaction(vote, (cur) => (cur == null ? c : undefined))
   return { ok: true, already: !r.committed }
 }
 
@@ -360,7 +374,7 @@ export async function endPoll(db, now = Date.now()) {
 export async function deletePoll(db, { id } = {}) {
   if (!validId(id)) throw new ServerError(400, 'bad-request')
   const cur = cleanPoll(await db.get('liveConfig/poll'))
-  const updates = { [`polls/${id}`]: null, [`pollVotes/${id}`]: null }
+  const updates = { [`polls/${id}`]: null, [`pollVotes/${id}`]: null, [`askShare/poll_${id}`]: null }
   if (cur?.id === id) updates['liveConfig/poll'] = null
   await db.update(updates)
   return { ok: true }

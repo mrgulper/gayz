@@ -4,7 +4,7 @@
 //   buyNameChange, so there is one place that charges.
 // - A custom Player ID (5-10 letters/numbers you pick) costs
 //   CUSTOM_ID_PRICE gems. Needs sign-in: the ID is claimed online
-//   (CloudSync.claimPlayerId, Firestore playerIds/{ID}) so no two players
+//   (PlayerIdOwner.buyPlayerId, Firestore playerIds/{ID}) so no two players
 //   can own the same one. Gems are only taken after the claim worked.
 //   Banned players, and anyone warned in the last 30 days, can't buy one
 //   (asked fresh from /api/live each time, LiveConfig.checkIdShopBlocked).
@@ -14,6 +14,7 @@ import { t } from './i18n.js'
 import { stopPrivate } from './PrivateStop.js'
 import { audioEngine } from './Audio.js'
 import { checkIdShopBlocked, nameLocked, tellOwnName } from './LiveConfig.js'
+import { buyPlayerId } from './PlayerIdOwner.js'
 
 export const NAME_CHANGE_PRICE = 100
 export const CUSTOM_ID_PRICE = 10000
@@ -86,14 +87,12 @@ export async function buyCustomId(game, rawId) {
     setIdStatus('', false)
     if (!window.confirm(t('shopIdConfirm', { id, price: CUSTOM_ID_PRICE.toLocaleString() }))) return
     status('shopIdChecking')
-    await cloud.claimPlayerId(uid, id)
-    const oldId = game.settings.playerId
+    await (game.__idBackendForTests?.claimPlayerId || ((_uid, newId) => buyPlayerId(newId)))(uid, id)
     spendGems(game, CUSTOM_ID_PRICE)
     game.settings.playerId = id
     saveSettings(game.settings)
     game._renderPlayerTag()
     game._pushOnlineStats?.()
-    cloud.releasePlayerId(uid, oldId).catch(() => {})
     playBuy()
     setIdStatus('', false)
     const input = document.getElementById('shop-id-input')

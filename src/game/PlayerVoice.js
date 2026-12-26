@@ -14,6 +14,7 @@
 // - Errors: a crash in the game's own code is sent (message + file:line,
 //   no player info), at most ERRORS_PER_PAGE a visit. Off with Settings >
 //   Share Anonymous Usage Stats, like the play counts.
+import { withToken } from './PlayerIdOwner.js'
 import { t } from './i18n.js'
 import { currentPoll } from './LiveConfig.js'
 import { deviceKind } from './PlayStats.js'
@@ -464,13 +465,13 @@ async function sendFeedback() {
   const images = pics.slice()
   try {
     if (kind === 'report') {
-      const r = await api({ action: 'report', target: target.playerId, targetName: target.name, where: 'feedback', text, by: game?.settings?.playerId, byName: game?.settings?.nickname || '', images })
+      const r = await api({ action: 'report', target: target.playerId, targetName: target.name, where: 'feedback', text, by: game?.settings?.playerId, byName: game?.settings?.nickname || '', images, ...(await withToken(game)) })
       resetForm()
       closeFeedback()
       game?._showHomepageToast?.(t(r?.already ? 'feedbackReportAlready' : 'feedbackReportThanks'))
     } else {
       const bug = kind === 'bug' ? { info: details, type: bugType, often: bugOften } : { info: null }
-      const r = await api({ action: 'feedback', kind, text, pid: game?.settings?.playerId, nick: game?.settings?.nickname || '', ...bug, images })
+      const r = await api({ action: 'feedback', kind, text, pid: game?.settings?.playerId, nick: game?.settings?.nickname || '', ...bug, images, ...(await withToken(game)) })
       rememberReport({ id: r?.id, key: r?.key, kind, text })
       resetForm()
       closeFeedback(true)
@@ -549,10 +550,10 @@ async function vote(id, choice) {
   const el = document.getElementById('poll-screen')
   if (el) el.hidden = true
   try {
-    await api({ action: 'vote', pid: game?.settings?.playerId, id, choice })
+    await api({ action: 'vote', pid: game?.settings?.playerId, id, choice, ...(await withToken(game)) })
     game?._showHomepageToast?.(t('pollThanks'))
   } catch (err) {
-    game?._showHomepageToast?.(t(err?.message === 'poll-ended' ? 'pollEnded' : 'pollOffline'))
+    game?._showHomepageToast?.(t({ 'poll-ended': 'pollEnded', 'too-many': 'pollGuestsFull' }[err?.message] || 'pollOffline'))
   }
 }
 

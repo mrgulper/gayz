@@ -252,8 +252,8 @@ export async function tvBans() {
 // A signed-in account's Player ID and name (its leaderboard doc).
 export async function accountByUid(uid) {
   try {
-    const d = await call(`/leaderboard/${enc(uid)}?mask.fieldPaths=playerId&mask.fieldPaths=nickname`, undefined, 'GET')
-    return { pid: str(d?.fields?.playerId), nickname: str(d?.fields?.nickname) }
+    const d = await call(`/leaderboard/${enc(uid)}?mask.fieldPaths=playerId&mask.fieldPaths=name`, undefined, 'GET')
+    return { pid: str(d?.fields?.playerId), nickname: str(d?.fields?.name) }
   } catch {
     return { pid: '', nickname: '' }
   }
@@ -261,10 +261,11 @@ export async function accountByUid(uid) {
 
 // --- Players (Console "Players" batch) ---
 
-const ACCOUNT_FIELDS = ['nickname', 'playerId', 'bestNight', 'lastActiveAt', 'clanId']
+const ACCOUNT_FIELDS = ['name', 'playerId', 'bestNight', 'lastActiveAt', 'clanId']
 
 // Signed-in accounts (leaderboard docs) where `field` equals `value`, at
-// most 10: [{ uid, nickname, playerId, bestNight, lastActiveAt, clanId }].
+// most 10: [{ uid, nickname, playerId, bestNight, lastActiveAt, clanId }]. An
+// entry's name is in `name`.
 async function accountsWhere(field, value) {
   const rows = await call(':runQuery', {
     structuredQuery: {
@@ -279,7 +280,7 @@ async function accountsWhere(field, value) {
     const d = r.document
     if (!d?.name) continue
     const f = d.fields || {}
-    out.push({ uid: d.name.split('/').pop(), nickname: str(f.nickname), playerId: str(f.playerId), bestNight: int(f.bestNight), lastActiveAt: int(f.lastActiveAt), clanId: str(f.clanId) })
+    out.push({ uid: d.name.split('/').pop(), nickname: str(f.name), playerId: str(f.playerId), bestNight: int(f.bestNight), lastActiveAt: int(f.lastActiveAt), clanId: str(f.clanId) })
   }
   return out
 }
@@ -300,7 +301,7 @@ export async function skinByPid(pid) {
   const skin = typeof url === 'string' && url.startsWith('data:image/') && url.length <= SKIN_MAX ? url : ''
   return { skin, nickname: acc.nickname || '' }
 }
-export const accountsByName = (name) => accountsWhere('nickname', name)
+export const accountsByName = (name) => accountsWhere('name', name)
 
 // chatMutes/{uid}: Firebase's rules refuse that account's chat messages
 // while `until` is 0 (forever) or still ahead (see FIRESTORE_SECURITY_RULES
@@ -360,11 +361,12 @@ export async function playerIdOwner(id) {
   }
 }
 
-// The same claim the Shop makes (CloudSync.claimPlayerId), for this uid.
+// Makes a Player ID this account's (whoAsks.js, admin.js changeId).
 // Only creates: an ID someone else owns fails with 'taken'.
-export async function claimPlayerIdFor(uid, id, now = Date.now()) {
+// auto = the ID they happened to have, not one they picked (whoAsks.js).
+export async function claimPlayerIdFor(uid, id, now = Date.now(), auto = false) {
   try {
-    await call(`/playerIds?documentId=${encodeURIComponent(id)}`, { fields: { uid: { stringValue: uid }, at: { integerValue: String(now) } } })
+    await call(`/playerIds?documentId=${encodeURIComponent(id)}`, { fields: { uid: { stringValue: uid }, at: { integerValue: String(now) }, ...(auto ? { auto: { booleanValue: true } } : {}) } })
   } catch (err) {
     if (!/^firestore 409/.test(String(err?.message))) throw err
     if ((await playerIdOwner(id)) !== uid) throw new Error('taken', { cause: err })
@@ -379,7 +381,7 @@ export async function setLeaderboardPid(uid, pid) {
 
 // Their leaderboard doc's name (admin.js changeName), same reason.
 export async function setLeaderboardName(uid, name) {
-  await call(`/leaderboard/${encodeURIComponent(uid)}?updateMask.fieldPaths=nickname&currentDocument.exists=true`, { fields: { nickname: { stringValue: name } } }, 'PATCH')
+  await call(`/leaderboard/${encodeURIComponent(uid)}?updateMask.fieldPaths=name&currentDocument.exists=true`, { fields: { name: { stringValue: name } } }, 'PATCH')
 }
 
 // --- Leaderboard cleanup + chat viewer (2026-11-26, leaderboardAdmin.js) ---
@@ -547,6 +549,23 @@ export async function pruneCopies(before, limit) {
   const names = (rows || []).map((r) => r.document?.name).filter((n) => n?.includes('/documents/saveCopies/'))
   await commit(names.map((name) => ({ delete: name })))
   return names.length
+}
+
+// Docs of a top collection whose `field` (a time) is before `before`, their
+// ids only (oldRooms.js).
+export async function olderThan(coll, field, before, limit) {
+  const rows = await call(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: coll }],
+      select: { fields: [{ fieldPath: '__name__' }] },
+      where: { compositeFilter: { op: 'AND', filters: [
+        { fieldFilter: { field: { fieldPath: field }, op: 'GREATER_THAN', value: { integerValue: '0' } } },
+        { fieldFilter: { field: { fieldPath: field }, op: 'LESS_THAN', value: { integerValue: String(before) } } },
+      ] } },
+      limit,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => r.document.name.split('/').pop())
 }
 
 // Adds n to one number of a doc (made if it isn't there yet), in one write
