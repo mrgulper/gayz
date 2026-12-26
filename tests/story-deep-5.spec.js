@@ -192,7 +192,7 @@ test('Story: Chapter 5, Mission 10, The Way Home, and Penny comes along', async 
     out.awake = await until(() => F.cur?.do === 'sitdown') && L.awake.size === 4
     go(...L.seat.position.toArray().filter((_, i) => i !== 1).map((v) => v / F.B))
     out.table = await until(scene) && !F.over
-    out.tinyChair = Math.abs(L.penny.z + 0.55) < 0.1 && L.penny.y > 241.5
+    out.tinyChair = await until(() => Math.abs(L.penny.z + 0.55) < 0.1 && L.penny.y > 241.5)
     await talk()
     out.won = await until(() => F.over && F.won, 30000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 50
     out.theEnd = await until(() => (document.body.textContent || '').includes('for real'), 20000)
