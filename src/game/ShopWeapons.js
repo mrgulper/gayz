@@ -7,6 +7,7 @@
 // them). The card's picture is the weapon's own Inventory picture.
 import { _escapeHtml } from './Game.js'
 import { SHOP_WEAPONS, ownsWeapon } from './PlayWeapons.js'
+import { COMING_SOON_WEAPON_IDS } from './ComingSoonWeapons.js'
 import { needsBuyConfirm } from './GameplayAssist.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
@@ -30,6 +31,16 @@ function card(game, id) {
     + '</button>'
 }
 
+// The locked guns, after the ones for sale (2026-12-25, Gaymi: Coming Soon
+// should show in every section): greyed out, nothing to click.
+function soonCard(game, id) {
+  const pic = game._weaponThumbCache?.[id], name = _escapeHtml(t(nameKey(id))), tag = _escapeHtml(t('crateComingSoonTag'))
+  return `<div class="inv-skin-card shop-weapon-card inv-weapon-soon" data-soon-weapon="${id}" aria-disabled="true" title="${name} - ${tag}" style="--rarity: ${CARD_COLOR}">`
+    + `<span class="inv-skin-card-name">${name}</span>`
+    + (pic ? `<img class="shop-weapon-img" src="${pic}" alt="" draggable="false" />` : '<span class="shop-weapon-img"></span>')
+    + `<span class="weapon-soon-tag">${tag}</span></div>`
+}
+
 export function renderShopWeapons(game) {
   const root = document.getElementById('shop-weapons')
   if (!root) return
@@ -42,7 +53,7 @@ export function renderShopWeapons(game) {
   }
   const heading = document.getElementById('shop-weapons-heading')
   if (heading) heading.textContent = t('shopWeaponsHeading')
-  root.innerHTML = Object.keys(SHOP_WEAPONS).map((id) => card(game, id)).join('')
+  root.innerHTML = Object.keys(SHOP_WEAPONS).map((id) => card(game, id)).join('') + COMING_SOON_WEAPON_IDS.map((id) => soonCard(game, id)).join('')
   // The pictures may not be ready yet: fill them in once they are.
   if (!game._weaponThumbCache && !root.dataset.waiting && game._loadSavedWeaponThumbs) {
     root.dataset.waiting = '1'

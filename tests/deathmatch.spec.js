@@ -598,12 +598,14 @@ test('Deathmatch: Pirate Cove, Space Station, Jungle Temple, Snowy Village maps'
   for (const [k, v] of Object.entries(r.out)) expect(v, k).toBe(true)
 })
 
-// Breakable maps (2026-11-28): shooting a block wears it down (harder ones
-// take more), then it breaks; holding fire on it breaks it too; Jump Pads
+// Breakable maps (2026-11-28; guns only break glass since 2026-12-25): a
+// gun's shots leave a block alone, held up close too, but break glass; a
+// knife's swings wear it down (harder ones take more), then it breaks;
+// holding fire on it with a knife or an empty hand breaks it too; Jump Pads
 // never break; broken blocks grow back after a while and all of them on a
 // new round; a guest's break reaches the host; half the bots are careful
 // at edges.
-test('Deathmatch: blocks break by shooting and by hand, then grow back', async ({ page }) => {
+test('Deathmatch: guns only break glass, blocks break by hand, then grow back', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -625,14 +627,45 @@ test('Deathmatch: blocks break by shooting and by hand, then grow back', async (
     const A = (x, y, z) => [hx + x, 186 + y, hz + z]
     const at = (x, y, z) => bm.getBlockAt(...A(x, y, z))
     out.castle = D.mapId === 'castle'
-    // A shot wears a block down (a crack shows), more shots break it.
     const wall = A(10, 3, 24)
     const type = bm.getBlockAt(...wall)
     const hp = bm.breakSeconds(type) * 60
+    // A gun: no crack, no hole, and holding fire on it up close does nothing.
+    s.forceWeapon('rifle')
+    D.blocks.shot({ existingBlock: wall, t: 99 * s.B }, 9999)
+    out.gunLeavesIt = bm.getBlockAt(...wall) === type && !bm.tryMode._cracked.has(bm._key(...wall)) && D.blocks.broken.size === 0
+    out.gunNoDig = s._protects(...wall, true) === true && pm.mineBlock(...wall) === true && bm.getBlockAt(...wall) === type
+    // ...the real shot too, straight at the wall.
+    const ray = { origin: bm.camera.position.clone(), intersectBox: () => null }
+    out.gunRealShot = D.shoot(ray, 50 * s.B, { existingBlock: wall, t: s.B }, 9999)?.block === true && bm.getBlockAt(...wall) === type
+    // Glass breaks with one rifle shot, and can be held on with a gun.
+    // (The castle has no windows: one goes in its wall.)
+    const pane = A(14, 3, 24)
+    bm.removeBlock(...pane)
+    bm.placeBlock(...pane, 'glass', true)
+    out.gunDigsGlass = D.blocks.isArena(...pane) && s._protects(...pane, true) === false
+    D.blocks.shot({ existingBlock: pane, t: 9 * s.B }, 34)
+    out.gunBreaksGlass = !bm.getBlockAt(...pane)
+    D.blocks.reset()
+    out.glassBack = bm.getBlockAt(...pane) === 'glass'
+    // Shooting on at a wall up close says how blocks break, once a game.
+    const said = []
+    const msg = s._message
+    s._message = (m) => said.push(m)
+    D.blocks._nearShots = 0
+    for (let i = 0; i < 20; i++) D.blocks.shot({ existingBlock: wall, t: 2 * s.B }, 10)
+    s._message = msg
+    out.hintOnce = said.length === 1 && /knife/.test(said[0])
+    // An empty hand digs; a knife's swing wears a block down (a crack
+    // shows), more swings break it.
+    s.inv.select(5)
+    out.emptyHand = s.holding?.kind === 'none' && s._protects(...wall, true) === false
+    s.forceWeapon('melee')
+    out.knife = !s.holding && s._protects(...wall, true) === false
     D.blocks.shot({ existingBlock: wall }, hp / 2)
     out.cracked = bm.getBlockAt(...wall) === type && bm.tryMode._cracked.has(bm._key(...wall))
     D.blocks.shot({ existingBlock: wall }, hp / 2 + 1)
-    out.shotBroken = !bm.getBlockAt(...wall) && D.blocks.broken.has('10_3_24') && !bm.tryMode._cracked.has(bm._key(...wall))
+    out.knifeBroken = !bm.getBlockAt(...wall) && D.blocks.broken.has('10_3_24') && !bm.tryMode._cracked.has(bm._key(...wall))
     out.inSync = pm.snapshot().x.bk.split(';').includes('10_3_24')
     // Glass is weaker than stone: one rifle shot (34).
     out.harder = bm.breakSeconds('glass') * 60 < 34 && bm.breakSeconds('stonebricks') * 60 > 34 * 3
@@ -1307,9 +1340,13 @@ test('Deathmatch modes: Builder Wars, Low Gravity, Headshots Only', async ({ pag
     }
     out.bwCell = !!cell
     out.bwPlaced = !!cell && s.placeBlockAt(...cell, 'planks') && D.blocks.isBuilt(...cell)
-    // Shot: gone, and it never grows back.
-    D.blocks.shot({ existingBlock: cell }, 99999)
-    out.bwShotGone = !s.bm.getBlockAt(...cell) && D.blocks.broken.size === 0 && !s._placed.has(s.bm._key(...cell))
+    // A gun leaves it alone; by hand it's gone, and it never grows back.
+    D.blocks.shot({ existingBlock: cell, t: 99 * s.B }, 99999)
+    out.bwGunLeaves = !!s.bm.getBlockAt(...cell)
+    s.inv.select(1)
+    pm.mineBlock(...cell)
+    s.inv.select(0)
+    out.bwHandGone = !s.bm.getBlockAt(...cell) && D.blocks.broken.size === 0 && !s._placed.has(s.bm._key(...cell))
     // A kill: 5 more blocks.
     const bb = [...pm.bots.keys()]
     D.prot.clear()
@@ -3278,6 +3315,9 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     g._renderShopSkinState()
     const card = document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')
     out.card = !!card && /15,000|15000|15k/i.test(card.textContent)
+    // The locked guns are there too, as Coming Soon with nothing to buy.
+    const soon = [...document.querySelectorAll('#shop-weapons [data-soon-weapon]')]
+    out.soon = soon.length === 5 && soon.every((c) => /Coming Soon/i.test(c.textContent) && !c.matches('button, [data-shop-weapon]'))
     card?.click()
     out.bought = g.shopCosmetics?.boomerang === 1 && g.coins === 5000
     out.ownedLabel = /Owned/.test(document.querySelector('#shop-weapons [data-shop-weapon="boomerang"]')?.textContent || '')
@@ -3361,7 +3401,7 @@ test('Boomerang: Shop > Weapons, throw and catch, Deathmatch pickup', async ({ p
     return out
   })
   expect(r).toEqual({
-    card: true, bought: true, ownedLabel: true, pickerLocked: true,
+    card: true, soon: true, bought: true, ownedLabel: true, pickerLocked: true,
     tookPickup: true, threw: true, handEmpty: true, hitOnTheWayOut: true, turned: true, caught: true, gunBack: true,
     botHasIt: true, botLostIt: true, noPickupInModes: true, pickupInClassic: true,
   })
@@ -3587,12 +3627,13 @@ test('Deathmatch bots: react, look round, side-step, reload and hide', async ({ 
     // Its first shot waits a moment; then it fires, and after a magazine it
     // reloads.
     B.onPlaced(b)
-    out.reactsFirst = B.ready(b, mine(), false) === false && b.shotIn > 0.19 && b.shotIn < 0.41
+    out.reactsFirst = B.ready(b, mine(), false) === false && b.shotIn > 0.14 && b.shotIn < 0.33
+    // (Its aim is worse than usual at first sight, better once settled.)
+    const early = B.aim(b)
     D._clock += 0.6
     out.thenFires = B.ready(b, mine(), false) === true
-    const early = B.aim(b)
     D._clock += 1.2
-    out.aimSettles = early < 1 && B.aim(b) > early
+    out.aimSettles = early < 1 && B.aim(b) > 1
     let n = 1
     while (n < 40 && B.ready(b, mine(), false)) n++
     out.reloads = n === 14 && b.shotIn > 1

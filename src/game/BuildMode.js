@@ -23,6 +23,7 @@ import { AirMotes } from './AirMotes.js'
 import { FallingLeaves } from './FallingLeaves.js'
 import { blockFaceCanvases, textureHasAlpha } from './BlockTextures.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { BuildTryMode } from './BuildTryMode.js'
 import { LiquidFlow } from './LiquidFlow.js'
 import { OpenWorld, inCity as cityCell } from './OpenWorld.js'
@@ -995,7 +996,12 @@ export class BuildMode {
   // The top bar's biome picture where you are (BiomeBar.js).
   biomeBarLook() {
     const p = this.tryMode?.active ? this.tryMode.pos : null
-    return p ? biomeBarLook(this, p.x, p.z) : null
+    if (!p) return null
+    // (A story mission is all one place: no new colors halfway through it,
+    // from whatever land is far below.)
+    const story = this.survival?.goldFog
+    const at = story ? (story.lookAt ||= { x: p.x, z: p.z }) : p
+    return biomeBarLook(this, at.x, at.z)
   }
 
   // Leaves and logs - fire races through a tree (BuildSurvival's fires).
@@ -1717,7 +1723,7 @@ export class BuildMode {
     let state = null
     if (this.selectedType === 'sign') {
       const text = window.prompt(t('buildSignPrompt'), '')
-      if (text === null) return
+      if (text === null || stopPrivate(this.game, text)) return
       state = { facing: this._stairFacingFromCamera(), text }
     }
     // A 2-wide block needs its pair cell free too.
@@ -2366,7 +2372,7 @@ export class BuildMode {
     if (this.survival?.leaders?.battling) return true
     if (this.survival?.ownerPanel?.open) return true
     if (this.survival?.shop?.panelOpen || this.survival?.ringEditor?.isOpen || this.survival?.emotes?.open || this.survival?.pings?.open || this.survival?.time?.pickOpen || campScreenOpen() || this.tryMode?._mapInteractive?.()) return true
-    if (['play-weapon-pick', 'play-perk-pick', 'play-bounty-pick', 'play-wait-room', 'build-play-over', 'spawn-map'].some((id) => {
+    if (['play-weapon-pick', 'play-perk-pick', 'play-bounty-pick', 'play-wait-room', 'play-tb-build', 'build-play-over', 'spawn-map'].some((id) => {
       const el = document.getElementById(id)
       return !!el && el.style.display !== 'none' && el.style.display !== ''
     })) return true

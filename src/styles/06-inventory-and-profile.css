@@ -572,6 +572,10 @@ html.ui-theme-old #server-panel {
   line-height: 1.45;
   color: rgba(232, 226, 208, 0.75);
 }
+.auth-age,
+.auth-links { margin-top: 8px; }
+.auth-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 10px; }
+.auth-links button { padding: 3px 10px; }
 /* The Google button: the shared sign-in look at the end of this file. */
 .auth-btn {
   display: inline-flex;

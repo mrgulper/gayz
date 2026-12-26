@@ -303,6 +303,8 @@ export class ZombieLoot {
     // (The story's Loot Magnet pulls it in from further, GrandJunction.js.)
     const reach = Math.max(fresh ? NEW_PICKUP_R : PICKUP_R, s.goldFog?.magnetR || 0)
     for (const d of [...this.list]) {
+      // (Penny's got it, Penny.js.)
+      if (d.held) continue
       d.age += dt
       // (A Jackpot's coins come out one after another.)
       if (d.age < 0) continue

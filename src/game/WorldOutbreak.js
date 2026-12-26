@@ -9,8 +9,8 @@
 //
 // Cheap, the World Goal's way (WorldGoal.js):
 // - One Firestore doc per season: outbreak/{YYYY-MM} = { c0: n, c1: n, ... }
-//   (c<i> = EARTH_COUNTRIES[i]). A write changes one country, up by at most
-//   OUTBREAK_STEP (the rules refuse more). Anyone can add (signed in or not).
+//   (c<i> = EARTH_COUNTRIES[i]). Anyone can add (signed in or not), through
+//   the game's server, which limits how much (api/_lib/worldAdd.js).
 // - Kills wait in a pile (gayz-outbreak-pending) and go at most every
 //   SEND_GAP_MS. Reading the map is one doc read, cached READ_CACHE_MS.
 //
@@ -19,9 +19,9 @@
 // never loads the big map; only the map panel does (WorldNewsUI.js).
 // Targets and coins are guesses.
 
-export const OUTBREAK_STEP = 500
+import { WORLD_SEND_MAX } from './WorldGoal.js'
+
 export const OUTBREAK_COINS = 150
-const MAX_STEPS_PER_SEND = 40
 const SEND_GAP_MS = 5 * 60 * 1000
 const READ_CACHE_MS = 10 * 60 * 1000
 const PENDING_KEY = 'gayz-outbreak-pending'
@@ -127,7 +127,8 @@ export function addOutbreakKills(endData, { season = outbreakSeason(), country =
   return n
 }
 
-// Sends the pile (`send(season, countryIndex, n)` = CloudSync.addOutbreakKills).
+// Sends the pile (`send(season, countryIndex, n)` = CloudSync.addOutbreakKills,
+// which answers how much was counted).
 export async function sendOutbreakPending(send, { force = false, now = Date.now(), season = outbreakSeason() } = {}) {
   const last = Number(readJson(LAST_SEND_KEY).at) || 0
   if (!force && now - last < SEND_GAP_MS) return 0
@@ -137,18 +138,11 @@ export async function sendOutbreakPending(send, { force = false, now = Date.now(
   writeJson(LAST_SEND_KEY, { at: now })
   const sentBy = {}
   let sent = 0
-  let steps = MAX_STEPS_PER_SEND
   try {
     for (const k of keys) {
-      let left = p.by[k]
-      while (left > 0 && steps > 0) {
-        const n = Math.min(left, OUTBREAK_STEP)
-        await send(season, Number(k), n)
-        sentBy[k] = (sentBy[k] || 0) + n
-        sent += n
-        left -= n
-        steps--
-      }
+      const n = await send(season, Number(k), Math.min(p.by[k], WORLD_SEND_MAX))
+      sentBy[k] = n
+      sent += n
     }
   } catch { /* offline or refused - the rest stays for next time */ }
   const now2 = loadOutbreakPending(season)

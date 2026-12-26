@@ -13,7 +13,7 @@
 // Areas it hasn't are copied from `under`, the picture as it was. Drawing on
 // a dressed character hands every area back to the drawing (`owned` empties);
 // the next item tapped takes over just its own area again.
-import { buildClothes, stampLook, readLook, patternTile, quant, mix, tone, PATTERNS, MY_OWN, FADE, HEAD_Y } from './shared/doll-clothes.js'
+import { armJoint, bodyShape, buildClothes, BUILDS, BUILD_LIMITS, cleanBuild, fitGeometry, legJoint, PLAIN_BUILD, typicalWeight, stampLook, readLook, patternTile, quant, mix, tone, PATTERNS, MY_OWN, FADE, HEAD_Y } from './shared/doll-clothes.js'
 import { paintLook } from './closet-paint.js'
 import { ITEMS, SHELVES, SLOT_NAMES, KEEP_ON, CAN_PATTERN, HAIR_PATTERNS, ONE_COLOR, SKINS, HAIR_COLORS, COLORS, LOOKS } from './closet-items.js'
 import { startShow } from './closet-show.js'
@@ -27,6 +27,7 @@ const AREAS = {
 // The Closet paints at 8x: round eyes and real lace need the pixels.
 const PAINT_RES = 8
 const MODE_KEY = 'skindesigner-mode-v1'
+const UNITS_KEY = 'skindesigner-units-v1'
 const OUTFITS_KEY = 'skindesigner-outfits-v1'
 const MAX_OUTFITS = 40
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -42,7 +43,7 @@ const itemOf = (slot, id) => ITEMS[slot]?.find((i) => i.id === id)
 const VIEWS = {
   eyes: [25.7, 21, 0], mouth: [24.6, 17, 0], lashes: [25.7, 20, 0], shadow: [25.9, 20, 0], blush: [25, 20, 0], gems: [25, 20, 0], bangs: [26.4, 25, 0], glasses: [25.8, 27, 0.3],
   hair: [23.4, 46, 0.5], hat: [29.4, 32, 0.35], ears: [29.6, 33, 0.3], neck: [20.5, 17, 0.2], top: [16.4, 24, 0.35], coat: [15.5, 28, 0.35], dress: [10.5, 41, 0.4], bottom: [6, 32, 0.4],
-  socks: [3, 24, 0.5], shoes: [0.7, 25, 0.6], nails: [11.6, 9, 0.45, 5.6], wrist: [13.6, 17, 0.45, 5.4], hand: [11, 34, -0.7, -5], back: [15, 52, Math.PI - 0.45], tail: [9, 36, Math.PI - 0.7], look: [14.6, 80, 0.35],
+  socks: [3, 24, 0.5], shoes: [0.7, 25, 0.6], nails: [11.6, 9, 0.45, 5.6], wrist: [13.6, 17, 0.45, 5.4], hand: [11, 34, -0.7, -5], back: [15, 52, Math.PI - 0.45], tail: [9, 36, Math.PI - 0.7], look: [14.6, 80, 0.35], build: [14.6, 80, 0.45],
   // Things that need their own frame.
   'hand:4': [21, 52, -0.35, -5], 'hand:7': [15.5, 36, -0.35, -5.5], 'hand:8': [17, 36, -0.35, -5.5], 'hand:2': [14, 34, -0.35, -5.5], 'neck:4': [18.5, 26, 0.2], 'neck:7': [20, 22, 0.2],
 }
@@ -64,42 +65,68 @@ export class Doll {
     this._e = new THREE.Euler()
     this._v = new THREE.Vector3()
     this.slim = false
+    this.shape = null
+    this.full = true // the real height; false = everybody the same (Draw)
     this.pose({})
+  }
+
+  // The painted parts in this body's shape. Each keeps its plain geometry, to
+  // start from again (the arm switch hands it a new one).
+  fit() {
+    const hw = this.slim ? 1.5 : 2
+    for (const m of this.painted) {
+      const u = m.userData, at = u.boxKey
+      if (m.geometry !== u.fitted) { if (u.plain && u.plain !== m.geometry) u.plain.dispose(); u.plain = m.geometry; u.fittedAs = '' }
+      const as = this.shape && at !== 'head' ? JSON.stringify([hw, this.shape]) : ''
+      if (as === u.fittedAs && u.fitted) continue
+      if (u.fitted && u.fitted !== u.plain) u.fitted.dispose()
+      m.geometry = u.fitted = as ? fitGeometry(u.plain.clone(), at, this.shape, { hw, dy: at === 'torso' ? 16 : -6 }) : u.plain
+      u.fittedAs = as
+    }
   }
 
   dress(look, slim) {
     // Drawing calls this on every stroke; the 3D parts only change with the look.
-    const key = look ? JSON.stringify([slim, look.own, look.slots]) : ''
+    const key = look ? JSON.stringify([slim, look.own, look.slots, look.build]) : ''
     const same = key === this.key
     this.key = key
     this.slim = slim
+    this.shape = bodyShape(look?.build)
+    this.fit()
     if (same) return this.pose(this.posed)
     for (const k in this.at) for (const m of [...this.at[k].children]) { this.at[k].remove(m); m.geometry.dispose(); m.material.dispose() }
     if (look) for (const m of buildClothes(this.THREE, look, { slim })) this.at[m.userData.closetAt].add(m)
     this.pose(this.posed)
   }
 
+  // How much further away the camera has to be to see all of this height, and
+  // the hands of a wide body.
+  view() { return Math.max(1, this.tall / 1.06, 1 + 0.8 * ((this.shape?.top || 1) - 1.25)) }
+
   // p: { armR: [x, y, z] turns, ..., lean: [x, y, z], y: lift }. Everything
   // turns round its own joint; nothing given = standing straight, exactly
   // where the painting tools expect the parts.
   pose(p) {
     this.posed = p
-    const armX = this.slim ? 5.5 : 6
+    const armX = armJoint(this.shape, this.slim ? 1.5 : 2), legX = legJoint(this.shape)
     const set = (key, obj, x, y, z) => {
-      const [jx, jy, jz] = key === 'armR' ? [armX, 22, 0] : key === 'armL' ? [-armX, 22, 0] : JOINTS[key]
+      const [jx, jy, jz] = key === 'armR' ? [armX, 22, 0] : key === 'armL' ? [-armX, 22, 0] : key === 'legR' ? [legX, 10, 0] : key === 'legL' ? [-legX, 10, 0] : JOINTS[key]
       this._q.setFromEuler(this._e.set(...(p[key] || [0, 0, 0])))
       this._v.set(x - jx, y - jy, z - jz).applyQuaternion(this._q)
       obj.position.set(jx + this._v.x, jy + this._v.y, jz + this._v.z)
       obj.quaternion.copy(this._q)
     }
-    for (const m of this.painted) { const b = m.userData.rest; set(m.userData.boxKey, m, m.userData.boxKey.startsWith('arm') ? Math.sign(b[0]) * armX : b[0], b[1], b[2]) }
+    for (const m of this.painted) { const b = m.userData.rest, k = m.userData.boxKey; set(k, m, k.startsWith('arm') ? Math.sign(b[0]) * armX : k.startsWith('leg') ? Math.sign(b[0]) * legX : b[0], b[1], b[2]) }
     set('head', this.at.head, 0, HEAD_Y, 0)
     set('torso', this.at.torso, 0, 0, 0)
     for (const k of ['armR', 'armL']) set(k, this.at[k], k === 'armR' ? armX : -armX, 22, 0)
-    set('legR', this.at.legR, 2, 10, 0); set('legL', this.at.legL, -2, 10, 0)
+    set('legR', this.at.legR, legX, 10, 0); set('legL', this.at.legL, -legX, 10, 0)
     this.group.rotation.x = p.lean?.[0] || 0
     this.group.rotation.z = p.lean?.[2] || 0
-    this.group.position.y = p.y || 0
+    // Feet stay on the rug (y -2), whatever the height.
+    this.tall = this.full ? this.shape?.tall || 1 : 1
+    this.group.scale.setScalar(this.tall)
+    this.group.position.y = (p.y || 0) + 2 * (this.tall - 1)
   }
 }
 
@@ -263,7 +290,7 @@ export function startCloset(app) {
     edit(() => {
       // The first Closet look gets slim arms; after that the arm switch decides.
       if (!look?.slots.body) app.setSlim(true)
-      look = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: look?.own || '0000000000000000', slots: copy(slots) }
+      look = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: look?.own || '0000000000000000', slots: copy(slots), ...(look?.build ? { build: look.build } : {}) }
     }, opts)
     if (!calm()) spin = 1
     sparkle()
@@ -388,6 +415,9 @@ export function startCloset(app) {
     slots[slot] = { id: item.id, c: item.c, c2: item.c2, p: item.p || 0 }
     return slots
   }
+  // What the body type cards wear: close-fitting, so the shape shows.
+  const wornPlain = (slot, id, c, c2) => ({ [slot]: { id, c, c2, p: 0 } })
+  const BODY_SLOTS = { ...plainLook('top', itemOf('top', 1)), ...wornPlain('top', 1, '#ffffff', '#ff77aa'), ...wornPlain('bottom', 2, '#7788cc', '#ffffff'), ...wornPlain('shoes', 1, '#ff77aa', '#ffffff') }
   const itemPicture = (slot, item) => picture(`${slot}:${item.id}`, { slots: plainLook(slot, item) }, VIEWS[`${slot}:${item.id}`] || VIEWS[slot] || VIEWS.look)
   function drawPictures() {
     const cv = renderer.domElement, px = Math.min(320, cv.width, cv.height)
@@ -398,7 +428,7 @@ export function startCloset(app) {
       // What's on the open shelf first.
       const at = Math.max(0, queue.findIndex((p) => p.show?.some((c) => c.isConnected)))
       const p = queue.splice(at, 1)[0]
-      const full = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: p.look.own || '', slots: p.look.slots }
+      const full = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: p.look.own || '', slots: p.look.slots, build: p.look.build }
       thumb.ctx.clearRect(0, 0, 512, 512)
       paintLook(thumb.ctx, 8, full, { slim: thumb.slim })
       thumb.tex.needsUpdate = true
@@ -450,6 +480,7 @@ export function startCloset(app) {
           grid.append(c)
         }
       } else if (shelf === 'mine') drawOutfits()
+      else if (shelf === 'body') drawBuild()
       else for (const slot of sh.slots) {
         const grid = section(SLOT_NAMES[slot])
         if (slot === 'body') { grid.className = 'cl-swatches'; swatches(grid, SKINS, 'body', 'c'); continue }
@@ -462,6 +493,7 @@ export function startCloset(app) {
       c.classList.toggle('worn', on)
       c.setAttribute('aria-pressed', on ? 'true' : 'false')
     }
+    if (shelf === 'body') showBuild()
     for (const b of body.querySelectorAll('.cl-swatches [data-c]')) b.classList.toggle('active', s.body?.c === b.dataset.c)
     drawDye()
   }
@@ -512,12 +544,12 @@ export function startCloset(app) {
     if (!sh.slots.includes(slot) || !look?.slots[slot]) slot = sh.slots.find((k) => k !== 'body' && look?.slots[k]) || ''
     if (slot === 'bangs') slot = look?.slots.hair ? 'hair' : ''
     const s = look?.slots[slot]
-    const key = s ? JSON.stringify([slot, s, look.own]) : ''
+    const key = s ? JSON.stringify([slot, s, look.own]) : shelf
     if (key === dyeKey && dye.children.length) return
     dyeKey = key
     const scroll = [...dye.querySelectorAll('.cl-row')].map((r) => r.scrollLeft)
     dye.replaceChildren()
-    if (!s) { dye.append(el('p', 'cl-hint', shelf === 'looks' ? 'Tap a look to wear it. Then change anything you like.' : shelf === 'mine' ? 'Outfits you save stay here.' : 'Tap something to wear it. Then pick its colors here.')); return }
+    if (!s) { dye.append(el('p', 'cl-hint', shelf === 'looks' ? 'Tap a look to wear it. Then change anything you like.' : shelf === 'mine' ? 'Outfits you save stay here.' : shelf === 'body' ? 'Friends see this in games too. Looks only.' : 'Tap something to wear it. Then pick its colors here.')); return }
     dye.append(el('div', 'cl-dye-name', itemOf(slot, s.id)?.name || SLOT_NAMES[slot]))
     const colors = slot === 'hair' ? HAIR_COLORS : COLORS
     const row = (label, k) => {
@@ -592,6 +624,99 @@ export function startCloset(app) {
     box.hidden = false
   }
 
+  // ---------- Body type, height and weight ----------
+  let imperial = /-(US|LR|MM)$/i.test(navigator.language || '')
+  try { const u = localStorage.getItem(UNITS_KEY); if (u) imperial = u === 'us' } catch { /* private window */ }
+  const feet = (cm) => { const i = Math.round(cm / 2.54); return `${Math.floor(i / 12)}'${i % 12}"` }
+  const buildNow = () => ({ ...(look?.build || PLAIN_BUILD) })
+  const samePlain = (b) => b.t === PLAIN_BUILD.t && b.h === PLAIN_BUILD.h && b.w === PLAIN_BUILD.w
+  // Each slider step is one inch or cm, one pound or kg: what the label says.
+  const UNITS = {
+    h: { name: 'Height', us: { to: (cm) => Math.round(cm / 2.54), from: (i) => i * 2.54, text: feet, min: 48, max: 84 }, metric: { to: (cm) => cm, from: (cm) => cm, text: (cm) => cm + ' cm', min: BUILD_LIMITS.h[0], max: BUILD_LIMITS.h[1] } },
+    w: { name: 'Weight', us: { to: (lb) => lb, from: (lb) => lb, text: (lb) => lb + ' lb', min: BUILD_LIMITS.w[0], max: BUILD_LIMITS.w[1] }, metric: { to: (lb) => Math.round(lb * 0.45359), from: (kg) => kg / 0.45359, text: (lb) => Math.round(lb * 0.45359) + ' kg', min: 32, max: 181 } },
+  }
+  let sliding = null // the build while a slider is held, before it's kept
+  let slideFrame = 0
+  // Only the hidden strip changes, never the picture: a drawing stays as it is.
+  function keepBuild(b) {
+    sliding = null
+    cancelAnimationFrame(slideFrame)
+    b = cleanBuild(b)
+    const now = buildNow()
+    if (b.t === now.t && b.h === now.h && b.w === now.w) { doll.dress(look, app.slim()); return showBuild() }
+    app.pushUndo()
+    if (!look) look = { owned: {}, own: '0000000000000000', slots: {} }
+    if (samePlain(b)) delete look.build; else look.build = b
+    lastSig = signature()
+    lastSize = app.size()
+    stampLook(app.ctx, app.res(), look)
+    app.syncAfterEdit()
+    app.scheduleSave()
+  }
+  function previewBuild(b) {
+    sliding = cleanBuild(b)
+    showBuild()
+    cancelAnimationFrame(slideFrame)
+    slideFrame = requestAnimationFrame(() => { if (sliding) doll.dress({ own: '', slots: {}, ...look, build: sliding }, app.slim()) })
+  }
+  const buildUi = {}
+  function drawBuild() {
+    const grid = section('Body type')
+    grid.classList.add('cl-builds')
+    BUILDS.forEach((T, t) => {
+      const c = card(T.name, picture('build:' + t, { build: { t, h: PLAIN_BUILD.h, w: typicalWeight(t, PLAIN_BUILD.h) }, slots: BODY_SLOTS }, VIEWS.build), () => {
+        const h = buildNow().h
+        keepBuild({ t, h, w: typicalWeight(t, h) })
+        if (!calm()) spin = 1
+      })
+      c.dataset.build = t
+      grid.append(c)
+    })
+    const box = section('Height and weight')
+    box.className = 'cl-build'
+    for (const key of ['h', 'w']) {
+      const row = el('label', 'cl-slide'), out = el('output'), input = el('input')
+      input.type = 'range'
+      input.step = 1
+      input.dataset.key = key
+      input.setAttribute('aria-label', UNITS[key].name)
+      const read = () => ({ ...(sliding || buildNow()), [key]: Math.round(UNITS[key][imperial ? 'us' : 'metric'].from(+input.value)) })
+      input.addEventListener('input', () => previewBuild(read()))
+      input.addEventListener('change', () => keepBuild(read()))
+      row.append(el('span', '', UNITS[key].name), input, out)
+      box.append(row)
+      buildUi[key] = { input, out }
+    }
+    const units = el('div', 'cl-units')
+    units.setAttribute('role', 'group')
+    units.setAttribute('aria-label', 'Units')
+    for (const [us, name] of [[true, 'ft / lb'], [false, 'cm / kg']]) {
+      const b = button('tbtn', name, () => {
+        imperial = us
+        try { localStorage.setItem(UNITS_KEY, us ? 'us' : 'metric') } catch { /* private window */ }
+        showBuild()
+      })
+      b.dataset.us = us ? '1' : ''
+      units.append(b)
+    }
+    units.append(button('tbtn', 'Reset', () => keepBuild(PLAIN_BUILD)))
+    box.append(units)
+  }
+  function showBuild() {
+    if (shelf !== 'body' || !buildUi.h?.input.isConnected) return
+    const b = sliding || buildNow()
+    for (const c of body.querySelectorAll('[data-build]')) { const on = +c.dataset.build === b.t; c.classList.toggle('worn', on); c.setAttribute('aria-pressed', on ? 'true' : 'false') }
+    for (const key of ['h', 'w']) {
+      const u = UNITS[key][imperial ? 'us' : 'metric'], { input, out } = buildUi[key]
+      input.min = u.min
+      input.max = u.max
+      if (!sliding) input.value = u.to(b[key])
+      out.textContent = u.text(b[key])
+      input.setAttribute('aria-valuetext', out.textContent)
+    }
+    for (const x of body.querySelectorAll('.cl-units [data-us]')) { const on = !!x.dataset.us === imperial; x.classList.toggle('active', on); x.setAttribute('aria-pressed', on ? 'true' : 'false') }
+  }
+
   // ---------- Outfits you saved ----------
   function loadOutfits() { try { const l = JSON.parse(localStorage.getItem(OUTFITS_KEY) || '[]'); return Array.isArray(l) ? l.filter((o) => o?.look?.slots) : [] } catch { return [] } }
   function keepOutfits(list) { try { localStorage.setItem(OUTFITS_KEY, JSON.stringify(list)); return true } catch { return false } }
@@ -658,6 +783,17 @@ export function startCloset(app) {
   rug.position.y = -2.05
   scene.add(rug)
 
+  // Somebody tall: the camera backs off, however it was turned or zoomed.
+  let framed = 1
+  function reframe() {
+    const v = mode === 'draw' ? 1 : doll.view()
+    if (v === framed) return
+    const { position } = app.camera, { target } = app.controls, k = v / framed
+    position.sub(target).multiplyScalar(k)
+    position.add(target.multiplyScalar(k))
+    framed = v
+  }
+
   function setMode(next, { keep = true } = {}) {
     mode = next
     document.body.dataset.mode = next
@@ -667,8 +803,10 @@ export function startCloset(app) {
     brighten()
     doll.group.rotation.y = 0
     spin = 0
+    doll.full = next !== 'draw'
     doll.pose({})
     show.entered(next)
+    reframe()
     if (next === 'draw') { doll.clothes.visible = $('part-clothes').classList.contains('active'); app.modeChanged() } else {
       doll.clothes.visible = true
       app.modeChanged()
@@ -685,6 +823,7 @@ export function startCloset(app) {
   function tick(dt) {
     if (mode === 'draw') return
     if (emptySlot) firstLook()
+    reframe()
     if (queue.length) drawPictures()
     time += dt
     if (show.tick(dt)) return
@@ -710,7 +849,7 @@ export function startCloset(app) {
     if (mode !== 'closet') return
     const hit = raycaster.intersectObject(doll.group, true).find((h) => h.object.visible)
     if (!hit) return
-    const o = hit.object.userData, y = hit.point.y, s = look?.slots || {}
+    const o = hit.object.userData, y = (hit.point.y + 2) / doll.tall - 2, s = look?.slots || {}
     if (o.closetPart === 'hat') shelf = 'hats'
     else if (o.closetPart === 'back') shelf = 'wings'
     else if (o.closetPart === 'hand') shelf = 'extras'
@@ -727,10 +866,10 @@ export function startCloset(app) {
     b.dataset.shelf = sh.key
     b.setAttribute('role', 'tab')
     const l = LOOKS[sh.key === 'mine' ? 5 : 0]
-    b.append(sh.pic ? itemPicture(sh.pic[0], itemOf(...sh.pic)) : picture('look:' + l.name, { slots: { body: { id: 1, c: SKINS[1 + (LOOKS.indexOf(l) * 3) % 7], c2: '#000000', p: 0 }, ...l.slots } }, VIEWS.look), el('span', '', sh.name))
+    b.append(sh.key === 'body' ? picture('build:0', { slots: BODY_SLOTS }, VIEWS.build) : sh.pic ? itemPicture(sh.pic[0], itemOf(...sh.pic)) : picture('look:' + l.name, { slots: { body: { id: 1, c: SKINS[1 + (LOOKS.indexOf(l) * 3) % 7], c2: '#000000', p: 0 }, ...l.slots } }, VIEWS.look), el('span', '', sh.name))
     rail.append(b)
   }
-  const startOver = () => { edit(() => { look = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: look?.own || '0000000000000000', slots: { body: look.slots.body || { id: 1, c: '#ffccaa', c2: '#000000', p: 0 }, eyes: look.slots.eyes || { id: 1, c: '#5599dd', c2: '#99ddff', p: 0 }, mouth: look.slots.mouth || { id: 1, c: '#dd6677', c2: '#dd6677', p: 0 }, ...(look.slots.hair ? { hair: look.slots.hair, bangs: look.slots.bangs } : {}) } } }) }
+  const startOver = () => { edit(() => { look = { owned: Object.fromEntries(ALL_AREAS.map((a) => [a, true])), own: look?.own || '0000000000000000', ...(look?.build ? { build: look.build } : {}), slots: { body: look.slots.body || { id: 1, c: '#ffccaa', c2: '#000000', p: 0 }, eyes: look.slots.eyes || { id: 1, c: '#5599dd', c2: '#99ddff', p: 0 }, mouth: look.slots.mouth || { id: 1, c: '#dd6677', c2: '#dd6677', p: 0 }, ...(look.slots.hair ? { hair: look.slots.hair, bangs: look.slots.bangs } : {}) } } }) }
   foot.append(
     button('tbtn', 'Surprise me', surprise),
     button('tbtn', 'Take it all off', startOver),
@@ -756,6 +895,7 @@ export function startCloset(app) {
   try { if (localStorage.getItem(MODE_KEY) === 'draw') first = 'draw' } catch { /* private window */ }
   // Only the tabs: the skin itself loads right after this.
   mode = first
+  doll.full = first !== 'draw'
   document.body.dataset.mode = first
   for (const b of document.querySelectorAll('.mode-tabs [data-mode]')) b.classList.toggle('active', b.dataset.mode === first)
   rug.visible = first === 'closet'
@@ -764,7 +904,7 @@ export function startCloset(app) {
   if (first === 'closet') { app.camera.position.set(0, 23, 66); app.controls.target.set(0, 15.2, 0) }
 
   // For tests.
-  window.__closet = { look: () => look, wear: (slot, id) => wear(slot, itemOf(slot, id)), recolor, wearLook: (n) => wearLook(fullLook(LOOKS.find((l) => l.name === n))), surprise, setMode, show, pending: () => queue.length, doll, camera: app.camera, controls: app.controls }
+  window.__closet = { look: () => look, wear: (slot, id) => wear(slot, itemOf(slot, id)), recolor, keepBuild, wearLook: (n) => wearLook(fullLook(LOOKS.find((l) => l.name === n))), surprise, setMode, show, pending: () => queue.length, doll, camera: app.camera, controls: app.controls }
 
   return { synced, load: () => { loaded = true }, rearm, smartEdit, shiftColors, tick, tapped, mode: () => mode }
 }

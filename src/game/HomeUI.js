@@ -15,6 +15,7 @@ import { setColorblindMode } from './Accessibility.js'
 import { ACHIEVEMENTS } from './Achievements.js'
 import { CAREER_RANK_TITLES, EVENT_BANNERS, GOAL_CANDIDATES, MAX_GOALS, MENU_PAINT_CACHE_KEY, MENU_PAINT_CACHE_ROOTS, MUTATOR_LABEL_KEYS, NEARLY_THERE_CANDIDATES, NEWS_TICKER_LATE_NIGHT, NEWS_TICKER_MID_NIGHT, WEEKLY_FEATURED_MUTATOR_BONUS_COINS, _escapeHtml, _safeStatNumber, _weeklyFeaturedMutatorKey, saveSettings, todayDateString } from './Game.js'
 import { loadLanguage, setLanguage, t } from './i18n.js'
+import { privateInfoIn } from './PrivateInfo.js'
 import { holidayDate } from './LiveConfig.js'
 import { buyNameChange } from './ShopIdentity.js'
 import { applyMyNameLook } from './NameChatStyles.js'
@@ -321,6 +322,10 @@ export function _bindHomepageBatch(game) {
       if (game.profileBioInput.value.length > 5000) game.profileBioInput.value = game.settings.bio
       saveSettings(game.settings)
       game._renderProfileBioCounter()
+    })
+    // Done typing: say so when others won't see it (OnlineUI leaves it out).
+    game.profileBioInput.addEventListener('change', () => {
+      if (privateInfoIn(game.settings.bio)) game._showHomepageToast(t('privateStopBio'))
     })
   }
 

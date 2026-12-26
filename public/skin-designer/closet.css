@@ -249,3 +249,19 @@ button.tbtn.sh-go { font-size: 0.95rem; padding: 10px 20px; }
 }
 @media (prefers-reduced-motion: reduce) { #sparkles i, .sh-say, #stageFlash.go { animation: none; } .cl-card:hover { transform: none; } }
 body.high-contrast :is(.cl-card.worn, .cl-shelf.active, .sh-item.active) { border-color: var(--text); }
+
+/* ---------- Body: type, height and weight ---------- */
+.cl-grid.cl-builds { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.cl-build { display: grid; gap: 10px; }
+.cl-slide { display: grid; grid-template-columns: 54px minmax(0, 1fr) 58px; align-items: center; gap: 10px; font: 700 13px Arial, sans-serif; color: var(--text); }
+.cl-slide input { width: 100%; min-width: 0; height: 28px; margin: 0; accent-color: var(--accent); cursor: pointer; touch-action: pan-y; }
+.cl-slide output { text-align: right; font-variant-numeric: tabular-nums; }
+.cl-units { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-units button:last-child { margin-left: auto; }
+@media (max-width: 600px) {
+  .cl-build { gap: 4px; }
+  .cl-builds .cl-card { padding: 3px 0 4px; font-size: 10.5px; letter-spacing: -0.2px; }
+  .cl-builds .cl-pic { max-width: 38px; }
+  .cl-builds .cl-card.worn::after { width: 16px; height: 16px; }
+}
+@media (max-height: 720px) and (max-width: 600px) { .cl-title:has(+ .cl-build) { display: none; } }

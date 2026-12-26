@@ -8,6 +8,7 @@
 // GalleryUI.js: plain functions taking `game`.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText, _formatRelativeTime } from './Game.js'
 
 export const TV_DAILY_CAP = 3 // guess - Gaymi said "daily cap"
@@ -290,6 +291,7 @@ async function submitPost(game) {
   if (draft.kind === 'gif' && (!draft.gif || !draft.thumb)) { status.textContent = t('tvNeedClip'); return }
   const title = _censorText($('tv-post-title').value.trim()).slice(0, 40)
   if (!title) { status.textContent = t('galleryNeedTitle'); return }
+  if (stopPrivate(game, title, (why) => { status.textContent = why })) return
   const btn = $('tv-post-submit')
   btn.disabled = true
   try {

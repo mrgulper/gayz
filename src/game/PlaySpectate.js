@@ -44,6 +44,7 @@ import { BOTTOM } from './Underground.js'
 import { BLOCK_TYPES } from './BuildMode.js'
 import { blockFaceCanvases } from './BlockTextures.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { postToGallery } from './GalleryUI.js'
 import { PHOTO_FILTERS, filterDefs, applyFilter } from './PhotoFilters.js'
 import { isOffline } from './Offline.js'
@@ -557,6 +558,7 @@ export class PlaySpectate {
     const name = window.prompt(t('photoPostPrompt'), '')
     const title = _censorText((name || '').trim()).slice(0, 40)
     if (!title) return
+    if (stopPrivate(game, title, (why) => this._note(why))) return
     // A smaller JPEG, a little smaller again until it fits.
     let image = ''
     for (let w = Math.min(POST_WIDTH, shot.width); w >= 240 && !image; w = Math.round(w * 0.75)) {

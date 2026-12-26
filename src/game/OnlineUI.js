@@ -15,6 +15,7 @@ import { CLOUD_BASE_UID_KEY, readBase } from './CloudMerge.js'
 import { ACHIEVEMENTS } from './Achievements.js'
 import { GLOBAL_KILLS_MILESTONE_STEP, POLL_ID, POLL_OPTIONS, _escapeHtml, _safeStatNumber, _thisWeekStr, saveShopProgress } from './Game.js'
 import { t } from './i18n.js'
+import { privateInfoIn } from './PrivateInfo.js'
 import { clanMonthKey, currentClanXp } from './Xp.js'
 import { applyPublicPrivacy } from './SocialSettings.js'
 import { flushWarPoints, entryFields as clanWarFields } from './ClanWar.js'
@@ -370,7 +371,8 @@ export async function _pushOnlineStats(game) {
   // game file - the VIEWING client's own t() formats it in their own
   // language, not the profile owner's. _renderOtherProfileEntry is the
   // read side of game same change.
-  entry.bio = (game.settings.bio || '').slice(0, 5000)
+  // A bio with a phone number, email, link or address in it stays private.
+  entry.bio = privateInfoIn(game.settings.bio) ? '' : (game.settings.bio || '').slice(0, 5000)
   entry.totalDeaths = _safeStatNumber(game.careerStats.totalDeaths)
   entry.totalRuns = _safeStatNumber(game.careerStats.totalRuns)
   entry.lifetimePlaytimeSeconds = _safeStatNumber(game.careerStats.lifetimePlaytimeSeconds)

@@ -371,6 +371,8 @@ export function shoot(surv) {
   const box = new THREE.Box3()
   const hitPoint = surv._v
   let impact = null
+  // Where each one was struck first (HitReact.js moves that part).
+  const struckAt = new Map()
   // The Flamethrower's fire rolls out from just in front of you (below
   // the middle of the screen, where the nozzle is), hit or miss.
   if (w.burn) {
@@ -434,6 +436,7 @@ export function shoot(surv) {
       }
       // Leg Shots (LegShots.js): a bit less damage, but it may fall and crawl.
       if (hit.leg) legHits.add(hit.z)
+      if (!struckAt.has(hit.z)) struckAt.set(hit.z, ray.at(hit.d, new THREE.Vector3()))
       addHit(hit.z, damage * (hit.head ? HEAD_MULT * (surv.cfg?.headshotMult ?? 1) : hit.leg ? LEG_DAMAGE : 1), hit.head ? 'head' : hit.leg ? 'leg' : 'body', ray.at(hit.d, new THREE.Vector3()))
     }
     if (struck.length) {
@@ -520,9 +523,10 @@ export function shoot(surv) {
       if (arm?.clang) surv.tricks?.armor.clang(z, arm.at)
       if (fiery) surv.fireRounds.ignite(z, true)
       z.flash = 0.12
+      surv.react?.hit(z, amount, center.direction, struckAt.get(z))
       surv._bleedZombie(z)
     } else {
-      surv.damageZombie(z, amount, center.direction)
+      surv.damageZombie(z, amount, center.direction, null, struckAt.get(z))
       const arm = armorHits.get(z)
       if (arm) {
         surv.tricks?.armor.chip(z, arm.chip, arm.head)
@@ -587,6 +591,6 @@ export function _shake(surv, px) {
 export function reload(surv) {
   if (!surv.active || surv.dead || surv.ring || surv._reloadLeft > 0 || surv.mag >= surv.magSize() || surv.reserve <= 0) return
   surv._reloadLeft = surv._reloadTime()
-  try { audioEngine.playReload({ magSize: surv.magSize() }) } catch { /* no audio */ }
+  try { audioEngine.playReload({ magSize: surv.magSize(), reloadTime: surv._reloadLeft }) } catch { /* no audio */ }
   surv._renderHud()
 }

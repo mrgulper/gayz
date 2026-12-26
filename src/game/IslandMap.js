@@ -16,6 +16,18 @@ import { LastFog, LASTFOG_STEPS, LASTFOG_TESS, LASTFOG_GAYMI } from './LastFog.j
 import { TheCrack, CRACK_STEPS, CRACK_TESS, CRACK_GAYMI } from './TheCrack.js'
 import { DeadStopBridge, BRIDGE_STEPS, BRIDGE_TESS, BRIDGE_GAYMI } from './DeadStopBridge.js'
 import { buildBridge } from './CityPlaces.js'
+import { ClosingTime, MALL_STEPS, MALL_TESS, MALL_GAYMI } from './ClosingTime.js'
+import { buildMall } from './MallPlace.js'
+import { Skyline, SKY_STEPS, SKY_TESS, SKY_GAYMI } from './Skyline.js'
+import { buildSkyline } from './SkylinePlace.js'
+import { WrongLine, SUB_STEPS, SUB_TESS, SUB_GAYMI } from './WrongLine.js'
+import { buildSubway } from './SubwayPlace.js'
+import { PowerUp, POW_STEPS, POW_TESS, POW_GAYMI } from './PowerUp.js'
+import { buildPower } from './PowerPlace.js'
+import { ClosedPark, PARK_STEPS, PARK_TESS, PARK_GAYMI } from './ClosedPark.js'
+import { buildPark } from './ParkPlace.js'
+import { LastRide, COAST_STEPS, COAST_TESS, COAST_GAYMI } from './LastRide.js'
+import { buildCoaster } from './CoasterPlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -29,6 +41,12 @@ export const ISLE_LASTFOG = 29
 // Chapter 4, The City That Never Sleeps.
 export const CITY_CRACK = 30
 export const CITY_BRIDGE = 31
+export const CITY_MALL = 32
+export const CITY_SKYLINE = 33
+export const CITY_SUBWAY = 34
+export const CITY_POWER = 35
+export const CITY_PARK = 36
+export const CITY_COASTER = 37
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -47,7 +65,13 @@ const PLACES = {
   // (Nana's clearing, then Brightwell.)
   [CITY_CRACK]: { zone: 'crack', built: ['works', buildWorks], make: TheCrack, tess: CRACK_TESS, gaymi: CRACK_GAYMI },
   [CITY_BRIDGE]: { zone: 'bridge', built: ['bridge', buildBridge], make: DeadStopBridge, tess: BRIDGE_TESS, gaymi: BRIDGE_GAYMI },
+  [CITY_MALL]: { zone: 'mall', built: ['mall', buildMall], make: ClosingTime, tess: MALL_TESS, gaymi: MALL_GAYMI },
+  [CITY_SKYLINE]: { zone: 'skyline', built: ['skyline', buildSkyline], make: Skyline, tess: SKY_TESS, gaymi: SKY_GAYMI },
+  [CITY_SUBWAY]: { zone: 'subway', built: ['subway', buildSubway], make: WrongLine, tess: SUB_TESS, gaymi: SUB_GAYMI },
+  [CITY_POWER]: { zone: 'power', built: ['power', buildPower], make: PowerUp, tess: POW_TESS, gaymi: POW_GAYMI },
+  [CITY_PARK]: { zone: 'park', built: ['park', buildPark], make: ClosedPark, tess: PARK_TESS, gaymi: PARK_GAYMI },
+  [CITY_COASTER]: { zone: 'coaster', built: ['coaster', buildCoaster], make: LastRide, tess: COAST_TESS, gaymi: COAST_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS]

@@ -61,7 +61,7 @@ export function nearest(fog, x, z) {
 
 // Damage to Gaymi, the train or the gate: a bit less with two of you.
 export function guardHurt(fog, n) {
-  return n / Math.min(GUARD_MAX, 1 + (GUARD_MUL - 1) * (team(fog) - 1))
+  return (n * (fog.mercy?.hurt ?? 1)) / Math.min(GUARD_MAX, 1 + (GUARD_MUL - 1) * (team(fog) - 1))
 }
 
 // A zombie the story just made: more health with more of you, and maybe
@@ -118,5 +118,5 @@ export function missionStart(fog) {
 export function update(fog, storyY) {
   const c = fog.s.couch
   if (!c?.active || !c.joined) return
-  if (c.p2.y < storyY - 6) bringP2(fog)
+  if (c.p2.y < storyY - 6 && !fog.line?.fell?.(c.p2)) bringP2(fog)
 }

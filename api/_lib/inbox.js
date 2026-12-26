@@ -186,6 +186,16 @@ export async function contentReportAlert(db, { kind, code } = {}, now = Date.now
   return { ok: true }
 }
 
+// A Gallery post or comment got a report (galleryReports.js, which saved
+// it). Told at the first one and when it's hidden for everyone.
+export async function galleryReportAlert(db, { post, comment, text, name, count }, now = Date.now()) {
+  if (count !== 1 && count !== 10) return false
+  const isRude = await loadRudeChecker(db)
+  const what = comment ? 'Gallery comment' : 'Gallery post'
+  const line = oneLine(text, 200)
+  return alertOnce(db, `gallery_${post}${comment ? `_${comment}` : ''}_${count}`, HOUR, `🚩 **${what} ${count === 10 ? 'hidden** (10 reports)' : 'reported**'} by ${isRude(name) ? '(name hidden)' : oneLine(name, 24) || '?'}${isRude(line) ? `\n${HIDDEN_LINE}` : line ? `\n> ${line}` : ''}`, now)
+}
+
 // --- Feedback ---
 
 // What a bug brings along by itself (BugReport.js bugDetails).
