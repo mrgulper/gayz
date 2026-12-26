@@ -100,6 +100,8 @@ export function _hurtPlayer(surv, amount, from, cause) {
   }
   // Skill tree: Not Today, once a game.
   if (surv.health <= 0) surv.skills?.cheatDeath()
+  // The story's gold chest plate (GoldArmor.js).
+  if (surv.health <= 0) surv.goldFog?.saves()
   if (surv.health > 0) surv.skills?.onHurt()
   // You Are the Horde: on in another zombie of yours (HordeMode.js).
   if (surv.health <= 0 && surv.horde?.jump()) return

@@ -101,6 +101,11 @@ export function damageZombie(surv, z, amount, dir = null, by = null, at = null) 
   if (z.tbWeak && amount > 0) amount *= z.tbWeak
   // The Conductor's share of health for the wagon he's on (ConductorFight.js).
   if (z.gfFloor != null) amount = Math.min(amount, Math.max(0, z.health - z.gfFloor))
+  // Frozen by Shatter: one hit and it bursts (GemPowers.js).
+  if (z.gfBrittle && amount > 0) {
+    if (z.frozen > 0) amount = Math.max(amount, z.maxHealth * z.gfBrittle)
+    if (!(z.frozen > 0) || z.gfBrittle < 1) z.gfBrittle = 0
+  }
   // Frozen in Frostpine's ice: the ice takes the hit (Frostpine.js).
   if (z.gfIce) amount = surv.goldFog?.line?.iceHit?.(z, amount) ?? 0
   z.health -= amount
