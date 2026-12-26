@@ -119,12 +119,10 @@ export async function claimId(db, fs, { tok, pid, buy } = {}, now = Date.now()) 
     fs.accountsByPid(pid),
   ])
   if (!buy && had.some((d) => d.data.auto !== true)) return { ok: true, own: false }
-  // Somebody else already plays under it. A bought one has to be new; for a
-  // player's own first ID, whoever had it first (Google's own date on their
-  // leaderboard entry) keeps it.
-  const others = players.filter((a) => a.uid !== uid)
-  const since = players.find((a) => a.uid === uid)?.since || Infinity
-  if (others.length && (buy || others.some((a) => !(a.since > since)))) return taken()
+  // Somebody else shows it on the leaderboard: nobody gets it by itself.
+  // Which ID an entry says is up to the player, so it can't prove who had it
+  // first. The team can give one of them another ID (changeId in admin.js).
+  if (players.some((a) => a.uid !== uid)) return taken()
   if (!(await takeShare(db, dayBox(now), `u_${uid}`, 'claimId', now))) throw new ServerError(429, 'too-many')
   try {
     await fs.claimPlayerIdFor(uid, pid, now, !buy)

@@ -264,8 +264,8 @@ export async function accountByUid(uid) {
 const ACCOUNT_FIELDS = ['name', 'playerId', 'bestNight', 'lastActiveAt', 'clanId']
 
 // Signed-in accounts (leaderboard docs) where `field` equals `value`, at
-// most 10: [{ uid, nickname, playerId, bestNight, lastActiveAt, clanId, since }]
-// (since = when Google first saw that entry). An entry's name is in `name`.
+// most 10: [{ uid, nickname, playerId, bestNight, lastActiveAt, clanId }]. An
+// entry's name is in `name`.
 async function accountsWhere(field, value) {
   const rows = await call(':runQuery', {
     structuredQuery: {
@@ -280,7 +280,7 @@ async function accountsWhere(field, value) {
     const d = r.document
     if (!d?.name) continue
     const f = d.fields || {}
-    out.push({ uid: d.name.split('/').pop(), nickname: str(f.name), playerId: str(f.playerId), bestNight: int(f.bestNight), lastActiveAt: int(f.lastActiveAt), clanId: str(f.clanId), since: Date.parse(d.createTime) || 0 })
+    out.push({ uid: d.name.split('/').pop(), nickname: str(f.name), playerId: str(f.playerId), bestNight: int(f.bestNight), lastActiveAt: int(f.lastActiveAt), clanId: str(f.clanId) })
   }
   return out
 }

@@ -22,7 +22,7 @@ test.beforeEach(() => {
   setRoleLookupForTests(async (tok) => (String(tok).startsWith('token-for-') ? String(tok).slice(10) : null))
 })
 
-// playerIds and leaderboard entries: { pid: { uid, auto } }, [{ uid, playerId, since }].
+// playerIds and leaderboard entries: { pid: { uid, auto } }, [{ uid, playerId }].
 function fakeFs(ids = {}, players = []) {
   return {
     ids,
@@ -34,18 +34,27 @@ function fakeFs(ids = {}, players = []) {
   }
 }
 
-test('one Player ID, one account: the first one keeps it, nobody can collect them', async () => {
+test('one Player ID, one account: nobody can take or collect them', async () => {
   const db = fakeServerDb()
-  const fs = fakeFs({}, [{ uid: 'uidAnn', playerId: 'ANN001', since: 100 }, { uid: 'uidTroll', playerId: 'ANN001', since: 200 }])
+  const board = [{ uid: 'uidAnn', playerId: 'ANN001' }]
+  const fs = fakeFs({}, board)
   await expect(claimId(db, fs, { pid: 'ANN001' }, t0)).rejects.toMatchObject({ status: 401 })
   await expect(claimId(db, fs, { tok: ANN, pid: 'no' }, t0)).rejects.toMatchObject({ status: 400 })
   await expect(claimId(db, null, { tok: ANN, pid: 'ANN001' }, t0)).rejects.toMatchObject({ status: 503 })
-  // Somebody who copied it later, and somebody new: no.
+  // Somebody without it on their entry: no.
   expect(await claimId(db, fs, { tok: TROLL, pid: 'ANN001' }, t0)).toEqual({ ok: false, taken: true })
   expect(await claimId(db, fs, { tok: 'token-for-uidNew', pid: 'ANN001' }, t0)).toEqual({ ok: false, taken: true })
   await expect(claimId(db, fs, { tok: TROLL, pid: 'ANN001', buy: true }, t0)).rejects.toMatchObject({ code: 'taken' })
   expect(fs.ids).toEqual({})
-  // Whoever had it first: yes, and again.
+  // Somebody who copied it onto theirs: nobody
+  // gets it by itself, until the team has given one of them another ID.
+  board.unshift({ uid: 'uidTroll', playerId: 'ANN001' })
+  expect(await claimId(db, fs, { tok: TROLL, pid: 'ANN001' }, t0)).toEqual({ ok: false, taken: true })
+  expect(await claimId(db, fs, { tok: ANN, pid: 'ANN001' }, t0)).toEqual({ ok: false, taken: true })
+  expect(fs.ids).toEqual({})
+  expect(db.root.idOwners).toBeUndefined()
+  board.shift()
+  // The one player who shows it: yes, and again.
   expect(await claimId(db, fs, { tok: ANN, pid: 'ANN001' }, t0)).toEqual({ ok: true })
   expect(await claimId(db, fs, { tok: ANN, pid: 'ANN001' }, t0)).toEqual({ ok: true })
   expect(fs.ids).toEqual({ ANN001: { uid: 'uidAnn', auto: true } })
