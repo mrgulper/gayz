@@ -16,7 +16,7 @@ import { ServerError } from './servers.js'
 
 // 'history' actions that get an Undo button.
 export const UNDO_ACTIONS = new Set([
-  'banner', 'events', 'motd', 'switches', 'maintenance', 'sale', 'mapWeek', 'tuning', 'scheduleAdd', 'scheduleRemove', 'dailySet', 'dailyRemove',
+  'banner', 'events', 'motd', 'switches', 'modes', 'allOff', 'maintenance', 'sale', 'mapWeek', 'tuning', 'scheduleAdd', 'scheduleRemove', 'dailySet', 'dailyRemove',
   'kick', 'unban', 'ipBan', 'ipUnban', 'mute', 'unmute', 'warn', 'deleteWarning', 'note', 'watch', 'unwatch',
   'dismissPlayerReport', 'dismissContentReport', 'hide', 'lbHide', 'lbUnhide', 'cheatDismiss',
   'codeAdd', 'codeRemove', 'giveTo', 'takeFrom', 'roleSet', 'roleRemove', 'roleSettings',

@@ -59,7 +59,7 @@ export default {
   dmModeBuilder: "Guerra de Bloques",
   dmModeLowGrav: "Baja Gravedad",
   dmModeHeadshots: "Solo Tiros a la Cabeza",
-  bwStart: "¡Guerra de Bloques! Llevas {n} bloques (casilla 2): sostenlos y haz clic derecho (móvil: el botón de disparo) para construir cobertura cuando quieras. Cada baja te da {k} más. Los bloques construidos se rompen con disparos y no vuelven a crecer.",
+  bwStart: "¡Guerra de Bloques! Llevas {n} bloques (casilla 2): sostenlos y haz clic derecho (móvil: el botón de disparo) para construir cobertura cuando quieras. Cada baja te da {k} más. Las balas no los rompen (usa un cuchillo o la mano vacía) y no vuelven a crecer.",
   bwHud: "Bloques {n}",
   bwMore: "+{n} bloques",
   lgStart: "¡Baja Gravedad! Saltos lunares y caídas lentas para todos. Cuidado con los bordes: el vacío sigue matando.",

@@ -50,6 +50,7 @@ import { CURRENCIES, cleanAmounts, hasAmounts } from './Currencies.js'
 import { pushToCloud } from './CloudSaveUI.js'
 import { setDailyOverrides } from './DailyChallenge.js'
 import { WORLD_EVENT_KINDS, DISASTER_KINDS, TUNE_LIMITS } from './LiveLists.js'
+import { pausedChips } from './PausedModes.js'
 
 const CACHE_KEY = 'gayz-live-config'
 const CLOSED_KEY = 'gayz-live-banner-closed'
@@ -78,7 +79,7 @@ export const STAFF_UID = 'gayzTeam'
 // Horde Night's extra zombies per wave.
 export const HORDE_MULT = 1.5
 
-const EMPTY = { roles: [], myRoles: null, madeAch: [], myAch: [], rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
+const EMPTY = { roles: [], myRoles: null, madeAch: [], myAch: [], rewinds: [], myGifts: [], myTakes: [], newName: null, banner: null, motd: null, events: {}, ends: {}, sale: null, staffMsg: null, gift: null, mapWeek: null, daily: {}, hidden: { maps: [], builds: [], players: [] }, ban: null, mute: null, warnings: [], replies: [], idShopBlocked: false, newId: null, off: [], modesOff: [], maintenance: null, poll: null, tuning: null, worldDrop: null }
 
 function readCache() {
   try {
@@ -193,6 +194,12 @@ export function featureOff(id) {
   return Array.isArray(config.off) && config.off.includes(id)
 }
 
+// Paused game modes and minigames (PausedModes.js has the rest). Without
+// internet nothing is: nobody could tell that player it's fixed.
+export function modesOff() {
+  return Array.isArray(config.modesOff) && navigator.onLine !== false ? config.modesOff : []
+}
+
 export function switchedOffText(id) {
   return t('liveSwitchedOff', { what: t(`liveFeature_${id}`) })
 }
@@ -266,7 +273,7 @@ export function muteMessage() {
   return t('liveMutedUntil', { when: new Date(m.until).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
 }
 
-function liveApi() {
+export function liveApi() {
   if (typeof window !== 'undefined' && window.__liveConfigForTests) return window.__liveConfigForTests
   return async (body) => {
     const res = await fetch('/api/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -606,7 +613,7 @@ export function renderLiveBanner(game) {
   const chips = EVENT_IDS.filter(eventOn).map((id) => t(`liveEvent_${id}`))
   if (holiday()) chips.push(t(`liveEvent_${holiday()}`))
   if (salePct()) chips.push(t('liveEvent_sale', { pct: salePct() }))
-  const paused = SWITCH_IDS.filter(featureOff).map((id) => t(`liveFeature_${id}`))
+  const paused = [...SWITCH_IDS.filter(featureOff).map((id) => t(`liveFeature_${id}`)), ...pausedChips()]
   el.dataset.style = b?.style || 'info'
   const text = el.querySelector('.live-banner-text')
   const chipsEl = el.querySelector('.live-banner-chips')

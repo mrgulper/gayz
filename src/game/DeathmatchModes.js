@@ -49,7 +49,7 @@
 // - builder (Builder Wars): everyone carries BW_START blocks (planks, in
 //   the hotbar) and builds cover any time - hold them and right-click
 //   (phone: the fire button). A kill gives BW_KILL more (up to BW_MAX).
-//   Built blocks break like the map's (shot or by hand) but never grow
+//   Built blocks break like the map's (by hand) but never grow
 //   back; a new round clears them. Bots put up a small wall now and then.
 // - lowGrav (Low Gravity): LG_G of the usual gravity - moon jumps, slow
 //   falls (bots too). The void still kills.

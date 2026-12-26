@@ -16,6 +16,7 @@ const LOOK_DOWN = 20 // blocks under your feet a floor is looked for
 const AIR_UNDER = 15 // ...with this much air under it
 const BAND = 22 // blocks above the floor drawn
 const REACH = 140 // blocks round you drawn at most
+const ROOFS = { reach: 60, band: 30, move: 45 } // roof to roof (a story mission with `mapFloor`)
 const CHECK_MS = 400
 const MIN_COLUMNS = 40 // fewer than this: not an arena
 
@@ -57,7 +58,14 @@ export class SkyMap {
   layer(x, y, z, now) {
     const placed = this.bm.survival?.active ? this.bm.survival._placed : null
     if (!placed || !placed.size) return null
-    if (now - this._checkAt > CHECK_MS) {
+    // A story up on the roofs: its own floor, over the gaps between them too.
+    const fixed = this.bm.survival.goldFog?.line?.mapFloor ?? null
+    // (`mapReach`: more of it at once, for a ride all round it.)
+    const wide = this.bm.survival.goldFog?.line?.mapReach ?? null
+    this._reach = fixed === null ? REACH : wide ?? ROOFS.reach
+    this._band = fixed === null ? BAND : ROOFS.band
+    if (fixed !== null) this._floor = fixed
+    else if (now - this._checkAt > CHECK_MS) {
       this._checkAt = now
       const f = this._floatFloor(x, y, z)
       const l = this._layer
@@ -68,7 +76,7 @@ export class SkyMap {
     }
     if (this._floor === null) return null
     const key = `${placed.size}|${this._floor}`
-    if (key !== this._key || (this._layer && Math.hypot(x - (this._layer.x0 + this._layer.w / 2), z - (this._layer.z0 + this._layer.h / 2)) > REACH)) {
+    if (key !== this._key || (this._layer && Math.hypot(x - (this._layer.x0 + this._layer.w / 2), z - (this._layer.z0 + this._layer.h / 2)) > (fixed === null || wide ? REACH : ROOFS.move))) {
       this._key = key
       this._layer = this._build(placed, x, z)
     }
@@ -84,7 +92,7 @@ export class SkyMap {
     let z1 = -Infinity
     for (const [key, type] of placed) {
       const [x, y, z] = key.split(',').map(Number)
-      if (y < y0 || y > y0 + BAND || Math.abs(x - px) > REACH || Math.abs(z - pz) > REACH) continue
+      if (y < y0 || y > y0 + this._band || Math.abs(x - px) > this._reach || Math.abs(z - pz) > this._reach) continue
       const c = `${x},${z}`
       const was = top.get(c)
       if (was && was.y >= y) continue

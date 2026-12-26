@@ -14,7 +14,7 @@
 import * as THREE from 'three'
 import { LITE_HOME, onHomeFrame } from './LiteHome.js'
 import { EMOTE_S, poseEmote, endEmote } from './Emotes.js'
-import { buildClothes, readLook } from './DollClothes.js'
+import { armJoint, bodyShape, buildClothes, fitGeometry, legJoint, readLook } from './DollClothes.js'
 
 // How often a preview that doesn't spin on its own redraws while nobody
 // drags it.
@@ -142,20 +142,24 @@ export const CLAY_BODY_R = 1.8 // torso and limbs (4 deep): limbs are nearly rou
 export const CLAY_WAIST = 0.86
 const CLAY_HEAD_STEPS = 3 // grid lines per rounded edge
 const CLAY_BODY_STEPS = 2
+// Fewer steps for a body in a big crowd (buildTexturedCharacter's `steps`), 0 = the usual.
+let _steps = 0
 
 // Returns a BoxGeometry rounded by radius r, with plain 0..1 UVs on each
-// face (ready for _applyFaceRectsToBox) and smooth normals.
-export function clayBoxGeometry(w, h, d, r, steps = CLAY_BODY_STEPS) {
+// face (ready for _applyFaceRectsToBox) and smooth normals. mid: extra grid
+// lines across the flat middle, for a body that gets reshaped (a belly).
+export function clayBoxGeometry(w, h, d, r, steps = CLAY_BODY_STEPS, mid = 0) {
   const halves = [w / 2, h / 2, d / 2]
   r = Math.min(r, ...halves.map((x) => x * 0.96))
   if (!(r > 0)) return new THREE.BoxGeometry(w, h, d)
-  const n = 2 * steps + 1
+  const n = 2 * steps + 1 + mid
   const geo = new THREE.BoxGeometry(w, h, d, n, n, n)
   // Where each grid line goes on each axis: -half ... -(half-r) around the
   // curve, then the same mirrored.
   const lines = halves.map((hh) => {
     const pts = []
     for (let i = 0; i <= steps; i++) pts.push(-(hh - r) - r * Math.cos((Math.PI / 2) * (i / steps)))
+    for (let i = 1; i <= mid; i++) pts.push((hh - r) * ((2 * i) / (mid + 1) - 1))
     for (let i = steps; i >= 0; i--) pts.push(-pts[i])
     return pts
   })
@@ -244,13 +248,13 @@ export function claySoftBoxGeometry(w, h, d) {
 // designer, 2026-09-28). alphaTest (cutout, not blended transparency) so
 // only the overlay's painted pixels show and the base stays visible
 // through the rest, with no depth-sorting issues between the two layers.
-function _texturedBoxMesh(w, h, d, u, v, texture, texW, texH, mirror, inflate = 0, overlay = false) {
+function _texturedBoxMesh(w, h, d, u, v, texture, texW, texH, mirror, inflate = 0, overlay = false, mid = 0) {
   let rects = _partFaceRects(u, v, w, h, d)
   if (mirror) rects = _mirrorFaceRectsH(rects, u, w, h, d)
   // The head is the only cube (8x8x8); it rounds more than the body parts.
   const head = w === h && h === d
   const r = (head ? CLAY_HEAD_R : CLAY_BODY_R) + inflate / 2
-  const geo = clayBoxGeometry(w + inflate, h + inflate, d + inflate, r, head ? CLAY_HEAD_STEPS : CLAY_BODY_STEPS)
+  const geo = clayBoxGeometry(w + inflate, h + inflate, d + inflate, r, _steps || (head ? CLAY_HEAD_STEPS : CLAY_BODY_STEPS), mid)
   if (w === 8 && h === 12) _taperWaist(geo, h + inflate)
   _applyFaceRectsToBox(geo, rects, texW, texH)
   const material = overlay
@@ -475,7 +479,17 @@ export const HEAD_TOP_Y = 22 + 8 * HEAD_BIG
 // opts.clothes false: only the painted body (first-person arms). opts.hand
 // true: also what the left hand holds (a bag, a wand...) - only where nobody
 // fights, since that hand helps hold the gun in a game.
+// opts.steps: a lighter body, this many steps round each edge (HordeCrowd.js).
 export function buildTexturedCharacter(skin, opts = {}) {
+  _steps = opts.steps || 0
+  try {
+    return _buildBody(skin, opts)
+  } finally {
+    _steps = 0
+  }
+}
+
+function _buildBody(skin, opts) {
   const { texture, width, height } = skin
   const legacy = height <= 32
   // A skin object without overlayParts (built by hand rather than by
@@ -497,11 +511,15 @@ export function buildTexturedCharacter(skin, opts = {}) {
     group.add(hat)
   }
 
-  const torso = _texturedBoxMesh(8, 12, 4, 16, 16, texture, width, height, false)
+  // The player's own body type, height and weight (DollClothes.js); null for
+  // the plain body, and for the first-person arms (the same for everyone).
+  const shape = opts.clothes === false ? null : bodyShape(skin.look?.build)
+  const mid = shape ? 4 : 0
+  const torso = _texturedBoxMesh(8, 12, 4, 16, 16, texture, width, height, false, 0, false, mid)
   torso.position.y = 16
   group.add(torso)
   if (overlayFor('torso')) {
-    const jacket = _texturedBoxMesh(8, 12, 4, OVERLAY_ORIGINS.torso[0], OVERLAY_ORIGINS.torso[1], texture, width, height, false, BODY_OVERLAY_INFLATE, true)
+    const jacket = _texturedBoxMesh(8, 12, 4, OVERLAY_ORIGINS.torso[0], OVERLAY_ORIGINS.torso[1], texture, width, height, false, BODY_OVERLAY_INFLATE, true, mid)
     jacket.position.y = 16
     group.add(jacket)
   }
@@ -556,8 +574,39 @@ export function buildTexturedCharacter(skin, opts = {}) {
   // it directly swings the limb from its real joint. Ignored entirely by
   // a caller that doesn't touch it (the homepage preview).
   group.limbPivots = { armR, armL, legR, legL }
+  if (shape) _fitBody(group, shape, armW / 2)
   if (skin.look && opts.clothes !== false) _wearCloset(group, skin, !!opts.hand)
   return group
+}
+
+// The plain body refitted to a build. Height is only noted down here
+// (userData.tall): whoever places the body scales it, see bodyTall.
+function _fitBody(group, shape, hw) {
+  for (const part of group.children) {
+    if (part.isMesh && !part.userData.isHead) fitGeometry(part.geometry, 'torso', shape, { dy: part.position.y })
+  }
+  for (const [at, pivot] of Object.entries(group.limbPivots)) {
+    pivot.position.x = Math.sign(pivot.position.x) * (at.startsWith('arm') ? armJoint(shape, hw) : legJoint(shape)) * BODY_WIDE
+    for (const box of pivot.children) fitGeometry(box.geometry, at, shape, { hw, dy: box.position.y })
+  }
+  group.userData.shape = shape
+  group.userData.tall = shape.tall
+}
+
+// How much taller or shorter than the plain body to draw this one. In a game
+// it's a gentler difference than in Dress Up (guesses): everybody is still hit
+// as a body of 2 blocks, so where players shoot each other (versus) a head has
+// to stay about where shots at it count, and elsewhere it has to fit indoors.
+export function bodyTall(body, versus = false) {
+  return 1 + ((body?.userData.tall || 1) - 1) * (versus ? 0.25 : 0.6)
+}
+// Sizes a body for the world: sc world units per body unit, feet on the floor.
+// Returns how high it sits.
+export function standBody(body, sc, versus = false) {
+  const size = sc * bodyTall(body, versus)
+  body.scale.setScalar(size)
+  body.position.y = 2 * size
+  return body.position.y
 }
 
 // The Closet's 3D clothes (long hair, skirts, wings...) on the body: head
@@ -582,6 +631,8 @@ function _wearCloset(group, skin, hand) {
     const b = c.geometry.boundingBox
     reach = Math.max(reach, -b.min.x, b.max.x, -b.min.z * 0.8)
   }
+  const shape = group.userData.shape
+  if (shape) reach = Math.max(reach, 4 * shape.top + (skin.slim ? 3 : 4) * shape.arm + 0.5)
   group.userData.closetReach = reach
 }
 
@@ -593,9 +644,14 @@ function _wearCloset(group, skin, hand) {
 // there is now simply no other character it could ever show: no skin
 // means an empty, invisible group until a real one (the bundled default,
 // an upload, or a shared link) loads in via setSkin().
+// Feet stay where the plain body's are (y -2), whatever the height.
+const _standY = (body) => 2 * ((body.userData.tall || 1) - 1)
 function buildCharacter(skin) {
-  if (skin) return buildTexturedCharacter(skin, { hand: true })
-  return new THREE.Group()
+  if (!skin) return new THREE.Group()
+  const body = buildTexturedCharacter(skin, { hand: true })
+  body.scale.setScalar(body.userData.tall || 1)
+  body.position.y = _standY(body)
+  return body
 }
 
 // Approx character bounding box (see buildCharacter's "skin pixel" units
@@ -879,8 +935,10 @@ export class MenuAvatar3D {
     const aspect = width / height
     this.camera.aspect = aspect
     const halfVFov = THREE.MathUtils.degToRad(this.camera.fov) / 2
-    const distForHeight = (CHAR_HALF_HEIGHT / CHAR_FIT_MARGIN) / Math.tan(halfVFov)
-    const halfW = Math.max(this._pet ? PET_FRAME_HALF_WIDTH : CHAR_HALF_WIDTH, (this.character?.userData.closetReach || 0) * CHAR_FIT_MARGIN)
+    // Taller than the plain body: a step back, so the head stays in view.
+    const tall = Math.max(1, this.character?.userData.tall || 1)
+    const distForHeight = ((CHAR_HALF_HEIGHT + 32 * (tall - 1)) / CHAR_FIT_MARGIN) / Math.tan(halfVFov)
+    const halfW = Math.max(this._pet ? PET_FRAME_HALF_WIDTH : CHAR_HALF_WIDTH, (this.character?.userData.closetReach || 0) * tall * CHAR_FIT_MARGIN)
     const cx = this._pet ? PET_FRAME_CENTER_X : 0
     const distForWidth = (halfW / CHAR_FIT_MARGIN) / (Math.tan(halfVFov) * aspect)
     this.camera.position.z = Math.max(distForHeight, distForWidth, 20)
@@ -946,11 +1004,11 @@ export class MenuAvatar3D {
     if (time > EMOTE_S) {
       for (const k of ['armR', 'armL', 'legR', 'legL']) lp[k].rotation.set(0, 0, 0)
       endEmote(this.character)
-      this.character.position.y = 0
+      this.character.position.y = _standY(this.character)
       this._emote = null
       return
     }
-    this.character.position.y = poseEmote(lp, this._emote.id, time) || 0
+    this.character.position.y = _standY(this.character) + (poseEmote(lp, this._emote.id, time) || 0)
   }
 
   start() {

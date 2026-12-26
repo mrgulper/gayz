@@ -15,12 +15,21 @@ test('test site: only the team and picked players get a pass', async () => {
   const db = fakeServerDb()
   await A.roleSet(db, { pid: 'MODD1', roles: ['mod'], nick: 'Sam' }, { ...fs, setChatMute: async () => {} })
   await A.testPick(db, { pid: 'PICK1', nick: 'Kim' })
+  await expect(playerPass(db, fs, { uid: 'uMod', pid: 'MODD1' })).rejects.toThrow('not-linked')
+  db.root.roles.MODD1.acc = { uid: 'uMod', name: 'Sam', at: 1 }
   expect(passOf(await playerPass(db, fs, { uid: 'uMod', pid: 'MODD1' }))).toHaveLength(32)
   expect(passOf(await playerPass(db, fs, { uid: 'uPick', pid: 'PICK1' }))).toHaveLength(32)
   await expect(playerPass(db, fs, { uid: null, pid: 'MODD1' })).rejects.toThrow('signin')
   await expect(playerPass(db, fs, { uid: 'uNo', pid: 'NOBD1' })).rejects.toThrow('no-role')
   // Typing someone else's Player ID doesn't work.
-  await expect(playerPass(db, fs, { uid: 'uNo', pid: 'MODD1' })).rejects.toThrow('no-role')
+  await expect(playerPass(db, fs, { uid: 'uNo', pid: 'MODD1' })).rejects.toThrow('not-linked')
+  // A picked place belongs to the first account in; with two accounts on
+  // the same Player ID it takes an invite.
+  const two = { accountsByPid: async () => [{ uid: 'uPick' }, { uid: 'uNo' }] }
+  await expect(playerPass(db, two, { uid: 'uNo', pid: 'PICK1' })).rejects.toThrow('no-role')
+  expect(passOf(await playerPass(db, two, { uid: 'uPick', pid: 'PICK1' }))).toHaveLength(32)
+  await A.testPick(db, { pid: 'PICK2', nick: 'Lou' })
+  await expect(playerPass(db, two, { uid: 'uPick', pid: 'PICK2' })).rejects.toThrow('no-role')
   expect((await publicConfig(db, { pid: 'PICK1' })).testPick).toBe(true)
   expect((await publicConfig(db, { pid: 'NOBD1' })).testPick).toBeUndefined()
 })

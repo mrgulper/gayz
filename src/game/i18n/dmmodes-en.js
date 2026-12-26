@@ -60,7 +60,7 @@ export default {
   dmModeBuilder: "Builder Wars",
   dmModeLowGrav: "Low Gravity",
   dmModeHeadshots: "Headshots Only",
-  bwStart: "Builder Wars! You carry {n} blocks (slot 2) - hold them and right-click (phone: the fire button) to build cover any time. Every kill gives {k} more. Built blocks break when shot and never grow back.",
+  bwStart: "Builder Wars! You carry {n} blocks (slot 2) - hold them and right-click (phone: the fire button) to build cover any time. Every kill gives {k} more. Bullets don't break them (use a knife or an empty hand), and they never grow back.",
   bwHud: "Blocks {n}",
   bwMore: "+{n} blocks",
   lgStart: "Low Gravity! Moon jumps and slow falls for everyone. Watch the edges - the void still kills.",

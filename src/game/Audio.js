@@ -93,6 +93,9 @@ const SPECIAL_SOUNDS = {
   // tin clack on every step.
   windUp: { noise: [0.06, 2400, 5200, 0.12], notes: [[1400, 0, 0.03, 'square', 0.05], [1500, 0.07, 0.03, 'square', 0.05], [1600, 0.14, 0.03, 'square', 0.05], [1700, 0.21, 0.03, 'square', 0.05]] },
   windUpClack: { notes: [[1900, 0, 0.025, 'square', 0.035, 1200], [700, 0.01, 0.04, 'triangle', 0.04, 500]] },
+  // The mall Guard's whistle (GuardFight.js), the giant pigeon (PigeonFight.js).
+  whistle: { notes: [[2300, 0, 0.5, 'square', 0.05, 2380], [2650, 0.02, 0.45, 'sine', 0.1, 2560], [2400, 0.12, 0.3, 'square', 0.04, 2300]] },
+  coo: { notes: [[330, 0, 0.35, 'triangle', 0.22, 410], [410, 0.33, 0.55, 'triangle', 0.24, 280], [300, 0.95, 0.4, 'triangle', 0.18, 240]] },
   whoosh: { noise: [0.45, 300, 3200, 0.3], notes: [[220, 0, 0.4, 'sine', 0.1, 880]] },
   // The Gold Fog's scares (GoldFogFear.js, 2026-12-21): a heartbeat (two
   // deep thumps), a whisper (soft hiss), a breath behind you, a creak, and

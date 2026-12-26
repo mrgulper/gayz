@@ -106,4 +106,5 @@ export default {
   dmPayAssists: "助攻：{n}",
   dmPayWin: "你赢了",
   dmMapWildWest: "狂野西部",
+  dmHandHint: "这里子弹只能打碎玻璃。要打碎方块，请用刀或空手。",
 }

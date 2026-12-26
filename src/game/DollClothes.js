@@ -17,6 +17,8 @@
 //
 // A look: { owned: {face, hair, torso, coat, legs}, own: 16 hex digits (the
 // player's own 8x8 pattern), slots: { hair: {id, c, c2, p}, ... } }.
+// build: { t, h, w }: body type, height and weight (see "Body type" below), or
+// none for the plain body.
 // Colours are kept to 4 bits per channel (`quant`). Never renumber an id,
 // a SLOTS or an OWNED entry: saved skins hold the numbers. Add at the end.
 
@@ -65,8 +67,18 @@ export function encodeLook(look) {
   out.forEach((n, i) => { sum = (sum + n * (i + 1)) % 4096 })
   out.push(sum >> 8, (sum >> 4) & 15, sum & 15)
   while (out.length % 3) out.push(0)
+  // The body goes after the clothes with its own checksum, so a game from
+  // before it still reads the clothes.
+  const b = cleanBuild(look.build)
+  if (b) {
+    const n = [...BUILD_MAGIC, b.t, b.h >> 4, b.h & 15, b.w >> 8, (b.w >> 4) & 15, b.w & 15]
+    out.push(...n, buildSum(n))
+  }
+  while (out.length % 3) out.push(0)
   return out
 }
+const BUILD_MAGIC = [11, 4, 13]
+const buildSum = (n) => n.reduce((a, v, i) => a + v * (i + 3), 0) % 16
 
 export function decodeLook(n) {
   if (MAGIC.some((v, i) => n[i] !== v) || n[12] !== VERSION) return null
@@ -83,6 +95,9 @@ export function decodeLook(n) {
     const id = (n[i] << 4) | n[i + 1]
     if (id) look.slots[slot] = { id, p: n[i + 2], c: color(i + 3), c2: color(i + 6) }
   })
+  const at = Math.ceil((end + 3) / 3) * 3
+  const b = n.slice(at, at + 9)
+  if (BUILD_MAGIC.every((v, i) => b[i] === v) && n[at + 9] === buildSum(b)) look.build = cleanBuild({ t: b[3], h: (b[4] << 4) | b[5], w: (b[6] << 8) | (b[7] << 4) | b[8] })
   return look
 }
 
@@ -116,6 +131,121 @@ export function readLook(ctx, scale) {
   } catch {
     return null // a picture this page may not read
   }
+}
+
+// ---------- Body type, height and weight ----------
+// (2026-12-25, Gaymi: "add more body types like slim and fat and ... choose
+// your weight and height ... from a real range".) The type gives the shape,
+// weight for that height how wide it is, height how tall. Only looks: nobody
+// is hit, runs or fits through doors any differently. The Fashion Show never
+// judges it. Height is kept in whole cm and weight in whole pounds (the finer
+// of the two units each), so switching units never changes the body.
+export const BUILD_LIMITS = { h: [122, 213], w: [70, 400] } // 4'0" - 7'0", 70 - 400 lb
+export const PLAIN_BUILD = { t: 0, h: 170, w: 137 }
+// full: weight (kg) / height (m) squared the type starts with. The rest are
+// how many times wider than the plain body: shoulders, middle, arms, legs,
+// front to back. soft: how much of the weight goes to the belly; chest: how
+// far the chest sticks out. Never renumber: saved skins hold the position.
+export const BUILDS = [
+  { name: 'Regular', full: 21.5, top: 1, mid: 1, arm: 1, leg: 1, deep: 1, soft: 1, chest: 0 },
+  { name: 'Slim', full: 17.5, top: 0.9, mid: 0.82, arm: 0.8, leg: 0.84, deep: 0.88, soft: 0.6, chest: 0 },
+  { name: 'Strong', full: 27, top: 1.24, mid: 1, arm: 1.32, leg: 1.1, deep: 1.08, soft: 0.35, chest: 0.36 },
+  { name: 'Chubby', full: 29, top: 1.04, mid: 1.13, arm: 1.08, leg: 1.1, deep: 1.12, soft: 1.7, chest: 0 },
+  { name: 'Big', full: 40, top: 1.1, mid: 1.2, arm: 1.12, leg: 1.15, deep: 1.18, soft: 1.35, chest: 0.1 },
+]
+const within = (v, [lo, hi]) => Math.max(lo, Math.min(hi, Math.round(v)))
+// A safe copy (skins come from other players too), or null for none.
+export function cleanBuild(b) {
+  if (!b || !Number.isFinite(b.h) || !Number.isFinite(b.w)) return null
+  return { t: BUILDS[b.t] ? b.t : 0, h: within(b.h, BUILD_LIMITS.h), w: within(b.w, BUILD_LIMITS.w) }
+}
+// The weight a type starts with at this height.
+export const typicalWeight = (t, h) => within(((BUILDS[t] || BUILDS[0]).full * (h / 100) ** 2) / 0.45359, BUILD_LIMITS.w)
+
+// Turns a build into sizes, or null for the plain body (nothing to change).
+export function bodyShape(build) {
+  const b = cleanBuild(build)
+  if (!b || (b.t === PLAIN_BUILD.t && b.h === PLAIN_BUILD.h && b.w === PLAIN_BUILD.w)) return null
+  const T = BUILDS[b.t]
+  const r = Math.sqrt((b.w * 0.45359) / (b.h / 100) ** 2 / BUILDS[0].full)
+  // Eases off towards both ends: every step still changes something, and the
+  // clothes keep fitting.
+  const e = r >= 1 ? 0.85 * Math.tanh((r - 1) / 0.85) : -0.34 * Math.tanh((1 - r) / 0.34)
+  const mid = T.mid * (1 + e * 0.8)
+  return {
+    tall: b.h / PLAIN_BUILD.h,
+    mid,
+    // Never narrower than the middle, or the arms would stick into it.
+    top: Math.max(T.top * (1 + e * 0.66), mid * 0.98),
+    arm: T.arm * (1 + e * 0.66),
+    leg: T.leg * (1 + e * 0.62),
+    deep: T.deep * (1 + e * 0.85),
+    belly: Math.max(0, e) * T.soft * 1.15,
+    chest: T.chest,
+  }
+}
+// How far out the shoulder and hip joints sit (hw: half an arm's width).
+export const armJoint = (shape, hw) => (shape ? 4 * shape.top + hw * shape.arm : 4 + hw)
+export const legJoint = (shape) => (shape ? 2 * shape.leg : 2)
+
+// Inside the body things stretch with it; further out they move along with
+// its surface, so a skirt keeps its flare and a bow its size.
+const push = (v, half, f) => (Math.abs(v) <= half ? v * f : Math.sign(v) * (half * f + Math.abs(v) - half))
+const bump = (t, at, wide) => Math.exp(-(((t - at) / wide) ** 2))
+function fitPoint(out, at, sh, hw, x, y, z) {
+  if (at === 'torso') {
+    const t = (y - 10) / 12, up = Math.max(0, Math.min(1, t))
+    let wide = up < 0.42 ? lerp(sh.leg, sh.mid, smooth(up / 0.42)) : lerp(sh.mid, sh.top, smooth((up - 0.42) / 0.4))
+    let front = sh.deep + sh.belly * bump(up, 0.34, 0.3) + sh.chest * bump(up, 0.72, 0.2), back = sh.deep
+    if (t < 0) { const k = smooth(-t * 3); front = lerp(front, sh.leg, k); back = lerp(back, sh.leg, k) }
+    if (t > 1) { const k = smooth((y - 22) / 2.5); wide = lerp(wide, 1, k); front = lerp(front, 1, k); back = lerp(back, 1, k) }
+    out[0] = push(x, 4, wide)
+    out[2] = push(z, 2, z > 0 ? front : back)
+  } else {
+    // Limbs get thinner towards the hand or foot.
+    const arm = at === 'armR' || at === 'armL', f = arm ? sh.arm : sh.leg
+    const k = lerp(f, 1 + (f - 1) * 0.62, Math.max(0, Math.min(1, -y / 12)))
+    out[0] = push(x, arm ? hw : 2, k)
+    out[2] = push(z, 2, k)
+  }
+  out[1] = y
+  return out
+}
+
+// Refits a piece made for the plain body. at: the body part it hangs on
+// ('torso' in body units, limbs from their joint), dy: added to its y to get
+// there. Things on the back and in the hand keep their shape and only move.
+export function fitGeometry(geo, at, sh, { hw = 2, dy = 0, part = '' } = {}) {
+  if (!sh || at === 'head') return geo
+  const P = geo.attributes.position, N = geo.attributes.normal
+  if (part === 'hand') {
+    geo.computeBoundingBox()
+    const b = geo.boundingBox, x = (b.min.x + b.max.x) / 2, y = (b.min.y + b.max.y) / 2, z = (b.min.z + b.max.z) / 2
+    const to = fitPoint([0, 0, 0], at, sh, hw, x, y + dy, z)
+    return geo.translate(Math.abs(x) > hw ? to[0] - x : 0, 0, Math.abs(z) > 2 ? to[2] - z : 0)
+  }
+  const o = [0, 0, 0], a = [0, 0, 0], b = [0, 0, 0], c = [0, 0, 0], E = 0.02
+  for (let i = 0; i < P.count; i++) {
+    const x = P.getX(i), y = P.getY(i) + dy, z = P.getZ(i)
+    if (part === 'back' && z < -2) { P.setZ(i, z - 2 * (sh.deep - 1)); continue }
+    fitPoint(o, at, sh, hw, x, y, z)
+    P.setXYZ(i, o[0], o[1] - dy, o[2])
+    if (!N) continue
+    // The normal follows how the space round the point was stretched.
+    fitPoint(a, at, sh, hw, x + E, y, z); fitPoint(b, at, sh, hw, x, y + E, z); fitPoint(c, at, sh, hw, x, y, z + E)
+    for (let k = 0; k < 3; k++) { a[k] -= o[k]; b[k] -= o[k]; c[k] -= o[k] }
+    const nx = N.getX(i), ny = N.getY(i), nz = N.getZ(i)
+    const X = (b[1] * c[2] - b[2] * c[1]) * nx + (c[1] * a[2] - c[2] * a[1]) * ny + (a[1] * b[2] - a[2] * b[1]) * nz
+    const Y = (b[2] * c[0] - b[0] * c[2]) * nx + (c[2] * a[0] - c[0] * a[2]) * ny + (a[2] * b[0] - a[0] * b[2]) * nz
+    const Z = (b[0] * c[1] - b[1] * c[0]) * nx + (c[0] * a[1] - c[1] * a[0]) * ny + (a[0] * b[1] - a[1] * b[0]) * nz
+    const len = Math.hypot(X, Y, Z)
+    if (len > 0) N.setXYZ(i, X / len, Y / len, Z / len)
+  }
+  P.needsUpdate = true
+  if (N) N.needsUpdate = true
+  geo.computeBoundingBox()
+  geo.computeBoundingSphere()
+  return geo
 }
 
 // ---------- Patterns ----------
@@ -457,7 +587,7 @@ class Sewing {
     }, (x, y, zz, u, v) => tone(own(x, y, zz, u, v), -0.2 * v * (0.5 - 0.5 * Math.cos((u * PI2 + twist * v) * folds)) - 0.04), { repeat })
   }
 
-  finish({ hand = true } = {}) {
+  finish({ hand = true, shape = null, hw = 2 } = {}) {
     const { THREE } = this
     const out = []
     for (const b of this.buckets.values()) {
@@ -468,6 +598,7 @@ class Sewing {
       geo.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3))
       geo.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2))
       geo.setIndex(b.idx)
+      fitGeometry(geo, b.at, shape, { hw, part: b.part })
       const opts = { vertexColors: true, roughness: 0.85, side: THREE.DoubleSide }
       if (b.kind === 'shine') opts.roughness = 0.25
       if (b.kind === 'sheer') Object.assign(opts, { roughness: 0.35, transparent: true, opacity: 0.66, depthWrite: false })
@@ -691,7 +822,7 @@ const puffSleeves = (k, color, hw, { y = -1.7, size = 1, cuff } = {}) => {
 }
 const frill = (k, color, y, rx, rz, { deep = 0.9, folds = 16, out = 0.9, nv = 3 } = {}) => k.skirt([[y, rx, rz], [y - deep * 0.6, rx + out * 0.6, rz + out * 0.6], [y - deep, rx + out, rz + out]], color, { folds, fold: 0.08, hem: 0.12, nu: 96, nv })
 
-const PANTS = new Set([1, 2, 3, 8, 9, 11])
+const PANTS = new Set([1, 2, 3, 8, 9, 11, 12, 13, 14])
 const BOTTOM = {
   4: (k, s, own) => { // pleated skirt
     k.skirt([[12.4, 3.85, 2.45], [10, 4.45, 3.2], [6.3, 6.1, 4.8]], cloth(k, s, own), { folds: 18, fold: 0.07, repeat: [7, 2], nu: 108 })
@@ -818,6 +949,14 @@ const TOP = {
   6: (k, s) => { frill(k, s.p ? trim(s) : s.c, 20.6, 4.1, 2.3, { deep: 2.3, out: 1.2, folds: 15 }) }, // ruffle top
   9: (k, s, own, hw) => { puffSleeves(k, s.p ? trim(s) : s.c, hw, { size: 0.95 }); k.bow(s.c2, [0, 18.6, 2.8], 1.5) }, // bow top
   11: (k, s, own) => { k.skirt([[13.4, 3.8, 2.4], [12, 4.3, 3], [9.8, 5.9, 4.7]], cloth(k, s, own), { folds: 11, fold: 0.09, hem: 0.2, repeat: [6, 1] }) }, // peplum
+  12: (k, s) => { // pajama top: a soft round collar
+    for (const d of [-1, 1]) k.sweep([[d * 0.3, 20.3, 2.75], [d * 1.7, 20.7, 2.85], [d * 2.9, 21.7, 2]], [0.35, 0.72, 0.4], trim(s), { sides: 7, steps: 10, flat: 0.45 })
+  },
+  14: (k, s) => { // track jacket: stand-up collar and the zip's pull
+    k.ring(s.c, [0, 21.9, 0], 1, 0.34, { s: [3, 2.45, 3.2], seg: 40 })
+    k.kind = 'shine'
+    k.box('#e6e6ee', [0, 19.6, 2.75], [0.4, 0.95, 0.25], 0.1)
+  },
 }
 const COAT = {
   1: (k, s) => { for (const d of [-1, 1]) k.box(s.c2, [d * 2.3, 21, 1.9], [2.2, 0.6, 1.8], 0.25, { r: [0.5, d * 0.5, d * -0.25] }) }, // denim jacket
@@ -894,16 +1033,39 @@ const SHOES = {
     k.box(s.c2, [0, -11.65, 0.6], [4.05, 0.7, 5.3], 0.32)
     k.ring(s.c2, [0, -5.7, 0], 2.7, 0.24, { seg: 22 })
   }),
+  10: (k, s) => bothLegs(k, () => { // chunky boots: thick ridged sole, laces
+    k.skirt([[-6, 2.4, 2.45], [-8.6, 2.3, 2.35], [-10.2, 2.25, 2.35]], s.c, { folds: 1, fold: 0, nu: 24, nv: 4 })
+    k.box(s.c, [0, -10, 0.5], [4, 1.9, 5], 0.9)
+    k.box(tone(s.c, -0.5), [0, -11.35, 0.5], [4.25, 1.3, 5.4], 0.3)
+    for (let i = 0; i < 5; i++) k.box(tone(s.c, -0.65), [0, -11.75, -1.6 + i * 1.05], [4.35, 0.5, 0.42], 0.08)
+    for (let i = 0; i < 4; i++) k.sweep([[-0.95, -6.9 - i * 0.7, 2.3], [0, -6.75 - i * 0.7, 2.55], [0.95, -6.9 - i * 0.7, 2.3]], [0.15, 0.15], s.c2, { sides: 5, steps: 6 })
+    k.ring(s.c2, [0, -6.1, 0], 2.42, 0.2, { seg: 22 })
+  }),
 }
 
 // ---------- Hats, ears, glasses ----------
 const dome = (k, color, y, rx, ry, rz, opts = {}) => k.surface(32, 9, (u, v) => { const a = u * PI2, b = (v * Math.PI) / 2; return [Math.cos(a) * Math.sin(b) * rx, y + Math.cos(b) * ry, Math.sin(a) * Math.sin(b) * rz + (opts.z || 0)] }, color)
 const brim = (k, color, y, r0, r1, { drop = 0, wave = 0, waves = 3, z = 0 } = {}) => k.surface(48, 5, (u, v) => { const a = u * PI2, r = lerp(r0, r1, v); return [Math.cos(a) * r, y - drop * v * v + wave * v * Math.cos(a * waves), Math.sin(a) * r + z] }, color)
+// A strap round the head, over the hair: as square as the head is.
+const headStrap = (k, color, y, high, half = 4.86) => k.surface(64, 6, (u, v) => {
+  const a = u * PI2, c = Math.cos(a), q = Math.sin(a), out = half + 0.22 * Math.sin(v * Math.PI)
+  return [Math.sign(c) * Math.sqrt(Math.abs(c)) * out, y + (v - 0.5) * high, Math.sign(q) * Math.sqrt(Math.abs(q)) * out]
+}, color)
 const HAT = {
   1: (k, s) => k.bow(s.c, [0, 31.8, 0.6], 2.5, { knot: s.c2, tails: false }), // big bow
   2: (k, s) => { // headband with a side bow
     k.ring(s.c, [0, 26.4, 0.3], 5.05, 0.42, { r: [0, 0, 0], arc: Math.PI, seg: 30 })
     k.bow(s.c2, [3.3, 30.8, 1], 1.35, { r: [0, 0.2, -0.65] })
+  },
+  17: (k, s) => { // sleep mask, pushed up on the forehead
+    headStrap(k, s.c2, 28.6, 0.9)
+    pair((d) => k.ball(s.c, [d * 1.75, 28.5, 4.75], [2, 1.35, 0.6], { detail: 18 }))
+    k.box(s.c, [0, 28.75, 4.8], [2, 1.5, 0.8], 0.35)
+    pair((d) => k.sweep([[d * 0.8, 28.75, 5.38], [d * 1.75, 28.1, 5.5], [d * 2.7, 28.75, 5.32]], [0.16, 0.2, 0.16], s.c2, { sides: 5, steps: 10 }))
+  },
+  18: (k, s) => { // sweatband
+    headStrap(k, (x, y, z) => tone(s.c, 0.05 * Math.sin((x + z) * 9)), 28.2, 1.7)
+    headStrap(k, s.c2, 28.2, 0.5, 4.98)
   },
   3: (k, s) => { // tiara
     k.kind = 'shine'
@@ -1247,5 +1409,5 @@ export function buildClothes(THREE, look, { slim = false, hand = true } = {}) {
   if (s.back) BACK[s.back.id]?.(k.on('torso', 'back'), s.back)
   if (s.tail) TAIL[s.tail.id]?.(k.on('torso'), s.tail)
   if (s.hand) HAND[s.hand.id]?.(k.on('armL', 'hand'), s.hand)
-  return k.finish({ hand })
+  return k.finish({ hand, shape: bodyShape(look?.build), hw })
 }

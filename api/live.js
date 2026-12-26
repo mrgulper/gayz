@@ -25,7 +25,8 @@
 //                                  report (weekly.js) and picks the winners
 //                                  of planned giveaways (planner.js), runs
 //                                  Autopilot's rules (autopilot.js) and makes
-//                                  the day's save copies (timeMachine.js)
+//                                  the day's save copies (timeMachine.js) and
+//                                  deletes accounts whose 14 days are over
 //   { action: 'hof' }           -> the Hall of Fame cards (HallOfFame.js)
 //   { action: 'replay', ticket } -> a Game Replay to watch in 3D, once
 //                                  (the Console's pass, replays.js)
@@ -38,6 +39,12 @@
 //   { action: 'testPass', tok, pid } -> a one-time link to the test site
 //                                  (testSite.js; team and picked players)
 //   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
+//   { action: 'galleryReport', tok, post, comment? } -> report a Gallery
+//                                  picture or comment (galleryReports.js)
+//   { action: 'worldAdd', kind, ... } -> my part of the World Goal, the
+//                                  World Outbreak or a story vote (worldAdd.js)
+//   { action: 'account', tok, do } -> Delete My Account: ask, take it back,
+//                                  or see if it's on its way (deleteAccount.js)
 // One function for both (Vercel's free plan caps how many there are).
 import { handle } from './_lib/handle.js'
 import { publicConfig, reportPlayer, seenWarning, redeemCode, publicHallOfFame, claimGiftFor, claimAchFor, ownName } from './_lib/admin.js'
@@ -51,6 +58,9 @@ import { runAutopilot } from './_lib/autopilot.js'
 import { copySaves, seenRewind } from './_lib/timeMachine.js'
 import { staffCall, hideRoles, claimVip, accountUid } from './_lib/roles.js'
 import { ON_TEST_SITE, playerPass } from './_lib/testSite.js'
+import { worldAdd } from './_lib/worldAdd.js'
+import { galleryReport } from './_lib/galleryReports.js'
+import { accountCall, runDeletes } from './_lib/deleteAccount.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, myReports, dailySummary } from './_lib/inbox.js'
 
@@ -74,7 +84,7 @@ export default handle((db, body) => {
     const fs = firestore()
     // The heartbeat goes first so a slow summary never shows up as a gap.
     return heartbeat(db, body).catch(() => null).then((uptime) =>
-      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies]) => ({ ...summary, uptime, weekly, planner, copies }))
+      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null), runDeletes(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies, deletes]) => ({ ...summary, uptime, weekly, planner, copies, deletes }))
     )
   }
   if (body.action === 'hof') return publicHallOfFame(db)
@@ -88,6 +98,9 @@ export default handle((db, body) => {
   if (body.action === 'staff') return staffCall(db, firestore(), body)
   if (body.action === 'roleHide') return hideRoles(db, firestore(), body)
   if (body.action === 'vip') return claimVip(db, firestore(), body)
+  if (body.action === 'worldAdd') return worldAdd(db, firestore(), body)
+  if (body.action === 'galleryReport') return galleryReport(db, firestore(), body)
+  if (body.action === 'account') return accountCall(db, firestore(), body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
   // every 2 minutes). Trouble there never touches the player's answer.
   return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null)]).then(([config]) => config)

@@ -82,6 +82,8 @@ export function damageZombie(surv, z, amount, dir = null, by = null, at = null) 
     hurtBy.set(by || '', (hurtBy.get(by || '') || 0) + Math.min(amount, z.health))
   }
   // Whose kill effect it bursts with (KillEffects.js): its last hitter's.
+  // (...and who that was: Old Sparkle's crown, OldSparkle.js.)
+  if (amount > 0 && z.health > 0) z.lastBy = by || ''
   if (amount > 0 && z.health > 0) z.kfx = by ? surv.net?.killEffectOf?.(by) || '' : myKillEffect(surv.bm.game)
   // Lit by a Searchlight: hit harder (BuildSpecials.js).
   if (amount > 0) amount *= surv.bm.specials.zombieHurtMult(z)

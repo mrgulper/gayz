@@ -9,6 +9,7 @@ import * as CloudSync from './CloudSync.js'
 import { CLAN_RANKING_CACHE_MS, _escapeHtml, saveSettings } from './Game.js'
 import { renderClanHqCard, bindClanHqCard } from './ClanHq.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { currentClanXp, daysUntilClanReset } from './Xp.js'
 import { myPoints, fmtPts, daysLeftInWeek, claimablePrizes, markClaimed, lastWinner, flushWarPoints } from './ClanWar.js'
 
@@ -106,6 +107,11 @@ export function _bindClanSection(game) {
         game.clanCreateTakenWarning.style.display = 'block'
         return
       }
+      const warn = (why) => {
+        game.clanCreateTakenWarning.textContent = why
+        game.clanCreateTakenWarning.style.display = 'block'
+      }
+      if (stopPrivate(game, name, warn)) return
       const existing = await CloudSync.fetchClanByName(name).catch(() => null)
       if (existing) {
         game.clanCreateTakenWarning.textContent = t('clanNameTakenWarning')
