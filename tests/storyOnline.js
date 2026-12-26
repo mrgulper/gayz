@@ -5,9 +5,9 @@ import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, leaveServer, listServers, syncServer } from '../api/_lib/servers.js'
 
 // How long to wait for something in the game: the test machines run it at 2
-// or 3 frames a second (each at most 0.05 game seconds), so three times as
-// long there.
-export const slow = (ms) => (process.env.CI ? ms * 3 : ms)
+// or 3 frames a second (each at most 0.05 game seconds), on a bad day one, so
+// six times as long there. (It only costs time when something's wrong.)
+export const slow = (ms) => (process.env.CI ? ms * 6 : ms)
 
 // Until everybody else's game sees this player where they stand now (a fixed
 // wait is too short on a slow machine: the host then says no to their Use).
