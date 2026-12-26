@@ -1583,21 +1583,21 @@ html.ui-theme-biome #world-passport .passport-fact { color: var(--biome-accent);
 /* Run perks (RunPerks.js, 2026-11-02): three cards between waves, in the
    weapon picker's look (#play-perk-pick shares its rules), and the small
    badges of the perks you have under the wave text. */
-:is(#play-perk-pick, #play-bounty-pick) .pwp-card-box { width: min(720px, 100%); }
-:is(#play-perk-pick, #play-bounty-pick) .perk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-:is(#play-perk-pick, #play-bounty-pick) .perk-card { position: relative; gap: 6px; padding-top: 18px; }
-:is(#play-perk-pick, #play-bounty-pick) .perk-key {
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .pwp-card-box { width: min(720px, 100%); }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-card { position: relative; gap: 6px; padding-top: 18px; }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-key {
   position: absolute; top: 6px; left: 8px;
   font: 700 11px/1 system-ui, sans-serif; opacity: 0.6;
 }
-:is(#play-perk-pick, #play-bounty-pick) .perk-icon { font-size: 34px; line-height: 1.1; color: #e8c25a; }
-:is(#play-perk-pick, #play-bounty-pick) .perk-desc { font-size: 12px; line-height: 1.3; opacity: 0.85; }
-:is(#play-perk-pick, #play-bounty-pick) .perk-have { font-size: 11px; font-weight: 700; color: #8fd8ff; }
-body.touch-play-on :is(#play-perk-pick, #play-bounty-pick) .perk-key { display: none; }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-icon { font-size: 34px; line-height: 1.1; color: #e8c25a; }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-desc { font-size: 12px; line-height: 1.3; opacity: 0.85; }
+:is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-have { font-size: 11px; font-weight: 700; color: #8fd8ff; }
+body.touch-play-on :is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-key { display: none; }
 @media (max-width: 560px) {
-  :is(#play-perk-pick, #play-bounty-pick) .perk-grid { grid-template-columns: 1fr; }
-  :is(#play-perk-pick, #play-bounty-pick) .perk-card { flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 10px; }
-  :is(#play-perk-pick, #play-bounty-pick) .perk-desc { flex-basis: 100%; }
+  :is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-grid { grid-template-columns: 1fr; }
+  :is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-card { flex-direction: row; flex-wrap: wrap; justify-content: center; padding-top: 10px; }
+  :is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk-desc { flex-basis: 100%; }
 }
 /* Loot Bounties (LootBounties.js): stars, and the prize at the bottom. */
 #play-bounty-pick .bounty-stars { font-size: 22px; line-height: 1.1; color: #e8c25a; letter-spacing: 2px; text-align: center; }
@@ -1608,9 +1608,39 @@ body.touch-play-on :is(#play-perk-pick, #play-bounty-pick) .perk-key { display: 
   #play-bounty-pick .bounty-card { text-align: center; }
   #play-bounty-pick .bounty-prize { flex-basis: 100%; }
 }
+/* Take Back the City's building picker (TakeBackBuild.js): four cards, the
+   price at the bottom; two a row on a phone. Every card keeps its note's
+   line, so the panel is the same size whatever you can afford. */
+#play-tb-build .perk-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#play-tb-build .tbb-card { align-items: center; text-align: center; }
+#play-tb-build .tbb-icon { display: block; width: 38px; height: 38px; }
+#play-tb-build .tbb-price { margin-top: auto; padding-top: 6px; font-size: 14px; font-weight: 700; }
+#play-tb-build .tbb-note { min-height: 2.5em; font-size: 11px; line-height: 1.25; opacity: 0.85; }
+#play-tb-build .tbb-card.off { cursor: not-allowed; }
+#play-tb-build .tbb-card.off > :is(.perk-icon, .pwp-name, .perk-desc, .tbb-price) { opacity: 0.45; }
+#play-tb-build .tbb-card.off:hover { transform: none; }
+#play-tb-build .tbb-built { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 2px; font-size: 16px; }
+#play-tb-build .tbb-built .tbb-icon { flex: none; width: 52px; height: 52px; color: #e8c25a; }
+html.ui-theme-biome #play-tb-build :is(.perk-icon, .tbb-built .tbb-icon) { color: var(--biome-ink); }
+@media (max-width: 560px) {
+  #play-tb-build .perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #play-tb-build .perk-card { flex-flow: column nowrap; justify-content: flex-start; }
+  #play-tb-build .perk-desc { flex-basis: auto; }
+}
+/* A phone held sideways: low, so everything sits closer. */
+@media (max-height: 430px) {
+  #play-tb-build { padding: 6px; }
+  #play-tb-build .pwp-card-box { padding: 10px 16px 12px; }
+  #play-tb-build h2 { font-size: 22px; }
+  #play-tb-build .pwp-hint { margin-bottom: 6px; }
+  #play-tb-build .perk-card { gap: 3px; padding-top: 10px; }
+  #play-tb-build .tbb-icon { width: 28px; height: 28px; }
+  #play-tb-build .pick-buttons { margin-top: 8px; }
+  #play-tb-build .pick-buttons button { padding: 7px 18px; }
+}
 /* The row of buttons under the bounty cards and in the Waiting Room. */
-:is(#play-bounty-pick, #play-wait-room) .pick-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
-:is(#play-bounty-pick, #play-wait-room) .pick-buttons button { align-items: center; padding: 10px 20px; font-size: 15px; font-weight: 700; border-radius: 999px; }
+:is(#play-bounty-pick, #play-wait-room, #play-tb-build) .pick-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 16px; }
+:is(#play-bounty-pick, #play-wait-room, #play-tb-build) .pick-buttons button { align-items: center; padding: 10px 20px; font-size: 15px; font-weight: 700; border-radius: 999px; }
 /* Waiting Room (WaitingRoom.js): the lobby's rules, a row per player. */
 #play-wait-room .pwp-card-box { width: min(560px, 100%); }
 #play-wait-room .wait-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; margin-bottom: 14px; }
@@ -1638,7 +1668,7 @@ body.touch-play-on #play-perk-row { top: 70px; left: 4px; }
 body.play-photo #play-perk-row { display: none !important; }
 html.ui-theme-biome #play-perk-pick .perk-icon, html.ui-theme-biome #play-perk-row .perk-badge i { color: var(--biome-accent); }
 html.ui-theme-biome #play-perk-row .perk-badge { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-clean #play-perk-pick .perk-icon, html.ui-theme-clean #play-perk-row .perk-badge i { color: inherit; }
+html.ui-theme-clean #play-perk-pick .perk-icon, html.ui-theme-clean #play-tb-build :is(.perk-icon, .tbb-built .tbb-icon), html.ui-theme-clean #play-perk-row .perk-badge i { color: inherit; }
 html.ui-theme-clean #play-perk-row .perk-badge { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 
 /* Escort missions (EscortMission.js): who you're walking to the exit, their
@@ -1667,6 +1697,20 @@ body.play-photo :is(#escort-bar, #siege-bar, .gf-team-bar) { display: none; }
 html.ui-theme-biome :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
 html.ui-theme-biome :is(#escort-bar, .gf-team-bar) .escort-track { background: var(--biome-line); }
 html.ui-theme-clean :is(#escort-bar, #siege-bar, .gf-team-bar) { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); text-shadow: none; }
+/* You Are the Horde: the street's people left, or the General (HordeMode.js).
+   No gun, no bag: their bits of the screen go. */
+#swarm-bar { top: 84px; white-space: nowrap; }
+body.touch-play-on #swarm-bar { top: 74px; }
+/* A phone on its side: under the round buttons, over the message, which stays off the map. */
+@media (min-width: 561px) and (max-height: 500px) {
+  body.touch-play-on #swarm-bar { top: 57px; }
+  body.horde-on.touch-play-on #build-play-msg { max-width: calc(100vw - 260px); }
+  body.horde-on.touch-play-on #build-play-msg:not(.loot-big) { font-size: 22px; }
+}
+#swarm-bar b { font-weight: 400; }
+#swarm-bar em { font-style: normal; }
+#swarm-bar.low .escort-track span { background: #ff5a4a; }
+body.horde-on :is(#play-inventory, #build-play-ammo, #build-hotbar, .play-pill:not(#pill-horde), .tp-bag, .tp-drop, .tp-shop, .tp-reload, .tp-drone, .tp-use) { display: none !important; }
 /* Take Back the City: the power box starting up, or under attack (TakeBack.js). */
 #takeback-bar { top: 84px; white-space: nowrap; }
 body.touch-play-on #takeback-bar { top: 74px; }
@@ -1684,6 +1728,8 @@ body.touch-play-on #siege-bar { top: 66px; }
   :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
   #takeback-bar, body.touch-play-on #takeback-bar { top: 270px; }
+  /* (Between the map and the round buttons: its long messages need the room below them.) */
+  #swarm-bar, body.touch-play-on #swarm-bar { top: 113px; }
   :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
 }
 
