@@ -336,7 +336,8 @@ export function movePlayer(fog, q, [x, z, dy]) {
   const c = s.couch
   const y = STORY_Y + dy
   if (c?.p2 && q === c.p2) {
-    Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0 })
+    // (Nor does a throw go on where you are now.)
+    Object.assign(c.p2, { x, y, z, vx: 0, vy: 0, vz: 0, shove: null })
     return
   }
   const bm = s.bm
@@ -345,6 +346,7 @@ export function movePlayer(fog, q, [x, z, dy]) {
   if (bm.tryMode.active) {
     bm.tryMode.pos.set(x, y, z)
     bm.tryMode.vel?.set(0, 0, 0)
+    bm.tryMode.knock = null
   }
 }
 

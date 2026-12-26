@@ -415,8 +415,31 @@ test('All-around Sound: behind is duller and softer, above brighter, far off qui
 })
 
 // The real thing, rendered: what each ear gets from a sound around you.
-test('All-around Sound: the ears really hear left, right, front and behind', async ({ page }) => {
-  await page.goto('about:blank')
+// About 1 page in 100, the browser's own 3D sound never gets going (a bare
+// panner does it too, with nothing of ours) and that page stays stuck. So: a
+// page where a bare one works; what the game's code does there is all checked.
+async function pageWith3dSound(browser) {
+  for (let i = 0; i < 5; i++) {
+    const page = await (await browser.newContext()).newPage()
+    await page.goto('about:blank')
+    const works = await page.evaluate(() => {
+      const ctx = new OfflineAudioContext(2, 4410, 44100)
+      const p = ctx.createPanner()
+      p.panningModel = 'HRTF'
+      const n = ctx.createBufferSource()
+      n.buffer = ctx.createBuffer(1, 4410, 44100)
+      n.connect(p).connect(ctx.destination)
+      n.start()
+      return Promise.race([ctx.startRendering().then(() => true), new Promise((res) => setTimeout(() => res(false), 10000))])
+    })
+    if (works) return page
+    await page.context().close()
+  }
+  throw new Error("The browser's own 3D sound didn't start on 5 pages")
+}
+
+test('All-around Sound: the ears really hear left, right, front and behind', async ({ browser }) => {
+  const page = await pageWith3dSound(browser)
   const src = readFileSync(new URL('../src/game/AllAroundSound.js', import.meta.url), 'utf8')
   await page.addScriptTag({ type: 'module', content: `${src}\nwindow.__aas = { Spot, placeSound, hearFrom, allAround }` })
   await page.waitForFunction(() => window.__aas)
