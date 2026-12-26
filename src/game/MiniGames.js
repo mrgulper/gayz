@@ -59,6 +59,7 @@ import { makeMancala, mancalaCard } from './MiniMancala.js'
 import { makePool, poolCard } from './MiniPool.js'
 import { makeFoos, foosCard } from './MiniFoos.js'
 import { makeTennis, tennisCard } from './MiniTennis.js'
+import { modeOff, modePausedText } from './PausedModes.js'
 
 let _game = null
 
@@ -106,6 +107,10 @@ export const MINIGAMES = [...BOARD_IDS, ...Object.keys(ARCADE)]
 
 export function openMinigame(id) {
   if (!MINIGAMES.includes(id)) return null
+  if (modeOff(`mini_${id}`)) {
+    _game?._showHomepageToast?.(modePausedText(`mini_${id}`))
+    return null
+  }
   const g = ARCADE[id] ? ARCADE[id][0]() : makeBoardGame(id, { skinUrl: _game?.settings?.customSkinDataUrl || null })
   openMiniStage(g, { onClose: () => showWins(), gfx: _game?.settings || null })
   return g

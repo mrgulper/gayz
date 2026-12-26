@@ -5,6 +5,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { blockPausedMode } from './PausedModes.js'
 import { DM_WEATHER_PRESETS, DM_WEATHER_ALL, dmTimePick, dmWeatherPick } from './DeathmatchNight.js'
 import { DIFFICULTY_PRESETS, EDITOR_FADE_OUT_MS, FADE_IN_FAST_MS, FADE_IN_SLOW_MS, FADE_LAG_FRAME_MS, FADE_LAG_LOAD_MS, PLAY_FADE_MS, saveSettings } from './Game.js'
 import { seedFromText } from './OpenWorld.js'
@@ -489,6 +490,7 @@ export function _preloadBuildMode(game) {
 export async function _enterBuildMode(game, { map, play = false, server = null, replay = null } = {}) {
   // A second click while the code is still downloading does nothing.
   if (game._enteringBuildMode) return
+  if (play && !server && !replay && blockPausedMode(game)) return
   // A Shop buy can't be undone once a game starts (BuyUndo.js); the
   // game recap card closes too (SessionRecap.js).
   dropBuyUndo()

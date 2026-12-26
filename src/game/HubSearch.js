@@ -168,7 +168,7 @@ export function surprisePool(game) {
   for (const page of SURPRISE_PAGES) {
     for (const btn of document.querySelectorAll(`#hub-page-${page} [data-game-mode]`)) {
       const id = btn.dataset.gameMode
-      if (!id || id === cur || seen.has(id) || !usable(btn)) continue
+      if (!id || id === cur || seen.has(id) || btn.dataset.paused || !usable(btn)) continue
       seen.add(id)
       out.push(btn)
     }

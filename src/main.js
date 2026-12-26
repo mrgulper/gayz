@@ -18,6 +18,7 @@ import { preloadWeaponModels } from './game/Viewmodels.js'
 import { installOfflineGuards, registerServiceWorker } from './game/Offline.js'
 import { listenForInstall } from './game/InstallApp.js'
 import { startLiveConfig } from './game/LiveConfig.js'
+import { initPausedModes } from './game/PausedModes.js'
 import { startPlayStats } from './game/PlayStats.js'
 import { startPlayerVoice } from './game/PlayerVoice.js'
 import { bindHallOfFame } from './game/HallOfFame.js'
@@ -76,6 +77,7 @@ Promise.all([
   listenForInstall()
   // The banner, event switches and bans (LiveConfig.js).
   startLiveConfig(game)
+  initPausedModes(game)
   // Anonymous play counts (PlayStats.js).
   startPlayStats(game)
   // Feedback box, polls and error reports (PlayerVoice.js).
