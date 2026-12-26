@@ -219,8 +219,7 @@ test('Story online: the last boss, the gems, breakfast and on to Chapter 4', asy
   await goTo(b, 8, Z + 8)
   await seen(a, 8, Z + 8)
   await a.evaluate(() => { const K = window.F()._fight; K._slamT = 99; K._throwT = 99; K._throw({ p: window.F().online.others[0], p2: false }) })
-  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0), null, { timeout: slow(10000) })
-  expect(await b.evaluate(() => window.F().slowAt(window.S().bodyPos()))).toBe(0.5)
+  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0) && window.F().slowAt(window.S().bodyPos()) === 0.5, null, { timeout: slow(10000) })
   // Part 2, part 3.
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([a, b], () => window.F()._fight.part === 2 && window.F()._fight.zb.size > 1.4)
