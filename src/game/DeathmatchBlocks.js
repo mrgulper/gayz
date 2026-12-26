@@ -2,11 +2,16 @@
 // also for all maps ... players can break by shooting depending on how
 // hard the block is also by hand"). Every block of the arena breaks:
 //
-// - Shot: each shot takes the gun's damage off the block; a block holds
-//   BuildMode.breakSeconds x HP_PER_S (glass one rifle shot, wood about 3,
-//   stone about 4 - guesses). A hit block shows a crack until it breaks.
-// - By hand: hold fire on it up close, like breaking blocks anywhere
-//   (BuildTryMode digging - harder blocks take longer).
+// - By hand (byHand: a knife or tomahawk, or anything that isn't a gun -
+//   an empty slot, a block): hold fire on it up close, like breaking
+//   blocks anywhere (BuildTryMode digging - harder blocks take longer).
+//   Each swing also takes the knife's damage off the block; a block holds
+//   BuildMode.breakSeconds x HP_PER_S (guesses) and shows a crack until
+//   it breaks. (Phones have no digging: the swings are how they do it.)
+// - A gun only breaks glass (2026-12-25, Gaymi: "when shooting in pvp not
+//   break blocks only break glass and to break blocks you can only do
+//   that by hand") - in every mode, and up close with fire held too. A few
+//   shots at the same wall up close say so once a game (dmHandHint).
 //
 // Mode blocks (Jump Pads, Teleporter Pads...) and water never break. A
 // broken block grows back REGROW_S later (not while someone stands in
@@ -19,15 +24,22 @@
 // screen and tells the host (PlayNet hit `db:x_y_z`).
 //
 // Builder Wars (DeathmatchModes.js): blocks people build in the arena
-// break the same way (shot or by hand) but never grow back; they travel
+// break the same way (by hand) but never grow back; they travel
 // as normal placed / broken blocks (BuildSurvival._recordEdit), and every
 // new round clears them.
+
+import { t } from './i18n.js'
 
 export const HP_PER_S = 60
 export const REGROW_S = 20
 const SNAP_MAX = 400 // broken blocks the sync carries at most
 const MINE_GRACE_MS = 2500 // a guest's own break waits this long for the host to have it
+const HINT_NEAR = 4 // blocks: a gun's shot at a wall this close may be someone trying to break it
+const HINT_SHOTS = 6 // ...this many of them, and the hint shows (once a game)
 const CELL = /^-?\d{1,3}_-?\d{1,3}_-?\d{1,3}$/
+
+// Glass (clear, stained, tinted; panes and slabs of it too).
+export const isGlass = (type) => /glass/.test(type || '')
 
 export class DeathmatchBlocks {
   // d: the Deathmatch (PartyDeathmatch); y: the arena floor's height.
@@ -39,6 +51,7 @@ export class DeathmatchBlocks {
     this._mine = new Map() // cell -> when I broke it (a guest)
     this.ver = 0 // goes up on every change (bots' paths, PartyDeathmatch._navGrid)
     this._regrowIn = 1
+    this._nearShots = 0 // gun shots at walls up close (the hint)
   }
 
   get s() {
@@ -117,6 +130,16 @@ export class DeathmatchBlocks {
     return this._breakable(x, y, z)
   }
 
+  // A knife, a tomahawk or no gun at all in my hand?
+  byHand() {
+    return !!this.s.holding || !!this.s.weapon?.melee
+  }
+
+  // May I break it with what's in my hand? (Guns: glass only.)
+  mayBreak(x, y, z) {
+    return this.canBreak(x, y, z) && (this.byHand() || isGlass(this.s.bm.getBlockAt(x, y, z)))
+  }
+
   // Is (x, y, z) one of the arena's own cells (built there)?
   isArena(x, y, z) {
     return this.d._arenaKeys.has(this.s.bm._key(x, y, z))
@@ -128,7 +151,11 @@ export class DeathmatchBlocks {
     const bm = this.s.bm
     // A door's top half: the door is its bottom half.
     if (bm.shapeOf(bm.getBlockAt(x, y, z)) === 'doortop') y -= 1
-    if (!this.canBreak(x, y, z) || !(damage > 0)) return
+    if (!(damage > 0)) return
+    if (!this.mayBreak(x, y, z)) {
+      if (this.canBreak(x, y, z)) this._hint(wall)
+      return
+    }
     const key = bm._key(x, y, z)
     const hp = bm.breakSeconds(bm.getBlockAt(x, y, z)) * HP_PER_S
     const got = (this.dmg.get(key) || 0) + damage
@@ -140,10 +167,16 @@ export class DeathmatchBlocks {
     bm.tryMode.markCracked?.(x, y, z)
   }
 
+  // Shooting away at a wall right in front of me: say how it breaks.
+  _hint(wall) {
+    if (!(wall.t <= HINT_NEAR * this.s.B) || ++this._nearShots !== HINT_SHOTS) return
+    this.s._message(t('dmHandHint'), 5)
+  }
+
   // Broken by hand (BuildTryMode digging). true: handled here.
   mine(x, y, z) {
     if (!this.isHittable(x, y, z)) return false
-    if (this.canBreak(x, y, z)) this._break(x, y, z, true)
+    if (this.mayBreak(x, y, z)) this._break(x, y, z, true)
     return true
   }
 
