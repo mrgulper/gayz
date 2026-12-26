@@ -271,11 +271,13 @@ await yes('a poll vote', () => vote('next-feature-2026', {}))
 await no('voting twice', () => vote('next-feature-2026', {}))
 
 // How much checking is left for the fullest entry before Firestore gives up
-// (1,000 steps): the rules again, with more and more `true && true` (2 steps
-// each) at the end of boardEntry, in pairs of pairs because long chains are
-// refused. Goes last, it changes the emulator's rules.
+// (1,000 steps): the rules again, with more and more `d.bestNight < 1000` (5
+// steps each with their &&; a plain `true` costs nothing) at the end of
+// boardEntry, in pairs of pairs because long chains are refused. Goes last, it
+// changes the emulator's rules.
+const STEPS = 5
 const LAST = "whole(d.get('cwPMP', 0), 100000000)"
-const pairs = (count) => (count === 1 ? 'true' : `(${pairs(Math.ceil(count / 2))} && ${pairs(Math.floor(count / 2))})`)
+const pairs = (count) => (count === 1 ? 'd.bestNight < 1000' : `(${pairs(Math.ceil(count / 2))} && ${pairs(Math.floor(count / 2))})`)
 async function room(more) {
   const res = await fetch(`http://${host}:${port}/emulator/v1/projects/${PROJECT}:securityRules`, {
     method: 'PUT',
@@ -283,7 +285,7 @@ async function room(more) {
     body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: more ? rules.replace(LAST, `${LAST} && ${pairs(more)}`) : rules }] } }),
   })
   if (!res.ok) {
-    console.log(`(${more * 2} steps more is too long to load: ${res.status} ${(await res.text()).slice(0, 200)})`)
+    console.log(`(${more * STEPS} steps more is too long to load: ${res.status} ${(await res.text()).slice(0, 200)})`)
     return false
   }
   return row({ hideCoins: false, clanTag: 'CATS', favoriteClass: 'tank', lastActiveAt: now, doNotDisturb: false, manualIdle: false }).then(() => true, () => false)
@@ -292,10 +294,13 @@ if (rules.split(LAST).length !== 2) throw new Error('boardEntry does not end the
 await seed('playerIds/CAT123', { uid: { stringValue: 'cat' }, at: { integerValue: '1' } })
 let fits = (await room(0)) ? 0 : -1
 if (fits === 0) for (let step = 256; step >= 1; step /= 2) if (await room(fits + step)) fits += step
-console.log(`room left for the fullest leaderboard entry: ${fits < 0 ? 'none, it is refused' : `about ${fits * 2} of 1,000 steps`}`)
-if (fits < 30) {
+console.log(`room left for the fullest leaderboard entry: ${fits < 0 ? 'none, it is refused' : `about ${fits * STEPS} of 1,000 steps`}`)
+if (fits * STEPS < 60) {
   failed++
   console.log('FAIL that is less than 60 steps: shorten boardEntry before adding a field')
+} else if (fits * STEPS >= 1000) {
+  failed++
+  console.log('FAIL that cannot be: the measuring itself is broken')
 }
 
 console.log(failed ? `${failed} wrong` : 'All rules do what they should.')
