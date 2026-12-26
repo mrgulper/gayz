@@ -1177,7 +1177,7 @@ export class HordeMode {
   // --- the screen ---
 
   hudText() {
-    return t('hdHud', { n: this.size, a: this.own.size, m: STREETS.length })
+    return t('hdTopLine', { n: this.size, a: this.own.size, m: STREETS.length })
   }
 
   _bar() {
