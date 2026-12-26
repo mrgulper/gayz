@@ -6,18 +6,24 @@
 import crypto from 'node:crypto'
 
 const PROJECT = 'gayz-aa69c'
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`
+// Only set while scripts/check-delete-account.mjs runs: Google's pretend
+// database on the same machine.
+const EMULATOR = process.env.FIRESTORE_EMULATOR_HOST
+const BASE = `${EMULATOR ? `http://${EMULATOR}` : 'https://firestore.googleapis.com'}/v1/projects/${PROJECT}/databases/(default)/documents`
 
-let cached = { token: null, until: 0 }
+const cached = new Map() // scope -> { token, until }
+const DATA_SCOPE = 'https://www.googleapis.com/auth/datastore'
 
-async function accessToken() {
-  if (cached.token && Date.now() < cached.until) return cached.token
+async function accessToken(scope = DATA_SCOPE) {
+  if (EMULATOR) return 'owner'
+  const had = cached.get(scope)
+  if (had && Date.now() < had.until) return had.token
   const key = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
   const now = Math.floor(Date.now() / 1000)
   const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url')
   const body = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
     iss: key.client_email,
-    scope: 'https://www.googleapis.com/auth/datastore',
+    scope,
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600,
@@ -30,8 +36,8 @@ async function accessToken() {
   })
   const data = await res.json()
   if (!res.ok || !data.access_token) throw new Error(`token ${res.status}`)
-  cached = { token: data.access_token, until: Date.now() + 50 * 60 * 1000 }
-  return cached.token
+  cached.set(scope, { token: data.access_token, until: Date.now() + 50 * 60 * 1000 })
+  return data.access_token
 }
 
 async function call(path, body, method = 'POST') {
@@ -534,3 +540,78 @@ export async function addToCount(path, field, n) {
   const document = `projects/${PROJECT}/databases/(default)/documents/${path}`
   await call(':commit', { writes: [{ transform: { document, fieldTransforms: [{ fieldPath: field, increment: { integerValue: String(n) } }] } }] })
 }
+
+// --- Deleting an account (deleteAccount.js) ---
+// Paths here are 'collection/doc/collection/doc', without the long front.
+const pathOf = (name) => name.slice(name.indexOf('/documents/') + 11)
+const plain = (f) => f?.stringValue ?? f?.booleanValue ?? (f && ('integerValue' in f || 'doubleValue' in f) ? int(f) : null)
+const row = (doc, fields) => ({ path: pathOf(doc.name), id: doc.name.split('/').pop(), data: Object.fromEntries(fields.map((k) => [k, plain(doc.fields?.[k])])) })
+
+// Docs of one collection: { parent: '' or a doc's path, coll, field + value
+// (equal) or prefix (of the doc's id), fields to bring along, limit }.
+// group = every collection of that name, wherever it is.
+export async function find({ parent = '', coll, field = '', value = '', prefix = '', fields = [], limit = 100, group = false }) {
+  const ref = (id) => ({ referenceValue: `${DOCS}/${parent ? `${parent}/` : ''}${coll}/${id}` })
+  const on = (fieldPath, op, val) => ({ fieldFilter: { field: { fieldPath }, op, value: val } })
+  const where = field
+    ? on(field, 'EQUAL', { stringValue: value })
+    : prefix
+      ? { compositeFilter: { op: 'AND', filters: [on('__name__', 'GREATER_THAN_OR_EQUAL', ref(prefix)), on('__name__', 'LESS_THAN', ref(`${prefix}~`))] } }
+      : undefined
+  const rows = await call(`${parent ? `/${parent.split('/').map(enc).join('/')}` : ''}:runQuery`, {
+    structuredQuery: {
+      from: [{ collectionId: coll, ...(group ? { allDescendants: true } : {}) }],
+      select: { fields: (fields.length ? fields : ['__name__']).map((f) => ({ fieldPath: f })) },
+      ...(where ? { where } : {}),
+      limit,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => row(r.document, fields))
+}
+
+// The ids in a top collection, a page at a time, also those that only have
+// things under them (postcards/{uid} is never a doc itself).
+export async function idsOf(coll, token = '', size = 40) {
+  const data = await call(`/${coll}?pageSize=${size}&showMissing=true&mask.fieldPaths=__name__${token ? `&pageToken=${enc(token)}` : ''}`, undefined, 'GET')
+  return { ids: (data?.documents || []).map((d) => d.name.split('/').pop()), next: data?.nextPageToken || '' }
+}
+
+export async function readDoc(path, fields) {
+  try {
+    return row(await call(`/${path.split('/').map(enc).join('/')}?${fields.map((f) => `mask.fieldPaths=${enc(f)}`).join('&')}`, undefined, 'GET'), fields).data
+  } catch (err) {
+    if (missing(err)) return null
+    throw err
+  }
+}
+
+// Deletes docs (ones that aren't there are fine). Not what's under them.
+export async function removeDocs(paths) {
+  for (let i = 0; i < paths.length; i += 400) await commit(paths.slice(i, i + 400).map((p) => ({ delete: `${DOCS}/${p}` })))
+}
+
+// Changes some fields (text or whole numbers) of docs that are still there.
+export async function patchDoc(path, data) {
+  const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]))
+  try {
+    await commit([{ update: { name: `${DOCS}/${path}`, fields }, updateMask: { fieldPaths: Object.keys(fields) }, currentDocument: { exists: true } }])
+  } catch (err) {
+    if (!missing(err)) throw err
+  }
+}
+
+// The sign-in itself (Firebase Authentication): its name, email and picture.
+// By hand like the rest: firebase-admin/auth crashes on Vercel.
+async function authAdmin(what, body) {
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:${what}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await accessToken('https://www.googleapis.com/auth/identitytoolkit')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (res.ok) return
+  const why = (await res.json().catch(() => null))?.error?.message || ''
+  if (!/USER_NOT_FOUND/.test(why)) throw new Error(`auth ${res.status} ${why}`.trim())
+}
+export const deleteSignIn = (uid) => authAdmin('delete', { localId: uid })
+// Every device has to sign in again (within the hour).
+export const signOutEverywhere = (uid, now = Date.now()) => authAdmin('update', { localId: uid, validSince: String(Math.floor(now / 1000)) })

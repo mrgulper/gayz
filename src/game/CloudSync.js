@@ -1428,10 +1428,14 @@ export async function signIn(provider = 'google') {
 
 // The window has to open straight from the click (before any await) or
 // browsers block it.
-async function signInViaServer(provider) {
+function serverToken(provider) {
   const popup = window.open(`/api/auth/${provider}`, 'gayz-auth', 'popup,width=520,height=720')
-  if (!popup) throw authError('auth/popup-blocked')
-  const { token, profile } = await waitForAuthToken(popup)
+  if (!popup) return Promise.reject(authError('auth/popup-blocked'))
+  return waitForAuthToken(popup)
+}
+
+async function signInViaServer(provider) {
+  const { token, profile } = await serverToken(provider)
   const { auth, authMod } = await ensureApp()
   const result = await authMod.signInWithCustomToken(auth, token)
   // The site's name and picture (checked by the server, api/_lib/oauth.js
@@ -1442,6 +1446,29 @@ async function signInViaServer(provider) {
     } catch { /* the name is only cosmetic */ }
   }
   return { uid: result.user.uid, profile: profileOf(result.user) }
+}
+
+// Signs in once more to the account that is already signed in, so the game's
+// server can see it's really them (DeleteAccount.js). Answers the sign-in
+// token; picking another account fails with 'auth/user-mismatch'.
+export async function signInAgain(uid) {
+  if (typeof window !== 'undefined' && window.__signInAgainForTests) return window.__signInAgainForTests(uid)
+  const viaServer = /^(discord|steam)\d+$/.exec(uid || '')?.[1]
+  if (viaServer) {
+    const { token } = await serverToken(viaServer)
+    let who = null
+    try { who = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).uid } catch { /* not a token */ }
+    if (who !== uid) throw authError('auth/user-mismatch')
+    const { auth, authMod } = await ensureApp()
+    const result = await authMod.signInWithCustomToken(auth, token)
+    return result.user.getIdToken()
+  }
+  const { auth, authMod } = await ensureApp()
+  const user = auth.currentUser
+  if (!user || user.uid !== uid) throw authError('auth/user-mismatch')
+  const provider = firebaseProvider(authMod, user.providerData?.[0]?.providerId === 'github.com' ? 'github' : 'google')
+  const result = await authMod.reauthenticateWithPopup(user, provider)
+  return result.user.getIdToken(true)
 }
 
 // The sign-in page answers by postMessage and BroadcastChannel (see
