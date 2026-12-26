@@ -122,6 +122,7 @@ export async function helperReports(db, fs, { helperPw } = {}, now = Date.now())
     byName: cleanText(r?.byName, 24),
     where: cleanText(r?.where, 20),
     text: cleanText(r?.text, 600),
+    ...(r?.unsure ? { unsure: true } : {}),
     at: Number(r?.at) || 0,
   })).map(flagReport(isRude))
   const perTarget = {}

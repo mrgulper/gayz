@@ -6,6 +6,7 @@
 //
 // Badges come from the server only (LiveConfig's `roles`), never from what
 // a player's own page says, so nobody can give themselves a badge.
+import { signInToken } from './PlayerIdOwner.js'
 import { t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { liveRoles, myLiveRoles, liveCall } from './LiveConfig.js'
@@ -155,18 +156,6 @@ function applyMine(game) {
   const pid = game.settings?.playerId
   document.querySelectorAll('.nameplate-name').forEach((el) => setBadgesBeside(el, { pid, uid: game._cloudUid }))
   setBadgesBeside(document.getElementById('profile-public-name-value'), { pid, uid: game._cloudUid })
-}
-
-// Firebase sign-in token of the signed-in account (null for guests).
-export async function signInToken() {
-  if (typeof window !== 'undefined' && window.__roleTokenForTests) return window.__roleTokenForTests
-  try {
-    const { ensureApp } = await import('./CloudSync.js')
-    const { auth } = await ensureApp()
-    return auth?.currentUser && !auth.currentUser.isAnonymous ? auth.currentUser.getIdToken() : null
-  } catch {
-    return null
-  }
 }
 
 // Hide or show my own badges (Staff page / Profile). `hidden` = role ids.

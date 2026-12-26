@@ -14,7 +14,7 @@ import { reloadPage } from './reloadPage.js'
 import * as CloudSync from './CloudSync.js'
 import { handleCloudSignOut, syncWithCloud } from './CloudSaveUI.js'
 import { liveApi } from './LiveConfig.js'
-import { signInToken } from './Roles.js'
+import { signInToken } from './PlayerIdOwner.js'
 
 // The same in every language, so it's always the word that's shown.
 const WORD = 'DELETE'

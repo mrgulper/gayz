@@ -158,9 +158,14 @@ export function serverBefore(now) {
     playerGifts: { [MY_PID]: { g: { coins: 5 } }, [FRIEND_PID]: { g: { coins: 5 } } },
     feedback: { f1: { pid: MY_PID, nick: MY_NAME, text: 'hi' }, f2: { pid: FRIEND_PID, nick: 'Fred', text: 'yo' } },
     feedbackPics: { f1: { p0: 'x' }, f2: { p0: 'y' } },
-    playerReports: { r1: { target: MY_PID, targetName: MY_NAME, by: FRIEND_PID, byName: 'Fred' }, r2: { target: FRIEND_PID, targetName: 'Fred', by: MY_PID, byName: MY_NAME, text: 'rude' } },
-    giftCodesUsed: { CODE: { [MY_PID]: 1, [FRIEND_PID]: 1 } },
-    pollVotes: { p: { [MY_PID]: 0, [FRIEND_PID]: 1 } },
+    playerReports: { r1: { target: MY_PID, targetName: MY_NAME, by: FRIEND_PID, byName: 'Fred' }, r2: { target: FRIEND_PID, targetName: 'Fred', by: MY_PID, byName: MY_NAME, who: `u_${ME}`, text: 'rude' }, r3: { target: FRIEND_PID, targetName: 'Fred', by: 'OLDID1', byName: 'x', who: `u_${ME}` } },
+    idOwners: { [MY_PID]: ME, [FRIEND_PID]: FRIEND },
+    codeTries: { [`u_${ME}`]: { n: 1 }, [`u_${FRIEND}`]: { n: 1 } },
+    feedbackLimits: { [`u_${ME}`]: { n: 1 }, [`u_${FRIEND}`]: { n: 1 } },
+    reportLimits: { [`u_${ME}`]: { n: 1 }, [`u_${FRIEND}`]: { n: 1 } },
+    // By Player ID from before 2026-12-26, by account since.
+    giftCodesUsed: { CODE: { [MY_PID]: 1, [FRIEND_PID]: 1 }, NEWER: { [ME]: 1, [FRIEND]: 1 } },
+    pollVotes: { p: { [MY_PID]: 0, [FRIEND_PID]: 1 }, q: { [ME]: 0, [FRIEND]: 1 } },
     hallOfFame: { h1: { pid: MY_PID, name: MY_NAME }, h2: { pid: FRIEND_PID, name: 'Fred' } },
     liveConfig: { mapWeek: { code: 'MINE01', title: 'My map', by: MY_NAME }, hidden: { players: { [ME]: { name: MY_NAME, pid: MY_PID } } }, motd: { start: 1 } },
   }

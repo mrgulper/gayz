@@ -6,6 +6,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { claimMyId } from './PlayerIdOwner.js'
 import * as CloudSaveUI from './CloudSaveUI.js'
 import * as CloudSync from './CloudSync.js'
 import { loadBest as loadSpeedrunBest } from './Speedrun.js'
@@ -311,6 +312,8 @@ export async function _castVote(game, option) {
 // like the save push itself.
 export async function _pushOnlineStats(game) {
   if (!game._cloudUid || !CloudSync.isConfigured()) return
+  // My Player ID is about to be seen by everyone: make sure it's mine.
+  claimMyId(game)
   // Anonymous Mode (General tab) - only swaps the displayed name; every
   // other field (playerId, stats) still writes normally, so Friend
   // Compare/lookup-by-ID keeps working even while anonymous on the

@@ -20,6 +20,7 @@ export const POST_LIMITS = {
   mail: 60, // Friend Mail: gifts, challenges, camp raid notes
   sign: 20, // guestbook lines, all guestbooks together
   tv: 3, // GayZ TV clips (GayzTV.js TV_DAILY_CAP)
+  room: 10, // Build Together rooms opened
 }
 
 export function limitError(kind) {

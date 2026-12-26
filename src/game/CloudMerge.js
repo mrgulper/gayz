@@ -55,6 +55,8 @@ export const DEVICE_ONLY_KEYS = new Set([
   'gayz-shop-wish-told',
   // CloudSaveUI.js: the day this device last asked if the account is being deleted.
   'gayz-delete-checked',
+  // PlayerIdOwner.js: the Player ID this device put on the account.
+  'gayz-id-claimed',
 ])
 
 // Keys whose numeric fields are running totals/balances - when both devices

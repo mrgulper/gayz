@@ -463,6 +463,17 @@ html.ui-theme-old .build-share-box h2 { font-family: 'Rye', Georgia, serif; colo
 .build-share-big { align-self: center; padding: 10px 22px !important; font-size: 15px !important; }
 #build-together-start, #build-together-in-room { display: flex; flex-direction: column; gap: 10px; align-items: center; }
 .build-share-close { align-self: center; }
+/* Always the same size: before a room, in one, and however many builders the
+   host's list has (it scrolls). */
+#build-together-panel .build-share-box { height: 460px; }
+#build-together-start, #build-together-in-room { flex: 1 1 0; min-height: 0; justify-content: center; }
+#build-together-list {
+  align-self: stretch; box-sizing: border-box; flex: 1 1 0; min-height: 0; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+  text-align: center; font-size: 13px; color: rgba(241, 230, 200, 0.7);
+}
+#build-together-list button { flex: none; padding: 6px 12px; font-size: 12px; }
+.build-together-who { min-width: 0; font-size: 14px; color: #fff; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* Creator gem rewards in Community Maps (CreatorRewards.js). */
 #community-maps-rewards {
   display: flex; gap: 10px; align-items: center; justify-content: space-between;
