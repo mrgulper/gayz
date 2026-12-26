@@ -131,10 +131,11 @@ export function makeBack(id) {
 
 // A cape is on: push the back item out past it (wings sit high, where the
 // cape is still close; packs hang lower, where it flares out).
-export function placeBack(group, id, capeOn) {
+// deep: how much deeper than the plain body this one is (DollClothes.bodyShape).
+export function placeBack(group, id, capeOn, deep = 1) {
   if (!group) return
   const out = !capeOn ? 0 : BACK_ITEMS[id]?.wing ? 1.4 : 2.2
-  group.position.z = -BODY_WIDE * 2 - out
+  group.position.z = -BODY_WIDE * 2 * deep - out
 }
 
 // Its flat picture (Inventory / Shop card), seen from behind over a grey

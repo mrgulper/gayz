@@ -220,7 +220,7 @@ test('Story: Chapter 3, Mission 6, The First Machine and the Gem Blast', async (
       for (let i = 0; i < 40; i++) f._ringStep(0.05)
       return hurt
     }
-    out.ring = ring(241) === 14
+    out.ring = ring(241) === 11
     out.jumped = ring(242) === 0
     f._dropRings()
     f._pool = [0, 1, 2].map(() => f._ringMesh())

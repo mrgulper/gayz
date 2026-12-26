@@ -73,6 +73,7 @@ import { opsAfter, takeSnapshot } from './cityBuild.js'
 import { voiceSync } from './voice.js'
 import { recordFrame } from './replays.js'
 import { serverBadges } from './roles.js'
+import { privateInfoIn } from '../../src/game/PrivateInfo.js'
 
 export const MAX_PLAYERS = 8
 // No sync for this long = gone (closed the tab, lost connection).
@@ -283,7 +284,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
   const badges = validId(playerPid) ? await serverBadges(db, playerPid).catch(() => null) : null
   const updates = {
     [`servers/${id}`]: {
-      name: cleanText(name, NAME_MAX) || `${cleanText(nickname, NICK_MAX) || 'Survivor'}'s server`,
+      name: (!privateInfoIn(name) && cleanText(name, NAME_MAX)) || `${cleanText(nickname, NICK_MAX) || 'Survivor'}'s server`,
       mode: m,
       host: pid,
       createdAt: now,
@@ -1004,7 +1005,8 @@ function cleanFog(v) {
 function cleanSay(v) {
   if (!v || typeof v !== 'object') return null
   const text = cleanText(v.text, SAY_MAX)
-  return text ? { n: Math.round(num(v.n, 0, 1e9)), text } : null
+  // A phone number, email, link or address never reaches the others.
+  return text ? { n: Math.round(num(v.n, 0, 1e9)), text: privateInfoIn(text) ? '' : text } : null
 }
 
 // One round trip a few times a second: write my state, read everyone

@@ -30,9 +30,10 @@
 //    from the Firestore Security Rules (step 3), which is why those matter
 //    much more than keeping this object private.
 // switchedOff: the Console's feature off-switches (LiveConfig.js).
-import { isHidden, switchedOff, switchedOffError } from './LiveConfig.js'
+import { isHidden, liveCall, switchedOff, switchedOffError } from './LiveConfig.js'
 // Leaderboard functions live in Leaderboard.js; re-exported so CloudSync.xxx still works.
 import { fetchLeaderboardEntryByPlayerId } from './Leaderboard.js'
+import { startAppCheck } from './AppCheck.js'
 export * from './Leaderboard.js'
 // Clan functions live in Clans.js; re-exported the same way.
 export * from './Clans.js'
@@ -82,14 +83,12 @@ export const FIREBASE_CONFIG = {
 //   fetchPollResults), never by downloading every vote, so read access
 //   can stay public without leaking who voted for what beyond "a doc
 //   with their uid exists."
-// - storyVotes/{week}: the Weekly Story's vote (WeeklyStory.js) - { a, b },
-//   each write adds exactly 1 to one side, from anyone.
-// - outbreak/{YYYY-MM}: World Outbreak (WorldOutbreak.js) - { c<i>: kills },
-//   each write raises one country by at most 500, from anyone.
-// - worldGoal/{week}: the World Goal (WorldGoal.js) - one doc per week,
-//   only a `count` that can only go up, by at most 500 per write, from
-//   anyone (signed in or not). The first write of a week creates it, so no
-//   Console setup is needed.
+// - storyVotes/{week} (WeeklyStory.js, { a, b }), outbreak/{YYYY-MM}
+//   (WorldOutbreak.js, { c<i>: kills }) and worldGoal/{week} (WorldGoal.js,
+//   { count }): public read, no writes. Players add to them through the
+//   game's server, which limits each connection (api/_lib/worldAdd.js).
+// - chatClock/{uid}_{room}: when that account last sent a message in that
+//   chat, so chat can't be flooded (chatPaced).
 // - stats/telemetry: same increment-only shape as stats/global, but
 //   deliberately does NOT require request.auth != null - unlike the kill
 //   counter, this is meant to capture usage from every visitor, not just
@@ -137,6 +136,49 @@ service cloud.firestore {
     match /chatMutes/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
+    }
+
+    // Private info (2026-12-25, PrivateInfo.js): no email, link or phone
+    // number in what players write to each other. The game already stops
+    // these and says why; this is for a changed copy of the game. It has to
+    // stay looser than PrivateInfo.js (which also knows home addresses), or
+    // a message would fail without a reason. own() takes the game's own
+    // address and Discord out first: those are fine to share.
+    function own(text) {
+      return text.replace('(?i)(https?://)?gayz(-test)?[.]vercel[.]app(/([?]join=[a-z0-9]{1,12}|#sc=[a-z0-9_%.-]+)?)?([^a-z0-9_.?/#@-]|[.]?$|[.][^a-z0-9_])', ' ')
+        .replace('(?i)(https?://)?discord[.]gg/kukR72Euj6([^a-z0-9_?/#@-]|$)', ' ');
+    }
+    function noPrivate(text) {
+      let t = own(text);
+      return !t.matches('(?is).*(https?://|(^|[^a-z0-9_.])www[.][a-z0-9_]|discord[.]gg).*')
+        && !t.matches('(?is)(.*[^a-z0-9_@.-])?[a-z0-9_-]+([.][a-z0-9_-]+)*[.](com|net|org|xyz|ru)([^a-z0-9_].*)?')
+        && !t.matches('(?is).*[a-z0-9_.+-]+@[a-z0-9_-]+([.][a-z0-9_-]+)*[.][a-z]{2,}.*')
+        && !t.matches('(?s)(.*[^0-9#-])?([0-9]{9,14}[1-9]|[0-9]{8,13}[1-9]0|[0-9]{7,12}[1-9]00|[0-9]{6,11}[1-9]000|[0-9]{5,10}[1-9]0000)([^0-9-].*)?')
+        && !t.matches('(?s)(.*[^0-9#-])?[(]?[0-9]{3}[)]?[ .-]{1,3}[0-9]{3}[ .-]{1,3}[0-9]{3}[1-9]([^0-9-].*)?');
+    }
+
+    // Chat pacing (2026-12-24, postChat below): one message a second per
+    // account in each chat. A message has to come in one batch with the
+    // sender's clock, chatClock/{uid}_{room}, set to now and naming that
+    // very message (so one batch can't carry two), and the clock refuses
+    // to move twice in a second. createdAt is the sender's own clock, so a
+    // message dated far ahead (it would sit at the bottom of the chat for
+    // good) is refused.
+    function chatPaced(room, messageId) {
+      let clock = getAfter(/databases/$(database)/documents/chatClock/$(request.auth.uid + '_' + room)).data;
+      return clock.at == request.time
+        && clock.msg == messageId
+        && request.resource.data.createdAt < request.time.toMillis() + 86400000;
+    }
+
+    match /chatClock/{id} {
+      allow read, delete: if false;
+      allow create, update: if request.auth != null
+        && id in [request.auth.uid + '_global', request.auth.uid + '_server', request.auth.uid + '_clan']
+        && request.resource.data.keys().hasOnly(['at', 'msg'])
+        && request.resource.data.at == request.time
+        && request.resource.data.msg is string && request.resource.data.msg.size() <= 40
+        && (resource == null || request.time > resource.data.at + duration.value(1, 's'));
     }
 
     match /saves/{userId} {
@@ -344,21 +386,25 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
+        && chatPaced('clan', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
 
     // Global chat - anyone signed in can read (public, like the
     // leaderboard) or post. No word filtering by design (see the design
-    // conversation) - just shape/length checks here.
+    // conversation) - just shape/length checks, and no private info.
     match /globalChat/{messageId} {
       allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
+        && chatPaced('global', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
@@ -372,7 +418,9 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
+        && chatPaced('server', messageId)
         && !chatMuted();
       allow update, delete: if false;
     }
@@ -940,50 +988,21 @@ service cloud.firestore {
         && request.resource.data.totalKills <= resource.data.totalKills + 500;
     }
 
+    // The world's shared numbers (2026-12-24): only the game's server adds
+    // to them (api/_lib/worldAdd.js), it isn't held to these rules.
     match /worldGoal/{week} {
       allow read: if true;
-      allow create: if week.matches('^20[0-9][0-9]-W[0-9]{1,2}$')
-        && request.resource.data.keys().hasOnly(['count'])
-        && request.resource.data.count is int
-        && request.resource.data.count > 0
-        && request.resource.data.count <= 500;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['count'])
-        && resource.data.count is int
-        && request.resource.data.count is int
-        && request.resource.data.count > resource.data.count
-        && request.resource.data.count <= resource.data.count + 500;
-      allow delete: if false;
+      allow write: if false;
     }
 
     match /storyVotes/{week} {
       allow read: if true;
-      allow create: if week.matches('^20[0-9][0-9]-W[0-9]{1,2}$')
-        && (request.resource.data.keys().hasOnly(['a']) || request.resource.data.keys().hasOnly(['b']))
-        && request.resource.data.get('a', 1) == 1
-        && request.resource.data.get('b', 1) == 1;
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['a', 'b'])
-        && request.resource.data.get('a', 0) is int
-        && request.resource.data.get('b', 0) is int
-        && request.resource.data.get('a', 0) + request.resource.data.get('b', 0) == resource.data.get('a', 0) + resource.data.get('b', 0) + 1;
-      allow delete: if false;
-    }
-
-    function outbreakStep(k, before, after) {
-      return k.matches('^c[0-9]{1,3}$')
-        && after[k] is int
-        && after[k] > before.get(k, 0)
-        && after[k] <= before.get(k, 0) + 500;
+      allow write: if false;
     }
 
     match /outbreak/{season} {
       allow read: if true;
-      allow create: if season.matches('^20[0-9][0-9]-[01][0-9]$')
-        && request.resource.data.keys().size() == 1
-        && outbreakStep(request.resource.data.keys()[0], {}, request.resource.data);
-      allow update: if request.resource.data.diff(resource.data).affectedKeys().size() == 1
-        && outbreakStep(request.resource.data.diff(resource.data).affectedKeys().toList()[0], resource.data, request.resource.data);
-      allow delete: if false;
+      allow write: if false;
     }
 
     match /stats/telemetry {
@@ -1049,6 +1068,7 @@ service cloud.firestore {
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.kind in ['character', 'map', 'photo']
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && noPrivate(request.resource.data.title)
         && request.resource.data.creatorNickname is string && request.resource.data.creatorNickname.size() > 0 && request.resource.data.creatorNickname.size() <= 24
         && request.resource.data.image is string && request.resource.data.image.size() <= 400000
         && request.resource.data.image.matches('^data:image/(png|jpeg);base64,.*')
@@ -1093,6 +1113,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int;
       allow delete: if request.auth != null && (request.auth.uid == resource.data.uid
         || request.auth.uid == get(/databases/$(database)/documents/gallery/$(postId)).data.creatorUid);
@@ -1136,6 +1157,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/tvDaily/$(request.auth.uid)).data.at == request.resource.data.createdAt
         && request.resource.data.createdAt is int
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && noPrivate(request.resource.data.title)
         && request.resource.data.creatorNickname is string && request.resource.data.creatorNickname.size() > 0 && request.resource.data.creatorNickname.size() <= 24
         && request.resource.data.reports == 0
         && ((request.resource.data.kind == 'youtube'
@@ -1193,6 +1215,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/gallery/$(request.resource.data.postId)).data.image == request.resource.data.image
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
+        && noPrivate(request.resource.data.note)
         && request.resource.data.title is string && request.resource.data.title.size() <= 40
         && request.resource.data.sentAt is int;
       allow update: if false;
@@ -1216,6 +1239,7 @@ service cloud.firestore {
         && mailId == request.resource.data.kind + '_' + request.auth.uid + '_' + request.resource.data.day
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
+        && noPrivate(request.resource.data.note)
         && request.resource.data.sentAt is int
         && request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 500
         && request.resource.data.item is string && request.resource.data.item.size() <= 32
@@ -1289,6 +1313,7 @@ service cloud.firestore {
         && entryId == request.auth.uid + '_' + string(request.resource.data.day)
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
+        && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
       allow update: if request.auth != null
@@ -1313,6 +1338,7 @@ service cloud.firestore {
         && request.resource.data.rnd is number && request.resource.data.rnd >= 0 && request.resource.data.rnd < 1
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
+        && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
       allow update: if request.auth != null
@@ -1346,6 +1372,7 @@ export async function ensureApp() {
       import('firebase/firestore'),
     ])
     const app = initializeApp(FIREBASE_CONFIG)
+    startAppCheck(app)
     const auth = authMod.getAuth(app)
     const db = fsMod.getFirestore(app)
     return { app, auth, db, authMod, fsMod }
@@ -1401,10 +1428,14 @@ export async function signIn(provider = 'google') {
 
 // The window has to open straight from the click (before any await) or
 // browsers block it.
-async function signInViaServer(provider) {
+function serverToken(provider) {
   const popup = window.open(`/api/auth/${provider}`, 'gayz-auth', 'popup,width=520,height=720')
-  if (!popup) throw authError('auth/popup-blocked')
-  const { token, profile } = await waitForAuthToken(popup)
+  if (!popup) return Promise.reject(authError('auth/popup-blocked'))
+  return waitForAuthToken(popup)
+}
+
+async function signInViaServer(provider) {
+  const { token, profile } = await serverToken(provider)
   const { auth, authMod } = await ensureApp()
   const result = await authMod.signInWithCustomToken(auth, token)
   // The site's name and picture (checked by the server, api/_lib/oauth.js
@@ -1415,6 +1446,29 @@ async function signInViaServer(provider) {
     } catch { /* the name is only cosmetic */ }
   }
   return { uid: result.user.uid, profile: profileOf(result.user) }
+}
+
+// Signs in once more to the account that is already signed in, so the game's
+// server can see it's really them (DeleteAccount.js). Answers the sign-in
+// token; picking another account fails with 'auth/user-mismatch'.
+export async function signInAgain(uid) {
+  if (typeof window !== 'undefined' && window.__signInAgainForTests) return window.__signInAgainForTests(uid)
+  const viaServer = /^(discord|steam)\d+$/.exec(uid || '')?.[1]
+  if (viaServer) {
+    const { token } = await serverToken(viaServer)
+    let who = null
+    try { who = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).uid } catch { /* not a token */ }
+    if (who !== uid) throw authError('auth/user-mismatch')
+    const { auth, authMod } = await ensureApp()
+    const result = await authMod.signInWithCustomToken(auth, token)
+    return result.user.getIdToken()
+  }
+  const { auth, authMod } = await ensureApp()
+  const user = auth.currentUser
+  if (!user || user.uid !== uid) throw authError('auth/user-mismatch')
+  const provider = firebaseProvider(authMod, user.providerData?.[0]?.providerId === 'github.com' ? 'github' : 'google')
+  const result = await authMod.reauthenticateWithPopup(user, provider)
+  return result.user.getIdToken(true)
 }
 
 // The sign-in page answers by postMessage and BroadcastChannel (see
@@ -1679,9 +1733,36 @@ function chatLook() {
   }
 }
 
-export async function sendGlobalChatMessage(uid, nickname, text) {
+// The rules take one message a second per chat (chatPaced), so quick ones
+// wait their turn here instead of being refused. The gap counts from when
+// the last one was saved, a little over a second for slow connections.
+const CHAT_GAP_MS = 1100
+const chatTurns = {}
+
+function postChat(room, uid, path, message) {
+  const turn = (chatTurns[room] || Promise.resolve()).then(() => postChatNow(room, uid, path, message))
+  chatTurns[room] = turn.catch(() => {}).then(() => new Promise((r) => setTimeout(r, CHAT_GAP_MS)))
+  return turn
+}
+
+async function postChatNow(room, uid, path, message) {
   const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'globalChat'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  const ref = fsMod.doc(fsMod.collection(db, ...path))
+  const batch = fsMod.writeBatch(db)
+  batch.set(ref, message)
+  batch.set(fsMod.doc(db, 'chatClock', `${uid}_${room}`), { at: fsMod.serverTimestamp(), msg: ref.id })
+  try {
+    await batch.commit()
+  } catch (err) {
+    // Until the rules with chatClock are pasted, the clock is what gets
+    // refused; the message alone is still fine. After that this is too.
+    if (err?.code !== 'permission-denied') throw err
+    await fsMod.setDoc(ref, message)
+  }
+}
+
+export async function sendGlobalChatMessage(uid, nickname, text) {
+  await postChat('global', uid, ['globalChat'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 // callback fires with messages oldest-first (reversed from the
@@ -1708,8 +1789,7 @@ export function subscribeGlobalChat(callback) {
 // Global button in the homepage sidebar instead, with its own message
 // history. Same shape/limits as globalChat, just its own collection.
 export async function sendServerChatMessage(uid, nickname, text) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'serverChat'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  await postChat('server', uid, ['serverChat'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 export function subscribeServerChat(callback) {
@@ -1727,8 +1807,7 @@ export function subscribeServerChat(callback) {
 }
 
 export async function sendClanChatMessage(clanId, uid, nickname, text) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.addDoc(fsMod.collection(db, 'clans', clanId, 'messages'), { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
+  await postChat('clan', uid, ['clans', clanId, 'messages'], { uid, nickname, text, createdAt: Date.now(), ...chatLook() })
 }
 
 export function subscribeClanChat(clanId, callback) {
@@ -2361,18 +2440,24 @@ export async function fetchGlobalKills() {
   return snap.exists() ? snap.data().totalKills : null
 }
 
-// World Goal (WorldGoal.js). setDoc + merge + increment: creates the
-// week's doc on its first write, adds to it after that, never a read.
-export async function addWorldGoalCount(week, n) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'worldGoal', week), { count: fsMod.increment(n) }, { merge: true })
+// The world's shared numbers are added by the game's server
+// (api/_lib/worldAdd.js), which answers how much was counted. No number in
+// the answer (a server from before this) = not counted, so it stays here.
+async function worldAdd(body) {
+  const { added } = await liveCall({ action: 'worldAdd', ...body })
+  if (!(added > 0)) throw new Error('not-counted')
+  return added
+}
+
+// World Goal (WorldGoal.js).
+export function addWorldGoalCount(week, n) {
+  return worldAdd({ kind: 'goal', week, n })
 }
 
 // Weekly Story (WeeklyStory.js): one vote = +1 on side 'a' or 'b'.
 export async function addStoryVote(week, side) {
   if (side !== 'a' && side !== 'b') throw new Error('bad side')
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'storyVotes', week), { [side]: fsMod.increment(1) }, { merge: true })
+  await worldAdd({ kind: 'story', week, side })
 }
 
 export async function fetchStoryVotes(week) {
@@ -2381,10 +2466,9 @@ export async function fetchStoryVotes(week) {
   return snap.exists() ? snap.data() : { a: 0, b: 0 }
 }
 
-// World Outbreak (WorldOutbreak.js): one country's kills, up to 500 a write.
-export async function addOutbreakKills(season, country, n) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'outbreak', season), { [`c${country}`]: fsMod.increment(n) }, { merge: true })
+// World Outbreak (WorldOutbreak.js): one country's kills, the same way.
+export function addOutbreakKills(season, country, n) {
+  return worldAdd({ kind: 'outbreak', season, country, n })
 }
 
 export async function fetchOutbreak(season) {
@@ -2527,6 +2611,22 @@ export async function addGalleryComment(id, comment) {
 export async function deleteGalleryComment(id, commentId) {
   const { db, fsMod } = await ensureApp()
   await fsMod.deleteDoc(fsMod.doc(db, 'gallery', id, 'comments', commentId))
+}
+
+// A report on a post, or on one of its comments. Through the game's server
+// (api/_lib/galleryReports.js), which checks the sign-in and counts it once
+// per account - players can't touch the count themselves.
+export async function reportGallery(postId, commentId = '') {
+  const { auth } = await ensureApp()
+  const tok = await auth.currentUser?.getIdToken()
+  const res = await fetch('/api/live', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'galleryReport', tok, post: postId, ...(commentId ? { comment: commentId } : {}) }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw Object.assign(new Error(data.error || `http-${res.status}`), { code: data.error || '' })
+  return data
 }
 
 // --- GayZ TV (GayzTV.js, 2026-11-19, see firestore-rules-2026-11-19-tv.txt) ---

@@ -623,6 +623,10 @@ html.ui-theme-old .server-kind-btn.active {
   gap: 6px;
   min-width: 0;
 }
+/* Coming Soon guns: the name greyed out, the tag under it. */
+.lobby-gun-soon { flex-direction: column; align-items: flex-start; gap: 2px; }
+.lobby-gun-soon > span:first-child { opacity: 0.55; }
+.lobby-gun-soon .weapon-soon-tag { position: static; flex: none; padding: 1px 5px; font-size: 9px; letter-spacing: 0; }
 .lobby-reward {
   margin: 4px 0 0;
   font-size: 13px;
@@ -1112,6 +1116,8 @@ img.gallery-detail-character { height: 240px; image-rendering: pixelated; }
 .gallery-comment-time { flex: none; font-size: 11px; opacity: 0.6; }
 .gallery-comment-delete { flex: none; background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.6; }
 .gallery-comment-delete:hover { opacity: 1; }
+.gallery-comment-report { flex: none; background: none; border: none; padding: 2px 4px; color: inherit; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: 0.8; }
+.gallery-comment-report:hover { opacity: 1; }
 .gallery-no-comments { opacity: 0.7; margin: 0 0 6px; }
 #gallery-comment-row { display: flex; gap: 8px; }
 #gallery-comment-input { flex: 1; min-width: 0; border-radius: 999px; padding-left: 16px; padding-right: 16px; }

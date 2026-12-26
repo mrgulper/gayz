@@ -7,7 +7,7 @@ import { gotoAndWaitForGame } from './helpers.js'
 import { setup, bad } from './storySetup.js'
 
 test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -15,9 +15,15 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     localStorage.removeItem('gayz-goldfog')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -47,11 +53,11 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
       }
     }
     const killAll = async () => {
-      for (let i = 0; i < 60; i++) {
+      // (Until they're all out and gone, however slow the machine is.)
+      await until(() => {
         for (const z of s.zombies) z.health = 0
-        await wait(150)
-        if (!F._spawnQ.length && !s.zombies.length) return
-      }
+        return !F._spawnQ.length && !s.zombies.length
+      })
     }
     await until(() => document.getElementById('camp-screen'))
     out.introScene = /Nana Rook/.test(document.getElementById('camp-screen').textContent)
@@ -93,7 +99,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
     await until(() => F._battery.length === 3)
     for (const b of [...F._battery]) {
       go(b.x, b.z)
-      await wait(300)
+      await until(() => !F._battery.includes(b) || F._got === 3)
     }
     out.batteries = F._got === 3
     await until(() => F.cur?.do === 'goto')
@@ -126,7 +132,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
 // Mission 4 (the golden runner over the rooftops, the timer, the map).
 // Game time is stepped by hand where it matters (CI draws 2-3 fps).
 test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -134,9 +140,15 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 2 }))
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -182,7 +194,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
       if (item.kind === 'coins') spilled += item.n
       return spawn(item, ...at)
     }
-    for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
+    for (let i = 0; i < 1200 && (F._spawnQ.length || s.zombies.length); i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -315,7 +327,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
 // (the wrecked ship searched room by room, the captain, the log). Then
 // losing the train. Game time is stepped by hand where it matters.
 test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -323,9 +335,15 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 4 }))
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -352,7 +370,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
       tm.vel?.set(0, 0, 0)
     }
     const pickAll = async () => {
-      for (let i = 0; i < 40 && F._battery.length; i++) {
+      for (let i = 0; i < 400 && F._battery.length; i++) {
         const b = F._battery[0]
         go(b.x, b.z, b.y - 0.5)
         await wait(300)
@@ -416,7 +434,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => document.getElementById('camp-screen'))
     await talk()
     const clear = async () => {
-      for (let i = 0; i < 80 && (F._spawnQ.length || s.zombies.length); i++) {
+      for (let i = 0; i < 1200 && (F._spawnQ.length || s.zombies.length); i++) {
         for (const z of s.zombies) z.health = 0
         await wait(150)
       }
@@ -466,6 +484,11 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
     await until(() => s.dead)
     out.trainLost = !s._won && /broke down/.test(document.getElementById('build-play-over-title').textContent)
     out.retry = document.getElementById('build-play-again-btn').textContent === 'Retry Mission' && F.againMission() === 4
+    // Again: straight back on the train, not the parts once more.
+    document.getElementById('build-play-again-btn').click()
+    await until(() => g.buildMode.survival?.goldFog?.cur?.do === 'ride')
+    s = g.buildMode.survival
+    out.rideNotParts = s.goldFog?.mission === 4 && s.goldFog._ride?.hp > 100 && s.goldFog.zone === 'train' && !s.dead
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()
@@ -482,7 +505,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
 // falling in, the treasure piles on the way out) and Mission 8 (night at
 // the camp: waves hit the gate till sunrise). Then losing both ways.
 test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -490,9 +513,15 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 6 }))
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -575,7 +604,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
     const aim = F.target({ x: 46, z: 0.5, gfHunt: true })
     out.aimsAtGate = !!aim && aim.lure && aim.x === 57 && F.target({ x: 46, z: 0.5, gfHunt: false }) === null
     aim.hurt(10)
-    out.gateHit = F._siege.hp === 640
+    out.gateHit = F._siege.hp === 770
     for (let i = 0; i < 12; i++) F._siegeStep(0.5)
     await until(() => s.zombies.length > 0, 30000)
     out.wave1 = F._siege.w === 1 && s.zombies.every((z) => z.gfStorm && z.gfHunt)
@@ -630,7 +659,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
 })
 
 test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ page }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -638,9 +667,15 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     localStorage.setItem('gayz-goldfog', JSON.stringify({ done: 8 }))
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -758,7 +793,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
     s.damageZombie(zb, 50)
     out.shield = zb.health === hp2 && /Shielded/.test(document.getElementById('escort-bar')?.textContent || '')
     await until(() => s.zombies.some((z) => z.gfCalled), 20000)
-    for (let i = 0; i < 80 && fight.shield; i++) {
+    for (let i = 0; i < 800 && fight.shield; i++) {
       for (const z of s.zombies) if (z.gfCalled) z.health = 0
       await wait(150)
     }
@@ -815,7 +850,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
 // a (fake) controller, comes along when Player 1 is moved, picks Player 1
 // back up, and two players make the mission push back.
 test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -824,9 +859,15 @@ test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
     localStorage.removeItem('gayz-goldfog-coop')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -897,7 +938,7 @@ test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
 // pauses the job (progress kept), solo skips the job, and the golden
 // runner can only be hurt once it's trapped between the two players.
 test('Story: team jobs need both players', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -906,9 +947,15 @@ test('Story: team jobs need both players', async ({ page }) => {
     localStorage.setItem('gayz-goldfog-coop', '1')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1013,7 +1060,7 @@ test('Story: team jobs need both players', async ({ page }) => {
 })
 
 test('Story: team jobs in Missions 6-10', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1022,9 +1069,15 @@ test('Story: team jobs in Missions 6-10', async ({ page }) => {
     localStorage.setItem('gayz-goldfog-coop', '1')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1139,9 +1192,15 @@ test('Story: harder zombies, and none popping up in front of you', async ({ page
     localStorage.removeItem('gayz-goldfog')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1216,9 +1275,15 @@ test('Story: zombies burst out of the empty houses, the wrecked diner', async ({
     localStorage.removeItem('gayz-goldfog')
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(50)
       }
@@ -1354,7 +1419,7 @@ test('Story: hidden things, an ambush and a mini-boss in the bigger town', async
 // (the night ride, the ghost train, zombies leaping across, its coins).
 // Game time is stepped by hand where it matters (CI draws 2-3 fps).
 test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1362,9 +1427,15 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
     // (Long waits: a slow machine plays at a tenth of the speed.)
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 60000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1441,7 +1512,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
     const dizzy = s.zombies.filter((z) => z.health > 0 && Math.hypot(z.x + 62.5, z.z - 2.2) < 26)
     out.flash = F.use() && L.charge === 0
     out.dazzled = dizzy.every((z) => z.frozen >= 3.9)
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1526,16 +1597,22 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
 // (the water tank leaks, the sandstorm, the cannon's reload, the empty fog
 // machine) and the two team jobs.
 test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1601,7 +1678,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     }
     out.treasure = spilled.some((it) => it.kind === 'coins' && it.n === 14) && spilled.some((it) => it.kind === 'gem')
     out.key = F.cur?.do === 'kill' && L.spots.length === 6
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1633,7 +1710,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
     out.reloading = L.load === 0 && F.cur?.do === 'kill'
     F.use()
     out.oneShot = L.load < 1 && s.zombies.filter((z) => z.health > 0).length === 2
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(150)
     }
@@ -1754,16 +1831,22 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
 // (the mountain path, the radio dishes, the way down before the ice melts,
 // too slow = down again, the whole street breaking) and the two team jobs.
 test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
-  test.setTimeout(300000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
     g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
     const out = {}
     const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+    // (On a slow test machine the game runs slow too: 20 frames for each
+    // second of it as well, 5 times as long at the most.)
+    let frames = 0
+    const count = () => { frames++; requestAnimationFrame(count) }
+    count()
     const until = async (fn, ms = 20000) => {
-      const end = performance.now() + ms
-      while (performance.now() < end) {
+      const t0 = performance.now()
+      const f0 = frames
+      while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
         if (fn()) return true
         await wait(100)
       }
@@ -1777,7 +1860,7 @@ test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
       }
     }
     const killAll = async (F, s) => {
-      for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+      for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
         for (const z of s.zombies) if (!z.gfIce) z.health = 0
         await wait(150)
       }

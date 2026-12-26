@@ -9,9 +9,15 @@ const setup = () => {
   const g = window.__game
   g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
   const wait = (ms) => new Promise((res) => setTimeout(res, ms))
+  // (On a slow test machine the game runs slow too: 20 frames for each
+  // second of it as well, 5 times as long at the most.)
+  let frames = 0
+  const count = () => { frames++; requestAnimationFrame(count) }
+  count()
   const until = async (fn, ms = 20000) => {
-    const end = performance.now() + ms
-    while (performance.now() < end) {
+    const t0 = performance.now()
+    const f0 = frames
+    while (performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)) {
       if (fn()) return true
       await wait(50)
     }
@@ -34,7 +40,7 @@ const setup = () => {
     }
   }
   const killAll = async (F, s) => {
-    for (let i = 0; i < 400 && F.cur?.do === 'kill'; i++) {
+    for (let i = 0; i < 2000 && F.cur?.do === 'kill'; i++) {
       for (const z of s.zombies) z.health = 0
       await wait(100)
     }
@@ -85,7 +91,7 @@ const setup = () => {
 const bad = (r) => Object.keys(r).filter((k) => r[k] !== true)
 
 test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {
@@ -208,7 +214,7 @@ test('Story: Chapter 2, Mission 7, Lost and Found', async ({ page }) => {
 })
 
 test('Story: Chapter 2, Mission 8, The Voice', async ({ page }) => {
-  test.setTimeout(240000)
+  test.setTimeout(480000)
   await gotoAndWaitForGame(page)
   await page.evaluate(setup)
   const r = await page.evaluate(async () => {

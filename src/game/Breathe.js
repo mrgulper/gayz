@@ -247,7 +247,7 @@ export class Breathe extends VaultPart {
     else {
       const gap = this._pace - this.front
       const v = gap > 22 ? FOG_V_LOST : gap > 11 ? FOG_V_FAR : FOG_V
-      this.front = Math.min(TUNNEL_END - 2, this.front + v * dt)
+      this.front = Math.min(TUNNEL_END - 2, this.front + v * F.mercy.hurt * dt)
     }
     const next = TUNNEL_ZOMBIES[this._sent]
     if (next && lead >= next[0]) {
@@ -359,7 +359,7 @@ export class Breathe extends VaultPart {
 
   _turnStep(dt) {
     const F = this.F
-    this.turn = Math.min(1, this.turn + dt / TURN_S)
+    this.turn = Math.min(1, this.turn + (dt * this.F.mercy.hurt) / TURN_S)
     if (!this.mirror) this.front = TUNNEL_END - 2 + this.turn * 16
     const more = !this.mirror && VIC_MORE[this._crowd]
     if (more && this.turn * TURN_S >= more[0]) {

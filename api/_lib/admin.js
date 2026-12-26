@@ -114,6 +114,7 @@ import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
+import { galleryHide, galleryDelete, GALLERY_KINDS } from './galleryReports.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
 import { REPLAYS_MAX, REPLAY_NAME_MAX, ReplayError, replayDelete, replayGet, replayList, replaySave, replayTicket } from './replays.js'
@@ -140,7 +141,7 @@ import { addThing, inviteTester, ownerPass, pickTester, problemDone, removeThing
 import { MODE_GROUPS, cleanModesOff, setModes, modesLog } from './modeSwitches.js'
 import { everythingOff, allOffLog } from './everythingOff.js'
 import { UNDO_ACTIONS, recorder, undoRecord, undoChange } from './historyUndo.js'
-import { publicRoles, rolesState, setRoles, removeRoles, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
+import { publicRoles, rolesState, setRoles, removeRoles, linkAccount, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
 export const HOLIDAYS = ['halloween', 'christmas']
@@ -206,7 +207,7 @@ const ID_CHANGE_MS = 30 * 24 * 60 * 60 * 1000
 // Banned, or warned this recently: no buying a custom ID in the Shop.
 export const ID_SHOP_WARN_MS = 30 * 24 * 60 * 60 * 1000
 
-function activeBan(ban, now) {
+export function activeBan(ban, now) {
   if (!ban || typeof ban !== 'object') return null
   const until = Number(ban.until) || 0
   if (until && until <= now) return null
@@ -351,7 +352,7 @@ function cleanOff(o) {
   return SWITCH_IDS.filter((id) => o?.[id] === true)
 }
 
-function activeMute(m, now) {
+export function activeMute(m, now) {
   if (!m || typeof m !== 'object') return null
   const until = Number(m.until) || 0
   if (until && until <= now) return null
@@ -630,8 +631,9 @@ export async function contentReports(db, fs, hidden) {
     return {
       error: null,
       list: rows
-        // A TV clip's own `hidden` flag (tvAdmin.js); maps/builds: liveConfig.hidden.
-        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: r.kind === 'tv' ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
+        // TV clips and Gallery posts/comments carry their own `hidden` flag
+        // (tvAdmin.js, galleryReports.js); maps/builds: liveConfig.hidden.
+        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: r.kind === 'tv' || GALLERY_KINDS.includes(r.kind) ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
         .filter((r) => r.count > (Number(seen?.[r.key]) || 0) || r.hidden)
         .map(flagContent(isRude))
         .sort((a, b) => b.latest - a.latest),
@@ -1726,6 +1728,8 @@ const LOG_TEXT = {
   tvDelete: (b) => `Deleted TV clip "${cleanText(b.title, 40) || b.id}" for good`,
   tvBan: (b) => `${b.full ? 'TV-banned + IP-banned' : 'TV-banned'} ${cleanText(b.nick, 24) || '?'} ${Number(b.minutes) ? `for ${minutesText(Number(b.minutes))}` : 'forever'}`,
   tvUnban: (b) => `Lifted the TV-ban on ${cleanText(b.nick, 24) || '?'}`,
+  galleryHide: (b) => `${b.hide === false ? 'Cleared the reports on' : 'Hid'} the Gallery ${b.kind === 'comment' ? 'comment' : 'post'} "${cleanText(b.title, 40) || b.id}"`,
+  galleryDelete: (b) => `Deleted the Gallery ${b.kind === 'comment' ? 'comment' : 'post'} "${cleanText(b.title, 40) || b.id}" for good`,
   hide: (b) => `${b.hide === false ? 'Unhid' : 'Hid'} ${b.kind} ${b.id}`,
   switches: (b) => {
     const off = SWITCH_IDS.filter((id) => Array.isArray(b.off) && b.off.includes(id))
@@ -1775,6 +1779,7 @@ const LOG_TEXT = {
   testUnpick: (b) => `Test link: took away ${cleanText(b.pid, 40)}`,
   roleSet: (b) => `Roles set for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}: ${Array.isArray(b.roles) && b.roles.length ? b.roles.filter((r) => typeof r === 'string').slice(0, 8).join(', ') : 'none'}`,
   roleRemove: (b) => `Roles taken away from ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
+  roleLink: (b) => `Team account linked for ${cleanText(b.nick, 24) || cleanText(b.pid, 40)}`,
   discordUpdatesPost: (b) => `Discord update list ${cleanText(b.version, 20)} sent to the bot (${Array.isArray(b.lines) ? b.lines.length : 0} lines)`,
   botSave: (b) => botLog(b),
   roleSettings: (b) => `VIP by gems ${b.vipOn === false ? 'off' : `on at ${Math.floor(Number(b.vipGems)) || 0} gems`}`,
@@ -1828,6 +1833,8 @@ const ACTION_FNS = {
   tvDelete: (db, body, fs) => tvDelete(db, fs, body),
   tvBan: (db, body, fs) => tvBan(db, fs, body),
   tvUnban: (db, body, fs) => tvUnban(db, fs, body),
+  galleryHide: (db, body, fs) => galleryHide(db, fs, body),
+  galleryDelete: (db, body, fs) => galleryDelete(db, fs, body),
   hide: (db, body) => hideContent(db, body),
   switches: (db, body) => setSwitches(db, body),
   modes: (db, body) => setModes(db, body),
@@ -1896,6 +1903,7 @@ const ACTION_FNS = {
   roles: (db) => rolesState(db),
   roleSet: (db, body, fs) => setRoles(db, fs, body),
   roleRemove: (db, body) => removeRoles(db, body),
+  roleLink: (db, body, fs) => linkAccount(db, fs, body),
   roleSettings: (db, body) => setRoleSettings(db, body),
   staffLog: async (db) => ({ log: await staffLogList(db) }),
   // Discord update list (discordUpdates.js, 2026-12-20).
