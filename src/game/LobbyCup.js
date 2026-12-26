@@ -24,6 +24,7 @@ import { t } from './i18n.js'
 import { LOBBY_CUP_MODES } from './LobbyRules.js'
 import { PARTY_MODES, PARTY_SERVER_MODES } from './PartyModes.js'
 import { modeName } from './PartyVote.js'
+import { modeOff } from './PausedModes.js'
 import { cameBack } from './Handicaps.js'
 import { saveShopProgress } from './Game.js'
 import { audioEngine } from './Audio.js'
@@ -68,8 +69,13 @@ export class LobbyCup {
   _plan(first) {
     const picks = this.picks ? this.picks.split(',') : []
     const out = [first]
-    for (let i = 1; i < this.rounds; i++) out.push(kindOf(picks[i - 1]) || '')
+    for (let i = 1; i < this.rounds; i++) {
+      const k = kindOf(picks[i - 1])
+      out.push(k && !modeOff(k) ? k : '')
+    }
     const left = LOBBY_CUP_MODES.map(kindOf).filter((k) => !out.includes(k)).sort(() => Math.random() - 0.5)
+      // (Paused modes last: they come up only when nothing else is left.)
+      .sort((a, b) => modeOff(b) - modeOff(a))
     return out.map((k) => k || left.pop())
   }
 

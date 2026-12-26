@@ -1210,6 +1210,15 @@ html.ui-theme-old #settings-panel h2 {
   text-transform: none;
 }
 .hub-fav-star:hover { opacity: 0.9; }
+/* Paused by the team (PausedModes.js): grey, with the word on the card. */
+#hub-content [data-paused] { position: relative; }
+#hub-content [data-paused] > :not(.hub-fav-star) { opacity: 0.4; filter: grayscale(1); }
+#hub-content [data-paused]::before {
+  content: attr(data-paused);
+  position: absolute; top: 5px; left: 6px; z-index: 1;
+  padding: 2px 8px; border-radius: 999px;
+  background: #2b2b30; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0; text-transform: none; line-height: 1.4;
+}
 .hub-fav-star.on { color: var(--ui-gold-bright, #f5d76e); opacity: 1; }
 
 /* Achievements panel mode tabs (Zombie Survival/Deathmatch) - same
