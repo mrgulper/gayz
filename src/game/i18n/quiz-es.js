@@ -5,7 +5,7 @@ export default {
   quizQuestionOf: "Pregunta {i} de {n}",
   quizStandOn: "¡Ponte en la casilla de tu respuesta!",
   quizRight: "¡Correcto! +{n} puntos",
-  quizWrong: "Esta vez no: era {a}",
+  quizShowWrong: "Esta vez no: era {a}",
   quizGetReady: "Prepárate...",
   quizHudQ: "Pregunta {i}/{n}",
   quizHudYou: "Tú: {n}",

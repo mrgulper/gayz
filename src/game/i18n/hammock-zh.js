@@ -19,7 +19,7 @@ export default {
   campItem_marshmallow: "棉花糖",
   campItem_marshmallow_about: "一袋可以在篝火上烤的棉花糖",
   mrNoFire: "找个篝火来烤（或者回营地）",
-  mrTitle: "烤棉花糖",
+  marshTitle: "烤棉花糖",
   mrBoard: "棉花糖：{n} · 金黄连击：{s}",
   mrHold: "放在火上",
   mrHolding: "烤着呢…",

@@ -3,7 +3,6 @@ export default {
   ahSign: '桌上冰球',
   ahPrompt: '按 {key:use} 玩桌上冰球（赢了 {n} 次）',
   ahTitle: '桌上冰球',
-  ahHelp: '拖动你的蓝色球拍（鼠标、手指或方向键），把冰球打进上方的球门。先进 5 球获胜！',
   ahAgain: '再来一局',
   ahYou: '你',
   ahBot_stan: '瞌睡斯坦',

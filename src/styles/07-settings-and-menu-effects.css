@@ -452,7 +452,7 @@ html.ui-theme-old #settings-info-text {
   margin: 18px auto 4px;
 }
 
-#reset-confirm-modal, #training-invite-modal, #away-modal, #story-modal {
+#reset-confirm-modal, #training-invite-modal, #away-modal, #story-modal, #city-modal {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -461,10 +461,10 @@ html.ui-theme-old #settings-info-text {
   justify-content: center;
   background: rgba(6, 8, 6, 0.75);
 }
-#reset-confirm-modal.open, #training-invite-modal.open, #away-modal.open, #story-modal.open {
+#reset-confirm-modal.open, #training-invite-modal.open, #away-modal.open, #story-modal.open, #city-modal.open {
   display: flex;
 }
-#reset-confirm-box, #training-invite-box, #away-box, #story-box {
+#reset-confirm-box, #training-invite-box, #away-box, #story-box, #city-box {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -474,23 +474,23 @@ html.ui-theme-old #settings-info-text {
   padding: 26px 22px 20px;
   text-align: center;
 }
-#reset-confirm-title, #training-invite-title, #away-title, #story-title {
+#reset-confirm-title, #training-invite-title, #away-title, #story-title, #city-title {
   margin: 0;
   font-size: 18px;
 }
-#reset-confirm-text, #training-invite-text, #story-text {
+#reset-confirm-text, #training-invite-text, #story-text, #city-text, #city-about {
   margin: 0;
   font-size: 14px;
   line-height: 1.4;
 }
-#reset-confirm-actions, #training-invite-actions, #away-actions, #story-actions {
+#reset-confirm-actions, #training-invite-actions, #away-actions, #story-actions, #city-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   width: 100%;
 }
-#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn, #story-actions .settings-reset-btn {
+#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn, #story-actions .settings-reset-btn, #city-actions .settings-reset-btn {
   width: 130px;
   margin: 8px 0 0;
 }
@@ -513,10 +513,21 @@ html.ui-theme-old #settings-info-text {
 #story-online-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0 0 10px; }
 #story-online-picks button { width: auto; min-width: 0; margin: 0; font-size: 13px; }
 #story-online-picks button:disabled { opacity: 0.45; cursor: default; }
-#story-chapters { display: flex; gap: 8px; width: 100%; margin: 0 0 10px; }
-#story-chapters .story-chapter-btn { flex: 1 1 0; min-width: 0; margin: 0; font-size: 13px; }
+#story-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; width: 100%; margin: 0 0 10px; }
+#story-chapters .story-chapter-btn { width: 100%; min-width: 0; margin: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
 #story-chapters .story-chapter-btn.on { outline: 2px solid var(--menu-gold, #d9bc4a); }
 #story-text { min-height: 4.2em; }
+/* Take Back the City's pop-up (TakeBackEntry.js): alone or with friends. */
+#city-box { width: min(420px, 92vw); max-height: 86vh; overflow-y: auto; }
+@media (max-height: 430px) { #city-box { max-height: 95vh; padding: 14px 22px 12px; } }
+.friends-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; text-align: left; font-size: 13px; opacity: 0.95; }
+.friends-row .settings-reset-btn { width: 150px; margin: 0; flex: none; white-space: nowrap; font-size: 13px; }
+.friends-row span { flex: 1; min-width: 0; }
+.friends-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.friends-picks button { width: auto; min-width: 0; margin: 0; font-size: 13px; }
+.friends-picks button:disabled { opacity: 0.45; cursor: default; }
+.friends-row .settings-reset-btn.on, .friends-picks button.on { outline: 2px solid var(--menu-gold, #d9bc4a); }
+#city-about { font-size: 13px; opacity: 0.85; }
 /* While You Were Away (WhileAway.js): a list, the gift and OK in green. */
 #away-box {
   width: min(380px, 90vw);

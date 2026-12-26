@@ -30,6 +30,9 @@ html.caption-background #build-place-title { background: rgba(0, 0, 0, 0.6); pad
   max-width: max(60vw, calc(100vw - 424px));
 }
 body:not(.touch-play-on) #build-play-msg { white-space: normal; }
+/* A long one (a party mode's how-to-play): at 40px it ran behind the mode's
+   card and off a small window (2026-12-26). SurvivalHud._showMessage. */
+#build-play-msg.long { font-size: clamp(18px, 3.4vh, 30px); letter-spacing: 1px; line-height: 1.2; }
 /* A rare drop (LootFx.js, 2026-12-24): the middle message on a ribbon in
    the drop's own colour (--loot-rgb), popping in, and a glow in that
    colour round the screen's edge. The colour is the rarity's, so it's the
@@ -555,6 +558,7 @@ body.touch-play-on #fps-counter { top: auto !important; bottom: 4px !important; 
    mode's how-to-play line became a 468px-tall column over its card. The
    phone's map is a small square in the corner, above this line. */
 body.touch-play-on #build-play-msg { font-size: 26px; white-space: normal; width: 88vw; max-width: 92vw; }
+body.touch-play-on #build-play-msg.long { font-size: 18px; letter-spacing: 0.5px; }
 body.touch-play-on #build-play-msg.loot-big { font-size: 34px; padding: 8px 12px 4px; }
 body.touch-play-on #build-play-wave { left: 4px; font-size: 13px; padding: 3px 8px; }
 

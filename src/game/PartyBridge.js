@@ -751,7 +751,7 @@ export class PartyBridge {
       const at = this._mySpot()
       this._tp(at.x, at.z)
       s.bm._yaw = Math.PI
-      s._message(t('brStart', { n: this.L().gap, b: this.L().bag }), 5)
+      s._message(t('bridgeStart', { n: this.L().gap, b: this.L().bag }), 5)
     } else if (this._wasBuild && !build && pm.phase === 'play') {
       // The herd: everyone back on their cliff to watch.
       const at = this._mySpot()
@@ -767,7 +767,7 @@ export class PartyBridge {
   }
 
   startText() {
-    return t('brStart', { n: this.L().gap, b: this.L().bag })
+    return t('bridgeStart', { n: this.L().gap, b: this.L().bag })
   }
 
   hud() {
@@ -780,7 +780,7 @@ export class PartyBridge {
         best = id
       }
     }
-    const mine = t('brHud', { n: pm.score[pm.myId] || 0 })
+    const mine = t('bridgeHud', { n: pm.score[pm.myId] || 0 })
     return best && top > 0 ? `${mine} · ${t('brLeader', { name: pm._name(best), n: top })}` : mine
   }
 

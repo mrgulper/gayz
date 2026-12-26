@@ -1729,6 +1729,10 @@ body.horde-on :is(#play-inventory, #build-play-ammo, #build-hotbar, .play-pill:n
 body.touch-play-on #takeback-bar { top: 74px; }
 body.touch-play-on #takeback-bar-2 { top: 106px; }
 @media (max-height: 430px) { body.tb-two #build-play-msg { top: 140px; } }
+/* The Blackout's health bar (#made-boss-bar) is up: under that. */
+body.tb-boss #takeback-bar { top: 102px; }
+body.touch-play-on.tb-boss #takeback-bar { top: 116px; }
+@media (max-height: 430px) { body.tb-boss #build-play-msg { top: 150px; } }
 .takeback-bar b { font-weight: 400; }
 .takeback-bar em { font-style: normal; }
 .takeback-bar .escort-track span { background: #ffb020; }
@@ -1742,7 +1746,7 @@ body.touch-play-on #siege-bar { top: 66px; }
   #play-perk-row, body.touch-play-on #play-perk-row { top: 240px; left: 8px; max-width: calc(100vw - 16px); }
   :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
-  #takeback-bar, body.touch-play-on #takeback-bar { top: 270px; }
+  #takeback-bar, body.touch-play-on #takeback-bar, body.tb-boss #takeback-bar, body.touch-play-on.tb-boss #takeback-bar { top: 270px; }
   #takeback-bar-2, body.touch-play-on #takeback-bar-2 { top: 302px; }
   /* (Between the map and the round buttons: its long messages need the room below them.) */
   #swarm-bar, body.touch-play-on #swarm-bar { top: 113px; }
@@ -2366,6 +2370,9 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   pointer-events: none;
 }
 #dm-killcam.on { display: block; }
+/* Above the health bar in a low window too (it covered "Press Space to
+   jump back in", 2026-12-26). A phone's health bar is out of the way. */
+body:not(.touch-play-on) #dm-killcam { bottom: max(18%, 162px); }
 /* No crosshair while the kill cam watches someone else. */
 body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 .dm-kc-by { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.08em; }

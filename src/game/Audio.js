@@ -119,6 +119,8 @@ const SPECIAL_SOUNDS = {
   // A pet sniffing the air (PetSniffer.js): a short breathy snuffle.
   petSniff: { noise: [0.28, 1800, 3600, 0.12], notes: [[180, 0, 0.12, 'sine', 0.04, 140], [190, 0.15, 0.1, 'sine', 0.04, 150]] },
   // Pogo Stick (Rides.js) if the spring recording isn't loaded yet.
+  // Penny knocking a zombie flat (CityPart.js): a wooden tock and a wobble.
+  bonk: { noise: [0.05, 700, 1600, 0.2], notes: [[240, 0, 0.12, 'triangle', 0.34, 130], [620, 0.02, 0.07, 'square', 0.08, 380], [330, 0.13, 0.3, 'sine', 0.12, 210]] },
   boing: { notes: [[200, 0, 0.22, 'sine', 0.14, 600]] },
   boingBig: { notes: [[140, 0, 0.35, 'sine', 0.18, 520]] },
   pop: { notes: [[660, 0, 0.09, 'triangle', 0.25, 990], [990, 0.07, 0.1, 'triangle', 0.18, 1320]] },

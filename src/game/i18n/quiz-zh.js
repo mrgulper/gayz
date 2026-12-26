@@ -5,7 +5,7 @@ export default {
   quizQuestionOf: "第{i}题，共{n}题",
   quizStandOn: "站到你的答案色块上！",
   quizRight: "答对了！+{n}分",
-  quizWrong: "这次没对——答案是{a}",
+  quizShowWrong: "这次没对——答案是{a}",
   quizGetReady: "准备好……",
   quizHudQ: "第{i}/{n}题",
   quizHudYou: "你：{n}",

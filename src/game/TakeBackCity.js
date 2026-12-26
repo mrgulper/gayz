@@ -21,12 +21,19 @@ import { audioEngine } from './Audio.js'
 import { keepUnknown, storedObject } from './KeepUnknown.js'
 import { BUILT_KEY } from './TakeBackBuild.js'
 
-// Guessed numbers: this much more for each city after the first.
-export const HARDER = { hp: 0.35, dmg: 0.2, pace: 0.04, crowd: 1, attack: 3, gems: 5 }
+// Guessed numbers: this much more for each city after the first (hp: the
+// first few; after those hpLate).
+export const HARDER = { hp: 0.3, hpLate: 0.12, dmg: 0.2, pace: 0.04, crowd: 1, attack: 3, gems: 5 }
+const HP_FAST = 4
 const DMG_MAX = 2 // (three times as hard at most: never one hit and you're down)
 const PACE_MAX = 0.2
 const CROWD_MAX = 4
 const ATTACK_MAX = 12
+// You start every game with only the starter gun, so a city's first streets
+// get this share of it, all of it from RAMP_STREETS on. (Without it a robot
+// was stuck on City 4's very first street.)
+const RAMP_FROM = 0.4
+const RAMP_STREETS = 5
 const FIRST_GEMS = 10
 const GEMS_MAX = 50
 export const TWO_FROM = 3 // streets you hold before two are attacked at once
@@ -56,7 +63,7 @@ export class TakeBackCity {
   constructor(takeBack) {
     this.k = takeBack
     this.s = takeBack.s
-    this.n = loadCityNumber()
+    this.n = takeBack.starter ? loadCityNumber() : 1
     this.look = null
   }
 
@@ -66,8 +73,13 @@ export class TakeBackCity {
 
   // --- how much harder ---
 
+  get ramp() {
+    return RAMP_FROM + (1 - RAMP_FROM) * Math.min(1, this.k.won / RAMP_STREETS)
+  }
+
   get hp() {
-    return 1 + HARDER.hp * this.extra
+    const n = this.extra
+    return 1 + (HARDER.hp * Math.min(n, HP_FAST) + HARDER.hpLate * Math.max(0, n - HP_FAST)) * this.ramp
   }
 
   get dmg() {
@@ -79,11 +91,17 @@ export class TakeBackCity {
   }
 
   get crowd() {
-    return Math.min(CROWD_MAX, HARDER.crowd * this.extra)
+    return Math.floor(Math.min(CROWD_MAX, HARDER.crowd * this.extra) * this.ramp)
   }
 
   get attackers() {
     return Math.min(ATTACK_MAX, HARDER.attack * this.extra)
+  }
+
+  // The Blackout's (TakeBackBoss.js): by then you have good guns, so all of it.
+  get bossHp() {
+    const n = this.extra
+    return 1 + HARDER.hp * Math.min(n, HP_FAST) + HARDER.hpLate * Math.max(0, n - HP_FAST)
   }
 
   // The prize for all ten streets.
@@ -121,7 +139,7 @@ export class TakeBackCity {
 
   // -> true if the panel is up.
   ask() {
-    if (!this.k.allLit || this.k.job) return false
+    if (!this.k.allLit || this.k.job || this.k.boss.due) return false
     const next = this.n + 1
     this.k.build.ask({
       title: t('tbCityTitle', { n: next }),
@@ -133,20 +151,30 @@ export class TakeBackCity {
   }
 
   start() {
-    if (!this.k.allLit || this.k.job) return false
-    const s = this.s
+    if (!this.k.allLit || this.k.job || this.k.boss.due || this.k.mirror) return false
     this.n++
+    this.save()
+    this.k.goDark()
+    this.dress()
+    this.k.tell('city')
+    return true
+  }
+
+  save() {
+    if (!this.k.starter) return
     try {
       const old = storedObject(localStorage.getItem(BUILT_KEY))
       localStorage.setItem(BUILT_KEY, JSON.stringify(keepUnknown(old, { city: this.n })))
     } catch { /* storage full */ }
-    this.k.goDark()
-    this.dress()
+  }
+
+  // A new city has begun (TakeBack.show).
+  party() {
+    const s = this.s
     s._message(t('tbCityStart', { n: this.n }), 7)
     try { audioEngine.playSpecial?.('bloodMoon') } catch { /* no audio */ }
     s._shake?.(3)
     s._renderHud()
-    return true
   }
 
   dispose() {

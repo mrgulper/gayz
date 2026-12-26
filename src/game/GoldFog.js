@@ -173,6 +173,11 @@ const TOUGH = {
   35: { hp: 1.1, bite: 1.35, pace: 1.16 },
   36: { hp: 1.12, bite: 1.35, pace: 1.18 },
   37: { hp: 1.1, bite: 1.35, pace: 1.16 },
+  38: { hp: 1.1, bite: 1.35, pace: 1.16 },
+  39: { hp: 1.05, bite: 1.25, pace: 1.12 },
+  // Chapter 5.
+  40: { hp: 1.1, bite: 1.3, pace: 1.16 },
+  41: { hp: 1.12, bite: 1.35, pace: 1.18 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -277,12 +282,12 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tvtower', 'echoroof', 'glow'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
   // (Chapter 4: the fog itself, first in Nana's voice.)
-  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell', livewire: 'gfLiveWire', king: 'gfKing' }
+  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell', livewire: 'gfLiveWire', king: 'gfKing', echo: 'gfEcho' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -2553,8 +2558,9 @@ export class GoldFog {
   endText(won) {
     // Chapter 3 done: the end... or so it says.
     if (won && this.mission + 1 === 3 * CHAPTER_LEN) return { title: t('gfEndStory3Title'), text: t('gfEndStory3Text', { n: this.paid }) }
+    if (won && this.mission + 1 === 4 * CHAPTER_LEN) return { title: t('gfEndStory4Title'), text: t('gfEndStory4Text', { n: this.paid }) }
     if (won && this.chapterEnd) return { title: t(this.line ? 'gfEndStory2Title' : 'gfEndStoryTitle'), text: t(this.line ? 'gfEndStory2Text' : 'gfEndStoryText', { n: this.paid }) }
-    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(this.mission >= 3 * CHAPTER_LEN ? 'gfEndCityText' : islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
+    if (won) return { title: t('gfEndWinTitle', { n: this.no }), text: t(this.mission >= 4 * CHAPTER_LEN ? 'gfEndDeepText' : this.mission >= 3 * CHAPTER_LEN ? 'gfEndCityText' : islandPlace(this.mission) ? 'gfEndIsleText' : this.line ? 'gfEndLineText' : 'gfEndWinText', { n: this.paid }) }
     if (this._failKey) return { title: t(`${this._failKey}Title`), text: t(`${this._failKey}Text`, { n: this.no }) }
     return { title: t('gfEndLoseTitle'), text: t('gfEndLoseText', { n: this.no }) }
   }

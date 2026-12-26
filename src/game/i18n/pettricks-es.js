@@ -31,7 +31,7 @@ export default {
   pbComing: "{name} va hacia la tina",
   pbSoak: "¡Chapuzón! Pulsa {key:use} para frotar a {name}",
   pbScrub: "Frota, frota... {name} está {n}% limpio",
-  pbDone: "¡{name} está reluciente! +{c} monedas",
+  petBathDone: "¡{name} está reluciente! +{c} monedas",
   pbDoneFree: "¡{name} está reluciente!",
   pbLeft: "Te alejaste: {name} sale de la tina",
 }

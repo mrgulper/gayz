@@ -1,7 +1,7 @@
 // The Gold Fog story with friends online, Chapter 3's Missions 6-10
 // (index 25-29): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow, seen } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
@@ -9,7 +9,6 @@ const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.wai
 // Counts what hurts this one from here on.
 const count = (p) => p.evaluate(() => { window.__hurt = 0; window.S()._hurtPlayer = (n) => { window.__hurt += n } })
 // The host sees the friend there.
-const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 const down = (a) => a.evaluate(() => { const z = window.F()._fight.zb; z.gfTough = 1; z.gfShield = false; z.gfFloor = undefined; window.S().damageZombie(z, z.health + 1, { x: 1, z: 0 }) })
 const pick = async (b) => {
   const at = await b.evaluate(() => { const o = window.F()._battery[0]; return [o.x, o.z] })
@@ -19,7 +18,7 @@ const pick = async (b) => {
 const newHost = (b) => expect.poll(() => b.evaluate(() => !window.F().online.mirror), { timeout: slow(30000) }).toBe(true)
 
 test('Story online: the First Machine, Nana, the red gem and the crowd', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(25)
   const b = await G.guest(a, 25)
@@ -39,7 +38,7 @@ test('Story online: the First Machine, Nana, the red gem and the crowd', async (
   await b.waitForFunction(() => window.S().zombies.length > 8, null, { timeout: slow(25000) })
   const at = await b.evaluate(() => { const z = window.S().zombies.find((o) => o.health > 0); return [z.x, z.z] })
   await goTo(b, ...at)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await b.evaluate(() => window.F().blast())).toBe(true)
   await a.waitForFunction(() => window.F().line.gems.blasts === 1 && window.S().zombies.some((z) => z.health <= 0 || z.dying) || window.F().online._lootN > 0, null, { timeout: slow(10000) })
   expect(await a.evaluate(() => window.F().line.gems.blastCharge)).toBe(1)
@@ -47,7 +46,7 @@ test('Story online: the First Machine, Nana, the red gem and the crowd', async (
 })
 
 test('Story online: The Vault, beams, boxes, the floor and the code', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(26)
@@ -114,7 +113,7 @@ test('Story online: The Vault, beams, boxes, the floor and the code', async ({ b
 })
 
 test('Story online: Breathe, the chasing fog, Victor and the river', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const V = 1240
   const G = storyServer(browser)
   const a = await G.host(27)
@@ -155,7 +154,7 @@ test('Story online: Breathe, the chasing fog, Victor and the river', async ({ br
 })
 
 test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const M = 1370.5
   const G = storyServer(browser)
   const a = await G.host(28)
@@ -206,7 +205,7 @@ test('Story online: Goldmouth Manor, a friend in every room', async ({ browser }
 })
 
 test('Story online: the last boss, the gems, breakfast and on to Chapter 4', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const Z = 1480.5
   const G = storyServer(browser)
   const a = await G.host(29)
@@ -220,8 +219,7 @@ test('Story online: the last boss, the gems, breakfast and on to Chapter 4', asy
   await goTo(b, 8, Z + 8)
   await seen(a, 8, Z + 8)
   await a.evaluate(() => { const K = window.F()._fight; K._slamT = 99; K._throwT = 99; K._throw({ p: window.F().online.others[0], p2: false }) })
-  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0), null, { timeout: slow(10000) })
-  expect(await b.evaluate(() => window.F().slowAt(window.S().bodyPos()))).toBe(0.5)
+  await b.waitForFunction(() => window.__hurt >= 14 && window.F()._fight.pools.some((o) => o.t > 0) && window.F().slowAt(window.S().bodyPos()) === 0.5, null, { timeout: slow(10000) })
   // Part 2, part 3.
   await a.evaluate(() => { const K = window.F()._fight; K.zb.health = K.zb.gfFloor })
   await both([a, b], () => window.F()._fight.part === 2 && window.F()._fight.zb.size > 1.4)

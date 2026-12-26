@@ -14,6 +14,7 @@
 // In a game: servers/{id}/bosses/{bid} { name, prize, at } until it's
 // beaten; the boss itself is one of the host's zombies. Saved: bossPlans/{id}.
 export const BOSS_NAME_MAX = 24
+export const BLACKOUT = 'blackout' // Take Back the City's own (TakeBackBoss.js), not one of the owner's
 export const BOSS_PLANS_MAX = 30
 export const BOSSES_MAX = 4 // alive in one game
 
