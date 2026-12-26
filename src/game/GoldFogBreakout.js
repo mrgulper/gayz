@@ -403,7 +403,7 @@ export class Breakout {
     zb.y -= 2
     zb.group.position.y = zb.y * B
     for (let k = 0; k < 3; k++) this.F.s._fx?.smoke((zb.x + (Math.random() - 0.5)) * B, (zb.y + 2.2) * B, (zb.z + (Math.random() - 0.5)) * B)
-    say('crumble', this.F.s._panTo?.(zb.x, zb.z) ?? 0)
+    say('crumble', this.F.s._panTo?.(zb.x, zb.z, zb.y + 1.5) ?? 0)
   }
 
   // (The meshes are in GoldFog's group, which frees them.)

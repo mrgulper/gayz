@@ -8,6 +8,7 @@ import { myGunSkin, paintGun } from './GunSkins.js'
 import { HeldFood, isHeldFood } from './HeldFood.js'
 import { DEFAULT_SKIN_DATA_URL, loadSkinTexture } from './MenuAvatar3D.js'
 import { addGunLights, cloneViewmodel } from './Viewmodels.js'
+import { GunFx } from './GunFx.js'
 import { gunStudio } from './GunPolish.js'
 
 // --- The gun, drawn on top of the world in its own little scene, so it
@@ -20,6 +21,40 @@ export function _ensureGunScene(tm) {
   // The same light as the guns' pictures (Viewmodels.addGunLights).
   addGunLights(tm._gunScene, [1, 2, 1], [-1.5, 1, -2], HAND_LIGHT)
   tm._gunCamera = new THREE.PerspectiveCamera(70, 1, 0.01, 10)
+  // The muzzle flash, its light and smoke: there from the start, as a light
+  // that comes later makes the graphics card prepare everything again.
+  tm._fx = new GunFx(tm._gunScene)
+}
+
+// Prepares every gun for the graphics card while the run starts, so
+// swapping to one doesn't freeze the game (2026-12-25 stutter hunt).
+export function warmGuns(tm) {
+  const guns = tm.bm.game?.weapons?.viewmodels
+  const renderer = tm.bm.renderer
+  if (!guns || !renderer?.compile) return
+  tm._ensureGunScene()
+  const all = new THREE.Group()
+  // One of each kind of surface is enough: they share their shaders.
+  const seen = new Set()
+  for (const gun of Object.values(guns)) {
+    gun?.traverse?.((o) => {
+      if (!o.isMesh) return
+      for (const m of [].concat(o.material)) {
+        const kind = [m.type, !!m.map, !!m.normalMap, !!m.roughnessMap, !!m.metalnessMap, !!m.emissiveMap, !!m.aoMap, m.side, m.alphaTest > 0, m.transparent, m.vertexColors, Object.keys(o.geometry?.attributes || {}).sort()].join()
+        if (seen.has(kind)) continue
+        seen.add(kind)
+        const one = new THREE.Mesh(o.geometry, m)
+        all.add(one)
+      }
+    })
+  }
+  const toneMapping = renderer.toneMapping
+  renderer.toneMapping = THREE.NoToneMapping // as they're drawn (_renderOnTop)
+  try {
+    renderer.compile(all, tm._gunCamera, tm._gunScene)
+    renderer.compile(tm._gunScene, tm._gunCamera) // my hands, the smoke
+  } catch { /* then as before: on the first swap */ }
+  renderer.toneMapping = toneMapping
 }
 
 export function _showGun(tm) {

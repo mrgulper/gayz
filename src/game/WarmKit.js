@@ -9,7 +9,7 @@
 // really drawn for its first DRAW_FRAMES frames, far below the world.
 import * as THREE from 'three'
 import { makeHat } from './FunnyZombies.js'
-import { beamMaterial } from './LootFx.js'
+import { beamGeometry, beamMaterial } from './LootFx.js'
 
 const DRAW_FRAMES = 5
 
@@ -18,11 +18,13 @@ export function makeWarmKit(surv) {
   g.name = 'warm-kit'
   g.position.y = -5000
   const box = new THREE.BoxGeometry(0.01, 0.01, 0.01)
-  const add = (mat) => g.add(new THREE.Mesh(box, mat))
+  // (The shape counts too: one without normals gets a shader of its own.)
+  const add = (mat, geo = box) => g.add(new THREE.Mesh(geo, mat))
   // Loot: coins, gems, bullets, power-ups (ZombieLoot._mesh).
   add(new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, roughness: 0.35, metalness: 0.4 }))
   // A rare drop's beam of light (LootFx.js).
-  add(beamMaterial())
+  const beam = beamGeometry()
+  add(beamMaterial(), beam)
   // A hat (a cape's the same kind), and the same see-through (as it fades).
   const hat = makeHat('party')
   if (hat) g.add(hat)
@@ -56,11 +58,19 @@ export function makeWarmKit(surv) {
   g.add(tag)
   // Smoke and sparks (PlayFx.js): the same, but the fog hides them.
   g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false })))
+  // Something dropped on the ground (PlayDrops.js): cut out, not see-through.
+  g.add(new THREE.Sprite(new THREE.SpriteMaterial({ map, alphaTest: 0.5 })))
+  // Third person: your own body, and the gun it holds (HeldWeapon.js).
+  add(new THREE.MeshStandardMaterial({ map, roughness: 0.9 }))
+  add(new THREE.MeshStandardMaterial({ map, roughness: 0.9, alphaTest: 0.5 }))
+  add(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }))
+  add(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }))
   // Drawn even though it's nowhere near the view, then hidden for good.
   g.traverse((o) => { o.frustumCulled = false })
   let left = DRAW_FRAMES
   tag.onBeforeRender = () => { if (--left <= 0) g.visible = false }
   g.userData.box = box
+  g.userData.beam = beam
   g.userData.map = map
   return g
 }
@@ -72,5 +82,6 @@ export function dropWarmKit(g) {
     if (o.isMesh || o.isSprite) for (const m of [].concat(o.material)) m.dispose()
   })
   g.userData.box.dispose()
+  g.userData.beam.dispose()
   g.userData.map.dispose()
 }

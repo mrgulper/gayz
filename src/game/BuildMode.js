@@ -3,6 +3,8 @@
 // Reuses Game.js's existing renderer/canvas rather than a second WebGL
 // context - only the scene/camera passed to render() changes.
 import { screenOpen as campScreenOpen } from './CampScreen.js'
+import { hearFrom } from './AllAroundSound.js'
+import { audioEngine } from './Audio.js'
 import { FIXED_KEYS, getKeyFor, keyLabel } from './Keybinds.js'
 import { controlsTick } from './ControlSettings.js'
 import { aimAssistTick } from './AimAssist.js'
@@ -931,11 +933,17 @@ export class BuildMode {
     this.camera.updateMatrixWorld()
     this._raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const hit = this._raycastGridAligned()
-    if (!hit) return false
-    const [x, y, z] = hit.existingBlock
     const c = this.camera.position
-    const reach = TRY_REACH_BLOCKS * BLOCK_SIZE
-    if (Math.hypot((x + 0.5) * BLOCK_SIZE - c.x, (y + 0.5) * BLOCK_SIZE - c.y, (z + 0.5) * BLOCK_SIZE - c.z) > reach) return false
+    const far = hit ? Math.hypot(...hit.existingBlock.map((n, i) => (n + 0.5) * BLOCK_SIZE - c.getComponent(i))) / BLOCK_SIZE : Infinity
+    // Shove a zombie that's nearer than the block behind it (DodgeShove.js)...
+    if (this.survival?.active && this.survival.dodge?.use(far)) return true
+    if (far <= TRY_REACH_BLOCKS && this._useBlock(...hit.existingBlock)) return true
+    // ...or when that block has no use (the ground at your feet).
+    return !!(this.survival?.active && this.survival.dodge?.use())
+  }
+
+  // Use on the block at (x, y, z). -> true if it did something.
+  _useBlock(x, y, z) {
     // Escape Rooms' keypad and buttons (EscapeRooms.js).
     if (this.survival?.active && this.survival.escape?.useBlock(x, y, z)) return true
     if (this.gadgets.use(x, y, z, true)) return true
@@ -2546,6 +2554,7 @@ export class BuildMode {
 
   update(dt) {
     this.gameMenu.update()
+    hearFrom(audioEngine.ctx, this.camera, BLOCK_SIZE)
     if (this.tryMode.active) this._freeMouseForScreens(performance.now())
     // Hold-V zoom - damped toward its target the same way movement
     // velocity is below, instead of an instant snap, so both zooming in

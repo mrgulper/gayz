@@ -172,7 +172,7 @@ export class Flashbang {
   pop(x, y, z) {
     const s = this.s
     const B = s.B
-    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    try { audioEngine.playExplosion?.(s._panTo?.(x, z, y)) } catch { /* no audio */ }
     for (let i = 0; i < 22; i++) {
       const a = Math.random() * Math.PI * 2
       const up = Math.random() * 2 - 0.4

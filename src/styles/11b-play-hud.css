@@ -476,6 +476,14 @@ body.tp-lefty #touch-play .tp-power { right: auto; left: calc(max(24px, env(safe
 @media (orientation: portrait) {
   body.tp-lefty #touch-play .tp-power { left: calc(max(24px, env(safe-area-inset-left)) + 14px); }
 }
+/* Dodge (DodgeShove.js): next to Crouch, above the health bar's line when
+   sideways. A ring fills while it rests. */
+#touch-play .tp-dodge { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 244px); bottom: 46px; width: 48px; height: 48px; }
+#touch-play .tp-dodge.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }
+body.tp-lefty #touch-play .tp-dodge { right: auto; left: calc(max(24px, env(safe-area-inset-left)) + 244px); }
+@media (orientation: portrait) {
+  #touch-play .tp-dodge, body.tp-lefty #touch-play .tp-dodge { bottom: 22px; }
+}
 /* The story's Gem Blast (GemPowers.js): Class Power's spot (the story has no classes). */
 #touch-play .tp-blast { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 238px); bottom: 100px; width: 52px; height: 52px; color: #ff8a7a; border-color: #ff5a4a; }
 #touch-play .tp-blast.cooling { opacity: 0.6; background: conic-gradient(rgba(255, 255, 255, 0.35) calc(var(--p, 1) * 360deg), rgba(10, 10, 10, 0.42) 0); }

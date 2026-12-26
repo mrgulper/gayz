@@ -79,6 +79,9 @@ export const ACTIONS = [
   { id: 'classPower', defaultKey: 'Backquote', labelKey: 'actionClassPower' },
   // Friends Voice Chat's open mic on / off (FriendVoice.js, 2026-12-14).
   { id: 'voiceMic', defaultKey: 'Period', labelKey: 'actionVoiceMic' },
+  // Dodge aside (DodgeShove.js, 2026-12-25): every letter is taken, so
+  // tapping a move key twice does it too.
+  { id: 'dodge', defaultKey: 'Comma', labelKey: 'actionDodge' },
 ]
 
 // Extra keys that also work for an action, as long as no action is bound

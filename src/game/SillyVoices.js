@@ -13,6 +13,8 @@
 // Everything goes to the zombie sound slider. Made on the spot, so there
 // is nothing to load and it works offline.
 
+import { placeSound } from './AllAroundSound.js'
+
 const rnd = (a, b) => a + Math.random() * (b - a)
 const pick = (list) => list[Math.floor(Math.random() * list.length)]
 
@@ -26,14 +28,8 @@ const BENDS = [
   { rate: [[0, 2.1], [1, 1.9]], wobble: [11, 0.12] }, // a tiny voice
 ]
 
-// Where a sound goes: panned to where the zombie is.
-function place(ctx, out, pan) {
-  if (!pan || !ctx.createStereoPanner) return out
-  const p = ctx.createStereoPanner()
-  p.pan.value = Math.max(-1, Math.min(1, pan))
-  p.connect(out)
-  return p
-}
+// Where a sound goes: to where the zombie is.
+const place = (ctx, out, pan) => placeSound(ctx, out, pan, true)
 
 function bent(ctx, out, buffer, gain, pitch = 1, bend = pick(BENDS)) {
   const src = ctx.createBufferSource()
