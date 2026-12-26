@@ -181,7 +181,7 @@ test('take back the city: building in your streets', async ({ page }) => {
     const s = k.s
     const bm = s.bm
     const b = k.build
-    const { SPOTS, KINDS, BLOCKS, turned } = b.constructor
+    const { SPOTS, KINDS, blocksOf, turned } = b.constructor
     const spot = (id, i) => b.spots.find((q) => q.id === id && q.i === i)
     const at = (c) => bm.getBlockAt(c[0], c[1], c[2])
     const saved = () => JSON.parse(localStorage.getItem('gayz-takeback-built'))
@@ -224,7 +224,7 @@ test('take back the city: building in your streets', async ({ page }) => {
     out.waits = q.pending?.length > 0 && !at([q.at[0], 0, q.at[1]])
     stand(q)
     for (let i = 0; i < 60 && q.pending; i++) b._rise(q, 0.1)
-    const cells = (kind, sp) => BLOCKS[kind].map(([dx, y, dz, type]) => [turned(sp.at, dx, dz)[0], y, turned(sp.at, dx, dz)[1], type])
+    const cells = (kind, sp) => blocksOf(kind, sp.lv).map(([dx, y, dz, type]) => [turned(sp.at, dx, dz)[0], y, turned(sp.at, dx, dz)[1], type])
     out.up = b.works(q, 'turret') && cells('turret', q).every((c) => at(c) === c[3])
     out.safe = s._protects(q.at[0], 1, q.at[1])
     out.savedMain = saved().main
@@ -289,7 +289,7 @@ test('take back the city: building in your streets', async ({ page }) => {
     out.putBack = [put.length > 20, put.filter((x) => (bm.getBlockAt(x.x, x.y, x.z) || '') !== x.was).length]
     const next = new k.constructor(s).build
     out.next = next.spots.filter((x) => x.kind).map((x) => `${x.id} ${x.i} ${x.kind}${x.broken ? ' broken' : ''}`)
-    out.prices = Object.values(KINDS).every((x) => x.cost > 0)
+    out.prices = Object.values(KINDS).every((x) => x.cost.length === 3 && x.cost.every((n) => n > 0))
     return out
   })
   expect(r).toEqual({
@@ -298,5 +298,137 @@ test('take back the city: building in your streets', async ({ page }) => {
     heals: true, ammoUp: true, full: [true, true], once: 1, marketUp: true, pays: 20, oneMarket: false, down: [true, 100, 0, ''],
     broken: ['clinic!', 'turret!', false, 1], notMine: false, fixPrice: [150, 200], fixCard: 'turret', fixing: [0, 'turret', false, true], fixed: true, map: true,
     putBack: [true, 0], next: ['camp 0 ammo', 'main 0 clinic broken', 'main 1 turret', 'park 0 market broken'], prices: true,
+  })
+})
+
+test('take back the city: levels, a new harder city, two attacks at once', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const all = ['camp', 'fountain', 'east', 'main', 'south', 'north', 'park', 'mill', 'crooked', 'sunset']
+  // (What only a newer version knows stays as it is.)
+  await page.evaluate(() => localStorage.setItem('gayz-takeback-built', JSON.stringify({ main: ['turret', 'market3!', 'turret9'], camp: ['clinic2'], city: 'x', later: 1 })))
+  await startCity(page, JSON.stringify({ own: all.slice(0, 9), paid: all, done: true, later: 2 }))
+  const r = await page.evaluate((all) => {
+    const k = window.__k
+    const s = k.s
+    const bm = s.bm
+    const b = k.build
+    const { blocksOf, turned, KINDS } = b.constructor
+    const spot = (id, i) => b.spots.find((q) => q.id === id && q.i === i)
+    const saved = () => JSON.parse(localStorage.getItem('gayz-takeback-built'))
+    const panel = () => document.getElementById('play-tb-build')
+    const stand = (q) => {
+      const [x, z] = turned(q.at, 0, -2)
+      bm.tryMode.pos.set(x + 0.5, 0.01, z + 0.5)
+      bm.tryMode.vel.set(0, 0, 0)
+    }
+    const rise = (q) => { for (let i = 0; i < 90 && q.pending; i++) b._rise(q, 0.1) }
+    const isUp = (q) => blocksOf(q.kind, q.lv).every(([dx, y, dz, type]) => {
+      const [x, z] = turned(q.at, dx, dz)
+      return bm.getBlockAt(x, y, z) === type
+    })
+    const out = {}
+    k._roam = () => {}
+    k._spawn = () => false
+    k._attackIn = 1e9
+    out.city = [k.city.n, k.city.extra, k.city.hp, k.city.look]
+    out.read = [0, 1, 2].map((i) => { const q = spot('main', i); return `${q.kind} ${q.lv} ${q.broken} ${q.other}` })
+    // Level 2, then 3: each costs its price and is built for real.
+    const q = spot('main', 0)
+    stand(q)
+    k.step(0.05)
+    s.coins = 420
+    k.use()
+    out.cards = [...panel().querySelectorAll('.tbb-card')].map((c) => [c.classList.contains('active'), c.classList.contains('off'), 'up' in c.dataset])
+    panel().querySelector('[data-up]').click()
+    out.lv2 = [s.coins, q.lv, !!q.pending, saved().main[0]]
+    rise(q)
+    out.up2 = [isUp(q), b.works(q, 'turret')]
+    out.short = b.upgrade(q)
+    s.coins = 600
+    k.use()
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit3', bubbles: true }))
+    rise(q)
+    out.lv3 = [s.coins, q.lv, isUp(q), b.upgrade(q)]
+    k.use()
+    out.noMore = panel().querySelectorAll('[data-up]').length
+    b.close()
+    // Better turrets: longer alone, and they take attackers down by themselves.
+    out.alone = [b.holds('main'), b.guards('main'), b.guards('camp')]
+    // Fixing keeps the level: half of all it cost (200 + 250 + 400).
+    const m = spot('main', 1)
+    out.fix = [b.price(m, 'market'), b.price(m, 'ammo')]
+    s.coins = 425
+    stand(m)
+    out.fixed = [b.make(m, 'market'), m.lv, s.coins]
+    rise(m)
+    out.pays = b.marketPay()
+    s.coins = 0
+    out.down = [b.takeDown(m), s.coins, m.kind]
+    // The last street: the whole city, and its prize was paid already.
+    k.wake('sunset')
+    k._win('sunset')
+    out.all = [k.allLit, k.job]
+    // Any box asks for the next city; saying no changes nothing.
+    window.__stand('camp')
+    k.step(0.05)
+    out.asked = [k.use(), panel().textContent.includes('City 2'), k.city.n]
+    panel().querySelector('[data-close]').click()
+    out.no = [k.own.size, k.city.n]
+    k.use()
+    panel().querySelector('[data-go]').click()
+    out.next = [k.own.size, k.paid.size, k.done, k.city.n, saved().city, saved().later, JSON.parse(localStorage.getItem('gayz-takeback')).later]
+    out.broken = [saved().main, saved().camp[0], b.count]
+    out.look = [k.city.look, bm.sky.weather, bm.sky._now]
+    out.hud = k.hudText().startsWith('City 2')
+    out.harder = [k.city.hp > 1, k.city.dmg > 1, k.city.pace > 1, k.city.gems() > k.city.gems(1)]
+    // Every street has its giant one now.
+    k.wake('camp')
+    out.boss = k.job.boss
+    k._win('camp')
+    // Two attacks at once: a bar each, and each is its own fight.
+    for (const id of all.slice(1, 5)) { k.wake(id); k._win(id) }
+    const d = spot('main', 0)
+    s.coins = 5000
+    b.make(d, 'turret')
+    stand(d)
+    rise(d)
+    window.__stand('camp')
+    out.two = [k.attack('camp', 'main'), k.jobs.map((j) => j.id).join(), k.jobs[0].total < 6 + 2 * 5 + 3]
+    k.step(0.05)
+    out.bars = [...document.querySelectorAll('.takeback-bar')].map((el) => el.style.display)
+    k.jobAt('camp').left = 0
+    k.step(0.05)
+    out.oneLeft = [k.own.has('camp'), k.jobs.map((j) => j.id).join()]
+    // Nobody at Main Street: its level 3 turret saves it.
+    for (let i = 0; i < 600 && k.job; i++) k.step(0.5)
+    out.held = k.own.has('main') && !k.job
+    // ...and South Side has none: lost.
+    k.attack('south', null)
+    for (let i = 0; i < 600 && k.job; i++) k.step(0.5)
+    out.lost = !k.own.has('south')
+    // The looks go round and never run out; the numbers have a limit.
+    const { lookOf } = k.city.constructor
+    out.looks = [1, 2, 3, 4, 5, 6, 7].map((n) => lookOf(n))
+    k.city.n = 400
+    out.limits = [k.city.dmg, k.city.crowd, k.city.attackers, k.city.gems()]
+    k.city.n = 3
+    k.city.look = null
+    k.city.dress()
+    out.red = [k.city.look, bm.sky.redSky]
+    const put = [...b.tb.cells.values()].map((x) => ({ ...x }))
+    k.dispose()
+    out.putBack = [put.length > 0, put.filter((x) => (bm.getBlockAt(x.x, x.y, x.z) || '') !== x.was).length, bm.sky.redSky]
+    out.again = new k.constructor(s).city.n
+    out.kinds = Object.keys(KINDS).length
+    return out
+  }, all)
+  expect(r).toEqual({
+    city: [1, 0, 1, null], read: ['turret 1 false ', 'market 3 true ', ' 1 false turret9'],
+    cards: [[true, false, false], [false, false, true], [false, true, false]], lv2: [20, 2, true, 'turret2'], up2: [true, true], short: false,
+    lv3: [0, 3, true, false], noMore: 0, alone: [2, 0.13, 0], fix: [425, 150], fixed: [true, 3, 0], pays: 80, down: [true, 425, ''],
+    all: [true, null], asked: [true, true, 1], no: [10, 1], next: [0, 0, false, 2, 2, 1, 2], broken: [['turret3!', '', 'turret9'], 'clinic2!', 0],
+    look: ['fog', 'fog', 'fog'], hud: true, harder: [true, true, true, true], boss: true,
+    two: [true, 'camp,main', true], bars: ['flex', 'flex'], oneLeft: [true, 'main'], held: true, lost: true,
+    looks: [null, 'fog', 'red', 'snow', 'night', 'dust', 'fog'], limits: [3, 4, 12, 50], red: ['red', 1], putBack: [true, 0, 0], again: 2, kinds: 4,
   })
 })
