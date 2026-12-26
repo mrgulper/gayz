@@ -309,6 +309,8 @@ export default {
   galleryReportHidden: "Oculto para ti. Inicia sesión para denunciarlo también al equipo de GayZ.",
   galleryReportFailed: "Oculto para ti, pero la denuncia no llegó al equipo de GayZ.",
   galleryReportLimit: "Oculto para ti. Has enviado muchas denuncias hoy, así que esta no se contó.",
+  // Any daily posting limit (PostLimits.js).
+  postLimitReached: "Ya llegaste al máximo de hoy ({n}). Inténtalo de nuevo mañana.",
   galleryDeleteConfirm: '¿Borrar esta publicación de la Galería? Sus me gusta y comentarios también se irán.',
   galleryBackBtn: 'Volver',
   galleryCommentsHeading: 'Comentarios',
@@ -5066,7 +5068,6 @@ export default {
   guestbookFailed: "No se pudo firmar. Puedes firmar cada libro una vez al día.",
   noteReport: "Reportar",
   noteDelete: "Borrar",
-  noteReported: "Reportado. Ya está oculto.",
   noteEmpty: "Escribe algo primero.",
   bottleHeading: "Mensaje en una botella",
   bottleHint: "Lanza una nota al mar para un desconocido, o pesca una. {n} de cada al día.",

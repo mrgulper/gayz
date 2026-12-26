@@ -157,6 +157,7 @@ export const LAST_LOCAL_CHANGE_KEY = 'gayz-last-local-change'
 // user-generated content, so no moderation surface beyond picking a new
 // POLL_ID + option set for the next one). Changing POLL_ID starts a fresh
 // vote count from zero rather than resetting the old one's votes.
+// The rules only take votes for 'next-feature-20xx' (CloudSync.js).
 export const POLL_ID = 'next-feature-2026'
 export const POLL_OPTIONS = [
   { id: 'more_bosses', labelKey: 'pollOptionMoreBosses' },

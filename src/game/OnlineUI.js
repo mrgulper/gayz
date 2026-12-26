@@ -331,11 +331,8 @@ export async function _pushOnlineStats(game) {
     // added so external readers (the Discord bot's rank-role feature)
     // can compute the same Rookie/Survivor/Veteran/Elite/Legend tier the
     // game itself shows, instead of reinventing a second rank scale.
-    // Not covered by FIRESTORE_SECURITY_RULES' explicit per-field checks
-    // yet (that rule has no `hasOnly()`, so an unlisted field isn't
-    // rejected) - fine for a read-only display number with no gameplay
-    // effect if spoofed, but add real bounds validation there too if
-    // game field ever gates something that matters.
+    // Every field here has to be on the leaderboard's list in
+    // FIRESTORE_SECURITY_RULES, or the whole entry is refused.
     totalKills: _safeStatNumber(game.careerStats.totalKills),
   }
   // region is omitted entirely when unset ('global' = no preference

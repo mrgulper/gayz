@@ -9,6 +9,7 @@ import * as CloudSync from './CloudSync.js'
 import { CLAN_RANKING_CACHE_MS, _escapeHtml, saveSettings } from './Game.js'
 import { renderClanHqCard, bindClanHqCard } from './ClanHq.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { stopPrivate } from './PrivateStop.js'
 import { currentClanXp, daysUntilClanReset } from './Xp.js'
 import { myPoints, fmtPts, daysLeftInWeek, claimablePrizes, markClaimed, lastWinner, flushWarPoints } from './ClanWar.js'
@@ -54,8 +55,8 @@ export async function _sendClanInviteTo(game, target) {
   game._showClanSuggestions([])
   const clan = await CloudSync.fetchClanById(game.settings.clanId).catch(() => null)
   if (!clan || !target?.uid) return
-  await CloudSync.sendClanInvite(game.settings.clanId, clan.name, target.uid).catch(() => {})
-  game.clanInviteStatus.textContent = t('clanInviteSent')
+  const err = await CloudSync.sendClanInvite(game.settings.clanId, clan.name, target.uid, game._cloudUid).catch((e) => e)
+  game.clanInviteStatus.textContent = limitWords(err, t) || t('clanInviteSent')
   game.clanInviteStatus.style.display = 'block'
   game.clanInviteIdInput.value = ''
 }
@@ -120,7 +121,11 @@ export function _bindClanSection(game) {
       }
       game.clanCreateTakenWarning.style.display = 'none'
       const nickname = game.settings.nickname || t('playerShowcaseTitleDefault')
-      const clanId = await CloudSync.createClan(game._cloudUid, nickname, name).catch(() => null)
+      const clanId = await CloudSync.createClan(game._cloudUid, nickname, name).catch((err) => {
+        const why = limitWords(err, t)
+        if (why) warn(why)
+        return null
+      })
       if (!clanId) return
       game.settings.clanId = clanId
       game._clanRankingCache = null
@@ -157,8 +162,8 @@ export function _bindClanSection(game) {
         return
       }
       const nickname = game.settings.nickname || t('playerShowcaseTitleDefault')
-      await CloudSync.sendJoinRequest(clan.clanId, game._cloudUid, nickname).catch(() => {})
-      game.clanRequestNameStatus.textContent = t('clanRequestSent')
+      const err = await CloudSync.sendJoinRequest(clan.clanId, game._cloudUid, nickname).catch((e) => e)
+      game.clanRequestNameStatus.textContent = limitWords(err, t) || t('clanRequestSent')
       game.clanRequestNameStatus.style.display = 'block'
     })
   }
@@ -170,7 +175,9 @@ export function _bindClanSection(game) {
       const btn = e.target.closest('.clan-list-join-btn')
       if (!btn || !game._cloudUid) return
       const nickname = game.settings.nickname || t('playerShowcaseTitleDefault')
-      await CloudSync.sendJoinRequest(btn.dataset.clanId, game._cloudUid, nickname).catch(() => {})
+      const err = await CloudSync.sendJoinRequest(btn.dataset.clanId, game._cloudUid, nickname).catch((e) => e)
+      const why = limitWords(err, t)
+      if (why) return game._showHomepageToast(why)
       btn.textContent = t('clanRequestSent')
       btn.disabled = true
     })

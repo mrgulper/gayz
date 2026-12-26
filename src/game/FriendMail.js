@@ -23,6 +23,7 @@
 // filter setting (shownChatText), same as postcards.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
@@ -273,8 +274,8 @@ async function send(game, mail, btnId) {
   try {
     await api(game).sendFriendMail(to, { ...mail, fromUid: game._cloudUid, fromNickname: nick(game), day: dayKey() })
     return true
-  } catch {
-    status(t('friendMailFailed'))
+  } catch (err) {
+    status(limitWords(err, t) || t('friendMailFailed'))
     return false
   } finally {
     if (btn) btn.disabled = false
