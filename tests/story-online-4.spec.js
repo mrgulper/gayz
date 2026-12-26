@@ -126,8 +126,19 @@ test('Story online: The Trap, every tool, and the jump', async ({ browser }) => 
   await G.at(b, 'chaseplow')
   await goTo(b, 5.5, 521.7, 243)
   await both([a, b], () => window.F().line._block)
+  // (It's only near for a second, which a slow screen can miss: held there
+  // till the friend's plow is down.)
+  await a.waitForFunction(() => {
+    const L = window.F().line
+    if (!L._block) return false
+    L._plowStep = () => {}
+    L._block.x = 24
+    return true
+  }, null, { timeout: slow(20000) })
   await b.waitForFunction(() => window.F().line._block?.x < 27, null, { timeout: slow(10000) })
   expect(await use(b)).toBe(true)
+  await a.waitForFunction(() => window.F().line._plow > 0, null, { timeout: slow(10000) })
+  await a.evaluate(() => { delete window.F().line._plowStep })
   await both([a, b], () => window.F()._got === 1 && window.F().line.want === 17)
   // The magnet and the jump: together.
   await G.to(a, 'chasemagnet')
