@@ -1,16 +1,17 @@
 // Two real game pages talking through the servers' real rules
 // (api/_lib/servers.js) on an in-memory database (fakeServerDb.js) - never
 // live Firebase. Used by two-player.spec.js.
-import { fakeServerDb } from './fakeServerDb.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer } from '../api/_lib/servers.js'
 
 export function serverWorld(browser) {
   const db = fakeServerDb()
-  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  const clock = fairClock()
   const open = async (path = '/', before = null) => {
     const context = await browser.newContext()
     const page = await context.newPage()
+    const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
       try {
         return { ok: await fns[name](body) }
