@@ -107,6 +107,8 @@ test('Story: the arrows lead round the ramps, and always onwards', async ({ page
     const way = (y, z) => c.F.guideTarget({ x: -18, y, z }).x
     out.beside = way(259, 2102.4) === -17 && way(259.6, 2102.4) === -17
     out.steps = way(259.6, 2100.5) < -25
+    // No hole in the floor at the top of any of them.
+    out.tops = [[31, 6], [-31, 12], [31, 18], [-31, 24]].every(([x, y]) => [-1, 0, 1].every((dz) => c.F.s.bm.getBlockAt(x, 240 + y, 2100 + dz)))
     return out
   })
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])

@@ -17,7 +17,7 @@ import { setCells } from './ManorPlace.js'
 import { STORY_Y } from './GoldFogPlaces.js'
 
 const GOLD = 0xffd23a
-const LOOK = { hp: 36, tough: 0.22, hit: 12, n: 3, name: 'gfMallGuard', color: GOLD, tired: 'gfRC3Tired', calls: 'gfRC3Calls', fast: 'gfRC3Fast', down: 'gfRC3Down' }
+const LOOK = { hp: 31, tough: 0.22, hit: 10, n: 2, name: 'gfMallGuard', color: GOLD, tired: 'gfRC3Tired', calls: 'gfRC3Calls', fast: 'gfRC3Fast', down: 'gfRC3Down' }
 export const CAGE_R = 3 // blocks from the middle to its walls
 export const WARN_S = 1.1
 export const CAGE_S = 4.5
