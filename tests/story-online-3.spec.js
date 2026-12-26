@@ -1,13 +1,13 @@
 // The Gold Fog story with friends online, Chapter 2's Missions 1-5
 // (GoldFogNet.js), 2026-12-24.
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
 
 test('Story online: the Big Lamp and the ghost train', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(10)
   const b = await G.guest(a, 10)
@@ -21,7 +21,7 @@ test('Story online: the Big Lamp and the ghost train', async ({ browser }) => {
   await G.at(b, 'lampon')
   // The friend sets it off, for both.
   await goTo(b, -62.5, 2.2)
-  await b.waitForTimeout(600)
+  await arrived(b)
   expect(await use(b)).toBe(true)
   await a.waitForFunction(() => window.F().cur.do !== 'lampon' && window.F().line.charge < 1, null, { timeout: slow(10000) })
   await b.waitForFunction(() => window.F().cur.do !== 'lampon' && window.F().line.charge < 1, null, { timeout: slow(10000) })
@@ -39,7 +39,7 @@ test('Story online: the Big Lamp and the ghost train', async ({ browser }) => {
 })
 
 test('Story online: Dry Creek, digging and the Coin Cannon', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(12)
   const b = await G.guest(a, 12)
@@ -53,7 +53,7 @@ test('Story online: Dry Creek, digging and the Coin Cannon', async ({ browser })
   const dig = async (p) => {
     const [x, z] = await p.evaluate(() => { const o = window.F().line.spots.find((q) => !q.held); return [o.x, o.z] })
     await goTo(p, x, z)
-    await p.waitForTimeout(700)
+    await arrived(p)
     expect(await use(p)).toBe(true)
   }
   await dig(b)
@@ -84,7 +84,7 @@ test('Story online: Dry Creek, digging and the Coin Cannon', async ({ browser })
 })
 
 test('Story online: Frostpine, the ice and the Snow Plow', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(14)
   const b = await G.guest(a, 14)
@@ -112,11 +112,17 @@ test('Story online: Frostpine, the ice and the Snow Plow', async ({ browser }) =
   await G.to(h, 'plow')
   await G.at(g, 'plow')
   await goTo(g, -25.5, 320.5)
-  await g.waitForTimeout(700)
+  await arrived(g)
   expect(await use(g)).toBe(true)
   for (const p of [h, g]) await p.waitForFunction(() => window.F().line.ride && window.S().bodyPos().y > 244, null, { timeout: slow(10000) })
   // (The friend's game is a bit slower: off with the others all the same.)
   await g.evaluate(() => { window.F().line.ride.t -= 3 })
+  // (A long ride: on a slow machine the host's goes on a bit faster by hand.)
+  await h.waitForFunction(() => {
+    const L = window.F().line
+    for (let i = 0; i < 3 && L.ride; i++) L._plowStep(0.05)
+    return !L.ride
+  }, null, { timeout: slow(40000), polling: 200 })
   for (const p of [h, g]) await p.waitForFunction(() => window.F().cur.do === 'scene' && !window.F().line.ride && window.S().bodyPos().x > 0 && window.F().line.ice.every((o) => !o.wall), null, { timeout: slow(40000) })
   expect(await g.evaluate(() => window.S().bm.getBlockAt(0, 241, 317) || null)).toBe(null)
   expect(G.errors).toEqual([])

@@ -21,7 +21,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import * as coop from './GoldFogCoop.js'
-import { STORY_Y } from './GoldFogPlaces.js'
+import { STORY_Y } from './StoryHeight.js'
 import { HOUSES, TUNNEL_END, CAMP } from './Brightwell.js'
 
 export const BANG_S = 1.8 // banging before the boards burst (a guess)

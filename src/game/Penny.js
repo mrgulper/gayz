@@ -322,7 +322,8 @@ export class Penny {
     } else if (this.state === 'follow') moved = this._follow(dt, lead)
     if (this.state === 'follow' && !car && !seat && !quiet) {
       this._brave -= dt
-      if (this._brave <= 0 && this._scaredBy()) this.hide()
+      // (Not scared of anything any more once she can bonk them, CityPart.js.)
+      if (this._brave <= 0 && !this.tricks.bonk && this._scaredBy()) this.hide()
     }
     if (!quiet && !F.over && this.state === 'follow' && !car && !seat && this.tricks.fetch) {
       this._rest -= dt
