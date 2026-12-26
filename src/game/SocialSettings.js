@@ -7,8 +7,9 @@
 // #68 appear offline were already in the game.
 //
 // Plain helpers asked from where each thing happens (ChatUI, PlayNet,
-// CloudSaveUI, OnlineUI, FriendsUI, Postcards, ServerBrowser) - no
-// imports, so any of them can use it without a loop.
+// CloudSaveUI, OnlineUI, FriendsUI, Postcards, ServerBrowser) - its one
+// import has none of its own, so any of them can use it without a loop.
+import { privateInfoIn } from './PrivateInfo.js'
 
 // ---------- 63 Chat Filter: Strict ----------
 // On top of the normal swear filter (Game._censorText, run before
@@ -32,8 +33,11 @@ export function strictClean(text) {
 }
 
 // What a chat message (or speech bubble, or postcard note) shows as.
+// A phone number, email, link or address is stopped before it's sent; one
+// that got here anyway (an old message, a changed game) shows as stars.
 export function shownChatText(settings, text) {
-  return settings?.chatFilter === 'strict' ? strictClean(text) : String(text ?? '')
+  const s = settings?.chatFilter === 'strict' ? strictClean(text) : String(text ?? '')
+  return privateInfoIn(s) ? '****' : s
 }
 
 // ---------- 64 Hide Chat / 65 Friends-Only Chat ----------

@@ -2715,9 +2715,9 @@ test('Horde Boss', async ({ page }) => {
   expect(Object.keys(r).filter((k) => r[k] !== true)).toEqual([])
 })
 
-// 2026-11-30: Fashion Show - a theme, every hat / cape / back item free to
+// 2026-11-30: Style Battle (called Fashion Show until 2026-12-25) - a theme, every hat / cape / back item free to
 // try for the round, a runway walk each, 1-5 stars, no coins.
-test('Fashion Show', async ({ page }) => {
+test('Style Battle', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game

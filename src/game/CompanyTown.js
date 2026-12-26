@@ -130,8 +130,10 @@ export function houseWay(h, p, to) {
   return at(h, 13 + edge * (room ? 2.7 : 6), OPEN_V, dy)
 }
 
-// The alleys to the back lanes (their middles, x).
-const ALLEYS = [-102, ...GAPS.map(([a]) => a + 1), 41, 75.5]
+// The alleys to the back lanes (their middles, x). Not the two a ramp to
+// the roofs stands across: no way through.
+const underRamp = (x) => RAMPS.some((r) => x < r.x + 2 && x > r.x - RAMP_LEN - 1)
+const ALLEYS = [-102, ...GAPS.map(([a]) => a + 1).filter((x) => !underRamp(x)), 41, 75.5]
 
 // The next spot to walk to from p, on the ground, to [x, z, dy] (h: it's in
 // that house): out of the building or the back lanes you're in first.
@@ -145,7 +147,8 @@ export function townWay(p, to, h = null) {
   const garden = dz > 8.6 && dz < FRONT && HOUSES.find((o) => o.north === side < 0 && p.x > o.x0 && p.x < o.x0 + HOUSE_W)
   if (garden) return at(garden, 13, Math.abs(p.x - garden.x0 - 13) > 0.8 ? -1.5 : -5.8)
   // Behind the houses: the closest alley, then up it.
-  if (dz > FRONT && p.x < 77 && !(isIn(SHOP, p) || isIn(OFFICE, p))) {
+  // (Or right behind a ramp.)
+  if ((dz > FRONT || (dz > 12.4 && underRamp(p.x) && GAPS.some(([a, b]) => p.x > a && p.x < b))) && p.x < 77 && !(isIn(SHOP, p) || isIn(OFFICE, p))) {
     const a = ALLEYS.reduce((m, x) => (Math.abs(x - p.x) < Math.abs(m - p.x) ? x : m))
     return Math.abs(p.x - a) < 0.9 ? [a, S + side * 7, 1] : [a, S + side * 35, 1]
   }

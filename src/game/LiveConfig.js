@@ -266,7 +266,7 @@ export function muteMessage() {
   return t('liveMutedUntil', { when: new Date(m.until).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
 }
 
-function liveApi() {
+export function liveApi() {
   if (typeof window !== 'undefined' && window.__liveConfigForTests) return window.__liveConfigForTests
   return async (body) => {
     const res = await fetch('/api/live', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

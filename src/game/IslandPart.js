@@ -107,13 +107,22 @@ export class IslandPart {
   // Nobody's left behind: the ones playing on this screen (knocked down
   // too) who are where `test` says go to at(i, j, p), a spot each.
   _bring(test, at) {
-    const s = this.F.s
     const on = this.F.online
-    const who = on ? (s.dead ? [] : [s.bodyPos()]) : coop.standing(this.F)
-    who.forEach((p, k) => {
+    this.everyone().forEach(({ p }, k) => {
       const i = on ? on.place : k
       if (test(p)) movePlayer(this.F, p, at(i % 4, Math.floor(i / 4) % 2, p))
     })
+  }
+
+  // The ones playing on this screen, the knocked down too (nothing more
+  // hurts those).
+  everyone() {
+    const s = this.F.s
+    if (s.dead) return []
+    const up = this.mine()
+    const c = s.couch
+    return [s.bodyPos(), c?.active && c.joined ? c.p2 : null].filter(Boolean)
+      .map((p) => up.find((o) => o.p === p) || { p, p2: p === c?.p2, down: true, hurt: () => {} })
   }
 
   // Is one of them where `test` says (what the Use key would do)?

@@ -53,6 +53,8 @@ export const DEVICE_ONLY_KEYS = new Set([
   'gayz-notif-history',
   // ShopWishlist.js: which wished items this device already said you can afford.
   'gayz-shop-wish-told',
+  // CloudSaveUI.js: the day this device last asked if the account is being deleted.
+  'gayz-delete-checked',
 ])
 
 // Keys whose numeric fields are running totals/balances - when both devices

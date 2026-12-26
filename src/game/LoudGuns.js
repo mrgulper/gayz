@@ -56,6 +56,8 @@ export class LoudGuns {
   // A shot was fired (SurvivalGuns.shoot). -> how many zombies heard it.
   onShot(weaponId) {
     const s = this.s
+    // (The subway's listeners, Listeners.js.)
+    s.goldFog?.line?.shotHeard?.(s.bodyPos(), weaponId)
     if (s.party) return 0
     const level = noiseLevel(weaponId)
     if (level === 'silent') return 0

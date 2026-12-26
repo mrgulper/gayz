@@ -356,7 +356,9 @@ export class FogNet {
       else hidePill('gfdown')
       return
     }
-    const near = this.standing().some((p) => Math.hypot(p.x - me.x, p.z - me.z) < REVIVE_R && Math.abs(p.y - me.y) < 1.8)
+    // (On a ride a friend can reach you from any seat.)
+    const far = this.F.line?.reviveR || 0
+    const near = this.standing().some((p) => Math.hypot(p.x - me.x, p.z - me.z) < Math.max(REVIVE_R, far) && Math.abs(p.y - me.y) < Math.max(1.8, far))
     this.up = Math.max(0, this.up + (near ? dt : -dt))
     showPill('gfdown', `${t('couchYouAreDown')} ${t('couchReviveHint', { n: Math.round(Math.min(1, this.up / REVIVE_S) * 100) })}`, true)
     if (this.up < REVIVE_S) return
@@ -496,6 +498,7 @@ export class FogNet {
     if (first || v.n !== this.run || mission !== F.mission || this.target < F.step) {
       this.synced = true
       this.run = v.n
+      if (F.mission !== mission) F.from = 0
       F.mission = mission
       F.over = false
       F.won = false
@@ -616,7 +619,7 @@ export class FogNet {
         o = F._battery.find((q) => q.id === undefined)
         if (!o) continue
         o.id = id
-        if (F.cur?.do === 'pickup') F._beamAt([x, z])
+        if (F.cur?.do === 'pickup') F._beamAt([x, z], y - STORY_Y)
       }
     }
     for (const o of [...F._battery]) if (!seen.has(o.id)) F._dropItem(o)

@@ -14,6 +14,7 @@
 // `game`, all state on the game (game._serverList, game._serverTab...).
 import { serverAccess } from './SocialSettings.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { banMessage, switchedOffText } from './LiveConfig.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { _escapeHtml } from './Game.js'
@@ -285,6 +286,7 @@ function renderDmKind(game, tab) {
 async function createServer(game) {
   if (game._serverBusy) return
   const name = (document.getElementById('server-create-name')?.value || '').trim()
+  if (stopPrivate(game, name)) return
   setBusy(game, true)
   try {
     const mode = game._serverTab === 'deathmatch' ? dmKind(game) : TAB_MODES[game._serverTab] || 'main'
@@ -317,6 +319,7 @@ export async function createStoryGame(game, { mission, size, access }) {
 // The Create Custom Lobby form's Create button (CustomLobbyUI.js).
 async function createLobby(game, form) {
   if (game._serverBusy) return
+  if (stopPrivate(game, form.name)) return
   setBusy(game, true)
   try {
     const info = await serverApi(game).create({ ...(await myDetails(game)), name: form.name, mode: form.mode, custom: true, rules: form.rules, password: form.password, access: serverAccess(game.settings) })
