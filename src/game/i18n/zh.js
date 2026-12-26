@@ -342,6 +342,8 @@ export default {
   galleryReportHidden: "已对你隐藏。登录后还可以向 GayZ 团队举报。",
   galleryReportFailed: "已对你隐藏，但举报没有送到 GayZ 团队。",
   galleryReportLimit: "已对你隐藏。你今天举报了很多次，所以这次没有计入。",
+  // Any daily posting limit (PostLimits.js).
+  postLimitReached: "你今天已达到上限（{n} 次）。请明天再试。",
   galleryDeleteConfirm: '要从画廊删除这个作品吗?它的点赞和评论也会一起删除。',
   galleryBackBtn: '返回',
   galleryCommentsHeading: '评论',
@@ -5068,7 +5070,6 @@ export default {
   guestbookFailed: "留言失败。每本留言簿每天只能留一次。",
   noteReport: "举报",
   noteDelete: "删除",
-  noteReported: "已举报，现在已隐藏。",
   noteEmpty: "先写点什么吧。",
   bottleHeading: "漂流瓶",
   bottleHint: "把纸条扔进大海给陌生人，或者捞一个上来。每样每天 {n} 次。",

@@ -13,6 +13,7 @@ import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { stopPrivate } from './PrivateStop.js'
 import { postToGallery } from './GalleryUI.js'
+import { limitWords } from './PostLimits.js'
 import { creatorTotals, creatorGemsReady, claimCreatorGems, MY_MAPS_MAX, PLAYS_PER_GEM, LIKES_PER_GEM, WEEK_CAP } from './CreatorRewards.js'
 
 const CODE_RE = /^[A-Z0-9]{6}$/
@@ -163,9 +164,9 @@ export class BuildShare {
       return null
     }
     const nickname = (this.bm.game?.settings?.nickname || 'Player').slice(0, 24)
-    const result = await this.api().shareMap(uid, nickname, name.trim().slice(0, 30), base, data, blockCount).catch(() => ({ ok: false }))
+    const result = await this.api().shareMap(uid, nickname, name.trim().slice(0, 30), base, data, blockCount).catch((err) => ({ ok: false, err }))
     if (!result?.ok) {
-      this._toast(t('shareFailed'))
+      this._toast(limitWords(result?.err, t) || t('shareFailed'))
       return null
     }
     this.open()
@@ -195,15 +196,15 @@ export class BuildShare {
       return null
     }
     const nickname = (this.bm.game?.settings?.nickname || 'Player').slice(0, 24)
-    const result = await this.api().shareMap(uid, nickname, title, base, data, blockCount).catch(() => ({ ok: false }))
+    const result = await this.api().shareMap(uid, nickname, title, base, data, blockCount).catch((err) => ({ ok: false, err }))
     if (!result?.ok || !image) {
-      this._toast(t(result?.ok ? 'galleryPostFailed' : 'shareFailed'))
+      this._toast(limitWords(result?.err, t) || t(result?.ok ? 'galleryPostFailed' : 'shareFailed'))
       return null
     }
     try {
       await postToGallery(this.bm.game, { kind: 'map', title, image, mapCode: result.code })
-    } catch {
-      this._toast(t('galleryPostFailed'))
+    } catch (err) {
+      this._toast(limitWords(err, t) || t('galleryPostFailed'))
       return null
     }
     this._toast(t('galleryPosted'))

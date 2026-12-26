@@ -34,6 +34,7 @@ import { isHidden, liveCall, switchedOff, switchedOffError } from './LiveConfig.
 // Leaderboard functions live in Leaderboard.js; re-exported so CloudSync.xxx still works.
 import { fetchLeaderboardEntryByPlayerId } from './Leaderboard.js'
 import { startAppCheck } from './AppCheck.js'
+import { postCounted } from './PostCounted.js'
 export * from './Leaderboard.js'
 // Clan functions live in Clans.js; re-exported the same way.
 export * from './Clans.js'
@@ -157,6 +158,34 @@ service cloud.firestore {
         && !t.matches('(?s)(.*[^0-9#-])?[(]?[0-9]{3}[)]?[ .-]{1,3}[0-9]{3}[ .-]{1,3}[0-9]{3}[1-9]([^0-9-].*)?');
     }
 
+    // Daily posting limits (2026-12-25, PostCounted.js; the same numbers as
+    // PostLimits.js). A new post has to come in one batch with today's
+    // count, postDays/{uid}_{kind}: set to now, one higher than before (1
+    // on a new day), and naming that very post, so one batch can't carry
+    // two of them.
+    function postCap(kind) {
+      return {'gallery': 10, 'comment': 50, 'map': 10, 'sell': 20, 'friend': 20, 'trade': 20, 'clan': 3, 'invite': 20, 'join': 10, 'card': 20, 'mail': 60, 'sign': 20, 'tv': 3}[kind];
+    }
+    function counted(kind, path) {
+      let mine = getAfter(/databases/$(database)/documents/postDays/$(request.auth.uid + '_' + kind)).data;
+      return mine.at == request.time && mine.last == path;
+    }
+
+    match /postDays/{id} {
+      allow read: if request.auth != null && id.matches(request.auth.uid + '_[a-z]+');
+      allow create, update: if request.auth != null
+        && request.resource.data.keys().hasOnly(['kind', 'n', 'at', 'last'])
+        && request.resource.data.kind is string
+        && id == request.auth.uid + '_' + request.resource.data.kind
+        && request.resource.data.at == request.time
+        && request.resource.data.last is string && request.resource.data.last.size() <= 400
+        && request.resource.data.n is int && request.resource.data.n <= postCap(request.resource.data.kind)
+        && (resource != null && math.floor(resource.data.at.toMillis() / 86400000) == math.floor(request.time.toMillis() / 86400000)
+          ? request.resource.data.n == resource.data.n + 1
+          : request.resource.data.n == 1);
+      allow delete: if false;
+    }
+
     // Chat pacing (2026-12-24, postChat below): one message a second per
     // account in each chat. A message has to come in one batch with the
     // sender's clock, chatClock/{uid}_{room}, set to now and naming that
@@ -168,6 +197,9 @@ service cloud.firestore {
       let clock = getAfter(/databases/$(database)/documents/chatClock/$(request.auth.uid + '_' + room)).data;
       return clock.at == request.time
         && clock.msg == messageId
+        && request.resource.data.keys().hasOnly(['uid', 'nickname', 'text', 'createdAt', 'ns', 'fr'])
+        && request.resource.data.get('ns', '') is string && request.resource.data.get('ns', '').size() <= 20
+        && request.resource.data.get('fr', '') is string && request.resource.data.get('fr', '').size() <= 20
         && request.resource.data.createdAt < request.time.toMillis() + 86400000;
     }
 
@@ -221,7 +253,19 @@ service cloud.firestore {
         && request.resource.data.lastActiveAt is int
         && (!('doNotDisturb' in request.resource.data) || request.resource.data.doNotDisturb is bool)
         && (!('manualIdle' in request.resource.data) || request.resource.data.manualIdle is bool);
+      // Only the fields _pushOnlineStats (OnlineUI.js) sends: a new one there
+      // needs a place in this list, with its own check.
       allow write: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'ns', 'playerId', 'region', 'bio', 'updatedAt', 'lastActiveAt', 'doNotDisturb', 'manualIdle', 'hideCoins', 'hideClan',
+          'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
+          'clanId', 'clanTag', 'clanXp', 'clanXpClan', 'clanXpMonth', 'cwClan', 'cwW', 'cwPW', 'cwM', 'cwPM', 'cwWP', 'cwPWP', 'cwMP', 'cwPMP',
+          'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
+          'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
+        && (!('ns' in request.resource.data) || (request.resource.data.ns is string && request.resource.data.ns.size() <= 20))
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int)
+        && (!('hideCoins' in request.resource.data) || request.resource.data.hideCoins is bool)
+        && (!('hideClan' in request.resource.data) || request.resource.data.hideClan is bool)
+        && (!('totalKills' in request.resource.data) || (request.resource.data.totalKills is int && request.resource.data.totalKills >= 0 && request.resource.data.totalKills < 1000000000))
         && request.resource.data.bestNight is int && request.resource.data.bestNight >= 0 && request.resource.data.bestNight < 1000
         && request.resource.data.bestKills is int && request.resource.data.bestKills >= 0 && request.resource.data.bestKills < 1000000
         && request.resource.data.bestKillStreak is int && request.resource.data.bestKillStreak >= 0 && request.resource.data.bestKillStreak < 100000
@@ -236,7 +280,7 @@ service cloud.firestore {
         && (!('lastActiveAt' in request.resource.data) || request.resource.data.lastActiveAt is int)
         && (!('doNotDisturb' in request.resource.data) || request.resource.data.doNotDisturb is bool)
         && (!('manualIdle' in request.resource.data) || request.resource.data.manualIdle is bool)
-        && (!('clanId' in request.resource.data) || (request.resource.data.clanId is string && request.resource.data.clanId.size() > 0))
+        && (!('clanId' in request.resource.data) || (request.resource.data.clanId is string && request.resource.data.clanId.size() > 0 && request.resource.data.clanId.size() <= 40))
         && (!('clanTag' in request.resource.data) || (request.resource.data.clanTag is string && request.resource.data.clanTag.size() <= 4))
         // Speedrun mode's best time in ms (Speedrun.js, 2026-11-01).
         && (!('speedrunMs' in request.resource.data) || (request.resource.data.speedrunMs is int && request.resource.data.speedrunMs >= 1000 && request.resource.data.speedrunMs < 36000000))
@@ -304,6 +348,8 @@ service cloud.firestore {
       // a client can't desync the two and dodge the case-insensitive
       // uniqueness check fetchClanByName relies on.
       allow create: if request.auth != null
+        && counted('clan', 'clans/' + clanId)
+        && request.resource.data.keys().hasOnly(['name', 'nameLower', 'tag', 'leaderId', 'leaderNickname', 'createdAt'])
         && request.resource.data.leaderId == request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
         && request.resource.data.name.matches('[ -~]+')
@@ -322,6 +368,8 @@ service cloud.firestore {
       // happened rather than letting the client hand leadership to
       // someone arbitrary).
       allow update: if request.auth != null && request.auth.uid == resource.data.leaderId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'nameLower', 'tag', 'leaderId', 'leaderNickname'])
+        && (!('leaderNickname' in request.resource.data) || (request.resource.data.leaderNickname is string && request.resource.data.leaderNickname.size() <= 16))
         && (request.resource.data.leaderId == resource.data.leaderId
           || get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.resource.data.leaderId)).data.role == 'owner')
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
@@ -334,6 +382,7 @@ service cloud.firestore {
     match /clans/{clanId}/members/{uid} {
       allow read: if true;
       allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['nickname', 'joinedAt', 'role'])
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.joinedAt is int
         && request.resource.data.role in ['owner', 'elder', 'member']
@@ -353,6 +402,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role == 'owner'
         && (request.resource.data.role in ['elder', 'member']
           || (request.resource.data.role == 'owner' && uid != request.auth.uid))
+        && request.resource.data.keys().hasOnly(['nickname', 'joinedAt', 'role'])
         && request.resource.data.nickname == resource.data.nickname
         && request.resource.data.joinedAt == resource.data.joinedAt;
       allow delete: if request.auth != null
@@ -366,6 +416,8 @@ service cloud.firestore {
         && (request.auth.uid == uid
           || get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role in ['owner', 'elder']);
       allow create: if request.auth != null && request.auth.uid == uid
+        && counted('join', 'clans/' + clanId + '/joinRequests/' + uid)
+        && request.resource.data.keys().hasOnly(['nickname', 'requestedAt'])
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.requestedAt is int;
       allow delete: if request.auth != null
@@ -468,6 +520,8 @@ service cloud.firestore {
       allow read: if request.auth != null && request.auth.uid == toUid;
       allow create: if request.auth != null
         && get(/databases/$(database)/documents/clans/$(clanId)/members/$(request.auth.uid)).data.role in ['owner', 'elder']
+        && counted('invite', 'clanInvites/' + toUid + '/incoming/' + clanId)
+        && request.resource.data.keys().hasOnly(['clanName', 'invitedAt'])
         && request.resource.data.clanName is string && request.resource.data.clanName.size() > 0 && request.resource.data.clanName.size() <= 24
         && request.resource.data.invitedAt is int;
       allow delete: if request.auth != null
@@ -476,16 +530,10 @@ service cloud.firestore {
       allow update: if false;
     }
 
+    // Old shared builds (sharedMaps took over): no new ones.
     match /communityBuilds/{buildId} {
       allow read: if true;
-      allow create: if request.auth != null
-        && request.resource.data.creatorUid == request.auth.uid
-        && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24
-        && request.resource.data.creatorNickname is string && request.resource.data.creatorNickname.size() > 0 && request.resource.data.creatorNickname.size() <= 16
-        && request.resource.data.blocks is list && request.resource.data.blocks.size() <= 5000
-        && request.resource.data.hotbar is list
-        && request.resource.data.blockCount is int && request.resource.data.blockCount == request.resource.data.blocks.size()
-        && request.resource.data.createdAt is int;
+      allow create: if false;
       allow update: if request.auth != null && request.auth.uid == resource.data.creatorUid
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 24;
@@ -500,6 +548,7 @@ service cloud.firestore {
     match /marketListings/{listingId} {
       allow read: if true;
       allow create: if request.auth != null
+        && counted('sell', 'marketListings/' + listingId)
         && request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'skinId', 'price', 'createdAt', 'status', 'claimed'])
         && request.resource.data.sellerUid == request.auth.uid
         && request.resource.data.sellerName is string && request.resource.data.sellerName.size() > 0 && request.resource.data.sellerName.size() <= 24
@@ -537,6 +586,7 @@ service cloud.firestore {
     match /auctions/{auctionId} {
       allow read: if true;
       allow create: if request.auth != null
+        && counted('sell', 'auctions/' + auctionId)
         && request.resource.data.keys().hasOnly(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
         && request.resource.data.keys().hasAll(['sellerUid', 'sellerName', 'skinId', 'startPrice', 'bid', 'bidderUid', 'bidderName', 'bids', 'createdAt', 'endsAt', 'status', 'sellerPaid'])
         && request.resource.data.sellerUid == request.auth.uid
@@ -621,6 +671,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.auth != null
         && code.matches('^[0-9]{5}$')
+        && counted('trade', 'skinTrades/' + code)
         && request.resource.data.keys().hasOnly(['code', 'fromUid', 'fromName', 'give', 'want', 'status', 'createdAt', 'acceptorUid', 'acceptorName', 'acceptedAt', 'doneAt', 'acceptorPaid'])
         && request.resource.data.keys().hasAll(['code', 'fromUid', 'fromName', 'give', 'want', 'status', 'createdAt', 'acceptorUid', 'acceptorName', 'acceptedAt', 'doneAt', 'acceptorPaid'])
         && request.resource.data.code == code
@@ -667,6 +718,7 @@ service cloud.firestore {
       allow read: if true;
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9]{6}$')
+        && counted('map', 'sharedMaps/' + code)
         && request.resource.data.keys().hasOnly(['name', 'creatorUid', 'creatorNickname', 'base', 'data', 'blockCount', 'createdAt', 'likes', 'plays'])
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.name is string && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 30
@@ -702,6 +754,7 @@ service cloud.firestore {
     match /sharedMaps/{code}/likes/{uid} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['likedAt'])
         && request.resource.data.likedAt is int;
       allow update, delete: if false;
     }
@@ -709,6 +762,7 @@ service cloud.firestore {
     match /sharedMaps/{code}/reports/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['reportedAt'])
         && request.resource.data.reportedAt is int;
       allow update, delete: if false;
     }
@@ -966,14 +1020,20 @@ service cloud.firestore {
     match /communityBuilds/{buildId}/reports/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['reportedAt'])
         && request.resource.data.reportedAt is int;
       allow update, delete: if false;
     }
 
     match /weeklyLeaderboard/{week}/entries/{userId} {
       allow read: if true;
+      // One row a week each, in real weeks around now ('2026-W52').
       allow write: if request.auth != null && request.auth.uid == userId
+        && week.matches('^20[0-9]{2}-W[0-9]{1,2}$')
+        && int(week.split('-')[0]) >= request.time.year() - 1 && int(week.split('-')[0]) <= request.time.year() + 1
+        && request.resource.data.keys().hasOnly(['name', 'progress', 'updatedAt'])
         && request.resource.data.progress is int && request.resource.data.progress >= 0 && request.resource.data.progress < 1000000
+        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int)
         && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 24));
     }
 
@@ -1019,7 +1079,12 @@ service cloud.firestore {
 
     match /polls/{pollId}/votes/{userId} {
       allow read: if true;
-      allow create: if request.auth != null && request.auth.uid == userId;
+      // POLL_ID and POLL_OPTIONS (GameHelpers.js): next year's poll fits too.
+      allow create: if request.auth != null && request.auth.uid == userId
+        && pollId.matches('^next-feature-20[0-9]{2}$')
+        && request.resource.data.keys().hasOnly(['option', 'votedAt'])
+        && request.resource.data.option is string && request.resource.data.option.matches('^[a-z_]{1,30}$')
+        && request.resource.data.votedAt is int;
       allow update, delete: if false;
     }
 
@@ -1034,6 +1099,8 @@ service cloud.firestore {
       // own uid (mirrors polls' one-per-account pattern) and you're not
       // sending to yourself.
       allow create: if request.auth != null && request.auth.uid == fromUid && fromUid != toUid
+        && counted('friend', 'friendRequests/' + toUid + '/incoming/' + fromUid)
+        && request.resource.data.keys().hasOnly(['fromNickname', 'sentAt'])
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 16
         && request.resource.data.sentAt is int;
       // Either side can clear it - the recipient accepting/declining, or
@@ -1050,6 +1117,7 @@ service cloud.firestore {
     match /friendRequests/{uid}/accepted/{accepterUid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow create: if request.auth != null && request.auth.uid == accepterUid && accepterUid != uid
+        && request.resource.data.keys().hasOnly(['acceptedAt'])
         && request.resource.data.acceptedAt is int;
       allow delete: if request.auth != null && request.auth.uid == uid;
       allow update: if false;
@@ -1064,6 +1132,7 @@ service cloud.firestore {
     match /gallery/{postId} {
       allow read: if true;
       allow create: if request.auth != null
+        && counted('gallery', 'gallery/' + postId)
         && request.resource.data.keys().hasOnly(['kind', 'title', 'creatorUid', 'creatorNickname', 'image', 'mapCode', 'createdAt', 'likes'])
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.kind in ['character', 'map', 'photo']
@@ -1092,6 +1161,7 @@ service cloud.firestore {
     match /gallery/{postId}/likes/{uid} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['likedAt'])
         && request.resource.data.likedAt is int
         && !exists(/databases/$(database)/documents/gallery/$(postId)/dislikes/$(uid));
       allow update, delete: if false;
@@ -1101,6 +1171,7 @@ service cloud.firestore {
     match /gallery/{postId}/dislikes/{uid} {
       allow read: if true;
       allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['dislikedAt'])
         && request.resource.data.dislikedAt is int
         && !exists(/databases/$(database)/documents/gallery/$(postId)/likes/$(uid));
       allow update, delete: if false;
@@ -1109,6 +1180,7 @@ service cloud.firestore {
     match /gallery/{postId}/comments/{commentId} {
       allow read: if true;
       allow create: if request.auth != null
+        && counted('comment', 'gallery/' + postId + '/comments/' + commentId)
         && request.resource.data.keys().hasOnly(['uid', 'nickname', 'text', 'createdAt'])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
@@ -1122,26 +1194,9 @@ service cloud.firestore {
 
     // GayZ TV (GayzTV.js, 2026-11-19): YouTube links (video id only) and
     // small GIFs. tvClips = small list docs; tvGifs/{id} = a GIF's bytes;
-    // tvDaily/{uid} = today's post count (max 3, day = UTC days since 1970);
     // tvBans/{uid} = { until (0 = forever) } players the owner stopped from
     // posting until then (set from the server side, which skips these rules). Reports: one per account,
     // counter only +1 with it; the game hides a clip at 10.
-    match /tvDaily/{uid} {
-      allow read: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['day', 'count', 'at'])
-        && request.resource.data.day == math.floor(request.time.toMillis() / 86400000)
-        && request.resource.data.at is int
-        && request.resource.data.count is int
-        && (resource == null
-          ? request.resource.data.count == 1
-          : request.resource.data.at > resource.data.at
-            && (resource.data.day == request.resource.data.day
-              ? request.resource.data.count == resource.data.count + 1 && request.resource.data.count <= 3
-              : request.resource.data.count == 1));
-      allow delete: if false;
-    }
-
     match /tvBans/{uid} {
       allow read: if request.auth != null && request.auth.uid == uid;
       allow write: if false;
@@ -1154,7 +1209,7 @@ service cloud.firestore {
           || (get(/databases/$(database)/documents/tvBans/$(request.auth.uid)).data.until != 0
             && get(/databases/$(database)/documents/tvBans/$(request.auth.uid)).data.until < request.time.toMillis()))
         && request.resource.data.creatorUid == request.auth.uid
-        && getAfter(/databases/$(database)/documents/tvDaily/$(request.auth.uid)).data.at == request.resource.data.createdAt
+        && counted('tv', 'tvClips/' + clipId)
         && request.resource.data.createdAt is int
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
         && noPrivate(request.resource.data.title)
@@ -1206,6 +1261,7 @@ service cloud.firestore {
     match /postcards/{toUid}/inbox/{cardId} {
       allow read, delete: if request.auth != null && request.auth.uid == toUid;
       allow create: if request.auth != null && request.auth.uid != toUid
+        && counted('card', 'postcards/' + toUid + '/inbox/' + cardId)
         && request.resource.data.keys().hasOnly(['fromUid', 'fromNickname', 'postId', 'image', 'note', 'title', 'sentAt'])
         && request.resource.data.fromUid == request.auth.uid
         && request.resource.data.postId is string && request.resource.data.postId.size() > 0 && request.resource.data.postId.size() <= 64
@@ -1231,6 +1287,7 @@ service cloud.firestore {
     match /friendMail/{toUid}/inbox/{mailId} {
       allow read, delete: if request.auth != null && request.auth.uid == toUid;
       allow create: if request.auth != null && request.auth.uid != toUid
+        && counted('mail', 'friendMail/' + toUid + '/inbox/' + mailId)
         && request.resource.data.keys().hasOnly(['kind', 'fromUid', 'fromNickname', 'day', 'coins', 'item', 'itemCount', 'stat', 'target', 'note', 'sentAt'])
         && request.resource.data.keys().hasAll(['kind', 'fromUid', 'fromNickname', 'day', 'coins', 'item', 'itemCount', 'stat', 'target', 'note', 'sentAt'])
         && request.resource.data.fromUid == request.auth.uid
@@ -1300,12 +1357,14 @@ service cloud.firestore {
     // Profile Guestbook (SocialNotes.js, 2026-11-20): anyone signed in can
     // read a guestbook and sign someone else's (never their own). The id is
     // writer_day (UTC days since 1970, checked against the server clock),
-    // so one line a day per guestbook. Text is 1-100 letters. Anyone can
-    // report a line (reported false -> true, nothing else), which hides it.
+    // so one line a day per guestbook. Text is 1-100 letters. Reports go
+    // through the game's server (api/_lib/galleryReports.js), which writes
+    // reports and hidden; reported is an old field that stays false.
     // The owner or the writer can delete it.
     match /guestbook/{ownerUid}/entries/{entryId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null && request.auth.uid != ownerUid
+        && counted('sign', 'guestbook/' + ownerUid + '/entries/' + entryId)
         && request.resource.data.keys().hasOnly(['fromUid', 'fromNickname', 'text', 'day', 'sentAt', 'reported'])
         && request.resource.data.keys().hasAll(['fromUid', 'fromNickname', 'text', 'day', 'sentAt', 'reported'])
         && request.resource.data.fromUid == request.auth.uid
@@ -1316,16 +1375,14 @@ service cloud.firestore {
         && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reported'])
-        && request.resource.data.reported == true;
+      allow update: if false;
       allow delete: if request.auth != null && (request.auth.uid == ownerUid || request.auth.uid == resource.data.fromUid);
     }
 
     // Message in a Bottle (SocialNotes.js, 2026-11-20): a note for a random
     // stranger. The id is uid_day_n with n 1-3 (day checked against the
     // server clock), so 3 throws a day. rnd = a random 0-1 number the game
-    // uses to pick one. Report = reported false -> true, which hides it.
+    // uses to pick one. Reports: like the Guestbook's.
     match /bottles/{bottleId} {
       allow read: if request.auth != null;
       allow create: if request.auth != null
@@ -1341,9 +1398,7 @@ service cloud.firestore {
         && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
-      allow update: if request.auth != null
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reported'])
-        && request.resource.data.reported == true;
+      allow update: if false;
       allow delete: if request.auth != null && request.auth.uid == resource.data.fromUid;
     }
   }
@@ -1846,19 +1901,17 @@ export function makeShareCode() {
   return code
 }
 
-// -> { ok, code } - retries on the (unlikely) chance a code is taken.
+// -> { ok, code } - another code if this one is taken (the rules never let
+// a map be written over).
 export async function shareMap(uid, nickname, name, base, data, blockCount) {
   if (switchedOff('sharing')) throw switchedOffError('sharing')
   const { db, fsMod } = await ensureApp()
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeShareCode()
     const ref = fsMod.doc(db, 'sharedMaps', code)
-    const created = await fsMod.runTransaction(db, async (tx) => {
-      if ((await tx.get(ref)).exists()) return false
-      tx.set(ref, { name, creatorUid: uid, creatorNickname: nickname, base, data, blockCount, createdAt: Date.now(), likes: 0, plays: 0 })
-      return true
-    })
-    if (created) return { ok: true, code }
+    if ((await fsMod.getDoc(ref)).exists()) continue
+    await postCounted('map', uid, ref, { name, creatorUid: uid, creatorNickname: nickname, base, data, blockCount, createdAt: Date.now(), likes: 0, plays: 0 })
+    return { ok: true, code }
   }
   return { ok: false, reason: 'error' }
 }
@@ -2046,7 +2099,7 @@ export async function createMarketListing(uid, sellerName, skinId, price) {
   if (switchedOff('market')) throw switchedOffError('market')
   const { db, fsMod } = await ensureApp()
   const ref = fsMod.doc(fsMod.collection(db, 'marketListings'))
-  await fsMod.setDoc(ref, { sellerUid: uid, sellerName, skinId, price, createdAt: Date.now(), status: 'active', claimed: false })
+  await postCounted('sell', uid, ref, { sellerUid: uid, sellerName, skinId, price, createdAt: Date.now(), status: 'active', claimed: false })
   return ref.id
 }
 
@@ -2113,7 +2166,7 @@ export async function createAuction(uid, sellerName, skinId, startPrice, endsAt)
   if (switchedOff('market')) throw switchedOffError('market')
   const { db, fsMod } = await ensureApp()
   const ref = fsMod.doc(fsMod.collection(db, 'auctions'))
-  await fsMod.setDoc(ref, {
+  await postCounted('sell', uid, ref, {
     sellerUid: uid, sellerName, skinId, startPrice, bid: 0, bidderUid: '', bidderName: '', bids: 0,
     createdAt: Date.now(), endsAt, status: 'open', sellerPaid: false,
   })
@@ -2231,13 +2284,16 @@ export async function createSkinTrade(uid, fromName, give, want) {
   for (let i = 0; i < 6; i++) {
     const code = String(10000 + Math.floor(Math.random() * 90000))
     const ref = fsMod.doc(db, 'skinTrades', code)
-    const made = await fsMod.runTransaction(db, async (tx) => {
-      const snap = await tx.get(ref)
-      if (snap.exists()) return false
-      tx.set(ref, { code, fromUid: uid, fromName, give, want, status: 'open', createdAt: Date.now(), acceptorUid: '', acceptorName: '', acceptedAt: 0, doneAt: 0, acceptorPaid: false })
-      return true
-    })
-    if (made) return code
+    const taken = async () => (await fsMod.getDoc(ref)).exists()
+    if (await taken()) continue
+    try {
+      await postCounted('trade', uid, ref, { code, fromUid: uid, fromName, give, want, status: 'open', createdAt: Date.now(), acceptorUid: '', acceptorName: '', acceptedAt: 0, doneAt: 0, acceptorPaid: false })
+    } catch (err) {
+      // Somebody took this number in the same moment: the next one.
+      if (err?.code !== 'permission-denied' || !(await taken())) throw err
+      continue
+    }
+    return code
   }
   return null
 }
@@ -2344,7 +2400,7 @@ export async function postTradeChat(uid, nickname, text) {
 // find out even if they weren't online at the moment of acceptance.
 export async function sendFriendRequest(toUid, fromUid, fromNickname) {
   const { db, fsMod } = await ensureApp()
-  await fsMod.setDoc(fsMod.doc(db, 'friendRequests', toUid, 'incoming', fromUid), { fromNickname, sentAt: Date.now() })
+  await postCounted('friend', fromUid, fsMod.doc(db, 'friendRequests', toUid, 'incoming', fromUid), { fromNickname, sentAt: Date.now() })
 }
 
 // Live subscription (not a one-off fetch) so the Friends nav dot can light
@@ -2553,7 +2609,8 @@ export async function createGalleryPost(post) {
   const { db, fsMod } = await ensureApp()
   const data = { kind: post.kind, title: post.title, creatorUid: post.creatorUid, creatorNickname: post.creatorNickname, image: post.image, createdAt: Date.now(), likes: 0 }
   if (post.mapCode) data.mapCode = post.mapCode
-  const ref = await fsMod.addDoc(fsMod.collection(db, 'gallery'), data)
+  const ref = fsMod.doc(fsMod.collection(db, 'gallery'))
+  await postCounted('gallery', post.creatorUid, ref, data)
   return ref.id
 }
 
@@ -2604,7 +2661,8 @@ export async function fetchGalleryComments(id) {
 export async function addGalleryComment(id, comment) {
   if (switchedOff('gallery')) throw switchedOffError('gallery')
   const { db, fsMod } = await ensureApp()
-  const ref = await fsMod.addDoc(fsMod.collection(db, 'gallery', id, 'comments'), { uid: comment.uid, nickname: comment.nickname, text: comment.text, createdAt: Date.now() })
+  const ref = fsMod.doc(fsMod.collection(db, 'gallery', id, 'comments'))
+  await postCounted('comment', comment.uid, ref, { uid: comment.uid, nickname: comment.nickname, text: comment.text, createdAt: Date.now() })
   return ref.id
 }
 
@@ -2613,28 +2671,29 @@ export async function deleteGalleryComment(id, commentId) {
   await fsMod.deleteDoc(fsMod.doc(db, 'gallery', id, 'comments', commentId))
 }
 
-// A report on a post, or on one of its comments. Through the game's server
-// (api/_lib/galleryReports.js), which checks the sign-in and counts it once
-// per account - players can't touch the count themselves.
-export async function reportGallery(postId, commentId = '') {
+// A report: { post }, { post, comment }, a guestbook line { book, entry }
+// or { bottle }. Through the game's server (api/_lib/galleryReports.js),
+// which checks the sign-in and counts it once per account - players can't
+// touch the count themselves.
+async function sendReport(what) {
   const { auth } = await ensureApp()
   const tok = await auth.currentUser?.getIdToken()
   const res = await fetch('/api/live', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action: 'galleryReport', tok, post: postId, ...(commentId ? { comment: commentId } : {}) }),
+    body: JSON.stringify({ action: 'galleryReport', tok, ...what }),
   })
   const data = await res.json().catch(() => ({}))
   if (!res.ok) throw Object.assign(new Error(data.error || `http-${res.status}`), { code: data.error || '' })
   return data
 }
 
+export const reportGallery = (post, comment = '') => sendReport({ post, ...(comment ? { comment } : {}) })
+
 // --- GayZ TV (GayzTV.js, 2026-11-19, see firestore-rules-2026-11-19-tv.txt) ---
 // tvClips = small docs for the list; tvGifs/{id} = a GIF's bytes (read on
-// tap); tvDaily/{uid} = { day (UTC days since 1970), count, at } for the
-// daily cap; tvBans/{uid} = { until (0 = forever), at, nick }, set by the
+// tap); the daily cap is PostCounted.js 'tv'; tvBans/{uid} = { until (0 = forever), at, nick }, set by the
 // owner, blocks posting until it ends.
-const tvDay = () => Math.floor(Date.now() / 86400000)
 
 export async function fetchTvClips() {
   if (switchedOff('gallery', { quiet: true })) throw switchedOffError('gallery')
@@ -2659,21 +2718,30 @@ export async function createTvClip(clip, cap) {
   // A TV-ban: until 0 = forever, else a time it ends (tvAdmin.js).
   const ban = (await fsMod.getDoc(fsMod.doc(db, 'tvBans', uid))).data()
   if (ban && (!Number(ban.until) || Number(ban.until) > Date.now())) throw new Error('tv-banned')
-  const dailyRef = fsMod.doc(db, 'tvDaily', uid)
-  const old = (await fsMod.getDoc(dailyRef)).data()
-  const day = tvDay()
-  const count = old && old.day === day ? (Number(old.count) || 0) + 1 : 1
-  if (count > cap) throw new Error('tv-daily-cap')
-  const now = Math.max(Date.now(), (Number(old?.at) || 0) + 1)
+  const now = Date.now()
   const ref = fsMod.doc(fsMod.collection(db, 'tvClips'))
   const data = { kind: clip.kind, title: clip.title, creatorUid: uid, creatorNickname: clip.creatorNickname, createdAt: now, reports: 0 }
   if (clip.kind === 'youtube') data.youtubeId = clip.youtubeId
   else data.thumb = clip.thumb
-  const batch = fsMod.writeBatch(db)
-  batch.set(dailyRef, { day, count, at: now })
-  batch.set(ref, data)
-  if (clip.kind === 'gif') batch.set(fsMod.doc(db, 'tvGifs', ref.id), { creatorUid: uid, gif: clip.gif })
-  await batch.commit()
+  const extra = clip.kind === 'gif' ? [[fsMod.doc(db, 'tvGifs', ref.id), { creatorUid: uid, gif: clip.gif }]] : []
+  // The count the rules before 2026-12-25 want: tvDaily/{uid} = { day (UTC
+  // days since 1970), count, at (the clip's own time) }.
+  const uncounted = async () => {
+    const dailyRef = fsMod.doc(db, 'tvDaily', uid)
+    const old = (await fsMod.getDoc(dailyRef)).data()
+    const day = Math.floor(now / 86400000)
+    const count = old && old.day === day ? (Number(old.count) || 0) + 1 : 1
+    if (count > cap) throw new Error('tv-daily-cap')
+    data.createdAt = Math.max(now, (Number(old?.at) || 0) + 1)
+    const batch = fsMod.writeBatch(db)
+    batch.set(dailyRef, { day, count, at: data.createdAt })
+    batch.set(ref, data)
+    for (const [r, d] of extra) batch.set(r, d)
+    await batch.commit()
+  }
+  await postCounted('tv', uid, ref, data, { extra, uncounted }).catch((err) => {
+    throw err?.code === 'post-limit' ? new Error('tv-daily-cap') : err
+  })
   return ref.id
 }
 
@@ -2707,7 +2775,7 @@ export async function hasReportedTvClip(id, uid) {
 export async function sendPostcard(toUid, card) {
   const { db, fsMod } = await ensureApp()
   const data = { fromUid: card.fromUid, fromNickname: card.fromNickname, postId: card.postId, image: card.image, note: card.note || '', title: card.title || '', sentAt: Date.now() }
-  await fsMod.setDoc(fsMod.doc(db, 'postcards', toUid, 'inbox', `${card.fromUid}_${card.postId}`), data)
+  await postCounted('card', card.fromUid, fsMod.doc(db, 'postcards', toUid, 'inbox', `${card.fromUid}_${card.postId}`), data)
 }
 
 // My mailbox, newest first.
@@ -2743,7 +2811,7 @@ export async function sendFriendMail(toUid, mail) {
     sentAt: Date.now(),
   }
   const ref = fsMod.doc(db, 'friendMail', toUid, 'inbox', `${data.kind}_${data.fromUid}_${data.day}`)
-  await fsMod.setDoc(ref, data)
+  await postCounted('mail', data.fromUid, ref, data)
 }
 
 // My Friend Mail, newest first.
@@ -2811,10 +2879,10 @@ export async function deleteFriendMail(uid, id) {
 export async function signGuestbook(ownerUid, entry) {
   const { db, fsMod } = await ensureApp()
   const data = { fromUid: entry.fromUid, fromNickname: entry.fromNickname, text: entry.text, day: entry.day, sentAt: Date.now(), reported: false }
-  await fsMod.setDoc(fsMod.doc(db, 'guestbook', ownerUid, 'entries', `${entry.fromUid}_${entry.day}`), data)
+  await postCounted('sign', entry.fromUid, fsMod.doc(db, 'guestbook', ownerUid, 'entries', `${entry.fromUid}_${entry.day}`), data)
 }
 
-// Newest first. Reported lines come back too - the game leaves them out.
+// Newest first. Hidden lines come back too - the game leaves them out.
 export async function fetchGuestbook(ownerUid, n = 20) {
   const { db, fsMod } = await ensureApp()
   const q = fsMod.query(fsMod.collection(db, 'guestbook', ownerUid, 'entries'), fsMod.orderBy('sentAt', 'desc'), fsMod.limit(n))
@@ -2822,10 +2890,7 @@ export async function fetchGuestbook(ownerUid, n = 20) {
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
 }
 
-export async function reportGuestbookEntry(ownerUid, id) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.updateDoc(fsMod.doc(db, 'guestbook', ownerUid, 'entries', id), { reported: true })
-}
+export const reportGuestbookEntry = (book, entry) => sendReport({ book, entry })
 
 export async function deleteGuestbookEntry(ownerUid, id) {
   const { db, fsMod } = await ensureApp()
@@ -2848,10 +2913,7 @@ export async function fetchBottles(r, n = 5) {
   return snap.docs.map((d) => ({ ...d.data(), id: d.id }))
 }
 
-export async function reportBottle(id) {
-  const { db, fsMod } = await ensureApp()
-  await fsMod.updateDoc(fsMod.doc(db, 'bottles', id), { reported: true })
-}
+export const reportBottle = (bottle) => sendReport({ bottle })
 
 // Clan HQ (ClanHq.js): clanHq/{clanId} = { name, data, blockCount,
 // editedBy, editedByUid, updatedAt, banner, tr }. Saves merge, so a

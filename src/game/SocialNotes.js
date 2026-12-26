@@ -11,25 +11,30 @@
 //
 // Gaymi's rules for both: the normal chat filter runs before sending
 // (_censorText) and the viewer's Strict setting on show (shownChatText),
-// TEXT_MAX letters, and a Report button - one report hides the message for
-// everyone (`reported: true`; the rules only let anyone flip it on).
+// TEXT_MAX letters, and a Report button. Since 2026-12-25 a report works like
+// the Gallery's (GalleryUI.js, api/_lib/galleryReports.js): whoever reports
+// it never sees it again, GALLERY_HIDE_AT (10) players or the team hide it
+// for everyone. Before, one report did (`reported: true`); those stay hidden.
 //
 // Firestore (CloudSync's Social Notes functions and rules):
 //   guestbook/{ownerUid}/entries/{writerUid_day}  (day = UTC days since 1970,
-//     checked against the server clock, so one line a day per guestbook)
+//     checked against the server clock, so one line a day per guestbook;
+//     PostLimits.js 'sign' caps all guestbooks together)
 //   bottles/{uid_day_n}  (n = 1..BOTTLES_PER_DAY, so the throw cap is in the
 //     rules; the find cap is this device only). rnd = a random 0..1 number
 //     used to pick a random bottle with one small query.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
+import { galleryShown, reportOnce, reportedIds } from './GalleryUI.js'
 
 export const TEXT_MAX = 100
 export const BOTTLES_PER_DAY = 3 // throws a day, and finds a day (a guess for "a few")
 export const GUESTBOOK_SHOW = 10
-export const GUESTBOOK_FETCH = 20 // a few extra, since reported lines are skipped
+export const GUESTBOOK_FETCH = 20 // a few extra, since hidden lines are skipped
 export const KEPT_MAX = 10
 export const BOTTLE_KEY = 'gayz-bottles'
 const DAY_MS = 24 * 60 * 60 * 1000
@@ -55,8 +60,18 @@ export function cleanNote(text) {
   return _censorText(String(text || '').replace(/\s+/g, ' ').trim().slice(0, TEXT_MAX)).slice(0, TEXT_MAX)
 }
 
-function shown(m) {
-  return m && typeof m.id === 'string' && m.reported !== true && typeof m.text === 'string' && m.text.length > 0
+// Their names on this device's list of reported things.
+const lineId = (owner, id) => `book_${owner}_${id}`
+const bottleId = (id) => `bottle_${id}`
+
+// `name`: lineId or bottleId; `mine`: reportedIds(), read once for a list.
+function shown(m, name, mine) {
+  return m && typeof m.id === 'string' && m.reported !== true && galleryShown(m, name(m.id), mine) && typeof m.text === 'string' && m.text.length > 0
+}
+
+function shownLines(entries, owner) {
+  const mine = reportedIds()
+  return entries.filter((m) => shown(m, (id) => lineId(owner, id), mine)).slice(0, GUESTBOOK_SHOW)
 }
 
 function rowHtml(game, m, buttons) {
@@ -198,7 +213,7 @@ export async function loadGuestbook(game) {
     if (list) list.innerHTML = `<p class="friend-mail-empty">${_escapeHtml(t('friendMailLoadFailed'))}</p>`
     return
   }
-  game._guestbook = entries.filter(shown).slice(0, GUESTBOOK_SHOW)
+  game._guestbook = shownLines(entries, owner)
   renderGuestbook(game, 'other')
 }
 
@@ -233,8 +248,8 @@ async function signGuestbook(game) {
   const entry = { fromUid: game._cloudUid, fromNickname: nick(game), text, day }
   try {
     await api(game).signGuestbook(owner, entry)
-  } catch {
-    setText('guestbook-status', t('guestbookFailed'))
+  } catch (err) {
+    setText('guestbook-status', limitWords(err, t) || t('guestbookFailed'))
     return
   } finally {
     if (b) b.disabled = false
@@ -270,23 +285,17 @@ export async function loadMyGuestbook(game) {
     list.innerHTML = `<p class="friend-mail-empty">${_escapeHtml(t('friendMailLoadFailed'))}</p>`
     return
   }
-  game._myGuestbook = entries.filter(shown).slice(0, GUESTBOOK_SHOW)
+  game._myGuestbook = shownLines(entries, game._cloudUid)
   renderGuestbook(game, 'mine')
 }
 
 async function reportEntry(game, where, id) {
   const owner = where === 'mine' ? game._cloudUid : game._guestbookOwner
   if (!owner || !game._cloudUid) return
-  try {
-    await api(game).reportGuestbookEntry(owner, id)
-  } catch {
-    game._showHomepageToast?.(t('friendMailLoadFailed'))
-    return
-  }
   if (where === 'mine') game._myGuestbook = game._myGuestbook.filter((m) => m.id !== id)
   else game._guestbook = game._guestbook.filter((m) => m.id !== id)
   renderGuestbook(game, where)
-  game._showHomepageToast?.(t('noteReported'))
+  await reportOnce(game, lineId(owner, id), () => api(game).reportGuestbookEntry(owner, id))
 }
 
 async function deleteEntry(game, where, id) {
@@ -389,7 +398,8 @@ async function findBottle(game) {
   const b = $('bottle-find-btn')
   if (b) b.disabled = true
   setText('bottle-status', t('bottleSearching'))
-  const usable = (m) => shown(m) && m.fromUid !== game._cloudUid && !s.seen.includes(m.id)
+  const mine = reportedIds()
+  const usable = (m) => shown(m, bottleId, mine) && m.fromUid !== game._cloudUid && !s.seen.includes(m.id)
   let got = null
   try {
     const r = Math.random()
@@ -420,12 +430,7 @@ async function findBottle(game) {
 
 async function reportBottle(game, id) {
   if (!game._cloudUid) return
-  try {
-    await api(game).reportBottle(id)
-  } catch {
-    game._showHomepageToast?.(t('friendMailLoadFailed'))
-    return
-  }
   dropKept(id)
-  game._showHomepageToast?.(t('noteReported'))
+  renderBottles(game)
+  await reportOnce(game, bottleId(id), () => api(game).reportBottle(id))
 }

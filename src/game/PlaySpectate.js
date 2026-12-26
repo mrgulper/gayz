@@ -46,6 +46,7 @@ import { blockFaceCanvases } from './BlockTextures.js'
 import { t } from './i18n.js'
 import { stopPrivate } from './PrivateStop.js'
 import { postToGallery } from './GalleryUI.js'
+import { limitWords } from './PostLimits.js'
 import { PHOTO_FILTERS, filterDefs, applyFilter } from './PhotoFilters.js'
 import { isOffline } from './Offline.js'
 import { SKY_WEATHERS } from './BuildSky.js'
@@ -574,8 +575,8 @@ export class PlaySpectate {
     try {
       await postToGallery(game, { kind: 'photo', title, image })
       this._note(t('galleryPosted'))
-    } catch {
-      this._note(t('galleryPostFailed'))
+    } catch (err) {
+      this._note(limitWords(err, t) || t('galleryPostFailed'))
     } finally {
       this._posting = false
     }
