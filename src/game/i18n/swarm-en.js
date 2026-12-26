@@ -21,7 +21,7 @@ export default {
   hdGeneral: "The General",
   hdJump: "You jumped into another zombie! {n} left in your horde.",
   hdFull: "Your horde is full: {n} zombies!",
-  hdHud: "Horde: {n} · Streets: {a} of {m}",
+  hdTopLine: "Horde: {n} · Streets: {a} of {m}",
   hdWinTitle: "The city is yours!",
   hdLostTitle: "Your horde is gone",
   hdWinText: "Even the General is one of you now.",

@@ -21,7 +21,7 @@ export default {
   hdGeneral: "El General",
   hdJump: "¡Saltaste a otro zombi! Quedan {n} en tu horda.",
   hdFull: "Tu horda está llena: ¡{n} zombis!",
-  hdHud: "Horda: {n} · Calles: {a} de {m}",
+  hdTopLine: "Horda: {n} · Calles: {a} de {m}",
   hdWinTitle: "¡La ciudad es tuya!",
   hdLostTitle: "Tu horda se acabó",
   hdWinText: "Hasta el General es uno de los tuyos.",
