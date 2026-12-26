@@ -170,3 +170,133 @@ test('take back the city: attacks, losing a street, a broken save, the whole cit
     all: 10, party: true, gems: true, doneSaved: true, map: true,
   })
 })
+
+test('take back the city: building in your streets', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  // Main Street and Camp Road are mine; a broken save: only real buildings are read.
+  await page.evaluate(() => localStorage.setItem('gayz-takeback-built', JSON.stringify({ main: ['clinic', 'castle', 7], park: ['market'], nowhere: ['turret'], camp: 'x' })))
+  await startCity(page, JSON.stringify({ own: ['main', 'camp'], paid: ['main', 'camp'], done: false }))
+  const r = await page.evaluate(() => {
+    const k = window.__k
+    const s = k.s
+    const bm = s.bm
+    const b = k.build
+    const { SPOTS, KINDS, BLOCKS, turned } = b.constructor
+    const spot = (id, i) => b.spots.find((q) => q.id === id && q.i === i)
+    const at = (c) => bm.getBlockAt(c[0], c[1], c[2])
+    const saved = () => JSON.parse(localStorage.getItem('gayz-takeback-built'))
+    const stand = (q) => {
+      const [x, z] = turned(q.at, 0, -2)
+      bm.tryMode.pos.set(x + 0.5, 0.01, z + 0.5)
+      bm.tryMode.vel.set(0, 0, 0)
+    }
+    const panel = () => document.getElementById('play-tb-build')
+    const out = {}
+    k._roam = () => {}
+    k._attackIn = 1e9
+    out.read = [spot('main', 0).kind, spot('main', 1).kind, spot('main', 1).other, spot('main', 2).kind, spot('camp', 0).kind]
+    // Built in a street that isn't mine any more: broken.
+    out.parkBroken = spot('park', 0).broken
+    // Every spot: open ground in its own street, reachable, and its front free.
+    out.badSpots = Object.entries(SPOTS).flatMap(([id, list]) => list.filter((a) => {
+      const cells = [-1, 0, 1].flatMap((dx) => [-1, 0, 1].map((dz) => [a[0] + dx, a[1] + dz]))
+      const map = bm._map3Base().byKey
+      const [fx, fz] = turned(a, 0, -2)
+      return cells.some(([x, z]) => ![id, null].includes(k.constructor.streetAt(x, z)) || !map.has(bm._key(x, -1, z)) || [0, 1, 2, 3, 4].some((y) => map.has(bm._key(x, y, z)))) || !s._standable(fx, 0, fz)
+    }).map((a) => [id, ...a]))
+    // The picker: a free spot, what I can't afford is off, and paying builds it.
+    const q = spot('main', 1)
+    stand(q)
+    k.step(0.05)
+    out.pill = document.getElementById('pill-tbbuild').classList.contains('on')
+    s.coins = 310
+    out.used = k.use()
+    out.open = [getComputedStyle(panel()).display, panel().querySelectorAll('[data-kind]').length, panel().querySelector('[data-kind="clinic"]').classList.contains('off'), panel().querySelector('[data-kind="turret"]').classList.contains('off')]
+    out.oneClinic = b.pick('clinic')
+    out.mouse = bm.mouseScreenOpen()
+    panel().querySelector('[data-kind="turret"]').click()
+    out.paid = s.coins
+    out.closed = getComputedStyle(panel()).display
+    out.rising = [q.pending.length > 0, b.works(q, 'turret')]
+    // Someone in the way: that block waits for them.
+    bm.tryMode.pos.set(q.x, 0.01, q.z)
+    for (let i = 0; i < 60; i++) b._rise(q, 0.1)
+    out.waits = q.pending?.length > 0 && !at([q.at[0], 0, q.at[1]])
+    stand(q)
+    for (let i = 0; i < 60 && q.pending; i++) b._rise(q, 0.1)
+    const cells = (kind, sp) => BLOCKS[kind].map(([dx, y, dz, type]) => [turned(sp.at, dx, dz)[0], y, turned(sp.at, dx, dz)[1], type])
+    out.up = b.works(q, 'turret') && cells('turret', q).every((c) => at(c) === c[3])
+    out.safe = s._protects(q.at[0], 1, q.at[1])
+    out.savedMain = saved().main
+    out.keptOthers = saved().nowhere
+    // The turret shoots what it can see, not what's far away.
+    const [zx, zz] = turned(q.at, 0, -6)
+    const zb = s._extraZombie(zx + 0.5, 0, zz + 0.5, null)
+    const far = s._extraZombie(zx + 60, 0, zz, null)
+    const hp = [zb.health, far.health]
+    for (let i = 0; i < 6; i++) b._shoot(q, 0.35, 5)
+    out.shoots = [zb.health < hp[0], far.health === hp[1]]
+    for (const z of [zb, far]) z.health = 0
+    out.holds = [b.holds('main'), b.holds('camp')]
+    // The clinic heals, the ammo shop fills up (not again right away), the market pays.
+    s.coins = 1000
+    const up = (sp, kind) => {
+      stand(sp)
+      const ok = b.make(sp, kind)
+      for (let i = 0; i < 60 && sp.pending; i++) b._rise(sp, 0.1)
+      return ok && b.works(sp, kind)
+    }
+    const c = spot('main', 0)
+    stand(c)
+    s.health = 50
+    b._help(1)
+    out.heals = s.health > 54
+    out.ammoUp = up(spot('camp', 0), 'ammo')
+    s.reserve = 1
+    s.mag = 0
+    b.time += 100
+    b._help(0.1)
+    out.full = [s.reserve === s._startReserve(), s.mag === s.magSize()]
+    s.reserve = 1
+    b._help(0.1)
+    out.once = s.reserve
+    out.marketUp = up(spot('camp', 1), 'market')
+    out.pays = b.marketPay()
+    out.oneMarket = b.make(spot('camp', 2), 'market')
+    // Taking one down gives half back, and never counts as coins you earned.
+    const [coins, earned] = [s.coins, s._coinsEarned]
+    out.down = [b.takeDown(spot('camp', 1)), s.coins - coins, s._coinsEarned - earned, spot('camp', 1).kind]
+    // Lost: it all breaks. Won back: half price to fix, or something else.
+    k.attack('main')
+    k._lose('main')
+    out.broken = [saved().main[0], saved().main[1], b.works(q, 'turret'), b.count]
+    stand(q)
+    out.notMine = k.use()
+    k.wake('main')
+    k._win('main')
+    s.coins = 150
+    out.fixPrice = [b.price(q, 'turret'), b.price(q, 'market')]
+    k.use()
+    out.fixCard = panel().querySelector('.tbb-card.active').dataset.kind
+    document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Digit1', bubbles: true }))
+    out.fixing = [s.coins, q.kind, q.broken, !!q.pending]
+    for (let i = 0; i < 60 && q.pending; i++) b._rise(q, 0.1)
+    out.fixed = b.works(q, 'turret')
+    out.map = !!k._mapPicture()
+    // Leaving puts every block back as it was; it's all there next time.
+    const put = [...b.tb.cells.values()].map((x) => ({ ...x }))
+    k.dispose()
+    out.putBack = [put.length > 20, put.filter((x) => (bm.getBlockAt(x.x, x.y, x.z) || '') !== x.was).length]
+    const next = new k.constructor(s).build
+    out.next = next.spots.filter((x) => x.kind).map((x) => `${x.id} ${x.i} ${x.kind}${x.broken ? ' broken' : ''}`)
+    out.prices = Object.values(KINDS).every((x) => x.cost > 0)
+    return out
+  })
+  expect(r).toEqual({
+    read: ['clinic', '', 'castle', '', ''], parkBroken: true, badSpots: [], pill: true, used: true, open: ['flex', 4, true, false], oneClinic: false, mouse: true,
+    paid: 10, closed: 'none', rising: [true, false], waits: true, up: true, safe: true, savedMain: ['clinic', 'turret', ''], keptOthers: ['turret'], shoots: [true, true], holds: [1.5, 1],
+    heals: true, ammoUp: true, full: [true, true], once: 1, marketUp: true, pays: 20, oneMarket: false, down: [true, 100, 0, ''],
+    broken: ['clinic!', 'turret!', false, 1], notMine: false, fixPrice: [150, 200], fixCard: 'turret', fixing: [0, 'turret', false, true], fixed: true, map: true,
+    putBack: [true, 0], next: ['camp 0 ammo', 'main 0 clinic broken', 'main 1 turret', 'park 0 market broken'], prices: true,
+  })
+})
