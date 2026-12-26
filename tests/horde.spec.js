@@ -40,7 +40,10 @@ test('the horde: no gun, bite people, they get up as yours, a street is won', as
     const S = h.constructor
     const out = { mode: s.cfg.mode, noWaves: s.cfg.noZombies, view: s.bm.tryMode.view, beams: h.beams.size, camp: !!s.camp, wall: s._protects(0, 0, 0) }
     out.hud = document.getElementById('build-play-wave-text').textContent
-    out.inventory = getComputedStyle(document.getElementById('play-inventory')).display
+    // No bag: its bar is gone, and the bag key can't open one nobody sees.
+    out.bar = getComputedStyle(document.getElementById('build-hotbar')).display
+    s.bm.togglePicker()
+    out.bag = s.bm.pickerOpen
     // Every street has room for its people.
     out.small = S.STREETS.filter((q) => h._cells(q.id).length < 60).map((q) => q.id)
     // The fire button bites, and never shoots.
@@ -76,7 +79,7 @@ test('the horde: no gun, bite people, they get up as yours, a street is won', as
     out.saveRun = s.saveRun()
     return out
   })
-  expect(r).toMatchObject({ mode: 'horde', noWaves: true, view: 1, beams: 10, camp: false, wall: true, inventory: 'none', small: [], falling: 1, bitten: 1, missed: 1 })
+  expect(r).toMatchObject({ mode: 'horde', noWaves: true, view: 1, beams: 10, camp: false, wall: true, bar: 'none', bag: false, small: [], falling: 1, bitten: 1, missed: 1 })
   expect(r.hud).toContain('Horde: 1')
   expect(r.hud2).toContain('Horde: 2')
   expect(r.mine).toEqual([1, 1, r.start[0] - 1])
@@ -129,7 +132,8 @@ test('the horde: guards shoot, the General comes after ten streets and joins you
     const out = {}
     const g = window.__front('guard', { hp: 3 })
     const hp = s.health
-    for (let i = 0; i < 30; i++) h._shoot(g, s.bodyPos(), 1)
+    // (Some shots miss. One that lands is enough: thirty would kill me.)
+    for (let i = 0; i < 60 && s.health >= hp; i++) h._shoot(g, s.bodyPos(), 1)
     out.shot = s.health < hp
     s.health = s.maxHealth
     h.folk = []

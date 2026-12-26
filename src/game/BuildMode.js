@@ -2318,6 +2318,8 @@ export class BuildMode {
   }
 
   togglePicker() {
+    // You Are the Horde: a zombie has no bag (HordeMode.js).
+    if (this.survival?.active && this.survival.horde) return
     this.pickerOpen = !this.pickerOpen
     // In a game Tab opens the inventory (PlayInventory.js), not the blocks.
     const game = this.survival?.active && this.survival.inv
