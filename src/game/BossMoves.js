@@ -16,7 +16,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
-import { cleanBossSnap } from './BossPlans.js'
+import { BLACKOUT, cleanBossSnap } from './BossPlans.js'
 import { cleanDesign, customLook } from './ZombieMaker.js'
 import { standAt } from './LiveExtras.js'
 
@@ -37,12 +37,15 @@ const WAKE = 60
 const LOSE = 90
 const BAR_FAR = 70
 
+// Its name (The Blackout's in your own language).
+const nameOf = (m) => (m.i === BLACKOUT ? t('tbBossName') : m.n || m.name)
+
 export const slamReach = (size) => 5 + 1.5 * size
 
 // The zombie body for one: { look, health }.
 export function bossLook(plan) {
   const design = cleanDesign({ id: 'mboss', name: 'Boss', body: plan.body, color: plan.color, hat: plan.hat, build: 'n', sp: 2, hp: 2, hit: 2 })
-  return { custom: customLook(design), size: plan.size, boss: plan.n || plan.name }
+  return { custom: customLook(design), size: plan.size, boss: nameOf(plan) }
 }
 
 // What goes round with the host's zombies.
@@ -62,6 +65,7 @@ export function wearBoss(s, z, plan) {
   z.speedMult = made.speed * (made.an ? RAGE : 1)
   z.damageMult = made.hit * (made.an ? RAGE : 1)
   if (made.an && was && !was.an) s.madeBosses.angry(z)
+  if (made.i === BLACKOUT) s.takeBack?.boss.wear(z)
 }
 
 // The host: one comes in. c: { id, boss, x?, y?, z? }.
@@ -87,6 +91,10 @@ export function dropBosses(s, id) {
 // The host: it's beaten (SurvivalZombies.damageZombie). by: who landed the
 // last hit ('' = me).
 export function bossDown(s, z, by) {
+  if (z.made.i === BLACKOUT) {
+    s.takeBack?.boss.down(z)
+    return
+  }
   const net = s.net || s.lobby
   if (!net) return
   const slots = new Set([...(z.hurtBy?.keys() || []), by || ''])
@@ -110,12 +118,12 @@ export class BossMoves {
   }
 
   hello(z) {
-    this.s._message(t('bossComes', { name: z.made.n }), 6)
+    this.s._message(t('bossComes', { name: nameOf(z.made) }), 6)
     sound('shout')
   }
 
   angry(z) {
-    this.s._message(t('bossAngry', { name: z.made.n }), 4)
+    this.s._message(t('bossAngry', { name: nameOf(z.made) }), 4)
     sound('shout')
     z.lastRed = undefined
   }
@@ -125,6 +133,8 @@ export class BossMoves {
   // best: squared blocks to the nearest player. -> false: it waits.
   hostStep(z, dt, target, best) {
     const s = this.s
+    // (It walks by its own rules: TakeBackBoss.js.)
+    if (z.made.i === BLACKOUT && s.takeBack) return s.takeBack.boss.step(z, dt, best)
     const far = Math.sqrt(best)
     if (!target) return false
     if (!z.woke) {
@@ -140,6 +150,12 @@ export class BossMoves {
       Object.assign(z, spot, { vx: 0, vy: 0, vz: 0 })
       return false
     }
+    return this.attack(z, dt, far)
+  }
+
+  // Its moves, when someone's `far` blocks away. -> may it walk?
+  attack(z, dt, far) {
+    const s = this.s
     const m = z.made
     if (m.rage && !m.an && z.health <= z.maxHealth / 2) {
       m.an = 1
@@ -190,7 +206,7 @@ export class BossMoves {
       if (m.c[0] > seen[0]) this._wind(z)
       if (m.c[1] > seen[1]) this._throw(z)
       if (m.c[2] > seen[2]) {
-        s._message(t('bossCalls', { name: m.n }), 3)
+        s._message(t('bossCalls', { name: nameOf(m) }), 3)
         sound('warn')
       }
       z.madeSeen = [...m.c]
@@ -320,7 +336,8 @@ export class BossMoves {
     let near = null
     let best = BAR_FAR
     for (const z of this.list()) {
-      const d = Math.hypot(z.x - me.x, z.z - me.z)
+      // (The Blackout's is up wherever you are in the city.)
+      const d = z.made.i === BLACKOUT ? 0 : Math.hypot(z.x - me.x, z.z - me.z)
       if (d < best) {
         best = d
         near = z
@@ -338,7 +355,7 @@ export class BossMoves {
     }
     const el = this._barEl
     el.style.display = 'flex'
-    const name = near.made.an ? t('bossAngryBar', { name: near.made.n }) : near.made.n
+    const name = near.made.an ? t('bossAngryBar', { name: nameOf(near.made) }) : nameOf(near.made)
     if (el.firstChild.textContent !== name) el.firstChild.textContent = name
     el.classList.toggle('angry', !!near.made.an)
     // Under the Titan's bar when that one is up too.

@@ -583,8 +583,8 @@ export class BuildSurvival {
       // A server plays its own mode: Zombie Survival, Infection or
       // Shrinking Zone.
       const party = PARTY_MODES.find((m) => PARTY_SERVER_MODES[m] === net.mode)
-      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zboss' ? 'zombieBoss' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : net.mode === 'story' ? 'goldFog' : party || 'classic'
-      this.cfg.noZombies = this.cfg.mode === 'infection' || this.cfg.mode === 'zombieBoss' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace' || this.cfg.mode === 'goldFog'
+      this.cfg.mode = net.mode === 'infection' ? 'infection' : net.mode === 'zboss' ? 'zombieBoss' : net.mode === 'zone' ? 'shrinkingZone' : net.mode === 'td' ? 'towerDefense' : net.mode === 'escape' ? 'escapeRoom' : net.mode === 'escapeSolo' ? 'escapeRace' : net.mode === 'story' ? 'goldFog' : net.mode === 'city' ? 'takeBack' : party || 'classic'
+      this.cfg.noZombies = this.cfg.mode === 'infection' || this.cfg.mode === 'zombieBoss' || !!party || this.cfg.mode === 'escapeRoom' || this.cfg.mode === 'escapeRace' || this.cfg.mode === 'goldFog' || this.cfg.mode === 'takeBack'
     }
     this._applyLobbyRules(net?.rules || null)
     this._zid = 0
@@ -729,9 +729,9 @@ export class BuildSurvival {
     // Tower Defense (TowerDefense.js): its own map, put in now.
     this.td?.dispose()
     this.td = this.cfg.mode === 'towerDefense' ? new TowerDefense(this) : null
-    // Take Back the City (TakeBack.js): alone only, Map 1's own streets.
+    // Take Back the City (TakeBack.js), alone or on its own server: Map 1's own streets.
     this.takeBack?.dispose()
-    this.takeBack = this.cfg.mode === 'takeBack' && fromMenu && !net && bm.activeSlot === 'map3' ? new TakeBack(this) : null
+    this.takeBack = this.cfg.mode === 'takeBack' && fromMenu && bm.activeSlot === 'map3' ? new TakeBack(this) : null
     // You Are the Horde (HordeMode.js): alone only, on Map 1.
     this.horde?.dispose()
     this.horde = this.cfg.mode === 'horde' && fromMenu && !net && bm.activeSlot === 'map3' ? new HordeMode(this) : null
@@ -2674,7 +2674,7 @@ export class BuildSurvival {
   _targets() {
     const out = []
     // Wearing the goo disguise: zombies don't see you (GooDisguise.js).
-    if (!this.dead && !this._picking && !this.disguise?.active && !this.couch?.p1Down && !this.goldFog?.online?.down) {
+    if (!this.dead && !this._picking && !this.disguise?.active && !this.couch?.p1Down && !this.netDown) {
       const p = this.bodyPos()
       out.push({ x: p.x, y: p.y, z: p.z, remote: null })
     }
@@ -2826,6 +2826,12 @@ export class BuildSurvival {
     this.train?.update(dt)
     // The minecart ride, and the zombies on the cart stay on it (Minecarts.js).
     this.carts?.ride(dt)
+  }
+
+  // Knocked down in a game with friends (the story's, or Take Back the
+  // City's): no shooting, no walking, and the zombies leave me alone.
+  get netDown() {
+    return !!(this.goldFog?.online?.down || this.takeBack?.net?.down)
   }
 
   // A plain zombie's health this wave (NemesisZombie scales it up).

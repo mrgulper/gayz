@@ -2613,7 +2613,7 @@ export class BuildMode {
         return
       }
       // Knocked down in Couch Co-op (CouchCoop.js): no walking until revived.
-      this.tryMode.update(dt, this.survival.couch?.p1Down || this.survival.goldFog?.online?.down ? NO_KEYS : this._keys)
+      this.tryMode.update(dt, this.survival.couch?.p1Down || this.survival.netDown ? NO_KEYS : this._keys)
       this.survival.update(dt)
       return
     }

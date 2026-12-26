@@ -172,6 +172,7 @@ import { initBuyUndo } from './BuyUndo.js'
 import { initSessionRecap } from './SessionRecap.js'
 import { detectGraphicsLevel } from './GraphicsLevels.js'
 import * as ServerBrowser from './ServerBrowser.js'
+import { playCityOnline } from './TakeBackEntry.js'
 import { MARKET_PRICES } from './MarketSkins.js'
 import { INVENTORY_SKINS, SKIN_RARITIES, skinFrontIconURL } from './InventorySkins.js'
 export { INVENTORY_SKINS, SKIN_RARITIES, skinFrontIconURL }
@@ -1285,6 +1286,8 @@ export class Game {
 
   _bindMenu() {
     this.playBtn.addEventListener('click', () => {
+      // (Take Back the City with friends: TakeBackEntry.js.)
+      if (playCityOnline(this)) return
       this._enterBuildMode({ map: 'map3', play: true })
     })
 

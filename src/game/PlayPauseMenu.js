@@ -207,7 +207,7 @@ export class PlayPauseMenu {
     // (The Gold Fog story is solo and never saved mid-mission - GoldFog.js.)
     if (save) save.style.display = s.net || s.goldFog ? 'none' : ''
     const inv = document.getElementById('play-pause-invite-btn')
-    if (inv) inv.style.display = s.goldFog && !s.net ? 'none' : ''
+    if (inv) inv.style.display = (s.goldFog || (s.takeBack && s.couch)) && !s.net ? 'none' : ''
     this._showInvite()
   }
 
@@ -466,7 +466,7 @@ export class PlayPauseMenu {
   async invite() {
     const s = this.bm.survival
     const status = document.getElementById('play-pause-status')
-    if (!s?.active || (s.goldFog && !s.net)) return
+    if (!s?.active || ((s.goldFog || (s.takeBack && s.couch)) && !s.net)) return
     if (s.net && !s.net.closed) {
       this._showInvite()
       this.copyInvite()

@@ -35,7 +35,7 @@ export async function setModes(db, { off } = {}) {
 }
 
 // Is this server mode (servers.js MODES) paused?
-const OTHER_KINDS = { story: 'goldFog', infection: 'infection', zboss: 'zombieBoss', zone: 'shrinkingZone', td: 'towerDefense', escape: 'escapeRoom', escapeSolo: 'escapeRace' }
+const OTHER_KINDS = { story: 'goldFog', city: 'takeBack', infection: 'infection', zboss: 'zombieBoss', zone: 'shrinkingZone', td: 'towerDefense', escape: 'escapeRoom', escapeSolo: 'escapeRace' }
 export const serverModeId = (mode) => PARTY_KINDS[mode] || OTHER_KINDS[mode] || ''
 export async function serverModeOff(db, mode) {
   const id = serverModeId(mode)
