@@ -195,11 +195,11 @@ test('Story: Chapter 5, Mission 4, The Digger', async ({ page }) => {
         hurt = 0
         L.t = 0.01
         await until(() => F.cur?.do === 'digger' && F.cur.round === 2)
-        out.late = await until(() => s.bodyPos().z < D + 30, 5000)
+        out.late = await until(() => s.bodyPos().z < D + 30)
       } else {
         go(102.5, D + 70.5)
         // (Up to the green door is enough.)
-        out[`out${i}`] = await until(() => s.bodyPos().z < D + 40, 5000)
+        out[`out${i}`] = await until(() => s.bodyPos().z < D + 40)
         L.t = Math.min(L.t, 0.01)
       }
     }

@@ -189,7 +189,7 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   // The starter leaves: the fight goes on from this wagon.
   const c = await G.guest(a, 19)
   await both([c], () => window.F().line.stage === 1 && window.F()._fight?.zb && window.S().bodyPos().x > -46)
-  await a.evaluate(() => window.S().net.leave())
+  await G.leave(a)
   const h = await newHost([b, c])
   const g = h === b ? c : b
   await h.waitForFunction(() => { const K = window.F()._fight; return K?.zb && K.part === 2 && Math.abs(K.hp - 2 / 3) < 0.02 && window.F().line.stage === 1 }, null, { timeout: slow(20000) })
