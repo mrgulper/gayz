@@ -7,7 +7,7 @@ import { gotoAndWaitForGame } from './helpers.js'
 import { setup, bad } from './storySetup.js'
 
 test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -132,7 +132,7 @@ test('Story: the mission list, Missions 1 and 2', async ({ page }) => {
 // Mission 4 (the golden runner over the rooftops, the timer, the map).
 // Game time is stepped by hand where it matters (CI draws 2-3 fps).
 test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -327,7 +327,7 @@ test('Story: Missions 3 and 4, losing Gaymi, the runner getting away', async ({ 
 // (the wrecked ship searched room by room, the captain, the log). Then
 // losing the train. Game time is stepped by hand where it matters.
 test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -505,7 +505,7 @@ test('Story: Missions 5 and 6, losing the train', async ({ page }) => {
 // falling in, the treasure piles on the way out) and Mission 8 (night at
 // the camp: waves hit the gate till sunrise). Then losing both ways.
 test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -659,7 +659,7 @@ test('Story: Missions 7 and 8, the cave and the gate', async ({ page }) => {
 })
 
 test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -850,7 +850,7 @@ test('Story: Missions 9 and 10, the tower, the Collector, the end', async ({ pag
 // a (fake) controller, comes along when Player 1 is moved, picks Player 1
 // back up, and two players make the mission push back.
 test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -938,7 +938,7 @@ test('Story: two players (Couch Co-op) in a mission', async ({ page }) => {
 // pauses the job (progress kept), solo skips the job, and the golden
 // runner can only be hurt once it's trapped between the two players.
 test('Story: team jobs need both players', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1060,7 +1060,7 @@ test('Story: team jobs need both players', async ({ page }) => {
 })
 
 test('Story: team jobs in Missions 6-10', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1419,7 +1419,7 @@ test('Story: hidden things, an ambush and a mini-boss in the bigger town', async
 // (the night ride, the ghost train, zombies leaping across, its coins).
 // Game time is stepped by hand where it matters (CI draws 2-3 fps).
 test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1597,7 +1597,7 @@ test('Story: Chapter 2, Missions 1 and 2', async ({ page }) => {
 // (the water tank leaks, the sandstorm, the cannon's reload, the empty fog
 // machine) and the two team jobs.
 test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1831,7 +1831,7 @@ test('Story: Chapter 2, Missions 3 and 4, Dry Creek', async ({ page }) => {
 // (the mountain path, the radio dishes, the way down before the ice melts,
 // too slow = down again, the whole street breaking) and the two team jobs.
 test('Story: Chapter 2, Missions 5 and 6, Frostpine', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game

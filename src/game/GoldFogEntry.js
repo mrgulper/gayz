@@ -9,21 +9,24 @@ import { createStoryGame } from './ServerBrowser.js'
 
 // All the story's missions, in order (their names: gfMission_<id>): ten a
 // chapter, Chapter 2 (The Gold Line, GoldLine.js) after Chapter 1, then Chapter 3
-// (Goldmouth Island, IslandShore.js).
+// (Goldmouth Island, IslandShore.js), Chapter 4 (Lumen City) and 5 (The Way
+// Down, GoingDown.js).
 export const MISSION_IDS = ['wake', 'lights', 'bank', 'shine', 'track', 'harbor', 'hills', 'secret', 'tower', 'collector',
   'aboard', 'ghost', 'creek', 'noon', 'frozen', 'knew', 'lost', 'voice', 'trap', 'laststop',
   'crossing', 'beach', 'street', 'payday', 'jungle', 'machine', 'vault', 'breathe', 'manor', 'lastfog',
-  'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tower4', 'echo']
+  'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tower4', 'echo',
+  'lift', 'glow', 'lantern', 'digger', 'river', 'garden', 'upside', 'lostpiece', 'everybody', 'home']
 export const CHAPTER_LEN = 10
 const CHAPTERS = MISSION_IDS.length / CHAPTER_LEN
 // How many are built (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8,
 // batch 5: all 10; Chapter 2 batch 1: 12, batch 2: 14, batch 3: 16, batch 4: 18,
-// batch 5: all 20; Chapter 3 batch 1: 22, batch 2: 24, batch 3: 26, batch 4: 28, batch 5: all 30; Chapter 4 batch 1: 32, batch 2: 34, batch 3: 38).
-export const PLAYABLE = 38
+// batch 5: all 20; Chapter 3 batch 1: 22, batch 2: 24, batch 3: 26, batch 4: 28, batch 5: all 30; Chapter 4 batch 1: 32, batch 2: 34, batch 3: 38, batch 4: all 40;
+// Chapter 5 batch 1: 42).
+export const PLAYABLE = 42
 // How many can be played online with friends (GoldFogNet.js; batch 1: 5,
 // batch 2: 10, batch 3: 15, batch 4: 20, batch 5: 25, batch 6: all 30; Chapter 4's come online as they're built).
-export const ONLINE_MISSIONS = 38
-// How many missions are done (0-40), this device only.
+export const ONLINE_MISSIONS = 42
+// How many missions are done (0-50), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
 // the pop-up's switch, kept for next time ('1' = on).
@@ -101,7 +104,7 @@ export function openStoryPanel(game) {
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
         <div id="story-online"><button type="button" id="story-online-btn" class="settings-reset-btn"></button><span id="story-online-hint"></span></div>
         <div id="story-online-picks"><button type="button" class="settings-reset-btn" data-size="4"></button><button type="button" class="settings-reset-btn" data-size="8"></button><button type="button" class="settings-reset-btn" data-access="link"></button><button type="button" class="settings-reset-btn" data-access=""></button></div>
-        <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="3" role="tab"></button></div>
+        <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="3" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="4" role="tab"></button></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
       </div>`
@@ -150,7 +153,7 @@ export function openStoryPanel(game) {
 function renderChapter(modal, chapter) {
   modal._chapter = chapter
   const online = storyOnline().on
-  modal.querySelector('#story-text').textContent = t(['gfStoryText', 'gfStoryText2', 'gfStoryText3', 'gfStoryText4'][chapter])
+  modal.querySelector('#story-text').textContent = t(['gfStoryText', 'gfStoryText2', 'gfStoryText3', 'gfStoryText4', 'gfStoryText5'][chapter])
   for (const btn of modal.querySelectorAll('.story-chapter-btn')) {
     const on = Number(btn.dataset.chapter) === chapter
     btn.textContent = t(`gfChapter${Number(btn.dataset.chapter) + 1}`)
@@ -214,14 +217,14 @@ export function bindStoryButton(game) {
   openChapterLink(game)
 }
 
-// A link straight to a chapter (?chapter=2, 3 or 4): counts the ones before as
+// A link straight to a chapter (?chapter=2 to 5): counts the ones before as
 // done on this device and opens the Story pop-up there. Never lowers progress.
 function openChapterLink(game) {
   let n
   try {
     const url = new URL(location.href)
     n = Number(url.searchParams.get('chapter'))
-    if (n !== 2 && n !== 3 && n !== 4) return
+    if (![2, 3, 4, 5].includes(n)) return
     url.searchParams.delete('chapter')
     history.replaceState(history.state, '', url.pathname + url.search + url.hash)
   } catch { return }

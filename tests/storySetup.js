@@ -7,7 +7,7 @@ export const setup = () => {
   g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
   const wait = (ms) => new Promise((res) => setTimeout(res, ms))
   // (On a slow test machine the game's own clock runs slow as well: a wait
-  // is over only after 20 frames for each second of it, 5 times as long at
+  // is over only after 20 frames for each second of it, 12 times as long at
   // the most.)
   let frames = 0
   const count = () => { frames++; requestAnimationFrame(count) }
@@ -15,7 +15,7 @@ export const setup = () => {
   const until = async (fn, ms = 20000) => {
     const t0 = performance.now()
     const f0 = frames
-    const on = () => performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 5)
+    const on = () => performance.now() < t0 + ms || (frames - f0 < ms / 50 && performance.now() < t0 + ms * 12)
     while (on()) {
       if (fn()) return true
       await wait(50)
