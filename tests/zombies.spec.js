@@ -3211,7 +3211,14 @@ test('Chainsaw: bought in the Shop, cuts several zombies at once, burns fuel, lo
     bm.placeBlock(0, 0, 60, 'zombiespawner')
     for (let x = -30; x <= 30; x++) for (let z = -30; z <= 30; z++) if (x || z) bm.placeBlock(x, 0, z, 'grass', true)
     s.start()
-    for (let i = 0; i < 50 && s._skin === undefined; i++) await new Promise((res) => setTimeout(res, 100))
+    // Until you stand there looking at +z: before the first frame the camera
+    // still looks the other way, and a slow machine takes longer than a moment.
+    const ready = () => {
+      const c = bm.camera.position
+      const p = bm.tryMode.pos
+      return s._skin !== undefined && Math.hypot(c.x - p.x * s.B, c.z - p.z * s.B) < 0.5 * s.B && bm.camera.getWorldDirection(c.clone()).z > 0.99
+    }
+    for (let i = 0; i < 300 && !ready(); i++) await new Promise((res) => setTimeout(res, 100))
     if (s._picking) s._pickWeapon('rifle')
     for (const z of [...s.zombies]) s._removeZombie(z)
     s.zombies = []
