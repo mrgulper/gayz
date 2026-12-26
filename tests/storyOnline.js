@@ -1,6 +1,6 @@
 // Shared by the online story tests: several real pages in one story game,
 // on one pretend server.
-import { fakeServerDb } from './fakeServerDb.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, leaveServer, listServers, syncServer } from '../api/_lib/servers.js'
 
@@ -37,12 +37,13 @@ export function storyServer(browser) {
   const pages = []
   const db = fakeServerDb()
   const errors = []
-  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  const clock = fairClock()
   const open = async (path = '/', done = 0) => {
     const page = await (await browser.newContext()).newPage()
     pages.push(page)
     everyone.set(page, pages)
     page.on('pageerror', (e) => errors.push(String(e.stack || e)))
+    const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
       try {
         return { ok: JSON.parse(JSON.stringify(await fns[name](body))) }

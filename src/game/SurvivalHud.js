@@ -161,6 +161,8 @@ export function _showMessage(surv, text, seconds, rgb = '') {
   const el = document.getElementById('build-play-msg')
   if (!el) return
   el.classList.remove('loot-big')
+  // Chinese and Hindi fit fewer letters on a line.
+  el.classList.toggle('long', !rgb && text.length * (/[\u0900-\u097f\u3000-\u9fff]/.test(text) ? 1.6 : 1) > 90)
   if (rgb) {
     el.style.setProperty('--loot-rgb', rgb)
     void el.offsetWidth

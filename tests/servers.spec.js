@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
-import { fakeServerDb } from './fakeServerDb.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { recordStats } from '../api/_lib/playStats.js'
 import { PROVIDERS, isCallback, missingKeys, firebaseUid, cleanProfile, sameState, resultPage, siteOrigin } from '../api/_lib/oauth.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer, MAX_PLAYERS, STALE_MS, JOIN_GRACE_MS, RAFFLE_MS, TICKET_MS, MAX_TICKETS } from '../api/_lib/servers.js'
@@ -1332,10 +1332,11 @@ test('servers: Zombie Boss rounds, hits and co-op classes go through the server'
 test('Infection: a friend joins by link, gets tagged and stuns the zombie', async ({ browser }) => {
   test.setTimeout(240000)
   const db = fakeServerDb()
-  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  const clock = fairClock()
   const open = async (path = '/') => {
     const context = await browser.newContext()
     const page = await context.newPage()
+    const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
       try {
         return { ok: await fns[name](body) }
