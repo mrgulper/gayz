@@ -109,7 +109,9 @@ test('City online: a friend sees my city, wins a street and builds; theirs stays
   expect(await b.evaluate(() => window.kept())).toEqual([3, theirs.built])
   expect(await b.evaluate(() => JSON.parse(localStorage.getItem('gayz-takeback')))).toEqual(theirs.city)
   // The friend builds with their own coins; they can't take things down.
-  await b.evaluate(() => { const k = window.K(); window.S().coins = 5000; window.__q = k.build.spots.find((q) => q.id === 'main'); window.__ok = k.build.make(window.__q, 'market') })
+  // (The street's prize is 12 piles of coins that roll in one by one, for a
+  // long time on a slow machine: none of it counts from here on.)
+  await b.evaluate(() => { const k = window.K(); window.S()._earn = () => {}; window.S().coins = 5000; window.__q = k.build.spots.find((q) => q.id === 'main'); window.__ok = k.build.make(window.__q, 'market') })
   expect(await b.evaluate(() => [window.__ok, window.S().coins < 5000])).toEqual([true, true])
   const paid = await b.evaluate(() => window.S().coins)
   await until(a, () => window.K().build.spots.find((q) => q.id === 'main').kind === 'market')
