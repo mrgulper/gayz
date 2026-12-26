@@ -553,7 +553,7 @@ export class PlayNet {
       const emote = EMOTES.includes(p.emote) ? p.emote : ''
       if (emote && emote !== mine.emote && !this._firstSync && !p.dead) {
         const me = s.bodyPos?.()
-        emoteSound(emote, s._panTo?.(p.x, p.z) || 0, me ? Math.hypot(p.x - me.x, p.y - me.y, p.z - me.z) : 0)
+        emoteSound(emote, s._panTo?.(p.x, p.z, p.y + 1.6) || 0, me ? Math.hypot(p.x - me.x, p.y - me.y, p.z - me.z) : 0)
       }
       // Their jump + death effects (JumpDeathEffects.js): a jump count that
       // went up, or alive -> dead since the last sync.
@@ -668,7 +668,7 @@ export class PlayNet {
       s.blimp?.applySnapshot(res.blimp || null)
       if (res.esc) s.escape?.applySnapshot?.(res.esc)
     }
-    for (const amount of res.hurt || []) s._hurtPlayer(amount, null, 'zombie')
+    for (const amount of res.hurt || []) if (!s.dodge?.dodged()) s._hurtPlayer(amount, null, 'zombie')
     for (const c of res.credits || []) {
       if (c.assist) s._countAssist(!!c.boss, c.tier, c.shine)
       else {

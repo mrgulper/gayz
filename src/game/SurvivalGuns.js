@@ -466,7 +466,7 @@ export function shoot(surv) {
   // Rockets and grenades: everything near where it lands is hurt too,
   // less the further away.
   if (w.blast && impact) {
-    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    try { audioEngine.playExplosion?.(surv._panTo(impact.x / B, impact.z / B, impact.y / B)) } catch { /* no audio */ }
     // Pulled back towards you a little so the fireball isn't half
     // inside the wall it hit.
     surv._fx?.explode(impact.clone().addScaledVector(center.direction, -0.8 * B), w.blast)

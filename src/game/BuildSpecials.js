@@ -1958,7 +1958,7 @@ export class BuildSpecials {
       zb.flash = 0.12
     }
     this._effects().explode(new THREE.Vector3((e.x + 0.5) * B, e.y * B, (e.z + 0.5) * B), fx.blast)
-    audioEngine.playExplosion?.()
+    audioEngine.playExplosion?.(s?.active ? s._panTo(e.x + 0.5, e.z + 0.5, e.y) : 0)
     this._lastSound = 'explosion'
   }
 

@@ -55,7 +55,6 @@ import { journal } from './TravelJournal.js'
 import { travelInfo, flyTo } from './FastTravel.js'
 import { EARTH_DEG } from './EarthGrid.js'
 import { holdOffhand, holdWeapon, poseArms } from './HeldWeapon.js'
-import { GunFx } from './GunFx.js'
 import { GunFeel } from './GunFeel.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
@@ -931,6 +930,12 @@ export class BuildTryMode {
       this.vel.x = slide.x
       this.vel.z = slide.z
     }
+    // A dodge (DodgeShove.js) does too.
+    const dodge = play?.active ? play.dodge?.step(this, dt, { vel: runVel || this.vel, slide: !!slide, jump: heldAction(keys, 'jump'), busy: inLiquid || inSand || onLadder || !!glide }) : null
+    if (dodge) {
+      this.vel.x = dodge.x
+      this.vel.z = dodge.z
+    }
     if (knock) {
       knock.multiplyScalar(Math.exp(-3 * dt))
       if (knock.lengthSq() < 0.1) this.knock = null
@@ -1120,7 +1125,7 @@ export class BuildTryMode {
         this._pushingWall = true
       }
     }
-    if (this._pushingWall && len && climb?.push(this, p, dt, { dx: mx, dz: mz, vx: speedWas.x, vz: speedWas.z, sprint, crouch, busy: inLiquid || onLadder || inSand || !!glide || !!pull || !!ropes?.held || !!knock })) {
+    if (this._pushingWall && len && climb?.push(this, p, dt, { dx: mx, dz: mz, vx: speedWas.x, vz: speedWas.z, sprint, crouch, busy: inLiquid || onLadder || inSand || !!glide || !!pull || !!ropes?.held || !!knock || !!dodge })) {
       this.vel.set(0, 0, 0)
       this.onGround = false
       this.pos.set(p.x, p.y, p.z)
@@ -1302,8 +1307,7 @@ export class BuildTryMode {
       this._kickVel += (RECOIL_KICK[id] ?? RECOIL_KICK_DEFAULT) * (0.9 + Math.random() * 0.2)
       this._kickRoll += (Math.random() - 0.5) * 0.06
     }
-    if (this._gun?.visible && this._gunScene && (id === 'flamethrower' || !NO_MUZZLE_FX.has(id))) {
-      if (!this._fx) this._fx = new GunFx(this._gunScene)
+    if (this._gun?.visible && this._fx && (id === 'flamethrower' || !NO_MUZZLE_FX.has(id))) {
       if (id === 'flamethrower') this._fx.flame(this._gun, this._muzzle)
       else this._fx.fire(left ? this._gun2 : this._gun, this._muzzle, this.aimAmount > 0.5, id === 'voidripper' ? VOID_FLASH : id === 'sparkle' ? GOLD_FLASH : null)
     }

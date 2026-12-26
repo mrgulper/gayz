@@ -128,7 +128,7 @@ export class LivingStatues {
         // Caught in the act: it's a statue again.
         if (W.from && Math.hypot(zb.x - W.from[0], zb.z - W.from[1]) > 1) {
           this.moved = true
-          play('clank', F.s._panTo?.(zb.x, zb.z) ?? 0)
+          play('clank', F.s._panTo?.(zb.x, zb.z, zb.y + 1.5) ?? 0)
         }
         W.from = null
         W.unseen = 0
@@ -137,7 +137,7 @@ export class LivingStatues {
         if (W.unseen >= BLINK_S) {
           if (!W.from) {
             W.from = [zb.x, zb.z]
-            play('creak', F.s._panTo?.(zb.x, zb.z) ?? 0)
+            play('creak', F.s._panTo?.(zb.x, zb.z, zb.y + 1.5) ?? 0)
           }
           return false
         }

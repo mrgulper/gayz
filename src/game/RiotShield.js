@@ -106,7 +106,7 @@ export class RiotShield {
     if (!inFront(dx, dz, look.x, look.z)) return false
     this.blocked++
     this._bump = 1
-    sfx('clank', this.s._panTo?.(zb.x, zb.z) || 0)
+    sfx('clank', this.s._panTo?.(zb.x, zb.z, zb.y + 1.5) || 0)
     const d = Math.hypot(dx, dz) || 1
     const heavy = zb.boss ? 0.4 : 1
     zb.vx = (zb.vx || 0) + (dx / d) * BOUNCE * heavy

@@ -140,7 +140,7 @@ export function damageZombie(surv, z, amount, dir = null, by = null, at = null) 
   const p2Gear = !by && !sunOnly && surv._p2Shot ? surv.couch?.gear : null
   // A mutant (a meteor's, WorldEvents.js) pays extra.
   if (z.mutant && !by && !sunOnly && !p2Gear) surv._earn(MUTANT_COINS, 'kills')
-  audioEngine.playZombieDeath?.(1, surv._panTo(z.x, z.z))
+  audioEngine.playZombieDeath?.(1, surv._panTo(z.x, z.z, z.y + 1.5))
   const skeleton = SKELETON_KINDS[z.kind] ? z.kind : null
   if (by) {
     surv.net?.queueCredit(by, z.boss, skeleton, z.tier, false, z.shine, [z.x, z.y, z.z], z.maxHealth, z.kind)
@@ -208,7 +208,7 @@ export function _burst(surv, z) {
   const r = traitsOf(z).burst
   const B = surv.B
   const mid = z.y + ZOMBIE_HEIGHT * 0.5
-  try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+  try { audioEngine.playExplosion?.(surv._panTo(z.x, z.z, mid)) } catch { /* no audio */ }
   surv._fx?.explode(new THREE.Vector3(z.x * B, mid * B, z.z * B), r * 0.6)
   // A slime puddle that slows you (ZombieTricks.js).
   surv.tricks?.burst(z)
@@ -286,7 +286,11 @@ export function _spawnSpots(surv) {
   if (spots.length) return spots
   // No spawners: somewhere a zombie can reach you from, at least
   // SPAWN_MIN_DIST from every player, preferably not a long walk away.
-  const gap = (cell) => Math.min(...players.map((p) => Math.hypot(p.x - cell[0] - 0.5, p.z - cell[2] - 0.5)))
+  const gap = (cell) => {
+    let least = Infinity
+    for (const p of players) least = Math.min(least, Math.hypot(p.x - cell[0] - 0.5, p.z - cell[2] - 0.5))
+    return least
+  }
   const good = []
   const far = []
   // A new player's calm start: a shorter walk (CALM_SPAWN_*).
@@ -944,8 +948,8 @@ export function _updateZombie(surv, zb, dt, player, speed) {
     // Often a burp, a giggle... instead (FunnyZombies.js), never in the story.
     // (A tiny one squeaks instead, ShrinkRay.js.)
     if (Math.hypot(px, pz) < 14 && !(zb.shrunk > 0)) {
-      if (!surv.goldFog && Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(GOOFS[Math.floor(Math.random() * GOOFS.length)], surv._panTo(zb.x, zb.z))
-      else audioEngine.playZombieMoan?.(1, surv._panTo(zb.x, zb.z))
+      if (!surv.goldFog && Math.random() < GOOF_CHANCE) audioEngine.playZombieGoof?.(GOOFS[Math.floor(Math.random() * GOOFS.length)], surv._panTo(zb.x, zb.z, zb.y + 1.5))
+      else audioEngine.playZombieMoan?.(1, surv._panTo(zb.x, zb.z, zb.y + 1.5))
     }
   }
 }
@@ -958,6 +962,8 @@ export function _biteWith(surv, zb, player) {
   // Another player on the server: the bite travels to them (nothing
   // reaches anyone inside the camp).
   // An escort mission's survivor or bus (EscortMission.js).
+  // Jumping aside: it misses (DodgeShove.js).
+  if (!player.remote && (player.p2 || !player.hurt) && surv.dodge?.dodged(!!player.p2)) return
   if (player.hurt) player.hurt(bite)
   else if (player.remote) {
     if (!surv._campSafe(player.x, player.z)) surv.net?.queueHurt(player.remote, bite)
@@ -965,7 +971,7 @@ export function _biteWith(surv, zb, player) {
     // A Riot Shield held up took it from the front (RiotShield.js).
   } else {
     surv._lastBiter = { nameIdx: zb.nameIdx, tier: zb.tier, nemesis: zb.nemesis || 0, at: performance.now() }
-    audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z))
+    audioEngine.playZombieAttack?.(zb.size || 1, surv._panTo(zb.x, zb.z, zb.y + 1.5))
     surv._hurtPlayer(bite, zb)
     // A Cactus in the spin ring pricks it back (SpinRing.onBitten).
     surv.ring?.onBitten(zb)

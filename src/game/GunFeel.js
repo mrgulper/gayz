@@ -78,6 +78,10 @@ export class GunFeel {
     this.climb = THREE.MathUtils.damp(this.climb, s?.active && s.climb?.moving ? 1 : 0, 16, dt)
     o.y -= this.climb * 0.16
     o.rx -= this.climb * 0.5
+    // Shoving a zombie: a quick push forward (DodgeShove.js).
+    const jab = s?.active ? Math.sin((s.dodge?.jab || 0) * Math.PI) : 0
+    o.z -= jab * 0.16
+    o.rx += jab * 0.22
     this._sway(tm, dt, sprint && moving, o, 1 - aim * 0.9)
     return o
   }

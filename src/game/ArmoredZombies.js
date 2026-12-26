@@ -94,7 +94,7 @@ export class ArmoredZombies {
   // round) the hint.
   clang(z, at) {
     const B = this.s.B
-    const pan = this.s._panTo?.(z.x, z.z) ?? 0
+    const pan = this.s._panTo?.(z.x, z.z, z.y + 1.5) ?? 0
     audioEngine.playArmorClang?.(pan)
     if (at) {
       for (let i = 0; i < 5; i++) {
@@ -160,7 +160,7 @@ export class ArmoredZombies {
       floor: (this.s._groundUnder?.(z.x, z.y + 0.5, z.z) ?? z.y) * B + 0.08 * B,
       left: FALL_S,
     })
-    audioEngine.playArmorClang?.(this.s._panTo?.(z.x, z.z) ?? 0, true)
+    audioEngine.playArmorClang?.(this.s._panTo?.(z.x, z.z, z.y + 1.5) ?? 0, true)
   }
 
   update(dt) {

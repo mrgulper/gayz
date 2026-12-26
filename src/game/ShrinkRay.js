@@ -150,7 +150,7 @@ export class ShrinkRay {
     if (z.shrinkBase === undefined) return
     z.shrunk = 0
     z.size = z.shrinkFrom
-    try { audioEngine.playSpecial?.('pop', audioEngine.zombieGain, this.s._panTo?.(z.x, z.z) || 0) } catch { /* no audio */ }
+    try { audioEngine.playSpecial?.('pop', audioEngine.zombieGain, this.s._panTo?.(z.x, z.z, z.y + 1.5) || 0) } catch { /* no audio */ }
   }
 
   // Another player: the host's snapshot says whether it's tiny now.
@@ -183,7 +183,7 @@ export class ShrinkRay {
         z.squeakIn -= dt
         if (z.squeakIn <= 0) {
           z.squeakIn = 1.1 + Math.random() * 1.6
-          if (!me || Math.hypot(me.x - z.x, me.z - z.z) < SQUEAK_NEAR) audioEngine.playZombieSqueak?.(s._panTo?.(z.x, z.z) || 0)
+          if (!me || Math.hypot(me.x - z.x, me.z - z.z) < SQUEAK_NEAR) audioEngine.playZombieSqueak?.(s._panTo?.(z.x, z.z, z.y + 1.5) || 0)
         }
       }
       const want = z.shrunk > 0 ? z.shrinkK : 1
