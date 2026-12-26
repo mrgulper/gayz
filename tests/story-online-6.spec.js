@@ -1,7 +1,7 @@
 // The Gold Fog story with friends online, Chapter 3's Missions 6-10
 // (index 25-29): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { arrived, storyServer, slow } from './storyOnline.js'
+import { arrived, storyServer, slow, seen } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
@@ -9,7 +9,6 @@ const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.wai
 // Counts what hurts this one from here on.
 const count = (p) => p.evaluate(() => { window.__hurt = 0; window.S()._hurtPlayer = (n) => { window.__hurt += n } })
 // The host sees the friend there.
-const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 const down = (a) => a.evaluate(() => { const z = window.F()._fight.zb; z.gfTough = 1; z.gfShield = false; z.gfFloor = undefined; window.S().damageZombie(z, z.health + 1, { x: 1, z: 0 }) })
 const pick = async (b) => {
   const at = await b.evaluate(() => { const o = window.F()._battery[0]; return [o.x, o.z] })
