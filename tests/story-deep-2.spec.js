@@ -62,10 +62,11 @@ test('Story: Chapter 5, Mission 3, Lanternside', async ({ page }) => {
     // Old Pick's chip: Shatter. Hit one frozen one and they all go.
     jump((st) => st.crowd)
     out.chip = L.gems.shatter === true && L.checkpoint === 2
-    await until(() => s.zombies.filter((z) => z.health > 0).length >= 5, 30000)
+    // (All the way out of the ground: one still climbing out can't freeze.)
+    await until(() => s.zombies.filter((z) => z.health > 0 && !z.gfOut).length >= 5, 30000)
     F._spawnQ = []
     const near = s.bodyPos()
-    const list = s.zombies.filter((z) => z.health > 0).slice(0, 5)
+    const list = s.zombies.filter((z) => z.health > 0 && !z.gfOut).slice(0, 5)
     list.forEach((z, i) => Object.assign(z, { x: near.x - 2 + i, y: 241, z: near.z - 3, gfLeap: null }))
     L.gems.iceCharge = 1
     out.freeze = F.freeze() === true || list.some((z) => z.frozen > 0)
