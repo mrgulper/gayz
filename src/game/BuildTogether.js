@@ -14,6 +14,10 @@
 // player's spot goes out about once a second, shown to the others as a
 // blocky figure with a name tag.
 //
+// The code is the key: rooms aren't listed anywhere. The host can remove
+// somebody, who then can't see or change that room any more (the rules hold
+// the door). A room is open for 30 days.
+//
 // Like the rest of this game's online parts there's no server of our own,
 // so a change made by two people in the same cell at the same moment ends
 // up as whichever arrives last.
@@ -21,6 +25,7 @@ import * as THREE from 'three'
 import * as CloudSync from './CloudSync.js'
 import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { seedFromText } from './OpenWorld.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { nameTag } from './BuildCamp.js'
@@ -42,6 +47,8 @@ export class BuildTogether {
     this._pending = []
     this._seen = new Set()
     this._others = new Map() // uid -> { group, label, target, name, at }
+    this._builders = new Map() // uid -> name: everybody who changed something
+    this._out = new Set() // the accounts the host removed
     this.applyingRemote = false
     this.panel = document.getElementById('build-together-panel')
     this.chip = document.getElementById('build-together-chip')
@@ -112,12 +119,67 @@ export class BuildTogether {
     const people = document.getElementById('build-together-people')
     if (people) {
       const names = [this._name(), ...[...this._others.values()].map((o) => o.name)]
+      // (The host has the list instead.)
+      people.style.display = this.isHost ? 'none' : ''
       people.textContent = this.active ? t('togetherPeople', { names: names.join(', ') }) : ''
     }
+    this._renderList()
     if (this.chip) {
       this.chip.style.display = this.active && this.bm.active ? 'block' : 'none'
       this.chip.textContent = this.active ? t('togetherChip', { code: this.code, n: this._others.size + 1 }) : ''
     }
+  }
+
+  // The host's list: everybody who is here or changed something, each with a
+  // Remove button. Redrawn only when it changes, so a click isn't lost.
+  _renderList() {
+    const box = document.getElementById('build-together-list')
+    if (!box) return
+    const on = this.active && this.isHost
+    box.style.display = on ? '' : 'none'
+    const all = new Map([...this._builders, ...[...this._others].map(([uid, o]) => [uid, o.name])])
+    const rows = on ? [...all].filter(([uid]) => !this._out.has(uid) && uid !== this._uid()).sort((a, b) => this._others.has(b[0]) - this._others.has(a[0])) : []
+    const key = JSON.stringify([on, t('togetherRemoveBtn'), rows.map(([uid, name]) => [uid, name, this._others.has(uid)])])
+    if (key === this._listKey) return
+    this._listKey = key
+    box.textContent = ''
+    if (on && !rows.length) box.textContent = t('togetherAlone')
+    for (const [uid, name] of rows) {
+      const row = document.createElement('div')
+      row.className = 'community-map-row'
+      const who = document.createElement('span')
+      who.className = 'build-together-who'
+      who.textContent = this._others.has(uid) ? name : t('togetherAway', { name })
+      const btn = document.createElement('button')
+      btn.type = 'button'
+      btn.textContent = t('togetherRemoveBtn')
+      btn.addEventListener('click', () => this.remove(uid, name))
+      row.append(who, btn)
+      box.append(row)
+    }
+  }
+
+  // The host removes somebody: their changes stay, they can't make new ones.
+  async remove(uid, name) {
+    if (!this.active || !this.isHost || !window.confirm(t('togetherRemoveConfirm', { name }))) return
+    const code = this.code
+    try {
+      await this.api().removeFromBuildRoom(code, uid)
+    } catch {
+      return this._toast(t('togetherRemoveFailed', { name }))
+    }
+    if (this.code !== code) return
+    this._out.add(uid)
+    this._removeOther(uid)
+    this._renderPanel()
+    this._toast(t('togetherRemoved', { name }))
+  }
+
+  // The room said no: the host removed me, or its 30 days are over.
+  _refused(code, err) {
+    if (err?.code !== 'permission-denied' || !this.active || this.code !== code) return
+    this.leave()
+    this._toast(t('togetherOut'))
   }
 
   // Start a room from the open map.
@@ -127,8 +189,9 @@ export class BuildTogether {
     if (this.active) await this.leave()
     const { base, data } = this.bm._shareData()
     if (data.length > 900000) return this._toast(t('shareTooLarge'))
-    const res = await this.api().createBuildRoom(uid, this._name(), this.bm._slotName().slice(0, 30), base, data).catch(() => null)
-    if (!res?.ok) return this._toast(t('shareFailed'))
+    const res = await this.api().createBuildRoom(uid, this._name(), this.bm._slotName().slice(0, 30), base, data).catch((err) => ({ err }))
+    if (!res?.ok) return this._toast(limitWords(res?.err, t) || t('shareFailed'))
+    this._out.clear()
     this.isHost = true
     this._start(res.code)
     return res.code
@@ -144,7 +207,9 @@ export class BuildTogether {
     if (!room || typeof room.data !== 'string') return this._toast(t('togetherNotFound'))
     if (this.active) await this.leave()
     if (!this.bm.loadSharedData(room.base, room.data, { name: room.name, creatorNickname: room.hostName, code: null })) return this._toast(t('togetherNotFound'))
-    this.isHost = false
+    // (The host coming back is still the host.)
+    this.isHost = room.hostUid === uid
+    this._out = new Set(Array.isArray(room.out) ? room.out : [])
     this._start(code)
     return code
   }
@@ -155,6 +220,7 @@ export class BuildTogether {
     // On Map 1, everyone in the room walks the same open world.
     this.bm.world?.reseed(seedFromText(code))
     this._seen.clear()
+    this._builders.clear()
     this._pending = []
     const uid = this._uid()
     this._unsubEdits = this.api().subscribeBuildRoomEdits(code, (edits) => {
@@ -162,8 +228,10 @@ export class BuildTogether {
         if (this._seen.has(edit.id)) continue
         this._seen.add(edit.id)
         if (edit.uid === uid) continue
+        this._builders.set(edit.uid, String(edit.name || 'Player').slice(0, 24))
         this._applyOps(edit.ops)
       }
+      this._renderList()
     })
     this._unsubPlayers = this.api().subscribeBuildRoomPlayers(code, (players) => this._onPlayers(players))
     this._lastSent = null
@@ -222,7 +290,8 @@ export class BuildTogether {
     const uid = this._uid()
     while (this._pending.length) {
       const ops = this._pending.splice(0, OPS_PER_EDIT)
-      this.api().sendBuildRoomEdit(this.code, uid, this._name(), JSON.stringify(ops)).catch(() => {})
+      const code = this.code
+      this.api().sendBuildRoomEdit(code, uid, this._name(), JSON.stringify(ops)).catch((err) => this._refused(code, err))
     }
   }
 
@@ -278,7 +347,8 @@ export class BuildTogether {
     const moved = !last || Math.hypot(pos.x - last.x, pos.y - last.y, pos.z - last.z) > 0.05 || Math.abs(pos.yaw - last.yaw) > 0.05
     if (!force && !moved && last && Date.now() - last.at < 5000) return
     this._lastSent = { ...pos, at: Date.now() }
-    this.api().setBuildRoomPlayer(this.code, uid, { name: this._name(), ...pos, at: Date.now() }).catch(() => {})
+    const code = this.code
+    this.api().setBuildRoomPlayer(code, uid, { name: this._name(), ...pos, at: Date.now() }).catch((err) => this._refused(code, err))
   }
 
   _onPlayers(players) {
@@ -286,7 +356,7 @@ export class BuildTogether {
     const now = Date.now()
     const live = new Set()
     for (const p of players) {
-      if (!p || p.uid === uid || now - (Number(p.at) || 0) > PRESENCE_TIMEOUT_MS) continue
+      if (!p || p.uid === uid || this._out.has(p.uid) || now - (Number(p.at) || 0) > PRESENCE_TIMEOUT_MS) continue
       if (![p.x, p.y, p.z, p.yaw].every(Number.isFinite)) continue
       live.add(p.uid)
       let other = this._others.get(p.uid)

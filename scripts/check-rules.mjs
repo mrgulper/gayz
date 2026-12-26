@@ -215,6 +215,7 @@ const things = [
   ['card', 'postcards/bob/inbox/cat_catpic', { fromUid: 'cat', fromNickname: 'Cat', postId: 'catpic', image: 'data:image/png;base64,AAAA', note: '', title: 'Pic', sentAt: now }],
   ['mail', 'friendMail/bob/inbox/gift_cat_2026-12-25', { kind: 'gift', fromUid: 'cat', fromNickname: 'Cat', day: '2026-12-25', coins: 5, item: '', itemCount: 0, stat: '', target: 0, note: '', sentAt: now }],
   ['tv', 'tvClips/t1', clip],
+  ['room', 'buildRooms/ROOM01', { hostUid: 'cat', hostName: 'Cat', name: 'Our Town', base: 'blank', data: 'x', createdAt: now }],
 ]
 for (const [kind, where, data] of things) {
   await no(`${where} without its count`, () => fs.setDoc(fs.doc(cat, where), data))
@@ -231,6 +232,87 @@ await yes('becoming the owner of my new clan', () => fs.setDoc(fs.doc(cat, 'clan
 await no('an old community build', () => fs.setDoc(fs.doc(cat, 'communityBuilds/b1'), { creatorUid: 'cat', name: 'x', creatorNickname: 'Cat', blocks: [], hotbar: [], blockCount: 0, createdAt: now }))
 await no('junk in a chat message', async () => { await wait(1200); return say(cat, 'cat', 'global', ['globalChat'], { messages: [msg('cat', { junk: 'x'.repeat(5000) })] }) })
 await yes('a chat message with a name style and a frame', async () => { await wait(1200); return say(cat, 'cat', 'global', ['globalChat'], { messages: [msg('cat', { ns: 'rainbow', fr: 'gold' })] }) })
+
+// Build Together rooms: the code is the key, the host can put somebody out,
+// and after 30 days the room is closed.
+const DAY = 86400000
+const roomRef = (db, ...more) => fs.doc(db, 'buildRooms', 'ROOM01', ...more)
+const change = (uid) => ({ uid, name: 'Tester', ops: '[]', at: now })
+const spot = { name: 'Tester', x: 1, y: 1, z: 1, yaw: 0, at: now }
+const dan = as('dan')
+await no('a list of the rooms', () => fs.getDocs(fs.collection(dan, 'buildRooms')))
+await no('a list of the rooms of one host', () => fs.getDocs(fs.query(fs.collection(dan, 'buildRooms'), fs.where('hostUid', '==', 'cat'))))
+await yes('a room by its code', () => fs.getDoc(roomRef(dan)))
+await yes('a code without a room', () => fs.getDoc(fs.doc(dan, 'buildRooms/NOROOM')))
+await no('a room without an account', () => fs.getDoc(roomRef(guest)))
+await yes('changing something in it', () => fs.setDoc(roomRef(dan, 'edits', 'e1'), change('dan')))
+await yes('being in it', () => fs.setDoc(roomRef(dan, 'players', 'dan'), spot))
+await yes('seeing the changes', () => fs.getDocs(fs.collection(dan, 'buildRooms/ROOM01/edits')))
+await yes('seeing who is there', () => fs.getDocs(fs.collection(dan, 'buildRooms/ROOM01/players')))
+await no("a change in somebody else's name", () => fs.setDoc(roomRef(dan, 'edits', 'e2'), change('cat')))
+await no('a change in a room that is not there', () => fs.setDoc(fs.doc(dan, 'buildRooms/NOROOM/edits/e1'), change('dan')))
+await no('a friend putting somebody out', () => fs.updateDoc(roomRef(dan), { out: ['bob'] }))
+await no("a friend taking somebody else's figure away", () => fs.deleteDoc(roomRef(ann, 'players', 'dan')))
+await no('the host changing the map of the room', () => fs.updateDoc(roomRef(cat), { data: 'y' }))
+await no('the host changing how old the room is', () => fs.updateDoc(roomRef(cat), { createdAt: now + DAY }))
+await yes('the host putting somebody out', () => fs.updateDoc(roomRef(cat), { out: fs.arrayUnion('dan') }))
+await yes('and their figure', () => fs.deleteDoc(roomRef(cat, 'players', 'dan')))
+await no('the room again after that', () => fs.getDoc(roomRef(dan)))
+await no('a change after that', () => fs.setDoc(roomRef(dan, 'edits', 'e3'), change('dan')))
+await no('being in it after that', () => fs.setDoc(roomRef(dan, 'players', 'dan'), spot))
+await no('seeing the changes after that', () => fs.getDocs(fs.collection(dan, 'buildRooms/ROOM01/edits')))
+await no('letting myself back in', () => fs.updateDoc(roomRef(dan), { out: [] }))
+await no('making the same room again over it', () => posted(dan, 'dan', 'room', 'buildRooms/ROOM01', { hostUid: 'dan', hostName: 'Dan', name: 'x', base: 'blank', data: 'x', createdAt: now }))
+await yes('everybody else goes on', () => fs.setDoc(roomRef(bob, 'edits', 'e4'), change('bob')))
+await yes('and the host', () => fs.getDoc(roomRef(cat)))
+const oldRoom = (days) => seed('buildRooms/OLD001', { hostUid: { stringValue: 'cat' }, hostName: { stringValue: 'Cat' }, name: { stringValue: 'x' }, base: { stringValue: 'blank' }, data: { stringValue: 'x' }, createdAt: { integerValue: String(now - days * DAY) } })
+await oldRoom(29)
+await yes('a room of 29 days', () => fs.getDoc(fs.doc(bob, 'buildRooms/OLD001')))
+await oldRoom(31)
+await no('a room of 31 days', () => fs.getDoc(fs.doc(bob, 'buildRooms/OLD001')))
+await no('a change in a room of 31 days', () => fs.setDoc(fs.doc(bob, 'buildRooms/OLD001/edits/e1'), change('bob')))
+await no('a room from next year', () => posted(cat, 'cat', 'room', 'buildRooms/ROOM02', { hostUid: 'cat', hostName: 'Cat', name: 'x', base: 'blank', data: 'x', createdAt: now + 365 * DAY }))
+
+// Trade numbers come back 30 days later, unless a skin is still waiting.
+const offer = (uid, more = {}) => ({ code: '55555', fromUid: uid, fromName: 'Tester', give: 'fox', want: 'wolf', status: 'open', createdAt: now, acceptorUid: '', acceptorName: '', acceptedAt: 0, doneAt: 0, acceptorPaid: false, ...more })
+const oldOffer = (days, more = {}) => {
+  const d = offer('ann', { createdAt: now - days * DAY, ...more })
+  return seed('skinTrades/55555', Object.fromEntries(Object.entries(d).map(([k, v]) => [k, typeof v === 'string' ? { stringValue: v } : typeof v === 'boolean' ? { booleanValue: v } : { integerValue: String(v) }])))
+}
+const again = (more) => posted(dan, 'dan', 'trade', 'skinTrades/55555', offer('dan', more))
+const accept = () => fs.updateDoc(fs.doc(bob, 'skinTrades/55555'), { status: 'accepted', acceptorUid: 'bob', acceptorName: 'Bob', acceptedAt: now })
+await oldOffer(29)
+await no('a number that is still in use', () => again())
+await yes('accepting an offer of 29 days', () => accept())
+await oldOffer(31)
+await no('accepting an offer of 31 days', () => accept())
+await no('taking its number without a count', () => fs.setDoc(fs.doc(dan, 'skinTrades/55555'), offer('dan')))
+await no('taking its number for an offer from long ago', () => again({ createdAt: now - 40 * DAY }))
+await no('taking its number for an offer from next year', () => again({ createdAt: now + 365 * DAY }))
+await no("taking its number in somebody else's name", () => again({ fromUid: 'cat' }))
+await yes('taking its number', () => again())
+await yes('and somebody accepts the new offer', () => accept())
+for (const [what, more, free] of [
+  ['accepted', { status: 'accepted', acceptorUid: 'bob' }, false],
+  ['done, a skin still waiting', { status: 'done', acceptorUid: 'bob' }, false],
+  ['cancelled, a skin still waiting', { status: 'cancelled', acceptorUid: 'bob' }, false],
+  ['done and collected', { status: 'done', acceptorUid: 'bob', acceptorPaid: true }, true],
+  ['cancelled before anybody accepted', { status: 'cancelled' }, true],
+  ['done with an account that is gone', { status: 'done', acceptorUid: 'deleted' }, true],
+]) {
+  await oldOffer(31, more)
+  await (free ? yes : no)(`an old number: ${what}`, () => again())
+}
+await oldOffer(29, { status: 'done', acceptorUid: 'bob', acceptorPaid: true })
+await no('a finished one that is not old yet', () => again())
+await oldOffer(31, { status: 'cancelled', acceptorUid: 'bob' })
+await yes('a skin that waited is still there to collect', () => fs.updateDoc(fs.doc(bob, 'skinTrades/55555'), { acceptorPaid: true }))
+
+// Which Player ID belongs to whom: only the server says so.
+await yes('looking whose Player ID it is', () => fs.getDoc(fs.doc(dan, 'playerIds/BOB123')))
+await no('taking a Player ID myself', () => fs.setDoc(fs.doc(dan, 'playerIds/DAN123'), { uid: 'dan', at: now }))
+await seed('playerIds/DAN123', { uid: { stringValue: 'dan' }, at: { integerValue: '1' } })
+await no('dropping one myself', () => fs.deleteDoc(fs.doc(dan, 'playerIds/DAN123')))
 
 // The leaderboard, the weekly one and the poll take their own fields only.
 // `full` is everything _pushOnlineStats can send: rules stop working past a
