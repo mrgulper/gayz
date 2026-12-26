@@ -357,6 +357,20 @@ test('a boss, doors and missions in a real solo game', async ({ browser }) => {
   }, [X, Z])
   expect(hole).toEqual({ floor: true, deep: true })
 
+  // Nor does it put you beside itself where there's nothing to stand on: one
+  // block high in the sky, with only air around it.
+  const edge = await S(([X, Z]) => {
+    const s = window.__game.buildMode.survival
+    const p = s.bm.tryMode.pos
+    s.bm.placeBlock(X, 200, Z, 'stone', false)
+    s.extras.portals._enter({ side: 'a', p: { k: 'here', b: { x: X + 0.5, y: 201, z: Z + 0.5 } } })
+    const got = { floor: s._hasFloor(p.x, p.y + 0.1, p.z), on: Math.floor(p.x) === X && Math.floor(p.z) === Z }
+    s.bm.removeBlock(X, 200, Z)
+    p.set(X + 0.5, 91, Z + 0.5)
+    return got
+  }, [X, Z])
+  expect(edge).toEqual({ floor: true, on: true })
+
   // --- a mission: the box, the kills, the prize ---
   await walk(X + 0.5, Z + 0.5)
   await cmd(db, serverId, { k: 'mission', mission: { title: 'Clean Up', kind: 'kill', n: 2, zk: 'any', prize: { gems: 4 } } })

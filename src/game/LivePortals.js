@@ -118,7 +118,8 @@ function goTo(s, to, fixed = false) {
   const tm = s.bm.tryMode
   const beside = fixed ? null : BESIDE.map(([dx, dz]) => {
     const y = standAt(s, to.x + dx, to.y + 0.5, to.z + dz)
-    return Math.abs(y - to.y) <= 1.1 && !tm._hits(to.x + dx, y + 0.01, to.z + dz) ? { x: to.x + dx, y, z: to.z + dz } : null
+    // (Over a hole standAt just gives the height back: that's no ground.)
+    return Math.abs(y - to.y) <= 1.1 && s._hasFloor(to.x + dx, y + 0.1, to.z + dz) && !tm._hits(to.x + dx, y + 0.01, to.z + dz) ? { x: to.x + dx, y, z: to.z + dz } : null
   }).find(Boolean)
   const spot = beside || to
   for (const id of ['p1', 'p2']) traveller(s, id)?.put(spot.x, spot.y + 0.02, spot.z)
