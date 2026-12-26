@@ -255,6 +255,17 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Difficulty (12-26, robot): average players get down the second half of the river with about a quarter of their health, a newbie ends the garden with a quarter to a half. Not hand-tested; all numbers are guesses.
 - Tests: `story-deep-3.spec.js`, `story-online-13.spec.js`.
 
+## Chapter 5, batch 4 (2026-12-26: missions index 46 and 47)
+- The owner's picks: flip pads; the gloves climb by themselves on crystal and have ONE rock button (bowling pins); Penny rides on your back and you can still shoot, too many hits and a zombie has her: chase it; her secret is scary, then warm.
+- **Mission 7** `UpsideDown.js` + `UpsidePlace.js` (z 5100). **Nothing really turns over: there are two of everything**, side 0 (floor, z 5100) and side 1 (ceiling, z 5170), each built with the other one hanging over it. `swap(p)` = the same spot on the other side. A pad lifts you `FLIP_S` seconds with `camRoll` going to half a turn, then puts you on the other side with yaw `PI - yaw` and pitch `-pitch`: the picture is the same, so nobody sees the jump. Player 2 has `p2Roll`, and `twoSides` lets them be a side away. The `over` group draws the train, knots and everyone's dark shapes hanging from the other side. `region()` + `WAY` = which pad the arrow points at.
+- **Gold gloves** (`GoldGloves.js`): `climbs(p)` is asked by `BuildTryMode` and `CouchCoop`; the crystal is `lightbluestainedglass`. The rock is Gem Blast's button. The host does the knocking over (`_bowl`): `gfWander = { flat, vx, vz }`. A line can have `bowled(zb, n, rock)` and `rockHit(rock)`. Pins topple the ones behind them (`_domino`); all ten by one rock = `strikes`.
+- **Mission 8** `LostPiece.js` + `StormPlace.js` (z 5400, floor from 12 down to 0: `floorAt(x)`). `pennySeat()` says where Penny is when she isn't walking. `grip` 1 to 0: hits, and whoever stands within `TUG_R` tugging. At 0 `_grab()`: `thief` = that zombie's id, it runs to one of `HOLES`. Every `SNATCH_EVERY` one makes a dash straight for her (`gfWander.snatch`). Down the hole = the bit starts again, nobody dies of it.
+- **Ice Dome** (`GemPowers.js`, `giveDome()`): the shield, bigger, and it freezes whoever touches it. `gems.on` is only true for whoever put it up; ask `covers(p)` for "is p under anybody's".
+- The secret: `_revealStep` / `_revealSeat`, 18 seconds, `body.gf-still` hides every pill but the voices.
+- `TOUGH.more` must be a whole number (1.5 stops the mission).
+- Difficulty (12-26, robot that backs away well): average ends most parts with 40 to 100 health; a newbie got down to 9 in the first shelter; about one snatch in every storm walk. Not hand-tested; all numbers are guesses.
+- Tests: `story-deep-4.spec.js`, `story-online-14.spec.js`.
+
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
 - **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.

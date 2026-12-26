@@ -44,6 +44,7 @@ export class CityPart extends IslandPart {
     this.sparkle = new OldSparkle(fog)
     this.penny = null
     this.plate = null // the gold chest plate, from Chapter 5's Mission 4 on
+    this.gloves = null // the gold gloves, from its Mission 7 on
     this._folk = []
     this._t = 0
     // Bags of treasure only Penny can get at (addSacks).
@@ -172,6 +173,10 @@ export class CityPart extends IslandPart {
 
   // The gold chest plate saved a friend (GoldArmor.js): they're thrown back.
   act(kind, nums, who) {
+    if (kind === 'rock') {
+      this.gloves?.act(who, nums)
+      return
+    }
     if (kind !== 'plate') return super.act(kind, nums, who)
     this.F.online.event('plate', who.x, who.y, who.z)
     this.plate?.show(who)
@@ -182,6 +187,10 @@ export class CityPart extends IslandPart {
     if (kind === 'plate') {
       const me = this.F.s.bodyPos()
       if (Math.hypot(me.x - v[0], me.z - v[2]) > 1.5) this.plate?.show({ x: v[0], y: v[1], z: v[2] })
+      return true
+    }
+    if (kind === 'rock') {
+      this.gloves?.show(v)
       return true
     }
     if (kind === 'bonk') {
@@ -307,6 +316,18 @@ export class CityPart extends IslandPart {
     if (W?.flat === undefined) return false
     W.flat -= dt
     zb.vx = zb.vz = 0
+    // (A rock sends it sliding: GoldGloves.js.)
+    if (W.vx || W.vz) {
+      const s = this.F.s
+      for (const [k, v] of [['x', 'vx'], ['z', 'vz']]) {
+        const to = zb[k] + W[v] * dt
+        const at = { x: zb.x, z: zb.z, [k]: to + Math.sign(W[v]) * 0.35 }
+        if (s._solid(Math.floor(at.x), Math.floor(zb.y + 0.5), Math.floor(at.z))) W[v] = 0
+        else zb[k] = to
+        W[v] *= Math.exp(-2.6 * dt)
+      }
+      zb.y = Math.max(s._groundUnder(zb.x, zb.y + 0.2, zb.z), zb.y - 12 * dt)
+    }
     this.F.s._drawZombie(zb, dt, 0)
     zb.group.rotation.x = -Math.PI / 2 * Math.min(1, W.flat * 3)
     if (W.flat > 0) return true
@@ -408,6 +429,7 @@ export class CityPart extends IslandPart {
     this.sparkle.update(dt)
     this.penny?.update(dt, !on || !!this.F._waitScene || this.F.over)
     this.plate?.update(dt)
+    this.gloves?.update(dt)
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
     if (this.sacks.length || this.penny?.tricks.fetch || this._canSend) this._fetchPill()
     this._sniffStep(dt)
@@ -427,6 +449,7 @@ export class CityPart extends IslandPart {
   dispose() {
     hidePill('gfpenny')
     this.plate?.dispose()
+    this.gloves?.dispose()
     const folk = this._folk
     this._folk = []
     for (const p of folk) this.F._dropPerson(p)

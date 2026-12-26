@@ -1158,3 +1158,9 @@ html.ui-theme-old .ring-shop-qty .play-shop-tab.active { color: #f6e7c4; backgro
 body.touch-play-on .replay-btns button { min-height: 40px; padding: 0 10px; font-size: 13px; }
 html.ui-theme-biome .replay-btns button { border-color: var(--biome-edge); }
 html.ui-theme-biome .replay-slider { accent-color: var(--biome-edge); }
+
+/* The eye of the storm (the story, LostPiece.js): only the voices, nothing
+   over what you're looking at. */
+body.gf-still #play-pills .play-pill:not(#pill-gfradio) { display: none; }
+/* (Split screen: a full row of them wraps, never over to the other half.) */
+body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: center; max-width: 46vw; }
