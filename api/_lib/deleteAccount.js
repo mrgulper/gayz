@@ -28,6 +28,7 @@ import { ServerError } from './servers.js'
 import { accountUid } from './roles.js'
 import { validPid, activeBan, activeMute } from './admin.js'
 import { sendAlert } from './inbox.js'
+import { POST_LIMITS } from '../../src/game/PostLimits.js'
 
 export const WAIT_DAYS = 14
 export const SETTLE_MS = 70 * 60 * 1000
@@ -207,9 +208,10 @@ async function saveStep(ctx) {
 async function ownStep(ctx) {
   const { fs, uid, now } = ctx
   const own = ['postcards/inbox', 'friendMail/inbox', 'friendRequests/incoming', 'friendRequests/accepted', 'guestbook/entries', 'clanInvites/incoming']
-  if (!(await sweepAll(ctx, own.map((p) => [{ parent: `${p.split('/')[0]}/${uid}`, coll: p.split('/')[1] }])))) return false
+  if (!(await sweepAll(ctx, own.map((p) => [{ parent: `${p.split('/')[0]}/${uid}`, coll: p.split('/')[1] }, p.startsWith('guestbook') ? REPORTS : {}])))) return false
   const docs = ['leaderboard', 'ghostTeams', 'petTrophies', 'dmArenas', 'camps', 'songs', 'tvDaily'].map((c) => `${c}/${uid}`)
   for (const room of ['global', 'server', 'clan']) docs.push(`chatClock/${uid}_${room}`)
+  for (const kind of Object.keys(POST_LIMITS)) docs.push(`postDays/${uid}_${kind}`)
   // A mute or a GayZ TV ban that isn't over stays.
   for (const c of ['chatMutes', 'tvBans']) {
     const until = (await fs.readDoc(`${c}/${uid}`, ['until']))?.until
@@ -231,7 +233,7 @@ const postStep = (ctx) => {
     by('communityBuilds', 'creatorUid', REPORTS),
     by('tvGifs', 'creatorUid'),
     by('tvClips', 'creatorUid', REPORTS),
-    by('bottles', 'fromUid'),
+    by('bottles', 'fromUid', REPORTS),
     by('buildRooms', 'hostUid', { edits: {}, players: {} }),
     [{ coll: 'gauntletTeams', prefix: `${ctx.uid}_` }],
     ...['petDuels', 'petRaids', 'petTrades', 'petCheers'].flatMap((c) => [by(c, 'from'), by(c, 'to')]),
@@ -300,7 +302,7 @@ const STEPS = [
   ['inFriends', walk('friendRequests', { ids: ['incoming', 'accepted'] })],
   ['inPostcards', walk('postcards', { finds: [['inbox', 'fromUid']] })],
   ['inMail', walk('friendMail', { finds: [['inbox', 'fromUid']] })],
-  ['inGuestbooks', walk('guestbook', { finds: [['entries', 'fromUid']] })],
+  ['inGuestbooks', walk('guestbook', { finds: [['entries', 'fromUid', REPORTS]] })],
   ['inWeeks', walk('weeklyLeaderboard', { ids: ['entries'] })],
   ['inPetWeeks', walk('petTrophyWeeks', { ids: ['entries'] })],
   ['inPolls', walk('polls', { ids: ['votes'] })],

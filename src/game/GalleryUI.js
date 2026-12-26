@@ -15,6 +15,7 @@ import { blockedOffline } from './Offline.js'
 import { bindMovie, showMovie, hideMovie, renderMovieTexts } from './MovieMaker.js'
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { limitWords } from './PostLimits.js'
 import { _escapeHtml, _censorText, _formatRelativeTime, skinFrontIconURL } from './Game.js'
 import { bindPostcards, renderPostcardTexts, showPostcardButton, showInboxButton } from './Postcards.js'
 import { bindTv, renderTvTexts, showTv } from './GayzTV.js'
@@ -417,11 +418,17 @@ async function deleteOpenPost(game) {
 // Tells the team about a post or a comment. It's gone for this player
 // straight away, also when they're signed out or the report doesn't arrive.
 async function sendReport(game, postId, commentId = '') {
-  noteReported(reportId(postId, commentId))
+  await reportOnce(game, reportId(postId, commentId), () => api(game).reportGallery(postId, commentId))
+}
+
+// `id`: its name on this device's list. (Also for guestbook lines and
+// bottles, SocialNotes.js.)
+export async function reportOnce(game, id, send) {
+  noteReported(id)
   if (!game._cloudUid) return game._showHomepageToast(t('galleryReportHidden'))
   let key = 'galleryReported'
   try {
-    await api(game).reportGallery(postId, commentId)
+    await send()
   } catch (err) {
     key = err?.code === 'too-many' ? 'galleryReportLimit' : 'galleryReportFailed'
   }
@@ -497,8 +504,10 @@ async function sendComment(game) {
     const id = await api(game).addGalleryComment(post.id, { uid: game._cloudUid, nickname, text })
     post._comments = [...(post._comments || []), { id, uid: game._cloudUid, nickname, text, createdAt: now }]
     if (game._galleryOpen === post) renderComments(game)
-  } catch {
-    game._showHomepageToast(t('galleryPostFailed'))
+  } catch (err) {
+    const why = limitWords(err, t)
+    if (why && !input.value) input.value = text
+    game._showHomepageToast(why || t('galleryPostFailed'))
   }
 }
 
@@ -563,8 +572,8 @@ async function submitPost(game) {
     game._galleryDraft = null
     game._showHomepageToast(t('galleryPosted'))
     showList(game)
-  } catch {
-    if (status) status.textContent = t('galleryPostFailed')
+  } catch (err) {
+    if (status) status.textContent = limitWords(err, t) || t('galleryPostFailed')
   } finally {
     btn.disabled = false
   }
