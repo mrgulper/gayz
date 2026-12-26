@@ -233,4 +233,14 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Save: `gayz-takeback` `{ own, paid, done }`, written only when a street changes hands, cleaned in `loadCity`; in Cloud Save's `NEWEST_WINS_KEYS` (merging would bring lost streets back). `paid` stops the Jackpot paying twice for one street.
 - All numbers are guesses. Tests: `take-back.spec`.
 
+## Take Back the City, batch 2: building (2026-12-25)
+- The owner's picks: marked spots, a turret / clinic / market / ammo shop, a lost street breaks them (half price to fix), the harder city later.
+- **`TakeBackBuild.js`** (`takeBack.build`). `SPOTS` = three 3x3 spots a street (East End two), found by a scan of Map 1: open ground, no road, no door beside it, nothing walled off. Moving Map 1's streets means finding them again (the spec checks the ground, not the ways round).
+- `spots[]` = one entry each: `kind` ('' = free), `broken`, `pending` (blocks still to go up; one waits while someone stands in it). `_draw(q)` rebuilds a spot's look from scratch: blue square, rubble or building. Real blocks through its own `TempBlocks`, the finer parts one merged mesh with vertex colours.
+- One clinic, market and ammo shop a street, turrets as many as you like (`KINDS[kind].many`). Turrets also slow the loss of a street you're not at (`holds`, used by `TakeBack._stepAttack`).
+- `takeDown` adds to `s.coins` directly, never `_earn`: what you earn is kept after the game, so building and taking down would make coins.
+- Save: `gayz-takeback-built` `{ street: ['turret', 'clinic!', ''] }`, `!` = broken. Its own key, because a version of the game from before this one rewrites `gayz-takeback` whole. Words it doesn't know are carried along (`other`). In `NEWEST_WINS_KEYS`.
+- The picker is `#play-tb-build`, in the perk cards' look. Classes start with `tbb-` (`tb-card` is Team Battle's). Player 2 can't pick, only Player 1.
+- Robot fight on Main Street with five streets held: two turrets made 7 of 19 kills. All numbers are guesses.
+
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
