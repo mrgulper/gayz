@@ -35,13 +35,14 @@ import { inView } from './SurvivalZombies.js'
 
 export const HORDE_KEY = 'gayz-horde'
 
-// Guessed numbers.
+// Set with a robot that plays whole games: it wins in 5 to 5.5 minutes, loses
+// 3 or 4 bodies and has 80-100 zombies when the General comes.
 export const CAP = 100 // zombies behind you (the speed test: 100 is fine)
 export const CAP_TOUCH = 60
 export const TOUGH = {
-  1: { people: 10, guards: 4, hp: 5, out: 3, dmg: 1 },
-  2: { people: 15, guards: 10, hp: 11, out: 5, dmg: 2 },
-  3: { people: 20, guards: 16, hp: 17, out: 8, dmg: 2 },
+  1: { people: 9, guards: 4, hp: 5, out: 3, dmg: 1 },
+  2: { people: 13, guards: 8, hp: 10, out: 5, dmg: 1 },
+  3: { people: 18, guards: 12, hp: 14, out: 7, dmg: 2 },
 } // (hp: a guard's; out: that many of them on the street at once; dmg: to a zombie of yours)
 export const ALARM = 0.35 // of a street's people turned: its guards come
 export const PEOPLE_OUT = 10 // of a street's people on the street at once
@@ -55,7 +56,8 @@ export const SHOT_DMG = 13 // to you
 export const SHOT_GAP = 1.2
 export const SHOT_R = 17
 export const SAFE_S = 1.6 // after jumping into another zombie
-export const BOSS_HP = 2200
+export const BOSS_HP = 1700
+const ESCORT_HP = 11 // his guards'
 export const FINAL_WAIT = 7
 export const STREET_COINS = 15
 export const WIN_COINS = 100
@@ -560,7 +562,7 @@ export class HordeMode {
       const g = this._addGuard(this.final.id, 7, 40)
       if (g) {
         g.street = ''
-        g.hp = 14
+        g.hp = ESCORT_HP
       }
     }
   }
