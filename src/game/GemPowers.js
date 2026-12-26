@@ -14,7 +14,8 @@
 //            phone). Every zombie near you stands still in ice.
 // Chapter 5 mixes them: Shatter (freeze + blast) and Comet (shield + jump:
 // press Jump a third time, up there, and you come down with a crash; the
-// owner's pick, no button of its own).
+// owner's pick, no button of its own), and the Ice Dome (shield + freeze: a
+// bigger bubble for everyone, and whoever touches it turns to ice).
 // One gem between two players (online: one each). Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
@@ -64,6 +65,11 @@ const COMET_THROW = 16
 const COMET_STUN_S = 1.6
 const COMET_SAFE_S = 0.9 // nothing bites you while you're still in the hole
 const COMET_SHOW_S = 0.65
+// Ice Dome (Chapter 5, LostPiece.js): guesses.
+export const DOME_R = 5.4
+export const DOME_S = 6
+export const DOME_RECHARGE_S = 24
+const DOME_ICE_S = 3
 const _shell = new THREE.Object3D()
 
 const play = (kind) => {
@@ -125,6 +131,7 @@ export class GemPowers {
     this._shards = []
     this.bursts = 0
     this.best = 0 // the longest chain
+    this.dome = false // the blue one freezes too (LostPiece.js)
     this.comet = false // the green one crashes down too (GlassGarden.js)
     this.comets = 0
     this._air = [0, 0] // me, Player 2: 1 = up there, 2 = on the way down
@@ -210,6 +217,31 @@ export class GemPowers {
       m.frustumCulled = false
       this.F._group.add(m)
     }
+  }
+
+  // The storm's stone: the blue gem and the white one at once.
+  giveDome() {
+    this.give()
+    this.dome = true
+    this.bubble.material.color.set(0xbff2ff)
+    if (this.ribs) return
+    // (Ice all over it.)
+    const B = this.F.B
+    this.ribs = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.IcosahedronGeometry(SHIELD_R * B * 0.995, 2), 1), new THREE.LineBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.55, fog: false }))
+    this.bubble.add(this.ribs)
+  }
+
+  // How big it is, how long it stays, how long till the next.
+  get _r() {
+    return this.dome ? DOME_R : SHIELD_R
+  }
+
+  get _secs() {
+    return this.dome ? DOME_S : SHIELD_S
+  }
+
+  get _again() {
+    return this.dome ? DOME_RECHARGE_S : RECHARGE_S
   }
 
   _brittle(zb) {
@@ -618,7 +650,7 @@ export class GemPowers {
 
   // Is someone standing at p safe inside one?
   covers(p) {
-    return [...(this.on ? [this._at()] : []), ...this._friends()].some((c) => Math.hypot(p.x - c.x, p.z - c.z) < SHIELD_R && Math.abs(p.y - c.y) < SHIELD_R)
+    return [...(this.on ? [this._at()] : []), ...this._friends()].some((c) => Math.hypot(p.x - c.x, p.z - c.z) < this._r && Math.abs(p.y - c.y) < this._r)
   }
 
   // The Use key, when nothing closer wanted it. -> true if it went off.
@@ -626,7 +658,7 @@ export class GemPowers {
     if (!this.shield || this.on || this.charge < 1 || this.F.over || (this.F.online && !this.F.online.isMe(p))) return false
     const s = this.F.s
     this._p2 = !!s.couch?.p2 && p === s.couch.p2
-    this.left = SHIELD_S
+    this.left = this._secs
     this.charge = 0
     this._stun(p)
     s._shake?.(4)
@@ -638,7 +670,7 @@ export class GemPowers {
   _stun(p) {
     if (this.F.online?.mirror) return
     for (const zb of this.F.s.zombies) {
-      if (zb.health > 0 && !zb.gfBoss && !zb.gfLeap && Math.hypot(zb.x - p.x, zb.z - p.z) < SHIELD_R + 1) zb.frozen = Math.max(zb.frozen || 0, STUN_S)
+      if (zb.health > 0 && !zb.gfBoss && !zb.gfLeap && Math.hypot(zb.x - p.x, zb.z - p.z) < this._r + 1) zb.frozen = Math.max(zb.frozen || 0, STUN_S)
     }
   }
 
@@ -665,7 +697,7 @@ export class GemPowers {
       }
       o.age += dt
       o.m.position.set(q.x * B, (q.y + 0.9) * B, q.z * B)
-      o.m.scale.setScalar(Math.min(1, 0.15 + o.age * 4))
+      o.m.scale.setScalar((Math.min(1, 0.15 + o.age * 4) * this._r) / SHIELD_R)
       if (!this.F.online.mirror) this._push(dt, q)
     }
   }
@@ -673,12 +705,19 @@ export class GemPowers {
   _push(dt, c = this._at()) {
     const s = this.F.s
     for (const zb of s.zombies) {
-      if (!(zb.health > 0) || zb.gfBoss || zb.gfLeap || Math.abs(zb.y - c.y) > SHIELD_R) continue
+      if (!(zb.health > 0) || zb.gfBoss || zb.gfLeap || Math.abs(zb.y - c.y) > this._r) continue
       const dx = zb.x - c.x
       const dz = zb.z - c.z
       const d = Math.hypot(dx, dz)
-      if (d >= SHIELD_R + 0.3) continue
-      const step = Math.min(PUSH * dt, SHIELD_R + 0.3 - d)
+      if (d >= this._r + 0.3) continue
+      // (The dome's cold: it freezes them to its side.)
+      if (this.dome && !zb.gfOut && !(zb.frozen > 0.5)) {
+        zb.frozen = DOME_ICE_S
+        this._brittle(zb)
+        if (!this._iced.includes(zb)) this._iced.push(zb)
+        play('chime')
+      }
+      const step = Math.min(PUSH * dt, this._r + 0.3 - d)
       const x = zb.x + (d > 0.01 ? dx / d : 1) * step
       const z = zb.z + (d > 0.01 ? dz / d : 0) * step
       // (Never into a wall.)
@@ -700,21 +739,21 @@ export class GemPowers {
     if (this.on) {
       this.left = Math.max(0, this.left - dt)
       const c = this._at()
-      const age = SHIELD_S - this.left
+      const age = this._secs - this.left
       const B = this.F.B
       this.bubble.visible = this.on
       this.bubble.position.set(c.x * B, (c.y + 0.9) * B, c.z * B)
-      this.bubble.scale.setScalar(Math.min(1, 0.15 + age * 4))
+      this.bubble.scale.setScalar((Math.min(1, 0.15 + age * 4) * this._r) / SHIELD_R)
       // Thinner as it runs out.
       this.bubble.material.opacity = 0.08 + 0.16 * Math.min(1, this.left)
       if (!this.F.online?.mirror) this._push(dt, c)
       if (!this.on) play('pop')
     } else if (this.charge < 1) {
-      this.charge = Math.min(1, this.charge + (dt * this.rate) / RECHARGE_S)
+      this.charge = Math.min(1, this.charge + (dt * this.rate) / this._again)
       if (this.charge >= 1) play('chime')
     }
     if (this.F.over) hidePill('gfgem')
-    else showPill('gfgem', this.on ? t('gfShieldOn', { n: Math.ceil(this.left) }) : this.charge < 1 ? t('gfShieldCharge', { n: Math.ceil(((1 - this.charge) * RECHARGE_S) / this.rate) }) : t('gfShieldReady', { key: useKey() }))
+    else showPill('gfgem', this.on ? t(this.dome ? 'gfDomeOn' : 'gfShieldOn', { n: Math.ceil(this.left) }) : this.charge < 1 ? t(this.dome ? 'gfDomeCharge' : 'gfShieldCharge', { n: Math.ceil(((1 - this.charge) * this._again) / this.rate) }) : t(this.dome ? 'gfDomeReady' : 'gfShieldReady', { key: useKey() }))
   }
 
   dispose() {
@@ -723,6 +762,8 @@ export class GemPowers {
     hidePill('gfblast')
     hidePill('gffreeze')
     this.left = 0
+    this.shield = false
+    this.dome = false
     this.jump = false
     this.comet = false
     this.red = false

@@ -73,6 +73,7 @@ const REVIVE_HEALTH = 0.4
 const WAVE_HEAL = 30
 // Too far from Player 1 (the world only loads around them): brought back.
 const LEASH = 56
+const P2_CLIMB = 3.4 // like BuildTryMode's CLIMB
 // Shots.
 const HEAD_MULT = 2.4
 const ZOMBIE_HALF = 0.3
@@ -541,6 +542,9 @@ export class CouchCoop {
     if (inLiquid) {
       p.vy = jumpHeld ? SWIM_UP : Math.max(p.vy - GRAVITY * 0.2 * dt, -2)
       toys?.wing.land()
+    } else if (this.s.goldFog?.line?.gloves?.climbs(p)) {
+      // Up a crystal wall (GoldGloves.js).
+      p.vy = jumpHeld || (move && move.y > 0.3) ? P2_CLIMB : move && move.y < -0.3 ? -P2_CLIMB : -1
     } else {
       // A pogo stick bounces Player 2 on every landing (Rides.js).
       const pogoV = toys?.rides.pogoBounce(p.onGround, jumpHeld, dt)
@@ -634,6 +638,8 @@ export class CouchCoop {
     // An equal Player 2 on the Moon or in an era while Player 1 isn't (or
     // the other way round) stays where they are (Batch 5c).
     if (this.gear && this.s._placeOf?.(p) !== this.s._placeOf?.(p1)) return
+    // (One on the floor, one on the ceiling: UpsideDown.js.)
+    if (this.s.goldFog?.line?.twoSides) return
     if (Math.hypot(p.x - p1.x, p.z - p1.z) > LEASH) {
       this._spawnNearP1()
       this.s._message(t('couchTooFar'), 2.5)
@@ -904,7 +910,7 @@ export class CouchCoop {
     const p = this.p2
     const B = this.s.B
     const cam = this.camera
-    cam.rotation.set(p.isDown ? -0.6 : p.pitch, p.yaw, 0, 'YXZ')
+    cam.rotation.set(p.isDown ? -0.6 : p.pitch, p.yaw, this.s.goldFog?.line?.p2Roll || 0, 'YXZ')
     cam.updateMatrixWorld()
     const eye = new THREE.Vector3(p.x, p.y + (p.isDown ? 0.6 : EYE * this._size()), p.z)
     const back = new THREE.Vector3(0, 0, 1).applyQuaternion(cam.quaternion)

@@ -6,6 +6,7 @@
 //     you down doesn't, and throws them back. Then it has to charge again.
 //   - The boots (Mission 5, GoldRiver.js): walk on melted gold. They get hot:
 //     step off it now and then.
+//   - The gloves (Mission 7) are in GoldGloves.js.
 // Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
@@ -128,7 +129,7 @@ class WornBoots {
 }
 
 // One piece, on everyone here with a body to put it on.
-class Worn {
+export class Worn {
   // where: the part of the body it hangs on (the whole of it, if there's none).
   constructor(fog, make, y, where = null) {
     this.F = fog

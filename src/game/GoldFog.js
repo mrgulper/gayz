@@ -182,6 +182,8 @@ const TOUGH = {
   43: { hp: 1.12, bite: 1.35, pace: 1.18 },
   44: { hp: 1.12, bite: 1.35, pace: 1.18 },
   45: { hp: 1.12, bite: 1.35, pace: 1.18 },
+  46: { hp: 1.3, bite: 1.8, pace: 1.42 },
+  47: { hp: 1.2, bite: 1.6, pace: 1.35 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -286,7 +288,7 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tvtower', 'echoroof', 'glow', 'lantern', 'digger', 'river', 'garden'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tvtower', 'echoroof', 'glow', 'lantern', 'digger', 'river', 'garden', 'upside', 'storm'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
@@ -1067,6 +1069,8 @@ export class GoldFog {
   blast(p = this.s.bodyPos()) {
     const s = this.s
     if (s.dead || screenOpen() || (s.couch?.p1Down && p !== s.couch.p2)) return false
+    // (Its button throws a rock once you have the gold gloves, GoldGloves.js.)
+    if (this.line?.gloves?.on) return this.line.gloves.throw(p)
     return !!this.line?.gems?.blast(p)
   }
 

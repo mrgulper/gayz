@@ -170,8 +170,8 @@ function onPress(bm, i) {
     if (play?.active && (play.kart?.rightClick() || play.vehicles?.rightClick())) return
     if (play?.active && play.holding?.kind === 'block') play.placeHeldBlock()
     else bm.tryMode.setAim(true)
-  } else if (i === PAD_LB && play?.active && play.goldFog?.line?.gems?.red) {
-    // The story's Gem Blast (GemPowers.js); RB still changes weapon.
+  } else if (i === PAD_LB && play?.active && (play.goldFog?.line?.gems?.red || play.goldFog?.line?.gloves?.on)) {
+    // The story's Gem Blast (GemPowers.js) or rock (GoldGloves.js); RB still changes weapon.
     play.goldFog.blast()
   } else if (i === PAD_LB || i === PAD_RB) {
     const dir = i === PAD_RB ? 1 : -1

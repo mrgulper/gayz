@@ -247,7 +247,7 @@ test('Story: Chapter 5, Mission 6, The Garden of Glass', async ({ page }) => {
     await talk()
     out.out = await until(() => F.cur?.do === 'goto') && !bm.getBlockAt(91, 241, G)
     go(F.cur.at[0], F.cur.at[1])
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 46
+    out.next = await until(() => s.goldFog?.mission === 46, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 46
     s.stop()
     out.cleaned = !s.goldFog
     g._exitBuildMode?.()
