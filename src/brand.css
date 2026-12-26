@@ -352,12 +352,18 @@ html.ui-theme-old #trade-dialog-action {
    (2026-11-20, Gaymi: the inside should be pink like Design a Skin, in
    every theme). The box is the button colour with its ink for words;
    the picked kind and Send swap to ink-with-pink, like a picked tab. */
-html:root :is(#feedback-screen, #poll-screen) .voice-card {
+html:root :is(#feedback-screen, #poll-screen, #delete-screen) .voice-card {
   color: var(--gayz-panel-fg);
   background: var(--gayz-panel);
   border: 1px solid color-mix(in srgb, var(--gayz-panel-fg) 28%, transparent);
   border-top: 4px solid var(--gayz-panel-fg);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+/* Its tick box: pink on pink is easy to miss, so the rim is the ink colour. */
+html:root #delete-screen .audio-checkbox {
+  --cb-rim: var(--gayz-panel-fg);
+  --cb-off: color-mix(in srgb, var(--gayz-panel-fg) 15%, transparent);
+  border-color: var(--gayz-panel-fg) !important;
 }
 html:root .voice-card :is(.maintenance-title, .maintenance-text, .voice-help, .voice-small) {
   color: var(--gayz-panel-fg);
@@ -399,6 +405,7 @@ html:root #feedback-screen #feedback-text:focus {
    the small card. */
 @media (min-width: 900px) and (min-height: 600px) {
   #feedback-screen .voice-card,
+  #delete-screen .voice-card,
   #poll-screen .voice-card {
     width: min(680px, 100%);
     padding: 34px 36px;

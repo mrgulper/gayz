@@ -413,6 +413,8 @@ export function _renderProfileAccountRow(game) {
   const signedIn = !!game._cloudUid
   if (game.profileAccountSignedIn) game.profileAccountSignedIn.style.display = signedIn ? 'flex' : 'none'
   if (game.profileSignoutBtn) game.profileSignoutBtn.textContent = t('profileSignoutBtn')
+  const del = document.getElementById('profile-delete-btn')
+  if (del) del.textContent = t('deleteAccountBtn')
 }
 
 // "Created" - replaces the old Login Streak calendar. Ticks live every
