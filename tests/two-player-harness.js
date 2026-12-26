@@ -47,6 +47,10 @@ export async function hostAndGuest(world, mode, { hostName = 'Ann', guestName = 
   await a.evaluate(([m, n]) => { const g = window.__game; g.settings.nickname = n; g.settings.selectedGameMode = m; g.playBtn.click() }, [mode, hostName])
   await a.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   await a.evaluate(() => window.__game.buildMode.survival._pickWeapon?.('rifle'))
+  // A party mode's round waits for the friend (startRound starts it): on a busy
+  // machine they take longer than its 8 s to load, and the host's round began
+  // alone, with a bot in the friend's part (2026-12-26).
+  await a.evaluate(() => { const pm = window.__game.buildMode.survival.party; if (pm?.phase === 'wait') pm.left = 9999 })
   await a.waitForFunction(() => location.search.startsWith('?join='), null, { timeout: 30000 })
   const search = await a.evaluate(() => location.search)
   const b = await world.open(`/${search}`, `localStorage.setItem('gayz-nickname-test', ${JSON.stringify(guestName)})`)
