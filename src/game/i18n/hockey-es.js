@@ -3,7 +3,6 @@ export default {
   ahSign: 'Hockey de aire',
   ahPrompt: 'Pulsa {key:use} para jugar al hockey de aire ({n} victorias)',
   ahTitle: 'Hockey de aire',
-  ahHelp: 'Arrastra tu mazo azul (ratón, dedo o flechas) y mete el disco en la portería de arriba. ¡Gana quien llegue a 5!',
   ahAgain: 'Revancha',
   ahYou: 'Tú',
   ahBot_stan: 'Stan Dormilón',

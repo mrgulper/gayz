@@ -729,7 +729,7 @@ export class PartySpot {
       this._tp(at.x, at.y, at.z)
       s.bm._yaw = Math.PI
       s.bm._pitch = 0.25
-      s._message(t('scStart'), 5)
+      s._message(t('spotStart'), 5)
     }
     if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('scDone', { n: this.myState().total }), 3)
     // A new scene flipping over gives a little sound.
@@ -741,7 +741,7 @@ export class PartySpot {
   }
 
   startText() {
-    return t('scStart')
+    return t('spotStart')
   }
 
   hud() {

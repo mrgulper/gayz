@@ -4,7 +4,7 @@ export default {
   fdStart: "钓鱼大赛！点击向你看的地方抛竿。浮漂下沉时，快点击收竿。抛得越远 = 鱼越大，但等得越久。留意大鱼王的背鳍！总重量最重的人获胜。",
   fdKg: "公斤",
   fdTimeLeft: "剩余 {n} 秒",
-  fdCount: "钓到：{n} 条",
+  derbyCount: "钓到：{n} 条",
   fdVsTop: "对比领先",
   fdTip: "点击向你看的地方抛竿",
   fdWaiting: "等鱼咬钩...",

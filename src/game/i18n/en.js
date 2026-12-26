@@ -3014,7 +3014,6 @@ export default {
   optSprintHold: "Hold to Sprint",
   optSprintToggle: "Tap to Sprint",
   zombieVolumeLabel: "Zombie Noises",
-  zombieVolumeInfoText: "How loud zombies' moans, bites and deaths are, on top of Sound Effects. The background music and ambience have their own Ambient slider.",
   skinDesignerContrastLabel: "Design a Skin High Contrast",
   skinDesignerContrastInfoText: "Stronger colours and outlines in Design a Skin, for low vision. Buttons keep their size.",
   settingsLogSearch: "Search my changes...",
