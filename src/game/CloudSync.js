@@ -239,6 +239,93 @@ service cloud.firestore {
       allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
     }
 
+    // A whole leaderboard entry. Only the fields _pushOnlineStats
+    // (OnlineUI.js) sends: a new one there needs a place in this list, with
+    // its own check. Firestore gives up after 1,000 steps of checking and then
+    // refuses, so the entry comes in as a short d (every request.resource.data
+    // costs 2 steps more) and scripts/check-rules.mjs measures what is left.
+    function boardEntry(d) {
+      return d.keys().hasOnly(['name', 'ns', 'playerId', 'region', 'bio', 'updatedAt', 'lastActiveAt', 'doNotDisturb', 'manualIdle', 'hideCoins', 'hideClan',
+        'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
+        'clanId', 'clanTag', 'clanXp', 'clanXpClan', 'clanXpMonth', 'cwClan', 'cwW', 'cwPW', 'cwM', 'cwPM', 'cwWP', 'cwPWP', 'cwMP', 'cwPMP',
+        'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
+        'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
+      && (!('ns' in d) || (d.ns is string && d.ns.size() <= 20))
+      && (!('updatedAt' in d) || d.updatedAt is int)
+      && (!('hideCoins' in d) || d.hideCoins is bool)
+      && (!('hideClan' in d) || d.hideClan is bool)
+      && (!('totalKills' in d) || (d.totalKills is int && d.totalKills >= 0 && d.totalKills < 1000000000))
+      && d.bestNight is int && d.bestNight >= 0 && d.bestNight < 1000
+      && d.bestKills is int && d.bestKills >= 0 && d.bestKills < 1000000
+      && d.bestKillStreak is int && d.bestKillStreak >= 0 && d.bestKillStreak < 100000
+      && d.achievementCount is int && d.achievementCount >= 0 && d.achievementCount <= 1000
+      // The shown name (2026-11-19 Firebase check): was never checked, so
+      // anyone could write a huge one. Nicknames are 16 at most.
+      && (!('name' in d) || (d.name is string && d.name.size() <= 24))
+      && (!('region' in d) || d.region in ['na', 'eu', 'asia', 'sa', 'oceania', 'africa'])
+      && (!('playerId' in d) || (d.playerId is string && d.playerId.matches('[A-Z0-9]{5,10}')
+        && (!exists(/databases/$(database)/documents/playerIds/$(d.playerId))
+          || get(/databases/$(database)/documents/playerIds/$(d.playerId)).data.uid == request.auth.uid)))
+      && (!('lastActiveAt' in d) || d.lastActiveAt is int)
+      && (!('doNotDisturb' in d) || d.doNotDisturb is bool)
+      && (!('manualIdle' in d) || d.manualIdle is bool)
+      && (!('clanId' in d) || (d.clanId is string && d.clanId.size() > 0 && d.clanId.size() <= 40))
+      && (!('clanTag' in d) || (d.clanTag is string && d.clanTag.size() <= 4))
+      // Speedrun mode's best time in ms (Speedrun.js, 2026-11-01).
+      && (!('speedrunMs' in d) || (d.speedrunMs is int && d.speedrunMs >= 1000 && d.speedrunMs < 36000000))
+      // The Duel Arena's rating and wins (PartyDuel.js, 2026-11-02).
+      && (!('duelRating' in d) || (d.duelRating is int && d.duelRating >= 0 && d.duelRating < 100000))
+      && (!('duelWins' in d) || (d.duelWins is int && d.duelWins >= 0 && d.duelWins < 100000))
+      // The Obstacle Course's best time in ms (PartyParkour.js, 2026-11-02).
+      && (!('parkourMs' in d) || (d.parkourMs is int && d.parkourMs >= 1000 && d.parkourMs < 36000000))
+      // XP and this month's clan XP (Xp.js, 2026-10-23).
+      && (!('xp' in d) || (d.xp is int && d.xp >= 0 && d.xp < 1000000000))
+      && (!('clanXp' in d) || (d.clanXp is int && d.clanXp >= 0 && d.clanXp < 100000000))
+      && (!('clanXpClan' in d) || (d.clanXpClan is string && d.clanXpClan.size() > 0 && d.clanXpClan.size() <= 40))
+      && (!('clanXpMonth' in d) || (d.clanXpMonth is string && d.clanXpMonth.size() == 7))
+      // Clan War points in hundredths, this and last week / month (ClanWar.js, 2026-11-20).
+      && (!('cwClan' in d) || (d.cwClan is string && d.cwClan.size() > 0 && d.cwClan.size() <= 40))
+      && (!('cwW' in d) || (d.cwW is string && d.cwW.size() == 10))
+      && (!('cwPW' in d) || (d.cwPW is string && d.cwPW.size() == 10))
+      && (!('cwM' in d) || (d.cwM is string && d.cwM.size() == 7))
+      && (!('cwPM' in d) || (d.cwPM is string && d.cwPM.size() == 7))
+      && (!('cwWP' in d) || (d.cwWP is int && d.cwWP >= 0 && d.cwWP < 100000000))
+      && (!('cwPWP' in d) || (d.cwPWP is int && d.cwPWP >= 0 && d.cwPWP < 100000000))
+      && (!('cwMP' in d) || (d.cwMP is int && d.cwMP >= 0 && d.cwMP < 100000000))
+      && (!('cwPMP' in d) || (d.cwPMP is int && d.cwPMP >= 0 && d.cwPMP < 100000000))
+      // Bio/Motto/Your Stats (2026-09-22) - moved from a Hidden-only tab
+      // to Shown to Public, so these are now real public fields, not
+      // just a display-only tab label. bio/motto are the only genuinely
+      // freeform fields on this whole doc - bounded to their input's own
+      // 5000 (raised from 250, 2026-09-23 "no limit" request) - same
+      // number Game.js already slices to client-side, enforced here too
+      // since the client-side cap alone is not trustworthy. Motto's own
+      // rule removed the same day - the feature itself is gone, so the
+      // field is never sent anymore (an old already-synced doc keeping
+      // a stale motto value doesn't need a rule to reject it, nothing
+      // reads that field client-side anymore either).
+      && (!('bio' in d) || (d.bio is string && d.bio.size() <= 5000))
+      && (!('totalDeaths' in d) || (d.totalDeaths is int && d.totalDeaths >= 0 && d.totalDeaths < 1000000))
+      && (!('totalRuns' in d) || (d.totalRuns is int && d.totalRuns >= 0 && d.totalRuns < 1000000))
+      && (!('lifetimePlaytimeSeconds' in d) || (d.lifetimePlaytimeSeconds is int && d.lifetimePlaytimeSeconds >= 0 && d.lifetimePlaytimeSeconds < 315360000))
+      && (!('longestSurvivalMs' in d) || (d.longestSurvivalMs is int && d.longestSurvivalMs >= 0 && d.longestSurvivalMs < 999999999))
+      && (!('favoriteClass' in d) || d.favoriteClass in ['balanced', 'runner', 'tank'])
+      && (!('favoriteDifficulty' in d) || d.favoriteDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
+      && (!('lastRunSurvived' in d) || d.lastRunSurvived is bool)
+      && (!('lastRunNight' in d) || (d.lastRunNight is int && d.lastRunNight >= 0 && d.lastRunNight < 1000))
+      && (!('lastRunKills' in d) || (d.lastRunKills is int && d.lastRunKills >= 0 && d.lastRunKills < 1000000))
+      && (!('lastRunCoins' in d) || (d.lastRunCoins is int && d.lastRunCoins >= 0 && d.lastRunCoins < 100000000))
+      && (!('bestRunNight' in d) || (d.bestRunNight is int && d.bestRunNight >= 0 && d.bestRunNight < 1000))
+      && (!('bestRunKills' in d) || (d.bestRunKills is int && d.bestRunKills >= 0 && d.bestRunKills < 1000000))
+      && (!('bestRunCoins' in d) || (d.bestRunCoins is int && d.bestRunCoins >= 0 && d.bestRunCoins < 100000000))
+      && (!('bestRunDifficulty' in d) || d.bestRunDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
+      && (!('bestRunLoadout' in d) || d.bestRunLoadout in ['balanced', 'runner', 'tank'])
+      && (!('firstPlayedDate' in d) || (d.firstPlayedDate is string && d.firstPlayedDate.size() <= 10))
+      && (!('accountCreatedAt' in d) || d.accountCreatedAt is int)
+      && (!('todayKills' in d) || (d.todayKills is int && d.todayKills >= 0 && d.todayKills < 1000000))
+      && (!('todayMinutes' in d) || (d.todayMinutes is int && d.todayMinutes >= 0 && d.todayMinutes < 100000));
+    }
+
     match /leaderboard/{userId} {
       allow read: if true;
       // The online heartbeat (updateLastActive, 2026-11-11): a write that
@@ -253,88 +340,7 @@ service cloud.firestore {
         && request.resource.data.lastActiveAt is int
         && (!('doNotDisturb' in request.resource.data) || request.resource.data.doNotDisturb is bool)
         && (!('manualIdle' in request.resource.data) || request.resource.data.manualIdle is bool);
-      // Only the fields _pushOnlineStats (OnlineUI.js) sends: a new one there
-      // needs a place in this list, with its own check.
-      allow write: if request.auth != null && request.auth.uid == userId
-        && request.resource.data.keys().hasOnly(['name', 'ns', 'playerId', 'region', 'bio', 'updatedAt', 'lastActiveAt', 'doNotDisturb', 'manualIdle', 'hideCoins', 'hideClan',
-          'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
-          'clanId', 'clanTag', 'clanXp', 'clanXpClan', 'clanXpMonth', 'cwClan', 'cwW', 'cwPW', 'cwM', 'cwPM', 'cwWP', 'cwPWP', 'cwMP', 'cwPMP',
-          'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
-          'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
-        && (!('ns' in request.resource.data) || (request.resource.data.ns is string && request.resource.data.ns.size() <= 20))
-        && (!('updatedAt' in request.resource.data) || request.resource.data.updatedAt is int)
-        && (!('hideCoins' in request.resource.data) || request.resource.data.hideCoins is bool)
-        && (!('hideClan' in request.resource.data) || request.resource.data.hideClan is bool)
-        && (!('totalKills' in request.resource.data) || (request.resource.data.totalKills is int && request.resource.data.totalKills >= 0 && request.resource.data.totalKills < 1000000000))
-        && request.resource.data.bestNight is int && request.resource.data.bestNight >= 0 && request.resource.data.bestNight < 1000
-        && request.resource.data.bestKills is int && request.resource.data.bestKills >= 0 && request.resource.data.bestKills < 1000000
-        && request.resource.data.bestKillStreak is int && request.resource.data.bestKillStreak >= 0 && request.resource.data.bestKillStreak < 100000
-        && request.resource.data.achievementCount is int && request.resource.data.achievementCount >= 0 && request.resource.data.achievementCount <= 1000
-        // The shown name (2026-11-19 Firebase check): was never checked, so
-        // anyone could write a huge one. Nicknames are 16 at most.
-        && (!('name' in request.resource.data) || (request.resource.data.name is string && request.resource.data.name.size() <= 24))
-        && (!('region' in request.resource.data) || request.resource.data.region in ['na', 'eu', 'asia', 'sa', 'oceania', 'africa'])
-        && (!('playerId' in request.resource.data) || (request.resource.data.playerId is string && request.resource.data.playerId.matches('[A-Z0-9]{5,10}')
-          && (!exists(/databases/$(database)/documents/playerIds/$(request.resource.data.playerId))
-            || get(/databases/$(database)/documents/playerIds/$(request.resource.data.playerId)).data.uid == request.auth.uid)))
-        && (!('lastActiveAt' in request.resource.data) || request.resource.data.lastActiveAt is int)
-        && (!('doNotDisturb' in request.resource.data) || request.resource.data.doNotDisturb is bool)
-        && (!('manualIdle' in request.resource.data) || request.resource.data.manualIdle is bool)
-        && (!('clanId' in request.resource.data) || (request.resource.data.clanId is string && request.resource.data.clanId.size() > 0 && request.resource.data.clanId.size() <= 40))
-        && (!('clanTag' in request.resource.data) || (request.resource.data.clanTag is string && request.resource.data.clanTag.size() <= 4))
-        // Speedrun mode's best time in ms (Speedrun.js, 2026-11-01).
-        && (!('speedrunMs' in request.resource.data) || (request.resource.data.speedrunMs is int && request.resource.data.speedrunMs >= 1000 && request.resource.data.speedrunMs < 36000000))
-        // The Duel Arena's rating and wins (PartyDuel.js, 2026-11-02).
-        && (!('duelRating' in request.resource.data) || (request.resource.data.duelRating is int && request.resource.data.duelRating >= 0 && request.resource.data.duelRating < 100000))
-        && (!('duelWins' in request.resource.data) || (request.resource.data.duelWins is int && request.resource.data.duelWins >= 0 && request.resource.data.duelWins < 100000))
-        // The Obstacle Course's best time in ms (PartyParkour.js, 2026-11-02).
-        && (!('parkourMs' in request.resource.data) || (request.resource.data.parkourMs is int && request.resource.data.parkourMs >= 1000 && request.resource.data.parkourMs < 36000000))
-        // XP and this month's clan XP (Xp.js, 2026-10-23).
-        && (!('xp' in request.resource.data) || (request.resource.data.xp is int && request.resource.data.xp >= 0 && request.resource.data.xp < 1000000000))
-        && (!('clanXp' in request.resource.data) || (request.resource.data.clanXp is int && request.resource.data.clanXp >= 0 && request.resource.data.clanXp < 100000000))
-        && (!('clanXpClan' in request.resource.data) || (request.resource.data.clanXpClan is string && request.resource.data.clanXpClan.size() > 0 && request.resource.data.clanXpClan.size() <= 40))
-        && (!('clanXpMonth' in request.resource.data) || (request.resource.data.clanXpMonth is string && request.resource.data.clanXpMonth.size() == 7))
-        // Clan War points in hundredths, this and last week / month (ClanWar.js, 2026-11-20).
-        && (!('cwClan' in request.resource.data) || (request.resource.data.cwClan is string && request.resource.data.cwClan.size() > 0 && request.resource.data.cwClan.size() <= 40))
-        && (!('cwW' in request.resource.data) || (request.resource.data.cwW is string && request.resource.data.cwW.size() == 10))
-        && (!('cwPW' in request.resource.data) || (request.resource.data.cwPW is string && request.resource.data.cwPW.size() == 10))
-        && (!('cwM' in request.resource.data) || (request.resource.data.cwM is string && request.resource.data.cwM.size() == 7))
-        && (!('cwPM' in request.resource.data) || (request.resource.data.cwPM is string && request.resource.data.cwPM.size() == 7))
-        && (!('cwWP' in request.resource.data) || (request.resource.data.cwWP is int && request.resource.data.cwWP >= 0 && request.resource.data.cwWP < 100000000))
-        && (!('cwPWP' in request.resource.data) || (request.resource.data.cwPWP is int && request.resource.data.cwPWP >= 0 && request.resource.data.cwPWP < 100000000))
-        && (!('cwMP' in request.resource.data) || (request.resource.data.cwMP is int && request.resource.data.cwMP >= 0 && request.resource.data.cwMP < 100000000))
-        && (!('cwPMP' in request.resource.data) || (request.resource.data.cwPMP is int && request.resource.data.cwPMP >= 0 && request.resource.data.cwPMP < 100000000))
-        // Bio/Motto/Your Stats (2026-09-22) - moved from a Hidden-only tab
-        // to Shown to Public, so these are now real public fields, not
-        // just a display-only tab label. bio/motto are the only genuinely
-        // freeform fields on this whole doc - bounded to their input's own
-        // 5000 (raised from 250, 2026-09-23 "no limit" request) - same
-        // number Game.js already slices to client-side, enforced here too
-        // since the client-side cap alone is not trustworthy. Motto's own
-        // rule removed the same day - the feature itself is gone, so the
-        // field is never sent anymore (an old already-synced doc keeping
-        // a stale motto value doesn't need a rule to reject it, nothing
-        // reads that field client-side anymore either).
-        && (!('bio' in request.resource.data) || (request.resource.data.bio is string && request.resource.data.bio.size() <= 5000))
-        && (!('totalDeaths' in request.resource.data) || (request.resource.data.totalDeaths is int && request.resource.data.totalDeaths >= 0 && request.resource.data.totalDeaths < 1000000))
-        && (!('totalRuns' in request.resource.data) || (request.resource.data.totalRuns is int && request.resource.data.totalRuns >= 0 && request.resource.data.totalRuns < 1000000))
-        && (!('lifetimePlaytimeSeconds' in request.resource.data) || (request.resource.data.lifetimePlaytimeSeconds is int && request.resource.data.lifetimePlaytimeSeconds >= 0 && request.resource.data.lifetimePlaytimeSeconds < 315360000))
-        && (!('longestSurvivalMs' in request.resource.data) || (request.resource.data.longestSurvivalMs is int && request.resource.data.longestSurvivalMs >= 0 && request.resource.data.longestSurvivalMs < 999999999))
-        && (!('favoriteClass' in request.resource.data) || request.resource.data.favoriteClass in ['balanced', 'runner', 'tank'])
-        && (!('favoriteDifficulty' in request.resource.data) || request.resource.data.favoriteDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
-        && (!('lastRunSurvived' in request.resource.data) || request.resource.data.lastRunSurvived is bool)
-        && (!('lastRunNight' in request.resource.data) || (request.resource.data.lastRunNight is int && request.resource.data.lastRunNight >= 0 && request.resource.data.lastRunNight < 1000))
-        && (!('lastRunKills' in request.resource.data) || (request.resource.data.lastRunKills is int && request.resource.data.lastRunKills >= 0 && request.resource.data.lastRunKills < 1000000))
-        && (!('lastRunCoins' in request.resource.data) || (request.resource.data.lastRunCoins is int && request.resource.data.lastRunCoins >= 0 && request.resource.data.lastRunCoins < 100000000))
-        && (!('bestRunNight' in request.resource.data) || (request.resource.data.bestRunNight is int && request.resource.data.bestRunNight >= 0 && request.resource.data.bestRunNight < 1000))
-        && (!('bestRunKills' in request.resource.data) || (request.resource.data.bestRunKills is int && request.resource.data.bestRunKills >= 0 && request.resource.data.bestRunKills < 1000000))
-        && (!('bestRunCoins' in request.resource.data) || (request.resource.data.bestRunCoins is int && request.resource.data.bestRunCoins >= 0 && request.resource.data.bestRunCoins < 100000000))
-        && (!('bestRunDifficulty' in request.resource.data) || request.resource.data.bestRunDifficulty in ['easy', 'normal', 'hard', 'nightmare', 'apex'])
-        && (!('bestRunLoadout' in request.resource.data) || request.resource.data.bestRunLoadout in ['balanced', 'runner', 'tank'])
-        && (!('firstPlayedDate' in request.resource.data) || (request.resource.data.firstPlayedDate is string && request.resource.data.firstPlayedDate.size() <= 10))
-        && (!('accountCreatedAt' in request.resource.data) || request.resource.data.accountCreatedAt is int)
-        && (!('todayKills' in request.resource.data) || (request.resource.data.todayKills is int && request.resource.data.todayKills >= 0 && request.resource.data.todayKills < 1000000))
-        && (!('todayMinutes' in request.resource.data) || (request.resource.data.todayMinutes is int && request.resource.data.todayMinutes >= 0 && request.resource.data.todayMinutes < 100000));
+      allow write: if request.auth != null && request.auth.uid == userId && boardEntry(request.resource.data);
     }
 
     match /clans/{clanId} {

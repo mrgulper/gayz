@@ -26,7 +26,7 @@ test('the rules and the game agree: same limits, every counted place, the poll',
 })
 
 test('everything the game puts on the leaderboard is on the rules\' list', async ({ page }) => {
-  const list = src.slice(src.indexOf('match /leaderboard/{userId}'), src.indexOf('match /clans/{clanId}'))
+  const list = src.slice(src.indexOf('function boardEntry(d)'), src.indexOf('match /leaderboard/{userId}'))
   const allowed = [...list.match(/keys\(\)\.hasOnly\(\[([^\]]+)\]\)/)[1].matchAll(/'([A-Za-z]+)'/g)].map((m) => m[1])
   await gotoAndWaitForGame(page)
   const sent = await page.evaluate(async () => {

@@ -15,11 +15,12 @@ const PROJECT = 'demo-gayz'
 const FIREBASE_TOOLS = 'firebase-tools@16.0.1'
 const self = fileURLToPath(import.meta.url)
 
+const src = readFileSync(path.join(path.dirname(self), '../src/game/CloudSync.js'), 'utf8')
+const start = src.indexOf('FIRESTORE_SECURITY_RULES = `') + 'FIRESTORE_SECURITY_RULES = `'.length
+const rules = src.slice(start, src.indexOf('`', start))
+if (!rules.startsWith('rules_version') || rules.includes('\\') || rules.includes('${')) throw new Error('could not read the rules out of CloudSync.js')
+
 if (!process.env.FIRESTORE_EMULATOR_HOST) {
-  const src = readFileSync(path.join(path.dirname(self), '../src/game/CloudSync.js'), 'utf8')
-  const start = src.indexOf('FIRESTORE_SECURITY_RULES = `') + 'FIRESTORE_SECURITY_RULES = `'.length
-  const rules = src.slice(start, src.indexOf('`', start))
-  if (!rules.startsWith('rules_version') || rules.includes('\\') || rules.includes('${')) throw new Error('could not read the rules out of CloudSync.js')
   const dir = mkdtempSync(path.join(tmpdir(), 'gayz-rules-'))
   writeFileSync(path.join(dir, 'firestore.rules'), rules)
   writeFileSync(path.join(dir, 'firebase.json'), JSON.stringify({ firestore: { rules: 'firestore.rules' }, emulators: { firestore: { port: 8085 }, ui: { enabled: false } } }))
@@ -51,13 +52,15 @@ async function seed(where, fields) {
 let failed = 0
 async function check(what, want, run) {
   let got = 'allowed'
+  let why = ''
   try {
     await run()
   } catch (err) {
+    why = String(err?.message || '').slice(0, 300)
     got = err?.code === 'permission-denied' ? 'refused' : `error ${err?.code || err?.message}`
   }
   if (got !== want) failed++
-  console.log(`${got === want ? 'ok  ' : 'FAIL'} ${what}: ${got}${got === want ? '' : `, wanted ${want}`}`)
+  console.log(`${got === want ? 'ok  ' : 'FAIL'} ${what}: ${got}${got === want ? '' : `, wanted ${want} ${why}`}`)
 }
 const yes = (what, run) => check(what, 'allowed', run)
 const no = (what, run) => check(what, 'refused', run)
@@ -260,6 +263,32 @@ await no('a poll vote that is not a choice', () => vote('next-feature-2026', { o
 await no('a made-up poll', () => vote('my-poll', {}))
 await yes('a poll vote', () => vote('next-feature-2026', {}))
 await no('voting twice', () => vote('next-feature-2026', {}))
+
+// How much checking is left for the fullest entry before Firestore gives up
+// (1,000 steps): the rules again, with more and more `&& true` (2 steps each)
+// at the end of boardEntry. Goes last, it changes the emulator's rules.
+const LAST = 'd.todayMinutes < 100000))'
+async function room(more) {
+  const res = await fetch(`http://${host}:${port}/emulator/v1/projects/${PROJECT}:securityRules`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ rules: { files: [{ name: 'firestore.rules', content: rules.replace(LAST, LAST + ' && true'.repeat(more)) }] } }),
+  })
+  if (!res.ok) throw new Error(`rules with ${more} more: ${res.status} ${await res.text()}`)
+  return row({ hideCoins: false, clanTag: 'CATS', favoriteClass: 'tank', lastActiveAt: now, doNotDisturb: false, manualIdle: false }).then(() => true, () => false)
+}
+if (rules.split(LAST).length !== 2) throw new Error('boardEntry does not end the way room() thinks')
+await seed('playerIds/CAT123', { uid: { stringValue: 'cat' }, at: { integerValue: '1' } })
+let fits = -1
+for (let step = 256, at = 0; step >= 1; step /= 2) {
+  if (await room(at + step)) fits = at += step
+  else if (at === 0 && step === 1 && (await room(0))) fits = 0
+}
+console.log(`room left for the fullest leaderboard entry: ${fits < 0 ? 'none, it is refused' : `about ${fits * 2} of 1,000 steps`}`)
+if (fits < 30) {
+  failed++
+  console.log('FAIL that is less than 60 steps: shorten boardEntry before adding a field')
+}
 
 console.log(failed ? `${failed} wrong` : 'All rules do what they should.')
 process.exit(failed ? 1 : 0)
