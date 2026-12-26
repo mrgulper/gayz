@@ -2303,7 +2303,7 @@ function sandShape(theme, n = 0) {
   return out.filter((b) => b[3])
 }
 
-const PARTY_CARDS = ['cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card']
+const PARTY_CARDS = ['cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card', 'cw-card', 'fd-card', 'hd-card', 'hh-card', 'lf-card', 'lm-card', 'rps-card', 'tr-card', 'wb-card', 'ws-card', 'zc-card']
 
 function disposeTree(root) {
   root.traverse((o) => {

@@ -49,3 +49,47 @@ export function fakeServerDb() {
     },
   }
 }
+
+// The time for tests where several real pages share one pretend server. The
+// servers drop a player who's silent for 10 s (STALE_MS), and a busy test
+// machine can freeze a page longer than that - then the friend was thrown
+// out in the middle of a test and a bot took their place (December's big
+// test, 2026-12-25). So this clock waits for a page that's behind: it never
+// gets more than HOLD_MS past anyone still playing. Someone who leaves, or
+// says nothing for a whole minute, isn't waited for.
+const HOLD_MS = 5000
+export function fairClock() {
+  const heard = new Map() // page -> [this clock's time, real time] of its last call
+  let now = Date.now()
+  let real = now
+  return {
+    // `who` calls the server now -> the time to give it.
+    tick(who, t = Date.now()) {
+      let next = now + (t - real)
+      for (const [k, [at, seen]] of heard) if (k !== who && t - seen < 60000) next = Math.min(next, at + HOLD_MS)
+      now = Math.max(now, next)
+      real = t
+      heard.set(who, [now, t])
+      return now
+    },
+    gone(who) {
+      heard.delete(who)
+    },
+  }
+}
+
+// The servers' calls for one page, on that clock.
+export function serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer }) {
+  page.on('close', () => clock.gone(page))
+  return {
+    list: () => listServers(db),
+    create: (b) => createServer(db, b, clock.tick(page)),
+    join: (b) => joinServer(db, b, clock.tick(page)),
+    leave: async (b) => {
+      const out = await leaveServer(db, b, clock.tick(page))
+      clock.gone(page)
+      return out
+    },
+    sync: (b) => syncServer(db, b, clock.tick(page)),
+  }
+}

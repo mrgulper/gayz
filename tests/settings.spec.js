@@ -171,15 +171,13 @@ test('a tab reset only resets that tab', async ({ page }) => {
     return { open, kept: window.__game.settings.masterVolume, closed: !document.getElementById('reset-confirm-modal').classList.contains('open') }
   })
   expect(asked).toEqual({ open: true, kept: 30, closed: true })
-  try {
-    await page.evaluate(() => {
-      document.getElementById('reset-audio-defaults-btn').click()
-      document.getElementById('reset-confirm-ok-btn').click()
-    })
-  } catch {
-    // Expected - the reset reloads the page.
-  }
-  await page.waitForTimeout(1500)
+  // The reset reloads the page (it can cut the click's answer short).
+  const reloaded1 = page.waitForEvent('load')
+  await page.evaluate(() => {
+    document.getElementById('reset-audio-defaults-btn').click()
+    document.getElementById('reset-confirm-ok-btn').click()
+  }).catch(() => {})
+  await reloaded1
   await waitForGame(page)
   const after = await page.evaluate(() => {
     const s = window.__game.settings
@@ -290,15 +288,13 @@ test('gameplay tab: split from Controls, its own reset and a Theme reset', async
     Object.assign(g.settings, { uiFont: 'mono', nicknameFont: 'serif', crosshairSize: 150, sensitivity: 40 })
     localStorage.setItem('gayz-settings', JSON.stringify(g.settings))
   })
-  try {
-    await page.evaluate(() => {
-      document.getElementById('reset-theme-defaults-btn').click()
-      document.getElementById('reset-confirm-ok-btn').click()
-    })
-  } catch {
-    // Expected - the reset reloads the page.
-  }
-  await page.waitForTimeout(1500)
+  // The reset reloads the page (it can cut the click's answer short).
+  const reloaded2 = page.waitForEvent('load')
+  await page.evaluate(() => {
+    document.getElementById('reset-theme-defaults-btn').click()
+    document.getElementById('reset-confirm-ok-btn').click()
+  }).catch(() => {})
+  await reloaded2
   await waitForGame(page)
   const afterTheme = await page.evaluate(() => {
     const s = window.__game.settings
@@ -306,15 +302,13 @@ test('gameplay tab: split from Controls, its own reset and a Theme reset', async
   })
   expect(afterTheme).toEqual(['default', 'default', 150, 40])
   // Reset Gameplay: crosshair goes back, sensitivity (Controls) stays.
-  try {
-    await page.evaluate(() => {
-      document.getElementById('reset-gameplay-defaults-btn').click()
-      document.getElementById('reset-confirm-ok-btn').click()
-    })
-  } catch {
-    // Expected - the reset reloads the page.
-  }
-  await page.waitForTimeout(1500)
+  // The reset reloads the page (it can cut the click's answer short).
+  const reloaded3 = page.waitForEvent('load')
+  await page.evaluate(() => {
+    document.getElementById('reset-gameplay-defaults-btn').click()
+    document.getElementById('reset-confirm-ok-btn').click()
+  }).catch(() => {})
+  await reloaded3
   await waitForGame(page)
   const afterGameplay = await page.evaluate(() => [window.__game.settings.crosshairSize, window.__game.settings.sensitivity])
   expect(afterGameplay).toEqual([100, 40])
@@ -445,7 +439,10 @@ test('the extra Audio settings save, work and reset with the Audio tab', async (
     return [s.musicVolume, s.monoAudio, s.quietHours, document.getElementById('ms-music-volume').value]
   })
   expect(saved).toEqual([30, true, '22', '30'])
-  await page.evaluate(() => window.__game._resetSettingsTab('audio'))
+  // The reset reloads the page: wait for the new one, not the old one's last moment.
+  const reloaded = page.waitForEvent('load')
+  await page.evaluate(() => window.__game._resetSettingsTab('audio')).catch(() => {})
+  await reloaded
   await waitForGame(page)
   const reset = await page.evaluate(() => [window.__game.settings.musicVolume, window.__game.settings.monoAudio])
   expect(reset).toEqual([100, false])
