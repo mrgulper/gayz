@@ -49,6 +49,10 @@ jobs:
       - name: Database rules
         run: node scripts/check-rules.mjs
 
+      # Deletes a pretend account with the real server code, same way.
+      - name: Delete My Account
+        run: node scripts/check-delete-account.mjs
+
   # The tests are split across 19 machines that run side by side (each
   # still one test at a time - see workers in playwright.config.js).
   # One machine took ~1h for all of them. Free on a public repo; the free

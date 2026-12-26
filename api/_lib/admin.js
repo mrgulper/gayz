@@ -205,7 +205,7 @@ const ID_CHANGE_MS = 30 * 24 * 60 * 60 * 1000
 // Banned, or warned this recently: no buying a custom ID in the Shop.
 export const ID_SHOP_WARN_MS = 30 * 24 * 60 * 60 * 1000
 
-function activeBan(ban, now) {
+export function activeBan(ban, now) {
   if (!ban || typeof ban !== 'object') return null
   const until = Number(ban.until) || 0
   if (until && until <= now) return null
@@ -350,7 +350,7 @@ function cleanOff(o) {
   return SWITCH_IDS.filter((id) => o?.[id] === true)
 }
 
-function activeMute(m, now) {
+export function activeMute(m, now) {
   if (!m || typeof m !== 'object') return null
   const until = Number(m.until) || 0
   if (until && until <= now) return null
