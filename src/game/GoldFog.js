@@ -178,6 +178,8 @@ const TOUGH = {
   // Chapter 5.
   40: { hp: 1.1, bite: 1.3, pace: 1.16 },
   41: { hp: 1.12, bite: 1.35, pace: 1.18 },
+  42: { hp: 1.12, bite: 1.35, pace: 1.18 },
+  43: { hp: 1.12, bite: 1.35, pace: 1.18 },
 }
 // ...and they don't pop up in front of you: a zombie waits in the queue
 // while its spot is in view (inside the fog's reach), up to HIDE_WAIT_S.
@@ -282,12 +284,12 @@ const ESCORT_PATH = [[4.5, -23.5], [4.5, -17], [4, -6.5], [4.5, -3], [15, -3], [
 
 // Places where every zombie climbs out of the ground (sand, snow, moss),
 // seen or not.
-const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tvtower', 'echoroof', 'glow'])
+const RISE_ZONES = new Set(['creek', 'frost', 'beach', 'jungle', 'works', 'vault', 'manor', 'lastfog', 'crack', 'bridge', 'mall', 'skyline', 'subway', 'power', 'park', 'coaster', 'tvtower', 'echoroof', 'glow', 'lantern', 'digger'])
 
 // Speakers in scenes: their name's key.
 const WHO = { nana: 'gfNana', you: 'gfYou', gaymi: 'gfGaymi', tess: 'gfTess', collector: 'gfCollector', victor: 'gfVictor', conductor: 'gfConductor', goldmouth: 'gfGoldmouth', baker: 'gfBaker', postie: 'gfPostie', teacher: 'gfTeacher',
   // (Chapter 4: the fog itself, first in Nana's voice.)
-  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell', livewire: 'gfLiveWire', king: 'gfKing', echo: 'gfEcho' }
+  voice: 'gfVoice', hunger: 'gfHunger', penny: 'gfPenny', tollkeeper: 'gfTollKeeper', guard: 'gfMallGuard', bell: 'gfBell', livewire: 'gfLiveWire', king: 'gfKing', echo: 'gfEcho', pick: 'gfOldPick' }
 // Where Tess stands in the camp in Mission 5 (by Gaymi).
 const TESS_CAMP = [66.5, 0.5]
 // The ship's deck: a zombie standing on it (height above the street).
@@ -1661,6 +1663,7 @@ export class GoldFog {
     if (z.gfMini) this.extras?.down(z, at)
     // A battery (or train part) zombie drops what it swallowed.
     if (z.gfItem) this._dropBattery(at, z.gfItem)
+    this.line?.gems?.shattered(z)
     // Out of the ice: plow parts and gems (Frostpine.js).
     this.line?.onKill?.(z, at)
     // Knocked off the train: coins spill out (the loot along the tracks).
@@ -2542,6 +2545,12 @@ export class GoldFog {
     hidePill('gfradio')
     if (this.online) this.online.wonAll()
     else this.s._win()
+  }
+
+  // The gold chest plate (GoldArmor.js): this hit would have knocked someone
+  // down, and doesn't. p2: Player 2. -> true: saved.
+  saves(p2 = false) {
+    return !this.over && !!this.line?.plate?.save(p2)
   }
 
   // How fast someone at p walks (the last boss's gold floor; a bumper car,

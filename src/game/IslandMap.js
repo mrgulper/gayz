@@ -36,6 +36,10 @@ import { GoingDown, LIFT_STEPS, LIFT_TESS, LIFT_GAYMI } from './GoingDown.js'
 import { buildShaft } from './ShaftPlace.js'
 import { GlowCaves, GLOW_STEPS, GLOW_TESS, GLOW_GAYMI } from './GlowCaves.js'
 import { buildCaves } from './CavePlace.js'
+import { Lanternside, LANTERN_STEPS, LANTERN_TESS, LANTERN_GAYMI } from './Lanternside.js'
+import { buildLanternside } from './LanternPlace.js'
+import { TheDigger, DIG_STEPS, DIG_TESS, DIG_GAYMI } from './TheDigger.js'
+import { buildDiggerTunnel } from './DiggerPlace.js'
 import { Breathe, BREATHE_STEPS, BREATHE_TESS, BREATHE_GAYMI } from './Breathe.js'
 
 export const ISLE_STREET = 22
@@ -60,6 +64,8 @@ export const CITY_ECHO = 39
 // Chapter 5, The Way Down.
 export const DEEP_LIFT = 40
 export const DEEP_GLOW = 41
+export const DEEP_LANTERN = 42
+export const DEEP_DIGGER = 43
 
 const PLACES = {
   [ISLE_CROSSING]: { zone: 'sea', built: ['ferry', buildFerry], make: IslandShore, tess: islandTess(ISLE_CROSSING), gaymi: islandGaymi(ISLE_CROSSING) },
@@ -88,7 +94,9 @@ const PLACES = {
   [CITY_ECHO]: { zone: 'echoroof', built: ['echoroof', buildEchoRoof], make: TheEcho, tess: ECHO_TESS, gaymi: ECHO_GAYMI },
   [DEEP_LIFT]: { zone: 'shaft', built: ['shaft', buildShaft], make: GoingDown, tess: LIFT_TESS, gaymi: LIFT_GAYMI },
   [DEEP_GLOW]: { zone: 'glow', built: ['glow', buildCaves], make: GlowCaves, tess: GLOW_TESS, gaymi: GLOW_GAYMI },
+  [DEEP_LANTERN]: { zone: 'lantern', built: ['lantern', buildLanternside], make: Lanternside, tess: LANTERN_TESS, gaymi: LANTERN_GAYMI },
+  [DEEP_DIGGER]: { zone: 'digger', built: ['digger', buildDiggerTunnel], make: TheDigger, tess: DIG_TESS, gaymi: DIG_GAYMI },
 }
 
 export const islandPlace = (mission) => PLACES[mission] || null
-export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS, TVT_STEPS, ECHO_STEPS, LIFT_STEPS, GLOW_STEPS]
+export const ISLE_MISSIONS = [...ISLAND_MISSIONS, STREET_STEPS, PAYDAY_STEPS, JUNGLE_STEPS, WORKS_STEPS, VAULT_STEPS, BREATHE_STEPS, MANOR_STEPS, LASTFOG_STEPS, CRACK_STEPS, BRIDGE_STEPS, MALL_STEPS, SKY_STEPS, SUB_STEPS, POW_STEPS, PARK_STEPS, COAST_STEPS, TVT_STEPS, ECHO_STEPS, LIFT_STEPS, GLOW_STEPS, LANTERN_STEPS, DIG_STEPS]

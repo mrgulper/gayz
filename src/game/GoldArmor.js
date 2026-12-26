@@ -1,15 +1,28 @@
-// The Gold Fog, Chapter 5 (2026-12-25): the first miners' gold armor. Only
-// the helmet so far (Mission 2, GlowCaves.js): treasure you haven't found
-// and secret doors glow through the rock when you're near. Always on (the
-// owner's pick: no button). Each game works it out by itself.
+// The Gold Fog, Chapter 5 (2026-12-25): the first miners' gold armor. No
+// buttons (the owner's pick), and each game works its own out.
+//   - The helmet (Mission 2, GlowCaves.js): treasure you haven't found and
+//     secret doors glow through the rock when you're near.
+//   - The chest plate (Mission 4, TheDigger.js): the hit that would knock
+//     you down doesn't, and throws them back. Then it has to charge again.
 // Meshes only, never a light.
 import * as THREE from 'three'
+import { t } from './i18n.js'
+import { audioEngine } from './Audio.js'
+import { showPill, hidePill } from './PlayPills.js'
 import { STORY_Y } from './StoryHeight.js'
 
 const Y = STORY_Y
 const SEE_R = 30
 const MARKS = 14
 const HEAD = 27.5 // up a character's 32 steps
+const CHEST = 18
+// The plate: how long till it's ready again, the health you're left with,
+// how far it throws them. Guesses.
+export const PLATE_S = 60
+const PLATE_HEALTH = 0.4
+const PLATE_R = 7
+const PLATE_STUN_S = 2.2
+const PLATE_SAFE_S = 1.5
 
 // The helmet itself, in a character's own steps (its head is 8 wide).
 export function makeHelmet() {
@@ -30,6 +43,78 @@ export function makeHelmet() {
   return g
 }
 
+// The plate, front and back, with shoulders.
+export function makePlate() {
+  const g = new THREE.Group()
+  const gold = new THREE.MeshLambertMaterial({ color: 0xffc531, emissive: 0x8a5c08 })
+  const deep = new THREE.MeshLambertMaterial({ color: 0xc98a12, emissive: 0x4a3006 })
+  const box = (w, h, d, m, x, y, z) => {
+    const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m)
+    o.position.set(x, y, z)
+    g.add(o)
+  }
+  box(8.8, 8.4, 5.2, gold, 0, 1.2, 0)
+  box(7.6, 2.4, 5.4, deep, 0, -4, 0)
+  box(1, 8.6, 5.6, deep, 0, 1.2, 0)
+  for (const s of [-1, 1]) {
+    const pad = new THREE.Mesh(new THREE.SphereGeometry(2.9, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), gold)
+    pad.position.set(s * 5.6, 4.2, 0)
+    g.add(pad)
+  }
+  const gem = new THREE.Mesh(new THREE.OctahedronGeometry(1.5), new THREE.MeshBasicMaterial({ color: 0x8ff0ff, fog: false }))
+  gem.position.set(0, 2, 2.9)
+  gem.name = 'gem'
+  g.add(gem)
+  g.name = 'gf-gold-plate'
+  return g
+}
+
+// One piece, on everyone here with a body to put it on.
+class Worn {
+  constructor(fog, make, y) {
+    this.F = fog
+    this.make = make
+    this.y = y
+    this.on = new Map() // whose body -> the piece on it
+  }
+
+  get size() {
+    return this.on.size
+  }
+
+  dress() {
+    const s = this.F.s
+    const list = [s.bm.tryMode._body?.char, s.couch?.joined ? s.couch.body?.char : null]
+    for (const p of s.net?.players?.values?.() || []) list.push(p.body)
+    const now = new Set(list.filter(Boolean))
+    for (const [char, m] of this.on) {
+      if (now.has(char)) continue
+      this._off(m)
+      this.on.delete(char)
+    }
+    for (const char of now) {
+      if (this.on.has(char)) continue
+      const m = this.make()
+      m.position.y = this.y
+      char.add(m)
+      this.on.set(char, m)
+    }
+  }
+
+  _off(m) {
+    m.removeFromParent()
+    m.traverse((o) => {
+      o.geometry?.dispose()
+      o.material?.dispose()
+    })
+  }
+
+  dispose() {
+    for (const m of this.on.values()) this._off(m)
+    this.on.clear()
+  }
+}
+
 export class GoldHelmet {
   // secrets: () => [{ x, y, z }] of the secret doors still shut.
   constructor(line, secrets = () => []) {
@@ -39,7 +124,7 @@ export class GoldHelmet {
     this.on = false
     this._t = 0
     this._look = 0
-    this._worn = new Map() // whose body -> the helmet on it
+    this._worn = new Worn(this.F, makeHelmet, HEAD)
     this._marks = []
   }
 
@@ -57,38 +142,6 @@ export class GoldHelmet {
       g.visible = false
       this._marks.push(this.L._add(g, 'gf-helmet-glow'))
     }
-  }
-
-  // Everyone here with a body to put it on.
-  _bodies() {
-    const s = this.F.s
-    const out = [s.bm.tryMode._body?.char, s.couch?.joined ? s.couch.body?.char : null]
-    for (const p of s.net?.players?.values?.() || []) out.push(p.body)
-    return out.filter(Boolean)
-  }
-
-  _dress() {
-    const now = new Set(this._bodies())
-    for (const [char, m] of this._worn) {
-      if (now.has(char)) continue
-      this._off(m)
-      this._worn.delete(char)
-    }
-    for (const char of now) {
-      if (this._worn.has(char)) continue
-      const m = makeHelmet()
-      m.position.y = HEAD
-      char.add(m)
-      this._worn.set(char, m)
-    }
-  }
-
-  _off(m) {
-    m.removeFromParent()
-    m.traverse((o) => {
-      o.geometry?.dispose()
-      o.material?.dispose()
-    })
   }
 
   // What's glowing now, nearest first.
@@ -109,7 +162,7 @@ export class GoldHelmet {
     this._look -= dt
     if (this._look <= 0) {
       this._look = 0.25
-      this._dress()
+      this._worn.dress()
       this._list = this._near()
     }
     const B = this.F.B
@@ -125,9 +178,110 @@ export class GoldHelmet {
   }
 
   dispose() {
-    for (const m of this._worn.values()) this._off(m)
-    this._worn.clear()
+    this._worn.dispose()
     this._marks = []
+    this.on = false
+  }
+}
+
+export class GoldPlate {
+  constructor(line) {
+    this.L = line
+    this.F = line.F
+    this.on = false
+    this.charge = [1, 1] // mine, Player 2's
+    this.saved = 0
+    this._look = 0
+    this._worn = new Worn(this.F, makePlate, CHEST)
+    this._ringT = 0
+  }
+
+  wear() {
+    if (this.on) return
+    this.on = true
+    const B = this.F.B
+    this.ring = new THREE.Mesh(new THREE.RingGeometry(0.85 * B, B, 48), new THREE.MeshBasicMaterial({ color: 0xffd84a, transparent: true, side: THREE.DoubleSide, depthWrite: false, fog: false }))
+    this.ring.rotation.x = -Math.PI / 2
+    this.ring.visible = false
+    this.L._add(this.ring, 'gf-plate-ring')
+  }
+
+  // Out of health (SurvivalDeath, CouchCoop): not this time. -> true: saved.
+  save(p2 = false) {
+    const i = p2 ? 1 : 0
+    if (!this.on || this.charge[i] < 1) return false
+    this.charge[i] = 0
+    this.saved++
+    const { s } = this.F
+    const c = s.couch
+    if (p2) c.p2.health = Math.round(c.maxHealth * PLATE_HEALTH)
+    else {
+      s.health = Math.round((s.maxHealth || 100) * PLATE_HEALTH)
+      s._biteSafeUntil = performance.now() + PLATE_SAFE_S * 1000
+    }
+    const p = p2 ? c.p2 : s.bodyPos()
+    this.show(p)
+    if (this.L.mirror) this.F.online.act('plate')
+    else {
+      this.F.online?.event('plate', p.x, p.y, p.z)
+      this.push(p)
+    }
+    this.F._radio(t('gfPlateSaved'))
+    return true
+  }
+
+  // The flash of it, at p.
+  show(p) {
+    const B = this.F.B
+    this._ringT = 0.6
+    this.ring?.position.set(p.x * B, (p.y + 0.3) * B, p.z * B)
+    this.F.s._shake?.(10)
+    for (const kind of ['bell', 'clank', 'whoosh']) try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
+  }
+
+  // (host) Everything close is thrown back, and stands there dazed.
+  push(p) {
+    for (const zb of this.F.s.zombies) {
+      const dx = zb.x - p.x
+      const dz = zb.z - p.z
+      const d = Math.hypot(dx, dz) || 1
+      if (!(zb.health > 0) || d > PLATE_R || zb.gfBoss || zb.gfLeap || zb.gfOut) continue
+      zb.vx += (dx / d) * 14
+      zb.vz += (dz / d) * 14
+      zb.frozen = Math.max(zb.frozen || 0, PLATE_STUN_S)
+    }
+  }
+
+  update(dt) {
+    if (!this.on) return
+    this._look -= dt
+    if (this._look <= 0) {
+      this._look = 0.25
+      this._worn.dress()
+    }
+    for (const i of [0, 1]) {
+      if (this.charge[i] >= 1) continue
+      this.charge[i] = Math.min(1, this.charge[i] + dt / PLATE_S)
+      if (this.charge[i] >= 1) try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
+    }
+    if (this._ringT > 0) {
+      this._ringT = Math.max(0, this._ringT - dt)
+      const k = 1 - this._ringT / 0.6
+      this.ring.visible = this._ringT > 0
+      this.ring.scale.setScalar(0.5 + k * PLATE_R)
+      this.ring.material.opacity = 0.9 * (1 - k)
+    }
+    const left = Math.ceil((1 - this.charge[0]) * PLATE_S)
+    const text = this.F.over ? '' : left ? t('gfPlateCharge', { n: left }) : t('gfPlateReady')
+    if (text === this._text) return
+    this._text = text
+    if (text) showPill('gfplate', text)
+    else hidePill('gfplate')
+  }
+
+  dispose() {
+    hidePill('gfplate')
+    this._worn.dispose()
     this.on = false
   }
 }

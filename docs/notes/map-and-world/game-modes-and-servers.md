@@ -234,6 +234,15 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Spawn spots must not be a mushroom's stem: a zombie put in one gets stuck and the fight never ends.
 - Tests: `story-deep.spec.js`, `story-online-11.spec.js`.
 
+## Chapter 5, batch 2 (2026-12-26: missions index 42 and 43)
+- The owner's picks: "freeze, then shoot" for Shatter, Lanternside "dark, then cozy", a chase that's "scary but fair", the Digger "trick it, then climb in" (three times, each harder).
+- **Mission 3** `Lanternside.js` + `LanternPlace.js` (z 4100). `LAMPS` (seven, the last is the big lantern): Use starts one warming (`warm`, `fill`), it only fills with somebody in the ring, slower with a zombie beside it, `COME[i]` = who comes when it's that full. A lit one is safe ground: `_keepOut` pushes zombies out, `_healStep` heals, one stuck in the light or on a roof for `LIT_S` melts (before that a zombie on a roof could hold up a fight for ever). Lighting one finishes the zombies near it. Only zombies near the lamp count for `WAVE_MAX`: others stand stranded behind lit streets.
+- **Shatter** (`GemPowers.js`, `giveShatter()`): on top of Freeze. Frozen zombies are brittle (`_brittle`), a hit kills one, `shattered()` bursts it and passes it on to the frozen ones near.
+- **Mission 4** `TheDigger.js` + `DiggerPlace.js` (z 4300; its cells carry their block id as a 4th number). `run` steps: speed by how far behind it is, caught = hurt and thrown on ahead (`_catchStep`, each game its own players). Fight: `roar` > `aim` (red lane; still for `LOCK_S` before it goes) > `charge` > `bump` (wall) or `stuck` (rock, `CRASHES` of them) > inside (its belly is a room of its own at z 4370, `inBelly`) > `alarm`. Nobody out in time = thrown out, hurt. No kill spots on `ROCKS` (a zombie inside one never comes out).
+- **Gold chest plate** (`GoldPlate` in `GoldArmor.js`): `goldFog.saves(p2)` is asked when health runs out (`SurvivalDeath`, `CouchCoop`); a charge each, `PLATE_S`.
+- Difficulty (12-26, robot): average players win the big lantern about 2 times in 3; a newbie needs a few tries at the last round of the Digger. Not hand-tested.
+- Tests: `story-deep-2.spec.js`, `story-online-12.spec.js`.
+
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
 - **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.
@@ -276,7 +285,6 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Robots with only the starter rifle: 4 turrets in City 1 won in 111 s, 6 in City 3 in 119 s, one street lost each time; no turrets: after 200 s it had 19% left and 4 streets had light. (2600 health was over in 30 s, 6000 not in 200 s.) `_makeZombie` already puts a zombie in `s.zombies`: pushed again, it does everything twice as fast. Never played with real friends. All numbers are guesses.
 - Tests: `take-back-online.spec`.
 
-- Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
 
 ## You Are the Horde (2026-12-25)
 - The owner's picks: take the city street by street with a last fight (10 to 15 minutes, a real ending), camera behind and above, and when you fall you jump into another zombie of yours. Alone only for now: no Couch Co-op, no servers.
