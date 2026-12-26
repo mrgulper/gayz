@@ -250,7 +250,7 @@ await yes('my entry after that', () => row())
 await no("somebody else's entry", () => row({}, 'bob'))
 await no('junk on the leaderboard', () => row({ junk: 'x'.repeat(1000) }))
 await seed('playerIds/BOB123', { uid: { stringValue: 'bob' }, at: { integerValue: '1' } })
-for (const [k, v] of [['ns', 'x'.repeat(100)], ['totalKills', 'lots'], ['totalKills', '5'], ['totalDeaths', -1], ['xp', 1.5], ['updatedAt', 'now'], ['hideClan', 'x'.repeat(100)], ['clanId', 'x'.repeat(1000)], ['clanId', 5], ['bio', 'x'.repeat(5001)], ['bio', 5], ['todayMinutes', 'x'],
+for (const [k, v] of [['ns', 'x'.repeat(100)], ['totalKills', 'lots'], ['totalKills', '5'], ['totalDeaths', -1], ['xp', '9'], ['updatedAt', 'now'], ['hideClan', 'x'.repeat(100)], ['clanId', 'x'.repeat(1000)], ['clanId', 5], ['bio', 'x'.repeat(5001)], ['bio', 5], ['todayMinutes', 'x'],
   ['name', 'x'.repeat(25)], ['name', ['x']], ['region', 'moon'], ['playerId', 'x'], ['playerId', 'BOB123'], ['bestNight', 1000], ['bestNight', '5'], ['achievementCount', 1001], ['speedrunMs', 999], ['speedrunMs', 'fast'], ['parkourMs', 36000000], ['clanXpClan', ['c2']], ['cwW', 'x'.repeat(10)], ['cwPM', 5], ['cwWP', -5],
   ['favoriteDifficulty', 'x'], ['bestRunLoadout', 'wizard'], ['lastRunSurvived', 'yes'], ['firstPlayedDate', 'x'.repeat(100)], ['clanTag', 'LONGTAG']]) await no(`a wrong ${k} (${String(v).slice(0, 12)})`, () => row({ [k]: v }))
 await no('an entry without its best wave', () => fs.setDoc(fs.doc(cat, 'leaderboard/cat'), { name: 'Cat', bestKills: 5, bestKillStreak: 5, achievementCount: 5 }))
@@ -277,7 +277,7 @@ await no('voting twice', () => vote('next-feature-2026', {}))
 // changes the emulator's rules.
 const STEPS = 5
 let tries = 0
-const LAST = "whole(d.get('cwPMP', 0), 100000000)"
+const LAST = "d.get('cwPMP', 0) < 100000000"
 const pairs = (count) => (count === 1 ? 'd.bestNight < 1000' : `(${pairs(Math.ceil(count / 2))} && ${pairs(Math.floor(count / 2))})`)
 async function room(more) {
   const res = await fetch(`http://${host}:${port}/emulator/v1/projects/${PROJECT}:securityRules`, {
@@ -298,9 +298,9 @@ await seed('playerIds/CAT123', { uid: { stringValue: 'cat' }, at: { integerValue
 let fits = (await room(0)) ? 0 : -1
 if (fits === 0) for (let step = 256; step >= 1; step /= 2) if (await room(fits + step)) fits += step
 console.log(`room left for the fullest leaderboard entry: ${fits < 0 ? 'none, it is refused' : `about ${fits * STEPS} of 1,000 steps`}`)
-if (fits * STEPS < 60) {
+if (fits * STEPS < 150) {
   failed++
-  console.log('FAIL that is less than 60 steps: shorten boardEntry before adding a field')
+  console.log('FAIL that is less than 150 steps: shorten boardEntry before adding a field')
 } else if (fits * STEPS >= 1000) {
   failed++
   console.log('FAIL that cannot be: the measuring itself is broken')

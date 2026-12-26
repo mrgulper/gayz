@@ -244,12 +244,11 @@ service cloud.firestore {
     // its own check. Firestore refuses a save once checking it takes more
     // than 1,000 steps (every name, number, dot and && is one), and an entry
     // has about 50 fields. That's why they are checked in short ways here:
-    // d.get(field, one that is fine) instead of asking if it's there, and a
-    // few texts stuck together for one check (+ refuses anything that isn't
-    // text). scripts/check-rules.mjs measures how much room is left.
-    function whole(v, under) {
-      return v is int && v >= 0 && v < under;
-    }
+    // d.get(field, one that is fine) instead of asking if it's there, numbers
+    // by >= and < alone (both refuse anything that isn't a number), a few
+    // texts stuck together for one check (+ refuses anything that isn't
+    // text), and no helper functions, a call costs extra.
+    // scripts/check-rules.mjs measures how much room is left.
     function boardEntry(d) {
       return d.keys().hasOnly(['name', 'ns', 'playerId', 'region', 'bio', 'updatedAt', 'lastActiveAt', 'doNotDisturb', 'manualIdle', 'hideCoins', 'hideClan',
           'bestNight', 'bestKills', 'bestKillStreak', 'achievementCount', 'totalKills', 'totalDeaths', 'totalRuns', 'xp', 'lifetimePlaytimeSeconds', 'longestSurvivalMs',
@@ -257,10 +256,10 @@ service cloud.firestore {
           'speedrunMs', 'parkourMs', 'duelRating', 'duelWins', 'favoriteClass', 'favoriteDifficulty', 'lastRunSurvived', 'lastRunNight', 'lastRunKills', 'lastRunCoins',
           'bestRunNight', 'bestRunKills', 'bestRunCoins', 'bestRunDifficulty', 'bestRunLoadout', 'firstPlayedDate', 'accountCreatedAt', 'todayKills', 'todayMinutes'])
         // These four are always there.
-        && whole(d.bestNight, 1000)
-        && whole(d.bestKills, 1000000)
-        && whole(d.bestKillStreak, 100000)
-        && whole(d.achievementCount, 1001)
+        && d.bestNight is int && d.bestNight >= 0 && d.bestNight < 1000
+        && d.bestKills is int && d.bestKills >= 0 && d.bestKills < 1000000
+        && d.bestKillStreak is int && d.bestKillStreak >= 0 && d.bestKillStreak < 100000
+        && d.achievementCount is int && d.achievementCount >= 0 && d.achievementCount < 1001
         // The shown name and its style, the profile's bio (5000 is what the
         // game cuts it to) and the first day played.
         && d.get('name', '').matches('(?s).{0,24}')
@@ -280,27 +279,27 @@ service cloud.firestore {
         && d.get('hideCoins', true) is bool
         && d.get('hideClan', true) is bool
         && d.get('lastRunSurvived', true) is bool
-        && whole(d.get('xp', 0), 1000000000)
-        && whole(d.get('totalKills', 0), 1000000000)
-        && whole(d.get('totalDeaths', 0), 1000000)
-        && whole(d.get('totalRuns', 0), 1000000)
-        && whole(d.get('lifetimePlaytimeSeconds', 0), 315360000)
-        && whole(d.get('longestSurvivalMs', 0), 999999999)
-        && whole(d.get('todayKills', 0), 1000000)
-        && whole(d.get('todayMinutes', 0), 100000)
-        && whole(d.get('lastRunNight', 0), 1000)
-        && whole(d.get('lastRunKills', 0), 1000000)
-        && whole(d.get('lastRunCoins', 0), 100000000)
-        && whole(d.get('bestRunNight', 0), 1000)
-        && whole(d.get('bestRunKills', 0), 1000000)
-        && whole(d.get('bestRunCoins', 0), 100000000)
+        && d.get('xp', 0) >= 0 && d.get('xp', 0) < 1000000000
+        && d.get('totalKills', 0) >= 0 && d.get('totalKills', 0) < 1000000000
+        && d.get('totalDeaths', 0) >= 0 && d.get('totalDeaths', 0) < 1000000
+        && d.get('totalRuns', 0) >= 0 && d.get('totalRuns', 0) < 1000000
+        && d.get('lifetimePlaytimeSeconds', 0) >= 0 && d.get('lifetimePlaytimeSeconds', 0) < 315360000
+        && d.get('longestSurvivalMs', 0) >= 0 && d.get('longestSurvivalMs', 0) < 999999999
+        && d.get('todayKills', 0) >= 0 && d.get('todayKills', 0) < 1000000
+        && d.get('todayMinutes', 0) >= 0 && d.get('todayMinutes', 0) < 100000
+        && d.get('lastRunNight', 0) >= 0 && d.get('lastRunNight', 0) < 1000
+        && d.get('lastRunKills', 0) >= 0 && d.get('lastRunKills', 0) < 1000000
+        && d.get('lastRunCoins', 0) >= 0 && d.get('lastRunCoins', 0) < 100000000
+        && d.get('bestRunNight', 0) >= 0 && d.get('bestRunNight', 0) < 1000
+        && d.get('bestRunKills', 0) >= 0 && d.get('bestRunKills', 0) < 1000000
+        && d.get('bestRunCoins', 0) >= 0 && d.get('bestRunCoins', 0) < 100000000
         // Best times in ms, from 1 second up to 10 hours: Speedrun
         // (Speedrun.js) and the Obstacle Course (PartyParkour.js). The Duel
         // Arena's rating and wins (PartyDuel.js).
-        && whole(d.get('speedrunMs', 1000) - 1000, 35999000)
-        && whole(d.get('parkourMs', 1000) - 1000, 35999000)
-        && whole(d.get('duelRating', 0), 100000)
-        && whole(d.get('duelWins', 0), 100000)
+        && d.get('speedrunMs', 1000) >= 1000 && d.get('speedrunMs', 1000) < 36000000
+        && d.get('parkourMs', 1000) >= 1000 && d.get('parkourMs', 1000) < 36000000
+        && d.get('duelRating', 0) >= 0 && d.get('duelRating', 0) < 100000
+        && d.get('duelWins', 0) >= 0 && d.get('duelWins', 0) < 100000
         && (d.get('favoriteDifficulty', '') + d.get('bestRunDifficulty', '')).matches('(easy|normal|hard|nightmare|apex)?(easy|normal|hard|nightmare|apex)?')
         && (d.get('favoriteClass', '') + d.get('bestRunLoadout', '')).matches('(balanced|runner|tank)?(balanced|runner|tank)?')
         // This month's clan XP (Xp.js) and the Clan War points in
@@ -309,11 +308,11 @@ service cloud.firestore {
         && d.get('clanTag', '').matches('(?s).{0,4}')
         && (d.get('clanId', '') + d.get('clanXpClan', '') + d.get('cwClan', '')).matches('(?s).{0,120}')
         && (d.get('clanXpMonth', '') + d.get('cwW', '') + d.get('cwPW', '') + d.get('cwM', '') + d.get('cwPM', '')).matches('[0-9-]{0,41}')
-        && whole(d.get('clanXp', 0), 100000000)
-        && whole(d.get('cwWP', 0), 100000000)
-        && whole(d.get('cwPWP', 0), 100000000)
-        && whole(d.get('cwMP', 0), 100000000)
-        && whole(d.get('cwPMP', 0), 100000000);
+        && d.get('clanXp', 0) >= 0 && d.get('clanXp', 0) < 100000000
+        && d.get('cwWP', 0) >= 0 && d.get('cwWP', 0) < 100000000
+        && d.get('cwPWP', 0) >= 0 && d.get('cwPWP', 0) < 100000000
+        && d.get('cwMP', 0) >= 0 && d.get('cwMP', 0) < 100000000
+        && d.get('cwPMP', 0) >= 0 && d.get('cwPMP', 0) < 100000000;
     }
 
     match /leaderboard/{userId} {
