@@ -121,6 +121,11 @@ test('City online: a friend sees my city, wins a street and builds; theirs stays
   await b.evaluate(() => { const k = window.K(); window.__q2 = k.build.spots.filter((q) => q.id === 'main')[1]; window.__was = window.S().coins; k.build.make(window.__q2, 'turret') })
   await a.evaluate(() => { const k = window.K(); const q = k.build.spots.filter((o) => o.id === 'main')[1]; if (!q.kind) { window.S().coins = 5000; k.build.make(q, 'clinic') } })
   await until(b, () => window.__q2.kind === 'clinic' ? window.S().coins === window.__was : window.__q2.kind === 'turret' && !window.__q2.wait)
+  // Nor can a changed game ask the host for it.
+  await b.evaluate(() => { const n = window.K().net; n.act('drop', window.K().build.spots.indexOf(window.__q)); n.me = () => ({ d: 0, b: 1, u: n._acts }) })
+  await until(a, () => window.K().net.others[0].gf?.u?.some((u) => /drop/.test(u)))
+  await a.waitForTimeout(500)
+  expect(await a.evaluate(() => window.K().build.spots.find((q) => q.id === 'main').kind)).toBe('market')
   // The starter takes it down: gone for both.
   await a.evaluate(() => { const k = window.K(); const q = k.build.spots.find((o) => o.id === 'main'); k.build.takeDown(q) })
   await until(b, () => !window.__q.kind)

@@ -372,10 +372,16 @@ export class TakeBackBuild {
     q.stuck = 0
   }
 
+  // Only in the starter's own game, while it runs here: nobody else's page can
+  // ask for it, so a friend with a changed game can't tear the city down.
+  get mayTakeDown() {
+    return this.k.starter && !this.k.mirror
+  }
+
   // Half of what it cost comes back. (Not `_earn`: what you earn is kept
   // after the game, and building and taking down would make coins.)
   takeDown(q, who = 'p1') {
-    if (!q.kind || q.broken || q.pending || !this.k.starter) return false
+    if (!q.kind || q.broken || q.pending || !this.mayTakeDown) return false
     const n = this.back(q)
     const kind = t(`tbKind_${q.kind}`)
     q.kind = ''
@@ -383,7 +389,6 @@ export class TakeBackBuild {
     this.purse(who).coins += n
     this._save()
     this._draw(q)
-    if (this.k.mirror) this._order(q, 0, 'drop')
     this.say(who, t('tbTakenDown', { kind, n }), 3)
     sfx('hit')
     this.s._renderHud()
@@ -459,16 +464,6 @@ export class TakeBackBuild {
     this._save()
     this._start(q)
     return true
-  }
-
-  // The host: the starter took it down.
-  dropFor(i) {
-    const q = this.spots[i]
-    if (!q?.kind || q.pending) return
-    q.kind = ''
-    q.lv = 1
-    this._save()
-    this._draw(q)
   }
 
   // A new city: all of it is rubble (nothing is lost, only broken).
@@ -842,7 +837,7 @@ export class TakeBackBuild {
       <div class="pwp-grid perk-grid${built ? ' tbb-levels' : ''}">${built ? Array.from({ length: LEVELS }, levelCard).join('') : KIND_IDS.map(kindCard).join('')}</div>`
     const buttons = q.ask
       ? button('data-go', q.ask.yes) + button('data-close', t('tbPickClose'))
-      : (built && this.k.starter ? button('data-down', t('tbTakeDown', { n: num(this.back(q)) })) : '') + button('data-close', t(built ? 'tbKeep' : 'tbPickClose'))
+      : (built && this.mayTakeDown ? button('data-down', t('tbTakeDown', { n: num(this.back(q)) })) : '') + button('data-close', t(built ? 'tbKeep' : 'tbPickClose'))
     el.innerHTML = `<div class="pwp-card-box" role="dialog" aria-modal="true" aria-labelledby="tb-build-title">
       <h2 id="tb-build-title">${esc(title)}</h2>
       ${body}

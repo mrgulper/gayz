@@ -141,7 +141,7 @@ export class TakeBackNet {
           if (q && !p.gf.d && Math.hypot(p.x - q.x - 0.5, p.z - q.z - 0.5) < NEAR_BOX) k.wake(q.id)
         } else if (kind === 'make') {
           if (!k.build.forFriend(...nums)) this.event('no', [nums[0], p.pid])
-        } else if (kind === 'drop') k.build.dropFor(nums[0])
+        }
       }
     }
   }
