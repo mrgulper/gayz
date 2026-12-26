@@ -243,6 +243,17 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - The picker is `#play-tb-build`, in the perk cards' look. Classes start with `tbb-` (`tb-card` is Team Battle's). Player 2 can't pick, only Player 1.
 - Robot fight on Main Street with five streets held: two turrets made 7 of 19 kills. All numbers are guesses.
 
+## Take Back the City, batch 3: levels and a harder new city (2026-12-25)
+- The owner's picks: 3 levels bought with coins; a new city breaks what you built (half price to fix, it keeps its level); harder = tougher zombies + a giant one in every street + two attacks at once + a new look each city; it never ends.
+- **Levels** (`TakeBackBuild.js`): `q.lv` 1 to 3. `KINDS[kind].cost` is a list (level 1, then what each next one adds); `TURRET`, `CLINIC`, `MARKET_PAY`, `AMMO`, `HOLD`, `GUARD` are lists by level. `worth(q)` = all it has cost, half of it for fixing or taking down. `blocksOf(kind, lv)` = its blocks, `LOOKS[kind].solid(lv)` / `glow(lv)` the finer parts. Blocks stay at y 4 or lower (the spec checks the spots are free that high).
+- Save: `turret2`, `turret3!`. A version of the game from before levels doesn't know those words and carries them along (`other`).
+- **Player 2** (Couch Co-op, Equal) picks in their own menu with their own coins: `build.rows(q)`, screen `city` in `CouchGear.js`. A Buddy has no coins and still can't. `purse(who)` = whose coins.
+- **`TakeBackCity.js`** (`takeBack.city`): `n` = which city, `HARDER` = what each one adds (with limits, except zombie health), `LOOK` = fog, red sky, snowstorm, endless night, sandstorm, then round again. The number is kept as `city` in `gayz-takeback-built`, because older versions rewrite `gayz-takeback` whole.
+- `dress()` sets `sky.weather` / `sky.time` / `sky.redSky` for the game only (`BuildSky.forGame` puts the player's sky back). All ten lit clears the sky; losing one brings the look back. `redSky` is only a colour: `bloodMoon` would double coins and zombies. The endless night is left out of winter's cold nights (`ColdNights.coldness`), or you'd freeze.
+- **`jobs` is a list now** (`job` = the first): one `wake`, or one or two `attack`s, each with its own hp, spawns and bar (`#takeback-bar`, `#takeback-bar-2`). Use `jobAt(id)`, not `job`, for "is something going on in this street".
+- A street under attack with nobody near: its turrets take attackers down by themselves (`guards`, `_fallAlone`). One level 3 turret or two level 2 ones usually save it; one level 1 doesn't.
+- Robot with only the starter rifle: first street 51 s in City 1, 52 s in City 2, 74 s in City 4. Two attacks at once: it saved one of two. City 2's last street beat it. All numbers are guesses.
+
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
 
 ## You Are the Horde (2026-12-25)

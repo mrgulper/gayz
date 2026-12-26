@@ -95,7 +95,7 @@ export class ColdNights {
     let c = 0
     if (this._snowyHere(dt)) c = night ? SNOW_NIGHT : SNOW_DAY
     if (night && s.bloodMoon?.on) c = Math.max(c, BLOOD_NIGHT)
-    if (night && winterMonth()) c = Math.max(c, WINTER_NIGHT)
+    if (night && winterMonth() && !s.takeBack?.city.endlessNight) c = Math.max(c, WINTER_NIGHT)
     return c
   }
 
