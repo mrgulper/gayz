@@ -69,6 +69,6 @@ export default {
   tbBroke: "Se rompió todo lo que construiste en {name}. ¡Recupérala y arréglalo a mitad de precio!",
   tbFixHint: "¡Arregla lo que se rompió aquí a mitad de precio!",
   tbAmmoFull: "¡Tienes todas las balas!",
-  tbBuildHint: "Los cuadros azules son sitios para construir. ¡Gana monedas y construye algo allí!",
+  tbBuildHint: "¡Ve a un cuadro azul y construye algo!",
   tbP2Build: "El Jugador 1 elige qué construir aquí.",
 }

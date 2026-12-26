@@ -69,6 +69,6 @@ export default {
   tbBroke: "Everything you built at {name} broke. Win it back and fix it for half the price!",
   tbFixHint: "Fix what broke here for half the price!",
   tbAmmoFull: "Your bullets are full!",
-  tbBuildHint: "Blue squares are building spots. Earn coins and build something there!",
+  tbBuildHint: "Go to a blue square and build something!",
   tbP2Build: "Player 1 picks what to build here.",
 }

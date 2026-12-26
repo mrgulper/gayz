@@ -69,6 +69,6 @@ export default {
   tbBroke: "你在{name}建的东西都坏了。夺回街道，半价就能修好！",
   tbFixHint: "这里坏掉的东西，半价就能修好！",
   tbAmmoFull: "子弹装满了！",
-  tbBuildHint: "蓝色方块是建造点。赚取金币，在那里建点什么吧！",
+  tbBuildHint: "去蓝色方块那里建点什么吧！",
   tbP2Build: "这里由玩家 1 选择建造什么。",
 }
