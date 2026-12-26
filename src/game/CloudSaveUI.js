@@ -407,6 +407,7 @@ async function syncBuildsNow(game, backend, allowApply) {
       apply: allowApply,
     })
     game._cloudBuildsTooBig = r.tooBig.length
+    game._cloudBuildsFailed = false
     renderCloudSyncStatus(game)
     // Builds from another device were written here (explicit sync only):
     // reload so the Map Editor reads them - same as the main save.
@@ -417,6 +418,7 @@ async function syncBuildsNow(game, backend, allowApply) {
       reloadPage()
     }
   } catch (err) {
+    game._cloudBuildsFailed = true
     game._lastCloudSyncError = String(err && (err.stack || err.message || err))
   }
 }

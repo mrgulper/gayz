@@ -187,7 +187,7 @@ async function signedInPage(page, { due = 0 } = {}) {
     g.__cloudBackendForTests = {
       async fetchCloudSave(uid) { return saves[uid] || null },
       async pushCloudSaveIfUnchanged(uid, data) { if (window.__saveFails) throw new Error('offline'); saves[uid] = { data, modifiedTime: Date.now() }; return saves[uid].modifiedTime },
-      async fetchBuildIndex() { return {} },
+      async fetchBuildIndex() { if (window.__buildsFail) throw new Error('offline'); return {} },
     }
     window.__saves = saves
     g._cloudUid = 'player1'
@@ -248,7 +248,13 @@ test('the tick box: saved online first, then erased here', async ({ page }) => {
   await yes.click()
   await expect(page.locator(`${screen} .delete-error`)).toContainText('saved online first')
   expect(await page.evaluate(() => [window.__asked, localStorage.getItem('gayz-test-progress')])).toEqual([[], '1'])
-  await page.evaluate(() => { window.__saveFails = false })
+  // The save went online but the Map Editor builds didn't: still nothing erased.
+  await page.evaluate(() => { window.__saveFails = false; window.__buildsFail = true })
+  await yes.click()
+  await expect.poll(() => page.evaluate(() => window.__game._cloudBuildsFailed)).toBe(true)
+  await expect(page.locator(`${screen} .delete-error`)).toContainText('saved online first')
+  expect(await page.evaluate(() => [window.__asked, localStorage.getItem('gayz-test-progress')])).toEqual([[], '1'])
+  await page.evaluate(() => { window.__buildsFail = false })
   await yes.click()
   await expect(page.locator(`${screen} h2`)).toHaveText('Your account will be deleted')
   expect(await page.evaluate(() => [window.__saves.player1.data['gayz-test-progress'], localStorage.getItem('gayz-test-progress')])).toEqual(['1', null])

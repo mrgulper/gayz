@@ -138,7 +138,8 @@ export function openDeleteAccount(game) {
       const tok = await again
       if (erase.checked) {
         const status = await syncWithCloud(game, { allowApply: false })
-        if (!['ok', 'deferred'].includes(status) || game._cloudPendingConflict) throw Object.assign(new Error('save-first'), { code: 'save-first' })
+        // (Map Editor builds save on their own: one that failed or is too big is only here.)
+        if (!['ok', 'deferred'].includes(status) || game._cloudPendingConflict || game._cloudBuildsFailed || game._cloudBuildsTooBig) throw Object.assign(new Error('save-first'), { code: 'save-first' })
       }
       const { due } = await account(tok, 'ask')
       await signOutHere(game)
