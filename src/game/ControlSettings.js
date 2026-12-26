@@ -162,6 +162,11 @@ function onPress(bm, i) {
       bm.tryMode.fire()
     }
   } else if (i === PAD_LT) {
+    // You Are the Horde: the howl, like a right click (HordeMode.js).
+    if (play?.active && play.horde) {
+      play.horde.howl()
+      return
+    }
     if (play?.active && (play.kart?.rightClick() || play.vehicles?.rightClick())) return
     if (play?.active && play.holding?.kind === 'block') play.placeHeldBlock()
     else bm.tryMode.setAim(true)

@@ -875,6 +875,8 @@ export class BuildMode {
   // Trying the map: right-click or E opens/closes the door you're looking
   // at, within arm's reach - and never swings one shut onto yourself.
   _tryUseFromCamera() {
+    // You Are the Horde: a zombie can't drive, trade or open doors (HordeMode.js).
+    if (this.survival?.active && this.survival.horde) return false
     // The Gold Fog story's Big Lamp (GoldLine.js).
     if (this.survival?.active && this.survival.goldFog?.use()) return true
     // Off someone else's vehicle (RemoteRides.js).
@@ -2324,6 +2326,8 @@ export class BuildMode {
   }
 
   togglePicker() {
+    // You Are the Horde: a zombie has no bag (HordeMode.js).
+    if (this.survival?.active && this.survival.horde) return
     this.pickerOpen = !this.pickerOpen
     // In a game Tab opens the inventory (PlayInventory.js), not the blocks.
     const game = this.survival?.active && this.survival.inv
