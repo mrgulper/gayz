@@ -13,6 +13,7 @@
 // Deathmatch, Duel Arena and the Obstacle Course never vote: they have
 // their own maps and their own server tabs.
 import { t } from './i18n.js'
+import { modeOff } from './PausedModes.js'
 
 export const VOTE_S = 12
 const NO_VOTE = new Set(['deathmatch', 'teamDeathmatch', 'duelArena', 'obstacleCourse'])
@@ -53,7 +54,7 @@ export class PartyVote {
     this._t = 0
     this.opts = []
     if (!this.pool.includes(this.p.kind)) return
-    const others = this.pool.filter((k) => k !== this.p.kind).sort(() => Math.random() - 0.5).slice(0, 2)
+    const others = this.pool.filter((k) => k !== this.p.kind && !modeOff(k)).sort(() => Math.random() - 0.5).slice(0, 2)
     this.opts = [this.p.kind, ...others]
     this._botAt = new Map([...this.p.bots.keys()].map((id) => [id, 1 + Math.random() * (VOTE_S - 4)]))
     this._count()

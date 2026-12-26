@@ -1,5 +1,6 @@
 // Language apply (moved out of Game.js, 2026-12-01): puts the picked language's
 // text on every static label, placeholder and dropdown option in index.html.
+import { renderPausedModes } from './PausedModes.js'
 import * as GalleryUI from './GalleryUI.js'
 import * as HomeUnlocks from './HomeUnlocks.js'
 import { applyConsoleChanges } from './ConsoleChanges.js'
@@ -638,6 +639,7 @@ export function _applyLanguage(game) {
   if (game.gamemodeBtn) game.gamemodeBtn.textContent = t('gamemodeBtn')
   const storyBtn = document.getElementById('story-btn')
   if (storyBtn) storyBtn.textContent = t('gfStoryBtn')
+  renderPausedModes()
   const languageMissingHintEl = document.getElementById('language-missing-hint')
   if (languageMissingHintEl) {
     languageMissingHintEl.innerHTML = t('languageMissingHint', {
