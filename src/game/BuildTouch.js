@@ -314,7 +314,8 @@ export class BuildTouch {
     } else if (action === 'power') {
       // The Class Power key (`) for phones: a class's power, or the Zombie Boss's roar.
       const sv = bm.survival
-      if (!sv?.zboss?.power()) sv?.coop?.use()
+      if (sv?.horde) sv.horde.howl()
+      else if (!sv?.zboss?.power()) sv?.coop?.use()
     } else if (action === 'blast') {
       // The Gem Blast key (G) for phones: only shown once you have the red gem.
       bm.survival?.goldFog?.blast()
@@ -452,13 +453,13 @@ export class BuildTouch {
     // The Class Power button: with a class that has a power, or as the
     // Zombie Boss; a ring fills while it cools down.
     const zb = sv?.zboss
-    const power = !!sv?.active && !sv.dead && ((!!sv.coop?.on && !sv.couch?.joined) || !!zb?.meBoss)
+    const power = !!sv?.active && !sv.dead && ((!!sv.coop?.on && !sv.couch?.joined) || !!zb?.meBoss || !!sv.horde)
     if (power !== this._powerShown) {
       this._powerShown = power
       this._powerEl.style.display = power ? 'flex' : 'none'
     }
     if (power) {
-      const left = zb?.meBoss ? zb.roarCoolShare() : sv.coop.cool / (sv.coop.coolMax() || 1)
+      const left = sv.horde ? sv.horde.howlShare() : zb?.meBoss ? zb.roarCoolShare() : sv.coop.cool / (sv.coop.coolMax() || 1)
       this._powerEl.classList.toggle('cooling', left > 0)
       if (left > 0) this._powerEl.style.setProperty('--p', (1 - left).toFixed(2))
     }

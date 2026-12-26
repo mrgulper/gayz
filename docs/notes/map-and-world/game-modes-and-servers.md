@@ -244,3 +244,16 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Robot fight on Main Street with five streets held: two turrets made 7 of 19 kills. All numbers are guesses.
 
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+
+## You Are the Horde (2026-12-25)
+- The owner's picks: take the city street by street with a last fight (10 to 15 minutes, a real ending), camera behind and above, and when you fall you jump into another zombie of yours. Alone only for now: no Couch Co-op, no servers.
+- **`HordeMode.js`** (`s.horde`, mode `horde`): from the homepage, Map 1 only. `cfg.noZombies`, no camp, no weapon picker, no saved run. The streets are Take Back the City's (`STREETS`, `streetAt`), so moving those moves these.
+- **Nobody in it is in `s.zombies`.** People, guards, the General and your zombies are plain things in `folk` / `list` / `turning`, so waves, loot, pets, guns and the Zombie Book never see them. They borrow `_moveZombieAxis`, `_zombieHits` and the path map `_flow` (which leads to you, so only your own zombies and the General use it).
+- **`HordeCrowd.js`** draws them: one InstancedMesh per body part and look, soft bodies with fewer steps (`buildTexturedCharacter(skin, { steps })` in `MenuAvatar3D.js`). The same look has a person skin and a zombie skin, so you know who you bit. Speed test: 100 cost about nothing, 200 a little, 400 far too much, so `CAP` is 100 (60 on touch).
+- Counts live in `streets` (people and guards left); only a few stand on the street at once and the rest are topped up out of sight. Anyone `FAR_AWAY` goes back in the count, so a street can always be finished.
+- Fire = `bite()` (`SurvivalGuns.tryFire` returns there), right click / Class Power key / the phone's star button = `howl()`. `SurvivalDeath` asks `jump()` before anything else when you're out of health.
+- Time inside is game time (`_t`), so tests can step it. Set difficulty with a robot that plays whole games, not by feel: the first numbers were won in 3 minutes without losing a body, the second lost after 3.5. Now (`TOUGH`, `LEVEL`, `BOSS`) it won six out of six in 4 to 5 minutes, lost 0 to 4 bodies and had 48 to 101 zombies when the General came. One step harder it loses half its games, so small changes matter.
+- **A street's toughness is how many are yours when you first walk in** (`LEVEL`), not where it is: a robot (and any new player) that went west first died in the three hard ones. Nobody bitten for `LONELY_S`: whoever is out of sight or out of reach turns up somewhere else.
+- A zombie has no bag, shop, reload, drop, drone, car or doors: `togglePicker` and `_tryUseFromCamera` stop at once, `ignores(code)` eats those keys, `play-pause.css` hides their phone buttons and every pill but its own. A new key or phone button that needs hands goes in the same places.
+- The party mode Horde Boss owns `#horde-bar`; this mode's bar is `#swarm-bar`.
+- Kept: `gayz-horde` `{ best, mostStreets, mostWins }`. The other numbers are guesses. Tests: `horde.spec`.
