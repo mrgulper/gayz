@@ -673,13 +673,6 @@ html.ui-theme-old #update-available-refresh-btn {
   margin-bottom: 14px;
 }
 
-#terms-content .legal-placeholder {
-  background: rgba(var(--ui-gold-accent-rgb), 0.18);
-  padding: 1px 5px;
-  border-radius: 3px;
-  font-style: italic;
-}
-
 #terms-content .legal-note,
 #privacy-content .legal-note {
   margin-top: 18px;
