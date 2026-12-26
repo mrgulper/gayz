@@ -22,6 +22,7 @@
 //     used to pick a random bottle with one small query.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
 
@@ -224,6 +225,7 @@ async function signGuestbook(game) {
   if (!owner || !game._cloudUid) return
   const text = cleanNote($('guestbook-input')?.value)
   if (!text) return setText('guestbook-status', t('noteEmpty'))
+  if (stopPrivate(game, text, (why) => setText('guestbook-status', why))) return
   const b = $('guestbook-sign-btn')
   if (b) b.disabled = true
   setText('guestbook-status', t('friendMailSending'))
@@ -351,6 +353,7 @@ async function throwBottle(game) {
   if (s.thrown >= BOTTLES_PER_DAY) return setText('bottle-status', t('bottleThrowLimit', { n: BOTTLES_PER_DAY }))
   const text = cleanNote($('bottle-input')?.value)
   if (!text) return setText('bottle-status', t('noteEmpty'))
+  if (stopPrivate(game, text, (why) => setText('bottle-status', why))) return
   const b = $('bottle-throw-btn')
   if (b) b.disabled = true
   setText('bottle-status', t('friendMailSending'))

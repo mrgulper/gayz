@@ -112,6 +112,9 @@ test('Gun Rules: tick weapons, and the lobby only lets those be used', async ({ 
   await page.selectOption('#lobby-guns', 'blades')
   await page.selectOption('#lobby-guns', 'custom')
   await expect(page.locator('[data-gun]:checked')).toHaveCount(2)
+  // The locked guns are listed as Coming Soon, with nothing to tick.
+  await expect(page.locator('#lobby-gun-list [data-soon-gun]')).toHaveCount(5)
+  await expect(page.locator('#lobby-gun-list [data-soon-gun] input')).toHaveCount(0)
   // The last real weapon can't be taken away.
   await page.click('[data-gun="tomahawk"]')
   await page.click('[data-gun="melee"]')

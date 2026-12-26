@@ -27,7 +27,7 @@
 //   brakes   - Chapter 2 M10: pull both brakes at once (LastTrain.js)
 //   (Chapter 3: steer, drag, watch, pumps, feed, vaultwheels, holddoor, plates - its places' own files;
 //    the last boss's gems are two at a time, GoldmouthFight.js)
-//   (Chapter 4: clamp; gunner: one drives, one shoots from the back - its
+//   (Chapter 4: clamp, switches, crane; gunner: one drives, one shoots from the back - its
 //    place says who's in the car, `own`, DeadStopBridge.jobFill)
 //   shield   - M10: both stand on the two gold spots at once to break the
 //              Collector's shield (GoldFogBoss)

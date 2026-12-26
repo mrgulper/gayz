@@ -12,6 +12,8 @@
 // Everything goes through /api/live { action: 'staff' } with the player's
 // sign-in token; the server (api/_lib/roles.js) decides what is allowed.
 // All text from the server goes in escaped.
+// A team role works on one account, the one the owner linked. Until then the
+// server sends `link` (a code) instead of reports, and the page shows it.
 import { t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { _formatRelativeTime } from './GameHelpers.js'
@@ -51,7 +53,7 @@ async function call(body) {
 
 function errorText(err) {
   const code = String(err?.message || err)
-  const keys = { signin: 'staffErrSignin', 'no-role': 'staffErrNoRole', 'no-power': 'staffErrNoPower', higher: 'staffErrHigher', self: 'staffErrSelf', 'slow-down': 'staffErrSlow', gone: 'staffErrGone', 'bad-request': 'staffErrBad' }
+  const keys = { signin: 'staffErrSignin', 'no-role': 'staffErrNoRole', 'not-linked': 'staffErrNotLinked', 'no-power': 'staffErrNoPower', higher: 'staffErrHigher', self: 'staffErrSelf', 'slow-down': 'staffErrSlow', gone: 'staffErrGone', 'bad-request': 'staffErrBad' }
   return t(keys[code] || 'staffErrOther')
 }
 
@@ -114,6 +116,18 @@ function actionsHtml(r, p) {
   if (p.owner) row.push(btn('owner', 'staffSendOwner'))
   if (!row.length) return ''
   return `<input type="text" class="nickname-input staff-note" maxlength="${NOTE_MAX}" placeholder="${esc(t('staffNoteHint'))}" aria-label="${esc(t('staffNoteHint'))}"><div class="staff-actions">${row.join('')}</div>`
+}
+
+// Waiting for the owner: the code to tell them.
+function renderLink(page) {
+  page.innerHTML = `<div class="staff-wrap">
+    <h3 class="staff-link-title">${esc(t('staffLinkTitle'))}</h3>
+    <p class="staff-help">${esc(t('staffLinkHelp'))}</p>
+    <p class="staff-link-code" aria-label="${esc(t('staffLinkCode'))}">${esc(data.link.code)}</p>
+    <p class="staff-help">${esc(t('staffLinkSafe'))}</p>
+    <p class="staff-status" id="staff-status" role="status">${esc(status)}</p>
+    <div class="staff-actions staff-actions-center"><button type="button" class="settings-reset-btn" data-staff-refresh>${esc(t('staffLinkCheck'))}</button></div>
+  </div>`
 }
 
 function renderReports(page) {
@@ -209,8 +223,9 @@ function render(game) {
     page.innerHTML = `<div class="staff-wrap"><p class="staff-empty">${esc(t('staffErrSignin'))}</p></div>`
     return
   }
-  if (tab === 'report') renderReportForm(page)
-  else if (tab === 'badges') renderBadges(page)
+  if (tab === 'badges') renderBadges(page)
+  else if (data?.link?.code) renderLink(page)
+  else if (tab === 'report') renderReportForm(page)
   else if (tab === 'log') renderLog(page)
   else renderReports(page)
 }
@@ -256,9 +271,9 @@ async function openTestSite(game) {
       tab.location.replace(r.url)
     } else location.href = r.url
     say('')
-  } catch {
+  } catch (err) {
     tab?.close()
-    say(t('testLinkFail'))
+    say(t(err?.message === 'not-linked' ? 'staffErrNotLinked' : 'testLinkFail'))
   } finally {
     busy = false
   }

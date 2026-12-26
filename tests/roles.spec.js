@@ -2,7 +2,8 @@ import { test, expect } from '@playwright/test'
 import { fakeServerDb } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { publicConfig, adminState, ADMIN_ACTIONS, BACKUP_PATHS, reportPlayer } from '../api/_lib/admin.js'
-import { staffCall, hideRoles, claimVip, serverBadges, setRoleLookupForTests } from '../api/_lib/roles.js'
+import { staffCall, hideRoles, claimVip, linkAccount, serverBadges, setRoleLookupForTests, LINK_CODE_MS } from '../api/_lib/roles.js'
+import { playerPass } from '../api/_lib/testSite.js'
 import { ROLE_LIST, ROLE_GLYPHS, powersOf, shownRoleIds, cleanRoleIds } from '../src/game/RoleList.js'
 import { joinServer, createServer } from '../api/_lib/servers.js'
 
@@ -16,6 +17,12 @@ const fs = (accounts = {}, saves = {}) => ({
   setChatMute: async () => {},
   clearChatMute: async () => {},
 })
+
+// What really happens: the Staff page shows a code, the owner types it in.
+async function link(db, F, uid, pid) {
+  const r = await staffCall(db, F, { tok: `token-for-${uid}`, do: 'list', pid })
+  return A.roleLink(db, { pid, code: r.link.code }, F)
+}
 
 test('role list: every role has a picture, a colour and a known shape', () => {
   expect(ROLE_LIST.length).toBeGreaterThan(15)
@@ -45,6 +52,9 @@ test('roles: give, public badges, hiding, staff powers, reports, VIP by gems', a
   await A.roleSet(db, { pid: 'MODD1', roles: ['mod', 'vip'], nick: 'Sam' }, F)
   await A.roleSet(db, { pid: 'HELP1', roles: ['helper'], nick: 'Kim' }, F)
   await A.roleSet(db, { pid: 'CUST1', roles: ['custom'], custom: { name: 'Zombie King', icon: 'skull', color: '#00ff00' }, nick: 'Zed' }, F)
+  await link(db, F, 'uOwner', 'OWNR1')
+  await link(db, F, 'uMod', 'MODD1')
+  await link(db, F, 'uHelp', 'HELP1')
   const st = await A.roles(db)
   expect(st.list.map((r) => r.pid)).toEqual(['OWNR1', 'MODD1', 'HELP1', 'CUST1'])
   expect(st.list.find((r) => r.pid === 'CUST1').custom).toEqual({ name: 'Zombie King', icon: 'skull', color: '#00ff00' })
@@ -121,14 +131,6 @@ test('roles: give, public badges, hiding, staff powers, reports, VIP by gems', a
   await A.dismissPlayerReport(db, { id: first.id })
   expect(db.root.reportStaff?.[first.id]).toBeUndefined()
 
-  // Given the role before signing in: linked on first use.
-  await A.roleSet(db, { pid: 'LATE1', roles: ['trialMod'], nick: 'Lee' }, fs({}))
-  const Late = fs({ LATE1: ['uLate'] })
-  await expect(staffCall(db, Late, { tok: 'token-for-uLate', do: 'list' })).rejects.toMatchObject({ code: 'no-role' })
-  expect((await staffCall(db, Late, { tok: 'token-for-uLate', do: 'list', pid: 'LATE1' })).role).toBe('trialMod')
-  // Someone else's account can't take it over by typing the Player ID.
-  await expect(staffCall(db, Late, { tok: 'token-for-uOther', do: 'list', pid: 'LATE1' })).rejects.toMatchObject({ code: 'no-role' })
-
   // VIP by gems: the saved gems decide, not what the page says.
   // Nobody ties their account to another Player ID's role (a staff role
   // given before that player signed in).
@@ -150,6 +152,63 @@ test('roles: give, public badges, hiding, staff powers, reports, VIP by gems', a
   await expect(staffCall(db, F, { tok: 'token-for-uHelp', do: 'list' })).rejects.toMatchObject({ code: 'no-role' })
 })
 
+test('team roles work only on the account the owner linked', async () => {
+  const db = fakeServerDb()
+  // Two accounts say they have the same Player ID.
+  const F = fs({ MODD1: ['uMod', 'uOther'], VIPP1: ['uVip'] }, { uOther: 9999 })
+  const ask = (uid, more = {}) => staffCall(db, F, { tok: `token-for-${uid}`, do: 'list', pid: 'MODD1', ...more })
+  expect(await A.roleSet(db, { pid: 'MODD1', roles: ['mod'], nick: 'Sam' }, F)).toMatchObject({ needsCode: true, accounts: 0 })
+  expect((await publicConfig(db, { pid: 'MODD1' })).roles[0].u).toEqual([])
+
+  // Nobody is in before the code: no reports, no powers, no test site.
+  await reportPlayer(db, { target: 'BADD1', targetName: 'Griefer', by: 'PLAY1', byName: 'Pat', text: 'swearing' })
+  const mine = await ask('uMod')
+  const other = await ask('uOther')
+  for (const r of [mine, other]) {
+    expect(r.link.code).toMatch(/^\d{6}$/)
+    expect(r.reports).toEqual([])
+    expect(r.powers).toBeUndefined()
+  }
+  expect((await ask('uMod')).link.code).toBe(mine.link.code)
+  await expect(ask('uOther', { do: 'ban', target: 'BADD1', minutes: 60 })).rejects.toMatchObject({ code: 'not-linked' })
+  await expect(hideRoles(db, F, { tok: 'token-for-uOther', pid: 'MODD1', hidden: [] })).rejects.toMatchObject({ code: 'not-linked' })
+  await expect(playerPass(db, F, { uid: 'uOther', pid: 'MODD1' })).rejects.toMatchObject({ code: 'not-linked' })
+
+  // Wrong, old and other people's codes don't link.
+  await expect(A.roleLink(db, { pid: 'MODD1', code: '12' }, F)).rejects.toMatchObject({ code: 'bad-code' })
+  await expect(A.roleLink(db, { pid: 'NOPE1', code: mine.link.code }, F)).rejects.toMatchObject({ code: 'no-role' })
+  await expect(linkAccount(db, F, { pid: 'MODD1', code: mine.link.code }, Date.now() + LINK_CODE_MS + 1000)).rejects.toMatchObject({ code: 'bad-code' })
+  expect(await A.roleLink(db, { pid: 'MODD1', code: ` ${mine.link.code.slice(0, 3)} ${mine.link.code.slice(3)}` }, F)).toMatchObject({ ok: true })
+  expect(db.root.roleAsks?.uOther).toBeUndefined()
+  expect((await ask('uMod')).reports).toHaveLength(1)
+  expect((await ask('uOther')).link.code).toBeTruthy()
+  expect((await playerPass(db, F, { uid: 'uMod', pid: 'MODD1' })).url).toContain('#pass=')
+
+  // Saving the roles again keeps the linked account and adds nobody.
+  await A.roleSet(db, { pid: 'MODD1', roles: ['admin'], nick: 'Sam' }, F)
+  expect((await A.roles(db)).list[0]).toMatchObject({ uids: ['uMod'], acc: { uid: 'uMod' } })
+  expect((await ask('uOther')).reports).toEqual([])
+  // Linking another account takes the first one's place.
+  await A.roleLink(db, { pid: 'MODD1', code: (await ask('uOther')).link.code }, F)
+  expect((await ask('uMod')).link.code).toBeTruthy()
+  await A.roleRemove(db, { pid: 'MODD1' })
+  await expect(ask('uOther')).rejects.toMatchObject({ code: 'no-role' })
+
+  // An account on a badge doesn't come along when the player joins the team.
+  await A.roleSet(db, { pid: 'VIPP1', roles: ['vip'] }, F)
+  expect((await A.roles(db)).list[0].uids).toEqual(['uVip'])
+  await A.roleSet(db, { pid: 'VIPP1', roles: ['vip', 'mod'] }, F)
+  expect((await staffCall(db, F, { tok: 'token-for-uVip', do: 'list', pid: 'VIPP1' })).link.code).toBeTruthy()
+  // Records from before codes existed need one too.
+  db.root.roles.OLDD1 = { r: { admin: true }, uids: { uOld: true }, nick: 'Old', at: 1 }
+  db.root.roleUids.uOld = 'OLDD1'
+  expect((await staffCall(db, F, { tok: 'token-for-uOld', do: 'list' })).link.code).toBeTruthy()
+  // Badges only, two accounts with that Player ID: neither gets it.
+  const Two = fs({ BADG1: ['uA', 'uB'] })
+  expect(await A.roleSet(db, { pid: 'BADG1', roles: ['tester'] }, Two)).toMatchObject({ accounts: 0 })
+  await expect(hideRoles(db, Two, { tok: 'token-for-uA', pid: 'BADG1', hidden: [] })).rejects.toMatchObject({ code: 'no-role' })
+})
+
 test('roles in the game: badges in chat and leaderboards, Staff page buttons', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
@@ -158,6 +217,7 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
     window.__roleTokenForTests = 'tok-test'
     window.__liveConfigForTests = async (body) => {
       sent.push(body)
+      if (body.action === 'staff' && window.__staffLinkForTests) return { ok: true, link: { code: '482193', until: Date.now() + 3600000 }, role: 'mod', reports: [], log: [] }
       if (body.action === 'staff') return { ok: true, role: 'mod', roles: ['mod', 'vip'], powers: { warn: true, close: true, owner: true, kick: true, mute: [60, 1440, 10080], ban: [60, 1440, 10080] }, reports, log: [] }
       if (body.action === 'roleHide') return { ok: true, hidden: body.hidden }
       if (body.action === 'vip') return { ok: false }
@@ -170,9 +230,15 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
     const btn = document.getElementById('nav-staff-link')
     const btnShown = !btn.hidden
     const plate = document.querySelector('.nameplate-name')?.nextElementSibling?.className || ''
+    const panel = document.getElementById('staff-panel')
+    window.__staffLinkForTests = true
     window.__game.__openStaffPage()
     await new Promise((res) => setTimeout(res, 200))
-    const panel = document.getElementById('staff-panel')
+    const code = panel.querySelector('.staff-link-code')?.textContent
+    const codeButtons = panel.querySelectorAll('[data-staff-do]').length
+    window.__staffLinkForTests = false
+    panel.querySelector('[data-staff-refresh]').click()
+    await new Promise((res) => setTimeout(res, 200))
     const box = panel.querySelector('.panel-box').getBoundingClientRect()
     const cards = panel.querySelectorAll('.staff-card').length
     const buttons = [...panel.querySelectorAll('[data-staff-do]')].map((b) => b.dataset.staffDo)
@@ -185,12 +251,14 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
     vip.checked = false
     vip.dispatchEvent(new Event('change', { bubbles: true }))
     await new Promise((res) => setTimeout(res, 200))
-    return { chat, plain, btnShown, plate, cards, buttons, sent: sent.filter((b) => b.action), sizes: [box.width, box.height, box2.width, box2.height] }
+    return { code, codeButtons, chat, plain, btnShown, plate, cards, buttons, sent: sent.filter((b) => b.action), sizes: [box.width, box.height, box2.width, box2.height] }
   })
   expect(r.chat).toContain('role-badge-mod')
   expect(r.chat).toContain('role-badge-vip')
   expect(r.plain).not.toContain('role-badge')
   expect(r.btnShown).toBe(true)
+  expect(r.code).toBe('482193')
+  expect(r.codeButtons).toBe(0)
   expect(r.plate).toContain('role-badges-after')
   expect(r.cards).toBe(1)
   expect(r.buttons).toEqual(['warn', 'mute', 'kick', 'ban', 'close', 'owner'])

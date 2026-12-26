@@ -17,6 +17,8 @@
 // - Meshes and sprites only, never a light. Numbers are guesses.
 import * as THREE from 'three'
 import { t } from './i18n.js'
+import { privateInfoIn } from './PrivateInfo.js'
+import { stopPrivate } from './PrivateStop.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
@@ -53,7 +55,7 @@ export function cleanSl(v) {
   const m = cleanMessage(v.m)
   const x = Number(v.x)
   const z = Number(v.z)
-  if (!Number.isInteger(n) || n < 0 || !m || !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) return null
+  if (!Number.isInteger(n) || n < 0 || !m || privateInfoIn(m) || !Number.isFinite(x) || !Number.isFinite(z) || Math.abs(x) > 1e5 || Math.abs(z) > 1e5) return null
   return { n, m, x, z }
 }
 
@@ -269,6 +271,7 @@ export class CampLanterns {
   release(text) {
     const m = cleanMessage(text)
     if (!this.group || !m || this.waitLeft() > 0) return false
+    if (stopPrivate(null, m, (why) => this.s._message?.(why, 4))) return false
     const mid = this._mid()
     this._launch(m, '', mid.x, mid.z, true)
     this.count++

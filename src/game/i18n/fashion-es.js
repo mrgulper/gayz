@@ -1,7 +1,7 @@
-// Fashion Show (PartyFashion.js, 2026-11-30).
+// Style Battle, once called Fashion Show (PartyFashion.js, 2026-11-30).
 export default {
-  topBarModeFashionShow: "Desfile de Moda",
-  fsStart: "¡Desfile de Moda! El tema de hoy: {theme}. ¡Prepárate para vestirte!",
+  topBarModeFashionShow: "Batalla de Estilo",
+  fsStart: "¡Batalla de Estilo! El tema de hoy: {theme}. ¡Prepárate para vestirte!",
   fsGetReady: "Prepárate...",
   fsTheme: "Tema: {theme}",
   fsTheme_spooky: "Noche de Miedo",
