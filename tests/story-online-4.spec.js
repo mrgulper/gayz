@@ -210,9 +210,10 @@ test('Story online: Last Stop, the Conductor, and the starter leaves', async ({ 
   await G.to(h, 'treasure')
   await both([h, g], () => window.F().cur.do === 'gems' && window.F()._battery.length === 3, null, 45000)
   expect(await g.evaluate(() => window.S().bm.getBlockAt(5, 241, 600) || null)).toBe(null)
-  for (const [x, z] of [[9.5, 599], [11.5, 602], [13.5, 600]]) {
+  // (Each one gone before the next: a slow machine sees the friend late.)
+  for (const [i, [x, z]] of [[9.5, 599], [11.5, 602], [13.5, 600]].entries()) {
     await goTo(g, x, z)
-    await g.waitForTimeout(700)
+    await both([h], (left) => window.F()._battery.length <= left, 2 - i)
   }
   await both([h, g], () => window.F().cur.do === 'scene' && !window.F()._battery.length)
   await G.to(h, 'sunlight')
