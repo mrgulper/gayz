@@ -118,6 +118,8 @@ test('Story: Chapter 3, Mission 7, The Vault', async ({ page }) => {
     press((L.code.seq[0] + 1) % 4)
     out.wrong = L.code.showing && L.code.i === 0 && F._spawnQ.length > q
     const solve = async () => {
+      // (The lamps' show, by hand: too long for a slow machine.)
+      for (let k = 0; k < 600 && L.code.showing; k++) L._codeStep(0.05)
       await until(() => !L.code.showing, 15000)
       for (const i of [...L.code.seq]) press(i)
     }
