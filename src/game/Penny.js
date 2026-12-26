@@ -123,7 +123,9 @@ export class Penny {
     this._hop = 0
     this._stuck = 0
     this._walk = 0
-    this._hic = HIC_S[0]
+    // (Slower and fewer in normal Survival, PennyPal.js.)
+    this._hicS = fog.hicS || HIC_S
+    this._hic = this._hicS[0]
     this.hics = 0
     this.hides = 0
     this._draw(0, 0)
@@ -165,9 +167,9 @@ export class Penny {
   hic() {
     this.hics++
     this._hop = 0.35
-    this._hic = HIC_S[0] + Math.random() * (HIC_S[1] - HIC_S[0])
+    this._hic = this._hicS[0] + Math.random() * (this._hicS[1] - this._hicS[0])
     play('pop')
-    this.F.loot.spawn({ kind: 'coins', n: HIC_COINS }, this.x, this.y + 1, this.z)
+    this.F.loot.spawn({ kind: 'coins', n: this.F.hicCoins || HIC_COINS }, this.x, this.y + 1, this.z)
   }
 
   // ---- Fetch ----
@@ -344,7 +346,7 @@ export class Penny {
     const dx = lead.x - this.x
     const dz = lead.z - this.z
     const d = Math.hypot(dx, dz)
-    if (d > LOST || Math.abs(lead.y - this.y) > 7 || this.y < 230) {
+    if (d > LOST || Math.abs(lead.y - this.y) > 7 || this.y < (this.F.lowest ?? 230)) {
       this._there(lead)
       return 0
     }

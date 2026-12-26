@@ -990,11 +990,21 @@ export class BuildTryMode {
       // Holding Space keeps hopping: jumps again the moment you land.
       // (Jump Rope, PartyJumpRope.js: holding Space doesn't keep hopping -
       // each jump is its own press.)
-      const holdHop = spaceDown && this.onGround && !(this.bm.survival?.active && this.bm.survival.party?.ext?.noHoldJump?.())
+      // (Nor does the story's Rocket: GemPowers.js.)
+      const fog = this.bm.survival?.active ? this.bm.survival.goldFog : null
+      const rocket = fog?.rocket(p, spaceDown, this.onGround, dt) || 0
+      const holdHop = spaceDown && !rocket && this.onGround && !(this.bm.survival?.active && this.bm.survival.party?.ext?.noHoldJump?.())
       // On a pogo stick (Rides.js) every landing bounces you up again;
       // holding Jump in the air makes the next bounce bigger.
       const pogoV = this.bm.survival?.active ? this.bm.survival.rides?.pogoBounce?.(this.onGround, spaceDown, dt) : null
-      if (pogoV) {
+      if (rocket > 0) {
+        this._jumpedAt = true
+        this.vel.y = rocket
+        this._jumpBuffer = 0
+        this._coyote = 0
+        this.onGround = false
+        this.bm.survival.onJump?.()
+      } else if (pogoV) {
         this.vel.y = pogoV
         this._jumpBuffer = 0
         this._coyote = 0
@@ -1036,7 +1046,7 @@ export class BuildTryMode {
         }
       }
       // On the Moon gravity is weaker (MoonTrip.js): high jumps, slow falls.
-      const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g') * zoneMult(this.bm.survival, 'low', this.pos.x, this.pos.z)
+      const g = (this.gravityMult ?? 1) * lawMult(this.bm.survival, 'g') * zoneMult(this.bm.survival, 'low', this.pos.x, this.pos.z) * (fog?.floats(p, this.vel.y) ?? 1)
       this.vel.y = Math.max(this.vel.y - GRAVITY * g * dt, -MAX_FALL * (g < 1 ? 0.5 : 1))
       // A jetpack in the bag (Jetpack.js): Jump held in the air flies up.
       const jet = this.bm.survival?.active ? this.bm.survival.jetpack : null

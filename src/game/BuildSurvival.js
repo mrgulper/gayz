@@ -31,6 +31,7 @@ import { SpinRing, RING_MODES } from './SpinRing.js'
 // Lobby modes with waves (LobbyRules LOBBY_RING_MODES), as game modes.
 const LOBBY_RING_GAME_MODES = ['classic', 'shrinkingZone', 'towerDefense']
 import { RingLoot } from './RingLoot.js'
+import { PennyPal } from './PennyPal.js'
 import { ZombieLoot } from './ZombieLoot.js'
 import { LootCombo } from './LootCombo.js'
 import { LootFx } from './LootFx.js'
@@ -747,6 +748,9 @@ export class BuildSurvival {
     // The Gold Fog story (GoldFog.js): its town in the sky.
     this.goldFog?.dispose()
     this.goldFog = this.goldFogRun ? new GoldFog(this, this.goldFogRun.mission, this.goldFogRun.part) : null
+    // Finished the whole story: Penny comes along (PennyPal.js).
+    this.pennyPal?.dispose()
+    this.pennyPal = soloCamp ? PennyPal.make(this) : null
     if (this.td) this.coins = Math.max(this.coins, TD_START_COINS)
     if (!this._drops) this._drops = new PlayDrops(this)
     this._drops.clear()
@@ -1299,6 +1303,8 @@ export class BuildSurvival {
     this.training = null
     this.goldFog?.dispose()
     this.goldFog = null
+    this.pennyPal?.dispose()
+    this.pennyPal = null
     this.raid?.dispose()
     this.raid = null
     this.net?.leave()
@@ -2563,6 +2569,7 @@ export class BuildSurvival {
     this.escape?.update(dt)
     this.training?.update(dt)
     this.goldFog?.update(dt)
+    this.pennyPal?.update(dt)
     const playing = !this.dead && !this.bm.menuOpen && !this._picking
     if (playing) this._updateMe(dt)
     if (playing && !net) this.replay?.record(dt)
