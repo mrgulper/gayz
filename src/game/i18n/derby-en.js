@@ -4,7 +4,7 @@ export default {
   fdStart: "Fishing Derby! Click to cast where you look. When the bobber dips, click fast to reel it in. Further out = bigger fish but longer waits. Watch for the Big One's fin! Heaviest total catch wins.",
   fdKg: "kg",
   fdTimeLeft: "{n}s left",
-  fdCount: "Fish caught: {n}",
+  derbyCount: "Fish caught: {n}",
   fdVsTop: "vs leader",
   fdTip: "Click to cast where you look",
   fdWaiting: "Waiting for a bite...",

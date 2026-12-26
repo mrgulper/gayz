@@ -6,7 +6,7 @@ export default {
   quizQuestionOf: "Question {i} of {n}",
   quizStandOn: "Stand on the pad with your answer!",
   quizRight: "Right! +{n} points",
-  quizWrong: "Not this time - it was {a}",
+  quizShowWrong: "Not this time - it was {a}",
   quizGetReady: "Get ready...",
   quizHudQ: "Question {i}/{n}",
   quizHudYou: "You: {n}",

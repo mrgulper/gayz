@@ -1619,13 +1619,22 @@ body.touch-play-on :is(#play-perk-pick, #play-bounty-pick, #play-tb-build) .perk
 #play-tb-build .tbb-card.off { cursor: not-allowed; }
 #play-tb-build .tbb-card.off > :is(.perk-icon, .pwp-name, .perk-desc, .tbb-price) { opacity: 0.45; }
 #play-tb-build .tbb-card.off:hover { transform: none; }
-#play-tb-build .tbb-built { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 6px 0 2px; font-size: 16px; }
-#play-tb-build .tbb-built .tbb-icon { flex: none; width: 52px; height: 52px; color: #e8c25a; }
-html.ui-theme-biome #play-tb-build :is(.perk-icon, .tbb-built .tbb-icon) { color: var(--biome-ink); }
+/* Its three levels, and the "start a new city?" question. */
+#play-tb-build .tbb-levels { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#play-tb-build .tbb-card[aria-disabled]:not(.off) { cursor: default; }
+#play-tb-build .tbb-card[aria-disabled]:not(.off):hover { transform: none; }
+#play-tb-build .tbb-stars { display: block; font-size: 26px; line-height: 38px; letter-spacing: 2px; white-space: nowrap; }
+#play-tb-build .tbb-ask { display: grid; gap: 8px; max-width: 520px; margin: 10px auto 4px; font-size: 16px; line-height: 1.35; text-align: center; }
+#play-tb-build .tbb-ask p { margin: 0; }
+html.ui-theme-biome #play-tb-build .perk-icon { color: var(--biome-ink); }
 @media (max-width: 560px) {
   #play-tb-build .perk-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #play-tb-build .perk-card { flex-flow: column nowrap; justify-content: flex-start; }
   #play-tb-build .perk-desc { flex-basis: auto; }
+  #play-tb-build .tbb-levels { grid-template-columns: 1fr; }
+  #play-tb-build .tbb-levels .tbb-card { gap: 2px; padding-top: 8px; }
+  #play-tb-build .tbb-levels :is(.tbb-price, .tbb-note) { min-height: 0; margin: 0; padding: 0; }
+  #play-tb-build .tbb-ask { font-size: 15px; }
 }
 /* A phone held sideways: low, so everything sits closer. */
 @media (max-height: 430px) {
@@ -1635,6 +1644,8 @@ html.ui-theme-biome #play-tb-build :is(.perk-icon, .tbb-built .tbb-icon) { color
   #play-tb-build .pwp-hint { margin-bottom: 6px; }
   #play-tb-build .perk-card { gap: 3px; padding-top: 10px; }
   #play-tb-build .tbb-icon { width: 28px; height: 28px; }
+  #play-tb-build .tbb-stars { font-size: 22px; line-height: 28px; }
+  #play-tb-build .tbb-ask { gap: 4px; margin-top: 4px; font-size: 14px; }
   #play-tb-build .pick-buttons { margin-top: 8px; }
   #play-tb-build .pick-buttons button { padding: 7px 18px; }
 }
@@ -1668,7 +1679,7 @@ body.touch-play-on #play-perk-row { top: 70px; left: 4px; }
 body.play-photo #play-perk-row { display: none !important; }
 html.ui-theme-biome #play-perk-pick .perk-icon, html.ui-theme-biome #play-perk-row .perk-badge i { color: var(--biome-accent); }
 html.ui-theme-biome #play-perk-row .perk-badge { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-clean #play-perk-pick .perk-icon, html.ui-theme-clean #play-tb-build :is(.perk-icon, .tbb-built .tbb-icon), html.ui-theme-clean #play-perk-row .perk-badge i { color: inherit; }
+html.ui-theme-clean #play-perk-pick .perk-icon, html.ui-theme-clean #play-tb-build .perk-icon, html.ui-theme-clean #play-perk-row .perk-badge i { color: inherit; }
 html.ui-theme-clean #play-perk-row .perk-badge { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 
 /* Escort missions (EscortMission.js): who you're walking to the exit, their
@@ -1712,12 +1723,16 @@ body.touch-play-on #swarm-bar { top: 74px; }
 #swarm-bar.low .escort-track span { background: #ff5a4a; }
 body.horde-on :is(#play-inventory, #build-play-ammo, #build-hotbar, .play-pill:not(#pill-horde), .tp-bag, .tp-drop, .tp-shop, .tp-reload, .tp-drone, .tp-use) { display: none !important; }
 /* Take Back the City: the power box starting up, or under attack (TakeBack.js). */
-#takeback-bar { top: 84px; white-space: nowrap; }
+.takeback-bar { white-space: nowrap; }
+#takeback-bar { top: 84px; }
+#takeback-bar-2 { top: 118px; }
 body.touch-play-on #takeback-bar { top: 74px; }
-#takeback-bar b { font-weight: 400; }
-#takeback-bar em { font-style: normal; }
-#takeback-bar .escort-track span { background: #ffb020; }
-#takeback-bar.low .escort-track span { background: #ff5a4a; }
+body.touch-play-on #takeback-bar-2 { top: 106px; }
+@media (max-height: 430px) { body.tb-two #build-play-msg { top: 140px; } }
+.takeback-bar b { font-weight: 400; }
+.takeback-bar em { font-style: normal; }
+.takeback-bar .escort-track span { background: #ffb020; }
+.takeback-bar.low .escort-track span { background: #ff5a4a; }
 /* A camp siege's bar sits just under an escort's when both are on. */
 #siege-bar { top: 74px; color: #ffd6d0; }
 body.touch-play-on #siege-bar { top: 66px; }
@@ -1728,6 +1743,7 @@ body.touch-play-on #siege-bar { top: 66px; }
   :is(#escort-bar, #siege-bar, .gf-team-bar), body.touch-play-on :is(#escort-bar, #siege-bar, .gf-team-bar) { top: 270px; max-width: calc(100vw - 16px); font-size: 14px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
   #takeback-bar, body.touch-play-on #takeback-bar { top: 270px; }
+  #takeback-bar-2, body.touch-play-on #takeback-bar-2 { top: 302px; }
   /* (Between the map and the round buttons: its long messages need the room below them.) */
   #swarm-bar, body.touch-play-on #swarm-bar { top: 113px; }
   :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }

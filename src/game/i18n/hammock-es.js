@@ -19,7 +19,7 @@ export default {
   campItem_marshmallow: "Malvaviscos",
   campItem_marshmallow_about: "Una bolsa para tostar en una fogata",
   mrNoFire: "Busca una fogata para tostarlo (o ve al campamento)",
-  mrTitle: "Malvaviscos al fuego",
+  marshTitle: "Malvaviscos al fuego",
   mrBoard: "Malvaviscos: {n} · Racha dorada: {s}",
   mrHold: "Mantener sobre el fuego",
   mrHolding: "Tostando...",

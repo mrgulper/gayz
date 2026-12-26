@@ -314,7 +314,7 @@ export function openRoast(s, R) {
     if (down && !e.repeat && (e.code === 'Enter' || e.code === 'KeyE')) G.eat()
   }
   G.state = openScreen(s, {
-    title: t('mrTitle'),
+    title: t('marshTitle'),
     onKey,
     onClose: () => {
       cancelAnimationFrame(raf)
