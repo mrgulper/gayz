@@ -126,6 +126,7 @@ export function restoreCloudSession(game) {
       // exists - without it, a device that's already signed in never
       // notices anything pushed from elsewhere after its own first sign-in.
       if (isFirstCall) game._checkForNewerCloudSave(session.uid).catch(() => {})
+      game._askIfDeleting(session.uid, isFirstCall)
     } else {
       game._incomingFriendRequests = []
       game._updateFriendsDot()
@@ -147,6 +148,21 @@ export function restoreCloudSession(game) {
     // doesn't hang open forever (see this function's other early-return).
     game._resolveAuthReady?.()
   })
+}
+
+// Is this account on its way to being deleted (DeleteAccount.js)? Asked at
+// every sign-in, and once a day while signed in. The day is only noted for a
+// plain "no", so a page that reloads halfway asks again.
+const DELETE_CHECKED_KEY = 'gayz-delete-checked'
+export function askIfDeleting(game, uid, onlyOnceADay) {
+  const today = `${uid} ${new Date().toDateString()}`
+  try {
+    if (onlyOnceADay && localStorage.getItem(DELETE_CHECKED_KEY) === today) return
+  } catch { /* storage blocked - just ask */ }
+  import('./DeleteAccount.js')
+    .then((m) => m.checkPendingDelete(game, uid))
+    .then((due) => { if (due === 0) localStorage.setItem(DELETE_CHECKED_KEY, today) })
+    .catch(() => { /* offline or the server is busy: next time */ })
 }
 
 // The "Sign up or login to use the Market/Gallery" bar at the bottom of the Market and the
@@ -391,6 +407,7 @@ async function syncBuildsNow(game, backend, allowApply) {
       apply: allowApply,
     })
     game._cloudBuildsTooBig = r.tooBig.length
+    game._cloudBuildsFailed = false
     renderCloudSyncStatus(game)
     // Builds from another device were written here (explicit sync only):
     // reload so the Map Editor reads them - same as the main save.
@@ -401,6 +418,7 @@ async function syncBuildsNow(game, backend, allowApply) {
       reloadPage()
     }
   } catch (err) {
+    game._cloudBuildsFailed = true
     game._lastCloudSyncError = String(err && (err.stack || err.message || err))
   }
 }
@@ -611,11 +629,11 @@ export async function pushToCloud(game, manual) {
   return syncWithCloud(game, { manual, allowApply: !!manual && !game.gameStarted })
 }
 
-export async function handleCloudSignOut(game) {
+export async function handleCloudSignOut(game, { ask = true } = {}) {
   // Confirm Before Signing Out (General tab) - off by default, matching
   // this action's existing no-confirmation behavior for anyone who never
   // opens that setting.
-  if (game.settings.confirmSignOut && !window.confirm(t('confirmSignOutMessage'))) return
+  if (ask && game.settings.confirmSignOut && !window.confirm(t('confirmSignOutMessage'))) return
   // The local sign-out (clearing _cloudProfile/_cloudUid, updating the UI)
   // must happen regardless of whether the remote Firebase signOut call
   // itself succeeds - a network hiccup shouldn't leave the player stuck

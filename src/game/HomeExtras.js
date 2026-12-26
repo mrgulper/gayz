@@ -22,6 +22,7 @@ import { EMOTES } from './Emotes.js'
 import { maybeInviteToTraining } from './TrainingEntry.js'
 import { currentTier } from './HomeUnlocks.js'
 import { storyCardHtml, outbreakCardHtml, loadWorldNews, openWorldNews, claimOutbreakCoins, bindWorldNews } from './WorldNewsUI.js'
+import { galleryShown, reportedIds } from './GalleryUI.js'
 import { MAPWEEK_GEMS, isMyMapWeek, mapWeekPrizeClaimed, claimMapWeekPrize } from './CreatorRewards.js'
 
 const SAVED_RUN_KEY = 'gayz-play-saved-run' // BuildSurvival.SAVED_RUN_KEY
@@ -82,12 +83,14 @@ export function birthdayYears(firstPlayedDate, now = new Date()) {
   return Math.max(0, now.getFullYear() - y)
 }
 
-// The pick from a list of Gallery map posts (untrusted), or null. `pin`
+// The pick from a list of Gallery map posts (untrusted), or null. Never a
+// post that reports or the team hid. `pin`
 // is the Console's own pick ({ code, title, by }, LiveConfig.mapWeekPin):
 // its Gallery post when there is one (for the picture), else its words.
 export function pickMapOfWeek(posts, now = Date.now(), pin = null) {
   const n = (v) => Math.max(0, Math.floor(Number(v) || 0))
-  const ok = (Array.isArray(posts) ? posts : []).filter((p) => p && MAP_CODE_RE.test(p.mapCode || ''))
+  const mine = reportedIds()
+  const ok = (Array.isArray(posts) ? posts : []).filter((p) => p && MAP_CODE_RE.test(p.mapCode || '') && galleryShown(p, p.id, mine))
   const byLikes = (a, b) => n(b.likes) - n(a.likes) || n(b.createdAt) - n(a.createdAt)
   if (pin && MAP_CODE_RE.test(pin.code || '')) {
     const post = ok.filter((p) => p.mapCode === pin.code).sort(byLikes)[0]

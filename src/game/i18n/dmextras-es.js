@@ -106,4 +106,5 @@ export default {
   dmPayAssists: "Asistencias: {n}",
   dmPayWin: "Victoria",
   dmMapWildWest: "Salvaje Oeste",
+  dmHandHint: "Aquí las balas solo rompen cristal. Para romper bloques, usa un cuchillo o la mano vacía.",
 }

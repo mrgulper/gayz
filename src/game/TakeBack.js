@@ -22,6 +22,7 @@
 //   wins, CloudMerge.js), written only when a street changes hands.
 // - Lamps and windows go in through TempBlocks, so leaving the game puts the
 //   city back. Meshes only, never a light.
+// - What you build in your streets: TakeBackBuild.js (`this.build`).
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -35,6 +36,7 @@ import { getKeyFor, keyLabel } from './Keybinds.js'
 import { money } from './SocialSettings.js'
 import { MONSTER_KIND_IDS } from './BuildSurvival.js'
 import { inView } from './SurvivalZombies.js'
+import { TakeBackBuild } from './TakeBackBuild.js'
 
 export const TB_KEY = 'gayz-takeback'
 
@@ -121,6 +123,7 @@ export class TakeBack {
   // For tests (the page can't import a module by path on the built site).
   static streetAt = streetAt
   static STREETS = STREETS
+  static Build = TakeBackBuild
 
   constructor(survival) {
     this.s = survival
@@ -139,6 +142,7 @@ export class TakeBack {
     this._payIn = PAY_S
     this._roamIn = 3
     this._spawnIn = 0
+    this.build = new TakeBackBuild(this)
   }
 
   get B() {
@@ -190,6 +194,7 @@ export class TakeBack {
       this._light(q.id, this.own.has(q.id))
     }
     this._flushLights(Infinity)
+    this.build.begin()
     const s = this.s
     if (this.won >= STREETS.length) s._message(t('tbIntroAll'), 6)
     else if (this.won) s._message(t('tbIntroBack', { n: this.won, m: STREETS.length }), 6)
@@ -197,6 +202,7 @@ export class TakeBack {
       s._message(t('tbIntro'), 6)
       s._message(t('tbIntroHow'), 7, () => this.won > 0 || !!this.job)
     }
+    if (this.won && !this.build.count) s._message(t('tbBuildHint'), 7, () => this.build.count > 0)
     s._renderHud()
   }
 
@@ -306,12 +312,14 @@ export class TakeBack {
     return null
   }
 
-  // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if ours.
-  use(p = this.s.bodyPos()) {
+  // The Use key (BuildMode._tryUseFromCamera; Player 2: Y, with where they
+  // are). -> true if ours.
+  use(p2 = null) {
     const s = this.s
     if (!this.ready || s.dead) return false
+    const p = p2 || s.bodyPos()
     const b = this.boxNear(p)
-    if (!b) return false
+    if (!b) return this.build.use(p, !p2)
     const { id } = b.q
     if (this.own.has(id)) s._message(t('tbBoxYours', { name: this.name(id) }), 3)
     else if (this.job?.id === id) s._message(t('tbStay'), 3)
@@ -322,6 +330,7 @@ export class TakeBack {
 
   // Its blocks stay put (BuildSurvival._protects).
   protects(x, y, z) {
+    if (this.build.protects(x, y, z)) return true
     for (const b of this.boxes.values()) if (b.q.x === x && b.q.z === z && y >= b.y - 1 && y <= b.y + 1) return true
     return false
   }
@@ -400,6 +409,7 @@ export class TakeBack {
     if (first) s.zloot?.jackpot(...at)
     else s._earn(COINS_AGAIN, 'quests')
     s._message(t('tbWonMsg', { name: this.name(id), n: this.won, m: STREETS.length }), 6)
+    this.build.onWon(id)
     s._bonusXp = (s._bonusXp || 0) + WIN_XP
     s._chestsUsed?.clear()
     s.couch?.gear?.chestsUsed?.clear()
@@ -453,7 +463,7 @@ export class TakeBack {
     const b = this.boxes.get(j.id)
     j.near = this._players().some((p) => Math.hypot(p.x - b.q.x - 0.5, p.z - b.q.z - 0.5) < NEAR_R)
     j.at = this._atBox(b)
-    j.hp -= (j.near ? j.at * CHEW_DPS : ALONE_DPS) * dt
+    j.hp -= (j.near ? j.at * CHEW_DPS : ALONE_DPS / this.build.holds(j.id)) * dt
     this._spawnIn -= dt
     if (j.near && j.toSend > 0 && this._spawnIn <= 0 && j.alive.size < 8) {
       this._spawnIn = 1.1
@@ -481,6 +491,7 @@ export class TakeBack {
     this.job.alive.clear()
     this._endJob()
     s._message(t('tbLost', { name: this.name(id) }), 6)
+    this.build.onLost(id)
     s._shake?.(3)
     s._renderHud()
   }
@@ -653,6 +664,7 @@ export class TakeBack {
     }
     this._roam(dt)
     this._peopleStep(dt)
+    this.build.update(dt, me)
     this._perks(dt)
     this._party(dt, me)
     this._pill(me)
@@ -672,7 +684,7 @@ export class TakeBack {
     if (this._payIn > 0) return
     this._payIn = PAY_S
     const before = s._coinsEarned
-    s._earn(PAY * this.won, 'other')
+    s._earn(PAY * this.won + this.build.marketPay(), 'other')
     s._message(t('tbPay', { n: s._coinsEarned - before }), 3)
     s._renderHud()
   }
@@ -761,6 +773,7 @@ export class TakeBack {
       ctx.fill()
       ctx.stroke()
     }
+    this.build.drawMap(ctx, ox, oz, k, s)
   }
 
   _mapPicture() {
@@ -796,6 +809,7 @@ export class TakeBack {
     for (const id of [...this.people.keys()]) this._dropPeople(id)
     for (const b of this.boxes.values()) disposeGroup(b.g)
     this.boxes.clear()
+    this.build.dispose()
     this.tb.restore()
     this._barEl?.remove()
     this._barEl = null

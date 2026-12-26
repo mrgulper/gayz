@@ -107,4 +107,5 @@ export default {
   dmPayAssists: "Assists: {n}",
   dmPayWin: "You won",
   dmMapWildWest: "Wild West",
+  dmHandHint: "Bullets only break glass here. To break blocks, use a knife or an empty hand.",
 }

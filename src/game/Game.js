@@ -1498,6 +1498,8 @@ export class Game {
 
   _afterCloudSignIn(uid, profile) { return OnlineUI._afterCloudSignIn(this, uid, profile) }
 
+  _askIfDeleting(uid, onlyOnceADay) { return CloudSaveUI.askIfDeleting(this, uid, onlyOnceADay) }
+
   _checkForNewerCloudSave(_uid) { return OnlineUI._checkForNewerCloudSave(this, _uid) }
 
   _flushLocalSave() { return OnlineUI._flushLocalSave(this) }

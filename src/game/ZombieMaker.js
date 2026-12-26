@@ -31,6 +31,7 @@ import { HAT_KINDS, makeHat, disposeHat } from './FunnyZombies.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 import { _censorText } from './Game.js'
 import { t } from './i18n.js'
+import { privateInfoIn } from './PrivateInfo.js'
 import { TAG_W, TAG_H } from './ZombieNames.js'
 
 export const DESIGNS_KEY = 'gayz-my-zombies'
@@ -61,7 +62,7 @@ export function spent(d) {
 
 export function cleanName(s) {
   const name = String(s ?? '').replace(NAME_RE, '').replace(/\s+/g, ' ').trim().slice(0, NAME_MAX)
-  return _censorText(name).slice(0, NAME_MAX)
+  return privateInfoIn(name) ? '' : _censorText(name).slice(0, NAME_MAX)
 }
 
 // A design with only known values (from the save, or made up new).

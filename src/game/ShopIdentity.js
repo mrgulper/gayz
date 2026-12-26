@@ -11,6 +11,7 @@
 import * as CloudSync from './CloudSync.js'
 import { PLAYER_ID_MAX, isValidPlayerId, saveSettings, saveShopProgress } from './Game.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { audioEngine } from './Audio.js'
 import { checkIdShopBlocked, nameLocked, tellOwnName } from './LiveConfig.js'
 
@@ -40,6 +41,7 @@ export function buyNameChange(game, rawName) {
   const name = cleanName(rawName)
   const current = game.settings.nickname || ''
   if (!name || name === current) return false
+  if (stopPrivate(game, name)) return false
   if (nameLocked()) {
     game._showHomepageToast(t('shopNameLocked'))
     return false
