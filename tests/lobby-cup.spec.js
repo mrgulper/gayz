@@ -73,6 +73,9 @@ test('Handicaps: the host picks a strength, health and damage follow, the pay go
   const id = await page.evaluate(() => window.__game.buildMode.survival.net.serverId)
   const bob = await joinServer(db, { serverId: id, nickname: 'Bob' })
   await syncServer(db, { serverId: id, playerId: bob.playerId, token: bob.token, state: {} })
+  // Bob keeps saying hello, or the server drops him after 10 s on a slow machine.
+  const hello = setInterval(() => syncServer(db, { serverId: id, playerId: bob.playerId, token: bob.token, state: {} }).catch(() => {}), 2000)
+  page.on('close', () => clearInterval(hello))
   await page.waitForFunction(() => window.__game.buildMode.survival.net.players.size === 1, null, { timeout: 60000 })
   await page.evaluate(() => {
     const s = window.__game.buildMode.survival

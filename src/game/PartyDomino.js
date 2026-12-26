@@ -812,7 +812,7 @@ export class PartyDomino {
     }
     if (pm.phase === 'end' && was.phase === 'play') {
       const i = this.laneOf(pm.myId)
-      if (i >= 0) s._message(t('dcDone', { n: this.fallen(i, 999), all: this.table(i).size }), 3)
+      if (i >= 0 && this.table(i).size) s._message(t('dcDone', { n: this.fallen(i, 999), all: this.table(i).size }), 3)
     }
     this._wasBuild = build
   }

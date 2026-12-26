@@ -2370,6 +2370,9 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   pointer-events: none;
 }
 #dm-killcam.on { display: block; }
+/* Above the health bar in a low window too (it covered "Press Space to
+   jump back in", 2026-12-26). A phone's health bar is out of the way. */
+body:not(.touch-play-on) #dm-killcam { bottom: max(18%, 162px); }
 /* No crosshair while the kill cam watches someone else. */
 body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
 .dm-kc-by { font-size: 12px; opacity: 0.75; text-transform: uppercase; letter-spacing: 0.08em; }

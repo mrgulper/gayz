@@ -1,16 +1,17 @@
 // Two real game pages talking through the servers' real rules
 // (api/_lib/servers.js) on an in-memory database (fakeServerDb.js) - never
 // live Firebase. Used by two-player.spec.js.
-import { fakeServerDb } from './fakeServerDb.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer } from '../api/_lib/servers.js'
 
 export function serverWorld(browser) {
   const db = fakeServerDb()
-  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  const clock = fairClock()
   const open = async (path = '/', before = null) => {
     const context = await browser.newContext()
     const page = await context.newPage()
+    const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
       try {
         return { ok: await fns[name](body) }
@@ -46,6 +47,10 @@ export async function hostAndGuest(world, mode, { hostName = 'Ann', guestName = 
   await a.evaluate(([m, n]) => { const g = window.__game; g.settings.nickname = n; g.settings.selectedGameMode = m; g.playBtn.click() }, [mode, hostName])
   await a.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
   await a.evaluate(() => window.__game.buildMode.survival._pickWeapon?.('rifle'))
+  // A party mode's round waits for the friend (startRound starts it): on a busy
+  // machine they take longer than its 8 s to load, and the host's round began
+  // alone, with a bot in the friend's part (2026-12-26).
+  await a.evaluate(() => { const pm = window.__game.buildMode.survival.party; if (pm?.phase === 'wait') pm.left = 9999 })
   await a.waitForFunction(() => location.search.startsWith('?join='), null, { timeout: 30000 })
   const search = await a.evaluate(() => location.search)
   const b = await world.open(`/${search}`, `localStorage.setItem('gayz-nickname-test', ${JSON.stringify(guestName)})`)
