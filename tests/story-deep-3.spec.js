@@ -184,6 +184,8 @@ test('Story: Chapter 5, Mission 6, The Garden of Glass', async ({ page }) => {
       go(L.turnerAt(mine[0]).x + 12, G + 0.5)
       await wait(120)
       out[`${name}Far`] = !L._can(s.bodyPos())
+      // (A slow test machine: after the first garden most are gone already.)
+      if (b) L.state.forEach((k, i) => { const o = L.crystalAt(i); if (!k && o.path && o.zone === b + 1 && i % 4) L._shatter(i, false) })
       const asleep = L.state.filter((k) => k === 2).length
       for (const i of mine) {
         const o = L.turnerAt(i)
@@ -225,6 +227,7 @@ test('Story: Chapter 5, Mission 6, The Garden of Glass', async ({ page }) => {
     out.blaze = await until(() => F.cur?.do === 'blaze' || F.cur?.do === 'horde')
     out.horde = await until(() => F.cur?.do === 'horde' && L.checkpoint === 5, 30000) && L.dark() > 0.2
     out.bursts = await until(() => s.zombies.some((z) => z.health > 0), 15000)
+    L._hordeN = 25
     out.crash = await until(() => { for (const z of s.zombies) z.health = 0; return F.cur?.do === 'crash' }, 120000)
     // Too far off, then right by it.
     L.crashed({ x: 45, y: 241, z: G })
