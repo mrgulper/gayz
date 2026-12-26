@@ -252,7 +252,7 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `dress()` sets `sky.weather` / `sky.time` / `sky.redSky` for the game only (`BuildSky.forGame` puts the player's sky back). All ten lit clears the sky; losing one brings the look back. `redSky` is only a colour: `bloodMoon` would double coins and zombies. The endless night is left out of winter's cold nights (`ColdNights.coldness`), or you'd freeze.
 - **`jobs` is a list now** (`job` = the first): one `wake`, or one or two `attack`s, each with its own hp, spawns and bar (`#takeback-bar`, `#takeback-bar-2`). Use `jobAt(id)`, not `job`, for "is something going on in this street".
 - A street under attack with nobody near: its turrets take attackers down by themselves (`guards`, `_fallAlone`). One level 3 turret or two level 2 ones usually save it; one level 1 doesn't.
-- Robot with only the starter rifle: first street 51 s in City 1, 52 s in City 2, 74 s in City 4. Two attacks at once: it saved one of two. City 2's last street beat it. All numbers are guesses.
+- Robot with only the starter rifle: first street 51 s in City 1, 52 s in City 2. City 4's first one was a wall with the full numbers (stuck after 90 s), so health and crowd now ramp up over a city's first five streets (`ramp`), and health grows slower from City 6 on. Now City 4's first street is won in 47-62 s (4 robot runs of 5; in the fifth the robot wandered off), City 8's in 55 s (1 of 2). Two attacks at once: it saved one of two. City 2's last street beat it. All numbers are guesses.
 
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
 

@@ -410,7 +410,14 @@ test('take back the city: levels, a new harder city, two attacks at once', async
     const { lookOf } = k.city.constructor
     out.looks = [1, 2, 3, 4, 5, 6, 7].map((n) => lookOf(n))
     k.city.n = 400
+    const { own } = k
+    // (Its first streets are gentler.)
+    k.own = new Set()
+    const first = [k.city.hp, k.city.crowd]
+    k.own = new Set(all)
     out.limits = [k.city.dmg, k.city.crowd, k.city.attackers, k.city.gems()]
+    out.gentle = [first[0] < k.city.hp, first[1]]
+    k.own = own
     k.city.n = 3
     k.city.look = null
     k.city.dress()
@@ -429,6 +436,6 @@ test('take back the city: levels, a new harder city, two attacks at once', async
     all: [true, null], asked: [true, true, 1], no: [10, 1], next: [0, 0, false, 2, 2, 1, 2], broken: [['turret3!', '', 'turret9'], 'clinic2!', 0],
     look: ['fog', 'fog', 'fog'], hud: true, harder: [true, true, true, true], boss: true,
     two: [true, 'camp,main', true], bars: ['flex', 'flex'], oneLeft: [true, 'main'], held: true, lost: true,
-    looks: [null, 'fog', 'red', 'snow', 'night', 'dust', 'fog'], limits: [3, 4, 12, 50], red: ['red', 1], putBack: [true, 0, 0], again: 2, kinds: 4,
+    looks: [null, 'fog', 'red', 'snow', 'night', 'dust', 'fog'], limits: [3, 4, 12, 50], gentle: [true, 1], red: ['red', 1], putBack: [true, 0, 0], again: 2, kinds: 4,
   })
 })

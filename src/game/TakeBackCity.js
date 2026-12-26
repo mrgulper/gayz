@@ -21,12 +21,19 @@ import { audioEngine } from './Audio.js'
 import { keepUnknown, storedObject } from './KeepUnknown.js'
 import { BUILT_KEY } from './TakeBackBuild.js'
 
-// Guessed numbers: this much more for each city after the first.
-export const HARDER = { hp: 0.35, dmg: 0.2, pace: 0.04, crowd: 1, attack: 3, gems: 5 }
+// Guessed numbers: this much more for each city after the first (hp: the
+// first few; after those hpLate).
+export const HARDER = { hp: 0.3, hpLate: 0.12, dmg: 0.2, pace: 0.04, crowd: 1, attack: 3, gems: 5 }
+const HP_FAST = 4
 const DMG_MAX = 2 // (three times as hard at most: never one hit and you're down)
 const PACE_MAX = 0.2
 const CROWD_MAX = 4
 const ATTACK_MAX = 12
+// You start every game with only the starter gun, so a city's first streets
+// get this share of it, all of it from RAMP_STREETS on. (Without it a robot
+// was stuck on City 4's very first street.)
+const RAMP_FROM = 0.4
+const RAMP_STREETS = 5
 const FIRST_GEMS = 10
 const GEMS_MAX = 50
 export const TWO_FROM = 3 // streets you hold before two are attacked at once
@@ -66,8 +73,13 @@ export class TakeBackCity {
 
   // --- how much harder ---
 
+  get ramp() {
+    return RAMP_FROM + (1 - RAMP_FROM) * Math.min(1, this.k.won / RAMP_STREETS)
+  }
+
   get hp() {
-    return 1 + HARDER.hp * this.extra
+    const n = this.extra
+    return 1 + (HARDER.hp * Math.min(n, HP_FAST) + HARDER.hpLate * Math.max(0, n - HP_FAST)) * this.ramp
   }
 
   get dmg() {
@@ -79,7 +91,7 @@ export class TakeBackCity {
   }
 
   get crowd() {
-    return Math.min(CROWD_MAX, HARDER.crowd * this.extra)
+    return Math.floor(Math.min(CROWD_MAX, HARDER.crowd * this.extra) * this.ramp)
   }
 
   get attackers() {
