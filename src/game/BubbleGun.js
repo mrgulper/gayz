@@ -209,7 +209,7 @@ export class BubbleGun {
       const a = (k / 8) * Math.PI * 2
       s._fx?.spark?.(z.x * B, cy, z.z * B, { life: 0.45, from: 0.1, to: 0.02, gravity: 1, color: k % 2 ? 0xbfe8ff : 0xffffff, vel: new THREE.Vector3(Math.cos(a) * 2 * B, Math.random() * B, Math.sin(a) * 2 * B) })
     }
-    try { audioEngine.playSpecial?.('pop', audioEngine.zombieGain, s._panTo?.(z.x, z.z) || 0) } catch { /* no audio */ }
+    try { audioEngine.playSpecial?.('pop', audioEngine.zombieGain, s._panTo?.(z.x, z.z, z.y + 1.5) || 0) } catch { /* no audio */ }
   }
 
   // How much a drop of `fall` blocks takes off (a share of its health).

@@ -219,7 +219,7 @@ export class ZombieTricks {
     if (player.idle || zb.screamCd > 0 || d > SCREAM_SEE || Math.abs(player.y - zb.y) > 6) return 1
     zb.yell = SCREAM_TIME
     zb.screamCd = SCREAM_EVERY
-    audioEngine.playZombieScream?.(this.s._panTo(zb.x, zb.z))
+    audioEngine.playZombieScream?.(this.s._panTo(zb.x, zb.z, zb.y + 1.5))
     for (const o of this.s.zombies) {
       if (o === zb || o.health <= 0) continue
       if (Math.hypot(o.x - zb.x, o.z - zb.z) < SCREAM_CALL) o.called = CALLED_TIME
@@ -241,7 +241,7 @@ export class ZombieTricks {
           zb.vy = POUNCE_JUMP
           zb.onGround = false
         }
-        audioEngine.playZombieMoan?.(1.3, this.s._panTo(zb.x, zb.z))
+        audioEngine.playZombieMoan?.(1.3, this.s._panTo(zb.x, zb.z, zb.y + 1.5))
         return POUNCE_MULT
       }
       // Is it in cover? (Checked twice a second - reading blocks.)
@@ -367,7 +367,7 @@ export class ZombieTricks {
     if (zb._wasUnder !== under) {
       zb._wasUnder = under
       this._dirt(zb, under ? 14 : 36)
-      audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z))
+      audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z, zb.y + 1.5))
       if (!under) zb._emerge = 0
     }
     // Hit box: just the bump under ground.
@@ -394,7 +394,7 @@ export class ZombieTricks {
     if (moved > 0.0005 && (zb._digSnd = (zb._digSnd ?? Math.random()) - dt) <= 0) {
       zb._digSnd = 0.7 + Math.random() * 0.4
       const me = this.s.bodyPos?.()
-      if (me && Math.hypot(me.x - zb.x, me.z - zb.z) < 20) audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z), true)
+      if (me && Math.hypot(me.x - zb.x, me.z - zb.z) < 20) audioEngine.playBurrow?.(this.s._panTo(zb.x, zb.z, zb.y + 1.5), true)
     }
   }
 
@@ -406,7 +406,7 @@ export class ZombieTricks {
     const ty = this.s._groundUnder?.(tx, player.y + 0.5, tz) ?? player.y
     const d = Math.hypot(tx - zb.x, tz - zb.z)
     this._launch({ id: ++this._acidId, x: zb.x, y: zb.y + 1.7, z: zb.z, tx, ty, tz, t: 0, T: 0.45 + d / 22 })
-    audioEngine.playSpit?.(this.s._panTo(zb.x, zb.z))
+    audioEngine.playSpit?.(this.s._panTo(zb.x, zb.z, zb.y + 1.5))
   }
 
   _launch(gl) {

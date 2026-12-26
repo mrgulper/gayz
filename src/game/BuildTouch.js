@@ -14,6 +14,7 @@
 
 import { getKeyFor } from './Keybinds.js'
 import { t } from './i18n.js'
+import { DODGE_CD } from './DodgeShove.js'
 import { startUse, endUse, ensureGyro, gyroLook } from './ControlSettings.js'
 
 // The stick's reach in px, and how far out (0-1) counts as running.
@@ -62,6 +63,8 @@ const ICONS = {
   blast: '<svg viewBox="0 0 24 24"><path d="M12 3l7 7-7 11L5 10z"/><path d="M5 10h14M12 3l-3 7 3 11 3-11z"/></svg>',
   // ...and its Freeze: a snowflake.
   freeze: '<svg viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7L3.3 17"/><path d="M9 4l3 3 3-3M9 20l3-3 3 3"/></svg>',
+  // Dodge (DodgeShove.js): two arrows aside.
+  dodge: '<svg viewBox="0 0 24 24"><path d="M11 6l-6 6 6 6M19 6l-6 6 6 6"/></svg>',
   torch: '<svg viewBox="0 0 24 24"><path d="M8 3h8l-1 6H9z"/><path d="M9 9h6v12H9z"/><path d="M12 13v3"/></svg>',
   hook: '<svg viewBox="0 0 24 24"><path d="M12 3v10a4 4 0 1 1-4-4"/><path d="M9 3h6"/></svg>',
   // Team Deathmatch's ping marker (DeathmatchPing.js): a map pin.
@@ -120,6 +123,7 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-reload" data-tp="reload" aria-label="Reload">${ICONS.reload}</button>
       <button type="button" class="tp-btn tp-use" data-tp="use" aria-label="Use">${ICONS.use}</button>
       <button type="button" class="tp-btn tp-crouch" data-tp="crouch" aria-label="Crouch">${ICONS.crouch}</button>
+      <button type="button" class="tp-btn tp-dodge" data-tp="dodge" aria-label="Dodge">${ICONS.dodge}</button>
       <button type="button" class="tp-btn tp-bag" data-tp="bag" aria-label="Inventory">${ICONS.bag}</button>
       <button type="button" class="tp-btn tp-drop" data-tp="drop" aria-label="Drop">${ICONS.drop}</button>
       <button type="button" class="tp-btn tp-scope" data-tp="scope" aria-label="Scope">${ICONS.scope}</button>
@@ -136,6 +140,7 @@ export class BuildTouch {
     this._knobEl = el.querySelector('.tp-stick-knob')
     this._crouchEl = el.querySelector('.tp-crouch')
     this._scopeEl = el.querySelector('.tp-scope')
+    this._dodgeEl = el.querySelector('.tp-dodge')
     this._hookEl = el.querySelector('.tp-hook')
     this._pingEl = el.querySelector('.tp-ping')
     this._pingWheelEl = el.querySelector('.tp-pingwheel')
@@ -308,6 +313,9 @@ export class BuildTouch {
     } else if (action === 'hook') {
       // The grappling hook key (G) for phones: only shown in a Deathmatch.
       bm.survival?.party?.ext?.hook?.fire()
+    } else if (action === 'dodge') {
+      // Dodge the way the stick points, or back (DodgeShove.js).
+      if (bm.survival.active) bm.survival.dodge?.go()
     } else if (action === 'torch') {
       // The flashlight key (F) for phones (Blackout.js).
       bm.survival?.blackout?.toggle()
@@ -449,6 +457,16 @@ export class BuildTouch {
       const charging = !sv.drone.active && sv.drone.battery < 1
       this._droneEl.classList.toggle('cooling', charging)
       if (charging) this._droneEl.style.setProperty('--p', sv.drone.battery.toFixed(2))
+    }
+    // The Dodge button: where dodging works; a ring fills while it rests.
+    const dodge = !!sv?.dodge?.here() && !sv.dead && !bm.spectate?.active
+    if (dodge !== this._dodgeShown) {
+      this._dodgeShown = dodge
+      this._dodgeEl.style.display = dodge ? 'flex' : 'none'
+    }
+    if (dodge) {
+      this._dodgeEl.classList.toggle('cooling', sv.dodge.cd > 0)
+      if (sv.dodge.cd > 0) this._dodgeEl.style.setProperty('--p', (1 - sv.dodge.cd / DODGE_CD).toFixed(2))
     }
     // The Class Power button: with a class that has a power, or as the
     // Zombie Boss; a ring fills while it cools down.

@@ -212,6 +212,20 @@ export class BlockMap {
     this._lastId = -1
   }
 
+  // Every place `type` is, as [x, y, z], in forEachCell's order. (The browser
+  // looks through each chunk's numbers itself: hundreds of thousands of
+  // blocks in well under a millisecond.)
+  find(type) {
+    const out = []
+    const n = this._index.get(type)
+    if (n === undefined) return out
+    for (const c of this._chunks.values()) {
+      if (!c.count) continue
+      for (let i = c.types.indexOf(n); i >= 0; i = c.types.indexOf(n, i + 1)) out.push([c.cx * SIZE + (i & 15), c.cy * SIZE + (i >> 8), c.cz * SIZE + ((i >> 4) & 15)])
+    }
+    return out
+  }
+
   // fn(x, y, z, type) for every block, no text keys made.
   forEachCell(fn) {
     const pal = this._palette

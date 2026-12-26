@@ -14,6 +14,7 @@ import { bindGraphicsSettings, applyBatterySaver } from './GraphicsSettings.js'
 import { onGameplayButton, bindPauseHelpers } from './GameplayAssist.js'
 import { applySocialLook } from './SocialSettings.js'
 import { speakChat, stopChatVoice, showChatVoiceButtons, bindChatVoiceButtons } from './ChatVoice.js'
+import { allAround } from './AllAroundSound.js'
 import { confirmVoiceOn } from './FriendVoice.js'
 import { bindWellbeing, onWellbeingButton, applySilly, applyDataSaver, sillyLabel } from './Wellbeing.js'
 
@@ -238,6 +239,10 @@ function bindAudioExtras(game) {
   window.addEventListener('pointerdown', wake, true)
   window.addEventListener('keydown', wake, true)
   for (const key of ['musicVolume', 'uiVolume', 'footstepVolume', 'weaponVolume', 'quietHours']) onMoreSetting(key, volumes)
+  // All-around Sound (AllAroundSound.js): one speaker has no direction.
+  const around = () => allAround.set(game.settings.allAroundSound !== false && !game.settings.monoAudio)
+  onMoreSetting('allAroundSound', around)
+  onMoreSetting('monoAudio', around)
   onMoreSetting('monoAudio', (on) => audioEngine.setMono?.(on))
   onMoreSetting('reactiveMusic', (on) => { if (!on) stopReactiveMusic() })
   // Tests drive the music directly.
