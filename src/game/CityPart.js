@@ -28,6 +28,11 @@ const SNIFF_R = 34
 const SNIFF_S = 9
 const TRAIL_S = 5
 const TRAIL_N = 16
+// Bonk: how often, how far off, how much of its health, how long it lies there.
+const BONK_S = 6
+const BONK_R = 10
+const BONK_HURT = 0.45
+const BONK_DOWN_S = 2.6
 
 const play = (kind) => {
   try { audioEngine.playSpecial?.(kind) } catch { /* no audio */ }
@@ -52,6 +57,7 @@ export class CityPart extends IslandPart {
     this.penny ||= new Penny(this.F, x, Y + dy, z)
     if (this.fetchKnown) this.penny.tricks.fetch = true
     if (this.F.mission > 34) this.penny.tricks.sniff = true
+    if (this.F.mission > 38) this.penny.tricks.bonk = true
     return this.penny
   }
 
@@ -164,6 +170,10 @@ export class CityPart extends IslandPart {
   }
 
   on(kind, v) {
+    if (kind === 'bonk') {
+      this._bonk(this.F.s.zombies.find((zb) => zb.id === v[0]))
+      return true
+    }
     if (kind === 'bolt') {
       this.sparkle.battery?.show(Array.from({ length: Math.floor(v.length / 3) }, (_, i) => v.slice(i * 3, i * 3 + 3)))
       return true
@@ -231,6 +241,64 @@ export class CityPart extends IslandPart {
       this._trail = Array.from({ length: TRAIL_N }, () => this._add(new THREE.Mesh(geo.clone(), gold.clone()), 'gf-sniff'))
     }
     this._tell('sniffs', 'gfRC5Smell', true)
+  }
+
+  // ---- Penny, bonk! (from Mission 9's end on) ----
+
+  // Every few seconds she runs at a zombie near you and knocks it flat.
+  _bonkStep(dt) {
+    const penny = this.penny
+    if (!penny?.tricks.bonk || this.mirror || this.F.over || this.F._waitScene) return
+    this._bonkGo = (this._bonkGo ?? BONK_S / 2) - dt
+    if (this._bonkGo > 0 || penny.state !== 'follow' || penny.job || this.riding) return
+    this._bonkGo = 0.4
+    let best = null
+    let bd = BONK_R
+    for (const zb of this.F.s.zombies) {
+      if (!(zb.health > 0) || !zb.gfStory || zb.gfBoss || zb.gfOut || zb.gfWander || zb.gfDress != null || Math.abs(zb.y - penny.y) > 1.5) continue
+      const d = Math.hypot(zb.x - penny.x, zb.z - penny.z)
+      if (d >= bd || !penny._clear(zb)) continue
+      bd = d
+      best = zb
+    }
+    if (!best) return
+    this._bonkGo = BONK_S
+    this.F.online?.event('bonk', best.id)
+    this._bonk(best)
+  }
+
+  _bonk(zb) {
+    if (!zb || !this.penny) return
+    if (this.penny.job) this.penny._endJob()
+    this.penny.fetch({
+      to: () => zb,
+      back: () => this.penny?.leader() || this.F.s.bodyPos(),
+      has: () => zb.health > 0,
+      got: () => {
+        play('bonk')
+        const { s, B } = this.F
+        s._fx?.confetti(zb.x * B, (zb.y + 1.6) * B, zb.z * B)
+        this._tell('bonked', 'gfRC9Bonked', true)
+        if (this.mirror) return
+        this.F.loot.spawn({ kind: 'coins', n: 4 }, zb.x, zb.y + 1.4, zb.z)
+        zb.gfWander = { flat: BONK_DOWN_S }
+        s.damageZombie(zb, zb.maxHealth * BONK_HURT)
+      },
+    })
+  }
+
+  // Flat on its back for a bit, then up again (GoldFog.runStep).
+  wanderStep(zb, dt) {
+    const W = zb.gfWander
+    if (W?.flat === undefined) return false
+    W.flat -= dt
+    zb.vx = zb.vz = 0
+    this.F.s._drawZombie(zb, dt, 0)
+    zb.group.rotation.x = -Math.PI / 2 * Math.min(1, W.flat * 3)
+    if (W.flat > 0) return true
+    zb.group.rotation.x = 0
+    zb.gfWander = null
+    return true
   }
 
   _fetchPill() {
@@ -328,6 +396,7 @@ export class CityPart extends IslandPart {
     for (const o of this.sacks) if (!o.got) o.g.rotation.y += dt * 0.8
     if (this.sacks.length || this.penny?.tricks.fetch || this._canSend) this._fetchPill()
     this._sniffStep(dt)
+    this._bonkStep(dt)
     if (!this.mirror) this._dropFallen()
   }
 

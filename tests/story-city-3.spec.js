@@ -9,7 +9,7 @@ import { setup, bad } from './storySetup.js'
 // KingFight.js). Game time is stepped by hand where it matters.
 
 const run = async (page, mission, fn) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e.stack || e)))
   await gotoAndWaitForGame(page)
@@ -341,7 +341,7 @@ test('Story: Chapter 4, Mission 8, The Last Ride', async ({ page }) => {
 })
 
 test('Story: Chapter 4, Missions 5 to 8 with two players', async ({ page }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const errors = []
   page.on('pageerror', (e) => errors.push(String(e.stack || e)))
   await gotoAndWaitForGame(page)

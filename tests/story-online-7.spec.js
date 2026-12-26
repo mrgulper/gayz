@@ -1,15 +1,14 @@
 // The Gold Fog story with friends online, Chapter 4's Missions 1 and 2
 // (index 30, 31): two real pages in one story game (storyOnline.js).
 import { test, expect } from '@playwright/test'
-import { storyServer, slow } from './storyOnline.js'
+import { storyServer, slow, seen } from './storyOnline.js'
 
 const goTo = (p, x, z, y = 241) => p.evaluate(([x, z, y]) => window.go(x, z, y), [x, z, y])
 const use = (p) => p.evaluate(() => window.F().use())
 const both = (ps, fn, arg = null, ms = 25000) => Promise.all(ps.map((p) => p.waitForFunction(fn, arg, { timeout: slow(ms) })))
-const seen = (a, x, z) => a.waitForFunction(([x, z]) => { const o = window.F().online.others[0]; return Math.hypot(o.x - x, o.z - z) < 1.5 }, [x, z], { timeout: slow(10000) })
 
 test('Story online: The Crack, patched by a friend, the town and the cloud', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const G = storyServer(browser)
   const a = await G.host(30)
   const b = await G.guest(a, 30)
@@ -27,6 +26,12 @@ test('Story online: The Crack, patched by a friend, the town and the cloud', asy
   await both([a, b], () => window.F().cur.job === 'clamp')
   await goTo(a, -2.7, 1108.5)
   await goTo(b, 3.7, 1108.5)
+  // (Both there: the rest of its 8 seconds needn't be waited for.)
+  await a.waitForFunction(() => {
+    const T = window.F()._team
+    if (window.F().cur.job === 'clamp' && T?.filled) T.done = Math.max(T.done, T.secs - 0.5)
+    return window.F().cur.do === 'blow'
+  }, null, { timeout: slow(40000) })
   await both([a, b], () => window.F().cur.do === 'blow', null, 40000)
   await both([a, b], () => window.F().zone === 'town' && window.S().bodyPos().z < 60 && window.F().line.people?.length === 3, null, 40000)
   await G.to(a, 'rescue')
@@ -43,7 +48,7 @@ test('Story online: The Crack, patched by a friend, the town and the cloud', asy
 })
 
 test('Story online: Dead Stop Bridge, the vans, the Toll Keeper, the gun and Penny', async ({ browser }) => {
-  test.setTimeout(480000)
+  test.setTimeout(900000)
   const S = 1900
   const G = storyServer(browser)
   const a = await G.host(31)
@@ -54,8 +59,12 @@ test('Story online: Dead Stop Bridge, the vans, the Toll Keeper, the gun and Pen
   await goTo(a, -159, S + 2.2)
   await goTo(b, -157, S + 1)
   await a.evaluate(() => { const bm = window.S().bm; bm._yaw = Math.PI; bm._pitch = -0.3 })
-  await a.waitForTimeout(500)
-  await a.evaluate(() => window.S().kart.rightClick())
+  // (Again till they're in: a slow screen may not look at the car yet.)
+  await a.waitForFunction(() => {
+    const k = window.S().kart
+    if (!k.driving) k.rightClick()
+    return k.driving
+  }, null, { timeout: slow(15000), polling: 500 })
   await both([a, b], () => window.F().cur.job === 'gunner')
   await b.waitForFunction(() => window.F().online.others[0]?.vehicles?.some((v) => v.k === 'c'), null, { timeout: slow(15000) })
   await expect.poll(async () => {

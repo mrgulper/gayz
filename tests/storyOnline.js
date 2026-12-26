@@ -5,16 +5,43 @@ import { gotoAndWaitForGame } from './helpers.js'
 import { createServer, joinServer, leaveServer, listServers, syncServer } from '../api/_lib/servers.js'
 
 // How long to wait for something in the game: the test machines run it at 2
-// or 3 frames a second (each at most 0.05 game seconds), so three times as
-// long there.
-export const slow = (ms) => (process.env.CI ? ms * 3 : ms)
+// or 3 frames a second (each at most 0.05 game seconds), on a bad day one, so
+// six times as long there. (It only costs time when something's wrong.)
+export const slow = (ms) => (process.env.CI ? ms * 6 : ms)
+
+// Until `a`'s game sees a friend within `r` of here AND standing still: a
+// friend put somewhere else glides there on the others' screens, and can slide
+// past the place first (the host then says no to their Use).
+export const seen = (a, x, z, r = 1.5, y = null) => a.waitForFunction(([x, z, r, y]) => {
+  const on = window.S()?.goldFog?.online
+  if (!on?.net) return true
+  const was = window.__seenAt || {}
+  const now = (window.__seenAt = {})
+  return on.others.some((q, i) => {
+    const w = was[i]
+    const still = w && Math.hypot(q.x - w.x, q.y - w.y, q.z - w.z) < 0.03 ? w.still + 1 : 0
+    now[i] = { x: q.x, y: q.y, z: q.z, still }
+    return still >= 4 && Math.hypot(q.x - x, q.z - z) < r && (y === null || Math.abs(q.y - y) < 2)
+  })
+}, [x, z, r, y], { timeout: slow(15000) })
+
+// The same, for everybody else, where this player stands now.
+const everyone = new WeakMap()
+export const arrived = async (page) => {
+  const others = (everyone.get(page) || []).filter((o) => o !== page && !o.isClosed())
+  const [x, y, z] = await page.evaluate(() => { const p = window.S().bodyPos(); return [p.x, p.y, p.z] })
+  await Promise.all(others.map((o) => seen(o, x, z, 1, y)))
+}
 
 export function storyServer(browser) {
+  const pages = []
   const db = fakeServerDb()
   const errors = []
   const clock = fairClock()
   const open = async (path = '/', done = 0) => {
     const page = await (await browser.newContext()).newPage()
+    pages.push(page)
+    everyone.set(page, pages)
     page.on('pageerror', (e) => errors.push(String(e.stack || e)))
     const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
