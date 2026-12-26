@@ -405,7 +405,7 @@ export class PerfectStreet extends IslandPart {
     zb.gfPre = true
     this.workers = this.workers.filter((o) => o !== zb)
     F._list.push(zb)
-    play('shout', F.s._panTo?.(zb.x, zb.z) ?? 0)
+    play('shout', F.s._panTo?.(zb.x, zb.z, zb.y + 1.5) ?? 0)
     this._tell('seen', 'gfRI3Seen')
   }
 

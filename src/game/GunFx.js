@@ -3,10 +3,13 @@
 // BuildTryMode's own gun scene (drawn on top of the world), so it costs a
 // handful of sprites and never touches the block world's lights.
 //
-// - The flash is a bright star sprite plus a warm light, both children of
-//   the gun group so they ride the kick; they show for FLASH_LIFE seconds.
-//   The light is added once and only its intensity changes (never added,
-//   removed or toggled at runtime - see CLAUDE.md's traps).
+// - The flash is a bright star sprite on the gun plus a warm light that
+//   follows it; they show for FLASH_LIFE seconds. The light is in the gun
+//   scene from the start and only its intensity changes (never added,
+//   removed or toggled at runtime - see CLAUDE.md's traps): it used to come
+//   with the first shot, and ride on the gun, so the first shot of every
+//   gun froze the game while everything in your hands was prepared again
+//   (2026-12-25 stutter hunt).
 // - Smoke is a small pool of soft grey puffs left where the muzzle was
 //   (in the gun scene, not on the gun), so the gun kicks back out of them
 //   while they drift up, grow and fade. Fainter while aiming so they never
@@ -94,6 +97,8 @@ export class GunFx {
     }))
     this.flash.visible = false
     this.light = new THREE.PointLight(0xffb060, 0, 1.2, 2)
+    scene.add(this.light)
+    this._lit = null // { gun, muzzle }: what the light follows
     const smokeMap = smokeTexture()
     this._smoke = []
     for (let i = 0; i < SMOKE_MAX; i++) {
@@ -155,16 +160,17 @@ export class GunFx {
     if (!gun || !muzzle) return
     this.flash.material.color.set(tint ?? 0xffffff)
     this.light.color.set(tint ?? 0xffb060)
-    for (const o of [this.flash, this.light]) if (o.parent !== gun) gun.add(o)
+    if (this.flash.parent !== gun) gun.add(this.flash)
+    this._lit = { gun, muzzle: muzzle.clone() }
     // Wholly past the barrel's tip, so the flash is never drawn over the
     // gun itself (2026-10-17, "only see it outside the gun, not in it").
     this.flash.position.copy(muzzle).z -= FLASH_SIZE * 0.55
-    this.light.position.copy(muzzle)
     this.flash.material.rotation = Math.random() * Math.PI
     this.flash.scale.setScalar(FLASH_SIZE * (0.8 + Math.random() * 0.45) * (aiming ? 0.7 : 1))
     this.flash.visible = true
     this._flashT = FLASH_LIFE
     gun.updateMatrixWorld(true)
+    gun.localToWorld(this.light.position.copy(muzzle))
     gun.localToWorld(this._world.copy(muzzle).setZ(muzzle.z - SMOKE_AHEAD))
     for (let i = 0; i < 2; i++) {
       const s = this._smoke[this._next]
@@ -207,6 +213,7 @@ export class GunFx {
       const on = this._flashT > 0
       this.flash.visible = on
       this.light.intensity = on ? LIGHT_POWER * (this._flashT / FLASH_LIFE) : 0
+      if (on && this._lit) this._lit.gun.localToWorld(this.light.position.copy(this._lit.muzzle))
     }
     for (const s of this._smoke) {
       const d = s.userData
@@ -233,6 +240,7 @@ export class GunFx {
     this._flashT = 0
     this.flash.visible = false
     this.light.intensity = 0
+    this._lit = null
     for (const s of this._smoke) {
       s.userData.t = SMOKE_LIFE
       s.visible = false

@@ -21,11 +21,11 @@ const CHAPTERS = MISSION_IDS.length / CHAPTER_LEN
 // How many are built (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8,
 // batch 5: all 10; Chapter 2 batch 1: 12, batch 2: 14, batch 3: 16, batch 4: 18,
 // batch 5: all 20; Chapter 3 batch 1: 22, batch 2: 24, batch 3: 26, batch 4: 28, batch 5: all 30; Chapter 4 batch 1: 32, batch 2: 34, batch 3: 38, batch 4: all 40;
-// Chapter 5 batch 1: 42).
-export const PLAYABLE = 42
+// Chapter 5 batch 1: 42, batch 2: 44).
+export const PLAYABLE = 44
 // How many can be played online with friends (GoldFogNet.js; batch 1: 5,
 // batch 2: 10, batch 3: 15, batch 4: 20, batch 5: 25, batch 6: all 30; Chapter 4's come online as they're built).
-export const ONLINE_MISSIONS = 42
+export const ONLINE_MISSIONS = 44
 // How many missions are done (0-50), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):

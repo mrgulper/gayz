@@ -32,7 +32,7 @@ import { LANDMARKS, LANDMARK_REACH } from './Landmarks.js'
 import { EARTH_DEG, earthBiome, earthLandAmount, WATER_BIOMES } from './EarthGrid.js'
 import { countryAt } from './EarthPlaces.js'
 import { loadEarthTerrain, earthTerrainReady, earthHeight, earthLakeAt, earthLakeNear, earthRiverNear } from './EarthTerrain.js'
-import { Underground, rockAt, setUnderSeed } from './Underground.js'
+import { ENTRANCE_GRID, ENTRANCE_REACH, Underground, rockAt, setUnderSeed } from './Underground.js'
 import { QUICKSAND, quicksandAt } from './Quicksand.js'
 import { HeavenRealm } from './HeavenRealm.js'
 import { cellNumber, cellOfNumber } from './BlockMap.js'
@@ -680,6 +680,7 @@ export class OpenWorld {
     this._tiles = new Map()
     this._generating = false
     this._plans = new Map() // "gx,gz" -> a village/castle/bridge plan or null
+    this._prefetched = null // where everything near is already planned (_prefetchLand)
     // Real-world landmarks from the spawn map (addLandmark), this game only.
     this._landmarks = []
     this.under = new Underground(this)
@@ -697,6 +698,7 @@ export class OpenWorld {
     this.reset()
     this.active = true
     this._plans.clear()
+    this._prefetched = null
     this._landmarks = []
     this._paths = null
     this._real = null
@@ -728,6 +730,7 @@ export class OpenWorld {
     this._clearTiles()
     this._coarseTiles = null
     this._plans.clear()
+    this._prefetched = null
     this._landmarks = []
     this._real = null
     setWorldSeed(seed)
@@ -771,6 +774,7 @@ export class OpenWorld {
     this.active = false
     this.under.chunks.clear()
     this.under._entrances.clear()
+    this._prefetched = null
     this.heaven.cols.clear()
     this.columns.clear()
     this.terrainKeys.clear()
@@ -844,7 +848,7 @@ export class OpenWorld {
     const until = performance.now() + GEN_BUDGET_MS * share
     // Plan one place ahead per frame (a castle takes a few milliseconds),
     // so the columns that need it later don't wait on it.
-    if (!FLAT) this._prefetchPlan(points, r + STRUCT_GRID)
+    if (!FLAT) this._prefetchLand(points, r)
     const wanted = []
     for (const p of points) {
       const pcx = Math.floor(p.x / CHUNK)
@@ -1497,7 +1501,10 @@ export class OpenWorld {
   _plan(gx, gz) {
     const key = `${gx},${gz}`
     if (this._plans.has(key)) return this._plans.get(key)
-    if (this._plans.size > 600) this._plans.clear()
+    if (this._plans.size > 600) {
+      this._plans.clear()
+      this._prefetched = null
+    }
     // A real lake or river above sea level counts as water too.
     const land = (x, z) => {
       const s = sampleLand(x, z)
@@ -1549,19 +1556,44 @@ export class OpenWorld {
   }
 
   _prefetchPlan(points, reach) {
+    const next = this._nearestUnplanned(points, reach, STRUCT_GRID, this._plans)
+    if (next) this._plan(...next)
+  }
+
+  // The same for land about to grow within r of the points, cave entrances
+  // too: those reach further than the land does, and planning one asks for
+  // the places round it, so a castle or two got planned in the middle of a
+  // frame that was growing land (2026-12-25 stutter hunt).
+  _prefetchLand(points, r) {
+    // All done round here: nothing to look for until someone has moved on.
+    const at = this._prefetched
+    if (at && at.r === r && at.points.length === points.length && points.every((p, i) => Math.hypot(p.x - at.points[i].x, p.z - at.points[i].z) < 8)) return
+    const ways = r + CHUNK * 2 + ENTRANCE_REACH
+    const next = this._nearestUnplanned(points, ways + ENTRANCE_GRID + ENTRANCE_REACH + STRUCT_GRID, STRUCT_GRID, this._plans)
+    if (next) return void this._plan(...next)
+    const way = this._nearestUnplanned(points, ways, ENTRANCE_GRID, this.under._entrances)
+    if (way) return void this.under._entrance(...way)
+    this._prefetched = { r, points: points.map((p) => ({ x: p.x, z: p.z })) }
+  }
+
+  // The nearest grid square within reach that isn't in `known` yet: [gx, gz].
+  _nearestUnplanned(points, reach, grid, known) {
+    let best = null
+    let bestD = Infinity
     for (const p of points) {
-      const gx0 = Math.floor((p.x - reach) / STRUCT_GRID)
-      const gx1 = Math.floor((p.x + reach) / STRUCT_GRID)
-      const gz0 = Math.floor((p.z - reach) / STRUCT_GRID)
-      const gz1 = Math.floor((p.z + reach) / STRUCT_GRID)
-      for (let gx = gx0; gx <= gx1; gx++) {
-        for (let gz = gz0; gz <= gz1; gz++) {
-          if (this._plans.has(`${gx},${gz}`)) continue
-          this._plan(gx, gz)
-          return
+      const gx1 = Math.floor((p.x + reach) / grid)
+      const gz1 = Math.floor((p.z + reach) / grid)
+      for (let gx = Math.floor((p.x - reach) / grid); gx <= gx1; gx++) {
+        for (let gz = Math.floor((p.z - reach) / grid); gz <= gz1; gz++) {
+          const d = Math.hypot((gx + 0.5) * grid - p.x, (gz + 0.5) * grid - p.z)
+          if (d < bestD && !known.has(`${gx},${gz}`)) {
+            bestD = d
+            best = [gx, gz]
+          }
         }
       }
     }
+    return best
   }
 
   // Every plan whose blocks reach into the box (cells), `margin` wider.

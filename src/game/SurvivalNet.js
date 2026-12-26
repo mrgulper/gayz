@@ -236,6 +236,8 @@ export function _applyRemoteHits(surv, hits) {
     if (z && h.freeze) surv.snowballs?.freeze(z)
     if (z) {
       surv.damageZombie(z, Number(h.dmg) || 0, null, h.by)
+      // A guest's shove (DodgeShove.js).
+      if (h.shove) surv.dodge?.remote(z, h.by)
       // A guest's shot wore an armored zombie's armor down (ArmoredZombies.js).
       if (h.ab || h.hd) surv.tricks?.armor.chip(z, Number(h.ab) || 0, !!h.hd)
       // A guest's leg shot (LegShots.js).

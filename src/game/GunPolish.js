@@ -36,6 +36,10 @@ const LOOK = {
 
 const done = new WeakSet()
 
+// (Per-gun numbers are uniforms, not written into the shader: then every gun
+// shares one shader, and swapping guns doesn't make the graphics card stop
+// to prepare a new one - 2026-12-25 stutter hunt.)
+
 export function polishGun(id, material) {
   for (const m of Array.isArray(material) ? material : [material]) {
     if (!m?.isMeshStandardMaterial || done.has(m)) continue
@@ -49,9 +53,11 @@ export function polishGun(id, material) {
     }
     m.normalScale?.multiplyScalar(bump)
     m.envMapIntensity = 1.1
-    const f = (n) => n.toFixed(3)
     m.onBeforeCompile = (sh) => {
-      sh.fragmentShader = sh.fragmentShader
+      sh.uniforms.gunLift = { value: lift }
+      sh.uniforms.gunShine = { value: shine }
+      sh.uniforms.gunRich = { value: rich }
+      sh.fragmentShader = `uniform float gunLift;\nuniform float gunShine;\nuniform float gunRich;\n${sh.fragmentShader}`
         .replace('#include <map_fragment>', `#include <map_fragment>
 #ifdef USE_MAP
   {
@@ -59,19 +65,19 @@ export function polishGun(id, material) {
     vec3 crisp = texture2D( map, vMapUv, -0.3 ).rgb;
     vec2 g = floor( vMapUv * 1400.0 );
     float grain = fract( sin( dot( g, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 ) - 0.5;
-    diffuseColor.rgb = diffuse * max( crisp + ( crisp - soft ) * 0.45, 0.0 ) * ( 1.0 + grain * 0.07 ) * ${f(lift)};
+    diffuseColor.rgb = diffuse * max( crisp + ( crisp - soft ) * 0.45, 0.0 ) * ( 1.0 + grain * 0.07 ) * gunLift;
   }
 #endif`)
         .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-  roughnessFactor = clamp( roughnessFactor * ${f(shine)}, 0.12, 1.0 );`)
+  roughnessFactor = clamp( roughnessFactor * gunShine, 0.12, 1.0 );`)
         .replace('#include <opaque_fragment>', `  {
     float lum = dot( outgoingLight, vec3( 0.2126, 0.7152, 0.0722 ) );
-    vec3 c = max( mix( vec3( lum ), outgoingLight, ${f(rich)} ), 0.0 );
+    vec3 c = max( mix( vec3( lum ), outgoingLight, gunRich ), 0.0 );
     outgoingLight = c * mix( 0.62, 1.12, smoothstep( 0.0, 0.42, lum ) );
   }
 #include <opaque_fragment>`)
     }
-    m.customProgramCacheKey = () => `gun-${shine}-${rich}-${lift}`
+    m.customProgramCacheKey = () => 'gun'
     m.needsUpdate = true
   }
 }

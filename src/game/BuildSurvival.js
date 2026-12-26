@@ -90,6 +90,9 @@ import { WindUpToy } from './WindUpToy.js'
 import { SprainedAnkle } from './SprainedAnkle.js'
 import { DownNotOut } from './DownNotOut.js'
 import { SurvivalSlide } from './SurvivalSlide.js'
+import { Spot } from './AllAroundSound.js'
+import { DodgeShove } from './DodgeShove.js'
+import { warmGuns } from './TryArms.js'
 import { LedgeClimb } from './LedgeClimb.js'
 import { HitReact } from './HitReact.js'
 import { StompCrawlers } from './StompCrawlers.js'
@@ -854,6 +857,9 @@ export class BuildSurvival {
     // Slide: run + Crouch, and kick zombies on the way (SurvivalSlide.js).
     if (!this.slide) this.slide = new SurvivalSlide(this)
     this.slide.clear()
+    // Dodge aside and shove zombies back (DodgeShove.js).
+    if (!this.dodge) this.dodge = new DodgeShove(this)
+    this.dodge.clear()
     // Climb and Vault, and zombies that feel hits.
     if (!this.climb) this.climb = new LedgeClimb(this)
     this.climb.clear()
@@ -1182,6 +1188,7 @@ export class BuildSurvival {
     else if (!this.cfg.noZombies) this._message(t('buildPlayGetReady'), 2.5, () => this.zombies.length > 0)
     zombieSkin().then((skin) => { this._skin = skin; this._warmShaders() }).catch(() => { this._skin = null })
     loadSkeletons().then((ok) => { if (ok) this._warmShaders(true) })
+    bm.game?.weapons?.ready?.then(() => { if (this.active) warmGuns(bm.tryMode) }).catch(() => { /* no gun models */ })
     // A solo game from the homepage is ready for friends straight away: its
     // address is the invite link (PlayNet's lobby).
     // Couch Co-op (CouchCoop.js): started from the homepage's tag; a
@@ -1228,8 +1235,13 @@ export class BuildSurvival {
     // waited - party modes build and clear their arenas right then - and
     // the crash left the warm-up skeleton standing in the world. Same idea,
     // but a disposed material just counts as done, and it gives up after ~3 s.
+    // Prepared exactly as they'll be drawn (BuildMode._renderFrame): with the
+    // renderer's own tone mapping it was all the wrong shaders, prepared for
+    // nothing (2026-12-25 stutter hunt).
     let mats
-    try { mats = renderer.compile(this.bm.scene, this.bm.camera) } catch { finish(); return }
+    const toneMapping = renderer.toneMapping
+    renderer.toneMapping = THREE.NoToneMapping
+    try { mats = renderer.compile(this.bm.scene, this.bm.camera) } catch { finish(); return } finally { renderer.toneMapping = toneMapping }
     let tries = 0
     const tick = () => {
       try {
@@ -1353,6 +1365,7 @@ export class BuildSurvival {
     this.ankle?.clear()
     this.downed?.clear()
     this.slide?.clear()
+    this.dodge?.clear()
     this.climb?.clear()
     this.skipping?.clear()
     this.ropes?.clear()
@@ -1732,25 +1745,25 @@ export class BuildSurvival {
     const cache = this._foundBlocks || (this._foundBlocks = new Map())
     const hit = cache.get(type)
     if (hit && hit.version === this.bm._mapVersion) return hit.out
-    const out = []
-    this.bm._blocks.forEachCell((x, y, z, t2) => {
-      if (t2 === type) out.push([x, y, z])
-    })
+    const out = this.bm._blocks.find(type)
     cache.set(type, { version: this.bm._mapVersion, out })
     return out
   }
 
   // Left (-1) to right (1) of where you look, for a sound at (x, z) -
   // Settings > Audio > Positional Audio uses it (Audio.js, centred when
-  // that's off).
-  _panTo(x, z) {
+  // that's off). It also knows the place itself, for All-around Sound
+  // (AllAroundSound.js); y: how high, ear height unless said.
+  _panTo(x, z, y) {
     const p = this.bm.tryMode.pos
     const dx = x - p.x
     const dz = z - p.z
     const d = Math.hypot(dx, dz)
     if (d < 0.5) return 0
     const yaw = this.bm._yaw
-    return Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d))
+    const pan = Math.max(-1, Math.min(1, (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / d))
+    // (Two players, one pair of speakers: just left and right.)
+    return this.couch?.joined ? pan : new Spot(pan, x, y ?? p.y + 1.6, z)
   }
 
   // --- HUD ---
@@ -2102,7 +2115,9 @@ export class BuildSurvival {
 
   onKeyDown(code) {
     if (this.horde?.ignores(code)) return
+    this.dodge?.onKey(code)
     if (code === getKeyFor('reload')) this.reload()
+    else if (code === getKeyFor('dodge')) this.dodge?.go()
     else if (code === getKeyFor('dropItem')) this.inv?.drop()
     else if (code === getKeyFor('emote')) this.emotes?.toggleBar()
     else if (code === getKeyFor('shop')) this.shop?.toggle()
@@ -2782,6 +2797,7 @@ export class BuildSurvival {
     this.carAlarms?.update(dt)
     this.downed?.update(dt)
     this.slide?.update(dt)
+    this.dodge?.update(dt)
     this.stomp?.update(dt)
     this.trail?.update(dt)
     this.farm?.update()

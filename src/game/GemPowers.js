@@ -42,6 +42,14 @@ export const FREEZE_RECHARGE_S = 25
 const FREEZE_BOSS_S = 1.5
 const FREEZE_UP = 4
 const FREEZE_SHOW_S = 0.8
+// Shatter (Chapter 5): hit a frozen one and it bursts, then the next one
+// near it, one after another. Guesses.
+const SHATTER_GAP_S = 0.17
+const SHATTER_R = 7.5 // this far from one to the next
+const SHATTER_COINS = 6
+const SHATTER_MINI = 0.35 // a mini-boss only cracks: this much of its health
+const SHARDS = 90
+const SHARD_S = 0.8
 const SHELLS = 32 // blocks of ice you can see at once
 const _shell = new THREE.Object3D()
 
@@ -99,6 +107,11 @@ export class GemPowers {
     this._iceT = 0
     this._iced = []
     this._buildIce()
+    this.shatter = false // the white one breaks them too (Old Pick's chip)
+    this._chain = [] // where one burst: the next goes in t seconds
+    this._shards = []
+    this.bursts = 0
+    this.best = 0 // the longest chain
   }
 
   _buildIce() {
@@ -150,6 +163,90 @@ export class GemPowers {
     this.iceCharge = 1
   }
 
+  // Old Pick's chip (Lanternside.js): Freeze, and a hit bursts them.
+  giveShatter() {
+    this.giveFreeze()
+    this.shatter = true
+    if (this.shards) return
+    const B = this.F.B
+    this.shards = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.17 * B), new THREE.MeshBasicMaterial({ color: 0xc9f6ff, transparent: true, opacity: 0.9, fog: false }), SHARDS)
+    this.shards.name = 'gf-shards'
+    this.shards.count = 0
+    this.shards.frustumCulled = false
+    this.F._group.add(this.shards)
+  }
+
+  _brittle(zb) {
+    if (this.shatter && !zb.gfBoss) zb.gfBrittle = zb.gfMini ? SHATTER_MINI : 1
+  }
+
+  // (host) One went down while frozen: it bursts, the next one's turn.
+  shattered(zb, n = 1) {
+    if (!this.shatter || !zb.gfBrittle || !(zb.frozen > 0)) return false
+    const { x, y, z } = zb
+    const link = zb.gfLink || n
+    this.bursts++
+    this.best = Math.max(this.best, link)
+    this._burst(x, y, z, link)
+    this.F.online?.event('shatter', x, y, z, link)
+    this.F.loot.spawn(link % 3 === 0 ? { kind: 'gem', n: 1 } : { kind: 'coins', n: SHATTER_COINS }, x, y + 1.6, z)
+    this._chain.push({ t: SHATTER_GAP_S, x, y, z, link: link + 1, by: zb.lastBy || null })
+    this.F.line?.burst?.(link)
+    return true
+  }
+
+  _burst(x, y, z, link) {
+    play(link % 2 ? 'chime' : 'snowSplat')
+    play('pop')
+    this.F.s._shake?.(Math.min(7, 2 + link * 0.6))
+    for (let i = 0; i < 9; i++) {
+      if (this._shards.length >= SHARDS) this._shards.shift()
+      const a = i * 2.4 + link
+      this._shards.push({ x, y: y + 0.5 + (i % 4) * 0.4, z, vx: Math.cos(a) * (3 + (i % 3)), vy: 3 + (i % 3) * 1.6, vz: Math.sin(a) * (3 + (i % 3)), t: SHARD_S, r: a })
+    }
+  }
+
+  _shatterStep(dt) {
+    if (!this.shards) return
+    const { s, B } = this.F
+    const mirror = this.F.online?.mirror
+    for (const c of [...this._chain]) {
+      c.t -= dt
+      if (c.t > 0) continue
+      this._chain.splice(this._chain.indexOf(c), 1)
+      if (mirror) continue
+      let best = null
+      let bd = SHATTER_R
+      for (const zb of s.zombies) {
+        if (!(zb.health > 0) || !(zb.frozen > 0) || zb.gfBrittle !== 1) continue
+        const d = Math.hypot(zb.x - c.x, zb.z - c.z)
+        if (d < bd && Math.abs(zb.y - c.y) < 4) {
+          bd = d
+          best = zb
+        }
+      }
+      if (!best) continue
+      best.gfLink = c.link
+      s.damageZombie(best, best.health + 1, null, c.by)
+    }
+    if (!this._shards.length && !this.shards.count) return
+    this._shards = this._shards.filter((o) => (o.t -= dt) > 0)
+    this.shards.count = this._shards.length
+    this._shards.forEach((o, i) => {
+      o.vy -= 14 * dt
+      o.x += o.vx * dt
+      o.y += o.vy * dt
+      o.z += o.vz * dt
+      _shell.position.set(o.x * B, o.y * B, o.z * B)
+      _shell.rotation.set(o.r + o.t * 9, o.r, o.t * 7)
+      _shell.scale.setScalar(o.t / SHARD_S)
+      _shell.updateMatrix()
+      this.shards.setMatrixAt(i, _shell.matrix)
+    })
+    _shell.rotation.set(0, 0, 0)
+    this.shards.instanceMatrix.needsUpdate = true
+  }
+
   // A gem goes back in the machine (LastFog.js): its power's gone.
   take(id) {
     if (id === 'blue') {
@@ -182,7 +279,11 @@ export class GemPowers {
   }
 
   // -> true if that was one of these.
-  show(kind, [x, y, z]) {
+  show(kind, [x, y, z, link]) {
+    if (kind === 'shatter') {
+      this._burst(x, y, z, link || 1)
+      return true
+    }
     if (kind !== 'blast' && kind !== 'freeze') return false
     const p = { x, y, z }
     const me = this.F.s.bodyPos()
@@ -231,6 +332,7 @@ export class GemPowers {
     this.F.online?.event('freeze', p.x, p.y, p.z)
     for (const zb of this._freezable(p)) {
       zb.frozen = Math.max(zb.frozen || 0, zb.gfBoss ? FREEZE_BOSS_S : FREEZE_S)
+      this._brittle(zb)
       if (!zb.gfBoss && !this._iced.includes(zb)) this._iced.push(zb)
     }
     this.F.line?.froze?.(p)
@@ -267,7 +369,7 @@ export class GemPowers {
     }
     // (A phone has the ice button, with a ring that fills.)
     if (this.F.over || document.body.classList.contains('touch-play-on')) hidePill('gffreeze')
-    else showPill('gffreeze', this.iceCharge < 1 ? t('gfFreezeCharge', { n: Math.ceil(((1 - this.iceCharge) * FREEZE_RECHARGE_S) / this.rate) }) : t('gfFreezeReady', { key: freezeKey() }))
+    else showPill('gffreeze', this.iceCharge < 1 ? t(this.shatter ? 'gfShatterCharge' : 'gfFreezeCharge', { n: Math.ceil(((1 - this.iceCharge) * FREEZE_RECHARGE_S) / this.rate) }) : t(this.shatter ? 'gfShatterReady' : 'gfFreezeReady', { key: freezeKey() }))
   }
 
   // The Gem Blast, from someone at p. -> true if it went off.
@@ -463,6 +565,7 @@ export class GemPowers {
     this._jumpStep(dt)
     this._blastStep(dt)
     this._iceStep(dt)
+    this._shatterStep(dt)
     if (this.F.online) this._friendStep(dt)
     if (!this.shield) return
     if (this.on) {
@@ -497,6 +600,7 @@ export class GemPowers {
     this._iced = []
     for (const o of this._theirs.values()) o.m.removeFromParent()
     this._theirs.clear()
+    if (this.shards) this.F._dropMesh(this.shards)
     this.F._dropMesh(this.frost)
     this.F._dropMesh(this.shells)
     this.F._dropMesh(this.bubble)

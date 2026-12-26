@@ -65,7 +65,7 @@ const TUNNEL_WIDTH = 0.012
 const ROOM_LEVEL = 0.6
 const ROOM_BELOW = -24
 // Entrances: at most one per ENTRANCE_GRID square.
-const ENTRANCE_GRID = 64
+export const ENTRANCE_GRID = 64
 const ENTRANCE_CHANCE = 0.65
 const ENTRANCE_LEN = 46
 const ENTRANCE_DROP = 0.55 // cells down per cell along
@@ -80,6 +80,8 @@ const LINK_REACH = 40
 const LINK_DEEPER = 36
 const LINK_R = 2.2
 const HALL_R = 9
+// How far from its mouth's grid square an entrance can reach (_entrancesOver).
+export const ENTRANCE_REACH = ENTRANCE_LEN + LINK_REACH + HALL_R + 8
 // Cave chunks are grown this many chunks around you (and kept a bit past).
 const UNDER_RADIUS = 2
 const UNDER_BELOW = 2
@@ -232,6 +234,14 @@ function latticeAt(ix, iy, iz, out, o) {
   out[o + 1] = noise3(x / 38, y / 19, z / 38, 203) * 0.78 + noise3(x / 13, y / 8, z / 13, 204) * 0.22
   out[o + 2] = noise3(x / 52, y / 26, z / 52, 205)
 }
+
+// _grow's workspaces, used again for every chunk (18x18 columns, 18x18x18
+// cells, the noise lattice over them, one x-slice of it blended).
+const LAT_N = Math.floor((CHUNK + 1) / LATTICE) + 3
+const BOTTOMS = new Int16Array((CHUNK + 2) ** 2)
+const OPEN = new Uint8Array((CHUNK + 2) ** 3)
+const LAT = new Float64Array(LAT_N ** 3 * 3)
+const SLICE = new Float64Array((CHUNK + 2) * LAT_N * 3)
 
 // Is the cave noise open here (no roof or entrance rules)? From the 8
 // lattice points around it - the same answer chunk gen gets.
@@ -475,10 +485,10 @@ export class Underground {
       const e = this._dungeonEntrance(d)
       if (e && e.x1 >= x0 && e.x0 <= x1 && e.z1 >= z0 && e.z0 <= z1) out.push(e)
     }
-    const gx0 = Math.floor((x0 - ENTRANCE_LEN - LINK_REACH - HALL_R - 8) / ENTRANCE_GRID)
-    const gx1 = Math.floor((x1 + ENTRANCE_LEN + LINK_REACH + HALL_R + 8) / ENTRANCE_GRID)
-    const gz0 = Math.floor((z0 - ENTRANCE_LEN - LINK_REACH - HALL_R - 8) / ENTRANCE_GRID)
-    const gz1 = Math.floor((z1 + ENTRANCE_LEN + LINK_REACH + HALL_R + 8) / ENTRANCE_GRID)
+    const gx0 = Math.floor((x0 - ENTRANCE_REACH) / ENTRANCE_GRID)
+    const gx1 = Math.floor((x1 + ENTRANCE_REACH) / ENTRANCE_GRID)
+    const gz0 = Math.floor((z0 - ENTRANCE_REACH) / ENTRANCE_GRID)
+    const gz1 = Math.floor((z1 + ENTRANCE_REACH) / ENTRANCE_GRID)
     for (let gx = gx0; gx <= gx1; gx++) {
       for (let gz = gz0; gz <= gz1; gz++) {
         const e = this._entrance(gx, gz)
@@ -608,45 +618,64 @@ export class Underground {
     const x0 = cx * CHUNK
     const y0 = cy * CHUNK
     const z0 = cz * CHUNK
-    // Bottoms for the chunk and a one-cell border (18x18).
-    const W = CHUNK + 2
-    const bottoms = new Int16Array(W * W)
+    const mine = this._bottoms(cx, cz)
+    if (!mine) return false
+    // Entirely under bedrock, or in the air: nothing to do (and nothing to
+    // work out).
     let top = -Infinity
-    for (let i = 0; i < W; i++) {
-      for (let j = 0; j < W; j++) {
-        const x = x0 - 1 + i
-        const z = z0 - 1 + j
-        const ncx = Math.floor(x / CHUNK)
-        const ncz = Math.floor(z / CHUNK)
-        const b = this._bottoms(ncx, ncz)
-        const v = b ? b[(x - ncx * CHUNK) * CHUNK + (z - ncz * CHUNK)] : inCityShape(x, z) ? -1 : this.world.bottomOf(x, z)
-        bottoms[i * W + j] = v
-        if (i > 0 && j > 0 && i <= CHUNK && j <= CHUNK && v > top) top = v
-      }
-    }
-    if (!this._bottoms(cx, cz)) return false
+    for (let n = 0; n < mine.length; n++) if (mine[n] > top) top = mine[n]
     const rec = had || { keys: [], done: false, keep: false }
     this.chunks.set(ck, rec)
     rec.done = true
-    // Entirely in the air, or under bedrock: nothing to do.
     if (y0 >= top || y0 + CHUNK - 1 < BOTTOM) return true
+    // Bottoms for the chunk and a one-cell border (18x18).
+    const W = CHUNK + 2
+    const bottoms = BOTTOMS
+    const around = []
+    for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) around.push(a || b ? this._bottoms(cx + a, cz + b) : mine)
+    for (let i = 0; i < W; i++) {
+      const a = i === 0 ? 0 : i <= CHUNK ? 1 : 2
+      for (let j = 0; j < W; j++) {
+        const c = around[a * 3 + (j === 0 ? 0 : j <= CHUNK ? 1 : 2)]
+        const x = x0 - 1 + i
+        const z = z0 - 1 + j
+        bottoms[i * W + j] = c ? c[(x & 15) * CHUNK + (z & 15)] : inCityShape(x, z) ? -1 : this.world.bottomOf(x, z)
+      }
+    }
     const places = this.world._plansOver(x0 - 1, z0 - 1, x0 + CHUNK, z0 + CHUNK, 3, true)
     const entrances = this._entrancesOver(x0 - 1, z0 - 1, x0 + CHUNK, z0 + CHUNK)
     // Cave noise on the lattice over the chunk + border, then blended.
     const lx0 = Math.floor((x0 - 1) / LATTICE)
     const ly0 = Math.floor((y0 - 1) / LATTICE)
     const lz0 = Math.floor((z0 - 1) / LATTICE)
-    const LN = Math.floor((CHUNK + 1) / LATTICE) + 3
-    const lat = new Float64Array(LN * LN * LN * 3)
+    const LN = LAT_N
+    const lat = LAT
     for (let a = 0; a < LN; a++) for (let b = 0; b < LN; b++) for (let c = 0; c < LN; c++) latticeAt(lx0 + a, ly0 + b, lz0 + c, lat, ((a * LN + b) * LN + c) * 3)
-    const open = new Uint8Array(W * W * W)
+    const open = OPEN.fill(0)
     const idx = (i, j, k) => (i * W + k) * W + j // x, y, z
     const cities = citiesNear(x0 - 1, y0 - 1, z0 - 1, x0 + CHUNK, y0 + CHUNK, z0 + CHUNK)
     const cityType = cities.length ? new Map() : null
+    // (Blended a direction at a time - x and y once per slice, then z per
+    // cell: the same sums as noiseOpen, in the same order, so the same caves,
+    // several times quicker. 2026-12-25 stutter hunt.)
+    const slice = SLICE
     for (let i = 0; i < W; i++) {
       const x = x0 - 1 + i
       const ax = Math.floor(x / LATTICE) - lx0
       const fx = (x - Math.floor(x / LATTICE) * LATTICE) / LATTICE
+      for (let j = 0; j < W; j++) {
+        const y = y0 - 1 + j
+        const ay = Math.floor(y / LATTICE) - ly0
+        const fy = (y - Math.floor(y / LATTICE) * LATTICE) / LATTICE
+        const o0 = (ax * LN + ay) * LN * 3
+        const o1 = o0 + LN * 3
+        const next = LN * LN * 3
+        for (let n = 0; n < LN * 3; n++) {
+          const lo = lat[o0 + n] + (lat[o0 + next + n] - lat[o0 + n]) * fx
+          const hi = lat[o1 + n] + (lat[o1 + next + n] - lat[o1 + n]) * fx
+          slice[j * LN * 3 + n] = lo + (hi - lo) * fy
+        }
+      }
       for (let k = 0; k < W; k++) {
         const z = z0 - 1 + k
         const bottom = bottoms[i * W + k]
@@ -675,11 +704,10 @@ export class Underground {
             continue
           }
           if (y <= CAVE_FLOOR || y >= caveTop) continue
-          const ay = Math.floor(y / LATTICE) - ly0
-          const fy = (y - Math.floor(y / LATTICE) * LATTICE) / LATTICE
-          const v0 = blend(lat, LN, ax, ay, az, fx, fy, fz, 0)
-          const v1 = blend(lat, LN, ax, ay, az, fx, fy, fz, 1)
-          if (v0 * v0 + v1 * v1 < TUNNEL_WIDTH || (y < ROOM_BELOW && blend(lat, LN, ax, ay, az, fx, fy, fz, 2) > ROOM_LEVEL)) open[idx(i, j, k)] = 1
+          const o = (j * LN + az) * 3
+          const v0 = slice[o] + (slice[o + 3] - slice[o]) * fz
+          const v1 = slice[o + 1] + (slice[o + 4] - slice[o + 1]) * fz
+          if (v0 * v0 + v1 * v1 < TUNNEL_WIDTH || (y < ROOM_BELOW && slice[o + 2] + (slice[o + 5] - slice[o + 2]) * fz > ROOM_LEVEL)) open[idx(i, j, k)] = 1
         }
       }
     }
@@ -703,13 +731,16 @@ export class Underground {
         for (let j = 1; j <= jTop; j++) {
           const y = y0 - 1 + j
           if (y < BOTTOM || open[idx(i, j, k)]) continue
-          const key = `${x},${y},${z}`
-          if (gone.has(key) || blocks.has(key)) continue
           // Seen from a cave, a broken cell, or a hole in the ground above.
-          let seen = open[idx(i + 1, j, k)] || open[idx(i - 1, j, k)] || open[idx(i, j + 1, k)] || open[idx(i, j - 1, k)] || open[idx(i, j, k + 1)] || open[idx(i, j, k - 1)]
+          // (Asked first: hardly any rock is, and making a text key for each
+          // cell was most of this step's time. 2026-12-25 stutter hunt.)
+          const o = idx(i, j, k)
+          let seen = open[o + W * W] || open[o - W * W] || open[o + 1] || open[o - 1] || open[o + W] || open[o - W]
           if (!seen && gone.size) seen = SIDES.some(([dx, dy, dz]) => gone.has(`${x + dx},${y + dy},${z + dz}`))
-          if (!seen && y === bottom - 1 && !blocks.has(`${x},${bottom},${z}`)) seen = true
-          if (!seen) continue
+          if (!seen && y === bottom - 1 && blocks.at(x, bottom, z) === undefined) seen = true
+          if (!seen || blocks.at(x, y, z) !== undefined) continue
+          const key = `${x},${y},${z}`
+          if (gone.has(key)) continue
           const demon = y < DEMON_TOP ? demonSurface(x, y, z, open[idx(i, j + 1, k)], open[idx(i, j - 1, k)]) : null
           this._put(rec, key, x, y, z, cityType?.get(idx(i, j, k)) ?? demon ?? rockAt(x, y, z))
           put++
@@ -801,15 +832,3 @@ export class Underground {
 }
 
 const SIDES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
-
-// One cave noise (k) at a cell, blended from the lattice points around it.
-function blend(lat, LN, ax, ay, az, fx, fy, fz, k) {
-  const at = (a, b, c) => lat[((a * LN + b) * LN + c) * 3 + k]
-  const x00 = at(ax, ay, az) + (at(ax + 1, ay, az) - at(ax, ay, az)) * fx
-  const x10 = at(ax, ay + 1, az) + (at(ax + 1, ay + 1, az) - at(ax, ay + 1, az)) * fx
-  const x01 = at(ax, ay, az + 1) + (at(ax + 1, ay, az + 1) - at(ax, ay, az + 1)) * fx
-  const x11 = at(ax, ay + 1, az + 1) + (at(ax + 1, ay + 1, az + 1) - at(ax, ay + 1, az + 1)) * fx
-  const y0 = x00 + (x10 - x00) * fy
-  const y1 = x01 + (x11 - x01) * fy
-  return y0 + (y1 - y0) * fz
-}

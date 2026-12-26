@@ -27,6 +27,7 @@
 // each sync (snapshot); everybody else just mirrors them (applySnapshot,
 // updateMirror) and sends their shots and taming to the host (PlayNet).
 import { godAnimal } from './GodHand.js'
+import { Spot } from './AllAroundSound.js'
 import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { t, STRINGS, loadAllLanguages } from './i18n.js'
@@ -1243,7 +1244,8 @@ export class PlayAnimals {
     // Left/right: which side of where the camera is looking.
     const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion)
     const pan = Math.max(-1, Math.min(1, (dx * right.x + dz * right.z) / Math.max(B, dist * B)))
-    try { audioEngine.playAnimal?.(animalVoice(a.kind, KINDS[a.kind]), mode, pan, gain) } catch { /* no audio */ }
+    const place = this.s.couch?.joined ? pan : new Spot(pan, a.x, a.y + 0.6, a.z)
+    try { audioEngine.playAnimal?.(animalVoice(a.kind, KINDS[a.kind]), mode, place, gain) } catch { /* no audio */ }
   }
 
   // Now and then a living, wild-or-pet animal calls out (not two at once).

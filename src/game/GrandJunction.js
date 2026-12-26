@@ -591,7 +591,7 @@ export class GrandJunction {
     zb.gfPre = true
     this.walkers = this.walkers.filter((o) => o !== zb)
     F._list.push(zb)
-    play('shout', F.s._panTo?.(zb.x, zb.z) ?? 0)
+    play('shout', F.s._panTo?.(zb.x, zb.z, zb.y + 1.5) ?? 0)
     if (this._seen) return
     this._seen = true
     F._radio(t('gfRL7Seen'))

@@ -2,6 +2,7 @@
 // external sound files. Must call init() from a user-gesture handler
 // (browsers block AudioContext creation before user interaction).
 
+import { placeSound, warmAllAround } from './AllAroundSound.js'
 import { sillyBite, sillyDeath, sillyGoof, sillyMoan } from './SillyVoices.js'
 
 const SHOT_PRESETS = {
@@ -252,6 +253,7 @@ class AudioEngine {
     this.zombieGain.gain.value = this.zombieVolume
     this.zombieGain.connect(this.sfxGain)
     this._preloadSfx()
+    warmAllAround(this.ctx)
   }
 
   // Fetches and decodes one weather loop ('rain' or 'snow') the first time
@@ -316,13 +318,7 @@ class AudioEngine {
       g.gain.setValueAtTime(gain, now + len * 0.7)
       g.gain.linearRampToValueAtTime(0.0001, now + len)
     }
-    let node = src.connect(g)
-    if (pan && this.positionalAudioEnabled && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner()
-      p.pan.value = Math.max(-1, Math.min(1, pan))
-      node = node.connect(p)
-    }
-    node.connect(out || this.sfxGain)
+    src.connect(g).connect(this._place(pan, out || this.sfxGain))
     src.start(now)
     if (len) src.stop(now + len + 0.02)
     return true
@@ -353,6 +349,12 @@ class AudioEngine {
 
   _pan(pan) {
     return this.positionalAudioEnabled ? pan : 0
+  }
+
+  // Where a sound goes on its way to `out`: through its place in the world
+  // (AllAroundSound.js). Zombies are quieter further off.
+  _place(pan, out = this.sfxGain) {
+    return placeSound(this.ctx, out, this._pan(pan), out === this.zombieGain)
   }
 
   // A recorded sound's loaded takes (starts loading them if there are none).
@@ -668,16 +670,18 @@ class AudioEngine {
   }
 
   // Low boom for the exploder zombie's detonation.
-  playExplosion() {
-    this._caption('explosion', 0)
+  // pan: where it went off (_panTo), or in the middle.
+  playExplosion(pan = 0) {
+    this._caption('explosion', pan)
     if (!this.ctx) return
-    if (this._playSfx('explosion', { gain: 0.9, jitter: 0.1 })) {
-      this._playSfx('explosion_crunch', { gain: 0.5, rate: 0.8 })
+    if (this._playSfx('explosion', { gain: 0.9, jitter: 0.1, pan })) {
+      this._playSfx('explosion_crunch', { gain: 0.5, rate: 0.8, pan })
       return
     }
     const ctx = this.ctx
     const now = ctx.currentTime
     const duration = 0.6
+    const dest = this._place(pan)
 
     const noiseBuffer = ctx.createBuffer(1, ctx.sampleRate * duration, ctx.sampleRate)
     const data = noiseBuffer.getChannelData(0)
@@ -695,7 +699,7 @@ class AudioEngine {
     noiseGain.gain.setValueAtTime(0.8, now)
     noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration)
 
-    noise.connect(lowpass).connect(noiseGain).connect(this.sfxGain)
+    noise.connect(lowpass).connect(noiseGain).connect(dest)
     noise.start(now)
     noise.stop(now + duration)
 
@@ -708,7 +712,7 @@ class AudioEngine {
     thumpGain.gain.setValueAtTime(0.9, now)
     thumpGain.gain.exponentialRampToValueAtTime(0.001, now + 0.4)
 
-    thump.connect(thumpGain).connect(this.sfxGain)
+    thump.connect(thumpGain).connect(dest)
     thump.start(now)
     thump.stop(now + 0.4)
   }
@@ -936,12 +940,7 @@ class AudioEngine {
     let t = ctx.currentTime + 0.02
     const base = 2600 + Math.random() * 1800
     const notes = 2 + Math.floor(Math.random() * 5)
-    const panner = ctx.createStereoPanner ? ctx.createStereoPanner() : null
-    if (panner) {
-      panner.pan.value = Math.max(-1, Math.min(1, pan))
-      panner.connect(this.sfxGain)
-    }
-    const out = panner || this.sfxGain
+    const out = this._place(pan)
     const rise = Math.random() < 0.5
     for (let i = 0; i < notes; i++) {
       const len = 0.06 + Math.random() * 0.08
@@ -1071,12 +1070,7 @@ class AudioEngine {
     const ctx = this.ctx
     const now = ctx.currentTime
     const duration = 1.3
-    const out = ctx.createStereoPanner ? ctx.createStereoPanner() : null
-    if (out) {
-      out.pan.value = Math.max(-1, Math.min(1, pan))
-      out.connect(this.sfxGain)
-    }
-    const dest = out || this.sfxGain
+    const dest = this._place(pan)
     for (const [type, f, g] of [['sawtooth', 700, 0.12], ['square', 1050, 0.05]]) {
       const osc = ctx.createOscillator()
       osc.type = type
@@ -1558,13 +1552,7 @@ class AudioEngine {
     g.gain.setValueAtTime(0.0001, now)
     g.gain.linearRampToValueAtTime(0.12 * gain, now + 0.08)
     g.gain.linearRampToValueAtTime(0.0001, now + len)
-    let node = src.connect(hp).connect(g)
-    if (pan && this.positionalAudioEnabled && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner()
-      p.pan.value = Math.max(-1, Math.min(1, pan))
-      node = node.connect(p)
-    }
-    node.connect(this.sfxGain)
+    src.connect(hp).connect(g).connect(this._place(pan))
     src.start(now)
   }
 
@@ -1665,12 +1653,7 @@ class AudioEngine {
   playRecipe(recipe, out = this.sfxGain, pan = 0, wait = 0) {
     if (!this.ctx || !recipe) return
     const ctx = this.ctx
-    let dest = out
-    if (pan && ctx.createStereoPanner) {
-      dest = ctx.createStereoPanner()
-      dest.pan.value = Math.max(-1, Math.min(1, pan))
-      dest.connect(out)
-    }
+    const dest = this._place(pan, out)
     const now = ctx.currentTime + wait
     for (const [hz, at, len, type = 'sine', gain = 0.2, endHz = hz] of recipe.notes || []) {
       const osc = ctx.createOscillator()
@@ -1719,13 +1702,7 @@ class AudioEngine {
     g.gain.setValueAtTime(0.0001, now)
     g.gain.exponentialRampToValueAtTime(0.09, now + 0.01)
     g.gain.exponentialRampToValueAtTime(0.0001, now + 0.3)
-    let out = osc.connect(g)
-    if (pan && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner()
-      p.pan.value = pan
-      out = out.connect(p)
-    }
-    out.connect(this.sfxGain)
+    osc.connect(g).connect(this._place(pan))
     osc.start(now)
     osc.stop(now + 0.32)
   }
@@ -1743,13 +1720,7 @@ class AudioEngine {
     g.gain.setValueAtTime(0.0001, now)
     g.gain.exponentialRampToValueAtTime(drop ? 0.1 : 0.07, now + 0.005)
     g.gain.exponentialRampToValueAtTime(0.0001, now + len)
-    let out = g
-    if (pan && ctx.createStereoPanner) {
-      const p = ctx.createStereoPanner()
-      p.pan.value = pan
-      out = out.connect(p)
-    }
-    out.connect(this.sfxGain)
+    g.connect(this._place(pan))
     for (const k of [1, 2.76]) {
       const osc = ctx.createOscillator()
       osc.type = 'triangle'

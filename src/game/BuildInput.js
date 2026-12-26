@@ -286,6 +286,11 @@ export function setupBuildInput(bm) {
       // tight (left click spreads it - _fireHeld).
       else if (e.button === 2 && bm.survival?.active && bm.survival.ring) bm._ringPull = true
       else if (e.button === 2) bm.tryMode.setAim(true)
+      // The middle button shoves (DodgeShove.js).
+      else if (e.button === 1 && bm.survival?.active) {
+        e.preventDefault()
+        bm.survival.dodge?.use()
+      }
       return
     }
     if (e.button === 2) {

@@ -155,3 +155,15 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 - **Climbing only where `climbsHere()`**: homepage games on the big map. The story, party modes, Tower Defense, Escape Rooms, raids, training, Infection, Zombie Boss and players' own maps were built around walls nobody climbs. A new mode with walls that matter goes in that list.
 - **Zombies follow**: each climb adds a link foot -> top (`_addLink`, newest 16) that `SurvivalPaths._neighbors` / `_cameFrom` treat as a step (`CLIMB_COST`), and `_updateZombie` climbs it (`scramble`). On a server the host works out friends' climbs from where they stand (`watch`). A zombie can't use a link through the camp's safe zone.
 - Guessed: every number. Test: `tests/game-feel.spec.js` (keep test floors clear of the camp: zombies can't step in there at any height).
+
+## 2026-12-25: Dodge and Shove
+
+- **`DodgeShove.js` (`s.dodge`)**. Dodge: `_walk` asks `step()` for the speed instead of the walk's own; it ends at a jump, slide, wall or a drop deeper than `DEEP`, and leaves you at running speed, so it opens no new gaps. Bites miss in `_biteWith` (host / solo) and in PlayNet's `res.hurt` (a guest). A dodge that's still going never runs out of missing, however slow the frames are.
+- Shove comes last in `_tryUseFromCamera`, except that a zombie nearer than the block you're looking at goes first (so a door behind a zombie waits, a door in front of one opens). A guest sends a hit with `shove: 1`; the host pushes (`remote`).
+- `here()` is the list of modes without it: party modes, Infection, Zombie Boss, You Are the Horde; no shoving in Tower Defense. A new mode where you're not a person with a gun goes there.
+- Keys: double tap A / S / D (Settings > Controls), comma, stick flicks, the phone's arrows button (`.tp-dodge`), Use or the middle mouse button to shove. Guessed: every number. Test: `tests/dodge-sound.spec.js`.
+
+## 2026-12-25: All-around Sound
+
+- **`AllAroundSound.js`**: `_panTo(x, z, y)` returns a `Spot` (a place that still works as the old left/right number); `Audio._place()` turns it into a 3D sound (PannerNode, HRTF) plus a dull filter behind you, and a fade for zombies. New sounds with a place: pass `_panTo`'s answer on, don't do sums with it first (that makes it a plain number again: left and right only).
+- Off with Settings > Audio > All-around Sound, Positional Audio off, Mono, or a joined Couch Co-op. At most `MAX_LIVE` at once, the rest left and right.

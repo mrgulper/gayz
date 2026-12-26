@@ -22,6 +22,8 @@ export const MORE_SETTINGS = [
   { key: 'hitSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'jumpSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'stepSounds', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
+  // Sounds in front, behind, above (AllAroundSound.js, 2026-12-25).
+  { key: 'allAroundSound', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'monoAudio', type: 'toggle', def: false, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'lowHealthHeartbeat', type: 'toggle', def: true, page: 'audio', before: 'reset-audio-defaults-btn' },
   { key: 'duckNearZombies', type: 'toggle', def: false, page: 'audio', before: 'reset-audio-defaults-btn' },
@@ -50,6 +52,8 @@ export const MORE_SETTINGS = [
   { key: 'leftHandedMobile', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'joystickMode', type: 'select', def: 'floating', opts: ['floating', 'fixed'], page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'doubleTapSprint', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
+  // Tap a move key (or flick the stick) twice to dodge (DodgeShove.js, 2026-12-25).
+  { key: 'doubleTapDodge', type: 'toggle', def: true, page: 'controls', before: 'settings-section-key-bindings' },
   { key: 'gyroAim', type: 'toggle', def: false, page: 'controls', before: 'settings-section-key-bindings' },
   // Aim Assist for phones and controllers, 0 = off (AimAssist.js, 2026-12-13).
   { key: 'aimAssist', type: 'range', def: 50, min: 0, max: 100, step: 5, unit: '%', page: 'controls', before: 'settings-section-key-bindings' },

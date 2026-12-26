@@ -79,7 +79,7 @@ function getMaps() {
 }
 // Three soft sheets crossing, so it looks the same from every side (and to
 // both halves of a Couch Co-op screen).
-function beamGeometry() {
+export function beamGeometry() {
   const pos = []
   const uv = []
   const index = []

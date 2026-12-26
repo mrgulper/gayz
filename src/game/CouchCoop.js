@@ -215,7 +215,7 @@ export class CouchCoop {
     p.hurtFlash = 0.45
     this._rumble(Math.min(1, 0.35 + amount / 40), 180)
     try { audioEngine.playPlayerHurt?.() } catch { /* no audio */ }
-    if (p.health <= 0) this._p2Fall()
+    if (p.health <= 0 && !this.s.goldFog?.saves(true)) this._p2Fall()
     this._renderHud()
   }
 
@@ -414,6 +414,8 @@ export class CouchCoop {
     // The Gold Fog story's Big Lamp (GoldLine.js).
     if (i === B_Y && this.s.goldFog?.use(p)) return
     if (i === B_Y && this.s.takeBack?.use(p)) return
+    // Shove a zombie right in front of them (DodgeShove.js).
+    if (i === B_Y && !this.hands?.ride && this.s.dodge?.shoveP2(p)) return
     // ...and its Gem Blast (GemPowers.js): LB, or / on the number pad.
     if ((i === B_LB || (i === 1 && this.padIndex === -2)) && this.s.goldFog?.blast(p)) return
     // ...and Freeze: the right stick's click, or End.
@@ -438,6 +440,7 @@ export class CouchCoop {
     // Keyboard Player 2 runs while Right Shift is held.
     if (gp.keyboard) p.run = gp.run && mv.m > 0
     this._move = mv.m > 0 ? { x: mv.x, y: -mv.y, m: mv.m } : null
+    if (!this.hands?.ride) this.s.dodge?.flickP2(p, this._move)
     // Aiming is for a held gun on foot (LT also gets in, out and places).
     p.aim = this._pressed(gp, B_LT) && !this.hands?.ride && (!this.gear || this.gear.holdingGun()) ? 1 : 0
     const lk = applyDeadzone(gp.axes[2] || 0, gp.axes[3] || 0, dz)
@@ -528,6 +531,11 @@ export class CouchCoop {
     const kite = toys && !inLiquid ? toys.kite.pull() : null
     p.vx = THREE.MathUtils.damp(p.vx, mx * want + (kite?.x || 0) + (p.shove?.x || 0), grip, dt)
     p.vz = THREE.MathUtils.damp(p.vz, mz * want + (kite?.z || 0) + (p.shove?.y || 0), grip, dt)
+    const dodge = this.s.dodge?.stepP2(p, dt, inLiquid || !!glide || this._jumpPressed)
+    if (dodge) {
+      p.vx = dodge.x
+      p.vz = dodge.z
+    }
     if (p.shove && (p.shove.multiplyScalar(Math.exp(-3 * dt)).lengthSq() < 0.1 || p.isDown)) p.shove = null
     const jumpHeld = this.down.has(B_A)
     if (inLiquid) {
