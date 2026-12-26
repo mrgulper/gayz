@@ -194,30 +194,30 @@
    2026-10-09 - "pickable at the start when joining a game"). Same dark/gold
    card as the end-of-run screen; one card per gun with its picture and
    three bars (damage, fire rate, ammo). */
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) {
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) {
   display: none; position: fixed; inset: 0; z-index: 26; align-items: center; justify-content: center;
   padding: 16px; box-sizing: border-box;
   background: radial-gradient(ellipse at center, rgba(30, 20, 5, 0.6), rgba(5, 3, 0, 0.88));
 }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-card-box {
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-card-box {
   width: min(980px, 100%); max-height: 100%; overflow-y: auto; box-sizing: border-box;
   padding: 22px 26px 26px; text-align: center; color: #f1e6c8;
   background: rgba(18, 15, 10, 0.94); border: 1px solid rgba(232, 194, 90, 0.5); border-radius: 10px;
 }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) h2 { margin: 0 0 4px; font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 34px; color: #e8c25a; letter-spacing: 1px; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-hint { margin: 0 0 16px; opacity: 0.75; font-size: 14px; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-weapon {
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) h2 { margin: 0 0 4px; font-family: 'Black Ops One', 'Bebas Neue', sans-serif; font-size: 34px; color: #e8c25a; letter-spacing: 1px; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-hint { margin: 0 0 16px; opacity: 0.75; font-size: 14px; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-weapon {
   display: flex; flex-direction: column; align-items: stretch; gap: 4px; padding: 8px 10px 10px; cursor: pointer;
   color: #f1e6c8; text-align: left; font: inherit;
   background: radial-gradient(ellipse at 50% 40%, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.25)), #221d16;
   border: 1px solid rgba(232, 194, 90, 0.25); border-radius: 8px;
   transition: border-color 0.15s ease, transform 0.12s ease, background 0.15s ease;
 }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-weapon:hover { border-color: #e8c25a; transform: scale(1.03); }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-weapon.active { border-color: #e8c25a; box-shadow: 0 0 0 1px #e8c25a inset, 0 0 14px rgba(232, 194, 90, 0.25); }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-name { font-weight: 700; font-size: 14px; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-soon { position: relative; cursor: not-allowed; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-weapon:hover { border-color: #e8c25a; transform: scale(1.03); }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-weapon.active { border-color: #e8c25a; box-shadow: 0 0 0 1px #e8c25a inset, 0 0 14px rgba(232, 194, 90, 0.25); }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-name { font-weight: 700; font-size: 14px; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-soon { position: relative; cursor: not-allowed; }
 /* "Good for beginners" (BEGINNER_WEAPON): a small pill on the picture's
    top corner, so the card stays the same size as the others. */
 #play-weapon-pick .pwp-beginner { position: relative; }
@@ -227,14 +227,14 @@
   color: #0c0a10; background: #7dd87a; border-radius: 4px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
   pointer-events: none;
 }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-soon .weapon-soon-tag { left: 50%; bottom: 18px; transform: translateX(-50%); }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-soon:hover { border-color: rgba(232, 194, 90, 0.25); transform: none; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-soon img, :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-soon .pwp-name { filter: grayscale(1); opacity: 0.45; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) img, :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-noimg { width: 100%; aspect-ratio: 240 / 140; object-fit: contain; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-bar { display: flex; align-items: center; gap: 6px; font-size: 10px; opacity: 0.85; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-bar-label { flex: 0 0 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-bar-track { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
-:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-bar-track span { display: block; height: 100%; background: linear-gradient(90deg, #a8781f, #e8c25a); }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-soon .weapon-soon-tag { left: 50%; bottom: 18px; transform: translateX(-50%); }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-soon:hover { border-color: rgba(232, 194, 90, 0.25); transform: none; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-soon img, :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-soon .pwp-name { filter: grayscale(1); opacity: 0.45; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) img, :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-noimg { width: 100%; aspect-ratio: 240 / 140; object-fit: contain; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar { display: flex; align-items: center; gap: 6px; font-size: 10px; opacity: 0.85; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar-label { flex: 0 0 52px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar-track { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+:is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar-track span { display: block; height: 100%; background: linear-gradient(90deg, #a8781f, #e8c25a); }
 
 /* Touch devices, and computers whose homepage runs slow (html.home-slow,
    set by LiteHome.js once the game has loaded): no fog or ash at all - a
@@ -1116,6 +1116,8 @@ img.gallery-detail-character { height: 240px; image-rendering: pixelated; }
 .gallery-comment-time { flex: none; font-size: 11px; opacity: 0.6; }
 .gallery-comment-delete { flex: none; background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.6; }
 .gallery-comment-delete:hover { opacity: 1; }
+.gallery-comment-report { flex: none; background: none; border: none; padding: 2px 4px; color: inherit; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: 0.8; }
+.gallery-comment-report:hover { opacity: 1; }
 .gallery-no-comments { opacity: 0.7; margin: 0 0 6px; }
 #gallery-comment-row { display: flex; gap: 8px; }
 #gallery-comment-input { flex: 1; min-width: 0; border-radius: 999px; padding-left: 16px; padding-right: 16px; }
@@ -1913,12 +1915,12 @@ html #achievements-panel .perk-option.achievement-card.unlocked::after {
 /* Phones (2026-10-31 check-up): one huge card per row meant scrolling
    through the guns - two smaller ones per row instead. */
 @media (max-width: 520px) {
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) { padding: 10px; }
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-card-box { padding: 14px 12px 16px; }
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) h2 { font-size: 26px; }
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-hint { margin-bottom: 10px; }
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room) .pwp-bar-label { flex-basis: 44px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) { padding: 10px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-card-box { padding: 14px 12px 16px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) h2 { font-size: 26px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-hint { margin-bottom: 10px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar-label { flex-basis: 44px; }
 }
 
 /* Photo Postcards (Postcards.js, 2026-11-06): the send form like the post

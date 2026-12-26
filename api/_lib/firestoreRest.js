@@ -6,18 +6,24 @@
 import crypto from 'node:crypto'
 
 const PROJECT = 'gayz-aa69c'
-const BASE = `https://firestore.googleapis.com/v1/projects/${PROJECT}/databases/(default)/documents`
+// Only set while scripts/check-delete-account.mjs runs: Google's pretend
+// database on the same machine.
+const EMULATOR = process.env.FIRESTORE_EMULATOR_HOST
+const BASE = `${EMULATOR ? `http://${EMULATOR}` : 'https://firestore.googleapis.com'}/v1/projects/${PROJECT}/databases/(default)/documents`
 
-let cached = { token: null, until: 0 }
+const cached = new Map() // scope -> { token, until }
+const DATA_SCOPE = 'https://www.googleapis.com/auth/datastore'
 
-async function accessToken() {
-  if (cached.token && Date.now() < cached.until) return cached.token
+async function accessToken(scope = DATA_SCOPE) {
+  if (EMULATOR) return 'owner'
+  const had = cached.get(scope)
+  if (had && Date.now() < had.until) return had.token
   const key = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT_KEY)
   const now = Math.floor(Date.now() / 1000)
   const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url')
   const body = `${b64({ alg: 'RS256', typ: 'JWT' })}.${b64({
     iss: key.client_email,
-    scope: 'https://www.googleapis.com/auth/datastore',
+    scope,
     aud: 'https://oauth2.googleapis.com/token',
     iat: now,
     exp: now + 3600,
@@ -30,8 +36,8 @@ async function accessToken() {
   })
   const data = await res.json()
   if (!res.ok || !data.access_token) throw new Error(`token ${res.status}`)
-  cached = { token: data.access_token, until: Date.now() + 50 * 60 * 1000 }
-  return cached.token
+  cached.set(scope, { token: data.access_token, until: Date.now() + 50 * 60 * 1000 })
+  return data.access_token
 }
 
 async function call(path, body, method = 'POST') {
@@ -45,14 +51,19 @@ async function call(path, body, method = 'POST') {
   return data
 }
 
+const DOCS = `projects/${PROJECT}/databases/(default)/documents`
+const enc = (id) => encodeURIComponent(id)
 const str = (f) => f?.stringValue || ''
 const int = (f) => Number(f?.integerValue ?? f?.doubleValue ?? 0)
 
-// Every report on a shared map, community build or GayZ TV clip (each in a
-// `reports` sub-collection, one doc per reporter), grouped per item:
-// [{ kind: 'map'|'build'|'tv', id, name, by, count, latest }]. TV clips
-// also carry creatorUid, clipKind, youtubeId, thumb, hidden (owner-hidden),
-// total (the clip's own counter) and reporters (uids).
+// Every report on a shared map, community build, GayZ TV clip, Gallery post
+// or Gallery comment (each in a `reports` sub-collection, one doc per
+// reporter), grouped per item:
+// [{ kind: 'map'|'build'|'tv'|'gallery'|'comment', id, name, by, count, latest }].
+// TV clips also carry creatorUid, clipKind, youtubeId, thumb, hidden
+// (owner-hidden), total (the clip's own counter) and reporters (uids).
+// Gallery ones: creatorUid, pid (its maker's Player ID, '' if none), hidden,
+// total, postKind (a post) or post (a comment; its id is post_comment).
 const TV_THUMB_RE = /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/
 const KINDS = { sharedMaps: 'map', communityBuilds: 'build', tvClips: 'tv' }
 export async function reports() {
@@ -62,22 +73,37 @@ export async function reports() {
     const name = r.document?.name
     if (!name) continue
     const m = name.match(/\/documents\/(sharedMaps|communityBuilds|tvClips)\/([^/]+)\/reports\/([^/]+)$/)
-    if (!m) continue
+    const gal = m ? null : name.match(/\/documents\/gallery\/([^/]+)(?:\/comments\/([^/]+))?\/reports\/[^/]+$/)
+    if (!m && !gal) continue
     const parent = name.slice(0, name.indexOf('/reports/'))
-    const g = groups.get(parent) || { kind: KINDS[m[1]], id: m[2], parent, name: '', by: '', count: 0, latest: 0 }
+    const what = m ? { kind: KINDS[m[1]], id: m[2] } : gal[2] ? { kind: 'comment', id: `${gal[1]}_${gal[2]}`, post: gal[1] } : { kind: 'gallery', id: gal[1] }
+    const g = groups.get(parent) || { ...what, parent, name: '', by: '', count: 0, latest: 0 }
     g.count++
     g.latest = Math.max(g.latest, int(r.document.fields?.reportedAt))
     if (g.kind === 'tv') (g.reporters ||= []).push(m[3])
     groups.set(parent, g)
   }
   if (groups.size) {
-    const fieldPaths = ['name', 'title', 'creatorNickname', 'creatorUid', 'kind', 'youtubeId', 'thumb', 'hidden', 'reports']
+    // Never a Gallery post's `image`: that's up to 400 KB each.
+    const fieldPaths = ['name', 'title', 'creatorNickname', 'creatorUid', 'kind', 'youtubeId', 'thumb', 'hidden', 'reports', 'text', 'nickname', 'uid']
     const got = await call(':batchGet', { documents: [...groups.keys()], mask: { fieldPaths } })
     for (const d of got || []) {
       const g = d.found && groups.get(d.found.name)
       if (!g) continue
       const f = d.found.fields || {}
       g.by = str(f.creatorNickname)
+      if (g.kind === 'gallery' || g.kind === 'comment') {
+        const post = g.kind === 'gallery'
+        g.name = str(post ? f.title : f.text)
+        if (!post) g.by = str(f.nickname)
+        g.creatorUid = str(post ? f.creatorUid : f.uid)
+        if (post) g.postKind = str(f.kind)
+        g.hidden = f.hidden?.booleanValue === true
+        g.total = int(f.reports)
+        g.pid = ''
+        g.found = true
+        continue
+      }
       if (g.kind !== 'tv') {
         g.name = str(f.name)
         continue
@@ -92,9 +118,18 @@ export async function reports() {
       g.found = true
     }
   }
+  // Whose Gallery posts and comments these are, so the owner can open them.
+  const makers = [...groups.values()].filter((g) => g.found && g.kind !== 'tv' && /^[A-Za-z0-9]{1,128}$/.test(g.creatorUid))
+  if (makers.length) {
+    const documents = [...new Set(makers.map((g) => `${DOCS}/leaderboard/${g.creatorUid}`))]
+    const got = await call(':batchGet', { documents, mask: { fieldPaths: ['playerId'] } }).catch(() => [])
+    const pids = new Map((got || []).filter((d) => d.found).map((d) => [d.found.name.split('/').pop(), str(d.found.fields?.playerId)]))
+    for (const g of makers) g.pid = pids.get(g.creatorUid) || ''
+  }
   return [...groups.values()]
-    // A deleted TV clip can leave its reports behind - not worth listing.
-    .filter((g) => g.kind !== 'tv' || g.found)
+    // A deleted clip, post or comment can leave its reports behind - not
+    // worth listing.
+    .filter((g) => !['tv', 'gallery', 'comment'].includes(g.kind) || g.found)
     .map((g) => {
       const out = { ...g }
       delete out.parent
@@ -103,9 +138,63 @@ export async function reports() {
     })
 }
 
+// --- Gallery reports (galleryReports.js) ---
+// item = { post, comment }; comment '' = the post itself.
+const galleryPath = ({ post, comment }) => `gallery/${enc(post)}${comment ? `/comments/${enc(comment)}` : ''}`
+
+// { by (its maker's uid), name, text, reports, already (this account's
+// report is there) }, or null when it's gone.
+export async function galleryGet(item, uid) {
+  const where = `${DOCS}/${galleryPath(item)}`
+  const got = await call(':batchGet', { documents: [where, `${where}/reports/${uid}`], mask: { fieldPaths: ['title', 'text', 'creatorUid', 'uid', 'creatorNickname', 'nickname', 'reports'] } })
+  const doc = (got || []).find((d) => d.found?.name === where)?.found
+  if (!doc) return null
+  const f = doc.fields || {}
+  return {
+    by: str(item.comment ? f.uid : f.creatorUid),
+    name: str(item.comment ? f.nickname : f.creatorNickname),
+    text: str(item.comment ? f.text : f.title),
+    reports: int(f.reports),
+    already: (got || []).some((d) => d.found?.name === `${where}/reports/${uid}`),
+  }
+}
+// The report and the count go together or not at all. -> false if this
+// account's report was already there (two taps at once).
+export async function galleryAddReport(item, uid, now) {
+  const where = `${DOCS}/${galleryPath(item)}`
+  try {
+    await commit([
+      { update: { name: `${where}/reports/${uid}`, fields: { reportedAt: { integerValue: String(now) } } }, currentDocument: { exists: false } },
+      { transform: { document: where, fieldTransforms: [{ fieldPath: 'reports', increment: { integerValue: '1' } }] }, currentDocument: { exists: true } },
+    ])
+    return true
+  } catch (err) {
+    if (/^firestore 409/.test(err?.message)) return false
+    throw err
+  }
+}
+// The full names of every doc in one of the item's lists (300 at most).
+async function galleryList(item, list) {
+  const data = await call(`/${galleryPath(item)}/${list}?pageSize=300&mask.fieldPaths=reportedAt`, undefined, 'GET')
+  return (data?.documents || []).map((d) => d.name)
+}
+export async function galleryTakeDown(item) {
+  await commit([{ update: { name: `${DOCS}/${galleryPath(item)}`, fields: { hidden: { booleanValue: true } } }, updateMask: { fieldPaths: ['hidden'] }, currentDocument: { exists: true } }])
+}
+// Every report on it gone, the count 0, shown to everyone again.
+export async function galleryClearReports(item) {
+  await commit([
+    ...(await galleryList(item, 'reports')).map((name) => ({ delete: name })),
+    { update: { name: `${DOCS}/${galleryPath(item)}`, fields: { reports: { integerValue: '0' }, hidden: { booleanValue: false } } }, updateMask: { fieldPaths: ['reports', 'hidden'] }, currentDocument: { exists: true } },
+  ])
+}
+// For good: its reports, a post's comments, and the post or comment itself.
+export async function galleryRemove(item) {
+  const names = [...(await galleryList(item, 'reports')), ...(item.comment ? [] : (await galleryList(item, 'comments')).slice(0, 190))]
+  await commit([...names, `${DOCS}/${galleryPath(item)}`].map((name) => ({ delete: name })))
+}
+
 // --- GayZ TV (owner's TV reports) ---
-const DOCS = `projects/${PROJECT}/databases/(default)/documents`
-const enc = (id) => encodeURIComponent(id)
 async function commit(writes) {
   if (writes.length) await call(':commit', { writes })
 }
@@ -227,7 +316,7 @@ export async function galleryMaps() {
     structuredQuery: {
       from: [{ collectionId: 'gallery' }],
       where: { fieldFilter: { field: { fieldPath: 'kind' }, op: 'EQUAL', value: { stringValue: 'map' } } },
-      select: { fields: ['mapCode', 'title', 'creatorNickname', 'likes', 'createdAt'].map((f) => ({ fieldPath: f })) },
+      select: { fields: ['mapCode', 'title', 'creatorNickname', 'likes', 'createdAt', 'hidden', 'reports'].map((f) => ({ fieldPath: f })) },
       limit: 80,
     },
   })
@@ -236,6 +325,8 @@ export async function galleryMaps() {
     const d = r.document
     if (!d?.name) continue
     const f = d.fields || {}
+    // Taken down, or hidden by 10 reports (GalleryUI.js GALLERY_HIDE_AT).
+    if (f.hidden?.booleanValue === true || int(f.reports) >= 10) continue
     out.push({ id: d.name.split('/').pop(), mapCode: str(f.mapCode), title: str(f.title), by: str(f.creatorNickname), likes: int(f.likes), createdAt: int(f.createdAt) })
   }
   return out.sort((a, b) => b.likes - a.likes || b.createdAt - a.createdAt)
@@ -449,3 +540,78 @@ export async function addToCount(path, field, n) {
   const document = `projects/${PROJECT}/databases/(default)/documents/${path}`
   await call(':commit', { writes: [{ transform: { document, fieldTransforms: [{ fieldPath: field, increment: { integerValue: String(n) } }] } }] })
 }
+
+// --- Deleting an account (deleteAccount.js) ---
+// Paths here are 'collection/doc/collection/doc', without the long front.
+const pathOf = (name) => name.slice(name.indexOf('/documents/') + 11)
+const plain = (f) => f?.stringValue ?? f?.booleanValue ?? (f && ('integerValue' in f || 'doubleValue' in f) ? int(f) : null)
+const row = (doc, fields) => ({ path: pathOf(doc.name), id: doc.name.split('/').pop(), data: Object.fromEntries(fields.map((k) => [k, plain(doc.fields?.[k])])) })
+
+// Docs of one collection: { parent: '' or a doc's path, coll, field + value
+// (equal) or prefix (of the doc's id), fields to bring along, limit }.
+// group = every collection of that name, wherever it is.
+export async function find({ parent = '', coll, field = '', value = '', prefix = '', fields = [], limit = 100, group = false }) {
+  const ref = (id) => ({ referenceValue: `${DOCS}/${parent ? `${parent}/` : ''}${coll}/${id}` })
+  const on = (fieldPath, op, val) => ({ fieldFilter: { field: { fieldPath }, op, value: val } })
+  const where = field
+    ? on(field, 'EQUAL', { stringValue: value })
+    : prefix
+      ? { compositeFilter: { op: 'AND', filters: [on('__name__', 'GREATER_THAN_OR_EQUAL', ref(prefix)), on('__name__', 'LESS_THAN', ref(`${prefix}~`))] } }
+      : undefined
+  const rows = await call(`${parent ? `/${parent.split('/').map(enc).join('/')}` : ''}:runQuery`, {
+    structuredQuery: {
+      from: [{ collectionId: coll, ...(group ? { allDescendants: true } : {}) }],
+      select: { fields: (fields.length ? fields : ['__name__']).map((f) => ({ fieldPath: f })) },
+      ...(where ? { where } : {}),
+      limit,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => row(r.document, fields))
+}
+
+// The ids in a top collection, a page at a time, also those that only have
+// things under them (postcards/{uid} is never a doc itself).
+export async function idsOf(coll, token = '', size = 40) {
+  const data = await call(`/${coll}?pageSize=${size}&showMissing=true&mask.fieldPaths=__name__${token ? `&pageToken=${enc(token)}` : ''}`, undefined, 'GET')
+  return { ids: (data?.documents || []).map((d) => d.name.split('/').pop()), next: data?.nextPageToken || '' }
+}
+
+export async function readDoc(path, fields) {
+  try {
+    return row(await call(`/${path.split('/').map(enc).join('/')}?${fields.map((f) => `mask.fieldPaths=${enc(f)}`).join('&')}`, undefined, 'GET'), fields).data
+  } catch (err) {
+    if (missing(err)) return null
+    throw err
+  }
+}
+
+// Deletes docs (ones that aren't there are fine). Not what's under them.
+export async function removeDocs(paths) {
+  for (let i = 0; i < paths.length; i += 400) await commit(paths.slice(i, i + 400).map((p) => ({ delete: `${DOCS}/${p}` })))
+}
+
+// Changes some fields (text or whole numbers) of docs that are still there.
+export async function patchDoc(path, data) {
+  const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: String(v) }]))
+  try {
+    await commit([{ update: { name: `${DOCS}/${path}`, fields }, updateMask: { fieldPaths: Object.keys(fields) }, currentDocument: { exists: true } }])
+  } catch (err) {
+    if (!missing(err)) throw err
+  }
+}
+
+// The sign-in itself (Firebase Authentication): its name, email and picture.
+// By hand like the rest: firebase-admin/auth crashes on Vercel.
+async function authAdmin(what, body) {
+  const res = await fetch(`https://identitytoolkit.googleapis.com/v1/projects/${PROJECT}/accounts:${what}`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${await accessToken('https://www.googleapis.com/auth/identitytoolkit')}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (res.ok) return
+  const why = (await res.json().catch(() => null))?.error?.message || ''
+  if (!/USER_NOT_FOUND/.test(why)) throw new Error(`auth ${res.status} ${why}`.trim())
+}
+export const deleteSignIn = (uid) => authAdmin('delete', { localId: uid })
+// Every device has to sign in again (within the hour).
+export const signOutEverywhere = (uid, now = Date.now()) => authAdmin('update', { localId: uid, validSince: String(Math.floor(now / 1000)) })

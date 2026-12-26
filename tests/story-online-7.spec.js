@@ -60,8 +60,12 @@ test('Story online: Dead Stop Bridge, the vans, the Toll Keeper, the gun and Pen
   await goTo(a, -159, S + 2.2)
   await goTo(b, -157, S + 1)
   await a.evaluate(() => { const bm = window.S().bm; bm._yaw = Math.PI; bm._pitch = -0.3 })
-  await a.waitForTimeout(500)
-  await a.evaluate(() => window.S().kart.rightClick())
+  // (Again till they're in: a slow screen may not look at the car yet.)
+  await a.waitForFunction(() => {
+    const k = window.S().kart
+    if (!k.driving) k.rightClick()
+    return k.driving
+  }, null, { timeout: slow(15000), polling: 500 })
   await both([a, b], () => window.F().cur.job === 'gunner')
   await b.waitForFunction(() => window.F().online.others[0]?.vehicles?.some((v) => v.k === 'c'), null, { timeout: slow(15000) })
   await expect.poll(async () => {

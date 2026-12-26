@@ -17,6 +17,7 @@
 // _stairFacing map; this file keeps the rest of their state.
 import * as THREE from 'three'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { SPECIAL_BY_ID } from './SpecialBlocks.js'
 
 export const LINK_RANGE = 8 // blocks from a lever/plate to the doors it opens
@@ -123,7 +124,7 @@ export class BuildGadgets {
     }
     if (type === 'sign' && !trying) {
       const text = window.prompt(t('buildSignPrompt'), this.signText.get(key) || '')
-      if (text !== null) this.setSignText(x, y, z, text)
+      if (text !== null && !stopPrivate(this.bm.game, text)) this.setSignText(x, y, z, text)
       return true
     }
     return false

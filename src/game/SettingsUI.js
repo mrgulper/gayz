@@ -1499,6 +1499,9 @@ export function _bindSettings(game) {
       if (game.profilePanel?.style.display === 'flex') game._openProfilePanel()
     })
   }
+  document.getElementById('profile-delete-btn')?.addEventListener('click', () => {
+    import('./DeleteAccount.js').then((m) => m.openDeleteAccount(game)).catch(() => game._showHomepageToast(t('deleteAccountFailed')))
+  })
   if (game.profileCareerPortraitBtn) game.profileCareerPortraitBtn.addEventListener('click', () => game._generateCareerPortrait())
   game.creditsBtn.addEventListener('click', () => trackAndOpen(() => game._openCreditsPanel()))
   if (game.termsBtn) game.termsBtn.addEventListener('click', () => trackAndOpen(() => game._openTermsPanel()))

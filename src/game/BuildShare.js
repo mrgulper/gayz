@@ -11,6 +11,7 @@
 // escaped before they're shown (they're untrusted).
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { postToGallery } from './GalleryUI.js'
 import { creatorTotals, creatorGemsReady, claimCreatorGems, MY_MAPS_MAX, PLAYS_PER_GEM, LIKES_PER_GEM, WEEK_CAP } from './CreatorRewards.js'
 
@@ -155,6 +156,7 @@ export class BuildShare {
     }
     const name = window.prompt(t('shareNamePrompt'), this.bm._slotName())
     if (!name || !name.trim()) return null
+    if (stopPrivate(this.bm.game, name, (why) => this._toast(why))) return null
     const { base, data, blockCount } = this.bm._shareData()
     if (data.length > 900000) {
       this._toast(t('shareTooLarge'))
@@ -184,6 +186,7 @@ export class BuildShare {
     }
     const name = window.prompt(t('shareNamePrompt'), this.bm._slotName())
     if (!name || !name.trim()) return null
+    if (stopPrivate(this.bm.game, name, (why) => this._toast(why))) return null
     const title = name.trim().slice(0, 30)
     const image = this._mapPicture()
     const { base, data, blockCount } = this.bm._shareData()

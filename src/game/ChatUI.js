@@ -9,6 +9,7 @@
 // the clan code reads and writes some of it directly.
 
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { banMessage, muteMessage, switchedOff, reportPlayer, STAFF_UID } from './LiveConfig.js'
 import * as CloudSync from './CloudSync.js'
 import { EMOJI_CATEGORIES } from './EmojiData.js'
@@ -357,6 +358,8 @@ export async function sendServerChatMessage(game) {
     runTradeCommand(game, cmd, 'server')
     return
   }
+  // A phone number, email, link or address never goes out (PrivateInfo.js).
+  if (stopPrivate(game, game.serverChatInput.value)) return
   if (!game._cloudUid) {
     game._showHomepageToast(t('chatSignInRequired'))
     return
@@ -917,6 +920,8 @@ export async function sendChatMessage(game) {
     runTradeCommand(game, cmd, 'hud')
     return
   }
+  // A phone number, email, link or address never goes out (PrivateInfo.js).
+  if (stopPrivate(game, game.chatInput.value)) return
   // Spam rule (CHAT_SPAM_LIMIT): client-side only - no custom backend
   // here to enforce it server-side too (same trust model this game
   // already accepts everywhere else, see CLAUDE.md's anti-cheat note).

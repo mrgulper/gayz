@@ -23,6 +23,7 @@
 // filter setting (shownChatText), same as postcards.
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
+import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
 import { HOLD_COINS, raidFriendCamp } from './CampRaid.js'
@@ -288,6 +289,7 @@ async function sendGift(game) {
   if (coins === 0 && itemCount === 0) return status(t('friendGiftNothing'))
   if (coins > (Number(game.coins) || 0) || itemCount > (loadBag()[item] || 0)) return status(t('friendGiftNotEnough'))
   const note = _censorText(String($('friend-gift-note')?.value || '').trim().slice(0, NOTE_MAX))
+  if (stopPrivate(game, note, status)) return
   const name = friendName(game, game._friendMailTo)
   const ok = await send(game, { kind: 'gift', coins, item: itemCount ? item : '', itemCount, note }, 'friend-gift-send')
   if (!ok) return
@@ -311,6 +313,7 @@ async function sendChallenge(game) {
   const stat = $('friend-challenge-stat')?.value === 'kills' ? 'kills' : 'waves'
   const target = Math.max(1, Math.min(100000, Math.floor(Number($('friend-challenge-target')?.value) || 1)))
   const note = _censorText(String($('friend-challenge-note')?.value || '').trim().slice(0, NOTE_MAX))
+  if (stopPrivate(game, note, status)) return
   const name = friendName(game, game._friendMailTo)
   const ok = await send(game, { kind: 'challenge', stat, target, note }, 'friend-challenge-send')
   if (!ok) return

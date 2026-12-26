@@ -117,6 +117,12 @@ export function t(key, params) {
   return interpolate(raw, params)
 }
 
+// The language a text really shows in (English where it isn't translated
+// yet), so a date put inside it matches its words.
+export function languageOf(key) {
+  return STRINGS[currentLang]?.[key] !== undefined ? currentLang : 'en'
+}
+
 // Converts **token** markup to <b>token</b> for innerHTML rendering of
 // control-hint strings that embed literal keyboard-key labels.
 export function tHtml(key, params) {

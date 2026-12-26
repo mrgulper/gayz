@@ -20,3 +20,9 @@ Split out of the old `online.md` on 2026-11-13 (word for word, oldest first). Ad
 **Database rules are tried in CI (2026-12-25).** `scripts/check-rules.mjs` runs the rules out of `CloudSync.js` on Google's emulator (needs Java 25, so not on every Mac). Changing a rule = add a line there.
 
 **App Check is ready but off (2026-12-25).** `src/game/AppCheck.js` has the steps. It loads Google's script on the side first: Firebase's own loader never gives up when the script is blocked, and every read and write would wait with it.
+
+**Private info is stopped (2026-12-25).** `src/game/PrivateInfo.js` (`privateInfoIn(text)` -> `''`, `phone`, `email`, `link`, `address`) and `PrivateStop.js` (`stopPrivate(game, text, say)`, says why and keeps the words in the box). Any new box whose text other players see needs a `stopPrivate` before sending. Our own address, invite links and Discord are allowed. `shownChatText` shows whatever got through anyway as `****`; the server drops it from speech bubbles and server names; Firestore's `noPrivate()` refuses it, and must stay looser than `PrivateInfo.js` (`tests/kids-safety.spec.js` compares them).
+
+**Gallery reports (2026-12-25).** Report on every post and comment that isn't yours. Goes to `/api/live` `galleryReport` (`api/_lib/galleryReports.js`): checks the sign-in, one per account, 30 a day. 10 reports or `hidden: true` = left out of the Gallery (`GALLERY_HIDE_AT`). The reporter stops seeing it at once (`gayz-gallery-reported` on the device, also signed out). Owner actions: `galleryHide`, `galleryDelete`.
+
+**13+ (2026-12-25).** One line on the sign-in card (`authAge`), with links to the Terms and Privacy Policy. No age question: the owner's choice.

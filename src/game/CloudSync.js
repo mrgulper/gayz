@@ -138,6 +138,25 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // Private info (2026-12-25, PrivateInfo.js): no email, link or phone
+    // number in what players write to each other. The game already stops
+    // these and says why; this is for a changed copy of the game. It has to
+    // stay looser than PrivateInfo.js (which also knows home addresses), or
+    // a message would fail without a reason. own() takes the game's own
+    // address and Discord out first: those are fine to share.
+    function own(text) {
+      return text.replace('(?i)(https?://)?gayz(-test)?[.]vercel[.]app(/([?]join=[a-z0-9]{1,12}|#sc=[a-z0-9_%.-]+)?)?([^a-z0-9_.?/#@-]|[.]?$|[.][^a-z0-9_])', ' ')
+        .replace('(?i)(https?://)?discord[.]gg/kukR72Euj6([^a-z0-9_?/#@-]|$)', ' ');
+    }
+    function noPrivate(text) {
+      let t = own(text);
+      return !t.matches('(?is).*(https?://|(^|[^a-z0-9_.])www[.][a-z0-9_]|discord[.]gg).*')
+        && !t.matches('(?is)(.*[^a-z0-9_@.-])?[a-z0-9_-]+([.][a-z0-9_-]+)*[.](com|net|org|xyz|ru)([^a-z0-9_].*)?')
+        && !t.matches('(?is).*[a-z0-9_.+-]+@[a-z0-9_-]+([.][a-z0-9_-]+)*[.][a-z]{2,}.*')
+        && !t.matches('(?s)(.*[^0-9#-])?([0-9]{9,14}[1-9]|[0-9]{8,13}[1-9]0|[0-9]{7,12}[1-9]00|[0-9]{6,11}[1-9]000|[0-9]{5,10}[1-9]0000)([^0-9-].*)?')
+        && !t.matches('(?s)(.*[^0-9#-])?[(]?[0-9]{3}[)]?[ .-]{1,3}[0-9]{3}[ .-]{1,3}[0-9]{3}[1-9]([^0-9-].*)?');
+    }
+
     // Chat pacing (2026-12-24, postChat below): one message a second per
     // account in each chat. A message has to come in one batch with the
     // sender's clock, chatClock/{uid}_{room}, set to now and naming that
@@ -367,6 +386,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
         && chatPaced('clan', messageId)
         && !chatMuted();
@@ -375,13 +395,14 @@ service cloud.firestore {
 
     // Global chat - anyone signed in can read (public, like the
     // leaderboard) or post. No word filtering by design (see the design
-    // conversation) - just shape/length checks here.
+    // conversation) - just shape/length checks, and no private info.
     match /globalChat/{messageId} {
       allow read: if true;
       allow create: if request.auth != null
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
         && chatPaced('global', messageId)
         && !chatMuted();
@@ -397,6 +418,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 16
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 300
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int
         && chatPaced('server', messageId)
         && !chatMuted();
@@ -1046,6 +1068,7 @@ service cloud.firestore {
         && request.resource.data.creatorUid == request.auth.uid
         && request.resource.data.kind in ['character', 'map', 'photo']
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && noPrivate(request.resource.data.title)
         && request.resource.data.creatorNickname is string && request.resource.data.creatorNickname.size() > 0 && request.resource.data.creatorNickname.size() <= 24
         && request.resource.data.image is string && request.resource.data.image.size() <= 400000
         && request.resource.data.image.matches('^data:image/(png|jpeg);base64,.*')
@@ -1090,6 +1113,7 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.nickname is string && request.resource.data.nickname.size() > 0 && request.resource.data.nickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 200
+        && noPrivate(request.resource.data.text)
         && request.resource.data.createdAt is int;
       allow delete: if request.auth != null && (request.auth.uid == resource.data.uid
         || request.auth.uid == get(/databases/$(database)/documents/gallery/$(postId)).data.creatorUid);
@@ -1133,6 +1157,7 @@ service cloud.firestore {
         && getAfter(/databases/$(database)/documents/tvDaily/$(request.auth.uid)).data.at == request.resource.data.createdAt
         && request.resource.data.createdAt is int
         && request.resource.data.title is string && request.resource.data.title.size() > 0 && request.resource.data.title.size() <= 40
+        && noPrivate(request.resource.data.title)
         && request.resource.data.creatorNickname is string && request.resource.data.creatorNickname.size() > 0 && request.resource.data.creatorNickname.size() <= 24
         && request.resource.data.reports == 0
         && ((request.resource.data.kind == 'youtube'
@@ -1190,6 +1215,7 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/gallery/$(request.resource.data.postId)).data.image == request.resource.data.image
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
+        && noPrivate(request.resource.data.note)
         && request.resource.data.title is string && request.resource.data.title.size() <= 40
         && request.resource.data.sentAt is int;
       allow update: if false;
@@ -1213,6 +1239,7 @@ service cloud.firestore {
         && mailId == request.resource.data.kind + '_' + request.auth.uid + '_' + request.resource.data.day
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.note is string && request.resource.data.note.size() <= 80
+        && noPrivate(request.resource.data.note)
         && request.resource.data.sentAt is int
         && request.resource.data.coins is int && request.resource.data.coins >= 0 && request.resource.data.coins <= 500
         && request.resource.data.item is string && request.resource.data.item.size() <= 32
@@ -1286,6 +1313,7 @@ service cloud.firestore {
         && entryId == request.auth.uid + '_' + string(request.resource.data.day)
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
+        && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
       allow update: if request.auth != null
@@ -1310,6 +1338,7 @@ service cloud.firestore {
         && request.resource.data.rnd is number && request.resource.data.rnd >= 0 && request.resource.data.rnd < 1
         && request.resource.data.fromNickname is string && request.resource.data.fromNickname.size() > 0 && request.resource.data.fromNickname.size() <= 24
         && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 100
+        && noPrivate(request.resource.data.text)
         && request.resource.data.sentAt is int
         && request.resource.data.reported == false;
       allow update: if request.auth != null
@@ -1399,10 +1428,14 @@ export async function signIn(provider = 'google') {
 
 // The window has to open straight from the click (before any await) or
 // browsers block it.
-async function signInViaServer(provider) {
+function serverToken(provider) {
   const popup = window.open(`/api/auth/${provider}`, 'gayz-auth', 'popup,width=520,height=720')
-  if (!popup) throw authError('auth/popup-blocked')
-  const { token, profile } = await waitForAuthToken(popup)
+  if (!popup) return Promise.reject(authError('auth/popup-blocked'))
+  return waitForAuthToken(popup)
+}
+
+async function signInViaServer(provider) {
+  const { token, profile } = await serverToken(provider)
   const { auth, authMod } = await ensureApp()
   const result = await authMod.signInWithCustomToken(auth, token)
   // The site's name and picture (checked by the server, api/_lib/oauth.js
@@ -1413,6 +1446,29 @@ async function signInViaServer(provider) {
     } catch { /* the name is only cosmetic */ }
   }
   return { uid: result.user.uid, profile: profileOf(result.user) }
+}
+
+// Signs in once more to the account that is already signed in, so the game's
+// server can see it's really them (DeleteAccount.js). Answers the sign-in
+// token; picking another account fails with 'auth/user-mismatch'.
+export async function signInAgain(uid) {
+  if (typeof window !== 'undefined' && window.__signInAgainForTests) return window.__signInAgainForTests(uid)
+  const viaServer = /^(discord|steam)\d+$/.exec(uid || '')?.[1]
+  if (viaServer) {
+    const { token } = await serverToken(viaServer)
+    let who = null
+    try { who = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).uid } catch { /* not a token */ }
+    if (who !== uid) throw authError('auth/user-mismatch')
+    const { auth, authMod } = await ensureApp()
+    const result = await authMod.signInWithCustomToken(auth, token)
+    return result.user.getIdToken()
+  }
+  const { auth, authMod } = await ensureApp()
+  const user = auth.currentUser
+  if (!user || user.uid !== uid) throw authError('auth/user-mismatch')
+  const provider = firebaseProvider(authMod, user.providerData?.[0]?.providerId === 'github.com' ? 'github' : 'google')
+  const result = await authMod.reauthenticateWithPopup(user, provider)
+  return result.user.getIdToken(true)
 }
 
 // The sign-in page answers by postMessage and BroadcastChannel (see
@@ -2555,6 +2611,22 @@ export async function addGalleryComment(id, comment) {
 export async function deleteGalleryComment(id, commentId) {
   const { db, fsMod } = await ensureApp()
   await fsMod.deleteDoc(fsMod.doc(db, 'gallery', id, 'comments', commentId))
+}
+
+// A report on a post, or on one of its comments. Through the game's server
+// (api/_lib/galleryReports.js), which checks the sign-in and counts it once
+// per account - players can't touch the count themselves.
+export async function reportGallery(postId, commentId = '') {
+  const { auth } = await ensureApp()
+  const tok = await auth.currentUser?.getIdToken()
+  const res = await fetch('/api/live', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'galleryReport', tok, post: postId, ...(commentId ? { comment: commentId } : {}) }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) throw Object.assign(new Error(data.error || `http-${res.status}`), { code: data.error || '' })
+  return data
 }
 
 // --- GayZ TV (GayzTV.js, 2026-11-19, see firestore-rules-2026-11-19-tv.txt) ---
