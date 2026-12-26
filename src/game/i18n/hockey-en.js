@@ -3,7 +3,6 @@ export default {
   ahSign: 'Air Hockey',
   ahPrompt: 'Press {key:use} to play air hockey ({n} wins)',
   ahTitle: 'Air Hockey',
-  ahHelp: 'Drag your blue paddle (mouse, finger or arrow keys) and knock the puck into the top goal. First to 5 wins!',
   ahAgain: 'Rematch',
   ahYou: 'You',
   ahBot_stan: 'Sleepy Stan',

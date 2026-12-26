@@ -233,4 +233,38 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Save: `gayz-takeback` `{ own, paid, done }`, written only when a street changes hands, cleaned in `loadCity`; in Cloud Save's `NEWEST_WINS_KEYS` (merging would bring lost streets back). `paid` stops the Jackpot paying twice for one street.
 - All numbers are guesses. Tests: `take-back.spec`.
 
+## Take Back the City, batch 2: building (2026-12-25)
+- The owner's picks: marked spots, a turret / clinic / market / ammo shop, a lost street breaks them (half price to fix), the harder city later.
+- **`TakeBackBuild.js`** (`takeBack.build`). `SPOTS` = three 3x3 spots a street (East End two), found by a scan of Map 1: open ground, no road, no door beside it, nothing walled off. Moving Map 1's streets means finding them again (the spec checks the ground, not the ways round).
+- `spots[]` = one entry each: `kind` ('' = free), `broken`, `pending` (blocks still to go up; one waits while someone stands in it). `_draw(q)` rebuilds a spot's look from scratch: blue square, rubble or building. Real blocks through its own `TempBlocks`, the finer parts one merged mesh with vertex colours.
+- One clinic, market and ammo shop a street, turrets as many as you like (`KINDS[kind].many`). Turrets also slow the loss of a street you're not at (`holds`, used by `TakeBack._stepAttack`).
+- `takeDown` adds to `s.coins` directly, never `_earn`: what you earn is kept after the game, so building and taking down would make coins.
+- Save: `gayz-takeback-built` `{ street: ['turret', 'clinic!', ''] }`, `!` = broken. Its own key, because a version of the game from before this one rewrites `gayz-takeback` whole. Words it doesn't know are carried along (`other`). In `NEWEST_WINS_KEYS`.
+- The picker is `#play-tb-build`, in the perk cards' look. Classes start with `tbb-` (`tb-card` is Team Battle's). Player 2 can't pick, only Player 1.
+- Robot fight on Main Street with five streets held: two turrets made 7 of 19 kills. All numbers are guesses.
+
+## Take Back the City, batch 3: levels and a harder new city (2026-12-25)
+- The owner's picks: 3 levels bought with coins; a new city breaks what you built (half price to fix, it keeps its level); harder = tougher zombies + a giant one in every street + two attacks at once + a new look each city; it never ends.
+- **Levels** (`TakeBackBuild.js`): `q.lv` 1 to 3. `KINDS[kind].cost` is a list (level 1, then what each next one adds); `TURRET`, `CLINIC`, `MARKET_PAY`, `AMMO`, `HOLD`, `GUARD` are lists by level. `worth(q)` = all it has cost, half of it for fixing or taking down. `blocksOf(kind, lv)` = its blocks, `LOOKS[kind].solid(lv)` / `glow(lv)` the finer parts. Blocks stay at y 4 or lower (the spec checks the spots are free that high).
+- Save: `turret2`, `turret3!`. A version of the game from before levels doesn't know those words and carries them along (`other`).
+- **Player 2** (Couch Co-op, Equal) picks in their own menu with their own coins: `build.rows(q)`, screen `city` in `CouchGear.js`. A Buddy has no coins and still can't. `purse(who)` = whose coins.
+- **`TakeBackCity.js`** (`takeBack.city`): `n` = which city, `HARDER` = what each one adds (with limits, except zombie health), `LOOK` = fog, red sky, snowstorm, endless night, sandstorm, then round again. The number is kept as `city` in `gayz-takeback-built`, because older versions rewrite `gayz-takeback` whole.
+- `dress()` sets `sky.weather` / `sky.time` / `sky.redSky` for the game only (`BuildSky.forGame` puts the player's sky back). All ten lit clears the sky; losing one brings the look back. `redSky` is only a colour: `bloodMoon` would double coins and zombies. The endless night is left out of winter's cold nights (`ColdNights.coldness`), or you'd freeze.
+- **`jobs` is a list now** (`job` = the first): one `wake`, or one or two `attack`s, each with its own hp, spawns and bar (`#takeback-bar`, `#takeback-bar-2`). Use `jobAt(id)`, not `job`, for "is something going on in this street".
+- A street under attack with nobody near: its turrets take attackers down by themselves (`guards`, `_fallAlone`). One level 3 turret or two level 2 ones usually save it; one level 1 doesn't.
+- Robot with only the starter rifle: first street 51 s in City 1, 52 s in City 2. City 4's first one was a wall with the full numbers (stuck after 90 s), so health and crowd now ramp up over a city's first five streets (`ramp`), and health grows slower from City 6 on. Now City 4's first street is won in 47-62 s (4 robot runs of 5; in the fifth the robot wandered off), City 8's in 55 s (1 of 2). Two attacks at once: it saved one of two. City 2's last street beat it. All numbers are guesses.
+
 - Tests: `story-city.spec`, `story-city-2.spec`, `story-city-3.spec`, `story-online-7.spec` to `story-online-9.spec`. Difficulty was set with a walking/driving robot; not hand-tested.
+
+## You Are the Horde (2026-12-25)
+- The owner's picks: take the city street by street with a last fight (10 to 15 minutes, a real ending), camera behind and above, and when you fall you jump into another zombie of yours. Alone only for now: no Couch Co-op, no servers.
+- **`HordeMode.js`** (`s.horde`, mode `horde`): from the homepage, Map 1 only. `cfg.noZombies`, no camp, no weapon picker, no saved run. The streets are Take Back the City's (`STREETS`, `streetAt`), so moving those moves these.
+- **Nobody in it is in `s.zombies`.** People, guards, the General and your zombies are plain things in `folk` / `list` / `turning`, so waves, loot, pets, guns and the Zombie Book never see them. They borrow `_moveZombieAxis`, `_zombieHits` and the path map `_flow` (which leads to you, so only your own zombies and the General use it).
+- **`HordeCrowd.js`** draws them: one InstancedMesh per body part and look, soft bodies with fewer steps (`buildTexturedCharacter(skin, { steps })` in `MenuAvatar3D.js`). The same look has a person skin and a zombie skin, so you know who you bit. Speed test: 100 cost about nothing, 200 a little, 400 far too much, so `CAP` is 100 (60 on touch).
+- Counts live in `streets` (people and guards left); only a few stand on the street at once and the rest are topped up out of sight. Anyone `FAR_AWAY` goes back in the count, so a street can always be finished.
+- Fire = `bite()` (`SurvivalGuns.tryFire` returns there), right click / Class Power key / the phone's star button = `howl()`. `SurvivalDeath` asks `jump()` before anything else when you're out of health.
+- Time inside is game time (`_t`), so tests can step it. Set difficulty with a robot that plays whole games, not by feel: the first numbers were won in 3 minutes without losing a body, the second lost after 3.5. Now (`TOUGH`, `LEVEL`, `BOSS`) it won six out of six in 4 to 5 minutes, lost 0 to 4 bodies and had 48 to 101 zombies when the General came. One step harder it loses half its games, so small changes matter.
+- **A street's toughness is how many are yours when you first walk in** (`LEVEL`), not where it is: a robot (and any new player) that went west first died in the three hard ones. Nobody bitten for `LONELY_S`: whoever is out of sight or out of reach turns up somewhere else.
+- A zombie has no bag, shop, reload, drop, drone, car or doors: `togglePicker` and `_tryUseFromCamera` stop at once, `ignores(code)` eats those keys, `play-pause.css` hides their phone buttons and every pill but its own. A new key or phone button that needs hands goes in the same places.
+- The party mode Horde Boss owns `#horde-bar`; this mode's bar is `#swarm-bar`.
+- Kept: `gayz-horde` `{ best, mostStreets, mostWins }`. The other numbers are guesses. Tests: `horde.spec`.

@@ -278,6 +278,8 @@ export function setupBuildInput(bm) {
       // key (E).
       // Holding a block from the inventory: right-click places it.
       // Right-clicking the go-kart hops in (GoKart.js).
+      // You Are the Horde: the howl (HordeMode.js).
+      else if (e.button === 2 && bm.survival?.active && bm.survival.horde) bm.survival.horde.howl()
       else if (e.button === 2 && bm.survival?.active && (bm.survival.kart?.rightClick() || bm.survival.vehicles?.rightClick())) return
       else if (e.button === 2 && bm.survival?.holding?.kind === 'block') bm.survival.placeHeldBlock()
       // Spin ring games (SpinRing.js): held right-click pulls the ring in

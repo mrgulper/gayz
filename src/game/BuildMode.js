@@ -875,6 +875,8 @@ export class BuildMode {
   // Trying the map: right-click or E opens/closes the door you're looking
   // at, within arm's reach - and never swings one shut onto yourself.
   _tryUseFromCamera() {
+    // You Are the Horde: a zombie can't drive, trade or open doors (HordeMode.js).
+    if (this.survival?.active && this.survival.horde) return false
     // The Gold Fog story's Big Lamp (GoldLine.js).
     if (this.survival?.active && this.survival.goldFog?.use()) return true
     // Off someone else's vehicle (RemoteRides.js).
@@ -2324,6 +2326,8 @@ export class BuildMode {
   }
 
   togglePicker() {
+    // You Are the Horde: a zombie has no bag (HordeMode.js).
+    if (this.survival?.active && this.survival.horde) return
     this.pickerOpen = !this.pickerOpen
     // In a game Tab opens the inventory (PlayInventory.js), not the blocks.
     const game = this.survival?.active && this.survival.inv
@@ -2368,7 +2372,7 @@ export class BuildMode {
     if (this.survival?.leaders?.battling) return true
     if (this.survival?.ownerPanel?.open) return true
     if (this.survival?.shop?.panelOpen || this.survival?.ringEditor?.isOpen || this.survival?.emotes?.open || this.survival?.pings?.open || this.survival?.time?.pickOpen || campScreenOpen() || this.tryMode?._mapInteractive?.()) return true
-    if (['play-weapon-pick', 'play-perk-pick', 'play-bounty-pick', 'play-wait-room', 'build-play-over', 'spawn-map'].some((id) => {
+    if (['play-weapon-pick', 'play-perk-pick', 'play-bounty-pick', 'play-wait-room', 'play-tb-build', 'build-play-over', 'spawn-map'].some((id) => {
       const el = document.getElementById(id)
       return !!el && el.style.display !== 'none' && el.style.display !== ''
     })) return true

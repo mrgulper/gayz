@@ -22,6 +22,10 @@
 //   wins, CloudMerge.js), written only when a street changes hands.
 // - Lamps and windows go in through TempBlocks, so leaving the game puts the
 //   city back. Meshes only, never a light.
+// - What you build in your streets: TakeBackBuild.js (`this.build`).
+// - All ten lit: a harder new city, TakeBackCity.js (`this.city`). From the
+//   second one on, two streets can be attacked at once, so attacks are a list
+//   (`jobs`; `job` = the first). A street's turrets fight on without you.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -35,6 +39,9 @@ import { getKeyFor, keyLabel } from './Keybinds.js'
 import { money } from './SocialSettings.js'
 import { MONSTER_KIND_IDS } from './BuildSurvival.js'
 import { inView } from './SurvivalZombies.js'
+import { TakeBackBuild } from './TakeBackBuild.js'
+import { TakeBackCity, TWO_SHARE } from './TakeBackCity.js'
+import { keepUnknown, storedObject } from './KeepUnknown.js'
 
 export const TB_KEY = 'gayz-takeback'
 
@@ -73,7 +80,6 @@ export const HEAL = 1.5
 export const PAY = 4
 export const PAY_S = 60
 export const WIN_XP = 40
-export const CITY_GEMS = 10
 const COINS_AGAIN = 40 // winning a street again after losing it
 const WINDOWS = 72 // lit windows a street, at most
 const LIT = ['ochrefroglight', 'glowstone', 'ochrefroglight']
@@ -121,12 +127,14 @@ export class TakeBack {
   // For tests (the page can't import a module by path on the built site).
   static streetAt = streetAt
   static STREETS = STREETS
+  static Build = TakeBackBuild
+  static City = TakeBackCity
 
   constructor(survival) {
     this.s = survival
     this.tb = new TempBlocks(survival)
     Object.assign(this, loadCity())
-    this.job = null
+    this.jobs = [] // the power starting up (one), or one or two attacks
     this.ready = false
     this.boxes = new Map()
     this.lights = new Map()
@@ -139,6 +147,8 @@ export class TakeBack {
     this._payIn = PAY_S
     this._roamIn = 3
     this._spawnIn = 0
+    this.build = new TakeBackBuild(this)
+    this.city = new TakeBackCity(this)
   }
 
   get B() {
@@ -149,13 +159,25 @@ export class TakeBack {
     return this.own.size
   }
 
+  get allLit() {
+    return this.won >= STREETS.length
+  }
+
+  get job() {
+    return this.jobs[0] || null
+  }
+
+  jobAt(id) {
+    return this.jobs.find((j) => j.id === id) || null
+  }
+
   name(id) {
     return t(`tbStreet_${id}`)
   }
 
   _save() {
     try {
-      localStorage.setItem(TB_KEY, JSON.stringify({ own: [...this.own], paid: [...this.paid], done: this.done }))
+      localStorage.setItem(TB_KEY, JSON.stringify(keepUnknown(storedObject(localStorage.getItem(TB_KEY)), { own: [...this.own], paid: [...this.paid], done: this.done })))
     } catch { /* storage full */ }
   }
 
@@ -190,13 +212,18 @@ export class TakeBack {
       this._light(q.id, this.own.has(q.id))
     }
     this._flushLights(Infinity)
+    this.build.begin()
+    this.city.dress()
     const s = this.s
-    if (this.won >= STREETS.length) s._message(t('tbIntroAll'), 6)
-    else if (this.won) s._message(t('tbIntroBack', { n: this.won, m: STREETS.length }), 6)
+    if (this.allLit) {
+      s._message(t('tbIntroAll'), 6)
+      s._message(t('tbNextCity'), 7, () => !this.allLit)
+    } else if (this.won) s._message(t('tbIntroBack', { n: this.won, m: STREETS.length }), 6)
     else {
       s._message(t('tbIntro'), 6)
       s._message(t('tbIntroHow'), 7, () => this.won > 0 || !!this.job)
     }
+    if (this.won && !this.build.count) s._message(t('tbBuildHint'), 7, () => this.build.count > 0)
     s._renderHud()
   }
 
@@ -241,12 +268,13 @@ export class TakeBack {
   _paint(id) {
     const b = this.boxes.get(id)
     if (!b) return
-    const busy = this.job?.id === id
-    const color = busy ? (this.job.kind === 'attack' ? RED : AMBER) : this.own.has(id) ? GREEN : RED
+    const job = this.jobAt(id)
+    const busy = !!job
+    const color = busy ? (job.kind === 'attack' ? RED : AMBER) : this.own.has(id) ? GREEN : RED
     b.lamp.material.color.setHex(color)
     b.beam.material.color.setHex(color)
     b.beam.visible = busy || !this.own.has(id)
-    b.ring.visible = busy && this.job.kind === 'wake'
+    b.ring.visible = job?.kind === 'wake'
     this._map = null
   }
 
@@ -306,15 +334,19 @@ export class TakeBack {
     return null
   }
 
-  // The Use key (BuildMode._tryUseFromCamera; Player 2: Y). -> true if ours.
-  use(p = this.s.bodyPos()) {
+  // The Use key (BuildMode._tryUseFromCamera; Player 2: Y, with where they
+  // are). -> true if ours.
+  use(p2 = null) {
     const s = this.s
     if (!this.ready || s.dead) return false
+    const p = p2 || s.bodyPos()
     const b = this.boxNear(p)
-    if (!b) return false
+    if (!b) return this.build.use(p, !p2)
     const { id } = b.q
-    if (this.own.has(id)) s._message(t('tbBoxYours', { name: this.name(id) }), 3)
-    else if (this.job?.id === id) s._message(t('tbStay'), 3)
+    // (Only Player 1 starts a new city.)
+    if (this.allLit && !this.job && !p2) this.city.ask()
+    else if (this.own.has(id)) s._message(t('tbBoxYours', { name: this.name(id) }), 3)
+    else if (this.jobAt(id)) s._message(t('tbStay'), 3)
     else if (this.job) s._message(t('tbBusy', { name: this.name(this.job.id) }), 3)
     else this.wake(id)
     return true
@@ -322,6 +354,7 @@ export class TakeBack {
 
   // Its blocks stay put (BuildSurvival._protects).
   protects(x, y, z) {
+    if (this.build.protects(x, y, z)) return true
     for (const b of this.boxes.values()) if (b.q.x === x && b.q.z === z && y >= b.y - 1 && y <= b.y + 1) return true
     return false
   }
@@ -331,7 +364,7 @@ export class TakeBack {
   wake(id) {
     const q = BY_ID[id]
     if (!q || this.own.has(id) || this.job) return false
-    this.job = { kind: 'wake', id, p: 0, away: 0, boss: q.tough === 3, alive: new Set() }
+    this.jobs = [{ kind: 'wake', id, p: 0, away: 0, boss: q.tough === 3 || this.city.extra > 0, alive: new Set() }]
     this._spawnIn = 1
     this._paint(id)
     this.s._message(t('tbWake', { name: this.name(id) }), 5)
@@ -363,10 +396,11 @@ export class TakeBack {
       j.boss = false
       if (this._spawn(b, true)) s._message(t('tbBoss'), 4)
     }
-    const cap = Math.min(10, 4 + BY_ID[j.id].tough + Math.floor(this.won / 3))
+    // (The very first street stays gentle.)
+    const cap = Math.min(10, (this.won ? 5 : 4) + BY_ID[j.id].tough + Math.floor(this.won / 3)) + this.city.crowd
     this._spawnIn -= dt
     if (near && this._spawnIn <= 0 && j.alive.size < cap) {
-      this._spawnIn = Math.max(1.5, 3.1 - 0.1 * this.won - 0.2 * BY_ID[j.id].tough)
+      this._spawnIn = Math.max(1.5, 3 - 0.09 * this.won - 0.2 * BY_ID[j.id].tough) / (1 + 0.1 * this.city.crowd)
       this._spawn(b)
     }
     if (j.p >= 1) this._win(j.id)
@@ -392,7 +426,7 @@ export class TakeBack {
     this._save()
     this._light(id, true)
     // Whatever's left there bursts, one after another.
-    this.doomed = [...this.job.alive]
+    this.doomed = [...(this.jobAt(id)?.alive || [])]
     this._endJob()
     const at = [b.q.x + 0.5, b.y + 2.6, b.q.z + 0.5]
     // (Before the Jackpot, so the banner is the street's name.)
@@ -400,12 +434,13 @@ export class TakeBack {
     if (first) s.zloot?.jackpot(...at)
     else s._earn(COINS_AGAIN, 'quests')
     s._message(t('tbWonMsg', { name: this.name(id), n: this.won, m: STREETS.length }), 6)
+    this.build.onWon(id)
     s._bonusXp = (s._bonusXp || 0) + WIN_XP
     s._chestsUsed?.clear()
     s.couch?.gear?.chestsUsed?.clear()
     sfx('firework')
     this._attackIn = Math.max(this._attackIn, 45)
-    if (this.won >= STREETS.length) this._wholeCity(at)
+    if (this.allLit) this._wholeCity(at)
     s._renderHud()
   }
 
@@ -413,18 +448,43 @@ export class TakeBack {
   _wholeCity([x, y, z]) {
     const s = this.s
     this.party = 9
+    this.city.dress()
     s._message(t('tbAllWon'), 9)
+    s._message(t('tbNextCity'), 7, () => !this.allLit)
     if (this.done) return
     this.done = true
     this._save()
-    for (let i = 0; i < CITY_GEMS / 2; i++) s.zloot?.spawn({ kind: 'gem', n: 2 }, x, y, z)
+    // (Ten of them at most to pick up, however many gems that is.)
+    let left = this.city.gems()
+    const each = Math.max(2, Math.ceil(left / 10))
+    for (; left > 0; left -= each) s.zloot?.spawn({ kind: 'gem', n: Math.min(each, left) }, x, y, z)
+  }
+
+  // A new city (TakeBackCity.start): every light out, every building broken.
+  goDark() {
+    this.own.clear()
+    this.paid.clear()
+    this.done = false
+    this.party = 0
+    this._save()
+    this.build.breakAll()
+    for (const q of STREETS) {
+      this._light(q.id, false)
+      this._dropPeople(q.id)
+      this._paint(q.id)
+    }
+    // (Round you first, or it would be a while before you see it.)
+    const me = this.s.bodyPos()
+    this.queue.sort((a, b) => dist(a, me) - dist(b, me))
+    this._attackIn = ATTACK_FIRST_S
   }
 
   // --- attacks on a street of yours ---
 
   // One of yours next to a dark street (any, once the whole city is yours).
-  _weakStreet() {
-    const mine = STREETS.filter((q) => this.own.has(q.id))
+  // not: this one's taken already.
+  _weakStreet(not = null) {
+    const mine = STREETS.filter((q) => this.own.has(q.id) && q.id !== not)
     const dark = STREETS.filter((q) => !this.own.has(q.id))
     if (!mine.length) return null
     if (!dark.length) return mine[Math.floor(Math.random() * mine.length)].id
@@ -432,43 +492,60 @@ export class TakeBack {
     return edge[Math.floor(Math.random() * edge.length)][0]
   }
 
-  attack(id = this._weakStreet()) {
+  attack(id = this._weakStreet(), other = this.city.two() ? this._weakStreet(id) : null) {
     if (!id || !this.own.has(id) || this.job) return false
-    const n = Math.min(24, 6 + 2 * this.won)
-    this.job = { kind: 'attack', id, hp: BOX_HP, total: n, left: n, toSend: n, alive: new Set() }
-    this._spawnIn = 0
-    this._dropPeople(id)
-    this._paint(id)
-    this.s._message(t('tbAttack', { name: this.name(id) }), 6)
+    const all = Math.min(24, 6 + 2 * this.won) + this.city.attackers
+    const n = other ? Math.ceil(all * TWO_SHARE) : all
+    this.jobs = [id, other].filter(Boolean).map((at) => ({ kind: 'attack', id: at, hp: BOX_HP, total: n, left: n, toSend: n, alone: 0, spawnIn: 0, alive: new Set() }))
+    for (const j of this.jobs) {
+      this._dropPeople(j.id)
+      this._paint(j.id)
+    }
+    this.s._message(other ? t('tbTwo', { a: this.name(id), b: this.name(other) }) : t('tbAttack', { name: this.name(id) }), 6)
     sfx('bloodMoon')
     this._bar()
     return true
   }
 
-  _stepAttack(dt) {
+  _stepAttack(dt, j) {
     const s = this.s
-    const j = this.job
     // Off on the Moon: it waits for you.
     if (!this._around()) return
     const b = this.boxes.get(j.id)
     j.near = this._players().some((p) => Math.hypot(p.x - b.q.x - 0.5, p.z - b.q.z - 0.5) < NEAR_R)
     j.at = this._atBox(b)
-    j.hp -= (j.near ? j.at * CHEW_DPS : ALONE_DPS) * dt
-    this._spawnIn -= dt
-    if (j.near && j.toSend > 0 && this._spawnIn <= 0 && j.alive.size < 8) {
-      this._spawnIn = 1.1
-      if (this._spawn(b)) j.toSend--
+    j.hp -= (j.near ? j.at * CHEW_DPS : ALONE_DPS / this.build.holds(j.id)) * dt
+    j.spawnIn -= dt
+    if (j.near && j.toSend > 0 && j.spawnIn <= 0 && j.alive.size < 8) {
+      j.spawnIn = 1.1
+      if (this._spawn(b, false, j)) j.toSend--
+    }
+    // You're somewhere else: its turrets take them down one by one.
+    if (!j.near && (j.alone += this.build.guards(j.id) * dt) >= 1) {
+      j.alone -= 1
+      this._fallAlone(j)
     }
     if (j.hp <= 0) this._lose(j.id)
     else if (j.left <= 0) {
       const before = s._coinsEarned
-      s._earn(30 + 10 * this.won, 'quests')
-      s._bonusXp = (s._bonusXp || 0) + 15
-      s._message(t('tbSaved', { name: this.name(j.id), n: s._coinsEarned - before }), 5)
+      s._earn((30 + 10 * this.won) * (j.near ? 1 : 0.5), 'quests')
+      if (j.near) s._bonusXp = (s._bonusXp || 0) + 15
+      s._message(t(j.near ? 'tbSaved' : 'tbHeld', { name: this.name(j.id), n: s._coinsEarned - before }), 5)
       sfx('diamondZombie')
-      this._endJob()
+      this._endJob(j)
       s._renderHud()
     }
+  }
+
+  // One of them gone in a street you're not in.
+  _fallAlone(j) {
+    if (j.toSend > 0) {
+      j.toSend--
+      j.left--
+      return
+    }
+    const [zb] = j.alive
+    if (zb) this.s.damageZombie(zb, zb.health + 1)
   }
 
   _lose(id) {
@@ -477,20 +554,19 @@ export class TakeBack {
     this._save()
     this._light(id, false)
     // (The zombies there roam on: it's their street again.)
-    for (const zb of this.job.alive) zb.tb = null
-    this.job.alive.clear()
-    this._endJob()
+    this._endJob(this.jobAt(id))
     s._message(t('tbLost', { name: this.name(id) }), 6)
+    this.build.onLost(id)
+    this.city.dress()
     s._shake?.(3)
     s._renderHud()
   }
 
-  _endJob() {
-    const id = this.job?.id
-    for (const zb of this.job?.alive || []) zb.tb = null
-    this.job = null
+  _endJob(j = this.job) {
+    for (const zb of j?.alive || []) zb.tb = null
+    this.jobs = this.jobs.filter((x) => x !== j)
     this._attackIn = ATTACK_GAP_S[0] + Math.random() * (ATTACK_GAP_S[1] - ATTACK_GAP_S[0])
-    if (id) this._paint(id)
+    if (j) this._paint(j.id)
     this._bar()
   }
 
@@ -525,11 +601,11 @@ export class TakeBack {
     const kind = special ? MONSTER_KIND_IDS[Math.floor(Math.random() * MONSTER_KIND_IDS.length)] : null
     const zb = s._extraZombie(x + 0.5, y, z + 0.5, kind)
     if (!zb) return null
-    const k = (1 + 0.04 * this.won + 0.08 * (tough - 1)) * (boss ? 5 : 1)
+    const k = (1 + 0.04 * this.won + 0.08 * (tough - 1)) * this.city.hp * (boss ? 5 : 1)
     zb.health *= k
     zb.maxHealth = zb.health
-    zb.paceMult = (zb.paceMult || 1) * (1.05 + 0.03 * this.won)
-    zb.damageMult = (zb.damageMult || 1) * (1.2 + 0.08 * this.won)
+    zb.paceMult = (zb.paceMult || 1) * (1.05 + 0.03 * this.won) * this.city.pace
+    zb.damageMult = (zb.damageMult || 1) * (1.2 + 0.08 * this.won) * this.city.dmg
     // It's their city, day and night: the sun doesn't burn them here.
     zb.noSun = true
     if (boss) {
@@ -539,14 +615,14 @@ export class TakeBack {
     return zb
   }
 
-  // One for the job that's on. Most go for the box, some for you.
-  _spawn(b, boss = false) {
+  // One for a job. Some go for the box, most for you.
+  _spawn(b, boss = false, j = this.job) {
     const c = this._spot((x, z) => Math.hypot(x - b.q.x, z - b.q.z) < SPAWN_MAX)
     const zb = c && this._make(c, b.q.tough, boss)
     if (!zb) return false
-    zb.tb = this.job.id
+    zb.tb = j.id
     zb.tbBox = !boss && Math.random() < BOX_SHARE
-    this.job.alive.add(zb)
+    j.alive.add(zb)
     return true
   }
 
@@ -571,8 +647,8 @@ export class TakeBack {
   // Where a zombie of the job goes (BuildSurvival._updateWorld): straight at
   // the box once it's close, and it stands there thumping it. null = you.
   target(zb) {
-    const j = this.job
-    if (!j || !zb.tbBox || zb.tb !== j.id) return null
+    const j = zb.tb && zb.tbBox && this.jobAt(zb.tb)
+    if (!j) return null
     const b = this.boxes.get(j.id)
     const d = Math.hypot(zb.x - b.q.x - 0.5, zb.z - b.q.z - 0.5)
     if (d > 8 || this._players().some((p) => Math.hypot(p.x - zb.x, p.z - zb.z) < 2.4)) return null
@@ -582,7 +658,7 @@ export class TakeBack {
 
   // One is gone (SurvivalZombies._removeZombie).
   onGone(zb) {
-    const j = this.job
+    const j = this.jobAt(zb.tb)
     if (!j || !j.alive.delete(zb) || j.kind !== 'attack') return
     // Lost on the way (fell, left behind): another one comes instead.
     if (zb.lost) j.toSend++
@@ -598,7 +674,7 @@ export class TakeBack {
       const list = this.people.get(q.id)
       const d = Math.hypot(me.x - q.x, me.z - q.z)
       if (list && (d > 60 || !this.own.has(q.id))) this._dropPeople(q.id)
-      if (list || d > 45 || !this.own.has(q.id) || this.job?.id === q.id) continue
+      if (list || d > 45 || !this.own.has(q.id) || this.jobAt(q.id)) continue
       const b = this.boxes.get(q.id)
       const spots = [[2, 1], [-2, 1], [1, -2], [-1, -2], [2, -1], [-2, -1]].filter(([ox, oz]) => s._standable(q.x + ox, b.y, q.z + oz))
       this.people.set(q.id, spots.slice(0, PEOPLE).map(([ox, oz], i) => {
@@ -646,25 +722,26 @@ export class TakeBack {
       if (zb.health > 0 && s.zombies.includes(zb)) s.damageZombie(zb, zb.health + 1)
     }
     if (this.job?.kind === 'wake') this._stepWake(dt)
-    else if (this.job) this._stepAttack(dt)
+    else if (this.job) for (const j of [...this.jobs]) this._stepAttack(dt, j)
     else if (this.won >= KEEP && this._around()) {
       this._attackIn -= dt
       if (this._attackIn <= 0) this.attack()
     }
     this._roam(dt)
     this._peopleStep(dt)
+    this.build.update(dt, me)
     this._perks(dt)
     this._party(dt, me)
     this._pill(me)
     this._bar()
     // The beam of the street in trouble pulses.
-    if (this.job) this.boxes.get(this.job.id).beam.material.opacity = 0.45 + 0.3 * Math.sin(performance.now() / 160)
+    for (const j of this.jobs) this.boxes.get(j.id).beam.material.opacity = 0.45 + 0.3 * Math.sin(performance.now() / 160)
   }
 
   // Your lit streets heal you, and pay a little.
   _perks(dt) {
     const s = this.s
-    if (this.here && this.own.has(this.here) && this.job?.id !== this.here && s.health < s.maxHealth) {
+    if (this.here && this.own.has(this.here) && !this.jobAt(this.here) && s.health < s.maxHealth) {
       s.health = Math.min(s.maxHealth, s.health + HEAL * dt)
     }
     if (!this.won) return
@@ -672,7 +749,7 @@ export class TakeBack {
     if (this._payIn > 0) return
     this._payIn = PAY_S
     const before = s._coinsEarned
-    s._earn(PAY * this.won, 'other')
+    s._earn(PAY * this.won + this.build.marketPay(), 'other')
     s._message(t('tbPay', { n: s._coinsEarned - before }), 3)
     s._renderHud()
   }
@@ -694,7 +771,8 @@ export class TakeBack {
 
   _pill(me) {
     const b = this.boxNear(me)
-    const show = b && !this.own.has(b.q.id) && !this.job
+    const next = this.allLit
+    const show = b && (next || !this.own.has(b.q.id)) && !this.job && !this.build.open
     if (!show) {
       if (this._pillOn) hidePill('takeback')
       this._pillOn = false
@@ -702,43 +780,56 @@ export class TakeBack {
     }
     this._pillOn = true
     const k = this.s.bm.touch?.enabled ? t('townTap') : keyLabel(getKeyFor('use'))
-    showPill('takeback', t('tbUse', { k, name: this.name(b.q.id), stars: '★'.repeat(b.q.tough) }))
+    showPill('takeback', next ? t('tbUseCity', { k, n: this.city.n + 1 }) : t('tbUse', { k, name: this.name(b.q.id), stars: '★'.repeat(b.q.tough) }))
   }
 
+  // A bar for each job: the second one (two attacks) sits under the first.
   _bar() {
-    const j = this.job
-    if (!j) {
-      if (this._barEl) this._barEl.style.display = 'none'
-      return
-    }
-    if (!this._barEl) {
-      this._barEl = document.createElement('div')
-      this._barEl.id = 'takeback-bar'
-      this._barEl.className = 'gf-team-bar'
-      this._barEl.innerHTML = '<b></b><i class="escort-track"><span></span></i><em class="escort-left"></em>'
-      document.body.appendChild(this._barEl)
-    }
-    const [name, track, note] = this._barEl.children
+    this._barEls ||= []
+    this.jobs.forEach((j, i) => this._drawBar(j, this._barEls[i] ||= this._makeBar(i)))
+    this._barEls.forEach((el, i) => { if (i >= this.jobs.length) el.style.display = 'none' })
+    // (A phone on its side: the message line moves down for the second one.)
+    document.body.classList.toggle('tb-two', this.jobs.length > 1)
+  }
+
+  _makeBar(i) {
+    const el = document.createElement('div')
+    el.id = i ? 'takeback-bar-2' : 'takeback-bar'
+    el.className = 'gf-team-bar takeback-bar'
+    el.innerHTML = '<b></b><i class="escort-track"><span></span></i><em class="escort-left"></em>'
+    document.body.appendChild(el)
+    return el
+  }
+
+  _drawBar(j, el) {
+    const [name, track, note] = el.children
     const wake = j.kind === 'wake'
-    const set = (el, text) => { if (el.textContent !== text) el.textContent = text }
+    const set = (e, text) => { if (e.textContent !== text) e.textContent = text }
     set(name, t(wake ? 'tbBarWake' : 'tbBarAttack', { name: this.name(j.id) }))
     set(note, wake ? (j.near === false ? t('tbBarBack') : j.at ? t('tbBarBox') : `${Math.floor(j.p * 100)}%`) : t('tbBarLeft', { n: j.left }))
     const f = wake ? j.p : Math.max(0, j.hp / BOX_HP)
     track.firstChild.style.width = `${(f * 100).toFixed(1)}%`
-    this._barEl.classList.toggle('low', wake ? !!j.at || j.near === false : f < 0.4)
-    this._barEl.style.display = 'flex'
+    el.classList.toggle('low', wake ? !!j.at || j.near === false : f < 0.4)
+    el.style.display = 'flex'
   }
 
   hudText() {
     const s = this.s
-    // (Touch: shorter, the buttons sit beside it.)
-    const where = !this.here || s.bm.touch?.enabled ? '' : ` · ${this.name(this.here)}`
-    return `${t('tbHud', { n: this.won, m: STREETS.length })}${where} · ${t('campCoins', { n: money(s.bm.game?.settings, s.coins) })}`
+    const coins = t('campCoins', { n: money(s.bm.game?.settings, s.coins) })
+    // (Touch: shorter, the buttons and the bars sit beside it.)
+    if (s.bm.touch?.enabled) return `${this._cityText()}${this.city.extra ? `${this.won}/${STREETS.length}` : t('tbHud', { n: this.won, m: STREETS.length })} · ${coins}`
+    const where = this.here ? ` · ${this.name(this.here)}` : ''
+    return `${this._cityText()}${t('tbHud', { n: this.won, m: STREETS.length })}${where} · ${coins}`
+  }
+
+  // 'City 3 · ', from the second one on.
+  _cityText() {
+    return this.city.extra ? `${t('tbCity', { n: this.city.n })} · ` : ''
   }
 
   // The end card's words (SurvivalDeath._die).
   endText() {
-    return { title: t('tbEndTitle'), text: this.won ? t('tbEndText', { n: this.won, m: STREETS.length }) : t('tbEndNone') }
+    return { title: t('tbEndTitle'), text: this._cityText() + (this.won ? t('tbEndText', { n: this.won, m: STREETS.length }) : t('tbEndNone')) }
   }
 
   // Your streets warm, the dark ones dark, the one in trouble red, and every
@@ -752,7 +843,7 @@ export class TakeBack {
     ctx.imageSmoothingEnabled = smooth
     const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 180)
     for (const q of STREETS) {
-      const busy = this.job?.id === q.id
+      const busy = !!this.jobAt(q.id)
       ctx.beginPath()
       ctx.arc((q.x + 0.5 - ox) * k, (q.z + 0.5 - oz) * k, Math.max(2.5, s / 80, Math.min(k * 2.6, s / 50)) * (busy ? 1 + pulse * 0.6 : 1), 0, Math.PI * 2)
       ctx.fillStyle = busy ? '#ffb020' : this.own.has(q.id) ? '#6dff8a' : '#ff3b30'
@@ -761,6 +852,7 @@ export class TakeBack {
       ctx.fill()
       ctx.stroke()
     }
+    this.build.drawMap(ctx, ox, oz, k, s)
   }
 
   _mapPicture() {
@@ -776,7 +868,7 @@ export class TakeBack {
     c.height = 128
     const ctx = c.getContext('2d')
     const img = ctx.createImageData(128, 128)
-    const looks = STREETS.map((q) => (this.job?.kind === 'attack' && this.job.id === q.id ? [255, 50, 40, 120] : this.own.has(q.id) ? [255, 200, 70, 70] : [10, 8, 30, 135]))
+    const looks = STREETS.map((q) => (this.jobAt(q.id)?.kind === 'attack' ? [255, 50, 40, 120] : this.own.has(q.id) ? [255, 200, 70, 70] : [10, 8, 30, 135]))
     this._cells.forEach((n, i) => {
       if (!n) return
       // A thin line between two streets.
@@ -790,15 +882,18 @@ export class TakeBack {
   // --- clean-up ---
 
   dispose() {
-    this.job = null
+    this.jobs = []
     this.doomed = []
     this.queue = []
     for (const id of [...this.people.keys()]) this._dropPeople(id)
     for (const b of this.boxes.values()) disposeGroup(b.g)
     this.boxes.clear()
+    this.build.dispose()
+    this.city.dispose()
     this.tb.restore()
-    this._barEl?.remove()
-    this._barEl = null
+    for (const el of this._barEls || []) el.remove()
+    this._barEls = null
+    document.body.classList.remove('tb-two')
     if (this._pillOn) hidePill('takeback')
     this._pillOn = false
     this.ready = false
