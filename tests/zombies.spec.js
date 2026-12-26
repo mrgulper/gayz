@@ -2613,13 +2613,17 @@ test('Garden Gnome Hunt: hide the gnomes, find them, bonus for all', async ({ pa
     out.pill = /Garden gnomes 0\//.test(document.getElementById('pill-gnomes')?.textContent || '')
     // Walk near one: it giggles (pill says so); walk into it: found.
     const first = list[0]
+    const coins = s.coins
     tm.pos.set(first.x + 6, first.y, first.z)
     G.update(0.05)
     out.near = /giggling/.test(document.getElementById('pill-gnomes')?.textContent || '')
-    const coins = s.coins
+    // Hiding spots are random: now and then another gnome stands within
+    // reach of the same step, and then both are found at once.
+    const reach = list.filter((n) => !n.found && Math.hypot(n.x - first.x, n.z - first.z) < 2 && Math.abs(n.y - first.y) < 3).length
+    const before = G.found
     tm.pos.set(first.x, first.y, first.z)
     G.update(0.05)
-    out.foundOne = first.found && G.found === 1 && s.coins >= coins + 15
+    out.foundOne = first.found && G.found === before + reach && s.coins >= coins + 15 * G.found
     for (let i = 0; i < 10; i++) G.update(0.05)
     out.poofed = !first.group.parent
     // The rest: bonus, set over, a new one waits.
