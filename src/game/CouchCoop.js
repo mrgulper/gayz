@@ -553,7 +553,8 @@ export class CouchCoop {
         const up = this.s.goldFog?.superJump(p)
         if (up) {
           p.vy = up
-          if (len) p.shove = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
+          if (up < 0) p.shove = null
+          else if (len) p.shove = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
         }
       }
       // On the Moon its low gravity (MoonTrip.js, Batch 5c).

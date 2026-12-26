@@ -243,6 +243,18 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Difficulty (12-26, robot): average players win the big lantern about 2 times in 3; a newbie needs a few tries at the last round of the Digger. Not hand-tested.
 - Tests: `story-deep-2.spec.js`, `story-online-12.spec.js`.
 
+## Chapter 5, batch 3 (2026-12-26: missions index 44 and 45)
+- The owner's picks: the raft "you steer it", the golden fish "it swallows you", Comet "jump a third time" (no new button), the garden "easy puzzle, big scare".
+- **Mission 5** `GoldRiver.js` + `RiverFish.js` + `RiverPlace.js` (z 4500; the belly is a room of its own at z 4595, `inBelly`). `riding`: everybody is held on the raft (`_rideStep`, `_seat`); left and right come from `tryMode._sideIn` (keys, stick or touch), all players added up (`_steer`), friends send `lean`. The raft is a mesh; `mid(x)`/`half(x)` are the river's middle and width. A rock hurts and bumps you once, the second time it breaks. Zombies on the raft walk through `wanderStep` (`wait` > `hop` > `deck` > `off`), not the normal way. What they drop goes straight into your pocket (`_purse`).
+- The fish: `roar` > `under` > `aim` (red lane, still for `LOCK_S`) > `leap` > ... > `spit` (mouth open: shots count twice) > `dive` > the `gulp` step. In its belly: crew, boots, three powder barrels into the ship's cannon (a row of `TEETH` each), `sneeze`.
+- **Gold boots** (`GoldBoots` in `GoldArmor.js`): give it `gold(p)` = is this melted gold; `heat` goes up on it and down off it, red-hot hurts. On from the start in later missions.
+- **Mission 6** `GlassGarden.js` + `GardenPlace.js` (z 4800). `_trace(bed)` works out the light bit by bit from `SOURCES`, `TURNERS` (`ways[i]`) and `CRYSTALS`; every game draws its own, only the host's wakes anyone. `state[i]`: 0 asleep, 1 cracking, 2 out. A lens has to stand inside its garden's wall in `_trace`, or the light stops just short of it. From the second garden on one waking wakes a neighbour. `horde`: they burst behind you (`_oneMore`). Comet within `CRASH_R` of the Prism ends it.
+- **Comet** (`GemPowers.js`, `giveComet()`): `leap()` answers less than 0 on the third press (straight down), `_land` does the crash, then `line.crashed(p)` in the host's game.
+- **Online: `net()` must be one flat list** of numbers and texts of up to 40 letters, 64 at most (`cleanExtValue` in `api/_lib/servers.js`). Lists inside lists and longer texts are quietly thrown away: friends then see nothing move.
+- `line.hour` 'day' or 'night' sets the light; at night pale blocks look grey.
+- Difficulty (12-26, robot): average players get down the second half of the river with about a quarter of their health, a newbie ends the garden with a quarter to a half. Not hand-tested; all numbers are guesses.
+- Tests: `story-deep-3.spec.js`, `story-online-13.spec.js`.
+
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
 - **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.

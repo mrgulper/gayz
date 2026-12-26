@@ -1029,7 +1029,9 @@ export class BuildTryMode {
           this._jumpedAt = true
           this.vel.y = up
           this._jumpBuffer = 0
-          if (len) this.knock = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
+          // (Less than 0: Comet, straight down.)
+          if (up < 0) this.knock = null
+          else if (len) this.knock = new THREE.Vector2(mx / len, mz / len).multiplyScalar(SUPER_PUSH)
           this.bm.survival.onJump?.()
         }
       }

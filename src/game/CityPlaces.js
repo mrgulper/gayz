@@ -15,6 +15,8 @@ import { SHAFT_EXTRAS } from './ShaftPlace.js'
 import { GLOW_EXTRAS } from './CavePlace.js'
 import { LANTERN_EXTRAS } from './LanternPlace.js'
 import { DIG_EXTRAS } from './DiggerPlace.js'
+import { RIVER_EXTRAS } from './RiverPlace.js'
+import { GARDEN_EXTRAS } from './GardenPlace.js'
 import { PARK_EXTRAS } from './ParkPlace.js'
 import { POW_EXTRAS } from './PowerPlace.js'
 import { SUB_EXTRAS } from './SubwayPlace.js'
@@ -190,4 +192,6 @@ export const CITY_EXTRAS = {
   41: GLOW_EXTRAS,
   42: LANTERN_EXTRAS,
   43: DIG_EXTRAS,
+  44: RIVER_EXTRAS,
+  45: GARDEN_EXTRAS,
 }
