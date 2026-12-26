@@ -21,7 +21,7 @@ export default {
   hdGeneral: "将军",
   hdJump: "你跳进了另一只僵尸！尸群还剩 {n} 只。",
   hdFull: "你的尸群满了：{n} 只僵尸！",
-  hdHud: "尸群：{n} · 街道：{a}/{m}",
+  hdTopLine: "尸群：{n} · 街道：{a}/{m}",
   hdWinTitle: "城市归你了！",
   hdLostTitle: "你的尸群没了",
   hdWinText: "连将军也成了你们的一员。",
