@@ -11,6 +11,7 @@
 // much larger, more deeply interconnected cluster and a separate future
 // slice; renderCloudSaveState below still calls back into it via
 // game._renderCloudOnlineSection() same as before.
+import { claimMyId } from './PlayerIdOwner.js'
 import { reloadPage } from './reloadPage.js'
 import { currentTier } from './HomeUnlocks.js'
 import { watchSkinTrades } from './SkinTrade.js'
@@ -126,6 +127,10 @@ export function restoreCloudSession(game) {
       // exists - without it, a device that's already signed in never
       // notices anything pushed from elsewhere after its own first sign-in.
       if (isFirstCall) game._checkForNewerCloudSave(session.uid).catch(() => {})
+      // Only at a page load: right after signing in, the account's own save
+      // may still bring another Player ID. Then what's only for me (warnings,
+      // gifts, answers from the team), now that it's clear who I am.
+      Promise.resolve(isFirstCall && claimMyId(game)).then(() => game.__liveAsk?.())
       game._askIfDeleting(session.uid, isFirstCall)
     } else {
       game._incomingFriendRequests = []

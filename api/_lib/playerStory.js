@@ -61,8 +61,8 @@ export async function playerStory(db, fs, { pid } = {}, now = Date.now()) {
 
   // Reports.
   for (const r of Object.values(reports || {})) {
-    if (r?.target === pid) add(r.at, 'reports', `Reported by ${cleanText(r.byName, 24) || '?'}${cleanText(r.where, 40) ? ` (${cleanText(r.where, 40)})` : ''}`, { quote: cleanText(r.text, 300), who: validPid(r.by) ? r.by : '', rude: isRude(r.text, r.targetName, r.byName) })
-    else if (r?.by === pid) add(r.at, 'reports', `Reported ${cleanText(r.targetName, 24) || '?'}${cleanText(r.where, 40) ? ` (${cleanText(r.where, 40)})` : ''}`, { quote: cleanText(r.text, 300), who: validPid(r.target) ? r.target : '', rude: isRude(r.text, r.targetName, r.byName) })
+    if (r?.target === pid) add(r.at, 'reports', `Reported by ${cleanText(r.byName, 24) || '?'}${r.unsure ? ' (not signed in with that ID)' : ''}${cleanText(r.where, 40) ? ` (${cleanText(r.where, 40)})` : ''}`, { quote: cleanText(r.text, 300), who: validPid(r.by) ? r.by : '', rude: isRude(r.text, r.targetName, r.byName) })
+    else if (r?.by === pid) add(r.at, 'reports', `${r.unsure ? 'Somebody not signed in, using this ID, reported' : 'Reported'} ${cleanText(r.targetName, 24) || '?'}${cleanText(r.where, 40) ? ` (${cleanText(r.where, 40)})` : ''}`, { quote: cleanText(r.text, 300), who: validPid(r.target) ? r.target : '', rude: isRude(r.text, r.targetName, r.byName) })
   }
 
   // Warnings, bans, mutes, notes.

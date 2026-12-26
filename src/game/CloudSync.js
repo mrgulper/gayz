@@ -164,7 +164,7 @@ service cloud.firestore {
     // on a new day), and naming that very post, so one batch can't carry
     // two of them.
     function postCap(kind) {
-      return {'gallery': 10, 'comment': 50, 'map': 10, 'sell': 20, 'friend': 20, 'trade': 20, 'clan': 3, 'invite': 20, 'join': 10, 'card': 20, 'mail': 60, 'sign': 20, 'tv': 3}[kind];
+      return {'gallery': 10, 'comment': 50, 'map': 10, 'sell': 20, 'friend': 20, 'trade': 20, 'clan': 3, 'invite': 20, 'join': 10, 'card': 20, 'mail': 60, 'sign': 20, 'tv': 3, 'room': 10}[kind];
     }
     function counted(kind, path) {
       let mine = getAfter(/databases/$(database)/documents/postDays/$(request.auth.uid + '_' + kind)).data;
@@ -224,19 +224,13 @@ service cloud.firestore {
         && (key == '_index' || key.matches('buildmode-[a-z0-9-]+'));
     }
 
-    // Custom Player IDs bought in the Shop (2026-11-15, ShopIdentity.js):
-    // playerIds/{ID} says which account owns that ID. Only "create" is
-    // allowed, never "update", so a taken ID can't be claimed by anyone
-    // else - that is what makes custom IDs unique. The owner may delete
-    // their old claim when they buy a new ID.
+    // playerIds/{ID} says which account a Player ID belongs to. Only the
+    // game's server writes these (api/_lib/whoAsks.js claimId): it looks
+    // whether somebody already plays under the ID, and an account can't
+    // collect them.
     match /playerIds/{id} {
       allow read: if true;
-      allow create: if request.auth != null
-        && id.matches('[A-Z0-9]{5,10}')
-        && request.resource.data.keys().hasOnly(['uid', 'at'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.at is int;
-      allow delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow write: if false;
     }
 
     // A whole leaderboard entry. Only the fields _pushOnlineStats
@@ -660,11 +654,22 @@ service cloud.firestore {
     // accepted, as themselves), the accepter backs out (accepted -> open),
     // the poster confirms (accepted -> done) or cancels (open/accepted ->
     // cancelled), and the accepter collects once (acceptorPaid false ->
-    // true, after done or cancelled). Never deleted, so a code is never
-    // reused. Skins themselves live in each player's own save.
+    // true, after done or cancelled). Skins themselves live in each player's
+    // own save. An offer can be accepted for 30 days; after that its number
+    // may be used for a new offer, unless a skin still has to be collected
+    // ('deleted' = that player's account is gone, deleteAccount.js).
     match /skinTrades/{code} {
       allow read: if true;
-      allow create: if request.auth != null
+      function tradeRuns() {
+        return resource.data.createdAt > request.time.toMillis() - 2592000000;
+      }
+      function numberFree() {
+        return !tradeRuns() && (resource.data.status == 'open'
+          || (resource.data.status in ['done', 'cancelled']
+            && (resource.data.acceptorUid in ['', 'deleted'] || resource.data.acceptorPaid == true)));
+      }
+      function newTrade() {
+        return request.auth != null
         && code.matches('^[0-9]{5}$')
         && counted('trade', 'skinTrades/' + code)
         && request.resource.data.keys().hasOnly(['code', 'fromUid', 'fromName', 'give', 'want', 'status', 'createdAt', 'acceptorUid', 'acceptorName', 'acceptedAt', 'doneAt', 'acceptorPaid'])
@@ -677,11 +682,15 @@ service cloud.firestore {
         && request.resource.data.give != request.resource.data.want
         && request.resource.data.status == 'open'
         && request.resource.data.createdAt is int
+        && request.resource.data.createdAt > request.time.toMillis() - 86400000
+        && request.resource.data.createdAt < request.time.toMillis() + 86400000
         && request.resource.data.acceptorUid == '' && request.resource.data.acceptorName == ''
         && request.resource.data.acceptedAt == 0 && request.resource.data.doneAt == 0
         && request.resource.data.acceptorPaid == false;
-      allow update: if request.auth != null && (
-        (resource.data.status == 'open' && request.auth.uid != resource.data.fromUid
+      }
+      allow create: if newTrade();
+      allow update: if (numberFree() && newTrade()) || request.auth != null && (
+        (resource.data.status == 'open' && tradeRuns() && request.auth.uid != resource.data.fromUid
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptorUid', 'acceptorName', 'acceptedAt'])
           && request.resource.data.status == 'accepted'
           && request.resource.data.acceptorUid == request.auth.uid
@@ -975,41 +984,58 @@ service cloud.firestore {
 
     // Build Together rooms (2026-10-04): the host's map when the room
     // opened, then every change anyone in it makes (as small edit docs, a
-    // JSON string of block changes), and where each builder is.
+    // JSON string of block changes), and where each builder is. The code is
+    // the key: nobody can list the rooms (2026-12-26). out = the accounts
+    // the host removed. A room is open for 30 days, then the server deletes
+    // it (api/_lib/oldRooms.js).
     match /buildRooms/{code} {
-      allow read: if request.auth != null;
+      function openToMe(room) {
+        return !(request.auth.uid in room.get('out', []))
+          && room.createdAt > request.time.toMillis() - 2592000000;
+      }
+      function inRoom() {
+        return request.auth != null && openToMe(get(/databases/$(database)/documents/buildRooms/$(code)).data);
+      }
+      allow get: if request.auth != null && (resource == null || openToMe(resource.data));
+      allow list: if false;
       allow create: if request.auth != null
         && code.matches('^[A-Z0-9]{6}$')
+        && counted('room', 'buildRooms/' + code)
         && request.resource.data.keys().hasOnly(['hostUid', 'hostName', 'name', 'base', 'data', 'createdAt'])
         && request.resource.data.hostUid == request.auth.uid
         && request.resource.data.hostName is string && request.resource.data.hostName.size() <= 24
         && request.resource.data.name is string && request.resource.data.name.size() <= 30
         && request.resource.data.base in ['blank', 'map3']
         && request.resource.data.data is string && request.resource.data.data.size() <= 900000
-        && request.resource.data.createdAt is int;
-      allow update: if false;
+        && request.resource.data.createdAt is int
+        && request.resource.data.createdAt > request.time.toMillis() - 86400000
+        && request.resource.data.createdAt < request.time.toMillis() + 86400000;
+      allow update: if request.auth != null && request.auth.uid == resource.data.hostUid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['out'])
+        && request.resource.data.out is list && request.resource.data.out.size() <= 200;
       allow delete: if request.auth != null && request.auth.uid == resource.data.hostUid;
-    }
 
-    match /buildRooms/{code}/edits/{editId} {
-      allow read: if request.auth != null;
-      allow create: if request.auth != null
-        && request.resource.data.keys().hasOnly(['uid', 'name', 'ops', 'at'])
-        && request.resource.data.uid == request.auth.uid
-        && request.resource.data.name is string && request.resource.data.name.size() <= 24
-        && request.resource.data.ops is string && request.resource.data.ops.size() <= 100000
-        && request.resource.data.at is int;
-      allow update, delete: if false;
-    }
+      match /edits/{editId} {
+        allow read: if inRoom();
+        allow create: if inRoom()
+          && request.resource.data.keys().hasOnly(['uid', 'name', 'ops', 'at'])
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.name is string && request.resource.data.name.size() <= 24
+          && request.resource.data.ops is string && request.resource.data.ops.size() <= 100000
+          && request.resource.data.at is int;
+        allow update, delete: if false;
+      }
 
-    match /buildRooms/{code}/players/{uid} {
-      allow read: if request.auth != null;
-      allow write: if request.auth != null && request.auth.uid == uid
-        && request.resource.data.keys().hasOnly(['name', 'x', 'y', 'z', 'yaw', 'at'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 24
-        && request.resource.data.x is number && request.resource.data.y is number && request.resource.data.z is number
-        && request.resource.data.yaw is number && request.resource.data.at is int;
-      allow delete: if request.auth != null && request.auth.uid == uid;
+      match /players/{uid} {
+        allow read: if inRoom();
+        allow create, update: if inRoom() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['name', 'x', 'y', 'z', 'yaw', 'at'])
+          && request.resource.data.name is string && request.resource.data.name.size() <= 24
+          && request.resource.data.x is number && request.resource.data.y is number && request.resource.data.z is number
+          && request.resource.data.yaw is number && request.resource.data.at is int;
+        allow delete: if request.auth != null && (request.auth.uid == uid
+          || request.auth.uid == get(/databases/$(database)/documents/buildRooms/$(code)).data.hostUid);
+      }
     }
 
     match /communityBuilds/{buildId}/reports/{uid} {
@@ -1720,37 +1746,16 @@ export async function fetchPresence(uid) {
   return { lastActiveAt: data.lastActiveAt || null, doNotDisturb: !!data.doNotDisturb, manualIdle: !!data.manualIdle }
 }
 
-// Custom Player ID (Shop, ShopIdentity.js). isPlayerIdTaken checks both
-// the claimed-ID list and the leaderboard (random IDs from before custom
-// IDs existed are only on the leaderboard). claimPlayerId creates the
-// playerIds/{id} doc in a transaction; the rules only allow creating it,
-// so if someone else got there first it fails with 'taken'.
+// Custom Player ID (Shop, ShopIdentity.js): is it free? Looks at both the
+// IDs that belong to an account and the leaderboard (somebody may play under
+// a random one). Only the game's server can give it to an account
+// (PlayerIdOwner.js buyPlayerId), and it looks again.
 export async function isPlayerIdTaken(playerId, myUid) {
   const { db, fsMod } = await ensureApp()
   const claim = await fsMod.getDoc(fsMod.doc(db, 'playerIds', playerId))
   if (claim.exists() && claim.data().uid !== myUid) return true
   const entry = await fetchLeaderboardEntryByPlayerId(playerId)
   return !!(entry && entry.uid !== myUid)
-}
-
-export async function claimPlayerId(uid, playerId) {
-  const { db, fsMod } = await ensureApp()
-  const ref = fsMod.doc(db, 'playerIds', playerId)
-  await fsMod.runTransaction(db, async (tx) => {
-    const snap = await tx.get(ref)
-    if (snap.exists()) {
-      if (snap.data().uid === uid) return
-      throw new Error('taken')
-    }
-    tx.set(ref, { uid, at: Date.now() })
-  })
-}
-
-export async function releasePlayerId(uid, playerId) {
-  const { db, fsMod } = await ensureApp()
-  const ref = fsMod.doc(db, 'playerIds', playerId)
-  const snap = await fsMod.getDoc(ref)
-  if (snap.exists() && snap.data().uid === uid) await fsMod.deleteDoc(ref)
 }
 
 // Chat - Global and Clan channels both live in Firestore (Party channel
@@ -2023,14 +2028,25 @@ export async function createBuildRoom(uid, hostName, name, base, data) {
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = makeShareCode()
     const ref = fsMod.doc(db, 'buildRooms', code)
-    const created = await fsMod.runTransaction(db, async (tx) => {
-      if ((await tx.get(ref)).exists()) return false
-      tx.set(ref, { hostUid: uid, hostName, name, base, data, createdAt: Date.now() })
-      return true
+    // (Refused = somebody's room that's closed to me.)
+    const taken = await fsMod.getDoc(ref).then((d) => d.exists(), (err) => { if (err?.code !== 'permission-denied') throw err; return true })
+    if (taken) continue
+    const room = { hostUid: uid, hostName, name, base, data, createdAt: Date.now() }
+    await postCounted('room', uid, ref, room).catch((err) => {
+      if (err?.code !== 'permission-denied') throw err
+      // The rules from before 2026-12-26 don't know this count.
+      return fsMod.setDoc(ref, room)
     })
-    if (created) return { ok: true, code }
+    return { ok: true, code }
   }
   return { ok: false }
+}
+
+// The host only: that account can't see or change this room any more.
+export async function removeFromBuildRoom(code, uid) {
+  const { db, fsMod } = await ensureApp()
+  await fsMod.updateDoc(fsMod.doc(db, 'buildRooms', code), { out: fsMod.arrayUnion(uid) })
+  await fsMod.deleteDoc(fsMod.doc(db, 'buildRooms', code, 'players', uid)).catch(() => {})
 }
 
 export async function fetchBuildRoom(code) {
@@ -2273,19 +2289,30 @@ export async function collectAuctionHold(auctionId, uid) {
 // is the 5-digit code. Every step is a transaction that returns the trade
 // as it was before the step, or null if it couldn't happen (gone, already
 // taken, not yours).
+// An offer can be accepted for 30 days (the same number as in the rules).
+export const TRADE_DAYS = 30
+export const tradeOver = (d, now = Date.now()) => !(d?.createdAt > now - TRADE_DAYS * 86400000)
+// Its number can go to a new offer: over, with no skin left to collect.
+export function tradeNumberFree(d, now = Date.now()) {
+  if (!d) return true
+  return tradeOver(d, now) && (d.status === 'open' || (['done', 'cancelled'].includes(d.status) && (['', 'deleted'].includes(d.acceptorUid) || d.acceptorPaid === true)))
+}
+
 export async function createSkinTrade(uid, fromName, give, want) {
   if (switchedOff('market')) throw switchedOffError('market')
   const { db, fsMod } = await ensureApp()
   for (let i = 0; i < 6; i++) {
     const code = String(10000 + Math.floor(Math.random() * 90000))
     const ref = fsMod.doc(db, 'skinTrades', code)
-    const taken = async () => (await fsMod.getDoc(ref)).exists()
-    if (await taken()) continue
+    const read = async () => (await fsMod.getDoc(ref)).data()
+    const before = await read()
+    if (!tradeNumberFree(before)) continue
     try {
       await postCounted('trade', uid, ref, { code, fromUid: uid, fromName, give, want, status: 'open', createdAt: Date.now(), acceptorUid: '', acceptorName: '', acceptedAt: 0, doneAt: 0, acceptorPaid: false })
     } catch (err) {
-      // Somebody took this number in the same moment: the next one.
-      if (err?.code !== 'permission-denied' || !(await taken())) throw err
+      // An old number the rules don't give away yet, or somebody took this
+      // one in the same moment: the next one.
+      if (err?.code !== 'permission-denied' || (!before && !(await read()))) throw err
       continue
     }
     return code
@@ -2313,7 +2340,7 @@ async function skinTradeStep(code, check, change) {
 
 export function acceptSkinTrade(code, uid, name) {
   if (switchedOff('market')) return Promise.reject(switchedOffError('market'))
-  return skinTradeStep(code, (d) => d.status === 'open' && d.fromUid !== uid, () => ({ status: 'accepted', acceptorUid: uid, acceptorName: name, acceptedAt: Date.now() }))
+  return skinTradeStep(code, (d) => d.status === 'open' && !tradeOver(d) && d.fromUid !== uid, () => ({ status: 'accepted', acceptorUid: uid, acceptorName: name, acceptedAt: Date.now() }))
 }
 
 export function unacceptSkinTrade(code, uid) {

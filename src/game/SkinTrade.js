@@ -17,8 +17,10 @@
 //
 // Gaymi's answers: skins only (Market skins - the free Gaymi/Alisa skins
 // and the gem-shop GaygarX can't be traded), anyone in Global can accept,
-// typed names with a "did you mean" hint, and an offer stays open forever
-// (until it's done or cancelled).
+// typed names with a "did you mean" hint. An offer nobody accepted closes by
+// itself after 30 days (2026-12-26, it used to stay open forever), and its
+// number can be used again. A trade somebody accepted waits as long as it
+// takes.
 //
 // Firestore: skinTrades/{code} (CloudSync's Skin Trade functions + rules).
 // Every step is a transaction, so two people can't accept the same offer.
@@ -188,7 +190,7 @@ function resolveSkin(game, surface, text) {
 // The skins this player has promised in trades that aren't finished yet.
 async function promised(game, uid) {
   const mine = await api(game).fetchMySkinTrades(uid)
-  return mine.filter((tr) => tr.status === 'open' || tr.status === 'accepted')
+  return mine.filter((tr) => (tr.status === 'open' && !CloudSync.tradeOver(tr)) || tr.status === 'accepted')
 }
 
 async function postTrade(game, surface, args) {
@@ -216,6 +218,7 @@ async function acceptTrade(game, surface, code) {
   const tr = await api(game).getSkinTrade(code)
   if (!tr) return say(game, surface, t('tradeNotFound', { code }))
   if (tr.fromUid === uid) return say(game, surface, t('tradeOwnOffer'))
+  if (tr.status === 'open' && CloudSync.tradeOver(tr)) return say(game, surface, t('tradeTooOld', { code }))
   if (tr.status !== 'open') return say(game, surface, t('tradeNotOpen', { code }))
   const want = tradeSkin(tr.want)
   if (!want) return say(game, surface, t('tradeFailed'))
@@ -353,7 +356,8 @@ export function renderTradeChatRow(game, m, nameBtn) {
   let body
   if (kind === 'offer') {
     body = line('tradeChatOffer')
-    if (m.uid !== game._cloudUid) body += ' ' + fill('accept')
+    // (An old line's number may already belong to another offer.)
+    if (m.uid !== game._cloudUid && !CloudSync.tradeOver(m)) body += ' ' + fill('accept')
   } else if (kind === 'accepted') {
     body = line('tradeChatAccepted')
     if (game._tradesAwaitingConfirm?.has(code)) body += ' ' + fill('confirm')

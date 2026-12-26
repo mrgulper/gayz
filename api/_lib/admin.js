@@ -14,7 +14,7 @@
 //                   events: { doubleCoins, doubleXp, hordeNight, holiday },
 //                   hidden: { maps: { CODE: true }, builds: { id: true } } }
 //   bans/{pid}    { until (0 = forever), reason, nick, at }
-//   playerReports/{id}  { target, targetName, by, byName, where, text, at }
+//   playerReports/{id}  { target, targetName, by, byName, where, text, at, who, unsure }
 //   reportLimits/{by}/{target}  when `by` last reported `target`
 //   reportsSeen/{kind_id}  how many map/build reports there were when the
 //                  Console last pressed Dismiss on it
@@ -57,7 +57,7 @@
 //                  until (0 = never ends), note, at } - codes players type
 //                  into Settings > Redeem a Code
 //   giftCodesUsed/{CODE}/{pid}  when that player redeemed it (once each)
-//   codeTries/{pid} { n, at }  wrong codes typed this hour (guess limit)
+//   codeTries/{who} { n, at }  wrong codes typed this hour (guess limit)
 //   liveConfig.daily/{YYYY-MM-DD} { type, target, coins, xp } - that
 //                  day's Daily Challenge, instead of the automatic pick
 //   Tuning and world drops (2026-11-13):
@@ -96,6 +96,7 @@
 //                  and timeMachine.js
 import { randomBytes } from 'node:crypto'
 import { ServerError } from './servers.js'
+import { askerOf, takeShare, dayBox } from './whoAsks.js'
 import { DAILY_TEMPLATES, challengeFor } from '../../src/game/DailyChallenge.js'
 import { loadRudeChecker, flagReport, flagContent, setAutoModWords } from './autoMod.js'
 import { MARKET_SKINS } from '../../src/game/MarketSkins.js'
@@ -455,30 +456,34 @@ export async function worldDrop(db, { kind, who, minutes, cancel } = {}, now = D
 
 // What every player's page gets (api/live.js). Only the asker's own ban,
 // never the list.
-export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
+// What's private (warnings, gifts, the team's answers...) only goes to the
+// account the Player ID belongs to (whoAsks.js). A ban or mute is told to
+// anyone, or leaving out the sign-in would hide it from the game.
+export async function publicConfig(db, { pid, tok, _ip } = {}, now = Date.now()) {
   const ok = validPid(pid)
+  const mine = ok && (await askerOf(db, { pid, tok }, { quick: true })).mine
   const okIp = validIp(_ip)
   const [cfg, ban, mute, warnings, gifts, ipBanRec, ips, change, replies, watched, nameRec, rewinds, madeAch, achGiven, roles, testPick] = await Promise.all([
     db.get('liveConfig'),
     ok ? db.get(`bans/${pid}`) : null,
     ok ? db.get(`mutes/${pid}`) : null,
     ok ? db.get(`warnings/${pid}`) : null,
-    ok ? db.get(`playerGifts/${pid}`) : null,
+    mine ? db.get(`playerGifts/${pid}`) : null,
     okIp ? db.get(`ipBans/${_ip}`) : null,
     ok && okIp ? db.get(`pidIps/${pid}`) : null,
     ok ? db.get(`idChanges/${pid}`) : null,
-    ok ? db.get(`feedbackReplies/${pid}`) : null,
+    mine ? db.get(`feedbackReplies/${pid}`) : null,
     // On the team's watch list? (watchList.js: "came online" ping)
-    ok ? db.get(`watchList/${pid}`) : null,
+    mine ? db.get(`watchList/${pid}`) : null,
     ok ? db.get(`nameChanges/${pid}`) : null,
-    ok ? db.get(`rewindNotes/${pid}`) : null,
+    mine ? db.get(`rewindNotes/${pid}`) : null,
     // The owner's own achievements (madeAch.js), and the ones given to this player.
     db.get('madeAch'),
-    ok ? db.get(`achGiven/${pid}`) : null,
+    mine ? db.get(`achGiven/${pid}`) : null,
     // Everyone's role badges (roles.js): only the shown ones go out.
     db.get('roles'),
     // Picked to try the test site (testSite.js)?
-    ok ? db.get(`testPicks/${pid}`) : null,
+    mine ? db.get(`testPicks/${pid}`) : null,
   ])
   await noteIp(db, pid, _ip, ips, now).catch(() => {})
   if (watched) await watchOnline(db, pid, watched, now).catch(() => {})
@@ -504,7 +509,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     },
     ban: myBan,
     mute: activeMute(mute, now),
-    warnings: unseenWarnings(warnings),
+    warnings: mine ? unseenWarnings(warnings) : [],
     // The team's answers to this player's feedback ("Staff replied").
     replies: unseenReplies(replies),
     // The team put this player's save back to an earlier day and says so.
@@ -526,7 +531,7 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
     myGifts: waitingGifts(gifts, GIFT_SKIN_IDS),
     myTakes: waitingGifts(gifts, GIFT_SKIN_IDS, true),
     ...publicAch(madeAch, achGiven, now),
-    ...publicRoles(roles, ok ? pid : null),
+    ...publicRoles(roles, mine ? pid : null),
     ...(testPick ? { testPick: true } : {}),
   }
 }
@@ -536,8 +541,11 @@ export async function publicConfig(db, { pid, _ip } = {}, now = Date.now()) {
 export async function reportPlayer(db, body = {}, now = Date.now()) {
   const { target, by } = body
   if (!validPid(target) || !validPid(by) || target === by) throw new ServerError(400, 'bad-request')
-  const last = Number(await db.get(`reportLimits/${by}/${target}`)) || 0
+  const asker = await askerOf(db, { ...body, pid: by })
+  const last = Number(await db.get(`reportLimits/${asker.tag}/${target}`)) || 0
   if (last && now - last < REPORT_GAP_MS) return { ok: true, already: true }
+  if (!(await takeShare(db, dayBox(now), asker.who, 'report', now))) throw new ServerError(429, 'too-many')
+  const unsure = !asker.proven
   const id = `${now}${by}`
   await db.update({
     [`playerReports/${id}`]: {
@@ -549,11 +557,15 @@ export async function reportPlayer(db, body = {}, now = Date.now()) {
       text: cleanText(body.text, 1000),
       pics: Array.isArray(body.images) ? Math.min(body.images.length, IMAGES_MAX) : 0,
       at: now,
+      // who = which account or connection it really came from (Autopilot
+      // counts those); unsure = the Player ID above was only typed.
+      who: asker.who,
+      unsure: unsure || null,
     },
-    [`reportLimits/${by}/${target}`]: now,
+    [`reportLimits/${asker.tag}/${target}`]: now,
   })
-  const watched = await watchReport(db, target, { by, byName: body.byName, text: body.text }, now).catch(() => null)
-  await reportAlert(db, { target, targetName: body.targetName, by, byName: body.byName, where: body.where, text: body.text, watched: watched ? watched.why || true : null }, now, cleanImages(body.images))
+  const watched = await watchReport(db, target, { by, byName: body.byName, unsure, text: body.text }, now).catch(() => null)
+  await reportAlert(db, { target, targetName: body.targetName, by, byName: body.byName, unsure, where: body.where, text: body.text, watched: watched ? watched.why || true : null }, now, cleanImages(body.images))
   const all = (await db.get('playerReports')) || {}
   const ids = Object.keys(all).sort((a, b) => (all[a]?.at || 0) - (all[b]?.at || 0))
   if (ids.length > REPORTS_KEPT) {
@@ -659,7 +671,7 @@ export async function adminState(db, fs, now = Date.now()) {
     ipBans: ipBanList(ipBans, now),
     ipBanMaxMinutes: IP_BAN_MAX_MINUTES,
     playerReports: Object.entries(reports || {})
-      .map(([id, r]) => ({ id, ...r }))
+      .map(([id, { who: _who, ...r }]) => ({ id, ...r }))
       .map(flagReport(isRude))
       .sort((a, b) => (b.at || 0) - (a.at || 0)),
     contentReports: content.list,
@@ -800,7 +812,9 @@ export async function changeId(db, fs, { pid, newId, nick } = {}, now = Date.now
   if (to === pid) throw new ServerError(400, 'same-id')
   if (!fs?.playerIdOwner || !fs?.accountsByPid) throw new ServerError(503, 'no-firestore')
   const [owner, users, accounts, pending] = await Promise.all([fs.playerIdOwner(to), fs.accountsByPid(to), fs.accountsByPid(pid), db.get('idChanges')])
-  const mine = accounts.filter((a) => validUid(a?.uid)).sort((a, b) => (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0))[0]
+  // Whose ID it is; before anybody owned one: who played under it last.
+  const owns = await db.get(`idOwners/${pid}`)
+  const mine = accounts.filter((a) => validUid(a?.uid)).sort((a, b) => (b.uid === owns) - (a.uid === owns) || (Number(b.lastActiveAt) || 0) - (Number(a.lastActiveAt) || 0))[0]
   const uid = mine?.uid || null
   if ((owner && owner !== uid) || users.some((a) => a?.uid !== uid) || Object.entries(pending || {}).some(([from, c]) => from !== pid && liveIdChange(c, now) === to)) throw new ServerError(409, 'taken')
   if (uid) {
@@ -814,7 +828,7 @@ export async function changeId(db, fs, { pid, newId, nick } = {}, now = Date.now
   }
   // A name the team gave them follows them to the new ID.
   const named = await db.get(`nameChanges/${pid}`)
-  await db.update({ [`idChanges/${pid}`]: { to, at: now, nick: cleanText(nick, 24) }, ...(named ? { [`nameChanges/${to}`]: named, [`nameChanges/${pid}`]: null } : {}), ...(await watchMoveUpdates(db, pid, to).catch(() => ({}))) })
+  await db.update({ [`idChanges/${pid}`]: { to, at: now, nick: cleanText(nick, 24) }, ...(uid ? { [`idOwners/${to}`]: uid } : {}), ...(named ? { [`nameChanges/${to}`]: named, [`nameChanges/${pid}`]: null } : {}), ...(await watchMoveUpdates(db, pid, to).catch(() => ({}))) })
   return { ok: true, to, signedIn: !!uid }
 }
 
@@ -862,7 +876,8 @@ export async function ownName(db, { pid } = {}) {
 
 // Out of every server they're in now (by Player ID, or just the one slot
 // when the old page didn't send its Player ID), and banned for `minutes`
-// (0 forever, -1 just a kick, see BAN_MINUTES).
+// (0 forever, -1 just a kick, see BAN_MINUTES). Someone already banned for
+// longer than a kick keeps that ban.
 export async function kickPlayer(db, { pid, serverId, slot, minutes, reason, nick } = {}, now = Date.now()) {
   const mins = Number(minutes)
   if (!BAN_MINUTES.includes(mins)) throw new ServerError(400, 'bad-minutes')
@@ -872,7 +887,9 @@ export async function kickPlayer(db, { pid, serverId, slot, minutes, reason, nic
   if (validPid(pid)) {
     await outOfServers(db, pid, updates)
     const len = mins === -1 ? KICK_MINUTES : mins
-    updates[`bans/${pid}`] = { until: len ? now + len * 60000 : 0, reason: cleanText(reason, 120) || (mins === -1 ? 'Kicked' : ''), nick: cleanText(nick, 24), at: now, ...(mins === -1 ? { kick: true } : {}) }
+    // A plain kick never makes a ban that lasts longer any shorter.
+    const old = mins === -1 ? activeBan(await db.get(`bans/${pid}`), now) : null
+    if (!old || (old.until && old.until < now + len * 60000)) updates[`bans/${pid}`] = { until: len ? now + len * 60000 : 0, reason: cleanText(reason, 120) || (mins === -1 ? 'Kicked' : ''), nick: cleanText(nick, 24), at: now, ...(mins === -1 ? { kick: true } : {}) }
   }
   await db.update(updates)
   return { ok: true, banned: validPid(pid) }
@@ -1352,28 +1369,35 @@ export async function addGiftCode(db, { code, coins, skins, max, days, note } = 
 export async function removeGiftCode(db, { code } = {}) {
   const c = normCode(code)
   if (!validGiftCode(c)) throw new ServerError(400, 'bad-code')
-  await db.update({ [`giftCodes/${c}`]: null, [`giftCodesUsed/${c}`]: null })
+  await db.update({ [`giftCodes/${c}`]: null, [`giftCodesUsed/${c}`]: null, [`askShare/code_${c}`]: null })
   return { ok: true }
 }
 
 // A player types a code (Settings > Redeem a Code, via api/live.js).
 // Answers { ok, coins, skins } or { error }: unknown, ended, used-up,
 // already, too-many-tries. The player's page adds the reward to the save.
-export async function redeemCode(db, { pid, code } = {}, now = Date.now()) {
+// Once per account and per Player ID. Guests: a few per internet connection,
+// or made-up IDs could use up a code with a limit. The ID of somebody's
+// account only works signed in to it.
+export async function redeemCode(db, { pid, code, tok, _ip } = {}, now = Date.now()) {
   if (!validPid(pid)) throw new ServerError(400, 'bad-request')
+  const asker = await askerOf(db, { pid, tok, _ip })
+  if (!asker.mine) return { error: 'sign-in' }
   const c = normCode(code)
-  const tries = (await db.get(`codeTries/${pid}`)) || {}
+  const triesOf = asker.who || pid
+  const tries = (await db.get(`codeTries/${triesOf}`)) || {}
   const recent = Number(tries.at) > now - 3600000 ? Math.floor(Number(tries.n) || 0) : 0
   if (recent >= CODE_TRIES_PER_HOUR) return { error: 'too-many-tries' }
   const wrong = async (error) => {
-    await db.update({ [`codeTries/${pid}`]: { n: recent + 1, at: recent ? Number(tries.at) : now } })
+    await db.update({ [`codeTries/${triesOf}`]: { n: recent + 1, at: recent ? Number(tries.at) : now } })
     return { error }
   }
   if (!validGiftCode(c)) return wrong('unknown')
   const gift = cleanGiftCode(await db.get(`giftCodes/${c}`))
   if (!gift) return wrong('unknown')
   if (gift.until && gift.until <= now) return { error: 'ended' }
-  if (await db.get(`giftCodesUsed/${c}/${pid}`)) return { error: 'already' }
+  if ((await db.get(`giftCodesUsed/${c}/${pid}`)) || (asker.uid && (await db.get(`giftCodesUsed/${c}/${asker.uid}`)))) return { error: 'already' }
+  if (!asker.uid && !(await takeShare(db, `code_${c}`, asker.who, 'code', now))) return { error: 'guests-full' }
   // Count the use in one step, so two players at once can't both get the
   // last one.
   const res = await db.transaction(`giftCodes/${c}/uses`, (n) => {
@@ -1382,7 +1406,7 @@ export async function redeemCode(db, { pid, code } = {}, now = Date.now()) {
     return uses + 1
   })
   if (!res.committed) return { error: 'used-up' }
-  await db.update({ [`giftCodesUsed/${c}/${pid}`]: now })
+  await db.update({ [`giftCodesUsed/${c}/${pid}`]: now, ...(asker.uid ? { [`giftCodesUsed/${c}/${asker.uid}`]: now } : {}) })
   return { ok: true, code: c, coins: gift.coins, skins: gift.skins }
 }
 

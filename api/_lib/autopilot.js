@@ -225,7 +225,8 @@ function look(rule, st, { games, reports, now }) {
     for (const r of Object.values(reports || {})) {
       if (!validPid(r?.target) || now - (Number(r.at) || 0) >= w.hours * 3600000) continue
       const row = by.get(r.target) || { pid: r.target, nick: '', who: new Set(), at: 0 }
-      row.who.add(r.by)
+      // One account or connection counts once, whatever ID it typed.
+      row.who.add(r.who || r.by)
       if (r.at >= row.at) Object.assign(row, { at: r.at, nick: cleanText(r.targetName, 24) })
       by.set(r.target, row)
     }

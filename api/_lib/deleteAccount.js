@@ -165,6 +165,16 @@ async function serverStep({ db, fs, uid, now }) {
   const mapWeek = (await db.get('liveConfig/mapWeek'))?.code
   if (typeof mapWeek === 'string' && /^[A-Z0-9]{6}$/.test(mapWeek) && (await fs.readDoc(`sharedMaps/${mapWeek}`, ['creatorUid']))?.creatorUid === uid) drop['liveConfig/mapWeek'] = null
 
+  // Their Player IDs, and what whoAsks.js keeps by account (its day counts go
+  // by themselves).
+  for (const d of await fs.find({ coll: 'playerIds', field: 'uid', value: uid })) drop[`idOwners/${d.id}`] = null
+  drop[`codeTries/u_${uid}`] = null
+  drop[`feedbackLimits/u_${uid}`] = null
+  drop[`reportLimits/u_${uid}`] = null
+  const [codesBy, votesBy, reportsBy] = await Promise.all([db.get('giftCodesUsed'), db.get('pollVotes'), db.get('playerReports')])
+  for (const [path, all] of [['giftCodesUsed', codesBy], ['pollVotes', votesBy]]) for (const [id, who] of entries(all)) if (who?.[uid] != null) drop[`${path}/${id}/${uid}`] = null
+  for (const [id, r] of entries(reportsBy)) if (r?.who === `u_${uid}`) drop[`playerReports/${id}/who`] = null
+
   const pid = (await fs.readDoc(`leaderboard/${uid}`, ['playerId']))?.playerId
   if (validPid(pid) && (await ownsPid(fs, uid, pid))) {
     drop[`${recPath(uid)}/pid`] = pid
@@ -178,7 +188,10 @@ async function serverStep({ db, fs, uid, now }) {
     if (!muted) drop[`mutes/${pid}`] = null
     if (!banned && !muted) drop[`playerNotes/${pid}`] = null
     for (const [id, r] of entries(reports)) {
-      if (r?.target === pid && !banned && !muted) Object.assign(drop, { [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null })
+      if (r?.target === pid && !banned && !muted) {
+        delete drop[`playerReports/${id}/who`]
+        Object.assign(drop, { [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null })
+      }
       else if (r?.by === pid) Object.assign(drop, { [`playerReports/${id}/by`]: '', [`playerReports/${id}/byName`]: NOBODY.name })
     }
     for (const [id, f] of entries(feedback)) if (f?.pid === pid) Object.assign(drop, { [`feedback/${id}`]: null, [`feedbackPics/${id}`]: null })
@@ -192,7 +205,7 @@ async function serverStep({ db, fs, uid, now }) {
   return true
 }
 
-// Their bought Player ID, and the Discord bot's link to it.
+// Their Player IDs, and the Discord bot's link to it.
 async function idStep(ctx) {
   const pid = (await ctx.db.get(recPath(ctx.uid)))?.pid
   return sweepAll(ctx, [[{ coll: 'playerIds', field: 'uid', value: ctx.uid }], ...(validPid(pid) ? [[{ coll: 'discordLinks', field: 'playerId', value: pid }]] : [])])
@@ -250,8 +263,9 @@ async function marketStep(ctx) {
     (await changeAll(ctx, mine('auctions', 'sellerUid', ['bids']), (a) => (a.bids > 0 ? { sellerUid: NOBODY.uid, sellerName: NOBODY.name } : null))) &&
     (await changeAll(ctx, mine('auctions', 'bidderUid'), () => ({ bidderUid: NOBODY.uid, bidderName: NOBODY.name }))) &&
     (await sweep(ctx, mine('auctionHolds', 'uid'))) &&
-    // A trade number is never used twice, so the doc stays. Whoever had
-    // already said yes gets their skin back from a cancelled one.
+    // The number is free again 30 days after the offer (the rules know the
+    // name NOBODY). Whoever had already said yes gets their skin back from a
+    // cancelled one.
     (await changeAll(ctx, mine('skinTrades', 'fromUid', ['status']), (s) => ({ fromUid: NOBODY.uid, fromName: NOBODY.name, ...(['open', 'accepted'].includes(s.status) ? { status: 'cancelled' } : {}) }))) &&
     (await changeAll(ctx, mine('skinTrades', 'acceptorUid', ['status']), (s) => (s.status === 'accepted' ? { status: 'open', acceptorUid: '', acceptorName: '', acceptedAt: 0 } : { acceptorUid: NOBODY.uid, acceptorName: NOBODY.name })))
   )

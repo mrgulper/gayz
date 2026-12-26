@@ -43,6 +43,7 @@
 // running before `until` (you alone or a server's host; `who` 'servers'
 // = servers only) starts it once (tryWorldDrop). While a game is running
 // the page asks every IN_GAME_EVERY_MS so a drop lands within a minute.
+import { withToken } from './PlayerIdOwner.js'
 import { t } from './i18n.js'
 import { saveShopProgress, saveSettings } from './Game.js'
 import { saveMetaProgress } from './MetaProgress.js'
@@ -283,6 +284,11 @@ export function liveApi() {
   }
 }
 
+// Something small about me the server should know; trouble is ignored.
+async function forMe(game, body) {
+  await liveApi()({ ...body, pid: game?.settings?.playerId, ...(await withToken(game)) }).catch(() => {})
+}
+
 // Player roles (Roles.js): everyone's shown badges, and my own record.
 export function liveRoles() {
   return Array.isArray(config.roles) ? config.roles : []
@@ -301,7 +307,7 @@ export function liveCall(body) {
 
 // A Report from chat's name popup (ChatUI.showPlayerIdPopup).
 export async function reportPlayer(game, { target, targetName, where, text }) {
-  return liveApi()({ action: 'report', target, targetName, where, text, by: game.settings.playerId, byName: game.settings.nickname || '' })
+  return liveApi()({ action: 'report', target, targetName, where, text, by: game.settings.playerId, byName: game.settings.nickname || '', ...(await withToken(game)) })
 }
 
 // A world event or disaster the team dropped in: started once in a
@@ -452,7 +458,7 @@ export function liveMadeAch() {
 export async function claimMadeAchPrize(game, id) {
   if (embedded() || !game?.settings?.playerId) return false
   try {
-    const res = await liveApi()({ action: 'claimAch', pid: game.settings.playerId, id })
+    const res = await liveApi()({ action: 'claimAch', pid: game.settings.playerId, id, ...(await withToken(game)) })
     if (res?.ok) receiveGift(game, res, 'madeAchPrize')
     return !!res?.ok || ['already', 'none', 'over'].includes(res?.error)
   } catch {
@@ -477,7 +483,7 @@ function claimMyGifts(game) {
   for (const g of [...(config.myGifts || []), ...(config.myTakes || [])]) {
     if (!g?.id || claiming.has(g.id)) continue
     claiming.add(g.id)
-    liveApi()({ action: 'claimGift', pid: game.settings.playerId, id: g.id })
+    withToken(game).then((tok) => liveApi()({ action: 'claimGift', pid: game.settings.playerId, id: g.id, ...tok }))
       .then((res) => {
         if (res?.ok && res.take === true) loseCurrency(game, res)
         else if (res?.ok) receiveGift(game, res, 'ownerGiftGot')
@@ -489,13 +495,13 @@ function claimMyGifts(game) {
 // Settings > Redeem a Code. The server checks the code (each player once,
 // uses left, not ended, a few wrong guesses an hour); this adds what it
 // gives. Returns { ok, msg } (msg = the toast text).
-const REDEEM_ERRORS = { unknown: 'redeemCodeUnknown', ended: 'redeemCodeEnded', 'used-up': 'redeemCodeUsedUp', already: 'redeemCodeAlready', 'too-many-tries': 'redeemCodeTooMany' }
+const REDEEM_ERRORS = { unknown: 'redeemCodeUnknown', ended: 'redeemCodeEnded', 'used-up': 'redeemCodeUsedUp', already: 'redeemCodeAlready', 'too-many-tries': 'redeemCodeTooMany', 'sign-in': 'redeemCodeSignIn', 'guests-full': 'redeemCodeGuestsFull' }
 export async function redeemGiftCode(game, code) {
   const clean = String(code || '').trim().toUpperCase().replace(/[\s-]/g, '')
   if (!clean) return { ok: false, msg: t('redeemCodeEmpty') }
   let res
   try {
-    res = await liveApi()({ action: 'redeem', pid: game.settings?.playerId, code: clean })
+    res = await liveApi()({ action: 'redeem', pid: game.settings?.playerId, code: clean, ...(await withToken(game)) })
   } catch {
     return { ok: false, msg: t('redeemCodeOffline') }
   }
@@ -539,7 +545,7 @@ let lastAskAt = 0
 // Throws when the server can't be reached.
 export async function checkIdShopBlocked(game) {
   lastAskAt = Date.now()
-  apply(await liveApi()({ pid: game.settings?.playerId }), game)
+  apply(await liveApi()({ pid: game.settings?.playerId, ...(await withToken(game)) }), game)
   return config.idShopBlocked === true
 }
 
@@ -589,13 +595,13 @@ export function nameLocked() {
 export function tellOwnName(game) {
   if (!config.newName || config.newName.lock || embedded()) return
   config = { ...config, newName: null }
-  liveApi()({ action: 'ownName', pid: game.settings?.playerId }).catch(() => {})
+  forMe(game, { action: 'ownName' })
 }
 
 async function ask(game) {
   lastAskAt = Date.now()
   try {
-    apply(await liveApi()({ pid: game.settings?.playerId }), game)
+    apply(await liveApi()({ pid: game.settings?.playerId, ...(await withToken(game)) }), game)
     applyNewName(game)
   } catch { /* offline or no server (local dev) - keep what we had */ }
 }
@@ -762,7 +768,7 @@ export function renderWarning(game) {
       if (!id) return
       if (el.dataset.kind === 'rewind') {
         addToList(REWIND_SEEN_KEY, id)
-        liveApi()({ action: 'seenRewind', pid: game?.settings?.playerId, id }).catch(() => {})
+        forMe(game, { action: 'seenRewind', id })
         renderWarning(game)
         // This page may still show the save from before: fetch the online
         // one (it reloads only if something is different).
@@ -774,7 +780,7 @@ export function renderWarning(game) {
         const key = reply ? REPLY_SEEN_KEY : WARN_SEEN_KEY
         localStorage.setItem(key, JSON.stringify([...(reply ? seenReplies() : seenWarnings()), id].slice(-50)))
       } catch { /* blocked - the server's "seen" still hides it next time */ }
-      liveApi()({ action: reply ? 'seenReply' : 'seenWarning', pid: game?.settings?.playerId, id }).catch(() => {})
+      forMe(game, { action: reply ? 'seenReply' : 'seenWarning', id })
       renderWarning(game)
     })
   }

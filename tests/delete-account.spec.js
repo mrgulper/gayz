@@ -105,12 +105,15 @@ test('everything goes, and nothing of anybody else', async () => {
   const left = JSON.stringify(db.root)
   for (const mine of [ME, MY_PID, MY_NAME]) expect(left).not.toContain(mine)
   const r = db.root
-  expect(r.playerReports).toEqual({ r2: { target: FRIEND_PID, targetName: 'Fred', by: '', byName: 'Deleted Player', text: 'rude' } })
+  expect(r.playerReports).toEqual({ r2: { target: FRIEND_PID, targetName: 'Fred', by: '', byName: 'Deleted Player', text: 'rude' }, r3: { target: FRIEND_PID, targetName: 'Fred', by: 'OLDID1', byName: 'x' } })
   expect(r.roles[FRIEND_PID].uids).toEqual({ [FRIEND]: true })
   expect(r.roleUids).toEqual({ [FRIEND]: FRIEND_PID })
   expect(r.playerGifts[FRIEND_PID]).toEqual({ g: { coins: 5 } })
   expect(r.feedback.f2.nick).toBe('Fred')
-  expect(r.pollVotes.p).toEqual({ [FRIEND_PID]: 1 })
+  expect(r.pollVotes).toEqual({ p: { [FRIEND_PID]: 1 }, q: { [FRIEND]: 1 } })
+  expect(r.giftCodesUsed).toEqual({ CODE: { [FRIEND_PID]: 1 }, NEWER: { [FRIEND]: 1 } })
+  expect(r.idOwners).toEqual({ [FRIEND_PID]: FRIEND })
+  for (const box of ['codeTries', 'feedbackLimits', 'reportLimits']) expect(r[box]).toEqual({ [`u_${FRIEND}`]: { n: 1 } })
   expect(r.liveConfig.motd).toEqual({ start: 1 })
 })
 
