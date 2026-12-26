@@ -4,7 +4,7 @@ export default {
   fdStart: "¡Torneo de Pesca! Haz clic para lanzar adonde miras. Cuando el corcho se hunda, haz clic rápido para recoger. Más lejos = peces más grandes pero más espera. ¡Atento a la aleta del Gigante! Gana quien pesque más peso en total.",
   fdKg: "kg",
   fdTimeLeft: "Quedan {n} s",
-  fdCount: "Peces: {n}",
+  derbyCount: "Peces: {n}",
   fdVsTop: "vs líder",
   fdTip: "Haz clic para lanzar adonde miras",
   fdWaiting: "Esperando que piquen...",

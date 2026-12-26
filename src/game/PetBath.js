@@ -220,7 +220,7 @@ export class PetBath {
       this.paid++
       const before = s._coinsEarned
       s._earn(BATH_COINS, 'minigames')
-      s._message(t('pbDone', { name: b.h.name, c: s._coinsEarned - before }), 3.5)
+      s._message(t('petBathDone', { name: b.h.name, c: s._coinsEarned - before }), 3.5)
       s._renderHud?.()
     } else {
       s._message(t('pbDoneFree', { name: b.h.name }), 3)

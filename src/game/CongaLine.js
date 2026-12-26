@@ -191,7 +191,7 @@ export class CongaLine {
       for (let k = 0; k < DANCERS; k++) this.line.dancers.push(this._build(k))
       this._dance(this.beat())
       this.lines++
-      this.s._message(t('cgStart'), 6)
+      this.s._message(t('congaEventStart'), 6)
       return true
     }
     return false
@@ -234,7 +234,7 @@ export class CongaLine {
     L.joined = true
     L.lost = 0
     L.going = 0
-    this.s._message(t('cgJoin'), 4)
+    this.s._message(t('congaEventJoin'), 4)
     try { audioEngine.playSpecial?.('pop') } catch { /* no audio */ }
   }
 

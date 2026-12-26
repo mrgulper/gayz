@@ -5,7 +5,7 @@ export default {
   quizQuestionOf: "सवाल {i} / {n}",
   quizStandOn: "अपने जवाब वाले पैड पर खड़े हो जाओ!",
   quizRight: "सही! +{n} पॉइंट",
-  quizWrong: "इस बार नहीं - जवाब था {a}",
+  quizShowWrong: "इस बार नहीं - जवाब था {a}",
   quizGetReady: "तैयार हो जाओ...",
   quizHudQ: "सवाल {i}/{n}",
   quizHudYou: "तुम: {n}",

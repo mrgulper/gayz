@@ -317,7 +317,7 @@ export class PaintWars {
     if (this.team) bits.push(base)
     else {
       const top = Math.max(0, ...Object.values(this.counts))
-      bits.push(t('pwHud', { n: this.mine() }), t('pwTop', { n: top }))
+      bits.push(t('dmPaintHud', { n: this.mine() }), t('pwTop', { n: top }))
     }
     const name = this.myColorName()
     if (name) bits.push(t('pwColor', { color: name }))
@@ -325,7 +325,7 @@ export class PaintWars {
   }
 
   startText() {
-    return mapLine(this.d, t('pwStart'))
+    return mapLine(this.d, t('dmPaintStart'))
   }
 
   boardRows() {
