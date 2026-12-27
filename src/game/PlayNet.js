@@ -77,12 +77,15 @@ import { cleanBb } from './CampBoats.js'
 import { cleanMolotov } from './Molotov.js'
 import { myPetHat, myPetPaint, myRidePaint, cleanPetHat, cleanPetPaint, cleanRidePaint } from './PetRideLooks.js'
 import { FriendVoice } from './FriendVoice.js'
+import { showPill, hidePill } from './PlayPills.js'
 
 // Seconds between syncs.
 export const SYNC_EVERY = 0.16
 // No answer from the server for this long: give up and say so (until
 // then it keeps trying, and a drop is put right by _rejoin).
 const LOST_AFTER_S = 60
+// ...and after this long without one (seconds the game really ran), a pill says so.
+export const TROUBLE_AFTER_S = 5
 // How quickly avatars and mirrored zombies catch up with the latest spot.
 const FOLLOW = 12
 // A lobby (a solo game nobody has joined yet) only checks in this often.
@@ -333,7 +336,7 @@ export class PlayNet {
   // Living players other than me, for the host's zombies to chase.
   targets() {
     const out = []
-    for (const [pid, p] of this.players) if (!p.dead && p.seen && !p.gf?.d) out.push({ x: p.x, y: p.y, z: p.z, remote: pid })
+    for (const [pid, p] of this.players) if (!p.dead && p.seen && !p.gf?.d && !p.pk) out.push({ x: p.x, y: p.y, z: p.z, remote: pid })
     return out
   }
 
@@ -341,6 +344,20 @@ export class PlayNet {
   update(dt) {
     if (this.closed) return
     for (const p of this.players.values()) this._drawPlayer(p, dt)
+    // No answer for a while: say so, instead of a world that just stands still.
+    this._quietS = (this._quietS || 0) + dt
+    if (this.trouble) showPill('nettrouble', t('netTrouble'), true)
+  }
+
+  // Is the connection cut right now? (A solo game waiting for friends never says so.)
+  get trouble() {
+    return !this.lobby && !this.closed && this._quietS > TROUBLE_AFTER_S
+  }
+
+  _answered() {
+    this._lastOk = performance.now()
+    this._quietS = 0
+    hidePill('nettrouble')
   }
 
   async _sync() {
@@ -359,7 +376,7 @@ export class PlayNet {
     const holding = s.holding
     const body = {
       ...this.auth,
-      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '', gf: (s.goldFog?.online || s.takeBack?.net)?.me() || null },
+      state: { x: pos.x, y: pos.y, z: pos.z, yaw: bm._yaw, weapon: holding || s.ring ? '' : s.weaponId, dw: s.dual?.on ? 1 : 0, held: holding?.kind === 'block' ? holding.id : '', firing: !!bm._fireHeld && !holding, dead: !!s.dead, pk: s.choosing ? 1 : 0, away: document.hidden, emote: s.emotes?.current || '', sit: +(bm.tryMode._seatEye || 0).toFixed(2), ...(s.train?.netSpot?.() || { trn: 0, trs: 0 }), hat: myWorn(this.game, 'hat'), cape: myWorn(this.game, 'cape'), back: myWorn(this.game, 'back'), kfx: myKillEffect(this.game), trail: myTrail(this.game), jfx: myJumpEffect(this.game), dfx: myDeathEffect(this.game), jn: s.jumps || 0, nst: myNameStyle(this.game), cbub: myChatBubble(this.game), gskin: myGunSkin(this.game), phat: myPetHat(this.game), ppaint: myPetPaint(this.game), rpaint: myRidePaint(this.game), veh: [...(s.vehicles?.snapshot() || []), ...(s.kart?.snapshot() || [])], pins: s.pins?.snapshot() || [], spray: s.sprays?.snapshot() || null, kills: s.kills || 0, lane: s.escape?.lane || 0, esc: s.escape?.race && s.escape.done ? 1 : 0, gh: s.ghosts?.snapshot() || null, fog: bm.world?.active && isEarthWorld() ? explored.shareState() : null, ring: s.ring?.netState() || null, hk: s.party?.ext?.hook?.netState?.() || null, ping: s.pings?.snapshot() || null, fw: s.camp?.fireworks?.netState() || null, sl: s.camp?.lanterns?.netState() || null, my: s.camp?.mayor?.netState() || null, bb: s.camp?.boats?.netState() || null, sm: s.camp?.jukebox?.netState() || null, mo: s.molotov?.netState() || null, cls: s.coop?.netState() || '', gf: (s.goldFog?.online || s.takeBack?.net)?.me() || null },
       editsAfter: this._editSeq,
       buildsAfter: this._buildN,
     }
@@ -463,7 +480,7 @@ export class PlayNet {
       // Ping (Settings > HUD > Show Ping): one sync's round trip, smoothed.
       const rtt = performance.now() - sentAt
       this.ping = Number.isFinite(this.ping) ? this.ping * 0.7 + rtt * 0.3 : rtt
-      this._lastOk = performance.now()
+      this._answered()
       if (this._say === said) this._say = null
       if (this.wavesSay === wavesSay) this.wavesSay = null
       if (beaten && this.bossSay) this.bossSay = this.bossSay.length > beaten.length ? this.bossSay.slice(beaten.length) : null
@@ -590,7 +607,7 @@ export class PlayNet {
       }
       mine.nst = nst
       mine.cbub = cleanChatBubble(p.cbub)
-      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, gf: p.gf || null, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
+      Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, pk: !!p.pk, gf: p.gf || null, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
       if (sharedFog) {
         if (p.fog && typeof p.fog.c === 'string' && p.fog.n !== mine.fogN) {
           mine.fogN = p.fog.n
@@ -749,7 +766,7 @@ export class PlayNet {
     if (reopened && this.started && this.rules?.wait) this.goAsked = true
     this.playerId = info.playerId
     this.token = info.token
-    this._lastOk = performance.now()
+    this._answered()
     // Everyone's blocks again from the start; a reopened server has none
     // yet, so mine go again too.
     this._editSeq = 0
@@ -936,6 +953,7 @@ export class PlayNet {
 
   close() {
     this.closed = true
+    hidePill('nettrouble')
     this._clearAddressBar()
     clearInterval(this._interval)
     window.removeEventListener('pagehide', this._onPageHide)

@@ -333,3 +333,15 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - A zombie has no bag, shop, reload, drop, drone, car or doors: `togglePicker` and `_tryUseFromCamera` stop at once, `ignores(code)` eats those keys, `play-pause.css` hides their phone buttons and every pill but its own. A new key or phone button that needs hands goes in the same places.
 - The party mode Horde Boss owns `#horde-bar`; this mode's bar is `#swarm-bar`.
 - Kept: `gayz-horde` `{ best, mostStreets, mostWins }`. The other numbers are guesses. Tests: `horde.spec`.
+
+## Online: the first gun window and a cut connection (2026-12-27)
+
+- `survival.choosing` = the first gun window of an online game. Nothing hurts you, zombies and bots leave you alone (`pk` in the player's sync, `PartyDeathmatch._choosing`), and perk cards wait behind it. Switch Weapon mid-game doesn't count, or it would be a free shield.
+- No answer from the server for `TROUBLE_AFTER_S` (5 s, PlayNet.js): the red pill `nettrouble`, and Show Ping says "no answer". Giving up is still `LOST_AFTER_S`.
+- The story mutes Survival's own news (Zombie Book, "That zombie wore...", World Finds). The screen arrow moves up when it would sit on the pills (`pillsBox()`, PlayPills.js).
+
+## Story missions 47 + 48 hit softer (2026-12-27)
+
+- `EASIER` in `StoryMercy.js`: zombies there do 0.75 of the damage (and clocks run that much slower) from the first try; losing still softens it further.
+- Why: a "good" robot at a steady 30 fps died 0.49 times a minute in the version of 12-26 (8e0dfddf, 16 runs), about 0.72 after the two polish updates, 0.48 with softer hits (0.65 to 0.85, 24 runs).
+- The cause was not found. It is not the zombies' new distance: with the old distances put back it stayed at 0.78, and a longer wait between bites barely helped. One run says nothing (0 to 4 deaths for the same version): do at least 8 a side.

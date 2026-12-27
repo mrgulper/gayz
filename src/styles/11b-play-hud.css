@@ -1180,7 +1180,7 @@ body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: 
    story's powers stand down the right side, over the ammo count. The box
    spans the whole width here so that side can be found (undoing the HUD
    Size setting's own scale, which grows from the middle). */
-@media (max-height: 700px) {
+@media (max-height: 800px) {
   body.build-mode-on:not(.touch-play-on, .couch-split) #play-pills { left: 0; right: 0; bottom: 156px; transform: none; gap: 4px; }
   body.build-mode-on:not(.touch-play-on, .couch-split) .play-pill { padding: 3px 12px; font-size: 12.5px; }
   body.build-mode-on:not(.touch-play-on, .couch-split) #pill-gftip { max-width: min(640px, calc(100vw - 32px)); }

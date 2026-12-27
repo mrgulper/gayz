@@ -182,7 +182,7 @@ function infoTick(s, set) {
     if (p) lines.push(t('hudCoords', { x: Math.floor(p.x), y: Math.floor(p.y), z: Math.floor(p.z) }))
   }
   const net = s.net
-  if (set.showPing && net && !net.closed && !net.lobby && Number.isFinite(net.ping)) lines.push(t('hudPing', { n: Math.round(net.ping) }))
+  if (set.showPing && net && !net.closed && !net.lobby && Number.isFinite(net.ping)) lines.push(net.trouble ? t('hudPingNone') : t('hudPing', { n: Math.round(net.ping) }))
   const text = lines.join('\n')
   if (info.textContent !== text) info.textContent = text
   info.style.display = text ? '' : 'none'

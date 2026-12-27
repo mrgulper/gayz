@@ -8,6 +8,11 @@
 import { t } from './i18n.js'
 
 const SOFT = [1, 0.88, 0.76, 0.65, 0.55] // by how often you've lost it
+// The two hardest missions (47 Everybody Down, 48 The Way Home; counted from 0)
+// hit softer from the first try: on 2026-12-27 a robot that plays well died
+// about half again as often in them as in the version before. Measured, see
+// docs/notes/map-and-world/game-modes-and-servers.md.
+const EASIER = { 46: 0.75, 47: 0.75 }
 const DRY_S = 5 // nearly out for this long
 const REST_S = 14
 const FIGHTS = ['kill', 'boss', 'siege', 'ride', 'guard', 'batteries', 'parts', 'escort', 'tank']
@@ -42,7 +47,7 @@ export class StoryMercy {
 
   // How hard things hit (and how fast a race's clock runs): 1, or less.
   get hurt() {
-    return SOFT[Math.min(SOFT.length - 1, lost.n)]
+    return SOFT[Math.min(SOFT.length - 1, lost.n)] * (EASIER[this.F.mission] ?? 1)
   }
 
   update(dt) {

@@ -94,16 +94,28 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 6px;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+  min-height: min(320px, calc(var(--panel-h) - 60px));
+  box-sizing: border-box;
+  padding: 16px;
 }
 
 #cloudsave-conflict-desc {
   margin: 0;
-  font-size: 12px;
+  max-width: 640px;
+  font-size: 20px;
+  line-height: 1.5;
+  text-align: center;
+}
+#cloudsave-conflict .perk-panel-buttons { flex-wrap: wrap; justify-content: center; gap: 12px; }
+#cloudsave-conflict .mini-action-btn { min-height: 46px; padding: 10px 24px; font-size: 17px; border-radius: 999px; }
+/* The question has the page to itself: the leaderboard waits until it's answered. */
+#cloudsave-conflict[style*="flex"] ~ #cloudsave-online-section { display: none; }
+@media (max-width: 600px), (max-height: 500px) {
+  #cloudsave-conflict { gap: 14px; padding: 8px; }
+  #cloudsave-conflict-desc { font-size: 16px; }
 }
 
 /* Online Features (leaderboard, weekly ranking, friend compare, global
