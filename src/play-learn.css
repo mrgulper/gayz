@@ -145,7 +145,7 @@ html.ui-theme-clean #camp-screen .sv-grid button.sel { border-color: var(--clean
 #camp-screen .gd-dot { width: 18px; height: 18px; flex: none; background: var(--gem, #555); clip-path: polygon(50% 0, 100% 38%, 80% 100%, 20% 100%, 0 38%); }
 #camp-screen .gd-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 #camp-screen .gd-n { opacity: 0.7; font-size: 9px; min-height: 1em; }
-html.ui-theme-biome #camp-screen .gd-crack { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .gd-crack { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); }
 html.ui-theme-biome #camp-screen .gd-grid button.sel { border-color: var(--biome-accent); }
 html.ui-theme-clean #camp-screen .gd-crack { color: var(--clean-fg); background: var(--clean-bg); }
 html.ui-theme-clean #camp-screen .gd-grid button.sel { border-color: var(--clean-bg); }

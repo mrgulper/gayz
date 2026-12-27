@@ -126,7 +126,8 @@ export class RunPerks {
     const out = []
     while (out.length < CARDS && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id)
     this.offer = out
-    this._render()
+    // (The gun window is up: after it, update().)
+    if (!this.s._picking) this._render()
     return true
   }
 
@@ -163,12 +164,14 @@ export class RunPerks {
 
   close() {
     this.offer = null
+    this._shown = false
     document.removeEventListener('keydown', this._onKey, true)
     const el = document.getElementById('play-perk-pick')
     if (el) el.style.display = 'none'
   }
 
   _render() {
+    this._shown = true
     let el = document.getElementById('play-perk-pick')
     if (!el) {
       el = document.createElement('div')
@@ -299,6 +302,7 @@ export class RunPerks {
   }
 
   update(dt) {
+    if (this.offer && !this._shown && !this.s._picking) this._render()
     for (const z of this._zaps) {
       z.t -= dt
       z.line.material.opacity = Math.max(0, z.t / ZAP_S)

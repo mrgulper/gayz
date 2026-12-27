@@ -1145,6 +1145,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     [`${base}/players/${playerId}/firing`]: !!s.firing,
     [`${base}/players/${playerId}/dead`]: !!s.dead,
     [`${base}/players/${playerId}/away`]: !!s.away,
+    // (At the first gun window: nothing hurts them until they pick.)
+    [`${base}/players/${playerId}/pk`]: s.pk ? 1 : null,
     // An emote playing and the hat / cape worn (Emotes.js, Cosmetics.js).
     [`${base}/players/${playerId}/emote`]: typeof s.emote === 'string' && /^[a-z]{1,12}$/.test(s.emote) ? s.emote : '',
     // (Hat ids have capitals - santaHat, hunterHat - so the same rule as capes.)
@@ -1516,7 +1518,7 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   }
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
-    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(p.gf ? { gf: p.gf } : {}), ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
+    out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, pk: p.pk ? 1 : 0, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(p.gf ? { gf: p.gf } : {}), ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

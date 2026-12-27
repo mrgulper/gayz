@@ -1910,7 +1910,7 @@ export class BuildSurvival {
 
   _wornByZombie(z) {
     const career = this.bm.game?.careerStats
-    if (!career || !this.fromMenu || this._calmStart('worn')) return
+    if (!career || !this.fromMenu || this.goldFog || this._calmStart('worn')) return
     const seen = this._wornSeen || (this._wornSeen = new Set())
     for (const id of [z.capeKind, z.hatKind]) {
       if (!COSMETICS[id] || seen.has(id) || isUnlocked(id, career)) continue
@@ -2689,6 +2689,13 @@ export class BuildSurvival {
   bodyPos() {
     const saved = this.spectating && this.bm.spectate?._savedPos
     return saved || this.bm.tryMode.pos
+  }
+
+  // Choosing the first gun of a game online: the world goes on behind the
+  // window, so nothing may hurt you until you've picked. (Switch Weapon in
+  // the middle of a game doesn't count, or it would be a free shield.)
+  get choosing() {
+    return !!this._picking && !this._switching && !!this.net && !this.net.closed
   }
 
   // Who the zombies chase: me (unless dead) and, on a server, every other

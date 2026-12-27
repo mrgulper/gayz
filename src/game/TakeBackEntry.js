@@ -53,7 +53,7 @@ export function openCityPanel(game) {
         <h3 id="city-title"></h3>
         <p id="city-text"></p>
         <div class="friends-row"><button type="button" id="city-online-btn" class="settings-reset-btn"></button><span id="city-online-hint"></span></div>
-        <div class="friends-picks"><button type="button" class="settings-reset-btn" data-size="4"></button><button type="button" class="settings-reset-btn" data-size="8"></button><button type="button" class="settings-reset-btn" data-access="link"></button><button type="button" class="settings-reset-btn" data-access=""></button></div>
+        <div class="friends-picks"><button type="button" class="settings-reset-btn story-pick-btn" data-size="4"></button><button type="button" class="settings-reset-btn story-pick-btn" data-size="8"></button><button type="button" class="settings-reset-btn story-pick-btn" data-access="link"></button><button type="button" class="settings-reset-btn story-pick-btn" data-access=""></button></div>
         <p id="city-about"></p>
         <div id="city-actions"><button type="button" id="city-play-btn" class="settings-reset-btn"></button><button type="button" id="city-close-btn" class="settings-reset-btn"></button></div>
       </div>`

@@ -470,15 +470,17 @@ export async function _handleCloudSignIn(game, provider = 'google') {
     return
   }
   if (game.cloudsaveSigninBtn) game.cloudsaveSigninBtn.textContent = t('cloudsaveConnecting')
+  let signedIn = false
   try {
     const { uid, profile } = await CloudSync.signIn(provider)
+    signedIn = true
     try { localStorage.setItem(CloudSync.LAST_SIGN_IN_KEY, provider) } catch { /* storage unavailable */ }
     await game._afterCloudSignIn(uid, profile)
   } catch (err) {
     const code = err && err.code
     // Closing the sign-in window is a choice, not an error.
     if (code !== 'auth/popup-closed-by-user' && code !== 'auth/cancelled-popup-request' && code !== 'auth/user-cancelled') {
-      game._showHomepageToast(t(SIGN_IN_ERROR_KEYS[code] || 'cloudsaveError'))
+      game._showHomepageToast(t(SIGN_IN_ERROR_KEYS[code] || (signedIn ? 'cloudsaveError' : code ? 'authFailed' : 'cloudsaveNetworkError')))
     }
     CloudSaveUI.renderCloudSaveState(game)
   }
@@ -486,6 +488,9 @@ export async function _handleCloudSignIn(game, provider = 'google') {
 
 const SIGN_IN_ERROR_KEYS = {
   'auth/network-request-failed': 'cloudsaveNetworkError',
+  // (What the sign-in part says when its page can't be reached at all.)
+  'auth/internal-error': 'cloudsaveNetworkError',
+  'auth/timeout': 'cloudsaveNetworkError',
   'auth/popup-blocked': 'authPopupBlocked',
   // One email = one account: someone who signed up with Google and then
   // tries GitHub with the same email lands here.

@@ -904,6 +904,8 @@ export class PartyDeathmatch {
       this._stat(p.id).start = this._clock
       if (p.bot) this.placeBot(p.bot)
     }
+    // Still choosing a gun: safe until it's picked.
+    for (const p of people) if (!p.bot && this._choosing(p.id)) this.prot.set(p.id, Math.max(this.prot.get(p.id) || 0, SPAWN_SAFE))
     for (const [id, left] of this.prot) {
       if (left - dt <= 0) this.prot.delete(id)
       else this.prot.set(id, left - dt)
@@ -979,6 +981,11 @@ export class PartyDeathmatch {
       if (this.s._solid(Math.floor(a.x + (b.x - a.x) * k), Math.floor(ay + (by - ay) * k), Math.floor(a.z + (b.z - a.z) * k))) return false
     }
     return true
+  }
+
+  // Is this player still at the first gun window? (Others say so in their sync.)
+  _choosing(id) {
+    return id === this.pm.myId ? this.s.choosing : !!this.s.net?.players?.get(id)?.pk
   }
 
   // The nearest enemy a bot can see.

@@ -66,3 +66,15 @@ export function hidePill(id) {
 export function hideAllPills() {
   for (const p of pills.values()) p.classList.remove('on')
 }
+
+// Where the pills are on the screen right now, or null (none up).
+export function pillsBox() {
+  let b = null
+  for (const p of pills.values()) {
+    if (!p.classList.contains('on')) continue
+    const r = p.getBoundingClientRect()
+    if (r.width < 2 || r.height < 2) continue
+    b = b ? { left: Math.min(b.left, r.left), right: Math.max(b.right, r.right), top: Math.min(b.top, r.top), bottom: Math.max(b.bottom, r.bottom) } : { left: r.left, right: r.right, top: r.top, bottom: r.bottom }
+  }
+  return b
+}

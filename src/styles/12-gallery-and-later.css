@@ -669,6 +669,16 @@ html.ui-theme-old .server-kind-btn.active {
   }
 }
 
+/* A phone on its side: the tabs, search and Create row left no room for the
+   list. The right side scrolls as one (2026-12-27). */
+@media (max-height: 500px) {
+  #server-browser { overflow-y: auto; overflow-x: hidden; }
+  #server-browser > * { flex: none; }
+  html #server-panel #server-panel-columns { grid-template: minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); padding-bottom: 6px; }
+  html #server-panel #server-panel-columns #server-chat-wrap { margin-bottom: 0; padding: 6px 8px; overflow-y: auto; }
+  #server-list, #custom-lobby-form { flex: none; min-height: auto; overflow: visible; }
+}
+
 /* Buttons are for clicking, not for selecting their words (2026-10-10). */
 button {
   user-select: none;
