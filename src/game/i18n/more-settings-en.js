@@ -251,7 +251,7 @@ export default {
   helpTip3: "Tip: Press {reload} to reload before a fight, not in the middle of one.",
   helpTip4: "Tip: Right-click a slot in your inventory to lock it, so {drop} can't drop it by mistake.",
   helpTip5: "Tip: About half the zombies you kill drop Zombie Goo. Crafting uses it for lots of things.",
-  helpTip6: "Tip: Dr. Goo's lab at the camp starts the Story Campaign.",
+  helpTip6: "Tip: the Story button under Play has 50 missions, alone or with friends.",
   helpTip7: "Tip: Press {camera} to switch between first person and third person.",
   helpTip8: "Tip: Shift-click a piece of armor in your inventory to put it on.",
   helpTip9: "Tip: Playing alone? Save Progress on the pause screen lets you carry on later.",

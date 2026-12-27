@@ -197,7 +197,7 @@ function feedLine(text, mine) {
   el.textContent = text
   feed.prepend(el)
   el._until = performance.now() + FEED_S * 1000
-  while (feed.children.length > FEED_MAX) feed.lastChild.remove()
+  while (feed.children.length > feedMax) feed.lastChild.remove()
 }
 
 function clearFeed() {
@@ -330,6 +330,12 @@ function compassTick(s, set) {
 const GAP = 6
 // Room kept for the kill feed's lines when placing the compass.
 const FEED_ROOM = 80
+// A phone on its side: two small lines (one on a very low screen), so they fit
+// between the ammo count and the Reload button. They went down under the
+// Fire button, or into the big message (2026-12-26).
+const LOW_LINE = 22
+const lowScreen = () => window.innerHeight <= 500
+let feedMax = FEED_MAX
 function obstacles() {
   const out = []
   const els = [...['top-bar', 'build-play-wave', 'build-play-ammo'].map((id) => document.getElementById(id)), ...document.querySelectorAll('#touch-play .tp-btn')]
@@ -367,6 +373,9 @@ function placeRight(el, w, h, rects) {
   const map = document.getElementById('build-try-map')?.getBoundingClientRect()
   const rights = [16]
   if (map && map.width) rights.push(W - map.left + 8)
+  // ...and left of the ammo count when that's the wider one ("Reloading...").
+  const ammo = document.getElementById('build-play-ammo')?.getBoundingClientRect()
+  if (ammo && ammo.width && ammo.left > W / 2 && ammo.top < H / 2) rights.push(W - ammo.left + 8)
   let best = null
   for (const right of rights) {
     const top = freeTop(W - right - w, W - right, h, rects)
@@ -399,7 +408,22 @@ function place() {
     rects.push({ left: W / 2 - w / 2, right: W / 2 + w / 2, top, bottom: top + h })
   }
   // The feed grows downward: room for its widest line and a few lines.
-  if (feed) placeRight(feed, 220, FEED_ROOM, rects)
+  if (feed) {
+    const low = lowScreen()
+    feed.classList.toggle('low', low)
+    feedMax = low ? 2 : FEED_MAX
+    let box = null
+    if (low) {
+      for (feedMax = 2; feedMax > 0; feedMax--) {
+        box = placeRight(feed, 220, feedMax * LOW_LINE, rects)
+        if (box.right > W - 20) break
+        rects.pop()
+      }
+      feedMax = Math.max(1, feedMax)
+    } else box = placeRight(feed, 220, FEED_ROOM, rects)
+    // No free gap at all: not at the bottom under the buttons.
+    feed.style.visibility = box.bottom > window.innerHeight * 0.8 ? 'hidden' : ''
+  }
 }
 
 // ---------- chat fades ----------

@@ -213,6 +213,14 @@ html.ui-theme-old .panel-box :not(input, select, option, textarea, :is(.panel-cl
   letter-spacing: 0.5px;
 }
 
+/* Phones: smaller, and never under the X in the corner. */
+@media (max-width: 700px) {
+  .panel-box > h2 {
+    font-size: 24px !important;
+    padding-inline: 26px;
+  }
+}
+
 /* Most panel titles clear the new .panel-close-btn (top-right, see below)
    with room to spare at the shared 32px size. These few don't - nudged
    individually rather than reserving space on every title, which would

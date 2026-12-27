@@ -29,6 +29,25 @@ export const FADE_OUT_S = 0.7
 // The screen arrow keeps this far from the screen's edge (px).
 const EDGE = 56
 
+// Steps without a tip of their own (gfTip_<step>): walk there and press Use,
+// or pick up what's lying about. Steps where you only watch have none.
+const TIP_LIKE = {
+  fun: 'usehere', mains: 'usehere', alarm: 'usehere', stone: 'usehere', painting: 'usehere', wayout: 'usehere',
+  shoe: 'usehere', carry: 'usehere', gloves: 'usehere', stay: 'usehere',
+  shower: 'grab', windfall: 'grab', savings: 'grab', wakeup: 'wakeup', wave: 'wave',
+}
+
+// The step's tip in words ('' if it has none).
+export function stepTip(st) {
+  const key = st.tip ? st.tip : st.do === 'goto' && st.up ? 'up' : st.do === 'team' ? `team_${st.job}` : st.leap ? 'leap' : st.lamp ? 'night' : st.do
+  for (const k of [key, TIP_LIKE[st.do]]) {
+    if (!k) continue
+    const text = t(`gfTip_${k}`)
+    if (text !== `gfTip_${k}`) return text
+  }
+  return ''
+}
+
 export class GoldFogGuide {
   constructor(fog) {
     this.F = fog
@@ -133,9 +152,11 @@ export class GoldFogGuide {
       this._stuck = 0
     } else this._stuck += dt
     if (this._stuck >= STUCK_S && st.goal) {
-      const key = st.tip ? st.tip : st.do === 'goto' && st.up ? 'up' : st.do === 'team' ? `team_${st.job}` : st.leap ? 'leap' : st.lamp ? 'night' : st.do
-      showPill('gftip', t('gfTipLead', { text: t(`gfTip_${key}`) }))
-      this._tipLeft = TIP_S
+      const text = stepTip(st)
+      if (text) {
+        showPill('gftip', t('gfTipLead', { text }))
+        this._tipLeft = TIP_S
+      }
       this._stuck = STUCK_S - STUCK_AGAIN_S
     }
     if (!tg) {
