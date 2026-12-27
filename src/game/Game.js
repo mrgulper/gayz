@@ -2881,7 +2881,7 @@ export class Game {
   }
 
 
-  _updateEditorResScale(msPerFrame, now) { return PlayEntryUI._updateEditorResScale(this, msPerFrame, now) }
+  _updateEditorResScale(msPerFrame, now, jsMs) { return PlayEntryUI._updateEditorResScale(this, msPerFrame, now, jsMs) }
 
   // Everything Lite Textures shrinks: the game world, the Map Editor and
   // Try Map's gun scene.
@@ -2970,7 +2970,7 @@ export class Game {
           this.lagWarning.sample(fps, nowFpsBm)
           this._playStats?.fpsSample(fps, nowFpsBm)
         }
-        this._updateEditorResScale(Number(msPerFrame), nowFpsBm)
+        this._updateEditorResScale(Number(msPerFrame), nowFpsBm, Number(jsMs))
         this._fpsFrameCount = 0
         this._fpsLastUpdate = nowFpsBm
       }

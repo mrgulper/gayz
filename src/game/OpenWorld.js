@@ -1599,16 +1599,29 @@ export class OpenWorld {
   // Every plan whose blocks reach into the box (cells), `margin` wider.
   _plansOver(x0, z0, x1, z1, margin = 0, cachedOnly = false) {
     const out = []
+    // In the box, and not where a landmark stands.
+    const reaches = (plan) => plan.x1 >= x0 - margin && plan.x0 <= x1 + margin && plan.z1 >= z0 - margin && plan.z0 <= z1 + margin
+      && !this._landmarks.some((l) => plan.x1 >= l.x0 - 4 && plan.x0 <= l.x1 + 4 && plan.z1 >= l.z0 - 4 && plan.z0 <= l.z1 + 4)
     const gx0 = Math.floor((x0 - margin) / STRUCT_GRID) - 1
     const gx1 = Math.floor((x1 + margin) / STRUCT_GRID) + 1
     const gz0 = Math.floor((z0 - margin) / STRUCT_GRID) - 1
     const gz1 = Math.floor((z1 + margin) / STRUCT_GRID) + 1
-    for (let gx = gx0; gx <= gx1; gx++) {
+    // A zoomed-out map tile covers far more squares than there are plans
+    // (up to millions, looked up one by one: a quarter of a slow laptop's
+    // time, 2026-12-27): go through the plans instead, in the same order.
+    if (cachedOnly && (gx1 - gx0 + 1) * (gz1 - gz0 + 1) > this._plans.size) {
+      const some = []
+      for (const [key, plan] of this._plans) {
+        if (!plan || !reaches(plan)) continue
+        const [gx, gz] = key.split(',').map(Number)
+        if (gx >= gx0 && gx <= gx1 && gz >= gz0 && gz <= gz1) some.push([gx, gz, plan])
+      }
+      some.sort((a, b) => a[0] - b[0] || a[1] - b[1])
+      for (const [, , plan] of some) out.push(plan)
+    } else for (let gx = gx0; gx <= gx1; gx++) {
       for (let gz = gz0; gz <= gz1; gz++) {
         const plan = cachedOnly ? this._plans.get(`${gx},${gz}`) : this._plan(gx, gz)
-        if (!plan || !(plan.x1 >= x0 - margin && plan.x0 <= x1 + margin && plan.z1 >= z0 - margin && plan.z0 <= z1 + margin)) continue
-        if (this._landmarks.some((l) => plan.x1 >= l.x0 - 4 && plan.x0 <= l.x1 + 4 && plan.z1 >= l.z0 - 4 && plan.z0 <= l.z1 + 4)) continue
-        out.push(plan)
+        if (plan && reaches(plan)) out.push(plan)
       }
     }
     for (const l of this._landmarks) if (l.x1 >= x0 - margin && l.x0 <= x1 + margin && l.z1 >= z0 - margin && l.z0 <= z1 + margin) out.push(l)
@@ -1846,7 +1859,8 @@ export class OpenWorld {
           this.mapTile(tx, tz, true, L)
         }
       }
-      if (job.i < queue.length) setTimeout(step, MAP_PREWARM_GAP_MS)
+      // (A slow device gets longer breaks: the game comes first.)
+      if (job.i < queue.length) setTimeout(step, MAP_PREWARM_GAP_MS / (this.bm.workShare?.() ?? 1) ** 2)
     }
     setTimeout(step, MAP_PREWARM_GAP_MS)
   }
