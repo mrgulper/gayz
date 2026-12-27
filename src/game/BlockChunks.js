@@ -1149,14 +1149,25 @@ export class BlockChunks {
   // that's up and only waits to be built again, as land grew next to it,
   // doesn't count, nor does one with no blocks in it.)
   waitingNear(blocksByChunk, x, z, blocks) {
+    return this._missingNear(blocksByChunk, x, z, blocks).length > 0
+  }
+
+  // Builds what's missing there right now, however long it takes.
+  finishNear(blocksByChunk, x, z, blocks) {
+    for (const key of this._missingNear(blocksByChunk, x, z, blocks)) {
+      this._build(key, blocksByChunk.get(key))
+      this.dirty.delete(key)
+      this.lazy.delete(key)
+    }
+  }
+
+  _missingNear(blocksByChunk, x, z, blocks) {
     const missing = (key) => {
       if (this.chunks.has(key) || !blocksByChunk.get(key)?.size) return false
       const [cx, , cz] = key.split(',').map(Number)
       return Math.hypot((cx + 0.5) * CHUNK - x, (cz + 0.5) * CHUNK - z) < blocks
     }
-    for (const key of this.dirty) if (missing(key)) return true
-    for (const key of this.lazy) if (missing(key)) return true
-    return false
+    return [...new Set([...this.dirty, ...this.lazy])].filter(missing)
   }
 
   // Another graphics level: the old shapes stay up until each chunk's turn

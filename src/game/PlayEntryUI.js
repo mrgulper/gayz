@@ -624,6 +624,8 @@ export async function _enterBuildMode(game, { map, play = false, server = null, 
 // in, nearest first, right after. LAND_WAIT_MS: however slow, show it then.
 const LAND_READY_BLOCKS = 40
 const LAND_WAIT_MS = 8000
+// ...but never with holes this close to you (a very weak computer).
+const LAND_MUST_BLOCKS = 24
 const LAND_REST_MS = 3000
 async function openLand(game) {
   const bm = game.buildMode
@@ -634,6 +636,10 @@ async function openLand(game) {
   const frame = () => new Promise((r) => requestAnimationFrame(r))
   do await frame()
   while (bm.survival?.active && performance.now() < stop && chunks.waitingNear(bm._chunkCells, bm.tryMode.pos.x, bm.tryMode.pos.z, LAND_READY_BLOCKS))
+  if (bm.survival?.active) {
+    chunks.finishNear(bm._chunkCells, bm.tryMode.pos.x, bm.tryMode.pos.z, LAND_MUST_BLOCKS)
+    bm._shadowsDirty = true
+  }
   chunks.rush(false, LAND_REST_MS)
   // The fps up to here says nothing about the device.
   game._editorResHoldUntil = performance.now() + LAND_REST_MS
