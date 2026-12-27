@@ -251,7 +251,7 @@ export default {
   helpTip3: "Consejo: pulsa {reload} para recargar antes de una pelea, no a mitad.",
   helpTip4: "Consejo: haz clic derecho en una casilla del inventario para bloquearla y que {drop} no la tire sin querer.",
   helpTip5: "Consejo: más o menos la mitad de los zombis que matas sueltan Baba zombi. La fabricación la usa para muchas cosas.",
-  helpTip6: "Consejo: el laboratorio del Dr. Moco en el campamento empieza la Campaña de historia.",
+  helpTip6: "Consejo: el botón Historia, debajo de Jugar, tiene 50 misiones, a solas o con amigos.",
   helpTip7: "Consejo: pulsa {camera} para cambiar entre primera y tercera persona.",
   helpTip8: "Consejo: haz Mayús + clic en una pieza de armadura del inventario para ponértela.",
   helpTip9: "Consejo: ¿juegas solo? Guardar progreso en la pantalla de pausa te deja seguir más tarde.",

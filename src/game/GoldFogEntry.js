@@ -111,7 +111,9 @@ export function openStoryPanel(game) {
     modal.setAttribute('aria-modal', 'true')
     modal.setAttribute('aria-labelledby', 'story-title')
     modal.innerHTML = `<div class="panel-box" id="story-box">
+        <button type="button" id="story-close-btn" class="panel-close-btn">&times;</button>
         <h3 id="story-title"></h3>
+        <div id="story-scroll">
         <p id="story-text"></p>
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
         <div id="story-online"><button type="button" id="story-online-btn" class="settings-reset-btn"></button><span id="story-online-hint"></span></div>
@@ -119,7 +121,7 @@ export function openStoryPanel(game) {
         <div id="story-penny" hidden><button type="button" id="story-penny-btn" class="settings-reset-btn"></button><span id="story-penny-hint"></span></div>
         <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="3" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="4" role="tab"></button></div>
         <ol id="story-list"></ol>
-        <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
+        </div>
       </div>`
     document.getElementById('app')?.appendChild(modal) || document.body.appendChild(modal)
     modal.querySelector('#story-close-btn').addEventListener('click', closeStoryPanel)
@@ -159,7 +161,7 @@ export function openStoryPanel(game) {
     })
   }
   modal.querySelector('#story-title').textContent = t('gfStoryTitle')
-  modal.querySelector('#story-close-btn').textContent = t('gfClose')
+  modal.querySelector('#story-close-btn').setAttribute('aria-label', t('gfClose'))
   renderCoop(modal)
   renderPenny(modal)
   // Opens on the chapter you're in.

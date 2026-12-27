@@ -59,13 +59,13 @@ html.ui-theme-clean #menu {
   --clean-card: var(--gayz-accent);
   --clean-card-fg: var(--gayz-accent-fg);
 }
-html.ui-theme-clean :is(#gamemode-btn, #settings-btn, #menu-nav-buttons button, #menu-nav-buttons button:hover, #menu-nav-buttons button.nav-hover) {
+html.ui-theme-clean :is(#gamemode-btn, #story-btn, #settings-btn, #menu-nav-buttons button, #menu-nav-buttons button:hover, #menu-nav-buttons button.nav-hover) {
   background: var(--gayz-accent);
 }
 /* #menu#menu: beats theme-clean.css's "every word in #menu is the text
    colour" rule. */
-html.ui-theme-clean #menu#menu :is(#gamemode-btn, #settings-btn, #menu-nav-buttons button, .home-x-card),
-html.ui-theme-clean #menu#menu :is(#gamemode-btn, #settings-btn, #menu-nav-buttons button, .home-x-card) :not(#menu-avatar-level, .nav-badge-dot) {
+html.ui-theme-clean #menu#menu :is(#gamemode-btn, #story-btn, #settings-btn, #menu-nav-buttons button, .home-x-card),
+html.ui-theme-clean #menu#menu :is(#gamemode-btn, #story-btn, #settings-btn, #menu-nav-buttons button, .home-x-card) :not(#menu-avatar-level, .nav-badge-dot) {
   color: var(--gayz-accent-fg) !important;
 }
 html.ui-theme-clean #menu#menu #menu-player-tag {
@@ -146,8 +146,8 @@ html:root:root #menu .nameplate-level {
 /* Old: the metal plates, the gear and the paper cards keep their
    pictures, tinted pink (their grey steel has almost no colour, so
    sepia first gives the filter something to turn pink). */
-html.ui-theme-old #menu :is(#gamemode-btn, #settings-btn, #menu-nav-buttons button, .home-x-card),
-html.ui-theme-old #menu :is(#gamemode-btn, #settings-btn, #menu-nav-buttons button, .home-x-card):is(:hover, .nav-hover) {
+html.ui-theme-old #menu :is(#gamemode-btn, #story-btn, #settings-btn, #menu-nav-buttons button, .home-x-card),
+html.ui-theme-old #menu :is(#gamemode-btn, #story-btn, #settings-btn, #menu-nav-buttons button, .home-x-card):is(:hover, .nav-hover) {
   filter: sepia(1) saturate(3.5) hue-rotate(290deg) brightness(1.15);
 }
 /* The profile plate: its picture moves onto its own layer under the

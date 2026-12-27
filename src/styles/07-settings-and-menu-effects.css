@@ -483,14 +483,14 @@ html.ui-theme-old #settings-info-text {
   font-size: 14px;
   line-height: 1.4;
 }
-#reset-confirm-actions, #training-invite-actions, #away-actions, #story-actions, #city-actions {
+#reset-confirm-actions, #training-invite-actions, #away-actions, #city-actions {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 10px;
   width: 100%;
 }
-#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn, #story-actions .settings-reset-btn, #city-actions .settings-reset-btn {
+#reset-confirm-actions .settings-reset-btn, #training-invite-actions .settings-reset-btn, #away-actions .settings-reset-btn, #city-actions .settings-reset-btn {
   width: 130px;
   margin: 8px 0 0;
 }
@@ -499,7 +499,20 @@ html.ui-theme-old #settings-info-text {
   border-color: rgba(200, 60, 60, 0.8);
 }
 /* The Story pop-up (GoldFogEntry.js): a wider box and the 10 missions. */
-#story-box { width: min(420px, 92vw); max-height: 86vh; overflow-y: auto; }
+#story-box { width: min(460px, 94vw); height: min(760px, 90vh); padding: 22px 12px 16px 20px; }
+/* The title and the X stay put; the rest scrolls between them. */
+#story-title { padding: 0 34px; }
+#story-scroll { flex: 1 1 auto; min-height: 0; width: 100%; box-sizing: border-box; padding: 2px 8px 2px 2px; overflow-y: auto; scrollbar-width: thin; }
+#story-text { margin-bottom: 10px; }
+/* Old: clear of the paper's burnt edge (it grows with the box). */
+html.ui-theme-old #story-box { width: min(560px, 96vw); padding: max(46px, 8vh) 44px max(52px, 9vh) 52px; }
+@media (max-width: 700px) {
+  html.ui-theme-old #story-box { padding: max(46px, 7vh) 20px max(52px, 8vh) 28px; }
+}
+@media (max-height: 500px) {
+  #story-box { height: 96vh; }
+  html.ui-theme-old #story-box { padding: 34px 40px 40px 48px; }
+}
 #story-list { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; gap: 6px; }
 .story-mission { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 8px; border-radius: 8px; background: rgba(127, 127, 127, 0.12); text-align: left; font-size: 14px; }
 .story-mission.done .story-mission-name::after { content: ' \2713'; color: #4ad04a; }
@@ -514,12 +527,14 @@ html.ui-theme-old #settings-info-text {
 #story-online-picks { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; margin: 0 0 10px; }
 #story-online-picks button { width: auto; min-width: 0; margin: 0; font-size: 13px; }
 #story-online-picks button:disabled { opacity: 0.45; cursor: default; }
-#story-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 8px; width: 100%; margin: 0 0 10px; }
+#story-chapters { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 8px; width: 100%; margin: 0 0 10px; }
 #story-chapters .story-chapter-btn { width: 100%; min-width: 0; margin: 0; padding-left: 4px; padding-right: 4px; font-size: 13px; }
 #story-chapters .story-chapter-btn.on { outline: 2px solid var(--menu-gold, #d9bc4a); }
 #story-text { min-height: 4.2em; }
 /* Take Back the City's pop-up (TakeBackEntry.js): alone or with friends. */
 #city-box { width: min(420px, 92vw); max-height: 86vh; overflow-y: auto; }
+html.ui-theme-old #city-box { width: min(500px, 96vw); padding: 50px 44px 56px; }
+@media (max-width: 700px) { html.ui-theme-old #city-box { padding: 50px 30px 56px; } }
 @media (max-height: 430px) { #city-box { max-height: 95vh; padding: 14px 22px 12px; } }
 .friends-row { display: flex; align-items: center; gap: 10px; margin: 6px 0 4px; text-align: left; font-size: 13px; opacity: 0.95; }
 .friends-row .settings-reset-btn { width: 150px; margin: 0; flex: none; white-space: nowrap; font-size: 13px; }

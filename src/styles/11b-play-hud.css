@@ -395,7 +395,7 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
    bar stops short of the row and wraps; on a narrow upright phone the row
    moves down under the bar and the wave line. */
 @media (orientation: landscape) {
-  body.touch-play-on #top-bar { max-width: calc(50% - 136px); }
+  body.touch-play-on :is(#top-bar, #build-play-wave) { max-width: calc(50% - 136px); box-sizing: border-box; }
 }
 @media (orientation: portrait) and (max-width: 700px) {
   #touch-play .tp-pause, #touch-play .tp-bag, #touch-play .tp-drop, #touch-play .tp-spray, #touch-play .tp-shop { top: 156px; }
@@ -694,6 +694,8 @@ html[data-health-display='number'] #build-play-health-text { position: static; d
   background: rgba(8, 8, 7, 0.68); border-radius: 999px; text-shadow: 0 1px 2px #000;
   transition: opacity 0.6s;
 }
+#play-kill-feed.low { gap: 2px; }
+#play-kill-feed.low .kill-feed-line { padding: 0 9px; font-size: 13px; line-height: 20px; }
 .kill-feed-line.mine { box-shadow: inset 3px 0 0 #e8483a; }
 .kill-feed-line.fading { opacity: 0; }
 
@@ -1172,3 +1174,26 @@ body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: 
 #play-pills .play-pill-row.crowd .play-pill.on.low { animation: none; }
 @keyframes gf-pill-fold { 0%, 93% { opacity: 1; max-width: 400px; max-height: 80px; } 100% { opacity: 0; max-width: 0; max-height: 0; padding: 0; margin: 0; border-width: 0; } }
 @keyframes gf-pill-fold-again { 0%, 93% { opacity: 1; max-width: 400px; max-height: 80px; } 100% { opacity: 0; max-width: 0; max-height: 0; padding: 0; margin: 0; border-width: 0; } }
+
+/* A short window on a computer (2026-12-26): three or four rows of pills
+   reached the crosshair. They sit a little lower and smaller, and the
+   story's powers stand down the right side, over the ammo count. The box
+   spans the whole width here so that side can be found (undoing the HUD
+   Size setting's own scale, which grows from the middle). */
+@media (max-height: 700px) {
+  body.build-mode-on:not(.touch-play-on, .couch-split) #play-pills { left: 0; right: 0; bottom: 156px; transform: none; gap: 4px; }
+  body.build-mode-on:not(.touch-play-on, .couch-split) .play-pill { padding: 3px 12px; font-size: 12.5px; }
+  body.build-mode-on:not(.touch-play-on, .couch-split) #pill-gftip { max-width: min(640px, calc(100vw - 32px)); }
+  body.build-mode-on:not(.touch-play-on, .couch-split) #play-pills .play-pill-row {
+    position: absolute; bottom: -70px; right: calc(50% - (50% - 24px) / var(--hud-scale, 1));
+    flex-flow: column nowrap; align-items: flex-end; justify-content: flex-end; gap: 4px; max-width: 300px;
+  }
+  body.build-mode-on:not(.touch-play-on, .couch-split) #play-pills .play-pill-row.crowd { gap: 0; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  /* A phone on its side: a small wave line (a long one folds in two), and
+     the big message between the corner map and the same gap on the left (2026-12-26). */
+  body.touch-play-on #build-play-wave { font-size: 11.5px; line-height: 1.15; }
+  body.touch-play-on #build-play-msg:not(.loot-big) { font-size: 22px; }
+  body.touch-play-on #build-play-msg { width: max-content; max-width: calc(100vw - 256px); }
+}

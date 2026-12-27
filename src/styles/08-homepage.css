@@ -702,8 +702,8 @@ html.ui-theme-old #gamemode-btn {
   background-size: 100% 100%;
 }
 
-/* Story (GoldFogEntry.js, 2026-12-21): under Game Mode, the same size,
-   a dark plate with a gold edge and its word in gold. */
+/* Story (GoldFogEntry.js, 2026-12-21): under Game Mode, the same size;
+   each theme's own look below and in theme-clean.css. */
 #story-btn {
   width: 180px;
   max-width: 60vw;
@@ -724,6 +724,15 @@ html.ui-theme-old #gamemode-btn {
 #story-btn:hover {
   filter: brightness(1.18);
   transform: scale(1.02);
+}
+/* Old: the right column's metal plate, pink like Game Mode (brand.css).
+   The picture has empty room round it, so it's drawn a little bigger. */
+html.ui-theme-old #story-btn {
+  color: #ddd0b8;
+  text-shadow: 0 1px 2px #000;
+  background: url('../menu-art/old-nav-plaque.webp') center / 114% 116% no-repeat;
+  border: none;
+  border-radius: 0;
 }
 
 #play-btn:active {
@@ -1945,6 +1954,7 @@ html.ui-theme-old #menu-nav-buttons .nav-badge-dot {
 #menu-nav-buttons button:hover,
 #menu-player-badge:hover,
 #gamemode-btn:hover,
+#story-btn:hover,
 #hero-quick-actions button:hover,
 #menu-links-row > :is(button, a):hover {
   animation: gayz-wobble 0.45s ease-in-out, gayz-pop 0.3s ease-out;
@@ -1967,6 +1977,7 @@ html.ui-theme-old #menu-nav-buttons .nav-badge-dot {
   #menu-player-badge:hover,
   #menu-player-badge:hover #menu-avatar-level,
   #gamemode-btn:hover,
+  #story-btn:hover,
   #hero-quick-actions button:hover,
   #menu-links-row > :is(button, a):hover,
   #menu button:active,
@@ -2009,6 +2020,9 @@ html.ui-theme-old .home-x-card {
   border: 2px solid rgba(74, 44, 16, 0.75);
 }
 html.ui-theme-old .home-x-card .home-x-tag { color: #6b3f17; }
+/* Weekly Story's tag on one line, off the paper's torn top edge. */
+html.ui-theme-old .home-x-card.home-x-story { padding-top: 13px; }
+html.ui-theme-old .home-x-card.home-x-story .home-x-tag { font-size: 9.5px; letter-spacing: 0; white-space: nowrap; }
 html.ui-theme-old .home-x-card .home-x-bar { background: rgba(74, 44, 16, 0.2); }
 html.ui-theme-old .home-x-card .home-x-bar i { background: linear-gradient(90deg, #6b3f17, #a8781f); }
 /* Birthday, Map of the Week and Players online (2026-11-07). The small

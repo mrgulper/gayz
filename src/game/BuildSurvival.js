@@ -322,7 +322,7 @@ export const GROUND_FIRE_CATCH = 0.15 // chance a second to light a wooden block
 export const FIRE_NEIGHBOURS = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]
 export const TREE_NEIGHBOURS = []
 for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) for (let dz = -1; dz <= 1; dz++) if (dx || dy || dz) TREE_NEIGHBOURS.push([dx, dy, dz])
-export const ATTACK_RANGE = 0.95
+export const ATTACK_RANGE = 1.2
 export const ATTACK_COOLDOWN = 1
 export const DOOR_BASH_TIME = 3
 export const WAVE_BREAK = 6
