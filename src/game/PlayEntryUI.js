@@ -623,7 +623,7 @@ export async function _enterBuildMode(game, { map, play = false, server = null, 
 // frame (BlockChunks.rush), so opening a game never freezes; the rest fills
 // in, nearest first, right after. LAND_WAIT_MS: however slow, show it then.
 const LAND_READY_BLOCKS = 40
-const LAND_WAIT_MS = 4000
+const LAND_WAIT_MS = 8000
 const LAND_REST_MS = 3000
 async function openLand(game) {
   const bm = game.buildMode
@@ -633,7 +633,7 @@ async function openLand(game) {
   const stop = performance.now() + LAND_WAIT_MS
   const frame = () => new Promise((r) => requestAnimationFrame(r))
   do await frame()
-  while (bm.survival?.active && performance.now() < stop && chunks.waitingNear(bm.tryMode.pos.x, bm.tryMode.pos.z, LAND_READY_BLOCKS))
+  while (bm.survival?.active && performance.now() < stop && chunks.waitingNear(bm._chunkCells, bm.tryMode.pos.x, bm.tryMode.pos.z, LAND_READY_BLOCKS))
   chunks.rush(false, LAND_REST_MS)
   // The fps up to here says nothing about the device.
   game._editorResHoldUntil = performance.now() + LAND_REST_MS

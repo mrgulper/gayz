@@ -709,6 +709,8 @@ test('View Distance hides far chunks and zombies are drawn in one batch', async 
     const g = window.__game
     const bm = g.buildMode
     const s = bm.survival
+    // All of the city at once (in a game it fills in bit by bit).
+    bm._chunks.flush(bm._chunkCells)
     bm.render()
     const chunks = [...bm._chunks.chunks.values()]
     const short = chunks.filter((c) => c.shown).length
@@ -3377,9 +3379,17 @@ test('a game opens without building the city twice, and slow computers get help 
     const soon = ch._rebuildSoon
     ch._rebuildSoon = function () { again += ch.chunks.size; return soon.call(this) }
     out.rushing = ch._rush?.dark === true && ch.dirty.size === 0 && ch.lazy.size > 0
+    // Looked at in the very moment the screen opens.
+    let missing = null
+    const rush = ch.rush
+    ch.rush = function (dark, ms) {
+      const p = bm.tryMode.pos
+      if (!dark) missing = [...ch.lazy].filter((k) => { const [cx, , cz] = k.split(',').map(Number); return !ch.chunks.has(k) && bm._chunkCells.get(k)?.size && Math.hypot(cx * 16 + 8 - p.x, cz * 16 + 8 - p.z) < 24 })
+      return rush.call(this, dark, ms)
+    }
     for (let i = 0; i < 400 && ch._rush?.dark; i++) await new Promise((f) => setTimeout(f, 50))
     ch._rebuildSoon = soon
-    out.ready = !ch.waitingNear(bm.tryMode.pos.x, bm.tryMode.pos.z, 24)
+    out.missing = missing
     out.twice = again
     out.built = ch.chunks.size > 5
 
@@ -3419,5 +3429,5 @@ test('a game opens without building the city twice, and slow computers get help 
     bm.survival.stop()
     return out
   })
-  expect(r).toEqual({ rushing: true, ready: true, twice: 0, built: true, soon: true, plans: true, level: 'detailed', sharp: 1, fewer: true })
+  expect(r).toEqual({ rushing: true, missing: [], twice: 0, built: true, soon: true, plans: true, level: 'detailed', sharp: 1, fewer: true })
 })

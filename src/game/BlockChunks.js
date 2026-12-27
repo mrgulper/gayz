@@ -32,6 +32,9 @@ const LAZY_BUDGET_MS = 5
 // screen, this long per frame, so nothing freezes; for a moment after that
 // the rest still gets more time than usual.
 const RUSH_DARK_MS = 80
+// (Where the rest of a frame is slow, a bigger slice, up to this: with few
+// frames a second the land wasn't ready when the screen opened.)
+const RUSH_DARK_MOST_MS = 400
 const RUSH_AFTER_MS = 10
 // A chunk mesh's numbers are only needed until the graphics card has its
 // own copy - nothing reads them back (a change rebuilds the chunk), so the
@@ -1107,12 +1110,17 @@ export class BlockChunks {
       const now = performance.now()
       const rush = this._rush
       if (rush && !rush.dark && now > rush.until) this._rush = null
-      const until = !focus ? Infinity : now + (rush ? (rush.dark ? RUSH_DARK_MS : RUSH_AFTER_MS) : LAZY_BUDGET_MS * share)
+      // (Not the very first frame: opening the game itself is in that one.)
+      const gap = rush?.last > 0 ? now - rush.last : 0
+      if (rush) rush.last = rush.last === undefined ? 0 : now
+      const dark = Math.min(RUSH_DARK_MOST_MS, Math.max(RUSH_DARK_MS, gap * 0.6))
+      const until = !focus ? Infinity : now + (rush ? (rush.dark ? dark : RUSH_AFTER_MS) : LAZY_BUDGET_MS * share)
       const fx = focus ? focus.x / CHUNK : 0
       const fz = focus ? focus.z / CHUNK : 0
       const order = [...this.lazy].map((key) => {
         const [cx, , cz] = key.split(',').map(Number)
-        return [(cx + 0.5 - fx) ** 2 + (cz + 0.5 - fz) ** 2, key]
+        // Behind the black screen, missing pieces before ones to redo.
+        return [(cx + 0.5 - fx) ** 2 + (cz + 0.5 - fz) ** 2 + (rush?.dark && this.chunks.has(key) ? 1e6 : 0), key]
       }).sort((a, b) => a[0] - b[0])
       this.builtNear = Math.min(this.builtNear, Math.sqrt(order[0][0]) * CHUNK)
       for (const [, key] of order) {
@@ -1137,14 +1145,17 @@ export class BlockChunks {
     this._rush = { dark, until: performance.now() + ms }
   }
 
-  // Is any land within `blocks` of x/z (in blocks) still waiting?
-  waitingNear(x, z, blocks) {
-    const near = (key) => {
+  // Is any land within `blocks` of x/z (in blocks) still missing? (A piece
+  // that's up and only waits to be built again, as land grew next to it,
+  // doesn't count, nor does one with no blocks in it.)
+  waitingNear(blocksByChunk, x, z, blocks) {
+    const missing = (key) => {
+      if (this.chunks.has(key) || !blocksByChunk.get(key)?.size) return false
       const [cx, , cz] = key.split(',').map(Number)
       return Math.hypot((cx + 0.5) * CHUNK - x, (cz + 0.5) * CHUNK - z) < blocks
     }
-    for (const key of this.dirty) if (near(key)) return true
-    for (const key of this.lazy) if (near(key)) return true
+    for (const key of this.dirty) if (missing(key)) return true
+    for (const key of this.lazy) if (missing(key)) return true
     return false
   }
 
