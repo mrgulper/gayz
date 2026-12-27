@@ -221,7 +221,8 @@ test('Story: Chapter 5, Mission 8, Penny', async ({ page }) => {
     await talk()
     await until(() => F.cur?.do === 'goto')
     go(F.cur.at[0], F.cur.at[1])
-    out.won = await until(() => F.over && F.won, 20000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 48
+    // (Straight on to Mission 9.)
+    out.next2 = await until(() => s.goldFog?.mission === 48, 60000) && JSON.parse(localStorage.getItem('gayz-goldfog')).done === 48
     s.stop()
     out.cleaned = !s.goldFog && !document.getElementById('escort-bar')
     g._exitBuildMode?.()

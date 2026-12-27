@@ -20,6 +20,7 @@ import { WORKS_Z, FIRST_GEMS, buildFirstMachine } from './FirstMachine.js'
 import { GoldmouthFight } from './GoldmouthFight.js'
 import { WORKS_BOX } from './FarIsland.js'
 import { onTerrace } from './FarVault.js'
+import { layTable, sitAt } from './HomeTable.js'
 import { LAST_Z, ROOF_R, FRONT_DZ, CORES, MACHINE_H, buildMachine, makeGoldmouth, tintGold, makePuffs, setCells } from './ManorPlace.js'
 
 const Y = STORY_Y
@@ -37,7 +38,7 @@ const PUFFS = 90
 const LAST_S = 8
 
 // Home.
-const TABLE = { x0: -4, x1: 3, z: 0 }
+const TABLE = { x0: -4, x1: 3, z: 0, side: 4 }
 export const SEAT = [5.1, 0.5]
 const SEAT_R = 1.2
 const TALK_R = 2.6
@@ -310,7 +311,7 @@ export class LastFog extends IslandPart {
     F._buildTrain()
     if (F._scenery) F._scenery.group.visible = false
     for (const o of FIRST_GEMS) this.gems.take(o.id)
-    this._layTable()
+    this.table = layTable(this, TABLE)
     // No boards on the houses any more.
     for (const d of F.breakout.doors) F.breakout._open(d)
     F.breakout.boards.visible = false
@@ -346,58 +347,15 @@ export class LastFog extends IslandPart {
     return p
   }
 
-  // One long table down the middle of the street, dinner on it.
-  _layTable() {
-    const F = this.F
-    const cells = []
-    for (let x = TABLE.x0; x <= TABLE.x1; x++) cells.push([x, 1, TABLE.z])
-    setCells(F, cells, 'oakplanks')
-    const g = new THREE.Group()
-    const mats = [0xf6f1e4, 0x7a5433, 0xffffff, 0xd98a4a, 0x5ac06a, 0xd94a4a, 0xffe27a, 0x9aa0a6].map((color) => new THREE.MeshLambertMaterial({ color }))
-    const [cloth, wood, plate, pie, green, red, light, metal] = mats
-    const mid = TABLE.z + 0.5
-    this._box(g, TABLE.x1 - TABLE.x0 + 1.1, 0.05, 1.12, cloth, (TABLE.x0 + TABLE.x1 + 1) / 2, Y + 2.03, mid)
-    for (let i = 0; i < 4; i++) {
-      const x = TABLE.x0 + 0.8 + i * 2.1
-      for (const s of [-1, 1]) {
-        this._box(g, 0.42, 0.04, 0.32, plate, x, Y + 2.08, mid + s * 0.33)
-        this._box(g, 0.2, 0.12, 0.18, i % 2 ? pie : green, x, Y + 2.15, mid + s * 0.33)
-        this._box(g, 0.7, 0.5, 0.6, wood, x, Y + 1.25, mid + s * 1.15)
-      }
-      this._box(g, 0.34, 0.24, 0.34, [pie, red, light, green][i], x + 1, Y + 2.17, mid)
-    }
-    for (const x of [TABLE.x0 - 0.9, SEAT[0]]) {
-      this._box(g, 0.7, 0.5, 0.7, wood, x, Y + 1.25, mid)
-      this._box(g, 0.12, 1.2, 0.7, wood, x + (x < 0 ? -0.35 : 0.35), Y + 1.6, mid)
-    }
-    // Her radio, by her plate.
-    this._box(g, 0.34, 0.3, 0.2, metal, TABLE.x0 + 0.2, Y + 2.2, mid + 0.2)
-    this._box(g, 0.03, 0.4, 0.03, metal, TABLE.x0 + 0.32, Y + 2.5, mid + 0.2)
-    // Little flags over the street.
-    for (let i = 0; i < 24; i++) this._box(g, 0.26, 0.3, 0.03, [red, light, green, plate][i % 4], -11.5 + i, Y + 5.2 - Math.sin(((i % 12) / 12) * Math.PI) * 0.7, mid)
-    this.table = this._add(g, 'gf-table')
-  }
-
-  // Someone in a chair at [x, z].
-  _sit(g, [x, z], heading) {
-    if (!g) return
-    const B = this.F.B
-    g.position.set(x * B, (Y + 0.92) * B, z * B)
-    g.rotation.y = heading
-    g.traverse((o) => {
-      if (o.limbPivots) for (const leg of ['legL', 'legR']) o.limbPivots[leg].rotation.x = -1.45
-    })
-  }
-
   _allSit() {
     const F = this.F
     const mid = TABLE.z + 0.5
     const x = (i) => TABLE.x0 + 0.8 + i * 2.1
     this.broom.visible = false
     this.her.cane.visible = false
-    this._sit(F.nana, [TABLE.x0 - 0.9, mid], EAST)
-    ;[this.con, F.tess, F.keeper, this.vic].forEach((p, i) => this._sit(p?.g, [x(i), mid - 1.15], 0))
-    ;[...this._folk.filter((p) => p !== this.con)].forEach((p, i) => this._sit(p.g, [x(i), mid + 1.15], Math.PI))
+    sitAt(this, F.nana, [TABLE.x0 - 0.9, mid], EAST)
+    ;[this.con, F.tess, F.keeper, this.vic].forEach((p, i) => sitAt(this, p?.g, [x(i), mid - 1.15], 0))
+    ;[...this._folk.filter((p) => p !== this.con)].forEach((p, i) => sitAt(this, p.g, [x(i), mid + 1.15], Math.PI))
     // (She's waiting to be asked.)
     this._move(this.her, [x(3) + 0.3, mid + 2.2], Math.PI)
     this.seat.visible = false

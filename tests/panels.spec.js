@@ -1512,8 +1512,12 @@ test('homepage extras: cards, Today panel, Play tags, emote', async ({ page }) =
     const avatar = g._menuAvatar3D
     avatar.onTap()
     out.emote = !!avatar._emote
-    await wait(400)
-    out.armMoved = Math.abs(avatar.character.limbPivots.armR.rotation.x) > 0.1
+    // (A slow test machine draws a frame now and then: look for a while.)
+    out.armMoved = false
+    for (let i = 0; i < 100 && !out.armMoved; i++) {
+      await wait(50)
+      out.armMoved = Math.abs(avatar.character.limbPivots.armR.rotation.x) > 0.1
+    }
     out.holiday = document.documentElement.dataset.holiday
     return out
   })

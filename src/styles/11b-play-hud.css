@@ -1164,3 +1164,11 @@ html.ui-theme-biome .replay-slider { accent-color: var(--biome-edge); }
 body.gf-still #play-pills .play-pill:not(#pill-gfradio) { display: none; }
 /* (Split screen: a full row of them wraps, never over to the other half.) */
 body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: center; max-width: 46vw; }
+/* Five or more power pills at once (PlayPills.js): each folds away a while
+   after it last said something new. */
+#play-pills .play-pill-row.crowd { flex-wrap: wrap; justify-content: center; max-width: 60vw; gap: 0; }
+#play-pills .play-pill-row.crowd .play-pill.on { margin: 2px 4px; overflow: hidden; animation: gf-pill-fold 8s ease-in forwards; }
+#play-pills .play-pill-row.crowd .play-pill.on.again { animation-name: gf-pill-fold-again; }
+#play-pills .play-pill-row.crowd .play-pill.on.low { animation: none; }
+@keyframes gf-pill-fold { 0%, 93% { opacity: 1; max-width: 400px; max-height: 80px; } 100% { opacity: 0; max-width: 0; max-height: 0; padding: 0; margin: 0; border-width: 0; } }
+@keyframes gf-pill-fold-again { 0%, 93% { opacity: 1; max-width: 400px; max-height: 80px; } 100% { opacity: 0; max-width: 0; max-height: 0; padding: 0; margin: 0; border-width: 0; } }

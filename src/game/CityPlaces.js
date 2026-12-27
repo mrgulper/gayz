@@ -19,6 +19,8 @@ import { RIVER_EXTRAS } from './RiverPlace.js'
 import { GARDEN_EXTRAS } from './GardenPlace.js'
 import { UP_EXTRAS } from './UpsidePlace.js'
 import { STORM_EXTRAS } from './StormPlace.js'
+import { GATE_EXTRAS } from './GatePlace.js'
+import { HEART_EXTRAS } from './HeartPlace.js'
 import { PARK_EXTRAS } from './ParkPlace.js'
 import { POW_EXTRAS } from './PowerPlace.js'
 import { SUB_EXTRAS } from './SubwayPlace.js'
@@ -198,4 +200,6 @@ export const CITY_EXTRAS = {
   45: GARDEN_EXTRAS,
   46: UP_EXTRAS,
   47: STORM_EXTRAS,
+  48: GATE_EXTRAS,
+  49: HEART_EXTRAS,
 }
