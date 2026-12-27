@@ -64,6 +64,8 @@ const GROUND_SIZE = 128
 const NO_KEYS = new Set()
 // The sun's shadows follow you in steps of this many blocks (_placeSun).
 const SUN_SNAP = 16
+const SHADOW_NOW_BLOCKS = 16
+const SHADOW_LATER_MS = 400
 // Down from 1, then 0.85, then 0.5 - still read as too large up close in
 // first person even at 0.5, per direct follow-up feedback, so this went
 // smaller again rather than assuming the previous pass had already solved
@@ -2806,15 +2808,25 @@ export class BuildMode {
     else this._renderFrame()
   }
 
+  // Redrawing the shadows draws all the land a second time. A block you
+  // change shows its shadow at once; land that's only filling in further
+  // off waits, so walking into new land doesn't redraw them every frame.
+  _shadowsAfterBuild(near) {
+    if (near < SHADOW_NOW_BLOCKS) this._shadowsDirty = true
+    else if (!this._shadowsLater) this._shadowsLater = performance.now() + SHADOW_LATER_MS
+  }
+
   _renderFrame() {
     // Chunk meshes are rebuilt here, once per frame, however many blocks
     // changed since the last one (a paste or a load touches thousands).
+    // The look first: it decides the chunks' shapes, and the other way round
+    // the whole city was built twice when a game opened (2026-12-27).
+    this._applyGraphicsLook()
     const focus = this.tryMode.active ? this.tryMode.pos : { x: this.camera.position.x / BLOCK_SIZE, z: this.camera.position.z / BLOCK_SIZE }
-    if (this._chunks.flush(this._chunkCells, focus, this.workShare())) this._shadowsDirty = true
+    if (this._chunks.flush(this._chunkCells, focus, this.workShare())) this._shadowsAfterBuild(this._chunks.builtNear)
     this.tools.update()
     if (this._invisShadowDirty) this._rebuildInvisibleShadows()
     if (this._invisShadowMesh) this._invisShadowMesh.visible = !this.renderer.shadowMap.enabled
-    this._applyGraphicsLook()
     this._chunks.animate(performance.now() / 1000)
     this._applyViewDistance()
     if (this.survival?.active) this.survival.drawZombies()
@@ -2837,7 +2849,9 @@ export class BuildMode {
     const shadowMap = this.renderer.shadowMap
     const shadowAutoUpdate = shadowMap.autoUpdate
     shadowMap.autoUpdate = false
+    if (this._shadowsDirty === false && this._shadowsLater && performance.now() > this._shadowsLater) this._shadowsDirty = true
     if (this._shadowsDirty !== false) {
+      this._shadowsLater = 0
       shadowMap.needsUpdate = true
       this._shadowsDirty = false
     }
