@@ -33,13 +33,24 @@ export const arrived = async (page) => {
   await Promise.all(others.map((o) => seen(o, x, z, 1, y)))
 }
 
+// The pages of the test before. Playwright leaves them open, and their games
+// run on: by the 18th test over 30 of them ate the whole test machine
+// (2026-12-26). So the next story server closes them first.
+let left = []
+
 export function storyServer(browser) {
+  const old = left
+  left = []
+  const closed = Promise.all(old.map((c) => c.close().catch(() => {})))
   const pages = []
   const db = fakeServerDb()
   const errors = []
   const clock = fairClock()
   const open = async (path = '/', done = 0) => {
-    const page = await (await browser.newContext()).newPage()
+    await closed
+    const context = await browser.newContext()
+    left.push(context)
+    const page = await context.newPage()
     pages.push(page)
     everyone.set(page, pages)
     page.on('pageerror', (e) => errors.push(String(e.stack || e)))

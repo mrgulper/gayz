@@ -21,11 +21,11 @@ const CHAPTERS = MISSION_IDS.length / CHAPTER_LEN
 // How many are built (batch 1: 2, batch 2: 4, batch 3: 6, batch 4: 8,
 // batch 5: all 10; Chapter 2 batch 1: 12, batch 2: 14, batch 3: 16, batch 4: 18,
 // batch 5: all 20; Chapter 3 batch 1: 22, batch 2: 24, batch 3: 26, batch 4: 28, batch 5: all 30; Chapter 4 batch 1: 32, batch 2: 34, batch 3: 38, batch 4: all 40;
-// Chapter 5 batch 1: 42, batch 2: 44, batch 3: 46, batch 4: 48).
-export const PLAYABLE = 48
+// Chapter 5 batch 1: 42, batch 2: 44, batch 3: 46, batch 4: 48, batch 5: all 50).
+export const PLAYABLE = 50
 // How many can be played online with friends (GoldFogNet.js; batch 1: 5,
 // batch 2: 10, batch 3: 15, batch 4: 20, batch 5: 25, batch 6: all 30; Chapter 4's come online as they're built).
-export const ONLINE_MISSIONS = 48
+export const ONLINE_MISSIONS = 50
 // How many missions are done (0-50), this device only.
 const KEY = 'gayz-goldfog'
 // Two players on one computer (Couch Co-op, Buddy kind; GoldFogCoop.js):
@@ -52,6 +52,18 @@ export function storyOnline() {
 
 function setStoryOnline(change) {
   try { localStorage.setItem(ONLINE_KEY, JSON.stringify({ ...storyOnline(), ...change })) } catch { /* storage blocked */ }
+}
+
+// Penny in normal Survival (PennyPal.js), once the whole story's done: on
+// unless switched off here ('0').
+const PENNY_KEY = 'gayz-penny-pal'
+
+export function pennyOn() {
+  try { return localStorage.getItem(PENNY_KEY) !== '0' } catch { return true }
+}
+
+function setPennyOn(on) {
+  try { localStorage.setItem(PENNY_KEY, on ? '1' : '0') } catch { /* storage blocked */ }
 }
 
 export function storyDone() {
@@ -104,6 +116,7 @@ export function openStoryPanel(game) {
         <div id="story-coop"><button type="button" id="story-coop-btn" class="settings-reset-btn"></button><span id="story-coop-hint"></span></div>
         <div id="story-online"><button type="button" id="story-online-btn" class="settings-reset-btn"></button><span id="story-online-hint"></span></div>
         <div id="story-online-picks"><button type="button" class="settings-reset-btn" data-size="4"></button><button type="button" class="settings-reset-btn" data-size="8"></button><button type="button" class="settings-reset-btn" data-access="link"></button><button type="button" class="settings-reset-btn" data-access=""></button></div>
+        <div id="story-penny" hidden><button type="button" id="story-penny-btn" class="settings-reset-btn"></button><span id="story-penny-hint"></span></div>
         <div id="story-chapters" role="tablist"><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="0" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="1" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="2" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="3" role="tab"></button><button type="button" class="settings-reset-btn story-chapter-btn" data-chapter="4" role="tab"></button></div>
         <ol id="story-list"></ol>
         <div id="story-actions"><button type="button" id="story-close-btn" class="settings-reset-btn"></button></div>
@@ -123,6 +136,10 @@ export function openStoryPanel(game) {
       renderCoop(modal)
       // (Turned on: the chapter that's online.)
       renderChapter(modal, on ? Math.min(modal._chapter, Math.floor((ONLINE_MISSIONS - 1) / CHAPTER_LEN)) : modal._chapter)
+    })
+    modal.querySelector('#story-penny-btn').addEventListener('click', () => {
+      setPennyOn(!pennyOn())
+      renderPenny(modal)
     })
     modal.querySelector('#story-online-picks').addEventListener('click', (e) => {
       const btn = e.target.closest?.('button')
@@ -144,6 +161,7 @@ export function openStoryPanel(game) {
   modal.querySelector('#story-title').textContent = t('gfStoryTitle')
   modal.querySelector('#story-close-btn').textContent = t('gfClose')
   renderCoop(modal)
+  renderPenny(modal)
   // Opens on the chapter you're in.
   renderChapter(modal, Math.min(CHAPTERS - 1, Math.floor(storyDone() / CHAPTER_LEN)))
   modal.classList.add('open')
@@ -205,6 +223,17 @@ function renderCoop(modal) {
     b.classList.toggle('on', mine)
     b.setAttribute('aria-pressed', mine ? 'true' : 'false')
   }
+}
+
+// The prize for all 50: Penny's switch.
+function renderPenny(modal) {
+  modal.querySelector('#story-penny').hidden = storyDone() < MISSION_IDS.length
+  const on = pennyOn()
+  const btn = modal.querySelector('#story-penny-btn')
+  btn.textContent = t(on ? 'gfPalOn' : 'gfPalOff')
+  btn.setAttribute('aria-pressed', on ? 'true' : 'false')
+  btn.classList.toggle('on', on)
+  modal.querySelector('#story-penny-hint').textContent = t('gfPalHint')
 }
 
 export function closeStoryPanel() {

@@ -15,7 +15,9 @@
 // Chapter 5 mixes them: Shatter (freeze + blast) and Comet (shield + jump:
 // press Jump a third time, up there, and you come down with a crash; the
 // owner's pick, no button of its own), and the Ice Dome (shield + freeze: a
-// bigger bubble for everyone, and whoever touches it turns to ice).
+// bigger bubble for everyone, and whoever touches it turns to ice), and Rocket
+// (jump + blast: hold Jump a moment, let go, and you shoot up; the owner's
+// pick, no button of its own. Comet brings you down again).
 // One gem between two players (online: one each). Meshes only, never a light. Owned by a
 // Chapter 3 mission (IslandPart.js). Numbers are guesses.
 import * as THREE from 'three'
@@ -70,6 +72,15 @@ export const DOME_R = 5.4
 export const DOME_S = 6
 export const DOME_RECHARGE_S = 24
 const DOME_ICE_S = 3
+// Rocket (Chapter 5, EverybodyDown.js): guesses.
+export const ROCKET_HOLD_S = 0.6
+export const ROCKET_V = 30 // up: about 16 blocks
+export const ROCKET_RECHARGE_S = 9
+const ROCKET_R = 5 // who's too close when you go
+const ROCKET_HURT = 0.4
+const ROCKET_HANG_V = 7 // slower than this up there and you hang a moment
+const ROCKET_HANG = 0.4
+const ROCKET_SHOW_S = 0.6
 const _shell = new THREE.Object3D()
 
 const play = (kind) => {
@@ -90,6 +101,13 @@ export function blastKey() {
 export function freezeKey() {
   const pad = padHints()
   return pad ? (pad === 'ps' ? 'R3' : 'RS') : keyLabel(getKeyFor('flashlight'))
+}
+
+// Jump's.
+export function jumpKey() {
+  const pad = padHints()
+  if (pad) return pad === 'ps' ? '✕' : 'A'
+  return document.body.classList.contains('touch-play-on') ? t('gfJumpBtn') : keyLabel(getKeyFor('jump'))
 }
 
 export class GemPowers {
@@ -137,6 +155,12 @@ export class GemPowers {
     this._air = [0, 0] // me, Player 2: 1 = up there, 2 = on the way down
     this._airT = [0, 0]
     this._cometT = 0
+    this.rocket = false // hold Jump, let go: up (EverybodyDown.js)
+    this.rocketCharge = 1
+    this.rockets = 0
+    this._hold = [0, 0] // how long Jump's been held: me, Player 2
+    this._flew = [false, false]
+    this._rocketT = 0
   }
 
   _buildIce() {
@@ -213,6 +237,24 @@ export class GemPowers {
     this.tail = new THREE.Mesh(new THREE.ConeGeometry(0.75 * B, 5 * B, 18, 1, true), mat(0x7dfff0, 0.5))
     for (const m of [this.crater, this.dust, this.tail]) {
       m.name = 'gf-comet'
+      m.visible = false
+      m.frustumCulled = false
+      this.F._group.add(m)
+    }
+  }
+
+  // The gates' stone: the green gem and the red one at once.
+  giveRocket() {
+    this.rocket = true
+    this.rocketCharge = 1
+    if (this.flame) return
+    const B = this.F.B
+    const mat = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide, depthWrite: false, fog: false })
+    this.flame = new THREE.Mesh(new THREE.ConeGeometry(0.55 * B, 4 * B, 18, 1, true).rotateX(Math.PI), mat(0xff9a2a, 0.65))
+    this.puff = new THREE.Mesh(new THREE.RingGeometry(0.7 * B, B, 40).rotateX(-Math.PI / 2), mat(0xffc24a, 0.9))
+    this.wind = new THREE.Mesh(new THREE.TorusGeometry(0.7 * B, 0.06 * B, 6, 32).rotateX(Math.PI / 2), mat(0xffd84a, 0.9))
+    for (const m of [this.flame, this.puff, this.wind]) {
+      m.name = 'gf-rocket'
       m.visible = false
       m.frustumCulled = false
       this.F._group.add(m)
@@ -345,6 +387,7 @@ export class GemPowers {
     if (kind === 'blast') this._blastFrom(who, who.pid)
     else if (kind === 'freeze') this._freezeFrom(who)
     else if (kind === 'comet') this._cometFrom(who, who.pid)
+    else if (kind === 'rocket') this._rocketFrom(who, who.pid)
   }
 
   // -> true if that was one of these.
@@ -357,6 +400,10 @@ export class GemPowers {
     if (kind === 'comet') {
       // (Mine I've seen already.)
       if (Math.hypot(me.x - x, me.z - z) > 3 || !(this._cometT > 0)) this._cometLook({ x, y, z })
+      return true
+    }
+    if (kind === 'rocket') {
+      if (Math.hypot(me.x - x, me.z - z) > 3 || !(this._rocketT > 0)) this._rocketLook({ x, y, z })
       return true
     }
     if (kind !== 'blast' && kind !== 'freeze') return false
@@ -537,6 +584,112 @@ export class GemPowers {
     return SUPER_V
   }
 
+  // Someone at p has Jump down, or not (BuildTryMode, CouchCoop; every step).
+  // -> how fast up, now they've let go; -1: held, so no hopping; 0: nothing.
+  lift(p, held, ground, dt) {
+    const i = this.F.s.couch?.p2 === p ? 1 : 0
+    if (!this.rocket || this.F.over || this.rocketCharge < 1) {
+      this._hold[i] = 0
+      return 0
+    }
+    if (held) {
+      // (It starts with your feet on the ground; the first press still hops.)
+      if (!ground && !this._hold[i]) return 0
+      const was = this._hold[i]
+      this._hold[i] += dt
+      if (was < ROCKET_HOLD_S && this._hold[i] >= ROCKET_HOLD_S) play('chime')
+      return -1
+    }
+    const ready = this._hold[i] >= ROCKET_HOLD_S
+    this._hold[i] = 0
+    if (!ready) return 0
+    this.rocketCharge = 0
+    this._air[i] = 1
+    this._airT[i] = 0
+    this._flew[i] = true
+    this.rockets++
+    if (this.F.online?.mirror) {
+      this._rocketLook(p)
+      this.F.online.act('rocket')
+    } else this._rocketFrom(p)
+    return ROCKET_V
+  }
+
+  // Up there you hang a moment (time to shoot). -> times gravity.
+  floats(p, vy) {
+    const i = this.F.s.couch?.p2 === p ? 1 : 0
+    return this._flew[i] && this._air[i] === 1 && Math.abs(vy) < ROCKET_HANG_V ? ROCKET_HANG : 1
+  }
+
+  _rocketLook(p) {
+    const { s, B } = this.F
+    this._rocketT = ROCKET_SHOW_S
+    this.puff?.position.set(p.x * B, (p.y + 0.1) * B, p.z * B)
+    s._shake?.(9)
+    try { audioEngine.playExplosion?.() } catch { /* no audio */ }
+    play('whoosh')
+    play('firework')
+  }
+
+  // (host) Whoever stood too close.
+  _rocketFrom(p, by = null) {
+    const { s } = this.F
+    this._rocketLook(p)
+    this.F.online?.event('rocket', p.x, p.y, p.z)
+    for (const zb of [...s.zombies]) {
+      const dx = zb.x - p.x
+      const dz = zb.z - p.z
+      const d = Math.hypot(dx, dz) || 1
+      if (!(zb.health > 0) || zb.gfShield || zb.gfBoss || d > ROCKET_R || Math.abs(zb.y - p.y) > 3) continue
+      s.damageZombie(zb, (zb.maxHealth * ROCKET_HURT) / (zb.gfMini ? 3 : 1), { x: dx / d, y: 0, z: dz / d }, by)
+      if (!(zb.health > 0) || zb.gfLeap || zb.gfOut) continue
+      zb.vx += (dx / d) * 11
+      zb.vz += (dz / d) * 11
+      zb.frozen = Math.max(zb.frozen || 0, 1)
+    }
+    this.F.line?.launched?.(p)
+  }
+
+  _rocketStep(dt) {
+    if (!this.rocket) return
+    const s = this.F.s
+    const B = this.F.B
+    const T = performance.now() / 1000
+    this.flame.visible = this.wind.visible = false
+    for (const i of [0, 1]) {
+      const p = i ? s.couch?.p2 : s.bm.tryMode.pos
+      if (!p) continue
+      if (this._flew[i] && !this._air[i]) this._flew[i] = false
+      // Fire under your feet, on the way up.
+      if (this._flew[i] && this._air[i] === 1 && this._airT[i] < 0.9) {
+        this.flame.visible = true
+        this.flame.position.set(p.x * B, (p.y - 1.9) * B, p.z * B)
+        this.flame.scale.set(1, 0.8 + Math.sin(T * 50) * 0.2, 1)
+      }
+      // Winding up: rings round your feet.
+      if (this._hold[i] > 0.15) {
+        const k = Math.min(1, this._hold[i] / ROCKET_HOLD_S)
+        this.wind.visible = true
+        this.wind.position.set(p.x * B, (p.y + 0.15 + ((T * 2.4) % 1) * 0.8 * k) * B, p.z * B)
+        this.wind.scale.setScalar(1.5 - k * 0.6)
+        this.wind.material.color.setHex(k >= 1 ? 0x7dff8a : 0xffd84a)
+      }
+    }
+    if (this._rocketT > 0) {
+      this._rocketT = Math.max(0, this._rocketT - dt)
+      const k = 1 - this._rocketT / ROCKET_SHOW_S
+      this.puff.visible = this._rocketT > 0
+      this.puff.scale.setScalar(Math.max(0.01, ROCKET_R * (1 - (1 - k) ** 3)))
+      this.puff.material.opacity = 0.9 * (1 - k)
+    }
+    if (this.rocketCharge < 1) {
+      this.rocketCharge = Math.min(1, this.rocketCharge + (dt * this.rate) / ROCKET_RECHARGE_S)
+      if (this.rocketCharge >= 1) play('chime')
+    }
+    if (this.F.over) hidePill('gfrocket')
+    else showPill('gfrocket', this.rocketCharge < 1 ? t('gfRocketCharge', { n: Math.ceil(((1 - this.rocketCharge) * ROCKET_RECHARGE_S) / this.rate) }) : t(this._hold[0] >= ROCKET_HOLD_S ? 'gfRocketGo' : this._hold[0] > 0.15 ? 'gfRocketHold' : 'gfRocketReady', { key: jumpKey() }))
+  }
+
   // Up there, coming down, and there.
   _cometStep(dt) {
     if (!this.comet) return
@@ -612,6 +765,7 @@ export class GemPowers {
 
   _jumpStep(dt) {
     this._cometStep(dt)
+    this._rocketStep(dt)
     if (!this.jump) return
     if (this._ringT > 0) {
       this._ringT = Math.max(0, this._ringT - dt)
@@ -761,11 +915,13 @@ export class GemPowers {
     hidePill('gfjump')
     hidePill('gfblast')
     hidePill('gffreeze')
+    hidePill('gfrocket')
     this.left = 0
     this.shield = false
     this.dome = false
     this.jump = false
     this.comet = false
+    this.rocket = false
     this.red = false
     this.white = false
     this._iced = []
@@ -773,6 +929,7 @@ export class GemPowers {
     this._theirs.clear()
     if (this.shards) this.F._dropMesh(this.shards)
     if (this.crater) for (const m of [this.crater, this.dust, this.tail]) this.F._dropMesh(m)
+    if (this.flame) for (const m of [this.flame, this.puff, this.wind]) this.F._dropMesh(m)
     this.F._dropMesh(this.frost)
     this.F._dropMesh(this.shells)
     this.F._dropMesh(this.bubble)

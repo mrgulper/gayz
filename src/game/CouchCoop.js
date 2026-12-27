@@ -548,7 +548,12 @@ export class CouchCoop {
     } else {
       // A pogo stick bounces Player 2 on every landing (Rides.js).
       const pogoV = toys?.rides.pogoBounce(p.onGround, jumpHeld, dt)
-      if (pogoV) {
+      // The story's Rocket (GemPowers.js): Jump held, then let go.
+      const rocket = this.s.goldFog?.rocket(p, jumpHeld, p.onGround, dt) || 0
+      if (rocket > 0) {
+        p.vy = rocket
+        p.onGround = false
+      } else if (pogoV) {
         p.vy = pogoV
         p.onGround = false
       } else if (this._jumpPressed && p.onGround) p.vy = JUMP
@@ -562,7 +567,7 @@ export class CouchCoop {
         }
       }
       // On the Moon its low gravity (MoonTrip.js, Batch 5c).
-      p.vy = Math.max(p.vy - GRAVITY * (this.s.moon?.gravityAt(p) ?? 1) * dt, -MAX_FALL)
+      p.vy = Math.max(p.vy - GRAVITY * (this.s.moon?.gravityAt(p) ?? 1) * (this.s.goldFog?.floats(p, p.vy) ?? 1) * dt, -MAX_FALL)
       // Jetpack, kite and wingsuit in the air.
       toys?.air(dt, jumpHeld, crouch)
     }

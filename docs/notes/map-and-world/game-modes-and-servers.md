@@ -266,6 +266,18 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - Difficulty (12-26, robot that backs away well): average ends most parts with 40 to 100 health; a newbie got down to 9 in the first shelter; about one snatch in every storm walk. Not hand-tested; all numbers are guesses.
 - Tests: `story-deep-4.spec.js`, `story-online-14.spec.js`.
 
+## Chapter 5, batch 5, the end of the story (2026-12-26: missions index 48 and 49)
+- The owner's picks: the battle starts with you nearly alone and the helpers burst in one by one; Rocket = hold Jump, let go; the last boss is the hardest fight, but fair (2 to 4 tries, you start again at the part you reached); the prize = Penny in normal Survival, with an off switch.
+- **Rocket** (`GemPowers.js`, `giveRocket()`): `lift(p, held, ground, dt)` is asked by `BuildTryMode` and `CouchCoop` before a jump; `floats()` = less gravity at the top. Up about 16 blocks. Jump again in the air = Comet.
+- **Mission 9** `EverybodyDown.js` + `GatePlace.js` (z 5700). `HELPERS` = who, where, how often; the host says who does what (`help` event), everyone's screen plays it, only the host's hurts. `gfTrain` marks a zombie the train already hit (**`gfRun` is taken**, `GoldFogNet`). Clouds: bullets go through, fly through them.
+- **Mission 10** `WayHome.js` + `HeartPlace.js` (z 6000). Steps hands, crown (giant), voices (4 doorways, `real` = Penny's), save (`pieces`: 0 waiting, 1 carried by `by`, 2 home), close, stay, then Brightwell. Its throws aim where you're going (`_ahead`). `CROWN_R` is measured flat: up high near its head is enough.
+- **A line's method names must not match `CityPart`/`IslandPart` ones** (`_ring`, `_send`): it quietly breaks the gold rings or the spawning.
+- `HomeTable.js`: the breakfast table, shared with `LastFog.js`. Two parked cars stand in the street at x -28..-25 and 6..9.
+- **Penny in Survival** (`PennyPal.js`): `storyDone() >= 50` and `gayz-penny-pal` not `'0'`; the switch is in the Story pop-up. Alone or couch, normal modes only (`soloCamp`).
+- `PlayPills`: five or more power pills at once and each folds away after 8 s (`.crowd`, CSS animation); new text brings it back.
+- Difficulty (robot): the boss from its first part: good won at once, average on try 1 or 2, newbie gets a part further each time. Mission 9: average never died, down to 48 health. Not hand-tested; numbers are guesses.
+- Tests: `story-deep-5.spec.js`, `story-online-15.spec.js`.
+
 ## Take Back the City (2026-12-24), batch 1
 - The owner's picks: the block city (Map 1), "turn the power on" wins a street, zombies only take one back while you play (what you built stays), its own Game Mode so normal Survival is untouched. Planned next: things to build in your streets, then friends online and a last boss.
 - **`TakeBack.js`** (`s.takeBack`, mode `takeBack`): alone or Couch Co-op, from the homepage, Map 1 only. `cfg.noZombies` is set in `BuildSurvival.start`, so there are no waves and `wave` stays 0 (leaderboards, wave quests and side games stay out of it); it spawns its own with `_extraZombie` and makes each one tougher by streets won.
