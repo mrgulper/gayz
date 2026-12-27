@@ -604,7 +604,8 @@ export async function _enterBuildMode(game, { map, play = false, server = null, 
   if (play && replay) game.buildMode.survival.start({ theater: replay })
   else if (play) game.buildMode.survival.start({ fromMenu: true, net: server ? new PlayNet(game, server) : null })
   game._applyRenderScale()
-  game._fadeScreen(0)
+  if (play) openLand(game).catch(() => {}).then(() => game._fadeScreen(0))
+  else game._fadeScreen(0)
   // A boss bar left over from a run would otherwise sit over the editor.
   // FPS readout in the top-left corner (the save slot buttons moved into
   // the Escape menu), shown whenever the gameplay one would be.
@@ -616,6 +617,27 @@ export async function _enterBuildMode(game, { map, play = false, server = null, 
   game._fpsLastUpdate = performance.now()
   // Opening the editor builds every chunk - don't judge fps on that.
   game._editorResHoldUntil = performance.now() + 2000
+}
+
+// The land round you is built while the screen is still black, a slice per
+// frame (BlockChunks.rush), so opening a game never freezes; the rest fills
+// in, nearest first, right after. LAND_WAIT_MS: however slow, show it then.
+const LAND_READY_BLOCKS = 40
+const LAND_WAIT_MS = 4000
+const LAND_REST_MS = 3000
+async function openLand(game) {
+  const bm = game.buildMode
+  const chunks = bm._chunks
+  if (!chunks) return
+  chunks.rush(true)
+  const stop = performance.now() + LAND_WAIT_MS
+  const frame = () => new Promise((r) => requestAnimationFrame(r))
+  do await frame()
+  while (bm.survival?.active && performance.now() < stop && chunks.waitingNear(bm.tryMode.pos.x, bm.tryMode.pos.z, LAND_READY_BLOCKS))
+  chunks.rush(false, LAND_REST_MS)
+  // The fps up to here says nothing about the device.
+  game._editorResHoldUntil = performance.now() + LAND_REST_MS
+  game._gfxSlow = 0
 }
 
 // Fades #play-fade (a black cover over everything) in (1) or out (0).
@@ -759,16 +781,25 @@ export function _updateRecommendedDifficultyHint(game) {
 export const MIN_FPS = 30
 const SLOW_SAMPLES = 40
 const LOWER_HOLD_MS = 30000
+// Really slow (under 25 or 20 fps): each sample counts for more and the next step
+// comes sooner - 13 fps for half a minute is too long (2026-12-27).
+const VERY_SLOW_MS = 50
+const VERY_SLOW_COUNT = 5
+const QUITE_SLOW_MS = 40
+const QUITE_SLOW_COUNT = 3
+const VERY_SLOW_HOLD_MS = 6000
+// The page's own work takes this much of each frame: the processor is the
+// slow part, and drawing fewer pixels only makes the picture blurry.
+const CPU_BOUND = 0.7
 export function _autoLowerGraphics(game, msPerFrame, now) {
   const s = game.settings
-  if (!game.buildMode?.survival?.active || msPerFrame < 1000 / MIN_FPS) return false
-  const auto = s.graphicsLevelAuto === true || (s.graphicsLevelAuto == null && s.graphicsLevel === game._deviceGraphicsLevel)
+  if (msPerFrame < 1000 / MIN_FPS || !_canAutoLower(game) || now < (game._gfxLowerHold || 0)) return false
   const at = GRAPHICS_LEVELS.indexOf(s.graphicsLevel)
-  if (!auto || at <= 0 || now < (game._gfxLowerHold || 0)) return false
-  game._gfxSlow = (game._gfxSlow || 0) + 1
+  const verySlow = msPerFrame > VERY_SLOW_MS
+  game._gfxSlow = (game._gfxSlow || 0) + (verySlow ? VERY_SLOW_COUNT : msPerFrame > QUITE_SLOW_MS ? QUITE_SLOW_COUNT : 1)
   if (game._gfxSlow < SLOW_SAMPLES) return false
   game._gfxSlow = 0
-  game._gfxLowerHold = now + LOWER_HOLD_MS
+  game._gfxLowerHold = now + (verySlow ? VERY_SLOW_HOLD_MS : LOWER_HOLD_MS)
   const level = GRAPHICS_LEVELS[at - 1]
   game._applyGraphicsLevel(level)
   s.graphicsLevelAuto = true
@@ -778,13 +809,20 @@ export function _autoLowerGraphics(game, msPerFrame, now) {
   return true
 }
 
+// In a game, on a level the game picked itself, with one below it.
+function _canAutoLower(game) {
+  const s = game.settings
+  const auto = s.graphicsLevelAuto === true || (s.graphicsLevelAuto == null && s.graphicsLevel === game._deviceGraphicsLevel)
+  return !!game.buildMode?.survival?.active && auto && GRAPHICS_LEVELS.indexOf(s.graphicsLevel) > 0
+}
+
 // Map editor auto resolution (Auto Quality setting) - holds 60 fps by
 // giving up high-DPI extra pixels when frames run slow, and taking them
 // back once there's headroom. Called every ~500ms with the average frame
 // time. Steps down fast (one slow sample), steps up slowly (after 6 good
 // samples, never within 20s of a step down), so it settles instead of
 // bouncing.
-export function _updateEditorResScale(game, msPerFrame, now) {
+export function _updateEditorResScale(game, msPerFrame, now, jsMs = 0) {
   if (!game.settings.autoQuality || now < (game._editorResHoldUntil || 0)) return
   const scale = game._editorResScale ?? 1
   // Slow = well over the frame time the player asked for (60 fps, or
@@ -805,7 +843,7 @@ export function _updateEditorResScale(game, msPerFrame, now) {
     if (game.buildMode.stepAutoView(-1)) {
       game._editorResHoldUntil = now + 2000
       game._editorResUpAfter = now + 20000
-    } else if (canLower) {
+    } else if (canLower && !(jsMs > msPerFrame * CPU_BOUND && _canAutoLower(game))) {
       game._editorResScale = down
       game._editorResUpAfter = now + 20000
       // Draw straight away - a resize clears the canvas, and waiting for

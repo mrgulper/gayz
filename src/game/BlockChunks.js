@@ -28,6 +28,11 @@ const PAD = CHUNK + 2
 const UNREAD = 0
 // Time per frame spent rebuilding the open world's chunks (see flush()).
 const LAZY_BUDGET_MS = 5
+// While a game opens (rush()): the land round you is built behind the black
+// screen, this long per frame, so nothing freezes; for a moment after that
+// the rest still gets more time than usual.
+const RUSH_DARK_MS = 80
+const RUSH_AFTER_MS = 10
 // A chunk mesh's numbers are only needed until the graphics card has its
 // own copy - nothing reads them back (a change rebuilds the chunk), so the
 // copy in memory is dropped right after upload. That kept about as much
@@ -889,7 +894,7 @@ export class BlockChunks {
     // Real-life ground changes the chunks' shapes too: rebuild on a change.
     if (realShape !== this.realAmt) {
       this.realAmt = realShape
-      this.rebuildAll()
+      this._rebuildSoon()
     }
     this.fx.round.value = round
     this.fx.realWater.value = realShape
@@ -898,7 +903,7 @@ export class BlockChunks {
     const shapes = round > 0
     if (shapes !== this.shapes) {
       this.shapes = shapes
-      this.rebuildAll()
+      this._rebuildSoon()
     }
     this.fx.real.value = real
     this.fx.grade.value = grade
@@ -1083,11 +1088,14 @@ export class BlockChunks {
   // click dirties 1-4 chunks, and a full load is a one-off. Lazy chunks
   // (the open world's) get LAZY_BUDGET_MS per frame, nearest `focus` (x/z
   // in blocks) first. share (0..1) shrinks that slice on a slow device
-  // (BuildMode.workShare).
-  // Returns true if any chunk was rebuilt.
+  // (BuildMode.workShare). No focus (tests): everything, right now.
+  // Returns true if any chunk was rebuilt; builtNear says how close to
+  // focus the nearest of them was (blocks, 0 = under you).
   flush(blocksByChunk, focus = null, share = 1) {
     let built = false
+    this.builtNear = Infinity
     if (this.dirty.size) {
+      this.builtNear = 0
       for (const key of this.dirty) {
         this._build(key, blocksByChunk.get(key))
         this.lazy.delete(key)
@@ -1096,13 +1104,17 @@ export class BlockChunks {
       built = true
     }
     if (this.lazy.size) {
-      const until = performance.now() + LAZY_BUDGET_MS * share
+      const now = performance.now()
+      const rush = this._rush
+      if (rush && !rush.dark && now > rush.until) this._rush = null
+      const until = !focus ? Infinity : now + (rush ? (rush.dark ? RUSH_DARK_MS : RUSH_AFTER_MS) : LAZY_BUDGET_MS * share)
       const fx = focus ? focus.x / CHUNK : 0
       const fz = focus ? focus.z / CHUNK : 0
       const order = [...this.lazy].map((key) => {
         const [cx, , cz] = key.split(',').map(Number)
         return [(cx + 0.5 - fx) ** 2 + (cz + 0.5 - fz) ** 2, key]
       }).sort((a, b) => a[0] - b[0])
+      this.builtNear = Math.min(this.builtNear, Math.sqrt(order[0][0]) * CHUNK)
       for (const [, key] of order) {
         this._build(key, blocksByChunk.get(key))
         this.lazy.delete(key)
@@ -1113,8 +1125,35 @@ export class BlockChunks {
     return built
   }
 
-  // Every built chunk again, on the next flush (their uploaded copies are
-  // gone after a lost graphics connection - see dropAfterUpload).
+  // A game opens: everything waiting is built nearest first, a slice per
+  // frame, instead of the whole city in one long frame (2026-12-27: that
+  // one frame was 0.7 s on a fast Mac and 2.5 s on a slow laptop).
+  // rush(false): the screen is no longer dark, go easier for `ms` more.
+  rush(dark, ms = 0) {
+    if (dark) {
+      for (const key of this.dirty) this.lazy.add(key)
+      this.dirty.clear()
+    }
+    this._rush = { dark, until: performance.now() + ms }
+  }
+
+  // Is any land within `blocks` of x/z (in blocks) still waiting?
+  waitingNear(x, z, blocks) {
+    const near = (key) => {
+      const [cx, , cz] = key.split(',').map(Number)
+      return Math.hypot((cx + 0.5) * CHUNK - x, (cz + 0.5) * CHUNK - z) < blocks
+    }
+    for (const key of this.dirty) if (near(key)) return true
+    for (const key of this.lazy) if (near(key)) return true
+    return false
+  }
+
+  // Another graphics level: the old shapes stay up until each chunk's turn
+  // comes, nearest first, so the switch doesn't freeze the game.
+  _rebuildSoon() {
+    for (const key of this.chunks.keys()) this.markLazy(key)
+  }
+
   // The lumpy top of block x, y, z as _lumpyTop draws it: 16 [u, v, h]
   // points (4 x 4, row by row in z), or null if its top is flat. Used to
   // lay the breaking crack over the lumps (BuildTryMode).
@@ -1158,6 +1197,8 @@ export class BlockChunks {
     return pts
   }
 
+  // Every built chunk again, on the next flush (their uploaded copies are
+  // gone after a lost graphics connection - see dropAfterUpload).
   rebuildAll() {
     for (const key of this.chunks.keys()) this.dirty.add(key)
   }
@@ -1166,6 +1207,7 @@ export class BlockChunks {
     for (const key of [...this.chunks.keys()]) this._disposeChunk(key)
     this.dirty.clear()
     this.lazy.clear()
+    this._rush = null
     this._glow.clear()
     this._glowByChunk.clear()
   }

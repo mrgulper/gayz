@@ -3355,3 +3355,69 @@ test('leaving a game shows the game recap card', async ({ page }) => {
   expect(b.visit).toContain('10 zombies')
   expect(c.open).toBe(false)
 })
+
+// Speed fixes (2026-12-27): the land isn't built twice or all in one frame
+// when a game opens, a slow computer gets a lighter level soon (and keeps
+// its sharp picture), and the big map's tiles look plans up the short way.
+test('a game opens without building the city twice, and slow computers get help soon', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => window.__game?.playBtn, null, { timeout: 60000 })
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__testNoDraw = true
+    g.settings.graphicsLevel = 'realistic'
+    g.settings.graphicsLevelAuto = false
+    const out = {}
+    await g._enterBuildMode({ map: 'map3', play: true })
+    const bm = g.buildMode
+    const ch = bm._chunks
+    // Pieces already built that a change of look asks for again. (New land
+    // growing next to a piece may rebuild it - that's as it should be.)
+    let again = 0
+    const soon = ch._rebuildSoon
+    ch._rebuildSoon = function () { again += ch.chunks.size; return soon.call(this) }
+    out.rushing = ch._rush?.dark === true && ch.dirty.size === 0 && ch.lazy.size > 0
+    for (let i = 0; i < 400 && ch._rush?.dark; i++) await new Promise((f) => setTimeout(f, 50))
+    ch._rebuildSoon = soon
+    out.ready = !ch.waitingNear(bm.tryMode.pos.x, bm.tryMode.pos.z, 24)
+    out.twice = again
+    out.built = ch.chunks.size > 5
+
+    // Another level: the shapes wait their turn, the old ones stay up.
+    g._tick = () => {}
+    ch.flush(bm._chunkCells)
+    const had = ch.chunks.size
+    g._applyGraphicsLevel('detailed')
+    bm._applyGraphicsLook()
+    out.soon = ch.dirty.size === 0 && ch.lazy.size === had && ch.chunks.size === had
+
+    // Plans over a box: the short way gives exactly the long way's list.
+    const w = bm.world
+    for (let x = -6; x <= 6; x++) for (let z = -6; z <= 6; z++) w._plan(x, z)
+    const box = [-4096, -4096, 4096, 4096]
+    const quick = w._plansOver(...box, 0, true)
+    const real = w._plans
+    const slow = new Map(real)
+    Object.defineProperty(slow, 'size', { value: Infinity })
+    w._plans = slow
+    const long = w._plansOver(...box, 0, true)
+    w._plans = real
+    out.plans = quick.length > 0 && quick.length === long.length && quick.every((p, i) => p === long[i])
+
+    // 13 fps, the processor busy the whole time: a lighter level within
+    // seconds, and not one pixel fewer.
+    Object.assign(g.settings, { autoQuality: true, graphicsLevel: 'realistic', graphicsLevelAuto: true, viewDistance: 'far' })
+    g._editorResScale = 1
+    g._gfxLowerHold = g._editorResHoldUntil = g._gfxSlow = 0
+    let now = performance.now() + 60000
+    for (let i = 0; i < 10; i++) g._updateEditorResScale(77, (now += 500), 70)
+    out.level = g.settings.graphicsLevel
+    out.sharp = g._editorResScale
+    // The graphics card is the slow part: fewer pixels first, as before.
+    g._updateEditorResScale(77, now + 500, 10)
+    out.fewer = g._editorResScale < 1
+    bm.survival.stop()
+    return out
+  })
+  expect(r).toEqual({ rushing: true, ready: true, twice: 0, built: true, soon: true, plans: true, level: 'detailed', sharp: 1, fewer: true })
+})
