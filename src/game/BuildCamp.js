@@ -25,6 +25,7 @@
 //   Fog, GoldFog.js.)
 // - Pet Races (CampRace.js) and the Shop Stand (CampStand.js), 2026-11-27.
 import * as THREE from 'three'
+import { keepTagSmall } from './TagSize.js'
 import { buildTexturedCharacter, loadSkinTexture } from './MenuAvatar3D.js'
 import { t } from './i18n.js'
 import { MOB_HEIGHT } from './PlayRules.js'
@@ -89,7 +90,7 @@ export function nameTag(text, B, style = '') {
   sprite.position.y = (MOB_HEIGHT + 0.4) * B
   sprite.userData.text = text
   sprite.userData.style = style
-  return sprite
+  return keepTagSmall(sprite, B)
 }
 
 export class BuildCamp {
@@ -241,7 +242,8 @@ export class BuildCamp {
     if (shop.panelOpen) return true
     // Up in a party mode's sky arena the camp is far below: nothing here
     // to use (2026-11-28, the Quest Board's prompt showed in Quiz Show).
-    if (this.s?.party?.sky) return false
+    // (The story's places are up there too.)
+    if (this.s?.party?.sky || this.s?.goldFog) return false
     // Looking through the Telescope: stop (CampTelescope.js).
     if (this.telescope?.looking) return this.telescope.use()
     // Lying in the Hammock: Use gets you up (CampHammock.js).
@@ -466,7 +468,7 @@ export class BuildCamp {
     // Up in a party mode's sky arena: the camp's below, so no prompts.
     // Only sideways distance was checked, so "Press E to talk to the
     // Quest Board" showed over the arena (2026-11-28).
-    if (this.s?.party?.sky) {
+    if (this.s?.party?.sky || this.s?.goldFog) {
       if (this._prompt) this._prompt.style.display = 'none'
       return
     }

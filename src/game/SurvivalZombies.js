@@ -1,6 +1,7 @@
 // Survival zombies (moved out of BuildSurvival.js, 2026-12-01): spawning, making,
 // moving, thinking, hurting and removing zombies.
 // Functions take the BuildSurvival object (surv) first; BuildSurvival keeps one-line stand-ins.
+import { keepTagSmall } from './TagSize.js'
 import { monsterZombie } from './BeMonster.js'
 import { bossDown } from './BossMoves.js'
 import { godZombie } from './GodHand.js'
@@ -514,6 +515,7 @@ export function _makeZombie(surv, id, x, y, z, health, boss, kind = null, look =
   tag.center.set(0.5, 0)
   tag.position.y = (ZOMBIE_HEIGHT * zombie.size * (zombie.tall || 1) + 0.3) * surv.B
   tag.renderOrder = 5
+  keepTagSmall(tag, surv.B)
   group.add(tag)
   zombie.tag = tag
   const glow = zombie.shine ? null : zombieGlow(tier, 1.8 * zombie.size * (zombie.wide || 1) * surv.B)
@@ -687,9 +689,12 @@ export function _moveZombieAxis(surv, zb, axis, amount) {
 // walking on into you: there every step turned it right round, so a crowd on
 // someone standing still shook and spun (2026-12-23). Nearer than BODY_R it
 // backs off. Both are inside ATTACK_RANGE, so it bites the same.
-export const STAND_R = 0.85
-const BODY_R = 0.7
+// (0.85 and 0.7 until 2026-12-26: its face filled the whole screen.)
+export const STAND_R = 1.1
+const BODY_R = 0.95
 const BACK_SPEED = 3
+// ...and how fast it's put back when the others shove it into you.
+const PUSH_SPEED = 8
 // How fast it turns to where it's going (a second).
 const TURN = 14
 
@@ -907,6 +912,17 @@ export function _updateZombie(surv, zb, dt, player, speed) {
   // Zombie spiders walk straight up a wall in the way (ZombieKinds.js).
   const climbing = (zb.climbs || scramble) && wall
   if (climbing) zb.vy = CLIMB * 1.3
+  // The crowd behind it can't push it into your face either.
+  if (near) {
+    const ox = zb.x - player.x
+    const oz = zb.z - player.z
+    const d = Math.hypot(ox, oz)
+    if (d < BODY_R && d > 0.02) {
+      const out = Math.min(BODY_R - d, PUSH_SPEED * dt)
+      surv._moveZombieAxis(zb, 'x', (ox / d) * out)
+      surv._moveZombieAxis(zb, 'z', (oz / d) * out)
+    }
+  }
   // Jump up a block when it's in the way, or the path goes up.
   if (zb.onGround && !near && (blocked || ty > zb.y + 0.6) && !onLadder && !climbing) {
     zb.vy = JUMP

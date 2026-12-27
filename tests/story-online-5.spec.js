@@ -191,7 +191,10 @@ test('Story online: the golden jungle, pumps, fruit and statues', async ({ brows
   await both([a, b], () => window.F().line.turning && window.F().line.left < 9)
   await a.evaluate(() => { window.F().line.left = 0.2 })
   await both([a, b], () => window.F().line.off === 1 && window.F()._got === 1)
-  // The fog bites only the one who's in it.
+  // The fog bites only the one who's in it. (No statue may: on a slow machine
+  // one had time to walk up to the starter - 2026-12-26.)
+  await a.evaluate(() => { setInterval(() => { for (const z of window.S()?.zombies || []) z.attackCd = 99 }, 20) })
+  await a.evaluate(() => { for (const z of window.S().zombies) z.attackCd = 99 })
   await count(a)
   await count(b)
   await goTo(b, 0, 995)

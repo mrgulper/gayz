@@ -6,6 +6,7 @@
 // a server...), so any new mob only needs adding to mobs() below.
 // Owned by BuildSurvival (`s.hpBars`), stepped from its update().
 import * as THREE from 'three'
+import { keepTagSmall } from './TagSize.js'
 import { PlayAnimals } from './PlayAnimals.js'
 
 const SHOW_S = 3
@@ -105,7 +106,7 @@ export class MobHealthBars {
     // Hangs just under the name tag.
     sprite.center.set(0.5, 1)
     sprite.renderOrder = 6
-    group.add(sprite)
+    group.add(keepTagSmall(sprite, this.s.B))
     m._hpBar = { sprite, tex, ctx: cv.getContext('2d'), px: -1 }
     this.shown.add(m)
     return m._hpBar
