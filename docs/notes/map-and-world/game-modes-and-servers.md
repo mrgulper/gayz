@@ -365,6 +365,7 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - A block id that isn't in BlockTypes places nothing, without an error: Duel Arena's stand and Build Battle's first block were `'oak'` (it's `'oakplanks'`).
 
 ## Fifth polish look: party modes and phones (2026-12-28)
+- Kart Racing bots: `BOT_V` 12.5-14.5 -> 14-16 (2026-12-28). Robot races: a clean driver won 19 of 32 (24 of 30 before), one who wobbles and hits walls 2 of 32 (8 of 46 before). Half a block a second changes who wins, so measure again after a change.
 - While someone is down (`SAFE_S` modes) another shot does nothing: no point, no longer stun.
 - After a stun nobody can stun you again for `SAFE_S[kind]` seconds (`pm.safe`, everyone works it out from the stuns, so it isn't synced); your marker blinks white. A mode with its own hits must check `pm.safe` too (Dodgeball, Laser Tag do).
 - `stunBots` modes: bots carry a pistol, only shoot who they can see (`pm.sees`), and `_tracer` draws the shot (guests too). An ext can change a bot's aim with `pickTarget` and its speed with `pace`. King of the Hill: only `HILL_BOTS` stand on the hill, the rest roam.
