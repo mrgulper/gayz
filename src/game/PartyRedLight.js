@@ -28,7 +28,7 @@ export const RG_Y = 274
 export const ROUND = 150
 export const LANES = 10
 export const LANE_W = 2
-export const LEN = 50
+export const LEN = 100 // (50 was over in 10-17 s, 2026-12-27)
 export const G_MIN = 2
 export const G_MAX = 5
 export const TURN_S = 0.7
@@ -128,6 +128,12 @@ export class PartyRedLight {
     return this.pm.phase === 'play'
   }
 
+  // Caught: my feet stay put until the next green (a key still held down
+  // got you caught again and again).
+  speed() {
+    return this._held ? 0 : 1
+  }
+
   home(me) {
     return { x: Math.round(me.x), y: RG_Y + 1, z: Math.round(me.z) }
   }
@@ -179,6 +185,7 @@ export class PartyRedLight {
     this._sent = 0
     this._done = false
     this._caughtN = 0
+    this._held = false
   }
 
   _botStart(b) {
@@ -293,6 +300,7 @@ export class PartyRedLight {
     this._p = 0
     this._moved = 0
     this._last = null
+    this._held = true
     this._caughtN++
     s._message(t('rglCaught'), 2.5)
     sfx('clank')
@@ -316,10 +324,11 @@ export class PartyRedLight {
       if (L.kind === 'red') this._moved = 0
       this._light = L.kind
     }
+    if (L.kind === 'green' || !this._racing()) this._held = false
     if (!this._racing()) return
     const pos = s.bm.tryMode?.pos
     if (!pos) return
-    if (this._last && !this._done) {
+    if (this._last && !this._done && !this._held) {
       const d = Math.hypot(pos.x - this._last.x, pos.z - this._last.z) + Math.abs(pos.y - this._last.y)
       if (L.kind === 'red' && L.since > GRACE) this._moved += d
     }

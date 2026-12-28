@@ -9,7 +9,7 @@
 // rolls the way you're looking, harder the further back you stand from it
 // (up to PUTT_REACH blocks). A stroke counts each putt. A ball that drops in
 // the cup is done for that hole; when every ball is in (or HOLE_S runs out -
-// then MISS_STROKES are added for a ball still out) everyone moves on. Two
+// then a ball still out counts as MISS_STROKES more than the worst one in) everyone moves on. Two
 // zombies shamble back and forth across the lane: a ball that rolls into
 // one gets knocked away. Fewest strokes after the last hole wins.
 //
@@ -26,6 +26,7 @@ export const GOLF_Y = 240
 export const HOLES = 3
 export const HOLE_S = 70
 export const MISS_STROKES = 2
+export const MISS_MIN = 8 // ...and never less than this for the hole
 export const PUTT_REACH = 6
 export const GOLF_ZOMBIES = 2
 const LANE_W = 7 // inside the walls
@@ -88,24 +89,26 @@ export class PartyGolf {
 
   begin(people) {
     this.hole = 0
-    this._startHole(people)
     for (const p of people) this.pm.score[p.id] = 0
+    this._startHole(people)
   }
 
   _startHole(people) {
     this.holeLeft = HOLE_S
     this.balls.clear()
+    this._before = { ...this.pm.score } // strokes when this hole began
     const tee = this.tee()
-    people.forEach((p, i) => this.balls.set(p.id, { x: tee.x + ((i % 4) - 1.5) * 0.8, z: tee.z + Math.floor(i / 4) * 0.8, vx: 0, vz: 0, cup: false }))
+    people.forEach((p, i) => this.balls.set(p.id, { x: tee.x + ((i % 6) - 2.5) * 1.05, z: tee.z + Math.floor(i / 6) * 0.8, vx: 0, vz: 0, cup: false }))
     const l = this._lane()
     this.zombies = Array.from({ length: GOLF_ZOMBIES }, (_, i) => ({ x: l.x + 1 + Math.random() * (LANE_W - 2), z: l.z + 8 + i * 8, dir: i % 2 ? 1 : -1 }))
-    if (this.pm.phase === 'play') this._goTo(this.tee())
+    if (this.pm.phase === 'play') this._goTo(this._myTee())
   }
 
   placeBot(b) {
-    const at = this.tee()
-    b.x = b.tx = at.x + (Math.random() - 0.5) * 3
-    b.z = b.tz = at.z - 1
+    // Behind its own ball: nobody starts inside anybody.
+    const at = this.balls.get(b.id) || this.tee()
+    b.x = b.tx = at.x
+    b.z = b.tz = at.z - 1.2
     b.y = b.ty = GOLF_Y + 1
     b.vy = 0
   }
@@ -118,7 +121,8 @@ export class PartyGolf {
       if (!this.balls.has(p.id)) {
         const tee = this.tee()
         this.balls.set(p.id, { x: tee.x, z: tee.z, vx: 0, vz: 0, cup: false })
-        if (!(p.id in pm.score)) pm.score[p.id] = 0
+        // Came in late: level with the last one, not ahead of everyone.
+        if (!(p.id in pm.score)) pm.score[p.id] = Math.max(0, ...Object.values(pm.score))
       }
     }
     for (const id of [...this.balls.keys()]) if (!people.some((p) => p.id === id)) this.balls.delete(id)
@@ -163,7 +167,11 @@ export class PartyGolf {
     }
     const done = [...this.balls.values()].every((b) => b.cup)
     if (done || this.holeLeft <= 0) {
-      for (const [id, b] of this.balls) if (!b.cup) pm.score[id] = (pm.score[id] || 0) + MISS_STROKES
+      // A ball still out is always worse than one that's in (it was only two
+      // strokes: whoever did nothing at all won, 2026-12-27).
+      const took = (id) => (pm.score[id] || 0) - (this._before?.[id] || 0)
+      const worst = Math.max(MISS_MIN - MISS_STROKES, ...[...this.balls].filter(([, b]) => b.cup).map(([id]) => took(id)))
+      for (const [id, b] of this.balls) if (!b.cup) pm.score[id] = (this._before?.[id] || 0) + Math.max(worst, took(id)) + MISS_STROKES
       if (this.hole + 1 >= HOLES) return this.timeUp()
       this.hole++
       pm._say = { k: 'golfNextHole', n: this.hole + 1 }
@@ -220,14 +228,15 @@ export class PartyGolf {
     let best = ''
     let low = Infinity
     let tie = false
-    for (const [id, n] of Object.entries(this.pm.score)) {
+    const all = Object.entries(this.pm.score)
+    for (const [id, n] of all) {
       if (n < low) {
         low = n
         best = id
         tie = false
       } else if (n === low) tie = true
     }
-    this.pm._end(tie || !best ? 'tie' : best)
+    this.pm._end(tie || !best ? 'tie' : best, all.filter(([, n]) => n === low).map(([id]) => id))
   }
 
   // A bot walks to just behind its ball.
@@ -280,18 +289,26 @@ export class PartyGolf {
     tm.vel?.set(0, 0, 0)
     s.bm.camera.position.set(at.x * this.B, (GOLF_Y + 1 + 1.62) * this.B, (at.z - 1.2) * this.B)
     s.bm._yaw = Math.PI
+    s.bm._pitch = -0.25 // the ball at your feet in view
   }
 
   // The first tee.
   enter() {
-    this._goTo(this.tee())
+    this._goTo(this._myTee())
+  }
+
+  // Behind my own ball (waiting: next to my friends).
+  _myTee() {
+    const tee = this.tee()
+    const b = this.pm.phase === 'play' ? this.balls.get(this.pm.myId) : null
+    return b ? { x: b.x, z: tee.z } : { x: tee.x + Math.max(-2.6, Math.min(2.6, this.pm.sideStep(1.05))), z: tee.z }
   }
 
   events(was) {
     const pm = this.pm
-    if (pm.phase === 'play' && (was.phase !== 'play' || was.round !== pm.round)) this._goTo(this.tee())
+    if (pm.phase === 'play' && (was.phase !== 'play' || was.round !== pm.round)) this._goTo(this._myTee())
     if (pm.phase === 'play' && this._shownHole !== this.hole) {
-      if (this._shownHole !== undefined && was.phase === 'play') this._goTo(this.tee())
+      if (this._shownHole !== undefined && was.phase === 'play') this._goTo(this._myTee())
       this._shownHole = this.hole
     }
     if (pm.phase !== 'play') this._shownHole = undefined

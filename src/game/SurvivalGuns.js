@@ -129,7 +129,8 @@ export function _pickWeapon(surv, id) {
   const oldId = surv.weaponId
   if (switching) surv._ammoByWeapon[surv.weaponId] = { mag: surv.mag, reserve: surv.reserve }
   surv.weaponId = id
-  if (!story) surv.bm.game?._setPlayWeapon?.(id)
+  // (A bare-hands party mode's knife isn't your pick for the next game.)
+  if (!story && !surv.party?.handsOnly) surv.bm.game?._setPlayWeapon?.(id)
   if (surv.fromMenu && !story) surv.bm.game?._playStats?.countWeapon(id)
   surv._nextShotAt = 0
   surv._reloadLeft = 0

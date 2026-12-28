@@ -62,8 +62,11 @@ export class PartySimon {
 
   placeBot(b) {
     const h = this.pm.home
-    b.x = b.tx = h.x + 0.5 + (Math.random() - 0.5) * 8
-    b.z = b.tz = h.z + 0.5 + (Math.random() - 0.5) * 8
+    // Round the middle, not in it: that's where the players start.
+    const a = Math.random() * Math.PI * 2
+    const r = 3 + Math.random() * 2
+    b.x = b.tx = h.x + 0.5 + Math.cos(a) * r
+    b.z = b.tz = h.z + 0.5 + Math.sin(a) * r
     b.y = b.ty = SS_Y + 1
     b.vy = 0
   }
@@ -185,7 +188,7 @@ export class PartySimon {
   // The middle of the floor.
   enter() {
     const h = this.pm.home
-    this.s.bm.tryMode.pos.set(h.x + 0.5, SS_Y + 1, h.z + 0.5)
+    this.s.bm.tryMode.pos.set(h.x + 0.5 + this.pm.sideStep(), SS_Y + 1, h.z + 0.5)
     this.s.bm.tryMode.vel?.set(0, 0, 0)
   }
 

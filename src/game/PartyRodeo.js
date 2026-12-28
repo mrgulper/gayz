@@ -48,7 +48,7 @@ export const STYLES = {
   camel: { moves: ['sideA', 'sideB'], power: 0.72, gap: [1.2, 2], dur: [0.9, 1.4] },
 }
 export const TEL = 0.55 // the warning (head down) before each buck
-export const CALM_S = 3 // no bucks at the very start
+export const CALM_S = 6 // no bucks at the very start (time to read what to do)
 export const BUCK = 2.2 // how fast a buck pushes your lean (guess)
 export const CORRECT = 2.4 // how fast leaning back pulls it in (guess)
 export const DRIFT = 0.45 // it tips over on its own (guess)

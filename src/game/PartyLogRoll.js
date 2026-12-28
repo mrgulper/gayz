@@ -38,7 +38,7 @@ export const AXIS_UP = 1.2 // the log's middle over the water's floor block
 export const POOL_Z = 4 // water z -POOL_Z..POOL_Z
 export const DOCK_Z = 6 // the outs watch from here
 export const EDGE = 0.65 // feet this far off the top = in the water
-export const LEAD_S = 3 // the log holds still this long first
+export const LEAD_S = 6 // the log holds still this long first (time to read what to do)
 export const SURF0 = 0.7 // the spin at the start (blocks/s at the top)
 export const SURF_GROW = 0.03 // quicker each second
 export const SURF_MAX = 2.8

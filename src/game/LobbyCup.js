@@ -108,7 +108,8 @@ export class LobbyCup {
     if (p.winner === 'tie') {
       // Teams: nobody was better. Own scores: whoever shared the top.
       const top = own ? Math.max(0, ...ids.map(pts)) : 0
-      for (const id of ids) if (own ? top > 0 && pts(id) === top : p.teams.has(id)) out[id] = TIE_PTS
+      const shared = p.tied || []
+      for (const id of ids) if (own ? (shared.length ? shared.includes(id) : top > 0 && pts(id) === top) : p.teams.has(id)) out[id] = TIE_PTS
       return out
     }
     const won = ids.filter((id) => p._won(id))

@@ -373,7 +373,8 @@ export class PartyCampfire {
   }
 
   enter() {
-    const at = this.seat(0)
+    // (Bots sit from seat 1 up, friends from the other end.)
+    const at = this.seat((MAX_ENTRIES - (this.pm.rank() % MAX_ENTRIES)) % MAX_ENTRIES)
     const tm = this.s.bm.tryMode
     if (!tm?.pos) return
     tm.pos.set(at.x, CF_Y + 1, at.z)
