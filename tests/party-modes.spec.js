@@ -576,7 +576,7 @@ test('Paint Wars, Build Battle and Escape Rooms', async ({ page }) => {
     const mine = p.plotAt(p.plots.get(p.myId))
     out.platform = s.bm.getBlockAt(mine.x, 220, mine.z) === 'smoothquartz'
     out.onMyPlot = Math.abs(s.bm.tryMode.pos.y - 221) < 0.5
-    out.palette = s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'oak')
+    out.palette = s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'oakplanks')
     out.canBuildMine = !s._protects(mine.x + 2, 221, mine.z + 2)
     const other = p.plotAt((p.plots.get(p.myId) + 1) % 8)
     out.cantBuildOthers = s._protects(other.x + 2, 221, other.z + 2) && s._protects(mine.x, 220, mine.z)
@@ -4074,7 +4074,7 @@ test('Sandcastle Contest', async ({ page }) => {
     out.playing = p.phase === 'play' && p.sub === 'build' && p.plots.size === 6 && p.left <= 120 && p.left > 100
     const mine = p.plotAt(p.plots.get(p.myId))
     out.sandFloor = s.bm.getBlockAt(mine.x, 220, mine.z) === 'sand'
-    out.palette = s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'sandstone') && !s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'oak')
+    out.palette = s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'sandstone') && !s.inv.hotbar.some((it) => it?.kind === 'block' && it.id === 'oakplanks')
     out.startText = /Sandcastle/.test(p._startText())
     // My blocks: one on the lowest row, one on top of it.
     out.canBuild = !s._protects(mine.x + 2, 221, mine.z + 2)
@@ -5767,7 +5767,7 @@ test('Jump Rope', async ({ page }) => {
     const period = (n) => Math.max(0.8, 2 - (n - 1) * 0.06)
     out.faster = period(2) < period(1) && period(99) === 0.8
     const was = () => ({ phase: 'play', round: pm.round, out: new Set(pm.out) })
-    const tc = (n) => (n === 1 ? 3 : 0) + period(n) / 2
+    const tc = (n) => (n === 1 ? 6 : 0) + period(n) / 2
     // Turn 1: everyone in the air in time - nobody out.
     pm.left = 170
     const n1 = P.turn

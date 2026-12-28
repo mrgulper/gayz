@@ -34,7 +34,7 @@ export const BENCH_Z = 7 // where the outs watch from
 export const SLOT_GAP = 1.2
 export const R = 2.25 // how far the rope swings out from its axis (blocks)
 export const AXIS_UP = 2.3 // the axis over the floor (the turners' hands)
-export const LEAD_S = 3 // turn 1 waits this long first (the rope held up)
+export const LEAD_S = 6 // turn 1 waits this long first (the rope held up; time to read what to do)
 export const CLEAR = 0.2 // feet this high over the floor = over the rope
 const BOT_AIR = 0.56 // how long a bot's hop keeps it over the rope
 const BOT_ERR = [0.06, 0.018] // a bot's timing slip: base + per turn

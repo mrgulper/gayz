@@ -523,6 +523,8 @@ function zombieSkin() {
 export const SAVED_RUN_KEY = 'gayz-play-saved-run'
 export const num = (v, lo, hi, d = lo) => (Number.isFinite(Number(v)) ? Math.min(hi, Math.max(lo, Number(v))) : d)
 
+const ARENA_Y = 140 // party modes' sky arenas are all higher than this
+
 export class BuildSurvival {
   constructor(buildMode, blockSize) {
     this.bm = buildMode
@@ -1183,7 +1185,7 @@ export class BuildSurvival {
       if (this.ring && !this.horde) this._startRing()
       else if (this.onboard.active || this.training || this.goldFog || this.horde) this._pickWeapon(this.weaponId)
       // Bare-hands party modes (Sumo Push, Rodeo): nothing to pick.
-      else if (this.party?.ext?.handsOnly) this._pickWeapon('melee')
+      else if (this.party?.handsOnly) this._pickWeapon('melee')
       // An invisible owner only watches (OwnerDropIn.js): no picker in the way.
       else if (this.ownerMode === 'ghost') this._pickWeapon(this.weaponId)
       else this._firstPick()
@@ -1457,16 +1459,7 @@ export class BuildSurvival {
     this._fires?.clear()
     this.bm.spectate?.exit()
     // Blocks placed this game go again (the saved map never changes).
-    if (this._placed?.size) {
-      const bm = this.bm
-      bm._suppressUndoRecording = true
-      for (const [key, type] of this._placed) {
-        const [x, y, z] = key.split(',').map(Number)
-        if (bm.getBlockAt(x, y, z) === type) bm.removeBlock(x, y, z)
-      }
-      bm._suppressUndoRecording = false
-      this._placed.clear()
-    }
+    this._clearPlaced()
     this.inv?.show(false)
     this._drops?.clear()
     this.lootMarks?.dispose()
@@ -2269,7 +2262,20 @@ export class BuildSurvival {
 
   _updateCorpses(dt) { return SurvivalCorpses._updateCorpses(this, dt) }
 
-  // Top of the first solid block at or below (x, y, z), in blocks.
+  // What this game put down goes again (fromY: only from that high up).
+  _clearPlaced(fromY = -Infinity) {
+    if (!this._placed?.size) return
+    const bm = this.bm
+    bm._suppressUndoRecording = true
+    for (const [key, type] of this._placed) {
+      const [x, y, z] = key.split(',').map(Number)
+      if (y < fromY) continue
+      if (bm.getBlockAt(x, y, z) === type) bm.removeBlock(x, y, z)
+      this._placed.delete(key)
+    }
+    bm._suppressUndoRecording = false
+  }
+
   // Mode voting (PartyVote.js): the next round is another party mode. The
   // host's own vote picks it; a guest follows the host's sync (PlayNet).
   // Out of a sky arena into a ground mode: back down onto the ground.
@@ -2280,7 +2286,13 @@ export class BuildSurvival {
     const wasSky = old.sky
     // A camp screen still open belongs to the place we're leaving.
     closeCampScreen(false)
+    const hadHands = old.handsOnly
+    // (Plots are block edits friends hear about: the host takes them back.)
+    if (old.bb && old.runs) old._clearPlots(true)
     old.dispose()
+    // The old arena goes: it hung in the sky, and stood in the way of the
+    // next one at about the same height (2026-12-27).
+    if (wasSky) this._clearPlaced(ARENA_Y)
     this.cfg.mode = kind
     this.party = new PartyMode(this, kind)
     const tm = this.bm.tryMode
@@ -2297,10 +2309,21 @@ export class BuildSurvival {
       this.bm.camera.position.set(x * this.B, (tm.pos.y + 1.62) * this.B, z * this.B)
     }
     this.party.stage()
+    // In my hands: nothing, or my own gun again after a mode without one.
+    if (this.party.handsOnly) this.forceWeapon('melee')
+    else if (hadHands && this.weaponId === 'melee') {
+      const mine = this.bm.game?.settings?.playWeapon
+      this.forceWeapon(mine && mine !== 'melee' && canPlayWeapon(mine) ? mine : DEFAULT_PLAY_WEAPON)
+    }
+    // (A rod, pie or glove has the knife's id: draw what I hold anew.)
+    tm._gunId = null
+    tm._showGun?.()
+    if (tm._gun && this.holding) tm._gun.visible = false
     // Into a mode where the lobby's Gun Rules count (GunRules.js).
     if (!gunOk(this, this.weaponId)) this.forceWeapon(allowedGun(this, this.weaponId))
   }
 
+  // Top of the first solid block at or below (x, y, z), in blocks.
   _groundUnder(x, y, z) {
     const cx = Math.floor(x)
     const cz = Math.floor(z)

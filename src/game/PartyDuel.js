@@ -155,7 +155,7 @@ export class PartyDuel {
     const [a, b] = this.fighters
     const ha = this.hp.get(a) ?? 0
     const hb = this.hp.get(b) ?? 0
-    this.pm._end(ha === hb ? 'tie' : ha > hb ? a : b)
+    this.pm._end(ha === hb ? 'tie' : ha > hb ? a : b, [a, b])
   }
 
   // A bot fighter keeps its distance and side-steps; a watching bot stays.
@@ -226,7 +226,7 @@ export class PartyDuel {
     // Cover in the middle.
     for (const [x, z] of [[0, -3], [0, 3], [-3, 0], [3, 0]]) for (let y = 1; y <= 2; y++) put(hx + x, DUEL_Y + y, hz + z, 'cobblestone')
     // The stand for everyone watching, over the south wall.
-    for (let x = -4; x <= 4; x++) for (let z = HALF + 2; z <= HALF + 4; z++) put(hx + x, DUEL_Y + H, hz + z, 'oak')
+    for (let x = -4; x <= 4; x++) for (let z = HALF + 2; z <= HALF + 4; z++) put(hx + x, DUEL_Y + H, hz + z, 'oakplanks')
     bm._suppressUndoRecording = false
   }
 

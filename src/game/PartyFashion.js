@@ -300,7 +300,7 @@ export class PartyFashion {
   enter() {
     const h = this.pm.home
     const tm = this.s.bm.tryMode
-    tm.pos.set(h.x + 5.5, FS_Y + 1, h.z + 0.5)
+    tm.pos.set(h.x + 5.5, FS_Y + 1, h.z + 0.5 + this.pm.sideStep())
     tm.vel?.set(0, 0, 0)
   }
 

@@ -205,7 +205,7 @@ export const ROLLS = 2
 export const TURN_S = 14
 const PIN_R = 0.3
 const PIN_CHAIN = 0.55 // a falling pin knocks a neighbour this often
-const BOT_AIM = 1.4 // how far off a bot's roll can be (blocks)
+const BOT_AIM = 2.6 // how far off a bot's roll can be (blocks)
 export const PAINT_R = 16
 const SPLAT_R = 1.6
 const BOT_PAINT_EVERY = [0.45, 1]
@@ -216,7 +216,7 @@ const PLOT_GAP = 3
 const PLOTS = 8 // 2 rows of 4
 const PLOT_H = 14 // how high you can build
 export const BB_Y = 220
-export const BB_PALETTE = ['oak', 'stonebricks', 'glass', 'concrete', 'redsandstone', 'quartz', 'oaklog', 'birchleaves', 'sealantern', 'prismarinebricks', 'terracotta', 'pumpkin']
+export const BB_PALETTE = ['oakplanks', 'stonebricks', 'glass', 'concrete', 'redsandstone', 'quartz', 'oaklog', 'birchleaves', 'sealantern', 'prismarinebricks', 'terracotta', 'pumpkin']
 export const BB_THEMES = ['house', 'castle', 'tree', 'monster', 'rocket', 'boat', 'tower', 'animal', 'car', 'statue']
 export const SC_PALETTE = ['sand', 'sandstone', 'smoothsandstone', 'cutsandstone', 'chiseledsandstone', 'sandstonebricks', 'redsand', 'redsandstone', 'prismarine', 'sealantern', 'braincoralblock', 'horncoralblock']
 export const SC_THEMES = ['castle', 'pyramid', 'lighthouse', 'palace', 'fort', 'crab', 'turtle', 'mermaid']
@@ -225,6 +225,17 @@ export const TIDE_WASH = 20 // seconds left: it washes the lowest row away
 const BB_STACK = 64
 const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'buildBattle', 'sandcastleContest', 'floorLava', 'sumoPush', 'rodeo', 'paperPlanes', 'bridgeBuilder', 'dominoChain', 'campfireStories', 'towerStack', 'memoryMatch', 'spotChange', 'hamsterBall', 'hairSalon', 'potteryWheel'])
 const TEAM_MODES = new Set(['captureFlag', 'zombieSoccer', 'paintWars'])
+// Modes where a gun does nothing: no gun picker, and empty hands while you
+// play (2026-12-27). (Sumo Push, Rodeo... say so in their own file.)
+const NO_GUN = new Set(['musicalChairs', 'simonSays', 'quizShow', 'fashionShow', 'drawGuess', 'limbo', 'jumpRope', 'relayRace', 'tugOfWar', 'floorLava', 'obstacleCourse', 'miniGolf'])
+const NO_PICKER = new Set(['hideSeek', 'hotPotato', 'buildBattle', 'sandcastleContest'])
+// Sky arenas with nothing else to catch you: over the fence and you're put
+// back in, FALL_BACK blocks down (you fell ~200 and stayed there, 2026-12-27).
+const CATCH_FALL = new Set([...NO_GUN, 'campfireStories', 'rpsShowdown', 'redLightGreenLight', 'zombieVolleyball', 'dodgeball', 'laserTag', 'duelArena', 'bombDefuse', 'sackRace', 'eggSpoonRace', 'stiltRace', 'congaLine'].filter((k) => k !== 'floorLava' && k !== 'obstacleCourse'))
+const FALL_BACK = 10
+// Their how-to is the same for everyone, so it's already up while you wait
+// for the first round (the round itself starts too fast to read it).
+const EARLY_HOW_TO = new Set(['musicalChairs', 'simonSays', 'quizShow', 'limbo', 'rodeo', 'paperPlanes', 'jumpRope', 'rpsShowdown', 'logRolling', 'redLightGreenLight', 'miniGolf'])
 const TAG_DIST = 1.2
 const STUN_SPEED = 0.4
 const BOT_SPEED = 5.2
@@ -314,6 +325,8 @@ export class PartyMode {
     survival.bm.scene.add(this.arena)
     this._marks = new Map() // id -> team mark mesh over their head
     this.ext = PARTY_EXT[kind] ? new PARTY_EXT[kind](this) : null
+    if (NO_GUN.has(kind)) Object.assign(this.ext, { handsOnly: true, noThrow: true, gunAllowed: (id) => id === 'melee' })
+    this.tied = [] // a tie: who shares first place
     // Mode voting on the end screen (PartyVote.js).
     this.nextVote = new PartyVote(this, PARTY_MODES)
     this.switchTo = '' // the mode the vote picked (BuildSurvival swaps it in)
@@ -337,6 +350,51 @@ export class PartyMode {
   // gun picker, which holds the wait).
   get sky() {
     return !!this.ext?.home || this.bb
+  }
+
+  // No gun picker at the start (BuildSurvival.start).
+  get handsOnly() {
+    return !!this.ext?.handsOnly || NO_PICKER.has(this.kind)
+  }
+
+  // Nothing in my hands (NO_GUN): the knife's model is an empty one while
+  // the mode is on, also when the gun models load late.
+  _emptyHands() {
+    if (!NO_GUN.has(this.kind)) return
+    const s = this.s
+    if (s.weaponId !== 'melee') s.forceWeapon?.('melee')
+    const v = s.bm.game?.weapons?.viewmodels
+    if (!v?.melee || v.melee === this._empty) return
+    this._knife = v.melee
+    this._empty ||= new THREE.Group()
+    this._empty.visible = false
+    v.melee = this._empty
+    if (s.bm.tryMode._gunId === 'melee') s.bm.tryMode._gunId = null
+    if (!s.holding) s.bm.tryMode._showGun?.()
+  }
+
+  // Fell out of a sky arena: back in at my spot.
+  _catchFall() {
+    const tm = this.s.bm.tryMode
+    if (!CATCH_FALL.has(this.kind) || !this.home || !tm?.active || this.s._ride || this.s.spectating) return
+    if (tm.pos.y > this.home.y - FALL_BACK) return
+    this.ext.enter?.()
+    tm.vel?.set(0, 0, 0)
+    tm.knock = null
+    const B = this.s.B
+    this.s.bm.camera.position.set(tm.pos.x * B, (tm.pos.y + 1.62) * B, tm.pos.z * B)
+  }
+
+  // Which one of the real players I am (0, 1, 2...), the same on every screen.
+  rank() {
+    return [this.myId, ...(this.s.net?.players?.keys() || [])].sort().indexOf(this.myId)
+  }
+
+  // Friends and bots who start at the same spot stand side by side, not
+  // inside each other: how far to the side I go (blocks).
+  sideStep(gap = 1.2) {
+    const i = this.rank()
+    return (i % 2 ? 1 : -1) * Math.ceil(i / 2) * gap
   }
 
   // Build Battle or Sandcastle Contest (the same plots, bag and voting).
@@ -445,6 +503,8 @@ export class PartyMode {
       this._drawBot(b, dt)
     }
     this._drawArena(dt)
+    this._emptyHands()
+    this._catchFall()
     this._markPlayers()
     this._events()
     this.nextVote.render()
@@ -529,6 +589,9 @@ export class PartyMode {
     for (const id of this.out) if (!ids.has(id)) this.out.delete(id)
     if (TEAM_MODES.has(this.kind) || this.ext?.teams) for (const p of people) if (!this.teams.has(p.id)) this.teams.set(p.id, this._smallerTeam())
     this.left -= dt
+    // (For a tie: who was still in just before the last ones went out.)
+    const still = people.filter((p) => !this.out.has(p.id)).map((p) => p.id)
+    if (still.length) this._stillIn = still
     if (this.kind === 'hideSeek') this._runHide(people)
     else if (this.kind === 'captureFlag') this._runFlags(people)
     else if (this.kind === 'kingHill') this._runHill(people, dt)
@@ -557,6 +620,8 @@ export class PartyMode {
       if (this.bb) this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
       if (this.ext?.home) this.home = this.ext.home(me)
       if (this.kind === 'zombieSoccer') this.home = this._pitch || (this._pitch = openField(this.s, me, GOAL_GAP / 2) || this.home)
+      // Bowling: the lane out in the open too (it ran through stalls and walls).
+      if (this.kind === 'zombieBowling') this.home = this._pitch || (this._pitch = openField(this.s, me, BOWL_GAP / 2 + 3) || this.home)
       if (this.kind === 'captureFlag') this._reachableBases()
     }
     this.phase = 'play'
@@ -659,10 +724,31 @@ export class PartyMode {
     b.vy = 0
   }
 
-  _end(winner) {
+  // tied: who shares first place in a tie (left out: worked out here).
+  _end(winner, tied = null) {
     this.phase = 'end'
     this.left = END_S
     this.winner = winner
+    this.tied = winner === 'tie' ? tied || this._sharedFirst() : []
+    if (this.tied.length === 1) {
+      this.winner = this.tied[0]
+      this.tied = []
+    }
+  }
+
+  // Everyone for themselves, and no single winner: the ones still in (or
+  // the last to go out together), else the ones with the most points.
+  // Nobody when nobody got anywhere. Teams don't share.
+  _sharedFirst() {
+    if (TEAM_MODES.has(this.kind) || this.kind === 'hideSeek' || this.ext?.teams || this.ext?.won || this.kind.endsWith('eathmatch')) return []
+    const ids = this._people().map((p) => p.id)
+    if (ids.length < 2) return []
+    if (this.out.size) {
+      const still = ids.filter((id) => !this.out.has(id))
+      return still.length ? still : ids.filter((id) => this._stillIn?.includes(id))
+    }
+    const top = Math.max(0, ...ids.map((id) => this.score[id] || 0))
+    return top > 0 ? ids.filter((id) => this.score[id] === top) : []
   }
 
   // The clock ran out: the most points wins (Hide and Seek: the hiders).
@@ -800,6 +886,16 @@ export class PartyMode {
       if (d > 0.9 || Math.abs(b.y - p.y) > 1.6 || this.stunned.has(p.id)) continue
       b.vx = (dx / (d || 1)) * KICK
       b.vz = (dz / (d || 1)) * KICK
+      // A bowling bot rolls it where it aims (a nudge a bit off the middle
+      // sent it metres wide over the whole lane: no pins, ever).
+      if (this.kind === 'zombieBowling' && p.bot) {
+        const head = this.spot('b')
+        const gx = head.x + 1.2 - b.x
+        const gz = head.z + (p.bot.aim || 0) - b.z
+        const gd = Math.hypot(gx, gz) || 1
+        b.vx = (gx / gd) * KICK
+        b.vz = (gz / gd) * KICK
+      }
       b.vy = this.kind === 'zombieBowling' ? 0.5 : 3
       kicked = true
     }
@@ -1939,12 +2035,17 @@ export class PartyMode {
     const s = this.s
     const was = this._was
     const seeker = this.seekers.has(this.myId)
+    let howTo = false
     if (this.phase !== was.phase || this.round !== was.round) {
-      if (this.phase === 'wait') s._message(t('partyGetReady', { mode: this._modeName() }), 4)
+      if (this.phase === 'wait') {
+        const early = this.round === 1 && EARLY_HOW_TO.has(this.kind) && this.ext.startText()
+        s._message(early || t('partyGetReady', { mode: this._modeName() }), early ? Math.max(4, this.left) : 4)
+      }
       else if (this.phase === 'play') {
-        if (this.kind === 'zombieSoccer' && this.home) this._toMyEnd()
+        if ((this.kind === 'zombieSoccer' || this.kind === 'zombieBowling') && this.home) this._toMyEnd()
         const text = this._startText()
         s._message(text, readTime(text))
+        howTo = true
       }
       else if (this.phase === 'end') this._roundOver()
     } else if (this.phase === 'play' && this.kind === 'hideSeek' && seeker && !was.seeker) s._message(t('partyFound'), 4)
@@ -1964,7 +2065,9 @@ export class PartyMode {
     }
     const said = this.phase === 'end' ? this._endText : ''
     this._endText = ''
-    const extra = this._hearEvents(was, !!said && !this.kind.endsWith('eathmatch'))
+    // (What the mode says in the same moment doesn't wipe the how-to: its
+    // card or the top line shows it too.)
+    const extra = this._hearEvents(was, (!!said || (howTo && EARLY_HOW_TO.has(this.kind))) && !this.kind.endsWith('eathmatch'))
     if (this.kind === 'zombieBowling' && this.phase === 'play' && this.turn !== was.turn && this.turn === this.myId) s._message(t('partyBowlYourTurn', { s: TURN_S }), 4)
     if (this._say && this.runs) this._sayNow(this._say)
     this._say = null
@@ -2026,6 +2129,7 @@ export class PartyMode {
   _won(me = this.myId) {
     const w = this.winner
     if (this.ext?.won) return this.ext.won(me)
+    if (w === 'tie') return this.tied.includes(me)
     if (this.kind === 'hideSeek') return (w === 'h' && !this.seekers.has(me)) || (w === 's' && this.seekers.has(me))
     if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) return w === me
     return !!w && w === this.teams.get(me)
@@ -2045,13 +2149,23 @@ export class PartyMode {
     }
     const w = this.winner
     let who
-    if (w === 'tie') who = t('partyTie')
+    if (w === 'tie') who = this._tieText()
     else if (this.ext?.winText) who = this.ext.winText(w)
     else if (this.kind === 'hideSeek') who = t(w === 's' ? 'partySeekersWin' : 'partyHidersWin')
     else if (this.kind === 'kingHill') who = w === this.myId ? t('partyKingWinsYou') : t('partyKingWins', { name: this._name(w) })
     else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = w === this.myId ? t('partyPlayerWinsYou') : t('partyPlayerWins', { name: this._name(w) })
     else who = t('partyTeamWins', { team: t(w === 'r' ? 'partyRed' : 'partyBlue') })
     this._endText = `${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`
+  }
+
+  // "You and Bean tie for first place!", or that nobody won.
+  _tieText() {
+    const ids = this.tied
+    if (!ids.length) return t(!this.ownScores || this.kind === 'duelArena' || this.kind.endsWith('eathmatch') ? 'partyTie' : 'partyNobodyWon')
+    const mine = ids.includes(this.myId)
+    if (ids.length > 3) return t(mine ? 'partyTieManyYou' : 'partyTieMany', { n: mine ? ids.length - 1 : ids.length })
+    const names = [...ids].sort((a, b) => (b === this.myId) - (a === this.myId)).map((id) => this._name(id))
+    return ids.length === 2 ? t('partyTieTwo', { a: names[0], b: names[1] }) : t('partyTieThree', { a: names[0], b: names[1], c: names[2] })
   }
 
   _name(id) {
@@ -2215,6 +2329,7 @@ export class PartyMode {
       t: +this.left.toFixed(1),
       r: this.round,
       w: this._out(this.winner),
+      ti: this.tied.map((id) => this._out(id)),
       h: this.home ? [this.home.x, this.home.y, this.home.z] : null,
       tm,
       sk: [...this.seekers].map((id) => this._out(id)),
@@ -2254,6 +2369,7 @@ export class PartyMode {
     this.left = Number(d.t) || 0
     this.round = Number(d.r) || 1
     this.winner = typeof d.w === 'string' && (ok(d.w) || ['r', 'b', 'h', 's', 'tie'].includes(d.w)) ? d.w : ''
+    this.tied = this.winner === 'tie' ? [].concat(d.ti || []).filter(ok) : []
     this.home = Array.isArray(d.h) && d.h.length === 3 && d.h.every(Number.isFinite) ? { x: d.h[0], y: d.h[1], z: d.h[2] } : null
     this.teams = new Map(Object.entries(d.tm || {}).filter(([id, v]) => ok(id) && (v === 'r' || v === 'b')))
     this.seekers = new Set([].concat(d.sk || []).filter(ok))
@@ -2313,6 +2429,11 @@ export class PartyMode {
 
   dispose() {
     this.ext?.dispose?.()
+    const v = this.s.bm.game?.weapons?.viewmodels
+    if (this._knife && v?.melee === this._empty) {
+      v.melee = this._knife
+      if (this.s.bm.tryMode._gunId === 'melee') this.s.bm.tryMode._gunId = null
+    }
     this.nextVote.dispose()
     this.capPick?.dispose()
     for (const id of [...this.bots.keys()]) this._removeBot(id)
@@ -2385,7 +2506,7 @@ function sandShape(theme, n = 0) {
   return out.filter((b) => b[3])
 }
 
-const PARTY_CARDS = ['cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card', 'cw-card', 'fd-card', 'hd-card', 'hh-card', 'lf-card', 'lm-card', 'rps-card', 'tr-card', 'wb-card', 'ws-card', 'zc-card']
+const PARTY_CARDS = ['lag-warning', 'cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card', 'cw-card', 'fd-card', 'hd-card', 'hh-card', 'lf-card', 'lm-card', 'rps-card', 'tr-card', 'wb-card', 'ws-card', 'zc-card']
 
 function disposeTree(root) {
   root.traverse((o) => {
@@ -2414,7 +2535,7 @@ function botShape(theme) {
   } else {
     for (let y = 0; y < 3; y++) for (let x = 2; x <= 6; x++) for (let z = 2; z <= 6; z++) {
       if (x !== 2 && x !== 6 && z !== 2 && z !== 6) continue
-      put(x, y, z, x === 4 && z === 2 && y < 2 ? null : y === 1 && (x === 2 || x === 6) && z === 4 ? 'glass' : 'oak')
+      put(x, y, z, x === 4 && z === 2 && y < 2 ? null : y === 1 && (x === 2 || x === 6) && z === 4 ? 'glass' : 'oakplanks')
     }
     for (let k = 0; k < 3; k++) for (let x = 2 + k; x <= 6 - k; x++) for (let z = 2 + k; z <= 6 - k; z++) {
       if (k < 2 && x > 2 + k && x < 6 - k && z > 2 + k && z < 6 - k) continue

@@ -752,6 +752,8 @@ function cleanParty(v, kind) {
     t: num(v.t, 0, 1000),
     r: Math.round(num(v.r, 1, 1e6)),
     w: typeof v.w === 'string' && (id(v.w) || ['r', 'b', 'h', 's', 'tie'].includes(v.w)) ? v.w : '',
+    // A tie: who shares first place.
+    ti: [].concat(v.ti || []).filter(id).slice(0, 40),
     h,
     tm,
     sk: [].concat(v.sk || []).filter(id).slice(0, 40),

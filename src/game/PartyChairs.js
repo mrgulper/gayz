@@ -168,7 +168,8 @@ export class PartyChairs {
   enter() {
     const tm = this.s.bm.tryMode
     const h = this.pm.home
-    tm.pos.set(h.x + 0.5 + RING_R + 1.5, MC_Y + 1, h.z + 0.5)
+    const a = this.pm.rank() * 0.35
+    tm.pos.set(h.x + 0.5 + Math.cos(a) * (RING_R + 1.5), MC_Y + 1, h.z + 0.5 + Math.sin(a) * (RING_R + 1.5))
     tm.vel?.set(0, 0, 0)
   }
 
@@ -181,7 +182,7 @@ export class PartyChairs {
     }
     const key = pm.phase === 'play' ? `${this.sub}${this.n}` : ''
     if (key !== this._sub) {
-      if (pm.phase === 'play' && this.sub === 'music') s._message(t('chairsMusic', { n: this.n }), 3)
+      if (pm.phase === 'play' && this.sub === 'music') s._message(t(this.n === 1 ? 'chairsMusicOne' : 'chairsMusic', { n: this.n }), 3)
       if (pm.phase === 'play' && this.sub === 'grab' && !pm.out.has(pm.myId)) {
         s._message(t('chairsGrab', { n: GRAB_S }), 3)
         try { audioEngine.playSpecial?.('scratch') } catch { /* no audio */ }
@@ -281,7 +282,7 @@ export class PartyChairs {
   hud() {
     const pm = this.pm
     const alive = this._alive(pm._people()).length
-    let mid = t(this.sub === 'music' ? 'chairsHudMusic' : 'chairsHudGrab', { n: this.n, p: alive })
+    let mid = t(`${this.sub === 'music' ? 'chairsHudMusic' : 'chairsHudGrab'}${this.n === 1 ? 'One' : ''}`, { n: this.n, p: alive })
     if (pm.out.has(pm.myId)) mid += ` · ${t('chairsOutTag')}`
     return mid
   }
