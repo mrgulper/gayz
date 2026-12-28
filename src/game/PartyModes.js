@@ -604,7 +604,7 @@ export class PartyMode {
       const tm = this.teams.get(b.id)
       const at = tm ? this.spot(tm) : null
       if (this.ext?.placeBot) this.ext.placeBot(b)
-      else if (at) this._place(b, at.x + (Math.random() - 0.5) * 4, at.z + (Math.random() - 0.5) * 4)
+      else if (at) this._placeNear(b, at)
       b.hideAt = null
       b.shotIn = BOT_SHOT_EVERY[0] + Math.random() * (BOT_SHOT_EVERY[1] - BOT_SHOT_EVERY[0])
     }
@@ -637,6 +637,19 @@ export class PartyMode {
     const cam = this.s.bm.camera
     cam.position.set(tm.pos.x * B, (tm.pos.y + 1.62) * B, tm.pos.z * B)
     this.s.bm._yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2
+  }
+
+  // Somewhere around a base or goal, on the same floor: not past the map's
+  // edge (it floated up into the sky) or up on a pillar (2026-12-27).
+  _placeNear(b, at) {
+    for (let i = 0; i < 16; i++) {
+      const x = at.x + (Math.random() - 0.5) * 4
+      const z = at.z + (Math.random() - 0.5) * 4
+      if (!this.s._hasFloor(x, at.y + 2, z)) continue
+      this._place(b, x, z)
+      if (Math.abs(b.y - at.y) <= 1) return
+    }
+    this._place(b, at.x, at.z)
   }
 
   _place(b, x, z) {
