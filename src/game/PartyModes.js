@@ -2442,7 +2442,9 @@ export class PartyMode {
   }
 
   stun(id, by = '') {
-    if (this.safe.has(id)) return
+    // Already down, or just back up: a shot does nothing (you could shoot the
+    // same one over and over, a point each time, and they never got up).
+    if (this.safe.has(id) || (SAFE_S[this.kind] && this.stunned.has(id))) return
     this.stunned.set(id, this.ext?.stunS ?? STUN_S)
     this._dropFlags(id)
     this.ext?.onStun?.(id, by)

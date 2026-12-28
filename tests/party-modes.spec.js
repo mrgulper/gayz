@@ -7706,6 +7706,10 @@ test('party modes: a real kart road, a head start, a safe moment, falling lava b
     pm.update(0.01)
     pm.stun(pm.myId, 'b1')
     out.stunned = pm.stunned.has(pm.myId)
+    // Shot again while down: it doesn't start over.
+    pm.stunned.set(pm.myId, 0.5)
+    pm.stun(pm.myId, 'b1')
+    out.notLonger = pm.stunned.get(pm.myId) === 0.5
     pm._backUp(0)
     pm.stunned.delete(pm.myId)
     pm._backUp(0.01)
@@ -7734,7 +7738,7 @@ test('party modes: a real kart road, a head start, a safe moment, falling lava b
     return out
   })
   expect(r.kartRoad).toBe(37)
-  for (const k of ['kartHands', 'headStart', 'afterHead', 'stunned', 'safe', 'endless', 'lavaFalls', 'lateBomb']) expect(r[k], k).toBe(true)
+  for (const k of ['kartHands', 'headStart', 'afterHead', 'stunned', 'notLonger', 'safe', 'endless', 'lavaFalls', 'lateBomb']) expect(r[k], k).toBe(true)
 })
 
 test.describe('party modes on a phone on its side', () => {

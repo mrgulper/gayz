@@ -365,6 +365,7 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - A block id that isn't in BlockTypes places nothing, without an error: Duel Arena's stand and Build Battle's first block were `'oak'` (it's `'oakplanks'`).
 
 ## Fifth polish look: party modes and phones (2026-12-28)
+- While someone is down (`SAFE_S` modes) another shot does nothing: no point, no longer stun.
 - After a stun nobody can stun you again for `SAFE_S[kind]` seconds (`pm.safe`, everyone works it out from the stuns, so it isn't synced); your marker blinks white. A mode with its own hits must check `pm.safe` too (Dodgeball, Laser Tag do).
 - `stunBots` modes: bots carry a pistol, only shoot who they can see (`pm.sees`), and `_tracer` draws the shot (guests too). An ext can change a bot's aim with `pickTarget` and its speed with `pace`. King of the Hill: only `HILL_BOTS` stand on the hill, the rest roam.
 - `ext.botsFall` = no floor under a bot, it falls. Without it a bot floats: `_groundUnder` gives the bot's own height back when there's nothing within 64 blocks. That's why Lava bots never lost.
