@@ -500,6 +500,18 @@ export class BuildTryMode {
     // Settings > Controls > Starting Camera View.
     this.view = Math.max(0, VIEWS.indexOf(this.bm.game?.settings?.defaultCameraView || 'first'))
     const p = { x: cam.position.x / B, y: cam.position.y / B - EYE, z: cam.position.z / B }
+    // Trying a Plain map from outside its platform (where the editor's camera
+    // starts): on the platform instead, not falling into the void for ever.
+    if (isFlatWorld()) {
+      const top = (x, z, from) => {
+        for (let y = from; y > -40; y--) if (this.bm.getBlockAt(x, y, z)) return y
+        return null
+      }
+      if (top(Math.floor(p.x), Math.floor(p.z), Math.floor(p.y)) === null) {
+        const y = top(0, 0, 60)
+        if (y !== null) Object.assign(p, { x: 0.5, y: y + 1, z: 0.5 })
+      }
+    }
     for (let i = 0; i < 200 && this._hits(p.x, p.y, p.z); i++) p.y += 1
     this.pos.set(p.x, p.y, p.z)
     this._spawn.copy(this.pos)

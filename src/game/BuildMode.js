@@ -34,7 +34,8 @@ import { HEAVEN_FLOOR } from './HeavenRealm.js'
 import { BuildTools } from './BuildTools.js'
 import { PlaySpectate } from './PlaySpectate.js'
 import { BuildSky } from './BuildSky.js'
-import { BuildTouch } from './BuildTouch.js'
+import { BuildTouch, isTouchDevice } from './BuildTouch.js'
+import { EditorTouch } from './EditorTouch.js'
 import { BuildGadgets } from './BuildGadgets.js'
 import { BuildSpecials } from './BuildSpecials.js'
 import { BLOCK_TYPES, VALID_TYPE_IDS, BLOCK_BY_ID } from './BlockTypes.js'
@@ -194,6 +195,8 @@ const MENU_TIPS = [
   { key: 'buildTip17', code: 'OPS_PER_EDIT' },
   { key: 'buildTip18', code: 'COIN_PER_KILL' },
 ]
+// What an unused hotbar holds (_fillEmptyHotbar).
+const STARTER_HOTBAR = ['grass', 'dirt', 'stone', 'cobblestone', 'oakplanks', 'oaklog', 'brick', 'glass', 'whitewool', 'sealantern']
 const MENU_TIP_KEYS = MENU_TIPS.map((tip) => tip.key)
 // Held with V (see update()'s zoomTarget) - narrows the FOV for a "look
 // further" zoomed view rather than a real render-distance change, same
@@ -589,6 +592,8 @@ export class BuildMode {
     this.survival = new BuildSurvival(this, BLOCK_SIZE)
     // Touch controls for walking/playing on a phone (BuildTouch.js).
     this.touch = new BuildTouch(this)
+    // ...and for building in the Map Editor on one (EditorTouch.js).
+    this.editorTouch = new EditorTouch(this)
     // Share codes + Community Maps, and building live with friends.
     this.share = new BuildShare(this)
     // Quest Maker: quests saved with the map (MapQuests.js).
@@ -728,6 +733,7 @@ export class BuildMode {
     setBiomeTheme(false, this.game?.settings)
     setHomePaused(false)
     this.touch.update(0)
+    this.editorTouch.update()
     this.tryMode.drawBuildMap(0, false)
     window.removeEventListener('pagehide', this._onPageHide)
     document.removeEventListener('visibilitychange', this._onPageHide)
@@ -1716,6 +1722,34 @@ export class BuildMode {
     if (this._redoBtnEl) this._redoBtnEl.disabled = this._redoStack.length === 0
   }
 
+  // A right-click in the editor (or + on a phone): the tool that is on, or
+  // place a block.
+  placeClick() {
+    if (this.tools.mode) {
+      if (!this._emptyHanded()) this.tools.click()
+    } else if (this.lineToolMode) {
+      if (!this._emptyHanded()) this._lineToolClick()
+    } else if (this.copyToolMode) this._copyToolClick()
+    else this._placeFromCamera()
+  }
+
+  // Nothing in this hotbar slot: say so, rather than doing nothing.
+  _emptyHanded() {
+    if (this.selectedType) return false
+    this.game?._showHomepageToast?.(t('editorEmptySlot'))
+    return true
+  }
+
+  // A map whose hotbar was never filled starts with ten blocks to build
+  // with (2026-12-28; it used to start empty, and clicks did nothing).
+  _fillEmptyHotbar() {
+    if (this.gameMenu?.forGame || this.hotbar.some(Boolean)) return
+    this.hotbar = [...STARTER_HOTBAR]
+    this.selectedType = this.hotbar[this.activeHotbarIndex]
+    this._updateInvisibleGhost()
+    this._renderHotbar()
+  }
+
   _placeFromCamera() {
     this._raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const hit = this._raycastGridAligned()
@@ -1729,6 +1763,7 @@ export class BuildMode {
     if (this.toggleDoor(...hit.existingBlock)) return
     if (this.gadgets.use(...hit.existingBlock, false)) return
     const [px, py, pz] = hit.placeAt
+    if (this._emptyHanded()) return
     if (this._wouldOverlapCamera(px, py, pz)) return
     if (BLOCK_BY_ID.get(this.selectedType)?.shape === 'door' && this._wouldOverlapCamera(px, py + 1, pz)) return
     // A new sign asks what to write on it first (Cancel places nothing).
@@ -1866,6 +1901,17 @@ export class BuildMode {
       picker.append(left, right)
       picker.classList.add('split')
       this._pickerSideEl = right
+      // A phone has no Tab key to close it with (shown on touch screens only).
+      const x = document.createElement('button')
+      x.type = 'button'
+      x.className = 'build-picker-x'
+      x.textContent = '✕'
+      x.setAttribute('aria-label', t('editorTouchClose'))
+      x.addEventListener('click', (e) => {
+        e.stopPropagation()
+        if (this.pickerOpen) this.togglePicker()
+      })
+      left.querySelector('.build-picker-toolbar')?.append(x)
       try {
         const saved = JSON.parse(localStorage.getItem(EDITOR_STORE_KEY) || '[]')
         this._editorStore = Array.from({ length: EDITOR_STORE_SIZE }, (_, i) => (BLOCK_BY_ID.has(saved[i]) ? saved[i] : null))
@@ -1898,6 +1944,8 @@ export class BuildMode {
     let drag = null
     const listOf = (where) => (where === 'hotbar' ? this.hotbar : this._editorStore)
     picker.addEventListener('pointerdown', (e) => {
+      // A finger scrolls the blocks and taps one; the storage half is for a mouse.
+      if (e.pointerType === 'touch') return
       const item = e.target.closest('.build-picker-item')
       const slot = e.target.closest('.bp-slot')
       let id = null
@@ -2361,7 +2409,8 @@ export class BuildMode {
       // Real cursor isn't usable until pointer lock actually releases (see
       // the exitPointerLock() call right below) - focusing before that
       // resolves is a silent no-op in some browsers.
-      if (!game) setTimeout(() => this._pickerSearchInput?.focus(), 0)
+      // (Not on a phone: the keyboard would cover the blocks.)
+      if (!game && !isTouchDevice()) setTimeout(() => this._pickerSearchInput?.focus(), 0)
     }
     if (document.pointerLockElement === this.renderer.domElement && this.pickerOpen) {
       document.exitPointerLock()
@@ -2597,6 +2646,7 @@ export class BuildMode {
     this.together.update(dt)
     this._updateCampDisplay(dt)
     this.touch.update(dt)
+    this.editorTouch.update()
     // Animals put down in the editor walk about (in a game BuildSurvival
     // steps them, wild ones too).
     if (!this.survival.active) this._animals().update(dt, { wild: false })
@@ -2643,7 +2693,9 @@ export class BuildMode {
     if (this._keys.has('KeyA')) inputDir.sub(right)
     if (this._keys.has('Space')) inputDir.y += 1
     if (this._keys.has('ShiftLeft')) inputDir.y -= 1
-    if (inputDir.lengthSq() > 0) inputDir.normalize()
+    // A phone's stick (EditorTouch.js): pushed half way flies half as fast.
+    if (this._editMove) inputDir.addScaledVector(forward, this._editMove.y).addScaledVector(right, this._editMove.x)
+    if (inputDir.lengthSq() > 1) inputDir.normalize()
     const targetVelocity = inputDir.multiplyScalar(FLY_SPEED)
     this._velocity.x = THREE.MathUtils.damp(this._velocity.x, targetVelocity.x, FLY_ACCEL_LERP_SPEED, dt)
     this._velocity.y = THREE.MathUtils.damp(this._velocity.y, targetVelocity.y, FLY_ACCEL_LERP_SPEED, dt)

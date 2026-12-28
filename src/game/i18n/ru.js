@@ -6,6 +6,7 @@ export default {
   menuSubtitle: 'Разрушенный городской квартал — выживай, добывай, стреляй',
   menuSubhint: 'Ищи сторожевые вышки в конце лестниц вдоль проспекта — внутри сундуки',
   playBtn: 'Нажмите, чтобы играть',
+  playSign: 'ИГРАТЬ',
   settingsBtn: 'Настройки',
   settingsTitle: 'Настройки',
   tabLanguage: 'Язык',

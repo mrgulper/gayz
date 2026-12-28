@@ -250,7 +250,7 @@ export class BuildTouch {
         this._jumpId = null
         this.bm._keys.delete(getKeyFor('jump'))
       }
-      this._el.querySelector(`[data-tp-id="${id}"]`)?.classList.remove('down')
+      this._el.querySelector(`.down[data-tp-id="${id}"]`)?.classList.remove('down')
     }
   }
 

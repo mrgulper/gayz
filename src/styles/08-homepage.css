@@ -155,7 +155,8 @@
 /* Class-style icon grid (companion role / loadout pickers). */
 .class-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* (0: a long word can't push the third card off a phone.) */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
 }
 

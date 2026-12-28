@@ -40,6 +40,8 @@
         // Hide My Coins / Hide Chat (Settings > Social): hidden from the first paint.
         if (__s && __s.hideCurrency === true) document.documentElement.classList.add('hide-currency')
         if (__s && __s.hideChat === true) document.documentElement.classList.add('hide-chat')
+        // Another language: the empty PLAY / GAME MODE plates (LanguageApply.js).
+        if (__s && __s.language && __s.language !== 'en') document.documentElement.classList.add('own-signs')
         // Homepage unlock ladder (HomeUnlocks.js - keep in step): a brand-new
         // device (no settings, no finished game) starts with a short homepage;
         // finished games unlock the rest, 5 = everything.
@@ -2171,7 +2173,7 @@
                 <h4 class="mode-group-title" id="game-mode-group-survival">Survival</h4>
                 <button class="mode-select-btn class-btn active" data-game-mode="classic" id="game-mode-classic" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🧟</span></div>
-                  <span>Classic</span>
+                  <span id="game-mode-classic-label">Classic</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="takeBack" id="game-mode-take-back" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🏙️</span></div>
@@ -2183,19 +2185,19 @@
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="zombieDefense" id="game-mode-zombie-defense" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🛡️</span></div>
-                  <span>Zombie Defense</span>
+                  <span id="game-mode-zombie-defense-label">Zombie Defense</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="bossHunt" id="game-mode-boss-hunt" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">👑</span></div>
-                  <span>Boss Hunt</span>
+                  <span id="game-mode-boss-hunt-label">Boss Hunt</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="zombieRush" id="game-mode-zombie-rush" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🏃</span></div>
-                  <span>Zombie Rush</span>
+                  <span id="game-mode-zombie-rush-label">Zombie Rush</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="zombieExtraction" id="game-mode-zombie-extraction" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🚁</span></div>
-                  <span>Helicopter Escape</span>
+                  <span id="game-mode-zombie-extraction-label">Helicopter Escape</span>
                 </button>
                 <button class="mode-select-btn class-btn" data-game-mode="shrinkingZone" id="game-mode-shrinking-zone" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌀</span></div>
@@ -2563,7 +2565,7 @@
               <div class="class-grid" id="world-map-select-grid">
                 <button class="mode-select-btn class-btn" data-game-mode="worldMap" id="game-mode-world-map" type="button">
                   <div class="class-icon-badge"><span class="class-icon-emoji">🌍</span></div>
-                  <span>World Map</span>
+                  <span id="game-mode-world-map-label">World Map</span>
                 </button>
               </div>
             </div>

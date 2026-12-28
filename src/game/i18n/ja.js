@@ -6,6 +6,7 @@ export default {
   menuSubtitle: '崩壊した市街地——生き延び、物資を漁り、撃て',
   menuSubhint: '大通り沿いの階段の先にある見張り台を探せ——中に宝箱がある',
   playBtn: 'クリックしてプレイ',
+  playSign: 'プレイ',
   settingsBtn: '設定',
   settingsTitle: '設定',
   tabLanguage: '言語',

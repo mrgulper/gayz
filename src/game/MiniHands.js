@@ -124,7 +124,9 @@ export function makeHands(skinUrl) {
   // Every frame: the same view angle as the game's camera.
   H.update = (dt, worldCam) => {
     camera.fov = worldCam.fov
-    camera.aspect = Math.max(0.55, worldCam.aspect)
+    // (The whole screen's shape, also when the game's view leaves room for the bar.)
+    const o = worldCam.view?.enabled ? worldCam.view : null
+    camera.aspect = Math.max(0.55, o ? o.width / o.height : worldCam.aspect)
     camera.updateProjectionMatrix()
     const k = 1 - Math.exp(-dt * EASE)
     bob += dt
