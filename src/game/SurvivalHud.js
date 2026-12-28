@@ -250,6 +250,8 @@ export function _renderHud(surv) {
     ammoEl.innerHTML = `<span class="fuel-tank"><span class="fuel-label">${label}</span><span class="fuel-bar"><span style="width:${pct.toFixed(1)}%"></span></span><span class="fuel-spare">${t('buildPlayFuelSpare', { n: tanks })}</span></span>`
     return
   }
+  // Empty hands (or a rod, a pie, blocks) in a party mode: no "Fang" (the knife's name) there.
+  if (surv.party?.handsOnly && !surv.party.ext?.gunName) return set('build-play-ammo', '')
   const ammo = Number.isFinite(surv.mag) ? `${surv.mag} / ${Number.isFinite(surv.reserve) ? surv.reserve : '∞'}` : surv.gunName(surv.weaponId, 'weaponMelee')
   set('build-play-ammo', surv._reloadLeft > 0 ? t('buildPlayReloading') : `${ammo}${surv.fireRounds?.hudText() || ''}`)
 }

@@ -430,6 +430,12 @@ export class BuildTouch {
       fire.classList.toggle('tp-ring', ring)
       reload.classList.toggle('tp-ring', ring)
     }
+    // Nothing to reload (a knife, a rod, empty hands): no Reload button.
+    const noReload = !ring && !!bm.survival?.active && !Number.isFinite(bm.survival.weapon?.mag)
+    if (noReload !== this._noReload) {
+      this._noReload = noReload
+      this._el.querySelector('.tp-reload').style.display = noReload ? 'none' : ''
+    }
     // The scope button: only with a scoped gun (the AWP) in hand.
     const scoped = bm.tryMode.hasScope()
     if (scoped !== this._scopeShown) {
@@ -445,10 +451,10 @@ export class BuildTouch {
       this._hookEl.style.display = hook ? 'flex' : 'none'
     }
     // The Scout Drone button: in a game, not where the drone can't go
-    // (the fighter modes, Couch Co-op); lit while it's up, its charge as
+    // (party modes, Couch Co-op); lit while it's up, its charge as
     // a ring while it charges.
     const sv = bm.survival
-    const drone = !!sv?.active && !!sv.drone && !sv.party?.ext?.throwHit && !sv.couch?.joined && !bm.spectate?.active
+    const drone = !!sv?.active && !!sv.drone && !sv.party && !sv.couch?.joined && !bm.spectate?.active
     if (drone !== this._droneShown) {
       this._droneShown = drone
       this._droneEl.style.display = drone ? 'flex' : 'none'

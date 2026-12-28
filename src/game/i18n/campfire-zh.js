@@ -11,6 +11,7 @@ export default {
   cfPicked: "已选！还可以改。",
   cfNextTurn: "下一轮你会拿到卡片",
   cfVoteHint: "为最好的一句投票（按数字或点一下）",
+  cfVoteHintTouch: "点一下最好的一句来投票",
   cfVoted: "已投票！还可以改。",
   cfYours: "你的",
   cfBy: "{name} · {n} 票",

@@ -381,8 +381,11 @@ export class PartyKart {
     }
     bm._suppressUndoRecording = true
     const half = ROAD_W / 2
-    for (let dx = -A - R - half - 2; dx <= A + R + half + 2; dx++) {
-      for (let dz = -R - half - 2; dz <= R + half + 2; dz++) {
+    // (Whole numbers only: counting from a half put every block between two
+    // cells, where nothing finds it. There was no road, 2026-12-28.)
+    const out = Math.ceil(half) + 2
+    for (let dx = -A - R - out; dx <= A + R + out; dx++) {
+      for (let dz = -R - out; dz <= R + out; dz++) {
         const { s: along, off } = trackParam(dx + 0.5 + (pm.home.x - hx), dz + 0.5 + (pm.home.z - hz))
         if (off > half + 1) continue
         const x = hx + dx
@@ -390,6 +393,8 @@ export class PartyKart {
         const line = along < 1 || along > L - 0.01
         put(x, KART_Y, z, off > half ? 'whiteconcrete' : line ? ((dx + dz) % 2 ? 'whiteconcrete' : 'blackconcrete') : 'grayconcrete')
         if (off > half) put(x, KART_Y + 1, z, (Math.floor(along / 2) % 2) ? 'redconcrete' : 'whiteconcrete')
+        // A kart climbs one block: glass on top keeps it on the track.
+        if (off > half) put(x, KART_Y + 2, z, 'glass')
       }
     }
     bm._suppressUndoRecording = false

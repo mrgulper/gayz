@@ -120,7 +120,7 @@ export class PartyLaser {
     let best = null
     let bestD = Math.min(reach, wall ? wall.t : Infinity)
     for (const p of pm._people()) {
-      if (p.id === pm.myId || (myTeam && pm.teams.get(p.id) === myTeam)) continue
+      if (p.id === pm.myId || pm.safe.has(p.id) || (myTeam && pm.teams.get(p.id) === myTeam)) continue
       box.min.set((p.x - 0.4) * B, p.y * B, (p.z - 0.4) * B)
       box.max.set((p.x + 0.4) * B, (p.y + MOB_HEIGHT) * B, (p.z + 0.4) * B)
       if (!ray.intersectBox(box, hit)) continue
@@ -191,8 +191,10 @@ export class PartyLaser {
     v.visible = !!tm && this.pm.phase !== 'wait'
     if (!tm) return
     // Knocked out: the vest blinks.
-    const ko = this.pm.stunned.has(id) && Math.floor(performance.now() / 150) % 2
-    v.material.color.set(ko ? 0x222222 : TEAM_COLORS[tm])
+    const blink = Math.floor(performance.now() / 150) % 2
+    const ko = this.pm.stunned.has(id) && blink
+    // (Just back up: it blinks white, nobody can tag them.)
+    v.material.color.set(ko ? 0x222222 : this.pm.safe.has(id) && blink ? 0xffffff : TEAM_COLORS[tm])
   }
 
   _blocks() {

@@ -11,6 +11,7 @@ export default {
   cfPicked: "Picked! You can still change it.",
   cfNextTurn: "You'll get cards next turn",
   cfVoteHint: "Vote for the best line (press its number or tap it)",
+  cfVoteHintTouch: "Tap the best line to vote for it",
   cfVoted: "Voted! You can still change it.",
   cfYours: "yours",
   cfBy: "{name} · {n} votes",

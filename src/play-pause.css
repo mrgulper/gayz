@@ -2920,7 +2920,12 @@ body.play-photo #stilt-hud { display: none !important; }
 #hotair-hud .ha-best { color: #8fd16a; }
 #hotair-hud .ha-back { color: #ff8a7a; }
 #hotair-hud .ha-me { position: absolute; left: -9px; width: 14px; height: 14px; margin-bottom: -7px; border-radius: 50%; background: #ffd23f; border: 2px solid rgba(0, 0, 0, 0.6); box-sizing: border-box; }
-body.touch-play-on #hotair-hud { top: 34%; height: 180px; width: 66px; font-size: 12px; }
+body.touch-play-on #hotair-hud { top: calc(100% - 290px); transform: none; height: 140px; width: 60px; font-size: 11px; }
+/* On its side: by the other hand, clear of the map and the buttons. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch-play-on #hotair-hud { top: calc(50% - 60px); right: auto; left: max(84px, calc(env(safe-area-inset-left) + 70px)); }
+  body.touch-play-on.tp-lefty #hotair-hud { left: auto; right: max(84px, calc(env(safe-area-inset-right) + 70px)); }
+}
 body.play-photo #hotair-hud { display: none !important; }
 /* Kaleidoscope (Kaleidoscope.js, 2026-12-06): a round mirror picture and two buttons. */
 #camp-screen .kaleido-canvas { width: 320px; max-width: 80vw; max-height: 45vh; aspect-ratio: 1; border-radius: 50%; cursor: grab; touch-action: none; }

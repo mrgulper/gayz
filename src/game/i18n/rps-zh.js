@@ -2,6 +2,7 @@
 export default {
   topBarModeRpsShowdown: '石头剪刀布',
   rpsStart: "石头剪刀布大对决！用 1 / 2 / 3 或点手势出拳。先赢 {n} 次赢下一场，最后留下的获胜！",
+  rpsStartTouch: "石头剪刀布大对决！点手势出拳。先赢 {n} 次赢下一场，最后留下的获胜！",
   rpsRock: '石头',
   rpsPaper: '布',
   rpsScissors: '剪刀',

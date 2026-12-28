@@ -24,6 +24,7 @@ export default {
   fsWalkHint: "Camina hasta el final brillante. ¡Haz una pose!",
   fsRate: "Califica el atuendo de {name}",
   fsStarsHint: "Toca una estrella o usa las teclas de números",
+  fsStarsHintTouch: "Toca una estrella",
   fsGot: "{name} obtuvo {n} estrellas",
   fsWinner: "¡{name} es la Estrella del Desfile!",
   fsHudDress: "Vístete: {theme}",

@@ -16,6 +16,7 @@ export default {
   hopOver: "失误用完了——你完成了 {n} 格。再试一次！",
   topBarModePaperBoatRace: "纸船比赛",
   pbStart: "纸船赛！点击把纸船吹向下游，从侧面吹可以绕开石头。最先过线的船获胜！",
+  pbStartTouch: "纸船赛！点开火把纸船吹向下游，从侧面吹可以绕开石头。最先过线的船获胜！",
   pbFar: "太远了——靠近你的船才能吹到它！",
   pbBonk: "砰！你的船撞到石头了。",
   pbFinish: "你的船冲过终点线了！",

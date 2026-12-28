@@ -24,6 +24,7 @@ export default {
   fsWalkHint: "走到发光的尽头。摆个造型！",
   fsRate: "给{name}的造型打分",
   fsStarsHint: "点星星或用数字键",
+  fsStarsHintTouch: "点星星",
   fsGot: "{name}得到{n}颗星",
   fsWinner: "{name}是本场时装秀之星！",
   fsHudDress: "打扮：{theme}",

@@ -227,15 +227,32 @@ const ID_SCORE_MODES = new Set(['kingHill', 'hotPotato', 'zombieBowling', 'build
 const TEAM_MODES = new Set(['captureFlag', 'zombieSoccer', 'paintWars'])
 // Modes where a gun does nothing: no gun picker, and empty hands while you
 // play (2026-12-27). (Sumo Push, Rodeo... say so in their own file.)
-const NO_GUN = new Set(['musicalChairs', 'simonSays', 'quizShow', 'fashionShow', 'drawGuess', 'limbo', 'jumpRope', 'relayRace', 'tugOfWar', 'floorLava', 'obstacleCourse', 'miniGolf'])
+const NO_GUN = new Set(['musicalChairs', 'simonSays', 'quizShow', 'fashionShow', 'drawGuess', 'limbo', 'jumpRope', 'relayRace', 'tugOfWar', 'floorLava', 'obstacleCourse', 'miniGolf', 'freezeTag', 'dodgeball', 'kartRace'])
+// Hands-only modes that hold something of their own (a rod, a pie, a glove)
+// or put the knife away themselves. Everyone else's hands are empty.
+const OWN_HANDS = new Set(['fishingDerby', 'dunkTank', 'hamsterBall', 'hotDogContest', 'lawnMowing', 'pieFight', 'paperPlanes', 'rodeo', 'sumoPush'])
 const NO_PICKER = new Set(['hideSeek', 'hotPotato', 'buildBattle', 'sandcastleContest'])
 // Sky arenas with nothing else to catch you: over the fence and you're put
 // back in, FALL_BACK blocks down (you fell ~200 and stayed there, 2026-12-27).
-const CATCH_FALL = new Set([...NO_GUN, 'campfireStories', 'rpsShowdown', 'redLightGreenLight', 'zombieVolleyball', 'dodgeball', 'laserTag', 'duelArena', 'bombDefuse', 'sackRace', 'eggSpoonRace', 'stiltRace', 'congaLine'].filter((k) => k !== 'floorLava' && k !== 'obstacleCourse'))
+const CATCH_FALL = new Set([...NO_GUN, 'campfireStories', 'rpsShowdown', 'redLightGreenLight', 'zombieVolleyball', 'dodgeball', 'laserTag', 'duelArena', 'bombDefuse', 'sackRace', 'eggSpoonRace', 'stiltRace', 'congaLine'].filter((k) => k !== 'floorLava' && k !== 'obstacleCourse' && k !== 'freezeTag'))
 const FALL_BACK = 10
 // Their how-to is the same for everyone, so it's already up while you wait
 // for the first round (the round itself starts too fast to read it).
 const EARLY_HOW_TO = new Set(['musicalChairs', 'simonSays', 'quizShow', 'limbo', 'rodeo', 'paperPlanes', 'jumpRope', 'rpsShowdown', 'logRolling', 'redLightGreenLight', 'miniGolf'])
+// Back up after a stun: nobody can stun you again for this long (you were
+// down again after 0 to 1 seconds, 2026-12-28).
+const SAFE_S = { captureFlag: 1.5, kingHill: 2, laserTag: 3, bombDefuse: 2, dodgeball: 2 }
+// Bots carry a gun and shoot at people in these (and so does Laser Tag).
+const BOT_GUN = 'pistol'
+const TRACER_S = 0.18
+// King of the Hill: this many bots go for the hill at once, the others stay
+// around it (all five stood on it, so nobody was ever alone: no points).
+const HILL_BOTS = 2
+const HILL_ROAM = [6, 9]
+// Said in front of who won.
+const END_NEWS = new Set(['bombDefused', 'partyPotatoBoom'])
+// News you always want to see, also over your own message.
+const BIG_NEWS = new Set(['bombPlanted', 'partyCapture', 'partyGoal'])
 const TAG_DIST = 1.2
 const STUN_SPEED = 0.4
 const BOT_SPEED = 5.2
@@ -285,6 +302,10 @@ export class PartyMode {
     this.teams = new Map() // id -> 'r' | 'b'
     this.seekers = new Set()
     this.stunned = new Map()
+    this.safe = new Map() // just back up: can't be stunned for a moment (SAFE_S)
+    this._down = new Set()
+    this._tracers = []
+    this._heldUntil = 0 // my own message stays up till then (_say waits)
     this.score = {} // team or player id -> points
     this.flags = { r: { at: 'base', by: '', x: 0, y: 0, z: 0 }, b: { at: 'base', by: '', x: 0, y: 0, z: 0 } }
     this.ball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0 }
@@ -357,10 +378,14 @@ export class PartyMode {
     return !!this.ext?.handsOnly || NO_PICKER.has(this.kind)
   }
 
-  // Nothing in my hands (NO_GUN): the knife's model is an empty one while
+  get bareHands() {
+    return NO_GUN.has(this.kind) || (!!this.ext?.handsOnly && !OWN_HANDS.has(this.kind))
+  }
+
+  // Nothing in my hands (bareHands): the knife's model is an empty one while
   // the mode is on, also when the gun models load late.
   _emptyHands() {
-    if (!NO_GUN.has(this.kind)) return
+    if (!this.bareHands) return
     const s = this.s
     if (s.weaponId !== 'melee') s.forceWeapon?.('melee')
     const v = s.bm.game?.weapons?.viewmodels
@@ -377,12 +402,34 @@ export class PartyMode {
   _catchFall() {
     const tm = this.s.bm.tryMode
     if (!CATCH_FALL.has(this.kind) || !this.home || !tm?.active || this.s._ride || this.s.spectating) return
-    if (tm.pos.y > this.home.y - FALL_BACK) return
+    if (tm.pos.y > this.home.y - FALL_BACK || this.s.kart?.driving) return
     this.ext.enter?.()
     tm.vel?.set(0, 0, 0)
     tm.knock = null
     const B = this.s.B
     this.s.bm.camera.position.set(tm.pos.x * B, (tm.pos.y + 1.62) * B, tm.pos.z * B)
+  }
+
+  // This mode's bots shoot to stun.
+  get stunBots() {
+    return this.kind === 'captureFlag' || this.kind === 'kingHill' || !!this.ext?.botsStun
+  }
+
+  // Every weapon shoots here, however far (a knife did nothing at all).
+  get anyGun() {
+    return this.kind === 'laserTag' || this.kind === 'paintWars'
+  }
+
+  // Who just got up again (seen from the stuns, so friends' screens know too).
+  _backUp(dt) {
+    const s = SAFE_S[this.kind]
+    if (!s) return
+    for (const [id, left] of this.safe) {
+      if (left - dt <= 0 || this.phase !== 'play') this.safe.delete(id)
+      else this.safe.set(id, left - dt)
+    }
+    for (const id of this._down) if (!this.stunned.has(id) && this.phase === 'play') this.safe.set(id, s)
+    this._down = new Set(this.stunned.keys())
   }
 
   // Which one of the real players I am (0, 1, 2...), the same on every screen.
@@ -497,6 +544,7 @@ export class PartyMode {
       if (left - dt <= 0) this.stunned.delete(id)
       else this.stunned.set(id, left - dt)
     }
+    this._backUp(dt)
     this.paths.turn = true
     for (const b of this.bots.values()) {
       if (this.runs) this._moveBot(b, dt)
@@ -628,6 +676,8 @@ export class PartyMode {
     // (Deathmatch: the round length picked under Game Mode, ext.roundS.)
     this.left = this.ext?.roundS?.() ?? ROUND_S[this.kind]
     this.stunned.clear()
+    this.safe.clear()
+    this._down.clear()
     this.teams.clear()
     this.seekers.clear()
     this.score = {}
@@ -1587,7 +1637,7 @@ export class PartyMode {
       if (mine.at === 'down') return mine
       return this.flags[enemy]
     }
-    if (this.kind === 'kingHill') return this.spot('hill')
+    if (this.kind === 'kingHill') return this._hillGoal(b)
     if (this.kind === 'paintWars') {
       // Somewhere in the arena that isn't my colour yet.
       if (!b.paintGoal || Math.hypot(b.paintGoal.x - b.x, b.paintGoal.z - b.z) < 1.5 || Math.random() < 0.004) {
@@ -1632,6 +1682,84 @@ export class PartyMode {
     return Math.hypot(behind.x - b.x, behind.z - b.z) > 1.2 ? behind : { x: ball.x + (gx / gd), z: ball.z + (gz / gd) }
   }
 
+  // King of the Hill: up onto it for a while, or round it (and shooting at
+  // whoever is there).
+  _hillGoal(b) {
+    const hill = this.spot('hill')
+    b.hillIn = (b.hillIn ?? 0) - (this._dt || 0)
+    if (b.hillIn <= 0) {
+      const there = [...this.bots.values()].filter((o) => o !== b && o.wantHill).length
+      b.wantHill = there < HILL_BOTS && Math.random() < 0.6
+      b.hillIn = b.wantHill ? 6 + Math.random() * 6 : 3 + Math.random() * 4
+      const a = Math.random() * Math.PI * 2
+      const r = b.wantHill ? Math.random() * 1.5 : HILL_ROAM[0] + Math.random() * (HILL_ROAM[1] - HILL_ROAM[0])
+      b.hillAt = { x: Math.cos(a) * r, z: Math.sin(a) * r }
+    }
+    const at = { x: hill.x + b.hillAt.x, z: hill.z + b.hillAt.z }
+    return Math.hypot(at.x - b.x, at.z - b.z) > 0.8 ? at : { x: b.x, z: b.z, stay: true }
+  }
+
+  // Can `a` see `p` (no wall between their heads)?
+  sees(a, p) {
+    const s = this.s
+    const d = Math.hypot(p.x - a.x, p.z - a.z)
+    const n = Math.ceil(d / 0.3)
+    for (let i = 1; i < n; i++) {
+      const k = i / n
+      if (s._solid(Math.floor(a.x + (p.x - a.x) * k), Math.floor(a.y + 1.4 + (p.y - a.y) * k), Math.floor(a.z + (p.z - a.z) * k))) return false
+    }
+    return true
+  }
+
+  // A bot shoots at someone it can see - anyone, not always me - and you
+  // see the shot, also when it misses.
+  _botShoot(b, people) {
+    const tm = this.teams.get(b.id)
+    const foes = people.filter((p) => p.id !== b.id && (!tm || this.teams.get(p.id) !== tm) && !this.stunned.has(p.id) && !this.safe.has(p.id) && Math.hypot(p.x - b.x, p.z - b.z) < BOT_SHOT_RANGE && this.sees(b, p))
+    if (!foes.length) return
+    const target = this.ext?.pickTarget?.(b, foes) || foes[Math.floor(Math.random() * foes.length)]
+    const hit = Math.random() < 0.5
+    b.tyaw = Math.atan2(target.x - b.x, target.z - b.z)
+    b.faceT = 0.4
+    const off = hit ? 0 : (Math.random() < 0.5 ? 1 : -1) * (0.7 + Math.random() * 0.6)
+    this._botFired(b, undefined, { x: target.x + Math.cos(b.tyaw) * off, y: target.y, z: target.z - Math.sin(b.tyaw) * off })
+    if (hit) this.stun(target.id, b.id)
+  }
+
+  // The line of a bot's shot, for a moment. to: left out on a friend's
+  // screen (then straight ahead, up to a wall).
+  _tracer(b, to = null) {
+    const B = this.s.B
+    if (!to) {
+      const at = (d) => ({ x: b.x + Math.sin(b.tyaw) * d, y: b.y, z: b.z + Math.cos(b.tyaw) * d })
+      let d = 1
+      while (d < BOT_SHOT_RANGE && this.sees(b, at(d + 1))) d++
+      to = at(d)
+    }
+    const from = new THREE.Vector3(b.x * B, (b.y + MOB_HEIGHT * 0.62) * B, b.z * B)
+    const end = new THREE.Vector3(to.x * B, (to.y + MOB_HEIGHT * 0.62) * B, to.z * B)
+    const len = from.distanceTo(end)
+    if (len < 0.1 * B) return
+    const m = new THREE.Mesh(new THREE.BoxGeometry(0.05 * B, 0.05 * B, len), new THREE.MeshBasicMaterial({ color: TEAM_COLORS[this.teams.get(b.id)] || 0xffd36a, transparent: true, opacity: 0.9, depthWrite: false }))
+    m.position.copy(from).lerp(end, 0.5)
+    m.lookAt(end)
+    this.arena.add(m)
+    this._tracers.push({ m, left: TRACER_S })
+  }
+
+  _fadeTracers(dt) {
+    if (!this._tracers.length) return
+    this._tracers = this._tracers.filter((q) => {
+      q.left -= dt
+      q.m.material.opacity = Math.max(0, q.left / TRACER_S)
+      if (q.left > 0) return true
+      q.m.removeFromParent()
+      q.m.geometry.dispose()
+      q.m.material.dispose()
+      return false
+    })
+  }
+
   _moveBot(b, dt) {
     const s = this.s
     const people = this._people()
@@ -1652,13 +1780,15 @@ export class PartyMode {
     let goal = this._botGoal(b, people)
     if (goal && !goal.stay && !this.sky && !this.ext?.stepOK) goal = this.paths.way(b, goal, dt)
     // Bots stun enemies close by now and then (Flag and Hill).
-    if (this.phase === 'play' && (this.kind === 'captureFlag' || this.kind === 'kingHill' || this.ext?.botsStun) && !this.stunned.has(b.id)) {
+    if (this.stunBots) {
+      b.w = BOT_GUN
+      b.faceT = Math.max(0, (b.faceT || 0) - dt)
+    }
+    if (this.phase === 'play' && this.stunBots && !this.stunned.has(b.id)) {
       b.shotIn -= dt
       if (b.shotIn <= 0) {
-        b.shotIn = BOT_SHOT_EVERY[0] + Math.random() * (BOT_SHOT_EVERY[1] - BOT_SHOT_EVERY[0])
-        const tm = this.teams.get(b.id)
-        const target = people.find((p) => p.id !== b.id && (!tm || this.teams.get(p.id) !== tm) && Math.hypot(p.x - b.x, p.z - b.z) < BOT_SHOT_RANGE)
-        if (target && Math.random() < 0.5) this.stun(target.id, b.id)
+        b.shotIn = (BOT_SHOT_EVERY[0] + Math.random() * (BOT_SHOT_EVERY[1] - BOT_SHOT_EVERY[0])) * (this.ext?.pace?.(b) ?? 1)
+        this._botShoot(b, people)
       }
     }
     let dx = 0
@@ -1680,7 +1810,10 @@ export class PartyMode {
     }
     // (Deathmatch: Speed power-up and mode speeds count for bots too.)
     const speed = BOT_SPEED * (this.stunned.has(b.id) ? STUN_SPEED : 1) * (this.ext?.botSpeed?.(b) ?? 1)
-    const ground = s._groundUnder(b.x, b.y + 0.05, b.z)
+    // (Nothing for 64 blocks down: _groundUnder gives y back, and the bot
+    // hung in the air. Floor is Lava: it falls.)
+    const air = !!this.ext?.botsFall && !s._hasFloor(b.x, b.y + 0.05, b.z)
+    const ground = air ? -Infinity : s._groundUnder(b.x, b.y + 0.05, b.z)
     const onGround = b.y <= ground + 0.01
     // In water (Deathmatch's sea): it swims up and can jump out on a wall.
     const swim = !!this.ext?.botSwim?.(b)
@@ -1713,7 +1846,7 @@ export class PartyMode {
     b.vy -= GRAVITY * (this.ext?.gravity?.() ?? 1) * dt
     if (swim) b.vy = Math.max(b.vy, SWIM_UP)
     b.y += b.vy * dt
-    const under = s._groundUnder(b.x, Math.max(b.y, ground) + 0.05, b.z)
+    const under = air ? -Infinity : s._groundUnder(b.x, Math.max(b.y, ground) + 0.05, b.z)
     if (b.y <= under) {
       b.y = under
       b.vy = 0
@@ -1760,7 +1893,7 @@ export class PartyMode {
       lp.legL.rotation.x = -swing
       // A bot with a gun (Deathmatch) holds it like a player does, raised
       // while it shoots; the others swing their arms.
-      const w = this.ext?.botGuns ? b.w || '' : ''
+      const w = this.ext?.botGuns || this.stunBots ? b.w || '' : ''
       if (b.gunId !== w && (!b.gunRetry || (b.gunRetry -= dt) <= 0)) {
         const held = holdWeapon(this.s.bm.game, b.body, w, b.gun)
         this._dropFlash(b)
@@ -1790,7 +1923,8 @@ export class PartyMode {
   // A bot fired (where the game runs, or a guest seeing the host's count
   // go up): the muzzle flash, the gun's sound when it's near me, and a
   // count the guests watch (\`fs\` in the bots' snapshot).
-  _botFired(b, me = this._people().find((p) => p.id === this.myId)) {
+  _botFired(b, me = this._people().find((p) => p.id === this.myId), to = null) {
+    if (this.stunBots) this._tracer(b, to)
     if (this.runs) b.fireN = ((b.fireN || 0) + 1) % 1000
     b.fireT = 0.2
     if (!b.flash && b.gun) {
@@ -1826,7 +1960,9 @@ export class PartyMode {
   }
 
   _mark(id, group) {
-    const color = this._markColor(id)
+    // (Just back up: white and blinking, shots do nothing.)
+    const blink = this.safe.has(id) && Math.floor(performance.now() / 150) % 2
+    const color = blink ? 0xffffff : this._markColor(id)
     let m = this._marks.get(id)
     if (color === null) {
       if (m) m.visible = false
@@ -1856,6 +1992,7 @@ export class PartyMode {
     const B = this.s.B
     const show = !!this.home && (this.phase !== 'wait' || this.sky)
     this.arena.visible = show
+    this._fadeTracers(dt)
     if (!show) return
     if (!this._built || this._builtFor !== `${this.home.x},${this.home.z}`) this._build()
     if (this.kind === 'captureFlag') {
@@ -1911,6 +2048,7 @@ export class PartyMode {
     const B = this.s.B
     disposeTree(this.arena)
     this.arena.clear()
+    this._tracers = []
     this._built = true
     this._builtFor = `${this.home.x},${this.home.z}`
     this._paintMesh = null
@@ -2045,13 +2183,14 @@ export class PartyMode {
         if ((this.kind === 'zombieSoccer' || this.kind === 'zombieBowling') && this.home) this._toMyEnd()
         const text = this._startText()
         s._message(text, readTime(text))
+        this._heldUntil = performance.now() + Math.min(5, readTime(text)) * 1000
         howTo = true
       }
       else if (this.phase === 'end') this._roundOver()
     } else if (this.phase === 'play' && this.kind === 'hideSeek' && seeker && !was.seeker) s._message(t('partyFound'), 4)
     if (this.kind === 'hotPotato' && this.phase === 'play') {
       if (this.holder === this.myId && was.holder !== this.myId && !this.out.has(this.myId)) {
-        s._message(t('partyPotatoYouHave'), 3)
+        this._mine(t('partyPotatoYouHave'), 3)
         try { audioEngine.playSpecial?.('warn') } catch { /* no audio */ }
       }
       // Someone new is out: a bang and confetti where they stand.
@@ -2060,7 +2199,7 @@ export class PartyMode {
         const p = this._people().find((q) => q.id === id)
         if (p) s._fx?.confetti?.(p.x * s.B, (p.y + 1.2) * s.B, p.z * s.B)
         try { audioEngine.playSpecial?.('firework') } catch { /* no audio */ }
-        if (id === this.myId) s._message(t('partyPotatoYouOut'), 4)
+        if (id === this.myId) this._mine(t('partyPotatoYouOut'), 4)
       }
     }
     const said = this.phase === 'end' ? this._endText : ''
@@ -2069,10 +2208,13 @@ export class PartyMode {
     // card or the top line shows it too.)
     const extra = this._hearEvents(was, (!!said || (howTo && EARLY_HOW_TO.has(this.kind))) && !this.kind.endsWith('eathmatch'))
     if (this.kind === 'zombieBowling' && this.phase === 'play' && this.turn !== was.turn && this.turn === this.myId) s._message(t('partyBowlYourTurn', { s: TURN_S }), 4)
-    if (this._say && this.runs) this._sayNow(this._say)
+    // What the mode says doesn't wipe my own message ("You're frozen! A
+    // friend ... thaws you out" was gone at once).
+    const say = this._say && this.runs ? this._say : null
     this._say = null
+    if (say && !said && (performance.now() >= this._heldUntil || BIG_NEWS.has(say.k))) this._sayNow(say)
     // Who won is what stays on screen, whatever the mode said just now.
-    if (said) s._urgentMessage(extra ? `${said} ${extra}` : said, END_S - 1)
+    if (said) s._urgentMessage([say && END_NEWS.has(say.k) ? this._sayText(say) : '', said, extra].filter(Boolean).join(' '), END_S - 1)
     was.phase = this.phase
     was.round = this.round
     was.seeker = seeker
@@ -2086,20 +2228,41 @@ export class PartyMode {
   _hearEvents(was, hear) {
     if (!this.ext?.events) return ''
     let extra = ''
-    if (hear) this.s._message = (text) => { extra = text }
+    const s = this.s
+    const own = Object.hasOwn(s, '_message') ? s._message : null
+    const say = s._message
+    s._message = hear ? (text) => { extra = text } : (text, seconds, stale) => {
+      this._hold(seconds)
+      return say.call(s, text, seconds, stale)
+    }
     try {
       this.ext.events(was)
     } finally {
-      if (hear) delete this.s._message
+      if (own) s._message = own
+      else delete s._message
     }
     return extra
   }
 
-  _sayNow({ k, team, name, n }) {
+  // A message about me, up for a moment whatever the mode says next.
+  _mine(text, seconds) {
+    this._hold(seconds)
+    this.s._message(text, seconds)
+  }
+
+  _hold(seconds = 2.5) {
+    this._heldUntil = performance.now() + Math.min(3, seconds) * 1000
+  }
+
+  _sayNow(say) {
+    this.s._message(this._sayText(say), 3)
+  }
+
+  _sayText({ k, team, name, n }) {
     // About you: its own wording where "You" doesn't fit the sentence
     // ("You was the Werewolf!", 2026-11-09 visual check).
     if (name && name === this.myId && YOU_KEYS.has(k)) k += 'You'
-    this.s._message(t(k, { team: t(team === 'r' ? 'partyRed' : 'partyBlue'), name: name ? this._name(name) : '', n }), 3)
+    return t(k, { team: t(team === 'r' ? 'partyRed' : 'partyBlue'), name: name ? this._name(name) : '', n })
   }
 
   _modeName() {
@@ -2215,6 +2378,7 @@ export class PartyMode {
       mid = `${t('partyRed')} ${this.score.r || 0} - ${this.score.b || 0} ${t('partyBlue')}`
       if (this.myTeam) mid += ` · ${t('partyYourTeam', { team: t(this.myTeam === 'r' ? 'partyRed' : 'partyBlue') })}`
     }
+    if (this.phase === 'play' && this.safe.has(this.myId)) mid += ` · ${t('partySafeTag')}`
     return `${name} · ${mid} · ${time}`
   }
 
@@ -2258,7 +2422,7 @@ export class PartyMode {
     let bestD = reach
     const myTeam = this.myTeam
     for (const p of this._people()) {
-      if (p.id === this.myId || (myTeam && this.teams.get(p.id) === myTeam)) continue
+      if (p.id === this.myId || this.safe.has(p.id) || (myTeam && this.teams.get(p.id) === myTeam)) continue
       box.min.set((p.x - 0.4) * B, p.y * B, (p.z - 0.4) * B)
       box.max.set((p.x + 0.4) * B, (p.y + MOB_HEIGHT) * B, (p.z + 0.4) * B)
       if (!ray.intersectBox(box, hit)) continue
@@ -2278,6 +2442,7 @@ export class PartyMode {
   }
 
   stun(id, by = '') {
+    if (this.safe.has(id)) return
     this.stunned.set(id, this.ext?.stunS ?? STUN_S)
     this._dropFlags(id)
     this.ext?.onStun?.(id, by)
@@ -2299,7 +2464,7 @@ export class PartyMode {
       return
     }
     if (this.ext?.remoteHit) return this.ext.remoteHit(h)
-    if (this.kind === 'captureFlag' || this.kind === 'kingHill' || this.ext?.botsStun) this.stun(id.slice(1), String(h.by || ''))
+    if (this.stunBots) this.stun(id.slice(1), String(h.by || ''))
   }
 
   // A burst of paint drops where a shot landed.
@@ -2454,6 +2619,7 @@ export class PartyMode {
     }
     const msg = document.getElementById('build-play-msg')
     if (msg) msg.style.top = ''
+    msg?.classList.remove('under-card')
   }
 
   // The big middle message ("Dress up for Royal Ball! ...") was hidden
@@ -2468,12 +2634,14 @@ export class PartyMode {
     const msg = document.getElementById('build-play-msg')
     if (!msg) return
     msg.style.top = ''
+    msg.classList.remove('under-card')
     if (!msg.textContent.trim()) return
     const m = msg.getBoundingClientRect()
     for (const id of PARTY_CARDS) {
       const r = document.getElementById(id)?.getBoundingClientRect()
       if (!r || !r.width || !r.height || r.right <= m.left || r.left >= m.right || r.bottom <= m.top || r.top >= m.bottom) continue
       const top = r.top < innerHeight / 2 ? r.bottom + 8 : Math.max(56, r.top - 8 - m.height)
+      if (top > innerHeight * 0.45) msg.classList.add('under-card') // a phone on its side: narrower there, clear of the thumb buttons
       msg.style.top = `${Math.round(top - (msg.offsetParent?.getBoundingClientRect().top || 0))}px`
       return
     }
@@ -2506,7 +2674,7 @@ function sandShape(theme, n = 0) {
   return out.filter((b) => b[3])
 }
 
-const PARTY_CARDS = ['lag-warning', 'cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card', 'cw-card', 'fd-card', 'hd-card', 'hh-card', 'lf-card', 'lm-card', 'rps-card', 'tr-card', 'wb-card', 'ws-card', 'zc-card']
+const PARTY_CARDS = ['lag-warning', 'party-vote', 'dm-top', 'cup-card', 'quiz-card', 'horde-bar', 'horde-role', 'fs-card', 'rt-card', 'dg-card', 'rodeo-card', 'pp-card', 'br-card', 'dc-card', 'cf-card', 'ts-card', 'mm-card', 'sc-card', 'hb-card', 'hs-card', 'pw-card', 'ck-card', 'cw-card', 'fd-card', 'hd-card', 'hh-card', 'lf-card', 'lm-card', 'rps-card', 'tr-card', 'wb-card', 'ws-card', 'zc-card']
 
 function disposeTree(root) {
   root.traverse((o) => {

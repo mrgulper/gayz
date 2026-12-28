@@ -28,6 +28,9 @@ export const REGROW_S = 5
 const LEDGE_GAP = 6 // blocks between the floor's edge and the viewing ledge
 const LEDGE_W = 5
 const SIZE = GRID * TILE
+const ROUND = 240
+const BOT_SLOW = [0.7, 1.3]
+const BOT_TIRED = 1
 const SOLID = ['polishedblackstone', 'blackstone']
 const WARN = 'magmablock'
 
@@ -37,6 +40,7 @@ export class PartyLava {
     this.s = pm.s
     this.tiles = new Array(GRID * GRID).fill(0) // 0 solid, 1 glowing, 2 melted
     this.timers = new Array(GRID * GRID).fill(0)
+    this.botsFall = true
     this._step = 2
     this._drawn = null
     this._ledgeFor = ''
@@ -96,6 +100,8 @@ export class PartyLava {
     b.y = b.ty = LAVA_Y + 1
     b.vy = 0
     b.react = 0
+    // Some notice a glowing tile quicker than others.
+    b.slow = BOT_SLOW[0] + Math.random() * (BOT_SLOW[1] - BOT_SLOW[0])
   }
 
   // --- the round (where it runs) ---
@@ -126,7 +132,7 @@ export class PartyLava {
     this._step -= dt
     if (this._step > 0) return
     // Quicker and more of them as the round goes on.
-    const into = 1 - pm.left / 240
+    const into = 1 - pm.left / ROUND
     this._step = Math.max(STEP_MIN, STEP_S - into * 2.2)
     this._melts = Math.min(Math.floor(GRID * GRID * 0.55), 3 + Math.floor(into * 30))
     const solid = []
@@ -153,7 +159,10 @@ export class PartyLava {
     const here = this.tileAt(b.x, b.z)
     const safe = here >= 0 && this.tiles[here] === 0
     if (safe) {
-      b.react = 0.3 + Math.random() * 0.7
+      // Slower as the floor speeds up: they do fall in, one by one (nobody
+      // ever did, so you could only tie, 2026-12-28).
+      const into = 1 - pm.left / ROUND
+      b.react = (0.4 + Math.random() * 0.7) * (b.slow || 1) * (1 + into * BOT_TIRED)
       const m = this.tileMid(here)
       return Math.hypot(m.x - b.x, m.z - b.z) > 0.5 ? m : { x: b.x, z: b.z, stay: true }
     }

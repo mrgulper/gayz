@@ -227,6 +227,9 @@ export function _featureName(tm, cx, cz) {
 // its turn, so a country's welcome and a mountain's name don't overwrite
 // each other.
 export function _showPlaceTitle(tm, text, sub = '', big = false) {
+  // Not in a party mode: the arena is what counts there, and on a phone the
+  // name lay over the score, the ammo and the how-to (2026-12-28).
+  if (tm.bm.survival?.party) return
   tm._titleQueue ||= []
   tm._titleQueue.push([text, sub, big])
   if (tm._titleQueue.length > 3) tm._titleQueue.splice(0, tm._titleQueue.length - 3)

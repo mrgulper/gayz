@@ -1473,3 +1473,21 @@ html.ui-theme-old .shop-wish-row.ready .shop-wish-state { color: #1f7a1f; }
 .chat-voice-btn { color: inherit; display: inline-flex; align-items: center; }
 .chat-voice-btn[hidden] { display: none; }
 .chat-voice-btn svg { display: block; }
+
+/* A phone on its side (2026-12-28): a party mode's card sat right on the
+   crosshair, and the how-to ran under the thumb buttons and over the score.
+   The card goes to the bottom, between the stick and the thumb buttons; the
+   middle message starts under the score line. !important:
+   the modes put their own `top` on the card (_fit). --tp-l/--tp-r = the
+   room the thumbs need on each side. */
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch-play-on { --tp-l: max(120px, 15vw); --tp-r: calc(max(24px, env(safe-area-inset-right)) + 248px); }
+  body.touch-play-on.tp-lefty { --tp-l: calc(max(24px, env(safe-area-inset-left)) + 248px); --tp-r: max(120px, 15vw); }
+  body.touch-play-on :is(#mm-card, #cw-card, #hs-card, #sc-card, #fd-card, #zc-card, #dc-card, #tr-card, #ck-card, #pw-card, #br-card, #ts-card, #pp-card, #rt-card, #rodeo-card, #lm-card, #hb-card, #hd-card, #hh-card, #lf-card, #wb-card) {
+    top: auto !important; bottom: 46px; left: var(--tp-l); right: var(--tp-r); width: auto; transform: none;
+    padding: 5px 10px; gap: 8px; max-height: calc(50% - 74px); overflow: hidden;
+  }
+  body.touch-play-on #build-play-msg:not(.loot-big) { top: 104px; }
+  body.touch-play-on #build-play-msg.long:not(.loot-big) { font-size: 17px; line-height: 1.15; }
+  body.touch-play-on #build-play-msg.under-card:not(.loot-big) { left: var(--tp-l); right: var(--tp-r); width: auto; max-width: none; transform: none; font-size: 15px; letter-spacing: 0.5px; }
+}

@@ -999,6 +999,7 @@ test('Laser Tag, Kart Racing, the Obstacle Course, minecarts and the haunted hou
     out.laserTeams = pm.phase === 'play' && pm.teams.size === 6 && s.bm.tryMode.pos.y > 190
     out.laserArena = s.bm.getBlockAt(Math.floor(pm.home.x), 190, Math.floor(pm.home.z)) !== null
     const enemy = [...pm.bots.values()].find((b) => pm.teams.get(b.id) !== pm.myTeam)
+    pm.safe.clear()
     pm.stun(enemy.id, pm.myId)
     out.laserScore = pm.score[pm.myTeam] === 1 && pm.stunned.get(enemy.id) === 3
     const friend = [...pm.bots.values()].find((b) => pm.teams.get(b.id) !== pm.myTeam)
@@ -1298,6 +1299,10 @@ test('Zombie Mini-Golf, Freeze Tag and the Lucky Wheel', async ({ page }) => {
     toPlay(pm)
     const F = pm.ext
     out.freezeTaggers = pm.phase === 'play' && pm.seekers.size === 2
+    // The runners' head start is over (2026-12-28).
+    F.head = 0
+    F.warm.clear()
+    F.frozen.clear()
     const tagger = [...pm.seekers][0]
     const runners = pm._people().filter((p) => !pm.seekers.has(p.id) && p.bot)
     const tg = pm.bots.get(tagger) || null
@@ -1913,6 +1918,7 @@ test('the Wingsuit, Dodgeball, Musical Chairs and Simon Says', async ({ page }) 
     // Bots played in real time while the mode started: no old stuns or
     // points, and nobody else in the ball's way.
     pm.stunned.clear()
+    pm.safe.clear()
     const before = pm.score[mine] || 0
     for (const b of pm.bots.values()) if (b !== foe) { b.x = b.tx = foe.x + (b.x > foe.x ? 30 : -30); b.z = b.tz = foe.z + 30 }
     D._throw({ x: foe.x - (mine === 'r' ? 1.2 : -1.2), y: foe.y + 1, z: foe.z }, { x: mine === 'r' ? 1 : -1, y: 0, z: 0 }, mine, pm.myId, true)
@@ -7643,4 +7649,129 @@ test('Zombie Boss: you as the Boss, then a bot Boss you shoot down', async ({ pa
   expect(r.zombies).toBe(0)
   expect(r.barGone).toBe(true)
   expect(r.botsGone).toBe(true)
+})
+
+// The fifth polish look (2026-12-28).
+test('party modes: a real kart road, a head start, a safe moment, falling lava bots, a late bomb', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__testNoDraw = true
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    const out = {}
+    const start = async (mode) => {
+      localStorage.removeItem('gayz-play-saved-run')
+      g.settings.selectedGameMode = mode
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      if (s._picking) s._pickWeapon('rifle')
+      for (let i = 0; i < 400 && s.party.phase === 'wait'; i++) s.party.update(0.05)
+      return s
+    }
+    const stop = async () => {
+      g.buildMode.survival.stop?.()
+      g._exitBuildMode?.()
+      await new Promise((res) => setTimeout(res, 200))
+    }
+    // Kart Racing: road under the whole straight, empty hands, no animals.
+    let s = await start('kartRace')
+    let pm = s.party
+    let road = 0
+    for (let d = -18; d <= 18; d++) if (s.bm.getBlockAt(Math.floor(pm.home.x + d), 210, Math.floor(pm.home.z - 13))) road++
+    out.kartRoad = road
+    out.kartHands = pm.bareHands && s.weaponId === 'melee'
+    await stop()
+    // Freeze Tag: nobody is tagged during the head start.
+    s = await start('freezeTag')
+    pm = s.party
+    const F = pm.ext
+    F.head = 5
+    F.frozen.clear()
+    F.warm.clear()
+    const tag = [...pm.bots.values()].find((b) => pm.seekers.has(b.id))
+    const run = [...pm.bots.values()].find((b) => !pm.seekers.has(b.id))
+    const touch = () => { Object.assign(run, { x: tag.x + 0.4, y: tag.y, z: tag.z }); F.run(pm._people(), 0.05) }
+    touch()
+    out.headStart = !F.frozen.has(run.id)
+    F.head = 0
+    touch()
+    out.afterHead = F.frozen.has(run.id)
+    await stop()
+    // King of the Hill: back up from a stun, you're safe for a moment.
+    s = await start('kingHill')
+    pm = s.party
+    pm.stunned.clear()
+    pm.safe.clear()
+    pm.update(0.01)
+    pm.stun(pm.myId, 'b1')
+    out.stunned = pm.stunned.has(pm.myId)
+    pm._backUp(0)
+    pm.stunned.delete(pm.myId)
+    pm._backUp(0.01)
+    pm.stun(pm.myId, 'b1')
+    out.safe = pm.safe.has(pm.myId) && !pm.stunned.has(pm.myId)
+    out.endless = s.reserve === Infinity
+    await stop()
+    // Floor is Lava: a bot with no floor under it falls (it floated).
+    s = await start('floorLava')
+    pm = s.party
+    const b = [...pm.bots.values()][0]
+    const y0 = b.y
+    b.x = pm.home.x + 60
+    for (let i = 0; i < 20; i++) { b.x = pm.home.x + 60; pm._moveBot(b, 0.05) }
+    out.lavaFalls = b.y < y0 - 1
+    await stop()
+    // Bomb Defuse: planted with no time left, the bomb still ticks on.
+    s = await start('bombDefuse')
+    pm = s.party
+    pm.ext.planted = 0
+    pm.ext.bombT = 20
+    pm.left = 0.01
+    pm._run(0.05)
+    out.lateBomb = pm.phase === 'play' && pm.left > 10
+    await stop()
+    return out
+  })
+  expect(r.kartRoad).toBe(37)
+  for (const k of ['kartHands', 'headStart', 'afterHead', 'stunned', 'safe', 'endless', 'lavaFalls', 'lateBomb']) expect(r[k], k).toBe(true)
+})
+
+test.describe('party modes on a phone on its side', () => {
+  test.use({ viewport: { width: 844, height: 390 }, isMobile: true, hasTouch: true })
+  test('the card is off the crosshair, no useless buttons, no click or key words', async ({ page }) => {
+    await gotoAndWaitForGame(page)
+    const r = await page.evaluate(async () => {
+      const g = window.__game
+      g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+      localStorage.removeItem('gayz-play-saved-run')
+      g.settings.selectedGameMode = 'fishingDerby'
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      const until = async (f) => { for (let i = 0; i < 200 && !f(); i++) await new Promise((res) => setTimeout(res, 100)) }
+      await until(() => s.active && s.party)
+      s.party.left = 0.05
+      const card = () => document.getElementById('fd-card')
+      await until(() => s.party.phase === 'play' && card()?.getBoundingClientRect().height > 20 && card().querySelector('.fd-tip, [class$="-tip"]')?.textContent)
+      await new Promise((res) => setTimeout(res, 600))
+      const box = card().getBoundingClientRect()
+      const shown = (sel) => getComputedStyle(document.querySelector(sel)).display !== 'none'
+      const fire = document.querySelector('.tp-crouch').getBoundingClientRect()
+      return {
+        belowCross: box.top > innerHeight / 2 + 12,
+        inside: box.bottom < innerHeight && box.left > 0 && box.right <= fire.left,
+        reload: shown('#touch-play .tp-reload'),
+        drone: shown('#touch-play .tp-drone'),
+        ammo: document.getElementById('build-play-ammo').textContent,
+        words: `${card().textContent} ${document.getElementById('build-play-msg').textContent}`,
+      }
+    })
+    expect(r.belowCross).toBe(true)
+    expect(r.inside).toBe(true)
+    expect(r.reload).toBe(false)
+    expect(r.drone).toBe(false)
+    expect(r.ammo).toBe('')
+    expect(r.words).toMatch(/tap fire/i)
+    expect(r.words).not.toMatch(/click/i)
+  })
 })

@@ -104,6 +104,7 @@ export default {
   vipNew: "Nuevo VIP de {team}: {name}",
   dmModeSnowball: "Guerra de Bolas de Nieve",
   sbStart: "¡Guerra de Bolas de Nieve! Solo bolas de nieve: cada clic lanza una. 3 golpes y fuera. Gana quien tenga más bajas.",
+  sbStartTouch: "¡Guerra de Bolas de Nieve! Solo bolas de nieve: cada toque en Disparar lanza una. 3 golpes y fuera. Gana quien tenga más bajas.",
   dmSnowball: "Bola de nieve",
   dmSuddenDeath: "¡Muerte Súbita! Hay empate: {n} segundos más y la próxima baja gana.",
   dmSdTop: "Muerte Súbita",

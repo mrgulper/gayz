@@ -24,6 +24,7 @@ export default {
   fsWalkHint: "चमकते छोर तक चलो। एक पोज़ दो!",
   fsRate: "{name} के कपड़ों को रेटिंग दो",
   fsStarsHint: "एक तारा दबाओ या नंबर वाली कुंजियाँ इस्तेमाल करो",
+  fsStarsHintTouch: "एक तारा दबाओ",
   fsGot: "{name} को {n} तारे मिले",
   fsWinner: "{name} शो का सितारा है!",
   fsHudDress: "तैयार हो: {theme}",
