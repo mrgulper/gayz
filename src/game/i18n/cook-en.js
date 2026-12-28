@@ -1,7 +1,7 @@
 // Cooking Contest (PartyCooking.js, 2026-12-03).
 export default {
   topBarModeCookingContest: "Cooking Contest",
-  ccStart: "Cooking Contest! The zombie judge orders a dish (see your card). Fire at food on the board to put it in the pan, Fire at the pan to turn the heat on or off, and stop when it's cooked just right. Ring the bell to serve. Most stars wins.",
+  ccStart: "Cooking Contest! Your card shows the dish. Fire at food to put it in the pan, and at the pan for the heat. Ring the bell to serve. Most stars wins!",
   ccStarsWord: "stars",
   ccTimeLeft: "{n}s left",
   ccOrderNo: "Dish {n}",
@@ -10,6 +10,7 @@ export default {
   ccTipStart: "Fire at food on the board to add it",
   ccWatch: "Watch the kitchens!",
   ccDone: "You earned {n} stars!",
+  ccDoneOne: "You earned 1 star!",
   ccHud: "Stars: {n}",
   ccLeader: "Top: {name} {n}",
   ccBinned: "Pan emptied",

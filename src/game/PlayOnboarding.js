@@ -168,6 +168,12 @@ export class PlayOnboarding {
     return this.active && (!this._hintShown || this._hintLeft > 0)
   }
 
+  // Something more important to say (SurvivalHud._urgentMessage).
+  endHint() {
+    this._hintShown = true
+    this._hideHint(true)
+  }
+
   // You died: the hint goes with the HUD (the update stops while dead).
   onDeath() {
     this._hideHint(true)

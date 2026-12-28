@@ -1,7 +1,7 @@
 // Bridge Builder (PartyBridge.js, 2026-12-01).
 export default {
   topBarModeBridgeBuilder: "Bridge Builder",
-  bridgeStart: "Bridge Builder! Build a bridge over your lane's gap ({n} blocks) before the time runs out - you get {b} planks. Then a zombie herd stomps across. Thin bridges lose some over the edge, holes lose them all. Every zombie past the green line is a point!",
+  bridgeStart: "Bridge Builder! Bridge your gap of {n} blocks with {b} planks before time runs out. Then zombies walk over it. Each one that makes it is a point!",
   brPlanks: "planks",
   brOver: "over",
   brBuildLeft: "Build! {n}s left",

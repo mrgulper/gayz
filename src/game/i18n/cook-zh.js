@@ -1,7 +1,7 @@
 // Cooking Contest (PartyCooking.js, 2026-12-03).
 export default {
   topBarModeCookingContest: "烹饪大赛",
-  ccStart: "烹饪大赛！僵尸评委点了一道菜（看你的卡片）。射击食材板上的食物把它放进锅里，射击锅子开火或关火，熟度刚好时停下。按铃上菜。星星最多的人获胜。",
+  ccStart: "厨艺大赛！卡片上是要做的菜。对食材开火放进锅里，对锅开火控制火候，按铃上菜。星星最多者获胜！",
   ccStarsWord: "星",
   ccTimeLeft: "剩 {n} 秒",
   ccOrderNo: "第 {n} 道菜",
@@ -10,6 +10,7 @@ export default {
   ccTipStart: "射击食材板上的食物来加入",
   ccWatch: "看看厨房！",
   ccDone: "你得到了 {n} 颗星！",
+  ccDoneOne: "你得到了 1 颗星！",
   ccHud: "星星：{n}",
   ccLeader: "第一：{name} {n}",
   ccBinned: "锅已清空",

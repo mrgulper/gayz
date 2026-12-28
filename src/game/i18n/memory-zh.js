@@ -1,7 +1,7 @@
 // Memory Match (PartyMemory.js, 2026-12-01).
 export default {
   topBarModeMemoryMatch: "记忆配对",
-  mmStart: "记忆配对!看着一块牌按开火把它翻开。找到两块一样的就配成一对。翻完整个牌板会换新的。小心洗牌风暴!配对最多的人获胜。",
+  mmStart: "记忆配对！对着方块开火翻开它，找出两个相同的。小心，方块会被打乱！配对最多者获胜。",
   mmPairs: "对",
   mmTimeLeft: "剩 {n} 秒",
   mmBoard: "第 {n} 板",
@@ -13,6 +13,7 @@ export default {
   mmStorm: "洗牌了!你的牌翻回去了",
   mmWatch: "看看大家的牌板!",
   mmDone: "你找到了 {n} 对!",
+  mmDoneOne: "你找到了 1 对!",
   mmHud: "配对:{n}",
   mmLeader: "第一:{name} {n}",
 }

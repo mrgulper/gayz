@@ -185,6 +185,19 @@ export class PartyHorde {
     for (const id of real.concat(bots)) pm.score[id] = 0
   }
 
+  // The Boss left in the middle of a round: a bot takes over (the one left
+  // when there's none), so zombies keep coming.
+  _newBoss(people) {
+    const pm = this.pm
+    const p = people.find((q) => q.bot && pm.out.has(q.id)) || people.find((q) => q.bot) || people[0]
+    if (!p) return
+    this.boss = p.id
+    pm.out.delete(p.id)
+    delete this.revive[p.id]
+    pm.score[p.id] = 0
+    if (p.bot) this.placeBot(p.bot)
+  }
+
   placeBot(b) {
     const h = this.pm.home
     if (b.id === this.boss) {
@@ -235,6 +248,7 @@ export class PartyHorde {
     const pm = this.pm
     if (pm.phase !== 'play') return
     this.elapsed += dt
+    if (!people.some((p) => p.id === this.boss)) this._newBoss(people)
     const f = Math.min(1, this.elapsed / ROUND)
     this.goo = Math.min(GOO_MAX, this.goo + (GOO_RATE[0] + (GOO_RATE[1] - GOO_RATE[0]) * f) * dt)
     const surv = this.survivors(people)

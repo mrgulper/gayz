@@ -1,7 +1,7 @@
 // Climbing Wall (PartyClimb.js, 2026-12-02).
 export default {
   topBarModeClimbingWall: "攀岩墙",
-  cwStart: "攀岩墙！爬上你自己的墙。只有你的颜色的岩点能抓住你——看着一个岩点按开火去抓它。抓了别的颜色，你会掉回上一个平台。第一个到顶的人获胜！",
+  cwStart: "攀岩墙！看准你的颜色的抓手，按开火抓住。抓错颜色会掉下一段。最先到顶的获胜！",
   cwRowWord: "行",
   cwTimeLeft: "剩 {n} 秒",
   cwBest: "最高：第 {n} 行",

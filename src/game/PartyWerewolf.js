@@ -172,7 +172,8 @@ export class PartyWerewolf {
   }
 
   winText(w) {
-    return t(w === 's' ? 'wolfWins' : 'wolfVillagersWin', { name: this.pm._name(this.wolf) })
+    const you = this.wolf === this.pm.myId ? 'You' : ''
+    return t(`${w === 's' ? 'wolfWins' : 'wolfVillagersWin'}${you}`, { name: this.pm._name(this.wolf) })
   }
 
   botGoal(b, people) {

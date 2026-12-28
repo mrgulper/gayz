@@ -1,8 +1,9 @@
 // Dunk Tank (PartyDunk.js) and Origami (Origami.js), 2026-12-06.
 export default {
   topBarModeDunkTank: "Dunk Tank",
-  dkStart: "Dunk Tank! Fire to throw a softball where you look. Hit the target to drop whoever is on the seat into the water - a point for you. Everyone takes a {n}-second turn on the seat and scores a point for every few seconds they stay dry. Most points wins!",
+  dkStart: "Dunk Tank! Fire to throw. Hit the target to drop whoever is on the seat into the water. Everyone sits for {n} seconds. Most points wins!",
   dkDone: "You scored {n} points",
+  dkDoneOne: "You scored 1 point",
   dkBullseye: "Bullseye! SPLASH!",
   dkDunked: "SPLASH! You got dunked!",
   dkYourTurn: "Your turn on the seat! Stay dry for {n} seconds.",

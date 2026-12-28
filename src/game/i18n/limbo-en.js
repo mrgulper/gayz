@@ -1,7 +1,7 @@
 // Limbo (PartyLimbo.js, 2026-12-02).
 export default {
   topBarModeLimbo: "Limbo",
-  lbStart: "Limbo! A bar sweeps across the floor, lower and faster each pass. Crouch to get under it - but a bend only holds a moment before you wobble up, so duck just in time. Touch it and you're out. Last one in wins.",
+  lbStart: "Limbo! Crouch just before the bar reaches you. You can't stay down for long, and it gets lower and faster. Last one in wins!",
   lbPass: "Pass {n} - a bend holds {s}s",
   lbUnder: "Under it!",
   lbTouched: "You touched the bar!",

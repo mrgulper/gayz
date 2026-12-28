@@ -1,7 +1,7 @@
 // Zombie Curling (PartyCurling.js, 2026-12-02).
 export default {
   topBarModeZombieCurling: "僵尸冰壶",
-  zcStart: "僵尸冰壶！把冻住的僵尸沿你的冰道滑向靶心。稍微转身来瞄准，力量条合适时按开火。然后按住开火刷冰，让它滑得更远。每人掷 3 次，离中心最近的人获胜。",
+  zcStart: "僵尸冰壶！转身瞄准，按开火把冰冻僵尸滑向目标，按住开火刷冰让它滑更远。每人 3 次，最近者获胜！",
   zcBestWord: "最佳",
   zcTimeLeft: "剩 {n} 秒",
   zcThrow: "第 {n}/{of} 掷",

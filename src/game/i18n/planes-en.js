@@ -1,7 +1,7 @@
 // Paper Planes (PartyPlanes.js, 2026-12-01).
 export default {
   topBarModePaperPlanes: "Paper Planes",
-  ppStart: "Paper Planes! Press Fire on the deck to throw your plane and ride it. Look where you want to fly (or use the move keys / stick: forward dives, back climbs). Fly through the rings - the farther ones are worth more. Watch the wind, it changes every round. Most points wins!",
+  ppStart: "Paper Planes! Press Fire to throw your plane and ride it. Look where you want to fly. Rings give points, far ones give more. Most points wins!",
   ppPlane: "Paper Plane",
   ppPoints: "Your points: {n}",
   ppSpeed: "Speed",

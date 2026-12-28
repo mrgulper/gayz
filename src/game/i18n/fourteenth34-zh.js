@@ -1,8 +1,9 @@
 // Dunk Tank (PartyDunk.js) and Origami (Origami.js), 2026-12-06.
 export default {
   topBarModeDunkTank: "落水游戏",
-  dkStart: "落水游戏！按开火把垒球扔向你看的方向。打中靶子，坐在座位上的人就会掉进水里——你得 1 分。每人轮流在座位上坐 {n} 秒，每保持干爽几秒就得 1 分。得分最多的人获胜！",
+  dkStart: "落水大挑战！开火投球，打中靶子让座位上的人掉进水里。每人坐 {n} 秒，得分最多者获胜！",
   dkDone: "你得了 {n} 分",
+  dkDoneOne: "你得了 1 分",
   dkBullseye: "正中靶心！扑通！",
   dkDunked: "扑通！你掉进水里了！",
   dkYourTurn: "轮到你坐上座位了！保持干爽 {n} 秒。",

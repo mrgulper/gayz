@@ -693,7 +693,7 @@ export class PartyPlanes {
       }
     }
     const mine = t('ppHud', { n: pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('ppLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('ppLeader', best, { n: top })}` : mine
   }
 
   // No building on the deck or in the rings' sky.

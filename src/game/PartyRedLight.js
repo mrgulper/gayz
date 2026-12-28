@@ -526,7 +526,7 @@ export class PartyRedLight {
     const L = this.light()
     const lamp = L.kind === 'red' ? t('rglHudRed') : L.kind === 'turn' ? t('rglHudTurn') : t('rglHudGreen')
     let mine = `${lamp} · ${t('rglHud', { n: pc(this._last ? this._p : pm.score[pm.myId] || 0) })}`
-    if (best && top > 0) mine += ` · ${t('rglLeader', { name: pm._name(best), n: pc(top) })}`
+    if (best && top > 0) mine += ` · ${pm.leadText('rglLeader', best, { n: pc(top) })}`
     return mine
   }
 

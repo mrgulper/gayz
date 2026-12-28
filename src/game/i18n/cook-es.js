@@ -1,7 +1,7 @@
 // Cooking Contest (PartyCooking.js, 2026-12-03).
 export default {
   topBarModeCookingContest: "Concurso de Cocina",
-  ccStart: "¡Concurso de Cocina! El juez zombi pide un plato (mira tu tarjeta). Dispara a la comida del tablero para echarla a la sartén, dispara a la sartén para encender o apagar el fuego, y para cuando esté en su punto. Toca la campana para servir. Gana quien tenga más estrellas.",
+  ccStart: "¡Concurso de cocina! Tu tarjeta muestra el plato. Dispara a la comida para echarla a la sartén y a la sartén para el fuego. Toca la campana para servir. ¡Gana quien tenga más estrellas!",
   ccStarsWord: "estrellas",
   ccTimeLeft: "Quedan {n}s",
   ccOrderNo: "Plato {n}",
@@ -10,6 +10,7 @@ export default {
   ccTipStart: "Dispara a la comida del tablero para añadirla",
   ccWatch: "¡Mira las cocinas!",
   ccDone: "¡Ganaste {n} estrellas!",
+  ccDoneOne: "¡Ganaste 1 estrella!",
   ccHud: "Estrellas: {n}",
   ccLeader: "Top: {name} {n}",
   ccBinned: "Sartén vacía",

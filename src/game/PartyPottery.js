@@ -20,7 +20,7 @@
 // done + stars need syncing (`pp`). A guest sends each kiln as a hit
 // (`w<pots done>_<stars>`). Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 
@@ -863,7 +863,7 @@ export class PartyPottery {
       s.bm._pitch = -0.1
       s._message(t('pwStart'), 6)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('pwDone', { n: this.myState().stars }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('pwDone', { n: this.myState().stars }), 3)
   }
 
   startText() {
@@ -881,7 +881,7 @@ export class PartyPottery {
       }
     }
     const mine = t('pwHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().stars : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('pwLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('pwLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the wheels.

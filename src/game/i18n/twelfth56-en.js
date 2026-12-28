@@ -17,7 +17,7 @@ export default {
   // Vote + lobby names (`topBarMode` + the mode id; these two were missing).
   topBarModeSandcastleContest: "Sandcastle Contest",
   topBarModeWaterBalloonToss: "Water Balloon Toss",
-  lfStart: "Leapfrog Relay! Red against Blue. When you're at the back, you run up to your crouching teammate - press Jump (or tap) while the bar is green to leap over. Right on the white mark = perfect. Too soon or too late and your team tumbles! First team over the finish line wins.",
+  lfStart: "Leapfrog Relay! At the back of your line, press Jump while the bar is green to leap over your teammate. First team to the finish wins!",
   lfDone: "Your team got {n}% of the way.",
   lfEarly: "{name} jumped too soon - tumble!",
   lfLate: "{name} ran right into them - tumble!",

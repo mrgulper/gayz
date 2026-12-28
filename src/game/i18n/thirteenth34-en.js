@@ -10,10 +10,11 @@ export default {
   kaIntro: "Drag round the picture (or use the arrow keys) to twist it. Twist changes the mirrors; Look again takes a new picture of what you're facing.",
   kaNote: "{n} mirrors. Close it and turn round for a new view.",
   topBarModeCongaLine: "Conga Line",
-  cgStart: "Conga Line! Walk into loose dancers to add them to your line - they follow your path. Don't walk into anyone else's line or yours breaks! Longest line when time runs out wins.",
+  cgStart: "Conga Line! Walk into dancers to add them to your line. Don't bump into anyone else's line or yours breaks. Longest line wins!",
   cgJoin: "A dancer joined! Your line: {n}",
   cgBroke: "Bump! Your line broke - the dancers wander off.",
   cgDone: "Your line had {n} dancers.",
+  cgDoneOne: "Your line had 1 dancer.",
   cgHud: "Your line: {n} · Loose: {loose}",
   cgLeader: "Longest: {name} {n}",
 }

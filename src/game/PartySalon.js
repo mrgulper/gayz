@@ -20,7 +20,7 @@
 // customers done + stars need syncing (`hp`). A guest sends each bell as a
 // hit (`r<customers done>_<stars>`). Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 
@@ -810,7 +810,7 @@ export class PartySalon {
       s.bm._pitch = -0.1
       s._message(t('hsSalonStart'), 6)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('hsDone', { n: this.myState().stars }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('hsDone', { n: this.myState().stars }), 3)
   }
 
   startText() {
@@ -828,7 +828,7 @@ export class PartySalon {
       }
     }
     const mine = t('hsHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().stars : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('hsLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('hsLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the salon.

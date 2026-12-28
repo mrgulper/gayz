@@ -917,7 +917,7 @@ export class PartyHamster {
     }
     const pc = (n) => Math.round((n / LEN) * 100)
     const mine = t('hbHud', { n: pc(this.ball ? this.ball.best : pm.score[pm.myId] || 0) })
-    return best && top > 0 ? `${mine} · ${t('hbLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('hbLeader', best, { n: pc(top) })}` : mine
   }
 
   // No real building or digging anywhere near the tracks.

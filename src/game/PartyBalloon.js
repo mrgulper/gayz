@@ -25,7 +25,7 @@
 // Meshes for the balloons and puddles, real blocks for the lawn. Never a
 // light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { getKeyFor } from './Keybinds.js'
 
@@ -464,7 +464,7 @@ export class PartyBalloon {
     }
     if (!this.playing()) {
       const pr = this.myPair()
-      if (pm.phase === 'end' && was.phase === 'play' && pr) s._message(t('wbDone', { n: pr.toss }), 3)
+      if (pm.phase === 'end' && was.phase === 'play' && pr) s._message(tn('wbDone', { n: pr.toss }), 3)
       return
     }
     if (s.weaponId !== 'melee') s.forceWeapon?.('melee')

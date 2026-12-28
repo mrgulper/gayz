@@ -1,7 +1,7 @@
 // Relay Race (PartyRelay.js, 2026-12-03).
 export default {
   topBarModeRelayRace: "Relay Race",
-  rlStart: "Relay Race! You're on {team}. Wait at your spot until a team-mate brings the baton, then run to the yellow line where the next runner waits, jumping the hurdles. The last runner crosses the finish. First team to win {n} heats wins!",
+  rlStart: "Relay Race! You're on {team}. Wait for the baton, then run to the yellow line and jump the hurdles. First to win {n} heats wins!",
   rlTo: "first to {n} heats",
   rlGetReady: "Heat {n} in {s}...",
   rlHeat: "Heat {n}",

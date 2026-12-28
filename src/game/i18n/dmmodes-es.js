@@ -59,7 +59,7 @@ export default {
   dmModeBuilder: "Guerra de Bloques",
   dmModeLowGrav: "Baja Gravedad",
   dmModeHeadshots: "Solo Tiros a la Cabeza",
-  bwStart: "¡Guerra de Bloques! Llevas {n} bloques (casilla 2): sostenlos y haz clic derecho (móvil: el botón de disparo) para construir cobertura cuando quieras. Cada baja te da {k} más. Las balas no los rompen (usa un cuchillo o la mano vacía) y no vuelven a crecer.",
+  bwStart: "¡Guerra de Bloques! Llevas {n} bloques en la casilla 2: sostenlos y haz clic derecho (móvil: disparo) para cubrirte. Cada baja da {k} más. Las balas no los rompen.",
   bwHud: "Bloques {n}",
   bwMore: "+{n} bloques",
   lgStart: "¡Baja Gravedad! Saltos lunares y caídas lentas para todos. Cuidado con los bordes: el vacío sigue matando.",
@@ -127,7 +127,7 @@ export default {
   pwC9: "Azul",
   // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
   dmModeRoyale: "Battle Royale Zombi",
-  brStart: "¡Battle Royale Zombi! Solo cuchillo: recoge cajas de botín para conseguir armas. La niebla zombi se cierra; quédate dentro del círculo. Muere una vez y te levantas como zombi para cazar al resto. Gana el último humano en pie.",
+  brStart: "¡Battle Royale Zombi! Busca armas en las cajas y evita la niebla. Si mueres, vuelves como zombi. Gana el último humano en pie.",
   brHud: "{h} humanos · {z} zombis",
   brFogSoon: "la niebla avanza en {s} s",
   brFogR: "círculo de {n} bloques",

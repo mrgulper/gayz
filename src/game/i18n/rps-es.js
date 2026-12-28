@@ -1,7 +1,7 @@
 // Rock Paper Scissors Showdown (PartyRps.js, 2026-12-05), merged over es.js.
 export default {
   topBarModeRpsShowdown: 'Piedra, Papel o Tijera',
-  rpsStart: '¡Duelo de Piedra, Papel o Tijera! Un torneo eliminatorio. Elige con 1 / 2 / 3 o toca una mano antes de "¡Ya!". El primero en ganar {n} gana el duelo; un empate es muerte súbita. El último que quede gana.',
+  rpsStart: "¡Piedra, papel o tijera! Elige con 1 / 2 / 3 o toca una mano. Quien gane {n} se lleva el duelo. ¡Gana el último que quede!",
   rpsRock: 'Piedra',
   rpsPaper: 'Papel',
   rpsScissors: 'Tijera',

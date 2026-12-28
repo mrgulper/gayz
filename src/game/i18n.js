@@ -117,6 +117,11 @@ export function t(key, params) {
   return interpolate(raw, params)
 }
 
+// The wording for exactly one ("1 star", key + 'One') or for the rest.
+export function tn(key, params) {
+  return t(params?.n === 1 ? `${key}One` : key, params)
+}
+
 // The language a text really shows in (English where it isn't translated
 // yet), so a date put inside it matches its words.
 export function languageOf(key) {

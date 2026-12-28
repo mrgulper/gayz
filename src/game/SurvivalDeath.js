@@ -281,10 +281,15 @@ export function _die(surv, won = false) {
   set('build-play-again-btn', t(surv.raid ? 'campRaidAgainBtn' : surv.goldFog ? surv.goldFog.againKey(won) : surv.training && won ? 'trainingPlayReal' : won || surv.td?.over || surv.horde ? 'buildPlayAgainBtn' : 'buildPlayRespawnBtn'))
   set('build-play-back-btn', t(!surv.fromMenu ? 'buildPlayBackBtn' : won ? 'buildPlayBackMenuBtn' : 'buildPlayLeaveBtn'))
   surv.lives?.card()
-  surv._showUnlock(surv.fromMenu && careerBefore ? careerBefore : null, career)
+  surv._showUnlock(surv.fromMenu && careerBefore ? careerBefore : null, career, won)
   const show = () => {
     if (!surv.active || !surv.dead) return
     surv._overEl.style.display = 'flex'
+    // Nothing still said behind the card ("Mission 10 complete!").
+    surv._msgQueue = []
+    surv._msgLeft = 0
+    const msg = document.getElementById('build-play-msg')
+    if (msg) msg.style.opacity = '0'
     if (document.pointerLockElement) document.exitPointerLock()
     surv._showXpBar(reward)
   }

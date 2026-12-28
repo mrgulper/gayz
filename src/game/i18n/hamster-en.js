@@ -1,7 +1,7 @@
 // Hamster Ball Race (PartyHamster.js, 2026-12-01).
 export default {
   topBarModeHamsterBall: "Hamster Ball Race",
-  hbStart: "Hamster Ball Race! Roll your see-through ball down your own sky track. The move keys roll it the way you look. Fall off and you go back to the last checkpoint. First to the end wins, or the furthest when time runs out.",
+  hbStart: "Hamster Ball Race! Use the move keys to roll along your sky track. Fall off and you go back to the last checkpoint. First to the end wins!",
   hbBall: "Ball",
   hbTrackWord: "track",
   hbTimeLeft: "{n}s left",

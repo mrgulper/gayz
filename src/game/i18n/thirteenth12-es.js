@@ -20,7 +20,7 @@ export default {
   yySkinCat: "Pelar al Gato",
   yyBreakaway: "Escapada",
   topBarModeHotAirRace: "Carrera de Globos",
-  haStart: "¡Carrera de Globos! Mantén Saltar para encender el quemador y subir; suéltalo para bajar. No puedes girar: cada altura tiene su propio viento. Mira el indicador de la derecha y súbete a la capa más rápida. ¡Gana el primero que cruce el arco!",
+  haStart: "¡Carrera de globos! Mantén Saltar para subir, suelta para bajar. Cada altura tiene su viento: busca el más rápido. ¡Gana quien cruce primero la puerta!",
   haShift: "¡El viento está cambiando!",
   haFinish: "¡Cruzaste el arco!",
   haDone: "Volaste el {n}% del camino.",

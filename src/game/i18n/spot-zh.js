@@ -1,7 +1,7 @@
 // Spot the Change (PartySpot.js, 2026-12-01).
 export default {
   topBarModeSpotChange: "找不同",
-  spotStart: "找不同!记住这面图片墙。牌会翻过去,其中 3 块会变。对每块变了的牌按开火。选错要等一会儿。找到变化最多的人获胜。",
+  spotStart: "找不同！记住这些图片。方块翻转后有 3 张会变，对变了的开火。找到最多者获胜！",
   scFoundWord: "找到",
   scTimeLeft: "剩 {n} 秒",
   scScene: "第 {n} 张图",
@@ -15,6 +15,7 @@ export default {
   scHint: "卡住了?找发光的那块",
   scWatch: "看看大家的墙!",
   scDone: "你找到了 {n} 个变化!",
+  scDoneOne: "你找到了 1 个变化!",
   scHud: "找到:{n}",
   scLeader: "第一:{name} {n}",
 }

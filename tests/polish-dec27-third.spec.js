@@ -1,0 +1,86 @@
+// The third polish look's fixes (2026-12-27): party modes online, the
+// story with friends and the mission ends.
+import { test, expect } from '@playwright/test'
+import { readdirSync, readFileSync } from 'node:fs'
+import { gotoAndWaitForGame } from './helpers.js'
+import { fakeServerDb } from './fakeServerDb.js'
+import { createServer, joinServer, syncServer } from '../api/_lib/servers.js'
+
+test('friends get the bots\' guns and shots; nothing odd gets through', async () => {
+  const db = fakeServerDb()
+  const a = await createServer(db, { nickname: 'Ann', mode: 'dm' })
+  const b = await joinServer(db, { serverId: a.serverId, nickname: 'Bo' })
+  const bot = { x: 1, y: 2, z: 3, h: 0, n: 1 }
+  await syncServer(db, { ...a, state: {}, party: { k: 'deathmatch', ph: 'play', bots: { b1: { ...bot, w: 'rifle', fs: 7 }, b2: { ...bot, w: '<b>', fs: 1 } } } })
+  const got = await syncServer(db, { ...b, state: {} })
+  expect(got.party.bots.b1).toMatchObject({ w: 'rifle', fs: 7 })
+  expect(got.party.bots.b2.w).toBeUndefined()
+})
+
+test('start explanations are short', () => {
+  const long = []
+  for (const f of readdirSync('src/game/i18n').filter((f) => f === 'en.js' || f.endsWith('-en.js'))) {
+    for (const m of readFileSync(`src/game/i18n/${f}`, 'utf8').matchAll(/^\s*([a-z]{2}|hsSalon|spot|bridge|rodeo|golf|rps|rgl)Start: "(.*)",$/gm)) if (m[2].split(' ').length > 31) long.push(m[1])
+  }
+  expect(long).toEqual([])
+})
+
+test('bots get past the camp wall, soccer is played in the open; the end says who won', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    g.__serversBackendForTests = { create: async () => { throw new Error('offline') }, leave: async () => ({}) }
+    g.__testNoDraw = true
+    const out = {}
+    for (const mode of ['captureFlag', 'zombieSoccer']) {
+      localStorage.removeItem('gayz-play-saved-run')
+      g.settings.selectedGameMode = mode
+      await g._enterBuildMode({ map: 'map3', play: true })
+      const s = g.buildMode.survival
+      for (let i = 0; i < 100 && !s.active; i++) await new Promise((res) => setTimeout(res, 100))
+      s._pickWeapon('rifle')
+      const p = s.party
+      for (let i = 0; i < 200 && p.phase === 'wait'; i++) p.update(0.05)
+      const said = []
+      p._sayNow = (x) => said.push(x.k)
+      const walked = {}
+      for (let i = 0; i < 1200 && p.phase === 'play' && !(said.length && i > 200); i++) {
+        const was = [...p.bots.values()].map((b) => [b.id, b.x, b.z])
+        p.update(0.05)
+        for (const [id, x, z] of was) walked[id] = (walked[id] || 0) + Math.hypot(p.bots.get(id).x - x, p.bots.get(id).z - z)
+      }
+      out[mode] = { least: Math.min(...Object.values(walked)), said: said.length }
+      if (mode === 'zombieSoccer') {
+        const h = p.home
+        let walls = 0
+        for (let x = Math.floor(h.x) - 17; x <= h.x + 17; x++) if (s._solid(x, h.y, Math.floor(h.z)) && s._solid(x, h.y + 1, Math.floor(h.z))) walls++
+        out.walls = walls
+        out.lead = p.leadText('cwLeader', p.myId, { n: 3 })
+      }
+    }
+    const s = g.buildMode.survival
+    s.inv.hotbar[1] = { kind: 'item', id: 'orrery', n: 1 }
+    s.inv.select(1)
+    s.inv.useHeld()
+    out.screen = !!document.getElementById('camp-screen')
+    s.switchPartyMode('stiltRace')
+    out.closed = !document.getElementById('camp-screen')
+    const p = s.party
+    out.kind = p.kind
+    for (let i = 0; i < 200 && p.phase === 'wait'; i++) p.update(0.05)
+    p.update(0.05)
+    p._end([...p.bots.keys()][0])
+    p.update(0.05)
+    out.msg = document.getElementById('build-play-msg').textContent
+    return out
+  })
+  expect(r.captureFlag.least).toBeGreaterThan(20)
+  expect(r.captureFlag.said).toBeGreaterThan(0)
+  expect(r.zombieSoccer.least).toBeGreaterThan(20)
+  expect(r.zombieSoccer.said).toBeGreaterThan(0)
+  expect(r.walls).toBeLessThan(3)
+  expect(r.lead).toBe("You're in the lead!")
+  expect([r.screen, r.closed]).toEqual([true, true])
+  expect(r.kind).toBe('stiltRace')
+  expect(r.msg).toMatch(/^\w+ wins! You got \d+% of the way/)
+})

@@ -386,7 +386,7 @@ export class PartyEggSpoon {
     }
     if (!this.playing()) {
       if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) {
-        s._message(t('esDone', { n: Math.round((Math.min(LEN, this._best) / LEN) * 100), d: this.me?.drops || 0 }), 3)
+        s._message(t(this.me?.drops === 1 ? 'esDoneOne' : 'esDone', { n: Math.round((Math.min(LEN, this._best) / LEN) * 100), d: this.me?.drops || 0 }), 3)
       }
       this.me = null
       this._showEgg(false)
@@ -488,7 +488,7 @@ export class PartyEggSpoon {
     const pc = (n) => Math.round((Math.min(LEN, n) / LEN) * 100)
     let mine = t('esHud', { n: pc(this.me ? this._best : pm.score[pm.myId] || 0) })
     if (this.me && this.me.wob > 0.6) mine += ` · ${t('esShaky')}`
-    return best && top > 0 ? `${mine} · ${t('esLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('esLeader', best, { n: pc(top) })}` : mine
   }
 
   // No building or digging on the track.

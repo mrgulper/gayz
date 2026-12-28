@@ -121,6 +121,19 @@ export function chipName(gpu) {
   return s.length > 28 ? `${s.slice(0, 27)}…` : s
 }
 
+// The biome's own accent when it reads on the biome's colour (4.5 to 1), else the ink everything is written in.
+function readableAccent({ accent, bg, ink }) {
+  const n = parseInt(accent.slice(1), 16)
+  const light = (rgb) => {
+    const [r, g, b] = rgb.map((v) => (v / 255 <= 0.03928 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b + 0.05
+  }
+  const a = light([n >> 16, (n >> 8) & 255, n & 255])
+  const b = light(bg.split(',').map(Number))
+  if (Math.max(a, b) / Math.min(a, b) >= 4.5) return accent
+  return `#${ink.split(',').map((v) => Number(v).toString(16).padStart(2, '0')).join('')}`
+}
+
 export class TopBar {
   constructor(game) {
     this.game = game
@@ -304,8 +317,11 @@ export class TopBar {
     const root = document.documentElement.style
     if (look) {
       root.setProperty('--biome-ground', `url(${look.url})`)
-      root.setProperty('--biome-accent', look.accent)
-      const n = parseInt(look.accent.slice(1), 16)
+      // A pale accent on a pale biome (snow, sand) can't be read, nor can
+      // words on a button in it: the ink then.
+      const accent = readableAccent(look)
+      root.setProperty('--biome-accent', accent)
+      const n = parseInt(accent.slice(1), 16)
       root.setProperty('--biome-accent-rgb', `${n >> 16}, ${(n >> 8) & 255}, ${n & 255}`)
       root.setProperty('--biome-bg-rgb', look.bg)
       root.setProperty('--biome-ink-rgb', look.ink)

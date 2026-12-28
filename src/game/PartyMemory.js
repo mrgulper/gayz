@@ -21,7 +21,7 @@
 // out its own flips at once and sends each pair as a hit
 // (`m<pairs so far>_<picture>`). Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 import { BLOCK_BY_ID } from './BlockTypes.js'
@@ -752,7 +752,7 @@ export class PartyMemory {
       s.bm._pitch = 0.25
       s._message(t('mmStart'), 5)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('mmDone', { n: this.myState().total }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('mmDone', { n: this.myState().total }), 3)
     // A storm's warning beeps once.
     const w = this.storm().warn
     if (w && !this._warned) this._sound('warn')
@@ -774,7 +774,7 @@ export class PartyMemory {
       }
     }
     const mine = t('mmHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().total : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('mmLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('mmLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the boards.

@@ -127,6 +127,14 @@ export function _message(surv, text, seconds = 2.5, stale = null) {
   surv._showMessage(text, seconds)
 }
 
+// Too important to wait or to stand behind a tip ("Everybody is down!"):
+// the waiting ones and the controls hint go.
+export function _urgentMessage(surv, text, seconds) {
+  surv._msgQueue = []
+  if (surv.onboard?.hintBusy()) surv.onboard.endHint()
+  surv._showMessage(text, seconds)
+}
+
 // Loot news (ZombieLoot.js) is about right now: it shows at once instead
 // of behind the waiting messages ("Fire Bullets! 10 seconds" came 7 s
 // late, as it ran out - 5th first-5-minutes check, 2026-12-18). While the
@@ -250,7 +258,7 @@ export function _renderHud(surv) {
 // pops up on the card ("New hat unlocked!"); otherwise the one you're
 // closest to ("3 more games for the Red Cape!"). Homepage games only
 // (the ones that count toward them).
-export function _showUnlock(_surv, before, after) {
+export function _showUnlock(_surv, before, after, won = false) {
   const el = document.getElementById('build-play-over-unlock')
   if (!el) return
   el.classList.remove('new')
@@ -261,7 +269,7 @@ export function _showUnlock(_surv, before, after) {
     void el.offsetWidth
     el.classList.add('new')
     try { audioEngine.playLevelUp?.() } catch { /* no audio */ }
-  } else el.textContent = before && after ? nextUnlockText(nextUnlock(after)) : ''
+  } else el.textContent = before && after ? nextUnlockText(nextUnlock(after, won ? ['deaths'] : [])) : ''
   el.style.display = el.textContent ? '' : 'none'
 }
 

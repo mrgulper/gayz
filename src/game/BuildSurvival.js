@@ -1782,6 +1782,8 @@ export class BuildSurvival {
 
   _message(text, seconds, stale) { return SurvivalHud._message(this, text, seconds, stale) }
 
+  _urgentMessage(text, seconds) { return SurvivalHud._urgentMessage(this, text, seconds) }
+
   _lootMessage(text, seconds, stale) { return SurvivalHud._lootMessage(this, text, seconds, stale) }
 
   _lootBanner(text, rgb, seconds) { return SurvivalHud._lootBanner(this, text, rgb, seconds) }
@@ -2238,6 +2240,7 @@ export class BuildSurvival {
 
   // "A Golden zombie appeared!" - a message and a sparkly sound.
   _announceShine(z) {
+    if (this.goldFog) return // (Survival's news, not the story's.)
     const key = { diamond: 'zombieShineDiamondAppeared', disco: 'zombieShineDiscoAppeared', pinata: 'zombieShinePinataAppeared' }[z.shine] || 'zombieShineGoldAppeared'
     this._message(t(key, { name: zombieName(z.nameIdx) }), 4)
     try { audioEngine.playSpecial?.(`${z.shine}Zombie`) } catch { /* no audio */ }
@@ -2275,6 +2278,8 @@ export class BuildSurvival {
     const pool = voteModes(PARTY_MODES)
     if (!old || old.kind === kind || !pool.includes(kind) || !pool.includes(old.kind)) return
     const wasSky = old.sky
+    // A camp screen still open belongs to the place we're leaving.
+    closeCampScreen(false)
     old.dispose()
     this.cfg.mode = kind
     this.party = new PartyMode(this, kind)
@@ -2433,7 +2438,7 @@ export class BuildSurvival {
 
   _die(won) { return SurvivalDeath._die(this, won) }
 
-  _showUnlock(before, after) { return SurvivalHud._showUnlock(this, before, after) }
+  _showUnlock(before, after, won) { return SurvivalHud._showUnlock(this, before, after, won) }
 
   _showXpBar(reward) { return SurvivalHud._showXpBar(this, reward) }
 

@@ -2,7 +2,7 @@
 // cfLine_* are the line cards (keep the same count in every language).
 export default {
   topBarModeCampfireStories: "Cuentos de Fogata",
-  cfStart: "¡Cuentos de Fogata! {n} turnos. En cada turno elige 1 de tus 3 cartas de frases de miedo y luego vota por la mejor frase (no la tuya). La frase ganadora se une al cuento. ¡Cada voto vale 100 puntos!",
+  cfStart: "¡Historias de fogata! {n} turnos. Elige una de tus 3 frases de miedo y vota la mejor (no la tuya). ¡Cada voto son 100 puntos!",
   cfGetReady: "Acércate al fuego...",
   cfTurnOf: "Frase {i} de {n}",
   cfTheEnd: "¡Fin!",

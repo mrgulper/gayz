@@ -1,7 +1,7 @@
 // Fishing Derby (PartyDerby.js, 2026-12-04).
 export default {
   topBarModeFishingDerby: "钓鱼大赛",
-  fdStart: "钓鱼大赛！点击向你看的地方抛竿。浮漂下沉时，快点击收竿。抛得越远 = 鱼越大，但等得越久。留意大鱼王的背鳍！总重量最重的人获胜。",
+  fdStart: "钓鱼大赛！点击抛竿，浮标下沉时快速点击收线。越远鱼越大，总重量最重者获胜！",
   fdKg: "公斤",
   fdTimeLeft: "剩余 {n} 秒",
   derbyCount: "钓到：{n} 条",
