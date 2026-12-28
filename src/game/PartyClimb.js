@@ -793,7 +793,7 @@ export class PartyClimb {
       }
     }
     const mine = t('cwHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().best : 0, of: ROWS })
-    return best && top > 0 ? `${mine} · ${t('cwLeader', { name: pm._name(best), n: Math.min(ROWS, top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('cwLeader', best, { n: Math.min(ROWS, top) })}` : mine
   }
 
   // No real building or digging anywhere near the walls.

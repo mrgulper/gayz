@@ -17,7 +17,7 @@ export default {
   // Vote + lobby names (`topBarMode` + the mode id; these two were missing).
   topBarModeSandcastleContest: "沙堡大赛",
   topBarModeWaterBalloonToss: "抛水球",
-  lfStart: "跳山羊接力！红队对蓝队。轮到你在队尾时，就冲向蹲着的队友——在进度条变绿时按跳跃（或点击）跳过去。正好在白线上 = 完美。太早或太晚，全队都会摔倒！最先冲过终点的队伍获胜。",
+  lfStart: "跳山羊接力！排在队尾时，趁进度条变绿按跳跃，跳过队友。最先到终点的队伍获胜！",
   lfDone: "你的队伍完成了 {n}% 的路程。",
   lfEarly: "{name} 跳得太早——摔倒了！",
   lfLate: "{name} 直接撞了上去——摔倒了！",

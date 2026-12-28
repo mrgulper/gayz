@@ -117,12 +117,14 @@ export function needText(id) {
 // Reasons to come back (2026-10-31): the locked hat or cape you're
 // closest to, for the end-of-game card ("3 more games for the Red
 // Cape!"). { id, kind, left, need } or null once everything's unlocked.
-export function nextUnlock(career) {
+// skip: kinds that don't fit now ("24 more deaths" after a win).
+export function nextUnlock(career, skip = []) {
   const have = progress(career)
   let best = null
   for (const id of COSMETIC_IDS) {
     if (isUnlocked(id, career)) continue
     const [kind, need] = Object.entries(COSMETICS[id].need)[0]
+    if (skip.includes(kind)) continue
     if (kind === 'worldGoal' || kind === 'shop') continue // not earned by playing more
     const frac = have[kind] / need
     if (!best || frac > best.frac) best = { id, kind, need, left: need - have[kind], frac }

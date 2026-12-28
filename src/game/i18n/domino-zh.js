@@ -1,7 +1,7 @@
 // Domino Chain (PartyDomino.js, 2026-12-01).
 export default {
   topBarModeDominoChain: "多米诺连锁",
-  dcStart: "多米诺连锁!在你的桌子上按开火立起一块多米诺骨牌(每人 {n} 块)。从金色格子开始,每一块都放在相邻的格子里 - 斜角也算,所以连锁可以拐弯。时间到了就会推倒第一块。每倒下一块得 1 分!",
+  dcStart: "多米诺骨牌！按开火摆放骨牌，最多 {n} 块。从金色格子开始，一块挨一块。最后每倒一块得一分！",
   dcLeft: "剩余",
   dcFell: "已倒",
   dcBuildLeft: "快摆好!还剩 {n} 秒",

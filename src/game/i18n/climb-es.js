@@ -1,7 +1,7 @@
 // Climbing Wall (PartyClimb.js, 2026-12-02).
 export default {
   topBarModeClimbingWall: "Muro de escalada",
-  cwStart: "¡Muro de escalada! Escala tu propio muro. Solo las presas de TU color te sostienen: mira una y pulsa Disparar para agarrarla. Si agarras otro color, caes a la última repisa. ¡Gana el primero en llegar arriba!",
+  cwStart: "¡Muro de escalada! Mira un agarre de TU color y pulsa Disparar. Con otro color caes un poco. ¡Gana quien llegue arriba primero!",
   cwRowWord: "fila",
   cwTimeLeft: "Quedan {n} s",
   cwBest: "Mejor: fila {n}",

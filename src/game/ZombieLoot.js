@@ -309,13 +309,13 @@ export class ZombieLoot {
       // (A Jackpot's coins come out one after another.)
       if (d.age < 0) continue
       d.mesh.visible = true
-      if (d.age > life) {
+      if (d.age > life && !d.called) {
         this._remove(d)
         continue
       }
       const py = p.y + 0.8
       const dist = Math.hypot(p.x - d.x, py - d.y, p.z - d.z)
-      const far = d.item.kind === 'ammo' ? AMMO_PICKUP_R : d.pull && d.age > JACKPOT_LIE_S ? d.pull : reach
+      const far = d.called ? Infinity : d.item.kind === 'ammo' ? AMMO_PICKUP_R : d.pull && d.age > JACKPOT_LIE_S ? d.pull : reach
       if (dist < far && d.age > WAIT_S && !s.dead) {
         const k = Math.min(1, dt * 10)
         d.x += (p.x - d.x) * k
@@ -349,10 +349,23 @@ export class ZombieLoot {
     }
   }
 
+  // A story mission is done: what still lies about flies to me...
+  callAll() {
+    for (const d of this.list) d.called = true
+  }
+
+  // ...and what hasn't arrived when the next one starts is mine too.
+  sweep() {
+    this.callAll()
+    for (const d of [...this.list]) if (!d.held) this.collect(d)
+  }
+
   collect(d) {
     this._remove(d)
     const s = this.s
     const it = d.item
+    // (Called in as a mission ended: "Mission 1 complete!" stays up.)
+    const say = (...m) => { if (!d.called) s._lootMessage(...m) }
     this._gotOne = true
     // (The story's golden gun runs on loot, OldSparkle.js.)
     s.goldFog?.line?.onLoot?.(it)
@@ -365,20 +378,20 @@ export class ZombieLoot {
       // Several quickly: one line counting up.
       const n = s._coinsEarned - before
       const total = fx ? fx.coins(n, at) : n
-      s._lootMessage(t('zlootCoins', { n: total }), 1.5, () => !!fx && fx.coinTotal !== total)
+      say(t('zlootCoins', { n: total }), 1.5, () => !!fx && fx.coinTotal !== total)
     } else if (it.kind === 'gem') {
       this.gems += it.n
-      s._lootMessage(t('zlootGem', { n: it.n }), 3)
+      say(t('zlootGem', { n: it.n }), 3)
     } else if (it.kind === 'key') {
       s.keys?.add()
     } else if (it.kind === 'ammo') {
       // For the gun in hand now (it may have been swapped since the drop).
       const n = ammoFor(s.weaponId, CHEST_LOOT.ammo)
       s.reserve += n
-      if (n) s._lootMessage(t('zlootAmmo', { n }), 2)
+      if (n) say(t('zlootAmmo', { n }), 2)
     } else {
       this.active[it.id] = POWER_S
-      s._lootMessage(t('zlootPower', { name: t(`zlootPower_${it.id}`), n: POWER_S }), 2.5, () => !(this.active[it.id] > 0))
+      say(t('zlootPower', { name: t(`zlootPower_${it.id}`), n: POWER_S }), 2.5, () => !(this.active[it.id] > 0))
     }
     if (it.kind !== 'coins') fx?.took(lootLevel(it), lootColor(it), at, it.kind === 'power' ? it.id : '')
     // The very first drop of a brand-new player's first game says what it is.

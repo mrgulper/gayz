@@ -1,7 +1,7 @@
 // Pottery Wheel (PartyPottery.js, 2026-12-02).
 export default {
   topBarModePotteryWheel: "陶艺转盘",
-  pwStart: "陶艺转盘！照着转盘旁架子上的样品做陶罐（看你的卡片）。向工具板开火选工具，然后瞄准转动的陶泥高处或低处开火（或按住），往里压、往外拉或上色。做好后放进窑里。星星最多的人获胜。",
+  pwStart: "陶艺转盘！卡片上是要做的陶罐。先对工具开火，再对转动的陶土开火，完成后放进窑里。星星最多者获胜！",
   pwStarsWord: "星星",
   pwTimeLeft: "剩 {n} 秒",
   pwPot: "第 {n} 个罐子",
@@ -15,6 +15,7 @@ export default {
   pwStars: "5 颗星里得了 {n} 颗！下一个罐子",
   pwWatch: "看陶艺师们做罐子！",
   pwDone: "你得到了 {n} 颗星！",
+  pwDoneOne: "你得到了 1 颗星！",
   pwHud: "星星：{n}",
   pwLeader: "第一：{name} {n}",
   pwGlaze: "{col}釉",

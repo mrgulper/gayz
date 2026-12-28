@@ -909,7 +909,7 @@ export class PartyDerby {
       }
     }
     const mine = t('fdHud', { kg: ((pm.score[pm.myId] || 0) / 10).toFixed(1) })
-    return best ? `${mine} · ${t('fdLeader', { name: pm._name(best), kg: (top / 10).toFixed(1) })}` : mine
+    return best ? `${mine} · ${pm.leadText('fdLeader', best, { kg: (top / 10).toFixed(1) })}` : mine
   }
 
   // No real building or digging anywhere near the pond.

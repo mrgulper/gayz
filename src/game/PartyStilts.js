@@ -388,7 +388,7 @@ export class PartyStilts {
     }
     if (!this.playing()) {
       if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) {
-        s._message(t('stDone', { n: Math.round((Math.min(LEN, this._best) / LEN) * 100), d: this.me?.falls || 0 }), 3)
+        s._message(t(this.me?.falls === 1 ? 'stDoneOne' : 'stDone', { n: Math.round((Math.min(LEN, this._best) / LEN) * 100), d: this.me?.falls || 0 }), 3)
       }
       this.me = null
       this._showHud(false)
@@ -487,7 +487,7 @@ export class PartyStilts {
     const pc = (n) => Math.round((Math.min(LEN, n) / LEN) * 100)
     let mine = t('stHud', { n: pc(this.me ? this._best : pm.score[pm.myId] || 0) })
     if (this.me && Math.abs(this.me.lean) > 0.6) mine += ` · ${t(this.me.lean > 0 ? 'stTipR' : 'stTipL')}`
-    return best && top > 0 ? `${mine} · ${t('stLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('stLeader', best, { n: pc(top) })}` : mine
   }
 
   // No building or digging on the track.

@@ -1,7 +1,7 @@
 // Bridge Builder (PartyBridge.js, 2026-12-01).
 export default {
   topBarModeBridgeBuilder: "造桥大赛",
-  bridgeStart: "造桥大赛!在时间结束前,在你跑道的缺口上({n} 格)造一座桥 - 你有 {b} 块木板。然后一群僵尸会踏过去。窄桥会让一些僵尸掉下去,有洞的桥会让它们全掉下去。每只越过绿线的僵尸得 1 分!",
+  bridgeStart: "造桥大师！时间结束前用 {b} 块木板跨过 {n} 格的缺口。然后僵尸会走过去，每过一个得一分！",
   brPlanks: "木板",
   brOver: "已过桥",
   brBuildLeft: "快造桥!还剩 {n} 秒",

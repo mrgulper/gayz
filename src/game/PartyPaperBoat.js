@@ -433,7 +433,7 @@ export class PartyPaperBoat {
     }
     if (!this.playing()) {
       if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) {
-        s._message(t('pbDone', { n: Math.round((Math.min(LEN, this.me?.p || 0) / LEN) * 100), b: this.me?.bonks || 0 }), 3)
+        s._message(t(this.me?.bonks === 1 ? 'pbDoneOne' : 'pbDone', { n: Math.round((Math.min(LEN, this.me?.p || 0) / LEN) * 100), b: this.me?.bonks || 0 }), 3)
       }
       this.me = null
       return
@@ -560,7 +560,7 @@ export class PartyPaperBoat {
     let mine = t('pbHud', { n: pc(this.me ? this.me.p : pm.score[pm.myId] || 0) })
     const g = this.gust()
     if (g) mine += ` · ${g.dir < 0 ? '⟵' : '⟶'} ${t('pbWind')}`
-    return best && top > 0 ? `${mine} · ${t('pbLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('pbLeader', best, { n: pc(top) })}` : mine
   }
 
   // No building or digging on the stream.

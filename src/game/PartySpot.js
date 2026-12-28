@@ -20,7 +20,7 @@
 // round keeps every wall; a guest works out its own at once and sends each
 // find as a hit (`c<found so far>_<tile>`). Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 import { BLOCK_BY_ID } from './BlockTypes.js'
@@ -731,7 +731,7 @@ export class PartySpot {
       s.bm._pitch = 0.25
       s._message(t('spotStart'), 5)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('scDone', { n: this.myState().total }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('scDone', { n: this.myState().total }), 3)
     // A new scene flipping over gives a little sound.
     if (this.playing() && this.laneOf(pm.myId) >= 0) {
       const p = this.myPhase().phase
@@ -755,7 +755,7 @@ export class PartySpot {
       }
     }
     const mine = t('scHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().total : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('scLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('scLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the walls.

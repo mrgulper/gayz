@@ -868,7 +868,7 @@ export class PartyTightrope {
       }
     }
     const mine = t('trHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().best : 0, of: LEN })
-    return best && top > 0 ? `${mine} · ${t('trLeader', { name: pm._name(best), n: Math.min(LEN, top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('trLeader', best, { n: Math.min(LEN, top) })}` : mine
   }
 
   // No real building or digging anywhere near the ropes.

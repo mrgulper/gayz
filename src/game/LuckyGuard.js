@@ -41,6 +41,7 @@ export class LuckyGuard {
   // One more kill. worth: how much of a kill it counts for (0-1).
   // -> true: the promise is due, this one has to be good.
   due(worth = 1) {
+    if (this.s.goldFog) return false // (Not in the story.)
     this.dry += Math.max(0, Math.min(1, worth))
     if (this.dry >= this.every - 1e-6) return true
     this._pill()

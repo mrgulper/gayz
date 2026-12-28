@@ -1,7 +1,7 @@
 // Lawn Mowing (PartyMow.js, 2026-12-02).
 export default {
   topBarModeLawnMowing: "Cortar el Césped",
-  lmStart: "¡Cortar el Césped! Camina para empujar tu cortacésped por tu propio jardín de hierba alta. Las rocas paran tu cortacésped y los zombis se esconden en la hierba alta. ¡Gana quien más corte al acabar el tiempo!",
+  lmStart: "¡A cortar el césped! Camina para segar tu jardín. Las rocas frenan el cortacésped y hay zombis en la hierba alta. ¡Gana quien corte más!",
   lmCutWord: "cortado",
   lmTimeLeft: "Quedan {n} s",
   lmCells: "{n}/{of} parcelas cortadas",

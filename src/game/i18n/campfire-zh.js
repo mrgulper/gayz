@@ -2,7 +2,7 @@
 // cfLine_* are the line cards (keep the same count in every language).
 export default {
   topBarModeCampfireStories: "篝火故事",
-  cfStart: "篝火故事！共 {n} 轮。每轮从你的 3 张恐怖句子卡中选 1 张，然后为最好的一句投票（不能投自己）。获胜的句子会加入故事。每一票 100 分！",
+  cfStart: "篝火故事！共 {n} 轮。从 3 句吓人的话里选一句，再投票选出最好的（不能选自己）。每票 100 分！",
   cfGetReady: "围到火堆旁……",
   cfTurnOf: "第 {i} 句 / 共 {n} 句",
   cfTheEnd: "完！",

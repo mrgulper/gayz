@@ -1,7 +1,7 @@
 // Rock Paper Scissors Showdown (PartyRps.js, 2026-12-05), merged over zh.js.
 export default {
   topBarModeRpsShowdown: '石头剪刀布',
-  rpsStart: '石头剪刀布大对决!淘汰赛。在"出!"之前选一只手(数字 1、2、3,或点它)。先赢 {n} 次的赢下这场;平局就是突然死亡。最后留下的人获胜。',
+  rpsStart: "石头剪刀布大对决！用 1 / 2 / 3 或点手势出拳。先赢 {n} 次赢下一场，最后留下的获胜！",
   rpsRock: '石头',
   rpsPaper: '布',
   rpsScissors: '剪刀',

@@ -1,7 +1,7 @@
 // Fishing Derby (PartyDerby.js, 2026-12-04).
 export default {
   topBarModeFishingDerby: "Fishing Derby",
-  fdStart: "Fishing Derby! Click to cast where you look. When the bobber dips, click fast to reel it in. Further out = bigger fish but longer waits. Watch for the Big One's fin! Heaviest total catch wins.",
+  fdStart: "Fishing Derby! Click to cast. When the bobber dips, click fast to reel it in. Further out means bigger fish. Heaviest catch wins!",
   fdKg: "kg",
   fdTimeLeft: "{n}s left",
   derbyCount: "Fish caught: {n}",

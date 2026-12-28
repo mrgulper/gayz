@@ -1,7 +1,7 @@
 // Paper Planes (PartyPlanes.js, 2026-12-01).
 export default {
   topBarModePaperPlanes: "纸飞机",
-  ppStart: "纸飞机！在平台上按开火，扔出你的纸飞机并骑上它。看向你想飞的方向（或用移动键/摇杆：向前俯冲，向后爬升）。穿过圆环得分——越远的圆环分数越高。注意风向，每一轮都会变。得分最多的人获胜！",
+  ppStart: "纸飞机！按开火扔出飞机并乘上它，看向哪里就飞向哪里。穿过圆环得分，越远分越高。得分最多者获胜！",
   ppPlane: "纸飞机",
   ppPoints: "你的分数：{n}",
   ppSpeed: "速度",

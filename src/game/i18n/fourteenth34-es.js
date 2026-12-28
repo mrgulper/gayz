@@ -1,8 +1,9 @@
 // Dunk Tank (PartyDunk.js) and Origami (Origami.js), 2026-12-06.
 export default {
   topBarModeDunkTank: "Tanque de Agua",
-  dkStart: "¡Tanque de Agua! Dispara para lanzar una pelota hacia donde miras. Dale a la diana para tirar al agua a quien esté en el asiento - un punto para ti. Todos pasan {n} segundos en el asiento y ganan un punto cada pocos segundos que siguen secos. ¡Gana quien tenga más puntos!",
+  dkStart: "¡Tanque de agua! Dispara para lanzar. Dale a la diana y quien esté en el asiento cae al agua. Cada uno se sienta {n} segundos. ¡Gana quien sume más puntos!",
   dkDone: "Has conseguido {n} puntos",
+  dkDoneOne: "Has conseguido 1 punto",
   dkBullseye: "¡En el centro! ¡SPLASH!",
   dkDunked: "¡SPLASH! ¡Te han tirado al agua!",
   dkYourTurn: "¡Te toca el asiento! Aguanta seco {n} segundos.",

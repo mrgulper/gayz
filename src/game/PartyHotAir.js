@@ -647,7 +647,7 @@ export class PartyHotAir {
     const k = this.me
     let mine = t('haHud', { n: pc(k ? k.p : pm.score[pm.myId] || 0) })
     if (k) mine += ` · ${t('haLayer', { n: layerOf(k.h) + 1 })}`
-    return best && top > 0 ? `${mine} · ${t('haLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('haLeader', best, { n: pc(top) })}` : mine
   }
 
   // No building or digging on the pad or the gate.

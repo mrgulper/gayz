@@ -1,7 +1,7 @@
 // Memory Match (PartyMemory.js, 2026-12-01).
 export default {
   topBarModeMemoryMatch: "Memoria",
-  mmStart: "¡Memoria! Mira una ficha y pulsa Disparar para darle la vuelta. Encuentra dos iguales para hacer pareja. Limpia tu tablero y sale uno nuevo. ¡Cuidado con las tormentas de barajado! Gana quien tenga más parejas.",
+  mmStart: "¡Juego de memoria! Dispara a una ficha para girarla y busca dos iguales. ¡Ojo, se barajan! Gana quien haga más parejas.",
   mmPairs: "parejas",
   mmTimeLeft: "Quedan {n} s",
   mmBoard: "Tablero {n}",
@@ -13,6 +13,7 @@ export default {
   mmStorm: "¡Barajado! Tus fichas se dieron la vuelta",
   mmWatch: "¡Mira los tableros!",
   mmDone: "¡Encontraste {n} parejas!",
+  mmDoneOne: "¡Encontraste 1 pareja!",
   mmHud: "Parejas: {n}",
   mmLeader: "Primero: {name} {n}",
 }

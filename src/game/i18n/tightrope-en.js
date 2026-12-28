@@ -1,7 +1,7 @@
 // Tightrope Walk (PartyTightrope.js, 2026-12-02).
 export default {
   topBarModeTightropeWalk: "Tightrope Walk",
-  trStart: "Tightrope Walk! Walk your own rope high over the void. Wind gusts push you sideways - steer back to the middle, or crouch to brace. Running wobbles you more. Fall off and you're back on your last post. First across wins!",
+  trStart: "Tightrope Walk! Cross your rope. When the wind pushes you, steer back to the middle or crouch. Fall and you go back a bit. First across wins!",
   trPostWord: "posts",
   trTimeLeft: "{n}s left",
   trBest: "Best: {n}/{of} m",

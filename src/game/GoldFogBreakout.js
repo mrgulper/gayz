@@ -200,9 +200,22 @@ export class Breakout {
     this._fill(d, false)
   }
 
-  // Online, not running the story: the host's open doors ('0101').
+  // Each door for the friends online: 1 = open, + 2 = zombies wait behind it.
+  net() {
+    return this.doors.map((d) => (d.state === 'open' ? 1 : 0) + (this._waits(d) ? 2 : 0)).join('')
+  }
+
+  _waits(d) {
+    return d.state === 'bang' || this.F._spawnQ.some((q) => q.door === d)
+  }
+
+  // Online, not running the story: the host's doors (net).
   follow(open) {
-    for (const d of this.doors) if (open[d.i] === '1' && d.state !== 'open') this._burst(d)
+    for (const d of this.doors) {
+      const n = Number(open[d.i]) || 0
+      if (n & 1 && d.state !== 'open') this._burst(d)
+      d.waits = !!(n & 2)
+    }
   }
 
   // Does this waiting zombie belong on the street (so: through a door)?
@@ -245,7 +258,7 @@ export class Breakout {
     let best = null
     let bd = Infinity
     for (const d of this.doors) {
-      if (d.state !== 'bang' && !this.F._spawnQ.some((q) => q.door === d)) continue
+      if (this.F.online?.mirror ? !d.waits : !this._waits(d)) continue
       const n = Math.hypot(d.cx - p.x, d.face - p.z)
       if (n < bd) {
         bd = n

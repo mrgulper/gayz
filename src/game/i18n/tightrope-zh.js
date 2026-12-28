@@ -1,7 +1,7 @@
 // Tightrope Walk (PartyTightrope.js, 2026-12-02).
 export default {
   topBarModeTightropeWalk: "走钢丝",
-  trStart: "走钢丝！在高高的虚空上走你自己的绳子。阵风会把你往旁边推——走回中间，或者蹲下稳住。跑起来会晃得更厉害。掉下去就回到你上一个柱子。第一个走过去的人获胜！",
+  trStart: "走钢丝！走过你的绳索。风把你吹偏时，回到中间或蹲下。掉下去会退回一段。最先走完的获胜！",
   trPostWord: "柱子",
   trTimeLeft: "剩 {n} 秒",
   trBest: "最远：{n}/{of} 米",

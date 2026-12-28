@@ -1,7 +1,7 @@
 // Fishing Derby (PartyDerby.js, 2026-12-04).
 export default {
   topBarModeFishingDerby: "Torneo de Pesca",
-  fdStart: "¡Torneo de Pesca! Haz clic para lanzar adonde miras. Cuando el corcho se hunda, haz clic rápido para recoger. Más lejos = peces más grandes pero más espera. ¡Atento a la aleta del Gigante! Gana quien pesque más peso en total.",
+  fdStart: "¡Concurso de pesca! Haz clic para lanzar. Cuando se hunda el corcho, haz clic rápido. Más lejos hay peces más grandes. ¡Gana la captura más pesada!",
   fdKg: "kg",
   fdTimeLeft: "Quedan {n} s",
   derbyCount: "Peces: {n}",

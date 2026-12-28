@@ -23,7 +23,7 @@
 // sync (`tt`) carries every tower's height and its top WINDOW slabs.
 // Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 
@@ -769,7 +769,7 @@ export class PartyTower {
       s.bm._pitch = 0
       s._message(t('tsStart', { n: MISS_DROP }), 5)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('tsDone', { n: this.myTower().length }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('tsDone', { n: this.myTower().length }), 3)
     // A gust's warning beeps once.
     const w = this.wind()
     if (w.warn && !this._warned) {
@@ -793,7 +793,7 @@ export class PartyTower {
       }
     }
     const mine = t('tsHud', { n: this.laneOf(pm.myId) >= 0 ? this.myTower().length : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('tsLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('tsLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the towers.

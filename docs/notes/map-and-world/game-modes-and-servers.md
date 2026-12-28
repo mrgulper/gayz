@@ -345,3 +345,13 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `EASIER` in `StoryMercy.js`: zombies there do 0.75 of the damage (and clocks run that much slower) from the first try; losing still softens it further.
 - Why: a "good" robot at a steady 30 fps died 0.49 times a minute in the version of 12-26 (8e0dfddf, 16 runs), about 0.72 after the two polish updates, 0.48 with softer hits (0.65 to 0.85, 24 runs).
 - The cause was not found. It is not the zombies' new distance: with the old distances put back it stayed at 0.78, and a longer wait between bites barely helped. One run says nothing (0 to 4 deaths for the same version): do at least 8 a side.
+
+## Third polish look, 15 fixes (2026-12-27)
+
+- Bots on the ground walk round walls: `PartyPaths.js` (`way()`, A* over `SurvivalPaths._neighbors`, no closed doors or ladders; one path a frame). Modes with an arena of their own (`sky`) keep walking straight.
+- Zombie Soccer's pitch: `openField()` finds the flattest open strip within 60 blocks and everyone starts at their own end (`_toMyEnd`); the camp's wall cut the old one in two. Capture the Flag moves its middle a few blocks when a base can't be walked to (`_reachableBases`).
+- `cleanParty` passes the bots' gun and shots (`w`, `fs`). Horde Boss: the Boss leaves -> a bot takes over (`_newBoss`).
+- End of a round: who won always shows, the mode's own line ("You got 40% of the way") comes after it (`_hearEvents`). Start texts are 31 words at most, up for as long as they take to read (`readTime`). `leadText()` says "You're in the lead!"; `tn(key, { n })` picks `<key>One` for exactly one.
+- `_urgentMessage()` (SurvivalHud.js): goes in front of every waiting message and tip ("Everybody is down!").
+- Story: doors tell friends which ones zombies wait behind (`Breakout.net`: 1 open + 2 waiting), loot left at a mission's end flies to you (`ZombieLoot.callAll` / `sweep`), no Lucky Guard or shiny-zombie news.
+- `--biome-accent` turns into the ink when it can't be read on the biome's colour (`readableAccent`, TopBar.js).

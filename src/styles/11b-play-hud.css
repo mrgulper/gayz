@@ -1197,3 +1197,7 @@ body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: 
   body.touch-play-on #build-play-msg:not(.loot-big) { font-size: 22px; }
   body.touch-play-on #build-play-msg { width: max-content; max-width: calc(100vw - 256px); }
 }
+
+/* A toast ("Veteran Perk unlocked") while the end card is up: over the card,
+   not on its buttons. */
+body:has(> #build-play-over[style*="flex"]) #lore-toast { top: 58px; bottom: auto; }

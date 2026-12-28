@@ -218,7 +218,7 @@ export class FogNet {
       const k = z.gfDress != null ? DRESS + z.gfDress : z.gfMini ? MARK.mini : z.gfSide ? MARK.side : z.gfRun ? MARK.run : z.gfBoss ? MARK.boss : z.gfLine ? MARK.line : z.gfCaptain ? MARK.captain : z.gfGuard ? MARK.guard : MARK[z.gfItem]
       return k ? [z.id, k] : []
     }).slice(0, 64)
-    out.d = F.breakout.doors.map((d) => (d.state === 'open' ? 1 : 0)).join('')
+    out.d = F.breakout.net()
     if (F.extras) out.x = F.extras.found()
     if (F._esc && F.keeper) out.k = [r2(F.keeper.x), r2(F.keeper.z), r2(F.keeper.heading), r2(F.keeper.hp), F._esc.waiting ? 1 : 0]
     if (F._run && F._runner) out.r = [F._runner.id, r2(F._run.left), F._run.trapped ? 1 : 0]
@@ -288,7 +288,8 @@ export class FogNet {
     this.down = false
     hidePill('gfdown')
     hidePill('gfnet')
-    this.F.s._message?.(`${t(`${key}Title`)} ${t('gfNetRetry')}`, RETRY_S)
+    // Now, whatever tip was up or waiting.
+    this.F.s._urgentMessage?.(`${t(`${key}Title`)} ${t('gfNetRetry')}`, RETRY_S)
     try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }
   }
 
@@ -498,7 +499,10 @@ export class FogNet {
     if (first || v.n !== this.run || mission !== F.mission || this.target < F.step) {
       this.synced = true
       this.run = v.n
-      if (F.mission !== mission) F.from = 0
+      if (F.mission !== mission) {
+        F.from = 0
+        s.zloot?.sweep()
+      }
       F.mission = mission
       F.over = false
       F.won = false

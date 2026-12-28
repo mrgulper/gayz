@@ -781,7 +781,7 @@ export class PartyBridge {
       }
     }
     const mine = t('bridgeHud', { n: pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('brLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('brLeader', best, { n: top })}` : mine
   }
 
   // No building anywhere here but your own lane's gap while building.

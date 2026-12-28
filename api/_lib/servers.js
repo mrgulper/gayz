@@ -741,6 +741,8 @@ function cleanParty(v, kind) {
   for (const [k, b] of obj(v.bots).slice(0, 12)) {
     if (!/^b\d{1,4}$/.test(k) || !b || typeof b !== 'object') continue
     bots[k] = { x: num(b.x, -1e5, 1e5), y: num(b.y, -520, 520), z: num(b.z, -1e5, 1e5), h: num(b.h, -100, 100), n: Math.round(num(b.n, 1, 9999)) }
+    // The gun it holds and its shots so far (Deathmatch, Horde Boss, Road Trip).
+    if (typeof b.w === 'string' && /^[A-Za-z0-9_]{1,30}$/.test(b.w)) Object.assign(bots[k], { w: b.w, fs: Math.round(num(b.fs, 0, 1e6)) })
   }
   const h = Array.isArray(v.h) && v.h.length === 3 ? [num(v.h[0], -1e5, 1e5), num(v.h[1], -520, 520), num(v.h[2], -1e5, 1e5)] : null
   const ball = Array.isArray(v.ball) && v.ball.length === 3 ? [num(v.ball[0], -1e5, 1e5), num(v.ball[1], -520, 520), num(v.ball[2], -1e5, 1e5)] : null

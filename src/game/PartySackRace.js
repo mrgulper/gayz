@@ -487,7 +487,7 @@ export class PartySackRace {
     const k = this.me
     let mine = t('srHud', { n: pc(k ? k.p : pm.score[pm.myId] || 0) })
     if (k && k.combo > 0) mine += ` · ${t('srRhythm', { n: k.combo })}`
-    return best && top > 0 ? `${mine} · ${t('srLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('srLeader', best, { n: pc(top) })}` : mine
   }
 
   // No building or digging on the track.

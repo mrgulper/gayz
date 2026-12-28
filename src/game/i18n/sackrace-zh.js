@@ -1,7 +1,7 @@
 // Sack Race (PartySackRace.js, 2026-12-05).
 export default {
   topBarModeSackRace: "袋鼠跳比赛",
-  srStart: "袋鼠跳比赛！你站在麻袋里 - 按跳跃（或点击屏幕）向前跳。刚落地时再跳就能保持节奏，跳得更远。在空中按得太快你就会摔倒！最先冲过终点线的人获胜。",
+  srStart: "套袋跑！按跳跃往前蹦，落地瞬间再按一次。按得太快会摔倒。最先过线的获胜！",
   srWobble: "哇 - 站不稳了！",
   srFell: "你在麻袋里摔倒了！",
   srUp: "站起来了 - 继续跳！",

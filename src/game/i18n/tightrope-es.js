@@ -1,7 +1,7 @@
 // Tightrope Walk (PartyTightrope.js, 2026-12-02).
 export default {
   topBarModeTightropeWalk: "Cuerda floja",
-  trStart: "¡Cuerda floja! Camina por tu propia cuerda muy alto sobre el vacío. Las ráfagas de viento te empujan de lado: vuelve al centro o agáchate para aguantar. Correr te hace tambalear más. Si caes, vuelves a tu último poste. ¡El primero en cruzar gana!",
+  trStart: "¡Cuerda floja! Cruza tu cuerda. Si el viento te empuja, vuelve al centro o agáchate. Si caes, retrocedes un poco. ¡Gana quien cruce primero!",
   trPostWord: "postes",
   trTimeLeft: "Quedan {n} s",
   trBest: "Mejor: {n}/{of} m",

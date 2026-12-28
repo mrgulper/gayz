@@ -1,7 +1,7 @@
 // Pottery Wheel (PartyPottery.js, 2026-12-02).
 export default {
   topBarModePotteryWheel: "Torno de Alfarero",
-  pwStart: "¡Torno de Alfarero! Haz la vasija que está en el soporte junto a tu torno (mira tu tarjeta). Dispara al tablero para elegir una herramienta, luego apunta alto o bajo al barro que gira y dispara (o mantén) para apretar, estirar o pintar. Mételo al horno cuando termines. Gana quien tenga más estrellas.",
+  pwStart: "¡Torno de alfarero! Tu tarjeta muestra la vasija. Dispara a una herramienta y luego a la arcilla. Métela en el horno al acabar. ¡Gana quien tenga más estrellas!",
   pwStarsWord: "estrellas",
   pwTimeLeft: "Quedan {n}s",
   pwPot: "Vasija {n}",
@@ -15,6 +15,7 @@ export default {
   pwStars: "¡{n} de 5 estrellas! Siguiente vasija",
   pwWatch: "¡Mira a los alfareros!",
   pwDone: "¡Ganaste {n} estrellas!",
+  pwDoneOne: "¡Ganaste 1 estrella!",
   pwHud: "Estrellas: {n}",
   pwLeader: "Primero: {name} {n}",
   pwGlaze: "Esmalte {col}",

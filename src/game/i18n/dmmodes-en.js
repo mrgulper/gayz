@@ -60,7 +60,7 @@ export default {
   dmModeBuilder: "Builder Wars",
   dmModeLowGrav: "Low Gravity",
   dmModeHeadshots: "Headshots Only",
-  bwStart: "Builder Wars! You carry {n} blocks (slot 2) - hold them and right-click (phone: the fire button) to build cover any time. Every kill gives {k} more. Bullets don't break them (use a knife or an empty hand), and they never grow back.",
+  bwStart: "Builder Wars! You carry {n} blocks in slot 2: hold them and right-click (phone: Fire) to build cover. Each kill gives {k} more. Bullets don't break them.",
   bwHud: "Blocks {n}",
   bwMore: "+{n} blocks",
   lgStart: "Low Gravity! Moon jumps and slow falls for everyone. Watch the edges - the void still kills.",
@@ -128,7 +128,7 @@ export default {
   pwC9: "Blue",
   // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
   dmModeRoyale: "Zombie Battle Royale",
-  brStart: "Zombie Battle Royale! Knife only - grab loot crates for guns. The zombie fog closes in; stay inside the circle. Die once and you rise as a zombie to hunt the rest. Last human standing wins.",
+  brStart: "Zombie Battle Royale! Find guns in the loot crates and stay out of the fog. Die and you come back as a zombie. Last human standing wins.",
   brHud: "Humans {h} · Zombies {z}",
   brFogSoon: "fog moves in {s}s",
   brFogR: "circle {n} blocks",
