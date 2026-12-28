@@ -18,7 +18,8 @@ test('Story: Chapter 4, Mission 3, Closing Time', async ({ page }) => {
     const { g, wait, until, scene, talk, killAll, go, start } = window.__gf
     const out = {}
     const { s, F, L, spilled, bm } = await start(32)
-    out.there = F.zone === 'mall' && Math.abs(s.bodyPos().z - M) < 6 && !!L.penny && s.inv.hotbar.some((it) => it?.id === 'sparkle')
+    // (Old Sparkle is in your hands from the first frame on, not before.)
+    out.there = await until(() => F.zone === 'mall' && Math.abs(s.bodyPos().z - M) < 6 && !!L.penny && s.inv?.hotbar.some((it) => it?.id === 'sparkle'))
     await until(scene)
     await talk()
     await until(() => F.cur?.do === 'goto')

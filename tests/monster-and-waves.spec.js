@@ -1,7 +1,7 @@
 // Be the Monster and Wave Maker (2026-12-20, src/game/BeMonster.js, WavePlans.js).
 import { test, expect } from '@playwright/test'
 import { gotoAndWaitForGame } from './helpers.js'
-import { fakeServerDb } from './fakeServerDb.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { createServer, joinServer, listServers, syncServer, leaveServer } from '../api/_lib/servers.js'
 import { ADMIN_ACTIONS } from '../api/_lib/admin.js'
 import { cleanPlan, planIndex, nextKind, countDown, waveCount, READY_WAVES, WAVE_ZOMBIES_MAX } from '../src/game/WavePlans.js'
@@ -60,11 +60,13 @@ test('servers: the host gets the waves once, says where they are, and they end',
 test('Be the Monster and Wave Maker in a real solo game', async ({ browser }) => {
   test.setTimeout(240000)
   const db = fakeServerDb()
-  const fns = { list: () => listServers(db), create: (b) => createServer(db, b), join: (b) => joinServer(db, b), leave: (b) => leaveServer(db, b), sync: (b) => syncServer(db, b) }
+  // (A page that a slow machine freezes for 10 s isn't thrown out.)
+  const clock = fairClock()
   const errors = []
   const open = async (path = '/') => {
     const page = await (await browser.newContext()).newPage()
     page.on('pageerror', (e) => errors.push(String(e)))
+    const fns = serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer })
     await page.exposeFunction('__srv', async (name, body) => {
       try {
         return { ok: await fns[name](body) }
