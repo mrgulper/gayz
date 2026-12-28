@@ -157,6 +157,7 @@ export default {
   hudClockGame: "游戏 {t}",
   hudCoords: "X {x}  Y {y}  Z {z}",
   hudPing: "延迟 {n} 毫秒",
+  hudPingNone: "延迟:无响应",
   killFeedYou: "你打倒了一只僵尸",
   killFeedOther: "{name} 打倒了一只僵尸",
   compassDirs: "北,东北,东,东南,南,西南,西,西北",

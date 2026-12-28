@@ -10,7 +10,7 @@
 // Where to go comes from GoldFog.guideTarget(). Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { showPill, hidePill } from './PlayPills.js'
+import { showPill, hidePill, pillsBox } from './PlayPills.js'
 import { screenOpen } from './CampScreen.js'
 
 // No progress this long (seconds) and a tip shows (Gaymi picked "when
@@ -28,6 +28,9 @@ const FADE_IN_S = 0.9
 export const FADE_OUT_S = 0.7
 // The screen arrow keeps this far from the screen's edge (px).
 const EDGE = 56
+// Half its size with the distance under it (px).
+const LABEL_W = 34
+const LABEL_H = 30
 
 // Steps without a tip of their own (gfTip_<step>): walk there and press Use,
 // or pick up what's lying about. Steps where you only watch have none.
@@ -204,6 +207,14 @@ export class GoldFogGuide {
       sy = h / 2 + ey * k
       rot = (Math.atan2(ey, ex) * 180) / Math.PI + 90
     }
+    // Over the pills? Up to just above them, so its distance stays readable.
+    this._pillAge = (this._pillAge ?? 1) + dt
+    if (this._pillAge > 0.2) {
+      this._pillAge = 0
+      this._pills = pillsBox()
+    }
+    const q = this._pills
+    if (q && sx > q.left - LABEL_W && sx < q.right + LABEL_W && sy > q.top - LABEL_H && sy < q.bottom + LABEL_H) sy = Math.max(EDGE, q.top - LABEL_H)
     this.el.style.transform = `translate(${Math.round(sx)}px, ${Math.round(sy)}px)`
     this.pointer.style.transform = `rotate(${Math.round(rot)}deg)`
     const m = String(Math.round(Math.hypot(d, tg.y - p.y)))

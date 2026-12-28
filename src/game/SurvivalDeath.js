@@ -23,7 +23,7 @@ export function _hurtPlayer(surv, amount, from, cause) {
   // Spectating: flying about, nothing can hurt you. Nor on board the
   // escape helicopter (_updateExtraction). In the camp Hammock you can
   // be hit (it tumbles you out, CampHammock.js).
-  if (surv.dead || surv.spectating || (surv._ride && !surv._ride.hammock)) return
+  if (surv.dead || surv.spectating || surv.choosing || (surv._ride && !surv._ride.hammock)) return
   // Down, Not Out: knocked down, hits only run the clock (DownNotOut.js).
   if (surv.downed?.hit()) return
   // The Training Ground is totally safe (TrainingGround.js).

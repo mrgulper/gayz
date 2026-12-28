@@ -157,6 +157,7 @@ export default {
   hudClockGame: "गेम {t}",
   hudCoords: "X {x}  Y {y}  Z {z}",
   hudPing: "पिंग {n} ms",
+  hudPingNone: "पिंग: कोई जवाब नहीं",
   killFeedYou: "आपने एक ज़ॉम्बी गिराया",
   killFeedOther: "{name} ने एक ज़ॉम्बी गिराया",
   compassDirs: "उ,उपू,पू,दपू,द,दप,प,उप",

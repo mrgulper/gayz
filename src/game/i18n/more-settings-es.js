@@ -157,6 +157,7 @@ export default {
   hudClockGame: "Juego {t}",
   hudCoords: "X {x}  Y {y}  Z {z}",
   hudPing: "Ping {n} ms",
+  hudPingNone: "Ping: sin respuesta",
   killFeedYou: "Derribaste a un zombi",
   killFeedOther: "{name} derribó a un zombi",
   compassDirs: "N,NE,E,SE,S,SO,O,NO",

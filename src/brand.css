@@ -120,6 +120,17 @@ html.ui-theme-clean #menu#menu#menu#menu .home-x-card .home-x-btn * {
 html.ui-theme-clean #menu#menu #menu-title-img::after {
   color: var(--gayz-accent) !important;
 }
+/* On a picture the pink letters get a white edge, or they vanish on the pink and red ones (2026-12-27). */
+html.ui-theme-picture #menu#menu #menu-title-img::after {
+  --e: #ffffff;
+  text-shadow: 3px 0 0 var(--e), -3px 0 0 var(--e), 0 3px 0 var(--e), 0 -3px 0 var(--e), 2px 2px 0 var(--e), -2px 2px 0 var(--e), 2px -2px 0 var(--e), -2px -2px 0 var(--e), 0 0 16px rgba(0, 0, 0, 0.75);
+}
+/* Your ID under the face: plain letters, full strength. */
+html.picture-font.ui-theme-picture body #menu #menu-player-tag {
+  font-family: system-ui, sans-serif !important;
+  font-weight: 700 !important;
+  opacity: 1;
+}
 html.ui-theme-clean #menu#menu :is(#menu-tagline, #menu-subtitle, #menu-subhint, #homepage-greeting) {
   color: var(--gayz-accent) !important;
 }
@@ -294,6 +305,11 @@ html.ui-theme-old #app .panel-box.panel-box > .panel-close-btn,
 html.ui-theme-old :is(#trade-dialog-close, #inspect-close, #editor-pick-close) {
   color: var(--gayz-pink-ink) !important;
 }
+/* (Profile's words are black on purpose; its title and X are pink like the rest.) */
+html.ui-theme-old #app #profile-panel .panel-box.panel-box > :is(h2, .panel-close-btn) {
+  color: var(--gayz-pink-ink) !important;
+  -webkit-text-fill-color: var(--gayz-pink-ink);
+}
 /* Tabs that aren't picked: pink outline and words (the picked one is
    already filled pink above). */
 html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .inv-tab):not(.active) {
@@ -304,17 +320,27 @@ html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-ch
   color: var(--gayz-pink-ink) !important;
 }
 /* Action buttons: pink with white words. */
-html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button) {
+html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .signin-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button) {
   background: var(--gayz-pink) !important;
   border-color: var(--gayz-pink-ink) !important;
   filter: none;
 }
-html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button),
-html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button) * {
+html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .signin-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button),
+html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .signin-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button) * {
   color: #ffffff !important;
 }
-html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button):is(:hover, :focus-visible) {
+html.ui-theme-old #app .panel-box.panel-box :is(.mini-action-btn, .settings-reset-btn, .auth-btn, .signin-btn, .clan-list-join-btn, .shop-identity-buy-btn, #reset-confirm-actions button):is(:hover, :focus-visible) {
   background: var(--gayz-pink-ink) !important;
+}
+/* The Story and City pop-ups' choices (4 or 8 players, who can join, which
+   chapter): the picked one is filled, the rest only have an outline. */
+html.ui-theme-old #app#app .panel-box.panel-box :is(.story-chapter-btn, .story-pick-btn):not(.on) {
+  background: transparent !important;
+  border-color: var(--gayz-pink) !important;
+}
+html.ui-theme-old #app#app .panel-box.panel-box :is(.story-chapter-btn, .story-pick-btn):not(.on),
+html.ui-theme-old #app#app .panel-box.panel-box :is(.story-chapter-btn, .story-pick-btn):not(.on) * {
+  color: var(--gayz-pink-ink) !important;
 }
 /* Picker buttons (Game Mode, difficulty, language, keys, sizes) and the
    info (i) buttons: pink edge. */

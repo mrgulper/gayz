@@ -27,7 +27,7 @@ export const MONTH_THEMES = [
     { page: '#1b1f4a', ink: [220, 236, 255], panel: 'rgb(30, 36, 84)', surface: 'rgb(40, 48, 104)', hover: 'rgb(56, 66, 132)', card: 'rgba(24, 30, 72, 0.88)', line: 'rgba(140, 200, 255, 0.4)', glow: '120, 200, 255', halo: 'rgba(10, 14, 40, 0.95)' }),
   T('sweetheart', 'monthTheme2', '/images/month-02-sweetheart.webp', '/images/month-02-sweetheart-preview.jpg', "'Fredoka', sans-serif", 600,
     { page: '#ffd6dc', ink: [140, 20, 48], panel: 'rgb(255, 238, 241)', surface: 'rgb(255, 224, 230)', hover: 'rgb(255, 200, 210)', card: 'rgba(255, 240, 243, 0.92)', line: 'rgba(220, 60, 100, 0.32)', glow: '232, 64, 110', halo: 'rgba(255, 242, 245, 0.95)' }),
-  T('emerald', 'monthTheme3', '/images/month-03-emerald.webp', '/images/month-03-emerald-preview.jpg', "'Uncial Antiqua', serif", 400,
+  T('emerald', 'monthTheme3', '/images/month-03-emerald.webp', '/images/month-03-emerald-preview.jpg', "'Fondamento', serif", 400,
     { page: '#0f3a2a', ink: [222, 248, 214], panel: 'rgb(20, 72, 52)', surface: 'rgb(26, 86, 62)', hover: 'rgb(36, 108, 78)', card: 'rgba(14, 58, 42, 0.88)', line: 'rgba(120, 230, 150, 0.38)', glow: '80, 220, 130', halo: 'rgba(4, 24, 16, 0.95)' }),
   // April = Sakura Dream (same pinks as before, Gaymi's new picture).
   T('sakura', 'optUiThemeSakura', '/images/sakura-dream.webp', '/images/theme-preview-sakura.jpg', "'Luckiest Guy', 'Bebas Neue', sans-serif", 400,

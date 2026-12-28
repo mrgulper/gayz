@@ -2046,7 +2046,7 @@ body.play-photo #ww-night { display: none; }
 body.play-photo #ww-vote { display: none; }
 html.ui-theme-biome #ww-vote { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #ww-vote button { background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-biome #ww-vote button.on { color: var(--biome-surface); background: var(--biome-accent); border-color: var(--biome-accent); }
+html.ui-theme-biome #ww-vote button.on { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); border-color: var(--biome-accent); }
 html.ui-theme-clean #ww-vote { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 
 /* The Time Machine's era picker and its flash (TimeMachine.js). */
@@ -2114,7 +2114,7 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
-html.ui-theme-biome #camp-screen .camp-screen-btn { color: var(--biome-surface); background: var(--biome-accent); }
+html.ui-theme-biome #camp-screen .camp-screen-btn { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); }
 html.ui-theme-clean #camp-screen { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); background: var(--clean-bg); }
 

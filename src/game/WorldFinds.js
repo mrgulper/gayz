@@ -39,7 +39,7 @@ export class WorldFinds {
 
   get allowed() {
     const s = this.s
-    return s.active && !s.party && !s.td && !s.escape && !s.dead && !s.spectating
+    return s.active && !s.party && !s.td && !s.escape && !s.goldFog && !s.dead && !s.spectating
   }
 
   update(dt) {
