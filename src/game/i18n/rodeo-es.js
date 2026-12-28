@@ -2,6 +2,7 @@
 export default {
   topBarModeRodeo: "Rodeo",
   rodeoStart: "¡Rodeo! Agárrate a tu animal. Inclínate hacia donde indica la flecha con las teclas de moverte. Disparar agarra la cuerda. ¡Gana el último montado!",
+  rodeoStartTouch: "¡Rodeo! Agárrate a tu animal. Empuja la palanca hacia donde indica la flecha. Disparar agarra la cuerda. ¡Gana el último montado!",
   rodeoRope: "Cuerda",
   rodeoHud: "{n} siguen montados",
   rodeoYourRide: "Tu montura: {animal}. ¡Mantén el punto en el centro!",

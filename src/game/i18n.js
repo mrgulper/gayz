@@ -113,7 +113,11 @@ function interpolate(str, params) {
 
 export function t(key, params) {
   const dict = STRINGS[currentLang] || STRINGS.en
-  const raw = dict[key] ?? STRINGS.en[key] ?? key
+  // On a phone, the wording without mouse and keys where there is one
+  // (key + 'Touch': "Tap Fire to cast", 2026-12-28).
+  const touch = typeof document !== 'undefined' && document.body?.classList.contains('touch-play-on')
+  const own = touch && (dict[`${key}Touch`] ?? (dict[key] === undefined ? STRINGS.en[`${key}Touch`] : undefined))
+  const raw = own || (dict[key] ?? STRINGS.en[key] ?? key)
   return interpolate(raw, params)
 }
 

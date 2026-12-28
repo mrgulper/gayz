@@ -17,6 +17,7 @@ export default {
   horde_runner: "跑尸",
   horde_tank: "坦克",
   hordeTip: "开火在圆圈处投下僵尸 · 转动视角或用 WASD 移动",
+  hordeTipTouch: "开火在圆圈处放下僵尸 · 转视角或用摇杆移动",
   hordeTooClose: "离幸存者太近了！",
   hordeNoGoo: "黏液还不够！",
   hordeFull: "场上的僵尸太多了！",
@@ -25,4 +26,5 @@ export default {
   hordeBeBoss: "当首领",
   hordeSurvive: "求生",
   hordeRoleKeys: "按键：B = 首领 · V = 求生",
+  hordeRoleKeysTouch: "点一个",
 }

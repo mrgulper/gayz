@@ -25,6 +25,7 @@ export default {
   fsWalkHint: "Walk to the glowing end. Strike a pose!",
   fsRate: "Rate {name}'s outfit",
   fsStarsHint: "Tap a star, or use the number keys",
+  fsStarsHintTouch: "Tap a star",
   fsGot: "{name} got {n} stars",
   fsWinner: "{name} is the Star of the Show!",
   fsHudDress: "Dress up: {theme}",

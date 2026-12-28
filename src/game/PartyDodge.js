@@ -97,7 +97,7 @@ export class PartyDodge {
       if (b.throwIn > 0) continue
       b.throwIn = BOT_THROW[0] + Math.random() * (BOT_THROW[1] - BOT_THROW[0])
       const tm = pm.teams.get(b.id)
-      const foes = people.filter((q) => pm.teams.get(q.id) && pm.teams.get(q.id) !== tm && !pm.stunned.has(q.id))
+      const foes = people.filter((q) => pm.teams.get(q.id) && pm.teams.get(q.id) !== tm && !pm.stunned.has(q.id) && !pm.safe.has(q.id))
       const foe = foes[Math.floor(Math.random() * foes.length)]
       if (!foe) continue
       // Aim a little off, and lead the target a bit.
@@ -126,7 +126,7 @@ export class PartyDodge {
       let gone = ball.life > LIFE || ball.y < DB_Y + 0.4
       if (!gone) {
         for (const p of people) {
-          if (pm.teams.get(p.id) === ball.team || pm.stunned.has(p.id)) continue
+          if (pm.teams.get(p.id) === ball.team || pm.stunned.has(p.id) || pm.safe.has(p.id)) continue
           if (Math.hypot(p.x - ball.x, p.z - ball.z) > 0.4 + BALL_R || ball.y < p.y - BALL_R || ball.y > p.y + MOB_HEIGHT + BALL_R) continue
           gone = true
           try { audioEngine.playSpecial?.('thud') } catch { /* no audio */ }

@@ -545,7 +545,7 @@ body.touch-play-on #build-play-health { bottom: 20px; width: 200px; }
 @media (orientation: portrait) {
   body.touch-play-on #build-play-health { bottom: 132px; left: max(16px, env(safe-area-inset-left)); transform: none; width: min(180px, 46vw); }
 }
-body.touch-play-on #build-play-ammo { bottom: auto; top: 112px; right: max(20px, env(safe-area-inset-right)); font-size: 26px; }
+body.touch-play-on #build-play-ammo { bottom: auto; top: 130px; /* under the map's place name (2026-12-28) */ right: max(20px, env(safe-area-inset-right)); font-size: 22px; }
 body.touch-play-on #build-try-map { top: 8px; right: max(12px, env(safe-area-inset-right)); width: 96px; height: 96px; pointer-events: auto; }
 /* Tapping it grows it like M (BuildTryMode); the bigger sizes really are
    bigger on a phone, and the middle one fills most of the screen. */

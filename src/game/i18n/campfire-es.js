@@ -11,6 +11,7 @@ export default {
   cfPicked: "¡Elegida! Aún puedes cambiarla.",
   cfNextTurn: "Recibirás cartas el próximo turno",
   cfVoteHint: "Vota por la mejor frase (pulsa su número o tócala)",
+  cfVoteHintTouch: "Toca la mejor frase para votarla",
   cfVoted: "¡Votado! Aún puedes cambiarlo.",
   cfYours: "tuya",
   cfBy: "{name} · {n} votos",

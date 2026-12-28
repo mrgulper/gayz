@@ -105,6 +105,7 @@ export default {
   vipNew: "New {team} VIP: {name}",
   dmModeSnowball: "Snowball Fight",
   sbStart: "Snowball Fight! Snowballs only - every click throws one. 3 hits and they're out. Most kills wins.",
+  sbStartTouch: "Snowball Fight! Snowballs only - every tap on Fire throws one. 3 hits and they're out. Most kills wins.",
   dmSnowball: "Snowball",
   dmSuddenDeath: "Sudden Death! It's a tie - {n} more seconds, the next kill wins!",
   dmSdTop: "Sudden Death",

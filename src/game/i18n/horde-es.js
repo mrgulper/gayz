@@ -17,6 +17,7 @@ export default {
   horde_runner: "Corredor",
   horde_tank: "Tanque",
   hordeTip: "Dispara para soltar un zombi en el círculo · mira o usa WASD para moverte",
+  hordeTipTouch: "Disparar suelta un zombi en el anillo · mira o usa la palanca para moverte",
   hordeTooClose: "¡Demasiado cerca de un superviviente!",
   hordeNoGoo: "¡Todavía no tienes baba suficiente!",
   hordeFull: "¡Hay demasiados zombis!",
@@ -25,4 +26,5 @@ export default {
   hordeBeBoss: "Ser el Jefe",
   hordeSurvive: "Sobrevivir",
   hordeRoleKeys: "Teclas: B = Jefe · V = Sobrevivir",
+  hordeRoleKeysTouch: "Toca uno",
 }
