@@ -13,7 +13,7 @@
 // touched (pointerdown / focusin), the new one just after its own change
 // handler has run. Key rebinds, Reset buttons and anything else that isn't
 // a form control call logSettingChange themselves.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 
 const LOG_KEY = 'gayz-settings-log'
 export const LOG_MAX = 1000
@@ -181,7 +181,7 @@ export function renderSettingsLog() {
     row.className = 'settings-log-row'
     const when = document.createElement('span')
     when.className = 'settings-log-when'
-    when.textContent = new Date(r.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+    when.textContent = new Date(r.at).toLocaleString(dateLang(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
     const what = document.createElement('span')
     what.className = 'settings-log-what'
     const name = document.createElement('b')

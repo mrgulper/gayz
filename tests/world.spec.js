@@ -863,7 +863,19 @@ test('the World Map mode has real land, no zombies and a block map at every zoom
     await page.mouse.click(x, y)
     await page.waitForTimeout(700)
   }
+  // The map loads the provinces, then zooms in: click again once it is still.
+  const still = async (words) => {
+    await expect(page.locator('#spawn-map-hint')).toContainText(words, { timeout: 30000 })
+    let last = ''
+    await expect.poll(async () => {
+      const now = await page.evaluate(() => document.getElementById('spawn-map')._clientAt(48.7, 71.6).join())
+      const same = now === last
+      last = now
+      return same
+    }, { intervals: [300], timeout: 30000 }).toBe(true)
+  }
   await clickAt(48, 68)
+  await still('of Kazakhstan')
   await clickAt(48.7, 71.6)
   await page.locator('#spawn-map-list button', { hasText: 'Atasu' }).click()
   await page.click('#spawn-map-go')

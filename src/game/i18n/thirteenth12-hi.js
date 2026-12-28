@@ -2,7 +2,7 @@
 export default {
   campItem_yoyo_about: "कुत्ते को घुमाना, दुनिया का चक्कर और भी बहुत कुछ",
   yyTitle: "यो-यो",
-  yyThrow: "फेंको!",
+  yyThrow: "फेंकें!",
   yyTrick: "करतब!",
   yyHelp: "यह घूम रहा है! घुमाव खत्म होने से पहले हरे में टैप करें।",
   yyNext: "अगला: {name}",

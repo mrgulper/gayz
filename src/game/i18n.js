@@ -56,6 +56,7 @@ const LAZY = {
 // (call loadAllLanguages() first to get every language).
 const STRINGS = { en, fr, ru, id, de, ja, vi }
 export { STRINGS }
+const BLOCK_WORDS = {}
 
 let currentLang = 'en'
 const loading = {}
@@ -72,7 +73,10 @@ export function setLanguageLoadedHandler(fn) {
 export function loadLanguage(code) {
   if (STRINGS[code] || !LAZY[code]) return Promise.resolve()
   loading[code] ||= LAZY[code]()
-    .then((m) => { STRINGS[code] = m.default })
+    .then((m) => {
+      STRINGS[code] = m.default
+      BLOCK_WORDS[code] = m.blocks
+    })
     .catch(() => { delete loading[code] })
   return loading[code]
 }
@@ -133,6 +137,19 @@ export function tn(key, params) {
 // yet), so a date put inside it matches its words.
 export function languageOf(key) {
   return STRINGS[currentLang]?.[key] !== undefined ? currentLang : 'en'
+}
+
+// The language for a date or a time shown beside translated words: the one
+// picked in Settings, or (English, or not translated) the player's own.
+export function dateLang() {
+  return currentLang !== 'en' && STRINGS[currentLang] ? currentLang : undefined
+}
+
+// Block names and descriptions (i18n/blocks-<lang>.js), or null in English
+// and wherever there are none yet. They come along with the language's own
+// file, so nothing extra loads for anyone playing in English.
+export function blockWords() {
+  return BLOCK_WORDS[currentLang] || null
 }
 
 // Converts **token** markup to <b>token</b> for innerHTML rendering of

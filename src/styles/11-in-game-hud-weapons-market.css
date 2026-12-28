@@ -631,6 +631,18 @@ html.ui-theme-old .inv-skin-card-count {
   font-size: 11px;
   color: rgba(255, 255, 255, 0.6);
 }
+/* Market + Auction cards: the seller on a line of its own above the price,
+   so a long price never covers the name. The picture gives up the room. */
+:is(#shop-market-grid, #auction-grid) .market-card-seller { bottom: 27px; max-width: calc(100% - 16px); }
+:is(#shop-market-grid, #auction-grid) .inv-skin-card-img { top: 26px; height: 80px; width: 40px; }
+/* An auction's price can take two lines ("From 1,234,567 coins"): the
+   seller sits on top of however tall it is. */
+.auction-foot { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
+#auction-grid .auction-foot > :is(.market-card-seller, .inv-skin-card-price) { position: static; max-width: 100%; box-sizing: border-box; }
+#auction-grid .auction-foot > .inv-skin-card-price { align-self: flex-end; }
+/* "Loading...": only once it has taken a moment. */
+.market-loading { grid-column: 1 / -1; text-align: center; opacity: 0; animation: market-loading 0.2s 0.4s forwards; }
+@keyframes market-loading { to { opacity: 0.85; } }
 /* Kirka-style trade dialog (list on Market / sell / buy / take back). */
 #trade-dialog {
   position: fixed;
@@ -704,6 +716,9 @@ html.ui-theme-old .inv-skin-card-count {
   margin: 14px 0 0;
   font-size: 16px;
 }
+/* Why this price can't be used yet. */
+#trade-dialog-fee.bad { font-weight: 700; }
+#trade-dialog-fee.bad::before { content: '! '; }
 #trade-dialog-action {
   margin-top: 20px;
   padding: 12px 26px;

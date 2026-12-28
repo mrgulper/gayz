@@ -12,7 +12,7 @@
 // The bar: play / pause, speed, back and forward 10 s, a slider for the
 // whole thing, and Leave (back to the homepage). Keys: P, comma / full
 // stop, the left and right arrows.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { makePerson, disposePerson } from './NpcPeople.js'
 import { reloadPage } from './reloadPage.js'
 
@@ -224,7 +224,7 @@ export class ReplayTheater {
   _drawBar() {
     const el = this._el
     if (!el) return
-    const when = new Date(this.t0 + this.time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: '2-digit' })
+    const when = new Date(this.t0 + this.time * 1000).toLocaleTimeString(dateLang(), { hour: 'numeric', minute: '2-digit', second: '2-digit' })
     el.querySelector('.replay-what').textContent = t('replayWhat', { name: this.name || t('replayGame'), time: `${clock(this.time)} / ${clock(this.len)}`, when, wave: this.wave || 0 })
     el.querySelector('[data-rp="play"]').textContent = this.playing ? t('theaterPause') : t('theaterPlay')
     el.querySelector('[data-rp="speed"]').textContent = `${this.speed}x`

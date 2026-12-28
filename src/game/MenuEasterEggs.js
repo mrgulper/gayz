@@ -141,6 +141,11 @@ export function bindHomepageShortcutKeys(game) {
         game.shortcutCheatsheet.style.display = 'none'
         return
       }
+      // The price / buy / bid window sits on top of its panel: it goes first.
+      if (game.tradeDialog && game.tradeDialog.style.display !== 'none') {
+        game._closeTradeDialog()
+        return
+      }
       // getComputedStyle, not panel.style.display - a panel that's never
       // been toggled at least once (fresh page load) is hidden via its own
       // CSS rule's default display:none, not an inline style, so checking

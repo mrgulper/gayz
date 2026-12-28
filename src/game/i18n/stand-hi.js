@@ -34,6 +34,6 @@ export default {
   standSayOffer: '{n} सिक्के कैसे रहेंगे?',
   standSayPricey: 'बहुत महँगा!',
   standWalkedOff: 'एक व्यक्ति को आपका {name} बहुत महँगा लगा।',
-  standSayBye: 'तो रहने दो।',
+  standSayBye: 'तो रहने दें।',
   standOfferPill: 'ऑफ़र: {name} के लिए {n} सिक्के - स्टॉल पर जाएँ ({s} सेकंड)',
 }

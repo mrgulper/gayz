@@ -236,11 +236,18 @@ export class BuildShare {
   async refresh() {
     if (!this.list) return
     this.list.textContent = t('shareLoading')
+    if (this.empty) this.empty.style.display = 'none'
+    const asked = (this._asked = (this._asked || 0) + 1)
     let rows
     try {
       rows = await this.api().fetchSharedMaps(this.sort)
     } catch {
-      rows = []
+      // No connection: say that, not "No maps shared yet".
+      if (asked !== this._asked) return
+      this._rows = []
+      this._older = []
+      this.list.textContent = t('shareFailed')
+      return
     }
     // Builds published the old way (Community Builds, before share codes)
     // are still there, at the end of Newest.
@@ -252,6 +259,8 @@ export class BuildShare {
         older = []
       }
     }
+    // Another tab was picked meanwhile: its own answer is on the way.
+    if (asked !== this._asked) return
     this._rows = rows
     this._older = older
     this._render()
