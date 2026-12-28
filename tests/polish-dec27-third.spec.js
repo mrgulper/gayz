@@ -42,6 +42,11 @@ test('bots get past the camp wall, soccer is played in the open; the end says wh
       const p = s.party
       for (let i = 0; i < 200 && p.phase === 'wait'; i++) p.update(0.05)
       const said = []
+      // (The how-to holds other messages back for 5 real seconds, and this
+      // whole round is over in less: only a capture got through, and some
+      // rounds have none in their first minute.)
+      p._heldUntil = 0
+      p._hold = () => {}
       p._sayNow = (x) => said.push(x.k)
       const walked = {}
       for (let i = 0; i < 1200 && p.phase === 'play' && !(said.length && i > 200); i++) {
