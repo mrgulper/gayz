@@ -149,7 +149,7 @@ const BAR_W = 8
 const COLORS = [0xf7a8cf, 0xa8d4f7, 0xc9a8f7]
 
 export function makeCandy() {
-  const G = { id: 'candy', title: t('ccTitle'), help: t('mgCcHelp'), view: { fp: { eye: [0, 7.4, 9.2], at: [0, 1.6, 0], fov: 58, turn: 0.5 } }, stage: null, t: 0, C: newCandy(), phase: 'play', pop: null, result: null, line: '', games: 0, bits: [], flyFor: 0 }
+  const G = { id: 'candy', title: t('ccTitle'), help: t('mgCcHelp'), waitStart: true, view: { fp: { eye: [0, 7.4, 9.2], at: [0, 1.6, 0], fov: 58, turn: 0.5 } }, stage: null, t: 0, C: newCandy(), phase: 'play', pop: null, result: null, line: '', games: 0, bits: [], flyFor: 0 }
   G.lib = { CANDY_KEY, ROUND, MIN_W, SWEET_LO, SWEET_HI, FLY_W, MAX_W, GAIN, FLY_RATE, PUSH, GOAL, PX, gainAt, zoneOf, newCandy, push, dragBy, stepCandy, gramsOf, simCandy, loadCandy }
   // First person (2026-12-12): you stand at the machine. Your right hand
   // holds the paper stick and goes round the bowl with it; your left hand

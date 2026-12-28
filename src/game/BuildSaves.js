@@ -257,6 +257,7 @@ class BuildSaves {
     }
     if (diff) this._applyMap3(diff)
     else this._applyBuild(build)
+    this._fillEmptyHotbar()
     this.save()
     this._renderSlots()
     return true
@@ -417,10 +418,12 @@ class BuildSaves {
   _loadActiveSlot() {
     if (this.activeSlot === MAP3_SLOT) {
       this._applyMap3(this._loadMap3Edits())
+      this._fillEmptyHotbar()
       return
     }
     // An old 128x128 Plain map is saved again right away at 32x32.
     if (this._applyBuild(this._slotData(this.activeSlot))) this._writeSlot(this.activeSlot, this._snapshot({ skipPlay: true }))
+    this._fillEmptyHotbar()
   }
 
   // A saved build is exactly what it says - including ground the player

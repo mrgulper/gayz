@@ -157,6 +157,7 @@ export function makeFoos() {
     id: 'foos',
     title: t('mgFoosTitle'),
     help: t('mgFoosHelp'),
+    waitStart: true,
     // First person: you stand at your end, looking down the table.
     view: { fp: { eye: [0, TOP + 4.6, H * S / 2 + 1.9], at: [0, TOP, 0.4], fov: 60, turn: 0.45 } },
     lib: { FOOS_KEY, BOTS, W, H, BALL_R, MAN_R, GOAL_W, GOALS, RODS, KICK_S, READY_S, GOAL_S, STUCK_S, manX, slideFor, hitMan, hitWalls, loadFoos },
@@ -185,6 +186,7 @@ export function makeFoos() {
       label: G.unlocked(i) ? t(`mgFoosBot_${b.id}`) : t('ahLocked'),
       act: () => G.start(i),
       on: b.id === G.bot.id,
+      pick: true,
     }))
     if (G.phase === 'won' || G.phase === 'lost') list.push({ label: t('ahAgain'), act: () => G.start(), on: true })
     G.stage.buttons(list)

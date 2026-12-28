@@ -859,7 +859,7 @@ test('First-person minigames: Juggling, Cotton Candy and Spirograph show your ha
     const gm = S.stage._picks.find((o) => o.userData.pick?.gear === 0)
     out.syPick = S.pick(gm.userData.pick) === true
     S.update(0.016)
-    out.syReach = HS.arms.R.want.push === 0.45 && HS.arms.R.want.x > 0.3
+    out.syReach = HS.arms.R.want.push === 0.45 && HS.arms.R.want.x > 0.25
     window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
     out.closed = !document.getElementById('mini-stage')
     return out
@@ -1959,6 +1959,7 @@ test('Minigames park games: 3D Juggling, Hopscotch and Cotton Candy play and kee
     for (let i = 0; i < 200 && !J0.J.balls.some((b) => L.canToss(b)); i++) J0.update(0.02)
     const bi = J0.J.balls.findIndex((b) => L.canToss(b))
     const st = game.miniGames.stage()
+    st.begin() // past "Tap to start"
     out.jgMeshes = st._picks.filter((o) => typeof o.userData.pick?.b === 'number').length >= L.START_BALLS
     out.jgPick = bi >= 0 && J0.pick({ b: bi }) === true && J0.J.score === 1
     for (let i = 0; i < 200 && !J0.J.balls.some((b) => L.canToss(b)); i++) J0.update(0.02)

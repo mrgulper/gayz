@@ -154,6 +154,8 @@ export function setupBuildInput(bm) {
       if (MOVEMENT_KEY_CODES.has(e.code) || TRY_MOVE_ACTIONS.some((a) => keysFor(a).includes(e.code))) e.preventDefault()
       return
     }
+    // Quest Maker, Community Maps or Build Together is open: no building keys.
+    if (bm.questMaker.isOpen || bm.share.isOpen || bm.together.isOpen) return
     // Ctrl/Cmd shortcuts (shown in the Escape menu's Shortcuts box).
     if ((e.ctrlKey || e.metaKey) && !e.repeat) {
       if (e.code === 'KeyZ') {
@@ -294,10 +296,7 @@ export function setupBuildInput(bm) {
       return
     }
     if (e.button === 2) {
-      if (bm.tools.mode) bm.tools.click()
-      else if (bm.lineToolMode) bm._lineToolClick()
-      else if (bm.copyToolMode) bm._copyToolClick()
-      else bm._placeFromCamera()
+      bm.placeClick()
     } else if (e.button === 0) bm._removeFromCamera()
   }
   bm._onContextMenu = (e) => { if (bm.active) e.preventDefault() }
@@ -367,6 +366,15 @@ export function setupBuildInput(bm) {
     // Report a Bug over the pause screen: back to the pause screen.
     if (bm.gameMenu.reportOpen) {
       if (e.code === 'Escape') bm.gameMenu.closeReport()
+      return
+    }
+    // A Map Editor panel is open: Escape closes it (it used to open the menu
+    // behind it).
+    if (bm.questMaker.isOpen || bm.share.isOpen || bm.together.isOpen) {
+      if (e.code !== 'Escape' || e.defaultPrevented) return
+      if (bm.questMaker.isOpen) bm.questMaker.close()
+      else if (bm.share.isOpen) bm.share.close()
+      else bm.together.closePanel()
       return
     }
     if (e.code === 'Tab') {

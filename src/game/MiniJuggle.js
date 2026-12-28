@@ -198,7 +198,7 @@ export const to3 = (x, y) => ({ x: (x - W / 2) * PX, y: BASE_Y + (FLOOR_Y - y) *
 export const toPx = (x, y) => ({ x: x / PX + W / 2, y: FLOOR_Y - (y - BASE_Y) / PX })
 
 export function makeJuggle(rand = Math.random) {
-  const G = { id: 'juggle', title: t('jgTitle'), help: t('mgJgHelp'), view: { fp: { eye: [0, 5.2, 13.5], at: [0, 5, 0], fov: 60, turn: 0.45 } }, stage: null, t: 0, J: newJuggle(rand), phase: 'play', pop: null, result: null, line: '', rand, handUp: [0, 0] }
+  const G = { id: 'juggle', title: t('jgTitle'), help: t('mgJgHelp'), waitStart: true, view: { fp: { eye: [0, 5.2, 13.5], at: [0, 5, 0], fov: 60, turn: 0.45 } }, stage: null, t: 0, J: newJuggle(rand), phase: 'play', pop: null, result: null, line: '', rand, handUp: [0, 0] }
   G.lib = { JUGGLE_KEY, W, ZONE_Y, FLOOR_Y, START_BALLS, MAX_BALLS, ADD_EVERY, LIVES, FUMBLE_S, GOOD_SCORE, HIT_R, PX, newJuggle, canToss, toss, tossLowest, tossAt, stepJuggle, simGame, loadJuggle, to3, toPx }
   // First person (2026-12-12): you stand in front of the curtain. Each of
   // your own hands waits under the lowest ball on its side that you can

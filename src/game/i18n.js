@@ -111,11 +111,14 @@ function interpolate(str, params) {
   return str.replace(/\{(\w+)\}/g, (_, k) => (params[k] !== undefined ? params[k] : `{${k}}`))
 }
 
+// A phone or tablet: no mouse, no keys (the same check as BuildTouch.isTouchDevice).
+const TOUCH = typeof window !== 'undefined' && !!window.matchMedia?.('(hover: none) and (pointer: coarse)').matches
+
 export function t(key, params) {
   const dict = STRINGS[currentLang] || STRINGS.en
   // On a phone, the wording without mouse and keys where there is one
   // (key + 'Touch': "Tap Fire to cast", 2026-12-28).
-  const touch = typeof document !== 'undefined' && document.body?.classList.contains('touch-play-on')
+  const touch = TOUCH || (typeof document !== 'undefined' && document.body?.classList.contains('touch-play-on'))
   const own = touch && (dict[`${key}Touch`] ?? (dict[key] === undefined ? STRINGS.en[`${key}Touch`] : undefined))
   const raw = own || (dict[key] ?? STRINGS.en[key] ?? key)
   return interpolate(raw, params)

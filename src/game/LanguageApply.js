@@ -547,6 +547,12 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'hub-section-difficulty': 'hubSectionDifficulty',
   'hub-section-game-modes': 'hubSectionGameModes',
   'game-mode-group-survival': 'modeGroupSurvival',
+  'game-mode-classic-label': 'topBarModeClassic',
+  'game-mode-zombie-defense-label': 'topBarModeZombieDefense',
+  'game-mode-boss-hunt-label': 'topBarModeBossHunt',
+  'game-mode-zombie-rush-label': 'topBarModeZombieRush',
+  'game-mode-zombie-extraction-label': 'topBarModeZombieExtraction',
+  'game-mode-world-map-label': 'topBarModeWorldMap',
   'game-mode-group-party': 'modeGroupParty',
   'game-mode-group-races': 'modeGroupRaces',
   'game-mode-group-make': 'modeGroupMake',
@@ -636,6 +642,12 @@ export function _applyLanguage(game) {
   game._updateClanMyClanTabLabel()
   document.getElementById('menu-subhint').textContent = t('menuSubhint')
   game.playBtn.textContent = t('playBtn')
+  // The Old theme's PLAY and GAME MODE plates have English cast into the
+  // picture: other languages get the empty plates with their own word
+  // (08-homepage.css, html.own-signs; index.html sets it for the first paint).
+  document.documentElement.classList.toggle('own-signs', (game.settings?.language || 'en') !== 'en')
+  game.playBtn.dataset.sign = t('playSign')
+  if (game.gamemodeBtn) game.gamemodeBtn.dataset.sign = t('gamemodeBtn')
   if (game.gamemodeBtn) game.gamemodeBtn.textContent = t('gamemodeBtn')
   const storyBtn = document.getElementById('story-btn')
   if (storyBtn) storyBtn.textContent = t('gfStoryBtn')

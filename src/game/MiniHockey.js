@@ -147,6 +147,7 @@ export function makeHockey() {
     id: 'hockey',
     title: t('ahTitle'),
     help: t('mgHockeyHelp'),
+    waitStart: true,
     // First person (2026-12-12): you stand at your end, leaning over the table.
     view: { fp: { eye: [0, TOP + 5.4, H * S / 2 + 2], at: [0, TOP, 1.7], fov: 58, turn: 0.45 } },
     lib: { HOCKEY_KEY, BOTS, W, H, PUCK_R, PADDLE_R, GOAL_W, GOALS, MAX_SPEED, READY_S, GOAL_S, STUCK_S, hitPaddle, hitWalls, movePaddle, loadHockey },
@@ -177,6 +178,7 @@ export function makeHockey() {
       label: G.unlocked(i) ? t(`ahBot_${b.id}`) : t('ahLocked'),
       act: () => G.start(i),
       on: b.id === G.bot.id,
+      pick: true,
     }))
     if (G.phase === 'won' || G.phase === 'lost') list.push({ label: t('ahAgain'), act: () => G.start(), on: true })
     G.stage.buttons(list)

@@ -15,6 +15,7 @@ import { MONSTER_KINDS } from './ZombieKinds.js'
 import { SKELETON_KINDS } from './SkeletonModels.js'
 import { saveShopProgress } from './Game.js'
 import { audioEngine } from './Audio.js'
+import { needsBuyConfirm } from './GameplayAssist.js'
 import { t } from './i18n.js'
 
 export const SHOP_KEY = 'gayz-pet-shop'
@@ -126,9 +127,15 @@ export function renderPetShop(game) {
 export function petShopClick(game, e, rerender) {
   const b = e.target.closest('[data-ps-buy]')
   if (!b) return false
-  const res = buy(game, Number(b.dataset.psBuy))
+  const i = Number(b.dataset.psBuy)
+  const c = stock()[i]
+  const price = c ? PRICES[c.r] || PRICES.common : 0
+  // Settings > Gameplay > Confirm Buying Over, like the rest of the Shop
+  // (only when the buy can go through: too few coins just says so).
+  if (c && (game.coins || 0) >= price && needsBuyConfirm(game.settings, price)
+    && !window.confirm(t('shopMoreSkinsConfirm', { name: creatureName(c), price: game._formatSkinPrice('coins', price) }))) return true
+  const res = buy(game, i)
   if (typeof res === 'string') {
-    const c = stock()[Number(b.dataset.psBuy)]
     game._showHomepageToast(t(res, { n: c ? PRICES[c.r] : 0, max: MAX_CREATURES }))
   } else game._showHomepageToast(t('petShopGot', { name: creatureName(res) }))
   rerender()

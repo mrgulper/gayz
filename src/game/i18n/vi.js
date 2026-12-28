@@ -6,6 +6,7 @@ export default {
   menuSubtitle: 'Khu phố đổ nát.\nThu thập vật tư. Sống sót qua đám nhiễm bệnh.\nThoát trước bình minh.',
   menuSubhint: 'Tìm các đài quan sát trên cầu thang dọc đại lộ — có rương bên trong',
   playBtn: 'Chơi',
+  playSign: 'CHƠI',
   settingsBtn: 'Cài đặt',
   settingsTitle: 'Cài đặt',
   tabLanguage: 'Ngôn ngữ',
