@@ -21,7 +21,7 @@
 // by skill, missing more as it speeds up (`botHitChance`). Real blocks for
 // the stage, meshes for the hoops. Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { getKeyFor } from './Keybinds.js'
 
@@ -359,7 +359,7 @@ export class PartyHula {
       s._message(t('hhStart'), 6)
     }
     if (!this.playing()) {
-      if (pm.phase === 'end' && was.phase === 'play' && this.spotOf(pm.myId) >= 0) s._message(t('hhDone', { n: Math.max(0, this.me.n - LEAD) }), 3)
+      if (pm.phase === 'end' && was.phase === 'play' && this.spotOf(pm.myId) >= 0) s._message(tn('hhDone', { n: Math.max(0, this.me.n - LEAD) }), 3)
       return
     }
     if (s.weaponId !== 'melee') s.forceWeapon?.('melee')

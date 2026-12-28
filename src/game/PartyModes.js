@@ -112,6 +112,7 @@ import { audioEngine } from './Audio.js'
 import { holdWeapon, poseArms } from './HeldWeapon.js'
 import { PLAY_WEAPONS } from './PlayWeapons.js'
 import { t } from './i18n.js'
+import { PartyPaths, openField } from './PartyPaths.js'
 import { PartyLava } from './PartyLava.js'
 import { PartyLaser } from './PartyLaser.js'
 import { PartyKart } from './PartyKart.js'
@@ -251,6 +252,13 @@ function skin() {
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra })
 
+// How long a start text stays up: about 3 words a second (Chinese has no
+// spaces: 6 letters a second).
+function readTime(text) {
+  const zh = (text.match(/[\u3000-\u9fff]/g) || []).length
+  return Math.max(5, Math.min(10, Math.ceil(text.split(/\s+/).length / 3 + zh / 6)))
+}
+
 // Announcements with a "...You" wording for when they're about you.
 const YOU_KEYS = new Set(['wolfStruck', 'wolfCaught', 'wolfWrong', 'freezeThawed', 'partyPotatoBoom', 'golfKnocked', 'rpsKnocked', 'hhDropped'])
 
@@ -291,6 +299,7 @@ export class PartyMode {
     this._platformFor = ''
     this.bots = new Map()
     this._botN = 0
+    this.paths = new PartyPaths(survival)
     this._myId = 'me'
     this._hillT = 0
     this._was = { phase: '', round: 0, seeker: false, holder: '', out: new Set(), turn: '' }
@@ -430,6 +439,7 @@ export class PartyMode {
       if (left - dt <= 0) this.stunned.delete(id)
       else this.stunned.set(id, left - dt)
     }
+    this.paths.turn = true
     for (const b of this.bots.values()) {
       if (this.runs) this._moveBot(b, dt)
       this._drawBot(b, dt)
@@ -546,6 +556,8 @@ export class PartyMode {
       // Build Battle: the same platform in the sky, round after round.
       if (this.bb) this.home = this._bbHome || (this._bbHome = { x: Math.round(me.x), y: BB_Y + 1, z: Math.round(me.z) })
       if (this.ext?.home) this.home = this.ext.home(me)
+      if (this.kind === 'zombieSoccer') this.home = this._pitch || (this._pitch = openField(this.s, me, GOAL_GAP / 2) || this.home)
+      if (this.kind === 'captureFlag') this._reachableBases()
     }
     this.phase = 'play'
     // (Deathmatch: the round length picked under Game Mode, ext.roundS.)
@@ -596,6 +608,35 @@ export class PartyMode {
       b.hideAt = null
       b.shotIn = BOT_SHOT_EVERY[0] + Math.random() * (BOT_SHOT_EVERY[1] - BOT_SHOT_EVERY[0])
     }
+  }
+
+  // Both bases where you can walk to (not up on a wall or in a house): the
+  // middle moves over a few blocks when one isn't.
+  _reachableBases() {
+    const h = this.home
+    for (const [dx, dz] of [[0, 0], [0, -3], [0, 3], [4, 0], [-4, 0], [4, -4], [-4, 4], [0, -8], [0, 8]]) {
+      this.home = { x: h.x + dx, y: h.y, z: h.z + dz }
+      const r = this.spot('r')
+      const b = this.spot('b')
+      if (this.paths.reaches(r, b) && this.paths.reaches(h, r)) return
+    }
+    this.home = h
+  }
+
+  // Zombie Soccer's pitch is out in the open: everyone starts at their end.
+  _toMyEnd() {
+    const at = this.spot(this.myTeam || 'r')
+    if (!at) return
+    const tm = this.s.bm.tryMode
+    const B = this.s.B
+    const side = Math.sign(this.home.x - at.x)
+    const x = at.x + side * 3
+    const z = at.z + (Math.random() - 0.5) * 4
+    tm.pos.set(x, this.s._groundUnder(x, this.home.y + 6, z) + 0.05, z)
+    tm.vel?.set(0, 0, 0)
+    const cam = this.s.bm.camera
+    cam.position.set(tm.pos.x * B, (tm.pos.y + 1.62) * B, tm.pos.z * B)
+    this.s.bm._yaw = side > 0 ? -Math.PI / 2 : Math.PI / 2
   }
 
   _place(b, x, z) {
@@ -1499,7 +1540,8 @@ export class PartyMode {
       return
     }
     if (this.ext?.moveBot?.(b, dt)) return
-    const goal = this._botGoal(b, people)
+    let goal = this._botGoal(b, people)
+    if (goal && !goal.stay && !this.sky && !this.ext?.stepOK) goal = this.paths.way(b, goal, dt)
     // Bots stun enemies close by now and then (Flag and Hill).
     if (this.phase === 'play' && (this.kind === 'captureFlag' || this.kind === 'kingHill' || this.ext?.botsStun) && !this.stunned.has(b.id)) {
       b.shotIn -= dt
@@ -1886,7 +1928,11 @@ export class PartyMode {
     const seeker = this.seekers.has(this.myId)
     if (this.phase !== was.phase || this.round !== was.round) {
       if (this.phase === 'wait') s._message(t('partyGetReady', { mode: this._modeName() }), 4)
-      else if (this.phase === 'play') s._message(this._startText(), 5)
+      else if (this.phase === 'play') {
+        if (this.kind === 'zombieSoccer' && this.home) this._toMyEnd()
+        const text = this._startText()
+        s._message(text, readTime(text))
+      }
       else if (this.phase === 'end') this._roundOver()
     } else if (this.phase === 'play' && this.kind === 'hideSeek' && seeker && !was.seeker) s._message(t('partyFound'), 4)
     if (this.kind === 'hotPotato' && this.phase === 'play') {
@@ -1903,16 +1949,34 @@ export class PartyMode {
         if (id === this.myId) s._message(t('partyPotatoYouOut'), 4)
       }
     }
-    this.ext?.events?.(was)
+    const said = this.phase === 'end' ? this._endText : ''
+    this._endText = ''
+    const extra = this._hearEvents(was, !!said && !this.kind.endsWith('eathmatch'))
     if (this.kind === 'zombieBowling' && this.phase === 'play' && this.turn !== was.turn && this.turn === this.myId) s._message(t('partyBowlYourTurn', { s: TURN_S }), 4)
     if (this._say && this.runs) this._sayNow(this._say)
     this._say = null
+    // Who won is what stays on screen, whatever the mode said just now.
+    if (said) s._urgentMessage(extra ? `${said} ${extra}` : said, END_S - 1)
     was.phase = this.phase
     was.round = this.round
     was.seeker = seeker
     was.holder = this.holder
     was.out = new Set(this.out)
     was.turn = this.turn
+  }
+
+  // The mode's own events. hear: what it says ("You got 40% of the way")
+  // comes back instead of going up, to stand after who won.
+  _hearEvents(was, hear) {
+    if (!this.ext?.events) return ''
+    let extra = ''
+    if (hear) this.s._message = (text) => { extra = text }
+    try {
+      this.ext.events(was)
+    } finally {
+      if (hear) delete this.s._message
+    }
+    return extra
   }
 
   _sayNow({ k, team, name, n }) {
@@ -1974,7 +2038,7 @@ export class PartyMode {
     else if (this.kind === 'kingHill') who = w === this.myId ? t('partyKingWinsYou') : t('partyKingWins', { name: this._name(w) })
     else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = w === this.myId ? t('partyPlayerWinsYou') : t('partyPlayerWins', { name: this._name(w) })
     else who = t('partyTeamWins', { team: t(w === 'r' ? 'partyRed' : 'partyBlue') })
-    this.s._message(`${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`, END_S - 1)
+    this._endText = `${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`
   }
 
   _name(id) {
@@ -1983,6 +2047,11 @@ export class PartyMode {
     if (b) return BOT_NAMES[(b.n - 1) % BOT_NAMES.length]
     // Streamer Mode: "Survivor 1234" instead of their name (SocialSettings.js).
     return streamerName(this.s.bm?.game?.settings, String(this.s.net?.players.get(id)?.nick || '?').slice(0, 20))
+  }
+
+  // "Bean leads: 18%" - or that it's me.
+  leadText(key, id, vars) {
+    return id === this.myId ? t('partyYouLead') : t(key, { name: this._name(id), ...vars })
   }
 
   // The line at the top of the screen.
@@ -2000,7 +2069,7 @@ export class PartyMode {
       if (this.myTeam) mid += ` · ${t('partyYourTeam', { team: t(this.myTeam === 'r' ? 'partyRed' : 'partyBlue') })}`
     } else if (this.bb) {
       const theme = this._themeName()
-      if (this.sub === 'vote') mid = t('bbHudVote', { theme, name: this._name(this._voteOwner() || ''), i: this.voteI + 1, n: this._plotOrder().length })
+      if (this.sub === 'vote') mid = t(this._voteOwner() === this.myId ? 'bbHudVoteYou' : 'bbHudVote', { theme, name: this._name(this._voteOwner() || ''), i: this.voteI + 1, n: this._plotOrder().length })
       else if (this._sand && this.phase === 'play') mid = this._washedFor === this.round ? t('scHudWashed', { theme }) : t('scHudBuild', { theme, n: Math.max(0, Math.ceil(this.left - TIDE_WASH)) })
       else mid = t('bbHudBuild', { theme })
     } else if (this.kind === 'hideSeek') {

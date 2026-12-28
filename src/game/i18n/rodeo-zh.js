@@ -1,7 +1,7 @@
 // Rodeo (PartyRodeo.js, 2026-12-01).
 export default {
   topBarModeRodeo: "牛仔竞技",
-  rodeoStart: "牛仔竞技！抓紧你的野生动物。每种动物的蹦跳方式都不一样——用移动键（手机上用摇杆）朝反方向倾斜身体，箭头会告诉你往哪边。开火可以短暂抓紧绳子。最后还骑在背上的人获胜！",
+  rodeoStart: "牛仔竞技！抓紧你的野兽。用移动键朝箭头方向倾斜，开火可抓住绳子。最后还骑着的获胜！",
   rodeoRope: "绳子",
   rodeoHud: "还有 {n} 人在骑",
   rodeoYourRide: "你骑的是{animal}！让圆点保持在中间。",

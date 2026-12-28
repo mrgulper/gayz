@@ -22,7 +22,7 @@
 // falls. Real blocks for the deck, tank and water; meshes for the balls,
 // the target and the softball in your hand. Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 
 export const DK_Y = 285
@@ -415,7 +415,7 @@ export class PartyDunk {
       s._message(t('dkStart', { n: SIT_S }), 6)
     }
     if (!this.playing()) {
-      if (pm.phase === 'end' && was.phase === 'play') s._message(t('dkDone', { n: pm.score[pm.myId] || 0 }), 3)
+      if (pm.phase === 'end' && was.phase === 'play') s._message(tn('dkDone', { n: pm.score[pm.myId] || 0 }), 3)
       this._wasSitter = false
       return
     }

@@ -988,7 +988,7 @@ export class PartyMow {
     }
     const pc = (n) => Math.round((n / MOWABLE) * 100)
     const mine = t('lmHud', { n: pc(this.laneOf(pm.myId) >= 0 ? countCut(this.myCut()) : 0) })
-    return best && top > 0 ? `${mine} · ${t('lmLeader', { name: pm._name(best), n: pc(top) })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('lmLeader', best, { n: pc(top) })}` : mine
   }
 
   // No real building or digging anywhere near the yards.

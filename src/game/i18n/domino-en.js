@@ -1,7 +1,7 @@
 // Domino Chain (PartyDomino.js, 2026-12-01).
 export default {
   topBarModeDominoChain: "Domino Chain",
-  dcStart: "Domino Chain! Press Fire on your table to stand a domino ({n} each). Start on the gold square and put each next one in a touching square - corners count, so the chain can turn. When time's up it gets a push. Every domino that falls is a point!",
+  dcStart: "Domino Chain! Press Fire to stand up to {n} dominoes. Start on the gold square and keep them touching. At the end, each one that falls is a point!",
   dcLeft: "left",
   dcFell: "fell",
   dcBuildLeft: "Set them up! {n}s left",

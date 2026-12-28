@@ -1,7 +1,7 @@
 // Climbing Wall (PartyClimb.js, 2026-12-02).
 export default {
   topBarModeClimbingWall: "Climbing Wall",
-  cwStart: "Climbing Wall! Climb your own wall. Only holds of YOUR colour hold you - look at one and press Fire to grab it. Grab another colour and you drop back to the last ledge. First to the top wins!",
+  cwStart: "Climbing Wall! Look at a hold of YOUR colour and press Fire to grab it. The wrong colour drops you back a bit. First to the top wins!",
   cwRowWord: "row",
   cwTimeLeft: "{n}s left",
   cwBest: "Best: row {n}",

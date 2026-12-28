@@ -1,7 +1,7 @@
 // Tower Stack (PartyTower.js, 2026-12-01).
 export default {
   topBarModeTowerStack: "Torre Apilada",
-  tsStart: "¡Torre Apilada! Pulsa Disparar para soltar cada bloque sobre tu torre. Lo que sobresale se corta: suéltalo justo encima para un Perfecto. Fallar cuesta {n} pisos. ¡Cuidado con el viento! Gana la torre más alta.",
+  tsStart: "¡Torre de bloques! Pulsa Disparar para soltar cada bloque. Lo que sobresale se corta. Fallar cuesta {n} pisos. ¡Gana la más alta!",
   tsLevels: "pisos",
   tsTimeLeft: "Quedan {n}s",
   tsSize: "Tamaño",
@@ -12,6 +12,7 @@ export default {
   tsGust: "¡Viento! {a}",
   tsWatch: "¡Mira cómo crecen las torres!",
   tsDone: "¡Tu torre: {n} pisos!",
+  tsDoneOne: "¡Tu torre: 1 piso!",
   tsHud: "Torre: {n}",
   tsLeader: "Arriba: {name} {n}",
 }

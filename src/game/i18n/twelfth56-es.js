@@ -17,7 +17,7 @@ export default {
   // Vote + lobby names (`topBarMode` + the mode id; these two were missing).
   topBarModeSandcastleContest: "Concurso de Castillos de Arena",
   topBarModeWaterBalloonToss: "Globos de agua",
-  lfStart: "¡Relevo de pídola! Rojo contra Azul. Cuando estés al final, corres hacia tu compañero agachado: pulsa Saltar (o toca) cuando la barra esté verde para saltarlo. Justo en la marca blanca = perfecto. ¡Muy pronto o muy tarde y tu equipo se cae! Gana el primer equipo que cruce la meta.",
+  lfStart: "¡Relevo de pídola! Cuando estés al final, pulsa Saltar con la barra en verde para saltar a tu compañero. ¡Gana el primer equipo en llegar!",
   lfDone: "Tu equipo hizo el {n}% del camino.",
   lfEarly: "¡{name} saltó muy pronto y se cayeron!",
   lfLate: "¡{name} se chocó con él y se cayeron!",

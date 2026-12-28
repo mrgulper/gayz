@@ -20,7 +20,7 @@ export default {
   yySkinCat: "翻猫",
   yyBreakaway: "脱手摆",
   topBarModeHotAirRace: "热气球比赛",
-  haStart: "热气球比赛！按住跳跃点燃喷火器上升；松开就会下降。你不能转向：每个高度都有自己的风。看右边的指示条，乘上最快的那一层。第一个穿过终点门的人获胜！",
+  haStart: "热气球赛！按住跳跃上升，松开下降。每个高度的风都不同，找到最快的那层。最先穿过大门的获胜！",
   haShift: "风向要变了！",
   haFinish: "穿过终点门了！",
   haDone: "你飞完了 {n}% 的路程。",

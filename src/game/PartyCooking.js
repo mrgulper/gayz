@@ -22,7 +22,7 @@
 // done + stars need syncing (`cp`). A guest sends each bell as a hit
 // (`k<dishes done>_<stars>`). Meshes only, never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { nameTag } from './BuildCamp.js'
 
@@ -874,7 +874,7 @@ export class PartyCooking {
       s.bm._pitch = -0.22
       s._message(t('ccStart'), 7)
     }
-    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(t('ccDone', { n: this.myState().stars }), 3)
+    if (pm.phase === 'end' && was.phase === 'play' && this.laneOf(pm.myId) >= 0) s._message(tn('ccDone', { n: this.myState().stars }), 3)
   }
 
   startText() {
@@ -892,7 +892,7 @@ export class PartyCooking {
       }
     }
     const mine = t('ccHud', { n: this.laneOf(pm.myId) >= 0 ? this.myState().stars : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('ccLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('ccLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the kitchens.

@@ -834,7 +834,7 @@ export class PartyCurling {
       }
     }
     const mine = t('zcHud', { n: this.laneOf(pm.myId) >= 0 ? bestOf(this.myThrows()) : pm.score[pm.myId] || 0 })
-    return best && top > 0 ? `${mine} · ${t('zcLeader', { name: pm._name(best), n: top })}` : mine
+    return best && top > 0 ? `${mine} · ${pm.leadText('zcLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging anywhere near the lanes.

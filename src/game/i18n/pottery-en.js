@@ -1,7 +1,7 @@
 // Pottery Wheel (PartyPottery.js, 2026-12-02).
 export default {
   topBarModePotteryWheel: "Pottery Wheel",
-  pwStart: "Pottery Wheel! Make the pot on the stand by your wheel (see your card). Fire at the tool board to pick a tool, then aim high or low at the spinning clay and Fire (or hold it) to push in, pull out or paint. Put it in the kiln when you're done. Most stars wins.",
+  pwStart: "Pottery Wheel! Your card shows the pot to make. Fire at a tool, then at the spinning clay. Put it in the kiln when done. Most stars wins!",
   pwStarsWord: "stars",
   pwTimeLeft: "{n}s left",
   pwPot: "Pot {n}",
@@ -15,6 +15,7 @@ export default {
   pwStars: "{n} out of 5 stars! Next pot",
   pwWatch: "Watch the potters!",
   pwDone: "You earned {n} stars!",
+  pwDoneOne: "You earned 1 star!",
   pwHud: "Stars: {n}",
   pwLeader: "Top: {name} {n}",
   pwGlaze: "{col} glaze",

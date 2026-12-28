@@ -1,7 +1,7 @@
 // Bridge Builder (PartyBridge.js, 2026-12-01).
 export default {
   topBarModeBridgeBuilder: "Constructor de Puentes",
-  bridgeStart: "¡Constructor de Puentes! Construye un puente sobre el hueco de tu carril ({n} bloques) antes de que se acabe el tiempo: tienes {b} tablones. Luego una manada de zombis cruza pisando fuerte. Los puentes finos pierden algunos por el borde y los huecos los pierden a todos. ¡Cada zombi que pasa la línea verde es un punto!",
+  bridgeStart: "¡Constructor de puentes! Cruza tu hueco de {n} bloques con {b} tablas antes de que acabe el tiempo. Luego pasan los zombis. ¡Cada uno que cruce es un punto!",
   brPlanks: "tablones",
   brOver: "cruzaron",
   brBuildLeft: "¡Construye! Quedan {n}s",

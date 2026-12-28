@@ -1,7 +1,7 @@
 // Zombie Curling (PartyCurling.js, 2026-12-02).
 export default {
   topBarModeZombieCurling: "Curling zombi",
-  zcStart: "¡Curling zombi! Desliza un zombi congelado por tu pista de hielo hacia la diana. Gira un poco para apuntar y pulsa Disparar cuando la barra de fuerza esté bien. Luego mantén Disparar para barrer el hielo y que llegue más lejos. 3 tiros cada uno: gana el más cercano al centro.",
+  zcStart: "¡Curling zombi! Gira para apuntar y pulsa Disparar para deslizar un zombi congelado. Mantén Disparar para barrer. 3 tiros, ¡gana el más cercano!",
   zcBestWord: "mejor",
   zcTimeLeft: "Quedan {n}s",
   zcThrow: "Tiro {n}/{of}",

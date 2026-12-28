@@ -1,7 +1,7 @@
 // Rock Paper Scissors Showdown (PartyRps.js, 2026-12-05), merged over en.js.
 export default {
   topBarModeRpsShowdown: 'Rock Paper Scissors',
-  rpsStart: 'Rock Paper Scissors Showdown! A knockout bracket. Pick with 1 / 2 / 3 or tap a hand before "Shoot!". First to {n} wins the match; a tie means sudden death. Last one left wins.',
+  rpsStart: "Rock Paper Scissors Showdown! Pick with 1 / 2 / 3 or tap a hand. First to {n} wins the match. Last one left wins it all!",
   rpsRock: 'Rock',
   rpsPaper: 'Paper',
   rpsScissors: 'Scissors',

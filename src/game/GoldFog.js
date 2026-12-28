@@ -1387,6 +1387,7 @@ export class GoldFog {
         try { audioEngine.playSpecial?.('bell') } catch { /* no audio */ }
         break
       case 'done':
+        this.s.zloot?.callAll()
         if (this.online?.mirror && this.online.quiet) this._doneLeft = DONE_S
         else this._complete()
         return
@@ -2551,6 +2552,7 @@ export class GoldFog {
 
   // Mission done: on to the next one, or the end card if that's all for now.
   _afterDone() {
+    this.s.zloot?.sweep()
     if (!this.stops) {
       this.mission++
       this.from = 0

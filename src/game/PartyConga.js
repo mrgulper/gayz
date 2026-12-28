@@ -22,7 +22,7 @@
 // for the floor and walls; meshes for the dancers and the disco ball.
 // Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 
@@ -339,7 +339,7 @@ export class PartyConga {
       this.enter()
     }
     if (!this.playing()) {
-      if (pm.phase === 'end' && was.phase === 'play') s._message(t('cgDone', { n: pm.score[pm.myId] || 0 }), 3)
+      if (pm.phase === 'end' && was.phase === 'play') s._message(tn('cgDone', { n: pm.score[pm.myId] || 0 }), 3)
       this._myLast = 0
       return
     }
@@ -517,7 +517,7 @@ export class PartyConga {
     }
     const loose = this.dancers.filter((d) => !d.o).length
     let out = t('cgHud', { n: pm.score[pm.myId] || 0, loose })
-    if (best && top > 0) out += ` · ${t('cgLeader', { name: pm._name(best), n: top })}`
+    if (best && top > 0) out += ` · ${pm.leadText('cgLeader', best, { n: top })}`
     return out
   }
 

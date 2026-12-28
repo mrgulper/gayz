@@ -20,7 +20,7 @@ export default {
   yySkinCat: "Skin the Cat",
   yyBreakaway: "Breakaway",
   topBarModeHotAirRace: "Hot Air Balloon Race",
-  haStart: "Hot Air Balloon Race! Hold Jump to fire the burner and rise; let go to sink. You can't steer - each height has its own wind. Watch the gauge on the right and ride the fastest layer. First through the gate wins!",
+  haStart: "Hot Air Balloon Race! Hold Jump to rise, let go to sink. Each height has its own wind: find the fastest one. First through the gate wins!",
   haShift: "The winds are changing!",
   haFinish: "Through the gate!",
   haDone: "You flew {n}% of the way.",

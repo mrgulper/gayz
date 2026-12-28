@@ -1,7 +1,7 @@
 // Hamster Ball Race (PartyHamster.js, 2026-12-01).
 export default {
   topBarModeHamsterBall: "仓鼠球赛跑",
-  hbStart: "仓鼠球赛跑!在你自己的空中赛道上滚动你的透明球。移动键会让球朝你看的方向滚。掉下去就回到上一个检查点。最先到终点的人获胜,时间到时就看谁滚得最远。",
+  hbStart: "仓鼠球赛跑！用移动键沿空中赛道滚动。掉下去会回到上一个检查点。最先到终点的获胜！",
   hbBall: "球",
   hbTrackWord: "赛道",
   hbTimeLeft: "剩 {n} 秒",

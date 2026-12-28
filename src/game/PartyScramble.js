@@ -19,7 +19,7 @@
 // Typing the word in chat counts as a guess (and solvers can't post it).
 // Real blocks for the floor; the sign is a sprite. Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 
 export const WS_Y = 320
@@ -437,7 +437,7 @@ export class PartyScramble {
       s._message(t('wsStart', { n: WORDS }), READY_S - 0.5)
     }
     if (!this.playing()) {
-      if (pm.phase === 'end' && was.phase === 'play' && this.spotOf(pm.myId) >= 0) s._message(t('wsDone', { n: pm.score[pm.myId] || 0 }), 3)
+      if (pm.phase === 'end' && was.phase === 'play' && this.spotOf(pm.myId) >= 0) s._message(tn('wsDone', { n: pm.score[pm.myId] || 0 }), 3)
       return
     }
     // A new word (here or from the host's sync): my tiles.
@@ -673,7 +673,7 @@ export class PartyScramble {
     }
     let mid = this.sub === 'ready' || !this.n ? t('wsGetReady') : t('wsWordOf', { i: this.n, n: WORDS })
     mid += ` · ${t('wsHud', { n: pm.score[pm.myId] || 0 })}`
-    if (best) mid += ` · ${t('wsLeader', { name: pm._name(best), n: top })}`
+    if (best) mid += ` · ${pm.leadText('wsLeader', best, { n: top })}`
     return mid
   }
 

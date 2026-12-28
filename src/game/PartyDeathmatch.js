@@ -1987,7 +1987,7 @@ export class PartyDeathmatch {
     const pm = this.pm
     let out = t('dmHudKills', { n: this._kills()[pm.myId] || 0 })
     const lead = this._leader()
-    if (lead && lead.n > 0) out += ` · ${t('dmHudLeader', { name: pm._name(lead.id), n: lead.n })}`
+    if (lead && lead.n > 0) out += ` · ${pm.leadText('dmHudLeader', lead.id, { n: lead.n })}`
     return this.rules?.hud ? this.rules.hud(out) : out
   }
 

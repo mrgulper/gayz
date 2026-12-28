@@ -2,7 +2,7 @@
 // cfLine_* are the line cards (keep the same count in every language).
 export default {
   topBarModeCampfireStories: "Campfire Stories",
-  cfStart: "Campfire Stories! {n} turns. Each turn pick 1 of your 3 spooky line cards, then vote for the best line (not your own). The winning line joins the story. Each vote is 100 points!",
+  cfStart: "Campfire Stories! {n} turns. Pick one of your 3 spooky lines, then vote for the best one (not your own). Each vote is 100 points!",
   cfGetReady: "Gather round the fire...",
   cfTurnOf: "Line {i} of {n}",
   cfTheEnd: "The End!",

@@ -24,7 +24,7 @@
 // hit or miss each beat by skill. Real blocks for the stage, table and
 // banner; plates, hot dogs and plate stacks are meshes. Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { getKeyFor } from './Keybinds.js'
 
@@ -416,7 +416,7 @@ export class PartyHotDog {
     }
     if (!this.playing()) {
       if (pm.phase === 'end' && was.phase === 'play' && this.spotOf(pm.myId) >= 0) {
-        s._message(t('hdDone', { n: Math.floor((pm.score[pm.myId] || this.me.bites) / BITES) }), 3)
+        s._message(tn('hdDone', { n: Math.floor((pm.score[pm.myId] || this.me.bites) / BITES) }), 3)
       }
       return
     }
@@ -651,7 +651,7 @@ export class PartyHotDog {
       }
     }
     const mine = t('hdHud', { n: Math.floor(this.mine() / BITES) })
-    return best ? `${mine} · ${t('hdLeader', { name: pm._name(best), n: Math.floor(top / BITES) })}` : mine
+    return best ? `${mine} · ${pm.leadText('hdLeader', best, { n: Math.floor(top / BITES) })}` : mine
   }
 
   // No real building or digging anywhere near the stage.

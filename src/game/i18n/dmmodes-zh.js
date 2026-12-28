@@ -59,7 +59,7 @@ export default {
   dmModeBuilder: "建造大战",
   dmModeLowGrav: "低重力",
   dmModeHeadshots: "只能爆头",
-  bwStart: "建造大战！你带着{n}个方块（第2格）——拿着它按右键（手机：开火键）随时建掩体。每次击杀再给{k}个。子弹打不碎它们（要用刀或空手），碎了也不会再长回来。",
+  bwStart: "建造大战！第 2 格有 {n} 个方块：拿着按右键（手机：开火键）就能建掩体。每次击杀再给 {k} 个。子弹打不碎它们。",
   bwHud: "方块 {n}",
   bwMore: "+{n}个方块",
   lgStart: "低重力！每个人都能像在月球上一样高跳、慢慢落下。小心边缘——掉进虚空还是会死。",
@@ -127,7 +127,7 @@ export default {
   pwC9: "蓝色",
   // 2026-12-02: Zombie Battle Royale (DeathmatchRoyale.js).
   dmModeRoyale: "僵尸大逃杀",
-  brStart: "僵尸大逃杀！开局只有刀——捡战利品箱拿枪。僵尸毒雾会不断收缩，待在圈内。死一次你就会变成僵尸去追杀剩下的人。最后一个人类获胜。",
+  brStart: "僵尸大逃杀！在战利品箱里找枪，远离毒雾。死后你会变成僵尸。最后一个人类获胜。",
   brHud: "{h} 人类 · {z} 僵尸",
   brFogSoon: "毒雾 {s} 秒后收缩",
   brFogR: "圈 {n} 格",

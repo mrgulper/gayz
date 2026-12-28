@@ -1,7 +1,7 @@
 // Limbo (PartyLimbo.js, 2026-12-02).
 export default {
   topBarModeLimbo: "Limbo",
-  lbStart: "¡Limbo! Una barra cruza el suelo, más baja y más rápida en cada pasada. Agáchate para pasar por debajo, pero solo aguantas agachado un momento antes de tambalearte, así que agáchate justo a tiempo. Si la tocas, estás fuera. Gana el último que quede.",
+  lbStart: "¡Limbo! Agáchate justo antes de que llegue la barra. No aguantas mucho, y cada vez va más baja y rápida. ¡Gana el último que quede!",
   lbPass: "Pasada {n}: aguantas agachado {s} s",
   lbUnder: "¡Por debajo!",
   lbTouched: "¡Tocaste la barra!",

@@ -1,7 +1,7 @@
 // Lawn Mowing (PartyMow.js, 2026-12-02).
 export default {
   topBarModeLawnMowing: "Lawn Mowing",
-  lmStart: "Lawn Mowing! Walk to push your mower over your own yard of tall grass. Rocks stall your mower and zombies hide in the long grass. Most lawn cut at time-up wins!",
+  lmStart: "Lawn Mowing! Walk to mow your own yard. Rocks stall your mower and zombies hide in the long grass. Most lawn cut wins!",
   lmCutWord: "cut",
   lmTimeLeft: "{n}s left",
   lmCells: "{n}/{of} patches cut",

@@ -1,7 +1,7 @@
 // Rodeo (PartyRodeo.js, 2026-12-01).
 export default {
   topBarModeRodeo: "Rodeo",
-  rodeoStart: "¡Rodeo! Agárrate a tu animal salvaje. Cada uno corcovea a su manera: inclínate contra cada salto con las teclas de movimiento (el joystick en el móvil); la flecha te dice hacia dónde. Disparar agarra la cuerda un momento. ¡Gana el último que siga montado!",
+  rodeoStart: "¡Rodeo! Agárrate a tu animal. Inclínate hacia donde indica la flecha con las teclas de moverte. Disparar agarra la cuerda. ¡Gana el último montado!",
   rodeoRope: "Cuerda",
   rodeoHud: "{n} siguen montados",
   rodeoYourRide: "Tu montura: {animal}. ¡Mantén el punto en el centro!",

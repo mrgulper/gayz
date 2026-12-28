@@ -883,9 +883,21 @@ export class PlayInventory {
 
   _icon(it) {
     if (!it) return ''
-    if (it.kind === 'gun') return this.bm.game?._weaponThumbCache?.[it.id] || STORY_GUN_PICS[it.id] || ''
+    if (it.kind === 'gun') {
+      const pic = this.bm.game?._weaponThumbCache?.[it.id] || STORY_GUN_PICS[it.id]
+      if (!pic) this._loadGunPics()
+      return pic || ''
+    }
     if (it.kind === 'block') return this.bm.blockIcon(it.id)
     return itemIcon(it.id)
+  }
+
+  // The gun picker loads the guns' pictures; the story has no picker.
+  _loadGunPics() {
+    const game = this.bm.game
+    if (this._gunPics || !game || game._weaponThumbCache || !game._weaponThumbnailsReady) return
+    this._gunPics = true
+    game._weaponThumbnailsReady().then(() => this.renderHotbar?.()).catch(() => {})
   }
 
   _label(it) {

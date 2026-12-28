@@ -17,7 +17,7 @@
 // bots' pies show for everyone (the ext snapshot). Real blocks for the
 // lawn, fence and hay; meshes for pies and cream. Never a light.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { t, tn } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { MOB_HEIGHT } from './PlayRules.js'
 
@@ -309,7 +309,7 @@ export class PartyPie {
       s._message(t('pfStart', { n: SPLAT_S }), 6)
     }
     if (!this.playing()) {
-      if (pm.phase === 'end' && was.phase === 'play') s._message(t('pfDone', { n: pm.score[pm.myId] || 0 }), 3)
+      if (pm.phase === 'end' && was.phase === 'play') s._message(tn('pfDone', { n: pm.score[pm.myId] || 0 }), 3)
       this._pied = false
       return
     }
@@ -474,7 +474,7 @@ export class PartyPie {
       }
     }
     const mine = t('pfHud', { n: pm.score[pm.myId] || 0 })
-    return best ? `${mine} · ${t('pfLeader', { name: pm._name(best), n: top })}` : mine
+    return best ? `${mine} · ${pm.leadText('pfLeader', best, { n: top })}` : mine
   }
 
   // No real building or digging on the lawn.

@@ -1,7 +1,7 @@
 // Lawn Mowing (PartyMow.js, 2026-12-02).
 export default {
   topBarModeLawnMowing: "割草比赛",
-  lmStart: "割草比赛！走动推着割草机，把你自己院子里的长草割掉。石头会让割草机熄火，僵尸还躲在长草里。时间到时割得最多的人获胜！",
+  lmStart: "割草大赛！走动来割自己的草坪。石头会卡住割草机，高草里藏着僵尸。割得最多者获胜！",
   lmCutWord: "已割",
   lmTimeLeft: "剩余 {n} 秒",
   lmCells: "已割 {n}/{of} 块",

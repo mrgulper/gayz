@@ -1,7 +1,7 @@
 // Paper Planes (PartyPlanes.js, 2026-12-01).
 export default {
   topBarModePaperPlanes: "Aviones de Papel",
-  ppStart: "¡Aviones de Papel! Pulsa Disparar en la plataforma para lanzar tu avión y montarte en él. Mira hacia donde quieras volar (o usa las teclas de movimiento / el stick: adelante baja en picado, atrás sube). Pasa por los aros: los más lejanos valen más. Atento al viento, cambia cada ronda. ¡Gana quien más puntos tenga!",
+  ppStart: "¡Aviones de papel! Pulsa Disparar para lanzar tu avión y volar en él. Mira adonde quieras ir. Los aros dan puntos, los lejanos más. ¡Gana quien sume más!",
   ppPlane: "Avión de Papel",
   ppPoints: "Tus puntos: {n}",
   ppSpeed: "Velocidad",
