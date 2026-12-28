@@ -40,6 +40,7 @@ const LOOK_TO = 11 // ... and ends
 const LOOK_DOWN = 7 // blocks below the eye it looks for the water's top
 const STEP = 1 / 120
 const MAX_FLIGHT_S = 12
+const LOST_DROP = 40 // blocks under where it was thrown: off a Plain map's edge, gone
 const RIPPLE_S = 1.4
 const MAX_RIPPLES = 16
 export const NEW_BEST_COINS = 5
@@ -64,7 +65,7 @@ export function newStone(from, dir, pitch, power) {
     x: from.x, y: from.y, z: from.z,
     dx: dir.x / len, dz: dir.z / len,
     vh: v * Math.cos(p), vy: v * Math.sin(p),
-    skips: 0, t: 0, done: null,
+    y0: from.y, skips: 0, t: 0, done: null,
   }
 }
 
@@ -274,6 +275,7 @@ export class StoneSkipping {
         play(() => audioEngine.playSpecial?.('skipPlink'))
       }
     }
+    if (!st.done && st.y < st.y0 - LOST_DROP) st.done = 'time'
     this._place()
     if (st.done) this._land()
   }
