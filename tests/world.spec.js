@@ -936,18 +936,21 @@ test('Game screens follow the biome only in games and only when the setting is o
     const st = document.documentElement.style
     const out = { ink: st.getPropertyValue('--biome-ink-rgb'), bg: st.getPropertyValue('--biome-bg-rgb') }
     const tg = document.getElementById('play-biome-look-toggle')
+    // (The look changes with the next drawn frame: wait for it, not for a
+    // time - a slow test machine draws only 2 a second.)
+    const look = async (on) => { for (let i = 0; i < 200 && cl.contains('ui-theme-biome') !== on; i++) await wait(50) }
     tg.checked = false
     tg.dispatchEvent(new Event('change'))
-    await wait(400)
+    await look(false)
     out.off = cl.contains('ui-theme-biome')
     out.themeBack = cl.contains('ui-theme-old') || cl.contains('ui-theme-clean')
     tg.checked = true
     tg.dispatchEvent(new Event('change'))
-    await wait(400)
+    await look(true)
     out.onAgain = cl.contains('ui-theme-biome')
     g.buildMode.toggleMenu()
     document.getElementById('play-pause-leave-btn').click()
-    await wait(800)
+    await look(false)
     out.homeBiome = cl.contains('ui-theme-biome')
     out.homeTheme = cl.contains('ui-theme-old') || cl.contains('ui-theme-clean')
     return out
