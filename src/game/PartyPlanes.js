@@ -222,7 +222,10 @@ export class PartyPlanes {
   }
 
   placeBot(b) {
-    const at = this._deckSpot()
+    // Not in a player's face.
+    const real = this.pm._people().filter((p) => !p.bot)
+    let at = this._deckSpot()
+    for (let i = 0; i < 20 && real.some((p) => Math.hypot(p.x - at.x, p.z - at.z) < 2.5); i++) at = this._deckSpot()
     b.fly = null
     b.wait = 0.5 + Math.random() * 2.5
     b.skill = BOT_SKILL[0] + Math.random() * (BOT_SKILL[1] - BOT_SKILL[0])

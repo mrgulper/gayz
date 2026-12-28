@@ -521,7 +521,7 @@ export class PartyDraw {
   enter() {
     const h = this.pm.home
     const tm = this.s.bm.tryMode
-    tm.pos.set(h.x + 0.5, DG_Y + 1, h.z + 9.5)
+    tm.pos.set(h.x + 0.5 + this.pm.sideStep(), DG_Y + 1, h.z + 9.5)
     tm.vel?.set(0, 0, 0)
     this.s.bm._yaw = 0
     this.s.bm._pitch = 0.12
@@ -568,7 +568,8 @@ export class PartyDraw {
           sound = 'dingdong'
           this.s._message(t('dgYourTurnMsg'), 4)
           if (!this.s.bm.touch?.enabled) try { document.exitPointerLock() } catch { /* not locked */ }
-        } else this.s._message(t('dgPicking', { name: pm._name(this.drawer) }), 3)
+        }
+        // (Guessing: the card says who's picking. A big line lay over the board.)
       } else if (this.sub === 'draw') {
         sound = 'pop'
         if (this.iDraw && this.mode === 'board') this._boardSpot()
@@ -898,10 +899,31 @@ export class PartyDraw {
   // Just under the top bars (and the phone's top buttons). Checked twice
   // a second.
   _place(el) {
+    const low = !this.iDraw
+    if (low !== el.classList.contains('dg-low')) {
+      el.classList.toggle('dg-low', low)
+      this._placedAt = 0
+    }
     const now = performance.now()
     if (now - (this._placedAt || 0) < 500) return
     this._placedAt = now
     const card = el.getBoundingClientRect()
+    // Guessing: at the bottom, over the health bar, the hotbar and the
+    // phone's buttons, so the whole board can be seen (it hid the top half).
+    if (low) {
+      let floor = innerHeight - 12
+      const under = ['build-play-health', 'build-hotbar'].map((id) => document.getElementById(id))
+      for (const b of document.querySelectorAll('#touch-play .tp-btn, #touch-play [class*="stick"]')) under.push(b)
+      for (const e of under) {
+        const r = e?.getBoundingClientRect()
+        if (!r || !r.width || !r.height || r.top < innerHeight * 0.4) continue
+        if (r.right > card.left && r.left < card.right) floor = Math.min(floor, r.top - 8)
+      }
+      el.style.top = 'auto'
+      el.style.bottom = `${Math.round(innerHeight - floor)}px`
+      return
+    }
+    el.style.bottom = ''
     let top = 56
     const near = ['top-bar', 'build-play-wave', 'build-try-map', 'build-play-ammo'].map((id) => document.getElementById(id))
     for (const b of document.querySelectorAll('#touch-play .tp-btn')) if (b.getBoundingClientRect().top < innerHeight / 3) near.push(b)

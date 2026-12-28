@@ -201,7 +201,9 @@ export function botPlan(L, skill, rnd = Math.random) {
     const y = BRIDGE_Y + Math.max(0, L.dy - (L.gap - 1 - k))
     for (let i = 0; i < w; i++) cells.push({ u: at + i, v: START + k, y })
   }
-  if (skill < 0.55 && rnd() < 0.35) cells.splice(Math.floor(cells.length * (0.3 + rnd() * 0.5)), 1)
+  // (A good bot's wide bridge often lacks a plank too: five perfect ones a
+  // round left nothing to win, 2026-12-27.)
+  if (rnd() < (w === 2 ? 0.75 : 0.35)) cells.splice(Math.floor(cells.length * (0.3 + rnd() * 0.5)), 1)
   return cells.slice(0, L.bag)
 }
 

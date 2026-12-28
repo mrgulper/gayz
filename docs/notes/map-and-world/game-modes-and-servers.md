@@ -355,3 +355,11 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `_urgentMessage()` (SurvivalHud.js): goes in front of every waiting message and tip ("Everybody is down!").
 - Story: doors tell friends which ones zombies wait behind (`Breakout.net`: 1 open + 2 waiting), loot left at a mission's end flies to you (`ZombieLoot.callAll` / `sweep`), no Lucky Guard or shiny-zombie news.
 - `--biome-accent` turns into the ink when it can't be read on the biome's colour (`readableAccent`, TopBar.js).
+
+## Fourth polish look: 14 party mode fixes (2026-12-27)
+- `PartyModes.js` sets at the top decide by mode kind: `NO_GUN` (no gun picker, empty hands, only the knife slot), `NO_PICKER`, `CATCH_FALL` (fell `FALL_BACK` under the arena -> `ext.enter()`), `EARLY_HOW_TO` (the how-to is already up in the first wait, and what the mode says in the first moment of a round doesn't wipe it). A new mode without guns goes in `NO_GUN` or has its own `handsOnly`.
+- `BuildSurvival.switchPartyMode`: the old sky arena's blocks go (`_clearPlaced(ARENA_Y)`), my own gun comes back after a bare-hands mode, and the held model is redrawn. A bare-hands mode no longer saves the knife as your gun (`settings.playWeapon`).
+- Ties: `_end('tie', ids?)` -> `pm.tied` (sync field `ti`): those still in, else the top scores. They win and get the coins. Nobody got anywhere = "Nobody won this round!". Teams and Deathmatch: as before.
+- `pm.rank()` / `pm.sideStep()`: friends start side by side.
+- Mini-Golf: a ball still out counts `MISS_STROKES` more than the worst one in, at least `MISS_MIN`. Bowling: lane out in the open (`openField`), bots roll where they aim (`BOT_AIM` 2.6). Red Light: `LEN` 100 (bots ~33-46 s), caught = feet held until the next green. First lead 6 s in Log Rolling, Rodeo, Jump Rope. Draw & Guess: the guess card sits low (`.dg-low`).
+- A block id that isn't in BlockTypes places nothing, without an error: Duel Arena's stand and Build Battle's first block were `'oak'` (it's `'oakplanks'`).

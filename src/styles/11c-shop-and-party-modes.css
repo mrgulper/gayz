@@ -472,6 +472,10 @@ body.play-photo #fs-card { display: none !important; }
   background: rgba(14, 16, 22, 0.82); border: 2px solid rgba(255, 255, 255, 0.3); border-radius: 14px;
   color: #fff; text-align: center; pointer-events: auto; z-index: 18; font-family: 'Bebas Neue', sans-serif;
 }
+/* Guessing on a phone: small, between the stick and the buttons. */
+body.touch-play-on #dg-card.dg-low { width: min(320px, 92vw); padding: 6px 10px 8px; }
+body.touch-play-on #dg-card.dg-low .dg-word { margin: 2px 0; min-height: 26px; font-size: 18px; }
+body.touch-play-on #dg-card.dg-low .dg-hint { display: none; }
 #dg-card .dg-top { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; letter-spacing: 1px; opacity: 0.9; }
 #dg-card .dg-who { font-weight: 700; text-align: left; }
 #dg-card .dg-clock { font-weight: 700; min-width: 3ch; text-align: right; }
@@ -485,6 +489,7 @@ body.play-photo #fs-card { display: none !important; }
 }
 #dg-card .dg-guess { display: flex; gap: 6px; margin-top: 6px; }
 #dg-card .dg-input { flex: 1; min-width: 0; height: 36px; box-sizing: border-box; padding: 0 14px; font: 15px system-ui, sans-serif; border-radius: 18px; }
+#dg-card .dg-input::placeholder { color: inherit; opacity: 0.65; }
 #dg-card .dg-go {
   flex: none; min-height: 36px; padding: 0 16px; font: 700 15px/1 system-ui, sans-serif; color: #fff;
   background: #3fae49; border: 2px solid rgba(255, 255, 255, 0.35); border-radius: 18px; cursor: pointer;
