@@ -186,7 +186,7 @@ export function makePinball() {
     title: t('pinTitle'),
     help: t('mgPinHelp'),
     // First person (2026-12-12): you stand at the front of the machine.
-    view: { fp: { eye: [0, LIFT + 6, H * S / 2 + 1.8], at: [0, LIFT, 1.6], fov: 58, turn: 0.4 } },
+    view: { fp: { eye: [0, LIFT + 6, H * S / 2 + 1.8], at: [0, LIFT, 1.6], fov: 61, turn: 0.4 } },
     lib: { BALLS, BUMPER_PTS, PINBALL_BEST_KEY, W, H, BUMPERS, loadPinBest },
     stage: null,
     best: loadPinBest(),

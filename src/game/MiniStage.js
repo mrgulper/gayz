@@ -26,6 +26,11 @@
 //                    game used it (then nothing else on the page sees it)
 //   help           - (optional) the small line at the bottom, instead of
 //                    "drag to turn"
+//   waitStart      - (optional) a game with a clock from the first second
+//                    (Juggling, Air Hockey...) stands still behind a "Tap to
+//                    start" button until you press it, tap the view, press
+//                    Space / Enter or use a bar button (2026-12-28). A bar
+//                    button with `pick: true` (choose who you play) doesn't start it.
 // The game sets the line under the bar with stage.note(text) and its
 // buttons with stage.buttons([{ label, act }]).
 //
@@ -50,6 +55,7 @@ import { t } from './i18n.js'
 import { makeHands } from './MiniHands.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 
+const FOOT_GAP = 10 // the lines at the bottom sit this far off the edge (15-minigames.css)
 const TAP_PX = 7 // a press that moves less than this is a tap, not a drag
 const PITCH_MIN = 0.12
 const PITCH_MAX = 1.45
@@ -110,8 +116,10 @@ class MiniStage {
         <button type="button" class="mini-x">✕</button>
       </div>
       <canvas class="mini-canvas"></canvas>
-      <p class="mini-note" aria-live="polite"></p>
-      <p class="mini-help"></p>`
+      <div class="mini-foot">
+        <p class="mini-note" aria-live="polite"></p>
+        <p class="mini-help"></p>
+      </div>`
     el.querySelector('.mini-title').textContent = game.title
     el.querySelector('.mini-help').textContent = game.help || t('mgViewHelp')
     const x = el.querySelector('.mini-x')
@@ -123,6 +131,19 @@ class MiniStage {
     this.canvas = el.querySelector('.mini-canvas')
     this._noteEl = el.querySelector('.mini-note')
     this._btnsEl = el.querySelector('.mini-btns')
+    this._barEl = el.querySelector('.mini-bar')
+    this._footEl = el.querySelector('.mini-foot')
+    this._foot = 0 // the tallest the lines at the bottom have been
+    this.begun = !game.waitStart
+    if (!this.begun) {
+      const go = document.createElement('button')
+      go.type = 'button'
+      go.className = 'mini-start'
+      go.textContent = t('mgStart')
+      go.addEventListener('click', () => this.begin())
+      el.appendChild(go)
+      this._goEl = go
+    }
 
     // The 3D side.
     this.low = lowGraphics(gfx)
@@ -174,8 +195,15 @@ class MiniStage {
     if (v.noTable) for (const m of this._table) m.visible = false
 
     this._bindInput()
-    this._onResize = () => this._resize()
+    this._onResize = () => {
+      this._foot = 0
+      this._resize()
+    }
     window.addEventListener('resize', this._onResize)
+    // The bar or the lines at the bottom grew: the view makes room again.
+    this._sizeWatch = window.ResizeObserver ? new ResizeObserver(() => this.el && this._resize()) : null
+    this._sizeWatch?.observe(this._barEl)
+    this._sizeWatch?.observe(this._footEl)
     this._onKey = (e) => {
       const down = e.type === 'keydown'
       if (e.key === 'Escape') {
@@ -183,6 +211,13 @@ class MiniStage {
         e.preventDefault()
         e.stopImmediatePropagation()
         this.close()
+        return
+      }
+      if (!this.begun) {
+        if (!down || (e.key !== ' ' && e.key !== 'Enter')) return
+        e.preventDefault()
+        e.stopImmediatePropagation()
+        if (!e.repeat) this.begin()
         return
       }
       if (!this.game.key?.(e, down)) return
@@ -204,12 +239,20 @@ class MiniStage {
       // (The first frame's time can be a hair before _last: never a negative step.)
       const dt = Math.max(0, Math.min(0.05, (now - this._last) / 1000))
       this._last = now
-      this.game.update?.(dt)
+      this.game.update?.(this.begun ? dt : 0)
       this._render(dt)
       if (++frames === 2) this.canvas.classList.add('ready')
       this._raf = requestAnimationFrame(loop)
     }
     this._raf = requestAnimationFrame(loop)
+  }
+
+  // The "Tap to start" button was pressed (game.waitStart).
+  begin() {
+    if (this.begun) return
+    this.begun = true
+    this._goEl?.remove()
+    this._goEl = null
   }
 
   // Get the scene's shapes and colours ready on the graphics card (again
@@ -265,6 +308,8 @@ class MiniStage {
   buttons(list) {
     if (!this._btnsEl) return
     this._btnsEl.textContent = ''
+    // Two or more get their own row on an upright phone (15-minigames.css).
+    this._btnsEl.classList.toggle('many', list.length > 1)
     for (const b of list) {
       const btn = document.createElement('button')
       btn.type = 'button'
@@ -275,10 +320,16 @@ class MiniStage {
         btn.classList.add('hold')
         btn.addEventListener('pointerdown', (e) => {
           e.preventDefault()
+          this.begin()
           b.hold(true)
         })
         for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) btn.addEventListener(ev, () => b.hold(false))
-      } else btn.addEventListener('click', () => b.act())
+      } else btn.addEventListener('click', () => {
+        // Before "Tap to start": this press only starts the game, unless it
+        // picks who you play.
+        if (!this.begun && !b.pick) this.begin()
+        else b.act()
+      })
       this._btnsEl.appendChild(btn)
     }
   }
@@ -287,6 +338,7 @@ class MiniStage {
     if (!this.el) return
     cancelAnimationFrame(this._raf)
     window.removeEventListener('resize', this._onResize)
+    this._sizeWatch?.disconnect()
     window.removeEventListener('keydown', this._onKey, true)
     window.removeEventListener('keyup', this._onKey, true)
     this.game.dispose?.()
@@ -310,8 +362,23 @@ class MiniStage {
   _resize() {
     const w = this.canvas.clientWidth || window.innerWidth
     const h = this.canvas.clientHeight || window.innerHeight
-    this.renderer.setSize(w, h, false)
-    this.camera.aspect = w / Math.max(1, h)
+    this._foot = Math.max(this._foot, this._footEl.offsetHeight)
+    this.el.style.setProperty('--foot', `${this._footEl.offsetHeight}px`)
+    // (Only a real change: setSize blanks the picture until the next frame.)
+    if (w !== this._w || h !== this._h) this.renderer.setSize(w, h, false)
+    this._w = w
+    this._h = h
+    // Sideways and on a computer the game sits between the bar and the lines
+    // at the bottom, so neither covers a score or a timing bar (2026-12-28);
+    // the scene still fills the screen behind them. An upright phone has room
+    // to spare, and a walk-in game is all around you: those use it all.
+    const top = this._barEl.offsetTop + this._barEl.offsetHeight
+    const mid = h - top - this._foot - FOOT_GAP
+    if (w > h && !this.fp?.free && mid > h * 0.4) this.camera.setViewOffset(w, mid, 0, -top, w, h)
+    else {
+      this.camera.clearViewOffset()
+      this.camera.aspect = w / Math.max(1, h)
+    }
     // A tall phone screen: step back so the board still fits across.
     // (view.fitMax: a game wider than its table, like the Spirograph's pickers, steps back further.)
     this._fit = this.camera.aspect < 1 ? Math.min(this.game.view?.fitMax ?? 1.9, 1 / this.camera.aspect) : 1
@@ -398,6 +465,7 @@ class MiniStage {
   _bindInput() {
     const c = this.canvas
     c.addEventListener('pointerdown', (e) => {
+      if (!this.begun) return this.begin()
       c.setPointerCapture?.(e.pointerId)
       const steer = !!this.game.steer?.(e.clientX, e.clientY, 'down', e.pointerId)
       this._ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, steer })

@@ -98,6 +98,7 @@ export function makeArm(rand = Math.random) {
     id: 'arm',
     title: t('awTitle'),
     help: t('mgAwHelp'),
+    waitStart: true,
     // First person (2026-12-12): you sit at your end of the table, your
     // own right hand locked with the zombie's, your left gripping the edge.
     view: { fp: { eye: [0.3, 3.4, 5.4], at: [0, 3, -1.5], fov: 60, turn: 0.45 } },
@@ -147,7 +148,7 @@ export function makeArm(rand = Math.random) {
   }
   const buttons = () => {
     if (!G.stage) return
-    const list = BOTS.map((b, i) => ({ label: G.unlocked(i) ? name(b) : t('awLocked'), act: () => G.start(i), on: b === G.bot }))
+    const list = BOTS.map((b, i) => ({ label: G.unlocked(i) ? name(b) : t('awLocked'), act: () => G.start(i), on: b === G.bot, pick: true }))
     list.push({ label: G.phase === 'won' || G.phase === 'lost' ? t('awAgain') : t('awTap'), act: () => act(), on: false })
     G.stage.buttons(list)
   }

@@ -6,6 +6,7 @@ export default {
   menuSubtitle: 'Quartier urbain dévasté — survivez, pillez, tirez',
   menuSubhint: "Cherchez les postes de guet en haut des escaliers le long de l'avenue — des coffres s'y trouvent",
   playBtn: 'Cliquez pour jouer',
+  playSign: 'JOUER',
   settingsBtn: 'Paramètres',
   settingsTitle: 'Paramètres',
   tabLanguage: 'Langue',

@@ -871,7 +871,8 @@ export class OpenWorld {
       this._ensure(cx, cz)
     }
     // Cave walls around you (the first point is always you or the camera).
-    this.under.update(points[0])
+    // (A Plain map is a platform in the void: no rock under it.)
+    if (!FLAT) this.under.update(points[0])
     // Heaven's clouds and islands while you're up high (HeavenRealm.js) -
     // not while you're off in a Time Machine era, which is built at a
     // height inside Heaven's (2026-11-09 visual check: islands hung over it).

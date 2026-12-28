@@ -59,7 +59,8 @@ Minigames section, and make everything 3D like 3D chess". Owner's answers:
 - No coins here (coins only exist inside a run). Wins vs the bot are kept on the
   device (`gayz-mini-wins`) and shown on each card. Guess - owner may change it.
 - Lost on moving: Board Games "Vs Player" at camp on servers (bot only now).
-- Test: `tests/minigames.spec.js`. Styles: `src/styles/15-minigames.css`.
+- Test: `tests/minigames.spec.js`. Styles: `src/styles/15-minigames.css`. `tests/polish-dec28-sixth.spec.js` checks every bar fits an upright phone.
+- **Screen layout (2026-12-28, sixth polish look):** the note + help lines are one stack (`.mini-foot`, `--foot` = its height). Sideways / PC the camera leaves room for the bar and the lines (`setViewOffset` in `MiniStage._resize`; the scene still fills the screen; MiniHands reads `view.width/height`); upright phones and walk-in games (`fp.free`) use the whole screen. Upright, 2+ bar buttons get their own row (`.mini-btns.many`). `waitStart: true` (juggle, arm, candy, hockey, foos): `update(0)` until `stage.begin()`; a bar button with `pick: true` doesn't start it. Phone wording = the same text key + `Touch` (`sixthlook-*.js`); new help lines need one.
   Text: `src/game/i18n/minigames-<lang>.js`.
 
 ## Batches (3 games each; one batch per session)

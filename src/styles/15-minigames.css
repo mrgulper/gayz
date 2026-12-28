@@ -29,30 +29,55 @@
 }
 #mini-stage .mini-canvas { flex: 1; width: 100%; height: 100%; display: block; cursor: grab; opacity: 0; transition: opacity 0.25s ease; }
 #mini-stage .mini-canvas.ready { opacity: 1; }
-#mini-stage .mini-note {
-  position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); margin: 0;
-  width: min(560px, calc(100vw - 24px)); box-sizing: border-box; min-height: 42px; padding: 10px 14px; text-align: center;
-  border-radius: 12px; background: rgba(8, 8, 7, 0.82); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
-  pointer-events: none;
+/* The lines at the bottom: what's going on, then how to play (one stack, so
+   they never lie over each other however long the words are; --foot = its
+   height, set by MiniStage.js). */
+#mini-stage .mini-foot {
+  position: absolute; left: 50%; bottom: 10px; transform: translateX(-50%); z-index: 1;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  width: min(640px, calc(100vw - 24px)); pointer-events: none;
 }
-#mini-stage .mini-help { position: absolute; left: 0; right: 0; bottom: 12px; margin: 0; text-align: center; font-size: 12px; opacity: 0.6; pointer-events: none; }
-/* Phones: the help line wraps; keep it to 2 small lines under the note so they never overlap (2026-12-12). */
+#mini-stage .mini-note, #mini-stage .mini-help { box-sizing: border-box; margin: 0; text-align: center; background: rgba(8, 8, 7, 0.82); }
+#mini-stage .mini-note {
+  width: min(560px, 100%); min-height: 42px; padding: 10px 14px;
+  border-radius: 12px; border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
+}
+#mini-stage .mini-help { max-width: 100%; padding: 4px 12px; border-radius: 10px; font-size: 13px; line-height: 17px; }
+#mini-stage .mini-start {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 1; max-width: calc(100vw - 48px);
+  padding: 16px 28px; font: inherit; font-size: 20px; font-weight: 700; cursor: pointer; border-radius: 999px;
+  color: #1a140c; background: rgb(var(--ui-gold-accent-rgb)); border: 2px solid rgba(255, 255, 255, 0.4); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.5);
+}
+/* An upright phone: the whole title and the X on the first row, and two or
+   more buttons on their own row under it (2026-12-28). */
 @media (max-width: 600px) {
-  #mini-stage .mini-help { padding: 0 10px; font-size: 11px; line-height: 14px; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #mini-stage .mini-note { bottom: 46px; }
+  #mini-stage .mini-bar { flex-wrap: wrap; row-gap: 8px; padding-left: 14px; }
+  #mini-stage .mini-title { white-space: normal; line-height: 1.2; }
+  #mini-stage .mini-btns.many { order: 1; flex: 1 0 100%; flex-wrap: wrap; justify-content: center; }
+}
+/* A phone held sideways: a slim bar, and the two lines side by side. */
+@media (max-height: 480px) and (orientation: landscape) {
+  #mini-stage .mini-bar { top: 6px; padding: 3px 6px 3px 14px; }
+  #mini-stage .mini-foot { flex-direction: row; align-items: stretch; justify-content: center; bottom: 6px; width: min(820px, calc(100vw - 24px)); }
+  #mini-stage .mini-note, #mini-stage .mini-help {
+    display: flex; flex: 1 1 0; align-items: center; justify-content: center; min-height: 38px; padding: 4px 10px;
+    font-size: 12px; line-height: 15px; border-radius: 10px;
+  }
 }
 
 html.ui-theme-clean #mini-stage { color: var(--clean-fg); background: radial-gradient(ellipse at 50% 40%, var(--clean-surface) 0%, var(--clean-bg) 80%); }
 html.ui-theme-clean #mini-stage .mini-bar,
-html.ui-theme-clean #mini-stage .mini-note { background: var(--clean-panel); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage .mini-note,
+html.ui-theme-clean #mini-stage .mini-help { background: var(--clean-panel); border-color: var(--clean-line); }
 html.ui-theme-clean #mini-stage .mini-btn,
 html.ui-theme-clean #mini-stage .mini-x { background: var(--clean-surface); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage .mini-start,
 html.ui-theme-clean #mini-stage .mini-btn.on { color: var(--clean-bg); background: var(--clean-fg); }
 
 /* The Claw Machine's sticker strip (MiniClaw.js): 8 stickers over the note,
    the same size in every theme. */
 #mini-stage .mini-strip {
-  position: absolute; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 1;
+  position: absolute; left: 50%; bottom: calc(var(--foot, 72px) + 20px); transform: translateX(-50%); z-index: 1;
   display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
   width: min(560px, calc(100vw - 24px)); box-sizing: border-box; padding: 8px;
   border-radius: 12px; background: rgba(8, 8, 7, 0.82); border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.55);
@@ -76,7 +101,7 @@ html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface)
 #mini-stage .mini-stick, #mini-stage .mini-use { display: none; }
 @media (pointer: coarse) {
   #mini-stage .mini-stick {
-    display: block; position: absolute; left: 22px; bottom: 104px; width: 112px; height: 112px; border-radius: 50%;
+    display: block; position: absolute; left: 22px; bottom: calc(var(--foot, 72px) + 28px); width: 112px; height: 112px; border-radius: 50%;
     background: rgba(8, 8, 7, 0.45); border: 2px solid rgba(var(--ui-gold-accent-rgb), 0.55); touch-action: none;
   }
   #mini-stage .mini-stick i {
@@ -84,7 +109,7 @@ html.ui-theme-clean #mini-stage .mini-sticker { background: var(--clean-surface)
     background: rgba(var(--ui-gold-accent-rgb), 0.85); pointer-events: none;
   }
   #mini-stage .mini-use {
-    display: block; position: absolute; right: 22px; bottom: 124px; width: 78px; height: 78px; border-radius: 50%;
+    display: block; position: absolute; right: 22px; bottom: calc(var(--foot, 72px) + 48px); width: 78px; height: 78px; border-radius: 50%;
     font: inherit; font-weight: 700; color: #1a140c; background: rgb(var(--ui-gold-accent-rgb)); border: 2px solid rgba(255, 255, 255, 0.4);
     touch-action: none;
   }

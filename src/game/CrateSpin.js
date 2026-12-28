@@ -12,6 +12,7 @@
 import { CRATE_TIERS, CRATE_ICON_SVG, CRATE_TIER_COLORS, _escapeHtml, saveShopProgress } from './Game.js'
 import { shopCatalog, coinValue, ownsItem, grantItem, itemImg, fillSkinImgs } from './ShopCatalog.js'
 import { audioEngine } from './Audio.js'
+import { needsBuyConfirm } from './GameplayAssist.js'
 import { t } from './i18n.js'
 
 // itemChance: how often the prize is an item (else coins). maxItem: the
@@ -187,6 +188,9 @@ export function buyAndSpin(game, tier) {
     game._showHomepageToast(t('crateNotEnoughCoins'))
     return null
   }
+  // Settings > Gameplay > Confirm Buying Over, like the rest of the Shop.
+  const ask = t('shopMoreSkinsConfirm', { name: tierName(tier), price: game._formatSkinPrice('coins', cfg.cost) })
+  if (needsBuyConfirm(game.settings, cfg.cost) && !window.confirm(ask)) return null
   game.coins -= cfg.cost
   game._playStats?.countCoins?.('bankOut', 'crates', cfg.cost)
   return openNow(game, tier)

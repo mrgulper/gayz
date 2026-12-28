@@ -355,6 +355,8 @@
 }
 
 .audio-row label {
+  min-width: 0;
+  overflow-wrap: anywhere;
   font-size: 14px;
   opacity: 0.85;
 }

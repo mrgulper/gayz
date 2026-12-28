@@ -6,6 +6,7 @@ export default {
   menuSubtitle: 'Blok kota yang hancur — bertahan hidup, cari perbekalan, tembak',
   menuSubhint: 'Cari menara pengawas di ujung tangga sepanjang jalan raya — ada peti di dalamnya',
   playBtn: 'Klik untuk Bermain',
+  playSign: 'MAIN',
   settingsBtn: 'Pengaturan',
   settingsTitle: 'Pengaturan',
   tabLanguage: 'Bahasa',

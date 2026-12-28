@@ -6,6 +6,7 @@ export default {
   menuSubtitle: 'Zerstörter Stadtblock — überleben, plündern, schießen',
   menuSubhint: 'Suche die Ausguckplattformen oben an den Treppen entlang der Straße — dort sind Kisten',
   playBtn: 'Zum Spielen klicken',
+  playSign: 'SPIELEN',
   settingsBtn: 'Einstellungen',
   settingsTitle: 'Einstellungen',
   tabLanguage: 'Sprache',
