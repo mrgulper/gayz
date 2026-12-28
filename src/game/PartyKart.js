@@ -33,7 +33,9 @@ export const BOX_BACK = 3
 const A = HALF_STRAIGHT
 const R = TURN_R
 const L = 4 * A + 2 * Math.PI * R // one lap along the middle of the road
-const BOT_V = [12.5, 14.5]
+// Blocks a second; a player's kart tops out at 16. Robot races (2026-12-28):
+// a clean driver won 8 of 16 at 14-16, 15 of 20 at 13.5-15.5, 7 of 20 at 14.5-16.5.
+const BOT_V = [14, 16]
 const BOX_AT = [0.3, 0.55, 0.8] // share of a lap after the line
 const LANES = [-2, 0, 2]
 const BANANA_R = 0.9
