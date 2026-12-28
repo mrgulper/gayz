@@ -104,6 +104,7 @@ export default {
   vipNew: "{team}新VIP：{name}",
   dmModeSnowball: "雪球大战",
   sbStart: "雪球大战！只有雪球——每次点击扔一个。被打中 3 次就出局。击杀最多的获胜。",
+  sbStartTouch: "雪球大战！只有雪球——每点一次开火扔一个。被打中 3 次就出局。击杀最多的获胜。",
   dmSnowball: "雪球",
   dmSuddenDeath: "突然死亡！平局——再加 {n} 秒，下一个击杀获胜！",
   dmSdTop: "突然死亡",

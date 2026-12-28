@@ -363,3 +363,16 @@ Gaymi picked all four: smarter bots ("more like real players, not harder"), fast
 - `pm.rank()` / `pm.sideStep()`: friends start side by side.
 - Mini-Golf: a ball still out counts `MISS_STROKES` more than the worst one in, at least `MISS_MIN`. Bowling: lane out in the open (`openField`), bots roll where they aim (`BOT_AIM` 2.6). Red Light: `LEN` 100 (bots ~33-46 s), caught = feet held until the next green. First lead 6 s in Log Rolling, Rodeo, Jump Rope. Draw & Guess: the guess card sits low (`.dg-low`).
 - A block id that isn't in BlockTypes places nothing, without an error: Duel Arena's stand and Build Battle's first block were `'oak'` (it's `'oakplanks'`).
+
+## Fifth polish look: party modes and phones (2026-12-28)
+- While someone is down (`SAFE_S` modes) another shot does nothing: no point, no longer stun.
+- After a stun nobody can stun you again for `SAFE_S[kind]` seconds (`pm.safe`, everyone works it out from the stuns, so it isn't synced); your marker blinks white. A mode with its own hits must check `pm.safe` too (Dodgeball, Laser Tag do).
+- `stunBots` modes: bots carry a pistol, only shoot who they can see (`pm.sees`), and `_tracer` draws the shot (guests too). An ext can change a bot's aim with `pickTarget` and its speed with `pace`. King of the Hill: only `HILL_BOTS` stand on the hill, the rest roam.
+- `ext.botsFall` = no floor under a bot, it falls. Without it a bot floats: `_groundUnder` gives the bot's own height back when there's nothing within 64 blocks. That's why Lava bots never lost.
+- `anyGun` (Laser Tag, Paint Wars): every weapon shoots at any distance, the knife too. Spare ammo never runs out in party modes (`_startReserve`), except with `ext.endlessAmmo === false`.
+- Freeze Tag: `HEAD_S` head start, `WARM_S` after a thaw. Bomb Defuse: planting sets the clock to `BOMB_S`, so a late plant plays on; a hit resets planting/defusing. Bot-only rounds with these numbers: Bomb Red 11 of 24, Freeze Taggers 4 of 8. The numbers interact, so measure ~20 rounds after changing one.
+- Messages: `_mine()` keeps what's about me on screen (`_heldUntil`), the short news waits. `_clearMsg` moves the message off any card in `PARTY_CARDS`, the vote and Deathmatch's clock too.
+- `bareHands` = `NO_GUN`, or `ext.handsOnly` without a thing of its own (`OWN_HANDS`). A new hands-only mode that holds something goes in `OWN_HANDS`.
+- No farm animals and no place names in party modes, no Scout Drone, no Reload button when there's nothing to reload.
+- Phone on its side: the cards listed in `11c-shop-and-party-modes.css` sit at the bottom between the thumbs (`--tp-l` / `--tp-r`), so a new mode's card goes in that list.
+- Phone wording: add a `<key>Touch` text and `t('<key>')` picks it by itself on a phone. No code needed.

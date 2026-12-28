@@ -16,6 +16,7 @@ export default {
   hopOver: "Out of misses - you got {n} squares. Try again!",
   topBarModePaperBoatRace: "Paper Boat Race",
   pbStart: "Paper Boat Race! Click to blow your boat down the stream. Blow from the side to steer round the rocks. First boat over the line wins!",
+  pbStartTouch: "Paper Boat Race! Tap Fire to blow your boat down the stream. Blow from the side to steer round the rocks. First boat over the line wins!",
   pbFar: "Too far - get closer to your boat to blow it!",
   pbBonk: "Bonk! Your boat hit a rock.",
   pbFinish: "Your boat crossed the line!",

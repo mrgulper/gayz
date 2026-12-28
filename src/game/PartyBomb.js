@@ -19,13 +19,15 @@ import { audioEngine } from './Audio.js'
 
 export const BD_Y = 275
 export const PLANT_S = 4
-export const BOMB_S = 40
+export const BOMB_S = 35
 export const DEFUSE_S = 5
 export const STUN_S = 3
 const W = 40 // along x: Red's end at -x
 const D = 26
 const H = 4
 const SITE_R = 1.6
+const GUARD_R = 3.5
+const RED_PACE = 0.4
 // The two sites, from the middle: [dx, dz].
 const SITES = [[11, -7], [11, 7]]
 // Crates: [dx, dz, w, d, h] from the middle.
@@ -101,6 +103,8 @@ export class PartyBomb {
         if (this.plantT >= PLANT_S) {
           this.planted = on
           this.bombT = BOMB_S
+          // The clock is the bomb's now (planted late, Red won at 0:00).
+          pm.left = BOMB_S
           this.plantT = 0
           pm._say = { k: 'bombPlanted', n: BOMB_S }
         }
@@ -122,6 +126,16 @@ export class PartyBomb {
     }
   }
 
+  // Hit while planting or defusing: they start over (three Blue took turns
+  // on the bomb and always got it, 30 rounds of 30, 2026-12-28).
+  onStun(id) {
+    const p = this.pm._people().find((q) => q.id === id)
+    if (!p) return
+    const tm = this.pm.teams.get(id)
+    if (this.planted < 0 && tm === 'r' && (this._onSite(p, 0) || this._onSite(p, 1))) this.plantT = 0
+    if (this.planted >= 0 && tm === 'b' && this._onSite(p, this.planted)) this.defuseT = 0
+  }
+
   _boom() {
     const s = this.s
     const at = this.site(this.planted)
@@ -131,32 +145,52 @@ export class PartyBomb {
 
   // Out of time with nothing planted: the defenders held.
   timeUp() {
-    if (this.planted >= 0) return this.pm._end('r')
+    if (this.planted >= 0) {
+      this.pm.left = Math.max(0.05, this.bombT)
+      return
+    }
     this.pm._end('b')
+  }
+
+  // The one of `team` that's up and closest to a site does the job
+  // (planting or defusing); the others keep the enemy off it.
+  _worker(team, s, people) {
+    const pm = this.pm
+    let best = null
+    for (const p of people) {
+      if (!p.bot || pm.teams.get(p.id) !== team || pm.stunned.has(p.id)) continue
+      const d = Math.hypot(p.x - s.x, p.z - s.z)
+      if (!best || d < best.d) best = { id: p.id, d }
+    }
+    return best?.id
   }
 
   botGoal(b, people) {
     const pm = this.pm
-    if (pm.stunned.has(b.id)) return { x: b.x, z: b.z, stay: true }
-    const tm = pm.teams.get(b.id)
     const stay = { x: b.x, z: b.z, stay: true }
-    if (tm === 'r') {
-      // Go plant; once it's down, guard it.
-      const i = this.planted >= 0 ? this.planted : this.target
-      const s = this.site(i)
-      if (this.planted < 0) return Math.hypot(s.x - b.x, s.z - b.z) > 0.6 ? s : stay
-      const a = (b.n || 1) * 1.7
-      return { x: s.x + Math.cos(a) * 4, z: s.z + Math.sin(a) * 4 }
+    if (pm.stunned.has(b.id)) return stay
+    const tm = pm.teams.get(b.id)
+    const to = (p, near) => (Math.hypot(p.x - b.x, p.z - b.z) > near ? p : stay)
+    // Around a site, a bit away from it, a spot each.
+    const round = (s, r) => {
+      const a = (b.n || 1) * 2.1 + Math.floor(performance.now() / 3000)
+      return to({ x: s.x + Math.cos(a) * r, z: s.z + Math.sin(a) * r }, 0.8)
     }
-    // Blue: on the bomb once it's down, else watch a site each.
-    if (this.planted >= 0) {
-      const s = this.site(this.planted)
-      return Math.hypot(s.x - b.x, s.z - b.z) > 0.6 ? s : stay
-    }
-    const s = this.site((b.n || 0) % 2)
-    const a = (b.n || 1) * 2.3 + performance.now() / 4000
-    void people
-    return { x: s.x - 3 + Math.cos(a) * 2, z: s.z + Math.sin(a) * 2 }
+    const s = this.site(this.planted >= 0 ? this.planted : tm === 'r' ? this.target : (b.n || 0) % 2)
+    const job = tm === 'r' ? this.planted < 0 : this.planted >= 0
+    if (job && this._worker(tm, s, people) === b.id) return to(s, 0.6)
+    return round(s, GUARD_R)
+  }
+
+  // Red's bots shoot faster to keep Blue off their bomb.
+  pace(b) {
+    return this.planted >= 0 && this.pm.teams.get(b.id) === 'r' ? RED_PACE : 1
+  }
+
+  // Whoever stands on the site first.
+  pickTarget(b, foes) {
+    const on = foes.filter((p) => this._onSite(p, 0) || this._onSite(p, 1))
+    return on.length && Math.random() < 0.7 ? on[0] : null
   }
 
   speed() {

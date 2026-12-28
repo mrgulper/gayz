@@ -16,6 +16,7 @@ export default {
   hopOver: "Sin fallos restantes: lograste {n} casillas. ¡Inténtalo de nuevo!",
   topBarModePaperBoatRace: "Carrera de Barcos de Papel",
   pbStart: "¡Carrera de barcos de papel! Haz clic para soplar tu barco. Sopla de lado para esquivar las rocas. ¡Gana el primero en cruzar la línea!",
+  pbStartTouch: "¡Carrera de barcos de papel! Toca Disparar para soplar tu barco. Sopla de lado para esquivar las rocas. ¡Gana el primero en cruzar la línea!",
   pbFar: "Demasiado lejos: ¡acércate a tu barco para soplarlo!",
   pbBonk: "¡Bonk! Tu barco chocó con una roca.",
   pbFinish: "¡Tu barco cruzó la meta!",

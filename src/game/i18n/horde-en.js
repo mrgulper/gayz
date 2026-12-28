@@ -17,6 +17,7 @@ export default {
   horde_runner: "Runner",
   horde_tank: "Tank",
   hordeTip: "Fire drops a zombie on the ring · look around or WASD to move",
+  hordeTipTouch: "Fire drops a zombie on the ring · look around or use the stick to move",
   hordeTooClose: "Too close to a survivor!",
   hordeNoGoo: "Not enough goo yet!",
   hordeFull: "Too many zombies out!",
@@ -25,4 +26,5 @@ export default {
   hordeBeBoss: "Be the Boss",
   hordeSurvive: "Survive",
   hordeRoleKeys: "Keys: B = Boss · V = Survive",
+  hordeRoleKeysTouch: "Tap one",
 }

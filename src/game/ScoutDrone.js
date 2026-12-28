@@ -89,7 +89,7 @@ export class ScoutDrone {
   _blocked() {
     const s = this.s
     if (!s.active || s.dead) return 'droneNo'
-    if (s.party?.ext?.throwHit || s.couch?.joined || s.spectating || s.bm.spectate?.active) return 'droneNoHere'
+    if (s.party || s.couch?.joined || s.spectating || s.bm.spectate?.active) return 'droneNoHere'
     if (s._ride) return 'droneNoHere'
     if (this.battery < MIN_START) return 'droneLow'
     return ''

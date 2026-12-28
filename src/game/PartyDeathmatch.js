@@ -1823,11 +1823,12 @@ export class PartyDeathmatch {
 
   _renderFeed() {
     const pm = this.pm
-    // Just under the minimap and its biome label (top right too), whatever
+    // Just under the minimap and its biome label (top right too; on a phone
+    // also the ammo count), whatever
     // size it is - it changes size on phones.
     const map = document.getElementById('build-try-map')
     const box = map && map.getClientRects().length ? map.getBoundingClientRect() : null
-    const top = box && box.bottom > 0 ? `${Math.round(box.bottom + 34)}px` : ''
+    const top = box && box.bottom > 0 ? `${Math.round(box.bottom + (document.body.classList.contains('touch-play-on') ? 54 : 34))}px` : ''
     if (this._feedEl.style.top !== top) this._feedEl.style.top = top
     const show = pm.phase === 'play'
     // Streak rewards show here too, for a few seconds (DeathmatchStreaks).

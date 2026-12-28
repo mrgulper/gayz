@@ -269,13 +269,15 @@ export function shoot(surv) {
     surv.camp.mayor.blocked()
     return false
   }
-  if (w.sling && surv.throws) return surv.throws.pebble()
+  // (Laser Tag, Paint Wars: whatever you hold shoots.)
+  const any = !!surv.party?.anyGun
+  if (!any && w.sling && surv.throws) return surv.throws.pebble()
   // (The Bow: the arrow flies when the string is let go - PlayBow.)
-  if (w.bow && surv.throws) return surv.throws.arrow(surv.bow?.lastPull ?? 1)
+  if (!any && w.bow && surv.throws) return surv.throws.arrow(surv.bow?.lastPull ?? 1)
   // (The Lasso: throws its loop, or yanks a roped zombie in - PlayLasso.)
-  if (w.lasso) return !!surv.lasso?.click()
+  if (!any && w.lasso) return !!surv.lasso?.click()
   // (The Chainsaw is never thrown.)
-  if (w.melee && !w.saw && !surv.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || surv.party?.ext?.alwaysThrow?.()) && surv.throws) return surv.throws.throw()
+  if (!any && w.melee && !w.saw && !surv.party?.ext?.noThrow && (w.boomerang || bm.tryMode.aiming || surv.party?.ext?.alwaysThrow?.()) && surv.throws) return surv.throws.throw()
   // Echo Stones hear gunfire (BuildSpecials.js) - and so do sleeping
   // bank guards (Heist.js).
   // (The Chainsaw is as loud as a gun.)
@@ -288,7 +290,7 @@ export function shoot(surv) {
   bm._raycaster.setFromCamera({ x: 0, y: 0 }, bm.camera)
   const center = bm._raycaster.ray.clone()
   const wall = bm._raycastGridAligned(SHOOT_THROUGH)
-  const reach = Math.min(wall ? wall.t : Infinity, Number.isFinite(w.range) ? w.range * B : Infinity)
+  const reach = Math.min(wall ? wall.t : Infinity, Number.isFinite(w.range) && !any ? w.range * B : Infinity)
   // Infection: a shot only stuns an infected one (Infection.js).
   // The party modes: a stun, a kicked ball, or nothing (PartyModes.js).
   if (surv.party) {

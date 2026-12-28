@@ -1091,7 +1091,7 @@ export class BuildSurvival {
     // No animals at all in Deathmatch and Team Deathmatch (2026-11-16,
     // Gaymi: "remove all the animals in the death match") - not wild ones,
     // not tamed ones following you.
-    this._noAnimals = this.cfg.mode === 'deathmatch' || this.cfg.mode === 'teamDeathmatch' || this.cfg.mode === 'goldFog'
+    this._noAnimals = this._animalsOff()
     if (!this.signs) this.signs = new JokeSigns(this)
     this.signs.clear()
     if (!this.emotes) this.emotes = new Emotes(this)
@@ -1515,7 +1515,9 @@ export class BuildSurvival {
   // upgrades (cfg.ammoMult). Melee's is Infinity, which stays Infinity.
   _startReserve() {
     // Deathmatch: endless ammo (you still reload).
-    if (this.party?.ext?.endlessAmmo) return Infinity
+    // ...and so have the other party modes ("find a Loot Chest!" after 38
+    // seconds of Paint Wars, 2026-12-28), except where every bullet counts.
+    if (this.party && (this.party.ext?.endlessAmmo ?? true)) return Infinity
     return Math.round(this.weapon.reserve * (this.cfg?.ammoMult ?? 1))
   }
 
@@ -2276,6 +2278,11 @@ export class BuildSurvival {
     bm._suppressUndoRecording = false
   }
 
+  // ...and none up in a sky arena (cows stood on the Dodgeball court).
+  _animalsOff() {
+    return this.cfg.mode === 'deathmatch' || this.cfg.mode === 'teamDeathmatch' || this.cfg.mode === 'goldFog' || !!this.party?.sky
+  }
+
   // Mode voting (PartyVote.js): the next round is another party mode. The
   // host's own vote picks it; a guest follows the host's sync (PlayNet).
   // Out of a sky arena into a ground mode: back down onto the ground.
@@ -2309,6 +2316,8 @@ export class BuildSurvival {
       this.bm.camera.position.set(x * this.B, (tm.pos.y + 1.62) * this.B, z * this.B)
     }
     this.party.stage()
+    this._noAnimals = this._animalsOff()
+    if (this._noAnimals) this.animals?.clear()
     // In my hands: nothing, or my own gun again after a mode without one.
     if (this.party.handsOnly) this.forceWeapon('melee')
     else if (hadHands && this.weaponId === 'melee') {
@@ -2319,6 +2328,7 @@ export class BuildSurvival {
     tm._gunId = null
     tm._showGun?.()
     if (tm._gun && this.holding) tm._gun.visible = false
+    this.reserve = this._startReserve()
     // Into a mode where the lobby's Gun Rules count (GunRules.js).
     if (!gunOk(this, this.weaponId)) this.forceWeapon(allowedGun(this, this.weaponId))
   }

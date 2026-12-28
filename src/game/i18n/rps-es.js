@@ -2,6 +2,7 @@
 export default {
   topBarModeRpsShowdown: 'Piedra, Papel o Tijera',
   rpsStart: "¡Piedra, papel o tijera! Elige con 1 / 2 / 3 o toca una mano. Quien gane {n} se lleva el duelo. ¡Gana el último que quede!",
+  rpsStartTouch: "¡Piedra, papel o tijera! Toca una mano. Quien gane {n} se lleva el duelo. ¡Gana el último que quede!",
   rpsRock: 'Piedra',
   rpsPaper: 'Papel',
   rpsScissors: 'Tijera',

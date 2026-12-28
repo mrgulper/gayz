@@ -17,6 +17,7 @@ export default {
   horde_runner: "रनर",
   horde_tank: "टैंक",
   hordeTip: "फ़ायर से घेरे पर ज़ॉम्बी गिराओ · इधर-उधर देखो या WASD से हिलाओ",
+  hordeTipTouch: "फ़ायर से घेरे पर ज़ॉम्बी गिराओ · चलने के लिए देखो या स्टिक चलाओ",
   hordeTooClose: "किसी बचने वाले के बहुत पास है!",
   hordeNoGoo: "अभी गू काफ़ी नहीं है!",
   hordeFull: "बहुत सारे ज़ॉम्बी बाहर हैं!",
@@ -25,4 +26,5 @@ export default {
   hordeBeBoss: "बॉस बनो",
   hordeSurvive: "बचो",
   hordeRoleKeys: "बटन: B = बॉस · V = बचो",
+  hordeRoleKeysTouch: "एक चुनो",
 }
