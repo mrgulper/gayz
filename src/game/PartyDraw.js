@@ -681,7 +681,7 @@ export class PartyDraw {
   // "Paint on board": hold fire while aiming at the board.
   _paint3d() {
     const bm = this.s.bm
-    const holding = (bm._fireHeld && document.pointerLockElement) || bm.touch?._fireId != null
+    const holding = (bm._fireHeld && (document.pointerLockElement || bm._padFire)) || bm.touch?._fireId != null
     if (this.mode !== 'board' || !this.iDraw || this.sub !== 'draw' || !holding || !this._plane) {
       this._last3d = null
       return

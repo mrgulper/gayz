@@ -75,7 +75,7 @@ const TRIGGER_AT = 0.4
 // Right stick look speed at 100% sensitivity, radians per second.
 const PAD_LOOK = 3.4
 
-const pad = { index: -1, down: new Set(), run: false, wasActive: false }
+const pad = { index: -1, down: new Set(), run: false, wasActive: false, acting: false }
 
 // Couch Co-op (CouchCoop.js): Player 2's controller is theirs alone.
 // 'waiting' = no controller for Player 1 until Player 2 has picked one;
@@ -133,7 +133,7 @@ function keyUp(bm, action) {
 function releasePad(bm) {
   for (const i of pad.down) {
     if (PAD_KEYS[i]) keyUp(bm, PAD_KEYS[i])
-    if (i === PAD_RT) bm._fireHeld = false
+    if (i === PAD_RT) bm._fireHeld = bm._padFire = false
     if (i === PAD_LT) bm.tryMode?.setAim(false)
   }
   pad.down.clear()
@@ -144,21 +144,26 @@ function releasePad(bm) {
 function onPress(bm, i) {
   const play = bm.survival
   if (i === PAD_START) {
-    bm.toggleMenu?.()
+    if (play?.shop?.panelOpen) play.shop.closePanel()
+    else bm.toggleMenu?.()
     return
   }
+  // Any other screen up (Choose Your Weapon, the shop...): PadMenu.js has
+  // the buttons.
+  const own = bm.menuOpen || bm.pickerOpen
+  const screen = own || !!bm.mouseScreenOpen?.(true)
   if (i === PAD_BACK) {
-    bm.togglePicker?.()
+    if (own || !screen) bm.togglePicker?.()
     return
   }
-  if (bm.menuOpen || bm.pickerOpen) return
+  if (screen) return
   // The story's Freeze (GemPowers.js) takes the right stick's click.
   if (i === PAD_R3 && play?.active && play.goldFog?.line?.gems?.white) play.goldFog.freeze()
   else if (PAD_KEYS[i]) keyDown(bm, PAD_KEYS[i])
   else if (i === PAD_RT) {
     if (play?.active && play.holding?.kind === 'block') play.placeHeldBlock()
     else {
-      bm._fireHeld = true
+      bm._fireHeld = bm._padFire = true
       bm.tryMode.fire()
     }
   } else if (i === PAD_LT) {
@@ -185,7 +190,7 @@ function onPress(bm, i) {
 
 function onRelease(bm, i) {
   if (PAD_KEYS[i]) keyUp(bm, PAD_KEYS[i])
-  else if (i === PAD_RT) bm._fireHeld = false
+  else if (i === PAD_RT) bm._fireHeld = bm._padFire = false
   else if (i === PAD_LT) bm.tryMode.setAim(false)
 }
 
@@ -195,18 +200,48 @@ function onRelease(bm, i) {
 function padStyleOf(gp) {
   return /054c|playstation|dualsense|dualshock|wireless controller/i.test(gp?.id || '') ? 'ps' : 'xbox'
 }
+// ---------- For PadMenu.js (menus with a controller) ----------
+
+// Player 1's controller, or null (none, or Controller Support is off).
+export function menuPad(game) {
+  return game?.settings?.controllerSupport === false ? null : findPad()
+}
+export const padDown = pressed
+// A press a menu used: the game doesn't also get it when the menu closes.
+export function eatPress(i) {
+  pad.down.add(i)
+}
+// Clicks the controller makes on a menu aren't the mouse coming back.
+export function whilePadActs(fn) {
+  pad.acting = true
+  try { fn() } finally { pad.acting = false }
+}
+
 let hintListeners = false
-function usePadHints(gp) {
+export function usePadHints(gp) {
   if (!padHints()) setPadHints(padStyleOf(gp))
   if (hintListeners || typeof window === 'undefined') return
   hintListeners = true
-  const back = () => { if (padHints()) setPadHints(null) }
+  const back = () => { if (padHints() && !pad.acting) setPadHints(null) }
   window.addEventListener('keydown', back, true)
   window.addEventListener('mousedown', back, true)
   window.addEventListener('touchstart', back, { capture: true, passive: true })
   window.addEventListener('mousemove', (e) => {
     if (Math.abs(e.movementX || 0) + Math.abs(e.movementY || 0) > 3) back()
   }, { capture: true, passive: true })
+}
+
+// A screen that takes the controller is up (looked at a few times a second:
+// it reads the page).
+let screenAt = -1e9
+let screenUp = false
+function padScreen(bm) {
+  const now = performance.now()
+  if (now - screenAt > 100) {
+    screenAt = now
+    screenUp = !!bm.mouseScreenOpen?.(true)
+  }
+  return screenUp
 }
 
 function updatePad(bm, dt) {
@@ -233,7 +268,7 @@ function updatePad(bm, dt) {
       onRelease(bm, i)
     }
   }
-  if (bm.menuOpen || bm.pickerOpen) {
+  if (bm.menuOpen || bm.pickerOpen || padScreen(bm)) {
     bm._padMove = null
     return
   }

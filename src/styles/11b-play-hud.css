@@ -729,6 +729,14 @@ html.menu-panel-open :is(#play-hud-info, #play-kill-feed, #play-compass) { displ
 .inv-skin-card-price .market-card-was { opacity: 0.6; font-weight: 400; margin-right: 2px; }
 .inv-skin-card.on-sale .inv-skin-card-price { box-shadow: 0 0 0 1px #6fdc8c inset; }
 
+/* Menus with a controller (PadMenu.js): a ring round the button you're on,
+   light and dark edges so it shows on any theme, and what the buttons do. */
+#pad-ring { position: fixed; left: 0; top: 0; z-index: 2147483000; display: none; box-sizing: border-box; pointer-events: none; border: 3px solid var(--ui-gold-bright, #ffd75e); border-radius: 12px; box-shadow: 0 0 0 2px rgba(0, 0, 0, 0.75), inset 0 0 0 1px rgba(0, 0, 0, 0.6); }
+#pad-hint { position: fixed; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 2147483000; display: none; pointer-events: none; padding: 6px 16px; border-radius: 999px; font: 700 14px/1.2 system-ui, sans-serif; white-space: nowrap; color: #f1e6c8; background: rgba(18, 15, 10, 0.92); border: 1px solid rgba(232, 194, 90, 0.6); }
+html.ui-theme-old #pad-ring { border-color: #6b3f17; box-shadow: 0 0 0 2px #f6e7c4, inset 0 0 0 1px #f6e7c4; }
+html.ui-theme-old #pad-hint { color: #2b1d0e; background: #e8d6b0; border-color: #6b4a22; font-family: 'Rye', serif; }
+html.ui-theme-biome #pad-hint { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
+
 /* Couch Co-op (CouchCoop.js, 2026-11-14): the screen split down the
    middle. Player 1's HUD keeps to the left half, Player 2's (#couch-p2)
    is the right half, with a dark line between them. */
@@ -740,6 +748,15 @@ body.couch-split #play-pause-invite-btn { display: none; }
 body.couch-split #build-hotbar { left: 25%; transform: translateX(-50%) scale(0.8); transform-origin: bottom center; }
 body.couch-split #build-try-map { top: 50px; right: calc(50% + 12px); }
 body.couch-split #build-play-msg { max-width: 46vw; white-space: normal; }
+/* (Under the corner map: at 1280 wide a long one ran behind it.) */
+body.couch-split #build-play-msg { top: max(22%, 238px); }
+@media (max-height: 900px) {
+  body.couch-split #build-play-msg:not(.loot-big) { font-size: 32px; letter-spacing: 1px; line-height: 1.1; }
+  body.couch-split #couch-p1-msg { top: 56%; }
+}
+/* (Player 1's bullets stand above the hotbar, never on its last slots.) */
+body.couch-split #build-play-ammo { bottom: 84px; }
+body.couch-split #build-play-ammo .fuel-bar { width: 120px; }
 /* (A story boss's bar: on the right half, the map's over the middle.) */
 body.couch-split #escort-bar { left: 75%; max-width: 46vw; }
 /* (Lower: Player 2's coins line sits above it. The left half's top is the map's.) */
@@ -819,6 +836,7 @@ html.menu-panel-open #couch-hud { display: none; }
 html.ui-theme-biome #couch-menu { color: var(--biome-ink); }
 html.ui-theme-biome #couch-menu .build-share-box { color: var(--biome-ink); background: var(--biome-surface); border: 2px solid var(--biome-edge); text-shadow: none; }
 html.ui-theme-biome #couch-menu h2 { color: var(--biome-accent); }
+html.ui-theme-biome #couch-menu .build-share-box p { color: rgba(var(--biome-ink-rgb), 0.85); }
 html.ui-theme-biome #couch-menu .play-npc-row { background: rgba(var(--biome-ink-rgb), 0.06); border-color: var(--biome-line); }
 html.ui-theme-biome #couch-menu .play-npc-row.focus { border-color: var(--biome-accent); box-shadow: 0 0 0 2px rgba(var(--biome-accent-rgb), 0.35); }
 html.ui-theme-biome #couch-menu .play-npc-info { color: rgba(var(--biome-ink-rgb), 0.75); }

@@ -102,9 +102,33 @@ export function setLanguage(code) {
 // lookup), so a message can't go stale when a key moves or is rebound -
 // "press H to use" outlived the hotbar move to slot 4 for days (2026-10-04).
 // scripts/check-docs.mjs fails on a typed key letter in en/zh/hi/es.
+// padOn: a controller is being used, so a phone's hints name its buttons.
 let keyNameFor = () => undefined
-export function setKeyNameLookup(fn) {
+let padOn = () => false
+export function setKeyNameLookup(fn, padInUse = () => false) {
   keyNameFor = fn
+  padOn = padInUse
+}
+
+// On a phone there is no E key: "Press {key:use} to..." reads "Tap Use
+// to..." there, for every hint without a wording of its own (key + 'Touch').
+// The button names are the ones those wordings use too.
+const TOUCH_KEYS = {
+  en: { use: 'Use', jump: 'Jump', crouch: 'Crouch', shop: 'Shop' },
+  es: { use: 'Interactuar', jump: 'Saltar', crouch: 'Agacharse', shop: 'Tienda' },
+  hi: { use: 'इंटरैक्ट करें', jump: 'कूदें', crouch: 'झुकें', shop: 'दुकान' },
+  zh: { use: '“互动”', jump: '“跳跃”', crouch: '“蹲下”', shop: '“商店”' },
+}
+const TOUCH_KEY = /\{key:(use|jump|crouch|shop)\}/
+export function touchWords(str, lang) {
+  if (!TOUCH_KEY.test(str)) return str
+  const names = TOUCH_KEYS[lang] || TOUCH_KEYS.en
+  // "Use ({key:use})" and "the Shop ({key:shop})" already say the button's name.
+  let s = str.replace(/\s?[（(]\{key:(?:use|shop)\}[)）]/g, '')
+  if (lang === 'es') s = s.replace(/\b([Pp])ulsa (?=(?:\*\*)?\{key:)/g, (m, p) => (p === 'P' ? 'Toca ' : 'toca ')).replace(/\bpulses (?=(?:\*\*)?\{key:)/g, 'toques ')
+  else if (lang === 'zh') s = s.replace(/按 ?(?=(?:\*\*)?\{key:)/g, '点').replace(/(\{key:(?:use|jump|crouch|shop)\}) /g, '$1')
+  else if (lang !== 'hi') s = s.replace(/\b([Pp])ress (?=(?:\*\*)?\{key:)/g, (m, p) => (p === 'P' ? 'Tap ' : 'tap '))
+  return s.replace(/\{key:(use|jump|crouch|shop)\}/g, (m, id) => names[id])
 }
 
 function interpolate(str, params) {
@@ -125,6 +149,7 @@ export function t(key, params) {
   const touch = TOUCH || (typeof document !== 'undefined' && document.body?.classList.contains('touch-play-on'))
   const own = touch && (dict[`${key}Touch`] ?? (dict[key] === undefined ? STRINGS.en[`${key}Touch`] : undefined))
   const raw = own || (dict[key] ?? STRINGS.en[key] ?? key)
+  if (touch && raw.includes?.('{key:') && !padOn()) return interpolate(touchWords(raw, dict[key] === undefined ? 'en' : currentLang), params)
   return interpolate(raw, params)
 }
 

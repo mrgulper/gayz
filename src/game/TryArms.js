@@ -381,13 +381,20 @@ export function _loadHandArm(tm) {
   })
 }
 
+// Lying in the Hammock or steering a Bumper Boat: no gun in your hands, so
+// no shooting either (BuildTryMode.fire).
+export function handsBusy(tm) {
+  const s = tm.bm.survival
+  return !!s?.active && (!!s.camp?.hammock?.lying || !!s.camp?.boats?.riding)
+}
+
 export function _renderOnTop(tm, renderer) {
   // The owner playing as a zombie has no gun or hands (BeMonster.js).
   if (tm.bm.survival?.ownerPanel?.monster.z) return
   // Deathmatch's kill cam (PartyDeathmatch.js) watches someone else.
   // The emote camera is out in front of you: no gun in your eyes.
   // Looking through the camp Telescope (CampTelescope.js): no gun in the eyepiece.
-  if (tm.hideGun || (tm._emoteCam || 0) > 0.05 || tm.bm.survival?.camp?.telescope?.looking) return
+  if (tm.hideGun || (tm._emoteCam || 0) > 0.05 || tm.bm.survival?.camp?.telescope?.looking || handsBusy(tm)) return
   const cam = tm.bm.camera
   tm._gunCamera.aspect = cam.aspect
   // Portrait phones (2026-10-27): at 70 degrees tall the view is only a

@@ -26,6 +26,9 @@ export function storyNameKey(id) {
   return `story${id.charAt(0).toUpperCase()}${id.slice(1)}Name`
 }
 
+// Modes with their own goal and their own first message: no landmark there.
+const OWN_GAME = ['horde', 'takeBack', 'worldMap', 'infection', 'zombieBoss']
+
 export class StoryWorld {
   constructor(survival) {
     this.s = survival
@@ -45,7 +48,7 @@ export class StoryWorld {
   begin() {
     this.clear()
     const s = this.s
-    const ok = s.fromMenu && !s.net && !s.td && !s.escape && !s.trainingRun && !s.goldFogRun && !s.party && !!s.bm.world?.active
+    const ok = s.fromMenu && !s.net && !s.td && !s.escape && !s.trainingRun && !s.goldFogRun && !s.party && !OWN_GAME.includes(s.cfg?.mode) && !!s.bm.world?.active
     if (!ok) return
     const week = _thisWeekStr()
     const lastWeek = _thisWeekStr(new Date(Date.now() - WEEK_MS))
