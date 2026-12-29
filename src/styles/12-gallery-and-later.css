@@ -2479,3 +2479,21 @@ html #achievements-panel .perk-option.achievement-card.unlocked .made-ach-tag {
   #achievements-panel .achievements-scroll-area { grid-column: 1 / -1; grid-row: 3; height: 100%; }
   #upgrades-panel .upgrades-tab-page { grid-column: 1 / -1; grid-row: 2; height: 100%; }
 }
+/* Pets on a phone held sideways: the title stands left of the list, so one
+   whole creature card fits (the list was 118px high, a card is ~200). */
+@media (max-height: 500px) and (min-width: 501px) {
+  #pets-panel .panel-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 16px;
+    height: var(--panel-outer);
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 10px 44px 10px 20px;
+  }
+  html.ui-theme-old #pets-panel .panel-box { padding: 22px 50px 24px 54px; }
+  html.ui-theme-old #pets-panel .panel-box > h2 { margin-top: 14px; }
+  #pets-panel .panel-box > h2 { margin: 4px 0 0; font-size: 20px !important; line-height: 1.1; }
+  #pets-panel .panel-fixed-content { grid-column: 2; height: 100%; min-height: 0; max-height: none; }
+  #pets-panel :is(#team-page, #shop-pets) .team-card { padding: 6px; gap: 2px; }
+}

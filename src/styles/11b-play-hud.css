@@ -262,6 +262,12 @@ html.menu-panel-open #build-play-health { display: none; }
   white-space: nowrap;
   pointer-events: none;
 }
+/* An upright phone: the pills stack up to just under the crosshair, so the
+   prompts go above it. */
+@media (orientation: portrait) and (max-width: 700px) {
+  body.touch-play-on :is(#play-npc-prompt, #play-survivor-prompt, #play-skip-prompt, #play-rope-prompt) { top: auto; bottom: calc(50% + 14px); }
+  body.touch-play-on :is(#play-npc-prompt, #play-survivor-prompt) { box-sizing: border-box; width: max-content; max-width: calc(100vw - 16px); padding: 5px 12px; font-size: 13.5px; white-space: normal; text-align: center; border-radius: 16px; }
+}
 /* Stone Skipping (StoneSkipping.js): the prompt + a swinging power bar.
    Same spot and look as the survivor prompt; the bar keeps its size while
    a stone flies (only hidden), so the pill never changes size. */
@@ -434,6 +440,9 @@ body.tp-lefty #touch-play .tp-chat { left: auto; right: max(16px, env(safe-area-
 @media (orientation: landscape) and (max-height: 500px) {
   #touch-play .tp-chat { left: calc(max(16px, env(safe-area-inset-left)) + 58px); bottom: 176px; }
   body.tp-lefty #touch-play .tp-chat { left: auto; right: calc(max(16px, env(safe-area-inset-right)) + 58px); }
+  /* ...and Ping beside Chat (above Emote the wave line covered it). */
+  #touch-play .tp-pingwheel { left: calc(max(16px, env(safe-area-inset-left)) + 116px); bottom: 176px; }
+  body.tp-lefty #touch-play .tp-pingwheel { left: auto; right: calc(max(16px, env(safe-area-inset-right)) + 116px); }
 }
 #touch-play .tp-scope { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 186px; width: 56px; height: 56px; }
 #touch-play .tp-scope.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }

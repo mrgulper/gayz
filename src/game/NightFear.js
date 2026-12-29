@@ -88,7 +88,7 @@ export class NightFear {
     const bm = s.bm
     const p = s.bodyPos()
     const near = (x, y, z, r) => Math.hypot(x - p.x, (y ?? p.y) - p.y, z - p.z) <= r
-    let fire = !!s._campSafe?.(p.x, p.z)
+    let fire = !!s._inCamp?.(p.x, p.z)
     if (!fire) for (const e of bm.specials?.kind?.('campfire') || []) if (near(e.x + 0.5, e.y, e.z + 0.5, FIRE_R)) { fire = true; break }
     let friend = false
     for (const o of s.net?.players?.values?.() || []) if (o.seen !== false && Number.isFinite(o.x) && near(o.x, o.y, o.z, FRIEND_R)) { friend = true; break }

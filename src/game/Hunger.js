@@ -78,7 +78,7 @@ export class Hunger {
   nearFire() {
     const s = this.s
     const p = s.bm.tryMode.pos
-    if (s._campSafe?.(p.x, p.z)) return true
+    if (s._inCamp?.(p.x, p.z)) return true
     for (const e of s.bm.specials?.kind?.('campfire') || []) {
       if (Math.hypot(e.x + 0.5 - p.x, e.y - p.y, e.z + 0.5 - p.z) <= COOK_R) return true
     }

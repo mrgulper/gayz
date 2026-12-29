@@ -34,7 +34,8 @@ import { TempBlocks } from './TempBlocks.js'
 import { makeLabel } from './CampTrophies.js'
 import { Carousel, CAROUSEL, R as CAROUSEL_R } from './ParkCarousel.js'
 import { WaterSlide } from './ParkSlide.js'
-import { MirrorMaze, GAP_DX as MAZE_GAP_DX } from './ParkMirrorMaze.js'
+import { MirrorMaze, GAP_DX as MAZE_GAP_DX, ROOMS as MAZE_ROOMS } from './ParkMirrorMaze.js'
+import { CHUNK } from './BlockChunks.js'
 
 export const SIZE = 30
 export const PARK_DIST = 220
@@ -54,6 +55,7 @@ const UP_S = 1.1
 const SPAWN_EVERY = 6
 const USE_R = 2.6
 const HALF = SIZE / 2
+export const MAZE_DEEP = MAZE_ROOMS * 3 + 1 // the Mirror Maze past the back fence
 // Where things stand from the middle (blocks).
 const FERRIS = { x: -8, z: 6 }
 const BOOTH = { x: 6, z: -6 }
@@ -114,6 +116,14 @@ export class ThemePark {
     return this._spot
   }
 
+  // Does the box (cells, inclusive) touch the park or its maze, built yet
+  // or not? (BuildSurvival.spotTaken)
+  overlaps(x0, z0, x1, z1) {
+    const sp = this.park ? { x: Math.floor(this.park.x), z: Math.floor(this.park.z) } : this._allowed() ? this.spot() : null
+    if (!sp) return false
+    return x1 >= sp.x - HALF - 1 && x0 <= sp.x + HALF && z1 >= sp.z - HALF - 1 && z0 <= sp.z + HALF + MAZE_DEEP
+  }
+
   _dryFlat(x, z) {
     let lo = Infinity
     let hi = -Infinity
@@ -124,7 +134,8 @@ export class ThemePark {
       lo = Math.min(lo, l.h)
       hi = Math.max(hi, l.h)
     }
-    return hi - lo <= 6
+    // Not where a village, castle or landmark stands.
+    return hi - lo <= 6 && !this.s.bm.world?._plansOver?.(x - HALF - 2, z - HALF - 2, x + HALF + 2, z + HALF + MAZE_DEEP + 2).length
   }
 
   update(dt) {
@@ -162,6 +173,9 @@ export class ThemePark {
 
   _tryBuild(sp) {
     const s = this.s
+    // All the land under it first: what grows later would stand on the plaza.
+    const world = s.bm.world
+    for (let x = sp.x - HALF; x < sp.x + HALF + CHUNK; x += CHUNK) for (let z = sp.z - HALF; z < sp.z + HALF + MAZE_DEEP + CHUNK; z += CHUNK) world?._ensure?.(Math.floor(x / CHUNK), Math.floor(z / CHUNK))
     // The floor: the middle of what's under it (when the land's loaded).
     const ys = []
     for (const [dx, dz] of [[0, 0], [-10, -10], [10, -10], [-10, 10], [10, 10]]) {

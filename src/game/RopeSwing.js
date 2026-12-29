@@ -246,7 +246,7 @@ export class RopeSwing {
         const [dx, dz] = DIRS[(start + j) % DIRS.length]
         if (this._fits(x, z, g, dx, dz)) {
           if (s.camp?.inside?.(x, z, 6)) return null
-          if (s.train?.overlaps?.(Math.floor(x - 8), Math.floor(z - 8), Math.ceil(x + 8), Math.ceil(z + 8))) return null
+          if (s.spotTaken?.(Math.floor(x - 8), Math.floor(z - 8), Math.ceil(x + 8), Math.ceil(z + 8))) return null
           return { x, z, g, dx, dz, vine }
         }
       }

@@ -717,6 +717,7 @@ export class BuildTryMode {
         this.onGround = true
         this.pos.set(seat.x, seat.y, seat.z)
         cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+        this._setUnderwater(this._liquidAtEye(seat, seat.eye))
         this.updateHands(dt, keys, false, false)
         this.bm.specials.update(dt, this.pos)
         this._drawMap(performance.now())
@@ -734,6 +735,7 @@ export class BuildTryMode {
         this.onGround = true
         this.pos.set(seat.x, seat.y, seat.z)
         cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+        this._setUnderwater(this._liquidAtEye(seat, seat.eye))
         this._seatEye = seat.eye
         this.updateHands(dt, keys, false, false)
         this.bm.specials.update(dt, this.pos)
@@ -751,6 +753,7 @@ export class BuildTryMode {
       this.onGround = true
       this.pos.set(seat.x, seat.y, seat.z)
       cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+      this._setUnderwater(this._liquidAtEye(seat, seat.eye))
       this._seatEye = seat.eye
       this.updateHands(dt, keys, false, false)
       this.bm.specials.update(dt, this.pos)
@@ -768,6 +771,7 @@ export class BuildTryMode {
       this.pos.set(seat.x, seat.y + 0.01, seat.z)
       kart._seat = { x: seat.x, y: seat.y + 0.01, z: seat.z }
       cam.position.set(seat.x * B, (seat.y + seat.eye) * B, seat.z * B)
+      this._setUnderwater(this._liquidAtEye(seat, seat.eye))
       this._seatEye = seat.eye - 0.01
       this.updateHands(dt, keys, false, false)
       this.bm.specials.update(dt, this.pos)
@@ -1265,8 +1269,8 @@ export class BuildTryMode {
 
   // Which liquid (if any) the eyes are in - below a flowing cell's surface,
   // not just inside its cell.
-  _liquidAtEye(p) {
-    const ey = p.y + this._eye
+  _liquidAtEye(p, eye = this._eye) {
+    const ey = p.y + eye
     const cx = Math.floor(p.x)
     const cy = Math.floor(ey)
     const cz = Math.floor(p.z)
