@@ -343,6 +343,9 @@ function obstacles() {
   // ...and the place name hanging under it ("Military Base", a biome):
   // it sticks out below the map's own box (2026-11-24, it covered ping).
   if (map && map.dataset.size !== 'center') els.push(map, document.getElementById('build-try-biome'))
+  // ("Boss down!", "East End is yours!")
+  const msg = document.getElementById('build-play-msg')
+  if (msg && msg.style.opacity !== '0' && (msg.classList.contains('loot-big') || window.innerHeight > window.innerWidth)) els.push(msg)
   for (const el of els) {
     if (!el) continue
     const cs = getComputedStyle(el)

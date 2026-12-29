@@ -125,12 +125,21 @@ export class LootFx {
     if (!this._next || level > this._next.level) this._next = { level, color, text, at }
   }
 
+  // A banner is about to show (the next update).
+  get bannerNext() {
+    const n = this._next
+    return !!n?.text && n.level >= BIG_LEVEL && !this.quiet && !this._again(n.level)
+  }
+
+  _again(level) {
+    return !!this._last && this._clock - this._last.at < SAME_AGAIN_S && level <= this._last.level
+  }
+
   _play({ level, color, text, at }) {
     const s = this.s
     this.burst(at, level, color)
     if (this.quiet) return
-    const soon = this._last && this._clock - this._last.at < SAME_AGAIN_S && level <= this._last.level
-    if (soon) return
+    if (this._again(level)) return
     this._last = { level, at: this._clock }
     lootSounds.drop(level, s._panTo?.(at[0], at[2]) || 0)
     this._show(level, color, text)

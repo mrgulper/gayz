@@ -31,6 +31,7 @@ export const KILL_TARGET_MAX = 200
 export const NO_TARGET = new Set(['gunGame', 'oitc', 'juggernaut', 'hardpoint', 'domination', 'lastBlock', 'infected', 'paint', 'royale'])
 const ANN_GAP = 1.7 // seconds between two callouts
 const LEAD_GAP = 4 // at most one Leader Change this often
+const LEAD_QUIET = 12 // seconds into a round without one: the rules are up
 const LAST_S = 10
 
 export function dmRoundMin(v) {
@@ -60,6 +61,7 @@ export class DeathmatchAnnouncer {
   // A new round.
   reset() {
     this._fb = false
+    this._playAt = 0
     this._leader = ''
     this._last10 = false
     this._queue = []
@@ -83,6 +85,9 @@ export class DeathmatchAnnouncer {
         tie = false
       } else if (n === top && n > 0) tie = true
     }
+    // (Paint Wars counts blocks: a lead is a handful of them.)
+    const by = this.d.rules?.leadBy || 1
+    if (by > 1 && best && !tie) tie = Object.entries(this.d.pm.score).some(([id, n]) => id !== best && top - n < by)
     return tie ? '' : best
   }
 
@@ -118,12 +123,13 @@ export class DeathmatchAnnouncer {
     }
     this._seen = Math.max(this._seen, d.feedN)
     if (kills > 0) this._fb = true
+    this._playAt ||= now
     // Leader Change (not the very first leader - First Blood says that).
     const top = this._top()
     if (top && top !== this._leader) {
       const was = this._leader
       this._leader = top
-      if (was && now - this._leadAt >= LEAD_GAP) {
+      if (was && now - this._playAt >= LEAD_QUIET && now - this._leadAt >= LEAD_GAP) {
         this._leadAt = now
         if (d.teams) this._say(t('dmAnnTeamLead', { team: this._teamName(top) }))
         else if (top === me) this._say(t('dmAnnYouLead'))

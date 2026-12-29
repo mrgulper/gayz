@@ -119,7 +119,9 @@ export function _cardFound(surv, got, ms = 0) {
 
 // `stale` (optional): returns true once a waiting message no longer fits.
 export function _message(surv, text, seconds = 2.5, stale = null) {
-  if (surv.onboard?.hintBusy() || surv._msgQueue?.length || surv._bannerLeft > 0) {
+  // (A banner made this very frame shows first: the message flashed up,
+  // was cut off and came back - 2026-12-29.)
+  if (surv.onboard?.hintBusy() || surv._msgQueue?.length || surv._bannerLeft > 0 || surv.lootFx?.bannerNext) {
     const q = (surv._msgQueue ||= [])
     if (q.length < MSG_QUEUE_MAX && !q.some((m) => m[0] === text)) q.push([text, seconds, surv._msgClock || 0, stale])
     return
@@ -193,7 +195,7 @@ export function _nextMessage(surv, dt = 0) {
     const [, , at, stale] = q[i]
     if (surv._msgClock - at > MSG_QUEUE_STALE || stale?.()) q.splice(i, 1)
   }
-  if (!q.length || surv._msgLeft > 0 || surv.onboard?.hintBusy()) return
+  if (!q.length || surv._msgLeft > 0 || surv.onboard?.hintBusy() || surv.lootFx?.bannerNext) return
   const [text, seconds, , , rgb] = q.shift()
   surv._showMessage(text, seconds, rgb)
 }

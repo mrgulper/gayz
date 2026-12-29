@@ -49,6 +49,7 @@ export class PaintWars {
   constructor(d) {
     this.d = d
     this.noKillScore = true
+    this.leadBy = 8 // blocks ahead before "takes the lead" (DeathmatchAnnouncer)
     this.noBreak = true
     this.cells = new Map() // cell ('x_y_z' from the middle) -> owner (id; Team: 'r' / 'b')
     this.counts = {} // owner -> painted blocks (host; a guest gets them in the sync)
