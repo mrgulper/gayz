@@ -802,6 +802,7 @@ test('Gauntlet food, freeze, tiers, reorder; daily Pet Shop', async ({ page }) =
     g._teamBattle._leave()
     // Pet Shop: same stock all day, buying adds a creature and costs coins.
     const P = g._petShop
+    window.confirm = () => true // some days' first pet is dear enough to ask
     out.cards = document.querySelectorAll('#pet-shop [data-ps-buy]').length
     g.coins = 5000
     const coins = g.coins
