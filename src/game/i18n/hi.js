@@ -4574,6 +4574,8 @@ export default {
   liveGiftGotNote: "GayZ टीम की ओर से सरप्राइज़ गिफ्ट: {what}! {text}",
   liveWorldDrop: "GayZ टीम ने आपकी दुनिया में एक सरप्राइज़ इवेंट डाला!",
   chatStaffName: "GayZ टीम",
+  chatOpenBtn: 'चैट',
+  chatCloseBtn: 'चैट बंद करें',
   modePausedOne: "यह गेम मोड",
   modePausedTag: "रुका हुआ",
   livePausedNow: "रुका हुआ:",

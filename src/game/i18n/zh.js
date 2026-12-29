@@ -4577,6 +4577,8 @@ export default {
   liveGiftGotNote: "GayZ 团队的惊喜礼物：{what}！{text}",
   liveWorldDrop: "GayZ 团队在你的世界里投放了一个惊喜事件！",
   chatStaffName: "GayZ 团队",
+  chatOpenBtn: '聊天',
+  chatCloseBtn: '关闭聊天',
   modePausedOne: "这个游戏模式",
   modePausedTag: "暂停中",
   livePausedNow: "暂停中：",

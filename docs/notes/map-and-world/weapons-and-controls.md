@@ -167,3 +167,11 @@ Split out of the old `map-and-world.md` on 2026-11-13 (word for word, oldest fir
 
 - **`AllAroundSound.js`**: `_panTo(x, z, y)` returns a `Spot` (a place that still works as the old left/right number); `Audio._place()` turns it into a 3D sound (PannerNode, HRTF) plus a dull filter behind you, and a fade for zombies. New sounds with a place: pass `_panTo`'s answer on, don't do sums with it first (that makes it a plain number again: left and right only).
 - Off with Settings > Audio > All-around Sound, Positional Audio off, Mono, or a joined Couch Co-op. At most `MAX_LIVE` at once, the rest left and right.
+
+## 2026-12-29: our own gun models
+
+- Gaymi: "for the gun models can you make them instead". The 15 Sketchfab files are gone (`public/models/weapons/`, 4 MB; still in git before this date). Anything above about GLBs, `WEAPON_MODELS`, `polishGun` or gun credits is history.
+- **`GunKit.js`** = the tools (`box`, `cut` = a side-on outline, `rod`, `turned`, `tube`, `rail`, `magazine`, `scope`...), in centimetres: f forward from the back end, y up from the barrel's middle, x right. `finish(len)` scales, turns to -z and joins each material into one mesh (5-13 per gun). `LOOKS` = the materials: one shared picture each for metal, wood and moulded plastic. Metal corners are rubbed bright with vertex colours.
+- **`OwnGuns.js`** = the 15 weapons, one function each. `BuiltWeapons.js` still has the other six.
+- `Viewmodels.preloadWeaponModels()` makes them one at a time after the page is up; until then `buildViewmodel` gives a stand-in box.
+- After changing a gun: `scripts/make-weapon-thumbs.mjs`.

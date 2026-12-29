@@ -1253,6 +1253,64 @@ test('chat: presses that send nothing never mute you', async ({ page }) => {
   expect(muted.notice).toBe('none')
 })
 
+// 2026-12-29: every game has the chat (ChatEverywhere.js).
+const chatNow = (page) => page.evaluate(() => ({
+  box: document.getElementById('chat-panel').checkVisibility(),
+  up: document.getElementById('chat-panel').classList.contains('chat-pop'),
+  typing: document.activeElement?.id === 'chat-input',
+  buttons: [...document.querySelectorAll('.chat-open-btn, .tp-chat')].filter((b) => b.checkVisibility()).length,
+}))
+const startGoldFog = (page) => page.evaluate(() => {
+  const g = window.__game
+  g._goldFogNext = { mission: 0, part: 0 }
+  g._enterBuildMode({ map: 'map3', play: true })
+})
+test('chat: story missions and minigames have it too', async ({ page }) => {
+  test.setTimeout(180000)
+  await gotoAndWaitForGame(page)
+  await page.evaluate(() => { window.__game.miniGames.open('darts') })
+  await page.locator('#mini-stage .chat-open-btn').click()
+  expect(await chatNow(page)).toMatchObject({ box: true, up: true })
+  await page.locator('#chat-input').fill('hi')
+  await page.keyboard.press('Escape')
+  // The chat closed, the game under it didn't.
+  expect(await chatNow(page)).toMatchObject({ box: false, up: false })
+  expect(await page.locator('#mini-stage').count()).toBe(1)
+  await page.locator('#mini-stage .mini-x').click()
+  await startGoldFog(page)
+  await page.waitForFunction(() => window.__game.buildMode?.survival?.goldFog && document.querySelector('#camp-screen.gf-story'), null, { timeout: 90000 })
+  expect(await chatNow(page)).toMatchObject({ box: true, up: false })
+  // Enter is the story's while someone talks, then the chat's.
+  await page.keyboard.press('Enter')
+  expect((await chatNow(page)).typing).toBe(false)
+  await page.evaluate(() => document.getElementById('camp-screen')?.remove())
+  await page.evaluate(() => document.activeElement?.blur())
+  await page.keyboard.press('Enter')
+  expect((await chatNow(page)).typing).toBe(true)
+})
+
+test.describe('chat on a phone', () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+  test('chat: a button in a mission, with a red dot for new messages', async ({ page }) => {
+    test.setTimeout(150000)
+    await gotoAndWaitForGame(page)
+    await startGoldFog(page)
+    await page.waitForFunction(() => window.__game.buildMode?.survival?.goldFog && document.querySelector('.tp-chat')?.checkVisibility(), null, { timeout: 90000 })
+    await page.evaluate(() => {
+      const g = window.__game
+      g._lastChatMsgs = [{ uid: 'b', nickname: 'Bo', text: 'hello', createdAt: Date.now() + 1000 }]
+      g._rerenderServerChat()
+    })
+    expect(await page.evaluate(() => document.body.classList.contains('chat-unread'))).toBe(true)
+    await page.evaluate(() => document.getElementById('camp-screen')?.remove())
+    await page.locator('.tp-chat').tap()
+    expect(await chatNow(page)).toMatchObject({ box: true, up: true })
+    expect(await page.evaluate(() => document.body.classList.contains('chat-unread'))).toBe(false)
+    await page.locator('.chat-pop-x').tap()
+    expect(await chatNow(page)).toMatchObject({ box: false, up: false })
+  })
+})
+
 test('servers: a guest\'s Catch Trap goes to the host and the answer comes back', async () => {
   const db = fakeServerDb()
   const t0 = 3_000_000

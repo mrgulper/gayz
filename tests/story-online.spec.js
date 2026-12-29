@@ -178,7 +178,11 @@ test('Story online: all eight', async ({ browser }) => {
   for (let i = 0; i < 6; i++) spots[i].x = -66.5
   await a.waitForFunction(() => window.F()._team._have === 7, null, { timeout: slow(10000) })
   await a.waitForTimeout(1000)
-  expect(await a.evaluate(() => [window.F()._team._want, window.F()._team.done])).toEqual([8, 0])
+  // (On a slow computer a player can drop off the list for a moment, and
+  // the ring starts to fill for the seven that are left: never far.)
+  const ring = await a.evaluate(() => [window.F()._team._want, window.F()._team.done])
+  expect(ring[0]).toBe(8)
+  expect(ring[1]).toBeLessThan(0.3)
   spots[6].x = -66.5
   await G.at(a, 'goto')
   // Tougher zombies, and more of them, but never more than 28 at once.

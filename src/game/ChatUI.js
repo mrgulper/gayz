@@ -8,6 +8,7 @@
 // on the Game instance itself, exactly where it did before the move, since
 // the clan code reads and writes some of it directly.
 
+import { chatDrawn, chatPopOpen, closeChatPop, enterIsTheGames } from './ChatEverywhere.js'
 import { t } from './i18n.js'
 import { stopPrivate } from './PrivateStop.js'
 import { banMessage, muteMessage, switchedOff, reportPlayer, STAFF_UID } from './LiveConfig.js'
@@ -448,7 +449,7 @@ export function bindChatWidget(game) {
       // Enter again to type the next message.
       game.chatInput.blur()
       const bm = game.buildMode
-      if (bm?.active && !bm.menuOpen && !bm.pickerOpen) {
+      if (bm?.active && !bm.menuOpen && !bm.pickerOpen && !chatPopOpen()) {
         try { bm.renderer.domElement.requestPointerLock()?.catch(() => {}) } catch { /* not available here */ }
       }
     })
@@ -467,13 +468,17 @@ export function bindChatWidget(game) {
   // "press a key to open chat" convention every multiplayer FPS uses.
   window.addEventListener('keydown', (e) => {
     if (document.activeElement === game.chatInput) {
-      if (e.code === 'Escape') game.chatInput.blur()
+      if (e.code === 'Escape') {
+        game.chatInput.blur()
+        closeChatPop()
+      }
       e.stopImmediatePropagation()
       return
     }
     // Hide Chat (Settings > Social): Enter does nothing chat-wise.
-    // A minigame's 3D stage (MiniStage.js) uses Enter itself (throw, drop...).
-    if (e.code === 'Enter' && !game.settings.hideChat && !document.getElementById('mini-stage') && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
+    // A full-screen game or a story scene uses Enter itself (throw, drop,
+    // next line...): those have a chat button instead (ChatEverywhere.js).
+    if (e.code === 'Enter' && !game.settings.hideChat && !enterIsTheGames() && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement.tagName)) {
       e.preventDefault()
       e.stopImmediatePropagation()
       game.chatInput.focus()
@@ -553,6 +558,7 @@ export function renderChatMessages(game, msgs) {
   rows.sort((a, b) => a.at - b.at)
   game.chatMessages.innerHTML = rows.map((r) => r.html).join('')
   game.chatMessages.scrollTop = game.chatMessages.scrollHeight
+  chatDrawn(visible, game.settings.nickname)
 }
 
 // A line from the game itself in the in-game chat - who joined or left the
