@@ -91,7 +91,7 @@ test('graphics loss pauses quietly and recovers with Lite Textures', async ({ pa
       for (const m of [].concat(o.material || [])) {
         for (const k in m) {
           const tex = m[k]
-          if (tex?.isTexture && (tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) fullSize++
+          if (tex?.isTexture && (tex.image?.gunPicture || tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) fullSize++
         }
       }
     })
@@ -100,7 +100,7 @@ test('graphics loss pauses quietly and recovers with Lite Textures', async ({ pa
     g.settings.liteTextures = false
     g._applyLiteTextures()
     let restored = 0
-    for (const root of roots) root.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) { const tex = m[k]; if (tex?.isTexture && (tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) restored++ } })
+    for (const root of roots) root.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) { const tex = m[k]; if (tex?.isTexture && (tex.image?.gunPicture || tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) restored++ } })
     out.restored = restored > 0
     return out
   })

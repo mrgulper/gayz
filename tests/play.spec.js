@@ -2627,10 +2627,10 @@ test('Gun skins: my gun in hand and on my body wear my skin', async ({ page }) =
     await g.weapons.ready
     s._pickWeapon('rifle')
     const tm = g.buildMode.tryMode
-    // A skin's picture is a drawn canvas; the models' own are images.
+    // A skin's picture, not one of the models' own (GunKit.js).
     const painted = (root) => {
       const out = []
-      root?.traverse((o) => { if (o.isMesh) out.push(o.material.map?.image instanceof HTMLCanvasElement) })
+      root?.traverse((o) => { if (o.isMesh) out.push(o.material.map?.image instanceof HTMLCanvasElement && !o.material.map.image.gunPicture) })
       return out.length ? out.every(Boolean) ? 'all' : out.some(Boolean) ? 'some' : 'none' : 'empty'
     }
     tm._showGun()
@@ -3090,7 +3090,7 @@ test('Training Ground: coins per step, skip carries you on, no events or chat', 
     out.end = { done: tr.done, earned: tr.coinsEarned, left: tr.coinsLeft, paid: localStorage.getItem('gayz-training-paid'), gotCoins: s.coins - coins, text: document.getElementById('build-play-over-text')?.textContent || '', best: document.getElementById('build-play-over-best')?.textContent || '' }
     return out
   })
-  expect(r.safe).toEqual({ bodyClass: true, chatHidden: true, disasters: false, beamOnLook: false })
+  expect(r.safe).toEqual({ bodyClass: true, chatHidden: false, disasters: false, beamOnLook: false })
   expect(r.beamOnWalk).toBe(true)
   expect(r.beamOnJump).toBe(true)
   expect(r.afterJump.step).toBe('shoot')

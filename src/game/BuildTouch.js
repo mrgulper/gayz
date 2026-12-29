@@ -16,6 +16,7 @@ import { getKeyFor } from './Keybinds.js'
 import { t } from './i18n.js'
 import { DODGE_CD } from './DodgeShove.js'
 import { startUse, endUse, ensureGyro, gyroLook } from './ControlSettings.js'
+import { CHAT_ICON, toggleChatPop } from './ChatEverywhere.js'
 
 // The stick's reach in px, and how far out (0-1) counts as running.
 const STICK_RADIUS = 56
@@ -117,6 +118,7 @@ export class BuildTouch {
       <button type="button" class="tp-btn tp-pause" data-tp="pause" aria-label="Pause">${ICONS.pause}</button>
       <button type="button" class="tp-btn tp-emote" data-tp="emote" aria-label="Emote">${ICONS.emote}</button>
       <button type="button" class="tp-btn tp-pingwheel" data-tp="pingwheel" aria-label="Ping">${ICONS.ping}</button>
+      <button type="button" class="tp-btn tp-chat" data-tp="chat" aria-label="Chat">${CHAT_ICON}</button>
       <button type="button" class="tp-btn tp-spray" data-tp="spray" aria-label="Spray">${ICONS.spray}</button>
       <button type="button" class="tp-btn tp-shop" data-tp="shop" aria-label="Shop">${ICONS.shop}</button>
       <button type="button" class="tp-btn tp-fire" data-tp="fire" aria-label="Fire">${ICONS.fire}</button>
@@ -286,6 +288,9 @@ export class BuildTouch {
     } else if (action === 'pingwheel') {
       // The Ping key (H) for phones: the ping wheel, tap one (Pings.js).
       if (bm.survival.active) bm.survival.pings?.toggleWheel()
+    } else if (action === 'chat') {
+      // Enter for phones: the chat box comes up on top (ChatEverywhere.js).
+      toggleChatPop()
     } else if (action === 'shop') {
       // The Shop key (B) for phones (PlayShop.js).
       if (bm.survival.active) bm.survival.shop?.toggle()

@@ -11,6 +11,7 @@
 // - At the top: undo, the menu (Escape) and the blocks (Tab).
 import { isTouchDevice } from './BuildTouch.js'
 import { t } from './i18n.js'
+import { CHAT_ICON, toggleChatPop } from './ChatEverywhere.js'
 
 const STICK_RADIUS = 56
 const SCREEN_CHECK_MS = 200 // how often to look for an open panel
@@ -20,6 +21,7 @@ const icon = (d) => `<svg viewBox="0 0 24 24">${d}</svg>`
 // action -> [the button's name, its picture]
 const BUTTONS = {
   undo: ['buildModeUndoBtn', icon('<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>')],
+  chat: ['chatOpenBtn', CHAT_ICON],
   menu: ['editorTouchMenu', icon('<path d="M4 6h16M4 12h16M4 18h16"/>')],
   blocks: ['editorTouchBlocks', icon('<path d="M6 8h12l-1 12H7z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>')],
   place: ['editorTouchPlace', icon('<path d="M12 4v16M4 12h16"/>')],
@@ -124,6 +126,7 @@ export class EditorTouch {
     } else if (action === 'place') bm.placeClick()
     else if (action === 'break') bm._removeFromCamera()
     else if (action === 'undo') bm.undo()
+    else if (action === 'chat') toggleChatPop()
     else if (action === 'menu') bm.toggleMenu()
     else if (action === 'blocks') bm.togglePicker()
   }

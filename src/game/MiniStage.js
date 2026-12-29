@@ -54,6 +54,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { makeHands } from './MiniHands.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
+import { chatButton } from './ChatEverywhere.js'
 
 const FOOT_GAP = 10 // the lines at the bottom sit this far off the edge (15-minigames.css)
 const TAP_PX = 7 // a press that moves less than this is a tap, not a drag
@@ -126,6 +127,7 @@ class MiniStage {
     x.setAttribute('aria-label', t('mgBack'))
     x.title = t('mgBack')
     x.addEventListener('click', () => this.close())
+    x.before(chatButton('mini-x'))
     document.body.appendChild(el)
     this.el = el
     this.canvas = el.querySelector('.mini-canvas')

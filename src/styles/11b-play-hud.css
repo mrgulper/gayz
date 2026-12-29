@@ -425,6 +425,14 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
 #touch-play .tp-emote { left: max(16px, env(safe-area-inset-left)); bottom: 176px; width: 48px; height: 48px; }
 /* Ping (Pings.js): right above Emote. */
 #touch-play .tp-pingwheel { left: max(16px, env(safe-area-inset-left)); bottom: 236px; width: 48px; height: 48px; }
+/* Chat (ChatEverywhere.js): above Ping. */
+#touch-play .tp-chat { left: max(16px, env(safe-area-inset-left)); bottom: 296px; width: 48px; height: 48px; }
+body.tp-lefty #touch-play .tp-chat { left: auto; right: max(16px, env(safe-area-inset-right)); }
+/* Sideways there's no room above Ping (the top bar): beside Emote. */
+@media (orientation: landscape) and (max-height: 500px) {
+  #touch-play .tp-chat { left: calc(max(16px, env(safe-area-inset-left)) + 58px); bottom: 176px; }
+  body.tp-lefty #touch-play .tp-chat { left: auto; right: calc(max(16px, env(safe-area-inset-right)) + 58px); }
+}
 #touch-play .tp-scope { display: none; right: calc(max(24px, env(safe-area-inset-right)) + 96px); bottom: 186px; width: 56px; height: 56px; }
 #touch-play .tp-scope.on { background: rgba(255, 207, 92, 0.3); border-color: #ffcf5c; }
 /* Grappling hook (Deathmatch only, DeathmatchHook.js): left of Use when
@@ -987,8 +995,6 @@ body.touch-play-on #play-ring-bar { z-index: 18; }
 #play-ring-bar .ring-slot-empty { border-style: dashed; opacity: 0.7; }
 /* The ring tutorial (RingTutorial.js): one tip at a time at the top, above
    the Ring Bag so the "pick an item" step still reads while it's open. */
-/* No chat box in the Training Ground: it read as part of the lesson (2026-11-27). */
-body.training-on #chat-panel, body.goldfog-on #chat-panel { display: none !important; }
 #play-ring-tutorial, #play-training-tip {
   position: fixed; left: 50%; top: 86px; transform: translateX(-50%);
   z-index: 22; pointer-events: none; display: flex; align-items: center; gap: 12px;
