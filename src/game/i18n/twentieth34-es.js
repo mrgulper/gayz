@@ -50,6 +50,5 @@ export default {
   zbBarYou: "Tú eres el Jefe",
   zbStartsIn: "empieza en {n}",
   zbCounts: "Supervivientes {up}/{all}",
-  zbYouBossShort: "Eres el Jefe",
   zbYourHp: "Tu vida {n}",
 }

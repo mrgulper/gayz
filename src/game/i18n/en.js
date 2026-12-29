@@ -3755,7 +3755,7 @@ export default {
   tdLostText: "Too many zombies got through on wave {waves}. Try more towers next time!",
   shopTab_towers: "Towers",
   shopTrap_autoturret: "Shoots the nearest zombie twice a second. Never runs out of ammo here.",
-  shopTrap_cannonblock: "Fires a blast down a line every 8 seconds, hitting every zombie in it.",
+  shopTrap_cannonblock: "Fires a blast down a line every 8 seconds, hitting the first 2 zombies in it.",
   shopTrap_catapult: "Lobs a boulder every 12 seconds that hurts every zombie where it lands.",
   tourneyTitle: "Weekly Tournament · Week of {date}",
   tourneyHow: "Enter once a week: your team against 7 other teams in a bracket. Every round you win pays {n} coins; the champion gets {c} more and a badge!",

@@ -712,6 +712,7 @@ export class ZombieBoss {
   _renderBar() {
     const on = this.phase === 'play' && !!this.bossId && !this.s.dead
     this._bar.style.display = on ? 'flex' : 'none'
+    document.body.classList.toggle('zboss-on', on)
     if (!on) return
     const name = this.meBoss ? t('zbBarYou') : t('zbBar', { name: this._boss()?.nick || '?' })
     const label = this._bar.firstChild
@@ -727,8 +728,9 @@ export class ZombieBoss {
     const people = this._people()
     const up = this._survivors(people).filter((p) => this._alive(p.id)).length
     const all = this._survivors(people).length
-    const mine = this.meBoss ? t('zbYouBossShort') : t('zbYourHp', { n: Math.ceil(this.hp.get(this.myId) ?? 0) })
-    return `${mode} · ${t('zbCounts', { up, all })} · ${mine} · ${time}`
+    // (The Boss: the bar already says so.)
+    const mine = this.meBoss ? '' : ` · ${t('zbYourHp', { n: Math.ceil(this.hp.get(this.myId) ?? 0) })}`
+    return `${mode} · ${t('zbCounts', { up, all })}${mine} · ${time}`
   }
 
   // --- the server ---
@@ -787,6 +789,7 @@ export class ZombieBoss {
     if (tm._gun && this._hidGun) tm._gun.visible = true
     this._vignette.remove()
     this._bar.remove()
+    document.body.classList.remove('zboss-on')
   }
 }
 

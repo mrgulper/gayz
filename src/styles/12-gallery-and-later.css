@@ -2443,3 +2443,39 @@ html #achievements-panel .perk-option.achievement-card.unlocked .made-ach-tag {
   -webkit-text-fill-color: #fff;
   text-shadow: 0 1px 1px rgba(0, 0, 0, 0.35) !important;
 }
+
+/* A phone held sideways: Game Mode, Achievements and Upgrades put the title
+   on the same line as the search / tabs, and the tabs on one line you can
+   swipe, so the list gets the room (Game Mode's was 0px high). Same outside
+   size as every panel. */
+@media (max-height: 500px) and (min-width: 501px) {
+  :is(#hub-panel, #achievements-panel, #upgrades-panel) .panel-box {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 14px;
+    height: var(--panel-outer);
+    min-height: 0;
+    box-sizing: border-box;
+    padding: 12px 44px;
+  }
+  html.ui-theme-old :is(#hub-panel, #achievements-panel, #upgrades-panel) .panel-box { padding: 24px 48px 26px; }
+  #hub-panel .panel-box { grid-template-rows: auto auto auto minmax(0, 1fr); }
+  #achievements-panel .panel-box { grid-template-rows: auto auto minmax(0, 1fr); }
+  #upgrades-panel .panel-box { grid-template-rows: auto minmax(0, 1fr); }
+  :is(#hub-panel, #achievements-panel, #upgrades-panel) .panel-box > h2 { margin: 0; font-size: 22px !important; line-height: 1.1; }
+  #hub-panel #hub-content { display: contents; }
+  #hub-panel #hub-search-input { grid-column: 2; margin: 0; width: 100%; max-width: 360px; height: 30px; box-sizing: border-box; }
+  #hub-panel #hub-quick { grid-column: 1 / -1; grid-row: 3; margin: 0; flex-direction: row; gap: 14px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  #hub-panel .hub-tabs { grid-column: 1 / -1; grid-row: 2; }
+  #hub-panel .hub-tab-page { grid-column: 1 / -1; grid-row: 4; height: 100%; align-self: stretch; gap: 12px; }
+  :is(.hub-tabs, .achievements-mode-tabs, .upgrades-tabs) { flex-wrap: nowrap; justify-content: safe center; margin: 0; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+  :is(.hub-tab, .achievements-mode-tab, .upgrades-tab) { flex: none; padding: 5px 13px; font-size: 12px; }
+  :is(#achievements-panel .achievements-mode-tabs, #upgrades-panel .upgrades-tabs) { grid-column: 2 / -1; margin-right: 26px; }
+  #achievements-panel #achievements-controls-row { grid-column: 1 / 3; flex-wrap: nowrap; justify-content: flex-start; margin: 0; min-width: 0; }
+  #achievements-panel #achievements-controls-row #achievements-filter-input { flex: 1 1 120px; height: 28px; }
+  #achievements-panel #achievements-controls-row select { min-width: 0; flex: 0 1 130px; }
+  #achievements-panel #print-achievements-btn { grid-column: 3; grid-row: 2; margin: 0; white-space: nowrap; }
+  #achievements-panel .achievements-scroll-area { grid-column: 1 / -1; grid-row: 3; height: 100%; }
+  #upgrades-panel .upgrades-tab-page { grid-column: 1 / -1; grid-row: 2; height: 100%; }
+}

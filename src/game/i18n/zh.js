@@ -3703,7 +3703,7 @@ export default {
   tdLostText: "第 {waves} 波有太多僵尸冲了过去。下次多建点炮塔吧!",
   shopTab_towers: "炮塔",
   shopTrap_autoturret: "每秒向最近的僵尸射击两次。在这里弹药永远用不完。",
-  shopTrap_cannonblock: "每 8 秒沿直线发射一炮,击中这条线上的所有僵尸。",
+  shopTrap_cannonblock: "每 8 秒沿直线发射一炮，击中这条线上最前面的 2 个僵尸。",
   shopTrap_catapult: "每 12 秒投出一块巨石,伤害落点处的所有僵尸。",
   tourneyTitle: "每周锦标赛 · {date} 这一周",
   tourneyHow: "每周参加一次:你的队伍与另外 7 支队伍进行淘汰赛。每赢一轮得 {n} 金币;冠军额外获得 {c} 金币和一枚徽章!",

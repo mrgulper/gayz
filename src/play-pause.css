@@ -1031,25 +1031,7 @@ body.play-photo.play-blood-moon::after, body.play-replay.play-blood-moon::after 
   white-space: nowrap;
 }
 
-/* Flying a crafted helicopter (Vehicles.js, 2026-11-01): the fuel left. */
-#vehicle-fuel {
-  position: fixed;
-  left: 50%;
-  bottom: 150px;
-  transform: translateX(-50%);
-  z-index: 5;
-  pointer-events: none;
-  display: none;
-  padding: 4px 14px;
-  font: 700 14px/1.3 system-ui, sans-serif;
-  color: #fff4d0;
-  background: rgba(70, 50, 10, 0.72);
-  border-radius: 999px;
-  text-shadow: 0 1px 2px #000;
-}
-#vehicle-fuel.on { display: block; }
-#vehicle-fuel.low { color: #ffd0c8; background: rgba(120, 25, 15, 0.78); }
-body.play-photo #zone-fog, body.play-photo #vehicle-fuel { display: none; }
+body.play-photo #zone-fog { display: none; }
 
 /* Small status pills over the hotbar (PlayPills.js, 2026-11-01): metal
    detector signal, jetpack fuel, potion timers. Stacked, never moving
@@ -1779,7 +1761,14 @@ body.touch-play-on #siege-bar { top: 66px; }
 #escape-bar .escape-track { width: 120px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
 #escape-bar .escape-track i { display: block; height: 100%; background: #c89a5a; transition: width 0.3s; }
 #escape-bar.low .escape-track i { background: #e8443a; }
-body.touch-play-on #escape-bar { top: 40px; font-size: 14px; }
+/* A phone: under the round buttons, clear of the info box and the map. */
+body.touch-play-on #escape-bar { top: calc(var(--tp-row, 156px) + 50px); font-size: 14px; }
+body.touch-play-on.escape-on #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 84px)); }
+@media (orientation: landscape) {
+  body.touch-play-on #escape-bar { top: 58px; }
+  body.touch-play-on #escape-bar .escape-track { width: 60px; }
+  body.touch-play-on.escape-on #build-play-msg:not(.loot-big) { top: 100px; }
+}
 body.play-photo #escape-bar { display: none; }
 html.ui-theme-biome #escape-bar { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
 html.ui-theme-biome #escape-bar .escape-track { background: var(--biome-line); }
@@ -2856,7 +2845,9 @@ body.touch-play-on #made-boss-bar .made-boss-track { width: calc(100vw - 216px);
   display: none; flex-direction: column; align-items: center; gap: 4px; pointer-events: none;
   font: bold 14px sans-serif; color: #ffe0d6; text-shadow: 0 1px 2px #000;
 }
+#zboss-bar .zboss-name { padding: 1px 10px; border-radius: 999px; background: rgba(40, 10, 8, 0.7); }
 html.ui-theme-biome #zboss-bar { color: var(--biome-ink, #ffe0d6); }
+html.ui-theme-biome #zboss-bar .zboss-name { background: var(--biome-surface, rgba(40, 10, 8, 0.7)); text-shadow: none; }
 #zboss-bar .zboss-track { width: min(360px, 70vw); height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.45); overflow: hidden; border: 1px solid rgba(255, 160, 140, 0.55); }
 html.ui-theme-biome #zboss-bar .zboss-track { border-color: var(--biome-edge, rgba(255, 160, 140, 0.55)); }
 #zboss-bar .zboss-track i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #6b1f1f, #d0503a); }
@@ -2866,8 +2857,17 @@ html.ui-theme-biome #zboss-bar .zboss-track { border-color: var(--biome-edge, rg
 #zboss-vignette.down { box-shadow: inset 0 0 200px rgba(20, 20, 20, 0.8); background: rgba(40, 40, 40, 0.25); }
 #zboss-vignette.slowed { box-shadow: inset 0 0 140px rgba(60, 120, 255, 0.45); }
 #zboss-vignette.hit { opacity: 1; box-shadow: inset 0 0 160px rgba(255, 0, 0, 0.6); transition: none; }
-body.touch-play-on #zboss-bar { top: 82px; max-width: calc(100vw - 216px); }
-body.touch-play-on #zboss-bar .zboss-track { width: calc(100vw - 216px); }
+/* Under the info box; the big message starts below it. */
+body:not(.touch-play-on) #zboss-bar { top: 94px; }
+body.zboss-on:not(.touch-play-on) #build-play-msg { top: max(22%, 134px); }
+/* A phone: under the round buttons. */
+body.touch-play-on #zboss-bar { top: calc(var(--tp-row, 156px) + 50px); font-size: 13px; }
+body.touch-play-on #zboss-bar .zboss-track { width: min(240px, 60vw); }
+body.touch-play-on.zboss-on #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 88px)); }
+@media (orientation: landscape) {
+  body.touch-play-on #zboss-bar { top: 58px; }
+  body.touch-play-on.zboss-on #build-play-msg:not(.loot-big) { top: 104px; }
+}
 /* Flower Show (CampFlowers.js): three pots, seed picks, three buttons, the week's board (always six rows, so it never changes size). */
 #camp-screen .fl-canvas { aspect-ratio: 300 / 180; max-height: 30vh; cursor: pointer; touch-action: none; }
 #camp-screen .fl-seeds button:disabled { opacity: 0.45; cursor: default; }

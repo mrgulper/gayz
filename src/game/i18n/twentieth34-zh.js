@@ -50,6 +50,5 @@ export default {
   zbBarYou: "你是首领",
   zbStartsIn: "{n} 秒后开始",
   zbCounts: "幸存者 {up}/{all}",
-  zbYouBossShort: "你是首领",
   zbYourHp: "你的血量 {n}",
 }

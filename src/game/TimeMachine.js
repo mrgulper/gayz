@@ -411,11 +411,15 @@ export class TimeMachine {
   // their own half (CouchCoop.drawFrame).
   viewSky(who, camera) {
     const era = this.where[who]
+    let up = false
     for (const trip of this.trips.values()) {
       if (!trip.sky) continue
       trip.sky.visible = trip.era === era
-      if (trip.sky.visible) trip.sky.position.copy(camera.position)
+      if (!trip.sky.visible) continue
+      up = true
+      trip.sky.position.copy(camera.position)
     }
+    this.s.bm.sky?.bodies?.cover('era', up)
   }
 
   _prompt(who) {

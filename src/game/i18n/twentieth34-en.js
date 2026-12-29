@@ -50,6 +50,5 @@ export default {
   zbBarYou: "You are the Boss",
   zbStartsIn: "starts in {n}",
   zbCounts: "Survivors {up}/{all}",
-  zbYouBossShort: "You're the Boss",
   zbYourHp: "Your health {n}",
 }

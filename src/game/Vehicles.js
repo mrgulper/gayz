@@ -48,6 +48,7 @@ import { LOT_MAX, makeCar } from './Cars.js'
 import { dressKart, partsFromCode } from './CarGarage.js'
 import { REALM_KINDS } from './ZombieKinds.js'
 import { hintOk } from './GameplayAssist.js'
+import { showPill, hidePill } from './PlayPills.js'
 import { myRidePaint, cleanRidePaint, paintModel, unpaint } from './PetRideLooks.js'
 
 const ENTER_REACH = 3
@@ -158,8 +159,7 @@ export class Vehicles {
     for (const v of this.list) disposeGroup(v.group)
     this.list = []
     this._hinted = false
-    this._fuelEl?.remove()
-    this._fuelEl = null
+    hidePill('fuel')
   }
 
   // Holding a Boat / Helicopter and using it (PlayInventory.useHeld).
@@ -747,28 +747,16 @@ export class Vehicles {
     return true
   }
 
-  // The fuel left, under the crosshair while you fly one (a balloon: and
+  // The fuel left, a pill over the hotbar while you fly one (a balloon: and
   // how high you are, since height is all you steer).
   _renderFuel() {
     // Player 2's fuel shows on their own half (CouchHands.js).
     if (this._asP2) return
     const v = this.riding
-    const on = !!FUEL_FOR[v?.kind]
-    if (!this._fuelEl) {
-      if (!on) return
-      this._fuelEl = document.createElement('div')
-      this._fuelEl.id = 'vehicle-fuel'
-      document.body.appendChild(this._fuelEl)
-    }
-    this._fuelEl.classList.toggle('on', on)
-    this._fuelEl.classList.toggle('low', on && v.fuel <= 10)
-    if (!on) return
+    if (!FUEL_FOR[v?.kind]) return hidePill('fuel')
     let text = t('vehicleFuelHud', { s: Math.ceil(v.fuel) })
     if (v.kind === 'balloon') text = t('vehicleBalloonHud', { s: Math.ceil(v.fuel), h: Math.max(0, Math.round(v.y - this.s._groundUnder(v.x, v.y + 0.5, v.z))) })
-    if (text !== this._fuelText) {
-      this._fuelText = text
-      this._fuelEl.textContent = text
-    }
+    showPill('fuel', text, v.fuel <= 10)
   }
 
   _place(v, dt) {
@@ -897,8 +885,9 @@ export function makeBoat(B) {
   return g
 }
 
-// A little blocky one-seat helicopter: a round-ish cabin with a glass
-// front, a tail boom with a small side rotor, skids, and the main rotor.
+// A little blocky one-seat helicopter: an open cabin (thin posts, a roof,
+// a see-through front - you sit inside and look out of it), a tail boom with
+// a small side rotor, skids, and the main rotor.
 export function makeHeli(B) {
   const g = new THREE.Group()
   const box = (w, h, d, color, x, y, z, parent = g, emissive = 0) => {
@@ -909,21 +898,32 @@ export function makeHeli(B) {
   }
   const paint = 0xd9a020
   const dark = 0x22241f
-  box(1.5, 1.2, 2.0, paint, 0, 1.0, 0)
-  box(1.3, 0.8, 0.5, 0x8fc4d9, 0, 1.15, 1.15, g, 0x1a2c33)
-  box(1.3, 0.3, 0.4, paint, 0, 0.55, 1.1)
-  box(0.35, 0.35, 2.4, paint, 0, 1.25, -2.1)
-  box(0.12, 0.8, 0.5, paint, 0, 1.6, -3.2)
+  // The floor, low sides, a nose and a low back you see over.
+  box(1.5, 0.2, 2.0, paint, 0, 0.5, 0)
+  for (const x of [-0.7, 0.7]) box(0.1, 0.25, 2.0, paint, x, 0.7, 0)
+  box(1.3, 0.35, 0.5, paint, 0, 0.6, 1.2)
+  box(1.5, 0.45, 0.12, paint, 0, 0.8, -0.95)
+  // The seat, the posts and the roof.
+  box(0.7, 0.15, 0.6, dark, 0, 0.68, -0.35)
+  for (const x of [-0.7, 0.7]) for (const z of [-0.95, 0.95]) box(0.08, 1.0, 0.08, dark, x, 1.2, z)
+  box(1.5, 0.1, 2.0, paint, 0, 1.75, 0)
+  const glass = box(1.32, 0.85, 0.04, 0x8fc4d9, 0, 1.25, 0.97).material
+  glass.transparent = true
+  glass.opacity = 0.14
+  glass.depthWrite = false
+  // The tail, under your eyes when you look back.
+  box(0.3, 0.3, 2.4, paint, 0, 0.8, -2.1)
+  box(0.12, 0.8, 0.5, paint, 0, 1.15, -3.2)
   box(0.12, 0.12, 2.2, dark, -0.65, 0.12, 0.1)
   box(0.12, 0.12, 2.2, dark, 0.65, 0.12, 0.1)
   for (const [x, z] of [[-0.65, 0.6], [0.65, 0.6], [-0.65, -0.5], [0.65, -0.5]]) box(0.1, 0.35, 0.1, dark, x, 0.32, z)
-  box(0.25, 0.3, 0.25, dark, 0, 1.75, 0)
+  box(0.25, 0.2, 0.25, dark, 0, 1.88, 0)
   const rotor = new THREE.Group()
   rotor.position.y = 1.95 * B
   for (const r of [0, Math.PI / 2]) box(4.6, 0.05, 0.25, dark, 0, 0, 0, rotor).rotation.y = r
   g.add(rotor)
   const tail = new THREE.Group()
-  tail.position.set(0.12 * B, 1.6 * B, -3.25 * B)
+  tail.position.set(0.12 * B, 1.15 * B, -3.25 * B)
   box(0.04, 0.9, 0.12, dark, 0, 0, 0, tail)
   g.add(tail)
   g.userData.rotor = rotor

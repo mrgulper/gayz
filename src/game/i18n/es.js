@@ -3700,7 +3700,7 @@ export default {
   tdLostText: "Pasaron demasiados zombis en la oleada {waves}. ¡Prueba con más torres la próxima vez!",
   shopTab_towers: "Torres",
   shopTrap_autoturret: "Dispara al zombi más cercano dos veces por segundo. Aquí nunca se queda sin munición.",
-  shopTrap_cannonblock: "Dispara una ráfaga en línea cada 8 segundos y golpea a todos los zombis en ella.",
+  shopTrap_cannonblock: "Dispara una ráfaga en línea cada 8 segundos y golpea a los 2 primeros zombis.",
   shopTrap_catapult: "Lanza una roca cada 12 segundos que daña a todos los zombis donde cae.",
   tourneyTitle: "Torneo semanal · Semana del {date}",
   tourneyHow: "Participa una vez por semana: tu equipo contra otros 7 equipos en un cuadro. Cada ronda que ganes da {n} monedas; ¡el campeón recibe {c} más y una insignia!",

@@ -507,6 +507,7 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'stats-dashboard-heading': 'statsDashboardHeadingLabel',
   'pinned-stat-label': 'pinnedStatLabel',
   'cloudsave-offline-warning': 'cloudsaveOfflineWarning',
+  'leaderboard-signin-note': 'leaderboardSignIn',
   'cloudsave-use-cloud-btn': 'cloudsaveUseCloudBtnLabel',
   'cloudsave-use-local-btn': 'cloudsaveUseLocalBtnLabel',
   'status-pick-label-online': 'friendStatusOnline',
