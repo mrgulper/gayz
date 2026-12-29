@@ -1581,6 +1581,12 @@ test('Shrinking Zone: a friend joins, gets the same zone and sees my helicopter'
   await b.waitForFunction(() => window.__game.buildMode?.survival?.active && window.__game.buildMode.survival.net, null, { timeout: 60000 })
   await b.evaluate(() => window.__game.buildMode.survival._pickWeapon('rifle'))
   const sync = (page) => page.evaluate(() => window.__game.buildMode.survival.net._sync())
+  // (The host's own sync may still be on its way: wait until it knows about the friend.)
+  await a.waitForFunction(() => {
+    const s = window.__game.buildMode.survival
+    if (!s.net) s.lobby?._sync()
+    return !!s.net
+  }, null, { timeout: 30000, polling: 500 })
   // The host puts a helicopter down (straight into the list - where it
   // lands doesn't matter here) and both sync.
   await a.evaluate(() => {

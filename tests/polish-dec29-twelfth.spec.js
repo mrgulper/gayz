@@ -55,10 +55,13 @@ test('Shrinking Zone: the camp keeps nobody safe', async ({ page }) => {
     const open = s._campSafe(x, z)
     s.zone = null
     const classic = s._campSafe(x, z)
+    // (Past a new player's calm start.)
+    s._calmStart = () => false
+    const hard = s._hardMult(2)
     s.zone = zone
-    return { open, classic, warm: s._inCamp(x, z), heals: s.cfg.regen }
+    return { open, classic, warm: s._inCamp(x, z), heals: s.cfg.regen, hard, zoneHard: s._hardMult(2), most: zone.maxAlive() }
   })
-  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true })
+  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true, hard: 2, zoneHard: 1, most: 7 })
 })
 
 test('the open world: no trees on the track, nothing in the park, dry eyes in a boat', async ({ page }) => {
