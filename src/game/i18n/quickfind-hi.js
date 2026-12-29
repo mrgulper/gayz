@@ -2,7 +2,7 @@
 export default {
   hubSearchPlaceholder: "मोड और मिनीगेम खोजें...",
   hubSearchNone: "\"{q}\" नाम का कुछ नहीं मिला - कोई दूसरा शब्द आज़माएँ।",
-  homeSurprise: "सरप्राइज़ करो",
+  homeSurprise: "सरप्राइज़ करें",
   homeSurpriseHint: "कोई भी रैंडम गेम मोड शुरू करता है",
   hubFavLabel: "पसंदीदा",
   hubRecentLabel: "हाल में खेले",

@@ -2113,7 +2113,8 @@ export class Game {
 
   // Market fee: 5% of the asking price, taken from what the seller gets.
   _marketFee(price) {
-    return Math.ceil(price * MARKET_FEE_RATE)
+    // (Never the whole price: 1 coin would leave the seller nothing.)
+    return price > 1 ? Math.ceil(price * MARKET_FEE_RATE) : 0
   }
 
   _openTradeDialog(mode, opts) { return InventoryUI._openTradeDialog(this, mode, opts) }

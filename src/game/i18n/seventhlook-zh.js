@@ -1,0 +1,28 @@
+// The Market's price window, the Map Editor's Copy / Paste messages and its
+// block picker (2026-12-28).
+export default {
+  marketNeedPrice: "请先输入价格。",
+  marketPriceTooHigh: "最高价格是{price}。",
+  buildCopiedToast: "已复制{n}个方块，瞄准一处然后粘贴。",
+  buildNothingCopied: "还没有复制任何东西，请先打开复制并标记两个角。",
+  buildPasteNoSpot: "请瞄准一个方块再粘贴。",
+  pickerSearch: "搜索方块...",
+  pickerNoMatch: "没有匹配的方块。",
+  pickerCat_all: "所有方块",
+  pickerCat_special: "特殊",
+  pickerCat_wood: "木头",
+  pickerCat_stone: "石头",
+  pickerCat_ore: "矿石和金属",
+  pickerCat_nature: "泥土和自然",
+  pickerCat_glass: "玻璃",
+  pickerCat_color: "羊毛和混凝土",
+  pickerCat_terracotta: "陶瓦",
+  pickerCat_nether: "下界和末地",
+  pickerCat_light: "灯光和液体",
+  pickerCat_slab: "台阶",
+  pickerCat_stairs: "楼梯",
+  pickerCat_parts: "门、栅栏和梯子",
+  pickerCat_other: "其他",
+  pickerCat_animals: "动物",
+  chatBlockHelp: "在聊天中右键点击（或长按）一个名字即可屏蔽对方，在你于此处取消屏蔽之前，对方的消息在所有频道都会显示为“已屏蔽的消息 - 显示”。",
+}

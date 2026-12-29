@@ -1,0 +1,28 @@
+// The Market's price window, the Map Editor's Copy / Paste messages and its
+// block picker (2026-12-28).
+export default {
+  marketNeedPrice: "Escribe un precio primero.",
+  marketPriceTooHigh: "El precio máximo es {price}.",
+  buildCopiedToast: "{n} bloques copiados: apunta a un sitio y pulsa Pegar.",
+  buildNothingCopied: "Aún no has copiado nada: activa Copiar y marca dos esquinas primero.",
+  buildPasteNoSpot: "Apunta a un bloque para pegar ahí.",
+  pickerSearch: "Buscar bloques...",
+  pickerNoMatch: "Ningún bloque coincide.",
+  pickerCat_all: "Todos los bloques",
+  pickerCat_special: "Especiales",
+  pickerCat_wood: "Madera",
+  pickerCat_stone: "Piedra",
+  pickerCat_ore: "Minerales y metales",
+  pickerCat_nature: "Tierra y naturaleza",
+  pickerCat_glass: "Cristal",
+  pickerCat_color: "Lana y hormigón",
+  pickerCat_terracotta: "Terracota",
+  pickerCat_nether: "Infierno y End",
+  pickerCat_light: "Luz y líquidos",
+  pickerCat_slab: "Losas",
+  pickerCat_stairs: "Escaleras",
+  pickerCat_parts: "Puertas, vallas y escalas",
+  pickerCat_other: "Otros",
+  pickerCat_animals: "Animales",
+  chatBlockHelp: "Haz clic derecho (o mantén pulsado) en un nombre del chat para bloquearlo: sus mensajes salen como «Mensaje bloqueado - Mostrar» en todos los canales hasta que lo desbloquees aquí.",
+}

@@ -10,24 +10,16 @@ import { MAP3_SLOT } from './BuildSaves.js'
 
 // The picker's block-type dropdown (2026-10-03). Special is first - just
 // the Invisible Block for now - and its blocks lead the All list too.
-const PICKER_CATEGORIES = [
-  ['special', 'Special'],
-  ['wood', 'Wood'],
-  ['stone', 'Stone'],
-  ['ore', 'Ores & Metals'],
-  ['nature', 'Dirt & Nature'],
-  ['glass', 'Glass'],
-  ['color', 'Wool & Concrete'],
-  ['terracotta', 'Terracotta'],
-  ['nether', 'Nether & End'],
-  ['light', 'Light & Liquids'],
-  ['slab', 'Slabs'],
-  ['stairs', 'Stairs'],
-  ['parts', 'Doors, Fences & Ladders'],
-  ['other', 'Other'],
+const PICKER_CATEGORIES = ['special', 'wood', 'stone', 'ore', 'nature', 'glass', 'color', 'terracotta', 'nether', 'light', 'slab', 'stairs', 'parts', 'other',
   // Not blocks: animals to put down (placingAnimal, 2026-10-24).
-  ['animals', 'Animals'],
-]
+  'animals']
+
+// The search bar's and dropdown's words, in the language on now (called
+// each time the picker opens).
+export function labelPicker(bm) {
+  if (bm._pickerSearchInput) bm._pickerSearchInput.placeholder = t('pickerSearch')
+  for (const opt of bm._pickerCategorySelect?.options || []) opt.textContent = t(`pickerCat_${opt.value}`)
+}
 
 export function setupBuildButtons(bm) {
   document.getElementById('build-mode-together-btn')?.addEventListener('click', () => bm.together.openPanel())
@@ -46,21 +38,20 @@ export function setupBuildButtons(bm) {
     bm._pickerSearchInput = document.createElement('input')
     bm._pickerSearchInput.type = 'text'
     bm._pickerSearchInput.className = 'nickname-input search-bar build-picker-search'
-    bm._pickerSearchInput.placeholder = 'Search blocks...'
     bm._pickerSearchInput.addEventListener('click', (e) => e.stopPropagation())
     bm._pickerSearchInput.addEventListener('input', () => bm._renderPickerGrid())
     toolbar.appendChild(bm._pickerSearchInput)
     bm._pickerCategorySelect = document.createElement('select')
     bm._pickerCategorySelect.className = 'nickname-input build-picker-category'
-    for (const [value, label] of [['all', 'All blocks'], ...PICKER_CATEGORIES]) {
+    for (const value of ['all', ...PICKER_CATEGORIES]) {
       const opt = document.createElement('option')
       opt.value = value
-      opt.textContent = label
       bm._pickerCategorySelect.appendChild(opt)
     }
     bm._pickerCategorySelect.addEventListener('click', (e) => e.stopPropagation())
     bm._pickerCategorySelect.addEventListener('change', () => bm._renderPickerGrid())
     toolbar.appendChild(bm._pickerCategorySelect)
+    labelPicker(bm)
     bm._pickerEl.appendChild(toolbar)
     bm._pickerGridEl = document.createElement('div')
     bm._pickerGridEl.className = 'build-picker-grid'

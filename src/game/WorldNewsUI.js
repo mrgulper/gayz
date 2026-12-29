@@ -5,6 +5,7 @@
 // Online parts load only when the panel or the cards need them; offline it
 // shows what's cached.
 import { t } from './i18n.js'
+import { countryIn } from './CountryNames.js'
 import { _escapeHtml, saveCareerStats, saveShopProgress, _thisWeekStr, _daysUntilWeekReset } from './Game.js'
 import { storyChapter, storyLandmarkFor, myStoryVote, getStoryVotes, castStoryVote, storyPercents, cachedStoryVotes } from './WeeklyStory.js'
 import { storyNameKey } from './StoryWorld.js'
@@ -16,7 +17,7 @@ import { COUNTRY_W, COUNTRY_H, EARTH_COUNTRIES, COUNTRY_RLE } from './EarthCount
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
 
 export function countryName(i) {
-  return EARTH_COUNTRIES[i] || '?'
+  return countryIn(EARTH_COUNTRIES[i]) || '?'
 }
 
 function weeks() {

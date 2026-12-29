@@ -23,6 +23,7 @@
 // Each player's own; nothing goes online; meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
+import { countryIn } from './CountryNames.js'
 import { audioEngine } from './Audio.js'
 import { openScreen } from './CampScreen.js'
 import { showPill, hidePill } from './PlayPills.js'
@@ -170,7 +171,7 @@ class SouvenirShopkeeper {
       const near = this.near(me)
       if (near !== this._near) {
         this._near = near
-        if (near) showPill('souvenirshop', t('ssPrompt', { country: st.country }))
+        if (near) showPill('souvenirshop', t('ssPrompt', { country: countryIn(st.country) }))
         else hidePill('souvenirshop')
       }
       return
@@ -479,7 +480,7 @@ export class SouvenirDecor {
     const near = this.nearest()
     if (near !== this._near) {
       this._near = near
-      if (near) showPill('souvenirdecor', t('ssPickPrompt', { country: near.country }))
+      if (near) showPill('souvenirdecor', t('ssPickPrompt', { country: countryIn(near.country) }))
       else hidePill('souvenirdecor')
     }
   }

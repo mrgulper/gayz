@@ -44,7 +44,7 @@
 // = servers only) starts it once (tryWorldDrop). While a game is running
 // the page asks every IN_GAME_EVERY_MS so a drop lands within a minute.
 import { withToken } from './PlayerIdOwner.js'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { saveShopProgress, saveSettings } from './Game.js'
 import { saveMetaProgress } from './MetaProgress.js'
 import { CURRENCIES, cleanAmounts, hasAmounts } from './Currencies.js'
@@ -255,7 +255,7 @@ export function banMessage() {
   const b = currentBan()
   if (!b) return null
   if (!b.until) return t('liveBannedForever')
-  return t('liveBannedUntil', { when: new Date(b.until).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
+  return t('liveBannedUntil', { when: new Date(b.until).toLocaleString(dateLang(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
 }
 
 // This player's chat mute from the Console: null, or { until (0 = forever) }.
@@ -271,7 +271,7 @@ export function muteMessage() {
   const m = currentMute()
   if (!m) return null
   if (!m.until) return t('liveMutedForever')
-  return t('liveMutedUntil', { when: new Date(m.until).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
+  return t('liveMutedUntil', { when: new Date(m.until).toLocaleString(dateLang(), { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) })
 }
 
 export function liveApi() {
@@ -796,7 +796,7 @@ export function renderWarning(game) {
     el.dataset.id = b.id
     el.dataset.kind = 'rewind'
     el.querySelector('.maintenance-title').textContent = t('saveRewindTitle')
-    const day = new Date(Number(b.day) || 0).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
+    const day = new Date(Number(b.day) || 0).toLocaleString(dateLang(), { dateStyle: 'medium', timeStyle: 'short' })
     el.querySelector('.maintenance-text').textContent = [t('saveRewindText', { day }), b.text || ''].filter(Boolean).join('\n\n')
     orig.hidden = true
     el.querySelector('.warning-ok').textContent = t('warningOk')

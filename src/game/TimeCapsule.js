@@ -10,7 +10,7 @@
 //
 // Stored: [{ id, text, made, opensAt, snap: { level, kills, coins }, told }]
 // Untrusted when read back: every field is checked and text is escaped.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { levelFromXp } from './Xp.js'
 
@@ -89,7 +89,7 @@ function fmt(n) {
 }
 
 function dateText(ms) {
-  try { return new Date(ms).toLocaleDateString() } catch { return '' }
+  try { return new Date(ms).toLocaleDateString(dateLang()) } catch { return '' }
 }
 
 function setText(id, text) {
