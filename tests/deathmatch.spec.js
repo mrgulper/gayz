@@ -2697,6 +2697,7 @@ test('Deathmatch: round settings, announcer, bot chat, bots use Speed', async ({
     out.revenge = said.includes('Revenge!')
     pm.score[bb[2]] = 5
     D.announce._leadAt = -99
+    D.announce._playAt = performance.now() / 1000 - 60 // (none in a round's first seconds)
     tick()
     tick()
     out.leader = said.some((x) => x.startsWith('You lost the lead to'))

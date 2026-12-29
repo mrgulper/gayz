@@ -120,6 +120,7 @@ export const HEAD_MULT = 1.5
 export const SPAWN_SAFE = 2
 export const RESPAWN_S = 5
 export const SKIP_AFTER = 1 // seconds of kill cam before you can skip it
+const FEED_PHONE = 3 // lines of the kill feed on a phone, at most
 const SPAWN_FAR = 40 // blocks from every enemy that's far enough to respawn
 const SPAWN_SEEN = 25 // how many blocks worse a spot an enemy can see is
 export const SD_S = 30 // Sudden Death: seconds of overtime (guess)
@@ -1840,17 +1841,35 @@ export class PartyDeathmatch {
     // size it is - it changes size on phones.
     const map = document.getElementById('build-try-map')
     const box = map && map.getClientRects().length ? map.getBoundingClientRect() : null
-    const top = box && box.bottom > 0 ? `${Math.round(box.bottom + (document.body.classList.contains('touch-play-on') ? 54 : 34))}px` : ''
+    const touch = document.body.classList.contains('touch-play-on')
+    let top = box && box.bottom > 0 ? `${Math.round(box.bottom + 34)}px` : ''
+    let right = ''
+    let max = FEED_PHONE
+    // Phones: the round buttons fill the right side. Sideways it goes left
+    // of the map, under the top buttons; upright under the clock, and under
+    // the big message while that's up.
+    if (touch && window.innerWidth > window.innerHeight) {
+      top = '58px'
+      if (box) right = `${Math.round(window.innerWidth - box.left + 8)}px`
+    } else if (touch) {
+      const msg = document.getElementById('build-play-msg')
+      const low = [this._topEl, this.s._msgLeft > 0 ? msg : null].map((el) => el?.getClientRects().length ? el.getBoundingClientRect().bottom : 0)
+      const y = Math.round(Math.max(206, ...low) + 8)
+      top = `${y}px`
+      // (The buttons start 322px from the bottom.)
+      max = Math.max(1, Math.min(max, Math.floor((window.innerHeight - 322 - y) / 26)))
+    }
     if (this._feedEl.style.top !== top) this._feedEl.style.top = top
+    if (this._feedEl.style.right !== right) this._feedEl.style.right = right
     const show = pm.phase === 'play'
     // Streak rewards show here too, for a few seconds (DeathmatchStreaks).
     const news = show ? this.streaks.feedNews() : []
     // ...and the bots' chat lines (DeathmatchBotChat).
     const chat = show ? this.botChat.feedNews() : []
-    const key = show ? `${this.feed.map((f) => `${f.n}${f.a?.length ? `+${f.a.join('+')}` : ''}`).join(',')}|${news.map((w) => w.n).join(',')}|${chat.map((l) => l.n).join(',')}` : ''
+    const key = show ? `${this.feed.map((f) => `${f.n}${f.a?.length ? `+${f.a.join('+')}` : ''}`).join(',')}|${news.map((w) => w.n).join(',')}|${chat.map((l) => l.n).join(',')}|${max}` : ''
     if (key === this._feedKey) return
     this._feedKey = key
-    this._feedEl.replaceChildren(...(show ? this.feed : []).map((f) => {
+    const rows = [...(show ? this.feed : []).map((f) => {
       const row = document.createElement('div')
       const tm = this._teamOf(f.k)
       row.className = `dm-feed-row${f.k === pm.myId || f.v === pm.myId ? ' mine' : ''}${tm ? ` team-${tm}` : ''}`
@@ -1911,7 +1930,11 @@ export class PartyDeathmatch {
       row.className = `dm-feed-row dm-feed-chat${tm ? ` team-${tm}` : ''}`
       row.textContent = this.botChat.text(l)
       return row
-    }))
+    })]
+    // A phone: the newest kills, and one line of the rest.
+    const kills = show ? this.feed.length : 0
+    const rest = rows.slice(kills).slice(-1)
+    this._feedEl.replaceChildren(...(touch ? [...rest, ...rows.slice(0, kills).reverse()].slice(0, max).reverse() : rows))
   }
 
   // Everyone's kills and deaths, best first, while a round's result shows.

@@ -44,7 +44,7 @@ export const LOOK = {
   fog: { weather: 'fog' },
   red: { red: 1, weather: 'clear' }, // (no clouds over the red)
   snow: { weather: 'snowstorm' },
-  night: { time: 'night', weather: 'clear' },
+  night: { time: 'night', weather: 'clear', moonlit: 1 }, // (2026-12-29: street and zombies were hard to see)
   dust: { weather: 'sandstorm' },
 }
 const LOOK_IDS = Object.keys(LOOK)
@@ -124,6 +124,7 @@ export class TakeBackCity {
     this.look = id
     const look = LOOK[id] || {}
     sky.redSky = look.red || 0
+    sky.moonlit = look.moonlit || 0
     sky.time = look.time || 'cycle'
     sky.weather = look.weather || 'random'
     sky._pickWeather()
@@ -178,7 +179,7 @@ export class TakeBackCity {
   }
 
   dispose() {
-    if (this.s.bm.sky) this.s.bm.sky.redSky = 0
+    if (this.s.bm.sky) this.s.bm.sky.redSky = this.s.bm.sky.moonlit = 0
     this.look = null
   }
 }

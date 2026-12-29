@@ -204,6 +204,8 @@ const DAY_SKY = 0x6cb4f4
 // A Blood Moon night (BloodMoon.js): the sky, the light and the moon go red.
 const BLOOD_SKY = new THREE.Color(0x4a0508)
 const BLOOD_LIGHT = new THREE.Color(0xff3a2e)
+const MOONLIT_SKY = new THREE.Color(0x1c2b52)
+const MOONLIT_LIGHT = 2 // this much more light (guess)
 const RED_DAY = new THREE.Color(0xa81a12) // (redSky by day: the night's red looks blue-grey then)
 // A Flare Gun's red glow (FlareGun.js): the sky light this many times brighter at full glow.
 const FLARE_SKY = new THREE.Color(0xff5a40)
@@ -314,6 +316,7 @@ export class BuildSky {
     // red the sky is right now (eases in and out).
     this.bloodMoon = false
     this._blood = 0
+    this.moonlit = 0 // a brighter night, 0-1 (TakeBackCity.js)
     this.redSky = 0 // the same red, day and night: only a look (TakeBackCity.js)
     // A Blackout Night (Blackout.js, or the host's sky), and how dark the
     // power cut makes it right now (0-1, eased by Blackout.frame).
@@ -630,6 +633,7 @@ export class BuildSky {
     this._inGame = !!on
     this.bloodMoon = false
     this.redSky = 0
+    this.moonlit = 0
     this.disasters.end()
     luck.stop()
     if (on) {
@@ -897,6 +901,9 @@ export class BuildSky {
     if (d.mix > 0.001) this._sky.lerp(d.tint, d.mix)
     const blood = this._blood
     if (blood > 0.001) this._sky.lerp(this.redSky ? this._b.copy(RED_DAY).lerp(BLOOD_SKY, this.nightAmount()) : BLOOD_SKY, blood * (this.redSky ? 0.92 : 0.8))
+    // A moonlit night: a deep blue sky, and more light on everything.
+    const moonlit = this.moonlit * this.nightAmount()
+    if (moonlit > 0.001) this._sky.lerp(MOONLIT_SKY, moonlit * 0.6)
     if (this.bodies?.moon) this.bodies.moon.material.color.setRGB(1, 1 - blood * 0.72, 1 - blood * 0.78)
     const flash = this.lightning.flash
     if (flash > 0.001) this._sky.lerp(this._flashColor, Math.min(0.75, flash * 0.55))
@@ -909,7 +916,7 @@ export class BuildSky {
     // cut's dark and light up nights and caves (a little glare by day).
     const bm = this.bm
     const nv = nightVisionK(bm)
-    const lo = 1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0) * (1 - NV_CUT_OUT * nv)
+    const lo = (1 - LIGHTS_OUT_DIM * Math.max(this.arenaDark, this.powerOut || 0) * (1 - NV_CUT_OUT * nv)) * (1 + moonlit * MOONLIT_LIGHT)
     const gloom = nv > 0 ? Math.max(this.nightAmount(), bm._caveDark || 0, this.powerOut || 0) : 0
     const nvBoost = 1 + nv * (NV_GLARE + (NV_LIGHT - NV_GLARE) * gloom)
     const lightMult = d.light * (1 + flash * 1.6) * lo * nvBoost * (1 + flare * FLARE_LIGHT)
