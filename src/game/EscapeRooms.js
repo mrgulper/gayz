@@ -266,17 +266,20 @@ export class EscapeRooms {
       const dx = this._roomX(i) + 5
       for (let y = Y + 1; y <= Y + 3; y++) for (const ddx of [0, 1]) this._put(dx + ddx - 1, y, this.oz - HALF - 1, 'darkoakplanks')
     }
-    // Room 1: four numbered levers along the south wall and the clue.
+    // Room 1: four numbered levers along the south wall (1 on the left as
+    // you face them) and the clue. A sign's words are on its -z side at
+    // facing 0, on its +z side at facing 2.
     const r0 = this._roomX(0)
     this._levers = []
     for (let i = 0; i < 4; i++) {
-      const x = r0 + 2 + i * 2
+      const x = r0 + 8 - i * 2
       const z = this.oz + HALF - 1
       this._put(x, Y + 1, z, 'lever', { facing: 2 })
-      this._put(x, Y + 2, z, 'sign', { facing: 2, text: String(i + 1) })
+      this._put(x, Y + 2, z, 'sign', { facing: 0, text: String(i + 1) })
       this._levers.push([x, Y + 1, z])
     }
-    this._put(r0 + 5, Y + 1, this.oz, 'sign', { facing: 0, text: this.pattern.map((on, i) => `${i + 1}:${on ? t('escapeOn') : t('escapeOff')}`).join(' ') })
+    this._put(r0 + 5, Y + 1, this.oz, 'bookshelf')
+    this._put(r0 + 5, Y + 2, this.oz, 'sign', { facing: 2, text: this.pattern.map((on, i) => `${i + 1}:${on ? t('escapeOn') : t('escapeOff')}`).join(' ') })
     // Room 2: the digits on signs round the room (on bookshelves), and the
     // keypad by the far wall.
     const r1 = this._roomX(1)
@@ -285,7 +288,7 @@ export class EscapeRooms {
     corners.forEach(([x, z], k) => {
       const i = order[k]
       this._put(x, Y + 1, z, 'bookshelf')
-      this._put(x, Y + 2, z, 'sign', { facing: z < this.oz ? 0 : 2, text: t('escapeDigit', { n: i + 1, d: this.code[i] }) })
+      this._put(x, Y + 2, z, 'sign', { facing: z < this.oz ? 2 : 0, text: t('escapeDigit', { n: i + 1, d: this.code[i] }) })
     })
     this._keypad = [r1 + 9, Y + 1, this.oz + 2]
     this._put(...this._keypad, 'target')
@@ -317,7 +320,8 @@ export class EscapeRooms {
     const x = this._roomX(this.room) + 5.5
     const z = this.oz + 0.5 + 2
     bm.camera.position.set(x * B, (ESC_Y + 1 + 1.62) * B, z * B)
-    bm._yaw = -Math.PI / 2
+    // Room 1 starts looking at the clue, the others at the way on.
+    bm._yaw = this.room === 0 && !this.solved[0] ? 0 : -Math.PI / 2
     bm._pitch = 0
     if (bm.tryMode.active) {
       bm.tryMode.pos.set(x, ESC_Y + 1, z)

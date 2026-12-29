@@ -97,7 +97,7 @@ export const SUB_SPEED = 8
 const SUB_ACCEL = 6
 const SUB_TURN = 1.6
 export const SUB_DIVE = 4
-const SUB_EYE = 0.7
+const SUB_EYE = 1.55 // up in the tower, over the hull
 // Jet ski.
 export const JET_SPEED = 20
 const JET_ACCEL = 16
@@ -1009,8 +1009,9 @@ export function makeSub(B) {
   box(0.6, 0.5, 0.3, paint, 0, 0.55, 1.95)
   box(1.0, 0.85, 0.4, paint, 0, 0.55, -1.55)
   box(0.6, 0.7, 0.9, paint, 0, 1.4, 0.2)
-  box(0.1, 0.5, 0.1, dark, 0.1, 1.95, 0.4)
-  box(0.1, 0.1, 0.3, dark, 0.1, 2.15, 0.5)
+  // The periscope, behind your eyes when you drive it.
+  box(0.1, 0.5, 0.1, dark, 0.1, 1.95, -0.2)
+  box(0.1, 0.1, 0.3, dark, 0.1, 2.15, -0.1)
   for (const side of [-1, 1]) for (const z of [-0.8, 0, 0.8]) box(0.05, 0.3, 0.3, 0x8fd6ff, side * 0.66, 0.65, z, g, { emissive: 0x2a6a88 })
   box(1.8, 0.08, 0.4, dark, 0, 0.55, -1.4)
   box(0.08, 0.8, 0.4, dark, 0, 0.55, -1.6)

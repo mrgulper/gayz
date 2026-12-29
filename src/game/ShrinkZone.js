@@ -8,6 +8,8 @@
 // - Outside it is toxic fog (Gaymi picked "toxic fog + fast zombies", no
 //   direct damage): a green haze on the screen, and every zombie out there
 //   runs ZONE_ZOMBIE_SPEED times as fast (zombieMult).
+// - The camp is not safe here (BuildSurvival._campSafe): zombies walk in,
+//   and a message says so at the start.
 // - Survive the last, tiny circle's hold and you win.
 // - On a server the host's zone goes to everyone (snapshot / applySnapshot,
 //   `zone` in api/_lib/servers.js): its first middle, the seed that moves
@@ -126,6 +128,10 @@ export class ShrinkZone {
       const a = Math.random() * Math.PI * 2
       const d = Math.random() * 20
       this._start(p.x + Math.cos(a) * d, p.z + Math.sin(a) * d, p.y, Math.floor(Math.random() * 2 ** 31))
+    }
+    if (!this._campTold && s.camp && !s._picking) {
+      this._campTold = true
+      s._message(t('zoneCampOpen'), 5)
     }
     this.t = Math.min(ZONE_TOTAL_S, this.t + dt)
     const n = (this._now = this.now())

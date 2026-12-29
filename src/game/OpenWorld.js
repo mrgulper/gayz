@@ -780,6 +780,7 @@ export class OpenWorld {
     this.terrainKeys.clear()
     this.removed.clear()
     this.edited.clear()
+    this._clearOf = null
     this._clearTiles()
     this._real = null
     this.version++
@@ -1048,7 +1049,7 @@ export class OpenWorld {
       for (let gz = gz0; gz <= gz1; gz++) {
         const fx = gx * GRID + Math.floor(hash2(gx, gz, 211) * GRID)
         const fz = gz * GRID + Math.floor(hash2(gx, gz, 223) * GRID)
-        if (inCity(fx, fz)) continue
+        if (inCity(fx, fz) || this._clearOf?.has(`${fx},${fz}`)) continue
         const s = sampleLand(fx, fz)
         if (s.d < 5 || this._claimed(fx, fz) || this.under.nearEntrance(fx, fz) || this._hwAt(fx, fz, HW_SIDE + FEATURE_REACH)) continue
         const list = FEATURES[s.biome]
@@ -1067,6 +1068,32 @@ export class OpenWorld {
         const rnd = (n) => hash2(gx * 7 + n, gz * 13 - n, 239 + n)
         this._feature(kind, fx, s.h + 1, fz, rnd, set, inside)
       }
+    }
+  }
+
+  // No trees or boulders standing on these cells ('x,z' Set) from now on
+  // (the train's track, ZombieTrain.js); null: anywhere again. Land that's
+  // already grown one there grows again without it.
+  keepClear(cells) {
+    this._clearOf = cells
+    if (!cells || FLAT) return
+    const again = new Set()
+    const seen = new Set()
+    for (const k of cells) {
+      const c = k.indexOf(',')
+      const gx = Math.floor(+k.slice(0, c) / GRID)
+      const gz = Math.floor(+k.slice(c + 1) / GRID)
+      if (seen.has(`${gx},${gz}`)) continue
+      seen.add(`${gx},${gz}`)
+      const fx = gx * GRID + Math.floor(hash2(gx, gz, 211) * GRID)
+      const fz = gz * GRID + Math.floor(hash2(gx, gz, 223) * GRID)
+      if (!cells.has(`${fx},${fz}`)) continue
+      for (const dx of [-FEATURE_REACH, FEATURE_REACH]) for (const dz of [-FEATURE_REACH, FEATURE_REACH]) again.add(this._colKeyOfCell(fx + dx, fz + dz))
+    }
+    // (update() grows them back, nearest first.)
+    for (const key of again) {
+      const col = this.columns.get(key)
+      if (col && !this.edited.has(key)) this._unload(key, col)
     }
   }
 

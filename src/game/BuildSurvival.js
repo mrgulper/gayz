@@ -667,6 +667,8 @@ export class BuildSurvival {
     // Shrinking Zone mode (ShrinkZone.js): the waves, inside a closing ring.
     this.zone?.dispose()
     this.zone = this.cfg.mode === 'shrinkingZone' ? new ShrinkZone(this) : null
+    // No safe camp to heal in there: health comes back slowly out of a fight.
+    if (this.zone) this.cfg.regen = true
     // The gun (PlayWeapons.js): a homepage run starts with the weapon
     // picker open (last pick highlighted); the editor's own Play just
     // uses the rifle.
@@ -2376,8 +2378,20 @@ export class BuildSurvival {
 
   // Inside the camp and safe there (not during a siege, CampSiege.js).
   // (Not in the story: its places are up in the sky, right over the camp.)
+  // (Nor in Shrinking Zone: standing still in there won the game.)
   _campSafe(x, z, margin = 0) {
+    return !this.zone && this._inCamp(x, z, margin)
+  }
+
+  // In the camp, by its fires (warm, cooking, less scary) - safe or not.
+  _inCamp(x, z, margin = 0) {
     return !!this.camp && !this.goldFog && !this.camp.siege && this.camp.inside(x, z, margin)
+  }
+
+  // Does the box (cells, inclusive) touch the train's track or the Theme
+  // Park? Anything the game builds in the open world asks this first.
+  spotTaken(x0, z0, x1, z1) {
+    return !!this.train?.overlaps(x0, z0, x1, z1) || !!this.park?.overlaps(x0, z0, x1, z1)
   }
 
   _zombieHits(x, y, z) { return SurvivalZombies._zombieHits(this, x, y, z) }

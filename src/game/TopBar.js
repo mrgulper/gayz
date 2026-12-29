@@ -256,6 +256,14 @@ export class TopBar {
       if (row) document.body.style.setProperty('--tp-row', row)
       else document.body.style.removeProperty('--tp-row')
     }
+    // On its side: the big message starts under a wave line pushed down by a
+    // bar of three rows (--tp-msg, 11c-shop-and-party-modes.css).
+    const under = row && innerWidth > innerHeight ? `${Math.round(w.getBoundingClientRect().bottom + 6)}px` : ''
+    if (under !== this._tpMsg) {
+      this._tpMsg = under
+      if (under) document.body.style.setProperty('--tp-msg', under)
+      else document.body.style.removeProperty('--tp-msg')
+    }
     if (this._waveKey !== this._groundKey) {
       this._waveKey = this._groundKey
       w.classList.toggle('has-ground', this.el.classList.contains('has-ground'))
