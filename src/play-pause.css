@@ -447,6 +447,9 @@ html.ui-theme-old #build-try-map-close { color: #f3e6c8; background: rgba(74, 44
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.18);
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 6px rgba(0, 0, 0, 0.6);
 }
+/* A long line (a Deathmatch mode's) folds in two before the corner map. */
+body:not(.touch-play-on, .couch-split) #build-play-wave { max-width: calc(100vw - 226px); box-sizing: border-box; }
+body:not(.touch-play-on) #build-play-wave-text { line-height: 1.15; }
 #top-bar[data-weather='snow'], #build-play-wave[data-weather='snow'] { --tb-tint: #9aa3ad; }
 #top-bar[data-weather='sand'], #build-play-wave[data-weather='sand'] { --tb-tint: #8a6a3a; }
 #top-bar .top-bar-ground,
@@ -1758,8 +1761,9 @@ body.touch-play-on #siege-bar { top: 66px; }
   #siege-bar, body.touch-play-on #siege-bar { top: 302px; }
   #takeback-bar, body.touch-play-on #takeback-bar, body.tb-boss #takeback-bar, body.touch-play-on.tb-boss #takeback-bar { top: 270px; }
   #takeback-bar-2, body.touch-play-on #takeback-bar-2 { top: 302px; }
-  /* (Between the map and the round buttons: its long messages need the room below them.) */
-  #swarm-bar, body.touch-play-on #swarm-bar { top: 113px; }
+  /* Under the round buttons (at 113px it lay on "Horde: 1 · Streets"), the message under it. */
+  #swarm-bar, body.touch-play-on #swarm-bar { top: calc(var(--tp-row, 156px) + 50px); }
+  body.horde-on.touch-play-on #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 86px)); }
   :is(#escort-bar, .gf-team-bar) .escort-track { width: 70px; }
 }
 
@@ -2325,9 +2329,20 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
 /* Who won, over the title; what used to lie on the board steps aside. */
 .dm-board-won { margin: 0 0 2px; text-align: center; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1.15; }
 .dm-board-won:empty { display: none; }
-body.dm-board-on :is(#build-play-msg, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar, #build-try-crosshair, #play-pills, #dm-top) { visibility: hidden; }
+body.dm-board-on :is(#build-play-msg, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar, #build-try-crosshair, #play-pills, #dm-top, #build-play-wave) { visibility: hidden; }
 body.dm-board-on #touch-play .tp-btn:not(.tp-pause) { visibility: hidden; }
 body.dm-board-on #touch-play .tp-pause { top: calc(50% - 22px); left: max(12px, env(safe-area-inset-left)); margin: 0; }
+/* A phone: the board needs the info box's and the map's room too, and
+   upright the pause button goes under it (it lay on a name). */
+body.touch-play-on.dm-board-on :is(#top-bar, #build-try-map, #build-try-biome) { visibility: hidden; }
+@media (orientation: portrait) {
+  body.dm-board-on #touch-play .tp-pause { top: auto; bottom: 14px; left: calc(50% - 22px); }
+  body.touch-play-on #dm-board { max-height: calc(100dvh - 140px); }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body.touch-play-on #dm-feed { gap: 2px; }
+  body.touch-play-on .dm-feed-row { font-size: 11px; padding: 1px 7px; }
+}
 #dm-board h3 { margin: 0 0 8px; text-align: center; font-size: 18px; }
 .dm-board-row { display: grid; grid-template-columns: 1fr 52px 52px 52px; gap: 6px; padding: 3px 4px; border-radius: 6px; }
 .dm-board-row span:not(:first-child) { text-align: center; }
@@ -2619,8 +2634,9 @@ body.touch-play-on #nv-bar .nv-key { display: none; }
 #dm-top.on { display: flex; }
 /* An upright phone: under the round buttons, and the message under that. */
 @media (orientation: portrait) and (max-width: 700px) {
-  body.touch-play-on #dm-top { top: 206px !important; } /* (PartyDeathmatch puts it under the top line.) */
-  body.touch-play-on:has(#dm-top.on) #build-play-msg { top: max(22%, 250px); }
+  body.touch-play-on #dm-top { top: calc(var(--tp-row, 156px) + 50px) !important; } /* (PartyDeathmatch puts it under the top line.) */
+  body.touch-play-on:has(#dm-top.on) #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 94px)); }
+  body.touch-play-on #dm-feed { max-width: 66vw; }
 }
 #dm-top b { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.1; }
 #dm-top span { font: 700 14px/1 system-ui, sans-serif; opacity: 0.85; }
@@ -2695,7 +2711,8 @@ html.ui-theme-biome #dm-finalcam :is(.dm-fc-tag, .mine) { color: var(--biome-acc
 #dm-finalcam .team-r { color: #e8443a; }
 #dm-finalcam .team-b { color: #3a7be8; }
 /* (You're watching someone else's kill: your own bars make room for the card.) */
-body:has(#dm-finalcam.on) :is(#build-try-crosshair, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar) { visibility: hidden; }
+body:has(#dm-finalcam.on) :is(#build-try-crosshair, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar, #build-play-wave) { visibility: hidden; }
+body:has(#dm-finalcam.on) #touch-play .tp-btn:not(.tp-pause) { visibility: hidden; }
 body.play-photo #dm-finalcam { display: none; }
 
 /* The December Door Calendar (CampCalendar.js): 24 doors, 6 across (4 on
@@ -2801,6 +2818,15 @@ html.ui-theme-clean #live-mission { color: var(--clean-bg); background: var(--cl
 body.touch-play-on #made-boss-bar { top: 82px; max-width: calc(100vw - 216px); }
 body.touch-play-on #made-boss-bar.lower { top: 122px; }
 body.touch-play-on #made-boss-bar .made-boss-track { width: calc(100vw - 216px); }
+/* An upright phone: under the round buttons (it lay on the info box); the
+   city's own bar and the message under it. */
+@media (orientation: portrait) and (max-width: 700px) {
+  body.touch-play-on #made-boss-bar { top: calc(var(--tp-row, 156px) + 50px); max-width: none; }
+  body.touch-play-on #made-boss-bar.lower { top: calc(var(--tp-row, 156px) + 58px); }
+  body.touch-play-on:has(#made-boss-bar[style*="flex"]) #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 88px)); }
+  body.touch-play-on.tb-boss #takeback-bar { top: calc(var(--tp-row, 156px) + 84px); }
+  body.touch-play-on.tb-boss:has(#made-boss-bar[style*="flex"]) #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 122px)); }
+}
 /* The mayor's Custom mix (CampMayor.openCustom). */
 #camp-screen .my-custom-note { margin: 0 0 8px; font-size: 13px; opacity: 0.85; }
 #camp-screen .my-custom-row { display: flex; align-items: center; gap: 8px; width: 100%; margin-bottom: 6px; }

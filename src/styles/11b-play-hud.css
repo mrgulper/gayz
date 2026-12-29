@@ -398,13 +398,13 @@ html.ui-theme-old #play-shop-tabs .play-shop-tab.active { color: #f6e7c4; backgr
   body.touch-play-on :is(#top-bar, #build-play-wave) { max-width: calc(50% - 136px); box-sizing: border-box; }
 }
 @media (orientation: portrait) and (max-width: 700px) {
-  #touch-play .tp-pause, #touch-play .tp-bag, #touch-play .tp-drop, #touch-play .tp-spray, #touch-play .tp-shop { top: 156px; }
+  #touch-play .tp-pause, #touch-play .tp-bag, #touch-play .tp-drop, #touch-play .tp-spray, #touch-play .tp-shop { top: var(--tp-row, 156px); }
   /* ...and the wave line stops before the ammo count on the right. */
   body.touch-play-on #build-play-wave { max-width: calc(100% - 118px); }
   /* The big message starts under that row of buttons, and the pills
      (Bingo, Next up...) wrap between the Emote and Reload buttons
      (2026-11-27 phone check-up: both overlapped). */
-  body.touch-play-on #build-play-msg { top: max(22%, 212px); }
+  body.touch-play-on #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 56px)); }
   /* The boss bars and the raid clock (2026-12-01 looks check): at the
      desktop's 64px they sat on the wave line and the corner map. Here
      they go in the gap under the wave line, narrow enough to miss the
@@ -1022,7 +1022,7 @@ body.touch-play-on #play-ring-tutorial, body.touch-play-on #play-training-tip {
 }
 /* Upright phones: under the row of top buttons, left of the ring bar's column. */
 @media (orientation: portrait) {
-  body.touch-play-on #play-ring-tutorial, body.touch-play-on #play-training-tip { top: 210px; right: calc(max(12px, env(safe-area-inset-right)) + 92px); }
+  body.touch-play-on #play-ring-tutorial, body.touch-play-on #play-training-tip { top: calc(var(--tp-row, 156px) + 54px); right: calc(max(12px, env(safe-area-inset-right)) + 92px); }
 }
 body.couch-split #play-ring-tutorial, body.couch-split #play-training-tip { left: 25%; max-width: 46vw; }
 body.hud-hidden #play-ring-tutorial, body.hud-hidden #play-training-tip { display: none !important; }
@@ -1228,6 +1228,16 @@ body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: 
 /* A toast ("Veteran Perk unlocked") while the end card is up: over the card,
    not on its buttons. */
 body:has(> #build-play-over[style*="flex"]) #lore-toast { top: 58px; bottom: auto; }
+/* ...and the achievement one clear of it: under it on an upright phone;
+   sideways the card fills the middle, so one goes above it, one below. */
+@media (max-width: 700px) and (orientation: portrait) {
+  body:has(> #build-play-over[style*="flex"]) #achievement-toast { top: 126px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  body:has(> #build-play-over[style*="flex"]) #lore-toast { top: 6px; padding: 5px 14px; font-size: 12px; }
+  body:has(> #build-play-over[style*="flex"]) #achievement-toast { top: auto; bottom: 5px; flex-direction: row; align-items: baseline; gap: 8px; padding: 4px 12px; }
+  body:has(> #build-play-over[style*="flex"]) #achievement-toast .achievement-title { font-size: 13px; }
+}
 
 /* A panel (Settings...) opened over a game: the top bar, the map and the big
    messages step aside, they lay on top of it and took its taps (2026-12-28). */

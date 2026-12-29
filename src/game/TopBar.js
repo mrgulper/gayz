@@ -248,6 +248,14 @@ export class TopBar {
     // used to cover the wave line).
     const top = `${Math.round(bar.bottom + 4)}px`
     if (bar.height && w.style.top !== top) w.style.top = top
+    // An upright phone: the round buttons (and all that hangs under them,
+    // see --tp-row in 11b-play-hud.css) move down for a long line.
+    const row = document.body.classList.contains('touch-play-on') ? `${Math.max(156, Math.min(230, Math.round(w.getBoundingClientRect().bottom + 6)))}px` : ''
+    if (row !== this._tpRow) {
+      this._tpRow = row
+      if (row) document.body.style.setProperty('--tp-row', row)
+      else document.body.style.removeProperty('--tp-row')
+    }
     if (this._waveKey !== this._groundKey) {
       this._waveKey = this._groundKey
       w.classList.toggle('has-ground', this.el.classList.contains('has-ground'))

@@ -113,6 +113,12 @@ export const HP_WIN = 100
 const HP_SPREAD = 38 // blocks from the middle the zone can go
 const HP_GAP = 20 // a new zone at least this far from the last one
 const HP_BOTS = 0.7 // share of bots that play the zone (the rest hunt)
+// Teams (2026-12-29: whole rounds ended 100-10): the same share of each
+// team plays the zone, all of a team that's behind, fewer of one ahead.
+const HP_EVEN = 8 // points between the teams that still count as close
+const HP_AHEAD = 0.5
+const HP_FAR = 20 // this far ahead, its bots leave the zone alone and only hunt
+const HP_SPOTS = 24 // spots looked at for one about as far from both teams
 const HP_COLORS = { none: 0xffffff, mine: 0x3ad46a, foe: 0xe8443a, both: 0xff9a1a }
 // Guessed numbers (not play-tested): bounty points, crumble speed.
 export const ZB_PTS = 3 // points for killing the bounty
@@ -900,11 +906,16 @@ class Hardpoint {
     }
     let at = null
     if (g) {
-      for (let tries = 0; tries < 400 && !at; tries++) {
+      const spots = []
+      const want = this.team ? HP_SPOTS : 1
+      for (let tries = 0; tries < 400 && spots.length < want; tries++) {
         const x = Math.round((Math.random() * 2 - 1) * HP_SPREAD)
         const z = Math.round((Math.random() * 2 - 1) * HP_SPREAD)
-        if (ok(x, z)) at = { x, z }
+        if (ok(x, z)) spots.push({ x, z })
       }
+      // Teams: one of the fairest few, not always the very same middle.
+      if (this.team) spots.sort((a, b) => this._unfair(a) - this._unfair(b))
+      at = spots[Math.floor(Math.random() * Math.ceil(spots.length / 6))] || null
     }
     if (!at) {
       const ways = d.map.waypoints.filter(([x, z]) => !last || Math.hypot(x - last.x, z - last.z) >= HP_GAP)
@@ -914,6 +925,27 @@ class Hardpoint {
     this.zone = at
     this.zn++
     this.left = HP_MOVE
+  }
+
+  // How much nearer one team's spawn points are to a spot, in blocks.
+  _unfair(at) {
+    const sp = this.d.map.teamSpawns
+    if (!sp?.r?.length || !sp?.b?.length) return 0
+    const far = (list) => list.reduce((n, [x, z]) => n + Math.hypot(x - at.x, z - at.z), 0) / list.length
+    return Math.abs(far(sp.r) - far(sp.b))
+  }
+
+  // Does this bot play the zone? (See HP_EVEN.)
+  _goes(b) {
+    if (!this.team) return (b.hpGo ??= Math.random() < HP_BOTS)
+    const d = this.d
+    const tm = d._teamOf(b.id)
+    const ids = [...d.pm.bots.keys()].filter((id) => d._teamOf(id) === tm)
+    const sc = d.pm.score
+    const lead = (sc[tm] || 0) - (sc[tm === 'r' ? 'b' : 'r'] || 0)
+    if (lead > HP_FAR) return false
+    const share = lead < -HP_EVEN ? 1 : lead > HP_EVEN ? HP_AHEAD : HP_BOTS
+    return ids.indexOf(b.id) < Math.max(1, Math.ceil(ids.length * share))
   }
 
   // The zone's middle in the world.
@@ -962,9 +994,8 @@ class Hardpoint {
   // Most bots walk to the zone and stay in it; the rest hunt.
   botGoal(b) {
     const d = this.d
-    if (b.hpGo === undefined) b.hpGo = Math.random() < HP_BOTS
     const w = this.where()
-    if (!b.hpGo || !w) return null
+    if (!w || !this._goes(b)) return null
     if (b.hpZn !== this.zn) {
       b.hpZn = this.zn
       b.hpA = Math.random() * Math.PI * 2

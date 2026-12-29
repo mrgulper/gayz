@@ -194,6 +194,13 @@ const changed = (el) => {
 }
 
 function press(game) {
+  // The panel drew itself again this very frame (something was picked up
+  // while the bag is open): the same spot's new button, or the press was lost.
+  if (st.el && !st.el.isConnected && st.at) {
+    const was = st.at
+    again()
+    if (st.el && Math.hypot(st.at.x - was.x, st.at.y - was.y) > 12) return
+  }
   const el = st.el
   if (!el?.isConnected || el.disabled) return
   st.at = mid(el.getBoundingClientRect())

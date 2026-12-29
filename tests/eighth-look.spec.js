@@ -68,7 +68,8 @@ test('a controller alone picks a gun, pauses, shops and moves things in the bag'
     window.__press(0)
     out.carrying = !!s.inv._drag
     window.__press(12, 0)
-    out.moved = !s.inv.hotbar[0] && s.inv.grid.some((x) => x?.id === id)
+    // (A snowball picked up right then may take the empty slot.)
+    out.moved = s.inv.hotbar[0]?.id !== id && s.inv.grid.some((x) => x?.id === id)
     window.__press(1)
     out.bagShut = !b.pickerOpen
     // The press that shut a menu isn't also a jump, crouch or shot.
