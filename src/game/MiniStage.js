@@ -127,7 +127,7 @@ class MiniStage {
     x.setAttribute('aria-label', t('mgBack'))
     x.title = t('mgBack')
     x.addEventListener('click', () => this.close())
-    x.before(chatButton('mini-x'))
+    x.before(chatButton('mini-chat'))
     document.body.appendChild(el)
     this.el = el
     this.canvas = el.querySelector('.mini-canvas')

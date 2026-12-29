@@ -36,7 +36,7 @@ export function openScreen(s, { title, build, onKey = null, onClose = null, wide
   x.className = 'camp-screen-x'
   x.setAttribute('aria-label', t('campScreenClose'))
   x.textContent = '✕'
-  head.append(h, chatButton('camp-screen-x'), x)
+  head.append(h, chatButton('camp-screen-chat'), x)
   const body = document.createElement('div')
   body.className = 'camp-screen-body'
   el.append(head, body)

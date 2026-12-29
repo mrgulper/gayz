@@ -1276,7 +1276,7 @@ test('chat: story missions and minigames have it too', async ({ page }) => {
   // The chat closed, the game under it didn't.
   expect(await chatNow(page)).toMatchObject({ box: false, up: false })
   expect(await page.locator('#mini-stage').count()).toBe(1)
-  await page.locator('#mini-stage .mini-x').last().click()
+  await page.locator('#mini-stage .mini-x').click()
   await startGoldFog(page)
   await page.waitForFunction(() => window.__game.buildMode?.survival?.goldFog && document.querySelector('#camp-screen.gf-story'), null, { timeout: 90000 })
   expect(await chatNow(page)).toMatchObject({ box: true, up: false })

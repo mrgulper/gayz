@@ -2088,7 +2088,7 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 }
 #camp-screen.wide { width: min(560px, calc(100vw - 24px)); }
 #camp-screen .camp-screen-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 16px; }
-#camp-screen .camp-screen-x { width: 32px; height: 32px; flex: none; font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
+#camp-screen :is(.camp-screen-x, .camp-screen-chat) { width: 32px; height: 32px; flex: none; font: inherit; color: inherit; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 50%; cursor: pointer; }
 #camp-screen .camp-screen-body { display: flex; flex-direction: column; align-items: center; gap: 8px; }
 /* The Safari Book (PhotoSafari.js): rarity tabs and a grid of every animal. */
 #camp-screen .saf-tabs { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
@@ -2123,7 +2123,7 @@ html.ui-theme-clean #time-pick { color: var(--clean-bg); background: var(--clean
 /* Only the Safari Book (PhotoSafari.js) opens over Photo Mode. */
 body.play-photo #camp-screen:not(.saf-screen) { display: none; }
 html.ui-theme-biome #camp-screen { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); }
-html.ui-theme-biome #camp-screen .camp-screen-x { border-color: var(--biome-edge); }
+html.ui-theme-biome #camp-screen :is(.camp-screen-x, .camp-screen-chat) { border-color: var(--biome-edge); }
 html.ui-theme-biome #camp-screen .camp-screen-btn { color: rgb(var(--biome-bg-rgb)); background: var(--biome-accent); }
 html.ui-theme-clean #camp-screen { color: var(--clean-bg); background: var(--clean-fg); border-color: var(--clean-fg); }
 html.ui-theme-clean #camp-screen .camp-screen-btn { color: var(--clean-fg); background: var(--clean-bg); }

@@ -23,7 +23,7 @@
   border-radius: 999px; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28);
 }
 #mini-stage .mini-btn.on { color: #1a140c; background: rgb(var(--ui-gold-accent-rgb)); font-weight: 700; }
-#mini-stage .mini-x {
+#mini-stage :is(.mini-x, .mini-chat) {
   width: 34px; height: 34px; flex: none; font: inherit; color: inherit; cursor: pointer;
   border-radius: 50%; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.28);
 }
@@ -70,7 +70,7 @@ html.ui-theme-clean #mini-stage .mini-bar,
 html.ui-theme-clean #mini-stage .mini-note,
 html.ui-theme-clean #mini-stage .mini-help { background: var(--clean-panel); border-color: var(--clean-line); }
 html.ui-theme-clean #mini-stage .mini-btn,
-html.ui-theme-clean #mini-stage .mini-x { background: var(--clean-surface); border-color: var(--clean-line); }
+html.ui-theme-clean #mini-stage :is(.mini-x, .mini-chat) { background: var(--clean-surface); border-color: var(--clean-line); }
 html.ui-theme-clean #mini-stage .mini-start,
 html.ui-theme-clean #mini-stage .mini-btn.on { color: var(--clean-bg); background: var(--clean-fg); }
 
