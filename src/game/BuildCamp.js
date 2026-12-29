@@ -263,6 +263,8 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
+    // A Pet Race runs on a track up in the sky: Use cheers (CampRace.js).
+    if (this.race?.race) return this.race.use()
     if (this._farUpOrDown()) return false
     // Souvenir Shelf (CampSouvenirs.js) - early, like its prompt (squeezed in near others).
     if (this.souvenirs?.use()) return true
