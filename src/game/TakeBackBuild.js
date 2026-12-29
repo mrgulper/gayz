@@ -476,13 +476,20 @@ export class TakeBackBuild {
     this._save()
   }
 
+  // "Go to a blue square...": once a game, and only until something stands.
+  hint() {
+    if (this._hinted || this.count) return
+    this._hinted = true
+    this.s._message(t('tbBuildHint'), 7, () => this.count > 0)
+  }
+
   // TakeBack._win: rubble you can fix, blue squares to build on.
   onWon(id) {
     const s = this.s
     const list = this.spots.filter((q) => q.id === id)
     for (const q of list) this._draw(q)
     if (list.some((q) => q.kind && q.broken)) s._message(t('tbFixHint'), 6)
-    else if (this.count < 3) s._message(t('tbBuildHint'), 7, () => this.count >= 3)
+    else this.hint()
   }
 
   // TakeBack._lose: all of it breaks. -> which spots. quiet: the boss did it,

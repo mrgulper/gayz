@@ -571,7 +571,7 @@ export class PlayInventory {
   useHeld() {
     const it = this.selected()
     const s = this.s
-    if (!it || it.kind !== 'item') return false
+    if (!it || it.kind !== 'item' || s.knocked) return false
     const def = ITEMS[it.id]
     // A Bandage: stops a Blood Trail (BloodTrail.js).
     if (def?.bandage) {

@@ -112,6 +112,18 @@ html.ui-theme-old .panel-box :not(input, select, option, textarea, :is(.panel-cl
      the panel (2026-10-01: Bio/Notes should fill the whole right side). */
   display: flex;
   flex-direction: column;
+  height: var(--panel-outer);
+  box-sizing: border-box;
+}
+/* The name stays put, the rest scrolls (a phone showed half of it, with no
+   way down to the notes and gifts). */
+#other-profile-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 /* Two-column split (same day, follow-up) - the stat rows/lines/Best Run
@@ -125,7 +137,7 @@ html.ui-theme-old .panel-box :not(input, select, option, textarea, :is(.panel-cl
    itself at its own natural width instead of spanning the whole box. */
 #other-profile-columns {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 0 auto;
   gap: 28px;
   align-items: stretch;
   justify-content: center;

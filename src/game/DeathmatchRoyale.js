@@ -8,8 +8,8 @@
 //   for a random gun from BR_GUNS (it replaces what you hold - no Switch
 //   Weapon in this mode). Crates don't come back until the next round.
 // - The zombie fog: after BR_FOG_WAIT seconds a green wall closes in on a
-//   spot near the middle, down to BR_FOG_MIN blocks round, BR_FOG_LAST
-//   seconds before the round ends. Humans outside it lose BR_FOG_DPS
+//   spot near the middle, down to BR_FOG_MIN blocks round, in BR_FOG_CLOSE
+//   seconds (sooner in a short round). Humans outside it lose BR_FOG_DPS
 //   health a second. Zombies don't mind it.
 // - One life as a human: die in any way (shot, bitten, the fog, the void)
 //   and you rise as a zombie - knife only, faster and tougher, like
@@ -22,10 +22,14 @@
 // Where the round runs: crates, who took what (`bn` news), the fog's
 // clock (`bt`) and end spot (`bc`) go in the sync; every screen draws the
 // fog and crates itself and hands its own player the gun from the news.
-// All numbers are guesses (not play-tested). Meshes only, never a light.
+// - Longer rounds (2026-12-28, they took under 35 seconds): nobody can be
+//   hurt for BR_PEACE_S, humans take less damage, and human bots loot and
+//   keep apart instead of hunting. Robots: a round is about 70-100 seconds.
+// All numbers are guesses (tried with robots only). Meshes only, never a light.
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { Infected } from './DeathmatchModesMore.js'
+import { BOT_GUNS } from './PartyDeathmatch.js'
 // (Only used once the game runs - DeathmatchModes.js imports this file.)
 import { okId, mapLine, ding, bestOf } from './DeathmatchModes.js'
 
@@ -33,18 +37,27 @@ export const BR_CRATES = 14
 export const BR_GUNS = ['pistol', 'shotgun', 'rifle', 'gpmg', 'awp', 'voidripper', 'flamethrower', 'rocket']
 // How often each gun turns up (same order as BR_GUNS): the big ones are rare.
 const BR_GUN_WEIGHT = [4, 3, 3, 2, 2, 2, 2, 1]
-export const BR_FOG_WAIT = 30 // seconds before the fog starts moving
+export const BR_FOG_WAIT = 20 // seconds before the fog starts moving
+export const BR_FOG_CLOSE = 80 // seconds it takes to close in
 export const BR_FOG_MIN = 7 // blocks round at the end
 export const BR_FOG_LAST = 45 // seconds the smallest circle holds before time up
 export const BR_FOG_DPS = 10 // a human's health lost a second out in the fog
+// One life each, so a human lasts longer than in a plain Deathmatch - and
+// two bots don't finish each other off before you got anywhere.
+export const BR_HUMAN_TAKES = 0.5 // share of the damage a human takes
+export const BR_BOTS_TAKE = 0.2 // ...when a bot hits a bot
+export const BR_ZOMBIE_TAKES = 1.5
+export const BR_PEACE_S = 15 // nobody can be hurt this long: time to loot
 export const BR_JOIN_S = 20 // joining after this: a zombie
 export const BR_REACH = 1.4 // blocks from a crate that take it
 const CRATE_GAP = 9 // crates at least this far apart (tried first)
 const FOG_SPOT = 18 // blocks from the middle the fog's end spot can be
 const FOG_TICK = 0.5 // seconds between fog damage
 const FOG_TELL_MS = 3000 // "get inside" at most this often
-const BOT_LOOT = 30 // a bot with only a knife walks this far for a crate
+const BOT_LOOT = 120 // a bot with only a knife walks this far for a crate
 const BOT_LOOT_NEAR = 8 // ...one with a gun only this far
+const BOT_KNIFE_NEAR = 6 // a human bot with a knife only fights someone this close
+const BOT_GUN_NEAR = 16 // ...with a gun, this close
 const NEWS_N = 6
 const FOG_COLOR = 0x5fd35a // zombie green (DeathmatchModes ZB_COLOR)
 const FOG_H = 60 // blocks tall
@@ -62,7 +75,7 @@ const pickGun = () => {
 // map `half` blocks from the middle to the edge.
 export function fogRadius(tm, roundS, half) {
   const r0 = half * Math.SQRT2 + 2
-  const end = Math.max(BR_FOG_WAIT + 60, roundS - BR_FOG_LAST)
+  const end = BR_FOG_WAIT + Math.min(BR_FOG_CLOSE, Math.max(60, roundS - BR_FOG_LAST - BR_FOG_WAIT))
   const k = Math.max(0, Math.min(1, (tm - BR_FOG_WAIT) / (end - BR_FOG_WAIT)))
   return { r: r0 + (BR_FOG_MIN - r0) * k, k }
 }
@@ -132,12 +145,18 @@ export class ZombieRoyale extends Infected {
   onKill(id, by) {
     if (!this.z.has(id)) {
       this._turn(id)
-      if (this.z.has(by)) this.inf[by] = (this.inf[by] || 0) + 1
+      if (this.z.has(by)) this._caught(by)
     }
   }
 
   onFell(id) {
     if (!this.z.has(id)) this._turn(id)
+  }
+
+  hitAmount(amount, by, id) {
+    if (this.z.has(id)) return amount * BR_ZOMBIE_TAKES
+    const bots = this.d._isBot(id) && this.d._isBot(by)
+    return amount * (bots ? BR_BOTS_TAKE : BR_HUMAN_TAKES)
   }
 
   // Humans fight everyone; zombies only humans.
@@ -226,7 +245,7 @@ export class ZombieRoyale extends Infected {
     const d = this.d
     const pm = d.pm
     if (pm.phase !== 'play') return
-    this.t += dt
+    this._headStart(people, dt, BR_PEACE_S)
     if (!this._fcSet) this._pickEnd()
     if (!this._cratesSet) this._placeCrates()
     const ids = new Set(people.map((p) => p.id))
@@ -281,7 +300,7 @@ export class ZombieRoyale extends Infected {
 
   // Human bots: out of the fog first, then loot, then the usual hunt.
   // Zombies hunt as usual (only humans are their foes).
-  botGoal(b) {
+  botGoal(b, people = []) {
     const d = this.d
     if (this.z.has(b.id) || d.pm.phase !== 'play') return null
     const f = this.fog()
@@ -301,9 +320,45 @@ export class ZombieRoyale extends Infected {
         best = c
       }
     }
-    if (!best) return null
+    if (!best) return this._keepAway(b, people, f)
     const to = { id: `brc${best.i}`, x: best.x, z: best.z }
     return d._navStep(b, to, d.pm._dt || 1 / 60) || to
+  }
+
+  // (Human bots save their bullets for someone close.)
+  botGun(b) {
+    const gun = BOT_GUNS[b.w]
+    if (!gun || gun.melee || this.z.has(b.id)) return null
+    return { ...gun, range: Math.min(gun.range, BOT_GUN_NEAR) }
+  }
+
+  // Nothing to loot: a human who sees nobody (or has only a knife and nobody
+  // close) walks from spot to spot inside the fog's circle. They used to
+  // hunt each other straight away, and it was all over in half a minute.
+  _keepAway(b, people, f) {
+    const d = this.d
+    const dt = d.pm._dt || 1 / 60
+    const foe = d.brain._look(b, people, dt)
+    const reach = this.gun[b.id] ? BOT_GUN_NEAR : BOT_KNIFE_NEAR
+    if (foe && Math.hypot(foe.x - b.x, foe.z - b.z) < reach) return null
+    if (!f) return null
+    const at = b.brWay
+    if (!at || this.t > at.until || this.t < at.from || Math.hypot(at.x - b.x, at.z - b.z) < 2 || Math.hypot(at.x - f.x, at.z - f.z) > f.r - 3) {
+      const g = d._navGrid()
+      const r = Math.min(f.r - 4, d.map.half - 6)
+      for (let tries = 0; tries < 30; tries++) {
+        const a = Math.random() * Math.PI * 2
+        const far = Math.sqrt(Math.random()) * Math.max(1, r)
+        const x = f.x + Math.cos(a) * far
+        const z = f.z + Math.sin(a) * far
+        const c = d._cell(x, z)
+        if (c < 0 || (g && !g[c])) continue
+        b.brWay = { id: `brw${Math.round(x)},${Math.round(z)}`, x, z, from: this.t, until: this.t + 12 }
+        break
+      }
+    }
+    if (!b.brWay) return null
+    return d._navStep(b, b.brWay, dt) || b.brWay
   }
 
   // Every screen: my gun from the news, knife as a zombie, messages.
@@ -475,7 +530,7 @@ export class ZombieRoyale extends Infected {
   }
 
   startText() {
-    return mapLine(this.d, t('brStart'))
+    return mapLine(this.d, `${t('brStart')} ${t('dmPeace', { n: BR_PEACE_S })}`)
   }
 
   snap(out) {

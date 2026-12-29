@@ -159,6 +159,8 @@ export const BOT_GUNS = {
 const BOT_GUN_IDS = ['rifle', 'pistol', 'shotgun', 'awp', 'gpmg']
 const NAV_EVERY = 0.4 // seconds between a bot's path checks
 const NAV_REBUILD_MS = 1000 // the bots' map of the ground is redone at most this often after blocks break
+const SLIP_EVERY = 3 // seconds between two chances to slip off an edge
+const SLIP_CHANCE = 0.12
 export const CAREFUL_SHARE = 0.5 // bots that never walk off an edge (the rest can fall)
 
 // Bot difficulty (2026-11-28, Game Mode > Deathmatch, settings.dmBotSkill):
@@ -197,6 +199,10 @@ export class PartyDeathmatch {
       else this._toast(t('dmCustomEmpty'))
     }
     this._arenaKeys = new Set()
+    // Off the edge a bot falls (PartyModes._moveBot). Without this it hung in
+    // the air over the void and even drifted up: it was never a death, and in
+    // Bonk Arena nobody's kill.
+    this.botsFall = true
     // Every block breaks and grows back (DeathmatchBlocks.js).
     this.blocks = new DeathmatchBlocks(this, DM_Y)
     // Kill-streak rewards (DeathmatchStreaks.js).
@@ -683,12 +689,19 @@ export class PartyDeathmatch {
   }
 
   // May bot `b` (on the ground at height fy) step into column (cx, cz)?
-  // A careful one only where there's floor under it, at most 3 down.
+  // A careful one only where there's floor under it (any way down to the
+  // ground: one that got up on a roof used to stand there all round).
+  // The rest look too, but every few seconds at an edge they may slip
+  // (always walking straight on, half of them fell all day on the islands).
   stepOK(b, cx, fy, cz) {
-    if (!b.careful) return true
     const s = this.s
-    for (let y = fy; y >= fy - 3; y--) if (s._solid(cx, y, cz)) return true
-    return false
+    for (let y = fy; y >= Math.min(DM_Y, fy - 3); y--) if (s._solid(cx, y, cz)) return true
+    if (b.careful) return false
+    if (this._clock >= (b.slipAt ?? 0)) {
+      b.slipAt = this._clock + SLIP_EVERY
+      b.slip = Math.random() < SLIP_CHANCE
+    }
+    return b.slip
   }
 
   // A hit on `id` by `by` (where it runs). Hitting someone ends your own
@@ -1572,13 +1585,12 @@ export class PartyDeathmatch {
     // New kills: mine get a ding and a line in the middle.
     for (const f of this.feed) {
       if (f.n <= this._seenFeed) continue
-      if (f.k === me) {
+      // (Fell on my own: both sides of the line are me - no kill, no ding.)
+      if (f.k === me && f.v !== me) {
         // Clan War (ClanWar.js): a real player = 1 point, a bot by its gun.
-        if (f.v !== me) addWarPoints(s.bm.game, this._isBot(f.v) ? botPts(BOT_GUNS[pm.bots.get(f.v)?.w]) : PLAYER_PTS)
-        if (f.v !== me) {
-          this._career('dmKills')
-          this.pay.kills++
-        }
+        addWarPoints(s.bm.game, this._isBot(f.v) ? botPts(BOT_GUNS[pm.bots.get(f.v)?.w]) : PLAYER_PTS)
+        this._career('dmKills')
+        this.pay.kills++
         s._message(t('dmYouKilled', { name: pm._name(f.v) }), 1.5)
         try { audioEngine.playSpecial?.('chime') } catch { /* no audio */ }
         this._streak++
@@ -1908,11 +1920,13 @@ export class PartyDeathmatch {
     // (Not while the Final Kill Cam plays.)
     const show = pm.phase === 'end' && !this.finalCam.on
     this._boardEl.classList.toggle('on', show)
+    // (The message line, health bar and thumb buttons were over it.)
+    document.body.classList.toggle('dm-board-on', show)
     // The map vote sits under the board (DeathmatchMapVote).
     const vote = this.mapVote.render(show)
     const rows = show ? this._boardRows() : []
     const aw = show ? this._awardList() : []
-    const key = `${show ? this._boardTitle() : ''}|${show ? this.ranked.boardKey() : ''}|${show ? this.pay.boardKey() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
+    const key = `${show ? `${pm.overText || ''}${this._boardTitle()}` : ''}|${show ? this.ranked.boardKey() : ''}|${show ? this.pay.boardKey() : ''}|${rows.map((r) => `${r.id}:${r.k}:${this.assists[r.id] || 0}:${r.d}`).join(',')}|${aw.map((a) => `${a.key}:${a.id}:${a.v}`).join(',')}`
     if (key === this._boardKey) {
       if (vote && vote.parentNode !== this._boardEl) this._boardEl.appendChild(vote)
       return
@@ -1931,7 +1945,10 @@ export class PartyDeathmatch {
     }
     const title = document.createElement('h3')
     title.textContent = this._boardTitle()
-    this._boardEl.replaceChildren(title, line(['', t('dmBoardKills'), t('dmBoardAssists'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(this.assists[r.id] || 0), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
+    const won = document.createElement('p')
+    won.className = 'dm-board-won'
+    won.textContent = pm.overText || ''
+    this._boardEl.replaceChildren(won, title, line(['', t('dmBoardKills'), t('dmBoardAssists'), t('dmBoardDeaths')], 'dm-board-row dm-board-head'), ...rows.map((r, i) => line([`${i + 1}. ${pm._name(r.id)}`, String(r.k), String(this.assists[r.id] || 0), String(r.d)], `dm-board-row${r.id === pm.myId ? ' mine' : ''}${r.cls ? ` ${r.cls}` : ''}`)))
     // Ranked: tier, RP and this round's change, under the title.
     const rk = this.ranked.boardEl()
     if (rk) title.after(rk)
@@ -2101,6 +2118,7 @@ export class PartyDeathmatch {
     this.blocks.forget()
     this._feedEl.remove()
     this._boardEl.remove()
+    document.body.classList.remove('dm-board-on')
     this._camEl.remove()
     this._streakEl.remove()
     this._topEl.remove()

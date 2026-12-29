@@ -749,10 +749,9 @@ body.couch-split #build-hotbar { left: 25%; transform: translateX(-50%) scale(0.
 body.couch-split #build-try-map { top: 50px; right: calc(50% + 12px); }
 body.couch-split #build-play-msg { max-width: 46vw; white-space: normal; }
 /* (Under the corner map: at 1280 wide a long one ran behind it.) */
-body.couch-split #build-play-msg { top: max(22%, 238px); }
+body.couch-split #build-play-msg { top: max(22%, 264px); }
 @media (max-height: 900px) {
   body.couch-split #build-play-msg:not(.loot-big) { font-size: 32px; letter-spacing: 1px; line-height: 1.1; }
-  body.couch-split #couch-p1-msg { top: 56%; }
 }
 /* (Player 1's bullets stand above the hotbar, never on its last slots.) */
 body.couch-split #build-play-ammo { bottom: 84px; }
@@ -773,7 +772,11 @@ body.couch-split #lore-toast { left: 25%; max-width: 46vw; white-space: normal; 
   width: max-content; max-width: 90%; text-align: center; white-space: pre-line;
   font-size: 30px; letter-spacing: 1px; text-shadow: 0 2px 8px #000, 0 0 3px #000;
 }
-#couch-p1-msg { left: 25%; max-width: 45vw; }
+/* (Between the middle message and the chat tabs.) */
+#couch-p1-msg { left: 25%; max-width: 45vw; top: calc(51% - 38px); font-size: 24px; line-height: 1.05; }
+/* Their menu is open: "your partner is down" goes above it. */
+#couch-hud.p2-menu #couch-p2-msg { top: 6px; z-index: 2; font-size: 22px; line-height: 1.05; }
+#couch-hud.p2-menu #couch-p2-coins { visibility: hidden; }
 html.caption-background .couch-msg:not(:empty) { background: rgba(0, 0, 0, 0.6); padding: 4px 16px; border-radius: 8px; }
 #couch-p2-crosshair {
   position: absolute; left: 50%; top: 50%;
