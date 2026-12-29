@@ -23,6 +23,7 @@ import * as THREE from 'three'
 import { buildTexturedCharacter, loadSkinTexture, DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { nameTag } from './BuildCamp.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { PartyPaths } from './PartyPaths.js'
 import { saveShopProgress } from './Game.js'
 import { t } from './i18n.js'
 
@@ -40,8 +41,9 @@ const TAG_DIST = 1.2
 const INFECTED_SPEED = 1.15
 const STUN_SPEED = 0.4
 const BOT_HUMAN_SPEED = 5.2
-const BOT_INFECTED_SPEED = 5.8
+const BOT_INFECTED_SPEED = 5.1
 const BOT_SEE = 22
+const RUN_FAR = [7, 13] // how far off the spots are a human bot thinks of running to
 const GRAVITY = 28
 const JUMP = 8.6
 const FOLLOW = 12
@@ -69,6 +71,7 @@ export class Infection {
     this.infected = new Set()
     this.stunned = new Map()
     this.bots = new Map()
+    this.paths = new PartyPaths(survival)
     this._botN = 0
     this._myId = 'me'
     this._was = { phase: '', meInfected: false, round: 0 }
@@ -125,6 +128,7 @@ export class Infection {
       if (left - dt <= 0) this.stunned.delete(id)
       else this.stunned.set(id, left - dt)
     }
+    this.paths.turn = true
     for (const b of this.bots.values()) {
       if (this.runs) this._moveBot(b, dt)
       this._drawBot(b, dt)
@@ -246,8 +250,34 @@ export class Infection {
     return body
   }
 
-  // Runs or hunts: away from the nearest infected (a human bot), after
+  // Somewhere far from the infected it can really run to (straight away
+  // from them ended in a corner of the camp's wall, 2026-12-29).
+  _runTo(b, infected, dt) {
+    b.runIn = (b.runIn || 0) - dt
+    if (b.runTo && b.runIn > 0 && Math.hypot(b.runTo.x - b.x, b.runTo.z - b.z) > 1) return b.runTo
+    b.runIn = 0.9
+    let best = null
+    const turn = Math.random() * Math.PI
+    for (let i = 0; i < 16; i++) {
+      const a = turn + (i / 16) * Math.PI * 2
+      const r = RUN_FAR[i % 2]
+      const x = b.x + Math.cos(a) * r
+      const z = b.z + Math.sin(a) * r
+      if (!this.s._hasFloor(x, b.y + 2, z)) continue
+      const to = { x, y: b.y, z }
+      let score = Math.min(24, ...infected.map((p) => Math.hypot(p.x - x, p.z - z)))
+      if (!this.paths.clear(b, to)) score -= 7
+      // Not all to the same place.
+      for (const o of this.bots.values()) if (o !== b && Math.hypot(o.x - x, o.z - z) < 5) score -= 2
+      if (!best || score > best.score) best = { ...to, score }
+    }
+    b.runTo = best
+    return best
+  }
+
+  // Runs or hunts: away from the infected close by (a human bot), after
   // the nearest human (an infected one), or a wander when nobody's close.
+  // Both walk round walls (PartyPaths).
   _moveBot(b, dt) {
     const s = this.s
     const infected = this.infected.has(b.id)
@@ -255,22 +285,23 @@ export class Infection {
     let dz = 0
     if (this.phase === 'play') {
       let best = null
-      let bestD = BOT_SEE
-      for (const p of this._people()) {
-        if (p.id === b.id || this.infected.has(p.id) === infected) continue
+      // (An infected one hunts from any distance.)
+      let bestD = infected ? Infinity : BOT_SEE
+      const others = this._people().filter((p) => p.id !== b.id && this.infected.has(p.id) !== infected)
+      for (const p of others) {
         const d = Math.hypot(p.x - b.x, p.z - b.z)
         if (d < bestD) {
           bestD = d
           best = p
         }
       }
-      if (best) {
-        dx = (best.x - b.x) / (bestD || 1)
-        dz = (best.z - b.z) / (bestD || 1)
-        if (!infected) {
-          dx = -dx
-          dz = -dz
-        }
+      const goal = best && (infected ? best : this._runTo(b, others, dt))
+      const to = goal && this.paths.way(b, goal, dt)
+      if (to?.stay) b.runIn = 0
+      const d = to ? Math.hypot(to.x - b.x, to.z - b.z) : 0
+      if (to && !to.stay && d > 0.05) {
+        dx = (to.x - b.x) / d
+        dz = (to.z - b.z) / d
       }
     }
     if (!dx && !dz) {

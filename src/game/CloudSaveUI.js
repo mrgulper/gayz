@@ -223,6 +223,9 @@ export function renderCloudSaveState(game) {
   // remove it") - signing in is on Profile and on each feature that needs it.
   if (game.cloudsaveSignedOut) game.cloudsaveSignedOut.style.display = 'none'
   if (game.cloudsaveSignedIn) game.cloudsaveSignedIn.style.display = signedIn ? 'flex' : 'none'
+  // Signed out: words, not an empty page (still no sign-in button here).
+  const note = document.getElementById('leaderboard-signin-note')
+  if (note) note.style.display = signedIn ? 'none' : ''
   if (!CloudSync.isConfigured() && game.cloudsaveSignedOutDesc) {
     game.cloudsaveSignedOutDesc.textContent = t('cloudsaveNotConfigured')
   } else if (game.cloudsaveSignedOutDesc) {

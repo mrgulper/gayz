@@ -22,6 +22,7 @@
 // range. You can shoot too. Coins: START_COINS, plus kills and waves.
 // The breaks between waves are longer (FIRST_BREAK, BREAK) to build.
 import { countDown } from './WavePlans.js'
+import { showPill, hidePill } from './PlayPills.js'
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -41,6 +42,12 @@ const WAYPOINT_R = 0.6
 const FALL_Y = TD_Y - 6
 const SPAWN = [0, 3]
 const BEAM_H = 24
+const EASY_WAVES = 3
+const HP_WAVE = 0.07
+const HP_WAVE2 = 0.005
+const CANNON_HITS = 2 // zombies one cannon shot goes through
+const CANNON_RANGE = 15 // (24 elsewhere: that's nearly the whole field)
+const TOWERS = ['turret', 'cannon', 'catapult']
 
 const lambert = (color, extra = {}) => new THREE.MeshLambertMaterial({ color, ...extra })
 
@@ -49,6 +56,8 @@ export class TowerDefense {
     this.s = survival
     this.lives = LIVES
     this.over = false
+    this.pierce = CANNON_HITS
+    this.cannonRange = CANNON_RANGE
     this._cool = new Map() // cannon / catapult key -> seconds left
     this._group = new THREE.Group()
     survival.bm.scene.add(this._group)
@@ -172,6 +181,9 @@ export class TowerDefense {
       zb.tdAt = 1
       // Out in the open all the way: the sun would burn every wave down.
       zb.noSun = true
+      const k = this.hpMult(this.s.wave)
+      zb.health *= k
+      zb.maxHealth = (zb.maxHealth || zb.health / k) * k
     }
     let [x, z] = PATH[zb.tdAt]
     let wx = this.ox + x + 0.5
@@ -187,6 +199,26 @@ export class TowerDefense {
       wz = this.oz + z + 0.5
     }
     return { x: wx, y: TD_Y + 1, z: wz, idle: true, lure: true }
+  }
+
+  // Tougher every wave after the first EASY_WAVES: with zombies as strong as everywhere else, coins
+  // in any one kind of tower never let a single one through (2026-12-29).
+  hpMult(wave) {
+    const n = Math.max(0, wave - EASY_WAVES)
+    return 1 + n * HP_WAVE + n * n * HP_WAVE2
+  }
+
+  // Not one tower yet: say how to get one, and keep saying it.
+  _tellTowers() {
+    if (this.s.spectating || this.s.dead) return
+    if (!this._told) {
+      this._told = true
+      this.s._message(t('tdBuyTowers'), 8)
+    }
+    const kinds = this.s.bm.specials
+    const none = !TOWERS.some((k) => [...kinds.kind(k)].length)
+    if (none) showPill('towers', t('tdNoTowers'), true)
+    else hidePill('towers')
   }
 
   // How far along the path it is (for aiming).
@@ -235,6 +267,7 @@ export class TowerDefense {
     const s = this.s
     const p = s.bm.tryMode.pos
     if (s.bm.tryMode.active && p.y < FALL_Y && !s.spectating) this.placePlayer()
+    this._tellTowers()
     if (!this.runs) return
     const specials = s.bm.specials
     // Auto Turrets never run dry here.
@@ -258,6 +291,7 @@ export class TowerDefense {
   _fire(e) {
     const s = this.s
     const fx = e.def.fx
+    const range = fx.kind === 'cannon' ? Math.min(fx.range, this.cannonRange) : fx.range
     const cx = e.x + 0.5
     const cz = e.z + 0.5
     let best = null
@@ -265,7 +299,7 @@ export class TowerDefense {
     for (const zb of s.zombies) {
       if (zb.health <= 0 || Math.abs(zb.y - e.y) > 4) continue
       const d = Math.hypot(zb.x - cx, zb.z - cz)
-      if (d > fx.range || d < 1) continue
+      if (d > range || d < 1) continue
       const pr = this._progress(zb)
       if (pr > bestP) {
         bestP = pr
@@ -277,14 +311,19 @@ export class TowerDefense {
     const dx = (best.x - cx) / (Math.hypot(best.x - cx, best.z - cz) || 1)
     const dz = (best.z - cz) / (Math.hypot(best.x - cx, best.z - cz) || 1)
     if (fx.kind === 'cannon') {
-      // Everything along the shot's line.
-      for (const zb of s.zombies) {
+      // Along the shot's line, the nearest first; it stops after a few
+      // (through all of them, cannons alone held every wave).
+      let left = this.pierce
+      const line = s.zombies.filter((z) => z.health > 0).sort((a, b) => Math.hypot(a.x - cx, a.z - cz) - Math.hypot(b.x - cx, b.z - cz))
+      for (const zb of line) {
+        if (left <= 0) break
         const rx = zb.x - cx
         const rz = zb.z - cz
         const along = rx * dx + rz * dz
-        if (along < 0 || along > fx.range || Math.abs(rx * dz - rz * dx) > fx.width || Math.abs(zb.y - e.y) > 3) continue
+        if (along < 0 || along > range || Math.abs(rx * dz - rz * dx) > fx.width || Math.abs(zb.y - e.y) > 3) continue
         zb.health -= fx.dmg
         zb.flash = 0.12
+        left--
       }
       s._fx?.explode(new THREE.Vector3(best.x * B, (best.y + 1) * B, best.z * B), 1.2)
     } else {
@@ -321,6 +360,7 @@ export class TowerDefense {
   }
 
   dispose() {
+    hidePill('towers')
     this._group.removeFromParent()
     this._group.traverse((o) => {
       if (!o.isMesh) return

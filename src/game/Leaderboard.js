@@ -94,7 +94,7 @@ export function subscribeTopLeaderboard(n, region, callback) {
     if (region && region !== 'global') constraints.unshift(fsMod.where('region', '==', region))
     const q = fsMod.query(fsMod.collection(db, 'leaderboard'), ...constraints)
     unsub = fsMod.onSnapshot(q, (snap) => callback(shownRows(snap.docs.map(withUid), n)), () => callback(null))
-  })
+  }).catch(() => { if (!cancelled) callback(null) })
   return () => {
     cancelled = true
     unsub()

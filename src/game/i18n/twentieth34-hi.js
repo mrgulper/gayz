@@ -50,6 +50,5 @@ export default {
   zbBarYou: "आप बॉस हैं",
   zbStartsIn: "{n} में शुरू",
   zbCounts: "सर्वाइवर {up}/{all}",
-  zbYouBossShort: "आप बॉस हैं",
   zbYourHp: "आपकी जान {n}",
 }

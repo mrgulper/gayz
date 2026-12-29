@@ -233,7 +233,7 @@ export function _renderHud(surv) {
   // Between waves: when the next one comes, not "0 left" (that read as
   // a wave over with nothing killed).
   const leftText = alive === 0 && surv._breakTimer > 0 ? t('buildPlayNextWaveIn', { n: Math.ceil(surv._breakTimer) }) : t('buildPlayZombiesLeft', { n: alive })
-  if (!surv.cfg?.noZombies) set('build-play-wave-text', `${waveText} · ${leftText} · ${t('buildPlayKills', { n: surv.kills })}${surv.camp || surv.td ? ` · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })}` : ''}${timeText}${extractText}${serverText}`)
+  if (!surv.cfg?.noZombies) set('build-play-wave-text', `${waveText} · ${leftText}${surv.td ? '' : ` · ${t('buildPlayKills', { n: surv.kills })}`}${surv.camp || surv.td ? ` · ${t('campCoins', { n: money(surv.bm.game?.settings, surv.coins) })}` : ''}${timeText}${extractText}${serverText}`)
   // A mode's own health (Deathmatch, PartyDeathmatch.myHp) shows instead.
   const modeHp = surv.party?.ext?.myHp?.() ?? null
   const hpNow = modeHp ?? surv.health

@@ -486,6 +486,16 @@ export class SkyBodies {
     }
   }
 
+  // Another sky is round the camera (the Moon's, an era's: MoonTrip,
+  // TimeMachine): this one is out of its way, it was drawn over it.
+  cover(who, on) {
+    this._covers ||= new Set()
+    if (this._covers.has(who) === on) return
+    if (on) this._covers.add(who)
+    else this._covers.delete(who)
+    this.show(!this._covers.size)
+  }
+
   // Potato: no low rain clouds.
   setLite(on) {
     this._lite = on

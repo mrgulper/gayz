@@ -581,6 +581,35 @@ html.ui-theme-old :is(#team-page, #shop-pets) .team-card-name {
 html.ui-theme-old .tb-result-btns .tb-back {
   color: var(--old-ink);
 }
+/* Never taller than the screen (.panel-box alone is 680px at least). */
+.panel-box.tb-result-box {
+  min-height: min(680px, calc(100dvh - 12px));
+  max-height: calc(100dvh - 12px);
+  box-sizing: border-box;
+  overflow-y: auto;
+}
+/* A phone held sideways: the words and buttons on the left, the numbers on
+   the right (stacked up, the title was off the top of the screen). */
+@media (max-height: 500px) and (min-width: 501px) {
+  .tb-result-box:has(.tb-stats:not(:empty)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    column-gap: 18px;
+    width: min(760px, calc(100vw - 16px));
+    height: calc(100dvh - 12px);
+    overflow: hidden;
+  }
+  .panel-box.tb-result-box { padding: 16px 24px; }
+  html.ui-theme-old .panel-box.tb-result-box { padding: 30px 48px 34px; }
+  .tb-result-box > * { grid-column: 1; min-width: 0; }
+  .tb-result-box > :is(.tb-result-title, .tb-result-text) { margin: 0 0 4px; }
+  .tb-result-box > .tb-result-news { margin: 0; overflow-y: auto; min-height: 0; }
+  .tb-result-box > .tb-stats { grid-column: 2; grid-row: 1 / -1; overflow-y: auto; min-height: 0; }
+  .tb-result-box .tb-stats-scroll { max-height: none; }
+  .tb-result-box .tb-result-btns { margin-top: 6px; gap: 8px; }
+  .tb-result-box .tb-result-btns button { padding: 6px 14px; font-size: 13px; }
+}
 /* Clean theme: its gold is near-black, and white dashes vanish on its light panel. */
 html.ui-theme-clean .team-card-slot {
   color: #fff;
@@ -2043,4 +2072,21 @@ html.ui-theme-clean .zm-dots i {
   .zm-row {
     flex-wrap: wrap;
   }
+}
+
+/* A phone held sideways: the score box is one small row on the left, clear
+   of the buttons and of the other team's pets. */
+@media (max-height: 500px) and (min-width: 501px) {
+  .tb-top { top: 8px; left: 58px; transform: none; gap: 2px 10px; padding: 5px 8px; max-width: calc(100vw - 326px); box-sizing: border-box; }
+  .tb-side { gap: 2px; }
+  .tb-card { width: 22px; padding: 1px; border-width: 1px; gap: 1px; }
+  .tb-card img { width: 18px; height: 18px; }
+  .tb-vs { min-width: 0; display: flex; flex-flow: row nowrap; align-items: center; gap: 0 7px; }
+  .tb-vs > * { margin: 0; }
+  .tb-foe-name { max-width: 84px; font-size: 11px; }
+  .tb-combos { font-size: 11px; line-height: 1.1; }
+  .tb-btn { padding: 5px 9px; font-size: 12px; }
+}
+@media (max-height: 500px) and (min-width: 501px) and (max-width: 740px) {
+  .tb-foe-name { display: none; }
 }

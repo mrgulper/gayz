@@ -89,6 +89,7 @@ export class EscapeRooms {
     this._bar.id = 'escape-bar'
     this._bar.innerHTML = '<span class="escape-label"></span><div class="escape-track"><i></i></div>'
     document.body.appendChild(this._bar)
+    document.body.classList.add('escape-on')
     // Joining someone's server: wait for the first sync (applySnapshot /
     // pickLane), then build.
     if (this._guest()) {
@@ -640,6 +641,7 @@ export class EscapeRooms {
   dispose() {
     this._pad?.close()
     this._bar.remove()
+    document.body.classList.remove('escape-on')
     this._group.removeFromParent()
     this._group.traverse((o) => {
       if (!o.isMesh) return
