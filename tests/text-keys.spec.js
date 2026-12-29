@@ -12,8 +12,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const I18N = join(ROOT, 'src/game/i18n')
 const LANGS = ['en', 'zh', 'hi', 'es']
 
-// The files merged into one language, in order.
-const partsOf = (lang) => [...readFileSync(join(I18N, `lang-${lang}.js`), 'utf8').matchAll(/from '\.\/(.+?)'/g)].map((m) => m[1])
+// The files merged into one language, in order. (blocks-<lang>.js, the block
+// names, isn't one: polish-dec28-seventh.spec.js checks those.)
+const partsOf = (lang) => [...readFileSync(join(I18N, `lang-${lang}.js`), 'utf8').matchAll(/from '\.\/(.+?)'/g)].map((m) => m[1]).filter((f) => !f.startsWith('blocks-'))
 
 function textOf(lang) {
   const all = new Map()
