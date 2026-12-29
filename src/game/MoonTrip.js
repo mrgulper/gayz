@@ -190,6 +190,7 @@ export class MoonTrip {
     const tr = this.trip
     const show = !!p && ((this.onAt(p) && !this.riding(who)) || (!!tr && tr.riders.has(who) && tr.t > LIFT_S * 0.6))
     this._sky.visible = show
+    this.s.bm.sky?.bodies?.cover('moon', show)
     if (show) this._sky.position.copy(camera.position)
   }
 
@@ -400,6 +401,7 @@ export class MoonTrip {
     this._dropRocket('rocket')
     this._dropRocket('home')
     if (this._sky) {
+      this.s.bm.sky?.bodies?.cover('moon', false)
       this._sky.removeFromParent()
       disposeTree(this._sky)
       this._sky = null

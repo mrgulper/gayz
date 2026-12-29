@@ -476,7 +476,7 @@ test('boats and helicopters: craft, put down, ride, fly on fuel', async ({ page 
     out.climbed = heli.y - y0 > 8
     out.burned = heli.fuel < 59
     out.meInSeat = Math.abs(bm.tryMode.pos.y - heli.y) < 0.1
-    out.fuelHud = document.getElementById('vehicle-fuel')?.classList.contains('on')
+    out.fuelHud = document.getElementById('pill-fuel')?.classList.contains('on')
     // Up high you can't get out.
     out.noExitHigh = (v.use(), v.riding === heli)
     // Forward flies the way you look (-z here).

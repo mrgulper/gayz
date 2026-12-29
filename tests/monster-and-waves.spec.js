@@ -175,7 +175,10 @@ test('Be the Monster and Wave Maker in a real solo game', async ({ browser }) =>
   await expect.poll(() => !!db.root.servers[serverId].waves, { timeout: 20000 }).toBe(false)
   // The link that drops the owner straight into being a monster.
   await g.close()
-  const m = await open(`${(await ADMIN_ACTIONS.dropIn(db, { serverId })).path}&monster=boss-2`)
+  // (On a slow machine the player's own page can be quiet for over 10 s: 'gone' until it's heard again.)
+  let link = null
+  await expect.poll(async () => { link = await ADMIN_ACTIONS.dropIn(db, { serverId }).catch(() => null); return !!link }, { timeout: 60000 }).toBe(true)
+  const m = await open(`${link.path}&monster=boss-2`)
   await m.waitForFunction(() => window.__game.buildMode?.survival?.ownerPanel?.monster.z, null, { timeout: 60000 })
   expect(await m.evaluate(() => [window.__game.buildMode.survival.ownerPanel.monster.z.boss, location.search.includes('monster')])).toEqual([true, false])
   await expect(m.locator('#build-play-ammo')).toBeHidden()
