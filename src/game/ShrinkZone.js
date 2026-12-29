@@ -16,7 +16,7 @@
 //   it, and how far along it is - the circles come out the same everywhere.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED } from './PlayRules.js'
+import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED, ZONE_ALIVE, ZONE_ALIVE_FRIEND } from './PlayRules.js'
 
 // The wall: this tall, starting this far under where the zone began.
 const WALL_H = 120
@@ -110,6 +110,11 @@ export class ShrinkZone {
     if (!this.started) return true
     const n = this._now || this.now()
     return Math.hypot(x - n.x, z - n.z) <= n.r
+  }
+
+  // The most zombies out at once (BuildSurvival.update).
+  maxAlive() {
+    return ZONE_ALIVE + ZONE_ALIVE_FRIEND * (this.s.net?.players?.size || 0)
   }
 
   // How much faster a zombie runs (BuildSurvival._updateZombie).

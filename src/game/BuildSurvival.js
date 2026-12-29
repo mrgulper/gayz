@@ -1859,7 +1859,8 @@ export class BuildSurvival {
   // Harder Survival (HARD_* in PlayRules.js): x mult, or 1 in a new
   // player's calm start, Tower Defense, party modes and Escape Rooms.
   _hardMult(mult) {
-    return this.td || this.party || this.escape || this._calmStart() ? 1 : mult
+    // (Not in Shrinking Zone: it has no safe camp - 2026-12-29.)
+    return this.td || this.party || this.escape || this.zone || this._calmStart() ? 1 : mult
   }
 
   _calmStart(id) {
@@ -2837,7 +2838,7 @@ export class BuildSurvival {
     // A new player's calm start: a few at a time (CALM_ALIVE), every wave
     // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
     // After it, one more at a time - not in Zombie Rush or Tower Defense.
-    const full = Math.min(MAX_ALIVE, aliveCap(this.wave) * this._hardMult(HARD_ALIVE)) * Math.max(1, this.cfg.zombieCountMult) * blood
+    const full = Math.min(MAX_ALIVE, this.zone?.maxAlive() ?? Infinity, aliveCap(this.wave) * this._hardMult(HARD_ALIVE)) * Math.max(1, this.cfg.zombieCountMult) * blood
     const cap = this._mix ? Math.max(PLAN_ALIVE, full) : this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
