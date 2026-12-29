@@ -25,4 +25,12 @@ export default {
   pickerCat_other: "Other",
   pickerCat_animals: "Animals",
   chatBlockHelp: "Right-click (or long-press) a name in chat to block them - their messages show as \"Blocked message - Show\" in every channel until you unblock them here.",
+  // Menus with a controller (PadMenu.js).
+  padMenuHint: "D-pad: move · {a}: pick · {b}: back",
+  // Phones: cars and karts without a mouse.
+  buildPlayCarHintTouch: "A car you can drive! Look at it and tap Use to get in.",
+  buildPlayCarInTouch: "Drive with the stick. Jump honks, Crouch gets you out.",
+  buildPlayKartHintTouch: "A go-kart! Tap Use next to it to hop in.",
+  buildPlayKartInTouch: "Drive and steer with the stick - run them over! Use or Crouch hops out.",
+  invHintPad: "{a}: pick an item up, then put it down · {x}: straight between the bag and the hotbar · {b}: close",
 }

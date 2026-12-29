@@ -1301,6 +1301,7 @@ export class BuildTryMode {
     // Playing (BuildSurvival): the gun needs ammo, and zombies are hit
     // before windows.
     const play = this.bm.survival
+    if (TryArms.handsBusy(this)) return
     // A ghost's shot is a Boo (Ghosts.js).
     if (play?.active && play.dead) {
       play.ghosts?.boo()

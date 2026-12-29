@@ -25,4 +25,12 @@ export default {
   pickerCat_other: "Otros",
   pickerCat_animals: "Animales",
   chatBlockHelp: "Haz clic derecho (o mantén pulsado) en un nombre del chat para bloquearlo: sus mensajes salen como «Mensaje bloqueado - Mostrar» en todos los canales hasta que lo desbloquees aquí.",
+  // Menus with a controller (PadMenu.js).
+  padMenuHint: "Cruceta: mover · {a}: elegir · {b}: atrás",
+  // Phones: cars and karts without a mouse.
+  buildPlayCarHintTouch: "¡Un auto que puedes conducir! Míralo y toca Interactuar para subirte.",
+  buildPlayCarInTouch: "Conduce con la palanca. Saltar toca la bocina, Agacharse te baja.",
+  buildPlayKartHintTouch: "¡Un kart! Toca Interactuar a su lado para subirte.",
+  buildPlayKartInTouch: "Conduce y gira con la palanca: ¡atropéllalos! Interactuar o Agacharse para bajarte.",
+  invHintPad: "{a}: coge un objeto y luego suéltalo · {x}: directo entre la bolsa y la barra · {b}: cerrar",
 }

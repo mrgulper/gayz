@@ -31,7 +31,7 @@ import { PocketOrrery } from './PocketOrrery.js'
 import { SnowGlobe } from './SnowGlobe.js'
 import { Origami } from './Origami.js'
 import { t } from './i18n.js'
-import { getKeyFor, keyLabel } from './Keybinds.js'
+import { getKeyFor, keyLabel, padHints } from './Keybinds.js'
 import { PLAY_WEAPONS, DEFAULT_PLAY_WEAPON, canPlayWeapon } from './PlayWeapons.js'
 import { STORY_GUN_PICS } from './OldSparkle.js'
 import { PlayCrafting } from './PlayCrafting.js'
@@ -1110,7 +1110,7 @@ export class PlayInventory {
           <div class="inv-hotbar">${bar}</div>
         </section>
       </div>
-      ${this._hints ? `<p class="inv-hint">${t('invHint', { drop: keyLabel(getKeyFor('dropItem')) })}</p>` : ''}
+      ${this._hints ? `<p class="inv-hint">${padHints() ? t('invHintPad', padHints() === 'ps' ? { a: '✕', x: '□', b: '○' } : { a: 'Ⓐ', x: 'Ⓧ', b: 'Ⓑ' }) : t('invHint', { drop: keyLabel(getKeyFor('dropItem')) })}</p>` : ''}
     </div>`
   }
 

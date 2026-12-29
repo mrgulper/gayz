@@ -612,6 +612,10 @@ html.ui-theme-old #play-inventory :is(.inv-tab.active, .craft-btn) { color: #f6e
 html.ui-theme-old #play-inventory .craft-btn:disabled { color: #2e1d0e; background: rgba(107, 63, 23, 0.16); }
 html.ui-theme-old #play-inventory .craft-need { color: #9a2a14; }
 html.ui-theme-old #play-inventory .craft-need.ok { color: #2f6a1c; }
+/* In a biome's look: mixed with its own text colour, so they read on a pale
+   panel (Snow) as well as a dark one. */
+html.ui-theme-biome #play-inventory .craft-need { color: color-mix(in srgb, #ff4a2a 50%, var(--biome-ink)); }
+html.ui-theme-biome #play-inventory .craft-need.ok { color: color-mix(in srgb, #4fae2c 50%, var(--biome-ink)); }
 /* Rolled Guns (RolledGuns.js): a rarity edge on the slot - inset, so the slot's size never changes. */
 :is(#play-inventory .inv-slot, .build-hotbar-slot).rolled.t1 { box-shadow: inset 0 0 0 2px #4da3ff; }
 :is(#play-inventory .inv-slot, .build-hotbar-slot).rolled.t2 { box-shadow: inset 0 0 0 2px #b46cff; }
@@ -859,6 +863,12 @@ html.ui-theme-biome #play-photo-safari p.new { color: var(--biome-ink); }
 html.ui-theme-old #play-photo-btns #play-photo-selfie.active { background: #6b4a22; color: #f3e2b8; }
 html.ui-theme-biome #play-photo-btns #play-photo-selfie.active { background: var(--biome-accent); color: rgb(var(--biome-bg-rgb)); border-color: var(--biome-accent); }
 body.touch-play-on #play-photo-top { top: 12px; }
+/* A phone on its side: the shutter and its buttons stand in the right
+   corner, so the two rows stop before them. */
+@media (orientation: landscape) {
+  body.touch-play-on #play-photo-top { left: 16px; right: 156px; transform: none; max-width: none; }
+  body.touch-play-on :is(#play-photo-filters, #play-photo-sky) { max-width: 100%; }
+}
 /* The Sky picker (PlaySpectate.setSky): same pills as the filters, a
    "Sky" tag first; Custom opens a time and a weather menu under it.
    Narrow screens: one row that slides sideways instead of wrapping. */
@@ -2665,7 +2675,8 @@ html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--b
 #dm-finalcam .mine { color: #ffd23f; }
 #dm-finalcam .team-r { color: #e8443a; }
 #dm-finalcam .team-b { color: #3a7be8; }
-body:has(#dm-finalcam.on) #build-try-crosshair { visibility: hidden; }
+/* (You're watching someone else's kill: your own bars make room for the card.) */
+body:has(#dm-finalcam.on) :is(#build-try-crosshair, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar) { visibility: hidden; }
 body.play-photo #dm-finalcam { display: none; }
 
 /* The December Door Calendar (CampCalendar.js): 24 doors, 6 across (4 on

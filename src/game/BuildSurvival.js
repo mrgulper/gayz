@@ -2679,7 +2679,7 @@ export class BuildSurvival {
   // My own things: firing held, the camp, healing, messages, reloading.
   _updateMe(dt) {
     // Automatic guns keep firing while the button is held.
-    if (this.bm._fireHeld && this.weapon.auto && document.pointerLockElement) this.bm.tryMode.fire()
+    if (this.bm._fireHeld && this.weapon.auto && (document.pointerLockElement || this.bm._padFire)) this.bm.tryMode.fire()
     this.camp?.update(dt)
     this.shop?.update()
     // Healing: Health Regen out of combat, and inside Map 1's camp.

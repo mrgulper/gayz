@@ -293,4 +293,4 @@ setKeyNameLookup((id) => {
   if (bindings[id]) return keyLabel(bindings[id])
   if (FIXED_KEYS[id]) return keyLabel(FIXED_KEYS[id])
   return undefined
-})
+}, () => !!padStyle)
