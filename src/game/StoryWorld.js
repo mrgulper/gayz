@@ -98,7 +98,7 @@ export class StoryWorld {
   // The top of the ground if it's roughly flat and dry, else null.
   _flat(x0, z0, nearY) {
     const s = this.s
-    if (s.train?.overlaps?.(x0 - 1, z0 - 1, x0 + SIZE, z0 + SIZE)) return null
+    if (s.spotTaken?.(x0 - 1, z0 - 1, x0 + SIZE, z0 + SIZE)) return null
     if (s.graveyard?.yard) {
       const g = s.graveyard.yard
       if (x0 < g.x0 + 12 && x0 + SIZE > g.x0 - 1 && z0 < g.z0 + 12 && z0 + SIZE > g.z0 - 1) return null

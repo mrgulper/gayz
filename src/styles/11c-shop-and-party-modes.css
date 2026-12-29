@@ -1489,7 +1489,12 @@ html.ui-theme-old .shop-wish-row.ready .shop-wish-state { color: #1f7a1f; }
     top: auto !important; bottom: 46px; left: var(--tp-l); right: var(--tp-r); width: auto; transform: none;
     padding: 5px 10px; gap: 8px; max-height: calc(50% - 74px); overflow: hidden;
   }
-  body.touch-play-on #build-play-msg:not(.loot-big) { top: 104px; }
+  body.touch-play-on #build-play-msg:not(.loot-big) { top: max(104px, var(--tp-msg, 0px)); }
   body.touch-play-on #build-play-msg.long:not(.loot-big) { font-size: 17px; line-height: 1.15; }
   body.touch-play-on #build-play-msg.under-card:not(.loot-big) { left: var(--tp-l); right: var(--tp-r); width: auto; max-width: none; transform: none; font-size: 15px; letter-spacing: 0.5px; }
+}
+/* A small phone on its side: the wave line reaches down beside the message,
+   so the message goes between it (50% - 132px) and the corner map. */
+@media (orientation: landscape) and (max-height: 500px) and (max-width: 760px) {
+  body.touch-play-on #build-play-msg:not(.loot-big) { top: 104px; font-size: 18px; left: calc(50% - 126px); right: 128px; width: auto; max-width: none; transform: none; }
 }

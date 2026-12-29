@@ -1031,6 +1031,14 @@ body.play-photo.play-blood-moon::after, body.play-replay.play-blood-moon::after 
   white-space: nowrap;
 }
 
+/* A phone: under the round buttons, the big message below it. */
+body.touch-play-on #zone-fog span { top: calc(var(--tp-row, 156px) + 50px); padding: 3px 12px; font-size: 12px; }
+@media (orientation: portrait) {
+  body.touch-play-on:has(#zone-fog.on) #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 80px)); }
+}
+@media (orientation: landscape) {
+  body.touch-play-on #zone-fog span { top: 58px; }
+}
 body.play-photo #zone-fog { display: none; }
 
 /* Small status pills over the hotbar (PlayPills.js, 2026-11-01): metal
@@ -1767,7 +1775,7 @@ body.touch-play-on.escape-on #build-play-msg { top: max(22%, calc(var(--tp-row, 
 @media (orientation: landscape) {
   body.touch-play-on #escape-bar { top: 58px; }
   body.touch-play-on #escape-bar .escape-track { width: 60px; }
-  body.touch-play-on.escape-on #build-play-msg:not(.loot-big) { top: 100px; }
+  body.touch-play-on.escape-on #build-play-msg:not(.loot-big) { top: max(100px, var(--tp-msg, 0px)); }
 }
 body.play-photo #escape-bar { display: none; }
 html.ui-theme-biome #escape-bar { color: var(--biome-ink); background: var(--biome-surface); border-color: var(--biome-edge); text-shadow: none; }
@@ -2866,7 +2874,7 @@ body.touch-play-on #zboss-bar .zboss-track { width: min(240px, 60vw); }
 body.touch-play-on.zboss-on #build-play-msg { top: max(22%, calc(var(--tp-row, 156px) + 88px)); }
 @media (orientation: landscape) {
   body.touch-play-on #zboss-bar { top: 58px; }
-  body.touch-play-on.zboss-on #build-play-msg:not(.loot-big) { top: 104px; }
+  body.touch-play-on.zboss-on #build-play-msg:not(.loot-big) { top: max(104px, var(--tp-msg, 0px)); }
 }
 /* Flower Show (CampFlowers.js): three pots, seed picks, three buttons, the week's board (always six rows, so it never changes size). */
 #camp-screen .fl-canvas { aspect-ratio: 300 / 180; max-height: 30vh; cursor: pointer; touch-action: none; }
@@ -2899,6 +2907,13 @@ body.touch-play-on.zboss-on #build-play-msg { top: max(22%, calc(var(--tp-row, 1
   box-shadow: 0 0 8px rgba(216, 53, 42, 0.45);
   cursor: pointer;
   white-space: nowrap;
+}
+/* A phone: by the health bar, never on a message or the wave line. */
+@media (orientation: portrait) {
+  body.touch-play-on #blood-trail-pill { top: auto; bottom: 94px; left: max(16px, env(safe-area-inset-left)); transform: none; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  body.touch-play-on #blood-trail-pill { top: auto; bottom: 48px; left: calc(50% - 76px); }
 }
 #blood-trail-pill.on { display: flex; }
 #blood-trail-pill .bt-drop { width: 10px; height: 13px; background: #d8352a; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; clip-path: polygon(50% 0, 100% 60%, 85% 100%, 15% 100%, 0 60%); animation: bt-drip 1.2s ease-in-out infinite; }

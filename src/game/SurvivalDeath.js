@@ -12,6 +12,8 @@ import { myDeathEffect, playDeathEffect } from './JumpDeathEffects.js'
 import { isEarthWorld } from './OpenWorld.js'
 import { lawOn } from './ServerLaws.js'
 import { zoneAt } from './Zones.js'
+import { ROOMS as ESC_ROOMS } from './EscapeRooms.js'
+import { runTime } from './Speedrun.js'
 import { journal } from './TravelJournal.js'
 import { zombieName } from './ZombieNames.js'
 import { t } from './i18n.js'
@@ -221,12 +223,12 @@ export function _die(surv, won = false) {
   const extracted = won && surv.cfg.mode === 'zombieExtraction'
   const zoned = won && surv.cfg.mode === 'shrinkingZone'
   // Tower Defense: held every wave, or the base fell.
-  const td = surv.td ? (won ? 'tdWin' : 'tdLost') : surv.escape && won ? 'escapeWin' : surv.training && won ? (surv.training.firstFinish ? 'trainingWin' : 'trainingAgain') : ''
+  const td = surv.td ? (won ? 'tdWin' : 'tdLost') : surv.escape ? (won ? 'escapeWin' : 'escapeLost') : won && surv.speedrun?.result ? 'speedrunWin' : surv.training && won ? (surv.training.firstFinish ? 'trainingWin' : 'trainingAgain') : ''
   surv._showSpeedrunResult()
-  set('build-play-over-title', t(extracted ? 'extractionWinTitle' : zoned ? 'zoneWinTitle' : td ? `${td}Title` : won ? 'buildPlayOverWinTitle' : 'buildPlayOverTitle'))
+  set('build-play-over-title', t(extracted ? 'extractionWinTitle' : zoned ? 'zoneWinTitle' : td && td !== 'escapeLost' ? `${td}Title` : won ? 'buildPlayOverWinTitle' : 'buildPlayOverTitle', { t: runTime(surv.speedrun?.result?.ms || 0) }))
   // Training: the coins its steps paid, plus what skipped ones still hold.
   const trainLeft = surv.training && won && surv.training.coinsLeft > 0 ? ` ${t('trainingCoinsLeft', { n: surv.training.coinsLeft })}` : ''
-  set('build-play-over-text', t(extracted ? 'extractionWinText' : zoned ? 'zoneWinText' : td ? `${td}Text` : won ? 'buildPlayOverWinText' : 'buildPlayOverText', { waves: td === 'tdLost' ? Math.max(1, surv.wave) : waves, kills: surv.kills, n: surv.training?.coinsEarned || 0 }) + trainLeft)
+  set('build-play-over-text', t(extracted ? 'extractionWinText' : zoned ? 'zoneWinText' : td ? `${td}Text` : won ? 'buildPlayOverWinText' : 'buildPlayOverText', { waves: td === 'tdLost' ? Math.max(1, surv.wave) : waves, kills: surv.kills, n: surv.escape ? Math.round(surv.coins || 0) : surv.training?.coinsEarned || 0, room: (surv.escape?.room || 0) + 1, max: ESC_ROOMS }) + trainLeft)
   // The Gold Fog story (GoldFog.js): the mission's own words.
   const fogEnd = surv.goldFog?.endText(won)
   if (fogEnd) {
@@ -259,7 +261,7 @@ export function _die(surv, won = false) {
   // Training has no waves: "Most waves on this map: 0" only confused (2026-11-27).
   // ...nor in a camp raid (CampRaid.js).
   const kept = reward && surv.fromMenu && !surv.training && !surv.raid && (keptCoins > 0 || keptGems > 0) ? t(keptGems > 0 ? 'zlootKeptGems' : 'zlootKept', { n: keptCoins, g: keptGems }) : ''
-  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog || surv.takeBack || surv.horde ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
+  set('build-play-over-best', [kept, surv.training || surv.raid || surv.goldFog || surv.takeBack || surv.horde || surv.escape ? '' : t('buildPlayOverBest', { n: best }), reward?.legacy ? t('buildPlayOverLegacy', { n: reward.legacy }) : '', reward?.xp ? t('buildPlayOverXp', { n: reward.xp }) : ''].filter(Boolean).join(' · '))
   // Dying: the run goes on from a fresh spawn or you leave, so say that
   // A silly line about who got you (DeathJokes.js) - a zombie that bit
   // you in the last few seconds, or a "nobody did it" one.

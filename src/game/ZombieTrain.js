@@ -14,7 +14,7 @@
 // village, castle, bridge, town, landmark or the Theme Park is in the way
 // the loop swings up to BEND blocks in or out round it, keeping CLEAR
 // blocks away (_route). Buildings that pop up later (the graveyard, the
-// haunted house, the bank...) ask overlaps() first and pick another spot.
+// haunted house, the bank...) ask BuildSurvival.spotTaken() first and pick another spot.
 // Anything new the game builds in the open world must do one or the other.
 // On Detailed graphics and up the track looks real (_buildRealTrack):
 // steel rails (foot, web and head), wooden sleepers on tie plates with
@@ -39,7 +39,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { sampleLand, inCity } from './OpenWorld.js'
 import { GRAPHICS_LEVELS } from './GraphicsLevels.js'
-import { SIZE as PARK_SIZE } from './ThemePark.js'
+import { SIZE as PARK_SIZE, MAZE_DEEP } from './ThemePark.js'
 
 export const LOOP_R = 55
 const LOOP_FAR = 95
@@ -262,7 +262,7 @@ export class ZombieTrain {
     const park = this.s.park?.spot?.()
     if (park) {
       const r = Math.ceil(PARK_SIZE / 2) + 1 + CLEAR
-      mark(park.x - r, park.z - r, park.x + r, park.z + r)
+      mark(park.x - r, park.z - r, park.x + r, park.z + r + MAZE_DEEP)
     }
     return { x0, z0, size, grid }
   }
@@ -373,6 +373,8 @@ export class ZombieTrain {
     for (let i = 0; i < N; i++) {
       for (let dx = -CLEAR + 1; dx <= CLEAR - 1; dx++) for (let dz = -CLEAR + 1; dz <= CLEAR - 1; dz++) this._cells.add(`${Math.floor(this.px[i]) + dx},${Math.floor(this.pz[i]) + dz}`)
     }
+    // No trees on the track.
+    this.s.bm.world?.keepClear?.(this._cells)
   }
 
   // Does the box (cells, inclusive) touch the track? Anything the game

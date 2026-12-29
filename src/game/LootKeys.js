@@ -112,7 +112,7 @@ export class LootKeys {
       const x = Math.floor(me.x + Math.cos(a) * d)
       const z = Math.floor(me.z + Math.sin(a) * d)
       if (s.camp?.inside?.(x + 0.5, z + 0.5, 3)) continue
-      if (s.train?.overlaps?.(x - 1, z - 1, x + 2, z + 2)) continue
+      if (s.spotTaken?.(x - 1, z - 1, x + 2, z + 2)) continue
       const g = s._groundUnder(x + 0.5, me.y + 15, z + 0.5)
       // Nothing solid there, or a rooftop / pit you can't just walk to.
       if (g === me.y + 15 || Math.abs(g - me.y) > 6) continue
