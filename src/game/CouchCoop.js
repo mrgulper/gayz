@@ -766,6 +766,27 @@ export class CouchCoop {
     return max
   }
 
+  // The camp's stands (the December Calendar, the booths) are pictures, not
+  // blocks, so _wallDistance goes through them: how far a ray gets before
+  // one. o, d in blocks. Player 2 used to start inside the calendar's back,
+  // with a plain brown screen (2026-12-28).
+  _standDistance(o, d, max) {
+    const camp = this.s.camp
+    if (!camp?.inside?.(o.x, o.z, 4) || o.y > 24) return max
+    const B = this.s.B
+    const groups = []
+    for (const k of Object.values(camp)) if (k?.group?.isObject3D && k.group.parent && k.group.visible) groups.push(k.group)
+    const ray = (this._standRay ||= new THREE.Raycaster())
+    ray.camera = this.camera // (name signs need one)
+    ray.set(o.clone().multiplyScalar(B), d)
+    ray.far = max * B
+    for (const h of ray.intersectObjects(groups, true)) {
+      const m = h.object.material
+      if (h.object.isMesh && h.object.visible && !(Array.isArray(m) ? m[0] : m)?.transparent) return h.distance / B
+    }
+    return max
+  }
+
   // The same shot as Player 1's (BuildSurvival.shoot), from Player 2's
   // eyes along their aim: pellets, piercing and blasts, headshots.
   _shoot(w) {
@@ -925,7 +946,7 @@ export class CouchCoop {
     const dir = want.clone().sub(eye)
     const len = dir.length()
     dir.normalize()
-    const dist = Math.max(0.4, Math.min(len, this._wallDistance(eye, dir, len) - 0.3))
+    const dist = Math.max(0.4, Math.min(len, this._wallDistance(eye, dir, len) - 0.3, this._standDistance(eye, dir, len + 0.3) - 0.3))
     cam.position.copy(eye.addScaledVector(dir, dist)).multiplyScalar(B)
     const fov = THREE.MathUtils.lerp(FOV, AIM_FOV, p.aim)
     if (Math.abs(cam.fov - fov) > 0.01) cam.fov = THREE.MathUtils.lerp(cam.fov, fov, 0.25)

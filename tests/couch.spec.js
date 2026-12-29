@@ -1159,7 +1159,7 @@ test('controller button icons replace key names in hints, keyboard switches back
     return out
   })
   expect(r.keyboard).toContain('Q')
-  expect(r.xbox).toContain('D-pad ↓')
+  expect(r.xbox).toMatch(/[Ⓐ✕]: pick an item up/)
   expect(r.xbox).not.toMatch(/\bQ\b/)
   expect(r.back).toContain('Q')
 })

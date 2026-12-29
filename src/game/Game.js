@@ -123,6 +123,7 @@ export const CRATE_ICON_SVG = {
 import { META_UPGRADES, loadMetaProgress } from './MetaProgress.js'
 import { UPGRADE_PLAY } from './PlayRules.js'
 import * as GalleryUI from './GalleryUI.js'
+import { padMenuTick } from './PadMenu.js'
 import { TopBar } from './TopBar.js'
 import { LagWarning } from './LagWarning.js'
 import { setLanguage, setLanguageLoadedHandler, t } from './i18n.js'
@@ -2929,6 +2930,8 @@ export class Game {
       this.timer.update()
       return
     }
+    // Menus with a controller, in a game and on the homepage (PadMenu.js).
+    try { padMenuTick(this) } catch { /* a strange controller never stops the game */ }
     // Build Mode is a fully standalone sandbox (see BuildMode.js's own
     // comment) - while active, none of the normal survival tick logic
     // below runs at all, not even the FPS counter.

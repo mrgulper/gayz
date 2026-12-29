@@ -93,6 +93,10 @@ export function nameTag(text, B, style = '') {
   return keepTagSmall(sprite, B)
 }
 
+// Higher or lower than this (blocks), you aren't at the camp any more.
+const CAMP_REACH_Y = 24
+
+
 export class BuildCamp {
   // display: just the NPCs standing in the camp while building in the
   // Map Editor (BuildMode keeps one while Map 3 is open and Play isn't) -
@@ -235,6 +239,13 @@ export class BuildCamp {
     return best
   }
 
+  // Far above or below the camp (the Training Ground's rooms in the sky, a
+  // cave): its stands only check sideways distance, so none of them count.
+  _farUpOrDown() {
+    const y = this.bm.tryMode?.pos?.y
+    return Number.isFinite(y) && Math.abs(y) > CAMP_REACH_Y
+  }
+
   // The use key / right-click while playing. True if an NPC was there.
   use() {
     const shop = this.s.shop
@@ -252,6 +263,7 @@ export class BuildCamp {
     if (this.fossils?.use()) return true
     // In a Bumper Boat: back down (CampBoats.js).
     if (this.boats?.riding && this.boats.use()) return true
+    if (this._farUpOrDown()) return false
     // Souvenir Shelf (CampSouvenirs.js) - early, like its prompt (squeezed in near others).
     if (this.souvenirs?.use()) return true
     // Geode Table (CampGeodes.js) - early too, squeezed in the same way.
@@ -468,7 +480,7 @@ export class BuildCamp {
     // Up in a party mode's sky arena: the camp's below, so no prompts.
     // Only sideways distance was checked, so "Press E to talk to the
     // Quest Board" showed over the arena (2026-11-28).
-    if (this.s?.party?.sky || this.s?.goldFog) {
+    if (this.s?.party?.sky || this.s?.goldFog || this._farUpOrDown()) {
       if (this._prompt) this._prompt.style.display = 'none'
       return
     }

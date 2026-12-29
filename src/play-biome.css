@@ -283,6 +283,7 @@ html.ui-theme-biome #play-skip-prompt .sk-fill { background: var(--biome-accent)
 html.ui-theme-biome #play-npc-panel { color: var(--biome-ink); }
 html.ui-theme-biome #play-npc-panel .play-npc-row { background: rgba(var(--biome-ink-rgb), 0.06); border-color: var(--biome-line); }
 html.ui-theme-biome #play-npc-panel .play-npc-info { color: rgba(var(--biome-ink-rgb), 0.75); }
+html.ui-theme-biome #play-npc-panel .play-npc-empty { color: rgba(var(--biome-ink-rgb), 0.85); }
 html.ui-theme-biome #play-npc-panel .play-npc-info b { color: var(--biome-ink); }
 html.ui-theme-biome #play-npc-panel .build-share-box button:not(.panel-close-btn) { color: var(--biome-ink); background: rgba(var(--biome-ink-rgb), 0.08); border-color: var(--biome-line); }
 html.ui-theme-biome #play-npc-panel .build-share-box button:not(.panel-close-btn):hover:not(:disabled) { background: rgba(var(--biome-ink-rgb), 0.18); border-color: var(--biome-accent); }

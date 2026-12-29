@@ -25,4 +25,12 @@ export default {
   pickerCat_other: "其他",
   pickerCat_animals: "动物",
   chatBlockHelp: "在聊天中右键点击（或长按）一个名字即可屏蔽对方，在你于此处取消屏蔽之前，对方的消息在所有频道都会显示为“已屏蔽的消息 - 显示”。",
+  // Menus with a controller (PadMenu.js).
+  padMenuHint: "方向键：移动 · {a}：选择 · {b}：返回",
+  // Phones: cars and karts without a mouse.
+  buildPlayCarHintTouch: "一辆能开的车！看着它，点“互动”上车。",
+  buildPlayCarInTouch: "用摇杆驾驶。点“跳跃”按喇叭，点“蹲下”下车。",
+  buildPlayKartHintTouch: "一辆卡丁车！在旁边点“互动”上车。",
+  buildPlayKartInTouch: "用摇杆驾驶和转向——撞飞它们！点“互动”或“蹲下”下车。",
+  invHintPad: "{a}：拿起物品，再放下 · {x}：在背包和快捷栏之间直接移动 · {b}：关闭",
 }
