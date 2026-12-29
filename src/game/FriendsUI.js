@@ -177,7 +177,7 @@ export function _renderOtherProfilePublicFields(game, entry) {
   }
   if (game.otherProfileRunsPlayedValue) {
     const hours = (_safeStatNumber(entry.lifetimePlaytimeSeconds) / 3600).toFixed(1)
-    game.otherProfileRunsPlayedValue.textContent = `${_safeStatNumber(entry.totalRuns)} · ${hours}h played`
+    game.otherProfileRunsPlayedValue.textContent = t('statRunsHours', { n: _safeStatNumber(entry.totalRuns), h: hours })
   }
   if (game.otherProfileLongestSurvivalValue) {
     game.otherProfileLongestSurvivalValue.textContent = entry.longestSurvivalMs ? formatTime(_safeStatNumber(entry.longestSurvivalMs)) : '--'
@@ -236,7 +236,7 @@ export function _renderOtherProfilePublicFields(game, entry) {
       const hours = Math.floor((totalSeconds % 86400) / 3600)
       const minutes = Math.floor((totalSeconds % 3600) / 60)
       const seconds = totalSeconds % 60
-      game.otherProfileCreatedLine.textContent = t('profileCreatedLine', { days, hours, minutes, seconds })
+      game.otherProfileCreatedLine.textContent = `${t('profileCreatedTitle')}: ${t('profileCreatedLine', { days, hours, minutes, seconds })}`
       game.otherProfileCreatedLine.style.display = ''
     } else {
       game.otherProfileCreatedLine.style.display = 'none'

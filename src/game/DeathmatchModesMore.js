@@ -28,9 +28,12 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { okId, bestOf, mapLine, ding, tintZombie, ZB_COLOR } from './DeathmatchModes.js'
 
-export const INF_SPEED = 1.15
-export const INF_TAKES = 0.6
-export const INF_BITE = 1.5
+// (Softer since 2026-12-28: at 1.15 / 0.6 / 1.5 everyone was a zombie in
+// under half a minute. Robots: a round is now about 75-145 seconds.)
+export const INF_SPEED = 1.05
+export const INF_TAKES = 0.8
+export const INF_BITE = 0.7
+export const INF_HEAD_S = 8 // seconds the humans get before anyone can be bitten
 export const VIP_TAKES = 0.5
 export const VIP_PTS = 5
 export const VIP_COLOR = 0xffd23f
@@ -57,11 +60,13 @@ export class Infected {
     this.z = new Set() // the zombies
     this.inf = {} // id -> humans they turned
     this.seen = new Set() // everyone in the round so far
+    this.catches = [] // who turned someone, in order (the last one breaks a tie)
     this._wasZ = false
     this._lastShown = false
     this._tinted = new Map() // id -> group
     this._retint = 0
     this._prev = ''
+    this.t = 0 // seconds into the round
   }
 
   // A zombie keeps the knife.
@@ -73,15 +78,23 @@ export class Infected {
     this.z.clear()
     this.inf = {}
     this.seen = new Set(people.map((p) => p.id))
+    this.catches = []
+    this.t = 0
     if (people.length >= 2) this._turn(people[Math.floor(Math.random() * people.length)].id)
   }
 
   rename(a, b) {
     for (const set of [this.z, this.seen]) if (set.delete(a)) set.add(b)
+    this.catches = this.catches.map((id) => (id === a ? b : id))
     if (this.inf[a] !== undefined) {
       this.inf[b] = (this.inf[b] || 0) + this.inf[a]
       delete this.inf[a]
     }
+  }
+
+  _caught(by) {
+    this.inf[by] = (this.inf[by] || 0) + 1
+    this.catches.push(by)
   }
 
   _turn(id) {
@@ -111,7 +124,7 @@ export class Infected {
   onKill(id, by) {
     if (this.z.has(by) && !this.z.has(id)) {
       this._turn(id)
-      this.inf[by] = (this.inf[by] || 0) + 1
+      this._caught(by)
     }
   }
 
@@ -120,9 +133,20 @@ export class Infected {
     if (!this.z.has(id)) this._turn(id)
   }
 
-  run(people) {
+  // The first seconds of a round nobody human can be hurt: time to spread
+  // out. (`prot`: bots leave them alone meanwhile.)
+  _headStart(people, dt, secs) {
+    this.t += dt || 0
+    const left = secs - this.t
+    if (left <= 0) return
+    const { prot, hp } = this.d
+    for (const p of people) if (!this.z.has(p.id) && hp.has(p.id)) prot.set(p.id, Math.max(prot.get(p.id) || 0, left))
+  }
+
+  run(people, dt) {
     const pm = this.d.pm
     if (pm.phase !== 'play') return
+    this._headStart(people, dt, INF_HEAD_S)
     const ids = new Set(people.map((p) => p.id))
     for (const id of [...this.z]) if (!ids.has(id)) this.z.delete(id)
     // Someone new mid-round: a zombie.
@@ -143,7 +167,12 @@ export class Infected {
 
   _zombiesWin() {
     const k = this.d._kills()
-    this.d.pm._end(bestOf([...this.z], (id) => [this.inf[id] || 0, k[id] || 0]))
+    // Level on people caught and kills: the last to catch someone, else (all
+    // of them fell into the void) the first zombie. Never "a tie": the
+    // zombies did win.
+    const last = (id) => this.catches.lastIndexOf(id) / 1000
+    const best = bestOf([...this.z], (id) => [this.inf[id] || 0, (k[id] || 0) + last(id)])
+    this.d.pm._end(best === 'tie' ? [...this.z][0] : best)
   }
 
   // Time up: the humans still standing win (the most kills of them).
@@ -222,7 +251,7 @@ export class Infected {
   }
 
   startText() {
-    return mapLine(this.d, t('infStart'))
+    return mapLine(this.d, `${t('infStart')} ${t('dmPeace', { n: INF_HEAD_S })}`)
   }
 
   snap(out) {

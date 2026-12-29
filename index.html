@@ -3268,10 +3268,10 @@
                 <div class="stat-row"><span id="profile-public-achievements-label">Achievements</span><span id="profile-public-achievements-value">--</span></div>
                 <div class="stat-row" id="profile-public-region-row" style="display: none"><span id="profile-public-region-label">Region</span><span id="profile-public-region-value">--</span></div>
                 <div class="stat-row" id="profile-public-clan-row" style="display: none"><span id="profile-public-clan-label">Clan</span><span id="profile-public-clan-value">--</span></div>
-                <div class="stat-row"><span>Longest Survival</span><span data-stat="longest-survival">--</span></div>
-                <div class="stat-row"><span>Total Zombies Killed</span><span data-stat="total-kills">--</span></div>
-                <div class="stat-row"><span>Runs Played</span><span data-stat="runs-played">--</span></div>
-                <div class="stat-row"><span>Last Run</span><span data-stat="last-run">--</span></div>
+                <div class="stat-row"><span id="profile-public-longestsurvival-label">Longest Survival</span><span data-stat="longest-survival">--</span></div>
+                <div class="stat-row"><span id="profile-public-totalkills-label">Total Zombies Killed</span><span data-stat="total-kills">--</span></div>
+                <div class="stat-row"><span id="profile-public-runsplayed-label">Runs Played</span><span data-stat="runs-played">--</span></div>
+                <div class="stat-row"><span id="profile-public-lastrun-label">Last Run</span><span data-stat="last-run">--</span></div>
                 <!-- Deathmatch, lifetime (2026-11-28, ProfileUI._renderPublicProfileSection). -->
                 <div class="stat-row"><span id="profile-public-dmkills-label">Deathmatch Kills</span><span id="profile-public-dmkills-value">--</span></div>
                 <div class="stat-row"><span id="profile-public-dmwins-label">Deathmatch Wins</span><span id="profile-public-dmwins-value">--</span></div>
@@ -4620,6 +4620,8 @@
           <button type="button" class="panel-close-btn" aria-label="Close">&times;</button>
           <h2 id="other-profile-name">Player</h2>
           <p id="other-profile-id-line">ID: <span id="other-profile-id" title="Click to copy"></span></p>
+          <!-- Everything under the name scrolls: it's taller than a phone. -->
+          <div id="other-profile-scroll">
           <p id="other-profile-loading" style="display: none">Loading...</p>
           <p id="other-profile-none" style="display: none">This player hasn't completed a run yet.</p>
           <div id="other-profile-columns">
@@ -4631,10 +4633,10 @@
                 <div class="stat-row"><span id="other-profile-achievements-label">Achievements</span><span id="other-profile-achievements-value">--</span></div>
                 <div class="stat-row" id="other-profile-region-row" style="display: none"><span id="other-profile-region-label">Region</span><span id="other-profile-region-value">--</span></div>
                 <div class="stat-row" id="other-profile-clan-row" style="display: none"><span id="other-profile-clan-label">Clan</span><span id="other-profile-clan-value">--</span></div>
-                <div class="stat-row"><span>Total Zombies Killed</span><span id="other-profile-totalkills-value">--</span></div>
-                <div class="stat-row"><span>Runs Played</span><span id="other-profile-runsplayed-value">--</span></div>
-                <div class="stat-row"><span>Longest Survival</span><span id="other-profile-longestsurvival-value">--</span></div>
-                <div class="stat-row"><span>Last Run</span><span id="other-profile-lastrun-value">--</span></div>
+                <div class="stat-row"><span id="other-profile-totalkills-label">Total Zombies Killed</span><span id="other-profile-totalkills-value">--</span></div>
+                <div class="stat-row"><span id="other-profile-runsplayed-label">Runs Played</span><span id="other-profile-runsplayed-value">--</span></div>
+                <div class="stat-row"><span id="other-profile-longestsurvival-label">Longest Survival</span><span id="other-profile-longestsurvival-value">--</span></div>
+                <div class="stat-row"><span id="other-profile-lastrun-label">Last Run</span><span id="other-profile-lastrun-value">--</span></div>
               </div>
               <p id="other-profile-anniversary-line" style="display: none"></p>
               <p id="other-profile-today-line" style="display: none"></p>
@@ -4697,6 +4699,7 @@
               </div>
               <p id="guestbook-status" class="social-note-status"></p>
             </div>
+          </div>
           </div>
         </div>
       </div>

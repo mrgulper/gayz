@@ -698,6 +698,8 @@ test('Deathmatch: guns only break glass, blocks break by hand, then grow back', 
     b0.careful = true
     const careful = D.stepOK(b0, vx, vy, vz)
     b0.careful = false
+    b0.slipAt = Infinity
+    b0.slip = true
     out.carefulBots = careful === false && D.stepOK(b0, vx, vy, vz) === true && D.stepOK({ careful: true }, hx, 187, hz + 40) === true
     s.stop?.()
     g._exitBuildMode?.()
@@ -1218,7 +1220,7 @@ test('Deathmatch modes: Zombie Bounty, Sticks & Stones, Last Block Standing', as
     out.ssThrownKeeps = pm.score[sb[0]] === 4 && pm.score[me] === 1
     D.prot.clear()
     D._hit(sb[0], 999, me)
-    out.ssSwungWipes = pm.score[sb[0]] === 0 && pm.score[me] === 2
+    out.ssSwungWipes = pm.score[sb[0]] === 3 && pm.score[me] === 2
     // A guest's thrown hit comes 1000 higher.
     pm.score[sb[1]] = 3
     D.prot.clear()
@@ -2256,7 +2258,7 @@ test('Deathmatch modes: Infected, VIP, Snowball Fight, Sudden Death', async ({ p
     D._hit(bb[1], 50, me)
     out.noHumanDamage = D.hp.get(bb[1]) === 100
     D._hit(bb[0], 50, me)
-    out.zombieTough = D.hp.get(bb[0]) === 70
+    out.zombieTough = D.hp.get(bb[0]) === 60
     D._hit(bb[1], 999, bb[0])
     out.turned = R.z.has(bb[1]) && pm.bots.get(bb[1]).w === 'melee' && R.inf[bb[0]] === 1
     pm.update(0.05)
@@ -2266,7 +2268,7 @@ test('Deathmatch modes: Infected, VIP, Snowball Fight, Sudden Death', async ({ p
     D.prot.clear()
     R._turn(me)
     pm.update(0.05)
-    out.meZombie = s.weaponId === 'melee' && D.lockedWeapon() && D.speed() > 1.1
+    out.meZombie = s.weaponId === 'melee' && D.lockedWeapon() && D.speed() > 1.02
     // Everyone a zombie: the zombies win.
     for (const p of pm._people()) R.z.add(p.id)
     pm.update(0.05)

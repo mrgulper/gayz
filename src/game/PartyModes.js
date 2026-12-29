@@ -2319,6 +2319,7 @@ export class PartyMode {
     else if (ID_SCORE_MODES.has(this.kind) || (this.ext && !this.ext.teams)) who = w === this.myId ? t('partyPlayerWinsYou') : t('partyPlayerWins', { name: this._name(w) })
     else who = t('partyTeamWins', { team: t(w === 'r' ? 'partyRed' : 'partyBlue') })
     this._endText = `${who}${paid ? ` ${t('partyYouWon', { n: WIN_COINS })}` : ''}`
+    this.overText = who // (Deathmatch's board says it.)
   }
 
   // "You and Bean tie for first place!", or that nobody won.

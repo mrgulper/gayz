@@ -488,6 +488,8 @@ html.ui-theme-old .panel-box #cloudsave-region-select {
   resize: none;
   flex: 1 1 auto;
 }
+html.ui-theme-old #other-profile-notes-input { color: #2b1d0e; background: rgba(255, 248, 226, 0.6); border-color: #7a4e24; }
+html.ui-theme-old #other-profile-notes-input::placeholder { color: #6b4a22; opacity: 1; }
 
 .friend-name {
   flex: 1;

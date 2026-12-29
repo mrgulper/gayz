@@ -38,8 +38,9 @@
 //   mode). Time up: the most points.
 // - sticks (Sticks & Stones): knife and tomahawk only (no Coming Soon
 //   guns - Gaymi: not until they say so). Thrown ones hit players too. A
-//   swung (close-up) kill wipes the victim's score back to 0; a thrown
-//   kill is just a kill. Kills = score, most wins.
+//   swung (close-up) kill takes SS_LOSE point off the victim's score; a
+//   thrown kill is just a kill. Kills = score, most wins. (Until 2026-12-28
+//   a swung kill wiped the score to 0: whole rounds ended 1-0.)
 // - lastBlock (Last Block Standing): blocks never grow back, and after
 //   LB_GRACE seconds the floor crumbles from the edges in, a block every
 //   LB_STEP seconds, down to LB_MIN from the middle. Shot = respawn as
@@ -65,10 +66,11 @@
 // Batch 6 (2026-11-28, Gaymi's picks; both Deathmatches):
 // - bonk (Bonk Arena): everyone holds a big toy hammer (the knife's swing,
 //   a blocky hammer look - makeHammer). A hit does no damage: it knocks
-//   them flying away from you (BK_PUSH out, BK_UP up), a little harder for
-//   every bonk on them in a row (BK_COMBO). Knock someone into the void
+//   them flying away from you (BK_PUSH out, BK_UP up), harder for every bonk
+//   they took since they last fell (BK_COMBO). Knock someone into the void
 //   and it's your kill (the last one to bonk them in BK_CREDIT seconds).
-//   Falling on your own is a death, nobody's kill. Most kills wins. No
+//   Falling on your own is a death, nobody's kill. The map's edges crumble
+//   to an island BK_MIN blocks from the middle. Most kills wins. No
 //   kill-streak rewards (DeathmatchStreaks KS_OFF).
 // Batch 9 (2026-11-28): Infected (free for all), VIP (Team only) and
 // Snowball Fight (both) - in DeathmatchModesMore.js.
@@ -117,6 +119,7 @@ export const ZB_PTS = 3 // points for killing the bounty
 export const ZB_COLOR = 0x5fd35a
 const ZB_HUNT = 45 // blocks: bots go after the bounty from this far
 export const SS_GUNS = ['melee', 'tomahawk']
+export const SS_LOSE = 1 // points a close-up kill takes off the victim
 export const LB_GRACE = 20 // seconds before the floor starts crumbling
 export const LB_STEP = 2 // seconds for each block the edge moves in
 export const LB_MIN = 6 // the last bit of floor, blocks from the middle
@@ -144,9 +147,12 @@ const DOM_BOTS = 0.7 // share of bots that play the zones (the rest hunt)
 const DOM_REPICK = 8 // seconds before a bot thinks again about which zone
 export const BK_PUSH = 13 // blocks a second a bonk throws you (guess)
 export const BK_UP = 6.5 // ...and up (guess)
-export const BK_COMBO = 0.2 // each bonk in a row on someone: this much harder (guess)
-const BK_COMBO_MAX = 4 // ...up to this many in a row
-const BK_COMBO_S = 3 // seconds between bonks that still count as in a row
+export const BK_COMBO = 0.25 // each bonk you took since you last fell: this much harder
+const BK_COMBO_MAX = 10 // ...up to this many
+export const BK_GRACE = 8 // seconds before the edges start to crumble
+export const BK_STEP = 1.5 // seconds for each block they move in
+export const BK_MIN = 13 // the island left, blocks from the middle
+const BK_BOT_NEAR = 9 // blocks: a bot this close goes round to the inner side
 export const BK_CREDIT = 8 // seconds a bonk still counts when they fall (guess)
 const BK_DECAY = 3 // how fast a knock slows down
 const BK_BOT_REST = 0.5 // extra seconds between a bot's swings
@@ -1670,12 +1676,12 @@ class SticksStones {
     return SS_GUNS[n % 2]
   }
 
-  // A swung kill (not thrown): their score back to 0.
+  // A swung kill (not thrown): they lose a point.
   onKill(id, by) {
     if (this.d.lastThrown) return
     const k = this.d._kills()
     if (!(k[id] > 0)) return
-    k[id] = 0
+    k[id] = Math.max(0, k[id] - SS_LOSE)
     this.wipes.push({ n: ++this.wipeN, v: id, k: by })
     this.wipes = this.wipes.slice(-6)
   }
@@ -1736,14 +1742,21 @@ class LastBlock {
     return this.d.map.half + 2
   }
 
+  // How the floor goes: [seconds before it starts, seconds a block, the last
+  // bit left]. (Bonk Arena has its own.)
+  get pace() {
+    return [LB_GRACE, LB_STEP, LB_MIN]
+  }
+
   // Blocks from the middle the floor still reaches.
   edge() {
-    const steps = Math.max(0, Math.floor((this.t - LB_GRACE) / LB_STEP))
-    return Math.max(LB_MIN, this._start - steps)
+    const [wait, step, min] = this.pace
+    const steps = Math.max(0, Math.floor((this.t - wait) / step))
+    return Math.max(min, this._start - steps)
   }
 
   crumbling() {
-    return this.t >= LB_GRACE
+    return this.t >= this.pace[0]
   }
 
   begin() {
@@ -2213,12 +2226,14 @@ export function makeHammer() {
   return group
 }
 
-class BonkArena {
+// (Its floor crumbles like Last Block Standing's, down to an island small
+// enough to be knocked off: on the whole map nobody ever was.)
+class BonkArena extends LastBlock {
   constructor(d) {
-    this.d = d
+    super(d)
     this.noDamage = true
     this.lastBy = {} // id -> { by, t } (who bonked them last, when)
-    this.combo = {} // id -> { n, t }
+    this.combo = {} // id -> { n } (bonks taken since they last fell)
     this.knocks = [] // { n, id, x, z } - for guests: knocks on them
     this.knockN = 0
     this._seenKnock = null
@@ -2238,7 +2253,27 @@ class BonkArena {
     if (tm && tm._gunId === 'melee') tm._gunId = null
   }
 
+  get pace() {
+    return [BK_GRACE, BK_STEP, BK_MIN]
+  }
+
+  // Falling is a death here, never out of the round; the most kills win
+  // when the time is up, the way every plain Deathmatch ends.
+  onFell() {}
+
+  run(people, dt) {
+    if (this.d.pm.phase === 'play') this.t += dt
+  }
+
+  timeUp() {
+    const d = this.d
+    if (d.teams) return d.pm._end(bestOf(['r', 'b'], (id) => [d.pm.score[id] || 0, 0]))
+    const k = d._kills()
+    d.pm._end(bestOf(Object.keys(k), (id) => [k[id] || 0, -(d.deaths[id] || 0)]))
+  }
+
   begin() {
+    super.begin()
     this.lastBy = {}
     this.combo = {}
     this.knocks = []
@@ -2291,8 +2326,8 @@ class BonkArena {
       len = 1
     }
     const c = this.combo[id]
-    const n = c && now - c.t < BK_COMBO_S ? Math.min(BK_COMBO_MAX, c.n + 1) : 0
-    this.combo[id] = { n, t: now }
+    const n = c ? Math.min(BK_COMBO_MAX, c.n + 1) : 0
+    this.combo[id] = { n }
     const push = BK_PUSH * (1 + BK_COMBO * n)
     const kx = (dx / len) * push
     const kz = (dz / len) * push
@@ -2343,6 +2378,33 @@ class BonkArena {
     b.shotIn += BK_BOT_REST
   }
 
+  // Close to someone: round to their inner side, so the bonk sends them
+  // out towards the edge.
+  botGoal(b, people) {
+    const d = this.d
+    const h = d.pm.home
+    if (!h) return null
+    let foe = null
+    let fd = BK_BOT_NEAR
+    for (const p of people) {
+      if (p.y > b.y + 2 || p.y < b.y - 2 || !d._foe(b.id, p.id) || !d.hp.has(p.id) || d.prot.has(p.id)) continue
+      const dd = Math.hypot(p.x - b.x, p.z - b.z)
+      if (dd < fd) {
+        fd = dd
+        foe = p
+      }
+    }
+    if (!foe) return super.botGoal(b)
+    // The nearest side of the map from them is the way out.
+    const ox = foe.x - h.x
+    const oz = foe.z - h.z
+    const alongX = Math.abs(ox) > Math.abs(oz)
+    const x = foe.x - (alongX ? Math.sign(ox) * 1.7 : 0)
+    const z = foe.z - (alongX ? 0 : Math.sign(oz) * 1.7)
+    if (Math.hypot(x - b.x, z - b.z) < 0.5 || !d.brain._open(b, x, z)) return null
+    return { id: `bk${foe.id}`, x, z }
+  }
+
   onPlaced(b) {
     b.knock = null
   }
@@ -2360,6 +2422,7 @@ class BonkArena {
     const d = this.d
     const s = d.s
     if (d.pm.phase !== 'play') return
+    super.events()
     if (s.weaponId !== 'melee') s.forceWeapon?.('melee')
   }
 
@@ -2372,11 +2435,12 @@ class BonkArena {
   }
 
   snap(out) {
-    return { bo: this.knocks.map((k) => `${k.n},${out(k.id)},${k.x.toFixed(2)},${k.z.toFixed(2)}`).join(';') }
+    return { ...super.snap(out), bo: this.knocks.map((k) => `${k.n},${out(k.id)},${k.x.toFixed(2)},${k.z.toFixed(2)}`).join(';') }
   }
 
   // A guest: a knock on me from the host flings me.
   apply(x) {
+    super.apply(x)
     if (typeof x?.bo !== 'string') return
     const me = this.d.pm.myId
     const list = x.bo ? x.bo.split(';').map((r) => r.split(',')).filter((a) => a.length === 4 && okId(a[1])).map(([n, id, kx, kz]) => ({ n: Number(n) || 0, id, x: Number(kx) || 0, z: Number(kz) || 0 })) : []

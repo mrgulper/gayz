@@ -2,7 +2,7 @@
 // (kill_100, streak_20, etc., each claimed once ever). A GLOBAL rotation:
 // every player sees the exact same currently-active quests at the same
 // real-world moment, computed deterministically from wall-clock time (a
-// seeded PRNG keyed by a fixed-length time bucket index) rather than each
+// fixed-length time bucket index) rather than each
 // player tracking their own local spawn history from whenever they first
 // opened the game. This means the rotation "resets" on a real schedule
 // even if nobody was online to trigger it - whoever logs in next sees
@@ -10,10 +10,12 @@
 // needed (every browser derives the identical selection independently).
 // Only PROGRESS and CLAIMED status are personal/local - this player's own
 // kill count toward a shared quest, not a shared counter.
-const STORAGE_KEY = 'gayz-rolling-quests-v2'
+const STORAGE_KEY = 'gayz-rolling-quests-v3'
 export const SPAWN_INTERVAL_MS = 30 * 60 * 1000
-export const QUESTS_PER_SPAWN = 5
-export const EXPIRE_MS = 3 * 60 * 60 * 1000
+// One new quest each time, and each lasts exactly as long as it takes to go
+// through all 8 kinds: 8 on the list, never two of the same (it was 30 at
+// once, the same 8 kinds over and over, and one good game paid thousands).
+export const EXPIRE_MS = 4 * 60 * 60 * 1000
 const BUCKET_LOOKBACK = Math.ceil(EXPIRE_MS / SPAWN_INTERVAL_MS) + 1
 
 // Deliberately non-round targets (11/23/58, not 10/25/50) so a quest
@@ -31,34 +33,12 @@ export const QUEST_TEMPLATES = [
   { type: 'runs', target: 3, titleKey: 'rollingQuestRuns', rewardCoins: 280, rewardXp: 90, rarity: 'epic' },
 ]
 
-// Deterministic PRNG (mulberry32) - the same seed always produces the same
-// sequence, which is the whole point here: every player's browser derives
-// the identical quest selection for a given bucket index with no server
-// round-trip involved.
-function mulberry32(seed) {
-  let t = seed >>> 0
-  return function () {
-    t += 0x6d2b79f5
-    let r = Math.imul(t ^ (t >>> 15), t | 1)
-    r ^= r + Math.imul(r ^ (r >>> 7), r | 61)
-    return ((r ^ (r >>> 14)) >>> 0) / 4294967296
-  }
-}
+// The order they come round in: easy and hard ones mixed.
+const ORDER = [0, 4, 6, 2, 3, 7, 1, 5]
 
-// Which QUEST_TEMPLATES indexes are active for a given 30-minute bucket -
-// pure function of the bucket index, so it's cheap to recompute on every
-// call rather than caching (no per-kill hot path concerns; this runs at
-// most BUCKET_LOOKBACK times per activeQuests() call).
-function templatesForBucket(bucket) {
-  const rand = mulberry32(bucket)
-  const pool = QUEST_TEMPLATES.map((_, i) => i)
-  const picked = []
-  for (let i = 0; i < QUESTS_PER_SPAWN && pool.length > 0; i++) {
-    const idx = Math.floor(rand() * pool.length)
-    picked.push(pool.splice(idx, 1)[0])
-  }
-  return picked
-}
+// Which QUEST_TEMPLATES index a 30-minute bucket brings - the same for
+// every player, straight from the clock.
+const templateForBucket = (bucket) => ORDER[bucket % ORDER.length]
 
 function loadState() {
   try {
@@ -125,17 +105,13 @@ export class RollingQuests {
     const currentBucket = Math.floor(now / SPAWN_INTERVAL_MS)
     const results = []
     for (let b = currentBucket; b > currentBucket - BUCKET_LOOKBACK && b >= 0; b--) {
-      const spawnedAtBase = b * SPAWN_INTERVAL_MS
-      if (now - spawnedAtBase >= EXPIRE_MS) continue
-      for (const [slot, templateIndex] of templatesForBucket(b).entries()) {
-        const spawnedAt = spawnedAtBase + slot
-        if (this.state.claimed.has(spawnedAt)) continue
-        results.push({
-          spawnedAt,
-          progress: this.state.progress[spawnedAt] || 0,
-          template: QUEST_TEMPLATES[templateIndex],
-        })
-      }
+      const spawnedAt = b * SPAWN_INTERVAL_MS
+      if (now - spawnedAt >= EXPIRE_MS || this.state.claimed.has(spawnedAt)) continue
+      results.push({
+        spawnedAt,
+        progress: this.state.progress[spawnedAt] || 0,
+        template: QUEST_TEMPLATES[templateForBucket(b)],
+      })
     }
     return results
   }
@@ -174,16 +150,10 @@ export class RollingQuests {
   // Safe to call repeatedly - a no-op if already claimed or not yet at
   // target. Returns the reward on an actual successful claim (so the
   // caller knows whether/what to show a toast for), otherwise null.
-  // Re-derives which template spawnedAt refers to from its bucket+slot
-  // (spawnedAt = bucket*SPAWN_INTERVAL_MS + slot) rather than needing a
-  // stored list, matching activeQuests()'s own pure-function approach.
   claim(spawnedAt, game) {
     if (this.state.claimed.has(spawnedAt)) return null
-    const bucket = Math.floor(spawnedAt / SPAWN_INTERVAL_MS)
-    const slot = spawnedAt - bucket * SPAWN_INTERVAL_MS
-    const templateIndex = templatesForBucket(bucket)[slot]
-    if (templateIndex === undefined) return null
-    const template = QUEST_TEMPLATES[templateIndex]
+    const template = QUEST_TEMPLATES[templateForBucket(Math.floor(spawnedAt / SPAWN_INTERVAL_MS))]
+    if (!template) return null
     const progress = this.state.progress[spawnedAt] || 0
     if (progress < template.target) return null
     this.state.claimed.add(spawnedAt)

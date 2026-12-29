@@ -1726,7 +1726,7 @@ body.touch-play-on #swarm-bar { top: 74px; }
 @media (min-width: 561px) and (max-height: 500px) {
   body.touch-play-on #swarm-bar { top: 57px; }
   body.horde-on.touch-play-on #build-play-msg { max-width: calc(100vw - 260px); }
-  body.horde-on.touch-play-on #build-play-msg:not(.loot-big) { font-size: 22px; }
+  body.horde-on.touch-play-on #build-play-msg:not(.loot-big) { top: 88px; font-size: 22px; }
 }
 #swarm-bar b { font-weight: 400; }
 #swarm-bar em { font-style: normal; }
@@ -1738,11 +1738,11 @@ body.horde-on :is(#play-inventory, #build-play-ammo, #build-hotbar, .play-pill:n
 #takeback-bar-2 { top: 118px; }
 body.touch-play-on #takeback-bar { top: 74px; }
 body.touch-play-on #takeback-bar-2 { top: 106px; }
-@media (max-height: 430px) { body.tb-two #build-play-msg { top: 140px; } }
+@media (max-height: 430px) { body.tb-two #build-play-msg, body.touch-play-on.tb-two #build-play-msg:not(.loot-big) { top: 140px; } }
 /* The Blackout's health bar (#made-boss-bar) is up: under that. */
 body.tb-boss #takeback-bar { top: 102px; }
 body.touch-play-on.tb-boss #takeback-bar { top: 116px; }
-@media (max-height: 430px) { body.tb-boss #build-play-msg { top: 150px; } }
+@media (max-height: 430px) { body.tb-boss #build-play-msg, body.touch-play-on.tb-boss #build-play-msg:not(.loot-big) { top: 150px; } }
 .takeback-bar b { font-weight: 400; }
 .takeback-bar em { font-style: normal; }
 .takeback-bar .escort-track span { background: #ffb020; }
@@ -2322,6 +2322,12 @@ html.ui-theme-old .compass-mark { border-bottom-color: #6b3f17; }
   pointer-events: none;
 }
 #dm-board.on { display: block; }
+/* Who won, over the title; what used to lie on the board steps aside. */
+.dm-board-won { margin: 0 0 2px; text-align: center; font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-size: 22px; line-height: 1.15; }
+.dm-board-won:empty { display: none; }
+body.dm-board-on :is(#build-play-msg, #build-play-health, #build-play-ammo, #build-hotbar, #play-ring-bar, #build-try-crosshair, #play-pills, #dm-top) { visibility: hidden; }
+body.dm-board-on #touch-play .tp-btn:not(.tp-pause) { visibility: hidden; }
+body.dm-board-on #touch-play .tp-pause { top: calc(50% - 22px); left: max(12px, env(safe-area-inset-left)); margin: 0; }
 #dm-board h3 { margin: 0 0 8px; text-align: center; font-size: 18px; }
 .dm-board-row { display: grid; grid-template-columns: 1fr 52px 52px 52px; gap: 6px; padding: 3px 4px; border-radius: 6px; }
 .dm-board-row span:not(:first-child) { text-align: center; }
@@ -2391,10 +2397,9 @@ body:has(#dm-killcam.on) #build-try-crosshair { visibility: hidden; }
   font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif;
   font-weight: 400;
   font-size: 26px;
+  line-height: 1.1;
   color: #ff5a4e;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .dm-kc-name.team-r { color: #e8443a; }
 .dm-kc-name.team-b { color: #3a7be8; }
@@ -2612,6 +2617,11 @@ body.touch-play-on #nv-bar .nv-key { display: none; }
   pointer-events: none;
 }
 #dm-top.on { display: flex; }
+/* An upright phone: under the round buttons, and the message under that. */
+@media (orientation: portrait) and (max-width: 700px) {
+  body.touch-play-on #dm-top { top: 206px !important; } /* (PartyDeathmatch puts it under the top line.) */
+  body.touch-play-on:has(#dm-top.on) #build-play-msg { top: max(22%, 250px); }
+}
 #dm-top b { font-family: 'Luckiest Guy', 'Bebas Neue', sans-serif; font-weight: 400; font-size: 22px; line-height: 1.1; }
 #dm-top span { font: 700 14px/1 system-ui, sans-serif; opacity: 0.85; }
 /* Spawn shield (PartyDeathmatch): a little glowing tag in the top bar
@@ -2656,6 +2666,13 @@ html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--b
    spot of its own there, so it never covers the board on a phone. */
 #dm-board #party-vote.dm-map-vote { position: static; transform: none; width: 100%; margin-top: 10px; padding: 8px 0 0; background: none; border: 0; border-top: 1px solid var(--biome-edge, rgba(255, 255, 255, 0.18)); border-radius: 0; }
 #dm-board { max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; }
+/* A phone on its side: the names on the left, coins, awards and the map
+   vote beside them (they ran off the bottom). */
+@media (max-height: 500px) and (min-width: 601px) {
+  #dm-board { width: min(calc(100vw - 180px), 700px); padding: 10px 14px; }
+  #dm-board .dm-board-row { float: left; clear: left; width: 52%; box-sizing: border-box; }
+  #dm-board > :is(.dm-awards, .dm-pay), #dm-board #party-vote.dm-map-vote { width: auto; margin: 0 0 8px 54%; }
+}
 /* Final Kill Cam (DeathmatchFinalCam.js): black bars and a banner. */
 #dm-finalcam { position: fixed; inset: 0; z-index: 7; display: none; pointer-events: none; }
 #dm-finalcam.on { display: block; }
@@ -2673,6 +2690,8 @@ html.ui-theme-biome #play-photo-lens input[type="range"] { accent-color: var(--b
 #dm-finalcam .dm-fc-line span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 40vw; }
 #dm-finalcam .dm-fc-w { height: 22px; width: auto; }
 #dm-finalcam .mine { color: #ffd23f; }
+/* (Gold on the biome themes' pale card couldn't be read.) */
+html.ui-theme-biome #dm-finalcam :is(.dm-fc-tag, .mine) { color: var(--biome-accent); }
 #dm-finalcam .team-r { color: #e8443a; }
 #dm-finalcam .team-b { color: #3a7be8; }
 /* (You're watching someone else's kill: your own bars make room for the card.) */
