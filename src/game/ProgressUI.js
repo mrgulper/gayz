@@ -17,7 +17,7 @@ import { GLOBETROTTER_SECONDS, POINTS_PER_KILL, POINTS_PER_WAVE } from './PlayRu
 import { QUESTS } from './Quests.js'
 import { SKIN_RARITIES } from './InventorySkins.js'
 import { EXPIRE_MS as ROLLING_QUEST_EXPIRE_MS } from './RollingQuests.js'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { logNotice } from './NotifyHistory.js'
 import { addToWorldGoal, sendWorldGoalPending, noteMyWorldGoalPart } from './WorldGoal.js'
 import { addOutbreakKills, myOutbreakCountry, noteMyOutbreakPart, outbreakSeason, sendOutbreakPending } from './WorldOutbreak.js'
@@ -833,7 +833,7 @@ function _renderMadeAchievements(game, filter, sortMode) {
     how.className = 'perk-cost'
     how.textContent = got ? t('achievementUnlockedShort') : `${madeAchHint(a)}${goal > 1 ? ` (${t('madeAchProgress', { have: have.toLocaleString(), goal: goal.toLocaleString() })})` : ''}`
     btn.append(name, how)
-    const extra = [a.text, a.prize ? t('madeAchHasPrize') : '', a.until && !over ? t('madeAchEnds', { date: new Date(a.until).toLocaleDateString() }) : '', over ? t('madeAchEnded') : ''].filter(Boolean).join(' · ')
+    const extra = [a.text, a.prize ? t('madeAchHasPrize') : '', a.until && !over ? t('madeAchEnds', { date: new Date(a.until).toLocaleDateString(dateLang()) }) : '', over ? t('madeAchEnded') : ''].filter(Boolean).join(' · ')
     if (extra) {
       const lore = document.createElement('span')
       lore.className = 'perk-lore'
@@ -1214,7 +1214,7 @@ export function _renderPrestigeHistory(game) {
   }
   game.prestigeHistoryList.style.display = ''
   game.prestigeHistoryList.innerHTML = [...game.metaProgress.prestigeHistory].reverse().map((entry) => `
-    <p class="nearly-there-line">${_escapeHtml(t('prestigeHistoryLine', { level: entry.level, date: new Date(entry.ts).toLocaleDateString() }))}</p>
+    <p class="nearly-there-line">${_escapeHtml(t('prestigeHistoryLine', { level: entry.level, date: new Date(entry.ts).toLocaleDateString(dateLang()) }))}</p>
   `).join('')
 }
 

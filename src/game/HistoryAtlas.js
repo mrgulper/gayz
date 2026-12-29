@@ -39,6 +39,7 @@
 // Volcanoes button (plate lines + famous volcanoes and quakes). Their
 // code lives in AtlasLearn.js (added to this class at the bottom).
 import { t } from './i18n.js'
+import { countryIn } from './CountryNames.js'
 import { drawEarthView, mapText } from './EarthAtlas.js'
 import { earthCountry } from './SpawnMap.js'
 import { countryCenters } from './EarthAtlas.js'
@@ -971,7 +972,7 @@ class HistoryAtlasScreen {
       this._setRow(`<button type="button" data-act="guess"${g.pin ? '' : ' disabled'}>${esc(t('whereGuessBtn'))}</button><button type="button" data-act="giveUp">${esc(t('whereGiveUp'))}</button>`)
       return
     }
-    box.querySelector('.wt-msg').textContent = g.gaveUp ? t('whereGaveUp', { place: g.spot.country || t('travelSomewhere') }) : t('whereResult', { km: areaText(g.km, t('cfNumLocale')), place: g.spot.country || t('travelSomewhere') })
+    box.querySelector('.wt-msg').textContent = g.gaveUp ? t('whereGaveUp', { place: countryIn(g.spot.country) || t('travelSomewhere') }) : t('whereResult', { km: areaText(g.km, t('cfNumLocale')), place: countryIn(g.spot.country) || t('travelSomewhere') })
     box.querySelector('.wt-sub').textContent = g.coins ? t('whereCoins', { n: g.coins }) : ''
     this._setRow(`<button type="button" data-act="back">${esc(t('whereBack'))}</button>`)
   }
@@ -1224,7 +1225,7 @@ class HistoryAtlasScreen {
       dot(g.spot, '#2ecc71', 9)
       ctx.textAlign = 'left'
       ctx.textBaseline = 'middle'
-      mapText(ctx, g.spot.country || t('travelSomewhere'), ax + 14 * k, ay, 15 * k, '#2a1d16', 700)
+      mapText(ctx, countryIn(g.spot.country) || t('travelSomewhere'), ax + 14 * k, ay, 15 * k, '#2a1d16', 700)
     }
     if (g.pin) dot(g.pin, '#e74c3c', 8)
   }

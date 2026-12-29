@@ -14,7 +14,7 @@ import { MONSTER_KINDS } from './ZombieKinds.js'
 import { biomeName } from './OpenWorld.js'
 import { bookPictures } from './ZombieBook.js'
 import { saveShopProgress } from './Game.js'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 
 const $ = (id) => document.getElementById(id)
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]))
@@ -78,7 +78,7 @@ function pic(c, cls = '') {
 function when(ms) {
   if (!ms) return '?'
   try {
-    return new Date(ms).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
+    return new Date(ms).toLocaleDateString(dateLang(), { year: 'numeric', month: 'short', day: 'numeric' })
   } catch {
     return '?'
   }

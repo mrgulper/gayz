@@ -8,7 +8,7 @@
 // this game's kills and chests. Which headline, joke and stories you get
 // is picked from today's date, so it's the same paper all day and a new
 // one tomorrow (the numbers in it are always the latest).
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { openScreen } from './CampScreen.js'
 import { loadBook, BOOK_IDS } from './ZombieBook.js'
 
@@ -58,7 +58,7 @@ export function frontPage(s, now = new Date()) {
   const first = dayPick(day, 11, STORIES)
   const stories = []
   for (let i = 0; i < PER_PAGE; i++) stories.push(t(`newsStory${(first + i * 2) % STORIES}`, vars))
-  return { date: now.toLocaleDateString(), headline, stories }
+  return { date: now.toLocaleDateString(dateLang()), headline, stories }
 }
 
 export function openNewspaper(s) {

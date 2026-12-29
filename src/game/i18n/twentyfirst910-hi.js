@@ -6,7 +6,7 @@ export default {
   lobbyRaffleChip: "लॉबी लॉटरी",
   capTitle: "कप्तान चुनाव",
   capStart: "कप्तान चुनाव! लाल कप्तान: {r}। नीला कप्तान: {b}।",
-  capDone: "टीमें चुन ली गईं - चलो शुरू करें!",
+  capDone: "टीमें चुन ली गईं - चलें शुरू करें!",
   capHudYou: "आपकी बारी! ({n}s)",
   capHudThem: "{name} चुन रहे हैं... ({n}s)",
   capCaptain: "कप्तान {name}",

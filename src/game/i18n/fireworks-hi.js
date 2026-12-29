@@ -34,6 +34,6 @@ export default {
   fwLaunch: 'लॉन्च!',
   fwPlaying: 'शो चल रहा है...',
   fwWait: '{n} सेकंड में तैयार',
-  fwLaunched: 'आतिशबाज़ी छूटी! ऊपर देखो!',
+  fwLaunched: 'आतिशबाज़ी छूटी! ऊपर देखें!',
   fwLaunchedOnline: 'आतिशबाज़ी छूटी! पास के सभी लोग इसे देख सकते हैं।',
 }

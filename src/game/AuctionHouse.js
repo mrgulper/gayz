@@ -86,6 +86,12 @@ function nick(game) {
   return (game.settings.nickname || '').trim().slice(0, 24) || game._defaultNickname().slice(0, 24)
 }
 
+// "Loading..." where the cards go. The CSS shows it only after a moment, so
+// a quick answer never flashes it.
+export function loadingLine() {
+  return `<p class="inv-skin-empty market-loading">${_escapeHtml(t('shareLoading'))}</p>`
+}
+
 // ---- view switch (Buy Now / Auctions) -------------------------------------
 
 export function showMarketView(game, view) {
@@ -99,9 +105,9 @@ export function showMarketView(game, view) {
   if (auctions) {
     if (game._auctions === 'error') game._auctions = null
     renderAuctions(game)
-    loadAuctions(game)
+    if (!watchAuctions(game)) loadAuctions(game)
     collectAuctions(game)
-  }
+  } else stopWatching(game)
   const scroller = document.querySelector('#market-panel .panel-fixed-content')
   if (scroller) scroller.scrollTop = 0
 }
@@ -120,13 +126,17 @@ export function bindAuctionHouse(game) {
       if (!st || st.mode !== 'auction') return
       st.hours = Number(btn.dataset.hours) || DEFAULT_HOURS
       paintHours(st.hours)
-      updateDialogFee(game)
+      game._updateTradeDialogFee()
     })
   }
   // Time left counts down while the Auctions view is showing.
   setInterval(() => {
+    collectWhenOver(game)
     const box = document.getElementById('auction-view')
-    if (!box || box.style.display === 'none' || !box.getClientRects().length) return
+    if (!box || box.style.display === 'none' || !box.getClientRects().length) {
+      stopWatching(game)
+      return
+    }
     const now = Date.now()
     let ended = false
     for (const el of box.querySelectorAll('.auction-time[data-ends]')) {
@@ -135,13 +145,97 @@ export function bindAuctionHouse(game) {
       el.classList.toggle('soon', ends - now < 5 * 60000)
       if (ends <= now) ended = true
     }
-    if (ended && !game._auctionsLoading) loadAuctions(game)
+    if (!ended) return
+    if (game._auctionsUnwatch) {
+      game._auctions = game._auctions.filter((a) => a.endsAt > now)
+      renderAuctions(game)
+    } else if (!game._auctionsLoading) loadAuctions(game)
   }, 1000)
+}
+
+// ---- live while the view is open (2026-12-28) ------------------------------
+
+// The server says when anything changes (one read per change), so a card
+// never still says "You lead" after someone bid more. False = can't watch.
+function watchAuctions(game) {
+  if (game._auctionsUnwatch) return true
+  if (!online(game) || !api(game).watchOpenAuctions) return false
+  game._auctionsUnwatch = api(game).watchOpenAuctions((list) => {
+    if (game._auctionsUnwatch) showAuctions(game, list)
+  }, () => {
+    stopWatching(game)
+    loadAuctions(game)
+  })
+  return true
+}
+
+function stopWatching(game) {
+  game._auctionsUnwatch?.()
+  game._auctionsUnwatch = null
+}
+
+// A fresh list: remembers which auctions are mine to collect from later,
+// and gives held coins back the moment someone bids more.
+function showAuctions(game, list) {
+  const now = Date.now()
+  const me = game._cloudUid
+  const led = new Set(Array.isArray(game._auctions) && me ? game._auctions.filter((a) => a.bidderUid === me).map((a) => a.id) : [])
+  game._auctions = list.filter((a) => skinOf(a.skinId) && a.endsAt > now).sort((a, b) => (a.endsAt || 0) - (b.endsAt || 0))
+  game._auctionOutbid ||= new Set()
+  let lost = false
+  for (const a of game._auctions) {
+    if (!me) break
+    if (a.sellerUid === me || a.bidderUid === me) noteMine(game, a)
+    if (a.bidderUid === me) game._auctionOutbid.delete(a.id)
+    else if (led.has(a.id)) {
+      game._auctionOutbid.add(a.id)
+      lost = true
+    }
+  }
+  refreshBidDialog(game)
+  renderAuctions(game)
+  if (lost) collectAuctions(game)
+}
+
+// Someone bid while the bid window is open: its lowest bid moves with it.
+function refreshBidDialog(game) {
+  const st = game._tradeDialogState
+  if (st?.mode !== 'bid') return
+  const a = game._auctions.find((x) => x.id === st.auction.id)
+  if (!a) return
+  st.auction = a
+  st.min = minNextBid(a)
+  game._updateTradeDialogFee()
+}
+
+// Auctions I sell or lead: id -> when it ends (and how often I tried).
+function noteMine(game, a) {
+  game._auctionMine ||= new Map()
+  game._auctionMine.set(a.id, { endsAt: a.endsAt, tries: 0 })
+}
+
+// One of them just ended: pay out now, not at the next visit. A few tries,
+// as this clock can be a little ahead of the server's.
+const COLLECT_WAIT = 1500
+const COLLECT_AGAIN = 5000
+const COLLECT_TRIES = 5
+function collectWhenOver(game) {
+  if (!game._auctionMine?.size || game._collectingAuctions || game.gameStarted) return
+  const now = Date.now()
+  let due = false
+  for (const [id, m] of game._auctionMine) {
+    if (now < m.endsAt + COLLECT_WAIT + m.tries * COLLECT_AGAIN) continue
+    due = true
+    m.tries++
+    if (m.tries >= COLLECT_TRIES) game._auctionMine.delete(id)
+  }
+  if (due) collectAuctions(game)
 }
 
 // ---- loading + cards -------------------------------------------------------
 
 export async function loadAuctions(game) {
+  if (game._auctionsUnwatch) return // already live
   if (!online(game)) {
     game._auctions = 'error'
     renderAuctions(game)
@@ -149,15 +243,14 @@ export async function loadAuctions(game) {
   }
   game._auctionsLoading = true
   try {
-    const list = await api(game).fetchOpenAuctions()
-    game._auctions = list.filter((a) => skinOf(a.skinId)).sort((a, b) => (a.endsAt || 0) - (b.endsAt || 0))
+    showAuctions(game, await api(game).fetchOpenAuctions())
   } catch (err) {
     console.warn('Auctions failed to load', err)
     game._auctions = 'error'
+    renderAuctions(game)
   } finally {
     game._auctionsLoading = false
   }
-  renderAuctions(game)
 }
 
 function filtered(game) {
@@ -177,7 +270,7 @@ export function renderAuctions(game) {
   if (help) help.textContent = t('ahHelp', { n: MAX_OPEN })
   if (!grid) return
   if (game._auctions == null) {
-    grid.innerHTML = ''
+    grid.innerHTML = loadingLine()
     return
   }
   if (game._auctions === 'error') {
@@ -203,7 +296,7 @@ export function renderAuctions(game) {
     const id = String(a.id).replace(/[^A-Za-z0-9_-]/g, '')
     const mine = !!me && a.sellerUid === me
     const lead = !!me && a.bidderUid === me
-    const outbid = !lead && held[a.id] > 0
+    const outbid = !lead && (held[a.id] > 0 || !!game._auctionOutbid?.has(a.id))
     const bids = _safeStatNumber(a.bids)
     const classes = ['inv-skin-card', 'auction-card']
     if (mine) classes.push('owned')
@@ -219,8 +312,8 @@ export function renderAuctions(game) {
       + '<img class="inv-skin-card-img" alt="" draggable="false" />'
       + `<span class="auction-time${ends - now < 5 * 60000 ? ' soon' : ''}" data-ends="${ends}">${_escapeHtml(timeLeftText(ends, now))}</span>`
       + (tag ? `<span class="auction-tag">${_escapeHtml(tag)}</span>` : '')
-      + `<span class="market-card-seller">${_escapeHtml(who)}</span>`
-      + `<span class="inv-skin-card-price">${_escapeHtml(price)}</span>`
+      + `<span class="auction-foot"><span class="market-card-seller">${_escapeHtml(who)}</span>`
+      + `<span class="inv-skin-card-price">${_escapeHtml(price)}</span></span>`
       + '</button>'
   }).join('')
   for (const a of list) {
@@ -279,11 +372,11 @@ export function openDialog(game, mode, opts) {
     game.tradeDialogTitle.textContent = t('ahCancelTitle', { name: opts.name })
     game.tradeDialogAction.textContent = t('marketCancelBtn')
   }
+  game.tradeDialogAction.disabled = false
   if (priced) {
     game.tradeDialogPrice.value = String(opts.startPrice)
-    updateDialogFee(game)
+    game._updateTradeDialogFee()
   }
-  game.tradeDialogAction.disabled = false
   game.tradeDialog.style.display = 'flex'
 }
 
@@ -337,7 +430,9 @@ export async function startAuction(game, id, price, hours) {
   await game._removeSkinFromInventory(id)
   game._afterTradeChange()
   try {
-    await api(game).createAuction(uid, nick(game), id, Math.max(1, Math.min(MAX_PRICE, Math.floor(price))), Date.now() + hours * 3600000)
+    const endsAt = Date.now() + hours * 3600000
+    const made = await api(game).createAuction(uid, nick(game), id, Math.max(1, Math.min(MAX_PRICE, Math.floor(price))), endsAt)
+    if (typeof made === 'string') noteMine(game, { id: made, endsAt })
     game._showHomepageToast(t('ahStartedToast', { name: skinName(id), h: hours }))
   } catch (err) {
     console.warn('Starting the auction failed', err)
@@ -379,6 +474,7 @@ export async function placeBid(game, auction, amount) {
     game.coins = Math.max(0, game.coins - pay)
     game._playStats?.countCoins?.('bankOut', 'market', pay)
     game._auctionHeld = { ...(game._auctionHeld || {}), [auction.id]: amount }
+    noteMine(game, { id: auction.id, endsAt: res.auction?.endsAt || nextEndsAt(auction.endsAt) })
     try { audioEngine.playUi?.('buy') } catch { /* no audio */ }
     saveShopProgress(game)
     game._renderCurrencyBar()
@@ -429,6 +525,7 @@ export async function collectAuctions(game) {
         continue
       }
       changed = true
+      game._auctionMine?.delete(h.auctionId)
       const name = skinName(got.auction.skinId)
       if (got.kind === 'won') {
         if (skinOf(got.auction.skinId)) game._addSkinToInventory(got.auction.skinId)
@@ -448,6 +545,7 @@ export async function collectAuctions(game) {
       const got = await b.collectAuctionAsSeller(a.id, uid).catch(() => null)
       if (!got) continue
       changed = true
+      game._auctionMine?.delete(a.id)
       const name = skinName(got.skinId)
       if (_safeStatNumber(got.bids) > 0) {
         const price = _safeStatNumber(got.bid)

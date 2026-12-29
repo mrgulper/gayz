@@ -8,7 +8,7 @@
 //   pressed in the pause menu. The player sees it and can take it off.
 // - My Reports: what this device sent, each with the key the server gave
 //   back, so only the sender can look up how it's doing.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 
 export const BUG_TYPES = ['stuck', 'looks', 'lag', 'sound', 'lost', 'crash', 'other']
 export const BUG_OFTEN = ['once', 'sometimes', 'always']
@@ -143,7 +143,7 @@ function row(r, state) {
   }
   const top = add(el, 'div', 'my-report-top', '')
   add(top, 'b', 'my-report-kind', t(`feedbackKind_${['idea', 'bug'].includes(r.kind) ? r.kind : 'other'}`))
-  add(top, 'span', 'my-report-when', new Date(Number(r.at) || 0).toLocaleDateString())
+  add(top, 'span', 'my-report-when', new Date(Number(r.at) || 0).toLocaleDateString(dateLang()))
   // `stage` = a bug's own steps; anything else is Sent, then Answered.
   const stage = !state ? '' : state.closed ? 'closed' : state.stage || (state.reply ? 'answered' : 'sent')
   if (stage) add(top, 'span', 'my-report-stage', t(`myReportStage_${stage}`)).dataset.stage = stage

@@ -728,13 +728,18 @@ html.ui-theme-old select {
   bottom: 130px;
   left: 50%;
   transform: translate(-50%, 0);
+  width: max-content;
   max-width: min(480px, 80vw);
+  box-sizing: border-box;
+  padding: 8px 16px;
   text-align: center;
   font-size: 14px;
-  font-style: italic;
-  line-height: 1.5;
-  color: #d8cfa0;
-  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  font-weight: 600;
+  line-height: 1.4;
+  /* On a dark box: bare words were lost over grass and sand (2026-12-28). */
+  color: #fff6d6;
+  background: rgba(10, 10, 10, 0.78);
+  border-radius: 10px;
   opacity: 0;
   pointer-events: none;
   /* Above the homepage (#menu comes later in the page and used to cover

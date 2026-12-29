@@ -14,6 +14,7 @@
 // into one picture (PX pixels a degree) that every draw crops.
 
 import { earthBiome } from './EarthGrid.js'
+import { countryIn } from './CountryNames.js'
 import { COUNTRY_W, COUNTRY_H, EARTH_COUNTRIES, COUNTRY_RLE } from './EarthCountries.js'
 import { CITIES } from './Towns.js'
 
@@ -380,7 +381,7 @@ export function drawEarthView(ctx, w, h, west, north, dpp, { countries = true, c
       if (l.size < minSize) continue
       const [x, y] = at(l.lat, l.lon)
       if (x < -50 || y < -20 || x > w + 50 || y > h + 20) continue
-      mapText(ctx, l.name.toUpperCase(), x, y, base * (l.size > 900 ? 1 : 0.8), 'rgba(90, 60, 50, 0.9)', 700)
+      mapText(ctx, countryIn(l.name).toUpperCase(), x, y, base * (l.size > 900 ? 1 : 0.8), 'rgba(90, 60, 50, 0.9)', 700)
     }
   }
   // Real cities: a dot and the name, once zoomed in a bit.

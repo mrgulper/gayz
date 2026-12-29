@@ -34,10 +34,16 @@ export class BuildTools {
     this.mode = null // one of AREA_TOOLS, or null
     this._start = null
     this._replaceFrom = null
-    const geo = new THREE.BoxGeometry(1, 1, 1)
-    geo.translate(0.5, 0.5, 0.5)
-    this._box = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0xffcf5c, depthTest: false, transparent: true }))
-    this._box.renderOrder = 10
+    // Twelve thin bars, not lines: a line is always 1 pixel wide, which got
+    // lost over grass. Dark ones just behind keep it clear on sand and snow.
+    this._box = new THREE.Group()
+    this._bars = [0x2a1a00, 0xffcf5c].map((color, i) => {
+      const bars = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshBasicMaterial({ color, depthTest: false, transparent: true, fog: false }), 12)
+      bars.frustumCulled = false
+      bars.renderOrder = 10 + i
+      this._box.add(bars)
+      return bars
+    })
     this._box.visible = false
     buildMode.scene.add(this._box)
     this._hintEl = document.getElementById('build-tool-hint')
@@ -148,14 +154,15 @@ export class BuildTools {
     bm._undoGroupDo(() => {
       for (const [x, y, z] of cells) {
         for (const cx of bm.mirrorMode ? [x, bm._mirrorX(x)] : [x]) {
+          const put = () => (cx === x ? bm.placeBlock(x, y, z, type) : this.placeMirrored(x, y, z, type))
           const here = bm.getBlockAt(cx, y, z)
           if (mode === 'replace') {
             if (!replaceFrom || here !== replaceFrom || here === type) continue
             bm.removeBlock(cx, y, z)
-            if (type) bm.placeBlock(cx, y, z, type)
+            if (type) put()
             changed++
           } else if (!here || bm.liquids.isFlow(bm._key(cx, y, z))) {
-            bm.placeBlock(cx, y, z, type)
+            put()
             if (bm.getBlockAt(cx, y, z) === type) changed++
           }
         }
@@ -218,11 +225,39 @@ export class BuildTools {
     return out
   }
 
+  // The block's twin on the other side of the mirror, facing the mirrored
+  // way (0 +z, 1 +x, 2 -z, 3 -x: left and right swap). Goes after the block
+  // itself, whose own facing is read when none is given.
+  placeMirrored(x, y, z, type, state = null) {
+    const bm = this.bm
+    const own = state || (bm.getBlockAt(x, y, z) === type ? bm._blockStateOf(x, y, z) : null)
+    const facing = own?.facing ?? (bm.shapeOf(type) === 'door' ? bm._doorFacingFromCamera() : bm._stairFacingFromCamera())
+    bm.placeBlock(bm._mirrorX(x), y, z, type, false, { ...own, facing: (4 - facing) % 4 })
+  }
+
+  // Paste or Turn with nothing copied: says so.
+  nothingCopied() {
+    if (this.bm._clipboard?.blocks.length) return false
+    this.bm.game?._showHomepageToast?.(t('buildNothingCopied'))
+    return true
+  }
+
+  // Another map was opened: a half-done Fill, Line or Copy starts over.
+  forgetStarts() {
+    this._start = null
+    this._replaceFrom = null
+    this.bm._lineStart = null
+    this.bm._copyStart = null
+    if (this.bm._lineMarkerMesh) this.bm._lineMarkerMesh.visible = false
+    this._box.visible = false
+    this.refreshHint()
+  }
+
   // Q: turns the copied selection a quarter turn (clockwise seen from
   // above), stairs and doors included, ready for the next paste.
   rotateClipboard() {
+    if (this.nothingCopied()) return false
     const clip = this.bm._clipboard
-    if (!clip || !clip.blocks.length) return false
     const { width, depth } = clip
     clip.blocks = clip.blocks.map((b) => ({
       ...b,
@@ -260,8 +295,35 @@ export class BuildTools {
       min = [Math.min(start[0], aim[0]), Math.min(start[1], y1), Math.min(start[2], aim[2])]
       size = [Math.abs(aim[0] - start[0]) + 1, Math.abs(y1 - start[1]) + 1, Math.abs(aim[2] - start[2]) + 1]
     }
-    this._box.position.set(min[0] * this.B, min[1] * this.B, min[2] * this.B)
-    this._box.scale.set(size[0] * this.B, size[1] * this.B, size[2] * this.B)
+    this._layBars(min.map((v) => v * this.B), size.map((v) => v * this.B))
     this._box.visible = true
+  }
+
+  // The 12 edges of the box, about 3 pixels thick however far away it is.
+  _layBars(min, size) {
+    const cam = this.bm.camera.position
+    const near = Math.hypot(...['x', 'y', 'z'].map((k, i) => Math.max(min[i] - cam[k], 0, cam[k] - min[i] - size[i])))
+    const w = Math.max(0.012, near * 0.005)
+    const m = new THREE.Matrix4()
+    this._bars.forEach((bars, dark) => {
+      const wide = dark === 0 ? w * 2 : w
+      let n = 0
+      for (let axis = 0; axis < 3; axis++) {
+        const [u, v] = [0, 1, 2].filter((a) => a !== axis)
+        for (const su of [0, 1]) {
+          for (const sv of [0, 1]) {
+            const at = [0, 0, 0]
+            const scale = [wide, wide, wide]
+            at[axis] = min[axis] + size[axis] / 2
+            scale[axis] = size[axis] + wide
+            at[u] = min[u] + su * size[u]
+            at[v] = min[v] + sv * size[v]
+            m.makeScale(...scale).setPosition(...at)
+            bars.setMatrixAt(n++, m)
+          }
+        }
+      }
+      bars.instanceMatrix.needsUpdate = true
+    })
   }
 }

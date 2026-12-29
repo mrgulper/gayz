@@ -17,6 +17,7 @@
 // clouds drift over it; and it fades in over the block map as you zoom
 // out (BuildTryMode, setFade) instead of popping in.
 import * as THREE from 'three'
+import { countryIn } from './CountryNames.js'
 import { earthAtlasCanvas, earthCountryLabels, mapText, cityDot } from './EarthAtlas.js'
 import { CITIES } from './Towns.js'
 
@@ -324,7 +325,7 @@ export class EarthGlobe {
     for (const l of earthCountryLabels()) {
       if (l.size < minSize) continue
       const s = at(l.lat, l.lon)
-      if (s) mapText(ctx, l.name.toUpperCase(), s[0], s[1], base * (l.size > 900 ? 1 : 0.8), 'rgba(90, 60, 50, 0.95)', 700)
+      if (s) mapText(ctx, countryIn(l.name).toUpperCase(), s[0], s[1], base * (l.size > 900 ? 1 : 0.8), 'rgba(90, 60, 50, 0.95)', 700)
     }
     if (spanDeg <= 90) {
       for (const c of CITIES) {

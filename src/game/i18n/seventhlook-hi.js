@@ -1,0 +1,28 @@
+// The Market's price window, the Map Editor's Copy / Paste messages and its
+// block picker (2026-12-28).
+export default {
+  marketNeedPrice: "पहले क़ीमत लिखें।",
+  marketPriceTooHigh: "सबसे ज़्यादा क़ीमत {price} है।",
+  buildCopiedToast: "{n} ब्लॉक कॉपी हुए - अब कहीं निशाना लगाएँ और पेस्ट करें।",
+  buildNothingCopied: "अभी कुछ कॉपी नहीं हुआ - पहले कॉपी चालू करें और दो कोने चुनें।",
+  buildPasteNoSpot: "पेस्ट करने के लिए किसी ब्लॉक पर निशाना लगाएँ।",
+  pickerSearch: "ब्लॉक खोजें...",
+  pickerNoMatch: "कोई ब्लॉक नहीं मिला।",
+  pickerCat_all: "सभी ब्लॉक",
+  pickerCat_special: "ख़ास",
+  pickerCat_wood: "लकड़ी",
+  pickerCat_stone: "पत्थर",
+  pickerCat_ore: "अयस्क और धातु",
+  pickerCat_nature: "मिट्टी और प्रकृति",
+  pickerCat_glass: "काँच",
+  pickerCat_color: "ऊन और कंक्रीट",
+  pickerCat_terracotta: "टेराकोटा",
+  pickerCat_nether: "पाताल और एंड",
+  pickerCat_light: "रोशनी और तरल",
+  pickerCat_slab: "स्लैब",
+  pickerCat_stairs: "सीढ़ियाँ",
+  pickerCat_parts: "दरवाज़े, बाड़ और सीढ़ी",
+  pickerCat_other: "अन्य",
+  pickerCat_animals: "जानवर",
+  chatBlockHelp: "चैट में किसी को ब्लॉक करने के लिए उसके नाम पर राइट-क्लिक करें (या देर तक दबाएँ) - जब तक आप यहाँ अनब्लॉक न करें, हर चैनल में उसके संदेश \"ब्लॉक किया संदेश - दिखाएँ\" के रूप में दिखेंगे।",
+}

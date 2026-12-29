@@ -772,6 +772,10 @@ export function _applyLanguage(game) {
   document.getElementById('crosshair-size-label').textContent = t('crosshairSizeLabel')
   document.getElementById('nickname-color-label').textContent = t('nicknameColorLabel')
 
+  document.getElementById('chat-block-help').textContent = t('chatBlockHelp')
+  // Settings > menu order: its names are read from the menu's own buttons.
+  game._renderNavOrderList?.()
+
   game._updateBestStatsDisplay()
   // Homepage edits saved from the Console - last, so a language switch
   // can't write over them (text ones are English only).
