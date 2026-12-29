@@ -1201,3 +1201,7 @@ body.couch-split #play-pills .play-pill-row { flex-wrap: wrap; justify-content: 
 /* A toast ("Veteran Perk unlocked") while the end card is up: over the card,
    not on its buttons. */
 body:has(> #build-play-over[style*="flex"]) #lore-toast { top: 58px; bottom: auto; }
+
+/* A panel (Settings...) opened over a game: the top bar, the map and the big
+   messages step aside, they lay on top of it and took its taps (2026-12-28). */
+html.menu-panel-open body.build-mode-on :is(#top-bar, #build-try-map, #build-play-msg, #build-crosshair, #build-try-crosshair, #build-play-hud, #play-pills) { visibility: hidden !important; }

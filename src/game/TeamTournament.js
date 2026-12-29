@@ -21,7 +21,7 @@ import * as CloudSync from './CloudSync.js'
 import { loadCreatures, power, botTeam, packTeam, unpackTeam, dropItem, ITEM_DROP } from './Creatures.js'
 import { TeamBattle } from './TeamBattle.js'
 import { saveShopProgress, saveSettings } from './Game.js'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 
 export const TOURNEY_KEY = 'gayz-tournament'
 export const SIZE = 8
@@ -43,7 +43,7 @@ export function weekId(now = Date.now()) {
 
 // The Monday a week starts on, as a short date.
 export function weekStart(week) {
-  return new Date(WEEK_ZERO + week * WEEK_MS).toLocaleDateString(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' })
+  return new Date(WEEK_ZERO + week * WEEK_MS).toLocaleDateString(dateLang(), { month: 'short', day: 'numeric', timeZone: 'UTC' })
 }
 
 // Who wins a match the player isn't in: the stronger team, most of the time.

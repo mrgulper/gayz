@@ -1,0 +1,28 @@
+// The Market's price window, the Map Editor's Copy / Paste messages and its
+// block picker (2026-12-28).
+export default {
+  marketNeedPrice: "Type a price first.",
+  marketPriceTooHigh: "The highest price is {price}.",
+  buildCopiedToast: "Copied {n} blocks - now aim somewhere and Paste.",
+  buildNothingCopied: "Nothing copied yet - turn on Copy and mark two corners first.",
+  buildPasteNoSpot: "Aim at a block to paste there.",
+  pickerSearch: "Search blocks...",
+  pickerNoMatch: "No blocks match.",
+  pickerCat_all: "All blocks",
+  pickerCat_special: "Special",
+  pickerCat_wood: "Wood",
+  pickerCat_stone: "Stone",
+  pickerCat_ore: "Ores & Metals",
+  pickerCat_nature: "Dirt & Nature",
+  pickerCat_glass: "Glass",
+  pickerCat_color: "Wool & Concrete",
+  pickerCat_terracotta: "Terracotta",
+  pickerCat_nether: "Nether & End",
+  pickerCat_light: "Light & Liquids",
+  pickerCat_slab: "Slabs",
+  pickerCat_stairs: "Stairs",
+  pickerCat_parts: "Doors, Fences & Ladders",
+  pickerCat_other: "Other",
+  pickerCat_animals: "Animals",
+  chatBlockHelp: "Right-click (or long-press) a name in chat to block them - their messages show as \"Blocked message - Show\" in every channel until you unblock them here.",
+}

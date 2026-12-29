@@ -21,6 +21,6 @@ export default {
   handicapAlone: "दोस्त जुड़ने पर यहाँ दिखेंगे।",
   handicapYou: "आपकी ताकत अब {n}% है।",
   handicapThem: "{name} की ताकत अब {n}% है।",
-  partyKingWinsYou: "तुम पहाड़ी के राजा हो!",
-  partyPlayerWinsYou: "तुम जीते!",
+  partyKingWinsYou: "आप पहाड़ी के राजा हैं!",
+  partyPlayerWinsYou: "आप जीते!",
 }

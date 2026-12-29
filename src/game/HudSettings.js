@@ -9,7 +9,7 @@
 //     chat fading) runs from hudTick, called every frame by
 //     BuildSurvival.update - so it's only ever on while a game runs
 //     (spectating too), and goes away when it stops.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { saveSettings } from './Game.js'
 import { sessionText } from './Wellbeing.js'
 import { streamerName } from './SocialSettings.js'
@@ -159,7 +159,7 @@ function ensureRight() {
 
 function timeText(date, set) {
   try {
-    return date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: set.timeFormat === '12h' })
+    return date.toLocaleTimeString(dateLang(), { hour: 'numeric', minute: '2-digit', hour12: set.timeFormat === '12h' })
   } catch {
     return `${date.getHours()}:${String(date.getMinutes()).padStart(2, '0')}`
   }

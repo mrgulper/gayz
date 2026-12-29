@@ -26,6 +26,7 @@ import { BIOMES, SEA, sampleLand } from './OpenWorld.js'
 import { earthBiome, EARTH_DEG } from './EarthGrid.js'
 import { drawEarthView, mapText, cityDot } from './EarthAtlas.js'
 import { loadProvinces, inProvince } from './EarthPlaces.js'
+import { countryIn } from './CountryNames.js'
 import { COUNTRY_W, COUNTRY_H, EARTH_COUNTRIES, COUNTRY_RLE } from './EarthCountries.js'
 import { LANDMARKS } from './Landmarks.js'
 import { cityNear } from './Towns.js'
@@ -314,7 +315,7 @@ export function openSpawnMap() {
     if (!p) return ''
     const lm = LANDMARKS[p.country]
     const city = p.city ? t('spawnMapCity', { name: p.city }) : ''
-    return [city, p.province, p.country, biomeLabel(p.biome), fmt(p.lat, p.lon), !city && lm ? t('spawnMapLandmark', { name: t(lm.key) }) : ''].filter(Boolean).join(' · ')
+    return [city, p.province, countryIn(p.country), biomeLabel(p.biome), fmt(p.lat, p.lon), !city && lm ? t('spawnMapLandmark', { name: t(lm.key) }) : ''].filter(Boolean).join(' · ')
   }
   const showInfo = () => set('#spawn-map-info', st.picked ? describe(st.picked) : st.hoverText)
   const pickAt = (lat, lon, extra = {}) => {

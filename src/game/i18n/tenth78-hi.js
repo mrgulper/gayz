@@ -1,11 +1,11 @@
 // स्टापू (CampHopscotch.js; MiniHop.js since 2026-12-12) + कागज़ की नाव दौड़ (PartyPaperBoat.js), 2026-12-05.
 export default {
   hopTitle: "स्टापू",
-  hopToss: "फेंको!",
-  hopHopping: "खानों पर कूदो!",
+  hopToss: "फेंकें!",
+  hopHopping: "खानों पर कूदें!",
   hopAgain: "फिर से खेलें",
   hopBoard: "खाने {n}/{max} · बची गलतियाँ {l}",
-  hopLanded: "{n} पर! अब कूदो!",
+  hopLanded: "{n} पर! अब कूदें!",
   hopSquare: "खाना {n} पूरा!",
   hopWinPop: "सभी 8!",
   hopMissToss: "खाना चूक गया!",

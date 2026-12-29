@@ -161,7 +161,7 @@ export function _closeMarketPanel(game) {
 export function _renderShopMarket(game) {
   if (!game.shopMarketGrid) return
   if (game._marketListings === null) {
-    game.shopMarketGrid.innerHTML = ''
+    game.shopMarketGrid.innerHTML = Auctions.loadingLine()
     return
   }
   if (game._marketListings === 'error') {
@@ -248,6 +248,7 @@ export function _openTradeDialog(game, mode, opts) {
   const timeRow = document.getElementById('trade-dialog-time-row')
   if (timeRow) timeRow.style.display = 'none'
   game.tradeDialogAction.className = `trade-action-${mode}`
+  game.tradeDialogAction.disabled = false
   if (priceMode) {
     game.tradeDialogPrice.value = String(opts.startPrice)
     game.tradeDialogTitle.textContent = t('marketListTitle', { name: opts.name })
@@ -263,7 +264,6 @@ export function _openTradeDialog(game, mode, opts) {
     game.tradeDialogTitle.textContent = t('marketCancelTitle', { name: opts.name })
     game.tradeDialogAction.textContent = t('marketCancelBtn')
   }
-  game.tradeDialogAction.disabled = false
   game.tradeDialog.style.display = 'flex'
 }
 
@@ -272,7 +272,27 @@ export function _closeTradeDialog(game) {
   game._tradeDialogState = null
 }
 
+// What's wrong with the price as typed, in words ('' = fine). Checked
+// before anything is sold or bid, so a price is never changed silently.
+function priceProblem(game) {
+  const typed = game.tradeDialogPrice.value.trim()
+  const n = Math.floor(Number(typed))
+  const min = game._tradeDialogState?.min || 1
+  if (typed === '' || !Number.isFinite(n)) return t('marketNeedPrice')
+  if (n < min) return t('ahBidTooLow', { price: game._formatSkinPrice('coins', min) })
+  if (n > Auctions.MAX_PRICE) return t('marketPriceTooHigh', { price: game._formatSkinPrice('coins', Auctions.MAX_PRICE) })
+  return ''
+}
+
 export function _updateTradeDialogFee(game) {
+  // No price, or one that isn't allowed: say so, and nothing to press.
+  const problem = priceProblem(game)
+  game.tradeDialogFee.classList.toggle('bad', !!problem)
+  game.tradeDialogAction.disabled = !!problem
+  if (problem) {
+    game.tradeDialogFee.textContent = problem
+    return
+  }
   if (Auctions.isAuctionMode(game._tradeDialogState?.mode)) return Auctions.updateDialogFee(game)
   const fee = game._marketFee(game._tradeDialogPriceValue())
   game.tradeDialogFee.textContent = t('marketFee', { fee: fee.toLocaleString() })
@@ -288,6 +308,10 @@ export function _stepTradeDialogPrice(game, dir) {
 export async function _confirmTradeDialog(game) {
   const st = game._tradeDialogState
   if (!st) return
+  if ((st.mode === 'list' || st.mode === 'auction' || st.mode === 'bid') && priceProblem(game)) {
+    game._updateTradeDialogFee()
+    return
+  }
   game.tradeDialogAction.disabled = true
   try {
     if (st.mode === 'sell') await game._sellSkinToGame(st.id)

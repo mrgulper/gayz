@@ -2,6 +2,7 @@
 // public/earth/<code>.json), shared by the spawn map (SpawnMap.js) and the
 // in-game map and place name (BuildTryMode.js).
 import { PROVINCE_FILES } from './EarthProvinces.js'
+import { countryIn } from './CountryNames.js'
 import { COUNTRY_W, COUNTRY_H, EARTH_COUNTRIES, COUNTRY_RLE } from './EarthCountries.js'
 
 // --- States/provinces and cities (scripts/make-provinces.mjs) ---
@@ -107,7 +108,7 @@ export function placeNameAt(lat, lon) {
   const country = countryAt(lat, lon)
   if (!country) return ''
   const d = provincesNow(country)
-  if (!d) return country
+  if (!d) return countryIn(country)
   const pi = d.provinces.findIndex((p) => inProvince(p, lon, lat))
   let city = ''
   let best = CITY_NEAR_DEG
@@ -118,5 +119,5 @@ export function placeNameAt(lat, lon) {
       city = c.name
     }
   }
-  return [country, pi >= 0 ? d.provinces[pi].name : '', city].filter(Boolean).join(' · ')
+  return [countryIn(country), pi >= 0 ? d.provinces[pi].name : '', city].filter(Boolean).join(' · ')
 }

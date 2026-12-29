@@ -376,6 +376,7 @@ class BuildSaves {
     if (this.together.active && !this._joiningRoom) this.together.leave()
     this.save()
     this._saveSlotThumb()
+    this.tools?.forgetStarts()
     this.clearAllBlocks()
     this.activeSlot = index
     this._loadActiveSlot()

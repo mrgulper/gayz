@@ -1435,6 +1435,13 @@ let appPromise = null
 // Firebase's SDK is only imported (and its ~lazy-loaded chunk fetched) once
 // actually needed, not on every page load - most visitors never open the
 // Cloud Save panel, so there's no reason to pay for this bundle up front.
+// With no connection the database answers a list from this device's own
+// memory, usually empty - "nothing there" when really nobody was asked.
+function reallyAsked(snap) {
+  if (snap.empty && snap.metadata?.fromCache) throw new Error('offline')
+  return snap
+}
+
 export async function ensureApp() {
   // Tests only: an in-memory Firestore shared by two pages
   // (tests/fakeFirestore.js) - never set in the real game.
@@ -1948,7 +1955,7 @@ export async function fetchSharedMaps(sort) {
   const { db, fsMod } = await ensureApp()
   const field = sort === 'likes' ? 'likes' : sort === 'plays' ? 'plays' : 'createdAt'
   const q = fsMod.query(fsMod.collection(db, 'sharedMaps'), fsMod.orderBy(field, 'desc'), fsMod.limit(30))
-  const snap = await fsMod.getDocs(q)
+  const snap = reallyAsked(await fsMod.getDocs(q))
   return snap.docs.filter((d) => !isHidden('map', d.id)).map((d) => {
     const row = { ...d.data(), code: d.id }
     delete row.data
@@ -2118,7 +2125,7 @@ export async function fetchActiveMarketListings() {
   if (switchedOff('market', { quiet: true })) throw switchedOffError('market')
   const { db, fsMod } = await ensureApp()
   const q = fsMod.query(fsMod.collection(db, 'marketListings'), fsMod.where('status', '==', 'active'), fsMod.limit(300))
-  const snap = await fsMod.getDocs(q)
+  const snap = reallyAsked(await fsMod.getDocs(q))
   return snap.docs.map((d) => ({ ...d.data(), id: d.id })).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0))
 }
 
@@ -2190,8 +2197,25 @@ export async function fetchOpenAuctions() {
   if (switchedOff('market', { quiet: true })) throw switchedOffError('market')
   const { db, fsMod } = await ensureApp()
   const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('endsAt', '>', Date.now()), fsMod.orderBy('endsAt'), fsMod.limit(200))
-  const snap = await fsMod.getDocs(q)
+  const snap = reallyAsked(await fsMod.getDocs(q))
   return snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((a) => a.status === 'open')
+}
+
+// The same list, kept up to date: onList(list) now and after every change
+// (one read per change). Returns a stop function; onFail if it can't.
+export function watchOpenAuctions(onList, onFail = () => {}) {
+  let unsub = () => {}
+  let cancelled = false
+  ensureApp().then(({ db, fsMod }) => {
+    if (cancelled) return
+    if (switchedOff('market', { quiet: true })) throw switchedOffError('market')
+    const q = fsMod.query(fsMod.collection(db, 'auctions'), fsMod.where('endsAt', '>', Date.now()), fsMod.orderBy('endsAt'), fsMod.limit(200))
+    unsub = fsMod.onSnapshot(q, (snap) => (snap.empty && snap.metadata?.fromCache ? onFail() : onList(snap.docs.map((d) => ({ ...d.data(), id: d.id })).filter((a) => a.status === 'open'))), onFail)
+  }).catch(onFail)
+  return () => {
+    cancelled = true
+    unsub()
+  }
 }
 
 export async function getAuction(id) {

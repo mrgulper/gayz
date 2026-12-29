@@ -16,7 +16,7 @@ export default {
   petDuelGone: '{name} के साथ वह बैटल अब खुली नहीं है।',
   petDuelFailed: 'दोस्त बैटल शुरू नहीं हुई। फिर से कोशिश करें।',
   petDuelInvite: '{name} पेट बैटल चाहते हैं! उनकी टीम: {n} जीव, पावर {power}।',
-  petDuelYes: 'लड़ो!',
+  petDuelYes: 'लड़ें!',
   petDuelNo: 'नहीं, धन्यवाद',
   petDuelFoe: '{name} (दोस्त)',
   petDuelNoCoins: 'दोस्त बैटल: सिर्फ़ XP, कोई सिक्के नहीं।',

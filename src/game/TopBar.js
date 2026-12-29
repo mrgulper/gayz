@@ -4,7 +4,7 @@
 // (2026-10-18, "write the cpu of the device after the coordinates"). It takes
 // the place of the green debug line there - that line is still written
 // (Game.js) and shows as this bar's FPS tooltip, but is hidden in-game.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { setBiomeTheme } from './CleanTheme.js'
 
 const MODE_KEYS = {
@@ -294,7 +294,7 @@ export class TopBar {
     // by 10 minutes make it go 1 minute"), in the player's own 12/24-hour
     // style.
     const mins = Math.floor(look.hours * 60)
-    const time = new Date(2000, 0, 1, Math.floor(mins / 60), mins % 60).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    const time = new Date(2000, 0, 1, Math.floor(mins / 60), mins % 60).toLocaleTimeString(dateLang(), { hour: 'numeric', minute: '2-digit' })
     if (time !== this._text.time) this._time.textContent = this._text.time = time
     const key = `${look.night.toFixed(2)}|${look.weather}|${look.strength}`
     if (key === this._text.look) return

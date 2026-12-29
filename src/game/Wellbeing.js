@@ -13,7 +13,7 @@
 //      Audio squeaky footsteps.
 //   80 Undo Last Change: SettingsLog's undo stack (one control at a time),
 //      or the whole-settings snapshot a preset / slot / QR left.
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { setAllHats } from './FunnyZombies.js'
 import { undoLastSettingChange } from './SettingsLog.js'
@@ -111,7 +111,7 @@ function bedShownTonight(now) {
 function bedTimeText(settings) {
   const h = Number(settings.bedtimeReminder)
   try {
-    return new Date(2000, 0, 1, h, 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: settings.timeFormat !== '24h' })
+    return new Date(2000, 0, 1, h, 0).toLocaleTimeString(dateLang(), { hour: 'numeric', minute: '2-digit', hour12: settings.timeFormat !== '24h' })
   } catch {
     return `${h}:00`
   }

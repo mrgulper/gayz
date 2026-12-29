@@ -20,7 +20,7 @@
 //   with the sky, BuildSky._forecastState).
 // Every number is a guess.
 import * as THREE from 'three'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
@@ -66,7 +66,7 @@ export function clockAt(sky, at) {
   const phase = (((sky._clock + at) / CYCLE_SECONDS) % 1 + 1) % 1
   // Phase 0 is noon (BuildSky._lookAt).
   const h = Math.round((phase * 24 + 12) % 24) % 24
-  return new Date(2000, 0, 1, h, 0).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+  return new Date(2000, 0, 1, h, 0).toLocaleTimeString(dateLang(), { hour: 'numeric', minute: '2-digit' })
 }
 
 function nightAt(sky, at) {

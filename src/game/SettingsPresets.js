@@ -10,7 +10,7 @@
 // old values, so Undo Last Change brings them all back.
 import { reloadPage } from './reloadPage.js'
 import qrcode from 'qrcode-generator'
-import { t } from './i18n.js'
+import { dateLang, t } from './i18n.js'
 import { saveSettings, defaultSettings, SETTINGS_CODE_KEYS } from './Game.js'
 import { LEVEL_LOOK } from './GraphicsLevels.js'
 import { rememberBeforeBigChange } from './Wellbeing.js'
@@ -143,7 +143,7 @@ export function openPresets(game) {
     const name = document.createElement('span')
     name.className = 'preset-slot-name'
     name.textContent = slot
-      ? t('presetSlotSaved', { n: i + 1, when: new Date(slot.at).toLocaleDateString([], { month: 'short', day: 'numeric' }) })
+      ? t('presetSlotSaved', { n: i + 1, when: new Date(slot.at).toLocaleDateString(dateLang(), { month: 'short', day: 'numeric' }) })
       : t('presetSlotEmpty', { n: i + 1 })
     const save = button(t('presetSaveBtn'), 'preset-save', () => {
       const list = readSlots()

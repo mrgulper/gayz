@@ -10,7 +10,7 @@ import { controlsTick } from './ControlSettings.js'
 import { aimAssistTick } from './AimAssist.js'
 import { setupBuildInput } from './BuildInput.js'
 import { setupBuildScene } from './BuildScene.js'
-import { setupBuildButtons } from './BuildButtons.js'
+import { labelPicker, setupBuildButtons } from './BuildButtons.js'
 import * as THREE from 'three'
 import { grassOn, drawZombieOutlines } from './GraphicsSettings.js'
 import { setHomePaused } from './LiteHome.js'
@@ -55,6 +55,7 @@ import { nightVisionK, NV_FOG, NV_CUT_OUT } from './NightVision.js'
 import { setBiomeTheme } from './CleanTheme.js'
 import { PlayAnimals, ANIMAL_IDS, MAX_PLACED, animalIconURL, animalNameKey } from './PlayAnimals.js'
 import { QUICKSAND } from './Quicksand.js'
+import { blockDesc, blockMatches, blockName } from './BlockNames.js'
 
 // GROUND_SIZE is a CELL count (not world units) - bumped up from 64, then
 // 76, as BLOCK_SIZE shrank each time, so the buildable footprint's actual
@@ -1000,7 +1001,7 @@ export class BuildMode {
   }
 
   blockName(id) {
-    return BLOCK_BY_ID.get(id)?.name || id
+    return BLOCK_BY_ID.has(id) ? blockName(BLOCK_BY_ID.get(id)) : id
   }
 
   isBlockType(id) {
@@ -1158,8 +1159,8 @@ export class BuildMode {
   _assignToActiveSlot(id) {
     this._stopPlacingAnimal()
     // A special block says what it does (phones have no hover tooltip).
-    const desc = BLOCK_BY_ID.get(id)?.desc
-    if (desc) this.game?._showHomepageToast?.(`${BLOCK_BY_ID.get(id).name}: ${desc}`)
+    const desc = blockDesc(BLOCK_BY_ID.get(id))
+    if (desc) this.game?._showHomepageToast?.(`${this.blockName(id)}: ${desc}`)
     this.hotbar[this.activeHotbarIndex] = id
     this.selectedType = id
     this._updateInvisibleGhost()
@@ -1782,7 +1783,7 @@ export class BuildMode {
       this.placeBlock(px, py, pz, this.selectedType, false, state)
       this._placeTwoWideMate(px, py, pz, this.selectedType)
       if (this.mirrorMode) {
-        this.placeBlock(this._mirrorX(px), py, pz, this.selectedType, false, state)
+        this.tools.placeMirrored(px, py, pz, this.selectedType, state)
         this._placeTwoWideMate(this._mirrorX(px), py, pz, this.selectedType)
       }
     })
@@ -1875,6 +1876,7 @@ export class BuildMode {
   // open" the search input's own event listener doesn't otherwise reset.
   _renderPicker() {
     if (this._pickerSearchInput) this._pickerSearchInput.value = ''
+    labelPicker(this)
     this._renderPickerGrid()
     this._renderPickerSide()
   }
@@ -1923,7 +1925,7 @@ export class BuildMode {
     const slot = (id, where, i, active) => {
       const bt = id && BLOCK_BY_ID.get(id)
       const icon = bt ? ` style="background-image:url(${_blockIcon(bt)})"` : ''
-      const title = bt ? ` title="${bt.name.replace(/"/g, '&quot;')}"` : ''
+      const title = bt ? ` title="${blockName(bt).replace(/"/g, '&quot;')}"` : ''
       return `<div class="bp-slot${active ? ' active' : ''}" data-where="${where}" data-i="${i}"${icon}${title}></div>`
     }
     this._pickerSideEl.innerHTML = `<div class="bp-title">${t('editorPickerStorage')}</div>
@@ -2020,8 +2022,11 @@ export class BuildMode {
       this._renderAnimalGrid(query)
       return
     }
-    const matches = PICKER_TYPES_SORTED.filter((bt) => (category === 'all' || _blockCategory(bt) === category) && (!query || bt.name.toLowerCase().includes(query)))
-    for (const { id, name, desc } of matches) {
+    const matches = PICKER_TYPES_SORTED.filter((bt) => (category === 'all' || _blockCategory(bt) === category) && blockMatches(bt, query))
+    for (const bt of matches) {
+      const { id } = bt
+      const name = blockName(bt)
+      const desc = blockDesc(bt)
       const item = document.createElement('div')
       item.className = 'build-picker-item'
       // Special blocks say what they do.
@@ -2049,7 +2054,7 @@ export class BuildMode {
     if (matches.length === 0) {
       const empty = document.createElement('p')
       empty.className = 'build-picker-empty'
-      empty.textContent = 'No blocks match.'
+      empty.textContent = t('pickerNoMatch')
       this._pickerGridEl.appendChild(empty)
     }
   }
@@ -2153,7 +2158,7 @@ export class BuildMode {
       const bt = id && !empty ? BLOCK_TYPES.find((b) => b.id === id) : null
       const slot = document.createElement('div')
       slot.className = 'build-hotbar-slot' + (i === this.activeHotbarIndex ? ' selected' : '')
-      slot.title = bt ? bt.name : ''
+      slot.title = bt ? blockName(bt) : ''
       if (bt) slot.style.backgroundImage = `url(${_blockIcon(bt)})`
       const num = document.createElement('span')
       num.className = 'build-hotbar-slot-num'
@@ -2274,7 +2279,7 @@ export class BuildMode {
     this._undoGroupDo(() => {
       for (const [cx, cy, cz] of this._lineCells(sx, sy, sz, x, y, z)) {
         this.placeBlock(cx, cy, cz, this.selectedType)
-        if (this.mirrorMode) this.placeBlock(this._mirrorX(cx), cy, cz, this.selectedType)
+        if (this.mirrorMode) this.tools.placeMirrored(cx, cy, cz, this.selectedType)
       }
     })
     this._lineStart = null
@@ -2363,23 +2368,27 @@ export class BuildMode {
     this._copyStart = null
     if (this._lineMarkerMesh) this._lineMarkerMesh.visible = false
     this.tools.refreshHint()
-    return this._clipboard.blocks.length
+    this.game?._showHomepageToast?.(t('buildCopiedToast', { n: blocks.length }))
+    return blocks.length
   }
 
   // P key or toolbar button - stamps the copied selection with its minimum
   // corner at the currently-aimed empty cell. A no-op if nothing's been
   // copied yet, or nothing's currently aimed at.
   pasteClipboard() {
-    if (!this._clipboard || this._clipboard.blocks.length === 0) return 0
+    if (this.tools.nothingCopied()) return 0
     this._raycaster.setFromCamera({ x: 0, y: 0 }, this.camera)
     const hit = this._raycastGridAligned()
-    if (!hit) return 0
+    if (!hit) {
+      this.game?._showHomepageToast?.(t('buildPasteNoSpot'))
+      return 0
+    }
     const [ox, oy, oz] = hit.placeAt
     this._undoGroupDo(() => {
       for (const { dx, dy, dz, type, state } of this._clipboard.blocks) {
         const px = ox + dx, py = oy + dy, pz = oz + dz
         this.placeBlock(px, py, pz, type, false, state)
-        if (this.mirrorMode) this.placeBlock(this._mirrorX(px), py, pz, type, false, state)
+        if (this.mirrorMode) this.tools.placeMirrored(px, py, pz, type, state)
       }
     })
     return this._clipboard.blocks.length
