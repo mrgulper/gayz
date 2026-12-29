@@ -65,12 +65,19 @@ export function makeWarmKit(surv) {
   add(new THREE.MeshStandardMaterial({ map, roughness: 0.9, alphaTest: 0.5 }))
   add(new THREE.MeshLambertMaterial({ map, side: THREE.DoubleSide }))
   add(new THREE.MeshLambertMaterial({ color: 0xffffff, side: THREE.DoubleSide }))
+  // Our own guns are painted corner by corner (GunKit.js), with a picture
+  // and without; in somebody's hands they're plain like this (HeldWeapon.js).
+  const painted = new THREE.BoxGeometry(0.01, 0.01, 0.01)
+  painted.setAttribute('color', new THREE.BufferAttribute(new Float32Array(painted.attributes.position.count * 3).fill(1), 3))
+  add(new THREE.MeshLambertMaterial({ map, vertexColors: true }), painted)
+  add(new THREE.MeshLambertMaterial({ vertexColors: true }), painted)
   // Drawn even though it's nowhere near the view, then hidden for good.
   g.traverse((o) => { o.frustumCulled = false })
   let left = DRAW_FRAMES
   tag.onBeforeRender = () => { if (--left <= 0) g.visible = false }
   g.userData.box = box
   g.userData.beam = beam
+  g.userData.painted = painted
   g.userData.map = map
   return g
 }
@@ -83,5 +90,6 @@ export function dropWarmKit(g) {
   })
   g.userData.box.dispose()
   g.userData.beam.dispose()
+  g.userData.painted.dispose()
   g.userData.map.dispose()
 }

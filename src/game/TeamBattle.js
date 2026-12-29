@@ -31,6 +31,7 @@ import { SKELETON_KINDS } from './SkeletonModels.js'
 import { audioEngine } from './Audio.js'
 import { t } from './i18n.js'
 import { setLastReplay, saveReplay, REPLAY_V } from './ReplayStore.js'
+import { chatButton } from './ChatEverywhere.js'
 
 export const ROUND_S = 120
 // Friend battles (FriendBattle.js, Batch G): both screens run the very same
@@ -660,6 +661,7 @@ export class TeamBattle {
           </div>`}
         </div>
       </div>`
+    root.querySelector('.tb-buttons').prepend(chatButton('tb-btn'))
     document.body.appendChild(root)
     this.root = root
 

@@ -48,6 +48,8 @@ body.touch-build-on #build-tool-hint {
   white-space: normal; text-align: center; font-size: 13px; border-radius: 12px;
 }
 body.touch-build-on #chat-panel { display: none !important; }
+#touch-build .tb-chat { left: max(16px, env(safe-area-inset-left)); bottom: 176px; width: 46px; height: 46px; }
+body.tp-lefty #touch-build .tb-chat { left: auto; right: max(16px, env(safe-area-inset-right)); }
 body.touch-build-on #build-try-map:not([data-size='center']) { top: 64px; right: max(12px, env(safe-area-inset-right)); width: 80px; height: 80px; }
 body.touch-build-on #build-hotbar { bottom: 12px; touch-action: manipulation; }
 body.touch-build-on #lore-toast {

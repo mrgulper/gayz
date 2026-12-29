@@ -8,6 +8,7 @@
 // arrow keys play pinball instead of walking), and Escape or the close
 // button shuts it. Only one at a time.
 import { t } from './i18n.js'
+import { chatButton } from './ChatEverywhere.js'
 
 let _open = null
 
@@ -35,7 +36,7 @@ export function openScreen(s, { title, build, onKey = null, onClose = null, wide
   x.className = 'camp-screen-x'
   x.setAttribute('aria-label', t('campScreenClose'))
   x.textContent = '✕'
-  head.append(h, x)
+  head.append(h, chatButton('camp-screen-chat'), x)
   const body = document.createElement('div')
   body.className = 'camp-screen-body'
   el.append(head, body)

@@ -49,7 +49,8 @@ test('bots get past the camp wall, soccer is played in the open; the end says wh
       p._hold = () => {}
       p._sayNow = (x) => said.push(x.k)
       const walked = {}
-      for (let i = 0; i < 1200 && p.phase === 'play' && !(said.length && i > 200); i++) {
+      // (Up to a whole round: some first minutes of soccer have no goal.)
+      for (let i = 0; i < 6000 && p.phase === 'play' && !(said.length && i > 200); i++) {
         const was = [...p.bots.values()].map((b) => [b.id, b.x, b.z])
         p.update(0.05)
         for (const [id, x, z] of was) walked[id] = (walked[id] || 0) + Math.hypot(p.bots.get(id).x - x, p.bots.get(id).z - z)

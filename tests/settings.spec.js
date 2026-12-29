@@ -91,7 +91,7 @@ test('graphics loss pauses quietly and recovers with Lite Textures', async ({ pa
       for (const m of [].concat(o.material || [])) {
         for (const k in m) {
           const tex = m[k]
-          if (tex?.isTexture && (tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) fullSize++
+          if (tex?.isTexture && (tex.image?.gunPicture || tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) fullSize++
         }
       }
     })
@@ -100,7 +100,7 @@ test('graphics loss pauses quietly and recovers with Lite Textures', async ({ pa
     g.settings.liteTextures = false
     g._applyLiteTextures()
     let restored = 0
-    for (const root of roots) root.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) { const tex = m[k]; if (tex?.isTexture && (tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) restored++ } })
+    for (const root of roots) root.traverse((o) => { for (const m of [].concat(o.material || [])) for (const k in m) { const tex = m[k]; if (tex?.isTexture && (tex.image?.gunPicture || tex.image instanceof HTMLImageElement || tex.image instanceof ImageBitmap) && tex.image.width >= 128) restored++ } })
     out.restored = restored > 0
     return out
   })
@@ -1168,9 +1168,19 @@ test('Streamer Mode hides other players\' names and blurs codes', async ({ page 
     return false
   }, { on, want }), { timeout: 15000 }).toBe(true)
   await show(true, /Survivor \d{4}/)
-  const on = await page.evaluate(() => {
+  const on = await page.evaluate(async () => {
     const g = window.__game
     const chat = document.getElementById('chat-messages')
+    // (The one-off emptying above can also land between the poll and here,
+    // and the lines are drawn a moment after the box changes.)
+    for (let i = 0; i < 100 && !chat.querySelector('.chat-message-id-link'); i++) {
+      g._lastChatMsgs = [
+        { nickname: 'BobTheStreamSniper', uid: 'u1', text: 'add me #ABC123' },
+        { nickname: g.settings.nickname, uid: 'me', text: 'hello' },
+      ]
+      document.getElementById('ms-streamer-mode').dispatchEvent(new Event('change'))
+      await new Promise((r) => setTimeout(r, 50))
+    }
     const link = chat.querySelector('.chat-message-id-link')
     const blurred = getComputedStyle(link).filter
     link.click()

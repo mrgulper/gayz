@@ -18,8 +18,9 @@ export const LITE_MIN_SIZE = 128 // smaller pictures aren't worth shrinking
 
 const originals = new WeakMap() // Source -> its full-size picture
 
+// (Or one of the gun models' own drawn pictures, GunKit.js.)
 function isFilePicture(img) {
-  return (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
+  return img.gunPicture === true || (typeof HTMLImageElement !== 'undefined' && img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0)
     || (typeof ImageBitmap !== 'undefined' && img instanceof ImageBitmap)
 }
 
