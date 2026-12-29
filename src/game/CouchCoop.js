@@ -222,6 +222,14 @@ export class CouchCoop {
 
   // Player 1's health ran out (BuildSurvival._hurtPlayer). True when
   // they're only knocked down - Player 2 is still up to revive them.
+  // Player 1 knocked down: gun away, and the eyes near the ground (drawFrame).
+  get p1Down() { return !!this._p1Down }
+  set p1Down(on) {
+    if (this.p1Down === on) return
+    this._p1Down = on
+    this.bm.tryMode.hideGun = on
+  }
+
   p1Fall() {
     if (!this.joined || this.p2.isDown) return false
     this.p1Down = true
@@ -965,6 +973,9 @@ export class CouchCoop {
     const p1Body = tm._body?.group
     const p1BodyShown = p1Body?.visible
     if (p1Body && !tm.view) p1Body.visible = false
+    const lie = this.p1Down ? (EYE - 0.6) * this.s.B : 0
+    cam1.position.y -= lie
+    if (lie) cam1.updateMatrixWorld()
     renderer.setScissorTest(true)
     renderer.setViewport(0, 0, half, size.y)
     renderer.setScissor(0, 0, half, size.y)
@@ -973,6 +984,8 @@ export class CouchCoop {
     const tagShown = this.tag.visible
     try {
       drawLeft()
+      cam1.position.y += lie
+      if (lie) cam1.updateMatrixWorld()
       if (this.joined) {
         // ...lying down while knocked out.
         if (p1Body) {

@@ -302,7 +302,8 @@ export class PaintWars {
     const d = this.d
     if (d.pm.phase !== 'play') return
     const name = this.myColorName()
-    if (!name || name === this._shownColor) return
+    // (Not over the rules, up for the round's first seconds.)
+    if (!name || name === this._shownColor || d.s._msgLeft > 0) return
     this._shownColor = name
     d.s._message(t('pwYou', { color: name }), 2.2)
     ding()

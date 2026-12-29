@@ -14,6 +14,18 @@ import { updateStaffButton } from './StaffPage.js'
 // connected when built). Rather than hundreds of individual .textContent = t(...)
 // lines, these three maps drive one bulk-apply pass in _applyLanguage().
 const SIMPLE_TEXT_I18N_KEYS = {
+  // Profile rows and the friend list (also set by OnlineUI, but only once signed in).
+  'profile-public-totalkills-label': 'statTotalKills',
+  'profile-public-runsplayed-label': 'statRunsPlayed',
+  'profile-public-longestsurvival-label': 'statLongestSurvival',
+  'profile-public-lastrun-label': 'statLastRun',
+  'other-profile-totalkills-label': 'statTotalKills',
+  'other-profile-runsplayed-label': 'statRunsPlayed',
+  'other-profile-longestsurvival-label': 'statLongestSurvival',
+  'other-profile-lastrun-label': 'statLastRun',
+  'add-friend-heading': 'addFriendHeading',
+  'send-friend-request-btn': 'sendFriendRequestBtn',
+  'cloudsave-friend-title': 'cloudsaveFriendTitle',
   // Commerce tabs (CommerceTabs.js, 2026-11-25).
   'commerce-shop-tab-shop': 'shopPanelTitle',
   'commerce-tab-shop': 'shopPanelTitle',

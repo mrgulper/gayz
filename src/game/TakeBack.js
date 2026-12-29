@@ -271,7 +271,7 @@ export class TakeBack {
       s._message(t('tbIntro'), 6)
       s._message(t('tbIntroHow'), 7, () => this.won > 0 || !!this.job)
     }
-    if (this.won && !this.build.count) s._message(t('tbBuildHint'), 7, () => this.build.count > 0)
+    if (this.won) this.build.hint()
     s._renderHud()
   }
 
@@ -924,7 +924,7 @@ export class TakeBack {
   _pill(me) {
     const b = this.boxNear(me)
     const next = this.allLit
-    const show = b && (next ? this.mayStartCity && !this.boss.due : !this.own.has(b.q.id)) && !this.job && !this.boss.on && !this.build.open
+    const show = b && (next ? this.mayStartCity && !this.boss.due : !this.own.has(b.q.id)) && !this.job && !this.boss.on && !this.build.open && !(this.party > 0 && this.s._msgLeft > 0)
     if (!show) {
       if (this._pillOn) hidePill('takeback')
       this._pillOn = false

@@ -2141,7 +2141,7 @@ export class BuildSurvival {
     else if (code === getKeyFor('flashlight') && this.goldFog) this.goldFog.freeze()
     else if (code === getKeyFor('flashlight')) this.blackout?.toggle()
     else if (code === getKeyFor('nightVision')) this.goggles?.toggle()
-    else if (code === getKeyFor('bandage')) this.trail?.bandage()
+    else if (code === getKeyFor('bandage')) !this.knocked && this.trail?.bandage()
     else if (code === getKeyFor('translator')) this._message(t(toggleTranslator(this.bm.game) ? 'ztOn' : 'ztOff'))
     else if (code === getKeyFor('voiceMic')) this.net?.voice?.toggleMic()
   }
@@ -2898,6 +2898,10 @@ export class BuildSurvival {
 
   // Knocked down in a game with friends (the story's, or Take Back the
   // City's): no shooting, no walking, and the zombies leave me alone.
+  get knocked() {
+    return !!this.couch?.p1Down || this.netDown
+  }
+
   get netDown() {
     return !!(this.goldFog?.online?.down || this.takeBack?.net?.down)
   }

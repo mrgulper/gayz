@@ -1428,7 +1428,7 @@ export class BuildTryMode {
     this._emoteCam = (this._emoteCam || 0) + ((camOn ? 1 : 0) - (this._emoteCam || 0)) * (1 - Math.exp(-EMOTE_CAM_RATE * dt))
     if (this._emoteCam < 0.002) this._emoteCam = 0
     // (Flying the Scout Drone, you watch your body from it - ScoutDrone.js.)
-    const show = this.active && (selfie || !!this.view || !!this.bm.survival?.drone?.active || this._emoteCam > 0.02 || !!this.bm.survival?.couch?.joined) && !!this._armSkin
+    const show = this.active && (selfie || !!this.view || !!this.showBody || !!this.bm.survival?.drone?.active || this._emoteCam > 0.02 || !!this.bm.survival?.couch?.joined) && !!this._armSkin
     if (show && (!this._body || this._bodySkin !== (this.bm.survival?.horde?.mySkin || this._armSkin))) this._buildBody()
     if (!this._body) return
     this._body.group.visible = show

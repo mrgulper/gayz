@@ -207,14 +207,14 @@ export class PlayShop {
   toggle() {
     if (this.panelOpen) return this.closePanel()
     // Spectate: only the Ring tab (spin ring games), nothing else.
-    if (!this.s.active || this.s.dead || (this.s.spectating && !this.s.ring)) return
+    if (!this.s.active || this.s.dead || this.s.knocked || (this.s.spectating && !this.s.ring)) return
     this.openPanel()
   }
 
   // npcId: a camp person was talked to - open on their tab. tab: open on
   // that tab (the Ring Bag's Shop button opens 'ring').
   openPanel(npcId = '', tab = '') {
-    if (!this.s.active || this.s.dead) return
+    if (!this.s.active || this.s.dead || this.s.knocked) return
     this._ensureDom()
     if (NPC_TAB[npcId]) this.tab = NPC_TAB[npcId]
     if (tab) this.tab = tab
@@ -239,7 +239,8 @@ export class PlayShop {
   // Every frame (BuildSurvival): quest notes, and the open panel's numbers.
   update() {
     this.checkQuests()
-    if (this.panelOpen && (!this.s.active || this.s.dead)) this.closePanel(false)
+    // (Knocked down in front of the shelf: a Med Kit doesn't get you up, a friend does.)
+    if (this.panelOpen && (!this.s.active || this.s.dead || this.s.knocked)) this.closePanel(false)
     if (this.panelOpen) this._renderPanel()
   }
 

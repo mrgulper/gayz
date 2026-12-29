@@ -865,7 +865,7 @@ export function _updateBestStatsDisplay(game) {
   }
   {
     const hours = (_safeStatNumber(game.careerStats.lifetimePlaytimeSeconds) / 3600).toFixed(1)
-    game.statRunsPlayed.forEach((el) => { el.textContent = `${_safeStatNumber(game.careerStats.totalRuns)} · ${hours}h played` })
+    game.statRunsPlayed.forEach((el) => { el.textContent = t('statRunsHours', { n: _safeStatNumber(game.careerStats.totalRuns), h: hours }) })
   }
   {
     const survivalText = game.bestRunPace && game.bestRunPace.elapsedMs
