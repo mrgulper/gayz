@@ -59,9 +59,21 @@ test('Shrinking Zone: the camp keeps nobody safe', async ({ page }) => {
     s._calmStart = () => false
     const hard = s._hardMult(2)
     s.zone = zone
-    return { open, classic, warm: s._inCamp(x, z), heals: s.cfg.regen, hard, zoneHard: s._hardMult(2), most: zone.maxAlive() }
+    const most = zone.maxAlive()
+    // With friends: more, but only for the ones still alive.
+    const net = s.net
+    const maxWith = (friends, dead) => {
+      s.net = { closed: false, targets: () => Array(friends).fill({ x, y: 0, z, remote: 'b' }) }
+      s.dead = dead
+      const n = zone.maxAlive()
+      s.net = net
+      s.dead = false
+      return n
+    }
+    const friends = [maxWith(1, false) > most, maxWith(2, false) > maxWith(1, false), maxWith(1, true) === most, maxWith(0, false) === most]
+    return { open, classic, warm: s._inCamp(x, z), heals: s.cfg.regen, hard, zoneHard: s._hardMult(2), most, friends }
   })
-  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true, hard: 2, zoneHard: 1, most: 7 })
+  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true, hard: 2, zoneHard: 1, most: 7, friends: [true, true, true, true] })
 })
 
 test('the open world: no trees on the track, nothing in the park, dry eyes in a boat', async ({ page }) => {
