@@ -16,7 +16,7 @@
 //   it, and how far along it is - the circles come out the same everywhere.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED, ZONE_ALIVE, ZONE_ALIVE_FRIEND, ZONE_WAVE_FRIEND } from './PlayRules.js'
+import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED, ZONE_ALIVE, ZONE_ALIVE_FRIEND, ZONE_WAVE_FRIEND, ZONE_SPAWN_FRIEND } from './PlayRules.js'
 
 // The wall: this tall, starting this far under where the zone began.
 const WALL_H = 120
@@ -122,6 +122,12 @@ export class ShrinkZone {
   // (BuildSurvival._startWave).
   waveMult() {
     return 1 + ZONE_WAVE_FRIEND * this._friendsAlive()
+  }
+
+  // Zombies come this many times as fast with more players
+  // (BuildSurvival.update): one pace for all left a big group waiting.
+  spawnMult() {
+    return 1 + ZONE_SPAWN_FRIEND * this._friendsAlive()
   }
 
   // Players still alive, less one.

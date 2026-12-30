@@ -2843,7 +2843,7 @@ export class BuildSurvival {
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
       if (this._spawnTimer <= 0 && this._skin !== undefined) {
-        this._spawnTimer = (SPAWN_GAP * (this.cfg.mode === 'zombieRush' ? RUSH_SPAWN_GAP_MULT : 1)) / blood
+        this._spawnTimer = (SPAWN_GAP * (this.cfg.mode === 'zombieRush' ? RUSH_SPAWN_GAP_MULT : 1)) / blood / (this.zone?.spawnMult() ?? 1)
         this._spawnZombie()
         this._renderHud()
       }
