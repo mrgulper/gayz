@@ -106,13 +106,15 @@ test('the homepage draws its pictures from the first frame, before the files arr
     const bg = (sel) => getComputedStyle(document.querySelector(sel)).backgroundImage
     return {
       visible: getComputedStyle(document.getElementById('menu')).visibility,
-      layers: ['#menu-bg-photo', '#play-btn', '#gamemode-btn', '#settings-btn', '#menu-nav-buttons button', '#menu-title-img'].map(bg),
+      layers: ['#menu-bg-photo', '#play-btn', '#gamemode-btn', '#settings-btn', '#menu-nav-buttons button'].map(bg),
+      logo: getComputedStyle(document.getElementById('menu-title-img'), '::after').content,
       logoHeight: document.getElementById('menu-title-img').getBoundingClientRect().height,
     }
   })
   release()
   expect(art.visible).toBe('visible')
   for (const layer of art.layers) expect(layer).toContain('data:image/webp')
+  expect(art.logo).toContain('Tazbot.io')
   // The logo keeps its real size before it has loaded, so nothing below it jumps.
   expect(art.logoHeight).toBeGreaterThan(100)
 })

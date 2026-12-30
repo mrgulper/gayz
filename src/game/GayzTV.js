@@ -1,4 +1,4 @@
-// GayZ TV (2026-11-19, Gaymi: "100% free", YouTube only, signed in with a
+// Tazbot.io TV (2026-11-19, Gaymi: "100% free", YouTube only, signed in with a
 // daily cap, a TV tab in the Gallery, reports hide a clip at 10). A clip is
 // a YouTube link (only its 11-letter video id is kept; it plays in a
 // youtube-nocookie frame) or a small GIF file (a Clip Maker GIF, say). The

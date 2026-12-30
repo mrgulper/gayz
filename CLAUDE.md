@@ -1,4 +1,4 @@
-# GayZ project notes
+# Tazbot.io project notes
 
 Browser Three.js block-world zombie game (Vite, no framework) at gayz.vercel.app. Owner: Gaymi (America/Los_Angeles). Verify by driving the real game with Playwright (`window.__game`, real methods in `page.evaluate()`).
 
@@ -13,9 +13,9 @@ Notes files (big ones are indexes - open the index, then only the topic file you
 - The "main needs green CI" ruleset stays OFF until just before the CrazyGames launch (Gaymi, 2026-11-01): fix the flaky CI tests first, then remind them to turn it on (Settings > Rules > Rulesets > Enforcement: Active). Repo is public, so Actions minutes are free.
 
 ## Rules (one line each; full text in `rules-detail.md`)
-- Public text (commit/PR titles go to public Discord): no owner name, no AI/Claude mentions. Titles wait in the GayZ Bot's update list (`gayz-discord-bot/updatelist.js`, owner posts them with /updates or the Console) - don't undo its scrubbing.
+- Public text (commit/PR titles go to public Discord): no owner name, no AI/Claude mentions. Titles wait in the Tazbot.io Bot's update list (`gayz-discord-bot/updatelist.js`, owner posts them with /updates or the Console) - don't undo its scrubbing.
 - `scripts/check-docs.mjs` (commit hook): player-facing changes update Patch Notes, or say `[no-notes: why]`; changed `code: '...'` links -> `[reread: <key>]`.
-- GayZ Features left the game (2026-11-15): no page, no checks here. The owner's private full list is updated outside this repo.
+- Tazbot.io Features left the game (2026-11-15): no page, no checks here. The owner's private full list is updated outside this repo.
 - New online/player-data features also get a line in Terms of Use / Privacy Policy (index.html); their "Last updated" date fills itself from `__BUILD_DATE__`.
 - New i18n keys ship in `en`, `zh`, `hi`, `es` together; player text names keys as `{key:<id>}`.
 - UI (details in `rules-detail.md` > "Moved from CLAUDE.md"): check both themes, everything themed (in-game: biome), oval search bars/inputs, equal-height panels, homepage first paint = final look, one `.nameplate`.

@@ -40,7 +40,7 @@ export const PITCH = 1.65 // tile to tile
 export const SHOW_S = 0.9 // a wrong pair shows this long (guess)
 export const STORM_WARN = 2.5 // a storm's warning (s)
 export const SWAPS = 4 // tile swaps a storm (guess)
-// The pictures: GayZ blocks (their hotbar icons). A board uses PAIRS of
+// The pictures: Tazbot.io blocks (their hotbar icons). A board uses PAIRS of
 // them, twice each.
 export const POOL = ['grass', 'pumpkin', 'diamondblock', 'melon', 'bookshelf', 'oaklog', 'sand', 'snow', 'sealantern', 'cactus', 'honeyblock', 'obsidian', 'lapisblock', 'emeraldblock', 'redstoneblock', 'purpurblock']
 const DECK_Z = [-7, -6, -5, -4] // the deck's rows (z from the board's row)

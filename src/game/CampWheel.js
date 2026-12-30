@@ -8,7 +8,7 @@
 //   the top picks a prize - shop coins (kept for good), a potion, candy,
 //   snowballs, Jetpack Fuel, or Spin Again.
 // - One spin a day (the day it was spun is kept in WHEEL_KEY; Spin Again
-//   gives one more today). Skins aren't on it: GayZ's hats and capes unlock
+//   gives one more today). Skins aren't on it: Tazbot.io's hats and capes unlock
 //   from your career, not from luck.
 // - Built from its own meshes (nothing in the map changes); each player
 //   has their own. Never a light.

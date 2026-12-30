@@ -191,11 +191,11 @@ test('a photo can be sent as a postcard and read in the mailbox', async ({ page 
   await expect(page.locator('#gallery-postcards-btn')).toBeHidden()
 })
 
-// GayZ TV (2026-11-19): post a YouTube link and a GIF, watch them, report
+// Tazbot.io TV (2026-11-19): post a YouTube link and a GIF, watch them, report
 // one (hidden at 10 reports), the daily cap, and delete - against an
 // in-memory backend (game.__tvBackendForTests, the same functions as
 // CloudSync's tv ones).
-test('GayZ TV: post YouTube links and GIFs, watch, report, daily cap, delete', async ({ page }) => {
+test('Tazbot.io TV: post YouTube links and GIFs, watch, report, daily cap, delete', async ({ page }) => {
   await page.route(/youtube-nocookie\.com|ytimg\.com/, (route) => route.fulfill({ status: 204, body: '' }))
   await page.goto('/')
   await page.waitForFunction(() => !!window.__game, null, { timeout: 60000 })

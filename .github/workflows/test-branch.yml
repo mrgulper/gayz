@@ -28,7 +28,7 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          git config user.name "GayZ robots"
+          git config user.name "Tazbot.io robots"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if git ls-remote --exit-code origin refs/heads/test > /dev/null; then
             git checkout -q -B test origin/test

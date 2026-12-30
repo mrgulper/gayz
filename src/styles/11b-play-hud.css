@@ -324,7 +324,7 @@ html.menu-panel-open #build-play-health { display: none; }
 }
 #play-npc-panel .build-share-box { position: relative; }
 #play-npc-panel .build-share-box h2 { padding: 0 34px; }
-/* The same red X as every GayZ panel (.panel-close-btn), not the box's
+/* The same red X as every Tazbot.io panel (.panel-close-btn), not the box's
    pill buttons. */
 #play-npc-panel .panel-close-btn {
   top: 10px; right: 12px; padding: 0; min-width: 0;

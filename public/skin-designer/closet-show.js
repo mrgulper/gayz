@@ -324,7 +324,7 @@ export function startShow(app) {
       button('tbtn primary', 'New theme', () => { result = null; theme = pickOne(THEMES.filter((x) => x !== theme)); endStage(); drawShow() }),
       button('tbtn', 'Fix my outfit', () => { result = null; run = { left: Infinity, dress: true }; app.setMode('closet', { keep: false }); drawHud() }),
       button('tbtn', 'Take a photo', () => { result = null; app.setMode('booth', { keep: false }) }),
-      button('tbtn', 'Wear it in GayZ', () => $('sendToGayzBtn').click()),
+      button('tbtn', 'Wear it in Tazbot.io', () => $('sendToGayzBtn').click()),
     )
     box.append(row)
   }

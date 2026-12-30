@@ -2626,7 +2626,7 @@ export function _exportSave(game) {
   const data = game._snapshotLocalSave()
   const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
   const link = document.createElement('a')
-  link.download = `gayz-save-${Date.now()}.json`
+  link.download = `tazbot-save-${Date.now()}.json`
   link.href = URL.createObjectURL(blob)
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)

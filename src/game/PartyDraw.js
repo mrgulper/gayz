@@ -1,6 +1,6 @@
 // Draw & Guess (2026-11-30, from the 2026-11-30 new-ideas list; Gaymi
 // picked: draw on a flat pad AND/OR paint right on the big board in 3D,
-// bots draw ready-made doodles, everyday + GayZ words, points only - no
+// bots draw ready-made doodles, everyday + Tazbot.io words, points only - no
 // coins). A party mode, servers + bots. Plugs into PartyMode
 // (PartyModes.js) as its `ext`.
 //

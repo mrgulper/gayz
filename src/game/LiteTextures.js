@@ -9,7 +9,7 @@
 // Turned on by the player, or automatically after the browser drops the
 // game's graphics connection (Game.js's webglcontextlost handler) - with
 // several 3D games open at once the graphics card runs out of room, and a
-// smaller GayZ is less likely to be the one that gets dropped again.
+// smaller Tazbot.io is less likely to be the one that gets dropped again.
 //
 // A texture's picture is shared by all its copies (three.js's Source), so
 // each picture is shrunk once; the full-size one is kept so turning Lite

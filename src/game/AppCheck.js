@@ -1,5 +1,5 @@
 // App Check (2026-12-25): the game shows Firebase a pass that says "this is
-// the real GayZ page", made by Google's reCAPTCHA (invisible, nobody has to
+// the real Tazbot.io page", made by Google's reCAPTCHA (invisible, nobody has to
 // click anything). Only WATCHING for now: Firebase counts who comes with a
 // pass and who doesn't, and turns nobody away.
 //

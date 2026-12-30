@@ -1,5 +1,5 @@
 // Simon Says (2026-11-06, Gaymi's idea list 8: "silly and great with
-// friends. These use the party-mode system GayZ already has"). A party
+// friends. These use the party-mode system Tazbot.io already has"). A party
 // mode, servers + bots. Plugs into PartyMode (PartyModes.js) as its `ext`.
 //
 // A square floor in the sky (SS_Y) with a coloured pad in each corner.

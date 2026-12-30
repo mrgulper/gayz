@@ -68,9 +68,10 @@ html.ui-theme-clean #menu-title-img {
   filter: none !important;
 }
 html.ui-theme-clean #menu-title-img::after {
-  content: 'GayZ';
+  content: 'Tazbot.io';
   font-family: var(--clean-font);
-  font-size: clamp(56px, 11vw, 150px);
+  font-size: 20cqw;
+  -webkit-text-stroke: 0;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;

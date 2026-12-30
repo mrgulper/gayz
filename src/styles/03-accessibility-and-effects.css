@@ -632,7 +632,7 @@ html.ui-theme-old select {
   align-items: center;
   gap: 8px;
   padding: 8px 18px;
-  /* Black, not navy - matches the rest of GayZ's gold-on-black theme
+  /* Black, not navy - matches the rest of Tazbot.io's gold-on-black theme
      (same tone as #chat-id-popup) and avoids reading like Kirka.io's
      similarly-shaped navy/gold badge. */
   background: #14100a;

@@ -169,7 +169,7 @@ export function startCloset(app) {
       under = null
       lastSig = signature()
       lastSize = app.size()
-      // GayZ loads this page hidden, ahead of time: no work until it shows.
+      // Tazbot.io loads this page hidden, ahead of time: no work until it shows.
       emptySlot = !look && mode !== 'draw' && isBlank()
       doll.dress(look, app.slim())
       if (look) app.showOuter()
@@ -875,7 +875,7 @@ export function startCloset(app) {
     button('tbtn', 'Take it all off', startOver),
     button('tbtn', 'Save outfit', saveOutfit),
     button('tbtn', 'Post to Gallery', () => $('postToGalleryBtn').click()),
-    button('tbtn primary', 'Wear it in GayZ', () => $('sendToGayzBtn').click()),
+    button('tbtn primary', 'Wear it in Tazbot.io', () => $('sendToGayzBtn').click()),
   )
   if (window.parent === window) foot.children[3].hidden = true
   // Little room (a phone, or the game's own panel): choosing something slides

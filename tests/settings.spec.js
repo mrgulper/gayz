@@ -1217,7 +1217,7 @@ test('Install as an App and Music That Reacts', async ({ page }) => {
     const m = await fetch(link).then((r) => r.json())
     return { link, name: m.name, icons: m.icons.length, display: m.display }
   })
-  expect(man).toEqual({ link: '/manifest.webmanifest', name: 'GayZ', icons: 3, display: 'fullscreen' })
+  expect(man).toEqual({ link: '/manifest.webmanifest', name: 'Tazbot.io', icons: 3, display: 'fullscreen' })
   const pop = await page.evaluate(async () => {
     document.getElementById('ms-install-app')?.click()
     for (let i = 0; i < 40 && !document.getElementById('install-app-pop'); i++) await new Promise((r) => setTimeout(r, 100))

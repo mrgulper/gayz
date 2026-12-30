@@ -16,7 +16,7 @@
 //                                  doing (each with its own key)
 //   { action: 'seenRewind', pid, id } -> the player pressed OK on "your
 //                                  save went back" (timeMachine.js)
-//   { action: 'dailySummary' }  -> the GayZ Bot's timer, every 10 minutes:
+//   { action: 'dailySummary' }  -> the Tazbot.io Bot's timer, every 10 minutes:
 //                                  posts the owner's daily summary once a day
 //                                  and runs the cheat alarm (leaderboardAdmin.js)
 //                                  every few hours, records an uptime

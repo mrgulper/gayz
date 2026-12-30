@@ -1,19 +1,19 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- GayZ Character Skin Designer - moved into the game repo (2026-09-30) from its
+<!-- Tazbot.io Character Skin Designer - moved into the game repo (2026-09-30) from its
      own gayzcharacterskindesigner.vercel.app site. Storage keys use a
      "skindesigner-" prefix, not "gayz-": everything starting with "gayz-" on
      this origin is part of the Cloud Save (see src/game/CloudMerge.js), and
      saved skin slots are image data far too big to sync. -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="description" content="Dress up, paint or import a blocky skin for your GayZ character - free.">
-<title>GayZ Character Skin Designer</title>
+<meta name="description" content="Dress up, paint or import a blocky skin for your Tazbot.io character - free.">
+<title>Tazbot.io Character Skin Designer</title>
 <link href="/fonts/fonts.css" rel="stylesheet">
 <link href="/skin-designer/closet.css" rel="stylesheet">
 <script>
-  // No browser right-click menu anywhere on GayZ (2026-10-17, Gaymi). Text
+  // No browser right-click menu anywhere on Tazbot.io (2026-10-17, Gaymi). Text
   // boxes keep theirs so copy/paste still works. Game code that uses
   // right-click (aim, chat nickname popup) still gets the event.
   document.addEventListener('contextmenu', function (e) {
@@ -23,7 +23,7 @@
   })
 </script>
 <script>
-  // Sets the GayZ theme ('old' or 'clean' + its colour, or the default
+  // Sets the Tazbot.io theme ('old' or 'clean' + its colour, or the default
   // look for a standalone visit) before the very first paint. This used to live inside
   // the type="module" script below, AFTER its `import * as THREE ...` /
   // `import { OrbitControls } ...` lines - top-level imports in a module
@@ -83,7 +83,7 @@
   })();
 </script>
 <style>
-  /* Same black + gold palette as the live GayZ menu, so this tool reads as
+  /* Same black + gold palette as the live Tazbot.io menu, so this tool reads as
      part of the same game instead of a generic dark-mode app. */
   :root {
     --bg: #0a0a09;
@@ -95,7 +95,7 @@
     --accent-rgb: 227, 194, 60;
   }
   /* Old theme (matches settings.uiTheme:'old' in the main game). Set on
-     <html> by GayZ itself (see the gayz-set-theme postMessage handler and
+     <html> by Tazbot.io itself (see the gayz-set-theme postMessage handler and
      the ?theme= URL param below) whenever this tool is opened from inside
      the game; a direct/standalone visit has no theme param and stays on
      the default dark look. */
@@ -210,7 +210,7 @@
   }
   /* The character and the tools sit side by side down to phone widths
      (2026-10-10, "character on top and the controls under when the screen
-     is too small looks weird") - inside GayZ's panel the page is often
+     is too small looks weird") - inside Tazbot.io's panel the page is often
      under 860px wide, which used to stack them. The character stays in
      view (sticky) while the tools scroll beside it. */
 
@@ -401,7 +401,7 @@
      the end of the stylesheet: above the base .stage rule it lost, the
      preview stayed sticky and the tools scrolled over it. */
   @media (max-width: 600px) { main { flex-direction: column; } .stage { position: static; align-self: stretch; flex: none; height: min(70vh, 580px); min-height: 340px; } .editor { flex: none; max-width: none; } }
-  /* Phone-sized, e.g. GayZ's Design a Skin popup (~290px wide) - the
+  /* Phone-sized, e.g. Tazbot.io's Design a Skin popup (~290px wide) - the
      editor column's 320px floor and the buttons' 120px floor pushed the
      page wider than the screen, cutting off its right side. Kept last in
      this stylesheet so it overrides those base rules. */
@@ -432,7 +432,7 @@
   .color-well::-moz-color-swatch { border-radius: 6px; }
   .hex-input { width: 88px; }
   .hex-input, .prompt-input { padding-left: 12px; padding-right: 12px; }
-  /* Old theme = pink like every other GayZ panel (2026-11-22, Gaymi: "the
+  /* Old theme = pink like every other Tazbot.io panel (2026-11-22, Gaymi: "the
      design a skin is not pink panel"): pink title, pink-outlined buttons
      and tabs with pink words, the picked/main ones filled pink with white
      words, pink box edges. The 3D backdrop keeps its light parchment
@@ -500,7 +500,7 @@
 </nav>
 
 <header>
-  <h1>GayZ Character Skin Designer</h1>
+  <h1>Tazbot.io Character Skin Designer</h1>
   <p>Pick a slot (1-10) - each saves its own skin automatically. Starts blank (just the grid). Turn on Outer Layer to paint hats and jackets. Paint on the model or the grid, upload a skin.png, then send it to your character.</p>
 </header>
 
@@ -564,8 +564,8 @@
     <div class="toolbar">
       <input type="text" id="importUrlInput" class="prompt-input" style="flex: 1 1 140px;" placeholder="Or paste an image URL&hellip;">
       <button class="tbtn" id="importUrlBtn" title="Load an image directly from a web address">Load URL</button>
-      <button class="tbtn primary" id="sendToGayzBtn" title="Open GayZ with this skin already applied to your character">Send to GayZ</button>
-      <button class="tbtn" id="postToGalleryBtn" title="Share this skin in the GayZ Gallery, where everyone can see, like and comment on it">Post to Gallery</button>
+      <button class="tbtn primary" id="sendToGayzBtn" title="Open Tazbot.io with this skin already applied to your character">Send to Tazbot.io</button>
+      <button class="tbtn" id="postToGalleryBtn" title="Share this skin in the Tazbot.io Gallery, where everyone can see, like and comment on it">Post to Gallery</button>
     </div>
 
     <div class="toolbar">
@@ -603,7 +603,7 @@
     <div class="toolbar">
       <button class="tbtn active" id="gridBtn" title="Show/hide the pixel grid lines (G)">Grid</button>
       <div class="sep"></div>
-      <button class="tbtn" id="templateClassicBtn" title="GayZ's default starter skin for this tool">GayZ Default</button>
+      <button class="tbtn" id="templateClassicBtn" title="Tazbot.io's default starter skin for this tool">Tazbot.io Default</button>
       <button class="tbtn" id="idleAnimBtn" title="Play a gentle idle bob/sway in the 3D preview">Idle animation</button>
       <span class="save-indicator" id="saveIndicator">Saved</span>
     </div>
@@ -733,13 +733,13 @@ import { startCloset } from './closet.js';
 let closet = null;
 const drawing = () => !closet || closet.mode() === 'draw';
 
-// ---- GayZ Old/Clean theme sync ----
+// ---- Tazbot.io Old/Clean theme sync ----
 // The initial ?theme= application now happens instantly in a tiny inline
 // script in <head> (see its own comment) rather than here, so it isn't
 // blocked behind the two import statements above. This listener is only
 // for a LIVE theme change while the tool is already open and running.
 // Served from the game's own site now (public/skin-designer/, 2026-09-30),
-// so GayZ is this page's own origin - on production, previews and localhost.
+// so Tazbot.io is this page's own origin - on production, previews and localhost.
 const GAYZ_ORIGIN = location.origin;
 window.addEventListener('message', (event) => {
   if (event.origin !== GAYZ_ORIGIN) return;
@@ -1057,7 +1057,7 @@ function mirrorPixelFrontBack(px, py) {
   return { x: mx, y: my };
 }
 
-// "GayZ Default" starter template - a real fixed skin, not an invented
+// "Tazbot.io Default" starter template - a real fixed skin, not an invented
 // palette. Deliberately NOT the actual default-skin.png the real game's
 // homepage shows (kept scoped to this tool only per Gaymi's request
 // 2026-09-27) - don't reintroduce that equivalence without checking
@@ -3703,7 +3703,7 @@ document.getElementById('randomizeBtn').addEventListener('click', () => runGener
 
 // ---- Canonical, always-64x64 pixel atlas - the single source of truth
 // for everything (3D preview, 2D grid, undo/redo, autosave, downloads,
-// Send to GayZ). Both mesh layers above read from ONE shared
+// Send to Tazbot.io). Both mesh layers above read from ONE shared
 // THREE.CanvasTexture wrapping this canvas, so any edit shows up
 // everywhere the instant texture.needsUpdate is set, no re-flattening or
 // mesh-rebuilding step needed. ----
@@ -3784,7 +3784,7 @@ function preferredRes() {
 // Layer shell (when Grid is on) - so a blank, fully transparent skin or
 // outer layer still shows as a see-through grid you can see and paint
 // on, instead of nothing. Never saved,
-// downloaded or sent to GayZ - those all read atlasSrc directly. Redrawn
+// downloaded or sent to Tazbot.io - those all read atlasSrc directly. Redrawn
 // from animate() whenever gridTextureDirty is set (by syncAfterEdit and
 // the Grid button), not here, since gridOn is declared further down.
 // At least as many pixels as the atlas, so an 8x/16x skin's 3D preview
@@ -4740,7 +4740,7 @@ updateMeshVisibility();
 let lastFrame = performance.now();
 function animate() {
   requestAnimationFrame(animate);
-  // GayZ loads this page ahead of time in its hidden Design a Skin panel
+  // Tazbot.io loads this page ahead of time in its hidden Design a Skin panel
   // (2026-10-16): nothing is drawn while the canvas has no size (hidden)
   // or the tab is in the background, so it costs the homepage nothing.
   if (canvas.clientWidth === 0 || document.hidden) return;
@@ -4882,8 +4882,8 @@ document.getElementById('referenceClearBtn').addEventListener('click', () => {
   document.getElementById('referenceClearBtn').style.display = 'none';
 });
 
-// ---- Send to GayZ ----
-// Embedded inside GayZ (its Design a Skin panel): hand the PNG straight to
+// ---- Send to Tazbot.io ----
+// Embedded inside Tazbot.io (its Design a Skin panel): hand the PNG straight to
 // the game already open around us (see Game.js's
 // _bindSkinDesignerMessages) - opening a second game tab here is how
 // skins got lost on phones. The skin isn't private, so '*' is fine as the
@@ -4903,7 +4903,7 @@ document.getElementById('sendToGayzBtn').addEventListener('click', () => {
 // ---- Post to Gallery ----
 // Hands the skin to the game around us, which opens the Gallery's post
 // form (Game.js's 'gayz-gallery-skin' message -> GalleryUI.startSkinPost).
-// Standalone (not inside GayZ) there is no Gallery to post to, so the
+// Standalone (not inside Tazbot.io) there is no Gallery to post to, so the
 // button is hidden.
 (function () {
   const btn = document.getElementById('postToGalleryBtn');

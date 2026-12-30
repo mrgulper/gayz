@@ -1,5 +1,5 @@
 // The bar along the very top of the screen in the Map Editor and Map 1
-// (2026-10-17): GayZ | game mode | FPS | ms | x y z | chip + CPU cores |
+// (2026-10-17): Tazbot.io | game mode | FPS | ms | x y z | chip + CPU cores |
 // weather | time of day
 // (2026-10-18, "write the cpu of the device after the coordinates"). It takes
 // the place of the green debug line there - that line is still written
@@ -141,7 +141,7 @@ export class TopBar {
     el.id = 'top-bar'
     el.innerHTML = `
       <span class="top-bar-ground" aria-hidden="true"></span><span class="top-bar-ground" aria-hidden="true"></span>
-      <span class="top-bar-part top-bar-name">GayZ</span>
+      <span class="top-bar-part top-bar-name">Tazbot.io</span>
       <span class="top-bar-part" id="top-bar-mode"></span>
       <span class="top-bar-part" id="top-bar-fps"><span class="top-bar-label">FPS</span> <span id="top-bar-fps-n">--</span></span>
       <span class="top-bar-part" id="top-bar-ms"><span class="top-bar-label">MS</span> <span id="top-bar-ms-n">--</span></span>

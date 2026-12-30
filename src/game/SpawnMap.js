@@ -2,11 +2,11 @@
 // they can click where on the earth they wanna spawn", picked "real Earth
 // map"). Before a solo game from the homepage (not a saved game being
 // carried on, not a server) a blocky map of Earth opens: each 1-degree cell
-// is the GayZ biome that fits that real place (EarthMapData.js). Click a
+// is the Tazbot.io biome that fits that real place (EarthMapData.js). Click a
 // spot and Spawn Here, or Spawn Randomly. (World Map mode only - the
 // other modes start in the city camp.)
 //
-// GayZ's land isn't a copy of Earth - it's its own seeded world with the
+// Tazbot.io's land isn't a copy of Earth - it's its own seeded world with the
 // same biomes - so picking a place means "start in land like that": the
 // map point gives a starting guess in the world (x = longitude, z = minus
 // latitude, DEG blocks a degree - so east on the map is east in the game)

@@ -338,7 +338,7 @@ export class ClipMaker {
   _fileName(ext) {
     const d = new Date()
     const pad = (n) => String(n).padStart(2, '0')
-    return `gayz-clip-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`
+    return `tazbot-clip-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext}`
   }
 
   // The run is over: every recording stops and is thrown away.
@@ -609,7 +609,7 @@ export class ClipMaker {
       return null
     }
     const seconds = Math.round(span / o.speed)
-    const name = this._fileName(blob.type === 'image/gif' ? 'gif' : /mp4/.test(blob.type) ? 'mp4' : 'webm').replace('gayz-clip-', 'gayz-replay-')
+    const name = this._fileName(blob.type === 'image/gif' ? 'gif' : /mp4/.test(blob.type) ? 'mp4' : 'webm').replace('tazbot-clip-', 'tazbot-replay-')
     this._download(blob, name)
     if (blob.type !== 'image/gif') keepClip(blob, seconds, name) // for Movie Maker
     this._say(t('clipReplaySaved', { n: seconds }))
