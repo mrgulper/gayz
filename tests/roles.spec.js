@@ -3,6 +3,7 @@ import { fakeServerDb } from './fakeServerDb.js'
 import { gotoAndWaitForGame } from './helpers.js'
 import { publicConfig, adminState, ADMIN_ACTIONS, BACKUP_PATHS, reportPlayer } from '../api/_lib/admin.js'
 import { staffCall, hideRoles, claimVip, linkAccount, serverBadges, setRoleLookupForTests, LINK_CODE_MS } from '../api/_lib/roles.js'
+import { CLAIM_MS, soundFile } from '../api/_lib/staffTools.js'
 import { playerPass } from '../api/_lib/testSite.js'
 import { ROLE_LIST, ROLE_GLYPHS, powersOf, shownRoleIds, cleanRoleIds } from '../src/game/RoleList.js'
 import { joinServer, createServer } from '../api/_lib/servers.js'
@@ -268,3 +269,153 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
   expect(r.sizes[0]).toBe(r.sizes[2])
   expect(r.sizes[1]).toBe(r.sizes[3])
 })
+
+// 2026-12-30: I've Got This, Player's Past and Sound Vote (staffTools.js).
+test('staff tools: taking a report, a player\'s past, the sound vote', async () => {
+  const db = fakeServerDb()
+  const F = fs({ MODD1: ['uMod'], MODD2: ['uMod2'], ADMN1: ['uAdmin'], VIPP1: ['uVip'] })
+  for (const [pid, uid, role, nick] of [['MODD1', 'uMod', 'mod', 'Sam'], ['MODD2', 'uMod2', 'mod', 'Kim'], ['ADMN1', 'uAdmin', 'admin', 'Ada']]) {
+    await A.roleSet(db, { pid, roles: [role], nick }, F)
+    await link(db, F, uid, pid)
+  }
+  const as = (uid, body, now) => staffCall(db, F, { tok: `token-for-${uid}`, ...body }, now)
+  await reportPlayer(db, { target: 'BADD1', targetName: 'Griefer', by: 'PLAY1', byName: 'Pat', text: 'swearing' })
+  const id = (await as('uMod', { do: 'list' })).reports[0].id
+  const claimFor = async (uid, now) => (await as(uid, { do: 'list' }, now)).reports.find((r) => r.id === id).claim
+
+  // One person at a time; a higher role may still step in.
+  await as('uMod', { do: 'claim', id })
+  expect(await claimFor('uMod')).toMatchObject({ byName: 'Sam', mine: true, locked: false })
+  expect(await claimFor('uMod2')).toMatchObject({ byName: 'Sam', mine: false, locked: true })
+  expect(await claimFor('uAdmin')).toMatchObject({ mine: false, locked: false })
+  expect(JSON.stringify(await claimFor('uMod2'))).not.toContain('MODD1')
+  for (const body of [{ do: 'claim' }, { do: 'unclaim' }, { do: 'warn', note: 'x' }, { do: 'ban', minutes: 60 }, { do: 'close' }]) {
+    await expect(as('uMod2', { id, ...body })).rejects.toMatchObject({ code: 'claimed' })
+  }
+  expect(db.root.bans?.BADD1).toBeUndefined()
+  // It runs out by itself, and can be let go.
+  expect(await claimFor('uMod2', Date.now() + CLAIM_MS + 1000)).toBe(null)
+  await as('uMod', { do: 'unclaim', id })
+  await as('uMod2', { do: 'claim', id })
+  await as('uAdmin', { do: 'claim', id })
+  await expect(as('uMod2', { do: 'close', id })).rejects.toMatchObject({ code: 'claimed' })
+  await expect(as('uMod', { do: 'claim', id: 'nope' })).rejects.toMatchObject({ code: 'bad-request' })
+
+  // The past: what the owner and the team did before, no private notes.
+  await A.warn(db, { pid: 'BADD1', text: 'first warning', nick: 'Griefer' })
+  await A.note(db, { pid: 'BADD1', text: 'SECRET NOTE' })
+  await as('uAdmin', { do: 'mute', id, minutes: 60, note: 'spam' })
+  expect(db.root.reportClaims?.[id]).toBeUndefined()
+  const past = await as('uMod', { do: 'past', id })
+  expect(past.warnings.map((w) => w.text)).toEqual(['first warning'])
+  expect(past.mute).toMatchObject({ on: true, reason: 'spam' })
+  expect(past.ban).toBe(null)
+  expect(past.log.map((e) => e.what)).toEqual(['mute'])
+  expect(JSON.stringify(past)).not.toContain('SECRET')
+  expect((await as('uMod', { do: 'past', id }, Date.now() + 2 * 3600000)).mute.on).toBe(false)
+  await expect(as('uMod', { do: 'past', target: 'BADD1' })).rejects.toMatchObject({ code: 'gone' })
+  await reportPlayer(db, { target: 'ADMN1', targetName: 'Ada', by: 'PLAY2', byName: 'Lee', text: 'mean' })
+  const boss = (await as('uMod', { do: 'list' })).reports.find((r) => r.target === 'ADMN1').id
+  await expect(as('uMod', { do: 'past', id: boss })).rejects.toMatchObject({ code: 'higher' })
+
+  // Sound Vote: closed until the owner starts it.
+  expect((await as('uMod', { do: 'list' })).soundVote).toBe(false)
+  await expect(as('uMod', { do: 'sounds' })).rejects.toMatchObject({ code: 'vote-over' })
+  const groups = [{ title: 'Zombies', sub: 'Animals now', list: [{ id: 'moan1', name: 'Moan 1', old: true }, { id: 'door', name: 'Door' }, { id: '../x', name: 'Bad' }] }]
+  await expect(A.soundVoteStart(db, { groups, from: 'http://localhost' })).rejects.toMatchObject({ code: 'bad-request' })
+  await expect(A.soundVoteStart(db, { groups: [], from: 'https://sounds.vercel.app' })).rejects.toMatchObject({ code: 'bad-request' })
+  expect(await A.soundVoteStart(db, { groups, from: 'https://sounds.vercel.app' })).toMatchObject({ sounds: 2 })
+  const list = await as('uMod', { do: 'sounds' })
+  expect(list.groups[0].list.map((s) => s.id)).toEqual(['moan1', 'door'])
+  expect(JSON.stringify(list)).not.toContain('vercel')
+  await as('uMod', { do: 'soundVote', id: 'moan1', choice: 'new' })
+  await as('uMod', { do: 'soundVote', id: 'door', choice: 'none' })
+  await as('uMod', { do: 'soundVote', id: 'door', choice: null })
+  await as('uAdmin', { do: 'soundVote', id: 'moan1', choice: 'old' })
+  for (const bad of [{ id: 'door', choice: 'old' }, { id: 'nope', choice: 'new' }, { id: 'moan1', choice: 'x' }]) await expect(as('uMod', { do: 'soundVote', ...bad })).rejects.toMatchObject({ code: 'bad-request' })
+  await expect(as('uVip', { do: 'sounds' })).rejects.toMatchObject({ code: 'no-role' })
+  expect((await as('uMod', { do: 'sounds' })).mine).toEqual({ moan1: 'new' })
+  expect(await A.soundVote(db)).toMatchObject({ open: true, people: 2, votes: { moan1: { new: ['Sam'], old: ['Ada'] } } })
+
+  // Files: only from the list, only sound, never too big.
+  const asked = []
+  const site = (type, body = 'abc') => async (url) => { asked.push(url); return new Response(body, { headers: { 'content-type': type } }) }
+  expect((await soundFile(db, { id: 'moan1', which: 'old' }, site('audio/mpeg'))).mp3).toBe('YWJj')
+  expect(asked).toEqual(['https://sounds.vercel.app/newsounds/moan1-old.mp3'])
+  await expect(soundFile(db, { id: 'door', which: 'old' }, site('audio/mpeg'))).rejects.toMatchObject({ code: 'bad-request' })
+  await expect(soundFile(db, { id: 'moan1', which: 'new' }, site('text/html'))).rejects.toMatchObject({ code: 'no-sound' })
+  await expect(soundFile(db, { id: 'moan1', which: 'new' }, site('audio/mpeg', 'x'.repeat(400_001)))).rejects.toMatchObject({ code: 'no-sound' })
+
+  // Stopping keeps the votes to look at; a new vote starts empty.
+  await A.soundVoteStop(db)
+  await expect(as('uMod', { do: 'soundVote', id: 'moan1', choice: 'old' })).rejects.toMatchObject({ code: 'vote-over' })
+  expect(await A.soundVote(db)).toMatchObject({ open: false, people: 2 })
+  await A.soundVoteStart(db, { groups, from: 'https://sounds.vercel.app' })
+  expect(await A.soundVote(db)).toMatchObject({ open: true, people: 0, votes: {} })
+})
+
+for (const [size, viewport] of [['computer', { width: 1440, height: 900 }], ['phone', { width: 390, height: 780 }]]) {
+  test(`staff tools on the Staff page (${size})`, async ({ page }) => {
+    await page.setViewportSize(viewport)
+    await gotoAndWaitForGame(page)
+    await page.evaluate(async () => {
+      const sent = (window.__sent = [])
+      const rep = (id, more) => ({ id, target: 'BADD1', targetName: 'Griefer', byName: 'Pat', byRole: '', where: 'chat', text: 'swearing', pics: 0, at: Date.now() - 60000, count: 1, mark: null, claim: null, ...more })
+      const reports = [rep('r1'), rep('r2', { claim: { byName: 'Kim', role: 'mod', at: Date.now() - 60000, mine: false, locked: true } })]
+      window.__roleTokenForTests = 'tok-test'
+      window.__liveConfigForTests = async (body) => {
+        sent.push(body)
+        if (body.action !== 'staff') return { events: {}, roles: [], myRoles: { roles: ['mod'], hidden: [], custom: null, signedIn: true } }
+        if (body.do === 'claim') { reports[0].claim = { byName: 'Me', role: 'mod', at: Date.now(), mine: true, locked: false }; return { ok: true } }
+        if (body.do === 'past') return { ok: true, warnings: [{ text: '<b>bad words</b>', at: Date.now() - 86400000 }], mute: null, ban: { at: Date.now() - 86400000, until: 5, reason: 'griefing', on: false, kick: false }, log: [] }
+        if (body.do === 'sounds') return { ok: true, groups: [{ title: 'Zombies', sub: '', list: [{ id: 'moan1', name: 'Moan 1', note: '', old: true }, { id: 'door', name: 'Door', note: '', old: false }] }], mine: {} }
+        if (body.do === 'sound') return { ok: true, mp3: 'AAAA' }
+        if (body.do === 'soundVote' && body.id === 'door') throw new Error('vote-over')
+        if (body.do) return { ok: true, role: 'mod', roles: ['mod'], powers: { warn: true, close: true, owner: true, kick: true, mute: [60], ban: [60] }, reports, log: [], soundVote: true }
+        return { ok: true }
+      }
+      HTMLMediaElement.prototype.play = async function () { window.__played = this.src }
+      await window.__game.__liveAsk()
+      window.__game.__openStaffPage()
+    })
+    const panel = page.locator('#staff-panel')
+    const r1 = panel.locator('[data-staff-card="r1"]')
+    const r2 = panel.locator('[data-staff-card="r2"]')
+    await expect(r2).toContainText('Kim is on it')
+    await expect(r2.locator('[data-staff-do], [data-staff-claim]')).toHaveCount(0)
+    const box = await panel.locator('.panel-box').boundingBox()
+    await r1.locator('.staff-note').fill('half typed')
+    await r1.locator('[data-staff-claim]').click()
+    await expect(r1).toContainText("You're on it")
+    await expect(r1.locator('.staff-note')).toHaveValue('half typed')
+    await r1.locator('[data-staff-past]').click()
+    await expect(r1.locator('.staff-past')).toContainText('<b>bad words</b>')
+    await expect(r1.locator('.staff-past')).toContainText('Banned (over)')
+
+    await page.locator('#staff-tab-sounds').click()
+    const moan = panel.locator('[data-sound="moan1"]')
+    await moan.locator('[data-sound-play="new"]').click()
+    await expect.poll(() => page.evaluate(() => window.__played)).toBe('data:audio/mpeg;base64,AAAA')
+    await moan.locator('[data-sound-vote="new"]').click()
+    await expect(moan.locator('[data-sound-vote="new"]')).toHaveAttribute('aria-pressed', 'true')
+    await expect(page.locator('#staff-sound-count')).toHaveText('1 of 2 voted')
+    // The picked one looks picked, in both themes.
+    for (const theme of ['ui-theme-clean', 'ui-theme-old']) {
+      await page.evaluate((c) => { document.documentElement.classList.remove('ui-theme-old', 'ui-theme-clean'); document.documentElement.classList.add(c) }, theme)
+      await expect(moan.locator('[data-sound-vote="new"]')).toHaveCSS('background-color', 'rgb(47, 125, 70)')
+      await expect(moan.locator('[data-sound-vote="old"]')).not.toHaveCSS('background-color', 'rgb(47, 125, 70)')
+    }
+    // A vote that didn't save is put back.
+    const door = panel.locator('[data-sound="door"]')
+    await expect(door.locator('[data-sound-play="old"]')).toHaveCount(0)
+    await door.locator('[data-sound-vote="new"]').click()
+    await expect(page.locator('#staff-status')).toHaveText('This vote is over.')
+    await expect(door.locator('[data-sound-vote="new"]')).toHaveAttribute('aria-pressed', 'false')
+    expect(await panel.locator('.panel-box').boundingBox()).toEqual(box)
+    expect(await panel.locator('#staff-page').evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true)
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/sounds-${size}.png` })
+    if (process.env.SHOTS) { await page.locator('#staff-tab-reports').click(); await page.screenshot({ path: `${process.env.SHOTS}/reports-${size}.png` }) }
+    const sent = await page.evaluate(() => window.__sent)
+    expect(sent.find((b) => b.do === 'soundVote')).toMatchObject({ tok: 'tok-test', id: 'moan1', choice: 'new' })
+  })
+}

@@ -5,7 +5,10 @@
 // and send a report on to the owner only when it gets too big.
 //
 // Tabs: Reports (staff) · Report a Player (staff) · My Badges (anyone with
-// a role: hide the badges that may hide) · Staff Log (staff).
+// a role: hide the badges that may hide) · Staff Log (staff) · Sound Vote
+// (staff, only while the owner has one open).
+// On a report: I've Got This (nobody else works on it for an hour) and
+// Player's Past (earlier warnings, mutes and bans). Server: staffTools.js.
 // Players with badge-only roles see just My Badges, and the button says
 // "My Badges".
 //
@@ -30,6 +33,10 @@ let tab = 'reports'
 let data = null
 let busy = false
 let status = ''
+let past = {} // Player's Past, opened: { reportId: the server's answer }
+let sounds = null // Sound Vote: { groups, mine }
+let playing = null // { audio, btn }
+const soundFiles = new Map()
 
 const $ = (id) => document.getElementById(id)
 const esc = (v) => _escapeHtml(String(v ?? ''))
@@ -54,7 +61,7 @@ async function call(body) {
 
 function errorText(err) {
   const code = String(err?.message || err)
-  const keys = { signin: 'staffErrSignin', 'no-role': 'staffErrNoRole', 'not-linked': 'staffErrNotLinked', 'no-power': 'staffErrNoPower', higher: 'staffErrHigher', self: 'staffErrSelf', 'slow-down': 'staffErrSlow', gone: 'staffErrGone', 'bad-request': 'staffErrBad' }
+  const keys = { signin: 'staffErrSignin', 'no-role': 'staffErrNoRole', 'not-linked': 'staffErrNotLinked', 'no-power': 'staffErrNoPower', higher: 'staffErrHigher', self: 'staffErrSelf', 'slow-down': 'staffErrSlow', gone: 'staffErrGone', 'bad-request': 'staffErrBad', claimed: 'staffErrClaimed', 'vote-over': 'staffErrVoteOver', 'no-sound': 'staffErrNoSound' }
   return t(keys[code] || 'staffErrOther')
 }
 
@@ -105,7 +112,36 @@ function markLine(r) {
   return `<span class="staff-chip staff-chip-done">${esc(t(`staffDid_${m.what}`))}</span> <span class="staff-small">${who} · ${esc(ago(m.at))}${m.note ? ` · "${esc(m.note)}"` : ''}</span>`
 }
 
+// Somebody is on this report (staffTools.js claimReport).
+function claimLine(r) {
+  if (!r.claim) return ''
+  const who = r.claim.mine ? t('staffClaimMine') : t('staffClaimBy', { who: r.claim.byName || '???' })
+  return ` <span class="staff-chip staff-chip-claim">${esc(who)}</span> <span class="staff-small">${esc(ago(r.claim.at))}</span>`
+}
+
+function toolsHtml(r) {
+  const btn = (attr, key) => `<button type="button" class="settings-reset-btn staff-btn" ${attr}="${esc(r.id)}">${esc(t(key))}</button>`
+  const row = []
+  if (r.claim?.mine) row.push(btn('data-staff-unclaim', 'staffLetGo'))
+  else if (!r.mark && !r.claim?.locked) row.push(btn('data-staff-claim', r.claim ? 'staffTakeOver' : 'staffClaim'))
+  row.push(btn('data-staff-past', past[r.id] ? 'staffPastHide' : 'staffPast'))
+  return `<div class="staff-actions">${row.join('')}</div>${pastHtml(past[r.id])}`
+}
+
+function pastHtml(d) {
+  if (!d) return ''
+  const line = (what, at, text) => `<div class="staff-log-row"><b>${esc(what)}</b>${text ? `<span class="staff-small">"${esc(text)}"</span>` : ''}<span class="staff-small staff-when">${esc(ago(at))}</span></div>`
+  const state = (x) => t(!x.on ? 'staffPastOver' : x.until ? 'staffPastOn' : 'staffPastForever')
+  const rows = []
+  if (d.ban) rows.push(line(`${t(d.ban.kick ? 'staffDid_kick' : 'staffDid_ban')} (${state(d.ban)})`, d.ban.at, d.ban.reason))
+  if (d.mute) rows.push(line(`${t('staffDid_mute')} (${state(d.mute)})`, d.mute.at, d.mute.reason))
+  for (const w of d.warnings) rows.push(line(t('staffDid_warn'), w.at, w.text))
+  for (const e of d.log) rows.push(line(t(`staffLog_${e.what}`, { who: e.byName || '???', target: e.targetName || e.target }), e.at, e.note))
+  return `<div class="staff-past">${rows.join('') || `<span class="staff-small">${esc(t('staffPastNone'))}</span>`}</div>`
+}
+
 function actionsHtml(r, p) {
+  if (r.claim?.locked) return ''
   const sel = (kind, list) => (list.length ? `<select class="nickname-input staff-select" data-staff-len="${kind}" aria-label="${esc(t(kind === 'mute' ? 'staffMute' : 'staffBan'))}">${list.map((m) => `<option value="${m}">${esc(lenName(m))}</option>`).join('')}</select>` : '')
   const btn = (what, key, danger = false) => `<button type="button" class="settings-reset-btn staff-btn${danger ? ' staff-btn-danger' : ''}" data-staff-do="${what}" data-staff-id="${esc(r.id)}">${esc(t(key))}</button>`
   const row = []
@@ -148,7 +184,8 @@ function renderReports(page) {
       </div>
       <div class="staff-small">${esc(t('staffBy', { who: r.byName || '???' }))}${r.byRole ? ` ${badgesHtml({ r: [r.byRole] })}` : ''}${r.where ? ` · ${esc(r.where)}` : ''}${r.pics ? ` · ${esc(t('staffPics', { n: r.pics }))}` : ''}</div>
       <p class="staff-text">${esc(r.text || t('staffNoText'))}</p>
-      <div class="staff-mark">${markLine(r)}</div>
+      <div class="staff-mark">${markLine(r)}${claimLine(r)}</div>
+      ${toolsHtml(r)}
       ${actionsHtml(r, p)}
     </div>`).join('')
   page.innerHTML = `<div class="staff-wrap">
@@ -198,6 +235,106 @@ function renderBadges(page) {
   </div>`
 }
 
+// --- Sound Vote ---
+
+const PLAY_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><path fill="currentColor" d="M6 4l14 8-14 8z"/></svg>'
+
+function voteCount() {
+  const n = sounds.groups.reduce((sum, g) => sum + g.list.length, 0)
+  return t('staffSoundCount', { n: Object.keys(sounds.mine).length, all: n })
+}
+
+function renderSounds(page) {
+  if (!sounds) {
+    page.innerHTML = `<div class="staff-wrap"><p class="staff-empty">${esc(status || t('staffLoading'))}</p></div>`
+    return
+  }
+  const row = (s) => {
+    const play = (which, key) => `<button type="button" class="settings-reset-btn staff-btn" data-sound-play="${which}">${PLAY_ICON} ${esc(t(key))}</button>`
+    const vote = (choice, key) => `<button type="button" class="settings-reset-btn staff-btn staff-vote" data-sound-vote="${choice}" aria-pressed="${sounds.mine[s.id] === choice}">${esc(t(key))}</button>`
+    return `<div class="staff-card staff-sound" data-sound="${esc(s.id)}">
+      <div class="staff-card-top"><span class="staff-name">${esc(s.name)}</span>${s.note ? `<span class="staff-small">${esc(s.note)}</span>` : ''}</div>
+      <div class="staff-actions">${s.old ? play('old', 'staffPlayOld') : `<span class="staff-small">${esc(t('staffSoundNoOld'))}</span>`}${play('new', 'staffPlayNew')}</div>
+      <div class="staff-actions">${s.old ? vote('old', 'staffVoteOld') : ''}${vote('new', s.old ? 'staffVoteNew' : 'staffVoteGood')}${vote('none', s.old ? 'staffVoteNone' : 'staffVoteBad')}</div>
+    </div>`
+  }
+  page.innerHTML = `<div class="staff-wrap">
+    <p class="staff-help">${esc(t('staffSoundHelp'))}</p>
+    <div class="staff-sound-top"><span class="staff-small" id="staff-sound-count">${esc(voteCount())}</span><p class="staff-status" id="staff-status" role="status">${esc(status)}</p></div>
+    ${sounds.groups.map((g) => `<h3 class="staff-sound-title">${esc(g.title)}</h3>${g.sub ? `<p class="staff-help">${esc(g.sub)}</p>` : ''}${g.list.map(row).join('')}`).join('')}
+  </div>`
+}
+
+async function loadSounds(game) {
+  try {
+    sounds = await call({ do: 'sounds', pid: game.settings.playerId })
+    status = ''
+  } catch (err) {
+    sounds = null
+    status = errorText(err)
+  }
+  if (tab === 'sounds') render(game)
+}
+
+function stopSound() {
+  playing?.audio?.pause()
+  playing?.btn.classList.remove('active')
+  playing = null
+}
+
+async function playSound(game, btn) {
+  const again = playing?.btn === btn
+  stopSound()
+  if (again) return
+  const id = btn.closest('[data-sound]').dataset.sound
+  const which = btn.dataset.soundPlay
+  const mine = (playing = { audio: null, btn })
+  btn.classList.add('active')
+  setStatus(game, '')
+  try {
+    const key = `${id}-${which}`
+    if (!soundFiles.has(key)) soundFiles.set(key, (await call({ do: 'sound', id, which, pid: game.settings.playerId })).mp3)
+    if (playing !== mine) return
+    const st = game.settings
+    mine.audio = new Audio(`data:audio/mpeg;base64,${soundFiles.get(key)}`)
+    mine.audio.volume = Math.max(0, Math.min(1, ((st.masterVolume ?? 100) / 100) * ((st.sfxVolume ?? 100) / 100)))
+    mine.audio.onended = () => { if (playing === mine) stopSound() }
+    await mine.audio.play()
+  } catch (err) {
+    if (playing !== mine) return // stopped, or another one was pressed
+    stopSound()
+    setStatus(game, err?.name === 'NotAllowedError' || err?.name === 'NotSupportedError' ? t('staffErrNoSound') : errorText(err))
+  }
+}
+
+// Shown at once, put back if it didn't save. Pressing it again takes it back.
+async function voteSound(game, btn) {
+  const row = btn.closest('[data-sound]')
+  const id = row.dataset.sound
+  const list = sounds
+  if (!list || row.dataset.saving) return
+  const before = list.mine[id]
+  const choice = before === btn.dataset.soundVote ? null : btn.dataset.soundVote
+  const show = (c) => {
+    if (c) list.mine[id] = c
+    else delete list.mine[id]
+    for (const b of row.querySelectorAll('[data-sound-vote]')) b.setAttribute('aria-pressed', String(b.dataset.soundVote === c))
+    const count = $('staff-sound-count')
+    if (count && list === sounds) count.textContent = voteCount()
+  }
+  row.dataset.saving = '1'
+  show(choice)
+  try {
+    await call({ do: 'soundVote', id, choice, pid: game.settings.playerId })
+    setStatus(game, '')
+  } catch (err) {
+    show(before)
+    setStatus(game, errorText(err))
+  } finally {
+    delete row.dataset.saving
+  }
+}
+
 function renderLog(page) {
   const log = data?.log || []
   const words = (e) => t(`staffLog_${e.what}`, { who: e.byName || '???', target: e.targetName || e.target || '???' })
@@ -212,11 +349,12 @@ function render(game) {
   if (!page) return
   const staff = !!myStaffRole()
   if (!staff) tab = 'badges'
+  if (tab === 'sounds' && data && !data.soundVote) tab = 'reports'
   $('staff-title').textContent = t(staff ? 'staffTitle' : 'staffBadgesTitle')
   $('staff-who').innerHTML = whoLine() + (canTest() ? ` <button type="button" class="settings-reset-btn staff-btn" data-test-link>${esc(t('testLink'))}</button>` : '')
   for (const b of document.querySelectorAll('#staff-tabs .quest-tab')) {
     b.textContent = t(`staffTab_${b.dataset.staffTab}`)
-    b.hidden = !staff && b.dataset.staffTab !== 'badges'
+    b.hidden = (!staff && b.dataset.staffTab !== 'badges') || (b.dataset.staffTab === 'sounds' && !data?.soundVote)
     b.classList.toggle('active', b.dataset.staffTab === tab)
   }
   $('staff-tabs').hidden = !staff
@@ -228,7 +366,16 @@ function render(game) {
   else if (data?.link?.code) renderLink(page)
   else if (tab === 'report') renderReportForm(page)
   else if (tab === 'log') renderLog(page)
-  else renderReports(page)
+  else if (tab === 'sounds') renderSounds(page)
+  else {
+    // What's typed in a report's box stays when the list is drawn again.
+    const typed = [...page.querySelectorAll('[data-staff-card]')].map((c) => [c.dataset.staffCard, c.querySelector('.staff-note')?.value])
+    renderReports(page)
+    for (const [id, text] of typed) {
+      const box = text && page.querySelector(`[data-staff-card="${CSS.escape(id)}"] .staff-note`)
+      if (box) box.value = text
+    }
+  }
 }
 
 export function openStaffPage(game) {
@@ -236,13 +383,17 @@ export function openStaffPage(game) {
   const el = panel()
   if (!el) return
   status = ''
+  past = {}
+  sounds = null
   if (!myStaffRole()) tab = 'badges'
   el.style.display = 'flex'
   render(game)
   load(game)
+  if (tab === 'sounds') loadSounds(game)
 }
 
 export function closeStaffPage() {
+  stopSound()
   const el = panel()
   if (el) el.style.display = 'none'
 }
@@ -293,7 +444,45 @@ async function act(game, what, id, card) {
   try {
     await call({ do: what, id, note, minutes, pid: game.settings.playerId })
     status = t(`staffDidOk_${what}`)
+    delete past[id]
+    if (card?.querySelector('.staff-note')) card.querySelector('.staff-note').value = ''
     await load(game)
+  } catch (err) {
+    setStatus(game, errorText(err))
+  } finally {
+    busy = false
+  }
+}
+
+// I've Got This, Take Over and Let Go.
+async function claim(game, what, id) {
+  if (busy) return
+  busy = true
+  setStatus(game, t('staffSaving'))
+  let bad = ''
+  try {
+    await call({ do: what, id, pid: game.settings.playerId })
+  } catch (err) {
+    bad = errorText(err)
+  }
+  // Also after a no: somebody else may just have taken it.
+  await load(game)
+  if (bad) setStatus(game, bad)
+  busy = false
+}
+
+async function togglePast(game, id) {
+  if (past[id]) {
+    delete past[id]
+    return render(game)
+  }
+  if (busy) return
+  busy = true
+  setStatus(game, t('staffLoading'))
+  try {
+    past[id] = await call({ do: 'past', id, pid: game.settings.playerId })
+    status = ''
+    if (tab === 'reports') render(game)
   } catch (err) {
     setStatus(game, errorText(err))
   } finally {
@@ -364,10 +553,21 @@ export function bindStaffPage(game) {
     if (tb) {
       tab = tb.dataset.staffTab
       status = ''
-      return render(game)
+      stopSound()
+      render(game)
+      if (tab === 'sounds' && !sounds) loadSounds(game)
+      return
     }
     if (e.target.closest('[data-test-link]')) return openTestSite(game)
     if (e.target.closest('[data-staff-refresh]')) return load(game)
+    const c = e.target.closest('[data-staff-claim], [data-staff-unclaim]')
+    if (c) return claim(game, c.dataset.staffClaim ? 'claim' : 'unclaim', c.dataset.staffClaim || c.dataset.staffUnclaim)
+    const pb = e.target.closest('[data-staff-past]')
+    if (pb) return togglePast(game, pb.dataset.staffPast)
+    const play = e.target.closest('[data-sound-play]')
+    if (play) return playSound(game, play)
+    const vote = e.target.closest('[data-sound-vote]')
+    if (vote) return voteSound(game, vote)
     const d = e.target.closest('[data-staff-do]')
     if (d) return act(game, d.dataset.staffDo, d.dataset.staffId, d.closest('[data-staff-card]'))
     if (e.target.closest('#staff-report-send')) return sendReport(game)
