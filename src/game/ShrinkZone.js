@@ -16,7 +16,7 @@
 //   it, and how far along it is - the circles come out the same everywhere.
 import * as THREE from 'three'
 import { t } from './i18n.js'
-import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED, ZONE_ALIVE, ZONE_ALIVE_FRIEND } from './PlayRules.js'
+import { ZONE_STAGES, ZONE_SHRINK_S, ZONE_ZOMBIE_SPEED, ZONE_ALIVE, ZONE_ALIVE_FRIEND, ZONE_WAVE_FRIEND } from './PlayRules.js'
 
 // The wall: this tall, starting this far under where the zone began.
 const WALL_H = 120
@@ -112,9 +112,22 @@ export class ShrinkZone {
     return Math.hypot(x - n.x, z - n.z) <= n.r
   }
 
-  // The most zombies out at once (BuildSurvival.update).
+  // The most zombies out at once (BuildSurvival.update). Only players still
+  // alive count: a friend who's down doesn't leave you their zombies.
   maxAlive() {
-    return ZONE_ALIVE + ZONE_ALIVE_FRIEND * (this.s.net?.players?.size || 0)
+    return ZONE_ALIVE + ZONE_ALIVE_FRIEND * this._friendsAlive()
+  }
+
+  // Bigger waves with more players, or a group clears them too fast
+  // (BuildSurvival._startWave).
+  waveMult() {
+    return 1 + ZONE_WAVE_FRIEND * this._friendsAlive()
+  }
+
+  // Players still alive, less one.
+  _friendsAlive() {
+    const s = this.s
+    return Math.max(0, (s.dead ? 0 : 1) + (s.net && !s.net.closed ? s.net.targets().length : 0) - 1)
   }
 
   // How much faster a zombie runs (BuildSurvival._updateZombie).

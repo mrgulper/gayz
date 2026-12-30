@@ -2838,7 +2838,7 @@ export class BuildSurvival {
     // A new player's calm start: a few at a time (CALM_ALIVE), every wave
     // of the first 5 minutes, not only wave 1 (4th check, 2026-12-16).
     // After it, one more at a time - not in Zombie Rush or Tower Defense.
-    const full = Math.min(MAX_ALIVE, this.zone?.maxAlive() ?? Infinity, aliveCap(this.wave) * this._hardMult(HARD_ALIVE)) * Math.max(1, this.cfg.zombieCountMult) * blood
+    const full = Math.min(MAX_ALIVE, this.zone ? this.zone.maxAlive() : aliveCap(this.wave) * this._hardMult(HARD_ALIVE)) * Math.max(1, this.cfg.zombieCountMult) * blood
     const cap = this._mix ? Math.max(PLAN_ALIVE, full) : this._calmStart() ? CALM_ALIVE : this.td || this.cfg.mode === 'zombieRush' ? full : Math.min(easeAlive(this._easeIn()), full)
     if (this._toSpawn > 0 && this.zombies.length < cap && sources.length) {
       this._spawnTimer -= dt
@@ -2935,7 +2935,7 @@ export class BuildSurvival {
     // Quit Funnel: a new player reached wave 3.
     if (n >= 3 && this.fromMenu) this.bm.game?._playStats?.funnelStep?.('wave3')
     // x the Console's Horde Night switch (LiveConfig.js).
-    this._toSpawn = Math.max(1, Math.round(waveSize(this.wave) * this.cfg.zombieCountMult * (this.bloodMoon?.mult ?? 1) * hordeMult() * this._hardMult(HARD_COUNT)))
+    this._toSpawn = Math.max(1, Math.round(waveSize(this.wave) * this.cfg.zombieCountMult * (this.bloodMoon?.mult ?? 1) * hordeMult() * this._hardMult(HARD_COUNT) * (this.zone?.waveMult() ?? 1)))
     this._bossPending = this.cfg.bossEvery && this.wave % this.cfg.bossEvery === 0 ? 1 : 0
     // The owner wrote this wave (WavePlans.js).
     planWave(this, this.net || this.lobby)
