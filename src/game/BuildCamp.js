@@ -59,7 +59,7 @@ import { paintStyledName } from './NameChatStyles.js'
 export const COIN_PER_KILL = 10
 export const COIN_PER_WAVE = 50
 const TALK_RANGE = 3.2 // blocks
-// Each NPC's skin, made in GayZ's own Design a Skin (2026-10-05, Gaymi:
+// Each NPC's skin, made in Tazbot.io's own Design a Skin (2026-10-05, Gaymi:
 // "remake these characters go on gayz design a skin" - the first ones were
 // plain painted Minecraft-style colors).
 export const NPC_SKINS = {

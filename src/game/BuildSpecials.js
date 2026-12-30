@@ -1646,7 +1646,7 @@ export class BuildSpecials {
       const url = r.domElement.toDataURL('image/png')
       const a = document.createElement('a')
       a.href = url
-      a.download = `gayz-photo-${Date.now()}.png`
+      a.download = `tazbot-photo-${Date.now()}.png`
       document.body.appendChild(a)
       a.click()
       a.remove()

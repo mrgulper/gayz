@@ -2,7 +2,7 @@
 // + slower for a while; craft a splint from sticks + cloth to fix it
 // fast"). Owned by BuildSurvival (`s.ankle`).
 //
-// - GayZ has no fall damage. Instead a big landing (BuildTryMode tells
+// - Tazbot.io has no fall damage. Instead a big landing (BuildTryMode tells
 //   `onLand` how fast you were falling) sprains your ankle: you limp
 //   (the view dips each step) and walk at LIMP_SPEED for SPRAIN_S seconds
 //   (longer the harder you land, up to MAX_S). A pill over the hotbar

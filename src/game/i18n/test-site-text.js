@@ -2,7 +2,7 @@
 // there, so the real game doesn't carry it.
 export const TEST_TEXT = {
   en: {
-    lockTitle: "This is the test copy of GayZ",
+    lockTitle: "This is the test copy of Tazbot.io",
     lockWhy: "It's only for the team and people they picked.",
     lockHow: "On the team? Open the real game, sign in, and press Test Link at the bottom of the homepage or on the Staff Page.",
     lockOffline: "Can't reach the game right now. Check your internet and try again.",
@@ -43,7 +43,7 @@ export const TEST_TEXT = {
     lockedNow: "You can't use the test copy any more. Open it again from the real game.",
   },
   zh: {
-    lockTitle: "这是 GayZ 的测试版",
+    lockTitle: "这是 Tazbot.io 的测试版",
     lockWhy: "只有团队和被选中的人可以进入。",
     lockHow: "是团队成员？打开正式游戏并登录，然后点主页底部或工作人员页面上的“测试链接”。",
     lockOffline: "现在连不上游戏。请检查网络后再试。",
@@ -84,7 +84,7 @@ export const TEST_TEXT = {
     lockedNow: "你已无法使用测试版。请从正式游戏重新打开。",
   },
   hi: {
-    lockTitle: "यह GayZ की टेस्ट कॉपी है",
+    lockTitle: "यह Tazbot.io की टेस्ट कॉपी है",
     lockWhy: "यह सिर्फ़ टीम और उनके चुने लोगों के लिए है।",
     lockHow: "टीम में हैं? असली गेम खोलें, साइन इन करें, फिर होमपेज के नीचे या स्टाफ़ पेज पर टेस्ट लिंक दबाएँ।",
     lockOffline: "अभी गेम से जुड़ नहीं पा रहे। इंटरनेट जाँचें और फिर कोशिश करें।",
@@ -125,7 +125,7 @@ export const TEST_TEXT = {
     lockedNow: "अब आप टेस्ट कॉपी इस्तेमाल नहीं कर सकते। इसे असली गेम से फिर खोलें।",
   },
   es: {
-    lockTitle: "Esta es la copia de prueba de GayZ",
+    lockTitle: "Esta es la copia de prueba de Tazbot.io",
     lockWhy: "Es solo para el equipo y las personas que eligieron.",
     lockHow: "¿Eres del equipo? Abre el juego real, inicia sesión y pulsa Enlace de prueba abajo en la página de inicio o en la página del staff.",
     lockOffline: "No se puede conectar con el juego. Revisa tu internet e inténtalo de nuevo.",

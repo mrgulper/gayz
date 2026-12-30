@@ -1328,11 +1328,11 @@ export class Game {
     ctx.textBaseline = 'bottom'
     ctx.fillStyle = 'rgba(255, 255, 255, 0.6)'
     ctx.font = `${Math.max(10, Math.round(canvas.width * 0.015))}px sans-serif`
-    ctx.fillText('GayZ', canvas.width - 8, canvas.height - 8)
+    ctx.fillText('Tazbot.io', canvas.width - 8, canvas.height - 8)
     ctx.textAlign = 'left'
 
     const link = document.createElement('a')
-    link.download = `gayz-${Date.now()}.png`
+    link.download = `tazbot-${Date.now()}.png`
     link.href = canvas.toDataURL('image/png')
     link.click()
   }
@@ -2454,7 +2454,7 @@ export class Game {
 
   _closeGalleryPanel() {
     this.galleryPanel.style.display = 'none'
-    // GayZ TV: stop a playing clip.
+    // Tazbot.io TV: stop a playing clip.
     document.getElementById('tv-player')?.replaceChildren()
   }
 

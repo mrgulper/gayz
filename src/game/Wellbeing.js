@@ -1,7 +1,7 @@
 // Settings > General > Wellbeing + Misc, ideas 73-80 of Gaymi's settings
 // list (2026-11-11, the last section). Gaymi's picks: presets = ready-made
 // ones + 3 save slots; Silly Setting of the Day really changes something
-// (harmless); the QR code is scanned with a phone camera and opens GayZ
+// (harmless); the QR code is scanned with a phone camera and opens Tazbot.io
 // with those settings (it asks first).
 //   73 Break Reminder / 75 Bedtime Reminder: a small note at the top
 //      (#wellbeing-note) with OK and "10 more minutes".
@@ -33,7 +33,7 @@ let awayMs = 0
 let sinceBreakMs = 0
 let breakSnoozeUntil = 0
 
-// Time since GayZ was opened (what the Session Timer shows).
+// Time since Tazbot.io was opened (what the Session Timer shows).
 export function sessionMs(now = Date.now()) {
   return Math.max(0, now - pageStart - testShift)
 }

@@ -29,7 +29,7 @@ const ALERTS_KEPT = 50
 export const HIDE_WHY_MAX = 120
 export const CHAT_ROOMS = ['globalChat', 'serverChat']
 const CHAT_LIMIT = 40
-const STAFF_UID = 'gayzTeam' // admin.js STAFF_UID (the gold "GayZ Team" line)
+const STAFF_UID = 'gayzTeam' // admin.js STAFF_UID (the gold "Tazbot.io Team" line)
 
 // What counts as impossible. The achievements one is certain; the others
 // are guesses at "no real player gets this" - raise one if it flags real

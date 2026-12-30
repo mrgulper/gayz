@@ -715,7 +715,7 @@ button {
   line-height: 1.4;
 }
 
-/* Every sign-in button - the Google button on the Welcome to GayZ page,
+/* Every sign-in button - the Google button on the Welcome to Tazbot.io page,
    and the "Sign up or login to use..." buttons at the bottom of Friend List,
    Global chat, Clans, Cloud Save, the Market and the Gallery - is the same oval as the panel tabs (Clan,
    Zombie Survival...), one size everywhere (2026-10-10, Gaymi: "use the
@@ -1997,7 +1997,7 @@ html.ui-theme-clean .postcard {
   max-width: 100%;
 }
 
-/* GayZ TV (2026-11-19): the Gallery's TV tab - clip cards like the other
+/* Tazbot.io TV (2026-11-19): the Gallery's TV tab - clip cards like the other
    sections, a post form like Post to the Gallery, and a 16:9 player. */
 .tv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
 #tv-how { flex: 1 1 220px; margin: 0; opacity: 0.85; font-size: 13px; }

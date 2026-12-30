@@ -2541,7 +2541,7 @@ test('live config: warning popup and chat mute', async ({ page }) => {
   expect(r.gone).toBe(true)
   expect(r.seen).toEqual(['w1', 'w2'])
   expect(r.stored).toEqual(['w1', 'w2'])
-  expect(r.chat).toEqual({ kept: 'hello', toast: 'The GayZ team muted your chat.' })
+  expect(r.chat).toEqual({ kept: 'hello', toast: 'The Tazbot.io team muted your chat.' })
 })
 
 // The Console's Live events batch: calendar, Market sale, staff message,
@@ -2586,7 +2586,7 @@ test('admin live events: calendar, sale, staff message, gift, map pin', async ()
   expect(st.schedule.length).toBe(2)
   // Staff message: chat + popup, cleaned.
   await A.staffMessage(db, { text: 'Hi <b>all</b>' }, fs)
-  expect(chat).toEqual([{ uid: 'gayzTeam', nick: 'GayZ Team', text: 'Hi ball/b' }])
+  expect(chat).toEqual([{ uid: 'gayzTeam', nick: 'Tazbot.io Team', text: 'Hi ball/b' }])
   pub = await publicConfig(db, {})
   expect(pub.staffMsg.text).toBe('Hi ball/b')
   expect((await publicConfig(db, {}, Date.now() + 31 * 60000)).staffMsg).toBe(null)
@@ -2649,7 +2649,7 @@ test('live config: sale, staff message, gift, ended event, map pin', async ({ pa
       chips,
       price: LC ? LC.salePrice(1000) : null,
       pin: HE ? HE.pickMapOfWeek([{ mapCode: 'ZZZ999', likes: 9, createdAt: Date.now() }], Date.now(), LC.mapWeekPin()) : null,
-      staffRow: ChatUI ? ChatUI.renderChatMessageRow(g, { uid: 'gayzTeam', nickname: 'GayZ Team', text: '<hi>' }, false, false) : null,
+      staffRow: ChatUI ? ChatUI.renderChatMessageRow(g, { uid: 'gayzTeam', nickname: 'Tazbot.io Team', text: '<hi>' }, false, false) : null,
       seen: JSON.parse(localStorage.getItem('gayz-staff-seen')),
       gifts: JSON.parse(localStorage.getItem('gayz-gifts-got')),
     }
@@ -2659,7 +2659,7 @@ test('live config: sale, staff message, gift, ended event, map pin', async ({ pa
   expect(r.market.price).toContain('800')
   expect(r.got).toEqual({ coins: 250, gems: 3 })
   expect(r.again).toEqual({ coins: 250 })
-  expect(r.toast).toBe('Surprise gift from the GayZ Team: 250 coins + 3 gems!')
+  expect(r.toast).toBe('Surprise gift from the Tazbot.io Team: 250 coins + 3 gems!')
   expect(r.chips).toEqual(['Double Coins', 'Market sale -20%'])
   expect(r.seen).toEqual(['s1'])
   expect(r.gifts).toEqual(['g1'])
@@ -3418,10 +3418,10 @@ test('servers: Zombie Survival tab lists modes without a tab of their own', asyn
   await expect(page.locator('#server-list .lobby-mode-chip')).toHaveCount(2)
 })
 
-// GayZ TV reports for the owner (tvAdmin.js, 2026-11-20): Fake clears +
+// Tazbot.io TV reports for the owner (tvAdmin.js, 2026-11-20): Fake clears +
 // warns the reporters, Hide / Unhide, Delete for good, TV-ban (timed or
 // forever) with an optional full IP ban, Unban - against a fake Firestore.
-test('GayZ TV reports: fake, hide, delete, TV-ban and full ban (tvAdmin.js)', async () => {
+test('Tazbot.io TV reports: fake, hide, delete, TV-ban and full ban (tvAdmin.js)', async () => {
   const db = fakeServerDb()
   const t0 = 1_800_000_000_000
   const IP = 'cccccccccccccccccccccccc'
@@ -3877,7 +3877,7 @@ test('leaderboard cleanup: hide, cheat alarm, chat viewer', async () => {
   const fs = {
     topBy: async () => rows,
     accountsByPid: async (pid) => rows.filter((r) => r.pid === pid).map((r) => ({ uid: r.uid, nickname: r.name })),
-    recentChat: async (room) => (room === 'globalChat' ? [{ id: 'msg000001', uid: 'cheater01', nick: 'Cheaty', text: 'hello', at: t0 }, { id: 'msg000002', uid: 'gayzTeam', nick: 'GayZ Team', text: 'hi all', at: t0 }] : []),
+    recentChat: async (room) => (room === 'globalChat' ? [{ id: 'msg000001', uid: 'cheater01', nick: 'Cheaty', text: 'hello', at: t0 }, { id: 'msg000002', uid: 'gayzTeam', nick: 'Tazbot.io Team', text: 'hi all', at: t0 }] : []),
     boardRowsByUids: async (uids) => rows.filter((r) => uids.includes(r.uid)),
     deleteChat: async (room, id) => deleted.push(`${room}/${id}`),
   }

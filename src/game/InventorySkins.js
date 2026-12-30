@@ -11,7 +11,7 @@ import { shopSkinCost } from './ShopSkinPrices.js'
 // (0 = not shown). An uploaded custom skin gets its own card on top of
 // these while it's the one equipped (see _inventorySkinEntries).
 export const INVENTORY_SKINS = [
-  // The GayZ default skin is called Gaymi (a name, so not translated);
+  // The Tazbot.io default skin is called Gaymi (a name, so not translated);
   // Alisa is the free girl skin next to it (2026-10-17).
   { id: 'default', name: 'Gaymi', rarity: 'common', dataUrl: DEFAULT_SKIN_DATA_URL, count: () => 1 },
   { id: 'alisa', name: 'Alisa', rarity: 'common', dataUrl: ALISA_SKIN_DATA_URL, count: () => 1 },

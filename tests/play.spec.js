@@ -1728,7 +1728,7 @@ test('go-kart right-click and steps; auto jump; smoother walking', async ({ page
 })
 
 
-// 2026-10-30: real-life ammo, GayZ's own gun names, the AWP's scope, and
+// 2026-10-30: real-life ammo, Tazbot.io's own gun names, the AWP's scope, and
 // no zoom when aiming without a gun.
 test('gun names, real ammo, the scope and no zoom without a gun', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -2060,7 +2060,7 @@ test('Save Clip keeps the last ~30 s and saves a video (K and the pause screen)'
     page.waitForEvent('download', { timeout: 30000 }),
     page.evaluate(() => document.getElementById('play-pause-clip-btn').click()),
   ])
-  expect(download.suggestedFilename()).toMatch(/^gayz-clip-\d{4}-\d\d-\d\d-\d{6}\.(mp4|webm)$/)
+  expect(download.suggestedFilename()).toMatch(/^tazbot-clip-\d{4}-\d\d-\d\d-\d{6}\.(mp4|webm)$/)
   const b = await page.evaluate(() => {
     const c = window.__game.buildMode.survival.clips
     return { size: c.lastClip?.size || 0, left: c._recs.length, status: document.getElementById('play-pause-status').textContent }
@@ -2184,7 +2184,7 @@ test('Clip Options: Video or GIF, length, Custom, sound, GIF size - and a GIF sa
       return { head, seconds: r.seconds, type: r.blob.type, w: img.naturalWidth, h: img.naturalHeight, cw: c.lastClip.w, ch: c.lastClip.h, pill: document.getElementById('pill-clip')?.textContent, kept: c._gif.frames.length }
     }),
   ])
-  expect(download.suggestedFilename()).toMatch(/^gayz-clip-\d{4}-\d\d-\d\d-\d{6}\.gif$/)
+  expect(download.suggestedFilename()).toMatch(/^tazbot-clip-\d{4}-\d\d-\d\d-\d{6}\.gif$/)
   expect(saved).toMatchObject({ head: 'GIF89a', seconds: 3, type: 'image/gif', kept: 25 })
   expect([saved.w, saved.h]).toEqual([saved.cw, saved.ch])
   expect(saved.pill).toBe('GIF saved! (3 s)')
@@ -2293,7 +2293,7 @@ test('Clip Maker 3: Speed, slow-mo GIF and video, Replay Clip camera angles and 
       return { seconds: r?.seconds, size: r?.blob.size || 0, type: r?.blob.type, making: [...pills].some((p) => /^Making slow-mo clip\.\.\. \d+%$/.test(p)), pill: document.getElementById('pill-clip')?.textContent }
     }),
   ])
-  expect(vidDl.suggestedFilename()).toMatch(/^gayz-clip-.*\.(mp4|webm)$/)
+  expect(vidDl.suggestedFilename()).toMatch(/^tazbot-clip-.*\.(mp4|webm)$/)
   expect(vid.seconds).toBe(6)
   expect(vid.size).toBeGreaterThan(0)
   expect(vid.making).toBe(true)
@@ -2335,7 +2335,7 @@ test('Clip Maker 3: Speed, slow-mo GIF and video, Replay Clip camera angles and 
   })
   expect(r1).toMatchObject({ menu: true, active: true, recorded: 6, cls: true, pauseHidden: 'hidden', cancel: 'Cancel', side: 5 })
   expect(r1.tag).toMatch(/^REPLAY CLIP \d+%$/)
-  expect((await replayDl).suggestedFilename()).toMatch(/^gayz-replay-.*\.(mp4|webm)$/)
+  expect((await replayDl).suggestedFilename()).toMatch(/^tazbot-replay-.*\.(mp4|webm)$/)
   await page.waitForFunction(() => !window.__game.buildMode.survival.clips.saving, null, { timeout: 30000 })
   const r2 = await page.evaluate(() => {
     const s = window.__game.buildMode.survival

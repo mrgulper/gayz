@@ -688,7 +688,7 @@ export async function runMovie(game, record) {
     say(t('mvFailed'))
     return null
   }
-  const name = `gayz-movie-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`
+  const name = `tazbot-movie-${new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-')}.${/mp4/.test(blob.type) ? 'mp4' : 'webm'}`
   if (!game.__movieNoDownload) download(blob, name)
   m.last = { size: blob.size, seconds, type: blob.type, name }
   say(t('mvSaved', { n: seconds }))

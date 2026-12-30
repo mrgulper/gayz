@@ -1,4 +1,4 @@
-// Homepage rain (2026-10-09). First version: "make it rain in the GayZ
+// Homepage rain (2026-10-09). First version: "make it rain in the Tazbot.io
 // style but it must be realistic". Second, from Gaymi's screenshot: "make
 // the rain only on the floor, rain hard and softly as time goes, not all
 // softly at once, straight not sideways, more detailed when dropping, don't

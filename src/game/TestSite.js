@@ -75,7 +75,7 @@ function lockScreen(why) {
 // Resolves once this person is let in. Locked out = the game never starts.
 export async function enterTestSite() {
   pickWords()
-  document.title = 'GayZ TEST'
+  document.title = 'Tazbot.io TEST'
   document.head.append(el('meta', { name: 'robots', content: 'noindex' }))
   const pass = takePass()
   try {

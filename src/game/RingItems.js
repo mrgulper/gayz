@@ -333,7 +333,7 @@ export const ICONS = {
   cactus: '<svg viewBox="0 0 24 24"><path d="M10 21V5a2 2 0 014 0v16z" fill="#4b9a3c" stroke="#1f4a17" stroke-width="1.2"/><path d="M10 13H7a2 2 0 01-2-2V8h2.4v2.6H10M14 11h3V7h2.4v4a2.4 2.4 0 01-2.4 2.4h-3" fill="#4b9a3c" stroke="#1f4a17" stroke-width="1.1"/><path d="M9 7.5l-1-.5M15 9l1-.5M9 16l-1 .3M15 17.5l1-.3" stroke="#eaf5c8" stroke-width="0.9"/></svg>',
 }
 
-// --- 3D look, made from boxes like the rest of GayZ ---
+// --- 3D look, made from boxes like the rest of Tazbot.io ---
 
 export function makeItemMesh(id, B) {
   const g = new THREE.Group()

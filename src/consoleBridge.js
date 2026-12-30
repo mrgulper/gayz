@@ -23,7 +23,7 @@ function showHomeParts() {
   const realOnline = Number.isFinite(game._homeOnlineTotal)
   const realMap = !!(game._homeMapWeek && !game._homeMapWeek.sample)
   if (!realOnline) game._homeOnlineTotal = 128
-  if (!realMap) game._homeMapWeek = { code: 'SAMPLE', title: 'Sample Map', by: 'GayZ', likes: 12, image: '', sample: true }
+  if (!realMap) game._homeMapWeek = { code: 'SAMPLE', title: 'Sample Map', by: 'Tazbot.io', likes: 12, image: '', sample: true }
   game._clockShown = null
   game._updateHomepageClock?.()
   game._renderHomeExtras?.()

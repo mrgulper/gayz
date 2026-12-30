@@ -1,5 +1,5 @@
 // Install as an App (2026-12-14, idea list 20 #1). public/manifest.webmanifest
-// + the app icons let a phone or computer add GayZ to its home screen / app
+// + the app icons let a phone or computer add Tazbot.io to its home screen / app
 // list: it then opens full screen with its own icon, and the service worker
 // (src/sw.js) already keeps the files on the device, so it starts fast and
 // works offline. Settings > General > Install as an App:

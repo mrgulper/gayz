@@ -56,7 +56,7 @@ const enc = (id) => encodeURIComponent(id)
 const str = (f) => f?.stringValue || ''
 const int = (f) => Number(f?.integerValue ?? f?.doubleValue ?? 0)
 
-// Every report on a shared map, community build, GayZ TV clip, Gallery post,
+// Every report on a shared map, community build, Tazbot.io TV clip, Gallery post,
 // Gallery comment, guestbook line or bottle (each in a `reports`
 // sub-collection, one doc per reporter), grouped per item:
 // [{ kind: 'map'|'build'|'tv'|'gallery'|'comment'|'guestbook'|'bottle', id, name, by, count, latest }].
@@ -209,7 +209,7 @@ export async function galleryRemove(item) {
   await commit([...names, `${DOCS}/${itemPath(item)}`].map((name) => ({ delete: name })))
 }
 
-// --- GayZ TV (owner's TV reports) ---
+// --- Tazbot.io TV (owner's TV reports) ---
 async function commit(writes) {
   if (writes.length) await call(':commit', { writes })
 }
@@ -319,7 +319,7 @@ export async function clearChatMute(uid) {
 // A staff message into both Global chat rooms (in-game globalChat and the
 // homepage's serverChat), same fields a player's message has. The service
 // account isn't held to the security rules; the game shows uid STAFF_UID
-// as a gold "GayZ Team" line.
+// as a gold "Tazbot.io Team" line.
 export async function postStaffChat(uid, nickname, text, now = Date.now()) {
   const fields = { uid: { stringValue: uid }, nickname: { stringValue: nickname }, text: { stringValue: text }, createdAt: { integerValue: String(now) } }
   await Promise.all(['globalChat', 'serverChat'].map((c) => call(`/${c}`, { fields })))

@@ -509,7 +509,7 @@ export function zombieDamage(wave) {
   return 9 + wave
 }
 
-// The zombies' skin, made in GayZ's own Design a Skin (2026-10-05 - the
+// The zombies' skin, made in Tazbot.io's own Design a Skin (2026-10-05 - the
 // first one copied Minecraft's zombie colors). Loaded once.
 export const ZOMBIE_SKIN_URL = '/images/npc/zombie.png'
 let _skinPromise = null
