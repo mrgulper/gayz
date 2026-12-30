@@ -1,7 +1,7 @@
 // Zombie Bingo (2026-11-09, Gaymi's idea list 10: "every run gives you a
 // 5x5 card of small goals, like 'kill a golden zombie', 'ride a minecart'
 // or 'catch a fish'. A full line gets a reward and a full card gets a big
-// prize. It gives players a reason to try all the stuff GayZ already has").
+// prize. It gives players a reason to try all the stuff Tazbot.io already has").
 // Owned by BuildSurvival (`s.bingo`).
 //
 // Each normal run (not party modes, Tower Defense, Escape Rooms or

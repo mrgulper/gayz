@@ -41,7 +41,7 @@ export const LOOK_S = 5 // time to remember a scene (guess)
 export const FLIP_S = 1 // tiles face down while they change
 export const WRONG_S = 1.5 // a wrong Fire's wait (guess)
 export const HINT_S = 12 // a changed tile glows after this long (guess)
-// The pictures: GayZ blocks (their hotbar icons; the lint bans emoji).
+// The pictures: Tazbot.io blocks (their hotbar icons; the lint bans emoji).
 export const POOL = ['grass', 'pumpkin', 'diamondblock', 'melon', 'bookshelf', 'oaklog', 'sand', 'snow', 'sealantern', 'cactus', 'honeyblock', 'obsidian', 'lapisblock', 'emeraldblock', 'redstoneblock', 'purpurblock']
 const DECK_Z = [-7, -6, -5, -4] // the deck's rows (z from the wall's row)
 const DECK = 'quartz'

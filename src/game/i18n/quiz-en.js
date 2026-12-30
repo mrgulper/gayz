@@ -1,5 +1,5 @@
 // Quiz Show (PartyQuiz.js, 2026-11-28). Each quizQ_<n>: "Question|Right|Wrong|Wrong|Wrong".
-// 1-30 general, 31-40 about GayZ. Keep answers short (they go on the pad signs).
+// 1-30 general, 31-40 about Tazbot.io. Keep answers short (they go on the pad signs).
 export default {
   topBarModeQuizShow: "Quiz Show",
   quizStart: "Quiz Show! {n} questions. Stand on the pad with the right answer before time runs out - faster means more points!",

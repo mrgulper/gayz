@@ -128,7 +128,7 @@ export class RingEditor {
       this.el = document.createElement('div')
       this.el.id = 'play-ring-editor'
       this.el.style.display = 'none'
-      // GayZ panel style: a red X in the corner; a click outside the box
+      // Tazbot.io panel style: a red X in the corner; a click outside the box
       // closes it too.
       this.el.innerHTML = `<div class="build-share-box" role="dialog" aria-modal="true" aria-labelledby="ring-ed-title">
         <button type="button" class="panel-close-btn" data-ring="close">&times;</button>

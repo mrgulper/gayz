@@ -8,7 +8,7 @@
 // faster than OPEN_FALL - and it opens by itself: you glide forward the
 // way you look at GLIDE_SPEED, sinking slowly. Look down to dive (faster,
 // sinks more), look up to float (slower). Crouch to close it and drop.
-// Landing or water closes it too. No fall damage in GayZ anyway.
+// Landing or water closes it too. No fall damage in Tazbot.io anyway.
 //
 // Each time it opens, RINGS gold rings appear in a line ahead and below:
 // fly through one for RING_COINS coins, all of them for ALL_RINGS_COINS

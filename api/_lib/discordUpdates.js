@@ -1,6 +1,6 @@
 // Discord update list (2026-12-20). Game updates no longer post to the
 // Discord #updates channel one by one (discord-update-notify.yml is gone).
-// The GayZ Bot keeps every merged pull request in a waiting list and the
+// The Tazbot.io Bot keeps every merged pull request in a waiting list and the
 // owner posts a chosen few as one list with a version number - from Discord
 // (/updates) or from the Console, through these two admin actions.
 // The bot's side (filling the list, posting, the same title scrubbing the

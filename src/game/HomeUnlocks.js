@@ -9,8 +9,8 @@
 // Settings and the legal links never lock.
 //
 // Who gets it: only a device with no saved settings and no finished game
-// the first time it opens GayZ (LADDER_KEY = 'on'). Everyone else - any
-// player who already had GayZ open before this shipped - keeps the full
+// the first time it opens Tazbot.io (LADDER_KEY = 'on'). Everyone else - any
+// player who already had Tazbot.io open before this shipped - keeps the full
 // homepage. The same check runs in index.html's <head> anti-flash script
 // so the first paint is already the final look; keep the two in step.
 // Automated browsers (navigator.webdriver) are never enrolled, so tests

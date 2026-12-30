@@ -1,4 +1,4 @@
-// GayZ TV reports (2026-11-20, Gaymi's picks): a reported clip shows in the
+// Tazbot.io TV reports (2026-11-20, Gaymi's picks): a reported clip shows in the
 // owner's Reports list with what helpers marked (real / fake). The owner then:
 // - Fake: every report on it is wiped, the clip shows again, and each
 //   reporter gets a warning about fake reports.
@@ -12,7 +12,7 @@
 import { ServerError } from './servers.js'
 import { cleanText, ipBan, warnPlayer, IP_BAN_MAX_MINUTES } from './admin.js'
 
-export const TV_FAKE_WARNING = 'Please only report GayZ TV clips that really break the rules. Fake reports can get you banned from GayZ TV.'
+export const TV_FAKE_WARNING = 'Please only report Tazbot.io TV clips that really break the rules. Fake reports can get you banned from Tazbot.io TV.'
 const validId = (v) => typeof v === 'string' && /^[A-Za-z0-9]{1,40}$/.test(v)
 const validUid = (v) => typeof v === 'string' && /^[A-Za-z0-9]{1,128}$/.test(v)
 const needFs = (fs) => { if (!fs) throw new ServerError(503, 'no-firestore') }
@@ -74,7 +74,7 @@ export async function tvBan(db, fs, { uid, minutes, nick, full } = {}, now = Dat
   const { pid } = await fs.accountByUid(uid)
   if (!pid) return { ok: true, fullError: 'no-pid' }
   try {
-    await ipBan(db, { pid, minutes: mins, reason: 'GayZ TV', nick }, now)
+    await ipBan(db, { pid, minutes: mins, reason: 'Tazbot.io TV', nick }, now)
     return { ok: true, full: true, pid }
   } catch (err) {
     return { ok: true, fullError: err?.code || 'failed', pid }

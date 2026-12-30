@@ -22,7 +22,7 @@
 import { MONTH_THEMES, PICTURE_VARS_KEY, pictureThemeFor, pictureVars } from './MonthThemes.js'
 
 export const CLEAN_DEFAULT_COLOR = '#f5f5f7'
-// GayZ's own colour (2026-11-19, Gaymi: a default colour like other games
+// Tazbot.io's own colour (2026-11-19, Gaymi: a default colour like other games
 // have, "lets use hot pink"). The Play button and picked tabs/ticked boxes
 // wear it in every theme (brand.css). In Simple the player can change the
 // homepage buttons' colour (settings.cleanBtnColor), which starts here.

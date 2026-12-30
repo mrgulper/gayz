@@ -1,4 +1,4 @@
-// GayZ's service worker: playing with no internet (2026-10-17, Gaymi: "if
+// Tazbot.io's service worker: playing with no internet (2026-10-17, Gaymi: "if
 // their offline with no internet they can play fully and do everything thats
 // single player like design a skin everything offline").
 //

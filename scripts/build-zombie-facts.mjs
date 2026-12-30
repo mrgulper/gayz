@@ -86,7 +86,7 @@ function autoLine(id, k) {
   if (k.climbs) bits.push('climbs straight up walls')
   if (k.burst) bits.push('bursts when it dies')
   const what = bits.length ? ` It ${bits.slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' and $1')} compared to a regular zombie.` : ''
-  return `The ${name} lives${where || ' in GayZ'}.${what}`
+  return `The ${name} lives${where || ' in Tazbot.io'}.${what}`
 }
 
 try {
@@ -99,7 +99,7 @@ try {
   for (const [id, k] of kinds) game.push(GAME_LINES[id] || autoLine(id, k))
   game.push(`About 1 in ${HAT_EVERY} zombies wears a hat - a party hat, a traffic cone, a tiny crown, or even a player's own hat.`)
   game.push(`About 1 in ${CAPE_EVERY} zombies wears a cape.`)
-  game.push(`There are ${kinds.length} kinds of monster in GayZ right now, on top of the regular zombies and skeletons.`)
+  game.push(`There are ${kinds.length} kinds of monster in Tazbot.io right now, on top of the regular zombies and skeletons.`)
   game.push(...GAME_EXTRA)
   if (!existsSync(new URL('../dist/', import.meta.url))) throw new Error('dist/ missing - run vite build first')
   writeFileSync(OUT, JSON.stringify({ updated: new Date().toISOString(), game, real: REAL }, null, 2))

@@ -46,7 +46,7 @@ export const ROLE_LIST = [
   // VIP: given by hand, or by itself once a signed-in player's gems reach
   // the amount the team set (api/_lib/roles.js claimVip).
   { id: 'vip', glyph: 'star', color: '#f5c518', dark: true, name: 'VIP', rank: 20, canHide: true },
-  { id: 'friend', glyph: 'person', color: '#7e57c2', name: 'Friend of GayZ', rank: 19, canHide: true },
+  { id: 'friend', glyph: 'person', color: '#7e57c2', name: 'Friend of Tazbot.io', rank: 19, canHide: true },
   // The team picks the name, icon and colour (Gaymi: always a Custom option).
   { id: 'custom', glyph: 'pencil', color: '#ff2e88', name: 'Custom', rank: 18, canHide: true },
 ]

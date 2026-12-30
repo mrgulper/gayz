@@ -1,4 +1,4 @@
-// Uptime history (2026-11-26). The GayZ Bot (sitetimer.js) pokes /api/live
+// Uptime history (2026-11-26). The Tazbot.io Bot (sitetimer.js) pokes /api/live
 // every 10 minutes while the site answers; GitHub's site check
 // (site-check.yml, hours late) is the backup. Each poke is a heartbeat; a long gap between two heartbeats is either
 //   - an outage: the check saw the site fail, then sends `back: true` on
@@ -74,7 +74,7 @@ async function keepNewest(db, path, kept) {
 export function backUpText(from, to, outages, now) {
   const week = Object.values(outages || {}).filter((o) => Number(o?.to) > now - 7 * DAY).length
   return [
-    `🟢 **GayZ is back up** - down for about ${minutesText((to - from) / MIN)} (${laTime(from)} to ${laTime(to)}, ${laDate(to)}, Los Angeles time).`,
+    `🟢 **Tazbot.io is back up** - down for about ${minutesText((to - from) / MIN)} (${laTime(from)} to ${laTime(to)}, ${laDate(to)}, Los Angeles time).`,
     `📈 Last 7 days: ${upPercent(outages, now - 7 * DAY, now)} up, ${week} outage${week === 1 ? '' : 's'}.`,
   ].join('\n')
 }

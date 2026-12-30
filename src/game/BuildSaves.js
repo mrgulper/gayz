@@ -569,7 +569,7 @@ class BuildSaves {
     const data = this._snapshot()
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' })
     const link = document.createElement('a')
-    link.download = `gayz-build-${Date.now()}.json`
+    link.download = `tazbot-build-${Date.now()}.json`
     link.href = URL.createObjectURL(blob)
     link.click()
     setTimeout(() => URL.revokeObjectURL(link.href), 1000)

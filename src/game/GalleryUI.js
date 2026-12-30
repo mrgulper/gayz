@@ -37,7 +37,7 @@ const COMMENT_GAP_MS = 3000
 const IMAGE_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/
 const MAP_CODE_RE = /^[A-Z0-9]{6}$/
 // Reports (2026-12-25): this many different players hide a post or comment
-// for everyone until the team looks at it (Gaymi: 10, like GayZ TV). Whoever
+// for everyone until the team looks at it (Gaymi: 10, like Tazbot.io TV). Whoever
 // reports it never sees it again, from the first tap. Counted on the server
 // (api/_lib/galleryReports.js), one per account.
 export const GALLERY_HIDE_AT = 10
@@ -128,7 +128,7 @@ export function bindGallery(game) {
   })
   // Photo Postcards (Postcards.js).
   bindPostcards(game, setView, needSignIn)
-  // GayZ TV (GayzTV.js).
+  // Tazbot.io TV (GayzTV.js).
   bindTv(game)
   // Movie Maker (MovieMaker.js).
   bindMovie(game)

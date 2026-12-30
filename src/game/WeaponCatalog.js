@@ -1,7 +1,7 @@
 import { STORY_GUNS } from './PlayWeapons.js'
 import { buildViewmodel, preloadWeaponModels } from './Viewmodels.js'
 
-// Every gun's id and name, in hotbar/Inventory order. GayZ's own names
+// Every gun's id and name, in hotbar/Inventory order. Tazbot.io's own names
 // since 2026-10-30 (Gaymi: "give them names ... new names for each gun");
 // the real gun each one is stays in the comment beside it in PlayWeapons.js. The old Map 1's
 // shooting code was deleted with it on 2026-10-05; what's left

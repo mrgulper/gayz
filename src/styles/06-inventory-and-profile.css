@@ -556,7 +556,7 @@ html.ui-theme-old #server-panel {
   align-items: center;
   text-align: center;
   /* Pulled up toward the panel title (2026-10-10, "move that a bit higher
-     up closer to Welcome to GayZ"). */
+     up closer to Welcome to Tazbot.io"). */
   padding: 0 12px 8px;
 }
 /* Right under the title (2026-10-23, Gaymi: "theres a big gap between
@@ -687,7 +687,7 @@ html.ui-theme-old .auth-note { opacity: 0.82; }
 /* Filter search box - same too-narrow-and-left-aligned bug Settings'
    search bar had (see #settings-search-input's comment) - now its own
    centered block line with the same width cap. Pill shape (border-radius/
-   padding override the shared .nickname-input rect) matches the GayZ
+   padding override the shared .nickname-input rect) matches the Tazbot.io
    Features site's own search bar. */
 #achievements-filter-input {
   margin: 0 auto 10px;
