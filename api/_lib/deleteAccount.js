@@ -183,17 +183,18 @@ async function serverStep({ db, fs, uid, now }) {
     )
     const banned = !!activeBan(ban, now)
     const muted = !!activeMute(mute, now)
-    for (const p of ['pidIps', 'warnings', 'watchList', 'nameChanges', 'idChanges', 'rewindNotes', 'playerGifts', 'feedbackReplies', 'feedbackLimits', 'codeTries', 'testPicks', 'staffRate', 'achGiven', 'reportLimits']) drop[`${p}/${pid}`] = null
+    for (const p of ['pidIps', 'warnings', 'watchList', 'nameChanges', 'idChanges', 'rewindNotes', 'playerGifts', 'feedbackReplies', 'feedbackLimits', 'codeTries', 'testPicks', 'staffRate', 'soundVotes', 'achGiven', 'reportLimits']) drop[`${p}/${pid}`] = null
     if (!banned) drop[`bans/${pid}`] = null
     if (!muted) drop[`mutes/${pid}`] = null
     if (!banned && !muted) drop[`playerNotes/${pid}`] = null
     for (const [id, r] of entries(reports)) {
       if (r?.target === pid && !banned && !muted) {
         delete drop[`playerReports/${id}/who`]
-        Object.assign(drop, { [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null })
+        Object.assign(drop, { [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null, [`reportClaims/${id}`]: null })
       }
       else if (r?.by === pid) Object.assign(drop, { [`playerReports/${id}/by`]: '', [`playerReports/${id}/byName`]: NOBODY.name })
     }
+    for (const [id, c] of entries(await db.get('reportClaims'))) if (c?.by === pid) drop[`reportClaims/${id}`] = null
     for (const [id, f] of entries(feedback)) if (f?.pid === pid) Object.assign(drop, { [`feedback/${id}`]: null, [`feedbackPics/${id}`]: null })
     for (const [path, all] of [['giftCodesUsed', codes], ['pollVotes', votes], ['achPaid', paid]]) for (const [id, who] of entries(all)) if (who?.[pid] != null) drop[`${path}/${id}/${pid}`] = null
     for (const [old, c] of entries(ids)) if (c?.to === pid) drop[`idChanges/${old}`] = null

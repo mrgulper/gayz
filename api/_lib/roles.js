@@ -30,11 +30,13 @@
 //   reportStaff/{id} { s: 'done' | 'owner', what, note, by, byName, role, at }
 //                    how the team handled playerReports/{id}
 //   staffLog/{id}    { at, by, byName, role, what, target, targetName, note }
+//   reportClaims, soundVote, soundVotes: see staffTools.js
 //   staffRate/{pid}  { hour, n } - staff actions this hour
 import crypto from 'node:crypto'
 import { ServerError } from './servers.js'
 import { validPid, cleanText, logAction, warnPlayer, mutePlayer, kickPlayer, MUTE_MINUTES, BAN_MINUTES } from './admin.js'
 import { sendAlert } from './inbox.js'
+import { liveClaim, claimBlocks, claimReport, letGoReport, playerPast, soundVoteOpen, soundList, castSoundVote, soundFile } from './staffTools.js'
 import { ROLE_BY_ID, ROLE_LIST, ROLE_GLYPHS, cleanRoleIds, cleanIcon, cleanColor, CUSTOM_NAME_MAX, VIP_GEMS_DEFAULT, VIP_GEMS_MAX, topRank, staffRoleOf, powersOf, shownRoleIds } from '../../src/game/RoleList.js'
 
 // The game's public web key (also in src/game/CloudSync.js and voice.js:
@@ -394,8 +396,12 @@ async function writeLog(db, me, what, target, targetName, note, now) {
 // The reports a staff member sees: newest first, open ones and the last
 // handled ones, with how many reports each player has. No private notes,
 // bans or owner-only things.
-async function staffReports(db) {
-  const [reports, marks] = await Promise.all([db.get('playerReports'), reportStaffMarks(db)])
+async function staffReports(db, me, role, now) {
+  const [reports, marks, claims] = await Promise.all([db.get('playerReports'), reportStaffMarks(db), db.get('reportClaims')])
+  const claimOf = (id) => {
+    const c = liveClaim(claims?.[id], now)
+    return c && { byName: c.byName, role: c.role, at: c.at, mine: c.by === me.pid, locked: claimBlocks(c, me, role.rank, now) }
+  }
   const all = Object.entries(reports || {}).filter(([id, r]) => validReportId(id) && r && validPid(r.target))
   const count = {}
   for (const [, r] of all) count[r.target] = (count[r.target] || 0) + 1
@@ -412,6 +418,7 @@ async function staffReports(db) {
       at: Number(r.at) || 0,
       count: count[r.target],
       mark: marks[id] || null,
+      claim: marks[id] ? null : claimOf(id),
     }))
     .sort((a, b) => b.at - a.at)
     .slice(0, STAFF_LIST_MAX)
@@ -429,7 +436,19 @@ export async function staffCall(db, fs, body = {}, now = Date.now()) {
     return { ok: true, link: await linkCode(db, me.uid, me.pid, now), role: role.id, reports: [], log: [] }
   }
   if (what === 'me' || what === 'list') {
-    return { ok: true, pid: me.pid, roles: me.rec.roles, role: role.id, powers, reports: await staffReports(db), log: (await staffLogList(db)).slice(0, 30) }
+    return { ok: true, pid: me.pid, roles: me.rec.roles, role: role.id, powers, reports: await staffReports(db, me, role, now), log: (await staffLogList(db)).slice(0, 30), soundVote: await soundVoteOpen(db) }
+  }
+  // Sound Vote and Player's Past only read, or change the asker's own vote,
+  // so they don't use up the hour's actions.
+  if (what === 'sounds') return soundList(db, me)
+  if (what === 'sound') return soundFile(db, body)
+  if (what === 'soundVote') return castSoundVote(db, me, role, body)
+  if (what === 'past') {
+    const report = validReportId(body.id) ? await db.get(`playerReports/${body.id}`) : null
+    if (!validPid(report?.target)) throw new ServerError(404, 'gone')
+    const theirs = await recordOf(db, report.target)
+    if (report.target !== me.pid && theirs && topRank(theirs.roles) >= topRank(me.rec.roles)) throw new ServerError(403, 'higher')
+    return playerPast(db, report.target, await staffLogList(db), now)
   }
   await useRate(db, me.pid, now)
   // A staff report: straight into the same reports list as the players'
@@ -449,6 +468,11 @@ export async function staffCall(db, fs, body = {}, now = Date.now()) {
   const target = report?.target || body.target
   if (!validPid(target)) throw new ServerError(400, 'bad-request')
   if (target === me.pid) throw new ServerError(400, 'self')
+  if (what === 'claim' || what === 'unclaim') {
+    if (!report) throw new ServerError(404, 'gone')
+    return (what === 'claim' ? claimReport : letGoReport)(db, me, role, id, now)
+  }
+  if (report && claimBlocks(await db.get(`reportClaims/${id}`), me, role.rank, now)) throw new ServerError(409, 'claimed')
   const targetName = cleanText(report?.targetName || body.targetName, 24)
   const note = cleanText(body.note, STAFF_NOTE_MAX)
   // Nobody acts on someone of the same rank or higher.
@@ -474,7 +498,7 @@ export async function staffCall(db, fs, body = {}, now = Date.now()) {
   }
   me._minutes = what === 'mute' || what === 'ban' ? mins : null
   // The report (if the action came from one) is marked handled, or sent on.
-  if (report) await db.update({ [`reportStaff/${id}`]: { s: what === 'owner' ? 'owner' : 'done', what, note, by: me.pid, byName: me.rec.nick || me.pid, role: role.id, at: now } })
+  if (report) await db.update({ [`reportStaff/${id}`]: { s: what === 'owner' ? 'owner' : 'done', what, note, by: me.pid, byName: me.rec.nick || me.pid, role: role.id, at: now }, [`reportClaims/${id}`]: null })
   await writeLog(db, me, what, target, targetName, note, now)
   if (what === 'owner') await sendAlert(db, `To decide: ${me.rec.nick || me.pid} (${role.name}) sent you a report to decide: ${targetName || target} (${target})${note ? ` - ${note}` : ''}. Open Reports.`, now).catch(() => {})
   return { ok: true }
