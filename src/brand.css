@@ -140,7 +140,8 @@ html:not(.ui-theme-clean) #menu :is(#menu-tagline, #menu-subtitle, #menu-subhint
   text-shadow: 0 0 3px rgba(0, 0, 0, 0.9), 0 2px 6px rgba(0, 0, 0, 0.8);
 }
 html.ui-theme-old #menu#menu #menu-title-img:is(*, .logo-tier-3, .logo-tier-4, .logo-tier-5) {
-  filter: hue-rotate(-55deg) saturate(2.6) drop-shadow(4px 6px 10px rgba(0, 0, 0, 0.6));
+  /* The logo picture is pink already: no tint. */
+  filter: drop-shadow(4px 6px 10px rgba(0, 0, 0, 0.6));
 }
 html:root:root #menu .home-play-tag {
   background: var(--gayz-accent) !important;

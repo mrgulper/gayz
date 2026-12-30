@@ -63,6 +63,7 @@ html.ui-theme-clean #menu * {
 /* The logo picture becomes the word, big and bold, in the same box. */
 html.ui-theme-clean #menu-title-img {
   display: grid;
+  container-type: inline-size; /* the word is sized by its box (cqw) */
   place-items: center;
   background: none;
   filter: none !important;
@@ -71,7 +72,6 @@ html.ui-theme-clean #menu-title-img::after {
   content: 'Tazbot.io';
   font-family: var(--clean-font);
   font-size: 20cqw;
-  -webkit-text-stroke: 0;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1;

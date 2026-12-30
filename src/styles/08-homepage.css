@@ -430,33 +430,20 @@
   line-height: 1;
 }
 
-/* The logo is the name in big letters for now (2026-12-30) - a new picture
-   comes later (put it in src/menu-art as a background here, like the old
-   one, and take out the ::after). Sized by its own box (cqw), so the whole
-   name fits on every screen. */
+/* The logo is a CSS background from src/menu-art (inlined into the
+   stylesheet, see vite.config.js), not an <img> - so it is there in the
+   very first frame of a refresh like every other homepage picture. */
 #menu-title-img {
+  display: block;
   width: min(96%, 850px);
   height: auto;
   aspect-ratio: 825 / 482;
-  display: grid;
-  place-items: center;
-  container-type: inline-size;
+  background: url('../menu-art/tazbot-logo.webp') center / contain no-repeat;
   margin: 0 auto;
   filter:
     drop-shadow(0 0 40px rgba(255, 222, 92, 0.55))
     drop-shadow(0 0 70px rgba(154, 20, 20, 0.45))
     drop-shadow(4px 6px 10px rgba(0, 0, 0, 0.6));
-}
-
-#menu-title-img::after {
-  content: 'Tazbot.io';
-  font-family: 'Black Ops One', sans-serif;
-  font-size: 17cqw;
-  line-height: 1;
-  white-space: nowrap;
-  color: #e9e4dc;
-  -webkit-text-stroke: 0.05em #8f1212;
-  paint-order: stroke fill;
 }
 
 /* Logo blood-tint intensity - same 1-5 career-rank tier as the avatar
