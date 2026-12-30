@@ -28,6 +28,7 @@ import { ServerError } from './servers.js'
 import { accountUid } from './roles.js'
 import { validPid, activeBan, activeMute } from './admin.js'
 import { sendAlert } from './inbox.js'
+import { forgetCopies } from './dayCopies.js'
 import { POST_LIMITS } from '../../src/game/PostLimits.js'
 
 export const WAIT_DAYS = 14
@@ -321,6 +322,8 @@ const STEPS = [
   ['inWeeks', walk('weeklyLeaderboard', { ids: ['entries'] })],
   ['inPetWeeks', walk('petTrophyWeeks', { ids: ['entries'] })],
   ['inPolls', walk('polls', { ids: ['votes'] })],
+  // Last: nothing is left to copy again.
+  ['copies', ({ db, fs, uid, end }) => forgetCopies(db, fs, uid, end)],
 ]
 
 // --- The site check's poke ---

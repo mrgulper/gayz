@@ -143,9 +143,14 @@ export function publicRoles(rawAll, pid) {
 }
 
 // The badges a server player shows (servers.js on create/join), or null.
-export async function serverBadges(db, pid) {
+// Only when their sign-in (`tok`) proves it's them: the account the role is
+// linked to, or for badges without powers the account the Player ID belongs to.
+export async function serverBadges(db, pid, tok) {
   const r = await recordOf(db, pid)
   if (!r) return null
+  const uid = await accountUid(tok)
+  if (!uid) return null
+  if (!r.uids.includes(uid) && (staffRoleOf(r.roles) || (await db.get(`idOwners/${pid}`)) !== uid)) return null
   const shown = shownRoleIds(r.roles, r.hidden)
   if (!shown.length) return null
   return { rl: shown, ...(shown.includes('custom') ? { rc: r.custom } : {}) }

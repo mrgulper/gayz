@@ -60,6 +60,10 @@ jobs:
       - name: Delete My Account
         run: node scripts/check-delete-account.mjs
 
+      # The daily copies of clans, posts and maps, same way.
+      - name: Daily copies
+        run: node scripts/check-day-copies.mjs
+
   # The tests are split across 19 machines that run side by side (each
   # still one test at a time - see workers in playwright.config.js).
   # One machine took ~1h for all of them. Free on a public repo; the free

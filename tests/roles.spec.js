@@ -82,11 +82,21 @@ test('roles: give, public badges, hiding, staff powers, reports, VIP by gems', a
   expect((await publicConfig(db, { pid: 'MODD1' })).myRoles.hidden).toEqual(['vip'])
 
   // Server name tags: shown badges ride along.
-  expect(await serverBadges(db, 'MODD1')).toEqual({ rl: ['mod', 'tester'] })
-  expect(await serverBadges(db, 'NOBODY1')).toBe(null)
-  const made = await createServer(db, { name: 'Test', nickname: 'Sam', pid: 'MODD1' })
+  expect(await serverBadges(db, 'MODD1', 'token-for-uMod')).toEqual({ rl: ['mod', 'tester'] })
+  expect(await serverBadges(db, 'NOBODY1', 'token-for-uMod')).toBe(null)
+  // Only for the account they belong to: typing somebody's ID isn't enough.
+  for (const tok of [undefined, '', 'nope', 'token-for-uStranger']) expect(await serverBadges(db, 'MODD1', tok)).toBe(null)
+  const fake = await createServer(db, { name: 'Fake', nickname: 'Sam', pid: 'MODD1', tok: 'token-for-uStranger' })
+  expect(db.root.servers[fake.serverId].players[fake.playerId].rl).toBeUndefined()
+  const fakeJoin = await joinServer(db, { serverId: fake.serverId, nickname: 'Sam', pid: 'MODD1' })
+  expect(db.root.servers[fake.serverId].players[fakeJoin.playerId].rl).toBeUndefined()
+  // Owning the Player ID is enough for badges without powers, not for staff.
+  await db.update({ 'idOwners/CUST1': 'uZed', 'idOwners/HELP1': 'uThief' })
+  expect(await serverBadges(db, 'HELP1', 'token-for-uThief')).toBe(null)
+  expect(await serverBadges(db, 'CUST1', 'token-for-uThief')).toBe(null)
+  const made = await createServer(db, { name: 'Test', nickname: 'Sam', pid: 'MODD1', tok: 'token-for-uMod' })
   expect(db.root.servers[made.serverId].players[made.playerId].rl).toEqual(['mod', 'tester'])
-  const joined = await joinServer(db, { serverId: made.serverId, nickname: 'Zed', pid: 'CUST1' })
+  const joined = await joinServer(db, { serverId: made.serverId, nickname: 'Zed', pid: 'CUST1', tok: 'token-for-uZed' })
   expect(db.root.servers[made.serverId].players[joined.playerId].rc.name).toBe('Zombie King')
 
   // The Staff page: only a signed-in account with a team role gets in.

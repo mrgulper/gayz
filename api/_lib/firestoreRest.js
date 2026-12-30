@@ -568,6 +568,47 @@ export async function olderThan(coll, field, before, limit) {
   return (rows || []).filter((r) => r.document?.name).map((r) => r.document.name.split('/').pop())
 }
 
+// --- The daily copies of clans, posts and maps (dayCopies.js) ---
+// Names and times only of the docs after `after` (a path), by name:
+// [{ path, made, at }]. group = every collection of that name.
+export async function docsAfter({ coll, group = false, after = '', limit }) {
+  const rows = await call(':runQuery', {
+    structuredQuery: {
+      from: [{ collectionId: coll, ...(group ? { allDescendants: true } : {}) }],
+      select: { fields: [{ fieldPath: '__name__' }] },
+      orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+      ...(after ? { startAt: { values: [{ referenceValue: `${DOCS}/${after}` }], before: false } } : {}),
+      limit,
+    },
+  })
+  return (rows || []).filter((r) => r.document?.name).map((r) => ({ path: pathOf(r.document.name), made: r.document.createTime, at: r.document.updateTime }))
+}
+// Whole docs, their fields as Firestore writes them. Missing ones left out.
+export async function rawDocs(paths) {
+  if (!paths.length) return []
+  const got = await call(':batchGet', { documents: paths.map((p) => `${DOCS}/${p}`) })
+  return (got || []).filter((d) => d.found).map((d) => ({ path: pathOf(d.found.name), made: d.found.createTime, at: d.found.updateTime, fields: d.found.fields || {} }))
+}
+// onlyNew: false when there already is one.
+export async function writeRaw(path, fields, { onlyNew = false } = {}) {
+  try {
+    await commit([{ update: { name: `${DOCS}/${path}`, fields }, ...(onlyNew ? { currentDocument: { exists: false } } : {}) }])
+    return true
+  } catch (err) {
+    if (onlyNew && /^firestore 409/.test(String(err?.message))) return false
+    throw err
+  }
+}
+export async function putThing(id, row, z) {
+  const fields = Object.fromEntries(Object.entries(row).map(([k, v]) => [k, typeof v === 'number' ? { integerValue: String(v) } : { stringValue: v }]))
+  await writeRaw(`dayCopies/${id}`, { ...fields, z: { bytesValue: z } })
+}
+// One line of a player's list of builds (CloudSync.js pushBuild).
+export async function setBuildEntry(uid, key, h, at) {
+  const entry = { mapValue: { fields: { h: { stringValue: h }, at: { integerValue: String(at) } } } }
+  await commit([{ update: { name: `${DOCS}/saves/${uid}/builds/_index`, fields: { keys: { mapValue: { fields: { [key]: entry } } } } }, updateMask: { fieldPaths: [`keys.\`${key}\``] } }])
+}
+
 // Adds n to one number of a doc (made if it isn't there yet), in one write
 // that can't lose somebody else's (worldAdd.js).
 export async function addToCount(path, field, n) {

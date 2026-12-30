@@ -110,7 +110,7 @@ import { playerStory } from './playerStory.js'
 import { plannedGiveaways, addPlannedGiveaway, removePlannedGiveaway, repickGiveaway, givePlannedGiveaway, giveawayLog, GIVEAWAY_WINNERS_MAX } from './planner.js'
 import { weeklyPreview } from './weekly.js'
 import { autopilotState, saveRule, deleteRule, setAutopilot, answerAsk, askList, autopilotLog } from './autopilot.js'
-import { timeTravel, rewindPlayer, unseenRewinds, timeMachineLog } from './timeMachine.js'
+import { timeTravel, rewindPlayer, thingBack, unseenRewinds, timeMachineLog } from './timeMachine.js'
 import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { languageReport } from './langCheck.js'
@@ -1990,6 +1990,7 @@ const ACTION_FNS = {
   autoAnswer: (db, body, fs) => answerAsk(db, fs, body),
   timeTravel: (db, body, fs) => timeTravel(db, fs, body),
   rewindPlayer: (db, body, fs) => rewindPlayer(db, fs, body),
+  thingBack: (db, body, fs) => thingBack(db, fs, body),
   giveTo: (db, body) => giveTo(db, body),
   takeFrom: (db, body) => takeFrom(db, body),
   changeName: (db, body, fs) => changeName(db, fs, body),

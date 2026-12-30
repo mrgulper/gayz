@@ -267,7 +267,7 @@ const cleanAccess = (v) => (ACCESS.includes(v) ? v : null)
 // address is the invite link) - left out of the Global list.
 // custom: a custom lobby (Global > Custom) - `rules` from its host and an
 // optional `password`.
-export async function createServer(db, { name, mode, nickname, skin, world, id: wanted, hidden, access, pid: playerPid, custom, rules, password, size, mission, _ip } = {}, now = Date.now()) {
+export async function createServer(db, { name, mode, nickname, skin, world, id: wanted, hidden, access, pid: playerPid, custom, rules, password, size, mission, tok, _ip } = {}, now = Date.now()) {
   if (await isBanned(db, playerPid, now, _ip)) throw new ServerError(403, 'banned')
   if (await onlineClosed(db)) throw new ServerError(503, 'switched-off')
   const m = MODES.includes(mode) ? mode : 'main'
@@ -284,7 +284,7 @@ export async function createServer(db, { name, mode, nickname, skin, world, id: 
   const pid = newId(10)
   const token = randomUUID().replace(/-/g, '')
   // Role badges beside the name tag (roles.js), read once here.
-  const badges = validId(playerPid) ? await serverBadges(db, playerPid).catch(() => null) : null
+  const badges = validId(playerPid) ? await serverBadges(db, playerPid, tok).catch(() => null) : null
   const updates = {
     [`servers/${id}`]: {
       name: (!privateInfoIn(name) && cleanText(name, NAME_MAX)) || `${cleanText(nickname, NICK_MAX) || 'Survivor'}'s server`,
@@ -322,7 +322,7 @@ function lobbyInfo(server) {
   return server?.custom ? { custom: true, rules: cleanLobbyRules(server.rules) || defaultLobbyRules(), ...(server.go ? { go: true } : {}), ...(server.lr ? { lr: server.lr } : {}) } : {}
 }
 
-export async function joinServer(db, { serverId, nickname, skin, pid: playerPid, drop, password, _ip } = {}, now = Date.now()) {
+export async function joinServer(db, { serverId, nickname, skin, pid: playerPid, drop, password, tok, _ip } = {}, now = Date.now()) {
   if (!validId(serverId)) throw new ServerError(400, 'bad-request')
   // The owner dropping in (see the header): 'own' or 'ghost', else null.
   const owner = drop ? await dropTicket(db, drop, serverId, now) : null
@@ -346,7 +346,7 @@ export async function joinServer(db, { serverId, nickname, skin, pid: playerPid,
   if (owner === 'ghost') player.ghost = true
   if (owner === 'own') player.own = true
   // Role badges beside the name tag (roles.js), read once here.
-  if (!owner && validId(playerPid)) Object.assign(player, (await serverBadges(db, playerPid).catch(() => null)) || {})
+  if (!owner && validId(playerPid)) Object.assign(player, (await serverBadges(db, playerPid, tok).catch(() => null)) || {})
   // Back in a lobby with lives: the ones used stay used (livesSync).
   const lu = !owner && server.custom && validId(playerPid) ? Number(server.lv?.[playerPid]) || 0 : 0
   if (lu) player.lu = lu

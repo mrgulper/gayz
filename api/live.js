@@ -25,7 +25,7 @@
 //                                  report (weekly.js) and picks the winners
 //                                  of planned giveaways (planner.js), runs
 //                                  Autopilot's rules (autopilot.js) and makes
-//                                  the day's save copies (timeMachine.js) and
+//                                  the day's copies (timeMachine.js, dayCopies.js) and
 //                                  deletes accounts whose 14 days are over
 //                                  and Build Together rooms after 30
 //   { action: 'hof' }           -> the Hall of Fame cards (HallOfFame.js)
@@ -68,6 +68,7 @@ import { worldAdd } from './_lib/worldAdd.js'
 import { galleryReport } from './_lib/galleryReports.js'
 import { accountCall, runDeletes } from './_lib/deleteAccount.js'
 import { claimId, mustBeMine } from './_lib/whoAsks.js'
+import { copyThings } from './_lib/dayCopies.js'
 import { closeOldRooms } from './_lib/oldRooms.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, myReports, dailySummary } from './_lib/inbox.js'
@@ -97,7 +98,7 @@ export default handle(async (db, body) => {
     const fs = firestore()
     // The heartbeat goes first so a slow summary never shows up as a gap.
     return heartbeat(db, body).catch(() => null).then((uptime) =>
-      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null), runDeletes(db, fs).catch(() => null), closeOldRooms(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies, deletes, rooms]) => ({ ...summary, uptime, weekly, planner, copies, deletes, rooms }))
+      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null), runDeletes(db, fs).catch(() => null).then((deletes) => copyThings(db, fs).catch(() => null).then((things) => ({ deletes, things }))), closeOldRooms(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies, after, rooms]) => ({ ...summary, uptime, weekly, planner, copies, ...after, rooms }))
     )
   }
   if (body.action === 'hof') return publicHallOfFame(db)

@@ -22,6 +22,7 @@
 import { gzipSync, gunzipSync } from 'node:zlib'
 import { ServerError } from './servers.js'
 import { cleanText, validPid, laDay } from './admin.js'
+import { lostThings, putThingBack, copiesTrouble } from './dayCopies.js'
 import { SAVE_PARTS, rewindSave, saveSummary } from '../../src/game/SaveParts.js'
 
 export const KEEP_DAYS = 14
@@ -88,7 +89,7 @@ export async function timeTravel(db, fs, { pid } = {}, now = Date.now()) {
   const list = await accountOf(fs, pid)
   const st = (await db.get('timeMachine')) || {}
   const accounts = await Promise.all(list.map(async (a) => {
-    const [save, copies] = await Promise.all([fs.readSave(a.uid), fs.copiesOf(a.uid)])
+    const [save, copies, things] = await Promise.all([fs.readSave(a.uid), fs.copiesOf(a.uid), lostThings(fs, a.uid, now)])
     return {
       uid: a.uid,
       nickname: cleanText(a.nickname, 24),
@@ -97,9 +98,10 @@ export async function timeTravel(db, fs, { pid } = {}, now = Date.now()) {
         .filter((c) => c.made > now - KEEP_DAYS * DAY_MS)
         .map((c) => ({ id: c.id, at: c.at, made: c.made, why: c.why === 'before' ? 'before' : 'day', sum: readSum(c.sum) }))
         .sort((x, y) => y.made - x.made || y.at - x.at),
+      things,
     }
   }))
-  return { accounts, parts: SAVE_PARTS, days: KEEP_DAYS, noteMax: REWIND_NOTE_MAX, ranAt: Number(st.ranAt) || 0, error: cleanText(st.error, 200) }
+  return { accounts, parts: SAVE_PARTS, days: KEEP_DAYS, noteMax: REWIND_NOTE_MAX, ranAt: Number(st.ranAt) || 0, error: cleanText(st.error, 200), thingsError: await copiesTrouble(db) }
 }
 
 export async function rewindPlayer(db, fs, { pid, uid, id, parts, tell, text } = {}, now = Date.now()) {
@@ -128,6 +130,13 @@ export async function rewindPlayer(db, fs, { pid, uid, id, parts, tell, text } =
   return { ok: true, at: copy.at }
 }
 
+// A lost clan, Gallery post, shared map or build of theirs (dayCopies.js).
+export async function thingBack(db, fs, { pid, uid, id } = {}, now = Date.now()) {
+  if (typeof uid !== 'string' || typeof id !== 'string') throw new ServerError(400, 'bad-request')
+  if (!(await accountOf(fs, pid, uid))) throw new ServerError(404, 'no-account')
+  return putThingBack(db, fs, uid, id, now)
+}
+
 // For the player's own page (admin.js publicConfig).
 export function unseenRewinds(all) {
   return Object.entries(all || {})
@@ -144,5 +153,6 @@ export async function seenRewind(db, { pid, id } = {}, now = Date.now()) {
 }
 
 export const timeMachineLog = {
+  thingBack: (b) => `Put something back for ${cleanText(b.nick, 24) || '?'} #${cleanText(b.pid, 40)}: ${cleanText(b.what, 80) || '?'}`,
   rewindPlayer: (b) => `Took ${cleanText(b.nick, 24) || '?'} #${cleanText(b.pid, 40)} back in time to ${new Date(Number(String(b.id).split('_')[1]) || 0).toISOString().slice(0, 16).replace('T', ' ')} UTC: ${SAVE_PARTS.filter((p) => b.parts?.includes?.(p)).map((p) => PART_WORDS[p]).join(', ')}${b.tell === true ? ' (told them)' : ''}`,
 }
