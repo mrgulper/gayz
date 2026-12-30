@@ -499,7 +499,9 @@ export async function readSave(uid) {
 export async function writeSave(uid, data, version, at) {
   const fields = Object.fromEntries(Object.entries(data).map(([k, v]) => [k, { stringValue: v }]))
   try {
-    await call(`/saves/${enc(uid)}?updateMask.fieldPaths=data&updateMask.fieldPaths=updatedAt&currentDocument.updateTime=${encodeURIComponent(version)}`, { fields: { data: { mapValue: { fields } }, updatedAt: { integerValue: String(at) } } }, 'PATCH')
+// (In a commit: as part of the address, Google's emulator reads the version
+    // as 0 and refuses every save.)
+    await commit([{ update: { name: `${DOCS}/saves/${uid}`, fields: { data: { mapValue: { fields } }, updatedAt: { integerValue: String(at) } } }, updateMask: { fieldPaths: ['data', 'updatedAt'] }, currentDocument: { updateTime: version } }])
     return true
   } catch (err) {
     // 400 FAILED_PRECONDITION / 409 ABORTED: it moved on.

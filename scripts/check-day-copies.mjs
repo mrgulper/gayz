@@ -2,6 +2,7 @@
 // with the real calls (firestoreRest.js) on Google's own Firestore emulator:
 // a pretend database on this machine, never the real one. Runs in CI ("Daily
 // copies"); by hand it needs Java 25: node scripts/check-day-copies.mjs
+import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { mkdtempSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -32,4 +33,10 @@ await tryItAll({
   del: (p) => fs.removeDocs([p]),
   read: async (p) => { const [d] = await fs.rawDocs([p]); return d ? plain({ mapValue: { fields: d.fields } }) : null },
 }, Date.now())
+// Rewriting a save (the Time Machine too): only the version that was read.
+await fs.writeRaw('saves/someone', fields({ data: { k: 'old' }, updatedAt: 1 }))
+const was = await fs.readSave('someone')
+assert.equal(await fs.writeSave('someone', { k: 'new' }, was.version, 2), true)
+assert.equal(await fs.writeSave('someone', { k: 'too late' }, was.version, 3), false)
+assert.deepEqual((await fs.readSave('someone')).data, { k: 'new' })
 console.log('ok   copied, put back, dropped after 14 days, gone with the account')
