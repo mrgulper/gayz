@@ -1447,6 +1447,11 @@ test('Infection: a friend joins by link, gets tagged and stuns the zombie', asyn
   const hostId = await a.evaluate(() => {
     const s = window.__game.buildMode.survival
     const inf = s.infection
+    // Bo's page may load slower than the countdown (8 s): then a round is
+    // already on, with a bot in Bo's spot. Back to the wait between rounds,
+    // where the spots are filled again.
+    inf.phase = 'wait'
+    inf.left = 8
     inf.update(0.05)
     inf._begin(inf._people())
     // The first zombie is held for a head start.

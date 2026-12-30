@@ -26,5 +26,11 @@
     "gifenc": "^1.0.3",
     "qrcode-generator": "^2.0.4",
     "three": "^0.185.1"
+  },
+  "overrides": {
+    "@firebase/firestore": {
+      "@grpc/grpc-js": "^1.14.6"
+    },
+    "rimraf": "^6.1.2"
   }
 }
