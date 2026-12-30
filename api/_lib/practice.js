@@ -23,7 +23,7 @@ export const PRACTICE_KEEP_MS = 24 * 60 * 60 * 1000
 const TICK_MS = 1200
 const ZOMBIES_MOST = 60
 // These open the real game, or make keys and files that work outside.
-const NOT_HERE = new Set(['practice', 'dropIn', 'replayTicket', 'testOpen', 'testInvite', 'testPick', 'alertTest', 'discordUpdatesPost', 'backup', 'restore', 'helperLogin', 'helperReports', 'helperCheck'])
+const NOT_HERE = new Set(['practice', 'dropIn', 'replayTicket', 'testOpen', 'testInvite', 'testPick', 'alertTest', 'discordUpdatesPost', 'backup', 'restore', 'helperLogin', 'helperReports', 'helperCheck', 'coAdd', 'coNewPassword', 'coSetTabs', 'coSwitch', 'coRemove', 'coAnswer', 'coLogin', 'coDo'])
 
 const PEOPLE = [
   ['PRETEND1', 'Practice Pat', 14], ['PRETEND2', 'Fake Frankie', 9], ['PRETEND3', 'Made-up Max', 22], ['PRETEND4', 'Test Tess', 5],

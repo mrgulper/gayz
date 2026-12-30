@@ -124,6 +124,11 @@ async function recordOf(db, pid) {
   return validPid(pid) ? cleanRecord(pid, await db.get(`roles/${pid}`)) : null
 }
 
+// Also before the account is linked: nobody else's buttons work on the owner.
+export async function holdsOwnerRole(db, pid) {
+  return !!(await recordOf(db, pid))?.roles.includes('owner')
+}
+
 // --- What every page gets (admin.js publicConfig) ---
 
 // Everyone's shown badges, so names in chat, leaderboards and profiles can
