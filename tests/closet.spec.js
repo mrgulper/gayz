@@ -54,7 +54,7 @@ test('Dress Up: tapping clothes wears them, and the look is kept', async ({ page
 })
 
 // The room inside the game's own panel on a laptop (1280 x 800) and a phone:
-// the character, the closet and Wear it in GayZ are all in view.
+// the character, the closet and Wear it in Tazbot.io are all in view.
 for (const [name, width, height] of [['laptop', 739, 454], ['phone', 314, 516]]) {
   test(`Dress Up fits in the game's panel on a ${name}`, async ({ page }) => {
     await page.setViewportSize({ width, height })

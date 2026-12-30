@@ -615,7 +615,7 @@ export function renderChatMessageText(game, text, linkifyIds) {
 // render pass, no index/id bookkeeping needed to find it later.
 export function renderChatMessageRow(game, m, linkifyIds, isMuted) {
   // A message from the Console (api/_lib/admin.js staffMessage): a gold
-  // "GayZ Team" line with no name button (no player behind it).
+  // "Tazbot.io Team" line with no name button (no player behind it).
   if (m.uid === STAFF_UID) {
     return `<div class="chat-message-row chat-staff-row"><span class="chat-staff-name">${_escapeHtml(t('chatStaffName'))}:</span> <span class="chat-message-text">${_escapeHtml(String(m.text || ''))}</span></div>`
   }

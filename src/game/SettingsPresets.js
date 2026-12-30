@@ -3,8 +3,8 @@
 //   - Presets: ready-made ones (one click) + SLOT_COUNT save slots of your
 //     own (this browser). Applying saves the settings and reloads, the
 //     same way Paste Settings Code does, so every control shows them.
-//   - QR code: a link to GayZ with your changed settings in the part after
-//     # (never sent to the server). Scanning it opens GayZ, which asks
+//   - QR code: a link to Tazbot.io with your changed settings in the part after
+//     # (never sent to the server). Scanning it opens Tazbot.io, which asks
 //     before copying them (offerQrSettings).
 // Before a preset / slot / QR changes anything, Wellbeing remembers the
 // old values, so Undo Last Change brings them all back.

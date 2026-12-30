@@ -1,5 +1,5 @@
 // Draw & Guess (PartyDraw.js, 2026-11-30). dgW_<n>: the word, then other
-// spellings that also count, split by |. 1-30 everyday, 31-40 GayZ. Same
+// spellings that also count, split by |. 1-30 everyday, 31-40 Tazbot.io. Same
 // numbers in every language (DrawDoodles.js has each one's bot doodle).
 export default {
   topBarModeDrawGuess: "ड्रॉ और गेस",

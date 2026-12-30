@@ -1,5 +1,5 @@
 // Hall of Fame (2026-11-13, Gaymi's "Hall of Fame editor", picked "both"
-// places and "name + title, skin, date, trophy icon"): players the GayZ
+// places and "name + title, skin, date, trophy icon"): players the Tazbot.io
 // team honors, one card each. The team writes them with its own tools
 // (api/_lib/admin.js saveHof); players read them through /api/live
 // { action: 'hof' } in two places:

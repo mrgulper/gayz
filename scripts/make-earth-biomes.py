@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes src/game/EarthMapData.js: Earth as a half-degree grid of GayZ biomes.
+"""Makes src/game/EarthMapData.js: Earth as a half-degree grid of Tazbot.io biomes.
 
 Biomes come from the real climate map (Koeppen-Geiger, 1951-2000, 0.5 deg,
 Kottek et al. 2006, free to use with credit), so deserts, jungles, forests,
@@ -41,7 +41,7 @@ def box(lat, lon, s, n, w, e):
 
 
 def special(cls, lat, lon, coast):
-    """A few well-known places get the GayZ biome that fits them best."""
+    """A few well-known places get the Tazbot.io biome that fits them best."""
     # Red rock deserts: the American Southwest and the Australian outback.
     if cls in ('BWh', 'BWk', 'BSk') and box(lat, lon, 30, 40, -118, -103):
         return 'badlands'
@@ -127,7 +127,7 @@ def main():
         run = 1
     rle = ''.join(parts)
     with open(OUT, 'w') as f:
-        f.write('// Earth as a half-degree grid of GayZ biomes (720 x 360 cells, west to\n')
+        f.write('// Earth as a half-degree grid of Tazbot.io biomes (720 x 360 cells, west to\n')
         f.write('// east from -180, north to south from +90), for the World Map mode\'s\n')
         f.write('// land (OpenWorld.js) and the spawn map (SpawnMap.js). Made by\n')
         f.write('// scripts/make-earth-biomes.py from the real climate map (Koeppen-Geiger,\n')

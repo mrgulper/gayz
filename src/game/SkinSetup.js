@@ -48,8 +48,8 @@ export async function _applyDefaultBundledSkin(game) {
   game._updateMenuAvatarPhoto(skin)
 }
 
-// Reads a ?importskin=<base64 PNG, no data: prefix> param - the GayZ
-// Character Skin Designer tool's "Send to GayZ" button builds this link
+// Reads a ?importskin=<base64 PNG, no data: prefix> param - the Tazbot.io
+// Character Skin Designer tool's "Send to Tazbot.io" button builds this link
 // so a custom skin can be applied without a manual download+upload round
 // trip. loadSkinTexture() itself is the validation step here (rejects
 // anything that isn't a real decodable image), not a hand-rolled check -
@@ -75,7 +75,7 @@ export function _checkImportSkinCode(game) {
   })
 }
 
-// "Send to GayZ" inside the embedded Skin Designer posts the skin here
+// "Send to Tazbot.io" inside the embedded Skin Designer posts the skin here
 // instead of opening a second game tab - that second tab was how skins
 // got lost on phones (the original tab, still holding the old settings,
 // saved over the new skin when you went back to it). Only accepted from

@@ -250,7 +250,7 @@ export class PlayShop {
       this._panel = document.createElement('div')
       this._panel.id = 'play-npc-panel'
       this._panel.style.display = 'none'
-      // GayZ panel style: a red X in the top corner, and a click anywhere
+      // Tazbot.io panel style: a red X in the top corner, and a click anywhere
       // outside the box closes it too (2026-10-05).
       this._panel.innerHTML = `<div class="build-share-box">
         <button type="button" id="play-npc-close" class="panel-close-btn">&times;</button>

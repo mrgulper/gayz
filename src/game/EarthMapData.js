@@ -1,4 +1,4 @@
-// Earth as a half-degree grid of GayZ biomes (720 x 360 cells, west to
+// Earth as a half-degree grid of Tazbot.io biomes (720 x 360 cells, west to
 // east from -180, north to south from +90), for the World Map mode's
 // land (OpenWorld.js) and the spawn map (SpawnMap.js). Made by
 // scripts/make-earth-biomes.py from the real climate map (Koeppen-Geiger,

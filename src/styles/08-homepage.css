@@ -438,7 +438,7 @@
   width: min(96%, 850px);
   height: auto;
   aspect-ratio: 825 / 482;
-  background: url('../menu-art/gayz-logo.webp') center / contain no-repeat;
+  background: url('../menu-art/tazbot-logo.webp') center / contain no-repeat;
   margin: 0 auto;
   filter:
     drop-shadow(0 0 40px rgba(255, 222, 92, 0.55))
@@ -2241,7 +2241,7 @@ html.ui-theme-old .home-play-tag { color: #f3e6c8; background: var(--old-ink); b
 #maintenance-screen .maintenance-text[hidden] { display: none; }
 #maintenance-screen .maintenance-note { margin: 0; font-size: 14px; opacity: 0.7; }
 
-/* A warning from the GayZ team (LiveConfig.js renderWarning, Console
+/* A warning from the Tazbot.io team (LiveConfig.js renderWarning, Console
    "Players" batch): the maintenance card's look, with an OK button. */
 #warning-screen {
   position: fixed;

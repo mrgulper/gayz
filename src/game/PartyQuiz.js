@@ -1,5 +1,5 @@
 // Quiz Show (2026-11-28, from the unbuilt-ideas list; Gaymi picked: run to
-// answer pads, a mix of general and GayZ questions, a points race, no
+// answer pads, a mix of general and Tazbot.io questions, a points race, no
 // custom questions yet). A party mode, servers + bots. Plugs into
 // PartyMode (PartyModes.js) as its `ext`.
 //

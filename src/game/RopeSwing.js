@@ -17,7 +17,7 @@
 // - Swing: a pendulum - gravity swings you, the rope keeps you on its
 //   length, holding a move key pumps you that way (PUMP).
 // - Let go: Jump (or Use again). You keep your speed plus a hop up
-//   (LET_GO_UP) and fly. GayZ has no fall damage; water makes a splash.
+//   (LET_GO_UP) and fly. Tazbot.io has no fall damage; water makes a splash.
 // - Landing says how far you flew (from where you let go). Your best is
 //   kept on this device (`gayz-ropeswing-v1` {best, swings}, untrusted on
 //   load); a new best pays NEW_BEST_COINS per block over the old best (so

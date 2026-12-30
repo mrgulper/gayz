@@ -901,7 +901,7 @@ html.ui-theme-old .weapon-soon-tag { background: #b8843a; color: #f3e3c2; }
   left: 0;
   z-index: 3;
   /* At least as wide as the button above it, wider if an option needs
-     it. GayZ panel look (dark + gold), not Kirka's blue. */
+     it. Tazbot.io panel look (dark + gold), not Kirka's blue. */
   min-width: 100%;
   width: max-content;
   box-sizing: border-box;
@@ -970,7 +970,7 @@ html.ui-theme-old .weapon-soon-tag { background: #b8843a; color: #f3e3c2; }
 }
 
 /* Inventory's Inspect window - Kirka's layout (title bar, rarity pill,
-   count pill, big 3D stage), in GayZ's dark/gold colors. */
+   count pill, big 3D stage), in Tazbot.io's dark/gold colors. */
 #inspect-dialog {
   position: fixed;
   inset: 0;
@@ -1456,7 +1456,7 @@ html.ui-theme-old .crate-card .crate-stock-count { color: #241507; }
 #build-menu-right > .build-menu-card { flex: none; }
 
 /* The bar along the very top in the Map Editor and Map 1 (TopBar.js,
-   bloxd.io's look): GayZ | mode | FPS | x y z. It replaces the green
+   bloxd.io's look): Tazbot.io | mode | FPS | x y z. It replaces the green
    debug line there. */
 #top-bar {
   display: none; position: fixed; top: 6px; left: 8px; z-index: 17; pointer-events: none;

@@ -288,7 +288,7 @@ test('Simple theme: homepage boxes are the picked colour on a darker page', asyn
   expect(r.icons).toEqual([['', true], ['', true]])
 })
 
-// GayZ's hot pink (2026-11-19): Play and the picked tab are pink in every
+// Tazbot.io's hot pink (2026-11-19): Play and the picked tab are pink in every
 // theme; Simple's Button colour circle changes its homepage buttons.
 test('hot pink Play and tabs in every theme; Simple picks its button colour', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -397,7 +397,7 @@ test('signed-out Profile shows Google and the other sign-ins', async ({ page }) 
     return out
   })
   expect(r.gate).toBe('flex')
-  expect(r.title).toBe('Welcome to GayZ')
+  expect(r.title).toBe('Welcome to Tazbot.io')
   expect(r.sub).toBe('Login to avoid losing progress')
   expect(r.google).toBe('Login with Google')
   expect(r.more).toBe(0)
@@ -465,7 +465,7 @@ test('Cloud Save lives on the General tab', async ({ page }) => {
 })
 
 // Every "Sign up or login to use ..." button (Friend List, Global chat,
-// Clans, Market, Gallery, and the cloud icon while signed out) opens the Welcome to GayZ page instead of a
+// Clans, Market, Gallery, and the cloud icon while signed out) opens the Welcome to Tazbot.io page instead of a
 // sign-in popup directly (2026-10-10; Market/Gallery 2026-10-23), and a
 // friend list shows its count.
 test('sign-in buttons go to the Welcome page; friend count shows', async ({ page }) => {
@@ -505,7 +505,7 @@ test('sign-in buttons go to the Welcome page; friend count shows', async ({ page
   })
   // The cloud icon too, while signed out (General has no sign-in now).
   for (const id of ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'market-signin-btn', 'gallery-signin-btn', 'quick-cloud-btn']) {
-    expect(r[id]).toEqual(['flex', 'Welcome to GayZ'])
+    expect(r[id]).toEqual(['flex', 'Welcome to Tazbot.io'])
   }
   // Each says what it's for (2026-10-23).
   expect(r.marketBar).toEqual([true, 'Sign up or login to use the Market'])

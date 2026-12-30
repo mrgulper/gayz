@@ -3,7 +3,7 @@
 // designs offered). Each castle's towers and keep fly a thin cloth flag on
 // a slim pole with a gold ball on top; the cloth waves in the wind. One
 // castle picks one design for all its flags:
-//   logo   - the GayZ face on a coloured field
+//   logo   - the Tazbot.io face on a coloured field
 //   banner - a field with a band and a coloured edge
 //   skull  - a zombie skull crest
 // Drawn as meshes, not blocks (open-world terrain is full cubes only), and
@@ -88,7 +88,7 @@ function drawFlag(g, design, [field, trim], logo) {
     g.fill()
     for (let i = -1; i <= 1; i++) g.fillRect(cx + i * 7 - 1, cy + 14, 2, 7)
   } else {
-    // The GayZ face, in a trim-coloured ring.
+    // The Tazbot.io face, in a trim-coloured ring.
     const cx = W * 0.55
     const cy = H * 0.5
     g.fillStyle = trim

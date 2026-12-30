@@ -267,7 +267,7 @@ export const STAFF_POPUP_MS = 30 * 60 * 1000
 // The Global chat sender id of a staff message (no sign-in account can
 // have it: real ids are 28 random characters or start with a provider).
 export const STAFF_UID = 'gayzTeam'
-export const STAFF_NAME = 'GayZ Team'
+export const STAFF_NAME = 'Tazbot.io Team'
 export const GIFT_MINUTES = [15, 60, 1440]
 const validMapCode = (v) => typeof v === 'string' && /^[A-Z0-9]{6}$/.test(v)
 

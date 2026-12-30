@@ -621,7 +621,7 @@ export class PlaySpectate {
         const url = URL.createObjectURL(blob)
         const a = document.createElement('a')
         a.href = url
-        a.download = `gayz-photo-${stamp}.png`
+        a.download = `tazbot-photo-${stamp}.png`
         document.body.appendChild(a)
         a.click()
         a.remove()

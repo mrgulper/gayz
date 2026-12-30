@@ -1213,7 +1213,7 @@ service cloud.firestore {
       allow update: if false;
     }
 
-    // GayZ TV (GayzTV.js, 2026-11-19): YouTube links (video id only) and
+    // Tazbot.io TV (GayzTV.js, 2026-11-19): YouTube links (video id only) and
     // small GIFs. tvClips = small list docs; tvGifs/{id} = a GIF's bytes;
     // tvBans/{uid} = { until (0 = forever) } players the owner stopped from
     // posting until then (set from the server side, which skips these rules). Reports: one per account,
@@ -2736,7 +2736,7 @@ async function sendReport(what) {
 
 export const reportGallery = (post, comment = '') => sendReport({ post, ...(comment ? { comment } : {}) })
 
-// --- GayZ TV (GayzTV.js, 2026-11-19, see firestore-rules-2026-11-19-tv.txt) ---
+// --- Tazbot.io TV (GayzTV.js, 2026-11-19, see firestore-rules-2026-11-19-tv.txt) ---
 // tvClips = small docs for the list; tvGifs/{id} = a GIF's bytes (read on
 // tap); the daily cap is PostCounted.js 'tv'; tvBans/{uid} = { until (0 = forever), at, nick }, set by the
 // owner, blocks posting until it ends.

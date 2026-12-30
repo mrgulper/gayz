@@ -227,7 +227,7 @@ async function ownStep(ctx) {
   const docs = ['leaderboard', 'ghostTeams', 'petTrophies', 'dmArenas', 'camps', 'songs', 'tvDaily'].map((c) => `${c}/${uid}`)
   for (const room of ['global', 'server', 'clan']) docs.push(`chatClock/${uid}_${room}`)
   for (const kind of Object.keys(POST_LIMITS)) docs.push(`postDays/${uid}_${kind}`)
-  // A mute or a GayZ TV ban that isn't over stays.
+  // A mute or a Tazbot.io TV ban that isn't over stays.
   for (const c of ['chatMutes', 'tvBans']) {
     const until = (await fs.readDoc(`${c}/${uid}`, ['until']))?.until
     if (until > 0 && until <= now) docs.push(`${c}/${uid}`)

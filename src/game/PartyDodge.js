@@ -1,5 +1,5 @@
 // Dodgeball (2026-11-06, Gaymi's idea list 8: "two teams throwing balls.
-// GayZ already has throwing (Snowballs, PlayThrow)"). A party mode,
+// Tazbot.io already has throwing (Snowballs, PlayThrow)"). A party mode,
 // servers + bots. Plugs into PartyMode (PartyModes.js) as its `ext`.
 //
 // Red against Blue on a court in the sky (DB_Y), split down the middle by

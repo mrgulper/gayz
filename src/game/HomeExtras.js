@@ -35,7 +35,7 @@ const PEEK_SHOW_MS = 2600
 
 // The card ids, in the order the Today panel lists them. In the cards
 // layout the first two sit bottom-left, the rest bottom-right.
-// (2026-11-07) The birthday card leads the left stack on your GayZ
+// (2026-11-07) The birthday card leads the left stack on your Tazbot.io
 // birthday; Map of the Week leads the right one once a map is found.
 // (2026-11-22) The World Goal card (WorldGoal.js) sits bottom-left, where
 // the tip of the day was, in the coins bar's pink look (08-homepage.css).
@@ -67,7 +67,7 @@ export const MAPWEEK_DAYS = 7
 const WEEK_MS = MAPWEEK_DAYS * 24 * 60 * 60 * 1000
 const MAP_CODE_RE = /^[A-Z0-9]{6}$/
 const IMAGE_RE = /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/=]+$/
-// GayZ birthday gift: this many coins per year survived, once a year.
+// Tazbot.io birthday gift: this many coins per year survived, once a year.
 export const BIRTHDAY_COINS_PER_YEAR = 100
 
 // Whole years since your first run, if today is its yearly date (and at

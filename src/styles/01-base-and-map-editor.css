@@ -113,7 +113,7 @@ html.dyslexia-font body {
    Escape is pressed, instead of every action button sitting on screen the
    whole time you're building. Same fixed-centered-panel pattern as
    #build-picker below. */
-/* Map Editor pause screen (Escape) - GayZ dark/gold: title top-left, a
+/* Map Editor pause screen (Escape) - Tazbot.io dark/gold: title top-left, a
    preview card on the left, the action menu in the middle, Quick Info /
    Shortcuts / Tip on the right. See BuildMode._refreshMenuInfo. */
 #build-menu {
