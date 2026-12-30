@@ -118,11 +118,13 @@ export const ZONE_STAGES = [
 export const ZONE_SHRINK_S = 20
 export const ZONE_ZOMBIE_SPEED = 1.7
 // No safe camp in there, so never more than this many zombies at once, plus
-// a few for each friend, and no Harder Survival (HARD_* below). Set with a
-// robot, 2026-12-29: with the starter gun it wins about half its games. The
-// friends' number is a guess.
+// some for each friend still alive (whose waves are bigger too), and no
+// Harder Survival (HARD_* below). Set with robots, 2026-12-29: alone with
+// the starter gun one lives to the end in about half its games. With 4 more
+// a friend, groups of 4 nearly always all lived.
 export const ZONE_ALIVE = 7
-export const ZONE_ALIVE_FRIEND = 4
+export const ZONE_ALIVE_FRIEND = 6
+export const ZONE_WAVE_FRIEND = 0.5
 // Skeletons (real animated 3D models, SkeletonModels.js) join the waves
 // from this wave on, each spawn with SKELETON_CHANCE (BuildSurvival).
 export const SKELETON_FROM_WAVE = 3
