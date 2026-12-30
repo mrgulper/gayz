@@ -143,6 +143,7 @@ import { MODE_GROUPS, cleanModesOff, setModes, modesLog } from './modeSwitches.j
 import { everythingOff, allOffLog } from './everythingOff.js'
 import { UNDO_ACTIONS, recorder, undoRecord, undoChange } from './historyUndo.js'
 import { publicRoles, rolesState, setRoles, removeRoles, linkAccount, setRoleSettings, staffLogList, reportStaffMarks } from './roles.js'
+import { startSoundVote, stopSoundVote, soundVoteState } from './staffTools.js'
 
 export const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
 export const HOLIDAYS = ['halloween', 'christmas']
@@ -903,7 +904,7 @@ export async function unban(db, { pid } = {}) {
 
 export async function dismissPlayerReport(db, { id } = {}) {
   if (!validCode(id)) throw new ServerError(400, 'bad-request')
-  await db.update({ [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null })
+  await db.update({ [`playerReports/${id}`]: null, [`reportChecks/p_${id}`]: null, [`reportStaff/${id}`]: null, [`reportClaims/${id}`]: null })
   return { ok: true }
 }
 
@@ -1746,6 +1747,8 @@ const LOG_TEXT = {
   kick: (b) => `${BAN_NAMES[Number(b.minutes)] || 'Kicked'}: ${cleanText(b.nick, 24) || '?'}${validPid(b.pid) ? ` #${b.pid}` : ''}${cleanText(b.reason, 60) ? ` ("${cleanText(b.reason, 60)}")` : ''}`,
   unban: (b) => `Unbanned #${b.pid}`,
   dismissPlayerReport: () => 'Dismissed a player report',
+  soundVoteStart: () => 'Asked the team to vote on sounds',
+  soundVoteStop: () => 'Stopped the sound vote',
   dismissContentReport: (b) => `Dismissed reports on ${b.kind} ${b.id}`,
   tvHide: (b) => `${b.hide === false ? 'Unhid' : 'Hid'} TV clip "${cleanText(b.title, 40) || b.id}"`,
   tvFake: (b) => `Marked reports on TV clip "${cleanText(b.title, 40) || b.id}" fake (reporters warned)`,
@@ -1930,6 +1933,9 @@ const ACTION_FNS = {
   roleLink: (db, body, fs) => linkAccount(db, fs, body),
   roleSettings: (db, body) => setRoleSettings(db, body),
   staffLog: async (db) => ({ log: await staffLogList(db) }),
+  soundVote: (db) => soundVoteState(db),
+  soundVoteStart: (db, body) => startSoundVote(db, body),
+  soundVoteStop: (db) => stopSoundVote(db),
   // Discord update list (discordUpdates.js, 2026-12-20).
   discordUpdates: (db) => updateListState(db),
   // The Discord bot's numbers (botSettings.js, 2026-12-25).

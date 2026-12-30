@@ -2961,6 +2961,15 @@ html.ui-theme-clean .outbreak-map { border-color: var(--clean-line); }
 .staff-chip-open { color: #e0a030; }
 .staff-chip-done { color: #3fae5a; }
 .staff-chip-owner { color: #e0457a; }
+.staff-chip-claim { color: #3a8fe0; }
+.staff-past { padding: 4px 10px; border-left: 3px solid rgba(127, 127, 127, 0.45); }
+.staff-past .staff-log-row:last-child { border-bottom: 0; }
+/* Sound Vote */
+#staff-tabs .quest-tab[hidden] { display: none; }
+.staff-sound-title { margin: 12px 0 0; font-size: 16px; text-align: center; }
+.staff-sound-top { text-align: center; }
+.staff-sound .staff-btn svg { vertical-align: -1px; }
+html #app #staff-panel #staff-page .staff-sound .staff-btn.active *, html #app #staff-panel #staff-page .staff-sound .staff-btn.active, html #app #staff-panel #staff-page .staff-vote[aria-pressed='true'] { color: #fff !important; background: #2f7d46 !important; background-image: none !important; border-color: #2f7d46 !important; }
 .staff-note { width: 100%; box-sizing: border-box; }
 .staff-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .staff-actions-center { justify-content: center; }
