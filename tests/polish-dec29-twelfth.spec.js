@@ -62,18 +62,18 @@ test('Shrinking Zone: the camp keeps nobody safe', async ({ page }) => {
     const most = zone.maxAlive()
     // With friends: more, but only for the ones still alive.
     const net = s.net
-    const maxWith = (friends, dead) => {
+    const maxWith = (friends, dead, what = 'maxAlive') => {
       s.net = { closed: false, targets: () => Array(friends).fill({ x, y: 0, z, remote: 'b' }) }
       s.dead = dead
-      const n = zone.maxAlive()
+      const n = zone[what]()
       s.net = net
       s.dead = false
       return n
     }
-    const friends = [maxWith(1, false) > most, maxWith(2, false) > maxWith(1, false), maxWith(1, true) === most, maxWith(0, false) === most]
+    const friends = [maxWith(1, false) > most, maxWith(2, false) > maxWith(1, false), maxWith(1, true) === most, maxWith(0, false) === most, maxWith(7, false, 'spawnMult') > maxWith(1, false, 'spawnMult'), maxWith(1, false, 'spawnMult') > 1, maxWith(1, true, 'spawnMult') === 1]
     return { open, classic, warm: s._inCamp(x, z), heals: s.cfg.regen, hard, zoneHard: s._hardMult(2), most, friends }
   })
-  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true, hard: 2, zoneHard: 1, most: 7, friends: [true, true, true, true] })
+  expect(r).toEqual({ open: false, classic: true, warm: true, heals: true, hard: 2, zoneHard: 1, most: 7, friends: [true, true, true, true, true, true, true] })
 })
 
 test('the open world: no trees on the track, nothing in the park, dry eyes in a boat', async ({ page }) => {
