@@ -113,6 +113,7 @@ import { autopilotState, saveRule, deleteRule, setAutopilot, answerAsk, askList,
 import { timeTravel, rewindPlayer, thingBack, unseenRewinds, timeMachineLog } from './timeMachine.js'
 import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
+import { coState, coAskCount, coAdd, coNewPassword, coSetTabs, coSwitch, coRemove, coAnswer, coLogin, coDo } from './coOwner.js'
 import { languageReport } from './langCheck.js'
 import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { galleryHide, galleryDelete, GALLERY_KINDS, KIND_WORDS } from './galleryReports.js'
@@ -170,8 +171,8 @@ export const MAINT_TEXT_MAX = 200
 const LOG_KEPT = 300
 // What a backup holds and Restore puts back (servers come and go, so
 // they're left out).
-// Helper accounts are left out on purpose: restoring an old file must
-// never bring back a helper the owner removed.
+// Helper accounts and Co-Owner sign-ins are left out on purpose: restoring
+// an old file must never bring back somebody the owner removed.
 export const BACKUP_PATHS = ['liveConfig', 'bans', 'ipBans', 'idChanges', 'nameChanges', 'playerReports', 'reportsSeen', 'adminLog', 'warnings', 'mutes', 'playerNotes', 'giftCodes', 'giftCodesUsed', 'reportChecks', 'hallOfFame', 'autoMod', 'launch', 'plannedGiveaways', 'watchList', 'shows', 'wavePlans', 'characters', 'bossPlans', 'missions', 'madeAch', 'autopilot', 'roles', 'roleUids', 'roleSettings', 'reportStaff', 'testPicks', 'testThings']
 // Restore leaves the history alone: it stays a true record (including the
 // Restore itself).
@@ -709,6 +710,8 @@ export async function adminState(db, fs, now = Date.now()) {
     // How the Staff page handled each report (roles.js).
     staffMarks: await reportStaffMarks(db),
     helpers: await helperList(db),
+    // Big things a Co-Owner asked for (coOwner.js).
+    coAsks: await coAskCount(db, now),
     // How many players Autopilot wants an answer about (the tab's number).
     autopilotAsks: askList(await db.get('autopilotAsks'), now).length,
     // The watch list and its alerts (watchList.js).
@@ -2021,6 +2024,17 @@ const ACTION_FNS = {
   helperLogin: (db, body) => helperLogin(db, body),
   helperReports: (db, body, fs) => helperReports(db, fs, body),
   helperCheck: (db, body) => checkReport(db, body),
+  // The Co-Owner's sign-in (coOwner.js). coLogin and coDo check the
+  // Co-Owner's password themselves; the rest is the owner's side.
+  coState: (db) => coState(db),
+  coAdd: (db, body) => coAdd(db, body),
+  coNewPassword: (db, body) => coNewPassword(db, body),
+  coSetTabs: (db, body) => coSetTabs(db, body),
+  coSwitch: (db, body) => coSwitch(db, body),
+  coRemove: (db, body) => coRemove(db, body),
+  coAnswer: (db, body, fs) => coAnswer(db, fs, body),
+  coLogin: (db, body) => coLogin(db, body),
+  coDo: (db, body, fs) => coDo(db, fs, body),
 }
 
 // Undo in History. The undo is a change like any other: it gets its own
@@ -2039,17 +2053,18 @@ async function historyUndo(db, body, fs) {
 // Every change also adds its line to the history - after it worked, and
 // a history hiccup never undoes or fails the change itself. The ones in
 // UNDO_ACTIONS also keep what was there before (historyUndo.js).
+// `by`: put in front of the line when it wasn't the owner (coOwner.js).
 export const ADMIN_ACTIONS = Object.fromEntries(
   Object.entries(ACTION_FNS).map(([name, fn]) => [
     name,
-    async (db, body, fs) => {
+    async (db, body, fs, by = '') => {
       if (!LOG_TEXT[name]) return fn(db, body, fs)
       // (A plain kick is over in 2 minutes: nothing to take back.)
       const rec = UNDO_ACTIONS.has(name) && !(name === 'kick' && Number(body?.minutes) === -1) ? recorder(db) : null
       const result = await fn(rec ? rec.db : db, body, fs)
       const now = Date.now()
       const undo = rec ? await undoRecord(db, rec.before, now).catch(() => null) : null
-      await logAction(db, LOG_TEXT[name](body || {}), now, undo).catch(() => {})
+      await logAction(db, by + LOG_TEXT[name](body || {}), now, undo).catch(() => {})
       return result
     },
   ])
