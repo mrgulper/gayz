@@ -19,6 +19,7 @@ export function mineBefore() {
     [`saves/${ME}/builds/_index`]: { hash: 'x' },
     [`saveCopies/${ME}_5`]: { uid: ME, made: 5 },
     [`saveCopies/${ME}_6`]: { uid: ME, made: 6 },
+    [`dayCopies/a_b_10`]: { uid: ME, kind: 'gallery', path: 'gallery/mine', name: 'My picture' },
     [`playerIds/${MY_PID}`]: { uid: ME, at: 1 },
     'discordLinks/999': { playerId: MY_PID, name: MY_NAME },
     [`leaderboard/${ME}`]: { playerId: MY_PID, nickname: MY_NAME, bestNight: 9 },
@@ -95,6 +96,7 @@ export function othersBefore() {
     [`saves/${FRIEND}`]: { updatedAt: 5 },
     [`saves/${FRIEND}/builds/buildmode-1`]: { hash: 'y' },
     [`saveCopies/${FRIEND}_5`]: { uid: FRIEND, made: 5 },
+    [`dayCopies/c_d_10`]: { uid: FRIEND, kind: 'gallery', path: 'gallery/theirs', name: 'Their picture' },
     [`playerIds/${FRIEND_PID}`]: { uid: FRIEND, at: 1 },
     'discordLinks/888': { playerId: FRIEND_PID, name: 'Fred' },
     [`leaderboard/${FRIEND}`]: { playerId: FRIEND_PID, nickname: 'Fred', bestNight: 3 },
@@ -148,6 +150,7 @@ export function worldAfter() {
 export function serverBefore(now) {
   return {
     accountDeletes: { [ME]: { at: now - 15 * 86400000, due: now - 86400000 } },
+    dayCopies: { items: { a: { p: 'gallery/mine', u: ME, id: 'a_b_10' }, b: { p: `clans/other/members/${ME}`, u: '', id: 'x' }, c: { p: 'gallery/theirs', u: FRIEND, id: 'c_d_10' } }, bytes: 20 },
     cheatSeen: { [ME]: 'a', [FRIEND]: 'b' },
     galleryReportDay: { [ME]: { n: 1 } },
     roleUids: { [ME]: MY_PID, [FRIEND]: FRIEND_PID },

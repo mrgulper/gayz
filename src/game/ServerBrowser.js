@@ -20,6 +20,7 @@ import { stopPrivate } from './PrivateStop.js'
 import { banMessage, switchedOffText } from './LiveConfig.js'
 import { PARTY_SERVER_MODES } from './PartyModes.js'
 import { _escapeHtml } from './Game.js'
+import { withToken } from './PlayerIdOwner.js'
 import { DEFAULT_SKIN_DATA_URL } from './MenuAvatar3D.js'
 import { PlayNet } from './PlayNet.js'
 import { isEarthWorld, worldSeed } from './OpenWorld.js'
@@ -105,7 +106,10 @@ export async function myDetails(game) {
   const s = game.settings || {}
   // pid: the Player ID, so the Console's kick/ban can find this player
   // (api/_lib/admin.js); the server never shows it to anyone.
-  return { nickname: (s.nickname || '').trim() || 'Survivor', skin: await serverSkin(s.customSkinDataUrl), pid: s.playerId || '' }
+  // tok: my sign-in, so my badges show over my head (roles.js serverBadges).
+  // Never waited for long: without it I just join without badges.
+  const [skin, mine] = await Promise.all([serverSkin(s.customSkinDataUrl), Promise.race([withToken(game), new Promise((r) => setTimeout(() => r({}), 3000))])])
+  return { nickname: (s.nickname || '').trim() || 'Survivor', skin, pid: s.playerId || '', ...mine }
 }
 
 export function bindServerBrowser(game) {
