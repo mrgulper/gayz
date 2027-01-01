@@ -52,7 +52,7 @@ test('far land is drawn with fewer triangles on the same corners, and gets its d
     out.asksNear = ch.lazy.has(key)
     look(0)
     ch.lazy.clear()
-    ch.cullTo(at.x + 75, at.z, 200)
+    ch.cullTo(at.x + 66, at.z, 200) // 62 blocks from its edge: between 56 and 68
     out.staysInGap = !ch.lazy.has(key)
     ch.cullTo(at.x + 120, at.z, 200)
     out.asksFar = ch.lazy.has(key)
