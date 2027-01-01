@@ -22,6 +22,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
+import { glueStill } from './GlueStill.js'
 
 export const FEEDER_KEY = 'gayz-birdfeeder-v1'
 export const CAP = 12
@@ -248,6 +249,7 @@ export class CampBirdFeeder {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this._showSeeds(loadFeeder().seeds)
   }
 

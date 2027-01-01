@@ -12,6 +12,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { TIER_COLORS, TIER_NAMES, trophyList } from './Trophies.js'
+import { glueStill } from './GlueStill.js'
 
 // The booth along the wall (cells) and how far it reaches into the camp.
 const WIDE = 8
@@ -95,6 +96,7 @@ export class CampTrophies {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // Every frame (BuildCamp.update): the label of the cup you look at.

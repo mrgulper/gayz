@@ -24,6 +24,7 @@ import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
+import { glueStill } from './GlueStill.js'
 
 export const LAGOON_Y = 145 // the water's surface
 export const RING_R = 9 // the water's radius, in blocks
@@ -234,6 +235,7 @@ export class CampBoats {
     g.rotation.y = this.spot.rot || 0
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // The water ring: a stone bowl, blue water, a red and white bumper rim,
@@ -282,6 +284,7 @@ export class CampBoats {
     }
     this.camp.bm.scene.add(g)
     this.lagoon = g
+    glueStill(this, g)
   }
 
   // One boat's model, facing +z: a round tub, a black bumper ring, a seat

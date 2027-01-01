@@ -65,7 +65,7 @@ export class PartyPaths {
     let seen = 0
     let full = false
     const memo = s._memo
-    s._memo = new Map()
+    this._cells = s._memo = s._newMemo([sx, sy, sz], this._cells)
     try {
       while (at < buckets.length && seen < MAX_NODES) {
         const n = buckets[at]?.pop()

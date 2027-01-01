@@ -16,6 +16,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
 import { GEMS, GEM_BY_ID, GEODE_KEY, NEW_COINS, DUP_COINS, MAX_HELD, loadGeodes, crackGeode, digForGeode, gemName, geodeSvg, gemsFound } from './Geodes.js'
+import { glueStill } from './GlueStill.js'
 
 const USE_R = 1.8
 const CRACK_MS = 450 // the shake before the halves open
@@ -97,6 +98,7 @@ export class CampGeodes {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   update() {}

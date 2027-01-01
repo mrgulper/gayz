@@ -25,6 +25,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
 import { WEATHER_WIND, CYCLE_SECONDS } from './BuildSky.js'
+import { glueStill } from './GlueStill.js'
 
 const USE_R = 3
 const BOARD_COLS = 4 // now + the next three changes on the board's face
@@ -174,6 +175,7 @@ export class CampForecast {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this._draw(this.forecast())
   }
 

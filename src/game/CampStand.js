@@ -32,6 +32,7 @@ import { makePerson, disposePerson } from './NpcPeople.js'
 import { speechBubble, disposeBubble } from './SpeechBubble.js'
 import { itemName, itemIcon } from './PlayInventory.js'
 import { MOB_HEIGHT } from './PlayRules.js'
+import { glueStill } from './GlueStill.js'
 
 // What each use-up item is worth to a customer, in camp coins.
 export const FAIR = {
@@ -190,6 +191,7 @@ export class CampStand {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

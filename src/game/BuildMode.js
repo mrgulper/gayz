@@ -99,6 +99,7 @@ const GOLD_FOG_DARK = new THREE.Color(0x2e2614)
 const _goldFogNow = new THREE.Color()
 const GOLD_FOG_NEAR = 3
 const CAVE_FOG_DEPTH = 6
+const CELL_CODES = new Map() // block kind -> _cellCode
 const CAVE_FOG_NEAR = 6
 const CAVE_FOG_FAR = 48
 // The Demon Realm (Underground.js, below DEMON_TOP): dark red fog, and the
@@ -422,7 +423,7 @@ export class BuildMode {
     this.renderer.toneMappingExposure = this._baseExposure * (1 + DARK_BOOST_LIGHT * dark)
     // (Split screen, Player 2 on the ceiling: that far off is drawn too.)
     const sides = (this.survival?.couch?.joined && this.survival.goldFog?.line?.twoSides) || 0
-    this._chunks.cullTo(p.x / BLOCK_SIZE, p.z / BLOCK_SIZE, blocks + sides)
+    this._chunks.cullTo(p.x / BLOCK_SIZE, p.z / BLOCK_SIZE, blocks + sides, { plain: !sides })
   }
 
   _normalFov() {
@@ -1113,6 +1114,21 @@ export class BuildMode {
 
   _blockColor(type) {
     return BLOCK_BY_ID.get(type)?.color ?? 0xffffff
+  }
+
+  // Both at once, for the zombies' paths: -1 a ladder, else how solid. Most
+  // blocks always give the same answer, so it's kept per kind.
+  _cellCode(x, y, z) {
+    const type = this.getBlockAt(x, y, z)
+    if (!type) return 0
+    const known = CELL_CODES.get(type)
+    if (known !== undefined) return known
+    const shape = BLOCK_BY_ID.get(type)?.shape
+    if (shape === 'ladder') return -1
+    const code = this._cellSolidTop(x, y, z)
+    // (A door's depends on whether it's open.)
+    if (shape !== 'door' && shape !== 'doortop') CELL_CODES.set(type, code)
+    return code
   }
 
   _cellIsLadder(x, y, z) {
