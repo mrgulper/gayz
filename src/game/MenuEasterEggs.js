@@ -115,11 +115,10 @@ export function bindHomepageShortcutKeys(game) {
     [game.creditsPanel, () => game._closeCreditsPanel()],
     [game.whatsNewPanel, () => game._closeWhatsNewPanel()],
     [game.profilePanel, () => game._closeProfilePanel()],
-    // Commerce, Pets, Gallery and the two long pages (2026-12-28).
+    // Commerce, Pets and the two long pages (2026-12-28).
     [game.shopPanel, () => game._closeShopPanel()],
     [game.marketPanel, () => game._closeMarketPanel()],
     [game.petsPanel, () => { game.petsPanel.style.display = 'none' }],
-    [game.galleryPanel, () => game._closeGalleryPanel()],
     [game.termsPanel, () => game._closeTermsPanel()],
     [game.privacyPanel, () => game._closePrivacyPanel()],
   ]

@@ -175,18 +175,18 @@ export function askIfDeleting(game, uid, onlyOnceADay) {
     .catch(() => { /* offline or the server is busy: next time */ })
 }
 
-// The "Sign up or login to use the Market/Gallery" bar at the bottom of the Market and the
-// Gallery: shown while signed out, once the first auth check is done (so a
+// The "Sign up or login to use the Market" bar at the bottom of the Market:
+// shown while signed out, once the first auth check is done (so a
 // signed-in player never sees it flash).
 export function renderSignInFooters(game) {
-  for (const id of ['market', 'gallery']) {
+  for (const id of ['market']) {
     const bar = document.getElementById(`${id}-signed-out`)
     if (!bar) continue
     bar.hidden = !!game._cloudUid || !CloudSync.isConfigured()
     const desc = document.getElementById(`${id}-signed-out-desc`)
     if (desc) desc.textContent = t(`${id}SignedOutDesc`)
     const btn = document.getElementById(`${id}-signin-btn`)
-    if (btn) btn.textContent = t(id === 'market' ? 'signInToUseMarket' : 'signInToUseGallery')
+    if (btn) btn.textContent = t('signInToUseMarket')
   }
   // The homepage warning on the character (replaced the old "back up your
   // save" pop-up, 2026-11-20 - it showed on every load, even to players
@@ -676,9 +676,7 @@ export function bindCloudSave(game) {
   // 2026-10-23), so the cloud icon goes to the sign-in page instead.
   if (game.quickCloudBtn) game.quickCloudBtn.addEventListener('click', () => (game._cloudUid ? openCloudSavePanel(game) : game._openProfilePanel()))
   if (game.cloudsaveSigninBtn) game.cloudsaveSigninBtn.addEventListener('click', () => game._openProfilePanel())
-  for (const id of ['market-signin-btn', 'gallery-signin-btn']) {
-    document.getElementById(id)?.addEventListener('click', () => game._openProfilePanel())
-  }
+  document.getElementById('market-signin-btn')?.addEventListener('click', () => game._openProfilePanel())
   if (game.cloudsaveSignoutBtn) game.cloudsaveSignoutBtn.addEventListener('click', () => handleCloudSignOut(game))
   if (game.cloudsaveSyncNowBtn) game.cloudsaveSyncNowBtn.addEventListener('click', () => pushToCloud(game, true))
   if (game.cloudsaveUseCloudBtn) game.cloudsaveUseCloudBtn.addEventListener('click', () => resolveCloudConflict(game, 'cloud'))

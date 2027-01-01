@@ -122,7 +122,6 @@ export const CRATE_ICON_SVG = {
 }
 import { META_UPGRADES, loadMetaProgress } from './MetaProgress.js'
 import { UPGRADE_PLAY } from './PlayRules.js'
-import * as GalleryUI from './GalleryUI.js'
 import { padMenuTick } from './PadMenu.js'
 import { TopBar } from './TopBar.js'
 import { LagWarning } from './LagWarning.js'
@@ -1103,7 +1102,6 @@ export class Game {
     this.creditsPrivacyLink = document.getElementById('credits-privacy-link')
     this.creditsTermsLink = document.getElementById('credits-terms-link')
     this.levelsPanel = document.getElementById('levels-panel')
-    this.galleryPanel = document.getElementById('gallery-panel')
     this.levelsPanelTitle = document.getElementById('levels-panel-title')
     this.termsBtn = document.getElementById('terms-btn')
     this.termsPanel = document.getElementById('terms-panel')
@@ -1772,7 +1770,6 @@ export class Game {
       },
       { slug: 'credits', panel: this.creditsPanel, open: () => this._openCreditsPanel() },
       { slug: 'levels', panel: this.levelsPanel, open: () => this._openLevelsPanel() },
-      { slug: 'gallery', panel: this.galleryPanel, open: () => this._openGalleryPanel() },
       { slug: 'terms', panel: this.termsPanel, open: () => this._openTermsPanel() },
       { slug: 'privacy', panel: this.privacyPanel, open: () => this._openPrivacyPanel() },
       { slug: 'design-a-skin', panel: this.skindesignerPanel, open: () => this._openSkinDesignerPanel() },
@@ -1890,7 +1887,6 @@ export class Game {
     if (this.profilePanel) this._closeProfilePanel()
     if (this.creditsPanel) this._closeCreditsPanel()
     if (this.levelsPanel) this._closeLevelsPanel()
-    if (this.galleryPanel) this._closeGalleryPanel()
     if (this.termsPanel) this._closeTermsPanel()
     if (this.privacyPanel) this._closePrivacyPanel()
     if (this.skindesignerPanel) this._closeSkinDesignerPanel()
@@ -2438,24 +2434,11 @@ export class Game {
 
   _closeLevelsPanel() { return ProfileUI._closeLevelsPanel(this) }
 
-  // Gallery - its own panel since 2026-10-09 (was a toast), Coming Soon
-  // until there's something to show in it.
-  // The Gallery (2026-10-13) - GalleryUI.js.
-  _openGalleryPanel(kind) {
-    GalleryUI.openGallery(this, kind)
-  }
-
   // Remembers the gun picked at the start of a Map 1 run (BuildSurvival's
   // weapon picker), so the next run highlights it.
   _setPlayWeapon(id) {
     this.settings.playWeapon = id
     saveSettings(this.settings)
-  }
-
-  _closeGalleryPanel() {
-    this.galleryPanel.style.display = 'none'
-    // Tazbot.io TV: stop a playing clip.
-    document.getElementById('tv-player')?.replaceChildren()
   }
 
   _renderAuthCard() { return ProfileUI._renderAuthCard(this) }

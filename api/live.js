@@ -8,7 +8,7 @@
 //   { action: 'stats', who, hits } -> anonymous play counts (PlayStats.js)
 //   { action: 'feedback' | 'vote' | 'error' | 'contentReport', ... } ->
 //                                  the Feedback box, a poll vote, an error
-//                                  report, a Gallery report alert
+//                                  report, a map or build report alert
 //                                  (PlayerVoice.js, api/_lib/inbox.js)
 //   { action: 'seenReply', pid, id } -> the player pressed OK on a
 //                                  "Staff replied" popup
@@ -40,8 +40,8 @@
 //   { action: 'testPass', tok, pid } -> a one-time link to the test site
 //                                  (testSite.js; team and picked players)
 //   { action: 'vip', tok, pid } -> VIP once my saved gems reach the amount
-//   { action: 'galleryReport', tok, ...which } -> report a Gallery picture
-//                                  or comment, a guestbook line or a bottle
+//   { action: 'galleryReport', tok, ...which } -> report a guestbook
+//                                  line or a bottle
 //                                  (galleryReports.js)
 //   { action: 'worldAdd', kind, ... } -> my part of the World Goal, the
 //                                  World Outbreak or a story vote (worldAdd.js)

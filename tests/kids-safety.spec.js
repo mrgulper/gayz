@@ -9,8 +9,8 @@ import { setRoleLookupForTests } from '../api/_lib/roles.js'
 import { ADMIN_ACTIONS, adminState } from '../api/_lib/admin.js'
 import { createServer, syncServer } from '../api/_lib/servers.js'
 
-// Kids' safety (2026-12-25): private info never goes out, Gallery posts and
-// comments can be reported, and the sign-in card says 13+.
+// Kids' safety (2026-12-25): private info never goes out, what players
+// write can be reported, and the sign-in card says 13+.
 const PRIVATE = {
   phone: ['call me 5551234567', '(555) 123-4567', '555-123-4567', 'my number is 555 123 4567', '1-800-555-1234', '555-1234', '+44 7700 900123', '07700 900123', '138 1234 5678', '98765 43210', '612 345 678', '5 5 5 1 2 3 4 5 6 7', '５５５１２３４５６７', '५५५१२३४५६७'],
   email: ['me@gmail.com', 'kid.name+1@school.k12.us', 'my email is bob at gmail dot com', 'bob @ gmail', 'bob(at)gmail.com'],
@@ -65,10 +65,10 @@ test('private info: speech bubbles and server names on the server', async () => 
   expect(await say(2, 'my email is me@gmail.com')).toBe('')
 })
 
-// A pretend Firestore with just the Gallery parts.
-function fakeGallery() {
+// A pretend Firestore with just the reported parts.
+function fakeWords() {
   const items = new Map()
-  const key = ({ post, comment }) => (comment ? `${post}_${comment}` : post)
+  const key = ({ book, entry, bottle }) => bottle || `${book}_${entry}`
   const fs = {
     items,
     add: (id, by, text, name) => items.set(id, { by, text, name, reports: new Set(), count: 0, hidden: false }),
@@ -77,144 +77,76 @@ function fakeGallery() {
     async galleryTakeDown(item) { items.get(key(item)).hidden = true },
     async galleryClearReports(item) { Object.assign(items.get(key(item)), { reports: new Set(), count: 0, hidden: false }) },
     async galleryRemove(item) { items.delete(key(item)) },
-    async tvBans() { return [] },
     async reports() {
-      return [...items].filter(([, x]) => x.count).map(([id, x]) => ({ kind: id.includes('_') ? 'comment' : 'gallery', id, name: x.text, by: x.name, creatorUid: x.by, pid: 'MAKER1', count: x.count, total: x.count, latest: 5, hidden: x.hidden }))
+      return [...items].filter(([, x]) => x.count).map(([id, x]) => ({ kind: id.startsWith('own') ? 'guestbook' : 'bottle', id, name: x.text, by: x.name, creatorUid: x.by, pid: 'MAKER1', count: x.count, total: x.count, latest: 5, hidden: x.hidden }))
     },
   }
   return fs
 }
 
-test('Gallery reports: one per account, not your own, a daily limit, and the owner decides', async () => {
+test('reports on guestbook lines and bottles: one per account, not your own, a daily limit, and the owner decides', async () => {
   setRoleLookupForTests(async (tok) => (tok.startsWith('sign-in-token-') ? tok.slice(14) : null))
   const db = fakeServerDb()
-  const fs = fakeGallery()
-  fs.add('pic1', 'maker', 'A picture', 'Mia')
-  fs.add('pic1_c1', 'talker', 'rude thing', 'Tom')
+  const fs = fakeWords()
+  const line = { book: 'own', entry: 'maker_1' }
+  fs.add('own_maker_1', 'maker', 'mean line', 'Mia')
+  fs.add('talker_1_1', 'talker', 'rude thing', 'Tom')
   const now = 1_800_000_000_000
-  const send = (uid, post, comment, at = now) => galleryReport(db, fs, { tok: `sign-in-token-${uid}`, post, ...(comment ? { comment } : {}) }, at)
-  expect(await send('u1', 'pic1')).toEqual({ ok: true })
-  expect(await send('u1', 'pic1')).toEqual({ ok: true, already: true })
-  expect(await send('u1', 'pic1', 'c1')).toEqual({ ok: true })
-  expect(await send('u2', 'pic1')).toEqual({ ok: true })
-  expect(fs.items.get('pic1').count).toBe(2)
-  expect(fs.items.get('pic1_c1').count).toBe(1)
-  await expect(send('maker', 'pic1')).rejects.toMatchObject({ status: 400, code: 'own' })
-  await expect(send('u1', 'gone')).rejects.toMatchObject({ status: 404 })
-  await expect(galleryReport(db, fs, { tok: 'not a sign-in', post: 'pic1' }, now)).rejects.toMatchObject({ status: 401 })
-  await expect(galleryReport(db, fs, { post: 'pic1' }, now)).rejects.toMatchObject({ status: 401 })
-  await expect(galleryReport(db, null, { tok: 'sign-in-token-u1', post: 'pic1' }, now)).rejects.toMatchObject({ status: 503 })
-  for (const post of ['../saves/x', 'a/b', '', null, undefined, 'x_y']) await expect(send('u1', post)).rejects.toMatchObject({ status: 400 })
-  await expect(send('u1', 'pic1', '../x')).rejects.toMatchObject({ status: 400 })
+  const send = (uid, what, at = now) => galleryReport(db, fs, { tok: `sign-in-token-${uid}`, ...what }, at)
+  expect(await send('u1', line)).toEqual({ ok: true })
+  expect(await send('u1', line)).toEqual({ ok: true, already: true })
+  expect(await send('u1', { bottle: 'talker_1_1' })).toEqual({ ok: true })
+  expect(await send('u2', line)).toEqual({ ok: true })
+  expect(fs.items.get('own_maker_1').count).toBe(2)
+  expect(fs.items.get('talker_1_1').count).toBe(1)
+  await expect(send('maker', line)).rejects.toMatchObject({ status: 400, code: 'own' })
+  await expect(send('u1', { bottle: 'gone_1_1' })).rejects.toMatchObject({ status: 404 })
+  await expect(galleryReport(db, fs, { tok: 'not a sign-in', ...line }, now)).rejects.toMatchObject({ status: 401 })
+  await expect(galleryReport(db, fs, line, now)).rejects.toMatchObject({ status: 401 })
+  await expect(galleryReport(db, null, { tok: 'sign-in-token-u1', ...line }, now)).rejects.toMatchObject({ status: 503 })
+  // (An old game still asking about a Gallery post gets a plain no.)
+  for (const what of [{ post: 'pic1' }, { post: 'pic1', comment: 'c1' }, {}]) await expect(send('u1', what)).rejects.toMatchObject({ status: 400 })
 
   // The daily limit, and a new day.
-  for (let i = 0; i <= REPORTS_A_DAY; i++) fs.add(`many${i}`, 'maker', 'x', 'Mia')
-  for (let i = 0; i < REPORTS_A_DAY; i++) await send('busy', `many${i}`)
-  await expect(send('busy', `many${REPORTS_A_DAY}`)).rejects.toMatchObject({ status: 429, code: 'too-many' })
-  expect(await send('busy', `many${REPORTS_A_DAY}`, '', now + 86400000)).toEqual({ ok: true })
-  for (let i = 0; i <= REPORTS_A_DAY; i++) fs.items.delete(`many${i}`)
+  const many = (i) => ({ bottle: `many${i}_1_1` })
+  for (let i = 0; i <= REPORTS_A_DAY; i++) fs.add(`many${i}_1_1`, 'maker', 'x', 'Mia')
+  for (let i = 0; i < REPORTS_A_DAY; i++) await send('busy', many(i))
+  await expect(send('busy', many(REPORTS_A_DAY))).rejects.toMatchObject({ status: 429, code: 'too-many' })
+  expect(await send('busy', many(REPORTS_A_DAY), now + 86400000)).toEqual({ ok: true })
+  for (let i = 0; i <= REPORTS_A_DAY; i++) fs.items.delete(`many${i}_1_1`)
 
   // The owner's list, and Hide / Unhide / Delete.
   const A = ADMIN_ACTIONS
   const listed = async () => (await adminState(db, fs, now)).contentReports
-  expect((await listed()).map((r) => r.key).sort()).toEqual(['comment_pic1_c1', 'gallery_pic1'])
+  expect((await listed()).map((r) => r.key).sort()).toEqual(['bottle_talker_1_1', 'guestbook_own_maker_1'])
   const helper = await A.helperAdd(db, { name: 'Kim' })
-  await A.helperCheck(db, { helperPw: helper.password, key: 'comment_pic1_c1', verdict: 'real' })
-  expect((await adminState(db, fs, now)).checks.comment_pic1_c1).toMatchObject({ verdict: 'real', by: 'Kim' })
-  await A.galleryHide(db, { kind: 'gallery', id: 'pic1', title: 'A picture' }, fs)
-  expect((await listed()).find((r) => r.id === 'pic1').hidden).toBe(true)
-  await A.galleryHide(db, { kind: 'gallery', id: 'pic1', hide: false, title: 'A picture' }, fs)
-  expect(fs.items.get('pic1')).toMatchObject({ count: 0, hidden: false })
-  await A.galleryDelete(db, { kind: 'comment', id: 'pic1_c1', title: 'rude thing' }, fs)
-  expect(fs.items.has('pic1_c1')).toBe(false)
+  await A.helperCheck(db, { helperPw: helper.password, key: 'bottle_talker_1_1', verdict: 'real' })
+  expect((await adminState(db, fs, now)).checks.bottle_talker_1_1).toMatchObject({ verdict: 'real', by: 'Kim' })
+  await A.galleryHide(db, { kind: 'guestbook', id: 'own_maker_1', title: 'mean line' }, fs)
+  expect((await listed()).find((r) => r.id === 'own_maker_1').hidden).toBe(true)
+  await A.galleryHide(db, { kind: 'guestbook', id: 'own_maker_1', hide: false, title: 'mean line' }, fs)
+  expect(fs.items.get('own_maker_1')).toMatchObject({ count: 0, hidden: false })
+  await A.galleryDelete(db, { kind: 'bottle', id: 'talker_1_1', title: 'rude thing' }, fs)
+  expect(fs.items.has('talker_1_1')).toBe(false)
   expect(await listed()).toEqual([])
   const state = await adminState(db, fs, now)
-  expect(state.checks.comment_pic1_c1).toBeUndefined()
-  expect(state.history[0].text).toContain('Deleted the Gallery comment "rude thing"')
-  for (const bad of [{ kind: 'gallery', id: 'a_b' }, { kind: 'comment', id: 'a' }, { kind: 'comment', id: 'a_b_c' }, { kind: 'tv', id: 'a' }, { kind: 'gallery', id: '../x' }, {}]) await expect(A.galleryDelete(db, bad, fs)).rejects.toMatchObject({ status: 400 })
+  expect(state.checks.bottle_talker_1_1).toBeUndefined()
+  expect(state.history[0].text).toContain('"rude thing"')
+  for (const bad of [{ kind: 'gallery', id: 'pic1' }, { kind: 'comment', id: 'a_b' }, { kind: 'tv', id: 'a' }, { kind: 'bottle', id: '../x' }, {}]) await expect(A.galleryDelete(db, bad, fs)).rejects.toMatchObject({ status: 400 })
 })
 
-test('Gallery: Report hides a post or comment at once, 10 reports hide it for all', async ({ page }) => {
-  await gotoAndWaitForGame(page)
-  await page.evaluate(() => {
-    const g = window.__game
-    window.__uid = 'me'
-    Object.defineProperty(g, '_cloudUid', { get: () => window.__uid, set: () => {}, configurable: true })
-    const image = 'data:image/png;base64,AAAA'
-    const post = (id, more = {}) => ({ id, kind: 'photo', title: id, creatorUid: 'x', creatorNickname: 'X', image, likes: 0, createdAt: Date.now(), ...more })
-    const posts = [post('fine', { reports: 9 }), post('mine', { creatorUid: 'me' }), post('ten', { reports: 10 }), post('down', { hidden: true }), post('bad')]
-    const comments = [{ id: 'c1', uid: 'y', nickname: 'Y', text: 'mean words' }, { id: 'c2', uid: 'me', nickname: 'Me', text: 'my own' }, { id: 'c3', uid: 'z', nickname: 'Z', text: 'gone', reports: 12 }, { id: 'c4', uid: 'z', nickname: 'Z', text: 'call 5551234567' }]
-    window.__sent = []
-    g.__galleryBackendForTests = {
-      async fetchGalleryPosts(kind) { return posts.filter((p) => p.kind === kind).map((p) => ({ ...p })) },
-      async hasLikedGalleryPost() { return false },
-      async hasDislikedGalleryPost() { return false },
-      async fetchGalleryComments() { return comments.map((c) => ({ ...c, createdAt: Date.now() })) },
-      async addGalleryComment(id, c) { window.__sent.push(['comment', c.text]); return 'c9' },
-      async reportGallery(id, comment) { window.__sent.push(['report', id, comment]); if (id === 'fine') throw Object.assign(new Error('x'), { code: 'too-many' }) },
-    }
-    window.confirm = () => true
-    window.__toasts = []
-    const real = g._showHomepageToast.bind(g)
-    g._showHomepageToast = (m) => { window.__toasts.push(m); real(m) }
-    localStorage.removeItem('gayz-gallery-reported')
-  })
-  const last = () => page.evaluate(() => window.__toasts.at(-1))
-  await page.click('#nav-gallery-link')
-  await page.click('#gallery-tab-photo')
-  await expect(page.locator('.gallery-card')).toHaveCount(3) // not 'ten' or 'down'
-
-  // My own post has no Report.
-  await page.click('.gallery-card[data-id="mine"]')
-  await expect(page.locator('#gallery-report-btn')).toBeHidden()
-  await page.click('#gallery-back-btn')
-
-  // Comments: no Report on mine, the reported one goes, 10+ never showed.
-  await page.click('.gallery-card[data-id="bad"]')
-  await expect(page.locator('.gallery-comment')).toHaveCount(3)
-  await expect(page.locator('.gallery-comment-report')).toHaveCount(2)
-  await expect(page.locator('.gallery-comment-text').nth(2)).toHaveText('****')
-  await page.click('[data-report-comment="c1"]')
-  await expect(page.locator('.gallery-comment')).toHaveCount(2)
-  expect(await last()).toContain('Reported - thanks')
-
-  // Private info isn't sent, and the words stay in the box.
-  await page.fill('#gallery-comment-input', 'call me 5551234567')
-  await page.click('#gallery-comment-send')
-  expect(await last()).toContain('phone number')
-  await expect(page.locator('#gallery-comment-input')).toHaveValue('call me 5551234567')
-  await page.fill('#gallery-comment-input', 'nice')
-  await page.click('#gallery-comment-send')
-  await expect.poll(() => page.evaluate(() => window.__sent)).toEqual([['report', 'bad', 'c1'], ['comment', 'nice']])
-
-  // The post itself: back to the list without it, and it stays gone.
-  await expect(page.locator('#gallery-report-btn')).toHaveText('Report')
-  await page.click('#gallery-report-btn')
-  await expect(page.locator('#gallery-list-view')).toBeVisible()
-  await expect(page.locator('.gallery-card')).toHaveCount(2)
-  // A report that wasn't counted still hides it for me; signed out too.
-  await page.click('.gallery-card[data-id="fine"]')
-  await page.click('#gallery-report-btn')
-  await expect(page.locator('.gallery-card')).toHaveCount(1)
-  expect(await last()).toContain('a lot of reports')
-  await page.evaluate(() => { window.__uid = null })
-  await page.click('.gallery-card[data-id="mine"]')
-  await page.click('#gallery-report-btn')
-  await expect(page.locator('.gallery-card')).toHaveCount(0)
-  expect(await last()).toContain('Sign in')
-  expect(await page.evaluate(() => window.__sent.filter((s) => s[0] === 'report').length)).toBe(3)
-})
-
-test('Map of the Week never shows a map that reports or the team hid', async ({ page }) => {
+test('Map of the Week never shows a map the team hid', async ({ page }) => {
   await page.addInitScript(() => {
-    const map = (id, mapCode, likes, more = {}) => ({ id, mapCode, title: id, creatorNickname: 'X', creatorUid: 'x', likes, createdAt: Date.now(), image: '', ...more })
-    localStorage.setItem('gayz-gallery-reported', JSON.stringify(['mine']))
-    localStorage.setItem('gayz-home-mapweek', JSON.stringify({ at: Date.now(), pin: '', list: [map('down', 'AAAAA1', 90, { hidden: true }), map('ten', 'AAAAA2', 80, { reports: 10 }), map('mine', 'AAAAA3', 70), map('fine', 'AAAAA4', 5, { reports: 9 })] }))
+    window.__liveConfigForTests = async () => ({ hidden: { maps: ['AAAAA1'], builds: [], players: [] } })
+    const map = (mapCode, likes) => ({ mapCode, title: mapCode, creatorNickname: 'X', creatorUid: 'x', likes, createdAt: Date.now() })
+    localStorage.setItem('gayz-home-mapweek', JSON.stringify({ at: Date.now(), pin: '', list: [map('AAAAA1', 90), map('AAAAA4', 5)] }))
   })
   await gotoAndWaitForGame(page)
+  await page.evaluate(() => window.__game.__liveAsk())
   await expect.poll(() => page.evaluate(() => {
     const g = window.__game
-    if (!g._homeMapWeek) g._renderHomeExtras()
+    g._homeMapWeek = undefined
+    g._renderHomeExtras()
     return g._homeMapWeek?.code
   })).toBe('AAAAA4')
 })

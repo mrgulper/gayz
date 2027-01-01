@@ -288,7 +288,6 @@ html.ui-theme-old #build-menu {
 #build-menu-buttons button:disabled { opacity: 0.4; cursor: default; }
 #build-mode-exit-btn { margin-top: 6px; }
 #build-mode-try-btn, #build-mode-play-btn, #build-mode-exit-btn { grid-column: span 2; }
-/* Post to Gallery and Build Together share a row (2026-10-16). */
 #build-menu-buttons button { gap: 10px; padding: 9px 12px; font-size: 14px; min-width: 0; }
 #build-menu-buttons button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #build-mode-exit-btn svg { color: #e06a5a; }

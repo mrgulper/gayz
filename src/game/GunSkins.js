@@ -1,6 +1,5 @@
 // Gun skins (2026-11-25, shop plan batch "Gun skins"; Gaymi: one paint job
-// for ALL your guns, everyone online sees it, and the Gallery's Weapon tab
-// shows them). Bought in Shop > Gun Skins for coins (ShopEffects.js, same
+// for ALL your guns, and everyone online sees it). Bought in Shop > Gun Skins for coins (ShopEffects.js, same
 // cards as Kill Effects), owned ones live in game.shopCosmetics, the one you
 // use is settings.gunSkin, picked in the Shop or Inventory > Cosmetics.
 //
@@ -18,7 +17,7 @@ import * as THREE from 'three'
 import { ownsShopCosmetic } from './Cosmetics.js'
 import { t } from './i18n.js'
 
-// Cheapest first - the Shop and Gallery show them in this order.
+// Cheapest first - the Shop shows them in this order.
 export const GUN_SKINS = {
   camoGun: { price: 10000, colors: ['#4b5a2a', '#6f7d3c', '#3a3020', '#8c8a58'] },
   arcticGun: { price: 10000, colors: ['#eef2f6', '#c4ccd4', '#97a2ad', '#6c7681'] },
@@ -315,7 +314,7 @@ export function paintGun(root, id) {
   })
 }
 
-// A small flat picture for the Shop, Inventory and Gallery cards: a gun
+// A small flat picture for the Shop and Inventory cards: a gun
 // shape filled with the skin's pattern (data URL).
 const icons = new Map()
 const SHAPE = [[4, 20, 10, 9], [12, 18, 22, 8], [34, 20, 11, 3], [22, 26, 5, 9], [14, 26, 5, 8], [20, 15, 6, 3]]

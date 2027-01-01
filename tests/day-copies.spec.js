@@ -4,7 +4,7 @@ import { tryItAll } from './dayCopiesWorld.js'
 import { copyThings, lostThings, READS_A_DAY } from '../api/_lib/dayCopies.js'
 import { ADMIN_ACTIONS as A, adminState } from '../api/_lib/admin.js'
 
-// 2026-12-30: a daily copy of clans, Gallery posts, shared maps and builds.
+// 2026-12-30: a daily copy of clans, shared maps and builds.
 const DAY = 86400000
 const NOW = 1_800_000_000_000
 
@@ -63,7 +63,7 @@ test('daily copies: made, put back, dropped after 14 days, gone with the account
 test('daily copies: many posts over several goes, never past the day\'s reads', async () => {
   const w = pretend()
   const db = fakeServerDb()
-  for (let i = 0; i < 250; i++) await w.put(`gallery/g${String(i).padStart(4, '0')}`, { title: `p${i}`, creatorUid: 'u1', image: 'x' })
+  for (let i = 0; i < 250; i++) await w.put(`sharedMaps/M${String(i).padStart(5, '0')}`, { name: `p${i}`, creatorUid: 'u1', image: 'x' })
   // No time at all: every go still gets a little further.
   let goes = 0
   let r
@@ -82,7 +82,7 @@ test('daily copies: many posts over several goes, never past the day\'s reads', 
 test('daily copies: two at once, trouble, and the owner\'s tools', async () => {
   const w = pretend()
   const db = fakeServerDb()
-  await w.put('gallery/g1', { title: 'Sunset', creatorUid: 'u1', image: 'x' })
+  await w.put('sharedMaps/MAP002', { name: 'Sunset', creatorUid: 'u1', image: 'x' })
   const both = await Promise.all([copyThings(db, w.fs, NOW), copyThings(db, w.fs, NOW)])
   expect(both.filter(Boolean)).toHaveLength(1)
   // Trouble: nothing counts as gone, it's written down, and tried again.
@@ -92,15 +92,15 @@ test('daily copies: two at once, trouble, and the owner\'s tools', async () => {
   expect(await lostThings(w.fs, 'u1', NOW + DAY)).toEqual([])
   expect((await A.timeTravel(db, { pid: 'PLAYER' }, w.fs)).thingsError).toContain('429')
   w.fs.docsAfter = real
-  await w.del('gallery/g1')
+  await w.del('sharedMaps/MAP002')
   const later = Date.now()
   expect((await copyThings(db, w.fs, later)).done).toBe(true)
   const t = await A.timeTravel(db, { pid: 'PLAYER' }, w.fs)
   expect(t.thingsError).toBe('')
-  expect(t.accounts[0].things).toMatchObject([{ kind: 'gallery', name: 'Sunset' }])
+  expect(t.accounts[0].things).toMatchObject([{ kind: 'map', name: 'Sunset' }])
   const { id } = t.accounts[0].things[0]
   for (const bad of [{ pid: 'PLAYER', uid: 'u2', id }, { pid: 'OTHER1', uid: 'u1', id }, { pid: 'PLAYER', uid: 'u1', id: 'x' }, { pid: 'PLAYER', uid: 'u1' }]) await expect(A.thingBack(db, bad, w.fs)).rejects.toThrow()
-  expect(await A.thingBack(db, { pid: 'PLAYER', uid: 'u1', id }, w.fs)).toMatchObject({ ok: true, kind: 'gallery', name: 'Sunset' })
-  expect((await w.read('gallery/g1')).image).toBe('x')
+  expect(await A.thingBack(db, { pid: 'PLAYER', uid: 'u1', id }, w.fs)).toMatchObject({ ok: true, kind: 'map', name: 'Sunset' })
+  expect((await w.read('sharedMaps/MAP002')).image).toBe('x')
   expect(await adminState(db)).toBeTruthy()
 })

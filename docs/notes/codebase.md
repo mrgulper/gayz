@@ -31,7 +31,7 @@ Browser Three.js zombie-survival FPS. Vite build, no framework. Verification is 
 - `11-in-game-hud-weapons-market` - in-game HUD, chat, emoji picker, weapon cards, trade dialog, Market, Try Map crosshair/minimap, World Map, top bar, You Died
 - `11b-play-hud` - Play HUD (waves, health, ammo), touch controls, pings, spin ring
 - `11c-shop-and-party-modes` - Shop skins/effects/deals, Crate Spin, party mode cards, Cold Nights frost
-- `12-gallery-and-later` - Gallery, weapon picker, menu water, nameplate, pin-a-stat, clan invite, Player ID chip, quest mode row
+- `12-gallery-and-later` - (the Gallery is gone, the name stayed) weapon picker, menu water, nameplate, pin-a-stat, clan invite, Player ID chip, quest mode row
 
 Translations: `src/game/i18n.js` keeps `LANGUAGES`, `t()`, `tHtml()`; each language's strings are in `src/game/i18n/<code>.js` (`en`, `zh`, `hi`, `es` full; the rest small) plus per-feature files (`<feature>-<lang>.js`). Since 2026-12-01 each full language is merged in `i18n/lang-<code>.js` - **a new feature file must be added to all four `lang-*.js`** (not i18n.js). `lang-en` is built in; `lang-zh/hi/es` are fetched only when used (`loadLanguage`; main.js loads the saved one before `new Game()`, Settings/quick toggle load before switching, Game.js re-applies text if one arrives late). Code or tests that need every language call `await loadAllLanguages()` first (`check-docs.mjs`, world/zombies specs, `PlayAnimals.loadAllLanguages`).
 

@@ -11,9 +11,9 @@
 //
 // Gaymi's rules for both: the normal chat filter runs before sending
 // (_censorText) and the viewer's Strict setting on show (shownChatText),
-// TEXT_MAX letters, and a Report button. Since 2026-12-25 a report works like
-// the Gallery's (GalleryUI.js, api/_lib/galleryReports.js): whoever reports
-// it never sees it again, GALLERY_HIDE_AT (10) players or the team hide it
+// TEXT_MAX letters, and a Report button. Reports go through
+// PlayerReports.js (and api/_lib/galleryReports.js): whoever reports
+// it never sees it again, REPORT_HIDE_AT (10) players or the team hide it
 // for everyone. Before, one report did (`reported: true`); those stay hidden.
 //
 // Firestore (CloudSync's Social Notes functions and rules):
@@ -29,7 +29,7 @@ import { limitWords } from './PostLimits.js'
 import { stopPrivate } from './PrivateStop.js'
 import { _escapeHtml, _censorText } from './Game.js'
 import { shownChatText } from './SocialSettings.js'
-import { galleryShown, reportOnce, reportedIds } from './GalleryUI.js'
+import { reportOnce, reportShown, reportedIds } from './PlayerReports.js'
 
 export const TEXT_MAX = 100
 export const BOTTLES_PER_DAY = 3 // throws a day, and finds a day (a guess for "a few")
@@ -66,7 +66,7 @@ const bottleId = (id) => `bottle_${id}`
 
 // `name`: lineId or bottleId; `mine`: reportedIds(), read once for a list.
 function shown(m, name, mine) {
-  return m && typeof m.id === 'string' && m.reported !== true && galleryShown(m, name(m.id), mine) && typeof m.text === 'string' && m.text.length > 0
+  return m && typeof m.id === 'string' && m.reported !== true && reportShown(m, name(m.id), mine) && typeof m.text === 'string' && m.text.length > 0
 }
 
 function shownLines(entries, owner) {

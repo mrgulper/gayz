@@ -72,8 +72,6 @@ export default {
   gunSkinRainbowGun: "Rainbow",
   gunSkinDiamondGun: "Diamond",
   gunSkinBoughtToast: "{name} is yours - all your guns wear it now",
-  galleryGunSkinsHow: "Every gun skin in the game. One skin paints all your guns, and other players see it.",
-  galleryGunSkinsShop: "Open the Shop",
   // Shop > Hats, Capes and Back Items (ShopCosmetics.js, BackItems.js, 2026-11-25).
   shopHatsHeading: "Hats",
   shopCapesHeading: "Capes",

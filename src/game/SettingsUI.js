@@ -12,7 +12,6 @@ import { bindShopIdentity } from './ShopIdentity.js'
 import { fpsCapMs, graphicsFilterCss } from './GraphicsSettings.js'
 import * as CloudSaveUI from './CloudSaveUI.js'
 import * as CloudSync from './CloudSync.js'
-import * as GalleryUI from './GalleryUI.js'
 import * as OnlineUI from './OnlineUI.js'
 import { setColorblindMode } from './Accessibility.js'
 import { ACHIEVEMENTS } from './Achievements.js'
@@ -1381,8 +1380,6 @@ export function _bindSettings(game) {
   if (game.menuInventoryBtn) game.menuInventoryBtn.addEventListener('click', () => trackAndOpen(() => game._openMenuInventoryPanel()))
   if (game.serverBtn) game.serverBtn.addEventListener('click', () => trackAndOpen(() => game._openServerPanel()))
   game.achievementsBtn.addEventListener('click', () => trackAndOpen(() => game._openAchievementsPanel()))
-  document.getElementById('nav-gallery-link')?.addEventListener('click', () => game._openGalleryPanel())
-  GalleryUI.bindGallery(game)
   if (game.achievementsFilterInput) {
     game.achievementsFilterInput.addEventListener('click', (e) => e.stopPropagation())
     game.achievementsFilterInput.addEventListener('input', () => game._renderAchievementsPanel())
@@ -1660,11 +1657,6 @@ export function _bindSettings(game) {
   game.creditsPanel.addEventListener('click', (e) => {
     if (e.target === game.creditsPanel) game._closeCreditsPanel()
   })
-  if (game.galleryPanel) {
-    game.galleryPanel.addEventListener('click', (e) => {
-      if (e.target === game.galleryPanel) game._closeGalleryPanel()
-    })
-  }
   if (game.levelsPanel) {
     game.levelsPanel.addEventListener('click', (e) => {
       if (e.target === game.levelsPanel) game._closeLevelsPanel()

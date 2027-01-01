@@ -134,37 +134,23 @@ await yes('my own save', () => fs.setDoc(fs.doc(ann, 'saves/ann'), { v: 1 }))
 await no("somebody else's save, reading", () => fs.getDoc(fs.doc(bob, 'saves/ann')))
 await no("somebody else's save, writing", () => fs.setDoc(fs.doc(bob, 'saves/ann'), { v: 2 }))
 
-// Private info (noPrivate): tried on a Gallery comment, then once in each of
+// Private info (noPrivate): tried on guestbook lines, then once in each of
 // the other places players write to each other.
-await seed('gallery/pic1', { kind: { stringValue: 'photo' }, title: { stringValue: 'My photo' }, creatorUid: { stringValue: 'ann' }, creatorNickname: { stringValue: 'Ann' }, image: { stringValue: 'data:image/png;base64,AAAA' }, createdAt: { integerValue: '1' }, likes: { integerValue: '0' } })
-const comment = (text) => posted(bob, 'bob', 'comment', `gallery/pic1/comments/${newId()}`, { uid: 'bob', nickname: 'Bob', text, createdAt: Date.now() })
+const today = Math.floor(Date.now() / 86400000)
+const comment = (text) => posted(bob, 'bob', 'sign', `guestbook/${newId()}/entries/bob_${today}`, { fromUid: 'bob', fromNickname: 'Bob', text, day: today, sentAt: Date.now(), reported: false })
 for (const text of ['nice!', 'I got 10000000000 coins', 'wave 25 with 340 kills', 'add me #AB12CD', 'join https://gayz.vercel.app/?join=GANPCQ now', 'gayz.vercel.app.', 'discord.gg/kukR72Euj6', '1 2 3 4 5 6 7 8 9 10', 'hey @bob. nice', 'nice.me too', 'two\nlines']) await yes(`saying "${text}"`, () => comment(text))
 for (const text of ['call 5551234567', '(555) 123-4567', 'my number is 555 123 4567 ok', 'me@gmail.com', 'go to https://evil.example/x', 'www.bad.example', 'bad.com', 'discord.gg/abcdef', 'https://gayz.vercel.app.evil.com/', 'gayz.vercel.app and bad.com', 'hi\nbad.com']) await no(`saying "${text}"`, () => comment(text))
 await wait(1200)
 await no('a phone number in chat', () => say(ann, 'ann', 'server', ['serverChat'], { messages: [msg('ann', { text: 'call 5551234567' })] }))
 await no('a link in clan chat', () => say(ann, 'ann', 'clan', ['clans', 'c1', 'messages'], { messages: [msg('ann', { text: 'go to bad.com' })] }))
-const today = Math.floor(Date.now() / 86400000)
 const bottle = (n, text) => fs.setDoc(fs.doc(ann, `bottles/ann_${today}_${n}`), { fromUid: 'ann', fromNickname: 'Ann', text, day: today, n, rnd: 0.5, sentAt: Date.now(), reported: false })
 await yes('a bottle', () => bottle(1, 'hello sailor'))
 await no('an email in a bottle', () => bottle(2, 'write to me@gmail.com'))
 const line = (text) => posted(ann, 'ann', 'sign', `guestbook/bob/entries/ann_${today}`, { fromUid: 'ann', fromNickname: 'Ann', text, day: today, sentAt: Date.now(), reported: false })
 await no('a phone number in a guestbook', () => line('call 555-123-4567'))
 await yes('a guestbook line', () => line('nice profile'))
-const picture = (uid, title = 'Sunset') => ({ kind: 'photo', title, creatorUid: uid, creatorNickname: 'Ann', image: 'data:image/png;base64,AAAA', createdAt: Date.now(), likes: 0 })
-const post = (title) => posted(ann, 'ann', 'gallery', `gallery/${newId()}`, picture('ann', title))
-await yes('a Gallery post', () => post('Sunset'))
-await no('a link as its title', () => post('bad.com'))
-const card = (note) => posted(ann, 'ann', 'card', 'postcards/bob/inbox/ann_pic1', { fromUid: 'ann', fromNickname: 'Ann', postId: 'pic1', image: 'data:image/png;base64,AAAA', note, title: 'My photo', sentAt: Date.now() })
-await no('a phone number on a postcard', () => card('call 5551234567'))
-await yes('a postcard without a note', () => card(''))
-
-// Gallery reports are written by the game's server only.
-await no('reporting a post without the server', () => fs.setDoc(fs.doc(bob, 'gallery/pic1/reports/bob'), { reportedAt: 1 }))
-await no('adding to its count', () => fs.updateDoc(fs.doc(bob, 'gallery/pic1'), { reports: fs.increment(1) }))
-await no('its maker showing it again', () => fs.updateDoc(fs.doc(ann, 'gallery/pic1'), { hidden: false, reports: 0 }))
-await no('reading who reported it', () => fs.getDocs(fs.collection(ann, 'gallery/pic1/reports')))
-
-// Reports on guestbook lines and bottles: the server's too.
+// Reports on guestbook lines and bottles are written by the game's server
+// only.
 await no('hiding a guestbook line alone', () => fs.updateDoc(fs.doc(bob, `guestbook/bob/entries/ann_${today}`), { reported: true }))
 await no('hiding a bottle alone', () => fs.updateDoc(fs.doc(bob, `bottles/ann_${today}_1`), { reported: true }))
 await no('adding to its reports', () => fs.updateDoc(fs.doc(bob, `bottles/ann_${today}_1`), { reports: 10 }))
@@ -172,24 +158,27 @@ await yes('the owner of a guestbook deleting a line', () => fs.deleteDoc(fs.doc(
 
 // Daily posting limits (postDays, PostCounted.js), as somebody new.
 const cat = as('cat')
-const pic = (opts, id = newId()) => posted(cat, 'cat', 'gallery', `gallery/${id}`, picture('cat'), opts)
-await yes('reading my own count before there is one', () => fs.getDoc(fs.doc(cat, 'postDays/cat_gallery')))
-await no("reading somebody else's count", () => fs.getDoc(fs.doc(cat, 'postDays/ann_gallery')))
-await no('a post without a count', () => fs.setDoc(fs.doc(cat, 'gallery/none'), picture('cat')))
+let codes = 0
+const code = () => `CAT${String(++codes).padStart(3, '0')}`
+const sharedMap = (uid) => ({ name: 'Map', creatorUid: uid, creatorNickname: 'Cat', base: 'blank', data: 'x', blockCount: 1, createdAt: Date.now(), likes: 0, plays: 0 })
+const pic = (opts, id = code()) => posted(cat, 'cat', 'map', `sharedMaps/${id}`, sharedMap('cat'), opts)
+await yes('reading my own count before there is one', () => fs.getDoc(fs.doc(cat, 'postDays/cat_map')))
+await no("reading somebody else's count", () => fs.getDoc(fs.doc(cat, 'postDays/ann_sign')))
+await no('a post without a count', () => fs.setDoc(fs.doc(cat, 'sharedMaps/NOCNT1'), sharedMap('cat')))
 await yes('a post with its count', () => pic())
 await no('the same number again', () => pic({ n: 1 }))
 await no('a number too far', () => pic({ n: 3 }))
-await no('a count that names another post', () => pic({ last: 'gallery/other' }))
-await no('two posts on one count', () => pic({ more: [['gallery/second', picture('cat')]] }))
+await no('a count that names another post', () => pic({ last: 'sharedMaps/OTHER1' }))
+await no('two posts on one count', () => pic({ more: [['sharedMaps/SECND1', sharedMap('cat')]] }))
 await no('a count with junk in it', () => pic({ count: { junk: 'x'.repeat(1000) } }))
 await no('a count set back', () => pic({ count: { at: fs.Timestamp.fromMillis(0) } }))
 await no('a made-up kind of count', () => fs.setDoc(fs.doc(cat, 'postDays/cat_other'), { kind: 'other', n: 1, at: fs.serverTimestamp(), last: 'x' }))
-await no("somebody else's count", () => fs.setDoc(fs.doc(cat, 'postDays/bob_gallery'), { kind: 'gallery', n: 1, at: fs.serverTimestamp(), last: 'x' }))
-await no('taking the count away', () => fs.deleteDoc(fs.doc(cat, 'postDays/cat_gallery')))
+await no("somebody else's count", () => fs.setDoc(fs.doc(cat, 'postDays/bob_map'), { kind: 'map', n: 1, at: fs.serverTimestamp(), last: 'x' }))
+await no('taking the count away', () => fs.deleteDoc(fs.doc(cat, 'postDays/cat_map')))
 for (let i = 2; i <= 10; i++) await yes(`post ${i} of the day`, () => pic())
 await no('post 11 of the day', () => pic())
-await seed('postDays/cat_gallery', { kind: { stringValue: 'gallery' }, n: { integerValue: '10' }, at: { timestampValue: new Date(Date.now() - 86400000).toISOString() }, last: { stringValue: 'x' } })
-counts.cat_gallery = 0
+await seed('postDays/cat_map', { kind: { stringValue: 'map' }, n: { integerValue: '10' }, at: { timestampValue: new Date(Date.now() - 86400000).toISOString() }, last: { stringValue: 'x' } })
+counts.cat_map = 0
 await no('going on from yesterday', () => pic({ n: 11 }))
 await yes('the first one of a new day', () => pic())
 
@@ -197,12 +186,9 @@ await yes('the first one of a new day', () => pic())
 const now = Date.now()
 await seed('clans/c2', { leaderId: { stringValue: 'cat' }, name: { stringValue: 'Cats' }, nameLower: { stringValue: 'cats' } })
 await seed('clans/c2/members/cat', { role: { stringValue: 'owner' }, nickname: { stringValue: 'Cat' }, joinedAt: { integerValue: '1' } })
-await seed('gallery/catpic', { kind: { stringValue: 'photo' }, creatorUid: { stringValue: 'cat' }, image: { stringValue: 'data:image/png;base64,AAAA' } })
 const clan = { name: 'New Clan', nameLower: 'new clan', leaderId: 'cat', leaderNickname: 'Cat', createdAt: now }
 const listing = { sellerUid: 'cat', sellerName: 'Cat', skinId: 'fox', price: 5, createdAt: now, status: 'active', claimed: false }
 const auction = { sellerUid: 'cat', sellerName: 'Cat', skinId: 'fox', startPrice: 5, bid: 0, bidderUid: '', bidderName: '', bids: 0, createdAt: now, endsAt: now + 7200000, status: 'open', sellerPaid: false }
-const clip = { kind: 'youtube', title: 'Clip', creatorUid: 'cat', creatorNickname: 'Cat', createdAt: now, reports: 0, youtubeId: 'abcdefghijk' }
-const gifClip = { kind: 'gif', title: 'Gif', creatorUid: 'cat', creatorNickname: 'Cat', createdAt: now, reports: 0, thumb: 'data:image/jpeg;base64,AAAA' }
 const things = [
   ['map', 'sharedMaps/ABC234', { name: 'Map', creatorUid: 'cat', creatorNickname: 'Cat', base: 'blank', data: 'x', blockCount: 1, createdAt: now, likes: 0, plays: 0 }],
   ['sell', 'marketListings/m1', listing],
@@ -212,20 +198,14 @@ const things = [
   ['clan', 'clans/newclan', clan],
   ['invite', 'clanInvites/bob/incoming/c2', { clanName: 'Cats', invitedAt: now }],
   ['join', 'clans/c1/joinRequests/cat', { nickname: 'Cat', requestedAt: now }],
-  ['card', 'postcards/bob/inbox/cat_catpic', { fromUid: 'cat', fromNickname: 'Cat', postId: 'catpic', image: 'data:image/png;base64,AAAA', note: '', title: 'Pic', sentAt: now }],
   ['mail', 'friendMail/bob/inbox/gift_cat_2026-12-25', { kind: 'gift', fromUid: 'cat', fromNickname: 'Cat', day: '2026-12-25', coins: 5, item: '', itemCount: 0, stat: '', target: 0, note: '', sentAt: now }],
-  ['tv', 'tvClips/t1', clip],
   ['room', 'buildRooms/ROOM01', { hostUid: 'cat', hostName: 'Cat', name: 'Our Town', base: 'blank', data: 'x', createdAt: now }],
 ]
 for (const [kind, where, data] of things) {
   await no(`${where} without its count`, () => fs.setDoc(fs.doc(cat, where), data))
-  if (!where.startsWith('tvClips') && !where.startsWith('auctions')) await no(`${where} with junk in it`, () => posted(cat, 'cat', kind, where, { ...data, junk: 'x' }))
+  if (!where.startsWith('auctions')) await no(`${where} with junk in it`, () => posted(cat, 'cat', kind, where, { ...data, junk: 'x' }))
   await yes(`${where} with its count`, () => posted(cat, 'cat', kind, where, data))
 }
-await yes('a GIF clip', () => posted(cat, 'cat', 'tv', 'tvClips/t2', gifClip, { more: [['tvGifs/t2', { creatorUid: 'cat', gif: 'data:image/gif;base64,AAAA' }]] }))
-await no('two clips on one count', () => posted(cat, 'cat', 'tv', 'tvClips/t3', clip, { more: [['tvClips/t4', clip]] }))
-await yes('the third clip', () => posted(cat, 'cat', 'tv', 'tvClips/t5', clip))
-await no('the fourth clip', () => posted(cat, 'cat', 'tv', 'tvClips/t6', clip))
 await no('a listing and an auction on one count', () => posted(cat, 'cat', 'sell', 'marketListings/m2', listing, { more: [['auctions/a2', auction]] }))
 await no('invites to two players on one count', () => posted(cat, 'cat', 'invite', 'clanInvites/ann/incoming/c2', { clanName: 'Cats', invitedAt: now }, { more: [['clanInvites/dan/incoming/c2', { clanName: 'Cats', invitedAt: now }]] }))
 await yes('becoming the owner of my new clan', () => fs.setDoc(fs.doc(cat, 'clans/newclan/members/cat'), { nickname: 'Cat', joinedAt: now, role: 'owner' }))

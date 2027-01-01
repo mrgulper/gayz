@@ -72,8 +72,6 @@ export default {
   gunSkinRainbowGun: "Arcoíris",
   gunSkinDiamondGun: "Diamante",
   gunSkinBoughtToast: "¡{name} es tuyo! Todas tus armas lo llevan ahora",
-  galleryGunSkinsHow: "Todos los aspectos de armas del juego. Un aspecto pinta todas tus armas, y los demás jugadores lo ven.",
-  galleryGunSkinsShop: "Abrir la tienda",
   // Shop > Hats, Capes and Back Items (ShopCosmetics.js, BackItems.js, 2026-11-25).
   shopHatsHeading: "Gorros",
   shopCapesHeading: "Capas",

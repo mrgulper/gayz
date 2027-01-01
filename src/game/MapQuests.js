@@ -4,7 +4,7 @@
 // map does them in order. The quests are saved with the map (BuildSaves:
 // `quests` in the snapshot, `q` in the compact slot string, `quests` in
 // Map 3's edits), so they travel with share codes, Community Maps, the
-// Gallery and Export/Import.
+// Export/Import.
 //
 // Two parts:
 // - QuestMaker (`buildMode.questMaker`): the editor panel, opened by the

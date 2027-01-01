@@ -877,7 +877,7 @@ test('the Social & Safety settings (ideas 63-72) work', async ({ page }) => {
       await tick()
     }
     out.rows = ['ms-chat-filter', 'ms-hide-chat', 'ms-friends-only-chat', 'ms-friend-requests-from', 'ms-hide-clan',
-      'ms-hide-currency', 'ms-server-access', 'ms-postcards-from']
+      'ms-hide-currency', 'ms-server-access']
       .filter((id) => document.getElementById(id)?.closest('#settings-page-general')).length
     out.label = document.getElementById('ms-server-access-label').textContent
     // Chat Filter + Friends-Only redraw the in-game chat list.
@@ -925,14 +925,11 @@ test('the Social & Safety settings (ideas 63-72) work', async ({ page }) => {
   expect(r.coinBlurOff).toBe('none')
 })
 
-test('Social & Safety: public profile, postcards and the strict filter', async () => {
-  const { applyPublicPrivacy, postcardShows, strictClean, chatShows } = await import('../src/game/SocialSettings.js')
+test('Social & Safety: public profile and the strict filter', async () => {
+  const { applyPublicPrivacy, strictClean, chatShows } = await import('../src/game/SocialSettings.js')
   expect(applyPublicPrivacy({ hideCurrency: true, hideClan: true }, { lastRunCoins: 5, bestRunCoins: 9, clanId: 'c1' })).toEqual({ clanId: 'c1', hideCoins: true, hideClan: true })
   expect(applyPublicPrivacy({}, { lastRunCoins: 5 })).toEqual({ lastRunCoins: 5 })
   const friends = [{ name: 'Pal', uid: 'u-pal' }]
-  expect(postcardShows({ postcardsFrom: 'friends', savedFriends: friends }, { fromUid: 'u-pal' })).toBe(true)
-  expect(postcardShows({ postcardsFrom: 'friends', savedFriends: friends }, { fromUid: 'u-x', fromNickname: 'X' })).toBe(false)
-  expect(postcardShows({ postcardsFrom: 'nobody', savedFriends: friends }, { fromUid: 'u-pal' })).toBe(false)
   expect(strictClean('GET OVER HERE #AB12CD')).toBe('get over here #AB12CD')
   expect(strictClean('class assassin')).toBe('class assassin')
   expect(chatShows({ friendsOnlyChat: true, nickname: 'Me', savedFriends: friends }, { nickname: 'Me' })).toBe(true)

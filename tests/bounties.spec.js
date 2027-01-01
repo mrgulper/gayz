@@ -1,8 +1,9 @@
 import { test, expect } from '@playwright/test'
-import { fakeServerDb } from './fakeServerDb.js'
+import { gotoAndWaitForGame } from './helpers.js'
+import { fairClock, fakeServerDb, serverCalls } from './fakeServerDb.js'
 import { bountyCall, forgetBounties } from '../api/_lib/bounties.js'
 import { setRoleLookupForTests } from '../api/_lib/roles.js'
-import { createServer, joinServer, syncServer } from '../api/_lib/servers.js'
+import { createServer, joinServer, leaveServer, listServers, syncServer } from '../api/_lib/servers.js'
 
 // Player bounties (2027-01-01): coins on a player, for whoever kills them.
 const DAY = 86400000
@@ -168,4 +169,100 @@ test('profile: coins leave the wallet only when the bounty is on', async ({ page
     g._renderOtherProfileEntry({ uid: 'me1', playerId: g.settings.playerId, name: 'Me' }, 'Me')
   })
   await expect(page.locator('#bounty-box')).toBeHidden()
+})
+
+// Two real games in one Deathmatch, on the servers' real rules: the guest
+// sees the host's bounty, beats them, and the coins land in their wallet.
+test('a real match: beating a player with a bounty pays the coins out', async ({ browser }) => {
+  test.setTimeout(240000)
+  const db = fakeServerDb()
+  const clock = fairClock()
+  await db.update({ 'idOwners/BOB222': UIDS.bob })
+  await bountyCall(db, { accountByUid: async () => ({ nickname: 'Bob' }) }, { do: 'place', tok: tok('cat'), pid: 'BOB222', n: 500 })
+  const open = async (who, path = '/') => {
+    const page = await (await browser.newContext()).newPage()
+    const fns = { ...serverCalls(db, clock, page, { listServers, createServer, joinServer, leaveServer, syncServer }), bounty: (b) => bountyCall(db, null, b) }
+    await page.exposeFunction('__srv', async (name, body) => {
+      try {
+        return { ok: await fns[name](body) }
+      } catch (err) {
+        return { err: err.code || 'server' }
+      }
+    })
+    await page.addInitScript((token) => {
+      const call = async (name, body) => {
+        const r = await window.__srv(name, body)
+        if (r.err) throw Object.assign(new Error(r.err), { code: r.err })
+        return r.ok
+      }
+      window.__roleTokenForTests = token
+      window.__liveConfigForTests = async (b) => (b.action === 'bounty' ? call('bounty', b) : {})
+      window.__serversBackendForTests = { list: () => call('list'), create: (b) => call('create', b), join: (b) => call('join', b), leave: (b) => call('leave', b), sync: (b) => call('sync', b) }
+    }, tok(who))
+    await gotoAndWaitForGame(page, path)
+    await page.evaluate((uid) => {
+      const g = window.__game
+      g.__testNoDraw = true
+      Object.defineProperty(g, '_cloudUid', { get: () => uid, set: () => {}, configurable: true })
+      g.coins = 100
+    }, UIDS[who])
+    return page
+  }
+  const ready = async (page) => {
+    await page.waitForFunction(() => window.__game.buildMode?.survival?.active, null, { timeout: 60000 })
+    await page.evaluate(() => window.__game.buildMode.survival._pickWeapon('rifle'))
+  }
+  const sync = (page) => page.evaluate(() => { const s = window.__game.buildMode.survival; return (s.net || s.lobby)?._sync() })
+
+  const host = await open('bob')
+  await host.evaluate(() => { window.__game.settings.selectedGameMode = 'deathmatch'; window.__game.playBtn.click() })
+  await ready(host)
+  await host.waitForFunction(() => window.__game.buildMode.survival.lobby && location.search.startsWith('?join='), null, { timeout: 20000 })
+  const guest = await open('ann', `/${await host.evaluate(() => location.search)}`)
+  await guest.waitForFunction(() => window.__game.buildMode?.survival?.net, null, { timeout: 60000 })
+  await ready(guest)
+  const both = async () => { await sync(host); await sync(guest) }
+  // The guest hears of the bounty, and both are in the fight.
+  await expect.poll(async () => {
+    await both()
+    return guest.evaluate(() => {
+      const s = window.__game.buildMode.survival
+      const p = [...s.net.players.values()][0]
+      return { bty: p?.bty, phase: s.party?.phase, here: s.party?.ext?.hp?.size > 1 }
+    })
+  }, { timeout: 60000 }).toEqual({ bty: 500, phase: 'play', here: true })
+  await expect.poll(() => host.evaluate(() => {
+    const s = window.__game.buildMode.survival
+    const D = s.party.ext
+    for (const b of s.party.bots.values()) b.shotIn = 1e9
+    D.prot.clear()
+    return [...s.net.players.keys()].every((id) => D.hp.has(id))
+  }), { timeout: 30000 }).toBe(true)
+  // A bot beats the host first: nothing for anybody.
+  await host.evaluate(() => {
+    const { party: pm } = window.__game.buildMode.survival
+    pm.ext._hit(pm.myId, 200, [...pm.bots.keys()][0])
+  })
+  await both()
+  expect(await guest.evaluate(() => window.__game.coins)).toBe(100)
+  expect(Object.values(db.root.bounties[UIDS.bob])[0].n).toBe(500)
+  // Then the guest does, with real hits sent through the server.
+  await expect.poll(async () => {
+    await host.evaluate(() => {
+      const D = window.__game.buildMode.survival.party.ext
+      if (D._cam) D._cam.start -= 6000
+      D.prot.clear()
+    })
+    await guest.evaluate(() => {
+      const s = window.__game.buildMode.survival
+      s.net.queueHit(`d${[...s.net.players.keys()][0]}`, 60)
+    })
+    await sync(guest)
+    await sync(host)
+    await sync(guest)
+    return guest.evaluate(() => window.__game.coins)
+  }, { timeout: 90000 }).toBeGreaterThanOrEqual(600)
+  expect(await guest.evaluate(() => window.__game.coins - (window.__game.buildMode.survival.party.ext.pay?.coins || 0))).toBe(600)
+  expect(db.root.bounties?.[UIDS.bob]).toBeUndefined()
+  expect(await host.evaluate(() => window.__game.coins)).toBeLessThan(600)
 })

@@ -75,7 +75,7 @@ test('the homepage paints its final layout before the game has loaded', async ({
     }
   }
   const loaded = await page.evaluate(snap)
-  // Friend List under Global, then Quests, Inventory, Achievements, Gallery, Map Editor.
+  // Friend List under Global, then Quests, Inventory, Achievements, Map Editor.
   expect([...loaded.navTops].sort((a, b) => a - b)).toEqual(loaded.navTops)
   expect(loaded.friends).toBe('Amistad')
 

@@ -709,6 +709,11 @@ html.ui-theme-old #other-profile-notes-input::placeholder { color: #6b4a22; opac
 #bounty-amount {
   width: 130px;
 }
+html #app #bounty-box :is(#bounty-amount, #bounty-add-btn) {
+  border-radius: 999px;
+  padding-left: 16px;
+  padding-right: 16px;
+}
 #friend-mail-status {
   min-height: 1em;
   margin: 6px 0 0;

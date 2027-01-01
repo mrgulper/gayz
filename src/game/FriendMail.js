@@ -20,7 +20,7 @@
 // gayz-* key, so Cloud Save carries it).
 //
 // Everything a friend wrote is escaped and run through the viewer's chat
-// filter setting (shownChatText), same as postcards.
+// filter setting (shownChatText).
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { limitWords } from './PostLimits.js'

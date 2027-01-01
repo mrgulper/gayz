@@ -167,8 +167,3 @@ export function serverAccess(settings) {
   return v === 'link' || v === 'nobody' ? v : ''
 }
 
-// ---------- 72 Postcards From ----------
-export function postcardShows(settings, card) {
-  if (settings?.postcardsFrom === 'nobody') return false
-  return isFriend(settings, { uid: card?.fromUid, name: card?.fromNickname })
-}

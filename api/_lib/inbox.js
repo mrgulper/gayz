@@ -183,18 +183,18 @@ function fullTextFile(text, shown) {
   return text.length > shown ? [{ name: 'message.txt', type: 'text/plain', buf: Buffer.from(text, 'utf8') }] : []
 }
 
-// A map reported in the Gallery (the report itself is saved in Firestore
+// A map reported in Community Maps (the report itself is saved in Firestore
 // by the page; this only says so). Once an hour per map.
 export async function contentReportAlert(db, { kind, code, _ip } = {}, now = Date.now()) {
   const k = kind === 'build' ? 'build' : 'map'
   const c = String(code || '').toUpperCase()
   if (!/^[A-Z0-9]{4,40}$/.test(c)) throw new ServerError(400, 'bad-request')
   if (!(await takeShare(db, dayBox(now), (await askerOf(db, { _ip })).who, 'mapAlert', now))) throw new ServerError(429, 'too-many')
-  await alertOnce(db, `${k}_${c}`, HOUR, `🚩 **${k === 'map' ? 'Map' : 'Build'} reported** in the Gallery: code ${c}`, now)
+  await alertOnce(db, `${k}_${c}`, HOUR, `🚩 **${k === 'map' ? 'Map' : 'Build'} reported**: code ${c}`, now)
   return { ok: true }
 }
 
-// A Gallery post or comment, a guestbook line or a bottle got a report
+// A guestbook line or a bottle got a report
 // (galleryReports.js, which saved it; `what` is its name there). Told at the
 // first one and when it's hidden for everyone.
 export async function galleryReportAlert(db, { key, what: word, text, name, count }, now = Date.now()) {

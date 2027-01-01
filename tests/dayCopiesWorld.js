@@ -1,4 +1,4 @@
-// The daily copies of clans, Gallery posts, maps and builds, tried from start
+// The daily copies of clans, maps and builds, tried from start
 // to end. Used twice: on a pretend Firestore in tests/day-copies.spec.js, and
 // on Google's own emulator with the real calls in scripts/check-day-copies.mjs.
 //
@@ -36,7 +36,7 @@ export async function tryItAll({ fs, db, put, del, read }, start) {
   await put(`clans/c1/members/${CAT}`, { nickname: 'Cat', role: 'member', joinedAt: 3 })
   await put('clans/c1/messages/m1', { uid: BOB, text: 'never copied' })
   await put('clanHq/c1', { name: 'Base', data: 'walls', editedBy: 'Bob', editedByUid: BOB })
-  await put('gallery/g1', { title: 'Sunset', creatorUid: ANN, image: 'data:image/png;base64,AAAA', likes: 0 })
+  await put('sharedMaps/MAP002', { name: 'Sunset', creatorUid: ANN, image: 'data:image/png;base64,AAAA', likes: 0 })
   await put('sharedMaps/MAP001', { name: 'Maze', creatorUid: BOB, data: 'xyz', likes: 0, plays: 0 })
   await put(`saves/${ANN}`, save({ clanId: 'c1' }))
   await put(`saves/${BOB}`, save({ clanId: 'c1', nickname: 'Bob' }))
@@ -52,7 +52,7 @@ export async function tryItAll({ fs, db, put, del, read }, start) {
 
   // Day 2: a like and a play are no change; a build and Clan HQ are.
   now += DAY
-  await put('gallery/g1', { title: 'Sunset', creatorUid: ANN, image: 'data:image/png;base64,AAAA', likes: 7 })
+  await put('sharedMaps/MAP002', { name: 'Sunset', creatorUid: ANN, image: 'data:image/png;base64,AAAA', likes: 7 })
   await put(`saves/${ANN}/builds/buildmode-slot-0`, { v: 'ruined', at: 6 })
   await put('clanHq/c1', { name: 'Base', data: 'griefed', editedBy: 'Bob', editedByUid: BOB })
   assert.equal(await round(), 2)
@@ -73,21 +73,21 @@ export async function tryItAll({ fs, db, put, del, read }, start) {
   await putThingBack(db, fs, ANN, await idOf(ANN, 'hq'), now)
   assert.equal((await read('clanHq/c1')).data, 'walls')
 
-  // Day 3: the clan, the post and the map are gone.
+  // Day 3: the clan, and the maps are gone.
   now += DAY
   await round()
   now += DAY
-  for (const p of ['clans/c1', `clans/c1/members/${ANN}`, `clans/c1/members/${BOB}`, `clans/c1/members/${CAT}`, 'clanHq/c1', 'gallery/g1', 'sharedMaps/MAP001']) await del(p)
+  for (const p of ['clans/c1', `clans/c1/members/${ANN}`, `clans/c1/members/${BOB}`, `clans/c1/members/${CAT}`, 'clanHq/c1', 'sharedMaps/MAP002', 'sharedMaps/MAP001']) await del(p)
   await put(`saves/${ANN}`, save({ clanId: null }))
   await put(`saves/${BOB}`, save({ clanId: null, nickname: 'Bob' }))
   await put(`saves/${CAT}`, save({ clanId: 'other' }))
   await round()
-  assert.ok((await lost(ANN)).includes('clan') && (await lost(ANN)).includes('gallery'))
+  assert.ok((await lost(ANN)).includes('clan') && (await lost(ANN)).includes('map'))
   assert.deepEqual(await lost(BOB), ['map'])
   await assert.rejects(putThingBack(db, fs, ANN, await idOf(ANN, 'hq'), now), { code: 'clan-first' })
-  await putThingBack(db, fs, ANN, await idOf(ANN, 'gallery'), now)
-  assert.equal((await read('gallery/g1')).title, 'Sunset')
-  await assert.rejects(putThingBack(db, fs, ANN, await idOf(ANN, 'gallery'), now), { code: 'still-there' })
+  await putThingBack(db, fs, ANN, await idOf(ANN, 'map'), now)
+  assert.equal((await read('sharedMaps/MAP002')).name, 'Sunset')
+  await assert.rejects(putThingBack(db, fs, ANN, await idOf(ANN, 'map'), now), { code: 'still-there' })
   await putThingBack(db, fs, BOB, await idOf(BOB, 'map'), now)
   assert.equal((await read('sharedMaps/MAP001')).data, 'xyz')
   // The clan with its members and HQ. Cat found another clan meanwhile.
@@ -106,7 +106,7 @@ export async function tryItAll({ fs, db, put, del, read }, start) {
   await round()
   assert.deepEqual(await lost(ANN), [])
   const kept = await fs.find({ coll: 'dayCopies', fields: ['path', 'until'], limit: 100 })
-  assert.deepEqual(kept.map((r) => r.data.path).sort(), ['clanHq/c1', 'clans/c1', `clans/c1/members/${ANN}`, `clans/c1/members/${BOB}`, 'gallery/g1', `saves/${ANN}/builds/buildmode-slot-0`, 'sharedMaps/MAP001'].sort())
+  assert.deepEqual(kept.map((r) => r.data.path).sort(), ['clanHq/c1', 'clans/c1', `clans/c1/members/${ANN}`, `clans/c1/members/${BOB}`, 'sharedMaps/MAP002', `saves/${ANN}/builds/buildmode-slot-0`, 'sharedMaps/MAP001'].sort())
   assert.ok(kept.every((r) => r.data.until === 0))
   assert.equal(db.root.dayCopies.bytes, kept.reduce((n, r) => n + Number(r.id.split('_')[2]), 0))
 

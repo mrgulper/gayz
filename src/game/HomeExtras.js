@@ -14,7 +14,7 @@
 // seconds after the homepage is ready, so it never slows the first paint.
 import { renderSurpriseTag } from './HubSearch.js'
 import { t } from './i18n.js'
-import { holidayDate, mapWeekPin } from './LiveConfig.js'
+import { holidayDate, isHidden, mapWeekPin } from './LiveConfig.js'
 import { _escapeHtml, _safeStatNumber, saveSettings, saveCareerStats, saveShopProgress, FRIEND_OFFLINE_THRESHOLD_MS, _thisWeekStr, _daysUntilWeekReset } from './Game.js'
 import { getWorldGoal, worldGoalForWeek, loadWorldGoalPending, myWorldGoalPart, worldGoalClaimed, worldGoalRewardReady, claimWorldGoalReward, ownedWorldGoalRewards, WORLD_GOAL_COINS } from './WorldGoal.js'
 import { cosmeticName } from './Cosmetics.js'
@@ -22,7 +22,6 @@ import { EMOTES } from './Emotes.js'
 import { maybeInviteToTraining } from './TrainingEntry.js'
 import { currentTier } from './HomeUnlocks.js'
 import { storyCardHtml, outbreakCardHtml, loadWorldNews, openWorldNews, claimOutbreakCoins, bindWorldNews } from './WorldNewsUI.js'
-import { galleryShown, reportedIds } from './GalleryUI.js'
 import { MAPWEEK_GEMS, isMyMapWeek, mapWeekPrizeClaimed, claimMapWeekPrize } from './CreatorRewards.js'
 
 const SAVED_RUN_KEY = 'gayz-play-saved-run' // BuildSurvival.SAVED_RUN_KEY
@@ -49,10 +48,10 @@ const RIGHT_CARDS = ['mapweek', 'story', 'outbreak']
 // the homepage itself is on screen. Kept slow on purpose - the database's
 // free plan has a daily read limit (it ran out on 2026-11-07).
 const ONLINE_REFRESH_MS = 5 * 60 * 1000
-// Map of the Week: the most liked Gallery map posted in the last 7 days
+// Map of the Week: the most liked Community Map shared in the last 7 days
 // (or the most liked of all when none is that new). Remembered on this
-// device for MAPWEEK_CACHE_MS (localStorage): the lookup reads up to 80
-// Gallery posts, so it mustn't run on every visit.
+// device for MAPWEEK_CACHE_MS (localStorage): the lookup reads up to 30
+// shared maps, so it mustn't run on every visit.
 const MAPWEEK_CACHE_KEY = 'gayz-home-mapweek'
 const MAPWEEK_CACHE_MS = 12 * 60 * 60 * 1000
 // World Goal: the world's count is read a few seconds after the homepage
@@ -83,14 +82,13 @@ export function birthdayYears(firstPlayedDate, now = new Date()) {
   return Math.max(0, now.getFullYear() - y)
 }
 
-// The pick from a list of Gallery map posts (untrusted), or null. Never a
-// post that reports or the team hid. `pin`
+// The pick from a list of shared maps (untrusted), or null. Never
+// one the team hid, also from an older cached list. `pin`
 // is the Console's own pick ({ code, title, by }, LiveConfig.mapWeekPin):
-// its Gallery post when there is one (for the picture), else its words.
+// its shared map when it's in the list, else its words.
 export function pickMapOfWeek(posts, now = Date.now(), pin = null) {
   const n = (v) => Math.max(0, Math.floor(Number(v) || 0))
-  const mine = reportedIds()
-  const ok = (Array.isArray(posts) ? posts : []).filter((p) => p && MAP_CODE_RE.test(p.mapCode || '') && galleryShown(p, p.id, mine))
+  const ok = (Array.isArray(posts) ? posts : []).filter((p) => p && MAP_CODE_RE.test(p.mapCode || '') && !isHidden('map', p.mapCode))
   const byLikes = (a, b) => n(b.likes) - n(a.likes) || n(b.createdAt) - n(a.createdAt)
   if (pin && MAP_CODE_RE.test(pin.code || '')) {
     const post = ok.filter((p) => p.mapCode === pin.code).sort(byLikes)[0]
@@ -650,7 +648,8 @@ function loadMapWeekLater(game) {
     try {
       const CloudSync = await import('./CloudSync.js')
       if (!CloudSync.isConfigured()) return
-      const posts = await CloudSync.fetchGalleryPosts('map')
+      // (Hidden ones are left out there. They have no picture of their own.)
+      const posts = (await CloudSync.fetchSharedMaps('likes')).map((m) => ({ ...m, mapCode: m.code, title: m.name }))
       const pick = pickMapOfWeek(posts, Date.now(), pin)
       game._homeMapWeek = pick
       const keep = pick ? [{ mapCode: pick.code, title: pick.title, creatorNickname: pick.by, creatorUid: pick.uid, likes: pick.likes, createdAt: Date.now(), image: pick.image.length <= MAPWEEK_CACHE_IMAGE_MAX ? pick.image : '' }] : []
@@ -659,7 +658,7 @@ function loadMapWeekLater(game) {
     } catch {
       game._homeMapWeek = undefined
       game._homeMapWeekFailedAt = Date.now()
-      // The Gallery couldn't be read (or is paused): the Console's pick
+      // The maps couldn't be read (or are paused): the Console's pick
       // still shows, just without its picture.
       if (pin) {
         game._homeMapWeek = pickMapOfWeek([], Date.now(), pin)

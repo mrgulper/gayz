@@ -465,8 +465,8 @@ test('Cloud Save lives on the General tab', async ({ page }) => {
 })
 
 // Every "Sign up or login to use ..." button (Friend List, Global chat,
-// Clans, Market, Gallery, and the cloud icon while signed out) opens the Welcome to Tazbot.io page instead of a
-// sign-in popup directly (2026-10-10; Market/Gallery 2026-10-23), and a
+// Clans, Market, and the cloud icon while signed out) opens the Welcome to Tazbot.io page instead of a
+// sign-in popup directly (2026-10-10; Market 2026-10-23), and a
 // friend list shows its count.
 test('sign-in buttons go to the Welcome page; friend count shows', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -480,8 +480,8 @@ test('sign-in buttons go to the Welcome page; friend count shows', async ({ page
     await new Promise((res) => setTimeout(res, 50))
     out.marketBar = [!document.getElementById('market-signed-out').hidden, document.getElementById('market-signin-btn').textContent]
     g._closeAllMenuPanels()
-    out.words = ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'gallery-signin-btn'].map((id) => document.getElementById(id).textContent)
-    for (const id of ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'market-signin-btn', 'gallery-signin-btn', 'quick-cloud-btn']) {
+    out.words = ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn'].map((id) => document.getElementById(id).textContent)
+    for (const id of ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'market-signin-btn', 'quick-cloud-btn']) {
       document.getElementById(id).click()
       await new Promise((res) => setTimeout(res, 50))
       out[id] = [getComputedStyle(document.getElementById('profile-panel')).display, document.getElementById('profile-panel-title').textContent]
@@ -504,12 +504,12 @@ test('sign-in buttons go to the Welcome page; friend count shows', async ({ page
     return out
   })
   // The cloud icon too, while signed out (General has no sign-in now).
-  for (const id of ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'market-signin-btn', 'gallery-signin-btn', 'quick-cloud-btn']) {
+  for (const id of ['friends-signin-btn', 'server-chat-signin-btn', 'clan-signin-btn', 'market-signin-btn', 'quick-cloud-btn']) {
     expect(r[id]).toEqual(['flex', 'Welcome to Tazbot.io'])
   }
   // Each says what it's for (2026-10-23).
   expect(r.marketBar).toEqual([true, 'Sign up or login to use the Market'])
-  expect(r.words).toEqual(['Sign up or login to use friends', 'Sign up or login to use chat', 'Sign up or login to use clans', 'Sign up or login to use the Gallery'])
+  expect(r.words).toEqual(['Sign up or login to use friends', 'Sign up or login to use chat', 'Sign up or login to use clans'])
   expect(r.popups).toBe(0)
   expect(r.count).toBe('(3)')
   expect(r['typed:#abc123']).toBe('Tazbot is already your friend.')
@@ -1222,9 +1222,8 @@ test('Shop: sound packs buy, play and Settings switches', async ({ page }) => {
 })
 
 // 2026-11-25: Shop > Gun Skins - same cards as Kill Effects (one skin
-// for every gun); Inventory > Cosmetics lists them, and the Gallery's
-// Weapon tab shows every one with its price or Using.
-test('Shop: Gun Skins buy and use, Gallery Weapon tab shows them', async ({ page }) => {
+// for every gun); Inventory > Cosmetics lists them.
+test('Shop: Gun Skins buy and use', async ({ page }) => {
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(async () => {
     const g = window.__game
@@ -1247,25 +1246,12 @@ test('Shop: Gun Skins buy and use, Gallery Weapon tab shows them', async ({ page
     await wait(200)
     const rows = document.querySelectorAll('#cosmetics-gunskins [data-effect]').length
     const goldLocked = document.querySelector('#cosmetics-gunskins [data-effect="goldGun"]').classList.contains('locked')
-    // The Gallery is online-only; its Weapon tab is drawn the same way.
-    g._closeAllMenuPanels()
-    g.galleryPanel.style.display = 'flex'
-    document.getElementById('gallery-tab-weapon').click()
-    await wait(300)
-    const page2 = document.getElementById('gallery-weapon-page')
-    const gallery = {
-      shown: !page2.hidden,
-      cards: page2.querySelectorAll('[data-gunskin]').length,
-      camo: page2.querySelector('[data-gunskin="camoGun"] .inv-skin-card-price')?.textContent,
-      soonTag: !!document.querySelector('#gallery-tab-weapon .gallery-soon-tag'),
-    }
-    return { cards, after, rows, goldLocked, gallery }
+    return { cards, after, rows, goldLocked }
   })
   expect(r.cards).toBe(11)
   expect(r.after).toEqual({ coins: 500, owned: { camoGun: 1 }, using: 'camoGun' })
   expect(r.rows).toBe(11)
   expect(r.goldLocked).toBe(true)
-  expect(r.gallery).toEqual({ shown: true, cards: 11, camo: 'Using', soonTag: false })
 })
 
 // 2026-11-25: Shop > Pet Hats, Pet Paints, Ride Paints (PetRideLooks.js) -
@@ -2015,7 +2001,7 @@ test('Time Capsule seals, stays locked, then opens with then vs now', async ({ p
 })
 
 // Looks check (2026-12-01): Old's paper was 86px taller than Simple's box
-// at 1920x1080, and on phones Simple's Inventory/Hub/Shop/Quests/Gallery
+// at 1920x1080, and on phones Simple's Inventory/Hub/Shop/Quests
 // grew past the rest. Every panel is now one size in both themes.
 test('Panels: one size in Old and Simple, desktop and phone', async ({ page }) => {
   await gotoAndWaitForGame(page)
@@ -2028,7 +2014,7 @@ test('Panels: one size in Old and Simple, desktop and phone', async ({ page }) =
       for (const theme of ['ui-theme-old', 'ui-theme-clean']) {
         root.classList.remove('ui-theme-old', 'ui-theme-clean')
         root.classList.add(theme)
-        for (const id of ['settings-panel', 'gallery-panel', 'menu-inventory-panel', 'hub-panel', 'shop-panel', 'quests-panel']) {
+        for (const id of ['settings-panel', 'menu-inventory-panel', 'hub-panel', 'shop-panel', 'quests-panel']) {
           const ov = document.getElementById(id)
           const was = ov.style.display
           ov.style.display = 'flex'

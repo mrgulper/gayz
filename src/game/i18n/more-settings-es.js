@@ -283,13 +283,8 @@ export default {
   serverAccessOpt_anyone: "Cualquiera",
   serverAccessOpt_link: "Solo con enlace",
   serverAccessOpt_nobody: "Nadie",
-  postcardsFromLabel: "Postales de",
-  postcardsFromInfoText: "Amigos: solo se ven en tu buzón las postales de jugadores de tu lista de Amigos. Nadie: no se ve ninguna postal.",
-  postcardsFromOpt_friends: "Amigos",
-  postcardsFromOpt_nobody: "Nadie",
   serverLockedToast: "Ese servidor está cerrado: el anfitrión no deja entrar a jugadores nuevos.",
   otherProfileClanLabel: "Clan",
-  postcardsHiddenNote: "{n} ocultas por Ajustes > Postales de.",
   // Wellbeing & Misc (ideas 73-80)
   settingsSectionWellbeing: "Bienestar",
   settingsSectionVolume: "Volumen",

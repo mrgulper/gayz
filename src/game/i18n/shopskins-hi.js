@@ -72,8 +72,6 @@ export default {
   gunSkinRainbowGun: "इंद्रधनुष",
   gunSkinDiamondGun: "हीरा",
   gunSkinBoughtToast: "{name} अब आपका है - आपकी सारी बंदूकें अब इसे पहनती हैं",
-  galleryGunSkinsHow: "खेल की हर गन स्किन। एक स्किन आपकी सारी बंदूकों को रंग देती है, और दूसरे खिलाड़ी इसे देखते हैं।",
-  galleryGunSkinsShop: "शॉप खोलें",
   // Shop > Hats, Capes and Back Items (ShopCosmetics.js, BackItems.js, 2026-11-25).
   shopHatsHeading: "टोपियाँ",
   shopCapesHeading: "केप",

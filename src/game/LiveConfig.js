@@ -58,7 +58,7 @@ const CLOSED_KEY = 'gayz-live-banner-closed'
 const LIVE_EVERY_MS = 2 * 60 * 1000
 const FIRST_ASK_MS = 1500
 const EVENT_IDS = ['doubleCoins', 'doubleXp', 'hordeNight']
-export const SWITCH_IDS = ['online', 'chat', 'market', 'sharing', 'gallery', 'leaderboards']
+export const SWITCH_IDS = ['online', 'chat', 'market', 'sharing', 'leaderboards']
 // While maintenance is on, ask more often so the screen goes away soon
 // after it ends.
 const MAINT_EVERY_MS = 30 * 1000
@@ -189,7 +189,7 @@ export function hiddenPlayerCount() {
   return hiddenSets.players.size
 }
 
-// A paused feature ('online' | 'chat' | 'market' | 'sharing' | 'gallery'
+// A paused feature ('online' | 'chat' | 'market' | 'sharing'
 // | 'leaderboards').
 export function featureOff(id) {
   return Array.isArray(config.off) && config.off.includes(id)

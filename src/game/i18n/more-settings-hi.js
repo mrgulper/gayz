@@ -283,13 +283,8 @@ export default {
   serverAccessOpt_anyone: "कोई भी",
   serverAccessOpt_link: "सिर्फ़ लिंक से",
   serverAccessOpt_nobody: "कोई नहीं",
-  postcardsFromLabel: "पोस्टकार्ड किससे",
-  postcardsFromInfoText: "दोस्त: आपके मेलबॉक्स में सिर्फ़ दोस्त सूची के खिलाड़ियों के पोस्टकार्ड दिखते हैं। कोई नहीं: कोई पोस्टकार्ड नहीं दिखता।",
-  postcardsFromOpt_friends: "दोस्त",
-  postcardsFromOpt_nobody: "कोई नहीं",
   serverLockedToast: "वह सर्वर बंद है - होस्ट नए खिलाड़ियों को आने नहीं दे रहा।",
   otherProfileClanLabel: "क्लान",
-  postcardsHiddenNote: "{n} सेटिंग्स > पोस्टकार्ड किससे के कारण छिपे हैं।",
   // Wellbeing & Misc (ideas 73-80)
   settingsSectionWellbeing: "सेहत",
   settingsSectionVolume: "आवाज़ का स्तर",
