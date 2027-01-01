@@ -89,6 +89,7 @@ export class BlockMap {
     this._index = new Map() // type -> number
     this._cube = [false] // number -> drawn by the chunk mesher
     this._isCube = null
+    this.rev = 0 // goes up with every change (are the zombies' paths still right?)
     this._size = 0
     this._landSize = 0
     this._lastId = -1
@@ -183,6 +184,7 @@ export class BlockMap {
     } else if (this._cube[old]) c.cubes--
     if (this._cube[n]) c.cubes++
     c.types[i] = n
+    this.rev++
   }
 
   delete(key) {
@@ -197,6 +199,7 @@ export class BlockMap {
     const old = c.types[i]
     if (!old) return false
     c.types[i] = 0
+    this.rev++
     c.count--
     this._size--
     if (this._cube[old]) c.cubes--
@@ -205,6 +208,7 @@ export class BlockMap {
   }
 
   clear() {
+    this.rev++
     this._chunks.clear()
     this._size = 0
     this._landSize = 0

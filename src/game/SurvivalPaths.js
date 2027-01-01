@@ -9,15 +9,35 @@ import { PATH_EXTRA as PLANK_PATH_EXTRA } from './BoardUp.js'
 // for that pass (_memo) - the flood fill asks about each cell many times.
 export function _cellCode(surv, x, y, z) {
   const memo = surv._memo
-  if (memo) {
-    const k = cellKey(x, y, z)
-    const v = memo.get(k)
-    if (v !== undefined) return v
-    const code = surv.bm._cellIsLadder(x, y, z) ? -1 : surv.bm._cellSolidTop(x, y, z)
-    memo.set(k, code)
+  if (!memo) return surv.bm._cellCode(x, y, z)
+  // Near the middle: a plain list of numbers, far quicker than a Map.
+  const lx = x - memo.x0, ly = y - memo.y0, lz = z - memo.z0
+  if (lx >= 0 && ly >= 0 && lz >= 0 && lx < MEMO_W && ly < MEMO_H && lz < MEMO_W) {
+    const i = (lx * MEMO_W + lz) * MEMO_H + ly
+    const seen = memo.cells[i]
+    if (seen) return CODES[seen]
+    const code = surv.bm._cellCode(x, y, z)
+    let n = code === 0 ? 2 : code === 1 ? 5 : CODES.indexOf(code)
+    if (n < 0) n = CODES.push(code) - 1
+    memo.cells[i] = n
     return code
   }
-  return surv.bm._cellIsLadder(x, y, z) ? -1 : surv.bm._cellSolidTop(x, y, z)
+  const k = cellKey(x, y, z)
+  let code = memo.rest.get(k)
+  if (code === undefined) memo.rest.set(k, code = surv.bm._cellCode(x, y, z))
+  return code
+}
+
+// The cells one pass has looked up: a block of MEMO_W x MEMO_H x MEMO_W
+// round the middle as small numbers (0 = not yet, else its place in CODES),
+// the rest in a Map.
+const MEMO_W = 160
+const MEMO_H = 64
+const CODES = [undefined, -1, 0, 0.5, 0.875, 1]
+export function newMemo([x, y, z], old = null) {
+  const cells = old?.cells || new Uint8Array(MEMO_W * MEMO_W * MEMO_H)
+  if (old) cells.fill(0)
+  return { x0: x - MEMO_W / 2, y0: y - MEMO_H / 2, z0: z - MEMO_W / 2, cells, rest: new Map() }
 }
 
 export function _solid(surv, x, y, z) {
@@ -61,7 +81,7 @@ export function _neighbors(surv, x, y, z, out) {
     const nx = x + dx
     const nz = z + dz
     // Through a closed door (zombies bash it open): a longer way round.
-    if (surv._doorAt(nx, y, nz) && surv._solid(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
+    if (surv._solid(nx, y, nz) && surv._doorAt(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
       // Boarded up (BoardUp.js): longer still, so they look for another way.
       const planks = surv.boards?.doors.size ? surv.boards.planksAt(nx, surv._doorBottomY(nx, y, nz), nz) : 0
       out.push([nx, y, nz, 4 + planks * PLANK_PATH_EXTRA])
@@ -102,7 +122,7 @@ export function _cameFrom(surv, x, y, z, out) {
   for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
     const nx = x + dx
     const nz = z + dz
-    if (surv._doorAt(nx, y, nz) && surv._solid(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
+    if (surv._solid(nx, y, nz) && surv._doorAt(nx, y, nz) && surv._solid(nx, y - 1, nz)) {
       const planks = surv.boards?.doors.size ? surv.boards.planksAt(nx, surv._doorBottomY(nx, y, nz), nz) : 0
       out.push([nx, y, nz, 4 + planks * PLANK_PATH_EXTRA])
       continue
@@ -138,7 +158,9 @@ export function _rebuildFlow(surv, sources) {
 export function _startFlow(surv, sources) {
   const flow = new Map()
   for (const [x, y, z] of sources) flow.set(cellKey(x, y, z), 0)
-  surv._flowJob = { flow, buckets: [sources.map((c) => [...c])], b: 0, i: 0, visited: 0, memo: new Map() }
+  // (The list of cells is used again by the next pass.)
+  const memo = surv._flowMemo = newMemo(sources[0] || [0, 0, 0], surv._flowMemo)
+  surv._flowJob = { flow, buckets: [sources.map((c) => [...c])], b: 0, i: 0, visited: 0, memo }
 }
 
 // Works on the current job for up to budgetMs; true once it's done.

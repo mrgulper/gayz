@@ -23,6 +23,7 @@ import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
+import { glueStill } from './GlueStill.js'
 import {
   STEPS, ROWS, ROW_IDS, NOTE_NAMES, INSTS, TEMPOS, BPM_MIN, BPM_MAX, MAX_SONGS, NAME_MAX,
   emptyGrid, packGrid, unpackGrid, isOn, toggle, isEmpty, clampBpm, newId, cleanSong, exampleSong,
@@ -123,6 +124,7 @@ export class CampJukebox {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

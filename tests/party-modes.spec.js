@@ -2433,7 +2433,12 @@ test('Bungee Jump, the Jet Ski, the Zombie Diner and zombies that learn', async 
     v.heading = Math.PI / 2
     v.seaIn = 0
     const z0 = s.zombies.length
+    // (Straight ahead: it tries 10 random spots, and now and then all of
+    // them missed this narrow strip of water.)
+    const dice = Math.random
+    Math.random = () => 0.5
     s.vehicles.drive(0.05, {})
+    Math.random = dice
     out.jetSeaZombie = s.zombies.length === z0 + 1
     const sz = s.zombies[s.zombies.length - 1]
     v.air = 0

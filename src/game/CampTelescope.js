@@ -27,6 +27,7 @@ import { openScreen } from './CampScreen.js'
 import { saveShopProgress } from './Game.js'
 import { constellations } from './NightSky.js'
 import { dirOf } from './LostPetPosters.js'
+import { glueStill } from './GlueStill.js'
 
 export const STAR_KEY = 'gayz-star-book'
 export const TELE_FOV = 28
@@ -155,6 +156,7 @@ export class CampTelescope {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

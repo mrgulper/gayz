@@ -15,6 +15,7 @@ import { t } from './i18n.js'
 import { findWallStrip, makeLabel } from './CampTrophies.js'
 import { loadCreatures, shortName, tierColor } from './Creatures.js'
 import { zombieModel } from './TeamBattle.js'
+import { glueStill } from './GlueStill.js'
 
 export const MAX_ZOO = 8
 const WIDE = 8
@@ -82,6 +83,7 @@ export class CampZoo {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // Every frame (BuildCamp.update): they wander about the pen.

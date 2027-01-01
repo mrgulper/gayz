@@ -20,6 +20,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel } from './CampTrophies.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { makePerson, disposePerson, boxIn, disposeGroup } from './NpcPeople.js'
+import { glueStill } from './GlueStill.js'
 
 export const PIZZAS = 3
 export const HOT_S = 150
@@ -77,6 +78,7 @@ export class PizzaDelivery {
     g.rotation.y = this.spot.rot
     camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     // Where you stand to use it: in front of the counter.
     const c = Math.cos(this.spot.rot)
     const sn = Math.sin(this.spot.rot)

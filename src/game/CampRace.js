@@ -29,6 +29,7 @@ import { openScreen, closeScreen } from './CampScreen.js'
 import { loadCreatures, stats, levelOf, creatureName, creatureIconURL, bookKinds, MAX_LEVEL } from './Creatures.js'
 import { ZOMBIE_TIERS, ZOMBIE_TIER_IDS } from './ZombieNames.js'
 import { zombieModel, animalModel } from './TeamBattle.js'
+import { glueStill } from './GlueStill.js'
 
 export const RACERS = 6 // yours + 5 bots
 export const LANES = RACERS
@@ -226,6 +227,7 @@ export class CampRace {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

@@ -17,6 +17,7 @@ import { t } from './i18n.js'
 import { findWallStrip, makeLabel } from './CampTrophies.js'
 import { openNewspaper } from './Newspaper.js'
 import { openLostFound, loadLost } from './LostFound.js'
+import { glueStill } from './GlueStill.js'
 
 export const WIDE = 4
 const DEEP = 2
@@ -82,6 +83,7 @@ export class CampPlaza {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // The station you're at (closest within USE_R).

@@ -24,6 +24,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import { PlayFx } from './PlayFx.js'
+import { glueStill } from './GlueStill.js'
 
 export const FW_KEY = 'gayz-fireworks-show'
 export const SHAPES = ['ball', 'ring', 'willow', 'heart', 'star', 'smiley', 'zombie', 'crackle', 'fountain']
@@ -200,6 +201,7 @@ export class CampFireworks {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

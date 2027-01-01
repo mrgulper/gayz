@@ -25,6 +25,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { myPets, holderOf } from './PetTricks.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
+import { glueStill } from './GlueStill.js'
 
 export const MUD_PER_S = 0.06
 export const RAIN_PER_S = 0.012
@@ -396,6 +397,7 @@ export class CampTub {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // Where the pet stands in it (blocks).

@@ -22,6 +22,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { CYCLE_SECONDS } from './BuildSky.js'
 import { heldAction } from './Keybinds.js'
+import { glueStill } from './GlueStill.js'
 
 export const NIGHT_AT = 0.6 // this dark (0..1) = night enough to sleep
 export const SAFE_R = 16 // no zombie this close to doze off
@@ -145,6 +146,7 @@ export class CampHammock {
     this.camp.bm.scene.add(g)
     this.group = g
     this.bed = bed
+    glueStill(this, g)
   }
 
   _mid() {

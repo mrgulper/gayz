@@ -25,6 +25,7 @@ import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophies.js'
 import { openScreen } from './CampScreen.js'
+import { glueStill } from './GlueStill.js'
 
 export const ANTS_KEY = 'gayz-antfarm-v1'
 export const COLS = 30
@@ -385,6 +386,7 @@ export class CampAntFarm {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this.check()
   }
 

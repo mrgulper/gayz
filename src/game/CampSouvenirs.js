@@ -16,6 +16,7 @@ import { openScreen } from './CampScreen.js'
 import { passport } from './Passport.js'
 import { KINDS, souvenirOf, souvenirSvg, colorOf } from './Souvenirs.js'
 import { openSouvenirBag, souvenirBag } from './SouvenirShop.js'
+import { glueStill } from './GlueStill.js'
 
 export const SHELF_MAX = 12 // 4 on each of 3 boards
 const PER_BOARD = 4
@@ -110,6 +111,7 @@ export class CampSouvenirs {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this._fill()
   }
 
