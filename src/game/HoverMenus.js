@@ -46,8 +46,6 @@ const PANEL_MENUS = [
   { link: 'achievements-btn', panel: 'achievements-panel', tabs: '.achievements-mode-tab' },
   { link: 'gamemode-btn', panel: 'hub-panel', tabs: '.hub-tab', place: 'beside' },
   { link: 'settings-btn', panel: 'settings-panel', tabs: '.settings-tab', place: 'beside' },
-  // Gallery's sections, like the other bottom links (2026-10-30).
-  { link: 'nav-gallery-link', panel: 'gallery-panel', tabs: '.gallery-tabs .gallery-tab', place: 'footer' },
 ].map((m) => {
   const panel = () => document.getElementById(m.panel)
   // Tabs/sections the page shows right now (e.g. Friends' lists only
@@ -60,7 +58,7 @@ const PANEL_MENUS = [
     link: m.link,
     place: m.place || 'side',
     open: () => document.getElementById(m.link)?.click(),
-    labels: () => items().map((el) => (el.querySelector('.gallery-tab-label') || el).textContent.trim().replace(/\s+/g, ' ')),
+    labels: () => items().map((el) => el.textContent.trim().replace(/\s+/g, ' ')),
     target: (i) => items()[i],
     tabs: !!m.tabs,
   }
@@ -73,7 +71,7 @@ const CLOSE_DELAY_MS = 180
 // nothing - no card on top of the page, no dimming, the page stays open.
 // Only a click opens the other page (2026-10-24, Gaymi).
 const PAGE_PANELS = ['clan-panel', 'hub-panel', 'upgrades-panel', 'quests-panel', 'achievements-panel',
-  'profile-panel', 'credits-panel', 'gallery-panel', 'levels-panel', 'terms-panel', 'privacy-panel',
+  'profile-panel', 'credits-panel', 'levels-panel', 'terms-panel', 'privacy-panel',
   'skindesigner-panel', 'market-panel', 'pets-panel', 'shop-panel', 'whatsnew-panel', 'howtoplay-panel', 'today-panel', 'world-news-panel', 'feedback-panel',
   'friends-panel', 'other-profile-panel', 'menu-inventory-panel', 'server-panel', 'settings-panel', 'coming-soon-panel']
 const pageOpen = () => PAGE_PANELS.some((id) => {

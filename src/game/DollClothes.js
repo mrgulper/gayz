@@ -12,7 +12,7 @@
 // body part uses (x 56-63, y 16-47) holds it as coloured squares, one skin
 // pixel each, 4 bits per colour channel (so scaling, re-saving or a browser
 // that nudges canvas colours a little can't break it), with a checksum. So
-// servers, friends, the Gallery, Cloud Save and Download all carry it with no
+// servers, friends, Cloud Save and Download all carry it with no
 // extra code, and an ordinary skin has no strip and gets no clothes.
 //
 // A look: { owned: {face, hair, torso, coat, legs}, own: 16 hex digits (the

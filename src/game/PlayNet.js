@@ -33,6 +33,7 @@
 // exactly like a solo game until someone joins (its link, or Global's list
 // since 2026-11-16) - then it becomes
 // a normal server game (_promote), the same as Invite Friends.
+import { bountyOf, bountyTick, claimKill } from './Bounties.js'
 import * as THREE from 'three'
 import { wearCosmetics, cleanWorn, myWorn } from './Cosmetics.js'
 import { myKillEffect, cleanKillEffect } from './KillEffects.js'
@@ -266,7 +267,10 @@ export class PlayNet {
   // My spin ring hit another player (friendly fire in a custom lobby,
   // SpinRing._touchPlayers).
   queuePvp(to, dmg) {
-    if (this.rules?.ff && this._pvp.length < 10) this._pvp.push({ to, dmg })
+    if (!this.rules?.ff || this._pvp.length >= 10) return
+    this._pvp.push({ to, dmg })
+    const p = this.players.get(to)
+    if (p) p._iHitAt = performance.now()
   }
 
   // A ghost's boo on one of the host's zombies (Ghosts.js).
@@ -606,6 +610,9 @@ export class PlayNet {
         mine.tag = fresh
       }
       mine.nst = nst
+      bountyOf(this, mine, p.bty)
+      // Friendly fire: down right after I hit them, so it's my kill.
+      if (p.dead && !mine.dead && performance.now() - (mine._iHitAt || -1e9) < 5000) claimKill(this, pid)
       mine.cbub = cleanChatBubble(p.cbub)
       Object.assign(mine, { tyaw: p.yaw, dead: !!p.dead, pk: !!p.pk, gf: p.gf || null, weapon: p.weapon, dw: !!p.dw, held: p.held || '', firing: !!p.firing, emote: EMOTES.includes(p.emote) ? p.emote : '', sit: Math.max(0, Math.min(4, Number(p.sit) || 0)), trn: Math.max(0, Math.min(40, Number(p.trn) || 0)), trs: Math.max(-1, Math.min(1, Number(p.trs) || 0)), hat: cleanWorn(p.hat, 'hat'), cape: cleanWorn(p.cape, 'cape'), back: cleanWorn(p.back, 'back'), kfx: cleanKillEffect(p.kfx), trail: cleanTrail(p.trail), gskin: cleanGunSkin(p.gskin), phat: cleanPetHat(p.phat), ppaint: cleanPetPaint(p.ppaint), rpaint: cleanRidePaint(p.rpaint), veh: cleanRemote(p.veh), pins: cleanPins(p.pins), spray: p.spray || null, lane: Math.max(0, Math.min(15, Math.floor(Number(p.lane) || 0))), esc: !!p.esc, gh: cleanGhost(p.gh), kills: Number.isFinite(Number(p.kills)) ? Math.max(0, Math.floor(Number(p.kills))) : undefined, ring: cleanRemoteRing(p.ring), hk: cleanHook(p.hk), ping: cleanPing(p.ping), cls: typeof p.cls === 'string' ? p.cls.slice(0, 30) : '' })
       if (sharedFog) {
@@ -637,6 +644,7 @@ export class PlayNet {
     // A custom lobby says its rules once, in the chat.
     if (this._firstSync && this.rules) addChatSystemLine(this.game, rulesMessage(this.rules))
     syncHandicaps(this, res.hc)
+    bountyTick(this)
     this._firstSync = false
     // The owner dropping in: powers on once the game is running.
     if (this.owner && !this._ownerStarted) {

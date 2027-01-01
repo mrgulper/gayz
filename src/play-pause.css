@@ -856,8 +856,7 @@ html.ui-theme-old #play-photo-safari p.new { color: #7a3d0a; }
 html.ui-theme-biome #play-photo-safari p { background: var(--biome-surface); border-color: var(--biome-edge); }
 html.ui-theme-biome #play-photo-safari p.new { color: var(--biome-ink); }
 #play-photo-book { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
-#play-photo-post { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; }
-#play-photo-post[hidden] { display: none; }
+
 /* Selfie Cam: the Selfie button (lit while it's on) and the Emote button. */
 #play-photo-selfie, #play-photo-emote { height: 44px; padding: 0 18px; border-radius: 999px; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; }
 #play-photo-selfie svg { width: 20px; height: 20px; }

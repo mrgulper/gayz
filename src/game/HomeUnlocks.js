@@ -2,7 +2,7 @@
 // homepage; finished games (careerStats.totalRuns) bring the rest back:
 // 1 game = Store, Upgrades, Inventory, Quests (+ Features, Credits,
 // Feedback); 3 = Global (chat), Friendship, Cloud Save, Hall of Fame;
-// 5 = Market, Map Editor, Design a Skin, Gallery (= everything). Which
+// 5 = Market, Map Editor, Design a Skin (= everything). Which
 // tier an element belongs to is its `data-unlock` attribute in index.html;
 // `html[data-home-tier]` + CSS (08-homepage.css) hides the locked ones.
 // The "More..." nav button opens everything for good. Discord, Play,

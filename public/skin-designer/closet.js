@@ -6,7 +6,7 @@
 // stays the one truth. A look (which item is worn in each slot) is painted
 // into it by closet-paint.js, its 3D pieces come from shared/doll-clothes.js,
 // and the look itself hides in the picture's unused strip - so saving, Undo,
-// slots, Send, the Gallery and share links work with no code of their own.
+// slots, Send and share links work with no code of their own.
 //
 // Someone's own drawing is never thrown away by dressing it: `look.owned`
 // says which areas (face, hair, torso, coat, legs) the Closet has painted.
@@ -874,10 +874,8 @@ export function startCloset(app) {
     button('tbtn', 'Surprise me', surprise),
     button('tbtn', 'Take it all off', startOver),
     button('tbtn', 'Save outfit', saveOutfit),
-    button('tbtn', 'Post to Gallery', () => $('postToGalleryBtn').click()),
     button('tbtn primary', 'Wear it in Tazbot.io', () => $('sendToGayzBtn').click()),
   )
-  if (window.parent === window) foot.children[3].hidden = true
   // Little room (a phone, or the game's own panel): choosing something slides
   // the tabs out of the way, so the character and the closet are both in view.
   root.addEventListener('click', () => {

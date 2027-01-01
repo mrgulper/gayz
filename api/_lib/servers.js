@@ -431,7 +431,7 @@ async function kickSync(db, { server, serverId, base, playerId, live, updates, b
   }).slice(0, 20).map(([id, k]) => ({ id, n: k?.n || 'Survivor' }))
 }
 
-async function checkToken(db, serverId, playerId, token) {
+export async function checkToken(db, serverId, playerId, token) {
   if (!validId(serverId) || !validId(playerId) || typeof token !== 'string') throw new ServerError(400, 'bad-request')
   const real = await db.get(`serverSecrets/${serverId}/${playerId}`)
   if (!real || real !== token) throw new ServerError(403, 'not-in-server')
@@ -1503,6 +1503,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
     for (const h of [].concat(body.pvp || []).slice(0, 10)) {
       if (!h || !live.has(h.to) || h.to === playerId || server.players?.[h.to]?.ghost) continue
       updates[`${base}/players/${h.to}/hurt/${newId(8)}`] = num(h.dmg, 0, 500)
+      // (Who hurt them last, for a bounty on them: bounties.js.)
+      updates[`${base}/players/${h.to}/hb`] = { by: playerId, at: now }
     }
   }
   // Lobby Raffle (see raffleSync).
@@ -1523,6 +1525,8 @@ export async function syncServer(db, body = {}, now = Date.now()) {
   for (const [pid, p] of Object.entries(server.players || {})) {
     if (pid === playerId || !live.has(pid) || !p || p.ghost) continue
     out.players[pid] = { own: p.own ? 1 : 0, nick: p.nick, x: p.x, y: p.y, z: p.z, yaw: p.yaw, weapon: p.weapon, held: p.held || '', firing: !!p.firing, dead: !!p.dead, pk: p.pk ? 1 : 0, emote: p.emote || '', hat: p.hat || '', cape: p.cape || '', back: p.back || '', kfx: p.kfx || '', trail: p.trail || '', jfx: p.jfx || '', dfx: p.dfx || '', jn: Number(p.jn) || 0, nst: p.nst || '', cbub: p.cbub || '', gskin: p.gskin || '', phat: p.phat || '', ppaint: p.ppaint || '', rpaint: p.rpaint || '', veh: Array.isArray(p.veh) ? p.veh : [], pins: pinsFor(p.pins, me.nick), sit: Number(p.sit) || 0, trn: Number(p.trn) || 0, trs: Number(p.trs) || 0, spray: p.spray || null, ping: p.ping || null, lane: Number(p.lane) || 0, esc: p.esc ? 1 : 0, gh: p.gh || null, fog: p.fog || null, kills: Number(p.kills) || 0, ring: p.ring || null, fw: p.fw || null, sl: p.sl || null, my: p.my || null, bb: p.bb || null, sm: p.sm || null, cls: p.cls || '', ...(p.gf ? { gf: p.gf } : {}), ...(Array.isArray(p.rl) ? { rl: p.rl } : {}), ...(p.rc ? { rc: p.rc } : {}) }
+    // The coins on their head (bounties.js).
+    if (p.bty > 0) out.players[pid].bty = Math.round(num(p.bty, 0, 1e9))
     // A chat bubble: its number (new one = new bubble) and how long ago.
     if (p.say?.text) out.players[pid].say = { n: p.say.n, text: p.say.text, age: Math.max(0, now - (p.say.at || 0)) }
   }

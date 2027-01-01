@@ -1526,9 +1526,12 @@ test('Stargazing: telescope zooms at night, spotting fills the Star Book once ea
       bm._pitch = Math.asin(d.y)
     }
     const coins = g.coins
-    aim('sword')
-    await wait(150)
     stand(); aim('sword')
+    // The camera turns on the next drawn frame, which can take longer than a
+    // fixed wait on CI: wait until it really points there (up to 10 s).
+    const sword = L.constellations().find((c) => c.id === 'sword').dir
+    const facing = () => sword.dot(bm.camera.getWorldDirection(sword.clone()))
+    for (let i = 0; i < 200 && facing() < 0.9999; i++) { await wait(50); stand(); aim('sword') }
     for (let i = 0; i < 4; i++) { bm.camera.updateMatrixWorld(); T.update(0.4) }
     out.spotted = T._found.has('sword') && g.coins === coins + L.STAR_COINS
     out.saved = localStorage.getItem(L.STAR_KEY) === '{"sword":true}'

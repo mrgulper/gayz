@@ -283,13 +283,8 @@ export default {
   serverAccessOpt_anyone: "Anyone",
   serverAccessOpt_link: "Link Only",
   serverAccessOpt_nobody: "Nobody",
-  postcardsFromLabel: "Postcards From",
-  postcardsFromInfoText: "Friends: only postcards from players on your Friends list show in your mailbox. Nobody: no postcards show.",
-  postcardsFromOpt_friends: "Friends",
-  postcardsFromOpt_nobody: "Nobody",
   serverLockedToast: "That server is locked - the host isn't letting new players in.",
   otherProfileClanLabel: "Clan",
-  postcardsHiddenNote: "{n} hidden by Settings > Postcards From.",
   // Wellbeing & Misc (ideas 73-80)
   settingsSectionWellbeing: "Wellbeing",
   settingsSectionVolume: "Volume",

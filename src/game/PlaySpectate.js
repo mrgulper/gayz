@@ -21,11 +21,9 @@
 // saves a PNG (BuildMode.render reads the picture straight after drawing
 // it - the canvas keeps no copy).
 //
-// Filters and posting (2026-10-31, Gaymi's idea list: "add filters, then
-// post the picture to your Gallery"): a row of PHOTO_FILTERS (colour
+// Filters (2026-10-31, Gaymi's idea list): a row of PHOTO_FILTERS (colour
 // matrices, so the live look - an SVG filter on the game's canvas - and
-// the saved picture are the same), and once a photo's taken, Post to
-// Gallery sends it (a smaller JPEG) to the Gallery's Photo section.
+// the saved picture are the same).
 //
 // Selfie Cam (2026-11-27, Gaymi: "a button in photo mode that turns the
 // camera around to face my character, so I can pose with an emote"):
@@ -44,13 +42,8 @@ import { BOTTOM } from './Underground.js'
 import { BLOCK_TYPES } from './BuildMode.js'
 import { blockFaceCanvases } from './BlockTextures.js'
 import { t } from './i18n.js'
-import { stopPrivate } from './PrivateStop.js'
-import { postToGallery } from './GalleryUI.js'
-import { limitWords } from './PostLimits.js'
 import { PHOTO_FILTERS, filterDefs, applyFilter } from './PhotoFilters.js'
-import { isOffline } from './Offline.js'
 import { SKY_WEATHERS } from './BuildSky.js'
-import { _censorText } from './Game.js'
 import { rememberPhoto } from './PhotoAlbum.js'
 import { PhotoSafari } from './PhotoSafari.js'
 
@@ -65,10 +58,6 @@ const EYE = 1.62 // blocks above a player's feet
 // follows the camera, not millions of blocks.
 const FLOOR_SIZE = 1024 // blocks across
 const MIN_EYE = BOTTOM + 0.4 // lowest the camera goes, in blocks
-
-// A posted photo: a JPEG this wide at most, and under the Gallery's limit.
-const POST_WIDTH = 960
-const POST_MAX = 290000
 
 // Selfie Cam: how far the camera is from you (blocks), where it aims (blocks
 // above your feet - your chest), how fast W / S move it, and the little
@@ -240,7 +229,6 @@ export class PlaySpectate {
         <div id="play-photo-btns">
           <button type="button" id="play-photo-exit"></button>
           <button type="button" id="play-photo-book"></button>
-          <button type="button" id="play-photo-post" hidden></button>
           <button type="button" id="play-photo-emote" hidden></button>
           <button type="button" id="play-photo-selfie" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><path d="M9 12a3 3 0 0 1 5.2-2"/><path d="M15 14a3 3 0 0 1-5.2 2"/><path d="M14.4 8.2v2h-2M9.6 17.8v-2h2"/></svg><span></span></button>
           <button type="button" id="play-photo-shutter"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h4l2-3h6l2 3h4v12H3z"/><circle cx="12" cy="13" r="4"/></svg></button>
@@ -283,7 +271,7 @@ export class PlaySpectate {
         this.customSky.weather = e.target.value
         this.setSky('custom')
       })
-      for (const id of ['play-photo-exit', 'play-photo-shutter', 'play-photo-post', 'play-photo-book', 'play-photo-selfie', 'play-photo-emote']) {
+      for (const id of ['play-photo-exit', 'play-photo-shutter', 'play-photo-book', 'play-photo-selfie', 'play-photo-emote']) {
         ui.querySelector(`#${id}`).addEventListener('pointerdown', (e) => e.stopPropagation())
       }
       // The zoom and tilt sliders (and Reset): touches and clicks stay here.
@@ -297,10 +285,6 @@ export class PlaySpectate {
       const endPinch = (e) => { if (e.touches.length < 2) this._pinch = null }
       window.addEventListener('touchend', endPinch, { passive: true, capture: true })
       window.addEventListener('touchcancel', endPinch, { passive: true, capture: true })
-      ui.querySelector('#play-photo-post').addEventListener('click', (e) => {
-        e.stopPropagation()
-        this.postPhoto()
-      })
       ui.querySelector('#play-photo-selfie').addEventListener('click', (e) => {
         e.stopPropagation()
         this.setSelfie(!this.selfie)
@@ -333,9 +317,6 @@ export class PlaySpectate {
     this._selfieUi()
     ui.querySelector('#play-photo-shutter').setAttribute('aria-label', t('photoModeSnap'))
     ui.querySelector('#play-photo-shutter').title = t('photoModeSnap')
-    const post = ui.querySelector('#play-photo-post')
-    post.textContent = t('photoModePost')
-    post.hidden = !this._lastPhoto
     for (const b of ui.querySelectorAll('[data-filter]')) {
       b.textContent = t(`photoFilter_${b.dataset.filter}`)
       b.classList.toggle('active', b.dataset.filter === this.filter)
@@ -548,40 +529,6 @@ export class PlaySpectate {
     ui.querySelector('#play-photo-sky-weather').value = this.customSky.weather
   }
 
-  // Post to Gallery: the last photo taken, to the Photo section.
-  async postPhoto() {
-    const shot = this._lastPhoto
-    const game = this.bm.game
-    if (!shot || !game || this._posting) return
-    if (isOffline()) return this._note(t('needsInternet'))
-    if (!game._cloudUid) return this._note(t('gallerySignIn'))
-    if (document.pointerLockElement) document.exitPointerLock()
-    const name = window.prompt(t('photoPostPrompt'), '')
-    const title = _censorText((name || '').trim()).slice(0, 40)
-    if (!title) return
-    if (stopPrivate(game, title, (why) => this._note(why))) return
-    // A smaller JPEG, a little smaller again until it fits.
-    let image = ''
-    for (let w = Math.min(POST_WIDTH, shot.width); w >= 240 && !image; w = Math.round(w * 0.75)) {
-      const c = document.createElement('canvas')
-      c.width = w
-      c.height = Math.round((shot.height * w) / shot.width)
-      c.getContext('2d').drawImage(shot, 0, 0, c.width, c.height)
-      const url = c.toDataURL('image/jpeg', 0.8)
-      if (url.length <= POST_MAX) image = url
-    }
-    if (!image) return this._note(t('galleryPostFailed'))
-    this._posting = true
-    try {
-      await postToGallery(game, { kind: 'photo', title, image })
-      this._note(t('galleryPosted'))
-    } catch (err) {
-      this._note(limitWords(err, t) || t('galleryPostFailed'))
-    } finally {
-      this._posting = false
-    }
-  }
-
   // A short note in the middle of the screen ("Photo saved!").
   _note(text) {
     const saved = document.getElementById('play-photo-saved')
@@ -605,17 +552,14 @@ export class PlaySpectate {
     const stamp = [d.getFullYear(), d.getMonth() + 1, d.getDate(), d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, '0')).join('-')
     try {
       // Copied now (the game's canvas is cleared after this frame), with
-      // the filter baked in; kept for Post to Gallery.
+      // the filter baked in.
       const shot = document.createElement('canvas')
       shot.width = canvas.width
       shot.height = canvas.height
       shot.getContext('2d', { willReadFrequently: true }).drawImage(canvas, 0, 0)
       applyFilter(shot, PHOTO_FILTERS.find(([f]) => f === this.filter)?.[1])
-      this._lastPhoto = shot
       // Also kept on this device for the camp's Photo Jigsaw (PhotoAlbum.js).
       rememberPhoto(shot).catch(() => {})
-      const post = document.getElementById('play-photo-post')
-      if (post) post.hidden = false
       shot.toBlob((blob) => {
         if (!blob) return
         const url = URL.createObjectURL(blob)

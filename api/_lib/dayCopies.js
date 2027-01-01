@@ -1,5 +1,5 @@
 // A daily copy of what players make together (2026-12-30): clans (with their
-// members and Clan HQ), Gallery posts, shared maps and Map Editor builds.
+// members and Clan HQ), shared maps and Map Editor builds.
 // The saves themselves are copied by timeMachine.js.
 //
 // Firestore dayCopies/{id} { uid (whose it is), g (its clan, or ''), kind,
@@ -17,7 +17,7 @@
 // Once a day (Los Angeles) the site check's poke walks through every doc of
 // KINDS, names and times only (1 read each), and copies the ones that are
 // new or changed. What it had yesterday and isn't there any more, or was
-// changed, stays KEEP_DAYS longer. A picture or shared map can't be changed,
+// changed, stays KEEP_DAYS longer. A shared map can't be changed,
 // so likes on it never make a new copy.
 //
 // Something new players make together? Add it to KINDS (and its `uid`, so
@@ -45,7 +45,6 @@ const KINDS = [
   { kind: 'clan', coll: 'clans', re: /^clans\/[^/]+$/, uid: (p, f) => text(f.leaderId), name: (p, f) => text(f.name), g: (p) => part(p, 1) },
   { kind: 'member', coll: 'members', group: true, re: /^clans\/[^/]+\/members\/[^/]+$/, uid: (p) => part(p, 3), name: (p, f) => text(f.nickname), g: (p) => part(p, 1) },
   { kind: 'hq', coll: 'clanHq', re: /^clanHq\/[^/]+$/, uid: (p, f) => text(f.editedByUid), name: (p, f) => text(f.name), g: (p) => part(p, 1) },
-  { kind: 'gallery', coll: 'gallery', still: true, re: /^gallery\/[^/]+$/, uid: (p, f) => text(f.creatorUid), name: (p, f) => text(f.title) },
   { kind: 'map', coll: 'sharedMaps', still: true, re: /^sharedMaps\/[^/]+$/, uid: (p, f) => text(f.creatorUid), name: (p, f) => text(f.name) },
   { kind: 'build', coll: 'builds', group: true, re: /^saves\/[^/]+\/builds\/buildmode-(slot-|map3-)[a-z0-9-]+$/, uid: (p) => part(p, 1), name: (p) => part(p, 3) },
 ]
@@ -195,7 +194,8 @@ export async function lostThings(fs, uid, now = Date.now()) {
   const clans = [...new Set(own.filter((r) => r.data.kind === 'clan').map((r) => r.data.g))].slice(0, 5)
   const hqs = (await Promise.all(clans.map((g) => fs.find({ coll: 'dayCopies', field: 'g', value: g, fields: ROW, limit: 200 })))).flat().filter((r) => r.data.kind === 'hq')
   return [...own.filter((r) => !['member', 'hq'].includes(r.data.kind)), ...hqs]
-    .filter((r) => r.data.until > now)
+    // (Only kinds there still are: no Gallery posts since 2027-01-01.)
+    .filter((r) => r.data.until > now && KIND[r.data.kind])
     .map((r) => ({ id: r.id, kind: r.data.kind, name: cleanText(r.data.name, 60), made: r.data.made, until: r.data.until }))
     .sort((a, b) => b.made - a.made)
     .slice(0, 60)

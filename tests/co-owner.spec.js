@@ -11,16 +11,12 @@ const DAY = 86400000
 
 async function setUp(tabs = ALL) {
   const db = fakeServerDb()
-  const gone = []
   const fs = {
     accountsByPid: async (pid) => (pid === 'BADDY1' ? [{ uid: 'uidBad', nickname: 'Baddy', bestNight: 3, lastActiveAt: 5, clanId: 'c' }] : []),
     accountsByName: async () => [],
     accountByUid: async (uid) => ({ pid: uid === 'uidBoss' ? 'BOSS01' : 'BADDY1' }),
     topBy: async () => [],
     reports: async () => [],
-    tvBans: async () => [],
-    tvBanSet: async () => {},
-    deleteTvClip: async (id) => { gone.push(id) },
   }
   await db.update({
     'roles/BOSS01': { r: { owner: true }, nick: 'Boss', at: 1 },
@@ -98,7 +94,6 @@ test('small things happen at once with their name on it, big ones wait for a yes
   // Forever, in every spelling the ban itself would read as forever.
   for (const minutes of [0, '0', null, '', false]) expect((await co('kick', { pid: 'BADDY1', nick: 'Baddy', minutes })).asked, String(minutes)).toBe(true)
   expect((await co('mute', { pid: 'BADDY1', minutes: 0 })).asked).toBe(true)
-  for (const minutes of [0, 0.5, 20000]) expect((await co('tvBan', { uid: 'uidBad', minutes })).asked, String(minutes)).toBe(true)
   expect((await db.get('bans/BADDY1')).until).toBeGreaterThan(0)
   expect(await db.get('mutes/BADDY1')).toBe(null)
   // The same question twice is one question.
@@ -139,7 +134,7 @@ test('small things happen at once with their name on it, big ones wait for a yes
 test('never on the owner, and not too much in one hour', async () => {
   const { db, co, made } = await setUp()
   await db.update({ 'serverPids/srv1/slot1': 'BOSS01' })
-  for (const [a, args] of [['kick', { pid: 'BOSS01', minutes: 60 }], ['kick', { pid: 'BOSS01', minutes: 0 }], ['kick', { serverId: 'srv1', slot: 'slot1', minutes: -1 }], ['warn', { pid: 'BOSS01', text: 'x' }], ['mute', { pid: 'BOSS01', minutes: 60 }], ['tvBan', { uid: 'uidBoss', minutes: 60 }], ['lbHide', { uid: 'uidBoss' }]]) {
+  for (const [a, args] of [['kick', { pid: 'BOSS01', minutes: 60 }], ['kick', { pid: 'BOSS01', minutes: 0 }], ['kick', { serverId: 'srv1', slot: 'slot1', minutes: -1 }], ['warn', { pid: 'BOSS01', text: 'x' }], ['mute', { pid: 'BOSS01', minutes: 60 }], ['lbHide', { uid: 'uidBoss' }]]) {
     expect(await code(co(a, args)), a).toBe('is-owner')
   }
   expect(await db.get('bans/BOSS01')).toBe(null)
@@ -148,9 +143,3 @@ test('never on the owner, and not too much in one hour', async () => {
   expect(await code(co('state'))).toBe('worked')
 })
 
-// The Full ban box is the owner's: an extra word never gets through.
-test('extra words in a request are dropped', async () => {
-  const { db, co } = await setUp()
-  await co('tvBan', { uid: 'uidBad', minutes: 60, full: true })
-  expect(await db.get('ipBans')).toBe(null)
-})

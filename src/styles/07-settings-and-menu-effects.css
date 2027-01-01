@@ -1129,7 +1129,6 @@ html.reduce-transparency #upgrades-panel,
 html.reduce-transparency #credits-panel,
 html.reduce-transparency #terms-panel,
 html.reduce-transparency #skindesigner-panel,
-html.reduce-transparency #gallery-panel,
 html.reduce-transparency #levels-panel,
 html.reduce-transparency #privacy-panel,
 html.reduce-transparency #shop-panel,
@@ -1310,7 +1309,6 @@ html.theme-lighter #app { filter: brightness(1.25); }
   gap: 9px;
   text-align: left;
 }
-
 
 /* Settings > General > Your Settings Changes (SettingsLog.js): newest
    first, in its own short scroll box. Colours come from the panel's own

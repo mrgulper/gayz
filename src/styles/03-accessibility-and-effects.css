@@ -45,7 +45,6 @@ html.large-text-mode #profile-panel,
 html.large-text-mode #credits-panel,
 html.large-text-mode #terms-panel,
 html.large-text-mode #skindesigner-panel,
-html.large-text-mode #gallery-panel,
 html.large-text-mode #levels-panel,
 html.large-text-mode #privacy-panel,
 html.large-text-mode #shop-panel,
@@ -188,7 +187,6 @@ html.high-contrast-mode #app {
    as everything else rather than being the one holdout still red). Only
    applies to redgreen - see the big comment above for why blueyellow
    deliberately leaves these two at their default red. */
-
 
 /* Reduce Flashing Effects (accessibility) - dampens peak intensity (via
    filter: opacity, which multiplies on top of whatever the keyframe's own
@@ -782,7 +780,6 @@ html.ui-theme-old select {
 #credits-panel .panel-box,
 #terms-panel .panel-box,
 #skindesigner-panel .panel-box,
-#gallery-panel .panel-box,
 #levels-panel .panel-box,
 #privacy-panel .panel-box,
 #today-panel .panel-box,

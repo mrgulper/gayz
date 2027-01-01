@@ -15,7 +15,6 @@ const src = file('CloudSync.js')
 test('the rules and the game agree: same limits, every counted place, the poll', () => {
   const inRules = JSON.parse(src.match(/function postCap\(kind\) \{\s*return (\{[^}]+\})/)[1].replaceAll("'", '"'))
   expect(inRules).toEqual(POST_LIMITS)
-  expect(Number(file('GayzTV.js').match(/TV_DAILY_CAP = (\d+)/)[1])).toBe(POST_LIMITS.tv)
   const counted = new Set([...src.matchAll(/&& counted\('([a-z]+)'/g)].map((m) => m[1]))
   expect([...counted].sort()).toEqual(Object.keys(POST_LIMITS).sort())
   const poll = file('GameHelpers.js')
@@ -96,21 +95,21 @@ test('posting counts up, stops at the limit, and works before the new rules too'
     const cloud = g._marketApi() // CloudSync itself
     const n = (kind) => docs.get(`postDays/me_${kind}`)?.n
     const tried = async (fn) => { try { await fn(); return 'ok' } catch (err) { return err.code || err.message } }
-    const post = () => tried(() => cloud.createGalleryPost({ kind: 'photo', title: 'x', creatorUid: 'me', creatorNickname: 'Me', image: 'data:image/png;base64,AAAA' }))
+    const post = () => tried(() => cloud.shareMap('me', 'Me', 'x', 'blank', 'x', 1))
     const out = {}
-    out.first = [await post(), n('gallery')]
+    out.first = [await post(), n('map')]
     for (let i = 0; i < 9; i++) await post()
-    out.full = [n('gallery'), await post(), n('gallery')]
+    out.full = [n('map'), await post(), n('map')]
     // A new day on the server, while this device still thinks it's the old one.
     serverNow += DAY
-    docs.set('postDays/me_gallery', { ...docs.get('postDays/me_gallery'), n: 4 })
-    out.newDay = [await post(), n('gallery')]
+    docs.set('postDays/me_map', { ...docs.get('postDays/me_map'), n: 4 })
+    out.newDay = [await post(), n('map')]
     serverNow -= DAY
-    docs.delete('postDays/me_gallery')
+    docs.delete('postDays/me_map')
     // Another tab gets in between.
     await post()
-    sneak = [[{ path: 'gallery/other' }, {}], [{ path: 'postDays/me_gallery' }, { kind: 'gallery', n: 2, at: 'now', last: 'gallery/other' }]]
-    out.otherTab = [await post(), n('gallery')]
+    sneak = [[{ path: 'sharedMaps/OTHER1' }, {}], [{ path: 'postDays/me_map' }, { kind: 'map', n: 2, at: 'now', last: 'sharedMaps/OTHER1' }]]
+    out.otherTab = [await post(), n('map')]
     // Asking the same friend twice is still "already sent", not the limit.
     out.friend = [await tried(() => cloud.sendFriendRequest('bob', 'me', 'Me')), await tried(() => cloud.sendFriendRequest('bob', 'me', 'Me')), n('friend')]
     // The rules from before: saved the old way, nothing counted.

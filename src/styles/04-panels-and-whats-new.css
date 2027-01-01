@@ -191,7 +191,6 @@ html.ui-theme-old .panel-box :not(input, select, option, textarea, :is(.panel-cl
 #terms-panel,
 #privacy-panel,
 #skindesigner-panel,
-#gallery-panel,
 #levels-panel,
 #today-panel,
 #world-news-panel,
@@ -632,8 +631,6 @@ html.ui-theme-old #update-available-refresh-btn {
   color: rgba(255, 255, 255, 0.75);
 }
 
-
-
 #credits-content a,
 #terms-content a,
 #privacy-content a,
@@ -703,7 +700,6 @@ html.ui-theme-old #update-available-refresh-btn {
   font-size: 12px;
   color: rgba(255, 255, 255, 0.6);
 }
-
 
 /* Credits' Discord / Privacy / Terms links row. */
 .credits-links-row {

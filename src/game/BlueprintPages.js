@@ -67,7 +67,7 @@ export function pagesOf(setId, p = loadPages()) {
   return ownsShopCosmetic(set.skin) ? PAGES : bits(p[setId] || 0)
 }
 
-// The Shop / Gallery line for a blueprint skin: "Pages 2/5".
+// The Shop line for a blueprint skin: "Pages 2/5".
 export function blueprintLine(skin) {
   const set = setOfSkin(skin)
   return set ? t('bpPagesLine', { n: pagesOf(set.id), max: PAGES }) : ''

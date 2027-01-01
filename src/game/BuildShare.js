@@ -12,7 +12,6 @@
 import * as CloudSync from './CloudSync.js'
 import { t } from './i18n.js'
 import { stopPrivate } from './PrivateStop.js'
-import { postToGallery } from './GalleryUI.js'
 import { limitWords } from './PostLimits.js'
 import { creatorTotals, creatorGemsReady, claimCreatorGems, MY_MAPS_MAX, PLAYS_PER_GEM, LIKES_PER_GEM, WEEK_CAP } from './CreatorRewards.js'
 
@@ -173,41 +172,6 @@ export class BuildShare {
     const codeEl = document.getElementById('community-maps-shared-code')
     if (codeEl) codeEl.textContent = result.code
     if (this.banner) this.banner.style.display = 'flex'
-    return result.code
-  }
-
-  // Post to Gallery (2026-10-16): shares the map under a code (so others
-  // can Play or Edit it from the Gallery) and posts a picture of it to the
-  // Gallery's Map section, where everyone can like and comment on it.
-  async postToGallery() {
-    const uid = this._uid()
-    if (!uid) {
-      this._toast(t('gallerySignIn'))
-      return null
-    }
-    const name = window.prompt(t('shareNamePrompt'), this.bm._slotName())
-    if (!name || !name.trim()) return null
-    if (stopPrivate(this.bm.game, name, (why) => this._toast(why))) return null
-    const title = name.trim().slice(0, 30)
-    const image = this._mapPicture()
-    const { base, data, blockCount } = this.bm._shareData()
-    if (data.length > 900000) {
-      this._toast(t('shareTooLarge'))
-      return null
-    }
-    const nickname = (this.bm.game?.settings?.nickname || 'Player').slice(0, 24)
-    const result = await this.api().shareMap(uid, nickname, title, base, data, blockCount).catch((err) => ({ ok: false, err }))
-    if (!result?.ok || !image) {
-      this._toast(limitWords(result?.err, t) || t(result?.ok ? 'galleryPostFailed' : 'shareFailed'))
-      return null
-    }
-    try {
-      await postToGallery(this.bm.game, { kind: 'map', title, image, mapCode: result.code })
-    } catch (err) {
-      this._toast(limitWords(err, t) || t('galleryPostFailed'))
-      return null
-    }
-    this._toast(t('galleryPosted'))
     return result.code
   }
 

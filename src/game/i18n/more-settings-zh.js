@@ -283,13 +283,8 @@ export default {
   serverAccessOpt_anyone: "任何人",
   serverAccessOpt_link: "仅限链接",
   serverAccessOpt_nobody: "无人",
-  postcardsFromLabel: "明信片来自",
-  postcardsFromInfoText: "好友:邮箱里只显示好友列表中玩家寄来的明信片。无人:不显示任何明信片。",
-  postcardsFromOpt_friends: "好友",
-  postcardsFromOpt_nobody: "无人",
   serverLockedToast: "该服务器已锁定——房主不让新玩家进入。",
   otherProfileClanLabel: "公会",
-  postcardsHiddenNote: "{n} 张被 设置 > 明信片来自 隐藏。",
   // Wellbeing & Misc (ideas 73-80)
   settingsSectionWellbeing: "健康",
   settingsSectionVolume: "音量",

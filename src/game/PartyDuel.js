@@ -18,6 +18,7 @@
 // The arena is real blocks (BuildSurvival `_placed`, gone when the game
 // ends), put in on every screen. The host keeps everyone's duel health.
 // Meshes only, never a light.
+import { claimKill } from './Bounties.js'
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -262,6 +263,7 @@ export class PartyDuel {
     if (even && pm.phase === 'end' && was.phase === 'play' && this.fighters.includes(pm.myId) && pm.winner !== 'tie') {
       const won = pm.winner === pm.myId
       const d = loadDuel()
+      if (won) claimKill(s.net, this._other(pm.myId))
       if (won) {
         d.rating += WIN_PTS
         d.wins++

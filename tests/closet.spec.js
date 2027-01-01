@@ -140,7 +140,7 @@ test('Photo Booth: pose, background, stickers, save', async ({ page }) => {
   expect(colors.n).toBeGreaterThan(20)
 })
 
-// Servers and the Gallery get a copy with fewer pixels when a skin is too
+// Servers get a copy with fewer pixels when a skin is too
 // big (serverSkin, smallerSkin): the clothes hidden in it must survive.
 test('the look survives a smaller copy, small enough for a server', async ({ page }) => {
   await openCloset(page)

@@ -29,6 +29,7 @@ import { accountUid } from './roles.js'
 import { validPid, activeBan, activeMute } from './admin.js'
 import { sendAlert } from './inbox.js'
 import { forgetCopies } from './dayCopies.js'
+import { forgetBounties } from './bounties.js'
 import { POST_LIMITS } from '../../src/game/PostLimits.js'
 
 export const WAIT_DAYS = 14
@@ -153,6 +154,7 @@ async function ownsPid(fs, uid, pid) {
 
 // What the game's server keeps by account and by Player ID.
 async function serverStep({ db, fs, uid, now }) {
+  await forgetBounties(db, uid)
   const drop = { [`cheatSeen/${uid}`]: null, [`galleryReportDay/${uid}`]: null, [`roleAsks/${uid}`]: null, [`liveConfig/hidden/players/${uid}`]: null }
   const role = await db.get(`roleUids/${uid}`)
   drop[`roleUids/${uid}`] = null
@@ -226,7 +228,7 @@ async function ownStep(ctx) {
   if (!(await sweepAll(ctx, own.map((p) => [{ parent: `${p.split('/')[0]}/${uid}`, coll: p.split('/')[1] }, p.startsWith('guestbook') ? REPORTS : {}])))) return false
   const docs = ['leaderboard', 'ghostTeams', 'petTrophies', 'dmArenas', 'camps', 'songs', 'tvDaily'].map((c) => `${c}/${uid}`)
   for (const room of ['global', 'server', 'clan']) docs.push(`chatClock/${uid}_${room}`)
-  for (const kind of Object.keys(POST_LIMITS)) docs.push(`postDays/${uid}_${kind}`)
+  for (const kind of [...Object.keys(POST_LIMITS), 'gallery', 'comment', 'card', 'tv']) docs.push(`postDays/${uid}_${kind}`)
   // A mute or a Tazbot.io TV ban that isn't over stays.
   for (const c of ['chatMutes', 'tvBans']) {
     const until = (await fs.readDoc(`${c}/${uid}`, ['until']))?.until
