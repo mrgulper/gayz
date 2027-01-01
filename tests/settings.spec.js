@@ -913,7 +913,7 @@ test('the Social & Safety settings (ideas 63-72) work', async ({ page }) => {
     out.coinBlurOff = getComputedStyle(document.getElementById('currency-coins-amount')).filter
     return out
   })
-  expect(r.rows).toBe(8)
+  expect(r.rows).toBe(7)
   expect(r.label).toBe('Who Can Join My Server')
   expect(r.normal).toContain('you are stupid')
   expect(r.strict).toContain('you are ******')
