@@ -37,6 +37,7 @@ export const SHARES = {
   code: 5, // guests using one gift code
   vote: 5, // guests voting in one poll
   claimId: 5, // changes of Player ID a day
+  bounty: 20, // bounties put on players a day (bounties.js)
 }
 
 // --- Whose call is this ---

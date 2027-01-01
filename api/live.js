@@ -49,6 +49,7 @@
 //                                  or see if it's on its way (deleteAccount.js)
 //   { action: 'claimId', tok, pid, buy } -> this Player ID becomes this
 //                                  account's (whoAsks.js)
+//   { action: 'bounty', tok, do, ... } -> player bounties (bounties.js)
 // `tok` = the player's Firebase sign-in, sent with every call that is about
 // one player when they have one.
 // One function for both (Vercel's free plan caps how many there are).
@@ -67,6 +68,7 @@ import { ON_TEST_SITE, playerPass } from './_lib/testSite.js'
 import { worldAdd } from './_lib/worldAdd.js'
 import { galleryReport } from './_lib/galleryReports.js'
 import { accountCall, runDeletes } from './_lib/deleteAccount.js'
+import { bountyCall } from './_lib/bounties.js'
 import { claimId, mustBeMine } from './_lib/whoAsks.js'
 import { copyThings } from './_lib/dayCopies.js'
 import { closeOldRooms } from './_lib/oldRooms.js'
@@ -115,6 +117,7 @@ export default handle(async (db, body) => {
   if (body.action === 'worldAdd') return worldAdd(db, firestore(), body)
   if (body.action === 'galleryReport') return galleryReport(db, firestore(), body)
   if (body.action === 'account') return accountCall(db, firestore(), body)
+  if (body.action === 'bounty') return bountyCall(db, firestore(), body)
   if (body.action === 'claimId') return claimId(db, firestore(), body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
   // every 2 minutes). Trouble there never touches the player's answer.

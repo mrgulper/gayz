@@ -29,6 +29,7 @@ import { accountUid } from './roles.js'
 import { validPid, activeBan, activeMute } from './admin.js'
 import { sendAlert } from './inbox.js'
 import { forgetCopies } from './dayCopies.js'
+import { forgetBounties } from './bounties.js'
 import { POST_LIMITS } from '../../src/game/PostLimits.js'
 
 export const WAIT_DAYS = 14
@@ -153,6 +154,7 @@ async function ownsPid(fs, uid, pid) {
 
 // What the game's server keeps by account and by Player ID.
 async function serverStep({ db, fs, uid, now }) {
+  await forgetBounties(db, uid)
   const drop = { [`cheatSeen/${uid}`]: null, [`galleryReportDay/${uid}`]: null, [`roleAsks/${uid}`]: null, [`liveConfig/hidden/players/${uid}`]: null }
   const role = await db.get(`roleUids/${uid}`)
   drop[`roleUids/${uid}`] = null

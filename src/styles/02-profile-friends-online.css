@@ -687,6 +687,28 @@ html.ui-theme-old #other-profile-notes-input::placeholder { color: #6b4a22; opac
 .friend-mail-form[hidden] {
   display: none;
 }
+/* Player bounties (Bounties.js), on another player's profile. */
+#bounty-box {
+  width: 100%;
+  margin-top: 10px;
+  text-align: center;
+}
+#bounty-box[hidden] {
+  display: none;
+}
+#bounty-box p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+#bounty-box p:empty {
+  display: none;
+}
+#bounty-total {
+  font-weight: 700;
+}
+#bounty-amount {
+  width: 130px;
+}
 #friend-mail-status {
   min-height: 1em;
   margin: 6px 0 0;

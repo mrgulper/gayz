@@ -12,10 +12,10 @@ export const COIN_CATS = {
   // (skins and market sales), crate prizes, gifts and codes from staff,
   // friend mail, pets (battles, raids, tournaments, book), wins in party
   // modes / camp wheel, other rewards (world goal, birthday, book, clan).
-  bankIn: ['games', 'levels', 'login', 'quests', 'challenges', 'milestones', 'selling', 'crates', 'gifts', 'mail', 'pets', 'wins', 'rewards', 'other'],
+  bankIn: ['games', 'levels', 'login', 'quests', 'challenges', 'milestones', 'selling', 'crates', 'gifts', 'mail', 'pets', 'wins', 'rewards', 'bounties', 'other'],
   // Saved coins out: shop skins, cosmetics, bundles, deals, effects, the
   // player market, crates, pets (pet shop, snacks), friend mail gifts.
-  bankOut: ['skins', 'cosmetics', 'bundles', 'deals', 'effects', 'market', 'crates', 'pets', 'mail', 'other'],
+  bankOut: ['skins', 'cosmetics', 'bundles', 'deals', 'effects', 'market', 'crates', 'pets', 'mail', 'bounties', 'other'],
   // In-game coins in: zombie kills, bosses, waves, quests and missions,
   // chests and finds, mini-games, map places (UFO, pirate ship...), skills.
   campIn: ['kills', 'bosses', 'waves', 'quests', 'chests', 'minigames', 'places', 'skills', 'other'],

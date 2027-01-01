@@ -4658,6 +4658,18 @@
               <textarea id="other-profile-notes-input" maxlength="250" placeholder="Write a private note about this player..."></textarea>
             </div>
           </div>
+          <!-- Player bounties (Bounties.js): on everyone's profile but my own. -->
+          <div id="bounty-box" hidden>
+            <h3 id="bounty-heading">Bounty</h3>
+            <p id="bounty-total"></p>
+            <p id="bounty-mine"></p>
+            <div class="friend-mail-buttons">
+              <input type="number" id="bounty-amount" class="nickname-input" inputmode="numeric" />
+              <button type="button" id="bounty-add-btn" class="mini-action-btn">Add Bounty</button>
+            </div>
+            <p id="bounty-hint"></p>
+            <p id="bounty-status" role="status"></p>
+          </div>
           <!-- Gift Box + Friend Challenges (FriendMail.js): only on a friend's profile, signed in. -->
           <div id="friend-mail-actions" hidden>
             <div class="friend-mail-buttons">
