@@ -20,7 +20,7 @@
 //                  Console last pressed Dismiss on it
 //   serverPids/{serverId}/{slot}  the Player ID behind a server slot
 //                  (servers.js writes it on create/join)
-//   liveConfig.off { online|chat|market|sharing|gallery|leaderboards: true }
+//   liveConfig.off { online|chat|market|sharing|leaderboards: true }
 //                  feature off-switches (Console batch 5, "Safety")
 //   liveConfig.maintenance { on, text, at }  maintenance screen
 //   adminLog/{id}  { at, text } - the Console's action history, newest
@@ -115,7 +115,6 @@ import { launchState, saveLaunchItems, setLaunchPublic } from './launch.js'
 import { helperList, addHelper, removeHelper, helperLogin, helperReports, checkReport, reportChecks } from './helpers.js'
 import { coState, coAskCount, coAdd, coNewPassword, coSetTabs, coSwitch, coRemove, coAnswer, coLogin, coDo } from './coOwner.js'
 import { languageReport } from './langCheck.js'
-import { tvHide, tvFake, tvDelete, tvBan, tvUnban, tvBanList } from './tvAdmin.js'
 import { galleryHide, galleryDelete, GALLERY_KINDS, KIND_WORDS } from './galleryReports.js'
 import { ownerCommand, savedPlans, savePlan, deletePlan, wavesNow, savedShows, saveShow, deleteShow, showNow, cleanShow, giveToPid, takeFromPid, waitingGifts, claimPidGift, OwnerError, liveLaws, HORDE_SIZES, OWNER_TIMES, OWNER_WEATHERS, GIVE_MAX } from './ownerPowers.js'
 import { cleanBoss, cleanMission, deleteEvent, saveEvent, savedEvents } from './liveEvents.js'
@@ -166,7 +165,7 @@ const REPORTS_KEPT = 200
 // Feature off-switches: each one pauses a part of the game for everyone
 // (LiveConfig.switchedOff on the page; `online` is also enforced below in
 // createServer/joinServer).
-export const SWITCH_IDS = ['online', 'chat', 'market', 'sharing', 'gallery', 'leaderboards']
+export const SWITCH_IDS = ['online', 'chat', 'market', 'sharing', 'leaderboards']
 export const MAINT_TEXT_MAX = 200
 const LOG_KEPT = 300
 // What a backup holds and Restore puts back (servers come and go, so
@@ -645,9 +644,9 @@ export async function contentReports(db, fs, hidden) {
     return {
       error: null,
       list: rows
-        // TV clips and players' posts and words carry their own `hidden` flag
-        // (tvAdmin.js, galleryReports.js); maps/builds: liveConfig.hidden.
-        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: r.kind === 'tv' || GALLERY_KINDS.includes(r.kind) ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
+        // Players' words carry their own `hidden` flag (galleryReports.js);
+        // maps/builds: liveConfig.hidden.
+        .map((r) => ({ ...r, key: `${r.kind}_${r.id}`, hidden: GALLERY_KINDS.includes(r.kind) ? !!r.hidden : !!hidden?.[r.kind === 'map' ? 'maps' : 'builds']?.[r.id] }))
         .filter((r) => r.count > (Number(seen?.[r.key]) || 0) || r.hidden)
         .map(flagContent(isRude))
         .sort((a, b) => b.latest - a.latest),
@@ -659,10 +658,8 @@ export async function contentReports(db, fs, hidden) {
 
 export async function adminState(db, fs, now = Date.now()) {
   const [cfg, bans, reports, players, log, ipBans, isRude] = await Promise.all([db.get('liveConfig'), db.get('bans'), db.get('playerReports'), serverPlayers(db, now), db.get('adminLog'), db.get('ipBans'), loadRudeChecker(db)])
-  const [content, tvBans] = await Promise.all([contentReports(db, fs, cfg?.hidden), tvBanList(fs, now)])
+  const content = await contentReports(db, fs, cfg?.hidden)
   return {
-    tvBans: tvBans.list,
-    tvBansError: tvBans.error,
     banner: cfg?.banner || null,
     bannerLive: !!liveBanner(cfg?.banner, now),
     motd: { lines: motdLines(cfg?.motd), today: motdIndex(cfg?.motd, now), max: MOTD_MAX, maxLines: MOTD_LINES_MAX },
@@ -1310,11 +1307,11 @@ export async function setMapWeek(db, { code, title, by } = {}) {
   return { ok: true }
 }
 
-// The Gallery's map posts, for the Console's picker.
+// The most liked shared maps, for the Console's picker.
 export async function mapPosts(fs) {
-  if (!fs?.galleryMaps) return { list: [], error: null }
+  if (!fs?.likedMaps) return { list: [], error: null }
   try {
-    return { list: (await fs.galleryMaps()).filter((p) => validMapCode(p?.mapCode)), error: null }
+    return { list: (await fs.likedMaps()).filter((p) => validMapCode(p?.mapCode)), error: null }
   } catch (err) {
     return { list: [], error: String(err?.message || err).slice(0, 200) }
   }
@@ -1733,7 +1730,7 @@ export async function hofSkin(db, fs, { pid } = {}) {
 
 const WHAT_NAMES = { doubleCoins: 'Double Coins', doubleXp: 'Double XP', hordeNight: 'Horde Night', halloween: 'Halloween look', christmas: 'Christmas look', sale: 'Market sale', banner: 'a banner', motd: 'a message of the day', off: 'switched off', maintenance: 'maintenance' }
 
-const FEATURE_NAMES = { online: 'Online servers', chat: 'Chat', market: 'Market', sharing: 'Map & build sharing', gallery: 'Gallery', leaderboards: 'Leaderboards' }
+const FEATURE_NAMES = { online: 'Online servers', chat: 'Chat', market: 'Market', sharing: 'Map & build sharing', leaderboards: 'Leaderboards' }
 const BAN_NAMES = { '-1': 'Kicked', 60: 'Banned 1 hour', 1440: 'Banned 1 day', 10080: 'Banned 7 days', 0: 'Banned forever' }
 const TUNE_NAMES = { zombieSpeed: 'Zombie speed', drops: 'Drops', coins: 'Coins', shopPrices: 'In-game shop', homePrices: 'Homepage shop' }
 const minutesText = (m) => (m % 1440 === 0 ? `${m / 1440} d` : m % 60 === 0 ? `${m / 60} h` : `${m} min`)
@@ -1753,13 +1750,8 @@ const LOG_TEXT = {
   soundVoteStart: () => 'Asked the team to vote on sounds',
   soundVoteStop: () => 'Stopped the sound vote',
   dismissContentReport: (b) => `Dismissed reports on ${b.kind} ${b.id}`,
-  tvHide: (b) => `${b.hide === false ? 'Unhid' : 'Hid'} TV clip "${cleanText(b.title, 40) || b.id}"`,
-  tvFake: (b) => `Marked reports on TV clip "${cleanText(b.title, 40) || b.id}" fake (reporters warned)`,
-  tvDelete: (b) => `Deleted TV clip "${cleanText(b.title, 40) || b.id}" for good`,
-  tvBan: (b) => `${b.full ? 'TV-banned + IP-banned' : 'TV-banned'} ${cleanText(b.nick, 24) || '?'} ${Number(b.minutes) ? `for ${minutesText(Number(b.minutes))}` : 'forever'}`,
-  tvUnban: (b) => `Lifted the TV-ban on ${cleanText(b.nick, 24) || '?'}`,
-  galleryHide: (b) => `${b.hide === false ? 'Cleared the reports on' : 'Hid'} the ${KIND_WORDS[b.kind] || 'Gallery post'} "${cleanText(b.title, 40) || b.id}"`,
-  galleryDelete: (b) => `Deleted the ${KIND_WORDS[b.kind] || 'Gallery post'} "${cleanText(b.title, 40) || b.id}" for good`,
+  galleryHide: (b) => `${b.hide === false ? 'Cleared the reports on' : 'Hid'} the ${KIND_WORDS[b.kind] || 'line'} "${cleanText(b.title, 40) || b.id}"`,
+  galleryDelete: (b) => `Deleted the ${KIND_WORDS[b.kind] || 'line'} "${cleanText(b.title, 40) || b.id}" for good`,
   hide: (b) => `${b.hide === false ? 'Unhid' : 'Hid'} ${b.kind} ${b.id}`,
   switches: (b) => {
     const off = SWITCH_IDS.filter((id) => Array.isArray(b.off) && b.off.includes(id))
@@ -1858,11 +1850,6 @@ const ACTION_FNS = {
   unban: (db, body) => unban(db, body),
   dismissPlayerReport: (db, body) => dismissPlayerReport(db, body),
   dismissContentReport: (db, body) => dismissContentReport(db, body),
-  tvHide: (db, body, fs) => tvHide(db, fs, body),
-  tvFake: (db, body, fs) => tvFake(db, fs, body),
-  tvDelete: (db, body, fs) => tvDelete(db, fs, body),
-  tvBan: (db, body, fs) => tvBan(db, fs, body),
-  tvUnban: (db, body, fs) => tvUnban(db, fs, body),
   galleryHide: (db, body, fs) => galleryHide(db, fs, body),
   galleryDelete: (db, body, fs) => galleryDelete(db, fs, body),
   hide: (db, body) => hideContent(db, body),

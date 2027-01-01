@@ -200,14 +200,14 @@ html.ui-theme-clean #menu#menu #menu-nav-buttons .nav-badge-dot:is(#upgrades-dot
 /* :root twice and .active twice so it beats Simple's own picked-button
    rule (.panel-box :is(button.active, ...)). */
 
-html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .chat-tab-btn, .inv-tab).active.active,
-html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .chat-tab-btn, .inv-tab).active.active:hover {
+html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .chat-tab-btn, .inv-tab).active.active,
+html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .chat-tab-btn, .inv-tab).active.active:hover {
   background: var(--gayz-accent) !important;
   border-color: var(--gayz-accent) !important;
   color: var(--gayz-accent-fg) !important;
   text-shadow: none !important;
 }
-html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .chat-tab-btn, .inv-tab).active.active * {
+html:root:root :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .chat-tab-btn, .inv-tab).active.active * {
   color: var(--gayz-accent-fg) !important;
 }
 
@@ -313,11 +313,11 @@ html.ui-theme-old #app #profile-panel .panel-box.panel-box > :is(h2, .panel-clos
 }
 /* Tabs that aren't picked: pink outline and words (the picked one is
    already filled pink above). */
-html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .inv-tab):not(.active) {
+html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .inv-tab):not(.active) {
   border-color: var(--gayz-pink) !important;
   color: var(--gayz-pink-ink) !important;
 }
-html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .gallery-tab, .inv-tab):not(.active) * {
+html.ui-theme-old #app .panel-box.panel-box :is(.settings-tab, .settings-jump-chip, .quest-tab, .upgrades-tab, .inventory-tab, .general-tab, .clan-tab, .clan-subtab, .hub-tab, .achievements-mode-tab, .commerce-tab, .profile-tab, .inv-tab):not(.active) * {
   color: var(--gayz-pink-ink) !important;
 }
 /* Action buttons: pink with white words. */
@@ -502,7 +502,7 @@ html.ui-theme-old #menu-nav-buttons .nav-badge-dot:is(#quests-new-dot, #friends-
    "the theme and style should all have and use the pinky colour - do a
    big check"). A live check of every homepage panel and tab found these
    still gold/brown: unticked boxes' rim, colour-picker edges, the Theme
-   colour boxes, Team Battle, "Soon" tags and the Gallery buttons' edge.
+   colour boxes, Team Battle and "Soon" tags.
    The shared gold names point at pink inside Old's paper panels, so any
    later rule that reads them is pink too. Old only: Simple's panels are
    already pink boxes, and in a game html.ui-theme-biome replaces Old.
@@ -520,9 +520,7 @@ html.ui-theme-old #app .panel-box.panel-box :is(.weapon-soon-tag, #team-battle-b
   background: var(--gayz-pink);
   color: #ffffff !important;
 }
-html.ui-theme-old #app .panel-box.panel-box :is(#gallery-mine-btn, #gallery-postcards-btn, .gallery-card) {
-  border-color: var(--gayz-pink) !important;
-}
+
 /* The unticked box sets its own rim, so it needs its own line. */
 html.ui-theme-old #app .panel-box .audio-checkbox {
   --cb-rim: var(--gayz-pink);

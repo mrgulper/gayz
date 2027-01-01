@@ -5,6 +5,7 @@
 // Moved out of Game.js (2026-10-16, bit by bit - see CLAUDE.md). Plain functions
 // taking `game`, all state on the Game instance; Game.js keeps a one-line
 // stand-in for each, so callers are unchanged.
+import { showBounty } from './Bounties.js'
 import * as CloudSync from './CloudSync.js'
 import { FRIEND_OFFLINE_THRESHOLD_MS, FRIEND_ONLINE_THRESHOLD_MS, FRIEND_STATUS_LABEL_KEYS, _escapeHtml, _formatRelativeTime, _safeStatNumber, formatTime, saveSettings, todayDateString } from './Game.js'
 import { t } from './i18n.js'
@@ -103,6 +104,7 @@ export function _showOtherProfileLoading(game, fallbackName) {
   if (game.otherProfileBioMotto) game.otherProfileBioMotto.style.display = 'none'
   // Send Gift / Challenge (FriendMail.js) - shown again once the entry says whose profile this is.
   showFriendMailActions(game, null)
+  showBounty(game, null)
   showGuestbook(game, null)
 }
 
@@ -139,6 +141,7 @@ export function _renderOtherProfileEntry(game, entry, fallbackName) {
   if (regionKey && game.otherProfileRegionValue) game.otherProfileRegionValue.textContent = t(regionKey)
   renderOtherProfileClan(entry)
   showFriendMailActions(game, entry.uid)
+  showBounty(game, entry.playerId, entry.uid)
   showGuestbook(game, entry.uid)
   game._renderOtherProfilePublicFields(entry)
   game.otherProfileStats.style.display = 'block'

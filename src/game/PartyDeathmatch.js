@@ -75,6 +75,7 @@
 // respawns out of the enemies' sight, not always at the far end of the map
 // (_spawnFor); coins for kills, assists and finishing (DeathmatchPay.js).
 // Meshes only, never a light.
+import { claimKill } from './Bounties.js'
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { audioEngine } from './Audio.js'
@@ -1590,6 +1591,7 @@ export class PartyDeathmatch {
       if (f.k === me && f.v !== me) {
         // Clan War (ClanWar.js): a real player = 1 point, a bot by its gun.
         addWarPoints(s.bm.game, this._isBot(f.v) ? botPts(BOT_GUNS[pm.bots.get(f.v)?.w]) : PLAYER_PTS)
+        if (!this._isBot(f.v)) claimKill(s.net, f.v)
         this._career('dmKills')
         this.pay.kills++
         s._message(t('dmYouKilled', { name: pm._name(f.v) }), 1.5)

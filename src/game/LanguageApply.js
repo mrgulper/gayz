@@ -1,7 +1,6 @@
 // Language apply (moved out of Game.js, 2026-12-01): puts the picked language's
 // text on every static label, placeholder and dropdown option in index.html.
 import { renderPausedModes } from './PausedModes.js'
-import * as GalleryUI from './GalleryUI.js'
 import * as HomeUnlocks from './HomeUnlocks.js'
 import { applyConsoleChanges } from './ConsoleChanges.js'
 import { applyMoreText } from './MoreSettings.js'
@@ -67,7 +66,6 @@ const SIMPLE_TEXT_I18N_KEYS = {
   'build-mode-reset-btn-label': 'buildModeResetBtn',
   'build-mode-publish-btn-label': 'buildModePublishBtn',
   'build-mode-browse-btn-label': 'buildModeBrowseBtn',
-  'build-mode-gallery-btn-label': 'buildModeGalleryBtn',
   'build-mode-quests-btn-label': 'mqMakerBtn',
   'build-mode-camp-btn-label': 'campSetBtn',
   'build-mode-clanhq-btn-label': 'hqSaveBtn',
@@ -679,9 +677,6 @@ export function _applyLanguage(game) {
   game.upgradesBtn.querySelector('span').textContent = t('upgradesBtn')
   game.questsBtn.querySelector('span').textContent = t('questsBtn')
   game.achievementsBtn.querySelector('span').textContent = t('achievementsBtn')
-  const galleryLink = document.getElementById('nav-gallery-link')
-  if (galleryLink) galleryLink.querySelector('span').textContent = t('galleryBtn')
-  GalleryUI.renderTexts(game)
   game.storeBtn.querySelector('span').textContent = t('storeBtn')
   if (game.marketBtn) game.marketBtn.querySelector('span').textContent = t('skinModeMarket')
   if (game.hubBtn) game.hubBtn.querySelector('span').textContent = t('hubBtn')

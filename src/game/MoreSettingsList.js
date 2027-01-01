@@ -122,7 +122,6 @@ export const MORE_SETTINGS = [
   // Streamer Mode: other players' names hidden, codes blurred (SocialSettings.js, 2026-12-13).
   { key: 'streamerMode', type: 'toggle', def: false, page: 'general', before: 'couch-settings' },
   { key: 'serverAccess', type: 'select', def: 'anyone', opts: ['anyone', 'link', 'nobody'], page: 'general', before: 'couch-settings' },
-  { key: 'postcardsFrom', type: 'select', def: 'friends', opts: ['friends', 'nobody'], page: 'general', before: 'couch-settings' },
   // --- Wellbeing & Misc (ideas 73-80; hook-ups in Wellbeing.js and
   // SettingsPresets.js). Wellbeing has its own heading in index.html. ---
   { key: 'breakReminder', type: 'select', def: 'off', opts: ['off', '30', '45', '60', '90', '120'], page: 'general', before: 'settings-section-misc' },

@@ -19,7 +19,6 @@ import crypto from 'node:crypto'
 import { ServerError } from './servers.js'
 import { ADMIN_ACTIONS, adminState, cleanText, logAction, validPid, activeBan, activeMute } from './admin.js'
 import { holdsOwnerRole } from './roles.js'
-import { tvBanList } from './tvAdmin.js'
 import { sendAlert } from './inbox.js'
 
 export const CO_MAX = 3
@@ -45,11 +44,6 @@ const longOne = (rec) => !!rec && (!rec.until || rec.until - (Number(rec.at) || 
 
 const banOf = async (db, pid, now) => { const b = await db.get(`bans/${pid}`); const on = activeBan(b, now); return on && { ...on, at: b.at } }
 const muteOf = async (db, pid, now) => { const m = await db.get(`mutes/${pid}`); const on = activeMute(m, now); return on && { ...on, at: m.at } }
-const tvBanOf = async (fs, uid, now) => {
-  const r = await tvBanList(fs, now)
-  if (r.error) throw new ServerError(503, 'no-firestore')
-  return r.list.find((b) => b.uid === uid)
-}
 
 // action -> tabs: any of these must be ticked · keys: all that is passed on ·
 // read: changes nothing · out(answer): what comes back · big: the question
@@ -60,14 +54,6 @@ const CAN = {
   hide: { tabs: ['reports'], keys: ['kind', 'id', 'hide'] },
   galleryHide: { tabs: ['reports'], keys: ['kind', 'id', 'title', 'hide'] },
   galleryDelete: { tabs: ['reports'], keys: ['kind', 'id', 'title'], big: (db, fs, a) => `Delete the ${cleanText(a.kind, 12)} ${title(a)} for good` },
-  tvHide: { tabs: ['reports'], keys: ['id', 'title', 'hide'] },
-  tvFake: { tabs: ['reports'], keys: ['id', 'title'] },
-  tvDelete: { tabs: ['reports'], keys: ['id', 'title'], big: (db, fs, a) => `Delete the TV clip ${title(a)} for good` },
-  tvBan: {
-    tabs: ['reports'], keys: ['uid', 'minutes', 'nick'],
-    big: async (db, fs, a, now) => (isLong(a.minutes) ? `Ban ${who(a)} from posting TV clips ${lengthWords(a.minutes)}` : longOne(await tvBanOf(fs, a.uid, now)) ? `Change the long TV ban on ${who(a)}: ${lengthWords(a.minutes)} from now` : null),
-  },
-  tvUnban: { tabs: ['reports'], keys: ['uid', 'nick'], big: async (db, fs, a, now) => (longOne(await tvBanOf(fs, a.uid, now)) ? `Lift the long TV ban on ${who(a)}` : null) },
   kick: {
     tabs: ['reports', 'players'], keys: ['pid', 'serverId', 'slot', 'minutes', 'reason', 'nick'],
     big: async (db, fs, a, now) => {
@@ -117,7 +103,7 @@ const CAN = {
 }
 export const CO_ACTIONS = Object.keys(CAN)
 // The ones aimed at a player: never at the owner.
-const AT_PLAYER = new Set(['kick', 'warn', 'mute', 'tvBan', 'lbHide'])
+const AT_PLAYER = new Set(['kick', 'warn', 'mute', 'lbHide'])
 
 const pick = (o, keys) => Object.fromEntries(keys.filter((k) => o?.[k] !== undefined).map((k) => [k, o[k]]))
 const reportFor = (r) => pick(r, ['id', 'target', 'targetName', 'by', 'byName', 'byRole', 'where', 'text', 'at', 'unsure', 'rude'])
@@ -146,8 +132,6 @@ async function stateFor(db, fs, me, now) {
     contentReportsError: r && s.contentReportsError ? 'try again later' : null,
     checks: r ? s.checks : {},
     staffMarks: r ? s.staffMarks : {},
-    tvBans: r ? s.tvBans : [],
-    tvBansError: r && s.tvBansError ? 'try again later' : null,
     players: p ? s.players : [],
     bans: p ? s.bans : [],
     mutes: p ? s.mutes : [],

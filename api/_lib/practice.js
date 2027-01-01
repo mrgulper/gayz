@@ -53,7 +53,7 @@ function pretendAccounts(db) {
     readSave: async () => null,
     readCopy: async () => null,
     ...Object.fromEntries(['setChatMute', 'clearChatMute', 'claimPlayerIdFor', 'setLeaderboardPid', 'setLeaderboardName', 'pruneCopies'].map((k) => [k, async () => {}])),
-    ...Object.fromEntries(['reports', 'galleryMaps', 'copiesOf', 'savesSince', 'tvBans', 'tvReporters'].map((k) => [k, async () => []])),
+    ...Object.fromEntries(['reports', 'likedMaps', 'copiesOf', 'savesSince'].map((k) => [k, async () => []])),
   }
   return own
 }

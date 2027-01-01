@@ -1,6 +1,5 @@
 /* Gallery panel (Coming Soon, 2026-10-09) - a centered picture-frame icon
    and two lines, in the panel's own content area. */
-#gallery-content,
 .coming-soon-content {
   /* Fills the shared 68vh content area so the message sits in its middle. */
   min-height: 60vh;
@@ -717,7 +716,7 @@ button {
 
 /* Every sign-in button - the Google button on the Welcome to Tazbot.io page,
    and the "Sign up or login to use..." buttons at the bottom of Friend List,
-   Global chat, Clans, Cloud Save, the Market and the Gallery - is the same oval as the panel tabs (Clan,
+   Global chat, Clans, Cloud Save, and the Market - is the same oval as the panel tabs (Clan,
    Zombie Survival...), one size everywhere (2026-10-10, Gaymi: "use the
    second image type oval shape with the same colour ... make the text the
    same size, style, and everything"). Faint light fill and rim; the Old
@@ -728,8 +727,7 @@ button {
 #server-chat-signin-btn,
 #cloudsave-signin-btn,
 #clan-signin-btn,
-#market-signin-btn,
-#gallery-signin-btn {
+#market-signin-btn {
   margin: 0;
   padding: 9px 24px;
   font-family: inherit;
@@ -751,8 +749,7 @@ button {
 #server-chat-signin-btn:hover,
 #cloudsave-signin-btn:hover,
 #clan-signin-btn:hover,
-#market-signin-btn:hover,
-#gallery-signin-btn:hover {
+#market-signin-btn:hover {
   filter: brightness(1.2);
   background: rgba(255, 255, 255, 0.09);
 }
@@ -761,8 +758,7 @@ html.ui-theme-old #friends-signin-btn,
 html.ui-theme-old #server-chat-signin-btn,
 html.ui-theme-old #cloudsave-signin-btn,
 html.ui-theme-old #clan-signin-btn,
-html.ui-theme-old #market-signin-btn,
-html.ui-theme-old #gallery-signin-btn {
+html.ui-theme-old #market-signin-btn {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.35);
 }
@@ -965,197 +961,6 @@ html.ui-theme-old #profile-panel .panel-box * {
   opacity: 1;
 }
 
-/* ================================================================
-   Gallery (2026-10-16): Character / Weapon (Coming Soon) / Map tabs, a
-   grid of posts, a post's own page with likes and comments, and the
-   post form Design a Skin and the Map Editor open. GalleryUI.js.
-   ================================================================ */
-#gallery-content {
-  min-height: 0;
-  height: calc(var(--panel-h) - 46px);
-  display: block;
-  text-align: left;
-  overflow-y: auto;
-  overflow-x: hidden;
-}
-#gallery-content > [hidden] { display: none !important; }
-#gallery-weapon-page { min-height: 100%; }
-.gallery-tabs {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 8px;
-  margin-bottom: 14px;
-}
-.gallery-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 7px 18px;
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.5px;
-  color: rgba(255, 255, 255, 0.6);
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 20px;
-  cursor: pointer;
-}
-.gallery-tab.active {
-  color: #0c130c;
-  background: var(--ui-gold-bright);
-  border-color: var(--ui-gold-bright);
-}
-#gallery-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-#gallery-how { flex: 1; min-width: 0; margin: 0; font-size: 13px; opacity: 0.8; }
-/* Phones: the four section tabs fit on one or two rows, and the "how to
-   post" line gets the toolbar's whole width above the buttons. */
-@media (max-width: 520px) {
-  .gallery-tabs { gap: 6px; }
-  .gallery-tab { padding: 6px 12px; }
-  #gallery-toolbar { flex-wrap: wrap; }
-  #gallery-how { flex-basis: 100%; }
-}
-#gallery-mine-btn,
-#gallery-postcards-btn,
-#gallery-postcard-to,
-#gallery-sort {
-  flex: none;
-  padding: 6px 14px;
-  font-size: 13px;
-  border-radius: 999px;
-  color: #eee;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.3);
-}
-#gallery-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
-  gap: 12px;
-}
-.gallery-card {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  min-width: 0;
-  padding: 8px;
-  text-align: left;
-  color: #eee;
-  background: rgba(60, 40, 18, 0.55);
-  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.35);
-  border-radius: 12px;
-  cursor: pointer;
-}
-.gallery-card:hover,
-.gallery-card:focus-visible { border-color: var(--ui-gold-bright); }
-.gallery-card-pic {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  aspect-ratio: 16 / 9;
-  overflow: hidden;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.25);
-}
-.gallery-pic-character { aspect-ratio: 1; }
-.gallery-card-pic img { max-width: 100%; max-height: 100%; }
-.gallery-pic-character img { height: 100%; image-rendering: pixelated; }
-.gallery-pic-map img { width: 100%; height: 100%; object-fit: cover; }
-.gallery-card-title { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gallery-card-by,
-.gallery-card-likes { font-size: 12px; opacity: 0.75; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-/* 👍 and 👎 counts side by side on each card (2026-10-30). */
-.gallery-card-likes { display: flex; gap: 12px; opacity: 0.9; }
-#gallery-empty { text-align: center; opacity: 0.75; margin-top: 40px; }
-
-#gallery-post-form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-top: 10px;
-}
-#gallery-post-heading { margin: 0; }
-#gallery-post-preview { max-width: min(320px, 90%); max-height: 200px; border-radius: 10px; image-rendering: pixelated; }
-#gallery-post-title { margin: 0 auto; }
-.gallery-post-btns,
-.gallery-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-#gallery-post-status { margin: 0; min-height: 1em; font-size: 13px; }
-
-#gallery-detail #gallery-back-btn { margin-bottom: 10px; }
-.gallery-detail-main {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 16px;
-  margin-bottom: 14px;
-}
-.gallery-detail-pic {
-  flex: 0 1 320px;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  background: rgba(0, 0, 0, 0.25);
-  overflow: hidden;
-}
-.gallery-detail-pic img { max-width: 100%; }
-img.gallery-detail-character { height: 240px; image-rendering: pixelated; }
-.gallery-detail-info { flex: 1 1 220px; min-width: 0; }
-#gallery-detail-title { margin: 0 0 4px; overflow-wrap: anywhere; }
-#gallery-detail-by { margin: 0 0 12px; opacity: 0.8; }
-#gallery-like-btn.liked,
-#gallery-dislike-btn.liked { border-color: var(--ui-gold-bright); color: var(--ui-gold-bright); }
-#gallery-comments-heading { margin: 0 0 8px; }
-#gallery-comments { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
-.gallery-comment {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 12px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.05);
-}
-.gallery-comment-name { font-weight: 700; flex: none; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gallery-comment-text { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.gallery-comment-time { flex: none; font-size: 11px; opacity: 0.6; }
-.gallery-comment-delete { flex: none; background: none; border: none; color: inherit; font-size: 16px; cursor: pointer; opacity: 0.6; }
-.gallery-comment-delete:hover { opacity: 1; }
-.gallery-comment-report { flex: none; background: none; border: none; padding: 2px 4px; color: inherit; font: inherit; font-size: 11px; text-decoration: underline; cursor: pointer; opacity: 0.8; }
-.gallery-comment-report:hover { opacity: 1; }
-.gallery-no-comments { opacity: 0.7; margin: 0 0 6px; }
-#gallery-comment-row { display: flex; gap: 8px; }
-#gallery-comment-input { flex: 1; min-width: 0; border-radius: 999px; padding-left: 16px; padding-right: 16px; }
-#gallery-comment-send,
-#gallery-detail .mini-action-btn,
-#gallery-postcard-form .mini-action-btn,
-#gallery-postcards-view .mini-action-btn,
-#gallery-post-form .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
-
-/* Gallery's tabs look exactly like Quests' (.quest-tab) in every theme -
-   no Old-theme override of their own (2026-10-30, Gaymi: "exact same
-   style as the regular ... sections"). */
-html.ui-theme-old #gallery-sort {
-  color: #2b1a0c;
-  background: rgba(241, 224, 184, 0.7);
-  border-color: rgba(122, 78, 36, 0.5);
-}
-html.ui-theme-old .gallery-card {
-  background: rgba(122, 78, 36, 0.14);
-  border-color: rgba(122, 78, 36, 0.45);
-}
-html.ui-theme-old .gallery-card:hover,
-html.ui-theme-old .gallery-card:focus-visible { border-color: #6b4423; }
-html.ui-theme-old .gallery-card-pic,
-html.ui-theme-old .gallery-detail-pic { background: rgba(122, 78, 36, 0.12); }
-html.ui-theme-old .gallery-comment { background: rgba(122, 78, 36, 0.1); }
-html.ui-theme-old :is(#gallery-like-btn, #gallery-dislike-btn).liked { border-color: #6b4423; }
-
 /* Clan invite by name (2026-10-16): the matching players pop up under the
    box, floating over the page - the same list as Add a Friend's. */
 #clan-invite-row { position: relative; flex: 1; min-width: 0; }
@@ -1189,8 +994,7 @@ html.ui-theme-old #clan-invite-suggestions {
    and a gentle rim instead of the near-black box and hard gold line, with
    a soft glow on focus. Old theme: a light parchment tint and brown rim
    with ink text instead of a dark box on the paper. */
-.nickname-input,
-#gallery-sort {
+.nickname-input {
   transition: border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
 }
 .nickname-input {
@@ -1343,11 +1147,10 @@ html.ui-theme-old #levels-bar-fill {
 .signin-footer[hidden] { display: none; }
 .signin-footer p { margin: 0; font-size: 15px; }
 #market-panel:has(#market-signed-out:not([hidden])) .panel-fixed-content { height: calc(var(--panel-h) - 64px); }
-#gallery-panel:has(#gallery-signed-out:not([hidden])) #gallery-content { height: calc(var(--panel-h) - 46px - 64px); }
+
 @media (max-width: 600px) {
   .signin-footer { height: 88px; padding-top: 8px; }
   #market-panel:has(#market-signed-out:not([hidden])) .panel-fixed-content { height: calc(var(--panel-h) - 88px); }
-  #gallery-panel:has(#gallery-signed-out:not([hidden])) #gallery-content { height: calc(var(--panel-h) - 46px - 88px); }
 }
 
 /* Friendship (2026-10-24): Friend List and Clan tabs. The Friend List
@@ -1782,10 +1585,10 @@ html #quests-panel .perk-option.quest-card.quest-fade-out {
    search bars and the category and sort and all rarities and stuff the
    same size and style for both themes"): the same height, text size,
    pill shape and soft fill everywhere - Market, Inventory, Quests,
-   Achievements, Gallery, Settings. The ids keep these above each
+   Achievements, Settings. The ids keep these above each
    panel's older rules; the dropdown arrows stay.
    ================================================================ */
-html :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select) {
+html :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select) {
   box-sizing: border-box;
   height: 36px;
   padding-top: 0;
@@ -1800,49 +1603,34 @@ html :is(.search-bar, .market-filter-btn, #achievements-category-select, #achiev
   background-color: rgba(255, 255, 255, 0.06);
   border-color: rgba(var(--ui-gold-accent-rgb), 0.28);
 }
-html :is(.search-bar, #gallery-mine-btn, #gallery-postcards-btn) {
+html :is(.search-bar) {
   padding-left: 16px;
   padding-right: 16px;
 }
-html :is(#achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-postcard-to, #home-pet-select) {
+html :is(#achievements-category-select, #achievements-sort-select, #home-pet-select) {
   padding-left: 16px;
   padding-right: 30px;
 }
-html :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select):hover {
+html :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select):hover {
   border-color: rgba(var(--ui-gold-accent-rgb), 0.45);
 }
-html.ui-theme-old :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select) {
+html.ui-theme-old :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select) {
   color: #2b1a0c;
   background-color: rgba(241, 224, 184, 0.55);
   border-color: rgba(122, 78, 36, 0.4);
 }
-html.ui-theme-old :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select):hover {
+html.ui-theme-old :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select):hover {
   border-color: rgba(122, 78, 36, 0.6);
 }
-html.ui-theme-clean :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select) {
+html.ui-theme-clean :is(.search-bar, .market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select) {
   color: var(--clean-fg);
   background-color: var(--clean-surface);
   border-color: var(--clean-line);
 }
-html.ui-theme-clean :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #gallery-sort, #gallery-mine-btn, #gallery-postcards-btn, #gallery-postcard-to, #home-pet-select):hover {
+html.ui-theme-clean :is(.market-filter-btn, #achievements-category-select, #achievements-sort-select, #home-pet-select):hover {
   border-color: rgba(var(--clean-fg-rgb), 0.45);
 }
-/* "On" (My Posts) is filled with the ink, like an active tab. */
-html #gallery-mine-btn.active {
-  color: #16110a;
-  background-color: var(--ui-gold-bright);
-  border-color: var(--ui-gold-bright);
-}
-html.ui-theme-old #gallery-mine-btn.active {
-  color: #f4e6c4;
-  background-color: #6b4423;
-  border-color: #6b4423;
-}
-html.ui-theme-clean #gallery-mine-btn.active {
-  color: var(--clean-bg) !important;
-  background-color: var(--clean-fg);
-  border-color: var(--clean-fg);
-}
+
 /* Search with its dropdowns on one centred line. */
 #achievements-controls-row {
   justify-content: center;
@@ -1933,55 +1721,6 @@ html #achievements-panel .perk-option.achievement-card.unlocked::after {
   :is(#play-weapon-pick, #play-perk-pick, #play-bounty-pick, #play-wait-room, #play-tb-build) .pwp-bar-label { flex-basis: 44px; }
 }
 
-/* Photo Postcards (Postcards.js, 2026-11-06): the send form like the post
-   form, and the mailbox as a list of cards - each a picture with who sent
-   it and their note beside it. Colours follow the theme like the cards. */
-#gallery-postcard-form {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-top: 10px;
-}
-#gallery-postcard-heading,
-#gallery-postcards-heading { margin: 0; }
-#gallery-postcard-preview { max-width: min(320px, 90%); max-height: 200px; border-radius: 10px; border: 6px solid #f2f0ea; }
-#gallery-postcard-to { min-width: 200px; }
-#gallery-postcard-note { margin: 0 auto; }
-#gallery-postcard-status { margin: 0; min-height: 1em; font-size: 13px; }
-#gallery-postcards-view { display: flex; flex-direction: column; gap: 10px; }
-#gallery-postcards-view[hidden],
-#gallery-postcard-form[hidden] { display: none; }
-#gallery-postcards-back { align-self: flex-start; }
-#gallery-postcards-list { display: flex; flex-direction: column; gap: 12px; }
-#gallery-postcards-empty { text-align: center; opacity: 0.75; margin-top: 30px; }
-.postcard {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  padding: 10px;
-  border-radius: 12px;
-  color: #eee;
-  background: rgba(60, 40, 18, 0.55);
-  border: 1px solid rgba(var(--ui-gold-accent-rgb), 0.35);
-}
-.postcard-pic { flex: 0 1 260px; min-width: 0; }
-.postcard-pic img { width: 100%; border-radius: 6px; border: 5px solid #f2f0ea; box-sizing: border-box; }
-.postcard-side { flex: 1 1 180px; min-width: 0; display: flex; flex-direction: column; gap: 4px; align-items: flex-start; }
-.postcard-from { margin: 0; font-weight: 700; }
-.postcard-when { margin: 0; font-size: 12px; opacity: 0.7; }
-.postcard-note { margin: 4px 0 8px; overflow-wrap: anywhere; font-style: italic; }
-html.ui-theme-old .postcard {
-  color: #2b1a0c;
-  background: rgba(122, 78, 36, 0.14);
-  border-color: rgba(122, 78, 36, 0.45);
-}
-html.ui-theme-clean .postcard {
-  color: var(--clean-fg);
-  background: var(--clean-surface);
-  border-color: var(--clean-line);
-}
-
 /* Homepage pet picker on the Team page (HomePet.js, 2026-11-07). Its
    pill look comes from the shared rules above. */
 #home-pet-row {
@@ -1996,64 +1735,6 @@ html.ui-theme-clean .postcard {
   min-width: 0;
   max-width: 100%;
 }
-
-/* Tazbot.io TV (2026-11-19): the Gallery's TV tab - clip cards like the other
-   sections, a post form like Post to the Gallery, and a 16:9 player. */
-.tv-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
-#tv-how { flex: 1 1 220px; margin: 0; opacity: 0.85; font-size: 13px; }
-#tv-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-  gap: 12px;
-}
-.tv-card-pic { position: relative; }
-.tv-card-kind {
-  position: absolute;
-  left: 6px;
-  bottom: 6px;
-  padding: 1px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  color: #fff;
-  background: rgba(0, 0, 0, 0.6);
-}
-#tv-empty { text-align: center; opacity: 0.75; margin-top: 40px; }
-#tv-post-form { display: flex; flex-direction: column; align-items: center; gap: 10px; padding-top: 10px; }
-#tv-post-heading { margin: 0; }
-.tv-kinds { display: flex; gap: 8px; }
-#tv-post-link, #tv-post-title { margin: 0 auto; }
-#tv-post-preview { max-width: min(320px, 90%); max-height: 200px; border-radius: 10px; }
-#tv-post-status, #tv-detail-status { margin: 0; min-height: 1em; font-size: 13px; }
-#tv-back-btn { margin-bottom: 10px; }
-#tv-player {
-  width: min(640px, 100%);
-  aspect-ratio: 16 / 9;
-  margin-bottom: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 12px;
-  overflow: hidden;
-  background: #000;
-}
-#tv-player:empty { display: none; }
-.tv-frame { width: 100%; height: 100%; border: 0; }
-.tv-gif { max-width: 100%; max-height: 100%; }
-#tv-detail-title { margin: 0 0 4px; overflow-wrap: anywhere; }
-#tv-detail-by { margin: 0 0 12px; opacity: 0.8; }
-#gallery-tv-view .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
-#gallery-tv-view [hidden] { display: none !important; }
-
-/* Gallery > Weapon: every gun skin (GunSkins.js, 2026-11-25), look only.
-   The cards are Shop > Gun Skins' cards (same grid, themed there). */
-.gallery-gunskins-how {
-  margin: 4px 0 10px;
-  text-align: center;
-  opacity: 0.85;
-}
-.inv-skin-card.gallery-gunskin-card { cursor: default; }
-#gallery-gunskins-shop { display: block; margin: 14px auto 6px; }
 
 /* ---- Commerce (2026-11-25, CommerceTabs.js) ----
    Shop and Market share one nav button; a Shop / Market tab row sits on
@@ -2183,52 +1864,6 @@ html.ui-theme-clean .postcard {
   #play-weapon-pick .dm-perk-grid.coop-grid .pwp-weapon.dm-perk:first-child { grid-column: auto; }
   #play-weapon-pick .coop-custom-row b { flex-basis: 100%; text-align: center; }
 }
-
-/* Movie Maker (2026-11-30, MovieMaker.js): the Gallery's Movie tab. Buttons
-   and inputs are the theme's own (mini-action-btn, nickname-input); the
-   screen is a 16:9 canvas like the TV player. */
-#gallery-movie-view { display: flex; flex-direction: column; gap: 10px; }
-#gallery-movie-view [hidden] { display: none !important; }
-#gallery-movie-view h3 { margin: 0; }
-#movie-how, #movie-status { margin: 0; opacity: 0.85; font-size: 13px; min-height: 1em; }
-.movie-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.movie-row h3 { flex: 1 1 auto; }
-#movie-length { font-size: 13px; opacity: 0.8; }
-#movie-shelf { display: flex; flex-wrap: wrap; gap: 8px; }
-.movie-clip-card { display: flex; gap: 4px; }
-.movie-clip-add span { margin-left: 6px; opacity: 0.75; font-size: 12px; }
-.movie-empty { margin: 0; opacity: 0.7; font-size: 13px; }
-#movie-parts { display: flex; flex-direction: column; gap: 6px; }
-.movie-part { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.movie-part-name { flex: 1 1 160px; overflow-wrap: anywhere; }
-.movie-part-name em { opacity: 0.7; font-style: normal; font-size: 12px; }
-.movie-fields { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.movie-fields .nickname-input { margin: 0; flex: 1 1 200px; }
-.movie-field { display: inline-flex; align-items: center; gap: 6px; }
-#movie-sticker-pick { display: flex; flex-wrap: wrap; gap: 6px; }
-.movie-sticker-btn {
-  width: 44px;
-  height: 44px;
-  padding: 4px;
-  border-radius: 10px;
-  border: 1px solid currentColor;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.9;
-}
-.movie-sticker-btn:hover { opacity: 1; }
-.movie-sticker-btn img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; pointer-events: none; }
-#movie-screen {
-  width: min(640px, 100%);
-  aspect-ratio: 16 / 9;
-  border-radius: 12px;
-  background: #000;
-  touch-action: none;
-  align-self: center;
-}
-#gallery-movie-view .mini-action-btn { border-radius: 999px; padding-left: 16px; padding-right: 16px; }
-#gallery-movie-view .mini-action-btn:disabled { opacity: 0.5; cursor: default; }
 
 /* Season Pass (SeasonPass.js, 2026-12-02): Quests > Season Pass. The same
    card grid and rarity cards as the rolling quests (5 tiers per colour),

@@ -1,7 +1,6 @@
 // Skin setup (moved out of Game.js, 2026-12-01): putting the player's saved,
 // default or imported skin on the menu character, and the Design a Skin page's
 // messages.
-import * as GalleryUI from './GalleryUI.js'
 import { SKIN_DESIGNER_ORIGIN } from './Game.js'
 import { DEFAULT_SKIN_DATA_URL, loadSkinTexture } from './MenuAvatar3D.js'
 import { saveSettings } from './SettingsStore.js'
@@ -85,12 +84,6 @@ export function _bindSkinDesignerMessages(game) {
     if (event.origin !== SKIN_DESIGNER_ORIGIN) return
     if (!game.skindesignerFrame || event.source !== game.skindesignerFrame.contentWindow) return
     const data = event.data
-    // Design a Skin's Post to Gallery (2026-10-13).
-    if (data && data.type === 'gayz-gallery-skin' && typeof data.dataUrl === 'string' && data.dataUrl.length <= 1500000) {
-      game._closeSkinDesignerPanel()
-      GalleryUI.startSkinPost(game, data.dataUrl, typeof data.name === 'string' ? data.name : '')
-      return
-    }
     if (!data || data.type !== 'gayz-import-skin' || typeof data.dataUrl !== 'string') return
     // HD skins (up to 1024 wide, 16x) are bigger files than 64-wide ones.
     if (!data.dataUrl.startsWith('data:image/png;base64,') || data.dataUrl.length > 1500000) return

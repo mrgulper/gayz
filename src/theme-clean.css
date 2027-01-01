@@ -492,7 +492,7 @@ html.ui-theme-clean #menu-avatar-icon {
 }
 
 /* Tabs and small action buttons are pills, like apple.com's. */
-html.ui-theme-clean .panel-box :is(.achievements-mode-tab, .commerce-tab, .hub-tab, .settings-tab, .settings-jump-chip, .quest-tab, .clan-tab, .inv-tab, .gallery-tab, .mini-action-btn, .settings-reset-btn) {
+html.ui-theme-clean .panel-box :is(.achievements-mode-tab, .commerce-tab, .hub-tab, .settings-tab, .settings-jump-chip, .quest-tab, .clan-tab, .inv-tab, .mini-action-btn, .settings-reset-btn) {
   border-radius: 999px !important;
 }
 /* Shop crates, the skin card and the Coming Soon cards are filled with
@@ -563,13 +563,13 @@ html.ui-theme-clean #profile-login-gate .auth-btn .auth-last-used {
   color: var(--clean-fg) !important;
 }
 html.ui-theme-clean #profile-login-gate .auth-btn span { color: var(--clean-bg) !important; }
-html.ui-theme-clean :is(#profile-login-gate .auth-btn, #friends-signin-btn, #server-chat-signin-btn, #cloudsave-signin-btn, #clan-signin-btn, #market-signin-btn, #gallery-signin-btn) {
+html.ui-theme-clean :is(#profile-login-gate .auth-btn, #friends-signin-btn, #server-chat-signin-btn, #cloudsave-signin-btn, #clan-signin-btn, #market-signin-btn) {
   background: var(--clean-fg);
   border-color: var(--clean-fg);
   color: var(--clean-bg) !important;
   filter: none;
 }
-html.ui-theme-clean :is(#profile-login-gate .auth-btn, #friends-signin-btn, #server-chat-signin-btn, #cloudsave-signin-btn, #clan-signin-btn, #market-signin-btn, #gallery-signin-btn):hover {
+html.ui-theme-clean :is(#profile-login-gate .auth-btn, #friends-signin-btn, #server-chat-signin-btn, #cloudsave-signin-btn, #clan-signin-btn, #market-signin-btn):hover {
   background: var(--clean-fg);
   opacity: 0.85;
   filter: none;
@@ -1151,11 +1151,6 @@ html.ui-theme-clean .gfx-level-card { background: var(--clean-surface); border-c
 html.ui-theme-clean .gfx-level-card:hover,
 html.ui-theme-clean .gfx-level-card:focus-visible { border-color: var(--clean-fg); }
 html.ui-theme-clean .gfx-level-card.active { border-color: var(--clean-fg); box-shadow: 0 0 0 2px var(--clean-fg); }
-
-/* Gallery: your 👍 or 👎 vote is outlined in the ink (2026-10-30). */
-html.ui-theme-clean .panel-box :is(#gallery-like-btn, #gallery-dislike-btn).liked {
-  border-color: var(--clean-fg);
-}
 
 /* Homepage extras (HomeExtras.js): the cards and Play tags in the Simple
    colours, same size and place as the other themes. */

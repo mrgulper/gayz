@@ -7,8 +7,6 @@
 // (CloudSync.js; tests/post-limits.spec.js compares them): changing one
 // needs a rules paste. No imports here, the game's server reads it too.
 export const POST_LIMITS = {
-  gallery: 10, // Gallery posts: skins, maps, photos
-  comment: 50, // Gallery comments
   map: 10, // shared maps
   sell: 20, // Market listings and auctions together
   friend: 20, // friend requests
@@ -16,10 +14,8 @@ export const POST_LIMITS = {
   clan: 3, // new clans
   invite: 20, // clan invites sent
   join: 10, // asking to join a clan
-  card: 20, // Photo Postcards
   mail: 60, // Friend Mail: gifts, challenges, camp raid notes
   sign: 20, // guestbook lines, all guestbooks together
-  tv: 3, // Tazbot.io TV clips (GayzTV.js TV_DAILY_CAP)
   room: 10, // Build Together rooms opened
 }
 

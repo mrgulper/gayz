@@ -27,7 +27,7 @@ export const CHECK_NOTE_MAX = 300
 const VERDICTS = ['real', 'fake']
 
 const validHelperId = (v) => typeof v === 'string' && /^[a-z0-9]{6}$/.test(v)
-export const validCheckKey = (v) => typeof v === 'string' && /^(p|map|build|tv|gallery|comment|guestbook|bottle)_[A-Za-z0-9_-]{1,90}$/.test(v)
+export const validCheckKey = (v) => typeof v === 'string' && /^(p|map|build|guestbook|bottle)_[A-Za-z0-9_-]{1,90}$/.test(v)
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex')
 
 function randomText(n, letters) {
@@ -142,7 +142,7 @@ export async function helperReports(db, fs, { helperPw } = {}, now = Date.now())
 export async function checkReport(db, { helperPw, key, verdict, note } = {}, now = Date.now()) {
   const who = await mustBeHelper(db, helperPw, now)
   if (!validCheckKey(key) || !(VERDICTS.includes(verdict) || verdict === 'none')) throw new ServerError(400, 'bad-request')
-  const kind = { map: 'map', tv: 'TV clip', ...KIND_WORDS }[key.split('_')[0]] || 'build'
+  const kind = { map: 'map', ...KIND_WORDS }[key.split('_')[0]] || 'build'
   let what = key.startsWith('p_') ? 'a player report' : `${kind} ${key.slice(key.indexOf('_') + 1)}`
   if (key.startsWith('p_')) {
     const r = await db.get(`playerReports/${key.slice(2)}`)

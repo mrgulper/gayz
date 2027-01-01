@@ -72,8 +72,6 @@ export default {
   gunSkinRainbowGun: "彩虹",
   gunSkinDiamondGun: "钻石",
   gunSkinBoughtToast: "{name} 归你了 - 你所有的枪现在都用它",
-  galleryGunSkinsHow: "游戏里所有的枪械皮肤。一个皮肤会涂满你所有的枪，其他玩家也能看到。",
-  galleryGunSkinsShop: "打开商店",
   // Shop > Hats, Capes and Back Items (ShopCosmetics.js, BackItems.js, 2026-11-25).
   shopHatsHeading: "帽子",
   shopCapesHeading: "披风",
