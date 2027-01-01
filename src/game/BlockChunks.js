@@ -94,6 +94,14 @@ function packHalf(list, itemSize) {
 // the open world drops it). The gap stops a chunk flipping on every step.
 const PARK_PAST = 24
 const PARK_BACK = 16
+// Far land is drawn simply (2026-12-30): each block side is 2 triangles
+// instead of 18, on the same corner points, so hills, trees and houses keep
+// their outline - only bumps smaller than a block go (and pebbles, straw and
+// all but one leaf card). Land past 72 blocks was 80% of all triangles.
+// Simple beyond FAR_OUT blocks, full again within FAR_IN (the gap stops a
+// chunk flipping on every step).
+const FAR_IN = 56
+const FAR_OUT = 68
 // A power-of-two SLOT with the tile repeated into half-tile padding: every
 // mipmap level (down to one texel per slot) then only ever averages a
 // block's own texture - no distant speckles bled in from the next tile.
@@ -1095,6 +1103,7 @@ export class BlockChunks {
   // Returns true if any chunk was rebuilt; builtNear says how close to
   // focus the nearest of them was (blocks, 0 = under you).
   flush(blocksByChunk, focus = null, share = 1) {
+    if (focus) this._focus = focus
     let built = false
     this.builtNear = Infinity
     if (this.dirty.size) {
@@ -1253,6 +1262,8 @@ export class BlockChunks {
     const bx = cx * CHUNK
     const by = cy * CHUNK
     const bz = cz * CHUNK
+    const chunk = { key, meshes: [], mx: bx + CHUNK / 2, mz: bz + CHUNK / 2, shown: true, far: false }
+    const far = chunk.far = this._farOn() && this._awayFrom(chunk) > FAR_IN
     const out = { solid: newBuffers(3), glow: newBuffers(3), cutout: newBuffers(3), clear: newBuffers(4), water: newBuffers(4), lava: newBuffers(3) }
     const glowSources = this._glowSourcesNear(cx, cy, cz)
     // Each cell of the chunk and the one-cell ring around it is looked up
@@ -1351,19 +1362,19 @@ export class BlockChunks {
       // runs smoothly downhill from its source, like Minecraft.
       const cornerY = info.liquid ? this._liquidCorners(x, y, z, type) : null
       if (latAt && info.real) {
-        this._realCell(info.solidDraw ? (info.glow ? out.glow : out.solid) : out.clear, x, y, z, bx, by, bz, info, type, typeAt, latAt, glowSources, stoneUv)
+        this._realCell(info.solidDraw ? (info.glow ? out.glow : out.solid) : out.clear, x, y, z, bx, by, bz, info, type, typeAt, latAt, glowSources, stoneUv, far)
         continue
       }
       if (leafLatAt && (info.leaf || info.blob)) {
-        this._realLeafCell(buf, x, y, z, bx, by, bz, info, typeAt, leafLatAt, glowSources)
+        this._realLeafCell(buf, x, y, z, bx, by, bz, info, typeAt, leafLatAt, glowSources, far)
         continue
       }
       if (realAmt > 0 && info.log) {
-        this._realLog(buf, x, y, z, bx, by, bz, info, typeAt, glowSources)
+        this._realLog(buf, x, y, z, bx, by, bz, info, typeAt, glowSources, far)
         continue
       }
       const smooth = shapes && info.opaque && !inset && !info.liquid && !opaqueAt(x, y + 1, z)
-      if (smooth && info.natural && PEBBLE_ON.test(type) && hash01(x, y, z, 1) < 0.07 && stoneUv) this._pebble(out.solid, x - bx, y - by, z - bz, x, y, z, cornerH, stoneUv)
+      if (smooth && !far && info.natural && PEBBLE_ON.test(type) && hash01(x, y, z, 1) < 0.07 && stoneUv) this._pebble(out.solid, x - bx, y - by, z - bz, x, y, z, cornerH, stoneUv)
       for (let fi = 0; fi < 6; fi++) {
         const face = FACES[fi]
         const [nx, ny, nz] = face.n
@@ -1414,7 +1425,7 @@ export class BlockChunks {
           ao[i] = s1 && s2 ? 3 : (s1 ? 1 : 0) + (s2 ? 1 : 0) + (corner ? 1 : 0)
         }
         if (buildAt && info.build) {
-          this._realWoodFace(buf, x, y, z, bx, by, bz, face, info, u0, v0, u1, v1, ao, tint, glowSources, buildAt(info.join), typeAt)
+          this._realWoodFace(buf, x, y, z, bx, by, bz, face, info, u0, v0, u1, v1, ao, tint, glowSources, buildAt(info.join), typeAt, far)
           continue
         }
         // Which of this face's 4 edges are outside corners (rounded): bit
@@ -1442,7 +1453,7 @@ export class BlockChunks {
           if (bank(x, z - 1)) edge |= 4
           if (bank(x, z + 1)) edge |= 8
         }
-        if (shapes && info.cutout) {
+        if (shapes && info.cutout && !far) {
           this._leafPuff(buf, x, y, z, bx, by, bz, face, [u0, v0, u1, v1], ao.map((a) => AO_LEVELS[a] * face.shade * tint))
           continue
         }
@@ -1450,7 +1461,7 @@ export class BlockChunks {
           this._realWaterTop(buf, x, y, z, bx, by, bz, type, cornerY, edge, glowSources, typeAt)
           continue
         }
-        if (smooth && ny === 1) {
+        if (smooth && ny === 1 && !far) {
           this._lumpyTop(buf, x, y, z, bx, by, bz, cornerH, [u0, v0, u1, v1], ao.map((a) => AO_LEVELS[a] * face.shade * tint), info.alpha, glowSources)
           continue
         }
@@ -1509,8 +1520,7 @@ export class BlockChunks {
       this.scene.add(mesh)
       meshes.push(mesh)
     }
-    // Chunk middle in blocks, for cullTo().
-    const chunk = { key, meshes, mx: bx + CHUNK / 2, mz: bz + CHUNK / 2, shown: true }
+    chunk.meshes = meshes
     this.chunks.set(key, chunk)
     if (this._cull) this._cullChunk(chunk)
   }
@@ -1790,8 +1800,8 @@ export class BlockChunks {
   // grid whose points all move the shared way, so the faces join into
   // one rounded, lumpy piece of land. Lit by its rounded shape, not the
   // cube face's, and shaded in soft patches, not per block.
-  _realCell(buf, x, y, z, bx, by, bz, info, type, typeAt, latAt, glowSources, stoneUv) {
-    const N = 3
+  _realCell(buf, x, y, z, bx, by, bz, info, type, typeAt, latAt, glowSources, stoneUv, far = false) {
+    const N = far ? 1 : 3
     const S = this.blockSize
     const amt = this.realAmt
     const pt = this._rp || (this._rp = {})
@@ -1800,7 +1810,7 @@ export class BlockChunks {
     const G = [null, null, null, null]
     const aboveInfo = this.info.get(typeAt(x, y + 1, z))
     // A pebble now and then, sat on the rolling top.
-    if (PEBBLE_ON.test(type) && !aboveInfo?.opaque && stoneUv) {
+    if (!far && PEBBLE_ON.test(type) && !aboveInfo?.opaque && stoneUv) {
       const cornerH = (X, Z) => this._realTopAt(x, y, z, X - x, Z - z, latAt).y - y
       // Gravel: small stones poking out of most blocks (Gaymi's pick),
       // up to 3 each; everything else now and then.
@@ -1942,7 +1952,7 @@ export class BlockChunks {
   // side, where only the edge and corner points move and the normals
   // there lean out, so the bevel looks rounded. Thatch also gets shaggy
   // lumps and straw poking out, and a fringe hanging off its overhangs.
-  _realWoodFace(buf, x, y, z, bx, by, bz, face, info, u0, v0, u1, v1, ao, tint, glowSources, woodAt, typeAt = this.getType.bind(this)) {
+  _realWoodFace(buf, x, y, z, bx, by, bz, face, info, u0, v0, u1, v1, ao, tint, glowSources, woodAt, typeAt = this.getType.bind(this), far = false) {
     const S = this.blockSize
     const amt = this.realAmt
     const fam = info.build
@@ -1974,9 +1984,9 @@ export class BlockChunks {
     edgeFrom(1, 2, bd, M[5])
     edgeFrom(3, 2, ad, M[6])
     edgeFrom(0, 3, bd, M[7])
-    const thatch = info.thatch
+    const thatch = info.thatch && !far
     // Tenth batch. Wool/jelly: the face's inside swells out (pillow).
-    const puff = info.puff * amt
+    const puff = far ? 0 : info.puff * amt
     // Glass: its picture's thin frame shows only on the outside of the
     // window - a side with the same glass across it reads the picture
     // just inside the frame, so panes join into one. Jelly never shows
@@ -2016,7 +2026,7 @@ export class BlockChunks {
     const CLEAR = 0.6
     const alphaAt = edgeAlpha ? (i, j) => (j === 0 && !edgeAlpha[0]) || (i === 3 && !edgeAlpha[1]) || (j === 3 && !edgeAlpha[2]) || (i === 0 && !edgeAlpha[3]) ? 1 : CLEAR : null
     const base = buf.pos.length / 3
-    if (!moved && !thatch && !puff && !(glass && edgeAlpha.includes(false))) {
+    if ((!moved || (far && !glass)) && !thatch && !puff && !(glass && edgeAlpha.includes(false))) {
       // Nothing bevelled: one flat quad, like a plain block.
       for (let k = 0; k < 4; k++) {
         const wx = x + c[k][0], wy = y + c[k][1], wz = z + c[k][2]
@@ -2153,8 +2163,8 @@ export class BlockChunks {
   // points - so all the leaf blocks of a tree round off into one soft,
   // lumpy crown - plus a leaf clump or two poking out past the surface so
   // the outline looks ragged like a real tree, not a smooth balloon.
-  _realLeafCell(buf, x, y, z, bx, by, bz, info, typeAt, latAt, glowSources) {
-    const N = 3
+  _realLeafCell(buf, x, y, z, bx, by, bz, info, typeAt, latAt, glowSources, far = false) {
+    const N = far ? 1 : 3
     const S = this.blockSize
     const amt = this.realAmt
     const pt = this._lp || (this._lp = {})
@@ -2223,7 +2233,7 @@ export class BlockChunks {
       // tipped out from the surface (drawn from both sides, lit like the
       // crown under them so they don't show dark backs).
       // Blobs (mushroom caps, wart, coral, sculk) are smooth lumps: none.
-      const clumps = info.blob ? 0 : 1 + (hash01(x, y, z, 60 + fi) < 0.45 ? 1 : 0)
+      const clumps = info.blob ? 0 : far ? 1 : 1 + (hash01(x, y, z, 60 + fi) < 0.45 ? 1 : 0)
       for (let k = 0; k < clumps; k++) {
         const s = 0.2 + hash01(x * 3 + k, y, z, 61 + fi) * 0.6
         const t = 0.2 + hash01(x, y * 3 + k, z, 67 + fi) * 0.6
@@ -2236,7 +2246,7 @@ export class BlockChunks {
         const a = hash01(x, y * 7 + k, z, 73 + fi) * Math.PI
         const size = (0.42 + hash01(x * 5 + k, y, z, 79 + fi) * 0.2) * amt
         const [r, g, bl] = light(s, t, pt.ao * pt.shade * realTint(pt.x, pt.y, pt.z) * 1.05)
-        for (let q = 0; q < 2; q++) {
+        for (let q = 0; q < (far ? 1 : 2); q++) {
           const aa = a + q * Math.PI / 2
           const d = [t1[0] * Math.cos(aa) + t2[0] * Math.sin(aa), t1[1] * Math.cos(aa) + t2[1] * Math.sin(aa), t1[2] * Math.cos(aa) + t2[2] * Math.sin(aa)]
           const side = cross3(n, d)
@@ -2274,13 +2284,13 @@ export class BlockChunks {
   // bales (columns that run on when stacked) and pumpkins and melons
   // (one round fruit per block, bulging in the middle) - RealGround's
   // roundRadius/roundHeight give each one's shape.
-  _realLog(buf, x, y, z, bx, by, bz, info, typeAt, glowSources) {
+  _realLog(buf, x, y, z, bx, by, bz, info, typeAt, glowSources, far = false) {
     const S = this.blockSize
     const amt = this.realAmt
     const shape = info.round || 'log'
     const fruit = !ROUND_STACKS[shape]
-    const SEG = 3 // per quarter, 12 round
-    const ROWS = fruit ? 6 : 2
+    const SEG = far ? 2 : 3 // per quarter, 12 round (8 far off)
+    const ROWS = far ? (fruit ? 3 : 1) : fruit ? 6 : 2
     const H = roundHeight(shape, amt)
     const cx = x + 0.5, cz = z + 0.5
     // How far out the side sits at angle a, row j.
@@ -2537,14 +2547,29 @@ export class BlockChunks {
   // `blocks` away (sideways) from x/z (in blocks), so far parts of a big
   // map cost nothing to draw - the scene's fog fades out what's left
   // before that edge. Infinity shows everything.
-  cullTo(x, z, blocks) {
+  // plain: false keeps full detail everywhere.
+  cullTo(x, z, blocks, { plain = true } = {}) {
     const c = this._cull || (this._cull = {})
-    const moved = c.x === undefined || Math.abs(c.x - x) >= 2 || Math.abs(c.z - z) >= 2 || c.blocks !== blocks
+    const moved = c.plain !== plain || c.x === undefined || Math.abs(c.x - x) >= 2 || Math.abs(c.z - z) >= 2 || c.blocks !== blocks
     if (!moved) return
     c.x = x
     c.z = z
     c.blocks = blocks
+    c.plain = plain
     for (const chunk of this.chunks.values()) this._cullChunk(chunk)
+  }
+
+  // Is far land drawn simply? (Only the rounded levels have detail to drop.)
+  _farOn() {
+    return (this.shapes || this.realAmt > 0) && this._cull?.plain !== false
+  }
+
+  // How far a chunk's nearest edge is from the camera, sideways (blocks) -
+  // from you before the first picture, 0 if neither is known (tests).
+  _awayFrom(chunk) {
+    const c = this._cull || this._focus
+    if (!c) return 0
+    return Math.hypot(Math.max(0, Math.abs(chunk.mx - c.x) - CHUNK / 2), Math.max(0, Math.abs(chunk.mz - c.z) - CHUNK / 2))
   }
 
   _cullChunk(chunk) {
@@ -2554,14 +2579,11 @@ export class BlockChunks {
     const dz = Math.max(0, Math.abs(chunk.mz - c.z) - CHUNK / 2)
     const d2 = dx * dx + dz * dz
     const shown = d2 <= c.blocks * c.blocks
+    const away = Math.sqrt(d2)
+    if (!chunk.parked && this._farOn() && (chunk.far ? away < FAR_IN : away > FAR_OUT)) this.markLazy(chunk.key)
     // Far past the fog: drop the shape, keep the chunk (its blocks stay).
     if (!shown && !chunk.parked && Number.isFinite(c.blocks) && d2 > (c.blocks + PARK_PAST) ** 2) {
-      for (const mesh of chunk.meshes) {
-        this.scene.remove(mesh)
-        mesh.geometry.dispose()
-      }
-      chunk.meshes = []
-      chunk.parked = true
+      this._letGo(chunk)
     } else if (chunk.parked && d2 <= (c.blocks + PARK_BACK) ** 2) {
       // Coming back: built again soon, still hidden behind the fog.
       chunk.parked = false
@@ -2570,6 +2592,17 @@ export class BlockChunks {
     if (shown === chunk.shown) return
     chunk.shown = shown
     for (const mesh of chunk.meshes) mesh.visible = shown
+  }
+
+  // Drops a chunk's shape but keeps the chunk (its blocks stay).
+  _letGo(chunk) {
+    for (const mesh of chunk.meshes) {
+      this.scene.remove(mesh)
+      mesh.geometry.dispose()
+    }
+    chunk.meshes = []
+    chunk.parked = true
+    this.lazy.delete(chunk.key)
   }
 }
 

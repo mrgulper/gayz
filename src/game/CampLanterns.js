@@ -23,6 +23,7 @@ import { audioEngine } from './Audio.js'
 import { findCampSpot, makeLabel, spotCenter } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import { _censorText } from './Game.js'
+import { glueStill } from './GlueStill.js'
 
 export const MAX_LEN = 40
 export const LIFE_S = 45 // a lantern's flight
@@ -170,6 +171,7 @@ export class CampLanterns {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   _mid() {

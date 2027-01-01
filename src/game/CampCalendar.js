@@ -26,6 +26,7 @@ import { findCampSpot, makeLabel } from './CampTrophies.js'
 import { openScreen, closeScreen } from './CampScreen.js'
 import { saveShopProgress } from './Game.js'
 import { ownsShopCosmetic } from './Cosmetics.js'
+import { glueStill } from './GlueStill.js'
 
 export const CAL_KEY = 'gayz-door-calendar'
 export const DOORS = 24
@@ -151,6 +152,7 @@ export class CampCalendar {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this._paint()
   }
 

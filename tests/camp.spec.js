@@ -1422,6 +1422,9 @@ test('Fireworks Stand: build a show, launch it, others nearby see it', async ({ 
 // doors, door N opens from Dec N until Dec 31, one gift each, door 24 is
 // the Reindeer Antlers hat (coins if you already have it).
 test('December Door Calendar: doors open by date, gifts, saved, hat on door 24', async ({ page }) => {
+  // The camp keeps its spot free only from Nov 24 to Dec 31: play in December
+  // (from January 1 there was no room left and this failed).
+  await page.clock.setFixedTime(new Date(2026, 11, 5, 12))
   await gotoAndWaitForGame(page)
   await startCampGame(page)
   const r = await page.evaluate(async () => {

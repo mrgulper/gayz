@@ -35,6 +35,7 @@ import { findCampSpot, makeLabel, spotCenter, openCampBlock } from './CampTrophi
 import { openScreen, closeScreen, screenOpen } from './CampScreen.js'
 import { showPill, hidePill } from './PlayPills.js'
 import { gunsLeft } from './GunRules.js'
+import { glueStill } from './GlueStill.js'
 
 export const VOTE_EVERY = 5
 export const VOTE_S = 8
@@ -201,6 +202,7 @@ export class CampMayor {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     this._refreshSign()
   }
 

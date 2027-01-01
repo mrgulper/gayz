@@ -22,6 +22,7 @@ import { itemIconCanvas, itemName } from './PlayInventory.js'
 import { openScreen } from './CampScreen.js'
 import { loadFossils, fossilCounts, DINO_IDS, PARTS, dinoName } from './Fossils.js'
 import { loadTitanBadges } from './TitanBoss.js'
+import { glueStill } from './GlueStill.js'
 
 export const KEY = 'gayz-museum'
 export const WIDE = 6
@@ -157,6 +158,7 @@ export class CampMuseum {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
     // Where you stand to use it.
     const c = Math.cos(this.spot.rot)
     const sn = Math.sin(this.spot.rot)

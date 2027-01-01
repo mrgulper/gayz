@@ -414,6 +414,9 @@ export const CORPSE_BURN_S = 3
 export const CORPSE_GRAVITY = 28
 export const MAX_CORPSES = 30
 const PATH_REFRESH = 0.5
+// While nobody they chase has moved and no block has changed, the answer is
+// the same: only now and then (a door opened or boarded up).
+const PATH_REFRESH_STILL = 2
 // The flow field is worked out a slice at a time, at most this many ms a
 // frame, so an old phone never freezes on it (one full pass took ~65ms
 // on a fast computer - several hundred on a phone - every half second).
@@ -2153,6 +2156,8 @@ export class BuildSurvival {
 
   _cellCode(x, y, z) { return SurvivalPaths._cellCode(this, x, y, z) }
 
+  _newMemo(middle, old) { return SurvivalPaths.newMemo(middle, old) }
+
   _solid(x, y, z) { return SurvivalPaths._solid(this, x, y, z) }
 
   _isLadder(x, y, z) { return SurvivalPaths._isLadder(this, x, y, z) }
@@ -2778,8 +2783,9 @@ export class BuildSurvival {
     const key = sources.map((c) => c.join(',')).join(';')
     if (this._flowJob) {
       this._stepFlow(FLOW_BUDGET_MS)
-    } else if (sources.length && (now - this._flowAt > PATH_REFRESH || this._flowKey !== key)) {
+    } else if (sources.length && (now - this._flowAt > (this._flowRev === this.bm._blocks.rev ? PATH_REFRESH_STILL : PATH_REFRESH) || this._flowKey !== key)) {
       this._flowAt = now
+      this._flowRev = this.bm._blocks.rev
       this._flowKey = key
       // The first field is needed right away (zombies spawn from it).
       if (this._flow.size === 0) this._rebuildFlow(sources)

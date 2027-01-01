@@ -13,6 +13,7 @@
 import * as THREE from 'three'
 import { t } from './i18n.js'
 import { findWallStrip, makeLabel } from './CampTrophies.js'
+import { glueStill } from './GlueStill.js'
 
 export const AQUARIUM_KEY = 'gayz-aquarium'
 export const MAX_FISH = 14
@@ -113,6 +114,7 @@ export class CampAquarium {
     g.rotation.y = this.spot.rot
     this.camp.bm.scene.add(g)
     this.group = g
+    glueStill(this, g)
   }
 
   // Every frame (BuildCamp.update): the fish swim back and forth.
