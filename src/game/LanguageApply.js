@@ -666,7 +666,7 @@ export function _applyLanguage(game) {
   const languageMissingHintEl = document.getElementById('language-missing-hint')
   if (languageMissingHintEl) {
     languageMissingHintEl.innerHTML = t('languageMissingHint', {
-      discord: '<a id="language-missing-discord-link" href="https://discord.gg/kukR72Euj6" target="_blank" rel="noopener noreferrer">Discord</a>'
+      discord: '<a id="language-missing-discord-link" href="https://discord.gg/M7FCazVpd4" target="_blank" rel="noopener noreferrer">Discord</a>'
     })
   }
   // Menu redesign - these 5 buttons now hold an <svg> icon + <span> label
