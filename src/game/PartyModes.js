@@ -957,7 +957,9 @@ export class PartyMode {
       if (!v) continue
       const nx = axis === 'x' ? b.x + v * dt : b.x
       const nz = axis === 'z' ? b.z + v * dt : b.z
-      if (s._solid(Math.floor(nx + Math.sign(axis === 'x' ? v : 0) * BALL_R), Math.floor(b.y + 0.1), Math.floor(nz + Math.sign(axis === 'z' ? v : 0) * BALL_R))) {
+      // (The map's edge is a wall too: with no floor below, the ball floated up
+      // into the sky and nobody could score for the rest of the round.)
+      if (s._solid(Math.floor(nx + Math.sign(axis === 'x' ? v : 0) * BALL_R), Math.floor(b.y + 0.1), Math.floor(nz + Math.sign(axis === 'z' ? v : 0) * BALL_R)) || !s._hasFloor(nx, b.y + 0.6, nz)) {
         if (axis === 'x') b.vx = -b.vx * 0.6
         else b.vz = -b.vz * 0.6
         continue

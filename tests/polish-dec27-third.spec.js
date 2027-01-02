@@ -49,11 +49,14 @@ test('bots get past the camp wall, soccer is played in the open; the end says wh
       p._hold = () => {}
       p._sayNow = (x) => said.push(x.k)
       const walked = {}
-      // (Up to a whole round: some first minutes of soccer have no goal.)
-      for (let i = 0; i < 6000 && p.phase === 'play' && !(said.length && i > 200); i++) {
-        const was = [...p.bots.values()].map((b) => [b.id, b.x, b.z])
-        p.update(0.05)
-        for (const [id, x, z] of was) walked[id] = (walked[id] || 0) + Math.hypot(p.bots.get(id).x - x, p.bots.get(id).z - z)
+      // (Up to 3 whole rounds: about 1 round of soccer in 200 has no goal.)
+      for (let round = 0; round < 3 && !said.length; round++) {
+        if (round) p._begin()
+        for (let i = 0; i < 6000 && p.phase === 'play' && !(said.length && i > 200); i++) {
+          const was = [...p.bots.values()].map((b) => [b.id, b.x, b.z])
+          p.update(0.05)
+          for (const [id, x, z] of was) walked[id] = (walked[id] || 0) + Math.hypot(p.bots.get(id).x - x, p.bots.get(id).z - z)
+        }
       }
       out[mode] = { least: Math.min(...Object.values(walked)), said: said.length }
       if (mode === 'zombieSoccer') {
@@ -62,6 +65,15 @@ test('bots get past the camp wall, soccer is played in the open; the end says wh
         for (let x = Math.floor(h.x) - 17; x <= h.x + 17; x++) if (s._solid(x, h.y, Math.floor(h.z)) && s._solid(x, h.y + 1, Math.floor(h.z))) walls++
         out.walls = walls
         out.lead = p.leadText('cwLeader', p.myId, { n: 3 })
+        // The ball bounces off the map's edge (it rolled out and floated up
+        // into the sky: no goals for the rest of that round).
+        let edge = Math.floor(h.z)
+        while (edge > h.z - 200 && s._hasFloor(h.x, h.y + 0.6, edge - 0.5)) edge--
+        // (From on top of the low wall there: a kicked ball hops over it.)
+        const top = s._groundUnder(h.x, h.y + 12, edge + 0.5)
+        Object.assign(p.ball, { x: h.x, y: top, z: edge + 0.5, vx: 0, vy: 0, vz: -8 })
+        for (let i = 0; i < 100; i++) p._moveBall(0.05, [])
+        out.edge = [edge > h.z - 200, s._hasFloor(p.ball.x, p.ball.y + 0.6, p.ball.z), p.ball.y < top + 1]
       }
     }
     const s = g.buildMode.survival
@@ -85,6 +97,7 @@ test('bots get past the camp wall, soccer is played in the open; the end says wh
   expect(r.zombieSoccer.least).toBeGreaterThan(20)
   expect(r.zombieSoccer.said).toBeGreaterThan(0)
   expect(r.walls).toBeLessThan(3)
+  expect(r.edge).toEqual([true, true, true])
   expect(r.lead).toBe("You're in the lead!")
   expect([r.screen, r.closed]).toEqual([true, true])
   expect(r.kind).toBe('stiltRace')
