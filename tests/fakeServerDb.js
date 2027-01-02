@@ -75,6 +75,10 @@ export function fairClock() {
     gone(who) {
       heard.delete(who)
     },
+    // What time it is here. It falls behind the real time for good each time a
+    // page freezes, so the owner's drop-in to a live player has to use this one
+    // (on the real time, dropIn said 'gone' to someone still playing).
+    now: () => now,
   }
 }
 
