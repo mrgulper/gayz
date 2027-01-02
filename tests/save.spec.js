@@ -250,8 +250,8 @@ test('sign-in question opens on General; keeping this device uploads it', async 
     localStorage.setItem('gayz-shop-progress', JSON.stringify({ coins: 7 }))
     g._hasMeaningfulLocalProgress = () => true
     await g._afterCloudSignIn('bob', { name: 'Bob' })
-    await new Promise((res) => setTimeout(res, 50))
     const conflict = document.getElementById('cloudsave-conflict')
+    for (let i = 0; i < 40 && conflict.offsetParent === null; i++) await new Promise((res) => setTimeout(res, 50))
     out.generalOpen = getComputedStyle(g.clanPanel).display
     out.questionShown = conflict.offsetParent !== null
     out.inGeneral = !!conflict.closest('#general-page-general')
