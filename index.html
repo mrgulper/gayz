@@ -169,21 +169,19 @@
          showing 0s and "#PLAYER" that then jump to the real ones. Game.js
          adds .game-ready at the end of its constructor; .menu-cached (a
          returning player - last visit's values were painted from
-         localStorage['menu-paint-cache'], see __menuLayout below) and the
-         clock's .early-painted show them right away instead. */
+         localStorage['menu-paint-cache'], see __menuLayout below) shows them
+         right away instead. */
       html:not(.game-ready):not(.menu-cached) #menu-currency-bar,
-      html:not(.game-ready):not(.menu-cached) #menu-player-badge,
-      html:not(.game-ready) #homepage-clock:not(.early-painted) {
+      html:not(.game-ready):not(.menu-cached) #menu-player-badge {
         visibility: hidden;
       }
-      /* The right column, coins and clock appear only once their final
+      /* The right column and coins appear only once their final
          size is known (2026-10-18, Gaymi: "when reloading it goes small to
          big then just stays big ... the currency, time the whole page feels
          weird"): __menuLayout below removes .menu-fitting after fitting
          them with the real fonts (or after MENU_FIT_MAX_MS at most). */
       html.menu-fitting #menu-col-right,
       html.menu-fitting #menu-currency-bar,
-      html.menu-fitting #homepage-clock,
       html.menu-fitting #menu-links-row {
         visibility: hidden;
       }
@@ -195,9 +193,8 @@
       /* Slide-in on every load/refresh (2026-11-22, replaces the soft fade;
          Gaymi: "like kirka ... everything goes out to in", "no fade"). Pure
          CSS from the first paint, never waits for the game. Each homepage
-         part starts just off its own edge and glides to its spot. The clock
-         drops in from the top with the coins (2026-11-23, Gaymi: "make the
-         time also go in from edges"). The big Tazbot.io logo is just there, ready
+         part starts just off its own edge and glides to its spot. The coins
+         drop in from the top. The big Tazbot.io logo is just there, ready
          (2026-11-22, Gaymi: "when refreshing dont make the gayz logo spin").
          Play, Game Mode and Settings are just there too - no spin (2026-11-23,
          Gaymi: "make the middle part no longer spin"). On phones HomeExtras.js moves both extras stacks inside
@@ -213,12 +210,12 @@
       @keyframes gz-in-bottom { from { translate: 0 40vh; } }
       #menu-col-left, #home-extras-left { animation: gz-in-left 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
       #menu-col-right, #home-extras-right { animation: gz-in-right 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
-      #menu-currency-bar, #homepage-clock { animation: gz-in-top 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+      #menu-currency-bar { animation: gz-in-top 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
       #menu-links-row { animation: gz-in-bottom 0.65s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
       #menu-col-right :is(#home-extras-left, #home-extras-right) { animation: none; }
       @media (prefers-reduced-motion: reduce) {
         #menu-col-left, #home-extras-left, #menu-col-right, #home-extras-right,
-        #menu-currency-bar, #homepage-clock, #menu-links-row { animation: none; }
+        #menu-currency-bar, #menu-links-row { animation: none; }
       }
     </style>
     <script>
@@ -608,7 +605,6 @@
           <div id="notif-history-head"><span id="notif-history-title">Notifications</span><button type="button" id="notif-history-clear">Clear</button></div>
           <ul id="notif-history-list"></ul>
         </div>
-        <div id="homepage-clock" title="Current time"></div>
         <!-- The Console's banner and live events (src/game/LiveConfig.js). -->
         <div id="live-banner" role="status" hidden>
           <span class="live-banner-text" hidden></span>
@@ -998,8 +994,7 @@
           // line beside each other.
           function fitTopBar(zoom) {
             var bar = document.getElementById('menu-currency-bar')
-            var clock = document.getElementById('homepage-clock')
-            var els = [bar, clock].filter(function (el) { return el })
+            var els = [bar].filter(function (el) { return el })
             for (var i = 0; i < els.length; i++) els[i].style.zoom = ''
             if (zoom === undefined) {
               var w = 0
@@ -1178,17 +1173,6 @@
               if (__rootId === 'menu-player-badge' || __rootId === 'menu-currency-bar') __applied = true
             }
             if (__applied) document.documentElement.classList.add('menu-cached')
-          }
-          // The clock needs no save at all - just the player's time format.
-          var __clock = document.getElementById('homepage-clock')
-          if (__clock) {
-            var __s = JSON.parse(localStorage.getItem('gayz-settings') || 'null')
-            var __now = new Date()
-            var __mm = String(__now.getMinutes()).padStart(2, '0')
-            __clock.textContent = __s && __s.timeFormat === '24h'
-              ? String(__now.getHours()).padStart(2, '0') + ':' + __mm
-              : ((__now.getHours() % 12) || 12) + ':' + __mm + ' ' + (__now.getHours() < 12 ? 'AM' : 'PM')
-            __clock.classList.add('early-painted')
           }
         } catch (e) {}
 

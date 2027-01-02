@@ -1,4 +1,4 @@
-// The homepage's own widgets: the clock and greeting, the nameplate and
+// The homepage's own widgets: the nameplate and
 // player tag, the currency bar, the background mood, the paint cache that
 // makes the first paint final, goals, the news ticker and the cards
 // (best run, highlights, rank roadmap, recently changed, nearly there...).
@@ -19,36 +19,6 @@ import { privateInfoIn } from './PrivateInfo.js'
 import { holidayDate } from './LiveConfig.js'
 import { buyNameChange } from './ShopIdentity.js'
 import { applyMyNameLook } from './NameChatStyles.js'
-
-// Homepage clock (General tab, settings.timeFormat) - the only place
-// in the game that shows an absolute (not relative/countdown) local
-// time, so it's the one thing the 12h/24h setting actually controls.
-export function _updateHomepageClock(game) {
-  const now = new Date()
-  // The player's own clock and time zone (the device's).
-  if (!game._clockZoneShown) {
-    game._clockZoneShown = true
-    const zone = Intl.DateTimeFormat().resolvedOptions().timeZone
-    if (zone) game.homepageClockEl.title = `${game.homepageClockEl.title || 'Current time'} (${zone.replace(/_/g, ' ')})`
-  }
-  let time
-  if (game.settings.timeFormat === '24h') {
-    time = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
-  } else {
-    const h24 = now.getHours()
-    const h12 = h24 % 12 || 12
-    time = `${h12}:${String(now.getMinutes()).padStart(2, '0')} ${h24 < 12 ? 'AM' : 'PM'}`
-  }
-  // Players online now (HomeExtras' loadOnlineLater sets the number) rides
-  // in the same pill, after the time (2026-11-07).
-  const n = game._homeOnlineTotal
-  const online = Number.isFinite(n) ? t(n === 1 ? 'homeOnlineOne' : 'homeOnlineMany', { n: n.toLocaleString() }) : ''
-  const key = `${time}|${online}`
-  if (game._clockShown === key) return
-  game._clockShown = key
-  if (!online) game.homepageClockEl.textContent = time
-  else game.homepageClockEl.innerHTML = `${_escapeHtml(time)}<span class="homepage-online"><span class="home-x-online-dot" aria-hidden="true"></span>${_escapeHtml(online)}</span>`
-}
 
 // Diffs the live settings object against the snapshot taken when the
 // panel was opened (see _toggleSettings) - shallow key comparison, good

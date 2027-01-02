@@ -529,7 +529,6 @@ export class Game {
     this.timeFormatSelect = document.getElementById('time-format-select')
     this.autosaveFrequencySlider = document.getElementById('autosave-frequency-slider')
     this.autosaveFrequencyValue = document.getElementById('autosave-frequency-value')
-    this.homepageClockEl = document.getElementById('homepage-clock')
     this.updateAvailableBanner = document.getElementById('update-available-banner')
     this.updateAvailableTitleEl = document.getElementById('update-available-title')
     this.updateAvailableChangelog = document.getElementById('update-available-changelog')
@@ -1377,7 +1376,6 @@ export class Game {
     this._autoSaveTimer = setInterval(() => saveSettings(this.settings), this.settings.autoSaveFrequencySec * 1000)
   }
 
-  _updateHomepageClock() { return HomeUI._updateHomepageClock(this) }
 
   _applyGrainIntensity() { return SettingsUI._applyGrainIntensity(this) }
 

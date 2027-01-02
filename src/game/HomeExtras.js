@@ -15,7 +15,7 @@
 import { renderSurpriseTag } from './HubSearch.js'
 import { t } from './i18n.js'
 import { holidayDate, isHidden, mapWeekPin } from './LiveConfig.js'
-import { _escapeHtml, _safeStatNumber, saveSettings, saveCareerStats, saveShopProgress, FRIEND_OFFLINE_THRESHOLD_MS, _thisWeekStr, _daysUntilWeekReset } from './Game.js'
+import { _escapeHtml, _safeStatNumber, saveSettings, saveCareerStats, saveShopProgress, _thisWeekStr, _daysUntilWeekReset } from './Game.js'
 import { getWorldGoal, worldGoalForWeek, loadWorldGoalPending, myWorldGoalPart, worldGoalClaimed, worldGoalRewardReady, claimWorldGoalReward, ownedWorldGoalRewards, WORLD_GOAL_COINS } from './WorldGoal.js'
 import { cosmeticName } from './Cosmetics.js'
 import { EMOTES } from './Emotes.js'
@@ -44,10 +44,6 @@ const LEFT_CARDS = ['birthday', 'worldgoal']
 // sit under Map of the Week.
 const RIGHT_CARDS = ['mapweek', 'story', 'outbreak']
 
-// Players online now (in the clock's pill): refreshed this often, only while
-// the homepage itself is on screen. Kept slow on purpose - the database's
-// free plan has a daily read limit (it ran out on 2026-11-07).
-const ONLINE_REFRESH_MS = 5 * 60 * 1000
 // Map of the Week: the most liked Community Map shared in the last 7 days
 // (or the most liked of all when none is that new). Remembered on this
 // device for MAPWEEK_CACHE_MS (localStorage): the lookup reads up to 30
@@ -194,14 +190,6 @@ function claimMapWeek(game) {
   renderHomeExtras(game)
 }
 
-// "128 players online", shown in the homepage clock's pill (HomeUI's
-// _updateHomepageClock). Signed-in players' heartbeats only; you're added
-// when your own isn't one of them (signed out / appearing offline).
-export function onlineTotal(count, signedIn, statusMode) {
-  if (!Number.isFinite(count)) return null
-  return count + (signedIn && statusMode !== 'offline' ? 0 : 1)
-}
-
 // Draws every card into the layout the player picked. Called with the
 // Quests badge refresh (startup, back on the homepage, claims).
 export function renderHomeExtras(game) {
@@ -234,7 +222,6 @@ export function renderHomeExtras(game) {
   if (first) game._fitMenuLayout()
   renderPlayTags(game)
   fitHomeExtras()
-  loadOnlineLater(game)
   loadMapWeekLater(game)
   loadWorldGoalLater(game)
   loadWorldNewsLater(game)
@@ -387,7 +374,7 @@ export function fitHomeExtras() {
 // (2026-11-23, Gaymi: "move the world goal to under the currency ... move
 // the name of the character even closer down to the character and move it
 // under the world goal".) On wide screens the left stack (World Goal)
-// sits in the top-left corner under the coins bar and clock, and the
+// sits in the top-left corner under the coins bar, and the
 // character column moves down so its name starts under the stack: first
 // by lowering the whole column into the empty room at the bottom (the
 // character keeps its size), then - only if that's not enough - by making
@@ -407,11 +394,9 @@ function fitLeftStack() {
   wrap.style.height = ''
   wrap.style.width = ''
   if (getComputedStyle(stack).position !== 'absolute' || !col.getClientRects().length) return
-  const clock = document.getElementById('homepage-clock')
   const bar = document.getElementById('menu-currency-bar')
-  const corner = [clock, bar].filter((el) => el && el.getClientRects().length)
   const parentTop = (stack.offsetParent || document.body).getBoundingClientRect().top
-  const cornerBottom = corner.length ? Math.max(...corner.map((el) => restingRect(el).bottom)) : 0
+  const cornerBottom = bar?.getClientRects().length ? restingRect(bar).bottom : 0
   stack.style.top = `${Math.round(cornerBottom + 8 - parentTop)}px`
   if (!cards.length) return
 
@@ -590,29 +575,6 @@ function continueRun(game) {
   if (run.mode) game.settings.selectedGameMode = run.mode
   saveSettings(game.settings)
   document.getElementById('play-btn')?.click()
-}
-
-// The online number, a few seconds after the homepage is ready and then
-// every ONLINE_REFRESH_MS while the tab is visible.
-function loadOnlineLater(game) {
-  if (game._homeOnlineTimer) return
-  const tick = async () => {
-    if (document.visibilityState === 'hidden' || navigator.onLine === false) return
-    // In a game (or any page over the homepage's cards): skip this round.
-    const stack = document.getElementById('home-extras-right')
-    if (!stack || !stack.getClientRects().length) return
-    try {
-      const CloudSync = await import('./CloudSync.js')
-      if (!CloudSync.isConfigured()) return
-      const n = await CloudSync.fetchOnlineCount(FRIEND_OFFLINE_THRESHOLD_MS)
-      game._homeOnlineTotal = onlineTotal(n, !!game._cloudUid, game.settings.statusMode)
-      game._updateHomepageClock?.()
-    } catch { /* keeps the last number */ }
-  }
-  game._homeOnlineTimer = setTimeout(function again() {
-    tick()
-    game._homeOnlineTimer = setTimeout(again, ONLINE_REFRESH_MS)
-  }, LOAD_DELAY_MS)
 }
 
 // Map of the Week, once, a few seconds after the homepage is ready.

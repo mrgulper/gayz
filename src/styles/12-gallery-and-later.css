@@ -51,10 +51,8 @@
     padding: 12px 16px 20px;
   }
 
-  /* Coins and clock sit at the top of the page and scroll with it, side
-     by side, instead of floating over the logo. */
-  #menu-currency-bar,
-  #homepage-clock {
+  /* The coins sit at the top of the page and scroll with it, instead of floating over the logo. */
+  #menu-currency-bar {
     /* relative + z-index, not static: a static element is drawn under
        the absolutely-positioned background (#menu-bg). */
     position: relative;
@@ -817,11 +815,22 @@ html.ui-theme-old #market-signin-btn {
   color: var(--ui-gold-bright, #f2c14e);
   text-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
 }
+/* Role badges (Roles.js) in front of the level box. */
+.nameplate.has-badges {
+  grid-template-columns: auto auto auto;
+}
+.nameplate-badges {
+  display: inline-flex;
+}
+.nameplate-badges .role-badges {
+  margin: 0;
+}
+.nameplate-badges,
 .nameplate-level,
 .nameplate-name {
   grid-row: 2;
 }
-.nameplate:not(.has-clan) > :is(.nameplate-level, .nameplate-name) {
+.nameplate:not(.has-clan) > :is(.nameplate-badges, .nameplate-level, .nameplate-name) {
   grid-row: 1;
 }
 #player-showcase-header .nameplate {

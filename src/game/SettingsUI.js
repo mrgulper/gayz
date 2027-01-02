@@ -1934,12 +1934,7 @@ export function _bindGeneralSettings(game) {
     game.timeFormatSelect.addEventListener('change', () => {
       game.settings.timeFormat = game.timeFormatSelect.value
       saveSettings(game.settings)
-      game._updateHomepageClock()
     })
-  }
-  if (game.homepageClockEl) {
-    game._updateHomepageClock()
-    setInterval(() => game._updateHomepageClock(), 1000)
   }
 
   if (game.autosaveFrequencySlider) {
