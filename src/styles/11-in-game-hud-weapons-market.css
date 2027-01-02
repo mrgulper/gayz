@@ -129,6 +129,8 @@ html.ui-theme-old .chat-system-row .chat-message-text {
 }
 
 /* Chat bots (ChatBots.js): a small tag and a plain name, nothing to click. */
+/* (White on grey in every theme: the paper panels' ink colour would win.) */
+html :is(#server-panel, #chat-panel) .chat-bot-tag.chat-bot-tag.chat-bot-tag { color: #fff !important; }
 .chat-bot-tag {
   display: inline-block;
   margin-right: 5px;
