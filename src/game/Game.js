@@ -1207,6 +1207,8 @@ export class Game {
     // While You Were Away (WhileAway.js): a homepage card after a long
     // time away - loaded once the homepage is idle.
     ;(window.requestIdleCallback || ((fn) => setTimeout(fn, 1500)))(() => {
+      // Movie Maker is gone (2027-01-01), and so are the clips it kept here.
+      try { indexedDB.deleteDatabase('gayz-clip-shelf') } catch { /* storage blocked */ }
       import('./WhileAway.js').then((m) => m.startWhileAway(this)).catch(() => { /* tried on the next visit */ })
     }, { timeout: 3000 })
 
