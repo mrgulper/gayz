@@ -252,7 +252,7 @@ export function _openWhatsNewPanel(game) {
   if (pausedTitle) pausedTitle.textContent = t('whatsNewPaused')
   if (pausedDiscord) {
     pausedDiscord.innerHTML = t('whatsNewPausedDiscord', {
-      discord: '<a href="https://discord.gg/kukR72Euj6" target="_blank" rel="noopener noreferrer">Discord</a>',
+      discord: '<a href="https://discord.gg/M7FCazVpd4" target="_blank" rel="noopener noreferrer">Discord</a>',
     })
   }
   if (game.buildVersionLine) game.buildVersionLine.textContent = t('buildVersionLine')
