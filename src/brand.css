@@ -178,12 +178,12 @@ html.ui-theme-old #menu #menu-player-badge::before {
   filter: sepia(1) saturate(3.5) hue-rotate(290deg) brightness(1.15);
   pointer-events: none;
 }
-html.ui-theme-old #menu :is(#menu-currency-bar, #homepage-clock) {
+html.ui-theme-old #menu #menu-currency-bar {
   background: color-mix(in srgb, var(--gayz-pink) 88%, transparent);
   border-color: transparent;
 }
-html.ui-theme-old #menu#menu :is(#menu-currency-bar, #homepage-clock),
-html.ui-theme-old #menu#menu :is(#menu-currency-bar, #homepage-clock) * {
+html.ui-theme-old #menu#menu #menu-currency-bar,
+html.ui-theme-old #menu#menu #menu-currency-bar * {
   color: #ffffff !important;
 }
 

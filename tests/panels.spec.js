@@ -272,7 +272,7 @@ test('Simple theme: homepage boxes are the picked colour on a darker page', asyn
   await gotoAndWaitForGame(page)
   const r = await page.evaluate(() => {
     const fg = getComputedStyle(document.documentElement).getPropertyValue('--clean-fg').trim()
-    const boxes = ['play-btn', 'store-btn', 'gamemode-btn', 'settings-btn', 'menu-player-badge', 'menu-currency-bar', 'homepage-clock']
+    const boxes = ['play-btn', 'store-btn', 'gamemode-btn', 'settings-btn', 'menu-player-badge', 'menu-currency-bar']
       .map((id) => [getComputedStyle(document.getElementById(id)).backgroundColor, getComputedStyle(document.getElementById(id)).color === fg])
     const badge = document.getElementById('menu-player-badge').getBoundingClientRect()
     const general = document.getElementById('hub-btn').getBoundingClientRect()

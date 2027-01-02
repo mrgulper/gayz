@@ -225,6 +225,21 @@ async function accountsWhere(field, value) {
 
 export const accountsByPid = (pid) => accountsWhere('playerId', pid)
 
+// How many signed-in players' heartbeat is newer than `since` (the
+// Console's "online now"). A count, so about one read however many.
+export async function countActiveSince(since) {
+  const rows = await call(':runAggregationQuery', {
+    structuredAggregationQuery: {
+      structuredQuery: {
+        from: [{ collectionId: 'leaderboard' }],
+        where: { fieldFilter: { field: { fieldPath: 'lastActiveAt' }, op: 'GREATER_THAN_OR_EQUAL', value: { integerValue: String(since) } } },
+      },
+      aggregations: [{ alias: 'n', count: {} }],
+    },
+  })
+  return int(rows?.[0]?.result?.aggregateFields?.n)
+}
+
 // A signed-in player's skin picture by Player ID (the Hall of Fame cards):
 // only their cloud save's settings line is fetched, and only the skin (and
 // nickname) is kept from it. { skin: data URL or '', nickname }.

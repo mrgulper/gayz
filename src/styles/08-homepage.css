@@ -904,29 +904,6 @@ html.ui-theme-old #settings-btn {
   pointer-events: none;
 }
 
-/* Real-time clock (General tab, settings.timeFormat) - sits just below
-   the currency bar, same corner, same pill styling. top: 70px is
-   hand-computed against the currency bar's own height (padding + its
-   icons, the tallest content) - re-check this offset if the bar's size
-   changes again (it's shrunk twice since the 78px value was set, which
-   is why the gap had grown noticeably too wide). */
-#homepage-clock {
-  position: fixed;
-  top: 70px;
-  left: 16px;
-  z-index: 2;
-  padding: 6px 18px;
-  font-family: var(--menu-display-font);
-  /* Kept matched to .currency-item's own size, per standing request. */
-  font-size: 18.9px;
-  color: rgba(255, 255, 255, 0.75);
-  background: rgba(10, 10, 10, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 999px;
-  pointer-events: none;
-  font-variant-numeric: tabular-nums;
-}
-
 .currency-item {
   display: flex;
   align-items: center;
@@ -2026,7 +2003,7 @@ html.ui-theme-old .home-x-card.home-x-story { padding-top: 13px; }
 html.ui-theme-old .home-x-card.home-x-story .home-x-tag { font-size: 9.5px; letter-spacing: 0; white-space: nowrap; }
 html.ui-theme-old .home-x-card .home-x-bar { background: rgba(74, 44, 16, 0.2); }
 html.ui-theme-old .home-x-card .home-x-bar i { background: linear-gradient(90deg, #6b3f17, #a8781f); }
-/* Birthday, Map of the Week and Players online (2026-11-07). The small
+/* Birthday and Map of the Week (2026-11-07). The small
    button inside a card (Claim / Play) is a gold pill, ink on paper in Old. */
 .home-x-card .home-x-btn {
   align-self: flex-start; margin-top: 3px; padding: 3px 12px; cursor: pointer;
@@ -2040,9 +2017,6 @@ html.ui-theme-old .home-x-card .home-x-bar i { background: linear-gradient(90deg
 .home-x-mapweek-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
 .home-x-mapweek-text .home-x-line { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .home-x-mapweek-prize { font-size: 0.85em; opacity: 0.85; }
-/* Players online, inside the homepage clock's pill (HomeUI). */
-#homepage-clock .homepage-online { margin-left: 10px; padding-left: 10px; border-left: 1px solid currentColor; font-size: 0.8em; }
-.home-x-online-dot { display: inline-block; width: 7px; height: 7px; margin-right: 5px; border-radius: 50%; background: #4cd964; vertical-align: 1px; }
 html.ui-theme-old .home-x-card .home-x-btn { color: #f3e6c4; background: #6b3f17; border-color: #4a2c10; }
 html.ui-theme-old .home-x-mapweek-img { border-color: rgba(74, 44, 16, 0.6); }
 

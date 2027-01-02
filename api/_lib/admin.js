@@ -1545,6 +1545,9 @@ export async function takeFrom(db, { pid, ...amounts } = {}, now = Date.now()) {
     throw err
   }
 }
+// A heartbeat newer than this = online (FRIEND_OFFLINE_THRESHOLD_MS).
+const ONLINE_NOW_MS = 5 * 60 * 1000
+
 // Giveaway picker: every Player ID that opened the game in the last
 // `days` days (pidIps - written at most once an hour per address, so
 // "last seen" can be up to an hour old), newest first, with the names the
@@ -1986,6 +1989,9 @@ const ACTION_FNS = {
   changeName: (db, body, fs) => changeName(db, fs, body),
   unlockName: (db, body) => unlockName(db, body),
   activePlayers: (db, body) => activePlayers(db, body),
+  // Signed-in players whose page said hello in the last 5 minutes (it was on
+  // the homepage until 2027-01-02).
+  onlineNow: async (db, body, fs) => ({ n: await fs.countActiveSince(Date.now() - ONLINE_NOW_MS) }),
   motd: (db, body) => setMotd(db, body),
   ipBan: (db, body) => ipBan(db, body),
   ipUnban: (db, body) => ipUnban(db, body),

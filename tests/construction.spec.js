@@ -119,7 +119,7 @@ test('the homepage draws its pictures from the first frame, before the files arr
 
 // Phones and portrait tablets get one scrolling column (2026-10-09, "for
 // the phone make the character go under the settings and above the
-// profile"): coins and clock, then the hero (logo ... settings), then the
+// profile"): coins, then the hero (logo ... settings), then the
 // character, then the profile card and buttons - nothing overlapping and
 // nothing wider than the screen.
 for (const [w, h] of [[390, 844], [820, 1180], [844, 390]]) {
@@ -130,7 +130,7 @@ for (const [w, h] of [[390, 844], [820, 1180], [844, 390]]) {
       const box = (id) => document.getElementById(id).getBoundingClientRect()
       const menu = document.getElementById('menu')
       return {
-        clockBottom: Math.max(box('menu-currency-bar').bottom, box('homepage-clock').bottom),
+        coinsBottom: box('menu-currency-bar').bottom,
         heroTop: box('menu-hero').top,
         settingsBottom: box('settings-btn').bottom,
         leftTop: box('menu-col-left').top,
@@ -140,7 +140,7 @@ for (const [w, h] of [[390, 844], [820, 1180], [844, 390]]) {
         playCentered: document.getElementById('play-btn').classList.contains('play-btn-centered'),
       }
     })
-    expect(r.clockBottom).toBeLessThanOrEqual(r.heroTop + 1)
+    expect(r.coinsBottom).toBeLessThanOrEqual(r.heroTop + 1)
     expect(r.settingsBottom).toBeLessThanOrEqual(r.leftTop + 1)
     // The character above the profile card - phones and tablets alike
     // (2026-10-10: the side-by-side tablet layout was reverted).

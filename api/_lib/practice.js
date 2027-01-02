@@ -40,6 +40,7 @@ function pretendAccounts(db) {
   }
   const own = {
     accountsByPid: async (pid) => (await rows()).filter((r) => r.pid === pid),
+    countActiveSince: async (since) => (await rows()).filter((r) => r.lastActiveAt >= since).length,
     accountsByName: async (name) => (await rows()).filter((r) => r.name === name),
     accountByUid: async (uid) => (await rows()).find((r) => r.uid === uid) || { pid: '', nickname: '' },
     boardRowsByUids: async (uids) => (await rows()).filter((r) => uids.includes(r.uid)),

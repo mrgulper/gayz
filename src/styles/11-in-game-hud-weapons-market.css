@@ -128,6 +128,25 @@ html.ui-theme-old .chat-system-row .chat-message-text {
   text-decoration: underline;
 }
 
+/* Chat bots (ChatBots.js): a small tag and a plain name, nothing to click. */
+.chat-bot-tag {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 0 5px;
+  border-radius: 4px;
+  font-size: 0.75em;
+  font-weight: 700;
+  line-height: 1.5;
+  vertical-align: 1px;
+  color: #fff;
+  background: #5b6470;
+  text-shadow: none;
+}
+.chat-bot-name {
+  font-weight: 700;
+  opacity: 0.85;
+}
+
 .chat-message-text {
   color: #eee;
 }
