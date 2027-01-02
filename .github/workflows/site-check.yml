@@ -41,6 +41,14 @@ jobs:
           key: site-state-${{ github.run_id }}
           restore-keys: site-state-
 
+      # Any visit wakes the Discord bot if Render put it to sleep (it can't
+      # wake itself; the site does this too while somebody plays, wakeBot.js).
+      - name: Wake the bot
+        if: vars.BOT_URL != ''
+        env:
+          BOT_URL: ${{ vars.BOT_URL }}
+        run: curl -s -o /dev/null -w 'The bot answered %{http_code} after %{time_total} s' --max-time 90 "${BOT_URL%/}/" || true
+
       - name: Check the site
         id: check
         env:
