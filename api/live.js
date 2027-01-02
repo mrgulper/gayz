@@ -72,7 +72,8 @@ import { bountyCall } from './_lib/bounties.js'
 import { claimId, mustBeMine } from './_lib/whoAsks.js'
 import { copyThings } from './_lib/dayCopies.js'
 import { closeOldRooms } from './_lib/oldRooms.js'
-import { clearOldGallery } from './_lib/oldGallery.js'
+import { clearOldPostcards } from './_lib/oldPostcards.js'
+import { wakeBot } from './_lib/wakeBot.js'
 import * as firestoreRest from './_lib/firestoreRest.js'
 import { sendFeedback, votePoll, recordError, contentReportAlert, seenReply, myReports, dailySummary } from './_lib/inbox.js'
 
@@ -101,7 +102,7 @@ export default handle(async (db, body) => {
     const fs = firestore()
     // The heartbeat goes first so a slow summary never shows up as a gap.
     return heartbeat(db, body).catch(() => null).then((uptime) =>
-      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null), runDeletes(db, fs).catch(() => null).then((deletes) => copyThings(db, fs).catch(() => null).then((things) => ({ deletes, things }))), closeOldRooms(db, fs).catch(() => null), clearOldGallery(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies, after, rooms, oldGallery]) => ({ ...summary, uptime, weekly, planner, copies, ...after, rooms, oldGallery }))
+      Promise.all([dailySummary(db), cheatScan(db, fs).catch(() => null), weeklyReport(db).catch(() => null), runPlanner(db).catch(() => null), runAutopilot(db, fs).catch(() => null), copySaves(db, fs).catch(() => null), runDeletes(db, fs).catch(() => null).then((deletes) => copyThings(db, fs).catch(() => null).then((things) => ({ deletes, things }))), closeOldRooms(db, fs).catch(() => null), clearOldPostcards(db, fs).catch(() => null)]).then(([summary, , weekly, planner, , copies, after, rooms, oldPostcards]) => ({ ...summary, uptime, weekly, planner, copies, ...after, rooms, oldPostcards }))
     )
   }
   if (body.action === 'hof') return publicHallOfFame(db)
@@ -121,6 +122,7 @@ export default handle(async (db, body) => {
   if (body.action === 'bounty') return bountyCall(db, firestore(), body)
   if (body.action === 'claimId') return claimId(db, firestore(), body)
   // Somebody's game asking is also Autopilot's clock (it looks at most
-  // every 2 minutes). Trouble there never touches the player's answer.
-  return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null)]).then(([config]) => config)
+  // every 2 minutes), and wakes the Discord bot if it went quiet
+  // (wakeBot.js). Trouble there never touches the player's answer.
+  return Promise.all([publicConfig(db, body), runAutopilot(db, firestore()).catch(() => null), wakeBot(db).catch(() => null)]).then(([config]) => config)
 })
