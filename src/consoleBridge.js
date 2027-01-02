@@ -13,21 +13,16 @@
 
 import { applyUiTheme } from './game/CleanTheme.js'
 
-// Preview of the newer homepage parts (online counter in the clock's pill,
-// Map of the Week card): the real values when the game already has them,
+// Preview of the newer homepage parts (the Map of the Week card): the real values when the game already has them,
 // otherwise sample ones, just in this tab (nothing is saved or fetched).
 // The sample map is marked so its Play button does nothing.
 function showHomeParts() {
   const game = window.__game
   if (!game) return
-  const realOnline = Number.isFinite(game._homeOnlineTotal)
   const realMap = !!(game._homeMapWeek && !game._homeMapWeek.sample)
-  if (!realOnline) game._homeOnlineTotal = 128
   if (!realMap) game._homeMapWeek = { code: 'SAMPLE', title: 'Sample Map', by: 'Tazbot.io', likes: 12, image: '', sample: true }
-  game._clockShown = null
-  game._updateHomepageClock?.()
   game._renderHomeExtras?.()
-  window.parent.postMessage({ type: 'gzc-home-parts', online: realOnline ? 'real' : 'sample', onlineValue: game._homeOnlineTotal, mapWeek: realMap ? 'real' : 'sample', mapTitle: game._homeMapWeek.title || game._homeMapWeek.code }, TRUSTED_CONSOLE_ORIGIN)
+  window.parent.postMessage({ type: 'gzc-home-parts', mapWeek: realMap ? 'real' : 'sample', mapTitle: game._homeMapWeek.title || game._homeMapWeek.code }, TRUSTED_CONSOLE_ORIGIN)
 }
 
 // Only GayzConsole's real deployed origin may talk to this bridge -

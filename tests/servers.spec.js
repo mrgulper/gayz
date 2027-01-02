@@ -3934,3 +3934,39 @@ test('chat: Read Chat Aloud reads new messages once the speaker button turns it 
   expect(r.off).toBe(false)
   expect(r.saidAfter).toBe(1)
 })
+
+// Chat bots (ChatBots.js, 2027-01-02): tagged, only on this screen, quiet
+// while real people talk, and gone with Friends-Only Chat.
+test('chat bots talk in the homepage Global chat, tagged, and stop for real people', async ({ page }) => {
+  await gotoAndWaitForGame(page)
+  const r = await page.evaluate(async () => {
+    const g = window.__game
+    await g._openServerPanel()
+    const list = g.serverChatMessages
+    const rows = () => list.querySelectorAll('.chat-bot-row').length
+    const out = {}
+    const { bot } = g.__chatBots
+    const real = [{ uid: 'u1', nickname: 'Kim', text: 'hi', createdAt: Date.now() + 1000 }]
+    g._lastServerChatMsgs = real
+    bot(g, 'home')
+    out.quiet = rows()
+    g._lastServerChatMsgs = []
+    bot(g, 'home')
+    out.one = rows()
+    out.tag = list.querySelector('.chat-bot-tag')?.textContent
+    out.text = list.querySelector('.chat-bot-row .chat-message-text')?.textContent.length > 1
+    bot(g, 'home')
+    out.tooSoon = rows()
+    bot(g, 'home', Date.now() + 8000)
+    out.two = rows()
+    out.buttons = list.querySelectorAll('.chat-bot-row button').length
+    g._rerenderServerChat()
+    out.redrawn = rows()
+    g.settings.friendsOnlyChat = true
+    g._rerenderServerChat()
+    out.friendsOnly = rows()
+    g.settings.friendsOnlyChat = false
+    return out
+  })
+  expect(r).toEqual({ quiet: 0, one: 1, tag: 'BOT', text: true, tooSoon: 1, two: 2, buttons: 0, redrawn: 2, friendsOnly: 0 })
+})

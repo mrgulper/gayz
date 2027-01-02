@@ -17,6 +17,7 @@ import { EMOJI_CATEGORIES } from './EmojiData.js'
 import { chatPingCheck } from './MoreSettings.js'
 import { nameStyleClass, miniFrameHtml } from './NameChatStyles.js'
 import { badgesHtmlFor } from './Roles.js'
+import { bindChatBots, chatBotRows } from './ChatBots.js'
 import { _escapeHtml, _censorText, saveSettings } from './Game.js'
 import { shownChatText, chatShows, streamerName } from './SocialSettings.js'
 import { isTradeCommand, runTradeCommand, renderTradeChatRow, bindTradeFillButtons } from './SkinTrade.js'
@@ -310,6 +311,7 @@ export function renderServerChatMessages(game, msgs) {
   // Lines only you see (Skin Trade replies) sit among the messages by time.
   const rows = visible.map((m) => ({ at: m.createdAt || 0, html: renderChatMessageRow(game, m, true, muted.has(m.nickname)) }))
   for (const line of game._serverChatSystemLines || []) rows.push({ at: line.at, html: `<div class="chat-message-row chat-system-row"><span class="chat-message-text">${_escapeHtml(line.text)}</span></div>` })
+  rows.push(...chatBotRows(game, 'home'))
   rows.sort((a, b) => a.at - b.at)
   game.serverChatMessages.innerHTML = rows.map((r) => r.html).join('')
   game.serverChatMessages.scrollTop = game.serverChatMessages.scrollHeight
@@ -489,6 +491,7 @@ export function bindChatWidget(game) {
   subscribeChatChannel(game)
   bindChatContextActions(game)
   renderMutedChatPlayers(game)
+  bindChatBots(game)
 }
 
 export function updateChatTabAvailability(game) {
@@ -555,6 +558,7 @@ export function renderChatMessages(game, msgs) {
   // Game lines ("Tazbot joined the game") sit among the messages by time.
   const rows = visible.map((m) => ({ at: m.createdAt || 0, html: renderChatMessageRow(game, m, linkifyIds, muted.has(m.nickname)) }))
   for (const line of game._chatSystemLines || []) rows.push({ at: line.at, html: `<div class="chat-message-row chat-system-row"><span class="chat-message-text">${_escapeHtml(line.text)}</span></div>` })
+  if (game._chatChannel === 'global') rows.push(...chatBotRows(game, 'hud'))
   rows.sort((a, b) => a.at - b.at)
   game.chatMessages.innerHTML = rows.map((r) => r.html).join('')
   game.chatMessages.scrollTop = game.chatMessages.scrollHeight

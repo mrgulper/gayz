@@ -240,7 +240,7 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
     const plain = window.__game.__roleBadgesHtml({ uid: 'uNobody' })
     const btn = document.getElementById('nav-staff-link')
     const btnShown = !btn.hidden
-    const plate = document.querySelector('.nameplate-name')?.nextElementSibling?.className || ''
+    const plate = document.querySelector('.nameplate-level')?.previousElementSibling?.className || ''
     const panel = document.getElementById('staff-panel')
     window.__staffLinkForTests = true
     window.__game.__openStaffPage()
@@ -270,7 +270,7 @@ test('roles in the game: badges in chat and leaderboards, Staff page buttons', a
   expect(r.btnShown).toBe(true)
   expect(r.code).toBe('482193')
   expect(r.codeButtons).toBe(0)
-  expect(r.plate).toContain('role-badges-after')
+  expect(r.plate).toContain('nameplate-badges')
   expect(r.cards).toBe(1)
   expect(r.buttons).toEqual(['warn', 'mute', 'kick', 'ban', 'close', 'owner'])
   expect(r.sent.find((b) => b.do === 'warn')).toMatchObject({ action: 'staff', tok: 'tok-test', id: 'r1', note: 'Be nice' })

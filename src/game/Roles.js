@@ -137,6 +137,25 @@ export function setBadgesBeside(el, who) {
   span.innerHTML = html
 }
 
+// On a name plate the badges go in front of the level box (2027-01-02,
+// Gaymi: "it should be in front of the lvl"). True when they changed.
+function setBadgesOnPlate(plate, who) {
+  let span = plate.querySelector('.nameplate-badges')
+  const html = badgesHtmlFor(who)
+  if ((span?.innerHTML || '') === html) return false
+  if (!html) span.remove()
+  else {
+    if (!span) {
+      span = document.createElement('span')
+      span.className = 'nameplate-badges'
+      plate.prepend(span)
+    }
+    span.innerHTML = html
+  }
+  plate.classList.toggle('has-badges', !!html)
+  return true
+}
+
 // The owner wears a crown in servers when their Owner badge shows.
 export function showsOwner(rl) {
   return shownRoleIds(rl).includes('owner')
@@ -154,7 +173,10 @@ export function myStaffRole() {
 
 function applyMine(game) {
   const pid = game.settings?.playerId
-  document.querySelectorAll('.nameplate-name').forEach((el) => setBadgesBeside(el, { pid, uid: game._cloudUid }))
+  let changed = false
+  document.querySelectorAll('.nameplate').forEach((el) => { changed = setBadgesOnPlate(el, { pid, uid: game._cloudUid }) || changed })
+  // The homepage name shrinks to make room.
+  if (changed) game._fitPlayerShowcaseTitle?.()
   setBadgesBeside(document.getElementById('profile-public-name-value'), { pid, uid: game._cloudUid })
 }
 
