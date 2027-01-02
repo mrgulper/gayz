@@ -15,7 +15,7 @@ import { t } from './i18n.js'
 import { _escapeHtml } from './Game.js'
 import { switchedOff } from './LiveConfig.js'
 
-export const CHAT_BOT_TALKS = 24
+export const CHAT_BOT_TALKS = 44
 const NAMES = ['Rex', 'Bean', 'Pixel', 'Waffle', 'Ziggy', 'Mochi', 'Turbo', 'Nacho', 'Comet', 'Pickle']
 const LINE_MS = [3000, 7000] // between two lines of one talk
 const TALK_MS = [25000, 60000] // between two talks
